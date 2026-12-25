@@ -143,6 +143,12 @@ The route changed. Either the booted engine can draw what was asked for, or the 
 | `CHROME-042` | `FRAME` | Going back home MUST NOT unmount the content surface: it MUST be covered and frozen. | this spec section 2; `ambre-spec-architecture.md`, `ARCH-010` | `ambre_canvas::frame::tests::a_closed_modal_resumes_only_what_it_suspended` -- a route away stops the loop, and a modal closing over it does not restart it; `ambre_canvas::frame::tests::a_paused_loop_relays_and_does_no_frame_work` -- a stopped loop does no frame work | none | verified |
 | `CHROME-116` | `POST` | Opening a page MUST let its canvas render, a Murmure page included, though it binds no document. | this spec section 2; `CHROME-042` | `ambre_app::route::tests::a_murmure_page_renders_and_home_freezes` -- wasm tier, a Murmure page and a document page render, and home alone freezes; `ambre_belt::murmure::tests::a_message_one_member_sends_reaches_the_other` -- browser tier, the composer of a Murmure page is drawn and takes the keys | none | verified |
 | `CHROME-104` | `POST` | An open that failed MUST end its loading screen and tell the user the document could not open. | this spec section 2; `ambre-spec-message-bus.md`, `BUS-030` | `ambre_app::switchboard::tests::a_failed_open_ends_the_loading_screen` -- the active document's failed open lowers the screen and raises a notice, and another document's leaves it; `ambre_app::switchboard::tests::an_open_of_an_erased_document_is_a_failed_open` -- the relay answers that it erased the document, and the open fails as any other | none | verified |
+| `CHROME-672` | `POST` | An open in place MUST raise the loading screen with the change of the address, before a press can reach the page. | this spec section 2, the loading screen | `ambre_app::chrome_status::tests::the_loading_screen_rises_with_the_address`; `ambre_belt::opening::tests::a_slow_open_of_a_page_loses_no_letter_and_writes_none` -- in the browser, the screen stands at the first task after the change of address | none | verified |
+| `CHROME-673` | `FRAME` | The loading screen MUST NOT leave before the view shows the first content of its document. | this spec section 2, the loading screen; `CHROME-104` | `ambre_logic::replay::tests::a_long_replay_lands_in_slices_and_yields_between_them` -- the word that the document is ready follows the last slice; `ambre_app::switchboard::tests::the_header_follows_the_routed_document_alone`; `ambre_trame::ui::view::driver::view_tests::the_grid_shows_its_document_once_its_window_came`; `ambre_belt::opening::tests::a_slow_open_of_a_sheet_loses_no_letter_and_writes_none` | none | verified |
+| `CHROME-674` | `POST` | As the loading screen leaves, the text field of the page MUST hold the focus, unless a control of the page holds it. | this spec section 2, the loading screen; `CHROME-102` | `ambre_belt::opening::tests::a_slow_open_of_a_page_loses_no_letter_and_writes_none`; `ambre_belt::opening::tests::a_slow_open_of_a_sheet_loses_no_letter_and_writes_none` -- a press fell on the screen, and the field holds the focus as the screen leaves | none | verified |
+| `CHROME-675` | `FRAME` | Until the loading screen leaves, a press, a key or a text MUST NOT reach a document that existed before the open. | this spec section 2, the loading screen | `ambre_app::input_gate::tests::an_open_document_drops_what_is_typed_under_its_loading_screen`; `ambre_app::host::frame::tests::a_page_that_opens_hands_no_input_to_its_view` -- wasm tier; `ambre_belt::opening::tests::a_slow_open_of_a_page_loses_no_letter_and_writes_none`; `ambre_belt::opening::tests::a_slow_open_of_a_sheet_loses_no_letter_and_writes_none` -- the open is held slow, and the document reads as before | none | verified |
+| `CHROME-676` | `POST` | Letters typed while a document just created here opens in place MUST land at its start, in order. | this spec section 2, the loading screen; `CHROME-675` | `ambre_app::input_gate::tests::a_new_document_keeps_its_first_letters_in_order`; `ambre_belt::opening::tests::a_new_document_keeps_the_letters_typed_while_it_opens` -- the open is held until the last letter | none | verified |
+| `CHROME-677` | `FAIL` | Given a new document that fails to open, or that the user leaves before it opens, the letters typed for it MUST be dropped, and a notice MUST say so. | this spec section 2, the loading screen; `CHROME-104` | `ambre_app::input_gate::tests::a_failed_open_tells_of_the_letters_it_drops`; `ambre_app::host::frame::tests::a_page_that_opens_hands_no_input_to_its_view` -- wasm tier, the notice | none | verified |
 | `CHROME-655` | `POST` | A removal of this user from the open document MUST be said on its page at once. | this spec section 2; `ambre-spec-residency.md`, `RESID-050` | `ambre_app::switchboard::tests::a_member_removed_from_the_open_document_is_told` -- the removal raises an error notice and reads the list again, and a document the page does not show reads the list alone | none | verified |
 | `CHROME-127` | `FAIL` | Given an open that failed on a key no member signed, the notice MUST name a security fault, as an error, never as the warning of a failed open. | this spec section 2; `CHROME-104`; `ambre-spec-membership.md`, `SYNC-212` | `ambre_app::switchboard::tests::a_key_no_member_signed_is_shown_as_a_security_fault` -- the failed open raises an error that names a security fault, and a key not received keeps the plain warning | none | verified |
 | `CHROME-486` | `FAIL` | Given an open that failed on a document this device listed with an expiry time now past, the notice MUST name the expiry and its date, never the warning of a failed open. | this spec section 2, an open that fails; `ambre-spec-server.md`, `SRV-379`, `SRV-381`; `CHROME-104` | `ambre_app::shell::app_root::tests::the_header_and_a_failed_open_name_the_expiry` -- wasm tier, a failed open of a document listed with a past expiry shows the card that names the expiry and its date in place of the warning; `ambre_app::switchboard::tests::an_open_of_an_erased_document_is_a_failed_open` -- the word of an erased document reaches the notice as a failed open | none | verified |
@@ -273,7 +279,7 @@ The first listing of the session failed, and the person asks it again.
   is not: it arrives decrypted from the Sync thread (`CHROME-044`). The launcher opens one
   unauthenticated same-origin read of the sign-in configuration, keeps the sign-in's own state and
   owns the local store. Each is an exception `UI-THREAD-004` names.
-* **Verification.** 173 `verified`, 1 `human-review`, 1 `unimplemented`. What holds is what a pure
+* **Verification.** 179 `verified`, 1 `human-review`, 1 `unimplemented`. What holds is what a pure
   function or one mounted control carries, and what a scan of the source refuses. Creation is held
   by the gate that keeps the named command off the page. A composed name is held by its type, which
   converts to no `String` (`CHROME-080`).
@@ -619,6 +625,20 @@ life of that page. It can be handed another document, but not another kind of do
 
 The rows, the creation row and the Ambre menu share that predicate, so creating and opening cannot
 disagree (`CHROME-039`).
+
+**The loading screen.** A page looks ready once it is, and never before. The screen rises with the
+address, so no press lands on the document that leaves (`CHROME-672`). It leaves once the view shows
+its first content, with the focus in the text field (`CHROME-673`, `CHROME-674`).
+
+What is typed under the screen is dropped (`CHROME-675`). The user has not seen the document yet. A
+letter played into it later would overwrite a cell, or land in a paragraph, they never looked at. A
+document just created here is empty, and its user knows it. Its first letters wait, and land at its
+start (`CHROME-676`).
+
+A board gives a letter no place, so it keeps none. If the open fails, a notice
+says the letters are gone (`CHROME-677`).
+
+A creation of another kind loads the page again, and the letters typed during that load are not held.
 
 **An open that fails.** The loading screen comes down, and a notice says the document could not
 open (`CHROME-104`). One cause changes the notice: a key no member signed. The relay chose that key,

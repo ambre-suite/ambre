@@ -408,8 +408,10 @@ impl FrameHost {
         self.view.drags_text()
     }
 
-    /// The document of the view opens: stop every input (`CHROME-675`).
+    /// The document of the view opens: stop every input (`CHROME-675`). The
+    /// letters held for a document left before it opened are lost, and said so.
     pub(super) fn close_input(&mut self, typed: Typed) {
+        self.drop_input();
         self.gate.close(typed);
     }
 
@@ -420,13 +422,16 @@ impl FrameHost {
         if !self.view.shows_content() && fatal_message().is_none() {
             return false;
         }
-        for ev in self.gate.open() {
-            let _ = self.view.handle_input(&ev);
+        if let Some(held) = self.gate.open() {
+            self.view.start_caret();
+            for ev in held {
+                let _ = self.view.handle_input(&ev);
+            }
         }
         true
     }
 
-    /// The open failed: say so if letters were typed for it (`CHROME-677`).
+    /// The open failed, or the user left: say so if letters were typed for it (`CHROME-677`).
     pub(super) fn drop_input(&mut self) {
         if self.gate.give_up() {
             self.notices.publish(ambre_chrome::commands::tr!(

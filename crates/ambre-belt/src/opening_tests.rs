@@ -1,31 +1,6 @@
-use serde_json::{Value, json};
+use serde_json::json;
 
 use crate::page::{BOOT, Page, STEP, drag, key};
-
-/// Types `text` where the focus stands.
-async fn type_keys(page: &Page, text: &str) {
-    let keys: Vec<Value> = text
-        .chars()
-        .flat_map(|c| {
-            let c = c.to_string();
-            [
-                json!({ "type": "keyDown", "value": c }),
-                json!({ "type": "keyUp", "value": c }),
-            ]
-        })
-        .collect();
-    page.browser
-        .perform(json!([{ "type": "key", "id": "keyboard", "actions": keys }]))
-        .await;
-}
-
-/// Presses the page at `at`, in canvas pixels, then types `text` at once.
-async fn press_and_type(page: &Page, at: (f64, f64), text: &str) {
-    let (ox, oy) = page.canvas_origin().await;
-    let p = (ox + at.0, oy + at.1);
-    page.browser.perform(json!([drag(p, p, 0)])).await;
-    type_keys(page, text).await;
-}
 
 /// The address of the open document.
 async fn address(page: &Page) -> String {
@@ -97,7 +72,7 @@ fn reads(kind: &str, text: &str) -> String {
 /// leaves, the first press and the letters right behind it all land.
 async fn a_slow_open(kind: &str, first_place: (f64, f64)) {
     let page = Page::new_document(kind).await;
-    press_and_type(&page, first_place, "kept").await;
+    page.press_and_type(first_place, "kept").await;
     until(&page, "the first text", &reads(kind, "kept")).await;
     if kind == "trame" {
         page.browser.perform(json!([key("\u{E007}")])).await;
@@ -114,10 +89,9 @@ async fn a_slow_open(kind: &str, first_place: (f64, f64)) {
         open_in_place(&page, &first).await,
         "the screen rises with the address"
     );
-    press_and_type(&page, first_place, "lost").await;
-    page.browser
-        .perform(json!([key("\u{E017}"), key("\u{E007}")]))
-        .await;
+    page.press_and_type(first_place, "lost").await;
+    page.browser.perform(json!([key("\u{E017}")])).await;
+    page.browser.perform(json!([key("\u{E007}")])).await;
     tokio::time::sleep(std::time::Duration::from_millis(500)).await;
     assert!(loading(&page).await, "the open is held");
     relay.resume();
@@ -141,7 +115,7 @@ async fn a_slow_open(kind: &str, first_place: (f64, f64)) {
     // The former document took none of it either.
     let _ = open_in_place(&page, &second).await;
     page.wait_canvas().await;
-    press_and_type(&page, first_place, "new").await;
+    page.press_and_type(first_place, "new").await;
     until(&page, "each letter behind the press", &reads(kind, "new")).await;
 }
 
@@ -167,8 +141,8 @@ async fn a_slow_open_of_a_sheet_loses_no_letter_and_writes_none() {
     a_slow_open("trame", (120.0, 60.0)).await;
 }
 
-/// `CHROME-676`: the letters typed while a new document opens land at its
-/// start, in order. Its open is held until they are all typed.
+/// `CHROME-676`: the letters typed while a new document opens
+/// land at its start, in order, with no press before them. Its open is held until they are all typed.
 #[tokio::test(flavor = "multi_thread")]
 #[cfg_attr(
     not(feature = "browser"),
@@ -201,34 +175,12 @@ async fn a_new_document_keeps_the_letters_typed_while_it_opens() {
            && document.activeElement?.className === 'ambre-input'",
     )
     .await;
-    type_keys(&page, "Hello").await;
+    page.type_keys("Hello").await;
     page.browser.perform(json!([key("\u{E003}")])).await;
-    type_keys(&page, "p me").await;
+    page.type_keys("p me").await;
     assert!(loading(&page).await, "the open is held");
     relay.resume();
     page.wait_canvas().await;
     // "Hell", then "p me": the key that erased kept its place in the order.
     until(&page, "the letters", &reads("prose", "Hellp me")).await;
-}
-
-/// `TOILE-UI-528`: a press with the text tool and the letters right behind
-/// it write one text, though its editor opens a few frames later.
-#[tokio::test(flavor = "multi_thread")]
-#[cfg_attr(
-    not(feature = "browser"),
-    ignore = "needs a build, chromedriver and the services; run just test-browser"
-)]
-async fn the_letters_behind_a_new_text_of_a_board_all_land() {
-    let page = Page::new_document("toile").await;
-    page.focus_canvas().await;
-    page.browser.perform(json!([key("t")])).await;
-    // `r` and `a` arm a tool when no text waits for them.
-    press_and_type(&page, (400.0, 300.0), "rapid art").await;
-    tokio::time::sleep(std::time::Duration::from_secs(1)).await;
-    page.browser.perform(json!([key("\u{E00C}")])).await;
-    tokio::time::sleep(std::time::Duration::from_secs(1)).await;
-    page.command("Export as SVG").await;
-    let (_, bytes) = page.download().await;
-    let svg = String::from_utf8(bytes).expect("an SVG is text");
-    assert!(svg.contains(">rapid art</text>"), "{svg}");
 }

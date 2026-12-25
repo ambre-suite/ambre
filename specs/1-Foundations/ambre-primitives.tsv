@@ -4,6 +4,7 @@
 key	category	note
 ambre-app | src/account.rs | crate::account | KeysSignals::has_form() | ret | bool	generic	predicate result
 ambre-app | src/account.rs | crate::account | ReclaimLine::text() | ret | &'static str	free-text	the words of one line of the reclaim notice, which a person reads and no code matches back
+ambre-app | src/chrome_status.rs | crate::chrome_status | ChromeStatus::loads() | ret | bool	generic	predicate result
 ambre-app | src/doc_list.rs | crate::doc_list | ListView::keeps() | ret | bool	generic	predicate result: whether a document shows in a view
 ambre-app | src/doc_list.rs | crate::doc_list | Marked.after | field | &'a str	free-text	the part of a decrypted name after the match a person reads, sliced from the name
 ambre-app | src/doc_list.rs | crate::doc_list | Marked.before | field | &'a str	free-text	the part of a decrypted name before the match a person reads, sliced from the name
@@ -49,14 +50,17 @@ ambre-app | src/host/frame.rs | crate::host::frame | FrameHost.web_frames_empty 
 ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::captures_pointer() | ret | bool	generic	predicate result
 ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::drags_text() | ret | bool	generic	predicate result
 ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::drop_text(text) | param | String	free-text	dropped text
+ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::open_input() | ret | bool	generic	whether the input goes through from now on
 ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::render_fatal(message) | param | &str	free-text	message
 ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::sync_children() | ret | bool	generic	predicate result
 ambre-app | src/host/picture.rs | crate::host::picture | page_of() | ret | Option<String>	free-text	the HTML of a pasted page, as ClipboardBlob.html holds it
 ambre-app | src/host/picture.rs | crate::host::picture | with_local_pictures(html) | param | String	free-text	the HTML of a paste as the browser gives it
 ambre-app | src/host/picture.rs | crate::host::picture | with_local_pictures() | ret | String	free-text	the HTML of a pasted page, as ClipboardBlob.html holds it
+ambre-app | src/host/prose/input.rs | crate::host::prose::input | ProseView::shows_content() | ret | bool	generic	predicate result
 ambre-app | src/host/view.rs | crate::host::view | AppView::captures_pointer() | ret | bool	generic	predicate result
 ambre-app | src/host/view.rs | crate::host::view | AppView::drags_text() | ret | bool	generic	predicate result
 ambre-app | src/host/view.rs | crate::host::view | AppView::drop_text(text) | param | String	free-text	dropped text
+ambre-app | src/host/view.rs | crate::host::view | AppView::shows_content() | ret | bool	generic	predicate result
 ambre-app | src/host/view.rs | crate::host::view | AppView::takes_text() | ret | bool	generic	predicate result
 ambre-app | src/host/clipboard.rs | crate::host::clipboard | base64_decode(s) | param | &str	generic	generic codec/parser/bytes API
 ambre-app | src/host/clipboard.rs | crate::host::clipboard | base64_encode() | ret | String	generic	generic codec/parser/bytes API
@@ -74,8 +78,13 @@ ambre-app | src/host/prose/view.rs | crate::host::prose::view | ProseView.fatal 
 ambre-app | src/host/prose/input.rs | crate::host::prose::input | ProseView::drop_text(text) | param | String	free-text	dropped text
 ambre-app | src/host/prose/view.rs | crate::host::prose::view | ProseView::signal_fatal(message) | param | &str	free-text	message
 ambre-app | src/host/prose/input.rs | crate::host::prose::input | closes_page_setup() | ret | bool	generic	predicate result: whether an input closes Page setup...
+ambre-app | src/host/view.rs | crate::host::view | DocSwitcher.open_input | field | Rc<dyn Fn()->bool>	generic	callback that answers whether the input goes through
+ambre-app | src/host/view.rs | crate::host::view | DocSwitcher::open_input() | ret | bool	generic	whether the input goes through from now on
 ambre-app | src/host/web_embed.rs | crate::host::web_embed | PERMISSIONS | const | &str	foreign-api	the value of the iframe allow attribute, which one set_attribute call alone reads
 ambre-app | src/host/web_embed.rs | crate::host::web_embed | SANDBOX | const | &str	foreign-api	the value of the iframe sandbox attribute, which one set_attribute call alone reads
+ambre-app | src/input_gate.rs | crate::input_gate | HELD | const | usize	generic	bound of a list, compared with its length
+ambre-app | src/input_gate.rs | crate::input_gate | InputGate::give_up() | ret | bool	generic	whether anything waited
+ambre-app | src/input_gate.rs | crate::input_gate | InputGate::is_closed() | ret | bool	generic	predicate result
 ambre-app | src/push.rs | crate::push | WORKER_PATH | const | &str	foreign-api	the address of the service worker script, which one register call alone reads
 ambre-app | src/host/web_embed.rs | crate::host::web_embed | choice_key() | ret | Option<String>	foreign-api	the key of the browser storage a choice is kept under, which localStorage takes as a string
 ambre-app | src/landing.rs | crate::landing | SignInMode::from_dev_flag(dev) | param | bool	newtype-inner	newtype inner, accessor or constructor
@@ -707,6 +716,8 @@ ambre-toile | src/message/link.rs | crate::message::link | split_scheme(s) | par
 ambre-toile | src/message/style.rs | crate::message::style | FontSpec::picker_label() | ret | Option<&'static str>	free-text	label shown in the font picker
 ambre-toile | src/message/element.rs | crate::message::element | ElementKind::carries_body() | ret | bool	generic	named flag, setter of a flag, or predicate
 ambre-toile | src/logic/state/elements.rs | crate::logic::state::elements | seed_bodies_of() | ret | bool	generic	named flag, setter of a flag, or predicate: whether the seed wrote anything, so the caller commits
+ambre-toile | src/ui/view/exchange.rs | crate::ui::view::exchange | ToileView::shows_content() | ret | bool	generic	predicate result
+ambre-toile | src/ui/view/landing.rs | crate::ui::view::landing | ToileView::awaits_editor() | ret | bool	generic	predicate result
 ambre-trame | src/logic/styles.rs | crate::logic::styles | StyleRecord::decode(bytes) | param | &[u8]	generic	byte codec: the postcard bytes of a stored cell style record
 ambre-trame | src/message/calendar.rs | crate::message::calendar | DayOfMonth.0 | field | i64	newtype-inner	the number a calendar part wraps
 ambre-trame | src/message/calendar.rs | crate::message::calendar | DayOfMonth::get() | ret | i64	newtype-inner	the number a calendar part wraps
@@ -3093,6 +3104,7 @@ ambre-trame | src/ui/renderer/overlay.rs | crate::ui::renderer::overlay | LUCIDE
 ambre-trame | src/ui/renderer/overlay.rs | crate::ui::renderer::overlay | LUCIDE_STROKE | const | f64	math	the stroke width Lucide draws in its box, scaled to the button with the path
 ambre-trame | src/ui/renderer/overlay.rs | crate::ui::renderer::overlay | LU_FUNNEL_PATH | const | &str	foreign-api	the SVG path data of the Lucide funnel icon, which kurbo::BezPath::from_svg alone reads
 ambre-trame | src/ui/view/frame.rs | crate::ui::view::frame | TrameView::set_zoom() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/ui/view/frame.rs | crate::ui::view::frame | TrameView::shows_content() | ret | bool	generic	predicate result
 ambre-trame | src/ui/view/frame.rs | crate::ui::view::frame | takes_primary() | ret | bool	generic	predicate result
 ambre-trame | src/ui/view/frame.rs | crate::ui::view::frame | waits_for_commit() | ret | bool	generic	predicate result
 ambre-trame | src/ui/view/frame.rs | crate::ui::view::frame | TrameView::step_zoom() | ret | bool	generic	predicate or did-it-change return

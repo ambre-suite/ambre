@@ -4542,8 +4542,8 @@ fn letters_typed_before_the_editor_opens_land_in_the_new_note() {
     );
 }
 
-/// `TOILE-UI-528`: a refused placement ends the wait, so the next letter is
-/// a tool key again, and the letters held for it reach no other text.
+/// `TOILE-UI-528`: a refused placement ends the wait. The next letter is a
+/// tool key again, and the letters held for it reach no other text.
 #[test]
 fn a_refused_note_gives_its_keys_back() {
     let mut rig = Rig::new();

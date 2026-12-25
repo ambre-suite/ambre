@@ -5,6 +5,17 @@
 use super::*;
 
 impl ProseView {
+    /// The caret of a document just created (`PROSE-UI-566`).
+    pub fn start_caret(&mut self) {
+        self.state.start_caret();
+        self.dirty = true;
+    }
+
+    /// Whether a layout of the document stands on the page (`CHROME-673`).
+    pub fn shows_content(&self) -> bool {
+        self.state.layout_version > ambre_core::Seq::ZERO
+    }
+
     /// Publish what the pointer shows at `at`, when it changed.
     pub(super) fn publish_cursor(&self, at: Option<Point<Px<View>>>) {
         let cursor = self.state.page_cursor(at);

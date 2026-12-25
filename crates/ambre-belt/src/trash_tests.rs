@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 
-use crate::page::{BOOT, Page, STEP, drag};
+use crate::page::{BOOT, Page, STEP};
 
 /// Waits until `body`, a JavaScript condition, holds on the page.
 async fn until(page: &Page, what: &str, body: &str) {
@@ -52,38 +52,9 @@ async fn listed(page: &Page, count: usize) {
     .await;
 }
 
-/// Types `text` in the open Prose document and waits for its count. A page
-/// opened in place may miss a click in its first instants. So this clicks
-/// until the field that takes the text holds the focus.
+/// Types `text` in the open Prose document and waits for its count.
 async fn write(page: &Page, text: &str, figure: &str) {
-    let (ox, oy) = page.canvas_origin().await;
-    let p = (ox + 300.0, oy + 200.0);
-    let deadline = std::time::Instant::now() + STEP;
-    loop {
-        page.browser.perform(json!([drag(p, p, 0)])).await;
-        tokio::time::sleep(std::time::Duration::from_millis(500)).await;
-        let held = "return document.activeElement?.className === 'ambre-input';";
-        if page.browser.script(held, json!([])).await == json!(true) {
-            break;
-        }
-        assert!(
-            std::time::Instant::now() < deadline,
-            "no click puts the caret in the text"
-        );
-    }
-    let keys: Vec<Value> = text
-        .chars()
-        .flat_map(|c| {
-            let c = c.to_string();
-            [
-                json!({ "type": "keyDown", "value": c }),
-                json!({ "type": "keyUp", "value": c }),
-            ]
-        })
-        .collect();
-    page.browser
-        .perform(json!([{ "type": "key", "id": "keyboard", "actions": keys }]))
-        .await;
+    page.press_and_type((300.0, 200.0), text).await;
     counted(page, figure).await;
 }
 

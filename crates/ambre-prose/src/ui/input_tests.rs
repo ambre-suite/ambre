@@ -192,6 +192,21 @@ fn typing_fills_the_draft_and_sends_one_insertion_per_run() {
     assert_eq!(rig.logic.text_of(&block).as_deref(), Some("hello w\u{e9}"));
 }
 
+/// `PROSE-UI-566`: the caret of a document just created stands at its start,
+/// so the first letter lands with no press. A caret already placed stays.
+#[test]
+fn a_new_document_takes_its_first_letter_with_no_press() {
+    let mut rig = Rig::new(&[]);
+    let block = rig.logic.root_blocks()[0];
+    assert!(!rig.type_text("a"), "no caret takes no letter");
+    rig.ui.start_caret();
+    assert!(rig.type_text("a"));
+    rig.deliver();
+    assert_eq!(rig.logic.text_of(&block).as_deref(), Some("a"));
+    rig.ui.start_caret();
+    assert_eq!(rig.caret().offset, Pos::<DocChar>::new(1));
+}
+
 /// `PROSE-UI-004`: a dropped command is not echoed.
 #[test]
 fn a_dropped_insertion_leaves_no_echo() {

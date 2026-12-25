@@ -545,3 +545,25 @@ async fn the_menu_key_opens_the_board_menu_and_runs_an_entry() {
         tokio::time::sleep(std::time::Duration::from_millis(50)).await;
     }
 }
+
+/// `TOILE-UI-528`: a press with the text tool and the letters right behind
+/// it write one text, though its editor opens a few frames later.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn the_letters_behind_a_new_text_of_a_board_all_land() {
+    let page = Page::new_document("toile").await;
+    page.focus_canvas().await;
+    page.browser.perform(json!([key("t")])).await;
+    // `r` and `a` arm a tool when no text waits for them.
+    page.press_and_type((400.0, 300.0), "rapid art").await;
+    tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+    page.browser.perform(json!([key("\u{E00C}")])).await;
+    tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+    page.command("Export as SVG").await;
+    let (_, bytes) = page.download().await;
+    let svg = String::from_utf8(bytes).expect("an SVG is text");
+    assert!(svg.contains(">rapid art</text>"), "{svg}");
+}

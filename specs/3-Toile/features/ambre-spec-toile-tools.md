@@ -57,6 +57,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-UI-407` | `POST` | Resizing a rotated element MUST hold the corner opposite the dragged handle fixed in world space. | this spec section 2 | `ambre_toile::ui::tool::machine::tests::resize_rotated_pins_the_opposite_corner_in_world_space` -- a corner drag at 30 degrees leaves the opposite corner where it was, and at no rotation matches the upright resize | none | verified |
 | `TOILE-UI-464` | `POST` | A shape drawn with a creation tool MUST stay on screen from its release until the frame that holds it lands. | this spec section 2; `ambre-spec-budgets.md` section 2 | `ambre_toile::ui::view::driver::view_tests::a_drawn_shape_stays_on_screen_until_its_frame_lands` -- the paint after the release equals the paint of the drag, and the landed shape replaces its draft | none | verified |
 | `TOILE-UI-465` | `POST` | Board input that comes before the frame of a creation MUST apply, in order, on a board that holds the created element. | this spec section 2; `ambre-spec-budgets.md` section 2 | `ambre_toile::ui::view::driver::view_tests::a_press_after_a_creation_waits_for_its_frame` -- a click sent before the answer selects the new shape once it lands; `ambre_toile::ui::view::driver::view_tests::an_unanswered_creation_gives_the_input_back` -- a refusal, and a wait past its bound, give the input back; `ambre_belt::toile::tests::a_tool_key_arms_the_press_that_follows_it` -- in the browser, a click in the task of the drag selects the rectangle | none | verified |
+| `TOILE-UI-528` | `POST` | Text typed between the press that places a note or a text and the opening of its editor MUST land in it, in order. | this spec section 2; `TOILE-UI-465` | `ambre_toile::ui::view::driver::view_tests::letters_typed_before_the_editor_opens_land_in_the_new_note`; `ambre_toile::ui::view::driver::view_tests::a_refused_note_gives_its_keys_back` -- a refusal ends the wait; `ambre_belt::toile::tests::the_letters_behind_a_new_text_of_a_board_all_land` -- in the browser, no letter is lost right behind the press | none | verified |
 
 ### 1.4 Hold `Space` to pan
 
@@ -97,7 +98,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** none: the machine is view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path. What it emits is a command; what it streams mid-gesture is
   presence, sealed by the Sync worker like any other frame (`ZK-005`).
-* **Verification.** 39 `verified`. What holds is the machine: the modes, the transitions and the
+* **Verification.** 40 `verified`. What holds is the machine: the modes, the transitions and the
   command each gesture ends in. A `Space` drag pans on the host view, and a placed note or text
   reverts the tool. The browser tier holds the release of `Space` and a press right after a tool
   key.
@@ -168,6 +169,11 @@ element to paint or to hit-test until the answer drains. Until that frame, the v
 of the release in its place (`TOILE-UI-464`). It also holds the board input that comes in that
 window and replays it in order once the frame lands (`TOILE-UI-465`). A refusal ends the wait, and so
 does the bound of `ambre-spec-budgets.md` section 2. The input then goes to the board as it stands.
+
+**A new text takes its letters at once.** Its editor opens on that same later frame. The press
+already said where the text goes, so the view holds what is typed for the editor
+(`TOILE-UI-528`). A character key is left to the browser, which turns it into text. Held as a board
+key, it would arm a tool on the replay, and the letter would be lost.
 
 **Cancelling.** `Escape` and a tool switch both drop the draft. `Escape` also re-arms Select, so an
 abandoned creation tool stops placing elements on the next click (`TOILE-UI-009`).
