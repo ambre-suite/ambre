@@ -1,6 +1,9 @@
 //! The formula bar as the view sees it for one frame (`trame-cell-editing`).
 
+use super::TrameView;
 use crate::render::FormulaAction;
+#[cfg(target_arch = "wasm32")]
+use leptos::prelude::{GetUntracked, Set};
 
 /// What the view does with a focused formula bar and no edit session.
 #[derive(Debug, PartialEq, Eq)]
@@ -60,6 +63,12 @@ impl std::fmt::Debug for FormulaBar {
 }
 
 impl FormulaBar {
+    /// Whether the bar holds something the grid has not read: an action, or a
+    /// text the user typed.
+    fn owes(&self) -> Owed {
+        <Owed as ambre_core::Flag>::from_bool(self.action.is_some() || self.text != self.shown)
+    }
+
     /// Decide from the bar's text, the text the view last showed in it, and
     /// the active cell's stored `seed`. Only a text the user typed opens a
     /// session (`TRAME-UI-155`). A stored value that moved under the bar is a
@@ -74,4 +83,58 @@ impl FormulaBar {
             FormulaBarSync::Idle
         }
     }
+}
+
+ambre_core::define_flag! {
+    /// Whether the formula bar holds something the grid has not read.
+    enum Owed {
+        /// The grid read all of it.
+        Nothing,
+        /// A typed text, a commit or a cancel waits.
+        Waiting,
+    }
+}
+
+impl TrameView {
+    /// Copy the bar of the page in, sync it with the grid, and copy the text
+    /// and the served action back out.
+    pub(super) fn exchange_formula_bar(&mut self) {
+        self.read_formula_bar();
+        self.sync_formula_bar();
+        #[cfg(target_arch = "wasm32")]
+        {
+            if self.formula_text.get_untracked() != self.formula.text {
+                self.formula_text.set(self.formula.text.clone());
+            }
+            if self.formula.action.is_none() && self.formula_action.get_untracked().is_some() {
+                self.formula_action.set(None);
+            }
+        }
+    }
+
+    /// Serve what the bar holds before an input the grid is about to handle
+    /// (`TRAME-UI-278`). A commit of the cell editor that waits for its paint
+    /// flush goes first.
+    pub(super) fn serve_formula_bar(&mut self) {
+        if self.pending_commit.is_some() {
+            return;
+        }
+        self.read_formula_bar();
+        if self.formula.owes() == Owed::Waiting {
+            self.exchange_formula_bar();
+        }
+    }
+
+    /// Copy in what the formula bar of the page holds.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn read_formula_bar(&mut self) {
+        self.formula.text = self.formula_text.get_untracked();
+        self.formula.action = self.formula_action.get_untracked();
+        self.formula.focused =
+            <BarFocus as ambre_core::Flag>::from_bool(super::formula_input_focused());
+    }
+
+    /// The host build mounts no chrome: a test sets the fields itself.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn read_formula_bar(&mut self) {}
 }

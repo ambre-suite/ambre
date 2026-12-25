@@ -276,10 +276,6 @@ often the line it names is the same one. Both come back together when the peer u
 | cost | the walk reads only the formulas that read a cell of a removed line, and those that read positions (section 3, `TRAME-280`). A formula that still cites a gone element reads positions, so the next structural edit reaches it. Measured on 2026-11-06 at 10k formula cells, the walk and the engine step take about 5.5 ms on the target phone, within the < 10 ms of the structural edit row of `ambre-spec-budgets.md section 1` |
 | `TRAME-007`, `TRAME-008` | both still hold: the freeze writes the `#REF!` the lookup already reads |
 
-The property tests of `TRAME-382` draw no merge and no formula that names another sheet. A write into a
-cell a merge covers, and a loop through another sheet once cleared, can read apart until the workbook is
-reopened. Neither concerns a removed line.
-
 **Two pushes of one uid.** Each peer pushes its own element, so the merged list holds the uid twice.
 The element with the smallest element id is the line, and every other element of the uid is hidden
 (`TRAME-270`). No write removes a hidden element: a reference may be bound to it. The axis view

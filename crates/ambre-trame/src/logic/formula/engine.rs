@@ -33,6 +33,17 @@ pub enum Carry {
     CycleMet,
 }
 
+/// Whether the engine holds what a reseed would, once a group of writes is
+/// computed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Writes {
+    /// The dirty cells say all that is left to compute.
+    Followed,
+    /// Only a reseed can tell. A formula changed while one is refused for a
+    /// cycle, or a write reached a cell the engine must not hold.
+    NeedReseed,
+}
+
 /// What a step does with the formulas of the lines it removes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Removal {
@@ -60,6 +71,8 @@ pub struct FormulaEngine {
     /// The rows the shared filter hides on each sheet, which `SUBTOTAL`
     /// skips (`TRAME-061`).
     filtered: FilteredRows,
+    /// What the writes since [`take_writes`](Self::take_writes) leave to do.
+    writes: Writes,
 }
 
 impl FormulaEngine {
@@ -71,12 +84,17 @@ impl FormulaEngine {
             dirty: HashSet::default(),
             changed: HashSet::default(),
             filtered: FilteredRows::default(),
+            writes: Writes::Followed,
         }
     }
 
-    /// Drop all formula state. Used before a full reseed.
+    /// Drop all formula state. Used before a full reseed. What the writes
+    /// leave to do stays: a batch may reseed between two of its writes.
     pub fn reset(&mut self) {
-        *self = Self::new();
+        *self = Self {
+            writes: self.writes,
+            ..Self::new()
+        };
     }
 
     /// Notify the engine that `cell`'s raw text changed.
@@ -94,7 +112,25 @@ impl FormulaEngine {
         }
         let downstream = self.deps.collect_dirty(cell, indices);
         self.dirty.extend(downstream);
+        // A refused formula keeps no edge, so no walk finds it when the write
+        // opens its loop. Which formula of a loop is refused is the feed
+        // order's to say, too. A value over a value moves no edge.
+        let moves_edges = raw.is_formula() || self.bytecode.holds_formula(cell);
+        let refused = self.bytecode.has_cyclic();
         self.take_text(cell, raw, indices, ctx);
+        if moves_edges && (refused || self.bytecode.has_cyclic()) {
+            self.writes = Writes::NeedReseed;
+        }
+    }
+
+    /// Note a write the engine cannot follow, so the caller reseeds.
+    pub fn need_reseed(&mut self) {
+        self.writes = Writes::NeedReseed;
+    }
+
+    /// What the writes since the last call leave to do.
+    pub fn take_writes(&mut self) -> Writes {
+        std::mem::replace(&mut self.writes, Writes::Followed)
     }
 
     /// Feed `cell` its text in a reseed, after [`Self::reset`]. Every cell of

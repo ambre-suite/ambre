@@ -3734,6 +3734,7 @@ ambre-bus | src/lossy.rs | crate::lossy | lossy() | ret | bool	generic	predicate
 ambre-murmure | src/message/command.rs | crate::message::command | <MurmureCommand as ambre_bus::Mutation>::is_mutating() | ret | bool	generic	predicate
 ambre-murmure | src/ui/view/outbox.rs | crate::ui::view::outbox | MurmureView::busy() | ret | bool	generic	predicate
 ambre-trame | src/logic/formula/cache.rs | crate::logic::formula::cache | BytecodeCache::has_cyclic() | ret | bool	generic	predicate
+ambre-trame | src/logic/formula/cache.rs | crate::logic::formula::cache | BytecodeCache::holds_formula() | ret | bool	generic	predicate
 ambre-trame | src/logic/formula/engine.rs | crate::logic::formula::engine | FormulaEngine::has_cyclic() | ret | bool	generic	predicate
 ambre-trame | src/logic/formula/engine.rs | crate::logic::formula::engine | FormulaEngine::knows() | ret | bool	generic	predicate
 ambre-trame | src/logic/formula/identity.rs | crate::logic::formula::identity | NamedCell::placed_in() | ret | bool	generic	predicate

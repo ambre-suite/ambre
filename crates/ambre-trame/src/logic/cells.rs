@@ -6,6 +6,7 @@
 // module through the `use super::*` glob.
 
 use crate::logic::formula::ACTIVE_SHEET;
+use crate::logic::formula::engine::Writes;
 use crate::logic::formula::text::CellText;
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::Len;
@@ -403,6 +404,11 @@ impl TrameState {
     /// separate undo items. Materializing up front keeps all value writes in one
     /// final commit, hence one undo item.
     pub(super) fn write_cell(&mut self, at: CellPos, text: &CellText<SourceForm>) {
+        // The document keeps a value under a merge, and no formula reads it
+        // (`TRAME-020`). The tail of the write derives the masked cells again.
+        if self.covered.contains(&at) {
+            self.engine.need_reseed();
+        }
         if text.is_empty() {
             // Clearing: only touch the CRDT if the cell was materialized. The
             // cell goes under every live element of its lines, so no value a
@@ -497,8 +503,19 @@ impl TrameState {
     /// of the single-cell and batch write paths.
     pub(super) fn finish_cell_writes(&mut self) -> TrameOutcome {
         self.doc.commit();
-        let indices = self.engine_indices();
-        self.engine.compute_all_dirty(&indices);
+        let writes = self.engine.take_writes();
+        let conflicts = match writes {
+            Writes::Followed => {
+                let indices = self.engine_indices();
+                self.engine.compute_all_dirty(&indices);
+                Vec::new()
+            }
+            Writes::NeedReseed => {
+                let conflicts = self.new_merge_conflicts();
+                self.reseed_engine();
+                conflicts
+            }
+        };
         // The edit may change the filtered column's value: recompute the active
         // filter so the row's hidden status tracks the data
         // (`trame-shared-filter`).
@@ -510,15 +527,17 @@ impl TrameState {
         // puts back what the UI drew optimistically. A row the filter hid or
         // showed moves every row below it. Both re-fetch the whole window.
         let refusals = self.take_write_refusals();
-        let repaint = if refusals.is_empty() && hidden == self.hidden_rows {
-            self.take_engine_changes(repaint::Repaint::Cells(None))
-        } else {
-            self.engine.changed.clear();
-            repaint::Repaint::Whole
-        };
+        let repaint =
+            if refusals.is_empty() && hidden == self.hidden_rows && writes == Writes::Followed {
+                self.take_engine_changes(repaint::Repaint::Cells(None))
+            } else {
+                self.engine.changed.clear();
+                repaint::Repaint::Whole
+            };
         let repaint = self.repaint_with_heights(repaint);
         let mut display: Vec<TrameEvent> = self.repaint_event(repaint).into_iter().collect();
         display.extend(refusals);
+        display.extend(conflicts);
         display.extend(self.write_warning.take());
         TrameOutcome {
             display,

@@ -3494,3 +3494,186 @@ mod refresh;
 #[cfg(test)]
 #[path = "stale_seed_tests.rs"]
 mod stale_seed;
+
+/// The cell and the text of each `CommitCellEdit` in `sent`, in order.
+fn landed(sent: &[TrameCommand]) -> Vec<((u32, u32), &str)> {
+    let mut opened = crate::logic::hash::HashMap::default();
+    sent.iter()
+        .filter_map(|c| match c {
+            TrameCommand::BeginCellEdit {
+                session, row, col, ..
+            } => {
+                opened.insert(*session, (row.get(), col.get()));
+                None
+            }
+            TrameCommand::CommitCellEdit { session, text } => {
+                opened.get(session).map(|at| (*at, text.as_str()))
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+/// Whether a frame ran between the typing in the bar and what follows.
+#[derive(Debug, Clone, Copy)]
+enum Session {
+    /// None ran: the grid knows nothing of the text yet.
+    Unopened,
+    /// One ran on a part of the text: the editor is open, and behind the bar.
+    Behind,
+}
+
+/// A grid whose bar holds `=A1`, typed over the empty cell `A1`.
+fn typed_in_the_bar(session: Session) -> Rig {
+    let mut rig = Rig::new();
+    rig.frame();
+    rig.sent();
+    rig.view.formula.focused = BarFocus::Focused;
+    if matches!(session, Session::Behind) {
+        rig.view.formula.text = "=A".to_owned();
+        rig.frame();
+    }
+    rig.view.formula.text = "=A1".to_owned();
+    rig
+}
+
+/// `TRAME-UI-278`: the frame that reads the bar is held back, and an input of
+/// the grid comes first. The commit still writes the cell the bar was on, and
+/// the input acts on the cell the commit moved to.
+#[test]
+fn an_input_before_the_frame_follows_the_commit_of_the_bar() {
+    type Press = fn(&mut Rig);
+    let inputs: [(&str, Press, (u32, u32)); 5] = [
+        (
+            "Down",
+            |r| {
+                let _ = r.key(Key::ArrowDown);
+            },
+            (1, 0),
+        ),
+        (
+            "Ctrl+Home",
+            |r| {
+                let _ = r.chord(Key::Home, ModifierKeys::PRIMARY);
+            },
+            (0, 0),
+        ),
+        (
+            "Escape",
+            |r| {
+                let _ = r.key(Key::Escape);
+            },
+            (0, 0),
+        ),
+        (
+            "a text",
+            |r| {
+                let _ = r.type_text("z");
+            },
+            (0, 0),
+        ),
+        ("a press", |r| r.click(220.0, 160.0), (5, 1)),
+    ];
+    for session in [Session::Unopened, Session::Behind] {
+        for (dir, step) in [
+            (CommitDirection::Down, (1, 0)),
+            (CommitDirection::Right, (0, 1)),
+        ] {
+            for (name, press, moved) in inputs {
+                let mut rig = typed_in_the_bar(session);
+                rig.view.formula.action = Some(FormulaAction::Commit(dir));
+                rig.view.formula.focused = BarFocus::Blurred;
+                press(&mut rig);
+                rig.frame();
+                rig.frame();
+                let sent = rig.sent();
+                let case = format!("{name} after {dir:?}, {session:?}");
+                assert_eq!(landed(&sent), [((0, 0), "=A1")], "{case}");
+                let wanted = match name {
+                    "Ctrl+Home" | "a press" => moved,
+                    _ => (step.0 + moved.0, step.1 + moved.1),
+                };
+                assert_eq!(rig.active(), wanted, "{case}");
+            }
+        }
+    }
+}
+
+/// `TRAME-UI-278`: `Escape` in the bar cancels the edit whatever the grid
+/// hears before the frame.
+#[test]
+fn an_input_before_the_frame_follows_the_cancel_of_the_bar() {
+    for session in [Session::Unopened, Session::Behind] {
+        let mut rig = typed_in_the_bar(session);
+        rig.view.formula.action = Some(FormulaAction::Cancel);
+        rig.view.formula.focused = BarFocus::Blurred;
+        rig.key(Key::ArrowDown);
+        rig.frame();
+        rig.frame();
+        let sent = rig.sent();
+        assert!(!writes(&sent), "{session:?} sent {sent:?}");
+        assert_eq!(rig.active(), (1, 0), "{session:?}");
+    }
+}
+
+/// `TRAME-UI-278`: a press on another cell commits the text of the bar to the
+/// cell it was typed for. The bar may lose the focus first.
+#[test]
+fn a_press_before_the_frame_commits_the_text_of_the_bar() {
+    for session in [Session::Unopened, Session::Behind] {
+        for focused in [BarFocus::Focused, BarFocus::Blurred] {
+            let mut rig = typed_in_the_bar(session);
+            rig.view.formula.focused = focused;
+            rig.click(220.0, 160.0);
+            rig.view.formula.focused = BarFocus::Blurred;
+            rig.frame();
+            rig.frame();
+            let sent = rig.sent();
+            assert_eq!(landed(&sent), [((0, 0), "=A1")], "{session:?}, {focused:?}");
+            assert_eq!(rig.active(), (5, 1), "{session:?}, {focused:?}");
+        }
+    }
+}
+
+/// `TRAME-UI-278`: the bar loses the focus with no input of the grid, before
+/// the frame that reads its text. The text stays, in an open session.
+#[test]
+fn a_text_of_the_bar_outlives_its_focus() {
+    let mut rig = typed_in_the_bar(Session::Unopened);
+    rig.view.formula.focused = BarFocus::Blurred;
+    rig.frame();
+    rig.frame();
+    assert_eq!(rig.view.formula.text, "=A1");
+    assert_eq!(
+        rig.view.editor.as_ref().map(|e| e.text()).as_deref(),
+        Some("=A1")
+    );
+}
+
+/// `TRAME-UI-278`: the page shows another document before the frame. The
+/// commit goes to the document the bar was on.
+#[test]
+fn a_commit_of_the_bar_stays_in_its_document() {
+    for session in [Session::Unopened, Session::Behind] {
+        let mut rig = typed_in_the_bar(session);
+        let before = rig.view.document_id;
+        rig.view.formula.action = Some(FormulaAction::Commit(CommitDirection::Down));
+        rig.view.set_document(Id::<Document>::mint());
+        rig.view.formula.focused = BarFocus::Blurred;
+        rig.frame();
+        rig.view.flush_outbox();
+        let homes: Vec<Id<Document>> = rig
+            .to_logic
+            .try_iter()
+            .filter_map(|msg| match msg {
+                LogicCommand::App {
+                    document_id,
+                    command: TrameCommand::CommitCellEdit { .. },
+                } => Some(document_id),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(homes, [before], "{session:?}");
+        assert!(rig.view.editor.is_none(), "{session:?}");
+    }
+}
