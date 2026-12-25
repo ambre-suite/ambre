@@ -256,7 +256,7 @@ fn a_group_joins_as_one() {
     // The scope of the group is open, and one member leaves the frame's box.
     drag(&mut st, &[&b], (400.0, 0.0));
     assert_eq!(st.membership_of(&g), [a.clone(), b.clone()]);
-    assert_eq!(st.membership_of(&f), [g.clone()]);
+    assert_eq!(st.membership_of(&f), std::slice::from_ref(&g));
     // Another frame lies under the member, and takes nothing of the group.
     let under = frame(&mut st, 460.0);
     drag(&mut st, &[&b], (5.0, 0.0));
