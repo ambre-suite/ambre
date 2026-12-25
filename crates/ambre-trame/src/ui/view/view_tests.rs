@@ -440,7 +440,10 @@ fn the_input_pipe_follows_its_cell_when_a_row_above_grows() {
     rig.frame();
     let after = rig.view.text_input.caret();
     assert_eq!(after.x, before.x);
-    assert_eq!(after.y.get() - before.y.get(), 60.0);
+    // The caret stands on the metrics of the machine's font, so the difference
+    // of two positions rounds.
+    let moved = after.y.get() - before.y.get();
+    assert!((moved - 60.0).abs() < 0.01, "the pipe moved by {moved}");
     assert!(rig.view.editor.is_some(), "the session stays open");
 }
 
