@@ -1,6 +1,7 @@
 //! The signals the view publishes and the chrome reads, the link hover
 //! flag, and the history the undo and redo controls show.
 
+use crate::ui::annotate::PageCursor;
 use crate::ui::annotate::{
     AnnotationIntent, GoChip, HoveredSuggestion, LostReply, PanelThread, SpellingMenu,
 };
@@ -17,28 +18,6 @@ use ambre_core::{Commands, StaticKey};
 use ambre_core::{Css, Point, Px, View};
 use leptos::prelude::*;
 use std::collections::HashMap;
-
-ambre_core::define_flag! {
-    /// Whether the pointer rests on a link's text, which picks the canvas
-    /// cursor (`PROSE-UI-153`).
-    pub enum LinkHover {
-        /// The pointer is off every link: the text cursor shows.
-        Elsewhere,
-        /// The pointer rests on a link: the link cursor shows.
-        OverLink,
-    }
-}
-
-/// What the pointer shows over the page.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PageCursor {
-    /// A press places the caret.
-    Text,
-    /// A press with the modifier follows the link (`PROSE-UI-153`).
-    Link,
-    /// The next selection takes the format copied (`PROSE-UI-529`).
-    CopyFormat,
-}
 
 /// The signals the chrome and the shell share with the view.
 ///
@@ -68,9 +47,10 @@ pub struct ProseSignals {
     pub go_chip: RwSignal<Option<GoChip>>,
     /// What the chrome asked for, until the view drains it.
     pub intent: RwSignal<Option<AnnotationIntent>>,
-    /// The pointer rests on a link: the canvas shows the link cursor
-    /// (`PROSE-UI-153`).
-    pub over_link: RwSignal<LinkHover>,
+    /// What the pointer shows over the page: the link cursor over a link
+    /// (`PROSE-UI-153`), the copy cursor while a format is copied
+    /// (`PROSE-UI-529`).
+    pub cursor: RwSignal<PageCursor>,
     /// A link target to open, until the shell takes it (`PROSE-UI-071`).
     pub followed: RwSignal<Option<ambre_core::LinkUrl>>,
     /// Where a menu key opens the page menu, on the canvas, until the menu
@@ -218,7 +198,7 @@ impl ProseSignals {
             spelling: RwSignal::new(None),
             go_chip: RwSignal::new(None),
             intent: RwSignal::new(None),
-            over_link: RwSignal::new(LinkHover::Elsewhere),
+            cursor: RwSignal::new(PageCursor::Text),
             followed: RwSignal::new(None),
             menu: RwSignal::new(None),
             toolbar: RwSignal::new(ToolbarState::default()),
@@ -296,19 +276,6 @@ impl ProseSignals {
         let write = self.text_write.get_untracked()?;
         self.text_write.set(None);
         view.text_write(write)
-    }
-
-    /// What the pointer shows over the page. The copy of a format wins over
-    /// a link, since a selection takes the format over a link too.
-    #[must_use]
-    pub fn page_cursor(&self) -> PageCursor {
-        if self.toolbar.with(|bar| bar.copying.is_on()) {
-            PageCursor::CopyFormat
-        } else if self.over_link.get() == LinkHover::OverLink {
-            PageCursor::Link
-        } else {
-            PageCursor::Text
-        }
     }
 
     /// Open the field of the format bar a command id names: the link or

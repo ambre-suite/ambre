@@ -886,11 +886,10 @@ async fn the_format_bar_follows_the_mockup_and_opens_its_fields() {
 }
 
 /// `PROSE-UI-262`, `PROSE-UI-529`: the copy of a format is the last control
-/// of the bar. A press hands its id to the view, and the control and the
-/// pointer over the page show the mode, over a link too.
+/// of the bar. A press hands its id to the view, and the control shows the
+/// mode.
 #[wasm_bindgen_test]
-async fn the_format_copy_shows_its_mode_in_the_bar_and_in_the_pointer() {
-    use ambre_prose::chrome::{LinkHover, PageCursor};
+async fn the_format_copy_ends_the_bar_and_shows_its_mode() {
     use ambre_prose::ui::commands::COPY_FORMAT;
     use ambre_prose::ui::format_copy::FormatCopy;
     let signals = ProseSignals::new();
@@ -906,16 +905,12 @@ async fn the_format_copy_shows_its_mode_in_the_bar_and_in_the_pointer() {
     };
     let pressed = |root: &web_sys::Element| control(root).get_attribute("aria-pressed");
     assert_eq!(pressed(&root).as_deref(), Some("false"));
-    assert_eq!(signals.page_cursor(), PageCursor::Text);
-    signals.over_link.set(LinkHover::OverLink);
-    assert_eq!(signals.page_cursor(), PageCursor::Link);
     control(&root).click();
     assert_eq!(signals.format.get_untracked(), Some(COPY_FORMAT));
 
     signals.toolbar.update(|bar| bar.copying = FormatCopy::Kept);
     leptos::task::tick().await;
     assert_eq!(pressed(&root).as_deref(), Some("true"));
-    assert_eq!(signals.page_cursor(), PageCursor::CopyFormat);
     root.remove();
 }
 

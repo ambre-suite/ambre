@@ -5,6 +5,14 @@
 use super::*;
 
 impl ProseView {
+    /// Publish what the pointer shows at `at`, when it changed.
+    pub(super) fn publish_cursor(&self, at: Option<Point<Px<View>>>) {
+        let cursor = self.state.page_cursor(at);
+        if self.annotations.cursor.get_untracked() != cursor {
+            self.annotations.cursor.set(cursor);
+        }
+    }
+
     pub fn handle_input(&mut self, ev: &InputEvent) -> Consumed {
         // A press in the page gives the keyboard focus to the pipe, so the
         // next keystroke reaches the document (`ambre-spec-text-input.md`,
@@ -80,12 +88,7 @@ impl ProseView {
                     if self.state.hover(*at) {
                         self.publish_hover();
                     }
-                    let over_link = ambre_prose::chrome::LinkHover::from_bool(
-                        self.state.link_at(*at).is_some(),
-                    );
-                    if self.annotations.over_link.get_untracked() != over_link {
-                        self.annotations.over_link.set(over_link);
-                    }
+                    self.publish_cursor(Some(*at));
                 }
                 let Some(input) = self.translate(ev) else {
                     return Consumed::No;

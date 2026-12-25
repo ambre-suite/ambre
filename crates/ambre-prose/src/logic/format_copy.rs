@@ -10,7 +10,7 @@ use crate::logic::document;
 use crate::logic::document::BuiltInStyle;
 use crate::logic::document::mark::{self, MarkRoot};
 use crate::logic::document::sheet::{StyleKind, StyleMarks, StyleSheet};
-use crate::logic::document::style::{BlockContext, resolve};
+use crate::logic::document::style::{BlockContext, StoredMarkValues, resolve};
 use crate::logic::outcome::{ProseOutcome, tree_id};
 use crate::message::{
     BlockId, BlockType, DocChar, FormatStep, ListStyle, ParagraphField, ParagraphKind,
@@ -24,11 +24,35 @@ use super::ProseState;
 use super::selection::type_of;
 use super::styles::{fields_set, kind_of};
 
+/// What a run shows, each default of its block made a mark.
+struct Look {
+    /// Every mark but the weight, whose two keys the reader skips.
+    marks: StyleMarks,
+    /// Apart, since the block can give it with no mark.
+    weight: Weight,
+}
+
+impl Look {
+    /// The value of `root` in the run, or `None` when it lacks it. `on` is
+    /// the value of a mark that takes none.
+    fn value<'a>(
+        &'a self,
+        root: MarkRoot,
+        on: &'a Opaque<StoredMarkValues>,
+    ) -> Option<&'a Opaque<StoredMarkValues>> {
+        let weight = match root {
+            MarkRoot::Bold => Weight::Bold,
+            MarkRoot::Regular => Weight::Regular,
+            _ => return self.marks.get(root.as_str()),
+        };
+        (self.weight == weight).then_some(on)
+    }
+}
+
 /// The format a take read, with no reference to the text it came from.
 pub(super) struct CopiedFormat {
-    /// What the first character shows, each default of its block made a
-    /// mark.
-    look: StyleMarks,
+    /// What the first character shows.
+    look: Look,
     /// The character style the first character names.
     character: Option<StyleId>,
     /// The paragraph half, when the selection held a whole paragraph
@@ -133,7 +157,7 @@ impl ProseState {
         tree: &LoroTree,
         id: &TreeID,
         sheet: &StyleSheet,
-    ) -> StyleMarks {
+    ) -> Look {
         let named = document::sheet::style_of_block(tree, id);
         let mut look = document::sheet::styled_marks(direct, named.as_ref(), sheet);
         let mut block_type = document::block_type_of(tree, id).unwrap_or(BlockType::Paragraph);
@@ -148,18 +172,11 @@ impl ProseState {
         };
         let defaults = document::read_defaults(&self.doc, &self.roots);
         let shown = resolve(&look, context, &defaults);
-        let (bold, regular) = (MarkRoot::Bold, MarkRoot::Regular);
         // A bold mark wins over a regular one, and a regular one over the
         // weight of the block (`PROSE-IO-161`).
-        let weight = if look.contains_key(bold.as_str())
-            || (shown.bold == Weight::Bold && !look.contains_key(regular.as_str()))
-        {
-            look.remove(regular.as_str());
-            bold
-        } else {
-            regular
-        };
-        put(&mut look, weight, "");
+        let regular = look.contains_key(MarkRoot::Regular.as_str())
+            && !look.contains_key(MarkRoot::Bold.as_str());
+        let weight = if regular { Weight::Regular } else { shown.bold };
         put(
             &mut look,
             MarkRoot::FontSize,
@@ -168,7 +185,10 @@ impl ProseState {
         if let Some(family) = &shown.font_family {
             put(&mut look, MarkRoot::FontFamily, family.label());
         }
-        look
+        Look {
+            marks: look,
+            weight,
+        }
     }
 
     /// Write `copied` over each paragraph, heading and list item a selection
@@ -211,10 +231,11 @@ impl ProseState {
             .as_ref()
             .filter(|style| kind_of(&sheet, style) == Some(StyleKind::Character))
             .map(|style| Opaque::new(style.as_str().to_owned()));
-        let styled: StyleMarks = character
-            .iter()
-            .map(|style| (MarkRoot::CharStyle.key(), style.clone()))
-            .collect();
+        let mut styled = StyleMarks::new();
+        if let Some(style) = &character {
+            styled.insert(MarkRoot::CharStyle.key(), style.clone());
+        }
+        let on = Opaque::new(String::new());
         for (id, span) in targets {
             if span.is_empty() {
                 continue;
@@ -229,8 +250,8 @@ impl ProseState {
                     let value = if root == MarkRoot::CharStyle {
                         character.as_ref()
                     } else {
-                        let wanted = copied.look.get(root.as_str());
-                        wanted.filter(|value| base.get(root.as_str()) != Some(*value))
+                        let wanted = copied.look.value(root, &on);
+                        wanted.filter(|_| wanted != base.value(root, &on))
                     };
                     (root, value)
                 })

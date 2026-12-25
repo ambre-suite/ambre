@@ -120,6 +120,23 @@ fn a_double_press_keeps_the_mode_and_a_third_ends_it() {
     assert_eq!(rig.bold(second), "words", "the plain text was taken last");
 }
 
+/// `PROSE-UI-529`: the pointer shows the copy while the mode is on, over a
+/// link too, and the link again once it is off.
+#[test]
+fn the_pointer_shows_the_copy_over_a_link_too() {
+    use crate::ui::annotate::PageCursor;
+    let (mut rig, block) = linked();
+    let (link, text) = (rig.point_of(block, 7), rig.point_of(block, 2));
+    let shown = |rig: &Rig| [link, text].map(|(x, y)| rig.ui.page_cursor(Some(view_at(x, y))));
+    let off = [PageCursor::Link, PageCursor::Text];
+    assert_eq!(shown(&rig), off);
+    rig.select(block, 0, 4);
+    rig.control(COPY_FORMAT);
+    assert_eq!(shown(&rig), [PageCursor::CopyFormat; 2]);
+    rig.key(ProseKey::Escape, false, false);
+    assert_eq!(shown(&rig), off);
+}
+
 /// `PROSE-UI-530`: Escape ends the mode, and leaves the selection and its
 /// bar. The next one hides the bar. It ends the mode with nothing in focus
 /// too.

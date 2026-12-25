@@ -217,11 +217,9 @@ pub(crate) fn AppRoot() -> impl IntoView {
         });
         // The link cursor over a link's text, the text cursor elsewhere
         // (`PROSE-UI-153`), and the copy cursor while a format is copied.
-        // The memo spares a style write per selection.
-        let cursor = Memo::new(move |_| prose_signals.page_cursor());
         Effect::new(move |_| {
-            use ambre_prose::chrome::PageCursor;
-            let cursor = match cursor.get() {
+            use ambre_prose::ui::annotate::PageCursor;
+            let cursor = match prose_signals.cursor.get() {
                 PageCursor::Link => "pointer",
                 PageCursor::CopyFormat => "copy",
                 PageCursor::Text => "text",
