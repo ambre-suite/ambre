@@ -1476,12 +1476,18 @@ fn the_session_exits_and_the_warnings_each_reach_the_wiring() {
 
     // The user signed out here, or ended this session on another device
     // (`SYNC-384`).
-    for ended in [RestEvent::LoggedOut, RestEvent::SessionEnded] {
+    for (ended, why) in [
+        (RestEvent::LoggedOut, crate::keys_gate::Exit::SignedOut),
+        (
+            RestEvent::SessionEnded,
+            crate::keys_gate::Exit::EndedElsewhere,
+        ),
+    ] {
         assert!(matches!(
             switchboard
                 .service(&rest(ended), on(None), &nobody())
                 .as_slice(),
-            [Effect::LeaveSession]
+            [Effect::LeaveSession(exit)] if *exit == why
         ));
     }
 
@@ -1820,6 +1826,37 @@ fn the_boot_says_why_it_opened_no_session() {
         assert_eq!(before.refused(cause), Arrival::Failed(cause), "{before:?}");
     }
     assert_eq!(Arrival::Unreachable.refused(cause), Arrival::Unreachable);
+}
+
+/// `CHROME-656`: the boot after an end from another device says so. A plain
+/// sign-out shows the plain panel, and a boot with a cause of its own keeps
+/// that cause.
+#[test]
+fn the_boot_after_an_end_from_another_device_says_so() {
+    use crate::keys_gate::{Arrival, Exit};
+    for (arrived, exit, shown) in [
+        (
+            Arrival::SignedOut,
+            Some(Exit::EndedElsewhere),
+            Arrival::EndedElsewhere,
+        ),
+        (
+            Arrival::SignedOut,
+            Some(Exit::SignedOut),
+            Arrival::SignedOut,
+        ),
+        (Arrival::SignedOut, None, Arrival::SignedOut),
+        (
+            Arrival::Unreachable,
+            Some(Exit::EndedElsewhere),
+            Arrival::Unreachable,
+        ),
+    ] {
+        assert_eq!(arrived.after(exit), shown, "{arrived:?} {exit:?}");
+    }
+    for exit in [Exit::SignedOut, Exit::EndedElsewhere] {
+        assert_eq!(Exit::of(exit.word()), Some(exit));
+    }
 }
 
 /// `CHROME-136`: a refused passphrase raises an error toast in the words

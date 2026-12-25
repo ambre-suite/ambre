@@ -383,6 +383,19 @@ async fn the_panel_says_why_a_sign_in_did_not_finish_or_ended() {
             .contains("Your session on this device ended.")
     );
 
+    arrival.set(Arrival::EndedElsewhere);
+    tick().await;
+    let elsewhere = container
+        .query_selector(".ambre-signin-ended")
+        .unwrap()
+        .and_then(|notice| notice.text_content())
+        .unwrap_or_default();
+    assert!(
+        elsewhere.contains("ended from another of your devices"),
+        "{elsewhere}"
+    );
+    assert!(elsewhere.contains("stay sealed on this device"));
+
     arrival.set(Arrival::SignedOut);
     tick().await;
     assert!(!has(&container, ".ambre-notice"));

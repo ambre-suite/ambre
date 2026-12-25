@@ -125,6 +125,9 @@ mod creating;
 /// The development sign-in, behind the `dev-login` feature (`ZK-045`).
 #[cfg(target_arch = "wasm32")]
 mod dev_login;
+/// The signed-in devices the settings list.
+#[cfg(target_arch = "wasm32")]
+mod devices;
 /// The order, the groups and the search of the launcher's list.
 #[cfg(any(target_arch = "wasm32", test))]
 mod doc_list;

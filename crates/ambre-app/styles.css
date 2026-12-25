@@ -11141,6 +11141,94 @@ body {
     font-size: var(--font-small);
 }
 
+/* The signed-in devices close Settings: one row per open session, its End
+   button at the end (CHROME-657). */
+.ambre-settings-sessions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+}
+
+.ambre-settings-sessions h3,
+.ambre-settings-sessions p {
+    margin: 0;
+    font-size: var(--font-small);
+}
+
+.ambre-settings-sessions h3 {
+    font-weight: 600;
+}
+
+.ambre-settings-sessions p {
+    color: var(--text-dim);
+}
+
+.ambre-settings-sessions ul {
+    align-self: stretch;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    list-style: none;
+}
+
+.ambre-settings-session {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-3) var(--space-4);
+}
+
+.ambre-settings-session + .ambre-settings-session {
+    border-top: 1px solid var(--border);
+}
+
+.ambre-settings-session svg {
+    flex: none;
+    width: var(--icon);
+    height: var(--icon);
+    color: var(--text-dim);
+}
+
+.ambre-settings-session-text {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+}
+
+.ambre-settings-session-text b {
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.ambre-settings-session-text small {
+    color: var(--text-dim);
+    font-size: var(--font-small);
+}
+
+.ambre-settings-session-here {
+    color: var(--success);
+    font-size: var(--font-small);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.ambre-settings-sessions .ambre-btn-secondary {
+    padding: var(--space-2) var(--space-5);
+    font-size: var(--font-small);
+}
+
+.ambre-settings-sessions .ambre-btn-secondary[disabled] {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.ambre-end-session .ambre-settings-session-named {
+    color: var(--text);
+}
+
 /* The pill of a phone tints hang up darker on its green ground, as the
    phone mockup does; the bubble paints it red (MURMURE-836, MURMURE-796). */
 .murmure-float-controls .ambre-icon-button.murmure-call-hang-up {

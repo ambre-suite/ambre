@@ -7816,3 +7816,124 @@ msgid "{count} picture was left out of the paste. Insert it from its file."
 msgid_plural "{count} pictures were left out of the paste. Insert them from their files."
 msgstr[0] "{count} image n’a pas été collée. Insérez-la depuis son fichier."
 msgstr[1] "{count} images n’ont pas été collées. Insérez-les depuis leurs fichiers."
+
+#: crates/ambre-app/src/before_home.rs
+msgid "This session was ended from another of your devices."
+msgstr "Cette session a été fermée depuis un autre de vos appareils."
+
+#: crates/ambre-app/src/before_home.rs
+msgid "This page dropped your keys. Edits not sent yet stay sealed on this device, and are sent once you sign in again here."
+msgstr "Cette page a effacé vos clés. Les modifications pas encore envoyées restent chiffrées sur cet appareil, et partent dès que vous vous y reconnectez."
+
+#: crates/ambre-app/src/launcher.rs
+msgid "The other sessions ended"
+msgstr "Les autres sessions sont fermées"
+
+#: crates/ambre-app/src/launcher.rs
+msgid "The session ended"
+msgstr "La session est fermée"
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "A device with no name"
+msgstr "Un appareil sans nom"
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "Another browser"
+msgstr "Autre navigateur"
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "another system"
+msgstr "un autre système"
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "{browser} on {system}"
+msgstr "{browser} sur {system}"
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "Signed in today"
+msgstr "Connecté aujourd’hui"
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "Signed in {}"
+msgstr "Connecté le {}"
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "{}, used today"
+msgstr "{}, utilisé aujourd’hui"
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "{signed_in}, used {used}"
+msgstr "{signed_in}, utilisé le {used}"
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "Used today"
+msgstr "Utilisé aujourd’hui"
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "Used {}"
+msgstr "Utilisé le {}"
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "This device"
+msgstr "Cet appareil"
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "End the session of {device}"
+msgstr "Fermer la session de {device}"
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgctxt "session"
+msgid "End"
+msgstr "Fermer"
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "Reading the list of devices..."
+msgstr "Lecture de la liste des appareils..."
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "The list of devices could not be read. Check the connection."
+msgstr "La liste des appareils n’a pas pu être lue. Vérifiez la connexion."
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "Try again"
+msgstr "Réessayer"
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "No other device is in the list."
+msgstr "Aucun autre appareil n’est dans la liste."
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "End all other sessions"
+msgstr "Fermer toutes les autres sessions"
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "Signed-in devices"
+msgstr "Appareils connectés"
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "End this session?"
+msgstr "Fermer cette session ?"
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "The device is signed out within seconds and gets no more notifications."
+msgstr "L’appareil est déconnecté en quelques secondes et ne reçoit plus de notifications."
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "End the session"
+msgstr "Fermer la session"
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "End all other sessions?"
+msgstr "Fermer toutes les autres sessions ?"
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "Every other device is signed out within seconds, and this one stays signed in. A device signed in long ago that is not in the list is signed out too."
+msgstr "Tous les autres appareils sont déconnectés en quelques secondes, et celui-ci reste connecté. Un appareil connecté depuis longtemps et absent de la liste est déconnecté aussi."
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "End all others"
+msgstr "Fermer les autres"
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "A device that is offline is signed out at its next connection. A request it was already allowed to make can still work for up to 15 minutes. Its copies of your documents stay on its disk, sealed. If it was stolen, also end its session with Google or your organization."
+msgstr "Un appareil hors ligne est déconnecté à sa prochaine connexion. Une requête qu’il avait déjà le droit de faire peut encore aboutir pendant 15 minutes au plus. Ses copies de vos documents restent sur son disque, chiffrées. S’il a été volé, fermez aussi sa session chez Google ou dans votre organisation."

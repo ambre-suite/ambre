@@ -6304,6 +6304,11 @@ ambre-server | src/secrets/vapid.rs | crate::secrets::vapid | VapidText.0 | fiel
 ambre-server | src/secrets/vapid.rs | crate::secrets::vapid | VapidText::new(text) | param | String	newtype-inner	the VAPID_PRIVATE_KEY text the newtype wraps
 ambre-server | src/ws/pubsub_hub.rs | crate::ws::pubsub_hub | ConnectionId::as_str() | ret | &str	newtype-inner	the key text, as a store command takes it
 ambre-app | src/host/prose/view_table.rs | crate::host::prose::view::table | ProseView::take_table_command() | ret | bool	generic	predicate result: whether the command moved the view and needs no other step
+ambre-app | src/keys_gate/faces.rs | crate::keys_gate::faces | Exit::of(word) | param | &str	foreign-api	the word as sessionStorage or the channel of the tabs gives it back
+ambre-app | src/keys_gate/faces.rs | crate::keys_gate::faces | Exit::word() | ret | &'static str	foreign-api	the word sessionStorage and the channel of the tabs carry
+ambre-app | src/shell/devices_section.rs | crate::shell::devices_section | day() | ret | Option<String>	free-text	a day in the words of the interface language, which a person reads
+ambre-app | src/shell/devices_section.rs | crate::shell::devices_section | device_label() | ret | String	free-text	the name of a device, which a person reads
+ambre-app | src/shell/devices_section.rs | crate::shell::devices_section | times() | ret | String	free-text	the days of a sign-in and of a last use, which a person reads
 ambre-odt | src/read/values.rs | crate::read::values | COLON | const | &str	foreign-api	the escape ODF spells a colon of a style name with
 ambre-odt | src/read/values.rs | crate::read::values | model_id() | ret | String	foreign-api	the Word style id the model names a style by
 ambre-odt | src/read/values.rs | crate::read::values | model_id(name) | param | &str	foreign-api	the style:name of a style, as the file spells it

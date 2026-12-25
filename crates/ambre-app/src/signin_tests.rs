@@ -171,8 +171,14 @@ fn a_sign_out_forgets_the_user_and_boots_home_afresh() {
     local.set_item(choice, "allow").unwrap();
     local.set_item(volumes.as_str(), "a=0.5").unwrap();
     let mut reloaded = false;
-    leave_session(|| reloaded = true);
+    leave_session(crate::keys_gate::Exit::EndedElsewhere, || reloaded = true);
     assert!(reloaded, "the page boots afresh");
+    assert_eq!(
+        take_exit(),
+        Some(crate::keys_gate::Exit::EndedElsewhere),
+        "the fresh boot says why (`CHROME-656`)"
+    );
+    assert_eq!(take_exit(), None, "and one boot alone");
     assert_eq!(
         local.get_item(choice).unwrap(),
         None,

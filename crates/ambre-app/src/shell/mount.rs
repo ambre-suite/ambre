@@ -362,6 +362,8 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
             toasts,
             pending: home.creating,
         });
+        // The devices the settings dialog lists (`CHROME-657`).
+        provide_context(home.devices);
         // The limits of the instance, which the avatar menu and the header of
         // every page read (`CHROME-479`, `CHROME-484`).
         provide_context(LimitsContext {

@@ -70,6 +70,9 @@ mod relay;
 /// The built application, served as a deployment serves it.
 #[cfg(test)]
 mod serve;
+/// The signed-in devices of an account, across two browsers.
+#[cfg(test)]
+mod sessions;
 /// The settings of a user across two devices.
 #[cfg(test)]
 mod settings;
