@@ -146,7 +146,7 @@ impl ProseState {
 
     /// [`Self::delete_range`], uncommitted. Answers where the deletion
     /// collapsed: the head block, at the start of the range. An end that names
-    /// a block of no text covers it whole (`PROSE-UI-539`).
+    /// a block of no text covers it whole (`PROSE-UI-544`).
     pub(super) fn take_range(
         &mut self,
         anchor: (TreeID, Pos<DocChar>),

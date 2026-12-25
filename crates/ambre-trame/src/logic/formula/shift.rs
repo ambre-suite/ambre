@@ -1,8 +1,7 @@
-//! Relative-reference shifting for clipboard paste (`trame-clipboard`). When a
-//! range is copied and pasted elsewhere, every reference in a pasted formula
-//! moves by the same offset as the carrying cell. That is the standard
-//! "relative reference" behaviour. AMBRE has no absolute (`$A$1`) syntax, so
-//! every cell/range reference is relative and shifts.
+//! Reference shifting for a paste and a fill (`trame-clipboard`,
+//! `trame-autofill`). When a formula is copied elsewhere, each relative axis
+//! of its references moves by the same offset as the carrying cell. An axis
+//! behind a `$` anchor stays (`TRAME-367`).
 //!
 //! The shift is a parse -> rewrite -> render round-trip over the stored formula
 //! text. [`parse_formula`] yields the AST, and `shift_expr` offsets every
@@ -13,14 +12,14 @@
 
 use crate::logic::formula::text::CellText;
 use ambre_bus::{Col, Row};
-use ambre_core::index::Delta;
+use ambre_core::index::{Axis, Delta, Pos};
 
 use super::parser::parse_formula;
 use super::render::render;
 use super::text::SourceForm;
-use super::types::{AxisSpan, CellRef, CellValue, Expr, FormulaError, RangeDep, SpanLines};
+use super::types::{Anchor, AxisSpan, CellRef, CellValue, Expr, FormulaError, RangeDep, SpanLines};
 
-/// Re-index a stored formula's relative references by `(dr, dc)` rows/columns
+/// Re-index a formula's relative references by `(dr, dc)` rows/columns
 /// and return the new formula text *with* its leading `=`. A formula that fails
 /// to parse is returned verbatim (a paste must never silently drop user input).
 pub fn shift_formula(
@@ -43,59 +42,53 @@ fn off_grid() -> Expr {
     Expr::Literal(CellValue::Error(FormulaError::BrokenRef))
 }
 
-/// Offset a single cell reference; a reference pushed off the grid becomes a
-/// `#REF!` error literal (matching Excel/Sheets).
-fn shift_cell(mut r: CellRef, dr: Delta<Row>, dc: Delta<Col>) -> Expr {
-    match (r.row.checked_offset(dr), r.col.checked_offset(dc)) {
-        (Some(row), Some(col)) => {
-            r.row = row;
-            r.col = col;
-            Expr::CellRef(r)
-        }
-        _ => off_grid(),
+/// One axis of a reference after the move: an anchored one stays, a relative
+/// one moves by `by`. `None` when it leaves the grid.
+fn moved<L: Axis>(pos: Pos<L>, anchor: Anchor, by: Delta<L>) -> Option<Pos<L>> {
+    match anchor {
+        Anchor::Absolute => Some(pos),
+        Anchor::Relative => pos.checked_offset(by),
     }
 }
 
-/// Offset a range reference; if any endpoint leaves the grid the whole range
-/// resolves to `#REF!`.
-fn shift_range(mut r: RangeDep, dr: Delta<Row>, dc: Delta<Col>) -> Expr {
-    match (
-        r.row_start.checked_offset(dr),
-        r.row_end.checked_offset(dr),
-        r.col_start.checked_offset(dc),
-        r.col_end.checked_offset(dc),
-    ) {
-        (Some(rs), Some(re), Some(cs), Some(ce)) => {
-            r.row_start = rs;
-            r.row_end = re;
-            r.col_start = cs;
-            r.col_end = ce;
-            Expr::Range(r)
-        }
-        _ => off_grid(),
-    }
+/// Offset a cell, or `None` when an axis leaves the grid.
+fn shift_cell(r: CellRef, dr: Delta<Row>, dc: Delta<Col>) -> Option<CellRef> {
+    Some(CellRef {
+        row: moved(r.row, r.anchors.row, dr)?,
+        col: moved(r.col, r.anchors.col, dc)?,
+        ..r
+    })
+}
+
+/// Offset each corner of a range by its own anchors. A corner that passes the
+/// other one takes its place, so `$A$5:A5` filled up a row reads `$A4:A$5`
+/// (`TRAME-368`).
+fn shift_range(r: &RangeDep, dr: Delta<Row>, dc: Delta<Col>) -> Option<RangeDep> {
+    let (start, end) = r.corners();
+    Some(RangeDep::between(
+        shift_cell(start, dr, dc)?,
+        shift_cell(end, dr, dc)?,
+    ))
 }
 
 /// Offset a range of whole lines along its own axis only: `A:A` pasted one row
-/// down still reads `A:A`. A line driven off the grid makes it `#REF!`.
-fn shift_span(mut s: AxisSpan, dr: Delta<Row>, dc: Delta<Col>) -> Expr {
-    let lines = match s.lines {
-        SpanLines::Rows { first, last } => first
-            .checked_offset(dr)
-            .zip(last.checked_offset(dr))
-            .map(|(first, last)| SpanLines::Rows { first, last }),
-        SpanLines::Cols { first, last } => first
-            .checked_offset(dc)
-            .zip(last.checked_offset(dc))
-            .map(|(first, last)| SpanLines::Cols { first, last }),
+/// down still reads `A:A`.
+fn shift_span(s: AxisSpan, dr: Delta<Row>, dc: Delta<Col>) -> Option<AxisSpan> {
+    let (on_first, on_last) = (s.first_anchor, s.last_anchor);
+    let span = match s.lines {
+        SpanLines::Rows { first, last } => AxisSpan::rows(
+            (moved(first, on_first, dr)?, on_first),
+            (moved(last, on_last, dr)?, on_last),
+        ),
+        SpanLines::Cols { first, last } => AxisSpan::cols(
+            (moved(first, on_first, dc)?, on_first),
+            (moved(last, on_last, dc)?, on_last),
+        ),
     };
-    match lines {
-        Some(lines) => {
-            s.lines = lines;
-            Expr::AxisSpan(s)
-        }
-        None => off_grid(),
-    }
+    Some(AxisSpan {
+        sheet: s.sheet,
+        ..span
+    })
 }
 
 /// Recursively offset every reference in `expr`. Cross-sheet references
@@ -104,9 +97,9 @@ fn shift_span(mut s: AxisSpan, dr: Delta<Row>, dc: Delta<Col>) -> Expr {
 /// `=Sheet2!A2`. Named ranges and literals are left intact.
 pub(crate) fn shift_expr(expr: Expr, dr: Delta<Row>, dc: Delta<Col>) -> Expr {
     match expr {
-        Expr::CellRef(r) => shift_cell(r, dr, dc),
-        Expr::Range(r) => shift_range(r, dr, dc),
-        Expr::AxisSpan(s) => shift_span(s, dr, dc),
+        Expr::CellRef(r) => shift_cell(r, dr, dc).map_or_else(off_grid, Expr::CellRef),
+        Expr::Range(r) => shift_range(&r, dr, dc).map_or_else(off_grid, Expr::Range),
+        Expr::AxisSpan(s) => shift_span(s, dr, dc).map_or_else(off_grid, Expr::AxisSpan),
         Expr::SheetRef { sheet, inner } => Expr::SheetRef {
             sheet,
             inner: Box::new(shift_expr(*inner, dr, dc)),

@@ -7,7 +7,7 @@ fn found(rtf: &str) -> Vec<Option<Vec<u8>>> {
         .collect()
 }
 
-/// `PROSE-UI-534`: Word writes each picture twice, in a form of today and in
+/// `PROSE-UI-542`: Word writes each picture twice, in a form of today and in
 /// one for an old reader. The first is read, in the order of the text, and the
 /// identifier in its group is no byte of it.
 #[test]
@@ -23,7 +23,7 @@ text{\pict\jpegblip d8ff}
     assert_eq!(found(rtf), read);
 }
 
-/// `PROSE-UI-534`: a text cut anywhere reads to its end, and never panics.
+/// `PROSE-UI-542`: a text cut anywhere reads to its end, and never panics.
 #[test]
 fn a_cut_rtf_text_reads_to_its_end() {
     let rtf = r"{\rtf1 é{\pict\pngblip 0a0b}\'e9}}}}\";

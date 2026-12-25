@@ -10,7 +10,7 @@ use ambre_bus::{Col, Row};
 use super::types::{CellValue, FormulaError, finite_number, nearly_equal};
 use crate::message::{DateParts, DayOfMonth};
 use ambre_core::Year;
-use ambre_core::{Day, Instant, Months, SheetDateTime, SheetDay, TimeSpan};
+use ambre_core::{Instant, Months, SheetDateTime, SheetDay, TimeSpan};
 
 // The ~120 builtins are split across sibling modules. All are re-globbed for
 // transparent cross-reference.

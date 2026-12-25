@@ -70,6 +70,7 @@ fn signals_over(held: TextSelected) -> ProseSignals {
         }),
         held,
         picture: None,
+        copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     });
     signals
 }
@@ -708,6 +709,7 @@ async fn the_style_list_draws_each_name_in_its_style() {
         }),
         held: TextSelected::Held,
         picture: None,
+        copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     });
     let root = mount_panel(signals);
     leptos::task::tick().await;

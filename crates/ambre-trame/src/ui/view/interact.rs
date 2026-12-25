@@ -4,7 +4,7 @@
 use super::*;
 use crate::LAST_COL;
 use crate::logic::document::Line;
-use ambre_core::index::{Len, Pos};
+use ambre_core::index::Pos;
 use ambre_core::{Doc, Px};
 
 /// Where a line grabbed at `from` lands when dropped before `slot`, or `None`
@@ -198,8 +198,7 @@ impl TrameView {
         // The drag is over: drop the crosshair (the next hover re-arms it).
         self.set_cursor(GridCursor::Unset);
         self.hover_cursor = GridCursor::Unset;
-        let (Some((src, block)), Some(dest)) =
-            (self.fill_drag.take(), self.state.fill_preview.take())
+        let (Some((src, _)), Some(dest)) = (self.fill_drag.take(), self.state.fill_preview.take())
         else {
             self.fill_drag = None;
             self.state.fill_preview = None;
@@ -210,39 +209,12 @@ impl TrameView {
         if dest == src {
             return; // No extension: nothing to fill.
         }
-        // Ctrl inverts the default Excel/Sheets behaviour. But the single- vs
-        // multi-cell test is per fill line, that is, on the source extent *along the
-        // drag axis*. A vertical drag fills column lines, so it cares about the
-        // source row count; a horizontal drag cares about the source col count. A
-        // single source value along that axis forces a +1 numeric Series; a
-        // multi-value source forces a verbatim Copy. Without Ctrl, Auto lets the
-        // Logic thread pick Series vs Copy.
-        //
-        // A merged source counts blocks, not raw cells, along the drag axis. One
-        // block is a single value (Ctrl -> +1 Series), and several blocks are
-        // several values (Ctrl -> Copy). `block` is the merge span; divide the
-        // source extent by it to get the block count along the axis.
-        let vertical =
-            dest.top_left.row < src.top_left.row || dest.bottom_right.row > src.bottom_right.row;
-        let single_line = if block != MergeSpan::CELL {
-            let n = if vertical {
-                src.row_count().get() / block.rows.get().max(1)
-            } else {
-                src.col_count().get() / block.cols.get().max(1)
-            };
-            n == 1
-        } else if vertical {
-            src.row_count() == Len::<Row>::ONE
+        // The modifier asks for the other choice. The Logic thread makes both,
+        // since it alone holds the values.
+        let mode = if mods.contains(ambre_commands::ModifierKeys::PRIMARY) {
+            FillMode::Inverted
         } else {
-            src.col_count() == Len::<Col>::ONE
-        };
-        let mode = match (
-            mods.contains(ambre_commands::ModifierKeys::PRIMARY),
-            single_line,
-        ) {
-            (false, _) => FillMode::Auto,
-            (true, true) => FillMode::Series,
-            (true, false) => FillMode::Copy,
+            FillMode::Auto
         };
         let cmd = TrameCommand::FillRange {
             sheet_id: self.state.active_sheet.clone(),

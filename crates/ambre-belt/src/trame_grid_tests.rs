@@ -13,6 +13,7 @@ const DOWN: &str = "\u{E015}";
 const SHIFT: &str = "\u{E008}";
 const CONTROL: &str = "\u{E009}";
 const HOME: &str = "\u{E011}";
+const F4: &str = "\u{E034}";
 
 /// Puts the focus on the text pipe, where the grid hears the keyboard. A
 /// click in the grid does the same.
@@ -367,6 +368,57 @@ async fn a_copied_range_pastes_with_its_formula_shifted() {
     wait_cell(&page, 0, 2, "A3, 21").await;
     wait_cell(&page, 1, 2, "B3, =A3*2").await;
     wait_totals(&page, 0, 2, "Sum 63").await;
+}
+
+/// `TRAME-UI-255`, `TRAME-UI-256`, `TRAME-367`: `F4` turns the reference at
+/// the caret, in the cell and in the formula bar, and the page keeps the
+/// key. A copy then holds the anchored row and moves the relative column.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build and chromedriver; run just test-browser"
+)]
+async fn f4_anchors_a_reference_and_a_copy_holds_it() {
+    let page = Page::new_document("trame").await;
+    page.browser.permit("clipboard-read").await;
+    go_to(&page, 0, 0).await;
+    type_text(&page, "21").await;
+    press(&page, &[TAB]).await;
+    type_text(&page, "=2*A1").await;
+    press(&page, &[F4, F4, ENTER]).await;
+    wait_cell(&page, 1, 0, "B1, =2*A$1").await;
+    chord(&page, CONTROL, "c").await;
+    wait_copied(&page).await;
+    go_to(&page, 2, 2).await;
+    page.wait_announced("C3, empty").await;
+    chord(&page, CONTROL, "v").await;
+    wait_cell(&page, 2, 2, "C3, =2*B$1").await;
+
+    go_to(&page, 0, 4).await;
+    page.wait_announced("A5, empty").await;
+    page.browser
+        .script(
+            "document.getElementById('ambre-formula-input').focus();",
+            json!([]),
+        )
+        .await;
+    type_text(&page, "=A1+B1").await;
+    for (turned, caret) in [("=A1+$B$1", 8), ("=A1+B$1", 7)] {
+        press(&page, &[F4]).await;
+        page.browser
+            .wait_for(
+                "the reference turned in the bar, the caret after it",
+                &format!(
+                    "const i = document.getElementById('ambre-formula-input'); \
+                     return i.value === '{turned}' && i.selectionStart === {caret} \
+                       && i.selectionEnd === {caret};"
+                ),
+                STEP,
+            )
+            .await;
+    }
+    press(&page, &[ENTER]).await;
+    wait_cell(&page, 0, 4, "A5, =A1+B$1").await;
 }
 
 /// Writes `21` and `=A1*2` in `A1:B1`, and copies the two cells.

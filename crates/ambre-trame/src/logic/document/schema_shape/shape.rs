@@ -444,7 +444,9 @@ pub(in crate::logic::document) fn workbook_of_every_key() -> TrameState {
     state.handle_command(TrameCommand::SetCellText {
         row: Pos::<Row>::new(1),
         col: Pos::<Col>::new(0),
-        text: "=1+1".to_owned(),
+        // An anchored reference, so the reading belt freezes how a build
+        // reads one (`TRAME-370`).
+        text: "=$A$1&1+1".to_owned(),
     });
     // A text behind its quote prefix reads as the text, never as a formula
     // (`TRAME-IO-110`).

@@ -264,7 +264,7 @@ pub enum ProseRefusal {
     #[error("the copied picture is not loaded: copy it again in its document")]
     PictureOfAnotherDocument,
     /// A picture of a page that the clipboard holds the address of alone
-    /// (`PROSE-UI-533`).
+    /// (`PROSE-UI-541`).
     #[error("the clipboard holds the address of the picture and not its file")]
     PictureAtAnAddress,
     /// A picture of another document whose file is past what a copy carries

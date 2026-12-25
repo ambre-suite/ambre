@@ -260,16 +260,7 @@ impl ProseUiState {
             };
             self.act(input, &mut tracked)
         };
-        let selects_all = matches!(
-            input,
-            ProseInput::Key {
-                key: ProseKey::SelectAll,
-                ..
-            }
-        );
-        if self.cursor != before && !selects_all {
-            self.whole = super::clipboard::Whole::No;
-        }
+        self.settle_whole(before, input);
         self.settle_bar_dismissal();
         self.sent_seen = sent_seen;
         if synced {
@@ -453,7 +444,9 @@ impl ProseUiState {
                 Consumed::Yes
             }
             ProseInput::Format(id) => {
-                if let Some(command) = self.format(*id) {
+                if let Some(step) = crate::ui::commands::format_step(*id) {
+                    self.copy_format(step, send);
+                } else if let Some(command) = self.format(*id) {
                     send(command);
                 }
                 Consumed::Yes
@@ -540,7 +533,13 @@ impl ProseUiState {
                 self.leave_picture_behind(*at);
                 Consumed::yes_if(self.dragging.is_some())
             }
-            ProseInput::Release => Consumed::yes_if(self.end_drag()),
+            ProseInput::Release => {
+                let dragged = self.end_drag();
+                if dragged {
+                    self.lay_on_pointer(send);
+                }
+                Consumed::yes_if(dragged)
+            }
             ProseInput::Drop { at, text } => self.drop_text(*at, text, send),
             ProseInput::Copy(write) => self.copy(*write, send),
             ProseInput::Paste { text, html, rich } => {
@@ -595,11 +594,7 @@ impl ProseUiState {
         let Some((start, end)) = self.taken() else {
             return true;
         };
-        // A deletion that starts on a picture leaves the caret in the text.
-        let caret = self
-            .selection()
-            .map(|(start, _)| start)
-            .or_else(|| self.cursor.map(|cursor| (cursor.block_id, cursor.offset)));
+        let caret = self.taken_caret();
         let command = if start.0 == end.0 {
             ProseCommand::DeleteText {
                 block_id: start.0,
@@ -636,6 +631,9 @@ impl ProseUiState {
             } else {
                 ProseCommand::Undo
             });
+            return Consumed::Yes;
+        }
+        if key == ProseKey::Escape && self.end_format_copy().is_yes() {
             return Consumed::Yes;
         }
         if self.cursor.is_none() {

@@ -33,7 +33,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-512` | `IO` | A picture copied and pasted in one document MUST return with its address, its size, its alignment, its alternative text and its caption. | this spec section 3; `PROSE-FEAT-206` | `ambre_prose::logic::clipboard::picture::tests::a_picture_comes_back_whole_and_one_undo_takes_it_away`; `ambre_belt::prose::tests::a_selected_picture_answers_escape_and_delete` -- belt, in a browser | none | verified |
 | `PROSE-UI-527` | `IO` | A copied text that holds pictures, pasted in its document or in another, MUST return each one at its place, as one undo item, with its size, its alignment and its two texts. | this spec section 3; `PROSE-UI-107`; `PROSE-FEAT-206` | `ambre_prose::logic::clipboard::picture::tests::a_passage_keeps_its_pictures_in_its_document`; `::a_passage_keeps_its_pictures_in_another_document` -- a file two pictures share is stored once; `ambre_belt::prose::tests::a_cut_passage_pastes_its_picture_into_another_document` -- belt, in a browser | none | verified |
 | `PROSE-UI-226` | `IO` | A paste of HTML holding a picture the clipboard also carries MUST land the picture at its place in the text. | this spec section 3 | `ambre_prose::logic::clipboard::picture::tests::a_page_lands_its_pictures_at_their_place` -- a picture in a cell of a pasted table lands after it; `ambre_convert::engine::prose::html_read::picture::tests::a_picture_lands_beside_the_paragraph_that_holds_it`; `::a_picture_takes_the_size_its_page_states`; `ambre_belt::prose::tests::a_pasted_page_and_a_screenshot_land_their_pictures` -- belt, in a browser | none | verified |
-| `PROSE-UI-534` | `IO` | A paste from Word MUST take the pictures its HTML names on the disk from its RTF, by their order, only when both hold as many. | this spec section 3; `UI-THREAD-091` | `ambre_convert::engine::prose::html_read::picture::tests::the_rtf_half_gives_word_its_pictures`; `ambre_convert::engine::prose::html_read::rtf::tests::each_picture_of_an_rtf_text_is_read_once_in_order`; `::a_cut_rtf_text_reads_to_its_end` | none | verified |
+| `PROSE-UI-542` | `IO` | A paste from Word MUST take the pictures its HTML names on the disk from its RTF, by their order, only when both hold as many. | this spec section 3; `UI-THREAD-091` | `ambre_convert::engine::prose::html_read::picture::tests::the_rtf_half_gives_word_its_pictures`; `ambre_convert::engine::prose::html_read::rtf::tests::each_picture_of_an_rtf_text_is_read_once_in_order`; `::a_cut_rtf_text_reads_to_its_end` | none | verified |
 
 ### 1.2 Copy
 
@@ -58,8 +58,8 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-518` | `POST` | A cut with a picture selected MUST remove that picture, once its copy has been asked for. | this spec section 3; `PROSE-UI-510` | `ambre_prose::ui::input_tests::picture_keys::a_cut_picture_comes_back_by_a_paste_or_by_one_undo`; `ambre_belt::prose::tests::a_selected_picture_answers_escape_and_delete` -- belt, in a browser | none | verified |
 | `PROSE-UI-519` | `FAIL` | A cut whose copy of a picture was refused MUST leave the picture in the document and selected. | this spec section 3; `PROSE-UI-110` | `ambre_prose::ui::input_tests::picture_keys::a_cut_whose_copy_was_refused_removes_no_picture` | none | verified |
 | `PROSE-UI-530` | `POST` | A deletion of a range of text, a cut included, MUST remove each picture between its two ends. | this spec section 3; `PROSE-101` | `ambre_prose::logic::clipboard::picture::tests::a_deletion_across_pictures_takes_them` -- one undo gives them back; `ambre_belt::prose::tests::a_cut_passage_pastes_its_picture_into_another_document` -- belt, in a browser | none | verified |
-| `PROSE-UI-539` | `POST` | A copy, a cut, a deletion or a paste over a Select all MUST take each picture before the first text and after the last. | this spec section 3; `PROSE-UI-167` | `ambre_prose::ui::input_tests::select_all_takes_the_pictures_at_the_edges` -- one undo gives them back; `ambre_prose::logic::clipboard::picture::tests::a_range_from_picture_to_picture_takes_both`; `::a_suggested_deletion_from_picture_to_picture_marks_the_text`; `ambre_belt::prose::tests::a_select_all_takes_the_picture_that_ends_the_document` -- belt, in a browser | none | verified |
-| `PROSE-UI-540` | `FRAME` | A selection of the whole text made in any other way MUST NOT take a picture beside it. | this spec section 3; `PROSE-UI-539` | `ambre_prose::ui::input_tests::a_selection_of_the_whole_text_leaves_the_pictures_beside_it` -- a press ends the Select all | none | verified |
+| `PROSE-UI-544` | `POST` | A copy, a cut, a deletion or a paste over a Select all MUST take each picture before the first text and after the last. | this spec section 3; `PROSE-UI-167` | `ambre_prose::ui::input_tests::select_all_takes_the_pictures_at_the_edges` -- one undo gives them back; `ambre_prose::logic::clipboard::picture::tests::a_range_from_picture_to_picture_takes_both`; `::a_suggested_deletion_from_picture_to_picture_marks_the_text`; `ambre_belt::prose::tests::a_select_all_takes_the_picture_that_ends_the_document` -- belt, in a browser | none | verified |
+| `PROSE-UI-545` | `FRAME` | A selection of the whole text made in any other way MUST NOT take a picture beside it. | this spec section 3; `PROSE-UI-544` | `ambre_prose::ui::input_tests::a_selection_of_the_whole_text_leaves_the_pictures_beside_it` -- a press ends the Select all | none | verified |
 | `PROSE-UI-111` | `FRAME` | A cut MUST NOT delete outside the source range, and MUST NOT change the formatting of the text that remains around it. | derived | `ambre_prose::ui::input_tests::a_cut_copies_before_it_deletes_the_selection` | none | verified |
 
 ### 1.4 Paste
@@ -84,8 +84,8 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-529` | `FRAME` | A paste that lands once its pictures are stored MUST NOT move the caret of an author who typed or left the paragraph meanwhile. | derived | `ambre_prose::logic::clipboard::picture::tests::a_late_paste_leaves_the_caret_of_an_author_who_moved_on` | none | verified |
 | `PROSE-UI-531` | `POST` | A text pasted in a block of no root place MUST keep its text there, and its pictures MUST land in their order after the root block that holds it. | this spec section 3; `PROSE-FEAT-052` | `ambre_prose::logic::clipboard::picture::tests::a_passage_in_a_cell_puts_its_pictures_after_the_table` -- a header refuses it before any file leaves; `::a_page_lands_its_pictures_at_their_place` -- the pictures of a pasted table | none | verified |
 | `PROSE-UI-532` | `FAIL` | A paste refused for a picture, or that left one out, MUST be told to the author on the screen. | this spec section 3; `PROSE-UI-528` | `ambre_prose::tests::chrome_panel::a_paste_that_lost_a_picture_reaches_the_user` | none | verified |
-| `PROSE-UI-533` | `FAIL` | A pasted picture the clipboard names by an address alone MUST NOT be fetched. It MUST be left out and counted, and alone, refused by name. | this spec section 3; `ZK-001`; `PROSE-IO-054` | `ambre_prose::logic::clipboard::picture::tests::a_remote_picture_of_a_page_is_counted_and_never_fetched`; `ambre_convert::engine::prose::html_read::picture::tests::a_remote_picture_is_named_and_never_read` | none | verified |
-| `PROSE-UI-535` | `FAIL` | A pasted page MUST leave out each picture file past the pasted files bound. | this spec section 3; `ambre-spec-budgets.md section 6` | `ambre_convert::engine::prose::html_read::picture::tests::the_files_of_a_page_share_a_bound` | none | verified |
+| `PROSE-UI-541` | `FAIL` | A pasted picture the clipboard names by an address alone MUST NOT be fetched. It MUST be left out and counted, and alone, refused by name. | this spec section 3; `ZK-001`; `PROSE-IO-054` | `ambre_prose::logic::clipboard::picture::tests::a_remote_picture_of_a_page_is_counted_and_never_fetched`; `ambre_convert::engine::prose::html_read::picture::tests::a_remote_picture_is_named_and_never_read` | none | verified |
+| `PROSE-UI-543` | `FAIL` | A pasted page MUST leave out each picture file past the pasted files bound. | this spec section 3; `ambre-spec-budgets.md section 6` | `ambre_convert::engine::prose::html_read::picture::tests::the_files_of_a_page_share_a_bound` | none | verified |
 | `PROSE-UI-112` | `FRAME` | A paste MUST NOT change a block outside the range it replaces, and MUST NOT reformat the text that surrounds it. | derived | `ambre_prose::logic::clipboard::tests::a_paste_mid_paragraph_leaves_the_neighbours_alone` | none | verified |
 
 ### 1.5 Open the page menu from the keyboard
@@ -252,7 +252,7 @@ last one answers. The whole paste is then one commit.
 | The case | What happens |
 |---|---|
 | a cut, Delete, or typing over the range | removes the pictures between its two ends (`PROSE-UI-530`) |
-| Select all, with a picture at an edge of the document | takes that picture too (`PROSE-UI-539`); a selection made by hand leaves it (`PROSE-UI-540`) |
+| Select all, with a picture at an edge of the document | takes that picture too (`PROSE-UI-544`); a selection made by hand leaves it (`PROSE-UI-545`) |
 | two pictures of one file | the copy carries it once, and the paste stores it once |
 | a picture with no file yet, or not stored | left out and counted; alone, refused (`PROSE-UI-528`) |
 | the author types or moves on meanwhile | the paste lands where it was asked, the caret stays (`PROSE-UI-529`) |
@@ -269,12 +269,12 @@ not begun, and after any other. The paste then treats it as a copied one (`PROSE
 |---|---|
 | a file in a `data:` address | the picture, at the size the page states |
 | a screenshot, with no text beside it | the picture (`UI-THREAD-090`) |
-| an address on the disk, as Word writes | the picture of the RTF, when the browser gives it (`PROSE-UI-534`) |
-| any other address | the text; the picture is counted, and no address is fetched (`PROSE-UI-533`) |
+| an address on the disk, as Word writes | the picture of the RTF, when the browser gives it (`PROSE-UI-542`) |
+| any other address | the text; the picture is counted, and no address is fetched (`PROSE-UI-541`) |
 | a picture in a cell of a table | the picture, after the table (`PROSE-UI-531`) |
 | a picture of one pixel, or with no address | nothing, and nothing is counted |
 | a GIF, a WebP or an SVG file | counted: the document stores a PNG or a JPEG alone |
-| files past the bound of a page | counted (`PROSE-UI-535`) |
+| files past the bound of a page | counted (`PROSE-UI-543`) |
 
 **What the clipboard shows.** The file is in clear there, as copied text is, and another program of
 the device may read it. The relay learns nothing of a copy, so each `ZK` rule holds. The paste seals

@@ -164,18 +164,13 @@ fn a_shared_formula_expands_into_each_cell_it_covers() {
         assert_eq!(formula(s, "B5").0.as_deref(), Some("=A5"));
     }
 
-    // An anchored part keeps its place while the shared block moves, then
-    // drops its anchor in Trame's dialect.
+    // An anchored part keeps its place while the shared block moves, and
+    // its anchor in both dialects.
     let anchored = read("calamine/absolute_shared_formula.xlsx");
     let s = &anchored.workbook.sheets[0];
-    assert_eq!(formula(s, "D3"), (Some("=D1".to_owned()), "D$1".to_owned()));
     assert_eq!(
-        count(
-            &anchored,
-            XlsxConstruct::AbsoluteReference,
-            Outcome::Approximated
-        ),
-        15
+        formula(s, "D3"),
+        (Some("=D$1".to_owned()), "D$1".to_owned())
     );
 }
 

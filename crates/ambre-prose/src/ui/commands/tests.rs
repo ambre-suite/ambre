@@ -37,6 +37,25 @@ fn ctrl_space_and_ctrl_backslash_clear_the_formatting() {
     assert_eq!(shown.map(|c| c.to_string()).as_deref(), Some("Ctrl+Space"));
 }
 
+/// `PROSE-UI-537`: `Ctrl+Alt+C` takes a format and `Ctrl+Alt+V` lays it. The
+/// shell routes both, and each leaves its id for the view.
+#[test]
+fn ctrl_alt_c_and_ctrl_alt_v_copy_and_paste_the_formatting() {
+    let chord = |key| {
+        KeyBinding::new(
+            ambre_commands::ModifierKeys::PRIMARY_ALT,
+            ambre_commands::Key::Char(KeyChar::new(key)),
+        )
+    };
+    let mut shell = Keymap::default();
+    bind_keys(&mut shell);
+    for keymap in [Keymap::from_commands([COMMANDS]), shell] {
+        assert_eq!(keymap.resolve(chord('c')), Some(COPY_FORMAT));
+        assert_eq!(keymap.resolve(chord('v')), Some(PASTE_FORMAT));
+    }
+    assert!(formats_selection(COPY_FORMAT) && formats_selection(PASTE_FORMAT));
+}
+
 /// Each command is described once, with a title in every locale, a
 /// group, no blank icon and no chord another command holds
 /// (`UI-THREAD-019`, `UI-THREAD-037`).

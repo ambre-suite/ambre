@@ -51,7 +51,7 @@ fn a_picture_lands_beside_the_paragraph_that_holds_it() {
     assert_eq!(drawn(cell), ["[ -x- [1, 2, 3]]", "b"]);
 }
 
-/// `PROSE-UI-533`: a picture of another address holds no file, and neither
+/// `PROSE-UI-541`: a picture of another address holds no file, and neither
 /// does data that is no base64. A picture of one pixel, or of no address,
 /// reads as nothing.
 #[test]
@@ -81,7 +81,7 @@ fn a_picture_takes_the_size_its_page_states() {
     assert_eq!(img("width='50%' style='height:2em'"), "[ -x- missing]");
 }
 
-/// `PROSE-UI-534`: the pictures Word names on the disk come from the RTF half,
+/// `PROSE-UI-542`: the pictures Word names on the disk come from the RTF half,
 /// in order, and only when both halves hold as many.
 #[test]
 fn the_rtf_half_gives_word_its_pictures() {
@@ -96,7 +96,7 @@ fn the_rtf_half_gives_word_its_pictures() {
     assert_eq!(word(2), ["a", "[ -x- missing]", "[ -x- missing]"]);
 }
 
-/// `PROSE-UI-535`: the files of one page are held to their bound together.
+/// `PROSE-UI-543`: the files of one page are held to their bound together.
 #[test]
 fn the_files_of_a_page_share_a_bound() {
     let half = PASTED_FILES_MAX.to_usize() / 2 + 3;

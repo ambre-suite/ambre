@@ -225,7 +225,7 @@ fn file_of(
             .ok_or(match picture.address {
                 Some(_) => ProseRefusal::PictureOfAnotherDocument,
                 // A page names an address the paste never reads: a fetch would
-                // tell its host who pastes, and when (`PROSE-UI-533`).
+                // tell its host who pastes, and when (`PROSE-UI-541`).
                 None => ProseRefusal::PictureAtAnAddress,
             });
         }

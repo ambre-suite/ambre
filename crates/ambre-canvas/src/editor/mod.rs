@@ -32,7 +32,9 @@ mod paint;
 /// The editor: its buffer, its intent queue and the layout it reads.
 mod state;
 
-pub use kinds::{CARET_WIDTH, Caret, EditIntent, Extend, Stride, TextEditorStyle, TextSpan};
+pub use kinds::{
+    CARET_WIDTH, Caret, EditIntent, Extend, Rewrite, Stride, TextEditorStyle, TextSpan,
+};
 pub use state::TextEditor;
 
 /// The unit tests of this module.

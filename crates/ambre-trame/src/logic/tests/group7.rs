@@ -98,7 +98,7 @@ fn autofill_series_survives_incremental_delta_replay() {
                 crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
                 crate::CellPos::new(Pos::<Row>::new(3), Pos::<Col>::new(0)),
             ),
-            mode: FillMode::Series,
+            mode: FillMode::Inverted,
         })
         .update
         .expect("fill produces a delta");

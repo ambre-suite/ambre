@@ -38,7 +38,7 @@ impl ProseState {
 
     /// The payload of a whole selection, whatever the view shows of it
     /// (`PROSE-UI-040`), the pictures it covers with it (`PROSE-UI-527`,
-    /// `PROSE-UI-539`). It writes nothing (`PROSE-UI-109`).
+    /// `PROSE-UI-544`). It writes nothing (`PROSE-UI-109`).
     pub(in crate::logic) fn copy_range(
         &mut self,
         ticket: ambre_bus::CopyTicket,

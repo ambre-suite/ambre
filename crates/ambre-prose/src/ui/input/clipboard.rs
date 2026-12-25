@@ -2,7 +2,7 @@
 //! payload the host mirrors to the system clipboard
 //! (`features/ambre-spec-prose-clipboard.md`).
 
-use super::ProseInput;
+use super::{ProseInput, ProseKey};
 use crate::logic::layout::run::Affinity;
 use crate::logic::outcome::block_id;
 use crate::message::{CursorPosition, DocChar, ProseCommand, ProseEvent};
@@ -75,7 +75,7 @@ impl ProseUiState {
 
     /// What a copy, a deletion or a paste takes: the selection. After a Select
     /// all it takes the pictures at the two edges of the document too
-    /// (`PROSE-UI-539`). A peer's text past an end keeps that end where the
+    /// (`PROSE-UI-544`). A peer's text past an end keeps that end where the
     /// screen draws it.
     pub(crate) fn taken(&self) -> Option<(Spot, Spot)> {
         let selection = self.selection();
@@ -93,6 +93,27 @@ impl ProseUiState {
             end = (block_id(ends.edges.1), Pos::<DocChar>::ZERO);
         }
         (start != end).then_some((start, end))
+    }
+
+    /// Where the caret goes once [`Self::taken`] is out. A range that starts on
+    /// a picture leaves it in the text.
+    pub(super) fn taken_caret(&self) -> Option<Spot> {
+        let start = self.selection().map(|(start, _)| start);
+        start.or_else(|| self.cursor.map(|c| (c.block_id, c.offset)))
+    }
+
+    /// An input that moved the caret from `before` ends a Select all.
+    pub(super) fn settle_whole(&mut self, before: Option<CursorPosition>, input: &ProseInput) {
+        let selects_all = matches!(
+            input,
+            ProseInput::Key {
+                key: ProseKey::SelectAll,
+                ..
+            }
+        );
+        if self.cursor != before && !selects_all {
+            self.whole = Whole::No;
+        }
     }
 
     /// Whether a copy has something to take: a picture or a range of text.

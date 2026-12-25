@@ -1160,3 +1160,76 @@ fn a_version_15_build_refuses_a_workbook_that_holds_a_saved_view() {
         TrameEvent::FilterViews { views, .. } if views.len() == 1
     )));
 }
+
+/// `TRAME-371`: a formula a version-16 build stored reads under version 17
+/// with the text and the value it had. A `$` typed under version 16, which
+/// that build kept as an unread text, starts to compute.
+#[test]
+fn a_version_16_workbook_reads_its_formulas_as_they_were() {
+    let doc = LoroDoc::new();
+    doc.set_peer_id(1).expect("a fixed peer");
+    doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+        .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 16_i64)
+        .expect("version 16");
+    let (row, col) = ("0000000000000001_00000000", "0000000000000001_00000001");
+    let (next, last) = ("0000000000000001_00000002", "0000000000000001_00000003");
+    doc.get_movable_list(SheetContainer::of(SheetRoot::Rows, &default_sheet()).as_str())
+        .push(row)
+        .expect("a row");
+    let cols = doc.get_movable_list(SheetContainer::of(SheetRoot::Cols, &default_sheet()).as_str());
+    for uid in [col, next, last] {
+        cols.push(uid).expect("a column");
+    }
+    let cells = doc.get_map(SheetContainer::of(SheetRoot::Cells, &default_sheet()).as_str());
+    for (uid, text) in [
+        (col, "7".to_owned()),
+        (next, format!("={{{row}|{col}}}*2")),
+        (last, "=$A$1".to_owned()),
+    ] {
+        cells.insert(&format!("{row}:{uid}"), text).expect("a cell");
+    }
+    doc.commit();
+    let mut reader = TrameState::new();
+    reader
+        .import_snapshot(&ambre_core::Payload::<ambre_core::SnapshotBytes>::new(
+            doc.export(ExportMode::Snapshot).expect("a snapshot"),
+        ))
+        .expect("version 17 migrates a version-16 workbook");
+    assert_eq!(read_version(&reader.doc), Ok(SCHEMA_VERSION));
+    let shown: Vec<(String, String)> = reader
+        .pack_cells(crate::CellRect::spanning(
+            crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(1)),
+            crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(2)),
+        ))
+        .into_iter()
+        .map(|cell| (cell.raw, cell.text))
+        .collect();
+    let read = |raw: &str, text: &str| (raw.to_owned(), text.to_owned());
+    assert_eq!(shown, [read("=A1*2", "14"), read("=$A$1", "7")]);
+}
+
+/// `TRAME-372`: a build of version 16 would show an anchored formula as an
+/// error, and leave its range behind at the next delete. It refuses the
+/// workbook whole.
+#[test]
+fn a_version_16_build_refuses_a_workbook_of_anchored_formulas() {
+    let mut st = TrameState::new();
+    for (col, text) in [(0, "2"), (1, "=$A$1*3")] {
+        st.handle_command(crate::message::TrameCommand::SetCellText {
+            row: Pos::<Row>::new(0),
+            col: Pos::<Col>::new(col),
+            text: text.to_owned(),
+        });
+    }
+    let bytes = st.export_snapshot();
+    let version_16 = Version::<Schema>::new(16);
+    assert_eq!(
+        gate_through(&MIGRATIONS[..15], version_16, &bytes).expect_err("refused"),
+        SchemaError::DocumentTooNew {
+            document: SCHEMA_VERSION,
+            binary: version_16,
+        }
+    );
+    let mut reader = TrameState::new();
+    reader.import_snapshot(&bytes).expect("version 17 reads it");
+}

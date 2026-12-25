@@ -1,7 +1,7 @@
 //! The values, the errors and the operators of a formula.
 
 use super::anchored::{CellId, RangeId};
-use super::positional::{AxisSpan, CellRef, EngineSheet, RangeDep};
+use super::positional::{Anchors, AxisSpan, CellRef, EngineSheet, RangeDep};
 use crate::logic::document::Element;
 use crate::message::{DefinedName, SheetName};
 use ambre_bus::{Col, Row};
@@ -405,11 +405,13 @@ pub enum StoredAxis<P> {
 }
 
 /// A cell reference in stored form: one [`StoredAxis`] per axis. Written
-/// `{row|col}` in the stored text, each axis either a uid or a position.
+/// `{row|col}` in the stored text, each axis either a uid or a position. A `$`
+/// in front of an axis anchors it, `{$row|$col}` (`TRAME-370`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct StoredCell {
     pub row: StoredAxis<Pos<Row>>,
     pub col: StoredAxis<Pos<Col>>,
+    pub anchors: Anchors,
 }
 
 impl StoredCell {
@@ -418,13 +420,17 @@ impl StoredCell {
         Self {
             row: StoredAxis::At(cell.row),
             col: StoredAxis::At(cell.col),
+            anchors: cell.anchors,
         }
     }
 
     /// The positional cell, when neither axis names a line.
     pub fn as_position(&self) -> Option<CellRef> {
         match (self.row, self.col) {
-            (StoredAxis::At(row), StoredAxis::At(col)) => Some(CellRef::new(row, col)),
+            (StoredAxis::At(row), StoredAxis::At(col)) => Some(CellRef {
+                anchors: self.anchors,
+                ..CellRef::new(row, col)
+            }),
             _ => None,
         }
     }

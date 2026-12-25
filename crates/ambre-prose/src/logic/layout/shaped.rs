@@ -111,7 +111,7 @@ pub struct TextEnds {
     /// The length of the last block, in code points.
     pub last_len: Len<RunChar>,
     /// The first and the last block of the flow, which may hold no text: a
-    /// picture before the first text, or after the last (`PROSE-UI-539`).
+    /// picture before the first text, or after the last (`PROSE-UI-544`).
     pub edges: (TreeID, TreeID),
 }
 

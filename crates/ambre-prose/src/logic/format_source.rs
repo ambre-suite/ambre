@@ -274,7 +274,7 @@ impl ProseState {
     /// The marks of the first character of `span` in `block`. A caret reads
     /// the character before it, or the first of its block, as typing there
     /// would.
-    fn first_char_marks(&self, block: BlockId, span: Span<DocChar>) -> StyleMarks {
+    pub(super) fn first_char_marks(&self, block: BlockId, span: Span<DocChar>) -> StyleMarks {
         let Some(body) = self.body_of(&tree_id(block)) else {
             return BTreeMap::new();
         };

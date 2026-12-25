@@ -2950,7 +2950,7 @@ fn between_pictures(text: &str) -> Rig {
     rig
 }
 
-/// `PROSE-UI-539`: after a Select all, a copy and a deletion take the pictures
+/// `PROSE-UI-544`: after a Select all, a copy and a deletion take the pictures
 /// at the two edges, over a text or an empty paragraph. One undo gives them
 /// all back.
 #[test]
@@ -2980,7 +2980,7 @@ fn select_all_takes_the_pictures_at_the_edges() {
     }
 }
 
-/// `PROSE-UI-540`: the same text selected in any other way leaves the pictures
+/// `PROSE-UI-545`: the same text selected in any other way leaves the pictures
 /// beside it, and so does a caret placed after a Select all.
 #[test]
 fn a_selection_of_the_whole_text_leaves_the_pictures_beside_it() {
@@ -5395,3 +5395,7 @@ fn a_press_on_a_picture_sets_the_caret_on_the_side_pressed() {
 /// The marker typed at the start of a paragraph.
 #[path = "typed_list_tests.rs"]
 mod typed_list;
+
+/// The copy of a format from one text to another.
+#[path = "format_copy_tests.rs"]
+mod format_copy;

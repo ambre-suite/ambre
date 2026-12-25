@@ -213,6 +213,9 @@ pub struct ProseUiState {
     /// (`PROSE-UI-148`).
     pub hovered: Option<crate::ui::annotate::HoveredSuggestion>,
     pub cursor: Option<CursorPosition>,
+    /// Whether the next selection made with the pointer takes the format
+    /// copied (`PROSE-UI-533`).
+    pub(crate) format_copy: crate::ui::format_copy::FormatCopy,
     /// The cells Select row, column or table picked, while the caret stays.
     pub cell_pick: Option<crate::ui::cell_selection::CellPick>,
     /// The size picker of a new table, open under the caret.
@@ -246,7 +249,7 @@ pub struct ProseUiState {
     /// hidden until the selection changes (`PROSE-UI-164`).
     pub(crate) bar_dismissed: Option<(crate::ui::caret::Spot, crate::ui::caret::Spot)>,
     /// Whether the selection is one of the whole document. It then takes the
-    /// pictures at its edges too (`PROSE-UI-539`).
+    /// pictures at its edges too (`PROSE-UI-544`).
     pub(crate) whole: crate::ui::input::clipboard::Whole,
     /// The last pointer of the drag in flight, and its autoscroll
     /// (`PROSE-UI-038`). Both go with the drag.

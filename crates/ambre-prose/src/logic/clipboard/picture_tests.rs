@@ -630,7 +630,7 @@ fn a_deletion_across_pictures_takes_them() {
     assert_eq!(drawn(&state), before);
 }
 
-/// `PROSE-UI-539`: a copy whose ends are pictures lands them at its two edges.
+/// `PROSE-UI-544`: a copy whose ends are pictures lands them at its two edges.
 /// A paste over such a range replaces them once its files are stored, and one
 /// undo gives the first document back.
 #[test]
@@ -681,7 +681,7 @@ fn a_range_from_picture_to_picture_takes_both() {
     assert_eq!(drawn(&state), before);
 }
 
-/// `PROSE-UI-539`: while suggesting, a deletion from picture to picture marks
+/// `PROSE-UI-544`: while suggesting, a deletion from picture to picture marks
 /// the text between them, and each picture stays.
 #[test]
 fn a_suggested_deletion_from_picture_to_picture_marks_the_text() {
@@ -829,7 +829,7 @@ fn a_page_lands_its_pictures_at_their_place() {
     );
 }
 
-/// `PROSE-UI-533`: a picture that a page names by an address asks the network
+/// `PROSE-UI-541`: a picture that a page names by an address asks the network
 /// for nothing. The text lands and the picture is counted. Alone, it is
 /// refused under a name of its own.
 #[test]
