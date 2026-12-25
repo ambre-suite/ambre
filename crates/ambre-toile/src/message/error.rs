@@ -46,6 +46,9 @@ pub enum ToileError {
     /// copy held no file (`TOILE-353`).
     #[error("a pasted picture came without its file")]
     PictureNotCopied,
+    /// The same, for a file past what one copy carries (`TOILE-353`).
+    #[error("a pasted picture is too large for a copy")]
+    PictureTooLarge,
     /// The same, for a picture this board could not store (`TOILE-353`).
     #[error("a pasted picture could not be stored")]
     PictureNotStored,
@@ -74,6 +77,7 @@ impl fmt::Debug for ToileError {
             Self::IdsExhausted => f.write_str("IdsExhausted"),
             Self::PasteTooLarge => f.write_str("PasteTooLarge"),
             Self::PictureNotCopied => f.write_str("PictureNotCopied"),
+            Self::PictureTooLarge => f.write_str("PictureTooLarge"),
             Self::PictureNotStored => f.write_str("PictureNotStored"),
             Self::NoFrameToPresent => f.write_str("NoFrameToPresent"),
         }

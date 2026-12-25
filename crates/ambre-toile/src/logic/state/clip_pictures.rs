@@ -19,8 +19,8 @@ use super::ToileState;
 use super::import::write_entry;
 use super::names::{ElementKey, FieldValues, MediaKey, Root};
 use crate::logic::command::{
-    ClipElement, ClipPicture, ClipValue, ClipboardPayload, ToileError, ToileEvent, ToileOutcome,
-    ToileRequest,
+    ClipElement, ClipFile, ClipPicture, ClipValue, ClipboardPayload, ToileError, ToileEvent,
+    ToileOutcome, ToileRequest,
 };
 use crate::logic::interop::{Limits, clean_thumbnail, pasted_picture};
 
@@ -52,22 +52,32 @@ impl BoardCopy {
     /// The file that passes the bound of a copy stays out, and so does each
     /// one after it (`TOILE-335`).
     pub fn take_file(&mut self, file: Option<Payload<MediaBytes>>) {
-        if let TakenFile::Whole(address, file) = self.owed.take(file) {
-            let mut pictures = self.payload.pictures.iter_mut();
-            if let Some(picture) = pictures.find(|picture| picture.hash == address) {
-                picture.file = Some(file);
+        let (address, file) = match self.owed.take(file) {
+            TakenFile::Missing => return,
+            TakenFile::Whole(address, file) => (address, ClipFile::Whole(file)),
+            TakenFile::TooLarge(left) => {
+                for picture in &mut self.payload.pictures {
+                    if left.contains(&picture.hash) {
+                        picture.file = ClipFile::TooLarge;
+                    }
+                }
+                return;
             }
+        };
+        let mut pictures = self.payload.pictures.iter_mut();
+        if let Some(picture) = pictures.find(|picture| picture.hash == address) {
+            picture.file = file;
         }
     }
 
-    /// The answer of the copy, with the files that came. `None` when none
-    /// did: the first answer stands.
+    /// The answer of the copy, with what became of its files. `None` when
+    /// each still waits: the first answer stands.
     #[must_use]
     pub fn completed(self) -> Option<ToileEvent> {
         self.payload
             .pictures
             .iter()
-            .any(|picture| picture.file.is_some())
+            .any(|picture| picture.file != ClipFile::Waiting)
             .then_some(ToileEvent::Clipboard(self.ticket, self.payload))
     }
 }
@@ -155,7 +165,7 @@ impl ToileState {
             size,
             mime: ambre_core::MediaType::from(mime.as_str()),
             thumb: ambre_core::Payload::<ambre_core::ThumbnailPng>::new(thumb.to_vec()),
-            file: None,
+            file: ClipFile::Waiting,
             hash,
         })
     }
@@ -208,11 +218,15 @@ impl ToileState {
         for picture in &mut payload.pictures {
             // A page may write these bytes: they are held to what a file the
             // user chose is held to (`TOILE-337`).
-            let Some(stored) = picture
-                .file
-                .take()
-                .and_then(|file| pasted_picture(&file.into_role(), &Limits::default()))
-            else {
+            let file = match std::mem::replace(&mut picture.file, ClipFile::Waiting) {
+                ClipFile::Whole(file) => pasted_picture(&file.into_role(), &Limits::default()),
+                ClipFile::Waiting => None,
+                ClipFile::TooLarge => {
+                    lost = Some(ToileError::PictureTooLarge);
+                    continue;
+                }
+            };
+            let Some(stored) = file else {
                 lost = Some(ToileError::PictureNotCopied);
                 continue;
             };

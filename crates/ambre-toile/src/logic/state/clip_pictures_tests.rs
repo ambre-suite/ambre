@@ -2,7 +2,7 @@
 
 use super::{BoardCopy, OwedFiles};
 use crate::logic::command::{
-    ClipboardPayload, ToileCommand, ToileError, ToileEvent, ToileOutcome, ToileRequest,
+    ClipFile, ClipboardPayload, ToileCommand, ToileError, ToileEvent, ToileOutcome, ToileRequest,
 };
 use crate::logic::state::ToileState;
 use crate::message::ToileImportFormat;
@@ -196,7 +196,7 @@ fn a_crafted_picture_is_held_to_the_checks_of_an_import() {
     let (_, waits) = copy(&mut source, ids);
     let good = whole(waits, &png());
     let mut text = good.clone();
-    text.pictures[0].file = Some(Payload::new(b"<script>".to_vec()));
+    text.pictures[0].file = ClipFile::Whole(Payload::new(b"<script>".to_vec()));
     text.pictures[0].thumb = Payload::new(b"no png".to_vec());
     let mut st = ToileState::new();
     let out = paste(&mut st, text);
@@ -218,7 +218,7 @@ fn a_crafted_picture_is_held_to_the_checks_of_an_import() {
     jpeg.extend_from_slice(b"Exif");
     jpeg.extend_from_slice(&[0xFF, 0xC0, 0, 11, 8, 0, 3, 0, 4, 1, 1, 0x11, 0]);
     jpeg.extend_from_slice(&[0xFF, 0xDA, 0, 2, 0xFF, 0xD9]);
-    photo.pictures[0].file = Some(Payload::new(jpeg));
+    photo.pictures[0].file = ClipFile::Whole(Payload::new(jpeg));
     let sent = uploads(paste(&mut ToileState::new(), photo));
     assert!(!sent[0].1.as_bytes().windows(4).any(|w| w == b"Exif"));
 
@@ -226,7 +226,7 @@ fn a_crafted_picture_is_held_to_the_checks_of_an_import() {
     let mut thumb = trailing.pictures[0].thumb.as_bytes().to_vec();
     thumb.extend_from_slice(b"hidden");
     trailing.pictures[0].thumb = Payload::new(thumb);
-    trailing.pictures[0].file = None;
+    trailing.pictures[0].file = ClipFile::Waiting;
     let mut st = ToileState::new();
     paste(&mut st, trailing);
     let kept = st.clip_picture(address('a')).expect("an entry");
@@ -250,8 +250,19 @@ fn the_files_of_one_copy_share_the_bound() {
     waits.take_file(Some(Payload::new(vec![0])));
     assert_eq!(waits.next_file(), None, "nothing more is fetched");
     let kept = payload_of(vec![waits.completed().expect("the first file")]);
-    assert_eq!(
-        kept.pictures[0].file.as_ref().map(|f| f.as_bytes().len()),
-        Some(bound)
-    );
+    assert!(matches!(&kept.pictures[0].file, ClipFile::Whole(f) if f.as_bytes().len() == bound));
+}
+
+/// `TOILE-353`: a picture past the bound is told as too large. A new copy
+/// would leave it out again, so the notice does not ask for one.
+#[test]
+fn a_picture_past_the_bound_is_told_as_too_large() {
+    let (mut source, ids) = board(&address('a'));
+    let (_, mut waits) = copy(&mut source, ids);
+    waits.take_file(Some(Payload::new(vec![0; COPIED_FILES_MAX.to_usize() + 1])));
+    let payload = payload_of(vec![waits.completed().expect("the reason travels")]);
+    let mut other = ToileState::new();
+    let out = paste(&mut other, payload);
+    assert!(out.update.is_some(), "the paste lands without the file");
+    assert!(matches!(told(&out)[..], [ToileError::PictureTooLarge]));
 }

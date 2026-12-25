@@ -64,8 +64,8 @@ pub use args::{
     End, FindOptions, FindResults, ImportSlot, InitContent, MediaRef, TextDelta, ZOrder, ZTarget,
 };
 pub use clipboard::{
-    ClipBytes, ClipConnector, ClipElement, ClipMembership, ClipPicture, ClipSlot, ClipValue,
-    ClipboardPayload, ConnectorKey, ElementKey, ThreadMessage,
+    ClipBytes, ClipConnector, ClipElement, ClipFile, ClipMembership, ClipPicture, ClipSlot,
+    ClipValue, ClipboardPayload, ConnectorKey, ElementKey, ThreadMessage,
 };
 pub use command::{ElementCreation, LockState, TextPaste, ToileCommand};
 pub use comments::{CommentAnchor, CommentMessage, CommentPin, CommentSummary, CommentThread};

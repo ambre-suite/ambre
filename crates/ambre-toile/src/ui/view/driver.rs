@@ -28,6 +28,9 @@ pub(super) const NO_FRAME_TO_PRESENT: ambre_commands::TitleWords =
 /// picture shows its thumbnail (`TOILE-353`).
 pub(super) const PICTURE_NOT_COPIED: ambre_commands::TitleWords =
     ambre_commands::words!("The copied picture was not loaded yet. Copy it again.");
+/// The same, for a file past what one copy carries.
+pub(super) const PICTURE_TOO_LARGE: ambre_commands::TitleWords =
+    ambre_commands::words!("This picture cannot be pasted. Insert it from its file.");
 /// The same, when this board could not store the file.
 pub(super) const PICTURE_NOT_STORED: ambre_commands::TitleWords =
     ambre_commands::words!("The picture could not be saved. Paste it again.");

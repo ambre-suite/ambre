@@ -148,7 +148,6 @@ fn a_page_with_text() -> PdfPage {
             link: None,
             frame: None,
             group: None,
-            frame: None,
         }));
     page
 }
@@ -257,6 +256,7 @@ fn a_formatted_text_leaves_as_the_board_draws_it() {
                 style: ElementStyle::default(),
                 geom: DisplayGeom::Text(body),
                 link: None,
+                frame: None,
                 group: None,
             }));
         export_pdf(

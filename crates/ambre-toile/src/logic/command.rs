@@ -13,8 +13,8 @@
 //! as Trame.
 
 pub use crate::message::{
-    BoolOp, Broadcast, ClipBytes, ClipConnector, ClipElement, ClipMembership, ClipPicture,
-    ClipSlot, ClipValue, ClipboardPayload, CommentAnchor, CommentMessage, CommentPin,
+    BoolOp, Broadcast, ClipBytes, ClipConnector, ClipElement, ClipFile, ClipMembership,
+    ClipPicture, ClipSlot, ClipValue, ClipboardPayload, CommentAnchor, CommentMessage, CommentPin,
     CommentSummary, CommentThread, DeckFrame, DeckView, DisplayConnector, DisplayElement,
     DisplayGeom, DisplayNode, DisplayViewport, ElementCreation, End, FindOptions, FindResults,
     ImportSlot, InitContent, MediaRef, PlaybackState, PresencePayload, PresenceUpdate,

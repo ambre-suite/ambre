@@ -4753,6 +4753,10 @@ fn a_picture_that_kept_its_thumbnail_is_told() {
     let mut rig = Rig::new();
     for (error, words) in [
         (crate::ToileError::PictureNotCopied, "Copy it again"),
+        (
+            crate::ToileError::PictureTooLarge,
+            "Insert it from its file",
+        ),
         (crate::ToileError::PictureNotStored, "Paste it again"),
     ] {
         rig.answer(ToileEvent::Error(error));

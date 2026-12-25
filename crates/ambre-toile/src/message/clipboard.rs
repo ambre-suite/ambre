@@ -237,8 +237,17 @@ pub struct ClipPicture {
     pub size: ambre_core::Size<ambre_core::Px<ambre_core::Image>>,
     pub mime: ambre_core::MediaType,
     pub thumb: ambre_core::Payload<ambre_core::ThumbnailPng>,
-    /// `None` until it is fetched, and for one past the copied files bound.
-    pub file: Option<ambre_core::Payload<ambre_core::MediaBytes>>,
+    pub file: ClipFile,
+}
+
+/// The file of a copied picture, and why it is missing.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ClipFile {
+    /// Not fetched yet, or the fetch failed.
+    Waiting,
+    Whole(ambre_core::Payload<ambre_core::MediaBytes>),
+    /// Past the copied files bound, so no copy carries it (`TOILE-335`).
+    TooLarge,
 }
 
 /// Self-contained, id-free snapshot of a selection produced by `CopyElements`

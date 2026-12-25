@@ -249,10 +249,12 @@ impl ToileView {
             ToileEvent::Error(
                 e @ (ToileError::NoFrameToPresent
                 | ToileError::PictureNotCopied
+                | ToileError::PictureTooLarge
                 | ToileError::PictureNotStored),
             ) => {
                 self.notices.publish(ambre_commands::shown(match e {
                     ToileError::PictureNotCopied => &super::driver::PICTURE_NOT_COPIED,
+                    ToileError::PictureTooLarge => &super::driver::PICTURE_TOO_LARGE,
                     ToileError::PictureNotStored => &super::driver::PICTURE_NOT_STORED,
                     _ => &super::driver::NO_FRAME_TO_PRESENT,
                 }));

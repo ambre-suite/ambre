@@ -2018,12 +2018,10 @@ fn a_picture_copied_on_a_board_takes_its_file_after_the_board_closed() {
                 UiEvent::Viewport {
                     event: AppEvent::Toile(ToileEvent::Clipboard(_, payload)),
                     ..
-                } => Some(
-                    payload.pictures[0]
-                        .file
-                        .as_ref()
-                        .map(|file| file.as_bytes().to_vec()),
-                ),
+                } => Some(match &payload.pictures[0].file {
+                    ambre_toile::message::ClipFile::Whole(file) => Some(file.as_bytes().to_vec()),
+                    _ => None,
+                }),
                 _ => None,
             })
             .collect()
