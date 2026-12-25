@@ -14,7 +14,7 @@ use ambre_bus::interop::{Direction, InteropError};
 use ambre_convert::{Conversion, ConvertError, Converted, PastedPicture};
 use ambre_core::id::{Element, Id};
 use ambre_core::index::{Len, Pos, Span};
-use ambre_core::{Body, Char, Count, Elements, StopCause, char_len};
+use ambre_core::{Board, Body, Char, Count, Elements, FontSize, Px, StopCause, char_len};
 use kurbo::{Point, Size};
 use loro::LoroValue;
 
@@ -35,19 +35,19 @@ pub const PASTED_NOTE_MAX: Len<Char> = Len::<Char>::new(20_000);
 pub const SPLIT_MAX: Count<Elements> = Count::<Elements>::new(200);
 
 /// The side of a fresh note, in board units: what the Note tool draws.
-const NOTE_SIDE: f64 = 120.0;
+const NOTE_SIDE: Px<Board> = Px::<Board>::new(120.0);
 /// How much wider each larger note is.
-const NOTE_STEP: f64 = 60.0;
+const NOTE_STEP: Px<Board> = Px::<Board>::new(60.0);
 /// The widest note a paste makes. A longer text makes it taller.
-const NOTE_WIDEST: f64 = 480.0;
+const NOTE_WIDEST: Px<Board> = Px::<Board>::new(480.0);
 /// The tallest note a paste makes.
-const NOTE_TALLEST: f64 = 4_800.0;
+const NOTE_TALLEST: Px<Board> = Px::<Board>::new(4_800.0);
 /// The inset of a note body on its two sides.
-const NOTE_INSET: f64 = 32.0;
+const NOTE_INSET: Px<Board> = Px::<Board>::new(32.0);
 /// The letter size a pasted text stays readable at.
-const READABLE: f64 = 12.0;
+const READABLE: FontSize = FontSize::from_whole_points(12);
 /// The room between two notes of a split.
-const NOTE_GAP: f64 = 20.0;
+const NOTE_GAP: Px<Board> = Px::<Board>::new(20.0);
 
 /// Where a pasted picture or note lands, and the token its view waits on.
 pub(super) struct PasteSpot {
@@ -80,7 +80,7 @@ fn note_size(body: &Body) -> Size {
                 .iter()
                 .filter_map(|(_, look)| look.size)
                 .map(|size| f64::from(size.points()))
-                .fold(READABLE, f64::max);
+                .fold(f64::from(READABLE.points()), f64::max);
             let halves: usize = line
                 .pieces
                 .iter()
@@ -93,18 +93,18 @@ fn note_size(body: &Body) -> Size {
         })
         .collect();
     let tall = |width: f64| {
-        let inner = width - NOTE_INSET;
+        let inner = width - NOTE_INSET.get();
         let text: f64 = lines
             .iter()
             .map(|(em, wide)| (wide / inner).ceil().max(1.0) * em * 1.3)
             .sum();
-        text + NOTE_INSET
+        text + NOTE_INSET.get()
     };
-    let mut width = NOTE_SIDE;
-    while width < NOTE_WIDEST && tall(width) > width {
-        width += NOTE_STEP;
+    let mut width = NOTE_SIDE.get();
+    while width < NOTE_WIDEST.get() && tall(width) > width {
+        width += NOTE_STEP.get();
     }
-    Size::new(width, tall(width).clamp(width, NOTE_TALLEST))
+    Size::new(width, tall(width).clamp(width, NOTE_TALLEST.get()))
 }
 
 /// The lines of `body` a split makes a note of, each with its looks. A blank
@@ -311,8 +311,8 @@ impl ToileState {
             let rank = f64::from(rank);
             let step = Size::new(rank % columns, (rank / columns).floor());
             let at = Point::new(
-                corner.x + step.width * (cell.width + NOTE_GAP),
-                corner.y + step.height * (cell.height + NOTE_GAP),
+                corner.x + step.width * (cell.width + NOTE_GAP.get()),
+                corner.y + step.height * (cell.height + NOTE_GAP.get()),
             );
             let Ok(note) = self.create_element_inner(
                 ElementKind::Sticky,

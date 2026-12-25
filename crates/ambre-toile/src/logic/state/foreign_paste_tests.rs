@@ -305,13 +305,13 @@ fn a_paste_changes_no_other_element() {
 #[test]
 fn a_note_grows_with_its_text() {
     let size = |text: &str| note_size(&text.into());
-    assert_eq!(size("short"), Size::new(NOTE_SIDE, NOTE_SIDE));
+    assert_eq!(size("short"), Size::new(NOTE_SIDE.get(), NOTE_SIDE.get()));
     let line = "a line of about forty letters in a note\n";
     let (some, many) = (size(&line.repeat(12)), size(&line.repeat(60)));
-    assert!(some.width > NOTE_SIDE && some.width <= NOTE_WIDEST);
-    assert_eq!(many.width, NOTE_WIDEST);
+    assert!(some.width > NOTE_SIDE.get() && some.width <= NOTE_WIDEST.get());
+    assert_eq!(many.width, NOTE_WIDEST.get());
     assert!(many.height > some.height);
-    assert_eq!(size(&line.repeat(5_000)).height, NOTE_TALLEST);
+    assert_eq!(size(&line.repeat(5_000)).height, NOTE_TALLEST.get());
 }
 
 /// `TOILE-360`: a split leaves one note per line that holds a letter. The note
