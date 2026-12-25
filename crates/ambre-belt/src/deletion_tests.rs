@@ -87,3 +87,48 @@ async fn an_account_goes_once_its_shared_document_has_another_owner() {
         )
         .await;
 }
+
+/// `CHROME-675`: from the dialog alone, a person hands one shared Murmure
+/// space to its other member and deletes another. The deletion then goes on.
+/// The device opened neither space since its last boot.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_shared_space_is_handed_over_or_deleted_from_the_dialog() {
+    use crate::murmure::tests::{murmure, prompt, space_with_channel, user};
+    let (alice_name, bob_name) = (user(), user());
+    let alice = murmure(Arc::new(Relay::start().await), &alice_name).await;
+    let bob = murmure(alice.relay(), &bob_name).await;
+    space_with_channel(&alice, "Atelier", "general", &bob_name, &bob).await;
+    prompt(&alice, "body", "murmure-new-space", "Bureau").await;
+    alice
+        .browser
+        .wait_for(
+            "the second space",
+            "const b = document.querySelector('.murmure-space-button'); \
+             return !!b && b.textContent.includes('Bureau');",
+            STEP,
+        )
+        .await;
+    prompt(&alice, ".murmure-space", "murmure-new-channel", "notes").await;
+    crate::murmure::tests::open(&alice, "notes").await;
+    crate::murmure::tests::invite_into_space(&alice, &bob_name).await;
+
+    alice.browser.goto(&format!("{}/", alice.origin)).await;
+    open_deletion(&alice).await;
+    row_control(&alice, "Atelier", ".ambre-delete-transfer").await;
+    follow(&alice, ".ambre-delete-heirs button").await;
+    row_control(&alice, "Bureau", ".ambre-delete-document").await;
+    follow(&alice, ".ambre-delete-doubt .ambre-btn-danger").await;
+    follow(&alice, ".ambre-delete-continue:not([disabled])").await;
+    alice
+        .browser
+        .wait_for(
+            "the last question",
+            "return !!document.querySelector('.ambre-delete-passphrase');",
+            STEP,
+        )
+        .await;
+}

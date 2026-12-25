@@ -71,7 +71,9 @@ impl<T: Transport> Account<'_, T> {
             .map_err(KeyWriteFailure::Http)?;
         let passphrase = match ask {
             DeletionAsk::Run(passphrase) if plan.is_settled() => passphrase,
-            DeletionAsk::Run(_) | DeletionAsk::Plan => return Ok(Some(plan)),
+            DeletionAsk::Run(_) | DeletionAsk::Plan | DeletionAsk::Channel { .. } => {
+                return Ok(Some(plan));
+            }
         };
         let (seed, sealed_under) =
             open_account(self.transport, self.auth, self.api, &passphrase).await?;
@@ -113,6 +115,15 @@ fn tell(logic_tx: &crate::LogicSink, id: Seq<Request>, step: DeletionStep) {
 impl SyncState {
     /// Reads what the deletion of the account takes, or runs it.
     pub(crate) fn handle_deletion(&self, id: Seq<Request>, ask: DeletionAsk) {
+        if let DeletionAsk::Channel {
+            channel_id,
+            document_id,
+        } = ask
+        {
+            let route = format!("/channels/{channel_id}").into();
+            let deleted = RestEvent::DocumentDeleted { document_id };
+            return self.send_bare(id, Method::Delete, route, deleted);
+        }
         let (Some(tx), Some(author)) = (self.event_tx.clone(), self.author()) else {
             let stopped = DeletionStep::Stopped(AuthFailure::SessionEnded);
             return self.reply(id, RestEvent::Deletion(stopped));

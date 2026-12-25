@@ -8306,3 +8306,11 @@ msgid "Your name, your address, your picture, your settings and {count} document
 msgid_plural "Your name, your address, your picture, your settings and {count} documents are erased."
 msgstr[0] "Votre nom, votre adresse, votre photo, vos réglages et {count} document sont effacés."
 msgstr[1] "Votre nom, votre adresse, votre photo, vos réglages et {count} documents sont effacés."
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "The channel goes for every member, with its messages and its files. Nobody can restore it."
+msgstr "Le canal disparaît pour tous ses membres, avec ses messages et ses fichiers. Personne ne peut le rétablir."
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "The space goes for every member, with its channels, its messages and its files. Nobody can restore it."
+msgstr "L’espace disparaît pour tous ses membres, avec ses canaux, ses messages et ses fichiers. Personne ne peut le rétablir."

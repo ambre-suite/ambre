@@ -5,12 +5,12 @@
 //! So each step that settles a document asks for the plan again.
 
 use ambre_bus::{
-    AuthFailure, DeletionAsk, DeletionPlan, DeletionStep, Departures, MemberInfo, Request,
+    AuthFailure, DeletionAsk, DeletionPlan, DeletionStep, Departures, Holding, MemberInfo, Request,
     RestCommand, RestEvent,
 };
 use ambre_client_core::{AccountEnd, SettingChange};
 use ambre_core::id::{Document, Id, User};
-use ambre_core::{ApiFailure, Confidential, Count, Passphrase, Role, Seq};
+use ambre_core::{ApiFailure, Confidential, Count, DocType, Passphrase, Role, Seq};
 use ambre_logic::app::{LogicCommand, UiEvent};
 use leptos::prelude::*;
 
@@ -80,6 +80,9 @@ pub(crate) struct Flow {
     /// Why the last run or the last settling step failed.
     refusal: Option<AuthFailure>,
     transfer: Option<Transfer>,
+    /// The space or the channel whose delete asks its question. It has no
+    /// trash, so nobody can bring it back.
+    doubt: Option<Id<Document>>,
     /// The documents settled since the dialog opened.
     settled: Vec<(Id<Document>, Settled)>,
     settling: Option<Settling>,
@@ -121,6 +124,7 @@ impl Flow {
         if !matches!(self.stage, Stage::Running(_)) {
             self.waiting = None;
             self.transfer = None;
+            self.doubt = None;
             self.stage = Stage::Closed;
         }
     }
@@ -133,6 +137,7 @@ impl Flow {
     /// Asks who can own `document`.
     pub(crate) fn choose_owner(&mut self, outbox: &ShellOutbox, document: Id<Document>) {
         self.refusal = None;
+        self.doubt = None;
         self.transfer = Some(Transfer {
             document,
             members: None,
@@ -173,12 +178,36 @@ impl Flow {
         self.settle(outbox, document, cmd, Settled::Owner(name));
     }
 
-    /// Deletes `document` for every member.
-    pub(crate) fn delete(&mut self, outbox: &ShellOutbox, document: Id<Document>) {
-        let cmd = RestCommand::DeleteDocument {
-            document_id: document,
+    /// Answers the Delete of a row. A document goes to the trash at once, as
+    /// from the home. A space or a channel asks its question first.
+    pub(crate) fn delete(&mut self, outbox: &ShellOutbox, holding: &Holding) {
+        self.transfer = None;
+        if holding.doc_type == DocType::Murmure {
+            self.doubt = Some(holding.id);
+        } else {
+            self.erase(outbox, holding);
+        }
+    }
+
+    /// Leaves the space or the channel in doubt whole.
+    pub(crate) fn spare(&mut self) {
+        self.doubt = None;
+    }
+
+    /// Deletes what `holding` names, for every member.
+    pub(crate) fn erase(&mut self, outbox: &ShellOutbox, holding: &Holding) {
+        self.doubt = None;
+        let document_id = holding.id;
+        let cmd = match holding.channel {
+            Some(channel_id) => RestCommand::Deletion {
+                ask: DeletionAsk::Channel {
+                    channel_id,
+                    document_id,
+                },
+            },
+            None => RestCommand::DeleteDocument { document_id },
         };
-        self.settle(outbox, document, cmd, Settled::Deleted);
+        self.settle(outbox, document_id, cmd, Settled::Deleted);
     }
 
     /// Goes from the plan to the last question, once nothing is left to
@@ -337,6 +366,7 @@ pub(crate) struct Deletion {
     pub(crate) plan: Memo<Option<DeletionPlan>>,
     pub(crate) refusal: Memo<Option<AuthFailure>>,
     pub(crate) transfer: Memo<Option<Transfer>>,
+    pub(crate) doubt: Memo<Option<Id<Document>>>,
     pub(crate) settled: Memo<Vec<(Id<Document>, Settled)>>,
     /// Whether a settling step waits for the relay.
     pub(crate) settling: Memo<bool>,
@@ -351,6 +381,7 @@ impl Deletion {
             plan: Memo::new(move |_| flow.with(|flow| flow.plan.clone())),
             refusal: Memo::new(move |_| flow.with(|flow| flow.refusal)),
             transfer: Memo::new(move |_| flow.with(|flow| flow.transfer.clone())),
+            doubt: Memo::new(move |_| flow.with(|flow| flow.doubt)),
             settled: Memo::new(move |_| flow.with(|flow| flow.settled.clone())),
             settling: Memo::new(move |_| flow.with(Flow::is_settling)),
         }

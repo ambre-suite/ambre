@@ -9,6 +9,13 @@ use serde::{Deserialize, Serialize};
 pub enum DeletionAsk {
     /// Read what the account holds, and change nothing.
     Plan,
+    /// Delete a private channel the user alone owns, whose `meta` is
+    /// `document_id`. A channel goes whole, by a route of its own (`SRV-142`).
+    /// Answered by [`crate::RestEvent::DocumentDeleted`].
+    Channel {
+        channel_id: ambre_core::id::Id<ambre_core::id::Channel>,
+        document_id: ambre_core::id::Id<ambre_core::id::Document>,
+    },
     /// Leave what stays with others, then delete the account. The passphrase
     /// proves that its owner asks (`SRV-476`).
     Run(ambre_core::Confidential<ambre_core::Passphrase>),

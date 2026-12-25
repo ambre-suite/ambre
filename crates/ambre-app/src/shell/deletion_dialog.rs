@@ -251,6 +251,7 @@ fn plan_face(
     let to_settle = move |holding: &Holding| {
         let document = holding.id;
         let (name, _) = names.row(holding);
+        let (pressed, doubted) = (holding.clone(), holding.clone());
         let transfer = name.clone().accessible_name(tr!("Transfer..."));
         let delete = name.accessible_name(tr!("Delete"));
         let end = view! {
@@ -269,7 +270,7 @@ fn plan_face(
                 aria-label=delete
                 disabled=move || deletion.settling.get()
                 on:click=move |_| {
-                    to_logic.with_value(|outbox| deletion.act(|flow| flow.delete(outbox, document)));
+                    to_logic.with_value(|outbox| deletion.act(|flow| flow.delete(outbox, &pressed)));
                 }
             >
                 {tr!("Delete")}
@@ -282,9 +283,14 @@ fn plan_face(
                 .filter(|transfer| transfer.document == document)
                 .map(|transfer| owner_choice(deletion, to_logic, me, transfer))
         };
+        let doubt = move || {
+            (deletion.doubt.get() == Some(document))
+                .then(|| erase_question(deletion, to_logic, doubted.clone()))
+        };
         view! {
             {row(holding, end.into_any())}
             {chosen}
+            {doubt}
         }
     };
     let lists = move || {
@@ -372,6 +378,35 @@ fn plan_face(
                 {tr!("Continue")}
             </button>
         })}
+    }
+}
+
+/// The question before the delete of a space or a private channel, which no
+/// trash keeps.
+fn erase_question(
+    deletion: Deletion,
+    to_logic: StoredValue<ShellOutbox, LocalStorage>,
+    holding: Holding,
+) -> impl IntoView {
+    view! {
+        <li class="ambre-delete-heirs ambre-delete-doubt">
+            <span>{if holding.channel.is_some() {
+                tr!("The channel goes for every member, with its messages and its files. Nobody can restore it.")
+            } else {
+                tr!("The space goes for every member, with its channels, its messages and its files. Nobody can restore it.")
+            }}</span>
+            <button class="ambre-btn-secondary" on:click=move |_| deletion.act(Flow::spare)>
+                {tr!("Cancel")}
+            </button>
+            <button
+                class="ambre-btn-danger"
+                on:click=move |_| to_logic.with_value(|outbox| {
+                    deletion.act(|flow| flow.erase(outbox, &holding));
+                })
+            >
+                {tr!("Delete for ever")}
+            </button>
+        </li>
     }
 }
 

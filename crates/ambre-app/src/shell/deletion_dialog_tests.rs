@@ -222,6 +222,61 @@ async fn a_shared_document_goes_to_another_owner_first() {
     assert_eq!(bench.deletion.stage.get_untracked(), Stage::Confirm);
 }
 
+/// `CHROME-675`: a document goes to the trash with one press. A space and a
+/// private channel, which no trash keeps, ask first: a cancel sends nothing,
+/// and each goes by its own route.
+#[wasm_bindgen_test]
+async fn a_delete_of_a_space_or_a_channel_asks_first() {
+    let bench = Bench::open(Id::mint()).await;
+    let settle = || holding(DeletionStanding::Settle);
+    let space = Holding {
+        doc_type: DocType::Murmure,
+        ..settle()
+    };
+    let channel = Holding {
+        channel: Some(Id::mint()),
+        ..space.clone()
+    };
+    let channel = Holding {
+        id: Id::mint(),
+        ..channel
+    };
+    for (held, asks) in [(settle(), false), (space, true), (channel, true)] {
+        bench.planned(plan(vec![held.clone()])).await;
+        bench.press(".ambre-delete-document").await;
+        if asks {
+            bench
+                .press(".ambre-delete-doubt .ambre-btn-secondary")
+                .await;
+            assert!(bench.sent.try_recv().is_err(), "a cancel sends nothing");
+            bench.press(".ambre-delete-document").await;
+            bench.press(".ambre-delete-doubt .ambre-btn-danger").await;
+        }
+        let (id, cmd) = bench.request();
+        match (held.channel, cmd) {
+            (None, RestCommand::DeleteDocument { document_id })
+            | (
+                Some(_),
+                RestCommand::Deletion {
+                    ask: DeletionAsk::Channel { document_id, .. },
+                },
+            ) => assert_eq!(document_id, held.id),
+            (_, other) => panic!("not the delete of this row: {other:?}"),
+        }
+        let document_id = held.id;
+        bench
+            .hear(id, RestEvent::DocumentDeleted { document_id })
+            .await;
+        // The relay says what is left, never the page.
+        let (id, _) = bench.request();
+        bench.step(id, DeletionStep::Plan(plan(Vec::new()))).await;
+        bench.press(".ambre-delete-continue").await;
+        assert_eq!(bench.deletion.stage.get_untracked(), Stage::Confirm);
+        bench.deletion.act(Flow::close);
+        leptos::task::tick().await;
+    }
+}
+
 /// `CHROME-675`: a transfer the device cannot sign says how to unblock it.
 #[wasm_bindgen_test]
 async fn a_refused_transfer_says_what_to_do() {

@@ -201,6 +201,48 @@ async fn the_plan_says_what_the_deletion_asks_of_each_document(pool: sqlx::PgPoo
     );
 }
 
+/// `SRV-474`: a shared space and a shared private channel wait, and the
+/// delete the dialog sends settles each one. A space goes with its channels,
+/// at once.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn a_delete_settles_a_shared_space_and_a_shared_channel(pool: sqlx::PgPool) {
+    let (state, _stub, alice, bob) = world(pool).await;
+    let own = space(&state, alice.id, Visibility::Private).await;
+    add(&state, own.space, bob.id, Role::Editor, alice.id)
+        .await
+        .unwrap();
+    // A private channel Alice alone owns, in a space that is not hers.
+    let of_bob = space(&state, bob.id, Visibility::Private).await;
+    let other = space(&state, alice.id, Visibility::Private).await;
+    let channel = db::channel_of_document(&state.db, &other.meta)
+        .await
+        .unwrap()
+        .unwrap();
+    sqlx::query("UPDATE channels SET space_id = $1 WHERE id = $2")
+        .bind(db::id_to_uuid(of_bob.space))
+        .bind(db::id_to_uuid(channel))
+        .execute(&state.db)
+        .await
+        .unwrap();
+    add(&state, other.meta, bob.id, Role::Editor, alice.id)
+        .await
+        .unwrap();
+
+    for (document, uri) in [
+        (own.space, format!("/api/documents/{}", own.space)),
+        (other.meta, format!("/api/channels/{channel}")),
+    ] {
+        assert_eq!(
+            alice.standing(document).await,
+            Some(DeletionStanding::Settle)
+        );
+        let (status, _) = alice.device.send(Method::DELETE, &uri, None).await;
+        assert!(status.is_success(), "{uri}: {status}");
+        assert_eq!(alice.standing(document).await, None);
+    }
+}
+
 /// `SRV-475`: while a document waits for its transfer, or for the departure
 /// of the user, the deletion is refused and writes nothing. So is it while an
 /// organization has no other owner.

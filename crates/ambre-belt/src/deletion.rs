@@ -12,6 +12,22 @@ async fn open_deletion(page: &Page) {
     follow(page, ".ambre-settings-account button").await;
 }
 
+/// Presses `control` on the row of the space or document `name`.
+async fn row_control(page: &Page, name: &str, control: &str) {
+    page.browser
+        .wait_for(
+            &format!("{control} on the row of {name}"),
+            &format!(
+                "const r = [...document.querySelectorAll('.ambre-delete-settle .ambre-settings-session')] \
+                   .find(r => r.querySelector('b')?.textContent.includes('{name}')); \
+                 const b = r && r.querySelector('{control}:not([disabled])'); \
+                 if (!b) return false; b.click(); return true;"
+            ),
+            STEP,
+        )
+        .await;
+}
+
 /// Types the passphrase and runs the deletion.
 async fn run_deletion(page: &Page) {
     page.browser
