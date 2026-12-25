@@ -191,6 +191,11 @@ mod parked_tests;
 #[cfg(not(target_arch = "wasm32"))]
 mod unplaced_tests;
 
+/// A local write, read by its author as a reopen reads it (`TRAME-020`).
+#[cfg(test)]
+#[cfg(not(target_arch = "wasm32"))]
+mod write_tests;
+
 // Host-only, on `proptest` like the structural tests.
 /// The carried remote apply against a full rebuild (`TRAME-282`).
 #[cfg(test)]

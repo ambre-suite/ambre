@@ -19,8 +19,8 @@ use loro::LoroValue;
 
 /// Documents that receive each other's deltas in one order, as the relay
 /// gives them.
-struct Room {
-    members: Vec<TrameState>,
+pub(super) struct Room {
+    pub(super) members: Vec<TrameState>,
     /// Each delta, with the member that wrote it.
     log: Vec<(usize, ambre_core::Payload<ambre_core::DeltaBytes>)>,
     /// How much of the log each member has read.
@@ -29,7 +29,7 @@ struct Room {
 
 impl Room {
     /// `n` members over the document of `first`, which keeps its history.
-    fn of(first: TrameState, n: usize) -> Self {
+    pub(super) fn of(first: TrameState, n: usize) -> Self {
         let shared = first.export_snapshot();
         let mut members = vec![first];
         for peer in 1..n {
@@ -42,7 +42,7 @@ impl Room {
         }
     }
 
-    fn act(&mut self, who: usize, command: TrameCommand) {
+    pub(super) fn act(&mut self, who: usize, command: TrameCommand) {
         if let Some(delta) = self.members[who].handle_command(command).update {
             self.log.push((who, delta));
         }
@@ -59,20 +59,23 @@ impl Room {
         self.read[who] = to;
     }
 
-    fn sync(&mut self) {
+    pub(super) fn sync(&mut self) {
         for who in 0..self.members.len() {
             self.receive(who, usize::MAX - self.read[who]);
         }
     }
 
     /// One command, and every member reads it.
-    fn act_then_sync(&mut self, who: usize, command: TrameCommand) {
+    pub(super) fn act_then_sync(&mut self, who: usize, command: TrameCommand) {
         self.act(who, command);
         self.sync();
     }
 }
 
-fn opened(peer: u64, snapshot: &ambre_core::Payload<ambre_core::SnapshotBytes>) -> TrameState {
+pub(super) fn opened(
+    peer: u64,
+    snapshot: &ambre_core::Payload<ambre_core::SnapshotBytes>,
+) -> TrameState {
     let mut st = TrameState::with_peer(ambre_core::PeerId::new(peer));
     st.import_snapshot(snapshot)
         .expect("a snapshot this build wrote reads back");
