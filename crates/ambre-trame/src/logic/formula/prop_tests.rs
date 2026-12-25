@@ -21,6 +21,8 @@
 //    transparent for a given bytecode + state.
 //  * engine oracle             -- `SUM` over a grid of plain cells equals the
 //    naive sum, and a recompute is deterministic.
+//  * loops                     -- a cell shows `#CIRCULAR!` exactly when the graph
+//    of the reads puts it on a loop, whatever order feeds and evaluates it.
 //  * function algebra          -- order-independence, flattening, and the
 //    AVERAGE = SUM/COUNT / MIN<=x<=MAX / COUNT invariants.
 // ============================================================================
@@ -33,6 +35,7 @@ use proptest::prelude::*;
 
 use super::cache::BytecodeCache;
 use super::compile::compile;
+use super::engine::FormulaEngine;
 use super::functions::{FnCtx, call_builtin};
 use super::parser::parse_formula;
 use super::render::render;
@@ -40,7 +43,7 @@ use super::shift::shift_expr;
 use super::test_index::{function, indices_with, stored};
 use super::types::{
     Anchor, Anchors, AxisSpan, BinOpKind, CellId, CellRef, CellValue, Expr, Op, RangeDep,
-    RangeValue, UnaryOpKind,
+    RangeValue, SingleSheetCtx, UnaryOpKind,
 };
 use super::vm::EvalContext;
 use crate::logic::document::Uid;
@@ -524,73 +527,100 @@ proptest! {
 }
 
 // -----------------------------------------------------------------------------
-// Static cycle check
-//
-// `DependencyGraph::update` searches the descendants of the formula alone. The
-// oracle is the check it replaced. It rebuilds the whole graph from every
-// accepted formula, tests it for a cycle, and reads the culprits from a
-// Kosaraju pass.
+// Loops
 // -----------------------------------------------------------------------------
 
+/// One read of a formula: a cell of column A, or a range of its rows.
+#[derive(Debug, Clone)]
+enum Read {
+    Cell(u32),
+    Rows(u32, u32),
+}
+
+const LOOP_CELLS: u32 = 7;
+
+fn read() -> impl Strategy<Value = Read> {
+    prop_oneof![
+        3 => (0..LOOP_CELLS).prop_map(Read::Cell),
+        1 => (0..LOOP_CELLS, 0..LOOP_CELLS).prop_map(|(a, b)| Read::Rows(a.min(b), a.max(b))),
+    ]
+}
+
 proptest! {
-    #![proptest_config(ProptestConfig { cases: 512, ..ProptestConfig::default() })]
+    #![proptest_config(ProptestConfig { cases: 1024, ..ProptestConfig::default() })]
 
-    /// The local check refuses exactly the formulas a check of the whole graph
-    /// refuses, with the same culprits (`TRAME-012`).
+    /// Each formula of the column hides the errors it reads. So a cell shows
+    /// `#CIRCULAR!` only for being on a loop itself. The cells on a loop are
+    /// those a Kosaraju pass over the reads puts in one component
+    /// (`TRAME-281`). The feed order moves nothing, and neither does a cell
+    /// written again or the order a pass enters the cells in.
     #[test]
-    fn the_local_cycle_check_agrees_with_the_whole_graph(
-        updates in proptest::collection::vec(
-            (0u32..6, proptest::collection::vec(0u32..6, 0..3)),
-            1..24,
-        )
+    fn a_cell_shows_circular_exactly_when_it_is_on_a_loop(
+        reads in proptest::collection::vec(
+            proptest::collection::vec(read(), 0..3),
+            LOOP_CELLS as usize,
+        ),
+        fed in Just((0..LOOP_CELLS).collect::<Vec<u32>>()).prop_shuffle(),
+        entered in Just((0..LOOP_CELLS).collect::<Vec<u32>>()).prop_shuffle(),
+        first in proptest::collection::vec(proptest::collection::vec(read(), 0..3), 0..4),
     ) {
-        use super::dag::DependencyGraph;
         use petgraph::graph::DiGraph;
-        use std::collections::BTreeSet;
 
-        let mut dag = DependencyGraph::new();
-        // The deps of each accepted formula, keyed by its cell number.
-        let mut model: HashMap<u32, Vec<u32>> = HashMap::default();
-        for (formula, deps) in updates {
-            let mut next = model.clone();
-            next.insert(formula, deps.clone());
-            // The oracle's verdict: the culprits, or none.
-            let expected: Option<BTreeSet<u32>> = if deps.contains(&formula) {
-                Some(BTreeSet::from([formula]))
-            } else {
-                let mut g = DiGraph::<u32, ()>::new();
-                let nodes: Vec<_> = (0..6).map(|n| g.add_node(n)).collect();
-                for (f, ds) in &next {
-                    for d in ds {
-                        g.add_edge(nodes[*d as usize], nodes[*f as usize], ());
-                    }
-                }
-                petgraph::algo::is_cyclic_directed(&g).then(|| {
-                    petgraph::algo::kosaraju_scc(&g)
-                        .into_iter()
-                        .find(|scc| scc.len() > 1)
-                        .unwrap_or_default()
-                        .into_iter()
-                        .map(|n| g[n])
-                        .collect()
+        let text = |reads: &[Read]| {
+            let args: Vec<String> = reads
+                .iter()
+                .map(|r| match r {
+                    Read::Cell(at) => format!("A{}", at + 1),
+                    Read::Rows(from, to) => format!("A{}:A{}", from + 1, to + 1),
                 })
-            };
-            let cells: Vec<CellId> = deps.iter().map(|d| cell(*d, 0)).collect();
-            let got = dag
-                .update(cell(formula, 0), cells, Vec::new())
-                .err()
-                .map(|e| {
-                    e.into_inner()
-                        .into_iter()
-                        .map(|c| (0..6).find(|n| cell(*n, 0) == c).unwrap_or(u32::MAX))
-                        .collect::<BTreeSet<u32>>()
-                });
-            prop_assert_eq!(&got, &expected);
-            if expected.is_some() {
-                // A refused formula depends on nothing.
-                next.insert(formula, Vec::new());
+                .chain(["1".to_owned()])
+                .collect();
+            stored(&format!("=IFERROR(SUM({}),7)", args.join(",")))
+        };
+        let mut graph = DiGraph::<u32, ()>::new();
+        let nodes: Vec<_> = (0..LOOP_CELLS).map(|n| graph.add_node(n)).collect();
+        for (at, reads) in reads.iter().enumerate() {
+            for r in reads {
+                let (from, to) = match r {
+                    Read::Cell(at) => (*at, *at),
+                    Read::Rows(from, to) => (*from, *to),
+                };
+                for dep in from..=to {
+                    graph.add_edge(nodes[dep as usize], nodes[at], ());
+                }
             }
-            model = next;
+        }
+        let mut on_loop = vec![false; LOOP_CELLS as usize];
+        for component in petgraph::algo::kosaraju_scc(&graph) {
+            let looped = component.len() > 1 || graph.contains_edge(component[0], component[0]);
+            for node in component {
+                on_loop[graph[node] as usize] = looped;
+            }
+        }
+
+        let idx = indices_with(LOOP_CELLS as usize, 1);
+        let mut engine = FormulaEngine::new();
+        // Other formulas come first, so the last writes open and close loops.
+        for (at, reads) in first.iter().enumerate() {
+            engine.on_cell_changed(cell(at as u32, 0), text(reads), &idx, &SingleSheetCtx);
+        }
+        engine.compute_all_dirty(&idx);
+        for &at in &fed {
+            engine.on_cell_changed(cell(at, 0), text(&reads[at as usize]), &idx, &SingleSheetCtx);
+            engine.compute_all_dirty(&idx);
+        }
+        let cache = engine.formula_cache.borrow();
+        let mut pass = EvalContext::new(
+            &engine.bytecode,
+            &cache,
+            &idx,
+            ambre_core::Instant::<ambre_core::SheetDateTime>::new(0.0),
+        );
+        for &at in &entered {
+            let evaluated = pass.eval_cell(cell(at, 0)).to_display();
+            prop_assert_eq!(evaluated == "#CIRCULAR!", on_loop[at as usize], "A{} entered", at + 1);
+            let kept = engine.evaluated_text(cell(at, 0));
+            prop_assert_eq!(kept.as_deref() == Some("#CIRCULAR!"), on_loop[at as usize], "A{} kept", at + 1);
         }
     }
 }
