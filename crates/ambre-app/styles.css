@@ -7660,6 +7660,7 @@ body {
 }
 
 .ambre-home-back {
+    display: none;
     width: 44px;
     height: 44px;
 }
@@ -8508,6 +8509,16 @@ body {
     grid-area: restore;
 }
 
+/* On a phone the way back takes the place of the Ambre menu in the trash,
+   and the row drops its kind and its day (`CHROME-656`). */
+.ambre-home[data-place="trash"] .ambre-brand,
+.ambre-home-top .ambre-menu-trash,
+.ambre-trash-row .ambre-home-kindlabel,
+.ambre-trash-on,
+.ambre-trash-left::before {
+    display: none;
+}
+
 .ambre-trash-soon {
     font-weight: 500;
     color: var(--text);
@@ -8711,13 +8722,12 @@ body {
         display: inline;
     }
 
-    /* The way back takes the place of the Ambre menu in the trash
-       (`CHROME-656`). */
-    .ambre-home[data-place="trash"] .ambre-brand,
-    .ambre-trash-row .ambre-home-kindlabel,
-    .ambre-trash-on,
-    .ambre-trash-left::before {
-        display: none;
+    .ambre-home-back {
+        display: grid;
+    }
+
+    .ambre-home-top .ambre-menu-trash {
+        display: flex;
     }
 }
 
@@ -8791,9 +8801,12 @@ body {
         color: var(--text-dim);
     }
 
-    .ambre-home-back,
-    .ambre-home-top .ambre-menu-trash {
-        display: none;
+    .ambre-home[data-place="trash"] .ambre-brand {
+        display: block;
+    }
+
+    .ambre-trash-on {
+        display: inline;
     }
 
     .ambre-trash-top {

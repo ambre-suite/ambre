@@ -320,7 +320,7 @@ impl AppView {
     }
 
     /// Put the caret where a document just created takes its first letter
-    /// (`PROSE-UI-566`). A sheet starts with its first cell selected.
+    /// (`CHROME-676`). A sheet starts with its first cell selected.
     pub(super) fn start_caret(&mut self) {
         match self {
             AppView::Prose(v) => v.start_caret(),

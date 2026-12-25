@@ -4542,6 +4542,63 @@ fn letters_typed_before_the_editor_opens_land_in_the_new_note() {
     );
 }
 
+/// `TOILE-UI-528`: `Enter` and a double-click open the editor of a note that
+/// exists, and the next key is text at once, before any frame.
+#[test]
+fn the_key_behind_an_opened_editor_is_text_at_once() {
+    let open: [fn(&mut Rig); 2] = [
+        |rig| {
+            rig.click(50.0, 50.0);
+            rig.key(Key::Enter, ModifierKeys::NONE);
+        },
+        |rig| rig.double_click(50.0, 50.0),
+    ];
+    for open in open {
+        let mut rig = Rig::with_stickies(&[("a", A)]);
+        open(&mut rig);
+        assert!(rig.view.editor.is_some());
+        assert!(rig.view.pipe_typing(), "the keymap leaves the key alone");
+        rig.key(Key::Escape, ModifierKeys::NONE);
+        rig.paint();
+        rig.frame();
+        assert!(!rig.view.pipe_typing());
+    }
+}
+
+/// `TOILE-UI-528`: an `Enter` that waits behind a creation opens the editor
+/// on its replay, and the letters right behind it wait with it.
+#[test]
+fn letters_behind_a_deferred_enter_land_in_the_editor_it_opens() {
+    let mut rig = Rig::with_stickies(&[("a", A)]);
+    rig.view.set_tool(Tool::Shape(ShapeKind::Rect));
+    drag(&mut rig, (400.0, 300.0), (500.0, 380.0));
+    let token = created_token(&mut rig).expect("the drag creates a shape");
+    rig.view.set_tool(Tool::Select);
+    rig.click(50.0, 50.0);
+    rig.key(Key::Enter, ModifierKeys::NONE);
+    assert!(rig.view.pipe_typing());
+    let letter = InputEvent::Key {
+        key: Key::Char(KeyChar::R),
+        mods: ModifierKeys::NONE,
+    };
+    assert_eq!(rig.view.handle_input(&letter), Consumed::No);
+    rig.type_text("r");
+    rig.answer(ToileEvent::ElementCreated {
+        id: eid("s"),
+        correlate: Some(token),
+    });
+    rig.show(vec![
+        DisplayNode::Element(sticky("a", A)),
+        DisplayNode::Element(shape("s", Rect::new(400.0, 300.0, 500.0, 380.0))),
+    ]);
+    rig.key(Key::Escape, ModifierKeys::NONE);
+    rig.paint();
+    assert!(rig.sent().iter().any(|cmd| matches!(
+        cmd,
+        ToileCommand::SetText { id, text, .. } if *id == eid("a") && text.text() == "hir"
+    )));
+}
+
 /// `TOILE-UI-528`: a refused placement ends the wait. The next letter is a
 /// tool key again, and the letters held for it reach no other text.
 #[test]
