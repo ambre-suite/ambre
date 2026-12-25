@@ -10,13 +10,13 @@ fn span(start: u32, end: u32) -> Span<Char> {
 
 fn bold(body: &mut Body, start: u32, end: u32) {
     body.restyle(span(start, end), |look| {
-        look.weight = Some(Weight::from_bool(true));
+        look.weight = Some(Weight::Bold);
     });
 }
 
 fn italic(body: &mut Body, start: u32, end: u32) {
     body.restyle(span(start, end), |look| {
-        look.slant = Some(ambre_core::Slant::from_bool(true));
+        look.slant = Some(ambre_core::Slant::Italic);
     });
 }
 
@@ -30,7 +30,7 @@ fn bold_letters(body: &Body) -> String {
     body.text()
         .chars()
         .enumerate()
-        .filter(|(i, _)| look(*i) == Some(Weight::from_bool(true)))
+        .filter(|(i, _)| look(*i) == Some(Weight::Bold))
         .map(|(_, c)| c)
         .collect()
 }
@@ -94,8 +94,8 @@ fn body() -> impl Strategy<Value = Body> {
     let run = (0u32..5, any::<bool>(), any::<bool>()).prop_map(|(len, b, i)| Run {
         len: ambre_core::index::Len::new(len),
         look: RunLook {
-            weight: b.then(|| Weight::from_bool(true)),
-            slant: i.then(|| ambre_core::Slant::from_bool(true)),
+            weight: b.then(|| Weight::Bold),
+            slant: i.then(|| ambre_core::Slant::Italic),
             ..RunLook::default()
         },
     });
@@ -142,7 +142,7 @@ proptest! {
         let len = ambre_core::char_len(base.text()).get();
         let at = Pos::<Char>::new(at.min(len));
         let mut typed = base.clone();
-        let look = RunLook { weight: Some(Weight::from_bool(true)), ..RunLook::default() };
+        let look = RunLook { weight: Some(Weight::Bold), ..RunLook::default() };
         typed.splice(Span::new(at, at), &word, look.clone());
         let (merged, _) = merge_body(&base, &stored, &typed);
         let kept: String = merged.text().chars().enumerate()

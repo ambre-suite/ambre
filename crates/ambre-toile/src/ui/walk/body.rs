@@ -196,11 +196,11 @@ pub(crate) fn placed_markers(body: &Body, layout: &ambre_draw::Layout<Brush>) ->
         .collect()
 }
 
-/// How the markers of a body are drawn: the style of its element, and the
+/// How the markers of a body are drawn: the font of its element, and the
 /// size and the transform its lines are drawn at.
 pub(crate) struct MarkerPen<'p> {
     pub host: TextHost,
-    pub style: &'p ElementStyle,
+    pub font: &'p crate::message::FontSpec,
     /// The size of the body, in the units its lines are laid out in.
     pub size: Px<Parley>,
     /// The size of a run that sets its own, in those units.
@@ -222,7 +222,7 @@ pub(crate) fn paint_markers(
 ) {
     for marker in markers {
         let size = marker.look.size.map_or(pen.size, pen.run_size);
-        let weight = marker.look.weight.map_or(pen.style.font.weight, |weight| {
+        let weight = marker.look.weight.map_or(pen.font.weight, |weight| {
             ambre_core::Bounded::<ambre_core::FontWeight>::of(weight)
         });
         let family = marker.look.family.as_ref();
@@ -231,8 +231,8 @@ pub(crate) fn paint_markers(
             &marker.text,
             ambre_canvas::Look {
                 weight: pen.host.face_weight(weight),
-                slant: marker.look.slant.unwrap_or(pen.style.font.italic),
-                family: Some(family.unwrap_or(pen.style.font.face())),
+                slant: marker.look.slant.unwrap_or(pen.font.italic),
+                family: Some(family.unwrap_or(pen.font.face())),
                 // Wide enough for any number, so a marker is one line.
                 ..ambre_canvas::Look::body(Px::<Doc>::from_layout_units(size), Px::new(1.0e4))
             },
@@ -380,7 +380,7 @@ pub(super) fn paint_text(
     if !markers.is_empty() {
         let pen = MarkerPen {
             host,
-            style: &e.style,
+            font: &e.style.font,
             size: font_size.layout_units(),
             run_size: &|size| size.to_px().layout_units(),
             ink: color,

@@ -167,6 +167,11 @@ pub(super) const ONE_COPY_ACCEPTED: &[(&str, &str)] = &[
 pub(super) const WALK_REACH: &[(&str, &str, &str)] = &[
     (
         "ambre-toile",
+        "crate::ui::walk::body",
+        "the runs, the markers and the place of a body, read from the element alone",
+    ),
+    (
+        "ambre-toile",
         "crate::ui::walk::ground",
         "the ink of the ground a board lies on, read from the palette and the ground alone",
     ),

@@ -213,7 +213,7 @@ fn merge_middle(base: &str, stored: &str, typed: &str) -> (Merge, Vec<Moved>) {
         let theirs = region(&base, group, Side::Typed, first.start, end);
         match (mine, theirs) {
             (Some(s), Some(t)) if s == t => {
-                moved.push(brought(&mut read, &t, pos));
+                moved.push(brought(&mut read, &t, Pos::from_usize(pos)));
                 pos += s.chars().count();
                 out.push_str(&s);
             }
@@ -226,7 +226,7 @@ fn merge_middle(base: &str, stored: &str, typed: &str) -> (Merge, Vec<Moved>) {
                     delete: Len::<Char>::ZERO,
                     insert: t,
                 };
-                moved.push(brought(&mut read, &insert.insert, pos));
+                moved.push(brought(&mut read, &insert.insert, Pos::from_usize(pos)));
                 pos += insert.insert.chars().count();
                 edits.push(insert);
             }
@@ -260,7 +260,7 @@ fn merge_middle(base: &str, stored: &str, typed: &str) -> (Merge, Vec<Moved>) {
                     delete: Len::<Char>::of(run(&base, first.start, end).len()),
                     insert: t,
                 };
-                moved.push(brought(&mut read, &replace.insert, pos));
+                moved.push(brought(&mut read, &replace.insert, Pos::from_usize(pos)));
                 pos += replace.insert.chars().count();
                 edits.push(replace);
             }
@@ -281,13 +281,13 @@ fn merge_middle(base: &str, stored: &str, typed: &str) -> (Merge, Vec<Moved>) {
 
 /// The run of typed characters `text`, which the typed change brings to
 /// `merged`. It moves `read` past them.
-fn brought(read: &mut Pos<Char>, text: &str, merged: usize) -> Moved {
+fn brought(read: &mut Pos<Char>, text: &str, merged: Pos<Char>) -> Moved {
     let typed = Span::from_len(*read, char_len(text));
     *read = typed.end;
     Moved {
         typed,
         base: None,
-        merged: Pos::from_usize(merged),
+        merged,
     }
 }
 

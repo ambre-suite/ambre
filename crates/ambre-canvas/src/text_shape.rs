@@ -78,13 +78,13 @@ pub fn alignment(align: TextAlign) -> Alignment {
 /// How one paragraph is set: how far right it starts, and its alignment.
 #[derive(Clone, Copy, PartialEq)]
 struct Setting {
-    indent: f32,
+    indent: Px<Parley>,
     align: Alignment,
 }
 
 /// How much wider than its content a line placed by hand may run. A rounding
 /// error thus never sends its last word to the next line.
-const SLACK: f32 = 0.05;
+const SLACK: Px<Parley> = Px::<Parley>::new(0.05);
 
 /// Break `layout`, laid out from `text`, to `width`, and align its lines to
 /// `align`. A paragraph one of `places` holds starts at the largest indent
@@ -99,24 +99,26 @@ pub(crate) fn break_paragraphs<B: parley::Brush>(
     align: Alignment,
     places: &[ParagraphPlace],
 ) {
-    let width = width.get();
     if !places.iter().any(ParagraphPlace::moves) {
-        layout.break_all_lines(Some(width));
+        layout.break_all_lines(Some(width.get()));
         layout.align(align, AlignmentOptions::default());
         return;
     }
     let len = Pos::<Byte>::from_usize(text.len());
+    let fallback = Setting {
+        indent: Px::ZERO,
+        align,
+    };
     let settings: Vec<Setting> = paragraphs(text)
         .map(|held| {
-            let mut setting = Setting { indent: 0.0, align };
+            let mut setting = fallback;
             for place in places.iter().filter(|place| place.holds(held, len)) {
-                setting.indent = setting.indent.max(place.indent.get()).min(width);
+                setting.indent = setting.indent.max(place.indent).min(width);
                 setting.align = place.align.unwrap_or(setting.align);
             }
             setting
         })
         .collect();
-    let fallback = Setting { indent: 0.0, align };
     let at = |paragraph: usize| settings.get(paragraph).copied().unwrap_or(fallback);
     break_lines(layout, width, |paragraph, _| {
         (at(paragraph).indent, width - at(paragraph).indent)
@@ -130,7 +132,7 @@ pub(crate) fn break_paragraphs<B: parley::Brush>(
     // is broken again in a box of its own. The box stands at the place of the
     // line and is as wide as its words, so no alignment moves it. A justified line keeps its full width.
     let mut paragraph = 0;
-    let boxes: Vec<(f32, f32)> = layout
+    let boxes: Vec<(Px<Parley>, Px<Parley>)> = layout
         .lines()
         .map(|line| {
             let Setting { indent, align } = at(paragraph);
@@ -138,11 +140,13 @@ pub(crate) fn break_paragraphs<B: parley::Brush>(
                 paragraph += 1;
             }
             let metrics = line.metrics();
-            let content = metrics.advance - metrics.trailing_whitespace;
-            let free = (width - indent - content).max(0.0);
+            let content = Px::new(metrics.advance - metrics.trailing_whitespace);
+            let free = (width - indent - content).max(Px::ZERO);
             let shift = match (align, layout.is_rtl()) {
                 (Alignment::Justify, _) => return (indent, width - indent),
-                (Alignment::Left, _) | (Alignment::Start, false) | (Alignment::End, true) => 0.0,
+                (Alignment::Left, _) | (Alignment::Start, false) | (Alignment::End, true) => {
+                    Px::ZERO
+                }
                 (Alignment::Center, _) => free / 2.0,
                 (Alignment::Right, _) | (Alignment::End, false) | (Alignment::Start, true) => free,
             };
@@ -150,7 +154,7 @@ pub(crate) fn break_paragraphs<B: parley::Brush>(
         })
         .collect();
     break_lines(layout, width, |_, line| {
-        boxes.get(line).copied().unwrap_or((0.0, width))
+        boxes.get(line).copied().unwrap_or((Px::ZERO, width))
     });
     let spread = settings
         .iter()
@@ -167,18 +171,18 @@ pub(crate) fn break_paragraphs<B: parley::Brush>(
 /// its width, from the index of its paragraph and its own.
 fn break_lines<B: parley::Brush>(
     layout: &mut Layout<B>,
-    width: f32,
-    place: impl Fn(usize, usize) -> (f32, f32),
+    width: Px<Parley>,
+    place: impl Fn(usize, usize) -> (Px<Parley>, Px<Parley>),
 ) {
     let mut lines = layout.break_lines();
-    lines.state_mut().set_layout_max_advance(width);
+    lines.state_mut().set_layout_max_advance(width.get());
     let (mut paragraph, mut at) = (0, 0);
     loop {
         // The state set before a break is the one the line it commits takes.
         let (start, room) = place(paragraph, at);
         let state = lines.state_mut();
-        state.set_line_x(start);
-        state.set_line_max_advance(room);
+        state.set_line_x(start.get());
+        state.set_line_max_advance(room.get());
         match lines.break_next() {
             Some(YieldData::LineBreak(line)) => {
                 at += 1;

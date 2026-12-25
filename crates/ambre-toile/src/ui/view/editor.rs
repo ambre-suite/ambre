@@ -668,7 +668,7 @@ impl ToileView {
                         &markers,
                         &super::walk::MarkerPen {
                             host: *host,
-                            style,
+                            font: &style.font,
                             size: ed.style().base_size.zoomed(zoom).layout_units(),
                             run_size: &|size| {
                                 let size: Px<ambre_core::Doc> = size.to_px();
