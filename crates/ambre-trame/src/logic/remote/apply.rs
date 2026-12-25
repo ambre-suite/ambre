@@ -669,12 +669,9 @@ impl TrameState {
             // key the batch names was read above, and is not read again.
             let named = imported.cells.get(active);
             orphaned.extend(
-                left_under(change, &line_cells::read(&self.lines), active)
+                left_under(change, &line_cells::read(&self.lines), active, &self.index)
                     .into_iter()
                     .filter(|key| !named.is_some_and(|keys| keys.contains(key)))
-                    .filter(|key| {
-                        key.place_in(&self.index).is_none() && !key.is_concealed_in(&self.index)
-                    })
                     .filter(|key| {
                         map.get(key.as_str())
                             .is_some_and(|value| is_formula(&value.get_deep_value()))

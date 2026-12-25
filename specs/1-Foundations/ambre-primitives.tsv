@@ -3018,6 +3018,7 @@ ambre-trame | src/ui/renderer/overlay.rs | crate::ui::renderer::overlay | LUCIDE
 ambre-trame | src/ui/renderer/overlay.rs | crate::ui::renderer::overlay | LUCIDE_STROKE | const | f64	math	the stroke width Lucide draws in its box, scaled to the button with the path
 ambre-trame | src/ui/renderer/overlay.rs | crate::ui::renderer::overlay | LU_FUNNEL_PATH | const | &str	foreign-api	the SVG path data of the Lucide funnel icon, which kurbo::BezPath::from_svg alone reads
 ambre-trame | src/ui/view/frame.rs | crate::ui::view::frame | TrameView::set_zoom() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/ui/view/frame.rs | crate::ui::view::frame | takes_primary() | ret | bool	generic	predicate result
 ambre-trame | src/ui/view/frame.rs | crate::ui::view::frame | waits_for_commit() | ret | bool	generic	predicate result
 ambre-trame | src/ui/view/frame.rs | crate::ui::view::frame | TrameView::step_zoom() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/ui/view/frame.rs | crate::ui::view::frame | TrameView::zoom_about() | ret | bool	generic	predicate or did-it-change return

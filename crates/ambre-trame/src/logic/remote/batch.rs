@@ -164,14 +164,17 @@ pub(super) fn restored_texts(
 }
 
 /// The keys `sheet` holds under an element `change` removed, from the index by
-/// line. The other half of a key may be hidden, or gone long before.
+/// line. The other half of a key may be hidden, or gone long before. A key
+/// that places, or that a register of `index` holds, is left out.
 pub(super) fn left_under(
     change: &LayoutChange,
     lines: &LineCells,
     sheet: &Id<Sheet>,
+    index: &SheetIndex,
 ) -> Vec<CellKey> {
     let mut keys = lines.keys_on(SheetRoot::Cells, sheet, Axis::Row, &change.rows.removed);
     keys.extend(lines.keys_on(SheetRoot::Cells, sheet, Axis::Col, &change.cols.removed));
+    keys.retain(|key| key.place_in(index).is_none() && !key.is_concealed_in(index));
     keys
 }
 

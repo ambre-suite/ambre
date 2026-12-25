@@ -394,7 +394,7 @@ The four committing chords take effect just after the paint flush, because the b
 there (`TRAME-UI-051`). A text or an editing key typed before that flush waits behind the commit, and
 reaches the next cell (`TRAME-UI-183`). So does a chord the grid owns, as `Ctrl+Home`. A chord of the
 chrome keymap does not wait. A row above the cell may grow meanwhile, and the text input follows the
-cell, so the candidate window of an input method stays beside it (`TRAME-UI-276`).
+cell (`TRAME-UI-276`). The candidate window of an input method then stays beside it.
 
 **`F4` in a formula.** The caret touches a reference from its sheet qualifier to its last digit. In
 `A1:B2` it touches one corner, so each corner takes its own `$`. A swept selection turns every

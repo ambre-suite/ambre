@@ -316,9 +316,9 @@ fn peer_command(step: &Parking) -> Option<TrameCommand> {
     }
 }
 
-/// Run `program` on the carried state and on the reference model, and hold
-/// the two equal after each step: the stored text, the engine, each value and
-/// the formulas that place on no cell.
+/// Run `program` on the carried state and on the reference model. The two are
+/// equal after each step: the stored text, the engine, each value and the
+/// formulas that place on no cell.
 fn hold_equal(program: &[Parking]) -> Result<(), TestCaseError> {
     let mut carried = seeded(StructuralPath::Carry);
     let mut rebuilt = seeded(StructuralPath::Reseed);

@@ -154,7 +154,7 @@ impl<L: Axis> AxisView<L> {
     /// lines that came back, and `None` for a key the view does not hold.
     ///
     /// An element the list lost while the register named it comes back
-    /// nowhere: no register holds its cells any more, so it counts as removed
+    /// nowhere. No register holds its cells any more, so it counts as removed
     /// (`TRAME-381`).
     fn unconceal(&mut self, key: &HidingKey) -> Option<AxisChange<L>> {
         let elements = self.registers.remove(key)?;
