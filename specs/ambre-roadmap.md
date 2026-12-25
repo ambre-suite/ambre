@@ -137,11 +137,9 @@ Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` A formula holds an absolute reference | MVP | every reference shifts on a copy and on a fill, so a formula that reads one fixed rate gives a wrong result on its next row. `$A$1`, `$A1` and `A$1` are typed, shown, stored, kept through a copy, a fill and a sort, and carried through Excel and OpenDocument. `F4` turns the reference under the caret from one form to the next. Done when a row binding each reads `verified` |
 | `[ ]` A number too wide for its column shows marks | MVP | a number, a date or an amount wider than its column is spilled or cut like a label, so a reader can take a cut figure for a true one. The cell shows a row of `#` in its place, on screen and in the PDF, and the value stays readable in the formula bar. Done when a row binding each reads `verified` |
 | `[ ]` A row takes the height of its text | MVP | a wrapped text or a text of several lines is cut until someone resizes the row by hand. A row nobody sized takes the height its tallest cell asks for, after an edit, a format, a column resize and an import, on the screen of each member and in the PDF. A height set by hand stays. Done when a row binding each reads `verified` |
 | `[ ]` Several lines are inserted at once | MVP | an insert adds one row or one column, so ten rows take ten gestures and ten undos. With several rows or columns selected, the insert adds as many, in one commit and one undo, and the menu names the number. Done when a row binding each reads `verified` |
-| `[ ]` A fill extrapolates a date series | MVP | a drag over two dates repeats them: the fill extrapolates numbers alone, and a date pattern the corpus promises is detected nowhere. One date fills day by day, and two dates fill by their step, in days, in months or in years. Done when a row binding each reads `verified` |
 
 ### Toile
 
