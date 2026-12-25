@@ -44,12 +44,7 @@ impl ToileState {
             if !seen.insert(id.clone()) || self.holds_a_lock(&id) {
                 continue;
             }
-            let members = self.children_of(&id);
-            pending.extend(
-                members
-                    .into_iter()
-                    .filter(|m| self.element_map(m).is_some()),
-            );
+            pending.extend(self.carried_members(&id));
             taken.push(id);
         }
         self.delete_elements(&taken)
@@ -276,9 +271,17 @@ impl ToileState {
             self.insert_clip_connector(arrow, clip, &new_ids);
         }
         self.seed_clip_pictures(&payload.pictures);
+        self.rebuild_caches();
+        // What the paste brought joins the frame it lands in, like a drop.
+        // A pasted member keeps the container it came with.
+        let roots: Vec<Id<Element>> = created
+            .iter()
+            .filter(|id| self.holder_of(id).is_none())
+            .cloned()
+            .collect();
+        self.settle_in_frames(&roots, &created.iter().cloned().collect());
         self.doc.commit();
 
-        self.rebuild_caches();
         let mut display: Vec<ToileEvent> = created
             .into_iter()
             .map(|id| ToileEvent::ElementCreated {

@@ -24,6 +24,7 @@ fn rect(id: &str, b: Rect) -> DisplayNode {
         geom: DisplayGeom::Rect(String::new()),
         link: None,
         group: None,
+        frame: None,
     })
 }
 

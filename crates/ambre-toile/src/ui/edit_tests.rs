@@ -14,6 +14,7 @@ fn elem(style: ElementStyle, kind: ElementKind) -> DisplayElement {
         geom: DisplayGeom::Text("hi".to_owned()),
         link: None,
         group: None,
+        frame: None,
     }
 }
 

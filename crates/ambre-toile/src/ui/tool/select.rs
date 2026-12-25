@@ -4,11 +4,12 @@ use ambre_core::id::{Element, Id};
 use ambre_core::{Board, Px};
 use ambre_draw::{Point, Rect};
 
+use super::geometry::{carried_by, placed_at};
 use super::{
     element_bounds, element_rotation, resize_rect_rotated, resolve_group_target, selection_bounds,
     selection_handle_at, unrotate_point, world_rect_to_screen,
 };
-use crate::message::{DisplayViewport, ToileCommand};
+use crate::message::{DisplayNode, DisplayViewport, ElementKind, ToileCommand};
 use crate::ui::hit::{hit_topmost, marquee_hits};
 use crate::ui::viewport::ViewportTransform;
 
@@ -448,14 +449,62 @@ impl SelectTool {
                 snap,
             }) => {
                 let delta = Drag::delta(*start, *last, *snap);
-                ids.iter()
-                    .filter_map(|id| {
-                        element_bounds(display, id)
-                            .map(|b| (id.clone(), b + delta, element_rotation(display, id)))
+                let moved = carried_by(ids, display).moved;
+                display
+                    .nodes
+                    .iter()
+                    .filter_map(|n| match n {
+                        DisplayNode::Element(e) if moved.contains(&e.id) => {
+                            let at = placed_at(e, delta);
+                            Some((e.id.clone(), at.bounds, at.turn))
+                        }
+                        _ => None,
                     })
                     .collect()
             }
             _ => Vec::new(),
         }
+    }
+
+    /// The frames a release here would put a dragged element in, each once.
+    /// The engine reads the same rule on the release (`TOILE-UI-518`). A frame
+    /// that already holds the element is left out: nothing would change.
+    pub fn receiving_frames(&self, display: &DisplayViewport) -> Vec<Id<Element>> {
+        let Some(Drag::Move {
+            ids,
+            start,
+            last,
+            snap,
+        }) = self.drag.as_ref()
+        else {
+            return Vec::new();
+        };
+        // A press that has not moved drops nothing.
+        if last == start {
+            return Vec::new();
+        }
+        let delta = Drag::delta(*start, *last, *snap);
+        let carried = carried_by(ids, display);
+        let mut out = Vec::new();
+        for e in carried.dropped {
+            let item = placed_at(e, delta);
+            let taker = display.nodes.iter().rev().find_map(|n| match n {
+                DisplayNode::Element(f)
+                    if f.kind == ElementKind::Frame
+                        && !carried.moved.contains(&f.id)
+                        && placed_at(f, kurbo::Vec2::ZERO).takes(&item, e.kind) =>
+                {
+                    Some(&f.id)
+                }
+                _ => None,
+            });
+            if let Some(frame) = taker
+                && e.frame.as_ref() != Some(frame)
+                && !out.contains(frame)
+            {
+                out.push(frame.clone());
+            }
+        }
+        out
     }
 }

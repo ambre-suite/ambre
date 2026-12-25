@@ -121,7 +121,10 @@ impl ToileView {
             }
         }
         // The machine's live state yields the overlay preview on each event.
-        self.preview = self.machine.preview();
+        self.preview = self
+            .machine
+            .preview()
+            .or_else(|| self.machine.receiving_frames(&self.display));
         self.rebuild_gesture_overrides();
     }
 
@@ -149,10 +152,21 @@ impl ToileView {
         // A fresh gesture supersedes any optimistic post-commit hold.
         self.gesture_commit_pending = false;
         self.gesture_overrides.clear();
+        // A dragged frame carries all it holds, so the styles are read in one
+        // pass over the display, not one per element.
+        let styles: HashMap<&Id<Element>, _> = self
+            .display
+            .nodes
+            .iter()
+            .filter_map(|n| match n {
+                DisplayNode::Element(e) => Some((&e.id, (e.style.opacity, e.style.fill))),
+                DisplayNode::Connector(_) => None,
+            })
+            .collect();
         for (id, bounds, rotation) in live {
-            let (opacity, fill) = self
-                .find_element(&id)
-                .map(|e| (e.style.opacity, e.style.fill))
+            let (opacity, fill) = styles
+                .get(&id)
+                .copied()
                 .unwrap_or((ambre_core::Bounded::<ambre_core::Opacity>::OPAQUE, None));
             self.gesture_overrides.insert(
                 id.clone(),

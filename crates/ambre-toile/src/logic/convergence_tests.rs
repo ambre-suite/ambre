@@ -2468,8 +2468,8 @@ fn linking_a_missing_element_is_refused() {
 fn set_frame_children_adds_and_removes_membership() {
     let mut st = ToileState::new();
     let f = create_frame(&mut st, Point::ZERO, Size::new(200.0, 200.0));
-    let a = create_rect(&mut st, Point::new(10.0, 10.0), Size::new(10.0, 10.0));
-    let b = create_rect(&mut st, Point::new(30.0, 10.0), Size::new(10.0, 10.0));
+    let a = create_rect(&mut st, Point::new(310.0, 10.0), Size::new(10.0, 10.0));
+    let b = create_rect(&mut st, Point::new(330.0, 10.0), Size::new(10.0, 10.0));
 
     st.handle_command(ToileCommand::SetFrameChildren {
         frame: f.clone(),
@@ -2668,8 +2668,8 @@ fn frame_children_paint_after_their_frame() {
 fn set_frame_children_detaches_from_a_group() {
     let mut st = ToileState::new();
     let f = create_frame(&mut st, Point::ZERO, Size::new(200.0, 200.0));
-    let a = create_rect(&mut st, Point::new(10.0, 10.0), Size::new(10.0, 10.0));
-    let b = create_rect(&mut st, Point::new(30.0, 10.0), Size::new(10.0, 10.0));
+    let a = create_rect(&mut st, Point::new(310.0, 10.0), Size::new(10.0, 10.0));
+    let b = create_rect(&mut st, Point::new(330.0, 10.0), Size::new(10.0, 10.0));
     let g = created_id(&st.handle_command(ToileCommand::GroupElements {
         ids: vec![a.clone(), b.clone()],
     }));
@@ -2688,7 +2688,7 @@ fn set_frame_children_detaches_from_a_group() {
 fn set_frame_children_is_one_undo_item() {
     let mut st = ToileState::new();
     let f = create_frame(&mut st, Point::ZERO, Size::new(200.0, 200.0));
-    let a = create_rect(&mut st, Point::new(10.0, 10.0), Size::new(10.0, 10.0));
+    let a = create_rect(&mut st, Point::new(310.0, 10.0), Size::new(10.0, 10.0));
     st.handle_command(ToileCommand::SetFrameChildren {
         frame: f.clone(),
         add: vec![a.clone()],
@@ -2939,7 +2939,7 @@ fn a_pasted_frame_carries_its_notes_and_takes_an_element() {
     );
 
     // And the copy takes an element, as any frame can.
-    let rect = create_rect(&mut st, Point::new(510.0, 510.0), Size::new(10.0, 10.0));
+    let rect = create_rect(&mut st, Point::new(2510.0, 510.0), Size::new(10.0, 10.0));
     let out = st.handle_command(ToileCommand::SetFrameChildren {
         frame: pasted[0].clone(),
         add: vec![rect.clone()],
@@ -6837,7 +6837,7 @@ fn a_delete_concurrent_with_a_reorder_leaves_no_frame_member_behind() {
 fn a_remove_takes_every_entry_a_concurrent_add_left() {
     let mut a = ToileState::new();
     let frame = create_frame(&mut a, Point::ZERO, Size::new(200.0, 200.0));
-    let rect = create_rect(&mut a, Point::new(10.0, 10.0), Size::new(20.0, 20.0));
+    let rect = create_rect(&mut a, Point::new(310.0, 10.0), Size::new(20.0, 20.0));
     let mut b = ToileState::new();
     b.apply_remote_snapshot(&a.export_snapshot());
     introduce(&mut b, &mut a);
@@ -7136,7 +7136,7 @@ fn an_ungroup_into_a_frame_lifts_the_children_above_it() {
 #[test]
 fn a_frame_entry_for_a_deleted_element_names_no_member() {
     let (mut a, mut b, frame, _) = a_framed_rect_on_two_peers();
-    let other = create_rect(&mut a, Point::new(50.0, 50.0), Size::new(20.0, 20.0));
+    let other = create_rect(&mut a, Point::new(350.0, 50.0), Size::new(20.0, 20.0));
     b.apply_remote_snapshot(&a.export_snapshot());
     introduce(&mut b, &mut a);
     let da = a

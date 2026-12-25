@@ -63,6 +63,7 @@ impl ToileState {
         };
 
         let mut changed = false;
+        let mut ungrouped = false;
         // Remove first, so a same-id remove+add re-appends at the end. Every
         // entry goes: two concurrent adds leave one id on the list twice.
         for id in remove {
@@ -78,6 +79,7 @@ impl ToileState {
             }
             if let Some(g) = self.enclosing_group(id) {
                 self.remove_child(&g, id);
+                ungrouped = true;
             }
             if list.push(id.as_str()).is_ok() {
                 self.link_parent(id, frame);
@@ -88,7 +90,9 @@ impl ToileState {
             return false;
         }
         // Prune any group emptied by moving its last child into the frame.
-        self.prune_empty_groups();
+        if ungrouped {
+            self.prune_empty_groups();
+        }
         // The clamp joins the same commit: membership and order undo together
         // (`TOILE-048`).
         self.enforce_frame_zorder(frame);
@@ -197,53 +201,65 @@ impl ToileState {
 }
 
 impl ToileState {
-    /// Clamp every child of `frame` to paint after (above) the frame in
-    /// `layers`. A child sitting below the frame is moved to just above it, and
-    /// this repeats until the invariant holds. The caller commits, so the
-    /// reordering joins its batch, and rematerializes `layers`. The raw list
-    /// already holds the caller's uncommitted writes.
+    /// Clamp the content of `frame` to paint after (above) the frame in
+    /// `layers`. What sits below the frame is lifted right above it, in the
+    /// order it had (`TOILE-348`). Each child rises with all it holds, and
+    /// with its arrows: one left below would end under the frame. The caller
+    /// commits, so the reordering joins its batch, and rematerializes `layers`.
+    /// The raw list already holds the caller's uncommitted writes.
     ///
     /// Indices are read from the raw list, never from the materialized order.
     /// Concurrent rewrites leave duplicate and unreadable entries the
-    /// materialized order drops, so its indices name other raw slots. Moving
-    /// by them once moved the wrong node forever. Each move here takes one child
-    /// entry from below the frame's first entry, so the loop ends within the
-    /// list's length.
+    /// materialized order drops, so its indices name other raw slots.
     pub(super) fn enforce_frame_zorder(&self, frame: &Id<Element>) {
-        let children: HashSet<Id<Element>> = self.children_of(frame).into_iter().collect();
-        if children.is_empty() {
+        let mut content = HashSet::default();
+        for child in self.children_of(frame) {
+            self.collect_content(&child, &mut content);
+        }
+        content.remove(frame);
+        let list = self.doc.get_movable_list(Root::Layers.as_str());
+        let LoroValue::List(raw) = list.get_deep_value() else {
+            return;
+        };
+        // The frame paints at its first entry; an entry before it paints
+        // below it.
+        let mut below = Vec::new();
+        let mut at = None;
+        for (i, v) in raw.iter().enumerate() {
+            let LoroValue::String(s) = v else {
+                continue;
+            };
+            match NodeId::decode(s) {
+                Some(NodeId::Element(e)) if &e == frame => {
+                    at = Some(i);
+                    break;
+                }
+                Some(node) => below.push((i, node)),
+                None => {}
+            }
+        }
+        let Some(at) = at else {
+            return;
+        };
+        let lifted: HashSet<Id<Element>> = below
+            .iter()
+            .filter_map(|(_, node)| match node {
+                NodeId::Element(e) if content.contains(e) => Some(e.clone()),
+                _ => None,
+            })
+            .collect();
+        if lifted.is_empty() {
             return;
         }
-        let list = self.doc.get_movable_list(Root::Layers.as_str());
-        for _ in 0..=list.len() {
-            let LoroValue::List(raw) = list.get_deep_value() else {
-                break;
-            };
-            // The frame paints at its first entry; any child entry before it
-            // paints below it.
-            let mut below = None;
-            let mut fidx = None;
-            for (i, v) in raw.iter().enumerate() {
-                let LoroValue::String(s) = v else {
-                    continue;
-                };
-                match NodeId::decode(s) {
-                    Some(NodeId::Element(e)) if &e == frame => {
-                        fidx = Some(i);
-                        break;
-                    }
-                    Some(NodeId::Element(e)) if below.is_none() && children.contains(&e) => {
-                        below = Some(i);
-                    }
-                    _ => {}
-                }
-            }
-            let (Some(fidx), Some(ci)) = (fidx, below) else {
-                break;
-            };
-            // Removing ci (< fidx) shifts the frame down to fidx-1, so moving the
-            // child to fidx lands it just above the frame.
-            if list.mov(ci, fidx).is_err() {
+        let wires = self.wires();
+        below.retain(|(_, node)| match node {
+            NodeId::Element(e) => lifted.contains(e),
+            NodeId::Connector(c) => wires.get(c).is_some_and(|w| w.conn.touches(&lifted)),
+        });
+        // The highest goes first. Each one lands right above the frame, so
+        // below those already lifted, and takes the frame one place down.
+        for ((from, _), to) in below.iter().rev().zip((0..=at).rev()) {
+            if list.mov(*from, to).is_err() {
                 break;
             }
         }

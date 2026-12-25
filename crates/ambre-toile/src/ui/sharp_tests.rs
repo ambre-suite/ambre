@@ -20,6 +20,7 @@ fn picture(digit: char, w: f64, h: f64) -> DisplayNode {
         geom: DisplayGeom::Image(Some(address(digit))),
         link: None,
         group: None,
+        frame: None,
     })
 }
 

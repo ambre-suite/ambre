@@ -26,6 +26,7 @@ fn elem(id: &str, geom: DisplayGeom, bounds: Rect) -> DisplayNode {
         geom,
         link: None,
         group: None,
+        frame: None,
     })
 }
 
@@ -335,6 +336,7 @@ fn styled_elem(id: &str, kind: ElementKind, geom: DisplayGeom, fill: Option<Rgba
         geom,
         link: None,
         group: None,
+        frame: None,
     })
 }
 
@@ -785,6 +787,41 @@ fn overlay_draws_box_and_handles_for_single_selection() {
         outline.contains_rect(shape),
         "the outline sits outside the shape"
     );
+}
+
+/// `TOILE-UI-518`: a frame that takes a dragged element wears the outline of a
+/// selected shape, and no handle.
+#[test]
+fn a_receiving_frame_wears_the_outline_of_a_selected_shape() {
+    let vp = board(vec![elem(
+        "f",
+        DisplayGeom::Frame("Plan".into()),
+        Rect::new(0.0, 0.0, 50.0, 50.0),
+    )]);
+    let paint = |selection: &[Id<Element>], preview: Option<&Preview>| {
+        let mut surface = RecordingSurface::new();
+        paint_overlay(
+            &mut surface,
+            &vp,
+            &cam(),
+            &LIGHT_PALETTE,
+            Marks {
+                selection,
+                preview,
+                find_hits: &[],
+                find_focus: None,
+                gesture: &HashMap::default(),
+                arrow: None,
+            },
+            PresentMode::Editing,
+        );
+        surface.ops().to_vec()
+    };
+    let f = Id::<Element>::from_text("f".to_owned());
+    let selected = paint(std::slice::from_ref(&f), None);
+    let receiving = paint(&[], Some(&Preview::Frames(vec![f])));
+    assert_eq!(receiving.len(), 1, "{receiving:?}");
+    assert_eq!(format!("{:?}", receiving[0]), format!("{:?}", selected[0]));
 }
 
 /// `TOILE-UI-229`: the outline of a rounded rectangle follows its
@@ -1381,6 +1418,7 @@ fn rotated_elem(id: &str, geom: DisplayGeom, bounds: Rect, theta: f64) -> Displa
         geom,
         link: None,
         group: None,
+        frame: None,
     })
 }
 

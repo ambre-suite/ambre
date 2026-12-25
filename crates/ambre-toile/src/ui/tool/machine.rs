@@ -93,6 +93,8 @@ pub enum Preview {
     Pen(BezPath),
     /// In-flight freehand stroke (world-space samples).
     Stroke(Vec<Point>),
+    /// The frames that take what is dragged over them, each outlined.
+    Frames(Vec<Id<Element>>),
 }
 
 /// One vertex of the vector pen path: an on-curve point and its optional outgoing
@@ -614,6 +616,13 @@ impl ToolMachine {
         display: &DisplayViewport,
     ) -> Vec<(Id<Element>, Rect, ambre_core::Radians)> {
         self.select.gesture_overrides(display)
+    }
+
+    /// The frames that would take what the drag holds, if it ended here
+    /// (`TOILE-UI-518`). `None` when no frame would.
+    pub fn receiving_frames(&self, display: &DisplayViewport) -> Option<Preview> {
+        let frames = self.select.receiving_frames(display);
+        (!frames.is_empty()).then_some(Preview::Frames(frames))
     }
 
     /// The cursor the in-flight Select drag calls for; `None`

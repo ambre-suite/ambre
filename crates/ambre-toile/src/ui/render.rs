@@ -232,9 +232,17 @@ pub fn paint_overlay<S: DrawSurface>(
         paint_link_badges(surface, vp, cam, palette);
         return;
     }
-    // Live gesture preview (world -> screen), a thin outline / trail.
-    if let Some(p) = preview {
-        paint_preview(surface, p, cam, palette);
+    // Live gesture preview (world -> screen), a thin outline / trail. A frame
+    // that takes a dragged element wears the outline of a selected one.
+    match preview {
+        Some(Preview::Frames(frames)) => {
+            for e in frames.iter().filter_map(|id| displayed_element(vp, id)) {
+                let theta = selection_rotation(&e.id, vp, gesture);
+                paint_shape_outline(surface, e, e.bounds, cam, theta, palette);
+            }
+        }
+        Some(p) => paint_preview(surface, p, cam, palette),
+        None => {}
     }
 
     // A selected arrow gets its line traced in the selection colour and a handle
@@ -432,7 +440,8 @@ fn paint_preview<S: DrawSurface>(
     };
     surface.push_transform(cam.world_to_screen());
     match preview {
-        Preview::Marquee(_) => {} // handled above
+        // Handled above, and by the caller.
+        Preview::Marquee(_) | Preview::Frames(_) => {}
         Preview::Shape { kind, rect } => match kind {
             ShapeKind::Rect => surface.stroke_path(&rect_path(*rect), &brush, &px(1.5)),
             ShapeKind::Ellipse => surface.stroke_path(&ellipse_path(*rect), &brush, &px(1.5)),

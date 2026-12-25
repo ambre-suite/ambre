@@ -300,6 +300,7 @@ fn sticky(id: &str, bounds: Rect) -> DisplayElement {
         geom: crate::message::DisplayGeom::Text("hi".to_owned()),
         link: None,
         group: None,
+        frame: None,
     }
 }
 
@@ -470,6 +471,85 @@ fn a_caption_editor_on_an_arrow_a_peer_deleted_closes_without_a_write_and_says_s
         "no write names the lost arrow"
     );
     assert_eq!(rig.notices.take().len(), 1, "the user is told once");
+}
+
+/// A frame `id` over `bounds`, and `inner` as a member of it.
+fn framed_board(bounds: Rect, inner: Rect) -> Vec<DisplayNode> {
+    let frame = |id: &str, bounds| {
+        let mut frame = sticky(id, bounds);
+        frame.kind = ElementKind::Frame;
+        frame.geom = crate::message::DisplayGeom::Frame("Plan".to_owned());
+        frame
+    };
+    let mut member = sticky("member", inner);
+    member.frame = Some(eid("f"));
+    // A locked member travels with its frame, as in the engine.
+    member.locked = crate::message::LockState::Locked;
+    vec![
+        DisplayNode::Element(frame("f", bounds)),
+        DisplayNode::Element(member),
+        DisplayNode::Element(frame("g", bounds + kurbo::Vec2::new(300.0, 0.0))),
+        DisplayNode::Element(sticky("s", Rect::new(0.0, 0.0, 40.0, 40.0))),
+    ]
+}
+
+/// `TOILE-UI-518`, `TOILE-UI-519`: a dragged element outlines the frame that
+/// would take it, and that one alone. `Escape` ends the drag, drops the
+/// outline and writes nothing.
+#[test]
+fn a_drag_outlines_the_frame_that_takes_it_and_escape_drops_it() {
+    let mut rig = Rig::new();
+    rig.show(framed_board(
+        Rect::new(100.0, 0.0, 300.0, 200.0),
+        Rect::new(110.0, 10.0, 130.0, 30.0),
+    ));
+    rig.sent();
+    let outlined = |rig: &Rig| match &rig.view.preview {
+        Some(Preview::Frames(frames)) => frames.clone(),
+        _ => Vec::new(),
+    };
+    let on = rig.screen(20.0, 20.0);
+    rig.press(on);
+    assert!(outlined(&rig).is_empty(), "a press drops nothing");
+    for (x, takes) in [(95.0, None), (105.0, Some("f")), (420.0, Some("g"))] {
+        let (x, y) = rig.screen(x, 20.0);
+        rig.input(InputEvent::PointerMove { at: pointer(x, y) });
+        assert_eq!(
+            outlined(&rig),
+            takes.map(eid).into_iter().collect::<Vec<_>>()
+        );
+    }
+    rig.key(Key::Escape, ModifierKeys::NONE);
+    assert!(rig.view.preview.is_none());
+    assert!(rig.view.gesture_overrides.is_empty());
+    let off = rig.screen(420.0, 20.0);
+    rig.release(off);
+    assert!(
+        !rig.sent()
+            .iter()
+            .any(|c| matches!(c, ToileCommand::MoveElements { .. })),
+        "an abandoned drag writes nothing"
+    );
+}
+
+/// `TOILE-UI-520`: a dragged frame paints all it holds at its new place, and
+/// takes no part of itself.
+#[test]
+fn a_dragged_frame_paints_its_members_with_it() {
+    let mut rig = Rig::new();
+    let inner = Rect::new(110.0, 10.0, 130.0, 30.0);
+    rig.show(framed_board(Rect::new(100.0, 0.0, 300.0, 200.0), inner));
+    let from = rig.screen(200.0, 150.0);
+    rig.press(from);
+    let (x, y) = rig.screen(200.0, 190.0);
+    rig.input(InputEvent::PointerMove { at: pointer(x, y) });
+    let moved = &rig.view.gesture_overrides;
+    assert_eq!(moved.len(), 2);
+    assert_eq!(
+        moved[&eid("member")].bounds,
+        inner + kurbo::Vec2::new(0.0, 40.0)
+    );
+    assert!(rig.view.preview.is_none());
 }
 
 /// `TOILE-UI-390`: a title editor fetches its frame on its own, so a pan that
@@ -2562,6 +2642,7 @@ fn group_node(id: &str, bounds: Rect, parent: Option<&str>) -> DisplayNode {
     DisplayNode::Element(DisplayElement {
         geom: crate::message::DisplayGeom::Group,
         group: parent.map(eid),
+        frame: None,
         ..shape(id, bounds)
     })
 }
@@ -2574,6 +2655,7 @@ fn a_double_click_enters_one_nesting_level() {
     let mut rig = Rig::new();
     let leaf = DisplayElement {
         group: Some(eid("inner")),
+        frame: None,
         ..shape("a", A)
     };
     rig.show(vec![

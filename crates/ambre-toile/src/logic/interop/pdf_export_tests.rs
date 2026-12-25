@@ -48,6 +48,7 @@ fn rect_node(id: &str, bounds: Rect) -> DisplayNode {
         geom: DisplayGeom::Rect(String::new()),
         link: None,
         group: None,
+        frame: None,
     })
 }
 
@@ -144,6 +145,7 @@ fn a_page_with_text() -> PdfPage {
             geom: DisplayGeom::Text("Ambre".to_owned()),
             link: None,
             group: None,
+            frame: None,
         }));
     page
 }
@@ -213,6 +215,7 @@ fn an_exported_word_reads_back_as_its_characters() {
             geom: DisplayGeom::Text(text.to_owned()),
             link: None,
             group: None,
+            frame: None,
         }));
     let mut font_cx = ambre_draw::testing::shipped_font_context();
     let bytes = export_pdf(

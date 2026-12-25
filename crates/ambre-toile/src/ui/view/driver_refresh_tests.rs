@@ -147,11 +147,6 @@ fn board() -> (ToileState, Ids) {
         ids: vec![one, two],
     });
     for cmd in [
-        ToileCommand::SetFrameChildren {
-            frame: frame.clone(),
-            add: vec![inside.clone()],
-            remove: Vec::new(),
-        },
         ToileCommand::SetText {
             id: note.clone(),
             base: String::new(),

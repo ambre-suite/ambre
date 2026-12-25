@@ -33,6 +33,7 @@ fn board() -> DisplayViewport {
             geom: DisplayGeom::Rect(String::new()),
             link: None,
             group: None,
+            frame: None,
         })],
     }
 }

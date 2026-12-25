@@ -14,6 +14,7 @@ use loro::{LoroMap, LoroValue};
 
 use crate::logic::boolean::{FLATTEN_TOL, boolean_op};
 use crate::logic::command::{BoolOp, Sources, ToileError, ToileEvent, ToileOutcome};
+use ambre_core::hash::HashSet;
 use ambre_core::id::{Element, Id};
 
 use crate::logic::document::values::{ElementKind, ElementStyle, NodeId, ShapeKind};
@@ -122,9 +123,11 @@ impl ToileState {
         if keep == Sources::Consume {
             self.delete_from_doc(&sources);
         }
+        self.rebuild_caches();
+        // The result is a new element, so it joins the frame it lies in.
+        self.settle_in_frames(std::slice::from_ref(&id), &HashSet::default());
         self.doc.commit();
 
-        self.rebuild_caches();
         self.emit_with_update(vec![
             ToileEvent::ElementCreated {
                 id,

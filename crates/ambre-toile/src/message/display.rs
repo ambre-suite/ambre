@@ -100,6 +100,10 @@ pub struct DisplayElement {
     /// display therefore carries the edge, not a command round-trip. A group
     /// node itself carries its own parent group here.
     pub group: Option<Id<Element>>,
+    /// The frame that holds this element, `None` for a member of a group: the
+    /// group is what the frame holds then (`toile-frames`). A live drag of a
+    /// frame paints its members at their new place through this edge.
+    pub frame: Option<Id<Element>>,
 }
 
 #[derive(Clone)]

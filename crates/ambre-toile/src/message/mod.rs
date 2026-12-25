@@ -39,6 +39,8 @@ mod interop;
 mod layout;
 /// The links on an element.
 mod link;
+/// The frame that takes a dropped element.
+mod placement;
 /// The ephemeral presence of a user.
 mod presence;
 /// The deck, the playback and the Smart Animate snapshots.
@@ -76,6 +78,7 @@ pub use interop::{
 };
 pub use layout::{Align, AlignOp, AutoLayout, Direction, Padding, Sizing};
 pub use link::{AddressError, LinkTarget, WebAddress, link_url};
+pub use placement::Placed;
 pub use presence::{PresencePayload, PresenceUpdate};
 pub use present::{
     Broadcast, DeckFrame, DeckView, FrameSnapshot, PageTheme, PlaybackState, PresentFocus,

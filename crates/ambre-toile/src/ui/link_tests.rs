@@ -15,6 +15,7 @@ fn elem(id: &str, bounds: Rect, link: Option<LinkTarget>) -> DisplayNode {
         geom: DisplayGeom::Rect(String::new()),
         link,
         group: None,
+        frame: None,
     })
 }
 

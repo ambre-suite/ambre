@@ -39,6 +39,7 @@ fn rect_elem(id: &str, bounds: Rect) -> DisplayNode {
         geom: DisplayGeom::Rect(String::new()),
         link: None,
         group: None,
+        frame: None,
     })
 }
 
@@ -55,6 +56,7 @@ fn frame_elem(id: &str, bounds: Rect, title: &str) -> DisplayNode {
         geom: DisplayGeom::Frame(title.to_owned()),
         link: None,
         group: None,
+        frame: None,
     })
 }
 
@@ -79,6 +81,7 @@ fn group_node(id: &str, bounds: Rect, parent: Option<&str>) -> DisplayNode {
         geom: DisplayGeom::Group,
         link: None,
         group: parent.map(|p| Id::<Element>::from_text(p.to_owned())),
+        frame: None,
     })
 }
 
