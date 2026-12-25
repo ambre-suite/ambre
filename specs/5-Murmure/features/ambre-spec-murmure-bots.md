@@ -40,9 +40,9 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MURMURE-396` | `POST` | A webhook MUST reach a channel as an inbox post, sealed by an encrypting bridge the owner registered. | this spec section 3; `MACH-017` | not built | unbuilt -- lands with the `Murmure bots and webhooks` Story (`ambre-roadmap.md` post-V1) | unimplemented |
-| `MURMURE-397` | `POST` | A merged post MUST become a message authored by the merging member, with the bridge as its machine origin. | this spec section 3; `MURMURE-078` | not built | unbuilt -- lands with the `Murmure bots and webhooks` Story (`ambre-roadmap.md` post-V1) | unimplemented |
-| `MURMURE-398` | `FRAME` | A bridge MUST NOT hold the key of the channel. | this spec section 3; `MACH-008` | not built | unbuilt -- lands with the `Murmure bots and webhooks` Story (`ambre-roadmap.md` post-V1) | unimplemented |
+| `MURMURE-396` | `POST` | A webhook MUST reach a channel as an inbox post, sealed by an encrypting bridge the owner registered. | this spec section 3; `MACH-017` | not built | unbuilt -- lands with the `Inbound webhooks` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `MURMURE-397` | `POST` | A merged post MUST become a message authored by the merging member, with the bridge as its machine origin. | this spec section 3; `MURMURE-078` | not built | unbuilt -- lands with the `Inbound webhooks` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `MURMURE-398` | `FRAME` | A bridge MUST NOT hold the key of the channel. | this spec section 3; `MACH-008` | not built | unbuilt -- lands with the `Inbound webhooks` Story (`ambre-roadmap.md` V1) | unimplemented |
 
 * **Budget.** none of its own: a bot is a client, and a post is merged as `ambre-spec-machine-access.md`
   bounds it.
