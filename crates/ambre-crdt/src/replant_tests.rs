@@ -150,18 +150,11 @@ fn what_names_a_node_follows_it() {
         LoroValue::from(first.to_string())
     );
     let meta = grown.get_meta(table).unwrap().get_deep_value();
-    let expected: std::collections::HashMap<String, LoroValue> = [
-        ("t".to_owned(), LoroValue::from("table")),
-        (
-            "merged".to_owned(),
-            LoroValue::from(std::collections::HashMap::from([(
-                cell.to_string(),
-                LoroValue::from(cell.to_string()),
-            )])),
-        ),
-    ]
-    .into();
-    assert_eq!(meta, LoroValue::from(expected));
+    let expected = loro::loro_value!({
+        "t": "table",
+        "merged": { cell.to_string(): cell.to_string() },
+    });
+    assert_eq!(meta, expected);
     let bytes = copy.export(ExportMode::all_updates()).unwrap();
     assert!(!bytes.windows(4).any(|w| w == b"gone"));
 }

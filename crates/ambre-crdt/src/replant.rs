@@ -89,9 +89,10 @@ ambre_core::define_flag! {
     }
 }
 
-/// One walk from a source to a target.
-struct Walk<'a, R> {
-    rules: &'a R,
+/// One walk from a source to a target. The rules are behind a pointer, so the
+/// Main module holds one walk and not one for each application.
+struct Walk<'a> {
+    rules: &'a dyn Rules,
     moved: Moved,
 }
 
@@ -104,7 +105,7 @@ struct Walk<'a, R> {
 /// # Errors
 /// Loro's refusal of a write. The target then holds a part of the document,
 /// and the caller drops it.
-pub fn replant(source: &LoroDoc, target: &LoroDoc, rules: &impl Rules) -> Result<(), LoroError> {
+pub fn replant(source: &LoroDoc, target: &LoroDoc, rules: &dyn Rules) -> Result<(), LoroError> {
     let mut walk = Walk {
         rules,
         moved: Moved::default(),
@@ -203,21 +204,25 @@ fn roots_of(doc: &LoroDoc) -> Vec<(String, Container)> {
     let LoroValue::Map(roots) = doc.get_value() else {
         return Vec::new();
     };
-    let mut found: Vec<(String, Container)> = roots
-        .iter()
-        .filter_map(|(name, value)| {
-            let LoroValue::Container(id) = value else {
+    sorted(roots.keys())
+        .into_iter()
+        .filter_map(|name| {
+            let LoroValue::Container(id) = roots.get(&name)? else {
                 return None;
             };
-            Some((name.clone(), doc.get_container(id.clone())?))
+            Some((name, doc.get_container(id.clone())?))
         })
-        .collect();
-    // In one order, so one source writes one run of operations.
-    found.sort_by(|a, b| a.0.cmp(&b.0));
-    found
+        .collect()
 }
 
-impl<R: Rules> Walk<'_, R> {
+/// `names` in one order, so one source writes one run of operations.
+fn sorted(names: impl Iterator<Item = impl ToString>) -> Vec<String> {
+    let mut names: Vec<String> = names.map(|name| name.to_string()).collect();
+    names.sort_unstable();
+    names
+}
+
+impl Walk<'_> {
     fn goes(&self, root: &str, key: &str, child: &Container) -> bool {
         self.rules.container(Slot { root, key }, child) == Travels::Goes
     }
@@ -257,11 +262,11 @@ impl<R: Rules> Walk<'_, R> {
     }
 
     fn map(&self, root: &str, from: &LoroMap, into: &LoroMap) -> Result<(), LoroError> {
-        let mut entries: Vec<(String, ValueOrContainer)> = Vec::new();
-        from.for_each(|key, value| entries.push((key.to_owned(), value)));
-        entries.sort_by(|a, b| a.0.cmp(&b.0));
-        let mut kept = ambre_core::hash::HashSet::default();
-        for (key, value) in entries {
+        let mut kept = BTreeSet::new();
+        for key in sorted(from.keys()) {
+            let Some(value) = from.get(&key) else {
+                continue;
+            };
             let renamed = self.rules.key(Slot { root, key: &key });
             let Some(name) = renamed.or_else(|| self.moved.name(&key)) else {
                 continue;

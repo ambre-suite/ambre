@@ -6373,15 +6373,15 @@ ambre-crdt | src/replant.rs | crate::replant | Moved::name(text) | param | &str	
 ambre-crdt | src/replant.rs | crate::replant | Rules::key() | ret | Option<String>	foreign-api	the map key LoroMap::insert takes
 ambre-crdt | src/replant.rs | crate::replant | Slot.key | field | &'a str	foreign-api	the map key or the mark name of a text, as Loro hands it out
 ambre-crdt | src/replant.rs | crate::replant | Slot.root | field | &'a str	foreign-api	the name of a root container, as LoroDoc::get_value hands it out
-ambre-crdt | src/replant.rs | crate::replant | Walk<'_,R>::child(key) | param | &str	foreign-api	the map key LoroMap::insert_container takes
-ambre-crdt | src/replant.rs | crate::replant | Walk<'_,R>::child(root) | param | &str	foreign-api	the name of a root container, as LoroDoc::get_value hands it out
-ambre-crdt | src/replant.rs | crate::replant | Walk<'_,R>::goes(root) | param | &str	foreign-api	the name of a root container, as LoroDoc::get_value hands it out
-ambre-crdt | src/replant.rs | crate::replant | Walk<'_,R>::list(root) | param | &str	foreign-api	the name of a root container, as LoroDoc::get_value hands it out
-ambre-crdt | src/replant.rs | crate::replant | Walk<'_,R>::map(root) | param | &str	foreign-api	the name of a root container, as LoroDoc::get_value hands it out
-ambre-crdt | src/replant.rs | crate::replant | Walk<'_,R>::movable(root) | param | &str	foreign-api	the name of a root container, as LoroDoc::get_value hands it out
-ambre-crdt | src/replant.rs | crate::replant | Walk<'_,R>::text(root) | param | &str	foreign-api	the name of a root container, as LoroDoc::get_value hands it out
-ambre-crdt | src/replant.rs | crate::replant | Walk<'_,R>::goes(key) | param | &str	foreign-api	a map key, as Loro hands it out
-ambre-crdt | src/replant.rs | crate::replant | Walk<'_,R>::goes() | ret | bool	generic	predicate: whether a container travels to the copy
+ambre-crdt | src/replant.rs | crate::replant | Walk<'_>::child(key) | param | &str	foreign-api	the map key LoroMap::insert_container takes
+ambre-crdt | src/replant.rs | crate::replant | Walk<'_>::child(root) | param | &str	foreign-api	the name of a root container, as LoroDoc::get_value hands it out
+ambre-crdt | src/replant.rs | crate::replant | Walk<'_>::goes(root) | param | &str	foreign-api	the name of a root container, as LoroDoc::get_value hands it out
+ambre-crdt | src/replant.rs | crate::replant | Walk<'_>::list(root) | param | &str	foreign-api	the name of a root container, as LoroDoc::get_value hands it out
+ambre-crdt | src/replant.rs | crate::replant | Walk<'_>::map(root) | param | &str	foreign-api	the name of a root container, as LoroDoc::get_value hands it out
+ambre-crdt | src/replant.rs | crate::replant | Walk<'_>::movable(root) | param | &str	foreign-api	the name of a root container, as LoroDoc::get_value hands it out
+ambre-crdt | src/replant.rs | crate::replant | Walk<'_>::text(root) | param | &str	foreign-api	the name of a root container, as LoroDoc::get_value hands it out
+ambre-crdt | src/replant.rs | crate::replant | Walk<'_>::goes(key) | param | &str	foreign-api	a map key, as Loro hands it out
+ambre-crdt | src/replant.rs | crate::replant | Walk<'_>::goes() | ret | bool	generic	predicate: whether a container travels to the copy
 ambre-crdt | src/replant.rs | crate::replant | roots_of() | ret | Vec<(String,Container)>	foreign-api	the name of each root container, as LoroDoc::get_value hands it out
 ambre-crdt | src/replant.rs | crate::replant | texts_under() | ret | BTreeSet<String>	foreign-api	the text of a register of Loro, which each application parses to its own type
 ambre-crdt | src/replant.rs | crate::replant | texts_under(key) | param | &str	foreign-api	a map key, as Loro hands it out
@@ -6397,3 +6397,4 @@ ambre-server | src/trash.rs | crate::trash | ERASED_AT_ONCE | const | usize	fore
 ambre-toile | src/logic/state/duplicate.rs | crate::logic::state::duplicate | <Copied<'_> as Rules>::key() | ret | Option<String>	foreign-api	the map key LoroMap::insert takes
 ambre-toile | src/logic/state/duplicate.rs | crate::logic::state::duplicate | Copied<'_>::moved() | ret | Option<String>	foreign-api	the address of a picture as a register or a map key of Loro holds it
 ambre-toile | src/logic/state/duplicate.rs | crate::logic::state::duplicate | Copied<'_>::moved(address) | param | &str	foreign-api	the address of a picture as a register or a map key of Loro holds it, parsed at once
+ambre-crdt | src/replant.rs | crate::replant | sorted() | ret | Vec<String>	foreign-api	the key of a map or the name of a root container, as Loro hands it out and takes it back
