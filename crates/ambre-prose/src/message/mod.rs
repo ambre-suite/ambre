@@ -76,7 +76,7 @@ pub use picture::{
     PrintedPicture,
 };
 pub use presence::{CursorPosition, EncodedCursor, PresencePayload, RemoteCursor};
-pub use refusal::{ProseError, ProseRefusal, RefusedAction, TableValue};
+pub use refusal::{LeftOut, ProseError, ProseRefusal, RefusedAction, TableValue};
 pub use source::{SourceLevel, SourceProperty, SourceRow, SourceValue};
 pub use style::{ParagraphField, StyleEdit, StyleGone, StyleRefusal, StyleShown};
 pub use suggestion::SuggestionVerdict;

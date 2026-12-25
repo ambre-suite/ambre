@@ -22,15 +22,15 @@ status values are normative in `ambre-spec-template.md`. The shared rules are `a
 | `TRAME-288` | `INV` | Undo and redo MUST walk every edit in the order the user made them, one step per command. | this spec section 3 | `ambre_trame::logic::history_tests::a_recorded_line_delete_undoes_as_the_undo_manager` -- a proptest, 256 cases: after each step the history and the undo manager, one item per command, offer the same undo and the same redo, over writes, inserts, deletes, moves, sorts, merges and remote writes | none | verified |
 | `TRAME-366` | `INV` | Adding, changing or removing a validation or a conditional format MUST be one undo item, as in Excel and Google Sheets. | this spec section 3; `features/ambre-spec-trame-cell-editing.md section 3` | `ambre_trame::logic::tests::group24::a_rule_change_is_one_undo_item` | none | verified |
 | `TRAME-290` | `INV` | An edit whose write holds a container or lands in one MUST end the history: no undo crosses it. | this spec section 3 | `ambre_trame::logic::history_tests::a_commit_over_a_container_ends_the_history` -- a write that leaves a container, a write to a nested map and a write over a container, each after a cell write the history holds, each emptying it; `::a_line_delete_over_a_container_ends_the_history` -- a row whose cell holds a container is deleted, and an undo then writes nothing | none | verified |
-| `TRAME-123` | `IO` | A named snapshot MUST be restorable after the session that made it. | this spec section 6 | not built | unbuilt -- lands with the `Version history` Story (`ambre-roadmap.md` post-V1) | unimplemented |
-| `TRAME-153` | `CONC` | Two peers MUST converge when one restores a snapshot while the other edits. | this spec section 2 | not built | unbuilt -- lands with the `Version history` Story (`ambre-roadmap.md` post-V1) | unimplemented |
+| `TRAME-123` | `IO` | A named snapshot MUST be restorable after the session that made it. | this spec section 6 | not built | unbuilt -- lands with the `Version history` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `TRAME-153` | `CONC` | Two peers MUST converge when one restores a snapshot while the other edits. | this spec section 2 | not built | unbuilt -- lands with the `Version history` Story (`ambre-roadmap.md` V1) | unimplemented |
 
 ### 1.2 Restore a named snapshot
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-124` | `POST` | Restoring a snapshot MUST be undoable, like any other change to the document. | this spec section 6 | not built | unbuilt -- lands with the `Version history` Story (`ambre-roadmap.md` post-V1) | unimplemented |
-| `TRAME-154` | `FRAME` | Restoring a snapshot MUST NOT remove a snapshot from the list, the restored one included. | derived | not built | unbuilt -- lands with the `Version history` Story (`ambre-roadmap.md` post-V1) | unimplemented |
+| `TRAME-124` | `POST` | Restoring a snapshot MUST be undoable, like any other change to the document. | this spec section 6 | not built | unbuilt -- lands with the `Version history` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `TRAME-154` | `FRAME` | Restoring a snapshot MUST NOT remove a snapshot from the list, the restored one included. | derived | not built | unbuilt -- lands with the `Version history` Story (`ambre-roadmap.md` V1) | unimplemented |
 ### 1.3 Undo a line insert or delete
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |

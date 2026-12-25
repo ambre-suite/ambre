@@ -406,4 +406,5 @@ cap; `ui/view/input.rs` and `ui/view/interact.rs` -- the reorder drag and the in
   The values then sit on two lines, as they all do today.
 * **Nothing inserts or deletes more than one line at a time.** There is no "insert three rows", only
   three inserts. The multi-line delete removes its lines in one commit, so it is one undo item and
-  one delta (`TRAME-088`, `TRAME-175`).
+  one delta (`TRAME-088`, `TRAME-175`). The insert is the
+  `Several lines are inserted at once` Story (`ambre-roadmap.md`).

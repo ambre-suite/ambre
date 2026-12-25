@@ -32,7 +32,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-216` | `OBS` | A cell whose shown text is a web address, or that stores one as its link, MUST draw its text underlined, whatever its style. | this spec section 3, a link; `UI-THREAD-017` | `ambre_trame::render::tests::a_cell_that_shows_or_stores_a_web_address_draws_underlined` -- a web address shown or stored draws an underline, and a bare host or another scheme draws none | none | verified |
 | `TRAME-UI-139` | `OBS` | A fill and a border MUST be cut at the cell's own edge, whatever its text does. | this spec section 3 | `ambre_trame::render::tests::a_fill_and_a_border_stop_at_the_cell_edge` | none | verified |
 | `TRAME-UI-020` | `INV` | A sparkline MUST be derived on the UI thread from the viewport data alone, with no round trip to the Logic thread. | this spec section 5 | not built | unbuilt -- lands with the `Post-V1 surface` Story (`ambre-roadmap.md` post-V1) | unimplemented |
-| `TRAME-UI-021` | `OBS` | A chart MUST be clipped to the cell range that hosts it. | this spec section 5 | not built | unbuilt -- lands with the `Post-V1 surface` Story (`ambre-roadmap.md` post-V1) | unimplemented |
+| `TRAME-UI-021` | `OBS` | A chart MUST be clipped to the cell range that hosts it. | this spec section 5 | not built | unbuilt -- lands with the `Charts in a sheet` Story (`ambre-roadmap.md` V1) | unimplemented |
 | `TRAME-UI-140` | `OBS` | A chart MUST NOT paint outside the grid. | this spec section 5 | not built | unbuilt -- lands with the `Post-V1 surface` Story (`ambre-roadmap.md` post-V1) | unimplemented |
 
 * **Budget.** the frame phases of `ambre-spec-budgets.md section 2` -- the text layout, the

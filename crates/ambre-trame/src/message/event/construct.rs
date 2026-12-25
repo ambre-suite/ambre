@@ -75,9 +75,6 @@ const fn excel_words(c: ambre_xlsx::report::XlsxConstruct) -> ambre_commands::Ti
         ambre_xlsx::report::XlsxConstruct::SharedFormula => {
             ambre_commands::words!("shared formula")
         }
-        ambre_xlsx::report::XlsxConstruct::AbsoluteReference => {
-            ambre_commands::words!("absolute reference")
-        }
         ambre_xlsx::report::XlsxConstruct::ForeignFormula => {
             ambre_commands::words!("formula Trame cannot run")
         }

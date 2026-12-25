@@ -1367,3 +1367,58 @@ async fn paste_square(page: &Page) {
         }
     }
 }
+
+/// `PROSE-UI-527`, `PROSE-UI-530`: a cut of a whole text takes the picture in
+/// it, and one undo gives both back. The passage then pastes into another
+/// document with its text and its picture.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_cut_passage_pastes_its_picture_into_another_document() {
+    let page = Page::new_document("prose").await;
+    page.browser.permit("clipboard-read").await;
+    write(&page, "above").await;
+    press(&page, &[ENTER]).await;
+    type_text(&page, "below").await;
+    press(&page, &[UP]).await;
+    wait_counted(&page, "2 words").await;
+    let at = insert_square(&page).await;
+    // The file picker leaves the focus on the canvas, which hears no cut.
+    page.browser
+        .script("document.querySelector('.ambre-input').focus();", json!([]))
+        .await;
+    page.browser.script(RECORD_CLIPBOARD, json!([])).await;
+    chord(&page, &[CONTROL], "a").await;
+    chord(&page, &[CONTROL], "x").await;
+    wait_picture(&page, None).await;
+    wait_counted(&page, "0 words").await;
+    chord(&page, &[CONTROL], "z").await;
+    wait_picture(&page, Some(at)).await;
+    wait_counted(&page, "2 words").await;
+    // As for a copied picture: Chrome writes the copy again with its file.
+    let writes = if cfg!(feature = "firefox") { 1 } else { 2 };
+    page.browser
+        .wait_for(
+            "the writes of the cut",
+            &format!(
+                "return beltClip.writes.filter(w => w.ended === 'landed').length >= {writes};"
+            ),
+            STEP,
+        )
+        .await;
+    page.browser
+        .script(
+            "history.pushState(null, '', arguments[0]); \
+             window.dispatchEvent(new PopStateEvent('popstate'));",
+            json!([format!("/prose/{}", uuid::Uuid::now_v7())]),
+        )
+        .await;
+    wait_picture(&page, None).await;
+    paste_square(&page).await;
+    // Firefox pastes until the file came, so its text may land twice.
+    if cfg!(not(feature = "firefox")) {
+        wait_counted(&page, "2 words").await;
+    }
+}

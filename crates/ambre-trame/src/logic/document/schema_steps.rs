@@ -11,6 +11,20 @@ use loro::{LoroDoc, LoroValue};
 
 use super::schema::{DefaultsKey, Root, SheetContainer, SheetRoot, stamp};
 
+/// Version 16 to 17: a stored formula may anchor an axis of a reference with
+/// `$` (`ambre-spec-trame-schema.md section 7`).
+///
+/// The step rewrites nothing but the register. A version-16 build took no `$`,
+/// so no formula it could read holds one, and each reads as it did
+/// (`TRAME-371`). A peer of version 16 would show each anchored formula as an
+/// error, and leave its ranges behind at the next line delete. The raised
+/// version keeps such a peer from opening the workbook (`TRAME-372`).
+pub(super) fn absolute_references_v17(doc: &LoroDoc) -> Result<(), String> {
+    stamp(doc);
+    doc.commit();
+    Ok(())
+}
+
 /// Version 15 to 16: each sheet may hold saved filter views in
 /// `filter_views_{sheet}` (`ambre-spec-trame-schema.md section 7`).
 ///
@@ -31,10 +45,10 @@ pub(super) fn filter_views_v16(doc: &LoroDoc) -> Result<(), String> {
 ///
 /// The step rewrites nothing but the register. No version-14 workbook holds a
 /// validation or a conditional format, and an absent map holds none
-/// (`TRAME-372`, `TRAME-381`). A peer of version 14 would take in a write
+/// (`TRAME-355`, `TRAME-362`). A peer of version 14 would take in a write
 /// against each validation without a word, and draw each cell without its
 /// format. It would drop each rule on its next export. The raised version
-/// keeps such a peer from opening the workbook (`TRAME-373`, `TRAME-382`).
+/// keeps such a peer from opening the workbook (`TRAME-356`, `TRAME-363`).
 pub(super) fn data_tools_v15(doc: &LoroDoc) -> Result<(), String> {
     stamp(doc);
     doc.commit();

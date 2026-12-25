@@ -311,6 +311,10 @@ fn text_strategy() -> impl Strategy<Value = String> {
         Just("=SUM(A1:A3)".to_owned()),
         Just("=B2*2".to_owned()),
         Just("=SUM(TOTAL)".to_owned()),
+        // The anchored forms (`TRAME-370`).
+        Just("=$A$1+B$2".to_owned()),
+        Just("=SUM($A$2:A3)".to_owned()),
+        Just("=SUM($A:B)-$C1".to_owned()),
         Just(String::new()),
     ]
 }
@@ -422,11 +426,12 @@ fn program_strategy() -> impl Strategy<Value = Vec<(bool, Op)>> {
 }
 
 /// The materialized grid over the bounded window, as a peer would render it.
-/// Captures everything two converged peers must agree on: formula results
-/// (`text`), formatting (`bold`), merge geometry, and the shared-filter hidden
-/// state (`is_filtered`) elected by LWW.
+/// Captures everything two converged peers must agree on. That is each formula's
+/// result (`text`) and text (`raw`), the formatting (`bold`), the merge geometry
+/// and the shared-filter hidden state (`is_filtered`) elected by LWW.
 type Snapshot = Vec<(
     CellPos,
+    String,
     String,
     ambre_core::Weight,
     crate::message::Merge,
@@ -456,6 +461,7 @@ fn read_window(state: &mut TrameState) -> Snapshot {
             (
                 CellPos::new(c.row, c.col),
                 c.text.clone(),
+                c.raw.clone(),
                 c.bold,
                 c.is_merged,
                 c.merge_span,

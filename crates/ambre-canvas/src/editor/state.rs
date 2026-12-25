@@ -236,6 +236,10 @@ impl TextEditor {
     pub fn lead_with(&mut self, s: &str) {
         self.push(EditIntent::Lead(s.to_owned()));
     }
+    /// Run `change` over the buffer and its selection, at the next flush.
+    pub fn rewrite(&mut self, change: super::Rewrite) {
+        self.push(EditIntent::Rewrite(change));
+    }
     /// Set the live IME composition preview (CompositionUpdate).
     pub fn set_compose(&mut self, text: &str) {
         self.push(EditIntent::Compose(text.to_owned()));
@@ -441,6 +445,18 @@ impl TextEditor {
                         drv.select_byte_range(anchor + s.len(), focus + s.len());
                         if let Some(preview) = compose {
                             drv.set_compose(&preview, None);
+                        }
+                    }
+                    EditIntent::Rewrite(change) => {
+                        if drv.editor.raw_compose().is_some() {
+                            continue;
+                        }
+                        let held = drv.editor.raw_selection().text_range();
+                        let held = Span::<Byte>::from_usize_range(held);
+                        if let Some((text, at)) = change(drv.editor.raw_text(), held) {
+                            drv.select_all();
+                            drv.insert_or_replace_selection(&text);
+                            drv.select_byte_range(at.start.to_usize(), at.end.to_usize());
                         }
                     }
                     EditIntent::Replace { start, end, text } => {

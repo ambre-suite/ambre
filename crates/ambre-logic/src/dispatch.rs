@@ -1117,8 +1117,7 @@ impl LogicState {
                 // (`toile-media`) aborts its pending import rather than
                 // surfacing a raw API error to the UI. Uncorrelated errors (id
                 // absent, or not routed) forward verbatim, exactly as before.
-                // A copy whose file did not come keeps the answer it had.
-                if id.is_some_and(|id| self.copying.remove(&id).is_some()) {
+                if id.is_some_and(|id| self.copy_failed(id)) {
                     return;
                 }
                 if let Some(id) = id

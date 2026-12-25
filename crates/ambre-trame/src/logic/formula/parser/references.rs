@@ -4,8 +4,8 @@
 use super::grammar::identifier;
 use crate::logic::document::{Element, ElementId, Uid};
 use crate::logic::formula::types::{
-    AxisSpan, CellRef, Expr, FormulaError, RangeDep, SheetQualifier, StoredAxis, StoredCell,
-    alpha_to_col,
+    Anchor, Anchors, AxisSpan, CellRef, Expr, FormulaError, RangeDep, SheetQualifier, StoredAxis,
+    StoredCell, alpha_to_col,
 };
 use crate::message::{DefinedName, SheetName};
 use ambre_bus::Row;
@@ -36,13 +36,31 @@ fn row_number(input: &str) -> nom::IResult<&str, Pos<Row>> {
     .parse(input)
 }
 
+/// The `$` in front of one axis of a reference, if one is there.
+fn anchor(input: &str) -> nom::IResult<&str, Anchor> {
+    map(opt(char('$')), |sign| match sign {
+        Some(_) => Anchor::Absolute,
+        None => Anchor::Relative,
+    })
+    .parse(input)
+}
+
+/// A typed cell, each axis behind its own anchor: `A1`, `$A1`, `A$1` or
+/// `$A$1` (`TRAME-367`).
 fn cell_ref(input: &str) -> nom::IResult<&str, CellRef> {
-    let (input, col_str) = col_letters.parse(input)?;
-    let (input, row) = row_number.parse(input)?;
-    let col = alpha_to_col(col_str).map_err(|_| {
-        nom::Err::Error(nom::error::Error::new(input, nom::error::ErrorKind::MapRes))
-    })?;
-    Ok((input, CellRef::new(row, col)))
+    let col = map_res(col_letters, alpha_to_col);
+    let (input, (on_col, col, on_row, row)) = (anchor, col, anchor, row_number).parse(input)?;
+    let anchors = Anchors {
+        row: on_row,
+        col: on_col,
+    };
+    Ok((
+        input,
+        CellRef {
+            anchors,
+            ..CellRef::new(row, col)
+        },
+    ))
 }
 
 /// A line identity as the stored text writes it: lowercase hex, `_`, lowercase
@@ -71,7 +89,8 @@ fn line_element(input: &str) -> nom::IResult<&str, Element> {
 
 /// A cell in stored form, `{row|col}` (`TRAME-228`). Each axis is a line
 /// identity, or the position it held when no line stood there: a 1-based row
-/// number, column letters. A `*` is the whole axis of a whole-line range.
+/// number, column letters. A `*` is the whole axis of a whole-line range. A
+/// `$` in front of an axis anchors it (`TRAME-370`).
 fn stored_cell(input: &str) -> nom::IResult<&str, StoredCell> {
     let row = alt((
         map(line_element, StoredAxis::Line),
@@ -83,8 +102,13 @@ fn stored_cell(input: &str) -> nom::IResult<&str, StoredCell> {
         map_res(col_letters, |s: &str| alpha_to_col(s).map(StoredAxis::At)),
         value(StoredAxis::Whole, char('*')),
     ));
-    let (input, (_, row, _, col, _)) = (char('{'), row, char('|'), col, char('}')).parse(input)?;
-    Ok((input, StoredCell { row, col }))
+    let (input, (_, on_row, row, _, on_col, col, _)) =
+        (char('{'), anchor, row, char('|'), anchor, col, char('}')).parse(input)?;
+    let anchors = Anchors {
+        row: on_row,
+        col: on_col,
+    };
+    Ok((input, StoredCell { row, col, anchors }))
 }
 
 /// One corner of a reference: the stored form, or a typed `A1`.
@@ -102,27 +126,22 @@ fn range(input: &str) -> nom::IResult<&str, Expr> {
     let (Some(start_at), Some(end_at)) = (start.as_position(), end.as_position()) else {
         return Ok((input, Expr::StoredRange(start, end)));
     };
-    let dep = RangeDep::new(
-        start_at.row.min(end_at.row),
-        start_at.row.max(end_at.row),
-        start_at.col.min(end_at.col),
-        start_at.col.max(end_at.col),
-    );
-    Ok((input, Expr::Range(dep)))
+    Ok((input, Expr::Range(RangeDep::between(start_at, end_at))))
 }
 
 /// A range of whole columns, `A:C` (`TRAME-048`).
 fn whole_cols(input: &str) -> nom::IResult<&str, AxisSpan> {
-    let col = || map_res(col_letters, alpha_to_col);
-    let (input, (a, _, b)) = (col(), char(':'), col()).parse(input)?;
-    Ok((input, AxisSpan::cols(a, b)))
+    let col = || (anchor, map_res(col_letters, alpha_to_col));
+    let (input, ((on_a, a), _, (on_b, b))) = (col(), char(':'), col()).parse(input)?;
+    Ok((input, AxisSpan::cols((a, on_a), (b, on_b))))
 }
 
 /// A range of whole rows, `2:5` (`TRAME-048`). Tried before a number, which
 /// would otherwise read its first row.
 pub(super) fn whole_rows(input: &str) -> nom::IResult<&str, AxisSpan> {
-    let (input, (a, _, b)) = (row_number, char(':'), row_number).parse(input)?;
-    Ok((input, AxisSpan::rows(a, b)))
+    let row = || (anchor, row_number);
+    let (input, ((on_a, a), _, (on_b, b))) = (row(), char(':'), row()).parse(input)?;
+    Ok((input, AxisSpan::rows((a, on_a), (b, on_b))))
 }
 
 /// Try to parse a cell reference, a range or a range of whole lines.

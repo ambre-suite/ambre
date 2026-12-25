@@ -30,7 +30,7 @@ impl LogicState {
         else {
             return;
         };
-        let copied = state.take_copied_picture();
+        let copied = state.take_copied_pictures();
         for request in state.take_media_requests() {
             let (id, cmd) = match request {
                 ambre_prose::message::MediaRequest::Upload { id, data } => {
@@ -48,16 +48,7 @@ impl LogicState {
             self.send_to_sync(SyncCommand::Rest { id, cmd });
         }
         if let Some(copy) = copied {
-            let id = ambre_bus::next_request();
-            let content_hash = copy.address().clone();
-            self.copying.insert(id, (document_id, copy));
-            self.send_to_sync(SyncCommand::Rest {
-                id,
-                cmd: RestCommand::DownloadMedia {
-                    document_id,
-                    content_hash,
-                },
-            });
+            self.fetch_copied(document_id, copy);
         }
         // The picture decodes leave for the converter thread, and the Logic
         // thread never waits for them (`ARCH-098`).
@@ -89,19 +80,53 @@ impl LogicState {
         self.offload_prose_files(document_id);
     }
 
-    /// The file of a copied picture came: the clipboard takes the copy again,
-    /// whole. Gives `evt` back when it answers no copy.
-    pub(crate) fn copy_fetched(&mut self, id: Seq<Request>, evt: RestEvent) -> Option<RestEvent> {
-        let Some((document_id, copy)) = self.copying.remove(&id) else {
-            return Some(evt);
-        };
-        if let RestEvent::MediaDownloaded { data, .. } = evt {
+    /// Ask for the next file of `copy`. Once each was asked for, the clipboard
+    /// takes the copy again, with the files that came.
+    fn fetch_copied(
+        &mut self,
+        document_id: Id<Document>,
+        copy: ambre_prose::logic::clipboard::PictureCopy,
+    ) {
+        if let Some(content_hash) = copy.next_file().cloned() {
+            let id = ambre_bus::next_request();
+            self.copying.insert(id, (document_id, copy));
+            self.send_to_sync(SyncCommand::Rest {
+                id,
+                cmd: RestCommand::DownloadMedia {
+                    document_id,
+                    content_hash,
+                },
+            });
+        } else if let Some(event) = copy.completed() {
             self.send_to_ui(UiEvent::Viewport {
                 document_id,
-                event: AppEvent::Prose(copy.landed(data)),
+                event: AppEvent::Prose(event),
             });
         }
+    }
+
+    /// A file of a copy came. Gives `evt` back when it answers no copy.
+    pub(crate) fn copy_fetched(&mut self, id: Seq<Request>, evt: RestEvent) -> Option<RestEvent> {
+        let Some((document_id, mut copy)) = self.copying.remove(&id) else {
+            return Some(evt);
+        };
+        copy.take_file(match evt {
+            RestEvent::MediaDownloaded { data, .. } => Some(data),
+            _ => None,
+        });
+        self.fetch_copied(document_id, copy);
         None
+    }
+
+    /// Whether `id` asked for a file of a copy, which did not come. The copy
+    /// goes on without it.
+    pub(crate) fn copy_failed(&mut self, id: Seq<Request>) -> bool {
+        let Some((document_id, mut copy)) = self.copying.remove(&id) else {
+            return false;
+        };
+        copy.take_file(None);
+        self.fetch_copied(document_id, copy);
+        true
     }
 
     /// Hand the converter thread the file reads and writes a Trame workbook

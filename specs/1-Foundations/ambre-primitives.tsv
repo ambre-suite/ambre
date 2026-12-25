@@ -1447,6 +1447,7 @@ ambre-logic | src/dispatch.rs | crate::dispatch | LogicState::murmure_peer_uncla
 ambre-logic | src/data/pending.rs | crate::data::pending | LogicState::has_pending_work() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-logic | src/data/remote.rs | crate::data::remote | LogicState::peer_unclaimed() | ret | bool	generic	yes/no fact or predicate answer: whether no other session holds the PeerID of a delta, selects no mode
 ambre-logic | src/data/export.rs | crate::data::export | LogicState::resolve_pending_seal() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-logic | src/data/media.rs | crate::data::media | LogicState::copy_failed() | ret | bool	generic	yes/no fact or predicate answer: whether the failed request was a file of a copy, selects no mode
 ambre-logic | src/data/lifecycle.rs | crate::data::lifecycle | LogicState::restore_local() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-murmure | src/logic/runtime/direct.rs | crate::logic::runtime::direct | Runtime<D>::announce_before_invite() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-murmure | src/logic/runtime/erasing.rs | crate::logic::runtime::erasing | Runtime<D>::erase_failed() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
@@ -1976,7 +1977,6 @@ ambre-convert | src/engine/prose/html_read/marks.rs | crate::engine::prose::html
 ambre-convert | src/engine/prose/html_read/marks.rs | crate::engine::prose::html_read::marks | ink() | ret | bool	generic	whether a pasted colour reads as the page's body ink, so it sets no mark
 ambre-convert | src/engine/prose/html_read/walk.rs | crate::engine::prose::html_read::walk | ordered_style(kind) | param | Option<&str>	foreign-api	the type attribute of a pasted ordered list as html5ever yields it; the match returns an OrderedStyle
 ambre-convert | src/engine/prose/html_read/marks.rs | crate::engine::prose::html_read::marks | set(raw) | param | &str	generic	a candidate mark value read off pasted HTML; pasted turns it into a MarkValue or drops it
-ambre-prose | src/logic/clipboard/blocks.rs | crate::logic::clipboard::blocks | clip_text(text) | param | &str	free-text	the caption or the alternative text a copied picture leaves as text
 ambre-prose | src/logic/clipboard/html_write.rs | crate::logic::clipboard::html_write | ELEMENTS | const | [(MarkRoot,&str);7]	generic	each flag mark with the HTML element name a copy writes for it, in nesting order
 ambre-prose | src/logic/clipboard/html_write.rs | crate::logic::clipboard::html_write | ListElement::close() | ret | &'static str	generic	the closing tag of a list element, spelled from the enum that carries its style
 ambre-prose | src/logic/clipboard/html_write.rs | crate::logic::clipboard::html_write | ListElement::open() | ret | &'static str	generic	the opening tag of a list element, spelled from the enum that carries its style
@@ -1992,8 +1992,10 @@ ambre-prose-form | src/clip.rs | crate::clip | ClipValue::Bool.0 | field | bool	
 ambre-prose-form | src/clip.rs | crate::clip | ClipValue::Float.0 | field | f64	generic	a number mark value as untrusted clipboard bytes carry it, checked under its key before a paste writes it
 ambre-prose-form | src/clip.rs | crate::clip | ClipValue::Int.0 | field | i64	generic	an integer mark value as untrusted clipboard bytes carry it, checked under its key before a paste writes it
 ambre-prose-form | src/clip.rs | crate::clip | ClipValue::Text.0 | field | String	generic	a mark value as untrusted clipboard bytes carry it, checked under its key before a paste writes it
+ambre-prose-form | src/clip.rs | crate::clip | ClipPicture::words() | ret | &str	free-text	the caption, or the alternative text, that stands for a picture where none can land
 ambre-prose | src/logic/clipboard/commands.rs | crate::logic::clipboard::commands | ProseState::paste(text) | param | &str	free-text	the plain-text half of the clipboard, read when no richer half is usable
-ambre-prose | src/logic/clipboard/commands.rs | crate::logic::clipboard::commands | ProseState::paste_over(text) | param | &str	free-text	the plain-text half of the clipboard, pasted over a selection when no richer half is usable
+ambre-prose | src/logic/clipboard/picture.rs | crate::logic::clipboard::picture | retain_pictures(keep) | param | impl FnMut(&mut ClipPicture)->bool	generic	predicate result: whether a paste keeps a picture, as Vec::retain_mut asks it
+ambre-prose | src/chrome/notify.rs | crate::chrome::notify | refused_paste() | ret | Option<String>	free-text	the translated sentence of a toast
 ambre-prose | src/logic/clipboard/commands.rs | crate::logic::clipboard::commands | ProseState::paste_text(text) | param | &str	free-text	pasted plain text of several lines, one paragraph per line
 ambre-prose | src/logic/clipboard/payload.rs | crate::logic::clipboard::payload | pasted(raw) | param | Option<&str>	generic	a candidate mark value from either half of a paste, None for a flag; the one that passes becomes a MarkValue
 ambre-prose-form | src/clip.rs | crate::clip | safe_family() | ret | bool	generic	whether a paste keeps a family name: not empty, short enough, no control or closing character
@@ -4465,7 +4467,6 @@ ambre-xlsx | src/formula/text.rs | crate::formula::text | Formula::from_ambre(am
 ambre-xlsx | src/formula/text.rs | crate::formula::text | Formula::from_excel(excel) | param | &str	generic	the text of an f element of a worksheet part
 ambre-xlsx | src/formula/text.rs | crate::formula::text | Formula::verbatim(excel) | param | &str	generic	the Excel text of a formula Trame could not run, written back as it came
 ambre-xlsx | src/formula/text.rs | crate::formula::text | MAX_FORMULA_CHARS | const | usize	local	the most characters a formula holds, the cap the two rules of this file compare against
-ambre-xlsx | src/formula/reference.rs | crate::formula::reference | RefPart::has_anchor() | ret | bool	generic	predicate result
 ambre-xlsx | src/formula/reference.rs | crate::formula::reference | RefPart::write(out) | param | &mut String	generic	the formula text being written, one reference appended
 ambre-xlsx | src/formula/functions.rs | crate::formula::functions | SHARED_ERRORS | const | &[(&str,&str)]	generic	each error literal in the spelling of each dialect: the codec between the two
 ambre-xlsx | src/formula/tokens.rs | crate::formula::tokens | Token.text | field | &'a str	generic	the slice of the formula one token covers
@@ -6361,3 +6362,11 @@ ambre-prose | src/ui/input/list_marker.rs | crate::ui::input::list_marker | Pros
 ambre-prose | src/ui/input/list_marker.rs | crate::ui::input::list_marker | ProseUiState::completed_marker(text) | param | &'t str	free-text	text the user typed, which the list marker is read from
 ambre-prose | src/ui/input/list_marker.rs | crate::ui::input::list_marker | ProseUiState::type_run(text) | param | &str	free-text	text the user typed at the caret, which may complete a list marker
 ambre-prose | src/message/suggestion.rs | crate::message::suggestion | SuggestionVerdict::doing() | ret | &'static str	generic	what a decision on a suggestion does, as a refusal names it
+ambre-canvas | src/editor/kinds.rs | crate::editor::kinds | EditIntent::Rewrite.0 | field | Rewrite	free-text	the function that takes the text the user edits and gives the next one
+ambre-canvas | src/editor/kinds.rs | crate::editor::kinds | Rewrite | alias | fn(&str,Span<Byte>)->Option<(String,Span<Byte>)>	free-text	the text the user edits, before and after a rewrite
+ambre-canvas | src/editor/state.rs | crate::editor::state | TextEditor::rewrite(change) | param | super::Rewrite	free-text	the function that takes the text the user edits and gives the next one
+ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | absolute_references_v17() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | anchor() | ret | nom::IResult<&str,Anchor>	generic	the nom parser of a dollar sign: the rest of the input it hands back, and the anchor it read
+ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | anchor(input) | param | &str	generic	the formula text a nom parser reads
+ambre-xlsx | src/formula/reference.rs | crate::formula::reference | cycle_anchors() | ret | Option<(String,Span<Byte>)>	free-text	the formula the user edits, with its references turned
+ambre-xlsx | src/formula/reference.rs | crate::formula::reference | cycle_anchors(formula) | param | &str	free-text	the formula the user edits, in any state of typing

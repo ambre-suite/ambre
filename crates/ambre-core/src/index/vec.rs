@@ -149,6 +149,15 @@ impl<A: Axis, T> IndexMut<Pos<A>> for IdxVec<A, T> {
     }
 }
 
+impl<A: Axis, T> IntoIterator for IdxVec<A, T> {
+    type Item = T;
+    type IntoIter = std::vec::IntoIter<T>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.items.into_iter()
+    }
+}
+
 impl<'a, A: Axis, T> IntoIterator for &'a IdxVec<A, T> {
     type Item = &'a T;
     type IntoIter = std::slice::Iter<'a, T>;

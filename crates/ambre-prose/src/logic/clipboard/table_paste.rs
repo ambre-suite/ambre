@@ -1,18 +1,25 @@
-//! A paste of HTML that holds a table (`PROSE-UI-225`).
+//! A paste that holds a table (`PROSE-UI-225`) or a picture between its texts
+//! (`PROSE-UI-527`).
 //!
 //! The markup module lays each table out on its grid. A merged cell is one
 //! cell, and the slots it covers point back at it. The paste mints a table
 //! of that grid and fills each cell with its blocks. It writes one region per
 //! merged cell, the record a merge command writes. The whole paste is one
 //! commit, so one undo takes it back.
+//!
+//! A picture is a child of the root alone. Each one lands at its place when
+//! the caret's block is one too. Otherwise they land in their order after the
+//! root block that holds the caret. The pictures of a pasted table land after
+//! that table.
 
 use ambre_core::index::{Len, Pos};
 use loro::TreeID;
 
 use ambre_prose_form::clip::{
-    ClipBlock, ClipCell, ClipCover, ClipItem, ClipKind, ClipTable, PASTE_MAX_CELLS,
+    ClipBlock, ClipCell, ClipCover, ClipItem, ClipKind, ClipPicture, ClipTable, PASTE_MAX_CELLS,
 };
 
+use super::blocks::clip_picture;
 use super::{init, len_of, marked};
 use crate::logic::ProseState;
 use crate::logic::document;
@@ -30,8 +37,8 @@ enum Landing {
     /// The paragraph splits at the caret, and the items land between its
     /// two halves.
     Split,
-    /// The items land before the paragraph, which keeps its text: a table
-    /// pasted at the start of a paragraph leaves no empty one above it.
+    /// The items land before the paragraph, which keeps its text. A table or a
+    /// picture pasted at its start thus leaves no empty one above it.
     Before,
 }
 
@@ -41,8 +48,8 @@ type Caret = (TreeID, Pos<DocChar>);
 impl ProseState {
     /// Write `items` at `at`, in one commit. A first block joins the
     /// paragraph at `at`, and a last block takes the text that followed
-    /// `at`, as a paste of blocks does. A last table is followed by a
-    /// paragraph that takes that text, so the caret has a place after it.
+    /// `at`, as a paste of blocks does. A last table or picture is followed
+    /// by a paragraph that takes that text, so the caret has a place after it.
     pub(super) fn paste_items(
         &mut self,
         at: (TreeID, Pos<DocChar>),
@@ -56,9 +63,17 @@ impl ProseState {
         if pos > len {
             return Self::err_bad_range();
         }
-        let landing = match items.first() {
-            Some(ClipItem::Table(_)) if pos == Pos::<DocChar>::ZERO => Landing::Before,
-            _ => Landing::Split,
+        let root = self.root_of(at.0);
+        let beside = root == at.0;
+        let opens = match items.first() {
+            Some(ClipItem::Table(_)) => true,
+            Some(ClipItem::Block(block)) => beside && clip_picture(block).is_some(),
+            None => false,
+        };
+        let landing = if opens && pos == Pos::<DocChar>::ZERO {
+            Landing::Before
+        } else {
+            Landing::Split
         };
         let tail = match landing {
             Landing::Split => marked_runs(&body, Span::<DocChar>::new(pos, len)),
@@ -75,18 +90,61 @@ impl ProseState {
             Landing::Split => Some(at.0),
             Landing::Before => None,
         };
-        let mut caret: Option<Caret> = None;
-        for (index, item) in items.into_iter().enumerate() {
-            let placed = match item {
-                ClipItem::Block(block) if index == 0 => self.join_first(at, len, &block),
-                ClipItem::Block(block) => self.place_block(at.0, previous, &block),
-                ClipItem::Table(table) => self.place_table(at.0, previous, &table),
-            };
-            match placed {
-                Ok((id, end)) => {
-                    previous = Some(id);
-                    caret = end.map(|end| (id, end));
+        let mut caret: Option<Caret> = match landing {
+            Landing::Split => Some(at),
+            Landing::Before => None,
+        };
+        let mut joins = !opens;
+        let mut late: Vec<ClipPicture> = Vec::new();
+        for item in items {
+            let pictures = match item {
+                ClipItem::Block(ClipBlock {
+                    kind: ClipKind::Picture(picture),
+                    ..
+                }) => vec![*picture],
+                ClipItem::Block(block) => {
+                    let placed = if std::mem::take(&mut joins) {
+                        self.join_first(at, len, &block)
+                    } else {
+                        self.place_block(at.0, previous, &block)
+                    };
+                    match placed {
+                        Ok(end) => {
+                            previous = Some(end.0);
+                            caret = Some(end);
+                        }
+                        Err(refused) => return refused,
+                    }
+                    continue;
                 }
+                ClipItem::Table(mut table) => {
+                    let pictures = pictures_of(&mut table);
+                    joins = false;
+                    match self.place_table(at.0, previous, &table) {
+                        Ok(id) => previous = Some(id),
+                        Err(refused) => return refused,
+                    }
+                    caret = None;
+                    pictures
+                }
+            };
+            if !beside {
+                late.extend(pictures);
+                continue;
+            }
+            for picture in pictures {
+                joins = false;
+                match self.place_picture(at.0, previous, &picture) {
+                    Ok(id) => previous = Some(id),
+                    Err(refused) => return refused,
+                }
+                caret = None;
+            }
+        }
+        let mut under = root;
+        for picture in late {
+            match self.place_picture(root, Some(under), &picture) {
+                Ok(id) => under = id,
                 Err(refused) => return refused,
             }
         }
@@ -130,13 +188,13 @@ impl ProseState {
         at: (TreeID, Pos<DocChar>),
         len: Pos<DocChar>,
         block: &ClipBlock,
-    ) -> Result<(TreeID, Option<Pos<DocChar>>), ProseOutcome> {
+    ) -> Result<Caret, ProseOutcome> {
         if len == Pos::<DocChar>::ZERO {
             self.adopt(&at.0, block)?;
         }
         let text = document::get_block_text(&self.doc, &at.0);
         write_runs(&text, at.1, &marked(block)).map_err(Self::err_write)?;
-        Ok((at.0, Some(at.1 + len_of(block))))
+        Ok((at.0, at.1 + len_of(block)))
     }
 
     /// Mint a block after `previous`, or before `target` when none, and
@@ -146,13 +204,13 @@ impl ProseState {
         target: TreeID,
         previous: Option<TreeID>,
         block: &ClipBlock,
-    ) -> Result<(TreeID, Option<Pos<DocChar>>), ProseOutcome> {
+    ) -> Result<Caret, ProseOutcome> {
         let init = init(&block.kind);
         let id = self.mint_beside(target, previous, init.block_type())?;
         self.write_init(&id, &init).map_err(Self::err_write)?;
         let text = document::get_block_text(&self.doc, &id);
         write_runs(&text, Pos::<DocChar>::ZERO, &marked(block)).map_err(Self::err_write)?;
-        Ok((id, Some(len_of(block).as_end())))
+        Ok((id, len_of(block).as_end()))
     }
 
     /// Mint a block of `kind` after `previous`, or before `target` when
@@ -174,13 +232,12 @@ impl ProseState {
 
     /// Mint a table of `table`'s grid after `previous`, or before `target`
     /// when none, fill its cells and write its merged cells as regions.
-    /// A table ends no text, so it places no caret.
     fn place_table(
         &self,
         target: TreeID,
         previous: Option<TreeID>,
         table: &ClipTable,
-    ) -> Result<(TreeID, Option<Pos<DocChar>>), ProseOutcome> {
+    ) -> Result<TreeID, ProseOutcome> {
         let rows = Len::<Row>::of(table.rows.len());
         let cols = Len::<Col>::of(
             table
@@ -223,7 +280,7 @@ impl ProseState {
                 }
             }
         }
-        Ok((id, None))
+        Ok(id)
     }
 
     /// Write `blocks` into a fresh cell, whose one empty paragraph takes the
@@ -270,6 +327,23 @@ impl ProseState {
         node.insert(document::NodeKey::Type, i64::from(kind.code()))?;
         self.write_init(id, init)
     }
+}
+
+/// Take the pictures out of the cells of `table`, in reading order.
+fn pictures_of(table: &mut ClipTable) -> Vec<ClipPicture> {
+    let mut pictures = Vec::new();
+    for cell in table.rows.iter_mut().flat_map(|row| &mut row.cells) {
+        if let ClipCell::Own(blocks) = cell {
+            blocks.retain_mut(|block| match &mut block.kind {
+                ClipKind::Picture(picture) => {
+                    pictures.push(std::mem::take(&mut **picture));
+                    false
+                }
+                _ => true,
+            });
+        }
+    }
+    pictures
 }
 
 /// The far corner of the merged cell anchored at `at`. Its column is the
