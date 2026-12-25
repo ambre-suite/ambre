@@ -6,8 +6,8 @@ use ambre_commands::Reading;
 use ambre_core::cell::CellVAlign;
 use ambre_core::mode::Availability;
 use ambre_core::{
-    Bounded, Flag as _, FontWeight, Properties, Slant, StaticKey, StepDirection, Strikethrough,
-    TextAlign, Underline, Weight,
+    Flag as _, Properties, Slant, StaticKey, StepDirection, Strikethrough, TextAlign, Underline,
+    Weight,
 };
 
 use super::panel;
@@ -23,18 +23,21 @@ pub enum Held {
 }
 
 impl Held {
-    fn of(mix: Mix, same: bool) -> Self {
-        match (mix, same) {
-            (Mix::Mixed, _) => Self::Part,
-            (Mix::Uniform, true) => Self::All,
-            (Mix::Uniform, false) => Self::Nowhere,
+    /// How far a text holds `wanted`, where a field reads `value` and is `mix`.
+    fn of<T: PartialEq>(mix: Mix, value: &T, wanted: &T) -> Self {
+        match mix {
+            Mix::Mixed => Self::Part,
+            Mix::Uniform if value == wanted => Self::All,
+            Mix::Uniform => Self::Nowhere,
         }
     }
 
-    fn reading<T>(reading: &Reading<T>, same: impl FnOnce(&T) -> bool) -> Self {
+    /// The same for a field of the paragraphs. A text that is none holds none.
+    fn read<T: PartialEq>(reading: Option<&Reading<T>>, wanted: &T) -> Self {
         match reading {
-            Reading::Mixed => Self::Part,
-            Reading::Uniform(value) => Self::of(Mix::Uniform, same(value)),
+            None => Self::Nowhere,
+            Some(Reading::Mixed) => Self::Part,
+            Some(Reading::Uniform(value)) => Self::of(Mix::Uniform, value, wanted),
         }
     }
 }
@@ -96,25 +99,20 @@ pub fn held(model: &StyleModel, change: &TextEdit) -> Held {
     let (font, mixed) = (&model.base.font, &model.mixed);
     let text = model.text.as_ref();
     match change {
-        TextEdit::Weight(on) => Held::of(
-            mixed.bold,
-            font.weight.is_bold() == Bounded::<FontWeight>::of(*on).is_bold(),
-        ),
-        TextEdit::Slant(on) => Held::of(mixed.italic, font.italic == *on),
-        TextEdit::Underline(on) => Held::of(mixed.underline, font.underline == *on),
-        TextEdit::Strike(on) => Held::of(mixed.strikethrough, font.strikethrough == *on),
-        TextEdit::Align(side) => text.map_or(Held::Nowhere, |t| {
-            Held::reading(&t.align, |held| held == side)
-        }),
-        TextEdit::Place(height) => text.map_or(Held::Nowhere, |t| {
-            Held::reading(&t.place, |held| held == height)
-        }),
-        TextEdit::List(kind) => text.map_or(Held::Nowhere, |t| {
-            Held::reading(&t.list, |held| {
-                held.as_ref().map(std::mem::discriminant)
-                    == kind.as_ref().map(std::mem::discriminant)
-            })
-        }),
+        TextEdit::Weight(on) => Held::of(mixed.bold, &Weight::from_bool(font.weight.is_bold()), on),
+        TextEdit::Slant(on) => Held::of(mixed.italic, &font.italic, on),
+        TextEdit::Underline(on) => Held::of(mixed.underline, &font.underline, on),
+        TextEdit::Strike(on) => Held::of(mixed.strikethrough, &font.strikethrough, on),
+        TextEdit::Align(side) => Held::read(text.map(|t| &t.align), side),
+        TextEdit::Place(height) => Held::read(text.map(|t| &t.place), height),
+        TextEdit::List(kind) => {
+            let family = |kind: &Option<ListKind>| kind.as_ref().map(std::mem::discriminant);
+            let shown = text.map(|t| match &t.list {
+                Reading::Mixed => Reading::Mixed,
+                Reading::Uniform(kind) => Reading::Uniform(family(kind)),
+            });
+            Held::read(shown.as_ref(), &family(kind))
+        }
         TextEdit::Ink(_) | TextEdit::Size(_) | TextEdit::Family(_) | TextEdit::Level(_) => {
             Held::Nowhere
         }

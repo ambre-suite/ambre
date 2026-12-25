@@ -2,7 +2,7 @@ use super::*;
 use crate::message::ElementStyle;
 use crate::ui::style::Styled;
 use crate::ui::text_shown::TextShown;
-use ambre_core::OrderedStyle;
+use ambre_core::{Bounded, FontWeight, OrderedStyle};
 
 fn model() -> StyleModel {
     StyleModel {

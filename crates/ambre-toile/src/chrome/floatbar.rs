@@ -151,7 +151,7 @@ pub fn SelectionToolbar(
                 .map(|b| {
                     // Anchor: fixed at the selection's top-edge midpoint; the CSS
                     // lifts the bar above it with a gap (`.ambre-selbar` transform).
-                    let (left, top) = (b.at.x.get(), b.at.y.get());
+                    let (left, top) = (format!("{}px", b.at.x.get()), format!("{}px", b.at.y.get()));
                     let text = kind.get() == panel::PanelKind::Text;
                     let entries = if text {
                         text_entries(controls, colour, sheet)
@@ -204,10 +204,9 @@ pub fn SelectionToolbar(
                             }
                             data-sheet=move || sheet.get().as_str()
                             node_ref=node
-                            style=move || {
-                                let keyboard = keyboard.get().get();
-                                format!("left:{left}px;top:{top}px;--keyboard:{keyboard}px")
-                            }
+                            style:left=left
+                            style:top=top
+                            style=("--keyboard", move || format!("{}px", keyboard.get().get()))
                         >
                             {entries}
                         </div>
