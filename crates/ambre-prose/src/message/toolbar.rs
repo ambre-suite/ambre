@@ -15,7 +15,7 @@ pub enum MarkAction {
 }
 
 /// The two gestures that copy the format of a text onto another
-/// (`PROSE-FEAT-461`).
+/// (`PROSE-FEAT-473`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FormatStep {
     /// Read the format of the selection, and write nothing.

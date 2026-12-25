@@ -885,7 +885,7 @@ async fn the_format_bar_follows_the_mockup_and_opens_its_fields() {
     root.remove();
 }
 
-/// `PROSE-UI-262`, `PROSE-UI-529`: the copy of a format is the last control
+/// `PROSE-UI-262`, `PROSE-UI-535`: the copy of a format is the last control
 /// of the bar. A press hands its id to the view, and the control shows the
 /// mode.
 #[wasm_bindgen_test]

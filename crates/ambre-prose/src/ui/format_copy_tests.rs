@@ -57,7 +57,7 @@ impl Rig {
     }
 }
 
-/// `PROSE-UI-527`: after one press, the next selection of the pointer takes
+/// `PROSE-UI-533`: after one press, the next selection of the pointer takes
 /// the format, once. A press that selects nothing keeps the mode.
 #[test]
 fn one_press_formats_the_next_selection_of_the_pointer_once() {
@@ -81,7 +81,7 @@ fn one_press_formats_the_next_selection_of_the_pointer_once() {
     assert_eq!(rig.bold(second), "", "one undo takes the lay back");
 }
 
-/// `PROSE-UI-527`: a double press on a word selects it, so the word takes
+/// `PROSE-UI-533`: a double press on a word selects it, so the word takes
 /// the format.
 #[test]
 fn a_double_press_on_a_word_takes_the_format() {
@@ -97,7 +97,7 @@ fn a_double_press_on_a_word_takes_the_format() {
     assert_eq!(rig.ui.toolbar().copying, FormatCopy::Off);
 }
 
-/// `PROSE-UI-528`: a second press on the same selection keeps the mode over
+/// `PROSE-UI-534`: a second press on the same selection keeps the mode over
 /// several selections, and a third ends it. A press on another selection
 /// takes its format instead.
 #[test]
@@ -123,7 +123,7 @@ fn a_double_press_keeps_the_mode_and_a_third_ends_it() {
     assert_eq!(rig.bold(second), "words", "the plain text was taken last");
 }
 
-/// `PROSE-UI-529`: the pointer shows the copy while the mode is on, over a
+/// `PROSE-UI-535`: the pointer shows the copy while the mode is on, over a
 /// link too, and the link again once it is off.
 #[test]
 fn the_pointer_shows_the_copy_over_a_link_too() {
@@ -140,7 +140,7 @@ fn the_pointer_shows_the_copy_over_a_link_too() {
     assert_eq!(shown(&rig), off);
 }
 
-/// `PROSE-UI-530`: Escape ends the mode, and leaves the selection and its
+/// `PROSE-UI-536`: Escape ends the mode, and leaves the selection and its
 /// bar. The next one hides the bar. It ends the mode with nothing in focus
 /// too.
 #[test]
@@ -161,7 +161,7 @@ fn escape_ends_the_mode_and_nothing_else() {
     assert_eq!(rig.ui.toolbar().copying, FormatCopy::Off);
 }
 
-/// `PROSE-UI-531`: the paste writes over the selection of the keys, or over
+/// `PROSE-UI-537`: the paste writes over the selection of the keys, or over
 /// the word of a caret, as often as asked. A selection of the keys alone
 /// takes nothing.
 #[test]
@@ -181,7 +181,7 @@ fn the_paste_lays_over_a_selection_or_the_word_of_the_caret() {
     assert_eq!(rig.bold(second), "secwords");
 }
 
-/// `PROSE-UI-532`: with nothing in focus, a take starts no mode.
+/// `PROSE-UI-538`: with nothing in focus, a take starts no mode.
 #[test]
 fn nothing_in_focus_starts_no_mode() {
     let (mut rig, _, _) = bold_source();
@@ -193,7 +193,7 @@ fn nothing_in_focus_starts_no_mode() {
     assert_eq!(rig.steps(FormatStep::Lay), 0);
 }
 
-/// `PROSE-UI-532`: a selection of cells gives no format and takes none, and
+/// `PROSE-UI-538`: a selection of cells gives no format and takes none, and
 /// the mode waits for a selection of text.
 #[test]
 fn a_selection_of_cells_takes_no_format() {

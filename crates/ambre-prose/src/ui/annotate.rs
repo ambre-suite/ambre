@@ -74,7 +74,7 @@ pub enum PageCursor {
     Text,
     /// A press with the modifier follows the link (`PROSE-UI-153`).
     Link,
-    /// The next selection takes the format copied (`PROSE-UI-529`).
+    /// The next selection takes the format copied (`PROSE-UI-535`).
     CopyFormat,
 }
 

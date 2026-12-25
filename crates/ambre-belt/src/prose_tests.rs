@@ -427,7 +427,7 @@ async fn a_chord_and_its_control_toggle_one_mark() {
     assert_eq!(text.trim(), "Make this bold", "{text}");
 }
 
-/// `PROSE-UI-527`, `PROSE-UI-529`: a press on Copy formatting over a bold
+/// `PROSE-UI-533`, `PROSE-UI-535`: a press on Copy formatting over a bold
 /// word turns the pointer over the page to the copy cursor. A drag over the
 /// start of the line then bolds it, and the pointer goes back to the text
 /// cursor. One undo takes the format back.

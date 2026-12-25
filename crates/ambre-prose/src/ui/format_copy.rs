@@ -27,10 +27,10 @@ impl ProseUiState {
     /// Act on one of the two commands of the format copy.
     ///
     /// A press of the take starts the mode, a second one on the same
-    /// selection keeps it, and a third ends it (`PROSE-UI-528`). No clock
+    /// selection keeps it, and a third ends it (`PROSE-UI-534`). No clock
     /// tells them apart, so two slow taps of a finger count as well. The lay
     /// writes over the selection, or over the word of the caret
-    /// (`PROSE-UI-531`).
+    /// (`PROSE-UI-537`).
     pub(crate) fn copy_format(
         &mut self,
         step: FormatStep,
@@ -68,7 +68,7 @@ impl ProseUiState {
     }
 
     /// The pointer made a selection: it takes the format while the mode is
-    /// on (`PROSE-UI-527`).
+    /// on (`PROSE-UI-533`).
     pub(crate) fn lay_on_pointer(&mut self, send: &mut dyn FnMut(ProseCommand) -> SendResult) {
         if self.format_copy != FormatCopy::Off
             && let Some(selection) = self.selection()
@@ -78,7 +78,7 @@ impl ProseUiState {
     }
 
     /// Lay the format over `selection`, which ends a mode that serves once.
-    /// A selection of cells takes none (`PROSE-UI-532`).
+    /// A selection of cells takes none (`PROSE-UI-538`).
     fn lay_over(
         &mut self,
         (anchor, focus): (Spot, Spot),
@@ -98,7 +98,7 @@ impl ProseUiState {
     }
 
     /// End the mode. An Escape that ends it is consumed, and does nothing
-    /// else (`PROSE-UI-530`).
+    /// else (`PROSE-UI-536`).
     pub(crate) fn end_format_copy(&mut self) -> Consumed {
         Consumed::yes_if(std::mem::take(&mut self.format_copy) != FormatCopy::Off)
     }

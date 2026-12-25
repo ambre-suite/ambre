@@ -2,7 +2,7 @@
 //! (`features/ambre-spec-prose-inline-styles.md section 1.6`).
 //!
 //! The take reads values, never a place. A peer that deletes the source
-//! between the two gestures therefore changes no lay (`PROSE-FEAT-466`).
+//! between the two gestures therefore changes no lay (`PROSE-FEAT-478`).
 
 use loro::{LoroTree, TreeID};
 
@@ -56,7 +56,7 @@ pub(super) struct CopiedFormat {
     /// The character style the first character names.
     character: Option<StyleId>,
     /// The paragraph half, when the selection held a whole paragraph
-    /// (`PROSE-FEAT-463`).
+    /// (`PROSE-FEAT-475`).
     paragraph: Option<CopiedParagraph>,
 }
 
@@ -74,7 +74,7 @@ struct CopiedParagraph {
 
 impl ProseState {
     /// Take the format of a selection, or lay the last one taken
-    /// (`PROSE-FEAT-461`).
+    /// (`PROSE-FEAT-473`).
     pub(super) fn copy_format(
         &mut self,
         anchor: (BlockId, Pos<DocChar>),
@@ -102,7 +102,7 @@ impl ProseState {
     }
 
     /// The format of the first character a selection covers, or of the text
-    /// a caret would extend (`PROSE-FEAT-462`).
+    /// a caret would extend (`PROSE-FEAT-474`).
     fn format_at(
         &self,
         anchor: (BlockId, Pos<DocChar>),
@@ -197,7 +197,7 @@ impl ProseState {
 
     /// Write `copied` over each paragraph, heading and list item a selection
     /// covers. A code block, a picture and a table among them stay as they
-    /// are (`PROSE-FEAT-465`). The caller commits.
+    /// are (`PROSE-FEAT-477`). The caller commits.
     fn lay_format(
         &self,
         anchor: (BlockId, Pos<DocChar>),

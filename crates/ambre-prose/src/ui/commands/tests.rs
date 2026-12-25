@@ -37,7 +37,7 @@ fn ctrl_space_and_ctrl_backslash_clear_the_formatting() {
     assert_eq!(shown.map(|c| c.to_string()).as_deref(), Some("Ctrl+Space"));
 }
 
-/// `PROSE-UI-531`: `Ctrl+Alt+C` takes a format and `Ctrl+Alt+V` lays it. The
+/// `PROSE-UI-537`: `Ctrl+Alt+C` takes a format and `Ctrl+Alt+V` lays it. The
 /// shell routes both, and each leaves its id for the view.
 #[test]
 fn ctrl_alt_c_and_ctrl_alt_v_copy_and_paste_the_formatting() {

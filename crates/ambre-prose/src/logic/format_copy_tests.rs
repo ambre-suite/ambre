@@ -86,7 +86,7 @@ fn fresh() -> (ProseState, BlockId, BlockId) {
     (state, first, second)
 }
 
-/// `PROSE-FEAT-461`: a take writes nothing. A lay writes the marks, the
+/// `PROSE-FEAT-473`: a take writes nothing. A lay writes the marks, the
 /// size, the font, the colour and the highlight, in one commit that one undo
 /// takes back. It takes off what the source lacks.
 #[test]
@@ -124,7 +124,7 @@ fn a_lay_writes_the_look_of_the_source_and_is_one_undo_item() {
     assert_eq!(runs(&state, second), before, "one undo takes the lay back");
 }
 
-/// `PROSE-FEAT-461`: a second lay writes the same format, and a lay with
+/// `PROSE-FEAT-473`: a second lay writes the same format, and a lay with
 /// nothing taken writes nothing.
 #[test]
 fn a_format_is_laid_as_often_as_asked() {
@@ -149,7 +149,7 @@ fn a_format_is_laid_as_often_as_asked() {
     assert_eq!(bold, ["w", "ld"]);
 }
 
-/// `PROSE-FEAT-462`: a source of several formats gives that of its first
+/// `PROSE-FEAT-474`: a source of several formats gives that of its first
 /// character, whichever end the selection started from. A caret gives that
 /// of the text it would extend.
 #[test]
@@ -179,7 +179,7 @@ fn a_mixed_source_gives_its_first_character_and_a_caret_the_text_before_it() {
     }
 }
 
-/// `PROSE-FEAT-463`: part of a heading gives its look to body text, and the
+/// `PROSE-FEAT-475`: part of a heading gives its look to body text, and the
 /// paragraph stays a paragraph. Body text laid on a heading reads as body.
 #[test]
 fn part_of_a_heading_gives_its_look_and_no_paragraph_kind() {
@@ -206,7 +206,7 @@ fn part_of_a_heading_gives_its_look_and_no_paragraph_kind() {
     assert_eq!(state.block_type_of(&first), Some(BlockType::Heading));
 }
 
-/// `PROSE-FEAT-463`: a selection of a whole paragraph gives its kind, its
+/// `PROSE-FEAT-475`: a selection of a whole paragraph gives its kind, its
 /// named style, its settings and its tab stops. A setting the source lacks
 /// leaves the target. The marks its block and its style give are not
 /// written over the text.
@@ -289,7 +289,7 @@ fn a_whole_paragraph_gives_its_kind_its_style_and_its_settings() {
     }
 }
 
-/// `PROSE-FEAT-464`: the link, the comment and the text of the source stay
+/// `PROSE-FEAT-476`: the link, the comment and the text of the source stay
 /// where they are, and so do those of the target.
 #[test]
 fn no_link_no_comment_and_no_text_travels() {
@@ -327,7 +327,7 @@ fn no_link_no_comment_and_no_text_travels() {
     assert_eq!(state.comments().len(), 2);
 }
 
-/// `PROSE-FEAT-465`: a code block among the targets stays as it is, and one
+/// `PROSE-FEAT-477`: a code block among the targets stays as it is, and one
 /// alone takes nothing. As a source, it gives the code mark.
 #[test]
 fn a_code_block_takes_no_format_and_gives_the_code_mark() {
@@ -361,7 +361,7 @@ fn a_code_block_takes_no_format_and_gives_the_code_mark() {
     assert_eq!(state.block_type_of(&second), Some(BlockType::Paragraph));
 }
 
-/// `PROSE-FEAT-465`: the text of a cell takes the format as any text does.
+/// `PROSE-FEAT-477`: the text of a cell takes the format as any text does.
 #[test]
 fn the_text_of_a_cell_takes_the_format() {
     let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 2, 2);
@@ -378,7 +378,7 @@ fn the_text_of_a_cell_takes_the_format() {
     assert_eq!(runs(&state, to)[0].1, pairs(&[("i", "")]));
 }
 
-/// `PROSE-FEAT-467`: a kind the tree cannot hold under one target refuses
+/// `PROSE-FEAT-479`: a kind the tree cannot hold under one target refuses
 /// the whole lay, and no target changes.
 #[test]
 fn a_kind_one_target_cannot_hold_refuses_the_whole_lay() {
@@ -404,7 +404,7 @@ fn a_kind_one_target_cannot_hold_refuses_the_whole_lay() {
     assert_eq!(state.block_type_of(&child), Some(BlockType::Paragraph));
 }
 
-/// `PROSE-FEAT-466`: a peer that deletes the source between the two
+/// `PROSE-FEAT-478`: a peer that deletes the source between the two
 /// gestures changes no lay. The two documents end the same.
 #[test]
 fn a_source_a_peer_deletes_still_gives_its_format() {
@@ -428,7 +428,7 @@ fn a_source_a_peer_deletes_still_gives_its_format() {
     }
 }
 
-/// `PROSE-FEAT-466`: a style a peer deletes between the two gestures is
+/// `PROSE-FEAT-478`: a style a peer deletes between the two gestures is
 /// named by no target.
 #[test]
 fn a_style_deleted_after_the_take_is_not_named() {
@@ -440,7 +440,7 @@ fn a_style_deleted_after_the_take_is_not_named() {
     assert_eq!(state.style_of(&second), None);
 }
 
-/// `PROSE-FEAT-468`: while suggesting, a take passes and a lay is refused.
+/// `PROSE-FEAT-480`: while suggesting, a take passes and a lay is refused.
 /// The role gate reads a take as no write and a lay as one, so a viewer lays
 /// nothing.
 #[test]
@@ -466,7 +466,7 @@ fn a_lay_is_refused_while_suggesting() {
     }
 }
 
-/// The reading of the panel follows a lay (`PROSE-FEAT-461`).
+/// The reading of the panel follows a lay (`PROSE-FEAT-473`).
 #[test]
 fn the_panel_reads_the_format_a_lay_wrote() {
     let (mut state, first, second) = fresh();

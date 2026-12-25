@@ -45,7 +45,7 @@ fn the_fit_chord_reaches_the_view() {
     assert_eq!(h.format.get_untracked(), Some(FIT_WINDOW));
 }
 
-/// `PROSE-UI-531`: the two chords of the format copy, the panel and the
+/// `PROSE-UI-537`: the two chords of the format copy, the panel and the
 /// palette leave one id for the view. From a chrome field, each chord is
 /// taken from the browser and does nothing.
 #[wasm_bindgen_test]

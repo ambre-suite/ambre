@@ -217,13 +217,13 @@ fn bar_comment(signals: ProseSignals) -> impl IntoView {
     })
 }
 
-/// What a control of the format copy shows (`PROSE-UI-529`).
+/// What a control of the format copy shows (`PROSE-UI-535`).
 pub(super) fn copy_pressed(copying: crate::ui::format_copy::FormatCopy) -> Pressed {
     Pressed::from_bool(copying != crate::ui::format_copy::FormatCopy::Off)
 }
 
 /// The control of the format copy, last in the bar. It reads pressed while
-/// the mode is on (`PROSE-UI-529`).
+/// the mode is on (`PROSE-UI-535`).
 fn bar_format_copy(
     signals: ProseSignals,
     copying: crate::ui::format_copy::FormatCopy,

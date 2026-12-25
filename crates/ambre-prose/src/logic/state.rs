@@ -237,7 +237,7 @@ pub struct ProseState {
     /// The values the open edit view shows, which a remote change reads
     /// again. Session state: `None` while no edit view is open.
     pub(super) shown_style: Option<crate::message::StyleShown>,
-    /// The format a lay writes, as the last take read it (`PROSE-FEAT-466`).
+    /// The format a lay writes, as the last take read it (`PROSE-FEAT-478`).
     /// Session state: it never enters the document.
     pub(super) copied_format: Option<super::format_copy::CopiedFormat>,
     /// What a converter module read for the command in flight, set by

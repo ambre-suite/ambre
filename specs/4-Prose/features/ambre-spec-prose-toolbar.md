@@ -72,7 +72,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-350` | `OBS` | `Ctrl+Space` and `Ctrl+\` MUST each clear the formatting of the selection, and the command MUST announce `Ctrl+Space`. | this spec section 3, the chords of clearing | `ambre_prose::ui::commands::tests::ctrl_space_and_ctrl_backslash_clear_the_formatting` -- both chords resolve to the command, and the command announces the first | none | verified |
 | `PROSE-UI-351` | `OBS` | Before a query, the palette of Prose MUST list first the commands this reader ran last, the most recent first. | this spec section 3; `CHROME-008`; `research/ambre-prose-v1-choices-study.md` section 9 | not built | unbuilt -- lands with the `Prose takes the behaviours its choice study settled` Story (`ambre-roadmap.md` V1) | unimplemented |
 | `PROSE-UI-366` | `OBS` | A reader who ran no command MUST see the palette of Prose open on Bold, Italic, Underline, Link, Import a file, Export and Page setup, in that order. | this spec section 3; `CHROME-008` | `ambre_prose::ui::commands::tests::the_palette_opens_on_the_rows_of_the_mockup` | none | verified |
-| `PROSE-UI-529` | `OBS` | While the mode is on, Copy formatting MUST read pressed in the bar and in the panel, and the pointer over the page MUST show the copy cursor. | this spec section 3, the copy of a format | `ambre_prose::ui::input_tests::format_copy::the_pointer_shows_the_copy_over_a_link_too`; `ambre_prose::tests::chrome_ui::the_format_copy_ends_the_bar_and_shows_its_mode` -- wasm tier; `ambre_prose::tests::chrome_panel::the_sections_of_a_selection_follow_the_mockup` -- wasm tier, the action of the panel; `ambre_belt::prose::tests::a_format_copied_from_the_bar_lands_on_the_next_drag` -- browser tier, the cursor of the canvas | none | verified |
+| `PROSE-UI-535` | `OBS` | While the mode is on, Copy formatting MUST read pressed in the bar and in the panel, and the pointer over the page MUST show the copy cursor. | this spec section 3, the copy of a format | `ambre_prose::ui::input_tests::format_copy::the_pointer_shows_the_copy_over_a_link_too`; `ambre_prose::tests::chrome_ui::the_format_copy_ends_the_bar_and_shows_its_mode` -- wasm tier; `ambre_prose::tests::chrome_panel::the_sections_of_a_selection_follow_the_mockup` -- wasm tier, the action of the panel; `ambre_belt::prose::tests::a_format_copied_from_the_bar_lands_on_the_next_drag` -- browser tier, the cursor of the canvas | none | verified |
 
 ### 1.2 Raise the bar
 
@@ -170,11 +170,11 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-527` | `POST` | After one press of Copy formatting, the next non-empty selection made with the pointer MUST take the format, which ends the mode. | this spec section 3, the copy of a format; `PROSE-FEAT-461` | `ambre_prose::ui::input_tests::format_copy::one_press_formats_the_next_selection_of_the_pointer_once` -- a press that selects nothing keeps the mode; `ambre_prose::ui::input_tests::format_copy::a_double_press_on_a_word_takes_the_format`; `ambre_belt::prose::tests::a_format_copied_from_the_bar_lands_on_the_next_drag` -- browser tier, a drag in the app | none | verified |
-| `PROSE-UI-528` | `POST` | A second press on the same selection MUST keep the mode over each selection that follows, and a third MUST end it. | this spec section 3, the copy of a format | `ambre_prose::ui::input_tests::format_copy::a_double_press_keeps_the_mode_and_a_third_ends_it` | none | verified |
-| `PROSE-UI-530` | `POST` | Escape MUST end the mode, and leave the selection and the bar as they were. | this spec section 3, the copy of a format; `PROSE-UI-164` | `ambre_prose::ui::input_tests::format_copy::escape_ends_the_mode_and_nothing_else` | none | verified |
-| `PROSE-UI-531` | `POST` | `Ctrl+Alt+C` MUST take the format, and `Ctrl+Alt+V` MUST lay it over the selection or the word of the caret. | this spec section 3, the copy of a format; `CHROME-158` | `ambre_prose::ui::input_tests::format_copy::the_paste_lays_over_a_selection_or_the_word_of_the_caret`; `ambre_prose::ui::commands::tests::ctrl_alt_c_and_ctrl_alt_v_copy_and_paste_the_formatting`; `ambre_prose::tests::chrome_keys::the_chords_of_the_format_copy_reach_the_view_from_the_page_alone` -- wasm tier, the chords, the panel and the palette leave one id | none | verified |
-| `PROSE-UI-532` | `FRAME` | A selection of cells MUST NOT give or take a format, and with nothing in focus Copy formatting MUST NOT start the mode. | this spec section 3, the copy of a format | `ambre_prose::ui::input_tests::format_copy::a_selection_of_cells_takes_no_format`; `ambre_prose::ui::input_tests::format_copy::nothing_in_focus_starts_no_mode` | none | verified |
+| `PROSE-UI-533` | `POST` | After one press of Copy formatting, the next non-empty selection made with the pointer MUST take the format, which ends the mode. | this spec section 3, the copy of a format; `PROSE-FEAT-473` | `ambre_prose::ui::input_tests::format_copy::one_press_formats_the_next_selection_of_the_pointer_once` -- a press that selects nothing keeps the mode; `ambre_prose::ui::input_tests::format_copy::a_double_press_on_a_word_takes_the_format`; `ambre_belt::prose::tests::a_format_copied_from_the_bar_lands_on_the_next_drag` -- browser tier, a drag in the app | none | verified |
+| `PROSE-UI-534` | `POST` | A second press on the same selection MUST keep the mode over each selection that follows, and a third MUST end it. | this spec section 3, the copy of a format | `ambre_prose::ui::input_tests::format_copy::a_double_press_keeps_the_mode_and_a_third_ends_it` | none | verified |
+| `PROSE-UI-536` | `POST` | Escape MUST end the mode, and leave the selection and the bar as they were. | this spec section 3, the copy of a format; `PROSE-UI-164` | `ambre_prose::ui::input_tests::format_copy::escape_ends_the_mode_and_nothing_else` | none | verified |
+| `PROSE-UI-537` | `POST` | `Ctrl+Alt+C` MUST take the format, and `Ctrl+Alt+V` MUST lay it over the selection or the word of the caret. | this spec section 3, the copy of a format; `CHROME-158` | `ambre_prose::ui::input_tests::format_copy::the_paste_lays_over_a_selection_or_the_word_of_the_caret`; `ambre_prose::ui::commands::tests::ctrl_alt_c_and_ctrl_alt_v_copy_and_paste_the_formatting`; `ambre_prose::tests::chrome_keys::the_chords_of_the_format_copy_reach_the_view_from_the_page_alone` -- wasm tier, the chords, the panel and the palette leave one id | none | verified |
+| `PROSE-UI-538` | `FRAME` | A selection of cells MUST NOT give or take a format, and with nothing in focus Copy formatting MUST NOT start the mode. | this spec section 3, the copy of a format | `ambre_prose::ui::input_tests::format_copy::a_selection_of_cells_takes_no_format`; `ambre_prose::ui::input_tests::format_copy::nothing_in_focus_starts_no_mode` | none | verified |
 
 * **Budget.** none of its own. The bar is repositioned inside the frame that paints the page, the
   row of `ambre-spec-budgets.md section 2`. A static element over the canvas costs a compositor
@@ -313,15 +313,15 @@ under this bar. With no text selected, no bar shows, and the press opens nothing
 thread holds the format (`PROSE-UI-057`). Word and Google Docs draw one control, which takes the
 format and lays it on the next selection. Both also lay it on several after a double press. Here a
 second press on the same selection is the double press, however late it comes
-(`PROSE-UI-528`). A finger then has the same gesture as a mouse, and no clock decides.
+(`PROSE-UI-534`). A finger then has the same gesture as a mouse, and no clock decides.
 
 The mode serves the selections of the pointer alone. A selection of the keys grows one character
-at a time, so no moment ends it: the paste chord does (`PROSE-UI-531`). A double press on a word
+at a time, so no moment ends it: the paste chord does (`PROSE-UI-537`). A double press on a word
 lays the format on the word. A third press then selects the paragraph, and the mode that served
 once is over.
 
 The two chords are those of Google Docs. A phone has no pointer to show the mode, so
-the panel shows it too (`PROSE-UI-529`). The text bar of the phone keeps its controls.
+the panel shows it too (`PROSE-UI-535`). The text bar of the phone keeps its controls.
 
 **The panel follows the chrome mockup.** `crates/ambre-prose/src/chrome/panel.rs` writes the
 sections of `research/mockups/shared-chrome.html` (`PROSE-UI-291`, `PROSE-UI-309` to `PROSE-UI-331`). A margin
@@ -407,7 +407,7 @@ it names cites the reason the table gives.
 | a keyboard selection reaching a non-empty range | the same |
 | the selection is emptied, or a click lands outside it | the bar disappears |
 | a control | applies or removes the formatting on the whole selection |
-| Copy formatting, then a selection | the selection takes the format, once, or until Escape after a second press (`PROSE-UI-527`, `PROSE-UI-528`) |
+| Copy formatting, then a selection | the selection takes the format, once, or until Escape after a second press (`PROSE-UI-533`, `PROSE-UI-534`) |
 | the overflow control | reveals the controls the bar has no room for |
 | a phone, a selection or a caret | the format bar shows no control, and the text bar rests on the keyboard (`PROSE-UI-334`, `PROSE-UI-339`) |
 | `Aa` of the text bar | the context panel opens as a sheet, and the keyboard hides (`PROSE-UI-343`) |
@@ -442,7 +442,7 @@ respecified here (`ambre-spec-chrome.md`).
   whether such a write follows the text it was picked on.
 * **A selection of cells takes no format.** The text of one cell does. Nothing rules whether a lay
   over several cells writes the text of each, or the fill and the borders too
-  (`PROSE-UI-532`).
+  (`PROSE-UI-538`).
 * **The anchor has no rule when the selection leaves the window.** A selection scrolled off screen
   keeps an anchor with no pixels under it. Nothing says whether the bar hides, sticks to the
   edge or follows the anchor out of view.

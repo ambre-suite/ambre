@@ -49,7 +49,7 @@ pub struct ProseSignals {
     pub intent: RwSignal<Option<AnnotationIntent>>,
     /// What the pointer shows over the page: the link cursor over a link
     /// (`PROSE-UI-153`), the copy cursor while a format is copied
-    /// (`PROSE-UI-529`).
+    /// (`PROSE-UI-535`).
     pub cursor: RwSignal<PageCursor>,
     /// A link target to open, until the shell takes it (`PROSE-UI-071`).
     pub followed: RwSignal<Option<ambre_core::LinkUrl>>,

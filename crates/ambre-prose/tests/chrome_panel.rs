@@ -852,7 +852,7 @@ async fn the_sections_of_a_selection_follow_the_mockup() {
     .collect();
     assert_eq!(named, expected);
     // The copy alone is a toggle: it reads pressed while the mode is on
-    // (`PROSE-UI-529`).
+    // (`PROSE-UI-535`).
     let states = || -> Vec<Option<String>> {
         actions
             .iter()

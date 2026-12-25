@@ -602,7 +602,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
             .filter_map(|&id| {
                 let command = ambre_commands::find(crate::ui::commands::COMMANDS, id)?;
                 // The panel is the one surface of a phone that shows the mode
-                // of the format copy (`PROSE-UI-529`).
+                // of the format copy (`PROSE-UI-535`).
                 let pressed = (id == crate::ui::commands::COPY_FORMAT).then(|| {
                     Signal::derive(move || {
                         super::format_bar::copy_pressed(signals.toolbar.with(|bar| bar.copying))

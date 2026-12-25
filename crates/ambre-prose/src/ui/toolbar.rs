@@ -36,7 +36,7 @@ pub struct ToolbarState {
     /// (`PROSE-UI-494`).
     pub picture: Option<crate::ui::picture_handles::SelectedPicture>,
     /// The mode the control of the format copy and the pointer show
-    /// (`PROSE-UI-529`).
+    /// (`PROSE-UI-535`).
     pub copying: crate::ui::format_copy::FormatCopy,
 }
 

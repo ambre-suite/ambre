@@ -196,9 +196,9 @@ pub const SUBSCRIPT: StaticKey<Commands> = StaticKey::<Commands>::new("prose.for
 /// `PROSE-UI-254`).
 pub const CLEAR_FORMATTING: StaticKey<Commands> = StaticKey::<Commands>::new("prose.format.clear");
 /// Take the format of the selection, for the next one made with the pointer.
-/// A second press keeps the mode (`PROSE-UI-527`, `PROSE-UI-528`).
+/// A second press keeps the mode (`PROSE-UI-533`, `PROSE-UI-534`).
 pub const COPY_FORMAT: StaticKey<Commands> = StaticKey::<Commands>::new("prose.format.copy");
-/// Lay the format taken last over the selection (`PROSE-UI-531`).
+/// Lay the format taken last over the selection (`PROSE-UI-537`).
 pub const PASTE_FORMAT: StaticKey<Commands> = StaticKey::<Commands>::new("prose.format.paste");
 /// Link the selection to an address, or take its link off
 /// (`PROSE-UI-188`). The press opens the address field of the bar.
