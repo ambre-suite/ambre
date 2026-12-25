@@ -1654,7 +1654,10 @@ impl Frame {
         tick().await;
         // Each measure reads the laid out fonts, never a fallback.
         fonts_ready(&inner).await;
-        tick().await;
+        // A row skips its content until the second frame
+        // (`content-visibility`), and its text then reads empty.
+        next_frame().await;
+        next_frame().await;
         Self {
             frame,
             inner,
