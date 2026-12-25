@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prose headings list</title>
+<meta name="claude:search" content="Interactive mockup of the headings list of a word processor. A reader opens a list of the document's headings, sees which one they are in while they scroll, and presses one to go to it. Desktop, laptop and phone screens, light and dark, with a long document, a long title and a document with no heading. Also called an outline or a navigation pane.">
+<style>
+/* The tokens are those of shared-chrome.html. Layout: a control strip, one live mock, then the rules it shows. */
+:root{
+  --bg:#f6f4f0; --surface:#ffffff; --sunken:#efece6; --line:#e3ddd3; --line-strong:#cfc7ba;
+  --ink:#1f1b16; --muted:#6f675c; --faint:#8a8174;
+  --accent:#b4530b; --accent-ink:#ffffff; --accent-soft:#f6e3d1; --ok:#2f8f5b; --paper:#fffdf9; --sheet-border:#d6d0c4;
+  --shadow:0 1px 2px #1f1b1614, 0 6px 20px #1f1b1617; --scrim:#1f1b1640;
+  --font-ui:system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#13110e; --surface:#1d1a16; --sunken:#171511; --line:#312c25; --line-strong:#453e35;
+  --ink:#eee8df; --muted:#a59a89; --faint:#8b8173;
+  --accent:#ec8a3c; --accent-ink:#1d1206; --accent-soft:#3a2614; --ok:#4fbf83; --paper:#fbf8f2; --sheet-border:#5a5348;
+  --shadow:0 1px 2px #0006, 0 8px 24px #0008; --scrim:#0008; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#13110e; --surface:#1d1a16; --sunken:#171511; --line:#312c25; --line-strong:#453e35;
+  --ink:#eee8df; --muted:#a59a89; --faint:#8b8173;
+  --accent:#ec8a3c; --accent-ink:#1d1206; --accent-soft:#3a2614; --ok:#4fbf83; --paper:#fbf8f2; --sheet-border:#5a5348;
+  --shadow:0 1px 2px #0006, 0 8px 24px #0008; --scrim:#0008; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--font-ui);padding:20px 16px 48px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:6px}
+svg.i{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap{max-width:1480px;margin:0 auto;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+h1{font-size:22px;margin:0;letter-spacing:-.01em}
+.lead{margin:4px 0 0;color:var(--muted);max-width:76ch}
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px}
+.ctl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--sunken);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+.seg button{padding:5px 11px;border-radius:7px;color:var(--muted);font-weight:500}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px #0002}
+.kbd{font:11px ui-monospace,monospace;border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:6px;padding:0 6px;color:var(--muted);background:var(--surface);white-space:nowrap}
+
+/* ---------- the desktop shell ---------- */
+#stage{overflow:hidden}
+.mock{height:780px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface);position:relative;box-shadow:var(--shadow);
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:48px minmax(0,1fr) 32px}
+.topbar{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:0 10px 0 8px;border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:6px;padding:6px 8px;font-weight:700}
+.mark{width:20px;height:20px;border-radius:6px;background:linear-gradient(140deg,#f2a24a,var(--accent));position:relative}
+.mark::after{content:"";position:absolute;inset:5px;border-radius:50%;border:2px solid #fff9;border-right-color:transparent}
+.docname{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sync{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px}
+.sync::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.cmdk{margin:0 auto;display:flex;align-items:center;gap:8px;width:300px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;color:var(--faint);background:var(--sunken)}
+.cmdk .kbd{margin-left:auto}
+.share{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;background:var(--accent);color:var(--accent-ink);font-weight:600}
+.av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff;background:#8a6d10}
+.content{grid-column:2;grid-row:2;position:relative;overflow:hidden;background:var(--sunken)}
+.canvas{position:absolute;inset:0;overflow:auto;padding:28px 0;display:grid;justify-content:safe center;gap:24px;align-content:start}
+.page{width:794px;min-height:1123px;background:var(--paper);color:#1c1813;outline:1px solid var(--sheet-border);padding:2.5cm;font:11pt/1.5 "Noto Serif",Georgia,serif}
+.page h2,.page h3,.page h4,.page h5{font-family:"Noto Sans",system-ui,sans-serif;line-height:1.3;margin:22px 0 8px}
+.page h2{font-size:21px}.page h3{font-size:17px}.page h4{font-size:15px}.page h5{font-size:14px;color:#5c544a}
+.page p{margin:0 0 10px}
+.page :first-child{margin-top:0}
+.tools{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:2px;padding:5px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);z-index:3}
+.tools span{height:36px;min-width:36px;display:grid;place-items:center;border-radius:8px}
+.tools .on{background:var(--accent);color:var(--accent-ink)}
+.status{grid-column:1/3;grid-row:3;display:flex;align-items:center;gap:14px;padding:0 8px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);position:relative;white-space:nowrap}
+.status .sp{flex:1}
+.vt{display:flex;align-items:center;gap:6px;padding:4px 8px;border-radius:6px;color:var(--muted)}
+.vt:hover{background:var(--sunken)}
+.vt[aria-pressed="true"],.vt[aria-expanded="true"]{color:var(--ink);background:var(--sunken)}
+.mode{display:flex;align-items:center;gap:6px;padding:3px 8px;border:1px solid var(--line);border-radius:999px;color:var(--ink);white-space:nowrap;font-size:12px}
+.mode svg.i{width:14px;height:14px}
+.panel{grid-column:3;grid-row:2/4;width:284px;border-left:1px solid var(--line);background:var(--surface);overflow:hidden}
+.panel.closed{width:46px}
+.ph{display:flex;align-items:center;gap:8px;padding:10px 10px 10px 14px;border-bottom:1px solid var(--line);font-weight:600;font-size:13px}
+.ph small{display:block;font-weight:500;font-size:11px;color:var(--faint)}
+.ph>span{flex:1}
+.ico{width:28px;height:28px;display:grid;place-items:center;border-radius:8px;color:var(--muted);flex:none}
+.ico:hover{background:var(--sunken);color:var(--ink)}
+.closed .ph{padding:9px;border:0}
+.ps{padding:12px 14px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
+.ps b{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin-bottom:8px}
+.ps i{display:block;height:28px;border:1px solid var(--line);border-radius:8px;background:var(--sunken);margin-top:8px}
+
+/* ---------- the headings list ---------- */
+.heads{background:var(--surface);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+/* docked: a column beside the canvas, opposite the context panel */
+.heads.dock{grid-column:1;grid-row:2;width:248px;border-right:1px solid var(--line)}
+/* floating: the canvas keeps its width, so the page never reflows */
+.heads.over{position:absolute;left:8px;top:8px;bottom:8px;width:264px;z-index:5;border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+.heads.pop{position:absolute;left:8px;bottom:calc(100% + 6px);width:320px;max-height:460px;z-index:9;border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);white-space:normal}
+.hh{display:flex;align-items:center;gap:6px;padding:8px 8px 6px 14px;font-weight:600;font-size:13px;color:var(--ink);flex:none}
+.hh span{flex:1}
+.hh small{color:var(--faint);font-weight:500;font-size:12px;margin-left:6px}
+.hl{list-style:none;margin:0;padding:0 8px 10px;overflow-y:auto;flex:1;min-height:0;overscroll-behavior:contain}
+.hl button{display:block;width:100%;min-height:28px;padding:5px 8px 5px calc(8px + 14px*var(--d));border-radius:6px;text-align:left;font-size:13px;line-height:18px;color:var(--muted)}
+.hl button span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.hl .top{color:var(--ink);font-weight:600}
+.hl button:hover{background:var(--sunken);color:var(--ink)}
+/* the heading the reader is in: the pair a current row of the style list takes, never colour alone */
+.hl button[aria-current]{background:var(--accent-soft);color:var(--ink);box-shadow:inset 3px 0 0 var(--accent);font-weight:600}
+.none{padding:4px 14px 16px;color:var(--muted);font-size:13px;margin:0}
+.none b{display:block;color:var(--ink);font-weight:600;margin-bottom:4px}
+
+/* ---------- the phone ---------- */
+.phone{width:390px;max-width:100%;height:780px;margin:0 auto;border-radius:44px;border:10px solid #1a1814;background:var(--surface);position:relative;overflow:hidden;display:flex;flex-direction:column}
+.os{height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-size:12.5px;font-weight:600;flex:none}
+.os i{width:110px;height:26px;border-radius:14px;background:#1a1814}
+.ptop{height:48px;display:flex;align-items:center;gap:8px;padding:0 10px;border-bottom:1px solid var(--line);flex:none}
+.ptop .docname{flex:1}
+.pc{flex:1;position:relative;overflow:hidden;background:var(--sunken)}
+.phone .canvas{padding:20px 0 90px;gap:0}
+.phone .page{width:330px;min-height:auto;padding:24px 30px 0;outline:0}
+.fab{position:absolute;right:16px;bottom:18px;width:52px;height:52px;border-radius:12px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;box-shadow:var(--shadow)}
+.pill{position:absolute;left:12px;bottom:22px;height:44px;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--faint);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:0 12px 0 3px;box-shadow:var(--shadow);white-space:nowrap}
+.pill .hb{width:44px;height:42px;display:grid;place-items:center;color:var(--ink);border-radius:999px}
+.scrim{position:absolute;inset:0;background:var(--scrim);width:100%}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:62%;border-radius:12px 12px 0 0;box-shadow:0 -6px 24px #0002}
+.sheet::before{content:"";width:40px;height:5px;border-radius:8px;background:var(--line-strong);margin:8px auto 2px;flex:none}
+.sheet .hh{font-size:14px}.sheet .ico{width:44px;height:44px}
+.sheet .hl button{min-height:44px;font-size:15px;line-height:20px;padding-block:12px}
+
+/* ---------- the notes ---------- */
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,560px),1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.card h2{font-size:15px;margin:0 0 8px}
+.card ul,.card ol{margin:0;padding-left:18px}.card li{margin:6px 0}
+.card p{margin:0 0 8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Prose: the headings list</h1>
+    <p class="lead">A reader opens the list, sees the heading they are in, and presses another to go there. Scroll the page and the mark follows. This page is a proposal and states no rule: the specs are normative.</p>
+  </header>
+  <div class="controls" id="controls"></div>
+  <div id="stage"></div>
+  <p class="lead" id="caption" role="status"></p>
+  <div class="notes">
+    <section class="card"><h2>How it works</h2><ul>
+      <li><b>Where.</b> On the side opposite the context panel. It moves nothing in the document, so its button sits in the status bar, the home of how I see the document. The button stands at the end nearest the list.</li>
+      <li><b>Open and close.</b> The button, the command palette, or <span class="kbd">Ctrl+Alt+H</span> (proposed). The cross and <span class="kbd">Esc</span> close it. It starts closed, and each user keeps their own choice.</li>
+      <li><b>Room.</b> The list takes a column while the page keeps its printed width beside it. On a laptop with the panel open it would not, and Prose would reflow the text. There the list floats over the canvas and closes after a press.</li>
+      <li><b>The mark.</b> The last heading at or above the top of the view. Before the first heading, none is marked. A long list scrolls to keep the mark in sight.</li>
+      <li><b>The levels.</b> One indent step a level, counted from the highest level the document uses. The highest reads bold.</li>
+      <li><b>A long title</b> takes two lines, then an ellipsis. Its tooltip gives the whole title. A heading with no text is left out.</li>
+    </ul></section>
+    <section class="card"><h2>Keys, phone, viewer</h2><ul>
+      <li><b>Keys.</b> The chord puts the focus on the marked heading. The arrows, <span class="kbd">Home</span> and <span class="kbd">End</span> move, <span class="kbd">Enter</span> goes, <span class="kbd">Esc</span> returns to the page.</li>
+      <li><b>Screen reader.</b> A navigation landmark named Headings. Each row says its title and level, and the marked one says it is the current location.</li>
+      <li><b>Phone.</b> A button in the chip at the bottom left opens a sheet. A press closes the sheet and goes to the heading, and the keyboard stays down.</li>
+      <li><b>Viewer.</b> The same list. Only the line of an empty document differs.</li>
+    </ul></section>
+    <section class="card"><h2>The placement: A, with B as the one alternative</h2>
+      <p><b>A, a column (recommended).</b> It stays open while the reader scrolls, so it also answers where am I. Word and Google Docs put theirs on the left too.</p>
+      <p><b>B, a menu of the status bar.</b> The bar names the current heading, and a press opens the list above it. It takes no width at any size. It covers the page and closes after each press, so a reader who compares two sections opens it each time.</p>
+    </section>
+    <section class="card"><h2>Three questions for the owner</h2><ol>
+      <li>A or B?</li>
+      <li>Heading numbers in the list? The page draws none, so the proposal shows none. The control above draws them.</li>
+      <li>On a desktop, does a press also move the caret to the heading? The proposal says yes, so the next key types there. On a phone it moves the view alone.</li>
+    </ol></section>
+  </div>
+</div>
+<script>
+{
+const P={list:"M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01",heads:"M4 5h16 M8 10h12 M8 15h12 M12 20h8",x:"M18 6 6 18 M6 6l12 12",chev:"M6 9l6 6 6-6",
+ search:"M11 4a7 7 0 1 0 .01 0 M21 21l-4.3-4.3",share:"M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7 M16 6l-4-4-4 4 M12 2v13",panel:"M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M15 3v18",
+ pen:"M12 20h9 M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z",plus:"M12 5v14 M5 12h14",type:"M4 7V4h16v3 M9 20h6 M12 4v16",image:"M4 4h16v16H4z M4 16l5-5 11 9",grid:"M4 4h16v16H4z M4 10h16 M4 16h16 M10 4v16 M16 4v16",
+ ruler:"M3 8h18v8H3z M7 8v3 M11 8v4 M15 8v3 M19 8v4",brk:"M5 3v6h14V3 M5 21v-6h14v6 M3 12h2 M8 12h2 M14 12h2 M19 12h2",pil:"M13 4v16 M17 4v16 M19 4H9.5a4.5 4.5 0 0 0 0 9H13",sliders:"M4 21v-7 M4 10V3 M12 21v-9 M12 8V3 M20 21v-5 M20 12V3 M1 14h6 M9 8h6 M17 16h6"};
+const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
+
+/* the documents: [level, title, paragraphs under it] */
+const REPORT=[[1,"Summary",2],[1,"The year in figures",1],[2,"Members and visitors",3],[2,"Budget",2],[3,"Income",2],[3,"Expenses",3],[4,"Rent and energy",2],[4,"Workshop material",2],
+ [2,"What the committee decided on the lease of the second workshop, after the visit of the building in October and the two offers it received",3],[1,"Plans for next year",2],[2,"Calendar",3],[2,"Open questions",3],[1,"Thanks",2]];
+const PARTS=["Welcome","How we work","Workshops","Safety","Money","Communication","The building","Events","Partners","Archives"];
+const SUBS=["Who does what","Before you start","Step by step","When something goes wrong","Forms and contacts"];
+const LONG=PARTS.flatMap((p,k)=>[[1,p,1],...SUBS.flatMap((s,j)=>[[2,s,2],...(j===2?[[3,`First day of ${p.toLowerCase()}`,1],[3,`Every week after that`,1]]:[])])]);
+const DOCS={report:["Annual report 2026",REPORT],long:["Team handbook",LONG],none:["Letter to members",[[0,"",4]]]};
+const TXT=["The committee met four times this year. Each meeting has its minutes in Ambre, and every member can comment on them in the margin.",
+ "We compare each figure with the year before. A figure that changed by more than a tenth has a note that says why.",
+ "The person in charge keeps this part up to date. When you see a mistake, suggest a change and the next meeting reads it.",
+ "Nothing here replaces the statutes. Where the two disagree, the statutes win, and this page is corrected the same week."];
+
+const S={scr:innerWidth<700?"phone":"desk",doc:"report",place:"a",open:true,role:"edit",nums:"off",panel:true,theme:"",at:-1,hold:-1};
+for(const [k,v] of new URLSearchParams(location.search))if(k in S)S[k]=k==="open"||k==="panel"?v==="1":v;
+const CTL=[["Screen","scr",[["desk","Desktop 1440"],["lap","Laptop 1280"],["phone","Phone"]]],["Placement","place",[["a","A, a column"],["b","B, a menu"]]],["List","open",[[true,"Open"],[false,"Closed"]]],
+ ["Document","doc",[["report","Report, one long title"],["long","Long, 80 headings"],["none","No heading"]]],["Role","role",[["edit","Editor"],["view","Viewer"]]],["Numbers","nums",[["off","Off"],["on","On"]]],["Theme","theme",[["","Device"],["light","Light"],["dark","Dark"]]]];
+const $=s=>document.querySelector(s);
+
+const heads=()=>{const c=[0,0,0,0,0,0];return DOCS[S.doc][1].flatMap(([l,t])=>{if(!l)return [];c[l-1]++;c.fill(0,l);return [{l,t,n:c.slice(0,l).join(".")}];});};
+function pages(){
+  const per=S.scr==="phone"?1e9:15;let n=0,h=-1,html="",cur="";
+  DOCS[S.doc][1].forEach(([l,t,p],k)=>{
+    if(l){h++;cur+=`<h${l+1} data-h="${h}">${esc(t)}</h${l+1}>`;n++;}
+    for(let i=0;i<p;i++){cur+=`<p>${TXT[(k+i)%TXT.length]}</p>`;n++;}
+    if(n>=per){html+=`<div class="page">${cur}</div>`;cur="";n=0;}
+  });
+  return html+(cur?`<div class="page">${cur}</div>`:"");
+}
+function list(cls){
+  const hs=heads(),min=Math.min(...hs.map(h=>h.l));
+  const body=hs.length?`<ul class="hl">${hs.map((h,k)=>`<li><button data-go="${k}" tabindex="-1" class="${h.l===min?"top":""}" style="--d:${h.l-min}" title="${esc(h.t)}" aria-label="${esc(h.t)}, level ${h.l}"><span>${S.nums==="on"?h.n+" ":""}${esc(h.t)}</span></button></li>`).join("")}</ul>`
+   :`<p class="none"><b>No headings yet</b>${S.role==="edit"?"Give a line the style Heading 1, and it shows here.":"This document has no headings to list."}</p>`;
+  return `<nav class="heads ${cls}" aria-label="Headings"><div class="hh"><span>Headings${hs.length?`<small>${hs.length}</small>`:""}</span><button class="ico" data-act="close" aria-label="Close the headings">${ic("x")}</button></div>${body}</nav>`;
+}
+const W={desk:1440,lap:1280};
+/* the page keeps its printed size while the canvas is 826 px wide or more (PROSE-UI-354) */
+const docks=()=>W[S.scr]-(S.panel?284:46)-248>=826;
+function desktop(){
+  const a=S.place==="a",cls=docks()?"dock":"over",cur=heads()[S.at];
+  const btn=a?`<button class="vt" data-act="toggle" aria-pressed="${S.open}" title="Headings (Ctrl+Alt+H)">${ic("heads")}Headings</button>`
+   :`<button class="vt" data-act="toggle" aria-expanded="${S.open}" title="Headings (Ctrl+Alt+H)">${ic("heads")}<span id="sect" style="max-width:220px;overflow:hidden;text-overflow:ellipsis">${cur?esc(cur.t):"Headings"}</span></button>`;
+  return `<div class="mock" style="width:${W[S.scr]}px">
+   <div class="topbar"><span class="logo"><span class="mark"></span>Ambre ${ic("chev")}</span><span class="docname">${DOCS[S.doc][0]}</span><span class="sync">Synced</span>
+    <span class="cmdk">${ic("search")}Search for a command<span class="kbd">Ctrl+K</span></span><span class="share">${ic("share")}Share</span><span class="av">AM</span></div>
+   ${a&&S.open&&cls==="dock"?list("dock"):""}
+   <div class="content" style="grid-column:${a&&S.open&&cls==="dock"?"2":"1/3"}"><div class="canvas" id="canvas" tabindex="0" aria-label="Document">${pages()}</div>
+    ${S.role==="edit"?`<div class="tools"><span class="on">${ic("type")}</span><span>${ic("image")}</span><span>${ic("grid")}</span></div>`:""}
+    ${a&&S.open&&cls==="over"?list("over"):""}</div>
+   <div class="status">${btn}<span>2,310 words</span><span id="pg"></span><span class="mode">${ic("pen")}${S.role==="edit"?"Editing":"Viewing"}</span><span class="sp"></span>
+    <span class="vt">${ic("ruler")}Ruler</span><span class="vt" aria-pressed="true">${ic("brk")}Page breaks</span><span class="vt">${ic("pil")}Formatting marks</span><b style="color:var(--ink)">100%</b>
+    ${!a&&S.open?list("pop"):""}</div>
+   <aside class="panel${S.panel?"":" closed"}"><div class="ph">${S.panel?`<span>Caret<small>no selection</small></span>`:""}<button class="ico" data-act="panel" aria-label="${S.panel?"Collapse":"Open"} the panel">${ic("panel")}</button></div>
+    ${S.panel?`<div class="ps"><b>Style</b>Body<i></i></div><div class="ps"><b>Text</b>Font, size, colour<i></i><i></i></div><div class="ps"><b>Paragraph</b>Alignment, spacing<i></i><i></i></div>`:""}</aside>
+  </div>`;
+}
+function phone(){
+  return `<div class="phone"><div class="os"><span>9:41</span><i></i><span>5G</span></div>
+   <div class="ptop"><span class="logo"><span class="mark"></span>${ic("chev")}</span><span class="docname">${DOCS[S.doc][0]}</span><span class="ico">${ic("sliders")}</span><span class="av">AM</span></div>
+   <div class="pc"><div class="canvas" id="canvas" tabindex="0" aria-label="Document">${pages()}</div>
+    <div class="pill"><button class="hb" data-act="toggle" aria-label="Headings">${ic("heads")}</button><span class="mode">${ic("pen")}${S.role==="edit"?"Editing":"Viewing"}</span>100%</div>
+    ${S.role==="edit"?`<span class="fab">${ic("plus")}</span>`:""}
+    ${S.open?`<button class="scrim" data-act="close" aria-label="Close the headings"></button>${list("sheet")}`:""}</div></div>`;
+}
+function fit(){const m=$(".mock");if(!m)return;m.style.zoom=1;const z=Math.min(1,$("#stage").clientWidth/W[S.scr]);m.style.zoom=z;}
+function mark(center){
+  const c=$("#canvas"),top=c.getBoundingClientRect().top,hs=[...c.querySelectorAll("[data-h]")];
+  let at=-1;hs.forEach((h,k)=>{if(h.getBoundingClientRect().top-top<=60)at=k;});
+  S.at=S.hold>=0?S.hold:at;
+  document.querySelectorAll("[data-go]").forEach((b,k)=>{const on=k===S.at;b.toggleAttribute("aria-current",on);if(on)b.setAttribute("aria-current","location");b.tabIndex=on||S.at<0&&!k?0:-1;});
+  const b=$("[data-go][aria-current]"),ul=$(".hl");
+  if(b&&ul){const r=b.getBoundingClientRect(),u=ul.getBoundingClientRect();if(center||r.top<u.top||r.bottom>u.bottom)ul.scrollTop+=r.top-u.top-(u.height-r.height)/2;}
+  const s=$("#sect"),h=heads()[S.at];if(s)s.textContent=h?h.t:"Headings";
+  const ps=[...c.querySelectorAll(".page")],p=ps.filter(x=>x.getBoundingClientRect().top-top<300).length;if($("#pg"))$("#pg").textContent=`page ${Math.max(1,p)} of ${ps.length}`;
+}
+/* a heading near the end cannot reach the top: the mark stays on the one pressed until the reader scrolls */
+function go(k){
+  const c=$("#canvas"),h=c.querySelector(`[data-h="${k}"]`),z=parseFloat($(".mock")?.style.zoom||1);
+  c.scrollTop+=(h.getBoundingClientRect().top-c.getBoundingClientRect().top)/z-24;S.hold=k;
+  if(S.scr==="phone"||S.place==="b"||!docks()){S.open=false;render();}else mark();
+  $("#canvas").focus({preventScroll:true});
+}
+function render(focus){
+  const y=$("#canvas")?.scrollTop||0;
+  if(S.theme)document.documentElement.dataset.theme=S.theme;else if(S.was)delete document.documentElement.dataset.theme;S.was=S.theme;
+  $("#controls").innerHTML=CTL.map(([n,k,o])=>`<div class="ctl">${n}<div class="seg" role="group" aria-label="${n}">${o.map(([v,t],i)=>`<button data-k="${k}" data-i="${i}" aria-pressed="${S[k]===v}">${t}</button>`).join("")}</div></div>`).join("");
+  $("#stage").innerHTML=S.scr==="phone"?phone():desktop();fit();
+  const c=$("#canvas");c.scrollTop=y;mark(true);
+  for(const e of ["wheel","touchmove","pointerdown"])c.addEventListener(e,()=>S.hold=-1,{passive:true});
+  c.addEventListener("scroll",()=>mark());
+  $("#caption").textContent=S.scr==="phone"?(S.place==="b"?"B looks the same as A on a phone.":"The sheet rises over the page, as every sheet of the phone does."):S.place==="b"?"B: the status bar names the current heading and opens the list above it.":!S.open?"Closed, the list takes no room: one button in the status bar.":docks()?"The list has its own column, and the page keeps its printed width.":"No room for a column beside the page: the list floats, and closes after a press. Fold the panel and it docks.";
+  if(focus)($("[data-go][tabindex='0']")||$("[data-act=close].ico"))?.focus({preventScroll:true});
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  if(d.k){S[d.k]=CTL.find(c=>c[1]===d.k)[2][d.i][0];if(d.k==="doc"){S.hold=-1;$("#canvas").scrollTop=0;}render();$(`[data-k="${d.k}"][data-i="${d.i}"]`).focus({preventScroll:true});}
+  else if(d.go)go(+d.go);
+  else if(d.act==="toggle"){S.open=!S.open;render(S.open);}
+  else if(d.act==="close"){S.open=false;render();$("#canvas").focus({preventScroll:true});}
+  else if(d.act==="panel"){S.panel=!S.panel;render();}
+});
+document.addEventListener("keydown",e=>{
+  if(e.ctrlKey&&e.altKey&&e.key.toLowerCase()==="h"){e.preventDefault();S.open=!S.open;render(S.open);return;}
+  if(e.key==="Escape"&&S.open){S.open=false;render();$("#canvas").focus({preventScroll:true});return;}
+  const b=e.target.closest?.("[data-go]");if(!b)return;
+  const all=[...document.querySelectorAll("[data-go]")],k=all.indexOf(b),to={ArrowDown:k+1,ArrowUp:k-1,Home:0,End:all.length-1}[e.key];
+  if(to!==undefined){e.preventDefault();all[to]?.focus();}
+});
+addEventListener("resize",fit);
+render();
+}
+</script>
+</body>
+</html>
