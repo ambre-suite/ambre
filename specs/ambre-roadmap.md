@@ -244,6 +244,9 @@ row reads `V1`.
 | `[ ]` A browser extension checks the served client | V1 | a relay can serve a changed page to one chosen user, and no check outside the origin finds it (`ZK-040`, audit `AI-01`). Done when an extension compares each served file with the release manifest and refuses a file the manifest does not name |
 | `[ ]` The key transparency log | V1 | a contact's key is checked by a fingerprint read aloud, which a real-time voice clone defeats, and no log binds an identity to its post-quantum keys (audit `AI-03`). Done when each identity and each change of its keys enters a log that each client checks, and the rows binding it read `verified` |
 | `[ ]` An account rotates its keys | V1 | every key of an account derives from its Master Seed, for good, so a key that leaks or a seed that a guess opens stays valid for ever, and a static KEM key gives no forward secrecy to the wraps it receives (audit `R-07`). Done when an account draws a new seed and new keys, the old identity signs the new one in the log, each document re-wraps its key for the new KEM key, and a row binding it reads `verified` |
+| `[ ]` Write-only inboxes | V1 | a program posts into a document through an asymmetric inbox it cannot read, and a member client merges each post once |
+| `[ ]` A machine inbox seals under X-Wing | V1 | the inbox as designed seals each post to a static X25519 key, and the relay stores the posts, so a quantum computer opens them (`MACH-017`, audit `R-06`). Comes with `Write-only inboxes`. Done when a post seals under an X-Wing encapsulation and a machine identity carries a composite signature |
+| `[ ]` Addressed machines | V1 | a program reads only the envelopes a user addresses to it, under a key derived from the document key, and answers through the inbox |
 
 ### Foundations: platform and architecture
 
@@ -501,6 +504,7 @@ row reads `V1`.
 | `[ ]` A message is sent later | V1 | a member writes at night and wants the message read in the morning. The draft leaves at the hour set, and the story rules who sends it when every device is off, since the relay holds no key. Done when a row binding each reads `verified` |
 | `[ ]` A reminder on a message | V1 | a member asks to see a message again at an hour, on every device, and nobody else learns it. Done when a row binding each reads `verified` |
 | `[ ]` Groups of users in a space | V1 | a mention names one member or the whole channel. An admin names a group, such as `@design`, and a mention of it notifies its members alone. Done when a row binding each reads `verified` |
+| `[ ]` Slash commands and message buttons | V1 | a member types `/deploy staging` or presses a button of a message, and the program it names reads that request alone, never the channel. Its answer comes back through the inbox. Needs `Write-only inboxes` and `Addressed machines` first. Done when `MURMURE-389` to `MURMURE-395` read `verified` |
 
 ### Import and export
 
@@ -571,12 +575,9 @@ row reads `V1`.
 | :--- | :--- |
 | `[ ]` Split-secret organization recovery | the escrow has a release path and no deposit path, and the quorum is clamped to one so the register advertises no guarantee the relay cannot keep. Threshold reconstruction, and a deposit, are what make the clamp liftable |
 | `[ ]` An escrow deposit seals under X-Wing | the escrow as designed seals a Master Seed to a 32-byte X25519 key of the organization, so a quantum computer recovers the seed and every key it derives (audit `PQ-02`). Comes with `Split-secret organization recovery`. Done when a deposit seals under X-Wing, the key column of the organization holds an X-Wing key, and the shares split its decapsulation seed |
-| `[ ]` Murmure bots and webhooks | bots holding their own keys, slash commands and interactive messages |
+| `[ ]` Murmure bots and webhooks | bots that read a whole channel as members, with their own keys. Needs `Machine members` first |
 | `[ ]` Cross-app rich paste | a paste from one app into another keeps its structure instead of falling back to plain text |
 | `[ ]` Machine members | a program joins a document as a member, marked as a machine, with its declared host, and its removal rotates the key |
-| `[ ]` Write-only inboxes | a program posts into a document through an asymmetric inbox it cannot read, and a member client merges each post once |
-| `[ ]` Addressed machines | a program reads only the envelopes a user addresses to it, under a key derived from the document key, and answers through the inbox |
-| `[ ]` A machine inbox seals under X-Wing | the inbox as designed seals each post to a static X25519 key, and the relay stores the posts, so a quantum computer opens them (`MACH-017`, audit `R-06`). Comes with `Write-only inboxes`. Done when a post seals under an X-Wing encapsulation and a machine identity carries a composite signature |
 | `[ ]` Document macros | a user saves a signed macro in a document, approves each version, and runs it as one undoable change |
 | `[ ]` Macro triggers | a macro runs after a kind of local edit, in the editing client only |
 | `[ ]` Macro network access | a macro calls a domain its user approved, held by the browser's content policy |

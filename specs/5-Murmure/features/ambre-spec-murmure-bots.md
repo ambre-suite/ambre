@@ -16,25 +16,25 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MURMURE-387` | `OBS` | A message a machine wrote MUST show the machine badge and its declared host beside its name. | this spec section 3; `MACH-003`, `MACH-004` | not built | unbuilt -- lands with the `Murmure bots and webhooks` Story (`ambre-roadmap.md` post-V1) | unimplemented |
+| `MURMURE-387` | `OBS` | A message a machine wrote MUST show the machine badge and its declared host beside its name. | this spec section 3; `MACH-003`, `MACH-004` | not built | unbuilt -- lands with the `Inbound webhooks` Story (`ambre-roadmap.md` V1) | unimplemented |
 | `MURMURE-388` | `INV` | A bot MUST reach a channel through one class of `ambre-spec-machine-access.md`, invited like a guest. | this spec section 3; `MACH-001` | not built | unbuilt -- lands with the `Murmure bots and webhooks` Story (`ambre-roadmap.md` post-V1) | unimplemented |
-| `MURMURE-389` | `INV` | The slash commands of a bot MUST be listed in the `commands` map of the channel `meta` document, written by the member who added it. | this spec section 3; `ambre-spec-murmure-schema.md section 3` | not built | unbuilt -- lands with the `Murmure bots and webhooks` Story (`ambre-roadmap.md` post-V1) | unimplemented |
+| `MURMURE-389` | `INV` | The slash commands of a bot MUST be listed in the `commands` map of the channel `meta` document, written by the member who added it. | this spec section 3; `ambre-spec-murmure-schema.md section 3` | not built | unbuilt -- lands with the `Slash commands and message buttons` Story (`ambre-roadmap.md` V1) | unimplemented |
 
 ### 1.2 Run a slash command
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MURMURE-390` | `POST` | A slash command MUST be completed on the client, from the `commands` map, and sent as an envelope addressed to its bot. | this spec section 3; `MACH-027` | not built | unbuilt -- lands with the `Murmure bots and webhooks` Story (`ambre-roadmap.md` post-V1) | unimplemented |
-| `MURMURE-391` | `POST` | The answer of a bot MUST reach the channel as a message it signs, or as a post a member merges. | this spec section 3; `MACH-024` | not built | unbuilt -- lands with the `Murmure bots and webhooks` Story (`ambre-roadmap.md` post-V1) | unimplemented |
-| `MURMURE-392` | `FRAME` | Running a slash command MUST NOT show its text to the other members. | this spec section 3; `MACH-008` | not built | unbuilt -- lands with the `Murmure bots and webhooks` Story (`ambre-roadmap.md` post-V1) | unimplemented |
+| `MURMURE-390` | `POST` | A slash command MUST be completed on the client, from the `commands` map, and sent as an envelope addressed to its bot. | this spec section 3; `MACH-027` | not built | unbuilt -- lands with the `Slash commands and message buttons` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `MURMURE-391` | `POST` | The answer of a bot MUST reach the channel as a message it signs, or as a post a member merges. | this spec section 3; `MACH-024` | not built | unbuilt -- lands with the `Slash commands and message buttons` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `MURMURE-392` | `FRAME` | Running a slash command MUST NOT show its text to the other members. | this spec section 3; `MACH-008` | not built | unbuilt -- lands with the `Slash commands and message buttons` Story (`ambre-roadmap.md` V1) | unimplemented |
 
 ### 1.3 Answer an interactive message
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MURMURE-393` | `POST` | A click on an action of a bot message MUST send an envelope addressed to that bot, naming the action. | this spec section 3; `MACH-027` | not built | unbuilt -- lands with the `Murmure bots and webhooks` Story (`ambre-roadmap.md` post-V1) | unimplemented |
-| `MURMURE-394` | `FAIL` | Given an action whose bot has left the channel, the client MUST disable it. | this spec section 3 | not built | unbuilt -- lands with the `Murmure bots and webhooks` Story (`ambre-roadmap.md` post-V1) | unimplemented |
-| `MURMURE-395` | `FRAME` | Clicking an action MUST NOT change the message that carries it. | this spec section 3 | not built | unbuilt -- lands with the `Murmure bots and webhooks` Story (`ambre-roadmap.md` post-V1) | unimplemented |
+| `MURMURE-393` | `POST` | A click on an action of a bot message MUST send an envelope addressed to that bot, naming the action. | this spec section 3; `MACH-027` | not built | unbuilt -- lands with the `Slash commands and message buttons` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `MURMURE-394` | `FAIL` | Given an action whose bot has left the channel, the client MUST disable it. | this spec section 3 | not built | unbuilt -- lands with the `Slash commands and message buttons` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `MURMURE-395` | `FRAME` | Clicking an action MUST NOT change the message that carries it. | this spec section 3 | not built | unbuilt -- lands with the `Slash commands and message buttons` Story (`ambre-roadmap.md` V1) | unimplemented |
 
 ### 1.4 Receive a webhook
 
