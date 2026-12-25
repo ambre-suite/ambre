@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**7011 rows: 6630 shipped, of which 18 loose. 381 unbuilt.**
+**7012 rows: 6631 shipped, of which 18 loose. 381 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2545 | 806 | 1099 | 1396 | 766 | 6612 |
+| `verified` | 2545 | 807 | 1099 | 1396 | 766 | 6613 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 18 |  |  |  |  | 18 |
 | `unimplemented` | 134 | 47 | 34 | 17 | 149 | 381 |
@@ -108,7 +108,7 @@
 | `ambre-spec-trame-number-formats.md` | 23 | 22 | 22 |  | 1 |
 | `ambre-spec-trame-pdf-export.md` | 22 | 22 | 22 |  |  |
 | `ambre-spec-trame-resize.md` | 24 | 24 | 24 |  |  |
-| `ambre-spec-trame-rows-and-columns.md` | 48 | 48 | 48 |  |  |
+| `ambre-spec-trame-rows-and-columns.md` | 49 | 49 | 49 |  |  |
 | `ambre-spec-trame-selection.md` | 19 | 18 | 18 |  | 1 |
 | `ambre-spec-trame-shared-filter.md` | 50 | 46 | 46 |  | 4 |
 | `ambre-spec-trame-sheets.md` | 32 | 31 | 31 |  | 1 |
@@ -376,7 +376,7 @@
 | `ambre-spec-trame-number-formats.md` | TRAME-102..110,157..158,223,237..238,329..333,336..338,379 |
 | `ambre-spec-trame-pdf-export.md` | TRAME-IO-021..023,031,072..079,083..087,099..100,108,129..130 |
 | `ambre-spec-trame-resize.md` | TRAME-UI-036..042,126..128,181,196..197,229..232,263..265,272..275 |
-| `ambre-spec-trame-rows-and-columns.md` | TRAME-080..091,170..177,261..269,273..274,276..280,296..297,303..305,307..308,374..378 |
+| `ambre-spec-trame-rows-and-columns.md` | TRAME-080..091,170..177,261..269,273..274,276..280,296..297,303..305,307..308,374..378,381 |
 | `ambre-spec-trame-schema.md` | TRAME-003,010,016,025,221..222,242,270..272,275,302,306,309..312,324..325,328,334..335,339..340,351..356,362..365,371..372 |
 | `ambre-spec-trame-selection.md` | TRAME-UI-019,030..035,129..132,182,210,212..213,217..220 |
 | `ambre-spec-trame-shared-filter.md` | TRAME-256..257; TRAME-FEAT-002..009,014..016,025..027,029..046,087..092,097..099; TRAME-UI-008,154,173,238,241,244..245 |

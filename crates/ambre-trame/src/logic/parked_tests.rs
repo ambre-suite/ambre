@@ -16,6 +16,7 @@ use ambre_core::index::Pos;
 use proptest::prelude::*;
 
 use super::TrameState;
+use super::remote_tests::unplaced;
 use super::structural::StructuralPath;
 use super::structural_tests::{
     COLS, PEER, ROWS, Step, commands, engine, same_values, seeded, step, stored, write,
@@ -194,9 +195,31 @@ fn a_parked_block_of_five_hundred_rows_holds_its_bytecode() {
 #[derive(Debug, Clone)]
 enum Parking {
     Local(Step),
-    PeerDeletesRow { at: u32 },
-    PeerDeletesColumn { at: u32 },
-    PeerMovesRow { from: u32, to: u32 },
+    PeerDeletesRow {
+        at: u32,
+    },
+    PeerDeletesColumn {
+        at: u32,
+    },
+    PeerMovesRow {
+        from: u32,
+        to: u32,
+    },
+    DeleteColumns {
+        from: u32,
+        to: u32,
+    },
+    PeerDeletesRows {
+        from: u32,
+        to: u32,
+    },
+    PeerDeletesColumns {
+        from: u32,
+        to: u32,
+    },
+    PeerUndoes,
+    /// Show the other sheet of the workbook.
+    Switch,
 }
 
 fn parking() -> impl Strategy<Value = Parking> {
@@ -211,7 +234,72 @@ fn parking() -> impl Strategy<Value = Parking> {
     ]
 }
 
-/// The peer's command of one step, or `None` for a step of this peer.
+/// The steps of [`parking`], the block deletes of columns, those of a peer,
+/// its undo, and a change of the sheet on screen.
+fn wide_parking() -> impl Strategy<Value = Parking> {
+    let span = |n: u32| (0..n, 0..n).prop_map(|(a, b)| (a.min(b), a.max(b)));
+    prop_oneof![
+        12 => parking(),
+        2 => span(COLS).prop_map(|(from, to)| Parking::DeleteColumns { from, to }),
+        2 => span(ROWS).prop_map(|(from, to)| Parking::PeerDeletesRows { from, to }),
+        1 => span(COLS).prop_map(|(from, to)| Parking::PeerDeletesColumns { from, to }),
+        2 => Just(Parking::PeerUndoes),
+        1 => Just(Parking::Switch),
+    ]
+}
+
+/// The commands that delete the lines `from..=to` of one axis as one block.
+fn delete_block(from: u32, to: u32, delete: TrameCommand) -> Vec<TrameCommand> {
+    let mut select = commands(&Step::DeleteRows { from, to });
+    select.truncate(1);
+    if matches!(delete, TrameCommand::DeleteSelectedCols) {
+        select = vec![TrameCommand::SetActiveCell {
+            row: Pos::<Row>::ZERO,
+            col: Pos::<Col>::new(to),
+            corner_row: Pos::<Row>::ZERO,
+            corner_col: Pos::<Col>::new(from),
+            extra: Vec::new(),
+            kind: crate::SelectionKind::Cells,
+        }];
+    }
+    select.push(delete);
+    select
+}
+
+/// The peer's commands of one step, none for a step of this peer.
+fn peer_commands(step: &Parking) -> Vec<TrameCommand> {
+    match step {
+        Parking::PeerDeletesRows { from, to } => {
+            delete_block(*from, *to, TrameCommand::DeleteSelectedRows)
+        }
+        Parking::PeerDeletesColumns { from, to } => {
+            delete_block(*from, *to, TrameCommand::DeleteSelectedCols)
+        }
+        Parking::PeerUndoes => vec![TrameCommand::Undo],
+        Parking::Local(Step::Remote { row, col, text }) => vec![write(*row, *col, text)],
+        other => peer_command(other).into_iter().collect(),
+    }
+}
+
+/// The commands of one step of this peer, none for a step of the other.
+fn local_commands(st: &TrameState, step: &Parking) -> Vec<TrameCommand> {
+    match step {
+        Parking::Local(local) => commands(local),
+        Parking::DeleteColumns { from, to } => {
+            delete_block(*from, *to, TrameCommand::DeleteSelectedCols)
+        }
+        Parking::Switch => st
+            .sheet_order_ids()
+            .into_iter()
+            .find(|id| *id != st.active_sheet)
+            .map(|sheet_id| TrameCommand::ActivateSheet { sheet_id })
+            .into_iter()
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// The peer's command of one step that moves or deletes one line.
 fn peer_command(step: &Parking) -> Option<TrameCommand> {
     match step {
         Parking::PeerDeletesRow { at } => Some(TrameCommand::DeleteRow {
@@ -224,7 +312,145 @@ fn peer_command(step: &Parking) -> Option<TrameCommand> {
             from: Pos::<Row>::new(*from),
             to: Pos::<Row>::new(*to),
         }),
-        Parking::Local(_) => None,
+        _ => None,
+    }
+}
+
+/// Run `program` on the carried state and on the reference model, and hold
+/// the two equal after each step: the stored text, the engine, each value and
+/// the formulas that place on no cell.
+fn hold_equal(program: &[Parking]) -> Result<(), TestCaseError> {
+    let mut carried = seeded(StructuralPath::Carry);
+    let mut rebuilt = seeded(StructuralPath::Reseed);
+    let mut peer = TrameState::with_peer(ambre_core::PeerId::new(PEER + 1));
+    for step in program {
+        let commands = peer_commands(step);
+        if !commands.is_empty() {
+            peer.import_snapshot(&carried.export_snapshot())
+                .expect("a snapshot this build wrote reads back");
+        }
+        for command in commands {
+            if let Some(delta) = peer.handle_command(command).update {
+                carried.apply_remote(&delta);
+                rebuilt.apply_remote(&delta);
+            }
+        }
+        for command in local_commands(&carried, step) {
+            carried.handle_command(command.clone());
+            rebuilt.handle_command(command);
+        }
+        prop_assert_eq!(
+            stored(&carried),
+            stored(&rebuilt),
+            "the text differs after {:?}",
+            step
+        );
+        prop_assert_eq!(
+            engine(&carried),
+            engine(&rebuilt),
+            "the engine differs after {:?}",
+            step
+        );
+        let same = same_values(&carried, &rebuilt);
+        prop_assert!(same.is_ok(), "a value differs after {:?}: {:?}", step, same);
+        prop_assert_eq!(
+            unplaced(&carried),
+            unplaced(&rebuilt),
+            "the unplaced formulas differ after {:?}",
+            step
+        );
+    }
+    Ok(())
+}
+
+/// A block delete done again over a row a peer removed (`TRAME-381`). The
+/// formula redone under the row is no orphan while the register holds it, so
+/// the next delete leaves its text. The undo of the block makes it one again,
+/// and each later delete reads it.
+#[test]
+fn a_block_delete_redone_over_a_removed_row_keeps_its_formula() {
+    let rows = |from, to| Parking::Local(Step::DeleteRows { from, to });
+    let (undo, redo) = (Parking::Local(Step::Undo), Parking::Local(Step::Redo));
+    let again = [
+        rows(3, 3),
+        undo.clone(),
+        undo.clone(),
+        Parking::PeerDeletesRow { at: 3 },
+        redo.clone(),
+        redo,
+    ];
+    let mut kept = again.to_vec();
+    kept.push(rows(0, 0));
+    hold_equal(&kept).unwrap();
+    let mut orphaned = again.to_vec();
+    orphaned.extend([undo, rows(0, 0)]);
+    hold_equal(&orphaned).unwrap();
+}
+
+/// The same over a column (`TRAME-381`).
+#[test]
+fn a_block_delete_redone_over_a_removed_column_keeps_its_formula() {
+    let columns = |from, to| Parking::DeleteColumns { from, to };
+    let (undo, redo) = (Parking::Local(Step::Undo), Parking::Local(Step::Redo));
+    let again = [
+        columns(1, 1),
+        undo.clone(),
+        undo.clone(),
+        Parking::PeerDeletesColumn { at: 1 },
+        redo.clone(),
+        redo,
+    ];
+    let mut kept = again.to_vec();
+    kept.push(columns(0, 0));
+    hold_equal(&kept).unwrap();
+    let mut orphaned = again.to_vec();
+    orphaned.extend([undo, columns(0, 0)]);
+    hold_equal(&orphaned).unwrap();
+}
+
+/// The same as three people see it (`TRAME-381`). One pastes a block, deletes
+/// its last row and takes both back. A second deletes that row, and the first
+/// does both again. A third deletes the first row. Once the first two undo
+/// their delete, the row shows again with its formula, on every screen.
+#[test]
+fn a_formula_held_under_a_removed_row_shows_again_for_everyone() {
+    let mut first = seeded(StructuralPath::Carry);
+    delete_rows(&mut first, 3, 3);
+    first.handle_command(TrameCommand::Undo);
+    first.handle_command(TrameCommand::Undo);
+    let shared = first.export_snapshot();
+    let mut members = vec![first];
+    for n in 1..3 {
+        let mut member = TrameState::with_peer(ambre_core::PeerId::new(PEER + n));
+        member
+            .import_snapshot(&shared)
+            .expect("a snapshot this build wrote reads back");
+        members.push(member);
+    }
+    let mut act = |who: usize, command: TrameCommand| {
+        if let Some(delta) = members[who].handle_command(command).update {
+            for (i, member) in members.iter_mut().enumerate() {
+                if i != who {
+                    member.apply_remote(&delta);
+                }
+            }
+        }
+    };
+    act(
+        1,
+        TrameCommand::DeleteRow {
+            at: Pos::<Row>::new(3),
+        },
+    );
+    act(0, TrameCommand::Redo);
+    act(0, TrameCommand::Redo);
+    for command in commands(&Step::DeleteRows { from: 0, to: 0 }) {
+        act(2, command);
+    }
+    act(1, TrameCommand::Undo);
+    act(0, TrameCommand::Undo);
+    for member in &members {
+        assert_eq!(column_b(member, 3), ["4", "6", "8"]);
     }
 }
 
@@ -237,36 +463,13 @@ proptest! {
     /// move lines while a delete of this peer stands parked.
     #[test]
     fn a_reused_bytecode_equals_a_fresh_compile(program in proptest::collection::vec(parking(), 1..12)) {
-        let mut carried = seeded(StructuralPath::Carry);
-        let mut rebuilt = seeded(StructuralPath::Reseed);
-        let mut peer = TrameState::with_peer(ambre_core::PeerId::new(PEER + 1));
-        for step in &program {
-            if let Some(command) = peer_command(step) {
-                peer.import_snapshot(&carried.export_snapshot())
-                    .expect("a snapshot this build wrote reads back");
-                if let Some(delta) = peer.handle_command(command).update {
-                    carried.apply_remote(&delta);
-                    rebuilt.apply_remote(&delta);
-                }
-            }
-            if let Parking::Local(local) = step {
-                if let Step::Remote { row, col, text } = local {
-                    peer.import_snapshot(&carried.export_snapshot())
-                        .expect("a snapshot this build wrote reads back");
-                    if let Some(delta) = peer.handle_command(write(*row, *col, text)).update {
-                        carried.apply_remote(&delta);
-                        rebuilt.apply_remote(&delta);
-                    }
-                }
-                for command in commands(local) {
-                    carried.handle_command(command.clone());
-                    rebuilt.handle_command(command);
-                }
-            }
-            prop_assert_eq!(stored(&carried), stored(&rebuilt), "the text differs after {:?}", step);
-            prop_assert_eq!(engine(&carried), engine(&rebuilt), "the engine differs after {:?}", step);
-            let same = same_values(&carried, &rebuilt);
-            prop_assert!(same.is_ok(), "a value differs after {:?}: {:?}", step, same);
-        }
+        hold_equal(&program)?;
+    }
+
+    /// The same with block deletes of columns, those of a peer and its undos,
+    /// and changes of sheet (`TRAME-381`).
+    #[test]
+    fn a_hidden_block_redone_or_undone_equals_a_fresh_compile(program in proptest::collection::vec(wide_parking(), 1..14)) {
+        hold_equal(&program)?;
     }
 }

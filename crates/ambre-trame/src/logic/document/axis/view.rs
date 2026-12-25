@@ -152,6 +152,10 @@ impl<L: Axis> AxisView<L> {
     /// Drop the register `key`, and show again each element no other
     /// register names, with no read of the list (`TRAME-303`). Returns the
     /// lines that came back, and `None` for a key the view does not hold.
+    ///
+    /// An element the list lost while the register named it comes back
+    /// nowhere: no register holds its cells any more, so it counts as removed
+    /// (`TRAME-381`).
     fn unconceal(&mut self, key: &HidingKey) -> Option<AxisChange<L>> {
         let elements = self.registers.remove(key)?;
         let mut back: HashSet<ElementId> = HashSet::default();
@@ -175,7 +179,9 @@ impl<L: Axis> AxisView<L> {
                 back.contains(&e.id) && (self.at.contains_key(&e.uid) || !uids.insert(e.uid))
             })
         {
-            return Some(self.recompute());
+            let mut change = self.recompute();
+            change.removed = self.lost(&elements, &back);
+            return Some(change);
         }
         let mut change = AxisChange::untouched();
         // One walk of the slots: each element no register names is a line,
@@ -201,7 +207,17 @@ impl<L: Axis> AxisView<L> {
             self.renumber_from(first);
         }
         change.first = first;
+        change.removed = self.lost(&elements, &back);
         Some(change)
+    }
+
+    /// The elements of `named` that `back` holds and the list does not.
+    fn lost(&self, named: &[Element], back: &HashSet<ElementId>) -> Vec<Element> {
+        named
+            .iter()
+            .filter(|e| back.contains(&e.id) && !self.owner.contains_key(&e.id))
+            .copied()
+            .collect()
     }
 
     /// The view built again from its elements and its registers, and the

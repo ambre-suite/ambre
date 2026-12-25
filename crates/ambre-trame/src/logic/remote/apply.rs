@@ -653,11 +653,14 @@ impl TrameState {
             let map = self
                 .doc
                 .get_map(SheetContainer::of(SheetRoot::Cells, active).as_str());
-            // A line back on its element places its keys again.
+            // A line back on its element places its keys again, and a register
+            // that names a removed element holds them (`TRAME-381`).
             if let Some(keys) = self.unplaced.get(active) {
                 placed.extend(
                     keys.iter()
-                        .filter(|key| key.place_in(&self.index).is_some())
+                        .filter(|key| {
+                            key.place_in(&self.index).is_some() || key.is_concealed_in(&self.index)
+                        })
                         .map(|key| (active.clone(), key.clone())),
                 );
             }
@@ -666,9 +669,12 @@ impl TrameState {
             // key the batch names was read above, and is not read again.
             let named = imported.cells.get(active);
             orphaned.extend(
-                left_under(change, &self.index)
+                left_under(change, &line_cells::read(&self.lines), active)
                     .into_iter()
                     .filter(|key| !named.is_some_and(|keys| keys.contains(key)))
+                    .filter(|key| {
+                        key.place_in(&self.index).is_none() && !key.is_concealed_in(&self.index)
+                    })
                     .filter(|key| {
                         map.get(key.as_str())
                             .is_some_and(|value| is_formula(&value.get_deep_value()))

@@ -1,13 +1,13 @@
 //! The cells of the active sheet a remote batch moved, removed or added, read
 //! from the layout change of the batch (`TRAME-282`).
 
-use crate::logic::document::{AxisChange, CellKey, Element, LayoutChange};
+use crate::logic::document::{AxisChange, CellKey, LayoutChange};
 use crate::logic::formula::ACTIVE_SHEET;
 use crate::logic::formula::text::{CellText, StoredForm};
 use crate::logic::hash::HashSet;
-use crate::logic::line_cells::{self};
+use crate::logic::line_cells::{self, LineCells};
 use crate::logic::*;
-use ambre_core::index::{Axis, Len};
+use ambre_core::index::{Axis as IndexAxis, Len};
 
 /// The cells a layout change moved. A row edit moves the rows from the first
 /// one it reached to the last row of the longer layout. It moves them across
@@ -15,7 +15,7 @@ use ambre_core::index::{Axis, Len};
 /// way. A cell past both layouts is empty before and after.
 pub(super) fn moved_cells(change: &LayoutChange, index: &SheetIndex) -> Vec<CellRect> {
     // The longer of the two layouts of one axis.
-    fn longest<L: Axis>(now: Len<L>, axis: &AxisChange<L>) -> Len<L> {
+    fn longest<L: IndexAxis>(now: Len<L>, axis: &AxisChange<L>) -> Len<L> {
         now.max(now.saturating_sub(Len::<L>::of(axis.added.len())) + Len::<L>::of(axis.gone.len()))
     }
     let (Some(last_row), Some(last_col)) = (
@@ -55,7 +55,7 @@ pub(super) enum BatchLayout {
 /// That axis held what `index` shows, less what the batch added, plus what it
 /// removed.
 pub(super) fn gone_cells(change: &LayoutChange, index: &SheetIndex) -> HashSet<CellId> {
-    fn before<L: Axis>(now: &[Uid], axis: &AxisChange<L>) -> Vec<Uid> {
+    fn before<L: IndexAxis>(now: &[Uid], axis: &AxisChange<L>) -> Vec<Uid> {
         let added: HashSet<&Uid> = axis.added.iter().collect();
         now.iter()
             .filter(|uid| !added.contains(uid))
@@ -163,35 +163,15 @@ pub(super) fn restored_texts(
     cells
 }
 
-/// The keys a cell under an element `change` removed may sit under. Each
-/// removed element of one axis meets each element of the other, live or
-/// removed by the same batch.
-pub(super) fn left_under(change: &LayoutChange, index: &SheetIndex) -> Vec<CellKey> {
-    let mut keys = Vec::new();
-    // Each side is listed only when the other axis lost an element. A list
-    // of every row costs one read per row of the sheet.
-    if !change.rows.removed.is_empty() {
-        let cols: Vec<Element> = index
-            .cols()
-            .lines()
-            .iter_enumerated()
-            .flat_map(|(pos, _)| index.cols().elements_at(pos))
-            .chain(change.cols.removed.iter().copied())
-            .collect();
-        for &row in &change.rows.removed {
-            keys.extend(cols.iter().map(|&col| CellKey::of(row, col)));
-        }
-    }
-    if !change.cols.removed.is_empty() {
-        let rows = index
-            .rows()
-            .lines()
-            .iter_enumerated()
-            .flat_map(|(pos, _)| index.rows().elements_at(pos));
-        for row in rows {
-            keys.extend(change.cols.removed.iter().map(|&col| CellKey::of(row, col)));
-        }
-    }
+/// The keys `sheet` holds under an element `change` removed, from the index by
+/// line. The other half of a key may be hidden, or gone long before.
+pub(super) fn left_under(
+    change: &LayoutChange,
+    lines: &LineCells,
+    sheet: &Id<Sheet>,
+) -> Vec<CellKey> {
+    let mut keys = lines.keys_on(SheetRoot::Cells, sheet, Axis::Row, &change.rows.removed);
+    keys.extend(lines.keys_on(SheetRoot::Cells, sheet, Axis::Col, &change.cols.removed));
     keys
 }
 

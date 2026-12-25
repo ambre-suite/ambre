@@ -5,3 +5,4 @@
 # It is recommended to check this file in to source control so that
 # everyone who runs the test benefits from these saved cases.
 cc e58a3119dc00d35bac646c9bd1b0418fa3f30a47d159a2a5c0101e7ac2fde60e # shrinks to program = [Local(Undo), PeerDeletesColumn { at: 1 }, Local(Redo), Local(DeleteRows { from: 0, to: 0 })]
+cc a7fe832f99b42b1217cf50d195dcc4d5d8f00349f288da5b171b7debcee36c8b # shrinks to program = [Local(DeleteRows { from: 3, to: 3 }), Local(Undo), Local(Undo), PeerDeletesRow { at: 3 }, Local(Redo), Local(Redo), Local(DeleteRows { from: 0, to: 0 })]
