@@ -45,6 +45,28 @@ fn the_fit_chord_reaches_the_view() {
     assert_eq!(h.format.get_untracked(), Some(FIT_WINDOW));
 }
 
+/// `PROSE-UI-537`: the two chords of the format copy, the panel and the
+/// palette leave one id for the view. From a chrome field, each chord is
+/// taken from the browser and does nothing.
+#[wasm_bindgen_test]
+fn the_chords_of_the_format_copy_reach_the_view_from_the_page_alone() {
+    use ambre_prose::ui::commands::{COPY_FORMAT, PASTE_FORMAT};
+    for id in [COPY_FORMAT, PASTE_FORMAT] {
+        for (target, left) in [(KeyTarget::Canvas, Some(id)), (KeyTarget::TextField, None)] {
+            let h = handler();
+            let route = h.on_key(id, target);
+            assert!(
+                matches!(route, KeyRoute::Run(ref a) if a.is_empty()),
+                "{target:?}"
+            );
+            assert_eq!(h.format.get_untracked(), left, "{target:?}");
+        }
+        let h = handler();
+        assert!(h.on_command(id).is_empty());
+        assert_eq!(h.format.get_untracked(), Some(id));
+    }
+}
+
 /// `CHROME-278`: the zoom menu of the page offers Fit to window, then the
 /// zoom to the selection while text is selected. The palette lands the zoom
 /// to the selection where its row leaves the id.

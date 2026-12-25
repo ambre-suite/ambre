@@ -427,6 +427,107 @@ async fn a_chord_and_its_control_toggle_one_mark() {
     assert_eq!(text.trim(), "Make this bold", "{text}");
 }
 
+/// `PROSE-UI-533`, `PROSE-UI-535`: a press on Copy formatting over a bold
+/// word turns the pointer over the page to the copy cursor. A drag over the
+/// start of the line then bolds it, and the pointer goes back to the text
+/// cursor. One undo takes the format back.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build and chromedriver; run just test-browser"
+)]
+async fn a_format_copied_from_the_bar_lands_on_the_next_drag() {
+    let page = Page::new_document("prose").await;
+    write(&page, "Make this bold").await;
+    wait_counted(&page, "14 characters").await;
+    let mut keys = vec![json!({ "type": "keyDown", "value": SHIFT })];
+    for _ in 0..4 {
+        keys.push(json!({ "type": "keyDown", "value": LEFT }));
+        keys.push(json!({ "type": "keyUp", "value": LEFT }));
+    }
+    keys.push(json!({ "type": "keyUp", "value": SHIFT }));
+    page.browser
+        .perform(json!([{ "type": "key", "id": "keyboard", "actions": keys }]))
+        .await;
+    wait_pressed(&page, "Bold", "false").await;
+    chord(&page, &[CONTROL], "b").await;
+    wait_pressed(&page, "Bold", "true").await;
+
+    // The bar stands centred over the word, on the line the drag takes.
+    let bar = page
+        .browser
+        .script(
+            "const bar = document.querySelector('.ambre-format-bar'); \
+             const r = bar.getBoundingClientRect(); \
+             bar.querySelector('[aria-label=\"Copy formatting\"]').click(); \
+             return [r.left + r.width / 2, r.bottom];",
+            json!([]),
+        )
+        .await;
+    let of = |i: usize| {
+        bar.get(i)
+            .and_then(Value::as_f64)
+            .expect("the place of the bar")
+    };
+    let (word, line) = (of(0), of(1) + 18.0);
+    wait_pressed(&page, "Copy formatting", "true").await;
+    wait_cursor(&page, "copy").await;
+
+    page.browser
+        .perform(json!([drag((word - 130.0, line), (word - 50.0, line), 4)]))
+        .await;
+    wait_cursor(&page, "text").await;
+    let text = export_markdown(&page).await;
+    assert!(text.trim().starts_with("**Make"), "{text}");
+
+    page.focus_canvas().await;
+    chord(&page, &[CONTROL], "z").await;
+    let text = wait_markdown(&page, &["Make this **bold**"]).await;
+    assert_eq!(text.trim(), "Make this **bold**", "{text}");
+}
+
+/// `PROSE-UI-539`: the letter a Polish keyboard types with `AltGr+C` reaches
+/// the document, and the copy of a format does not start. The press is the one
+/// Windows reports: `Ctrl`, `Alt` and `AltGraph`. A browser on Linux types
+/// nothing under `Ctrl`, even in a plain text area. So the script types the
+/// letter as Windows would, and only if no listener of the page took the key.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build and chromedriver; run just test-browser"
+)]
+async fn a_letter_typed_with_altgr_reaches_the_document() {
+    let page = Page::new_document("prose").await;
+    write(&page, "by").await;
+    wait_counted(&page, "2 characters").await;
+    let typed = page
+        .browser
+        .script(
+            "const press = new KeyboardEvent('keydown', { key: '\\u0107', code: 'KeyC', \
+             ctrlKey: true, altKey: true, modifierAltGraph: true, bubbles: true, \
+             cancelable: true }); \
+             return document.activeElement.dispatchEvent(press) \
+             && document.execCommand('insertText', false, '\\u0107');",
+            json!([]),
+        )
+        .await;
+    assert_eq!(typed, json!(true), "a listener took the key");
+    let text = wait_markdown(&page, &["by\u{107}"]).await;
+    assert_eq!(text.trim(), "by\u{107}", "{text}");
+    wait_cursor(&page, "text").await;
+}
+
+/// Waits until the page shows `cursor` under the pointer.
+async fn wait_cursor(page: &Page, cursor: &str) {
+    page.browser
+        .wait_for(
+            &format!("the {cursor} cursor"),
+            &format!("return document.getElementById('ambre-canvas').style.cursor === '{cursor}';"),
+            STEP,
+        )
+        .await;
+}
+
 /// `PROSE-UI-280`: a highlight picked in the panel over a selected word
 /// reaches the screen. The pixels left of the caret, which sits at the
 /// end of the word, turn green once the selection collapses.

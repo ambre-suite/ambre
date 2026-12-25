@@ -1455,6 +1455,10 @@ msgstr "Copier"
 msgid "Copy fingerprint"
 msgstr "Copier l'empreinte"
 
+#: crates/ambre-prose/src/ui/commands/titles.rs
+msgid "Copy formatting"
+msgstr "Copier la mise en forme"
+
 #: crates/ambre-app/src/shell/share.rs
 msgid "Copy link"
 msgstr "Copier le lien"
@@ -4670,6 +4674,10 @@ msgstr "Coller"
 #: crates/ambre-prose/src/ui/commands/titles.rs
 msgid "Paste as plain text"
 msgstr "Coller en texte brut"
+
+#: crates/ambre-prose/src/ui/commands/titles.rs
+msgid "Paste formatting"
+msgstr "Coller la mise en forme"
 
 #: crates/ambre-prose/src/chrome/format_bar.rs crates/ambre-trame/src/chrome/panel_link.rs
 msgid "Paste or type an address"

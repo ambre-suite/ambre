@@ -89,6 +89,7 @@ impl Sent {
             | ProseCommand::SetSelectionKind { .. }
             | ProseCommand::SetSelectionList { .. }
             | ProseCommand::SetSelectionStyle { .. }
+            | ProseCommand::CopyFormat { .. }
             | ProseCommand::UnindentList { .. }
             | ProseCommand::IndentSelection { .. } => Self::Kind,
             // The key that asks acts on the answer.
