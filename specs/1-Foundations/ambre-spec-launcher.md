@@ -412,8 +412,8 @@ that ends all the others stays when no other row shows: a session older than the
 (`ambre-spec-session.md`, `SRV-471`).
 
 Each end asks its question first (`CHROME-658`). The question says that an offline device waits for
-its next connection, that a request already allowed may still pass for fifteen minutes, and that
-the copies stay on the disk. A page whose session ended elsewhere boots afresh, as at a sign-out.
+its next connection. It says that a request already allowed may still pass for fifteen minutes, and
+that the copies stay on the disk. A page whose session ended elsewhere boots afresh, as at a sign-out.
 It leaves one word in the storage of the tab, and the boot reads it once to say why
 (`CHROME-656`).
 

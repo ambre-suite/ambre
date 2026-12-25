@@ -1,6 +1,6 @@
 //! The signed-in devices, a section of the settings dialog
-//! (`ambre-spec-session.md` section 3): one row per open session, this
-//! device first, and the question each end passes through.
+//! (`ambre-spec-session.md` section 3). One row shows each open session,
+//! this device first. Each end passes through a question.
 
 use ambre_bus::{Browser, DeviceName, OpenSession, SessionAsk, SessionPlace, System};
 use ambre_chrome::Openness;
