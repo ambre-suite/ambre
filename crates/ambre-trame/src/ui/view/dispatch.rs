@@ -22,10 +22,19 @@ impl TrameView {
             // scroll happens the same frame the strip path reads the refreshed
             // cache; otherwise plan_repaint promotes data_dirty to a Full repaint.
             TrameEvent::ViewportData { .. } => {
-                self.state.on_viewport_data(te);
+                if let Some(follow) = self.state.on_viewport_data(te) {
+                    self.pending_viewport.coalesce(follow);
+                    self.viewport_changed = true;
+                    self.needs_full = true;
+                }
                 #[cfg(target_arch = "wasm32")]
                 self.publish_filter();
                 self.data_dirty = true;
+                // A row above the edited cell may have grown: the input pipe
+                // follows its cell, and the candidate window with it.
+                if self.editor.is_some() {
+                    self.park_input_on(self.state.active_cell());
+                }
                 // A batch may carry a newly-created merge whose span now covers
                 // the active cell (for example the drag-end corner after a merge). Re-home
                 // the cursor on the master so typing targets the top-left, not a

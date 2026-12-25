@@ -6372,6 +6372,9 @@ ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::pa
 ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | anchor(input) | param | &str	generic	the formula text a nom parser reads
 ambre-xlsx | src/formula/reference.rs | crate::formula::reference | cycle_anchors() | ret | Option<(String,Span<Byte>)>	free-text	the formula the user edits, with its references turned
 ambre-xlsx | src/formula/reference.rs | crate::formula::reference | cycle_anchors(formula) | param | &str	free-text	the formula the user edits, in any state of typing
+ambre-trame | src/logic/auto_height.rs | crate::logic::auto_height | TrameState::measuring() | ret | bool	generic	predicate: whether a shown row waits for its height
 ambre-trame | src/logic/formula/functions/builtins_b.rs | crate::logic::formula::functions::builtins_b | counts_on() | ret | bool	generic	predicate: whether the calendar counts that far
 ambre-trame | src/logic/formula/functions/builtins_b.rs | crate::logic::formula::functions::builtins_b | counts_on(n) | param | f64	math	the argument of a date function as the sheet computed it, before it is a year, a month or a day
 ambre-trame | src/logic/number_format.rs | crate::logic::number_format | NO_DATE | const | &str	free-text	the marks a date format shows for a number no calendar names
+ambre-trame | src/ui/grid/viewport.rs | crate::ui::grid::viewport | TrameUiState::adopt_height() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/ui/grid/viewport.rs | crate::ui::grid::viewport | TrameUiState::show_whole() | ret | bool	generic	predicate or did-it-change return

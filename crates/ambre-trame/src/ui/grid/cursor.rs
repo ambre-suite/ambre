@@ -187,9 +187,9 @@ impl TrameUiState {
         // Scroll the viewport so the moved cell stays visible. When it is still
         // within the cached range, the highlight moves without a Logic
         // round-trip. We still report the whole selection (formatting target).
-        let scroll = self
-            .scroll_to_include(target)
-            .then(|| self.scroll_viewport_cmd());
+        let scrolls = self.scroll_to_include(target);
+        self.revealed = scrolls.then_some(target);
+        let scroll = scrolls.then(|| self.scroll_viewport_cmd());
         Some(CursorMove {
             active: self.selection.report(),
             scroll,

@@ -105,6 +105,15 @@ fn repaints_whole(outcome: &TrameOutcome) -> bool {
         .any(|event| matches!(event, TrameEvent::DataReset))
 }
 
+/// Runs the slices the loop would, and counts the re-fetches they owe.
+fn settle_heights(state: &mut TrameState) -> usize {
+    let mut resets = 0;
+    while state.has_pending_work() {
+        resets += usize::from(repaints_whole(&state.resume()));
+    }
+    resets
+}
+
 fn peer_of(from: &TrameState) -> TrameState {
     let mut peer = sheet();
     peer.import_snapshot(&from.export_snapshot())
@@ -267,12 +276,43 @@ fn a_face_that_lands_measures_the_shown_rows_again() {
     put(&mut state, at(0, 0), LONG);
     wrap(&mut state, at(0, 0));
     assert_eq!(height(&mut state, 0), ROW_HEIGHT.get());
-    assert!(state.layout_event().is_none(), "no face landed");
+    assert_eq!(settle_heights(&mut state), 0, "no face landed");
     state.load_faces(&faces());
-    assert!(matches!(state.layout_event(), Some(TrameEvent::DataReset)));
+    assert_eq!(settle_heights(&mut state), 1);
     assert!(height(&mut state, 0) > ROW_HEIGHT.get());
     state.load_faces(&faces());
-    assert!(state.layout_event().is_none(), "no row moved");
+    assert_eq!(settle_heights(&mut state), 0, "no row moved");
+}
+
+/// `TRAME-UI-264`: a pass shapes a bounded number of texts. The rows on screen
+/// come first, the others wait for the next slices, and one re-fetch shows
+/// them. The re-fetch owes nothing more.
+#[test]
+fn a_window_of_long_texts_is_measured_in_slices() {
+    let mut state = sheet();
+    for row in 0..90 {
+        for col in 0..5 {
+            put(&mut state, at(row, col), &format!("{row} {col} {LONG}"));
+        }
+    }
+    select(&mut state, at(0, 0), at(89, 4));
+    state.handle_command(TrameCommand::SetCellStyle {
+        patch: StylePatch {
+            wrap: Some(Wrapping::Wrap),
+            ..StylePatch::default()
+        },
+    });
+    // Rows 31 to 90: the first screen of them stands above the visible ones.
+    let first = served(&mut state, 30, 60);
+    let shaped = state.auto.measurer.as_ref().unwrap().layouts.cache_size();
+    assert!((128..133).contains(&shaped.get()), "{shaped:?} texts");
+    let tall = |heights: &[f32]| heights.iter().filter(|h| **h > ROW_HEIGHT.get()).count();
+    assert_eq!(tall(&first[..20]), 0, "the rows above wait");
+    assert_eq!(tall(&first[20..45]), 25, "the rows on screen are measured");
+    assert!(state.has_pending_work(), "the loop comes back unasked");
+    assert_eq!(settle_heights(&mut state), 1);
+    assert_eq!(tall(&served(&mut state, 30, 60)), 60);
+    assert!(!state.has_pending_work(), "the re-fetch owes nothing");
 }
 
 /// `TRAME-UI-264`: a window measures its own rows alone, whatever the sheet

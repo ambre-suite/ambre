@@ -13,7 +13,7 @@ use std::cell::OnceCell;
 
 use ambre_canvas::{Look, TextCache};
 use ambre_client_core::NumberForms;
-use ambre_core::index::Span;
+use ambre_core::index::{Len, Span};
 use ambre_core::{Flag as _, Wrapping};
 use ambre_draw::{FontContext, FontFace, LazyScripts};
 
@@ -29,20 +29,16 @@ pub(super) const MAX_AUTO_HEIGHT: Px<Doc> = Px::<Doc>::new(409.0 * 96.0 / 72.0);
 const KEPT_LAYOUTS: ambre_core::Count<ambre_canvas::CachedLayouts> =
     ambre_core::Count::<ambre_canvas::CachedLayouts>::new(4_096);
 
+/// The texts one pass shapes before it hands the rest to the next, so that a
+/// key typed meanwhile waits behind a few milliseconds (`TRAME-UI-264`). A row
+/// is measured whole, whatever it holds.
+const SHAPED_TEXTS: ambre_core::Count<ambre_canvas::CachedLayouts> =
+    ambre_core::Count::<ambre_canvas::CachedLayouts>::new(128);
+
 /// The faces and the shaped texts a measure reads.
 struct RowMeasurer {
     font_cx: FontContext,
     layouts: TextCache,
-}
-
-/// Whether the view has seen the rows under every face that landed.
-#[derive(Clone, Copy, Default, PartialEq, Eq)]
-enum FaceNews {
-    /// No face landed since the last look.
-    #[default]
-    Told,
-    /// A face landed: a served row may ask for another height.
-    Landed,
 }
 
 /// The heights the text asked for, as the last windows served them.
@@ -52,10 +48,23 @@ pub(super) struct AutoHeights {
     measurer: Option<Box<RowMeasurer>>,
     /// The served rows taller than the default.
     tall: HashMap<Pos<Row>, Px<Doc>>,
-    /// The rows of the last whole window. The re-fetch of a part of it leaves
-    /// them as they are.
-    served: Option<Span<Row>>,
-    news: FaceNews,
+    /// The sheet and the rows of the last whole window. The re-fetch of a
+    /// part of it leaves them as they are.
+    served: Option<(Id<Sheet>, Span<Row>)>,
+    /// The served rows still to measure, the next one last.
+    pending: Vec<Span<Row>>,
+    /// The first row a slice moved since the last repaint. The repaint
+    /// leaves with the last slice.
+    moved: Option<Pos<Row>>,
+}
+
+/// The rows a measure answered, and those it left for the next slice.
+pub(super) struct Asked {
+    /// Each measured row, and the height it asks for. `None` for a row that
+    /// keeps the default.
+    pub(super) rows: Vec<(Pos<Row>, Option<Px<Doc>>)>,
+    /// The rows past the bound of one slice.
+    pub(super) rest: Span<Row>,
 }
 
 /// What every row of one measure reads, each built on its first use.
@@ -81,39 +90,96 @@ impl TrameState {
         for face in faces {
             ambre_draw::register_face(&mut measurer.font_cx, face);
         }
-        // A text shaped before its face landed holds the wrong glyphs.
+        // A text shaped before its face landed holds the wrong glyphs, so the
+        // shown rows are measured again (`TRAME-UI-265`).
         measurer.layouts = TextCache::over_held_faces();
-        self.auto.news = FaceNews::Landed;
+        if let Some((_, window)) = self.auto.served {
+            self.auto.pending = self.shown_spans(window);
+        }
     }
 
-    /// The re-fetch the view owes once a face moved a row it shows, or
-    /// `None` when every served row keeps its height.
-    pub fn layout_event(&mut self) -> Option<TrameEvent> {
-        if std::mem::take(&mut self.auto.news) == FaceNews::Told {
-            return None;
-        }
-        self.first_moved(self.auto.served?)
-            .map(|_| TrameEvent::DataReset)
+    /// The spans of `window` and of the frozen rows, the first to measure
+    /// last. A window starts one screen above the first row on screen, and
+    /// those rows move nothing the reader sees: they wait for the others.
+    fn shown_spans(&self, window: Span<Row>) -> Vec<Span<Row>> {
+        let above = if window.start == Pos::<Row>::ZERO {
+            window.start
+        } else {
+            window.start + Len::<Row>::new(window.end.len_from(window.start).get() / 3)
+        };
+        vec![
+            Span::new(window.start, above),
+            Span::new(above, window.end),
+            self.frozen_pane(&self.active_sheet).rows.span(),
+        ]
     }
 
     /// Measure the rows of `window` and the frozen rows, before they are
-    /// served.
+    /// served. What one pass cannot shape is left to
+    /// [`measure_slice`](Self::measure_slice).
     pub(super) fn measure_window(&mut self, window: Span<Row>) {
-        let part = self
-            .auto
-            .served
-            .is_some_and(|served| served.contains(window.start) && window.end <= served.end);
-        if !part {
-            self.auto.served = Some(window);
-            self.auto.tall.clear();
+        let part = self.auto.served.as_ref().is_some_and(|(sheet, served)| {
+            *sheet == self.active_sheet && served.contains(window.start) && window.end <= served.end
+        });
+        let mut spans = self.shown_spans(window);
+        if part {
+            // The rows that wait of the whole window wait still.
+            spans.splice(0..0, std::mem::take(&mut self.auto.pending));
+        } else {
+            let sheet = self.active_sheet.clone();
+            if self.auto.served.take().is_some_and(|(was, _)| was != sheet) {
+                self.auto.tall.clear();
+            }
+            // A row whose turn comes later keeps the height it had.
+            let frozen = self.frozen_pane(&sheet).rows.span();
+            self.auto
+                .tall
+                .retain(|row, _| window.contains(*row) || frozen.contains(*row));
+            self.auto.served = Some((sheet, window));
         }
-        let frozen = self.frozen_pane(&self.active_sheet).rows.span();
-        for rows in [window, frozen] {
-            for (row, asked) in self.asked_heights(rows) {
-                match asked {
+        self.auto.pending = spans;
+        self.measure_pending();
+        if !part {
+            // The answer carries these heights: no repaint is owed for them.
+            self.auto.moved = None;
+        }
+    }
+
+    /// Whether a shown row waits for its height, or a repaint for the last.
+    pub(super) fn measuring(&self) -> bool {
+        !self.auto.pending.is_empty() || self.auto.moved.is_some()
+    }
+
+    /// Measure the next rows that wait. The last slice answers a re-fetch
+    /// when a row moved (`TRAME-UI-264`).
+    pub(super) fn measure_slice(&mut self) -> TrameOutcome {
+        let indices = self.engine_indices();
+        self.engine.compute_all_dirty(&indices);
+        self.measure_pending();
+        let moved = self.auto.pending.is_empty() && self.auto.moved.take().is_some();
+        TrameOutcome::display_only(if moved {
+            vec![TrameEvent::DataReset]
+        } else {
+            vec![]
+        })
+    }
+
+    /// Measure the rows that wait, as many as one pass shapes.
+    fn measure_pending(&mut self) {
+        while let Some(rows) = self.auto.pending.pop() {
+            let asked = self.asked_heights(rows);
+            for (row, height) in asked.rows {
+                let before = match height {
                     Some(height) => self.auto.tall.insert(row, height),
                     None => self.auto.tall.remove(&row),
                 };
+                if before != height {
+                    self.auto.moved.get_or_insert(row);
+                }
+            }
+            if !asked.rest.is_empty() {
+                self.auto.pending.push(asked.rest);
+                return;
             }
         }
     }
@@ -123,7 +189,7 @@ impl TrameState {
     pub(super) fn repaint_with_heights(&mut self, repaint: repaint::Repaint) -> repaint::Repaint {
         let repaint = self.widen_for_cond_formats(repaint);
         match repaint {
-            repaint::Repaint::Cells(Some(range)) if self.first_moved(range.rows()).is_some() => {
+            repaint::Repaint::Cells(Some(range)) if self.moves_a_row(range.rows()).is_some() => {
                 repaint::Repaint::Whole
             }
             _ => repaint,
@@ -131,29 +197,39 @@ impl TrameState {
     }
 
     /// The first served row of `rows` that asks for another height than the
-    /// one it was served with.
-    fn first_moved(&mut self, rows: Span<Row>) -> Option<Pos<Row>> {
-        let served = self.auto.served?;
+    /// one it was served with, or that one pass cannot measure.
+    fn moves_a_row(&mut self, rows: Span<Row>) -> Option<Pos<Row>> {
+        let served = self.auto.served.as_ref()?.1;
         let frozen = self.frozen_pane(&self.active_sheet).rows.span();
         [served, frozen].into_iter().find_map(|shown| {
             let start = shown.start.max(rows.start);
             let end = shown.end.min(rows.end);
-            self.asked_heights(Span::new(start, end))
+            let asked = self.asked_heights(Span::new(start, end));
+            asked
+                .rows
                 .into_iter()
-                .find(|(row, asked)| self.auto.tall.get(row) != asked.as_ref())
+                .find(|(row, height)| self.auto.tall.get(row) != height.as_ref())
                 .map(|(row, _)| row)
+                .or_else(|| (!asked.rest.is_empty()).then_some(asked.rest.start))
         })
     }
 
-    /// The height each of `rows` asks for, `None` for a row that keeps the
-    /// default, was sized by hand or is hidden by the filter. The formula
-    /// cache must be current.
-    pub(super) fn asked_heights(&mut self, rows: Span<Row>) -> Vec<(Pos<Row>, Option<Px<Doc>>)> {
+    /// The height each of `rows` asks for, as far as one pass shapes. `None`
+    /// for a row that keeps the default, was sized by hand or is hidden by
+    /// the filter. The formula cache must be current.
+    pub(super) fn asked_heights(&mut self, rows: Span<Row>) -> Asked {
+        let done = Span::new(rows.end, rows.end);
         let Some(last) = rows.last() else {
-            return Vec::new();
+            return Asked {
+                rows: Vec::new(),
+                rest: done,
+            };
         };
         let Some(mut measurer) = self.auto.measurer.take() else {
-            return rows.into_iter().map(|row| (row, None)).collect();
+            return Asked {
+                rows: rows.into_iter().map(|row| (row, None)).collect(),
+                rest: done,
+            };
         };
         let context = MeasureContext {
             forms: self.shown_forms(),
@@ -163,14 +239,20 @@ impl TrameState {
             ),
             conditions: OnceCell::new(),
         };
-        let asked = rows
-            .into_iter()
-            .map(|row| (row, self.asked_height(&mut measurer, row, &context)))
-            .collect();
+        let bound = measurer.layouts.cache_size().plus(SHAPED_TEXTS);
+        let mut asked = Vec::new();
+        let mut next = rows.start;
+        while next < rows.end && measurer.layouts.cache_size() < bound {
+            asked.push((next, self.asked_height(&mut measurer, next, &context)));
+            next = next.next();
+        }
         drop(context);
         measurer.layouts.evict_if_oversized(KEPT_LAYOUTS);
         self.auto.measurer = Some(measurer);
-        asked
+        Asked {
+            rows: asked,
+            rest: Span::new(next, rows.end),
+        }
     }
 
     /// The height the tallest cell of `row` asks for (`TRAME-UI-272`).

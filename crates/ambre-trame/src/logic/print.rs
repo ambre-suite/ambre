@@ -475,16 +475,20 @@ impl TrameState {
         Ok(())
     }
 
-    /// Measure the next rows of `job`, at most [`MEASURED_ROWS`] of them, and
-    /// cut the pages once none is left (`TRAME-UI-264`). No page when the
-    /// measured heights cut past the page bound (`TRAME-IO-108`).
+    /// Measure the next rows of `job`: as many as one pass shapes, and at most
+    /// [`MEASURED_ROWS`]. Cut the pages once none is left (`TRAME-UI-264`). No
+    /// page when the measured heights cut past the page bound (`TRAME-IO-108`).
     fn measure_print(&mut self, job: &mut PrintJob) {
         let start = job.unmeasured.start;
         let end = (start + MEASURED_ROWS).min(job.unmeasured.end);
         let asked = self.asked_heights(Span::new(start, end));
-        job.row_heights
-            .extend(asked.into_iter().filter_map(|(row, h)| Some((row, h?))));
-        job.unmeasured = Span::new(end, job.unmeasured.end);
+        job.row_heights.extend(
+            asked
+                .rows
+                .into_iter()
+                .filter_map(|(row, h)| Some((row, h?))),
+        );
+        job.unmeasured = Span::new(asked.rest.start, job.unmeasured.end);
         if !job.unmeasured.is_empty() {
             return;
         }

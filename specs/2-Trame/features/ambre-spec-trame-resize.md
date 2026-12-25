@@ -45,11 +45,13 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-UI-272` | `POST` | A row no user sized MUST take the height its tallest cell asks for, never less than the default and at most 409 points. It MUST follow an edit, a format, a column width, a merge and an undo, a peer's too. | this spec section 3, the automatic height; `TRAME-UI-197` | `ambre_trame::logic::auto_height::tests::a_row_takes_the_height_of_its_tallest_cell` -- a wrap, a width, a merge, a font size, a line break and the undo; `::a_tall_block_and_a_number_ask_for_no_height`; `::an_edit_that_moves_a_height_repaints_the_window` -- from a column out of the window, here and at a peer | none | verified |
+| `TRAME-UI-272` | `POST` | A row no user sized MUST take the height its tallest cell asks for, never less than the default and at most 409 points. It MUST follow an edit, a format, a column width, a merge and an undo, a peer's too. | this spec section 3, the automatic height; `TRAME-UI-197` | `ambre_trame::logic::auto_height::tests::a_row_takes_the_height_of_its_tallest_cell` -- a wrap, a width, a merge, a font size, a line break and the undo; `::a_tall_block_and_a_number_ask_for_no_height`; `::an_edit_that_moves_a_height_repaints_the_window` -- from a column out of the window, here and at a peer; `ambre_belt::trame_grid::tests::a_wrapped_row_grows_and_a_press_under_it_hits_the_next_row` -- in the browser, before and after a reload | none | verified |
 | `TRAME-UI-273` | `FRAME` | An automatic height MUST NOT be written to the document. | this spec section 3; section 5 | `ambre_trame::logic::auto_height::tests::an_automatic_height_is_never_written` -- a peer opens and measures the sheet, and its document stays at the same version | none | verified |
 | `TRAME-UI-263` | `POST` | A height set by hand MUST stay whatever the text of the row. A double-click on the row boundary MUST give the row back to the automatic height, in one undo step. | this spec section 3 | `ambre_trame::logic::auto_height::tests::a_height_set_by_hand_stays_until_the_row_is_fitted`; `ambre_trame::ui::view::view_tests::a_double_click_gives_the_row_back_to_its_text` | none | verified |
-| `TRAME-UI-264` | `FRAME` | A window MUST NOT measure a row it does not serve, whatever the length of the sheet. | this spec section 3; `ambre-spec-budgets.md section 1`, the Scroll viewport response | `ambre_trame::logic::auto_height::tests::a_window_measures_its_own_rows_alone` | none | verified |
+| `TRAME-UI-264` | `FRAME` | A window MUST NOT measure a row it does not serve, and a pass of the Logic thread MUST NOT shape more texts than its bound and one row. | this spec section 3; `ambre-spec-budgets.md section 2`, the Logic pass that answers a keystroke | `ambre_trame::logic::auto_height::tests::a_window_measures_its_own_rows_alone`; `ambre_trame::logic::auto_height::tests::a_window_of_long_texts_is_measured_in_slices` -- the rows on screen first, then one re-fetch; `ambre_trame::ui::grid::tests::viewport::the_kept_heights_stay_bounded_over_a_long_scroll` | none | verified |
 | `TRAME-UI-265` | `POST` | A font face that lands late MUST measure the shown rows again, and repaint them only when one moved. | this spec section 3; `CANVAS-068` | `ambre_trame::logic::auto_height::tests::a_face_that_lands_measures_the_shown_rows_again` | none | verified |
+| `TRAME-UI-274` | `POST` | A step, a jump and a page MUST leave the active cell whole on screen under rows of any height, and a page MUST NOT skip a row unseen. | this spec section 3; `ambre-spec-trame-selection.md` | `ambre_trame::ui::grid::tests::viewport::a_move_keeps_the_active_cell_on_screen_under_tall_rows` -- twelve steps and a page each way; `ambre_trame::ui::grid::tests::viewport::a_late_height_follows_a_jump_and_nothing_else` | none | verified |
+| `TRAME-UI-275` | `FRAME` | A height that settles late MUST NOT move the first row shown. | this spec section 3 | `ambre_trame::ui::grid::tests::viewport::a_late_height_follows_a_jump_and_nothing_else` -- the answer after a peer's edit above and on the screen | none | verified |
 
 ### 1.5 Type a size in the panel
 
@@ -65,7 +67,7 @@ status values are normative in `ambre-spec-template.md`.
   `ambre-spec-budgets.md section 2`.
 * **Boundary.** none of its own: a size is a document write, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 22 `verified`. The document plane holds: the write, the reload and the
+* **Verification.** 24 `verified`. The document plane holds: the write, the reload and the
   concurrent race each have a test. A resize goes out lossless, and a native view reads that a refused
   send leaves the local size map untouched (`TRAME-UI-127`). A column auto-fit asks the Logic thread for the
   whole column and measures that answer, never the viewport cache (`TRAME-UI-128`).
@@ -121,7 +123,10 @@ language a date shows in, and a script face not fetched yet.
 
 | When | What is measured |
 |---|---|
-| a window is served | its rows and the frozen rows. One line of the default font shapes nothing, and the shaped texts are kept |
+| a window is served | the rows on screen, then the others of the window. One line of the default font shapes nothing, and the shaped texts are kept |
+| a pass has shaped 128 texts | nothing more: the next pass takes the rows left. One repaint follows the last (`TRAME-UI-264`) |
+| a face lands | the rows of the window, again |
+| a cell is being edited | nothing: the row takes its height when the edit commits |
 | a write lands | the changed rows the window shows. One that moved repaints the whole window |
 | a PDF export starts | its range, by slices of 512 rows, before the pages are cut (`TRAME-IO-129`) |
 
@@ -232,7 +237,9 @@ double-click is recorded and resolved on the next frame.
 | The automatic height is derived and never stored | writing the height of each row to the document | each member who opens the sheet would write, a reader too, and two members would fight over one row |
 | The automatic height is derived and never stored | a stored mark that says a row is automatic | a row with no entry already says it |
 | Only the served rows are measured | measuring the whole sheet at open | a hundred thousand wrapped rows cost seconds, and the grid needs the rows it shows |
-| A block over several rows asks for nothing | growing its last row | the reader could not tell which text the height comes from. Excel leaves such a block out too |
+| A block over several rows asks for nothing | growing its last row | the reader could not tell which text the height comes from |
+| A block merged over columns of one row counts | leaving each merged cell out, as Excel does | the block has the row alone to show its text in, which would be cut |
+| A pass shapes a bounded number of texts | measuring the whole window before it is served | a window of a thousand wrapped cells took 21 ms natively on 2026-12-25, past the 15 ms of a viewport response. Its first pass now takes 4 ms, and each other at most 3 ms |
 | A resize for another sheet is dropped | applying it to whichever sheet is active | the command carries the sheet it was made on, and the sizes of a sheet the user has left are not what a stale command should change |
 | The boundary band splits into an insert half and a resize half | a modifier | the two gestures start on the same pixels, and a modifier for a pointer gesture is worse than a target |
 | The boundary band splits into an insert half and a resize half | a separate affordance elsewhere in the strip | the insert lands at the boundary, so an affordance sitting anywhere else has to say which boundary it means, which the boundary itself says for free |

@@ -469,13 +469,12 @@ impl DocState {
     }
 
     /// The layout the view draws, when it changed since the last one handed
-    /// over (`PROSE-UI-006`). Trame answers a re-fetch
-    /// when a face moved a row it shows.
+    /// over (`PROSE-UI-006`). Only Prose hands one over: a sheet measures the
+    /// rows it shows in slices of its own.
     pub(super) fn layout_event(&mut self) -> Option<AppEvent> {
         match self {
             DocState::Prose(state) => state.layout_event().map(AppEvent::Prose),
-            DocState::Trame(state) => state.layout_event().map(AppEvent::Trame),
-            DocState::Toile(_) => None,
+            DocState::Trame(_) | DocState::Toile(_) => None,
         }
     }
 

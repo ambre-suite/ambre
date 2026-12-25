@@ -4,8 +4,8 @@
 use super::*;
 use ambre_canvas::PointerButton;
 use ambre_commands::{FunctionKey, Key, KeyChar, ModifierKeys, SelectionMode};
-use ambre_core::Flags;
-use ambre_core::index::{Delta, Len, Pos};
+use ambre_core::index::{Delta, Pos};
+use ambre_core::{Flags, StepDirection};
 use ambre_core::{Instant, PageLoad};
 use ambre_core::{Point, Px, View};
 use ambre_draw::Consumed;
@@ -436,12 +436,16 @@ impl TrameView {
                     }
                     // Page Down / Up move by a full viewport height.
                     Key::PageDown | Key::PageUp => {
-                        let page =
-                            Delta::<Row>::from_len(self.state.viewport_rows.max(Len::<Row>::ONE));
-                        let step = if *key == Key::PageUp {
-                            page.reversed()
+                        let way = if *key == Key::PageUp {
+                            StepDirection::Backward
                         } else {
-                            page
+                            StepDirection::Forward
+                        };
+                        let from = self.state.selection.lead(ext).row;
+                        let page = Delta::<Row>::from_len(self.state.page_from(from, way));
+                        let step = match way {
+                            StepDirection::Backward => page.reversed(),
+                            StepDirection::Forward => page,
                         };
                         self.nav_move(step, Delta::<Col>::ZERO, ext);
                         Consumed::Yes
