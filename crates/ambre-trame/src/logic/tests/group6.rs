@@ -61,7 +61,7 @@ fn fill_merged_source_tiles_and_remerges_blocks() {
 
 /// Ctrl-drag of a merged numeric source grows by +1 per block (Series), so the
 /// merge span and styling survive while each tile master increments. Mirrors the
-/// Ctrl path the UI resolves to `FillMode::Series` for a one-block source.
+/// Ctrl path the UI resolves to `FillMode::Inverted` for a one-block source.
 #[test]
 fn fill_merged_series_increments_per_block() {
     use crate::FillMode;
@@ -90,7 +90,7 @@ fn fill_merged_series_increments_per_block() {
             crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
             crate::CellPos::new(Pos::<Row>::new(5), Pos::<Col>::new(0)),
         ),
-        mode: FillMode::Series,
+        mode: FillMode::Inverted,
     });
 
     let a3 = read_display(&mut state, 2, 0);

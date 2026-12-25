@@ -19,7 +19,7 @@ mod write_op;
 
 pub(in crate::logic) use build::ImportOp;
 pub(in crate::logic) use styles::ImportStyles;
-pub(in crate::logic) use walk::Walk;
+pub(in crate::logic) use walk::{Walk, form_align, image_align};
 pub(in crate::logic) use write::{ImportAnnotations, ImportWriter};
 
 /// The import and export tests, through the engine.

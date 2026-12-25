@@ -266,3 +266,26 @@ fn two_inserts_at_one_place_keep_each_run_whole() {
         "{marks}"
     );
 }
+
+/// `TRAME-369`: an insert of several lines moves an anchored reference by
+/// their number, on each axis, and keeps each `$`. One undo gives it back.
+#[test]
+fn an_insert_of_several_lines_carries_the_anchored_references() {
+    let mut state = TrameState::new();
+    for (row, value) in ["1", "2", "3", "4"].into_iter().enumerate() {
+        put(&mut state, at(u32::try_from(row).unwrap(), 0), value);
+    }
+    put(&mut state, at(0, 3), "=$A$2+A$3+SUM($A$1:$A$4)");
+    // Rows 2 and 3 are selected: two rows enter above them, in the range.
+    select(&mut state, at(1, 0), at(2, 0), vec![], SelectionKind::Cells);
+    state.handle_command(TrameCommand::InsertRowAbove);
+    assert_eq!(text(&state, at(0, 3)), "=$A$4+A$5+SUM($A$1:$A$6)");
+    // Two columns enter on the left of A.
+    select(&mut state, at(0, 0), at(0, 1), vec![], SelectionKind::Cells);
+    state.handle_command(TrameCommand::InsertColLeft);
+    assert_eq!(text(&state, at(0, 5)), "=$C$4+C$5+SUM($C$1:$C$6)");
+    state.handle_command(TrameCommand::Undo);
+    assert_eq!(text(&state, at(0, 3)), "=$A$4+A$5+SUM($A$1:$A$6)");
+    state.handle_command(TrameCommand::Undo);
+    assert_eq!(text(&state, at(0, 3)), "=$A$2+A$3+SUM($A$1:$A$4)");
+}

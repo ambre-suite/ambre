@@ -18,8 +18,8 @@ impl TrameState {
     /// Paste `payload` with its top-left landing on `target`
     /// (`trame-clipboard`). Each pasted cell lands `(dr, dc)` from it.
     ///
-    /// A formula's relative references shift by the same `(target - src)` offset,
-    /// since every reference is relative and AMBRE has no `$` syntax. The carried
+    /// A formula's relative references shift by the same `(target - src)`
+    /// offset, and an anchored axis stays (`TRAME-367`). The carried
     /// [`CellStyle`] (plus bold/italic) is written verbatim.
     ///
     /// The whole paste is a single undo group, so one paste = one undo item. Blank

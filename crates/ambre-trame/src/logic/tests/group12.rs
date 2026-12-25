@@ -108,7 +108,7 @@ fn a_filled_number_that_is_not_finite_stays_text() {
         sheet_id: sheet_id.clone(),
         src: crate::CellRect::spanning(cell(0), cell(0)),
         dest: crate::CellRect::spanning(cell(0), cell(1)),
-        mode: crate::FillMode::Copy,
+        mode: crate::FillMode::Auto,
     });
     assert_eq!(read_cell(&mut state, 1, 0), "NaN");
     assert_eq!(numbers_in_col_a(&mut state, 2), no_numbers(2));
@@ -127,7 +127,7 @@ fn a_series_past_the_largest_number_stops_there() {
         sheet_id,
         src: crate::CellRect::spanning(cell(0), cell(1)),
         dest: crate::CellRect::spanning(cell(0), cell(3)),
-        mode: crate::FillMode::Series,
+        mode: crate::FillMode::Auto,
     });
     assert_eq!(read_cell(&mut state, 2, 0), "");
     assert_eq!(read_cell(&mut state, 3, 0), "kept");
@@ -155,7 +155,7 @@ fn a_series_from_one_large_number_keeps_its_step() {
         sheet_id,
         src: crate::CellRect::spanning(cell(0), cell(0)),
         dest: crate::CellRect::spanning(cell(0), cell(2)),
-        mode: crate::FillMode::Series,
+        mode: crate::FillMode::Inverted,
     });
     assert_eq!(read_cell(&mut state, 2, 0), "10000000000000002");
 }
@@ -172,7 +172,7 @@ fn a_step_past_the_largest_number_stops_at_once() {
         sheet_id,
         src: crate::CellRect::spanning(cell(0), cell(1)),
         dest: crate::CellRect::spanning(cell(0), cell(2)),
-        mode: crate::FillMode::Series,
+        mode: crate::FillMode::Auto,
     });
     assert_eq!(read_cell(&mut state, 2, 0), "kept");
     assert!(

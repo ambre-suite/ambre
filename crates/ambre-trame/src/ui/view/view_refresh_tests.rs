@@ -804,7 +804,7 @@ writes! { ids;
         sheet_id: ids.data.clone(),
         src: rect(0, 0, 0, 1),
         dest: rect(0, 0, 2, 1),
-        mode: FillMode::Copy,
+        mode: FillMode::Auto,
     },
     ReplaceAll => TrameCommand::ReplaceAll {
         query: query("11"),

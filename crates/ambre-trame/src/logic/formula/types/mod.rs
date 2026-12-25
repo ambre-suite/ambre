@@ -1,5 +1,7 @@
 pub use anchored::{AxisId, CellId, RangeEndpoint, RangeId};
-pub use positional::{ACTIVE_SHEET, AxisSpan, CellRef, EngineSheet, RangeDep, SpanLines};
+pub use positional::{
+    ACTIVE_SHEET, Anchor, Anchors, AxisSpan, CellRef, EngineSheet, RangeDep, SpanLines,
+};
 // Column-label conversions moved to the crate-level `columns` module (single
 // source of truth); re-exported here so existing `types::col_to_alpha` /
 // `types::alpha_to_col` call sites keep compiling.

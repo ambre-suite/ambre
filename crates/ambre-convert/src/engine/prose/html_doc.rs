@@ -32,6 +32,8 @@ pub fn read(read: DocumentRead) -> (ProseIr, FormReport) {
     for (block, depth) in blocks.into_iter().zip(nesting) {
         let runs: Vec<IrRun> = block.runs.iter().map(ir_run).collect();
         let style = match block.kind {
+            // An import names each picture it leaves out instead.
+            ClipKind::Picture(_) => continue,
             ClipKind::Paragraph => {
                 out.push(IrBlock::Paragraph {
                     style: None,

@@ -29,6 +29,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-228` | `INV` | A stored formula MUST name each reference by the row and column identities it was typed against, never by a position. | this spec section 5 | `ambre_trame::logic::formula::identity::tests::a_stored_formula_names_lines_and_reads_back_as_typed`; `::a_position_past_the_used_range_stays_a_position`; `::a_stored_reference_reparses_to_itself`; `ambre_trame::logic::tests::group8::a_stored_formula_names_its_lines` | none | verified |
 | `TRAME-229` | `CONC` | A reference typed while a peer inserts or deletes a line MUST read, after the merge, the cell it was typed against. | this spec section 5 | `ambre_trame::logic::tests::group8::a_reference_typed_during_a_concurrent_insert_keeps_its_cell`; `ambre_trame::logic::tests::group8::a_reference_typed_during_a_concurrent_delete_keeps_its_cell` | none | verified |
 | `TRAME-226` | `IO` | A reloaded workbook MUST read each stored reference from the cell it read when saved. | this spec section 5; `TRAME-025` | `ambre_trame::logic::tests::group8::a_reloaded_workbook_reads_each_reference_from_its_cell` -- a formula reads the same value after a reload, and a row inserted after it moves the reference with its cell | none | verified |
+| `TRAME-370` | `IO` | A formula MUST show each `$` its author typed, after a reload, after an undo and on a peer. | this spec section 3; section 4 | `ambre_trame::logic::tests::group25::each_form_is_shown_as_typed_and_computes_as_the_relative_one`; `ambre_trame::logic::tests::group25::a_reload_and_a_peer_keep_the_anchors`; `ambre_trame::logic::formula::identity::tests::a_stored_reference_keeps_its_anchors` -- nine forms, bound to lines and read back; `ambre_trame::logic::formula::parser::tests::each_anchored_form_writes_back_as_typed`; `::a_stray_anchor_does_not_read`; `ambre_trame::logic::convergence_tests::two_peers_converge_under_interleaved_ops` -- three anchored formulas in the op stream, the formula texts compared | none | verified |
 | `TRAME-036` | `INV` | Operators MUST bind in the order a spreadsheet user expects. | this spec section 4 | `ambre_trame::logic::formula::parser::tests::arithmetic_precedence`; `::parens_override_precedence`; `::comparison_chain`; `ambre_trame::logic::formula::vm::tests::precedence` | none | verified |
 | `TRAME-037` | `INV` | The power operator MUST group to the left: `2^3^2` MUST read 64. | this spec section 4; `research/ambre-trame-choices-study.md` section 2, Excel and OpenFormula group to the left | `ambre_trame::logic::formula::parser::tests::power_left_associative`; `ambre_trame::logic::formula::render::tests::pow_left_associative`; `ambre_trame::logic::formula::vm::tests::a_chain_of_powers_groups_to_the_left` | none | verified |
 | `TRAME-038` | `INV` | A cell holding plain text MUST hold no compiled formula and no dependency. | audit `H7`; this spec section 3 | `ambre_trame::logic::formula::cache::tests::non_formula_clears_cache`; `ambre_trame::logic::formula::dag::tests::clear_deps_drops_the_formula_and_its_now_orphan_node` | none | verified |
@@ -82,12 +83,15 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-005` | `POST` | A single-cell reference MUST follow its row through a sort or a move. | this spec section 3 | `ambre_trame::logic::tests::group4::sort_range_formulas_follow_data` | none | verified |
 | `TRAME-216` | `FRAME` | A sort MUST NOT move the endpoints of a range: the range stays the positional block it was. | this spec section 3 | `ambre_trame::logic::tests::group4::sort_range_sum_block_is_stable_under_internal_sort` | none | verified |
 | `TRAME-227` | `FRAME` | A sort or a line move MUST re-anchor each range endpoint it moves to the identity now at the endpoint's position, so the range keeps covering the same positions. | this spec section 5 | `ambre_trame::logic::tests::group8::a_sort_keeps_the_range_and_moves_the_cell` | none | verified |
+| `TRAME-369` | `FRAME` | A `$` MUST NOT change what an insert, a delete, a move or a sort does to a reference, and none of them MUST drop it. | this spec section 3 | `ambre_trame::logic::tests::group25::a_structural_edit_moves_an_anchored_reference_with_its_cell` -- inserts on both axes, a delete that shrinks a range, an undo, a delete of the cell read; `ambre_trame::logic::tests::group25::a_sort_moves_an_anchored_cell_and_keeps_an_anchored_range`; `ambre_trame::logic::structural::insert::tests::an_insert_of_several_lines_carries_the_anchored_references` -- two rows, then two columns, and their undo | none | verified |
 
 ### 1.5 Paste or fill a formula
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-217` | `POST` | A paste or a fill MUST shift every cell and range reference by the offset the formula moved. | this spec section 4 | `ambre_trame::logic::formula::shift::tests::shifts_cell_and_range_down_right`; `::keeps_operators_and_functions` | none | verified |
+| `TRAME-217` | `POST` | A paste or a fill MUST shift each axis of a cell or range reference that no `$` anchors by the offset the formula moved. | this spec section 4 | `ambre_trame::logic::formula::shift::tests::shifts_cell_and_range_down_right`; `::keeps_operators_and_functions` | none | verified |
+| `TRAME-367` | `FRAME` | A paste or a fill MUST NOT shift an axis a `$` anchors. | this spec section 4 | `ambre_trame::logic::tests::group25::a_paste_holds_each_anchored_axis`; `ambre_trame::logic::tests::group25::a_fill_holds_each_anchored_axis`; `ambre_trame::logic::tests::group25::a_conditional_format_holds_an_anchored_axis`; `ambre_trame::logic::formula::shift::tests::an_anchored_axis_stays`; `::an_anchored_axis_holds_past_the_edge`; `ambre_trame::logic::formula::prop_tests::a_copy_moves_the_relative_axes_alone` -- a proptest over the four forms, against a text written apart from the shift; `ambre_belt::trame_grid::tests::f4_anchors_a_reference_and_a_copy_holds_it` -- in the browser | none | verified |
+| `TRAME-368` | `POST` | A range whose ends cross on an axis MUST be written from its top left, each end with its own `$`. | this spec section 3 | `ambre_trame::logic::formula::shift::tests::a_corner_that_passes_the_other_keeps_its_anchors`; `ambre_trame::logic::formula::parser::tests::an_anchor_follows_its_corner_when_a_range_is_put_in_order`; `ambre_trame::logic::formula::prop_tests::two_copies_of_a_range_equal_one` -- a proptest: two shifts land where their sum lands; `ambre_trame::logic::tests::group25::a_fill_holds_each_anchored_axis` -- a fill upwards | none | verified |
 | `TRAME-043` | `POST` | A reference a paste or a fill pushes off the grid MUST read `#REF!`. | this spec section 4 | `ambre_trame::logic::formula::shift::tests::off_grid_reference_becomes_ref_error`; `::ref_error_text_is_reparseable` | none | verified |
 | `TRAME-218` | `FRAME` | A paste or a fill MUST NOT rewrite an operator, a literal or a function name. | this spec section 4 | `ambre_trame::logic::formula::shift::tests::keeps_operators_and_functions`; `::no_shift_is_verbatim` | none | verified |
 | `TRAME-219` | `FRAME` | A paste or a fill MUST NOT shift a defined name. | this spec section 4 | `ambre_trame::logic::tests::group12::a_paste_and_a_fill_leave_a_name_in_place` | none | verified |
@@ -98,7 +102,7 @@ status values are normative in `ambre-spec-template.md`.
   **None of the four has a mechanism**: no recipe runs a Trame benchmark.
 * **Boundary.** none of its own. `TRAME-010` keeps computed values out of the document, so only
   the raw source travels, and `ZK-001` seals it before it leaves the client.
-* **Verification.** 51 `verified`, 1 `unimplemented`. What holds is the graph and its recompute, the
+* **Verification.** 55 `verified`, 1 `unimplemented`. What holds is the graph and its recompute, the
   best-covered engine of the workspace, and the stored form a structural edit carries. A range
   buffer is sized by a grant that only the caps make, so a range over them allocates nothing.
 
@@ -193,6 +197,15 @@ edit on the other axis leaves it as it is.
 
 A paste or a fill shifts the positional source, never the stored text.
 
+**An anchor.** Each axis of each corner is relative or anchored, and the tree of the formula holds
+which. The stored form writes the `$` before the line it anchors: `$A1` is stored `={row|$col}`
+(`TRAME-370`). The compiler drops it, so an anchored formula evaluates as the relative one. Only
+the shift of a paste, of a fill and of a conditional format reads it (`TRAME-367`).
+
+A range is written from its top left. When a shift or a sort carries one end of an axis past the
+other, the two ends change places, each with its own anchor. `SUM(A$3:A3)` filled up one row reads
+`SUM(A2:A$3)`, as in Excel (`TRAME-368`).
+
 **The two levels.** Cell-to-cell edges live in a `petgraph` DAG, where a cycle is a static error. A
 range is not expanded into edges: it is stored whole against the formula that reads it, and a write
 is tested for containment. One entire column would otherwise cost a hundred thousand edges.
@@ -276,7 +289,7 @@ cell's displayed text (`features/ambre-spec-trame-engine.md`, `TRAME-UI-014`).
 * `formula/dag.rs` -- the two levels and the cycle search;
 * `formula/vm.rs` -- the stack machine and range evaluation;
 * `formula/engine.rs` -- the dirty set and the recompute pass;
-* `formula/shift.rs` -- the relative shift a paste or a fill applies (`TRAME-043`).
+* `formula/shift.rs` -- the shift a paste or a fill applies (`TRAME-043`, `TRAME-367`).
 
 ---
 
@@ -289,6 +302,7 @@ cell's displayed text (`features/ambre-spec-trame-engine.md`, `TRAME-UI-014`).
 | number, text, boolean | `12.5`, `"ok"`, `TRUE` | a bareword starting with `TRUE` stays a name |
 | cell, range | `A1`, `A1:B10` | row numbers are 1-based; `A0` is not a reference |
 | whole columns, whole rows | `A:C`, `2:5` | the used part of the other axis (`TRAME-048`) |
+| anchored | `$A$1`, `$A1`, `A$1`, `$A$1:B2`, `$A:C`, `2:$5` | a `$` holds its axis under a paste and a fill (`TRAME-367`) |
 | another sheet | `Sheet2!A1`, `'My Sheet'!A1:B2` | stored by id, shown by name (`TRAME-034`) |
 | a defined name | `TOTAL` | `features/ambre-spec-trame-named-ranges.md` |
 | a function call | `SUM(A1:A3, 2)` | `features/ambre-spec-trame-function-library.md` |
@@ -347,6 +361,8 @@ cell shows the source again. Both are specified in `features/ambre-spec-trame-ce
 | A line deleted then reinserted is a different line | finding the cell by its position after a delete and a reinsert, which Excel can do | it is a heuristic that fails hardest in the case it is wanted for, where the position moved between the two operations on another peer. A delete is an explicit intent and the reinsertion mints a new identity, so `#REF!` states exactly one thing: the target no longer exists. The user retypes or copies the formula onto the new line |
 | A result never depends on view state | excluding hidden rows from an aggregate | `SUBTOTAL` does that explicitly instead, over the shared filter its marks hold in the document (`TRAME-061`, `TRAME-360`). Two peers scrolled elsewhere, filtered differently or on another tab must read the same number, or the document has no single value (`TRAME-021`) |
 
+| An anchor is part of the reference, in the tree and in the stored text (`TRAME-370`) | a second register beside the cell that names the anchored axes | two registers for one formula: a peer that writes one while another writes the other leaves the anchors of a text nobody typed |
+
 ---
 
 ## 6. NOT BUILT, AND NOT YET RULED
@@ -359,9 +375,8 @@ cell shows the source again. Both are specified in `features/ambre-spec-trame-ce
   above its target moves it (`features/ambre-spec-trame-named-ranges.md`).
 * **A defined name cannot take whole lines.** A name's body is a cell or a range, so `=A:A` is
   refused as a definition (`features/ambre-spec-trame-named-ranges.md`). No rule covers it.
-* **No absolute reference.** There is no `$A$1` syntax, so every reference shifts on a paste or a
-  fill. A user who wants a fixed lookup table has no way to say so. The
-  `A formula holds an absolute reference` Story (`ambre-roadmap.md`) rules on it.
+* **No click writes a reference.** A click while a formula is open commits it, and the user types
+  each reference. The day a click writes one, it writes the relative form, and `F4` turns it.
 * **The range caps are code constants, not budget rows** (`TRAME-209`, `TRAME-210`).
   `MAX_RANGE_CELLS` bounds the memory of one range, and `MAX_PASS_RANGE_CELLS` bounds the reads of
   one pass, sized to clear a running total over ten thousand rows. Neither figure is a row of

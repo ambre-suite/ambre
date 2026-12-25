@@ -312,6 +312,28 @@ fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
             doc.commit();
             doc
         }
+        // Version 16: a workbook with one cell and no anchored reference,
+        // which no build of that version read. The step to 17 rewrites none
+        // of it (`TRAME-371`).
+        16 => {
+            let doc = LoroDoc::new();
+            doc.set_peer_id(1).expect("a fixed peer");
+            let sheet = default_sheet();
+            doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+                .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 16_i64)
+                .expect("version 16");
+            doc.get_map(crate::logic::document::schema::Root::Sheets.as_str())
+                .insert(sheet.as_str(), "Sheet1")
+                .expect("a sheet");
+            doc.get_map(SheetContainer::of(SheetRoot::Cells, &sheet).as_str())
+                .insert(
+                    "0000000000000001_00000000:0000000000000001_00000001",
+                    "=1+1",
+                )
+                .expect("a cell");
+            doc.commit();
+            doc
+        }
         _ => panic!("the step from version {from} has no canonical workbook: write one here"),
     }
 }
