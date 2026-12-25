@@ -96,6 +96,8 @@ impl RowBounds {
 pub struct PaintedRow {
     pub index: Pos<ListRow>,
     pub bounds: RowBounds,
+    /// The top of its body, under its header.
+    pub body: Px<View>,
 }
 
 /// A row the paint laid out: its index in the list, its top and its height.
@@ -308,7 +310,7 @@ pub struct Shown<'a> {
 }
 
 /// The left edge of the avatars and of the dividers: the mockup's gutter.
-pub(super) const EDGE: Px<View> = SPACE_8;
+pub(crate) const EDGE: Px<View> = SPACE_8;
 /// The side of an avatar beside a header (`MURMURE-748`).
 pub(super) const AVATAR: Px<View> = Px::<View>::new(36.0);
 /// The corner of an avatar beside a header.
@@ -515,6 +517,7 @@ pub fn paint_list<S: DrawSurface>(
     let mut played = Played::default();
     let mut line_shown = OnScreen::Hidden;
     let mut focus = None;
+    let mut placed_rows = Vec::with_capacity(laid.len());
     for &LaidRow {
         index: i,
         top,
@@ -525,6 +528,14 @@ pub fn paint_list<S: DrawSurface>(
             continue;
         };
         let placed = place(font_cx, cache, row, above, top, width, pics);
+        placed_rows.push(PaintedRow {
+            index: i,
+            bounds: RowBounds {
+                top,
+                bottom: top + tall,
+            },
+            body: placed.body,
+        });
         if let (Some(words), Some(at)) = (&above.root, placed.root) {
             let pen = Pen {
                 surface,
@@ -605,16 +616,7 @@ pub fn paint_list<S: DrawSurface>(
         top: reached.rows.first().map(|&(i, top, _)| (i, top)),
         bottom: reached.rows.last().map(|&(i, _, _)| i),
         focus,
-        rows: laid
-            .iter()
-            .map(|row| PaintedRow {
-                index: row.index,
-                bounds: RowBounds {
-                    top: row.top,
-                    bottom: row.top + row.tall,
-                },
-            })
-            .collect(),
+        rows: placed_rows,
         selection,
         link,
         links,

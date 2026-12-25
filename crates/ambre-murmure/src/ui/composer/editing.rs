@@ -102,6 +102,13 @@ impl Composer {
             self.marks.retain(|of, _| !lost(of));
             self.also.retain(|of| !lost(of));
             self.sent.retain(|of| !lost(of));
+            self.waiting.retain(|(of, _)| !lost(of));
+            self.uploads.forget(lost);
+        }
+        // The files come back with the text, once: a file taken off since
+        // stays off (`MURMURE-931`).
+        if let Some(of) = shown {
+            self.uploads.unshelve(of, shelf);
         }
         if let Some(of) = shown
             && self.blank(of)
@@ -120,6 +127,10 @@ impl Composer {
             if !self.drafts.contains_key(&of) {
                 shelf.put(of, None);
             }
+            shelf.put_files(of, &[]);
+        }
+        for (of, files) in self.uploads.drafts() {
+            shelf.put_files(of, files);
         }
         for (of, editor) in &self.drafts {
             let kept = match self.editing.get(of) {

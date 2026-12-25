@@ -6,6 +6,7 @@
 // by `DocSwitcher` (see `run`).
 // ============================================================================
 
+use super::children::{paint_children, reconcile_children};
 use super::*;
 use ambre_core::{CanvasCss, Px, View};
 use ambre_core::{FracMs, Instant, PageLoad, TimeSpan};
@@ -84,75 +85,6 @@ fn remap_with(ev: &InputEvent, to_child: impl Fn(Point) -> Option<Point>) -> Opt
     })
 }
 
-/// Reconcile the child views against the visible `doc_embed`s, then pump each
-/// one. A child is made when its embed enters the set, resized when its box
-/// changes, and dropped when it leaves. Children are keyed by the board
-/// element, so two embeds of one document are two children (`TOILE-UI-097`).
-/// `pump` answers whether the child changed on its own. Returns whether the
-/// board must recomposite: a new child, a resize, or a pumped change.
-fn reconcile_children<C>(
-    children: &mut HashMap<Id<Element>, C>,
-    sizes: &mut HashMap<Id<Element>, ambre_core::Size<Px<CanvasCss>>>,
-    embeds: &[VisibleEmbed],
-    mut make: impl FnMut(&VisibleEmbed) -> C,
-    mut resize: impl FnMut(&mut C, ambre_core::Size<Px<CanvasCss>>),
-    mut pump: impl FnMut(&mut C) -> bool,
-) -> bool {
-    let live: HashSet<Id<Element>> = embeds.iter().map(|e| e.element.clone()).collect();
-    children.retain(|id, _| live.contains(id));
-    sizes.retain(|id, _| live.contains(id));
-
-    let mut dirty = false;
-    for e in embeds {
-        let size = ambre_core::Size::new(
-            Px::new(e.child_size.width.round().max(0.0) as u32),
-            Px::new(e.child_size.height.round().max(0.0) as u32),
-        );
-        if size.width == Px::ZERO || size.height == Px::ZERO {
-            continue;
-        }
-        if sizes.get(&e.element) == Some(&size) && children.contains_key(&e.element) {
-            continue;
-        }
-        let child = children.entry(e.element.clone()).or_insert_with(|| make(e));
-        resize(child, size);
-        sizes.insert(e.element.clone(), size);
-        dirty = true;
-    }
-    // Every child is pumped, so none skips a frame of its own events.
-    for child in children.values_mut() {
-        dirty |= pump(child);
-    }
-    dirty
-}
-
-/// Paint each visible child into its embed: clip to the embed's box, push the
-/// child-to-screen transform, paint, pop both. The content pass and the
-/// overlay pass both call it. So a child's two halves land in one place
-/// (`TOILE-UI-320`), and a rotated embed paints its child rotated
-/// (`TOILE-UI-096`). A box under one pixel paints nothing.
-fn paint_children<S: DrawSurface + ?Sized, C>(
-    surface: &mut S,
-    embeds: &[VisibleEmbed],
-    children: &mut HashMap<Id<Element>, C>,
-    mut paint: impl FnMut(&mut C, &mut S),
-) {
-    for e in embeds {
-        let Some(child) = children.get_mut(&e.element) else {
-            continue;
-        };
-        let r = e.screen_rect;
-        if r.width() < 1.0 || r.height() < 1.0 {
-            continue;
-        }
-        surface.push_clip(r);
-        surface.push_transform(e.to_screen);
-        paint(child, surface);
-        surface.pop_transform();
-        surface.pop_clip();
-    }
-}
-
 /// Drives one [`AppView`] across the GPU and the requestAnimationFrame loop.
 ///
 /// App-agnostic at this level: it owns the [`GpuState`], measures frame timings,
@@ -173,6 +105,8 @@ pub struct FrameHost {
     held_pastes: super::paste::HeldPastes,
     /// Where a paste that inserted nothing says why.
     notices: ambre_canvas::NoticePublisher,
+    /// Where the files of a paste go.
+    pasted_files: super::paste::FileSink,
     /// Clipboard reads the Paste button hands over, already decoded by the shell.
     /// Drained once per frame and routed to the active view (`UI-THREAD-024`).
     paste_rx: ambre_bus::conduit::Receiver<ClipboardPaste>,
@@ -252,6 +186,7 @@ impl FrameHost {
             claim: ClipClaim::default(),
             held_pastes: super::paste::HeldPastes::default(),
             notices: pastes.notices,
+            pasted_files: pastes.files,
             paste_rx: pastes.from_button,
             to_logic,
             children: HashMap::new(),
@@ -316,6 +251,13 @@ impl FrameHost {
             Some(cell) => cell.borrow().paste_intake(),
             None => self.view.paste_intake(),
         }
+    }
+
+    /// Hand the files of a paste to the region that holds the text pipe.
+    pub(super) fn paste_files(&self, files: Vec<web_sys::File>) {
+        use ambre_murmure::Region;
+        let thread = self.cells.typist().map(|_| Region::Thread);
+        (self.pasted_files)(thread.unwrap_or(Region::Channel), files);
     }
 
     /// Tell the user why a paste inserted nothing.

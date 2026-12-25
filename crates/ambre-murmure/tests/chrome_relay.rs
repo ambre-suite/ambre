@@ -274,28 +274,34 @@ fn a_channel_that_cannot_open_is_told_and_opens_anew() {
 #[wasm_bindgen_test]
 fn dropped_files_wait_for_the_region_and_are_taken_once() {
     use ambre_murmure::Region;
+    use ambre_murmure::ui::composer::DraftOf;
     let owner = Owner::new();
     owner.set();
     let relay = MurmureRelay::new();
+    let channel = Id::<Channel>::mint();
+    let (talk, thread) = (
+        DraftOf::Channel(channel),
+        DraftOf::Thread(channel, Id::<Message>::mint()),
+    );
     let file = |name: &str| ambre_murmure::ui::uploads::PickedFile {
         name: name.to_owned(),
         media_type: ambre_core::MediaType::from("image/png"),
-        data: vec![1].into(),
+        data: Ok(vec![1].into()),
     };
-    relay.drop_file(Region::Channel, file("a.png"));
-    relay.drop_file(Region::Thread, file("t.png"));
-    relay.drop_file(Region::Channel, file("b.png"));
+    relay.drop_file(talk, file("a.png"));
+    relay.drop_file(thread, file("t.png"));
+    relay.drop_file(talk, file("b.png"));
     let names: Vec<String> = relay
         .take_files(Region::Channel)
         .into_iter()
-        .map(|f| f.name)
+        .map(|(_, f)| f.name)
         .collect();
     assert_eq!(names, ["a.png", "b.png"]);
     assert!(relay.take_files(Region::Channel).is_empty(), "taken once");
     let names: Vec<String> = relay
         .take_files(Region::Thread)
         .into_iter()
-        .map(|f| f.name)
+        .map(|(_, f)| f.name)
         .collect();
     assert_eq!(names, ["t.png"], "the thread's waited for it");
 }

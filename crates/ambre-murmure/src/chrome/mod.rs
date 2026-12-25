@@ -19,6 +19,8 @@ mod prompts;
 mod quiet;
 /// The view state of the page, fed by the events of the Logic thread.
 mod relay;
+/// The bar of the main actions of a message.
+mod row_bar;
 /// The message search box and its results.
 mod search;
 /// The shell regions of the panes, and the toasts of the events.
@@ -40,6 +42,7 @@ pub use quiet::ChannelQuiet;
 pub use relay::{
     MurmureRelay, Notice, PageVisibility, SearchBox, SearchGroup, UnprovenThreads, coverage,
 };
+pub use row_bar::{MessageBar, pointing};
 pub use search::MessageSearch;
 pub use shell::{focus_of, notify_event, panel_label, panel_open};
 pub use spaces::{SpaceList, SpaceReady, SpaceScreen, head_name};

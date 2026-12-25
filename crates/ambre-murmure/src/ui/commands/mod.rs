@@ -19,7 +19,8 @@ pub use call::{
 };
 pub use message::{
     AskedAll, FromThread, MessageAction, MessageTarget, PendingDelete, PendingEdit,
-    PendingReaction, Picking, Writer, asked_all_title, message_action, message_actions,
+    PendingReaction, Picking, Writer, asked_all_title, bar_actions, message_action,
+    message_actions,
 };
 
 /// The commands of a call, their titles and their verbs.

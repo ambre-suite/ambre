@@ -1272,6 +1272,8 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | `[x]` The unread line in a thread | MVP | the line marks only the first unread message of a channel, so a thread opened on new replies shows none. The thread already keeps a read cursor of its own, and the line would read it there |
 | `[x]` Push notifications | MVP | a notification with every tab closed, a level per channel, and mentions routed by the relay |
 | `[x]` Mute and hide | MVP | a channel muted or hidden, kept in the user settings |
+| `[x]` A picture pastes into a message | MVP | the composer takes the text of a paste alone, so a screenshot is saved to a file and attached. A picture or a file of the clipboard becomes an attachment of the draft, in a channel, a direct message and a thread, and a file dropped on a thread lands there. Done when a row binding each reads `verified` |
+| `[x]` The hover bar of a message | MVP | a pointer over a message shows no actions, so each one takes a right-click. A bar of the most used commands, laid over the hovered row, reads the same command table, and a phone keeps its long press. Done when a row binding each reads `verified` |
 
 ### Import and export
 

@@ -91,6 +91,7 @@ pub(in crate::host) fn host_of(view: AppView, notices: ambre_canvas::NoticePubli
         PasteWiring {
             from_button: paste_rx,
             notices,
+            files: Rc::new(|_, _| ()),
         },
         crate::outbox::ShellOutbox::new(to_logic),
     )
