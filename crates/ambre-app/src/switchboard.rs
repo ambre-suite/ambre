@@ -752,6 +752,12 @@ impl Switchboard {
             } else {
                 Effect::ListFailed(*failure)
             }),
+            // The region that asked the upload names the file and the cause
+            // itself (the Murmure attachments spec).
+            UiEvent::ApiError {
+                request: ambre_bus::ApiRequest::UploadMedia,
+                ..
+            } if self.page == Page::Murmure => {}
             UiEvent::ApiError { failure, .. } => effects.push(Effect::Notice(Notice::new(
                 ToastKind::Warning,
                 ambre_chrome::commands::failure::api(failure),

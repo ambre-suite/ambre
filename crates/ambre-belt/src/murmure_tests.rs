@@ -9,6 +9,10 @@ use crate::relay::Relay;
 #[path = "murmure_audio_only_tests.rs"]
 mod audio_only;
 
+/// A pasted picture and a dropped one, in the browser.
+#[path = "murmure_pasted_files_tests.rs"]
+mod pasted_files;
+
 /// The WebDriver codes of the keys these tests press.
 pub(crate) const ENTER: &str = "\u{E007}";
 pub(crate) const UP: &str = "\u{E013}";

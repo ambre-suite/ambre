@@ -53,6 +53,7 @@ Four rungs of fidelity, in one order. The first that can answer does.
 | `UI-THREAD-081` | `FAIL` | A private payload that would decode past the clipboard bound MUST decode to nothing. | this spec section 2; `ambre-spec-budgets.md section 6` | `ambre_app::host::tests::a_private_payload_past_the_bound_decodes_to_nothing` -- a text one block past the bound reads as no payload, and a payload at the bound decodes whole | none | verified |
 | `UI-THREAD-082` | `FAIL` | A board paste of more items than one import creates at most MUST be refused whole. | this spec section 2; `UI-THREAD-081` | `ambre_toile::logic::state::clipboard::tests::a_paste_past_the_import_count_is_refused_whole` -- one item past the count writes nothing and names the refusal, and two items land | none | verified |
 | `UI-THREAD-054` | `POST` | A paste of a copy that another Ambre tab wrote MUST read the clipboard back, so the private bytes of that copy still serve it. | this spec section 2 | `ambre_app::host::pipe::tests::a_paste_of_another_tabs_copy_reads_the_clipboard_back` -- the event carries the mark of another tab, and the paste takes the private bytes the read answers. The event serves the copy of another program at once | none | verified |
+| `UI-THREAD-092` | `POST` | The files of a paste MUST reach the view that attaches files. A text of the user beside them MUST win, and the names of the files are no such text. A plain paste MUST keep the text alone. | this spec section 2; `features/ambre-spec-murmure-attachments.md`, `MURMURE-926` | `ambre_app::host::pipe::tests::the_files_of_a_paste_reach_a_composer_that_attaches_them` -- a screenshot, a copied image and several files go to the view, the names a file manager writes are passed over, and a text beside a picture lands alone | none | verified |
 | `UI-THREAD-083` | `POST` | A paste MUST land where the view stood when the user asked for it, whatever the user does while the browser reads the clipboard. | this spec section 2 | `ambre_app::host::pipe::tests::a_paste_of_this_tabs_copy_lands_inside_the_event`; `::a_held_paste_lands_once_whichever_comes_first`; `::a_paste_into_an_open_editor_never_waits_for_a_read`; `ambre_app::host::paste::tests::an_input_that_moves_the_caret_lands_a_held_paste_first`; `ambre_belt::trame_grid::tests::a_paste_lands_where_it_was_pressed`; `::a_paste_of_another_tabs_copy_lands_where_it_was_pressed` -- browser tier: the read is held for one second, and the cursor leaves the cell at once | none | verified |
 | `UI-THREAD-084` | `FAIL` | A paste raised before the Logic thread answered this tab's last copy MUST insert nothing, and MUST tell the user. | this spec section 2 | `ambre_app::host::pipe::tests::a_paste_before_the_copy_is_answered_is_refused_aloud`; `ambre_belt::trame_grid::tests::a_paste_before_the_copy_is_ready_says_so` -- browser tier: the Logic thread is paused after a second copy, and the paste raises a toast in place of the first copy; `ambre_prose::ui::input_tests::a_refused_copy_is_not_taken` -- a copy that never left awaits no answer | none | verified |
 | `UI-THREAD-086` | `POST` | The answer to a copy MUST reach the view that asked for it, even when that view shows another document by then. | this spec section 2 | `ambre_app::host::prose::view::tests::a_copy_answered_after_a_document_switch_is_kept`; structural -- Trame and Toile take every event of their queue, whatever document it names | none | verified |
@@ -74,7 +75,7 @@ Four rungs of fidelity, in one order. The first that can answer does.
   outside the sealed path of `ambre-spec-zero-knowledge.md` and it is the only outbound
   surface the UI thread has besides the font fetch (`UI-THREAD-004`). Nothing here reaches the
   relay, holds a key or opens a socket.
-* **Verification.** 29 `verified`, 1 `unimplemented`. The wasm tier raises real clipboard events and
+* **Verification.** 30 `verified`, 1 `unimplemented`. The wasm tier raises real clipboard events and
   reads the written item back; the host tier drives each view's ladder. The browser tier holds the
   activation window, and on Firefox the token in the HTML. The unbuilt row is rung 2 without the
   `web ` types for Toile, which no run on Firefox has shown.
@@ -177,6 +178,11 @@ still keeps the copy before it, so serving that one would insert the wrong conte
 refused aloud until the user copies again, here or in another program, and the message says so
 (`UI-THREAD-084`).
 
+**The files of a paste.** Only a message composer attaches files. A screenshot, a copied image and
+files copied in a file manager reach it as files (`UI-THREAD-092`). A sheet puts a picture of the
+range beside its cells, so a text beside the files wins. A file manager may write the names of the
+files as text. Each line that names one of them, or a `file:` address, is no text of the user.
+
 **Why a token and not a text match.** Rung 2 exists for the case where the asynchronous write was
 refused. Two tabs holding the same text are exactly that case. A text comparison
 reports them as one copy, so the question is answered by a value only this page could have written
@@ -250,8 +256,8 @@ what they copied, and whether pasting into another application yields readable t
   own shape, so a spreadsheet range pasted into a page arrives as tab-separated text.
 * **Nothing rules on a drop.** Text or a file dropped onto the page is named as a gesture in three
   application documents and no command carries it.
-* **An image on the clipboard is ignored.** Only the private type and the mirror are read, so a
-  picture copied from a browser drops.
+* **An image on the clipboard reaches Murmure alone.** The other views read the private type and the
+  mirror, so a picture copied from a browser drops.
 
 ---
 

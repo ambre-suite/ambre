@@ -173,6 +173,8 @@ pub struct FrameHost {
     held_pastes: super::paste::HeldPastes,
     /// Where a paste that inserted nothing says why.
     notices: ambre_canvas::NoticePublisher,
+    /// Where the files of a paste go.
+    pasted_files: super::paste::FileSink,
     /// Clipboard reads the Paste button hands over, already decoded by the shell.
     /// Drained once per frame and routed to the active view (`UI-THREAD-024`).
     paste_rx: ambre_bus::conduit::Receiver<ClipboardPaste>,
@@ -252,6 +254,7 @@ impl FrameHost {
             claim: ClipClaim::default(),
             held_pastes: super::paste::HeldPastes::default(),
             notices: pastes.notices,
+            pasted_files: pastes.files,
             paste_rx: pastes.from_button,
             to_logic,
             children: HashMap::new(),
@@ -316,6 +319,13 @@ impl FrameHost {
             Some(cell) => cell.borrow().paste_intake(),
             None => self.view.paste_intake(),
         }
+    }
+
+    /// Hand the files of a paste to the region that holds the text pipe.
+    pub(super) fn paste_files(&self, files: Vec<web_sys::File>) {
+        use ambre_murmure::Region;
+        let thread = self.cells.typist().map(|_| Region::Thread);
+        (self.pasted_files)(thread.unwrap_or(Region::Channel), files);
     }
 
     /// Tell the user why a paste inserted nothing.

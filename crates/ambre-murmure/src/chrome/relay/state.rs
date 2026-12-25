@@ -5,6 +5,7 @@ use crate::SpaceRanks;
 use crate::message::LogicCommand;
 use crate::message::{MemberView, SpaceCommand, TextStyle};
 use crate::ui::commands::{AskedAll, MessageTarget, PendingDelete, PendingEdit, Picking};
+use crate::ui::composer::DraftOf;
 use crate::ui::drafts::DraftShelf;
 use crate::ui::markers::MarkBar;
 use crate::ui::mention_list::{MentionEntry, MentionList};
@@ -134,10 +135,10 @@ pub struct MurmureRelay {
     /// The emoji the picker picked for a composer, until its region takes
     /// it (`MURMURE-139`).
     picked_emoji: RwSignal<Option<(Region, ambre_bus::Emoji)>>,
-    /// The files dropped on the channel's canvas or picked by an attach, each
-    /// for the region whose composer takes it. Each waits until that region
-    /// takes it to upload (`MURMURE-132`, `MURMURE-856`).
-    dropped_files: RwSignal<Vec<(Region, PickedFile)>>,
+    /// The files dropped, pasted or picked by an attach, each for the draft it
+    /// goes to. Each waits until the region of that draft takes it to upload
+    /// (`MURMURE-132`, `MURMURE-856`).
+    dropped_files: RwSignal<Vec<(DraftOf, PickedFile)>>,
     /// The groups of the sidebar the user folded (`MURMURE-720`).
     pub folds: RwSignal<Folds>,
     /// The live calls the page knows, by channel, which the sidebar marks (`MURMURE-689`).
@@ -244,23 +245,33 @@ impl MurmureRelay {
         }
     }
 
-    /// The page read `file`, dropped on the channel's canvas or picked by the
-    /// attach of the composer of `region`.
-    pub fn drop_file(&self, region: Region, file: PickedFile) {
-        self.dropped_files
-            .update(|files| files.push((region, file)));
+    /// The draft the composer of `region` shows now, which a file handed to
+    /// it joins (`MURMURE-928`).
+    pub fn draft_of(&self, region: Region) -> Option<DraftOf> {
+        match (region, self.pane.get_untracked()) {
+            (Region::Channel, pane) => pane.shown_channel().map(DraftOf::Channel),
+            (Region::Thread, MurmurePane::Thread { channel, root }) => {
+                Some(DraftOf::Thread(channel, root.message))
+            }
+            (Region::Thread, _) => None,
+        }
+    }
+
+    /// The page read `file`, dropped, pasted or picked for the draft `of`.
+    pub fn drop_file(&self, of: DraftOf, file: PickedFile) {
+        self.dropped_files.update(|files| files.push((of, file)));
     }
 
     /// The files handed to `region` since the last call, taken once. The
     /// files of the other region wait for it (`MURMURE-856`).
-    pub fn take_files(&self, region: Region) -> Vec<PickedFile> {
+    pub fn take_files(&self, region: Region) -> Vec<(DraftOf, PickedFile)> {
         self.dropped_files
             .try_update_untracked(|files| {
                 let (taken, kept) = std::mem::take(files)
                     .into_iter()
-                    .partition::<Vec<_>, _>(|(of, _)| *of == region);
+                    .partition(|(of, _)| of.region() == region);
                 *files = kept;
-                taken.into_iter().map(|(_, file)| file).collect()
+                taken
             })
             .unwrap_or_default()
     }

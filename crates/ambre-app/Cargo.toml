@@ -130,6 +130,8 @@ tracing-subscriber = { workspace = true }
 # target, in headless Chrome (`just test-wasm`). See ambre-spec-testing.md.
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
 wasm-bindgen-test = "0.3"
+# A transfer that holds a picture file, as the browser hands a paste one.
+web-sys = { workspace = true, features = ["DataTransferItem", "DataTransferItemList", "FilePropertyBag", "DragEventInit"] }
 # `Seq::nth` for a test that names a count. Test builds alone, held by
 # `ambre-core/tests/testing_feature.rs` (`ARCH-055`).
 ambre-core = { path = "../ambre-core", features = ["testing"] }

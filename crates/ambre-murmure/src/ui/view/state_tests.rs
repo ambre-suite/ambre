@@ -141,7 +141,7 @@ struct Page {
     emoji: Rc<RefCell<Option<(Region, ambre_bus::Emoji)>>>,
     /// The files dropped on the canvas or picked by an attach, each for
     /// the region it names, for the view to take.
-    dropped: Rc<RefCell<Vec<(Region, PickedFile)>>>,
+    dropped: Rc<RefCell<Vec<(DraftOf, PickedFile)>>>,
     /// Each file the view opened or saved, and its bytes, oldest first.
     saved: Rc<RefCell<Vec<Saved>>>,
     /// Each warning the view gave the user, oldest first.
@@ -229,7 +229,7 @@ fn page_over(slots: ambre_core::Bounded<ambre_bus::conduit::ChannelSlots>) -> Pa
     let asks = Rc::clone(&asked_emoji);
     let emoji = Rc::new(RefCell::new(None::<(Region, ambre_bus::Emoji)>));
     let picked_emoji = Rc::clone(&emoji);
-    let dropped = Rc::new(RefCell::new(Vec::new()));
+    let dropped = Rc::new(RefCell::new(Vec::<(DraftOf, PickedFile)>::new()));
     let taken = Rc::clone(&dropped);
     let saved = Rc::new(RefCell::new(Vec::new()));
     let saves = Rc::clone(&saved);
@@ -334,9 +334,9 @@ fn page_over(slots: ambre_core::Bounded<ambre_bus::conduit::ChannelSlots>) -> Pa
         take_files: Rc::new(move |region| {
             let (mine, others) = std::mem::take(&mut *taken.borrow_mut())
                 .into_iter()
-                .partition::<Vec<_>, _>(|(of, _)| *of == region);
+                .partition(|(of, _)| of.region() == region);
             *taken.borrow_mut() = others;
-            mine.into_iter().map(|(_, file)| file).collect()
+            mine
         }),
         take_bar: Rc::new(move |region| {
             let mut pressed = bar_pressed.borrow_mut();
@@ -2339,12 +2339,18 @@ fn drop_file(page: &mut Page, channel: Id<Channel>, name: &str) -> Seq<Request> 
 /// Hand `name` to the composer of `region`, as a drop or an attach does,
 /// paint the page's view, and return the upload it asked.
 fn hand_file(page: &mut Page, region: Region, channel: Id<Channel>, name: &str) -> Seq<Request> {
+    let of = match (region, page.pane.get()) {
+        (Region::Thread, MurmurePane::Thread { root, .. }) => {
+            DraftOf::Thread(channel, root.message)
+        }
+        _ => DraftOf::Channel(channel),
+    };
     page.dropped.borrow_mut().push((
-        region,
+        of,
         PickedFile {
             name: name.to_owned(),
             media_type: MediaType::new(String::new()),
-            data: vec![7; 3].into(),
+            data: Ok(vec![7; 3].into()),
         },
     ));
     frame_with_fonts(&mut page.view);
@@ -2404,15 +2410,8 @@ fn a_dropped_file_uploads_and_its_message_carries_it() {
         .try_send(UiEvent::Rest { id: Some(id), evt })
         .expect("room");
     frame_with_fonts(&mut page.view);
-    key(
-        &mut page,
-        Key::Enter,
-        ModifierKeys::NONE,
-        Instant::<PageLoad>::new(0.0),
-    );
-    frame_with_fonts(&mut page.view);
     let sent = sent_files(&page);
-    assert_eq!(sent.len(), 1);
+    assert_eq!(sent.len(), 1, "the one Enter sends once the file landed");
     let [file] = sent[0].as_slice() else {
         panic!("one file, got {:?}", sent[0]);
     };
@@ -2451,7 +2450,224 @@ fn a_failed_upload_adds_nothing_to_the_message() {
     );
     frame_with_fonts(&mut page.view);
     assert_eq!(sent_files(&page), vec![Vec::new()]);
-    assert_eq!(*page.warned.borrow(), ["a.png could not be attached"]);
+    assert_eq!(
+        *page.warned.borrow(),
+        ["a.png could not be attached: the relay refused the request (HTTP 500)"]
+    );
+}
+
+/// The relay stored the file of `id`.
+fn land(page: &Page, id: Seq<Request>) {
+    let evt = RestEvent::MediaUploaded {
+        document_id: Id::<Document>::mint(),
+        content_hash: Validated::<ContentHash>::parse(HASH).expect("an address"),
+    };
+    page.events
+        .try_send(UiEvent::Rest { id: Some(id), evt })
+        .expect("room");
+}
+
+/// Press Enter in the composer, and paint.
+fn enter(page: &mut Page) {
+    key(
+        page,
+        Key::Enter,
+        ModifierKeys::NONE,
+        Instant::<PageLoad>::new(0.0),
+    );
+    frame_with_fonts(&mut page.view);
+}
+
+/// The names of the uploaded files of the draft of `channel`.
+fn files_of(page: &Page, channel: Id<Channel>) -> Vec<String> {
+    page.view
+        .composer()
+        .uploads()
+        .ready(DraftOf::Channel(channel))
+        .iter()
+        .map(|file| file.name.clone())
+        .collect()
+}
+
+/// `MURMURE-930`: Enter during two uploads is said, and sends one message
+/// once the last file landed. A draft changed meanwhile stays, and so does
+/// one whose file failed.
+#[test]
+fn a_send_during_an_upload_leaves_once_its_files_landed() {
+    let channel = Id::<Channel>::mint();
+    let mut page = composing(channel);
+    let (a, b) = (
+        drop_file(&mut page, channel, "a.png"),
+        drop_file(&mut page, channel, "b.png"),
+    );
+    press_composer(&mut page);
+    type_text(&mut page, "see");
+    enter(&mut page);
+    assert_eq!(
+        page.said.borrow().last().map(String::as_str),
+        Some("The message leaves once its files are uploaded")
+    );
+    land(&page, b);
+    frame_with_fonts(&mut page.view);
+    assert!(sent_files(&page).is_empty(), "a.png still uploads");
+    land(&page, a);
+    frame_with_fonts(&mut page.view);
+    let sent = sent_files(&page);
+    assert_eq!(sent.iter().map(Vec::len).collect::<Vec<_>>(), [2]);
+    frame_with_fonts(&mut page.view);
+    assert!(sent_files(&page).is_empty(), "sent once");
+
+    let c = drop_file(&mut page, channel, "c.png");
+    type_text(&mut page, "one");
+    enter(&mut page);
+    type_text(&mut page, " more");
+    frame_with_fonts(&mut page.view);
+    land(&page, c);
+    frame_with_fonts(&mut page.view);
+    assert!(sent_files(&page).is_empty(), "the author still writes");
+    assert_eq!(
+        page.view.composer().draft(channel).as_deref(),
+        Some("one more")
+    );
+    enter(&mut page);
+    assert_eq!(sent_files(&page).len(), 1);
+
+    let d = drop_file(&mut page, channel, "d.png");
+    type_text(&mut page, "look");
+    enter(&mut page);
+    let failure = ambre_bus::ApiFailure::NoAnswer;
+    page.events
+        .try_send(UiEvent::ApiError {
+            id: Some(d),
+            request: ambre_bus::ApiRequest::UploadMedia,
+            failure,
+        })
+        .expect("room");
+    frame_with_fonts(&mut page.view);
+    frame_with_fonts(&mut page.view);
+    assert!(sent_files(&page).is_empty(), "nothing leaves without d.png");
+    assert_eq!(page.view.composer().draft(channel).as_deref(), Some("look"));
+    assert_eq!(
+        *page.warned.borrow(),
+        ["d.png could not be attached: the relay did not answer"]
+    );
+}
+
+/// `MURMURE-928`: a file the page still read as the member changed channel
+/// joins the draft it was given to, and its message leaves that channel.
+#[test]
+fn a_file_joins_the_draft_it_was_given_to_after_a_change_of_channel() {
+    let (first, second) = (Id::<Channel>::mint(), Id::<Channel>::mint());
+    let mut page = composing(first);
+    list(&page, second, &["b"]);
+    page.pane.set(MurmurePane::Channel {
+        channel: second,
+        at: None,
+    });
+    frame_with_fonts(&mut page.view);
+    // `drop_file` holds the upload to the channel it is given.
+    let id = drop_file(&mut page, first, "a.png");
+    land(&page, id);
+    frame_with_fonts(&mut page.view);
+    assert_eq!(files_of(&page, first), ["a.png"]);
+    assert!(files_of(&page, second).is_empty());
+}
+
+/// `MURMURE-929`: a file given during an edit uploads nothing, and the user
+/// reads why. `MURMURE-578`: so does a file the page did not read.
+#[test]
+fn a_file_no_draft_takes_is_named_with_its_cause() {
+    use crate::ui::uploads::Unread;
+    let channel = Id::<Channel>::mint();
+    let mut page = composing(channel);
+    let give = |page: &mut Page, name: &str, data| {
+        page.dropped.borrow_mut().push((
+            DraftOf::Channel(channel),
+            PickedFile {
+                name: name.to_owned(),
+                media_type: MediaType::new(String::new()),
+                data,
+            },
+        ));
+        frame_with_fonts(&mut page.view);
+    };
+    give(&mut page, "film.mov", Err(Unread::TooLarge));
+    give(&mut page, "folder", Err(Unread::Refused));
+    page.view.composer.start_edit(PendingEdit {
+        channel,
+        at: MessageAt::Segment(Id::<Segment>::mint()),
+        message: Id::<Message>::mint(),
+        text: "sent".to_owned(),
+        mentions: Vec::new(),
+        styles: Vec::new(),
+    });
+    give(&mut page, "a.png", Ok(vec![7; 3].into()));
+    assert_eq!(
+        *page.warned.borrow(),
+        [
+            "film.mov could not be attached: it is larger than 100 MB",
+            "folder could not be attached: the browser could not read it",
+            "a.png could not be attached: an edit takes no file",
+        ]
+    );
+    assert!(
+        !std::iter::from_fn(|| page.commands.try_recv().ok()).any(|command| matches!(
+            command,
+            LogicCommand::Channel {
+                command: MurmureCommand::UploadFile { .. },
+                ..
+            }
+        )),
+        "nothing uploads"
+    );
+}
+
+/// `MURMURE-931`: a reload finds the uploaded files of a draft, with a text or
+/// without one, and the send control sends them. A file taken off stays off,
+/// and a message sent leaves no row.
+#[test]
+fn the_files_of_a_draft_come_back_after_a_reload() {
+    let (channel, me) = (Id::<Channel>::mint(), Id::<User>::mint());
+    let rows = Rc::default();
+    let mut page = composing(channel);
+    keep_drafts(&page, me, &rows);
+    for name in ["a.png", "b.png"] {
+        let id = drop_file(&mut page, channel, name);
+        land(&page, id);
+        frame_with_fonts(&mut page.view);
+    }
+    page.view
+        .composer
+        .uploads_mut()
+        .remove(DraftOf::Channel(channel), Pos::ZERO);
+    page.view.dirty = Repaint::Due;
+    frame_with_fonts(&mut page.view);
+    assert_eq!(rows.borrow().len(), 1, "the files are in the store");
+    assert_eq!(files_of(&page, channel), ["b.png"], "a.png stays off");
+
+    let mut again = composing(channel);
+    keep_drafts(&again, me, &rows);
+    frame_with_fonts(&mut again.view);
+    assert_eq!(files_of(&again, channel), ["b.png"]);
+    again
+        .bar
+        .borrow_mut()
+        .replace((Region::Channel, BarPress::Send));
+    frame_with_fonts(&mut again.view);
+    let sent = sent_files(&again);
+    assert_eq!(sent.len(), 1, "files alone leave by the send control");
+    assert_eq!(sent[0][0].name, "b.png");
+    assert!(rows.borrow().is_empty(), "the message took its row");
+
+    let id = drop_file(&mut again, channel, "c.png");
+    land(&again, id);
+    frame_with_fonts(&mut again.view);
+    again.view.reads.drafts.sign_out();
+    frame_with_fonts(&mut again.view);
+    assert!(
+        files_of(&again, channel).is_empty(),
+        "the next user sees none"
+    );
 }
 
 /// A press on a file of the draft takes it off, so the draft sends
@@ -4735,14 +4951,14 @@ fn replied_files(page: &Page) -> Vec<(Vec<Attachment>, ReplyEcho)> {
 #[test]
 fn a_file_handed_to_the_thread_uploads_and_its_reply_carries_it() {
     let channel = Id::<Channel>::mint();
-    let (mut page, mut channel_view, _root, _) = threaded(channel);
+    let (mut page, mut channel_view, root, _) = threaded(channel);
     while page.commands.try_recv().is_ok() {}
     page.dropped.borrow_mut().push((
-        Region::Thread,
+        DraftOf::Thread(channel, root),
         PickedFile {
             name: "a.png".to_owned(),
             media_type: MediaType::new(String::new()),
-            data: vec![7; 3].into(),
+            data: Ok(vec![7; 3].into()),
         },
     ));
     frame_with_fonts(&mut channel_view);
@@ -4797,13 +5013,6 @@ fn a_file_handed_to_the_thread_uploads_and_its_reply_carries_it() {
             .is_empty(),
         "the channel's draft carries nothing of the thread's"
     );
-    key(
-        &mut page,
-        Key::Enter,
-        ModifierKeys::NONE,
-        Instant::<PageLoad>::new(0.0),
-    );
-    frame_with_fonts(&mut page.view);
     let replied = replied_files(&page);
     let [(files, echo)] = replied.as_slice() else {
         panic!("one reply, got {replied:?}");

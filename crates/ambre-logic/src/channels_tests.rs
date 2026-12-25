@@ -2424,6 +2424,57 @@ fn a_file_uploads_and_downloads_under_the_channels_meta() {
     );
 }
 
+/// A picture uploads without the text its file holds, its
+/// pixels untouched. A file of another kind, or one that only starts as a
+/// picture does, uploads whole.
+#[test]
+fn a_picture_uploads_without_its_metadata() {
+    let (mut state, _ui, sync) = harness();
+    signed_in(&mut state, Id::<User>::mint());
+    let (channel_id, _) = open_channel(&mut state);
+    drain(&sync);
+    let mut bare = Vec::new();
+    image::RgbaImage::new(2, 2)
+        .write_to(
+            &mut std::io::Cursor::new(&mut bare),
+            image::ImageFormat::Png,
+        )
+        .expect("a PNG encodes");
+    // A text chunk after the header: its length, its kind, its words and a
+    // checksum the reader leaves alone.
+    let header = 8 + 25;
+    let mut noted = bare[..header].to_vec();
+    noted.extend_from_slice(&[0, 0, 0, 5]);
+    noted.extend_from_slice(b"tEXtParis");
+    noted.extend_from_slice(&[0; 4]);
+    noted.extend_from_slice(&bare[header..]);
+    let cut = noted[..header + 6].to_vec();
+    for (n, (given, sent)) in [
+        (noted, bare),
+        (cut.clone(), cut),
+        (b"notes".to_vec(), b"notes".to_vec()),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let asked = MurmureCommand::UploadFile {
+            id: Seq::nth(50 + n as u64),
+            data: given.into(),
+        };
+        command(&mut state, channel_id, asked);
+        let [
+            SyncCommand::Rest {
+                cmd: RestCommand::UploadMedia { data, .. },
+                ..
+            },
+        ] = &drain(&sync)[..]
+        else {
+            panic!("one upload");
+        };
+        assert_eq!(data.as_bytes(), sent, "file {n}");
+    }
+}
+
 /// A delete erases the file its message carried, under the channel's meta document. A failed erase waits for
 /// the next connection, and no view sees either answer.
 #[test]

@@ -3,7 +3,7 @@
 use crate::message::{Attachment, TextStyle};
 use crate::message::{Murmure, UiEvent};
 use crate::ui::commands::{AskedAll, MessageTarget, PendingEdit};
-use crate::ui::composer::{BarPress, Composer};
+use crate::ui::composer::{BarPress, Composer, DraftOf};
 use crate::ui::drafts::DraftShelf;
 use crate::ui::list::{
     Conversations, ListOf, ListRow, MessageList, OnScreen, ReadMarks, RowKey, UnreadLine,
@@ -131,10 +131,10 @@ pub struct PageReads {
     /// Take the emoji the picker picked for the composer. Given `true`, it
     /// takes a pick for the thread's composer alone (`MURMURE-139`).
     pub take_emoji: Rc<dyn Fn(Region) -> Option<ambre_bus::Emoji>>,
-    /// Take the files the member dropped on the channel's canvas, or picked
-    /// by the attach of the region's composer, since the last frame. The
-    /// composer of that region uploads them (`MURMURE-132`, `MURMURE-856`).
-    pub take_files: Rc<dyn Fn(Region) -> Vec<PickedFile>>,
+    /// Take the files the member dropped, pasted or picked in the region
+    /// since the last frame, each with the draft it goes to. The composer of
+    /// that region uploads them (`MURMURE-132`, `MURMURE-856`).
+    pub take_files: Rc<dyn Fn(Region) -> Vec<(DraftOf, PickedFile)>>,
     /// Take what a press on a control of the composer asked of the region:
     /// a mention or a send (`MURMURE-792`, `MURMURE-793`).
     pub take_bar: Rc<dyn Fn(Region) -> Option<BarPress>>,

@@ -25,7 +25,7 @@
 | `murmure-reactions` | A member answers a message with an emoji. | implemented | 8 |  |
 | `murmure-segments` | A channel grows for years and still opens fast. | implemented | 33 |  |
 | `murmure-unread` | The sidebar shows where something new is, and how much. | implemented | 19 |  |
-| `murmure-attachments` | A member drops a file or an image into a message. | partial | 24 |  |
+| `murmure-attachments` | A member drops a file or an image into a message. | partial | 32 |  |
 | `murmure-calls` | A member starts an audio and video call from a channel in one click. | partial | 147 |  |
 | `murmure-channels` | A few people talk where nobody else reads: a private channel of a space, or a direct message between two or more members. | partial | 66 |  |
 | `murmure-emoji` | A member writes an emoji in a message, or reacts with one, from a picker. | partial | 14 |  |
@@ -45,4 +45,4 @@
 | `murmure-moderation` | A moderator removes the message of another member. | design-only | 10 |  |
 | `murmure-pins` | A member pins a message for every member of the channel: a decision, a link, the rules of the room. | design-only | 10 |  |
 
-**29 features: 10 implemented, 12 partial, 7 design-only. 890 contract rows, 0 loose.**
+**29 features: 10 implemented, 12 partial, 7 design-only. 898 contract rows, 0 loose.**

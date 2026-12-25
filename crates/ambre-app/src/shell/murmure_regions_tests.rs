@@ -4484,10 +4484,11 @@ async fn a_file_picked_by_attach_joins_the_files_of_the_draft() {
         }
         two_frames().await;
     }
-    let [file] = taken.as_slice() else {
+    let [(_, file)] = taken.as_slice() else {
         panic!("one file: {}", taken.len());
     };
     assert_eq!(file.name, "notes.txt");
+    assert!(matches!(&file.data, Ok(data) if data.len().get() == 3));
     assert_eq!(field.value(), "", "the field forgets it");
 }
 
@@ -4528,10 +4529,11 @@ async fn a_file_picked_by_the_threads_attach_joins_the_threads_draft() {
         }
         two_frames().await;
     }
-    let [file] = taken.as_slice() else {
+    let [(_, file)] = taken.as_slice() else {
         panic!("one file: {}", taken.len());
     };
     assert_eq!(file.name, "notes.txt");
+    assert!(matches!(&file.data, Ok(data) if data.len().get() == 3));
     assert_eq!(field.value(), "", "the field forgets it");
 }
 
