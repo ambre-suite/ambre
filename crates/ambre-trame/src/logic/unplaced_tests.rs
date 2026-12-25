@@ -331,21 +331,9 @@ enum Act {
     Sync,
 }
 
-/// Whether `step` opens a gap this module does not hold. A write into a cell a
-/// merge covers reads apart on its author's screen. A loop through another
-/// sheet, once cleared, stays on the screen of one who received it. Both last
-/// until the engine reseeds, and neither concerns a removed line.
-fn reads_apart(step: &Step) -> bool {
-    match step {
-        Step::Merge { .. } => true,
-        Step::Write { text, .. } => text.contains("Sheet2"),
-        _ => false,
-    }
-}
-
 fn acts(members: usize) -> impl Strategy<Value = Vec<Act>> {
     let edit = prop_oneof![
-        3 => step().prop_filter("a gap of the engine", |step| !reads_apart(step)),
+        3 => step(),
         3 => Just(Step::Undo),
         2 => Just(Step::Redo),
         2 => (0u32..6).prop_map(|at| Step::DeleteRow { at }),
