@@ -829,6 +829,35 @@ async fn invite_user_not_found_emits_404_and_skips_share() {
     assert_eq!(http.calls().len(), 1);
 }
 
+/// `SYNC-179`: both searches of an invite carry the address whole. A bare
+/// plus reads as a space in a query, and the relay then finds nobody.
+#[tokio::test]
+async fn an_invite_searches_the_address_as_it_was_typed() {
+    let nobody = || FakeHttp::new(vec![Ok(serde_json::json!({ "users": [] }))]);
+    let typed = "ada+work@test.local";
+    let (etx, _erx, sink, _lrx) = channels();
+
+    let shares = nobody();
+    let mut invite = invite_params(FixedBytes::from_array([0u8; 32]));
+    invite.invitee_email = Some(typed.into());
+    invite_task(&shares, invite, &etx, &sink).await;
+    let looks = nobody();
+    let mut look = fetch_key_params();
+    look.invitee_email = typed.into();
+    fetch_invitee_key_task(&looks, look, &etx, &sink).await;
+
+    for http in [shares, looks] {
+        let calls = http.calls();
+        let [Call::Get(url)] = calls.as_slice() else {
+            panic!("one search and nothing else: {calls:?}");
+        };
+        assert_eq!(
+            url,
+            "https://api.test/api/users/search?query=ada%2Bwork%40test.local"
+        );
+    }
+}
+
 #[tokio::test]
 async fn invite_search_failure_emits_500() {
     let http = FakeHttp::new(vec![Err(http::HttpError::Local(
