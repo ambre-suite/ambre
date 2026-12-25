@@ -104,17 +104,26 @@ The shipped stories of `MVP` and `V1` moved there on 2026-12-03, each under its 
 The test of section 1: a team that lacks one of these stories keeps its old suite. Every row reads
 `MVP`.
 
+**The list is closed since 2026-12-25**, by a ruling of the owner. A new idea goes to section 4, unless it
+stops a loss of data or a hole in security.
+
 ### Foundations: sync and relay
 
 Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 ### Foundations: security and zero knowledge
 
-Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
+| Story | Milestone | Touches |
+| :--- | :--- | :--- |
+| `[ ]` A user lists their sessions and ends one | MVP | a sign-out revokes the token of its own device, and nothing lists the others, so a stolen laptop keeps its access. The settings list the open sessions, and a user ends one or all the others. The relay then refuses its renewal and closes its live sockets, and the story states what a stolen device still reads from its own disk. Done when a row binding each reads `verified` |
+| `[ ]` A user deletes their account | MVP | nothing removes an account, its sealed material or its rows, while the law gives a right to erasure. A user confirms the deletion, and the story rules what becomes of the documents they own and share, of their messages and of their signing key, which a peer needs to verify their past edits. Done when a row binding each reads `verified` |
 
 ### Foundations: platform and architecture
 
-Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
+| Story | Milestone | Touches |
+| :--- | :--- | :--- |
+| `[ ]` A deleted document waits in a trash | MVP | a delete erases the document for every member, with its name typed as the only guard. A deleted document leaves the list, waits in the trash of its owner for a delay of the budget register, and comes back whole on a restore. The relay erases it once the delay ends or the owner empties the trash. Done when a row binding each reads `verified` |
+| `[ ]` A document is duplicated | MVP | a user who starts from an existing document rebuilds it by hand. The menu of a row makes a copy under a new document key, with its pictures sealed again, no member but its author, and no history of the first one. It covers Prose, Trame and Toile. Done when a row binding each reads `verified` |
 
 ### Build, CI and verification
 
@@ -311,6 +320,12 @@ row reads `V1`.
 | `[ ]` A study settles the open product choices of the shell | V1 | the rows of the shell that `audits/product-choices-2026-12-10.md` files as needing a study under V1 state no reason, and a survey of other suites, a usability test or a spike can settle them. Each fixes what the user sees and nothing a document stores, so a later release can change it. Done when a study in `research/` answers each question that section 4 of the audit files under this story, and each row it names cites the study or changes with it |
 | `[ ]` A list of free faces fetched on demand | V1 | a family that no metric face stands in for draws on the sans, so a book set in Garamond loses its look. Ambre serves a list of faces under the SIL Open Font License from the origin that served the application, as it serves the metric faces. Each style of a face is fetched by the first run set in it, never at boot. A document names a face of the list by its family and its version, and stores none of its bytes. A face of the list keeps its own advance widths, so a line may break where the source did not, and the import report names each such family approximated. Done when rows of `ambre-spec-render-assets.md` state the list, the fetch, the reference and the report, and each reads `verified` |
 | `[ ]` The nearest face for a family Ambre lacks | V1 | a family that neither a metric face nor the list of free faces holds draws on the sans, whatever its class: a serif book reads as a sans. A table kept by hand maps each common family to its nearest free face, with a scale that brings its mean advance near the source. Failing a row, the import reads the PANOSE class, the generic family and the pitch that a Word or OpenDocument file states for the family, and picks the nearest face of the list. The family the file names stays stored, so a later face of the list takes its place. Done when rows state the table, the class distance, the scale and the stored name, and each reads `verified` |
+| `[ ]` Folders on the home | V1 | the home lists documents by age under one query, which stops helping past a few hundred. `ambre-spec-launcher.md` rejected folders, since a name is content and must be sealed. The story reopens that choice: a tree kept sealed in the settings of its user, the same on every device. Done when a row binding each reads `verified` |
+| `[ ]` Favourite documents | V1 | a user marks the documents they open each day, and the home shows them first, on every device. Done when a row binding each reads `verified` |
+| `[ ]` A search reads the content of every document | V1 | the home searches names alone. The index lives on the device, sealed at rest, and the relay learns neither the words nor the query. Done when a row binding each reads `verified` |
+| `[ ]` Ambre installs as an application | V1 | the client ships no manifest, so it opens in a tab alone, and Safari on iOS gives no push to a tab (`ambre-spec-push.md`). A manifest and its icons let a user install it on a desktop and on a phone. Done when a row binding each reads `verified` |
+| `[ ]` A share and a comment notify | V1 | a user learns of a document shared with them, or of an answer to their comment, by opening the home or the document. Both raise a notification, and the relay reads no name nor text of it. Done when a row binding each reads `verified` |
+| `[ ]` The administration of an organization | V1 | the relay holds routes for an organization, and no screen creates one, lists its members or changes a role. Done when a row binding each reads `verified` |
 
 ### Build, CI and verification
 
@@ -564,6 +579,8 @@ row reads `V1`.
 | `[ ]` The SFU layer silence is measured in a browser | V1 | the silence of 1 s after which the SFU drops a camera layer is a design figure (`CALL-164`, `ambre-spec-budgets.md`). A camera in low light or in a background tab may send fewer frames than that, and the SFU then drops a layer that still sends. Done when the lowest camera frame rate is measured in a real browser in both cases, and the budget row holds the measure |
 | `[ ]` A reviewer of another model family audits the call keys | V1 | the call path is audited by reviewers of the model family that wrote it, so a wrong assumption the writer missed is likely missed again, and no external review comes before the MVP. The MVP ships on the same-family `A security pre-audit of the call path` alone, by the owner's ruling of 2026-12-17. Done when a reviewer of another model family has read the chunk format and the sender keys, and each finding is fixed or answered in writing |
 | `[ ]` Call video stall on real hardware | V1 | the stall budget measured with real browsers on a machine apart from the SFU and its synthetic clients, so that no receiver is starved of CPU. The SFU and 46 synthetic clients on one host; two Chrome and two Firefox receivers on another, at 150 ms of round trip and 2 % loss, for 10 minutes. The figure is `totalFreezesDuration` from `getStats()`, dated in the budget register with both machines. Done when each received video freezes 1 s per 10 minutes at most; else the SFU switches to mediasoup behind the same signalling |
+| `[ ]` A blurred background in a call | V1 | a camera shows the room of its member. The blur is drawn on the device before the frame is sealed, within the CPU budget of a call on a mid-range phone, or it stays off there. Done when a row binding each reads `verified` |
+| `[ ]` A raised hand in a call | V1 | a member who wants to speak interrupts the others. A raised hand shows on the tile and in the participants list, in the order the hands rose. Done when a row binding each reads `verified` |
 
 ---
 
