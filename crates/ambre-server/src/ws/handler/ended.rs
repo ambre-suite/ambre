@@ -113,7 +113,9 @@ mod tests {
         let mut watch = SessionWatch::open(&state, user, Some(mine), &ConnectionId::new())
             .await
             .unwrap();
-        redis_ops::session_ended(&state.redis, &other).await;
+        redis_ops::session_ended(&state.redis, &other)
+            .await
+            .unwrap();
         let heard = tokio::time::timeout(Duration::from_millis(500), watch.ended()).await;
         assert!(heard.is_err(), "the end of another session");
         assert!(!watch.ended_unheard(&state).await);

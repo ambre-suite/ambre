@@ -6398,3 +6398,29 @@ ambre-toile | src/logic/state/duplicate.rs | crate::logic::state::duplicate | <C
 ambre-toile | src/logic/state/duplicate.rs | crate::logic::state::duplicate | Copied<'_>::moved() | ret | Option<String>	foreign-api	the address of a picture as a register or a map key of Loro holds it
 ambre-toile | src/logic/state/duplicate.rs | crate::logic::state::duplicate | Copied<'_>::moved(address) | param | &str	foreign-api	the address of a picture as a register or a map key of Loro holds it, parsed at once
 ambre-crdt | src/replant.rs | crate::replant | sorted() | ret | Vec<String>	foreign-api	the key of a map or the name of a root container, as Loro hands it out and takes it back
+ambre-core | src/encoded.rs | crate::encoded | <SealedDevice as EncodedKind>::LENGTHS | const | Option<&'static[usize]>	generic	length constants: the length a read holds a sealed device name to
+ambre-core | src/encoded.rs | crate::encoded | DEVICE_NAME_LEN | const | usize	generic	length constant
+ambre-core | src/encoded.rs | crate::encoded | SEALED_DEVICE_LENGTHS | const | &[usize]	generic	length constants
+ambre-core | src/status.rs | crate::status | <DeletionStanding as serde::Deserialize>::deserialize::<<DeletionStanding as Deserialize<'de>>::Word as serde::de::Visitor>::visit_str(word) | param | &str	trait	the serde Visitor signature, which takes the word as &str, written by closed_words!
+ambre-core | src/status.rs | crate::status | <DeletionStanding as std::str::FromStr>::from_str(word) | param | &str	newtype-inner	the FromStr of the fieldless enum, its own spelling, written by closed_words!
+ambre-core | src/status.rs | crate::status | DeletionStanding::WORDS | const | &'static[&'static str]	generic	the spelling table of the closed set, the codec closed_words! writes
+ambre-core | src/status.rs | crate::status | DeletionStanding::as_str() | ret | &'static str	newtype-inner	the word of the fieldless enum, its own spelling, written by closed_words!
+ambre-protocol | src/account_deletion.rs | crate::account_deletion | DELETION_DOMAIN | const | &[u8]	generic	domain-separation tag of the deletion transcript
+ambre-server | src/db/account.rs | crate::db::account | account_deleted() | ret | Result<bool,AppError>	generic	predicate result: whether the account is deleted
+ambre-server | src/db/account.rs | crate::db::account | sole_owned_orgs() | ret | Result<Vec<(Id<Org>,String)>,AppError>	free-text	the row's name text, as OrganizationRow holds it: a legacy row may hold a name OrgName refuses (SRV-233)
+ambre-server | src/db/sessions.rs | crate::db::sessions | SESSIONS_LISTED | const | i64	foreign-api	the LIMIT of the list, bound as the int8 of the query
+ambre-server | src/db/sessions.rs | crate::db::sessions | end_session() | ret | Result<Caller<bool>,AppError>	generic	predicate result: whether there was a session to end
+ambre-server | src/db/sessions.rs | crate::db::sessions | lock_sessions() | ret | Result<bool,AppError>	generic	predicate result: whether the session of the caller is among the locked rows
+ambre-server | src/db/sessions.rs | crate::db::sessions | name_session() | ret | Result<bool,AppError>	generic	predicate result: whether the session named is live
+ambre-server | src/db/sessions.rs | crate::db::sessions | session_is_live() | ret | Result<bool,AppError>	generic	predicate result: whether the session is live
+ambre-server | src/db/sessions.rs | crate::db::sessions | use_session() | ret | Result<bool,AppError>	generic	predicate result: whether the session used is live
+ambre-server | src/redis_keys.rs | crate::redis_keys | UnnamedEndedKey.0 | field | String	newtype-inner	the key text of the mark that refuses the refresh records with no session
+ambre-server | src/redis_keys.rs | crate::redis_keys | UnnamedEndedKey::as_str() | ret | &str	newtype-inner	the key text, as a store command takes it
+ambre-server | src/redis_ops/tokens.rs | crate::redis_ops::tokens | unnamed_sessions_ended() | ret | Result<bool,AppError>	generic	predicate result: whether the mark stands
+ambre-server | src/routes/account.rs | crate::routes::account | OwnedOrgJson.name | field | String	free-text	the row's name text, echoed whole: a legacy row may hold a name OrgName refuses (SRV-233)
+ambre-server | src/ws/handler/ended.rs | crate::ws::handler::ended | SessionWatch::ended_unheard() | ret | bool	generic	predicate result: whether the register says the session ended
+ambre-sync | src/sessions.rs | crate::sessions | device_of(agent) | param | &str	foreign-api	the userAgent text of the browser, which has no rule
+ambre-sync | src/sessions.rs | crate::sessions | device_of::BROWSERS | const | [(&str,Browser);8]	foreign-api	the marks a browser writes in its userAgent text
+ambre-sync | src/sessions.rs | crate::sessions | device_of::SYSTEMS | const | [(&str,System);7]	foreign-api	the marks a system leaves in the userAgent text
+ambre-sync | src/sessions.rs | crate::sessions | device_of::first(agent) | param | &str	foreign-api	the userAgent text of the browser, which has no rule
+ambre-sync | src/sessions.rs | crate::sessions | device_of::first(marks) | param | &[(&str,T)]	foreign-api	the marks looked for in the userAgent text

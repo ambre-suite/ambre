@@ -52,7 +52,13 @@ pub async fn renew(
         && !db::use_session(&state.db, &data.user_id, &session).await?
     {
         redis_ops::refresh_delete(&state.redis, token).await?;
-        return Err(AppError::SessionEnded);
+        // Each device of a deleted account learns it, and erases what it
+        // keeps (`SRV-479`).
+        return Err(if db::account_deleted(&state.db, &data.user_id).await? {
+            AppError::AccountDeleted
+        } else {
+            AppError::SessionEnded
+        });
     }
     // One caller wins the token, whatever the others read (`SRV-009`).
     if !redis_ops::refresh_claim(&state.redis, token).await? {
@@ -111,6 +117,14 @@ pub async fn reissue(
     crate::auth::mint_pair(state, caller.user_id, Some(signing_pubkey), session).await
 }
 
+/// Tells the sockets of `session` that it ended. Best-effort: a socket that
+/// missed it reads the end at its next sweep (`SRV-467`).
+pub async fn tell_ended(state: &AppState, session: &Id<Session>) {
+    if let Err(e) = redis_ops::session_ended(&state.redis, session).await {
+        tracing::warn!("a session end was not published: {e}");
+    }
+}
+
 /// Ends the session of `caller` itself: its sign-out (`SRV-468`).
 ///
 /// # Errors
@@ -119,7 +133,7 @@ pub async fn reissue(
 pub async fn sign_out(state: &AppState, caller: &AccountSession) -> Result<(), AppError> {
     if let Some(session) = &caller.session {
         db::close_session(&state.db, &caller.user_id, session).await?;
-        redis_ops::session_ended(&state.redis, session).await;
+        tell_ended(state, session).await;
     }
     Ok(())
 }
@@ -142,7 +156,7 @@ pub async fn end_others(
         db::Caller::Ended => Err(AppError::SessionEnded),
         db::Caller::Live(ended) => {
             for session in &ended {
-                redis_ops::session_ended(&state.redis, session).await;
+                tell_ended(state, session).await;
             }
             Ok(())
         }
@@ -159,4 +173,4 @@ pub async fn purge_expired(state: &AppState) {
 /// The tests of this module, against the database tier.
 #[cfg(test)]
 #[path = "sessions_tests.rs"]
-mod tests;
+pub(crate) mod tests;

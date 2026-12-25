@@ -253,13 +253,19 @@ pub async fn revoke_from_document(
 ) -> Result<impl IntoResponse, AppError> {
     let (doc_id, target) = ids.into_inner();
     let s = auth;
-    let m = db::get_document_member(&state.db, &doc_id, &s.user_id)
-        .await?
-        .ok_or(AppError::Forbidden)?;
+    let role = match db::get_document_member(&state.db, &doc_id, &s.user_id).await {
+        // The trash refuses every other act of a member, but holds nobody
+        // (`SRV-483`).
+        Err(AppError::InTrash) if target == s.user_id => {
+            db::member_role(&state.db, &doc_id, &s.user_id).await?
+        }
+        row => row?.map(|m| m.role),
+    }
+    .ok_or(AppError::Forbidden)?;
     refuse_off_meta(&state, doc_id).await?;
     // A member may always remove themselves (`SRV-145`). Removing anyone else
     // is the owner's alone (`SRV-015`).
-    if target != s.user_id && m.role != Role::Owner {
+    if target != s.user_id && role != Role::Owner {
         return Err(AppError::Forbidden);
     }
     let expected = Expected {

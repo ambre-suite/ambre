@@ -45,6 +45,7 @@ pub use threads::{erase_thread, list_thread_erasures, register_thread, thread_re
 
 /// The channel routes: list, create, join, close a segment, delete, and the direct messages.
 mod handlers;
+pub(crate) use handlers::JoinHeadJson;
 use handlers::free_murmure_document;
 pub(crate) use handlers::lock_retired_segments;
 #[cfg(test)]

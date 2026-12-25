@@ -14,7 +14,7 @@ use std::fmt;
 use std::hash::{Hash, Hasher};
 use std::marker::PhantomData;
 
-use ambre_core::id::{Call, Document, Id};
+use ambre_core::id::{Call, Document, Id, User};
 
 mod sealed {
     /// Closes [`super::Slot`]: every slot of a document lives in this module.
@@ -193,6 +193,23 @@ impl PendingKey {
 impl fmt::Display for PendingKey {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(self.as_str())
+    }
+}
+
+/// The mark that refuses every refresh record of one user with no session,
+/// `user:{id}:unnamed-ended` (`SRV-471`). The key names a user, so it is a
+/// type of this module, as [`RateKey`] is (`ZK-030`).
+pub struct UnnamedEndedKey(String);
+
+impl UnnamedEndedKey {
+    /// The mark of `user`.
+    pub fn of(user: &Id<User>) -> Self {
+        Self(format!("user:{{{user}}}:unnamed-ended"))
+    }
+
+    /// The key text, as a store command takes it.
+    pub fn as_str(&self) -> &str {
+        &self.0
     }
 }
 

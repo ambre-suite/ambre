@@ -278,7 +278,7 @@ fn map_member_user_fk(e: sqlx::Error) -> AppError {
                 resource: crate::error::Resource::User,
             }
         }
-        _ => AppError::Database(e),
+        _ => e.into(),
     }
 }
 

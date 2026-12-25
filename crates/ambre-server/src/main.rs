@@ -6,6 +6,7 @@
 // of `clippy.toml` do (`ARCH-028`).
 #![cfg_attr(not(test), deny(clippy::arithmetic_side_effects))]
 
+mod account;
 mod auth;
 mod compaction;
 mod db;

@@ -36,33 +36,26 @@ pub struct SessionJson {
     pub last_used_at: Instant<Relayed>,
 }
 
-/// The answer of `GET /sessions`.
-#[derive(serde::Serialize)]
-pub struct SessionsResponse {
-    /// The session that asks.
-    #[serde(with = "ambre_core::serde_id::text")]
-    pub current: Id<Session>,
-    pub sessions: Vec<SessionJson>,
-}
-
-/// `GET /sessions`: the open sessions of the caller (`SRV-465`).
+/// `GET /sessions`: the open sessions of the caller, the one that asks first
+/// (`SRV-465`).
 pub async fn list_sessions(
     State(state): State<Arc<AppState>>,
     auth: AuthSession,
 ) -> Result<impl IntoResponse, AppError> {
     let current = own(&auth)?;
     crate::sessions::require_live(&state, &auth.user_id, Some(&current)).await?;
-    let sessions = db::list_sessions(&state.db, &auth.user_id, state.config.refresh_ttl)
-        .await?
-        .into_iter()
-        .map(|row| SessionJson {
-            id: row.id,
-            name: row.name,
-            signed_in_at: row.signed_in_at,
-            last_used_at: row.last_used_at,
-        })
-        .collect();
-    Ok(axum::Json(SessionsResponse { current, sessions }))
+    let sessions: Vec<SessionJson> =
+        db::list_sessions(&state.db, &auth.user_id, &current, state.config.refresh_ttl)
+            .await?
+            .into_iter()
+            .map(|row| SessionJson {
+                id: row.id,
+                name: row.name,
+                signed_in_at: row.signed_in_at,
+                last_used_at: row.last_used_at,
+            })
+            .collect();
+    Ok(axum::Json(sessions))
 }
 
 /// The body of `PUT /sessions/current/name`.
@@ -100,7 +93,7 @@ pub async fn end_session(
             resource: Resource::Session,
         }),
         Caller::Live(true) => {
-            crate::redis_ops::session_ended(&state.redis, &target).await;
+            crate::sessions::tell_ended(&state, &target).await;
             Ok(StatusCode::NO_CONTENT)
         }
     }

@@ -1,3 +1,5 @@
+/// The deletion of an account, and a departure from a document that stays.
+mod account;
 /// The answer bodies several routes share.
 mod answers;
 /// The sign-in routes: the provider exchange, the development sign-in and the refresh.
@@ -43,6 +45,7 @@ mod trash;
 #[cfg(test)]
 mod tests;
 
+pub use account::{delete_account, deletion_plan, departure_head};
 pub use answers::{DocumentRows, Done};
 pub use auth::{auth_config, dev_login, oidc_callback, oidc_login, refresh};
 pub use avatar::{avatar_upload_url, confirm_avatar, read_avatar, remove_avatar};

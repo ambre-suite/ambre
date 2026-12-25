@@ -187,6 +187,22 @@ macro_rules! closed_words {
 }
 
 closed_words! {
+    /// What the deletion of an account asks of one document or space its user
+    /// holds (`SRV-474`).
+    pub enum DeletionStanding {
+        /// The user holds it alone, or already put it in the trash. It goes
+        /// with the account.
+        Goes => "goes",
+        /// Another member stays without an owner. The user transfers it or
+        /// deletes it first.
+        Settle => "settle",
+        /// It stays with an owner, or needs none. The user leaves it, by a
+        /// removal they sign.
+        Leave => "leave",
+    }
+}
+
+closed_words! {
     /// The code a refusal of the relay names, which Sync matches (`SRV-182`).
     pub enum RefusalCode {
         /// No valid session.
@@ -194,6 +210,8 @@ closed_words! {
         /// The user ended this session from another one, so no renewal cures
         /// it (`SRV-466`).
         SessionEnded => "SESSION_ENDED",
+        /// The account of this session is deleted (`SRV-479`).
+        AccountDeleted => "ACCOUNT_DELETED",
         /// The role does not allow the request.
         Forbidden => "FORBIDDEN",
         /// The account still owes its key setup.
@@ -246,7 +264,7 @@ impl RefusalCode {
     #[must_use]
     pub const fn status(self) -> HttpStatus {
         HttpStatus(match self {
-            Self::Unauthorized | Self::SessionEnded => 401,
+            Self::Unauthorized | Self::SessionEnded | Self::AccountDeleted => 401,
             Self::Forbidden | Self::SetupRequired => 403,
             Self::NotFound => 404,
             Self::Conflict

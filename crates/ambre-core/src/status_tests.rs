@@ -38,6 +38,7 @@ fn each_refusal_code_keeps_its_word() {
     let frozen = [
         (Unauthorized, "UNAUTHORIZED"),
         (SessionEnded, "SESSION_ENDED"),
+        (AccountDeleted, "ACCOUNT_DELETED"),
         (Forbidden, "FORBIDDEN"),
         (SetupRequired, "SETUP_REQUIRED"),
         (NotFound, "NOT_FOUND"),

@@ -87,7 +87,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SRV`, sh
 | `SRV-026` | `POST` | A sign-out MUST revoke the caller's own refresh token. | this spec section 3 | `ambre_server::routes::tests::handler_tests::a_session_crosses_instances_and_a_sign_out_ends_it_on_both` -- after a sign-out on one instance, the refresh token is refused on both | none | verified |
 | `SRV-092` | `FRAME` | A sign-out MUST NOT revoke a token it did not issue to this caller. | this spec section 3 | `ambre_server::routes::tests::handler_tests::a_sign_out_revokes_no_token_of_another_caller` -- a foreign refresh token survives, and the caller's own is revoked | none | verified |
 | `SRV-320` | `POST` | A renewal of a session minted before the keys MUST carry the signing key the account registered since. | this spec section 3; `SRV-027`; `ambre-spec-sync.md`, `SYNC-296` | `ambre_server::routes::tests::handler_tests::a_renewal_after_the_key_store_carries_the_registered_key` -- database tier: of two keyless pairs, one stores the keys, and the refresh of the other mints a token under the stored key | none | verified |
-| `SRV-465` | `POST` | The list of sessions MUST name each open session of the caller, and none of another account. | this spec section 3, a session | `ambre_server::sessions::tests::a_user_lists_their_own_open_sessions` -- database tier: two devices of one account and one of another, where a renewal keeps its session and both times are cut to the hour | none | verified |
+| `SRV-465` | `POST` | The list of sessions MUST name each open session of the caller, the one that asks first, and none of another account. | this spec section 3, a session | `ambre_server::sessions::tests::a_user_lists_their_own_open_sessions` -- database tier: two devices of one account and one of another, where a renewal keeps its session and both times are cut to the hour | none | verified |
 | `SRV-466` | `POST` | An ended session MUST be refused at each later renewal, under a code of its own at the first. | this spec section 3, the end of a session; `SRV-009` | `ambre_server::sessions::tests::an_ended_offline_device_is_refused_when_it_returns` -- database tier: a device ended while it was away reads `SESSION_ENDED`, and the device that ended it renews | none | verified |
 | `SRV-467` | `POST` | The end of a session MUST close its document sockets and its call seats within seconds. | this spec section 3, the end of a session; `SRV-090` | `ambre_server::sessions::tests::an_end_closes_the_open_socket_of_the_session`; `ambre_server::ws::handler::call::tests::a_call_seat_ends_with_its_session`; `ambre_server::ws::handler::ended::tests::a_sweep_reads_an_end_no_broadcast_told` -- database tier: each closes under a token still valid, the socket of another session stays, and a lost broadcast is read by the next sweep | none | verified |
 | `SRV-468` | `POST` | A sign-out MUST end its session, and close its sockets as an end does. | this spec section 3, the end of a session; `SRV-026`; `SRV-467` | `ambre_server::sessions::tests::a_sign_out_closes_the_sockets_of_its_session` -- database tier | none | verified |
@@ -97,7 +97,23 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SRV`, sh
 | `SRV-472` | `POST` | A session no refresh token can still renew MUST leave the list, and its row MUST be deleted. | this spec section 3, a session | `ambre_server::sessions::tests::an_expired_session_leaves_the_list_and_the_table` -- database tier | none | verified |
 | `SRV-473` | `FAIL` | A socket MUST NOT open under the access token of an ended session. | this spec section 3, the end of a session; `SRV-090`; `SRV-467` | `ambre_server::sessions::tests::a_renewal_that_races_the_end_leaves_no_live_session` -- database tier: the token minted across the end is still valid, and the relay closes its socket at the authentication | none | verified |
 
-### 1.5 A session survives a page reload
+### 1.5 A user deletes their account
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `SRV-474` | `POST` | The relay MUST tell a user, for each document and each space they hold, whether it goes with the account, waits for a transfer or a delete, or is left to its other owner. | this spec section 3, the deletion of an account | `ambre_server::account::tests::the_plan_says_what_the_deletion_asks_of_each_document` -- database tier: one document alone, one shared, one with two owners, one of another user, one in the trash and one space with a channel | none | verified |
+| `SRV-475` | `FAIL` | Given a document or a space that is not settled, or an organization with no other owner, the relay MUST refuse the deletion of the account and write nothing. | this spec section 3, the deletion of an account; `SRV-474` | `ambre_server::account::tests::a_deletion_waits_until_everything_shared_is_settled`; `::two_owners_who_go_at_once_leave_one_to_settle` -- database tier: a refusal before the transfer, before the departure and before the organization is settled, then the deletion | none | verified |
+| `SRV-476` | `FAIL` | The relay MUST refuse a deletion that the signing key of the account did not sign over its current sealed seed. | this spec section 3, the deletion of an account; `SRV-278` | `ambre_protocol::account_deletion::tests::the_transcript_names_the_account_and_the_seal`; `ambre_server::account::tests::a_deletion_without_the_proof_of_the_account_is_refused` -- database tier: the proof of another key, and a proof over another seal | none | verified |
+| `SRV-477` | `FRAME` | The deletion of an account MUST NOT change its public keys, which a member who stays reads to check a past edit and to open a copy that account wrapped. | this spec section 3, the deletion of an account; `SRV-030` | `ambre_server::account::tests::a_deleted_account_keeps_its_public_keys_alone` -- database tier: the four keys stay byte for byte, and the member list still names the key that wrapped a copy | none | verified |
+| `SRV-478` | `POST` | The deletion of an account MUST mark the delete of each document that goes with it, in its own transaction, and a document in the trash MUST NOT wait for its delay. | this spec section 3, the deletion of an account; `SRV-165`; `SRV-459` | `ambre_server::account::tests::the_documents_of_a_deleted_account_go_without_waiting` -- database tier: one document, one in the trash and a space with its channel are marked, and a pass after a failed one erases each object and row | none | verified |
+| `SRV-479` | `POST` | The deletion of an account MUST end each of its sessions, and a later renewal MUST answer that the account is deleted. | this spec section 3, the deletion of an account; `SRV-466`; `SRV-467` | `ambre_server::account::tests::every_device_of_a_deleted_account_learns_it` -- database tier: two devices read `ACCOUNT_DELETED`, and the device of another account renews | none | verified |
+| `SRV-480` | `FAIL` | A write that races or follows the deletion of an account MUST NOT give that account a row. | this spec section 3, the deletion of an account; `SRV-090` | `ambre_server::account::tests::an_invitation_that_races_the_deletion_leaves_no_row`; `::a_late_token_gives_a_deleted_account_nothing` -- database tier: twenty races, then a document, a picture and a session under a token still valid | none | verified |
+| `SRV-481` | `POST` | The relay MUST erase each picture of a deleted account, one put through a link handed out before the deletion included. | this spec section 3, the deletion of an account; `ambre-spec-profile.md`, `PROFILE-007` | `ambre_server::account::tests::the_pictures_of_a_deleted_account_are_swept_twice` -- database tier: one picture goes at once, and one put later goes at the last sweep | none | verified |
+| `SRV-482` | `POST` | A document that a deleted account created and that stays MUST count against the storage cap of an owner of it, or of its space. | this spec section 3, the deletion of an account; `SRV-377`; `SRV-430` | `ambre_server::account::tests::what_a_deleted_account_created_moves_to_an_owner_who_stays` -- database tier: a document, a space and the documents of its channel move, and a direct message does not | none | verified |
+| `SRV-483` | `POST` | A member MUST be able to leave a document that waits in the trash. | this spec section 3, the deletion of an account; `SRV-145`; `ambre-spec-server.md`, `SRV-454` | `ambre_server::account::tests::a_member_leaves_a_document_in_the_trash` -- database tier: the member reads the end of the log and leaves, and the trash refuses them any other act | none | verified |
+| `SRV-484` | `POST` | A sign-in under the identity and the address of a deleted account MUST open a new account that holds nothing. | this spec section 3, the deletion of an account; `SRV-028`; `SRV-344` | `ambre_server::account::tests::the_same_address_signs_up_again_to_an_empty_account` -- database tier: the second account has another identifier and no sealed seed | none | verified |
+
+### 1.6 A session survives a page reload
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
@@ -122,7 +138,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SRV`, sh
   and sees none of the three secrets behind them (`ZK-003`, `SRV-091`). What it mints is its own
   token, and `SRV-012` refuses it every other cryptographic act. The socket takes its token in its
   first frame, so no address carries one (`SRV-031`).
-* **Verification.** 73 `verified`. What holds is what a request test can drive: the token gate, the
+* **Verification.** 84 `verified`. What holds is what a request test can drive: the token gate, the
   address namespace, the one-shot key write and the refresh race. A provider exchange runs against a
   stub that signs its own identity tokens. A real provider never runs under a test.
 ---
@@ -139,6 +155,8 @@ Two people over one address namespace, which is the only state a session shares.
 | looks for a way to create an account with no provider | watches | no account | no route creates it (`SRV-319`) | `routes::tests::handler_tests::the_relay_serves_no_anonymous_account_setup` |
 | renews her session twice with one refresh token | watches | one live refresh token | the second renewal is refused, and Alice signs in again (`SRV-009`) | `sessions::tests::a_replayed_refresh_token_is_refused` |
 | signs out | holds Alice's refresh token | no refresh token for Alice | Bob's renewal is refused too (`SRV-026`) | `routes::tests::handler_tests::logout_clears_session` |
+| transfers a shared document to Bob, leaves it, then deletes her account | owns the document | Bob's document, and Alice's public keys | Alice is signed out on each device; Bob keeps the document and its history (`SRV-477`) | `account::tests::a_deleted_account_keeps_its_public_keys_alone` |
+| deletes her account while Bob invites her | shares a document | the row or the deletion, never both | Bob's invitation finds no such account, or Alice is asked to leave his document first (`SRV-480`) | `account::tests::an_invitation_that_races_the_deletion_leaves_no_row` |
 
 ---
 
@@ -301,6 +319,54 @@ be exported. A person who can use the browser profile can still ask the browser 
 the page learns of the end, the lock is the one of the system: its screen lock and the encryption of
 its disk.
 
+**The deletion of an account.** A user settles what they share, leaves the rest, then deletes the
+account. The relay answers what each document and each space asks (`SRV-474`):
+
+| The user | The document or the space |
+|---|---|
+| holds it alone | goes with the account |
+| owns it, and put it in the trash | goes with the account, whoever else held it |
+| is its one owner, and shares it | waits: the user transfers it or deletes it |
+| shares it with another owner, or does not own it | stays, and the user leaves it |
+
+A channel follows its space. A private channel in a space the user does not hold waits like a
+document. A direct message has no owner, so the user leaves it.
+
+The client signs each departure first, one document at a time, as any member leaves. So the
+membership log names who left, and a stopped client begins again where it was. The relay deletes
+nothing until no row is left to settle or to leave (`SRV-475`).
+
+A document in the trash of another owner takes one act of a member, their departure (`SRV-483`).
+Without it, that owner could hold the account for the whole delay of the trash.
+
+The proof is the passphrase. It opens the sealed seed, and the signing key signs the account and the
+salt of that seal (`SRV-476`). The relay asks for no new sign-in, so an account whose provider is
+gone, or whose address changed, is deleted the same way.
+
+One transaction then deletes the account, and nothing undoes it. It marks each document that goes,
+ends each session, and empties the row. It moves what stays to another owner (`SRV-482`). The pass
+of section 3 of `ambre-spec-server.md` empties each marked document, so a relay that stops halfway
+finishes later.
+
+The transaction locks the documents before the account, in the order of an invitation. The register
+refuses a new row for a deleted account by a trigger on each table that names one (`SRV-480`). So an
+invitation either lands first and stops the deletion, or finds no such account.
+
+**What stays of a deleted account.** The row keeps its identifier, the date and the four public
+keys (`ZK-073`). Members check each past edit under those keys, and a copy of a key the account
+wrapped opens under them (`SRV-477`). The signed entries of each log stay too. A new sign-in under
+the same address opens another account, which holds nothing (`SRV-484`).
+
+**What the deletion of an account does not do.**
+
+* It does not unsay what the user wrote in a document of others. Those edits and messages stay.
+* It does not take back a key. A departure owes a rotation, and the next member who writes posts it
+  (`SRV-122`). This limit belongs to every departure, not to the deletion.
+* It does not reach a device that is offline. That device learns of the deletion at its next
+  renewal, which answers `ACCOUNT_DELETED` (`SRV-479`).
+* It does not erase the backups of the operator, which keep the row for as long as they last.
+* It does not stop a read under an access token already minted, fifteen minutes at most.
+
 **Why the access token carries the signing key.** The live write path verifies a signature per
 delta. Reading the key from the token turns that into a local comparison. A lookup per delta would
 instead put a query on the hottest path the relay has (`ambre-spec-broadcast.md`).
@@ -398,6 +464,7 @@ code of its own, so a client renews rather than backs off (`ambre-spec-broadcast
 * `crates/ambre-server/src/oidc.rs` -- the provider handshake and the claim checks;
 * `crates/ambre-server/src/auth.rs` -- the extractors, and the one place a pair is minted;
 * `crates/ambre-server/src/jwt.rs` -- the signing key, the claims and the verification;
+* `crates/ambre-server/src/account.rs` and `db/account.rs` -- the deletion of an account;
 * `crates/ambre-server/src/routes/keys.rs` -- the one-shot key write and the re-seal;
 * `crates/ambre-server/src/db/users.rs` -- the address namespace and the reclaim rule;
 * `crates/ambre-sync/src/kept/session.rs` -- the session the device keeps across a reload.
@@ -447,6 +514,9 @@ where each of those is drawn.
 | The development sign-in derives its keys from the name | a fixture account with a stored passphrase | it is a secret to store and keep in step for an account whose only requirement is to be the same on every run. Deriving from the name gives that with nothing stored, and the switch that enables it is off by default |
 | The kept session is sealed under a WebCrypto key that cannot be exported | the refresh token in `localStorage`, in the clear | any script of the origin reads it whole, and a copy of the profile directory carries it away. A key that cannot be exported keeps the bytes of the seal key out of every script, so a copy of the storage alone opens nothing |
 | The device keeps the seed beside the refresh token | a passphrase prompt at every reload, to open the sealed seed the relay stores | the call proofs and every reload would wait on a person. The owner chose a session that survives a reload, sealed on the device (`SRV-323`) |
+| The row of a deleted account keeps its public keys | delete the row | each reference to it would go or break. A member could no longer check who signed a past edit, nor open a copy of a key the account wrapped |
+| A user settles what they share before the deletion | the relay picks a new owner, or deletes the document for everyone | the relay cannot sign a change of role. A delete would take the work of others, and the owner of the project ruled that the user decides (2026-12-25) |
+| A trigger refuses a row for a deleted account | a check in each query that writes one | one query without the check would revive an account in part. The trigger reads one row by its key, on tables a user writes seldom |
 | A device names itself, and the relay stores the name sealed | the relay stores the user agent of the sign-in | a user agent names the exact versions of a browser and a system, and a backup would hold one per device of each account. The relay still sees that header on each request, so the seal protects what it stores and not what it is sent (`ZK-072`) |
 | A renewal reads the row of its session | a mark in the ephemeral store per ended session | a mark lost with that store signs an ended device in again. The row is the proof that a session lives, so a lost store ends a session and never revives one. The cost is one query per renewal, about four an hour for a device in use |
 | The register is read when a socket opens, never when a token is checked | a session read on every request | the check of a token would wait on a store at each request and each delta (`SRV-090`). The requests an ended session can still send are bounded by one token lifetime |
@@ -457,8 +527,12 @@ where each of those is drawn.
 
 * **A relay names one OpenID Connect issuer.** The deployment reads the credentials of Google and
   of one issuer, and a client build offers one of the two.
-* **The relay never expires an account.** Nothing removes an account, its sealed material or its
-  public keys, and no route deletes one.
+* **The relay never expires an account.** An account goes when its user deletes it, and no delay
+  removes one that nobody uses.
+* **No client deletes an account yet.** The relay holds its half, and the client signs neither the
+  departures nor the deletion.
+* **A deletion needs the passphrase.** A user who lost it recovers the account first, and an account
+  that never stored a key signs nothing. No route deletes either one.
 
 ---
 

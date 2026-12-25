@@ -1,4 +1,5 @@
 use super::*;
+use crate::redis_keys::UnnamedEndedKey;
 
 /// Retrieves a refresh-token record from Redis.
 ///
@@ -135,11 +136,6 @@ pub struct RefreshData {
     pub session: Option<Id<Session>>,
 }
 
-/// The key that refuses every refresh record of `user` with no session.
-fn unnamed_ended_key(user: &Id<User>) -> String {
-    format!("user:{{{user}}}:unnamed-ended")
-}
-
 /// Refuses from now on each refresh record of `user` that names no session
 /// (`SRV-471`). The user ended every other device, and no list shows such a
 /// record. The mark outlives the last of those records, then goes.
@@ -150,7 +146,7 @@ pub async fn end_unnamed_sessions(
 ) -> Result<(), AppError> {
     redis
         .set_with_options(
-            unnamed_ended_key(user),
+            UnnamedEndedKey::of(user).as_str(),
             "1",
             None,
             SetExpiration::Ex(ttl.get().max(1)),
@@ -163,7 +159,7 @@ pub async fn end_unnamed_sessions(
 /// Whether [`end_unnamed_sessions`] ran for `user`.
 pub async fn unnamed_sessions_ended(redis: &Client, user: &Id<User>) -> Result<bool, AppError> {
     let found: usize = redis
-        .exists([unnamed_ended_key(user)])
+        .exists([UnnamedEndedKey::of(user).as_str()])
         .await
         .map_err(|e| AppError::Redis(crate::error::FaultText::of("unnamed sessions read", e)))?;
     Ok(found > 0)

@@ -10,7 +10,7 @@ use ambre_bus::{
     SessionPlace, System,
 };
 use ambre_core::id::{Id, Session};
-use ambre_core::{Aad, Confidential, Encoded, Instant, Payload, Plaintext, Relayed, SealedDevice};
+use ambre_core::{Aad, Confidential, Encoded, Instant, Plaintext, Relayed, SealedDevice};
 use ambre_crypto::aead::{open_row, seal_row};
 use ambre_crypto::keys::StoreKey;
 
@@ -18,7 +18,7 @@ use crate::event::SyncEvent;
 use crate::http::{self, AuthContext, HttpError};
 use crate::state::SyncState;
 
-/// One session of `GET /api/sessions`.
+/// One session of `GET /api/sessions`, which answers this one first.
 #[derive(serde::Deserialize)]
 struct SessionJson {
     #[serde(with = "ambre_core::serde_id::text")]
@@ -26,14 +26,6 @@ struct SessionJson {
     name: Option<Encoded<SealedDevice>>,
     signed_in_at: Option<Instant<Relayed>>,
     last_used_at: Instant<Relayed>,
-}
-
-/// `GET /api/sessions`.
-#[derive(serde::Deserialize)]
-struct SessionsResponse {
-    #[serde(with = "ambre_core::serde_id::text")]
-    current: Id<Session>,
-    sessions: Vec<SessionJson>,
 }
 
 /// `PUT /api/sessions/current/name`.
@@ -55,7 +47,7 @@ fn seal(name: DeviceName, session: &Id<Session>, key: &StoreKey) -> Option<Encod
         &context(session),
         key,
     );
-    Some(Encoded::new(sealed.ok()?.into_bytes()))
+    Some(Encoded::from_row(sealed.ok()?))
 }
 
 /// The name the relay holds for `session`. A name another key or another
@@ -65,21 +57,22 @@ fn open(
     session: &Id<Session>,
     key: &StoreKey,
 ) -> Option<DeviceName> {
-    let row = Payload::new(sealed.into_bytes());
-    let name = open_row(&row, &context(session), key).ok()?;
-    let [browser, system] = name.secret().expose().as_slice() else {
-        return None;
-    };
-    Some(DeviceName {
-        browser: *Browser::ALL.get(usize::from(*browser))?,
-        system: *System::ALL.get(usize::from(*system))?,
+    let name = open_row(&sealed.into_row(), &context(session), key).ok()?;
+    name.with_plaintext(|bytes| {
+        let [browser, system] = bytes else {
+            return None;
+        };
+        Some(DeviceName {
+            browser: *Browser::ALL.get(usize::from(*browser))?,
+            system: *System::ALL.get(usize::from(*system))?,
+        })
     })
 }
 
 /// The device `agent` describes. Each browser also writes the names of the
 /// ones it descends from, so the first that matches wins.
 fn device_of(agent: &str) -> DeviceName {
-    const BROWSERS: [(&str, Browser); 9] = [
+    const BROWSERS: [(&str, Browser); 8] = [
         ("Edg", Browser::Edge),
         ("OPR/", Browser::Opera),
         ("SamsungBrowser", Browser::Samsung),
@@ -88,9 +81,8 @@ fn device_of(agent: &str) -> DeviceName {
         ("CriOS", Browser::Chrome),
         ("Chrome/", Browser::Chrome),
         ("Safari/", Browser::Safari),
-        ("", Browser::Other),
     ];
-    const SYSTEMS: [(&str, System); 8] = [
+    const SYSTEMS: [(&str, System); 7] = [
         ("Android", System::Android),
         ("iPhone", System::Ios),
         ("iPad", System::Ios),
@@ -98,12 +90,19 @@ fn device_of(agent: &str) -> DeviceName {
         ("Windows", System::Windows),
         ("Mac OS", System::MacOs),
         ("Linux", System::Linux),
-        ("", System::Other),
     ];
     fn first<T: Copy>(agent: &str, marks: &[(&str, T)], other: T) -> T {
+        // The search of `str` weighs 800 bytes in this module, for a text
+        // read once.
+        let holds = |mark: &[u8]| {
+            agent
+                .as_bytes()
+                .windows(mark.len())
+                .any(|part| part == mark)
+        };
         marks
             .iter()
-            .find(|(mark, _)| agent.contains(mark))
+            .find(|(mark, _)| holds(mark.as_bytes()))
             .map_or(other, |(_, name)| *name)
     }
     DeviceName {
@@ -138,12 +137,12 @@ async fn list_via(
     this: DeviceName,
 ) -> Result<Vec<OpenSession>, HttpError> {
     let api = auth.api_root();
-    let held: SessionsResponse =
+    let held: Vec<SessionJson> =
         http::get_json_auth_via(transport, &api.route("/sessions"), auth).await?;
-    let mut sessions = Vec::with_capacity(held.sessions.len());
-    for row in held.sessions {
+    let mut sessions = Vec::with_capacity(held.len());
+    for row in held {
         let mut device = row.name.and_then(|name| open(name, &row.id, key));
-        let place = if row.id == held.current {
+        let place = if sessions.is_empty() {
             SessionPlace::Here
         } else {
             SessionPlace::Elsewhere

@@ -30,15 +30,24 @@ fn router(state: &Arc<AppState>) -> Router {
 }
 
 /// One device of an account: its two tokens and the relay it talks to.
-struct Device {
-    app: Router,
-    access: String,
-    refresh: String,
+pub(crate) struct Device {
+    pub(crate) app: Router,
+    pub(crate) access: String,
+    pub(crate) refresh: String,
 }
 
 impl Device {
     async fn signed_in(state: &Arc<AppState>, user: Id<User>) -> Self {
-        let pair = open(state, user, Some(key())).await.unwrap();
+        Self::signed_in_under(state, user, key()).await
+    }
+
+    /// A device whose token carries the signing key `signing`.
+    pub(crate) async fn signed_in_under(
+        state: &Arc<AppState>,
+        user: Id<User>,
+        signing: FixedBytes<PublicKey>,
+    ) -> Self {
+        let pair = open(state, user, Some(signing)).await.unwrap();
         Self {
             app: router(state),
             access: pair.access_token.secret().expose().to_owned(),
@@ -47,7 +56,12 @@ impl Device {
     }
 
     /// The status of the answer, and its body.
-    async fn send(&self, method: Method, uri: &str, body: Option<Value>) -> (StatusCode, Value) {
+    pub(crate) async fn send(
+        &self,
+        method: Method,
+        uri: &str,
+        body: Option<Value>,
+    ) -> (StatusCode, Value) {
         let mut request = Request::builder()
             .method(method)
             .uri(uri)
@@ -70,7 +84,7 @@ impl Device {
     }
 
     /// Renews the pair, and answers the status and the refusal code.
-    async fn renew(&mut self) -> (StatusCode, String) {
+    pub(crate) async fn renew(&mut self) -> (StatusCode, String) {
         let body = json!({ "refresh_token": self.refresh });
         let (status, answer) = self
             .send(Method::POST, "/api/auth/refresh", Some(body))
@@ -91,7 +105,7 @@ impl Device {
 
     /// The id of this device's own session.
     async fn id(&self) -> String {
-        self.list().await["current"].as_str().unwrap().to_owned()
+        self.list().await[0]["id"].as_str().unwrap().to_owned()
     }
 
     async fn end(&self, session: &str) -> (StatusCode, String) {
@@ -195,12 +209,8 @@ async fn a_user_lists_their_own_open_sessions(pool: sqlx::PgPool) {
     let before = laptop.id().await;
     assert_eq!(laptop.renew().await.0, StatusCode::OK);
     let list = laptop.list().await;
-    assert_eq!(
-        list["current"],
-        before.as_str(),
-        "a renewal kept its session"
-    );
-    let sessions = list["sessions"].as_array().unwrap();
+    assert_eq!(list[0]["id"], before.as_str(), "a renewal kept its session");
+    let sessions = list.as_array().unwrap();
     let mut ids: Vec<_> = sessions.iter().map(|s| s["id"].as_str().unwrap()).collect();
     ids.sort_unstable();
     let phone_id = phone.id().await;
@@ -242,7 +252,7 @@ async fn the_relay_keeps_a_sealed_name_and_nothing_else_of_a_device(pool: sqlx::
         .send(Method::PUT, uri, Some(json!({ "name": sealed })))
         .await;
     assert_eq!(stored, StatusCode::NO_CONTENT);
-    assert_eq!(laptop.list().await["sessions"][0]["name"], sealed.as_str());
+    assert_eq!(laptop.list().await[0]["name"], sealed.as_str());
 
     let columns: Vec<String> = sqlx::query_scalar(
         "SELECT column_name::text FROM information_schema.columns \
@@ -299,7 +309,7 @@ async fn an_ended_offline_device_is_refused_when_it_returns(pool: sqlx::PgPool) 
     let (again, _) = offline.renew().await;
     assert_eq!(again, StatusCode::UNAUTHORIZED);
     assert_eq!(laptop.renew().await.0, StatusCode::OK);
-    assert_eq!(laptop.list().await["sessions"].as_array().unwrap().len(), 1);
+    assert_eq!(laptop.list().await.as_array().unwrap().len(), 1);
 }
 
 /// `SRV-467`: the end of a session closes its open document socket within
@@ -358,7 +368,7 @@ async fn a_sign_out_closes_the_sockets_of_its_session(pool: sqlx::PgPool) {
         close_code(&mut open, SOON).await,
         Some(Bounded::<CloseCode>::UNAUTHORIZED)
     );
-    assert_eq!(laptop.list().await["sessions"].as_array().unwrap().len(), 1);
+    assert_eq!(laptop.list().await.as_array().unwrap().len(), 1);
 }
 
 /// `SRV-469`: whatever the order of a renewal and of the end it races, the
@@ -447,7 +457,7 @@ async fn a_session_older_than_the_list_is_adopted_or_ended(pool: sqlx::PgPool) {
     assert_eq!(old.renew().await.0, StatusCode::OK);
     assert_eq!(old.renew().await.0, StatusCode::OK);
     let list = old.list().await;
-    let sessions = list["sessions"].as_array().unwrap();
+    let sessions = list.as_array().unwrap();
     assert_eq!(sessions.len(), 1, "one session for two renewals: {list}");
     assert!(sessions[0].get("name").is_none());
     assert!(sessions[0].get("signed_in_at").is_none());
@@ -458,7 +468,7 @@ async fn a_session_older_than_the_list_is_adopted_or_ended(pool: sqlx::PgPool) {
     assert_eq!(old.renew().await.0, StatusCode::OK);
     let mut fresh = Device::signed_in(&state, alice).await;
     assert_eq!(fresh.renew().await.0, StatusCode::OK, "a later sign-in");
-    assert_eq!(old.list().await["sessions"].as_array().unwrap().len(), 2);
+    assert_eq!(old.list().await.as_array().unwrap().len(), 2);
 }
 
 /// `PUSH-029`: the push subscription of a session goes with it, and the ended
@@ -532,9 +542,9 @@ async fn an_expired_session_leaves_the_list_and_the_table(pool: sqlx::PgPool) {
     // Its last token may still live: the row was cut to the hour.
     age(0.5).await.unwrap();
     purge_expired(&state).await;
-    assert_eq!(laptop.list().await["sessions"].as_array().unwrap().len(), 2);
+    assert_eq!(laptop.list().await.as_array().unwrap().len(), 2);
     age(1.1).await.unwrap();
-    assert_eq!(laptop.list().await["sessions"].as_array().unwrap().len(), 1);
+    assert_eq!(laptop.list().await.as_array().unwrap().len(), 1);
     assert_eq!(rows().await.unwrap(), 2);
     purge_expired(&state).await;
     assert_eq!(rows().await.unwrap(), 1);

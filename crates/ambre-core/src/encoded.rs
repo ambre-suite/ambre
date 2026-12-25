@@ -298,6 +298,20 @@ impl EncodedKind for SealedDevice {
     const LENGTHS: Option<&'static [usize]> = Some(SEALED_DEVICE_LENGTHS);
 }
 
+impl Encoded<SealedDevice> {
+    /// The name a device sealed as one row, on its way to the relay.
+    #[must_use]
+    pub fn from_row(row: crate::Payload<crate::SealedRowBytes>) -> Self {
+        Self::new(row.into_bytes())
+    }
+
+    /// The row a device opens the name from.
+    #[must_use]
+    pub fn into_row(self) -> crate::Payload<crate::SealedRowBytes> {
+        crate::Payload::new(self.into_bytes())
+    }
+}
+
 /// The role of a member's master seed sealed to their organization, for a
 /// recovery (`SRV-067`). No client seals one yet, so no layout fixes its
 /// length. `Encoded<EscrowedKey>`.

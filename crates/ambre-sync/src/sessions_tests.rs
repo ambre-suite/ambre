@@ -34,14 +34,11 @@ fn list(
     if !mine.is_null() {
         own["name"] = mine;
     }
-    serde_json::json!({
-        "current": here.to_string(),
-        "sessions": [
+    serde_json::json!([
             own,
             { "id": there.to_string(), "name": wire(PHONE, &there, key),
               "last_used_at": 3_600_000_u64 },
-        ],
-    })
+    ])
 }
 
 const ROOT: &str = "https://relay.test/api/sessions";

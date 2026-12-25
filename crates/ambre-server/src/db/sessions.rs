@@ -56,7 +56,12 @@ pub async fn open_session(
     .bind(id_to_uuid(*user))
     .bind(signed_in == SignedIn::Now)
     .execute(pool)
-    .await?;
+    .await
+    .map_err(|e| match e.into() {
+        // The session is of the account itself, which the caller proved.
+        AppError::NotFound { .. } => AppError::AccountDeleted,
+        e => e,
+    })?;
     Ok(uuid_row_to_id(id))
 }
 
@@ -99,16 +104,18 @@ pub async fn session_is_live(
 pub async fn list_sessions(
     pool: &PgPool,
     user: &Id<User>,
+    caller: &Id<Session>,
     lifetime: TimeSpan<Sec>,
 ) -> Result<Vec<SessionRow>, AppError> {
     let rows = sqlx::query(
         "SELECT id, name_sealed, signed_in_at, last_used_at FROM sessions \
          WHERE user_id = $1 AND last_used_at >= now() - make_interval(secs => $2) - interval '1 hour' \
-         ORDER BY last_used_at DESC, signed_in_at DESC NULLS LAST, id LIMIT $3",
+         ORDER BY id = $4 DESC, last_used_at DESC, signed_in_at DESC NULLS LAST, id LIMIT $3",
     )
     .bind(id_to_uuid(*user))
     .bind(lifetime.get() as f64)
     .bind(SESSIONS_LISTED)
+    .bind(id_to_uuid(*caller))
     .fetch_all(pool)
     .await?;
     rows.iter()

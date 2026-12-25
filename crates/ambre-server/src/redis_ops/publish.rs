@@ -41,17 +41,13 @@ pub async fn user_broadcast(
 
 /// Tells every socket of `session` that the session ended (`SRV-467`). The
 /// payload is empty: the topic says it all, and no socket forwards it.
-/// Best-effort: a socket that missed it reads the end at its next sweep.
-pub async fn session_ended(redis: &Client, session: &Id<Session>) {
+pub async fn session_ended(redis: &Client, session: &Id<Session>) -> Result<(), AppError> {
     let topic = crate::ws::Topic::session(session);
-    let sent: Result<(), _> = redis
+    redis
         .spublish(topic.as_str(), RefBulkString::new(&[]))
         .await
-        .map(|_: usize| ());
-    if let Err(e) = sent {
-        let e = crate::error::FaultText::of("session end", e);
-        tracing::warn!("a session end was not published: {e}");
-    }
+        .map_err(|e| AppError::Redis(crate::error::FaultText::of("session end", e)))?;
+    Ok(())
 }
 
 /// Tells every connection subscribed to a document that its members changed
