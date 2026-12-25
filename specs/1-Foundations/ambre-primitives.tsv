@@ -6494,15 +6494,16 @@ ambre-trame | src/logic/formula/functions/builtins_b.rs | crate::logic::formula:
 ambre-trame | src/logic/number_format.rs | crate::logic::number_format | NO_DATE | const | &str	free-text	the marks a date format shows for a number no calendar names
 ambre-trame | src/ui/grid/viewport.rs | crate::ui::grid::viewport | TrameUiState::adopt_height() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/ui/grid/viewport.rs | crate::ui::grid::viewport | TrameUiState::show_whole() | ret | bool	generic	predicate or did-it-change return
-ambre-trame | src/logic/cut/cells.rs | crate::logic::cut::cells | Rewritten | alias | (Id<Sheet>,CellKey,String)	generic	a formula of a move: the stored text of a formula, which the document holds as a string
-ambre-trame | src/logic/cut/cells.rs | crate::logic::cut::cells | TrameState::engine_cell_text() | ret | Option<Rewritten>	generic	a formula of a move: the stored text of a formula, which the document holds as a string
-ambre-trame | src/logic/cut/cells.rs | crate::logic::cut::cells | TrameState::formulas_of() | ret | Vec<Rewritten>	generic	the formulas of a sheet: the stored text of a formula, which the document holds as a string
+ambre-trame | src/logic/cells.rs | crate::logic::cells | TrameState::fed_text() | ret | Option<(document::CellKey,String)>	generic	the stored text of a formula, which the document holds as a string, with its key
+ambre-trame | src/logic/cells.rs | crate::logic::cells | text_at() | ret | Option<String>	generic	the stored text of a cell, which the document holds as a string
+ambre-trame | src/logic/cut/marks.rs | crate::logic::cut::marks | Mark::Merge.0 | field | String	foreign-api	the key of the last cell of a merge, as the Loro map of the merges stores it for a value
+ambre-trame | src/logic/cut/marks.rs | crate::logic::cut::marks | Mark::block(key) | param | &str	foreign-api	a stored key as the walk of a Loro map hands it back
+ambre-trame | src/logic/cut/marks.rs | crate::logic::cut::marks | Mark::operands() | ret | Vec<&mut String>	free-text	the operands of a rule, as its author typed them
+ambre-trame | src/logic/cut/writes.rs | crate::logic::cut::writes | Writes.0 | field | Vec<(Step,LoroMap,String,LoroValue)>	foreign-api	the key and the value of each write to a Loro map: a cell, a rule id or a name
+ambre-trame | src/logic/cut/writes.rs | crate::logic::cut::writes | Writes::add(key) | param | &str	foreign-api	the key of a Loro map: a cell, a rule id or a name
 ambre-trame | src/logic/cut/cells.rs | crate::logic::cut::cells | TrameState::relocated() | ret | Option<String>	generic	the stored text of a formula, which the document holds as a string
 ambre-trame | src/logic/cut/cells.rs | crate::logic::cut::cells | TrameState::relocated(text) | param | &str	generic	the stored text of a formula, which the document holds as a string
-ambre-trame | src/logic/cut/cells.rs | crate::logic::cut::cells | TrameState::relocated_readers() | ret | Vec<Rewritten>	generic	the formulas a move rewrites: the stored text of a formula, which the document holds as a string
-ambre-trame | src/logic/cut/cells.rs | crate::logic::cut::cells | TrameState::texts_in() | ret | Vec<(CellPos,String)>	free-text	the text of each cell of a cut block, as a person typed it
 ambre-trame | src/logic/cut/held.rs | crate::logic::cut::held | HeldCut::answers() | ret | bool	generic	predicate: whether the held block is the one a ticket names
-ambre-trame | src/logic/cut/marks.rs | crate::logic::cut::marks | TrameState::entries_of() | ret | Vec<(String,LoroValue)>	foreign-api	the stored keys and values of a Loro map, copied before the move writes it
 ambre-trame | src/logic/cut/marks.rs | crate::logic::cut::marks | operands() | ret | Vec<&mut String>	free-text	the operands of a conditional format, as its author typed them
 ambre-trame | src/logic/formula/relocate.rs | crate::logic::formula::relocate | covers() | ret | bool	generic	predicate
 ambre-trame | src/logic/formula/relocate.rs | crate::logic::formula::relocate | holds() | ret | bool	generic	predicate

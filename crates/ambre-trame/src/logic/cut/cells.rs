@@ -135,7 +135,7 @@ impl TrameState {
             let reader = Reader::cell(sheet, sheet);
             for key in keys {
                 // A cell of either rectangle is the move's own to write.
-                if index.place(key.as_str()).is_some_and(|(at, _)| {
+                if key.place_in(index).is_some_and(|(at, _)| {
                     (sheet == by.from_sheet && by.from.contains(at))
                         || (sheet == by.to_sheet && by.to.contains(at))
                 }) {
