@@ -113,9 +113,9 @@ impl TrameView {
     }
 
     /// Serve what the bar holds before an input the grid is about to handle
-    /// (`TRAME-UI-278`). A commit of the cell editor that waits for its paint
+    /// (`TRAME-UI-278`), or a command of the chrome (`TRAME-UI-279`). A commit of the cell editor that waits for its paint
     /// flush goes first.
-    pub(super) fn serve_formula_bar(&mut self) {
+    pub fn serve_formula_bar(&mut self) {
         if self.pending_commit.is_some() {
             return;
         }

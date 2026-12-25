@@ -467,6 +467,12 @@ impl FrameHost {
         self.view.document_opened();
     }
 
+    /// A command of the chrome is about to leave: the view first serves what
+    /// its formula bar holds (`trame-cell-editing`).
+    pub fn serve_formula_bar(&mut self) {
+        self.view.serve_formula_bar();
+    }
+
     /// Reconfigure the GPU surface and notify the view of a canvas resize.
     /// The view hears the logical size alone (`CANVAS-044`). A density change
     /// keeps it, and still reaches the view so every layer repaints.

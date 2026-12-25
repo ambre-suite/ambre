@@ -639,6 +639,7 @@ pub fn main() {
     });
 
     // Keyboard: resolve registered chords and dispatch to the routed document.
+    let command_canvas = commands.canvas;
     install_command_keys(keymap, commands.clone());
 
     // The Sync worker seals each row the store keeps and opens it again
@@ -1424,6 +1425,7 @@ pub fn main() {
     );
     // Publish the canvas swap handle for the per-frame route poll. The poll
     // reruns every frame, so it binds the routed document as soon as this lands.
+    command_canvas.set_value(Some(switcher.clone()));
     *switcher_slot.borrow_mut() = Some(switcher);
 }
 
