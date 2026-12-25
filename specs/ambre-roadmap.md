@@ -160,8 +160,6 @@ Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` A picture pastes into a message | MVP | the composer takes the text of a paste alone, so a screenshot is saved to a file and attached. A picture or a file of the clipboard becomes an attachment of the draft, in a channel, a direct message and a thread, and a file dropped on a thread lands there. Done when a row binding each reads `verified` |
-| `[ ]` The hover bar of a message | MVP | a pointer over a message shows no actions, so each one takes a right-click. A bar of the most used commands, laid over the hovered row, reads the same command table, and a phone keeps its long press. Done when a row binding each reads `verified` |
 | `[ ]` The members of a channel | MVP | the member list shows the members of a space, so a private channel or a direct message offers none, and a member cannot tell who reads it. The list shows who holds the key of the channel, from the signed membership log and never from the word of the relay alone. Done when a row binding each reads `verified` |
 | `[ ]` A link to a message | MVP | a link that opens a channel at one message, for a member of the channel, from Murmure, from the other applications and from the address bar. Done when every row of `ambre-spec-murmure-message-links.md` reads `verified` |
 | `[ ]` Pinned messages | MVP | messages pinned to a channel for every member, in a `pinned` list of the channel `meta` document. Done when every row of `ambre-spec-murmure-pins.md` reads `verified` |
