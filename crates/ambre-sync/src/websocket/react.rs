@@ -295,6 +295,13 @@ impl SyncState {
                     "Sync: Murmure open of {document_id:?} dropped: held as another type"
                 );
             }
+            // The relay read the document as absent while this client still
+            // holds its session: its creation is on the way (`SYNC-380`).
+            SyncEvent::OpenDocumentReady {
+                document_id,
+                existence: crate::Existence::LocalOnly,
+                ..
+            } if self.documents.contains_key(&document_id) => self.reopen_local(document_id),
             SyncEvent::OpenDocumentReady {
                 document_id,
                 doc_key,
@@ -315,15 +322,16 @@ impl SyncState {
                 let log_document = self.log_document(document_id);
                 // A listed name is checked against this walk (`SYNC-135`).
                 self.walked_writers.insert(log_document, writers.clone());
+                let release = self.opening.remove(&document_id).flatten();
+                let mut opened =
+                    SyncDocumentState::opened(document_id, doc_key, doc_type, existence);
+                if let Some(earlier) = self.documents.remove(&document_id) {
+                    opened.take_unsent(earlier);
+                }
                 let doc_state = self
                     .documents
                     .entry(document_id)
-                    .insert_entry(SyncDocumentState::opened(
-                        document_id,
-                        doc_key,
-                        doc_type,
-                        existence,
-                    ))
+                    .insert_entry(opened)
                     .into_mut();
                 doc_state.chain = crate::chain::Chain::new(log_document, links);
                 self.kept_chains
@@ -486,8 +494,14 @@ impl SyncState {
                     );
                     self.send_to_logic(LogicEvent::DocumentReread { document_id });
                 }
+                if let Some(applied) = release {
+                    self.handle_release_document(document_id, applied);
+                }
             }
+            // The edits held for this open stay queued: the next open of the
+            // document sends them (`SYNC-379`).
             SyncEvent::OpenDocumentFailed { document_id, cause } => {
+                self.opening.remove(&document_id);
                 self.resumed_clocks.remove(&document_id);
                 crate::log::error!("Sync: open document {document_id:?} failed: {cause:?}");
                 self.send_to_logic(LogicEvent::DocumentOpenFailed { document_id, cause });
