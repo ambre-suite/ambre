@@ -49,6 +49,7 @@ impl Prediction {
         match command {
             ProseCommand::InsertText { .. }
             | ProseCommand::DeleteText { .. }
+            | ProseCommand::Typeset(_)
             | ProseCommand::SplitBlock { .. }
             | ProseCommand::DeleteRange { .. }
             | ProseCommand::InsertBlock { .. } => Self::Barrier,
@@ -240,6 +241,37 @@ impl ProseState {
                     block_id,
                     range: Span::<DocChar>::from_len(edit.at, edit.delta.magnitude()),
                 }
+            }
+            ProseCommand::Typeset(mut typeset) => {
+                // The view counts two edits, and hears of both at once.
+                sync.acked = sync.acked.next().next();
+                let [form, typed] = typeset.edits();
+                let (put, taken) = (sync.rebase(form), sync.rebase(typed));
+                let predicted = match (put, taken) {
+                    (Some(put), Some(taken))
+                        if taken.delta == typed.delta
+                            && put.at == taken.at + taken.delta.magnitude() =>
+                    {
+                        typeset.at = taken.at;
+                        // As the document reports it: one run gone, and the
+                        // other in its place.
+                        vec![
+                            taken,
+                            TextEdit {
+                                at: taken.at,
+                                ..put
+                            },
+                        ]
+                    }
+                    // Another edit reached the typed characters. Nothing is
+                    // written, and the view takes its drawing back.
+                    (put, taken) => {
+                        typeset.typed.clear();
+                        [put, taken].into_iter().flatten().collect()
+                    }
+                };
+                sync.predicting = Prediction::Text(predicted);
+                ProseCommand::Typeset(typeset)
             }
             ProseCommand::SplitBlock { block_id, pos } => {
                 sync.predicting = Prediction::Barrier;

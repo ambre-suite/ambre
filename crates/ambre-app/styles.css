@@ -11263,9 +11263,9 @@ body {
     color: var(--text);
 }
 
-/* Settings holds the side of the context panel (SETTINGS-057), then the
-   devices of a call (MURMURE-846), under the language. */
-.ambre-settings-panel-side,
+/* Settings holds the side of the context panel (SETTINGS-057), the choice for
+   the typed punctuation of Prose (SETTINGS-082), then the devices of a call (MURMURE-846), under the language. */
+.ambre-settings-choice,
 .ambre-settings-devices {
     display: flex;
     flex-direction: column;
@@ -11273,7 +11273,7 @@ body {
     margin-top: var(--space-6);
 }
 
-.ambre-settings-panel-side h3,
+.ambre-settings-choice h3,
 .ambre-settings-devices h3 {
     margin: 0;
     font-size: var(--font-small);

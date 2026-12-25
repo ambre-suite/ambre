@@ -19,6 +19,10 @@ mod document;
 mod mark_root;
 /// The marks of a run, from its tags and its style.
 mod marks;
+/// The pictures of a pasted page.
+mod picture;
+/// The pictures of the RTF half of a Word copy.
+mod rtf;
 /// The reader and its stacks.
 mod state;
 /// The tables of a paste and their grid.

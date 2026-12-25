@@ -51,5 +51,5 @@ pub use locale::{
 pub use settings::{
     BootHint, BootHintText, FormattingMarks, PanelApplication, PanelFold, PanelSide, RulerShown,
     Setting, SettingChange, SettingEntry, SettingValue, SettingWord, SettingsSection, SidebarFold,
-    SnapToGrid, ThemeChoice, UserSettings,
+    SnapToGrid, ThemeChoice, TypedPunctuation, UserSettings,
 };

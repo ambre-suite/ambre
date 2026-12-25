@@ -104,6 +104,9 @@ pub(super) struct LogicState {
     /// The reader's personal dictionary, as the settings last read it, so a
     /// document opened later checks under it too (`SETTINGS-071`).
     pub(super) personal_dictionary: ambre_client_core::PersonalDictionary,
+    /// What the punctuation the reader types in Prose becomes
+    /// (`SETTINGS-081`).
+    pub(super) punctuation: ambre_client_core::TypedPunctuation,
     /// The settings document of the signed-in user, once the relay named it
     /// (`ambre-spec-user-settings.md`).
     pub(super) settings: Option<settings::SettingsSession>,
@@ -236,6 +239,7 @@ impl LogicState {
             faces: ambre_draw::FaceRegistry::new(),
             reader_locale: ambre_client_core::ReaderLocale::default(),
             personal_dictionary: ambre_client_core::PersonalDictionary::default(),
+            punctuation: ambre_client_core::TypedPunctuation::default(),
             settings: None,
             kept_settings: settings_flow::KeptSettings::Reading,
             held_settings: settings::HeldChanges::default(),

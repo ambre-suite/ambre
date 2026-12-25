@@ -323,6 +323,36 @@ impl SettingValue for FormattingMarks {
     }
 }
 
+/// Whether the punctuation one user types takes its typographic form. It does
+/// until the user turns the forms off (`SETTINGS-081`).
+#[derive(
+    Clone, Copy, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize,
+)]
+pub enum TypedPunctuation {
+    /// The form of the language of the document, the default.
+    #[default]
+    Typographic,
+    /// The characters of the keyboard, unchanged.
+    AsTyped,
+}
+
+impl SettingValue for TypedPunctuation {
+    fn to_word(&self) -> SettingWord {
+        SettingWord::new(match self {
+            Self::Typographic => "typographic",
+            Self::AsTyped => "as-typed",
+        })
+    }
+
+    fn from_word(word: &SettingWord) -> Option<Self> {
+        match word.as_str() {
+            "typographic" => Some(Self::Typographic),
+            "as-typed" => Some(Self::AsTyped),
+            _ => None,
+        }
+    }
+}
+
 impl SettingValue for RulerShown {
     fn to_word(&self) -> SettingWord {
         SettingWord::new(match self {
@@ -473,7 +503,7 @@ pub mod catalogue {
     use super::{
         DocumentLocale, FormattingMarks, NumberConvention, PanelApplication, PanelFold, PanelSide,
         RulerShown, Setting, SettingEntry, SettingsSection, SidebarFold, SnapToGrid, StaticKey,
-        ThemeChoice,
+        ThemeChoice, TypedPunctuation,
     };
 
     /// The theme (`SETTINGS-023`).
@@ -510,6 +540,9 @@ pub mod catalogue {
     /// The formatting marks over the Prose page (`SETTINGS-070`).
     pub const PROSE_MARKS: Setting<FormattingMarks> =
         Setting::new(SettingsSection::Prose, StaticKey::new("marks"));
+    /// The punctuation a user types in Prose (`SETTINGS-081`).
+    pub const PROSE_PUNCTUATION: Setting<TypedPunctuation> =
+        Setting::new(SettingsSection::Prose, StaticKey::new("punctuation"));
 
     /// The fold of the Murmure sidebar (the Murmure layout spec, the fold of the sidebar).
     pub const SIDEBAR_FOLD: Setting<SidebarFold> =
@@ -529,7 +562,7 @@ pub mod catalogue {
     }
 
     /// Every setting of the catalogue, by place.
-    pub const ALL: [SettingEntry; 12] = [
+    pub const ALL: [SettingEntry; 13] = [
         THEME.entry(),
         PANEL_SIDE.entry(),
         PANEL_FOLD_PROSE.entry(),
@@ -542,6 +575,7 @@ pub mod catalogue {
         SIDEBAR_FOLD.entry(),
         TOILE_SNAP.entry(),
         PROSE_MARKS.entry(),
+        PROSE_PUNCTUATION.entry(),
     ];
 }
 
@@ -579,6 +613,8 @@ pub struct UserSettings {
     pub murmure_channels: crate::ChannelPrefs,
     /// The formatting marks over the Prose page (`SETTINGS-070`).
     pub prose_marks: FormattingMarks,
+    /// The punctuation a user types in Prose (`SETTINGS-081`).
+    pub prose_punctuation: TypedPunctuation,
 }
 
 impl UserSettings {
@@ -636,6 +672,8 @@ pub enum SettingChange {
     ChannelVisibility(Id<Channel>, crate::ChannelVisibility),
     /// The formatting marks over the Prose page.
     ProseMarks(FormattingMarks),
+    /// The punctuation a user types in Prose.
+    ProsePunctuation(TypedPunctuation),
 }
 
 /// The two settings a page reads before the unlock, kept in the clear on the
@@ -710,7 +748,7 @@ mod tests {
 
     /// The frozen register of `SETTINGS-020`. A key renamed, moved or
     /// dropped fails here: a new meaning takes a new key, appended.
-    const FROZEN: [(&str, &str); 12] = [
+    const FROZEN: [(&str, &str); 13] = [
         ("shell", "theme"),
         ("shell", "panel.side"),
         ("shell", "panel.fold.prose"),
@@ -723,6 +761,7 @@ mod tests {
         ("murmure", "sidebar.fold"),
         ("toile", "snap"),
         ("prose", "marks"),
+        ("prose", "punctuation"),
     ];
 
     #[test]
@@ -781,6 +820,12 @@ mod tests {
             catalogue::PROSE_MARKS.read(Some(&SettingWord::new("faint"))),
             FormattingMarks::Hidden
         );
+        for word in [None, Some(&SettingWord::new("curly"))] {
+            assert_eq!(
+                catalogue::PROSE_PUNCTUATION.read(word),
+                TypedPunctuation::Typographic
+            );
+        }
     }
 
     #[test]
@@ -800,6 +845,9 @@ mod tests {
         for snap in [SnapToGrid::Off, SnapToGrid::On] {
             assert_eq!(SnapToGrid::from_word(&snap.to_word()), Some(snap));
             assert_eq!(snap.toggled().toggled(), snap);
+        }
+        for typed in [TypedPunctuation::Typographic, TypedPunctuation::AsTyped] {
+            assert_eq!(TypedPunctuation::from_word(&typed.to_word()), Some(typed));
         }
         for marks in [FormattingMarks::Hidden, FormattingMarks::Shown] {
             assert_eq!(FormattingMarks::from_word(&marks.to_word()), Some(marks));
