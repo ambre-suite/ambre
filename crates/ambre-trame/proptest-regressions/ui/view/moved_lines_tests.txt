@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 31c15ab54565f879eff692853f3e9df3dd296519f15b81826144aa3e6661a339 # shrinks to (from, to) = (3, 2), steps = [PeerMovesRow(3, 1), PeerDeletesRow(1)]

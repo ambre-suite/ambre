@@ -829,6 +829,30 @@ fn a_refused_paste_of_a_cut_keeps_its_source() {
     assert_eq!(table.told, ["refused", "refused"]);
 }
 
+/// The view hears one event. Whatever it says of the lines, the selection
+/// covers no labelled row it did not cover before. Once none of them is left,
+/// it is one cell.
+fn hears_and_covers_no_other(table: &mut Table) -> Result<(), TestCaseError> {
+    let moved = matches!(
+        table.to_view.front(),
+        Some(Note::Says(TrameEvent::LinesMoved { .. }))
+    );
+    let before = selected_rows(table);
+    table.view_step();
+    if !moved {
+        return Ok(());
+    }
+    let after = selected_rows(table);
+    let shown: BTreeSet<String> = (0..40).map(|r| table.seen(r, 0).0).collect();
+    if before.is_disjoint(&shown) {
+        let one = !table.rig.view.state.selection.is_multi();
+        prop_assert!(one || after.is_empty(), "{before:?} became {after:?}");
+    } else {
+        prop_assert!(after.is_subset(&before), "{before:?} became {after:?}");
+    }
+    Ok(())
+}
+
 proptest! {
     #![proptest_config(ProptestConfig { cases: 96, ..ProptestConfig::default() })]
 
@@ -846,7 +870,6 @@ proptest! {
         table.rig.view.state.selection.corner = at(to, 1);
         table.view_sends(table.rig.view.set_active_cmd());
         table.settle();
-        let chosen = selected_rows(&table);
         let own = table.seen(from, 0).0;
         for step in steps {
             match step {
@@ -859,17 +882,16 @@ proptest! {
                     table.logic_step();
                 }
                 Step::ViewHears => {
-                    table.view_step();
+                    hears_and_covers_no_other(&mut table)?;
                 }
                 _ => {}
             }
         }
-        table.settle();
-        let covered = selected_rows(&table);
-        let labels = table.state_labels();
-        if chosen.iter().any(|label| labels.contains(label)) {
-            prop_assert!(covered.is_subset(&chosen), "{covered:?} of {chosen:?}");
+        while !table.to_view.is_empty() {
+            hears_and_covers_no_other(&mut table)?;
         }
+        table.settle();
+        let labels = table.state_labels();
         if labels.contains(&own) {
             let active = table.rig.view.state.active_cell();
             prop_assert_eq!(table.seen(active.row.get(), 0).0, own);
