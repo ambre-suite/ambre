@@ -16,24 +16,24 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MURMURE-399` | `INV` | A preview of a web page MUST travel sealed inside its message. | this spec section 3; `ZK-001` | not built | unbuilt -- lands with the `Link previews` Story (`ambre-roadmap.md` post-V1) | unimplemented |
-| `MURMURE-400` | `INV` | A preview of an Ambre document MUST be drawn only by a reader who can open that document. | this spec section 3; `SRV-047` | not built | unbuilt -- lands with the `Link previews` Story (`ambre-roadmap.md` post-V1) | unimplemented |
+| `MURMURE-399` | `INV` | A preview of a web page MUST travel sealed inside its message. | this spec section 3; `ZK-001` | not built | unbuilt -- lands with the `Link previews` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `MURMURE-400` | `INV` | A preview of an Ambre document MUST be drawn only by a reader who can open that document. | this spec section 3; `SRV-047` | not built | unbuilt -- lands with the `Link previews` Story (`ambre-roadmap.md` V1) | unimplemented |
 
 ### 1.2 Send a link
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MURMURE-401` | `POST` | Sending a message with a web link MUST fetch its preview on the sender's client, once, and seal it in the message. | this spec section 3 | not built | unbuilt -- lands with the `Link previews` Story (`ambre-roadmap.md` post-V1) | unimplemented |
-| `MURMURE-402` | `POST` | The sender MUST be able to remove a preview before sending. | this spec section 3 | not built | unbuilt -- lands with the `Link previews` Story (`ambre-roadmap.md` post-V1) | unimplemented |
-| `MURMURE-403` | `FAIL` | Given a page the sender cannot fetch, the message MUST go without a preview. | this spec section 3 | not built | unbuilt -- lands with the `Link previews` Story (`ambre-roadmap.md` post-V1) | unimplemented |
-| `MURMURE-404` | `FRAME` | Fetching a preview MUST NOT go through the relay. | this spec section 3; `ZK-007` | not built | unbuilt -- lands with the `Link previews` Story (`ambre-roadmap.md` post-V1) | unimplemented |
+| `MURMURE-401` | `POST` | Sending a message with a web link MUST fetch its preview on the sender's client, once, and seal it in the message. | this spec section 3 | not built | unbuilt -- lands with the `Link previews` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `MURMURE-402` | `POST` | The sender MUST be able to remove a preview before sending. | this spec section 3 | not built | unbuilt -- lands with the `Link previews` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `MURMURE-403` | `FAIL` | Given a page the sender cannot fetch, the message MUST go without a preview. | this spec section 3 | not built | unbuilt -- lands with the `Link previews` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `MURMURE-404` | `FRAME` | Fetching a preview MUST NOT go through the relay. | this spec section 3; `ZK-007` | not built | unbuilt -- lands with the `Link previews` Story (`ambre-roadmap.md` V1) | unimplemented |
 
 ### 1.3 Read a link
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MURMURE-405` | `POST` | A reader MUST draw a web preview from the message alone. | this spec section 3 | not built | unbuilt -- lands with the `Link previews` Story (`ambre-roadmap.md` post-V1) | unimplemented |
-| `MURMURE-406` | `FRAME` | Reading a message MUST NOT make the reader's client request the linked page. | this spec section 3 | not built | unbuilt -- lands with the `Link previews` Story (`ambre-roadmap.md` post-V1) | unimplemented |
+| `MURMURE-405` | `POST` | A reader MUST draw a web preview from the message alone. | this spec section 3 | not built | unbuilt -- lands with the `Link previews` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `MURMURE-406` | `FRAME` | Reading a message MUST NOT make the reader's client request the linked page. | this spec section 3 | not built | unbuilt -- lands with the `Link previews` Story (`ambre-roadmap.md` V1) | unimplemented |
 
 * **Budget.** a preview holds a title, a description and one small image, bounded by the
   attachment rows of `ambre-spec-budgets.md`.

@@ -161,7 +161,13 @@ Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 ### Murmure
 
-Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
+| Story | Milestone | Touches |
+| :--- | :--- | :--- |
+| `[ ]` A picture pastes into a message | MVP | the composer takes the text of a paste alone, so a screenshot is saved to a file and attached. A picture or a file of the clipboard becomes an attachment of the draft, in a channel, a direct message and a thread, and a file dropped on a thread lands there. Done when a row binding each reads `verified` |
+| `[ ]` The hover bar of a message | MVP | a pointer over a message shows no actions, so each one takes a right-click. A bar of the most used commands, painted on the hovered row, reads the same command table, and a phone keeps its long press. Done when a row binding each reads `verified` |
+| `[ ]` The members of a channel | MVP | the member list shows the members of a space, so a private channel or a direct message offers none, and a member cannot tell who reads it. The list shows who holds the key of the channel, from the signed membership log and never from the word of the relay alone. Done when a row binding each reads `verified` |
+| `[ ]` A link to a message | MVP | a link that opens a channel at one message, for a member of the channel, from Murmure, from the other applications and from the address bar. Done when every row of `ambre-spec-murmure-message-links.md` reads `verified` |
+| `[ ]` Pinned messages | MVP | messages pinned to a channel for every member, in a `pinned` list of the channel `meta` document. Done when every row of `ambre-spec-murmure-pins.md` reads `verified` |
 
 ### Import and export
 
@@ -450,9 +456,7 @@ row reads `V1`.
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
 | `[ ]` A composed name that follows its members | V1 | the members a direct message shows are read with the listing: one who leaves, or changes their display name, shows as before until the next listing. A long list is drawn whole, where it should name a few and count the rest |
-| `[ ]` The members of a channel | V1 | the member list shows the members of a space, so a private channel or a direct message offers none. Their members are a subset the relay already lists per document, and the list would read them there |
-| `[ ]` The hover bar of a message | V1 | a pointer over a message shows no actions, so each one takes a right-click. A bar of the most used commands, painted on the hovered row, would read the same command table |
-| `[ ]` Pin, bookmark and copy link | V1 | the menu of a message offers reply, mark unread and copy text. Pinning a message, bookmarking it and copying a link to it need a document field and a link scheme no spec defines yet |
+| `[ ]` Pin, bookmark and copy link | V1 | a member keeps no message for later. A bookmark is personal, sits in the user settings, and lists under the Bookmarks shortcut. The menu of a message offers it beside the pin and the link, which land with the `Pinned messages` and the `A link to a message` Stories (`ambre-roadmap.md`) |
 | `[ ]` A copied quote that pastes back with its mentions | V1 | a copy from the list writes the `text/plain` mirror alone. The private type of `ambre-spec-clipboard.md` would carry the mentions and the message of each part, which a paste in the composer turns back into a quote. Nothing reads that type in Murmure yet |
 | `[ ]` Retrying a closing segment in place | V1 | a retry of the closing segment the channel opened without closes and reopens the whole channel, so its watchers and its typing go and come back. Loading it into the open channel needs the engine to adopt a closing segment after the open |
 | `[ ]` The caret after an undo | V1 | an undo or a redo in the composer puts the caret at the end of the draft, since the history keeps text alone. Each step would keep its caret, as Prose does |
@@ -471,8 +475,6 @@ row reads `V1`.
 | `[ ]` Chat import | V1 | an archive of Slack or Discord imported into a space. The import runs on the client and cannot sign as the archive's authors, so each imported message is attested by the member who imports it and names its original author as a label, not a signed identity. V1: a team switches with its old chat kept read-only, so a missing import is a cost, not a reason to stay |
 | `[ ]` Murmure export | V1 | a channel written to one `.ambre` file, through a container version that holds several documents. V1: it is a backup and a way out, and no team keeps its old suite for want of it |
 | `[ ]` Two channels side by side | V1 | a split view that pins and shows two channels at once, each with its own list and composer |
-| `[ ]` Pinned messages | V1 | messages pinned to a channel for every member, in a `pinned` list of the channel `meta` document |
-| `[ ]` A link to a message | V1 | a link that opens a channel at one message, for a member of the channel |
 | `[ ]` Archived channels | V1 | a channel kept readable and closed to writes |
 | `[ ]` Channel guests | V1 | a user outside a space invited into one of its channels as a guest, who sees that channel alone. The relay refuses such an invite today (`SRV-225`). Done when `MURMURE-600` reads `verified` |
 | `[ ]` Murmure deltas leave Loro JSON, to design | V1 | a delta travels as a Loro JSON update (`MURMURE-223`), so Main links about 200 KB raw of `serde_json` and of the `json_schema` code of loro: about 45 KB brotli, by the main-size-cut estimate of 2026-11-11. Leaving JSON touches `MURMURE-223`, `MURMURE-226`, `MURMURE-227` and `MURMURE-228`, and bumps the schema (`MURMURE-020`). It reopens two rejected alternatives of `ambre-spec-murmure-messages.md` section 5, a fork of the segment and a decoder of our own for the binary format, which the story argues again. Done when the messages spec rules the delta format in rows that read `verified`, and `just size` lowers the ceiling of Main by the bytes saved |
@@ -492,6 +494,13 @@ row reads `V1`.
 | `[ ]` A study settles the open product choices of Murmure | V1 | the rows of Murmure that `audits/product-choices-2026-12-10.md` files as needing a study under V1 state no reason, and a survey of other suites, a usability test or a spike can settle them. Each fixes what the user sees and nothing a document stores, so a later release can change it. Done when a study in `research/` answers each question that section 4 of the audit files under this story, and each row it names cites the study or changes with it |
 | `[ ]` Murmure measured on a phone | V1 | the Murmure budgets measured in WASM on a mid-range phone, in place of the desktop figures and the ratio they assume: segment replay and snapshot import, the JSON authorship check, the envelope open, the rotation of a space leave, the color emoji font size, and the two residency memory budgets. The `segment` bench of `ambre-murmure` is the starting point. It also measures a cold open end to end, relay read included, against the cold start row |
 | `[ ]` The MVP phone measures in one Pixel 9a session | V1 | the stories of the milestone are ticked on desktop figures, and the phone figures they assume wait for the reference device. Done when one `just phone-measures` session on `main` dates a Pixel 9a figure in each phone table of `ambre-spec-budgets.md` section 1, the `Murmure space leave` row included, and `Murmure measured on a phone` is ticked. The same session times a sort of one Trame column of 100 000 cells in the `wasm-release` build, whose `core` and `alloc` carry `optimize_for_size`. A sort past the frame budget of section 2 of that register takes the flag off `core`, and `alloc` alone keeps it. The same session dates the leave and the open of each `curve25519-dalek` backend and each opt-level in `wasm-release`, on the `crypto` page of `phone_bench`, in `ambre-spec-budgets.md` section 1, and the profile keeps the faster build: the 32-bit backend and opt-level 3 rest on desktop figures today |
+| `[ ]` Link previews | V1 | a preview of a web page fetched once by the sender and sealed in the message, and the name of a linked Ambre document for its members |
+| `[ ]` Inbound webhooks | V1 | a CI job or a monitor cannot post an alert to a channel. A channel owner creates a webhook, a bridge the team runs seals each alert under the key of the channel, and the relay reads none of it. The bots with their own keys stay in the `Murmure bots and webhooks` Story (`ambre-roadmap.md` POST-V1). Done when a row binding each reads `verified` |
+| `[ ]` Do not disturb | V1 | a member silences the notifications for a time or by a daily schedule, on every device, and the others see it. The relay learns no more than it must to hold a push back. Done when a row binding each reads `verified` |
+| `[ ]` A message is forwarded | V1 | a member copies the text by hand to share it elsewhere. A forward carries the message, its attachments and the name of its author, sealed under the key of the new channel, and says it left its first one. Done when a row binding each reads `verified` |
+| `[ ]` A message is sent later | V1 | a member writes at night and wants the message read in the morning. The draft leaves at the hour set, and the story rules who sends it when every device is off, since the relay holds no key. Done when a row binding each reads `verified` |
+| `[ ]` A reminder on a message | V1 | a member asks to see a message again at an hour, on every device, and nobody else learns it. Done when a row binding each reads `verified` |
+| `[ ]` Groups of users in a space | V1 | a mention names one member or the whole channel. An admin names a group, such as `@design`, and a mention of it notifies its members alone. Done when a row binding each reads `verified` |
 
 ### Import and export
 
@@ -562,8 +571,7 @@ row reads `V1`.
 | :--- | :--- |
 | `[ ]` Split-secret organization recovery | the escrow has a release path and no deposit path, and the quorum is clamped to one so the register advertises no guarantee the relay cannot keep. Threshold reconstruction, and a deposit, are what make the clamp liftable |
 | `[ ]` An escrow deposit seals under X-Wing | the escrow as designed seals a Master Seed to a 32-byte X25519 key of the organization, so a quantum computer recovers the seed and every key it derives (audit `PQ-02`). Comes with `Split-secret organization recovery`. Done when a deposit seals under X-Wing, the key column of the organization holds an X-Wing key, and the shares split its decapsulation seed |
-| `[ ]` Murmure bots and webhooks | bots holding their own keys, slash commands, interactive messages, and inbound webhooks through an encrypting bridge |
-| `[ ]` Link previews | a preview of a web page fetched once by the sender and sealed in the message, and the name of a linked Ambre document for its members |
+| `[ ]` Murmure bots and webhooks | bots holding their own keys, slash commands and interactive messages |
 | `[ ]` Cross-app rich paste | a paste from one app into another keeps its structure instead of falling back to plain text |
 | `[ ]` Machine members | a program joins a document as a member, marked as a machine, with its declared host, and its removal rotates the key |
 | `[ ]` Write-only inboxes | a program posts into a document through an asymmetric inbox it cannot read, and a member client merges each post once |
