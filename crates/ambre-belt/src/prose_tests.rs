@@ -308,7 +308,7 @@ async fn enter_splits_a_paragraph_and_backspace_joins_it_back() {
     ignore = "needs a build and chromedriver; run just test-browser"
 )]
 async fn a_typed_marker_starts_a_list_and_one_undo_gives_it_back() {
-    for (marker, drawn) in [("- ", "- milk"), ("1. ", "1. milk")] {
+    for (marker, drawn) in [("- ", "- milk"), ("* ", "- milk"), ("1. ", "1. milk")] {
         let page = Page::new_document("prose").await;
         write(&page, &format!("{marker}milk")).await;
         // The count reads the text alone, so the marker left it.
