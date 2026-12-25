@@ -1063,9 +1063,9 @@ fn only_a_text_typed_in_the_bar_opens_a_session() {
     );
 }
 
-/// `TRAME-UI-169`: a commit from the bar writes the bar's text, even when the
-/// focus left the bar before the frame that reads the commit, and the cell's
-/// buffer is still behind.
+/// `TRAME-UI-169`: a commit from the bar writes the bar's text when the focus
+/// left the bar before the frame that reads it. The buffer of the cell is
+/// still behind there.
 #[test]
 fn a_commit_whose_bar_lost_the_focus_writes_the_text_of_the_bar() {
     let mut rig = Rig::new();
