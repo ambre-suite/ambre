@@ -1,7 +1,7 @@
 use super::*;
 use crate::message::{
-    DisplayElement, DisplayGeom, DisplayNode, DisplayViewport, ElementStyle, FontSpec, ShapeKind,
-    Viewport,
+    DisplayElement, DisplayGeom, DisplayNode, DisplayViewport, ElementStyle, FontFamily,
+    FontSizeChoice, FontSpec, ShapeKind, Viewport,
 };
 use ambre_core::Board;
 use ambre_draw::Size;
@@ -37,7 +37,7 @@ fn elem(
         },
         geom: match kind {
             ElementKind::Group => DisplayGeom::Group,
-            _ => DisplayGeom::Rect(String::new()),
+            _ => DisplayGeom::Rect(String::new().into()),
         },
         link: None,
         group: None,
@@ -54,7 +54,7 @@ fn styled_elem(id: &str, style: ElementStyle) -> DisplayNode {
         bounds: Rect::new(0.0, 0.0, 10.0, 10.0),
         locked: crate::message::LockState::Unlocked,
         style,
-        geom: DisplayGeom::Rect(String::new()),
+        geom: DisplayGeom::Rect(String::new().into()),
         link: None,
         group: None,
         frame: None,
@@ -303,7 +303,7 @@ fn style_edit_touches_only_its_field() {
     // Toggling underline leaves every other attribute (incl. the other three
     // decorations, the fill and the text colour) exactly as it was.
     let mut s = base.clone();
-    StyleEdit::Underline(ambre_core::Underline::Underlined).apply_to(&mut s);
+    StyleEdit::Text(TextEdit::Underline(ambre_core::Underline::Underlined)).apply_to(&mut s);
     assert_eq!(s.font.underline, ambre_core::Underline::Underlined);
     assert_eq!(s.fill, base.fill);
     assert_eq!(s.text_color, base.text_color);
@@ -332,12 +332,12 @@ fn style_edit_field_mappings() {
         },
         ..ElementStyle::default()
     };
-    StyleEdit::Bold(ambre_core::Weight::Regular).apply_to(&mut s);
+    StyleEdit::Text(TextEdit::Weight(ambre_core::Weight::Regular)).apply_to(&mut s);
     assert_eq!(
         s.font.weight,
         ambre_core::Bounded::<ambre_core::FontWeight>::REGULAR
     );
-    StyleEdit::Bold(ambre_core::Weight::Bold).apply_to(&mut s);
+    StyleEdit::Text(TextEdit::Weight(ambre_core::Weight::Bold)).apply_to(&mut s);
     assert_eq!(
         s.font.weight,
         ambre_core::Bounded::<ambre_core::FontWeight>::BOLD
@@ -350,19 +350,19 @@ fn style_edit_field_mappings() {
     );
     assert_eq!(s.font.size, eighteen);
     // Automatic is a meaning the control has.
-    StyleEdit::Size(FontSizeChoice::AUTO).apply_to(&mut s);
+    StyleEdit::Text(TextEdit::Size(None)).apply_to(&mut s);
     assert_eq!(s.font.size, FontSizeChoice::AUTO, "Auto lands as automatic");
     assert_eq!(FontSizeChoice::try_from(0.0_f32), Ok(FontSizeChoice::AUTO));
-    StyleEdit::Font(Some(FontFamily::Serif)).apply_to(&mut s);
+    StyleEdit::Text(TextEdit::Family(Some(FontFamily::Serif))).apply_to(&mut s);
     assert_eq!(s.font.family, Some(FontFamily::Serif));
-    StyleEdit::Font(None).apply_to(&mut s);
+    StyleEdit::Text(TextEdit::Family(None)).apply_to(&mut s);
     assert_eq!(s.font.family, None, "the reset names no family");
     assert_eq!(
         s.font.face(),
         &FontFamily::Sans,
         "and draws the default face"
     );
-    StyleEdit::Font(Some(FontFamily::Sans)).apply_to(&mut s);
+    StyleEdit::Text(TextEdit::Family(Some(FontFamily::Sans))).apply_to(&mut s);
     assert_eq!(s.font.family, Some(FontFamily::Sans));
 }
 
@@ -417,7 +417,7 @@ fn a_panel_edit_keeps_every_field_it_did_not_edit() {
             },
         ),
         (
-            StyleEdit::TextColor(None),
+            StyleEdit::Text(TextEdit::Ink(None)),
             ElementStyle {
                 text_color: None,
                 ..base.clone()

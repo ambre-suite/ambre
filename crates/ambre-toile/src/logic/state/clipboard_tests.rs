@@ -1,7 +1,8 @@
+use ambre_core::cell::CellVAlign;
 use ambre_core::crdt::CrdtName as _;
 use ambre_core::id::{Connector, Element, Id};
-use ambre_core::index::Pos;
-use ambre_core::{Count, Elements};
+use ambre_core::index::{Pos, Span};
+use ambre_core::{Char, Count, Elements, TextAlign, Weight};
 use kurbo::{Point, Size, Vec2};
 
 use crate::logic::command::{
@@ -11,7 +12,7 @@ use crate::logic::command::{
 use crate::logic::document::values::{Anchor, ElementKind, EndCaps, NodeId, PathType, ShapeKind};
 use crate::logic::state::ToileState;
 use crate::logic::state::names::Root;
-use crate::message::{Cap, LockState};
+use crate::message::{Body, Cap, DisplayNode, ElementStyle, ListKind, LockState, TextEdit};
 
 /// `TOILE-281`: a pasted payload is read through the schema of the map it lands in. A
 /// field the schema does not name is skipped as the clipboard bytes are
@@ -290,6 +291,68 @@ fn picture_of(st: &ToileState, ids: &[Id<Element>]) -> (Vec<String>, Vec<Vec<usi
         .map(|id| st.membership_of(id).iter().filter_map(rank).collect())
         .collect();
     (order, members)
+}
+
+/// What each text of the board shows: its letters, runs and lists, then the
+/// alignment and the place its style sets.
+fn texts(st: &ToileState) -> Vec<(Body, ElementStyle)> {
+    st.debug_viewport()
+        .nodes
+        .into_iter()
+        .filter_map(|node| match node {
+            DisplayNode::Element(e) => Some((e.geom.body()?.clone(), e.style)),
+            DisplayNode::Connector(_) => None,
+        })
+        .filter(|(body, _)| !body.text().is_empty())
+        .collect()
+}
+
+/// `TOILE-132`, `TOILE-UI-505`: a text inside a copied frame keeps its runs,
+/// its lists, its alignment and its place, on another board and after a cut.
+#[test]
+fn a_copied_frame_keeps_the_looks_of_its_texts() {
+    let mut st = ToileState::new();
+    let frame = add(&mut st, ElementKind::Frame, Point::ZERO, 400.0);
+    let note = add(&mut st, ElementKind::Sticky, Point::new(10.0, 10.0), 80.0);
+    let mut text = Body::from("one\ntwo");
+    text.restyle(Span::<Char>::new(Pos::new(0), Pos::new(2)), |look| {
+        look.weight = Some(Weight::Bold)
+    });
+    st.handle_command(ToileCommand::SetText {
+        id: note.clone(),
+        base: Body::default(),
+        text,
+    });
+    for edit in [
+        TextEdit::List(Some(ListKind::Bullet)),
+        TextEdit::Align(TextAlign::Center),
+        TextEdit::Place(CellVAlign::Bottom),
+    ] {
+        st.handle_command(ToileCommand::FormatText {
+            ids: vec![note.clone()],
+            edit,
+        });
+    }
+    let source = texts(&st);
+    let [(body, style)] = source.as_slice() else {
+        panic!("the note alone holds a text, not {source:?}");
+    };
+    assert!(!body.is_plain());
+    assert!(body.paragraphs().all(|(_, _, look)| look.list.is_some()));
+    assert_eq!(style.align, Some(TextAlign::Center));
+    assert_eq!(style.place, Some(CellVAlign::Bottom));
+
+    let payload = copied(&mut st, &[&frame]);
+    st.handle_command(ToileCommand::CutElements { ids: vec![frame] });
+    assert!(texts(&st).is_empty());
+    for board in [&mut st, &mut ToileState::new()] {
+        // In the part of the board the display reads.
+        board.handle_command(ToileCommand::PasteElements {
+            payload: payload.clone(),
+            at: Point::ZERO,
+        });
+        assert_eq!(texts(board), source);
+    }
 }
 
 /// `TOILE-132`, `TOILE-331`: the copy of a frame alone takes its content, at

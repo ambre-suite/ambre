@@ -1,10 +1,10 @@
 //! The command from the UI thread or the Logic thread to `ToileState`.
 
 use super::{
-    AlignOp, Anchor, AutoLayout, BoardEdit, BoolOp, Broadcast, ClipboardPayload, CommentAnchor,
-    ElementKind, ElementStyle, End, EndCaps, FindOptions, InitContent, LinkTarget, NodeId,
-    PathType, PresencePayload, PresentFocus, Reaction, Slide, Sources, StatsRequestKind,
-    StrokePoint, TextDelta, ThreadMessage, ToileExport, ToileImport, ToileImportFormat,
+    AlignOp, Anchor, AutoLayout, BoardEdit, Body, BoolOp, Broadcast, ClipboardPayload,
+    CommentAnchor, ElementKind, ElementStyle, End, EndCaps, FindOptions, InitContent, LinkTarget,
+    NodeId, PathType, PresencePayload, PresentFocus, Reaction, Slide, Sources, StatsRequestKind,
+    StrokePoint, TextDelta, TextEdit, ThreadMessage, ToileExport, ToileImport, ToileImportFormat,
     ToileInterop, Viewport, ZTarget,
 };
 use ambre_core::Rgba;
@@ -24,6 +24,15 @@ pub enum ElementCreation {}
 impl ambre_bus::token::TokenKind for ElementCreation {
     const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
         ambre_core::StaticKey::new("CorrelationToken");
+}
+
+/// The family of the token a [`ToileCommand::ReadPastedText`] carries and its
+/// answer echoes, so the formatting lands on the letters of its own paste.
+pub enum TextPaste {}
+
+impl ambre_bus::token::TokenKind for TextPaste {
+    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
+        ambre_core::StaticKey::new("TextPaste");
 }
 
 /// Whether an element refuses every write (`TOILE-033`).
@@ -130,8 +139,15 @@ pub enum ToileCommand {
     /// non-text element id.
     SetText {
         id: Id<Element>,
-        base: String,
-        text: String,
+        base: Body,
+        text: Body,
+    },
+    /// Change one field of the look of whole texts (`TOILE-UI-502`). The style
+    /// of each element takes it, and the runs and the paragraphs that set it
+    /// otherwise give it up.
+    FormatText {
+        ids: Vec<Id<Element>>,
+        edit: TextEdit,
     },
     LockElements {
         ids: Vec<Id<Element>>,
@@ -434,6 +450,15 @@ pub enum ToileCommand {
         ids: Vec<Id<Element>>,
         ticket: Option<ambre_bus::CopyTicket>,
     },
+    /// Read the formatted half of a text pasted into a text under edit. The
+    /// markup module reads it, and [`ToileEvent::PastedText`] answers. The
+    /// board does not change.
+    ///
+    /// [`ToileEvent::PastedText`]: crate::message::ToileEvent::PastedText
+    ReadPastedText {
+        token: ambre_bus::Token<TextPaste>,
+        html: String,
+    },
     /// Re-mint every node in `payload`, offset so `payload.origin` lands at `at`,
     /// and insert above the current top of the z-order. One undo item.
     PasteElements {
@@ -531,6 +556,7 @@ impl ambre_bus::Mutation for ToileCommand {
             | Self::DeleteElements { .. }
             | Self::CutElements { .. }
             | Self::SetText { .. }
+            | Self::FormatText { .. }
             | Self::LockElements { .. }
             | Self::Reorder { .. }
             | Self::ReorderAll { .. }
@@ -575,6 +601,7 @@ impl ambre_bus::Mutation for ToileCommand {
             | Self::SetConnectorLabel { .. }
             | Self::CommitStroke { .. }
             | Self::CopyElements { .. }
+            | Self::ReadPastedText { .. }
             | Self::PasteElements { .. }
             | Self::DuplicateElements { .. }
             | Self::Find { .. }
@@ -636,6 +663,7 @@ impl ToileCommand {
                 | Self::RequestSelectionData { .. }
                 | Self::RequestBoardIds
                 | Self::CopyElements { .. }
+                | Self::ReadPastedText { .. }
                 | Self::ReadComments { .. }
                 | Self::ReadDeck
                 | Self::WatchNotes(_)

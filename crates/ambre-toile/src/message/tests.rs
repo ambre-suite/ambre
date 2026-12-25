@@ -102,8 +102,8 @@ fn a_typed_text_prints_its_length_alone() {
     let commands = [
         ToileCommand::SetText {
             id: id.clone(),
-            base: secret.clone(),
-            text: secret.clone(),
+            base: secret.clone().into(),
+            text: secret.clone().into(),
         },
         ToileCommand::RenameFrame {
             frame: id.clone(),
@@ -133,7 +133,7 @@ fn a_typed_text_prints_its_length_alone() {
             kind: ElementKind::Sticky,
             at: Point::ZERO,
             size: Size::ZERO,
-            content: InitContent::Text(secret.clone()),
+            content: InitContent::Text(secret.clone().into()),
             fill: None,
             correlate: None,
         },
@@ -147,7 +147,7 @@ fn a_typed_text_prints_its_length_alone() {
         format!("{message:?}"),
         format!("{summary:?}"),
         format!("{frame:?}"),
-        format!("{:?}", InitContent::Text(secret.clone())),
+        format!("{:?}", InitContent::Text(secret.clone().into())),
         format!("{:?}", ToileEvent::Clipboard(None, payload)),
         format!(
             "{:?}",
@@ -163,8 +163,8 @@ fn a_typed_text_prints_its_length_alone() {
                 notes: secret.clone(),
             }
         ),
-        format!("{:?}", DisplayGeom::Sticky(secret.clone())),
-        format!("{:?}", DisplayGeom::Text(secret.clone())),
+        format!("{:?}", DisplayGeom::Sticky(secret.clone().into())),
+        format!("{:?}", DisplayGeom::Text(secret.clone().into())),
         format!("{:?}", DisplayGeom::Frame(secret.clone())),
         format!(
             "{:?}",
@@ -423,4 +423,23 @@ fn an_empty_register_reads_as_the_default() {
         ElementStyle::try_from_bytes(&[]),
         Some(ElementStyle::default())
     );
+}
+
+/// `TOILE-329`: a style an older build wrote ends at the text colour. It
+/// reads as the same style, with no alignment and no place.
+#[test]
+fn a_style_of_the_first_layout_reads_whole() {
+    let style = ElementStyle::for_kind(ElementKind::Sticky);
+    let now = style.to_bytes();
+    let mut older = now[..now.len() - 2].to_vec();
+    older[0] = StyleLayout::V1.byte();
+    assert_eq!(ElementStyle::try_from_bytes(&older), Some(style));
+
+    let placed = ElementStyle {
+        align: Some(ambre_core::TextAlign::Right),
+        place: Some(ambre_core::cell::CellVAlign::Bottom),
+        ..ElementStyle::default()
+    };
+    let bytes = placed.to_bytes();
+    assert_eq!(ElementStyle::try_from_bytes(&bytes), Some(placed));
 }

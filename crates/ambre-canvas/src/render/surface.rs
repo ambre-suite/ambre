@@ -5,8 +5,9 @@
 // layer, with per-glyph atlas rasterization and clip trimming.
 // ============================================================================
 
+use super::trim::{trimmed, trimmed_picture};
 use super::*;
-use crate::space::{FineDevice, Model, Uv};
+use crate::space::{FineDevice, Model};
 use ambre_core::{Css, Device, Px, Scale, View};
 use ambre_draw::{
     Affine, Brush, Color, DrawSurface, GlyphRun, ImageSource, Line, ParleyBrush, Point, Rect,
@@ -187,48 +188,18 @@ fn emit_glyph(sink: &mut impl GlyphSink, slot: &AtlasSlot, at: &GlyphPlacement) 
         on_device_grid(Px::<View>::new(origin.x as f32) + bl, at.density),
         on_device_grid(Px::<View>::new(origin.y as f32) - bt, at.density),
     );
-    let (x1, y1) = (x0 + sw, y0 + sh);
-    let Some(clip) = at.clip else {
-        let quad = GlyphQuad {
-            x: x0,
-            y: y0,
-            width: sw,
-            height: sh,
-            uv: slot.uv,
-        };
-        sink.glyph(quad, tint);
-        return;
-    };
-    // A glyph straddling the clip is trimmed and its UVs remapped. Drawn whole,
-    // an overflowing cell's last glyph spills into its neighbour.
-    let (cx0, cy0, cx1, cy1) = (
-        Px::<View>::new(clip.x0 as f32),
-        Px::<View>::new(clip.y0 as f32),
-        Px::<View>::new(clip.x1 as f32),
-        Px::<View>::new(clip.y1 as f32),
-    );
-    if x1 <= cx0 || x0 >= cx1 || y1 <= cy0 || y0 >= cy1 {
-        return;
-    }
-    let (nx0, nx1) = (x0.max(cx0), x1.min(cx1));
-    let (ny0, ny1) = (y0.max(cy0), y1.min(cy1));
-    let lerp = |a: Px<Uv>, b: Px<Uv>, t: f32| a + (b - a) * t;
-    let (min, max) = (slot.uv.min, slot.uv.max);
-    let u0 = lerp(min.x, max.x, (nx0 - x0) / sw);
-    let u1 = lerp(min.x, max.x, (nx1 - x0) / sw);
-    let v0 = lerp(min.y, max.y, (ny0 - y0) / sh);
-    let v1 = lerp(min.y, max.y, (ny1 - y0) / sh);
+    // A glyph straddling the clip is trimmed. Drawn whole, an overflowing
+    // cell's last glyph spills into its neighbour.
     let quad = GlyphQuad {
-        x: nx0,
-        y: ny0,
-        width: nx1 - nx0,
-        height: ny1 - ny0,
-        uv: UvBox {
-            min: ambre_core::Point::new(u0, v0),
-            max: ambre_core::Point::new(u1, v1),
-        },
+        x: x0,
+        y: y0,
+        width: sw,
+        height: sh,
+        uv: slot.uv,
     };
-    sink.glyph(quad, tint);
+    if let Some(quad) = trimmed(quad, at.clip) {
+        sink.glyph(quad, tint);
+    }
 }
 
 // ============================================================================
@@ -339,9 +310,7 @@ impl<'r> WgpuSurface<'r> {
             (dest.x0, dest.y1),
         ];
         let mapped: [Point; 4] = corners_world.map(|(x, y)| t * Point::new(x, y));
-        // Clip is a bounding-box reject here, as it is for a path. The quad is
-        // textured, and trimming it would need the uv range trimmed with it
-        // (`ambre-spec-drawing-surface.md section 5`).
+        // The clip rejects the box alone here. A picture is trimmed after.
         if let Some(c) = self.active_clip() {
             let (xs, ys): (Vec<f64>, Vec<f64>) = mapped.iter().map(|p| (p.x, p.y)).unzip();
             let bbox = Rect::new(
@@ -550,11 +519,12 @@ impl DrawSurface for WgpuSurface<'_> {
     }
 
     fn draw_image(&mut self, image: &ImageSource<'_>, dest: Rect) {
-        let Some(corners) = self.quad_corners(dest) else {
-            return;
-        };
-        self.renderer
-            .push_image(self.device, self.queue, image, corners);
+        let clip = self.active_clip();
+        let placed = self.quad_corners(dest);
+        if let Some((corners, uv)) = placed.and_then(|c| trimmed_picture(c, clip)) {
+            self.renderer
+                .push_image(self.device, self.queue, image, corners, uv);
+        }
     }
 
     fn fill_path(&mut self, path: &BezPath, brush: &Brush) {

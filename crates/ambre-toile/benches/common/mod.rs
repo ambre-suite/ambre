@@ -68,14 +68,14 @@ pub fn deck(slides: usize) -> ToileState {
             ElementKind::Text,
             Point::new(x + 80.0, 60.0),
             Size::new(900.0, 80.0),
-            InitContent::Text(format!("Slide {} of the quarterly review", i + 1)),
+            InitContent::Text(format!("Slide {} of the quarterly review", i + 1).into()),
         );
         create(
             &mut st,
             ElementKind::Sticky,
             Point::new(x + 80.0, 200.0),
             Size::new(520.0, 420.0),
-            InitContent::Text(BODY.to_owned()),
+            InitContent::Text(BODY.into()),
         );
         for (k, shape) in [
             ShapeKind::Rect,

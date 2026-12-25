@@ -75,7 +75,7 @@ impl ToileState {
         let body = if kind_of(&em).carries_body() {
             // A note, a text and a shape's label (`TOILE-314`). A body the map
             // lacks holds no text to match.
-            body_of(&em).unwrap_or_default()
+            body_of(&em).unwrap_or_default().into_text()
         } else if has_type(&em, ElementKind::Frame) {
             // A frame title lives in its `name` field (empty until named).
             str_of(&em, ElementKey::Name).unwrap_or_default()

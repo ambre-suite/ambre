@@ -7,8 +7,8 @@
 //! It is pure and holds no CRDT, so the UI may call it (`UI-THREAD-051`).
 //! Both threads then compute the same text from the same three strings.
 
-use ambre_core::index::{Len, Pos};
-use ambre_core::{Byte, Char};
+use ambre_core::index::{Len, Pos, Span};
+use ambre_core::{Byte, Char, char_len};
 
 /// Edit steps past which a diff stops looking for the shortest script. A
 /// longer change becomes one hunk over everything between the common prefix
@@ -69,6 +69,15 @@ pub struct Merge {
     pub edits: Vec<Edit>,
 }
 
+/// A run of typed characters that the merged text holds: where it stands in
+/// each text. A look set on the typed text follows its letters through it.
+pub(super) struct Moved {
+    pub(super) typed: Span<Char>,
+    /// Where the run stood in the base, `None` for characters an edit brings.
+    pub(super) base: Option<Pos<Char>>,
+    pub(super) merged: Pos<Char>,
+}
+
 /// The text that keeps the change from `base` to `stored` and the change from
 /// `base` to `typed`. Where the two touch different runs of the base, both
 /// apply. Where they replace the same run differently, the stored run comes
@@ -87,6 +96,12 @@ pub fn merge_edits(base: &str, stored: &str, typed: &str) -> Merge {
             edits: Vec::new(),
         };
     }
+    merge_moved(base, stored, typed).0
+}
+
+/// [`merge_edits`] with no way out for an unchanged text, and the runs of
+/// `typed` the merged text holds, in the order of the typed text.
+pub(super) fn merge_moved(base: &str, stored: &str, typed: &str) -> (Merge, Vec<Moved>) {
     // Neither side touches what all three texts share at their ends, so only
     // the middle is decoded and diffed. A close then costs little more than a
     // copy of the body, however long it is (`TOILE-UI-383`).
@@ -95,25 +110,46 @@ pub fn merge_edits(base: &str, stored: &str, typed: &str) -> Merge {
         s.get(head.to_usize()..s.len() - tail.to_usize())
             .unwrap_or_default()
     }
-    let mut merge = merge_middle(
+    let (mut merge, mut moved) = merge_middle(
         middle(base, head, tail),
         middle(stored, head, tail),
         middle(typed, head, tail),
     );
     // A Rust string slices at bytes, so the ends cross into bytes here only.
     let (head, tail) = (head.to_usize(), tail.to_usize());
-    let shift = base.get(..head).unwrap_or_default().chars().count();
+    let shift = char_len(base.get(..head).unwrap_or_default());
     for e in &mut merge.edits {
-        e.at += Len::<Char>::of(shift);
+        e.at += shift;
     }
+    for run in &mut moved {
+        run.typed = Span::new(run.typed.start + shift, run.typed.end + shift);
+        run.base = run.base.map(|at| at + shift);
+        run.merged += shift;
+    }
+    let ending = base.get(base.len() - tail..).unwrap_or_default();
+    let after =
+        |s: &str| shift.as_end() + char_len(s.get(head..s.len() - tail).unwrap_or_default());
+    moved.push(Moved {
+        typed: shift.span(),
+        base: Some(Pos::ZERO),
+        merged: Pos::ZERO,
+    });
+    moved.push(Moved {
+        typed: Span::from_len(after(typed), char_len(ending)),
+        base: Some(after(base)),
+        merged: shift.as_end() + char_len(&merge.text),
+    });
     let mut text = String::with_capacity(head + merge.text.len() + tail);
     text.push_str(base.get(..head).unwrap_or_default());
     text.push_str(&merge.text);
-    text.push_str(base.get(base.len() - tail..).unwrap_or_default());
-    Merge {
-        text,
-        edits: merge.edits,
-    }
+    text.push_str(ending);
+    (
+        Merge {
+            text,
+            edits: merge.edits,
+        },
+        moved,
+    )
 }
 
 /// The bytes the three texts share at their start and at their end. Both cut
@@ -142,9 +178,9 @@ fn common_ends(base: &str, stored: &str, typed: &str) -> (Len<Byte>, Len<Byte>) 
     (Len::<Byte>::of(head), Len::<Byte>::of(tail))
 }
 
-/// [`merge_edits`] over texts that share no start and no end, positions
+/// [`merge_moved`] over texts that share no start and no end, positions
 /// counted from the start of the middle.
-fn merge_middle(base: &str, stored: &str, typed: &str) -> Merge {
+fn merge_middle(base: &str, stored: &str, typed: &str) -> (Merge, Vec<Moved>) {
     let base: Vec<char> = base.chars().collect();
     let stored: Vec<char> = stored.chars().collect();
     let typed: Vec<char> = typed.chars().collect();
@@ -154,6 +190,9 @@ fn merge_middle(base: &str, stored: &str, typed: &str) -> Merge {
 
     let mut out = String::with_capacity(4 * (stored.len() + typed.len()));
     let mut edits = Vec::new();
+    let mut moved = Vec::new();
+    // The typed characters the walk has passed.
+    let mut read = Pos::<Char>::ZERO;
     // The characters written so far: where the next edit lands in the stored
     // text once the edits before it apply.
     let mut pos = 0;
@@ -162,12 +201,19 @@ fn merge_middle(base: &str, stored: &str, typed: &str) -> Merge {
     while let Some(first) = rest.first() {
         let (group, tail, end) = cluster(rest);
         let kept = run(&base, at, first.start);
+        moved.push(Moved {
+            typed: Span::from_len(read, Len::of(kept.len())),
+            base: Some(at),
+            merged: Pos::from_usize(pos),
+        });
+        read += Len::<Char>::of(kept.len());
         out.extend(kept);
         pos += kept.len();
         let mine = region(&base, group, Side::Stored, first.start, end);
         let theirs = region(&base, group, Side::Typed, first.start, end);
         match (mine, theirs) {
             (Some(s), Some(t)) if s == t => {
+                moved.push(brought(&mut read, &t, Pos::from_usize(pos)));
                 pos += s.chars().count();
                 out.push_str(&s);
             }
@@ -180,10 +226,30 @@ fn merge_middle(base: &str, stored: &str, typed: &str) -> Merge {
                     delete: Len::<Char>::ZERO,
                     insert: t,
                 };
+                moved.push(brought(&mut read, &insert.insert, Pos::from_usize(pos)));
                 pos += insert.insert.chars().count();
                 edits.push(insert);
             }
             (Some(s), None) => {
+                // The typed text holds the whole run of the base. What the
+                // peer left of it still stands between the peer's hunks.
+                let mut from = first.start;
+                let mut to = Pos::<Char>::from_usize(pos);
+                let last = (end, end, 0);
+                let hunks = group
+                    .iter()
+                    .map(|h| (h.start, h.end, h.text.chars().count()));
+                for (start, next, put) in hunks.chain(std::iter::once(last)) {
+                    let len = start.len_from(from);
+                    moved.push(Moved {
+                        typed: Span::from_len(read + from.len_from(first.start), len),
+                        base: Some(from),
+                        merged: to,
+                    });
+                    to = to + len + Len::<Char>::of(put);
+                    from = next;
+                }
+                read += end.len_from(first.start);
                 pos += s.chars().count();
                 out.push_str(&s);
             }
@@ -194,6 +260,7 @@ fn merge_middle(base: &str, stored: &str, typed: &str) -> Merge {
                     delete: Len::<Char>::of(run(&base, first.start, end).len()),
                     insert: t,
                 };
+                moved.push(brought(&mut read, &replace.insert, Pos::from_usize(pos)));
                 pos += replace.insert.chars().count();
                 edits.push(replace);
             }
@@ -202,8 +269,26 @@ fn merge_middle(base: &str, stored: &str, typed: &str) -> Merge {
         at = end;
         rest = tail;
     }
-    out.extend(run(&base, at, Pos::<Char>::from_usize(base.len())));
-    Merge { text: out, edits }
+    let rest = run(&base, at, Pos::<Char>::from_usize(base.len()));
+    moved.push(Moved {
+        typed: Span::from_len(read, Len::of(rest.len())),
+        base: Some(at),
+        merged: Pos::from_usize(pos),
+    });
+    out.extend(rest);
+    (Merge { text: out, edits }, moved)
+}
+
+/// The run of typed characters `text`, which the typed change brings to
+/// `merged`. It moves `read` past them.
+fn brought(read: &mut Pos<Char>, text: &str, merged: Pos<Char>) -> Moved {
+    let typed = Span::from_len(*read, char_len(text));
+    *read = typed.end;
+    Moved {
+        typed,
+        base: None,
+        merged,
+    }
 }
 
 /// The base characters `start..end`, or none when the run is out of range.

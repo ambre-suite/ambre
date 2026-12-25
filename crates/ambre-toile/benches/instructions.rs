@@ -90,7 +90,7 @@ fn board(base: &str, stored: &str) -> (ToileState, Id<Element>) {
         kind: ElementKind::Sticky,
         at: Point::new(0.0, 0.0),
         size: Size::new(400.0, 400.0),
-        content: InitContent::Text(base.to_owned()),
+        content: InitContent::Text(base.into()),
         fill: None,
         correlate: None,
     });
@@ -104,8 +104,8 @@ fn board(base: &str, stored: &str) -> (ToileState, Id<Element>) {
         .expect("a create names its element");
     st.handle_command(ToileCommand::SetText {
         id: id.clone(),
-        base: base.to_owned(),
-        text: stored.to_owned(),
+        base: base.into(),
+        text: stored.into(),
     });
     (st, id)
 }
@@ -118,8 +118,8 @@ fn close(base: String, stored: &str, typed: String, measured: fn(&mut ToileState
         &mut st,
         black_box(ToileCommand::SetText {
             id,
-            base,
-            text: typed,
+            base: base.into(),
+            text: typed.into(),
         }),
     );
 }
@@ -170,19 +170,19 @@ fn busy_node(i: usize) -> DisplayNode {
     let (kind, geom) = match i % 4 {
         0 => (
             ElementKind::Sticky,
-            DisplayGeom::Sticky(format!("note {i}")),
+            DisplayGeom::Sticky(format!("note {i}").into()),
         ),
         1 => (
             ElementKind::Shape(ShapeKind::Ellipse),
-            DisplayGeom::Ellipse(String::new()),
+            DisplayGeom::Ellipse(Default::default()),
         ),
         2 => (
             ElementKind::Shape(ShapeKind::Triangle),
-            DisplayGeom::Triangle(String::new()),
+            DisplayGeom::Triangle(Default::default()),
         ),
         _ => (
             ElementKind::Shape(ShapeKind::Rect),
-            DisplayGeom::Rect(String::new()),
+            DisplayGeom::Rect(Default::default()),
         ),
     };
     DisplayNode::Element(DisplayElement {
@@ -281,7 +281,7 @@ fn moved_board() -> ToileState {
             kind: ElementKind::Sticky,
             at: Point::new((i % 50) as f64 * 220.0, (i / 50) as f64 * 220.0),
             size: Size::new(200.0, 200.0),
-            content: InitContent::Text(format!("note {i}")),
+            content: InitContent::Text(format!("note {i}").into()),
             fill: None,
             correlate: None,
         });

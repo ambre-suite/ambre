@@ -67,6 +67,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-280` | `FRAME` | A key an input method takes in the formula bar MUST ask for no commit and no cancel. | this spec section 4, the formula bar; `TRAME-UI-056` | `ambre_trame::tests::chrome_ui::a_composition_in_the_bar_keeps_its_keys` -- wasm tier, `Enter`, `Tab` and `Escape` during a composition, then after it | none | verified |
 | `TRAME-UI-253` | `FRAME` | A text typed right after a view command of the chrome MUST follow it, and the command MUST follow a waiting commit. | this spec section 4, a command of the chrome; `CHROME-255`; `TOILE-UI-395` | `ambre_trame::tests::chrome_ui::a_text_typed_right_after_insert_function_follows_the_sign` -- wasm tier, the function and the text with no frame between them; `ambre_trame::tests::chrome_ui::insert_function_lets_a_waiting_commit_land_first` -- wasm tier, the committed text lands, then the formula | none | verified |
 | `TRAME-UI-162` | `FRAME` | A commit MUST NOT write to any cell other than the one the session opened on. | this spec section 2; section 3 | `ambre_trame::logic::tests::group9::a_commit_lands_on_its_cell_after_a_peer_inserts_a_row_above`; `::a_peer_delete_of_the_row_or_column_closes_the_session_with_no_write` | none | verified |
+| `TRAME-UI-281` | `FRAME` | A fill of the selection MUST write on the sheet its session opened on alone, whichever tab shows when it arrives. | this spec section 3, the pin; `TRAME-UI-162` | `ambre_trame::ui::view::view_tests::stale_seed::a_fill_lands_on_its_sheet_after_a_tab_switch` -- a tab press leaves before the fill, then both sheets are read, and one undo takes the fill back | none | verified |
 | `TRAME-UI-176` | `FAIL` | Given a sheet, row or column a peer deletes while a session is open on it, the session MUST close with no write and tell the user the cell is gone. | this spec section 2; `features/ambre-spec-trame-sheets.md` (`TRAME-075`) | `ambre_trame::logic::tests::group9::a_peer_delete_of_the_row_or_column_closes_the_session_with_no_write`; `::a_peer_delete_of_the_sheet_being_read_leaves_the_reader_on_another`; `::an_ended_session_writes_nothing`; `::a_commit_after_a_tab_switch_lands_on_the_session_sheet`; `ambre_trame::tests::chrome_ui::a_lost_edit_reaches_the_user` | none | verified |
 | `TRAME-UI-252` | `FAIL` | A session that opened on a text its cell no longer held MUST write nothing. A refused commit of a typed text MUST say so. | this spec section 3, the text an editor opens on | `ambre_trame::ui::view::view_tests::stale_seed::a_commit_from_an_editor_opened_on_an_old_text_writes_nothing` -- an undo, a row deletion, a sort, a sheet switch and a peer's insert, each with `F2`, a double-click and the bar; `::a_fill_from_an_old_text_writes_nothing`; `::a_refused_edit_says_so_when_it_loses_a_text`; `::an_editor_opened_on_an_old_text_takes_the_text_the_cell_holds`; `::a_waiting_commit_never_joins_a_text_the_user_did_not_see`; `::a_typed_text_replaces_a_cell_the_view_shows_late` | none | verified |
 | `TRAME-UI-163` | `FAIL` | A commit the queue cannot carry MUST NOT leave the cell reading as written. | this spec section 3 | `ambre_bus::outbox::tests::a_full_channel_holds_the_command_instead_of_dropping_it`; `::the_hold_bound_refuses_rather_than_grows` -- the outbox; `ambre_trame::ui::view::view_tests::a_refused_commit_leaves_the_stored_value` -- a commit the Logic thread never receives leaves the cell on its stored value | none | verified |
@@ -166,7 +167,7 @@ status values are normative in `ambre-spec-template.md`.
   them reads **none exists**.
 * **Boundary.** none: the draft lives on the UI thread, where `UI-THREAD-004` bans a network,
   crypto or persistence path. The committed text reaches the relay sealed (`ZK-001`).
-* **Verification.** 69 `verified`, 8 `unimplemented`. What holds is the commit path into the
+* **Verification.** 70 `verified`, 8 `unimplemented`. What holds is the commit path into the
   document, and where it lands once a peer moves or deletes the lines under it. A native test drives
   `TrameView` key by key, through the commit, the cancel, the fill and the formula bar. The
   validation gate holds through a write, a commit and a merged delta. Three unbuilt rows are the
@@ -200,7 +201,8 @@ never enter it (`TRAME-010`).
 |---|---|---|
 | `TrameCommand::BeginCellEdit { session, row, col, seen }` | UI to Logic | the cell a session opens on, and the text its editor starts from. Logic pins its sheet and lines, and writes nothing |
 | `TrameCommand::CommitCellEdit { session, text }` | UI to Logic | the raw text, for the pinned cell. An empty `text` clears it; there is no `ClearCell` |
-| `TrameCommand::EndCellEdit { session }` | UI to Logic | nothing. It releases the pin after an Escape or a fill |
+| `TrameCommand::FillCellEdit { session, cells, text }` | UI to Logic | the raw text, for each selected cell of the sheet the session opened on. One undo item. It closes the session |
+| `TrameCommand::EndCellEdit { session }` | UI to Logic | nothing. It releases the pin after an Escape |
 | `TrameEvent::EditTargetMoved { session, row, col }` | Logic to UI | where a peer's structural edit carried the pinned cell |
 | `TrameEvent::EditTargetGone { session }` | Logic to UI | that a peer deleted the pinned cell's sheet, row or column, and the pin is gone |
 | `TrameEvent::EditSeedStale { session, text }` | Logic to UI | the text the cell holds, when the editor opened on another one |
@@ -229,7 +231,8 @@ pub struct CellEditor {
 
 1. The key handler records the intent in `pending_commit` and marks the frame dirty.
 2. The paint flush applies every queued insertion, so the buffer is final.
-3. The drain reads the buffer, sends `CommitCellEdit` for the session, then `CommitEdit`.
+3. The drain reads the buffer, sends `CommitCellEdit` for the session, then `CommitEdit`. A fill
+   sends `FillCellEdit` alone.
 4. Logic locates the pinned cell where it stands now, and writes there.
 5. The local cache takes the raw text at once, so the cell reads back before the answer arrives.
 6. The selection moves in the committed direction: down for Enter, right for Tab, nowhere for a
@@ -238,8 +241,10 @@ pub struct CellEditor {
 **The pin.** Each axis is pinned to its line id. A cell past the used range is pinned to the last
 line and its distance from it, so a peer's append moves nothing. Every merge locates the pin
 again: a new position moves the editor and the active cell, a lost line drops the pin. A commit
-that arrives after a tab switch is written on the session's own sheet. The session tokens count up
-on the view, so an event about a closed session matches no editor.
+that arrives after a tab switch is written on the session's own sheet, and so is a fill
+(`TRAME-UI-281`). The cells of a fill stay positions: the selection the user saw.
+
+The session tokens count up on the view, so an event about a closed session matches no editor.
 
 **The text an editor opens on.** `F2`, a double-click and the bar open on the text the grid holds,
 which is old while a change is on its way. `BeginCellEdit` carries that text as `seen`, and Logic

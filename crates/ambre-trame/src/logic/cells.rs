@@ -8,6 +8,7 @@
 use crate::logic::formula::ACTIVE_SHEET;
 use crate::logic::formula::engine::Writes;
 use crate::logic::formula::text::CellText;
+use crate::logic::locale::TypedKind;
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::Len;
 use std::cell::OnceCell;
@@ -394,7 +395,7 @@ impl TrameState {
     /// write beyond the materialization cap is silently dropped.
     ///
     /// Does not commit -- the caller commits once after the write(s). The batch
-    /// path must pre-materialize every cell first (see the `SetCellsBatch` arm).
+    /// path must pre-materialize every cell first (see [`write_cells`](Self::write_cells)).
     /// A `materialize` commit carries the excluded [`CommitOrigin::Materialize`](ambre_core::crdt::CommitOrigin::Materialize). An
     /// excluded commit interleaved between two value commits splits them into
     /// separate undo items. Materializing up front keeps all value writes in one
@@ -490,6 +491,28 @@ impl TrameState {
             // The view drew the write already, and an answer clears its mark.
             self.engine.changed.insert(cell);
         }
+    }
+
+    /// Write each text of `cells` on the active sheet, as one undo item.
+    pub(super) fn write_cells(&mut self, cells: Vec<(CellPos, String)>) -> TrameOutcome {
+        // Pre-materialize every written cell so all the excluded-origin
+        // `materialize` commits happen up front. Interleaving them between
+        // the value commits would split the batch into one undo item per
+        // cell (see `write_cell`). Doing them first leaves the value writes
+        // in a single trailing commit -> one undo item for the batch.
+        for (at, text) in &cells {
+            if !text.is_empty() {
+                let _ = self.materialize(*at);
+            }
+        }
+        for (at, text) in cells {
+            let typed = self.typed_source(CellText::<SourceForm>::new(text));
+            if typed.kind == TypedKind::Date {
+                self.format_typed_date(at);
+            }
+            self.write_cell(at, &typed.text);
+        }
+        self.finish_cell_writes()
     }
 
     /// Commit the pending cell write(s), recompute the dirty formula closure and

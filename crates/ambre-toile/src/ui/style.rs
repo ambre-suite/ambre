@@ -22,6 +22,9 @@
 use crate::message::{DisplayElement, DisplayNode, DisplayViewport, ElementStyle};
 use ambre_core::id::{Connector, Element, Id};
 
+use super::text_shown::{StyleFold, TextShown};
+use super::walk::TextHost;
+
 /// Which style attributes differ across the current selection. A set flag means
 /// the inspector shows a mixed-state indicator for that field rather than a value.
 /// Editing the field still writes it to every selected element (whole-register
@@ -43,6 +46,23 @@ pub struct MixedFlags {
 }
 
 impl MixedFlags {
+    /// Raise the flag of each field in which `s` differs from `base`.
+    pub(super) fn differ(&mut self, base: &ElementStyle, s: &ElementStyle) {
+        let mixed = self;
+        mixed.fill |= Mix::when(s.fill != base.fill);
+        mixed.stroke |= Mix::when(s.stroke != base.stroke);
+        mixed.stroke_w |= Mix::when(s.stroke_w != base.stroke_w);
+        mixed.opacity |= Mix::when(s.opacity != base.opacity);
+        mixed.text_color |= Mix::when(s.text_color != base.text_color);
+        mixed.font_family |= Mix::when(s.font.family != base.font.family);
+        mixed.font_size |= Mix::when(s.font.size != base.font.size);
+        mixed.bold |= Mix::when(s.font.weight.is_bold() != base.font.weight.is_bold());
+        mixed.italic |= Mix::when(s.font.italic != base.font.italic);
+        mixed.underline |= Mix::when(s.font.underline != base.font.underline);
+        mixed.strikethrough |= Mix::when(s.font.strikethrough != base.font.strikethrough);
+        mixed.corner |= Mix::when(s.corner != base.corner);
+    }
+
     /// True when at least one tracked field differs across the selection.
     pub fn any(self) -> bool {
         (self.fill
@@ -126,62 +146,41 @@ pub struct StyleModel {
     /// field shows when the size is automatic (`TOILE-UI-397`). `None` when
     /// two elements draw at different sizes, or none carries text.
     pub drawn_size: Option<ambre_core::FontSize>,
+    /// What the paragraphs of the selection show (`TOILE-UI-513`). `None`
+    /// when no selected element holds a text.
+    pub text: Option<TextShown>,
 }
 
-/// What a styled selection holds. An arrow is a selection of its own, never
-/// mixed with elements (`toile-connectors`).
+/// What the panel styles. In a selection of both kinds it styles the elements
+/// alone (`TOILE-UI-525`).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Styled {
     /// One or more elements.
     Elements,
-    /// One arrow.
+    /// One or more arrows, and no element.
     Arrow,
-}
-
-/// The first style, and which fields the others give another value: what the
-/// panel shows for a selection of many. `None` for no style at all.
-fn common_style<'a>(
-    mut styles: impl Iterator<Item = &'a crate::message::ElementStyle>,
-) -> Option<(crate::message::ElementStyle, MixedFlags)> {
-    // The first resolved style seeds the base; an empty (or all-unresolved)
-    // selection yields no model, so the inspector stays hidden.
-    let base = styles.next()?.clone();
-
-    // Fold the rest, raising a mixed flag as soon as a field diverges from base.
-    let mut mixed = MixedFlags::default();
-    for s in styles {
-        mixed.fill |= Mix::when(s.fill != base.fill);
-        mixed.stroke |= Mix::when(s.stroke != base.stroke);
-        mixed.stroke_w |= Mix::when(s.stroke_w != base.stroke_w);
-        mixed.opacity |= Mix::when(s.opacity != base.opacity);
-        mixed.text_color |= Mix::when(s.text_color != base.text_color);
-        mixed.font_family |= Mix::when(s.font.family != base.font.family);
-        mixed.font_size |= Mix::when(s.font.size != base.font.size);
-        mixed.bold |= Mix::when(s.font.weight.is_bold() != base.font.weight.is_bold());
-        mixed.italic |= Mix::when(s.font.italic != base.font.italic);
-        mixed.underline |= Mix::when(s.font.underline != base.font.underline);
-        mixed.strikethrough |= Mix::when(s.font.strikethrough != base.font.strikethrough);
-        mixed.corner |= Mix::when(s.corner != base.corner);
-    }
-
-    Some((base, mixed))
 }
 
 /// The inspector's model for selected arrows: the style they share, read off
 /// the culled display (`toile-connectors`).
 pub fn arrow_style_scope(ids: &[Id<Connector>], display: &DisplayViewport) -> Option<StyleModel> {
-    let (base, mixed) = common_style(display.nodes.iter().filter_map(|n| match n {
-        DisplayNode::Connector(c) if ids.contains(&c.id) => Some(&c.style),
-        _ => None,
-    }))?;
+    let mut fold = StyleFold::default();
+    for node in &display.nodes {
+        if let DisplayNode::Connector(c) = node
+            && ids.contains(&c.id)
+        {
+            fold.add(std::borrow::Cow::Borrowed(&c.style));
+        }
+    }
     Some(StyleModel {
-        base,
-        mixed,
+        base: fold.base?,
+        mixed: fold.mixed,
         kind: Styled::Arrow,
         placement: None,
         lone: None,
         kinds: Vec::new(),
         drawn_size: None,
+        text: None,
     })
 }
 
@@ -191,14 +190,31 @@ pub fn style_scope_for(
     selection: &[Id<Element>],
     selected: &[DisplayElement],
 ) -> Option<StyleModel> {
-    // Resolve the selected ids to their styles, in selection order. `selected`
-    // is the whole selection's data from Logic, off-screen included
-    // (`TOILE-UI-070`).
-    let (base, mixed) = common_style(
+    // Each selected id that resolves, in selection order. `selected` is the
+    // whole selection's data from Logic, off-screen included (`TOILE-UI-070`).
+    let found = || {
         selection
             .iter()
-            .filter_map(|id| selected.iter().find(|e| &e.id == id).map(|e| &e.style)),
-    )?;
+            .filter_map(|id| selected.iter().find(|e| &e.id == id))
+    };
+    // The first one seeds the base, and each later one raises the flag of a
+    // field it differs in. A text counts run by run (`TOILE-UI-513`).
+    let mut fold = StyleFold::default();
+    for e in found() {
+        fold.add_body(&e.style, e.geom.body());
+    }
+    // No element resolved: the inspector stays hidden.
+    let base = fold.base?;
+    let mixed = fold.mixed;
+    let text = found()
+        .filter_map(|e| {
+            Some(TextShown::of(
+                TextHost::of(e.kind)?,
+                &e.style,
+                e.geom.body()?,
+            ))
+        })
+        .reduce(TextShown::joined);
 
     Some(StyleModel {
         base,
@@ -206,11 +222,9 @@ pub fn style_scope_for(
         kind: Styled::Elements,
         placement: placement_of(selection, selected),
         lone: lone_of(selection, selected),
-        kinds: selection
-            .iter()
-            .filter_map(|id| selected.iter().find(|e| &e.id == id).map(|e| e.kind))
-            .collect(),
+        kinds: found().map(|e| e.kind).collect(),
         drawn_size: drawn_size_of(selection, selected),
+        text,
     })
 }
 
@@ -242,7 +256,11 @@ fn lone_of(selection: &[Id<Element>], selected: &[DisplayElement]) -> Option<sup
     // frame's title.
     let text = match &e.geom {
         crate::message::DisplayGeom::Frame(t) => t.trim().to_owned(),
-        geom => geom.body().map(str::trim).unwrap_or_default().to_owned(),
+        geom => geom
+            .body()
+            .map(|body| body.text().trim())
+            .unwrap_or_default()
+            .to_owned(),
     };
     Some(super::panel::Lone { kind: e.kind, text })
 }

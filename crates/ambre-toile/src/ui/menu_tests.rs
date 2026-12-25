@@ -24,7 +24,7 @@ fn elem(
         geom: match kind {
             ElementKind::Group => DisplayGeom::Group,
             ElementKind::Frame => DisplayGeom::Frame(String::new()),
-            _ => DisplayGeom::Rect(String::new()),
+            _ => DisplayGeom::Rect(String::new().into()),
         },
         link: None,
         group: None,

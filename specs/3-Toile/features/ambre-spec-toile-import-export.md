@@ -83,6 +83,9 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-IO-205` | `POST` | An exported picture MUST carry the pixels the board decoded from its thumbnail, encoded again, never the stored bytes. | this spec section 3; `TOILE-IO-087`; `TOILE-307` | `ambre_toile::logic::state::export::tests::an_export_writes_the_thumbnail_the_board_decoded` -- a byte appended to a thumbnail does not leave, the pixels do, and a thumbnail that does not decode leaves no picture | none | verified |
 | `TOILE-IO-206` | `POST` | A JPEG picture placed on a board MUST be stored without its EXIF, XMP and comment blocks. | this spec section 3 | `ambre_toile::logic::interop::raster::tests::a_jpeg_keeps_its_picture_and_drops_its_camera_blocks` -- an EXIF block with a place and a comment are dropped, JFIF and the decoded picture stay, and a file whose markers do not read is kept whole | none | verified |
 | `TOILE-IO-088` | `POST` | Exported text MUST carry the size and the colour it was drawn with. | this spec section 3 | `ambre_toile::logic::interop::svg_export::tests::text_carries_its_size_and_its_ink`; `ambre_toile::logic::interop::svg_export::tests::auto_sized_text_leaves_at_the_size_it_was_drawn_with` -- an automatic size leaves at the default the board draws | none | verified |
+| `TOILE-IO-217` | `POST` | Exported text MUST carry the emphasis of its element and the look of each run. | this spec section 3; `TOILE-UI-065` | `ambre_toile::logic::interop::svg_export::tests::a_run_leaves_in_a_span_of_its_look` | none | verified |
+| `TOILE-IO-218` | `POST` | What an SVG loses of a text MUST be named: the label of a shape as dropped, and the alignment, the place and the lists of a text as approximated. | this spec section 3; `INTEROP-003` | `ambre_toile::logic::interop::svg_export::tests::what_an_svg_loses_of_a_text_is_named` | none | verified |
+| `TOILE-IO-219` | `POST` | A PDF MUST draw a text as the board draws it: its runs, its alignments and its markers. | this spec section 3; `TOILE-UI-506` | `ambre_toile::logic::interop::pdf_export::tests::a_formatted_text_leaves_as_the_board_draws_it` | none | verified |
 | `TOILE-IO-017` | `POST` | The PNG raster and its encoding MUST run on the converter thread, never on the UI thread or the Logic thread. | this spec section 3; `ambre-spec-architecture.md section 2`, the converter thread | `ambre_logic::dispatch::tests::a_png_export_rasterizes_on_the_converter_thread_and_the_logic_thread_never_waits` -- the command returns with the job in flight and nothing answered, and the file comes back once the converter thread serves the job; ci-gate -- `scripts/converter_boundary.py`, run by `just converter-boundary` in the CI `lint` job, refuses `ambre-pdf` in either instance, and the raster compiles behind the same `pdf` feature of `ambre-convert`, so no thread of Main can rasterize (`ARCH-078`) | none | verified |
 | `TOILE-IO-024` | `FRAME` | An export MUST NOT change the board: it MUST emit no CRDT delta. | this spec section 3 | `ambre_toile::logic::state::export::tests::exporting_twice_yields_the_same_bytes_and_changes_nothing` -- every export in that module reads the empty update on its way through; `::a_media_request_writes_nothing`; `ambre_toile::logic::state::export::showcase_tests::a_showcase_page_reaches_the_download_path_alone` -- a showcase page writes no delta, and the board reads the same after it; `ambre_logic::dispatch::tests::a_png_export_rasterizes_on_the_converter_thread_and_the_logic_thread_never_waits` -- the PNG export sends nothing to Sync | none | verified |
 | `TOILE-IO-097` | `FRAME` | A PNG export MUST NOT block the visible frame. | this spec section 3; `ambre-spec-budgets.md section 2` | structural -- the UI thread sends the command and hands the answered bytes to the download path, as for the SVG export (`TOILE-IO-085`), and draws no pixel of the image; `ambre_logic::dispatch::tests::a_png_export_rasterizes_on_the_converter_thread_and_the_logic_thread_never_waits` -- the raster runs on the converter thread, and the UI thread receives the file alone | none | verified |
@@ -145,7 +148,7 @@ status values are normative in `ambre-spec-template.md`.
   the pixels an import produces reach the relay as ciphertext alone
   (`features/ambre-spec-toile-media.md section 1`, `TOILE-IO-013`). The showcase bundle is the one
   deliberate exit from the zero-knowledge boundary (`ZK-037`), and `TOILE-IO-096` makes it say so.
-* **Verification.** 85 `verified`, 1 `unimplemented`. What holds carries a test of its own: the drop
+* **Verification.** 88 `verified`, 1 `unimplemented`. What holds carries a test of its own: the drop
   point, the reader's structure, the writer's own and the report. So do the sliced apply and the two
   foreign boards, each read from an authored fixture. The browser tier drives the glue: a drop, a
   picked file and a download. No browser opens a showcase page in CI.
@@ -312,10 +315,12 @@ A frame under an auto layout needs nothing more: the export writes each child's 
 
 A Miro text reads its HTML as plain lines; a bold word or a link is reported.
 
-**What an SVG export writes:** shapes, vector nodes, text with its size and its ink (`TOILE-IO-088`), and
-pictures carrying their pixels inline (`TOILE-IO-087`). A sticky, a group, a frame, an embed and a freehand
-stroke write nothing, and each is named in the report (`TOILE-IO-025`). A connector is not an element, so the
-board walk never offers one to the serializer and names it in the report itself.
+**What an SVG export writes:** shapes, vector nodes, and text with its size and its ink
+(`TOILE-IO-088`), its emphasis and its runs (`TOILE-IO-217`). Pictures carry their pixels inline
+(`TOILE-IO-087`). A sticky, a group, a frame, an embed and a freehand stroke write nothing, and each
+is named in the report (`TOILE-IO-025`). The label of a shape writes nothing either. A text loses its
+alignment, its place and its lists (`TOILE-IO-218`). A connector is not an element, so the board walk
+never offers one to the serializer and names it in the report itself.
 
 **Steps, on a showcase export:**
 

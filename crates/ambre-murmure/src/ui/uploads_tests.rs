@@ -37,7 +37,9 @@ fn a_file_name_debugs_its_length_alone() {
     let picked = PickedFile {
         name: "secret.pdf".to_owned(),
         media_type: MediaType::new("application/pdf".to_owned()),
-        data: ambre_core::Payload::<ambre_core::MediaBytes>::new(b"secret".to_vec()),
+        data: Ok(ambre_core::Payload::<ambre_core::MediaBytes>::new(
+            b"secret".to_vec(),
+        )),
     };
     let shown = format!("{picked:?}");
     assert!(!shown.contains("secret"), "{shown}");

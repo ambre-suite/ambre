@@ -8,7 +8,7 @@
 // result into the shared live region.
 // ============================================================================
 
-use crate::message::{DisplayElement, DisplayGeom, ElementKind, ShapeKind};
+use crate::message::{Body, DisplayElement, DisplayGeom, ElementKind, ShapeKind};
 use ambre_bus::DocType;
 use ambre_core::Validated;
 use ambre_core::id::{Element, Id};
@@ -80,7 +80,7 @@ fn element_text(geom: &DisplayGeom) -> Option<&str> {
     match geom {
         DisplayGeom::Frame(s) => Some(s),
         DisplayGeom::Embed(url) => url.as_ref().map(Validated::as_str),
-        geom => geom.body(),
+        geom => geom.body().map(Body::text),
     }
 }
 

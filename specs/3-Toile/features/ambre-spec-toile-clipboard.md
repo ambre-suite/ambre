@@ -29,7 +29,7 @@ status values are normative in `ambre-spec-template.md`. The transport half is
 |---|---|---|---|---|---|---|
 | `TOILE-068` | `POST` | A copy MUST read the whole selection, not the part on screen. | this spec section 3 | structural -- the copy runs on the Logic thread over the element maps, and that thread holds no viewport, so nothing exists to cull against. The neighbouring test this row cited walks the aggregates instead (`features/ambre-spec-toile-status-bar.md`) | none | verified |
 | `TOILE-131` | `POST` | A copied group MUST carry its members, however deep the grouping goes. | this spec section 3 | `ambre_toile::logic::convergence_tests::duplicate_a_group_is_one_undo_item` -- on the element count: one copied id lands three elements, so the subtree walk is driven. It is the half `TOILE-071` was carrying, and the half a count can hold | none | verified |
-| `TOILE-132` | `POST` | A copied frame MUST carry its members, however deep the frames and the groups inside it go. | this spec section 3; `research/ambre-toile-open-choices-study.md` section 2 | `ambre_toile::logic::state::clipboard::tests::a_copied_frame_brings_its_content` -- a nested frame, a group and an arrow, on the same board and on another; `::one_undo_takes_back_a_copied_frame_and_its_content`; `ambre_toile::logic::convergence_tests::a_copied_frame_carries_its_members_once` -- a member selected beside its frame | none | verified |
+| `TOILE-132` | `POST` | A copied frame MUST carry its members, however deep the frames and the groups inside it go. | this spec section 3; `research/ambre-toile-open-choices-study.md` section 2 | `ambre_toile::logic::state::clipboard::tests::a_copied_frame_brings_its_content` -- a nested frame, a group and an arrow, on the same board and on another; `::one_undo_takes_back_a_copied_frame_and_its_content`; `::a_copied_frame_keeps_the_looks_of_its_texts`; `ambre_toile::logic::convergence_tests::a_copied_frame_carries_its_members_once` -- a member selected beside its frame | none | verified |
 | `TOILE-333` | `FAIL` | A copy MUST leave out a member the board no longer holds. | this spec section 3 | `ambre_toile::logic::state::clipboard::tests::a_copy_carries_no_member_the_board_lost` | none | verified |
 | `TOILE-330` | `POST` | A cut MUST remove what its copy took, the members of a frame included, and leave what is locked. | this spec section 3; `TOILE-033` | `ambre_toile::logic::state::clipboard::tests::a_cut_frame_leaves_whole_and_comes_back_whole` -- one undo brings the slide back, and the paste equals the source; `::a_cut_leaves_what_is_locked`; `ambre_toile::ui::view::driver::view_tests::a_cut_copies_then_removes_what_it_copied` | none | verified |
 | `TOILE-133` | `POST` | A payload MUST carry the box of what was copied, so a paste knows where the selection sat. | this spec section 3 | `ambre_toile::logic::convergence_tests::copy_does_not_mutate_and_paste_remints_offset` -- it reads the source box off the payload and compares it with the copied element. Unwritten until now: section 3 carried the placement step, and no row said the payload holds the box that step needs | none | verified |
@@ -181,8 +181,19 @@ names is dropped (`TOILE-337`).
 | Copy, Cut, Paste and Duplicate, in the edit and context menus | the same four paths (`features/ambre-spec-toile-menus.md`) |
 
 **Inside a text edit, the clipboard is text.** With the inline editor open, copy and cut take the
-selected characters, and paste inserts characters at the caret. An element payload means nothing in
-a text field (`features/ambre-spec-toile-text-editing.md`).
+selected letters and their looks, and a paste lands letters at the caret. An element payload means
+nothing in a text field. The copy event carries three halves at once (`TOILE-UI-509`):
+
+| Half | Read by | Keeps | Loses |
+|---|---|---|---|
+| the plain text | any program | the letters | every look |
+| the HTML | Prose, a word processor, a mail | the runs, the markers | the level and the alignment, in Prose |
+| the own bytes | a text of a board | everything | nothing |
+
+HTML from another program goes through the markup module, which a paste into Prose uses too
+(`TOILE-UI-510`). A link, a highlight, a raised letter, an alignment and a table land as their text.
+A heading lands bold. The letters show at once. A text closed before the module answers keeps them
+without their looks.
 
 **Why a copy is answered rather than read.** The UI thread holds only what is on screen, so it cannot
 build the payload for a selection that reaches past the edge. It asks, and the Logic thread answers

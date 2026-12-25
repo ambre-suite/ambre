@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc d54d488aaf0088752c277fb50f7f7023d58eb79f132a3cc4694fe7ac69842375 # shrinks to base = Body { text: 5 chars, runs: [], paragraphs: [ParagraphLook { align: Some(Left), list: None }, ParagraphLook { align: Some(Left), list: None }, ParagraphLook { align: Some(Left), list: None }] }, other = Body { text: 3 chars, runs: [], paragraphs: [] }

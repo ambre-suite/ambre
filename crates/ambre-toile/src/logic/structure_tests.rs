@@ -22,7 +22,7 @@ use ambre_core::id::{Connector, Element, Id};
 
 fn create(st: &mut ToileState, kind: ElementKind, at: Point, size: Size) -> ToileOutcome {
     let content = match kind {
-        ElementKind::Sticky | ElementKind::Text => InitContent::Text(String::new()),
+        ElementKind::Sticky | ElementKind::Text => InitContent::Text(String::new().into()),
         _ => InitContent::None,
     };
     st.handle_command(ToileCommand::CreateElement {
@@ -210,7 +210,7 @@ fn a_seed_of_another_kind_is_refused() {
         // A line has no area to hold a label (`TOILE-309`).
         (
             ElementKind::Shape(ShapeKind::Line),
-            InitContent::Text("a body".to_owned()),
+            InitContent::Text("a body".into()),
         ),
         (
             ElementKind::Sticky,
@@ -256,8 +256,8 @@ fn a_write_to_a_missing_element_is_refused() {
         },
         ToileCommand::SetText {
             id: ghost.clone(),
-            base: String::new(),
-            text: "x".to_owned(),
+            base: String::new().into(),
+            text: "x".into(),
         },
     ] {
         let out = st.handle_command(cmd);
@@ -314,8 +314,8 @@ fn a_locked_element_refuses_every_command_but_the_lock() {
         },
         ToileCommand::SetText {
             id: note.clone(),
-            base: String::new(),
-            text: "overwritten".to_owned(),
+            base: String::new().into(),
+            text: "overwritten".into(),
         },
         ToileCommand::DeleteElements {
             ids: vec![note.clone()],

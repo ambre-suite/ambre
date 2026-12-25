@@ -166,4 +166,9 @@ pub struct TextSpan {
     /// How far right each paragraph holding bytes of the range starts,
     /// before the zoom (`CANVAS-085`).
     pub indent: Px<Doc>,
+    /// A size in place of the pinned one, before the zoom (`CANVAS-112`).
+    pub size: Option<Px<Doc>>,
+    /// The alignment of each paragraph holding bytes of the range
+    /// (`CANVAS-113`).
+    pub align: Option<ambre_core::TextAlign>,
 }

@@ -12,7 +12,7 @@ fn elem(id: &str, bounds: Rect, link: Option<LinkTarget>) -> DisplayNode {
         bounds,
         locked: crate::message::LockState::Unlocked,
         style: ElementStyle::default(),
-        geom: DisplayGeom::Rect(String::new()),
+        geom: DisplayGeom::Rect(String::new().into()),
         link,
         group: None,
         frame: None,

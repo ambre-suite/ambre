@@ -114,6 +114,7 @@ impl ToileState {
             ToileCommand::DeleteElements { ids } => self.delete_elements(&ids),
             ToileCommand::CutElements { ids } => self.cut_elements(&ids),
             ToileCommand::SetText { id, base, text } => self.set_text(&id, &base, &text),
+            ToileCommand::FormatText { ids, edit } => self.format_text(&ids, &edit),
             ToileCommand::LockElements { ids, lock } => self.lock_elements(&ids, lock),
             ToileCommand::Reorder { node, to } => self.reorder(&[node], to),
             ToileCommand::ReorderAll { nodes, to } => self.reorder(&nodes, to),
@@ -215,6 +216,9 @@ impl ToileState {
             }
             ToileCommand::CommitStroke { points, style } => self.commit_stroke(points, style),
             ToileCommand::CopyElements { ids, ticket } => self.copy_elements(&ids, ticket),
+            // The markup module reads it, so the file jobs serve it. A module
+            // that did not load leaves the plain letters.
+            ToileCommand::ReadPastedText { .. } => ToileOutcome::display_only(Vec::new()),
             ToileCommand::PasteElements { payload, at } => self.paste_elements(payload, at),
             ToileCommand::DuplicateElements { ids, delta } => self.duplicate_elements(&ids, delta),
             ToileCommand::Find {

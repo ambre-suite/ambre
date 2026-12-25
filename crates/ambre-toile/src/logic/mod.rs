@@ -13,6 +13,8 @@ pub mod align;
 pub mod animate;
 /// The auto-layout solver of a frame.
 pub mod autolayout;
+/// The merge of an edited body, its looks included, with a concurrent change.
+pub mod body_merge;
 /// The vector boolean operations on shapes and paths.
 pub mod boolean;
 /// The command, event and display contract of the engine.

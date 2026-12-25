@@ -37,7 +37,7 @@ fn rect_elem(id: &str, bounds: Rect) -> DisplayNode {
         bounds,
         locked: crate::message::LockState::Unlocked,
         style: ElementStyle::default(),
-        geom: DisplayGeom::Rect(String::new()),
+        geom: DisplayGeom::Rect(String::new().into()),
         link: None,
         group: None,
         frame: None,
@@ -1003,7 +1003,7 @@ fn sticky_click_creates_sticky_with_empty_text_and_picked_fill() {
             assert_eq!(kind, ElementKind::Sticky);
             assert_eq!(a, at);
             assert_eq!(size, STICKY_SIZE);
-            assert!(matches!(content, InitContent::Text(t) if t.is_empty()));
+            assert!(matches!(content, InitContent::Text(t) if t.text().is_empty()));
             assert_eq!(fill, Some(picked));
         }
         other => panic!("expected CreateElement, got {other:?}"),
@@ -1106,7 +1106,10 @@ fn connector_release_on_empty_emits_nothing() {
 #[test]
 fn an_arrow_end_binds_the_outline_under_it_not_the_box() {
     let oval = Rect::new(200.0, 0.0, 370.0, 110.0);
-    let drawn = (ShapeKind::Ellipse, DisplayGeom::Ellipse(String::new()));
+    let drawn = (
+        ShapeKind::Ellipse,
+        DisplayGeom::Ellipse(String::new().into()),
+    );
     let imported = (
         ShapeKind::Path,
         DisplayGeom::Path(kurbo::Shape::to_path(&kurbo::Ellipse::from_rect(oval), 0.1)),

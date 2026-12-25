@@ -21,7 +21,7 @@ fn rect(id: &str, b: Rect) -> DisplayNode {
         bounds: b,
         locked: crate::message::LockState::Unlocked,
         style: ElementStyle::default(),
-        geom: DisplayGeom::Rect(String::new()),
+        geom: DisplayGeom::Rect(String::new().into()),
         link: None,
         group: None,
         frame: None,

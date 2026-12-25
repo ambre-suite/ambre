@@ -11,16 +11,22 @@
 // in `render.rs`. Every editing operation delegates to the core.
 // ============================================================================
 
-use crate::message::{DisplayElement, ElementStyle};
-use ambre_canvas::{Palette, TextEditor, TextEditorStyle};
+use crate::message::{Body, DisplayElement, ElementStyle, TextEdit, TextPaste};
+use ambre_bus::Token;
+use ambre_canvas::{Palette, TextEditor, TextEditorStyle, TextSpan};
+use ambre_commands::Reading;
 use ambre_core::id::{Connector, Element, Id};
-use ambre_core::{Px, Rgba, View};
+use ambre_core::index::{Pos, Span};
+use ambre_core::{Char, Px, Rgba, View, char_len};
 use ambre_draw::{Alignment, BoundingBox, Color, DrawSurface, FontContext, Point};
 
 // Re-export the shared intent type so the view keeps its `super::edit::EditIntent`
 // import path (the enum lives in the shared core now).
 pub use ambre_canvas::EditIntent;
 
+use super::edit_body::{BodyEdit, Followed, ItemKey};
+use super::panel::Lone;
+use super::style::{StyleModel, Styled};
 use super::walk::TextHost;
 
 /// What an inline edit is writing into: an element's body, or the caption of a
@@ -80,15 +86,36 @@ pub struct InlineEditor {
     target: EditTarget,
     /// The shared editor core (PlainEditor + intent queue + pinned style).
     core: TextEditor,
+    /// The letters with their looks, which follow the buffer of the core.
+    text: BodyEdit,
+    /// The host and the style of an element under edit. A caption and a title
+    /// carry no look, so they have none.
+    dressed: Option<(TextHost, ElementStyle)>,
+    /// What the next flush applies, in the order it came.
+    steps: Vec<Step>,
+}
+
+/// One action on the text under edit.
+enum Step {
+    /// An action on the letters.
+    Letters(EditIntent),
+    /// A change of a look.
+    Look(TextEdit),
+    /// A text with its looks, over the selection.
+    Paste(Body),
+    /// A plain text over the selection, whose looks the token answers.
+    PlainPaste(String, Token<TextPaste>),
+    /// The looks of an earlier paste.
+    PastedLooks(Token<TextPaste>, Body),
 }
 
 impl InlineEditor {
-    /// Open an editor on `elem`, seeded with its current body `text`. A `Sticky`
+    /// Open an editor on `elem`, seeded with its current `body`. A `Sticky`
     /// host switches to the sticky presentation, and a `Shape` host centres the
     /// label. The body then uses the fixed readable
     /// ink: its `fill` is the card colour, not the text. The font size tracks the
     /// note size, matching the static render (`render.rs`).
-    pub fn open(elem: &DisplayElement, text: &str, palette: &Palette, host: TextHost) -> Self {
+    pub fn open(elem: &DisplayElement, body: Body, palette: &Palette, host: TextHost) -> Self {
         let font = &elem.style.font;
         // Text colour: same precedence as the static render so the in-edit
         // body matches its committed look. The element opacity is baked into
@@ -110,13 +137,16 @@ impl InlineEditor {
             strikethrough: font.strikethrough,
             line_height: host.line_height(),
         };
-        let mut core = TextEditor::new(text, style);
-        // A label is centred across its box as the board draws it, so entering
-        // edit does not move it (`TOILE-UI-443`).
-        core.set_alignment(host.alignment());
+        let mut core = TextEditor::new(body.text(), style);
+        // The text is aligned across its box as the board draws it, so
+        // entering edit does not move it (`TOILE-UI-443`).
+        core.set_alignment(super::walk::body_alignment(host, &elem.style));
         Self {
             target: EditTarget::Element(elem.id.clone()),
             core,
+            text: BodyEdit::open(body),
+            dressed: Some((host, elem.style.clone())),
+            steps: Vec::new(),
         }
     }
 
@@ -142,6 +172,9 @@ impl InlineEditor {
         Self {
             target: EditTarget::ConnectorLabel(id),
             core,
+            text: BodyEdit::open(text.into()),
+            dressed: None,
+            steps: Vec::new(),
         }
     }
 
@@ -168,6 +201,9 @@ impl InlineEditor {
         Self {
             target: EditTarget::FrameTitle(id),
             core: TextEditor::new(title, style),
+            text: BodyEdit::open(title.into()),
+            dressed: None,
+            steps: Vec::new(),
         }
     }
 
@@ -193,9 +229,52 @@ impl InlineEditor {
         Repin::Changed
     }
 
-    /// The buffer as it stands, IME preedit excluded.
-    pub fn text(&self) -> String {
-        self.core.text()
+    /// The body as it stands, IME preedit excluded.
+    pub fn body(&self) -> &Body {
+        self.text.body()
+    }
+
+    /// What the controls show for the letters selected, or for the next one
+    /// typed (`TOILE-UI-513`). `shown` is the element under edit as the board
+    /// holds it. `None` for a caption and a title, which carry no look.
+    pub(super) fn style_model(&self, shown: &DisplayElement) -> Option<StyleModel> {
+        let (host, style) = self.dressed.as_ref()?;
+        let (fold, mut text) = self.text.shown(self.held(), *host, style);
+        // The place is a field of the element, so a control writes it at once.
+        let (_, height) = host.seat();
+        text.place = Reading::Uniform(shown.style.place.unwrap_or(height));
+        Some(StyleModel {
+            base: fold.base?,
+            mixed: fold.mixed,
+            kind: Styled::Elements,
+            placement: None,
+            lone: Some(Lone {
+                kind: shown.kind,
+                text: String::new(),
+            }),
+            kinds: vec![shown.kind],
+            drawn_size: ambre_core::FontSize::from_px(self.core.style().base_size),
+            text: Some(text),
+        })
+    }
+
+    /// Whether the caret stands in an item of a list, so `Tab` moves its
+    /// level (`TOILE-UI-507`).
+    pub fn in_list(&self) -> bool {
+        self.text.in_list(self.held())
+    }
+
+    /// The letters selected, or the empty span of the caret.
+    fn held(&self) -> Span<Char> {
+        let text = self.core.text();
+        match (self.core.selection(), self.core.caret()) {
+            (Some(bytes), _) => ambre_core::byte_span_to_chars(&text, bytes),
+            (None, Some(at)) => {
+                let at = ambre_core::byte_to_char(&text, at);
+                Span::new(at, at)
+            }
+            (None, None) => Span::default(),
+        }
     }
 
     /// Inner padding in screen pixels at the given zoom: the walk's board-unit
@@ -211,19 +290,49 @@ impl InlineEditor {
 
     /// Record an action to apply at the next paint-time flush.
     pub fn push(&mut self, intent: EditIntent) {
-        self.core.push(intent);
+        self.steps.push(Step::Letters(intent));
+    }
+
+    /// Record a change of the look of the selection, or of the next letter
+    /// typed, to apply at the next paint-time flush (`TOILE-UI-065`).
+    pub fn format(&mut self, edit: TextEdit) {
+        self.steps.push(Step::Look(edit));
+    }
+
+    /// Paste a text with its looks over the selection (`TOILE-UI-509`).
+    pub(super) fn paste(&mut self, body: Body) {
+        self.steps.push(Step::Paste(body));
+    }
+
+    /// Paste a plain text whose looks come later, under `token`
+    /// (`TOILE-UI-510`).
+    pub(super) fn paste_plain(&mut self, text: String, token: Token<TextPaste>) {
+        self.steps.push(Step::PlainPaste(text, token));
+    }
+
+    /// Give the paste of `token` its looks.
+    pub(super) fn pasted_looks(&mut self, token: Token<TextPaste>, body: Body) {
+        self.steps.push(Step::PastedLooks(token, body));
+    }
+
+    /// The selected text with its looks, `None` when nothing is selected. A
+    /// caption and a title hold no look, so they answer none either.
+    pub(super) fn selected_body(&self) -> Option<Body> {
+        self.dressed.as_ref()?;
+        self.core.selection()?;
+        Some(self.text.body().slice(self.held()))
     }
 
     /// The committed body, or `None` when it is unchanged from open (no-op
     /// commit). IME preedit is excluded. Requires no font context.
-    pub fn committed_text(&self) -> Option<String> {
-        self.core.committed_text()
+    pub fn committed(&self) -> Option<Body> {
+        self.text.committed()
     }
 
     /// The body the editor opened on, which a body commit names as its base
     /// (`TOILE-UI-381`).
-    pub fn opened_text(&self) -> &str {
-        self.core.initial_text()
+    pub fn opened(&self) -> &Body {
+        self.text.opened()
     }
 
     /// The currently selected text, or `None` when the selection is collapsed
@@ -242,7 +351,165 @@ impl InlineEditor {
         wrap_w: Px<View>,
         zoom: ambre_core::Scale<ambre_core::Board, ambre_core::View>,
     ) {
-        self.core.flush(font_cx, wrap_w, zoom.text_zoom());
+        let zoom = zoom.text_zoom();
+        for step in std::mem::take(&mut self.steps) {
+            match step {
+                Step::Letters(intent) => self.apply(font_cx, intent, wrap_w, zoom),
+                Step::Look(edit) => {
+                    let held = self.held();
+                    if let Some((_, style)) = &self.dressed {
+                        self.text.format(held, &edit, &style.font);
+                    }
+                }
+                Step::Paste(body) => {
+                    let at = self.held().start;
+                    let text = body.text().to_owned();
+                    self.apply(font_cx, EditIntent::Insert(text), wrap_w, zoom);
+                    self.land(at, &body);
+                }
+                Step::PlainPaste(text, token) => {
+                    let span = Span::<Char>::from_len(self.held().start, char_len(&text));
+                    self.apply(font_cx, EditIntent::Insert(text), wrap_w, zoom);
+                    self.text.await_looks(token, span);
+                }
+                Step::PastedLooks(token, body) => {
+                    let Some(span) = self.text.awaited(token) else {
+                        continue;
+                    };
+                    // The mirror of a word processor spells its bullets out,
+                    // so its letters are not those of the formatted half. They
+                    // are replaced while the caret still stands after them.
+                    if self.caret() == Some(span.end) && !body.text().is_empty() {
+                        let bytes = ambre_core::char_span_to_bytes(&self.core.text(), span);
+                        let replace = EditIntent::Replace {
+                            start: bytes.start,
+                            end: bytes.end,
+                            text: body.text().to_owned(),
+                        };
+                        self.apply(font_cx, replace, wrap_w, zoom);
+                    }
+                    self.land(span.start, &body);
+                }
+            }
+        }
+        self.core.flush(font_cx, wrap_w, zoom);
+        self.dress(font_cx);
+    }
+
+    /// Give the letters pasted at `at` their looks.
+    fn land(&mut self, at: Pos<Char>, body: &Body) {
+        if let Some((_, style)) = &self.dressed {
+            self.text.land(at, body, &style.font);
+        }
+    }
+
+    /// Apply one action on the letters, and move the looks with them.
+    fn apply(
+        &mut self,
+        font_cx: &mut FontContext,
+        intent: EditIntent,
+        wrap_w: Px<View>,
+        zoom: ambre_core::Scale<ambre_core::Doc, View>,
+    ) {
+        // A geometry read needs the lines the last frame drew.
+        self.dress(font_cx);
+        let key = match intent {
+            EditIntent::Newline => Some(ItemKey::Enter),
+            EditIntent::Backspace => Some(ItemKey::Backspace),
+            _ => None,
+        };
+        if let Some(key) = key {
+            let caret = self.caret();
+            if self.text.leaves_item(caret, key) {
+                return;
+            }
+        }
+        self.core.push(intent);
+        self.core.flush(font_cx, wrap_w, zoom);
+        let followed = self.text.follow(&self.core.text(), self.caret());
+        if let (Followed::Marker(typed), true) = (followed, self.dressed.is_some()) {
+            let bytes = ambre_core::char_span_to_bytes(&self.core.text(), typed);
+            self.core.push(EditIntent::Replace {
+                start: bytes.start,
+                end: bytes.end,
+                text: String::new(),
+            });
+            self.core.flush(font_cx, wrap_w, zoom);
+            self.text.follow(&self.core.text(), self.caret());
+        }
+    }
+
+    /// The letter the caret stands before, `None` under a selection or a
+    /// composition.
+    fn caret(&self) -> Option<Pos<Char>> {
+        let at = self.core.caret()?;
+        Some(ambre_core::byte_to_char(&self.core.text(), at))
+    }
+
+    /// Pin the looks of the body on the letters of the buffer, as the board
+    /// draws them (`TOILE-UI-501`).
+    fn dress(&mut self, font_cx: &mut FontContext) {
+        let Some((host, style)) = &self.dressed else {
+            return;
+        };
+        let size = self.core.style().base_size;
+        let composed = self.composed();
+        let body = composed.as_ref().unwrap_or(self.text.body());
+        let shapes = super::walk::body_spans(*host, body, style, size);
+        if shapes.is_empty() && self.core.spans().is_empty() {
+            return;
+        }
+        let spans: Vec<TextSpan> = shapes
+            .into_iter()
+            .map(|shape| TextSpan {
+                range: shape.range,
+                weight: shape.weight,
+                italic: shape.italic,
+                family: shape.family,
+                color: shape.ink.map(|ink| ink_color(ink, style.opacity)),
+                underline: shape.underline,
+                strikethrough: shape.strikethrough,
+                background: None,
+                indent: Px::new(f32::from(shape.indent.get())),
+                size: shape.size.map(ambre_canvas::from_hundredths),
+                align: shape.align,
+            })
+            .collect();
+        // Each run states its slant, so the pinned one steps back.
+        self.core.set_slant(if spans.is_empty() {
+            style.font.italic
+        } else {
+            ambre_core::Slant::Upright
+        });
+        self.core.set_spans(font_cx, spans);
+    }
+
+    /// The body with the letters a composition shows, `None` while nothing is
+    /// composed.
+    pub(super) fn composed(&self) -> Option<Body> {
+        let bytes = self.core.composition()?;
+        let text = self.core.composed_text();
+        let preedit = text.get(bytes.to_usize_range())?;
+        Some(
+            self.text
+                .composed(ambre_core::byte_to_char(text, bytes.start), preedit),
+        )
+    }
+
+    /// The markers of the lists under edit, beside the lines as they are laid
+    /// out. Call after [`flush`](Self::flush).
+    pub(super) fn markers(&self) -> Vec<super::walk::PlacedMarker> {
+        let (Some(_), Some(layout)) = (&self.dressed, self.core.layout()) else {
+            return Vec::new();
+        };
+        let composed = self.composed();
+        super::walk::placed_markers(composed.as_ref().unwrap_or(self.text.body()), layout)
+    }
+
+    /// The host and the style the body under edit is drawn in, `None` for a
+    /// caption and a title.
+    pub(super) fn dressed(&self) -> Option<&(TextHost, ElementStyle)> {
+        self.dressed.as_ref()
     }
 
     /// The height of the laid-out body in screen pixels, or `None` before the

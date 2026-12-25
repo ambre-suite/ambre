@@ -38,12 +38,8 @@ impl fmt::Debug for ToileCommand {
             Self::RestyleElements { ids, style } => fields!("RestyleElements", ids, style),
             Self::DeleteElements { ids } => fields!("DeleteElements", ids),
             Self::CutElements { ids } => fields!("CutElements", ids),
-            Self::SetText { id, base, text } => f
-                .debug_struct("SetText")
-                .field("id", id)
-                .field("base", &ambre_core::RedactedChars::of(base))
-                .field("text", &ambre_core::RedactedChars::of(text))
-                .finish(),
+            Self::SetText { id, base, text } => fields!("SetText", id, base, text),
+            Self::FormatText { ids, edit } => fields!("FormatText", ids, edit),
             Self::LockElements { ids, lock } => fields!("LockElements", ids, lock),
             Self::Reorder { node, to } => fields!("Reorder", node, to),
             Self::ReorderAll { nodes, to } => fields!("ReorderAll", nodes, to),
@@ -142,6 +138,11 @@ impl fmt::Debug for ToileCommand {
                 .finish(),
             Self::CommitStroke { points, style } => fields!("CommitStroke", points, style),
             Self::CopyElements { ids, ticket } => fields!("CopyElements", ids, ticket),
+            Self::ReadPastedText { token, html } => f
+                .debug_struct("ReadPastedText")
+                .field("token", token)
+                .field("html", &ambre_core::RedactedChars::of(html))
+                .finish(),
             Self::PasteElements { payload, at } => fields!("PasteElements", payload, at),
             Self::DuplicateElements { ids, delta } => fields!("DuplicateElements", ids, delta),
             Self::Find {

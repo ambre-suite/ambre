@@ -50,7 +50,7 @@ impl ToileView {
         // The style inspector shares the same publish point
         // (`toile-menus`): both are pure functions of the
         // selection x its whole data from Logic.
-        self.style_model.set(self.panel_style());
+        self.style_model.set(self.panel_model());
     }
     /// The host build records the point a key placed the menu at, so a test
     /// reads where the shell would open it.
@@ -250,19 +250,6 @@ impl ToileView {
         super::grid::snap_step(self.grid, self.snap, self.cam.zoom, self.display.grid_unit)
     }
 
-    /// The style the panel shows: that of the selected elements, else that of
-    /// the selected arrows. With both, the panel speaks of the elements
-    /// (`TOILE-UI-525`). One register holds a whole style, and a note's would
-    /// take the line of an arrow away.
-    #[cfg(any(test, target_arch = "wasm32"))]
-    pub(super) fn panel_style(&self) -> Option<super::style::StyleModel> {
-        if self.selection.is_empty() {
-            super::style::arrow_style_scope(&self.arrows, &self.display)
-        } else {
-            super::style::style_scope_for(&self.selection, &self.selection_data)
-        }
-    }
-
     /// Write one style on the selected arrows, through their own command
     /// (`toile-connectors`).
     #[cfg(any(test, target_arch = "wasm32"))]
@@ -294,7 +281,7 @@ impl ToileView {
     /// (`toile-styles`). Transform-synced: recomputed every frame
     /// from the live selection x camera so the bar tracks pan/zoom. Hidden
     /// (`None`) on an empty selection, an active gesture (move/resize/rotate), a
-    /// pan, or an open inline editor. Written only on change to avoid needless
+    /// pan, or an open editor of a caption or a title. Written only on change to avoid needless
     /// reactive churn while idle. Wasm-only; a host no-op keeps `update`
     /// cfg-agnostic.
     #[cfg(target_arch = "wasm32")]
@@ -313,7 +300,7 @@ impl ToileView {
     /// stays as it was.
     #[cfg(target_arch = "wasm32")]
     fn publish_panel_models(&self) {
-        let model = self.panel_style();
+        let model = self.panel_model();
         if self.style_model.get_untracked() != model {
             self.style_model.set(model);
         }
@@ -331,6 +318,21 @@ impl ToileView {
     }
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) fn publish_float_bar(&self) {}
+
+    /// What the panel and the bar show: the text under edit, the selected
+    /// elements, else the selected arrows. With both, the panel speaks of the
+    /// elements (`TOILE-UI-525`). One register holds a whole style, and a
+    /// note's would take the line of an arrow away.
+    #[cfg(any(test, target_arch = "wasm32"))]
+    pub(super) fn panel_model(&self) -> Option<super::style::StyleModel> {
+        self.edited_model().or_else(|| {
+            if self.selection.is_empty() {
+                super::style::arrow_style_scope(&self.arrows, &self.display)
+            } else {
+                super::style::style_scope_for(&self.selection, &self.selection_data)
+            }
+        })
+    }
 
     /// The strips a fit keeps clear of, from what each floating surface of
     /// the shell last measured of itself (`ZOOM-011`). The host build mounts
@@ -352,7 +354,8 @@ impl ToileView {
 
     /// The floating bar this frame shows, with the canvas at `offset` in the
     /// page. None while a move, a resize or a rotate is in flight, so the bar
-    /// does not follow the preview (`TOILE-UI-170`).
+    /// does not follow the preview (`TOILE-UI-170`). None over a caption and a
+    /// title under edit, which carry no look.
     #[cfg(any(test, target_arch = "wasm32"))]
     pub(super) fn float_bar_at(
         &self,
@@ -361,7 +364,10 @@ impl ToileView {
         if self.selection.is_empty()
             || self.machine.is_active()
             || self.panning.is_some()
-            || self.editor.is_some()
+            || self
+                .editor
+                .as_ref()
+                .is_some_and(|editor| editor.dressed().is_none())
         {
             return None;
         }
@@ -396,6 +402,9 @@ impl ToileView {
     /// The selection itself is left as it was (`TOILE-UI-181`).
     #[cfg(any(test, target_arch = "wasm32"))]
     pub(super) fn apply_quick_style(&mut self, edit: super::floatbar::StyleEdit) {
+        if let super::floatbar::StyleEdit::Text(edit) = edit {
+            return self.apply_text_edit(edit);
+        }
         if self.selection.is_empty() {
             if let Some(model) = super::style::arrow_style_scope(&self.arrows, &self.display) {
                 let mut style = model.base;
@@ -419,6 +428,30 @@ impl ToileView {
 }
 
 impl ToileView {
+    /// Send one change of the look of a text (`TOILE-UI-514`). Under edit it
+    /// goes to the letters or the paragraphs selected. With no editor it goes
+    /// to each whole text selected. The place in height is a field of the
+    /// element, so it is one command under edit too.
+    #[cfg(any(test, target_arch = "wasm32"))]
+    fn apply_text_edit(&mut self, edit: crate::message::TextEdit) {
+        let edited = self
+            .editor
+            .as_ref()
+            .filter(|editor| editor.dressed().is_some())
+            .and_then(|editor| editor.target().element().cloned());
+        let ids = match edited {
+            Some(_) if !matches!(edit, crate::message::TextEdit::Place(_)) => {
+                return self.format_edit(edit);
+            }
+            Some(id) => vec![id],
+            None => self.selection.clone(),
+        };
+        if !ids.is_empty() {
+            self.send_edit(ToileCommand::FormatText { ids, edit });
+            self.needs_full = true;
+        }
+    }
+
     /// A canvas screen point in the viewport a `position: fixed` DOM overlay is
     /// placed in, the same mapping as the floating selection toolbar. Both are
     /// CSS pixels (`CANVAS-032`), so only the canvas offset applies.

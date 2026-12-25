@@ -1,4 +1,6 @@
 use super::*;
+#[cfg(not(target_arch = "wasm32"))]
+use crate::message::Body;
 use crate::message::{
     DisplayElement, DisplayGeom, DisplayNode, ElementKind, ElementStyle, ShapeKind,
 };
@@ -45,7 +47,7 @@ fn rect_node(id: &str, bounds: Rect) -> DisplayNode {
         bounds,
         locked: crate::message::LockState::Unlocked,
         style: ElementStyle::default(),
-        geom: DisplayGeom::Rect(String::new()),
+        geom: DisplayGeom::Rect(Default::default()),
         link: None,
         group: None,
         frame: None,
@@ -142,7 +144,7 @@ fn a_page_with_text() -> PdfPage {
             bounds: Rect::new(100.0, 10.0, 190.0, 40.0),
             locked: crate::message::LockState::Unlocked,
             style: ElementStyle::default(),
-            geom: DisplayGeom::Text("Ambre".to_owned()),
+            geom: DisplayGeom::Text("Ambre".into()),
             link: None,
             group: None,
             frame: None,
@@ -212,7 +214,7 @@ fn an_exported_word_reads_back_as_its_characters() {
             bounds: Rect::new(10.0, 10.0, 190.0, 60.0),
             locked: crate::message::LockState::Unlocked,
             style,
-            geom: DisplayGeom::Text(text.to_owned()),
+            geom: DisplayGeom::Text(text.into()),
             link: None,
             group: None,
             frame: None,
@@ -230,6 +232,63 @@ fn an_exported_word_reads_back_as_its_characters() {
     let read = pdf_extract::extract_text_from_mem(bytes.as_bytes()).expect("the file reads");
     let compact = |t: &str| t.split_whitespace().collect::<String>();
     assert_eq!(compact(&read), compact(text));
+}
+
+/// `TOILE-IO-219`: the page draws the runs, the alignments and the markers the
+/// board draws. A marker is no letter of the body, so an extractor that reads
+/// it back shows it was drawn. A bold run and a centred paragraph each change
+/// the file.
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn a_formatted_text_leaves_as_the_board_draws_it() {
+    use ambre_core::index::{Pos, Span};
+    use ambre_core::{Bounded, ListItem, ListKind, OrderedStyle, TextAlign, Weight};
+    let export = |body: Body| {
+        let mut page = one_page();
+        page.viewport
+            .nodes
+            .push(DisplayNode::Element(DisplayElement {
+                id: Id::<Element>::from_text("t".to_owned()),
+                kind: ElementKind::Text,
+                transform: Affine::IDENTITY,
+                bounds: Rect::new(10.0, 10.0, 190.0, 90.0),
+                locked: crate::message::LockState::Unlocked,
+                style: ElementStyle::default(),
+                geom: DisplayGeom::Text(body),
+                link: None,
+                group: None,
+            }));
+        export_pdf(
+            &[page],
+            PageSize::default(),
+            Theme::Light.palette(),
+            &mut ambre_draw::testing::shipped_font_context(),
+            &mut TextCache::new(),
+            &HashMap::default(),
+        )
+        .expect("export must succeed")
+    };
+    let first = Span::<ambre_core::Char>::new(Pos::new(0), Pos::new(4));
+    let plain = Body::from("plan\nmore");
+    let mut bold = plain.clone();
+    bold.restyle(first, |look| look.weight = Some(Weight::Bold));
+    let mut centred = plain.clone();
+    centred.realign(first, |look| look.align = Some(TextAlign::Center));
+    let mut listed = plain.clone();
+    listed.realign(Span::new(Pos::new(0), Pos::new(9)), |look| {
+        look.list = Some(ListItem {
+            kind: ListKind::Ordered(OrderedStyle::Decimal),
+            level: Bounded::MIN,
+        });
+    });
+    let base = export(plain);
+    assert_ne!(export(bold), base, "the bold face reaches the page");
+    assert_ne!(export(centred), base, "the line moves");
+    let read = pdf_extract::extract_text_from_mem(export(listed).as_bytes()).expect("it reads");
+    let read: String = read.split_whitespace().collect();
+    for held in ["1.", "2.", "plan", "more"] {
+        assert!(read.contains(held), "{held}: {read}");
+    }
 }
 
 /// An empty page list is rejected rather than producing a zero-page PDF.

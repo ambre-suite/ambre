@@ -6,6 +6,8 @@ use ambre_core::index::{Axis, Pos};
 use kurbo::Rect;
 use serde::{Deserialize, Serialize};
 
+use super::Body;
+
 /// One captured CRDT scalar field value. It covers the four `LoroValue` leaf
 /// kinds an element / connector map stores (`ambre-spec-toile-schema.md`). A
 /// container field, such as a group's `children` list, never travels here: the
@@ -18,6 +20,9 @@ pub enum ClipValue {
     Bool(bool),
     Str(String),
     Bin(ambre_core::Payload<ClipBytes>),
+    /// A body that sets looks (`TOILE-UI-505`). A plain one stays a `Str`, so
+    /// a payload with no look reads in an older client too.
+    Body(Body),
 }
 
 impl std::fmt::Debug for ClipValue {
@@ -30,6 +35,7 @@ impl std::fmt::Debug for ClipValue {
                 .field(&ambre_core::RedactedChars::of(text))
                 .finish(),
             Self::Bin(bytes) => f.debug_tuple("Bin").field(bytes).finish(),
+            Self::Body(body) => f.debug_tuple("Body").field(body).finish(),
         }
     }
 }

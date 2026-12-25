@@ -10,7 +10,7 @@ use super::place::{below, fixed_origin};
 use crate::format::Pressed;
 use crate::menu::Openness;
 use crate::tip::{LONG_PRESS, PointerKind, Press, PressEnd, TIP_DWELL, next_tip};
-use crate::{ControlSize, IconLook};
+use crate::{ControlSize, IconLook, TabStop};
 
 /// A button that shows one icon in a box of one size. A tooltip shows its
 /// name, its chord and its line of description under the pointer and the
@@ -32,6 +32,9 @@ use crate::{ControlSize, IconLook};
 /// (`CHROME-207`). The icon and the name may follow a state, as a toggle whose
 /// press does the opposite does. `class` names the button for the stylesheet
 /// of its application and for its tests.
+///
+/// `tab` takes it out of the tab order, for a button whose command the
+/// keyboard reaches another way.
 #[component]
 pub fn IconButton(
     #[prop(into)] icon: Signal<icondata::Icon>,
@@ -48,6 +51,7 @@ pub fn IconButton(
     #[prop(optional, into)] availability: Option<Signal<Availability>>,
     #[prop(optional)] size: ControlSize,
     #[prop(optional)] look: IconLook,
+    #[prop(optional)] tab: TabStop,
     #[prop(optional_no_strip)] reach: Option<Reach>,
     #[prop(optional)] class: Option<&'static str>,
     #[prop(optional)] children: Option<Children>,
@@ -149,6 +153,7 @@ pub fn IconButton(
         <button
             class=class
             node_ref=node
+            tabindex=(tab == TabStop::Skipped).then_some("-1")
             data-size=size.as_str()
             data-look=look.as_str()
             data-reach=move || reach_now().map(|r| r.marker())

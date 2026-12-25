@@ -175,7 +175,11 @@ pub fn watch_above<E>(
     watch_box(node, move |rect| {
         let reach = anchor_top()
             .filter(|_| shown(&rect))
-            .map(|top| Covered::Above(top - css(rect.top())));
+            .map(|top| top - css(rect.top()))
+            // A bar laid under its anchor, as on a phone, covers nothing
+            // above it.
+            .filter(|reach| *reach > Px::ZERO)
+            .map(Covered::Above);
         publish(cover, Surface::ContextBar, reach);
     });
     on_cleanup(move || publish(cover, Surface::ContextBar, None));

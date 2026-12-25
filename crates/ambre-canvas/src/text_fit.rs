@@ -17,6 +17,7 @@ use parley::{FontContext, Layout};
 
 use crate::space::Parley;
 use crate::text_cache::{Look, TextCache, TextLength};
+use crate::text_shape::SpanShape;
 
 /// How far down a fit may shrink a text, and how close it gets to the largest
 /// size that fits.
@@ -97,6 +98,7 @@ impl TextCache {
     /// The largest font size, from `look.font_size` down to `range.floor`, at
     /// which `text` in `look` lays out no taller than `room`, to within
     /// `range.precision`. The floor when the text overflows even at it.
+    /// `spans` gives the looks of its ranges at a size, none for a plain text.
     ///
     /// The layout at the start is shaped and cached, and the search probes by
     /// breaking a copy of it again, as the module states. The size it picks
@@ -110,6 +112,7 @@ impl TextCache {
         font_cx: &mut FontContext,
         text: &str,
         look: Look<'_, L>,
+        spans: &dyn Fn(L) -> Vec<SpanShape>,
         room: L,
         range: FitRange<L>,
     ) -> L {
@@ -119,21 +122,27 @@ impl TextCache {
             precision: range.precision.layout_units(),
         };
         let start = look.font_size.layout_units();
-        let (reference, fitted) = self.fit_slot(font_cx, text, look);
+        let held = spans(look.font_size);
+        let (reference, fitted) = self.fit_slot(font_cx, text, look, &held);
         if let Some(size) = fitted.and_then(|fitted| fitted.answer(room, range)) {
             return L::from_layout_units(size);
         }
         let candidate = if Px::<Parley>::new(reference.height()) <= room {
             start
+        } else if !held.is_empty() {
+            // A span may set a size of its own, which no scale of the text
+            // moves, so each probe shapes the text.
+            self.search_shaped(font_cx, text, look, spans, room, range)
         } else {
             search_rebroken(reference, look.max_width.layout_units(), start, room, range)
         };
-        let size = if candidate == start || self.fits_at(font_cx, text, look, candidate, room) {
-            candidate
-        } else {
-            self.search_shaped(font_cx, text, look, room, range)
-        };
-        *self.fit_slot(font_cx, text, look).1 = Some(Fitted {
+        let size =
+            if candidate == start || self.fits_at(font_cx, text, look, spans, candidate, room) {
+                candidate
+            } else {
+                self.search_shaped(font_cx, text, look, spans, room, range)
+            };
+        *self.fit_slot(font_cx, text, look, &held).1 = Some(Fitted {
             room,
             floor: range.floor,
             precision: range.precision,
@@ -149,6 +158,7 @@ impl TextCache {
         font_cx: &mut FontContext,
         text: &str,
         look: Look<'_, L>,
+        spans: &dyn Fn(L) -> Vec<SpanShape>,
         size: Px<Parley>,
         room: Px<Parley>,
     ) -> bool {
@@ -156,7 +166,9 @@ impl TextCache {
             font_size: L::from_layout_units(size),
             ..look
         };
-        Px::<Parley>::new(self.get_or_build(font_cx, text, look).height()) <= room
+        let spans = spans(look.font_size);
+        let layout = self.get_or_build_look(font_cx, text, look, &spans);
+        Px::<Parley>::new(layout.height()) <= room
     }
 
     /// The search of [`search`] on layouts shaped at each size it probes: the
@@ -166,11 +178,12 @@ impl TextCache {
         font_cx: &mut FontContext,
         text: &str,
         look: Look<'_, L>,
+        spans: &dyn Fn(L) -> Vec<SpanShape>,
         room: Px<Parley>,
         range: FitRange<Px<Parley>>,
     ) -> Px<Parley> {
         search(look.font_size.layout_units(), range, |size| {
-            self.fits_at(font_cx, text, look, size, room)
+            self.fits_at(font_cx, text, look, spans, size, room)
         })
     }
 }

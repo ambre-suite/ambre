@@ -44,6 +44,12 @@ fn mixed_hint(mixed: bool) -> impl IntoView {
     mixed.then(|| view! { <span class="ambre-kit-mixed">{ambre_commands::tr!("Mixed")}</span> })
 }
 
+/// The word a control shows for a mixed value.
+#[must_use]
+pub fn mixed_word() -> String {
+    ambre_commands::tr!("Mixed").to_owned()
+}
+
 /// A label before a control, on one line of a section. With `from`, a value
 /// the field takes from elsewhere reads faint, after the name of what gives
 /// it, such as the parent of a style.
@@ -167,27 +173,6 @@ pub(crate) fn labelled_button(button: LabelledButton) -> AnyView {
             // A labelled row names its chord at its end (`CHROME-250`).
             {chord.map(|c| view! { <crate::Kbd binding=c /> })}
         </button>
-    }
-    .into_any()
-}
-
-/// A toggle of a property that holds one of two values, such as the weight
-/// of a text: pressed, released, or mixed across the selection.
-#[component]
-pub fn PropertyToggle(
-    property: &'static Property,
-    icon: icondata::Icon,
-    #[prop(into)] pressed: Signal<Pressed>,
-    on_toggle: Callback<()>,
-) -> impl IntoView {
-    view! {
-        <crate::IconButton
-            icon=icon
-            label=property_label(property)
-            pressed=Some(pressed)
-            reach=Some(Reach::Property(property.id))
-            on_press=on_toggle
-        />
     }
     .into_any()
 }
@@ -658,9 +643,36 @@ fn write_place<T: Copy>(values: &[T], p: Pos<ChoiceRow>, on_write: Callback<T>) 
     }
 }
 
+/// A row of exclusive choices of a property, drawn by a
+/// [`SegmentBar`](crate::SegmentBar). `selected` is the place of the choice the
+/// selection holds. `hint` is the word beside the row, such as the one of a
+/// mixed value ([`mixed_word`]).
+#[component]
+pub fn SegmentedRow(
+    property: &'static Property,
+    choices: Vec<crate::ChoiceView>,
+    selected: Signal<Option<Pos<ChoiceRow>>>,
+    hint: Signal<Option<String>>,
+    on_pick: Callback<Pos<ChoiceRow>>,
+) -> impl IntoView {
+    view! {
+        <span class="ambre-kit-segmented">
+            <crate::SegmentBar
+                label=property_label(property)
+                choices=choices
+                selected=selected
+                on_pick=on_pick
+                reach=Reach::Property(property.id)
+            />
+            {move || hint.get().map(|word| view! { <span class="ambre-kit-mixed">{word}</span> })}
+        </span>
+    }
+    .into_any()
+}
+
 /// A row of exclusive choices of a property: an alignment, an orientation.
-/// The [`SegmentBar`](crate::SegmentBar) draws it; this shim maps a value to
-/// its place and back, so the bar compiles once for every value type.
+/// The [`SegmentedRow`] draws it; this shim maps a value to its place and
+/// back, so the row compiles once for every value type.
 #[component]
 pub fn Segmented<T: Copy + PartialEq + Send + Sync + 'static>(
     property: &'static Property,
@@ -671,20 +683,9 @@ pub fn Segmented<T: Copy + PartialEq + Send + Sync + 'static>(
     let views = choice_views(&choices);
     let values: Vec<T> = choices.iter().map(|c| c.value).collect();
     let selected = Signal::derive(move || value.with(|v| place_of(&choices, v)));
+    let hint = Signal::derive(move || value.with(Reading::is_mixed).then(mixed_word));
     let pick = Callback::new(move |p: Pos<ChoiceRow>| write_place(&values, p, on_write));
-    view! {
-        <span class="ambre-kit-segmented">
-            <crate::SegmentBar
-                label=property_label(property)
-                choices=views
-                selected=selected
-                on_pick=pick
-                reach=Reach::Property(property.id)
-            />
-            {move || mixed_hint(value.get().is_mixed())}
-        </span>
-    }
-    .into_any()
+    view! { <SegmentedRow property=property choices=views selected=selected hint=hint on_pick=pick /> }
 }
 
 /// A list of choices of a property, in the styled [`Select`](crate::Select).

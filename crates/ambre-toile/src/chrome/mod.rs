@@ -51,6 +51,8 @@ pub use relay::{ToileIntent, ToileRelay};
 mod status;
 /// The board's sections of the context panel.
 mod style;
+/// The controls of a text, which the panel and the bar share.
+mod text_controls;
 
 pub use commands::{COMMANDS, FILE_MENU, Toggles, init_command_states, mirror_event};
 
@@ -75,7 +77,7 @@ pub use find::{FindPanel, FindPanelState, FindRequest};
 // in `ui::comments` (like `ui::find`); the launcher names them through
 // `toile_chrome`.
 pub use crate::ui::comments::{CommentDraft, CommentIntent, CommentSignals, ThreadFilter};
-pub use floatbar::{SelectionToolbar, quick_entries};
+pub use floatbar::{SelectionToolbar, quick_entries, quick_focus};
 pub use menu::context_entries_for;
 /// The asset of each glyph a command of the board declares.
 mod icons;

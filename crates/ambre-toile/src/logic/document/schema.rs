@@ -32,7 +32,7 @@ use ambre_core::schema::{
 /// Raising it is not a decision about this constant. It is a layout change to a
 /// persisted record, and that obliges a `MIGRATIONS` row which carries an
 /// existing document across it (`SCHEMA-009`).
-pub const SCHEMA_VERSION: Version<Schema> = Version::new(3);
+pub const SCHEMA_VERSION: Version<Schema> = Version::new(4);
 
 /// Write the current version into a board's `meta` register.
 ///
@@ -150,6 +150,11 @@ pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[
         to: Version::new(3),
         apply: shape_labels_v3,
     },
+    SchemaMigration {
+        from: Version::new(3),
+        to: Version::new(4),
+        apply: body_looks_v4,
+    },
 ];
 
 /// Version 1 to 2: `meta` carries the board's locale (`ambre-spec-locale.md`).
@@ -173,6 +178,19 @@ fn document_locale_v2(doc: &LoroDoc) -> Result<(), String> {
 /// (`SCHEMA-020`). No label is written: every shape opens as it was drawn.
 fn shape_labels_v3(doc: &LoroDoc) -> Result<(), String> {
     crate::logic::state::seed_missing_bodies(doc);
+    stamp(doc);
+    doc.commit();
+    Ok(())
+}
+
+/// Version 3 to 4: the letters of a body carry marks (`TOILE-327`). The style
+/// register states the alignment and the place of the text (`TOILE-329`).
+///
+/// The step rewrites nothing but the register. A version-3 body holds no
+/// mark, so it reads as one run in the style of its element. A version-3
+/// style reads with neither field. A client at version 3 refuses the board
+/// whole: it would write a style that drops the two fields (`SCHEMA-008`).
+fn body_looks_v4(doc: &LoroDoc) -> Result<(), String> {
     stamp(doc);
     doc.commit();
     Ok(())
