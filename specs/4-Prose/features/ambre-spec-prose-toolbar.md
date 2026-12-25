@@ -30,7 +30,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-098` | `INV` | The bar MUST NOT have a path into the document of its own: every control MUST reach it through a command the plane already declares. | this spec section 5 | `ambre_prose::ui::input_tests::a_mixed_control_applies_its_mark_to_the_whole_selection`; `ambre_prose::tests::chrome_ui::a_control_press_hands_its_command_back_and_keeps_the_focus` -- wasm tier: a click on each control writes its declared command id, and its press keeps the focus | none | verified |
 | `PROSE-UI-192` | `INV` | One gesture on a control MUST be taken back by one undo, whatever the number of blocks it covers. | derived | `ambre_prose::ui::input_tests::a_mixed_control_applies_its_mark_to_the_whole_selection` | none | verified |
 | `PROSE-UI-258` | `OBS` | The selection MUST report to the context panel a reading of each value it edits, and a value two parts of the selection disagree on MUST read mixed. | this spec section 3; `CHROME-210` | `ambre_prose::logic::selection::tests::the_reading_reports_each_value_and_mixed_where_parts_disagree`; `ambre_prose::tests::chrome_panel::with_a_selection_the_panel_shows_each_text_and_paragraph_control` -- wasm tier, each control reads its value; `ambre_prose::tests::chrome_panel::a_mixed_paragraph_reads_mixed_in_the_panel` -- wasm tier | none | verified |
-| `PROSE-UI-262` | `OBS` | The bar MUST show, in order, bold, italic, underline, the link, a paragraph style list and the comment; a comment from its field MUST open a thread over the part of the selection in its first block. | this spec section 3; `CHROME-208`; `PROSE-UI-290` | `ambre_prose::tests::chrome_ui::the_format_bar_follows_the_mockup_and_opens_its_fields` -- wasm tier, the order of the controls, the list, the comment control and the two fields; `ambre_prose::ui::input_tests::a_comment_from_the_bar_anchors_in_the_first_block_of_the_selection` | none | verified |
+| `PROSE-UI-262` | `OBS` | The bar MUST show, in order, bold, italic, underline, the link, a paragraph style list, the comment and Copy formatting; a comment from its field MUST open a thread over the part of the selection in its first block. | this spec section 3; `CHROME-208`; `PROSE-UI-290` | `ambre_prose::tests::chrome_ui::the_format_bar_follows_the_mockup_and_opens_its_fields` -- wasm tier, the order of the controls, the list, the comment control and the two fields; `ambre_prose::tests::chrome_ui::the_format_copy_ends_the_bar_and_shows_its_mode` -- wasm tier; `ambre_prose::ui::input_tests::a_comment_from_the_bar_anchors_in_the_first_block_of_the_selection` | none | verified |
 | `PROSE-UI-282` | `OBS` | With no text selected, the comment of the creation bar MUST open no field. | this spec section 3; `CHROME-180`; `PROSE-FEAT-295` | `ambre_prose::ui::input_tests::the_comment_of_the_creation_bar_opens_its_field_over_a_selection_alone` -- no caret and a caret alone open nothing, a selection opens the comment field; `ambre_prose::tests::chrome_panel::the_comment_of_the_creation_bar_reaches_the_view` -- wasm tier, the press lands where the view drains a control's id | none | verified |
 | `PROSE-UI-393` | `OBS` | The text mode of the creation bar MUST read `Write text`, on the bar, on the phone Insert sheet and in the palette. | this spec section 3; `CHROME-152` | `ambre_prose::ui::commands::tests::the_text_mode_reads_write_text` -- the text mode of the table, which the bar, the Insert sheet and the palette each read, holds `Write text` and its French, homed in the creation bar | none | verified |
 | `PROSE-UI-263` | `OBS` | A quote MUST be laid out italic and set in from the left, unless the paragraph names a left indent of its own. | this spec section 3; `ambre-spec-prose-schema.md section 5`; this spec section 3, the values the owner ruled | `ambre_prose::logic::selection::tests::a_quote_is_laid_out_italic_and_set_in` | none | verified |
@@ -56,7 +56,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-311` | `OBS` | Over a selection of text, the panel MUST show no page section. | this spec section 3, the panel of the caret | `ambre_prose::tests::chrome_panel::the_sections_of_a_selection_follow_the_mockup` -- wasm tier, no page section over a selection; `ambre_prose::ui::panel::tests::each_kind_shows_its_sections_in_the_order_of_the_mockup` | none | verified |
 | `PROSE-UI-312` | `OBS` | Over text or a caret, the sections MUST read Paragraph style, Text, Paragraph and Actions, in that order. | this spec section 3, the panel of the caret | `ambre_prose::tests::chrome_panel::the_sections_of_a_selection_follow_the_mockup` -- wasm tier, the four heads in order; `ambre_prose::tests::chrome_panel::a_caret_shows_the_text_sections_then_a_folded_page` -- wasm tier | none | verified |
 | `PROSE-UI-313` | `OBS` | The actions section MUST start folded. | this spec section 3, the panel of the caret; `CHROME-235` | `ambre_prose::tests::chrome_panel::the_sections_of_a_selection_follow_the_mockup` -- wasm tier, the actions folded on their first showing; `ambre_prose::tests::chrome_panel::a_caret_shows_the_text_sections_then_a_folded_page` -- wasm tier; `ambre_prose::ui::panel::tests::each_kind_shows_its_sections_in_the_order_of_the_mockup` | none | verified |
-| `PROSE-UI-314` | `OBS` | The actions section MUST hold the link, the comment and clearing the formatting as text actions, in that order. | `CHROME-401`; `CHROME-402`; this spec section 3, the values the owner ruled | `ambre_prose::tests::chrome_panel::the_sections_of_a_selection_follow_the_mockup` -- wasm tier, three text actions in order, each icon then label, the chord inside the tooltip alone | none | verified |
+| `PROSE-UI-314` | `OBS` | The actions section MUST hold the link, the comment, clearing the formatting, Copy formatting and Paste formatting as text actions, in that order. | `CHROME-401`; `CHROME-402`; this spec section 3, the values the owner ruled | `ambre_prose::tests::chrome_panel::the_sections_of_a_selection_follow_the_mockup` -- wasm tier, five text actions in order, each icon then label, the chord inside the tooltip alone | none | verified |
 | `PROSE-UI-315` | `OBS` | The size row MUST end on superscript and subscript, as two icons. | `CHROME-398`; `PROSE-UI-191` | `ambre_prose::tests::chrome_panel::the_sections_of_a_selection_follow_the_mockup` -- wasm tier, superscript and subscript end the size row as two icons | none | verified |
 | `PROSE-UI-316` | `OBS` | The colour row MUST show the text colour as an icon that opens its palette, then the highlight as an icon. | `CHROME-399`; `PROSE-UI-295` | `ambre_prose::tests::chrome_panel::the_sections_of_a_selection_follow_the_mockup` -- wasm tier, the text colour then the highlight icon in one row, a swatch of the palette writing the colour | none | verified |
 | `PROSE-UI-317` | `OBS` | With the caret in a suggestion, the suggestion section MUST come first, before the sections of the caret. | this spec section 3, the panel of the caret; `PROSE-UI-273` | `ambre_prose::tests::chrome_panel::the_suggestion_section_comes_first_with_two_text_actions` -- wasm tier, Suggestion is the first head; `ambre_prose::ui::panel::tests::the_suggestion_comes_first_and_no_section_holds_the_mode` | none | verified |
@@ -72,6 +72,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-350` | `OBS` | `Ctrl+Space` and `Ctrl+\` MUST each clear the formatting of the selection, and the command MUST announce `Ctrl+Space`. | this spec section 3, the chords of clearing | `ambre_prose::ui::commands::tests::ctrl_space_and_ctrl_backslash_clear_the_formatting` -- both chords resolve to the command, and the command announces the first | none | verified |
 | `PROSE-UI-351` | `OBS` | Before a query, the palette of Prose MUST list first the commands this reader ran last, the most recent first. | this spec section 3; `CHROME-008`; `research/ambre-prose-v1-choices-study.md` section 9 | not built | unbuilt -- lands with the `Prose takes the behaviours its choice study settled` Story (`ambre-roadmap.md` V1) | unimplemented |
 | `PROSE-UI-366` | `OBS` | A reader who ran no command MUST see the palette of Prose open on Bold, Italic, Underline, Link, Import a file, Export and Page setup, in that order. | this spec section 3; `CHROME-008` | `ambre_prose::ui::commands::tests::the_palette_opens_on_the_rows_of_the_mockup` | none | verified |
+| `PROSE-UI-535` | `OBS` | While the mode is on, Copy formatting MUST read pressed in the bar and in the panel, and the pointer over the page MUST show the copy cursor. | this spec section 3, the copy of a format | `ambre_prose::ui::input_tests::format_copy::the_pointer_shows_the_copy_over_a_link_too`; `ambre_prose::tests::chrome_ui::the_format_copy_ends_the_bar_and_shows_its_mode` -- wasm tier; `ambre_prose::tests::chrome_panel::the_sections_of_a_selection_follow_the_mockup` -- wasm tier, the action of the panel; `ambre_belt::prose::tests::a_format_copied_from_the_bar_lands_on_the_next_drag` -- browser tier, the cursor of the canvas | none | verified |
 
 ### 1.2 Raise the bar
 
@@ -165,12 +166,24 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-344` | `POST` | The key that hides the keyboard MUST take the focus off the text of the page. | this spec section 3, the phone text bar | `ambre_prose::tests::chrome_ui::the_keyboard_key_hides_the_keyboard_and_writes_nothing` -- wasm tier, the focused text field loses the focus | none | verified |
 | `PROSE-UI-345` | `FRAME` | `Aa` and the key that hides the keyboard MUST NOT write to the document, or change the selection. | derived | `ambre_prose::tests::chrome_ui::the_keyboard_key_hides_the_keyboard_and_writes_nothing` -- wasm tier, no command, no write and the same selection after each press | none | verified |
 
+### 1.11 Copy a format with the pointer or the keys
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-UI-533` | `POST` | After one press of Copy formatting, the next non-empty selection made with the pointer MUST take the format, which ends the mode. | this spec section 3, the copy of a format; `PROSE-FEAT-461` | `ambre_prose::ui::input_tests::format_copy::one_press_formats_the_next_selection_of_the_pointer_once` -- a press that selects nothing keeps the mode; `ambre_prose::ui::input_tests::format_copy::a_double_press_on_a_word_takes_the_format`; `ambre_belt::prose::tests::a_format_copied_from_the_bar_lands_on_the_next_drag` -- browser tier, a drag in the app | none | verified |
+| `PROSE-UI-534` | `POST` | A second press on the same selection MUST keep the mode over each selection that follows, and a third MUST end it. | this spec section 3, the copy of a format | `ambre_prose::ui::input_tests::format_copy::a_double_press_keeps_the_mode_and_a_third_ends_it` | none | verified |
+| `PROSE-UI-536` | `POST` | Escape MUST end the mode, and leave the selection and the bar as they were. | this spec section 3, the copy of a format; `PROSE-UI-164` | `ambre_prose::ui::input_tests::format_copy::escape_ends_the_mode_and_nothing_else` | none | verified |
+| `PROSE-UI-537` | `POST` | `Ctrl+Alt+C` MUST take the format, and `Ctrl+Alt+V` MUST lay it over the selection or the word of the caret. | this spec section 3, the copy of a format; `CHROME-158` | `ambre_prose::ui::input_tests::format_copy::the_paste_lays_over_a_selection_or_the_word_of_the_caret`; `ambre_prose::ui::commands::tests::ctrl_alt_c_and_ctrl_alt_v_copy_and_paste_the_formatting`; `ambre_prose::tests::chrome_keys::the_chords_of_the_format_copy_reach_the_view_from_the_page_alone` -- wasm tier, the chords, the panel and the palette leave one id | none | verified |
+| `PROSE-UI-538` | `FRAME` | A selection of cells MUST NOT give or take a format, and with nothing in focus Copy formatting MUST NOT start the mode. | this spec section 3, the copy of a format | `ambre_prose::ui::input_tests::format_copy::a_selection_of_cells_takes_no_format`; `ambre_prose::ui::input_tests::format_copy::nothing_in_focus_starts_no_mode` | none | verified |
+| `PROSE-UI-539` | `FRAME` | A character typed with AltGr MUST reach the text, and MUST NOT take or lay a format, though Windows reports AltGr as `Ctrl` with `Alt`. | this spec section 3, the copy of a format; `CHROME-387` | `ambre_app::platform::browser::tests::a_letter_typed_with_altgr_runs_no_format_chord` -- wasm tier, five characters on the two keys run nothing and keep their default, and `Ctrl+Alt` on the same keys runs the commands; `ambre_belt::prose::tests::a_letter_typed_with_altgr_reaches_the_document` -- browser tier, no listener of the page takes the press as Windows reports it, and the letter is in the exported file | none | verified |
+| `PROSE-UI-540` | `FRAME` | A format chord held down MUST run once: each press the held key sends again MUST NOT take, lay or end the mode. | this spec section 3, the copy of a format; `PROSE-UI-534` | `ambre_app::platform::browser::tests::a_held_format_chord_runs_once` -- wasm tier, each repeat runs nothing and is kept from the browser, and another chord still repeats | none | verified |
+
 * **Budget.** none of its own. The bar is repositioned inside the frame that paints the page, the
   row of `ambre-spec-budgets.md section 2`. A static element over the canvas costs a compositor
   recomposition and no layout pass (`ambre-spec-ui.md section 4`).
 * **Boundary.** none: the bar reads view state and emits commands. It holds no key, opens no
   socket, and every mutation it starts is a `ProseCommand` (`PROSE-UI-002`).
-* **Verification.** 97 `verified`, 1 `unimplemented`. Every row runs on the host against the view
+* **Verification.** 105 `verified`, 1 `unimplemented`. Every row runs on the host against the view
   state and the Logic thread, with no browser. The wasm tier adds the bar and the panel elements:
   their controls, their order and the value each hands to the view. The glyphs take the size, the
   font, the colour and the highlight the panel writes (`PROSE-UI-210`, `PROSE-UI-280`).
@@ -290,12 +303,29 @@ the Logic thread reports about it. The bar never remembers a mark across a selec
 `crates/ambre-prose/src/logic/marks.rs` for the fold. `crates/ambre-prose/src/logic/selection.rs`
 holds the writes over a selection, and `ProseFormatBar` in `crates/ambre-prose/src/chrome/format_bar.rs`
 the element. The bar shows bold, italic, underline, the link, the paragraph style list and the
-comment, as the chrome mockup draws them (`PROSE-UI-262`, `PROSE-UI-290`). Strike-through, inline
+comment, as the chrome mockup draws them (`PROSE-UI-262`, `PROSE-UI-290`). Copy formatting, which
+the mockup does not draw, comes last. Strike-through, inline
 code and the colours live in the panel.
 
 The comment of the bar is the Comment command of the actions section, homed in the context panel.
 The creation bar keeps Add a comment, a command of its own (`CHROME-180`). Both open one field
 under this bar. With no text selected, no bar shows, and the press opens nothing (`PROSE-UI-282`).
+
+**The copy of a format.** `crates/ambre-prose/src/ui/format_copy.rs` holds the mode, and the Logic
+thread holds the format (`PROSE-UI-057`). Word and Google Docs draw one control, which takes the
+format and lays it on the next selection. Both also lay it on several after a double press. Here a
+second press on the same selection is the double press, however late it comes
+(`PROSE-UI-534`). A finger then has the same gesture as a mouse, and no clock decides.
+
+The mode serves the selections of the pointer alone. A selection of the keys grows one character
+at a time, so no moment ends it: the paste chord does (`PROSE-UI-537`). A double press on a word
+lays the format on the word. A third press then selects the paragraph, and the mode that served
+once is over.
+
+The two chords are those of Google Docs. The keymap reads a letter from the character the key
+types, never from its place on the keyboard. The letter that AltGr types is therefore another
+key than `C` or `V`, and it stays text (`PROSE-UI-539`). A phone has no pointer to show the mode, so
+the panel shows it too (`PROSE-UI-535`). The text bar of the phone keeps its controls.
 
 **The panel follows the chrome mockup.** `crates/ambre-prose/src/chrome/panel.rs` writes the
 sections of `research/mockups/shared-chrome.html` (`PROSE-UI-291`, `PROSE-UI-309` to `PROSE-UI-331`). A margin
@@ -362,7 +392,7 @@ it names cites the reason the table gives.
 | `PROSE-UI-290` | the bar list names the style of the selection | a list that always reads Heading misreports body text, as `PROSE-UI-096` forbids for a mark |
 | `PROSE-UI-293` | an indent reads in the measure system of the document locale: inches in the United States | Word and Google Docs show inches there, and the document locale is the form a reader sees by default (`LOCALE-016`) |
 | `PROSE-UI-322` | Page setup sits between Export and Print | page settings come before printing in the file menus of Office and Google Docs |
-| `PROSE-UI-314` | the link, the comment, then clearing the formatting | `research/ambre-context-panel-study.md` lists the three actions by frequency |
+| `PROSE-UI-314` | the link, the comment, then clearing the formatting | `research/ambre-context-panel-study.md` lists the three actions by frequency. The copy and the paste of a format came after the ruling, and follow them |
 | `PROSE-UI-292` | four colour swatches, the page ink first | four swatches and the highlight fill one row of the 284 px panel |
 | `PROSE-UI-301` | the highlight closes the colour row | the text colour is one icon, and the highlight follows it |
 | `PROSE-UI-319` | the head of a caret reads `Caret` over `no selection` | the word is short and plain, and it names what the panel follows |
@@ -381,6 +411,7 @@ it names cites the reason the table gives.
 | a keyboard selection reaching a non-empty range | the same |
 | the selection is emptied, or a click lands outside it | the bar disappears |
 | a control | applies or removes the formatting on the whole selection |
+| Copy formatting, then a selection | the selection takes the format, once, or until Escape after a second press (`PROSE-UI-533`, `PROSE-UI-534`) |
 | the overflow control | reveals the controls the bar has no room for |
 | a phone, a selection or a caret | the format bar shows no control, and the text bar rests on the keyboard (`PROSE-UI-334`, `PROSE-UI-339`) |
 | `Aa` of the text bar | the context panel opens as a sheet, and the keyboard hides (`PROSE-UI-343`) |
@@ -413,6 +444,9 @@ respecified here (`ambre-spec-chrome.md`).
 * **A remote edit does not move a waiting write.** The view moves its caret through a remote
   edit, but a write that waits on the outbox keeps the offsets of its pick. No rule says
   whether such a write follows the text it was picked on.
+* **A selection of cells takes no format.** The text of one cell does. A lay over
+  several cells waits for V1: it would write the text of each, and leave the fill and the borders
+  (`PROSE-UI-538`).
 * **The anchor has no rule when the selection leaves the window.** A selection scrolled off screen
   keeps an anchor with no pixels under it. Nothing says whether the bar hides, sticks to the
   edge or follows the anchor out of view.

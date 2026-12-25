@@ -4,6 +4,7 @@ use super::super::*;
 #[cfg(test)]
 use super::file_open::landing_of;
 use ambre_bus::start::WorkerPost;
+use ambre_chrome::commands::Runs;
 use ambre_core::Payload;
 
 /// localStorage key holding the reader's own locale tag, empty for none
@@ -755,9 +756,10 @@ pub(crate) fn listen_chords(
             let press = keymap.read(held.get(), chord);
             held.set(press.armed);
             let id = match press.runs {
-                ambre_chrome::commands::Runs::Nothing => return,
-                ambre_chrome::commands::Runs::Chord(id) => id,
-                ambre_chrome::commands::Runs::SecondStep(id) => {
+                Runs::Nothing => return,
+                Runs::Chord(id) if shell::spends(id, &event).is_yes() => return,
+                Runs::Chord(id) => id,
+                Runs::SecondStep(id) => {
                     palette.set(ambre_chrome::Openness::Closed);
                     id
                 }

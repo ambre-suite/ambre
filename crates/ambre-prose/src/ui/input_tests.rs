@@ -5315,3 +5315,7 @@ fn a_press_on_a_picture_sets_the_caret_on_the_side_pressed() {
 /// The marker typed at the start of a paragraph.
 #[path = "typed_list_tests.rs"]
 mod typed_list;
+
+/// The copy of a format from one text to another.
+#[path = "format_copy_tests.rs"]
+mod format_copy;

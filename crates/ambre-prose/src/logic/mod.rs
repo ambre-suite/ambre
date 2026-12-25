@@ -31,6 +31,8 @@ mod drop_caps;
 mod duplicate;
 /// The search session and its two replacements.
 mod find;
+/// The format of a selection taken, and laid on another.
+mod format_copy;
 /// The format source of the text at the caret, and the clear of a row.
 mod format_source;
 /// The import of an arbitrary form, as the fuzz target drives it.

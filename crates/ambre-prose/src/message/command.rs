@@ -576,6 +576,12 @@ pub enum ProseCommand {
         style: StyleId,
         edit: super::StyleEdit,
     },
+    /// Take the format of a selection, or lay it on one (`PROSE-FEAT-461`).
+    CopyFormat {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+        step: super::FormatStep,
+    },
     /// Move what the first block of a selection sets over its style into
     /// that style. The blocks of the selection then lose it
     /// (`features/ambre-spec-prose-style-management.md section 1.5`).

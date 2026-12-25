@@ -86,8 +86,8 @@ pub use table::{
 };
 pub use toc::{HeadingNumber, TableOfContents, TocEntry, TocNumbering};
 pub use toolbar::{
-    ActiveMarks, DefaultFont, IndentStep, MarkAction, ParagraphKind, SelectionValues, StyleChoice,
-    StyleLook, TriState,
+    ActiveMarks, DefaultFont, FormatStep, IndentStep, MarkAction, ParagraphKind, SelectionValues,
+    StyleChoice, StyleLook, TriState,
 };
 // The kinds the intermediate form names live in its own crate, so the Office
 // module can link the form (`features/ambre-spec-prose-import-export.md`).

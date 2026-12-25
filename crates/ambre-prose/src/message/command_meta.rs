@@ -303,6 +303,11 @@ impl fmt::Debug for ProseCommand {
                 kind,
             } => fields!("CreateStyleFromSelection", anchor, focus, name, kind),
             Self::EditStyle { style, edit } => fields!("EditStyle", style, edit),
+            Self::CopyFormat {
+                anchor,
+                focus,
+                step,
+            } => fields!("CopyFormat", anchor, focus, step),
             Self::UpdateStyleToMatch { anchor, focus } => {
                 fields!("UpdateStyleToMatch", anchor, focus)
             }
@@ -484,6 +489,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::SetSelectionStyle { .. }
             | Self::CreateStyleFromSelection { .. }
             | Self::EditStyle { .. }
+            | Self::CopyFormat { .. }
             | Self::UpdateStyleToMatch { .. }
             | Self::RenameStyle { .. }
             | Self::DeleteStyle { .. }
@@ -544,6 +550,10 @@ impl ProseCommand {
                 | Self::ShowBlock { .. }
                 | Self::FlowWidth { .. }
                 | Self::ReadMarks { .. }
+                | Self::CopyFormat {
+                    step: super::FormatStep::Take,
+                    ..
+                }
                 | Self::ListStyles
                 | Self::ReadBlockKind { .. }
                 | Self::CopyRange { .. }
@@ -668,6 +678,7 @@ impl ProseCommand {
             Self::SetSelectionStyle { .. } => "setting a style of the document",
             Self::CreateStyleFromSelection { .. } => "making a style of the selection",
             Self::EditStyle { .. } => "editing the style",
+            Self::CopyFormat { .. } => "copying the formatting",
             Self::UpdateStyleToMatch { .. } => "updating the style to match the selection",
             Self::RenameStyle { .. } => "renaming the style",
             Self::DeleteStyle { .. } => "deleting the style",

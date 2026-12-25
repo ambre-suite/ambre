@@ -32,6 +32,8 @@ pub(crate) mod draft;
 pub mod fling;
 /// The flow a narrow canvas reads, its lines broken to its width.
 pub mod flow;
+/// The copy of a format: its mode, its two commands and the pointer.
+pub mod format_copy;
 /// The words of the rows of the Format source section.
 pub mod format_source;
 /// The inline highlights a block paint carries.
