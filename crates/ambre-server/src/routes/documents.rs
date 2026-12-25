@@ -123,8 +123,20 @@ pub struct DocumentSummaryJson {
     /// When the relay deletes the document under the retention of the
     /// instance, on the clock of `updated_at`. Absent with no retention, and
     /// for a kind that never expires (`SRV-379`).
+    ///
+    /// In the trash, when the relay erases the document: the earlier of that
+    /// expiry and the end of the delay (`SRV-459`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub expires_at: Option<ambre_core::Instant<ambre_core::Relayed>>,
+    /// When an owner deleted the document, on the clock of `updated_at`.
+    /// Absent outside the trash (`SRV-456`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub trashed_at: Option<ambre_core::Instant<ambre_core::Relayed>>,
+    /// The bytes the document counts against the cap from the trash. Absent
+    /// outside the trash, and with no cap, where the relay leaves a snapshot
+    /// unmeasured (`SRV-460`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stored_bytes: Option<ambre_core::Count<ambre_core::Octets>>,
 }
 /// Response wrapper for the document listing.
 #[derive(serde::Serialize)]
@@ -136,8 +148,18 @@ pub async fn list_documents(
     State(state): State<Arc<AppState>>,
     auth: auth::AuthSession,
 ) -> Result<impl IntoResponse, AppError> {
-    let s = auth;
-    let docs = db::list_documents_for_user(&state.db, &s.user_id).await?;
+    listing(&state, &auth.user_id, db::Shelf::Live).await
+}
+
+/// The rows of `shelf` for `user`, as `GET /documents` and `GET /trash`
+/// answer them.
+pub(super) async fn listing(
+    state: &AppState,
+    user: &Id<User>,
+    shelf: db::Shelf,
+) -> Result<axum::Json<DocumentListResponse>, AppError> {
+    let docs = db::list_documents_for_user(&state.db, user, shelf).await?;
+    let capped = state.config.storage_cap != crate::storage_cap::StorageCap::Unset;
     // The retention dates each expiry from the time it took its value, read
     // once per listing and only when a retention is set (`SRV-388`).
     let retention = state.config.retention;
@@ -150,6 +172,9 @@ pub async fn list_documents(
         .map(|d| {
             let doc_id = d.id;
             let owner_id = d.owner_id;
+            let expiry =
+                set_at.and_then(|set_at| retention.expiry(d.doc_type, d.created_at, set_at));
+            let erasure = d.trashed_at.map(crate::trash::erased_at);
             DocumentSummaryJson {
                 id: doc_id,
                 owner_id,
@@ -161,8 +186,9 @@ pub async fn list_documents(
                 wrapper_signing_pub_key: d.wrapper_signing_pubkey,
                 member_count: d.member_count,
                 updated_at: d.updated_at,
-                expires_at: set_at
-                    .and_then(|set_at| retention.expiry(d.doc_type, d.created_at, set_at)),
+                expires_at: expiry.into_iter().chain(erasure).min(),
+                trashed_at: d.trashed_at,
+                stored_bytes: d.stored.filter(|_| capped),
             }
         })
         .collect();
@@ -407,9 +433,12 @@ pub async fn delete_document(
 ) -> Result<impl IntoResponse, AppError> {
     let doc_id = ids.into_inner();
     let s = auth;
-    let m = db::get_document_member(&state.db, &doc_id, &s.user_id)
-        .await?
-        .ok_or(AppError::Forbidden)?;
+    let m = match db::get_document_member(&state.db, &doc_id, &s.user_id).await {
+        // The document is in the trash already: the answer of the delete that
+        // put it there was lost, or another owner was first.
+        Err(AppError::InTrash) => return Ok(super::Done::json(ambre_core::WriteStatus::Deleted)),
+        held => held?.ok_or(AppError::Forbidden)?,
+    };
     if m.role != Role::Owner {
         return Err(AppError::Forbidden);
     }
@@ -421,9 +450,17 @@ pub async fn delete_document(
             detail: "a channel is deleted whole".into(),
         });
     }
-    // A delete that fails past its mark still completes: the flusher's pass
-    // finishes it (`SRV-165`).
-    crate::deletion::delete_document(&state, &doc_id).await?;
+    let kind = db::get_document(&state.db, &doc_id)
+        .await?
+        .map(|doc| doc.doc_type);
+    // A Prose, a Trame or a Toile document waits in the trash (`SRV-453`). A
+    // space goes at once with its channels: a delete that fails past its mark
+    // still completes, since the flusher's pass finishes it (`SRV-165`).
+    if kind.is_some_and(crate::retention::expires) {
+        crate::trash::put(&state, &doc_id).await?;
+    } else {
+        crate::deletion::delete_document(&state, &doc_id).await?;
+    }
     tracing::debug!(document_id = %doc_id, by = %s.user_id, "document deleted");
     Ok(super::Done::json(ambre_core::WriteStatus::Deleted))
 }

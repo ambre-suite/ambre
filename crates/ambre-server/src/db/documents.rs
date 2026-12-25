@@ -1,6 +1,7 @@
 // ambre-server/src/db/documents.rs
 // Document rows and document CRUD queries.
 
+use super::storage::stored_bytes;
 use super::*;
 use ambre_core::Flag as _;
 use ambre_core::StoredAsI64;
@@ -39,6 +40,22 @@ pub struct DocumentSummaryRow {
     /// Total number of members on the document (routing metadata, plaintext).
     /// `> 1` means the document is shared.
     pub member_count: ambre_core::Count<ambre_core::Members>,
+    /// When an owner put the document in the trash (`SRV-456`). `None` for a
+    /// live document.
+    pub trashed_at: Option<Instant<Relayed>>,
+    /// The bytes the document holds in the trash, as the storage cap counts
+    /// them. `None` for a live document.
+    pub stored: Option<ambre_core::Count<ambre_core::Octets>>,
+}
+
+/// Which documents of a user a listing reads.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Shelf {
+    /// Every live document the user is a member of.
+    Live,
+    /// Every document in the trash that the user owns (`SRV-456`). One whose
+    /// erasure began is left out.
+    Trash,
 }
 
 /// Fetches a document by id.
@@ -78,25 +95,35 @@ fn relayed_at(time: chrono::DateTime<chrono::Utc>) -> Result<Instant<Relayed>, A
         .map_err(|_| AppError::Internal(format!("a relay time before the Unix epoch: {time}")))
 }
 
-/// Lists all documents the user is a member of, with role and doc_key_enc.
+/// Lists the documents of `shelf` the user is a member of, with role and
+/// doc_key_enc, the latest written or the latest deleted first.
 pub async fn list_documents_for_user(
     pool: &PgPool,
     user_id: &Id<User>,
+    shelf: Shelf,
 ) -> Result<Vec<DocumentSummaryRow>, AppError> {
     let uid = id_to_uuid(*user_id);
     // `inv` resolves the exchange pubkey of whoever wrapped our `doc_key_enc`,
     // so the client can ECDH-unwrap each doc key and decrypt the name for the
     // launcher. The correlated subquery counts members for the shared badge.
-    let rows = sqlx::query(
+    let rows = sqlx::query(concat!(
         "SELECT d.id, d.owner_id, d.doc_type, d.name_enc, d.updated_at, d.created_at, dm.role, dm.doc_key_enc, \
+         d.trashed_at, CASE WHEN $2 THEN (",
+        stored_bytes!("SELECT d.id"),
+        ")::BIGINT END AS stored, \
          inv.exchange_pubkey AS wrapper_exchange_pubkey, inv.signing_pubkey AS wrapper_signing_pubkey, \
          (SELECT COUNT(*) FROM document_members dm2 WHERE dm2.document_id = d.id) AS member_count \
          FROM documents d \
          INNER JOIN document_members dm ON dm.document_id = d.id \
          LEFT JOIN users inv ON inv.id = dm.invited_by \
-         WHERE dm.user_id = $1 AND NOT dm.pending AND d.doc_type <> 'settings' ORDER BY d.updated_at DESC",
-    )
+         WHERE dm.user_id = $1 AND NOT dm.pending AND d.doc_type <> 'settings' \
+           AND (d.trashed_at IS NOT NULL) = $2 \
+           AND (NOT $2 OR (dm.role = 'owner' \
+             AND NOT EXISTS (SELECT 1 FROM document_deletions x WHERE x.document_id = d.id))) \
+         ORDER BY COALESCE(d.trashed_at, d.updated_at) DESC",
+    ))
     .bind(uid)
+    .bind(shelf == Shelf::Trash)
     .fetch_all(pool)
     .await?;
 
@@ -120,6 +147,13 @@ pub async fn list_documents_for_user(
                     r.try_get("wrapper_signing_pubkey")?,
                 )?,
                 member_count: decode_member_count(r.try_get("member_count")?)?,
+                trashed_at: r
+                    .try_get::<Option<_>, _>("trashed_at")?
+                    .map(relayed_at)
+                    .transpose()?,
+                stored: r
+                    .try_get::<Option<i64>, _>("stored")?
+                    .map(ambre_core::Count::<ambre_core::Octets>::from_i64),
             })
         })
         .collect()

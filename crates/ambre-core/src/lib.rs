@@ -151,7 +151,9 @@ pub mod static_key;
 pub mod status;
 /// Offsets into a text, one family per unit.
 pub mod text_offset;
-/// Lengths and angles, one type per unit and per pixel space.
+/// The delay of the trash.
+pub mod trash;
+/// The units a quantity is counted in.
 pub mod unit;
 /// The UUIDv7 wrapper: [`Uuid`].
 pub mod uuid;

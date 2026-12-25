@@ -10,8 +10,19 @@
 
 use super::*;
 
+use ambre_bus::TrashState;
 use ambre_bus::sync_warning::SyncWarningCode;
 use ambre_core::activity::ActivityCounters;
+
+/// What a refused open says of the document, when the refusal is about the
+/// trash: it waits there, or it is erased.
+pub(crate) fn trash_state(code: ambre_core::RefusalCode) -> Option<TrashState> {
+    match code {
+        ambre_core::RefusalCode::InTrash => Some(TrashState::InTrash),
+        ambre_core::RefusalCode::NotFound => Some(TrashState::Erased),
+        _ => None,
+    }
+}
 
 impl LogicState {
     /// The view of a document closed: the document reaches the local store,
@@ -81,6 +92,40 @@ impl LogicState {
             document_id,
             doc_type,
         });
+    }
+
+    /// The relay said what became of `document_id` (`SYNC-380`). A document
+    /// in the trash takes no edit from here on (`RESID-046`). It sends none of
+    /// what waits, which the local store holds already (`RESID-048`).
+    ///
+    /// A restore starts the open over from that copy, as a reopen does. So
+    /// what this device never sent goes out under the session that wrote it
+    /// (`RESID-047`, `AUTHOR-028`).
+    pub(crate) fn document_trash(&mut self, document_id: Id<Document>, state: TrashState) {
+        self.settle_import(document_id);
+        self.drop_sends(document_id);
+        let shown = self.docs.get_mut(&document_id).map(|doc| {
+            doc.role = ambre_core::Role::Viewer;
+            doc.state.doc_type()
+        });
+        if let Some(doc_type) = shown.filter(|_| state == TrashState::Restored) {
+            // What the last pass owes the store lands before the read.
+            self.answer_document(document_id, crate::AnswerFor::Closing);
+            self.docs.remove(&document_id);
+            self.rest_routes.retain(|_, d| *d != document_id);
+            self.forget_pending_seals(Some(document_id));
+            // An open the trash refused left a session in Sync. The reopen
+            // draws a new one, since only an earlier session sends again.
+            self.send_to_sync(SyncCommand::CloseDocument { document_id });
+            // From the first delta: the relay may hold what this device
+            // never read.
+            self.evicted.insert(document_id, Seq::<Relay>::new(0));
+            self.handle_logic_command(LogicCommand::OpenDocument {
+                document_id,
+                doc_type,
+            });
+        }
+        self.send_to_ui(UiEvent::DocumentTrash { document_id, state });
     }
 
     /// Reopens a document that left memory: the Main thread reads its local

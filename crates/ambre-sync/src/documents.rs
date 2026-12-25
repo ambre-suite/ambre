@@ -2,10 +2,31 @@ use super::*;
 use crate::error::SyncError;
 use crate::http::Reported;
 
+/// Which documents a listing asks the relay for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Shelf {
+    /// The live documents of the user.
+    Live,
+    /// The trash of the user (`SRV-456`).
+    Trash,
+}
+
+impl Shelf {
+    /// The route that lists it.
+    fn route(self) -> &'static str {
+        match self {
+            Self::Live => "/documents",
+            Self::Trash => "/trash",
+        }
+    }
+}
+
 impl SyncState {
     // -- Document CRUD (HTTP REST) ---------------------------------------------
 
-    pub(crate) fn handle_list_documents(&self, id: Seq<Request>) {
+    /// Lists the documents of `shelf`. The trash lists as the home does, so a
+    /// name there opens under the same checks (`SYNC-379`).
+    pub(crate) fn handle_list_documents(&self, id: Seq<Request>, shelf: Shelf) {
         let event_tx = self.event_tx.clone();
 
         if let Some(tx) = event_tx {
@@ -22,7 +43,7 @@ impl SyncState {
             let authors = self.name_authors();
             crate::spawn(async move {
                 let url = crate::http::Url::<crate::http::ApiRoot>::of(url_scheme, &api_base)
-                    .route("/documents");
+                    .route(shelf.route());
                 match http::get_json_auth::<http::DocumentListResponse>(&url, auth.clone()).await {
                     Ok(resp) => {
                         let listing = resp.read();
@@ -59,7 +80,26 @@ impl SyncState {
                                     .member_count
                                     .max(ambre_core::Count::<ambre_core::Members>::ONE),
                                 expires_at: e.expires_at,
+                                trashed: e.trashed_at.map(|at| ambre_bus::TrashStay {
+                                    at,
+                                    stored: e.stored_bytes,
+                                }),
                             });
+                        }
+                        // The console names each entry the listing dropped; the
+                        // view shows the others (`SYNC-342`).
+                        if !listing.unreadable.is_empty() {
+                            crate::log::warning!(
+                                "Sync: ListDocuments dropped {:?}",
+                                listing.unreadable
+                            );
+                        }
+                        if shelf == Shelf::Trash {
+                            let _ = tx.send(SyncEvent::Done {
+                                id,
+                                evt: RestEvent::TrashList { documents: docs },
+                            });
+                            return;
                         }
                         // The limits ride with the list, so each listing
                         // refreshes the space and the retention the home
@@ -72,14 +112,6 @@ impl SyncState {
                             .await
                             .map(http::LimitsResponse::limits)
                             .unwrap_or_default();
-                        // The console names each entry the listing dropped; the
-                        // view shows the others (`SYNC-342`).
-                        if !listing.unreadable.is_empty() {
-                            crate::log::warning!(
-                                "Sync: ListDocuments dropped {:?}",
-                                listing.unreadable
-                            );
-                        }
                         let _ = tx.send(SyncEvent::DocumentList {
                             id,
                             documents: docs,
@@ -106,6 +138,7 @@ impl SyncState {
                     updated_at: None,
                     member_count: ambre_core::Count::<ambre_core::Members>::ONE,
                     expires_at: None,
+                    trashed: None,
                 })
                 .collect();
             let count = documents.len();
@@ -230,10 +263,12 @@ impl SyncState {
                 {
                     Ok(resp) => match Self::created_document(document_id, resp.document_id) {
                         Ok(document_id) => {
-                            let _ = tx.send(SyncEvent::DocumentCreated {
+                            let _ = tx.send(SyncEvent::Done {
                                 id,
-                                document_id,
-                                doc_type,
+                                evt: RestEvent::DocumentCreated {
+                                    document_id,
+                                    doc_type,
+                                },
                             });
                         }
                         Err(message) => {
@@ -259,34 +294,47 @@ impl SyncState {
         }
     }
 
+    /// Deletes a document. The relay puts it in the trash of its owner, or
+    /// erases it when it is a space (`SRV-453`).
     pub(crate) fn handle_delete_document(&mut self, id: Seq<Request>, document_id: Id<Document>) {
-        let event_tx = self.event_tx.clone();
+        self.doc_metadata.remove(&document_id);
+        self.change_shelf(
+            id,
+            http::Method::Delete,
+            format!("/documents/{document_id}"),
+            RestEvent::DocumentDeleted { document_id },
+        );
+    }
 
-        if let Some(tx) = event_tx {
-            let api_base = self.api_base.clone();
-            let url_scheme = self.url_scheme;
-            let auth = self.auth_context();
-            let doc_id = document_id;
-            crate::spawn(async move {
-                let url = crate::http::Url::<crate::http::ApiRoot>::of(url_scheme, &api_base)
-                    .route(format!("/documents/{doc_id}"));
-                match http::delete_auth(&url, auth).await {
-                    Ok(()) => {
-                        let _ = tx.send(SyncEvent::DocumentDeleted {
-                            id,
-                            document_id: doc_id,
-                        });
-                    }
-                    Err(e) => {
-                        let _ = tx.send(SyncEvent::http_error(id, e));
-                    }
-                }
+    /// Reads or changes the trash of the user (`SYNC-379`).
+    pub(crate) fn handle_trash(&self, id: Seq<Request>, act: ambre_bus::TrashAct) {
+        use ambre_bus::TrashAct;
+        let (method, route) = match act {
+            TrashAct::List => return self.handle_list_documents(id, Shelf::Trash),
+            TrashAct::Restore(doc) => (http::Method::Post, format!("/trash/{doc}/restore")),
+            TrashAct::Erase(doc) => (http::Method::Delete, format!("/trash/{doc}")),
+            TrashAct::Empty => (http::Method::Delete, "/trash".to_owned()),
+        };
+        self.change_shelf(id, method, route, RestEvent::TrashChanged);
+    }
+
+    /// Sends `method` to `route`, a write with nothing to say beside its
+    /// address, and answers `done` once the relay took it. With no relay, as
+    /// on the host, the answer is immediate.
+    fn change_shelf(&self, id: Seq<Request>, method: http::Method, route: String, done: RestEvent) {
+        let Some(tx) = self.event_tx.clone() else {
+            return self.reply(id, done);
+        };
+        let url = crate::http::Url::<crate::http::ApiRoot>::of(self.url_scheme, &self.api_base)
+            .route(route);
+        let auth = self.auth_context();
+        crate::spawn(async move {
+            let sent = http::send_json_auth_via(&http::Fetch, method, &url, &(), &auth).await;
+            let _ = tx.send(match sent {
+                Ok(()) => SyncEvent::Done { id, evt: done },
+                Err(e) => SyncEvent::http_error(id, e),
             });
-        } else {
-            crate::log::info!("Sync: DeleteDocument {document_id:?}");
-            self.doc_metadata.remove(&document_id);
-            self.reply(id, RestEvent::DocumentDeleted { document_id });
-        }
+        });
     }
 
     pub(crate) fn handle_rename_document(
@@ -390,9 +438,11 @@ impl SyncState {
                 let body = http::RenameDocumentRequest { name_enc };
                 match http::patch_json_auth(&url, &body, auth).await {
                     Ok(()) => {
-                        let _ = tx.send(SyncEvent::DocumentRenamed {
+                        let _ = tx.send(SyncEvent::Done {
                             id,
-                            document_id: doc_id,
+                            evt: RestEvent::DocumentRenamed {
+                                document_id: doc_id,
+                            },
                         });
                     }
                     Err(e) => {

@@ -1620,12 +1620,80 @@ fn an_update_too_short_for_its_parts_is_dropped() {
 /// no invite link pinned its inviter.
 #[test]
 fn a_pinned_document_never_opens_local_on_a_404() {
-    assert!(absent_opens_local(&crate::key_vouch::Roots::default()));
+    use crate::LogWalk::{Never, Walked};
     let pinned = crate::key_vouch::Roots {
         pin: Some(FixedBytes::from_array([3; 32])),
         ..Default::default()
     };
-    assert!(!absent_opens_local(&pinned));
+    assert_eq!(
+        absence(DocType::Prose, &crate::key_vouch::Roots::default(), Never),
+        Absence::OpensLocal
+    );
+    for walked in [Never, Walked] {
+        assert_eq!(
+            absence(DocType::Prose, &pinned, walked),
+            Absence::Fails(OpenFailure::KeyNotReceived)
+        );
+    }
+}
+
+/// `SYNC-381`: a 404 fails the open as an erasure once this device walked the
+/// log of the document. No unsent edit then creates it again. The settings
+/// and the documents of a channel keep their own path.
+#[test]
+fn an_erased_document_never_opens_local() {
+    let roots = crate::key_vouch::Roots::default();
+    let erased = Absence::Fails(OpenFailure::Refused {
+        code: Some(ambre_core::RefusalCode::NotFound),
+    });
+    for (doc_type, expected) in [
+        (DocType::Prose, erased.clone()),
+        (DocType::Trame, erased.clone()),
+        (DocType::Toile, erased),
+        (DocType::Murmure, Absence::OpensLocal),
+        (DocType::Settings, Absence::OpensLocal),
+    ] {
+        assert_eq!(
+            absence(doc_type, &roots, crate::LogWalk::Walked),
+            expected,
+            "{doc_type:?}"
+        );
+    }
+}
+
+/// `SYNC-380`: the relay's word on the trash drops the session and reaches
+/// Logic, for a document held here and for one the home alone lists. The word
+/// of a restore reaches it too.
+#[test]
+fn the_word_of_the_trash_drops_the_session_and_reaches_logic() {
+    use ambre_bus::TrashState;
+    let (mut state, rx, doc, ..) = setup();
+    state.issue_session_identity(doc);
+    drain(&rx);
+    for (held, state_said) in [
+        (doc, TrashState::InTrash),
+        (Id::<Document>::mint(), TrashState::InTrash),
+        (doc, TrashState::Restored),
+    ] {
+        state.handle_ws_message(match state_said {
+            TrashState::Restored => WsServerMsg::DocumentRestored { document_id: held },
+            _ => WsServerMsg::Error {
+                document_id: Some(held),
+                code: ambre_core::RefusalCode::InTrash,
+            },
+        });
+        assert!(!state.documents.contains_key(&held));
+        assert!(!state.session_nonces.contains_key(&held));
+        let events = drain(&rx);
+        assert!(
+            matches!(
+                events.as_slice(),
+                [LogicEvent::DocumentTrash { document_id, state }]
+                    if *document_id == held && *state == state_said
+            ),
+            "{events:?}"
+        );
+    }
 }
 
 /// Audit `W207`: a frame that names this client's key moves the clock

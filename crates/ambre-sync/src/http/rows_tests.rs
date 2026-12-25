@@ -171,6 +171,37 @@ fn a_listed_document_reads_its_update_time_unchanged() {
     );
 }
 
+/// `SYNC-379`: a row of the trash reads as a listed one, with the date of its
+/// delete, the date of its erasure and its bytes. A row of the home, and one
+/// of an older relay, reads with none of them.
+#[test]
+fn a_row_of_the_trash_reads_its_dates_and_its_bytes() {
+    let row = |extra: serde_json::Value| {
+        let mut row = serde_json::json!({
+            "id": Id::<Document>::mint().to_string(), "doc_type": "prose", "role": "owner",
+            "updated_at": 1_u64,
+        });
+        if let (Some(row), Some(extra)) = (row.as_object_mut(), extra.as_object()) {
+            row.extend(extra.clone());
+        }
+        let listed: DocumentListResponse =
+            serde_json::from_value(serde_json::json!({ "documents": [row] })).expect("a listing");
+        listed.read().read.remove(0)
+    };
+    let at = ambre_core::Instant::<ambre_core::Relayed>::new;
+    let trashed = row(serde_json::json!({
+        "trashed_at": 5_u64, "expires_at": 9_u64, "stored_bytes": 640_u64,
+    }));
+    assert_eq!(trashed.trashed_at, Some(at(5)));
+    assert_eq!(trashed.expires_at, Some(at(9)));
+    assert_eq!(
+        trashed.stored_bytes,
+        Some(ambre_core::Count::<ambre_core::Octets>::new(640))
+    );
+    let live = row(serde_json::json!({}));
+    assert_eq!((live.trashed_at, live.stored_bytes), (None, None));
+}
+
 /// `SYNC-342`, `CHROME-588`: one entry that does not read drops alone,
 /// and its document is read for the console. A key wrapped before the
 /// version byte keeps its refusal, so the entry never reads with a key of

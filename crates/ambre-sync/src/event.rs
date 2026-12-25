@@ -170,18 +170,10 @@ pub(super) enum SyncEvent {
         documents: Vec<DocumentSummary>,
         limits: ambre_bus::InstanceLimits,
     },
-    DocumentCreated {
+    /// The relay did what a request asked, and `evt` answers it as it is.
+    Done {
         id: Seq<Request>,
-        document_id: Id<Document>,
-        doc_type: DocType,
-    },
-    DocumentDeleted {
-        id: Seq<Request>,
-        document_id: Id<Document>,
-    },
-    DocumentRenamed {
-        id: Seq<Request>,
-        document_id: Id<Document>,
+        evt: RestEvent,
     },
     OpenDocumentReady {
         document_id: Id<Document>,

@@ -110,6 +110,13 @@ pub enum UiEvent<E = Infallible, P: ChannelPlane = NoChannels> {
         revoked_user_id: Id<User>,
     },
 
+    /// A document entered or left the trash, or is erased. A page on it says
+    /// so, and the lists of the home are stale (`CHROME-655`).
+    DocumentTrash {
+        document_id: Id<Document>,
+        state: crate::rest::TrashState,
+    },
+
     /// The collaborators with a session open on a document, sorted by id.
     /// It is the whole set its presence knows, which the header adopts whole
     /// (`CHROME-264`, `PRESENCE-009`). Ephemeral, like presence itself.
@@ -382,6 +389,9 @@ impl<E, P: ChannelPlane> UiEvent<E, P> {
                 UiEvent::DocumentReady { document_id, role }
             }
             Self::SyncWarning { document_id, code } => UiEvent::SyncWarning { document_id, code },
+            Self::DocumentTrash { document_id, state } => {
+                UiEvent::DocumentTrash { document_id, state }
+            }
             Self::MemberRevoked {
                 document_id,
                 revoked_user_id,

@@ -966,6 +966,9 @@ impl LogicState {
                 document_id,
                 amendments,
             } => self.route(|m| m.amendments_folded(document_id, amendments)),
+            LogicEvent::DocumentTrash { document_id, state } => {
+                self.document_trash(document_id, state);
+            }
             LogicEvent::DocumentGone { document_id } => {
                 self.route(|m| m.document_gone(document_id))
             }
@@ -1072,6 +1075,14 @@ impl LogicState {
 
             // -- Errors --------------------------------------------------------
             LogicEvent::DocumentOpenFailed { document_id, cause } => {
+                // An open meets the trash as a push does, so the page says
+                // the same thing (`SYNC-380`, `SYNC-381`).
+                if let ambre_bus::OpenFailure::Refused { code: Some(code) } = &cause
+                    && let Some(state) = residency::trash_state(*code)
+                {
+                    self.document_trash(document_id, state);
+                    return;
+                }
                 if !self.route(|m| m.channel_document_failed(document_id, cause))
                     && !self.route(|m| m.space_document_failed(document_id, &cause))
                 {

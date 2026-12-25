@@ -2791,7 +2791,7 @@ async fn a_pending_member_reads_nothing_of_a_direct_message(pool: sqlx::PgPool) 
 
     assert_eq!(listed_channels(&state, alice).await, [channel]);
     assert!(listed_channels(&state, bob).await.is_empty());
-    let documents = db::list_documents_for_user(&state.db, &bob)
+    let documents = db::list_documents_for_user(&state.db, &bob, db::Shelf::Live)
         .await
         .expect("query");
     assert!(documents.iter().all(|d| d.id != meta), "a document entry");

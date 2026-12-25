@@ -75,6 +75,9 @@ impl SyncState {
             // A footing outlives the close of its document, so a reopen in
             // the same session stands on it (audit `W200`).
             let held = self.log_footings.get(&log_document).copied();
+            let walked = <crate::LogWalk as ambre_core::flag::Flag>::from_bool(
+                held.is_some() || self.kept_logs.contains_key(&log_document),
+            );
             crate::spawn(Self::open_from_relay(
                 RelayOpen {
                     api_base,
@@ -90,6 +93,7 @@ impl SyncState {
                     resume,
                     roots,
                     held,
+                    walked,
                     logic_tx: self.logic_tx.clone(),
                 },
                 tx,
@@ -133,6 +137,7 @@ impl SyncState {
             resume,
             roots,
             held,
+            walked,
             logic_tx,
         } = open;
         let members_url = crate::http::Url::<crate::http::ApiRoot>::of(url_scheme, &api_base)
@@ -212,28 +217,26 @@ impl SyncState {
                     return;
                 }
             },
-            // A document an invite link pinned exists on the relay: its
-            // inviter signed a log there. A 404 for it is the relay's word
-            // alone, so the open fails instead of minting a local copy
-            // (audit `W208`).
-            MembersAnswer::Absent if !absent_opens_local(&roots) => {
-                crate::log::warning!("Sync: open of {doc_id:?}: a pinned document reads absent");
-                let _ = tx.send(SyncEvent::OpenDocumentFailed {
-                    document_id: doc_id,
-                    cause: OpenFailure::KeyNotReceived,
-                });
-                return;
-            }
-            // Not found: the document is local-only. No members response
-            // means no directory: a local-only doc has no peers to resolve
-            // presence for anyway, and its creator owns it.
-            MembersAnswer::Absent => (
-                None,
-                crate::Existence::LocalOnly,
-                Vec::new(),
-                Role::Owner,
-                ambre_core::RotationDebt::Settled,
-            ),
+            MembersAnswer::Absent => match absence(doc_type, &roots, walked) {
+                Absence::Fails(cause) => {
+                    crate::log::warning!("Sync: open of {doc_id:?}: a known document reads absent");
+                    let _ = tx.send(SyncEvent::OpenDocumentFailed {
+                        document_id: doc_id,
+                        cause,
+                    });
+                    return;
+                }
+                // The document is local-only. No members response means no
+                // directory: a local-only doc has no peers to resolve presence
+                // for anyway, and its creator owns it.
+                Absence::OpensLocal => (
+                    None,
+                    crate::Existence::LocalOnly,
+                    Vec::new(),
+                    Role::Owner,
+                    ambre_core::RotationDebt::Settled,
+                ),
+            },
             // A failed request says nothing about the document. Opening it
             // local-only would mint a throwaway key and edit a copy nobody
             // receives, so the open fails and the user may retry (`SYNC-040`).

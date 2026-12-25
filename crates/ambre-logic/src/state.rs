@@ -344,6 +344,17 @@ impl LogicState {
         }
     }
 
+    /// Forgets what waits to leave for the relay, which holds the document no
+    /// more. The local store keeps each of those changes (`RESID-048`).
+    pub(super) fn drop_sends(&mut self, document_id: Id<Document>) {
+        if let Some(owed) = self.owed.get_mut(&document_id) {
+            owed.sends.clear();
+        }
+        if let Some(doc) = self.docs.get_mut(&document_id) {
+            doc.window.flush();
+        }
+    }
+
     /// Offer `sends` to a document's window, and send what leaves as one
     /// delta where the deltas form one run (`SYNC-194`).
     fn send_window(

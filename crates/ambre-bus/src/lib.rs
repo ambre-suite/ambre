@@ -111,7 +111,7 @@ pub use rest::{
     AvatarFace, Confidential, DocumentRow, DocumentSummary, DraftKey, FetchedAvatar,
     InstanceLimits, KeySetup, MemberInfo, MemberStanding, Plaintext, PushOutcome, RecipientKeys,
     RecordRow, RecoveryWords, Request, RestCommand, RestEvent, RowLabel, RowPlace, SealedRow,
-    StorageUse, UserInfo, next_request,
+    StorageUse, TrashAct, TrashState, TrashStay, UserInfo, next_request,
 };
 pub use sink::CommandSink;
 pub use token::{Token, TokenKind};

@@ -132,7 +132,46 @@ pub struct DocumentSummary {
     /// When the relay deletes the document under the retention of the
     /// instance, on the clock of `updated_at`. `None` with no retention, and
     /// for a kind that never expires (`SRV-379`).
+    ///
+    /// In the trash, when the relay erases the document (`SRV-459`).
     pub expires_at: Option<Instant<ambre_core::Relayed>>,
+    /// Its stay in the trash. `None` for a live document (`SRV-456`).
+    pub trashed: Option<TrashStay>,
+}
+
+/// What the relay lists of a document in the trash beside its summary.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TrashStay {
+    /// When an owner deleted it.
+    pub at: Instant<ambre_core::Relayed>,
+    /// The bytes it counts against the cap. `None` on an instance with no cap
+    /// (`SRV-460`).
+    pub stored: Option<ambre_core::Count<ambre_core::Octets>>,
+}
+
+/// What a user asks of their trash (`SYNC-379`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum TrashAct {
+    /// List it. -> `TrashList`.
+    List,
+    /// Take a document out of it. -> `TrashChanged`.
+    Restore(Id<Document>),
+    /// Erase one document of it for ever. -> `TrashChanged`.
+    Erase(Id<Document>),
+    /// Erase every document of it for ever. -> `TrashChanged`.
+    Empty,
+}
+
+/// What became of a document this client may show, by the word of the relay
+/// (`SYNC-380`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum TrashState {
+    /// It waits in the trash of its owner.
+    InTrash,
+    /// It left the trash, and opens again.
+    Restored,
+    /// It is erased, and never comes back.
+    Erased,
 }
 
 /// The limits of the instance, as the relay answers them (`SRV-377`). Both
@@ -271,8 +310,11 @@ pub enum RestCommand {
         /// Plaintext name (encrypted by the Sync thread before upload).
         name: ambre_core::Validated<ambre_core::Name>,
     },
-    /// Delete a document. The Logic thread drops its in-memory state (hook). -> `DocumentDeleted`.
+    /// Delete a document: it waits in the trash, and a Murmure space goes at
+    /// once. The Logic thread drops its in-memory state (hook). -> `DocumentDeleted`.
     DeleteDocument { document_id: Id<Document> },
+    /// Read or change the trash of the user.
+    Trash(TrashAct),
     /// Rename a document. -> `DocumentRenamed`.
     RenameDocument {
         document_id: Id<Document>,
@@ -534,6 +576,12 @@ pub enum RestEvent {
     DocumentRenamed {
         document_id: Id<Document>,
     },
+    /// The trash of the user, the latest deleted first.
+    TrashList {
+        documents: Vec<DocumentSummary>,
+    },
+    /// The relay changed the trash as asked, so each list of it is stale.
+    TrashChanged,
 
     // -- Sharing -----------------------------------------------------------------
     /// Phase 1 answer of the TOFU invite (`ambre-spec-key-verification.md`).
