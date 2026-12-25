@@ -392,6 +392,36 @@ async fn autovacuum_off(pool: &sqlx::PgPool) {
     }
 }
 
+/// Waits until no other transaction of the test database holds a snapshot.
+///
+/// A vacuum keeps each row that such a snapshot may still read. An autoanalyze
+/// of a catalog holds one, and it can start at any time. The rows of the last
+/// trim then stay on their pages, so the cycle inserts into half-full pages in
+/// place of empty ones. The first write of each half-full page logs its full
+/// image. That raised one CI run of 2026-12-25 from 1 660 B to 1 923 B per
+/// delta.
+async fn older_snapshots_gone(pool: &sqlx::PgPool) {
+    let started = Instant::now();
+    loop {
+        let held: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM pg_stat_activity \
+             WHERE datname = current_database() AND pid <> pg_backend_pid() \
+             AND backend_xmin IS NOT NULL",
+        )
+        .fetch_one(pool)
+        .await
+        .expect("the snapshots held");
+        if held == 0 {
+            return;
+        }
+        assert!(
+            started.elapsed() < Duration::from_secs(60),
+            "a transaction held its snapshot for 60 s, so the vacuum cannot clean the pages"
+        );
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+}
+
 /// Runs one write-cost run of `shape` on the database of `pool`, and prints
 /// its report.
 async fn run(pool: sqlx::PgPool, shape: &Shape) -> Outcome {
@@ -458,6 +488,7 @@ async fn run(pool: sqlx::PgPool, shape: &Shape) -> Outcome {
         }
     };
     compaction(&state, &mut Recorder::off()).await;
+    older_snapshots_gone(&pool).await;
     sqlx::query("VACUUM ANALYZE updates")
         .execute(&pool)
         .await
@@ -636,6 +667,32 @@ async fn write_cost_short_run(pool: sqlx::PgPool) {
     );
     println!();
     println!("{}", outcome.summary_line());
+}
+
+/// The vacuum before the measured cycle waits for a snapshot older than it. An
+/// open transaction stands for the autoanalyze of a catalog.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn the_vacuum_waits_for_an_older_snapshot(pool: sqlx::PgPool) {
+    let mut reader = pool.begin().await.expect("a transaction");
+    for statement in [
+        "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ",
+        "SELECT COUNT(*) FROM pg_class",
+    ] {
+        sqlx::query(statement)
+            .execute(&mut *reader)
+            .await
+            .expect("a held snapshot");
+    }
+    let wait = Duration::from_millis(300);
+    assert!(
+        tokio::time::timeout(wait, older_snapshots_gone(&pool))
+            .await
+            .is_err(),
+        "the wait holds while the snapshot is held"
+    );
+    reader.rollback().await.expect("a rollback");
+    older_snapshots_gone(&pool).await;
 }
 
 /// The WAL of another writer inside a window is charged to no step. An
