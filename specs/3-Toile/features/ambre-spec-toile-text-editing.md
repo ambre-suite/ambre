@@ -105,6 +105,7 @@ editor and not restated here.
 | `TOILE-UI-507` | `POST` | In a text under edit, a typed `- `, `* ` or `1. ` at the start of a plain paragraph MUST start a list. `Tab` MUST move the level of an item. `Enter` on an empty item, and `Backspace` at the start of one, MUST take it one level out. | this spec section 4; `PROSE-FEAT-454` | `ambre_toile::ui::view::driver::view_tests::text::a_list_is_typed_from_the_keyboard`; `::text::tab_outside_a_list_is_not_taken` -- through the view; `ambre_toile::ui::edit_body::tests::a_typed_marker_starts_a_list`; `::a_marker_elsewhere_stays_text`; `::a_new_line_of_an_item_is_an_item`; `::an_item_is_left_one_level_at_a_time` -- each marker and each key | none | verified |
 | `TOILE-UI-511` | `FAIL` | Looks read after the user changed the pasted letters MUST change nothing. | this spec section 4; `TOILE-UI-510` | `ambre_toile::ui::view::driver::view_tests::text::looks_that_come_too_late_change_nothing` | none | verified |
 | `TOILE-UI-508` | `FRAME` | A change of a look MUST NOT change a letter of the text, nor any other element. | this spec section 3 | `ambre_toile::logic::state::bodies::tests::a_change_of_a_look_touches_no_letter_and_no_other_text` -- one note of two is formatted, and the other reads back whole | none | verified |
+| `TOILE-UI-512` | `FRAME` | Leaving a text whose last item holds no letter MUST NOT move its other lines, nor change its height. That item loses its marker, for a look is kept on letters. | this spec section 3; `TOILE-327` | `ambre_toile::ui::walk::body::tests::an_empty_last_item_leaves_the_lines_where_they_were` -- a text at the bottom of its box | none | verified |
 
 * **Budget.** a keystroke to a draft under 2 ms and text layout of a dirty paragraph under 2 ms
   (`ambre-spec-budgets.md section 1` and section 5.B). The editor echoes locally and shapes at paint
@@ -112,7 +113,7 @@ editor and not restated here.
   No figure has a bench.
 * **Boundary.** none: the editor is view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path. The committed body leaves sealed (`ZK-001`).
-* **Verification.** 57 `verified`, 1 `unimplemented`. View tests drive every entry and every
+* **Verification.** 58 `verified`, 1 `unimplemented`. View tests drive every entry and every
   refusal. A close is read back as one body write, and one undo restores the body. Paint tests show
   the body under edit replaces the committed one in place. A text with looks is drawn under edit
   where the board draws it (`TOILE-UI-501`).

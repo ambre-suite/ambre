@@ -233,3 +233,34 @@ fn an_empty_item_has_its_marker() {
     });
     assert_eq!(runs(&drawn(body, style())).len(), 3);
 }
+
+/// `TOILE-UI-512`: the last item of a text, left with no letter, loses its
+/// marker when the editor closes. The lines above keep their place, even in a
+/// text that stands at the bottom of its box.
+#[test]
+fn an_empty_last_item_leaves_the_lines_where_they_were() {
+    let mut open = Body::from("milk\n");
+    open.realign(letters(0, 5), |look| {
+        look.list = Some(ListItem {
+            kind: ListKind::Bullet,
+            level: Bounded::MIN,
+        });
+    });
+    open.realign(letters(5, 5), |look| {
+        TextEdit::List(Some(ListKind::Bullet)).on_paragraph(look);
+    });
+    let mut closed = open.clone();
+    closed.drop_unheld();
+    assert_ne!(open, closed, "the empty item loses its look");
+    let style = ElementStyle {
+        place: Some(CellVAlign::Bottom),
+        ..style()
+    };
+    let (open, closed) = (drawn(open, style.clone()), drawn(closed, style));
+    let (open, closed) = (runs(&open), runs(&closed));
+    assert_eq!(open.len(), closed.len() + 1, "one marker goes");
+    let highest =
+        |runs: &[(Point, Color)]| runs.iter().map(|(at, _)| at.y).fold(f64::MAX, f64::min);
+    assert_eq!(highest(&open), highest(&closed));
+    assert!(closed.iter().all(|run| open.contains(run)));
+}
