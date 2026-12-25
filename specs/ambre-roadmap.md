@@ -134,7 +134,13 @@ Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 ### Prose
 
-Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
+| Story | Milestone | Touches |
+| :--- | :--- | :--- |
+| `[ ]` Rich paste: pictures | MVP | a page copied from Word or from a browser holds its pictures, and the paste drops them. Each picture lands in the text, at its place, stored in the document as an inserted one is. A picture the clipboard names and does not carry leaves a report. Done when `PROSE-UI-226` reads `verified`, and a row binds a picture held in a cell of a pasted table |
+| `[ ]` A copied passage keeps its pictures | MVP | the copy of a range walks its text, so a picture inside the selection is not copied, and a cut leaves it in the document. The copy takes the picture with its size, its alignment and its two texts, the cut removes it, and the paste lands it at its place, in the same document and in another. Done when a row binding each reads `verified` |
+| `[ ]` The headings of a document open a navigation list | MVP | a reader of a long document has the scroll and the search alone. A list shows the headings by level, marks the one the reader is in, follows each edit of the team, and a press goes to its heading, on a desktop and on a phone. The owner reviews a mockup first. Done when a row binding each reads `verified` |
+| `[ ]` The format of a text is copied onto another | MVP | a writer who wants the look of one passage on another sets each property again. A command takes the format under the selection and lays it on the next one, once or until Escape, from the bar, the palette and a chord. One undo takes a lay back. Done when a row binding each reads `verified` |
+| `[ ]` Typed punctuation takes its typographic form | MVP | a straight quote stays straight, and a French text needs its no-break spaces typed by hand. The quotes, the apostrophe and the spaces before `:`, `;`, `!` and `?` take the form of the language of the document, as the text is typed. One undo gives the typed character back, and a code text is left alone. Done when a row binding each reads `verified` |
 
 ### Murmure
 
@@ -370,7 +376,6 @@ row reads `V1`.
 | `[ ]` A note edit reflows only its page | V1 | every reflow reads the text of every note to decide whether the notes still hold, and an edit to one note's text lays the whole document out again, since its height moved. Past a few hundred notes each keystroke pays for both. Keeping each note's height with its text, and resuming placement at the first page that note sits on, would bound it to the page |
 | `[ ]` A long paragraph typed into within the layout budget | V1 | the view shapes a window around a key, and a key whose breaks never fall back shapes the rest of its paragraph. Shaping is most of the cost and Parley shapes no text twice, so the budget holds 500 characters at worst, not the 2 000 of a long paragraph (`PROSE-UI-215`). Breaking lines over glyphs shaped once per word would shape the edited word alone |
 | `[ ]` The slash menu's other items | V1 | the menu reaches nine features through twelve items. A picture, a footnote, a cross reference, a comment, an equation and the heading levels past three have no item |
-| `[ ]` Rich paste: pictures | V1 | a pasted picture lands in the text, where the reader now drops the picture |
 | `[ ]` Picture menu | V1 | the alternative-text and caption commands reach the Prose engine, and nothing on the page sends them. A picture menu with the alternative text and the caption. Done when each gesture has a row that reads `verified` |
 | `[ ]` Text wrapped around a picture | V1 | a picture stands at the left or at the right of the text, and no text runs beside it, because the shaper has no exclusion zones. The wrap is an attribute of its own, apart from the alignment. Lines that break around the box of a picture, on screen and in the PDF, so an imported Word file with a wrapped picture keeps its layout |
 | `[ ]` The text tree of Loro holds less per character | V1 | the rest of the Prose memory ratio, 14.8 times its Markdown on 2026-11-15, sits in the B-tree of `generic-btree` under Loro, which the workspace does not own. Done when a change that shrinks its nodes is proposed upstream and either lands in a release the workspace takes, or, if upstream stalls, a `[patch]` fork carries it with its reason in `ambre-spec-budgets.md` |
@@ -400,6 +405,8 @@ row reads `V1`.
 | `[ ]` The owner rules the open product choices of Prose | V1 | the rows of Prose that `audits/product-choices-2026-12-10.md` files as needing a ruling of the owner under V1 state no reason, and no evidence settles them: taste, brand, or one value among equal ones. Each fixes what the user sees and nothing a document stores, so a later release can change it. Done when the owner rules each question that section 3 of the audit files under this story, and each row it names cites the dated ruling or changes with it |
 | `[ ]` A study settles the open product choices of Prose | V1 | the rows of Prose that `audits/product-choices-2026-12-10.md` files as needing a study under V1 state no reason, and a survey of other suites, a usability test or a spike can settle them. Each fixes what the user sees and nothing a document stores, so a later release can change it. Done when a study in `research/` answers each question that section 4 of the audit files under this story, and each row it names cites the study or changes with it |
 | `[ ]` Prose takes the behaviours its choice study settled | V1 | `research/ambre-prose-v1-choices-study.md` settles behaviours that Prose lacked. The palette lists first the commands a reader ran last, as Word, Google Docs and VS Code do (`PROSE-UI-351`). A paragraph breaks at the foot of a page unless it asks to keep its lines together (`PROSE-075`, shipped), and the PDF page draws the lines it shows alone (`PROSE-IO-131`, shipped). The palette order is what is left. Done when `PROSE-UI-351` reads `verified` |
+| `[ ]` A document keeps named versions | V1 | the undo stack dies with the session, and nothing brings back a document a member damaged. A member saves a version, lists the versions, reads one and restores it, from Version history in the Ambre menu. Each version is a snapshot sealed with the document key (`ambre-spec-prose-schema.md` section 3). The story rules whether a restore is a change that an undo takes back or a fork. Done when a row binding each reads `verified` |
+| `[ ]` A document holds sections | V1 | a document has one page format, so a report with one landscape page cannot be written, and a Word file that holds one loses it. A section break starts a part with its own format, orientation, margins, header, footer and page numbers, on screen, in the PDF and through Word and OpenDocument. Columns stay in `The later writing set`. Done when a row binding each reads `verified` |
 
 ### Murmure
 
@@ -560,7 +567,7 @@ row reads `V1`.
 
 | Story | Touches |
 | :--- | :--- |
-| `[ ]` The later writing set | regular-expression find, bookmarks, version history, linked styles, pageless mode, line numbers, tables of figures, an index, a bibliography, section breaks and columns, protected zones, an equation editor |
+| `[ ]` The later writing set | regular-expression find, bookmarks, linked styles, pageless mode, line numbers, tables of figures, an index, a bibliography, columns, protected zones, an equation editor |
 
 ### Trame
 

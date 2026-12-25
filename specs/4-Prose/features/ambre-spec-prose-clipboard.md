@@ -31,7 +31,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-225` | `IO` | A paste of an HTML table MUST land as a table, its rows, columns and merged cells kept. | this spec section 3 | `ambre_prose::logic::clipboard::tests::an_html_table_pastes_as_a_table_with_its_merged_cells` -- a column span and a row span land as two regions, a cell keeps its marks and its list, and one undo takes the paste back; `::a_table_pasted_inside_a_paragraph_splits_it`; `::a_table_pasted_at_the_start_of_a_paragraph_lands_before_it`; `::each_html_fixture_pastes_as_its_golden_says` -- the web page fixture's table; `ambre_prose::logic::clipboard::html_paste::a_web_table_reads_on_its_grid_with_its_merged_cells`; `::a_word_table_keeps_the_blocks_of_each_cell`; `::a_sheet_range_reads_as_its_grid` -- Google Sheets and Excel; `::overlapping_spans_stop_at_the_cell_they_meet` -- the reader, one source at a time | none | verified |
 | `PROSE-UI-240` | `IO` | A table that cannot land as a table MUST land as one block or more per cell, in reading order: a table inside a pasted cell, one wider than 64 columns, and one pasted where no table can sit. | this spec section 3 | `ambre_prose::logic::clipboard::html_paste::a_nested_or_too_wide_table_reads_as_its_cells` -- a span of 65, of 1 000 and one past `u32` read as cells, and 64 columns read as a table; `ambre_prose::logic::clipboard::tests::a_table_pasted_inside_a_cell_lands_as_its_cells` | none | verified |
 | `PROSE-UI-512` | `IO` | A picture copied and pasted in one document MUST return with its address, its size, its alignment, its alternative text and its caption. | this spec section 3; `PROSE-FEAT-206` | `ambre_prose::logic::clipboard::picture::tests::a_picture_comes_back_whole_and_one_undo_takes_it_away`; `ambre_belt::prose::tests::a_selected_picture_answers_escape_and_delete` -- belt, in a browser | none | verified |
-| `PROSE-UI-226` | `IO` | A paste of HTML holding a picture the clipboard also carries MUST land the picture at its place in the text. | this spec section 3 | not built | unbuilt -- lands with the `Rich paste: pictures` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-UI-226` | `IO` | A paste of HTML holding a picture the clipboard also carries MUST land the picture at its place in the text. | this spec section 3 | not built | unbuilt -- lands with the `Rich paste: pictures` Story (`ambre-roadmap.md`) | unimplemented |
 
 ### 1.2 Copy
 
@@ -321,7 +321,8 @@ their chord lists, and decodes none of them itself.
   clipboard refuses it.
 * **A picture inside a selected range of text is not copied.** The copy of a range walks its text,
   and a cut of that range leaves the picture in the document.
-  The `Rich paste: pictures` Story (`ambre-roadmap.md` V1) rules on it, and on pasted pixels.
+  The `A copied passage keeps its pictures` Story (`ambre-roadmap.md`) rules on it, and the
+  `Rich paste: pictures` Story (`ambre-roadmap.md`) rules on the pictures of a pasted page.
 * **Firefox carries no picture to another tab.** It refuses the private types (`UI-THREAD-055`), so
   another tab reads the text and the HTML alone. In one tab the kept copy serves.
 * **A dropped file has no design.** Dropped text is `PROSE-UI-204`; a dropped document is an
