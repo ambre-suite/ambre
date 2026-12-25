@@ -236,12 +236,23 @@ impl<L: Axis> AxisView<L> {
     }
 
     /// The view built again from its elements and its registers, and the
-    /// lines that went and came back.
+    /// lines that went and came back. It says when a line that stays reads
+    /// other elements: only a reseed then tells which cells it shows.
     fn recompute(&mut self) -> AxisChange<L> {
         let old = self.lines.as_slice().to_vec();
+        let owner = std::mem::take(&mut self.owner);
         self.rebuilt();
         let (gone, added) = line_diff(&old, self.lines.as_slice());
         let mut change = AxisChange::untouched();
+        // A line that lost or took an element, and shows before and after,
+        // reads other cells.
+        let went = owner.iter().filter(|(id, _)| !self.owner.contains_key(*id));
+        let came = self.owner.iter().filter(|(id, _)| !owner.contains_key(*id));
+        let new: HashSet<Uid> = added.iter().copied().collect();
+        let stays = |uid: &Uid| self.at.contains_key(uid) && !new.contains(uid);
+        if went.chain(came).any(|(_, uid)| stays(uid)) {
+            change.kept = Kept::Changed;
+        }
         change.gone = gone;
         change.added = added;
         if old.as_slice() != self.lines.as_slice() {
