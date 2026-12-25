@@ -844,8 +844,8 @@ impl LogicState {
                         // the view: its channel or space answers for it.
                         return;
                     }
+                    self.send_to_ui(UiEvent::DocumentReady { document_id, role });
                 }
-                self.send_to_ui(UiEvent::DocumentReady { document_id, role });
                 // The other sessions learn this one is open, though its caret
                 // never moves (`ambre-spec-prose-schema.md` section 2).
                 self.announce(document_id);

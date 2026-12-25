@@ -22,6 +22,7 @@ impl TrameView {
             // scroll happens the same frame the strip path reads the refreshed
             // cache; otherwise plan_repaint promotes data_dirty to a Full repaint.
             TrameEvent::ViewportData { .. } => {
+                self.window = WindowRead::Current;
                 if let Some(follow) = self.state.on_viewport_data(te) {
                     self.pending_viewport.coalesce(follow);
                     self.viewport_changed = true;
@@ -185,11 +186,13 @@ impl TrameView {
                     self.owe_selection_stats();
                 }
                 if let Some(cmd) = self.state.range_viewport_cmd(range, version) {
+                    self.window = WindowRead::Stale;
                     self.pending_viewport.coalesce_cells(cmd);
                 }
             }
             TrameEvent::DataReset | TrameEvent::CondFormatsUpdated { .. } => {
                 self.needs_full = true;
+                self.window = WindowRead::Stale;
                 self.owe_selection_stats();
                 // Queued rather than sent here, so the one flush below carries
                 // it and re-offers it when the queue is full (`BUS-024`). A

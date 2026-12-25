@@ -94,7 +94,7 @@ pub(crate) use queue::SendError;
 use queue::ViewportQueue;
 use state::BLINK_PERIOD;
 pub(crate) use state::ScrollOutcome;
-use state::{EditMode, EditSeed};
+use state::{EditMode, EditSeed, WindowRead};
 pub use state::{PendingCommit, TrameView};
 #[cfg(target_arch = "wasm32")]
 pub use wiring::TrameSignals;

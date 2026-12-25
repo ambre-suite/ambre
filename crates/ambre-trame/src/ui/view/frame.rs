@@ -25,6 +25,7 @@ impl TrameView {
         self.seed = None;
         self.edit_dirty = false;
         self.initial_viewport_sent = false;
+        self.window = WindowRead::Stale;
         self.stats_owed = false;
         self.pending_viewport = ViewportQueue::default();
         self.needs_full = true;
@@ -36,6 +37,11 @@ impl TrameView {
         // Retract any floating-toolbar anchor from the previous document.
         self.last_anchor = None;
         self.anchor.publish(None);
+    }
+
+    /// Whether the grid shows the content of its document (`CHROME-673`).
+    pub fn shows_content(&self) -> bool {
+        self.window == WindowRead::Current
     }
 
     /// The Logic thread now holds the document: the shell sent its open. A

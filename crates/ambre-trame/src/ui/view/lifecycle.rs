@@ -132,6 +132,7 @@ impl TrameView {
             text_pass: TextPass::WithText,
             draw_stats: DrawStats::default(),
             initial_viewport_sent: false,
+            window: WindowRead::Stale,
             stats_owed: false,
             pending_viewport: ViewportQueue::default(),
             fatal: false,

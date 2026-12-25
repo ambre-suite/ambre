@@ -7,6 +7,7 @@
 // ============================================================================
 
 use super::*;
+use crate::input_gate::{InputGate, Typed};
 use ambre_core::{CanvasCss, Px, View};
 use ambre_core::{FracMs, Instant, PageLoad, TimeSpan};
 
@@ -171,6 +172,8 @@ pub struct FrameHost {
     pub(super) claim: ClipClaim,
     /// The pastes whose clipboard read is under way (`UI-THREAD-083`).
     held_pastes: super::paste::HeldPastes,
+    /// What the view takes while its document opens (`CHROME-675`).
+    gate: InputGate,
     /// Where a paste that inserted nothing says why.
     notices: ambre_canvas::NoticePublisher,
     /// Clipboard reads the Paste button hands over, already decoded by the shell.
@@ -251,6 +254,7 @@ impl FrameHost {
             copy_answer: super::pipe::CopyAnswer::Kept,
             claim: ClipClaim::default(),
             held_pastes: super::paste::HeldPastes::default(),
+            gate: InputGate::default(),
             notices: pastes.notices,
             paste_rx: pastes.from_button,
             to_logic,
@@ -326,6 +330,9 @@ impl FrameHost {
     /// Forward an input event to the view. Answers `Consumed::Yes` when the
     /// caller should `preventDefault()` on the originating DOM event.
     pub fn handle_input(&mut self, ev: &InputEvent) -> Consumed {
+        if let Some(consumed) = self.gate.stop(ev) {
+            return consumed;
+        }
         super::paste::settle_before(self, ev);
         // A cell beside the content canvas that holds the text pipe takes
         // what the pipe hears (`CANVAS-076`).
@@ -418,6 +425,9 @@ impl FrameHost {
     /// Service a `paste` event with the shared clipboard transport blob.
     /// `source` says whether the clipboard still holds this tab's ownership token.
     pub fn paste_clipboard(&mut self, blob: ambre_bus::ClipboardBlob, source: PasteSource) {
+        if self.gate.is_closed() {
+            return;
+        }
         match self.cells.typist() {
             Some(cell) => cell.borrow_mut().paste_clipboard(blob, source),
             None => self.view.paste_clipboard(blob, source),
@@ -454,6 +464,33 @@ impl FrameHost {
     /// captures although the view did not consume the press.
     pub fn drags_text(&self) -> bool {
         self.view.drags_text()
+    }
+
+    /// The document of the view opens: stop every input (`CHROME-675`).
+    pub(super) fn close_input(&mut self, typed: Typed) {
+        self.gate.close(typed);
+    }
+
+    /// Let the input through once the view shows its document, first what a
+    /// new document held (`CHROME-676`). Answers whether it does. The page
+    /// of a dead thread shows its own message, so it waits for nothing.
+    pub(super) fn open_input(&mut self) -> bool {
+        if !self.view.shows_content() && fatal_message().is_none() {
+            return false;
+        }
+        for ev in self.gate.open() {
+            let _ = self.view.handle_input(&ev);
+        }
+        true
+    }
+
+    /// The open failed: say so if letters were typed for it (`CHROME-677`).
+    pub(super) fn drop_input(&mut self) {
+        if self.gate.give_up() {
+            self.notices.publish(ambre_chrome::commands::tr!(
+                "What you typed while the document opened was not kept."
+            ));
+        }
     }
 
     /// Switch the active document on the live view, keeping the GPU surface.

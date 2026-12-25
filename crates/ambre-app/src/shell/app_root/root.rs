@@ -154,6 +154,15 @@ pub(crate) fn AppRoot() -> impl IntoView {
         )
     };
 
+    // The loading screen rises in the turn the address changes, before the
+    // route poll binds the engine to it (`CHROME-672`).
+    let loads = move || {
+        let routed = route::parse(&location.pathname.get()).document();
+        chrome_status
+            .get()
+            .loads(routed.map(|(_, id)| id), current_doc.get())
+    };
+
     // Theme toggle drives only the button glyph; `theme_ctl` (canvas) and the
     // document `data-theme` (CSS custom properties) are the real switches.
     let theme_sig = RwSignal::new(theme_ctl.get());
@@ -1346,9 +1355,9 @@ pub(crate) fn AppRoot() -> impl IntoView {
 
         // Document-loading overlay (`-chrome.md` 2.G): covers the canvas while a
         // freshly opened document hydrates (snapshot fetch + decrypt), dismissed
-        // on `UiEvent::DocumentReady`. Reuses the boot loader's spinner visual.
+        // once its view shows it (`CHROME-673`). Reuses the boot loader's spinner visual.
         // Never shown on the landing route -- `hydrating` is cleared there.
-        <Show when=move || chrome_status.get().hydrating == Hydration::Hydrating>
+        <Show when=loads>
             <div class="ambre-doc-loading">
                 <div class="spinner"></div>
                 <p>{ambre_chrome::commands::tr!("Loading...")}</p>

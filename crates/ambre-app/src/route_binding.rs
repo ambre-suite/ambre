@@ -13,7 +13,9 @@ use ambre_core::id::{Document, Id};
 use ambre_logic::app::LogicCommand;
 use leptos::prelude::*;
 
+use crate::creating;
 use crate::host::DocSwitcher;
+use crate::input_gate::Typed;
 use crate::kept::{KeptInviters, KeptPins, OpenPin};
 use crate::outbox::ShellOutbox;
 use crate::route::{self, Route};
@@ -34,6 +36,8 @@ pub(crate) struct RouteBinding {
     owed: Vec<LogicCommand>,
     chrome_status: RwSignal<ChromeStatus>,
     prev: Option<Route>,
+    /// Whether the input gate of the view waits for its content.
+    gated: bool,
 }
 
 impl RouteBinding {
@@ -55,6 +59,7 @@ impl RouteBinding {
             owed: Vec::new(),
             chrome_status,
             prev: None,
+            gated: false,
         }
     }
 
@@ -93,6 +98,14 @@ impl RouteBinding {
         let cur_route = route::current();
         let cur_doc = cur_route.doc();
         if let Some(step) = route::step(self.prev.as_ref(), &cur_route) {
+            // The page takes no input until the new document shows, from
+            // before the wait below: no letter reaches the one that leaves.
+            if step.open.is_some() || step.close.is_some() {
+                let typed = step.open.map_or(Typed::Dropped, |(doc_type, id)| {
+                    creating::typed_into(doc_type, id)
+                });
+                self.close_gate(typed);
+            }
             // The open waits for the pins the local store kept, so it checks
             // the kept one (`SYNC-240`). The step runs again next frame.
             let pin = match step.open {
@@ -161,6 +174,39 @@ impl RouteBinding {
             self.raf.set_cover(route::cover(&cur_route));
             self.prev = Some(cur_route);
         }
+        if cur_doc.is_some() {
+            self.settle();
+        }
         cur_doc
+    }
+
+    /// Close the input gate of the view, once per open.
+    fn close_gate(&mut self, typed: Typed) {
+        if self.gated {
+            return;
+        }
+        if let Some(sw) = self.switcher.borrow().as_ref() {
+            sw.close_input(typed);
+            self.gated = true;
+        }
+    }
+
+    /// Lower the loading screen once the content landed and the view shows
+    /// it (`CHROME-673`). An open that failed drops the letters it held.
+    fn settle(&mut self) {
+        let hydrating = self.chrome_status.get_untracked().hydrating;
+        if !self.gated || hydrating == Hydration::Hydrating {
+            return;
+        }
+        if let Some(sw) = self.switcher.borrow().as_ref() {
+            if sw.open_input() {
+                self.gated = false;
+            } else if hydrating == Hydration::Idle {
+                sw.drop_input();
+            }
+        }
+        if !self.gated && hydrating == Hydration::Settling {
+            self.chrome_status.update(|s| s.hydrating = Hydration::Idle);
+        }
     }
 }

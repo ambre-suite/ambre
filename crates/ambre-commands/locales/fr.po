@@ -6454,6 +6454,10 @@ msgstr "ce nom ne peut pas servir : une formule ne le lirait pas"
 msgid "The browser blocked the presenter view. Allow pop-ups for this site, then press S."
 msgstr "Le navigateur a bloqué la vue présentateur. Autorisez les fenêtres surgissantes pour ce site, puis appuyez sur S."
 
+#: crates/ambre-app/src/host/frame.rs
+msgid "What you typed while the document opened was not kept."
+msgstr "Ce que vous avez tapé pendant l'ouverture du document n'a pas été gardé."
+
 #: crates/ambre-app/src/host/paste.rs
 msgid "The browser gave no access to the clipboard, so nothing was pasted."
 msgstr "Le navigateur n'a pas donné accès au presse-papiers, rien n'a été collé."

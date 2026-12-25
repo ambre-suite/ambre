@@ -684,14 +684,19 @@ impl Switchboard {
                     effects.push(Effect::Send(list_members(*document_id)));
                 }
             }
-            // Initial hydration finished: dismiss the loading overlay. Guarded
+            // Initial hydration finished: the loading overlay may leave. Guarded
             // on the active document so a late ready for a doc we already left
             // does not clear the new doc's overlay. The open walked the log,
             // so the list is read again: the header then shows the name that
             // walk admits (`CHROME-363`).
             UiEvent::DocumentReady { document_id, .. } if shown.current == Some(*document_id) => {
                 effects.push(Effect::Status(ChromeStatus {
-                    hydrating: Hydration::Idle,
+                    hydrating: match shown.status.hydrating {
+                        // The view shows what landed, and the route poll
+                        // then lowers the screen (`CHROME-673`).
+                        Hydration::Hydrating => Hydration::Settling,
+                        shown => shown,
+                    },
                     ..shown.status
                 }));
                 effects.push(Effect::Send(list_documents()));

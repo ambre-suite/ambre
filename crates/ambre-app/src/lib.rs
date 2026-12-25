@@ -137,6 +137,9 @@ mod home;
 /// The frame driver: the closed registry of views and the host that runs one.
 #[cfg(target_arch = "wasm32")]
 mod host;
+/// What the page takes of the keyboard while a document opens.
+#[cfg(any(target_arch = "wasm32", test))]
+mod input_gate;
 /// The inviters earlier opens proved, which the route sends ahead of an open.
 #[cfg(any(target_arch = "wasm32", test))]
 mod kept;
