@@ -46,6 +46,8 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-158` | `FRAME` | An open session MUST NOT write to the document before it is committed. | this spec section 3 | `ambre_trame::ui::view::view_tests::an_open_session_writes_nothing_and_holds_the_grid` -- typing, a composition and the buffer keys send no write | none | verified |
 | `TRAME-UI-159` | `FRAME` | While a session is open in Edit mode, a key that edits the buffer MUST NOT move the grid selection. | this spec section 4; `research/ambre-trame-choices-study.md` section 4 | `ambre_trame::ui::view::view_tests::an_open_session_writes_nothing_and_holds_the_grid` -- after `F2`, the arrows, `Home`, `End`, the deletes, `Shift` and `Ctrl+A` leave the active cell and the selection put, and send no move | none | verified |
 | `TRAME-UI-214` | `POST` | A session opened by a typed character that is no `=` MUST commit and move on a bare arrow. A session opened another way MUST move the caret on it, and `F2` MUST toggle the two. | this spec section 4; `research/ambre-trame-choices-study.md` section 4 | `ambre_trame::ui::view::view_tests::an_arrow_commits_after_a_typed_entry_and_moves_the_caret_after_f2` -- a typed entry, `F2` both ways, a session opened on `F2`, a typed formula | none | verified |
+| `TRAME-UI-255` | `POST` | While a formula is open in a cell, `F4` MUST turn the reference the caret touches to the next of `$A$1`, `A$1`, `$A1` and `A1`. | this spec section 4; `features/ambre-spec-trame-formula-engine.md section 4` | `ambre_trame::ui::view::view_tests::f4_turns_the_reference_at_the_caret_of_the_editor`; `ambre_xlsx::formula::tests::f4_turns_the_reference_under_the_caret_through_the_four_forms`; `::f4_turns_each_reference_of_a_sweep_alike_and_keeps_it_swept`; `::f4_leaves_what_is_no_reference`; `ambre_canvas::editor::tests::a_rewrite_sets_the_text_and_the_selection`; `ambre_belt::trame_grid::tests::f4_anchors_a_reference_and_a_copy_holds_it` | none | verified |
+| `TRAME-UI-256` | `POST` | `F4` in the formula bar MUST turn the reference its caret touches as it does in the cell, with the caret left after the reference. | this spec section 4; `TRAME-UI-255` | `ambre_belt::trame_grid::tests::f4_anchors_a_reference_and_a_copy_holds_it` -- two presses in the bar, the caret read after each, then the commit | none | verified |
 | `TRAME-UI-056` | `FRAME` | A composition in progress MUST NOT reach the document before it ends. | this spec section 4 | `ambre_trame::ui::view::view_tests::an_open_session_writes_nothing_and_holds_the_grid` -- a composition update and its end send no write | none | verified |
 
 ### 1.3 Commit the edit
@@ -160,7 +162,7 @@ status values are normative in `ambre-spec-template.md`.
   them reads **none exists**.
 * **Boundary.** none: the draft lives on the UI thread, where `UI-THREAD-004` bans a network,
   crypto or persistence path. The committed text reaches the relay sealed (`ZK-001`).
-* **Verification.** 63 `verified`, 8 `unimplemented`. What holds is the commit path into the
+* **Verification.** 65 `verified`, 8 `unimplemented`. What holds is the commit path into the
   document, and where it lands once a peer moves or deletes the lines under it. A native test drives
   `TrameView` key by key, through the commit, the cancel, the fill and the formula bar. The
   validation gate holds through a write, a commit and a merged delta. Three unbuilt rows are the
@@ -383,12 +385,21 @@ session is open. The two undo chords are read before that split and reach the do
 | `Up`, `Down`, in Edit mode | move the caret between the cell's lines, and never move to another cell |
 | `Left`, `Right`, in Edit mode, `Home`, `End` | move the caret; `Shift` extends the text selection on either axis |
 | `F2` | turns Enter mode into Edit mode and back |
+| `F4` | turns the reference at the caret through its four `$` forms (`TRAME-UI-255`) |
 | `Backspace`, `Delete`, a printable character | edit the buffer |
 | `Ctrl+A` | selects the whole buffer, never the grid |
 
 The four committing chords take effect just after the paint flush, because the buffer is only final
 there (`TRAME-UI-051`). A text or an editing key typed before that flush waits behind the commit, and
 reaches the next cell (`TRAME-UI-183`).
+
+**`F4` in a formula.** The caret touches a reference from its sheet qualifier to its last digit. In
+`A1:B2` it touches one corner, so each corner takes its own `$`. A swept selection turns every
+reference it touches to one form, the one after the form of the first, and stays over them. A line
+alone, as in `A:C`, has two forms.
+
+A text that is no formula, and a caret on no reference, keep
+the text. Neither Chrome nor Firefox binds `F4` alone, and the bar claims the key before the page.
 
 **A command of the chrome.** The palette and the creation bar hand a view command to the grid, such
 as the function that opens the editor on `=`. The grid runs it at its next frame or before its next

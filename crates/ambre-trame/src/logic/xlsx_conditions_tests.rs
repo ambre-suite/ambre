@@ -37,8 +37,7 @@ fn an_operand_maps_onto_a_literal_or_a_formula() {
         first: first.to_owned(),
         second: String::new(),
     };
-    let anchored = std::cell::Cell::new(Outcome::Carried);
-    let kind = |test: &Condition| format!("{:?}", trame_kind(test, at("A1"), at("A1"), &anchored));
+    let kind = |test: &Condition| format!("{:?}", trame_kind(test, at("A1"), at("A1")));
     let some = |kind: CondFormatKind| format!("{:?}", Some(kind));
     assert_eq!(
         kind(&compare(" 5 ")),
@@ -50,28 +49,21 @@ fn an_operand_maps_onto_a_literal_or_a_formula() {
     );
     assert_eq!(
         kind(&compare("$B$1")),
-        some(CondFormatKind::Equal("=B1".into()))
-    );
-    assert_eq!(
-        anchored.get(),
-        Outcome::Approximated,
-        "the anchor of $B$1 is dropped and said"
+        some(CondFormatKind::Equal("=$B$1".into()))
     );
     assert_eq!(kind(&compare("[1]S!A1")), "None", "another workbook");
 }
 
 /// A formula written for the first range moves to each later range, its
-/// anchored parts with it: Trame has no anchor, as for a cell.
+/// relative parts with it and its anchored parts in place (`TRAME-IO-124`).
 #[test]
 fn a_formula_moves_to_each_range() {
     let test = Condition::Expression("A1>$B$1".into());
-    let anchored = std::cell::Cell::new(Outcome::Carried);
-    let moved = trame_kind(&test, at("C3"), at("E4"), &anchored);
+    let moved = trame_kind(&test, at("C3"), at("E4"));
     let Some(CondFormatKind::Formula(text)) = moved else {
         panic!("a formula: {moved:?}");
     };
-    assert_eq!(text.as_str(), "=C2>B1");
-    assert_eq!(anchored.get(), Outcome::Approximated);
+    assert_eq!(text.as_str(), "=C2>$B$1");
 }
 
 /// A literal leaves as Excel's literal, quotes doubled. A text test on a

@@ -2,14 +2,14 @@
 //! Trame's, as a user types it.
 //!
 //! The two agree on most of the grammar. Both read A1 references,
-//! `Sheet!A1` and `'My Sheet'!A1`, and whole lines `A:C` and `2:5`. Both read
-//! strings, numbers, booleans, function calls and the operators. They differ in six places, and the
-//! translation holds each one:
+//! `Sheet!A1` and `'My Sheet'!A1`, whole lines `A:C` and `2:5`, and the `$`
+//! anchors of each. Both read strings, numbers, booleans, function calls and
+//! the operators. They differ in five places, and the translation holds each
+//! one:
 //!
 //! | Excel | Trame | Translation |
 //! |---|---|---|
 //! | no leading `=` | a leading `=` | added on import, removed on export |
-//! | `$A$1`, an anchored reference | no anchor | dropped on import, reported |
 //! | `_xlfn.IFS(`, a function newer than 2007 | `IFS(` | prefix removed on import, added on export |
 //! | `#NULL!`, `#NAME?`, `#SPILL!`, `#CALC!`, `#GETTING_DATA` | none | the formula stays Excel's |
 //! | `{1,2}`, `Table[Col]`, `[1]Sheet!A1`, `Sheet1:Sheet3!A1`, `A1 B1`, `(A1,B1)`, `10%`, `A1#`, `@A1` | none | the formula stays Excel's |
@@ -31,9 +31,9 @@ mod tokens;
 
 pub(crate) use functions::{FUTURE_FUNCTIONS, WORKSHEET_FUNCTIONS};
 pub(crate) use reference::reference_parts;
-pub use reference::shift;
 #[cfg(feature = "codec")]
 pub(crate) use reference::{RefPart, parse_cell, parse_col, parse_row};
+pub use reference::{cycle_anchors, shift};
 pub use text::{AmbreFormula, ExcelFormula, Formula, FormulaError};
 pub(crate) use tokens::{Kind, Token, tokenize};
 

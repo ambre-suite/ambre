@@ -169,6 +169,17 @@ impl TrameView {
                         self.edit_mode = self.edit_mode.toggled();
                         Consumed::Yes
                     }
+                    // F4 turns the reference under the caret to its next
+                    // anchored form (`TRAME-UI-255`).
+                    Key::F(ambre_commands::FunctionKey::F4)
+                        if *mods == ambre_commands::ModifierKeys::NONE =>
+                    {
+                        if let Some(ed) = self.editor.as_mut() {
+                            ed.rewrite(ambre_xlsx::formula::cycle_anchors);
+                        }
+                        self.reset_blink();
+                        Consumed::Yes
+                    }
                     // Alt+Enter inserts a newline (multi-line cell); a bare Enter
                     // commits and moves down (spreadsheet convention).
                     Key::Enter if mods.contains(ambre_commands::ModifierKeys::ALT) => {

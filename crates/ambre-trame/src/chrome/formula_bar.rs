@@ -5,10 +5,28 @@
 // clipboard are handled natively by the input element.
 // ============================================================================
 
+use ambre_core::index::{Pos, Span};
+use ambre_core::text_offset::{
+    Byte, Utf16, byte_to_char, char_to_byte, char_to_utf16, utf16_to_char,
+};
 use leptos::html;
 use leptos::prelude::*;
 
 use crate::render::{CommitDirection, FormulaAction};
+
+/// Turn the reference under the caret of `input` to its next anchored form
+/// (`TRAME-UI-256`), and give the new text. `None` when the caret is on none.
+fn turn_reference(input: &web_sys::HtmlInputElement) -> Option<String> {
+    let text = input.value();
+    let byte = |unit: u32| char_to_byte(&text, utf16_to_char(&text, Pos::<Utf16>::new(unit)));
+    let start = byte(input.selection_start().ok().flatten()?);
+    let end = byte(input.selection_end().ok().flatten()?);
+    let (turned, at) = ambre_xlsx::formula::cycle_anchors(&text, Span::new(start, end))?;
+    let unit = |at: Pos<Byte>| char_to_utf16(&turned, byte_to_char(&turned, at)).get();
+    input.set_value(&turned);
+    let _ = input.set_selection_range(unit(at.start), unit(at.end));
+    Some(turned)
+}
 
 /// The formula bar component. A name box shows the selection's reference,
 /// such as `"B2:D5"`, or `"B2"` for a lone cell (`TRAME-UI-091`). An HTML
@@ -82,6 +100,14 @@ pub fn FormulaBar(
         "Escape" => {
             ev.prevent_default();
             on_action.run(FormulaAction::Cancel);
+        }
+        "F4" if !(ev.ctrl_key() || ev.meta_key() || ev.alt_key() || ev.shift_key()) => {
+            ev.prevent_default();
+            if let Some(input) = input_ref.get()
+                && let Some(text) = turn_reference(&input)
+            {
+                content.set(text);
+            }
         }
         _ => {}
     };

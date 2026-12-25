@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::logic::formula::ACTIVE_SHEET;
+use crate::logic::formula::render::render;
 use crate::logic::formula::types::{BinOpKind, Expr};
 use crate::logic::formula::{CellRef, CellValue, FormulaError, ParseError, SheetQualifier};
 use crate::{Col, Row};
@@ -278,6 +279,7 @@ fn sheet_qualified_resolves_index() {
             sheet: S2,
             row: ROW_0,
             col: COL_0,
+            ..
         }) => {}
         other => panic!("expected sheet-2 cell, got {other:?}"),
     }
@@ -290,6 +292,7 @@ fn quoted_sheet_name_with_space() {
             sheet: S5,
             row: ROW_1,
             col: COL_1,
+            ..
         }) => {}
         other => panic!("expected sheet-5 cell, got {other:?}"),
     }
@@ -315,6 +318,7 @@ fn id_qualified_cell_resolves_index() {
             sheet: S2,
             row: ROW_0,
             col: COL_0,
+            ..
         }) => {}
         other => panic!("expected sheet-2 cell, got {other:?}"),
     }
@@ -349,6 +353,7 @@ fn unqualified_ref_takes_default_sheet() {
             sheet: S3,
             row: ROW_0,
             col: COL_0,
+            ..
         }) => {}
         other => panic!("expected default-sheet cell, got {other:?}"),
     }
@@ -388,7 +393,8 @@ fn named_cell_in_arithmetic() {
                 Expr::CellRef(CellRef {
                     sheet: S0,
                     row: ROW_4,
-                    col: COL_0
+                    col: COL_0,
+                    ..
                 })
             ));
         }
@@ -576,4 +582,50 @@ fn the_worst_admitted_formula_fits_a_small_stack() {
         })
         .expect("thread spawns");
     assert!(run.join().is_ok());
+}
+
+// -----------------------------------------------------------------------------
+// Anchors
+// -----------------------------------------------------------------------------
+
+/// Every form of an anchored reference reads, and writes back the text it was
+/// read from (`TRAME-370`).
+#[test]
+fn each_anchored_form_writes_back_as_typed() {
+    for text in [
+        "$A$1",
+        "$A1",
+        "A$1",
+        "$A$1:B2",
+        "A1:$B$2",
+        "$A1:B$2",
+        "$A:$A",
+        "$A:B",
+        "$1:$1",
+        "2:$5",
+        "Sheet2!$A$1",
+        "'My Sheet'!$A1:B$2",
+        "#s2!A$1",
+        "SUM($A$1:A9)*$B$1",
+    ] {
+        assert_eq!(render(&parse(text)), text);
+    }
+}
+
+/// An anchor belongs to its corner: it follows the corner when the range is
+/// written from its top left (`TRAME-368`).
+#[test]
+fn an_anchor_follows_its_corner_when_a_range_is_put_in_order() {
+    assert_eq!(render(&parse("$B$2:A1")), "A1:$B$2");
+    assert_eq!(render(&parse("A$2:$B1")), "A1:$B$2");
+    assert_eq!(render(&parse("$C:A")), "A:$C");
+    assert_eq!(render(&parse("$5:2")), "2:$5");
+}
+
+/// A `$` with no axis behind it is no reference.
+#[test]
+fn a_stray_anchor_does_not_read() {
+    for text in ["$", "$$A1", "A$", "A1$", "$1", "$SUM(A1)", "A$$1", "$A$"] {
+        assert!(parse_formula(text).is_err(), "{text}");
+    }
 }

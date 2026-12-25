@@ -3,20 +3,17 @@
 use ambre_core::Validated;
 
 use crate::formula::functions::SHARED_ERRORS;
-use crate::formula::reference::Anchors;
 use crate::formula::{
     AmbreFormula, FUTURE_FUNCTIONS, Kind, Token, WORKSHEET_FUNCTIONS, reference_parts, tokenize,
 };
-use crate::report::{Outcome, Report, XlsxConstruct};
 
 /// The Trame text of the Excel formula `excel`, or `None` when Trame's
 /// dialect cannot spell it.
-pub(super) fn excel_to_ambre(excel: &str, report: &mut Report) -> Option<Validated<AmbreFormula>> {
+pub(super) fn excel_to_ambre(excel: &str) -> Option<Validated<AmbreFormula>> {
     let tokens = tokenize(excel)?;
     let parts = reference_parts(&tokens);
     let mut out = String::with_capacity(excel.len() + 1);
     out.push('=');
-    let mut anchored = false;
     // One entry per open parenthesis: whether it opens a function call.
     let mut calls: Vec<Call> = Vec::new();
     let significant = |i: usize, step: isize| -> Option<&Token<'_>> {
@@ -31,8 +28,7 @@ pub(super) fn excel_to_ambre(excel: &str, report: &mut Report) -> Option<Validat
     };
     for (i, (token, part)) in tokens.iter().zip(parts.iter()).enumerate() {
         if let Some(part) = part {
-            anchored |= part.has_anchor();
-            part.write(&mut out, Anchors::Dropped);
+            part.write(&mut out);
             continue;
         }
         match token.kind {
@@ -108,11 +104,7 @@ pub(super) fn excel_to_ambre(excel: &str, report: &mut Report) -> Option<Validat
     if !calls.is_empty() {
         return None;
     }
-    let formula = Validated::<AmbreFormula>::parse(out).ok()?;
-    if anchored {
-        report.record(XlsxConstruct::AbsoluteReference, Outcome::Approximated);
-    }
-    Some(formula)
+    Validated::<AmbreFormula>::parse(out).ok()
 }
 
 /// What an open parenthesis opens.

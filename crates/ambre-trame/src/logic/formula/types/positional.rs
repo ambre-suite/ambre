@@ -41,6 +41,52 @@ impl Numbered for EngineSheet {
 /// The active sheet, always index 0.
 pub const ACTIVE_SHEET: Pos<EngineSheet> = Pos::ZERO;
 
+/// Whether a copy and a fill move one axis of a reference (`TRAME-367`). An
+/// anchor changes nothing else: an insert, a delete and a sort carry an
+/// anchored reference as they carry a relative one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
+pub enum Anchor {
+    /// The axis moves with the formula, `A1`.
+    #[default]
+    Relative,
+    /// The axis stays, `$A$1`.
+    Absolute,
+}
+
+impl Anchor {
+    /// The sign in front of the axis in a formula text.
+    pub(crate) const fn sign(self) -> &'static str {
+        match self {
+            Self::Relative => "",
+            Self::Absolute => "$",
+        }
+    }
+}
+
+/// The anchors of the two axes of one corner of a reference.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default)]
+pub struct Anchors {
+    pub row: Anchor,
+    pub col: Anchor,
+}
+
+impl Anchors {
+    /// The anchors of a reference with no `$`.
+    pub const NONE: Self = Self {
+        row: Anchor::Relative,
+        col: Anchor::Relative,
+    };
+}
+
+/// One end of a range on one axis: its position and its anchor.
+type End<L> = (Pos<L>, Anchor);
+
+/// Two ends in the order of their positions. Each keeps its own anchor, as
+/// Excel keeps it when it turns `$B$2:A1` into `A1:$B$2`.
+fn ordered<L: Axis>(a: End<L>, b: End<L>) -> (End<L>, End<L>) {
+    if a.0 <= b.0 { (a, b) } else { (b, a) }
+}
+
 /// Identifies a cell by its sheet plus zero-based row and column index.
 ///
 /// `sheet` is a local sheet index ([`Pos<EngineSheet>`]) interned by the engine for the
@@ -53,6 +99,7 @@ pub struct CellRef {
     pub sheet: Pos<EngineSheet>,
     pub row: Pos<Row>,
     pub col: Pos<Col>,
+    pub anchors: Anchors,
 }
 
 impl CellRef {
@@ -62,6 +109,7 @@ impl CellRef {
             sheet: ACTIVE_SHEET,
             row,
             col,
+            anchors: Anchors::NONE,
         }
     }
 
@@ -72,7 +120,12 @@ impl CellRef {
 
     /// Cell on an explicit sheet index.
     pub const fn with_sheet(sheet: Pos<EngineSheet>, row: Pos<Row>, col: Pos<Col>) -> Self {
-        Self { sheet, row, col }
+        Self {
+            sheet,
+            row,
+            col,
+            anchors: Anchors::NONE,
+        }
     }
 
     /// The grid position of the cell, its sheet left out.
@@ -107,9 +160,49 @@ pub struct RangeDep {
     pub row_end: Pos<Row>,
     pub col_start: Pos<Col>,
     pub col_end: Pos<Col>,
+    /// The anchors of the top-left corner.
+    pub start_anchors: Anchors,
+    /// The anchors of the bottom-right corner.
+    pub end_anchors: Anchors,
 }
 
 impl RangeDep {
+    /// The rectangle two corners span, in either order, on the sheet of the
+    /// first. Each axis of each corner keeps its anchor.
+    pub fn between(a: CellRef, b: CellRef) -> Self {
+        let (top, bottom) = ordered((a.row, a.anchors.row), (b.row, b.anchors.row));
+        let (left, right) = ordered((a.col, a.anchors.col), (b.col, b.anchors.col));
+        Self {
+            sheet: a.sheet,
+            row_start: top.0,
+            row_end: bottom.0,
+            col_start: left.0,
+            col_end: right.0,
+            start_anchors: Anchors {
+                row: top.1,
+                col: left.1,
+            },
+            end_anchors: Anchors {
+                row: bottom.1,
+                col: right.1,
+            },
+        }
+    }
+
+    /// The two corners, top-left first.
+    pub fn corners(&self) -> (CellRef, CellRef) {
+        let corner = |row, col, anchors| CellRef {
+            sheet: self.sheet,
+            row,
+            col,
+            anchors,
+        };
+        (
+            corner(self.row_start, self.col_start, self.start_anchors),
+            corner(self.row_end, self.col_end, self.end_anchors),
+        )
+    }
+
     /// Range on the default sheet (index 0). Used by single-sheet call sites.
     pub fn new(
         row_start: Pos<Row>,
@@ -117,13 +210,7 @@ impl RangeDep {
         col_start: Pos<Col>,
         col_end: Pos<Col>,
     ) -> Self {
-        Self {
-            sheet: ACTIVE_SHEET,
-            row_start,
-            row_end,
-            col_start,
-            col_end,
-        }
+        Self::with_sheet(ACTIVE_SHEET, row_start, row_end, col_start, col_end)
     }
 
     /// Range on an explicit sheet index.
@@ -140,6 +227,8 @@ impl RangeDep {
             row_end,
             col_start,
             col_end,
+            start_anchors: Anchors::NONE,
+            end_anchors: Anchors::NONE,
         }
     }
 
@@ -169,28 +258,32 @@ pub struct AxisSpan {
     pub sheet: Pos<EngineSheet>,
     /// The lines the range takes whole.
     pub lines: SpanLines,
+    /// The anchor of the first line.
+    pub first_anchor: Anchor,
+    /// The anchor of the last line.
+    pub last_anchor: Anchor,
 }
 
 impl AxisSpan {
     /// The rows between `a` and `b` on the default sheet, in either order.
-    pub fn rows(a: Pos<Row>, b: Pos<Row>) -> Self {
+    pub fn rows(a: End<Row>, b: End<Row>) -> Self {
+        let ((first, first_anchor), (last, last_anchor)) = ordered(a, b);
         Self {
             sheet: ACTIVE_SHEET,
-            lines: SpanLines::Rows {
-                first: a.min(b),
-                last: a.max(b),
-            },
+            lines: SpanLines::Rows { first, last },
+            first_anchor,
+            last_anchor,
         }
     }
 
     /// The columns between `a` and `b` on the default sheet, in either order.
-    pub fn cols(a: Pos<Col>, b: Pos<Col>) -> Self {
+    pub fn cols(a: End<Col>, b: End<Col>) -> Self {
+        let ((first, first_anchor), (last, last_anchor)) = ordered(a, b);
         Self {
             sheet: ACTIVE_SHEET,
-            lines: SpanLines::Cols {
-                first: a.min(b),
-                last: a.max(b),
-            },
+            lines: SpanLines::Cols { first, last },
+            first_anchor,
+            last_anchor,
         }
     }
 }

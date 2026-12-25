@@ -33,9 +33,9 @@ use ambre_core::crdt::CrdtName as _;
 
 pub(crate) use super::comment_keys::{ReplyKey, ThreadKey};
 use super::schema_steps::{
-    clip_v8, comments_v13, currency_v11, data_tools_v15, document_locale_v3, filter_views_v16,
-    frozen_v7, grouping_v10, hidden_lines_v5, hidden_sheets_v4, line_elements_v2, links_v14,
-    middle_base_v9, page_setup_v6, quote_prefix_v12,
+    absolute_references_v17, clip_v8, comments_v13, currency_v11, data_tools_v15,
+    document_locale_v3, filter_views_v16, frozen_v7, grouping_v10, hidden_lines_v5,
+    hidden_sheets_v4, line_elements_v2, links_v14, middle_base_v9, page_setup_v6, quote_prefix_v12,
 };
 
 /// Stable id of the implicit default sheet created by [`TrameState::new`].
@@ -423,7 +423,7 @@ impl SheetLine for Col {
 /// Raising it is not a decision about this constant. It is a layout change to a
 /// persisted record, and that obliges a `MIGRATIONS` row which carries an
 /// existing workbook across it (`SCHEMA-009`).
-pub const SCHEMA_VERSION: Version<Schema> = Version::new(16);
+pub const SCHEMA_VERSION: Version<Schema> = Version::new(17);
 
 /// Write the current version into a workbook's `meta` register.
 ///
@@ -552,6 +552,11 @@ pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[
         from: Version::new(15),
         to: Version::new(16),
         apply: filter_views_v16,
+    },
+    SchemaMigration {
+        from: Version::new(16),
+        to: Version::new(17),
+        apply: absolute_references_v17,
     },
 ];
 
