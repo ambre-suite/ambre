@@ -123,6 +123,8 @@ pub(crate) struct CommandPath {
     pub(crate) handler: AppHandler,
     pub(crate) current_doc: RwSignal<Option<Id<Document>>>,
     pub(crate) to_logic: crate::outbox::ShellOutbox,
+    /// The canvas, once it runs. Its formula bar goes before a command.
+    pub(crate) canvas: StoredValue<Option<crate::host::DocSwitcher>, LocalStorage>,
     pub(crate) clipboard_paste: ambre_bus::conduit::Sender<ClipboardPaste>,
     pub(crate) toasts: Toasts,
     /// The command palette, a shell overlay.
@@ -193,21 +195,22 @@ impl CommandPath {
     where
         AppCommand: Embed<C>,
     {
-        let Some(document_id) = self.current_doc.get_untracked() else {
-            return;
-        };
-        self.to_logic.send(LogicCommand::App {
-            document_id,
-            command: AppCommand::embed(command),
-        });
+        self.answer(AppCommand::embed(command));
     }
 
     /// Send the command the options dialog built: the export, embedded in
     /// the sum the Logic thread takes (`CHROME-453`).
+    ///
+    /// The grid reads the formula bar once per frame. A commit the bar asked
+    /// for just before goes first, or a tab switch would carry it to another
+    /// sheet (`trame-cell-editing`).
     pub(crate) fn answer(&self, command: AppCommand) {
         let Some(document_id) = self.current_doc.get_untracked() else {
             return;
         };
+        if let Some(canvas) = self.canvas.get_value() {
+            canvas.serve_formula_bar();
+        }
         self.to_logic.send(LogicCommand::App {
             document_id,
             command,
