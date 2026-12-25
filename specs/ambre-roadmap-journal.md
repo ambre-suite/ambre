@@ -1212,6 +1212,7 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | `[x]` A selected picture answers its keys | MVP | a press selects a picture and draws its handles, and no key acts on it: Delete leaves it, and no arrow resizes it. Done when Delete removes a selected picture, Escape cancels a handle drag, and a row binding each reads `verified` |
 | `[x]` A typed marker starts a list | MVP | a person types `- ` or `1. ` at the start of a paragraph and expects a list, as in Word and Google Docs, and the characters stay plain text. Done when `- ` starts a bulleted item and `1. ` a numbered one, one undo gives the typed characters back, and a row binding each reads `verified` |
 | `[x]` A copied picture pastes into another document | MVP | a person copies a picture in one document and pastes it in another, and the paste is refused: the address and the seal of a picture rest on the key of its document. Done when the pasted picture is stored under the key of the second document with its size, its alignment and its texts, the first document may be closed, and a row binding each reads `verified` |
+| `[x]` The format of a text is copied onto another | MVP | a writer who wants the look of one passage on another sets each property again. A command takes the format under the selection and lays it on the next one, once or until Escape, from the bar, the palette and a chord. One undo takes a lay back. Done when a row binding each reads `verified` |
 
 ### Murmure
 
