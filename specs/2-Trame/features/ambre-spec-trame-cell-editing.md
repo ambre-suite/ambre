@@ -62,6 +62,8 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-171` | `POST` | A commit by `Tab` MUST move the selection right. | this spec section 4 | `ambre_trame::ui::view::view_tests::enter_moves_down_and_tab_moves_right`; `ambre_belt::trame_grid::tests::a_typed_value_commits_with_enter_and_with_tab` -- in the browser, the live region names the cell to the right | none | verified |
 | `TRAME-UI-183` | `FRAME` | A text or a key typed after a committing chord MUST NOT reach the buffer that chord commits. | this spec section 4 | `ambre_trame::ui::view::view_tests::a_text_typed_before_the_commit_frame_reaches_the_next_cell`; `::a_grid_chord_pressed_before_the_commit_frame_follows_the_commit` -- `Ctrl+Home` and the other chords of the grid, after `Tab` and after `Enter`; `ambre_belt::trame_grid::tests::a_copied_range_pastes_with_its_formula_shifted` -- its setup types `21`, `Tab` and a formula in one burst | none | verified |
 | `TRAME-UI-276` | `POST` | While a cell is edited, the text input MUST follow its cell when a line above it changes size. | this spec section 4; `TRAME-UI-272` | `ambre_trame::ui::view::view_tests::the_input_pipe_follows_its_cell_when_a_row_above_grows` | none | verified |
+| `TRAME-UI-278` | `FRAME` | A text, a commit or a cancel of the formula bar MUST reach the cell the bar was on, whatever input of the grid comes before the frame that reads it. | this spec section 4, the formula bar; `TRAME-UI-169` | `ambre_trame::ui::view::view_tests::an_input_before_the_frame_follows_the_commit_of_the_bar` -- keys, a text and a press, after `Enter` and after `Tab`; `::an_input_before_the_frame_follows_the_cancel_of_the_bar`; `::a_press_before_the_frame_commits_the_text_of_the_bar`; `::a_text_of_the_bar_outlives_its_focus`; `::a_commit_of_the_bar_stays_in_its_document`; `ambre_trame::tests::chrome_ui::an_input_right_after_a_commit_of_the_bar_follows_it` -- wasm tier, the signals of the page, each action served once; `ambre_belt::trame_grid::tests::a_commit_of_the_bar_lands_with_no_frame_before_the_next_key` | none | verified |
+| `TRAME-UI-279` | `FRAME` | A commit of the formula bar MUST leave before a command of the chrome sent after it, a tab switch included. | this spec section 4, the formula bar; `TRAME-UI-278` | `ambre_belt::trame_grid::tests::a_commit_of_the_bar_lands_before_a_tab_switch` -- in the browser, the frames held from the typing to the switch, then both sheets read back | none | verified |
 | `TRAME-UI-253` | `FRAME` | A text typed right after a view command of the chrome MUST follow it, and the command MUST follow a waiting commit. | this spec section 4, a command of the chrome; `CHROME-255`; `TOILE-UI-395` | `ambre_trame::tests::chrome_ui::a_text_typed_right_after_insert_function_follows_the_sign` -- wasm tier, the function and the text with no frame between them; `ambre_trame::tests::chrome_ui::insert_function_lets_a_waiting_commit_land_first` -- wasm tier, the committed text lands, then the formula | none | verified |
 | `TRAME-UI-162` | `FRAME` | A commit MUST NOT write to any cell other than the one the session opened on. | this spec section 2; section 3 | `ambre_trame::logic::tests::group9::a_commit_lands_on_its_cell_after_a_peer_inserts_a_row_above`; `::a_peer_delete_of_the_row_or_column_closes_the_session_with_no_write` | none | verified |
 | `TRAME-UI-176` | `FAIL` | Given a sheet, row or column a peer deletes while a session is open on it, the session MUST close with no write and tell the user the cell is gone. | this spec section 2; `features/ambre-spec-trame-sheets.md` (`TRAME-075`) | `ambre_trame::logic::tests::group9::a_peer_delete_of_the_row_or_column_closes_the_session_with_no_write`; `::a_peer_delete_of_the_sheet_being_read_leaves_the_reader_on_another`; `::an_ended_session_writes_nothing`; `::a_commit_after_a_tab_switch_lands_on_the_session_sheet`; `ambre_trame::tests::chrome_ui::a_lost_edit_reaches_the_user` | none | verified |
@@ -163,7 +165,7 @@ status values are normative in `ambre-spec-template.md`.
   them reads **none exists**.
 * **Boundary.** none: the draft lives on the UI thread, where `UI-THREAD-004` bans a network,
   crypto or persistence path. The committed text reaches the relay sealed (`ZK-001`).
-* **Verification.** 66 `verified`, 8 `unimplemented`. What holds is the commit path into the
+* **Verification.** 68 `verified`, 8 `unimplemented`. What holds is the commit path into the
   document, and where it lands once a peer moves or deletes the lines under it. A native test drives
   `TrameView` key by key, through the commit, the cancel, the fill and the formula bar. The
   validation gate holds through a write, a commit and a merged delta. Three unbuilt rows are the
@@ -434,6 +436,12 @@ no formula bar, and the cell edits in place (`TRAME-UI-208`).
 | `Tab` in the bar | commits and moves right |
 | `Escape` in the bar | cancels, and the bar reverts to the cell's stored value |
 | while a session is open | the bar and the in-cell editor show one buffer (`TRAME-UI-055`) |
+
+The grid reads the bar at its next frame, or before its next input, whichever comes first. The text,
+the commit and the cancel of the bar then act on the cell it was on, and the input follows
+(`TRAME-UI-278`). A command of the chrome, such as a tab switch, has the bar served before it leaves
+(`TRAME-UI-279`). A text typed just before the focus left opens its session too. When the page shows
+another document, a commit the bar asked for goes to the document that leaves.
 
 **The look of the bar.** The bar takes 32 px, so one 13 px line keeps the padding of a chrome
 control (`TRAME-UI-200`). The name box takes 78 px. A 13 px monospace character advances about

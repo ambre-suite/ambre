@@ -257,6 +257,26 @@ impl TrameState {
         events
     }
 
+    /// Derive the masked cells again after a local write, and return a notice
+    /// for each cell the write masked, never for one masked before
+    /// (`TRAME-138`).
+    pub(super) fn new_merge_conflicts(&mut self) -> Vec<TrameEvent> {
+        if self.covered.is_empty() {
+            return Vec::new();
+        }
+        let before = std::mem::take(&mut self.masked_cells);
+        let mut events = self.rebuild_merges();
+        events.retain(|event| match event {
+            TrameEvent::MergeConflictDetected {
+                covered_row,
+                covered_col,
+                ..
+            } => !before.contains(&CellPos::new(*covered_row, *covered_col)),
+            _ => true,
+        });
+        events
+    }
+
     /// The merge rectangles of `sheet_id` that survive overlap resolution, in
     /// placement order, in grid positions. The walk
     /// takes entries in ascending master-key order and skips any rectangle

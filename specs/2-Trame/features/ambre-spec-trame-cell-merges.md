@@ -18,7 +18,7 @@ eight kinds and the status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `TRAME-125` | `INV` | Every merge MUST designate the top-left cell of its rectangle as the master. | `ambre-spec-trame-schema.md` section 3 | `ambre_trame::logic::tests::group2::merge_marks_master_span_and_blanks_covered` | none | verified |
 | `TRAME-128` | `INV` | Every merge MUST span at least two cells. | this spec section 4 | `ambre_trame::logic::tests::group3::merge_selection_single_cell_is_noop` -- the local path; `ambre_trame::logic::tests::group11::a_one_cell_merge_from_a_peer_is_no_merge` -- an entry of one cell from a peer draws and masks nothing | none | verified |
-| `TRAME-020` | `INV` | A merge-masked cell MUST NOT participate in any computation, on any sheet, whichever tab is active. | this spec section 4 | `ambre_trame::logic::tests::group3::masked_cell_excluded_across_sheets_regardless_of_active_tab` | none | verified |
+| `TRAME-020` | `INV` | A merge-masked cell MUST NOT participate in any computation, on any sheet, whichever tab is active. | this spec section 4 | `ambre_trame::logic::tests::group3::masked_cell_excluded_across_sheets_regardless_of_active_tab`; `ambre_trame::logic::write_tests::a_value_written_under_a_merge_counts_for_nobody` -- a cell, a batch, a paste and a fill into a merge, read by the author, by a peer and by one who opens the document | none | verified |
 | `TRAME-029` | `CONC` | Every peer MUST hide the same set of cells, computed from the merges and the cell contents alone. | this spec section 2, row 1 | `ambre_trame::logic::convergence_tests::two_peers_converge_under_interleaved_ops` -- a proptest whose op stream draws merges and unmerges, over an asserted grid carrying each cell's displayed text, so two peers hiding different cells fail the case | none | verified |
 | `TRAME-126` | `CONC` | Two overlapping merges MUST resolve to the same single merge on every peer. | this spec section 5 | `ambre_trame::logic::convergence_tests::two_peers_converge_under_interleaved_ops` -- a proptest whose op stream draws 2x2 merges at arbitrary anchors, so overlapping pairs occur, over a compared window carrying each cell's merge span | none | verified |
 | `TRAME-321` | `CONC` | Merges of each row or each column on two peers, beside an edit under a block and beside an overlapping merge, MUST converge to the same blocks and the same masked cells. | this spec section 5; `TRAME-029`, `TRAME-126` | `ambre_trame::logic::convergence_tests::merges_by_line_converge_with_edits_and_overlapping_merges` -- a proptest of two peers whose op stream draws merges by line, whole merges, unmerges, edits and undos over a 5x4 window, compared cell by cell with each merge span and displayed text, and against a reload; `ambre_trame::logic::tests::group3::a_merge_down_beside_a_concurrent_edit_masks_the_edit` | none | verified |
@@ -64,7 +64,7 @@ The Logic thread observes a covered cell that carries a value, on the local path
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-138` | `POST` | A merge covering a cell that carries a value MUST emit one conflict notice naming that cell. | this spec section 2, row 1 | `ambre_trame::logic::tests::group3::concurrent_value_under_merge_is_masked_then_restored` | none | verified |
+| `TRAME-138` | `POST` | A merge covering a cell that carries a value MUST emit one conflict notice naming that cell. | this spec section 2, row 1 | `ambre_trame::logic::tests::group3::concurrent_value_under_merge_is_masked_then_restored`; `ambre_trame::logic::write_tests::a_write_under_a_merge_tells_its_author_once` -- the author of the value, and no second notice | none | verified |
 | `TRAME-031` | `FRAME` | Detecting a merge conflict MUST NOT write to the document. | this spec section 5 | `ambre_trame::logic::tests::group11::an_unmerge_returns_a_masked_value_to_the_formulas` -- the peer that detects the conflict writes no operation | none | verified |
 
 ### 1.5 Fill from a merged source
@@ -179,6 +179,9 @@ DisplayCell { is_merged: true, merge_span: None, display_text: String::new() }
    conflict event;
 3. feed the dependency graph and the formula cache from the cells outside that set;
 4. on an unmerge, drop the keys, invalidate the bytecode and propagate.
+
+A local write into a covered cell takes steps 2 and 3 too, once for the whole gesture. The document keeps
+the value, as it keeps a concurrent one, and no formula reads it (`TRAME-020`).
 
 **Code:**
 
