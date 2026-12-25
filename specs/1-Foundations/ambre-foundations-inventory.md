@@ -23,6 +23,7 @@
 | `delta-order` | A change made on one screen appears on another with the changes it was built on, or it waits. | implemented | 24 |  |
 | `design-tokens` | The interface is drawn twice, once by the browser and once by the graphics card. | implemented | 13 |  |
 | `docfile` | The file a user saves a document into, and opens back. | implemented | 24 |  |
+| `duplicate` | A member who starts from an existing document asks for a copy of it. | implemented | 11 |  |
 | `fixtures` | Ambre documents in known states, built from a seed instead of by hand. | implemented | 37 |  |
 | `high-density` | A screen with two or more physical pixels per CSS pixel. | implemented | 12 |  |
 | `key-rotation` | Taking someone off a document means they cannot read what is written after it. | implemented | 41 |  |
@@ -34,7 +35,7 @@
 | `pdf-export` | A user hands a document to someone who has no Ambre, and the file looks like the screen. | implemented | 21 |  |
 | `profile` | The avatar that stands for a user in every application: a picture the user chooses, or their initials on their identity colour. | implemented | 12 |  |
 | `push` | The relay wakes a device whose every tab is closed. | implemented | 28 |  |
-| `residency` | Which documents a client holds, in memory and on disk, and what a document it does not hold still costs. | implemented | 48 |  |
+| `residency` | Which documents a client holds, in memory and on disk, and what a document it does not hold still costs. | implemented | 49 |  |
 | `schema-version` | What a document looks like once it reaches the disk, and how a later binary knows it can still read it. | implemented | 20 |  |
 | `sealed-envelope` | Nothing a user writes leaves the browser readable. | implemented | 32 |  |
 | `sequencer` | The relay cannot read a change, so the one thing it can promise is order. | implemented | 102 |  |
@@ -60,7 +61,7 @@
 | `organizations` | A company that loses an employee must not lose that employee's documents. | partial | 16 |  |
 | `presence` | Where the other collaborators are, right now: a position in each peer's colour, their name beside it, and what they hold selected. | partial | 18 |  |
 | `render-assets` | What the renderer loads before it can draw anything: the fonts a script needs, the glyphs rasterized from them, the icons, the embedded images. | partial | 37 |  |
-| `server` | The one process every client talks to. | partial | 219 | 1 |
+| `server` | The one process every client talks to. | partial | 222 | 1 |
 | `shell` | Where each command of a document page lives. | partial | 333 | 2 |
 | `sync` | The one part of the client that talks to the network. | partial | 105 |  |
 | `text-editor` | Typing inside one unit of text drawn on the canvas: a spreadsheet cell, a sticky note, a label on a shape. | partial | 21 |  |
@@ -68,4 +69,4 @@
 | `machine-access` | A program reads or writes a sheet, a board, a text or a conversation only as a sealed client. | design-only | 34 |  |
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 
-**52 features: 29 implemented, 21 partial, 2 design-only. 2712 contract rows, 18 loose.**
+**53 features: 30 implemented, 21 partial, 2 design-only. 2727 contract rows, 18 loose.**

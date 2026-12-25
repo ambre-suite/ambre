@@ -44,6 +44,8 @@ mod direct;
 mod dispatch;
 /// Per-document state, one variant per application: [`DocState`].
 mod doc_state;
+/// The copy of a document.
+mod duplicate;
 /// The entry point of the Logic thread: [`run`].
 mod entry;
 /// The avatar picture of a user, decoded for the canvas of the page.

@@ -223,6 +223,9 @@ pub struct CreateDocumentRequest {
     /// (`SRV-216`).
     #[serde(default, with = "ambre_core::serde_enums::space_flag")]
     pub space: ambre_core::DocumentScope,
+    /// The document is a copy its client still writes (`SRV-462`).
+    #[serde(default)]
+    pub draft: ambre_core::Draft,
 }
 #[derive(serde::Serialize)]
 pub struct CreateDocumentResponse {
@@ -260,6 +263,7 @@ pub async fn create_document(
         req.doc_type,
         name_enc.as_ref(),
         client_id.as_ref(),
+        req.draft,
     )
     .await?;
     let created = insertion == db::Insertion::Inserted;
@@ -457,6 +461,11 @@ pub async fn delete_document(
     // space goes at once with its channels: a delete that fails past its mark
     // still completes, since the flusher's pass finishes it (`SRV-165`).
     if kind.is_some_and(crate::retention::expires) {
+        // Nobody ever saw a draft, so it goes for good (`SRV-463`).
+        let draft = db::Erasure::Draft(s.user_id, doc_id);
+        if !crate::trash::erase(&state, draft).await?.is_empty() {
+            return Ok(super::Done::json(ambre_core::WriteStatus::Deleted));
+        }
         crate::trash::put(&state, &doc_id).await?;
     } else {
         crate::deletion::delete_document(&state, &doc_id).await?;

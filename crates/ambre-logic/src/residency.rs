@@ -102,7 +102,13 @@ impl LogicState {
     /// what this device never sent goes out under the session that wrote it
     /// (`RESID-047`, `AUTHOR-028`).
     pub(crate) fn document_trash(&mut self, document_id: Id<Document>, state: TrashState) {
+        if state != TrashState::Restored {
+            self.end_uploads(document_id);
+        }
         self.settle_import(document_id);
+        if state != TrashState::Restored {
+            let _ = self.duplicate_lost(document_id, ambre_bus::DuplicateFailure::Unreadable);
+        }
         self.drop_sends(document_id);
         let shown = self.docs.get_mut(&document_id).map(|doc| {
             doc.role = ambre_core::Role::Viewer;
@@ -126,6 +132,25 @@ impl LogicState {
             });
         }
         self.send_to_ui(UiEvent::DocumentTrash { document_id, state });
+    }
+
+    /// Ends each request a document in the trash still waits on, as a refusal
+    /// of the relay does. An answer that lands later finds nothing waiting, so
+    /// it writes no picture into the document (`RESID-049`).
+    fn end_uploads(&mut self, document_id: Id<Document>) {
+        let waiting: Vec<_> = self
+            .rest_routes
+            .iter()
+            .filter(|(_, owner)| **owner == document_id)
+            .map(|(id, _)| *id)
+            .collect();
+        for id in waiting {
+            self.route_service_error(
+                document_id,
+                id,
+                ambre_bus::ApiFailure::refused(ambre_core::RefusalCode::InTrash),
+            );
+        }
     }
 
     /// Reopens a document that left memory: the Main thread reads its local

@@ -291,6 +291,24 @@ pub enum UiEvent<E = Infallible, P: ChannelPlane = NoChannels> {
     /// The document the launcher asked for could not be stored. The launcher
     /// shows an error and opens nothing (`BUS-048`).
     CreateFailed { doc_type: DocType },
+
+    /// The copy asked for under `id` ended. The relay holds the whole document
+    /// named here (`DUP-001`), or nothing of it is left (`DUP-007`).
+    Duplicated {
+        id: crate::Seq<crate::Request>,
+        outcome: Result<Id<Document>, DuplicateFailure>,
+    },
+}
+
+/// Why a copy failed. The view makes its words.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DuplicateFailure {
+    /// The relay refused a request of the copy, or did not answer.
+    Relay(crate::ApiFailure),
+    /// The storage of the user is full.
+    StorageFull,
+    /// This device cannot read the source, or cannot write the copy.
+    Unreadable,
 }
 
 impl<E, P: ChannelPlane> UiEvent<E, P> {
@@ -493,6 +511,7 @@ impl<E, P: ChannelPlane> UiEvent<E, P> {
                 doc_type,
             },
             Self::CreateFailed { doc_type } => UiEvent::CreateFailed { doc_type },
+            Self::Duplicated { id, outcome } => UiEvent::Duplicated { id, outcome },
         })
     }
 

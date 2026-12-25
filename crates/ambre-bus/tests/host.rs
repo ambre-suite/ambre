@@ -81,6 +81,7 @@ fn sync_command_roundtrips_through_postcard() {
         cmd: RestCommand::CreateDocument {
             doc_type: DocType::Trame,
             name: ambre_core::Validated::<ambre_core::Name>::parse("Budget").unwrap(),
+            draft: ambre_core::Draft::InTheMaking,
         },
     });
     roundtrip_sync(&SyncCommand::OpenDocument {
@@ -266,6 +267,7 @@ fn event_variant(evt: &LogicEvent) -> &'static str {
         LogicEvent::SnapshotNeeded { .. } => "SnapshotNeeded",
         LogicEvent::MemberRevoked { .. } => "MemberRevoked",
         LogicEvent::DocumentGone { .. } => "DocumentGone",
+        LogicEvent::DocumentTrash { .. } => "DocumentTrash",
         LogicEvent::KeyRotated { .. } => "KeyRotated",
         LogicEvent::DocumentShared { .. } => "DocumentShared",
         LogicEvent::ChannelDocuments { .. } => "ChannelDocuments",
@@ -314,7 +316,7 @@ fn event_variant(evt: &LogicEvent) -> &'static str {
 
 /// The number of arms of `sync_variant` and of `event_variant`.
 const SYNC_VARIANTS: usize = 58;
-const EVENT_VARIANTS: usize = 73;
+const EVENT_VARIANTS: usize = 74;
 
 /// `BUS-003`: every variant of both envelopes survives the hop, field for
 /// field. Each arm of the two name functions needs a sample here, and the
@@ -350,6 +352,7 @@ fn every_envelope_variant_roundtrips_through_postcard() {
             cmd: RestCommand::CreateDocument {
                 doc_type: DocType::Toile,
                 name: ambre_core::Validated::<ambre_core::Name>::parse("Plan").unwrap(),
+                draft: ambre_core::Draft::InTheMaking,
             },
         },
         SyncCommand::OpenDocument {
@@ -724,6 +727,10 @@ fn every_envelope_variant_roundtrips_through_postcard() {
             revoked_user_id: user,
         },
         LogicEvent::DocumentGone { document_id: doc },
+        LogicEvent::DocumentTrash {
+            document_id: doc,
+            state: ambre_bus::TrashState::Restored,
+        },
         LogicEvent::KeyRotated { document_id: doc },
         LogicEvent::DocumentShared {
             document_id: doc,

@@ -309,6 +309,9 @@ pub enum RestCommand {
         doc_type: DocType,
         /// Plaintext name (encrypted by the Sync thread before upload).
         name: ambre_core::Validated<ambre_core::Name>,
+        /// Whether the document is a copy this client still writes, which no
+        /// list shows before it has its name (`SRV-462`).
+        draft: ambre_core::Draft,
     },
     /// Delete a document: it waits in the trash, and a Murmure space goes at
     /// once. The Logic thread drops its in-memory state (hook). -> `DocumentDeleted`.

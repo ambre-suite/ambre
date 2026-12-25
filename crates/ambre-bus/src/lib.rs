@@ -115,7 +115,7 @@ pub use rest::{
 };
 pub use sink::CommandSink;
 pub use token::{Token, TokenKind};
-pub use ui::{FatalCause, MentionState, UiEvent};
+pub use ui::{DuplicateFailure, FatalCause, MentionState, UiEvent};
 pub use viewport_version::ViewportVersion;
 
 // Re-export core types so that users don't need to depend on ambre-core directly.

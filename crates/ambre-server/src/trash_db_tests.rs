@@ -511,3 +511,114 @@ async fn the_trash_adds_one_date_to_a_document(pool: sqlx::PgPool) {
     delete(&s.state, s.owner, s.doc).await;
     assert_eq!(snapshot().await, before);
 }
+
+/// Begins a copy as `owner` through the create route.
+async fn draft(state: &Arc<AppState>, owner: Id<User>) -> Id<Document> {
+    let doc = Id::<Document>::mint();
+    let body = crate::extract::Json::new(routes::CreateDocumentRequest {
+        doc_type: ambre_core::DocType::Prose,
+        name_enc: None,
+        doc_key_enc: ambre_core::Encoded::new([6; 32].to_vec()),
+        document_id: Some(doc),
+        entry: None,
+        seal: None,
+        space: ambre_core::DocumentScope::Personal,
+        draft: ambre_core::Draft::InTheMaking,
+    });
+    let made = routes::create_document(State(state.clone()), session(owner), body).await;
+    assert_eq!(status(made), StatusCode::OK);
+    doc
+}
+
+fn lists(rows: &[serde_json::Value], doc: Id<Document>) -> bool {
+    let id = doc.to_string();
+    rows.iter()
+        .any(|row| row.as_object().unwrap().values().any(|v| v == &id))
+}
+
+/// `SRV-462`: a copy in the making is in no list, and its name puts it at the
+/// home of its owner.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn a_copy_shows_once_it_has_its_name(pool: sqlx::PgPool) {
+    let s = shared(pool).await;
+    let copy = draft(&s.state, s.owner).await;
+    assert!(lists(&home_of(&s.state, s.owner).await, s.doc));
+    assert!(!lists(&home_of(&s.state, s.owner).await, copy));
+    assert!(!lists(&trash_of(&s.state, s.owner).await, copy));
+
+    let name = crate::extract::Json::new(routes::RenameDocumentRequest {
+        name_enc: ambre_core::Encoded::new(vec![1; 48]),
+    });
+    let named = routes::rename_document(
+        State(s.state.clone()),
+        session(s.owner),
+        PathId::new(copy),
+        name,
+    )
+    .await;
+    assert_eq!(status(named), StatusCode::OK);
+    assert!(lists(&home_of(&s.state, s.owner).await, copy));
+}
+
+/// `SRV-463`: the delete of a copy in the making erases it at once, with its
+/// objects, and it never enters the trash. A stranger changes nothing.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn a_failed_copy_leaves_no_document_and_no_object(pool: sqlx::PgPool) {
+    let s = shared(pool).await;
+    let copy = draft(&s.state, s.owner).await;
+    s.stub.put(object(&s.state, &copy));
+
+    let refused = delete(&s.state, s.editor, copy).await;
+    assert!(refused.is_client_error());
+    assert!(held(&s.state, &copy).await);
+
+    assert_eq!(delete(&s.state, s.owner, copy).await, StatusCode::OK);
+    assert!(!held(&s.state, &copy).await);
+    assert_eq!(
+        s.stub.keys(),
+        [object(&s.state, &s.doc)],
+        "only the source keeps its object"
+    );
+    assert!(!lists(&trash_of(&s.state, s.owner).await, copy));
+}
+
+/// `SRV-463`, `SRV-464`: the pass erases a copy given up a day ago. It leaves
+/// the one a client may still write, and one as old that has its name.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn the_pass_erases_a_copy_given_up(pool: sqlx::PgPool) {
+    let s = shared(pool).await;
+    let old = draft(&s.state, s.owner).await;
+    let young = draft(&s.state, s.owner).await;
+    let named = draft(&s.state, s.owner).await;
+    for (doc, hours) in [(old, 25), (young, 23), (named, 25)] {
+        sqlx::query(
+            "UPDATE documents SET draft_since = draft_since - make_interval(hours => $2) WHERE id = $1",
+        )
+        .bind(crate::db::id_to_uuid(doc))
+        .bind(hours)
+        .execute(&s.state.db)
+        .await
+        .unwrap();
+    }
+    let name = crate::extract::Json::new(routes::RenameDocumentRequest {
+        name_enc: ambre_core::Encoded::new(vec![1; 48]),
+    });
+    let renamed = routes::rename_document(
+        State(s.state.clone()),
+        session(s.owner),
+        PathId::new(named),
+        name,
+    )
+    .await;
+    assert_eq!(status(renamed), StatusCode::OK);
+
+    erase_overdue(&s.state).await;
+
+    assert!(!held(&s.state, &old).await);
+    assert!(held(&s.state, &young).await);
+    assert!(held(&s.state, &named).await);
+    assert!(held(&s.state, &s.doc).await);
+}

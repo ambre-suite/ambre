@@ -1041,7 +1041,7 @@ fn an_edit_the_trash_caught_travels_after_the_restore() {
                 snapshot = Some(bytes);
                 deltas.clear();
             }
-            PersistWrite::Delta(delta) => deltas.push(delta.into()),
+            PersistWrite::Delta(delta) => deltas.push(delta),
             _ => {}
         }
     }

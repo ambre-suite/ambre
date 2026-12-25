@@ -117,7 +117,7 @@ pub async fn list_documents_for_user(
          INNER JOIN document_members dm ON dm.document_id = d.id \
          LEFT JOIN users inv ON inv.id = dm.invited_by \
          WHERE dm.user_id = $1 AND NOT dm.pending AND d.doc_type <> 'settings' \
-           AND (d.trashed_at IS NOT NULL) = $2 \
+           AND d.draft_since IS NULL AND (d.trashed_at IS NOT NULL) = $2 \
            AND (NOT $2 OR (dm.role = 'owner' \
              AND NOT EXISTS (SELECT 1 FROM document_deletions x WHERE x.document_id = d.id))) \
          ORDER BY COALESCE(d.trashed_at, d.updated_at) DESC",
@@ -184,6 +184,7 @@ pub async fn create_document(
     doc_type: ambre_core::DocType,
     name_enc: Option<&ambre_core::Encoded<ambre_core::SealedName>>,
     document_id: Option<&Id<Document>>,
+    draft: ambre_core::Draft,
 ) -> Result<(DocumentRow, Insertion), AppError> {
     let owner_uid = id_to_uuid(*owner_id);
     let doc_type = doc_type.as_str();
@@ -204,12 +205,13 @@ pub async fn create_document(
             let did = id_to_uuid(*did);
             // Idempotent insert: DO NOTHING returns no row on conflict.
             let inserted = sqlx::query(
-                "INSERT INTO documents (id, owner_id, doc_type, name_enc) VALUES ($1, $2, $3, $4) ON CONFLICT (id) DO NOTHING RETURNING id, owner_id, doc_type, name_enc"
+                "INSERT INTO documents (id, owner_id, doc_type, name_enc, draft_since) VALUES ($1, $2, $3, $4, CASE WHEN $5 THEN now() END) ON CONFLICT (id) DO NOTHING RETURNING id, owner_id, doc_type, name_enc"
             )
             .bind(did)
             .bind(owner_uid)
             .bind(doc_type)
             .bind(name_enc.map(|v| v.as_bytes()))
+            .bind(draft.as_bool())
             .fetch_optional(pool)
             .await?;
 
@@ -241,18 +243,21 @@ pub async fn create_document(
     }
 }
 
-/// Updates the encrypted name of a document.
+/// Updates the encrypted name of a document. A copy in the making takes its
+/// name last, so the name ends the draft (`SRV-462`).
 pub async fn rename_document(
     pool: &PgPool,
     document_id: &Id<Document>,
     name_enc: &ambre_core::Encoded<ambre_core::SealedName>,
 ) -> Result<(), AppError> {
     let did = id_to_uuid(*document_id);
-    sqlx::query("UPDATE documents SET name_enc = $2, updated_at = now() WHERE id = $1")
-        .bind(did)
-        .bind(name_enc.as_bytes())
-        .execute(pool)
-        .await?;
+    sqlx::query(
+        "UPDATE documents SET name_enc = $2, updated_at = now(), draft_since = NULL WHERE id = $1",
+    )
+    .bind(did)
+    .bind(name_enc.as_bytes())
+    .execute(pool)
+    .await?;
     Ok(())
 }
 

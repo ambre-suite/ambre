@@ -177,6 +177,17 @@ pub enum LogicCommand<A = Infallible, P: ChannelPlane = NoChannels> {
     /// works offline.
     CreateDocument { doc_type: DocType },
 
+    /// Copy `document_id` into a document of its own, named `name`. The view
+    /// writes the name, in the language of the reader. The Logic thread
+    /// answers [`UiEvent::Duplicated`](crate::UiEvent::Duplicated) under `id`,
+    /// once the relay holds the whole copy or once it failed (`DUP-001`).
+    Duplicate {
+        id: Seq<Request>,
+        document_id: Id<Document>,
+        doc_type: DocType,
+        name: ambre_core::Validated<ambre_core::Name>,
+    },
+
     /// A file landed as `document_id`, and the local store holds its payload.
     /// The Logic thread writes again what the file cannot prove the author
     /// of, stores the result over it, and answers
@@ -393,6 +404,17 @@ impl<A, P: ChannelPlane> LogicCommand<A, P> {
                 doc_type,
             },
             Self::CreateDocument { doc_type } => LogicCommand::CreateDocument { doc_type },
+            Self::Duplicate {
+                id,
+                document_id,
+                doc_type,
+                name,
+            } => LogicCommand::Duplicate {
+                id,
+                document_id,
+                doc_type,
+                name,
+            },
             Self::LandFile {
                 document_id,
                 doc_type,

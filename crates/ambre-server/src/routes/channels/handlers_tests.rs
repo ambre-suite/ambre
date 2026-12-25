@@ -394,6 +394,7 @@ async fn create_as(
                 Role::Owner,
             )),
             space,
+            draft: ambre_core::Draft::Whole,
         }),
     )
     .await;
@@ -3437,6 +3438,7 @@ async fn a_creator_never_reclaims_the_meta_of_a_channel(pool: sqlx::PgPool) {
             entry: None,
             seal: None,
             space: ambre_core::DocumentScope::default(),
+            draft: ambre_core::Draft::Whole,
         }),
     )
     .await;

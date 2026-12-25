@@ -1,4 +1,4 @@
-//! The trash of the instance (`SRV-453` to `SRV-461`). A deleted Prose, Trame
+//! The trash of the instance (`SRV-453` to `SRV-463`). A deleted Prose, Trame
 //! or Toile document waits there, whole. An owner restores it, or the relay
 //! erases it.
 //!
@@ -28,6 +28,11 @@ const ERASED_AT_ONCE: usize = 8;
 /// access it read for 30 seconds, and the register refuses it after that. So
 /// the fence covers that age twice, and needs no renewal (`SRV-454`).
 const FENCE_TTL: TimeSpan<Sec> = TimeSpan::<Sec>::new(60);
+
+/// How long a client may write one copy (`SRV-463`,
+/// `ambre-spec-budgets.md` section 8). A copy of a full account on a slow link
+/// ends within it.
+const DRAFT_DELAY: TimeSpan<Sec> = TimeSpan::<Sec>::new(24 * 3600);
 
 /// When the relay erases a document deleted at `trashed`.
 #[must_use]
@@ -105,13 +110,19 @@ pub async fn erase(state: &AppState, erasure: Erasure) -> Result<Vec<Id<Document
     Ok(taken)
 }
 
-/// Erases every document whose delay ended (`SRV-459`). A pass that fails
-/// leaves its documents to the next one.
+/// Erases every document whose delay ended (`SRV-459`), and every copy given
+/// up in the making (`SRV-463`). A pass that fails leaves its documents to the
+/// next one.
 pub async fn erase_overdue(state: &AppState) {
     let now = crate::s3::unix_now();
-    let before = Instant::<UnixSec>::after_epoch(now.since(Instant::EPOCH.plus(TRASH_DELAY)));
-    if let Err(e) = erase(state, Erasure::Overdue(before, PASS_LIMIT)).await {
-        tracing::error!("the pass over the trash failed: {e}");
+    let before = |delay| Instant::<UnixSec>::after_epoch(now.since(Instant::EPOCH.plus(delay)));
+    for erasure in [
+        Erasure::Overdue(before(TRASH_DELAY), PASS_LIMIT),
+        Erasure::Stale(before(DRAFT_DELAY), PASS_LIMIT),
+    ] {
+        if let Err(e) = erase(state, erasure).await {
+            tracing::error!("the pass over the trash failed: {e}");
+        }
     }
 }
 

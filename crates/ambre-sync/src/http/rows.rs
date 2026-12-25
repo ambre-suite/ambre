@@ -750,6 +750,8 @@ pub(crate) struct CreateDocumentRequest {
         serialize_with = "ambre_core::serde_enums::space_flag::serialize"
     )]
     pub space: ambre_core::DocumentScope,
+    /// Whether the document is a copy this client still writes (`SRV-462`).
+    pub draft: ambre_core::Draft,
 }
 
 /// `POST /api/channels`: a channel of a space, with its first two documents.

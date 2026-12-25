@@ -3,6 +3,7 @@
 
 use super::*;
 use ambre_core::StoredAsI64 as _;
+use ambre_core::flag::Flag as _;
 use ambre_core::{Instant, UnixSec};
 
 /// Puts `document` in the trash. A second delete keeps the first date, so it
@@ -67,7 +68,7 @@ pub async fn restore_document(
     })
 }
 
-/// Which documents of the trash an erasure takes.
+/// Which documents an erasure takes: of the trash, or among the drafts.
 #[derive(Debug, Clone, Copy)]
 pub enum Erasure {
     /// One document `owner` chose.
@@ -76,6 +77,10 @@ pub enum Erasure {
     All(Id<User>),
     /// Those deleted before the date, at most as many as the limit.
     Overdue(Instant<UnixSec>, ambre_core::Bounded<crate::db::QueryLimit>),
+    /// One copy `owner` gave up in the making (`SRV-463`).
+    Draft(Id<User>, Id<Document>),
+    /// The copies begun before the date and never finished.
+    Stale(Instant<UnixSec>, ambre_core::Bounded<crate::db::QueryLimit>),
 }
 
 /// Marks the delete of each document `erasure` takes, in one transaction, and
@@ -96,23 +101,35 @@ pub async fn begin_erasure(
     const OWNED: &str = "SELECT d.id FROM documents d \
          JOIN document_members m ON m.document_id = d.id \
          WHERE m.user_id = $1 AND m.role = 'owner' AND ($2::uuid IS NULL OR d.id = $2) \
-           AND d.trashed_at IS NOT NULL \
+           AND (d.draft_since IS NOT NULL) = $3 \
+           AND (d.trashed_at IS NOT NULL OR d.draft_since IS NOT NULL) \
            AND NOT EXISTS (SELECT 1 FROM document_deletions x WHERE x.document_id = d.id) \
          ORDER BY d.id FOR UPDATE OF d";
-    let owned = |owner: Id<User>, one: Option<Id<Document>>| {
+    let owned = |owner: Id<User>, one: Option<Id<Document>>, draft: ambre_core::Draft| {
         sqlx::query_scalar(OWNED)
             .bind(id_to_uuid(owner))
             .bind(one.map(id_to_uuid))
+            .bind(draft.as_bool())
     };
     let taken: Vec<uuid::Uuid> = match erasure {
-        Erasure::One(owner, document) => owned(owner, Some(document)),
-        Erasure::All(owner) => owned(owner, None),
+        Erasure::One(owner, document) => owned(owner, Some(document), ambre_core::Draft::Whole),
+        Erasure::All(owner) => owned(owner, None, ambre_core::Draft::Whole),
+        Erasure::Draft(owner, document) => {
+            owned(owner, Some(document), ambre_core::Draft::InTheMaking)
+        }
         // Two relays run the pass at once: each takes the rows the other
         // does not hold.
         Erasure::Overdue(before, limit) => sqlx::query_scalar(
             "SELECT d.id FROM documents d WHERE d.trashed_at < to_timestamp($1) \
                AND NOT EXISTS (SELECT 1 FROM document_deletions x WHERE x.document_id = d.id) \
              ORDER BY d.trashed_at LIMIT $2 FOR UPDATE SKIP LOCKED",
+        )
+        .bind(before.to_i64_saturating())
+        .bind(i64::from(limit.get())),
+        Erasure::Stale(before, limit) => sqlx::query_scalar(
+            "SELECT d.id FROM documents d WHERE d.draft_since < to_timestamp($1) \
+               AND NOT EXISTS (SELECT 1 FROM document_deletions x WHERE x.document_id = d.id) \
+             ORDER BY d.draft_since LIMIT $2 FOR UPDATE SKIP LOCKED",
         )
         .bind(before.to_i64_saturating())
         .bind(i64::from(limit.get())),

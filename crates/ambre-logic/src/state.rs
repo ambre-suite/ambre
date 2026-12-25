@@ -122,6 +122,12 @@ pub(super) struct LogicState {
     /// The documents the launcher asked this thread to create, until the
     /// local store answers for their first state (`BUS-047`).
     pub(super) creating: HashMap<Id<Document>, Creation>,
+    /// The copies on their way (`DUP-001`).
+    pub(super) duplicates: Vec<duplicate::Duplicate>,
+    /// The documents a copy alone holds in memory, which no view shows.
+    pub(super) unseen: HashSet<Id<Document>>,
+    /// The deletes of copies that failed, whose answers no view awaits.
+    pub(super) discards: HashSet<Seq<Request>>,
     /// Base fonts for PDF export (`toile-pdf-export`), seeded once by
     /// [`LogicCommand::LoadFonts`]. `None` until the Main thread's boot-time
     /// fetch lands; a fresh `FontContext` here would have zero faces and emit no
@@ -242,6 +248,9 @@ impl LogicState {
             settings_reload: settings_flow::SettingsReload::NotOwed,
             locale_seeds: HashMap::new(),
             creating: HashMap::new(),
+            duplicates: Vec::new(),
+            unseen: HashSet::new(),
+            discards: HashSet::new(),
             export_cx: None,
             converters: converting::Converters::default(),
             offload: converter_thread::Offload::default(),

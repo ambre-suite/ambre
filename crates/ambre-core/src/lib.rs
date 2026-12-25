@@ -226,9 +226,9 @@ pub use media::{
 };
 pub use member_count::Members;
 pub use mode::{
-    AddressStanding, AfterDrop, Availability, CaseMatch, Creation, DocumentScope, EmailProof,
-    FinalizeEnd, Grouping, HistoryStep, LinkState, PasteForm, RotationDebt, StepDirection,
-    ThreadState, Toggle, Visibility, WordMatch,
+    AddressStanding, AfterDrop, Availability, CaseMatch, Creation, DocumentScope, Draft,
+    EmailProof, FinalizeEnd, Grouping, HistoryStep, LinkState, PasteForm, RotationDebt,
+    StepDirection, ThreadState, Toggle, Visibility, WordMatch,
 };
 pub use name::{
     DisplayName, InvalidDisplayName, NAME_MAX_CHARS, NAME_TOO_LONG, Name, NameTooLong,

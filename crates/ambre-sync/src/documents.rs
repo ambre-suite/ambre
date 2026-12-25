@@ -13,11 +13,12 @@ pub(crate) enum Shelf {
 
 impl Shelf {
     /// The route that lists it.
-    fn route(self) -> &'static str {
+    fn route(self) -> http::Url<http::RoutePath> {
         match self {
             Self::Live => "/documents",
             Self::Trash => "/trash",
         }
+        .into()
     }
 }
 
@@ -191,6 +192,7 @@ impl SyncState {
         id: Seq<Request>,
         doc_type: DocType,
         name: ambre_core::Validated<ambre_core::Name>,
+        draft: ambre_core::Draft,
     ) {
         let event_tx = self.event_tx.clone();
 
@@ -257,6 +259,7 @@ impl SyncState {
                     entry: Some(entry),
                     seal: Some(seal),
                     space: ambre_core::DocumentScope::Personal,
+                    draft,
                 };
                 match http::post_json_auth::<_, http::CreateDocumentResponse>(&url, &body, auth)
                     .await
@@ -301,7 +304,7 @@ impl SyncState {
         self.change_shelf(
             id,
             http::Method::Delete,
-            format!("/documents/{document_id}"),
+            format!("/documents/{document_id}").into(),
             RestEvent::DocumentDeleted { document_id },
         );
     }
@@ -309,11 +312,11 @@ impl SyncState {
     /// Reads or changes the trash of the user (`SYNC-379`).
     pub(crate) fn handle_trash(&self, id: Seq<Request>, act: ambre_bus::TrashAct) {
         use ambre_bus::TrashAct;
-        let (method, route) = match act {
+        let (method, route): (_, http::Url<http::RoutePath>) = match act {
             TrashAct::List => return self.handle_list_documents(id, Shelf::Trash),
-            TrashAct::Restore(doc) => (http::Method::Post, format!("/trash/{doc}/restore")),
-            TrashAct::Erase(doc) => (http::Method::Delete, format!("/trash/{doc}")),
-            TrashAct::Empty => (http::Method::Delete, "/trash".to_owned()),
+            TrashAct::Restore(doc) => (http::Method::Post, format!("/trash/{doc}/restore").into()),
+            TrashAct::Erase(doc) => (http::Method::Delete, format!("/trash/{doc}").into()),
+            TrashAct::Empty => (http::Method::Delete, "/trash".into()),
         };
         self.change_shelf(id, method, route, RestEvent::TrashChanged);
     }
@@ -321,7 +324,13 @@ impl SyncState {
     /// Sends `method` to `route`, a write with nothing to say beside its
     /// address, and answers `done` once the relay took it. With no relay, as
     /// on the host, the answer is immediate.
-    fn change_shelf(&self, id: Seq<Request>, method: http::Method, route: String, done: RestEvent) {
+    fn change_shelf(
+        &self,
+        id: Seq<Request>,
+        method: http::Method,
+        route: http::Url<http::RoutePath>,
+        done: RestEvent,
+    ) {
         let Some(tx) = self.event_tx.clone() else {
             return self.reply(id, done);
         };

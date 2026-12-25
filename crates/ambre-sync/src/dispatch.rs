@@ -398,8 +398,12 @@ impl SyncState {
             // -- Document CRUD -------------------------------------------------
             RestCommand::ListDocuments => self.handle_list_documents(id, crate::Shelf::Live),
             RestCommand::Trash(act) => self.handle_trash(id, act),
-            RestCommand::CreateDocument { doc_type, name } => {
-                self.handle_create_document(id, doc_type, name);
+            RestCommand::CreateDocument {
+                doc_type,
+                name,
+                draft,
+            } => {
+                self.handle_create_document(id, doc_type, name, draft);
             }
             RestCommand::DeleteDocument { document_id } => {
                 self.handle_delete_document(id, document_id);

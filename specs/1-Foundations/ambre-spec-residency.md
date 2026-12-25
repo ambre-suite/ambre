@@ -111,12 +111,13 @@ An owner may delete a document that this device shows, holds or edited while off
 | `RESID-046` | `FAIL` | Given a document in the trash, the client MUST take no edit of it. | this spec section 3; `ambre-spec-server.md`, `SRV-454` | `ambre_logic::authorship_tests::an_edit_the_trash_caught_travels_after_the_restore` -- an edit after the word of the trash leaves the document unchanged | none | verified |
 | `RESID-047` | `POST` | A restore MUST send each change that this device wrote and the relay lacks. | this spec section 3; `AUTHOR-028`; `ambre-spec-sync.md`, `SYNC-380` | `ambre_logic::authorship_tests::an_edit_the_trash_caught_travels_after_the_restore` -- the edit the delete caught leaves once the replay is done, under the nonce of the session that wrote it | none | verified |
 | `RESID-048` | `FRAME` | The trash MUST NOT drop a change the local store lacks. | this spec section 3; `RESID-019` | `ambre_logic::authorship_tests::an_edit_the_trash_caught_travels_after_the_restore` -- the edit that waited in the send window reaches the store and not the relay, and the restore reads it back | none | verified |
+| `RESID-049` | `FAIL` | Given a picture upload in flight, the trash MUST end it and write none of it later. | this spec section 3; `RESID-046` | `ambre_logic::dispatch::tests::the_trash_ends_a_picture_upload_in_flight` -- the import answers its failure, and the upload that lands after it leaves the document unchanged | none | verified |
 
 * **Budget.** three rows of `ambre-spec-budgets.md section 6`: the documents in memory, the local
   store, and one light subscription. All three wait on a measure.
 * **Boundary.** the summary rides inside the ciphertext (`SYNC-113`), so the relay learns nothing
   of it. The local store stays on the device, owned by the launcher (`ambre-spec-launcher.md`).
-* **Verification.** 48 `verified`, by host tests on the Logic, Sync and ledger states. The browser
+* **Verification.** 49 `verified`, by host tests on the Logic, Sync and ledger states. The browser
   tier holds the quota refusal, the persistent storage request and the database of each user.
 
 ---
@@ -220,8 +221,9 @@ it folds in nothing past the horizon. A copy that is missing or refused drops th
 subscription, and the open fetches the whole document (`RESID-012`).
 
 **A document in the trash.** The relay takes no write of it, so the client takes no edit of it
-(`RESID-046`). The local copy stays, with each change the relay lacks. A restore starts the open
-over from that copy, and the changes travel as those of an earlier session do.
+(`RESID-046`). A picture still on its way ends as a failed upload. The local copy stays, with each
+change the relay lacks. A restore starts the open over from that copy, and the changes travel as
+those of an earlier session do.
 
 An erased document opens no more. What its user never sent stays on the device, and no path sends it. A new
 document under the old identifier would come back to one member alone (`SYNC-381`).

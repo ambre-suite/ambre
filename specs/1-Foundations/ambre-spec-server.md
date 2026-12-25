@@ -309,6 +309,16 @@ the relay erases it. A Murmure space or channel has no trash.
 | `SRV-460` | `POST` | A document in the trash MUST count against the storage cap of its owner until its erasure, and its row in the trash MUST name the bytes when the instance sets a cap. | this spec section 3, the trash; `SRV-383` | `ambre_server::trash::db_tests::the_trash_counts_against_the_cap_until_its_erasure` -- database tier: the count is unchanged by the delete, equals the figure of the row, and drops to zero at the erasure | none | verified |
 | `SRV-461` | `FRAME` | An erasure from the trash MUST NOT touch a live document, whatever its age. | this spec section 3, the trash; `SRV-458` | `ambre_server::trash::db_tests::the_pass_erases_what_waited_the_whole_delay` -- a live document stays past the pass; `::emptying_the_trash_takes_the_trash_of_the_caller_alone` -- a live document stays, and so does the trash of another owner | none | verified |
 
+### 1.13 A member makes a copy of a document
+
+The client writes a copy in several requests, and the relay sees each alone.
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `SRV-462` | `POST` | A document created as a draft MUST be in no list until it has its name. | this spec section 3, a draft; `ambre-spec-duplicate.md`, `DUP-001` | `ambre_server::trash::db_tests::a_copy_shows_once_it_has_its_name` -- database tier: the home of its owner lists it after the rename, and not before | none | verified |
+| `SRV-463` | `POST` | The relay MUST erase a draft with its objects at the request of its owner, or at the end of the delay of `ambre-spec-budgets.md section 8`. | this spec section 3, a draft; `SRV-165` | `ambre_server::trash::db_tests::a_failed_copy_leaves_no_document_and_no_object` -- database tier: the delete of a draft erases its row and its object, and leaves no trash; `::the_pass_erases_a_copy_given_up` -- a draft past the delay goes | none | verified |
+| `SRV-464` | `FRAME` | The pass that erases a draft MUST NOT touch a document that has its name. | this spec section 3, a draft; `SRV-463` | `ambre_server::trash::db_tests::the_pass_erases_a_copy_given_up` -- a named document of the same age stays, and so does a young draft | none | verified |
+
 * **Budget.** the per-operation targets of `ambre-spec-budgets.md section 3`, and the roughly
   50 KB per open document of `ambre-spec-budgets.md section 6`. No bench measures the relay: each
   of its rows there reads **none exists**.
@@ -316,7 +326,7 @@ the relay erases it. A Murmure space or channel has no trash.
   draws. `SRV-001` keeps the payload out of the process and the logs, and `SRV-012` refuses the
   relay the ability to open one. `SRV-005` keeps the routing metadata behind the membership check,
   and `SRV-096` keeps a store's words out of an answer.
-* **Verification.** 211 `verified`, 1 `human-review`, 7 `unimplemented`. A request test drives what
+* **Verification.** 214 `verified`, 1 `human-review`, 7 `unimplemented`. A request test drives what
   holds: the roles, the rank clamps, the signature gate, the error mapping, the origin list and the
   delete. No log line can name the payload type. A deployment's isolation is read by hand.
 ---
@@ -419,6 +429,15 @@ longer because a user deleted it.
 
 The notices of the trash took a new wire version (`SRV-166`). The relay therefore tells a client of
 an older version to update (`SRV-269`), and that client keeps its unsent writes on the device.
+
+**A draft.** The client makes a copy in several requests (`ambre-spec-duplicate.md`), so the relay
+would list a document half written. The create may thus say that the document is a draft, and the
+relay keeps the date. A draft takes writes and objects as any document does, and no list shows it
+(`SRV-462`). The rename clears the date.
+
+A draft holds nothing its owner ever saw, so its delete skips the trash and erases it at once. The
+pass erases one that a client gave up (`SRV-463`). The relay learns that a document began as a
+draft, and forgets it at the rename.
 
 **An erasure fences the document before it empties it.** The relay first marks the delete in the
 register. It then sets a tombstone in the ephemeral store. Every script that writes a key of the
