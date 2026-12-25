@@ -357,7 +357,7 @@ cap; `ui/view/input.rs` and `ui/view/interact.rs` -- the reorder drag and the in
 | Property | Detail |
 |---|---|
 | an insert carries no coordinates | the menu and the header affordance both move the tracked active cell onto the target line, then send an intent -- above, below, left, right (`TRAME-087`) |
-| an insert counts the selection | it adds as many lines as the rectangle of the active cell holds, and the entry names the number (`TRAME-374`, `TRAME-UI-260`). A header boundary selects its own line first, so it adds one |
+| an insert counts the selection | it adds as many lines as the rectangle of the active cell holds, and the entry names the number (`TRAME-374`, `TRAME-UI-271`). A header boundary selects its own line first, so it adds one |
 | the new line is selected | so the insertion reads as a change, not as a silent shift |
 | merges are recomputed first | a masked cell is out of the dependency graph before the engine step runs, and a masked cell makes that step a reseed (`TRAME-085`) |
 | the hidden rows need no work | the set is keyed by identity, so a filter survives a shift untouched |

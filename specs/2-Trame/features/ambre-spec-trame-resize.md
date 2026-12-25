@@ -45,8 +45,8 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-UI-261` | `POST` | A row no user sized MUST take the height its tallest cell asks for, never less than the default and at most 409 points. It MUST follow an edit, a format, a column width, a merge and an undo, a peer's too. | this spec section 3, the automatic height; `TRAME-UI-197` | `ambre_trame::logic::auto_height::tests::a_row_takes_the_height_of_its_tallest_cell` -- a wrap, a width, a merge, a font size, a line break and the undo; `::a_tall_block_and_a_number_ask_for_no_height`; `::an_edit_that_moves_a_height_repaints_the_window` -- from a column out of the window, here and at a peer | none | verified |
-| `TRAME-UI-262` | `FRAME` | An automatic height MUST NOT be written to the document. | this spec section 3; section 5 | `ambre_trame::logic::auto_height::tests::an_automatic_height_is_never_written` -- a peer opens and measures the sheet, and its document stays at the same version | none | verified |
+| `TRAME-UI-272` | `POST` | A row no user sized MUST take the height its tallest cell asks for, never less than the default and at most 409 points. It MUST follow an edit, a format, a column width, a merge and an undo, a peer's too. | this spec section 3, the automatic height; `TRAME-UI-197` | `ambre_trame::logic::auto_height::tests::a_row_takes_the_height_of_its_tallest_cell` -- a wrap, a width, a merge, a font size, a line break and the undo; `::a_tall_block_and_a_number_ask_for_no_height`; `::an_edit_that_moves_a_height_repaints_the_window` -- from a column out of the window, here and at a peer | none | verified |
+| `TRAME-UI-273` | `FRAME` | An automatic height MUST NOT be written to the document. | this spec section 3; section 5 | `ambre_trame::logic::auto_height::tests::an_automatic_height_is_never_written` -- a peer opens and measures the sheet, and its document stays at the same version | none | verified |
 | `TRAME-UI-263` | `POST` | A height set by hand MUST stay whatever the text of the row. A double-click on the row boundary MUST give the row back to the automatic height, in one undo step. | this spec section 3 | `ambre_trame::logic::auto_height::tests::a_height_set_by_hand_stays_until_the_row_is_fitted`; `ambre_trame::ui::view::view_tests::a_double_click_gives_the_row_back_to_its_text` | none | verified |
 | `TRAME-UI-264` | `FRAME` | A window MUST NOT measure a row it does not serve, whatever the length of the sheet. | this spec section 3; `ambre-spec-budgets.md section 1`, the Scroll viewport response | `ambre_trame::logic::auto_height::tests::a_window_measures_its_own_rows_alone` | none | verified |
 | `TRAME-UI-265` | `POST` | A font face that lands late MUST measure the shown rows again, and repaint them only when one moved. | this spec section 3; `CANVAS-068` | `ambre_trame::logic::auto_height::tests::a_face_that_lands_measures_the_shown_rows_again` | none | verified |
@@ -115,7 +115,7 @@ Excel: the grid scrolls by whole rows, so a taller row would hide its end.
 | a number | one line (`TRAME-UI-266`) |
 | nothing, a block over several rows, a row the filter hides | nothing |
 
-The Logic thread derives the height and stores it nowhere (`TRAME-UI-262`). It measures at zoom 1 on
+The Logic thread derives the height and stores it nowhere (`TRAME-UI-273`). It measures at zoom 1 on
 the faces the application ships, so every member reads one height. Two inputs stay the reader's: the
 language a date shows in, and a script face not fetched yet.
 

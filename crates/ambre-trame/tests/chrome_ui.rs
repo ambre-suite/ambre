@@ -854,7 +854,7 @@ fn corner_menu_has_sheet_sort_only() {
     }
 }
 
-/// `TRAME-UI-260`: over three rows and two columns, the inserts of the menu
+/// `TRAME-UI-271`: over three rows and two columns, the inserts of the menu
 /// name the lines they add, and the deletes keep their name.
 #[wasm_bindgen_test]
 fn the_inserts_of_the_menu_name_the_lines_they_add() {
@@ -1320,7 +1320,7 @@ async fn the_panel_announces_the_registry_labels() {
         assert!(declared, "{marker} is declared");
     }
     container.remove();
-    // `TRAME-UI-260`: over three rows, the insert names the three it adds,
+    // `TRAME-UI-271`: over three rows, the insert names the three it adds,
     // and its face still reads its direction alone.
     selection.update(|now| now.insert_rows = ambre_core::index::Len::new(3));
     leptos::task::tick().await;

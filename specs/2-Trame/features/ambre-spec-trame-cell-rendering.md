@@ -25,11 +25,11 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-204` | `OBS` | A line of text that does not wrap and that its room cannot hold MUST be cut at the edge of that room, with no ellipsis. | this spec section 3; `TRAME-UI-095`; `research/ambre-trame-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | not built | unbuilt -- lands with the `Trame takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 | `TRAME-UI-097` | `OBS` | A cell that wraps MUST stay inside its own box. | this spec section 3 | `ambre_trame::render::tests::a_wrapped_cell_is_cut_at_its_own_box` | none | verified |
 | `TRAME-UI-211` | `OBS` | A text that clips MUST draw its line whole, cut at its own box, with no spill and no ellipsis, whether its neighbours are empty or not. | this spec section 3; `TRAME-UI-095`, `TRAME-UI-204` | `ambre_trame::render::tests::a_clipped_cell_is_cut_at_its_own_box_with_no_ellipsis` -- beside empty and full neighbours, the clip is the cell's rect and the glyphs are those of the whole line | none | verified |
-| `TRAME-UI-266` | `OBS` | A number whose format is not General MUST show a row of `#` that fills its room when its text does not fit there, whatever its wrapping and its neighbours. Its room is its column, or the span of its merged block. | this spec section 3, a number too wide; `features/ambre-spec-trame-number-formats.md` | `ambre_trame::render::narrow::tests::a_formatted_number_shows_the_marks_its_room_holds`; `ambre_trame::render::tests::a_number_too_wide_for_its_column_draws_marks_at_each_zoom` -- beside empty neighbours, under the three wrappings; `::a_number_too_wide_for_its_merged_block_draws_marks`; `ambre_trame::logic::tests::group25::a_number_is_marked_and_a_general_one_rounds` -- a percentage, an amount and a date leave the pack to be marked | none | verified |
-| `TRAME-UI-267` | `OBS` | A number in General too wide for its room MUST show as many decimals as fit, rounded, and a row of `#` when its whole part does not fit. | this spec section 3, a number too wide | `ambre_trame::render::narrow::tests::a_general_number_rounds_before_it_shows_marks`; `ambre_trame::logic::tests::group25::a_number_is_marked_and_a_general_one_rounds` | none | verified |
-| `TRAME-UI-257` | `OBS` | A text, a boolean, an error and a number under the Text format MUST NOT show a mark for want of room. | this spec section 3, a number too wide; `TRAME-UI-095` | `ambre_trame::logic::tests::group25::a_word_a_boolean_and_an_error_show_no_mark` | none | verified |
-| `TRAME-UI-258` | `OBS` | A copy of a cell that shows marks MUST give the value of the cell. | this spec section 3, a number too wide; `features/ambre-spec-trame-clipboard.md` | `ambre_trame::logic::tests::group25::a_copy_of_a_marked_cell_gives_its_value` | none | verified |
-| `TRAME-UI-259` | `OBS` | A number that fits its column at one zoom MUST show whole at every zoom. | this spec section 3, zoom; `TRAME-UI-100` | `ambre_trame::render::tests::a_number_that_fits_its_column_draws_whole_at_each_zoom` | none | verified |
+| `TRAME-UI-266` | `OBS` | A number whose format is not General MUST show a row of `#` that fills its room when its text does not fit there, whatever its wrapping and its neighbours. Its room is its column, or the span of its merged block. | this spec section 3, a number too wide; `features/ambre-spec-trame-number-formats.md` | `ambre_trame::render::narrow::tests::a_formatted_number_shows_the_marks_its_room_holds`; `ambre_trame::render::tests::a_number_too_wide_for_its_column_draws_marks_at_each_zoom` -- beside empty neighbours, under the three wrappings; `::a_number_too_wide_for_its_merged_block_draws_marks`; `ambre_trame::logic::tests::group27::a_number_is_marked_and_a_general_one_rounds` -- a percentage, an amount and a date leave the pack to be marked | none | verified |
+| `TRAME-UI-267` | `OBS` | A number in General too wide for its room MUST show as many decimals as fit, rounded, and a row of `#` when its whole part does not fit. | this spec section 3, a number too wide | `ambre_trame::render::narrow::tests::a_general_number_rounds_before_it_shows_marks`; `ambre_trame::logic::tests::group27::a_number_is_marked_and_a_general_one_rounds` | none | verified |
+| `TRAME-UI-268` | `OBS` | A text, a boolean, an error and a number under the Text format MUST NOT show a mark for want of room. | this spec section 3, a number too wide; `TRAME-UI-095` | `ambre_trame::logic::tests::group27::a_word_a_boolean_and_an_error_show_no_mark` | none | verified |
+| `TRAME-UI-269` | `OBS` | A copy of a cell that shows marks MUST give the value of the cell. | this spec section 3, a number too wide; `features/ambre-spec-trame-clipboard.md` | `ambre_trame::logic::tests::group27::a_copy_of_a_marked_cell_gives_its_value` | none | verified |
+| `TRAME-UI-270` | `OBS` | A number that fits its column at one zoom MUST show whole at every zoom. | this spec section 3, zoom; `TRAME-UI-100` | `ambre_trame::render::tests::a_number_that_fits_its_column_draws_whole_at_each_zoom` | none | verified |
 | `TRAME-UI-098` | `OBS` | Text taller than its row MUST be cut, never painted over the row below. | this spec section 3 | `ambre_trame::render::tests::text_taller_than_its_row_is_cut_at_the_row` | none | verified |
 | `TRAME-UI-099` | `OBS` | A vertical alignment MUST NOT lift text above the top of its cell. | this spec section 3; `research/ambre-trame-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | `ambre_trame::render::tests::a_vertical_alignment_never_lifts_text_above_the_top` | none | verified |
 | `TRAME-UI-100` | `OBS` | Glyphs MUST scale with the zoom, like the row heights and column widths. | this spec section 3 | `ambre_trame::render::tests::glyphs_scale_with_the_zoom` | none | verified |
@@ -147,7 +147,7 @@ shows depends on its format.
 |---|---|
 | a number, a percentage, an amount, a date or a custom pattern | a row of `#` that fills the room, one at least (`TRAME-UI-266`) |
 | a number in General | the number rounded to the decimals that fit, then the row of `#` (`TRAME-UI-267`) |
-| a text, a boolean, an error, or a number under the Text format | the spill and the cut of a text (`TRAME-UI-257`) |
+| a text, a boolean, an error, or a number under the Text format | the spill and the cut of a text (`TRAME-UI-268`) |
 
 A number in General carries no promise about its decimals, so losing some of them misleads nobody. A
 number that has a format does carry that promise, so its text shows whole or not at all.
@@ -155,7 +155,7 @@ number that has a format does carry that promise, so its text shows whole or not
 The Logic thread decides which of the three a cell is, from the computed value and the format. The
 walk that draws the cell measures the text and picks what shows, on the screen and on a printed page
 alike (`TRAME-IO-130`). The marks are in no document and in no message. The copy, the formula bar
-and the cell editor read the document, so they give the value (`TRAME-UI-258`).
+and the cell editor read the document, so they give the value (`TRAME-UI-269`).
 
 A fill and a border are always cut to the owning cell: only glyphs ever cross a column edge
 (`TRAME-UI-139`).
@@ -171,7 +171,7 @@ the printed page read the same decoration. Following a link is
 
 **Zoom** scales the glyph size the same way the per-axis metrics scale the column widths and row
 heights. A zoomed grid is the same layout, not a different one. The
-padding of a cell scales too, so a number shows whole at every zoom or at none (`TRAME-UI-259`).
+padding of a cell scales too, so a number shows whole at every zoom or at none (`TRAME-UI-270`).
 
 ---
 

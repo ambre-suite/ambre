@@ -1,8 +1,8 @@
-// ambre-trame/src/logic/tests/group25.rs
+// ambre-trame/src/logic/tests/group27.rs
 // TrameState unit tests (group 25).
 //
 // What a cell too narrow for its value shows (`TRAME-UI-266` to
-// `TRAME-UI-258`). The render tests hold how each answer is drawn.
+// `TRAME-UI-269`). The render tests hold how each answer is drawn.
 
 use super::*;
 use crate::message::{CellFormat, Overwide, StylePatch};
@@ -49,7 +49,7 @@ fn a_number_is_marked_and_a_general_one_rounds() {
     assert_eq!(read_display(&mut state, 0, 0).overwide, Overwide::Round);
 }
 
-/// `TRAME-UI-257`: a text, a boolean, an error and a number in the Text format
+/// `TRAME-UI-268`: a text, a boolean, an error and a number in the Text format
 /// are cut as text, whatever the format of the cell.
 #[test]
 fn a_word_a_boolean_and_an_error_show_no_mark() {
@@ -67,7 +67,7 @@ fn a_word_a_boolean_and_an_error_show_no_mark() {
     assert_eq!(read_display(&mut state, 0, 0).overwide, Overwide::Cut);
 }
 
-/// `TRAME-UI-258`: a copy of a cell too narrow for its value gives the value,
+/// `TRAME-UI-269`: a copy of a cell too narrow for its value gives the value,
 /// and the formula bar text stays whole.
 #[test]
 fn a_copy_of_a_marked_cell_gives_its_value() {

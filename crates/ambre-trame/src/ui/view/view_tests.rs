@@ -986,7 +986,7 @@ fn the_panel_header_names_the_selection() {
     );
 }
 
-/// `TRAME-UI-260`: the number the insert entries name is the number of lines
+/// `TRAME-UI-271`: the number the insert entries name is the number of lines
 /// the Logic thread adds for the selection the view reports.
 #[test]
 fn the_number_an_insert_names_is_the_number_it_adds() {

@@ -1161,7 +1161,7 @@ fn a_number_too_wide_for_its_column_draws_marks_at_each_zoom() {
     );
 }
 
-/// `TRAME-UI-259`: a column as wide as its number and the padding shows the
+/// `TRAME-UI-270`: a column as wide as its number and the padding shows the
 /// number whole, at each zoom.
 #[test]
 fn a_number_that_fits_its_column_draws_whole_at_each_zoom() {

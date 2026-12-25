@@ -21,7 +21,7 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TRAME-UI-085` | `OBS` | A menu MUST list the entries its scope allows, and no others. | this spec section 3; `research/ambre-trame-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | `ambre_trame::tests::chrome_ui::cell_menu_has_clipboard_and_merge`; `::column_menu_keeps_column_ops_drops_cell_and_row_ops`; `::row_menu_keeps_row_ops_drops_column_inserts`; `::corner_menu_has_sheet_sort_only` -- four scopes, four entry sets, one wasm test each, asserting presence and absence | none | verified |
-| `TRAME-UI-260` | `OBS` | Over several rows or columns, each insert entry MUST name the number of lines it adds, in the menu, in the command palette and in the panel. | this spec section 3; `TRAME-374`; `UI-THREAD-036` | `ambre_trame::ui::view::view_tests::the_number_an_insert_names_is_the_number_it_adds` -- the view and the Logic thread count alike over a range, a disjoint selection, a band and the whole sheet; `ambre_trame::tests::chrome_ui::the_inserts_of_the_menu_name_the_lines_they_add`; `::the_panel_announces_the_registry_labels`; `ambre_chrome::palette::tests::a_counted_command_answers_under_both_its_names` | none | verified |
+| `TRAME-UI-271` | `OBS` | Over several rows or columns, each insert entry MUST name the number of lines it adds, in the menu, in the command palette and in the panel. | this spec section 3; `TRAME-374`; `UI-THREAD-036` | `ambre_trame::ui::view::view_tests::the_number_an_insert_names_is_the_number_it_adds` -- the view and the Logic thread count alike over a range, a disjoint selection, a band and the whole sheet; `ambre_trame::tests::chrome_ui::the_inserts_of_the_menu_name_the_lines_they_add`; `::the_panel_announces_the_registry_labels`; `ambre_chrome::palette::tests::a_counted_command_answers_under_both_its_names` | none | verified |
 | `TRAME-UI-086` | `INV` | A menu entry MUST carry no geometry of its own. | this spec section 2 | type-level -- an entry holds a parameterless `StaticKey<Commands>`, so there is no field a coordinate could travel in (`ambre-chrome/src/context_menu.rs`) | none | verified |
 | `TRAME-UI-090` | `OBS` | A filter entry MUST NOT offer to filter a row. | this spec section 3 | `ambre_trame::ui::commands::tests::a_row_menu_never_offers_to_filter` | none | verified |
 
@@ -111,7 +111,7 @@ the right-click scope resolution; `ambre-chrome` -- the menu component itself.
 | the corner | sort the sheet by the active column, ascending or descending; clear the filter |
 
 **The inserts count.** Over three rows, the entries read `Insert 3 rows above` and `Insert 3 rows
-below` (`TRAME-UI-260`). One function of the selection gives the number to the entry and to the
+below` (`TRAME-UI-271`). One function of the selection gives the number to the entry and to the
 insert, so the two cannot differ. No insert has a chord: the palette and the menu key reach it from
 the keyboard. The palette finds the entry under its plain name too.
 

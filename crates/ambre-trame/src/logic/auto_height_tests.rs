@@ -112,7 +112,7 @@ fn peer_of(from: &TrameState) -> TrameState {
     peer
 }
 
-/// `TRAME-UI-261`: the row follows its tallest cell through an edit, a wrap,
+/// `TRAME-UI-272`: the row follows its tallest cell through an edit, a wrap,
 /// a font size, a column width, a merge and an undo.
 #[test]
 fn a_row_takes_the_height_of_its_tallest_cell() {
@@ -162,7 +162,7 @@ fn a_row_takes_the_height_of_its_tallest_cell() {
     assert!(height(&mut state, 4) > default, "a line break");
 }
 
-/// `TRAME-UI-261`: a block over several rows asks nothing of its first row,
+/// `TRAME-UI-272`: a block over several rows asks nothing of its first row,
 /// a wrapped number stays on one line, and no text passes the bound.
 #[test]
 fn a_tall_block_and_a_number_ask_for_no_height() {
@@ -179,7 +179,7 @@ fn a_tall_block_and_a_number_ask_for_no_height() {
     assert_eq!(height(&mut state, 5), MAX_AUTO_HEIGHT.get());
 }
 
-/// `TRAME-UI-261`: an edit that moves a shown row repaints the whole window.
+/// `TRAME-UI-272`: an edit that moves a shown row repaints the whole window.
 /// So does a peer's, and one in a column out of the window. An edit that
 /// moves none repaints its cell alone.
 #[test]
@@ -205,7 +205,7 @@ fn an_edit_that_moves_a_height_repaints_the_window() {
     assert_eq!(height(&mut peer, 1), tall, "both show one height");
 }
 
-/// `TRAME-UI-262`: opening, scrolling and editing write no height. Two peers
+/// `TRAME-UI-273`: opening, scrolling and editing write no height. Two peers
 /// that measured the same sheet hold one document.
 #[test]
 fn an_automatic_height_is_never_written() {

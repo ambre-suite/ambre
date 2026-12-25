@@ -131,7 +131,7 @@ pub struct TrameState {
     /// of [`col_widths`](Self::col_widths); derived from `row_heights_{sheet}`.
     pub(super) row_heights: HashMap<Pos<Row>, Px<Doc>>,
     /// The heights the text of the served rows asks for, derived and never
-    /// written (`TRAME-UI-262`).
+    /// written (`TRAME-UI-273`).
     pub(super) auto: auto_height::AutoHeights,
     /// Grid positions of covered cells that still hold a non-empty value -- a
     /// concurrent-edit conflict (`trame-cell-merges`). Masked: excluded from the

@@ -297,7 +297,7 @@ pub fn size_reading<L: ambre_core::index::Axis>(
 
 impl PanelSelection {
     /// The title of an insert that counts the lines it adds, such as
-    /// `Insert 3 rows above` (`TRAME-UI-260`). `None` for one line and for any
+    /// `Insert 3 rows above` (`TRAME-UI-271`). `None` for one line and for any
     /// other command, which keep the title the registry declares.
     #[must_use]
     pub fn counted_title(

@@ -2,7 +2,7 @@
 // The height a row nobody sized takes from its text (`trame-resize`)
 //
 // The height is derived on this thread and stored nowhere. A reader writes
-// nothing, and two peers have no height to disagree on (`TRAME-UI-262`). The
+// nothing, and two peers have no height to disagree on (`TRAME-UI-273`). The
 // document keeps the heights a user or a file set, and those rule.
 //
 // Only the rows a window serves are measured, and the rows of a PDF export.
@@ -119,7 +119,7 @@ impl TrameState {
     }
 
     /// `repaint`, or the whole window when the change moved the height of a
-    /// served row: every row under it moves too (`TRAME-UI-261`).
+    /// served row: every row under it moves too (`TRAME-UI-272`).
     pub(super) fn repaint_with_heights(&mut self, repaint: repaint::Repaint) -> repaint::Repaint {
         let repaint = self.widen_for_cond_formats(repaint);
         match repaint {
@@ -173,7 +173,7 @@ impl TrameState {
         asked
     }
 
-    /// The height the tallest cell of `row` asks for (`TRAME-UI-261`).
+    /// The height the tallest cell of `row` asks for (`TRAME-UI-272`).
     fn asked_height<'a>(
         &'a self,
         measurer: &mut RowMeasurer,

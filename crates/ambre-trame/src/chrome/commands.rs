@@ -286,7 +286,7 @@ fn entry(row: registry::MenuRow, counted: ambre_commands::CountedTitle<'_>) -> O
 /// The right-click context-menu entries Trame contributes, grouped, iconed and
 /// separated (`trame-context-menu`). `scope` and `filter` select the
 /// layout, `link` the entries of a cell's link, and `counted` the title that
-/// counts the selection (`TRAME-UI-260`); see
+/// counts the selection (`TRAME-UI-271`); see
 /// [`registry::context_layout`]. A cell or a header is always
 /// selected, so the menu ends on the note of a selection (`CHROME-355`).
 pub fn context_entries_for(
