@@ -225,6 +225,7 @@ impl TrameState {
                     CellPos::new(row_start, col_start),
                     CellPos::new(row_end, col_end),
                 );
+                self.measure_window(window.rows());
                 let mut cells = self.pack_cells(window);
                 let frozen = self.frozen_view(window, &mut cells);
                 self.served_version = version;
@@ -284,6 +285,7 @@ impl TrameState {
                 row,
                 height,
             } => self.resize_row(&sheet_id, row, height),
+            TrameCommand::FitRow { sheet_id, row } => self.fit_row(&sheet_id, row),
             // -- Parameterless structural intents (grid context menu). Geometry
             // comes from the tracked active cell / selection (`SetActiveCell`).
             TrameCommand::InsertRowAbove => self.insert_beside::<Row>(InsertSide::Before),

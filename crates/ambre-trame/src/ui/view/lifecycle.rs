@@ -119,7 +119,6 @@ impl TrameView {
             selecting_drag: false,
             axis_drag: None,
             resize_drag: None,
-            pending_autofit: None,
             pending_column_fit: None,
             fill_drag: None,
             reorder_drag: None,

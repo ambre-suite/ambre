@@ -311,11 +311,8 @@ impl TrameView {
         text_cache: &mut TextCache,
         strip: Option<Rect>,
     ) {
-        // Resolve a pending auto-fit now that the font context is in hand
-        // (`trame-resize`): measure the column/row's cached cells and emit a resize.
-        if let Some(hit) = self.pending_autofit.take() {
-            self.resolve_autofit(hit, font_cx, text_cache);
-        }
+        // Resolve a pending column auto-fit now that the font context is in hand
+        // (`trame-resize`): measure the column's cells and emit a resize.
         if let Some((col, cells)) = self.pending_column_fit.take() {
             let width = super::interact::fit_column_width(&cells, font_cx, text_cache);
             self.send_resize_col(col, width);

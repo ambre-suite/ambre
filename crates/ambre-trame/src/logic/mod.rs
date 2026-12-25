@@ -39,6 +39,8 @@ use ambre_bus::{CellPos, CellRect, Col, MergeSpan, Row};
 use ambre_core::{Slant, Weight};
 pub use find::{CaseMatch, FindOptions, MatchExtent, SearchScope, SheetScope};
 
+/// The height a row nobody sized takes from its text.
+mod auto_height;
 /// The cell read and write, the materialization and the stable-id index.
 mod cells;
 /// The copy and the paste of a range (`trame-clipboard`).

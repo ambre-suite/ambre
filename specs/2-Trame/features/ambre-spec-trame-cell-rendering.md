@@ -191,9 +191,6 @@ padding of a cell scales too, so a number shows whole at every zoom or at none (
 
 ## 5. NOT BUILT, AND NOT YET RULED
 
-* **A wrapped cell gets no more height.** Wrap is honoured, the lines are laid out, and the row
-  stays one line tall, so everything past the first line is cut. The user has to drag the row taller
-  by hand. Auto-height is named as a Logic-thread concern and no Story schedules it.
 * **Sparklines** (`TRAME-UI-020`). A chart inside a cell, derived from the viewport's own numbers.
   Neither the cell syntax nor the style field that would mark one exists, and nothing draws one.
 * **Charts** (`TRAME-UI-021`). A float object over the grid, its definition stored in the document

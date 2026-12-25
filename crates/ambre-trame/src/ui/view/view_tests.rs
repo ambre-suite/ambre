@@ -1643,6 +1643,27 @@ fn a_double_click_fits_the_column_to_its_whole_content() {
     assert!(expected > crate::ui::grid::COL_WIDTH);
 }
 
+/// `TRAME-UI-263`: a double-click on a row boundary gives the row back to its
+/// text. The view sends no height of its own.
+#[test]
+fn a_double_click_gives_the_row_back_to_its_text() {
+    let mut rig = Rig::new();
+    rig.frame();
+    rig.sent();
+    let row = Pos::<Row>::new(3);
+    let y = rig.view.state.row_y(row).get() + rig.view.state.row_height_of(row).get();
+    let x = rig.view.state.header_w().get() * 0.8;
+    let _ = rig
+        .view
+        .handle_input(&InputEvent::DoubleClick { at: pointer(x, y) });
+    rig.frame();
+    let sent = rig.sent();
+    assert!(
+        matches!(sent.as_slice(), [TrameCommand::FitRow { row: at, .. }] if *at == row),
+        "sent {sent:?}"
+    );
+}
+
 /// A drag from a merged source previews whole blocks: a 2-row merge grows two
 /// rows at a time, whatever row the pointer stops on (`TRAME-UI-116`).
 #[test]

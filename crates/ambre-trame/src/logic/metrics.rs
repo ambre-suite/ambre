@@ -265,9 +265,13 @@ impl TrameState {
     pub(super) fn col_width(&self, col: Pos<Col>) -> Px<Doc> {
         self.col_widths.get(&col).copied().unwrap_or(COL_WIDTH)
     }
-    /// Height (logical px) of row `row`: its resized value or the uniform
-    /// [`ROW_HEIGHT`].
+    /// Height (logical px) of row `row`: its resized value, else the one its
+    /// text asked for when the row was served, else [`ROW_HEIGHT`].
     pub(super) fn row_height(&self, row: Pos<Row>) -> Px<Doc> {
-        self.row_heights.get(&row).copied().unwrap_or(ROW_HEIGHT)
+        self.row_heights
+            .get(&row)
+            .copied()
+            .or_else(|| self.served_height(row))
+            .unwrap_or(ROW_HEIGHT)
     }
 }
