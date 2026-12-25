@@ -515,6 +515,8 @@ impl LogicState {
             outcome.ephemeral,
             outcome.requests,
         );
+        // A pasted page may owe a second read.
+        self.offload_toile_files(document_id);
     }
 
     /// Run one conversion on the loaded module of `family`. The document may
@@ -616,6 +618,24 @@ impl LogicState {
                     Vec::new(),
                 );
                 return self.owe_layout(document_id);
+            }
+            // A page lands its plain text without the module (`TOILE-354`).
+            (
+                Some(DocState::Toile(state)),
+                AppCommand::Toile(ToileCommand::PasteForeign {
+                    content,
+                    at,
+                    correlate,
+                }),
+            ) => {
+                let outcome = state.paste_unconverted(content, at, correlate, cause);
+                return self.dispatch_outcome(
+                    document_id,
+                    outcome.display.into_iter().map(AppEvent::Toile).collect(),
+                    outcome.update,
+                    outcome.ephemeral,
+                    outcome.requests,
+                );
             }
             (Some(_), AppCommand::Toile(ToileCommand::Interop(request))) => (
                 vec![AppEvent::Toile(ToileEvent::Interop(InteropAnswer::failed(

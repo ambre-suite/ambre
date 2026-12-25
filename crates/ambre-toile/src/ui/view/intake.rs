@@ -97,6 +97,7 @@ impl ToileView {
             // inline editor opens on it once its `DisplayViewport` lands
             // (`toile-text-editing`).
             ToileEvent::ElementCreated { id, correlate } => {
+                self.claim_pasted(&id, correlate);
                 if correlate.is_some_and(|token| self.edit_open_on_create == Some(token)) {
                     self.edit_open_on_create = None;
                     self.edit_pending_open = Some(id);
@@ -207,6 +208,7 @@ impl ToileView {
                 }
                 self.drop_lost_caption_editor(&gone);
             }
+            ToileEvent::NoteSplit(notes) => self.claim_split(notes),
             // Every element id on the board, for select-all (`TOILE-UI-033`).
             ToileEvent::BoardIds(ids) => {
                 if std::mem::take(&mut self.select_all_pending) {
@@ -252,6 +254,7 @@ impl ToileView {
             ToileEvent::Error(e) => {
                 tracing::warn!("Toile rejected: {e}");
                 self.notice_refused_edit(&e);
+                self.notice_refused_paste(&e);
                 // A rejected transform never yields a new frame; drop the
                 // optimistic preview so the object reverts to its real (unchanged)
                 // geometry.

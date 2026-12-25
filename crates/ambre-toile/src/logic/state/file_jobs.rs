@@ -17,11 +17,12 @@ use ambre_core::Seq;
 use kurbo::Point;
 
 use super::ToileState;
+use super::foreign_paste::PasteSpot;
 use super::import::{ConvertedFile, ReadDeck};
 use super::pptx_export::{PPTX_MEDIA_TYPE, PPTX_STEM};
 use crate::logic::command::{Request, ToileEvent, ToileOutcome};
 use crate::message::{
-    TextPaste, ToileCommand, ToileExport, ToileImport, ToileImportFormat, ToileReport,
+    ForeignPaste, TextPaste, ToileCommand, ToileExport, ToileImport, ToileImportFormat, ToileReport,
 };
 
 /// A file conversion the converter thread runs for this board, until its
@@ -39,12 +40,20 @@ pub(super) enum ToileFileJob {
     WritePptx { report: Box<ToileReport> },
     /// The module reads the HTML of a text pasted under the token.
     PastedText(ambre_bus::Token<TextPaste>),
+    /// The module reads the HTML of a paste on the bare board. `text` is what
+    /// lands when it reads no letter.
+    ForeignNote { text: String, spot: PasteSpot },
+    /// The module looks for a picture in a pasted page that came with no
+    /// text. The page stays, since its letters are read when it holds none.
+    ForeignPicture { html: String, spot: PasteSpot },
 }
 
 impl ambre_convert::FileJob for ToileFileJob {
     fn work(&self) -> FileWork {
         match self {
-            Self::Read { .. } => FileWork::Read,
+            Self::Read { .. } | Self::ForeignNote { .. } | Self::ForeignPicture { .. } => {
+                FileWork::Read
+            }
             // The board does not change under it.
             Self::WritePptx { .. } | Self::PastedText(_) => FileWork::Write,
         }
@@ -80,18 +89,23 @@ fn read_conversion(
     }
 }
 
-/// What the import of `format` reads from the answer of its module call.
-fn read_of(
-    format: &ToileImportFormat,
-    answer: Result<Converted, ConvertError>,
-) -> Option<ConvertedFile> {
-    let read = answer.map_err(|e| match e {
+/// Why a read landed nothing, as the import report words it.
+pub(super) fn stopped(error: ConvertError) -> InteropError {
+    match error {
         ConvertError::Refused(refusal) => InteropError::ParseFailed(refusal),
         e => {
             tracing::warn!("Toile: a conversion stopped: {e}");
             InteropError::Stopped(e.stop_cause())
         }
-    });
+    }
+}
+
+/// What the import of `format` reads from the answer of its module call.
+fn read_of(
+    format: &ToileImportFormat,
+    answer: Result<Converted, ConvertError>,
+) -> Option<ConvertedFile> {
+    let read = answer.map_err(stopped);
     let malformed = || InteropError::Stopped(ambre_core::StopCause::ConverterAnswered);
     Some(match format {
         ToileImportFormat::Svg => ConvertedFile::Drawing(read.and_then(|c| match c {
@@ -144,7 +158,11 @@ impl ToileState {
             ToileCommand::Interop(InteropRequest::Export(ToileExport::Pptx)) => {
                 Some(ambre_core::ConverterFamily::Office)
             }
-            ToileCommand::ReadPastedText { .. } => Some(ambre_core::ConverterFamily::Markup),
+            ToileCommand::ReadPastedText { .. }
+            | ToileCommand::PasteForeign {
+                content: ForeignPaste::Page { .. },
+                ..
+            } => Some(ambre_core::ConverterFamily::Markup),
             _ => None,
         }
     }
@@ -168,6 +186,11 @@ impl ToileState {
                 );
                 ToileOutcome::display_only(Vec::new())
             }
+            ToileCommand::PasteForeign {
+                content: ForeignPaste::Page { text, html },
+                at,
+                correlate,
+            } => self.ask_foreign_page(text, html, PasteSpot { at, correlate }),
             ToileCommand::Interop(InteropRequest::Import(ToileImport { format, data, at }))
                 if data.len() <= ambre_convert::FILE_MAX_SIZE =>
             {
@@ -227,6 +250,10 @@ impl ToileState {
                 outcome
             }
             ToileFileJob::WritePptx { report } => pptx_written(answer, *report),
+            ToileFileJob::ForeignNote { text, spot } => self.land_foreign_note(answer, &text, spot),
+            ToileFileJob::ForeignPicture { html, spot } => {
+                self.land_foreign_picture(answer, html, spot)
+            }
             // The view landed the plain letters already, so a read that
             // failed answers nothing.
             ToileFileJob::PastedText(token) => ToileOutcome::display_only(match answer {
@@ -306,7 +333,9 @@ impl ToileState {
     /// it and lands the answer. The outcome of the command comes first.
     pub(crate) fn handle_converted(&mut self, cmd: ToileCommand) -> ToileOutcome {
         let mut outcome = self.handle_conversion(cmd);
-        for (ticket, conversion) in self.take_file_requests() {
+        // A landing may owe a second read.
+        let mut owed: std::collections::VecDeque<_> = self.take_file_requests().into();
+        while let Some((ticket, conversion)) = owed.pop_front() {
             let answer = match ambre_convert::Converter::load(
                 conversion.family(),
                 &ambre_core::Payload::new(Vec::new()),
@@ -320,6 +349,7 @@ impl ToileState {
                 outcome.ephemeral = landed.ephemeral.or(outcome.ephemeral);
                 outcome.requests.extend(landed.requests);
             }
+            owed.extend(self.take_file_requests());
         }
         outcome
     }

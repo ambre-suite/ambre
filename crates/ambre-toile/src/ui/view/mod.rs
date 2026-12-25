@@ -46,10 +46,9 @@ use crate::logic::text_merge::merge_text;
 #[cfg(any(test, target_arch = "wasm32"))]
 use crate::message::CommentAnchor;
 use crate::message::{
-    Body, ClipboardPayload as ToileClipboardPayload, DisplayConnector, DisplayElement, DisplayGeom,
-    DisplayNode, DisplayViewport, ElementCreation, ElementKind, End, LinkTarget, MediaResolution,
-    PresencePayload, PresentMode, StatsRequestKind, TextPaste, ToileCommand, ToileError,
-    ToileEvent, Viewport,
+    Body, DisplayConnector, DisplayElement, DisplayGeom, DisplayNode, DisplayViewport,
+    ElementCreation, ElementKind, End, LinkTarget, MediaResolution, PresencePayload, PresentMode,
+    StatsRequestKind, TextPaste, ToileCommand, ToileError, ToileEvent, Viewport,
 };
 use ambre_bus::interop::InteropAnswer;
 use ambre_bus::{Feed, LogicCommand, LossyOutcome, Outbox, Port, SendOutcome, UiEvent};
@@ -100,6 +99,8 @@ mod embeds;
 mod emit;
 /// The bridges of import, export, links, clipboard and document switch.
 mod exchange;
+/// The paste on the bare board, and what the view does with its answers.
+mod foreign_paste;
 /// The driver methods `AppView` dispatches every frame.
 mod frame;
 /// The wheel, touch and tool input.

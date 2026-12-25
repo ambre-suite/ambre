@@ -175,6 +175,7 @@ impl ToileView {
             edit_pending_open: None,
             edit_open_on_create: None,
             next_create_token: ambre_bus::Token::FIRST,
+            just_pasted: Default::default(),
             next_paste_token: ambre_bus::Token::FIRST,
             edit_closing: false,
             caret_drawn: None,

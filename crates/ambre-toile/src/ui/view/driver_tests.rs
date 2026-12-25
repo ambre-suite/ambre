@@ -818,11 +818,22 @@ fn a_zoom_to_the_selection_frames_it_and_keeps_the_selection() {
     assert_eq!(rig.view.selection, before);
 }
 
+/// An element of a copy, with one of the fields a board stores.
+fn copied_note() -> crate::message::ClipElement {
+    crate::message::ClipElement {
+        fields: vec![(
+            crate::message::ElementKey::Locked,
+            crate::message::ClipValue::Bool(false),
+        )],
+        notes: None,
+    }
+}
+
 /// The bytes Toile's own copy reply leaves in a blob, standing in for a
 /// payload whose `origin` names where it came from.
 fn clip(origin: Rect) -> ambre_bus::ClipboardBlob {
     let payload = ToileClipboardPayload {
-        elements: Vec::new(),
+        elements: vec![copied_note()],
         connectors: Vec::new(),
         membership: Vec::new(),
         origin,
@@ -978,7 +989,7 @@ fn a_paste_takes_the_highest_rung_it_can_serve() {
     let ticket = rig.view.copies.ticket();
     rig.view.copies.asked(ticket);
     let payload = ToileClipboardPayload {
-        elements: Vec::new(),
+        elements: vec![copied_note()],
         connectors: Vec::new(),
         membership: Vec::new(),
         origin: kept,
@@ -4844,3 +4855,7 @@ mod refresh;
 /// The formatting of a text under edit.
 #[path = "driver_text_tests.rs"]
 mod text;
+
+/// The paste on the bare board.
+#[path = "driver_paste_tests.rs"]
+mod paste;

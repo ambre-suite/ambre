@@ -142,6 +142,12 @@ impl fmt::Debug for ToileCommand {
                 .field("token", token)
                 .field("html", &ambre_core::RedactedChars::of(html))
                 .finish(),
+            Self::PasteForeign {
+                content,
+                at,
+                correlate,
+            } => fields!("PasteForeign", content, at, correlate),
+            Self::SplitNote { id } => fields!("SplitNote", id),
             Self::PasteElements { payload, at } => fields!("PasteElements", payload, at),
             Self::DuplicateElements { ids, delta } => fields!("DuplicateElements", ids, delta),
             Self::Find {
