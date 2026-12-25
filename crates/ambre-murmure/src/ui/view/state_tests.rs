@@ -30,6 +30,7 @@ use crate::ui::mention_list::MentionEntry;
 use crate::ui::mention_list::MentionList;
 use crate::ui::paint::Painted;
 use crate::ui::uploads::PickedFile;
+use crate::ui::view::{Pointing, RowBar};
 use crate::{MessageRef, MurmurePane, Region};
 use ambre_bus::conduit::{Receiver, Sender};
 use ambre_bus::{Authored, Feed, Instant, Port, Request, RestEvent};
@@ -131,6 +132,10 @@ struct Page {
     checked: Rc<RefCell<Vec<crate::ui::links::LinkCheck>>>,
     /// Each target the view showed or hid, oldest first.
     targets: Rc<RefCell<Vec<Option<ambre_core::LinkUrl>>>>,
+    /// Each bar of a message the view showed or hid, oldest first.
+    row_bars: Rc<RefCell<Vec<Option<RowBar>>>>,
+    /// Whether the pointer is over the region.
+    left: Rc<Cell<Pointing>>,
     /// Each format bar the view handed the page, oldest first.
     bars: Rc<RefCell<Vec<Barred>>>,
     /// The style a press on the bar asked for, for the region it names.
@@ -221,6 +226,10 @@ fn page_over(slots: ambre_core::Bounded<ambre_bus::conduit::ChannelSlots>) -> Pa
     let checks = Rc::clone(&checked);
     let targets = Rc::new(RefCell::new(Vec::new()));
     let shown_targets = Rc::clone(&targets);
+    let row_bars = Rc::new(RefCell::new(Vec::new()));
+    let shown_row_bars = Rc::clone(&row_bars);
+    let left = Rc::new(Cell::new(Pointing::Over));
+    let leaves = Rc::clone(&left);
     let bars = Rc::new(RefCell::new(Vec::new()));
     let shown_bars = Rc::clone(&bars);
     let press = Rc::new(RefCell::new(None::<(Region, TextStyle)>));
@@ -321,6 +330,8 @@ fn page_over(slots: ambre_core::Bounded<ambre_bus::conduit::ChannelSlots>) -> Pa
         show_target: Rc::new(move |target: Option<&ambre_core::LinkUrl>| {
             shown_targets.borrow_mut().push(target.cloned())
         }),
+        show_row_bar: Rc::new(move |_, bar| shown_row_bars.borrow_mut().push(bar)),
+        pointing: Rc::new(move |_| leaves.get()),
         drafts: DraftShelf::default(),
         ask_emoji: Rc::new(move |in_thread| asks.borrow_mut().push(in_thread)),
         take_emoji: Rc::new(move |in_thread| {
@@ -387,6 +398,8 @@ fn page_over(slots: ambre_core::Bounded<ambre_bus::conduit::ChannelSlots>) -> Pa
         opened,
         checked,
         targets,
+        row_bars,
+        left,
         bars,
         press,
         asked_emoji,
@@ -6382,3 +6395,7 @@ fn a_cancelled_at_channel_gives_its_draft_back() {
     frame_with_fonts(&mut page.view);
     assert_eq!(drafts_sent(&page), vec![draft]);
 }
+
+/// The bar of the main actions of a message.
+#[path = "bar_tests.rs"]
+mod bar;

@@ -111,7 +111,7 @@ impl Frame {
         let window = frame.content_window().unwrap();
         let handle = mount_to(inner.body().unwrap(), move || {
             view! {
-                <MurmureShell relay=relay send=send invite_link=invite_link cover=RwSignal::new(ambre_client_core::cover::Cover::default()) window=window.clone() channel_prefs=Signal::from(prefs) on_setting=on_setting>
+                <MurmureShell relay=relay send=send on_command=Callback::new(|_| {}) invite_link=invite_link cover=RwSignal::new(ambre_client_core::cover::Cover::default()) window=window.clone() channel_prefs=Signal::from(prefs) on_setting=on_setting>
                     <span class="title">"Ambre"</span>
                 </MurmureShell>
             }

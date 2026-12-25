@@ -122,6 +122,10 @@ pub struct PageReads {
         reason = "a borrowed target spares a clone on each move of the pointer"
     )]
     pub show_target: Rc<dyn Fn(Option<&ambre_core::LinkUrl>)>,
+    /// Show the bar of a message of the region, or hide it.
+    pub show_row_bar: Rc<dyn Fn(Region, Option<super::RowBar>)>,
+    /// Whether the pointer is over the canvas of the region, or over the bar.
+    pub pointing: Rc<dyn Fn(Region) -> super::Pointing>,
     /// The drafts the device keeps, which every region reads before a paint
     /// and writes after it (`MURMURE-210`).
     pub drafts: DraftShelf,
@@ -316,6 +320,8 @@ pub struct MurmureView {
     /// The target of a link the page shows, under the pointer or a long
     /// press (`MURMURE-899`).
     pub(super) link_target: Option<ambre_core::LinkUrl>,
+    /// The bar of the message under the pointer, or of the focused one.
+    pub(super) bar: super::bar::BarFollow,
     /// When the finger that is down went down, for a long press.
     pub(super) touched_at: Option<Instant<PageLoad>>,
     /// Where the list rests.
@@ -474,6 +480,7 @@ impl MurmureView {
             hover: None,
             call_hover: None,
             link_target: None,
+            bar: super::bar::BarFollow::default(),
             touched_at: None,
             rest: Rest::Latest,
             pending: RestRow::Listed,
@@ -647,6 +654,7 @@ impl MurmureView {
         let Some((key, anchor_y)) = from else {
             return;
         };
+        self.bar_waits();
         self.rest = Rest::Row {
             key,
             anchor_y: anchor_y - step.y(),
@@ -702,6 +710,7 @@ impl MurmureView {
         self.selecting = Selecting::default();
         self.drag = None;
         self.kinetic.stop();
+        self.bar_leaves();
     }
 
     /// Keep where the paint left the list, and stop a motion that met an

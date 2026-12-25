@@ -10,6 +10,8 @@
 //! The page hands it the pane, the name of a member and the time as closures.
 //! So the view holds no signal, and a host test drives it with plain values.
 
+/// The bar of the main actions of a message.
+mod bar;
 /// The fetch, the pictures and the upload of the files of the messages.
 mod files;
 /// The focus of the list, the targets of a key or a pointer, and the retries.
@@ -25,6 +27,7 @@ mod state;
 /// The touch and pointer gestures of the list.
 mod touch;
 
+pub use bar::{BAR_TALL, Pointing, RowBar};
 pub use state::{CHANNEL_CANVAS, MurmureView, PageReads, SaveFile, THREAD_CANVAS, WindowWidth};
 
 use crate::ui::list::ListOf;

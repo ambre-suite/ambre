@@ -34,6 +34,9 @@ impl MurmureView {
         if shown != self.painted {
             self.painted = shown;
             self.dirty = Repaint::Due;
+        } else {
+            // The last paint drew these lists, so its rows name them.
+            self.follow_bar(now);
         }
         // A picture on screen reached its next frame (`MURMURE-136`).
         if self.next_frame.is_some_and(|at| now >= at) {

@@ -13,6 +13,10 @@ mod audio_only;
 #[path = "murmure_pasted_files_tests.rs"]
 mod pasted_files;
 
+/// The bar of the main actions over a message, under a real mouse.
+#[path = "murmure_row_bar_tests.rs"]
+mod row_bar;
+
 /// The WebDriver codes of the keys these tests press.
 pub(crate) const ENTER: &str = "\u{E007}";
 pub(crate) const UP: &str = "\u{E013}";

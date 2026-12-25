@@ -10,6 +10,7 @@ use crate::ui::drafts::DraftShelf;
 use crate::ui::markers::MarkBar;
 use crate::ui::mention_list::{MentionEntry, MentionList};
 use crate::ui::uploads::PickedFile;
+use crate::ui::view::RowBar;
 use crate::{
     Folds, LiveCalls, MurmurePane, Narrowing, PhoneTab, Region, Sidebar, SidebarGroup, SpaceHead,
 };
@@ -111,6 +112,8 @@ pub struct MurmureRelay {
     /// The target of the link under the pointer or a long press, which the
     /// status line shows (`MURMURE-899`).
     pub link_target: RwSignal<Option<ambre_core::LinkUrl>>,
+    /// The bar of the main actions of a message, `None` while none shows.
+    pub row_bar: RwSignal<Option<RowBar>>,
     /// The send the author cancelled, until its region takes the draft back
     /// (`MURMURE-558`).
     pub(super) returned: RwSignal<Option<AskedAll>>,
@@ -190,6 +193,7 @@ impl MurmureRelay {
             asking_all: RwSignal::new(None),
             checking_link: RwSignal::new(None),
             link_target: RwSignal::new(None),
+            row_bar: RwSignal::new(None),
             returned: RwSignal::new(None),
             capped: RwSignal::new(None),
             capped_draft: RwSignal::new(None),
@@ -448,6 +452,17 @@ impl MurmureRelay {
             .with_untracked(|shown| shown.as_ref().is_some_and(|s| s.region != region));
         if bar.is_some() || !theirs {
             self.mark_bar.set(bar);
+        }
+    }
+
+    /// Show the bar of a message `region` handed over, or hide it. A region
+    /// hides only its own bar.
+    pub fn show_row_bar(&self, region: Region, bar: Option<RowBar>) {
+        let theirs = self
+            .row_bar
+            .with_untracked(|shown| shown.as_ref().is_some_and(|s| s.region != region));
+        if bar.is_some() || !theirs {
+            self.row_bar.set(bar);
         }
     }
 

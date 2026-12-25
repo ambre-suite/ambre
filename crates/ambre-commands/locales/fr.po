@@ -3734,6 +3734,10 @@ msgstr "Message"
 msgid "Message #{name}"
 msgstr "Envoyer un message dans #{name}"
 
+#: crates/ambre-murmure/src/chrome/row_bar.rs
+msgid "Message actions"
+msgstr "Actions sur le message"
+
 #: crates/ambre-canvas/src/text_input.rs
 msgid "Messages"
 msgstr "Messages"
@@ -3815,6 +3819,10 @@ msgstr "Chasse fixe"
 #: crates/ambre-app/src/home/row.rs
 msgid "more actions"
 msgstr "plus d'actions"
+
+#: crates/ambre-murmure/src/chrome/row_bar.rs
+msgid "More actions"
+msgstr "Plus d'actions"
 
 #: crates/ambre-chrome/src/color.rs
 msgid "More colours..."

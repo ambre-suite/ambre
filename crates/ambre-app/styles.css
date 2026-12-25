@@ -3817,6 +3817,32 @@ body {
     box-shadow: var(--shadow-mid);
 }
 
+/* The bar of the main actions over a message, one for the page. The page sets
+   its top right corner; `BAR_TALL` of `ambre_murmure::ui::view` holds its
+   height. */
+.murmure-row-bar {
+    position: fixed;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 28px;
+    padding: 0 1px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-mid);
+}
+
+.murmure-row-bar:empty {
+    display: none;
+}
+
+.murmure-row-bar .ambre-icon-button {
+    width: 26px;
+    height: 24px;
+}
+
 .murmure-mention {
     padding: var(--space-1) var(--space-4);
     cursor: pointer;
