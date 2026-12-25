@@ -162,12 +162,13 @@ pub struct FrameHost {
     gpu: Option<GpuState>,
     view: AppView,
     perf: web_sys::Performance,
-    /// The per-page-load clipboard ownership token (`UI-THREAD-007`). Written on
-    /// `copy`/`cut`, re-published by the async write (`UI-THREAD-023`), and read
-    /// back to answer rung 2 of the Paste-button path.
+    /// The ownership token of the last copy (`UI-THREAD-007`), which each write
+    /// carries and the Paste button compares (`UI-THREAD-023`).
     clip_token: ambre_bus::ClipToken,
     /// Whether the Logic thread answered the last copy (`UI-THREAD-084`).
     copy_answer: super::pipe::CopyAnswer,
+    /// Whether the clipboard still holds it (`UI-THREAD-088`).
+    pub(super) claim: ClipClaim,
     /// The pastes whose clipboard read is under way (`UI-THREAD-083`).
     held_pastes: super::paste::HeldPastes,
     /// Where a paste that inserted nothing says why.
@@ -248,6 +249,7 @@ impl FrameHost {
             perf,
             clip_token,
             copy_answer: super::pipe::CopyAnswer::Kept,
+            claim: ClipClaim::default(),
             held_pastes: super::paste::HeldPastes::default(),
             notices: pastes.notices,
             paste_rx: pastes.from_button,
@@ -287,8 +289,7 @@ impl FrameHost {
         self.gpu = Some(gpu);
     }
 
-    /// The per-page-load clipboard ownership token (`UI-THREAD-007`). The
-    /// clipboard event listeners in `run` read it back to decide a same-tab copy.
+    /// The ownership token the clipboard events compare (`UI-THREAD-007`).
     pub(crate) fn clip_token(&self) -> &ambre_bus::ClipToken {
         &self.clip_token
     }
@@ -299,7 +300,7 @@ impl FrameHost {
         self.clip_token = token;
     }
 
-    /// Whether the Logic thread answered the last copy.
+    /// Whether the last copy was answered.
     pub(super) fn copy_answer(&self) -> super::pipe::CopyAnswer {
         self.copy_answer
     }
@@ -552,24 +553,23 @@ impl FrameHost {
         self.view.update();
         let t_after_drain = Instant::<PageLoad>::new(self.perf.now());
 
-        // Service any Paste-button read the shell decoded. The shell read the
-        // clipboard inside the click gesture. The host answers rung 2 by
-        // comparing the token, then hands the blob to the active view
+        // Service any Paste-button read the shell decoded inside the click
+        // gesture. The token answers rung 2, and the active view takes the blob
         // (`UI-THREAD-024`, `UI-THREAD-025`).
         while let Ok(paste) = self.paste_rx.try_recv() {
             super::pipe::button_paste(self, paste);
         }
 
-        // A `Deferred` copy earlier this frame, or the previous one, had its
-        // authoritative payload built on the Logic thread. `update()` above
-        // drained it into the view. Mirror it to the OS clipboard now: this runs
-        // ~one frame (~16 ms) after the keypress, still inside the transient
+        // The Logic thread built the payload of a `Deferred` copy, and
+        // `update()` above drained it. Mirror it to the OS clipboard now, about
+        // one frame (~16 ms) after the keypress, still inside the transient
         // user-activation window `navigator.clipboard.write` requires. `text` is
         // the cross-app `text/plain` mirror; the private `web ` type carries the
         // opaque Ambre bytes for a full-fidelity internal round-trip.
         if let Some(blob) = self.view.poll_clipboard() {
             self.copy_answer = super::pipe::CopyAnswer::Kept;
-            async_write_clipboard(blob, self.clip_token.clone());
+            let turn = self.view.copy_turn();
+            self.claim.mirror(blob, turn, self.clip_token.clone());
         }
 
         // Deliver any lazily-fetched font faces (CJK/Arabic/Devanagari) that

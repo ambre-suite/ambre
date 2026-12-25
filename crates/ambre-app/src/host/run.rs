@@ -152,6 +152,9 @@ where
 
     // -- Keys, the buffer, the input method and the clipboard -> view. --------
     pipe::wire_pipe(&document, &text_input, &host);
+    if let Some(window) = web_sys::window() {
+        host.borrow().claim.watch(&window);
+    }
 
     // -- Canvas resize -> host (ResizeObserver). ------------------------------
     {

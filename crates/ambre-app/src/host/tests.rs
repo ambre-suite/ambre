@@ -338,7 +338,14 @@ async fn a_write_refusing_the_web_types_still_publishes_the_mirror_and_the_html(
         ..ambre_bus::ClipboardBlob::default()
     };
     let token = ambre_bus::ClipToken::new("ambre-3".to_owned()).unwrap();
-    let landed = publish(&blob, &token, clipboard_item, write).await;
+    let landed = publish(
+        &blob,
+        ambre_bus::CopyTurn::First,
+        &token,
+        clipboard_item,
+        write,
+    )
+    .await;
     assert_eq!(landed, Some(WebTypes::Dropped));
     let attempts = attempts.into_inner();
     assert_eq!(attempts.len(), 2, "one refused write, then one more");
@@ -356,6 +363,41 @@ async fn a_write_refusing_the_web_types_still_publishes_the_mirror_and_the_html(
         Some("ambre-3"),
         "the token rides in the HTML"
     );
+}
+
+/// `UI-THREAD-089`: a refused write of an answer that completes a copy is not
+/// tried again without the `web ` types. The clipboard would lose the private
+/// bytes of the first answer. A browser with no such type gets no write.
+#[wasm_bindgen_test]
+async fn a_refused_completion_leaves_the_first_answer_whole() {
+    for refuses_at_build in [false, true] {
+        let attempts = std::cell::Cell::new(0);
+        let write = |_: web_sys::ClipboardItem| {
+            attempts.set(attempts.get() + 1);
+            let answer = js_sys::Promise::reject(&"NotAllowedError".into());
+            wasm_bindgen_futures::JsFuture::from(answer)
+        };
+        let build = |entries: &[(ClipboardFormat, Option<&str>)]| {
+            let web = entries
+                .iter()
+                .any(|(kind, _)| kind.mime().starts_with("web "));
+            if web && refuses_at_build {
+                None
+            } else {
+                clipboard_item(entries)
+            }
+        };
+        let landed = publish(
+            &ambre_bus::ClipboardBlob::default(),
+            ambre_bus::CopyTurn::Completed,
+            &ambre_bus::ClipToken::new("ambre-5".to_owned()).unwrap(),
+            build,
+            write,
+        )
+        .await;
+        assert_eq!(landed, None);
+        assert_eq!(attempts.get(), i32::from(!refuses_at_build));
+    }
 }
 
 #[wasm_bindgen_test]

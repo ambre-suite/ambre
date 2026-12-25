@@ -8,6 +8,7 @@ use ambre_core::index::Len;
 use ambre_core::{Px, Size};
 use ambre_prose::message::{Graphemes, Page, Paragraphs, Words};
 use ambre_prose::ui::input::ProseKey;
+use wasm_bindgen::prelude::*;
 use wasm_bindgen_test::wasm_bindgen_test;
 
 /// A pointer at canvas `(x, y)`, as the host hands it over.
@@ -693,6 +694,137 @@ fn the_answer_to_an_earlier_copy_does_not_end_the_wait() {
         _ => None,
     });
     assert_eq!(pasted.as_deref(), Some("second"));
+}
+
+/// Records each asynchronous clipboard write of the page until it drops, by
+/// the private bytes and the token of its item. Each one lands.
+struct FakeWrite {
+    clipboard: web_sys::Clipboard,
+    items: std::rc::Rc<std::cell::RefCell<Vec<web_sys::ClipboardItem>>>,
+    _write: Closure<dyn FnMut(js_sys::Array) -> js_sys::Promise>,
+}
+
+impl FakeWrite {
+    fn new() -> Self {
+        let clipboard = crate::platform::async_clipboard().expect("the clipboard API");
+        let items = std::rc::Rc::<std::cell::RefCell<Vec<_>>>::default();
+        let kept = std::rc::Rc::clone(&items);
+        let write = Closure::<dyn FnMut(js_sys::Array) -> js_sys::Promise>::new(
+            move |written: js_sys::Array| {
+                kept.borrow_mut().push(written.get(0).unchecked_into());
+                js_sys::Promise::resolve(&JsValue::UNDEFINED)
+            },
+        );
+        js_sys::Reflect::set(&clipboard, &"write".into(), write.as_ref()).expect("replaced");
+        Self {
+            clipboard,
+            items,
+            _write: write,
+        }
+    }
+
+    /// The token each write carries in its HTML, once the writes under way
+    /// were made.
+    async fn tokens(&self) -> Vec<Option<ambre_bus::ClipToken>> {
+        for _ in 0..5 {
+            let turn = js_sys::Promise::resolve(&JsValue::UNDEFINED);
+            let _ = wasm_bindgen_futures::JsFuture::from(turn).await;
+        }
+        let mut tokens = Vec::new();
+        for item in self.items.take() {
+            let list = js_sys::Promise::resolve(&JsValue::from(js_sys::Array::of1(&item)));
+            let read = crate::platform::read_clipboard_blob(list).await;
+            let html = read.and_then(|(blob, _)| blob.html).unwrap_or_default();
+            tokens.push(ambre_bus::ClipboardBlob::html_token(&html));
+        }
+        tokens
+    }
+}
+
+impl Drop for FakeWrite {
+    fn drop(&mut self) {
+        let _ = js_sys::Reflect::delete_property(&self.clipboard, &"write".into());
+    }
+}
+
+/// `UI-THREAD-088`: a copy answered twice is written again under its token
+/// while the clipboard still holds it. After a copy in a field of the page, or
+/// once the window lost the focus, the second answer writes nothing. A paste in
+/// this tab still takes it.
+#[wasm_bindgen_test]
+async fn a_late_answer_never_overwrites_a_newer_copy() {
+    // Chrome alone takes the private types a second answer adds.
+    let private =
+        crate::host::clipboard_item(&[(crate::host::ClipboardFormat::WebAmbre, Some("x"))])
+            .is_some();
+    let window = web_sys::window().expect("a window");
+    let document = window.document().expect("a document");
+    let field = document.create_element("input").expect("a field");
+    let body = document.body().expect("a body");
+    body.append_child(&field).expect("attached");
+    let raise = |target: &web_sys::EventTarget, name: &str| {
+        let event = web_sys::Event::new(name).expect("an event");
+        let _ = target.dispatch_event(&event);
+    };
+    type Meanwhile<'a> = &'a dyn Fn();
+    let cases: [(Meanwhile<'_>, bool); 6] = [
+        (&|| {}, true),
+        (&|| raise(&field, "focus"), true),
+        (&|| raise(&field, "copy"), false),
+        (&|| raise(&field, "cut"), false),
+        (&|| raise(&window, "blur"), false),
+        (
+            &|| {
+                raise(&window, "blur");
+                raise(&window, "focus");
+            },
+            false,
+        ),
+    ];
+    let writes = FakeWrite::new();
+    // The write of an earlier test may still be under way.
+    writes.tokens().await;
+    for (case, (meanwhile, again)) in cases.into_iter().enumerate() {
+        let document_id = Id::<Document>::mint();
+        let (view, commands, answers) = page_with_a_selection(document_id);
+        let mut host = crate::host::cell::tests::host_of(
+            crate::host::AppView::Prose(view),
+            NoticePublisher::new(),
+        );
+        host.claim.watch(&window);
+        let _ = host.clipboard_write(crate::host::ClipboardWrite::Copy);
+        let ticket = copy_asked(&commands);
+        let mut answer = |text| {
+            assert!(answers.try_send(copied(document_id, ticket, text)).is_ok());
+            host.render(ambre_core::Instant::<ambre_core::PageLoad>::new(0.0));
+        };
+        answer("address");
+        let first = writes.tokens().await;
+        assert_eq!(first.len(), 1, "case {case}: the first answer is written");
+        meanwhile();
+        answer("file");
+        let second = writes.tokens().await;
+        assert_eq!(second.len(), usize::from(again && private), "case {case}");
+        assert!(
+            second
+                .iter()
+                .all(|token| *token == first[0] && token.is_some())
+        );
+        commands.try_iter().for_each(drop);
+        host.paste_clipboard(
+            ambre_bus::ClipboardBlob::default(),
+            ambre_bus::PasteSource::Own,
+        );
+        let pasted = commands.try_iter().find_map(|sent| match sent {
+            LogicCommand::App {
+                command: ProseCommand::Paste { text, .. },
+                ..
+            } => Some(text),
+            _ => None,
+        });
+        assert_eq!(pasted.as_deref(), Some("file"), "case {case}");
+    }
+    field.remove();
 }
 
 /// The writes that left, the syncs and the reads apart.

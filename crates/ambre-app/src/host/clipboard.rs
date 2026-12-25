@@ -1,6 +1,8 @@
 //! The clipboard types Ambre reads and writes, their base64 transport, and
 //! the asynchronous publish that re-writes every type of a copy.
 
+use ambre_bus::CopyTurn;
+use std::rc::Rc;
 use wasm_bindgen::prelude::*;
 
 use ambre_core::{ClipboardBytes, Payload};
@@ -83,6 +85,70 @@ pub(crate) fn base64_decode(s: &str) -> Option<Payload<ClipboardBytes>> {
     BASE64.decode(s).ok().map(Payload::<ClipboardBytes>::new)
 }
 
+/// What this page knows of the system clipboard since its last write there.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum Claim {
+    /// Something else was copied since, or may have been.
+    #[default]
+    Lost,
+    /// The window is out of focus, where another program may copy.
+    Away,
+    /// Nothing was copied since: the clipboard holds the last copy published.
+    Held,
+}
+
+/// Whether the clipboard still holds the last copy this page published
+/// (`UI-THREAD-088`). A cell of its own, so the events that end the claim
+/// never borrow the host.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct ClipClaim(Rc<std::cell::Cell<Claim>>);
+
+impl ClipClaim {
+    /// End the claim at each `copy` or `cut` of the page, whatever element it
+    /// is for, and while the window is out of focus.
+    pub(crate) fn watch(&self, window: &web_sys::Window) {
+        for (event, next) in [
+            ("copy", Claim::Lost),
+            ("cut", Claim::Lost),
+            ("focus", Claim::Lost),
+            ("blur", Claim::Away),
+        ] {
+            let claim = Rc::clone(&self.0);
+            // The capture phase hears an event that its element stops. The
+            // focus of an element passes here too, and says nothing.
+            let page: web_sys::EventTarget = window.clone().into();
+            let cb = Closure::<dyn FnMut(web_sys::Event)>::new(move |ev: web_sys::Event| {
+                let of_page = ev.target().is_some_and(|target| target == page);
+                if matches!(event, "copy" | "cut") || of_page {
+                    claim.set(next);
+                }
+            });
+            let _ = window.add_event_listener_with_callback_and_bool(
+                event,
+                cb.as_ref().unchecked_ref(),
+                true,
+            );
+            cb.forget();
+        }
+    }
+
+    /// Mirror `blob` to the system clipboard, under the token of its copy. An
+    /// answer that completes a copy goes there only over that copy.
+    pub(crate) fn mirror(
+        &self,
+        blob: ambre_bus::ClipboardBlob,
+        turn: CopyTurn,
+        token: ambre_bus::ClipToken,
+    ) {
+        match (turn, self.0.get()) {
+            (CopyTurn::First, Claim::Away) | (CopyTurn::Completed, Claim::Held) => {}
+            (CopyTurn::First, _) => self.0.set(Claim::Held),
+            (CopyTurn::Completed, _) => return,
+        }
+        async_write_clipboard(blob, turn, token);
+    }
+}
+
 /// Best-effort asynchronous publish of a copied range to the OS clipboard via
 /// `navigator.clipboard.write`. It carries the tab-separated `text/plain`, the
 /// `text/html` a view wrote for another editor, the private `web ` payload type
@@ -96,7 +162,11 @@ pub(crate) fn base64_decode(s: &str) -> Option<Payload<ClipboardBytes>> {
 /// in addition to the synchronous `setData`; a failure is ignored, and the
 /// synchronous formats stay. A success replaces them. The token then reaches
 /// the next `paste` event in the HTML alone (`UI-THREAD-057`).
-pub(crate) fn async_write_clipboard(blob: ambre_bus::ClipboardBlob, token: ambre_bus::ClipToken) {
+fn async_write_clipboard(
+    blob: ambre_bus::ClipboardBlob,
+    turn: CopyTurn,
+    token: ambre_bus::ClipToken,
+) {
     let Some(clipboard) = web_sys::window().map(|w| w.navigator().clipboard()) else {
         return;
     };
@@ -104,7 +174,7 @@ pub(crate) fn async_write_clipboard(blob: ambre_bus::ClipboardBlob, token: ambre
         let write = |item: web_sys::ClipboardItem| {
             wasm_bindgen_futures::JsFuture::from(clipboard.write(&js_sys::Array::of1(&item)))
         };
-        let _ = publish(&blob, &token, clipboard_item, write).await;
+        let _ = publish(&blob, turn, &token, clipboard_item, write).await;
     });
 }
 
@@ -115,8 +185,13 @@ pub(crate) fn async_write_clipboard(blob: ambre_bus::ClipboardBlob, token: ambre
 /// ESR builds the item, and refuses those types at the write. So a refused
 /// write of the `web ` types writes the item without them once more. The
 /// second write runs inside the same user activation (`UI-THREAD-055`).
+///
+/// An answer that completes a copy adds private bytes alone. So it is never
+/// written without them: that would take the first answer's away
+/// (`UI-THREAD-089`).
 pub(super) async fn publish<T, W>(
     blob: &ambre_bus::ClipboardBlob,
+    turn: CopyTurn,
     token: &ambre_bus::ClipToken,
     build: impl Fn(&[(ClipboardFormat, Option<&str>)]) -> Option<T>,
     write: impl Fn(T) -> W,
@@ -125,10 +200,13 @@ where
     W: std::future::Future<Output = Result<JsValue, JsValue>>,
 {
     let Published { item, web } = publish_item(blob, token, &build)?;
+    if turn == CopyTurn::Completed && web == WebTypes::Dropped {
+        return None;
+    }
     if write(item).await.is_ok() {
         return Some(web);
     }
-    if web == WebTypes::Dropped {
+    if web == WebTypes::Dropped || turn == CopyTurn::Completed {
         return None;
     }
     let item = dropped_item(blob, token, &build)?;
