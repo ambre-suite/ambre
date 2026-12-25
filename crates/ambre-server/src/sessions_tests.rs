@@ -107,11 +107,22 @@ impl Device {
         (status, code_of(&answer))
     }
 
-    /// The list, as the relay answers it.
+    /// The list of the relay. A field it leaves empty is absent.
     async fn list(&self) -> Value {
-        let (status, list) = self.send(Method::GET, "/api/sessions", None).await;
-        assert_eq!(status, StatusCode::OK, "{list}");
-        list
+        let (status, list) = self.send_raw(Method::GET, "/api/sessions", None).await;
+        assert_eq!(status, StatusCode::OK, "{list:?}");
+        let rows: Vec<ambre_protocol::sessions::SessionRow> = postcard::from_bytes(&list).unwrap();
+        let shown = |row: &ambre_protocol::sessions::SessionRow| {
+            let mut shown = json!({ "id": row.id.to_string(), "last_used_at": row.last_used_at });
+            if let Some(name) = &row.name {
+                shown["name"] = json!(name);
+            }
+            if let Some(at) = row.signed_in_at {
+                shown["signed_in_at"] = json!(at);
+            }
+            shown
+        };
+        rows.iter().map(shown).collect()
     }
 
     /// The id of this device's own session.

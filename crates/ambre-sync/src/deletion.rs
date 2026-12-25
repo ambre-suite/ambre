@@ -66,8 +66,9 @@ impl<T: Transport> Account<'_, T> {
         tell: impl Fn(DeletionStep),
     ) -> Result<Option<DeletionPlan>, KeyWriteFailure> {
         let url = self.api.route("/account/deletion");
-        let plan = http::get_deletion_plan_via(self.transport, &url, self.auth)
+        let plan: DeletionPlan = http::get_wire_auth_via(self.transport, &url, self.auth)
             .await
+            .and_then(|answer| answer.open())
             .map_err(KeyWriteFailure::Http)?;
         let passphrase = match ask {
             DeletionAsk::Run(passphrase) if plan.is_settled() => passphrase,

@@ -143,21 +143,39 @@ pub(crate) async fn get_json_auth_via<T: serde::de::DeserializeOwned>(
     read_json(&request, &resp)
 }
 
-/// An authenticated GET of the plan of a deletion, in the codec of the socket.
-pub(crate) async fn get_deletion_plan_via(
+/// An authenticated GET of an answer in the codec of the socket. Only
+/// [`WireAnswer::open`] knows its type, so the request is compiled once.
+pub(crate) async fn get_wire_auth_via(
     transport: &impl Transport,
     url: &Url<Route>,
     auth: &AuthContext,
-) -> Result<ambre_bus::DeletionPlan, HttpError> {
+) -> Result<WireAnswer, HttpError> {
     let mut request = Outgoing::new(Method::Get, url.into());
     let resp = exchange_auth(transport, auth, &mut request).await?;
     expect_ok(&request, &resp)?;
-    postcard::from_bytes(resp.body.as_bytes()).map_err(|e| HttpError::Unreadable {
-        method: request.method,
-        url: request.url.shown(),
-        cause: UnreadableCause::Malformed,
-        reason: e.to_string(),
-    })
+    Ok(WireAnswer { request, resp })
+}
+
+/// An answer in the codec of the socket, not read yet.
+pub(crate) struct WireAnswer {
+    request: Outgoing,
+    resp: Incoming,
+}
+
+impl WireAnswer {
+    /// Reads the answer as a `T`.
+    pub(crate) fn open<T: serde::de::DeserializeOwned>(&self) -> Result<T, HttpError> {
+        postcard::from_bytes(self.resp.body.as_bytes()).map_err(|e| self.unreadable(&e))
+    }
+
+    fn unreadable(&self, e: &postcard::Error) -> HttpError {
+        HttpError::Unreadable {
+            method: self.request.method,
+            url: self.request.url.shown(),
+            cause: UnreadableCause::Malformed,
+            reason: e.to_string(),
+        }
+    }
 }
 
 /// A GET of JSON under the access token `access` alone, with no renewal on a

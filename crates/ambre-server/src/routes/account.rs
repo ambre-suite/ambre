@@ -41,9 +41,7 @@ pub async fn deletion_plan(
         documents,
         organizations,
     };
-    postcard::to_allocvec(&plan)
-        .map(axum::body::Bytes::from)
-        .map_err(|e| AppError::Internal(e.to_string()))
+    super::wire(&plan)
 }
 
 /// `POST /account/deletion`: deletes the account of the caller (`SRV-475`).
