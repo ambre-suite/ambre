@@ -362,6 +362,8 @@ impl TrameView {
         crate::ui::panel::PanelSelection {
             reference,
             cells,
+            insert_rows: crate::message::inserted_lines(bounds.rows(), crate::TOTAL_ROWS).len(),
+            insert_cols: crate::message::inserted_lines(bounds.cols(), crate::TOTAL_COLS).len(),
             width: crate::ui::panel::size_reading(
                 &self.state.col_widths,
                 &cols,

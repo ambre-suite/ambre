@@ -986,6 +986,57 @@ fn the_panel_header_names_the_selection() {
     );
 }
 
+/// `TRAME-UI-260`: the number the insert entries name is the number of lines
+/// the Logic thread adds for the selection the view reports.
+#[test]
+fn the_number_an_insert_names_is_the_number_it_adds() {
+    use crate::ui::grid::{AxisPos, Selection};
+    let mut range = Selection::single(CellPos::new(Pos::new(3), Pos::new(2)));
+    range.extend_to(CellPos::new(Pos::new(1), Pos::new(1)));
+    let mut disjoint = range.clone();
+    disjoint.add_disjoint(CellPos::new(Pos::new(1), Pos::new(0)));
+    let rows = Selection::axis(AxisPos::Row(Pos::new(1)), AxisPos::Row(Pos::new(3)));
+    let all = Selection::axis(AxisPos::Col(Pos::ZERO), AxisPos::Col(crate::LAST_COL));
+    for (selection, (n_rows, n_cols)) in [
+        (range, (3, 2)),
+        (disjoint, (1, 1)),
+        (rows, (3, 1)),
+        (all, (1, 1)),
+    ] {
+        let mut rig = Rig::new();
+        rig.view.state.selection = selection.clone();
+        let named = rig.view.selection_ref();
+        assert_eq!(
+            (named.insert_rows.get(), named.insert_cols.get()),
+            (n_rows, n_cols)
+        );
+        for (command, n) in [
+            (TrameCommand::InsertRowAbove, n_rows),
+            (TrameCommand::InsertColRight, n_cols),
+        ] {
+            let mut logic = crate::logic::TrameState::new();
+            logic.handle_command(TrameCommand::SetCellText {
+                row: Pos::new(5),
+                col: Pos::new(5),
+                text: "last".to_owned(),
+            });
+            logic.handle_command(selection.report());
+            logic.handle_command(command);
+            let used = logic
+                .handle_command(TrameCommand::RequestUsedRange)
+                .display
+                .into_iter()
+                .find_map(|event| match event {
+                    crate::TrameEvent::UsedRange { range } => range,
+                    _ => None,
+                })
+                .expect("the sheet holds a cell");
+            let last = used.bottom_right;
+            assert_eq!(last.row.get() + last.col.get(), 10 + n);
+        }
+    }
+}
+
 /// `CHROME-246`: the range bar shows over two cells or more, centred on the
 /// top edge. A lone cell and a drag hide it.
 #[test]

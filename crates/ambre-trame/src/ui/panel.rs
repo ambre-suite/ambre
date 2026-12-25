@@ -16,10 +16,11 @@
 
 use ambre_commands::{Property, Reach, Reading, words};
 use ambre_core::Flag as _;
-use ambre_core::index::Pos;
+use ambre_core::index::{Len, Pos};
 use ambre_core::{Commands, Doc, PanelSections, Properties, Px, StaticKey};
 
 use super::commands as cmd;
+use crate::{Col, Row};
 
 /// The sheet: its name, then the rows and the columns that stay in view.
 pub const SHEET: StaticKey<PanelSections> = StaticKey::new("trame.sheet");
@@ -231,6 +232,10 @@ pub struct PanelSelection {
     pub reference: ambre_core::Validated<RangeLabel>,
     /// The cells the selection spans, its hidden rows included.
     pub cells: ambre_core::Count<ambre_core::Cells>,
+    /// The rows an insert beside the selection adds (`TRAME-374`).
+    pub insert_rows: Len<Row>,
+    /// The columns an insert beside the selection adds.
+    pub insert_cols: Len<Col>,
     /// The active cell, whose threads the comments section shows
     /// (`TRAME-UI-222`).
     pub active: crate::message::CellPos,
@@ -246,6 +251,8 @@ impl Default for PanelSelection {
         Self {
             reference: ambre_core::Validated::new(""),
             cells: ambre_core::Count::new(1),
+            insert_rows: Len::ONE,
+            insert_cols: Len::ONE,
             active: crate::message::CellPos::default(),
             width: Reading::Uniform(crate::COL_WIDTH),
             height: Reading::Uniform(crate::ROW_HEIGHT),
@@ -289,6 +296,50 @@ pub fn size_reading<L: ambre_core::index::Axis>(
 }
 
 impl PanelSelection {
+    /// The title of an insert that counts the lines it adds, such as
+    /// `Insert 3 rows above` (`TRAME-UI-260`). `None` for one line and for any
+    /// other command, which keep the title the registry declares.
+    #[must_use]
+    pub fn counted_title(
+        &self,
+        id: StaticKey<Commands>,
+    ) -> Option<ambre_core::Validated<ambre_commands::CommandTitle>> {
+        use ambre_commands::trn;
+        let (rows, cols) = (self.insert_rows.get(), self.insert_cols.get());
+        let title = match id {
+            cmd::INSERT_ROW_ABOVE if rows > 1 => {
+                trn!(
+                    "Insert {count} row above",
+                    "Insert {count} rows above",
+                    rows
+                )
+            }
+            cmd::INSERT_ROW_BELOW if rows > 1 => {
+                trn!(
+                    "Insert {count} row below",
+                    "Insert {count} rows below",
+                    rows
+                )
+            }
+            cmd::INSERT_COL_LEFT if cols > 1 => {
+                trn!(
+                    "Insert {count} column to the left",
+                    "Insert {count} columns to the left",
+                    cols
+                )
+            }
+            cmd::INSERT_COL_RIGHT if cols > 1 => {
+                trn!(
+                    "Insert {count} column to the right",
+                    "Insert {count} columns to the right",
+                    cols
+                )
+            }
+            _ => return None,
+        };
+        Some(ambre_core::Validated::new(title))
+    }
+
     /// The title of the panel, as the mockup heads it. A lone cell reads the
     /// cell and its reference, such as `Cell B2` (`CHROME-437`). A range
     /// reads `Cells` (`CHROME-317`).

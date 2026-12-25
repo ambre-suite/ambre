@@ -46,7 +46,7 @@ pub use command::{
     InvalidDefinedName, LineSize, MergeLines, PageMargins, PageOrientation, PageSetup,
     PageSetupPatch, PaperSize, PdfExport, PrintFit, PrintRange, ProtectionWrite, SelectionKind,
     SheetName, SheetNameKey, SheetNameRefusal, SizeRefusal, TitleRow, TrameCommand, TrameExport,
-    TrameImport, TrameInterop, WorkbookImport,
+    TrameImport, TrameInterop, WorkbookImport, inserted_lines,
 };
 pub use comments::{CellReply, CellThread};
 pub use event::{

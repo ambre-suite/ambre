@@ -1,4 +1,4 @@
-//! The insert, the delete and the purge of a line, and the structural reseed.
+//! The delete and the purge of a line, and the structural reseed.
 
 use super::super::line_cells;
 use super::super::*;
@@ -336,28 +336,6 @@ impl TrameState {
         if carried == Carry::CycleMet {
             self.reseed_engine();
         }
-    }
-
-    /// Insert a blank row/column at grid position `at`, shifting later elements
-    /// down/right. One `LoroMovableList` op; cells keyed by stable id pairs
-    /// follow their element automatically. A no-op past the materialized used
-    /// range (those rows/columns are already virtual blanks, nothing to shift).
-    pub(in crate::logic) fn insert_axis<L: SheetLine>(&mut self, at: Pos<L>) -> TrameOutcome {
-        if at > L::len(&self.index).as_end() {
-            return TrameOutcome::display_only(vec![]);
-        }
-        // The new line carries a freshly minted, move-invariant uid value
-        // (`trame-rows-and-columns`).
-        let Some(uid) = self.mint_uid() else {
-            return TrameOutcome::display_only(vec![super::super::cells::ids_exhausted()]);
-        };
-        if self.axes().insert(at, uid).is_none() {
-            return TrameOutcome::display_only(vec![]);
-        }
-        let edit = L::edit(LineEdit::Insert { at, n: Len::ONE });
-        let walk = self.reanchor_formulas(edit, &[], self.next_index(edit, Some(uid)));
-        self.doc.commit();
-        self.after_structural(Some(walk))
     }
 
     /// Delete the row/column at grid position `at`, shifting later elements

@@ -184,6 +184,18 @@ impl MenuEntry {
         }
     }
 
+    /// Name an `Item` by the title that counts the selection, when its
+    /// command has one (no-op on a separator).
+    #[must_use]
+    pub fn counted(mut self, counted: ambre_commands::CountedTitle<'_>) -> Self {
+        if let Self::Item(item) = &mut self
+            && let Some(title) = counted(item.command)
+        {
+            item.label = title.into_string();
+        }
+        self
+    }
+
     /// Attach a leading icon to an `Item` (no-op on a separator). The icon
     /// is the one the application resolves from the command's icon handle.
     #[must_use]

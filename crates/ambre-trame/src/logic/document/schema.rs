@@ -384,6 +384,12 @@ pub(crate) trait SheetLine: AxisOrder {
     /// The axis the position type names.
     const AXIS: Axis;
 
+    /// The lines the grid shows on this axis.
+    const GRID: Len<Self>;
+
+    /// The lines one write adds at most (`TRAME-089`, `TRAME-376`).
+    const MATERIALIZE: Len<Self>;
+
     /// The structural edit `edit`, tagged with its axis.
     fn edit(edit: LineEdit<Self>) -> AxisEdit;
 
@@ -393,6 +399,8 @@ pub(crate) trait SheetLine: AxisOrder {
 
 impl SheetLine for Row {
     const AXIS: Axis = Axis::Row;
+    const GRID: Len<Self> = crate::TOTAL_ROWS;
+    const MATERIALIZE: Len<Self> = MATERIALIZE_ROWS;
 
     fn edit(edit: LineEdit<Self>) -> AxisEdit {
         AxisEdit::Rows(edit)
@@ -404,6 +412,8 @@ impl SheetLine for Row {
 
 impl SheetLine for Col {
     const AXIS: Axis = Axis::Col;
+    const GRID: Len<Self> = crate::TOTAL_COLS;
+    const MATERIALIZE: Len<Self> = MATERIALIZE_COLS;
 
     fn edit(edit: LineEdit<Self>) -> AxisEdit {
         AxisEdit::Cols(edit)

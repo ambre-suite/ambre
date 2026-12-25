@@ -523,6 +523,8 @@ pub(crate) fn AppRoot() -> impl IntoView {
     // from the selection scope the canvas view publishes (`toile-menus`); a Trame
     // sheet from the cell/header scope (`trame-context-menu`). Both return
     // `ambre_chrome::MenuEntry` rows, so one `<ContextMenu>` renders either.
+    // The inserts of a sheet count the lines selected (`UI-THREAD-036`).
+    let counted_title = Callback::new(move |id| selection_ref.with(|now| now.counted_title(id)));
     let ctx_entries = Memo::new(move |_| {
         if boot_is_toile {
             toile_chrome::context_entries_for(&toile_ctx_scope.get())
@@ -548,7 +550,9 @@ pub(crate) fn AppRoot() -> impl IntoView {
             murmure_relay.menu_entries().get()
         } else {
             let scope = ctx_scope.get();
-            trame_chrome::context_entries_for(scope.scope, filter_active.get(), scope.link)
+            trame_chrome::context_entries_for(scope.scope, filter_active.get(), scope.link, &|id| {
+                counted_title.run(id)
+            })
         }
     });
 
@@ -1150,6 +1154,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         <ambre_chrome::CommandPalette
             open=palette_open
             table=palette_table(booted)
+            counted=Some(counted_title)
             icon=palette_icon(booted)
             on_command=on_command
             entries=palette_entries

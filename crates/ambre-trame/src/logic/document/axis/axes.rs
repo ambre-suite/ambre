@@ -313,14 +313,17 @@ impl<'a> Axes<'a> {
             .collect()
     }
 
-    /// Insert the minted line `uid` before the line at `at`, or after the last
-    /// line when `at` is the end. `None` when `at` lies further, or the list
+    /// Insert the minted lines `uids`, in order, before the line at `at`, or
+    /// after the last line when `at` is the end. `None` when `at` lies further, or the list
     /// refuses the write.
-    pub(crate) fn insert<L: AxisOrder>(&self, at: Pos<L>, uid: Uid) -> Option<()> {
+    pub(crate) fn insert<L: AxisOrder>(&self, at: Pos<L>, uids: &[Uid]) -> Option<()> {
         let list = self.list::<L>();
         let slot = self.read_view::<L>().insert_slot(at)?;
-        list.insert(slot.to_index()?, Element::minted(uid).spell().as_str())
-            .ok()
+        for (slot, uid) in (slot.to_index()?..).zip(uids) {
+            list.insert(slot, Element::minted(*uid).spell().as_str())
+                .ok()?;
+        }
+        Some(())
     }
 
     /// Delete the line at `at`: every element of its uid this peer holds, the

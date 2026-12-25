@@ -31,6 +31,13 @@ pub(crate) const LONG_PRESS: Duration = Duration::from_millis(500);
 /// the person reads it with the finger away.
 pub(crate) const TIP_DWELL: Duration = Duration::from_millis(1500);
 
+/// The title a command takes from what is selected, for a view that draws it
+/// again when the selection moves ([`ambre_commands::CountedTitle`]).
+pub type CountedTitleOf = leptos::prelude::Callback<
+    ambre_core::StaticKey<ambre_core::Commands>,
+    Option<Validated<CommandTitle>>,
+>;
+
 /// What the tooltip of a command's icon shows: its name, its chord and its
 /// line of description (`CHROME-186`).
 ///
@@ -57,6 +64,15 @@ impl CommandTip {
             chip: command.chip(),
             description: command.description.map(|words| words.describe(&locale)),
             reach: Reach::Command(command.id),
+        }
+    }
+
+    /// The same tooltip under the title that counts the selection, if any.
+    #[must_use]
+    pub(crate) fn titled(self, counted: Option<Validated<CommandTitle>>) -> Self {
+        Self {
+            title: counted.unwrap_or(self.title),
+            ..self
         }
     }
 
