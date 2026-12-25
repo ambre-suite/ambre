@@ -9,7 +9,7 @@ use super::super::validations::Verdict;
 use super::super::*;
 use super::cells::used_part;
 use super::held::Placed;
-use crate::message::TrameRefusal;
+use crate::message::{SelectionKind, TrameRefusal};
 
 impl TrameState {
     /// Paste the block of the cut `ticket` with its top-left on `target`. The
@@ -41,10 +41,10 @@ impl TrameState {
         // Whole columns stay whole while their first row lands on the first
         // row. They then carry the references to the columns themselves.
         let mut from = placed.used;
-        if placed.whole_rows && target.row == Pos::<Row>::ZERO {
+        if placed.kind == SelectionKind::Cols && target.row == Pos::<Row>::ZERO {
             from.bottom_right.row = crate::LAST_ROW;
         }
-        if placed.whole_cols && target.col == Pos::<Col>::ZERO {
+        if placed.kind == SelectionKind::Rows && target.col == Pos::<Col>::ZERO {
             from.bottom_right.col = crate::LAST_COL;
         }
         let to = from.extent().block_at(target);

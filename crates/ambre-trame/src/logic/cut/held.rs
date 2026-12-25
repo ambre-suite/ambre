@@ -44,8 +44,8 @@ pub(super) struct Placed {
     pub(super) sheet: Id<Sheet>,
     /// The block, its whole axes as far as the used range.
     pub(super) used: CellRect,
-    pub(super) whole_rows: bool,
-    pub(super) whole_cols: bool,
+    /// The band the user cut: `Cols` holds every row, `Rows` every column.
+    pub(super) kind: SelectionKind,
 }
 
 impl<L: Line> HeldLines<L> {
@@ -137,11 +137,15 @@ impl TrameState {
             CellPos::new(first_row, first_col),
             CellPos::new(last_row, last_col),
         );
+        let kind = match (&cut.rows, &cut.cols) {
+            (HeldLines::Whole, _) => SelectionKind::Cols,
+            (_, HeldLines::Whole) => SelectionKind::Rows,
+            _ => SelectionKind::Cells,
+        };
         (self.texts_by_line(&cut.sheet, index, block) == cut.texts).then(|| Placed {
             sheet: cut.sheet.clone(),
             used: block,
-            whole_rows: matches!(cut.rows, HeldLines::Whole),
-            whole_cols: matches!(cut.cols, HeldLines::Whole),
+            kind,
         })
     }
 }

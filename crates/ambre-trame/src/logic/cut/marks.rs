@@ -10,6 +10,7 @@ use loro::LoroValue;
 use super::super::cells::SheetLines;
 use super::super::*;
 use crate::logic::cond_formats::{CondFormatRecord, StoredCondRule};
+use crate::logic::document::CellKey;
 use crate::logic::formula::identity;
 use crate::logic::formula::relocate::{Reader, Relocation, covers};
 use crate::logic::formula::types::SheetQualifier;
@@ -35,9 +36,8 @@ impl TrameState {
     }
 
     /// The key of the cell where `at` of the block lands.
-    fn landing_key(by: &Relocation<'_>, at: CellPos) -> Option<String> {
-        let key = by.to_index.key_at(by.landing(at)?)?;
-        Some(key.as_str().to_owned())
+    fn landing_key(by: &Relocation<'_>, at: CellPos) -> Option<CellKey> {
+        by.to_index.key_at(by.landing(at)?)
     }
 
     /// Move each merge of the block, and split each one the paste covers.
@@ -72,7 +72,7 @@ impl TrameState {
             .doc
             .get_map(SheetContainer::of(SheetRoot::Merges, by.to_sheet).as_str());
         for (master, end) in landed {
-            let _ = map.insert(&master, end.as_str());
+            let _ = map.insert(master.as_str(), end.as_str());
         }
     }
 
@@ -154,8 +154,8 @@ impl TrameState {
         for (key, value) in landed {
             // A wider rule that opens on the same cell holds the key. It
             // rules more cells than the one that lands, so it stays.
-            if map.get(&key).is_none() {
-                let _ = map.insert(&key, value);
+            if map.get(key.as_str()).is_none() {
+                let _ = map.insert(key.as_str(), value);
             }
         }
     }
@@ -200,7 +200,7 @@ impl TrameState {
                 }
                 let moves = to.is_some();
                 if let Some(to) = to {
-                    record.top_left = to;
+                    record.top_left = to.as_str().to_owned();
                 }
                 if !moves && !follows {
                     continue;
