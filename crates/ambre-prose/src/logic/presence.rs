@@ -208,16 +208,20 @@ impl ProseState {
     ) -> Option<Pos<DocChar>> {
         // A block this peer has not received, or one already tombstoned, is not
         // a place a caret can sit.
+        self.place_of(block, &Cursor::decode(encoded.as_bytes()).ok()?)
+    }
+
+    /// Where `cursor` stands now in the text of the live block `block`.
+    pub(super) fn place_of(&self, block: BlockId, cursor: &Cursor) -> Option<Pos<DocChar>> {
         self.body_of(&tree_id(block))?;
-        let cursor = Cursor::decode(encoded.as_bytes()).ok()?;
-        let resolved = self.doc.get_cursor_pos(&cursor).ok()?;
+        let resolved = self.doc.get_cursor_pos(cursor).ok()?;
         u32::try_from(resolved.current.pos)
             .ok()
             .map(Pos::<DocChar>::new)
     }
 
     /// The encoded cursor for a local offset in a live block.
-    fn cursor_at(&self, block_id: &TreeID, offset: Pos<DocChar>) -> Option<Cursor> {
+    pub(super) fn cursor_at(&self, block_id: &TreeID, offset: Pos<DocChar>) -> Option<Cursor> {
         let body = self.body_of(block_id)?;
         let offset = offset.to_usize();
         if offset > body.len_unicode() {

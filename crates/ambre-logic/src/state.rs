@@ -58,6 +58,10 @@ pub(super) struct LogicState {
     /// with the channel whose view asked.
     pub(super) picturing:
         HashMap<Seq<Request>, (Id<Channel>, ambre_core::Validated<ambre_bus::ContentHash>)>,
+    /// The copied pictures whose file is on its way, each with its document.
+    /// They outlive it: a paste may come once it closed.
+    pub(super) copying:
+        HashMap<Seq<Request>, (Id<Document>, ambre_prose::logic::clipboard::PictureCopy)>,
     /// Canonical per-user identifier, captured from `LogicEvent::SessionReady`
     /// `None` until the session is authenticated. Seeded into every open
     /// `DocState` on arrival, and into any document opened afterwards. An app
@@ -224,6 +228,7 @@ impl LogicState {
             docs: HashMap::new(),
             murmure: dispatch::Murmure::default(),
             picturing: HashMap::new(),
+            copying: HashMap::new(),
             my_user_id: None,
             my_display_name: None,
             rest_routes: HashMap::new(),

@@ -298,6 +298,67 @@ fn a_large_export_walks_one_slice_at_a_time() {
     assert_eq!(state.doc.oplog_vv(), vv, "the export wrote nothing");
 }
 
+/// `PROSE-IO-100`: a picture stored for a paste lands the import first too,
+/// though no command carries its write. One undo then takes it back alone.
+#[test]
+fn a_stored_paste_lands_the_import_first() {
+    use ambre_core::Payload;
+    let mut source = document();
+    source.set_document_id(ambre_core::id::Id::mint());
+    source.handle_command(ProseCommand::InsertImage {
+        parent_id: None,
+        after_id: Some(source.root_blocks()[0]),
+        content_hash: crate::logic::tests::hash_of('a'),
+        alt: ambre_core::Validated::default(),
+        size: ambre_core::Size::new(ambre_core::Px::new(4.0), ambre_core::Px::new(4.0)),
+    });
+    let picture = source.root_blocks()[1];
+    source.handle_command(ProseCommand::CopyPicture(
+        ambre_bus::CopyTicket::FIRST,
+        picture,
+    ));
+    let copy = source.take_copied_picture().expect("a copy");
+    let ProseEvent::Clipboard { payload, .. } =
+        copy.landed(Payload::new(crate::logic::tests::png(3, 3)))
+    else {
+        panic!("a copy answers with the clipboard");
+    };
+    let mut state = document();
+    let block = state.root_blocks()[0];
+    let _ = state.handle_command(ProseCommand::InsertText {
+        block_id: block,
+        pos: Pos::<DocChar>::ZERO,
+        text: "Before".to_owned(),
+    });
+    let _ = state.handle_command(ProseCommand::Paste {
+        at: (block, Pos::<DocChar>::ZERO),
+        over: None,
+        text: String::new(),
+        html: None,
+        payload: Some(payload),
+    });
+    let [crate::message::MediaRequest::Upload { id, .. }] = state.take_media_requests()[..] else {
+        panic!("one upload");
+    };
+    let _ = state.convert_in_place(import(file(100)), Ok(&host_converter()));
+    while state.root_blocks().len() < 20 {
+        let _ = state.resume_in_place();
+    }
+    let stored = state
+        .handle_media_event(
+            id,
+            ambre_bus::rest::RestEvent::MediaUploaded {
+                document_id: ambre_core::id::Id::mint(),
+                content_hash: crate::logic::tests::hash_of('f'),
+            },
+        )
+        .expect("the answer is this document's");
+    assert!(completed(&stored), "the import landed in the same answer");
+    assert_eq!(state.root_blocks().len(), 102);
+    let _ = state.handle_command(ProseCommand::Undo);
+    assert_eq!(state.root_blocks().len(), 101, "the import stays");
+}
+
 /// `PROSE-IO-100`: an edit mid-export lands the walk first. The file
 /// holds the document as it stood when the user asked, and the next pass
 /// hands it over through the module.

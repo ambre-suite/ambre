@@ -574,6 +574,9 @@ impl ProseCommand {
     /// upload that comes back after the command ended.
     pub const INSERT_IMAGE_NAME: StaticKey<CommandNames> = StaticKey::new("inserting a picture");
 
+    /// The name of [`ProseCommand::Paste`], for the same use.
+    pub const PASTE_NAME: StaticKey<CommandNames> = StaticKey::new("pasting");
+
     /// What a refusal calls this command when it tells the author
     /// (`PROSE-105`). The match is exhaustive, so a command added to the enum
     /// does not compile until it has a name a reader understands. Only this
@@ -586,7 +589,7 @@ impl ProseCommand {
             Self::Sync { .. } => "catching up",
             Self::InsertText { .. } => "typing",
             Self::CopyRange { .. } | Self::CopyPicture(..) => "copying",
-            Self::Paste { .. } => "pasting",
+            Self::Paste { .. } => return Self::PASTE_NAME,
             Self::DeleteText { .. } => "deleting text",
             Self::DeleteRange { .. } => "deleting the selection",
             Self::SplitBlock { .. } => "splitting the block",

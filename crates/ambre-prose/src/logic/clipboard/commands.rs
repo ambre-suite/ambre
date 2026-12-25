@@ -131,7 +131,7 @@ impl ProseState {
             return self.paste_blocks(at, payload);
         }
         if let Some(payload) = own_picture(bytes) {
-            return self.paste_picture(at, payload);
+            return self.paste_picture(at, None, payload);
         }
         // A table lands beside the caret's block when its parent takes one,
         // and the block sits in no band or note.
@@ -172,6 +172,22 @@ impl ProseState {
         html: Vec<ClipItem>,
         bytes: Option<&ambre_core::Payload<ambre_core::ClipboardBytes>>,
     ) -> ProseOutcome {
+        if let Some(payload) = own_picture(bytes) {
+            return self.paste_picture(anchor, Some(focus), payload);
+        }
+        self.replace(anchor, focus, |state, at| {
+            state.paste(at, text, html, bytes)
+        })
+    }
+
+    /// Take the text from `anchor` to `focus` out, then `write` where it
+    /// collapsed, as one undo item.
+    pub(super) fn replace(
+        &mut self,
+        anchor: (TreeID, Pos<DocChar>),
+        focus: (TreeID, Pos<DocChar>),
+        write: impl FnOnce(&mut Self, (TreeID, Pos<DocChar>)) -> ProseOutcome,
+    ) -> ProseOutcome {
         // The deletion and the paste each commit, and the hold makes the two
         // commits one step. The steps before it stay aside, so a refusal
         // gives both sides of the history back (`UNDO-021`).
@@ -179,7 +195,7 @@ impl ProseState {
         let outcome = match self.take_range(anchor, focus) {
             Ok(at) => {
                 self.doc.commit();
-                self.paste(at, text, html, bytes)
+                write(self, at)
             }
             Err(refused) => refused,
         };

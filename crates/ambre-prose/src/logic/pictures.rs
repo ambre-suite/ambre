@@ -419,7 +419,7 @@ impl ProseState {
 
     /// The event that tells the view what `address` shows now, naming every
     /// block that shows it (`PROSE-060`).
-    fn picture_state(&self, address: &Validated<ContentHash>) -> ProseEvent {
+    pub(super) fn picture_state(&self, address: &Validated<ContentHash>) -> ProseEvent {
         ProseEvent::PictureState {
             content_hash: address.clone(),
             shown: self.pictures.shown(address),
@@ -431,6 +431,9 @@ impl ProseState {
     /// not one of its own. A picture arriving writes nothing to the document
     /// (`PROSE-061`): only a picture chosen from a file writes its block.
     pub fn handle_media_event(&mut self, id: Seq<Request>, evt: RestEvent) -> Option<ProseOutcome> {
+        if let Some(landed) = self.paste_answered(id, Some(&evt)) {
+            return Some(landed);
+        }
         let waiting = self.in_flight.remove(&id)?;
         Some(match (waiting, evt) {
             (InFlight::Shown(address), RestEvent::MediaDownloaded { data, .. }) => {
@@ -454,9 +457,11 @@ impl ProseState {
         })
     }
 
-    /// The failure of a request this document made, or `None` when the id is
-    /// not one of its own.
+    /// The failure of a request of this document, or `None` for another id.
     pub fn handle_media_error(&mut self, id: Seq<Request>) -> Option<ProseOutcome> {
+        if let Some(refused) = self.paste_answered(id, None) {
+            return Some(refused);
+        }
         let waiting = self.in_flight.remove(&id)?;
         Some(match waiting {
             InFlight::Shown(address) => self.picture_failed(&address, MediaFailure::Unavailable),
@@ -671,7 +676,11 @@ impl ProseState {
     /// Owe the converter thread the decode of `address`. The address
     /// stays in flight, so the cache never evicts it, and the view shows the
     /// placeholder (`PROSE-FEAT-055`).
-    fn ask_decode(&mut self, address: &Validated<ContentHash>, request: ambre_convert::Conversion) {
+    pub(super) fn ask_decode(
+        &mut self,
+        address: &Validated<ContentHash>,
+        request: ambre_convert::Conversion,
+    ) {
         if !self.pictures.is_loading(address) {
             self.pictures.forget(address);
             self.pictures.want(address);

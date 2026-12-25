@@ -43,6 +43,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-235` | `FRAME` | The HTML half of a copy MUST NOT write a link target or a family name that fails the check an HTML paste makes of it, nor a colour or a size outside the canonical spelling of its typed mark: the run keeps its text, unmarked by that value. | this spec section 3; `PROSE-UI-234` | `ambre_prose::logic::clipboard::tests::a_peer_mark_value_reaches_the_html_half_only_when_safe` -- a peer writes a `javascript:` link, an overlong `https` link, an overlong family name, colours carrying a declaration and markup, and a size carrying a declaration straight into the document, and the half holds the text with no `href`, `url(` or `style`; `::a_peer_mark_value_is_written_canonical` -- a valid peer colour and size are written canonical | none | verified |
 | `PROSE-UI-511` | `POST` | A copy with a picture selected MUST take that picture and no text, and leave it selected. | this spec section 3; `PROSE-UI-241` | `ambre_prose::ui::input_tests::picture_keys::a_copy_takes_the_selected_picture_and_keeps_it_selected` | none | verified |
 | `PROSE-UI-516` | `FAIL` | The copy of a picture that left the document MUST be refused by name, and still answered. | this spec section 3; `UI-THREAD-087` | `ambre_prose::logic::clipboard::picture::tests::the_copy_of_a_picture_that_left_is_refused_and_answered` | none | verified |
+| `PROSE-UI-522` | `POST` | The copy of a picture MUST be answered at once, and again with its file once fetched, even after its document closed. | this spec section 3 | `ambre_logic::dispatch::tests::a_copied_picture_takes_its_file_after_its_document_closed` -- a fetch that fails leaves the first answer; `ambre_belt::prose::tests::a_copied_picture_pastes_into_another_document` -- belt, in a browser | none | verified |
 | `PROSE-FEAT-460` | `POST` | A viewer's copy of a range or of a picture MUST be answered. | this spec section 3; `ambre-spec-message-bus.md section 2`, the role gate | `ambre_logic::dispatch::tests::a_viewer_copies_text_and_a_picture` | none | verified |
 | `PROSE-UI-109` | `FRAME` | A copy MUST NOT write to the document, and MUST NOT move or shrink the selection it read. | derived | `ambre_prose::logic::clipboard::tests::a_copy_covers_the_whole_selection_and_writes_nothing` | none | verified |
 
@@ -67,7 +68,12 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-223` | `POST` | A paste of several blocks, or of one typed block, into an empty paragraph MUST give that paragraph the type of the first pasted block. | this spec section 3 | `ambre_prose::logic::clipboard::tests::the_html_half_alone_pastes_what_the_rich_half_does` | none | verified |
 | `PROSE-UI-227` | `POST` | The paste-as-plain-text chord and its palette entry MUST insert the plain-text mirror alone, whatever richer half the clipboard holds. | this spec section 4 | `ambre_prose::ui::input_tests::a_plain_paste_carries_the_text_alone`; `ambre_prose::ui::commands::tests::the_context_menu_entries_are_declared_and_left_unbound` | none | verified |
 | `PROSE-UI-514` | `POST` | A pasted picture MUST land after the root block that holds the caret, or before a root text the caret starts. | this spec section 3; `PROSE-FEAT-052` | `ambre_prose::logic::clipboard::picture::tests::a_picture_lands_at_the_root_beside_the_caret` -- from a table cell, after the table | none | verified |
-| `PROSE-UI-513` | `FAIL` | A picture copied from another document MUST be refused by name, and the text the paste would replace MUST stay. | this spec section 3; `ambre-spec-zero-knowledge.md` | `ambre_prose::logic::clipboard::picture::tests::another_document_refuses_a_copied_picture` | none | verified |
+| `PROSE-UI-521` | `POST` | A picture pasted into another document MUST be stored there first, then land with its size, its alignment and its two texts. | this spec section 3; `PROSE-FEAT-206` | `ambre_prose::logic::clipboard::picture::tests::another_document_stores_the_picture_then_writes_it` -- one undo takes it back; `ambre_prose::ui::input_tests::picture_keys::typing_goes_on_while_a_pasted_picture_is_stored`; `ambre_belt::prose::tests::a_copied_picture_pastes_into_another_document` -- belt, in a browser | none | verified |
+| `PROSE-UI-523` | `POST` | A picture stored for a paste over a selection MUST replace that text where it stands by then, as one undo item. | this spec section 3; `CHROME-184` | `ambre_prose::logic::clipboard::picture::tests::a_stored_picture_replaces_the_selected_text_where_it_moved` | none | verified |
+| `PROSE-UI-524` | `FAIL` | A pasted picture that is not stored, or whose place a peer removed, MUST write nothing, and the refusal MUST be named. | this spec section 3; `PROSE-FEAT-318` | `ambre_prose::logic::clipboard::picture::tests::a_picture_not_stored_writes_nothing_and_is_named` | none | verified |
+| `PROSE-UI-525` | `FAIL` | The file of a pasted picture MUST be held to the checks of a file the author chose, before any byte leaves. | this spec section 3; `PROSE-FEAT-314`; `PROSE-FEAT-326` | `ambre_prose::logic::clipboard::picture::tests::a_crafted_file_leaves_stripped_or_not_at_all` | none | verified |
+| `PROSE-UI-526` | `FAIL` | A copy MUST leave out the file of a picture past the copied file bound, and another document MUST refuse the paste by name. | this spec section 3; `ambre-spec-budgets.md section 6` | `ambre_prose::logic::clipboard::picture::tests::a_file_past_the_bound_stays_out_of_the_copy` -- its own document pastes it still | none | verified |
+| `PROSE-UI-513` | `FAIL` | A picture whose copy holds no file MUST be refused by name in another document, and the text the paste would replace MUST stay. | this spec section 3; `ambre-spec-zero-knowledge.md` | `ambre_prose::logic::clipboard::picture::tests::another_document_refuses_a_copied_picture` | none | verified |
 | `PROSE-UI-515` | `FAIL` | A pasted picture with no area, or aimed at a band or a note, MUST be refused, and a side past the display bound MUST be held to it. | this spec section 3 | `ambre_prose::logic::clipboard::picture::tests::a_crafted_picture_lands_within_the_bounds_or_not_at_all` | none | verified |
 | `PROSE-UI-112` | `FRAME` | A paste MUST NOT change a block outside the range it replaces, and MUST NOT reformat the text that surrounds it. | derived | `ambre_prose::logic::clipboard::tests::a_paste_mid_paragraph_leaves_the_neighbours_alone` | none | verified |
 
@@ -86,7 +92,7 @@ status values are normative in `ambre-spec-template.md`.
   It carries the user's own selection, already plaintext on their machine; nothing is encrypted,
   nothing is sent, and the host performs the write (`PROSE-UI-041`). The browser's own handling is
   outside Ambre's control, and gates the mirror (`ambre-spec-clipboard.md`).
-* **Verification.** 40 `verified`, 1 `unimplemented`. The Logic rows are host tests over a real
+* **Verification.** 46 `verified`, 1 `unimplemented`. The Logic rows are host tests over a real
   document, a round trip included; the view rows drive the input queue with a recording sender.
   `PROSE-UI-041`, `PROSE-UI-105` and `PROSE-UI-106` are held by where the types live.
 
@@ -210,13 +216,28 @@ deletion is the ordinary cross-paragraph one
 
 **A picture.** A copy with a picture selected takes the picture, and a cut then removes it
 (`PROSE-UI-511`, `PROSE-UI-518`). The bytes hold its address, its size, its alignment and its two
-texts. The plain text and the HTML hold the caption, or the alternative text without one. They hold
-no pixels, so another application receives that text alone.
+texts. The plain text and the HTML hold the caption, or the alternative text without one, so another
+application receives that text alone.
 
-The address and the seal of a picture rest on the key of its document. The bytes therefore name that
-document, and another one refuses the paste (`PROSE-UI-513`). A picture sits at the root alone, so
-the paste splits no text and lands beside the block of the caret (`PROSE-UI-514`). One undo takes
-it back.
+The address and the seal of a picture rest on the key of its document. Another document cannot read
+the blob, so the copy carries the stored file too. The first answer holds the address alone, and a
+paste in the same document waits for nothing. The Logic thread then fetches the file and answers
+again (`PROSE-UI-522`). It holds that fetch itself, so the document may close meanwhile.
+
+Another document stores the file as it stores one the author chose. It writes the picture once the
+address comes back (`PROSE-UI-521`). Its place and the text it replaces are held as
+cursors, which follow the edits made until then (`PROSE-UI-523`). A copy with no file is refused
+there (`PROSE-UI-513`).
+
+A copy leaves out a file past 16 MiB (`PROSE-UI-526`). Another document then answers that the picture
+is too large, and to insert it from its file.
+
+**What the clipboard shows.** The file is in clear there, as copied text is, and another program of
+the device may read it. The relay learns nothing of a copy, so each `ZK` rule holds. The paste seals
+the file again under the key of the target document (`ambre-spec-zero-knowledge.md`).
+
+A picture sits at the root alone, so the paste splits no text and lands beside the block of the
+caret (`PROSE-UI-514`). One undo takes it back.
 
 A payload opens with four bytes of its own, so bytes another Ambre application wrote under the
 same clipboard type paste as their plain text. Only the inline formatting travels: a comment or a
@@ -281,7 +302,8 @@ their chord lists, and decodes none of them itself.
 | A menu key opens the page menu at the caret | opening it at the last pointer position | a keyboard user leaves the pointer anywhere, often off the page. The menu then opens far from the text it acts on |
 | A merged cell of a pasted table lands as a region | landing each spanned slot as a plain cell | every slot after the span shifts left, so the columns no longer line up. Prose stores a merge as its two corner cells, which a pasted span maps onto exactly |
 | The markup module lays out a pasted table's grid | laying the grid out in the Logic thread of the Main instance | the walk that reads the cells already runs in the module, and the Main instance is held to its size ceiling. The paste receives a grid it only writes |
-| A picture is refused in another document | pasting it there, as the board does | the other document has neither the blob nor its key, so the reader would find a broken mark that no retry repairs |
+| The copy of a picture carries its file | the paste fetches it from the first document | the Sync worker serves a blob of an open document alone. The paste would open the first one again, from an identifier any page can write on the clipboard. The file also pastes once that document is closed |
+| The copy answers twice | one answer, once the file came | a cut and a paste in one document would wait for the network, and fail without it |
 | A cut copies first | deleting and then copying | it loses the content if the copy is refused, with nothing on the clipboard to show for it. The other order makes the failure harmless |
 | Importing a file is not a paste | routing a file drop through the paste path | it puts an untrusted document parse on a gesture that has no report. A dropped or opened document needs a parser, a report of what was lost, and a progress path for a large file; a paste has none of those and must not grow them |
 
@@ -299,7 +321,7 @@ their chord lists, and decodes none of them itself.
 * **A picture inside a selected range of text is not copied.** The copy of a range walks its text,
   and a cut of that range leaves the picture in the document.
   The `Rich paste: pictures` Story (`ambre-roadmap.md` V1) rules on it, and on pasted pixels.
-* **A picture does not travel to another document.** It would be fetched, opened and stored again
-  under the key of that document. No Story carries it.
+* **Firefox carries no picture to another tab.** It refuses the private types (`UI-THREAD-055`), so
+  another tab reads the text and the HTML alone. In one tab the kept copy serves.
 * **A dropped file has no design.** Dropped text is `PROSE-UI-204`; a dropped document is an
   import (`features/ambre-spec-prose-import-export.md`).

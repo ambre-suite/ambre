@@ -1892,6 +1892,84 @@ fn a_viewer_copies_text_and_a_picture() {
     }
 }
 
+/// The copy of a picture is answered at once, then again with its file, even
+/// once its document closed. A file that does not come answers nothing more.
+#[test]
+fn a_copied_picture_takes_its_file_after_its_document_closed() {
+    use ambre_prose::message::{ProseCommand, ProseEvent};
+    let (mut state, ui, sync) = harness();
+    let mut prose =
+        ambre_prose::ProseState::with_peer(ambre_core::PeerId::new(7)).expect("a document");
+    let address =
+        ambre_core::Validated::<ambre_core::ContentHash>::parse("c".repeat(64)).expect("a hash");
+    prose.handle_command(ProseCommand::InsertImage {
+        parent_id: None,
+        after_id: Some(prose.root_blocks()[0]),
+        content_hash: address.clone(),
+        alt: ambre_core::Validated::default(),
+        size: ambre_core::Size::new(ambre_core::Px::new(4.0), ambre_core::Px::new(4.0)),
+    });
+    let picture = prose.root_blocks()[1];
+    let document_id = Id::<Document>::mint();
+    state
+        .docs
+        .insert(document_id, LiveDoc::new(DocState::Prose(Box::new(prose))));
+    state.grant_identity(document_id);
+    let copies = |ui: &Receiver<UiEvent>| -> Vec<usize> {
+        ui.try_iter()
+            .filter_map(|event| match event {
+                UiEvent::Viewport {
+                    event: AppEvent::Prose(ProseEvent::Clipboard { payload, .. }),
+                    ..
+                } => Some(payload.as_bytes().len()),
+                _ => None,
+            })
+            .collect()
+    };
+    let mut asked = Vec::new();
+    let mut first = Vec::new();
+    for _ in 0..2 {
+        state.handle_logic_command(LogicCommand::App {
+            document_id,
+            command: AppCommand::Prose(ProseCommand::CopyPicture(
+                ambre_bus::CopyTicket::FIRST,
+                picture,
+            )),
+        });
+        state.answer_pass();
+        first.extend(copies(&ui));
+        asked.extend(sync.try_iter().filter_map(|command| match command {
+            SyncCommand::Rest {
+                id,
+                cmd: RestCommand::DownloadMedia { content_hash, .. },
+                // The page fetches the picture it shows as well.
+            } if content_hash == address && !state.rest_routes.contains_key(&id) => Some(id),
+            _ => None,
+        }));
+    }
+    assert_eq!((first.len(), asked.len()), (2, 2));
+    state.handle_logic_command(LogicCommand::CloseDocument { document_id });
+    ui.try_iter().for_each(drop);
+    state.handle_logic_event(LogicEvent::ApiError {
+        id: Some(asked[0]),
+        request: ambre_bus::ApiRequest::DownloadMedia,
+        failure: ambre_bus::ApiFailure::Local(ambre_core::LocalFailure::DocumentNotOpen),
+    });
+    assert_eq!(ui.try_iter().count(), 0, "the first answer stands");
+    state.handle_logic_event(LogicEvent::Rest {
+        id: Some(asked[1]),
+        evt: RestEvent::MediaDownloaded {
+            document_id,
+            content_hash: address,
+            data: ambre_core::Payload::new(vec![7; 500]),
+        },
+    });
+    let [whole] = copies(&ui)[..] else {
+        panic!("one more answer");
+    };
+    assert!(whole >= first[0] + 500, "{whole} holds no file");
+}
+
 #[test]
 fn viewer_read_only_command_still_passes() {
     let (mut state, ui_rx, _sync) = harness();

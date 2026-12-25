@@ -225,7 +225,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-IO-100` | `FRAME` | A command that writes the document MUST land the running conversion first: an edit MUST NOT join the step of an import, and an export MUST hold the document as it stood when the user asked. | this spec section 3; `PROSE-IO-051`; `ARCH-031` | `ambre_prose::logic::sliced::jobs::tests::an_edit_lands_the_import_first_and_undo_removes_it_whole`; `ambre_prose::logic::sliced::jobs::tests::an_edit_mid_export_leaves_the_file_as_asked` | none | verified |
+| `PROSE-IO-100` | `FRAME` | A command that writes the document MUST land the running conversion first: an edit MUST NOT join the step of an import, and an export MUST hold the document as it stood when the user asked. | this spec section 3; `PROSE-IO-051`; `ARCH-031` | `ambre_prose::logic::sliced::jobs::tests::an_edit_lands_the_import_first_and_undo_removes_it_whole`; `::a_stored_paste_lands_the_import_first`; `ambre_prose::logic::sliced::jobs::tests::an_edit_mid_export_leaves_the_file_as_asked` | none | verified |
 | `PROSE-IO-101` | `POST` | Between two slices, a command that writes nothing MUST be served, and the conversion MUST keep running. | this spec section 3; `ARCH-030` | `ambre_prose::logic::sliced::jobs::tests::a_scroll_between_two_slices_is_served_and_the_import_still_runs` -- a page request and a word count | none | verified |
 
 * **Budget.** seven rows of `ambre-spec-budgets.md section 1`: the Word import and export of a

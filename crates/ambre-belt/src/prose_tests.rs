@@ -1137,6 +1137,29 @@ async fn wait_picture(page: &Page, wanted: Option<[u32; 4]>) {
     }
 }
 
+/// Inserts a square picture from a file, and waits until the page draws it.
+async fn insert_square(page: &Page) -> [u32; 4] {
+    let square = image::RgbImage::from_pixel(120, 120, image::Rgb([255, 0, 255]));
+    let mut png = std::io::Cursor::new(Vec::new());
+    square
+        .write_to(&mut png, image::ImageFormat::Png)
+        .expect("a PNG");
+    page.arm_picker().await;
+    page.command("Insert a picture").await;
+    page.pick("one.png", "image/png", &png.into_inner()).await;
+    let deadline = std::time::Instant::now() + STEP;
+    loop {
+        if let Some(at) = picture_drawn(page).await {
+            break at;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "no picture reached the page"
+        );
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    }
+}
+
 /// Some steps of the mouse, which stays down between two calls.
 async fn mouse(page: &Page, actions: Value) {
     page.browser
@@ -1161,25 +1184,7 @@ async fn a_selected_picture_answers_escape_and_delete() {
     let page = Page::new_document("prose").await;
     write(&page, "above").await;
     wait_counted(&page, "5 characters").await;
-    let square = image::RgbImage::from_pixel(120, 120, image::Rgb([255, 0, 255]));
-    let mut png = std::io::Cursor::new(Vec::new());
-    square
-        .write_to(&mut png, image::ImageFormat::Png)
-        .expect("a PNG");
-    page.arm_picker().await;
-    page.command("Insert a picture").await;
-    page.pick("one.png", "image/png", &png.into_inner()).await;
-    let deadline = std::time::Instant::now() + STEP;
-    let at = loop {
-        if let Some(at) = picture_drawn(&page).await {
-            break at;
-        }
-        assert!(
-            std::time::Instant::now() < deadline,
-            "no picture reached the page"
-        );
-        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
-    };
+    let at = insert_square(&page).await;
 
     let (ox, oy) = page.canvas_origin().await;
     let [x0, y0, x1, y1] = at.map(f64::from);
@@ -1219,4 +1224,65 @@ async fn a_selected_picture_answers_escape_and_delete() {
     wait_counted(&page, "5 characters").await;
     chord(&page, &[CONTROL], "v").await;
     wait_picture(&page, Some(at)).await;
+}
+
+/// `PROSE-UI-521`, `PROSE-UI-522`: a copied picture pastes into another
+/// document of the same page. It then pastes into one that a new load of the
+/// page opens, which keeps nothing but the clipboard, as another tab does.
+/// Firefox takes no private type, so its other tab reads the text alone.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_copied_picture_pastes_into_another_document() {
+    let page = Page::new_document("prose").await;
+    page.browser.permit("clipboard-read").await;
+    write(&page, "above").await;
+    wait_counted(&page, "5 characters").await;
+    let [x0, y0, x1, y1] = insert_square(&page).await.map(f64::from);
+    page.browser.script(RECORD_CLIPBOARD, json!([])).await;
+    let (ox, oy) = page.canvas_origin().await;
+    let middle = (ox + (x0 + x1) / 2.0, oy + (y0 + y1) / 2.0);
+    page.browser.perform(json!([drag(middle, middle, 0)])).await;
+    chord(&page, &[CONTROL], "c").await;
+    // The copy is written once with its address, and again with its file.
+    page.browser
+        .wait_for(
+            "the copy with its file",
+            "return beltClip.writes.filter(w => w.ended === 'landed').length > 1;",
+            STEP,
+        )
+        .await;
+
+    page.browser
+        .script(
+            "history.pushState(null, '', arguments[0]); \
+             window.dispatchEvent(new PopStateEvent('popstate'));",
+            json!([format!("/prose/{}", uuid::Uuid::now_v7())]),
+        )
+        .await;
+    wait_picture(&page, None).await;
+    paste_square(&page).await;
+    if cfg!(feature = "firefox") {
+        return;
+    }
+    page.open_new("prose").await;
+    paste_square(&page).await;
+}
+
+/// Types in the document on the page, then pastes the square there.
+async fn paste_square(page: &Page) {
+    page.wait_canvas().await;
+    write(page, "other").await;
+    wait_counted(page, "5 characters").await;
+    chord(page, &[CONTROL], "v").await;
+    let deadline = std::time::Instant::now() + STEP;
+    while picture_drawn(page).await.is_none() {
+        assert!(
+            std::time::Instant::now() < deadline,
+            "no picture was pasted"
+        );
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    }
 }

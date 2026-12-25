@@ -314,6 +314,7 @@ impl LogicState {
                         // A preview fetch the relay has not answered belongs
                         // to this user (the Murmure engine spec).
                         self.picturing.clear();
+                        self.copying.clear();
                         self.owed.clear();
                         self.rest_routes.clear();
                         self.forget_pending_seals(None);
@@ -538,6 +539,10 @@ impl LogicState {
                     // The image of a preview, which the view awaits decoded.
                     // The event moves in, so its bytes reach the job uncopied.
                     evt = match self.pictured(id, evt) {
+                        Some(evt) => evt,
+                        None => return,
+                    };
+                    evt = match self.copy_fetched(id, evt) {
                         Some(evt) => evt,
                         None => return,
                     };
@@ -1112,6 +1117,10 @@ impl LogicState {
                 // (`toile-media`) aborts its pending import rather than
                 // surfacing a raw API error to the UI. Uncorrelated errors (id
                 // absent, or not routed) forward verbatim, exactly as before.
+                // A copy whose file did not come keeps the answer it had.
+                if id.is_some_and(|id| self.copying.remove(&id).is_some()) {
+                    return;
+                }
                 if let Some(id) = id
                     && let Some(document_id) = self.rest_routes.remove(&id)
                 {
