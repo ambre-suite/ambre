@@ -476,6 +476,9 @@ mockup (`TRAME-UI-203`). The owner ruled the four on 2026-12-10.
 * **An edit over a value that changed underneath.** The open buffer is local, so a remote write to
   the same cell lands in the cache while the user types. The commit overwrites it. Nothing warns
   the user and no rule says what should happen: the two-peer table's last row is the case.
+* **`Ctrl+Enter` shifts no formula.** Each selected cell takes the text as typed, so `=A1` over three
+  rows reads `A1` three times. Excel shifts each relative axis by the offset from the active cell, as
+  a fill does (`TRAME-367`). No rule says which one Trame wants.
 * **Autocompletion** (`TRAME-UI-057`, `TRAME-UI-058`). Neither exists in the code. There is no
   completion module, no static function list, no dropdown, and no function of either name anywhere
   in the workspace. What exists is a design, and the path it names is empty.
