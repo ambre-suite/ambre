@@ -175,13 +175,15 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-536` | `POST` | Escape MUST end the mode, and leave the selection and the bar as they were. | this spec section 3, the copy of a format; `PROSE-UI-164` | `ambre_prose::ui::input_tests::format_copy::escape_ends_the_mode_and_nothing_else` | none | verified |
 | `PROSE-UI-537` | `POST` | `Ctrl+Alt+C` MUST take the format, and `Ctrl+Alt+V` MUST lay it over the selection or the word of the caret. | this spec section 3, the copy of a format; `CHROME-158` | `ambre_prose::ui::input_tests::format_copy::the_paste_lays_over_a_selection_or_the_word_of_the_caret`; `ambre_prose::ui::commands::tests::ctrl_alt_c_and_ctrl_alt_v_copy_and_paste_the_formatting`; `ambre_prose::tests::chrome_keys::the_chords_of_the_format_copy_reach_the_view_from_the_page_alone` -- wasm tier, the chords, the panel and the palette leave one id | none | verified |
 | `PROSE-UI-538` | `FRAME` | A selection of cells MUST NOT give or take a format, and with nothing in focus Copy formatting MUST NOT start the mode. | this spec section 3, the copy of a format | `ambre_prose::ui::input_tests::format_copy::a_selection_of_cells_takes_no_format`; `ambre_prose::ui::input_tests::format_copy::nothing_in_focus_starts_no_mode` | none | verified |
+| `PROSE-UI-539` | `FRAME` | A character typed with AltGr MUST reach the text, and MUST NOT take or lay a format, though Windows reports AltGr as `Ctrl` with `Alt`. | this spec section 3, the copy of a format; `CHROME-387` | `ambre_app::platform::browser::tests::a_letter_typed_with_altgr_runs_no_format_chord` -- wasm tier, five characters on the two keys run nothing and keep their default, and `Ctrl+Alt` on the same keys runs the commands; `ambre_belt::prose::tests::a_letter_typed_with_altgr_reaches_the_document` -- browser tier on Chrome, the letter in the exported file | none | verified |
+| `PROSE-UI-540` | `FRAME` | A format chord held down MUST run once: each press the held key sends again MUST NOT take, lay or end the mode. | this spec section 3, the copy of a format; `PROSE-UI-534` | `ambre_app::platform::browser::tests::a_held_format_chord_runs_once` -- wasm tier, each repeat runs nothing and is kept from the browser, and another chord still repeats | none | verified |
 
 * **Budget.** none of its own. The bar is repositioned inside the frame that paints the page, the
   row of `ambre-spec-budgets.md section 2`. A static element over the canvas costs a compositor
   recomposition and no layout pass (`ambre-spec-ui.md section 4`).
 * **Boundary.** none: the bar reads view state and emits commands. It holds no key, opens no
   socket, and every mutation it starts is a `ProseCommand` (`PROSE-UI-002`).
-* **Verification.** 103 `verified`, 1 `unimplemented`. Every row runs on the host against the view
+* **Verification.** 105 `verified`, 1 `unimplemented`. Every row runs on the host against the view
   state and the Logic thread, with no browser. The wasm tier adds the bar and the panel elements:
   their controls, their order and the value each hands to the view. The glyphs take the size, the
   font, the colour and the highlight the panel writes (`PROSE-UI-210`, `PROSE-UI-280`).
@@ -320,7 +322,9 @@ at a time, so no moment ends it: the paste chord does (`PROSE-UI-537`). A double
 lays the format on the word. A third press then selects the paragraph, and the mode that served
 once is over.
 
-The two chords are those of Google Docs. A phone has no pointer to show the mode, so
+The two chords are those of Google Docs. The keymap reads a letter from the character the key
+types, never from its place on the keyboard. The letter that AltGr types is therefore another
+key than `C` or `V`, and it stays text (`PROSE-UI-539`). A phone has no pointer to show the mode, so
 the panel shows it too (`PROSE-UI-535`). The text bar of the phone keeps its controls.
 
 **The panel follows the chrome mockup.** `crates/ambre-prose/src/chrome/panel.rs` writes the
@@ -440,8 +444,8 @@ respecified here (`ambre-spec-chrome.md`).
 * **A remote edit does not move a waiting write.** The view moves its caret through a remote
   edit, but a write that waits on the outbox keeps the offsets of its pick. No rule says
   whether such a write follows the text it was picked on.
-* **A selection of cells takes no format.** The text of one cell does. Nothing rules whether a lay
-  over several cells writes the text of each, or the fill and the borders too
+* **A selection of cells takes no format.** The text of one cell does. A lay over
+  several cells waits for V1: it would write the text of each, and leave the fill and the borders
   (`PROSE-UI-538`).
 * **The anchor has no rule when the selection leaves the window.** A selection scrolled off screen
   keeps an anchor with no pixels under it. Nothing says whether the bar hides, sticks to the

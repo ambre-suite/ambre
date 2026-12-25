@@ -486,6 +486,31 @@ async fn a_format_copied_from_the_bar_lands_on_the_next_drag() {
     assert_eq!(text.trim(), "Make this **bold**", "{text}");
 }
 
+/// `PROSE-UI-539`: the letter a Polish keyboard types with `AltGr+C` reaches
+/// the document. Windows reports that press as `Ctrl` with `Alt`, as here,
+/// and the copy of a format does not start.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    any(not(feature = "browser"), feature = "firefox"),
+    ignore = "needs a build and chromedriver, and the DevTools Protocol types the letter"
+)]
+async fn a_letter_typed_with_altgr_reaches_the_document() {
+    let page = Page::new_document("prose").await;
+    write(&page, "by").await;
+    wait_counted(&page, "2 characters").await;
+    // The bits of the protocol: Alt is 1, Ctrl is 2.
+    let key = |kind: &str, text: &str| json!({ "type": kind, "modifiers": 3, "key": "\u{107}", "code": "KeyC", "text": text });
+    page.browser
+        .cdp("Input.dispatchKeyEvent", key("keyDown", "\u{107}"))
+        .await;
+    page.browser
+        .cdp("Input.dispatchKeyEvent", key("keyUp", ""))
+        .await;
+    let text = wait_markdown(&page, &["by\u{107}"]).await;
+    assert_eq!(text.trim(), "by\u{107}", "{text}");
+    wait_cursor(&page, "text").await;
+}
+
 /// Waits until the page shows `cursor` under the pointer.
 async fn wait_cursor(page: &Page, cursor: &str) {
     page.browser
