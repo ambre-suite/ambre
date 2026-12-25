@@ -42,7 +42,7 @@ pub struct ProseHandler {
     /// Where the palette leaves a style command, which the panel resolves
     /// (`PROSE-STYLE-023`).
     pub style_ask: RwSignal<Option<StaticKey<Commands>>>,
-    /// Whether the headings list shows (`PROSE-UI-540`).
+    /// Whether the headings list shows (`PROSE-UI-554`).
     pub headings_list: RwSignal<crate::ui::headings::HeadingsList>,
     /// The page's clock: an import dates a reply the file leaves undated at
     /// the moment the user chose the file.
@@ -125,7 +125,7 @@ impl CommandHandler for ProseHandler {
             return Vec::new();
         }
         // The palette opens the headings list, or goes back into an open one,
-        // with the keyboard focus in it (`PROSE-UI-540`).
+        // with the keyboard focus in it (`PROSE-UI-554`).
         if id == crate::ui::commands::HEADINGS {
             self.headings_list
                 .set(crate::ui::headings::HeadingsList::Entered);

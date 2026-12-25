@@ -412,7 +412,7 @@ context bar and the command palette reach commands whose home is elsewhere.
 
 | Region | Answers | Home of commands | Writes to the document | Examples |
 |---|---|---|---|---|
-| status bar | how I see the document | yes | never (`CHROME-149`) | the zoom, the counters, the sheet tabs of Trame, the grid of Toile (`TOILE-UI-428`), the headings list of Prose (`PROSE-UI-531`); the frame rate in a development build alone (`CHROME-238`) |
+| status bar | how I see the document | yes | never (`CHROME-149`) | the zoom, the counters, the sheet tabs of Trame, the grid of Toile (`TOILE-UI-428`), the headings list of Prose (`PROSE-UI-545`); the frame rate in a development build alone (`CHROME-238`) |
 | context panel | what the document or the selection is | yes | yes | the page format and the margins of Prose, the sheet and the filter of Trame, the board of Toile; the style of a selection |
 | creation bar | what I can add | yes | yes | the tools of the board and its embeds; text, a picture, a table, a separator; a function, a chart, a comment (`CHROME-180`, `CHROME-181`, `CHROME-254`, `CHROME-255`) |
 | context menu | what I do with the selection under the pointer | the clipboard alone (`CHROME-178`) | yes | the spelling group of a misspelled word in Prose (`CHROME-634`), the clipboard (`CHROME-179`), then commands of the panel (`CHROME-182`, `CHROME-214` to `CHROME-216`) |
@@ -821,7 +821,7 @@ edits the content of the active cell, and holds no command.
 **The phone sheets.** On a phone the three applications hold their panel back (`CHROME-470`). A
 page with nothing selected shows its content, an insert button and a pinch chip (`CHROME-471`,
 `CHROME-472`). Trame names its zoom in the strip of its tabs, so it shows no chip. In Prose the
-pinch chip opens on the button of the headings list (`PROSE-UI-538`). The mode chip follows, its
+pinch chip opens on the button of the headings list (`PROSE-UI-552`). The mode chip follows, its
 glyph and its label on one line (`CHROME-604`).
 
 The insert button opens the Insert sheet, whose labelled tiles are the commands of the creation

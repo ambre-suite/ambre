@@ -3,7 +3,7 @@
 //!
 //! Nothing here writes, and the document holds no list. The headings are read
 //! again at each pause of the author, never on the path of a keystroke
-//! (`PROSE-FEAT-463`).
+//! (`PROSE-FEAT-471`).
 
 use loro::{LoroDoc, LoroTree, TreeID};
 
@@ -16,7 +16,7 @@ use crate::logic::outcome::block_id;
 use crate::message::HeadingEntry;
 
 /// Every heading of the body that holds text, in document order
-/// (`PROSE-FEAT-461`).
+/// (`PROSE-FEAT-469`).
 ///
 /// A document without the tree holds none, and the read attaches nothing
 /// (`PROSE-142`).

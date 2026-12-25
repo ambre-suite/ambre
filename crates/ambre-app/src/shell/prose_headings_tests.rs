@@ -175,7 +175,7 @@ const PLAN: [(HeadingLevel, &str); 3] = [
     (HeadingLevel::H2, "Team"),
 ];
 
-/// `PROSE-UI-531`, `PROSE-UI-532`: one row per heading in the order of the
+/// `PROSE-UI-545`, `PROSE-UI-546`: one row per heading in the order of the
 /// document, with its text alone. A row steps in once per level from the
 /// highest one used. The heading in view is the current location. A new list
 /// replaces the rows.
@@ -235,7 +235,7 @@ async fn the_list_shows_the_headings_by_level_and_marks_the_one_in_view() {
     assert!(words.starts_with("No headings yet"), "{words}");
 }
 
-/// `PROSE-UI-533`: a list longer than its box scrolls, so the heading in view
+/// `PROSE-UI-547`: a list longer than its box scrolls, so the heading in view
 /// stays in sight while the reader moves.
 #[wasm_bindgen_test]
 async fn a_long_list_keeps_the_heading_in_view_in_sight() {
@@ -258,7 +258,7 @@ async fn a_long_list_keeps_the_heading_in_view_in_sight() {
     }
 }
 
-/// `PROSE-UI-534`, `PROSE-UI-535`: the list stands opposite the context panel.
+/// `PROSE-UI-548`, `PROSE-UI-549`: the list stands opposite the context panel.
 /// A docked one takes its width from the canvas. A floating one leaves the
 /// canvas as it was. The stylesheet and the view hold one width.
 #[wasm_bindgen_test]
@@ -293,7 +293,7 @@ async fn the_list_stands_opposite_the_panel_and_docks_beside_the_canvas() {
     }
 }
 
-/// `PROSE-UI-536`, `PROSE-UI-537`: on a desktop a press asks for the heading
+/// `PROSE-UI-550`, `PROSE-UI-551`: on a desktop a press asks for the heading
 /// and the caret. A docked list stays, and a floating one leaves the page it covered.
 #[wasm_bindgen_test]
 async fn a_press_goes_to_the_heading_and_a_floating_list_closes() {
@@ -312,7 +312,7 @@ async fn a_press_goes_to_the_heading_and_a_floating_list_closes() {
     }
 }
 
-/// `PROSE-UI-538`, `PROSE-UI-539`: on a phone the button opens a sheet on the
+/// `PROSE-UI-552`, `PROSE-UI-553`: on a phone the button opens a sheet on the
 /// bottom edge, its rows as tall as a finger. A press asks for the view alone and closes
 /// the sheet, and so do the close button and the scrim, which ask nothing. A
 /// wider window shows no such button.
@@ -348,7 +348,7 @@ async fn a_phone_opens_a_sheet_and_a_press_moves_the_view_alone() {
     assert_eq!(state.get_untracked(), HeadingsList::Closed);
 }
 
-/// `PROSE-UI-540`, `PROSE-UI-541`, `PROSE-UI-542`: the palette opens the list
+/// `PROSE-UI-554`, `PROSE-UI-555`, `PROSE-UI-556`: the palette opens the list
 /// with the focus on the heading in view, or goes back into an open one. The arrows, Home and End move the
 /// focus and stop at the ends. Escape closes the list and gives the focus back
 /// to the page.

@@ -54,7 +54,7 @@ fn lines(headings: &[HeadingEntry]) -> Vec<String> {
         .collect()
 }
 
-/// `PROSE-FEAT-461`: the list holds each heading that holds text, in
+/// `PROSE-FEAT-469`: the list holds each heading that holds text, in
 /// document order, with its level and its block. An empty one
 /// is left out. A paragraph is no entry.
 #[test]
@@ -74,7 +74,7 @@ fn the_list_holds_each_heading_with_its_level_and_its_block() {
     );
 }
 
-/// `PROSE-FEAT-462`: after a pause the list is the one of the document as it
+/// `PROSE-FEAT-470`: after a pause the list is the one of the document as it
 /// stands. The steps are an open, an edit, an undo, a redo and a peer's edit.
 #[test]
 fn the_list_follows_local_edits_undo_redo_and_a_peer() {
@@ -112,7 +112,7 @@ fn the_list_follows_local_edits_undo_redo_and_a_peer() {
     assert_eq!(paused(&mut alice).len(), 2, "the heading of the peer");
 }
 
-/// `PROSE-FEAT-463`: neither a key nor a change of a peer reads the headings
+/// `PROSE-FEAT-471`: neither a key nor a change of a peer reads the headings
 /// again. The pause after them does.
 #[test]
 fn a_key_and_a_remote_change_list_nothing() {
@@ -128,7 +128,7 @@ fn a_key_and_a_remote_change_list_nothing() {
     assert_eq!(lines(&paused(&mut bob)), ["1 xOne"]);
 }
 
-/// `PROSE-FEAT-461`: a heading in a cell names the table a layout places for
+/// `PROSE-FEAT-469`: a heading in a cell names the table a layout places for
 /// it, so a jump has a block to reach.
 #[test]
 fn a_heading_in_a_cell_names_its_table() {
@@ -157,7 +157,7 @@ fn a_heading_in_a_cell_names_its_table() {
     assert_eq!(read, [(cell_text, table)]);
 }
 
-/// `PROSE-FEAT-461`: a note is no part of the body, so a heading a peer
+/// `PROSE-FEAT-469`: a note is no part of the body, so a heading a peer
 /// makes of one is left out.
 #[test]
 fn a_heading_in_a_note_is_left_out() {

@@ -43,7 +43,7 @@ fn serve(state: &mut ProseState, ui: &mut ProseUiState) {
     }
 }
 
-/// `PROSE-UI-527`: no heading before the first, then the last one at or
+/// `PROSE-UI-541`: no heading before the first, then the last one at or
 /// before the first block the canvas shows, at each offset of the column.
 #[test]
 fn the_heading_in_view_is_the_last_one_at_or_above_the_top() {
@@ -71,7 +71,7 @@ fn the_heading_in_view_is_the_last_one_at_or_above_the_top() {
     }
 }
 
-/// `PROSE-UI-527`: a scroll that outran the layout keeps the last answer,
+/// `PROSE-UI-541`: a scroll that outran the layout keeps the last answer,
 /// and the pages that come correct it.
 #[test]
 fn the_heading_in_view_stands_while_its_pages_are_on_their_way() {
@@ -87,7 +87,7 @@ fn the_heading_in_view_stands_while_its_pages_are_on_their_way() {
     assert_eq!(ui.heading_in_view(), headings.last().copied());
 }
 
-/// `PROSE-UI-528`: a heading too near the end to reach the top is the
+/// `PROSE-UI-542`: a heading too near the end to reach the top is the
 /// heading in view after a jump, until the column moves.
 #[test]
 fn a_heading_near_the_end_stays_in_view_until_the_column_moves() {
@@ -110,7 +110,7 @@ fn a_heading_near_the_end_stays_in_view_until_the_column_moves() {
     assert_eq!(ui.heading_in_view(), headings.last().copied());
 }
 
-/// `PROSE-UI-529`, `PROSE-UI-530`: a jump shows the heading at the top of
+/// `PROSE-UI-543`, `PROSE-UI-544`: a jump shows the heading at the top of
 /// the canvas, on a page the layout did not hold. It moves no caret, changes
 /// no zoom and writes nothing.
 #[test]
@@ -128,7 +128,7 @@ fn a_jump_shows_the_heading_at_the_top_and_writes_nothing() {
     assert_eq!(state.export_snapshot(), before);
 }
 
-/// `PROSE-UI-529`: a jump to a heading a peer deleted moves nothing, and the
+/// `PROSE-UI-543`: a jump to a heading a peer deleted moves nothing, and the
 /// view still asks for the pages a scroll reveals.
 #[test]
 fn a_jump_to_a_deleted_heading_moves_nothing_and_blocks_no_page() {
@@ -144,7 +144,7 @@ fn a_jump_to_a_deleted_heading_moves_nothing_and_blocks_no_page() {
     assert!(ui.shaped.pages().contains(page) && ui.shaped.pages().len() > Len::<Page>::ZERO);
 }
 
-/// `PROSE-UI-535`: the list docks from the width at which the page keeps its
+/// `PROSE-UI-549`: the list docks from the width at which the page keeps its
 /// printed size beside it, and floats one pixel under. A docked list stands
 /// once the canvas gave its width up, and the text is not laid out again.
 #[test]

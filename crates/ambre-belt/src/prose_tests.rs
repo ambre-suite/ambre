@@ -1122,7 +1122,7 @@ async fn press_element(page: &Page, selector: &str) {
     page.browser.perform(json!([drag(p, p, 0)])).await;
 }
 
-/// `PROSE-UI-531`, `PROSE-UI-536`: the toggle of the status bar opens the
+/// `PROSE-UI-545`, `PROSE-UI-550`: the toggle of the status bar opens the
 /// headings the page holds. A press on one puts the caret at its start, and
 /// the next key types there.
 #[tokio::test(flavor = "multi_thread")]

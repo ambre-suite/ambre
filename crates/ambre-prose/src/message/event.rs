@@ -99,7 +99,7 @@ pub enum ProseEvent {
         toc: TableOfContents,
     },
     /// Every heading of the body that holds text, in document order, after a
-    /// pause (`PROSE-FEAT-461`, `PROSE-FEAT-463`).
+    /// pause (`PROSE-FEAT-469`, `PROSE-FEAT-471`).
     HeadingsUpdated { headings: Vec<super::HeadingEntry> },
     /// The five figures, after a recount or a new layout.
     WordCountUpdated { count: WordCount },
