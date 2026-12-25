@@ -51,6 +51,22 @@ fn a_character_is_a_grapheme_cluster_and_not_a_code_point() {
     assert_eq!(count.characters_with_spaces.get(), 2);
 }
 
+/// `PROSE-FEAT-471`: the typographic forms count the words the typed
+/// characters count.
+#[test]
+fn a_typographic_form_counts_the_words_of_what_was_typed() {
+    for (typed, form) in [
+        ("don't \"go\"", "don\u{2019}t \u{201c}go\u{201d}"),
+        (
+            "l'or \" oui \" !",
+            "l\u{2019}or \u{ab}\u{a0}oui\u{a0}\u{bb}\u{202f}!",
+        ),
+        ("oui : non", "oui\u{a0}: non"),
+    ] {
+        assert_eq!(count_of(&[form]).words, count_of(&[typed]).words, "{typed}");
+    }
+}
+
 #[test]
 fn whitespace_and_the_break_between_paragraphs_count_only_with_the_spaces() {
     let count = count_of(&["one two", "three\tfour"]);

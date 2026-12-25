@@ -335,6 +335,83 @@ fn press_on_body(key: &str, code: &str, ctrl: bool) -> bool {
     ev.default_prevented()
 }
 
+/// Press `Ctrl+Alt` and a key on the body, with Prose's keymap listening.
+/// Answers the commands that ran, and whether the browser lost the key.
+fn press_with_ctrl_alt(
+    key: &str,
+    code: &str,
+    more: impl Fn(&web_sys::KeyboardEventInit),
+) -> (Vec<StaticKey<Commands>>, bool) {
+    Owner::new().with(|| {
+        let mut keymap = Keymap::new();
+        ambre_prose::ui::commands::bind_keys(&mut keymap);
+        let ran = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        let sink = ran.clone();
+        let palette = RwSignal::new(ambre_chrome::Openness::Closed);
+        let _listeners = listen_chords(keymap, palette, move |id, _, event| {
+            sink.borrow_mut().push(id);
+            event.prevent_default();
+        })
+        .expect("the listeners");
+        let init = web_sys::KeyboardEventInit::new();
+        init.set_key(key);
+        init.set_code(code);
+        init.set_ctrl_key(true);
+        init.set_alt_key(true);
+        init.set_bubbles(true);
+        init.set_cancelable(true);
+        more(&init);
+        let ev = web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init)
+            .expect("a key event");
+        leptos::prelude::document()
+            .body()
+            .expect("a body")
+            .dispatch_event(&ev)
+            .expect("dispatched");
+        let ran = ran.borrow().clone();
+        (ran, ev.default_prevented())
+    })
+}
+
+/// Windows reports `AltGr` as `Ctrl` with `Alt`. A letter it types on the key
+/// of a format chord runs no command, and the browser keeps the key, so the
+/// letter is typed. The same keys under a true `Ctrl+Alt` run the command.
+#[wasm_bindgen_test]
+fn a_letter_typed_with_altgr_runs_no_format_chord() {
+    use ambre_prose::ui::commands::{COPY_FORMAT, PASTE_FORMAT};
+    for (typed, code) in [
+        ("\u{107}", "KeyC"),
+        ("\u{106}", "KeyC"),
+        ("\u{a9}", "KeyC"),
+        ("\u{201c}", "KeyV"),
+        ("@", "KeyV"),
+    ] {
+        let pressed = press_with_ctrl_alt(typed, code, |init| init.set_modifier_alt_graph(true));
+        assert_eq!(pressed, (Vec::new(), false), "AltGr types {typed}");
+    }
+    for (key, code, id) in [("c", "KeyC", COPY_FORMAT), ("v", "KeyV", PASTE_FORMAT)] {
+        let pressed = press_with_ctrl_alt(key, code, |_| ());
+        assert_eq!(pressed, (vec![id], true), "Ctrl+Alt+{key}");
+    }
+}
+
+/// A held key sends its press again, and the format commands ignore each one.
+/// The browser gets none of them. Another chord repeats.
+#[wasm_bindgen_test]
+fn a_held_format_chord_runs_once() {
+    use ambre_prose::ui::commands::BOLD;
+    let held = |init: &web_sys::KeyboardEventInit| init.set_repeat(true);
+    for (key, code) in [("c", "KeyC"), ("v", "KeyV")] {
+        let pressed = press_with_ctrl_alt(key, code, held);
+        assert_eq!(pressed, (Vec::new(), true), "{key} held down");
+    }
+    let bold = press_with_ctrl_alt("b", "KeyB", |init| {
+        held(init);
+        init.set_alt_key(false);
+    });
+    assert_eq!(bold, (vec![BOLD], true), "Ctrl+B held down");
+}
+
 /// `UI-THREAD-077`, `CHROME-575`: on the keymap of Prose, `Ctrl+K` runs
 /// the palette, and `K` next closes the palette and runs Link. A pointer
 /// press between the two disarms the first step, as `Escape` does, and

@@ -46,6 +46,11 @@ pub(crate) enum ClipboardFormat {
     /// token the copy event established (`UI-THREAD-023`). The Paste button
     /// reads it back to answer rung 2 of the fidelity ladder.
     WebAmbreToken,
+    /// The bytes of a picture, a screenshot for example. Read, never written.
+    Png,
+    /// The RTF of a Word copy, which holds the pictures its HTML names on the
+    /// disk. Read, never written.
+    Rtf,
 }
 
 impl ClipboardFormat {
@@ -58,6 +63,8 @@ impl ClipboardFormat {
             Self::AmbreToken => "application/x-ambre-token",
             Self::WebAmbre => "web application/x-ambre",
             Self::WebAmbreToken => "web application/x-ambre-token",
+            Self::Png => "image/png",
+            Self::Rtf => "text/rtf",
         }
     }
 }

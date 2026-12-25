@@ -327,6 +327,48 @@ async fn a_typed_marker_starts_a_list_and_one_undo_gives_it_back() {
     assert_eq!(text.trim(), "\\- milk", "{text}");
 }
 
+/// Creates a letter from the home screen, which gives it the language of the
+/// reader: an open by address never does. The view reads that language off a
+/// layout that follows the first one. The panel then shows the inches of a
+/// document in American English, so the wait reads them.
+async fn create_in_english(page: &Page) {
+    page.create_new("prose").await;
+    click_page(page).await;
+    page.browser
+        .wait_for(
+            "the inches of the panel",
+            "return [...document.querySelectorAll('.ambre-stepper-unit')] \
+               .some(u => u.textContent === 'in');",
+            STEP,
+        )
+        .await;
+}
+
+/// `PROSE-FEAT-476`, `PROSE-FEAT-479`: the quotes and the apostrophe of an
+/// English document turn curly as they are typed. One `Ctrl+Z` right after
+/// gives the straight one back, and the text goes on with it.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build and chromedriver; run just test-browser"
+)]
+async fn typed_quotes_turn_curly_and_one_undo_gives_the_key_back() {
+    let page = Page::new_document("prose").await;
+    create_in_english(&page).await;
+    write(&page, "Say \"don't\" ").await;
+    wait_counted(&page, "12 characters").await;
+    let text = export_markdown(&page).await;
+    assert_eq!(text.trim(), "Say \u{201c}don\u{2019}t\u{201d}", "{text}");
+
+    create_in_english(&page).await;
+    write(&page, "don'").await;
+    chord(&page, &[CONTROL], "z").await;
+    type_text(&page, "t go").await;
+    wait_counted(&page, "8 characters").await;
+    let text = export_markdown(&page).await;
+    assert_eq!(text.trim(), "don't go", "{text}");
+}
+
 /// `UNDO-010`, `UNDO-011`: `Ctrl+Z` takes the last key typed back,
 /// `Ctrl+Shift+Z` and `Ctrl+Y` both bring it again. Each step is read off
 /// the count the Logic thread reports, so each one reached the document.
@@ -425,6 +467,107 @@ async fn a_chord_and_its_control_toggle_one_mark() {
     wait_pressed(&page, "Bold", "false").await;
     let text = export_markdown(&page).await;
     assert_eq!(text.trim(), "Make this bold", "{text}");
+}
+
+/// `PROSE-UI-533`, `PROSE-UI-535`: a press on Copy formatting over a bold
+/// word turns the pointer over the page to the copy cursor. A drag over the
+/// start of the line then bolds it, and the pointer goes back to the text
+/// cursor. One undo takes the format back.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build and chromedriver; run just test-browser"
+)]
+async fn a_format_copied_from_the_bar_lands_on_the_next_drag() {
+    let page = Page::new_document("prose").await;
+    write(&page, "Make this bold").await;
+    wait_counted(&page, "14 characters").await;
+    let mut keys = vec![json!({ "type": "keyDown", "value": SHIFT })];
+    for _ in 0..4 {
+        keys.push(json!({ "type": "keyDown", "value": LEFT }));
+        keys.push(json!({ "type": "keyUp", "value": LEFT }));
+    }
+    keys.push(json!({ "type": "keyUp", "value": SHIFT }));
+    page.browser
+        .perform(json!([{ "type": "key", "id": "keyboard", "actions": keys }]))
+        .await;
+    wait_pressed(&page, "Bold", "false").await;
+    chord(&page, &[CONTROL], "b").await;
+    wait_pressed(&page, "Bold", "true").await;
+
+    // The bar stands centred over the word, on the line the drag takes.
+    let bar = page
+        .browser
+        .script(
+            "const bar = document.querySelector('.ambre-format-bar'); \
+             const r = bar.getBoundingClientRect(); \
+             bar.querySelector('[aria-label=\"Copy formatting\"]').click(); \
+             return [r.left + r.width / 2, r.bottom];",
+            json!([]),
+        )
+        .await;
+    let of = |i: usize| {
+        bar.get(i)
+            .and_then(Value::as_f64)
+            .expect("the place of the bar")
+    };
+    let (word, line) = (of(0), of(1) + 18.0);
+    wait_pressed(&page, "Copy formatting", "true").await;
+    wait_cursor(&page, "copy").await;
+
+    page.browser
+        .perform(json!([drag((word - 130.0, line), (word - 50.0, line), 4)]))
+        .await;
+    wait_cursor(&page, "text").await;
+    let text = export_markdown(&page).await;
+    assert!(text.trim().starts_with("**Make"), "{text}");
+
+    page.focus_canvas().await;
+    chord(&page, &[CONTROL], "z").await;
+    let text = wait_markdown(&page, &["Make this **bold**"]).await;
+    assert_eq!(text.trim(), "Make this **bold**", "{text}");
+}
+
+/// `PROSE-UI-539`: the letter a Polish keyboard types with `AltGr+C` reaches
+/// the document, and the copy of a format does not start. The press is the one
+/// Windows reports: `Ctrl`, `Alt` and `AltGraph`. A browser on Linux types
+/// nothing under `Ctrl`, even in a plain text area. So the script types the
+/// letter as Windows would, and only if no listener of the page took the key.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build and chromedriver; run just test-browser"
+)]
+async fn a_letter_typed_with_altgr_reaches_the_document() {
+    let page = Page::new_document("prose").await;
+    write(&page, "by").await;
+    wait_counted(&page, "2 characters").await;
+    let typed = page
+        .browser
+        .script(
+            "const press = new KeyboardEvent('keydown', { key: '\\u0107', code: 'KeyC', \
+             ctrlKey: true, altKey: true, modifierAltGraph: true, bubbles: true, \
+             cancelable: true }); \
+             return document.activeElement.dispatchEvent(press) \
+             && document.execCommand('insertText', false, '\\u0107');",
+            json!([]),
+        )
+        .await;
+    assert_eq!(typed, json!(true), "a listener took the key");
+    let text = wait_markdown(&page, &["by\u{107}"]).await;
+    assert_eq!(text.trim(), "by\u{107}", "{text}");
+    wait_cursor(&page, "text").await;
+}
+
+/// Waits until the page shows `cursor` under the pointer.
+async fn wait_cursor(page: &Page, cursor: &str) {
+    page.browser
+        .wait_for(
+            &format!("the {cursor} cursor"),
+            &format!("return document.getElementById('ambre-canvas').style.cursor === '{cursor}';"),
+            STEP,
+        )
+        .await;
 }
 
 /// `PROSE-UI-280`: a highlight picked in the panel over a selected word
@@ -1315,7 +1458,7 @@ async fn a_cut_passage_pastes_its_picture_into_another_document() {
     press(&page, &[UP]).await;
     wait_counted(&page, "2 words").await;
     let at = insert_square(&page).await;
-    // The file picker leaves the focus on the canvas, which hears no cut.
+    // `Page::command` puts the focus on the canvas, which hears no cut.
     page.browser
         .script("document.querySelector('.ambre-input').focus();", json!([]))
         .await;
@@ -1350,5 +1493,86 @@ async fn a_cut_passage_pastes_its_picture_into_another_document() {
     // Firefox pastes until the file came, so its text may land twice.
     if cfg!(not(feature = "firefox")) {
         wait_counted(&page, "2 words").await;
+    }
+}
+
+/// `PROSE-UI-544`: a Select all takes the picture that ends the document. A
+/// deletion removes it, and one undo gives it back with the text. A cut then
+/// carries it to the next paste.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_select_all_takes_the_picture_that_ends_the_document() {
+    let page = Page::new_document("prose").await;
+    page.browser.permit("clipboard-read").await;
+    write(&page, "above").await;
+    wait_counted(&page, "1 word").await;
+    let at = insert_square(&page).await;
+    // `Page::command` puts the focus on the canvas, which hears no cut.
+    page.browser
+        .script("document.querySelector('.ambre-input').focus();", json!([]))
+        .await;
+    chord(&page, &[CONTROL], "a").await;
+    press(&page, &[DELETE]).await;
+    wait_picture(&page, None).await;
+    wait_counted(&page, "0 words").await;
+    chord(&page, &[CONTROL], "z").await;
+    wait_picture(&page, Some(at)).await;
+    wait_counted(&page, "1 word").await;
+    chord(&page, &[CONTROL], "a").await;
+    chord(&page, &[CONTROL], "x").await;
+    wait_picture(&page, None).await;
+    paste_square(&page).await;
+}
+
+/// `PROSE-UI-226`, `UI-THREAD-090`: a screenshot pasted from the clipboard
+/// reaches the page, and so does the picture a pasted page holds, with its
+/// text. One undo takes each paste back.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_pasted_page_and_a_screenshot_land_their_pictures() {
+    use base64::Engine as _;
+    let page = Page::new_document("prose").await;
+    write(&page, "above").await;
+    wait_counted(&page, "1 word").await;
+    let square = image::RgbImage::from_pixel(120, 120, image::Rgb([255, 0, 255]));
+    let mut png = std::io::Cursor::new(Vec::new());
+    square
+        .write_to(&mut png, image::ImageFormat::Png)
+        .expect("a PNG");
+    let png = base64::engine::general_purpose::STANDARD.encode(png.into_inner());
+    let html = format!("<p>one</p><p><img src='data:image/png;base64,{png}'></p><p>two</p>");
+    for (html, text, counted) in [("", "", "1 word"), (html.as_str(), "one two", "2 words")] {
+        page.browser
+            .script(
+                // Firefox takes no transfer in the constructor of the event.
+                "const [png, html, text] = arguments; \
+                 const data = new DataTransfer(); \
+                 if (html) { data.setData('text/html', html); data.setData('text/plain', text); } \
+                 else data.items.add(new File([Uint8Array.from(atob(png), c => c.charCodeAt(0))], \
+                   'image.png', { type: 'image/png' })); \
+                 const paste = new ClipboardEvent('paste', { bubbles: true, cancelable: true }); \
+                 Object.defineProperty(paste, 'clipboardData', { value: data }); \
+                 document.activeElement.dispatchEvent(paste);",
+                json!([png, html, text]),
+            )
+            .await;
+        let deadline = std::time::Instant::now() + STEP;
+        while picture_drawn(&page).await.is_none() {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "no picture was pasted beside the text {text:?}"
+            );
+            tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+        }
+        wait_counted(&page, counted).await;
+        chord(&page, &[CONTROL], "z").await;
+        wait_picture(&page, None).await;
+        wait_counted(&page, "1 word").await;
     }
 }

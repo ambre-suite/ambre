@@ -289,7 +289,7 @@ async fn the_settings_dialog_sets_the_side_of_the_panel() {
     let _ = std::iter::from_fn(|| from_shell.try_recv().ok()).count();
     assert_eq!(side.get_untracked(), ambre_chrome::DockSide::Right);
     let segments = container
-        .query_selector_all(".ambre-settings-panel-side .ambre-segments > [role=radio]")
+        .query_selector_all("[aria-label='Context panel'] .ambre-segments > [role=radio]")
         .expect("a selector");
     assert_eq!(segments.length(), 2, "the left, then the right");
     let left = segments
@@ -315,6 +315,48 @@ async fn the_settings_dialog_sets_the_side_of_the_panel() {
     );
     side.set(ambre_chrome::DockSide::Right);
     leptos::task::tick().await;
+    container.remove();
+}
+
+/// `SETTINGS-082`: on any page the dialog holds the choice for the typed
+/// punctuation, typographic at first. A pick shows at once and writes the
+/// account.
+#[wasm_bindgen_test]
+async fn the_settings_dialog_sets_the_typed_punctuation() {
+    use wasm_bindgen::JsCast as _;
+    let (container, _side, from_shell) = mounted_with_a_panel().await;
+    let _ = std::iter::from_fn(|| from_shell.try_recv().ok()).count();
+    let segments = container
+        .query_selector_all(
+            "[aria-label='Punctuation typed in Prose'] .ambre-segments > [role=radio]",
+        )
+        .expect("a selector");
+    let checked = || {
+        (0..segments.length())
+            .filter_map(|i| segments.item(i)?.dyn_into::<web_sys::Element>().ok())
+            .map(|s| s.get_attribute("aria-checked").unwrap_or_default())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(checked(), ["true", "false"]);
+    segments
+        .item(1)
+        .and_then(|s| s.dyn_into::<web_sys::HtmlElement>().ok())
+        .expect("the second segment")
+        .click();
+    leptos::task::tick().await;
+    assert_eq!(checked(), ["false", "true"]);
+    let written: Vec<_> = std::iter::from_fn(|| from_shell.try_recv().ok())
+        .filter_map(|cmd| match cmd {
+            LogicCommand::ChangeSetting { change } => Some(change),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        written,
+        vec![ambre_client_core::SettingChange::ProsePunctuation(
+            TypedPunctuation::AsTyped
+        )]
+    );
     container.remove();
 }
 
@@ -349,7 +391,7 @@ async fn a_page_with_no_panel_shows_no_side_control() {
     leptos::task::tick().await;
     assert!(
         container
-            .query_selector(".ambre-settings-panel-side")
+            .query_selector("[aria-label='Context panel']")
             .expect("a selector")
             .is_none()
     );

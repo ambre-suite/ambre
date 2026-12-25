@@ -23,6 +23,7 @@ is one undo item. Prose's own turn is what a document match is, and how a replac
 | `PROSE-FEAT-033` | `INV` | A search MUST match text in the body blocks and nothing else: comment and reply bodies, suggestion metadata, footnote bodies and the text of headers and footers MUST NOT be matched. | this spec section 3 | `ambre_prose::logic::find::tests::a_table_cell_is_body_text_and_is_searched`; `::every_match_is_reported_in_document_order` | none | verified |
 | `PROSE-FEAT-034` | `INV` | A match MUST lie inside one block; a query spanning a block boundary MUST NOT match. | this spec section 3 | `ambre_prose::logic::find::tests::a_query_across_a_block_boundary_never_matches` | none | verified |
 | `PROSE-FEAT-035` | `INV` | Matches MUST NOT overlap: after one match, the search MUST resume past its end. | this spec section 3 | `ambre_prose::logic::find::tests::matches_never_overlap_and_resume_past_the_end` | none | verified |
+| `PROSE-FEAT-469` | `INV` | A query typed on a keyboard MUST find the typographic form of its text, whether or not it types the space of a French mark. | this spec section 3; `PROSE-FEAT-474`; `PROSE-FEAT-475` | `ambre_prose::logic::find::tests::a_typed_search_finds_the_typographic_form` -- a typographic query matches itself alone | none | verified |
 
 ### 1.2 Open a search
 
@@ -69,7 +70,7 @@ walk may not disturb is Prose's.
   `ambre-spec-budgets.md section 1`.
 * **Boundary.** none of its own. A search reads the document in the Logic thread and writes
   nothing. A replacement is an ordinary document write sealed by `ZK-001`.
-* **Verification.** 16 `verified`: host tests in `crates/ambre-prose`. The shared rules and their
+* **Verification.** 17 `verified`: host tests in `crates/ambre-prose`. The shared rules and their
   coverage are `ambre-spec-find.md`. Counted here is what a Prose match is and what each gesture may
   not disturb. Matching is a pure function of one string and one query, which gives `PROSE-FEAT-035`
   and `PROSE-FEAT-156` an oracle. A replace-all is checked against every reported range, and nothing
@@ -141,6 +142,10 @@ fn match_offsets(hay: &str, query: &FindQuery<FindOptions>) -> Vec<Span<DocChar>
 * **Why a match stays inside a block** -- blocks are not concatenated for the search. A match is
   one range inside one block and needs no second identifier to be addressed (`PROSE-FEAT-034`). A
   query that spans a paragraph break therefore finds nothing.
+* **What a typed query finds** -- a straight quote stands for each curly quote and each guillemet, and
+  a plain space for a no-break one. The space a French mark brings may be left out of the query. A
+  curly quote or a no-break space in the query finds itself alone, so a person can tell the two apart
+  (`PROSE-FEAT-469`). A replacement writes its text as typed.
 * **When the search runs again** -- at the pause that recounts the words, never on a keystroke
   (`PROSE-FEAT-448`). The engine answers a list only when a match moved. The walk stays on the match
   of the same rank in the same block. When that block holds none, the index is kept as far as the

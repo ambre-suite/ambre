@@ -13,16 +13,17 @@ use super::picture::{DisplaySize, ImageAlign};
 use super::presence::CursorPosition;
 use super::suggestion::SuggestionVerdict;
 use super::table::{
-    CellBorder, CellFormat, ColSize, LineAxis, LineSide, MergeMode, TablePlace, VAlign,
+    CellBorder, CellFormat, ColSize, LineAxis, LineSide, MergeMode, TableBorders, TablePlace,
+    VAlign,
 };
 use super::toc::TocNumbering;
 use super::toolbar::{DefaultFont, IndentStep, MarkAction, ParagraphKind};
+use super::typeset::Typeset;
 use super::{CodeLang, HeadingLevel, MarkKey};
 use ambre_bus::app::grid::{CellPos, Col, Row};
 use ambre_core::id::{Comment, Footnote, Id, Reply};
 use ambre_core::index::{Len, Pos, Span};
 use ambre_core::{Authored, Instant, PrintLength, Pt, Rgb, Validated};
-use ambre_core::{BorderPen, BorderPreset};
 
 // =============================================================================
 // Commands -- the content plane, UI thread -> Logic thread
@@ -69,6 +70,9 @@ pub enum ProseCommand {
         block_id: BlockId,
         pos: Pos<DocChar>,
     },
+
+    /// Characters just typed, and the form that replaces them.
+    Typeset(Typeset),
 
     // -- Inline marks (`features/ambre-spec-prose-inline-styles.md`) --
     /// `value` is the mark's payload, checked by the grammar of the
@@ -222,13 +226,7 @@ pub enum ProseCommand {
     },
     /// A border preset over the rectangle between two cells, drawn with
     /// `pen` on each edge the shared resolver names (`PROSE-FEAT-399`).
-    DrawTableBorders {
-        table_id: BlockId,
-        start: CellPos,
-        end: CellPos,
-        preset: BorderPreset,
-        pen: BorderPen,
-    },
+    DrawTableBorders(TableBorders),
     /// One format of the cell section over the rectangle between two cells
     /// (`PROSE-FEAT-395`, `PROSE-FEAT-396`).
     FormatTableCells {
@@ -575,6 +573,12 @@ pub enum ProseCommand {
     EditStyle {
         style: StyleId,
         edit: super::StyleEdit,
+    },
+    /// Take the format of a selection, or lay it on one (`PROSE-FEAT-461`).
+    CopyFormat {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+        step: super::FormatStep,
     },
     /// Move what the first block of a selection sets over its style into
     /// that style. The blocks of the selection then lose it

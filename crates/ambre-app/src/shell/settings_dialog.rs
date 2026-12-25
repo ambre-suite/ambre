@@ -4,7 +4,8 @@
 // (`CHROME-313`). The avatar menu of the shared chrome mockup holds the name,
 // Settings, the theme and Sign out alone. So the interface language sits here
 // (`SETTINGS-042`), and so does the side of the context panel
-// (`SETTINGS-057`). The devices of a call sit here too, so a person
+// (`SETTINGS-057`). The form of the punctuation typed in Prose follows
+// (`SETTINGS-082`). The devices of a call sit here too, so a person
 // chooses them out of a call (the Murmure calls spec, the devices).
 //
 // The personal dictionary closes it: the words a person added from the
@@ -13,10 +14,32 @@
 // ============================================================================
 
 use super::super::*;
+use ambre_client_core::TypedPunctuation;
 
 /// The sides of the context panel, in the order the control shows them.
 const PANEL_SIDES: [ambre_chrome::DockSide; 2] =
     [ambre_chrome::DockSide::Left, ambre_chrome::DockSide::Right];
+
+/// The choices for the typed punctuation, in the order the control shows them.
+const PUNCTUATIONS: [TypedPunctuation; 2] =
+    [TypedPunctuation::Typographic, TypedPunctuation::AsTyped];
+
+/// A titled section of the dialog that holds one segmented control.
+fn segment_section(
+    title: &'static str,
+    label: &'static str,
+    choices: Vec<ambre_chrome::ChoiceView>,
+    selected: Signal<Option<ambre_core::index::Pos<ambre_chrome::ChoiceRow>>>,
+    on_pick: Callback<ambre_core::index::Pos<ambre_chrome::ChoiceRow>>,
+) -> AnyView {
+    view! {
+        <section class="ambre-settings-choice" aria-label=title>
+            <h3>{title}</h3>
+            <ambre_chrome::SegmentBar label=label choices=choices selected=selected on_pick=on_pick />
+        </section>
+    }
+    .into_any()
+}
 
 /// The settings of the person, in a dialog. A pick of the language redraws
 /// every label at once, then follows the account (`SETTINGS-024`).
@@ -68,19 +91,54 @@ pub(crate) fn SettingsDialog(
                     side.set(*picked);
                 }
             });
-            let title = ambre_chrome::commands::tr!("Context panel");
-            view! {
-                <section class="ambre-settings-panel-side" aria-label=title>
-                    <h3>{title}</h3>
-                    <ambre_chrome::SegmentBar
-                        label=ambre_chrome::commands::tr!("Side of the context panel")
-                        choices=choices
-                        selected=shown
-                        on_pick=pick
-                    />
-                </section>
-            }
+            segment_section(
+                ambre_chrome::commands::tr!("Context panel"),
+                ambre_chrome::commands::tr!("Side of the context panel"),
+                choices,
+                shown,
+                pick,
+            )
         })
+    };
+    // The account holds the choice, and the Logic thread hands it to each open
+    // document. The pick shows at once, and its answer confirms it.
+    let punctuation_shown = Signal::derive(move || {
+        let now = account.with(|settings| {
+            settings
+                .as_ref()
+                .map_or_else(TypedPunctuation::default, |s| s.prose_punctuation)
+        });
+        PUNCTUATIONS
+            .iter()
+            .position(|p| *p == now)
+            .map(ambre_core::index::Pos::<ambre_chrome::ChoiceRow>::from_usize)
+    });
+    let pick_punctuation =
+        Callback::new(move |p: ambre_core::index::Pos<ambre_chrome::ChoiceRow>| {
+            let Some(picked) = p
+                .to_index()
+                .and_then(|index| PUNCTUATIONS.get(index).copied())
+            else {
+                return;
+            };
+            account.update(|settings| {
+                if let Some(settings) = settings {
+                    settings.prose_punctuation = picked;
+                }
+            });
+            to_logic.with_value(|outbox| {
+                outbox.send(LogicCommand::ChangeSetting {
+                    change: ambre_client_core::SettingChange::ProsePunctuation(picked),
+                });
+            });
+        });
+    let punctuation_control = move || {
+        let title = ambre_chrome::commands::tr!("Punctuation typed in Prose");
+        let choices = vec![
+            ambre_chrome::ChoiceView::text(ambre_chrome::commands::tr!("Typographic")),
+            ambre_chrome::ChoiceView::text(ambre_chrome::commands::tr!("As typed")),
+        ];
+        segment_section(title, title, choices, punctuation_shown, pick_punctuation)
     };
     // The choice the picker marks: the stored tag, which the boot hint
     // mirrors, read again at each opening. A tag of none marks the browser,
@@ -226,6 +284,7 @@ pub(crate) fn SettingsDialog(
                     />
                 </div>
                 {side_control}
+                {punctuation_control}
                 <section
                     class="ambre-settings-devices"
                     aria-label=ambre_chrome::commands::tr!("Call devices")

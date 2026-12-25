@@ -423,6 +423,18 @@ impl DocState {
         }
     }
 
+    /// Hand Prose what the punctuation the reader types becomes
+    /// (`SETTINGS-081`).
+    pub(super) const fn set_typed_punctuation(
+        &mut self,
+        punctuation: ambre_client_core::TypedPunctuation,
+    ) {
+        match self {
+            DocState::Prose(state) => state.set_typed_punctuation(punctuation),
+            DocState::Trame(_) | DocState::Toile(_) => {}
+        }
+    }
+
     /// The command that writes `locale` into this document's register.
     pub(super) fn locale_command(&self, locale: ambre_client_core::DocumentLocale) -> AppCommand {
         match self {

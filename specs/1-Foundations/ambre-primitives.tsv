@@ -40,6 +40,9 @@ ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::render_fatal(mes
 ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::sync_children() | ret | bool	generic	predicate result
 ambre-app | src/host/frame.rs | crate::host::frame | reconcile_children() | ret | bool	generic	a fact, selects no mode: whether the board must recomposite
 ambre-app | src/host/frame.rs | crate::host::frame | reconcile_children(pump) | param | impl FnMut(&mut C)->bool	generic	a fact, selects no mode: whether the pumped child changed on its own
+ambre-app | src/host/picture.rs | crate::host::picture | page_of() | ret | Option<String>	free-text	the HTML of a pasted page, as ClipboardBlob.html holds it
+ambre-app | src/host/picture.rs | crate::host::picture | with_local_pictures(html) | param | String	free-text	the HTML of a paste as the browser gives it
+ambre-app | src/host/picture.rs | crate::host::picture | with_local_pictures() | ret | String	free-text	the HTML of a pasted page, as ClipboardBlob.html holds it
 ambre-app | src/host/view.rs | crate::host::view | AppView::captures_pointer() | ret | bool	generic	predicate result
 ambre-app | src/host/view.rs | crate::host::view | AppView::drags_text() | ret | bool	generic	predicate result
 ambre-app | src/host/view.rs | crate::host::view | AppView::drop_text(text) | param | String	free-text	dropped text
@@ -1850,6 +1853,22 @@ ambre-prose | src/ui/input/clipboard.rs | crate::ui::input::clipboard | ProseUiS
 ambre-prose | src/ui/input/clipboard.rs | crate::ui::input::clipboard | ProseUiState::paste(text) | param | &str	free-text	the plain-text half of the clipboard, sent on as a command
 ambre-prose | src/ui/input/dispatch.rs | crate::ui::input::dispatch | ProseUiState::take_selection() | ret | bool	generic	whether the caller may go on: no selection, or its deletion reached the channel
 ambre-prose | src/ui/input/menu.rs | crate::ui::input::menu | ProseUiState::type_into_menu(text) | param | &str	free-text	text the user typed, which the slash menu watches on its way in
+ambre-prose | src/logic/suggestions.rs | crate::logic::suggestions | ProseState::propose_insert(text) | param | &str	free-text	the text the user typed while suggesting, written as a suggested insertion
+ambre-prose | src/logic/typeset.rs | crate::logic::typeset | ProseState::may_replace() | ret | bool	generic	whether the document still holds the typed characters outside code
+ambre-prose | src/logic/typography.rs | crate::logic::typography | Before.0 | field | &'a str	newtype-inner	the text before the caret, as the paragraph holds it
+ambre-prose | src/logic/typography.rs | crate::logic::typography | Before<'a>::new(text) | param | &'a str	free-text	the text before the caret, taken from what the view shows
+ambre-prose | src/logic/typography.rs | crate::logic::typography | Before<'a>::then(text) | param | &'static str	free-text	the characters of a typographic form, which enter the body as text
+ambre-prose | src/logic/typography.rs | crate::logic::typography | Form.text | field | &'static str	free-text	the characters of a typographic form, which enter the body as text
+ambre-prose | src/logic/typography.rs | crate::logic::typography | Form::replace(text) | param | &mut String	free-text	the text before the caret, whose end the form replaces
+ambre-prose | src/logic/typography.rs | crate::logic::typography | Key::of(c) | param | char	free-text	one character the user typed, parsed into the key it is
+ambre-prose | src/logic/typography.rs | crate::logic::typography | NARROW | const | char	generic	the narrow no-break space, a character of Unicode the forms write and read back
+ambre-prose | src/logic/typography.rs | crate::logic::typography | WIDE | const | char	generic	the no-break space, a character of Unicode the forms write and read back
+ambre-prose | src/message/typeset.rs | crate::message::typeset | Typeset.form | field | &'static str	free-text	the typographic form that replaces what the user typed; Debug prints its length alone
+ambre-prose | src/message/typeset.rs | crate::message::typeset | Typeset.typed | field | String	free-text	the characters the user typed, compared with the body; Debug prints their length alone
+ambre-prose | src/ui/input/sent.rs | crate::ui::input::sent | ProseUiState::draw_ahead(text) | param | Option<&str>	free-text	the text an insertion carries, drawn in the draft; None draws a deletion
+ambre-prose | src/ui/input/typeset.rs | crate::ui::input::typeset | ProseUiState::put_form(before) | param | &mut String	free-text	the text before the caret, whose end the form replaces
+ambre-prose | src/ui/input/typeset.rs | crate::ui::input::typeset | ProseUiState::text_before() | ret | String	free-text	the text before the caret, taken from what the view shows
+ambre-prose | src/ui/input/typeset.rs | crate::ui::input::typeset | ProseUiState::type_formed(text) | param | &str	free-text	text the user typed, whose punctuation takes its typographic form
 ambre-prose | src/ui/input/dispatch.rs | crate::ui::input::dispatch | ProseUiState::type_text(text) | param | &str	free-text	text the user typed at the caret, sent as one insertion
 ambre-prose | src/ui/input/dispatch.rs | crate::ui::input::dispatch | ProseUiState::waiting() | ret | bool	generic	whether a structural command is still unanswered, so input is held
 ambre-prose | src/ui/input/dispatch.rs | crate::ui::input::dispatch | QUEUED_INPUTS | const | usize	local	the most inputs the queue holds, compared with the length of that queue alone
@@ -1976,6 +1995,15 @@ ambre-convert | src/engine/prose/html_read/marks.rs | crate::engine::prose::html
 ambre-convert | src/engine/prose/html_read/marks.rs | crate::engine::prose::html_read::marks | ink() | ret | bool	generic	whether a pasted colour reads as the page's body ink, so it sets no mark
 ambre-convert | src/engine/prose/html_read/walk.rs | crate::engine::prose::html_read::walk | ordered_style(kind) | param | Option<&str>	foreign-api	the type attribute of a pasted ordered list as html5ever yields it; the match returns an OrderedStyle
 ambre-convert | src/engine/prose/html_read/marks.rs | crate::engine::prose::html_read::marks | set(raw) | param | &str	generic	a candidate mark value read off pasted HTML; pasted turns it into a MarkValue or drops it
+ambre-convert | src/engine/prose/html_read/marks.rs | crate::engine::prose::html_read::marks | Declarations<'a>::value() | ret | Option<&'a str>	foreign-api	the text of one style declaration of a pasted element, which its caller parses
+ambre-convert | src/engine/prose/html_read/picture.rs | crate::engine::prose::html_read::picture | Address<'a>::of(src) | param | &'a str	foreign-api	the src attribute of a pasted img as html5ever yields it; the match returns an Address
+ambre-convert | src/engine/prose/html_read/picture.rs | crate::engine::prose::html_read::picture | Address::Data.0 | field | &'a str	foreign-api	the base64 of a data: address, decoded into a Payload at once
+ambre-convert | src/engine/prose/html_read/picture.rs | crate::engine::prose::html_read::picture | side(style) | param | Option<&str>	foreign-api	a CSS length of a pasted img; the parse returns a Px
+ambre-convert | src/engine/prose/html_read/picture.rs | crate::engine::prose::html_read::picture | side(attribute) | param | Option<&str>	foreign-api	the width or height attribute of a pasted img; the parse returns a Px
+ambre-convert | src/engine/prose/html_read/picture.rs | crate::engine::prose::html_read::picture | RTF_TYPE | const | &str	generic	the type attribute the host writes on the element that carries an RTF
+ambre-convert | src/engine/prose/html_read/picture.rs | crate::engine::prose::html_read::picture | Reader::ends_on_picture() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-convert | src/engine/prose/html_read/rtf.rs | crate::engine::prose::html_read::rtf | pictures(rtf) | param | &str	foreign-api	the RTF another program wrote, read once
+ambre-convert | src/engine/prose/html_read/rtf.rs | crate::engine::prose::html_read::rtf | ASIDE | const | [&str;3]	foreign-api	the control words of the RTF format whose groups a paste skips
 ambre-prose | src/logic/clipboard/html_write.rs | crate::logic::clipboard::html_write | ELEMENTS | const | [(MarkRoot,&str);7]	generic	each flag mark with the HTML element name a copy writes for it, in nesting order
 ambre-prose | src/logic/clipboard/html_write.rs | crate::logic::clipboard::html_write | ListElement::close() | ret | &'static str	generic	the closing tag of a list element, spelled from the enum that carries its style
 ambre-prose | src/logic/clipboard/html_write.rs | crate::logic::clipboard::html_write | ListElement::open() | ret | &'static str	generic	the opening tag of a list element, spelled from the enum that carries its style
@@ -1993,6 +2021,7 @@ ambre-prose-form | src/clip.rs | crate::clip | ClipValue::Int.0 | field | i64	ge
 ambre-prose-form | src/clip.rs | crate::clip | ClipValue::Text.0 | field | String	generic	a mark value as untrusted clipboard bytes carry it, checked under its key before a paste writes it
 ambre-prose-form | src/clip.rs | crate::clip | ClipPicture::words() | ret | &str	free-text	the caption, or the alternative text, that stands for a picture where none can land
 ambre-prose | src/logic/clipboard/commands.rs | crate::logic::clipboard::commands | ProseState::paste(text) | param | &str	free-text	the plain-text half of the clipboard, read when no richer half is usable
+ambre-prose | src/logic/clipboard/picture.rs | crate::logic::clipboard::picture | ProseState::covers_whole() | ret | bool	generic	yes/no fact: whether a block holds no text, so an end of a range covers it whole
 ambre-prose | src/logic/clipboard/picture.rs | crate::logic::clipboard::picture | retain_pictures(keep) | param | impl FnMut(&mut ClipPicture)->bool	generic	predicate result: whether a paste keeps a picture, as Vec::retain_mut asks it
 ambre-prose | src/chrome/notify.rs | crate::chrome::notify | refused_paste() | ret | Option<String>	free-text	the translated sentence of a toast
 ambre-prose | src/logic/clipboard/commands.rs | crate::logic::clipboard::commands | ProseState::paste_text(text) | param | &str	free-text	pasted plain text of several lines, one paragraph per line
@@ -5641,6 +5670,8 @@ ambre-sync | src/sharing/segments.rs | crate::sharing::segments | fresh_needed()
 ambre-trame | src/chrome/panel.rs | crate::chrome::panel | title() | ret | &'static str	free-text	the title of a property a person reads, in the interface language
 ambre-app | src/shell/app_root/shell_header.rs | crate::shell::app_root::shell_header | sheet_lead() | ret | Signal<Option<String>>	free-text	a display label: the line that heads the document sheet of a phone, none with no retention
 ambre-app | src/shell/app_root/shell_header.rs | crate::shell::app_root::shell_header | HeaderTitle(app_name) | param | Option<&'static str>	free-text	the name of the application a person reads after the mark, which no code matches back
+ambre-app | src/shell/settings_dialog.rs | crate::shell::settings_dialog | segment_section(label) | param | &'static str	free-text	the words that name a control of the settings dialog, which a person reads
+ambre-app | src/shell/settings_dialog.rs | crate::shell::settings_dialog | segment_section(title) | param | &'static str	free-text	the title of a section of the settings dialog, which a person reads
 ambre-bus | src/app/murmure.rs | crate::app::murmure | <SpaceInitials as Rule>::admit() | ret | Result<String,InitialsRefused>	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
 ambre-bus | src/app/murmure.rs | crate::app::murmure | <SpaceInitials as Rule>::admit(text) | param | String	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
 ambre-bus | src/app/murmure.rs | crate::app::murmure | SpaceColour::of_word(word) | param | &str	newtype-inner	the stored word of a fieldless enum, parsed back into the colour by its own associated function
@@ -6267,6 +6298,7 @@ ambre-core | src/push.rs | crate::push | NotifyLevel::parse(word) | param | &str
 ambre-core | src/push.rs | crate::push | NotifyLevel::wakes() | ret | bool	generic	predicate result: whether a message wakes a member
 ambre-core | src/push.rs | crate::push | PushRoute::names() | ret | bool	generic	predicate result: whether a route names a member
 ambre-core | src/push.rs | crate::push | ROUTE_NAMED_MAX | const | usize	generic	bound / bit constant
+ambre-core | src/payload.rs | crate::payload | Payload<K>::from_base64(text) | param | &str	foreign-api	base64 text of a data: address, decoded at once
 ambre-server | src/db/push.rs | crate::db::push | PushTarget.endpoint | field | String	foreign-api	the endpoint text a TEXT column hands back, parsed to PushEndpoint before a post
 ambre-server | src/db/push.rs | crate::db::push | SUBSCRIPTIONS_PER_ACCOUNT | const | i64	foreign-api	the cap a SQL LIMIT binds, which Postgres reads as a BIGINT
 ambre-server | src/db/push.rs | crate::db::push | owns_subscription() | ret | Result<bool,AppError>	generic	predicate result: whether the caller owns the subscription

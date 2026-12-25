@@ -60,6 +60,7 @@ pub(super) fn passes_while_suggesting(command: &ProseCommand) -> bool {
             ProseCommand::InsertText { .. }
                 | ProseCommand::DeleteText { .. }
                 | ProseCommand::DeleteRange { .. }
+                | ProseCommand::Typeset(_)
                 | ProseCommand::StepTableCell { .. }
                 | ProseCommand::StampModified { .. }
                 | ProseCommand::AddComment { .. }
@@ -130,40 +131,53 @@ impl ProseState {
         pos: Pos<DocChar>,
         text: &str,
     ) -> ProseOutcome {
+        match self.propose_insert(block, pos, text) {
+            Ok(()) => self.commit_with(Vec::new()),
+            Err(outcome) => outcome,
+        }
+    }
+
+    /// The writes of [`Self::suggest_insert`], for the caller to commit.
+    pub(super) fn propose_insert(
+        &mut self,
+        block: &TreeID,
+        pos: Pos<DocChar>,
+        text: &str,
+    ) -> Result<(), ProseOutcome> {
         if let Some(refused) = self.refuse_suggesting_in(block) {
-            return refused;
+            return Err(refused);
         }
         let Some(body) = self.body_of(block) else {
-            return Self::err_no_block(block);
+            return Err(Self::err_no_block(block));
         };
         if pos.to_usize() > body.len_unicode() {
-            return Self::err_bad_range();
+            return Err(Self::err_bad_range());
         }
         let length = ambre_core::char_len(text).as_axis::<DocChar>();
         if length.is_zero() {
-            return ProseOutcome::nothing();
+            return Err(ProseOutcome::nothing());
         }
         let id = match self.joining(SuggestionKind::Insertion, block, pos, pos) {
             Some(id) => id,
             None => match self.write_entry() {
                 Ok(id) => id,
-                Err(e) => return Self::err_write(e),
+                Err(e) => return Err(Self::err_write(e)),
             },
         };
         let end = pos + length;
         let inserted = Span::<DocChar>::new(pos, end);
         if let Err(e) = body.insert(pos.to_usize(), text) {
-            return Self::err_write(e);
+            return Err(Self::err_write(e));
         }
         if let Err(e) = suggest::strip_inherited(&body, inserted) {
-            return Self::err_write(e);
+            return Err(Self::err_write(e));
         }
         let key = suggest::mark_key(SuggestionKind::Insertion, &id);
         if let Err(e) = body.mark(inserted.to_usize_range(), key.as_str(), id.to_hyphenated()) {
-            return Self::err_write(e);
+            return Err(Self::err_write(e));
         }
         self.extend_burst(id, SuggestionKind::Insertion, block, pos, end);
-        self.commit_with(Vec::new())
+        Ok(())
     }
 
     /// Deleting while suggesting, over one block or across several. The range
@@ -175,12 +189,21 @@ impl ProseState {
         anchor: (TreeID, Pos<DocChar>),
         focus: (TreeID, Pos<DocChar>),
     ) -> ProseOutcome {
-        let pieces = match self.pieces(anchor, focus) {
-            Ok(pieces) => pieces,
-            Err(outcome) => return outcome,
-        };
+        match self.propose_delete(anchor, focus) {
+            Ok(()) => self.commit_with(Vec::new()),
+            Err(outcome) => outcome,
+        }
+    }
+
+    /// The writes of [`Self::suggest_delete`], for the caller to commit.
+    pub(super) fn propose_delete(
+        &mut self,
+        anchor: (TreeID, Pos<DocChar>),
+        focus: (TreeID, Pos<DocChar>),
+    ) -> Result<(), ProseOutcome> {
+        let pieces = self.pieces(anchor, focus)?;
         if pieces.iter().all(|(_, start, end)| start == end) {
-            return ProseOutcome::nothing();
+            return Err(ProseOutcome::nothing());
         }
         let me = self.my_user_id;
         let mut plan: Vec<(TreeID, Pos<DocChar>, Pos<DocChar>, Treatment)> = Vec::new();
@@ -201,7 +224,7 @@ impl ProseState {
                     Some(id) => Some(id),
                     None => match self.write_entry() {
                         Ok(id) => Some(id),
-                        Err(e) => return Self::err_write(e),
+                        Err(e) => return Err(Self::err_write(e)),
                     },
                 }
             }
@@ -220,11 +243,11 @@ impl ProseState {
                 _ => Ok(()),
             };
             if let Err(e) = written {
-                return Self::err_write(e);
+                return Err(Self::err_write(e));
             }
         }
         self.after_delete(&plan, id);
-        self.commit_with(Vec::new())
+        Ok(())
     }
 
     /// Accept or reject one suggestion, or every one.

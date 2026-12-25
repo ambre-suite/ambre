@@ -62,7 +62,7 @@ pub(crate) mod toile_snap;
 
 use app_root::AppRoot;
 pub(crate) use app_root::{AccountMenu, AccountWiring};
-pub(crate) use commands::{AppHandler, CommandPath};
+pub(crate) use commands::{AppHandler, CommandPath, spends};
 pub(crate) use header::{SHORTCUTS_CHORD, ShortcutsDialog};
 pub(crate) use mount::{DocPeers, LimitsContext, Relays, ShellSlots, ShellWiring, mount_shell};
 pub(crate) use share::InviteLink;

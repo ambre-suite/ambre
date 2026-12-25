@@ -630,6 +630,25 @@
 | the end of the data tools of Trame | 12 628 006 | +38 301 | 3 927 484 |
 | the end of the presentation of Toile | 12 703 253 | +75 247 | 3 946 001 |
 
+* **The three ceilings rise once, by a ruling of the owner of 2026-12-25.** Main goes from
+  12 750 000 to 13 050 000 raw bytes, and Sync from 1 575 000 to 1 600 000. The first download
+  goes from 4 000 000 to 4 080 000 brotli bytes. One raise covers every story left before the release,
+  so none asks for its own.
+
+  Main read 12 745 606 before them, 4 394 under its ceiling. Each branch had
+  its cuts first. The copy of a document compiles its walk once, and the headings list lays out
+  its own rows. Sync lost five commands nothing sent. The row The first download is trimmed
+  before the release owes the next cut (`ambre-roadmap.md`).
+
+| Story, on its branch | Main raw | Sync raw |
+|---|---|---|
+| the pasted pictures and the typed punctuation | +16 786 | 0 |
+| the grid of Trame: wide numbers, row height, inserted lines | +14 375 | -12 |
+| the list of the headings | +20 600 | 0 |
+| the text of the board, before its interface | +40 192 | -165 |
+| the trash and the copy of a document, before their screens | +50 000 | -1 600 |
+| the sessions of a user, before their screen | not measured alone | +14 000 |
+
 * **The cuts of the Main back under its first ceiling Story (`ambre-roadmap.md`), 2026-12-23.**
   `twiggy` read a build that keeps the name section. It found no dead code and no duplicated
   table. The views of leptos weigh about 2.7 MB of code, and `.rodata` 1.28 MB. Loro and the
@@ -650,8 +669,7 @@
   The `erase_components` cfg would put Main under 11 960 000. The owner refused it on
   2026-12-23 by its cost at run time, measured again above. The sorts of Main
   weigh about 61 KB, one copy per element type, which the One copy of each sort in Main
-  Story owns. The return to 11 960 000 moves to V1, and the MVP keeps the ceiling of
-  12 750 000 (`ambre-roadmap.md`).
+  Story owns. The return to 11 960 000 moves to V1 (`ambre-roadmap.md`).
 
 * **The cuts of the Main ceiling has room after the panel states Story (`ambre-roadmap.md`).**
   Main read 11 207 609 raw bytes against its ceiling of 11 250 000 on 2026-12-09. The launcher
@@ -1529,6 +1547,7 @@
 | Trame evaluation on the call stack | 32 cells in progress | `SETTLE_DEPTH` in `ambre-trame`. Past it, a cell settles the cells it reads with a stack on the heap, so a chain of ranges of any length holds this depth of the Logic thread's call stack (`TRAME-314`). A test evaluates ten thousand cells on a stack of 1 MiB |
 | Prose pictures stored by one paste | 256 distinct files | `PASTED_PICTURES_MAX` in `ambre-prose`. Any page writes the bytes a paste reads, and each file is one request to the relay. A picture past it is left out and counted (`PROSE-UI-528`). A first estimate |
 | Prose copied picture files, per copy | 16 MiB together | `COPIED_FILES_MAX` in `ambre-prose`: the stored files a copy carries to another document (`PROSE-UI-526`). The first file past it stays out of the copy, and so does each one after it. Half of the row below, so another tab always reads the copy whole. A first estimate: the base64 encode on the UI thread was not measured |
+| Prose picture files of one pasted page | 32 MiB together | `PASTED_FILES_MAX` in `ambre-convert`: the files a pasted HTML holds, decoded on the converter thread (`PROSE-UI-543`). The file that passes it is left out and counted. The host cuts a lone picture, and drops a Word RTF, past the bound of the private type. A first estimate |
 | Clipboard private payload, per paste | 32 MiB decoded | `CLIPBOARD_MAX_BYTES` in `ambre-app`. Any page can write the private type, and the UI thread decodes its base64 before the Logic thread reads it. A text that would decode past the bound reads as no payload, off its length before any decode, and the paste falls to the next rung (`UI-THREAD-081`). A board paste is held to the element count of one import as well (`UI-THREAD-082`). A first estimate |
 | Toile stored path outline, read | 256 KiB of text; 16 384 segments; no arc | `OUTLINE_MAX_BYTES` and `OUTLINE_MAX_SEGMENTS` in `ambre-toile`. A peer writes the outline, and each peer reads it on its Logic thread. An outline past either bound, or one that holds an arc, reads as no outline, and each point is held inside the world bound (`TOILE-316`). A pen stroke of a few thousand samples writes some tens of kilobytes. A first estimate: no outline was measured against it |
 | Toile stored stroke, read | 32 768 samples, each inside the world bound | `STROKE_MAX_SAMPLES` in `ambre-toile`. A peer writes the samples, and each derivation smooths each visible stroke. A pen stroke of a minute at 240 samples a second holds 14 400 (`TOILE-319`) |

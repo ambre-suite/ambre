@@ -292,6 +292,32 @@ pub const COMMANDS: &[Command] = &[
         description: None,
     },
     Command {
+        id: COPY_FORMAT,
+        title: COPY_FORMAT_TITLE,
+        icon: Some(StaticKey::<Icons>::new("format-paint")),
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[KeyBinding::new(
+            ambre_commands::ModifierKeys::PRIMARY_ALT,
+            ambre_commands::Key::Char(KeyChar::new('c')),
+        )],
+        category: FORMAT,
+        home: Home::ContextPanel,
+        description: None,
+    },
+    Command {
+        id: PASTE_FORMAT,
+        title: PASTE_FORMAT_TITLE,
+        icon: Some(StaticKey::<Icons>::new("format-paint-lay")),
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[KeyBinding::new(
+            ambre_commands::ModifierKeys::PRIMARY_ALT,
+            ambre_commands::Key::Char(KeyChar::new('v')),
+        )],
+        category: FORMAT,
+        home: Home::ContextPanel,
+        description: None,
+    },
+    Command {
         id: COMMENT_SELECTION,
         title: COMMENT_SELECTION_TITLE,
         icon: Some(StaticKey::<Icons>::new("comment-outline")),
@@ -677,7 +703,13 @@ pub fn bind_keys(keymap: &mut Keymap) {
         .map(|(id, _)| id)
         .into_iter()
         .chain(ALIGNMENTS.map(|(id, _)| id))
-        .chain([PALETTE, SUGGEST_CHANGES, FORMATTING_MARKS])
+        .chain([
+            PALETTE,
+            SUGGEST_CHANGES,
+            FORMATTING_MARKS,
+            COPY_FORMAT,
+            PASTE_FORMAT,
+        ])
     {
         if let Some(chord) = ambre_commands::find(COMMANDS, id).and_then(Command::chord) {
             keymap.bind(chord, id);

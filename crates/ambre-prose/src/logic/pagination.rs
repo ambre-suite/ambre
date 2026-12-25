@@ -8,6 +8,7 @@ use crate::logic::layout::reflow::{Paginator, Sheet};
 use crate::logic::layout::run::ShapedLayout;
 use crate::logic::outcome::{ProseOutcome, tree_id};
 use crate::message::{Page, ProseEvent};
+use ambre_client_core::TypedPunctuation;
 use ambre_core::Count;
 use ambre_core::index::Pos;
 use loro::TreeID;
@@ -207,13 +208,22 @@ impl ProseState {
                 layout
             })
             .unwrap_or_default();
+        let locale = crate::logic::document::read_locale(&self.doc, &self.roots);
+        layout.typography = locale
+            .as_ref()
+            .filter(|_| self.punctuation == TypedPunctuation::Typographic)
+            .and_then(crate::logic::typography::Typography::of_language);
         layout.measure = ambre_client_core::DocumentLocale::from_register(
-            crate::logic::document::read_locale(&self.doc, &self.roots)
-                .as_ref()
-                .map(ambre_core::Validated::as_str),
+            locale.as_ref().map(ambre_core::Validated::as_str),
         )
         .measure_system();
         layout
+    }
+
+    /// Take what the punctuation the reader types becomes. The next layout tells
+    /// the view, which chooses each form (`PROSE-FEAT-473`).
+    pub const fn set_typed_punctuation(&mut self, punctuation: TypedPunctuation) {
+        self.punctuation = punctuation;
     }
 
     /// Carry the pages `first` to `last` in the layouts handed from now on.
@@ -248,6 +258,7 @@ impl ProseState {
             faces: self.face_count(),
             window: self.window,
             flow: self.flow_width,
+            punctuation: self.punctuation,
         };
         if self.handed.as_ref() == Some(&basis) {
             return None;

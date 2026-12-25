@@ -671,6 +671,10 @@ msgstr "Flèche"
 msgid "As the page setup of the sheet"
 msgstr "Selon la mise en page de la feuille"
 
+#: crates/ambre-app/src/shell/settings_dialog.rs
+msgid "As typed"
+msgstr "Telle que saisie"
+
 #: crates/ambre-trame/src/chrome/sort_dialog.rs
 msgid "Ascending"
 msgstr "Croissant"
@@ -1454,6 +1458,10 @@ msgstr "Copier"
 #: crates/ambre-app/src/tofu.rs
 msgid "Copy fingerprint"
 msgstr "Copier l'empreinte"
+
+#: crates/ambre-prose/src/ui/commands/titles.rs
+msgid "Copy formatting"
+msgstr "Copier la mise en forme"
 
 #: crates/ambre-app/src/shell/share.rs
 msgid "Copy link"
@@ -4671,6 +4679,10 @@ msgstr "Coller"
 msgid "Paste as plain text"
 msgstr "Coller en texte brut"
 
+#: crates/ambre-prose/src/ui/commands/titles.rs
+msgid "Paste formatting"
+msgstr "Coller la mise en forme"
+
 #: crates/ambre-prose/src/chrome/format_bar.rs crates/ambre-trame/src/chrome/panel_link.rs
 msgid "Paste or type an address"
 msgstr "Collez ou saisissez une adresse"
@@ -4920,6 +4932,10 @@ msgstr "protection"
 #: crates/ambre-trame/src/chrome/commands.rs
 msgid "Protection violated by a collaborator: {description}"
 msgstr "Protection enfreinte par un collaborateur : {description}"
+
+#: crates/ambre-app/src/shell/settings_dialog.rs
+msgid "Punctuation typed in Prose"
+msgstr "Ponctuation saisie dans Prose"
 
 #: crates/ambre-chrome/src/color.rs
 msgid "Purple"
@@ -7082,6 +7098,10 @@ msgstr "Saisissez votre phrase de passe actuelle, puis choisissez-en une nouvell
 msgid "Type your passphrase. It opens your keys on this device, and never leaves it."
 msgstr "Saisissez votre phrase de passe. Elle ouvre vos clés sur cet appareil, et ne le quitte jamais."
 
+#: crates/ambre-app/src/shell/settings_dialog.rs
+msgid "Typographic"
+msgstr "Typographique"
+
 #: crates/ambre-trame/src/ui/view/lifecycle.rs
 msgid "UI->Logic channel disconnected"
 msgstr "Canal vers le fil logique déconnecté"
@@ -7814,6 +7834,10 @@ msgstr[1] "Insérer {count} colonnes à droite"
 #: crates/ambre-prose/src/chrome/notify.rs
 msgid "The copied picture was not loaded yet. Copy it again."
 msgstr "L’image copiée n’était pas encore chargée. Copiez-la de nouveau."
+
+#: crates/ambre-prose/src/chrome/notify.rs
+msgid "Only the address of this picture was copied. Copy the picture alone."
+msgstr "Seule l’adresse de cette image a été copiée. Copiez l’image seule."
 
 #: crates/ambre-prose/src/chrome/notify.rs
 msgid "This picture cannot be pasted. Insert it from its file."

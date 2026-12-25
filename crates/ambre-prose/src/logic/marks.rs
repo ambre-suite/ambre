@@ -356,7 +356,10 @@ impl ProseState {
 
     /// What the paragraph style control names a block, or `None` for a
     /// block it does not name: a code block, a table.
-    fn paragraph_kind_of(&self, block: &BlockId) -> Option<crate::message::ParagraphKind> {
+    pub(super) fn paragraph_kind_of(
+        &self,
+        block: &BlockId,
+    ) -> Option<crate::message::ParagraphKind> {
         use crate::message::ParagraphKind;
         Some(match self.block_type_of(block)? {
             BlockType::Heading => ParagraphKind::Heading(self.heading_level_of(block).map_or(
@@ -390,9 +393,9 @@ impl ProseState {
         action: crate::message::MarkAction,
     ) -> ProseOutcome {
         // The whole key, not its root: `b:x` names no control of the bar.
-        if !mark::MarkRoot::exactly(key).is_some_and(|root| BAR_KEYS.contains(&root)) {
+        let Some(root) = MarkRoot::exactly(key).filter(|root| BAR_KEYS.contains(root)) else {
             return ProseOutcome::refused(ProseRefusal::UnknownMark(key.clone()));
-        }
+        };
         let spans: Vec<_> = self
             .selected_spans(anchor, focus)
             .into_iter()
@@ -401,21 +404,14 @@ impl ProseState {
         if spans.is_empty() {
             return Self::err_bad_range();
         }
+        let value = match action {
+            crate::message::MarkAction::Apply => Some(Opaque::default()),
+            crate::message::MarkAction::Remove => None,
+        };
         for (block, range) in spans {
-            let span = ordered(range);
-            let (start, end) = (span.start.to_usize(), span.end.to_usize());
-            let Some(body) = self.body_of(&tree_id(block)) else {
-                return Self::err_no_block(&tree_id(block));
-            };
-            if end > body.len_unicode() {
-                return Self::err_bad_range();
-            }
-            let written = match action {
-                crate::message::MarkAction::Apply => body.mark(start..end, key.as_str(), ""),
-                crate::message::MarkAction::Remove => body.unmark(start..end, key.as_str()),
-            };
-            if let Err(e) = written {
-                return Self::err_write(e);
+            if let Err(refused) = self.write_span(&tree_id(block), range, &[(root, value.as_ref())])
+            {
+                return refused;
             }
         }
         self.commit_with(Vec::new())
@@ -437,18 +433,9 @@ impl ProseState {
             return Self::err_bad_range();
         }
         for (block, range) in spans {
-            let span = ordered(range);
-            let (start, end) = (span.start.to_usize(), span.end.to_usize());
-            let Some(body) = self.body_of(&tree_id(block)) else {
-                return Self::err_no_block(&tree_id(block));
-            };
-            if end > body.len_unicode() {
-                return Self::err_bad_range();
-            }
-            for root in mark::FORMATTING_KEYS {
-                if let Err(e) = body.unmark(start..end, root.as_str()) {
-                    return Self::err_write(e);
-                }
+            let clear = mark::FORMATTING_KEYS.map(|root| (root, None));
+            if let Err(refused) = self.write_span(&tree_id(block), range, &clear) {
+                return refused;
             }
         }
         self.commit_with(self.links_touched(None))
@@ -777,7 +764,7 @@ fn marks_of_run(fields: &LoroValue) -> BTreeMap<MarkKey, Opaque<StoredMarkValues
 }
 
 /// The two ends of a range, smaller first.
-fn ordered(range: Span<DocChar>) -> Span<DocChar> {
+pub(super) fn ordered(range: Span<DocChar>) -> Span<DocChar> {
     let (a, b) = (range.start, range.end);
     if a <= b {
         range
