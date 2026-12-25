@@ -232,10 +232,9 @@ fn copy_over_threads(
     }
 }
 
-/// `DUP-012`: the CRDT engine runs on the converter thread of a browser. A
-/// document of each application is copied there, and no module is loaded.
-#[wasm_bindgen_test]
-async fn a_document_of_each_application_is_copied_on_a_real_converter_thread() {
+/// Copy a document of each application from one Logic worker. `None` when
+/// that worker did not spawn or did not end.
+async fn copy_each() -> Option<Result<(), String>> {
     let logic_bell = Doorbell::new();
     let threads = ConverterThreads::on_demand(ConverterSpawner::over_threads(logic_bell.clone()));
     let logic = wasm_thread::Builder::new()
@@ -255,9 +254,16 @@ async fn a_document_of_each_application_is_copied_on_a_real_converter_thread() {
                     .map_err(|step| format!("{doc_type:?}: {step}"))
             })
         })
-        .expect("the Logic worker spawns");
+        .ok()?;
+    logic.join_async().await.ok()
+}
+
+/// `DUP-012`: the CRDT engine runs on the converter thread of a browser. A
+/// document of each application is copied there, and no module is loaded.
+#[wasm_bindgen_test]
+async fn a_document_of_each_application_is_copied_on_a_real_converter_thread() {
     assert_eq!(
-        logic.join_async().await.ok(),
+        copy_each().await,
         Some(Ok(())),
         "each copy shows what its source shows"
     );
