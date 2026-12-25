@@ -2,12 +2,14 @@
 // ============================================================================
 // A local write, read by its author as a reopen reads it.
 //
-// A value under a merge counts nowhere (`TRAME-020`). Every member of a room reads the
+// A value under a merge counts nowhere (`TRAME-020`), and a loop leaves no
+// error once it is cleared (`TRAME-281`). Every member of a room reads the
 // same, and the same as one who opens the document then.
 // ============================================================================
 
 use super::structural::StructuralPath;
 use super::structural_tests::{Step, at, commands, same_values, seeded, write};
+use super::test_support::sheet;
 use super::unplaced_tests::{Room, opened};
 use crate::message::{ClipboardCell, ClipboardPayload, TrameEvent};
 use crate::{CellRect, TrameCommand};
@@ -105,4 +107,69 @@ fn a_write_under_a_merge_tells_its_author_once() {
     assert_eq!(told(author.handle_command(write(1, 3, "5")).display), 1);
     assert_eq!(told(author.handle_command(write(1, 3, "6")).display), 0);
     assert_eq!(told(author.handle_command(write(0, 0, "7")).display), 0);
+}
+
+/// A loop one member closes, another clears (`TRAME-383`). No cell keeps the
+/// error, whether the loop crosses a sheet or not, and whichever cell is cleared.
+#[test]
+fn a_loop_its_reader_clears_leaves_no_error() {
+    for (name, close, clear) in [
+        (
+            "another sheet",
+            write(1, 0, "=Sheet2!A1+1"),
+            write(1, 0, "0"),
+        ),
+        ("emptied", write(1, 0, "=Sheet2!A1+1"), write(1, 0, "")),
+        ("one sheet", write(1, 0, "=B2+1"), write(1, 0, "0")),
+        ("its other cell", write(1, 0, "=B2+1"), write(1, 1, "0")),
+        ("a new formula", write(1, 0, "=B2+1"), write(1, 0, "=A1")),
+        ("an escape", write(1, 0, "=IFERROR(B2,7)"), write(1, 1, "0")),
+    ] {
+        let mut room = Room::of(seeded(StructuralPath::Carry), 2);
+        room.act_then_sync(1, close);
+        all_read_as_reopened(&room, &format!("{name}, closed"));
+        room.act_then_sync(0, write(3, 0, "9"));
+        all_read_as_reopened(&room, &format!("{name}, a value elsewhere"));
+        room.act_then_sync(0, clear);
+        all_read_as_reopened(&room, &format!("{name}, cleared"));
+    }
+}
+
+/// An error another sheet reads goes with its cause. So it does through a
+/// rename and a delete of the sheet that held it.
+#[test]
+fn an_error_cleared_through_another_sheet_leaves_every_reader() {
+    let second = |room: &Room| {
+        room.members[0]
+            .sheet_name_to_id(&sheet("Sheet2"))
+            .expect("the seed holds the sheet")
+    };
+    for text in ["=1/0", "=NOPE()", "=(", "=Sheet2!A1+1"] {
+        let mut room = Room::of(seeded(StructuralPath::Carry), 2);
+        room.act_then_sync(1, write(1, 0, text));
+        room.act_then_sync(0, write(1, 0, "3"));
+        all_read_as_reopened(&room, text);
+
+        let mut room = Room::of(seeded(StructuralPath::Carry), 2);
+        let id = second(&room);
+        room.act_then_sync(1, write(1, 0, text));
+        room.act_then_sync(
+            0,
+            TrameCommand::RenameSheet {
+                sheet_id: id,
+                name: sheet("Other"),
+            },
+        );
+        all_read_as_reopened(&room, &format!("{text}, renamed"));
+        room.act_then_sync(0, write(1, 0, "3"));
+        all_read_as_reopened(&room, &format!("{text}, renamed and cleared"));
+
+        let mut room = Room::of(seeded(StructuralPath::Carry), 2);
+        let id = second(&room);
+        room.act_then_sync(1, write(1, 0, text));
+        room.act_then_sync(0, TrameCommand::DeleteSheet { sheet_id: id });
+        all_read_as_reopened(&room, &format!("{text}, sheet deleted"));
+        room.act_then_sync(0, write(1, 0, "3"));
+        all_read_as_reopened(&room, &format!("{text}, sheet deleted and cleared"));
+    }
 }

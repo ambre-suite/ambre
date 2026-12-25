@@ -191,7 +191,7 @@ mod parked_tests;
 #[cfg(not(target_arch = "wasm32"))]
 mod unplaced_tests;
 
-/// A local write, read by its author as a reopen reads it (`TRAME-020`).
+/// A local write, read by its author as a reopen reads it (`TRAME-383`).
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]
 mod write_tests;

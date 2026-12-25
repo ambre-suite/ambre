@@ -39,8 +39,8 @@ pub enum Carry {
 pub enum Writes {
     /// The dirty cells say all that is left to compute.
     Followed,
-    /// Only a reseed can tell: a write reached a cell the engine must not
-    /// hold.
+    /// Only a reseed can tell. A formula changed while one is refused for a
+    /// cycle, or a write reached a cell the engine must not hold.
     NeedReseed,
 }
 
@@ -112,7 +112,15 @@ impl FormulaEngine {
         }
         let downstream = self.deps.collect_dirty(cell, indices);
         self.dirty.extend(downstream);
+        // A refused formula keeps no edge, so no walk finds it when the write
+        // opens its loop. Which formula of a loop is refused is the feed
+        // order's to say, too. A value over a value moves no edge.
+        let moves_edges = raw.is_formula() || self.bytecode.holds_formula(cell);
+        let refused = self.bytecode.has_cyclic();
         self.take_text(cell, raw, indices, ctx);
+        if moves_edges && (refused || self.bytecode.has_cyclic()) {
+            self.writes = Writes::NeedReseed;
+        }
     }
 
     /// Note a write the engine cannot follow, so the caller reseeds.
