@@ -264,6 +264,12 @@ impl ToileView {
         }
     }
 
+    /// Whether the board shows the answer to its first viewport
+    /// (`CHROME-673`).
+    pub fn shows_content(&self) -> bool {
+        self.accepted_version > ambre_core::Seq::ZERO
+    }
+
     /// Swap the active document in place (SPA route change): reset document-scoped
     /// state, keep the plumbing and canvas size, and re-fetch the viewport.
     pub fn set_document(&mut self, document_id: Id<Document>) {
@@ -298,6 +304,7 @@ impl ToileView {
         self.editor = None;
         self.edit_pending_open = None;
         self.edit_open_on_create = None;
+        self.edit_typed.clear();
         self.edit_closing = false;
         self.edit_dirty = false;
         self.edit_pointer_down = false;

@@ -82,6 +82,9 @@ impl ToileView {
         {
             self.edit_pending_open = None;
             self.open_editor(id);
+            for ev in std::mem::take(&mut self.edit_typed) {
+                let _ = self.edit_input(&ev);
+            }
         }
 
         // First frame: request the initial culled viewport for the boot camera.
@@ -472,6 +475,11 @@ impl ToileView {
         if self.present.is_presenting() {
             self.drain_menu_cmd();
             return self.present_input(ev);
+        }
+        // What is typed for a new note or text waits for its editor
+        // (`TOILE-UI-528`).
+        if let Some(consumed) = self.hold_typed(ev) {
+            return consumed;
         }
         // A creation the board does not show yet holds the input behind it,
         // so a press reads a board that holds the new element (`TOILE-UI-465`).
