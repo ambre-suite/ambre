@@ -265,6 +265,39 @@ fn a_move_to_another_sheet_carries_the_references() {
     assert_eq!(shows(&mut st, at(1, 0)), shown("20", "=A1*10"));
 }
 
+/// `TRAME-391`: a formula a merge covers follows the block too, on this sheet
+/// and on another one. It reads the moved cell once the merge goes.
+#[test]
+fn a_formula_under_a_merge_follows_the_block() {
+    for elsewhere in [false, true] {
+        let mut st = book(&[(at(1, 0), "3")]);
+        let first = st.active_sheet.clone();
+        let mut second = first.clone();
+        if elsewhere {
+            st.handle_command(TrameCommand::CreateSheet {
+                name: crate::logic::test_support::sheet("Two"),
+            });
+            second = st.sheet_order_ids().last().cloned().expect("two sheets");
+            st.handle_command(TrameCommand::ActivateSheet {
+                sheet_id: second.clone(),
+            });
+        }
+        let rows = rect(6, 0, 7, 0);
+        select(&mut st, rows, SelectionKind::Cells);
+        st.handle_command(TrameCommand::MergeCells { rect: rows });
+        write(&mut st, at(7, 0), "=Sheet1!A2*10");
+        st.handle_command(TrameCommand::ActivateSheet { sheet_id: first });
+        shift(&mut st, rect(1, 0, 1, 0), at(4, 4));
+        st.handle_command(TrameCommand::ActivateSheet { sheet_id: second });
+        st.handle_command(TrameCommand::UnmergeCells {
+            row: Pos::new(6),
+            col: Pos::ZERO,
+        });
+        let (value, text) = shows(&mut st, at(7, 0));
+        assert_eq!(value, "30", "{text}, elsewhere: {elsewhere}");
+    }
+}
+
 /// `TRAME-386`: the second paste of one cut, and a paste after the source
 /// changed, are copies: the source stays, and a relative reference shifts.
 #[test]
