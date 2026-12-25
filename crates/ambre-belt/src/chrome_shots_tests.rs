@@ -825,18 +825,9 @@ async fn label_shape(page: &Page, item: &Item, kind: &str, words: &str, hex: &st
     click_canvas(page, on_screen(page, item.inside()).await).await;
     page.wait_announced(kind).await;
     page.focus_canvas().await;
-    // `Enter` opens the editor of the label. The editor
-    // takes its first key once it holds the empty text: a key before it is
-    // lost.
+    // `Enter` opens the editor of the label, which takes the key right
+    // behind it (`TOILE-UI-528`).
     press(page, &[ENTER]).await;
-    page.browser
-        .wait_for(
-            "the editor of the label",
-            "return !!document.activeElement?.matches('textarea.ambre-input');",
-            STEP,
-        )
-        .await;
-    tokio::time::sleep(Duration::from_millis(600)).await;
     type_text(page, words).await;
     press(page, &[ESCAPE]).await;
     selected_with(page, kind, words).await;

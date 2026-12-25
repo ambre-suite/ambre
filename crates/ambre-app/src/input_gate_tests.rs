@@ -43,7 +43,7 @@ fn an_open_document_drops_what_is_typed_under_its_loading_screen() {
     for ev in [text("a"), key(Key::Delete), key(Key::Enter)] {
         assert_eq!(gate.stop(&ev), Some(Consumed::No));
     }
-    assert!(gate.open().is_empty());
+    assert!(gate.open().is_none());
     assert!(gate.stop(&text("b")).is_none());
 }
 
@@ -65,13 +65,16 @@ fn a_new_document_keeps_its_first_letters_in_order() {
     ] {
         assert!(gate.stop(&ev).is_some());
     }
-    assert_eq!(written(&gate.open()), "Ab<back><enter>漢");
+    assert_eq!(
+        written(&gate.open().expect("a new document")),
+        "Ab<back><enter>漢"
+    );
 
     gate.close(Typed::Kept);
     for _ in 0..HELD + 9 {
         assert_eq!(gate.stop(&text("x")), Some(Consumed::No));
     }
-    assert_eq!(gate.open().len(), HELD);
+    assert_eq!(gate.open().map(|held| held.len()), Some(HELD));
 }
 
 /// `CHROME-677`: an open that failed drops the letters, and says once that
@@ -86,5 +89,5 @@ fn a_failed_open_tells_of_the_letters_it_drops() {
     assert!(gate.give_up());
     assert!(!gate.give_up(), "one notice");
     assert!(gate.is_closed());
-    assert!(gate.open().is_empty());
+    assert!(gate.open().is_none());
 }

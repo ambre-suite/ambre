@@ -36,8 +36,16 @@ pub(crate) struct RouteBinding {
     owed: Vec<LogicCommand>,
     chrome_status: RwSignal<ChromeStatus>,
     prev: Option<Route>,
-    /// Whether the input gate of the view waits for its content.
-    gated: bool,
+    gate: Gate,
+}
+
+/// What the input gate of the view waits for.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Gate {
+    /// Nothing: the view shows its document.
+    Open,
+    /// The content of this document, or no document while the home shows.
+    Closed(Option<Id<Document>>),
 }
 
 impl RouteBinding {
@@ -59,7 +67,7 @@ impl RouteBinding {
             owed: Vec::new(),
             chrome_status,
             prev: None,
-            gated: false,
+            gate: Gate::Open,
         }
     }
 
@@ -101,10 +109,7 @@ impl RouteBinding {
             // The page takes no input until the new document shows, from
             // before the wait below: no letter reaches the one that leaves.
             if step.open.is_some() || step.close.is_some() {
-                let typed = step.open.map_or(Typed::Dropped, |(doc_type, id)| {
-                    creating::typed_into(doc_type, id)
-                });
-                self.close_gate(typed);
+                self.close_gate(step.open);
             }
             // The open waits for the pins the local store kept, so it checks
             // the kept one (`SYNC-240`). The step runs again next frame.
@@ -180,14 +185,18 @@ impl RouteBinding {
         cur_doc
     }
 
-    /// Close the input gate of the view, once per open.
-    fn close_gate(&mut self, typed: Typed) {
-        if self.gated {
+    /// Close the input gate of the view, once per document that opens. A
+    /// step runs again while it waits, and must not drop the letters held.
+    fn close_gate(&mut self, open: Option<(DocType, Id<Document>)>) {
+        let closed = Gate::Closed(open.map(|(_, id)| id));
+        if self.gate == closed {
             return;
         }
         if let Some(sw) = self.switcher.borrow().as_ref() {
-            sw.close_input(typed);
-            self.gated = true;
+            sw.close_input(open.map_or(Typed::Dropped, |(doc_type, id)| {
+                creating::typed_into(doc_type, id)
+            }));
+            self.gate = closed;
         }
     }
 
@@ -195,18 +204,24 @@ impl RouteBinding {
     /// it (`CHROME-673`). An open that failed drops the letters it held.
     fn settle(&mut self) {
         let hydrating = self.chrome_status.get_untracked().hydrating;
-        if !self.gated || hydrating == Hydration::Hydrating {
+        let waits = match hydrating {
+            Hydration::Hydrating => false,
+            Hydration::Settling => true,
+            Hydration::Idle => self.gate != Gate::Open,
+        };
+        if !waits {
             return;
         }
+        // Without a canvas yet, the next frame asks again.
         if let Some(sw) = self.switcher.borrow().as_ref() {
             if sw.open_input() {
-                self.gated = false;
+                self.gate = Gate::Open;
+                if hydrating == Hydration::Settling {
+                    self.chrome_status.update(|s| s.hydrating = Hydration::Idle);
+                }
             } else if hydrating == Hydration::Idle {
                 sw.drop_input();
             }
-        }
-        if !self.gated && hydrating == Hydration::Settling {
-            self.chrome_status.update(|s| s.hydrating = Hydration::Idle);
         }
     }
 }

@@ -64,6 +64,15 @@ impl Landing {
     pub(super) fn draft(&self) -> Option<&Preview> {
         self.draft.as_ref()
     }
+
+    /// Whether an input deferred here opens an editor once it replays.
+    fn opens_editor(&self) -> bool {
+        self.deferred.iter().any(|ev| match ev {
+            InputEvent::DoubleClick { .. } => true,
+            InputEvent::Key { key, mods } => *key == Key::Enter && *mods == ModifierKeys::NONE,
+            _ => false,
+        })
+    }
 }
 
 /// The draft of a creation, from the command alone: a shape placed by a
@@ -154,11 +163,15 @@ impl ToileView {
         Consumed::Yes
     }
 
-    /// Whether a note or a text was placed and its editor is still to open.
-    /// A creation refused or left unanswered ends the wait.
+    /// Whether an editor is still to open: that of a note or a text just
+    /// placed, or the one a deferred `Enter` or double-click opens. A
+    /// creation refused or left unanswered ends the wait.
     pub(super) fn awaits_editor(&self) -> bool {
         self.edit_pending_open.is_some()
-            || (self.edit_open_on_create.is_some() && self.landing.is_some())
+            || self
+                .landing
+                .as_ref()
+                .is_some_and(|l| self.edit_open_on_create.is_some() || l.opens_editor())
     }
 
     /// Hold `ev` for the editor of the note or the text just placed
@@ -183,7 +196,11 @@ impl ToileView {
             | InputEvent::CompositionEnd { .. } => {}
             _ => return None,
         }
-        self.edit_typed.push(ev.clone());
+        // Behind a deferred `Enter`, the text replays with it, in order.
+        match self.landing.as_mut().filter(|l| l.opens_editor()) {
+            Some(landing) => landing.deferred.push_back(ev.clone()),
+            None => self.edit_typed.push(ev.clone()),
+        }
         Some(Consumed::Yes)
     }
 
