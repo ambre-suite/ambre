@@ -1,9 +1,11 @@
 //! The selection of the grid: its rectangles, its band shape, and a cursor
 //! move.
 
-use crate::{CellPos, CellRect, Col, Row, SelectionKind, TrameCommand};
+use super::follow::LinesMoved;
+use crate::message::{LineMoves, SpanNow};
+use crate::{CellPos, CellRect, Col, LAST_COL, LAST_ROW, Row, SelectionKind, TrameCommand};
 use ambre_commands::SelectionMode;
-use ambre_core::index::Pos;
+use ambre_core::index::{Axis, Pos};
 
 /// The grid selection (`trame-selection`). A single-cell selection has `anchor ==
 /// corner` and no extra ranges. A contiguous range keeps `anchor` fixed and
@@ -80,6 +82,45 @@ impl From<SelKind> for SelectionKind {
     }
 }
 
+/// Where the live rectangle stands on one axis, after a peer moved the lines.
+enum LiveNow<L: Axis> {
+    /// Its anchor and its far corner.
+    At(Pos<L>, Pos<L>),
+    /// No line of it is left.
+    Gone,
+    /// Its lines are apart, or its active cell is no longer at a corner.
+    Broken,
+}
+
+/// Where the live rectangle from `anchor` to `corner` stands on the axis that
+/// ends at `end`.
+fn live_now<L: Axis>(
+    moves: &LineMoves<L>,
+    anchor: Pos<L>,
+    corner: Pos<L>,
+    end: Pos<L>,
+) -> LiveNow<L> {
+    let (first, last) = (anchor.min(corner), anchor.max(corner));
+    if first == Pos::ZERO && last >= end {
+        return LiveNow::At(anchor, corner);
+    }
+    let (first, last) = match moves.span(first, last) {
+        SpanNow::At(first, last) => (first, last.min(end)),
+        SpanNow::Untold => return LiveNow::At(anchor, corner),
+        SpanNow::Gone => return LiveNow::Gone,
+        SpanNow::Scattered => return LiveNow::Broken,
+    };
+    let (at, far) = if anchor <= corner {
+        (first, last)
+    } else {
+        (last, first)
+    };
+    match moves.kept(anchor) {
+        Some(own) if own != at => LiveNow::Broken,
+        _ => LiveNow::At(at, far),
+    }
+}
+
 impl Default for Selection {
     fn default() -> Self {
         Self::single(CellPos::ORIGIN)
@@ -136,6 +177,68 @@ impl Selection {
     /// The active cell: the anchor of the live rectangle (`TRAME-UI-030`).
     pub fn active(&self) -> CellPos {
         self.anchor
+    }
+
+    /// This selection on the lines a peer moved (`TRAME-UI-286`).
+    ///
+    /// A rectangle keeps its lines: one inserted inside joins it, and a deleted
+    /// one leaves it. A rectangle whose lines a sort scattered covers cells
+    /// nobody selected, so it collapses to the active cell. One whose lines are
+    /// all gone gives way to the last other rectangle, or to the nearest cell.
+    pub(super) fn followed(&self, moved: &LinesMoved) -> Self {
+        let mut extra: Vec<CellRect> = self
+            .extra
+            .iter()
+            .filter_map(|rect| moved.rect(*rect))
+            .collect();
+        let rows = match self.kind {
+            SelKind::Cols => LiveNow::At(self.anchor.row, self.corner.row),
+            _ => live_now(&moved.rows, self.anchor.row, self.corner.row, LAST_ROW),
+        };
+        let cols = match self.kind {
+            SelKind::Rows => LiveNow::At(self.anchor.col, self.corner.col),
+            _ => live_now(&moved.cols, self.anchor.col, self.corner.col, LAST_COL),
+        };
+        let (anchor, corner) = match (rows, cols) {
+            (LiveNow::At(row, last_row), LiveNow::At(col, last_col)) => {
+                (CellPos::new(row, col), CellPos::new(last_row, last_col))
+            }
+            (LiveNow::Gone, _) | (_, LiveNow::Gone) => match extra.pop() {
+                Some(rect) => {
+                    return Self {
+                        anchor: rect.top_left,
+                        corner: rect.bottom_right,
+                        extra,
+                        kind: SelKind::Cells,
+                    };
+                }
+                None => {
+                    let at = self.near(moved);
+                    (at, at)
+                }
+            },
+            _ => {
+                let at = self.near(moved);
+                (at, at)
+            }
+        };
+        Self {
+            anchor,
+            corner,
+            extra,
+            kind: self.kind,
+        }
+    }
+
+    /// The active cell on the lines a peer moved. A band has no place on the
+    /// other axis, so it keeps the one it has.
+    fn near(&self, moved: &LinesMoved) -> CellPos {
+        let at = moved.near(self.anchor);
+        match self.kind {
+            SelKind::Cells => at,
+            SelKind::Cols => CellPos::new(self.anchor.row, at.col),
+            SelKind::Rows => CellPos::new(at.row, self.anchor.col),
+        }
     }
 
     /// The cell a move starts from. A plain move leaves the active cell, and

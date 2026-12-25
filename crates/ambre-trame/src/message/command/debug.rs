@@ -169,6 +169,7 @@ impl std::fmt::Debug for TrameCommand {
                 .field("query", query)
                 .field("replacement", &RedactedChars::of(replacement))
                 .finish(),
+            Self::Shows { layout } => fields!("Shows", layout),
             Self::Undo => f.write_str("Undo"),
             Self::Redo => f.write_str("Redo"),
             Self::DefineName { name, reference } => f
