@@ -204,6 +204,10 @@ impl Axis for ClipSlot {
 /// so both slots always resolve.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ClipConnector {
+    /// The slot of the first copied element painted above it, or the slot past
+    /// the last when it paints above them all. A paste puts it back there
+    /// (`TOILE-331`).
+    pub under: Pos<ClipSlot>,
     pub from_slot: Pos<ClipSlot>,
     pub to_slot: Pos<ClipSlot>,
     /// Non-endpoint scalar fields (anchors, path type, arrows).
@@ -218,12 +222,25 @@ pub struct ClipMembership {
     pub child_slots: Vec<Pos<ClipSlot>>,
 }
 
+/// One copied picture: its media entry, as the board stores it (`TOILE-332`),
+/// and its file once fetched (`TOILE-334`). The address is keyed by its board,
+/// so another one cannot read what it names. It stores the file as its own.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ClipPicture {
+    pub hash: ambre_core::Validated<ambre_core::ContentHash>,
+    pub size: ambre_core::Size<ambre_core::Px<ambre_core::Image>>,
+    pub mime: ambre_core::MediaType,
+    pub thumb: ambre_core::Payload<ambre_core::ThumbnailPng>,
+    /// `None` until it is fetched, and for one past the copied files bound.
+    pub file: Option<ambre_core::Payload<ambre_core::MediaBytes>>,
+}
+
 /// Self-contained, id-free snapshot of a selection produced by `CopyElements`
 /// (`toile-clipboard`). Portable across boards and sessions (postcard
-/// round-trips for the OS clipboard). The payload names media by content hash
-/// only, and the blobs stay in the store (`toile-media`). A `doc_embed` copies the
-/// same `document_id`, that is a second reference to the one nested document,
-/// not a clone.
+/// round-trips for the OS clipboard). The payload names media by content
+/// hash, and carries the pictures beside (`toile-media`). A `doc_embed` copies
+/// the same `document_id`, that is a second reference to the one nested
+/// document, not a clone.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ClipboardPayload {
     pub elements: Vec<ClipElement>,
@@ -231,4 +248,6 @@ pub struct ClipboardPayload {
     pub membership: Vec<ClipMembership>,
     /// Source union bounds, for the paste-at-cursor offset.
     pub origin: Rect,
+    /// The entry of each picture the elements name, each once.
+    pub pictures: Vec<ClipPicture>,
 }

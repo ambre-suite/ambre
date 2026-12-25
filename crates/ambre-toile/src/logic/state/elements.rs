@@ -557,7 +557,7 @@ impl ToileState {
     }
 
     /// Whether `id` or any element of its subtree is locked.
-    fn holds_a_lock(&self, id: &Id<Element>) -> bool {
+    pub(super) fn holds_a_lock(&self, id: &Id<Element>) -> bool {
         let mut subtree = HashSet::default();
         self.collect_subtree(id, &mut subtree);
         subtree

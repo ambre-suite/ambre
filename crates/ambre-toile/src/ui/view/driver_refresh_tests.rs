@@ -565,6 +565,9 @@ writes! { ids;
     DeleteElements => ToileCommand::DeleteElements {
         ids: vec![ids.left.clone(), ids.frame.clone()],
     },
+    CutElements => ToileCommand::CutElements {
+        ids: vec![ids.left.clone(), ids.frame.clone()],
+    },
     SetText => ToileCommand::SetText {
         id: ids.note.clone(),
         base: "first".to_owned(),
@@ -745,6 +748,7 @@ fn kind_of(cmd: &ToileCommand) -> Kind {
         C::RotateElement { .. } => Write::RotateElement,
         C::RestyleElements { .. } => Write::RestyleElements,
         C::DeleteElements { .. } => Write::DeleteElements,
+        C::CutElements { .. } => Write::CutElements,
         C::SetText { .. } => Write::SetText,
         C::LockElements { .. } => Write::LockElements,
         C::Reorder { .. } => Write::Reorder,

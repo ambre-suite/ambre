@@ -21,6 +21,8 @@ mod board_settings;
 mod boolean;
 /// The maintenance of the derived caches: bounds, spatial index and layers.
 mod caches;
+/// The pictures of a copy, and of a paste on another board.
+mod clip_pictures;
 /// Copy, paste and duplicate.
 mod clipboard;
 /// The pure helpers: geometry and the CRDT field codecs.
@@ -81,6 +83,7 @@ mod schema_shape;
 /// The stored file of a picture on screen, fetched and decoded at the sharp edge.
 mod sharp;
 
+pub use clip_pictures::BoardCopy;
 #[cfg(any(test, feature = "fixtures"))]
 use engine::scaffold_identity;
 use engine::{BOARD_BG, write_edits};

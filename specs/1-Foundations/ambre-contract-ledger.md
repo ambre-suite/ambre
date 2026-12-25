@@ -21,14 +21,14 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**7078 rows: 6698 shipped, of which 18 loose. 380 unbuilt.**
+**7087 rows: 6708 shipped, of which 18 loose. 379 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2549 | 813 | 1099 | 1453 | 766 | 6680 |
+| `verified` | 2549 | 813 | 1109 | 1453 | 766 | 6690 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 18 |  |  |  |  | 18 |
-| `unimplemented` | 134 | 47 | 34 | 16 | 149 | 380 |
+| `unimplemented` | 134 | 47 | 33 | 16 | 149 | 379 |
 
 ## THE SHIPPED SIDE, PER DOCUMENT
 
@@ -118,7 +118,7 @@
 | `ambre-spec-toile-schema.md` | 12 | 12 | 12 |  |  |
 | `ambre-spec-toile-auto-layout.md` | 27 | 24 | 24 |  | 3 |
 | `ambre-spec-toile-board-rendering.md` | 41 | 41 | 41 |  |  |
-| `ambre-spec-toile-clipboard.md` | 19 | 17 | 17 |  | 2 |
+| `ambre-spec-toile-clipboard.md` | 28 | 27 | 27 |  | 1 |
 | `ambre-spec-toile-comments.md` | 34 | 32 | 32 |  | 2 |
 | `ambre-spec-toile-connectors.md` | 54 | 53 | 53 |  | 1 |
 | `ambre-spec-toile-elements.md` | 47 | 47 | 47 |  |  |
@@ -328,7 +328,7 @@
 | `ambre-spec-text-input.md` | CHROME-007,016..021,059..064,102..103 |
 | `ambre-spec-toile-auto-layout.md` | TOILE-FEAT-005,009,029..032,038..054,099,102..104 |
 | `ambre-spec-toile-board-rendering.md` | TOILE-UI-001,011..013,020..021,043..046,262..277,356..358,362,420,445,447..448,451,454..455,457..460 |
-| `ambre-spec-toile-clipboard.md` | TOILE-013,067..071,130..140,260,281 |
+| `ambre-spec-toile-clipboard.md` | TOILE-013,067..071,130..140,260,281,330..338 |
 | `ambre-spec-toile-comments.md` | TOILE-024..026,205; TOILE-FEAT-011..017,068..074,096..097,105,107,115; TOILE-UI-022..024,082,306..310,411..412 |
 | `ambre-spec-toile-connectors.md` | TOILE-006..007,042..047,164..176,232..233,238,263,282..285; TOILE-UI-211..215,344..348,350..354,359,363,371..374,400,433,452,456 |
 | `ambre-spec-toile-elements.md` | TOILE-012,022,031..037,186..204,234..235,239,242..243,271,274,277..280,309..313,315..316,319 |

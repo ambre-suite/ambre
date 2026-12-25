@@ -398,6 +398,20 @@ impl ToileState {
         }
     }
 
+    /// Append `id` and everything that travels with it to `out`: the members
+    /// of a group and of a frame, at any depth (`TOILE-131`, `TOILE-132`). A
+    /// list can name an element the board no longer holds, and the walk skips
+    /// that entry (`TOILE-333`). It holds its own stack, as
+    /// [`collect_subtree`](Self::collect_subtree) does.
+    pub(super) fn collect_content(&self, id: &Id<Element>, out: &mut HashSet<Id<Element>>) {
+        let mut pending = vec![id.clone()];
+        while let Some(id) = pending.pop() {
+            if self.element_map(&id).is_some() && out.insert(id.clone()) {
+                pending.extend(self.children_of(&id));
+            }
+        }
+    }
+
     fn is_group(&self, id: &Id<Element>) -> bool {
         self.element_map(id)
             .map(|em| has_type(&em, ElementKind::Group))

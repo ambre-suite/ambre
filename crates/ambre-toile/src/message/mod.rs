@@ -17,6 +17,8 @@ mod args;
 mod clipboard;
 /// The command to the engine, `ToileCommand`.
 mod command;
+/// The debug form of a command, with no word of the user.
+mod command_debug;
 /// The comment threads.
 mod comments;
 /// The culled display structures the UI thread paints.
@@ -51,8 +53,8 @@ pub use args::{
     End, FindOptions, FindResults, ImportSlot, InitContent, MediaRef, TextDelta, ZOrder, ZTarget,
 };
 pub use clipboard::{
-    ClipBytes, ClipConnector, ClipElement, ClipMembership, ClipSlot, ClipValue, ClipboardPayload,
-    ConnectorKey, ElementKey, ThreadMessage,
+    ClipBytes, ClipConnector, ClipElement, ClipMembership, ClipPicture, ClipSlot, ClipValue,
+    ClipboardPayload, ConnectorKey, ElementKey, ThreadMessage,
 };
 pub use command::{ElementCreation, LockState, ToileCommand};
 pub use comments::{CommentAnchor, CommentMessage, CommentPin, CommentSummary, CommentThread};

@@ -136,6 +136,11 @@ pub struct ToileState {
     /// undo group. Rare and short-lived; dies with the `DocState`. See
     /// `state::import`.
     pub(super) pending_imports: Vec<import::PendingImport>,
+    /// The copy whose files are still to fetch, until the dispatcher takes it.
+    pub(super) copied: Option<super::clip_pictures::BoardCopy>,
+    /// Pastes awaiting the address of their pictures on this board
+    /// (`TOILE-336`).
+    pub(super) pending_pastes: Vec<super::clip_pictures::PendingPaste>,
     /// The import being applied in slices (`TOILE-IO-028`). The Logic thread
     /// resumes it one slice per pass; a command that writes the board lands it
     /// whole first. `None` while no import runs.
@@ -372,6 +377,8 @@ impl ToileState {
             live_start: Broadcast::Broadcasting,
             following: None,
             pending_imports: Vec::new(),
+            copied: None,
+            pending_pastes: Vec::new(),
             import_job: None,
             undecodable: std::cell::Cell::new(false),
             entry_end: None,

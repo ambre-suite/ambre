@@ -81,14 +81,7 @@ impl ToileState {
         &self,
         hash: &ambre_core::Validated<ambre_core::ContentHash>,
     ) -> Option<ambre_core::Payload<ambre_core::ThumbnailPng>> {
-        let decoded = self.decoded_thumbnail(hash)?;
-        let pixels = ambre_convert::images::Pixels {
-            size: ambre_core::Size::new(decoded.size.width, decoded.size.height),
-            rgba: decoded.pixels,
-        };
-        crate::logic::interop::png_of(&pixels)
-            .ok()
-            .map(ambre_core::Payload::into_role)
+        crate::logic::interop::clean_thumbnail(&self.thumbnail_png(hash)?)
     }
 
     /// Serialize the board to an SVG document (`TOILE-IO-021`). Emits one

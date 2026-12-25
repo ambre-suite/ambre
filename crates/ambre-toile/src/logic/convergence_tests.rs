@@ -3075,10 +3075,10 @@ fn copy_paste(st: &mut ToileState, ids: Vec<Id<Element>>) -> Vec<Id<Element>> {
     }))
 }
 
-/// The rule the owner replaced. A frame copied alone lands empty, and its members stay with
-/// the source. A frame copied with a member binds the member's copy.
+/// `TOILE-132`: a copied frame carries its members, and one selected beside
+/// its frame is copied once.
 #[test]
-fn a_copied_frame_carries_no_member_it_was_not_copied_with() {
+fn a_copied_frame_carries_its_members_once() {
     let mut st = ToileState::new();
     let frame = create_frame(&mut st, Point::ZERO, Size::new(200.0, 200.0));
     let inside = create_rect(&mut st, Point::new(10.0, 10.0), Size::new(20.0, 20.0));
@@ -3087,19 +3087,17 @@ fn a_copied_frame_carries_no_member_it_was_not_copied_with() {
         add: vec![inside.clone()],
         remove: Vec::new(),
     });
-    let alone = copy_paste(&mut st, vec![frame.clone()]);
-    assert_eq!(alone.len(), 1, "no member travels with the frame");
-    assert!(st.membership_of(&alone[0]).is_empty());
-    assert_eq!(st.membership_of(&frame), std::slice::from_ref(&inside));
-
-    let both = copy_paste(&mut st, vec![frame, inside]);
-    let [new_frame, new_inside] = &both[..] else {
-        panic!("the frame and its member: {both:?}");
-    };
-    assert_eq!(
-        st.membership_of(new_frame),
-        std::slice::from_ref(new_inside)
-    );
+    for ids in [vec![frame.clone()], vec![frame.clone(), inside.clone()]] {
+        let copy = copy_paste(&mut st, ids);
+        let [new_frame, new_inside] = &copy[..] else {
+            panic!("the frame and its member: {copy:?}");
+        };
+        assert_eq!(
+            st.membership_of(new_frame),
+            std::slice::from_ref(new_inside)
+        );
+    }
+    assert_eq!(st.membership_of(&frame), [inside]);
 }
 
 /// `TOILE-071`: a pasted group binds its own copies, and the source group
@@ -6361,6 +6359,13 @@ enum PeerOp {
     DeleteNth {
         nth: usize,
     },
+    // The content of a frame and of a group, copied and removed as one.
+    DuplicateNth {
+        nth: usize,
+    },
+    CutNth {
+        nth: usize,
+    },
     ReorderNthToBack {
         nth: usize,
     },
@@ -6473,6 +6478,8 @@ fn op_strategy() -> impl Strategy<Value = PeerOp> {
             weight
         }),
         (0usize..6, any::<bool>()).prop_map(|(nth, locked)| PeerOp::LockNth { nth, locked }),
+        (0usize..6).prop_map(|nth| PeerOp::DuplicateNth { nth }),
+        (0usize..6).prop_map(|nth| PeerOp::CutNth { nth }),
     ]
 }
 
@@ -6544,6 +6551,17 @@ fn apply_local(
         PeerOp::DeleteNth { nth: n } => {
             let id = nth(*n)?;
             st.handle_command(ToileCommand::DeleteElements { ids: vec![id] })
+        }
+        PeerOp::DuplicateNth { nth: n } => {
+            let id = nth(*n)?;
+            st.handle_command(ToileCommand::DuplicateElements {
+                ids: vec![id],
+                delta: Vec2::new(16.0, 16.0),
+            })
+        }
+        PeerOp::CutNth { nth: n } => {
+            let id = nth(*n)?;
+            st.handle_command(ToileCommand::CutElements { ids: vec![id] })
         }
         PeerOp::ReorderNthToBack { nth: n } => {
             let id = nth(*n)?;

@@ -822,6 +822,7 @@ fn clip(origin: Rect) -> ambre_bus::ClipboardBlob {
         connectors: Vec::new(),
         membership: Vec::new(),
         origin,
+        pictures: Vec::new(),
     };
     ambre_bus::ClipboardBlob {
         text: "mirror".to_owned(),
@@ -859,6 +860,23 @@ fn a_cut_whose_copy_went_nowhere_deletes_nothing() {
         ambre_bus::CopyOutcome::Nothing
     );
     assert_eq!(view.selection, [eid("a")], "the cut kept the selection");
+}
+
+/// `TOILE-330`: a cut copies the selection, then sends the command that also
+/// removes what the copy took, the members of a frame included.
+#[test]
+fn a_cut_copies_then_removes_what_it_copied() {
+    let mut rig = Rig::with_stickies(&[("a", A)]);
+    rig.view.selection = vec![eid("a")];
+    rig.view.clipboard_write(ClipboardWrite::Cut);
+    assert!(matches!(
+        rig.sent().as_slice(),
+        [
+            ToileCommand::CopyElements { ids: copied, .. },
+            ToileCommand::CutElements { ids: cut },
+        ] if copied == cut && *cut == [eid("a")]
+    ));
+    assert!(rig.view.selection.is_empty());
 }
 
 /// Covers `UI-THREAD-010` and `UI-THREAD-044`: a copy of a selection that
@@ -905,6 +923,7 @@ fn the_board_keeps_the_answer_to_its_last_copy_alone() {
         connectors: Vec::new(),
         membership: Vec::new(),
         origin: A,
+        pictures: Vec::new(),
     };
     rig.answer(ToileEvent::Clipboard(Some(first), empty()));
     assert_eq!(rig.view.poll_clipboard(), None, "the second is under way");
@@ -978,6 +997,7 @@ fn a_paste_takes_the_highest_rung_it_can_serve() {
         connectors: Vec::new(),
         membership: Vec::new(),
         origin: kept,
+        pictures: Vec::new(),
     };
     rig.answer(ToileEvent::Clipboard(Some(ticket), payload));
     rig.sent();
