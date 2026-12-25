@@ -616,7 +616,6 @@ and epic `E9` of `ambre-roadmap.md` schedules them.
 | :--- | :--- |
 | One IME composition in a Toile text element | an `Escape` sent just after a commit closes the editor without the committed text, so a browser test of it fails one run in a few. A Prose page and a Trame cell compose in the browser tier |
 | A Prose comment between two browsers | no gesture opens a thread, and a thread read from a file stays in a document no peer holds: the browser tier posts a reply in one browser alone |
-| Murmure in the browser tier | no interface creates a space or a channel, so no user gesture reaches one, and the belt drives no Murmure path |
 | The wasm tier on Firefox | Trame, the chrome, Toile, Prose and Logic pass under geckodriver. Eleven `ambre-app` tests build synthetic clipboard, pointer and layout events that Firefox handles differently, so the tier runs in Chrome alone |
 | The GPU "how to draw" half | section 5.B: the upload and the shaders need a real device. The CPU work beside them is extracted and host-tested |
 | `ambre-sync` benchmarks, and further pipeline tiers | they land when the pipeline exits placeholder |
