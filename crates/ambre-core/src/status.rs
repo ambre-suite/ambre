@@ -102,6 +102,8 @@ pub enum WriteStatus {
     Revoked,
     /// The organization's copy of a master key is handed back.
     Recovered,
+    /// The document left the trash as it was (`SRV-457`).
+    Restored,
 }
 
 /// Declares a closed set whose members each have one word. The enum, `as_str`,
@@ -227,6 +229,8 @@ closed_words! {
         /// The write takes the owner of the document past the storage cap of
         /// the instance (`SRV-384`).
         StorageFull => "STORAGE_FULL",
+        /// The document waits in the trash of its owner (`SRV-454`).
+        InTrash => "IN_TRASH",
         /// The caller sent too many requests in the window.
         RateLimited => "RATE_LIMITED",
         /// The rate limiter cannot be read, so an auth request is refused.
@@ -257,6 +261,9 @@ impl RefusalCode {
             Self::InvalidSignature => 422,
             Self::UnknownProvider | Self::BadRequest => 400,
             Self::PayloadTooLarge => 413,
+            // No client reads 423 as an absent document, nor as a lost
+            // access: both would drop what the user holds of the document.
+            Self::InTrash => 423,
             Self::StorageFull => 507,
             Self::RateLimited => 429,
             Self::InternalError => 500,

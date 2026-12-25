@@ -67,6 +67,9 @@ pub fn api_router(
                 .delete(delete_document)
                 .patch(rename_document),
         )
+        .route("/trash", axum::routing::get(list_trash).delete(empty_trash))
+        .route("/trash/{id}", axum::routing::delete(erase_document))
+        .route("/trash/{id}/restore", axum::routing::post(restore_document))
         .route(
             "/documents/{id}/snapshot",
             axum::routing::get(get_snapshot_metadata).post(create_snapshot),

@@ -50,6 +50,8 @@ mod sessions;
 mod settings;
 /// The bytes the storage cap counts for an account.
 mod storage;
+/// The state of a document in the trash, and the marks of its erasure.
+mod trash;
 /// The queries of an account, its sign-in and its keys.
 mod users;
 
@@ -95,7 +97,7 @@ pub use deltas::{
     lock_inline_tail, point_rows_at_batch, purge_superseded_updates,
 };
 pub use documents::{
-    DocumentRow, DocumentRows, Insertion, begin_deletion, create_document, delete_document,
+    DocumentRow, DocumentRows, Insertion, Shelf, begin_deletion, create_document, delete_document,
     delete_late_deltas, end_deletion, get_document, list_documents_for_user, pending_deletions,
     rename_document,
 };
@@ -139,6 +141,7 @@ pub use settings::{SettingsClaim, claim_settings_document, settings_document};
 pub use storage::{
     Unsized, record_size, stored_bytes_of_owner, stored_bytes_of_user, unsized_blobs,
 };
+pub use trash::{Erasure, Restore, begin_erasure, members_of, restore_document, trash_document};
 pub(super) use users::map_email_conflict;
 pub use users::{
     DevKeys, EmailProof, OidcSignIn, ReclaimNotice, UserRow, UserSearch, Validated,

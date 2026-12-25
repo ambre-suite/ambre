@@ -186,6 +186,10 @@ pub(crate) fn subscribe_refusal(document_id: Id<Document>, e: &AppError) -> WsSe
         tracing::error!("subscribe access check failed: {e}");
         return refusal(Some(document_id), RefusalCode::InternalError);
     }
+    // Only a member reads that its document is in the trash (`SRV-454`).
+    if matches!(e, AppError::InTrash) {
+        return refusal(Some(document_id), RefusalCode::InTrash);
+    }
     // One answer whatever the cause, so a refusal never tells a stranger the
     // document exists (`SRV-005`).
     tracing::debug!("subscribe refused doc={document_id}: {e}");

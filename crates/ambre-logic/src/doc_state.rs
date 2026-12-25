@@ -2,6 +2,7 @@
 //! checks of who wrote a delta.
 
 use super::*;
+use ambre_core::{ContentHash, Validated};
 
 /// Per-document state, one variant per application document type.
 ///
@@ -307,6 +308,49 @@ impl DocState {
             DocState::Toile(state) => state.export_snapshot(),
             DocState::Prose(state) => state.export_snapshot(),
         }
+    }
+
+    /// The state a copy of this document reads: what a reader sees now, with
+    /// nothing hidden in it (`DUP-002`). `None` when this build cannot read
+    /// the document back.
+    pub fn for_copy(&self) -> Option<Self> {
+        Some(match self {
+            DocState::Trame(state) => DocState::Trame(Box::new(state.for_copy()?)),
+            DocState::Toile(state) => DocState::Toile(Box::new(state.for_copy()?)),
+            DocState::Prose(state) => DocState::Prose(Box::new(state.for_copy()?)),
+        })
+    }
+
+    /// The address of each picture the document shows, in one order. A
+    /// workbook holds none.
+    pub fn picture_addresses(&self) -> Vec<Validated<ContentHash>> {
+        match self {
+            DocState::Trame(_) => Vec::new(),
+            DocState::Toile(state) => state.picture_addresses(),
+            DocState::Prose(state) => state.picture_addresses(),
+        }
+    }
+
+    /// Write this document into the new one `copy`, under the session of
+    /// `copy`, for `reader` (`DUP-002`). `pictures` names the address each
+    /// picture took there. `false` when the CRDT engine refused a write or
+    /// the two kinds differ: the caller then drops `copy`.
+    #[must_use]
+    pub fn write_copy(
+        &self,
+        copy: &mut Self,
+        reader: Id<User>,
+        pictures: &ambre_core::hash::HashMap<Validated<ContentHash>, Validated<ContentHash>>,
+    ) -> bool {
+        let written = match (self, copy) {
+            (DocState::Trame(from), DocState::Trame(to)) => from.write_copy(to, reader),
+            (DocState::Toile(from), DocState::Toile(to)) => from.write_copy(to, pictures),
+            (DocState::Prose(from), DocState::Prose(to)) => from.write_copy(to, reader, pictures),
+            _ => return false,
+        };
+        written
+            .inspect_err(|e| tracing::error!("Logic: a copy was refused by the engine: {e}"))
+            .is_ok()
     }
 
     /// The CRDT document, read-only, whichever application owns it. The

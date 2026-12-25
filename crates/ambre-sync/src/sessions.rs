@@ -6,7 +6,7 @@
 //! cannot show the name of one device on another (`SYNC-383`).
 
 use ambre_bus::{
-    ApiRequest, Browser, DeviceName, LogicEvent, OpenSession, Request, RestEvent, Seq, SessionAsk,
+    Browser, DeviceName, LogicEvent, OpenSession, Request, RestEvent, Seq, SessionAsk,
     SessionPlace, System,
 };
 use ambre_core::id::{Id, Session};
@@ -14,6 +14,7 @@ use ambre_core::{Aad, Confidential, Encoded, Instant, Payload, Plaintext, Relaye
 use ambre_crypto::aead::{open_row, seal_row};
 use ambre_crypto::keys::StoreKey;
 
+use crate::event::SyncEvent;
 use crate::http::{self, AuthContext, HttpError};
 use crate::state::SyncState;
 
@@ -127,32 +128,16 @@ fn this_device() -> DeviceName {
     device_of(&agent)
 }
 
-/// Carries out `ask`, then reads the list. The device names itself when the
-/// relay holds no name of it, or another one (`SYNC-382`). The name is no part
-/// of the answer: a relay that refuses it still answers the list.
-async fn answer_via(
+/// Reads the open sessions. The device names itself when the relay holds no
+/// name of it, or another one (`SYNC-382`). The name is no part of the answer:
+/// a relay that refuses it still answers the list.
+async fn list_via(
     transport: &impl http::Transport,
     auth: &AuthContext,
     key: &StoreKey,
     this: DeviceName,
-    ask: SessionAsk,
 ) -> Result<Vec<OpenSession>, HttpError> {
     let api = auth.api_root();
-    let ended = match ask {
-        SessionAsk::List => Ok(()),
-        SessionAsk::End(session) => {
-            let url = api.route(format!("/sessions/{session}"));
-            http::delete_auth_via(transport, &url, auth).await
-        }
-        SessionAsk::EndOthers => {
-            http::delete_auth_via(transport, &api.route("/sessions"), auth).await
-        }
-    };
-    match ended {
-        // Another device ended it first: the list says so.
-        Err(e) if e.is_not_found() => {}
-        ended => ended?,
-    }
     let held: SessionsResponse =
         http::get_json_auth_via(transport, &api.route("/sessions"), auth).await?;
     let mut sessions = Vec::with_capacity(held.sessions.len());
@@ -186,39 +171,51 @@ async fn answer_via(
     Ok(sessions)
 }
 
+/// The address whose deletion ends what `ask` names, or `None` for a list.
+fn end_route(ask: SessionAsk) -> Option<http::Url<http::RoutePath>> {
+    match ask {
+        SessionAsk::List => None,
+        SessionAsk::End(session) => Some(format!("/sessions/{session}").into()),
+        SessionAsk::EndOthers => Some("/sessions".into()),
+    }
+}
+
 impl SyncState {
-    /// Answers one request about the sessions of the account. With no `id`,
-    /// a session that just became ready names its device, and nobody waits.
-    pub(crate) fn handle_sessions(&self, id: Option<Seq<Request>>, ask: SessionAsk) {
-        let logic_tx = self.logic_tx.clone();
-        let Some(seed) = self.master_seed.as_ref() else {
-            let _ = logic_tx.send(LogicEvent::ApiError {
-                id,
-                request: ApiRequest::Sessions,
-                failure: ambre_core::ApiFailure::Local(ambre_core::LocalFailure::SessionLocked),
-            });
+    /// Answers one request about the sessions of the account.
+    pub(crate) fn handle_sessions(&self, id: Seq<Request>, ask: SessionAsk) {
+        let Some(route) = end_route(ask) else {
+            return self.list_sessions(Some(id));
+        };
+        self.send_bare(id, http::Method::Delete, route, RestEvent::SessionsChanged);
+    }
+
+    /// Reads the sessions for `id`. With none, a session that just became
+    /// ready names its device, and nobody waits. A worker no event loop runs
+    /// reaches no relay.
+    pub(crate) fn list_sessions(&self, id: Option<Seq<Request>>) {
+        let (Some(tx), Some(seed)) = (self.event_tx.clone(), self.master_seed.as_ref()) else {
+            if let Some(id) = id {
+                self.reply(
+                    id,
+                    RestEvent::Sessions {
+                        sessions: Vec::new(),
+                    },
+                );
+            }
             return;
         };
         let key = seed.derive_store_key();
         let auth = self.auth_context();
         crate::spawn(async move {
-            let answer = answer_via(&http::Fetch, &auth, &key, this_device(), ask).await;
-            let event = match answer {
-                Ok(sessions) => LogicEvent::Rest {
-                    id,
-                    evt: RestEvent::Sessions { sessions },
-                },
-                Err(e) => {
-                    crate::log::warning!("Sync: the sessions were not read: {e}");
-                    LogicEvent::ApiError {
+            let read = list_via(&http::Fetch, &auth, &key, this_device()).await;
+            if let Some(id) = id {
+                let _ = tx.send(match read {
+                    Ok(sessions) => SyncEvent::Done {
                         id,
-                        request: ApiRequest::Sessions,
-                        failure: e.failure(),
-                    }
-                }
-            };
-            if id.is_some() {
-                let _ = logic_tx.send(event);
+                        evt: RestEvent::Sessions { sessions },
+                    },
+                    Err(e) => SyncEvent::http_error(id, e),
+                });
             }
         });
     }

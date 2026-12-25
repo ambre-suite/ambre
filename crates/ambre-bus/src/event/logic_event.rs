@@ -246,6 +246,13 @@ pub enum LogicEvent {
         revoked_user_id: Id<User>,
     },
 
+    /// A document entered or left the trash, or its open met one there
+    /// (`SYNC-380`). Sync dropped its session on it.
+    DocumentTrash {
+        document_id: Id<Document>,
+        state: crate::rest::TrashState,
+    },
+
     /// The relay no longer holds a document this client held: a delta to it
     /// was refused as not found. Sync dropped it. The Logic thread settles
     /// what the document stood for, such as amendments a fold erased.
@@ -499,18 +506,6 @@ pub enum LogicEvent {
         names: Vec<crate::ChannelName>,
         peers: Vec<crate::DirectPeers>,
         metas: Vec<crate::ChannelMeta>,
-    },
-
-    // -- Meetings (Rendez-Vous) -- participant push -----------------------------
-    /// Another participant joined the meeting.
-    MeetingParticipantJoined {
-        meeting_id: Id<Meeting>,
-        user_id: Id<User>,
-    },
-    /// Another participant left the meeting.
-    MeetingParticipantLeft {
-        meeting_id: Id<Meeting>,
-        user_id: Id<User>,
     },
 
     // -- Errors ----------------------------------------------------------------

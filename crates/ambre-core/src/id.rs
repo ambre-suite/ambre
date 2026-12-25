@@ -440,13 +440,6 @@ impl UuidEntity for Suggestion {
     const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("SuggestionId");
 }
 
-/// A Rendez-Vous meeting room.
-pub enum Meeting {}
-impl sealed::Sealed for Meeting {}
-impl UuidEntity for Meeting {
-    const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("MeetingId");
-}
-
 /// A call started from a Murmure channel, minted by the client that starts it
 /// (`ambre-spec-call-media.md`). The relay keeps its roster under it; the SFU never sees it.
 pub enum Call {}

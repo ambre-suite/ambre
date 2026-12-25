@@ -349,6 +349,28 @@ impl SyncState {
                 }
             }
 
+            // The relay says it on the topic of each member, and to a
+            // subscription that comes after (`SYNC-380`).
+            WsServerMsg::Error {
+                document_id: Some(document_id),
+                code: RefusalCode::InTrash,
+            } => {
+                crate::log::info!("Sync: {document_id} is in the trash");
+                // A close, not a drop: the session ends, so a restore opens
+                // under a new one and sends what this one left unsent.
+                self.handle_close_document(document_id);
+                self.send_to_logic(LogicEvent::DocumentTrash {
+                    document_id,
+                    state: ambre_bus::TrashState::InTrash,
+                });
+            }
+            WsServerMsg::DocumentRestored { document_id } => {
+                self.send_to_logic(LogicEvent::DocumentTrash {
+                    document_id,
+                    state: ambre_bus::TrashState::Restored,
+                });
+            }
+
             // Only a subscription is refused so: a removal missed while the
             // socket was down (`SYNC-160`).
             WsServerMsg::Error {

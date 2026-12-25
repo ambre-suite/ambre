@@ -2140,7 +2140,6 @@ ambre-server | src/db/channels.rs | crate::db::channels | decode_kind(word) | pa
 ambre-server | src/db/segment_leases.rs | crate::db::segment_leases | finalizable() | ret | bool	generic	predicate result
 ambre-server | src/db/channels.rs | crate::db::channels | segment_locked() | ret | Result<bool,AppError>	generic	predicate result
 ambre-server | src/db/content.rs | crate::db::content | SNAPSHOT_COLUMNS | const | &str	free-text	SQL column list
-ambre-server | src/db/storage.rs | crate::db::storage | STORED_BYTES | const | &str	free-text	SQL query fragment: the sum the storage cap counts
 ambre-server | src/db/deltas.rs | crate::db::deltas | KEEP_HIGH_WATER | const | &str	free-text	SQL query fragment
 ambre-server | src/db/deltas.rs | crate::db::deltas | GONE | const | &str	free-text	SQL column list a trim returns
 ambre-server | src/db/deltas.rs | crate::db::deltas | attach_wire() | ret | Result<bool,AppError>	generic	predicate result
@@ -5357,7 +5356,6 @@ ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | Wr
 ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | Writers::folds_past_cap_of() | ret | bool	generic	predicate result: whether a snapshot fold passes a cap, selects no mode
 ambre-sync | src/snapshot_trust.rs | crate::snapshot_trust | Trusted::holds() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/snapshot_trust.rs | crate::snapshot_trust | confirmation_admitted() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-sync | src/updates/members_answer.rs | crate::updates::members_answer | absent_opens_local() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/updates/snapshot.rs | crate::updates::snapshot | start_past_cap() | ret | bool	generic	predicate result: whether a start blob folds a delta past a cap, selects no mode
 ambre-sync | src/websocket/socket.rs | crate::websocket::socket | frame_fits() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/documents.rs | crate::documents | NameAuthors::admits() | ret | bool	generic	predicate result
@@ -6370,3 +6368,33 @@ ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::pa
 ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | anchor(input) | param | &str	generic	the formula text a nom parser reads
 ambre-xlsx | src/formula/reference.rs | crate::formula::reference | cycle_anchors() | ret | Option<(String,Span<Byte>)>	free-text	the formula the user edits, with its references turned
 ambre-xlsx | src/formula/reference.rs | crate::formula::reference | cycle_anchors(formula) | param | &str	free-text	the formula the user edits, in any state of typing
+ambre-crdt | src/replant.rs | crate::replant | Moved::name() | ret | Option<String>	foreign-api	the key of a map or the name of a root container, as Loro hands it out and takes it back
+ambre-crdt | src/replant.rs | crate::replant | Moved::name(text) | param | &str	foreign-api	the key of a map or the name of a root container, as Loro hands it out and takes it back
+ambre-crdt | src/replant.rs | crate::replant | Rules::key() | ret | Option<String>	foreign-api	the map key LoroMap::insert takes
+ambre-crdt | src/replant.rs | crate::replant | Slot.key | field | &'a str	foreign-api	the map key or the mark name of a text, as Loro hands it out
+ambre-crdt | src/replant.rs | crate::replant | Slot.root | field | &'a str	foreign-api	the name of a root container, as LoroDoc::get_value hands it out
+ambre-crdt | src/replant.rs | crate::replant | Walk<'_>::child(key) | param | &str	foreign-api	the map key LoroMap::insert_container takes
+ambre-crdt | src/replant.rs | crate::replant | Walk<'_>::child(root) | param | &str	foreign-api	the name of a root container, as LoroDoc::get_value hands it out
+ambre-crdt | src/replant.rs | crate::replant | Walk<'_>::goes(root) | param | &str	foreign-api	the name of a root container, as LoroDoc::get_value hands it out
+ambre-crdt | src/replant.rs | crate::replant | Walk<'_>::list(root) | param | &str	foreign-api	the name of a root container, as LoroDoc::get_value hands it out
+ambre-crdt | src/replant.rs | crate::replant | Walk<'_>::map(root) | param | &str	foreign-api	the name of a root container, as LoroDoc::get_value hands it out
+ambre-crdt | src/replant.rs | crate::replant | Walk<'_>::movable(root) | param | &str	foreign-api	the name of a root container, as LoroDoc::get_value hands it out
+ambre-crdt | src/replant.rs | crate::replant | Walk<'_>::text(root) | param | &str	foreign-api	the name of a root container, as LoroDoc::get_value hands it out
+ambre-crdt | src/replant.rs | crate::replant | Walk<'_>::goes(key) | param | &str	foreign-api	a map key, as Loro hands it out
+ambre-crdt | src/replant.rs | crate::replant | Walk<'_>::goes() | ret | bool	generic	predicate: whether a container travels to the copy
+ambre-crdt | src/replant.rs | crate::replant | roots_of() | ret | Vec<(String,Container)>	foreign-api	the name of each root container, as LoroDoc::get_value hands it out
+ambre-crdt | src/replant.rs | crate::replant | texts_under() | ret | BTreeSet<String>	foreign-api	the text of a register of Loro, which each application parses to its own type
+ambre-crdt | src/replant.rs | crate::replant | texts_under(key) | param | &str	foreign-api	a map key, as Loro hands it out
+ambre-logic | src/doc_state.rs | crate::doc_state | DocState::write_copy() | ret | bool	generic	yes/no fact or predicate answer: whether the engine took the copy, selects no mode
+ambre-logic | src/duplicate.rs | crate::duplicate | LogicState::duplicate_lost() | ret | bool	generic	yes/no fact or predicate answer: whether no view shows the document, selects no mode
+ambre-logic | src/duplicate.rs | crate::duplicate | LogicState::duplicate_reads() | ret | bool	generic	yes/no fact or predicate answer: whether a copy has yet to read the document, selects no mode
+ambre-logic | src/duplicate.rs | crate::duplicate | LogicState::duplicate_refused() | ret | bool	generic	yes/no fact or predicate answer: whether the failed request was one of a copy, selects no mode
+ambre-logic | src/duplicate.rs | crate::duplicate | LogicState::duplicate_warned() | ret | bool	generic	yes/no fact or predicate answer: whether the warning was about a copy on its way, selects no mode
+ambre-logic | src/duplicate.rs | crate::duplicate | LogicState::is_making() | ret | bool	generic	yes/no fact or predicate answer: whether the document is a copy on its way, selects no mode
+ambre-logic | src/duplicate.rs | crate::duplicate | LogicState::write_copy() | ret | bool	generic	yes/no fact or predicate answer: whether the engine took the copy, selects no mode
+ambre-server | src/db/trash.rs | crate::db::trash | begin_erasure::OWNED | const | &str	free-text	SQL query
+ambre-server | src/trash.rs | crate::trash | ERASED_AT_ONCE | const | usize	foreign-api	the number of futures for_each_concurrent runs at once
+ambre-toile | src/logic/state/duplicate.rs | crate::logic::state::duplicate | <Copied<'_> as Rules>::key() | ret | Option<String>	foreign-api	the map key LoroMap::insert takes
+ambre-toile | src/logic/state/duplicate.rs | crate::logic::state::duplicate | Copied<'_>::moved() | ret | Option<String>	foreign-api	the address of a picture as a register or a map key of Loro holds it
+ambre-toile | src/logic/state/duplicate.rs | crate::logic::state::duplicate | Copied<'_>::moved(address) | param | &str	foreign-api	the address of a picture as a register or a map key of Loro holds it, parsed at once
+ambre-crdt | src/replant.rs | crate::replant | sorted() | ret | Vec<String>	foreign-api	the key of a map or the name of a root container, as Loro hands it out and takes it back

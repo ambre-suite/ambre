@@ -251,9 +251,9 @@ async fn invitee_keys<H: ShareHttp>(http: &H, p: &InviteParams) -> Result<Invite
             }
         };
     };
-    let search_url = crate::http::Url::<crate::http::ApiRoot>::of(p.url_scheme, &p.api_base).route(
-        format!("/users/search?query={}", email.as_str().replace('@', "%40")),
-    );
+    let search_url = crate::http::Url::<crate::http::ApiRoot>::of(p.url_scheme, &p.api_base)
+        .route("/users/search")
+        .query(http::QueryKey::Query, email.as_str());
     let users = match http.get_json::<http::UserSearchResult>(&search_url).await {
         Ok(resp) => resp.users,
         Err(e) => {
@@ -316,11 +316,9 @@ pub(crate) async fn fetch_invitee_key_task<H: ShareHttp>(
     event_tx: &ambre_bus::conduit::UnboundedSender<SyncEvent>,
     logic_tx: &LogicSink,
 ) {
-    let search_url =
-        crate::http::Url::<crate::http::ApiRoot>::of(p.url_scheme, &p.api_base).route(format!(
-            "/users/search?query={}",
-            p.invitee_email.as_str().replace('@', "%40")
-        ));
+    let search_url = crate::http::Url::<crate::http::ApiRoot>::of(p.url_scheme, &p.api_base)
+        .route("/users/search")
+        .query(http::QueryKey::Query, p.invitee_email.as_str());
     let users = match http.get_json::<http::UserSearchResult>(&search_url).await {
         Ok(resp) => resp.users,
         Err(e) => {

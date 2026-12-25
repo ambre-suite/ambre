@@ -311,6 +311,9 @@ impl LogicState {
                         self.route(|m| m.logout());
                         self.locale_seeds.clear();
                         self.creating.clear();
+                        self.duplicates.clear();
+                        self.unseen.clear();
+                        self.discards.clear();
                         // A preview fetch the relay has not answered belongs
                         // to this user (the Murmure engine spec).
                         self.picturing.clear();
@@ -370,6 +373,11 @@ impl LogicState {
                 doc_type,
             } => {
                 // A view shows it: its local copy stays (`RESID-003`).
+                // One a copy opened alone sent its events to no view, so they
+                // go again.
+                if self.unseen.remove(&document_id) {
+                    self.handle_logic_command(LogicCommand::ResendState { document_id });
+                }
                 self.send_to_persist(document_id, PersistWrite::Shown);
                 // A document that left memory reads its local copy back first
                 // (`RESID-010`).
@@ -399,6 +407,12 @@ impl LogicState {
             // The launcher's create path: the one place a document takes
             // the defaults of a new document (the Prose page rendering spec).
             LogicCommand::CreateDocument { doc_type } => self.create_document(doc_type),
+            LogicCommand::Duplicate {
+                id,
+                document_id,
+                doc_type,
+                name,
+            } => self.duplicate(id, document_id, doc_type, name),
             LogicCommand::LandFile {
                 document_id,
                 doc_type,
@@ -411,8 +425,11 @@ impl LogicState {
             LogicCommand::CloseDocument { document_id } => {
                 // The last edits of the pass are saved before the state goes,
                 // so closing a document never loses them (`ARCH-017`). It then
-                // leaves memory, and Sync keeps it light (`RESID-001`).
-                self.evict(document_id);
+                // leaves memory, and Sync keeps it light (`RESID-001`). A copy
+                // that has yet to read it lets it go later.
+                if !self.duplicate_reads(document_id) {
+                    self.evict(document_id);
+                }
             }
             // A view that lost an event reads again (`BUS-041`, `BUS-042`).
             // Its document is resent from what this thread holds, so nothing
@@ -539,6 +556,13 @@ impl LogicState {
                     // The image of a preview, which the view awaits decoded.
                     // The event moves in, so its bytes reach the job uncopied.
                     evt = match self.pictured(id, evt) {
+                        Some(evt) => evt,
+                        None => return,
+                    };
+                    if self.discards.remove(&id) {
+                        return;
+                    }
+                    evt = match self.duplicate_answered(id, evt) {
                         Some(evt) => evt,
                         None => return,
                     };
@@ -772,6 +796,7 @@ impl LogicState {
             }
             LogicEvent::Released { document_id } => {
                 self.store_sent(document_id);
+                self.duplicate_sent(document_id);
             }
 
             // The local store keeps the pin the open proved (`SYNC-238`).
@@ -830,6 +855,9 @@ impl LogicState {
             }
 
             LogicEvent::SyncWarning { document_id, code } => {
+                if self.duplicate_warned(document_id, code) {
+                    return;
+                }
                 self.send_to_ui(UiEvent::SyncWarning { document_id, code });
             }
 
@@ -966,6 +994,9 @@ impl LogicState {
                 document_id,
                 amendments,
             } => self.route(|m| m.amendments_folded(document_id, amendments)),
+            LogicEvent::DocumentTrash { document_id, state } => {
+                self.document_trash(document_id, state);
+            }
             LogicEvent::DocumentGone { document_id } => {
                 self.route(|m| m.document_gone(document_id))
             }
@@ -1050,28 +1081,19 @@ impl LogicState {
                 });
             }
 
-            // -- Meetings (participant push) -----------------------------------
-            LogicEvent::MeetingParticipantJoined {
-                meeting_id,
-                user_id,
-            } => {
-                self.send_to_ui(UiEvent::MeetingParticipantJoined {
-                    meeting_id,
-                    user_id,
-                });
-            }
-            LogicEvent::MeetingParticipantLeft {
-                meeting_id,
-                user_id,
-            } => {
-                self.send_to_ui(UiEvent::MeetingParticipantLeft {
-                    meeting_id,
-                    user_id,
-                });
-            }
-
             // -- Errors --------------------------------------------------------
             LogicEvent::DocumentOpenFailed { document_id, cause } => {
+                if self.duplicate_lost(document_id, ambre_bus::DuplicateFailure::Unreadable) {
+                    return;
+                }
+                // An open meets the trash as a push does, so the page says
+                // the same thing (`SYNC-380`, `SYNC-381`).
+                if let ambre_bus::OpenFailure::Refused { code: Some(code) } = &cause
+                    && let Some(state) = residency::trash_state(*code)
+                {
+                    self.document_trash(document_id, state);
+                    return;
+                }
                 if !self.route(|m| m.channel_document_failed(document_id, cause))
                     && !self.route(|m| m.space_document_failed(document_id, &cause))
                 {
@@ -1117,7 +1139,11 @@ impl LogicState {
                 // (`toile-media`) aborts its pending import rather than
                 // surfacing a raw API error to the UI. Uncorrelated errors (id
                 // absent, or not routed) forward verbatim, exactly as before.
-                if id.is_some_and(|id| self.copy_failed(id)) {
+                if id.is_some_and(|id| {
+                    self.discards.remove(&id)
+                        || self.duplicate_refused(id, failure)
+                        || self.copy_failed(id)
+                }) {
                     return;
                 }
                 if let Some(id) = id

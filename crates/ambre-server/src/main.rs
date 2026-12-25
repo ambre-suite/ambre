@@ -29,6 +29,7 @@ mod sessions;
 mod state;
 mod storage_cap;
 mod supervise;
+mod trash;
 mod ws;
 
 // Test-only: the crate is a binary, so no build outside the tests can call these.

@@ -64,9 +64,7 @@ async fn a_device_names_itself_once() {
             Ok((204, serde_json::Value::Null)),
         ]);
         let auth = session("a", "r");
-        let sessions = answer_via(&relay, &auth, &key, LAPTOP, SessionAsk::List)
-            .await
-            .unwrap();
+        let sessions = list_via(&relay, &auth, &key, LAPTOP).await.unwrap();
         let read: Vec<_> = sessions
             .iter()
             .map(|s| (s.id, s.place, s.device, s.signed_in_at.is_some()))
@@ -169,38 +167,18 @@ fn a_device_is_named_after_its_browser_and_its_system() {
     }
 }
 
-/// `SYNC-382`: an end names its session, the end of the others names none,
-/// and both answer the list after it. One another device ended first is no
-/// failure.
-#[tokio::test]
-async fn an_end_is_answered_by_the_list_after_it() {
-    let (here, there) = (Id::<Session>::mint(), Id::<Session>::mint());
-    let key = key(7);
-    for (ask, url, status) in [
-        (SessionAsk::End(there), format!("{ROOT}/{there}"), 204),
-        (SessionAsk::End(there), format!("{ROOT}/{there}"), 404),
-        (SessionAsk::EndOthers, ROOT.to_owned(), 204),
-    ] {
-        let after = list(here, wire(LAPTOP, &here, &key), there, &key);
-        let relay = Scripted::new([Ok((status, serde_json::json!({}))), Ok((200, after))]);
-        let answer = answer_via(&relay, &session("a", "r"), &key, LAPTOP, ask).await;
-        assert_eq!(answer.unwrap().len(), 2);
-        assert_eq!(
-            relay.calls(),
-            [(Method::Delete, url), (Method::Get, ROOT.to_owned())]
-        );
-    }
-    let relay = Scripted::new([Ok((500, serde_json::json!({})))]);
-    let refused = answer_via(
-        &relay,
-        &session("a", "r"),
-        &key,
-        LAPTOP,
-        SessionAsk::EndOthers,
-    )
-    .await;
-    assert!(refused.is_err());
-    assert_eq!(relay.calls().len(), 1, "a failed end reads no list");
+/// `SYNC-385`: the end of one session names it, the end of the others names
+/// none, and a list ends nothing.
+#[test]
+fn an_end_names_the_session_it_ends() {
+    let session = Id::<Session>::mint();
+    let shown = |ask| end_route(ask).map(|route| route.as_str().to_owned());
+    assert_eq!(shown(SessionAsk::List), None);
+    assert_eq!(
+        shown(SessionAsk::End(session)),
+        Some(format!("/sessions/{session}"))
+    );
+    assert_eq!(shown(SessionAsk::EndOthers), Some("/sessions".to_owned()));
 }
 
 /// The events a renewal the relay refuses with `code` sends the worker.

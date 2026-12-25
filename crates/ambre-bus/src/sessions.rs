@@ -5,8 +5,7 @@ use ambre_core::id::{Id, Session};
 use ambre_core::{Instant, Relayed};
 use serde::{Deserialize, Serialize};
 
-/// What the page asks of its sessions. Each one is answered by the list as it
-/// stands after it.
+/// What the page asks of its sessions.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum SessionAsk {
     /// List them.

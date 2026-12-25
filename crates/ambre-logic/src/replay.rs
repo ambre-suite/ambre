@@ -114,6 +114,7 @@ impl LogicState {
         self.report_stalled(document_id);
         self.send_unsent(document_id);
         self.check_peers(document_id);
+        self.duplicate_ready(document_id);
     }
 
     /// Ask the Sync worker to check the registry entries a snapshot or the

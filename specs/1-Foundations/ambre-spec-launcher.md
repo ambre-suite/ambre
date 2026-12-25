@@ -156,7 +156,7 @@ There is no recovery, so the gesture is gated on the user reading the name back.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `CHROME-041` | `FAIL` | A delete MUST be confirmed against the document's own name before anything is dispatched. | this spec section 2; README pillar "E2EE" | `ambre_app::home::screen::tests::a_delete_waits_for_the_confirmation_on_the_name` -- the row's delete dispatches nothing, the modal names the document, and only its confirm dispatches | none | verified |
+| `CHROME-041` | `FAIL` | A delete MUST dispatch nothing before the user confirms it in a dialog that names the document. | this spec section 2; README pillar "E2EE" | `ambre_app::home::screen::tests::a_delete_waits_for_the_confirmation_on_the_name` -- the row's delete dispatches nothing, the modal names the document, and only its confirm dispatches | none | verified |
 
 ### 1.6 Sign in, then unlock or set up
 

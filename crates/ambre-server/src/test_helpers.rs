@@ -580,9 +580,16 @@ pub async fn create_test_document(
     doc_type: &str,
 ) -> Id<Document> {
     let doc_type = doc_type.parse().expect("a document type word");
-    let (doc, _created) = db::create_document(pool, &owner_id, doc_type, None, None)
-        .await
-        .expect("failed to create test document");
+    let (doc, _created) = db::create_document(
+        pool,
+        &owner_id,
+        doc_type,
+        None,
+        None,
+        ambre_core::Draft::Whole,
+    )
+    .await
+    .expect("failed to create test document");
     let doc_id = doc.id;
     db::add_document_member(
         pool,

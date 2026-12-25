@@ -889,10 +889,16 @@ fn create_document_preserves_fields() {
     state.handle_logic_command(rest(RestCommand::CreateDocument {
         doc_type: DocType::Trame,
         name: ambre_core::Validated::<ambre_core::Name>::parse("Budget").unwrap(),
+        draft: ambre_core::Draft::Whole,
     }));
     match sync_rx.try_recv() {
         Ok(SyncCommand::Rest {
-            cmd: RestCommand::CreateDocument { doc_type, name },
+            cmd:
+                RestCommand::CreateDocument {
+                    doc_type,
+                    name,
+                    draft: ambre_core::Draft::Whole,
+                },
             ..
         }) => {
             assert_eq!(doc_type, DocType::Trame);
@@ -2419,6 +2425,48 @@ fn routed_media_uploaded_lands_in_engine_not_the_ui() {
     );
 }
 
+/// `RESID-049`: the trash ends a picture upload in flight and says so. The
+/// answer that lands after it writes nothing into the document.
+#[test]
+fn the_trash_ends_a_picture_upload_in_flight() {
+    use ambre_client_core::interop::InteropAnswer;
+    use ambre_toile::message::ToileEvent;
+    let (mut state, ui_rx, _sync) = harness();
+    let doc_id = live_toile(&mut state, Role::Owner);
+    let id = import_one_image(&mut state, doc_id);
+    ui_rx.try_iter().for_each(drop);
+    let before = state.docs[&doc_id].state.export_snapshot();
+
+    state.handle_logic_event(LogicEvent::DocumentTrash {
+        document_id: doc_id,
+        state: ambre_bus::TrashState::InTrash,
+    });
+    assert!(
+        ui_rx.try_iter().any(|e| matches!(
+            e,
+            UiEvent::Viewport {
+                event: AppEvent::Toile(ToileEvent::Interop(InteropAnswer::Failed(_))),
+                ..
+            }
+        )),
+        "the import ended without a word"
+    );
+
+    state.handle_logic_event(LogicEvent::Rest {
+        id: Some(id),
+        evt: RestEvent::MediaUploaded {
+            document_id: doc_id,
+            content_hash: ambre_core::Validated::<ambre_core::ContentHash>::parse("b2".repeat(32))
+                .expect("a hash"),
+        },
+    });
+    assert_eq!(
+        state.docs[&doc_id].state.export_snapshot().as_bytes(),
+        before.as_bytes(),
+        "a late upload wrote into a document in the trash"
+    );
+}
+
 #[test]
 fn an_unrouted_rest_event_still_forwards_to_the_ui() {
     // Regression guard: a UI-issued request's response is absent from
@@ -2530,10 +2578,9 @@ fn logout_clears_docs_and_forwards() {
 fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
     use ambre_bus::Role;
     use ambre_bus::rest::{Confidential, Plaintext, RecoveryWords};
-    use ambre_core::id::Meeting;
     let secret = || Confidential::<Plaintext>::new(b"pass".to_vec());
     let typed = || ambre_core::Confidential::<ambre_core::Passphrase>::new("pass".to_owned());
-    let (user, meeting) = (Id::<User>::mint(), Id::<Meeting>::mint());
+    let user = Id::<User>::mint();
     let all = vec![
         RestCommand::Unlock {
             passphrase: typed(),
@@ -2556,6 +2603,7 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
         RestCommand::CreateDocument {
             doc_type: DocType::Trame,
             name: ambre_core::Validated::<ambre_core::Name>::parse("n").unwrap(),
+            draft: ambre_core::Draft::Whole,
         },
         RestCommand::RenameDocument {
             document_id: doc,
@@ -2584,10 +2632,6 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
             document_id: doc,
             user_id: user,
             role: Role::Viewer,
-        },
-        RestCommand::SearchUsers {
-            query: ambre_core::Validated::<ambre_core::UserSearch>::parse("ab")
-                .expect("two characters"),
         },
         RestCommand::UploadMedia {
             document_id: doc,
@@ -2624,18 +2668,6 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
         RestCommand::TagLocalRows {
             labels: vec![ambre_bus::RowLabel::User],
         },
-        RestCommand::CreateMeeting {
-            name: ambre_core::Validated::<ambre_core::Name>::parse("m").unwrap(),
-        },
-        RestCommand::JoinMeeting {
-            meeting_id: meeting,
-        },
-        RestCommand::LeaveMeeting {
-            meeting_id: meeting,
-        },
-        RestCommand::EndMeeting {
-            meeting_id: meeting,
-        },
         RestCommand::ProviderSignIn {
             provider: ambre_core::OidcProvider::Google,
         },
@@ -2664,6 +2696,7 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
         RestCommand::Sessions {
             ask: ambre_bus::SessionAsk::EndOthers,
         },
+        RestCommand::Trash(ambre_bus::TrashAct::List),
     ];
     for cmd in &all {
         let removes = match cmd {
@@ -2686,7 +2719,6 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
             | RestCommand::SetAvatar { .. }
             | RestCommand::RemoveAvatar
             | RestCommand::FetchAvatar { .. }
-            | RestCommand::SearchUsers { .. }
             | RestCommand::UploadMedia { .. }
             | RestCommand::DownloadMedia { .. }
             | RestCommand::EraseMedia { .. }
@@ -2697,10 +2729,6 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
             | RestCommand::SealLocalRow { .. }
             | RestCommand::OpenLocalRows { .. }
             | RestCommand::TagLocalRows { .. }
-            | RestCommand::CreateMeeting { .. }
-            | RestCommand::JoinMeeting { .. }
-            | RestCommand::LeaveMeeting { .. }
-            | RestCommand::EndMeeting { .. }
             | RestCommand::ProviderSignIn { .. }
             | RestCommand::ProviderReturn { .. }
             | RestCommand::ResumeSession
@@ -2708,7 +2736,8 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
             | RestCommand::PushKey
             | RestCommand::SubscribePush { .. }
             | RestCommand::SetPushLevel { .. }
-            | RestCommand::Sessions { .. } => false,
+            | RestCommand::Sessions { .. }
+            | RestCommand::Trash(_) => false,
         };
         assert!(
             !removes,

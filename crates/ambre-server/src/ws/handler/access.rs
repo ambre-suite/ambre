@@ -64,7 +64,9 @@ pub(crate) async fn sweep_revoked(
                 conn.doc_access_verified_at.insert(doc_id, Instant::now());
                 conn.doc_write.insert(doc_id, DocWrite::of(role));
             }
-            Err(AppError::Forbidden) => {
+            // A document in the trash is read by nobody: its members subscribe
+            // again after a restore (`SRV-454`).
+            Err(AppError::Forbidden | AppError::InTrash) => {
                 let _ =
                     redis_ops::doc_session_close(&state.redis, &doc_id, &conn.signing_pubkey).await;
                 conn.doc_subscriptions.remove(&doc_id);

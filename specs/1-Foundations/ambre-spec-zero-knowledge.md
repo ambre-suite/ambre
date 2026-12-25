@@ -87,6 +87,7 @@ that component's prefix instead.
 | `ZK-048` | `INV` | What a host that a document names learns of a client MUST be limited to `{the address of the client, the page asked, the instant of each request}`, and only after the user of that client chose to load pages of that host. | this spec section 2, a web page on a board; `3-Toile/features/ambre-spec-toile-embeds.md`, `TOILE-299`, `TOILE-301` | `ambre_app::host::web_embed::tests::no_page_loads_before_its_site_is_chosen` -- no frame with an address before the answer, and the choice in the storage of the browser alone; `ambre_toile::ui::embed::consent_tests::only_an_answer_loads_a_page`; structural -- the frame carries no referrer, no permission and an opaque origin (`TOILE-088`), so the request names neither the board nor the user | none | verified |
 | `ZK-054` | `INV` | No setting of a user MUST leave the client outside the sealed settings document. | this spec section 2, the settings of a user; `ambre-spec-user-settings.md section 3` (`SETTINGS-001`) | `ambre_sync::settings::tests::an_account_with_none_claims_one_and_opens_the_relay_answer` -- the claim carries the id, the wrap and the entry, and no setting; structural -- a setting leaves the Logic thread only as a delta of the settings document, which the seal of `ZK-001` covers | none | verified |
 | `ZK-061` | `INV` | What the relay tells a client of the limits of its instance MUST be limited to `{the cap, the bytes the cap counts for the caller, the retention, the expiry time of each document listed to the caller, the refusal of a write by the cap}`. | this spec section 2, the limits of an instance; `ambre-spec-server.md`, `SRV-377`, `SRV-379`, `SRV-380` | `ambre_server::routes::tests::handler_tests::the_limits_answer_names_the_cap_the_count_and_the_retention` -- database tier: the answer equals the cap, the count and the retention, with no other field; `ambre_server::routes::tests::handler_tests::a_listing_dates_the_expiry_of_each_document_that_expires` -- a listed row gains the expiry alone; `ambre_server::routes::tests::handler_tests::a_snapshot_past_the_cap_of_the_owner_is_refused_to_an_editor` -- a refusal names the code and no figure | none | verified |
+| `ZK-071` | `INV` | What the relay learns of a document in the trash MUST be limited to `{that it waits there, the instant of its delete}`, beyond what `ZK-007` admits for any document. | this spec section 2, the trash; `ambre-spec-server.md`, `SRV-453`; `ZK-007` | `ambre_server::trash::db_tests::the_trash_adds_one_date_to_a_document` -- database tier: a delete changes the date of the row and no other column or table | none | verified |
 | `ZK-055` | `INV` | What the relay learns of the settings of a user MUST be limited to `{which document holds them}`, beyond what `ZK-007` admits for any document. | this spec section 2, the settings of a user; `ambre-spec-user-settings.md section 3`; `ZK-007` | `ambre_server::db::users::tests::the_account_table_holds_only_what_the_relay_may_learn` -- the account row adds the pointer to the settings document and nothing else of them; structural -- the settings document itself rides the pipeline of any document, whose relay view `ZK-007` bounds | none | verified |
 | `ZK-060` | `INV` | What the relay learns of the fonts of a document MUST be limited to `{the face a client fetched, the instant of the fetch, the address of the client}`: no font request MUST name the document. | this spec section 2, the boundary table and its accepted leak; `ambre-spec-render-assets.md section 2`, `CANVAS-105` | `ambre_draw::text::fallback_tests::every_lazy_face_is_a_path_on_the_own_origin` -- each path names a face under `/fonts/`, no query and no document; `ambre_app::shell::no_referrer::an_asset_fetch_sends_no_referrer` -- wasm tier: every asset fetch carries no referrer; `ambre_app::shell::no_referrer::the_page_sets_no_referrer_for_every_request` -- the page sets the same policy for every other request | none | verified |
 
@@ -95,7 +96,7 @@ that component's prefix instead.
   `ambre-crypto/benches`, which no CI job runs.
 * **Boundary.** this document **is** the boundary. Every other document either refines one of these
   rows on its own side, or answers `none` and says why.
-* **Verification.** 70 `verified`, 1 `human-review`. Every row is an `INV`. This document owns no
+* **Verification.** 71 `verified`, 1 `human-review`. Every row is an `INV`. This document owns no
   gesture, so it declares no operation table, and each rule binds the boundary at every instant.
 
   The structural rows hold because the crate graph, `deny.toml` and the type system refuse what
@@ -158,6 +159,10 @@ already, and learns nothing from sending them. A refusal by the cap tells a memb
 of that document has no space left. A member of the document may know that (`ZK-061`). A
 deleted document answers as one the relay never held, so no answer tells a stranger that an
 identifier existed (`ambre-spec-server.md`, `SRV-381`).
+
+**The trash.** The relay stores the instant a document was deleted, and nothing about who deleted it
+(`ZK-071`). It needs the instant to end the delay. It already saw the request, as it sees each one.
+The name in the trash is the sealed name of the document, which the client opens.
 
 **The kind of a document.** The relay stores the kind of each document in the clear (`ZK-068`).
 It needs it: the retention of a document depends on its kind. The relay keeps one settings document

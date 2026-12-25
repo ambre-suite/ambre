@@ -45,8 +45,6 @@ pub enum ApiRequest {
     SetAvatar,
     /// Fetching the avatar picture of a user.
     FetchAvatar,
-    /// Listing the open sessions of the account, or ending some.
-    Sessions,
     /// The socket, for a refusal it carried.
     Websocket,
     /// A request of the service plane.
@@ -76,7 +74,6 @@ impl ApiRequest {
             Self::EraseMedia => "EraseMedia",
             Self::SetAvatar => "SetAvatar",
             Self::FetchAvatar => "FetchAvatar",
-            Self::Sessions => "Sessions",
             Self::Websocket => "websocket",
             Self::Rest => "rest",
         }

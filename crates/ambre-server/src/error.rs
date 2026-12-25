@@ -18,6 +18,12 @@ pub enum AppError {
     #[error("Payload too large: {0}")]
     PayloadTooLarge(String),
 
+    /// The document waits in the trash of its owner, so no member reads or
+    /// writes it (`SRV-454`). Only a member meets this answer: a stranger
+    /// reads the document as absent (`SRV-005`).
+    #[error("The document is in the trash")]
+    InTrash,
+
     /// The write takes the owner of the document past the storage cap of the
     /// instance (`SRV-384`). The text names no figure: the caller may not be
     /// the owner whose bytes the cap counts.
@@ -147,6 +153,7 @@ impl AppError {
             AppError::BadRequest(_) => RefusalCode::BadRequest,
             AppError::PayloadTooLarge(_) => RefusalCode::PayloadTooLarge,
             AppError::StorageFull => RefusalCode::StorageFull,
+            AppError::InTrash => RefusalCode::InTrash,
             AppError::Database(_)
             | AppError::Redis(_)
             | AppError::S3(_)

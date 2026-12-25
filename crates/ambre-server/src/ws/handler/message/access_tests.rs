@@ -259,6 +259,39 @@ async fn a_silent_member_removed_stops_receiving_the_broadcast(pool: sqlx::PgPoo
     );
 }
 
+/// `SRV-454`: a document put in the trash leaves the socket that watched it,
+/// though its member sends nothing. A subscription then reads the code of the
+/// trash, and a stranger still reads the refusal of an absent document.
+#[sqlx::test]
+#[cfg_attr(
+    not(feature = "db"),
+    ignore = "needs postgres+redis; run with --features db"
+)]
+async fn a_document_in_the_trash_leaves_every_socket(pool: sqlx::PgPool) {
+    let state = state_on(pool.clone()).await;
+    let (doc_id, editor) = shared_document(&pool).await;
+    let key = FixedBytes::<PublicKey>::from_array([36u8; 32]);
+    let mut conn = conn_of(editor, key, doc_id, Duration::ZERO);
+    db::trash_document(&pool, &doc_id).await.unwrap();
+
+    sweep_revoked(&state, &mut conn, &ConnectionId::new()).await;
+
+    assert!(!conn.doc_subscriptions.contains(&doc_id));
+    let stranger = crate::test_helpers::create_test_user(&pool, "stranger@ambre.app").await;
+    for (who, expected) in [
+        (editor, RefusalCode::InTrash),
+        (stranger, RefusalCode::Forbidden),
+    ] {
+        let refused = crate::ws::handler::access::verify_document_access(&pool, doc_id, who)
+            .await
+            .expect_err("no access");
+        assert!(matches!(
+            subscribe_refusal(doc_id, &refused),
+            WsServerMsg::Error { code, .. } if code == expected
+        ));
+    }
+}
+
 /// `SRV-301`, audit `P39`: a removed member whose own frame is refused
 /// loses the hub route with the subscription. It hears no later
 /// broadcast, though the sweep never sees the document again.
