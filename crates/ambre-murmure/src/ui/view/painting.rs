@@ -222,6 +222,14 @@ impl MurmureView {
             0.0,
             f64::from(self.list_top().get()),
         )));
+        // Pictures and text draw over every fill, the composer's band too. So
+        // the clip keeps a row inside the list (`MURMURE-934`).
+        surface.push_clip(crate::ui::paint::view_rect(
+            Px::<View>::ZERO,
+            Px::<View>::ZERO,
+            list_size.width,
+            list_size.height,
+        ));
         let lists = Rc::clone(&self.lists);
         let lists = lists.borrow();
         let empty = MessageList::default();
@@ -289,6 +297,7 @@ impl MurmureView {
             &*self.reads.name_of,
             &*self.reads.time_of,
         );
+        surface.pop_clip();
         drop(shelf);
         self.show_pictures(pane, &painted);
         self.last = Some(painted.clone());

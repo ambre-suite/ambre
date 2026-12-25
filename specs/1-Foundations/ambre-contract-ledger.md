@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**7014 rows: 6633 shipped, of which 18 loose. 381 unbuilt.**
+**7016 rows: 6635 shipped, of which 18 loose. 381 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2546 | 784 | 1099 | 1412 | 774 | 6615 |
+| `verified` | 2547 | 784 | 1099 | 1412 | 775 | 6617 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 18 |  |  |  |  | 18 |
 | `unimplemented` | 134 | 47 | 34 | 17 | 149 | 381 |
@@ -49,7 +49,7 @@
 | `ambre-spec-delta-order.md` | 24 | 24 | 24 |  |  |
 | `ambre-spec-design-tokens.md` | 13 | 13 | 13 |  |  |
 | `ambre-spec-docfile.md` | 24 | 24 | 24 |  |  |
-| `ambre-spec-drawing-surface.md` | 18 | 12 | 12 |  | 6 |
+| `ambre-spec-drawing-surface.md` | 19 | 13 | 13 |  | 6 |
 | `ambre-spec-find.md` | 15 | 10 | 10 |  | 5 |
 | `ambre-spec-fixtures.md` | 37 | 37 | 37 |  |  |
 | `ambre-spec-frame.md` | 25 | 24 | 22 | 2 | 1 |
@@ -191,7 +191,7 @@
 | `ambre-spec-murmure-layout.md` | 81 | 73 | 73 |  | 8 |
 | `ambre-spec-murmure-members.md` | 26 | 21 | 21 |  | 5 |
 | `ambre-spec-murmure-mentions.md` | 24 | 24 | 24 |  |  |
-| `ambre-spec-murmure-message-list.md` | 49 | 48 | 48 |  | 1 |
+| `ambre-spec-murmure-message-list.md` | 50 | 49 | 49 |  | 1 |
 | `ambre-spec-murmure-messages.md` | 37 | 37 | 37 |  |  |
 | `ambre-spec-murmure-notifications.md` | 10 | 10 | 10 |  |  |
 | `ambre-spec-murmure-phone-measures.md` | 9 | 9 | 9 |  |  |
@@ -225,7 +225,7 @@
 | `ambre-spec-delta-order.md` | SYNC-006..007,024..033,082..087,101,131,147..148,276,361 |
 | `ambre-spec-design-tokens.md` | UI-THREAD-029..034,065..066,068..072 |
 | `ambre-spec-docfile.md` | DOCFILE-001..024 |
-| `ambre-spec-drawing-surface.md` | CANVAS-002,025..030,055..056,061..066,074,091..092 |
+| `ambre-spec-drawing-surface.md` | CANVAS-002,025..030,055..056,061..066,074,091..092,114 |
 | `ambre-spec-find.md` | FIND-001..015 |
 | `ambre-spec-fixtures.md` | FIXTURE-001..037 |
 | `ambre-spec-frame.md` | CANVAS-001,003..005,008..016,057..060,070,072,075..076,093..096 |
@@ -256,7 +256,7 @@
 | `ambre-spec-murmure-members.md` | MURMURE-440..459,472,519..520,888,896..897 |
 | `ambre-spec-murmure-mentions.md` | MURMURE-098..104,152,229..233,551..560,900 |
 | `ambre-spec-murmure-message-links.md` | MURMURE-348..354,414 |
-| `ambre-spec-murmure-message-list.md` | MURMURE-182..192,205..209,218..221,417..427,504..506,509..513,590,742..744,747..751,889 |
+| `ambre-spec-murmure-message-list.md` | MURMURE-182..192,205..209,218..221,417..427,504..506,509..513,590,742..744,747..751,889,934 |
 | `ambre-spec-murmure-messages.md` | MURMURE-078..090,223..228,253,255..256,565,567..568,586,678..681,683,885,890,894..895,898..899 |
 | `ambre-spec-murmure-moderation.md` | MURMURE-299..300,305..312 |
 | `ambre-spec-murmure-notifications.md` | MURMURE-142..146,493..494,507..508,925 |

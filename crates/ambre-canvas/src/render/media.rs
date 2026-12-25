@@ -163,7 +163,8 @@ impl QuadRenderer {
     ///
     /// `corners` are `[tl, tr, br, bl]` in screen space, already mapped through
     /// the active transform. A rotated element therefore rotates its picture
-    /// with it, rather than stretching an upright one into the box.
+    /// with it, rather than stretching an upright one into the box. `uv` is the
+    /// part of the texture they sample.
     ///
     /// A source whose buffer is shorter than its declared size draws nothing.
     /// The caller decoded it, so a short buffer is the caller's bug. Uploading
@@ -174,6 +175,7 @@ impl QuadRenderer {
         queue: &wgpu::Queue,
         image: &ImageSource<'_>,
         corners: [Point<Px<View>>; 4],
+        uv: UvBox,
     ) {
         if image.size.width == Px::ZERO || image.size.height == Px::ZERO {
             return;
@@ -184,7 +186,7 @@ impl QuadRenderer {
             };
             self.images.insert(image.key, uploaded);
         }
-        self.push_textured(Binding::Picture(image.key), corners, UvBox::WHOLE);
+        self.push_textured(Binding::Picture(image.key), corners, uv);
     }
 
     /// Whether the frame being built drew a video.

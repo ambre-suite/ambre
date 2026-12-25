@@ -8,6 +8,7 @@
 // ============================================================================
 
 use super::media::{ImageTextures, VideoTexture};
+use super::trim::quad_corners;
 use super::*;
 use crate::SurfaceSize;
 use ambre_core::Point;
@@ -182,29 +183,6 @@ pub enum VideosDrawn {
     None,
     /// At least one video this frame, so the page times its paint.
     Some,
-}
-
-/// The corners of an axis-aligned glyph quad, `[tl, tr, br, bl]`. `None`
-/// for a quad with no area. The sums are made in view pixels, so each corner
-/// rounds as the vertex buffer always read it.
-fn quad_corners(quad: GlyphQuad) -> Option<[Point<Px<View>>; 4]> {
-    let GlyphQuad {
-        x,
-        y,
-        width,
-        height,
-        ..
-    } = quad;
-    if width <= Px::<View>::ZERO || height <= Px::<View>::ZERO {
-        return None;
-    }
-    let (x1, y1) = (x + width, y + height);
-    Some([
-        Point::new(x, y),
-        Point::new(x1, y),
-        Point::new(x1, y1),
-        Point::new(x, y1),
-    ])
 }
 
 /// The four vertices of a glyph quad at `corners`, `[tl, tr, br, bl]`,

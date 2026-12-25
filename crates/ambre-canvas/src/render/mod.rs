@@ -45,6 +45,8 @@ mod mipmap;
 mod pipelines;
 /// The renderer: its state, the batches it pushes and the dirty-rect flush.
 mod renderer;
+/// The trim of a glyph or a picture to the clip.
+mod trim;
 /// The vertex layouts, the quad counts and the runs of a picture or a video.
 mod vertex;
 /// The intermediate form of the WGSL shaders, which the generator writes.

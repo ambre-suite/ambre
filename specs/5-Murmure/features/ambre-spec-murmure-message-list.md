@@ -108,12 +108,13 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-742` | `OBS` | A root MUST show its thread as a summary: the faces of its latest repliers other than the member, its reply count, the last replier and how long ago. | this spec section 3, the look of a row; `MURMURE-106` | `ambre_murmure::logic::thread_tests::the_root_reads_its_latest_repliers_and_the_time_of_the_last_reply` -- the head names each replier once, the latest first, and the time of the latest reply; `ambre_murmure::ui::paint::painter::look_tests::a_root_shows_its_repliers_its_count_and_its_last_reply` -- the faces but the member's, the count in the accent, the last replier and the age | none | verified |
 | `MURMURE-743` | `OBS` | A mention of a member MUST show as a chip in the mention ink. | this spec section 3, the look of a row; `MURMURE-098` | `ambre_murmure::ui::paint::painter::look_tests::a_mention_paints_as_a_chip_in_the_mention_ink` -- the name paints in the mention ink on a ground of a faint tint of it | none | verified |
 | `MURMURE-744` | `OBS` | Inline code MUST show in the mono family on a framed chip. | this spec section 3, the look of a row; `MURMURE-565` | `ambre_murmure::ui::paint::painter::tests::a_sent_body_draws_each_of_its_marks` -- inline code shapes in the mono family, on a chip framed by the line, under its words | none | verified |
+| `MURMURE-934` | `OBS` | A row MUST show inside the height of the list alone, never through the composer, a banner or the call over it. | this spec section 3, the look of a row; `CANVAS-114` | `ambre_murmure::ui::view::state::tests::a_row_paints_inside_the_list_alone` -- the clip of a channel under a banner and of a thread, with the composer painted past it; `ambre_belt::murmure::tests::pasted_files::a_tall_picture_ends_at_the_composer` -- browser tier: a tall picture of a channel and of the root of a thread | none | verified |
 
 * **Budget.** the frame budget of `ambre-spec-budgets.md section 2` holds the scroll, and the
   memory rows of section 6 hold the loaded segments.
 * **Boundary.** none: the list paints what the engine decrypted, and holds no key. A band shows
   only what `meta` already tells every member: the span of a segment.
-* **Verification.** 48 `verified`, 1 `unimplemented`. The host tier holds the order, the groups, the
+* **Verification.** 49 `verified`, 1 `unimplemented`. The host tier holds the order, the groups, the
   words and the paint of the rows and the bands. It holds the scroll, the jumps, the focus and the
   thread's list too, the actions of a message and the selection. The browser tier holds each canvas,
   the finger, the local time and the live region. It holds the menu's listener, the dialog of a
@@ -180,6 +181,10 @@ author's initials on the author's peer colour, `PRESENCE-006` (`MURMURE-748`). T
 names the day of each message in the reader's zone. A divider reads that day above its first
 message: `Today`, `Yesterday` or the date (`MURMURE-749`). The unread separator reads `New`, in
 the mention ink of the design tokens (`MURMURE-750`).
+
+The renderer draws a picture and a text over every fill, the band of the composer included. So the
+list paints under a clip of its own height, and a row that crosses its edge is cut there
+(`MURMURE-934`).
 
 The decorations under a body read the same message and add no state:
 

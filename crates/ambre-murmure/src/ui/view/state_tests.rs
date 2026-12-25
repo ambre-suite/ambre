@@ -13,7 +13,7 @@ use ambre_bus::conduit::local;
 use ambre_bus::{ContentHash, MediaType};
 use ambre_canvas::theme;
 use ambre_draw::kinetic::LONG_PRESS;
-use ambre_draw::testing::RecordingSurface;
+use ambre_draw::testing::{DrawOp, RecordingSurface};
 
 use super::*;
 use crate::logic::watchers::TICK_PERIOD;
@@ -5076,6 +5076,52 @@ fn a_reply_shows_its_files_as_a_message_does() {
     );
     frame_with_fonts(&mut page.view);
     assert_eq!(pictures_asked(&page), 0, "asked once");
+}
+
+/// `MURMURE-934`: each row paints inside the height of the list, under a
+/// banner and above the composer. A channel and a thread hold it alike. The
+/// composer paints past that clip.
+#[test]
+fn a_row_paints_inside_the_list_alone() {
+    let (mut page, mut channel_view, _root, _) = threaded(Id::<Channel>::mint());
+    page.covered.set(ambre_core::Px::new(30.0));
+    for view in [&mut channel_view, &mut page.view] {
+        frame_with_fonts(view);
+        view.plan_repaint(Instant::<PageLoad>::new(0.0), ambre_canvas::HudTick::Idle);
+        let (mut font_cx, mut cache) = (crate::ui::paint::tests::fonts(), TextCache::new());
+        let mut surface = RecordingSurface::new();
+        view.paint_content(&mut surface, &mut font_cx, &mut cache, None);
+        let ops = surface.ops();
+        let list = ambre_draw::Rect::new(
+            0.0,
+            0.0,
+            f64::from(view.size.width.get()),
+            f64::from(view.list_height().get()),
+        );
+        let top = f64::from(view.list_top().get());
+        assert_eq!(
+            ops[..2],
+            [
+                DrawOp::PushTransform {
+                    transform: ambre_draw::Affine::translate((0.0, top)),
+                },
+                DrawOp::PushClip { rect: list },
+            ]
+        );
+        let end = ops
+            .iter()
+            .position(|op| *op == DrawOp::PopClip)
+            .expect("the clip ends");
+        let band = |op: &DrawOp| matches!(op, DrawOp::FillRect { rect, .. } if rect.y0 >= list.y1);
+        assert!(
+            ops[..end]
+                .iter()
+                .any(|op| matches!(op, DrawOp::Glyphs { .. }))
+        );
+        assert!(!ops[..end].iter().any(band), "no band of the composer");
+        assert!(ops[end..].iter().any(band), "the composer paints after");
+        assert!(surface.clips_balanced());
+    }
 }
 
 /// Alt+Enter in a channel's composer sends, as Enter does, since a
