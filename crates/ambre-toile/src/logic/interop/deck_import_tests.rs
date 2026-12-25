@@ -1,4 +1,6 @@
 use ambre_bus::interop::{FileFormat, Outcome};
+use ambre_core::TextAlign;
+use ambre_core::cell::CellVAlign;
 use ambre_core::index::Pos;
 use ambre_core::{
     Payload, PrintLength, Pt, Radians, Rgba, Slant, Strikethrough, Underline, Weight,
@@ -6,7 +8,7 @@ use ambre_core::{
 use ambre_pptx::model::{
     Attachment, Cap, Connector, ConnectorEnd, Deck, Geometry, ImportedDeck, Item, Line, Picture,
     PictureFormat, Placement, Route, Shape, Site, Slide, SlideItems, SlidePoint, SlideSize,
-    TextAlign, TextAnchor, TextBody,
+    TextBody,
 };
 use ambre_pptx::report::{DeckConstruct, DeckOutcome, DeckReport};
 use kurbo::Point;
@@ -38,7 +40,7 @@ fn square(name: &str, x: f32, text: Option<&str>) -> Item {
         fill: Some(Rgba::from_bits(0xFF00_00FF)),
         line: None,
         text: text.map(|t| TextBody {
-            text: t.to_owned(),
+            text: t.into(),
             typeface: String::new(),
             size: pt(18.0),
             colour: Rgba::from_bits(0x0000_00FF),
@@ -46,8 +48,8 @@ fn square(name: &str, x: f32, text: Option<&str>) -> Item {
             slant: Slant::Upright,
             underline: Underline::Plain,
             strikethrough: Strikethrough::Plain,
-            anchor: TextAnchor::Middle,
-            align: TextAlign::Centre,
+            anchor: CellVAlign::Middle,
+            align: TextAlign::Center,
             inset: pt(7.2),
         }),
     })
@@ -186,7 +188,7 @@ fn a_painted_shape_takes_its_text_as_its_label() {
     );
     assert!(matches!(
         contents(&batch).get(1),
-        Some(InitContent::Text(label)) if label == "Hello"
+        Some(InitContent::Text(label)) if label.text() == "Hello"
     ));
     assert!(matches!(contents(&batch).get(2), Some(InitContent::None)));
     let style = batch.styles.get(1).cloned().flatten().expect("a style");
@@ -200,22 +202,18 @@ fn a_painted_shape_takes_its_text_as_its_label() {
     assert_eq!(connector.from, ImportRef::Slot(Pos::from_usize(1)));
     assert_eq!(connector.to, ImportRef::Slot(Pos::from_usize(2)));
     assert_eq!(
-        batch
-            .report
-            .count(ToileConstruct::TextAlignment, Outcome::Approximated)
-            .get(),
-        0,
-        "a centred text lands as it stood"
+        (style.align, style.place),
+        (None, None),
+        "the seat of a label"
     );
 }
 
-/// `TOILE-IO-204`, `TOILE-IO-170`: a text a painted rectangle holds off
-/// its centre, and the text of a line, stay text elements above their
-/// shapes. A text at the top left lands as it stood. A text centred
-/// across alone, and a centred text box, move to the top left and are
-/// named.
+/// `TOILE-IO-203`, `TOILE-IO-170`: a text a painted rectangle holds off its
+/// centre is its label too, in the side and the place it had.
+/// `TOILE-IO-204`: a text box, and the text of a line, are text elements, and
+/// each keeps its side and its place.
 #[test]
-fn a_text_off_the_centre_and_the_text_of_a_line_stay_text_elements() {
+fn a_text_keeps_its_side_and_its_place_wherever_it_lands() {
     let placed_text = |name: &str, x: f32, align, anchor| {
         let Item::Shape(mut shape) = square(name, x, Some(name)) else {
             panic!("a square is a shape");
@@ -226,51 +224,51 @@ fn a_text_off_the_centre_and_the_text_of_a_line_stay_text_elements() {
         }
         shape
     };
-    let corner = placed_text("Corner", 10.0, TextAlign::Left, TextAnchor::Top);
-    let across = placed_text("Across", 100.0, TextAlign::Centre, TextAnchor::Top);
-    let mut boxed = placed_text("Boxed", 200.0, TextAlign::Centre, TextAnchor::Middle);
+    let corner = placed_text("Corner", 10.0, TextAlign::Left, CellVAlign::Top);
+    let mut boxed = placed_text("Boxed", 200.0, TextAlign::Center, CellVAlign::Middle);
     boxed.fill = None;
-    let mut line = placed_text("Along", 400.0, TextAlign::Left, TextAnchor::Top);
+    let mut line = placed_text("Along", 400.0, TextAlign::Left, CellVAlign::Bottom);
     line.geometry = Geometry::Line;
     let read = deck(vec![slide(vec![
         Item::Shape(corner),
-        Item::Shape(across),
         Item::Shape(boxed),
         Item::Shape(line),
     ])]);
     let batch =
         import_deck(&read, &[], FileFormat::Pptx, &Limits::default()).expect("the deck maps");
-    let kinds: Vec<ElementKind> = creates(&batch).into_iter().map(|(k, _)| k).collect();
+    let landed: Vec<_> = creates(&batch)
+        .into_iter()
+        .zip(contents(&batch))
+        .zip(&batch.styles)
+        .map(|(((kind, _), content), style)| {
+            let text = match content {
+                InitContent::Text(text) => text.text().to_owned(),
+                _ => String::new(),
+            };
+            let seat = style.as_ref().map(|s| (s.align, s.place));
+            (kind, text, seat.unwrap_or_default())
+        })
+        .collect();
+    let row = |kind, text: &str, align, place| (kind, text.to_owned(), (align, place));
     assert_eq!(
-        kinds,
+        landed,
         [
-            ElementKind::Frame,
-            ElementKind::Shape(ShapeKind::Rect),
-            ElementKind::Text,
-            ElementKind::Shape(ShapeKind::Rect),
-            ElementKind::Text,
-            ElementKind::Text,
-            ElementKind::Shape(ShapeKind::Line),
-            ElementKind::Text
+            row(ElementKind::Frame, "", None, None),
+            row(
+                ElementKind::Shape(ShapeKind::Rect),
+                "Corner",
+                Some(TextAlign::Left),
+                Some(CellVAlign::Top)
+            ),
+            row(
+                ElementKind::Text,
+                "Boxed",
+                Some(TextAlign::Center),
+                Some(CellVAlign::Middle)
+            ),
+            row(ElementKind::Shape(ShapeKind::Line), "", None, None),
+            row(ElementKind::Text, "Along", None, Some(CellVAlign::Bottom)),
         ]
-    );
-    assert!(
-        [1, 3, 6]
-            .iter()
-            .all(|&i| matches!(contents(&batch).get(i), Some(InitContent::None))),
-        "no shape takes a label"
-    );
-    assert!(matches!(
-        contents(&batch).get(2),
-        Some(InitContent::Text(text)) if text == "Corner"
-    ));
-    assert_eq!(
-        batch
-            .report
-            .count(ToileConstruct::TextAlignment, Outcome::Approximated)
-            .get(),
-        2,
-        "the text centred across alone and the centred text box"
     );
 }
 

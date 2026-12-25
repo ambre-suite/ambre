@@ -52,6 +52,8 @@ use ambre_toile::ui::embed::VisibleEmbed;
 // imports below feed.
 /// The canvas cells beside the content canvas.
 mod cell;
+/// The child views a board draws inside its embeds.
+mod children;
 /// The clipboard formats, their transport and the async write.
 mod clipboard;
 /// The DOM reads of the host: the pointer offset, the width, the editable target.
@@ -90,11 +92,9 @@ pub(crate) use prose::canvas_origin;
 pub use prose::{ProseSignals, ProseView, ProseWiring};
 
 use ambre_bus::{Ms, TimeSpan};
-pub use run::run_with;
-
-#[cfg(test)]
-pub(crate) use clipboard::base64_encode;
-pub(crate) use clipboard::{ClipClaim, ClipboardFormat, ClipboardPaste, base64_decode};
+pub(crate) use clipboard::{
+    ClipClaim, ClipboardFormat, ClipboardPaste, base64_decode, base64_encode,
+};
 #[cfg(test)]
 use clipboard::{Published, WebTypes, clipboard_item, publish, publish_item};
 pub use dom::TouchPhase;
@@ -104,6 +104,7 @@ use dom::is_other_editable;
 pub(crate) use dom::offset_of;
 pub(crate) use dom::window_width_signal;
 pub(crate) use links::{open_address, open_presenter_window};
+pub use run::run_with;
 pub use view::{AppView, DocSwitcher};
 pub(crate) use web_embed::{embed_account, forget_choices};
 

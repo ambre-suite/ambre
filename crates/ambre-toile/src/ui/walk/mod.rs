@@ -20,6 +20,8 @@ pub(crate) use paths::{ellipse_path, polyline_path, rect_path, roundrect_path};
 
 /// The board walk, its pictures and its ink.
 mod board;
+/// A body with the looks of its runs, its paragraphs and its markers.
+mod body;
 /// The ink of a line that carries no colour, on the ground it lies on.
 mod ground;
 /// The ink of a body on its card, and the contrast that picks it.
@@ -35,8 +37,11 @@ pub use board::{
 #[cfg(test)]
 pub(crate) use board::{STICKY_FONT_FLOOR, anim_transform, sticky_font_size};
 pub(crate) use board::{
-    TEXT_PAD, body_drop, paint_label_plate, resolved_text_ink, rotate_about,
-    sticky_or_style_font_size, style_color,
+    TEXT_PAD, paint_label_plate, resolved_text_ink, rotate_about, sticky_or_style_font_size,
+    style_color,
+};
+pub(crate) use body::{
+    MarkerPen, PlacedMarker, body_alignment, body_drop, body_spans, paint_markers, placed_markers,
 };
 #[cfg(all(test, not(target_arch = "wasm32")))]
 pub(crate) use ink::STICKY_INK_ON_DARK;

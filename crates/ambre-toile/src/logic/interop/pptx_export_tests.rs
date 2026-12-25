@@ -100,13 +100,13 @@ fn a_frame_of_another_ratio_lands_centred() {
 #[test]
 fn a_text_stays_text_with_its_size_on_the_slide() {
     let mut text = element(ElementKind::Text, Rect::new(0.0, 0.0, 200.0, 40.0));
-    text.element.text = Some("Hello".to_owned());
+    text.element.text = Some("Hello".into());
     let export = export_pptx(&[source(Rect::new(0.0, 0.0, 1920.0, 1080.0), vec![text])]);
     let Some(Item::Shape(shape)) = export.deck.slides.first().and_then(|s| s.items.first()) else {
         panic!("a text is a shape");
     };
     let body = shape.text.as_ref().expect("the text is kept");
-    assert_eq!(body.text, "Hello");
+    assert_eq!(body.text.text(), "Hello");
     assert!(
         shape.fill.is_none() && shape.line.is_none(),
         "a bare text box"
@@ -117,7 +117,7 @@ fn a_text_stays_text_with_its_size_on_the_slide() {
         body.typeface, "",
         "the default family takes the face of the theme"
     );
-    assert_eq!(body.weight, Weight::Regular);
+    assert_eq!(body.weight, ambre_core::Weight::Regular);
     assert_eq!(
         count(&export.report, ToileConstruct::Element, Outcome::Carried),
         1
@@ -127,7 +127,7 @@ fn a_text_stays_text_with_its_size_on_the_slide() {
 #[test]
 fn a_text_keeps_its_face_and_its_emphasis() {
     let mut text = element(ElementKind::Text, Rect::new(0.0, 0.0, 200.0, 40.0));
-    text.element.text = Some("Loud".to_owned());
+    text.element.text = Some("Loud".into());
     let font = &mut text.element.style.font;
     font.family = Some(FontFamily::Mono);
     font.weight = ambre_core::Bounded::<ambre_core::FontWeight>::BOLD;
@@ -140,7 +140,7 @@ fn a_text_keeps_its_face_and_its_emphasis() {
     };
     let body = shape.text.as_ref().expect("the text is kept");
     assert_eq!(body.typeface, "Courier New");
-    assert_eq!(body.weight, Weight::Bold);
+    assert_eq!(body.weight, ambre_core::Weight::Bold);
     assert_eq!(body.slant, ambre_core::Slant::Italic);
     assert_eq!(body.underline, ambre_core::Underline::Underlined);
     assert_eq!(body.strikethrough, ambre_core::Strikethrough::Struck);
@@ -156,7 +156,7 @@ fn a_shape_label_leaves_as_the_text_of_its_shape() {
     let frame = Rect::new(0.0, 0.0, 960.0, 540.0);
     let labelled = |kind, x: f64, label: &str| {
         let mut el = element(kind, Rect::new(x, 0.0, x + 100.0, 60.0));
-        el.element.text = Some(label.to_owned());
+        el.element.text = Some(label.into());
         el.element.style.fill = Some(Rgba::from_bits(0xFBE7_D2FF));
         // A shape is born with an automatic size; the default style
         // names the 12 points of a free text.
@@ -194,10 +194,13 @@ fn a_shape_label_leaves_as_the_text_of_its_shape() {
     let [Some(plan), None, Some(done), None] = texts.as_slice() else {
         panic!("a label on the rectangle and the triangle alone: {texts:?}");
     };
-    assert_eq!(plan.text, "Plan");
+    assert_eq!(plan.text.text(), "Plan");
     assert_eq!(
         (plan.anchor, plan.align),
-        (TextAnchor::Middle, TextAlign::Centre)
+        (
+            ambre_core::cell::CellVAlign::Middle,
+            ambre_core::TextAlign::Center
+        )
     );
     assert_eq!(plan.inset, pt(4.0), "the padding the board draws");
     assert_eq!(plan.size, pt(14.0), "the automatic size of a label");
@@ -206,17 +209,17 @@ fn a_shape_label_leaves_as_the_text_of_its_shape() {
         Rgba::from_bits(0x5B34_12FF),
         "the ink of the fill"
     );
-    assert_eq!(plan.weight, Weight::Regular);
-    assert_eq!(done.text, "Done");
+    assert_eq!(plan.weight, ambre_core::Weight::Regular);
+    assert_eq!(done.text.text(), "Done");
     assert_eq!(done.size, pt(20.0));
     assert_eq!(done.colour, Rgba::from_bits(0x1122_33FF));
-    assert_eq!(done.weight, Weight::Bold);
+    assert_eq!(done.weight, ambre_core::Weight::Bold);
 }
 
 #[test]
 fn a_sticky_and_a_stroke_are_approximated_and_named() {
     let mut sticky = element(ElementKind::Sticky, Rect::new(0.0, 0.0, 100.0, 100.0));
-    sticky.element.text = Some("Idea".to_owned());
+    sticky.element.text = Some("Idea".into());
     // A note that stores no colour takes the yellow the board paints.
     sticky.element.style.fill = None;
     let mut stroke = element(ElementKind::Drawing, Rect::new(10.0, 10.0, 60.0, 60.0));
@@ -241,7 +244,7 @@ fn a_sticky_and_a_stroke_are_approximated_and_named() {
     let Some(Item::Shape(note)) = items.first() else {
         panic!("the sticky is a shape");
     };
-    assert_eq!(note.text.as_ref().map(|t| t.text.as_str()), Some("Idea"));
+    assert_eq!(note.text.as_ref().map(|t| t.text.text()), Some("Idea"));
     assert_eq!(note.fill, Some(STICKY_DEFAULT_FILL));
     let Some(Item::Shape(line)) = items.get(1) else {
         panic!("the stroke is a shape");
@@ -329,7 +332,7 @@ fn a_connector_holds_on_to_the_shapes_it_joins() {
     assert_eq!(straight.end.attached, None, "the centre holds on nowhere");
     assert_eq!(straight.end_cap, PptxCap::Arrow);
     assert!(
-        matches!(items.get(4), Some(Item::Shape(s)) if s.text.as_ref().is_some_and(|t| t.text == "yes")),
+        matches!(items.get(4), Some(Item::Shape(s)) if s.text.as_ref().is_some_and(|t| t.text.text() == "yes")),
         "the caption lands as a text box after the connectors"
     );
     let r = &export.report;

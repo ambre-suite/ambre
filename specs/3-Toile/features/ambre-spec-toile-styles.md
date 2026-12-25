@@ -5,8 +5,9 @@
 > A user picks a colour, a border, a thickness, a font, and the selection takes it. A panel at the
 > side has everything; a small bar above the selection has what is used most.
 
-Everything about how an element looks is one value, written whole. Two users restyling the same
-element therefore see one of the two styles, never a mixture of both.
+The style of an element is one value, written whole. Two users restyling the same element therefore
+see one of the two styles, never a mixture of both. A run and a paragraph of its text may hold a look
+of their own over it (`features/ambre-spec-toile-text-editing.md`).
 
 ---
 
@@ -51,7 +52,7 @@ format's rule (`TOILE-018`), and the tear a per-attribute layout suffers is
 |---|---|---|---|---|---|---|
 | `TOILE-UI-172` | `POST` | A panel edit MUST leave every field it did not edit as the selection had it. | this spec section 3 | `ambre_toile::ui::floatbar::tests::a_panel_edit_keeps_every_field_it_did_not_edit` -- each panel control writes its working copy through the one-field edit, and the test reads every other field back, a family the picker cannot name included | none | verified |
 | `TOILE-UI-173` | `POST` | A field the panel reported as mixed MUST become uniform after any edit. | this spec section 2 | `ambre_toile::ui::view::driver::view_tests::a_panel_restyle_names_every_member_and_keeps_the_selection` -- a mixed width reads as mixed, and the edit sends one whole value for every member | none | verified |
-| `TOILE-UI-174` | `POST` | A restyle MUST NOT overwrite an attribute the surface does not show. | this spec section 6 | `ambre_toile::logic::state::elements::inner_tests::a_restyle_preserves_the_fields_no_surface_shows` -- it restyles two members seeded with differing corner, shadow and weight and reads each back keeping its own | none | verified |
+| `TOILE-UI-174` | `POST` | A restyle MUST NOT overwrite an attribute the surface does not show. | this spec section 6 | `ambre_toile::logic::state::elements::inner_tests::a_restyle_preserves_the_fields_no_surface_shows` -- it restyles two members seeded with differing corner, shadow, font, ink, alignment and place, and reads each back keeping its own | none | verified |
 | `TOILE-UI-175` | `POST` | A restyle over a whole selection MUST undo as one step. | this spec section 3 | `ambre_toile::logic::convergence_tests::a_restyle_over_a_selection_is_one_undo_item` | none | verified |
 | `TOILE-UI-176` | `FRAME` | A restyle MUST NOT change what is selected. | this spec section 3 | `ambre_toile::ui::view::driver::view_tests::a_panel_restyle_names_every_member_and_keeps_the_selection` | none | verified |
 | `TOILE-UI-182` | `FRAME` | A restyle MUST NOT drop the locked members before it is sent: the refusal belongs to the write (`TOILE-033`). | this spec section 5 | `ambre_toile::ui::view::driver::view_tests::a_panel_restyle_names_every_member_and_keeps_the_selection` -- a locked member is named in the command the view builds | none | verified |
@@ -88,7 +89,7 @@ format's rule (`TOILE-018`), and the tear a per-attribute layout suffers is
 | makes a shape red | makes the same shape blue | one whole style, never a red border on a blue fill | the same colour on both screens (`TOILE-018`) | `logic::convergence_tests::two_peers_converge` |
 | makes a shape bold from the bar | changes its fill from the bar at the same moment | both edits, each having touched its own field | both changes, because each edit re-derived the rest live (`TOILE-UI-019`) | `ui::floatbar::tests::style_edit_touches_only_its_field` |
 | selects two shapes of different colours | watches | nothing: a selection is not shared | a mixed indicator on the fill, and the shared fields as values (`TOILE-UI-066`) | `ui::style::tests::differing_fill_flags_only_fill_mixed` |
-| restyles a selection whose members differ | watches | one style on every member | every selected element identical afterwards, including the fields she did not touch (`TOILE-UI-173`) | `ambre_toile::ui::view::driver::view_tests::a_panel_restyle_names_every_member_and_keeps_the_selection` |
+| restyles a selection whose members differ | watches | one style on every member | the same fill, border, thickness and opacity on every element, and the text of each as it was (`TOILE-UI-173`, `TOILE-UI-174`) | `ambre_toile::ui::view::driver::view_tests::a_panel_restyle_names_every_member_and_keeps_the_selection` |
 | restyles two cards differing only in corner radius | watches | one style on every member, the corner kept | each card keeps its own corner radius (`TOILE-UI-174`) | `elements::inner_tests::a_restyle_preserves_the_fields_no_surface_shows` |
 
 ---
@@ -113,25 +114,27 @@ pub struct ElementStyle {
     pub font:       FontSpec,      // family, size (points), weight, italic, underline, strikethrough
     pub shadow:     Option<Shadow>,
     pub text_color: Option<Rgba>,  // None = the kind's default ink
+    pub align:      Option<TextAlign>,  // None = as the host sets one
+    pub place:      Option<CellVAlign>, // the place of the text in height
 }
 ```
 
 **Command** (`ambre-bus`): `RestyleElements { ids, style }`, one whole value over a whole selection,
 one undo item. There is no per-attribute command and no colour command
-(`TOILE-UI-067`).
+(`TOILE-UI-067`). A control of the text sends `FormatText { ids, edit }` instead, which also clears the
+field from the runs and the paragraphs (`TOILE-UI-502`).
 
 **The two models.** Both fold the selection into a base -- the first resolved element's whole
-style -- plus one difference flag per tracked field. They differ in the write:
+style -- plus one difference flag per tracked field. A text adds the looks of its runs to the fold, so a
+text with one bold word reads as mixed (`TOILE-UI-513`):
 
 | Surface | Write discipline | Consequence |
 |---|---|---|
-| the panel | edits accumulate on a working copy of the base | a mixed field becomes uniform after any edit (section 2, row 4) |
+| the panel | edits of the box accumulate on a working copy of the base | a mixed field of the box becomes uniform after any such edit (section 2, row 4) |
 | the bar | each control emits one field, re-derived live | two quick edits compose instead of clobbering (`TOILE-UI-019`) |
 
-**The flags cover what a surface offers, not what the value holds.** `corner` and `shadow` are tracked by no
-flag, and the weight is folded to bold-or-not rather than compared. The write preserves those three: it
-merges the shown fields over each element, keeping the element's own corner radius, shadow and non-bold
-weight (`TOILE-UI-174`).
+**A restyle writes the box alone.** Each element takes the fill, the border, its thickness and the
+opacity. It keeps its corner radius, its shadow and the look of its text (`TOILE-UI-174`).
 
 **Steps, when either surface edits a field:**
 
@@ -192,8 +195,8 @@ current entry (`TOILE-UI-397`).
 
 | Surface | Holds |
 |---|---|
-| the side panel, shown on a non-empty selection | fill, border, thickness, opacity; a text block with colour, family, size and the four decorations; the four stacking actions and lock (`features/ambre-spec-toile-z-order.md`) |
-| the floating bar, above the selection | the four decorations, family, size, text colour and fill, then duplicate, delete, group, ungroup and lock |
+| the side panel, shown on a non-empty selection | fill, border, thickness, opacity; a text block with colour, family, size, the four decorations, the alignment, the place and the lists; the four stacking actions and lock (`features/ambre-spec-toile-z-order.md`) |
+| the floating bar, above the selection | fill and border, the entry of the text, then duplicate, the stacking, lock and delete (`CHROME-338`); over a text under edit, the controls of the text (`TOILE-UI-516`) |
 | the colour chooser, used by both | a swatch grid on the application palette, plus a custom hue and alpha picker |
 
 **Where the bar sits.** Anchored to the midpoint of the selection's top edge, in screen space, and recomputed
@@ -232,7 +235,5 @@ the menus, so the three can never offer different behaviour for the same name
 
 ## 6. NOT BUILT, AND NOT YET RULED
 
-* **Formatting is per element, never per range.** The text controls on both surfaces look like a text toolbar,
-  and they write the element's style. So a word inside a sentence cannot be emphasized (`TOILE-UI-065`).
 * **Nothing bounds a thickness or a shadow.** The panel accepts what the control offers, and no rule
   caps a border width or a shadow extent against the element it decorates.

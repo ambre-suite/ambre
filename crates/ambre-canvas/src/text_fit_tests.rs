@@ -59,7 +59,7 @@ fn a_fit_on_broken_copies_finds_the_size_a_fit_on_shaped_layouts_finds() {
             let look = Look::body(Px::<View>::new(start), Px::<View>::new(width));
             let room = Px::<View>::new(room);
             let (mut cache, mut cx) = (TextCache::new(), font_cx());
-            let fit = cache.fit_font_size(&mut cx, text, look, room, RANGE);
+            let fit = cache.fit_font_size(&mut cx, text, look, &|_| Vec::new(), room, RANGE);
             assert_eq!(
                 fit,
                 shaped_fit(text, look, room),
@@ -78,7 +78,7 @@ fn a_fit_shapes_the_start_and_the_size_it_picks_and_a_second_fit_nothing() {
     let (mut cache, mut cx) = (TextCache::new(), font_cx());
     let look = Look::body(Px::<View>::new(48.0), Px::<View>::new(496.0));
     let room = Px::<View>::new(396.0);
-    let first = cache.fit_font_size(&mut cx, BODY, look, room, RANGE);
+    let first = cache.fit_font_size(&mut cx, BODY, look, &|_| Vec::new(), room, RANGE);
     assert!(
         first < look.font_size,
         "the body outgrows the box at the start"
@@ -93,7 +93,34 @@ fn a_fit_shapes_the_start_and_the_size_it_picks_and_a_second_fit_nothing() {
         "the size picked fits"
     );
     cache.reset_frame_stats();
-    let second = cache.fit_font_size(&mut cx, BODY, look, room, RANGE);
+    let second = cache.fit_font_size(&mut cx, BODY, look, &|_| Vec::new(), room, RANGE);
     assert_eq!(second, first, "the same size");
     assert_eq!(cache.frame_misses.get(), 0, "nothing shaped again");
+}
+
+/// `CANVAS-112`: a span that sets a size of its own keeps it while the text
+/// around it shrinks. The fit still finds a size that fits.
+#[test]
+fn a_run_with_its_own_size_keeps_it_through_a_fit() {
+    let mut cx = font_cx();
+    let mut cache = TextCache::new();
+    let look = Look::body(Px::<View>::new(40.0), Px::<View>::new(200.0));
+    let title = |_: Px<View>| {
+        vec![crate::SpanShape {
+            range: ambre_core::index::Span::<ambre_core::Byte>::from_usize_range(0..4),
+            size: Some(Px::new(3000)),
+            ..crate::SpanShape::default()
+        }]
+    };
+    let room = Px::<View>::new(150.0);
+    let size = cache.fit_font_size(&mut cx, BODY, look, &title, room, RANGE);
+    assert!(size < look.font_size, "the text shrinks");
+    let look = Look {
+        font_size: size,
+        ..look
+    };
+    let layout = cache.get_or_build_look(&mut cx, BODY, look, &title(size));
+    assert!(layout.height() <= room.get());
+    let first = layout.lines().next().and_then(|line| line.runs().next());
+    assert_eq!(first.map(|run| run.font_size()), Some(30.0));
 }

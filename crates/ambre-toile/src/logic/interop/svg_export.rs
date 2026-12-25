@@ -8,7 +8,7 @@
 //! same encoding the CRDT payload stores. Text maps to `<text>` with the size
 //! and the paint it was drawn with (`TOILE-IO-088`). A picture maps to an
 //! `<image>` carrying its pixels inline, so a reader outside Ambre resolves it
-//! (`TOILE-IO-087`).
+//! (`TOILE-IO-087`). A run set apart is a `<tspan>` of its look (`TOILE-IO-217`).
 //!
 //! A kind the serializer cannot express writes nothing and is named in the
 //! report the export returns (`TOILE-IO-025`). Dropping one in silence is a
@@ -22,7 +22,9 @@ use kurbo::Rect;
 
 use super::ExportElement;
 use crate::logic::document::values::{ElementKind, ShapeKind};
-use crate::message::{ToileConstruct, ToileReport};
+use crate::message::{
+    Body, ElementStyle, InkProperty, RunLook, ToileConstruct, ToileReport, escape, run_css,
+};
 use ambre_bus::interop::{Direction, FileFormat, Outcome};
 
 /// One SVG export: the document, and what it could not express
@@ -78,6 +80,9 @@ pub fn export_svg(elements: &[ExportElement]) -> SvgExport {
                 out.push_str("  ");
                 out.push_str(&frag);
                 out.push('\n');
+                if let Some(outcome) = text_outcome(el) {
+                    report.record(outcome.0, outcome.1);
+                }
             }
             None => report.record(kind_construct(el.kind), Outcome::Dropped),
         }
@@ -184,18 +189,42 @@ fn element_shape(el: &ExportElement) -> Option<String> {
             // back as it left rather than in the reader's default
             // (`TOILE-IO-088`). A size the style leaves automatic is the
             // default the board draws a free text at.
-            let body = xml_escape(el.text.as_deref().unwrap_or(""));
             let size = f64::from(el.style.font.size.or_default().to_px().get());
             let paint = SvgPaint {
                 attribute: PaintAttribute::Fill,
                 colour: el.style.text_color.unwrap_or(Rgba::from_bits(0x0000_00FF)),
             };
-            let attrs = format!(" font-size=\"{}\"{paint}", f(size));
-            Some(format!(
-                "<text x=\"{}\" y=\"{}\"{attrs}>{body}</text>",
+            let mut out = format!(
+                "<text x=\"{}\" y=\"{}\" font-size=\"{}\"{paint}",
                 f(r.x0),
-                f(r.y1)
-            ))
+                f(r.y1),
+                f(size)
+            );
+            let mut own = RunLook {
+                family: el.style.font.family.clone(),
+                ..el.style.font.switches()
+            };
+            // A switch a text leaves off is the default of every reader.
+            own.drop_same(&ElementStyle::default().font.switches());
+            end_tag(&own, &mut out);
+            let lines = el.text.as_ref().map(Body::lines).unwrap_or_default();
+            for (i, line) in lines.into_iter().enumerate() {
+                if i > 0 {
+                    out.push('\n');
+                }
+                for (letters, look) in line.pieces {
+                    if !look.is_plain() {
+                        out.push_str("<tspan");
+                        end_tag(look, &mut out);
+                    }
+                    escape(&mut out, letters);
+                    if !look.is_plain() {
+                        out.push_str("</tspan>");
+                    }
+                }
+            }
+            out.push_str("</text>");
+            Some(out)
         }
         ElementKind::Image => {
             // The pixels ride inline. A content address is Ambre's own name for
@@ -216,6 +245,29 @@ fn element_shape(el: &ExportElement) -> Option<String> {
         // SVG shape here. The caller names each one in the report.
         _ => None,
     }
+}
+
+/// What the file loses of the text of an element it writes. The label of a
+/// shape has no counterpart here. A text keeps the look of its runs, on lines
+/// that run from its left edge with no marker.
+fn text_outcome(el: &ExportElement) -> Option<(ToileConstruct, Outcome)> {
+    let body = el.text.as_ref().filter(|body| !body.text().is_empty())?;
+    if el.kind != ElementKind::Text {
+        return Some((ToileConstruct::Text, Outcome::Dropped));
+    }
+    let set = !body.has_no_paragraph_look() || el.style.align.is_some() || el.style.place.is_some();
+    set.then_some((ToileConstruct::TextFormatting, Outcome::Approximated))
+}
+
+/// Write the style of `look`, and end the tag it stands in.
+fn end_tag(look: &RunLook, out: &mut String) {
+    let css = run_css(look, InkProperty::Fill);
+    if !css.is_empty() {
+        out.push_str(" style=\"");
+        escape(out, &css);
+        out.push('"');
+    }
+    out.push('>');
 }
 
 /// The `fill`/`stroke`/`stroke-width` attribute string for a styled shape, in a
@@ -306,13 +358,6 @@ fn f(v: f64) -> String {
         }
     }
     if s == "-0" { "0".to_owned() } else { s }
-}
-
-/// Minimal XML text escaping for a text body.
-fn xml_escape(s: &str) -> String {
-    s.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
 }
 
 /// The unit tests of this module.

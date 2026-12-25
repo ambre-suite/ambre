@@ -1,0 +1,92 @@
+use super::*;
+use crate::message::ElementStyle;
+use crate::ui::style::Styled;
+use crate::ui::text_shown::TextShown;
+use ambre_core::{Bounded, FontWeight, OrderedStyle};
+
+fn model() -> StyleModel {
+    StyleModel {
+        text: Some(TextShown {
+            align: Reading::Uniform(TextAlign::Center),
+            place: Reading::Mixed,
+            list: Reading::Uniform(None),
+            letters: None,
+        }),
+        base: ElementStyle::default(),
+        mixed: Default::default(),
+        kind: Styled::Elements,
+        placement: None,
+        lone: None,
+        kinds: Vec::new(),
+        drawn_size: None,
+    }
+}
+
+const SWITCHES: [StaticKey<Properties>; 6] = [
+    panel::BOLD,
+    panel::ITALIC,
+    panel::UNDERLINE,
+    panel::STRIKETHROUGH,
+    panel::BULLETS,
+    panel::NUMBERS,
+];
+
+/// `TOILE-UI-514`: a press on a switch the text does not hold turns it on, and
+/// a second press gives back what was there.
+#[test]
+fn a_switch_turns_on_and_off() {
+    for id in SWITCHES {
+        let [change] = changes(id) else {
+            panic!("a switch writes one change: {id:?}")
+        };
+        let mut model = model();
+        assert_eq!(held(&model, change), Held::Nowhere, "{id:?}");
+        assert_eq!(press(&model, change), *change);
+        change.on_element(&mut model.base);
+        if let (TextEdit::List(kind), Some(text)) = (change, model.text.as_mut()) {
+            text.list = Reading::Uniform(*kind);
+        }
+        assert_eq!(held(&model, change), Held::All, "{id:?}");
+        assert_ne!(press(&model, change), *change, "{id:?}");
+    }
+}
+
+/// `TOILE-UI-514`: a press on a mixed switch turns it on for all.
+#[test]
+fn a_mixed_switch_turns_on() {
+    let mut model = model();
+    model.mixed.bold = Mix::Mixed;
+    model.base.font.weight = Bounded::<FontWeight>::BOLD;
+    let bold = TextEdit::Weight(Weight::Bold);
+    assert_eq!(held(&model, &bold), Held::Part);
+    assert_eq!(press(&model, &bold), bold);
+}
+
+/// A list of letters is a list of numbers for its button, and no bullet.
+#[test]
+fn a_list_of_any_number_style_holds_the_button_of_the_numbers() {
+    let mut model = model();
+    model.text.as_mut().expect("a text").list =
+        Reading::Uniform(Some(ListKind::Ordered(OrderedStyle::LowerAlpha)));
+    assert_eq!(held(&model, &changes(panel::NUMBERS)[0]), Held::All);
+    assert_eq!(held(&model, &changes(panel::BULLETS)[0]), Held::Nowhere);
+}
+
+/// `TOILE-UI-515`: each alignment has its seat, and a level waits for a list.
+#[test]
+fn a_seat_reads_its_alignment_and_a_level_waits_for_a_list() {
+    let mut model = model();
+    let seats: Vec<_> = changes(panel::ALIGN_TEXT)
+        .iter()
+        .map(|seat| held(&model, seat))
+        .collect();
+    let (on, off) = (Held::All, Held::Nowhere);
+    assert_eq!(seats, [off, on, off, off]);
+    let places = changes(panel::PLACE_TEXT);
+    assert!(places.iter().all(|seat| held(&model, seat) == Held::Part));
+
+    let level = &changes(panel::LEVEL_IN)[0];
+    assert_eq!(availability(&model, level), Availability::Disabled);
+    model.text.as_mut().expect("a text").list = Reading::Mixed;
+    assert_eq!(availability(&model, level), Availability::Enabled);
+}

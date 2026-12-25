@@ -96,6 +96,10 @@ pub fn convert(conversion: Conversion) -> Answer {
         Conversion::ReadHtml { html } => Ok(Converted::Pasted(prose::html_read::read(
             &html::read(&html),
         ))),
+        #[cfg(feature = "markup")]
+        Conversion::ReadHtmlBody { html } => Ok(Converted::Body(prose::body_read::read(
+            prose::html_read::read(&html::read(&html)),
+        ))),
         // The same walk as a paste, so an import and a paste of one page read
         // the same blocks. A file nested past the bound is refused, where a
         // paste reads as nothing.

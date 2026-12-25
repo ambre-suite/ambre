@@ -1,7 +1,7 @@
 //! The values a command carries: the initial content, the media references,
 //! the z-order targets, the find options and the text deltas.
 
-use super::WebAddress;
+use super::{Body, WebAddress};
 use ambre_core::id::{Document, Element, Id};
 use ambre_core::index::{Axis, Len, Pos};
 use ambre_core::{DocType, Validated};
@@ -21,7 +21,7 @@ pub enum InitContent {
         document_id: Id<Document>,
         doc_type: DocType,
     }, // nested Ambre document (`toile-embeds`)
-    Text(String),                 // initial plain body (sticky / text)
+    Text(Body),                   // initial body (sticky / text / shape)
 }
 
 impl fmt::Debug for InitContent {
@@ -39,10 +39,7 @@ impl fmt::Debug for InitContent {
                 .field("document_id", document_id)
                 .field("doc_type", doc_type)
                 .finish(),
-            Self::Text(text) => f
-                .debug_tuple("Text")
-                .field(&ambre_core::RedactedChars::of(text))
-                .finish(),
+            Self::Text(body) => f.debug_tuple("Text").field(body).finish(),
         }
     }
 }

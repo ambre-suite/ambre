@@ -120,7 +120,7 @@ proptest = { workspace = true }
 # through the engines linked in place, as the Logic thread's host build does
 # (`ambre_convert::Converter`). The PowerPoint import tests read a deck
 # through the office engine the same way.
-ambre-convert = { path = "../ambre-convert", features = ["pdf", "images", "boards", "office"] }
+ambre-convert = { path = "../ambre-convert", features = ["pdf", "images", "boards", "office", "markup"] }
 # Reads the characters back out of an exported file (`PDF-005`).
 pdf-extract = "0.12"
 # The lossless WebP encoder writes the fixture of the WebP tests at test time.

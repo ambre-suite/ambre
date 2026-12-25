@@ -50,12 +50,15 @@ engine. `TOILE-227` and `TOILE-228` are the halves those two hid. `TOILE-229`, `
 | `TOILE-326` | `INV` | A board at the version of this build MUST read that version after a remote import, whatever the import wrote into `meta.schema_version`. | this spec section 7; `TOILE-027`; `SCHEMA-006` | `ambre_toile::logic::document::schema::tests::a_rewritten_version_register_is_held_at_the_version_of_the_build` -- a delta that rewrites the register to 999, and a snapshot of the relay that holds it: each peer keeps the version, and its stored copy opens | none | verified |
 | `TOILE-029` | `INV` | A container under a fixed key MUST be created once, with its parent; it MUST NOT be created by the first peer that writes into it. | this spec section 5 | `ambre_toile::logic::convergence_tests::concurrent_notes_edits_converge` -- a frame's `notes`, seeded at frame birth so two concurrent first edits both survive; `ambre_toile::logic::convergence_tests::concurrent_first_decks_converge_on_one_list` -- the deck, where two peers writing a first slide order keep both slides | none | verified |
 | `TOILE-030` | `CONC` | The body of a sticky, a text or a shape MUST converge character by character; it MUST NOT be a register two authors race for whole. | this spec section 3; `features/ambre-spec-toile-text-editing.md section 3` | `ambre_toile::logic::convergence_tests::two_authors_typing_in_one_note_both_keep_their_words` -- two peers edit one sticky and one text body apart and both keep their words; `ambre_toile::logic::convergence_tests::two_authors_typing_a_shape_label_both_keep_their_words` -- the same on the label of a rectangle, an ellipse and a triangle; `ambre_toile::logic::convergence_tests::a_pasted_note_and_arrow_keep_their_text` -- a pasted body is a text too, so it merges the same way | none | verified |
+| `TOILE-327` | `CONC` | The look of a run and of a paragraph MUST be marks on the letters of the body, one mark key per field. Two peers who type and set looks in one text at once MUST converge, with every letter and every field kept. | this spec section 3; `TOILE-030` | `ambre_toile::logic::state::bodies::tests::two_peers_who_format_align_list_and_type_at_once_read_one_body` -- a run, a letter, an alignment and a list written apart on two boards; `ambre_toile::logic::document::body_marks::tests::a_body_reads_back_with_every_look_it_was_written_with`; `::two_peers_who_format_and_type_at_once_read_one_body`; `ambre_toile::logic::state::bodies::tests::letters_typed_where_bold_ones_went_stay_plain`; `ambre_toile::logic::document::body_marks::tests::two_peers_who_align_one_paragraph_and_list_it_keep_both`; proptest -- `ambre_toile::logic::body_merge::tests::a_change_of_one_side_alone_is_kept_whole`; `::a_letter_typed_anew_keeps_its_look` -- the merge of a close draws the bodies of both sides; `ambre_toile::logic::state::bodies::tests::two_looks_of_one_paragraph_set_at_once_leave_one_of_them`; `ambre_toile::logic::state::bodies::tests::a_paragraph_cut_or_joined_while_a_peer_formats_it_reads_the_same_on_both` -- a split, two joins and a first letter deleted | none | verified |
+| `TOILE-328` | `INV` | A look MUST sit on letters, so an empty last paragraph MUST read as one with no look. | this spec section 3; `TOILE-327` | `ambre_toile::logic::state::bodies::tests::an_empty_last_paragraph_keeps_no_look` -- the look of the paragraph with letters stays, and the empty one reads plain | none | verified |
+| `TOILE-329` | `INV` | A version 3 board MUST open with each body in one look and each style as it was. | this spec section 7; `SCHEMA-010` | `ambre_toile::logic::document::schema::tests::a_version_3_board_opens_with_plain_bodies` -- the body reads whole and plain, and takes a mark; `ambre_toile::message::tests::a_style_of_the_first_layout_reads_whole` -- a register of the older layout reads as the same style, with no alignment and no place | none | verified |
 * **Budget.** none: a format has no operation to budget. What loading a board costs is the remote
   change row of `ambre-spec-budgets.md section 1`, and leg 4 of `ambre-spec-budgets.md section 4`.
 * **Boundary.** none: the containers this table declares reach the relay as ciphertext alone
   (`ZK-001`), and the media entry holds a content hash, never the pixels
   (`features/ambre-spec-toile-media.md section 3`).
-* **Verification.** 12 `verified`. What holds is the table's shape: the container per subject, and
+* **Verification.** 15 `verified`. What holds is the table's shape: the container per subject, and
   the composite key re-read as its pair. The key set a build writes is held too, append-only, by a
   CI gate, and so is the id width (`TOILE-231`). A note body merges character by character
   (`TOILE-030`). What is loose is the move-invariance two paste tests never walk.
@@ -99,7 +102,7 @@ code uses.
 | `elements` | Map | `element_id` | one element map | the element entry | elements | built |
 | `elements/{id}` | Map | a field name, per the table below | per field | the field | elements | built |
 | `elements/{id}/children` | MovableList | position | `element_id` | list order, no LWW | frames, groups | built |
-| `elements/{id}/text` | Text | -- | the body of a note or a text element, or the label of a shape | none: char-CRDT | elements | built |
+| `elements/{id}/text` | Text | -- | the body of a note or a text element, or the label of a shape, with its looks as marks | none: char-CRDT | elements | built |
 | `elements/{id}/notes` | Text | -- | speaker notes | none: char-CRDT | presentation | built |
 | `connectors` | Map | `connector_id` | one connector map | the connector entry | connectors | built |
 | `connectors/{id}` | Map | a field name, per the table below | per field | the field | connectors | built |
@@ -143,6 +146,22 @@ lock and the style, and reads the box from the derived cache.
 | `doc_id`, `doc_type` | String | the nested document reference | `doc_embed` | built |
 | `autolayout` | Binary | `postcard(AutoLayout)`; absent means free positioning | `frame` | built |
 | `title`, `tags`, `assignee`, `due` | -- | the deferred card fields | `card` | design |
+
+**The marks of a body.** Each field of a look is a mark key of its own on `text`, so two fields set at
+once never race (`TOILE-327`). An absent mark reads as the style of the element. A value that no build
+writes sets nothing.
+
+| Mark | Type | Holds | At its end |
+|---|---|---|---|
+| `b`, `i`, `u`, `s` | `bool` | the weight, the slant, the underline, the strikethrough | a letter typed after it joins |
+| `fg` | `i64` | the ink, as `0xRRGGBBAA` | the same |
+| `fs` | `f64` | the size, in points | the same |
+| `ff` | String | the family | the same |
+| `al` | `i64` | the alignment of the paragraph | a letter typed before it joins |
+| `li` | `i64` | nine times the kind of the list, plus the level | the same |
+
+A paragraph mark covers the letters of its paragraph and the break that closes it. The last paragraph
+has no break, so with no letter it holds no mark (`TOILE-328`).
 
 **The connector map, field by field.**
 
@@ -246,7 +265,7 @@ Only where a schema decision needs a reason. 40 words each.
 |---|---|---|
 | Version | root `meta`, key `schema_version` (`u32`); absent means 0 | architecture section 2.D; `TOILE-027` |
 | Read | equal proceeds, older migrates, newer is refused whole (`SchemaError::DocumentTooNew`), read in a scratch document so a refusal writes nothing | architecture section 2.D; `ambre-spec-schema-version.md section 2` |
-| Migration | the registry lives in `ambre-toile` (`logic/document/schema.rs`), one row per bump; the foundation owns the protocol, never the semantics. Version 1 is the first layout. The row from 1 to 2 adds `meta.locale`, the board's language: an absent key reads as no locale, so the step stamps the register and rewrites nothing. `shapes_and_frame@v1-s1` is frozen in the commit that bumps. The row from 2 to 3 seeds an empty `text` on each rectangle, ellipse and triangle, in key order, so a label exists before anyone types (`TOILE-309`, `TOILE-029`); it writes no words. `shapes_and_frame@v1-s2` is frozen in the commit that bumps | architecture section 2.D; `SCHEMA-010` |
+| Migration | the registry lives in `ambre-toile` (`logic/document/schema.rs`), one row per bump; the foundation owns the protocol, never the semantics. Version 1 is the first layout. The row from 1 to 2 adds `meta.locale`, the board's language: an absent key reads as no locale, so the step stamps the register and rewrites nothing. `shapes_and_frame@v1-s1` is frozen in the commit that bumps. The row from 2 to 3 seeds an empty `text` on each rectangle, ellipse and triangle, in key order, so a label exists before anyone types (`TOILE-309`, `TOILE-029`); it writes no words. `shapes_and_frame@v1-s2` is frozen in the commit that bumps. The row from 3 to 4 stamps the register and rewrites nothing: a body with no mark is one run in the style of its element, and a style of the older layout reads with no alignment and no place (`TOILE-329`). A client at version 3 refuses the board whole. `shapes_and_frame@v1-s3` is frozen in the commit that bumps | architecture section 2.D; `SCHEMA-010` |
 | Bump | a key, a value type or the meaning of a value changes: `SCHEMA_VERSION` rises and one named fixture is frozen in the same commit | `SCHEMA-018`; `ambre-spec-schema-version.md` `SCHEMA-017`; `ambre-spec-fixtures.md section 2` |
 | Unknown field | `postcard` decodes a blob whole and tolerates none, so an `ElementStyle` written by a newer client falls back to `Default` -- no longer silently: the read raises one warning per import (`SCHEMA-003`) | architecture section 2.D |
 | Size, ids | an id is 25 bytes and a `layers` entry 27; a 50 000-element board is 1.3 MB of ids alone | this spec section 2; `TOILE-231` |

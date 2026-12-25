@@ -124,7 +124,7 @@ fn import_text_node(
         batch,
         ElementKind::Text,
         rect,
-        InitContent::Text(node.body.clone()),
+        InitContent::Text(node.body.clone().into()),
         None,
     ))))
 }

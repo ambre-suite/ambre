@@ -9,10 +9,11 @@ use ambre_draw::{
     Alignment, BoundingBox, Brush, FontContext, FontStyle, FontWeight, LayoutContext, PlainEditor,
     StyleProperty,
 };
-use parley::{AlignmentOptions, Cursor, Layout, Selection};
+use parley::{Cursor, Layout, Selection};
 
 use crate::registered_face;
-use crate::text_cache::{SpanShape, TextLength, break_indented, push_shape};
+use crate::text_cache::{TextLength, hundredths};
+use crate::text_shape::{ParagraphPlace, SpanShape, alignment, break_paragraphs, push_shape};
 
 /// The buffer laid out with the spans, and the text it was laid out from.
 pub(super) struct Styled {
@@ -315,6 +316,24 @@ impl TextEditor {
         held.then(|| Span::<Byte>::from_usize_range(selection.text_range()))
     }
 
+    /// The bytes of the buffer the composition covers, `None` while nothing
+    /// is composed. A host that states a look per letter shifts it past them.
+    pub fn composition(&self) -> Option<Span<Byte>> {
+        let compose = self.editor.raw_compose().clone()?;
+        Some(Span::<Byte>::from_usize_range(compose))
+    }
+
+    /// The buffer with the letters of the composition.
+    pub fn composed_text(&self) -> &str {
+        self.editor.raw_text()
+    }
+
+    /// Pin the slant of the letters no span covers. A host whose spans state
+    /// the slant of every run pins the upright one.
+    pub fn set_slant(&mut self, slant: ambre_core::Slant) {
+        self.style.italic = slant;
+    }
+
     /// The byte offset of the caret, or `None` while a selection or a
     /// composition holds. Font-free, and as of the last flush.
     pub fn caret(&self) -> Option<Pos<Byte>> {
@@ -524,7 +543,7 @@ impl TextEditor {
         for property in base {
             builder.push_default(property);
         }
-        let mut indents = Vec::new();
+        let mut places = Vec::new();
         for span in &self.spans {
             let shape = SpanShape {
                 range: span.range,
@@ -533,14 +552,19 @@ impl TextEditor {
                 family: span.family.clone(),
                 underline: span.underline,
                 strikethrough: span.strikethrough,
-                indent: Px::<crate::space::WholeParley>::ZERO,
+                size: span.size.map(|size| hundredths(size.zoomed(self.zoom))),
+                ..SpanShape::default()
             };
             let placed = push_shape(&mut builder, &text, &shape);
-            if placed && span.indent > Px::<Doc>::ZERO {
-                indents.push((shape.range, span.indent.zoomed(self.zoom).layout_units()));
-            }
             if let Some(color) = span.color.filter(|_| placed) {
                 builder.push(StyleProperty::Brush(Brush::Solid(color)), shape.range);
+            }
+            if placed || span.range.is_empty() {
+                places.push(ParagraphPlace {
+                    range: span.range,
+                    indent: span.indent.zoomed(self.zoom).layout_units(),
+                    align: span.align.map(alignment),
+                });
             }
         }
         if let Some(compose) = compose {
@@ -550,8 +574,8 @@ impl TextEditor {
             );
         }
         let mut layout = builder.build();
-        break_indented(&mut layout, &text, self.wrap_w.layout_units(), &indents);
-        layout.align(self.align, AlignmentOptions::default());
+        let width = self.wrap_w.layout_units();
+        break_paragraphs(&mut layout, &text, width, self.align, &places);
         self.styled = Some(Styled { text, layout });
     }
 

@@ -46,6 +46,8 @@ pub(crate) trait PipeHost {
     fn held_pastes(&mut self) -> &mut HeldPastes;
     /// Tell the user why a paste inserted nothing.
     fn refuse_paste(&mut self, refusal: PasteRefusal);
+    /// Hand the files of a paste to the active view (`UI-THREAD-092`).
+    fn paste_files(&mut self, files: Vec<web_sys::File>);
 }
 
 impl PipeHost for FrameHost {
@@ -84,6 +86,10 @@ impl PipeHost for FrameHost {
     fn refuse_paste(&mut self, refusal: PasteRefusal) {
         FrameHost::refuse_paste(self, refusal);
     }
+
+    fn paste_files(&mut self, files: Vec<web_sys::File>) {
+        FrameHost::paste_files(self, files);
+    }
 }
 
 /// Serve a Paste-button read the shell decoded. The token decides rung 2 as on
@@ -96,6 +102,17 @@ pub(crate) fn button_paste<H: PipeHost + ?Sized>(host: &mut H, paste: ClipboardP
         PasteSource::Foreign
     };
     host.paste_clipboard(paste.blob, source);
+}
+
+/// Write each half `blob` holds into the data of a copy event.
+fn write_blob(data: &web_sys::DataTransfer, blob: &ambre_bus::ClipboardBlob) {
+    let _ = data.set_data(ClipboardFormat::PlainText.mime(), &blob.text);
+    if let Some(html) = &blob.html {
+        let _ = data.set_data(ClipboardFormat::Html.mime(), html);
+    }
+    if let Some(ambre) = &blob.ambre {
+        let _ = data.set_data(ClipboardFormat::Ambre.mime(), &base64_encode(ambre));
+    }
 }
 
 /// Wire every listener the pipe needs. Keys are heard on `document`, so a
@@ -250,6 +267,14 @@ pub(crate) fn wire_pipe<H: PipeHost + 'static>(
                                 event.prevent_default();
                             }
                         }
+                        // An inline selection with its formatting. Everything is
+                        // here, so the event carries it whole.
+                        ambre_bus::CopyOutcome::Rich(blob) => {
+                            if let Some(data) = event.clipboard_data() {
+                                write_blob(&data, &blob);
+                                event.prevent_default();
+                            }
+                        }
                         // Authoritative copy: the full payload is built on the Logic
                         // thread and mirrored to the OS clipboard a frame later
                         // (`poll_clipboard` -> `async_write_clipboard`). Until
@@ -339,6 +364,16 @@ pub(crate) fn wire_pipe<H: PipeHost + 'static>(
                 }
                 let own_copy = !plain && (in_event || in_html);
                 let intake = host_c.borrow().paste_intake();
+                // A message composer attaches the files, on the path of a
+                // drop. A text beside them wins (`UI-THREAD-092`).
+                if intake == PasteIntake::TextOrFiles && !plain {
+                    let files = super::paste::pasted_files(&data, &text);
+                    if !files.is_empty() {
+                        event.prevent_default();
+                        host_c.borrow_mut().paste_files(files);
+                        return;
+                    }
+                }
                 // The mark of another token is the copy of another Ambre tab.
                 // Its private bytes sit under a `web ` type the event cannot
                 // see, so the asynchronous API reads them back

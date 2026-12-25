@@ -52,12 +52,14 @@ use crate::logic::command::{
     CommentAnchor, InitContent, Reaction, ReactionKind, TextDelta, ToileCommand, ToileEvent,
     ToileOutcome,
 };
+use crate::logic::document::body_marks::MarkKey;
 use crate::logic::document::schema::{MIGRATIONS, SCHEMA_VERSION};
 use crate::logic::document::values::{
     Anchor, ElementKind, ElementStyle, EndCaps, FontSpec, LinkTarget, NodeId, PathType, Shadow,
     ShapeKind, StrokePoint,
 };
 use crate::logic::interop::{ContentHash, MediaBlob};
+use crate::message::{Body, ListItem, ListKind, ParagraphLook, RunLook, TextEdit};
 
 use super::{
     BoardKey, ConfigKey, ConnectorKey, ElementKey, Fields, MediaKey, MessageKey, Root, ThreadKey,
@@ -192,8 +194,28 @@ fn walk(prefix: &str, container: &Container, schema_words: bool, shape: &mut Sha
         }),
         Container::List(list) => list.for_each(|child| shape.visit(&item, child)),
         Container::MovableList(list) => list.for_each(|child| shape.visit(&item, child)),
+        Container::Text(text) => {
+            for (key, value) in marks_of(text) {
+                let key = format!("@{key}");
+                shape.record(&format!("{prefix}/{key}"), &value);
+                shape.keys.insert(key);
+            }
+        }
         _ => {}
     }
+}
+
+/// The marks laid over a text, one entry per run and key. No value of the
+/// document shows them, so the shape and the readings ask the text itself.
+pub(super) fn marks_of(text: &loro::LoroText) -> Vec<(String, LoroValue)> {
+    text.to_delta()
+        .into_iter()
+        .filter_map(|piece| match piece {
+            loro::TextDelta::Insert { attributes, .. } => attributes,
+            _ => None,
+        })
+        .flatten()
+        .collect()
 }
 
 /// Walk a plain value the way [`walk`] walks a container. No register holds a
@@ -275,6 +297,8 @@ fn postcard_layouts() -> Vec<(String, String)> {
             blur: Px::<StoredBoard>::new(13.5),
         }),
         text_color: Some(Rgba::from_bits(0x0e0f_100d)),
+        align: Some(ambre_core::TextAlign::Justify),
+        place: Some(ambre_core::cell::CellVAlign::Bottom),
     };
     let layout = AutoLayout {
         direction: Direction::Vertical,
@@ -446,6 +470,8 @@ pub(super) fn schema_names() -> Vec<String> {
     found.extend(ThreadKey::ALL.iter().map(|n| n.as_str()));
     found.extend(MessageKey::ALL.iter().map(|n| n.as_str()));
     let mut found: Vec<String> = found.into_iter().map(str::to_owned).collect();
+    // A mark is no key of a map, so it carries a prefix of its own.
+    found.extend(MarkKey::ALL.iter().map(|n| format!("@{}", n.as_str())));
     found.sort();
     found.dedup();
     found
@@ -495,7 +521,7 @@ pub(super) fn board_of_every_key() -> ToileState {
         &mut st,
         ElementKind::Sticky,
         Point::new(40.0, 0.0),
-        InitContent::Text("note".to_owned()),
+        InitContent::Text("note".into()),
         None,
     );
     let frame = create(
@@ -544,16 +570,49 @@ pub(super) fn board_of_every_key() -> ToileState {
         None,
     );
 
+    // Version 4: a word that sets every look, in an item of a list, inside a
+    // text whose style names an alignment and a place.
+    let mut text = Body::from("hello");
+    let whole = ambre_core::char_len(text.text()).span();
+    text.restyle(whole, |look| {
+        *look = RunLook {
+            weight: Some(ambre_core::Weight::Bold),
+            slant: Some(ambre_core::Slant::Italic),
+            underline: Some(ambre_core::Underline::Underlined),
+            strike: Some(ambre_core::Strikethrough::Struck),
+            ink: Some(Rgba::from_bits(0x1122_33ff)),
+            size: ambre_core::FontSize::try_from(18.0).ok(),
+            family: Some(ambre_core::FontFamily::Mono),
+        };
+    });
+    text.realign(whole, |look| {
+        *look = ParagraphLook {
+            align: Some(ambre_core::TextAlign::Right),
+            list: Some(ListItem {
+                kind: ListKind::Ordered(ambre_core::OrderedStyle::LowerAlpha),
+                level: ambre_core::Bounded::new(1).expect("a level of a list"),
+            }),
+        };
+    });
+    for edit in [
+        TextEdit::Align(ambre_core::TextAlign::Center),
+        TextEdit::Place(ambre_core::cell::CellVAlign::Middle),
+    ] {
+        st.handle_command(ToileCommand::FormatText {
+            ids: vec![sticky.clone()],
+            edit,
+        });
+    }
     st.handle_command(ToileCommand::SetText {
         id: sticky.clone(),
-        base: "note".to_owned(),
-        text: "hello".to_owned(),
+        base: "note".into(),
+        text,
     });
     // A rectangle carries its label from version 3 on (`TOILE-309`).
     st.handle_command(ToileCommand::SetText {
         id: rect.clone(),
-        base: String::new(),
-        text: "Discovery".to_owned(),
+        base: String::new().into(),
+        text: "Discovery".into(),
     });
     st.handle_command(ToileCommand::RestyleElements {
         ids: vec![rect.clone()],
@@ -760,6 +819,27 @@ fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
             let _ = doc
                 .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
                 .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 2_i64);
+            doc.commit();
+            doc
+        }
+        // Version 3: a note with a word and no mark. The step to 4 rewrites
+        // nothing.
+        3 => {
+            let doc = LoroDoc::new();
+            doc.set_peer_id(1).expect("a fixed peer");
+            let em = Fields::<ElementKey>::new(
+                doc.get_map(Root::Elements.as_str())
+                    .insert_container("a", loro::LoroMap::new())
+                    .expect("an element map"),
+            );
+            em.insert(ElementKey::Type, "sticky").expect("a type");
+            let _ = em
+                .insert_container(ElementKey::Body, loro::LoroText::new())
+                .expect("a body")
+                .insert(0, "word");
+            let _ = doc
+                .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+                .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 3_i64);
             doc.commit();
             doc
         }

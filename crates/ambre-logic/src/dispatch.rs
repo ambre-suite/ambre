@@ -40,6 +40,21 @@ impl LogicState {
         for effect in self.murmure.runtime.take_outcome() {
             match effect {
                 Effect::Ui(event) => self.send_to_ui(event),
+                // A picture loses the place, the device and the dates its file
+                // holds before it is sealed (the Murmure attachments spec). A
+                // file that does not read as a picture leaves whole.
+                Effect::Sync(SyncCommand::Rest {
+                    id,
+                    cmd: RestCommand::UploadMedia { document_id, data },
+                }) => {
+                    use ambre_prose::logic::document::{picture, webp};
+                    let bare = picture::stripped(&data).ok();
+                    let data = bare.or_else(|| webp::stripped(&data)).unwrap_or(data);
+                    self.send_to_sync(SyncCommand::Rest {
+                        id,
+                        cmd: RestCommand::UploadMedia { document_id, data },
+                    });
+                }
                 Effect::Sync(command) => self.send_to_sync(command),
                 Effect::Store(document_id, write) => {
                     let write = match write {

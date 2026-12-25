@@ -16,7 +16,7 @@ use super::place::MeasuredBlock;
 use super::run::Flow;
 use crate::logic::document;
 use crate::logic::document::numbering::{ListDepth, ListItem};
-use crate::message::{ListMarker, ListStyle, OrderedStyle, TodoMark};
+use crate::message::{ListMarker, ListStyle, TodoMark};
 
 /// The width of one level of a list: the room of the marker, before the
 /// text.
@@ -175,7 +175,7 @@ fn marker_text(mark: ListMark, number: Ordinal<ListItem>) -> String {
         (ListStyle::Ordered(style), Some(marker)) => {
             let mut text = String::new();
             text.extend(marker.before);
-            text.push_str(&spelled(style, number));
+            text.push_str(&style.spell(number));
             text.extend(marker.after);
             text
         }
@@ -187,71 +187,11 @@ fn marker_text(mark: ListMark, number: Ordinal<ListItem>) -> String {
 /// number followed by a full stop, or a box.
 fn marker_plain(mark: ListMark, number: Ordinal<ListItem>) -> String {
     match mark.style {
-        ListStyle::Bullet => match mark.depth.get() % 3 {
-            0 => "\u{2022}",
-            1 => "\u{25e6}",
-            _ => "\u{25aa}",
-        }
-        .to_owned(),
-        ListStyle::Ordered(style) => format!("{}.", spelled(style, number)),
+        ListStyle::Bullet => ambre_core::bullet_at(mark.depth).to_string(),
+        ListStyle::Ordered(style) => format!("{}.", style.spell(number)),
         ListStyle::Todo(TodoMark::Open) => "\u{2610}".to_owned(),
         ListStyle::Todo(TodoMark::Done) => "\u{2611}".to_owned(),
     }
-}
-
-/// `number` in an ordered style.
-fn spelled(style: OrderedStyle, number: Ordinal<ListItem>) -> String {
-    match style {
-        OrderedStyle::Decimal => number.get().to_string(),
-        OrderedStyle::LowerAlpha => alpha(number),
-        OrderedStyle::UpperAlpha => alpha(number).to_uppercase(),
-        OrderedStyle::LowerRoman => roman(number),
-        OrderedStyle::UpperRoman => roman(number).to_uppercase(),
-    }
-}
-
-/// `a` to `z`, then `aa`, `ab`, as a spreadsheet names its columns.
-fn alpha(number: Ordinal<ListItem>) -> String {
-    let mut n = number.get();
-    let mut out = Vec::new();
-    while n > 0 {
-        n -= 1;
-        out.push(char::from(b'a' + u8::try_from(n % 26).unwrap_or(0)));
-        n /= 26;
-    }
-    out.iter().rev().collect()
-}
-
-/// A roman numeral, in lower case. Past 3999 the number is spelled in
-/// digits, as no numeral writes it.
-fn roman(number: Ordinal<ListItem>) -> String {
-    const NUMERALS: [(u32, &str); 13] = [
-        (1000, "m"),
-        (900, "cm"),
-        (500, "d"),
-        (400, "cd"),
-        (100, "c"),
-        (90, "xc"),
-        (50, "l"),
-        (40, "xl"),
-        (10, "x"),
-        (9, "ix"),
-        (5, "v"),
-        (4, "iv"),
-        (1, "i"),
-    ];
-    let mut n = number.get();
-    if n > 3999 {
-        return n.to_string();
-    }
-    let mut out = String::new();
-    for (value, numeral) in NUMERALS {
-        while n >= value {
-            out.push_str(numeral);
-            n -= value;
-        }
-    }
-    out
 }
 
 #[cfg(test)]

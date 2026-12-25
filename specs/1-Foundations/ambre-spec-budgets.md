@@ -1452,6 +1452,14 @@
 * **The generic code widens the WebGPU estimate.** The code that names those crates in a generic
   weighs 1 209 098 bytes with that half of `wgpu`. At the brotli ratio of Main, 0.269, the range
   reads about 289 KB to 325 KB of brotli.
+* **The walk of a Prose page is compiled once since 2026-12-25.** Its surface is a table of calls, so
+  the screen and the PDF recorder share one copy. An unstripped build of Main loses 6 438 bytes. The
+  native counts of `just instructions` rise by 0.02 % for a print slice and by 0.20 % for a slice
+  with a picture. A dense slice counts 0.05 % more, and the shaping of a paragraph 0.01 %. The PDF
+  keeps its bytes.
+* **The walk of a Trame sheet stays generic.** The same change made its paint count 3.80 % more, past
+  the 2 % the story allowed. The paint of a Toile board counts 0.14 % more through the table, and
+  keeps it.
 
 **The Main instance, per contribution.** Estimates, and why the lazy-loading rule above exists.
 
@@ -1557,6 +1565,7 @@
 | Toile selection ghosts, per peer and frame | 1 024 | `PRESENCE_MAX_GHOSTS` in `ambre-toile`. A peer sends the selection, and each frame draws one ghost per selected element it paints (`TOILE-320`) |
 | Prose pasted table | 10 000 cells | `PASTE_MAX_CELLS` in `ambre-prose-form`. Any page writes the HTML a paste reads, and a row of no cell still becomes a row as wide as the widest. The reader lays out no grid past it (`PROSE-163`), and Prose mints nothing past it (`PROSE-157`). A spreadsheet range of 100 rows by 100 columns fits |
 | Trame CSV export | 5 000 000 cells | `CSV_EXPORT_MAX_CELLS` in `ambre-trame`. A peer can append lines and write one far cell, and the export builds a string per position. A rectangle past it is refused (`TRAME-IO-107`) |
+| Murmure attached file, per file | 100 MB, in units of 1024 | `FILE_MAX` in `ambre-murmure`, the default of the relay for one media blob. The page checks the size the browser names before it reads a byte, so a larger file never enters its memory (`MURMURE-933`) |
 | Murmure attachments, read per message | 32 | `MESSAGE_MAX_ATTACHMENTS` in `ambre-murmure`. Each viewer fetches and decodes each picture of a row it shows, so the read keeps the first ones alone (`MURMURE-880`) |
 | Canvas path, tessellated | a screen box of 1 048 576 px a side; 65 536 elements | `PATH_MAX_EXTENT` and `PATH_MAX_ELEMENTS` in `ambre-canvas`. A peer can store a curve of any size, and `lyon` flattens the whole curve at the tolerance of the zoom. A path past either bound, or with a coordinate that is not finite, draws nothing (`CANVAS-108`) |
 | Canvas GPU buffer, one batch | 8 MiB | `BUFFER_MAX_BYTES` in `ambre-canvas`. A buffer doubles to fit its batch, and a peer sizes the paths of a board. A path mesh that would pass the bound is dropped, and a batch past it draws nothing that frame (`CANVAS-109`) |

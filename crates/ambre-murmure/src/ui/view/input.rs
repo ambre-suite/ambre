@@ -98,6 +98,7 @@ impl MurmureView {
             InputEvent::PointerMove { at } => {
                 self.hover = Some(on_screen(at));
                 self.point_at(Some(at));
+                self.bar_points(at);
                 if let Some(drag) = self.drag.as_mut() {
                     *drag = Drag::Moved;
                     self.selecting.drag = Some(at);

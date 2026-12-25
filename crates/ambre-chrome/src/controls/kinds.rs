@@ -27,6 +27,16 @@ impl ControlSize {
     }
 }
 
+ambre_core::define_flag! {
+    /// Whether the Tab key stops at a control.
+    pub enum TabStop {
+        /// It does.
+        Held,
+        /// It does not: a key reaches the command elsewhere.
+        Skipped,
+    }
+}
+
 /// How an [`IconButton`](crate::IconButton) draws its box.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum IconLook {

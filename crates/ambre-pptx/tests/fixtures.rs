@@ -9,7 +9,7 @@
     reason = "a test asserts by panicking (ARCH-028 holds outside the tests)"
 )]
 
-use ambre_core::{PrintLength, Pt, Rgba, Slant, Weight};
+use ambre_core::{ListKind, PrintLength, Pt, Rgba, Slant, Weight};
 use ambre_pptx::model::{Geometry, ImportedDeck, Item, PictureFormat, Shape, Site, SlideSize};
 use ambre_pptx::report::{DeckConstruct, DeckOutcome};
 
@@ -46,7 +46,7 @@ fn text_shape<'a>(items: &'a [Item], text: &str) -> &'a Shape {
                 if shape
                     .text
                     .as_ref()
-                    .is_some_and(|t| t.text.starts_with(text)) =>
+                    .is_some_and(|t| t.text.text().starts_with(text)) =>
             {
                 Some(shape)
             }
@@ -239,6 +239,32 @@ fn a_group_lands_ungrouped_with_its_members_in_place() {
     }
 }
 
+/// The bold line of a placeholder stays bold, and its two lines take the
+/// bullet the master sets.
+#[test]
+fn a_body_placeholder_keeps_its_bold_line_and_its_bullets() {
+    for file in FILES {
+        let deck = read(file).deck;
+        let text = text_shape(&deck.slides[1].items, "First point");
+        let body = &text.text.as_ref().expect("a text").text;
+        let bold: Vec<_> = body
+            .lines()
+            .iter()
+            .map(|line| {
+                line.pieces
+                    .iter()
+                    .any(|(_, look)| look.weight == Some(ambre_core::Weight::Bold))
+            })
+            .collect();
+        assert_eq!(bold, [false, true], "{file}");
+        assert!(
+            body.paragraphs()
+                .all(|(_, _, look)| look.list.is_some_and(|l| l.kind == ListKind::Bullet)),
+            "{file}: {body:?}"
+        );
+    }
+}
+
 /// What the deck cannot hold is named in the report: never dropped in
 /// silence.
 #[test]
@@ -255,7 +281,6 @@ fn what_the_deck_cannot_hold_is_named_in_the_report() {
     assert_eq!(count(DeckConstruct::Table, DeckOutcome::Approximated), 1);
     assert_eq!(count(DeckConstruct::Video, DeckOutcome::Approximated), 1);
     assert_eq!(count(DeckConstruct::Group, DeckOutcome::Approximated), 1);
-    assert_eq!(count(DeckConstruct::RichText, DeckOutcome::Approximated), 1);
     assert_eq!(
         count(DeckConstruct::PresetShape, DeckOutcome::Approximated),
         1
@@ -292,11 +317,11 @@ fn a_table_lands_as_its_cells_and_a_chart_as_its_values() {
         assert!(near(first.at.origin.x, 288.0), "{file}: {:?}", first.at);
         assert!(near(first.at.origin.y, 36.0), "{file}: {:?}", first.at);
         assert!(near(first.at.width, 108.0), "{file}: {:?}", first.at);
-        assert_eq!(first.text.as_ref().map(|t| t.text.as_str()), Some("A"));
+        assert_eq!(first.text.as_ref().map(|t| t.text.text()), Some("A"));
         // LibreOffice writes out the title PowerPoint derives from the one
         // series, so its text opens on that title.
         let chart = text_shape(items, "Units");
-        let values = chart.text.as_ref().map(|t| t.text.as_str());
+        let values = chart.text.as_ref().map(|t| t.text.text());
         assert!(
             values.is_some_and(|t| t.ends_with("Units: North 3, South 5")),
             "{file}: {values:?}"

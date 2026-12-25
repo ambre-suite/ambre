@@ -14,7 +14,9 @@ use loro::{Container, LoroText, LoroValue, ValueOrContainer};
 
 use crate::logic::command::{ClipBytes, ClipValue, InitContent, MediaRef};
 use crate::logic::connector::Connector;
+use crate::logic::document::body_marks;
 use crate::logic::interop::Limits;
+use crate::message::Body;
 use ambre_core::id::{self, Element, Id};
 
 use crate::logic::document::values::{
@@ -151,6 +153,13 @@ pub(super) fn write_clip_fields<'a, K: FieldKey>(
             }
             ClipValue::Str(s) => {
                 let _ = m.insert(k, s.as_str());
+            }
+            ClipValue::Body(body) => {
+                if let Some(ElementKey::Body) = ElementKey::parse(k.as_str())
+                    && let Ok(text) = m.insert_container(k, LoroText::new())
+                {
+                    fill_body(&text, body);
+                }
             }
             ClipValue::Bin(b) => {
                 let _ = m.insert(k, LoroValue::Binary(b.as_bytes().to_vec().into()));
@@ -500,9 +509,9 @@ pub(super) fn locked(em: &Fields<ElementKey>) -> bool {
 
 /// The body of a sticky or text element, read from its `LoroText`
 /// (`TOILE-030`). `None` when the map holds no body.
-pub(super) fn body_of(m: &Fields<ElementKey>) -> Option<String> {
+pub(super) fn body_of(m: &Fields<ElementKey>) -> Option<Body> {
     match m.get(ElementKey::Body) {
-        Some(ValueOrContainer::Container(Container::Text(t))) => Some(t.to_string()),
+        Some(ValueOrContainer::Container(Container::Text(t))) => Some(body_marks::read(&t)),
         _ => None,
     }
 }
@@ -514,6 +523,22 @@ pub(super) fn body_text_or_seed(m: &Fields<ElementKey>) -> Option<LoroText> {
         return Some(t);
     }
     m.insert_container(ElementKey::Body, LoroText::new()).ok()
+}
+
+/// Seed the body of a fresh element, its looks included. The text is seeded
+/// even when `body` is empty, so every peer types into the one container
+/// (`TOILE-030`).
+pub(super) fn seed_body(m: &Fields<ElementKey>, body: &Body) {
+    if let Ok(text) = m.insert_container(ElementKey::Body, LoroText::new()) {
+        fill_body(&text, body);
+    }
+}
+
+/// Put `body` in the empty `text`.
+fn fill_body(text: &LoroText, body: &Body) {
+    if !body.text().is_empty() && text.insert(0, body.text()).is_ok() {
+        let _ = body_marks::write(text, body);
+    }
 }
 
 /// A string field, `None` when the map lacks it or holds another kind there.

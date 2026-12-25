@@ -3,7 +3,7 @@
 use crate::message::{Attachment, TextStyle};
 use crate::message::{Murmure, UiEvent};
 use crate::ui::commands::{AskedAll, MessageTarget, PendingEdit};
-use crate::ui::composer::{BarPress, Composer};
+use crate::ui::composer::{BarPress, Composer, DraftOf};
 use crate::ui::drafts::DraftShelf;
 use crate::ui::list::{
     Conversations, ListOf, ListRow, MessageList, OnScreen, ReadMarks, RowKey, UnreadLine,
@@ -122,6 +122,10 @@ pub struct PageReads {
         reason = "a borrowed target spares a clone on each move of the pointer"
     )]
     pub show_target: Rc<dyn Fn(Option<&ambre_core::LinkUrl>)>,
+    /// Show the bar of a message of the region, or hide it.
+    pub show_row_bar: Rc<dyn Fn(Region, Option<super::RowBar>)>,
+    /// Whether the pointer is over the canvas of the region, or over the bar.
+    pub pointing: Rc<dyn Fn(Region) -> super::Pointing>,
     /// The drafts the device keeps, which every region reads before a paint
     /// and writes after it (`MURMURE-210`).
     pub drafts: DraftShelf,
@@ -131,10 +135,10 @@ pub struct PageReads {
     /// Take the emoji the picker picked for the composer. Given `true`, it
     /// takes a pick for the thread's composer alone (`MURMURE-139`).
     pub take_emoji: Rc<dyn Fn(Region) -> Option<ambre_bus::Emoji>>,
-    /// Take the files the member dropped on the channel's canvas, or picked
-    /// by the attach of the region's composer, since the last frame. The
-    /// composer of that region uploads them (`MURMURE-132`, `MURMURE-856`).
-    pub take_files: Rc<dyn Fn(Region) -> Vec<PickedFile>>,
+    /// Take the files the member dropped, pasted or picked in the region
+    /// since the last frame, each with the draft it goes to. The composer of
+    /// that region uploads them (`MURMURE-132`, `MURMURE-856`).
+    pub take_files: Rc<dyn Fn(Region) -> Vec<(DraftOf, PickedFile)>>,
     /// Take what a press on a control of the composer asked of the region:
     /// a mention or a send (`MURMURE-792`, `MURMURE-793`).
     pub take_bar: Rc<dyn Fn(Region) -> Option<BarPress>>,
@@ -316,6 +320,8 @@ pub struct MurmureView {
     /// The target of a link the page shows, under the pointer or a long
     /// press (`MURMURE-899`).
     pub(super) link_target: Option<ambre_core::LinkUrl>,
+    /// The bar of the message under the pointer, or of the focused one.
+    pub(super) bar: super::bar::BarFollow,
     /// When the finger that is down went down, for a long press.
     pub(super) touched_at: Option<Instant<PageLoad>>,
     /// Where the list rests.
@@ -474,6 +480,7 @@ impl MurmureView {
             hover: None,
             call_hover: None,
             link_target: None,
+            bar: super::bar::BarFollow::default(),
             touched_at: None,
             rest: Rest::Latest,
             pending: RestRow::Listed,
@@ -647,6 +654,7 @@ impl MurmureView {
         let Some((key, anchor_y)) = from else {
             return;
         };
+        self.bar_waits();
         self.rest = Rest::Row {
             key,
             anchor_y: anchor_y - step.y(),
@@ -702,6 +710,7 @@ impl MurmureView {
         self.selecting = Selecting::default();
         self.drag = None;
         self.kinetic.stop();
+        self.bar_leaves();
     }
 
     /// Keep where the paint left the list, and stop a motion that met an

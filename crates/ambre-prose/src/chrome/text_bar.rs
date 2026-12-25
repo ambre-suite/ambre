@@ -15,10 +15,10 @@
 // (`PROSE-UI-341`).
 // ============================================================================
 
+use ambre_chrome::keyboard::hide_keyboard;
 use ambre_chrome::{ActionButton, ActionFace, PhoneSheet, Pressed};
 use ambre_core::{Commands, CssClasses, StaticKey};
 use leptos::prelude::*;
-use leptos::wasm_bindgen::JsCast;
 
 use super::{ProseSignals, icon_of};
 use crate::message::{ListStyle, TriState};
@@ -32,19 +32,6 @@ const ICON_CLASSES: StaticKey<CssClasses> = StaticKey::new("ambre-action ambre-a
 /// The classes of `Aa`, which the stylesheet sets in the accent.
 const AA_CLASSES: StaticKey<CssClasses> =
     StaticKey::new("ambre-action ambre-action-icon ambre-prose-text-bar-aa");
-
-/// Take the focus off the element that holds it. The text pipe of the page
-/// holds it while the person types, so the system keyboard hides
-/// (`PROSE-UI-344`).
-fn hide_keyboard() {
-    let focused = web_sys::window()
-        .and_then(|w| w.document())
-        .and_then(|d| d.active_element())
-        .and_then(|el| el.dyn_into::<web_sys::HtmlElement>().ok());
-    if let Some(el) = focused {
-        let _ = el.blur();
-    }
-}
 
 /// The state a mark or the link of the bar shows for the selection: the
 /// reading of the Logic thread, off until it answers (`PROSE-UI-335`).
