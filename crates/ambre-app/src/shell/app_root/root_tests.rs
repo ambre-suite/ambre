@@ -107,6 +107,94 @@ async fn the_header_and_a_failed_open_name_the_expiry() {
     container.remove();
 }
 
+/// `CHROME-662`, `CHROME-668`: the page of a document in the trash shows a card in place of
+/// the content. An owner reads until when it can be restored, and restores it
+/// there. A member reads who deleted it, and an erased document offers nothing.
+#[wasm_bindgen_test]
+async fn the_page_of_a_deleted_document_shows_its_card() {
+    use ambre_bus::{RestEvent, TrashAct, TrashState, TrashStay};
+    let id = Id::<Document>::mint();
+    let now = js_sys::Date::now() as u64;
+    let home = crate::home::HomeState::new();
+    let status = RwSignal::new(ChromeStatus {
+        gone: Some(TrashState::InTrash),
+        ..ChromeStatus::default()
+    });
+    assert_eq!(status.get_untracked().label(), "In the trash");
+    let current = RwSignal::new(Some(id));
+    let (tx, rx) = ambre_bus::conduit::local::<LogicCommand>(ambre_core::Bounded::<
+        ambre_bus::conduit::ChannelSlots,
+    >::of::<16>());
+    let outbox = crate::outbox::ShellOutbox::new(tx);
+    let held = StoredValue::new_local(outbox.clone());
+    let container = document().create_element("div").unwrap();
+    document().body().unwrap().append_child(&container).unwrap();
+    let target: web_sys::HtmlElement = container.clone().dyn_into().unwrap();
+    let _mounted = mount_owned(target, move || trash_card(home, status, current, held));
+    let shown = |selector: &str| container.query_selector(selector).unwrap();
+    let list = |documents| {
+        let ask = crate::trash::Ask::Trash(TrashAct::List);
+        let _ = crate::home::send(home.trash, &outbox, ask);
+        let Some(LogicCommand::Rest { id, .. }) = rx.try_iter().last() else {
+            panic!("no listing asked");
+        };
+        crate::home::hear(
+            home,
+            Toasts::new(),
+            &outbox,
+            &UiEvent::Rest {
+                id: Some(id),
+                evt: RestEvent::TrashList { documents },
+            },
+        );
+    };
+    assert!(
+        shown(".ambre-gone-card").is_none(),
+        "the trash of the user is not read yet"
+    );
+    list(vec![ambre_bus::DocumentSummary {
+        document_id: id,
+        doc_type: DocType::Prose,
+        name: None,
+        role: ambre_core::Role::Owner,
+        owner: None,
+        updated_at: None,
+        member_count: ambre_core::Count::<ambre_core::Members>::ONE,
+        expires_at: Some(ambre_core::Instant::new(now + 86_400_000)),
+        trashed: Some(TrashStay {
+            at: ambre_core::Instant::new(now),
+            stored: None,
+        }),
+    }]);
+    leptos::task::tick().await;
+    let text = shown(".ambre-gone-card").unwrap().text_content().unwrap();
+    assert!(text.starts_with("This document is in your trash"), "{text}");
+    let restore = shown(".ambre-gone-card .ambre-btn-primary").unwrap();
+    restore.dyn_ref::<web_sys::HtmlElement>().unwrap().click();
+    assert!(rx.try_iter().any(|c| matches!(
+        c,
+        LogicCommand::Rest { cmd: RestCommand::Trash(TrashAct::Restore(back)), .. } if back == id
+    )));
+
+    list(Vec::new());
+    leptos::task::tick().await;
+    let text = shown(".ambre-gone-card").unwrap().text_content().unwrap();
+    assert!(
+        text.starts_with("The owner deleted this document"),
+        "{text}"
+    );
+    assert!(shown(".ambre-btn-primary").is_none());
+
+    status.update(|s| s.gone = Some(TrashState::Erased));
+    leptos::task::tick().await;
+    let text = shown(".ambre-gone-card").unwrap().text_content().unwrap();
+    assert!(text.starts_with("This document was deleted"), "{text}");
+    status.update(|s| s.gone = None);
+    leptos::task::tick().await;
+    assert!(shown(".ambre-gone-card").is_none());
+    container.remove();
+}
+
 /// A palette that lists the rows of the shell, mounted open, the sink of
 /// those rows, and what each row reaches (`CHROME-465` to `CHROME-469`).
 struct ShellPalette {
@@ -531,6 +619,7 @@ async fn the_header_links_home_and_names_the_open_document() {
             "ambre-menu-print",
             "ambre-menu-history",
             "ambre-menu-rename",
+            "ambre-menu-duplicate",
             "ambre-menu-search",
             "ambre-menu-shortcuts",
             "ambre-menu-help",
@@ -544,7 +633,7 @@ async fn the_header_links_home_and_names_the_open_document() {
     assert!(names[2].starts_with("Import..."), "{}", names[2]);
     assert_eq!(names[4], "Page setup...");
     assert!(names[5].starts_with("Print"), "{}", names[5]);
-    assert!(names[9].starts_with("Keyboard shortcuts"), "{}", names[9]);
+    assert!(names[10].starts_with("Keyboard shortcuts"), "{}", names[10]);
     assert!(
         entries
             .iter()
@@ -1105,6 +1194,7 @@ async fn the_header_ends_on_share_and_the_avatar_menu() {
                         theme_sig=theme_sig
                         toasts=Toasts::new()
                         chrome_status=RwSignal::new(ChromeStatus::default())
+                        trash=RwSignal::new(crate::trash::Trash::default())
                         current_doc=current_doc
                         share_open=share_open
                         about_open=RwSignal::new(ambre_chrome::Openness::Closed)
@@ -1434,6 +1524,7 @@ async fn mount_header(width: u32, name: Option<&str>) -> HeaderFrame {
                             theme_sig=RwSignal::new(ambre_canvas::Theme::Light)
                             toasts=Toasts::new()
                             chrome_status=RwSignal::new(ChromeStatus::default())
+                            trash=RwSignal::new(crate::trash::Trash::default())
                             current_doc=RwSignal::new(Some(document_id))
                             share_open=RwSignal::new(ambre_chrome::Openness::Closed)
                             about_open=RwSignal::new(ambre_chrome::Openness::Closed)
@@ -2187,6 +2278,7 @@ async fn a_murmure_header_names_murmure_and_goes_to_a_channel() {
                             theme_sig=RwSignal::new(ambre_canvas::Theme::Light)
                             toasts=Toasts::new()
                             chrome_status=RwSignal::new(ChromeStatus::default())
+                            trash=RwSignal::new(crate::trash::Trash::default())
                             current_doc=RwSignal::new(None)
                             share_open=RwSignal::new(ambre_chrome::Openness::Closed)
                             about_open=RwSignal::new(ambre_chrome::Openness::Closed)

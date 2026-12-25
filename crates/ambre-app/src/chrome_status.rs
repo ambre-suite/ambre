@@ -27,6 +27,9 @@ pub(super) struct ChromeStatus {
     /// Whether the storage cap holds a change of the open document
     /// (`CHROME-482`).
     pub(super) held: CapHold,
+    /// What the relay said of the open document: in the trash, or erased.
+    /// `None` while it opens and writes as usual (`CHROME-662`).
+    pub(super) gone: Option<ambre_bus::TrashState>,
 }
 
 /// Whether the storage cap holds a change of the open document.
@@ -85,6 +88,9 @@ impl ChromeStatus {
     /// document is hydrating the link state is irrelevant -- the user reads it as
     /// "still loading".
     pub(super) fn label(self) -> &'static str {
+        if self.gone == Some(ambre_bus::TrashState::InTrash) {
+            return ambre_chrome::commands::tr!("In the trash");
+        }
         match (self.hydrating, self.connected) {
             (Hydration::Hydrating, _) => ambre_chrome::commands::tr!("Syncing"),
             (Hydration::Idle, ambre_core::LinkState::Connected) => {
@@ -99,6 +105,9 @@ impl ChromeStatus {
     #[cfg(target_arch = "wasm32")]
     /// CSS modifier for the status dot colour (paired with `.dot` in styles.css).
     pub(super) fn dot_class(self) -> &'static str {
+        if self.gone.is_some() {
+            return "dot offline";
+        }
         match (self.hydrating, self.connected) {
             (Hydration::Hydrating, _) => "dot syncing",
             (Hydration::Idle, ambre_core::LinkState::Connected) => "dot",

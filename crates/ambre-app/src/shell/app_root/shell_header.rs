@@ -15,6 +15,8 @@ pub(super) fn ShellHeader(
     theme_sig: RwSignal<ambre_canvas::Theme>,
     toasts: Toasts,
     chrome_status: RwSignal<ChromeStatus>,
+    /// Where a copy asked from the Ambre menu waits for its answer.
+    trash: RwSignal<crate::trash::Trash>,
     current_doc: RwSignal<Option<Id<Document>>>,
     share_open: RwSignal<ambre_chrome::Openness>,
     about_open: RwSignal<ambre_chrome::Openness>,
@@ -100,8 +102,25 @@ pub(super) fn ShellHeader(
             }
         },
     );
+    // The copy opens nothing: the page stays, and a toast says when the copy
+    // is ready (`CHROME-663`, `CHROME-664`).
+    let duplicate = Callback::new(move |()| {
+        let Some(source) = current_doc.get_untracked() else {
+            return;
+        };
+        let name = docs.with_untracked(|list| {
+            let item = list.iter().find(|d| d.document_id == source);
+            crate::trash::copy_name(item.and_then(|d| d.name.as_ref()))
+        });
+        let ask = crate::trash::Ask::Copy {
+            source,
+            doc_type: booted.unwrap_or(DocType::Prose),
+            name,
+        };
+        let _ = to_logic.with_value(|outbox| crate::home::send(trash, outbox, ask));
+    });
     view! {
-        <HeaderTitle docs=docs current_doc=current_doc palette=palette table=table on_command=on_command about_open=about_open disabled=disabled app_name=app_name on_rename=Some(rename) toasts=Some(toasts) file_menu=booted.and_then(file_menu) booted=booted.unwrap_or(DocType::Prose) />
+        <HeaderTitle duplicate=Some((duplicate, chrome_status.into())) docs=docs current_doc=current_doc palette=palette table=table on_command=on_command about_open=about_open disabled=disabled app_name=app_name on_rename=Some(rename) toasts=Some(toasts) file_menu=booted.and_then(file_menu) booted=booted.unwrap_or(DocType::Prose) />
         // Murmure shows the sync state only when it is in trouble (`CHROME-397`).
         <SyncBadge
             status=chrome_status.into()
@@ -291,7 +310,7 @@ pub(super) fn expiry_chip(
 
 /// When the relay deletes the open document, as this device listed it, and
 /// the retention of the instance. `None` with no retention.
-fn listed_expiry(
+pub(super) fn listed_expiry(
     limits: Option<crate::shell::LimitsContext>,
     docs: RwSignal<Vec<crate::landing::DocItem>>,
     current_doc: RwSignal<Option<Id<Document>>>,
@@ -322,69 +341,6 @@ pub(super) fn sheet_lead() -> Signal<Option<String>> {
         let now = ambre_core::Instant::<ambre_core::UnixMs>::new(js_sys::Date::now() as u64);
         Some(crate::limits::expiry(at, now).sheet_lead(retention))
     })
-}
-
-/// The card of a document the relay no longer holds, in place of the
-/// loading screen (`CHROME-486`, `CHROME-487`). A document this device listed
-/// names its expiry and its date. A link it never listed names the retention
-/// among the causes.
-pub(super) fn gone_card(
-    docs: RwSignal<Vec<crate::landing::DocItem>>,
-    current_doc: RwSignal<Option<Id<Document>>>,
-) -> impl IntoView {
-    let limits = use_context::<crate::shell::LimitsContext>();
-    move || {
-        let context = limits?;
-        let id = current_doc
-            .get()
-            .filter(|id| context.gone.get() == Some(*id))?;
-        let retention = context.limits.with(|l| l.retention)?;
-        let listed = docs.with(|list| {
-            list.iter()
-                .find(|d| d.document_id == id)
-                .map(|d| (d.name.clone(), d.expires_at))
-        });
-        let (head, body) = match listed {
-            Some((name, at)) => (
-                ambre_chrome::commands::tr!("This document was deleted"),
-                view! {
-                    {crate::limits::rule_sentence(retention)}
-                    " "
-                    <b>{ambre_chrome::ComposedName::or_placeholder(name.as_ref()).into_view()}</b>
-                    {[
-                        ambre_chrome::commands::tr!(" expired on "),
-                        &at.map(|at| crate::limits::Date::of(at).long()).unwrap_or_default(),
-                        ".",
-                    ]
-                    .concat()}
-                }
-                .into_any(),
-            ),
-            None => (
-                ambre_chrome::commands::tr!("This document cannot be opened"),
-                [
-                    ambre_chrome::commands::tr!(
-                        "It does not exist, you have no access to it, or it expired: "
-                    ),
-                    &crate::limits::rule_clause(retention),
-                ]
-                .concat()
-                .into_any(),
-            ),
-        };
-        Some(view! {
-            <div class="ambre-doc-gone">
-                <div class="ambre-gone-card" role="alert">
-                    <h3>{head}</h3>
-                    <p>{body}</p>
-                    <a class="ambre-gone-home" href="/" rel="external">
-                        <Icon icon=icondata::LuHouse />
-                        {ambre_chrome::commands::tr!("Ambre home")}
-                    </a>
-                </div>
-            </div>
-        })
-    }
 }
 
 /// The space of the user in the avatar menu, between the address and
@@ -494,6 +450,9 @@ pub(crate) fn HeaderTitle(
     /// Where a refused name is told.
     #[prop(optional_no_strip)]
     toasts: Option<Toasts>,
+    /// Copies the open document, and the state that says whether it can.
+    #[prop(optional_no_strip)]
+    duplicate: Option<(Callback<()>, Signal<ChromeStatus>)>,
     /// The file entries of the booted application. With them the menu takes
     /// the entries of the shared chrome mockup (`CHROME-296`).
     #[prop(optional_no_strip)]
@@ -546,6 +505,7 @@ pub(crate) fn HeaderTitle(
                         about_open=about_open
                         shortcuts_open=shortcuts_open
                         go_home=go_home
+                        duplicate=duplicate
                         booted=booted
                     />
                 }

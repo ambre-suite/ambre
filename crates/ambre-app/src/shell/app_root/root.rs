@@ -6,6 +6,7 @@
 use super::super::super::*;
 use super::super::prose_status::ProseFigures;
 use super::super::share::{ShareInviteLink, ShareMembers};
+use super::gone::{gone_card, trash_card};
 use super::murmure_shell::MurmureShell;
 use super::phone::{PhoneSurfaces, phone_surfaces};
 #[cfg(test)]
@@ -13,7 +14,7 @@ use super::shell_header::HeaderTitle;
 #[cfg(test)]
 use super::shell_header::expiry_chip;
 use super::shell_header::shell_rows;
-use super::shell_header::{ShellHeader, gone_card, sheet_lead};
+use super::shell_header::{ShellHeader, sheet_lead};
 use super::shell_reach::{ShellReach, shell_row_sink, toggle_theme};
 use super::tables::{
     creation_bar, creation_bar_with, palette_command, palette_icon, palette_shell, palette_table,
@@ -605,6 +606,12 @@ pub(crate) fn AppRoot() -> impl IntoView {
         },
     };
     let landing_tx = to_logic.clone();
+    let card_tx = StoredValue::new_local(to_logic.clone());
+    // The toast of a copy opens it in place, once this router stands.
+    home.opener.set_value(Some(Callback::new({
+        let navigate = leptos_router::hooks::use_navigate();
+        move |(kind, id)| landing::open_document(&navigate, kind, id, booted)
+    })));
 
     // The context panel of a document page: one frame for Prose, Trame and
     // Toile, its view state kept on this device (`ambre-spec-shell.md`
@@ -797,6 +804,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                     theme_sig=theme_sig
                     toasts=toasts
                     chrome_status=chrome_status
+                    trash=home.trash
                     current_doc=current_doc
                     share_open=share_open
                     about_open=about_open
@@ -1343,6 +1351,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         </Show>
 
         {gone_card(docs, current_doc)}
+        {trash_card(home, chrome_status, current_doc, card_tx)}
 
         // Landing overlay, shown on `/` over the (frozen, hidden) canvas.
         <Show when=is_landing>

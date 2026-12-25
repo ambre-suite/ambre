@@ -135,6 +135,7 @@ impl RouteBinding {
                 // the landing route. The switchboard clears `hydrating` on the
                 // matching `DocumentReady`.
                 self.chrome_status.update(|s| {
+                    s.gone = None;
                     s.hydrating = if cur_doc.is_some() {
                         Hydration::Hydrating
                     } else {

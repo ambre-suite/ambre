@@ -21,11 +21,22 @@ ambre-app | src/home/screen.rs | crate::home::screen | no_match(query) | param |
 ambre-app | src/home/screen.rs | crate::home::screen | no_result(query) | param | RwSignal<String>	free-text	the search a person types into the launcher: free text with no rule
 ambre-app | src/home/screen.rs | crate::home::screen | open_file_label() | ret | &'static str	free-text	the label of the control that opens a file, which a person reads
 ambre-app | src/home/screen.rs | crate::home::screen | purpose() | ret | &'static str	free-text	the line that says what a kind makes, which a person reads
+ambre-app | src/home/trash.rs | crate::home::trash | Told::AtOnce.0 | field | &'static str	foreign-api	the ARIA role the DOM takes, a literal at each call
+ambre-app | src/home/trash.rs | crate::home::trash | button(class) | param | &'static str	foreign-api	a CSS class the DOM takes, which the stylesheet matches and no code compares
+ambre-app | src/home/trash.rs | crate::home::trash | button(words) | param | &'static str	free-text	a display label: the words of the trash or of a copy, which a person reads
+ambre-app | src/home/trash.rs | crate::home::trash | plain(class) | param | &'static str	foreign-api	a CSS class the DOM takes, which the stylesheet matches and no code compares
+ambre-app | src/home/trash.rs | crate::home::trash | plain(tag) | param | &'static str	foreign-api	the HTML tag the DOM creates, a literal at each call
+ambre-app | src/home/trash.rs | crate::home::trash | restore_words() | ret | &'static str	free-text	a display label: the words of the trash or of a copy, which a person reads
+ambre-app | src/home/trash.rs | crate::home::trash | told(class) | param | &'static str	foreign-api	a CSS class the DOM takes, which the stylesheet matches and no code compares
+ambre-app | src/home/trash.rs | crate::home::trash | told(tag) | param | &'static str	foreign-api	the HTML tag the DOM creates, a literal at each call
 ambre-app | src/home/row.rs | crate::home::row | rel_time() | ret | String	free-text	relative time label
 ambre-app | src/home/row.rs | crate::home::row | role_word() | ret | &'static str	free-text	the display label of a role, which a person reads and no code matches back
 ambre-app | src/home/row.rs | crate::home::row | row_details() | ret | String	free-text	the words an accessible name reads after a name, which a screen reader speaks
 ambre-app | src/home/row.rs | crate::home::row | row_details(owner) | param | Option<&str>	free-text	the display name of an owner, shown as the relay holds it in the clear
 ambre-app | src/home/row.rs | crate::home::row | sharing_view(owner) | param | Option<String>	free-text	the display name of an owner, shown as the relay holds it in the clear
+ambre-app | src/home/row.rs | crate::home::row | DoubtWords.action | field | &'static str	free-text	a display label: the words of the trash or of a copy, which a person reads
+ambre-app | src/home/row.rs | crate::home::row | DoubtWords.body | field | String	free-text	a display label: the words of the trash or of a copy, which a person reads
+ambre-app | src/home/row.rs | crate::home::row | DoubtWords.head | field | (&'static str,Option<ComposedName>,&'static str)	free-text	a display label: the words of the trash or of a copy, which a person reads
 ambre-app | src/home/rail.rs | crate::home::rail | space_path() | ret | String	generic	the path of a Murmure page, built by route::doc_path, the generic codec of a route
 ambre-app | src/host/cell.rs | crate::host::cell | Bound.listeners | field | Vec<Listener>	foreign-api	the DOM event name each closure was added under, which removeEventListener takes as &str
 ambre-app | src/host/cell.rs | crate::host::cell | Bound.restored | field | Rc<std::cell::Cell<bool>>	generic	flag cell
@@ -116,6 +127,7 @@ ambre-app | src/route.rs | crate::route | needs_reload() | ret | bool	generic	pr
 ambre-app | src/route.rs | crate::route | parse(path) | param | &str	generic	generic codec/parser/bytes API
 ambre-app | src/route.rs | crate::route | slug_to_type(slug) | param | &str	generic	generic codec/parser/bytes API
 ambre-app | src/route.rs | crate::route | type_slug() | ret | &'static str	generic	generic codec/parser/bytes API
+ambre-app | src/shell/app_root/gone.rs | crate::shell::app_root::gone | card_view(head) | param | &'static str	free-text	a display label: the words of the trash or of a copy, which a person reads
 ambre-app | src/shell/app_root/root.rs | crate::shell::app_root::root | follow_shell_nav(navigate) | param | &impl Fn(&str,leptos_router::NavigateOptions)	trait	leptos navigate signature
 ambre-app | src/shell/commands.rs | crate::shell::commands | CommandPath::key() | ret | bool	generic	predicate result
 ambre-app | src/shell/mount.rs | crate::shell::mount | ShellWiring.presenter_notes | field | RwSignal<String>	free-text	presenter notes text
@@ -5050,6 +5062,19 @@ ambre-app | src/shell/call_bar/controls.rs | crate::shell::call_bar::controls | 
 ambre-app | src/shell/call_bar/devices.rs | crate::shell::call_bar::devices | SliderOf::class() | ret | &'static str	newtype-inner	the CSS class of each slider kind, a fieldless enum's own spelling the stylesheet reads
 ambre-app | src/shell/call_bar/devices.rs | crate::shell::call_bar::devices | SliderOf::max() | ret | String	generic	the value text of the highest percent of a range input, which slider_of_volume or slider_of_gain spells
 ambre-app | src/tofu.rs | crate::tofu | TofuPrompt::unproven() | ret | bool	generic	predicate result
+ambre-app | src/trash.rs | crate::trash | Card::body() | ret | String	free-text	a display label: the words of the trash or of a copy, which a person reads
+ambre-app | src/trash.rs | crate::trash | Card::head() | ret | &'static str	free-text	a display label: the words of the trash or of a copy, which a person reads
+ambre-app | src/trash.rs | crate::trash | Follow::Copied.text | field | String	free-text	a display label: the words of the trash or of a copy, which a person reads
+ambre-app | src/trash.rs | crate::trash | Follow::Deleted.text | field | String	free-text	a display label: the words of the trash or of a copy, which a person reads
+ambre-app | src/trash.rs | crate::trash | Follow::NotCopied.0 | field | String	free-text	a display label: the words of the trash or of a copy, which a person reads
+ambre-app | src/trash.rs | crate::trash | Trash::awaits() | ret | bool	generic	predicate result: whether an event answers a request of the page
+ambre-app | src/trash.rs | crate::trash | copy_failure() | ret | String	free-text	a display label: the words of the trash or of a copy, which a person reads
+ambre-app | src/trash.rs | crate::trash | counted() | ret | String	free-text	a display label: the words of the trash or of a copy, which a person reads
+ambre-app | src/trash.rs | crate::trash | deleted_on() | ret | String	free-text	a display label: the words of the trash or of a copy, which a person reads
+ambre-app | src/trash.rs | crate::trash | deleted_words() | ret | String	free-text	a display label: the words of the trash or of a copy, which a person reads
+ambre-app | src/trash.rs | crate::trash | empty_words() | ret | String	free-text	a display label: the words of the trash or of a copy, which a person reads
+ambre-app | src/trash.rs | crate::trash | lead() | ret | String	free-text	a display label: the words of the trash or of a copy, which a person reads
+ambre-app | src/trash.rs | crate::trash | time_left() | ret | (String,Urgency)	free-text	a display label: the words of the trash or of a copy, which a person reads
 ambre-convert | src/engine/html.rs | crate::engine::html | read_bounded(html) | param | &str	free-text	the HTML an imported file holds
 ambre-convert | src/engine/prose/html_doc.rs | crate::engine::prose::html_doc | color(text) | param | &str	generic	a colour mark value of a pasted run, the input of its parse into an Rgba
 ambre-convert | src/engine/prose/html_read/walk.rs | crate::engine::prose::html_read::walk | Reader::note(tag) | param | &str	foreign-api	an element's local name as the tree builder spells it, matched against the allowlist and the losses
@@ -5400,6 +5425,13 @@ ambre-app | src/platform/browser.rs | crate::platform::browser | stored_word() |
 ambre-app | src/shell/panel.rs | crate::shell::panel | keep(word) | param | &str	local	the stored word of one panel setting, handed straight to the storage call; private
 ambre-app | src/shell/panel.rs | crate::shell::panel | read() | ret | Option<String>	local	the stored word of one panel setting, parsed by the caller at once; private
 ambre-app | src/gallery.rs | crate::gallery | GALLERY_PATH | const | &str	foreign-api	the path the location of the page holds, which the one pathname read compares
+ambre-app | src/home/menu.rs | crate::home::menu | Entry.class | field | &'static str	foreign-api	a CSS class the DOM takes, which the stylesheet matches and no code compares
+ambre-app | src/home/menu.rs | crate::home::menu | Entry.parts | field | bool	generic	yes/no fact: a separator stands over the entry
+ambre-app | src/home/menu.rs | crate::home::menu | Entry.waits | field | bool	generic	yes/no fact: the entry waits for the network
+ambre-app | src/home/menu.rs | crate::home::menu | Entry.words | field | &'static str	free-text	a display label: the words of the trash or of a copy, which a person reads
+ambre-app | src/home/menu.rs | crate::home::menu | LOSES | const | &str	foreign-api	a CSS class the DOM takes, which the stylesheet matches and no code compares
+ambre-app | src/home/menu.rs | crate::home::menu | menu_frame(notes) | param | Vec<&'static str>	free-text	a display label: the words of the trash or of a copy, which a person reads
+ambre-app | src/home/menu.rs | crate::home::menu | more_button(tabindex) | param | Option<&'static str>	foreign-api	the tabindex attribute the DOM takes, a literal at each call
 ambre-chrome | src/color.rs | crate::color | ColorPopover(title) | param | String	free-text	text, label or user content
 ambre-chrome | src/context_panel.rs | crate::context_panel | ContextPanel(title) | param | Signal<String>	free-text	the header a person reads, naming the selection
 ambre-chrome | src/context_panel.rs | crate::context_panel | DockSide::as_str() | ret | &'static str	newtype-inner	the enum's own word on data-side and in the store, which the stylesheet and from_stored read back

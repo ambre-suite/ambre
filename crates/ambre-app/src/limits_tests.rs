@@ -81,7 +81,10 @@ fn the_space_reads_used_cap_and_left() {
         cap: room.cap,
         stored: Count::<Octets>::new(201_000_000),
     };
-    assert_eq!(left_line(full), "Delete a document you own to free space.");
+    assert_eq!(
+        left_line(full),
+        "Delete a document you own, then empty the trash."
+    );
     assert_eq!(percent(full), 100);
     assert_eq!(size(Count::<Octets>::new(1)), "1\u{a0}KB");
     assert_eq!(size(Count::<Octets>::new(1_250_000_000)), "1.3\u{a0}GB");

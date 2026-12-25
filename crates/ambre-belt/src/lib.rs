@@ -88,3 +88,6 @@ mod trame;
 /// A Trame spreadsheet, edited end to end.
 #[cfg(test)]
 mod trame_grid;
+/// The trash and the copy of a document.
+#[cfg(test)]
+mod trash;

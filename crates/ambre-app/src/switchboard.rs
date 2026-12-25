@@ -18,6 +18,7 @@
 use std::cell::RefCell;
 use std::collections::{HashMap, VecDeque};
 
+use ambre_bus::TrashState;
 use ambre_bus::conduit::{Sender, TrySendError};
 use ambre_bus::sync_warning::SyncWarningCode;
 use ambre_bus::{
@@ -695,6 +696,39 @@ impl Switchboard {
                 }));
                 effects.push(Effect::Send(list_documents()));
             }
+            // The open met a document the relay does not hold: a failed open
+            // as any other (`CHROME-104`, `CHROME-486`).
+            UiEvent::DocumentTrash {
+                document_id,
+                state: TrashState::Erased,
+            } if shown.current == Some(*document_id)
+                && shown.status.hydrating == Hydration::Hydrating =>
+            {
+                let mut status = shown.status;
+                if let Some(notice) = status.open_failed(shown.current, *document_id) {
+                    effects.push(Effect::Status(status));
+                    effects.push(Effect::OpenFailed {
+                        document_id: *document_id,
+                        notice: Notice::new(ToastKind::Warning, notice),
+                    });
+                }
+            }
+            // The page of a document in the trash says so in place of the
+            // content, until a restore opens it again (`CHROME-662`).
+            UiEvent::DocumentTrash { document_id, state }
+                if shown.current == Some(*document_id) =>
+            {
+                let restored = *state == TrashState::Restored;
+                effects.push(Effect::Status(ChromeStatus {
+                    hydrating: if restored {
+                        Hydration::Hydrating
+                    } else {
+                        Hydration::Idle
+                    },
+                    gone: (!restored).then_some(*state),
+                    ..shown.status
+                }));
+            }
             // The open failed: lower the loading overlay and say why the
             // canvas stays empty (`CHROME-104`).
             UiEvent::DocumentOpenFailed { document_id, cause } => {
@@ -725,8 +759,14 @@ impl Switchboard {
             }
             // The relay tells a removed member alone. The open document takes
             // no more edits, so the page says so at once (`CHROME-655`).
+            // A document already in the trash was erased instead.
             UiEvent::MemberRevoked { document_id, .. } => {
-                if shown.current == Some(*document_id) {
+                if shown.current == Some(*document_id) && shown.status.gone.is_some() {
+                    effects.push(Effect::Status(ChromeStatus {
+                        gone: Some(TrashState::Erased),
+                        ..shown.status
+                    }));
+                } else if shown.current == Some(*document_id) {
                     effects.push(Effect::Notice(Notice::new(
                         ToastKind::Error,
                         ambre_chrome::commands::tr!(
@@ -1031,7 +1071,7 @@ impl Switchboard {
 }
 
 /// The request for the user's document list.
-fn list_documents() -> LogicCommand {
+pub(crate) fn list_documents() -> LogicCommand {
     LogicCommand::Rest {
         id: ambre_bus::next_request(),
         cmd: RestCommand::ListDocuments,

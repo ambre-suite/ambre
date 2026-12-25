@@ -690,6 +690,7 @@ pub fn main() {
         switchboard::Page::Document
     });
     let relay_tx = shell_outbox.clone();
+    let trash_tx = shell_outbox.clone();
     // The chrome of each document application, fed from each event.
     let chrome_mirror = chrome_mirror::ChromeMirror {
         store,
@@ -883,6 +884,9 @@ pub fn main() {
             if !avatar_painter.current(&ev) {
                 continue;
             }
+            // The trash and the copies answer first: a delete names its undo
+            // before the list reads again.
+            home::hear(home_state, toasts, &trash_tx, &ev);
             // The relay decides what a service event calls for, and this
             // closure applies each decision in order.
             let shown = switchboard::Shown {
