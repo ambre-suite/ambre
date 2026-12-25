@@ -80,6 +80,8 @@ pub fn page_reads(relay: MurmureRelay, pipe: TextInput, warn: Rc<dyn Fn(&str)>) 
         show_target: Rc::new(move |target: Option<&ambre_core::LinkUrl>| {
             relay.link_target.set(target.cloned())
         }),
+        show_row_bar: Rc::new(move |region, bar| relay.show_row_bar(region, bar)),
+        pointing: Rc::new(ambre_murmure::chrome::pointing),
         drafts: relay.drafts(),
         ask_emoji: Rc::new(move |region| relay.ask_emoji(region)),
         take_emoji: Rc::new(move |region| relay.take_emoji(region)),

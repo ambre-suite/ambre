@@ -13,6 +13,8 @@ pub(crate) fn MurmureShell(
     relay: MurmureRelay,
     /// Carries what the channel list asks of the Logic thread.
     send: Callback<ambre_murmure::message::LogicCommand>,
+    /// Runs a command of the table, as the menu of a message does.
+    on_command: Callback<StaticKey<Commands>>,
     /// The last invite into a space, whose link the toolbar shows
     /// (`SYNC-245`).
     invite_link: RwSignal<Option<InviteLink>>,
@@ -166,5 +168,6 @@ pub(crate) fn MurmureShell(
         <FollowBanner relay=relay cover=cover />
         <MentionPanel relay=relay />
         <MarkBarPanel relay=relay cover=cover />
+        <MessageBar relay=relay on_command=on_command />
     }
 }

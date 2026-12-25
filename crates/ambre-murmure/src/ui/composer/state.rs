@@ -268,6 +268,14 @@ impl DraftOf {
         }
     }
 
+    /// The region whose composer writes the draft.
+    pub fn region(self) -> crate::Region {
+        match self {
+            Self::Channel(_) => crate::Region::Channel,
+            Self::Thread(..) => crate::Region::Thread,
+        }
+    }
+
     /// The draft whose composer loads `edit`: its thread's for a reply.
     pub fn of_edit(edit: &PendingEdit) -> Self {
         match edit.at {
@@ -394,6 +402,9 @@ pub struct Composer {
     pub(super) composing: Composing,
     /// Enter asked to send this draft.
     pub(super) send: Option<DraftOf>,
+    /// The drafts Enter asked to send while a file of theirs uploads, each
+    /// with the text it held then (`MURMURE-930`).
+    pub(super) waiting: Vec<(DraftOf, String)>,
     /// Whether a key changed a draft since the view last asked.
     pub(super) typed: Typing,
     /// Whether a press in the field holds a drag.
@@ -504,7 +515,30 @@ impl Composer {
     /// The send control was pressed: the next paint sends the draft `of`, as
     /// Enter does, so an empty one sends nothing (`MURMURE-793`).
     pub fn ask_send(&mut self, of: DraftOf) {
+        // A draft of files alone has no editor yet, and sends all the same.
+        if self.has_files(of) {
+            self.opened(of);
+        }
         self.send = Some(of);
+    }
+
+    /// A file of the draft `of` failed: the send that waited for it does not
+    /// leave (`MURMURE-133`).
+    pub(crate) fn stop_waiting(&mut self, of: DraftOf) {
+        if let Some(at) = self.waiting.iter().position(|(waits, _)| *waits == of) {
+            self.waiting.swap_remove(at);
+        }
+    }
+
+    /// The draft whose send waited and leaves now that its last file landed,
+    /// unless its author changed it meanwhile (`MURMURE-930`).
+    pub(super) fn resumed(&mut self) -> Option<DraftOf> {
+        let landed = self
+            .waiting
+            .iter()
+            .position(|(of, _)| !self.uploads.busy(*of))?;
+        let (of, text) = self.waiting.swap_remove(landed);
+        (!self.editing(of) && self.draft(of).as_ref() == Some(&text)).then_some(of)
     }
 
     /// Whether the keys reach the composer.
@@ -610,6 +644,12 @@ impl Composer {
     /// The editor of the draft `of`, opened empty on first use.
     pub(super) fn editor(&mut self, of: DraftOf) -> &mut TextEditor {
         self.focus = Focus::Composer;
+        self.opened(of)
+    }
+
+    /// The editor of the draft `of`, opened empty on first use. The keys stay
+    /// where they are.
+    fn opened(&mut self, of: DraftOf) -> &mut TextEditor {
         self.drafts
             .entry(of)
             .or_insert_with(|| TextEditor::new("", body_style(Color::BLACK)))

@@ -13,10 +13,9 @@
 use ambre_core::Count;
 use ambre_core::index::{Pos, Span};
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::rc::Rc;
 
-use crate::message::{Mention, MentionTarget, MessageDraft, StyleMark, TextStyle};
+use crate::message::{Attachment, Mention, MentionTarget, MessageDraft, StyleMark, TextStyle};
 use ambre_bus::DraftKey;
 use ambre_core::id::{Channel, Id, Message, User};
 use ambre_core::{Char, Opaque, OpaqueKind, OpaqueLength, SealedAtRest, Seq, SeqKind};
@@ -86,7 +85,9 @@ pub struct DraftShelf(Rc<RefCell<Shelf>>);
 struct Shelf {
     /// Whose drafts these are, once the session names them.
     user: Option<Id<User>>,
-    drafts: HashMap<DraftOf, MessageDraft>,
+    /// Each draft held, in no order. A user holds few, and a map of its own
+    /// costs Main more code than the walk costs time.
+    drafts: Vec<(DraftOf, Kept)>,
     /// Drafts written before the user was known, kept once they are.
     unsaved: Vec<DraftOf>,
     /// Every loss so far, in order. A composer drops what it holds of each
@@ -96,6 +97,13 @@ struct Shelf {
     /// put moves it not: the region that typed it already shows it.
     version: Seq<ShelfVersion>,
     sink: Option<DraftSink>,
+}
+
+/// What the shelf holds of a channel or a thread: a text, files, or both.
+#[derive(Default)]
+struct Kept {
+    draft: Option<MessageDraft>,
+    files: Vec<Attachment>,
 }
 
 /// Drafts the shelf deleted, which no composer may keep.
@@ -115,15 +123,40 @@ impl Shelf {
         }
     }
 
+    /// What the shelf holds of `of`.
+    fn held(&self, of: DraftOf) -> Option<&Kept> {
+        let (_, kept) = self.drafts.iter().find(|(held, _)| *held == of)?;
+        Some(kept)
+    }
+
+    /// Take what the shelf holds of `of` out of it.
+    fn remove(&mut self, of: DraftOf) -> Option<Kept> {
+        let at = self.drafts.iter().position(|(held, _)| *held == of)?;
+        Some(self.drafts.swap_remove(at).1)
+    }
+
     /// Hand the store the draft `of` as the shelf holds it now.
     fn save(&self, user: Id<User>, of: DraftOf) {
         let key = row_key(user, of);
-        match self.drafts.get(&of) {
-            Some(draft) => self.write(DraftWrite::Put {
+        self.write(match self.held(of) {
+            Some(kept) => DraftWrite::Put {
                 key,
-                row: encode(draft),
-            }),
-            None => self.write(DraftWrite::Delete { key }),
+                row: encode(kept),
+            },
+            None => DraftWrite::Delete { key },
+        });
+    }
+
+    /// Hold `kept` as the draft `of`, nothing when it is empty. Save it now,
+    /// or once the user is known.
+    fn keep(&mut self, of: DraftOf, kept: Kept) {
+        self.remove(of);
+        if kept.draft.is_some() || !kept.files.is_empty() {
+            self.drafts.push((of, kept));
+        }
+        match self.user {
+            Some(user) => self.save(user, of),
+            None => self.unsaved.push(of),
         }
     }
 }
@@ -141,8 +174,14 @@ impl DraftShelf {
         shelf.user = Some(user);
         shelf.version = shelf.version.next();
         for (key, row) in rows {
-            if let (Some(of), Some(draft)) = (parse_key(user, &key), decode(&row)) {
-                shelf.drafts.entry(of).or_insert(draft);
+            if let (Some(of), Some(mut stored)) = (parse_key(user, &key), decode(&row)) {
+                if let Some(typed) = shelf.remove(of) {
+                    stored.draft = typed.draft.or(stored.draft);
+                    if !typed.files.is_empty() {
+                        stored.files = typed.files;
+                    }
+                }
+                shelf.drafts.push((of, stored));
             }
         }
         for of in std::mem::take(&mut shelf.unsaved) {
@@ -152,31 +191,46 @@ impl DraftShelf {
 
     /// The draft the device keeps `of` a channel or a thread.
     pub fn get(&self, of: DraftOf) -> Option<MessageDraft> {
-        self.0.borrow().drafts.get(&of).cloned()
+        self.0.borrow().held(of)?.draft.clone()
     }
 
     /// Keep `draft` as the draft `of` a channel or a thread, or delete it
     /// with `None`. A draft the shelf already holds writes nothing.
     pub fn put(&self, of: DraftOf, draft: Option<MessageDraft>) {
         let mut shelf = self.0.borrow_mut();
-        if shelf.drafts.get(&of) == draft.as_ref() {
+        let kept = shelf.held(of);
+        if kept.and_then(|kept| kept.draft.as_ref()) == draft.as_ref() {
             return;
         }
-        match draft {
-            Some(draft) => shelf.drafts.insert(of, draft),
-            None => shelf.drafts.remove(&of),
-        };
-        match shelf.user {
-            Some(user) => shelf.save(user, of),
-            None => shelf.unsaved.push(of),
+        let files = kept.map_or_else(Vec::new, |kept| kept.files.clone());
+        shelf.keep(of, Kept { draft, files });
+    }
+
+    /// The uploaded files the device keeps with the draft `of`.
+    pub fn files(&self, of: DraftOf) -> Vec<Attachment> {
+        let shelf = self.0.borrow();
+        let kept = shelf.held(of);
+        kept.map_or_else(Vec::new, |kept| kept.files.clone())
+    }
+
+    /// Keep `files` with the draft `of` (`MURMURE-931`). Files the shelf
+    /// already holds write nothing.
+    pub fn put_files(&self, of: DraftOf, files: &[Attachment]) {
+        let mut shelf = self.0.borrow_mut();
+        let kept = shelf.held(of);
+        if kept.map_or(&[][..], |kept| &kept.files) == files {
+            return;
         }
+        let draft = kept.and_then(|kept| kept.draft.clone());
+        let files = files.to_vec();
+        shelf.keep(of, Kept { draft, files });
     }
 
     /// Delete the drafts of `channel` and of its threads: the user lost it
     /// (`MURMURE-215`). Another channel's stay (`MURMURE-217`).
     pub fn forget_channel(&self, channel: Id<Channel>) {
         let mut shelf = self.0.borrow_mut();
-        shelf.drafts.retain(|of, _| of.channel() != channel);
+        shelf.drafts.retain(|(of, _)| of.channel() != channel);
         shelf.unsaved.retain(|of| of.channel() != channel);
         shelf.losses.push(Loss::Channel(channel));
         shelf.version = shelf.version.next();
@@ -260,6 +314,38 @@ struct Row {
     text: String,
     mentions: Vec<RowMention>,
     styles: Vec<RowStyle>,
+    /// The files of the draft, each as [`file_line`] writes it. A row of an
+    /// older build holds none.
+    #[serde(default)]
+    files: Vec<String>,
+}
+
+/// An uploaded file as a row keeps it: its address, its size, its type and
+/// its name, one per line. The name comes last, since it may hold a line
+/// break. One text costs Main less code than a record of its own.
+fn file_line(file: &Attachment) -> String {
+    let Attachment {
+        media_ref,
+        name,
+        media_type,
+        size,
+    } = file;
+    format!(
+        "{media_ref}\n{}\n{}\n{name}",
+        size.get(),
+        media_type.as_str()
+    )
+}
+
+/// The file `line` keeps, `None` for a line [`file_line`] did not write.
+fn file_of(line: &str) -> Option<Attachment> {
+    let mut parts = line.splitn(4, '\n');
+    Some(Attachment {
+        media_ref: ambre_core::Validated::<ambre_bus::ContentHash>::parse(parts.next()?).ok()?,
+        size: Count::<ambre_bus::Octets>::new(parts.next()?.parse().ok()?),
+        media_type: ambre_bus::MediaType::new(parts.next()?.to_owned()),
+        name: parts.next()?.to_owned(),
+    })
 }
 
 /// A mention of a row: a member, or the channel with no member.
@@ -301,10 +387,11 @@ mod mark_name {
     }
 }
 
-/// The row that keeps `draft`.
-fn encode(draft: &MessageDraft) -> Opaque<DraftRows> {
+/// The row that keeps a draft and its files.
+fn encode(kept: &Kept) -> Opaque<DraftRows> {
+    let draft = kept.draft.as_ref();
     let mentions = draft
-        .mentions
+        .map_or(&[][..], |draft| &draft.mentions)
         .iter()
         .map(|mention| RowMention {
             user: match mention.target {
@@ -316,7 +403,7 @@ fn encode(draft: &MessageDraft) -> Opaque<DraftRows> {
         })
         .collect();
     let styles = draft
-        .styles
+        .map_or(&[][..], |draft| &draft.styles)
         .iter()
         .map(|mark| {
             let (style, link) = match &mark.style {
@@ -338,16 +425,18 @@ fn encode(draft: &MessageDraft) -> Opaque<DraftRows> {
         })
         .collect();
     let row = Row {
-        text: draft.text.clone(),
+        text: draft.map_or_else(String::new, |draft| draft.text.clone()),
         mentions,
         styles,
+        files: kept.files.iter().map(file_line).collect(),
     };
     Opaque::<DraftRows>::new(serde_json::to_string(&row).unwrap_or_default())
 }
 
-/// The draft `row` keeps, `None` for a row that does not parse. A style of a
-/// name this build does not know is dropped, and the text stays.
-fn decode(row: &Opaque<DraftRows>) -> Option<MessageDraft> {
+/// The draft `row` keeps and its files, `None` for a row that does not parse.
+/// A style of a name this build does not know is dropped, and the text stays.
+/// A row of files alone keeps no text.
+fn decode(row: &Opaque<DraftRows>) -> Option<Kept> {
     // The slice reader, not the `str` one. Main already links it for the
     // JSON update of a delta, so a second reader adds code and no check.
     let row: Row = serde_json::from_slice(row.as_str().as_bytes()).ok()?;
@@ -384,10 +473,13 @@ fn decode(row: &Opaque<DraftRows>) -> Option<MessageDraft> {
             })
         })
         .collect();
-    Some(MessageDraft {
-        text: row.text,
-        mentions,
-        styles,
+    Some(Kept {
+        draft: (!row.text.is_empty()).then_some(MessageDraft {
+            text: row.text,
+            mentions,
+            styles,
+        }),
+        files: row.files.iter().filter_map(|line| file_of(line)).collect(),
     })
 }
 

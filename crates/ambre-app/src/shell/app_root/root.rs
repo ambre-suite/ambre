@@ -842,6 +842,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
             <MurmureShell
                 relay=murmure_relay
                 send=send
+                on_command=on_command
                 invite_link=invite_link
                 cover=shell_cover
                 sidebar_open=sidebar_open

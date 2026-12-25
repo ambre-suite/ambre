@@ -44,6 +44,7 @@ or a page, and the walk is not told which.
 |---|---|---|---|---|---|---|
 | `CANVAS-029` | `POST` | One render walk MUST serve the screen and the page. | this spec section 2 | `ambre_toile::logic::interop::pdf_export::tests::the_page_and_the_screen_share_one_walk` -- one board walked onto both, the page's record the screen's inside the frame clip | none | verified |
 | `CANVAS-027` | `POST` | Every `push_clip` and `push_transform` MUST be matched by its pop before the surface is finished. | this spec section 2 | `ambre_pdf::tests::zero_area_clip_stays_balanced` -- the degenerate case, where an unbalanced push corrupts the rest of the page | none | verified |
+| `CANVAS-114` | `POST` | On the screen surface, an upright picture crossing the active clip MUST be drawn only inside it. | this spec section 2 | `ambre_canvas::render::trim::tests::a_picture_is_trimmed_to_the_clip` -- the quad and the part of the texture it samples are cut together, a picture past the clip draws nothing, and a turned one stays whole | none | verified |
 | `CANVAS-091` | `POST` | On the screen surface, a path crossing the active clip MUST be drawn only inside it. | this spec section 5 | not built | unbuilt -- lands with the `Clipped paths on the canvas` Story (`ambre-roadmap.md` E6). The walk rejects a path by its bounding box and draws a straddling path whole | unimplemented |
 | `CANVAS-092` | `POST` | On the screen surface, a path filled or stroked with a gradient brush MUST paint that gradient. | this spec section 5 | not built | unbuilt -- lands with the `Gradient brushes on the canvas` Story (`ambre-roadmap.md` E6). The screen surface honours a solid brush alone, so a gradient paints nothing | unimplemented |
 | `CANVAS-074` | `FRAME` | The walk an application shares between the screen and the page MUST take a view of the document and a region in document coordinates, and nothing else. | this spec section 2; `CANVAS-029` | ci-gate -- the rustc driver of `crates/ambre-primitives`, run by `just primitives` in the CI `lint` job, finds each file that implements `DocumentWalk`, and refuses an item it reaches whose declaring module its crate does not list in `WALK_REACH`, and a screen-state type above its tests. A re-export reaches the module that declares the item (`ambre_primitives::driver::rules::a_walk_that_reaches_screen_state_through_a_listed_re_export_is_refused`); proptest -- `ambre_prose::ui::paint::tests::the_screen_draws_the_walk_at_any_camera`, `ambre_trame::ui::renderer::tests::the_screen_draws_the_walk_at_any_camera` and `ambre_toile::logic::interop::pdf_export::tests::the_screen_draws_the_walk_at_any_camera` each vary the zoom, the scroll and the canvas, walk the same region onto a fresh surface with no camera, and find those calls unchanged inside the screen's. The density never reaches a walk, since `DrawSurface` exposes none (`CANVAS-056`); `ambre_canvas::render::surface::tests::a_zoomed_glyph_is_rasterized_at_its_screen_size` -- the back end rasterizes a run drawn in document units at the size it covers | none | verified |
@@ -55,7 +56,7 @@ or a page, and the walk is not told which.
 * **Boundary.** none: a surface writes to a texture or to a byte buffer, holds no key and opens no
   socket. A PDF leaves the machine only when the user sends it, and `ambre-spec-docfile.md` owns
   what a plaintext export owes them.
-* **Verification.** 12 `verified`, 6 `unimplemented`. The crate graph, the compiler and three source
+* **Verification.** 13 `verified`, 6 `unimplemented`. The crate graph, the compiler and three source
   gates hold most of it; a test walks a board onto the page and the screen. A walk reaches only its
   listed modules, and a property test per application finds it unchanged under any camera
   (`CANVAS-074`). A back end may read the screen to rasterize, a density for a tolerance: that
@@ -270,7 +271,7 @@ The user touches no drawing call. What they see of this document is that two des
 
 ## 5. NOT BUILT, AND NOT YET RULED
 
-* **A clip is a bounding-box reject, not a trim.** The walk drops a path whose transformed and
+* **A clip trims no path and no turned picture.** The walk drops a path whose transformed and
   stroke-padded box misses the active clip, and draws a path straddling the edge whole. Trimming
   arbitrary geometry on the CPU is not cheap the way an axis-aligned rectangle, line or glyph is.
   A GPU scissor for the axis-aligned case, or a stencil for the general one, lands with
