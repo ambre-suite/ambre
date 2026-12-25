@@ -41,7 +41,7 @@
 | `prose-undo` | Prose's half of the shared undo model (`ambre-spec-undo.md`): where the caret lands, and what one item is in running text. | implemented | 6 |  |
 | `prose-viewport` | A document is a centred column of pages the reader scrolls through and zooms. | implemented | 37 |  |
 | `prose-word-count` | How many words, characters, paragraphs and pages the document holds, refreshed as it is written. | implemented | 16 |  |
-| `prose-clipboard` | Copy, cut and paste. | partial | 47 |  |
+| `prose-clipboard` | Copy, cut and paste. | partial | 53 |  |
 | `prose-engine` | An author types a word and every collaborator reads it. | partial | 46 |  |
 | `prose-page-rendering` | What a page looks like on the canvas. | partial | 53 |  |
 | `prose-slash-command` | Type a slash at the start of an empty line and a short list appears: a heading, a list, a table, a page break. | partial | 21 |  |
@@ -49,4 +49,4 @@
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**33 features: 26 implemented, 6 partial, 1 design-only. 1369 contract rows, 0 loose.**
+**33 features: 26 implemented, 6 partial, 1 design-only. 1375 contract rows, 0 loose.**

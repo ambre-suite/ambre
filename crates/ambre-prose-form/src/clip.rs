@@ -7,10 +7,12 @@
 //! reads them back on a paste. Every mark is checked again on that paste, so a
 //! block proves nothing about the page or the copy that wrote it.
 
-use ambre_core::{Count, Octets, Validated};
+use ambre_core::id::{Document, Id};
+use ambre_core::{AltText, Caption, ContentHash, Count, Doc, MediaBytes, Octets, Payload, Px};
+use ambre_core::{Size, Validated};
 use serde::{Deserialize, Serialize};
 
-use crate::{CodeLang, HeadingLevel, MarkKey, OrderedStyle, TodoMark};
+use crate::{CodeLang, HeadingLevel, IrImageAlign, MarkKey, OrderedStyle, TodoMark};
 
 /// One block of a selection: its type and the runs of text it covered.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -31,6 +33,48 @@ pub enum ClipKind {
     /// A code block, `None` for a plain one. The payload spells it as the
     /// text the block stores, the empty text for a plain block.
     Code(#[serde(with = "stored_lang")] Option<Validated<CodeLang>>),
+    /// A picture. Its block holds no run.
+    Picture(Box<ClipPicture>),
+}
+
+/// A picture in a copy, or in a pasted page (`PROSE-UI-527`,
+/// `PROSE-UI-226`).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct ClipPicture {
+    /// The document whose key made the address.
+    pub document: Option<Id<Document>>,
+    /// The address in that document. A page names none.
+    pub address: Option<Validated<ContentHash>>,
+    pub alt: Validated<AltText>,
+    pub caption: Validated<Caption>,
+    /// The display size. A side the page does not state follows the file.
+    pub size: Size<Option<Px<Doc>>>,
+    pub align: IrImageAlign,
+    pub file: ClipFile,
+}
+
+impl ClipPicture {
+    /// The words that stand for the picture where none can land: its
+    /// caption, or its alternative text without one.
+    #[must_use]
+    pub fn words(&self) -> &str {
+        if self.caption.as_str().is_empty() {
+            self.alt.as_str()
+        } else {
+            self.caption.as_str()
+        }
+    }
+}
+
+/// The file of a picture on the clipboard.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub enum ClipFile {
+    /// The clipboard does not carry it.
+    #[default]
+    Missing,
+    /// It passes the bound of what a copy carries, so it is left out.
+    TooLarge,
+    Whole(Payload<MediaBytes>),
 }
 
 /// The code language as the payload spells it: the stored text, so the bytes

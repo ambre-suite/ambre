@@ -28,7 +28,9 @@ mod warnings;
 pub use warnings::Warnings;
 
 // The engine reaches the two halves through this module.
-pub(in crate::logic) use apply::{ImportAnnotations, ImportOp, ImportStyles, ImportWriter, Walk};
+pub(in crate::logic) use apply::{
+    ImportAnnotations, ImportOp, ImportStyles, ImportWriter, Walk, form_align, image_align,
+};
 
 // The form lives in its own crate, which the Office module links too.
 pub use ambre_prose_form::{

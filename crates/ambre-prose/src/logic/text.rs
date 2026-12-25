@@ -201,8 +201,11 @@ impl ProseState {
         // ancestor of either endpoint stays too, or the deletion would take the
         // head out of the tree with it.
         //
-        // Two further blocks stay. A block that carries no body was never
-        // emptied by a text deletion. A table the selection merely crossed is
+        // A picture between the endpoints goes too: the selection covers it
+        // whole (`PROSE-UI-530`).
+        //
+        // Two further blocks stay. Any other block that carries no body was
+        // never emptied by a text deletion. A table the selection merely crossed is
         // structure, and dropping it takes rows the reader never selected.
         // Nor does a block whose subtree reaches past the selection go, because
         // deleting it would take the blocks beyond the focus with it.
@@ -217,7 +220,10 @@ impl ProseState {
             .copied()
             .filter(|id| *id != head)
             .filter(|id| !document::is_ancestor_of(&tree, id, &head))
-            .filter(|id| document::block_type_of(&tree, id).is_some_and(BlockType::has_body))
+            .filter(|id| {
+                document::block_type_of(&tree, id)
+                    .is_some_and(|kind| kind.has_body() || kind == BlockType::Image)
+            })
             .filter(|id| {
                 !beyond
                     .iter()
