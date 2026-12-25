@@ -428,7 +428,8 @@ async fn a_copied_picture_pastes_on_another_board() {
 
 /// `TOILE-UI-521`, `TOILE-339`, `TOILE-330`: `Shift` adds a rectangle to the
 /// selected one, and the two drop into a frame. The frame then holds them, so
-/// a cut of the frame alone empties the board. One undo brings all back.
+/// a cut of the frame alone empties the board. One undo brings all back. The
+/// way back of each: a second `Shift` press, and a drop outside.
 #[tokio::test(flavor = "multi_thread")]
 #[cfg_attr(
     not(feature = "browser"),
@@ -446,10 +447,13 @@ async fn two_elements_dropped_in_a_frame_leave_with_it() {
         json!([{ "type": "key", "id": "keyboard",
                  "actions": [{ "type": way, "value": SHIFT }] }])
     };
-    page.browser.perform(shift("keyDown")).await;
-    click(&page, (550.0, 140.0)).await;
-    page.browser.perform(shift("keyUp")).await;
-    page.wait_announced("2 elements selected").await;
+    // The same press takes the rectangle out, then adds it again.
+    for selected in ["2 elements selected", "Rectangle", "2 elements selected"] {
+        page.browser.perform(shift("keyDown")).await;
+        click(&page, (550.0, 140.0)).await;
+        page.browser.perform(shift("keyUp")).await;
+        page.wait_announced(selected).await;
+    }
 
     // No control of the page makes a frame, so a Miro export brings one.
     let frame = br##"{"type":"cursor-list","limit":50,"size":1,"total":1,"data":[
@@ -482,6 +486,53 @@ async fn two_elements_dropped_in_a_frame_leave_with_it() {
     select_all_until(&page, "Nothing selected").await;
     chord(&page, &["\u{e009}"], "z").await;
     select_all_until(&page, "3 elements selected").await;
+
+    // A duplicate and a copy of the frame alone each bring the two along.
+    for key in ["d", "c"] {
+        deselect(&page).await;
+        click(&page, (130.0, 390.0)).await;
+        page.wait_announced("Frame, Slide").await;
+        chord(&page, &["\u{e009}"], key).await;
+        if key == "c" {
+            paste_until(&page, "6 elements selected").await;
+        }
+        select_all_until(&page, "6 elements selected").await;
+        chord(&page, &["\u{e009}"], "z").await;
+        select_all_until(&page, "3 elements selected").await;
+    }
+
+    // Dropped outside, the two leave the frame, and its cut leaves them.
+    deselect(&page).await;
+    click(&page, (250.0, 360.0)).await;
+    page.wait_announced("Rectangle").await;
+    page.browser.perform(shift("keyDown")).await;
+    click(&page, (250.0, 140.0)).await;
+    page.browser.perform(shift("keyUp")).await;
+    page.wait_announced("2 elements selected").await;
+    page.browser
+        .perform(json!([drag(at(250.0, 140.0), at(550.0, 140.0), 8)]))
+        .await;
+    deselect(&page).await;
+    click(&page, (130.0, 390.0)).await;
+    page.wait_announced("Frame, Slide").await;
+    chord(&page, &["\u{e009}"], "x").await;
+    select_all_until(&page, "2 elements selected").await;
+}
+
+/// Pastes until the board says `text` once all is selected. The page writes
+/// the clipboard after the copy, and a paste before that lands nothing.
+async fn paste_until(page: &Page, text: &str) {
+    let deadline = std::time::Instant::now() + STEP;
+    loop {
+        deselect(page).await;
+        chord(page, &["\u{e009}"], "v").await;
+        page.command("Select all").await;
+        tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+        if page.announced().await == text {
+            return;
+        }
+        assert!(std::time::Instant::now() < deadline, "no paste landed");
+    }
 }
 
 /// Whether the screen shows the picture of the test.
