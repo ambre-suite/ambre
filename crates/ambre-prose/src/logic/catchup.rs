@@ -247,8 +247,7 @@ impl ProseState {
                 sync.acked = sync.acked.next().next();
                 let [form, typed] = typeset.edits();
                 let (put, taken) = (sync.rebase(form), sync.rebase(typed));
-                sync.predicting = Prediction::Text(put.into_iter().chain(taken).collect());
-                match (put, taken) {
+                let predicted = match (put, taken) {
                     (Some(put), Some(taken))
                         if taken.delta == typed.delta
                             && put.at == taken.at + taken.delta.magnitude() =>
@@ -256,18 +255,22 @@ impl ProseState {
                         typeset.at = taken.at;
                         // As the document reports it: one run gone, and the
                         // other in its place.
-                        sync.predicting = Prediction::Text(vec![
+                        vec![
                             taken,
                             TextEdit {
                                 at: taken.at,
                                 ..put
                             },
-                        ]);
+                        ]
                     }
                     // Another edit reached the typed characters. Nothing is
                     // written, and the view takes its drawing back.
-                    _ => typeset.typed.clear(),
-                }
+                    (put, taken) => {
+                        typeset.typed.clear();
+                        [put, taken].into_iter().flatten().collect()
+                    }
+                };
+                sync.predicting = Prediction::Text(predicted);
                 ProseCommand::Typeset(typeset)
             }
             ProseCommand::SplitBlock { block_id, pos } => {

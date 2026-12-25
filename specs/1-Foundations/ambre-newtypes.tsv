@@ -62,7 +62,7 @@ ambre-primitives | src/unwraps.rs | crate::unwraps | SiteCount | usize	the gate 
 ambre-primitives | src/scope.rs | crate::scope | CrateName | String	the gate depends on no workspace crate: the package name of a member, the first field of every key, compared by the scope of a run
 ambre-prose | src/logic/document/containers.rs | crate::logic::document::containers | BodyKey | String	a container name, a tag and a tree id joined by a colon, built from the tree id alone
 ambre-prose | src/logic/ids.rs | crate::logic::ids | IdSequence | u64	the 62 bits of a pinned id, a sequence that ends rather than wraps, private to the fixture ids
-ambre-prose | src/logic/typography.rs | crate::logic::typography | Before | String	a builder: typing pushes characters to it, a form replaces its end, and its methods read what the next character follows
+ambre-prose | src/logic/typography.rs | crate::logic::typography | Before | &'a str	a borrowed text, which no family of core holds, each of them owning its String. Its methods read what the next character follows
 ambre-prose | src/message/paragraph.rs | crate::message::paragraph | LineSpacingMultiple | f32	a ratio that is finite and above zero. Bounded holds it with the least positive f32 as MIN, but a crate outside core names no float constant of Bounded, and SINGLE and ONE_AND_HALF are const
 ambre-prose | src/logic/document/xref.rs | crate::logic::document::xref | CrossRefMark | String	the hex of a cross-reference record, with no Debug since it spells a label of the document
 ambre-prose-form | src/kinds.rs | crate::kinds | MarkKey | String	an open key of the mark registry: any text a newer client wrote, which the registry rules on by its root

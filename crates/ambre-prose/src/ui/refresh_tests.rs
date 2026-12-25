@@ -847,7 +847,7 @@ writes! { ids;
         block_id: ids.first,
         at: Pos::ZERO,
         typed: "'".to_owned(),
-        form: "\u{2019}".to_owned(),
+        form: "\u{2019}",
     }),
     SetHeadingLevel => ProseCommand::SetHeadingLevel {
         block_id: ids.first, level: Some(HeadingLevel::H2),

@@ -523,7 +523,7 @@ fn a_form_and_a_concurrent_edit_converge() {
                 block_id: block,
                 at: Pos::<DocChar>::new(1),
                 typed: "'".to_owned(),
-                form: "\u{2019}".to_owned(),
+                form: "\u{2019}",
             }))
             .update
             .expect("a delta");

@@ -16,12 +16,12 @@ fn paragraph(text: &str) -> (ProseState, BlockId) {
     (state, block)
 }
 
-fn typeset(block: BlockId, at: u32, typed: &str, form: &str) -> ProseCommand {
+fn typeset(block: BlockId, at: u32, typed: &str, form: &'static str) -> ProseCommand {
     ProseCommand::Typeset(Typeset {
         block_id: block,
         at: Pos::new(at),
         typed: typed.to_owned(),
-        form: form.to_owned(),
+        form,
     })
 }
 

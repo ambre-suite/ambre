@@ -8,7 +8,7 @@ use crate::logic::layout::effective::EffectiveStyle;
 use crate::logic::layout::marked::{TextKind, kind_after, marked_text};
 use crate::logic::outcome::{ProseOutcome, tree_id};
 use crate::message::{DocChar, Typeset};
-use ambre_core::index::Span;
+use ambre_core::index::{Pos, Span};
 
 use super::ProseState;
 
@@ -26,16 +26,12 @@ impl ProseState {
             return ProseOutcome::nothing();
         };
         let span = typeset.span();
-        let held = body.slice(span.start.to_usize(), span.end.to_usize());
-        if span.is_empty()
-            || held.ok().as_deref() != Some(typeset.typed.as_str())
-            || self.kind_of(&id, span) == TextKind::Code
-        {
+        if span.is_empty() || !self.may_replace(&id, typeset) {
             return ProseOutcome::nothing();
         }
         if self.is_suggesting() {
             let proposed = self
-                .propose_insert(&id, span.end, &typeset.form)
+                .propose_insert(&id, span.end, typeset.form)
                 .and_then(|()| self.propose_delete((id, span.start), (id, span.end)));
             return match proposed {
                 Ok(()) => self.commit_with(Vec::new()),
@@ -44,10 +40,10 @@ impl ProseState {
         }
         let form = Span::<DocChar>::from_len(
             span.end,
-            ambre_core::char_len(&typeset.form).as_axis::<DocChar>(),
+            ambre_core::char_len(typeset.form).as_axis::<DocChar>(),
         );
         let written = body
-            .insert(form.start.to_usize(), &typeset.form)
+            .insert(form.start.to_usize(), typeset.form)
             .map_err(document::WriteError::from)
             .and_then(|()| suggest::strip_inherited(&body, form))
             .and_then(|()| {
@@ -60,18 +56,20 @@ impl ProseState {
         }
     }
 
-    /// The kind of the characters of `span`: their block, their named style or
-    /// a mark on the last of them says that they are code.
-    fn kind_of(&self, id: &TreeID, span: Span<DocChar>) -> TextKind {
+    /// Whether the text still holds the typed characters, outside code. Their
+    /// block, their named style or a mark on the last of them makes them code.
+    fn may_replace(&self, id: &TreeID, typeset: &Typeset) -> bool {
         let defaults = document::read_defaults(&self.doc, &self.roots);
         let tree = document::blocks(&self.doc);
         let style = EffectiveStyle::resolve(&defaults, &tree, id, ambre_core::Weight::Regular);
-        if style.text_kind == TextKind::Code {
-            return TextKind::Code;
-        }
         let (text, marks) = marked_text(&document::get_block_text(&self.doc, id), &defaults.styles);
-        let end = ambre_core::char_to_byte(&text, span.end.as_axis::<ambre_core::Char>());
-        kind_after(&marks, end)
+        let byte =
+            |at: Pos<DocChar>| ambre_core::char_to_byte(&text, at.as_axis::<ambre_core::Char>());
+        let span = typeset.span();
+        let (start, end) = (byte(span.start), byte(span.end));
+        style.text_kind == TextKind::Prose
+            && text.get(start.to_usize()..end.to_usize()) == Some(typeset.typed.as_str())
+            && kind_after(&marks, end) == TextKind::Prose
     }
 }
 

@@ -268,7 +268,7 @@ impl ProseUiState {
             match note {
                 Sent::Form(typeset) => {
                     let [put, taken] = typeset.edits();
-                    self.draw_ahead(put, Some(&typeset.form));
+                    self.draw_ahead(put, Some(typeset.form));
                     self.draw_ahead(taken, None);
                 }
                 Sent::Text(edit, text) => self.draw_ahead(edit, text.as_deref()),

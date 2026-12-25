@@ -17,7 +17,7 @@ pub struct Typeset {
     /// Where the typed characters start.
     pub at: Pos<DocChar>,
     pub typed: String,
-    pub form: String,
+    pub form: &'static str,
 }
 
 impl Typeset {
@@ -36,7 +36,7 @@ impl Typeset {
     #[must_use]
     pub fn edits(&self) -> [TextEdit; 2] {
         let span = self.span();
-        let form = ambre_core::char_len(&self.form).as_axis::<DocChar>();
+        let form = ambre_core::char_len(self.form).as_axis::<DocChar>();
         [
             TextEdit {
                 block_id: self.block_id,
@@ -58,7 +58,7 @@ impl fmt::Debug for Typeset {
             .field("block_id", &self.block_id)
             .field("at", &self.at)
             .field("typed", &RedactedChars::of(&self.typed))
-            .field("form", &RedactedChars::of(&self.form))
+            .field("form", &RedactedChars::of(self.form))
             .finish()
     }
 }

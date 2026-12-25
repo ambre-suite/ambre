@@ -36,7 +36,7 @@ impl ProseUiState {
             return self.type_into_menu(text, send);
         };
         let mut before = self.text_before(spot);
-        if self.kind_typed(spot, &before) == TextKind::Code {
+        if self.kind_typed(spot, Before::new(&before)) == TextKind::Code {
             return self.type_into_menu(text, send);
         }
         let mut consumed = Consumed::No;
@@ -45,7 +45,7 @@ impl ProseUiState {
             .chars()
             .filter(|&c| crate::logic::document::body_keeps(c))
         {
-            let form = Key::of(c).and_then(|key| forms.form(&before, key));
+            let form = Key::of(c).and_then(|key| forms.form(Before::new(&before), key));
             run.push(c);
             before.push(c);
             if let Some(form) = form {
@@ -67,8 +67,8 @@ impl ProseUiState {
         };
         let spot = (caret.block_id, caret.offset);
         let mut before = self.text_before(spot);
-        if let Some(form) = forms.at_break(&before)
-            && self.kind_typed(spot, &before) == TextKind::Prose
+        if let Some(form) = forms.at_break(Before::new(&before))
+            && self.kind_typed(spot, Before::new(&before)) == TextKind::Prose
         {
             self.put_form(spot, &mut before, form, send);
         }
@@ -78,19 +78,19 @@ impl ProseUiState {
     fn put_form(
         &mut self,
         (block, _): Spot,
-        before: &mut Before,
+        before: &mut String,
         form: Form,
         send: &mut dyn FnMut(ProseCommand) -> SendResult,
     ) {
         // The keys of a query belong to the menu. A caret elsewhere tells that
         // the channel dropped the typing.
         let caret = self.cursor.map(|caret| (caret.block_id, caret.offset));
-        if self.slash.is_some() || caret != Some((block, before.end())) {
+        if self.slash.is_some() || caret != Some((block, Before::new(before).end())) {
             return;
         }
         let typed = before.clone();
         if send(ProseCommand::Typeset(form.replace(block, before))).accepted() {
-            self.set_caret((block, before.end()));
+            self.set_caret((block, Before::new(before).end()));
             self.reveal_caret();
         } else {
             *before = typed;
@@ -99,19 +99,19 @@ impl ProseUiState {
 
     /// The text of a block the view shows before `spot`. A block a split just
     /// opened is in no layout: the draft holds all that was typed into it.
-    pub(super) fn text_before(&self, (block, at): Spot) -> Before {
+    pub(super) fn text_before(&self, (block, at): Spot) -> String {
         if at == Pos::ZERO {
-            return Before::new(String::new());
+            return String::new();
         }
         let shown = self
             .shown_text(block)
             .unwrap_or_else(|| self.draft.text_of(block, ""));
-        Before::new(shown.chars().take(at.to_usize()).collect())
+        shown.chars().take(at.to_usize()).collect()
     }
 
     /// The kind of the text typed after `before`. It is code in a code block,
     /// or after a character that carries the code mark (`PROSE-FEAT-467`).
-    fn kind_typed(&self, (block, _): Spot, before: &Before) -> TextKind {
+    fn kind_typed(&self, (block, _): Spot, before: Before<'_>) -> TextKind {
         let Some(run) = self.run_of(block) else {
             return TextKind::Prose;
         };

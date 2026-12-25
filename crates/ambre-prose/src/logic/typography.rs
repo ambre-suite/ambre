@@ -38,14 +38,15 @@ pub(crate) enum Key {
 }
 
 /// The text before the caret. It is the user's, so it has no `Debug`.
-#[derive(Clone, PartialEq, Eq)]
-pub(crate) struct Before(String);
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Before<'a>(&'a str);
 
-/// What replaces the end of a text: `text`, after what is `kept` of it.
-#[derive(Clone, PartialEq, Eq)]
+/// What replaces the end of a text: the characters of the form, from the byte
+/// where the text stops being kept.
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Form {
-    kept: Before,
-    text: String,
+    from: Pos<Byte>,
+    text: &'static str,
 }
 
 /// What the next character is typed after.
@@ -115,49 +116,42 @@ impl Typography {
     }
 
     /// The form of `key`, typed after `before`. `None` leaves it as typed.
-    pub(crate) fn form(self, before: &Before, key: Key) -> Option<Form> {
+    pub(crate) fn form(self, before: Before<'_>, key: Key) -> Option<Form> {
         match (key, self) {
             (Key::SingleQuote, _) => self.single(before),
             (Key::DoubleQuote, _) => self.double(before),
             (_, Self::English) => None,
             (Key::OpeningGuillemet, _) => Some(before.opening()),
             (Key::ClosingGuillemet, _) => before.closing(key),
-            (Key::Semicolon, _) => before
-                .narrowed()
-                .map(|word| word.then(format!("{NARROW};"))),
-            (Key::Exclamation, _) => before
-                .narrowed()
-                .map(|word| word.then(format!("{NARROW}!"))),
-            (Key::Question, _) => before
-                .narrowed()
-                .map(|word| word.then(format!("{NARROW}?"))),
+            (Key::Semicolon, _) => before.narrowed().map(|word| word.then("\u{202f};")),
+            (Key::Exclamation, _) => before.narrowed().map(|word| word.then("\u{202f}!")),
+            (Key::Question, _) => before.narrowed().map(|word| word.then("\u{202f}?")),
             // Without a space before it, a colon waits for what follows: it
             // may open an address or stand in a time.
             (Key::Colon, _) => {
                 let word = before.unspaced();
                 let after = !matches!(word.left(), Left::Start | Left::Space | Left::NoBreakSpace);
-                (after && word != *before).then(|| word.then(format!("{WIDE}:")))
+                (after && word != before).then(|| word.then("\u{a0}:"))
             }
             // The quote brought its space already.
             (Key::Space | Key::NoBreakSpace, _) if before.0.ends_with("\u{ab}\u{a0}") => {
-                before.without_last().map(|kept| kept.then(WIDE.into()))
+                before.without_last().map(|kept| kept.then("\u{a0}"))
             }
-            (Key::Space, _) => before
-                .before_colon()
-                .map(|kept| kept.then(format!("{WIDE}: "))),
+            (Key::Space, _) => before.before_colon().map(|kept| kept.then("\u{a0}: ")),
             (Key::NoBreakSpace, _) => None,
         }
     }
 
     /// The form of a colon at the end of `before`, once the paragraph ends.
-    pub(crate) fn at_break(self, before: &Before) -> Option<Form> {
+    pub(crate) fn at_break(self, before: Before<'_>) -> Option<Form> {
         let kept = before.before_colon().filter(|_| self == Self::French)?;
-        Some(kept.then(format!("{WIDE}:")))
+        Some(kept.then("\u{a0}:"))
     }
 
     /// An apostrophe, or a single quote of an English text.
-    fn single(self, before: &Before) -> Option<Form> {
-        let open = before.0.rfind('\u{2018}') > before.0.rfind('\u{2019}');
+    fn single(self, before: Before<'_>) -> Option<Form> {
+        let mut quotes = before.0.chars().rev();
+        let open = quotes.find(|c| matches!(c, '\u{2018}' | '\u{2019}')) == Some('\u{2018}');
         let form = match before.left() {
             Left::Address => return None,
             // Feet and minutes.
@@ -174,10 +168,10 @@ impl Typography {
             }
             _ => "\u{2019}",
         };
-        Some(before.clone().then(form.to_owned()))
+        Some(before.then(form))
     }
 
-    fn double(self, before: &Before) -> Option<Form> {
+    fn double(self, before: Before<'_>) -> Option<Form> {
         let open = before.open_quote();
         let english = self == Self::English;
         let opens = match before.left() {
@@ -190,73 +184,68 @@ impl Typography {
             _ => false,
         };
         match (opens, english) {
-            (true, true) => Some(before.clone().then("\u{201c}".to_owned())),
+            (true, true) => Some(before.then("\u{201c}")),
             (true, false) => Some(before.opening()),
             // A straight quote closes a straight one.
             (false, _) if open == OpenQuote::Straight => None,
-            (false, true) => Some(before.clone().then("\u{201d}".to_owned())),
+            (false, true) => Some(before.then("\u{201d}")),
             (false, false) => before.closing(Key::DoubleQuote),
         }
     }
 }
 
-impl Before {
-    pub(crate) const fn new(text: String) -> Self {
+impl<'a> Before<'a> {
+    pub(crate) const fn new(text: &'a str) -> Self {
         Self(text)
     }
 
-    pub(crate) fn as_str(&self) -> &str {
-        &self.0
-    }
-
-    /// Add the character the writer typed.
-    pub(crate) fn push(&mut self, c: char) {
-        self.0.push(c);
-    }
-
     /// Where the text ends, in the body of its block.
-    pub(crate) fn end(&self) -> Pos<DocChar> {
-        let len: Len<DocChar> = ambre_core::char_len(&self.0).as_axis();
+    pub(crate) fn end(self) -> Pos<DocChar> {
+        let len: Len<DocChar> = ambre_core::char_len(self.0).as_axis();
         len.as_end()
     }
 
     /// Where the text ends, in bytes.
-    pub(crate) fn end_byte(&self) -> Pos<Byte> {
+    pub(crate) fn end_byte(self) -> Pos<Byte> {
         Pos::from_usize(self.0.len())
     }
 
     /// The form that puts `text` after this one.
-    fn then(self, text: String) -> Form {
-        Form { kept: self, text }
+    fn then(self, text: &'static str) -> Form {
+        Form {
+            from: self.end_byte(),
+            text,
+        }
     }
 
-    fn without_last(&self) -> Option<Self> {
+    fn without_last(self) -> Option<Self> {
         let mut chars = self.0.chars();
         chars.next_back()?;
-        Some(Self(chars.as_str().to_owned()))
+        Some(Self(chars.as_str()))
     }
 
     /// The text with no plain space at its end.
-    fn unspaced(&self) -> Self {
-        Self(self.0.trim_end_matches(' ').to_owned())
+    fn unspaced(self) -> Self {
+        Self(self.0.trim_end_matches(' '))
     }
 
     /// What the next character is typed after.
-    fn left(&self) -> Left {
+    fn left(self) -> Left {
         let Some(last) = self.0.chars().next_back() else {
             return Left::Start;
         };
-        let word = self
-            .0
-            .rsplit(char::is_whitespace)
-            .next()
-            .unwrap_or_default();
+        if matches!(last, WIDE | NARROW) {
+            return Left::NoBreakSpace;
+        }
+        if last.is_whitespace() {
+            return Left::Space;
+        }
+        let word = self.0.split_whitespace().next_back().unwrap_or_default();
         let word = word.trim_start_matches(|c: char| !c.is_alphanumeric());
         if word.contains("://") || word.contains('@') || word.starts_with("www.") {
             return Left::Address;
         }
         match last {
-            WIDE | NARROW => Left::NoBreakSpace,
             '(' | '[' | '{' | '/' => Left::Opener,
             ':' | ';' | '!' | '?' => Left::Mark,
             '\u{ab}' => Left::OpeningGuillemet,
@@ -264,7 +253,6 @@ impl Before {
             '\u{2018}' => Left::OpeningSingle,
             '\u{2019}' => Left::Apostrophe,
             '-' | '\u{2010}'..='\u{2014}' => Left::Dash,
-            _ if last.is_whitespace() => Left::Space,
             _ if last.is_numeric() => Left::Digit,
             _ => Left::Word,
         }
@@ -272,7 +260,7 @@ impl Before {
 
     /// The double quote the text leaves open. A straight one after a digit
     /// reads as inches while nothing is open.
-    fn open_quote(&self) -> OpenQuote {
+    fn open_quote(self) -> OpenQuote {
         let mut open = OpenQuote::Closed;
         let mut last = ' ';
         for c in self.0.chars() {
@@ -287,28 +275,28 @@ impl Before {
         open
     }
 
-    fn opening(&self) -> Form {
-        self.clone().then(format!("\u{ab}{WIDE}"))
+    fn opening(self) -> Form {
+        self.then("\u{ab}\u{a0}")
     }
 
     /// The closing French quote. It takes the plain spaces before it, and
     /// keeps a no-break space the writer typed.
-    fn closing(&self, key: Key) -> Option<Form> {
+    fn closing(self, key: Key) -> Option<Form> {
         if self.left() == Left::NoBreakSpace {
             let typed = key == Key::ClosingGuillemet;
-            return (!typed).then(|| self.clone().then("\u{bb}".to_owned()));
+            return (!typed).then(|| self.then("\u{bb}"));
         }
-        Some(self.unspaced().then(format!("{WIDE}\u{bb}")))
+        Some(self.unspaced().then("\u{a0}\u{bb}"))
     }
 
     /// What stands before a mark that takes a narrow space, less the plain
     /// spaces typed there. `None` when the mark takes none.
-    fn narrowed(&self) -> Option<Self> {
+    fn narrowed(self) -> Option<Self> {
         let word = self.unspaced();
         let takes = match word.left() {
             Left::Start | Left::Space | Left::NoBreakSpace => false,
             // A space typed there says that the mark takes one.
-            Left::Address | Left::Mark | Left::Opener | Left::OpeningGuillemet => word != *self,
+            Left::Address | Left::Mark | Left::Opener | Left::OpeningGuillemet => word != self,
             _ => true,
         };
         takes.then_some(word)
@@ -316,8 +304,8 @@ impl Before {
 
     /// The text before a colon typed right after a word, with nothing typed
     /// after the colon.
-    fn before_colon(&self) -> Option<Self> {
-        let word = Self(self.0.strip_suffix(':')?.to_owned());
+    fn before_colon(self) -> Option<Self> {
+        let word = Self(self.0.strip_suffix(':')?);
         let bare = matches!(
             word.left(),
             Left::Start
@@ -332,14 +320,15 @@ impl Before {
 }
 
 impl Form {
-    /// The command that puts the form in `block`, over the end of `before`.
-    /// `before` then holds the form.
-    pub(crate) fn replace(self, block: BlockId, before: &mut Before) -> Typeset {
-        let typed = before.0.split_off(self.kept.0.len().min(before.0.len()));
-        before.0.push_str(&self.text);
+    /// The command that puts the form in `block`, over the end of `text`, which
+    /// is the text before the caret. `text` then holds the form.
+    pub(crate) fn replace(self, block: BlockId, text: &mut String) -> Typeset {
+        let typed = text.split_off(self.from.to_usize().min(text.len()));
+        let at = Before::new(text).end();
+        text.push_str(self.text);
         Typeset {
             block_id: block,
-            at: self.kept.end(),
+            at,
             typed,
             form: self.text,
         }

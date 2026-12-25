@@ -9,16 +9,16 @@ fn typed_after(language: Typography, text: &str, keys: &str) -> String {
         peer: ambre_core::PeerId::new(1),
         counter: ambre_core::OpCounter::new(0),
     };
-    let mut before = Before::new(text.to_owned());
+    let mut before = text.to_owned();
     for key in keys.chars() {
-        let form = Key::of(key).and_then(|key| language.form(&before, key));
+        let form = Key::of(key).and_then(|key| language.form(Before::new(&before), key));
         before.push(key);
         if let Some(form) = form {
             let typed = form.replace(block, &mut before);
             assert!(typed.typed.ends_with(key));
         }
     }
-    before.as_str().to_owned()
+    before
 }
 
 fn typed(language: Typography, keys: &str) -> String {
@@ -55,10 +55,10 @@ fn french_marks_take_their_no_break_space() {
         assert_eq!(typed(French, keys), want, "{keys:?}");
     }
     let at_break = |language: Typography, text: &str| {
-        let form = language.at_break(&Before::new(text.to_owned()));
+        let form = language.at_break(Before::new(text));
         form.map(|form| form.text)
     };
-    assert_eq!(at_break(French, "oui:").as_deref(), Some("\u{a0}:"));
+    assert_eq!(at_break(French, "oui:"), Some("\u{a0}:"));
     assert_eq!(at_break(French, "http:/"), None);
     assert_eq!(at_break(French, "oui ::"), None);
     assert_eq!(at_break(English, "yes:"), None);
