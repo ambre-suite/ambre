@@ -20,6 +20,10 @@ mod document;
 use document::{HoldCause, resend_retry_delay};
 #[cfg(test)]
 use document::{RESEND_RETRY_BASE, RESEND_RETRY_LIMIT};
+/// The tests of an edit or a reopen that races an open or a creation.
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "early_tests.rs"]
+mod early_tests;
 /// The inbound updates: their ingest, their quarantine and the deltas held until a listing vouches.
 mod inbound;
 /// The members answer an open reads: the key it hands, the check of that key and its failures.

@@ -10,11 +10,11 @@
     reason = "a test asserts by panicking (ARCH-028 holds outside the tests)"
 )]
 
-use ambre_chrome::commands::{Command, Home, KeyBinding, KeyChar, Property, Reading};
+use ambre_chrome::commands::{Command, Home, KeyBinding, KeyChar, Property, Reach, Reading};
 use ambre_chrome::{
     Choice, ChoiceRow, ChoiceView, ColorPopover, CommandButton, ContextPanel, DockSide,
     FONT_FAMILIES, Field, Fold, FontPicker, IconButton, LengthField, PanelPrefs, PanelSection,
-    PanelWidth, Pressed, PropertyToggle, Select, SelectField, native_controls, untipped_icons,
+    PanelWidth, Pressed, Select, SelectField, native_controls, untipped_icons,
 };
 use ambre_core::index::Pos;
 use ambre_core::{
@@ -176,11 +176,12 @@ fn kit_section(
                         icon=icondata::BsTypeBold
                         on_command=Callback::new(|_| {})
                     />
-                    <PropertyToggle
-                        property=&ITALIC
+                    <IconButton
                         icon=icondata::BsTypeItalic
-                        pressed=Signal::stored(Pressed::On)
-                        on_toggle=Callback::new(|()| {})
+                        label=ambre_commands::shown(&ITALIC.title)
+                        pressed=Some(Signal::stored(Pressed::On))
+                        reach=Some(Reach::Property(ITALIC.id))
+                        on_press=Callback::new(|()| {})
                     />
                 </Field>
             }

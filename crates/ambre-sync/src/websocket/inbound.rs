@@ -350,7 +350,7 @@ impl SyncState {
             }
 
             // The relay says it on the topic of each member, and to a
-            // subscription that comes after (`SYNC-380`).
+            // subscription that comes after (`SYNC-387`).
             WsServerMsg::Error {
                 document_id: Some(document_id),
                 code: RefusalCode::InTrash,

@@ -10,7 +10,7 @@
 //
 // The personal dictionary follows: the words a person added from the
 // spelling menu, each with its remove button (`SETTINGS-073`). The
-// signed-in devices close it (`CHROME-657`).
+// signed-in devices close it (`CHROME-673`).
 // `Ctrl+,` opens the dialog on every page of the shell (`CHROME-314`).
 // ============================================================================
 

@@ -1,14 +1,16 @@
 //! The state the header shows for the routed document: whether it is
 //! still loading, and whether its link is up (`-chrome.md` 2.G).
 
-ambre_core::define_flag! {
-    /// Whether the routed document waits for its first snapshot.
-    pub(super) enum Hydration {
-        /// No document waits: its first snapshot landed, or none is open.
-        Idle,
-        /// The document opened, and its first snapshot has not landed yet.
-        Hydrating,
-    }
+/// How far the open of the routed document went.
+#[derive(Clone, Copy, PartialEq, Eq, Default, Debug)]
+pub(super) enum Hydration {
+    /// No document waits: its page shows it, or none is open.
+    #[default]
+    Idle,
+    /// The document opened, and its first snapshot has not landed yet.
+    Hydrating,
+    /// Its content landed, and its view has not shown it yet (`CHROME-673`).
+    Settling,
 }
 
 /// Header status + loading state, derived from two independent signals carried
@@ -27,6 +29,9 @@ pub(super) struct ChromeStatus {
     /// Whether the storage cap holds a change of the open document
     /// (`CHROME-482`).
     pub(super) held: CapHold,
+    /// What the relay said of the open document: in the trash, or erased.
+    /// `None` while it opens and writes as usual (`CHROME-662`).
+    pub(super) gone: Option<ambre_bus::TrashState>,
 }
 
 /// Whether the storage cap holds a change of the open document.
@@ -85,8 +90,13 @@ impl ChromeStatus {
     /// document is hydrating the link state is irrelevant -- the user reads it as
     /// "still loading".
     pub(super) fn label(self) -> &'static str {
+        if self.gone == Some(ambre_bus::TrashState::InTrash) {
+            return ambre_chrome::commands::tr!("In the trash");
+        }
         match (self.hydrating, self.connected) {
-            (Hydration::Hydrating, _) => ambre_chrome::commands::tr!("Syncing"),
+            (Hydration::Hydrating | Hydration::Settling, _) => {
+                ambre_chrome::commands::tr!("Syncing")
+            }
             (Hydration::Idle, ambre_core::LinkState::Connected) => {
                 ambre_chrome::commands::tr!("Synced")
             }
@@ -99,11 +109,25 @@ impl ChromeStatus {
     #[cfg(target_arch = "wasm32")]
     /// CSS modifier for the status dot colour (paired with `.dot` in styles.css).
     pub(super) fn dot_class(self) -> &'static str {
+        if self.gone.is_some() {
+            return "dot offline";
+        }
         match (self.hydrating, self.connected) {
-            (Hydration::Hydrating, _) => "dot syncing",
+            (Hydration::Hydrating | Hydration::Settling, _) => "dot syncing",
             (Hydration::Idle, ambre_core::LinkState::Connected) => "dot",
             (Hydration::Idle, ambre_core::LinkState::Disconnected) => "dot offline",
         }
+    }
+
+    /// Whether the loading screen covers the page (`CHROME-672`). The address
+    /// names `routed` before the engine is `bound` to it, so the screen reads
+    /// both: no frame shows the document that leaves under the new address.
+    pub(super) fn loads(
+        self,
+        routed: Option<ambre_core::id::Id<ambre_core::id::Document>>,
+        bound: Option<ambre_core::id::Id<ambre_core::id::Document>>,
+    ) -> bool {
+        self.hydrating != Hydration::Idle || (routed.is_some() && routed != bound)
     }
 
     /// A failed open of the active document lowers its loading screen, and

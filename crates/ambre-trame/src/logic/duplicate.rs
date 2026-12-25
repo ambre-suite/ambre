@@ -4,11 +4,11 @@
 //! second one, which no view shows. The lines ended sessions hid leave it
 //! first, and so do the replies no reader shows.
 
-use ambre_core::FixedBytes;
 use ambre_core::crdt::{CrdtName as _, FoundationRoot};
 use ambre_core::id::{Id, User};
+use ambre_crdt::authored::Signers;
 use ambre_crdt::replant::{Moved, Rules, Slot, Travels, replant};
-use loro::{Container, LoroValue, ValueOrContainer};
+use loro::{Container, LoroDoc, LoroValue, ValueOrContainer};
 
 use super::TrameState;
 use super::document::schema::{ReplyKey, SheetContainer, SheetRoot};
@@ -46,28 +46,19 @@ impl Rules for Copied {
 }
 
 impl TrameState {
-    /// The state a copy of this workbook reads, or `None` when this build
-    /// cannot read the workbook back. This one is left as it is.
-    #[must_use]
-    pub fn for_copy(&self) -> Option<Self> {
-        let mut state = Self::new();
-        state.import_snapshot(&self.export_snapshot()).ok()?;
-        state.signers = self.signers.clone();
-        // This session signs its own operations, and no delta names it here.
-        state.signers.admit(
-            ambre_core::PeerId::new(self.doc.peer_id()),
-            self.my_user_id,
-            FixedBytes::from_array([0; 16]),
-        );
-        state.start_sweep();
-        while state.has_pending_work() {
-            drop(state.resume());
+    /// Take out of this state what no reader shows, before a copy reads it.
+    /// `signers` binds the review, since a snapshot names no signer. The state
+    /// is a second one of its workbook, and nothing of it is sent.
+    pub fn clean_for_copy(&mut self, signers: Signers) {
+        self.signers = signers;
+        self.start_sweep();
+        while self.has_pending_work() {
+            drop(self.resume());
         }
-        if let Err(e) = state.drop_unbound_replies() {
+        if let Err(e) = self.drop_unbound_replies() {
             tracing::warn!("Trame: a reply no reader shows stays in a copy: {e}");
         }
-        state.doc.commit();
-        Some(state)
+        self.doc.commit();
     }
 
     /// Take out each reply that binds to no user. No reader shows one, and a
@@ -104,14 +95,12 @@ impl TrameState {
     }
 
     /// Write this workbook into the new one `copy`, under its session, for
-    /// `reader`.
+    /// `reader`. The caller commits.
     ///
     /// # Errors
     /// Loro's refusal of a write. The caller drops `copy`.
-    pub fn write_copy(&self, copy: &mut Self, reader: Id<User>) -> loro::LoroResult<()> {
-        replant(&self.doc, &copy.doc, &Copied { reader })?;
-        copy.doc.commit();
-        Ok(())
+    pub fn write_copy(&self, copy: &LoroDoc, reader: Id<User>) -> loro::LoroResult<()> {
+        replant(&self.doc, copy, &Copied { reader })
     }
 }
 

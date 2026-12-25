@@ -453,6 +453,7 @@ impl SyncState {
         self.murmure_roots.clear();
         self.typed_opens.clear();
         self.pending_pre_session_updates.clear();
+        self.opening.clear();
         self.held_outbox.borrow_mut().clear();
         self.replay_stops.clear();
         self.replay_asks.borrow_mut().clear();

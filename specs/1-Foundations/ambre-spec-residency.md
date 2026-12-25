@@ -109,7 +109,7 @@ An owner may delete a document that this device shows, holds or edited while off
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `RESID-046` | `FAIL` | Given a document in the trash, the client MUST take no edit of it. | this spec section 3; `ambre-spec-server.md`, `SRV-454` | `ambre_logic::authorship_tests::an_edit_the_trash_caught_travels_after_the_restore` -- an edit after the word of the trash leaves the document unchanged | none | verified |
-| `RESID-047` | `POST` | A restore MUST send each change that this device wrote and the relay lacks. | this spec section 3; `AUTHOR-028`; `ambre-spec-sync.md`, `SYNC-380` | `ambre_logic::authorship_tests::an_edit_the_trash_caught_travels_after_the_restore` -- the edit the delete caught leaves once the replay is done, under the nonce of the session that wrote it | none | verified |
+| `RESID-047` | `POST` | A restore MUST send each change that this device wrote and the relay lacks. | this spec section 3; `AUTHOR-028`; `ambre-spec-sync.md`, `SYNC-387` | `ambre_logic::authorship_tests::an_edit_the_trash_caught_travels_after_the_restore` -- the edit the delete caught leaves once the replay is done, under the nonce of the session that wrote it | none | verified |
 | `RESID-048` | `FRAME` | The trash MUST NOT drop a change the local store lacks. | this spec section 3; `RESID-019` | `ambre_logic::authorship_tests::an_edit_the_trash_caught_travels_after_the_restore` -- the edit that waited in the send window reaches the store and not the relay, and the restore reads it back | none | verified |
 | `RESID-049` | `FAIL` | Given a picture upload in flight, the trash MUST end it and write none of it later. | this spec section 3; `RESID-046` | `ambre_logic::dispatch::tests::the_trash_ends_a_picture_upload_in_flight` -- the import answers its failure, and the upload that lands after it leaves the document unchanged | none | verified |
 | `RESID-050` | `FAIL` | Given a user removed from an open document, the client MUST take no edit of it and send none. | this spec section 3; `RESID-046`; `ambre-spec-sync.md`, `SYNC-160` | `ambre_logic::authorship_tests::a_removed_member_writes_no_more_of_an_open_document` -- an edit after the removal leaves the document unchanged and reaches no socket, and the removal of another member refuses nothing | none | verified |
@@ -342,6 +342,10 @@ Residency has no control of its own.
   store keeps one row per document, so no delta row stands in for a snapshot. A rollback opens
   a stale copy, which the replay of the relay then brings forward. The answer is written here
   and not built: the horizon of the row in its additional data.
+* **A removed user is not told what was left unsent.** The text typed just before the removal stays on
+  the page and on the device (`RESID-050`), and the notice does not name it. Logic knows its own send
+  window alone, and Sync holds the rest. So an exact notice needs a new field in each message
+  between Sync, Logic and the page.
 * **The three budgets are not measured.** The figures in `ambre-spec-budgets.md section 6` are
   estimates, marked as such.
 

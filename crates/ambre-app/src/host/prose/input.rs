@@ -93,6 +93,12 @@ impl ProseView {
                 let Some(input) = self.translate(ev) else {
                     return Consumed::No;
                 };
+                // No layout stands yet, so the press hits nothing. Left to
+                // the browser, it takes the focus back from the text field,
+                // and the next letters reach nothing (`PROSE-UI-565`).
+                if matches!(input, ProseInput::Press { .. }) && !self.shows_content() {
+                    return Consumed::Yes;
+                }
                 if self.enter_picks(&input).is_yes() {
                     return Consumed::Yes;
                 }

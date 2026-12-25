@@ -76,6 +76,12 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-511` | `POST` | The ContextMenu key, or Shift+F10, on the focused message MUST open its actions in the shared floating menu. | this spec section 3; `MURMURE-205`; `MURMURE-422`; `CHROME-027` | `ambre_murmure::ui::view::state::tests::the_menu_key_hands_the_page_the_focused_message_at_its_row` -- both keys hand the page the focused message at the foot of its row, none with no focus, and a plain F10 stays the browser's; `ambre_app::platform::browser::tests::a_menu_the_page_placed_keeps_its_point_and_the_browsers_stays_shut` -- the menu the page placed keeps its point, and the browser menu of the focused element stays shut, in the browser tier | none | verified |
 | `MURMURE-590` | `POST` | The ContextMenu key, or Shift+F10, MUST act on the message that holds the focus, even when rows arrived above it since the last paint. | this spec section 3; `MURMURE-511`; `MURMURE-205` | `ambre_murmure::ui::view::state::tests::the_menu_key_acts_on_the_focused_message_after_the_list_shifts` -- older rows land above the focus with no paint between, and Shift+F10 still hands the page the focused message | none | verified |
 | `MURMURE-512` | `POST` | Deleting a message of the member from its actions MUST ask for a confirmation first, since a deletion cannot be undone. | this spec section 3; `MURMURE-087` | `ambre_murmure::ui::commands::registry::tests::only_the_author_deletes_a_message_and_only_once_confirmed` -- only the author is offered the delete, once, and the action asks for a confirmation; `ambre_murmure::chrome_relay::a_deletion_is_sent_only_once_the_dialog_confirms_it` -- the dialog opens, Cancel and a close send nothing, and Delete sends the stamped deletion | none | verified |
+| `MURMURE-935` | `POST` | The main actions of a message MUST show in a bar over it once the pointer rests on it, or once the focus reaches it. One bar serves the page. | this spec section 3, the hover bar; `MURMURE-205` | `ambre_murmure::ui::view::state::tests::bar::the_bar_shows_over_the_message_the_pointer_rests_on`; `ambre_murmure::ui::view::state::tests::bar::the_bar_shows_over_the_focused_message`; `ambre_murmure::chrome_row_bar::one_bar_moves_over_the_canvas_of_its_message` -- one element over the channel, then over the thread; `ambre_belt::murmure::tests::row_bar::the_bar_follows_the_mouse_and_opens_the_thread` -- browser tier, a real mouse | none | verified |
+| `MURMURE-937` | `POST` | A pointer that has not rested on a message MUST meet no bar, so a press on a link or a mention lands on it. | this spec section 3, the hover bar | `ambre_murmure::ui::view::state::tests::bar::a_pointer_on_its_way_meets_no_bar` -- six frames on each point of a way across every row | none | verified |
+| `MURMURE-938` | `POST` | The bar MUST leave as the list starts to scroll, and with the pointer, a finger, a selection or the channel. | this spec section 3, the hover bar | `ambre_murmure::ui::view::state::tests::bar::the_bar_leaves_with_a_scroll_a_drag_and_the_pointer` -- gone before the next frame of a scroll; `ambre_belt::murmure::tests::row_bar::the_bar_follows_the_mouse_and_opens_the_thread` -- browser tier, a mouse that leaves the canvas; `ambre_murmure::chrome_row_bar::the_wheel_over_the_bar_moves_the_list` | none | verified |
+| `MURMURE-940` | `POST` | A press on a button of the bar MUST run its command of the table on the message of the bar. The last button opens the menu of `MURMURE-422`. | this spec section 3, the hover bar; `MURMURE-419` | `ambre_murmure::chrome_row_bar::the_bar_runs_the_commands_of_the_table_on_its_message` -- no edit on the message of another, and no stop of the Tab key; `ambre_belt::murmure::tests::row_bar::the_bar_follows_the_mouse_and_opens_the_thread` -- the menu, then the thread | none | verified |
+| `MURMURE-939` | `POST` | A write to the message under the bar MUST reach the bar at once, with no move of the pointer. | this spec section 3, the hover bar | `ambre_murmure::ui::view::state::tests::bar::the_bar_follows_the_write_of_its_message` -- an edit from another device, and the bar never leaves | none | verified |
+| `MURMURE-936` | `FRAME` | The bar MUST NOT cover the text of its message, move a row or paint the list. | this spec section 3, the hover bar | `ambre_murmure::ui::view::state::tests::bar::the_bar_shows_over_the_message_the_pointer_rests_on` -- its foot on the top of the body, and no frame paints; `ambre_murmure::ui::view::state::tests::bar::a_bar_with_no_room_over_its_row_hangs_under_it` | none | verified |
 | `MURMURE-424` | `FRAME` | Opening the actions of a message MUST NOT change the message. | this spec section 3 | `ambre_murmure::ui::view::state::tests::a_right_click_hands_the_page_its_message_and_sends_nothing` -- a right-click sends the engine nothing; `ambre_murmure::ui::view::state::tests::a_long_press_hands_the_page_its_message_where_it_held` -- a long press sends the engine nothing | none | verified |
 
 ### 1.7 Select and copy text
@@ -108,12 +114,13 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-742` | `OBS` | A root MUST show its thread as a summary: the faces of its latest repliers other than the member, its reply count, the last replier and how long ago. | this spec section 3, the look of a row; `MURMURE-106` | `ambre_murmure::logic::thread_tests::the_root_reads_its_latest_repliers_and_the_time_of_the_last_reply` -- the head names each replier once, the latest first, and the time of the latest reply; `ambre_murmure::ui::paint::painter::look_tests::a_root_shows_its_repliers_its_count_and_its_last_reply` -- the faces but the member's, the count in the accent, the last replier and the age | none | verified |
 | `MURMURE-743` | `OBS` | A mention of a member MUST show as a chip in the mention ink. | this spec section 3, the look of a row; `MURMURE-098` | `ambre_murmure::ui::paint::painter::look_tests::a_mention_paints_as_a_chip_in_the_mention_ink` -- the name paints in the mention ink on a ground of a faint tint of it | none | verified |
 | `MURMURE-744` | `OBS` | Inline code MUST show in the mono family on a framed chip. | this spec section 3, the look of a row; `MURMURE-565` | `ambre_murmure::ui::paint::painter::tests::a_sent_body_draws_each_of_its_marks` -- inline code shapes in the mono family, on a chip framed by the line, under its words | none | verified |
+| `MURMURE-934` | `OBS` | A row MUST show inside the height of the list alone, never through the composer, a banner or the call over it. | this spec section 3, the look of a row; `CANVAS-114` | `ambre_murmure::ui::view::state::tests::a_row_paints_inside_the_list_alone` -- the clip of a channel under a banner and of a thread, with the composer painted past it; `ambre_belt::murmure::tests::pasted_files::a_tall_picture_ends_at_the_composer` -- browser tier: a tall picture of a channel and of the root of a thread | none | verified |
 
 * **Budget.** the frame budget of `ambre-spec-budgets.md section 2` holds the scroll, and the
   memory rows of section 6 hold the loaded segments.
 * **Boundary.** none: the list paints what the engine decrypted, and holds no key. A band shows
   only what `meta` already tells every member: the span of a segment.
-* **Verification.** 48 `verified`, 1 `unimplemented`. The host tier holds the order, the groups, the
+* **Verification.** 55 `verified`, 1 `unimplemented`. The host tier holds the order, the groups, the
   words and the paint of the rows and the bands. It holds the scroll, the jumps, the focus and the
   thread's list too, the actions of a message and the selection. The browser tier holds each canvas,
   the finger, the local time and the live region. It holds the menu's listener, the dialog of a
@@ -181,6 +188,10 @@ names the day of each message in the reader's zone. A divider reads that day abo
 message: `Today`, `Yesterday` or the date (`MURMURE-749`). The unread separator reads `New`, in
 the mention ink of the design tokens (`MURMURE-750`).
 
+The renderer draws a picture and a text over every fill, the band of the composer included. So the
+list paints under a clip of its own height, and a row that crosses its edge is cut there
+(`MURMURE-934`).
+
 The decorations under a body read the same message and add no state:
 
 | Element | Look |
@@ -204,6 +215,24 @@ floating menu at that point (`MURMURE-422`, `MURMURE-423`). The menu lists the a
 message offers now: reply, mark unread, copy text, edit and delete. The keyboard opens the same menu on
 the focused message (`MURMURE-511`). The focus names its message, not a place on screen. A
 message that lands above it between a paint and the key moves no target (`MURMURE-590`).
+
+**The hover bar.** A pointer that rests on a message for 120 ms shows its main actions in a bar
+(`MURMURE-935`). They are react, reply in thread, and edit on a message of the member. A last button
+opens the menu of the message (`MURMURE-940`). The focused message shows the same bar.
+
+The page lays the bar over the canvas, as it lays the controls of the composer. So its buttons carry
+their names and their tooltips, and no frame of the list paints for it. It is one element, which moves
+from message to message and between the channel and the thread. The view hands it a change alone.
+
+Its foot meets the top of the body, so it covers no text of its message (`MURMURE-936`). It then
+lies over the header line, or over the end of the line above a grouped message. A pointer on its way
+to that line meets no bar, since it has not rested (`MURMURE-937`). With no room above, the bar hangs
+under the row.
+
+The bar leaves as soon as the list moves, and comes back once it rests (`MURMURE-938`). A turn of the
+wheel over the bar moves the list under it. A touch screen shows no bar: the long press stays the way
+to the actions. Its buttons are no stop of the Tab key, since the keys open the menu on the focused
+message (`MURMURE-511`).
 
 A delete takes the message from every member, and no edit brings it back. So the action sends
 nothing: it opens a dialog, and only its Delete button sends the deletion (`MURMURE-512`). The
@@ -281,7 +310,7 @@ both to each region, and `ambre_app::host::murmure` hands it the pane, the names
 | Trigger | Behaviour |
 |---|---|
 | the wheel, a finger or a key | the list scrolls, and coasts after a flick |
-| the pointer over a message | its main actions, in a bar over the message |
+| the pointer at rest on a message, or the focus on it | its main actions, in a bar over the message |
 | a right-click on a message | every action of the message, in the floating menu |
 | a long press on a message, on a touch screen | every action of the message, in the floating menu |
 | a mouse drag across the text | a selection, and the list scrolls when the drag reaches an edge |
@@ -299,6 +328,7 @@ both to each region, and `ambre_app::host::murmure` hands it the pane, the names
 | Messages of a thread in the canvas list | a DOM thread panel | two renderers of one message drift, and each feature of a message would be written twice |
 | One canvas per list | one canvas for every list, cut into views | a canvas per cell keeps the chrome layout whole, and gives each list its own scroll and hit-test |
 | Text selection drawn by the list | a transparent DOM text layer over the list | two layouts of one text drift apart, and the layer costs the DOM node per message the canvas avoids |
+| One bar of the page over the canvas | a bar painted on each row | a painted button has no name for a screen reader and no tooltip, and it repaints the list at each move |
 | A message as the scroll anchor | a pixel offset | a load above shifts every offset, and the reader loses the line |
 | A band per unreadable segment | one line per message that did not decrypt | the whole segment shares one key, so one cause covers it, and a thousand identical lines bury the readable ones |
 | A band that names cause and remedy | a bare "unable to decrypt" | Element users rank that state among their main complaints: it says nothing they can act on |
@@ -316,8 +346,9 @@ both to each region, and `ambre_app::host::murmure` hands it the pane, the names
 * **A copy carries no private type.** The mirror alone reaches the clipboard, so a paste drops the
   mentions. The type waits for the
   `A copied quote that pastes back with its mentions` Story (`ambre-roadmap.md` E5).
-* **No hover bar.** A pointer over a message shows no actions; the right-click opens them. The bar
-  waits for the `The hover bar of a message` Story (`ambre-roadmap.md` E5).
+* **The bar holds no recent emoji.** The picker keeps none, so a reaction from the bar opens it.
+* **The bar of a message in a tall row may not show.** With its header and its foot off screen, no
+  place is free of its text. The right-click opens the same actions.
 * **A message command in the palette does nothing.** The palette lists it with no message to act
   on, so running it there leaves everything as it was.
 * **Only the focused message reaches a screen reader.** The list is not mirrored whole, by the rule

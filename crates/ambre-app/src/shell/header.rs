@@ -289,8 +289,9 @@ enum Submenu {
 /// submenu in place (`CHROME-300`, `CHROME-368`). A phone lays the submenu
 /// out as a sheet on the bottom edge (`CHROME-302`).
 ///
-/// Print runs the paged export, Rename edits the name in place, and Keyboard
-/// shortcuts opens their list (`CHROME-308`). Help opens the about dialog
+/// Print runs the paged export, Rename edits the name in place, and
+/// Keyboard shortcuts opens their list (`CHROME-308`). Duplicate copies the
+/// document and leaves the page as it is (`CHROME-663`). Help opens the about dialog
 /// (`CHROME-306`).
 #[component]
 pub(crate) fn FileRows(
@@ -308,6 +309,8 @@ pub(crate) fn FileRows(
     /// The application the page booted, which a new document of another
     /// kind leaves.
     booted: DocType,
+    /// Copies the open document, and the state that says whether it can.
+    duplicate: Option<(Callback<()>, Signal<crate::ChromeStatus>)>,
 ) -> impl IntoView {
     // Each opening of the menu draws these rows again, so each submenu
     // starts closed, but for the Export submenu the palette asked for
@@ -421,6 +424,19 @@ pub(crate) fn FileRows(
             <Icon icon=icondata::LuPencilLine />
             <span>{said(&words!("Rename"))}</span>
             <ambre_chrome::Kbd binding=RENAME_CHORD />
+        </button>
+        // The copy needs the relay, and a document the relay holds.
+        <button
+            role="menuitem"
+            class="ambre-menu-item ambre-menu-duplicate"
+            disabled=move || duplicate.is_none_or(|(_, status)| {
+                let now = status.get();
+                !now.connected.is_connected() || now.gone.is_some()
+            })
+            on:click=move |_| if let Some((run, _)) = duplicate { run.run(()) }
+        >
+            <Icon icon=icondata::LuCopy />
+            <span>{said(&words!("Duplicate"))}</span>
         </button>
         <hr class="ambre-menu-sep" />
         {palette.map(|command| {

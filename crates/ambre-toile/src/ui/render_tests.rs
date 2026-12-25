@@ -193,12 +193,12 @@ fn content_walk_balances_transform_and_paints_each_node() {
         nodes: vec![
             elem(
                 "r",
-                DisplayGeom::Rect(String::new()),
+                DisplayGeom::Rect(String::new().into()),
                 Rect::new(0.0, 0.0, 50.0, 50.0),
             ),
             elem(
                 "e",
-                DisplayGeom::Ellipse(String::new()),
+                DisplayGeom::Ellipse(String::new().into()),
                 Rect::new(60.0, 0.0, 110.0, 50.0),
             ),
         ],
@@ -260,12 +260,12 @@ fn content_walk_applies_animation_override() {
         nodes: vec![
             elem(
                 "a",
-                DisplayGeom::Rect(String::new()),
+                DisplayGeom::Rect(String::new().into()),
                 Rect::new(0.0, 0.0, 50.0, 50.0),
             ),
             elem(
                 "b",
-                DisplayGeom::Rect(String::new()),
+                DisplayGeom::Rect(String::new().into()),
                 Rect::new(60.0, 0.0, 110.0, 50.0),
             ),
         ],
@@ -611,7 +611,7 @@ fn only_the_unresolved_pictures_are_asked_for() {
         // The same picture twice: one request, not two.
         elem("c", DisplayGeom::Image(Some(hh('2'))), b),
         // Not a picture: it names no address at all.
-        elem("d", DisplayGeom::Rect(String::new()), b),
+        elem("d", DisplayGeom::Rect(String::new().into()), b),
     ];
     let mut images = HashMap::default();
     images.insert(
@@ -724,7 +724,7 @@ fn overlay_draws_box_and_handles_for_single_selection() {
         viewport: Default::default(),
         nodes: vec![elem(
             "r",
-            DisplayGeom::Rect(String::new()),
+            DisplayGeom::Rect(String::new().into()),
             Rect::new(0.0, 0.0, 50.0, 50.0),
         )],
     };
@@ -793,7 +793,7 @@ fn overlay_draws_box_and_handles_for_single_selection() {
 fn the_outline_follows_the_rounded_corners_of_the_shape() {
     let DisplayNode::Element(mut rounded) = elem(
         "r",
-        DisplayGeom::Rect(String::new()),
+        DisplayGeom::Rect(String::new().into()),
         Rect::new(0.0, 0.0, 100.0, 60.0),
     ) else {
         panic!("elem builds an element")
@@ -862,7 +862,7 @@ fn overlay_draws_no_corner_square_for_a_selected_group() {
 fn a_multi_selection_wears_an_upright_union_box_and_no_resize_handle() {
     let DisplayNode::Element(mut turned) = elem(
         "b",
-        DisplayGeom::Rect(String::new()),
+        DisplayGeom::Rect(String::new().into()),
         Rect::new(100.0, 0.0, 150.0, 50.0),
     ) else {
         panic!("elem builds an element")
@@ -871,7 +871,7 @@ fn a_multi_selection_wears_an_upright_union_box_and_no_resize_handle() {
     let vp = board(vec![
         elem(
             "a",
-            DisplayGeom::Rect(String::new()),
+            DisplayGeom::Rect(String::new().into()),
             Rect::new(0.0, 0.0, 50.0, 50.0),
         ),
         DisplayNode::Element(turned),
@@ -1006,7 +1006,7 @@ fn overlay_paints_no_editing_surface_while_presenting() {
         viewport: Default::default(),
         nodes: vec![elem(
             "r",
-            DisplayGeom::Rect(String::new()),
+            DisplayGeom::Rect(String::new().into()),
             Rect::new(0.0, 0.0, 50.0, 50.0),
         )],
     };
@@ -1047,7 +1047,7 @@ fn overlay_box_follows_gesture_override_bounds() {
         viewport: Default::default(),
         nodes: vec![elem(
             "r",
-            DisplayGeom::Rect(String::new()),
+            DisplayGeom::Rect(String::new().into()),
             Rect::new(0.0, 0.0, 50.0, 50.0),
         )],
     };
@@ -1174,7 +1174,7 @@ fn a_selected_arrow_gets_two_handles_and_no_box() {
 #[test]
 fn a_linked_element_gets_a_badge() {
     let bounds = Rect::new(0.0, 0.0, 50.0, 50.0);
-    let mut linked = elem("l", DisplayGeom::Rect(String::new()), bounds);
+    let mut linked = elem("l", DisplayGeom::Rect(String::new().into()), bounds);
     if let DisplayNode::Element(e) = &mut linked {
         e.link = Some(crate::message::LinkTarget::Url("https://x.test/".into()));
     }
@@ -1186,7 +1186,10 @@ fn a_linked_element_gets_a_badge() {
         slides: Default::default(),
         reactions: Default::default(),
         viewport: Default::default(),
-        nodes: vec![linked, elem("p", DisplayGeom::Rect(String::new()), bounds)],
+        nodes: vec![
+            linked,
+            elem("p", DisplayGeom::Rect(String::new().into()), bounds),
+        ],
     };
     let mut surface = RecordingSurface::new();
     paint_overlay(
@@ -1259,12 +1262,12 @@ fn overlay_outlines_visible_find_hits() {
         nodes: vec![
             elem(
                 "a",
-                DisplayGeom::Rect(String::new()),
+                DisplayGeom::Rect(String::new().into()),
                 Rect::new(0.0, 0.0, 50.0, 50.0),
             ),
             elem(
                 "b",
-                DisplayGeom::Rect(String::new()),
+                DisplayGeom::Rect(String::new().into()),
                 Rect::new(60.0, 0.0, 110.0, 50.0),
             ),
         ],
@@ -1313,17 +1316,17 @@ fn the_current_match_is_outlined_apart_from_the_rest() {
         nodes: vec![
             elem(
                 "a",
-                DisplayGeom::Rect(String::new()),
+                DisplayGeom::Rect(String::new().into()),
                 Rect::new(0.0, 0.0, 50.0, 50.0),
             ),
             elem(
                 "b",
-                DisplayGeom::Rect(String::new()),
+                DisplayGeom::Rect(String::new().into()),
                 Rect::new(60.0, 0.0, 110.0, 50.0),
             ),
             elem(
                 "c",
-                DisplayGeom::Rect(String::new()),
+                DisplayGeom::Rect(String::new().into()),
                 Rect::new(120.0, 0.0, 170.0, 50.0),
             ),
         ],
@@ -1397,7 +1400,7 @@ fn overlay_rotates_box_and_handles_for_a_rotated_element() {
         viewport: Default::default(),
         nodes: vec![rotated_elem(
             "r",
-            DisplayGeom::Rect(String::new()),
+            DisplayGeom::Rect(String::new().into()),
             Rect::new(0.0, 0.0, 50.0, 50.0),
             FRAC_PI_4,
         )],
@@ -1461,7 +1464,7 @@ fn overlay_rotates_box_and_handles_for_a_rotated_element() {
 /// A context holding the shipped Noto Sans face alone, read from the tree.
 /// Every host then shapes the same runs, so a test on the glyphs cannot
 /// pass on a surface that drew no text.
-fn shipped_fonts() -> FontContext {
+pub(crate) fn shipped_fonts() -> FontContext {
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../ambre-app/fonts/NotoSans-Regular.ttf"
@@ -1538,7 +1541,8 @@ fn runs(surface: &RecordingSurface) -> Vec<(Option<Color>, Affine, usize)> {
 }
 
 fn filled(id: &str, fill: Rgba, bounds: Rect) -> DisplayNode {
-    let DisplayNode::Element(mut e) = elem(id, DisplayGeom::Rect(String::new()), bounds) else {
+    let DisplayNode::Element(mut e) = elem(id, DisplayGeom::Rect(String::new().into()), bounds)
+    else {
         panic!("elem builds an element")
     };
     e.style.fill = Some(fill);
@@ -1927,12 +1931,12 @@ fn several_selected_elements_show_their_union_box_alone() {
     let vp = board(vec![
         elem(
             "a",
-            DisplayGeom::Rect(String::new()),
+            DisplayGeom::Rect(String::new().into()),
             Rect::new(0.0, 0.0, 50.0, 50.0),
         ),
         elem(
             "b",
-            DisplayGeom::Rect(String::new()),
+            DisplayGeom::Rect(String::new().into()),
             Rect::new(100.0, 80.0, 150.0, 120.0),
         ),
     ]);
@@ -1983,7 +1987,7 @@ fn several_selected_elements_show_their_union_box_alone() {
 fn a_match_out_of_view_gets_no_outline() {
     let vp = board(vec![elem(
         "a",
-        DisplayGeom::Rect(String::new()),
+        DisplayGeom::Rect(String::new().into()),
         Rect::new(0.0, 0.0, 50.0, 50.0),
     )]);
     let mut surface = RecordingSurface::new();
@@ -2243,7 +2247,7 @@ fn a_note_casts_a_soft_shadow_to_the_right_and_below() {
         nodes: vec![styled_elem(
             "s",
             ElementKind::Sticky,
-            DisplayGeom::Sticky(String::new()),
+            DisplayGeom::Sticky(String::new().into()),
             Some(fill),
         )],
     };
@@ -2276,7 +2280,7 @@ fn note_body_bottom(text: &str, bounds: Rect) -> f64 {
     let mut node = styled_elem(
         "s",
         ElementKind::Sticky,
-        DisplayGeom::Sticky(text.to_owned()),
+        DisplayGeom::Sticky(text.into()),
         Some(Rgba::from_bits(0xFFF3_A8FF)),
     );
     if let DisplayNode::Element(e) = &mut node {
@@ -2326,7 +2330,7 @@ fn a_long_note_body_shrinks_to_fit_its_card_down_to_the_floor() {
                 font_cx: &mut font_cx,
                 text_cache: &mut tc,
             },
-            text,
+            &text.into(),
             TextHost::Sticky,
             &style,
             card,
@@ -2345,12 +2349,40 @@ fn a_long_note_body_shrinks_to_fit_its_card_down_to_the_floor() {
     );
 }
 
+/// `TOILE-UI-448`: the size a run states counts in the fit, so one large
+/// letter shrinks the letters that follow the card.
+#[test]
+fn a_large_run_shrinks_the_rest_of_its_note() {
+    use ambre_core::index::{Pos, Span};
+    let card = Rect::new(0.0, 0.0, 120.0, 120.0);
+    let style = ElementStyle::for_kind(ElementKind::Sticky);
+    let (mut font_cx, mut tc) = (FontContext::new(), TextCache::new());
+    let mut fit = |body: &crate::message::Body| {
+        crate::ui::walk::fitted_body_size(
+            BoardWalk {
+                font_cx: &mut font_cx,
+                text_cache: &mut tc,
+            },
+            body,
+            crate::ui::walk::TextHost::Sticky,
+            &style,
+            card,
+        )
+    };
+    let mut body = crate::message::Body::from("hi\none\ntwo");
+    let plain = fit(&body);
+    body.restyle(Span::new(Pos::new(0), Pos::new(2)), |look| {
+        look.size = ambre_core::FontSize::new(45.0);
+    });
+    assert!(fit(&body) < plain, "{:?} against {plain:?}", fit(&body));
+}
+
 /// The rectangle body painted for a lone rectangle with `corner`: the first
 /// filled outline of the walk.
 fn painted_rect_body(corner: Px<ambre_core::StoredBoard>) -> BezPath {
     let DisplayNode::Element(mut e) = elem(
         "r",
-        DisplayGeom::Rect(String::new()),
+        DisplayGeom::Rect(String::new().into()),
         Rect::new(0.0, 0.0, 100.0, 60.0),
     ) else {
         panic!("elem builds an element")

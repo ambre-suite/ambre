@@ -10,10 +10,12 @@ use crate::PptxError;
 use crate::model::{
     Attachment, Cap, Connector, ConnectorEnd, Deck, Geometry, Item, Line, PathSegment, Picture,
     PictureFormat, Placement, Route, Shape, Site, Slide, SlideItems, SlidePoint, SlideSize,
-    TextAlign, TextAnchor, TextBody,
+    TextBody,
 };
 use crate::opc::{self, PackageWriter, PartName, RelKind, RelTarget};
 use crate::report::{DeckConstruct, DeckOutcome};
+use ambre_core::TextAlign;
+use ambre_core::cell::CellVAlign;
 
 /// The smallest PNG file: one transparent pixel.
 pub(in crate::read) const PIXEL_PNG: &[u8] = &[
@@ -43,7 +45,7 @@ fn placed(x: f32, y: f32, w: f32, h: f32) -> Placement {
 
 fn body(text: &str) -> TextBody {
     TextBody {
-        text: text.to_owned(),
+        text: text.into(),
         typeface: "Georgia".to_owned(),
         size: pt(20.0),
         colour: Rgba::from_bits(0x1122_33FF),
@@ -51,8 +53,8 @@ fn body(text: &str) -> TextBody {
         slant: Slant::Italic,
         underline: Underline::Underlined,
         strikethrough: Strikethrough::Plain,
-        anchor: TextAnchor::Middle,
-        align: TextAlign::Centre,
+        anchor: CellVAlign::Middle,
+        align: TextAlign::Center,
         inset: pt(7.2),
     }
 }
@@ -164,7 +166,7 @@ pub(in crate::read) fn sample() -> Deck {
 }
 
 /// The deck the writer's file of `deck` reads back into.
-fn round_trip(deck: &Deck) -> Deck {
+pub(in crate::read) fn round_trip(deck: &Deck) -> Deck {
     let file = crate::write(deck).expect("the sample writes");
     crate::read(file.as_bytes()).expect("the file reads").deck
 }
@@ -567,7 +569,10 @@ fn a_picture_of_another_encoding_is_named_as_dropped() {
 
 /// A file of one slide whose shape tree holds `tree`, and the parts
 /// `extra` beside it, each related from the slide under its id.
-fn one_slide(tree: &str, extra: &[(&str, &'static str, &str, String)]) -> Vec<u8> {
+pub(in crate::read) fn one_slide(
+    tree: &str,
+    extra: &[(&str, &'static str, &str, String)],
+) -> Vec<u8> {
     let ns = "xmlns:p=\"http://schemas.openxmlformats.org/presentationml/2006/main\" \
               xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" \
               xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"";
@@ -614,7 +619,7 @@ fn one_slide(tree: &str, extra: &[(&str, &'static str, &str, String)]) -> Vec<u8
 }
 
 /// The shapes of the first slide of `file`.
-fn shapes_of(file: &[u8]) -> (Vec<Shape>, crate::report::DeckReport) {
+pub(in crate::read) fn shapes_of(file: &[u8]) -> (Vec<Shape>, crate::report::DeckReport) {
     let read = crate::read(file).expect("the file reads");
     let shapes = read
         .deck
@@ -681,7 +686,12 @@ fn a_table_lands_as_one_shape_per_cell_in_its_grid() {
     let file = one_slide(&graphic_frame(TABLE_URI, &table), &[]);
     let (shapes, report) = shapes_of(&file);
     assert_eq!(shapes.len(), 3, "{shapes:?}");
-    let text = |s: &Shape| s.text.as_ref().map(|t| t.text.clone()).unwrap_or_default();
+    let text = |s: &Shape| {
+        s.text
+            .as_ref()
+            .map(|t| t.text.text().to_owned())
+            .unwrap_or_default()
+    };
     let head = &shapes[0];
     assert_eq!(text(head), "Head");
     assert_eq!(head.at, placed(72.0, 72.0, 144.0, 36.0));
@@ -694,7 +704,7 @@ fn a_table_lands_as_one_shape_per_cell_in_its_grid() {
         })
     );
     let body = head.text.as_ref().expect("the head holds text");
-    assert_eq!(body.anchor, TextAnchor::Middle);
+    assert_eq!(body.anchor, CellVAlign::Middle);
     assert_eq!(body.inset, pt(2.0));
     assert_eq!(text(&shapes[1]), "Left");
     assert_eq!(shapes[1].at, placed(72.0, 108.0, 72.0, 36.0));
@@ -749,7 +759,7 @@ fn a_chart_lands_as_the_text_of_its_cached_values() {
     assert_eq!(shapes.len(), 1, "{shapes:?}");
     assert_eq!(shapes[0].at, placed(72.0, 72.0, 144.0, 72.0));
     let text = shapes[0].text.as_ref().expect("the chart lands as text");
-    assert_eq!(text.text, "Sales\nUnits: North 3, South 5");
+    assert_eq!(text.text.text(), "Sales\nUnits: North 3, South 5");
     assert_eq!(text.size, pt(14.0));
     assert_eq!(
         report

@@ -10,8 +10,10 @@ use ambre_core::{
 use crate::model::{
     Attachment, Cap, Connector, ConnectorEnd, Deck, Geometry, Item, Line, PathSegment, Picture,
     PictureBytes, Placement, Route, Shape, Site, Slide, SlideItems, SlidePoint, SlideSize,
-    TextAlign, TextAnchor, TextBody,
+    TextBody,
 };
+use ambre_core::TextAlign;
+use ambre_core::cell::CellVAlign;
 use std::collections::BTreeMap;
 
 use crate::opc::{self, OpcError, PartBytes, PartName, RelId, RelTarget, RelType};
@@ -74,7 +76,7 @@ fn text_box(body: &str) -> Item {
         fill: None,
         line: None,
         text: Some(TextBody {
-            text: body.to_owned(),
+            text: body.into(),
             typeface: String::new(),
             size: pt(18.0),
             colour: Rgba::from_bits(0x1122_33FF),
@@ -82,7 +84,7 @@ fn text_box(body: &str) -> Item {
             slant: Slant::Upright,
             underline: Underline::Plain,
             strikethrough: Strikethrough::Plain,
-            anchor: TextAnchor::Top,
+            anchor: CellVAlign::Top,
             align: TextAlign::Left,
             inset: PrintLength::<Pt>::ZERO,
         }),
@@ -326,8 +328,8 @@ fn a_centred_text_of_a_shape_is_its_own_wrapped_body() {
         fill: Some(Rgba::from_bits(0xFBE7_D2FF)),
         line: Some(black_line()),
         text: text.text.map(|body| TextBody {
-            anchor: TextAnchor::Middle,
-            align: TextAlign::Centre,
+            anchor: CellVAlign::Middle,
+            align: TextAlign::Center,
             ..body
         }),
         ..text

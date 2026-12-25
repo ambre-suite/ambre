@@ -19,8 +19,8 @@ use loro::LoroValue;
 
 /// Documents that receive each other's deltas in one order, as the relay
 /// gives them.
-struct Room {
-    members: Vec<TrameState>,
+pub(super) struct Room {
+    pub(super) members: Vec<TrameState>,
     /// Each delta, with the member that wrote it.
     log: Vec<(usize, ambre_core::Payload<ambre_core::DeltaBytes>)>,
     /// How much of the log each member has read.
@@ -29,7 +29,7 @@ struct Room {
 
 impl Room {
     /// `n` members over the document of `first`, which keeps its history.
-    fn of(first: TrameState, n: usize) -> Self {
+    pub(super) fn of(first: TrameState, n: usize) -> Self {
         let shared = first.export_snapshot();
         let mut members = vec![first];
         for peer in 1..n {
@@ -42,7 +42,7 @@ impl Room {
         }
     }
 
-    fn act(&mut self, who: usize, command: TrameCommand) {
+    pub(super) fn act(&mut self, who: usize, command: TrameCommand) {
         if let Some(delta) = self.members[who].handle_command(command).update {
             self.log.push((who, delta));
         }
@@ -59,20 +59,23 @@ impl Room {
         self.read[who] = to;
     }
 
-    fn sync(&mut self) {
+    pub(super) fn sync(&mut self) {
         for who in 0..self.members.len() {
             self.receive(who, usize::MAX - self.read[who]);
         }
     }
 
     /// One command, and every member reads it.
-    fn act_then_sync(&mut self, who: usize, command: TrameCommand) {
+    pub(super) fn act_then_sync(&mut self, who: usize, command: TrameCommand) {
         self.act(who, command);
         self.sync();
     }
 }
 
-fn opened(peer: u64, snapshot: &ambre_core::Payload<ambre_core::SnapshotBytes>) -> TrameState {
+pub(super) fn opened(
+    peer: u64,
+    snapshot: &ambre_core::Payload<ambre_core::SnapshotBytes>,
+) -> TrameState {
     let mut st = TrameState::with_peer(ambre_core::PeerId::new(peer));
     st.import_snapshot(snapshot)
         .expect("a snapshot this build wrote reads back");
@@ -328,24 +331,13 @@ enum Act {
     Sync,
 }
 
-/// Whether `step` opens a gap this module does not hold. A write into a cell a
-/// merge covers reads apart on its author's screen. A loop through another
-/// sheet, once cleared, stays on the screen of one who received it. Both last
-/// until the engine reseeds, and neither concerns a removed line.
-fn reads_apart(step: &Step) -> bool {
-    match step {
-        Step::Merge { .. } => true,
-        Step::Write { text, .. } => text.contains("Sheet2"),
-        _ => false,
-    }
-}
-
 fn acts(members: usize) -> impl Strategy<Value = Vec<Act>> {
     let edit = prop_oneof![
-        3 => step().prop_filter("a gap of the engine", |step| !reads_apart(step)),
+        3 => step(),
         3 => Just(Step::Undo),
         2 => Just(Step::Redo),
         2 => (0u32..6).prop_map(|at| Step::DeleteRow { at }),
+        1 => any::<bool>().prop_map(|second| Step::Tab { second }),
     ];
     let act = prop_oneof![
         6 => (0..members, edit).prop_map(|(who, step)| Act::Edit { who, step }),

@@ -102,7 +102,7 @@ impl LogicState {
                     channel_id,
                     media_ref,
                 },
-                conversion,
+                work: crate::converter_thread::Work::Convert(conversion),
             }),
             None => self.send_picture(channel_id, media_ref, None),
         }

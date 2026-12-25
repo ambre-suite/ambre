@@ -273,6 +273,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
             },
             connected: ambre_core::LinkState::Disconnected,
             held: crate::CapHold::Clear,
+            gone: None,
         });
         *chrome_status_slot.borrow_mut() = Some(chrome_status);
 
@@ -334,6 +335,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
             handler,
             current_doc,
             to_logic: to_logic.clone(),
+            canvas: StoredValue::new_local(None),
             clipboard_paste,
             toasts,
             palette_open: RwSignal::new(ambre_chrome::Openness::Closed),
@@ -363,7 +365,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
             toasts,
             pending: home.creating,
         });
-        // The devices the settings dialog lists (`CHROME-657`).
+        // The devices the settings dialog lists (`CHROME-673`).
         provide_context(home.devices);
         // The limits of the instance, which the avatar menu and the header of
         // every page read (`CHROME-479`, `CHROME-484`).

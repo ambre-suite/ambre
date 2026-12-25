@@ -184,9 +184,9 @@ fn two_peers_migrating_one_board_keep_both_edits() {
     assert_eq!(a.oplog_vv(), b.oplog_vv());
 }
 
-/// A version 2 board: a rectangle and a line, neither holding text, and a
+/// A board of an older `version`: a rectangle and a line, neither holding text, and a
 /// note with its body. Each element is keyed by its name.
-fn version_2_board() -> Vec<u8> {
+fn board_of(version: i64) -> Vec<u8> {
     let doc = LoroDoc::new();
     doc.set_peer_id(1).expect("a fixed peer");
     let elements = doc.get_map(Root::Elements.as_str());
@@ -219,7 +219,7 @@ fn version_2_board() -> Vec<u8> {
         }
     }
     doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
-        .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 2_i64)
+        .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), version)
         .expect("stamp");
     doc.commit();
     doc.export(ExportMode::Snapshot).expect("snapshot")
@@ -243,7 +243,7 @@ fn text_of(live: &LoroDoc, name: &str) -> Option<LoroText> {
 /// its body.
 #[test]
 fn two_peers_migrating_a_version_2_board_keep_both_label_edits() {
-    let bytes = version_2_board();
+    let bytes = board_of(2);
     let open = |peer: ambre_core::PeerId| {
         let live = LoroDoc::new();
         live.set_peer_id(peer.get()).expect("a peer of its own");
@@ -285,6 +285,32 @@ fn two_peers_migrating_a_version_2_board_keep_both_label_edits() {
     }
     assert_eq!(label(&a).to_string(), label(&b).to_string());
     assert_eq!(a.oplog_vv(), b.oplog_vv());
+}
+
+/// `TOILE-329`: a version 3 board opens with each body as it was, in one look,
+/// and takes a mark from then on.
+#[test]
+fn a_version_3_board_opens_with_plain_bodies() {
+    use crate::logic::document::body_marks;
+    let live = LoroDoc::new();
+    body_marks::configure(&live);
+    live.import(
+        gate(&board_of(3).into())
+            .expect("version 3 migrates")
+            .as_bytes(),
+    )
+    .expect("imports");
+    assert_eq!(read_version(&live).expect("a version"), SCHEMA_VERSION);
+    let note = text_of(&live, "note").expect("the note holds its text");
+    let mut body = body_marks::read(&note);
+    assert_eq!(body, "buy milk".into());
+    let milk = ambre_core::index::Span::new(
+        ambre_core::index::Pos::from_usize(4),
+        ambre_core::index::Pos::from_usize(8),
+    );
+    body.restyle(milk, |look| look.weight = Some(ambre_core::Weight::Bold));
+    body_marks::write(&note, &body).expect("the mark lands");
+    assert_eq!(body_marks::read(&note), body);
 }
 
 #[test]

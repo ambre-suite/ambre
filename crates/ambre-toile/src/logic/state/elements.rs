@@ -17,17 +17,17 @@ use crate::logic::document::values::{
     ElementKind, ElementStyle, LinkTarget, NodeId, ShapeKind, StrokePoint,
 };
 use crate::logic::index::ElementBounds;
-use crate::logic::text_merge::merge_edits;
+use crate::message::Body;
 use ambre_bus::Token;
 use ambre_core::id::{Element, Id};
 
+use super::ToileState;
 use super::codec::{
-    bin_of, body_text_or_seed, content_matches, expanded_aabb, locked, store_corner, store_size,
+    bin_of, content_matches, expanded_aabb, locked, seed_body, store_corner, store_size,
     stored_rect, stroke_aabb,
 };
 use super::codec::{has_type, kind_of};
 use super::names::{ElementKey, Fields, Root};
-use super::{ToileState, write_edits};
 use ambre_core::crdt::CrdtName as _;
 
 /// Seed an empty body on each element whose kind carries one and whose map
@@ -182,12 +182,10 @@ impl ToileState {
                 // typing its first words type into one text (`TOILE-309`,
                 // `TOILE-029`). The label is empty unless an import seeds it
                 // (`TOILE-IO-203`).
-                if kind.carries_body()
-                    && let Ok(text) = em.insert_container(ElementKey::Body, LoroText::new())
-                    && let InitContent::Text(t) = content
-                    && !t.is_empty()
-                {
-                    let _ = text.insert(0, t);
+                match content {
+                    InitContent::Text(body) if kind.carries_body() => seed_body(em, body),
+                    _ if kind.carries_body() => seed_body(em, &Body::default()),
+                    _ => {}
                 }
             }
             (ElementKind::Image, InitContent::Image(MediaRef::Stored(hash))) => {
@@ -208,15 +206,11 @@ impl ToileState {
             }
             // The body is a text seeded at birth, as a frame's notes are, so
             // every peer types into the one container (`TOILE-030`).
-            (ElementKind::Sticky | ElementKind::Text, InitContent::Text(t)) => {
-                if let Ok(text) = em.insert_container(ElementKey::Body, LoroText::new())
-                    && !t.is_empty()
-                {
-                    let _ = text.insert(0, t);
-                }
+            (ElementKind::Sticky | ElementKind::Text, InitContent::Text(body)) => {
+                seed_body(em, body);
             }
             (ElementKind::Sticky | ElementKind::Text, InitContent::None) => {
-                let _ = em.insert_container(ElementKey::Body, LoroText::new());
+                seed_body(em, &Body::default());
             }
             (ElementKind::Frame, _) => {
                 // Frame content: an empty membership list plus an empty
@@ -232,43 +226,6 @@ impl ToileState {
             }
             _ => {}
         }
-    }
-
-    /// Write the body of a sticky / text element, or the label of a shape
-    /// (`TOILE-309`). The editor hands the body it
-    /// opened on and the whole body it closes with. The write merges that
-    /// change into the stored body, then writes the merge's edits into its
-    /// `LoroText`.
-    /// So two authors editing one note each keep the characters they typed
-    /// (`TOILE-030`), even when one edit lands while the other's editor is
-    /// open (`TOILE-UI-381`). Only the kinds that carry a body hold that
-    /// field; a request against any other kind (or a missing element) is a
-    /// rejected no-op.
-    pub(super) fn set_text(&mut self, id: &Id<Element>, base: &str, text: &str) -> ToileOutcome {
-        let Some(em) = self.element_map(id) else {
-            return self.err_no_element(id);
-        };
-        if locked(&em) {
-            return ToileOutcome::display_only(Vec::new());
-        }
-        // The `"text"` field exists only on the kinds that carry a body,
-        // seeded at creation or by the step to version 3. Reject a SetText
-        // aimed at any other kind.
-        if em.get(ElementKey::Body).is_none() {
-            return ToileOutcome::display_only(vec![ToileEvent::Error(
-                ToileError::ContentKindMismatch,
-            )]);
-        }
-        let Some(body) = body_text_or_seed(&em) else {
-            return ToileOutcome::display_only(Vec::new());
-        };
-        let merge = merge_edits(base, &body.to_string(), text);
-        if merge.edits.is_empty() {
-            return ToileOutcome::display_only(Vec::new());
-        }
-        let _ = write_edits(&body, &merge.edits);
-        self.doc.commit();
-        self.emit_with_update(vec![self.viewport_event()])
     }
 
     /// Set or clear one element's link register (`toile-links`). The register is

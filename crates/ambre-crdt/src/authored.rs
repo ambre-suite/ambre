@@ -81,6 +81,16 @@ impl Signers {
         self.by_peer.entry(peer).or_insert(Signed { user, nonce });
     }
 
+    /// Each signer: its PeerID, its user and the nonce of its session.
+    /// [`Signers::admit`] of each entry makes the same signers again.
+    #[must_use]
+    pub fn entries(&self) -> Vec<(PeerId, Option<Id<User>>, FixedBytes<SessionNonce>)> {
+        self.by_peer
+            .iter()
+            .map(|(peer, signed)| (*peer, signed.user, signed.nonce))
+            .collect()
+    }
+
     /// The registry entries of `doc` no signer answers for yet, each with its
     /// PeerID. The Sync worker checks them once a document opened from a
     /// snapshot or its local copy (`AUTHOR-043`).

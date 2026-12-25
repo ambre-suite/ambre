@@ -40,6 +40,21 @@ impl LogicState {
         for effect in self.murmure.runtime.take_outcome() {
             match effect {
                 Effect::Ui(event) => self.send_to_ui(event),
+                // A picture loses the place, the device and the dates its file
+                // holds before it is sealed (the Murmure attachments spec). A
+                // file that does not read as a picture leaves whole.
+                Effect::Sync(SyncCommand::Rest {
+                    id,
+                    cmd: RestCommand::UploadMedia { document_id, data },
+                }) => {
+                    use ambre_prose::logic::document::{picture, webp};
+                    let bare = picture::stripped(&data).ok();
+                    let data = bare.or_else(|| webp::stripped(&data)).unwrap_or(data);
+                    self.send_to_sync(SyncCommand::Rest {
+                        id,
+                        cmd: RestCommand::UploadMedia { document_id, data },
+                    });
+                }
                 Effect::Sync(command) => self.send_to_sync(command),
                 Effect::Store(document_id, write) => {
                     let write = match write {
@@ -844,8 +859,8 @@ impl LogicState {
                         // the view: its channel or space answers for it.
                         return;
                     }
+                    self.send_to_ui(UiEvent::DocumentReady { document_id, role });
                 }
-                self.send_to_ui(UiEvent::DocumentReady { document_id, role });
                 // The other sessions learn this one is open, though its caret
                 // never moves (`ambre-spec-prose-schema.md` section 2).
                 self.announce(document_id);
@@ -1088,7 +1103,7 @@ impl LogicState {
                     return;
                 }
                 // An open meets the trash as a push does, so the page says
-                // the same thing (`SYNC-380`, `SYNC-381`).
+                // the same thing (`SYNC-387`, `SYNC-381`).
                 if let ambre_bus::OpenFailure::Refused { code: Some(code) } = &cause
                     && let Some(state) = residency::trash_state(*code)
                 {

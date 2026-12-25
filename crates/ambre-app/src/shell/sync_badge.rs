@@ -29,7 +29,7 @@ pub(super) fn SyncBadge(status: Signal<ChromeStatus>, shown: SyncShown) -> impl 
             match shown {
                 SyncShown::Always => true,
                 SyncShown::OnTrouble => {
-                    now.hydrating == Hydration::Hydrating
+                    now.hydrating != Hydration::Idle
                         || !now.connected.is_connected()
                         || now.held != crate::CapHold::Clear
                 }

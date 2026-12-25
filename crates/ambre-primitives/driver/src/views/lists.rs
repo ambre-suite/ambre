@@ -127,6 +127,10 @@ pub(super) const ONE_COPY_ACCEPTED: &[(&str, &str)] = &[
         "the selection's common style, which the inspector shows; the restyle signal carries an edit",
     ),
     (
+        "crates/ambre-toile/src/ui/text_shown.rs:StyleFold.base",
+        "the accumulator of one fold over the selection, dropped once it fills the model above",
+    ),
+    (
         "crates/ambre-toile/src/ui/view/state.rs:ToileView.present",
         "the host build holds no signal; one PresentModeChanged event writes it here and into the signal",
     ),
@@ -165,6 +169,11 @@ pub(super) const ONE_COPY_ACCEPTED: &[(&str, &str)] = &[
 /// item, so a re-export reaches what it names. A module not listed is
 /// refused, so a new reach is a reviewed line here.
 pub(super) const WALK_REACH: &[(&str, &str, &str)] = &[
+    (
+        "ambre-toile",
+        "crate::ui::walk::body",
+        "the runs, the markers and the place of a body, read from the element alone",
+    ),
     (
         "ambre-toile",
         "crate::ui::walk::ground",

@@ -199,7 +199,7 @@ fn create_registers_bounds_and_layer() {
 /// as `DisplayGeom::Sticky` for a sticky, `DisplayGeom::Text` for a text element).
 fn body_of(st: &ToileState, id: &Id<Element>) -> Option<String> {
     st.debug_viewport().nodes.iter().find_map(|n| match n {
-        DisplayNode::Element(e) if &e.id == id => e.geom.body().map(str::to_owned),
+        DisplayNode::Element(e) if &e.id == id => e.geom.body().map(|body| body.text().to_owned()),
         _ => None,
     })
 }
@@ -211,7 +211,7 @@ fn set_text_overwrites_sticky_body() {
         kind: ElementKind::Sticky,
         at: Point::new(0.0, 0.0),
         size: Size::new(120.0, 80.0),
-        content: InitContent::Text("hello".to_owned()),
+        content: InitContent::Text("hello".into()),
         fill: None,
         correlate: None,
     });
@@ -220,8 +220,8 @@ fn set_text_overwrites_sticky_body() {
 
     let out = st.handle_command(ToileCommand::SetText {
         id: id.clone(),
-        base: "hello".to_owned(),
-        text: "bonjour monde".to_owned(),
+        base: "hello".into(),
+        text: "bonjour monde".into(),
     });
     assert!(
         out.update.is_some(),
@@ -256,8 +256,8 @@ fn set_text_rejects_a_non_text_element() {
     }));
     let out = st.handle_command(ToileCommand::SetText {
         id,
-        base: String::new(),
-        text: "nope".to_owned(),
+        base: String::new().into(),
+        text: "nope".into(),
     });
     assert!(
         out.update.is_none(),
@@ -280,8 +280,8 @@ fn set_body(
 ) -> crate::logic::command::ToileOutcome {
     st.handle_command(ToileCommand::SetText {
         id: id.clone(),
-        base: base.to_owned(),
-        text: text.to_owned(),
+        base: base.into(),
+        text: text.into(),
     })
 }
 
@@ -311,7 +311,7 @@ fn two_authors_typing_in_one_note_both_keep_their_words() {
             kind,
             at: Point::ZERO,
             size: Size::new(120.0, 80.0),
-            content: InitContent::Text("buy milk".to_owned()),
+            content: InitContent::Text("buy milk".into()),
             fill: None,
             correlate: None,
         }));
@@ -1163,7 +1163,7 @@ fn create_sticky(st: &mut ToileState, at: Point, body: &str) -> Id<Element> {
         kind: ElementKind::Sticky,
         at,
         size: Size::new(80.0, 80.0),
-        content: InitContent::Text(body.to_owned()),
+        content: InitContent::Text(body.into()),
         fill: None,
         correlate: None,
     });
@@ -1489,8 +1489,8 @@ fn find_reaches_the_label_of_a_shape() {
         let id = created_id(&out);
         st.handle_command(ToileCommand::SetText {
             id: id.clone(),
-            base: String::new(),
-            text: format!("PLAN {i}"),
+            base: String::new().into(),
+            text: format!("PLAN {i}").into(),
         });
         shapes.push(id);
     }

@@ -6,8 +6,8 @@ use super::geometry::{anchor_point, draw_style, map_select, pen_bezpath, stroke_
 use super::geometry::{element_bounds, nearest_anchor};
 use super::select::{GestureCursor, Handle, SelectTool};
 use crate::message::{
-    Anchor, CommentAnchor, DisplayViewport, ElementKind, EndCaps, InitContent, PathType, ShapeKind,
-    StrokePoint, ToileCommand,
+    Anchor, Body, CommentAnchor, DisplayViewport, ElementKind, EndCaps, InitContent, PathType,
+    ShapeKind, StrokePoint, ToileCommand,
 };
 use ambre_core::id::{Element, Id};
 use ambre_core::{Board, Px, Rgba};
@@ -496,7 +496,7 @@ impl ToolMachine {
                         kind,
                         at,
                         size,
-                        content: InitContent::Text(String::new()),
+                        content: InitContent::Text(Body::default()),
                         fill,
                         correlate: None,
                     })

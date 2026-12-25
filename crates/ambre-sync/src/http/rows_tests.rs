@@ -171,7 +171,7 @@ fn a_listed_document_reads_its_update_time_unchanged() {
     );
 }
 
-/// `SYNC-379`: a row of the trash reads as a listed one, with the date of its
+/// `SYNC-386`: a row of the trash reads as a listed one, with the date of its
 /// delete, the date of its erasure and its bytes. A row of the home, and one
 /// of an older relay, reads with none of them.
 #[test]

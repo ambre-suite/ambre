@@ -137,6 +137,7 @@ Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
+| `[ ]` A write lands on the line its author saw | MVP | a command of the grid names a row and a column by position. When a peer inserts a row above before the command reaches the Logic thread, the text lands one row off, with no warning. Each send says which layout of the lines the view showed, and Logic translates the position, or refuses it aloud when the line is gone. Done when a row binding each reads `verified` |
 | `[ ]` A moved formula keeps its references | MVP | a cut and a paste write the formula as a copy does, so its references shift and the formulas that read the moved cells read the cells left empty. The numbers go wrong with no warning. A cut and a paste move the cells as Excel does: a moved formula keeps what it reads outside the block, and every formula that reads a moved cell follows it. A formula that reads a cell the block overwrites shows `#REF!`. One undo puts all back. Done when a row binding each reads `verified` |
 
 ### Toile
@@ -149,9 +150,6 @@ Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 | `[ ]` A copied frame brings its content | MVP | a copy of a frame alone lands an empty region (`TOILE-132`). The copy, the cut and the duplicate of a frame take its members, their arrows and their order, on the same board and on another. Done when a row binding each reads `verified` |
 | `[ ]` Every connector shape a user can make | MVP | the format stores path kinds and anchors the tool writes for none of them, so a document can hold an arrow no gesture produces. A user draws a straight, an elbow or a curved arrow and changes one into another. Done when `TOILE-167` and a row binding each read `verified` |
 | `[ ]` The shapes of a flow chart | MVP | a user draws a rectangle, an ellipse and a triangle, so a decision has no shape, and a diamond comes by an import alone. The shape tool offers the diamond, the rounded rectangle, the parallelogram, the cylinder and the hexagon, each with its text, its anchors for an arrow, and its way through each export. Done when a row binding each reads `verified` |
-| `[ ]` Rich text on the board | MVP | a note body carries per-run formatting, on the shared text substrate Prose unblocks. Today it carries one style per element. A deck keeps the runs of its texts through PowerPoint, in and out, and from OpenDocument. Done when `TOILE-UI-065` and a row binding each read `verified` |
-| `[ ]` The alignment of a text on the board | MVP | a text is centred in a shape and starts at the left elsewhere, and nobody can change it, so a centred text of a PowerPoint deck lands at the left. A user sets left, centre, right or justified per paragraph, and top, middle or bottom per element. Each export and each import keeps both. Done when a row binding each reads `verified` |
-| `[ ]` Lists in a text of the board | MVP | most slides are lists, and a text of the board holds plain lines. A paragraph takes a bullet or a number, at several levels, from the bar and from a typed marker as in Prose, goes through PowerPoint and the PDF, and comes in from OpenDocument. Done when a row binding each reads `verified` |
 | `[ ]` A new slide in one gesture | MVP | a slide is a frame drawn by hand, so two slides of a deck differ in size. A command adds a slide after the current one, at the size of the deck, 16:9 for a new deck, and 4:3 or another size by choice. Done when a row binding each reads `verified` |
 
 ### Prose
@@ -162,8 +160,6 @@ Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` A picture pastes into a message | MVP | the composer takes the text of a paste alone, so a screenshot is saved to a file and attached. A picture or a file of the clipboard becomes an attachment of the draft, in a channel, a direct message and a thread, and a file dropped on a thread lands there. Done when a row binding each reads `verified` |
-| `[ ]` The hover bar of a message | MVP | a pointer over a message shows no actions, so each one takes a right-click. A bar of the most used commands, painted on the hovered row, reads the same command table, and a phone keeps its long press. Done when a row binding each reads `verified` |
 | `[ ]` The members of a channel | MVP | the member list shows the members of a space, so a private channel or a direct message offers none, and a member cannot tell who reads it. The list shows who holds the key of the channel, from the signed membership log and never from the word of the relay alone. Done when a row binding each reads `verified` |
 | `[ ]` A link to a message | MVP | a link that opens a channel at one message, for a member of the channel, from Murmure, from the other applications and from the address bar. Done when every row of `ambre-spec-murmure-message-links.md` reads `verified` |
 | `[ ]` Pinned messages | MVP | messages pinned to a channel for every member, in a `pinned` list of the channel `meta` document. Done when every row of `ambre-spec-murmure-pins.md` reads `verified` |

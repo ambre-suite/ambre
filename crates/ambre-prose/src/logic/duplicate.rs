@@ -5,11 +5,11 @@
 //! and so does the review no reader shows.
 
 use ambre_core::crdt::CrdtName as _;
-use ambre_core::hash::HashMap;
 use ambre_core::id::{Id, Suggestion, User};
-use ambre_core::{ContentHash, FixedBytes, Validated};
-use ambre_crdt::replant::{Moved, Rules, Slot, Travels, replant, texts_under};
-use loro::{Container, LoroValue};
+use ambre_core::{ContentHash, Validated};
+use ambre_crdt::authored::Signers;
+use ambre_crdt::replant::{Moved, Pictures, Rules, Slot, Travels, pictures_under, replant};
+use loro::{Container, LoroDoc, LoroValue};
 
 use super::ProseState;
 use super::document::{self, AnnotKey, AttrKey, ReplyKey, comment, suggest, xref};
@@ -17,7 +17,7 @@ use super::document::{self, AnnotKey, AttrKey, ReplyKey, comment, suggest, xref}
 /// What changes in a Prose document that is copied for `reader`.
 struct Copied<'a> {
     reader: Id<User>,
-    pictures: &'a HashMap<Validated<ContentHash>, Validated<ContentHash>>,
+    pictures: &'a Pictures,
 }
 
 impl Rules for Copied<'_> {
@@ -39,9 +39,7 @@ impl Rules for Copied<'_> {
             return Some(value);
         };
         if at.key == AttrKey::ContentHash.as_str()
-            && let Some(copy) = Validated::<ContentHash>::parse(text.as_str())
-                .ok()
-                .and_then(|address| self.pictures.get(&address))
+            && let Some(copy) = self.pictures.get(text)
         {
             return Some(copy.as_str().into());
         }
@@ -75,21 +73,14 @@ impl Rules for Copied<'_> {
 }
 
 impl ProseState {
-    /// The state a copy of this document reads, or `None` when this build
-    /// cannot read the document back. This one is left as it is.
-    #[must_use]
-    pub fn for_copy(&self) -> Option<Self> {
-        let mut state = Self::new()?;
-        state.import_snapshot(&self.export_snapshot()).ok()?;
-        state.signers = self.signers.clone();
-        // This session signs its own operations, and no delta names it here.
-        state
-            .signers
-            .admit(self.peer, self.my_user_id, FixedBytes::from_array([0; 16]));
-        drop(state.sweep_hidden());
-        state.drop_unbound();
-        state.doc.commit();
-        Some(state)
+    /// Take out of this state what no reader shows, before a copy reads it.
+    /// `signers` binds the review, since a snapshot names no signer. The state
+    /// is a second one of its document, and nothing of it is sent.
+    pub fn clean_for_copy(&mut self, signers: Signers) {
+        self.signers = signers;
+        drop(self.sweep_hidden());
+        self.drop_unbound();
+        self.doc.commit();
     }
 
     /// Take out each reply and each suggestion that binds to no user. No
@@ -146,26 +137,22 @@ impl ProseState {
     /// The address of each picture the document shows, in one order.
     #[must_use]
     pub fn picture_addresses(&self) -> Vec<Validated<ContentHash>> {
-        texts_under(&self.doc, AttrKey::ContentHash.as_str())
-            .iter()
-            .filter_map(|text| Validated::<ContentHash>::parse(text.as_str()).ok())
-            .collect()
+        pictures_under(&self.doc, AttrKey::ContentHash.as_str())
     }
 
     /// Write this document into the new one `copy`, under its session, for
     /// `reader`. `pictures` names the address each picture took in `copy`.
+    /// The caller commits.
     ///
     /// # Errors
     /// Loro's refusal of a write. The caller drops `copy`.
     pub fn write_copy(
         &self,
-        copy: &mut Self,
+        copy: &LoroDoc,
         reader: Id<User>,
-        pictures: &HashMap<Validated<ContentHash>, Validated<ContentHash>>,
+        pictures: &Pictures,
     ) -> loro::LoroResult<()> {
-        replant(&self.doc, &copy.doc, &Copied { reader, pictures })?;
-        copy.doc.commit();
-        Ok(())
+        replant(&self.doc, copy, &Copied { reader, pictures })
     }
 }
 

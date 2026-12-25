@@ -292,7 +292,7 @@ pub(crate) enum Underlays {
 }
 
 /// Fill the box under each highlight mark of a run drawn at `placed`.
-pub(crate) fn fill_marks<S: DrawSurface>(surface: &mut S, run: &ShapedRun, placed: &Placed) {
+pub(crate) fn fill_marks(surface: &mut dyn DrawSurface, run: &ShapedRun, placed: &Placed) {
     let data = run.data();
     for span in data.marks() {
         let Some(highlight) = span.highlight else {
@@ -310,7 +310,7 @@ pub(crate) fn fill_marks<S: DrawSurface>(surface: &mut S, run: &ShapedRun, place
 
 /// Fill each table cell of `page` that carries a fill, in page coordinates,
 /// clipped to the part of its table the page shows.
-pub(crate) fn fill_cells<S: DrawSurface>(surface: &mut S, page: &PagePaint) {
+pub(crate) fn fill_cells(surface: &mut dyn DrawSurface, page: &PagePaint) {
     for item in &page.items {
         let PageItem::Table { clip, cells } = item else {
             continue;
@@ -327,7 +327,7 @@ pub(crate) fn fill_cells<S: DrawSurface>(surface: &mut S, page: &PagePaint) {
 
 /// Tint the whole box of each cell of `page` in the selection of cells,
 /// over its fill and under its text (`PROSE-UI-477`).
-pub(crate) fn tint_cells<S: DrawSurface>(surface: &mut S, page: &PagePaint, tint: Color) {
+pub(crate) fn tint_cells(surface: &mut dyn DrawSurface, page: &PagePaint, tint: Color) {
     for item in &page.items {
         let PageItem::Table { clip, cells } = item else {
             continue;
@@ -366,6 +366,13 @@ impl DocumentWalk for PageWalk<'_> {
     type View<'v> = PageView<'v>;
 
     fn walk<S: DrawSurface>(&mut self, view: &PageView<'_>, region: Rect, surface: &mut S) {
+        self.draw(view, region, surface);
+    }
+}
+
+impl PageWalk<'_> {
+    /// The walk itself, compiled once for the screen and the PDF.
+    fn draw(&mut self, view: &PageView<'_>, region: Rect, surface: &mut dyn DrawSurface) {
         self.highlights_walked = Count::<Highlights>::ZERO;
         surface.push_clip(region);
         for page in view.pages {
@@ -390,7 +397,7 @@ impl DocumentWalk for PageWalk<'_> {
 }
 
 impl PageWalk<'_> {
-    fn item<S: DrawSurface>(&mut self, surface: &mut S, view: &PageView<'_>, item: &PageItem) {
+    fn item(&mut self, surface: &mut dyn DrawSurface, view: &PageView<'_>, item: &PageItem) {
         let palette = view.palette;
         match item {
             PageItem::Picture(picture) => draw_picture(surface, palette, view.pictures, picture),
@@ -422,7 +429,7 @@ impl PageWalk<'_> {
 
     /// A block's highlight marks, its glyphs, then its inline highlights
     /// over them.
-    fn block<S: DrawSurface>(&mut self, surface: &mut S, view: &PageView<'_>, block: &BlockPaint) {
+    fn block(&mut self, surface: &mut dyn DrawSurface, view: &PageView<'_>, block: &BlockPaint) {
         let palette = view.palette;
         let data = block.run.data();
         let placed = &block.placed;
@@ -486,7 +493,7 @@ const WAVE_STEP: Px<Surface> = Px::<Surface>::new(2.0);
 
 /// Draw a wavy line along the bottom of `rect`, one stroke per half period,
 /// so a misspelled word reads apart from an underlined one.
-fn wave<S: DrawSurface>(surface: &mut S, color: Color, rect: &Rect) {
+fn wave(surface: &mut dyn DrawSurface, color: Color, rect: &Rect) {
     let step = WAVE_STEP.get();
     let base = rect.y1 - 1.0;
     let mut x = rect.x0;
@@ -512,8 +519,8 @@ fn wave<S: DrawSurface>(surface: &mut S, color: Color, rect: &Rect) {
 /// waits, or a broken mark once it failed for good (`PROSE-UI-046`,
 /// `PROSE-UI-146`). The placeholder and the mark carry the alternative text,
 /// and the caption sits under the box in every state.
-fn draw_picture<S: DrawSurface>(
-    surface: &mut S,
+fn draw_picture(
+    surface: &mut dyn DrawSurface,
     palette: &PagePalette,
     pictures: &PictureStore,
     picture: &PicturePaint,
@@ -596,7 +603,7 @@ fn oriented(frame: Rect, turn: crate::message::Orientation) -> Affine {
 }
 
 /// The alternative text inside a box that shows no samples.
-fn draw_alt<S: DrawSurface>(surface: &mut S, palette: &PagePalette, picture: &PicturePaint) {
+fn draw_alt(surface: &mut dyn DrawSurface, palette: &PagePalette, picture: &PicturePaint) {
     if let Some((run, placed)) = &picture.alt {
         surface.push_clip(placed.clip.intersect(picture.frame));
         draw_shape(surface, run, placed.origin, palette.text);
@@ -607,8 +614,8 @@ fn draw_alt<S: DrawSurface>(surface: &mut S, palette: &PagePalette, picture: &Pi
 /// A cell's fill, unless the caller drew it under its selections, then its
 /// border. A stored border draws each edge at its own width, inside the
 /// cell; none draws the theme's hairline (`PROSE-UI-179`, `PROSE-UI-181`).
-fn paint_cell_box<S: DrawSurface>(
-    surface: &mut S,
+fn paint_cell_box(
+    surface: &mut dyn DrawSurface,
     view: &PageView<'_>,
     style: &CellStyle,
     bounds: Rect,
@@ -664,8 +671,8 @@ enum Axis {
 
 /// Fill one edge in its line (`PROSE-UI-484`). A double line fills the outer
 /// thirds of its width; a dashed or a dotted one fills a run of pieces.
-fn paint_edge<S: DrawSurface>(
-    surface: &mut S,
+fn paint_edge(
+    surface: &mut dyn DrawSurface,
     edge: Rect,
     axis: Axis,
     (line, ink): (ambre_core::BorderLine, Color),

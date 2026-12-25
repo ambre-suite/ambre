@@ -94,7 +94,7 @@ impl LogicState {
         });
     }
 
-    /// The relay said what became of `document_id` (`SYNC-380`). A document
+    /// The relay said what became of `document_id` (`SYNC-387`). A document
     /// in the trash takes no edit from here on (`RESID-046`). It sends none of
     /// what waits, which the local store holds already (`RESID-048`).
     ///

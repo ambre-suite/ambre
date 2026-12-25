@@ -3,6 +3,7 @@ use crate::logic::ProseState;
 use crate::logic::outcome::tree_id;
 use crate::message::{BlockInit, ProseCommand};
 use crate::ui::tests::append;
+use ambre_core::OrderedStyle;
 
 /// A list mark of `style` at `depth`, with the plain marker of its level
 /// or the one `marker` names.
@@ -141,7 +142,7 @@ fn the_drawn_number_is_the_ordinal_of_its_item() {
         assert_eq!(drawn.get(&id).map(String::as_str), Some(text), "{block:?}");
         let ordinal = document::numbering::compute_ordinal(&tree, &id).expect("an ordered item");
         assert_eq!(
-            format!("{}.", spelled(style, ordinal)),
+            format!("{}.", style.spell(ordinal)),
             text,
             "the ordinal of {block:?}"
         );
