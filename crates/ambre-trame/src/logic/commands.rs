@@ -7,7 +7,6 @@
 
 use super::cells::SheetLines;
 use super::find::Replacement;
-use super::locale::TypedKind;
 use super::structural::InsertSide;
 use super::*;
 use crate::logic::formula::text::CellText;
@@ -165,39 +164,30 @@ impl TrameState {
                     "[Logic] CommitCellEdit session={session} text of {} chars",
                     text.chars().count()
                 );
-                if let Some(refused) = self.refuse_stale_edit(Some(session), &text) {
+                if let Some(refused) = self.refuse_stale_edit(session, &text) {
                     return refused;
                 }
                 let typed = self.typed_source(CellText::<SourceForm>::new(text));
                 self.commit_cell_edit(session, &typed)
             }
+            TrameCommand::FillCellEdit {
+                session,
+                cells,
+                text,
+            } => {
+                tracing::info!(
+                    "[Logic] FillCellEdit session={session} {} cells",
+                    cells.len()
+                );
+                if let Some(refused) = self.refuse_stale_edit(session, &text) {
+                    return refused;
+                }
+                self.fill_cell_edit(session, &cells, &text)
+            }
             TrameCommand::EndCellEdit { session } => self.end_cell_edit(session),
             TrameCommand::SetCellsBatch { cells } => {
                 tracing::info!("[Logic] SetCellsBatch {} cells", cells.len());
-                // A fill travels as a batch while its session is open.
-                if let Some((_, text)) = cells.first()
-                    && let Some(refused) = self.refuse_stale_edit(None, text)
-                {
-                    return refused;
-                }
-                // Pre-materialize every written cell so all the excluded-origin
-                // `materialize` commits happen up front. Interleaving them between
-                // the value commits would split the batch into one undo item per
-                // cell (see `write_cell`). Doing them first leaves the value writes
-                // in a single trailing commit -> one undo item for the batch.
-                for (at, text) in &cells {
-                    if !text.is_empty() {
-                        let _ = self.materialize(*at);
-                    }
-                }
-                for (at, text) in cells {
-                    let typed = self.typed_source(CellText::<SourceForm>::new(text));
-                    if typed.kind == TypedKind::Date {
-                        self.format_typed_date(at);
-                    }
-                    self.write_cell(at, &typed.text);
-                }
-                self.finish_cell_writes()
+                self.write_cells(cells)
             }
             TrameCommand::SetCellStyle { patch } => self.set_cell_style(patch),
             TrameCommand::SetCellLink { link } => self.set_cell_link(link),

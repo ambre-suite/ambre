@@ -1,8 +1,7 @@
 //! Two-level dependency graph for spreadsheet formulas.
 //!
-//! Level 1 (`cell_dag`): cell-to-cell dependencies with static cycle detection
-//! via Kosaraju SCC. Level 2 (`range_index`): range dependencies registered per
-//! sheet and scanned linearly. Each formula's range is tested for containment
+//! Level 1 (`cell_dag`): cell-to-cell dependencies, loops included. Level 2
+//! (`range_index`): range dependencies registered per sheet and scanned linearly. Each formula's range is tested for containment
 //! of the changed cell through the current [`SheetIndex`] (MVP).
 //!
 //! Both levels are keyed by the uid-anchored [`CellId`], so that dependencies
@@ -25,35 +24,14 @@ use super::types::{AxisId, CellId, EngineSheet, RangeId};
 use crate::logic::document::SheetIndex;
 
 // -----------------------------------------------------------------------------
-// CycleError
-// -----------------------------------------------------------------------------
-
-/// Returned by [`DependencyGraph::update`] when adding a formula would create a
-/// cycle in the cell-to-cell dependency graph.
-#[derive(Debug, Clone)]
-pub struct CycleError(Vec<CellId>);
-
-impl CycleError {
-    /// Wraps a raw value. The constructor checks nothing.
-    pub const fn new(value: Vec<CellId>) -> Self {
-        Self(value)
-    }
-
-    /// Returns the wrapped value.
-    pub fn into_inner(self) -> Vec<CellId> {
-        self.0
-    }
-}
-
-// -----------------------------------------------------------------------------
 // DependencyGraph
 // -----------------------------------------------------------------------------
 
 pub struct DependencyGraph {
-    /// Cell-to-cell DAG. A directed edge `A -> B` means "B depends on A"
-    /// (A is a dependency of B). Topological order visits A before B;
-    /// dirty propagation follows `A -> B` from a changed cell A to its
-    /// dependents.
+    /// Cell-to-cell graph. A directed edge `A -> B` means "B depends on A"
+    /// (A is a dependency of B). It holds a cycle when a user wrote one, and
+    /// a topological order then stops before it. Dirty propagation follows
+    /// `A -> B` from a changed cell A to its dependents.
     pub cell_dag: StableGraph<CellId, ()>,
     /// Map from `CellId` to its node index in `cell_dag`.
     pub cell_to_node: HashMap<CellId, petgraph::graph::NodeIndex>,
@@ -85,52 +63,25 @@ impl DependencyGraph {
 
     /// Update the dependencies for `formula_cell`.
     ///
-    /// Removes all previous outgoing edges (both cell and range), adds new
-    /// cell edges, and registers new range deps. If cell-level edges create a
-    /// cycle, the operation is rolled back and a [`CycleError`] is returned
-    /// listing the offending cells.
-    ///
-    /// # Errors
-    ///
-    /// [`CycleError`] when the new cell edges close a cycle, listing the cells
-    /// that carry it. The dependencies are rolled back first, so a refused
-    /// formula depends on nothing.
+    /// Drops the previous dependencies, cell and range alike, then adds the
+    /// new ones. The edges may close a loop: the graph keeps them, and the
+    /// evaluation finds the cells on it (`TRAME-281`). So a write that opens
+    /// the loop reaches each of them.
     pub fn update(
         &mut self,
         formula_cell: CellId,
         new_cell_deps: Vec<CellId>,
         new_range_deps: Vec<RangeId>,
-    ) -> Result<(), CycleError> {
+    ) {
         let node = self.get_or_create_node(formula_cell);
-
-        // Drop the previous dependencies, cell and range alike. Both are cleared
-        // up front, so that a rejected formula (cycle) is left depending on
-        // nothing. It does not keep range entries its bytecode no longer has.
         self.clear_incoming(node);
         self.clear_range_deps(formula_cell);
-
-        // A formula reading its own cell is the shortest cycle there is, a
-        // self-loop in `cell_dag`. It is refused before any edge is added. The
-        // formula then depends on nothing, as after the rollback of a longer cycle.
-        if new_cell_deps.contains(&formula_cell) {
-            return Err(CycleError(vec![formula_cell]));
-        }
 
         // Add new cell edges: dep -> formula_cell (dependency points to the
         // formula that depends on it).
         for dep in &new_cell_deps {
             let dep_node = self.get_or_create_node(*dep);
             self.cell_dag.add_edge(dep_node, node, ());
-        }
-
-        // Static cycle detection, before the rollback, so the culprits can be
-        // named. The graph held no cycle before this update. A new cycle
-        // therefore runs through `node`, and exists only when `node` already
-        // reaches one of its new dependencies. The search reads the
-        // descendants of `node` alone, never the whole graph.
-        if let Some(culprits) = self.cycle_through(node) {
-            self.clear_incoming(node);
-            return Err(CycleError(culprits));
         }
 
         if !new_range_deps.is_empty() {
@@ -142,8 +93,6 @@ impl DependencyGraph {
             }
             self.range_deps.insert(formula_cell, new_range_deps);
         }
-
-        Ok(())
     }
 
     /// Drop the dependencies *of* `cell` -- the cells and ranges it reads --
@@ -294,51 +243,6 @@ impl DependencyGraph {
             }
         }
         dirty
-    }
-
-    /// The cells of the cycle through `node`, or `None` when `node` is on no
-    /// cycle.
-    ///
-    /// The graph was acyclic before the edges into `node` were added. The
-    /// only strongly connected component of more than one cell is therefore
-    /// the one that holds `node`. Its cells are the descendants of `node` that reach `node`
-    /// back. Both searches stay inside the descendants of `node`: a formula
-    /// that nothing reads costs one step.
-    fn cycle_through(&self, node: petgraph::graph::NodeIndex) -> Option<Vec<CellId>> {
-        // A set of the nodes met, not a `Dfs`. A `Dfs` clears a bit set over
-        // the whole graph. That costs more than the walk when few cells read
-        // `node`.
-        let mut below: HashSet<_> = std::iter::once(node).collect();
-        let mut stack = vec![node];
-        while let Some(cur) = stack.pop() {
-            for n in self.cell_dag.neighbors(cur) {
-                if below.insert(n) {
-                    stack.push(n);
-                }
-            }
-        }
-        // A dependency of `node` that is also below it closes the loop.
-        let closes = self
-            .cell_dag
-            .neighbors_directed(node, Direction::Incoming)
-            .any(|dep| below.contains(&dep));
-        if !closes {
-            return None;
-        }
-        // Walk back from `node` along the incoming edges, inside the
-        // descendants: each cell met is on a path from `node` back to `node`.
-        let mut on_cycle = vec![node];
-        let mut seen: HashSet<_> = on_cycle.iter().copied().collect();
-        let mut queue = vec![node];
-        while let Some(cur) = queue.pop() {
-            for dep in self.cell_dag.neighbors_directed(cur, Direction::Incoming) {
-                if below.contains(&dep) && seen.insert(dep) {
-                    on_cycle.push(dep);
-                    queue.push(dep);
-                }
-            }
-        }
-        Some(on_cycle.into_iter().map(|n| self.cell_dag[n]).collect())
     }
 
     /// Number of nodes in the cell-level DAG. Only the tests read it.

@@ -39,7 +39,7 @@ fn text_of(batch: &ImportBatch, slot: usize) -> String {
         Some(ToileCommand::CreateElement {
             content: InitContent::Text(body),
             ..
-        }) => body.clone(),
+        }) => body.text().to_owned(),
         other => panic!("slot {slot} carries a text: {other:?}"),
     }
 }

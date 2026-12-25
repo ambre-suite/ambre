@@ -14,12 +14,12 @@
 //! | a rectangle, an ellipse, a triangle, a line | the shape of the same name, with its fill and its line | carried |
 //! | a rounded rectangle | a rectangle with that corner radius | carried |
 //! | a freeform path | a vector path of the same steps | carried |
-//! | the text of a painted rectangle, ellipse or triangle, centred both ways | the label of the shape | carried |
+//! | the text of a painted rectangle, ellipse or triangle | the label of the shape | carried |
 //! | the text of any other shape | a text element over the shape, left editable | carried |
 //! | a picture, PNG or JPEG | a picture and its blob | carried |
 //! | a connector bound to two shapes | a connector between them | carried |
 //! | a connector with a free end | a line between its two ends | approximated |
-//! | a centred or a middle text that lands as a text element | a text at the top left | approximated |
+//! | the runs of a text, its alignment, its place in height, its lists | the same | carried |
 //! | a JPEG picture the module could not decode | nothing | dropped |
 //!
 //! Every slide lands one point to one world unit, the frames side by side
@@ -29,10 +29,10 @@
 use ambre_bus::interop::{FileFormat, Outcome};
 use ambre_core::hash::HashMap;
 use ambre_core::index::Pos;
-use ambre_core::{Count, Elements, FontSize, Px, Rgba, StoredBoard};
+use ambre_core::{Body, Count, Elements, FontSize, PrintLength, Pt, Px, Rgba, StoredBoard};
 use ambre_pptx::model::{
     Cap, Connector, Geometry, ImportedDeck, Item, Line, PathSegment, Picture, PictureFormat,
-    Placement, Route, Shape, Site, SlidePoint, TextAlign, TextAnchor, TextBody,
+    Placement, Route, Shape, Site, SlidePoint, TextBody,
 };
 use ambre_pptx::report::DeckOutcome;
 use kurbo::{BezPath, Point, Rect, Shape as _, Size};
@@ -46,6 +46,7 @@ use crate::logic::document::values::{
     Anchor, ElementKind, ElementStyle, EndCaps, PathType, ShapeKind,
 };
 use crate::message::{Cap as EndCap, FontSizeChoice, ToileConstruct};
+use crate::ui::walk::TextHost;
 
 /// The space between two frames of an imported deck, as a share of the
 /// slide width.
@@ -241,19 +242,12 @@ impl<'a> DeckMap<'a> {
                 ..ElementStyle::default()
             };
             let kind = ElementKind::Shape(kind);
-            // A label draws centred across and down its box (`TOILE-310`),
-            // so a text set anywhere else keeps its own element and place.
-            let label = text.filter(|body| {
-                kind.carries_body()
-                    && !body.text.is_empty()
-                    && body.align == TextAlign::Centre
-                    && body.anchor == TextAnchor::Middle
-            });
+            let label = text.filter(|body| kind.carries_body() && !body.text.text().is_empty());
             let content = match label {
                 Some(body) => {
-                    text_style(body, &mut style);
+                    text_style(body, TextHost::Shape, &mut style);
                     text = None;
-                    InitContent::Text(body.text.clone())
+                    InitContent::Text(board_body(&body.text))
                 }
                 None => content,
             };
@@ -273,22 +267,17 @@ impl<'a> DeckMap<'a> {
 
     /// A text element in the style of `text`, filling `rect`.
     fn text(&mut self, text: &TextBody, rect: Rect) -> Result<Pos<ImportElement>, ImportError> {
-        if text.align != TextAlign::Left || text.anchor != TextAnchor::Top {
-            self.batch
-                .report
-                .record(ToileConstruct::TextAlignment, Outcome::Approximated);
-        }
         let mut style = ElementStyle {
             fill: None,
             stroke: None,
             stroke_w: Px::<StoredBoard>::ZERO,
             ..ElementStyle::default()
         };
-        text_style(text, &mut style);
+        text_style(text, TextHost::Text, &mut style);
         self.push(
             ElementKind::Text,
             rect,
-            InitContent::Text(text.text.clone()),
+            InitContent::Text(board_body(&text.text)),
             Some(style),
         )
     }
@@ -430,17 +419,41 @@ impl<'a> DeckMap<'a> {
     }
 }
 
-/// Write the ink, the face, the size and the emphasis of `text` into
-/// `style`, as a text element or a label draws them.
-fn text_style(text: &TextBody, style: &mut ElementStyle) {
+/// The letters and the looks of a slide text, on the board.
+fn board_body(text: &Body) -> Body {
+    let mut body = text.clone();
+    body.map_runs(|look| {
+        look.size = look
+            .size
+            .and_then(|size| board_size(PrintLength::<Pt>::new(size.points())));
+        look.family = look
+            .family
+            .take()
+            .map(|face| ambre_core::FontFamily::from_label(face.label()));
+    });
+    body
+}
+
+/// The size a text of a slide draws at on the board. One slide point is one
+/// world unit, and the board draws a size at its document pixels: the text
+/// keeps its share of the slide.
+fn board_size(size: PrintLength<Pt>) -> Option<FontSize> {
+    FontSize::from_px(ambre_core::Px::<ambre_core::Doc>::new(size.get()))
+}
+
+/// Write the ink, the face, the size, the emphasis, the alignment and the
+/// place of `text` into `style`, as an element of `host` draws them. A side
+/// and a place `host` has by itself stay unset.
+fn text_style(text: &TextBody, host: TextHost, style: &mut ElementStyle) {
+    let (align, place) = host.seat();
+    style.align = Some(text.align).filter(|own| *own != align);
+    style.place = Some(text.anchor).filter(|own| *own != place);
     style.text_color = Some(text.colour);
     let font = &mut style.font;
     if !text.typeface.is_empty() {
         font.family = Some(ambre_core::FontFamily::from_label(&text.typeface));
     }
-    // One slide point is one world unit, and the board draws a size at
-    // its document pixels: the text keeps its share of the slide.
-    font.size = FontSize::from_px(ambre_core::Px::<ambre_core::Doc>::new(text.size.get()))
+    font.size = board_size(text.size)
         .and_then(FontSizeChoice::fixed)
         .unwrap_or(FontSizeChoice::DEFAULT);
     font.weight = match text.weight {

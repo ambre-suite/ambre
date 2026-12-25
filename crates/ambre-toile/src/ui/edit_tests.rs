@@ -11,7 +11,7 @@ fn elem(style: ElementStyle, kind: ElementKind) -> DisplayElement {
         bounds: kurbo::Rect::new(0.0, 0.0, 120.0, 80.0),
         locked: crate::message::LockState::Unlocked,
         style,
-        geom: DisplayGeom::Text("hi".to_owned()),
+        geom: DisplayGeom::Text("hi".into()),
         link: None,
         group: None,
     }
@@ -39,7 +39,7 @@ fn the_editor_opens_on_a_frames_title() {
     assert_eq!(editor.style().base_size.get(), 14.0);
     // Nothing to commit until the user types: an edit that leaves the title
     // as it was writes no rename (`TOILE-250`).
-    assert_eq!(editor.committed_text(), None);
+    assert_eq!(editor.committed(), None);
 }
 
 /// `TOILE-262`: a frame nobody named opens on an empty title, never on the
@@ -53,7 +53,7 @@ fn an_untouched_placeholder_commits_nothing() {
         ambre_core::Px::<ambre_core::Doc>::new(14.0),
         palette(),
     );
-    assert_eq!(editor.committed_text(), None);
+    assert_eq!(editor.committed(), None);
 }
 
 /// `TOILE-UI-186` / `TOILE-UI-187`: the pinned style carries the committed
@@ -71,7 +71,7 @@ fn the_pinned_style_carries_opacity_and_decorations() {
         ..ElementStyle::default()
     };
     let e = elem(style, ElementKind::Text);
-    let editor = InlineEditor::open(&e, "hi", palette(), TextHost::Text);
+    let editor = InlineEditor::open(&e, "hi".into(), palette(), TextHost::Text);
     let pinned = editor.style();
     assert_eq!(pinned.underline, ambre_core::Underline::Underlined);
     assert_eq!(pinned.strikethrough, ambre_core::Strikethrough::Struck);
@@ -92,7 +92,7 @@ fn an_automatic_size_text_keeps_its_drawn_size_under_edit() {
     };
     let e = elem(style, ElementKind::Text);
     let drawn = super::super::walk::sticky_or_style_font_size(TextHost::Text, &e.style, e.bounds);
-    let editor = InlineEditor::open(&e, "hi", palette(), TextHost::Text);
+    let editor = InlineEditor::open(&e, "hi".into(), palette(), TextHost::Text);
     assert_eq!(editor.style().base_size, drawn);
     assert_eq!(drawn, ambre_core::Px::<ambre_core::Doc>::new(16.0));
 }

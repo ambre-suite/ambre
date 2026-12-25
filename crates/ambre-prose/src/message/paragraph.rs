@@ -15,31 +15,7 @@ pub use ambre_prose_form::{MAX_TAB_STOPS, TabAlignment, TabLeader, TabStop};
 use std::fmt;
 
 /// Where a paragraph's text sits between its margins.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Align {
-    Left = 0,
-    Center = 1,
-    Right = 2,
-    Justify = 3,
-}
-
-impl Align {
-    #[must_use]
-    pub fn code(self) -> u8 {
-        self as u8
-    }
-
-    #[must_use]
-    pub fn from_code(code: u8) -> Option<Self> {
-        Some(match code {
-            0 => Self::Left,
-            1 => Self::Center,
-            2 => Self::Right,
-            3 => Self::Justify,
-            _ => return None,
-        })
-    }
-}
+pub use ambre_core::TextAlign as Align;
 
 /// How a line's height is read from its value.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

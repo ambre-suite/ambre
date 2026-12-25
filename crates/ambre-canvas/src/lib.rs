@@ -46,6 +46,8 @@ pub mod text_fit;
 // Pure web_sys DOM glue; it compiles on every target so app crates can name
 // the handle in host-side tests.
 pub mod text_input;
+/// The look of a range of a text, and the lines of its paragraphs.
+pub mod text_shape;
 /// The design tokens: Palette, Theme and ThemeControl.
 pub mod theme;
 /// The committed output of `just tokens-write`, re-exported by `theme`.
@@ -80,13 +82,14 @@ pub use perf::PerfPublisher;
 pub use render::{ContentRepaint, Layer, LayerRepaint, QuadRenderer, VideosDrawn, WgpuSurface};
 pub use space::{Parley, WholeParley};
 pub use text_cache::{
-    CachedLayouts, FaceWeight, GlyphHits, LineHeight, Look, Slant, SpanShape, TextCache,
-    TextLength, Weight, WordBreak, registered_face,
+    CachedLayouts, FaceWeight, GlyphHits, LineHeight, Look, Slant, TextCache, TextLength, Weight,
+    WordBreak, from_hundredths, hundredths, registered_face,
 };
 pub use text_fit::FitRange;
 pub use text_input::{
     Composition, ContentKind, Embedding, FocusRequests, TYPING_ATTR, TextInput, Typing,
 };
+pub use text_shape::{SpanShape, alignment, paragraph_start};
 pub use theme::{Palette, Theme, ThemeControl};
 pub use view::{
     CellsDrawn, FrameStats, GlyphMisses, HudTick, InputEvent, PerfSnapshot, PointerButton,

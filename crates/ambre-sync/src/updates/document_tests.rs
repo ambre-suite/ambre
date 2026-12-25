@@ -1196,7 +1196,7 @@ fn an_open_pinned_to_its_inviter_refuses_a_log_the_relay_rooted() {
 /// A `SyncState` with one opened document, a controlled `doc_key` and a known
 /// signing key, plus the drainable Logic receiver and the document's known
 /// snapshot id.
-fn setup() -> (
+pub(super) fn setup() -> (
     SyncState,
     ambre_bus::conduit::Receiver<LogicEvent>,
     Id<Document>,
@@ -1266,7 +1266,7 @@ fn make_update_under(
 }
 
 /// The session nonce every update of these tests carries.
-const TEST_NONCE: FixedBytes<SessionNonce> = FixedBytes::from_array([6; 16]);
+pub(super) const TEST_NONCE: FixedBytes<SessionNonce> = FixedBytes::from_array([6; 16]);
 
 /// A frame opens with the one key it names (`SYNC-045`). A previous key
 /// still cached opens its own frames, and a key this client never held
@@ -1436,7 +1436,7 @@ fn snapshot_blob_folding(
     Payload::<pipeline::FetchedBlob>::new(postcard::to_allocvec(&snapshot).expect("encode"))
 }
 
-fn drain(rx: &ambre_bus::conduit::Receiver<LogicEvent>) -> Vec<LogicEvent> {
+pub(super) fn drain(rx: &ambre_bus::conduit::Receiver<LogicEvent>) -> Vec<LogicEvent> {
     rx.try_iter().collect()
 }
 
@@ -5153,7 +5153,7 @@ fn held_commands_are_released_in_order() {
 }
 
 /// Each update sent, as the nonce and the delta its body carries.
-fn sent_bodies(
+pub(super) fn sent_bodies(
     rx: &ambre_bus::conduit::Receiver<Payload<ambre_protocol::WireFrame>>,
     key: &DocumentKey,
 ) -> Vec<(FixedBytes<SessionNonce>, Vec<u8>)> {

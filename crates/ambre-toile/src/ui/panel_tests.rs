@@ -244,6 +244,7 @@ fn a_lone_frame_shows_its_notes_first() {
         }),
         kinds: vec![kind],
         drawn_size: None,
+        text: None,
     };
     let frame = lone(ElementKind::Frame);
     let sections = PanelKind::sections_for(Some(&frame));

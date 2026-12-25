@@ -173,3 +173,24 @@ fn an_error_cleared_through_another_sheet_leaves_every_reader() {
         all_read_as_reopened(&room, &format!("{text}, sheet deleted and cleared"));
     }
 }
+
+/// Each cell of a loop shows `#CIRCULAR!`, one that hides the error included,
+/// whichever tab the reader has in view. A cell outside the loop may turn the
+/// error into a value (`TRAME-281`).
+#[test]
+fn a_loop_reads_the_same_from_each_tab() {
+    let mut room = Room::of(seeded(StructuralPath::Carry), 2);
+    // `Sheet2!A1` reads `Sheet1!A2`.
+    room.act_then_sync(0, write(1, 0, "=IFERROR(Sheet2!A1,7)"));
+    room.act_then_sync(0, write(2, 0, "=IFERROR(A2,8)"));
+    for second in [true, false] {
+        for command in commands(&Step::Tab { second }) {
+            room.act_then_sync(1, command);
+        }
+        all_read_as_reopened(&room, &format!("the second tab in view: {second}"));
+        // The author keeps the first tab.
+        let author = &room.members[0];
+        assert_eq!(author.cell_text(at(1, 0)), "#CIRCULAR!");
+        assert_eq!(author.cell_text(at(2, 0)), "8");
+    }
+}

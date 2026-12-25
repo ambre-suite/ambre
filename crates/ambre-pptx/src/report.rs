@@ -33,7 +33,8 @@ pub enum DeckConstruct {
     EmbeddedObject,
     /// A group, whose members land ungrouped.
     Group,
-    /// A text of several styles, which takes the style of its first run.
+    /// A look of a text the deck has no field for: a link, a highlight, a
+    /// superscript, a list that starts past one. The text lands without it.
     RichText,
     /// A fill that is a gradient, a pattern or a picture.
     NonSolidFill,
@@ -60,7 +61,7 @@ impl DeckConstruct {
             Self::Transition => "slide transition",
             Self::EmbeddedObject => "embedded object",
             Self::Group => "group",
-            Self::RichText => "text of several styles",
+            Self::RichText => "text formatting",
             Self::NonSolidFill => "gradient, pattern or picture fill",
             Self::PresetShape => "shape outline",
             Self::UnreadPicture => "picture in an unread format",

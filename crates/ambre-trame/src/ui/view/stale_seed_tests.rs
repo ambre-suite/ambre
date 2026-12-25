@@ -353,3 +353,38 @@ fn a_function_on_an_old_text_leads_the_text_the_cell_holds() {
     let buffer = desk.rig.view.editor.as_ref().map(|e| e.text());
     assert_eq!(buffer.as_deref(), Some(wanted[1].as_str()));
 }
+
+/// `TRAME-UI-281`: a fill waits for its frame, and a tab press leaves first.
+/// The fill still lands on the sheet its editor opened on.
+#[test]
+fn a_fill_lands_on_its_sheet_after_a_tab_switch() {
+    let mut desk = Desk::new();
+    let other = {
+        let mut twin = Desk::new();
+        twin.change(Change::SwitchSheet);
+        twin.column()
+    };
+    desk.rig.view.state.select_rect(rect(1, 0, 2, 0));
+    let mut wanted = desk.column();
+    wanted[1] = "7".to_owned();
+    wanted[2] = "7".to_owned();
+    desk.rig.type_text("7");
+    desk.logic_runs();
+    desk.rig.chord(Key::Enter, ModifierKeys::PRIMARY);
+    desk.change(Change::SwitchSheet);
+    desk.pump();
+    assert_eq!(desk.column(), other, "the sheet of the tab");
+    assert_eq!(desk.shown(), other, "what the view shows");
+    let first = desk.sheets().remove(0);
+    let back = desk
+        .state
+        .handle_command(TrameCommand::ActivateSheet { sheet_id: first });
+    desk.late.extend(back.display);
+    desk.pump();
+    assert_eq!(desk.column(), wanted, "the sheet of the editor");
+    // The fill is one step of the history.
+    desk.state.handle_command(TrameCommand::Undo);
+    wanted[1] = "new".to_owned();
+    wanted[2] = "a3".to_owned();
+    assert_eq!(desk.column(), wanted, "one undo takes the whole fill");
+}

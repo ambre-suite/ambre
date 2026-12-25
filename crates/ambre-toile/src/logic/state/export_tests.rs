@@ -177,7 +177,7 @@ fn board_with_text(body: &str) -> ToileState {
         kind: ElementKind::Text,
         at: Point::new(10.0, 20.0),
         size: Size::new(300.0, 80.0),
-        content: InitContent::Text(body.to_owned()),
+        content: InitContent::Text(body.into()),
         fill: None,
         correlate: None,
     });

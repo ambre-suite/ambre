@@ -21,6 +21,7 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::SetCellText { .. }
             | Self::BeginCellEdit { .. }
             | Self::CommitCellEdit { .. }
+            | Self::FillCellEdit { .. }
             | Self::EndCellEdit { .. }
             | Self::SetCellsBatch { .. }
             | Self::CommitEdit

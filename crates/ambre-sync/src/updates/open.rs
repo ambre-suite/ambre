@@ -57,6 +57,7 @@ impl SyncState {
         let event_tx = self.event_tx.clone();
 
         if let Some(tx) = event_tx {
+            self.opening.insert(document_id, None);
             let api_base = self.api_base.clone();
             let url_scheme = self.url_scheme;
             let doc_id = document_id;
@@ -112,6 +113,28 @@ impl SyncState {
                 self.ws_send(&WsClientMsg::Subscribe { document_id });
             }
             crate::log::info!("Sync: OpenDocument {document_id:?}");
+        }
+    }
+
+    /// Reopens a document on the session this client still holds for it. The
+    /// key of that session is the one its creation sends, and its edits wait
+    /// there (`SYNC-380`).
+    pub(crate) fn reopen_local(&mut self, document_id: Id<Document>) {
+        let release = self.opening.remove(&document_id).flatten();
+        self.resumed_clocks.remove(&document_id);
+        let Some(doc_state) = self.documents.get_mut(&document_id) else {
+            return;
+        };
+        doc_state.released = None;
+        let role = doc_state.role;
+        self.send_to_logic(LogicEvent::ConnectionStatus {
+            document_id,
+            connected: ambre_core::LinkState::connected_if(self.ws_connected()),
+        });
+        self.send_to_logic(LogicEvent::DocumentReady { document_id, role });
+        self.flush_pre_session_updates(document_id);
+        if let Some(applied) = release {
+            self.handle_release_document(document_id, applied);
         }
     }
 
@@ -573,5 +596,19 @@ impl SyncState {
             entry,
             nonce,
         });
+    }
+}
+
+impl crate::SyncDocumentState {
+    /// Takes over what `earlier`, the session a reopen replaces, still owes
+    /// the relay (`SYNC-380`). The edits, files and invites wait for the
+    /// creation. The frames sent wait for their echo.
+    pub(crate) fn take_unsent(&mut self, earlier: Self) {
+        self.creating = earlier.creating;
+        self.pending_updates = earlier.pending_updates;
+        self.pending_uploads = earlier.pending_uploads;
+        self.pending_invites = earlier.pending_invites;
+        self.rekey = earlier.rekey;
+        self.local_clock = earlier.local_clock;
     }
 }

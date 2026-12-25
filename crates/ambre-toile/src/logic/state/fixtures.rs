@@ -20,8 +20,8 @@
 )]
 
 use ambre_core::hash::HashMap;
-use ambre_core::index::{Axis, Len};
-use ambre_core::{Px, Version};
+use ambre_core::index::{Axis, Len, Pos, Span};
+use ambre_core::{Px, TextAlign, Version, Weight};
 use std::collections::BTreeMap;
 
 use ambre_core::id::{Connector, Element, Id};
@@ -35,6 +35,7 @@ use kurbo::{Point, Size};
 
 use crate::logic::command::{ClipboardPayload, InitContent, ToileCommand, ToileEvent, ZTarget};
 use crate::logic::document::values::{Anchor, ElementKind, EndCaps, NodeId, PathType, ShapeKind};
+use crate::message::{Body, ListKind, TextEdit};
 
 use super::ToileState;
 use super::codec::value_has_type;
@@ -134,6 +135,15 @@ impl ToileState {
                     out.push_str(&format!("[{i}] element "));
                     out.push_str(&render(fields, &position));
                     out.push('\n');
+                    // The value above holds the letters and no mark.
+                    if let Some(body) = self
+                        .element_map(id)
+                        .as_ref()
+                        .and_then(super::codec::body_of)
+                        .filter(|body| !body.is_plain())
+                    {
+                        out.push_str(&format!("    {body:?}\n"));
+                    }
                 }
                 NodeId::Connector(id) => {
                     let Some(fields) = connectors.get(id.as_str()) else {
@@ -282,7 +292,10 @@ impl FixtureGen for ToileFixture {
         //
         // 5: a rectangle, an ellipse and a triangle are born with an automatic
         // font size, so a label draws at the mockup's size (`TOILE-312`).
-        Version::<Generator>::new(5)
+        //
+        // 6: the text element carries a look of each family, and stands at
+        // the middle of its box (`TOILE-327`, `TOILE-329`).
+        Version::<Generator>::new(6)
     }
 
     fn build(&self) -> ambre_core::Payload<ambre_core::PlaintextContainer> {
@@ -330,7 +343,7 @@ fn build_shapes_and_frame(state: &mut ToileState) {
             ElementKind::Sticky,
             Point::new(f64::from(i as u32) * 140.0, 220.0),
             Size::new(120.0, 120.0),
-            InitContent::Text((*body).to_owned()),
+            InitContent::Text((*body).into()),
         );
     }
     let caption = create(
@@ -338,8 +351,9 @@ fn build_shapes_and_frame(state: &mut ToileState) {
         ElementKind::Text,
         Point::new(0.0, 300.0),
         Size::new(300.0, 40.0),
-        InitContent::Text("quarterly plan".to_owned()),
+        InitContent::Text("quarterly plan\nship it".into()),
     );
+    dress(state, &caption);
     state.handle_command(ToileCommand::Reorder {
         node: NodeId::Element(caption),
         to: ZTarget::Back,
@@ -347,6 +361,28 @@ fn build_shapes_and_frame(state: &mut ToileState) {
     state.handle_command(ToileCommand::LockElements {
         ids: vec![ids[0].clone()],
         lock: crate::message::LockState::Locked,
+    });
+}
+
+/// Give the text of `id` one look of a run, one of each family of paragraph
+/// looks, and a place in its box.
+fn dress(state: &mut ToileState, id: &Id<Element>) {
+    let text = "quarterly plan\nship it";
+    let letters = |from: usize, to: usize| Span::new(Pos::from_usize(from), Pos::from_usize(to));
+    let mut body = Body::from(text);
+    body.restyle(letters(0, 9), |look| look.weight = Some(Weight::Bold));
+    body.realign(letters(0, 0), |look| look.align = Some(TextAlign::Center));
+    body.realign(letters(15, 15), |look| {
+        TextEdit::List(Some(ListKind::Bullet)).on_paragraph(look);
+    });
+    state.handle_command(ToileCommand::SetText {
+        id: id.clone(),
+        base: text.into(),
+        text: body,
+    });
+    state.handle_command(ToileCommand::FormatText {
+        ids: vec![id.clone()],
+        edit: TextEdit::Place(ambre_core::cell::CellVAlign::Middle),
     });
 }
 
@@ -655,7 +691,7 @@ fn build_deck(state: &mut ToileState, slides: Len<crate::message::Slide>) {
             ElementKind::Text,
             Point::new(origin + 60.0, 60.0),
             Size::new(900.0, 80.0),
-            InitContent::Text(format!("slide {}", slide + 1)),
+            InitContent::Text(format!("slide {}", slide + 1).into()),
         );
         let mut children = vec![title];
         children.extend((0..7).map(|i| {
@@ -665,7 +701,9 @@ fn build_deck(state: &mut ToileState, slides: Len<crate::message::Slide>) {
                 ElementKind::Sticky
             };
             let content = match kind {
-                ElementKind::Sticky => InitContent::Text(format!("point {i} of slide {slide}")),
+                ElementKind::Sticky => {
+                    InitContent::Text(format!("point {i} of slide {slide}").into())
+                }
                 _ => InitContent::None,
             };
             create(

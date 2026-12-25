@@ -63,6 +63,10 @@ mod sync_badge;
 mod test_mount;
 /// The snap of a Toile user, kept in the account.
 pub(crate) mod toile_snap;
+/// The browser-tier tests of the bar over a text of Toile under edit.
+#[cfg(test)]
+#[path = "toile_text_bar_tests.rs"]
+mod toile_text_bar;
 
 use app_root::AppRoot;
 pub(crate) use app_root::{AccountMenu, AccountWiring};

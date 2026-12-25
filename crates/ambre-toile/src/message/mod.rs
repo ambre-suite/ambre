@@ -17,6 +17,8 @@ mod args;
 mod clipboard;
 /// The command to the engine, `ToileCommand`.
 mod command;
+/// The debug form of a command, with no word of the user.
+mod command_debug;
 /// The comment threads.
 mod comments;
 /// The culled display structures the UI thread paints.
@@ -37,15 +39,24 @@ mod interop;
 mod layout;
 /// The links on an element.
 mod link;
+/// The marker of each item of the lists of a body.
+mod markers;
 /// The ephemeral presence of a user.
 mod presence;
 /// The deck, the playback and the Smart Animate snapshots.
 mod present;
 /// The reactions and the votes on a target.
 mod reactions;
+/// The look of a run as CSS.
+mod run_css;
 /// The style register of an element.
 mod style;
+/// One change of the look of a text.
+mod text_edit;
 
+pub use ambre_core::{
+    Body, BodyParagraph, ListItem, ListKind, ListLevel, ParagraphLook, Run, RunLook,
+};
 pub use ambre_core::{Elements, FontFamily, IdCounter, UnitFraction};
 pub use args::{
     End, FindOptions, FindResults, ImportSlot, InitContent, MediaRef, TextDelta, ZOrder, ZTarget,
@@ -54,7 +65,7 @@ pub use clipboard::{
     ClipBytes, ClipConnector, ClipElement, ClipMembership, ClipSlot, ClipValue, ClipboardPayload,
     ConnectorKey, ElementKey, ThreadMessage,
 };
-pub use command::{ElementCreation, LockState, ToileCommand};
+pub use command::{ElementCreation, LockState, TextPaste, ToileCommand};
 pub use comments::{CommentAnchor, CommentMessage, CommentPin, CommentSummary, CommentThread};
 pub use display::{
     BoardEdit, BoardGround, DisplayConnector, DisplayElement, DisplayGeom, DisplayNode,
@@ -74,6 +85,7 @@ pub use interop::{
 };
 pub use layout::{Align, AlignOp, AutoLayout, Direction, Padding, Sizing};
 pub use link::{AddressError, LinkTarget, WebAddress, link_url};
+pub use markers::list_markers;
 pub use presence::{PresencePayload, PresenceUpdate};
 pub use present::{
     Broadcast, DeckFrame, DeckView, FrameSnapshot, PageTheme, PlaybackState, PresentFocus,
@@ -82,11 +94,13 @@ pub use present::{
 pub use reactions::{
     Reaction, ReactionCounts, ReactionKind, Reactions, VoteTotal, VoteWeight, Votes,
 };
+pub(crate) use run_css::{InkProperty, escape, run_css};
 pub use style::{
     ElementStyle, FRAME_NAME_MAX, FontSizeChoice, FontSpec, SHAPE_CORNER, STICKY_CORNER,
     STICKY_DEFAULT_FILL, STYLE_MAX_LENGTH, Shadow, StyleLayout, TEXT_FONT_SIZE_MAX,
     default_face_label, default_face_name,
 };
+pub use text_edit::TextEdit;
 
 /// The unit tests of this module.
 #[cfg(test)]

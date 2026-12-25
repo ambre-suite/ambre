@@ -18,7 +18,8 @@
 //! | a connector | a connector bound to its shapes | carried |
 //! | the notes page | the notes of its slide | carried |
 //! | a group | its members, ungrouped | approximated |
-//! | a text of several styles | the style of its first run | approximated |
+//! | the runs of a text, its alignment, its lists | the same, run by run and paragraph by paragraph | carried |
+//! | a link, a superscript, a list that starts past one | the text without it | approximated |
 //! | a gradient, hatch or bitmap fill | its first colour | approximated |
 //! | an outline the model lacks, an arc of a path | its bounding box, a line | approximated |
 //! | a video | its poster frame | approximated |

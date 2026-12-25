@@ -20,7 +20,7 @@ pub struct ExportElement {
     pub path: Option<BezPath>,
     /// For `Text` / `Sticky`: the plain body. For a rectangle, an ellipse
     /// and a triangle: the label.
-    pub text: Option<String>,
+    pub text: Option<crate::message::Body>,
     /// For `Image`: the media content hash referencing a `MediaBlob`.
     pub media_hash: Option<ambre_core::Validated<ambre_core::ContentHash>>,
     /// For `Image`: the PNG bytes the export writes inline, so a reader outside
@@ -41,7 +41,7 @@ impl std::fmt::Debug for ExportElement {
             .field("rotation", &self.rotation)
             .field("style", &self.style)
             .field("path", &self.path.as_ref().map(PathLen::new))
-            .field("text", &self.text.as_deref().map(ambre_core::Redacted::new))
+            .field("text", &self.text)
             .field("media_hash", &self.media_hash)
             .field("image_png", &self.image_png)
             .finish()

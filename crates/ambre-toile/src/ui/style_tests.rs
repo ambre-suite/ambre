@@ -16,7 +16,7 @@ fn elem(id: &str, style: ElementStyle) -> DisplayNode {
         bounds: Rect::new(0.0, 0.0, 10.0, 10.0),
         locked: crate::message::LockState::Unlocked,
         style,
-        geom: DisplayGeom::Rect(String::new()),
+        geom: DisplayGeom::Rect(String::new().into()),
         link: None,
         group: None,
     })
@@ -180,7 +180,8 @@ fn an_element_with_no_family_shows_the_default_entry() {
     let model = style_scope_for(&[eid("a")], &els(&dv)).expect("model");
     assert_eq!(model.base.font.picker_label(), Some("Noto Sans (default)"));
     let mut reset = ElementStyle::default();
-    crate::ui::floatbar::StyleEdit::Font(None).apply_to(&mut reset);
+    crate::ui::floatbar::StyleEdit::Text(crate::message::TextEdit::Family(None))
+        .apply_to(&mut reset);
     assert_eq!(reset.font.picker_label(), Some("Noto Sans (default)"));
 }
 
@@ -190,7 +191,8 @@ fn an_element_with_no_family_shows_the_default_entry() {
 fn an_element_set_to_sans_shows_sans() {
     let mut sans = ElementStyle::default();
     let picked = crate::message::FontFamily::from_label("Sans");
-    crate::ui::floatbar::StyleEdit::Font(Some(picked)).apply_to(&mut sans);
+    crate::ui::floatbar::StyleEdit::Text(crate::message::TextEdit::Family(Some(picked)))
+        .apply_to(&mut sans);
     let dv = viewport(vec![elem("a", sans)]);
     let model = style_scope_for(&[eid("a")], &els(&dv)).expect("model");
     assert_eq!(model.base.font.picker_label(), Some("Noto Sans"));
@@ -203,7 +205,8 @@ fn two_elements_on_the_default_family_are_not_mixed() {
     let fresh = ElementStyle::default();
     let mut reset = ElementStyle::default();
     // The picker's "Default" reset names no family, as a fresh element does.
-    crate::ui::floatbar::StyleEdit::Font(None).apply_to(&mut reset);
+    crate::ui::floatbar::StyleEdit::Text(crate::message::TextEdit::Family(None))
+        .apply_to(&mut reset);
     let dv = viewport(vec![elem("a", fresh), elem("b", reset)]);
     let model = style_scope_for(&[eid("a"), eid("b")], &els(&dv)).expect("model");
     assert!(!model.mixed.font_family.is_mixed());
@@ -263,7 +266,7 @@ fn a_lone_element_carries_its_kind_and_its_text() {
     let mut note = elem("n", ElementStyle::default());
     if let DisplayNode::Element(e) = &mut note {
         e.kind = ElementKind::Sticky;
-        e.geom = DisplayGeom::Sticky("  Discovery ".to_owned());
+        e.geom = DisplayGeom::Sticky("  Discovery ".into());
     }
     let dv = viewport(vec![note, elem("r", ElementStyle::default())]);
     let lone = style_scope_for(&[eid("n")], &els(&dv)).and_then(|m| m.lone);
@@ -282,7 +285,7 @@ fn a_lone_element_carries_its_kind_and_its_text() {
     // A rectangle that holds a label carries it, trimmed (`TOILE-309`).
     let mut labelled = elem("l", ElementStyle::default());
     if let DisplayNode::Element(e) = &mut labelled {
-        e.geom = DisplayGeom::Rect(" Discovery  ".to_owned());
+        e.geom = DisplayGeom::Rect(" Discovery  ".into());
     }
     let dv_l = viewport(vec![labelled]);
     assert_eq!(
