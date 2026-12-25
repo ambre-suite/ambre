@@ -50,7 +50,11 @@ fn at_the_start_of(text: &str) -> (Rig, BlockId) {
 /// the text. The rest stays, and the caret stands before it.
 #[test]
 fn a_marker_typed_at_the_start_of_a_paragraph_starts_a_list() {
-    for (marker, style) in [("- ", ListStyle::Bullet), ("1. ", DECIMAL)] {
+    for (marker, style) in [
+        ("- ", ListStyle::Bullet),
+        ("* ", ListStyle::Bullet),
+        ("1. ", DECIMAL),
+    ] {
         for rest in ["", "hello"] {
             let (mut rig, block) = at_the_start_of(rest);
             type_slowly(&mut rig, marker);
@@ -93,7 +97,7 @@ fn a_marker_typed_in_a_table_cell_starts_a_list() {
 /// paragraph, with the caret after them. The next key starts no list again.
 #[test]
 fn one_undo_gives_the_typed_marker_back() {
-    for marker in ["- ", "1. "] {
+    for marker in ["- ", "* ", "1. "] {
         let (mut rig, block) = at_the_start_of("hello");
         type_slowly(&mut rig, marker);
         rig.key(ProseKey::Undo, false, true);
@@ -190,7 +194,7 @@ fn a_marker_typed_before_the_layout_of_its_paragraph_starts_a_list() {
 /// handed as one run, as a dictation does. The view asks for no list.
 #[test]
 fn a_marker_typed_after_other_text_stays_text() {
-    for marker in ["- ", "1. "] {
+    for marker in ["- ", "* ", "1. "] {
         for one_run in [false, true] {
             let (mut rig, block) = at_the_start_of("a");
             rig.ui.set_caret((block, Pos::<DocChar>::new(1)));

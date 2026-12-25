@@ -72,7 +72,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-450` | `POST` | `- ` typed at the start of a plain paragraph, of the page or of a table cell, MUST make it a bulleted item, and `1. ` a decimal one. | this spec section 3, the typed marker | `ambre_prose::ui::input_tests::typed_list::a_marker_typed_at_the_start_of_a_paragraph_starts_a_list`; `::a_marker_typed_in_a_table_cell_starts_a_list`; `ambre_belt::prose::tests::a_typed_marker_starts_a_list_and_one_undo_gives_it_back` -- browser tier | none | verified |
+| `PROSE-FEAT-450` | `POST` | `- ` or `* ` typed at the start of a plain paragraph, of the page or of a table cell, MUST make it a bulleted item, and `1. ` a decimal one. | this spec section 3, the typed marker | `ambre_prose::ui::input_tests::typed_list::a_marker_typed_at_the_start_of_a_paragraph_starts_a_list`; `::a_marker_typed_in_a_table_cell_starts_a_list`; `ambre_belt::prose::tests::a_typed_marker_starts_a_list_and_one_undo_gives_it_back` -- browser tier | none | verified |
 | `PROSE-FEAT-451` | `POST` | The typed marker MUST leave the text, and the caret MUST stand where the marker began. | this spec section 3, the typed marker | `ambre_prose::ui::input_tests::typed_list::a_marker_typed_at_the_start_of_a_paragraph_starts_a_list` -- an empty paragraph and one that holds text | none | verified |
 | `PROSE-FEAT-452` | `FRAME` | Starting a list by typing MUST NOT change the text after the marker, its marks, the alignment or the named style of the paragraph, or any other block. | derived | `ambre_prose::logic::lists::tests::a_typed_list_keeps_the_text_the_settings_and_the_other_blocks` | none | verified |
 | `PROSE-FEAT-453` | `POST` | One undo right after a typed marker started a list MUST give the typed characters back in a plain paragraph, with the caret after them. | this spec section 3, the typed marker; `PROSE-UI-045` | `ambre_prose::ui::input_tests::typed_list::one_undo_gives_the_typed_marker_back` -- the next key starts no list again; `::an_undo_pressed_before_the_list_answers_gives_the_marker_back`; `ambre_belt::prose::tests::a_typed_marker_starts_a_list_and_one_undo_gives_it_back` -- browser tier | none | verified |
@@ -172,7 +172,7 @@ become its parent. The command is refused and reported rather than silently igno
 ordinary paragraph and loses its style (`PROSE-FEAT-027`). That is the gesture by which a user
 leaves a list from the keyboard.
 
-**The typed marker.** `- ` and `1. ` start a list at the start of a paragraph (`PROSE-FEAT-450`).
+**The typed marker.** `- `, `* ` and `1. ` start a list at the start of a paragraph (`PROSE-FEAT-450`).
 Word and Google Docs do the same; `research/ambre-prose-choices-study.md` section 8 cites them.
 
 The view sends the marker as ordinary text, then `StartTypedList`. The Logic thread changes the
@@ -216,7 +216,7 @@ holds the marker text, the count the layout draws and the indent of each level.
 |---|---|
 | the list controls of the format bar | starts a list, or changes the style of the items in the selection |
 | the slash command | inserts an item of the chosen style |
-| `- ` or `1. ` typed at the start of a plain paragraph | makes it a bulleted or a numbered item; one undo gives the characters back |
+| `- `, `* ` or `1. ` typed at the start of a plain paragraph | makes it a bulleted or a numbered item; one undo gives the characters back |
 | Tab in an item | indents it, refused on the first item of a run (`PROSE-UI-368`) |
 | Shift with Tab in an item | outdents it, leaving the list at the top level (`PROSE-UI-369`) |
 | Enter on an item | a new sibling item of the same style, through the ordinary paragraph split |
@@ -256,7 +256,7 @@ see section 6.
   nothing carries it, so a document imported with a continued list loses that intent.
 * **The checkbox state is a style, not a property.** Ticking an item rewrites its style value,
   so two peers ticking and restyling one item race over one key rather than over two.
-* **No other typed marker starts a list.** `* `, another number, a letter and a checkbox stay text.
+* **No other typed marker starts a list.** Another number, a letter and a checkbox stay text.
 * **Nothing rules on how deep a list may nest**, nor on what the marker is past the styles the
   numbering offers.
 * **Nothing states that two concurrent moves settle on one shape.** Two rows of section 2 rest on

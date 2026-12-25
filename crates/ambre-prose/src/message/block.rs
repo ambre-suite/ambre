@@ -167,18 +167,21 @@ pub enum ListStyle {
 pub enum TypedMarker {
     /// A hyphen and a space: a bulleted item.
     Hyphen,
+    /// An asterisk and a space: a bulleted item too.
+    Asterisk,
     /// The number one, a full stop and a space: a numbered item.
     One,
 }
 
 impl TypedMarker {
-    pub const ALL: [Self; 2] = [Self::Hyphen, Self::One];
+    pub const ALL: [Self; 3] = [Self::Hyphen, Self::Asterisk, Self::One];
 
     /// What the person types, its space included.
     #[must_use]
     pub const fn text(self) -> &'static str {
         match self {
             Self::Hyphen => "- ",
+            Self::Asterisk => "* ",
             Self::One => "1. ",
         }
     }
@@ -187,7 +190,7 @@ impl TypedMarker {
     #[must_use]
     pub const fn style(self) -> ListStyle {
         match self {
-            Self::Hyphen => ListStyle::Bullet,
+            Self::Hyphen | Self::Asterisk => ListStyle::Bullet,
             Self::One => ListStyle::Ordered(OrderedStyle::Decimal),
         }
     }
