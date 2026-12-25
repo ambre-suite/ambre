@@ -16,13 +16,15 @@
 
 use std::fmt::Write as _;
 
-use ambre_core::{Flag, Rgba};
+use ambre_core::Rgba;
 use base64::Engine as _;
 use kurbo::Rect;
 
 use super::ExportElement;
 use crate::logic::document::values::{ElementKind, ShapeKind};
-use crate::message::{Body, ElementStyle, RunLook, ToileConstruct, ToileReport};
+use crate::message::{
+    Body, ElementStyle, InkProperty, RunLook, ToileConstruct, ToileReport, escape, run_css,
+};
 use ambre_bus::interop::{Direction, FileFormat, Outcome};
 
 /// One SVG export: the document, and what it could not express
@@ -204,21 +206,20 @@ fn element_shape(el: &ExportElement) -> Option<String> {
             };
             // A switch a text leaves off is the default of every reader.
             own.drop_same(&ElementStyle::default().font.switches());
-            look_attrs(&own, &mut out);
-            out.push('>');
+            end_tag(&own, &mut out);
             let lines = el.text.as_ref().map(Body::lines).unwrap_or_default();
             for (i, line) in lines.into_iter().enumerate() {
                 if i > 0 {
                     out.push('\n');
                 }
                 for (letters, look) in line.pieces {
-                    let letters = xml_escape(letters);
-                    if look.is_plain() {
-                        out.push_str(&letters);
-                    } else {
+                    if !look.is_plain() {
                         out.push_str("<tspan");
-                        look_attrs(look, &mut out);
-                        let _ = write!(out, ">{letters}</tspan>");
+                        end_tag(look, &mut out);
+                    }
+                    escape(&mut out, letters);
+                    if !look.is_plain() {
+                        out.push_str("</tspan>");
                     }
                 }
             }
@@ -258,35 +259,15 @@ fn text_outcome(el: &ExportElement) -> Option<(ToileConstruct, Outcome)> {
     set.then_some((ToileConstruct::TextFormatting, Outcome::Approximated))
 }
 
-/// Write each field `look` states, in a fixed order for byte-stability.
-fn look_attrs(look: &RunLook, out: &mut String) {
-    if let Some(family) = &look.family {
-        let name = xml_escape(family.label()).replace('"', "&quot;");
-        let _ = write!(out, " font-family=\"{name}\"");
+/// Write the style of `look`, and end the tag it stands in.
+fn end_tag(look: &RunLook, out: &mut String) {
+    let css = run_css(look, InkProperty::Fill);
+    if !css.is_empty() {
+        out.push_str(" style=\"");
+        escape(out, &css);
+        out.push('"');
     }
-    if let Some(size) = look.size {
-        let _ = write!(out, " font-size=\"{}\"", f(f64::from(size.to_px().get())));
-    }
-    if let Some(weight) = look.weight {
-        let value = if weight.as_bool() { "bold" } else { "normal" };
-        let _ = write!(out, " font-weight=\"{value}\"");
-    }
-    if let Some(slant) = look.slant {
-        let value = if slant.as_bool() { "italic" } else { "normal" };
-        let _ = write!(out, " font-style=\"{value}\"");
-    }
-    let lines = [
-        (look.underline.is_some_and(Flag::as_bool), "underline"),
-        (look.strike.is_some_and(Flag::as_bool), "line-through"),
-    ];
-    let drawn: Vec<&str> = lines.iter().filter(|l| l.0).map(|l| l.1).collect();
-    if !drawn.is_empty() {
-        let _ = write!(out, " text-decoration=\"{}\"", drawn.join(" "));
-    }
-    if let Some(colour) = look.ink {
-        let attribute = PaintAttribute::Fill;
-        let _ = write!(out, "{}", SvgPaint { attribute, colour });
-    }
+    out.push('>');
 }
 
 /// The `fill`/`stroke`/`stroke-width` attribute string for a styled shape, in a
@@ -377,13 +358,6 @@ fn f(v: f64) -> String {
         }
     }
     if s == "-0" { "0".to_owned() } else { s }
-}
-
-/// Minimal XML text escaping for a text body.
-fn xml_escape(s: &str) -> String {
-    s.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
 }
 
 /// The unit tests of this module.

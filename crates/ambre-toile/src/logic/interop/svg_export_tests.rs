@@ -225,8 +225,9 @@ fn a_run_leaves_in_a_span_of_its_look() {
     let export = export_svg(&[el]);
     assert!(
         export.document.contains(concat!(
-            " font-style=\"italic\">a <tspan font-family=\"A&quot;B\" font-size=\"32\" ",
-            "font-weight=\"bold\" text-decoration=\"underline line-through\" fill=\"#cc0000\">",
+            " style=\"font-style:italic;\">a <tspan style=\"font-weight:bold;",
+            "text-decoration:underline line-through;fill:#cc0000;font-size:24pt;",
+            "font-family:'AB';\">",
             "&lt;b&gt;</tspan> c</text>"
         )),
         "{}",

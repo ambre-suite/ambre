@@ -1,38 +1,17 @@
-//! The formatted half of a text pasted into a text under edit
-//! (`TOILE-UI-510`).
+//! The blocks of a pasted page, as the body of a text of a board.
 //!
-//! The markup module reads the HTML of Prose, of a word processor or of a
-//! page into the blocks a Prose paste takes. This maps them onto a body. A
-//! body holds no link, no highlight, no raised letter and no table, so each
-//! lands as its text.
+//! The walk of a paste reads the HTML of Prose, of a word processor or of a
+//! page into blocks. This maps them onto a body. A body holds no link, no
+//! highlight, no raised letter and no table, so each lands as its text.
 
-use ambre_convert::{ConvertError, Converted};
 use ambre_core::{
-    Bounded, FontFamily, FontSize, ListItem, ListKind, Rgba, Slant, Strikethrough, Underline,
-    Weight, char_len,
+    Body, Bounded, FontFamily, FontSize, ListItem, ListKind, ParagraphLook, Rgba, Run, RunLook,
+    Slant, Strikethrough, Underline, Weight, char_len,
 };
 use ambre_prose_form::clip::{ClipBlock, ClipItem, ClipKind, ClipRun, ClipValue, safe_family};
 
-use super::ToileState;
-use crate::logic::command::{ToileEvent, ToileOutcome};
-use crate::message::{Body, ParagraphLook, Run, RunLook, TextPaste};
-
-impl ToileState {
-    /// Answer the read of a pasted text. The view landed its plain letters
-    /// already, so a read that failed answers nothing.
-    pub(super) fn pasted_text(
-        token: ambre_bus::Token<TextPaste>,
-        answer: Result<Converted, ConvertError>,
-    ) -> ToileOutcome {
-        let Ok(Converted::Pasted(items)) = answer else {
-            return ToileOutcome::display_only(Vec::new());
-        };
-        ToileOutcome::display_only(vec![ToileEvent::PastedText(token, body_of(items))])
-    }
-}
-
 /// The body the blocks of `items` hold, one paragraph per block.
-fn body_of(items: Vec<ClipItem>) -> Body {
+pub fn read(items: Vec<ClipItem>) -> Body {
     let (mut text, mut runs, mut paragraphs) = (String::new(), Vec::new(), Vec::new());
     for block in items.into_iter().flat_map(ClipItem::flattened) {
         if !paragraphs.is_empty() {
@@ -132,5 +111,5 @@ fn ink(raw: &str) -> Option<Rgba> {
 
 /// The unit tests of this module.
 #[cfg(test)]
-#[path = "pasted_text_tests.rs"]
+#[path = "body_read_tests.rs"]
 mod tests;

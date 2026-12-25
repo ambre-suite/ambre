@@ -47,6 +47,8 @@ mod presence;
 mod present;
 /// The reactions and the votes on a target.
 mod reactions;
+/// The look of a run as CSS.
+mod run_css;
 /// The style register of an element.
 mod style;
 /// One change of the look of a text.
@@ -92,6 +94,7 @@ pub use present::{
 pub use reactions::{
     Reaction, ReactionCounts, ReactionKind, Reactions, VoteTotal, VoteWeight, Votes,
 };
+pub(crate) use run_css::{InkProperty, escape, run_css};
 pub use style::{
     ElementStyle, FRAME_NAME_MAX, FontSizeChoice, FontSpec, SHAPE_CORNER, STICKY_CORNER,
     STICKY_DEFAULT_FILL, STYLE_MAX_LENGTH, Shadow, StyleLayout, TEXT_FONT_SIZE_MAX,

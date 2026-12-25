@@ -163,7 +163,7 @@ impl ToileState {
             ToileCommand::ReadPastedText { token, html } => {
                 self.file_jobs.ask(
                     ambre_bus::next_request(),
-                    Conversion::ReadHtml { html },
+                    Conversion::ReadHtmlBody { html },
                     ToileFileJob::PastedText(token),
                 );
                 ToileOutcome::display_only(Vec::new())
@@ -227,7 +227,12 @@ impl ToileState {
                 outcome
             }
             ToileFileJob::WritePptx { report } => pptx_written(answer, *report),
-            ToileFileJob::PastedText(token) => Self::pasted_text(token, answer),
+            // The view landed the plain letters already, so a read that
+            // failed answers nothing.
+            ToileFileJob::PastedText(token) => ToileOutcome::display_only(match answer {
+                Ok(Converted::Body(body)) => vec![ToileEvent::PastedText(token, body)],
+                _ => Vec::new(),
+            }),
         })
     }
 

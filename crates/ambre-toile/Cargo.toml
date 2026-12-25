@@ -35,8 +35,6 @@ tracing = { workspace = true }
 ambre-convert = { path = "../ambre-convert" }
 # The PowerPoint model alone: the writer lives in the converter module.
 ambre-pptx = { path = "../ambre-pptx" }
-# The blocks the markup module reads a pasted HTML into, a leaf with no CRDT.
-ambre-prose-form = { path = "../ambre-prose-form" }
 
 # CRDT
 loro = { workspace = true }

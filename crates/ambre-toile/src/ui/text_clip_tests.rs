@@ -31,7 +31,7 @@ fn the_html_nests_the_levels_and_holds_no_markup_of_the_text() {
         Some(concat!(
             "<meta charset=\"utf-8\">",
             "<p style=\"text-align:center;\">",
-            "<span style=\"font-weight:bold;color:#010203ff;font-size:12.5pt;",
+            "<span style=\"font-weight:bold;color:#010203;font-size:12.5pt;",
             "font-family:'Ax:&lt;i&gt;';\">&lt;b</span>&gt;&amp;</p>",
             "<ol type=\"i\"><li>one</li><ol type=\"i\"><li>two</li></ol></ol>",
             "<p>end</p>",

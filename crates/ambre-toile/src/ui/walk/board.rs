@@ -94,6 +94,13 @@ impl DocumentWalk for BoardWalk<'_> {
     /// frame, so neighbouring content never bleeds onto a slide; the screen
     /// passes what it shows.
     fn walk<S: DrawSurface>(&mut self, view: &BoardView<'_>, region: Rect, surface: &mut S) {
+        self.draw(view, region, surface);
+    }
+}
+
+impl BoardWalk<'_> {
+    /// The walk itself, compiled once for the screen and the PDF.
+    fn draw(&mut self, view: &BoardView<'_>, region: Rect, surface: &mut dyn DrawSurface) {
         surface.push_clip(region);
         let nodes = &view.viewport.nodes;
         let ink = super::ground::ground_ink(view.palette, view.viewport.ground);
@@ -324,7 +331,7 @@ pub fn triangle_path(bounds: Rect) -> BezPath {
 }
 
 /// Fill then stroke a path from an element's style.
-fn fill_and_stroke<S: DrawSurface>(surface: &mut S, path: &BezPath, style: &ElementStyle) {
+fn fill_and_stroke(surface: &mut dyn DrawSurface, path: &BezPath, style: &ElementStyle) {
     if let Some(fill) = style.fill {
         surface.fill_path(path, &Brush::Solid(style_color(fill, style.opacity)));
     }
@@ -342,7 +349,7 @@ fn fill_and_stroke<S: DrawSurface>(surface: &mut S, path: &BezPath, style: &Elem
 /// The board-coloured plate a caption sits on, so the words are readable where
 /// they cross the arrow. Shared by the walk and the inline editor, which is why
 /// it is not inlined into either.
-pub(crate) fn paint_label_plate<S: DrawSurface>(surface: &mut S, plate: Rect, palette: &Palette) {
+pub(crate) fn paint_label_plate(surface: &mut dyn DrawSurface, plate: Rect, palette: &Palette) {
     surface.fill_path(
         &roundrect_path(plate, 3.0),
         &Brush::Solid(palette.content_bg),
@@ -352,8 +359,8 @@ pub(crate) fn paint_label_plate<S: DrawSurface>(surface: &mut S, plate: Rect, pa
 /// Draw a connector's caption, centred on the arrow's mid-arc point, in board
 /// units. A plate in the board colour keeps the words readable where they
 /// cross the line they belong to (`toile-connectors`).
-fn paint_label<S: DrawSurface>(
-    surface: &mut S,
+fn paint_label(
+    surface: &mut dyn DrawSurface,
     c: &DisplayConnector,
     palette: &Palette,
     walk: &mut BoardWalk<'_>,
@@ -456,8 +463,8 @@ fn anim_style(base: &ElementStyle, a: Option<&AnimatedElement>) -> ElementStyle 
 /// frame (matching hit-testing, `hit.rs`). When `anim` is `Some`, the element
 /// is mid-transition. Its transform, bounds and opacity / fill come from the
 /// Smart Animate override instead of the static display.
-fn paint_element<S: DrawSurface>(
-    surface: &mut S,
+fn paint_element(
+    surface: &mut dyn DrawSurface,
     e: &DisplayElement,
     (images, files): (
         &HashMap<ambre_core::Validated<ambre_core::ContentHash>, DecodedImage>,
@@ -560,7 +567,7 @@ fn paint_element<S: DrawSurface>(
 /// Stroke an arrow's routed path, then fill a head at each end its caps mark
 /// (`TOILE-UI-455`). An arrow with no colour of its own takes `ink`, the ink
 /// of the ground (`TOILE-UI-452`).
-fn paint_connector<S: DrawSurface>(surface: &mut S, c: &DisplayConnector, ink: Rgba) {
+fn paint_connector(surface: &mut dyn DrawSurface, c: &DisplayConnector, ink: Rgba) {
     let brush = Brush::Solid(style_color(c.style.stroke.unwrap_or(ink), c.style.opacity));
     let width = f64::from(c.style.stroke_w.get().max(1.0));
     surface.stroke_path(&c.path, &brush, &Stroke::new(width));

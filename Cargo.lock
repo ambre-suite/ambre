@@ -692,7 +692,6 @@ dependencies = [
  "ambre-crdt",
  "ambre-draw",
  "ambre-pptx",
- "ambre-prose-form",
  "base64 0.22.1",
  "criterion",
  "i_overlay",

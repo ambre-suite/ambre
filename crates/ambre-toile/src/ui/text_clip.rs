@@ -7,11 +7,11 @@
 
 use ambre_bus::ClipboardBlob;
 use ambre_core::{
-    ClipboardBytes, FixedBytes, Flag, FormatMagic, ListKind, OrderedStyle, Payload, TextAlign,
+    ClipboardBytes, FixedBytes, FormatMagic, ListKind, OrderedStyle, Payload, TextAlign,
 };
 use serde::{Deserialize, Serialize};
 
-use crate::message::{Body, RunLook};
+use crate::message::{Body, InkProperty, escape, run_css};
 
 /// What opens the own bytes, so a payload of another kind never decodes as
 /// this one.
@@ -92,7 +92,7 @@ fn html(body: &Body) -> String {
         });
         tag(&mut out, "<", name, align);
         for (letters, look) in line.pieces {
-            let style = run_style(look);
+            let style = run_css(look, InkProperty::Color);
             if !style.is_empty() {
                 tag(&mut out, "<", "span", &style);
             }
@@ -124,70 +124,6 @@ fn tag(out: &mut String, open: &str, name: &str, style: &str) {
         out.push('"');
     }
     out.push('>');
-}
-
-/// The declarations of `look`.
-fn run_style(look: &RunLook) -> String {
-    let mut css = String::new();
-    let mut set = |name: &str, value: &str| {
-        css.push_str(name);
-        css.push(':');
-        css.push_str(value);
-        css.push(';');
-    };
-    if let Some(weight) = look.weight {
-        set(
-            "font-weight",
-            if weight.as_bool() { "bold" } else { "normal" },
-        );
-    }
-    if let Some(slant) = look.slant {
-        set(
-            "font-style",
-            if slant.as_bool() { "italic" } else { "normal" },
-        );
-    }
-    let underline = look.underline.is_some_and(Flag::as_bool);
-    let strike = look.strike.is_some_and(Flag::as_bool);
-    if underline || strike {
-        set(
-            "text-decoration",
-            match (underline, strike) {
-                (true, true) => "underline line-through",
-                (true, false) => "underline",
-                _ => "line-through",
-            },
-        );
-    }
-    if let Some(ink) = look.ink {
-        set("color", &format!("#{:08x}", ink.bits()));
-    }
-    if let Some(size) = look.size {
-        set("font-size", &format!("{}pt", size.points()));
-    }
-    if let Some(family) = &look.family {
-        // A name a file carried may hold a character that ends the value.
-        let name: String = family
-            .label()
-            .chars()
-            .filter(|c| !matches!(c, '\'' | '"' | ';' | '\\') && !c.is_control())
-            .collect();
-        set("font-family", &format!("'{name}'"));
-    }
-    css
-}
-
-/// `text` with the characters HTML reads as markup escaped.
-fn escape(out: &mut String, text: &str) {
-    for c in text.chars() {
-        match c {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            '"' => out.push_str("&quot;"),
-            _ => out.push(c),
-        }
-    }
 }
 
 /// The unit tests of this module.

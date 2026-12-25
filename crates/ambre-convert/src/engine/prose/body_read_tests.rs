@@ -1,23 +1,19 @@
 use super::*;
-use ambre_convert::{Conversion, Converter};
 use ambre_core::index::{Pos, Span};
-use ambre_core::{Char, ConverterFamily, OrderedStyle};
+use ambre_core::{Char, OrderedStyle};
 
-/// What the markup module reads `html` into, as a body.
+/// What `html` reads into, as a body.
 fn read(html: &str) -> Body {
-    let converter = Converter::load(ConverterFamily::Markup, &ambre_core::Payload::new(vec![]))
-        .expect("the engine is linked in place");
-    match converter.convert(&Conversion::ReadHtml { html: html.into() }) {
-        Ok(Converted::Pasted(items)) => body_of(items),
-        other => panic!("the markup engine answers items: {other:?}"),
-    }
+    super::read(crate::engine::prose::html_read::read(
+        &crate::engine::html::read(html),
+    ))
 }
 
 fn at(from: usize, to: usize) -> Span<Char> {
     Span::new(Pos::from_usize(from), Pos::from_usize(to))
 }
 
-/// `TOILE-UI-510`: the blocks of a copied page land as paragraphs, with the
+/// The blocks of a copied page land as paragraphs, with the
 /// looks a body holds. What it cannot hold lands as its text.
 #[test]
 fn a_formatted_page_reads_into_runs_and_items() {
