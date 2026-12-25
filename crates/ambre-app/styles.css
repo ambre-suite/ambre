@@ -1537,6 +1537,8 @@ body {
     .ambre-selbar.toile-text-bar {
         left: 0 !important;
         top: auto !important;
+        /* The bar writes the height of the on-screen keyboard over this. */
+        --keyboard: 0px;
         bottom: var(--keyboard);
         border-width: 1px 0 0;
         border-radius: 0;
