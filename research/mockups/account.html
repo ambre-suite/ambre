@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ambre Sessions and account deletion</title>
+<meta name="claude:search" content="A mockup of the Ambre settings: the list of signed-in devices, the end of one session or of all the others, the page of a device whose session ended, and the deletion of an account with the documents to settle first. Pick a state, a screen and a theme.">
+<style>
+/* Layout: control strip, the note of the state, one live mock (desktop or phone), then the rules it shows.
+   The tokens and the control strip are those of launcher.html, verbatim. */
+:root{
+  --bg:#f6f4f0; --surface:#ffffff; --sunken:#efece6; --line:#e3ddd3; --line-strong:#cfc7ba;
+  --ink:#1f1b16; --muted:#6f675c; --faint:#9a9184;
+  --accent:#b4530b; --accent-ink:#ffffff; --accent-soft:#f6e3d1; --sel:#b4530b22;
+  --ok:#2f8f5b; --danger:#c23a2b;
+  --role-file:#2f6fd6; --role-me:#8a4fd1; --role-view:#138a86; --role-doc:#b4530b; --role-near:#c23a78; --role-modes:#3f8a2f; --role-cat:#5b6472; --role-ctx:#8f6a00;
+  --shadow:0 1px 2px #1f1b1614, 0 6px 20px #1f1b1617;
+  --font-ui:system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-content:"Noto Sans", system-ui, sans-serif;
+  --font-page:"Noto Serif", Georgia, serif;
+  --font-mono:ui-monospace, monospace;
+  /* one hue per kind; the accent stays for the primary action and for a warning, so no kind takes it */
+  --k-prose:var(--role-file); --k-trame:var(--role-modes); --k-toile:var(--role-me); --k-murmure:var(--role-view);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#13110e; --surface:#1d1a16; --sunken:#171511; --line:#312c25; --line-strong:#453e35;
+  --ink:#eee8df; --muted:#a59a89; --faint:#7b7266;
+  --accent:#ec8a3c; --accent-ink:#1d1206; --accent-soft:#3a2614; --sel:#ec8a3c2e;
+  --ok:#4fbf83; --danger:#ef6a5a;
+  --role-file:#6ea0f0; --role-me:#b48af0; --role-view:#3fc2bd; --role-doc:#ec8a3c; --role-near:#ec6aa6; --role-modes:#7cc46a; --role-cat:#9aa3b2; --role-ctx:#d9b040;
+  --shadow:0 1px 2px #0006, 0 8px 24px #0008; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#13110e; --surface:#1d1a16; --sunken:#171511; --line:#312c25; --line-strong:#453e35;
+  --ink:#eee8df; --muted:#a59a89; --faint:#7b7266;
+  --accent:#ec8a3c; --accent-ink:#1d1206; --accent-soft:#3a2614; --sel:#ec8a3c2e;
+  --ok:#4fbf83; --danger:#ef6a5a;
+  --role-file:#6ea0f0; --role-me:#b48af0; --role-view:#3fc2bd; --role-doc:#ec8a3c; --role-near:#ec6aa6; --role-modes:#7cc46a; --role-cat:#9aa3b2; --role-ctx:#d9b040;
+  --shadow:0 1px 2px #0006, 0 8px 24px #0008; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-ui);font-size:14px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+a{color:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+svg.i{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap{max-width:1280px;margin:0 auto;display:grid;gap:18px}
+header.top h1{font-size:22px;margin:0;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
+.banner{margin:10px 0 6px;padding:10px 14px;background:var(--accent-soft);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px;color:var(--ink);font-size:13px;max-width:100ch}
+.banner code,.card code{font-family:var(--font-mono);font-size:12px}
+.banner p{margin:0}.banner p+p{margin-top:6px}
+
+/* control strip: the one of shared-chrome.html */
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--sunken);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+.seg button{padding:5px 12px;border-radius:7px;color:var(--muted);font-weight:500}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px #0002}
+.ctl-label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);margin-right:6px}
+.ctl{display:flex;align-items:center}
+.stage{overflow-x:auto;border-radius:12px}
+.stage.phone{display:flex;justify-content:center;padding:8px 0}
+
+
+.mark{width:20px;height:20px;border-radius:6px;background:linear-gradient(140deg,#f2a24a,var(--accent));position:relative;flex:none}
+.mark::after{content:"";position:absolute;inset:5px;border-radius:50%;border:2px solid #fff9;border-right-color:transparent}
+.mark.big{width:36px;height:36px;border-radius:10px}.mark.big::after{inset:9px;border-width:3px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:34px;padding:4px 14px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);font-weight:500}
+.btn:hover{background:var(--sunken)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.danger{background:var(--danger);border-color:var(--danger);color:#fff;font-weight:600}
+:root[data-theme="dark"] .btn.danger{color:#1d1206}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.danger{color:#1d1206}}
+.btn.small{min-height:28px;padding:2px 10px;font-size:13px}
+.btn[disabled]{opacity:.5;cursor:default}
+.btn.wide{width:100%;min-height:40px}
+select,input{height:32px;border:1px solid var(--line-strong);border-radius:7px;background:var(--surface);color:var(--ink);font:inherit;padding:0 8px;min-width:0}
+/* the frames */
+.screen{position:relative;width:100%;min-width:900px;height:800px;background:var(--bg);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.phone-frame{position:relative;width:390px;height:800px;background:var(--bg);border:1px solid var(--line-strong);border-radius:34px;overflow:hidden}
+.homebar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--surface);font-weight:700}
+.homebar .av{margin-left:auto;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:11px;color:#000;background:#c9a227}
+.rows{padding:20px;display:grid;gap:10px}.rows i{display:block;height:38px;border-radius:8px;background:var(--surface);border:1px solid var(--line)}
+.scrim{position:absolute;inset:0;background:#1f1b1640;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:16px}
+/* the settings dialog, as shared-chrome.html draws it; a long one scrolls inside */
+.setdlg{width:460px;max-width:100%;max-height:100%;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:18px 20px}
+.setdlg h2{margin:0 0 12px;font-size:17px}
+.setdlg h3{margin:18px 0 8px;font-size:13px;font-weight:600}
+.setdlg p{margin:0 0 10px;color:var(--muted);font-size:13px}
+.setdlg p.ink{color:var(--ink)}
+.setdlg ul{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:8px}
+.setdlg li{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 10px;font-size:14px}
+.setdlg li+li{border-top:1px solid var(--line)}
+.setdlg li svg.i{color:var(--muted);width:18px;height:18px}
+.t{flex:1;min-width:0;display:grid}.t b{font-weight:500;overflow-wrap:anywhere}.t small{color:var(--muted);font-size:12.5px}
+.here{color:var(--ok);font-size:12.5px;font-weight:600;white-space:nowrap}
+.lab{display:grid;gap:5px;font-size:13px;margin-bottom:10px}
+.under{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.acts{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;flex-wrap:wrap}
+.pick{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.done{color:var(--ok);font-size:13px;display:flex;gap:6px;align-items:center}.setdlg li .done svg.i{color:var(--ok);width:15px;height:15px}
+.note{padding:9px 12px;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px;font-size:13px;margin:0 0 12px;color:var(--ink)}
+.bar{height:6px;border-radius:3px;background:var(--sunken);overflow:hidden;margin:12px 0}.bar i{display:block;height:100%;background:var(--accent)}
+.toast{position:absolute;right:16px;bottom:16px;max-width:calc(100% - 32px);padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--ok);border-radius:8px;box-shadow:var(--shadow)}
+/* the page with no session: the one column of signin.html */
+.gate{height:100%;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:20px}
+.face{width:380px;max-width:100%;display:grid;gap:14px}
+.face h1{margin:0;font-size:22px;letter-spacing:-.01em}.face p{margin:0;color:var(--muted)}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 18px}.card h2{margin:0 0 8px;font-size:15px}.card ul{margin:0;padding-left:18px;color:var(--muted)}.card li+li{margin-top:6px}
+.phone-frame .setdlg li.wrapd{flex-wrap:wrap}.phone-frame li.wrapd .pick{width:100%;justify-content:flex-start;padding-left:28px}
+.phone-frame .acts .btn{min-height:40px}.phone-frame .btn.small{min-height:36px}
+</style>
+<div class="wrap">
+  <header class="top"><h1>Sessions, and the deletion of an account</h1>
+    <div class="banner" role="note"><b>Non-normative, for the review of the owner.</b> Sample names. The buttons lead from one state to the next. The address takes the choices: <code>?state=sessions&amp;dev=phone&amp;theme=dark</code>.</div></header>
+  <div class="controls" role="toolbar" aria-label="Mockup settings">
+    <div class="ctl"><span class="ctl-label">State</span><div class="seg" id="seg-state"></div></div>
+    <div class="ctl"><span class="ctl-label">Screen</span><div class="seg" id="seg-dev"><button data-v="desktop">Desktop</button><button data-v="phone">Phone</button></div></div>
+    <div class="ctl"><span class="ctl-label">Theme</span><div class="seg" id="seg-theme"><button data-v="auto">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div></div>
+  </div>
+  <div class="banner" role="note" id="note"></div>
+  <div class="stage" id="stage"></div>
+  <section class="rules">
+    <div class="card"><h2>What the relay holds of a session</h2><ul>
+      <li>A random identifier, the account, the hour of the sign-in and the hour of the last use.</li>
+      <li>The name, sealed on the device under a key of the account: two bytes, the browser and the system, so its size says nothing.</li>
+      <li>No IP address and no user agent. No place shows here, since the relay keeps none.</li></ul></div>
+    <div class="card"><h2>What an ended session does not do</h2><ul>
+      <li>It does not reach a device that is off or offline. The refusal waits for its next connection.</li>
+      <li>It does not wipe the disk. The copies stay sealed, and the page drops the key that opens them once it hears the end.</li>
+      <li>It does not sign the device out of Google or of the organization.</li></ul></div>
+  </section>
+</div>
+<script>
+{
+const P={laptop:"M5 5h14v10H5z M2 19h20",phone:"M8 3h8v18H8z M11 18h2",help:"M12 4a8 8 0 1 0 .01 0 M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6 M12 17h.01",doc:"M6 3h9l4 4v14H6z M9 12h7 M9 16h7",grid:"M4 5h16v14H4z M4 10h16 M10 5v14",shape:"M4 4h9v9H4z M15 11a5 5 0 1 1-4 8",chat:"M4 5h16v11H9l-5 4z",check:"M5 12l5 5 9-10"};
+const ic=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[k]}"/></svg>`;
+const go=(to,label,cls="")=>`<button class="btn ${cls}" data-go="${to}">${label}</button>`;
+const STATES={sessions:"Devices in Settings",one:"End one",all:"End all others",after:"After the end",unread:"List not read",ended:"Page of an ended device",settle:"Delete: to settle",settled:"Delete: settled",confirm:"Delete: confirm",running:"Deleting",stopped:"Deletion stopped",gone:"Account deleted"};
+const q=new URLSearchParams(location.search);
+const S={state:STATES[q.get("state")]?q.get("state"):"sessions",dev:q.get("dev")==="phone"?"phone":"desktop",theme:q.get("theme")||"auto"};
+const DEV=[["laptop","Firefox on Linux","Signed in 12 December",1],["phone","Chrome on Android","Signed in 3 December, used today"],["laptop","Chrome on Windows","Signed in 21 November, used 9 December"],["help","A device with no name","Used 14 December"]];
+const dev=([i,n,d,me])=>`<li>${ic(i)}<span class="t"><b>${n}</b><small>${d}</small></span>${me?`<span class="here">This device</span>`:`<button class="btn small" data-go="one" aria-label="End the session of ${n}">End</button>`}</li>`;
+const settings=body=>`<div class="setdlg" role="dialog" aria-label="Settings"><h2>Settings</h2>
+  <label class="lab">Language<select><option>Browser language (English)</option></select></label>
+  <h3>Call devices</h3><label class="lab">Microphone<select><option>Default</option></select></label>
+  <h3>Personal dictionary</h3><p>Add a word from the spelling menu of a document.</p>
+  <h3>Signed-in devices</h3>${body}
+  <h3>Account</h3><p>Alice Martin, alice@example.org</p><button class="btn" data-go="settle">Delete my account...</button>
+  <div class="acts"><button class="btn primary">Close</button></div></div>`;
+const list=rows=>`<ul>${rows.map(dev).join("")}</ul>`;
+const dlg=(title,body,acts)=>`<div class="setdlg" role="dialog" aria-label="${title}"><h2>${title}</h2>${body}<div class="acts">${acts}</div></div>`;
+const LIMITS=`<p>If that device is offline, it is signed out at its next connection. Its copies of your documents stay on its disk, sealed. If it was stolen, also end its session with Google or your organization.</p>`;
+const own=(i,n,m,done)=>`<li class="wrapd">${ic(i)}<span class="t"><b>${n}</b><small>${m}</small></span>${done?`<span class="done">${ic("check")}${done}</span>`:`<span class="pick"><button class="btn small" data-go="settled">Transfer...</button><button class="btn small" data-go="settled">Delete</button></span>`}</li>`;
+const ALONE=`<h3>Deleted with your account</h3><ul>${[["doc","Travel notes"],["grid","Household budget"],["shape","Garden plan"]].map(([i,n])=>`<li>${ic(i)}<span class="t"><b>${n}</b><small>Only you</small></span></li>`).join("")}</ul>`;
+const settle=d=>dlg("Delete my account",`<p>${d?"Every shared document has an owner who stays.":"You own documents that other people use. Transfer or delete each one first."}</p>
+  <h3>${d?"Settled":"To settle: 3"}</h3><ul>${own("doc","Launch plan","4 members",d&&"Bob Durand owns it")}${own("grid","Budget 2027","2 members",d&&"Deleted")}${own("chat","Design team","Space, 9 members",d&&"Chloe Petit owns it")}</ul>
+  ${ALONE}<h3>You leave</h3><p>14 documents and 6 channels of other people. Your edits and your messages stay there, with no name.</p>`,
+  go("sessions","Cancel")+(d?go("confirm","Continue","danger"):`<button class="btn danger" disabled>Continue</button>`));
+const face=(h,p,b="")=>`<div class="gate"><div class="face"><span class="mark big"></span><h1>${h}</h1>${p}${b}</div></div>`;
+const V={
+ sessions:()=>settings(list(DEV)+`<div class="under">${go("all","End all other sessions")}</div>`),
+ one:()=>dlg("End this session?",`<p class="ink">Chrome on Windows, signed in 21 November</p><p>The device is signed out within seconds and gets no more notifications.</p>${LIMITS}`,go("sessions","Cancel")+go("after","End the session","danger")),
+ all:()=>dlg("End all other sessions?",`<p>Three devices are signed out within seconds. This one stays signed in. A device signed in long ago that is not in the list is signed out too.</p>${LIMITS}`,go("sessions","Cancel")+go("after","End all others","danger")),
+ after:()=>settings(list(DEV.slice(0,1))+`<p style="margin-top:8px">No other device is signed in.</p>`),
+ unread:()=>settings(`<p class="note">The list of devices could not be read. Check the connection.</p><button class="btn small" data-go="sessions">Try again</button>`),
+ ended:()=>face("Your session ended",`<p>This session was ended from another of your devices. This page dropped your keys.</p><p>Edits that had not been sent stay sealed on this device. They are sent after you sign in again here.</p>`,`<button class="btn primary wide">Sign in with Google</button>`),
+ settle:()=>settle(0),settled:()=>settle(1),
+ confirm:()=>dlg("Delete my account for good?",`<p>Your name, your address, your picture, your settings and 3 documents are erased. Nobody can bring them back, and the recovery words open nothing any more.</p><p>Your signing key stays, with no name, so that other people can still check your past edits. You can sign up again with the same address: it is a new, empty account.</p><label class="lab">Your passphrase<input type="password" autocomplete="off"></label>`,go("settled","Back")+go("running","Delete my account","danger")),
+ running:()=>dlg("Deleting your account",`<p>Leaving the documents of other people: 11 of 20.</p><div class="bar"><i style="width:55%"></i></div><p>Keep this page open. If it closes, the deletion goes on at your next sign-in.</p>`,go("gone","Next")),
+ stopped:()=>face("Your account is being deleted",`<p>The deletion stopped after 11 of 20 documents. Nothing of your own is erased yet.</p>`,`<button class="btn danger wide" data-go="running">Finish the deletion</button><button class="btn wide" data-go="sessions">Keep my account</button>`),
+ gone:()=>face("Your account is deleted",`<p>The server erased your account and your documents, and signed out every device. This device erased its copies.</p>`,`<button class="btn wide">Back to the sign-in</button>`)};
+const NOTES={
+ sessions:"<b>Signed-in devices.</b> The section follows the dictionary, in the rows of the dictionary. This device comes first and has no End: the avatar menu signs it out. The others follow, the last used first. A session older than this list has no name until that device opens Ambre again.",
+ one:"<b>End one.</b> The question names the device and says plainly what the end does not do.",
+ all:"<b>End all others.</b> It also ends the old sessions the list cannot show yet, which matters for a laptop stolen before the update.",
+ after:"<b>After the end.</b> The row leaves the list on the answer of the relay, never before.",
+ unread:"<b>List not read.</b> Offline, the rest of the settings still works.",
+ ended:"<b>Page of an ended device.</b> The face of the sign-in screen for an ended session, with two sentences more. The recommendation: drop the keys and keep the sealed copies, as a sign-out does, so an end by mistake loses no edit.",
+ settle:"<b>To settle.</b> The ruling of 2026-12-25: each document and each space owned and shared is transferred or deleted first. Transfer lists the members, and the one picked becomes owner. Delete erases it for every member, with the confirmation it already has.",
+ settled:"<b>Settled.</b> Continue opens once the relay counts none left. It counts again at the last step.",
+ confirm:"<b>Confirm.</b> The passphrase, not a typed name: an unlocked laptop or a stolen session then cannot delete the account.",
+ running:"<b>Deleting.</b> The page signs each departure, since the relay cannot. Then the relay erases the account alone.",
+ stopped:"<b>Deletion stopped.</b> The next sign-in, on any device, finishes it or keeps the account. Documents already left stay left.",
+ gone:"<b>Account deleted.</b> Here the device erases its local copies: no later sign-in could open them."};
+const stage=document.getElementById("stage"),segS=document.getElementById("seg-state");
+segS.innerHTML=Object.entries(STATES).map(([k,v])=>`<button data-v="${k}">${v}</button>`).join("");
+const home=`<div class="homebar"><span class="mark"></span>Ambre<span class="av">AM</span></div><div class="rows">${"<i></i>".repeat(9)}</div>`;
+function render(){
+  for(const k of ["state","dev","theme"])document.querySelectorAll(`#seg-${k} button`).forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===S[k])));
+  if(S.theme==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.dataset.theme=S.theme;
+  const v=V[S.state](),full=v.startsWith('<div class="gate"');
+  stage.className="stage"+(S.dev==="phone"?" phone":"");
+  stage.innerHTML=`<div class="${S.dev==="phone"?"phone-frame":"screen"}">${full?v:home+`<div class="scrim">${v}</div>`}${S.state==="after"?`<div class="toast" role="status">The session ended</div>`:""}</div>`;
+  if(["sessions","after","unread"].includes(S.state)){const d=stage.querySelector(".setdlg");d.scrollTop=d.scrollHeight;}
+  document.getElementById("note").innerHTML=NOTES[S.state];
+}
+document.querySelector(".controls").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S[b.closest(".seg").id.slice(4)]=b.dataset.v;render();});
+stage.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b){S.state=b.dataset.go;render();}});
+render();
+}
+</script>
+</html>
