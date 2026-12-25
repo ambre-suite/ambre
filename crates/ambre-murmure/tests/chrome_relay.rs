@@ -440,7 +440,7 @@ fn the_palette_lists_the_channels_first_in_sidebar_order() {
     assert_eq!(entries[2].hint, Some("Direct message"));
 
     let shown = |query| -> Vec<String> {
-        ambre_chrome::palette_rows(&entries, COMMANDS, &[], query, &Locale::En)
+        ambre_chrome::palette_rows(&entries, COMMANDS, &|_| None, &[], query, &Locale::En)
             .into_iter()
             .map(|row| match row {
                 PaletteRow::Entry(e) => e.label.clone(),
@@ -587,7 +587,7 @@ fn the_palette_lists_the_other_members_of_the_space_after_the_channels() {
     );
     assert_eq!(entries[1].hint, Some("Member"));
     let shown: Vec<String> =
-        ambre_chrome::palette_rows(&entries, COMMANDS, &[], "bob", &Locale::En)
+        ambre_chrome::palette_rows(&entries, COMMANDS, &|_| None, &[], "bob", &Locale::En)
             .into_iter()
             .map(|row| match row {
                 PaletteRow::Entry(e) => e.label.clone(),

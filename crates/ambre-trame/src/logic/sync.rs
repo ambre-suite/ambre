@@ -481,6 +481,7 @@ impl TrameState {
         // the batch changed otherwise (`TRAME-167`). Refresh the toolbar /
         // context-menu toggles for the active cell: after a reload its
         // formatting is only known once the `format` map is restored.
+        let repaint = self.repaint_with_heights(repaint);
         let mut events: Vec<TrameEvent> = self.repaint_event(repaint).into_iter().collect();
         events.push(self.sheet_list_event());
         events.push(self.style_state_event());

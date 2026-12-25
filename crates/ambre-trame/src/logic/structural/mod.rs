@@ -5,9 +5,12 @@
 // Submodule of `logic`, so it reaches the private fields/helpers of the parent
 // module through the `use super::*` glob.
 
-/// The insert, the delete and the purge of a line, and the structural reseed.
+/// The insert of one line or of several.
+mod insert;
+/// The delete and the purge of a line, and the structural reseed.
 mod lines;
 
+pub(super) use insert::InsertSide;
 pub(super) use lines::Walk;
 
 #[cfg(test)]

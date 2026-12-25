@@ -47,6 +47,8 @@ mod headers;
 mod layout;
 /// The merged-cell overlays.
 mod merges;
+/// What a number wider than its room draws.
+mod narrow;
 /// The text sizes and the padding of a cell and a header.
 mod sizes;
 /// The text drawing and the column labels.
@@ -61,7 +63,7 @@ pub use grid::draw_grid_lines_on;
 pub use headers::{CornerHover, HeaderGround, draw_col_headers_on, draw_row_headers_on};
 pub use layout::GridLayout;
 pub use merges::draw_merges_on;
-pub use sizes::{BODY_FONT, BODY_SIZE, CELL_PAD_X, HEADER_SIZE, cell_font_size};
+pub use sizes::{BODY_FONT, BODY_SIZE, CELL_PAD_X, HEADER_SIZE, ROW_PAD_Y, cell_font_size};
 pub use text::{col_label, draw_layout_runs, draw_layout_runs_decorated, row_label};
 pub use walk::{
     Gridlines, SheetAxes, SheetCell, SheetCells, SheetView, SheetWalk, TextPass, TextPen,

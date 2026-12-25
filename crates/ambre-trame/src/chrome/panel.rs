@@ -544,10 +544,11 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
     // buttons. Each group then fits one line in German (`CHROME-420` to
     // `CHROME-422`, `CHROME-404`). The Size group ends the section
     // (`CHROME-650`).
+    let counted = Callback::new(move |id| selection.with(|now| now.counted_title(id)));
     let rows_cols = move || {
         let groups = panel::AXIS_GROUPS
             .iter()
-            .map(|&group| axis_group(group, on_command))
+            .map(|&group| axis_group(group, counted, on_command))
             .collect_view();
         view! { {groups}{size_group(selection, on_size)} }.into_any()
     };

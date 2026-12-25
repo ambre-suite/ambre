@@ -6,6 +6,10 @@ use ambre_core::{Doc, Px};
 /// Cell text left padding (also the caret's x origin inside a cell).
 pub const CELL_PAD_X: Px<Doc> = Px::<Doc>::new(4.0);
 
+/// The room above and below the text of a row that fits it. The default row
+/// is one line of the default font and this room twice (`TRAME-UI-197`).
+pub const ROW_PAD_Y: Px<Doc> = Px::<Doc>::new(3.0);
+
 /// Body font size of a cell that carries none, in points: the `Noto Sans 11`
 /// of the mockup's panel (`TRAME-327`).
 pub const BODY_FONT: FontSize = FontSize::from_whole_points(11);

@@ -234,14 +234,9 @@ pub struct TrameView {
     /// so the release knows which column/row to resize; pointer moves update the
     /// live guide line ([`TrameUiState::resize_preview`]).
     pub(super) resize_drag: Option<HeaderHit>,
-    /// A pending column/row auto-fit (`trame-resize`) awaiting the parley font
-    /// context. Set on a border double-click, it is resolved and cleared by
-    /// the next [`paint_content`](Self::paint_content), which owns the
-    /// measurement.
-    pub(super) pending_autofit: Option<HeaderHit>,
     /// A column auto-fit whose whole content the Logic thread returned
-    /// (`TRAME-UI-128`), awaiting the font context like
-    /// [`pending_autofit`](Self::pending_autofit).
+    /// (`TRAME-UI-128`). It awaits the font context of the next
+    /// [`paint_content`](Self::paint_content), which owns the measurement.
     pub(super) pending_column_fit: Option<(Pos<Col>, Vec<crate::DisplayCell>)>,
     /// In-progress autofill drag from the fill handle, or `None`
     /// (`trame-autofill`). Holds the source rectangle the drag started from and

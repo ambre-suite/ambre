@@ -26,6 +26,9 @@ pub struct CellData {
     pub h_align: crate::message::CellHAlign,
     /// What the computed value is (`DisplayCell::numeric`).
     pub numeric: crate::message::CellValueKind,
+    /// What the cell shows when its room cannot hold its text
+    /// (`DisplayCell::overwide`).
+    pub overwide: crate::message::Overwide,
     pub v_align: crate::message::CellVAlign,
     pub wrap: ambre_core::Wrapping,
     pub fg: Option<Rgb>,
@@ -57,6 +60,7 @@ impl Default for CellData {
             strikethrough: Default::default(),
             h_align: crate::message::CellHAlign::Auto,
             numeric: Default::default(),
+            overwide: Default::default(),
             v_align: crate::message::CellVAlign::Bottom,
             wrap: Default::default(),
             fg: Default::default(),
@@ -84,6 +88,7 @@ impl From<crate::DisplayCell> for CellData {
             strikethrough: cell.strikethrough,
             h_align: cell.h_align,
             numeric: cell.numeric,
+            overwide: cell.overwide,
             v_align: cell.v_align,
             wrap: cell.wrap,
             fg: cell.fg,
@@ -111,6 +116,7 @@ impl CellData {
             strikethrough: self.strikethrough,
             h_align: self.h_align,
             numeric: self.numeric,
+            overwide: self.overwide,
             v_align: self.v_align,
             fg: self.fg,
             bg: self.bg,

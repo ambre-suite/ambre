@@ -2,7 +2,8 @@
 **Type:** Vertical (feature)
 
 > A user drags the boundary of a column header and the column takes the new width, for everyone.
-> A double-click on that boundary sizes it to its content. The width belongs to the column, so it
+> A double-click on that boundary sizes it to its content. A row nobody sized takes the height of
+> its text. The width belongs to the column, so it
 > follows the data when the columns move.
 
 ---
@@ -40,7 +41,19 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-042` | `POST` | A double-click on a boundary MUST size the column to its content. | this spec section 4 | `ambre_trame::ui::view::view_tests::a_double_click_fits_the_column_to_its_whole_content` | none | verified |
 | `TRAME-UI-128` | `FRAME` | An auto-fit MUST NOT shrink a column whose content it could not measure. | this spec section 4; derived | `ambre_trame::logic::tests::group7::column_content_reaches_every_row`; `ambre_trame::ui::view::interact::tests::a_column_fit_sizes_from_content_or_defaults_when_empty`; `ambre_trame::ui::view::view_tests::a_double_click_fits_the_column_to_its_whole_content` -- the view sends no size before the whole column answers | none | verified |
 
-### 1.4 Type a size in the panel
+### 1.4 The height of a row nobody sized
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `TRAME-UI-272` | `POST` | A row no user sized MUST take the height its tallest cell asks for, never less than the default and at most 409 points. It MUST follow an edit, a format, a column width, a merge and an undo, a peer's too. | this spec section 3, the automatic height; `TRAME-UI-197` | `ambre_trame::logic::auto_height::tests::a_row_takes_the_height_of_its_tallest_cell` -- a wrap, a width, a merge, a font size, a line break and the undo; `::a_tall_block_and_a_number_ask_for_no_height`; `::an_edit_that_moves_a_height_repaints_the_window` -- from a column out of the window, here and at a peer; `ambre_belt::trame_grid::tests::a_wrapped_row_grows_and_a_press_under_it_hits_the_next_row` -- in the browser, before and after a reload | none | verified |
+| `TRAME-UI-273` | `FRAME` | An automatic height MUST NOT be written to the document. | this spec section 3; section 5 | `ambre_trame::logic::auto_height::tests::an_automatic_height_is_never_written` -- a peer opens and measures the sheet, and its document stays at the same version | none | verified |
+| `TRAME-UI-263` | `POST` | A height set by hand MUST stay whatever the text of the row. A double-click on the row boundary MUST give the row back to the automatic height, in one undo step. | this spec section 3 | `ambre_trame::logic::auto_height::tests::a_height_set_by_hand_stays_until_the_row_is_fitted`; `ambre_trame::ui::view::view_tests::a_double_click_gives_the_row_back_to_its_text` | none | verified |
+| `TRAME-UI-264` | `FRAME` | A window MUST NOT measure a row it does not serve, and a pass of the Logic thread MUST NOT shape more texts than its bound and one row. | this spec section 3; `ambre-spec-budgets.md section 2`, the Logic pass that answers a keystroke | `ambre_trame::logic::auto_height::tests::a_window_measures_its_own_rows_alone`; `ambre_trame::logic::auto_height::tests::a_window_of_long_texts_is_measured_in_slices` -- the rows on screen first, then one re-fetch; `ambre_trame::ui::grid::tests::viewport::the_kept_heights_stay_bounded_over_a_long_scroll` | none | verified |
+| `TRAME-UI-265` | `POST` | A font face that lands late MUST measure the shown rows again, and repaint them only when one moved. | this spec section 3; `CANVAS-068` | `ambre_trame::logic::auto_height::tests::a_face_that_lands_measures_the_shown_rows_again` | none | verified |
+| `TRAME-UI-274` | `POST` | A step, a jump and a page MUST leave the active cell whole on screen under rows of any height, and a page MUST NOT skip a row unseen. | this spec section 3; `ambre-spec-trame-selection.md` | `ambre_trame::ui::grid::tests::viewport::a_move_keeps_the_active_cell_on_screen_under_tall_rows` -- twelve steps and a page each way; `ambre_trame::ui::grid::tests::viewport::a_late_height_follows_a_jump_and_nothing_else` | none | verified |
+| `TRAME-UI-275` | `FRAME` | A height that settles late MUST NOT move the first row shown. | this spec section 3 | `ambre_trame::ui::grid::tests::viewport::a_late_height_follows_a_jump_and_nothing_else` -- the answer after a peer's edit above and on the screen | none | verified |
+
+### 1.5 Type a size in the panel
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
@@ -54,7 +67,7 @@ status values are normative in `ambre-spec-template.md`.
   `ambre-spec-budgets.md section 2`.
 * **Boundary.** none of its own: a size is a document write, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 17 `verified`. The document plane holds: the write, the reload and the
+* **Verification.** 24 `verified`. The document plane holds: the write, the reload and the
   concurrent race each have a test. A resize goes out lossless, and a native view reads that a refused
   send leaves the local size map untouched (`TRAME-UI-127`). A column auto-fit asks the Logic thread for the
   whole column and measures that answer, never the viewport cache (`TRAME-UI-128`).
@@ -93,6 +106,32 @@ and below. Noto Sans sets 11 points on a 20 px line, so the row reads 26 px. A c
 font then moves the row with it. The owner ruled the derivation on 2026-12-10, and the 3 px padding
 keeps the row the mockup draws.
 
+**The automatic height.** A row with no entry takes the height its tallest cell asks for: the lines
+of its text and the 3 px padding. The default height is its floor. Its ceiling is 409 points, as in
+Excel: the grid scrolls by whole rows, so a taller row would hide its end.
+
+| What the cell holds | What it asks for |
+|---|---|
+| a wrapped text | its lines at the width of its column, or of its block when it spans one row |
+| a line break, a larger font | the height of its lines |
+| a number | one line (`TRAME-UI-266`) |
+| nothing, a block over several rows, a row the filter hides | nothing |
+
+The Logic thread derives the height and stores it nowhere (`TRAME-UI-273`). It measures at zoom 1 on
+the faces the application ships, so every member reads one height. Two inputs stay the reader's: the
+language a date shows in, and a script face not fetched yet.
+
+| When | What is measured |
+|---|---|
+| a window is served | the rows on screen, then the others of the window. One line of the default font shapes nothing, and the shaped texts are kept |
+| a pass has shaped 128 texts | nothing more: the next pass takes the rows left. One repaint follows the last (`TRAME-UI-264`) |
+| a face lands | the rows of the window, again |
+| a cell is being edited | nothing: the row takes its height when the edit commits |
+| a write lands | the changed rows the window shows. One that moved repaints the whole window |
+| a PDF export starts | its range, by slices of 512 rows, before the pages are cut (`TRAME-IO-129`) |
+
+An Excel import keeps the heights a user set there, and an export writes the heights set by hand.
+
 A column with no entry takes the default width. A column reset to the default drops its entry
 rather than storing the default (`ambre-spec-trame-schema.md section 4`, "absence is a value").
 **The size range.** A width spans 24 px to 4096 px, and a height spans 12 px to 2048 px. A local
@@ -112,6 +151,7 @@ sizes cover the screen, so a negative size would make the walk cover every line.
 |---|---|---|
 | `TrameCommand::ResizeCol { version, sheet_id, col, width }` | UI to Logic | the column's position and its new width, a `Px<Doc>` before the zoom (`TRAME-UI-040`) |
 | `TrameCommand::ResizeRow { version, sheet_id, row, height }` | UI to Logic | the row analogue |
+| `TrameCommand::FitRow { sheet_id, row }` | UI to Logic | the row to give back to its text; its entry is removed (`TRAME-UI-263`) |
 | `TrameCommand::SizeSelection { size }` | UI to Logic | a `LineSize` typed in the panel: a width or a height, before the zoom |
 | `TrameEvent::DataReset` | Logic to UI | the confirmation: repaint, then adopt the sizes the next answer carries |
 
@@ -151,6 +191,7 @@ So is a column more than the materialization cap past the used range
 **Code:**
 
 * `crates/ambre-trame/src/logic/metrics.rs` -- the two containers, the clamp, the id resolution;
+* `crates/ambre-trame/src/logic/auto_height.rs` -- the measure of a row and the served heights;
 * `ui/view/nav.rs` -- the arming, the guide, the release;
 * `ui/view/interact.rs` -- the outgoing commands, the band expansion, the auto-fit measurement;
 * `ui/renderer/overlay.rs` -- the guide line;
@@ -166,8 +207,9 @@ So is a column more than the materialization cap past the used range
 | the same on a row header boundary | a horizontal guide; the release sets the height |
 | release anywhere else in the header strip | nothing is emitted |
 | drag a boundary of a column inside a whole-axis selection | every column of the band takes the dragged width |
-| double-click on a boundary | sizes that column to the widest content the viewport holds, floored at the minimum (`TRAME-UI-042`) |
-| double-click on a boundary of a column with nothing cached | the column returns to the default size, whatever it holds further down (`TRAME-UI-128`) |
+| double-click on a column boundary | sizes that column to its widest content, floored at the minimum (`TRAME-UI-042`) |
+| double-click on a row boundary | gives the row back to the height its text asks for (`TRAME-UI-263`) |
+| double-click on a boundary of an empty column | the column returns to the default width |
 
 The boundary band is four pixels each side of the edge, and its upper half hosts the inline insert
 affordance instead (`features/ambre-spec-trame-headers.md section 3`). While a resize is armed the
@@ -175,10 +217,10 @@ pointer shows the axis it will move, and a hit anywhere else in the strip keeps 
 That pointer is the *grid cursor* (`GridCursor`), the one the view sets on the canvas. It shows
 over a boundary, a header or the fill handle, and the view sets none of its own elsewhere.
 
-**Auto-fit measurement.** The widths are measured with the text layout the renderer uses, over the
-cached cells of that column. The widest one plus the cell padding becomes the width. The
-measurement needs the font context, which only the paint owns, so a double-click is recorded and
-resolved on the next frame.
+**Auto-fit measurement.** The widths of a column are measured with the text layout the renderer
+uses, over the whole column the Logic thread answers (`TRAME-UI-128`). The widest one plus the cell
+padding becomes the width. The measurement needs the font context, which only the paint owns, so a
+double-click is recorded and resolved on the next frame.
 
 ---
 
@@ -191,7 +233,13 @@ resolved on the next frame.
 | One size per column is one LWW unit | refusing the second write | two users sizing one column is a race with one sensible answer, and there is nothing inside a width to merge |
 | The stored size is unzoomed | storing what was on screen | the zoom is a local reading preference, so a resize made at 150 % must not send everyone else a size half again too wide |
 | The grid reflows before the confirmation | reflowing only on the answer | the drag is a direct manipulation and the answer costs a round trip through the Logic thread; waiting would make every resize feel detached |
-| The auto-fit is measured on the UI thread | measuring on the Logic thread, over the whole column | the fonts, the layout and the zoom all live there, and the Logic thread has no text measurement at all |
+| The auto-fit of a column is measured on the UI thread | measuring it on the Logic thread, as a row is | the fit runs once per gesture on an answer the view holds, and the view has the fonts at hand. A row is measured each time it is served |
+| The automatic height is derived and never stored | writing the height of each row to the document | each member who opens the sheet would write, a reader too, and two members would fight over one row |
+| The automatic height is derived and never stored | a stored mark that says a row is automatic | a row with no entry already says it |
+| Only the served rows are measured | measuring the whole sheet at open | a hundred thousand wrapped rows cost seconds, and the grid needs the rows it shows |
+| A block over several rows asks for nothing | growing its last row | the reader could not tell which text the height comes from |
+| A block merged over columns of one row counts | leaving each merged cell out, as Excel does | the block has the row alone to show its text in, which would be cut |
+| A pass shapes a bounded number of texts | measuring the whole window before it is served | a window of a thousand wrapped cells took 21 ms natively on 2026-12-25, past the 15 ms of a viewport response. Its first pass now takes 4 ms, and each other at most 3 ms |
 | A resize for another sheet is dropped | applying it to whichever sheet is active | the command carries the sheet it was made on, and the sizes of a sheet the user has left are not what a stale command should change |
 | The boundary band splits into an insert half and a resize half | a modifier | the two gestures start on the same pixels, and a modifier for a pointer gesture is worse than a target |
 | The boundary band splits into an insert half and a resize half | a separate affordance elsewhere in the strip | the insert lands at the boundary, so an affordance sitting anywhere else has to say which boundary it means, which the boundary itself says for free |
@@ -207,7 +255,3 @@ resolved on the next frame.
   and no rule says whether the command should have been retargeted or refused.
 * **A band resize has no test** (section 2, row 5). One drag emits one command per column, and
   nothing asserts the count or that a mixed selection is left alone.
-* **A row that wraps its text has no automatic height.** The height is whatever a user set, so a
-  wrapped or multi-line cell is clipped until it is resized by hand
-  (`features/ambre-spec-trame-cell-rendering.md section 5`). It is the
-  `A row takes the height of its text` Story (`ambre-roadmap.md`).

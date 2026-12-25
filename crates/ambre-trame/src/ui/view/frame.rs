@@ -311,11 +311,8 @@ impl TrameView {
         text_cache: &mut TextCache,
         strip: Option<Rect>,
     ) {
-        // Resolve a pending auto-fit now that the font context is in hand
-        // (`trame-resize`): measure the column/row's cached cells and emit a resize.
-        if let Some(hit) = self.pending_autofit.take() {
-            self.resolve_autofit(hit, font_cx, text_cache);
-        }
+        // Resolve a pending column auto-fit now that the font context is in hand
+        // (`trame-resize`): measure the column's cells and emit a resize.
         if let Some((col, cells)) = self.pending_column_fit.take() {
             let width = super::interact::fit_column_width(&cells, font_cx, text_cache);
             self.send_resize_col(col, width);
@@ -641,7 +638,8 @@ impl TrameView {
 
 /// Whether `ev` waits behind a pending commit. Three keys pass. A printable
 /// key leaves its text to the `Text` event. A chord with the primary modifier
-/// goes to the chrome keymap. The browser serves `Shift+Delete` as a cut.
+/// goes to the chrome keymap, unless the grid or the editor owns it. The
+/// browser serves `Shift+Delete` as a cut.
 fn waits_for_commit(ev: &InputEvent) -> bool {
     use ambre_commands::{Key, ModifierKeys};
     match ev {
@@ -649,11 +647,35 @@ fn waits_for_commit(ev: &InputEvent) -> bool {
         | InputEvent::CompositionUpdate { .. }
         | InputEvent::CompositionEnd { .. } => true,
         InputEvent::Key { key, mods } => {
-            let passes = mods.contains(ModifierKeys::PRIMARY)
-                || matches!(key, Key::Char(_) | Key::Space)
-                || (*key == Key::Delete && mods.contains(ModifierKeys::SHIFT));
-            !passes
+            let cut = *key == Key::Delete && mods.contains(ModifierKeys::SHIFT);
+            let passes = if mods.contains(ModifierKeys::PRIMARY) {
+                !takes_primary(*key)
+            } else {
+                matches!(key, Key::Char(_) | Key::Space)
+            };
+            !(passes || cut)
         }
         _ => false,
     }
+}
+
+/// Whether the grid or the editor answers `key` with the primary modifier.
+fn takes_primary(key: ambre_commands::Key) -> bool {
+    use ambre_commands::{FunctionKey, Key, KeyChar};
+    matches!(
+        key,
+        Key::ArrowUp
+            | Key::ArrowDown
+            | Key::ArrowLeft
+            | Key::ArrowRight
+            | Key::PageUp
+            | Key::PageDown
+            | Key::Home
+            | Key::End
+            | Key::Enter
+            | Key::Backspace
+            | Key::Delete
+            | Key::F(FunctionKey::F2)
+            | Key::Char(KeyChar::A)
+    )
 }

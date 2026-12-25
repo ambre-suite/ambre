@@ -468,18 +468,21 @@ impl DocState {
     /// Hand the document the font faces the application has loaded
     /// (`CANVAS-067`, `PROSE-115`).
     ///
-    /// Only Prose measures text on the Logic thread: pagination shapes on a
-    /// sealed context, which holds nothing until these arrive (`PROSE-114`).
-    /// Trame and Toile measure on the UI thread, which owns its own context.
+    /// Prose and Trame measure text on the Logic thread: the pages, and the
+    /// height of a row nobody sized. Each shapes on a sealed context, which
+    /// holds nothing until these arrive (`PROSE-114`). Toile measures on
+    /// the UI thread, which owns its own context.
     pub(super) fn load_faces(&mut self, faces: &[ambre_draw::FontFace]) {
         match self {
             DocState::Prose(state) => state.load_faces(faces),
-            DocState::Trame(_) | DocState::Toile(_) => {}
+            DocState::Trame(state) => state.load_faces(faces),
+            DocState::Toile(_) => {}
         }
     }
 
     /// The layout the view draws, when it changed since the last one handed
-    /// over (`PROSE-UI-006`). Only Prose lays text out on this thread.
+    /// over (`PROSE-UI-006`). Only Prose hands one over: a sheet measures the
+    /// rows it shows in slices of its own.
     pub(super) fn layout_event(&mut self) -> Option<AppEvent> {
         match self {
             DocState::Prose(state) => state.layout_event().map(AppEvent::Prose),

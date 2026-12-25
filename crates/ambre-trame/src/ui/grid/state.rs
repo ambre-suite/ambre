@@ -110,6 +110,9 @@ pub struct TrameUiState {
     /// Per-row heights (logical px) keyed by absolute grid row. Row analogue of
     /// [`col_widths`](Self::col_widths); absence uses [`ROW_HEIGHT`].
     pub row_heights: HashMap<Pos<Row>, Px<Doc>>,
+    /// The cell a jump scrolled to, until the heights of its rows are known
+    /// (`TRAME-UI-274`).
+    pub(super) revealed: Option<CellPos>,
 
     /// The frozen pane of the active sheet, adopted from each viewport answer
     /// (`TRAME-UI-029`). Its rows are drawn under the column strip and its
@@ -201,6 +204,7 @@ impl TrameUiState {
             hidden_rows: Vec::new(),
             col_widths: HashMap::default(),
             row_heights: HashMap::default(),
+            revealed: None,
             resize_preview: None,
             insert_hint: None,
             hover_header: None,

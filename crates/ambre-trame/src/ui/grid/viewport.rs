@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::{COL_WIDTH, ROW_HEIGHT};
+use ambre_core::StepDirection;
 use ambre_core::index::{Delta, Len, Pos, Span};
 
 /// The cells both rectangles cover, or `None` when they share none.
@@ -14,6 +15,12 @@ fn intersection(a: CellRect, b: CellRect) -> Option<CellRect> {
     (top <= bottom && left <= right)
         .then(|| CellRect::spanning(CellPos::new(top, left), CellPos::new(bottom, right)))
 }
+
+/// The row heights kept once more than this many rows were seen taller than
+/// the default. Past it a scroll keeps those of its own window alone. A
+/// long sheet of wrapped rows then costs a frame what a short one does
+/// (`TRAME-UI-264`).
+const KEPT_HEIGHTS: Len<Row> = Len::<Row>::new(2_048);
 
 impl TrameUiState {
     /// Adjust top_row / left_col so that `at` is visible.
@@ -46,6 +53,9 @@ impl TrameUiState {
                 .max(self.frozen.rows.as_end());
             changed = true;
         }
+        if row_scrolls {
+            changed |= self.show_whole(at.row);
+        }
         if !col_scrolls {
             // A frozen column is on screen whatever the scroll.
         } else if at.col < self.left_col {
@@ -56,6 +66,62 @@ impl TrameUiState {
             changed = true;
         }
         changed
+    }
+
+    /// Pull the top row down until the bottom of `row` is on screen, or `row`
+    /// is the first one. The slots count rows of the default height, and a
+    /// tall row between the two pushes `row` under the edge (`TRAME-UI-274`).
+    /// Returns `true` when the scroll moved.
+    fn show_whole(&mut self, row: Pos<Row>) -> bool {
+        let shown = Span::<Row>::new(self.top_row, row.next());
+        if !shown.into_iter().any(|r| self.row_heights.contains_key(&r)) {
+            return false;
+        }
+        let room = self.grid_bottom() - self.header_h() - self.frozen_h();
+        let mut held = self.row_height_of(row);
+        let mut top = row;
+        while top > self.top_row
+            && let Some(above) = top.prev()
+        {
+            if !self.is_row_hidden(above) {
+                held += self.row_height_of(above);
+            }
+            if held > room {
+                break;
+            }
+            top = above;
+        }
+        let top = self.next_visible_row(top);
+        std::mem::replace(&mut self.top_row, top) != top
+    }
+
+    /// The rows one page moves the row `from` by. It is a screen of rows of the
+    /// default height, or fewer when a taller one stands in the way. A page
+    /// then skips no row unseen (`TRAME-UI-274`).
+    pub fn page_from(&self, from: Pos<Row>, way: StepDirection) -> Len<Row> {
+        let step = self.viewport_rows.max(Len::<Row>::ONE);
+        let room = self.grid_bottom() - self.header_h();
+        let (mut held, mut rows, mut row) = (Px::<Surface>::ZERO, Len::<Row>::ZERO, from);
+        while rows < step {
+            let next = match way {
+                StepDirection::Forward => Some(row.next()),
+                StepDirection::Backward => row.prev(),
+            };
+            let Some(next) = next else { break };
+            held += self.row_height_of(next);
+            if held > room {
+                let tall = from.min(next).through(from.max(next));
+                let tall = tall.into_iter().any(|r| self.row_heights.contains_key(&r));
+                return if tall {
+                    rows.max(Len::<Row>::ONE)
+                } else {
+                    step
+                };
+            }
+            rows += Len::<Row>::ONE;
+            row = next;
+        }
+        step
     }
 
     /// Pan the viewport by `dr` rows and `dc` columns *without* moving the
@@ -81,6 +147,8 @@ impl TrameUiState {
         if new_top == self.top_row && new_left == self.left_col {
             return false;
         }
+        // The reader scrolls: the cell of the last jump is followed no more.
+        self.revealed = None;
         self.top_row = new_top;
         self.left_col = new_left;
         true
@@ -167,6 +235,11 @@ impl TrameUiState {
         for at in evicted {
             self.cell_cache.remove(&at);
         }
+        if Len::<Row>::of(self.row_heights.len()) > KEPT_HEIGHTS {
+            let frozen = self.frozen.rows.span();
+            self.row_heights
+                .retain(|row, _| window.rows().contains(*row) || frozen.contains(*row));
+        }
         // The evicted cells may have carried filter flags; resync the hidden set.
         self.rebuild_hidden_rows();
 
@@ -240,7 +313,12 @@ impl TrameUiState {
     /// Merge a `ViewportData` batch into the local cache.
     ///
     /// Older responses (stale version) are silently dropped.
-    pub fn on_viewport_data(&mut self, update: TrameEvent) {
+    ///
+    /// The top row stays where it is, whatever height moved above it. After a
+    /// jump alone, the heights of the rows it reached may push its cell under
+    /// the edge. The scroll then follows it, and the request to send comes
+    /// back (`TRAME-UI-274`).
+    pub fn on_viewport_data(&mut self, update: TrameEvent) -> Option<TrameCommand> {
         let TrameEvent::ViewportData {
             version,
             row_start,
@@ -252,10 +330,10 @@ impl TrameUiState {
             filtered,
         } = update
         else {
-            return;
+            return None;
         };
         if version < self.accepted_version {
-            return;
+            return None;
         }
         self.accepted_version = version;
         self.adopt_frozen(&frozen);
@@ -274,15 +352,12 @@ impl TrameUiState {
                 self.col_widths.remove(&col);
             }
         }
+        let mut settled = true;
         for (row, h) in Span::<Row>::from_len(row_start, Len::<Row>::of(row_heights.len()))
             .into_iter()
             .zip(&row_heights)
         {
-            if *h != ROW_HEIGHT {
-                self.row_heights.insert(row, *h);
-            } else {
-                self.row_heights.remove(&row);
-            }
+            settled &= !self.adopt_height(row, *h);
         }
         for cell in cells {
             // Authoritative value supersedes the optimistic one: the cell is no
@@ -293,6 +368,22 @@ impl TrameUiState {
             self.cell_cache.insert(at, CellData::from(cell));
         }
         self.rebuild_hidden_rows();
+        let revealed = self.revealed?;
+        if settled {
+            self.revealed = None;
+        }
+        self.scroll_to_include(revealed)
+            .then(|| self.scroll_viewport_cmd())
+    }
+
+    /// Keep the height `h` of `row`, or nothing for the default one. Returns
+    /// `true` when the row moved.
+    fn adopt_height(&mut self, row: Pos<Row>, h: Px<Doc>) -> bool {
+        if h == ROW_HEIGHT {
+            self.row_heights.remove(&row).is_some()
+        } else {
+            self.row_heights.insert(row, h) != Some(h)
+        }
     }
 
     /// Adopt the frozen pane an answer carries and the sizes of its frozen
@@ -305,11 +396,7 @@ impl TrameUiState {
                 .into_iter()
                 .zip(&frozen.row_heights)
         {
-            if *h != ROW_HEIGHT {
-                self.row_heights.insert(row, *h);
-            } else {
-                self.row_heights.remove(&row);
-            }
+            self.adopt_height(row, *h);
         }
         for (col, w) in
             Span::<Col>::from_len(Pos::<Col>::ZERO, Len::<Col>::of(frozen.col_widths.len()))

@@ -904,7 +904,6 @@ ambre-canvas | src/text_cache.rs | crate::text_cache | TextCache::build_layout(t
 ambre-canvas | src/text_cache.rs | crate::text_cache | TextCache::cached_look(text) | param | &str	free-text	text, label or message
 ambre-canvas | src/text_cache.rs | crate::text_cache | TextCache::fit_slot(text) | param | &str	free-text	text, label or message
 ambre-canvas | src/text_cache.rs | crate::text_cache | TextCache::get_or_build(text) | param | &str	free-text	text, label or message
-ambre-canvas | src/text_cache.rs | crate::text_cache | TextCache::get_or_build_look(text) | param | &str	free-text	text, label or message
 ambre-canvas | src/text_cache.rs | crate::text_cache | TextCache::get_or_build_spans(text) | param | &str	free-text	text, label or message
 ambre-canvas | src/text_cache.rs | crate::text_cache | TextCache::hit_rate() | ret | f32	math	a scalar multiplier: the ratio of the reads the cache answered to all its reads in a frame
 ambre-canvas | src/text_cache.rs | crate::text_cache | break_indented(text) | param | &str	free-text	text, label or message
@@ -3048,6 +3047,7 @@ ambre-trame | src/ui/renderer/overlay.rs | crate::ui::renderer::overlay | LUCIDE
 ambre-trame | src/ui/renderer/overlay.rs | crate::ui::renderer::overlay | LUCIDE_STROKE | const | f64	math	the stroke width Lucide draws in its box, scaled to the button with the path
 ambre-trame | src/ui/renderer/overlay.rs | crate::ui::renderer::overlay | LU_FUNNEL_PATH | const | &str	foreign-api	the SVG path data of the Lucide funnel icon, which kurbo::BezPath::from_svg alone reads
 ambre-trame | src/ui/view/frame.rs | crate::ui::view::frame | TrameView::set_zoom() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/ui/view/frame.rs | crate::ui::view::frame | takes_primary() | ret | bool	generic	predicate result
 ambre-trame | src/ui/view/frame.rs | crate::ui::view::frame | waits_for_commit() | ret | bool	generic	predicate result
 ambre-trame | src/ui/view/frame.rs | crate::ui::view::frame | TrameView::step_zoom() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/ui/view/frame.rs | crate::ui::view::frame | TrameView::zoom_about() | ret | bool	generic	predicate or did-it-change return
@@ -3736,8 +3736,8 @@ ambre-trame | src/logic/formula/identity.rs | crate::logic::formula::identity | 
 ambre-trame | src/logic/state.rs | crate::logic::state | TrameState.engine_skipped | field | bool	local	whether the last reseed left a stored cell out of the engine; only the impl of TrameState writes it, and it never leaves the Logic thread
 ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | Removal.filter_dropped | field | bool	local	whether the active filter went with the removed line; a private struct that lives inside one structural edit
 ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | TrameState::engine_needs_reseed() | ret | bool	generic	predicate
-ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | TrameState::reanchor_one(key) | param | &str	foreign-api	a stored cell key as Loro reports it, handed back to the map insert of the rewrite
-ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | TrameState::reanchor_one(text) | param | &str	generic	the stored formula text the walk reads, before it is parsed
+ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | Read.key | field | &'a str	foreign-api	a stored cell key as Loro reports it, handed back to the map insert of the rewrite
+ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | Read.text | field | &'a str	generic	the stored formula text the walk reads, before it is parsed
 ambre-trame | src/logic/remote/apply.rs | crate::logic::remote::apply | TrameState::carries() | ret | bool	generic	predicate: whether the engine may carry a remote batch
 ambre-trame | src/logic/commands.rs | crate::logic::commands | TrameState::edit_text() | ret | String	free-text	free text: user content, label, message or display string
 ambre-trame | src/logic/commands.rs | crate::logic::commands | TrameState::history_carries() | ret | bool	generic	predicate: whether the engine may carry an undo or a redo
@@ -6394,6 +6394,9 @@ ambre-prose | src/ui/input/list_marker.rs | crate::ui::input::list_marker | Pros
 ambre-prose | src/ui/input/list_marker.rs | crate::ui::input::list_marker | ProseUiState::completed_marker(text) | param | &'t str	free-text	text the user typed, which the list marker is read from
 ambre-prose | src/ui/input/list_marker.rs | crate::ui::input::list_marker | ProseUiState::type_run(text) | param | &str	free-text	text the user typed at the caret, which may complete a list marker
 ambre-prose | src/message/suggestion.rs | crate::message::suggestion | SuggestionVerdict::doing() | ret | &'static str	generic	what a decision on a suggestion does, as a refusal names it
+ambre-trame | src/render/narrow.rs | crate::render::narrow | MARK | const | char	free-text	display string: the one mark a number too wide is filled with, never parsed
+ambre-trame | src/render/narrow.rs | crate::render::narrow | narrow_number(width_of) | param | impl FnMut(&str)->Px<Surface>	free-text	free text: the measure reads the shown text of a cell; its width is typed
+ambre-trame | src/render/narrow.rs | crate::render::narrow | roundings() | ret | Vec<String>	free-text	free text: the shorter display strings of a number, drawn as they stand
 ambre-canvas | src/editor/kinds.rs | crate::editor::kinds | EditIntent::Rewrite.0 | field | Rewrite	free-text	the function that takes the text the user edits and gives the next one
 ambre-canvas | src/editor/kinds.rs | crate::editor::kinds | Rewrite | alias | fn(&str,Span<Byte>)->Option<(String,Span<Byte>)>	free-text	the text the user edits, before and after a rewrite
 ambre-canvas | src/editor/state.rs | crate::editor::state | TextEditor::rewrite(change) | param | super::Rewrite	free-text	the function that takes the text the user edits and gives the next one
@@ -6402,3 +6405,9 @@ ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::pa
 ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | anchor(input) | param | &str	generic	the formula text a nom parser reads
 ambre-xlsx | src/formula/reference.rs | crate::formula::reference | cycle_anchors() | ret | Option<(String,Span<Byte>)>	free-text	the formula the user edits, with its references turned
 ambre-xlsx | src/formula/reference.rs | crate::formula::reference | cycle_anchors(formula) | param | &str	free-text	the formula the user edits, in any state of typing
+ambre-trame | src/logic/auto_height.rs | crate::logic::auto_height | TrameState::measuring() | ret | bool	generic	predicate: whether a shown row waits for its height
+ambre-trame | src/logic/formula/functions/builtins_b.rs | crate::logic::formula::functions::builtins_b | counts_on() | ret | bool	generic	predicate: whether the calendar counts that far
+ambre-trame | src/logic/formula/functions/builtins_b.rs | crate::logic::formula::functions::builtins_b | counts_on(n) | param | f64	math	the argument of a date function as the sheet computed it, before it is a year, a month or a day
+ambre-trame | src/logic/number_format.rs | crate::logic::number_format | NO_DATE | const | &str	free-text	the marks a date format shows for a number no calendar names
+ambre-trame | src/ui/grid/viewport.rs | crate::ui::grid::viewport | TrameUiState::adopt_height() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/ui/grid/viewport.rs | crate::ui::grid::viewport | TrameUiState::show_whole() | ret | bool	generic	predicate or did-it-change return

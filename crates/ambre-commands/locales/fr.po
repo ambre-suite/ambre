@@ -6758,6 +6758,10 @@ msgid "the share dialog"
 msgstr "la fenêtre de partage"
 
 #: crates/ambre-trame/src/message/event/refusal.rs
+msgid "the sheet has no room for that many new rows or columns; nothing was inserted"
+msgstr "la feuille n'a pas la place pour autant de nouvelles lignes ou colonnes ; rien n'a été inséré"
+
+#: crates/ambre-trame/src/message/event/refusal.rs
 msgid "the sheet refused a new row or column; the write was dropped"
 msgstr "la feuille a refusé une nouvelle ligne ou colonne ; l'écriture a été abandonnée"
 
@@ -7802,6 +7806,30 @@ msgstr " Ko"
 #: crates/ambre-app/src/limits.rs
 msgid " MB"
 msgstr " Mo"
+
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Insert {count} row above"
+msgid_plural "Insert {count} rows above"
+msgstr[0] "Insérer {count} ligne au-dessus"
+msgstr[1] "Insérer {count} lignes au-dessus"
+
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Insert {count} row below"
+msgid_plural "Insert {count} rows below"
+msgstr[0] "Insérer {count} ligne en dessous"
+msgstr[1] "Insérer {count} lignes en dessous"
+
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Insert {count} column to the left"
+msgid_plural "Insert {count} columns to the left"
+msgstr[0] "Insérer {count} colonne à gauche"
+msgstr[1] "Insérer {count} colonnes à gauche"
+
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Insert {count} column to the right"
+msgid_plural "Insert {count} columns to the right"
+msgstr[0] "Insérer {count} colonne à droite"
+msgstr[1] "Insérer {count} colonnes à droite"
 
 #: crates/ambre-prose/src/chrome/notify.rs
 msgid "The copied picture was not loaded yet. Copy it again."

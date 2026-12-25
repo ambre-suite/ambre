@@ -39,6 +39,8 @@ use ambre_bus::{CellPos, CellRect, Col, MergeSpan, Row};
 use ambre_core::{Slant, Weight};
 pub use find::{CaseMatch, FindOptions, MatchExtent, SearchScope, SheetScope};
 
+/// The height a row nobody sized takes from its text.
+mod auto_height;
 /// The cell read and write, the materialization and the stable-id index.
 mod cells;
 /// The copy and the paste of a range (`trame-clipboard`).
@@ -182,6 +184,12 @@ mod structural_tests;
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]
 mod parked_tests;
+
+// Host-only, on `proptest` like the structural tests.
+/// A formula under a line another peer removed (`TRAME-382`).
+#[cfg(test)]
+#[cfg(not(target_arch = "wasm32"))]
+mod unplaced_tests;
 
 // Host-only, on `proptest` like the structural tests.
 /// The carried remote apply against a full rebuild (`TRAME-282`).
