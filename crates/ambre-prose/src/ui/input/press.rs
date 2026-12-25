@@ -101,6 +101,7 @@ impl ProseUiState {
             return Consumed::Yes;
         }
         self.picture_selected = picture.map(|(block, _)| block);
+        self.whole = crate::ui::input::clipboard::Whole::No;
         // A press outside every sheet leaves nothing in focus and writes
         // nothing. The context panel then shows the page (`PROSE-UI-327`,
         // `PROSE-UI-328`).
@@ -148,8 +149,15 @@ impl ProseUiState {
                 self.set_caret(spot);
                 self.start_drag(spot);
             }
-            Clicks::Double => self.select_around(spot, SelectUnit::Word),
-            Clicks::Triple => self.select_around(spot, SelectUnit::Paragraph),
+            Clicks::Double | Clicks::Triple => {
+                let unit = if clicks == Clicks::Double {
+                    SelectUnit::Word
+                } else {
+                    SelectUnit::Paragraph
+                };
+                self.select_around(spot, unit);
+                self.lay_on_pointer(send);
+            }
         }
         Consumed::Yes
     }

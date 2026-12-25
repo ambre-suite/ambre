@@ -13,6 +13,8 @@ use ambre_draw::{DrawSurface, ParleyBrush, Rect};
 use ambre_prose::chrome::ProseSignals;
 use ambre_prose::message::BlockId;
 use ambre_prose::message::{ProseCommand, ProseEvent, WordCount};
+use ambre_prose::ui::annotate::PageCursor;
+use ambre_prose::ui::format_copy::FormatCopy;
 use ambre_prose::ui::input::ProseInput;
 use ambre_prose::ui::probe::{Answer, KeyProbe, Measure, ProbeName};
 use ambre_prose::ui::state::{ProseUiState, send_edit, send_request, status_figures};
@@ -83,6 +85,8 @@ pub struct ProseView {
     /// from it holds a factor the chip asked for.
     zoom_shown: ambre_core::Scale<ambre_core::Doc, View>,
     pub(super) annotations: ProseSignals,
+    /// The headings list beside the canvas, while the reader keeps it open.
+    pub(super) headings: ambre_prose::chrome::HeadingsColumn,
     /// The layout context the draft is shaped with.
     layout_cx: LayoutContext<ParleyBrush>,
     /// The clock of the last frame, to count presses in place.
@@ -169,6 +173,7 @@ impl ProseView {
             zoom,
             zoom_shown,
             annotations,
+            headings: ambre_prose::chrome::HeadingsColumn::default(),
             layout_cx: LayoutContext::new(),
             now: Instant::<PageLoad>::new(0.0),
             probe: KeyProbe::default(),
@@ -227,6 +232,7 @@ impl ProseView {
         self.drop_lost_drafts();
         self.take_asked();
         self.take_bar_jump();
+        self.sync_headings();
         self.sync_page_breaks();
         self.sync_ruler_shown();
         self.sync_formatting_marks();
@@ -506,6 +512,12 @@ impl ProseView {
             self.state.marks_sent();
         }
         let bar = self.state.toolbar();
+        // A command turns the copy of a format on and off with no move of the
+        // pointer. A link under it shows again on the next move.
+        let shown = self.annotations.cursor.get_untracked() == PageCursor::CopyFormat;
+        if (bar.copying != FormatCopy::Off) != shown {
+            self.publish_cursor(None);
+        }
         if self
             .annotations
             .toolbar

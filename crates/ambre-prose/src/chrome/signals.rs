@@ -1,6 +1,7 @@
 //! The signals the view publishes and the chrome reads, the link hover
 //! flag, and the history the undo and redo controls show.
 
+use crate::ui::annotate::PageCursor;
 use crate::ui::annotate::{
     AnnotationIntent, GoChip, HoveredSuggestion, LostReply, PanelThread, SpellingMenu,
 };
@@ -17,17 +18,6 @@ use ambre_core::{Commands, StaticKey};
 use ambre_core::{Css, Point, Px, View};
 use leptos::prelude::*;
 use std::collections::HashMap;
-
-ambre_core::define_flag! {
-    /// Whether the pointer rests on a link's text, which picks the canvas
-    /// cursor (`PROSE-UI-153`).
-    pub enum LinkHover {
-        /// The pointer is off every link: the text cursor shows.
-        Elsewhere,
-        /// The pointer rests on a link: the link cursor shows.
-        OverLink,
-    }
-}
 
 /// The signals the chrome and the shell share with the view.
 ///
@@ -57,9 +47,10 @@ pub struct ProseSignals {
     pub go_chip: RwSignal<Option<GoChip>>,
     /// What the chrome asked for, until the view drains it.
     pub intent: RwSignal<Option<AnnotationIntent>>,
-    /// The pointer rests on a link: the canvas shows the link cursor
-    /// (`PROSE-UI-153`).
-    pub over_link: RwSignal<LinkHover>,
+    /// What the pointer shows over the page: the link cursor over a link
+    /// (`PROSE-UI-153`), the copy cursor while a format is copied
+    /// (`PROSE-UI-535`).
+    pub cursor: RwSignal<PageCursor>,
     /// A link target to open, until the shell takes it (`PROSE-UI-071`).
     pub followed: RwSignal<Option<ambre_core::LinkUrl>>,
     /// Where a menu key opens the page menu, on the canvas, until the menu
@@ -99,6 +90,8 @@ pub struct ProseSignals {
     /// A move of the column the scroll bar asked for, until the view drains
     /// it (`PROSE-UI-401`, `PROSE-UI-402`).
     pub bar_jump: RwSignal<Option<BarJump>>,
+    /// Whether the headings list shows, view state alone.
+    pub headings_list: RwSignal<crate::ui::headings::HeadingsList>,
     /// Whether the local history holds a step to undo, and one to redo, as
     /// the Logic thread last reported it. The chrome counts nothing
     /// (`UNDO-006`).
@@ -207,7 +200,7 @@ impl ProseSignals {
             spelling: RwSignal::new(None),
             go_chip: RwSignal::new(None),
             intent: RwSignal::new(None),
-            over_link: RwSignal::new(LinkHover::Elsewhere),
+            cursor: RwSignal::new(PageCursor::Text),
             followed: RwSignal::new(None),
             menu: RwSignal::new(None),
             toolbar: RwSignal::new(ToolbarState::default()),
@@ -222,6 +215,7 @@ impl ProseSignals {
             scroll_bar: RwSignal::new(None),
             page_label: RwSignal::new(None),
             bar_jump: RwSignal::new(None),
+            headings_list: RwSignal::new(crate::ui::headings::HeadingsList::Closed),
             history: RwSignal::new(History::default()),
             page: RwSignal::new(None),
             page_write: RwSignal::new(None),

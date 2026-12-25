@@ -8,13 +8,14 @@
 use super::cells::SheetLines;
 use super::find::Replacement;
 use super::locale::TypedKind;
+use super::structural::InsertSide;
 use super::*;
 use crate::logic::formula::text::CellText;
 use crate::message::{FrozenView, TrameExport, TrameImport};
 use ambre_bus::interop::{Direction, InteropAnswer, InteropError, InteropRequest};
 use ambre_core::Flag as _;
 use ambre_core::HistoryStep;
-use ambre_core::index::Pos;
+use ambre_core::index::{Len, Pos};
 
 impl TrameState {
     /// Handle a UI command and return a typed outcome.
@@ -224,6 +225,7 @@ impl TrameState {
                     CellPos::new(row_start, col_start),
                     CellPos::new(row_end, col_end),
                 );
+                self.measure_window(window.rows());
                 let mut cells = self.pack_cells(window);
                 let frozen = self.frozen_view(window, &mut cells);
                 self.served_version = version;
@@ -263,9 +265,9 @@ impl TrameState {
                 display.extend(self.sheet_comments_if_moved());
                 TrameOutcome::display_only(display)
             }
-            TrameCommand::InsertRow { at } => self.insert_axis(at),
+            TrameCommand::InsertRow { at } => self.insert_lines(at, Len::ONE),
             TrameCommand::DeleteRow { at } => self.delete_axis(at),
-            TrameCommand::InsertColumn { at } => self.insert_axis(at),
+            TrameCommand::InsertColumn { at } => self.insert_lines(at, Len::ONE),
             TrameCommand::DeleteColumn { at } => self.delete_axis(at),
             TrameCommand::MoveRow { from, to } => self.move_axis(from, to),
             TrameCommand::MoveColumn { from, to } => self.move_axis(from, to),
@@ -283,12 +285,13 @@ impl TrameState {
                 row,
                 height,
             } => self.resize_row(&sheet_id, row, height),
+            TrameCommand::FitRow { sheet_id, row } => self.fit_row(&sheet_id, row),
             // -- Parameterless structural intents (grid context menu). Geometry
             // comes from the tracked active cell / selection (`SetActiveCell`).
-            TrameCommand::InsertRowAbove => self.insert_axis(self.active.row),
-            TrameCommand::InsertRowBelow => self.insert_axis(self.active.row.next()),
-            TrameCommand::InsertColLeft => self.insert_axis(self.active.col),
-            TrameCommand::InsertColRight => self.insert_axis(self.active.col.next()),
+            TrameCommand::InsertRowAbove => self.insert_beside::<Row>(InsertSide::Before),
+            TrameCommand::InsertRowBelow => self.insert_beside::<Row>(InsertSide::After),
+            TrameCommand::InsertColLeft => self.insert_beside::<Col>(InsertSide::Before),
+            TrameCommand::InsertColRight => self.insert_beside::<Col>(InsertSide::After),
             TrameCommand::DeleteSelectedRows => self.delete_selected_axis::<Row>(),
             TrameCommand::DeleteSelectedCols => self.delete_selected_axis::<Col>(),
             TrameCommand::MergeSelection => self.merge_cells(self.live_selection_rect()),
@@ -726,6 +729,7 @@ impl TrameState {
                 .then(|| conditions.style_at(at, &text))
                 .flatten();
             let bold = self.bold.contains(&at) || condition.is_some_and(|c| c.bold == Weight::Bold);
+            let kind = CellValueKind::from_bool(!is_covered && self.cell_is_numeric(at));
             cells.push(DisplayCell {
                 row,
                 col,
@@ -736,7 +740,8 @@ impl TrameState {
                 underline: style.underline,
                 strikethrough: style.strikethrough,
                 h_align: style.h_align,
-                numeric: CellValueKind::from_bool(!is_covered && self.cell_is_numeric(at)),
+                numeric: kind,
+                overwide: style.format.overwide(kind),
                 v_align: style.v_align,
                 wrap: style.wrap,
                 fg: condition.and_then(|c| c.fg).or(style.fg),

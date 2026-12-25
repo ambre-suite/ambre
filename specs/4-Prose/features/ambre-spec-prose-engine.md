@@ -346,6 +346,9 @@ pub enum ProseCommand {
     DeleteRange   { anchor: (BlockId, Pos<DocChar>), focus: (BlockId, Pos<DocChar>) },
     /// The inverse of the join case above (`PROSE-038`).
     SplitBlock    { block_id: BlockId, pos: Pos<DocChar> },
+    /// Characters just typed, and the form that replaces them (`PROSE-FEAT-479`,
+    /// `features/ambre-spec-prose-typographic-punctuation.md`).
+    Typeset(Typeset),
 
     // -- Inline marks (`features/ambre-spec-prose-inline-styles.md`) --
     /// `value` is the mark's payload, a `MarkValue` checked by the value grammar of the registry
@@ -611,6 +614,8 @@ pub enum ProseEvent {
     CommentsUpdated    { threads: Vec<CommentThread> },
     SuggestionsUpdated { mode: EditMode, suggestions: Vec<Suggestion> },
     LinksUpdated       { links: Vec<LinkSpan> },
+    /// The headings list, after a pause (`PROSE-FEAT-483`).
+    HeadingsUpdated    { headings: Vec<HeadingEntry> },
     CrossRefsUpdated   { refs: Vec<ResolvedCrossRef> },
     BandsUpdated       { bands: BandSet },
     /// A concurrent edit left a cell covered by a merge while it still holds content: masked,
@@ -796,6 +801,9 @@ pub struct ProseUiState {
     /// Every run of a link mark and its target, from `LinksUpdated`
     /// (`features/ambre-spec-prose-selection.md`).
     links:           Vec<LinkSpan>,
+    /// The headings list, and the heading in view
+    /// (`features/ambre-spec-prose-viewport.md`).
+    headings:        Headings,
     cross_refs:      Vec<ResolvedCrossRef>,
     /// A file the Logic thread wrote, until the host hands it to the browser (`PROSE-IO-056`).
     pending_export:  Option<ExportFile>,

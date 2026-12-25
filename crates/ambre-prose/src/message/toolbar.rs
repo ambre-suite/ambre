@@ -14,6 +14,16 @@ pub enum MarkAction {
     Apply,
 }
 
+/// The two gestures that copy the format of a text onto another
+/// (`PROSE-FEAT-461`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FormatStep {
+    /// Read the format of the selection, and write nothing.
+    Take,
+    /// Write the format taken last over the selection.
+    Lay,
+}
+
 /// One formatting control's state over a selection
 /// (`features/ambre-spec-prose-toolbar.md section 3`).
 ///

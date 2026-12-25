@@ -12,7 +12,7 @@
 // result shows the mistake.
 
 use crate::logic::formula::text::LiteralText;
-use crate::message::DateParts;
+use crate::message::{CellFormat, DateParts};
 use ambre_client_core::{Grouping, MonthDay, NumberForms};
 use ambre_core::{Bounded, Bounds, Instant, Refusal, SheetDateTime};
 
@@ -44,15 +44,22 @@ const DAYS: [&str; 7] = [
     "Friday",
 ];
 
+/// What a date format shows for a number the calendar holds no day for: the
+/// marks, as many as a date has characters (`TRAME-379`).
+const NO_DATE: &str = "##########";
+
 /// A day serial as a calendar date in `forms` (`TRAME-107`, `TRAME-110`):
 /// `29/09/2026` in French. The neutral forms write the ISO date, the order no
 /// locale misreads.
 pub(crate) fn format_date(serial: Instant<SheetDateTime>, forms: &NumberForms) -> String {
-    let DateParts {
+    let Some(DateParts {
         year: y,
         month: m,
         day: d,
-    } = DateParts::of_day(serial.day());
+    }) = DateParts::at(serial)
+    else {
+        return NO_DATE.to_owned();
+    };
     match u8::try_from(d.get())
         .ok()
         .and_then(Bounded::<MonthDay>::new)
@@ -228,6 +235,44 @@ pub(crate) fn format_custom(value: f64, pattern: &str, forms: &NumberForms) -> S
         render_date(&tokens, Instant::<SheetDateTime>::new(value), forms)
     } else {
         render_number(&tokens, value, Marks::of(forms))
+    }
+}
+
+/// What a cell shows its number as.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ShownAs {
+    /// A plain value, a time of day or a text.
+    Number,
+    /// A calendar date.
+    Date,
+}
+
+impl ShownAs {
+    /// What `format` shows a number as. A pattern shows a date when its first
+    /// section names a year or a day, or a month with no time beside it.
+    /// `h:mm` names minutes.
+    pub(crate) fn of(format: &CellFormat) -> Self {
+        let pattern = match format {
+            CellFormat::Date => return Self::Date,
+            CellFormat::Custom(pattern) => pattern,
+            _ => return Self::Number,
+        };
+        let tokens = split_sections(pattern)
+            .first()
+            .map(|section| lex(section))
+            .unwrap_or_default();
+        let has = |letters: &[DateLetter]| {
+            tokens
+                .iter()
+                .any(|t| matches!(t, Token::Date(letter, _) if letters.contains(letter)))
+        };
+        if has(&[DateLetter::Year, DateLetter::Day])
+            || has(&[DateLetter::Month]) && !has(&[DateLetter::Hour, DateLetter::Second])
+        {
+            Self::Date
+        } else {
+            Self::Number
+        }
     }
 }
 
@@ -482,11 +527,14 @@ fn place_fraction(tokens: &[Token], digits: &str, marks: Marks) -> String {
 
 /// Render a date or time section.
 fn render_date(tokens: &[Token], serial: Instant<SheetDateTime>, forms: &NumberForms) -> String {
-    let DateParts {
+    let Some(DateParts {
         year: y,
         month: mo,
         day: d,
-    } = DateParts::of_day(serial.day());
+    }) = DateParts::at(serial)
+    else {
+        return NO_DATE.to_owned();
+    };
     let month_of = mo;
     let (y, mo, d) = (y.get(), mo.get(), d.get());
     let TimeOfDay {

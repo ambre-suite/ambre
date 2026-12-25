@@ -500,7 +500,10 @@ pub(crate) fn date(args: &[CellValue]) -> CellValue {
         arg(args, Pos::<Arg>::new(1)).as_number(),
         arg(args, Pos::<Arg>::new(2)).as_number(),
     ) {
-        (Ok(y), Ok(m), Ok(d)) => (y as i64, m as i64, d as i64),
+        (Ok(y), Ok(m), Ok(d)) if [y, m, d].into_iter().all(counts_on) => {
+            (y as i64, m as i64, d as i64)
+        }
+        (Ok(_), Ok(_), Ok(_)) => return CellValue::Error(FormulaError::NumError),
         _ => return CellValue::Error(FormulaError::TypeError),
     };
     let year = if (0..1900).contains(&y) { y + 1900 } else { y };
@@ -511,7 +514,23 @@ pub(crate) fn date(args: &[CellValue]) -> CellValue {
         DayOfMonth::new(d),
     )
     .serial();
-    CellValue::Number(serial.get() as f64)
+    dated(serial)
+}
+
+/// Whether the calendar counts `n` years, months or days on without an
+/// overflow (`TRAME-380`). No date of a sheet is this far from another.
+pub(super) fn counts_on(n: f64) -> bool {
+    n.abs() <= 1e7
+}
+
+/// The day a date function computed, or `#NUM!` outside the years a sheet
+/// names (`TRAME-380`).
+pub(super) fn dated(day: Instant<SheetDay>) -> CellValue {
+    let serial = day.get() as f64;
+    match DateParts::at(Instant::<SheetDateTime>::new(serial)) {
+        Some(_) => CellValue::Number(serial),
+        None => CellValue::Error(FormulaError::NumError),
+    }
 }
 
 pub(crate) fn year(args: &[CellValue]) -> CellValue {
@@ -531,10 +550,10 @@ pub(crate) fn date_part(args: &[CellValue], pick: fn(DateParts) -> i64) -> CellV
         return CellValue::Error(FormulaError::NaError);
     }
     match arg(args, Pos::<Arg>::new(0)).as_number() {
-        Ok(serial) => {
-            let date = DateParts::of_day(Instant::<SheetDateTime>::new(serial).day());
-            CellValue::Number(pick(date) as f64)
-        }
+        Ok(serial) => match DateParts::at(Instant::<SheetDateTime>::new(serial)) {
+            Some(date) => CellValue::Number(pick(date) as f64),
+            None => CellValue::Error(FormulaError::NumError),
+        },
         Err(_) => CellValue::Error(FormulaError::TypeError),
     }
 }

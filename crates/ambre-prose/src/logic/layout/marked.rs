@@ -34,6 +34,28 @@ pub struct MarkedSpan {
     pub ink: Option<ambre_core::Rgba>,
     /// The colour of the box under the glyphs.
     pub highlight: Option<ambre_core::Rgba>,
+    /// Whether the span is code. It draws nothing: text typed after it keeps
+    /// its characters (`PROSE-FEAT-480`).
+    pub kind: TextKind,
+}
+
+ambre_core::define_flag! {
+    /// Whether a text is prose or code, whose characters stay as typed.
+    pub enum TextKind {
+        /// Text a person reads, set in the typography of its language.
+        Prose,
+        /// Text a machine reads.
+        Code,
+    }
+}
+
+/// The kind text typed at `at` takes from the marks: each expands after its
+/// range (`ambre-spec-prose-schema.md section 3`).
+pub(crate) fn kind_after(marks: &[MarkedSpan], at: Pos<Byte>) -> TextKind {
+    marks
+        .iter()
+        .find(|mark| mark.kind == TextKind::Code && mark.start < at && at <= mark.end)
+        .map_or(TextKind::Prose, |mark| mark.kind)
 }
 
 impl MarkedSpan {
@@ -49,6 +71,7 @@ impl MarkedSpan {
             || self.family.is_some()
             || self.ink.is_some()
             || self.highlight.is_some()
+            || self.kind.as_bool()
     }
 }
 
@@ -117,6 +140,7 @@ pub fn marked_text(
                 .map(|label| fonts::resolve(&ambre_core::FontFamily::from_label(&label))),
             ink: text_of(MarkRoot::Ink).and_then(|raw| mark::parse_color(&raw).ok()),
             highlight: text_of(MarkRoot::Highlight).and_then(|raw| mark::parse_color(&raw).ok()),
+            kind: TextKind::from_bool(on(MarkRoot::Code.as_str())),
         };
         out.push_str(&insert);
         if span.is_marked() {

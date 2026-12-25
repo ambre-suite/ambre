@@ -5,7 +5,9 @@
 // the `use super::*` glob (the parent re-exports every renderer item).
 
 use super::content::{TextFit, cell_alignment, cell_v_offset, rgb};
+use super::narrow::{FIT_SLACK, narrow_number};
 use super::*;
+use crate::message::Overwide;
 use ambre_core::index::Delta;
 use ambre_core::{Px, Surface, View};
 
@@ -44,11 +46,12 @@ pub(super) fn spill_width<E: Fn(CellPos) -> bool>(
 /// The mark that ends a line cut short of its room (`TRAME-UI-204`).
 const ELLIPSIS: char = '\u{2026}';
 
-/// A line cut to its room: its head and the ellipsis after it, and the width
-/// they take (`TRAME-UI-204`).
+/// A line made to fit its room, and the width it takes. A text keeps its head,
+/// then an ellipsis (`TRAME-UI-204`). A number is rounded or marked
+/// (`TRAME-UI-266`).
 #[derive(Debug, Clone, PartialEq)]
 pub(super) struct CutLine {
-    /// The head of the line, then the ellipsis.
+    /// What shows in place of the line.
     pub(super) text: String,
     /// The width the shaped text takes.
     pub(super) width: Px<Surface>,
@@ -69,28 +72,20 @@ pub(super) fn cut_to_room(
         .skip(1)
         .chain(std::iter::once(text.len()))
         .collect();
-    let head = |k: usize| -> String {
-        let end = k
-            .checked_sub(1)
-            .and_then(|i| ends.get(i))
-            .copied()
-            .unwrap_or(0);
+    let head = |end: usize| -> String {
         let mut out = String::with_capacity(end + ELLIPSIS.len_utf8());
         out.push_str(text.get(..end).unwrap_or_default());
         out.push(ELLIPSIS);
         out
     };
-    // `lo` chars always fit, `hi + 1` never does.
-    let (mut lo, mut hi) = (0, ends.len());
-    while lo < hi {
-        let mid = lo + (hi - lo).div_ceil(2);
-        if width_of(&head(mid)) <= room {
-            lo = mid;
-        } else {
-            hi = mid - 1;
-        }
-    }
-    let text = head(lo);
+    let fitting = ends.partition_point(|&end| width_of(&head(end)) <= room);
+    let text = head(
+        fitting
+            .checked_sub(1)
+            .and_then(|last| ends.get(last))
+            .copied()
+            .unwrap_or(0),
+    );
     let width = width_of(&text);
     CutLine { text, width }
 }
@@ -133,13 +128,16 @@ where
     let mut drawn = ambre_core::Count::<ambre_canvas::CellsDrawn>::ZERO;
 
     for (at, content) in cells {
+        let content = content.laid_out();
         let CellPos { row, col } = at;
         let rect = layout.cell_rect(at);
         // Per-cell metrics (variable column width / row height).
         // The surface draws in bare f64: the lengths unwrap once, here.
         let col_w = layout.col_w(col).get();
         let row_h = layout.row_h(row);
-        let cell_max_width = (col_w - 8.0) as f32;
+        // The padding scales with the zoom, so a line fits at every zoom or at
+        // none.
+        let cell_max_width = (col_w - 2.0 * layout.pad_x().get()).max(0.0) as f32;
         // Lift the cell out of the pending grey with its fill (the manual fill
         // colour if set, else the opaque content background).
         let bg = content.bg.map(rgb).unwrap_or(palette.content_bg);
@@ -193,9 +191,15 @@ where
         let align = cell_alignment(content.h_align, content.numeric);
         let single_line = text_h <= row_h.get();
         let overflow = !wraps && !clips && single_line && text_w > avail;
-        // The text drawn: the cell's own, or its head and an ellipsis when
-        // the spill leaves it short of room (`TRAME-UI-204`).
+        // The text drawn when it is not the cell's own. A text short of room
+        // shows its head and an ellipsis (`TRAME-UI-204`). A number shows
+        // fewer decimals or marks (`TRAME-UI-266`).
         let mut shown: Option<String> = None;
+        if content.overwide != Overwide::Cut && text_w > avail + FIT_SLACK.get() {
+            let narrow = narrow_number(&content, Px::<Surface>::new(avail), &mut measure);
+            text_w = narrow.width.get();
+            shown = Some(narrow.text);
+        }
         let (x_off, clip_rect, needs_clip) = if overflow {
             // Extend the clip rect into the empty neighbours in the spill
             // direction(s); the text is shifted so its anchored edge stays put.
@@ -258,7 +262,7 @@ where
                 Alignment::End | Alignment::Right => (avail - text_w).max(0.0),
                 _ => 0.0,
             };
-            (x, rect, wraps || clips || !single_line)
+            (x, rect, wraps || !single_line || (clips && text_w > avail))
         };
         if needs_clip {
             surface.push_clip(clip_rect);

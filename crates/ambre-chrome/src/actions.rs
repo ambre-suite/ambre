@@ -99,6 +99,9 @@ fn face_words(
 /// A command with no icon in the map shows its label alone, whatever `face`
 /// asks. A button with its words is usable, and an empty box is not.
 ///
+/// `counted` gives the tooltip and the accessible name the title that counts
+/// the selection, such as `Insert 3 rows above` (`UI-THREAD-036`).
+///
 /// `pressed` makes the button a toggle. It shows the state of its command on
 /// the selection, as a mark of a text bar does.
 #[component]
@@ -110,9 +113,11 @@ pub fn ActionButton(
     #[prop(optional_no_strip)] label: Option<TitleWords>,
     #[prop(optional, into)] availability: Option<Signal<Availability>>,
     #[prop(optional_no_strip)] pressed: Option<Signal<crate::Pressed>>,
+    #[prop(optional_no_strip)] counted: Option<crate::CountedTitleOf>,
 ) -> impl IntoView {
     let id = command.id;
     let tip = crate::CommandTip::of(command);
+    let tip = Signal::derive(move || tip.clone().titled(counted.and_then(|title| title.run(id))));
     let icon = icon_of(command);
     let (face, classes) = match icon {
         Some(_) => (face, face.classes()),
@@ -124,7 +129,7 @@ pub fn ActionButton(
     view! {
         <crate::IconButton
             icon=glyph
-            tip=Signal::stored(tip)
+            tip=tip
             availability=availability
             pressed=pressed
             on_press=Callback::new(move |()| on_command.run(id))

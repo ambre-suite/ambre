@@ -43,9 +43,15 @@ impl TrameUiState {
         entry.raw = CellText::<DisplayForm>::new(text.clone());
         // A literal the engine would read as a number aligns as one until the
         // pack confirms it.
-        entry.numeric = crate::message::CellValueKind::from_bool(
-            !is_formula && crate::logic::formula::types::finite_number(&text).is_some(),
-        );
+        let is_number = !is_formula && crate::logic::formula::types::finite_number(&text).is_some();
+        entry.numeric = crate::message::CellValueKind::from_bool(is_number);
+        // The text is the one typed, with no format on it, so it narrows as
+        // a number in General does.
+        entry.overwide = if is_number {
+            crate::message::Overwide::Round
+        } else {
+            crate::message::Overwide::Cut
+        };
         entry.text = if is_formula { String::new() } else { text };
         // The shown value is now optimistic: a formula awaits recompute, and a
         // literal awaits the CRDT echo. Either way the prior error is stale.

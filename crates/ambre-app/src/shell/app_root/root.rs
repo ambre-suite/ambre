@@ -216,11 +216,13 @@ pub(crate) fn AppRoot() -> impl IntoView {
             follow_shell_nav(toile_chrome::ShellNav::Url(url), &navigate, booted);
         });
         // The link cursor over a link's text, the text cursor elsewhere
-        // (`PROSE-UI-153`).
+        // (`PROSE-UI-153`), and the copy cursor while a format is copied.
         Effect::new(move |_| {
-            let cursor = match prose_signals.over_link.get() {
-                ambre_prose::chrome::LinkHover::OverLink => "pointer",
-                ambre_prose::chrome::LinkHover::Elsewhere => "text",
+            use ambre_prose::ui::annotate::PageCursor;
+            let cursor = match prose_signals.cursor.get() {
+                PageCursor::Link => "pointer",
+                PageCursor::CopyFormat => "copy",
+                PageCursor::Text => "text",
             };
             if let Some(doc) = web_sys::window().and_then(|w| w.document())
                 && let Some(el) = doc.get_element_by_id(
@@ -523,6 +525,8 @@ pub(crate) fn AppRoot() -> impl IntoView {
     // from the selection scope the canvas view publishes (`toile-menus`); a Trame
     // sheet from the cell/header scope (`trame-context-menu`). Both return
     // `ambre_chrome::MenuEntry` rows, so one `<ContextMenu>` renders either.
+    // The inserts of a sheet count the lines selected (`UI-THREAD-036`).
+    let counted_title = Callback::new(move |id| selection_ref.with(|now| now.counted_title(id)));
     let ctx_entries = Memo::new(move |_| {
         if boot_is_toile {
             toile_chrome::context_entries_for(&toile_ctx_scope.get())
@@ -548,7 +552,9 @@ pub(crate) fn AppRoot() -> impl IntoView {
             murmure_relay.menu_entries().get()
         } else {
             let scope = ctx_scope.get();
-            trame_chrome::context_entries_for(scope.scope, filter_active.get(), scope.link)
+            trame_chrome::context_entries_for(scope.scope, filter_active.get(), scope.link, &|id| {
+                counted_title.run(id)
+            })
         }
     });
 
@@ -1154,6 +1160,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         <ambre_chrome::CommandPalette
             open=palette_open
             table=palette_table(booted)
+            counted=Some(counted_title)
             icon=palette_icon(booted)
             on_command=on_command
             entries=palette_entries

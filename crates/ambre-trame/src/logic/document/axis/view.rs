@@ -152,6 +152,10 @@ impl<L: Axis> AxisView<L> {
     /// Drop the register `key`, and show again each element no other
     /// register names, with no read of the list (`TRAME-303`). Returns the
     /// lines that came back, and `None` for a key the view does not hold.
+    ///
+    /// An element the list lost while the register named it comes back
+    /// nowhere. No register holds its cells any more, so it counts as removed
+    /// (`TRAME-381`).
     fn unconceal(&mut self, key: &HidingKey) -> Option<AxisChange<L>> {
         let elements = self.registers.remove(key)?;
         let mut back: HashSet<ElementId> = HashSet::default();
@@ -175,7 +179,7 @@ impl<L: Axis> AxisView<L> {
                 back.contains(&e.id) && (self.at.contains_key(&e.uid) || !uids.insert(e.uid))
             })
         {
-            return Some(self.recompute());
+            return Some(self.recompute_after(&elements, &back));
         }
         let mut change = AxisChange::untouched();
         // One walk of the slots: each element no register names is a line,
@@ -183,6 +187,7 @@ impl<L: Axis> AxisView<L> {
         let mut lines = IdxVec::default();
         let mut shown = IdxVec::default();
         let mut first = None;
+        let mut twice = false;
         for (slot, element) in self.elements.iter_enumerated() {
             if !self.concealed.is_empty() && self.concealed.contains_key(&element.id) {
                 continue;
@@ -190,10 +195,18 @@ impl<L: Axis> AxisView<L> {
             let pos = lines.push(element.uid);
             shown.push(slot);
             if back.contains(&element.id) {
-                self.owner.insert(element.id, element.uid);
+                // A move that crossed an undo leaves the list holding the
+                // element twice, and its line shows once (`TRAME-270`).
+                if self.owner.insert(element.id, element.uid).is_some() {
+                    twice = true;
+                    break;
+                }
                 change.added.push(element.uid);
                 first.get_or_insert(pos);
             }
+        }
+        if twice {
+            return Some(self.recompute_after(&elements, &back));
         }
         self.lines = lines;
         self.shown = shown;
@@ -201,16 +214,45 @@ impl<L: Axis> AxisView<L> {
             self.renumber_from(first);
         }
         change.first = first;
+        change.removed = self.lost(&elements, &back);
         Some(change)
     }
 
+    /// [`recompute`](Self::recompute), once a register that named `named` is
+    /// gone and `back` came back.
+    fn recompute_after(&mut self, named: &[Element], back: &HashSet<ElementId>) -> AxisChange<L> {
+        let mut change = self.recompute();
+        change.removed = self.lost(named, back);
+        change
+    }
+
+    /// The elements of `named` that `back` holds and the list does not.
+    fn lost(&self, named: &[Element], back: &HashSet<ElementId>) -> Vec<Element> {
+        named
+            .iter()
+            .filter(|e| back.contains(&e.id) && !self.owner.contains_key(&e.id))
+            .copied()
+            .collect()
+    }
+
     /// The view built again from its elements and its registers, and the
-    /// lines that went and came back.
+    /// lines that went and came back. It says when a line that stays reads
+    /// other elements: only a reseed then tells which cells it shows.
     fn recompute(&mut self) -> AxisChange<L> {
         let old = self.lines.as_slice().to_vec();
+        let owner = std::mem::take(&mut self.owner);
         self.rebuilt();
         let (gone, added) = line_diff(&old, self.lines.as_slice());
         let mut change = AxisChange::untouched();
+        // A line that lost or took an element, and shows before and after,
+        // reads other cells.
+        let went = owner.iter().filter(|(id, _)| !self.owner.contains_key(*id));
+        let came = self.owner.iter().filter(|(id, _)| !owner.contains_key(*id));
+        let new: HashSet<Uid> = added.iter().copied().collect();
+        let stays = |uid: &Uid| self.at.contains_key(uid) && !new.contains(uid);
+        if went.chain(came).any(|(_, uid)| stays(uid)) {
+            change.kept = Kept::Changed;
+        }
         change.gone = gone;
         change.added = added;
         if old.as_slice() != self.lines.as_slice() {

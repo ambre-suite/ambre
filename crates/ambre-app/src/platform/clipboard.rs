@@ -119,6 +119,7 @@ pub(crate) async fn read_clipboard_blob(
     let mut blob = ambre_bus::ClipboardBlob::default();
     let mut token: Option<ambre_bus::ClipToken> = None;
     let mut found = false;
+    let mut picture = None;
     let val = wasm_bindgen_futures::JsFuture::from(read_promise)
         .await
         .ok()?;
@@ -157,6 +158,9 @@ pub(crate) async fn read_clipboard_blob(
             blob.text = text;
             found = true;
         }
+        if has(host::ClipboardFormat::Png) {
+            picture = Some(item);
+        }
     }
     // A browser that refused the `web ` types left the token in the HTML
     // (`UI-THREAD-057`).
@@ -165,6 +169,21 @@ pub(crate) async fn read_clipboard_blob(
             .as_deref()
             .and_then(ambre_bus::ClipboardBlob::html_token)
     });
+    // A picture with no text beside it pastes as a page that holds it
+    // (`UI-THREAD-090`).
+    if blob.ambre.is_none()
+        && token.is_none()
+        && blob.text.trim().is_empty()
+        && let Some(item) = picture
+        && let Ok(file) =
+            wasm_bindgen_futures::JsFuture::from(item.get_type(host::ClipboardFormat::Png.mime()))
+                .await
+        && let Ok(file) = file.dyn_into::<web_sys::Blob>()
+        && let Some(html) = host::picture::page_of(&file).await
+    {
+        blob.html = Some(html);
+        found = true;
+    }
     found.then_some((blob, token))
 }
 

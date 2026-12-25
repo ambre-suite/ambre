@@ -12,6 +12,7 @@
 use ambre_bus::Embed;
 use ambre_chrome::{CommandHandler, KeyRoute, ShellAction};
 use ambre_core::{Commands, StaticKey};
+use ambre_draw::Consumed;
 use ambre_murmure::chrome::MurmureHandler;
 use ambre_prose::chrome::ProseHandler;
 use ambre_toile::chrome::ToileHandler;
@@ -135,6 +136,17 @@ pub(crate) struct CommandPath {
     /// (`CHROME-303`). `None` while no dialog shows.
     pub(crate) options:
         RwSignal<Option<ambre_chrome::commands::options::OptionsAsk<AppCommand>>, LocalStorage>,
+}
+
+/// Spend a press that a held key sends again, for a command that one press
+/// runs once. A repeat of the copy would cycle its mode. The event loses its
+/// default too: the browser holds a command on some chords.
+pub(crate) fn spends(id: StaticKey<Commands>, event: &web_sys::KeyboardEvent) -> Consumed {
+    let spent = event.repeat() && ambre_prose::ui::commands::format_step(id).is_some();
+    if spent {
+        event.prevent_default();
+    }
+    Consumed::yes_if(spent)
 }
 
 impl CommandPath {

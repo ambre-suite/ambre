@@ -37,6 +37,25 @@ fn ctrl_space_and_ctrl_backslash_clear_the_formatting() {
     assert_eq!(shown.map(|c| c.to_string()).as_deref(), Some("Ctrl+Space"));
 }
 
+/// `PROSE-UI-537`: `Ctrl+Alt+C` takes a format and `Ctrl+Alt+V` lays it. The
+/// shell routes both, and each leaves its id for the view.
+#[test]
+fn ctrl_alt_c_and_ctrl_alt_v_copy_and_paste_the_formatting() {
+    let chord = |key| {
+        KeyBinding::new(
+            ambre_commands::ModifierKeys::PRIMARY_ALT,
+            ambre_commands::Key::Char(KeyChar::new(key)),
+        )
+    };
+    let mut shell = Keymap::default();
+    bind_keys(&mut shell);
+    for keymap in [Keymap::from_commands([COMMANDS]), shell] {
+        assert_eq!(keymap.resolve(chord('c')), Some(COPY_FORMAT));
+        assert_eq!(keymap.resolve(chord('v')), Some(PASTE_FORMAT));
+    }
+    assert!(formats_selection(COPY_FORMAT) && formats_selection(PASTE_FORMAT));
+}
+
 /// Each command is described once, with a title in every locale, a
 /// group, no blank icon and no chord another command holds
 /// (`UI-THREAD-019`, `UI-THREAD-037`).
@@ -427,4 +446,15 @@ fn the_formatting_marks_home_in_the_status_bar_under_ctrl_shift_8() {
     assert!(!formats_selection(FORMATTING_MARKS));
     assert!(!CONTEXT_MENU.contains(&FORMATTING_MARKS));
     assert!(!BAR_MARKS.iter().any(|(id, _)| *id == FORMATTING_MARKS));
+}
+
+/// `PROSE-UI-561`: the headings list is declared once, homed in the status
+/// bar, and holds no chord.
+#[test]
+fn the_headings_list_homes_in_the_status_bar_with_no_chord() {
+    let declared: Vec<&Command> = COMMANDS.iter().filter(|c| c.id == HEADINGS).collect();
+    assert_eq!(declared.len(), 1);
+    assert_eq!(declared[0].home, Home::StatusBar);
+    assert!(declared[0].keybindings.is_empty());
+    assert!(!CONTEXT_MENU.contains(&HEADINGS));
 }

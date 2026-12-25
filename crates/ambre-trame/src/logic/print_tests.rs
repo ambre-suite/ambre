@@ -675,6 +675,46 @@ fn a_page_draws_the_walk_the_screen_draws() {
     );
 }
 
+/// `TRAME-IO-130`: a number too wide for its column prints marks, never its
+/// digits, and the word beside it keeps its own.
+#[test]
+fn a_number_too_wide_for_its_column_prints_marks() {
+    let mut state = sheet(1, 2, |_, c| {
+        if c == 0 { "1234567.5" } else { "ok" }.to_owned()
+    });
+    state.handle_command(TrameCommand::SetCellStyle {
+        patch: crate::message::StylePatch {
+            format: Some(crate::message::CellFormat::Currency),
+            ..Default::default()
+        },
+    });
+    state.handle_command(TrameCommand::ResizeCol {
+        version: ambre_core::Seq::nth(1),
+        sheet_id: state.active_sheet.clone(),
+        col: col(0),
+        width: Px::<Doc>::new(40.0),
+    });
+    let (_, file) = export(
+        &mut state,
+        &mut shipped_font_context(),
+        options(PrintFit::ActualSize, TitleRow::Off),
+    );
+    let pages = page_words(&file);
+    let words = &pages[0];
+    assert!(words.contains(&"ok".to_owned()), "{words:?}");
+    let marks = words.iter().find(|w| w.starts_with('#'));
+    assert!(
+        marks.is_some_and(|w| w.len() > 1 && w.bytes().all(|b| b == b'#')),
+        "{words:?}"
+    );
+    assert!(
+        !words
+            .iter()
+            .any(|w| w.contains(|c: char| c.is_ascii_digit())),
+        "{words:?}"
+    );
+}
+
 // -- The stored page setup (`TRAME-IO-022`, `TRAME-IO-031`,
 // `TRAME-IO-084` to `TRAME-IO-087`).
 

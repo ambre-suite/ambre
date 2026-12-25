@@ -15,7 +15,7 @@
 // the DOM half, tested under wasm.
 // ============================================================================
 
-use ambre_commands::{Chip, Command, Home, KeyBinding, Locale, TitleWords, shared};
+use ambre_commands::{Chip, Command, CountedTitle, Home, KeyBinding, Locale, TitleWords, shared};
 use ambre_core::id::{Channel, Id, User};
 use ambre_core::index::{Axis, Circular, Delta, Len, Pos};
 use ambre_core::{Commands, StaticKey};
@@ -55,14 +55,24 @@ pub fn matches(label: &str, query: &str) -> bool {
 }
 
 /// The commands of `table` whose label answers `query`, in declaration order.
+/// A command that counts the selection answers under both its names: the
+/// counted one it shows, and the plain one a person knows.
 ///
 /// Declaration order, never a relevance rank. The table is written in the order
 /// an application groups its commands. A rank that reorders rows under the
 /// user's fingers as they type costs more than it buys.
-pub fn filter<'a>(table: &'a [Command], query: &str, locale: &Locale) -> Vec<&'a Command> {
+pub fn filter<'a>(
+    table: &'a [Command],
+    counted: CountedTitle<'_>,
+    query: &str,
+    locale: &Locale,
+) -> Vec<&'a Command> {
     table
         .iter()
-        .filter(|c| matches(c.title.pick(locale).as_str(), query))
+        .filter(|c| {
+            matches(c.title.pick(locale).as_str(), query)
+                || counted(c.id).is_some_and(|title| matches(title.as_str(), query))
+        })
         .collect()
 }
 
@@ -175,6 +185,7 @@ pub enum PaletteRow<'a> {
 pub fn rows<'a>(
     entries: &'a [PaletteEntry],
     table: &'a [Command],
+    counted: CountedTitle<'_>,
     shell: &[ShellRow],
     query: &str,
     locale: &Locale,
@@ -188,7 +199,7 @@ pub fn rows<'a>(
         .filter(|e| matches(&e.label, query))
         .map(PaletteRow::Entry)
         .chain(
-            filter(table, query, locale)
+            filter(table, counted, query, locale)
                 .into_iter()
                 .map(PaletteRow::Command),
         )
@@ -244,6 +255,9 @@ pub fn CommandPalette(
     /// Every command the active application declares (`CHROME-008`).
     table: &'static [Command],
     on_command: Callback<StaticKey<Commands>>,
+    /// The title that counts the selection, over the one the table declares.
+    #[prop(optional_no_strip)]
+    counted: Option<crate::CountedTitleOf>,
     /// The entries of the application, listed before the commands.
     #[prop(optional, into)]
     entries: Option<Signal<Vec<PaletteEntry>>>,
@@ -282,35 +296,45 @@ pub fn CommandPalette(
 
     let rows = Memo::new(move |_| {
         let entries = entries.map(|e| e.get()).unwrap_or_default();
-        self::rows(&entries, table, shell, &query.get(), &crate::language())
-            .into_iter()
-            .map(|row| match row {
-                PaletteRow::Entry(e) => Drawn {
-                    chosen: Chosen::Entry(e.key),
-                    label: e.label.clone(),
-                    hint: e.hint,
-                    icon: None,
-                    home: None,
-                    chord: None,
-                },
-                PaletteRow::Command(c) => Drawn {
-                    chosen: Chosen::Command(c.id),
-                    label: c.title.pick(&crate::language()).into_string(),
-                    hint: None,
-                    icon: icon(c),
-                    home: Some(c.home),
-                    chord: c.chip(),
-                },
-                PaletteRow::Shell(row) => Drawn {
-                    chosen: Chosen::Shell(row),
-                    label: row.title().pick(&crate::language()).into_string(),
-                    hint: None,
-                    icon: Some(row.icon()),
-                    home: Some(row.home()),
-                    chord: row.chord().map(Chip::Chord),
-                },
-            })
-            .collect::<Vec<_>>()
+        let counted = |id| counted.and_then(|title| title.run(id));
+        self::rows(
+            &entries,
+            table,
+            &counted,
+            shell,
+            &query.get(),
+            &crate::language(),
+        )
+        .into_iter()
+        .map(|row| match row {
+            PaletteRow::Entry(e) => Drawn {
+                chosen: Chosen::Entry(e.key),
+                label: e.label.clone(),
+                hint: e.hint,
+                icon: None,
+                home: None,
+                chord: None,
+            },
+            PaletteRow::Command(c) => Drawn {
+                chosen: Chosen::Command(c.id),
+                label: counted(c.id)
+                    .unwrap_or_else(|| c.title.pick(&crate::language()))
+                    .into_string(),
+                hint: None,
+                icon: icon(c),
+                home: Some(c.home),
+                chord: c.chip(),
+            },
+            PaletteRow::Shell(row) => Drawn {
+                chosen: Chosen::Shell(row),
+                label: row.title().pick(&crate::language()).into_string(),
+                hint: None,
+                icon: Some(row.icon()),
+                home: Some(row.home()),
+                chord: row.chord().map(Chip::Chord),
+            },
+        })
+        .collect::<Vec<_>>()
     });
 
     let run = move |chosen: Chosen| {

@@ -801,6 +801,7 @@ async fn a_phone_lays_the_context_bar_on_the_bottom_edge() {
         values: None,
         held: ambre_prose::ui::panel::TextSelected::Held,
         picture: None,
+        copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     });
     let cover = RwSignal::new(ambre_client_core::cover::Cover::default());
     let handle = super::test_mount::mount_owned(inner.body().unwrap(), move || {

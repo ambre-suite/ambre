@@ -64,6 +64,8 @@ mod links;
 mod murmure;
 /// The pastes whose clipboard read is under way, and a paste that cannot be served.
 mod paste;
+/// The pictures a paste reads beside its text.
+pub(crate) mod picture;
 /// The listeners on the transparent text pipe.
 mod pipe;
 /// The keystroke latency probes and the page clock.

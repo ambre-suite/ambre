@@ -19,6 +19,7 @@ use crate::message::{
 };
 use crate::ui::answered_span;
 use crate::ui::column::DocPos;
+use crate::ui::format_copy::FormatCopy;
 use crate::ui::hit::{Fragment, fragment};
 use crate::ui::state::ProseUiState;
 use ambre_core::{Authored, Instant};
@@ -64,6 +65,17 @@ pub struct SpellingMenu {
     pub block_id: BlockId,
     pub range: Span<DocChar>,
     pub suggestions: Offered,
+}
+
+/// What the pointer shows over the page.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PageCursor {
+    /// A press places the caret.
+    Text,
+    /// A press with the modifier follows the link (`PROSE-UI-153`).
+    Link,
+    /// The next selection takes the format copied (`PROSE-UI-535`).
+    CopyFormat,
 }
 
 /// Which way `F7` looks for the next misspelled word (`PROSE-UI-468`).
@@ -436,6 +448,19 @@ impl ProseUiState {
             self.span_under(link.block_id, answered_span(link.start, link.end), page, at)
                 .is_some()
         })
+    }
+
+    /// What the pointer shows at a canvas point. The copy of a format wins
+    /// over a link, since a selection takes the format over a link too.
+    #[must_use]
+    pub fn page_cursor(&self, at: Option<Point<Px<View>>>) -> PageCursor {
+        if self.format_copy != FormatCopy::Off {
+            PageCursor::CopyFormat
+        } else if at.is_some_and(|at| self.link_at(at).is_some()) {
+            PageCursor::Link
+        } else {
+            PageCursor::Text
+        }
     }
 
     /// The cross reference or the table-of-contents entry drawn under a

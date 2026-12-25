@@ -4141,6 +4141,168 @@ body {
     }
 }
 
+/* The headings list of Prose (`PROSE-UI-552` to `PROSE-UI-563`), beside the
+   content cell. The narrow layout is the base: a sheet from the bottom edge.
+   A wider window floats it over the canvas, or docks it in a column the
+   canvas gives up. */
+.ambre-headings {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 41;
+    max-height: 62%;
+    background: var(--surface);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    box-shadow: var(--shadow-high);
+}
+
+.ambre-headings > header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    padding: var(--space-3) var(--space-4) var(--space-2) var(--space-7);
+}
+
+.ambre-headings h2 {
+    flex: 1;
+    margin: 0;
+    font-size: var(--font-ui);
+    font-weight: 600;
+}
+
+.ambre-headings ul {
+    flex: 1;
+    min-height: 0;
+    margin: 0;
+    padding: 0 var(--space-4) var(--space-5);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    list-style: none;
+}
+
+.ambre-headings li > button {
+    width: 100%;
+    min-height: 44px;
+    padding: var(--space-3) var(--space-4);
+    padding-left: calc(var(--space-4) + var(--space-7) * var(--depth, 0));
+    border: 0;
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--text-dim);
+    font: inherit;
+    font-size: var(--font-body);
+    text-align: left;
+    cursor: pointer;
+}
+
+.ambre-headings [data-depth="1"] {
+    --depth: 1;
+}
+
+.ambre-headings [data-depth="2"] {
+    --depth: 2;
+}
+
+.ambre-headings [data-depth="3"] {
+    --depth: 3;
+}
+
+.ambre-headings [data-depth="4"] {
+    --depth: 4;
+}
+
+.ambre-headings [data-depth="5"] {
+    --depth: 5;
+}
+
+.ambre-headings li > button[data-depth="0"],
+.ambre-headings li > button[aria-current] {
+    color: var(--text);
+    font-weight: 600;
+}
+
+.ambre-headings li > button:hover {
+    background: var(--surface-2);
+}
+
+.ambre-headings li > button[aria-current] {
+    background: var(--accent-soft);
+    box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.ambre-headings li span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
+
+.ambre-headings-none {
+    margin: 0;
+    padding: var(--space-2) var(--space-7) var(--space-8);
+    color: var(--text-dim);
+    font-size: var(--font-ui);
+}
+
+.ambre-headings > ul:not(:empty) + .ambre-headings-none,
+.ambre-headings > ul:empty {
+    display: none;
+}
+
+.ambre-headings-none > b {
+    display: block;
+    color: var(--text);
+}
+
+@media (min-width: 600px) {
+    .ambre-body > .ambre-headings {
+        position: relative;
+        inset: auto;
+        z-index: 21;
+        justify-self: start;
+        width: 264px;
+        min-height: 0;
+        max-height: none;
+        margin: var(--space-4);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+    }
+
+    .ambre-body > .ambre-headings[data-dock="docked"] {
+        width: 248px;
+        margin: 0;
+        border-width: 0 1px 0 0;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    .ambre-body:has(> .ambre-headings[data-dock="docked"]) > .ambre-content {
+        margin-left: 248px;
+    }
+
+    /* The list stands opposite the context panel (`PROSE-UI-555`). */
+    .ambre-body:has(> [data-side="left"]) > .ambre-headings {
+        justify-self: end;
+    }
+
+    .ambre-body:has(> [data-side="left"]) > .ambre-headings[data-dock="docked"] {
+        border-width: 0 0 0 1px;
+    }
+
+    .ambre-body:has(> [data-side="left"]):has(> .ambre-headings[data-dock="docked"]) > .ambre-content {
+        margin-right: 248px;
+        margin-left: 0;
+    }
+
+    .ambre-headings li > button {
+        min-height: 28px;
+        font-size: var(--font-ui);
+    }
+}
+
 /* The edge that drags the width. A phone's sheet takes the full width, so
    the edge shows from the tablet up (`CHROME-167`). */
 .ambre-ctx-edge {
@@ -5659,6 +5821,20 @@ body {
         margin-left: calc(-1 * var(--space-3));
     }
 
+    /* The headings button fills the end of the pinch chip, as tall as a
+       finger (`PROSE-UI-559`). */
+    .ambre-pinch > .ambre-icon-button.ambre-headings-open[data-look] {
+        width: 44px;
+        height: 44px;
+        margin: calc(-1 * var(--space-2)) 0 calc(-1 * var(--space-2)) calc(-1 * var(--space-5));
+        color: var(--text);
+    }
+
+    .ambre-headings > header > .ambre-icon-button[data-look] {
+        width: 44px;
+        height: 44px;
+    }
+
     /* The scrim leaves the header bare, as the mockup's does (`CHROME-476`). */
     .ambre-sheet-scrim[data-open="true"] {
         display: block;
@@ -5958,6 +6134,26 @@ body {
     width: 16px;
     height: 16px;
     flex: none;
+}
+
+/* The band of Prose holds four view toggles. Under this width of the band
+   itself they show their icon alone, so the zoom stays in the band beside an
+   open context panel (`PROSE-UI-564`). The width holds the French words and
+   the figures of a long document. */
+.ambre-statusbar:has(> [data-reach="command:prose.view.headings"]) {
+    container-type: inline-size;
+}
+
+/* 1040 px less the padding of the band, which the query leaves out. */
+@container (max-width: 1020px) {
+    /* An icon alone needs half the gap of the band. */
+    .ambre-statusbar > .statusbar-toggle {
+        margin-inline-end: calc(var(--space-6) * -1);
+    }
+
+    .ambre-statusbar > .statusbar-toggle > span {
+        display: none;
+    }
 }
 
 /* A command of the band that is no statistic, such as the start of a
@@ -11128,9 +11324,9 @@ body {
     color: var(--text);
 }
 
-/* Settings holds the side of the context panel (SETTINGS-057), then the
-   devices of a call (MURMURE-846), under the language. */
-.ambre-settings-panel-side,
+/* Settings holds the side of the context panel (SETTINGS-057), the choice for
+   the typed punctuation of Prose (SETTINGS-082), then the devices of a call (MURMURE-846), under the language. */
+.ambre-settings-choice,
 .ambre-settings-devices {
     display: flex;
     flex-direction: column;
@@ -11138,7 +11334,7 @@ body {
     margin-top: var(--space-6);
 }
 
-.ambre-settings-panel-side h3,
+.ambre-settings-choice h3,
 .ambre-settings-devices h3 {
     margin: 0;
     font-size: var(--font-small);

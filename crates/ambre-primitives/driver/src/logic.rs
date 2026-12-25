@@ -135,6 +135,16 @@ pub const LOGIC_VIEW_REACH: &[(&str, &str, &str)] = &[
         "the printed pages and their link areas, which the view's print path builds for the PDF export",
     ),
     (
+        "crates/ambre-trame/src/logic/auto_height.rs",
+        "ambre_canvas::text_cache",
+        "the height of a row is measured through the text cache the screen walk takes, so the row holds the lines the sheet draws",
+    ),
+    (
+        "crates/ambre-trame/src/logic/auto_height.rs",
+        "ambre_trame::render::sizes",
+        "the font size and the padding the screen draws a cell with, which the height of a row counts",
+    ),
+    (
         "crates/ambre-trame/src/logic/document/dimensions.rs",
         "ambre_trame::render::sizes",
         "the default body size the screen draws a cell with, which sets the height of a row never resized",

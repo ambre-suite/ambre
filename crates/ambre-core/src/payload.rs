@@ -45,6 +45,20 @@ impl<K: PayloadKind> Payload<K> {
         }
     }
 
+    /// The bytes a `data:` address spells in base64, read as a browser reads
+    /// them: white space and a missing pad are forgiven. `None` for any other
+    /// text.
+    #[must_use]
+    pub fn from_base64(text: &str) -> Option<Self> {
+        let mut text: String = text.chars().filter(|c| !c.is_ascii_whitespace()).collect();
+        while !text.len().is_multiple_of(4) {
+            text.push('=');
+        }
+        crate::base64::decode(crate::base64::Alphabet::Standard, &text)
+            .ok()
+            .map(Self::new)
+    }
+
     /// The bytes.
     #[must_use]
     pub fn as_bytes(&self) -> &[u8] {

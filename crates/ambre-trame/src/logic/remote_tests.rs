@@ -249,7 +249,7 @@ fn opened(
 }
 
 /// The stored formulas that place on no cell, in a stable order.
-fn unplaced(st: &TrameState) -> Vec<String> {
+pub(super) fn unplaced(st: &TrameState) -> Vec<String> {
     let mut keys: Vec<String> = st
         .unplaced
         .iter()

@@ -130,6 +130,9 @@ pub struct TrameState {
     /// Active-sheet row heights (logical px) per grid row position. Row analogue
     /// of [`col_widths`](Self::col_widths); derived from `row_heights_{sheet}`.
     pub(super) row_heights: HashMap<Pos<Row>, Px<Doc>>,
+    /// The heights the text of the served rows asks for, derived and never
+    /// written (`TRAME-UI-273`).
+    pub(super) auto: auto_height::AutoHeights,
     /// Grid positions of covered cells that still hold a non-empty value -- a
     /// concurrent-edit conflict (`trame-cell-merges`). Masked: excluded from the
     /// formula engine
@@ -424,6 +427,7 @@ impl TrameState {
             covered: HashSet::default(),
             col_widths: HashMap::default(),
             row_heights: HashMap::default(),
+            auto: auto_height::AutoHeights::default(),
             hidden_rows: HashSet::default(),
             filter_views: filter_views::FilterViews::default(),
             rule_scope: crate::message::RuleScope::default(),

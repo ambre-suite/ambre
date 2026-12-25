@@ -22,6 +22,8 @@ pub mod count;
 mod drop_cap;
 /// The write errors and the refusal cause each one reads as.
 mod error;
+/// The headings of the document, as the navigation list shows them.
+pub mod headings;
 /// The container names and the keys of every register.
 mod keys;
 /// The links of the document as the view lists them.

@@ -98,7 +98,9 @@ impl SheetIndex {
     /// dropped, and a register hides one of its elements. Such a cell is
     /// held, not gone: an undo shows it again. So no walk rewrites it, and no
     /// reseed counts it as a formula that places on no cell (`TRAME-304`).
-    /// A key under a removed element is gone whatever a register hides.
+    /// A register holds the cells of the elements it names, even of one the
+    /// list lost since (`TRAME-381`). A key under a removed element that no
+    /// register names is gone.
     #[must_use]
     pub fn conceals(&self, key: &str) -> bool {
         if self.rows.concealed.is_empty() && self.cols.concealed.is_empty() {

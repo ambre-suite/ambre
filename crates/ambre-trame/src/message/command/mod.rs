@@ -32,6 +32,6 @@ mod size;
 mod vocabulary;
 
 pub use protection::ProtectionWrite;
-pub use selection::{EditSession, SelectionKind};
+pub use selection::{EditSession, SelectionKind, inserted_lines};
 pub use size::{LineSize, SizeRefusal};
 pub use vocabulary::TrameCommand;

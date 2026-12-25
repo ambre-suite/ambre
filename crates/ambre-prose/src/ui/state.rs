@@ -125,6 +125,8 @@ pub struct ProseUiState {
     pub word_count: WordCount,
     /// The entries of every table of contents, as last answered, by block.
     pub tocs: Vec<(BlockId, TableOfContents)>,
+    /// The headings of the navigation list, and the one the reader is in.
+    pub headings: super::headings::Headings,
     /// The matches of this peer's own search, to highlight, and the current
     /// one. Empty once the search closes (`PROSE-FEAT-289`).
     pub find_matches: Vec<FindMatch>,
@@ -178,6 +180,9 @@ pub struct ProseUiState {
     /// (`PROSE-UI-430` to `PROSE-UI-434`). View state alone: no command
     /// carries it (`PROSE-UI-442`).
     pub formatting_marks: ambre_client_core::FormattingMarks,
+    /// Where the caret stood after a colon this user typed, which waits for a
+    /// space or Enter to take its form (`PROSE-FEAT-475`).
+    pub(crate) typed_colon: Option<crate::ui::caret::Spot>,
     /// The label of a page break, shaped in the interface language while the
     /// marks show (`PROSE-UI-434`).
     pub(crate) break_label: Option<(String, crate::logic::layout::run::ShapedRun)>,
@@ -213,6 +218,9 @@ pub struct ProseUiState {
     /// (`PROSE-UI-148`).
     pub hovered: Option<crate::ui::annotate::HoveredSuggestion>,
     pub cursor: Option<CursorPosition>,
+    /// Whether the next selection made with the pointer takes the format
+    /// copied (`PROSE-UI-533`).
+    pub(crate) format_copy: crate::ui::format_copy::FormatCopy,
     /// The cells Select row, column or table picked, while the caret stays.
     pub cell_pick: Option<crate::ui::cell_selection::CellPick>,
     /// The size picker of a new table, open under the caret.
@@ -245,6 +253,9 @@ pub struct ProseUiState {
     /// The selection an Escape dismissed the format bar over. The bar stays
     /// hidden until the selection changes (`PROSE-UI-164`).
     pub(crate) bar_dismissed: Option<(crate::ui::caret::Spot, crate::ui::caret::Spot)>,
+    /// Whether the selection is one of the whole document. It then takes the
+    /// pictures at its edges too (`PROSE-UI-544`).
+    pub(crate) whole: crate::ui::input::clipboard::Whole,
     /// The last pointer of the drag in flight, and its autoscroll
     /// (`PROSE-UI-038`). Both go with the drag.
     pub(crate) drag_pointer: Option<ambre_core::Point<ambre_core::Px<ambre_core::View>>>,
@@ -537,6 +548,7 @@ impl ProseUiState {
             }
             ProseEvent::FootnotesUpdated { notes } => self.footnotes.clone_from(notes),
             ProseEvent::CrossRefsUpdated { refs } => self.cross_refs.clone_from(refs),
+            ProseEvent::HeadingsUpdated { headings } => self.headings.entries.clone_from(headings),
             ProseEvent::LinksUpdated { links } => self.links.clone_from(links),
             ProseEvent::CommentsUpdated { threads } => {
                 self.comments.clone_from(threads);
@@ -652,7 +664,7 @@ impl ProseUiState {
     }
 
     /// A caret the document placed: no selection, no column kept.
-    fn place_caret(&mut self, block_id: BlockId, offset: Pos<DocChar>) {
+    pub(super) fn place_caret(&mut self, block_id: BlockId, offset: Pos<DocChar>) {
         self.cursor = Some(CursorPosition {
             block_id,
             offset,

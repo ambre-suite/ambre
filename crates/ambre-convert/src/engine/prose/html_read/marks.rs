@@ -29,6 +29,8 @@ pub(super) enum CssProperty {
     Background,
     FontSize,
     FontFamily,
+    Width,
+    Height,
     Other,
 }
 
@@ -46,6 +48,8 @@ impl CssProperty {
             "background-color" | "background" => Self::Background,
             "font-size" => Self::FontSize,
             "font-family" => Self::FontFamily,
+            "width" => Self::Width,
+            "height" => Self::Height,
             _ => Self::Other,
         }
     }
@@ -84,6 +88,12 @@ impl<'a> Declarations<'a> {
     /// Whether the style names `property` at all.
     pub(super) fn names(&self, property: CssProperty) -> bool {
         self.0.iter().any(|(named, _)| *named == property)
+    }
+
+    /// The value the style gives `property`, the last one where it names two.
+    pub(super) fn value(&self, property: CssProperty) -> Option<&'a str> {
+        let mut named = self.0.iter().rev();
+        named.find_map(|(name, value)| (*name == property).then_some(*value))
     }
 }
 
@@ -219,7 +229,11 @@ pub(super) fn style_marks(style: &Declarations<'_>) -> Vec<Change> {
                     changes.push(Change::Set(MarkRoot::FontFamily, family));
                 }
             }
-            CssProperty::Display | CssProperty::MsoList | CssProperty::Other => {}
+            CssProperty::Display
+            | CssProperty::MsoList
+            | CssProperty::Width
+            | CssProperty::Height
+            | CssProperty::Other => {}
         }
     }
     changes

@@ -300,6 +300,7 @@ fn the_clipboard_homes_in_the_menu_and_the_panel_holds_every_formatting_command(
             Reach::Command(commands::LINK),
             Reach::Property(KIND),
             Reach::Command(commands::COMMENT_SELECTION),
+            Reach::Command(commands::COPY_FORMAT),
         ])
         .collect();
     assert_eq!(bar, PanelKind::Text.bar());

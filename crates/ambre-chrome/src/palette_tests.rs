@@ -52,14 +52,17 @@ const TABLE: &[Command] = &[
 /// declares, and not a subset (`CHROME-008`).
 #[test]
 fn an_empty_query_lists_every_declared_command() {
-    assert_eq!(filter(TABLE, "", &Locale::En).len(), TABLE.len());
+    assert_eq!(filter(TABLE, &|_| None, "", &Locale::En).len(), TABLE.len());
     // Whitespace is not a query either.
-    assert_eq!(filter(TABLE, "   ", &Locale::En).len(), TABLE.len());
+    assert_eq!(
+        filter(TABLE, &|_| None, "   ", &Locale::En).len(),
+        TABLE.len()
+    );
 }
 
 #[test]
 fn a_query_matches_any_case_and_any_position() {
-    let hits = filter(TABLE, "RANGE", &Locale::En);
+    let hits = filter(TABLE, &|_| None, "RANGE", &Locale::En);
     assert_eq!(hits.len(), 1);
     assert_eq!(hits[0].id, StaticKey::<Commands>::new("t.sort.asc"));
     assert!(matches("Export CSV", "csv"));
@@ -68,7 +71,7 @@ fn a_query_matches_any_case_and_any_position() {
 
 #[test]
 fn a_query_that_answers_nothing_lists_nothing() {
-    assert!(filter(TABLE, "zzz", &Locale::En).is_empty());
+    assert!(filter(TABLE, &|_| None, "zzz", &Locale::En).is_empty());
 }
 
 fn entry(key: u8, label: &str) -> PaletteEntry {
@@ -81,7 +84,7 @@ fn entry(key: u8, label: &str) -> PaletteEntry {
 
 /// Each row as the label of its entry or the id of its command.
 fn shown(entries: &[PaletteEntry], query: &str) -> Vec<String> {
-    rows(entries, TABLE, &[], query, &Locale::En)
+    rows(entries, TABLE, &|_| None, &[], query, &Locale::En)
         .into_iter()
         .map(|row| match row {
             PaletteRow::Entry(e) => e.label.clone(),
@@ -96,7 +99,7 @@ fn shown(entries: &[PaletteEntry], query: &str) -> Vec<String> {
 /// (`CHROME-008`, `CHROME-465` to `CHROME-469`).
 #[test]
 fn the_shell_rows_follow_the_table_in_the_mockup_order() {
-    let listed = rows(&[], TABLE, &ShellRow::ALL, "", &Locale::En);
+    let listed = rows(&[], TABLE, &|_| None, &ShellRow::ALL, "", &Locale::En);
     assert_eq!(listed.len(), TABLE.len() + ShellRow::ALL.len());
     let shell: Vec<ShellRow> = listed
         .iter()
@@ -150,7 +153,7 @@ fn the_shell_rows_follow_the_table_in_the_mockup_order() {
         ]
     );
     // A query narrows the rows of the shell as it narrows the table.
-    let narrowed = rows(&[], TABLE, &ShellRow::ALL, "theme", &Locale::En);
+    let narrowed = rows(&[], TABLE, &|_| None, &ShellRow::ALL, "theme", &Locale::En);
     assert!(matches!(
         narrowed.as_slice(),
         [PaletteRow::Shell(ShellRow::DarkTheme)]
@@ -199,7 +202,7 @@ fn each_home_region_names_its_own_tag() {
 /// query narrows.
 #[test]
 fn rows_keep_the_declaration_order() {
-    let ids: Vec<StaticKey<Commands>> = filter(TABLE, "o", &Locale::En)
+    let ids: Vec<StaticKey<Commands>> = filter(TABLE, &|_| None, "o", &Locale::En)
         .iter()
         .map(|c| c.id)
         .collect();
@@ -211,4 +214,18 @@ fn rows_keep_the_declaration_order() {
             StaticKey::<Commands>::new("t.interop.export"),
         ]
     );
+}
+
+/// `UI-THREAD-036`: a command that counts the selection answers under the name
+/// it shows and under its plain one.
+#[test]
+fn a_counted_command_answers_under_both_its_names() {
+    let counted = TABLE.first().expect("the table lists a command");
+    let title = |id| (id == counted.id).then(|| ambre_core::Validated::new("Insert 3 rows above"));
+    let plain = counted.title.pick(&Locale::En);
+    for query in ["3 rows", plain.as_str()] {
+        let hits = filter(TABLE, &title, query, &Locale::En);
+        assert!(hits.iter().any(|c| c.id == counted.id), "{query}");
+    }
+    assert!(filter(TABLE, &|_| None, "3 rows", &Locale::En).is_empty());
 }

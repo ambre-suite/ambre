@@ -29,6 +29,8 @@ pub mod document;
 mod drop_caps;
 /// The search session and its two replacements.
 mod find;
+/// The format of a selection taken, and laid on another.
+mod format_copy;
 /// The format source of the text at the caret, and the clear of a row.
 mod format_source;
 /// The import of an arbitrary form, as the fuzz target drives it.
@@ -99,6 +101,10 @@ pub(crate) mod tables;
 mod text;
 /// The blocks an edit touched, whoever made it.
 mod touched;
+/// The typographic form that takes the place of characters just typed.
+mod typeset;
+/// The form a typed character takes, by the language of the document.
+pub(crate) mod typography;
 /// The cross-reference commands.
 mod xrefs;
 use state::Greeting;

@@ -679,3 +679,85 @@ async fn a_workbook_opened_with_a_filter_on_shows_the_funnel() {
     page.reopen().await;
     wait_corner(&page, |corner| *corner == funnel).await;
 }
+
+/// Presses the canvas at `y` pixels under its top edge, in the first column,
+/// and gives the cell the name box then names.
+async fn press_row_at(page: &Page, y: f64) -> String {
+    let (left, top) = page.canvas_origin().await;
+    page.browser
+        .perform(json!([{ "type": "pointer", "id": "mouse",
+            "parameters": { "pointerType": "mouse" }, "actions": [
+            { "type": "pointerMove", "duration": 0, "x": (left + 80.0) as i64,
+              "y": (top + y) as i64 },
+            { "type": "pointerDown", "button": 0 },
+            { "type": "pointerUp", "button": 0 },
+        ]}]))
+        .await;
+    // Two presses close in time open the editor on a cell.
+    tokio::time::sleep(std::time::Duration::from_millis(700)).await;
+    let name = page
+        .browser
+        .script(
+            "return document.querySelector('.name-box').textContent;",
+            json!([]),
+        )
+        .await;
+    name.as_str().unwrap_or_default().to_owned()
+}
+
+/// The bottom edge of the first row, in pixels under the top of the canvas,
+/// found with presses alone: the last one that selects `A1`.
+async fn first_row_bottom(page: &Page) -> u32 {
+    let (mut inside, mut under) = (30, 330);
+    while under - inside > 1 {
+        let middle = u32::midpoint(inside, under);
+        if press_row_at(page, f64::from(middle)).await == "A1" {
+            inside = middle;
+        } else {
+            under = middle;
+        }
+    }
+    inside
+}
+
+/// `TRAME-UI-272`: a text wrapped in the panel grows its row. A press just
+/// under the row selects the next one, and a reload finds the same height.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build and chromedriver; run just test-browser"
+)]
+async fn a_wrapped_row_grows_and_a_press_under_it_hits_the_next_row() {
+    let page = Page::new_document("trame").await;
+    go_to(&page, 0, 0).await;
+    type_text(
+        &page,
+        "several words that a narrow column breaks into lines",
+    )
+    .await;
+    press(&page, &[ENTER]).await;
+    page.wait_announced("A2, empty").await;
+    let plain = first_row_bottom(&page).await;
+    go_to(&page, 0, 0).await;
+    for step in [
+        "const b = document.querySelector('.ambre-wrap button'); \
+         if (!b) return false; b.click(); return true;",
+        "const r = [...document.querySelectorAll('.ambre-wrap [role=menuitemradio]')] \
+           .find(r => r.textContent.trim() === 'Wrap'); \
+         if (!r) return false; r.click(); return true;",
+    ] {
+        page.browser
+            .wait_for("the wrapping of the panel", step, STEP)
+            .await;
+    }
+    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    let grown = first_row_bottom(&page).await;
+    assert!(
+        grown >= plain + 40,
+        "from {plain} to {grown}: two lines more"
+    );
+    assert_eq!(press_row_at(&page, f64::from(grown + 13)).await, "A2");
+    page.reopen().await;
+    assert_eq!(first_row_bottom(&page).await, grown);
+    assert_eq!(press_row_at(&page, f64::from(grown + 13)).await, "A2");
+}

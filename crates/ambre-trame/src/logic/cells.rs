@@ -516,6 +516,7 @@ impl TrameState {
             self.engine.changed.clear();
             repaint::Repaint::Whole
         };
+        let repaint = self.repaint_with_heights(repaint);
         let mut display: Vec<TrameEvent> = self.repaint_event(repaint).into_iter().collect();
         display.extend(refusals);
         display.extend(self.write_warning.take());

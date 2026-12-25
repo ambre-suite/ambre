@@ -11,6 +11,12 @@ pub(super) const SUBSCRIPT_TITLE: ambre_commands::TitleWords = ambre_commands::w
 pub(super) const CLEAR_FORMATTING_TITLE: ambre_commands::TitleWords =
     ambre_commands::words!("Clear formatting");
 
+pub(super) const COPY_FORMAT_TITLE: ambre_commands::TitleWords =
+    ambre_commands::words!("Copy formatting");
+
+pub(super) const PASTE_FORMAT_TITLE: ambre_commands::TitleWords =
+    ambre_commands::words!("Paste formatting");
+
 pub(super) const ALIGN_LEFT_TITLE: ambre_commands::TitleWords =
     ambre_commands::words!("Align left");
 
@@ -68,6 +74,8 @@ pub(super) const FIT_WINDOW_TITLE: ambre_commands::TitleWords =
 
 pub(super) const FORMATTING_MARKS_TITLE: ambre_commands::TitleWords =
     ambre_commands::words!("Formatting marks");
+
+pub(super) const HEADINGS_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Headings");
 
 pub(super) const ZOOM_TO_SELECTION_TITLE: ambre_commands::TitleWords =
     ambre_commands::words!("Zoom to selection");

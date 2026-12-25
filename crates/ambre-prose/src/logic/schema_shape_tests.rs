@@ -718,16 +718,18 @@ fn write_a_table(state: &mut ProseState, root: crate::message::BlockId) {
         }),
         padding: Some(PrintLength::<Pt>::new(4.0)),
     });
-    state.handle_command(ProseCommand::DrawTableBorders {
-        table_id: table,
-        start: crate::logic::tables::tests::pos((1, 0)),
-        end: crate::logic::tables::tests::pos((1, 0)),
-        preset: ambre_core::BorderPreset::All,
-        pen: ambre_core::BorderPen {
-            line: ambre_core::BorderLine::Dashed,
-            colour: Some(ambre_core::Rgb::from_bits(0x001f_4e79)),
+    state.handle_command(ProseCommand::DrawTableBorders(
+        crate::message::TableBorders {
+            table_id: table,
+            start: crate::logic::tables::tests::pos((1, 0)),
+            end: crate::logic::tables::tests::pos((1, 0)),
+            preset: ambre_core::BorderPreset::All,
+            pen: ambre_core::BorderPen {
+                line: ambre_core::BorderLine::Dashed,
+                colour: Some(ambre_core::Rgb::from_bits(0x001f_4e79)),
+            },
         },
-    });
+    ));
     state.handle_command(ProseCommand::SetTablePlace {
         table_id: table,
         place: crate::message::TablePlace::Centre,

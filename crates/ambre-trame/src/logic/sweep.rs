@@ -73,6 +73,18 @@ impl TrameState {
         self.sweep == Sweeping::Running
     }
 
+    /// Take the next slice of a running sweep (`TRAME-305`), or else measure
+    /// the next rows (`TRAME-UI-264`). With neither it answers nothing.
+    pub(super) fn rest_slice(&mut self) -> TrameOutcome {
+        if self.sweeping() {
+            self.sweep_slice()
+        } else if self.measuring() {
+            self.measure_slice()
+        } else {
+            TrameOutcome::display_only(Vec::new())
+        }
+    }
+
     /// Remove the next slice of what ended sessions hid, on every sheet, and
     /// carry the caches across it. The commit is no step of the history. The
     /// sweep stops once nothing is left to remove.

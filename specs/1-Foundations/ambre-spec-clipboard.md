@@ -60,6 +60,8 @@ Four rungs of fidelity, in one order. The first that can answer does.
 | `UI-THREAD-088` | `POST` | A later answer to a copy MUST reach the system clipboard, under the same token, only if the page saw no other copy or cut and kept the focus since its last write. | this spec section 2; `UI-THREAD-007`; `UI-THREAD-087` | `ambre_app::host::prose::view::tests::a_late_answer_never_overwrites_a_newer_copy` -- a copy or a cut in a field, a window that lost the focus, or came back, and a paste in this tab takes the later answer in each case; `ambre_bus::clipboard_tests::a_second_answer_says_it_completes_the_first` | none | verified |
 | `UI-THREAD-089` | `FAIL` | A later answer whose write is refused MUST NOT be written without its private bytes, and MUST tell the user nothing. | this spec section 2; `UI-THREAD-055` | `ambre_app::host::tests::a_refused_completion_leaves_the_first_answer_whole` -- one attempt where the write is refused, none where the item is; structural -- the write drops its outcome, and no path of it raises a notice | none | verified |
 | `UI-THREAD-085` | `FAIL` | A paste whose clipboard read is refused MUST insert what the event carried, and MUST tell the user when that is nothing. | this spec section 2 | `ambre_app::host::pipe::tests::a_refused_read_pastes_what_the_event_carried_or_says_so`; `ambre_app::host::paste::tests::a_held_paste_with_nothing_to_insert_is_refused_when_its_document_leaves` | none | verified |
+| `UI-THREAD-090` | `POST` | A paste of a picture file with no text beside it MUST reach the view as an HTML that holds the file. | this spec section 2; `PROSE-UI-226` | `ambre_app::host::pipe::tests::a_picture_alone_on_the_clipboard_pastes_as_a_page` -- a picture beside a text is not read; `ambre_app::host::picture::tests::the_first_stored_picture_becomes_a_page`; `ambre_app::host::tests::the_paste_button_reads_a_picture_alone`; `ambre_belt::prose::tests::a_pasted_page_and_a_screenshot_land_their_pictures` -- browser tier | none | verified |
+| `UI-THREAD-091` | `POST` | An HTML that names a file on the disk MUST reach the view with the RTF of the same copy, where the browser gives it. | this spec section 2; `PROSE-UI-542` | `ambre_app::host::picture::tests::the_rtf_goes_with_the_files_the_html_names` -- no text of the RTF closes the element that holds it | none | verified |
 | `UI-THREAD-055` | `POST` | Where the browser refuses the `web ` types, the asynchronous write MUST still publish the mirror and the HTML. | this spec section 2 | `ambre_app::host::tests::a_browser_refusing_the_web_types_still_gets_the_mirror_and_the_html` -- a constructor refusing the `web ` types gets a second item with the mirror and the marked HTML; `ambre_app::host::tests::a_write_refusing_the_web_types_still_publishes_the_mirror_and_the_html` -- a write refusing them, as Firefox 153 ESR does, is followed by a write of that second item; `ambre_belt::trame::tests::a_deferred_copy_writes_inside_the_activation_window` -- browser tier, Firefox: the mirror and the HTML land; `ambre_belt::prose::tests::the_token_reads_back_from_the_html_firefox_hands_back` -- browser tier, Firefox: the marked HTML lands | none | verified |
 | `UI-THREAD-057` | `POST` | Every deferred copy MUST carry its ownership token in the HTML it publishes, and the token MUST read back from it. | this spec section 2 | `ambre_app::host::tests::the_asynchronous_item_carries_everything_the_copy_published`; `::a_copy_without_html_still_carries_its_token_in_the_html` -- the published HTML holds the token, with the `web ` types and without them; `ambre_bus::clipboard_tests::the_token_reads_back_from_the_marked_html` -- the token's round trip, through the HTML as Firefox 156 hands it back; `ambre_belt::prose::tests::the_token_reads_back_from_the_html_firefox_hands_back` -- browser tier, Firefox: a trusted copy and paste, and the paste event's HTML holds the token the copy event wrote | none | verified |
 | `UI-THREAD-056` | `POST` | Where the browser refuses the `web ` types, a same-tab Toile paste MUST still reach rung 2. | this spec section 2 | not built | unbuilt -- lands with the `A same-tab paste on a browser refusing the web types` Story (`ambre-roadmap.md` E9). A Toile copy now publishes the token in an HTML comment (`UI-THREAD-057`). No run on Firefox shows that the comment reads back there | unimplemented |
@@ -74,7 +76,7 @@ Four rungs of fidelity, in one order. The first that can answer does.
   outside the sealed path of `ambre-spec-zero-knowledge.md` and it is the only outbound
   surface the UI thread has besides the font fetch (`UI-THREAD-004`). Nothing here reaches the
   relay, holds a key or opens a socket.
-* **Verification.** 29 `verified`, 1 `unimplemented`. The wasm tier raises real clipboard events and
+* **Verification.** 31 `verified`, 1 `unimplemented`. The wasm tier raises real clipboard events and
   reads the written item back; the host tier drives each view's ladder. The browser tier holds the
   activation window, and on Firefox the token in the HTML. The unbuilt row is rung 2 without the
   `web ` types for Toile, which no run on Firefox has shown.
@@ -102,7 +104,7 @@ pub struct ClipboardBlob {
 }
 ```
 
-**The six names on the clipboard.** The host owns all six, and an application names none
+**The names on the clipboard.** The host owns each one, and an application names none
 (`UI-THREAD-006`).
 
 | Name | Written by | Carries |
@@ -113,6 +115,8 @@ pub struct ClipboardBlob {
 | `web application/x-ambre` | the asynchronous write | the same bytes, under the prefix that API demands |
 | `application/x-ambre-token` | the synchronous copy event | one random value per page load, proving a same-tab copy |
 | `web application/x-ambre-token` | the asynchronous write | the same token, under the prefix that API demands |
+| `image/png`, a PNG or JPEG file | another program | a picture alone, a screenshot for example |
+| `text/rtf` | another program, Word for example | the pictures that its HTML names on the disk |
 
 **A copy, in steps.** The payload does not exist when the key fires, which is what forces the two
 writes.
@@ -172,6 +176,15 @@ composition lands it first, from the formats the event carried (`UI-THREAD-083`)
 loses the private bytes. A drawing has no other format, so its paste waits for the read. An open
 editor takes the text alone, so it never waits.
 
+**A picture on the clipboard.** The transport has no field for it. The host writes the file in a
+`data:` address of an HTML, and the view reads a page (`UI-THREAD-090`). Prose alone takes it: Trame
+and Toile insert nothing. The read of the file is asynchronous, so the host holds that paste too, and
+an input during the read does not land it. A text beside the picture wins, since a sheet puts an image of
+the range beside its cells.
+
+A Word copy names each picture by an address on the disk, which no page may read. Its RTF holds the
+bytes, so the host puts the RTF before the HTML (`UI-THREAD-091`).
+
 **A copy that is never answered.** The Logic thread drops a copy asked of a document it has not
 opened yet. The clipboard then holds the token alone, and there is nothing to paste. The view
 still keeps the copy before it, so serving that one would insert the wrong content. Each paste is
@@ -192,6 +205,7 @@ is asked for first, and a failed copy deletes nothing (`UI-THREAD-045`).
 * `crates/ambre-app/src/host/pipe.rs` -- the three event listeners, the button's paste, the token
   and `own_copy`;
 * `crates/ambre-app/src/host/paste.rs` -- the pastes whose read is under way, and the refusals;
+* `crates/ambre-app/src/host/picture.rs` -- the pictures a paste reads beside its text;
 * `crates/ambre-app/src/host/clipboard.rs` -- the type names, the base64 codec, the asynchronous write;
 * `crates/ambre-app/src/host/frame.rs` -- the one-frame-later mirror, driven from the render loop;
 * `crates/ambre-app/src/platform/browser.rs` -- the toolbar button's second path (`UI-THREAD-024`).
@@ -251,8 +265,8 @@ what they copied, and whether pasting into another application yields readable t
   own shape, so a spreadsheet range pasted into a page arrives as tab-separated text.
 * **Nothing rules on a drop.** Text or a file dropped onto the page is named as a gesture in three
   application documents and no command carries it.
-* **An image on the clipboard is ignored.** Only the private type and the mirror are read, so a
-  picture copied from a browser drops.
+* **A picture pasted in a sheet or on a board is ignored.** No application but Prose reads the
+  HTML of a paste.
 
 ---
 

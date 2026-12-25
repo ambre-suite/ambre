@@ -31,6 +31,9 @@ pub(super) struct FindSession {
 /// The match spans inside one block's text, honouring case and whole-word,
 /// never overlapping (`PROSE-FEAT-035`).
 ///
+/// A match may hold more code points than the query, the no-break space of a
+/// French mark being optional (`PROSE-FEAT-469`).
+///
 /// The case fold maps one code point to one, so a span in the folded text is
 /// the same span in the original. A code point whose lower case is longer
 /// than one is compared as it is.
@@ -48,23 +51,49 @@ pub(crate) fn match_offsets(hay: &str, query: &FindQuery<FindOptions>) -> Vec<Sp
     let hay: Vec<char> = hay.chars().map(fold).collect();
     let needle: Vec<char> = query.text.as_str().chars().map(fold).collect();
     let mut found = Vec::new();
-    if needle.is_empty() || needle.len() > hay.len() {
+    if needle.is_empty() {
         return found;
     }
+    // What a keyboard types stands for its typographic forms, and never the
+    // reverse.
+    let stands_for = |typed: char, held: char| {
+        typed == held
+            || match typed {
+                '\'' => matches!(held, '\u{2018}' | '\u{2019}'),
+                '"' => matches!(held, '\u{201c}' | '\u{201d}' | '\u{ab}' | '\u{bb}'),
+                ' ' => matches!(held, '\u{a0}' | '\u{202f}'),
+                _ => false,
+            }
+    };
+    // The no-break space of a French mark, which a query may leave out.
+    let of_mark = |at: usize| {
+        let beside = |at: Option<usize>| at.and_then(|at| hay.get(at)).copied();
+        matches!(hay.get(at), Some('\u{a0}' | '\u{202f}'))
+            && (beside(at.checked_sub(1)) == Some('\u{ab}')
+                || matches!(
+                    beside(at.checked_add(1)),
+                    Some(':' | ';' | '!' | '?' | '\u{bb}')
+                ))
+    };
+    let end_from = |at: usize| {
+        needle.iter().try_fold(at, |end, &typed| {
+            let holds = |end: usize| hay.get(end).is_some_and(|&held| stands_for(typed, held));
+            let skipped = end > at && !holds(end) && of_mark(end);
+            let end = if skipped { end + 1 } else { end };
+            holds(end).then_some(end + 1)
+        })
+    };
     let is_word = |c: &char| c.is_alphanumeric() || *c == '_';
     let mut at = 0;
-    while at + needle.len() <= hay.len() {
-        let end = at + needle.len();
-        let hit = hay
-            .get(at..end)
-            .is_some_and(|window| window == needle.as_slice());
+    while at < hay.len() {
+        let end = end_from(at);
         let bounded = query.options.word == ambre_core::WordMatch::Anywhere
             || (!at
                 .checked_sub(1)
                 .and_then(|before| hay.get(before))
                 .is_some_and(is_word)
-                && !hay.get(end).is_some_and(is_word));
-        if hit && bounded {
+                && !end.and_then(|end| hay.get(end)).is_some_and(is_word));
+        if let Some(end) = end.filter(|_| bounded) {
             found.push(Span::<DocChar>::from_usize_range(at..end));
             // Past the whole match: the next one starts after it.
             at = end;

@@ -270,13 +270,13 @@ pub fn notify_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
 /// The menu entry for one layout row, labelled and iconed from the registry.
 /// `None` for an identity the registry does not declare, which no layout
 /// produces.
-fn entry(row: registry::MenuRow) -> Option<MenuEntry> {
+fn entry(row: registry::MenuRow, counted: ambre_commands::CountedTitle<'_>) -> Option<MenuEntry> {
     let id = match row {
         registry::MenuRow::Separator => return Some(MenuEntry::separator()),
         registry::MenuRow::Command(id) => id,
     };
     let cmd = ambre_chrome::commands::find(COMMANDS, id)?;
-    let entry = MenuEntry::command_chorded(cmd, &ambre_chrome::language());
+    let entry = MenuEntry::command_chorded(cmd, &ambre_chrome::language()).counted(counted);
     Some(match icons::of(cmd) {
         Some(icon) => entry.icon(icon),
         None => entry,
@@ -285,17 +285,19 @@ fn entry(row: registry::MenuRow) -> Option<MenuEntry> {
 
 /// The right-click context-menu entries Trame contributes, grouped, iconed and
 /// separated (`trame-context-menu`). `scope` and `filter` select the
-/// layout, and `link` the entries of a cell's link; see
+/// layout, `link` the entries of a cell's link, and `counted` the title that
+/// counts the selection (`TRAME-UI-271`); see
 /// [`registry::context_layout`]. A cell or a header is always
 /// selected, so the menu ends on the note of a selection (`CHROME-355`).
 pub fn context_entries_for(
     scope: CtxScope,
     filter: super::SheetFilter,
     link: crate::ui::grid::MenuLink,
+    counted: ambre_commands::CountedTitle<'_>,
 ) -> Vec<MenuEntry> {
     registry::context_layout(scope, filter, link)
         .into_iter()
-        .filter_map(entry)
+        .filter_map(|row| entry(row, counted))
         .chain([MenuEntry::note(ambre_chrome::MenuNote::AfterClipboard)])
         .collect()
 }
@@ -308,6 +310,7 @@ pub fn context_entries() -> Vec<MenuEntry> {
         CtxScope::Cell,
         super::SheetFilter::Unfiltered,
         crate::ui::grid::MenuLink::None,
+        &|_| None,
     )
 }
 

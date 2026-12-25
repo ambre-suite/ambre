@@ -258,6 +258,23 @@ pub struct Look<'a, L> {
     pub line_height: LineHeight,
 }
 
+impl<'a, L: TextLength> Look<'a, L> {
+    /// The look with its two lengths in layout units. The cache and the
+    /// shaper read this one form, so their code is compiled once.
+    fn in_layout_units(self) -> Look<'a, Px<Parley>> {
+        Look {
+            font_size: self.font_size.layout_units(),
+            max_width: self.max_width.layout_units(),
+            align: self.align,
+            weight: self.weight,
+            slant: self.slant,
+            family: self.family,
+            word_break: self.word_break,
+            line_height: self.line_height,
+        }
+    }
+}
+
 impl<L> Look<'_, L> {
     /// A body text at `font_size` within `max_width`: start-aligned,
     /// regular, upright, in the default family, broken on whole words. Its
@@ -478,7 +495,9 @@ impl TextCache {
         text: &str,
         look: Look<'_, L>,
     ) -> &Layout<Brush> {
-        self.get_or_build_look(font_cx, text, look, &[])
+        &self
+            .cached_look(font_cx, text, look.in_layout_units(), &[])
+            .layout
     }
 
     /// A body text at `font_size` within `max_width`, start-aligned, with
@@ -492,7 +511,8 @@ impl TextCache {
         max_width: L,
         spans: &[SpanShape],
     ) -> &Layout<Brush> {
-        self.get_or_build_look(font_cx, text, Look::body(font_size, max_width), spans)
+        let look = Look::body(font_size, max_width).in_layout_units();
+        &self.cached_look(font_cx, text, look, spans).layout
     }
 
     /// The layout of `text` in `look`, built on first access, and the slot of
@@ -504,7 +524,7 @@ impl TextCache {
         look: Look<'_, L>,
         spans: &[SpanShape],
     ) -> (&Layout<Brush>, &mut Option<Fitted>) {
-        let cached = self.cached_look(font_cx, text, look, spans);
+        let cached = self.cached_look(font_cx, text, look.in_layout_units(), spans);
         (&cached.layout, &mut cached.fit)
     }
 
@@ -517,14 +537,16 @@ impl TextCache {
         look: Look<'_, L>,
         spans: &[SpanShape],
     ) -> &Layout<Brush> {
-        &self.cached_look(font_cx, text, look, spans).layout
+        &self
+            .cached_look(font_cx, text, look.in_layout_units(), spans)
+            .layout
     }
 
-    fn cached_look<L: TextLength>(
+    fn cached_look(
         &mut self,
         font_cx: &mut FontContext,
         text: &str,
-        look: Look<'_, L>,
+        look: Look<'_, Px<Parley>>,
         spans: &[SpanShape],
     ) -> &mut CachedLayout {
         let Look {
@@ -539,8 +561,8 @@ impl TextCache {
         } = look;
         let key = CacheKey {
             text: text.into(),
-            font_size: hundredths(font_size),
-            max_width: Px::new((max_width.layout_units().get() * 10.0) as u32),
+            font_size: Px::new((font_size.get() * 100.0) as u32),
+            max_width: Px::new((max_width.get() * 10.0) as u32),
             align,
             weight,
             slant,
@@ -597,11 +619,11 @@ impl TextCache {
         }
     }
 
-    fn build_layout<L: TextLength>(
+    fn build_layout(
         layout_cx: &mut LayoutContext<Brush>,
         font_cx: &mut FontContext,
         text: &str,
-        look: Look<'_, L>,
+        look: Look<'_, Px<Parley>>,
         spans: &[SpanShape],
     ) -> Layout<Brush> {
         let Look {
@@ -623,7 +645,7 @@ impl TextCache {
         // sticky whose family was the generic default then rendered invisible text.
         // Edit mode -- which already routed through here -- showed it fine.
         let mut builder = text_builder(layout_cx, font_cx, text, registered_face(family));
-        builder.push_default(StyleProperty::FontSize(font_size.layout_units().get()));
+        builder.push_default(StyleProperty::FontSize(font_size.get()));
         builder.push_default(StyleProperty::LineHeight(line_height.parley()));
         match weight {
             FaceWeight::Regular => {}
@@ -652,7 +674,7 @@ impl TextCache {
             }
         }
         let mut layout = builder.build();
-        break_paragraphs(&mut layout, text, max_width.layout_units(), align, &places);
+        break_paragraphs(&mut layout, text, max_width, align, &places);
         layout
     }
 }
