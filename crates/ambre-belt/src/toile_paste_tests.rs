@@ -78,3 +78,31 @@ async fn a_screenshot_lands_as_a_picture() {
     page.command("Undo").await;
     select_all_until(&page, "Nothing selected").await;
 }
+
+/// `TOILE-UI-532`, `TOILE-360`: right after the paste of two lines, the
+/// labelled entry of the context bar splits the note in two. One undo joins
+/// them again.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn the_bar_after_a_paste_splits_the_note() {
+    let page = Page::new_document("toile").await;
+    paste(&page, "one\ntwo", "", &[]).await;
+    let lead = "const b = document.querySelector('.ambre-selbar > .ambre-kit-command'); \
+                if (!b || !b.checkVisibility()) return null; \
+                b.click(); return b.textContent.trim();";
+    let pressed = page
+        .browser
+        .wait_for("the split in the context bar", lead, STEP)
+        .await;
+    assert_eq!(pressed, json!("One note per line"));
+    page.wait_announced("2 elements selected").await;
+    let left = "return !document.querySelector('.ambre-selbar > .ambre-kit-command') || null;";
+    page.browser
+        .wait_for("the bar without the split", left, STEP)
+        .await;
+    page.command("Undo").await;
+    select_all_until(&page, "Sticky note, one\ntwo").await;
+}
