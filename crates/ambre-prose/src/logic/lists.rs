@@ -133,7 +133,7 @@ impl ProseState {
         if !body.to_string().starts_with(marker.text()) {
             return ProseOutcome::nothing();
         }
-        let written = Self::write_typed_item(&node, marker.style())
+        let written = Self::write_typed_item(&node, marker.into())
             .and_then(|()| Ok(body.delete(0, ambre_core::char_len(marker.text()).to_usize())?));
         if let Err(e) = written {
             return Self::err_write(e);

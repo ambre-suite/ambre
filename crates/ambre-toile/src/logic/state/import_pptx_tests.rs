@@ -11,7 +11,7 @@ use kurbo::Point;
 use crate::logic::command::{ToileCommand, ToileEvent, ToileOutcome, ToileRequest};
 use crate::logic::interop::ContentHash;
 use crate::logic::state::ToileState;
-use crate::message::{ToileConstruct, ToileImport, ToileImportFormat, ToileReport};
+use crate::message::{Body, ToileConstruct, ToileImport, ToileImportFormat, ToileReport};
 use ambre_pptx::report::DeckConstruct;
 
 /// The bytes of a fixture of `ambre-pptx` (`fixtures/AUTHORED.md`).
@@ -385,7 +385,7 @@ fn stored_deck(st: &ToileState) -> Vec<StoredSlide> {
                         rotation: el.rotation,
                         style: el.style,
                         path: el.path.map(|p| p.to_svg()),
-                        text: el.text,
+                        text: el.text.map(Body::into_text),
                         thumbnail: el.image_png.map(|png| png.as_ref().to_vec()),
                     }
                 })
@@ -479,8 +479,8 @@ fn a_shape_label_leaves_in_its_shape_and_comes_back_as_its_label() {
         .expect("the rectangle is created");
     first.handle_command(ToileCommand::SetText {
         id,
-        base: String::new(),
-        text: "Launch plan".to_owned(),
+        base: String::new().into(),
+        text: "Launch plan".into(),
     });
     let (file, _) = exported_pptx(&mut first);
     let (mut second, _) = imported_bytes(file);
@@ -497,7 +497,7 @@ fn a_shape_label_leaves_in_its_shape_and_comes_back_as_its_label() {
         panic!("the rectangle alone lands: {landed:?}");
     };
     assert_eq!(el.kind, ElementKind::Shape(ShapeKind::Rect));
-    assert_eq!(el.text.as_deref(), Some("Launch plan"));
+    assert_eq!(el.text.as_ref().map(Body::text), Some("Launch plan"));
     assert_eq!(
         el.style.text_color,
         Some(ambre_core::Rgba::from_bits(0x5B34_12FF)),

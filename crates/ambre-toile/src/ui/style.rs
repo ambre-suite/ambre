@@ -235,7 +235,11 @@ fn lone_of(selection: &[Id<Element>], selected: &[DisplayElement]) -> Option<sup
     // frame's title.
     let text = match &e.geom {
         crate::message::DisplayGeom::Frame(t) => t.trim().to_owned(),
-        geom => geom.body().map(str::trim).unwrap_or_default().to_owned(),
+        geom => geom
+            .body()
+            .map(|body| body.text().trim())
+            .unwrap_or_default()
+            .to_owned(),
     };
     Some(super::panel::Lone { kind: e.kind, text })
 }

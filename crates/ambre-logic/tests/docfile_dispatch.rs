@@ -52,7 +52,7 @@ fn toile_file() -> ambre_core::Payload<ambre_core::PlaintextContainer> {
         kind: ambre_toile::ElementKind::Sticky,
         at: kurbo::Point::new(0.0, 0.0),
         size: kurbo::Size::new(120.0, 80.0),
-        content: ambre_toile::InitContent::Text("hello".to_owned()),
+        content: ambre_toile::InitContent::Text("hello".into()),
         fill: None,
         correlate: None,
     });

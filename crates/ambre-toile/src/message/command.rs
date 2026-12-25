@@ -1,10 +1,10 @@
 //! The command from the UI thread or the Logic thread to `ToileState`.
 
 use super::{
-    AlignOp, Anchor, AutoLayout, BoardEdit, BoolOp, Broadcast, ClipboardPayload, CommentAnchor,
-    ElementKind, ElementStyle, End, EndCaps, FindOptions, InitContent, LinkTarget, NodeId,
-    PathType, PresencePayload, PresentFocus, Reaction, Slide, Sources, StatsRequestKind,
-    StrokePoint, TextDelta, ThreadMessage, ToileExport, ToileImport, ToileImportFormat,
+    AlignOp, Anchor, AutoLayout, BoardEdit, Body, BoolOp, Broadcast, ClipboardPayload,
+    CommentAnchor, ElementKind, ElementStyle, End, EndCaps, FindOptions, InitContent, LinkTarget,
+    NodeId, PathType, PresencePayload, PresentFocus, Reaction, Slide, Sources, StatsRequestKind,
+    StrokePoint, TextDelta, TextEdit, ThreadMessage, ToileExport, ToileImport, ToileImportFormat,
     ToileInterop, Viewport, ZTarget,
 };
 use ambre_core::Rgba;
@@ -12,7 +12,6 @@ use ambre_core::id::{Connector, Element, Frame, Id, Thread, User};
 use ambre_core::index::Pos;
 use ambre_core::{Authored, Instant, PageLoad};
 use kurbo::{Point, Rect, Size, Vec2};
-use std::fmt;
 
 /// The family of the token a `CreateElement` carries and its
 /// `ElementCreated` echoes. The view that asked claims the element it
@@ -126,8 +125,15 @@ pub enum ToileCommand {
     /// non-text element id.
     SetText {
         id: Id<Element>,
-        base: String,
-        text: String,
+        base: Body,
+        text: Body,
+    },
+    /// Change one field of the look of whole texts (`TOILE-UI-502`). The style
+    /// of each element takes it, and the runs and the paragraphs that set it
+    /// otherwise give it up.
+    FormatText {
+        ids: Vec<Id<Element>>,
+        edit: TextEdit,
     },
     LockElements {
         ids: Vec<Id<Element>>,
@@ -500,161 +506,6 @@ pub enum ToileCommand {
     },
 }
 
-// A text a user typed prints its length alone, and every other field its own
-// `Debug`. A log of a command carries none of the board's text.
-impl fmt::Debug for ToileCommand {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        macro_rules! fields {
-            ($name:literal $(, $field:ident)*) => {
-                f.debug_struct($name)$(.field(stringify!($field), $field))*.finish()
-            };
-        }
-        macro_rules! tuple {
-            ($name:literal, $value:expr) => {
-                f.debug_tuple($name).field($value).finish()
-            };
-        }
-        match self {
-            Self::CreateElement {
-                kind,
-                at,
-                size,
-                content,
-                fill,
-                correlate,
-            } => fields!("CreateElement", kind, at, size, content, fill, correlate),
-            Self::MoveElements { ids, delta } => fields!("MoveElements", ids, delta),
-            Self::AlignElements { ids, op } => fields!("AlignElements", ids, op),
-            Self::ResizeElement { id, new } => fields!("ResizeElement", id, new),
-            Self::RotateElement { id, radians } => fields!("RotateElement", id, radians),
-            Self::RequestMedia { hashes, resolution } => {
-                fields!("RequestMedia", hashes, resolution)
-            }
-            Self::RestyleElements { ids, style } => fields!("RestyleElements", ids, style),
-            Self::DeleteElements { ids } => fields!("DeleteElements", ids),
-            Self::SetText { id, base, text } => f
-                .debug_struct("SetText")
-                .field("id", id)
-                .field("base", &ambre_core::RedactedChars::of(base))
-                .field("text", &ambre_core::RedactedChars::of(text))
-                .finish(),
-            Self::LockElements { ids, lock } => fields!("LockElements", ids, lock),
-            Self::Reorder { node, to } => fields!("Reorder", node, to),
-            Self::ReorderAll { nodes, to } => fields!("ReorderAll", nodes, to),
-            Self::GroupElements { ids } => fields!("GroupElements", ids),
-            Self::UngroupElements { groups } => fields!("UngroupElements", groups),
-            Self::SetFrameChildren { frame, add, remove } => {
-                fields!("SetFrameChildren", frame, add, remove)
-            }
-            Self::RemoveFromFrames { ids } => fields!("RemoveFromFrames", ids),
-            Self::RenameFrame { frame, name } => f
-                .debug_struct("RenameFrame")
-                .field("frame", frame)
-                .field("name", &ambre_core::RedactedChars::of(name))
-                .finish(),
-            Self::SetSlideOrder { order } => fields!("SetSlideOrder", order),
-            Self::SetDocumentLocale { locale } => fields!("SetDocumentLocale", locale),
-            Self::SeedNewDocument => f.write_str("SeedNewDocument"),
-            Self::EditBoard(edit) => tuple!("EditBoard", edit),
-            Self::NextSlide => f.write_str("NextSlide"),
-            Self::PrevSlide => f.write_str("PrevSlide"),
-            Self::GotoSlide(slide) => tuple!("GotoSlide", slide),
-            Self::EnterPresent { focus } => fields!("EnterPresent", focus),
-            Self::EnterPresentAt(frame) => tuple!("EnterPresentAt", frame),
-            Self::ExitPresent => f.write_str("ExitPresent"),
-            Self::SetPresentBroadcast(broadcast) => tuple!("SetPresentBroadcast", broadcast),
-            Self::SetLiveStart(broadcast) => tuple!("SetLiveStart", broadcast),
-            Self::FollowPresenter(user) => tuple!("FollowPresenter", user),
-            Self::EditNotes { frame, base, delta } => f
-                .debug_struct("EditNotes")
-                .field("frame", frame)
-                .field("base", &ambre_core::RedactedChars::of(base))
-                .field("delta", delta)
-                .finish(),
-            Self::SetAutoLayout { frame, layout } => fields!("SetAutoLayout", frame, layout),
-            Self::React { target, reaction } => fields!("React", target, reaction),
-            Self::ReactAll { targets, reaction } => fields!("ReactAll", targets, reaction),
-            Self::CreateComment { anchor, body, ts } => f
-                .debug_struct("CreateComment")
-                .field("anchor", anchor)
-                .field("body", &ambre_core::RedactedChars::of(body))
-                .field("ts", ts)
-                .finish(),
-            Self::ReplyComment { thread, body, ts } => f
-                .debug_struct("ReplyComment")
-                .field("thread", thread)
-                .field("body", &ambre_core::RedactedChars::of(body))
-                .field("ts", ts)
-                .finish(),
-            Self::EditComment {
-                thread,
-                message,
-                delta,
-            } => fields!("EditComment", thread, message, delta),
-            Self::ResolveThread { thread, state } => fields!("ResolveThread", thread, state),
-            Self::ReadComments { thread } => fields!("ReadComments", thread),
-            Self::ReadDeck => f.write_str("ReadDeck"),
-            Self::WatchNotes(id) => tuple!("WatchNotes", id),
-            Self::PictureSlides {
-                frames,
-                size,
-                theme,
-            } => fields!("PictureSlides", frames, size, theme),
-            Self::BooleanOp { op, ids, sources } => fields!("BooleanOp", op, ids, sources),
-            Self::Undo => f.write_str("Undo"),
-            Self::Redo => f.write_str("Redo"),
-            Self::CreateConnector {
-                from,
-                from_anch,
-                to,
-                to_anch,
-                path_type,
-                arrows,
-            } => fields!(
-                "CreateConnector",
-                from,
-                from_anch,
-                to,
-                to_anch,
-                path_type,
-                arrows
-            ),
-            Self::RetargetConnector {
-                id,
-                endpoint,
-                to,
-                anch,
-            } => fields!("RetargetConnector", id, endpoint, to, anch),
-            Self::DeleteConnector { id } => fields!("DeleteConnector", id),
-            Self::SetLink { id, link } => fields!("SetLink", id, link),
-            Self::RestyleConnector { id, style } => fields!("RestyleConnector", id, style),
-            Self::SetConnectorLabel { id, base, text } => f
-                .debug_struct("SetConnectorLabel")
-                .field("id", id)
-                .field("base", &ambre_core::RedactedChars::of(base))
-                .field("text", &ambre_core::RedactedChars::of(text))
-                .finish(),
-            Self::CommitStroke { points, style } => fields!("CommitStroke", points, style),
-            Self::CopyElements { ids, ticket } => fields!("CopyElements", ids, ticket),
-            Self::PasteElements { payload, at } => fields!("PasteElements", payload, at),
-            Self::DuplicateElements { ids, delta } => fields!("DuplicateElements", ids, delta),
-            Self::Find {
-                query,
-                from,
-                direction,
-            } => fields!("Find", query, from, direction),
-            Self::RequestSelectionStats { ids, kind } => {
-                fields!("RequestSelectionStats", ids, kind)
-            }
-            Self::RequestSelectionData { ids } => fields!("RequestSelectionData", ids),
-            Self::RequestBoardIds => f.write_str("RequestBoardIds"),
-            Self::Interop(command) => tuple!("Interop", command),
-            Self::SetViewport(viewport) => tuple!("SetViewport", viewport),
-            Self::Presence { payload, now } => fields!("Presence", payload, now),
-        }
-    }
-}
-
 impl ambre_bus::Mutation for ToileCommand {
     fn is_mutating(&self) -> bool {
         ToileCommand::is_mutating(self)
@@ -677,6 +528,7 @@ impl ambre_bus::Mutation for ToileCommand {
             | Self::RestyleElements { .. }
             | Self::DeleteElements { .. }
             | Self::SetText { .. }
+            | Self::FormatText { .. }
             | Self::LockElements { .. }
             | Self::Reorder { .. }
             | Self::ReorderAll { .. }

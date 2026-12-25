@@ -2,7 +2,9 @@
 //! (`toile-text-editing`).
 
 use super::*;
+use crate::message::TextEdit;
 use crate::ui::walk::TEXT_PAD;
+use ambre_core::Flag as _;
 
 impl ToileView {
     // -- Inline text editor (`toile-text-editing`) -----------------------------
@@ -29,7 +31,7 @@ impl ToileView {
     /// old body, `toile-text-editing`). The displayed body may carry a peer's
     /// edit since the editor opened on `base`. So the echo is the merge Logic
     /// computes, and those words stay on screen (`TOILE-UI-382`).
-    fn patch_element_text(&mut self, id: &Id<Element>, base: &str, text: &str) {
+    fn patch_element_text(&mut self, id: &Id<Element>, base: &Body, text: &Body) {
         if let Some(DisplayNode::Element(e)) = self
             .display
             .nodes
@@ -37,7 +39,7 @@ impl ToileView {
             .find(|n| matches!(n, DisplayNode::Element(e) if &e.id == id))
             && let Some(t) = e.geom.body_mut()
         {
-            *t = merge_text(base, t, text);
+            *t = merge_body(base, t, text).0;
         }
     }
 
@@ -270,8 +272,8 @@ impl ToileView {
             let Some(host) = super::walk::TextHost::of(e.kind) else {
                 return;
             };
-            let text = e.geom.body().unwrap_or_default().to_owned();
-            InlineEditor::open(e, &text, self.theme.palette(), host)
+            let body = e.geom.body().cloned().unwrap_or_default();
+            InlineEditor::open(e, body, self.theme.palette(), host)
         };
         self.editor = Some(editor);
         self.edit_drop.set(Px::ZERO);
@@ -447,6 +449,10 @@ impl ToileView {
                     self.push_intent(EditIntent::SelectAll);
                     return Consumed::Yes;
                 }
+                Key::Char(letter @ (KeyChar::B | KeyChar::I | KeyChar::U)) => {
+                    self.switch_look(letter);
+                    return Consumed::Yes;
+                }
                 // Other chords (Ctrl+Z/C/X/V...) are not editor actions: let the
                 // board handler / native clipboard have them.
                 _ => return Consumed::No,
@@ -478,12 +484,58 @@ impl ToileView {
             Key::End => self.push_intent(EditIntent::LineEnd {
                 select: ambre_canvas::Extend::select_if(shift),
             }),
+            // `Tab` moves the level of an item (`TOILE-UI-507`). Elsewhere it
+            // is the key of the page, which moves the focus on.
+            Key::Tab if self.editor.as_ref().is_some_and(InlineEditor::in_list) => {
+                self.format_edit(TextEdit::Level(if shift {
+                    ambre_core::StepDirection::Backward
+                } else {
+                    ambre_core::StepDirection::Forward
+                }));
+            }
             // A character key: do NOT consume, so the textarea emits `input` and
             // the char arrives as `InputEvent::Text`. Leaving it also skips
             // the board shortcut handler (guarded by `editor.is_some()`).
             _ => return Consumed::No,
         }
         Consumed::Yes
+    }
+
+    /// Switch the look a chord names, on the letters selected or on the next
+    /// one typed (`TOILE-UI-065`).
+    fn switch_look(&mut self, letter: KeyChar) {
+        let Some(editor) = self.editor.as_ref() else {
+            return;
+        };
+        let Some((_, style)) = editor.dressed() else {
+            return;
+        };
+        let (look, font) = (editor.state().run, &style.font);
+        let edit = match letter {
+            KeyChar::B => {
+                let on = look
+                    .weight
+                    .unwrap_or_else(|| ambre_core::Weight::from_bool(font.weight.is_bold()));
+                TextEdit::Weight(ambre_core::Weight::from_bool(!on.as_bool()))
+            }
+            KeyChar::I => {
+                let on = look.slant.unwrap_or(font.italic);
+                TextEdit::Slant(ambre_core::Slant::from_bool(!on.as_bool()))
+            }
+            _ => {
+                let on = look.underline.unwrap_or(font.underline);
+                TextEdit::Underline(ambre_core::Underline::from_bool(!on.as_bool()))
+            }
+        };
+        self.format_edit(edit);
+    }
+
+    /// Queue a change of the look of the text under edit.
+    pub(super) fn format_edit(&mut self, edit: TextEdit) {
+        if let Some(ed) = self.editor.as_mut() {
+            ed.format(edit);
+            self.edit_dirty = true;
+        }
     }
 
     /// Queue an editor intent and mark the overlay dirty.
@@ -537,13 +589,15 @@ impl ToileView {
                         .and_then(|id| self.find_element(id))
                         .and_then(|e| {
                             let host = super::walk::TextHost::of(e.kind)?;
-                            let text = self.editor.as_ref()?.text();
+                            let ed = self.editor.as_ref()?;
+                            let composed = ed.composed();
+                            let body = composed.as_ref().unwrap_or(ed.body());
                             Some(super::walk::fitted_body_size(
                                 BoardWalk {
                                     font_cx: &mut *font_cx,
                                     text_cache: &mut *text_cache,
                                 },
-                                &text,
+                                body,
                                 host,
                                 &e.style,
                                 e.bounds,
@@ -557,12 +611,11 @@ impl ToileView {
                         break;
                     }
                 }
-                // A label drops to the middle of its box as the board draws
-                // it, and the drop follows the lines typed (`TOILE-UI-443`).
-                let host = target
-                    .element()
-                    .and_then(|id| self.find_element(id))
-                    .and_then(|e| super::walk::TextHost::of(e.kind));
+                // A body drops in its box as the board draws it, and the drop
+                // follows the lines typed (`TOILE-UI-443`, `TOILE-UI-504`).
+                let shown = target.element().and_then(|id| self.find_element(id));
+                let place = shown.and_then(|e| e.style.place);
+                let host = shown.and_then(|e| super::walk::TextHost::of(e.kind));
                 let pad = InlineEditor::pad(zoom, host.map_or(TEXT_PAD, |h| h.inset())).get();
                 let drop = match (
                     host,
@@ -570,6 +623,7 @@ impl ToileView {
                 ) {
                     (Some(host), Some(laid)) => super::walk::body_drop(
                         host,
+                        place,
                         Px::<ambre_core::Surface>::new(sb.height() - 2.0 * pad),
                         Px::<ambre_core::Surface>::new(f64::from(laid.get())),
                     ),
@@ -601,6 +655,30 @@ impl ToileView {
                 }
                 let caret = ambre_canvas::Caret::shown_if(caret_on && !self.edit_closing);
                 ed.render(surface, origin, palette, caret);
+                let markers = ed.markers();
+                if let (Some((host, style)), false) = (ed.dressed(), markers.is_empty()) {
+                    let zoom = zoom.text_zoom();
+                    super::walk::paint_markers(
+                        surface,
+                        &mut BoardWalk {
+                            font_cx: &mut *font_cx,
+                            text_cache: &mut *text_cache,
+                        },
+                        &markers,
+                        &super::walk::MarkerPen {
+                            host: *host,
+                            style,
+                            size: ed.style().base_size.zoomed(zoom),
+                            run_size: &|size| {
+                                let size: Px<ambre_core::Doc> = size.to_px();
+                                size.zoomed(zoom)
+                            },
+                            ink: ed.style().color,
+                            opacity: style.opacity,
+                            to_surface: ambre_draw::Affine::translate(origin.to_vec2()),
+                        },
+                    );
+                }
                 if rotated {
                     surface.pop_transform();
                 }
@@ -629,7 +707,7 @@ impl ToileView {
             let committed = self
                 .editor
                 .as_ref()
-                .map(|ed| (ed.committed_text(), ed.opened_text().to_owned()));
+                .map(|ed| (ed.committed(), ed.opened().clone()));
             if let Some((Some(text), base)) = committed {
                 // Optimistic local update: reflect the committed text in the
                 // static pass immediately. Dropping the editor then does not
@@ -655,12 +733,14 @@ impl ToileView {
                     EditTarget::ConnectorLabel(id) => {
                         // The base keeps a peer's caption edit that landed
                         // while the editor was open (`TOILE-263`).
+                        let (base, text) = (base.into_text(), text.into_text());
                         self.patch_connector_label(&id, &base, &text);
                         self.send_edit(ToileCommand::SetConnectorLabel { id, base, text });
                     }
                     // A title commits as a rename, and the engine trims it and
                     // refuses a no-op (`TOILE-249`, `TOILE-250`).
                     EditTarget::FrameTitle(id) => {
+                        let text = text.into_text();
                         self.patch_frame_title(&id, &text);
                         self.send_edit(ToileCommand::RenameFrame {
                             frame: id,

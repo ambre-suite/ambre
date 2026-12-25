@@ -16,7 +16,7 @@ fn elem(id: &str, style: ElementStyle) -> DisplayNode {
         bounds: Rect::new(0.0, 0.0, 10.0, 10.0),
         locked: crate::message::LockState::Unlocked,
         style,
-        geom: DisplayGeom::Rect(String::new()),
+        geom: DisplayGeom::Rect(String::new().into()),
         link: None,
         group: None,
     })
@@ -263,7 +263,7 @@ fn a_lone_element_carries_its_kind_and_its_text() {
     let mut note = elem("n", ElementStyle::default());
     if let DisplayNode::Element(e) = &mut note {
         e.kind = ElementKind::Sticky;
-        e.geom = DisplayGeom::Sticky("  Discovery ".to_owned());
+        e.geom = DisplayGeom::Sticky("  Discovery ".into());
     }
     let dv = viewport(vec![note, elem("r", ElementStyle::default())]);
     let lone = style_scope_for(&[eid("n")], &els(&dv)).and_then(|m| m.lone);
@@ -282,7 +282,7 @@ fn a_lone_element_carries_its_kind_and_its_text() {
     // A rectangle that holds a label carries it, trimmed (`TOILE-309`).
     let mut labelled = elem("l", ElementStyle::default());
     if let DisplayNode::Element(e) = &mut labelled {
-        e.geom = DisplayGeom::Rect(" Discovery  ".to_owned());
+        e.geom = DisplayGeom::Rect(" Discovery  ".into());
     }
     let dv_l = viewport(vec![labelled]);
     assert_eq!(

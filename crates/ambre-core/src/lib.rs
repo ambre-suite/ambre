@@ -109,6 +109,8 @@ pub mod opaque;
 pub mod order;
 /// A one-based ordinal: [`Ordinal`].
 pub mod ordinal;
+/// The paragraph values Prose and Toile share: alignments, numberings, bullets.
+pub mod paragraph;
 /// Bytes that cross the threads, one generic type over a role marker.
 pub mod payload;
 /// The identity providers a person signs in with.
@@ -236,6 +238,9 @@ pub use name::{
 pub use object_key::ObjectKey;
 pub use opaque::{Opaque, OpaqueKind, OpaqueLength, SealedAtRest, WireOpaque};
 pub use ordinal::{Ordinal, OrdinalKind};
+pub use paragraph::{
+    OrderedStyle, OrderedStyleCode, TextAlign, TextAlignCode, TypedMarker, bullet_at,
+};
 pub use payload::{
     AvatarJpeg, Becomes, ClipboardBytes, ConverterFamily, ConverterModule, DeltaBytes,
     EphemeralBytes, FontBytes, FormatMagic, LoroPayload, LoroPayloadRef, MediaBytes, ModuleDigest,

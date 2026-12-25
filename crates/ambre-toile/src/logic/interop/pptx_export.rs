@@ -383,7 +383,7 @@ fn map_element(el: &PptxElement, fit: &Fit, report: &mut ToileReport) -> Option<
             fill: None,
             line: None,
             text: Some(text_body(
-                e.text.clone().unwrap_or_default(),
+                e.text.clone().unwrap_or_default().into_text(),
                 style,
                 fit,
                 TextLayout {
@@ -404,7 +404,7 @@ fn map_element(el: &PptxElement, fit: &Fit, report: &mut ToileReport) -> Option<
                 fill: Some(faded(style.fill.unwrap_or(STICKY_DEFAULT_FILL), style)),
                 line: None,
                 text: Some(text_body(
-                    e.text.clone().unwrap_or_default(),
+                    e.text.clone().unwrap_or_default().into_text(),
                     style,
                     fit,
                     TextLayout {
@@ -524,7 +524,11 @@ fn text_body(text: String, style: &ElementStyle, fit: &Fit, layout: TextLayout) 
 /// ink leaves at 14 points, in the ink of its fill. An empty label leaves
 /// no text.
 fn label_body(e: &ExportElement, fit: &Fit) -> Option<TextBody> {
-    let text = e.text.as_deref().filter(|t| !t.is_empty())?;
+    let text = e
+        .text
+        .as_ref()
+        .map(crate::message::Body::text)
+        .filter(|t| !t.is_empty())?;
     let style = &e.style;
     let size = sticky_or_style_font_size(TextHost::Shape, style, e.rect);
     let ink = resolved_text_ink(TextHost::Shape, style.text_color, style.fill);

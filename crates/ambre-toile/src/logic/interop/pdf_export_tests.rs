@@ -45,7 +45,7 @@ fn rect_node(id: &str, bounds: Rect) -> DisplayNode {
         bounds,
         locked: crate::message::LockState::Unlocked,
         style: ElementStyle::default(),
-        geom: DisplayGeom::Rect(String::new()),
+        geom: DisplayGeom::Rect(Default::default()),
         link: None,
         group: None,
     })
@@ -141,7 +141,7 @@ fn a_page_with_text() -> PdfPage {
             bounds: Rect::new(100.0, 10.0, 190.0, 40.0),
             locked: crate::message::LockState::Unlocked,
             style: ElementStyle::default(),
-            geom: DisplayGeom::Text("Ambre".to_owned()),
+            geom: DisplayGeom::Text("Ambre".into()),
             link: None,
             group: None,
         }));
@@ -210,7 +210,7 @@ fn an_exported_word_reads_back_as_its_characters() {
             bounds: Rect::new(10.0, 10.0, 190.0, 60.0),
             locked: crate::message::LockState::Unlocked,
             style,
-            geom: DisplayGeom::Text(text.to_owned()),
+            geom: DisplayGeom::Text(text.into()),
             link: None,
             group: None,
         }));

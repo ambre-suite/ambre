@@ -184,7 +184,7 @@ fn element_shape(el: &ExportElement) -> Option<String> {
             // back as it left rather than in the reader's default
             // (`TOILE-IO-088`). A size the style leaves automatic is the
             // default the board draws a free text at.
-            let body = xml_escape(el.text.as_deref().unwrap_or(""));
+            let body = xml_escape(el.text.as_ref().map_or("", crate::message::Body::text));
             let size = f64::from(el.style.font.size.or_default().to_px().get());
             let paint = SvgPaint {
                 attribute: PaintAttribute::Fill,

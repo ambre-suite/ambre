@@ -113,6 +113,7 @@ impl ToileState {
             ToileCommand::RestyleElements { ids, style } => self.restyle_elements(&ids, style),
             ToileCommand::DeleteElements { ids } => self.delete_elements(&ids),
             ToileCommand::SetText { id, base, text } => self.set_text(&id, &base, &text),
+            ToileCommand::FormatText { ids, edit } => self.format_text(&ids, &edit),
             ToileCommand::LockElements { ids, lock } => self.lock_elements(&ids, lock),
             ToileCommand::Reorder { node, to } => self.reorder(&[node], to),
             ToileCommand::ReorderAll { nodes, to } => self.reorder(&nodes, to),

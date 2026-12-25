@@ -25,6 +25,8 @@ pub mod comments;
 pub mod deck;
 /// The inline text editor of a sticky note or a text element.
 pub mod edit;
+/// The looks of a body under edit, which follow its letters.
+mod edit_body;
 /// The nested Ambre documents and web pages on the board.
 pub mod embed;
 /// The view half of Find on the board.

@@ -19,7 +19,7 @@ use ambre_core::{Authored, Instant};
 /// The label of `id`, or `None` when its map holds no body.
 fn label_of(st: &ToileState, id: &Id<Element>) -> Option<String> {
     st.debug_viewport().nodes.into_iter().find_map(|n| match n {
-        DisplayNode::Element(e) if &e.id == id => e.geom.body().map(str::to_owned),
+        DisplayNode::Element(e) if &e.id == id => e.geom.body().map(|body| body.text().to_owned()),
         _ => None,
     })
 }
@@ -60,8 +60,8 @@ fn a_shape_keeps_its_label_through_a_cut_undo_and_a_paste() {
     );
     let wrote = st.handle_command(ToileCommand::SetText {
         id: id.clone(),
-        base: String::new(),
-        text: "Discovery".to_owned(),
+        base: String::new().into(),
+        text: "Discovery".into(),
     });
     assert!(wrote.update.is_some(), "the restored label takes words");
     assert_eq!(label_of(&st, &id).as_deref(), Some("Discovery"));
@@ -599,7 +599,7 @@ fn a_locked_element_refuses_a_text_write() {
             ElementKind::Sticky,
             Point::new(0.0, 0.0),
             Size::new(120.0, 80.0),
-            InitContent::Text("hello".to_owned()),
+            InitContent::Text("hello".into()),
             None,
         )
         .expect("create");
@@ -610,8 +610,8 @@ fn a_locked_element_refuses_a_text_write() {
     });
     st.handle_command(ToileCommand::SetText {
         id: id.clone(),
-        base: "hello".to_owned(),
-        text: "changed".to_owned(),
+        base: "hello".into(),
+        text: "changed".into(),
     });
     let body = st
         .debug_viewport()
@@ -625,5 +625,9 @@ fn a_locked_element_refuses_a_text_write() {
             _ => None,
         })
         .expect("the sticky is on the board");
-    assert_eq!(body, "hello", "the refused write leaves the body unchanged");
+    assert_eq!(
+        body,
+        "hello".into(),
+        "the refused write leaves the body unchanged"
+    );
 }

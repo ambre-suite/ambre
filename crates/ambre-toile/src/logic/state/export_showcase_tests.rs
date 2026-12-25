@@ -26,12 +26,12 @@ fn showcase_board() -> (ToileState, ambre_core::id::Id<ambre_core::id::Element>)
     let text = created(
         &mut st,
         ElementKind::Text,
-        InitContent::Text("quarterly plan".to_owned()),
+        InitContent::Text("quarterly plan".into()),
     );
     created(
         &mut st,
         ElementKind::Sticky,
-        InitContent::Text("a sticky".to_owned()),
+        InitContent::Text("a sticky".into()),
     );
     (st, text)
 }
@@ -187,7 +187,7 @@ fn a_showcase_page_embeds_no_board_state() {
     let gone = created(
         &mut st,
         ElementKind::Text,
-        InitContent::Text("zx-deleted-before-export".to_owned()),
+        InitContent::Text("zx-deleted-before-export".into()),
     );
     st.handle_command(ToileCommand::DeleteElements { ids: vec![gone] });
     st.handle_command(ToileCommand::CreateComment {

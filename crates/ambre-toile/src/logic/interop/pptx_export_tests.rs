@@ -100,7 +100,7 @@ fn a_frame_of_another_ratio_lands_centred() {
 #[test]
 fn a_text_stays_text_with_its_size_on_the_slide() {
     let mut text = element(ElementKind::Text, Rect::new(0.0, 0.0, 200.0, 40.0));
-    text.element.text = Some("Hello".to_owned());
+    text.element.text = Some("Hello".into());
     let export = export_pptx(&[source(Rect::new(0.0, 0.0, 1920.0, 1080.0), vec![text])]);
     let Some(Item::Shape(shape)) = export.deck.slides.first().and_then(|s| s.items.first()) else {
         panic!("a text is a shape");
@@ -127,7 +127,7 @@ fn a_text_stays_text_with_its_size_on_the_slide() {
 #[test]
 fn a_text_keeps_its_face_and_its_emphasis() {
     let mut text = element(ElementKind::Text, Rect::new(0.0, 0.0, 200.0, 40.0));
-    text.element.text = Some("Loud".to_owned());
+    text.element.text = Some("Loud".into());
     let font = &mut text.element.style.font;
     font.family = Some(FontFamily::Mono);
     font.weight = ambre_core::Bounded::<ambre_core::FontWeight>::BOLD;
@@ -156,7 +156,7 @@ fn a_shape_label_leaves_as_the_text_of_its_shape() {
     let frame = Rect::new(0.0, 0.0, 960.0, 540.0);
     let labelled = |kind, x: f64, label: &str| {
         let mut el = element(kind, Rect::new(x, 0.0, x + 100.0, 60.0));
-        el.element.text = Some(label.to_owned());
+        el.element.text = Some(label.into());
         el.element.style.fill = Some(Rgba::from_bits(0xFBE7_D2FF));
         // A shape is born with an automatic size; the default style
         // names the 12 points of a free text.
@@ -216,7 +216,7 @@ fn a_shape_label_leaves_as_the_text_of_its_shape() {
 #[test]
 fn a_sticky_and_a_stroke_are_approximated_and_named() {
     let mut sticky = element(ElementKind::Sticky, Rect::new(0.0, 0.0, 100.0, 100.0));
-    sticky.element.text = Some("Idea".to_owned());
+    sticky.element.text = Some("Idea".into());
     // A note that stores no colour takes the yellow the board paints.
     sticky.element.style.fill = None;
     let mut stroke = element(ElementKind::Drawing, Rect::new(10.0, 10.0, 60.0, 60.0));

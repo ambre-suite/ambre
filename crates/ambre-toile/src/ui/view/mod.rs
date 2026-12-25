@@ -41,11 +41,12 @@ use super::tool::{
 use super::viewport::ViewportTransform;
 use super::walk::BoardWalk;
 use crate::logic::animate::AnimatedElement;
+use crate::logic::body_merge::merge_body;
 use crate::logic::text_merge::merge_text;
 #[cfg(any(test, target_arch = "wasm32"))]
 use crate::message::CommentAnchor;
 use crate::message::{
-    ClipboardPayload as ToileClipboardPayload, DisplayConnector, DisplayElement, DisplayGeom,
+    Body, ClipboardPayload as ToileClipboardPayload, DisplayConnector, DisplayElement, DisplayGeom,
     DisplayNode, DisplayViewport, ElementCreation, ElementKind, End, LinkTarget, MediaResolution,
     PresencePayload, PresentMode, StatsRequestKind, ToileCommand, ToileError, ToileEvent, Viewport,
 };

@@ -2,9 +2,11 @@
 //! (`toile-styles`).
 
 use super::{ElementKind, ShapeKind};
-use ambre_core::FontFamily;
+use ambre_core::cell::CellVAlign;
 use ambre_core::index::Len;
-use ambre_core::{FontSize, Px, Rgba, Slant, StoredBoard, Strikethrough, Underline};
+use ambre_core::{
+    FontFamily, FontSize, Px, Rgba, Slant, StoredBoard, Strikethrough, TextAlign, Underline,
+};
 use serde::{Deserialize, Serialize};
 
 /// Font attributes for sticky / text bodies. `underline` / `strikethrough` are
@@ -108,6 +110,13 @@ pub struct ElementStyle {
     /// sticky's fixed readable ink, or the theme text colour for a free text
     /// element). Distinct from `fill`, which is the card / shape background.
     pub text_color: Option<Rgba>,
+    /// The alignment of a paragraph that names none. `None` = the one of the
+    /// kind: centred in a shape, at the left elsewhere (`TOILE-UI-503`).
+    pub align: Option<TextAlign>,
+    /// Where the text stands in the height of the element. `None` = the place
+    /// of the kind: the middle of a shape, the top elsewhere
+    /// (`TOILE-UI-504`).
+    pub place: Option<CellVAlign>,
 }
 
 impl Default for ElementStyle {
@@ -121,6 +130,8 @@ impl Default for ElementStyle {
             font: FontSpec::default(),
             shadow: None,
             text_color: None,
+            align: None,
+            place: None,
         }
     }
 }
@@ -239,10 +250,13 @@ ambre_core::define_layout_version! {
     /// A later layout change adds a variant and a migration row, so an older
     /// build's style survives instead of resetting to the default.
     pub enum StyleLayout {
-        /// The postcard value of [`ElementStyle`] behind the version byte.
+        /// The fields of [`ElementStyle`] up to its text colour, in postcard.
         V1 = 1,
+        /// The whole [`ElementStyle`]: the alignment and the place of the
+        /// text come last (`TOILE-329`).
+        V2 = 2,
     }
-    current = V1;
+    current = V2;
 }
 
 impl ElementStyle {
@@ -315,7 +329,15 @@ impl ElementStyle {
         match bytes.split_first() {
             None => Some(Self::default()),
             Some((&first, body)) => match StyleLayout::from_byte(first)? {
-                StyleLayout::V1 => postcard::from_bytes::<Self>(body).ok().map(Self::held),
+                // The two fields V2 adds are absent options, one zero byte
+                // each, so a V1 value reads as the same style with neither.
+                StyleLayout::V1 => {
+                    let mut whole = Vec::with_capacity(body.len() + 2);
+                    whole.extend_from_slice(body);
+                    whole.extend_from_slice(&[0, 0]);
+                    postcard::from_bytes::<Self>(&whole).ok().map(Self::held)
+                }
+                StyleLayout::V2 => postcard::from_bytes::<Self>(body).ok().map(Self::held),
             },
         }
     }

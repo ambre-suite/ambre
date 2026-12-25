@@ -253,7 +253,7 @@ impl<'a> DeckMap<'a> {
                 Some(body) => {
                     text_style(body, &mut style);
                     text = None;
-                    InitContent::Text(body.text.clone())
+                    InitContent::Text(body.text.clone().into())
                 }
                 None => content,
             };
@@ -288,7 +288,7 @@ impl<'a> DeckMap<'a> {
         self.push(
             ElementKind::Text,
             rect,
-            InitContent::Text(text.text.clone()),
+            InitContent::Text(text.text.clone().into()),
             Some(style),
         )
     }

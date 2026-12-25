@@ -111,7 +111,7 @@ fn text_maps_to_text_element_preserving_body() {
             kind: ElementKind::Text,
             content: InitContent::Text(body),
             ..
-        } => assert_eq!(body, "Hello Toile"),
+        } => assert_eq!(body.text(), "Hello Toile"),
         other => panic!("expected Text, got {other:?}"),
     }
 }

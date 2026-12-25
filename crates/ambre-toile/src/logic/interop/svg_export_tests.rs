@@ -22,12 +22,15 @@ fn rect_el() -> ExportElement {
 #[test]
 fn an_export_debug_form_prints_no_content() {
     let mut el = ExportElement::new(ElementKind::Text, Rect::new(0.0, 0.0, 50.0, 20.0));
-    el.text = Some("acquire rival".to_owned());
+    el.text = Some("acquire rival".into());
     el.path = Some(kurbo::BezPath::from_svg("M 13 17 L 2468.25 31").expect("a path"));
     let element = format!("{el:?}");
     assert!(!element.contains("rival"), "{element}");
     assert!(!element.contains("2468"), "{element}");
-    assert!(element.contains("text: Some(13 chars)"), "{element}");
+    assert!(
+        element.contains("text: Some(Body { text: 13 chars"),
+        "{element}"
+    );
     assert!(element.contains("path: Some(2 path elements)"), "{element}");
     let export = export_svg(&[el]);
     let form = format!("{export:?}");
@@ -54,7 +57,7 @@ fn rect_serializes_with_fixed_attrs() {
 #[test]
 fn text_body_is_escaped() {
     let mut el = ExportElement::new(ElementKind::Text, Rect::new(0.0, 0.0, 50.0, 20.0));
-    el.text = Some("a < b & c".to_owned());
+    el.text = Some("a < b & c".into());
     let svg = export_svg(&[el]).document;
     assert!(svg.contains(">a &lt; b &amp; c</text>"));
 }
@@ -189,7 +192,7 @@ fn a_picture_without_pixels_is_reported() {
 #[test]
 fn text_carries_its_size_and_its_ink() {
     let mut el = ExportElement::new(ElementKind::Text, Rect::new(0.0, 0.0, 50.0, 20.0));
-    el.text = Some("sized".to_owned());
+    el.text = Some("sized".into());
     el.style.font.size = FontSizeChoice::from_whole_points(Some(24));
     el.style.text_color = Some(Rgba::from_bits(0x1122_33FF));
     let svg = export_svg(&[el]).document;
@@ -204,7 +207,7 @@ fn text_carries_its_size_and_its_ink() {
 #[test]
 fn auto_sized_text_leaves_at_the_size_it_was_drawn_with() {
     let mut el = ExportElement::new(ElementKind::Text, Rect::new(0.0, 0.0, 50.0, 20.0));
-    el.text = Some("auto".to_owned());
+    el.text = Some("auto".into());
     el.style.font.size = FontSizeChoice::AUTO;
     let svg = export_svg(&[el]).document;
     assert!(svg.contains("font-size=\"16\""), "the size drifted: {svg}");

@@ -186,7 +186,7 @@ fn a_painted_shape_takes_its_text_as_its_label() {
     );
     assert!(matches!(
         contents(&batch).get(1),
-        Some(InitContent::Text(label)) if label == "Hello"
+        Some(InitContent::Text(label)) if label.text() == "Hello"
     ));
     assert!(matches!(contents(&batch).get(2), Some(InitContent::None)));
     let style = batch.styles.get(1).cloned().flatten().expect("a style");
@@ -262,7 +262,7 @@ fn a_text_off_the_centre_and_the_text_of_a_line_stay_text_elements() {
     );
     assert!(matches!(
         contents(&batch).get(2),
-        Some(InitContent::Text(text)) if text == "Corner"
+        Some(InitContent::Text(text)) if text.text() == "Corner"
     ));
     assert_eq!(
         batch

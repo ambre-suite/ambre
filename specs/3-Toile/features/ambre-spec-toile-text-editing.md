@@ -36,9 +36,13 @@ editor and not restated here.
 | `TOILE-UI-190` | `OBS` | A rotated note MUST keep its rotation while it is edited. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::a_rotated_note_keeps_its_rotation_while_edited` -- each run lands where the rotated committed run did, the pushed rotation folded in | none | verified |
 | `TOILE-UI-191` | `OBS` | The committed body MUST NOT be painted under the editor: one body is on screen, not two. | this spec section 3 | `ambre_toile::ui::view::driver::view_tests::the_body_under_edit_replaces_the_committed_one_in_place` -- the open editor paints as many runs as the committed body, not twice as many | none | verified |
 | `TOILE-UI-192` | `OBS` | An open editor MUST show a caret blinking on a one-second cycle, so the element reads as editable. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::the_caret_blinks` -- the caret is painted at the start of the cycle, hidden at its middle, and painted again at its end | none | verified |
-| `TOILE-UI-381` | `CONC` | A close MUST keep a peer's edit to the same body that arrived while the editor was open. | this spec section 3; `TOILE-030` | `ambre_toile::logic::convergence_tests::an_open_editor_keeps_a_peers_edit` -- a peer's edit lands between the open and the close, and both writers' words survive on both replicas; structural -- the close sends the body the editor opened on as the base (`ambre_toile::ui::edit::InlineEditor::opened_text`); `ambre_toile::logic::text_merge::tests::two_runs_apart_both_apply`; `ambre_toile::logic::text_merge::tests::edits_inside_a_long_text_both_apply`; `ambre_toile::logic::text_merge::tests::a_deletion_and_an_edit_elsewhere_both_apply`; `ambre_toile::logic::text_merge::tests::a_clash_keeps_both_words_peer_first`; `ambre_toile::logic::text_merge::tests::an_insert_at_the_edge_of_a_deletion_survives`; `ambre_toile::logic::text_merge::tests::an_untouched_side_yields_the_other`; `ambre_toile::logic::text_merge::tests::multibyte_text_merges_by_character`; `ambre_toile::logic::text_merge::tests::a_change_past_the_cap_still_keeps_both_changes` -- the three-way merge keeps the peer's change and the typed one, across runs, clashes, deletions, multibyte text and the edit cap | none | verified |
+| `TOILE-UI-381` | `CONC` | A close MUST keep a peer's edit to the same body that arrived while the editor was open. | this spec section 3; `TOILE-030` | `ambre_toile::logic::convergence_tests::an_open_editor_keeps_a_peers_edit` -- a peer's edit lands between the open and the close, and both writers' words survive on both replicas; structural -- the close sends the body the editor opened on as the base (`ambre_toile::ui::edit::InlineEditor::opened`); `ambre_toile::logic::text_merge::tests::two_runs_apart_both_apply`; `ambre_toile::logic::text_merge::tests::edits_inside_a_long_text_both_apply`; `ambre_toile::logic::text_merge::tests::a_deletion_and_an_edit_elsewhere_both_apply`; `ambre_toile::logic::text_merge::tests::a_clash_keeps_both_words_peer_first`; `ambre_toile::logic::text_merge::tests::an_insert_at_the_edge_of_a_deletion_survives`; `ambre_toile::logic::text_merge::tests::an_untouched_side_yields_the_other`; `ambre_toile::logic::text_merge::tests::multibyte_text_merges_by_character`; `ambre_toile::logic::text_merge::tests::a_change_past_the_cap_still_keeps_both_changes` -- the three-way merge keeps the peer's change and the typed one, across runs, clashes, deletions, multibyte text and the edit cap | none | verified |
 | `TOILE-UI-382` | `OBS` | Leaving the editor, on a note body or on an arrow's caption, MUST NOT take off the screen, even for a frame, a peer's words the document keeps. | this spec section 3; `TOILE-UI-381`; `TOILE-263` | `ambre_toile::logic::convergence_tests::a_close_echo_paints_what_the_document_keeps` -- on a note and on a caption, the echo merged from the opened, shown and typed texts keeps the peer's words and is the text Logic writes; `ambre_toile::logic::text_merge::tests::a_diff_rebuilds_its_target` -- the merge's diff is exact; `ambre_toile::logic::text_merge::tests::the_edits_of_a_merge_rebuild_it_from_the_stored_text` -- the merge's edits, replayed on the stored text, yield the merged text the view echoes; structural -- both echoes call `ambre_toile::logic::text_merge::merge_text`, the function Logic writes through | none | verified |
-| `TOILE-UI-065` | `OBS` | Formatting MUST be applicable to a range inside one body, not to the element alone. | this spec section 3 | not built | unbuilt -- lands with the `Rich text on the board` Story (`ambre-roadmap.md` E6) | unimplemented |
+| `TOILE-UI-065` | `OBS` | Formatting MUST be applicable to a range inside one body, not to the element alone. | this spec section 3 | `ambre_toile::ui::view::driver::view_tests::text::a_chord_makes_the_selected_letters_bold` -- three letters selected, the bold chord, and the close writes a body whose run holds those three; `ambre_toile::logic::state::bodies::tests::a_word_set_bold_shows_with_the_write_and_one_undo_takes_it_back` -- the display carries the run with the write, and one undo takes it back | none | verified |
+| `TOILE-UI-501` | `OBS` | Each run and each paragraph of a body MUST be drawn with the look it states, and otherwise with the look of its element, under edit as on the board. | this spec section 3; `TOILE-327` | `ambre_toile::ui::walk::body::tests::a_run_is_drawn_in_its_own_ink_and_rules`; `::a_run_turns_off_the_rule_of_its_element`; `::a_run_states_its_weight_and_its_size` -- the board; `ambre_toile::ui::view::driver::view_tests::text::a_dressed_body_does_not_move_when_its_editor_opens` -- each run and each marker under edit lands within half a pixel of the committed one; `ambre_toile::ui::edit_body::tests::a_typed_letter_takes_the_look_of_the_one_before_it` -- a typed letter joins the run it follows | none | verified |
+| `TOILE-UI-503` | `OBS` | A paragraph MUST be aligned as it states, else as its element states, else as its host sets one: centred in a shape, at the left elsewhere. | this spec section 3; `CANVAS-113` | `ambre_toile::ui::walk::body::tests::a_paragraph_is_aligned_as_it_says_and_else_as_its_element` -- the three sources in order; `ambre_toile::logic::state::bodies::tests::a_whole_text_takes_an_alignment_and_a_place` -- the write on the element clears the paragraphs | none | verified |
+| `TOILE-UI-504` | `OBS` | A body MUST stand at the top, in the middle or at the bottom of its box, as its element states. A body taller than its box MUST start at the top. | this spec section 3 | `ambre_toile::ui::walk::body::tests::a_body_stands_where_its_style_says` -- the three places, the place of the host with none stated, and an overflow; `ambre_toile::logic::state::bodies::tests::a_whole_text_takes_an_alignment_and_a_place` -- the write | none | verified |
+| `TOILE-UI-506` | `OBS` | Each item of a list MUST be drawn with its marker left of its first line. A number MUST be counted when it is drawn and never stored. | this spec section 3; `TOILE-327` | `ambre_toile::ui::walk::body::tests::an_item_is_drawn_with_its_marker_beside_it`; `::an_empty_item_has_its_marker`; `ambre_toile::message::markers::tests::a_count_goes_on_past_the_items_inside_it`; `::a_plain_paragraph_or_another_marker_starts_the_count_again`; `::a_bullet_changes_with_its_level_and_an_item_may_start_deep` -- the count and the bullet of each level; `ambre_toile::logic::state::bodies::tests::a_whole_text_becomes_a_list_and_goes_in_and_out` -- the write, and the level at both ends | none | verified |
 | `TOILE-UI-401` | `CONC` | A change both sides made the same way MUST land once in the merged body. | this spec section 3; `TOILE-UI-381` | `ambre_toile::logic::text_merge::tests::the_same_change_on_both_sides_lands_once` -- an insertion both sides typed appears once beside the one only the editor typed | none | verified |
 | `TOILE-UI-402` | `INV` | Under the edit cap, the merge's diff MUST find the shortest edit script between its two texts. | this spec section 3 | proptest -- `ambre_toile::logic::text_merge::tests::the_search_finds_the_shortest_script` draws two texts on a small alphabet and compares the script length with the longest common subsequence | none | verified |
 
@@ -90,16 +94,25 @@ editor and not restated here.
 | `TOILE-UI-388` | `FAIL` | Given an arrow a peer deletes while its caption is open in the editor, the editor MUST close with no write and tell the user the arrow is gone. | this spec section 4; `features/ambre-spec-toile-connectors.md` (`TOILE-045`) | `ambre_toile::ui::view::driver::view_tests::a_caption_editor_on_an_arrow_a_peer_deleted_closes_without_a_write_and_says_so` -- the board names the arrow it lost, and the editor closes with no write and one notice | none | verified |
 | `TOILE-UI-389` | `FAIL` | Given a closing write the board refuses because its target is gone, the user MUST be told once that the edit was not saved. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::a_write_refused_for_its_lost_target_is_told_and_another_refusal_is_not` -- a body closed blind before the first selection answer: the refusal naming it raises one notice, a second raises none, and a refusal naming another id raises none | none | verified |
 
+### 1.6 Format a text
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `TOILE-UI-502` | `POST` | A change of the look of a whole text MUST reach every letter of it, and be one undo item. | this spec section 3; `TOILE-014` | `ambre_toile::logic::state::bodies::tests::a_change_of_a_whole_text_reaches_every_letter` -- a run that set the field otherwise gives it up, keeps its other fields, and one undo brings both back | none | verified |
+| `TOILE-UI-505` | `POST` | A duplicate and a paste of an element MUST keep every look of its text. | this spec section 3; `features/ambre-spec-toile-clipboard.md` | `ambre_toile::logic::state::bodies::tests::a_copy_keeps_the_looks_of_its_text` -- a duplicate, and a paste into another board | none | verified |
+| `TOILE-UI-507` | `POST` | In a text under edit, a typed `- `, `* ` or `1. ` at the start of a plain paragraph MUST start a list. `Tab` MUST move the level of an item. `Enter` on an empty item, and `Backspace` at the start of one, MUST take it one level out. | this spec section 4; `PROSE-FEAT-454` | `ambre_toile::ui::view::driver::view_tests::text::a_list_is_typed_from_the_keyboard`; `::text::tab_outside_a_list_is_not_taken` -- through the view; `ambre_toile::ui::edit_body::tests::a_typed_marker_starts_a_list`; `::a_marker_elsewhere_stays_text`; `::a_new_line_of_an_item_is_an_item`; `::an_item_is_left_one_level_at_a_time` -- each marker and each key | none | verified |
+| `TOILE-UI-508` | `FRAME` | A change of a look MUST NOT change a letter of the text, nor any other element. | this spec section 3 | `ambre_toile::logic::state::bodies::tests::a_change_of_a_look_touches_no_letter_and_no_other_text` -- one note of two is formatted, and the other reads back whole | none | verified |
+
 * **Budget.** a keystroke to a draft under 2 ms and text layout of a dirty paragraph under 2 ms
   (`ambre-spec-budgets.md section 1` and section 5.B). The editor echoes locally and shapes at paint
   time, so no keystroke waits for a round trip. A close holds the body commit row (`TOILE-UI-383`).
   No figure has a bench.
 * **Boundary.** none: the editor is view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path. The committed body leaves sealed (`ZK-001`).
-* **Verification.** 45 `verified`, 2 `unimplemented`. View tests drive every entry and every
+* **Verification.** 54 `verified`, 1 `unimplemented`. View tests drive every entry and every
   refusal. A close is read back as one body write, and one undo restores the body. Paint tests show
-  the body under edit replaces the committed one in place. What is owed is formatting on a range
-  (`TOILE-UI-065`).
+  the body under edit replaces the committed one in place. A text with looks is drawn under edit
+  where the board draws it (`TOILE-UI-501`).
 
 ---
 
@@ -144,8 +157,24 @@ pub struct InlineEditor {
     target: EditTarget,
     /// The shared buffer, caret, selection and intent queue.
     core: ambre_canvas::TextEditor,
+    /// The letters with their looks, which follow the buffer.
+    text: BodyEdit,
 }
 ```
+
+**The looks of a body.** A body is its letters, a look per run and a look per paragraph
+(`ambre_toile::message::Body`). A run states a weight, a slant, an underline, a strikethrough, an ink,
+a size and a family. A paragraph states an alignment and a list item. Each field a look leaves out is
+the one of the element, so a body with no look draws as one text in one style. The document keeps the
+looks as marks on the letters (`TOILE-327`).
+
+The shared core holds letters alone. After each change of the buffer, `BodyEdit` moves the looks with
+their letters. A typed letter takes the look of the letter before it. At the start of a paragraph it
+takes the look of the next one. A control used with nothing selected waits for the next letter typed.
+
+**Command** (`ambre-bus`): `FormatText { ids, edit }` -- one field of the look of whole texts. The
+style of each element takes the field, and the runs and the paragraphs that set it otherwise give it
+up (`TOILE-UI-502`). A list sits on each paragraph, because the style holds none.
 
 **How the pinned style is derived** (`TOILE-UI-063`). Both the editor and the renderer call the
 same two helpers, so the text does not change style at the seam:
@@ -156,8 +185,9 @@ same two helpers, so the text does not change style at the seam:
 * the size is the element's own when the style names one. For a note, an automatic size tracks the
   card, clamped at both ends. A text element has no card, so its automatic size is the default 12
   points. A shape's is 14 pixels (`TOILE-312`);
-* a shape's label is centred across its box. Both passes drop it to the middle of the box by the
-  height of its lines, so it stays where it was under edit (`TOILE-UI-443`).
+* a shape's label is centred across its box and down it, unless its style or a paragraph says
+  otherwise (`TOILE-UI-503`, `TOILE-UI-504`). Both passes drop a body by the height of its lines, so
+  it stays where it was under edit (`TOILE-UI-443`).
 
 The pinned style carries the whole committed look. It bakes the opacity into the ink, keeps the
 decorations, and uses the committed size, an automatic one included (`TOILE-UI-186` to `TOILE-UI-188`).
@@ -191,7 +221,9 @@ text, then the typed one. Past 256 edit steps a side becomes one run between its
 * `crates/ambre-toile/src/ui/edit.rs` -- the wrapper: which element, and the pinned style;
 * `ui/render.rs` -- the two helpers both sides share, and the painted body;
 * `ui/view.rs` -- the open, the close, the caret blink and the local echo;
-* `logic/state/elements.rs` -- the whole-body write, merged from its base into the text, and its
+* `ui/edit_body.rs` -- the looks of the body under edit;
+* `ui/walk/body.rs` -- the body as both passes draw it: the spans, the drop and the markers;
+* `logic/state/bodies.rs` -- the whole-body write, merged from its base into the text, and its
   two refusals.
 
 ---
@@ -207,6 +239,10 @@ text, then the typed one. Past 256 edit steps a side becomes one run between its
 | a printable character, one text-bearing element selected, no editor | opens the editor and replaces the body (`TOILE-UI-060`, `TOILE-UI-202`) |
 | the same character, with nothing or several things selected | stays a shortcut (`TOILE-UI-205`) |
 | the space bar, in the same situation | pans instead: space is excluded from entry (`features/ambre-spec-toile-viewport.md`) |
+| `Ctrl+B`, `Ctrl+I`, `Ctrl+U` with an editor open | switch the look of the letters selected, or of the next one typed (`TOILE-UI-065`) |
+| `- `, `* ` or `1. ` typed at the start of a plain paragraph | makes it an item of a list (`TOILE-UI-507`) |
+| `Tab` and `Shift+Tab` in an item | move it one level in or out. Outside a list the key is the page's (`TOILE-UI-507`) |
+| `Enter` in an empty item, `Backspace` at the start of an item | takes the item one level out (`TOILE-UI-507`) |
 | `Escape` | commits and closes; the element stays selected (`TOILE-UI-062`, `TOILE-UI-206`) |
 | a click outside the element | commits and closes the same way |
 | a peer deletes the element under edit | closes with no write, and a warning notice says the edit was not saved (`TOILE-UI-387`) |
@@ -239,6 +275,7 @@ means one thing across the suite (`features/ambre-spec-trame-cell-editing.md`).
 | A note's ink is fixed, not its fill | using the fill for the text | the fill is the card, so drawing the body in it makes every note blank |
 | Placing an element opens its editor | leaving the tool armed | a user who placed a note is about to type in it, and with the tool still armed their first keystroke places a second note |
 | An unchanged body is not a write | committing unconditionally | leaving an editor is not an edit, and the write broadcasts a change and consumes an undo item for nothing |
+| A look is a mark on the letters | a list of runs in the style register | two peers who format one text at once would race for the whole list, and a letter typed beside a run would move it |
 | A click on an element that is already selected edits it | the double-click as the only entry | the second click on a note is always meant for its body, so requiring a double-click there costs a gesture for nothing, and a drag still moves it |
 
 ---
@@ -250,9 +287,8 @@ means one thing across the suite (`features/ambre-spec-trame-cell-editing.md`).
   never on screen, so nothing leaves it (`TOILE-UI-382` holds), and it appears with that viewport.
 * **A long clash duplicates text.** Past 256 edit steps, each side is one run. Two such runs that
   overlap keep both, with the base text they share written twice. A person must then delete one copy.
-* **Formatting applies to the element, not to a range** (`TOILE-UI-065`). Bold, italic, the family and
-  the size live in the element's style register, so a word cannot be emphasized inside a sentence.
-  The controls in the panel and the floating bar look like text controls and act on the whole element
+* **The controls of the panel and the bar still act on the whole element.** A range takes a look from
+  the keyboard alone, and no control sets an alignment, a place or a list
   (`features/ambre-spec-toile-styles.md`).
 * **A body has no wrap width of its own.** The editor wraps to the element's width, so narrowing a note
   reflows its body and nothing bounds the result: text can overflow the card.
