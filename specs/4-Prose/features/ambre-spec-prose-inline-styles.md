@@ -46,7 +46,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-370` | `OBS` | An empty paragraph with a first-line indent MUST stand as high as it does without the indent. | this spec section 3 | `ambre_prose::logic::layout::run::tests::an_empty_paragraph_with_a_first_line_indent_keeps_its_line` | none | verified |
 | `PROSE-FEAT-371` | `OBS` | A justified line MUST keep a word that stands past its end when a quarter of the width of its spaces takes the overflow back and the overflow is at most a third of the word plus a twelfth of the size of its text; a piece of a word that follows a hyphen MUST stand past by a third of itself at most. Each span of the line MUST count once, whatever its colour. The last line of the paragraph, and a line that ends in a line break, MUST show its spaces whole. A line aligned otherwise MUST set its spaces as they are. | this spec section 3 | `ambre_prose::logic::layout::measure::tests::a_justified_line_tightens_its_spaces_to_hold_a_word_as_word_does`; `::the_last_line_of_a_justified_paragraph_keeps_its_spaces_whole`; `::a_coloured_span_leaves_a_justified_line_where_it_breaks`; `::a_piece_after_a_hyphen_stands_past_the_end_by_a_third_of_itself_at_most` | none | verified |
 | `PROSE-FEAT-372` | `OBS` | A run MUST be set with no pair of its letters kerned, as Word sets a run that asks for no kerning, its default. | this spec section 3 | `ambre_prose::logic::layout::measure::tests::a_kerned_pair_is_set_at_the_sum_of_its_advances` | none | verified |
-| `PROSE-FEAT-478` | `CONC` | A source that a peer deletes after the take MUST still give its format, and a style deleted since MUST be named by no target. | this spec section 3, the copy of a format | `ambre_prose::logic::format_copy::tests::a_source_a_peer_deletes_still_gives_its_format` -- two peers, the same marks on both; `ambre_prose::logic::format_copy::tests::a_style_deleted_after_the_take_is_not_named` | none | verified |
+| `PROSE-FEAT-466` | `CONC` | A source that a peer deletes after the take MUST still give its format, and a style deleted since MUST be named by no target. | this spec section 3, the copy of a format | `ambre_prose::logic::format_copy::tests::a_source_a_peer_deletes_still_gives_its_format` -- two peers, the same marks on both; `ambre_prose::logic::format_copy::tests::a_style_deleted_after_the_take_is_not_named` | none | verified |
 
 ### 1.2 Apply a mark to a range
 
@@ -86,13 +86,13 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-473` | `POST` | Laying a format MUST write the marks, the size, the font, the colour and the highlight the source shows over the selection, take off each one it lacks, and be one undo item. | this spec section 3, the copy of a format; `PROSE-UI-192` | `ambre_prose::logic::format_copy::tests::a_lay_writes_the_look_of_the_source_and_is_one_undo_item`; `ambre_prose::logic::format_copy::tests::a_format_is_laid_as_often_as_asked`; `ambre_prose::logic::format_copy::tests::the_panel_reads_the_format_a_lay_wrote` | none | verified |
-| `PROSE-FEAT-474` | `POST` | Taking a format MUST read the first character of the selection, or the text a caret would extend, and write nothing. | this spec section 3, the copy of a format | `ambre_prose::logic::format_copy::tests::a_mixed_source_gives_its_first_character_and_a_caret_the_text_before_it`; `ambre_prose::logic::format_copy::tests::a_lay_writes_the_look_of_the_source_and_is_one_undo_item` -- the take exports no delta | none | verified |
-| `PROSE-FEAT-475` | `POST` | A source that covers a whole paragraph MUST also give its kind, its named style, its settings and its tab stops to each paragraph the target touches; a source that covers part of one MUST give none of them. | this spec section 3, the copy of a format; `PROSE-UI-189`; `PROSE-UI-398` | `ambre_prose::logic::format_copy::tests::a_whole_paragraph_gives_its_kind_its_style_and_its_settings`; `ambre_prose::logic::format_copy::tests::part_of_a_heading_gives_its_look_and_no_paragraph_kind` | none | verified |
-| `PROSE-FEAT-476` | `FRAME` | Laying a format MUST NOT change the text, a link or a comment of the source or of the target. | this spec section 3, the copy of a format; `PROSE-FEAT-182` | `ambre_prose::logic::format_copy::tests::no_link_no_comment_and_no_text_travels` | none | verified |
-| `PROSE-FEAT-477` | `FRAME` | Laying a format MUST NOT change a code block, and MUST write over the text of a table cell as over any text. | this spec section 3, the copy of a format | `ambre_prose::logic::format_copy::tests::a_code_block_takes_no_format_and_gives_the_code_mark`; `ambre_prose::logic::format_copy::tests::the_text_of_a_cell_takes_the_format` | none | verified |
-| `PROSE-FEAT-479` | `PRE` | A lay whose paragraph kind the tree cannot hold at one target MUST be refused whole. | `PROSE-095`; `PROSE-UI-264` | `ambre_prose::logic::format_copy::tests::a_kind_one_target_cannot_hold_refuses_the_whole_lay` | none | verified |
-| `PROSE-FEAT-480` | `PRE` | A lay MUST be refused while suggesting, and to a viewer; a take MUST pass. | `PROSE-FEAT-301`; `ambre-spec-architecture.md section 2` | `ambre_prose::logic::format_copy::tests::a_lay_is_refused_while_suggesting` -- the refusal, and the class the role gate reads for each step | none | verified |
+| `PROSE-FEAT-461` | `POST` | Laying a format MUST write the marks, the size, the font, the colour and the highlight the source shows over the selection, take off each one it lacks, and be one undo item. | this spec section 3, the copy of a format; `PROSE-UI-192` | `ambre_prose::logic::format_copy::tests::a_lay_writes_the_look_of_the_source_and_is_one_undo_item`; `ambre_prose::logic::format_copy::tests::a_format_is_laid_as_often_as_asked`; `ambre_prose::logic::format_copy::tests::the_panel_reads_the_format_a_lay_wrote` | none | verified |
+| `PROSE-FEAT-462` | `POST` | Taking a format MUST read the first character of the selection, or the text a caret would extend, and write nothing. | this spec section 3, the copy of a format | `ambre_prose::logic::format_copy::tests::a_mixed_source_gives_its_first_character_and_a_caret_the_text_before_it`; `ambre_prose::logic::format_copy::tests::a_lay_writes_the_look_of_the_source_and_is_one_undo_item` -- the take exports no delta | none | verified |
+| `PROSE-FEAT-463` | `POST` | A source that covers a whole paragraph MUST also give its kind, its named style, its settings and its tab stops to each paragraph the target touches; a source that covers part of one MUST give none of them. | this spec section 3, the copy of a format; `PROSE-UI-189`; `PROSE-UI-398` | `ambre_prose::logic::format_copy::tests::a_whole_paragraph_gives_its_kind_its_style_and_its_settings`; `ambre_prose::logic::format_copy::tests::part_of_a_heading_gives_its_look_and_no_paragraph_kind` | none | verified |
+| `PROSE-FEAT-464` | `FRAME` | Laying a format MUST NOT change the text, a link or a comment of the source or of the target. | this spec section 3, the copy of a format; `PROSE-FEAT-182` | `ambre_prose::logic::format_copy::tests::no_link_no_comment_and_no_text_travels` | none | verified |
+| `PROSE-FEAT-465` | `FRAME` | Laying a format MUST NOT change a code block, and MUST write over the text of a table cell as over any text. | this spec section 3, the copy of a format | `ambre_prose::logic::format_copy::tests::a_code_block_takes_no_format_and_gives_the_code_mark`; `ambre_prose::logic::format_copy::tests::the_text_of_a_cell_takes_the_format` | none | verified |
+| `PROSE-FEAT-467` | `PRE` | A lay whose paragraph kind the tree cannot hold at one target MUST be refused whole. | `PROSE-095`; `PROSE-UI-264` | `ambre_prose::logic::format_copy::tests::a_kind_one_target_cannot_hold_refuses_the_whole_lay` | none | verified |
+| `PROSE-FEAT-468` | `PRE` | A lay MUST be refused while suggesting, and to a viewer; a take MUST pass. | `PROSE-FEAT-301`; `ambre-spec-architecture.md section 2` | `ambre_prose::logic::format_copy::tests::a_lay_is_refused_while_suggesting` -- the refusal, and the class the role gate reads for each step | none | verified |
 
 * **Budget.** the resolution of the effective style for a block, a row of
   `ambre-spec-budgets.md section 1`. It runs once per block per layout, so it is on the
@@ -240,7 +240,7 @@ paragraph at once (`PROSE-FEAT-176`).
 | `RemoveMark { block_id, range, key }` | one key, over a range (`PROSE-FEAT-180`) |
 | `ClearInlineMarks { block_id, range }` | nothing but the range (`PROSE-FEAT-024`) |
 | `SetParagraphStyle { block_id, style }` | the whole set, diffed by the handler (`PROSE-FEAT-025`) |
-| `CopyFormat { anchor, focus, step }` | the selection a format is taken from, or laid on (`PROSE-FEAT-473`) |
+| `CopyFormat { anchor, focus, step }` | the selection a format is taken from, or laid on (`PROSE-FEAT-461`) |
 
 **Validating a value.** The value travels as a string, and each key has its own grammar. The
 grammar is checked before the document is touched. A malformed value is refused whole and reported,
@@ -275,11 +275,11 @@ carries an identity or a binding that a formatting reset must not destroy (`PROS
 Removing one of them is its own command.
 
 **The copy of a format.** One command carries two steps: a take, then a lay. The take reads values
-on the Logic thread, never a place in the document (`PROSE-FEAT-478`). They stay in the session,
+on the Logic thread, never a place in the document (`PROSE-FEAT-466`). They stay in the session,
 and no peer sees them.
 
 The take reads the look: what the character shows, not only the marks it carries. Part of a
-heading therefore gives its size, its font and its weight to body text (`PROSE-FEAT-475`). The lay
+heading therefore gives its size, its font and its weight to body text (`PROSE-FEAT-463`). The lay
 writes only what the target does not already show. So the text of a heading copied whole follows a
 later edit of its style. A mark turns a value on, and none turns off an italic, an underline or a
 bold that the style of the target gives.
@@ -307,7 +307,7 @@ travels, since it is no formatting key of the registry.
 | the colour and size controls | applies the mark whose value the control produced, refused if malformed |
 | the paragraph controls: alignment, spacing, line height | writes the properties that changed |
 | the ruler handles | writes the three indents, on release (`features/ambre-spec-prose-ruler.md`) |
-| copying a format, then a second selection | writes the format of the first text over the second (`PROSE-FEAT-473`) |
+| copying a format, then a second selection | writes the format of the first text over the second (`PROSE-FEAT-461`) |
 | clearing formatting | strips presentation, keeps annotations |
 | typing at a span boundary | continues the span, or does not, per the registry |
 

@@ -576,7 +576,7 @@ pub enum ProseCommand {
         style: StyleId,
         edit: super::StyleEdit,
     },
-    /// Take the format of a selection, or lay it on one (`PROSE-FEAT-473`).
+    /// Take the format of a selection, or lay it on one (`PROSE-FEAT-461`).
     CopyFormat {
         anchor: (BlockId, Pos<DocChar>),
         focus: (BlockId, Pos<DocChar>),
