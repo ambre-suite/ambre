@@ -23,24 +23,14 @@ use crate::logic::document::SheetIndex;
 use ambre_core::index::Pos;
 use ambre_core::{Instant, SheetDateTime, TimeSpan};
 
-/// How [`FormulaEngine::apply_structural`] ended.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Carry {
-    /// The engine holds what a full reseed would.
-    Done,
-    /// A formula compiled again met a cycle, and only a reseed can say which
-    /// cell of it is refused.
-    CycleMet,
-}
-
 /// Whether the engine holds what a reseed would, once a group of writes is
 /// computed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Writes {
     /// The dirty cells say all that is left to compute.
     Followed,
-    /// Only a reseed can tell. A formula changed while one is refused for a
-    /// cycle, or a write reached a cell the engine must not hold.
+    /// Only a reseed can tell: a write reached a cell the engine must not
+    /// hold.
     NeedReseed,
 }
 
@@ -112,15 +102,7 @@ impl FormulaEngine {
         }
         let downstream = self.deps.collect_dirty(cell, indices);
         self.dirty.extend(downstream);
-        // A refused formula keeps no edge, so no walk finds it when the write
-        // opens its loop. Which formula of a loop is refused is the feed
-        // order's to say, too. A value over a value moves no edge.
-        let moves_edges = raw.is_formula() || self.bytecode.holds_formula(cell);
-        let refused = self.bytecode.has_cyclic();
         self.take_text(cell, raw, indices, ctx);
-        if moves_edges && (refused || self.bytecode.has_cyclic()) {
-            self.writes = Writes::NeedReseed;
-        }
     }
 
     /// Note a write the engine cannot follow, so the caller reseeds.
@@ -176,7 +158,7 @@ impl FormulaEngine {
                 None => cache.remove(&cell),
             };
         } else if let Some(err @ CellValue::Error(_)) = rejected {
-            // A rejected formula (cycle, parse error) has no bytecode, so the VM
+            // A formula that does not parse has no bytecode, so the VM
             // pass will not overwrite the cache. Publish the error here, else the
             // cell keeps displaying the result of its previous text.
             self.formula_cache.borrow_mut().insert(cell, err);
@@ -250,18 +232,14 @@ impl FormulaEngine {
     /// formulas [`structural_reach`](Self::structural_reach) named, each with
     /// its text after the edit. Each removed cell is cleared, each formula of
     /// `reread` compiles again from its text, and the dirty cells recompute.
-    ///
-    /// Returns [`Carry::CycleMet`] when a formula was refused for a cycle. A
-    /// full reseed then decides which cell of the cycle is refused, by its
-    /// feed order, and the caller runs one.
     pub fn apply_structural(
         &mut self,
         removed: &HashSet<CellId>,
         reread: &[(CellId, CellText<StoredForm>)],
         indices: &HashMap<Pos<EngineSheet>, SheetIndex>,
         ctx: &dyn FormulaCtx,
-    ) -> Carry {
-        self.apply_remote(removed, reread, &[], Removal::Park, indices, ctx)
+    ) {
+        self.apply_remote(removed, reread, &[], Removal::Park, indices, ctx);
     }
 
     /// Carry the engine across a remote batch, without a reseed
@@ -274,9 +252,6 @@ impl FormulaEngine {
     /// a local write does, so a text it already compiled from costs nothing
     /// (`TRAME-212`). `removal` says whether the formulas of `removed` stay
     /// parked for an undo (`TRAME-300`).
-    ///
-    /// Returns [`Carry::CycleMet`] when a formula was refused for a cycle, as
-    /// [`apply_structural`](Self::apply_structural) does.
     pub fn apply_remote(
         &mut self,
         removed: &HashSet<CellId>,
@@ -285,7 +260,7 @@ impl FormulaEngine {
         removal: Removal,
         indices: &HashMap<Pos<EngineSheet>, SheetIndex>,
         ctx: &dyn FormulaCtx,
-    ) -> Carry {
+    ) {
         self.clear_cells(removed, removal, indices, ctx);
         for (cell, _) in reread {
             self.bytecode.forget_source(*cell);
@@ -305,17 +280,12 @@ impl FormulaEngine {
         }
         let downstream = self.deps.collect_dirty_from(&taken, indices);
         self.dirty.extend(downstream);
-        if self.bytecode.has_cyclic() {
-            self.dirty.clear();
-            return Carry::CycleMet;
-        }
         // A removed cell kept its node while a formula still read it. Each of
         // those formulas compiled again above and reads it no more.
         for &cell in removed {
             self.deps.drop_if_isolated(cell);
         }
         self.compute_dirty_closure(indices);
-        Carry::Done
     }
 
     /// Clear each cell of `removed` the engine knows, as an empty write to
@@ -369,20 +339,13 @@ impl FormulaEngine {
             || self.deps.cell_to_node.contains_key(&cell)
     }
 
-    /// Whether a formula is refused for a static cycle. The graph keeps no
-    /// edge of such a formula, so only a full reseed can say whether a later
-    /// edit frees it.
-    pub fn has_cyclic(&self) -> bool {
-        self.bytecode.has_cyclic()
-    }
-
     /// Recompute the `dirty` set in topological order of the graph that the
     /// dirty cells induce, never walking the rest of the graph.
     ///
     /// The evaluation pass reads each cell it needs on demand and keeps what
-    /// it computed, so the order changes no value of an acyclic graph. The
-    /// order is still topological, so a cell reads each dependency computed
-    /// once.
+    /// it computed, so the order changes no value. It is still topological, so
+    /// a cell reads each dependency computed once. No such order reaches a
+    /// loop: its cells, and those past it, are evaluated last.
     fn compute_dirty_closure(&mut self, indices: &HashMap<Pos<EngineSheet>, SheetIndex>) {
         let dag = &self.deps.cell_dag;
         let mut nodes: Vec<petgraph::graph::NodeIndex> = self
@@ -427,6 +390,14 @@ impl FormulaEngine {
                             ready.push(next);
                         }
                     }
+                }
+            }
+            for node in nodes {
+                let cell = dag[node];
+                if waiting.get(&node).is_some_and(|left| *left > 0)
+                    && self.bytecode.get(&cell).is_some()
+                {
+                    results.push((cell, ctx.eval_cell(cell)));
                 }
             }
         }
@@ -496,6 +467,12 @@ impl FormulaEngine {
                 let value = ctx.eval_cell(cell);
                 results.push((cell, value));
             }
+            // No topological order reaches a loop, nor what lies past it.
+            for &cell in &self.dirty {
+                if self.bytecode.get(&cell).is_some() {
+                    results.push((cell, ctx.eval_cell(cell)));
+                }
+            }
         }
 
         let mut cache = self.formula_cache.borrow_mut();
@@ -506,8 +483,8 @@ impl FormulaEngine {
             }
         }
 
-        // Whatever the topological walk did not visit has no node in `cell_dag`:
-        // a plain literal nobody references. Its cached value was published by
+        // Whatever is left has no node in `cell_dag` and no formula: a plain
+        // literal nobody references. Its cached value was published by
         // `on_cell_changed` and needs no recomputation, so just drop it from the
         // dirty set. (Re-reading and re-inserting it, as this loop once did, was
         // a no-op that read like a fixup.)

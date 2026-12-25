@@ -335,14 +335,10 @@ impl TrameState {
             engine_sheet_by_id: &self.engine_sheet_by_id,
             named: &self.named,
         };
-        let carried = self
-            .engine
+        self.engine
             .apply_structural(&HashSet::default(), &reread, &indices, &ctx);
         if let Some(index) = indices.remove(&ACTIVE_SHEET) {
             self.index = index;
-        }
-        if carried == crate::logic::formula::engine::Carry::CycleMet {
-            self.reseed_engine();
         }
     }
 

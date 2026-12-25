@@ -80,9 +80,8 @@ impl TrameState {
             }
             let masked = self.masked_cells_for(&sheet_id, index);
             // Feed the cells in stable key order. The map iterates in hash order,
-            // and the feed order decides which cell of a cycle gets rejected. A
-            // document where `A1=B1` and `B1=A1` met through a CRDT merge would
-            // otherwise flag a different culprit on each reseed.
+            // and a reseed that repeats its steps is one a person can debug. No
+            // value rests on this order (`TRAME-281`).
             // Each key reads on the cell of its elements, and of two keys on
             // one cell the visible elements' wins (`TRAME-279`).
             let placed = cells

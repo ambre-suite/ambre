@@ -9,8 +9,19 @@ impl SyncState {
     /// (see [`pending_pre_session_updates`](Self::pending_pre_session_updates)).
     /// Drains only the entries for `document_id`, preserving their order.
     pub(crate) fn flush_pre_session_updates(&mut self, document_id: Id<Document>) {
-        if self.signing_key.is_none() || self.pending_pre_session_updates.is_empty() {
+        if self.signing_key.is_none() {
             return;
+        }
+        // What an earlier session of the document held for its creation is
+        // older than any edit queued here (`SYNC-380`).
+        let held = self
+            .documents
+            .get_mut(&document_id)
+            .filter(|doc| doc.existence == crate::Existence::OnRelay)
+            .map(|doc| std::mem::take(&mut doc.pending_updates))
+            .unwrap_or_default();
+        for body in held {
+            self.send_body(document_id, body);
         }
         let (drained, kept) = std::mem::take(&mut self.pending_pre_session_updates)
             .into_iter()
@@ -48,6 +59,20 @@ impl SyncState {
             crate::log::info!(
                 "[Sync] SendUpdate before session ready, buffering doc={document_id}"
             );
+            self.pending_pre_session_updates
+                .push((document_id, payload, summary));
+            return;
+        }
+        // The relay has not answered the open yet, or its replay is still on
+        // the way with an earlier edit queued. The edit waits its turn
+        // (`SYNC-379`): dropped, it would leave each later one unreadable.
+        if self.opening.contains_key(&document_id)
+            || self
+                .pending_pre_session_updates
+                .iter()
+                .any(|(doc, ..)| *doc == document_id)
+        {
+            crate::log::debug!("[Sync] SendUpdate before the open landed, held doc={document_id}");
             self.pending_pre_session_updates
                 .push((document_id, payload, summary));
             return;
