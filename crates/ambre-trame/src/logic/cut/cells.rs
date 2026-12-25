@@ -250,7 +250,7 @@ impl TrameState {
 
     /// Write the cells of the block at the target and clear the source.
     ///
-    /// A moved formula keeps what it reads (`TRAME-383`). A blank of the
+    /// A moved formula keeps what it reads (`TRAME-391`). A blank of the
     /// block empties its target: a reference that follows it would otherwise
     /// read the value that stood there. A cell with a text brings its style,
     /// as a paste does, and the source keeps its own.

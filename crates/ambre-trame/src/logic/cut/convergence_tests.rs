@@ -1,5 +1,5 @@
 //! Moves of a block on three peers, and the undo of each move
-//! (`TRAME-383`, `TRAME-385`, `TRAME-390`).
+//! (`TRAME-391`, `TRAME-385`, `TRAME-390`).
 
 use std::collections::BTreeMap;
 

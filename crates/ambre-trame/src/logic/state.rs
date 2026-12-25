@@ -215,7 +215,7 @@ pub struct TrameState {
     pub(super) live: HashSet<ambre_core::id::Id<ambre_core::id::User>>,
     /// Whether a session joined that has not heard from this one yet.
     pub(super) owe_greeting: sweep::Greeting,
-    /// The block of the last cut, until its paste moves it (`TRAME-383`).
+    /// The block of the last cut, until its paste moves it (`TRAME-391`).
     pub(super) cut: Option<cut::HeldCut>,
     /// The open edit session's cell, held by identity so a peer's structural
     /// change cannot move its commit (`TRAME-UI-160`). `None` with no session.

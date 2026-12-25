@@ -1,4 +1,4 @@
-//! The references a moved block carries along (`TRAME-383`).
+//! The references a moved block carries along (`TRAME-391`).
 //!
 //! A cut and its paste move a block of cells. [`relocate`] rewrites one
 //! formula for that move, wherever the formula sits:

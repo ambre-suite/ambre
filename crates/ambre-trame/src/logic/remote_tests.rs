@@ -109,7 +109,7 @@ enum Edit {
         reference: &'static str,
     },
     /// Cut a block and paste it, on the same sheet or on the second one
-    /// (`TRAME-383`).
+    /// (`TRAME-391`).
     Cut {
         from: CellRect,
         to: CellPos,

@@ -87,7 +87,7 @@ pub(super) enum Step {
         row: u32,
         col: u32,
     },
-    /// Cut a block and paste it: a move with its references (`TRAME-383`).
+    /// Cut a block and paste it: a move with its references (`TRAME-391`).
     Cut {
         from: CellRect,
         to: CellPos,

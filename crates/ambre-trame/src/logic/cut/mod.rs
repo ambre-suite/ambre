@@ -1,4 +1,4 @@
-//! The cut and its paste: one command that moves a block (`TRAME-383`).
+//! The cut and its paste: one command that moves a block (`TRAME-391`).
 //!
 //! `CutRange` answers as a copy does and remembers the block by its lines
 //! ([`HeldCut`]). `PasteCut` moves it. In one commit it writes the cells at

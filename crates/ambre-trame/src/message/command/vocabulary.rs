@@ -349,7 +349,7 @@ pub enum TrameCommand {
     /// Answer the tracked selection as [`CopyRange`](TrameCommand::CopyRange)
     /// does, and remember it as the block the next
     /// [`PasteCut`](TrameCommand::PasteCut) of this ticket moves
-    /// (`TRAME-383`). The document does not change until that paste.
+    /// (`TRAME-391`). The document does not change until that paste.
     CutRange(ambre_bus::CopyTicket),
     /// Apply a shared filter to the active cell's column (`trame-shared-filter`).
     /// The parameterless-geometry sibling of [`ApplyFilter`]: the Logic thread
@@ -383,7 +383,7 @@ pub enum TrameCommand {
     },
 
     /// Move the block of the cut `ticket` with its top-left on `target`
-    /// (`TRAME-383`). The references of the workbook follow, and the whole move
+    /// (`TRAME-391`). The references of the workbook follow, and the whole move
     /// is one undo item. `payload` is the copy the cut answered with. It is
     /// pasted as a copy when the block is no longer there to move
     /// (`TRAME-386`).

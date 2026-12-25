@@ -370,7 +370,7 @@ async fn a_copied_range_pastes_with_its_formula_shifted() {
     wait_totals(&page, 0, 2, "Sum 63").await;
 }
 
-/// `TRAME-383`, `TRAME-385`: a value cut with `Ctrl+X` and pasted with
+/// `TRAME-391`, `TRAME-385`: a value cut with `Ctrl+X` and pasted with
 /// `Ctrl+V` moves. The formula that read it follows, and one `Ctrl+Z` puts
 /// both back.
 #[tokio::test(flavor = "multi_thread")]

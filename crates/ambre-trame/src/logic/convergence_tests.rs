@@ -130,7 +130,7 @@ enum Op {
         rows: u32,
         cols: u32,
     },
-    /// Cut a block and paste it: a move with its references (`TRAME-383`).
+    /// Cut a block and paste it: a move with its references (`TRAME-391`).
     /// Two peers that cut one block to two places race for its readers.
     Cut {
         from: crate::CellRect,

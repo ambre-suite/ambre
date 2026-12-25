@@ -86,7 +86,7 @@ impl<L: Line> HeldLines<L> {
 
 impl TrameState {
     /// Answer a cut as a copy, and remember its block for the paste
-    /// (`TRAME-383`). A cut of several blocks is not one block to move: its
+    /// (`TRAME-391`). A cut of several blocks is not one block to move: its
     /// paste is a copy.
     pub(in crate::logic) fn cut_range(&mut self, ticket: CopyTicket) -> TrameOutcome {
         self.cut = self.hold_cut(ticket);

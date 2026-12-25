@@ -136,7 +136,7 @@ impl TrameView {
                 postcard::from_bytes::<crate::message::ClipboardPayload>(bytes.as_bytes()).ok()
             });
         // The cut moves its block while the clipboard still holds it. A copy
-        // taken elsewhere since pastes as a copy (`TRAME-UI-278`).
+        // taken elsewhere since pastes as a copy (`TRAME-UI-279`).
         let cut = self
             .cut_pending
             .filter(|_| from == PasteSource::Own && blob.form != ambre_core::PasteForm::Plain);
@@ -148,7 +148,7 @@ impl TrameView {
 
     /// Paste a typed Ambre payload at the active cell (`trame-clipboard`). The
     /// Logic thread reindexes relative formulas and applies styles. With
-    /// `cut`, one command moves the block of that cut (`TRAME-UI-278`): the
+    /// `cut`, one command moves the block of that cut (`TRAME-UI-279`): the
     /// source empties in the Logic thread, never from here.
     pub fn grid_paste_payload(
         &mut self,

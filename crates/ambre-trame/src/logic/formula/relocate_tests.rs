@@ -56,7 +56,7 @@ impl Book {
     }
 }
 
-/// `TRAME-383`: a reference wholly in the block follows it, whatever its
+/// `TRAME-391`: a reference wholly in the block follows it, whatever its
 /// anchors. One outside stays, and so does one that only touches the block.
 #[test]
 fn a_reference_into_the_block_follows_it() {
@@ -143,7 +143,7 @@ fn a_range_the_paste_covers_an_end_of_shrinks() {
     assert_eq!(book.read_after("SUM(A1:B5)", cut, at(3, 0)), "SUM(A1:B5)");
 }
 
-/// `TRAME-383`: across two sheets, a reference takes the sheet it now reads,
+/// `TRAME-391`: across two sheets, a reference takes the sheet it now reads,
 /// and drops a qualifier it no longer needs.
 #[test]
 fn a_reference_crosses_to_the_sheet_the_block_lands_on() {

@@ -137,7 +137,7 @@ fn assert_reopens_alike(st: &mut TrameState, rows: u32, cols: u32) {
     }
 }
 
-/// `TRAME-383`, `TRAME-384`: the moved formula reads the cells it read, and
+/// `TRAME-391`, `TRAME-384`: the moved formula reads the cells it read, and
 /// the readers of the block follow it. One undo and one redo each take the
 /// whole move (`TRAME-385`).
 #[test]
@@ -489,7 +489,7 @@ fn a_comment_thread_follows_its_cell() {
     assert_eq!(place(&st), Some(at(3, 3)));
 }
 
-/// `TRAME-383`: a formula of a deleted row the document still holds follows
+/// `TRAME-391`: a formula of a deleted row the document still holds follows
 /// the block too, so the undo of the delete reads the moved cell.
 #[test]
 fn a_formula_of_a_hidden_row_follows_the_block() {
