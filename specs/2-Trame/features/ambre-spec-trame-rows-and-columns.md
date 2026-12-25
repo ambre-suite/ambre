@@ -277,8 +277,8 @@ often the line it names is the same one. Both come back together when the peer u
 | `TRAME-007`, `TRAME-008` | both still hold: the freeze writes the `#REF!` the lookup already reads |
 
 The property tests of `TRAME-382` draw no merge and no formula that names another sheet. A write into a
-cell a merge covers, and a loop through another sheet once cleared, can read apart until the workbook is reopened.
-Neither concerns a removed line.
+cell a merge covers, and a loop through another sheet once cleared, can read apart until the workbook is
+reopened. Neither concerns a removed line.
 
 **Two pushes of one uid.** Each peer pushes its own element, so the merged list holds the uid twice.
 The element with the smallest element id is the line, and every other element of the uid is hidden
