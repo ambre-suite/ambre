@@ -327,6 +327,23 @@ async fn a_typed_marker_starts_a_list_and_one_undo_gives_it_back() {
     assert_eq!(text.trim(), "\\- milk", "{text}");
 }
 
+/// Creates a letter from the home screen, which gives it the language of the
+/// reader: an open by address never does. The view reads that language off a
+/// layout that follows the first one. The panel then shows the inches of a
+/// document in American English, so the wait reads them.
+async fn create_in_english(page: &Page) {
+    page.create_new("prose").await;
+    click_page(page).await;
+    page.browser
+        .wait_for(
+            "the inches of the panel",
+            "return [...document.querySelectorAll('.ambre-stepper-unit')] \
+               .some(u => u.textContent === 'in');",
+            STEP,
+        )
+        .await;
+}
+
 /// `PROSE-FEAT-463`, `PROSE-FEAT-466`: the quotes and the apostrophe of an
 /// English document turn curly as they are typed. One `Ctrl+Z` right after
 /// gives the straight one back, and the text goes on with it.
@@ -337,12 +354,13 @@ async fn a_typed_marker_starts_a_list_and_one_undo_gives_it_back() {
 )]
 async fn typed_quotes_turn_curly_and_one_undo_gives_the_key_back() {
     let page = Page::new_document("prose").await;
+    create_in_english(&page).await;
     write(&page, "Say \"don't\" ").await;
     wait_counted(&page, "12 characters").await;
     let text = export_markdown(&page).await;
     assert_eq!(text.trim(), "Say \u{201c}don\u{2019}t\u{201d}", "{text}");
 
-    let page = Page::new_document("prose").await;
+    create_in_english(&page).await;
     write(&page, "don'").await;
     chord(&page, &[CONTROL], "z").await;
     type_text(&page, "t go").await;

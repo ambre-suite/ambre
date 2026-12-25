@@ -156,3 +156,5 @@ still holds there, outside code. Otherwise it writes nothing, and the view takes
 * **A nested French quote after a space closes** the outer one.
 * **A French colon given back at the end of a paragraph** takes its space again at the next Enter.
 * **Backspace right after an added space** deletes the mark alone, and the space stays.
+* **A mark typed as a new document opens** can stay as typed. The view learns the language from the
+  layout that follows the first one, a few tenths of a second later.
