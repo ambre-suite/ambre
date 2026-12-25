@@ -53,7 +53,7 @@ async fn listed(page: &Page, count: usize) {
 }
 
 /// Types `text` in the open Prose document and waits for its count. A page
-/// opened in place may miss a click in its first instants, so this clicks
+/// opened in place may miss a click in its first instants. So this clicks
 /// until the field that takes the text holds the focus.
 async fn write(page: &Page, text: &str, figure: &str) {
     let (ox, oy) = page.canvas_origin().await;

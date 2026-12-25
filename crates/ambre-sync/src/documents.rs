@@ -26,7 +26,7 @@ impl SyncState {
     // -- Document CRUD (HTTP REST) ---------------------------------------------
 
     /// Lists the documents of `shelf`. The trash lists as the home does, so a
-    /// name there opens under the same checks (`SYNC-379`).
+    /// name there opens under the same checks (`SYNC-386`).
     pub(crate) fn handle_list_documents(&self, id: Seq<Request>, shelf: Shelf) {
         let event_tx = self.event_tx.clone();
 
@@ -309,7 +309,7 @@ impl SyncState {
         );
     }
 
-    /// Reads or changes the trash of the user (`SYNC-379`).
+    /// Reads or changes the trash of the user (`SYNC-386`).
     pub(crate) fn handle_trash(&self, id: Seq<Request>, act: ambre_bus::TrashAct) {
         use ambre_bus::TrashAct;
         let (method, route): (_, http::Url<http::RoutePath>) = match act {

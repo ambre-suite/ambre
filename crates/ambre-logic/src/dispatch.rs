@@ -1088,7 +1088,7 @@ impl LogicState {
                     return;
                 }
                 // An open meets the trash as a push does, so the page says
-                // the same thing (`SYNC-380`, `SYNC-381`).
+                // the same thing (`SYNC-387`, `SYNC-381`).
                 if let ambre_bus::OpenFailure::Refused { code: Some(code) } = &cause
                     && let Some(state) = residency::trash_state(*code)
                 {

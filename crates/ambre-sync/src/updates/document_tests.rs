@@ -1661,7 +1661,7 @@ fn an_erased_document_never_opens_local() {
     }
 }
 
-/// `SYNC-380`: the relay's word on the trash drops the session and reaches
+/// `SYNC-387`: the relay's word on the trash drops the session and reaches
 /// Logic, for a document held here and for one the home alone lists. The word
 /// of a restore reaches it too.
 #[test]
