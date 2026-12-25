@@ -26,6 +26,8 @@ use crate::{
 mod cell;
 /// The active cell, the selection and the cursor moves of the grid state.
 mod cursor;
+/// The cells carried along when a peer moves the lines.
+mod follow;
 /// The pixel and axis geometry, the hit tests, and the merge and fill-handle rects.
 mod geometry;
 /// What a pointer hits: a header, a resize band, a context-menu scope.
@@ -47,6 +49,7 @@ pub use crate::{
     COL_WIDTH, MAX_COL_WIDTH, MAX_ROW_HEIGHT, MIN_COL_WIDTH, MIN_ROW_HEIGHT, ROW_HEIGHT,
 };
 pub use cell::{CellData, CellEditor};
+pub(crate) use follow::LinesMoved;
 pub use hit::{CtxScope, HeaderHit, MenuLink, MenuScope, ResizePreview};
 pub use look::{
     FILL_HANDLE_SIZE, FILTER_BUTTON_SIZE, GridLook, HEADER_HEIGHT, HEADER_PAD_X, HEADER_WIDTH,

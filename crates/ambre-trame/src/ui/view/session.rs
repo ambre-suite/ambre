@@ -178,45 +178,134 @@ impl TrameView {
         }
     }
 
-    /// Close session `session` with no write, because a peer deleted its cell
-    /// (`TRAME-UI-176`). The chrome toasts the loss; this side drops the editor
-    /// and announces it. A no-op once the session closed.
-    pub(crate) fn drop_lost_edit(&mut self, session: ambre_bus::Token<crate::EditSession>) {
-        if self.editor.as_ref().is_none_or(|e| e.session != session) {
-            return;
-        }
-        self.editor = None;
-        self.pending_commit = None;
-        self.edit_dirty = true;
-        self.needs_full = true;
-        self.text_input.clear();
-        self.text_input.announce(ambre_commands::tr!(
-            "A collaborator deleted the cell you were editing. Nothing was written."
-        ));
-        self.show_formula_text(self.cell_seed(self.state.active_cell()));
-    }
-
-    /// Carry session `session` to `at`, where a peer moved its cell. The
-    /// editor and the active cell follow, so the cell on screen is the one the
-    /// commit reaches (`TRAME-UI-160`).
-    pub(crate) fn follow_moved_edit(
+    /// The cell session `session` writes to is gone (`TRAME-UI-176`). The
+    /// chrome toasts the loss. An open editor stays, with the text in it. A
+    /// text its commit had already sent comes back in `text`: the next frame
+    /// opens the editor on it again.
+    pub(crate) fn keep_lost_edit(
         &mut self,
         session: ambre_bus::Token<crate::EditSession>,
-        at: CellPos,
+        text: Option<String>,
     ) {
-        if !self.editor.as_mut().is_some_and(|e| e.follow(session, at)) {
+        if let Some(text) = text {
+            self.lost_edits.push((session, text));
+        } else if self.editor.as_ref().is_none_or(|e| e.session != session) {
             return;
+        } else {
+            self.gone_session = Some(session);
         }
         self.edit_dirty = true;
+        self.announce_lost_edit();
+    }
+
+    /// Close the editor to write its text. An editor whose cell is gone has
+    /// nowhere to write, so it stays open with its text (`TRAME-UI-176`). With
+    /// no text in it, it closes as an `Escape` does.
+    fn take_editor(&mut self) -> Option<CellEditor> {
+        let gone = self.gone_session;
+        if self.editor.as_ref().is_none_or(|e| Some(e.session) != gone) {
+            return self.editor.take();
+        }
+        if self.editor.as_ref().is_some_and(|e| e.text().is_empty()) {
+            self.cancel_edit();
+        } else {
+            self.edit_dirty = true;
+            self.announce_lost_edit();
+        }
+        None
+    }
+
+    /// Say that the text of the editor has no cell.
+    fn announce_lost_edit(&self) {
+        self.text_input.announce(ambre_commands::tr!(
+            "A collaborator deleted the cell you were editing. Your text is still in the editor: copy it, or press Escape."
+        ));
+    }
+
+    /// Open the editor again on a text no cell took, once no other editor is
+    /// open. It keeps the token of its session, which holds no cell any more.
+    /// So Enter writes on no other cell, until the user copies the text and
+    /// presses Escape.
+    pub(crate) fn reopen_lost_edit(&mut self) {
+        if self.is_editing() || self.lost_edits.is_empty() {
+            return;
+        }
+        let (session, text) = self.lost_edits.remove(0);
+        let at = self.state.active_cell();
+        self.editor = Some(CellEditor::new(at, session, text.clone()));
+        self.gone_session = Some(session);
+        self.seed = None;
+        self.edit_dirty = true;
+        self.show_formula_text(text);
+    }
+
+    /// Carry the gestures under way along with the lines a peer moved. One whose
+    /// lines are gone or apart ends, and does nothing on its release. A cut
+    /// block then clears no cell at its paste.
+    fn follow_gestures(&mut self, moved: &crate::ui::grid::LinesMoved) {
+        if self.state.clipboard_anchor.is_none() {
+            self.cut_pending = None;
+        }
+        self.fill_drag = self
+            .fill_drag
+            .take()
+            .and_then(|(rect, block)| Some((moved.same_rect(rect)?, block)));
+        if self.fill_drag.is_none() {
+            self.state.fill_preview = None;
+        }
+        self.reorder_drag = self.reorder_drag.and_then(|line| moved.header(line));
+        if self.reorder_drag.is_none() {
+            self.state.reorder_preview = None;
+        }
+        self.resize_drag = self.resize_drag.and_then(|hit| moved.border(hit));
+        if self.resize_drag.is_none() {
+            self.state.resize_preview = None;
+        }
+        self.pending_column_fit = self
+            .pending_column_fit
+            .take()
+            .and_then(|(col, cells)| Some((moved.cols.kept(col)?, cells)));
+    }
+
+    /// Carry what the view holds of the sheet along with the lines a peer
+    /// moved. Then tell the Logic thread that the view shows them
+    /// (`TRAME-UI-282`). A view that missed an event drops its cells.
+    pub(crate) fn follow_lines(&mut self, moved: &crate::ui::grid::LinesMoved) {
+        if self.layout.is_some_and(|shown| shown != moved.from) {
+            self.state.forget_cells();
+        } else {
+            let active = self.state.active_cell();
+            self.state.follow_lines(moved);
+            self.follow_gestures(moved);
+            if let Some(editor) = self.editor.as_mut() {
+                let here = editor.at == active;
+                editor.at = moved.near(editor.at);
+                let at = editor.at;
+                // The editor is drawn on the active cell.
+                if here && self.state.active_cell() != at {
+                    self.state.select(at);
+                }
+            }
+        }
+        self.layout = Some(moved.to);
         self.needs_full = true;
-        let mv = self.state.move_to(at, ambre_commands::SelectionMode::Move);
-        self.apply_cursor_move(mv);
+        self.viewport_changed = true;
+        self.edit_dirty = true;
+        let shows = TrameCommand::Shows {
+            layout: self.layout,
+        };
+        if self.send_command_lossless(shows).is_err()
+            || self.send_command_lossless(self.set_active_cmd()).is_err()
+        {
+            tracing::error!("Trame: the outbox is full, the shown lines were not confirmed");
+        }
+        self.park_input_on(self.state.active_cell());
     }
 
     /// Commit the current edit into the CRDT (via Logic) and update the local
     /// cache optimistically, then leave edit mode. No-op if not editing.
     pub(crate) fn commit_edit(&mut self) {
-        let Some(editor) = self.editor.take() else {
+        let Some(editor) = self.take_editor() else {
             return;
         };
         let text = editor.text();
@@ -269,7 +358,7 @@ impl TrameView {
     /// references as typed. There is no per-cell relative reindexing; that lives
     /// in the Logic thread's paste/fill path, not the UI.
     pub(crate) fn commit_edit_filled(&mut self) {
-        let Some(editor) = self.editor.take() else {
+        let Some(editor) = self.take_editor() else {
             return;
         };
         let text = editor.text();
@@ -399,6 +488,11 @@ impl TrameView {
                     ed.set_text(&self.formula.text);
                 }
                 self.commit_edit();
+                // An editor whose cell is gone keeps its text, in the bar too.
+                if self.is_editing() {
+                    self.text_input.focus();
+                    return;
+                }
                 match dir {
                     CommitDirection::Down => {
                         self.nav_move(
@@ -431,6 +525,10 @@ impl TrameView {
                     ed.set_text(&self.formula.text);
                 }
                 self.commit_edit_filled();
+                if self.is_editing() {
+                    self.text_input.focus();
+                    return;
+                }
                 self.text_input.focus();
                 self.show_formula_text(self.cell_seed(self.state.active_cell()));
             }
