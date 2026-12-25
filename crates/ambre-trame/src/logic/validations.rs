@@ -441,7 +441,9 @@ fn read_validation(
 
 /// The ISO date of the day of `serial`, as a rule names it in any language.
 fn iso(serial: Instant<SheetDateTime>) -> String {
-    let parts = crate::message::DateParts::of_day(serial.day());
+    let Some(parts) = crate::message::DateParts::at(serial) else {
+        return serial.get().to_string();
+    };
     format!(
         "{:04}-{:02}-{:02}",
         parts.year.get(),

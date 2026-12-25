@@ -1,5 +1,5 @@
 // ambre-trame/src/logic/tests/group27.rs
-// TrameState unit tests (group 25).
+// TrameState unit tests (group 27).
 //
 // What a cell too narrow for its value shows (`TRAME-UI-266` to
 // `TRAME-UI-269`). The render tests hold how each answer is drawn.
@@ -88,4 +88,51 @@ fn a_copy_of_a_marked_cell_gives_its_value() {
         payload.to_html(),
         "<table><tr><td>1234567.891</td></tr></table>"
     );
+}
+
+/// `TRAME-379`: a number the calendar holds no day for shows marks under a
+/// date, whatever the width, and the cell keeps its value.
+#[test]
+fn a_number_past_the_calendar_shows_marks_under_a_date() {
+    let formats = [
+        CellFormat::Date,
+        CellFormat::Custom("dd/mm/yyyy".to_owned()),
+    ];
+    for format in formats {
+        for text in ["1e300", "-1e300", "9e18", "2958466", "-693594"] {
+            let mut state = cell_in(text, format.clone());
+            let shown = read_display(&mut state, 0, 0).text;
+            assert!(
+                !shown.is_empty() && shown.chars().all(|c| c == '#'),
+                "{text} under {format:?} shows {shown:?}"
+            );
+            assert_eq!(read_raw(&mut state, 0, 0), text);
+        }
+        let mut state = cell_in("2958465", format.clone());
+        let last = read_display(&mut state, 0, 0).text;
+        assert!(last.contains("9999") && last.contains("31"), "{last:?}");
+    }
+}
+
+/// `TRAME-380`: a date function given a day, a month or a year the calendar
+/// does not hold answers `#NUM!`.
+#[test]
+fn a_date_function_past_the_calendar_answers_num() {
+    for formula in [
+        "=YEAR(10^300)",
+        "=MONTH(-(10^300))",
+        "=DAY(2958466)",
+        "=EDATE(10^300,1)",
+        "=EDATE(45000,10^300)",
+        "=EDATE(2958465,1)",
+        "=EOMONTH(45000,-(10^300))",
+        "=DATE(10^300,1,1)",
+        "=DATE(2024,10^300,1)",
+        "=DATE(2024,1,-(10^300))",
+    ] {
+        let mut state = cell_in(formula, CellFormat::General);
+        assert_eq!(read_cell(&mut state, 0, 0), "#NUM!", "{formula}");
+    }
+    let mut state = cell_in("=EDATE(DATE(2024,1,31),1)", CellFormat::General);
+    assert_eq!(read_cell(&mut state, 0, 0), "45351");
 }
