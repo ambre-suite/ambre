@@ -2,7 +2,7 @@ use super::*;
 
 use std::sync::Arc;
 
-use crate::account::{confirm_words, provider_return, set_up, submit, unique, wait_list};
+use crate::account::{confirm_words, provider_return, set_up, unique, wait_list};
 use crate::page::BOOT;
 use crate::relay::Relay;
 
@@ -54,7 +54,14 @@ async fn an_account_goes_once_its_shared_document_has_another_owner() {
             BOOT,
         )
         .await;
-    submit(&phone, json!([[".ambre-keys-passphrase", STRONG]])).await;
+    phone
+        .browser
+        .script(
+            "document.querySelector('.ambre-keys-passphrase').value = arguments[0]; \
+             document.querySelector('.ambre-signin-btn').click();",
+            json!([STRONG]),
+        )
+        .await;
     wait_list(&phone, &name).await;
 
     alice.browser.goto(&format!("{}/", alice.origin)).await;
@@ -114,7 +121,7 @@ async fn a_shared_space_is_handed_over_or_deleted_from_the_dialog() {
         .await;
     prompt(&alice, ".murmure-space", "murmure-new-channel", "notes").await;
     crate::murmure::tests::open(&alice, "notes").await;
-    crate::murmure::tests::invite_into_space(&alice, &bob_name).await;
+    crate::murmure::tests::invite_known_into_space(&alice, &bob_name).await;
 
     alice.browser.goto(&format!("{}/", alice.origin)).await;
     open_deletion(&alice).await;
