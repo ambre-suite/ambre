@@ -203,6 +203,8 @@ pub struct TextBody {
     pub inset: PrintLength<Pt>,
 }
 
+// The readers alone name a slide.
+#[cfg(feature = "codec")]
 impl TextBody {
     /// The letters of the first line drawn, which name a slide.
     pub(crate) fn first_line(&self) -> Option<String> {
