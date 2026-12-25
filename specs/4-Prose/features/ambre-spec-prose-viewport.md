@@ -121,6 +121,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-554` | `INV` | While the headings list is open, the row of the heading in view MUST stay in sight. | this spec section 2, the headings list on screen | `ambre_app::shell::prose_headings::a_long_list_keeps_the_heading_in_view_in_sight` -- wasm tier | none | verified |
 | `PROSE-UI-555` | `INV` | The headings list MUST stand on the side opposite the context panel. | this spec section 2, the headings list on screen; this spec section 2, the values the owner ruled | `ambre_app::shell::prose_headings::the_list_stands_opposite_the_panel_and_docks_beside_the_canvas` -- wasm tier, on both sides, docked and floating | none | verified |
 | `PROSE-UI-556` | `INV` | The headings list MUST take a column from the canvas only where the page keeps its printed size beside it. Elsewhere it floats over the canvas. | this spec section 2, the headings list on screen; `PROSE-UI-354`; this spec section 2, the values the owner ruled | `ambre_prose::ui::headings::tests::the_list_docks_only_where_the_page_keeps_its_printed_size` -- a portrait page and a wider one; `ambre_app::shell::prose_headings::the_list_stands_opposite_the_panel_and_docks_beside_the_canvas` -- wasm tier | none | verified |
+| `PROSE-UI-564` | `OBS` | A status bar of Prose 1040 pixels wide or less MUST show its view toggles by their icon alone. | this spec section 2, the headings list on screen; `CHROME-272`; `CHROME-273` | `ambre_app::shell::prose_headings::a_narrow_band_keeps_its_controls_and_shows_the_toggles_as_icons` -- wasm tier, under the shell stylesheet, at 716 px, the band beside the panel of a 1000 px window, and on each side of the width | none | verified |
 
 ### 1.13 Press a heading of the list
 
@@ -139,7 +140,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** none: the scroll offset and the zoom are view state on the UI thread, where
   `UI-THREAD-004` bans a network, crypto or persistence path. `PROSE-UI-010`
   (`features/ambre-spec-prose-engine.md section 1`) keeps both out of the document.
-* **Verification.** 53 `verified`. The state rows are property tests over the column in
+* **Verification.** 54 `verified`. The state rows are property tests over the column in
   `crates/ambre-prose`, being arithmetic over a few numbers; the others are host tests of the view.
   The zoom about the pointer, the scroll bar on the page and the headings list on screen are also
   held at the wasm tier. The flick rows drive the ticks by hand, as the host does once a frame.
@@ -347,6 +348,11 @@ reader hears the text and the level. The heading in view is the current location
 The list docks where the canvas keeps the width of the page and the ground of Fit to window beside
 it (`PROSE-UI-556`). A narrower canvas would read a flow, and each opening would lay the text out
 again. There the list floats, and closes after a press, since it covers the page (`PROSE-UI-558`).
+
+The Headings toggle is the fourth of the band. Beside an open context panel, the words of four
+toggles pushed the zoom out of a window of 1100 pixels. So a narrow band shows their icons alone,
+and each keeps its name and its tooltip (`PROSE-UI-564`). The width holds the French words and the
+figures of a long document.
 
 A press that moves the caret takes the input path. It then waits behind the text typed before it
 (`PROSE-UI-557`). A press on a phone moves the view alone, so no keyboard rises over the page.

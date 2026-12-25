@@ -41,7 +41,7 @@
 | `prose-text-editing` | Typing, deleting, splitting and joining paragraphs. | implemented | 48 |  |
 | `prose-typographic-punctuation` | A keyboard types straight quotes and plain spaces. | implemented | 14 |  |
 | `prose-undo` | Prose's half of the shared undo model (`ambre-spec-undo.md`): where the caret lands, and what one item is in running text. | implemented | 6 |  |
-| `prose-viewport` | A document is a centred column of pages the reader scrolls through and zooms. | implemented | 53 |  |
+| `prose-viewport` | A document is a centred column of pages the reader scrolls through and zooms. | implemented | 54 |  |
 | `prose-word-count` | How many words, characters, paragraphs and pages the document holds, refreshed as it is written. | implemented | 16 |  |
 | `prose-engine` | An author types a word and every collaborator reads it. | partial | 46 |  |
 | `prose-page-rendering` | What a page looks like on the canvas. | partial | 53 |  |
@@ -50,4 +50,4 @@
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**34 features: 28 implemented, 5 partial, 1 design-only. 1430 contract rows, 0 loose.**
+**34 features: 28 implemented, 5 partial, 1 design-only. 1431 contract rows, 0 loose.**

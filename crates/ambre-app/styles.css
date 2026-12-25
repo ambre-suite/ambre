@@ -6095,6 +6095,26 @@ body {
     flex: none;
 }
 
+/* The band of Prose holds four view toggles. Under this width of the band
+   itself they show their icon alone, so the zoom stays in the band beside an
+   open context panel (`PROSE-UI-564`). The width holds the French words and
+   the figures of a long document. */
+.ambre-statusbar:has(> [data-reach="command:prose.view.headings"]) {
+    container-type: inline-size;
+}
+
+/* 1040 px less the padding of the band, which the query leaves out. */
+@container (max-width: 1020px) {
+    /* An icon alone needs half the gap of the band. */
+    .ambre-statusbar > .statusbar-toggle {
+        margin-inline-end: calc(var(--space-6) * -1);
+    }
+
+    .ambre-statusbar > .statusbar-toggle > span {
+        display: none;
+    }
+}
+
 /* A command of the band that is no statistic, such as the start of a
    presentation in Toile, keeps its own width and one line. */
 .ambre-statusbar > .ambre-kit-command {

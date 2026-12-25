@@ -396,3 +396,48 @@ async fn the_palette_enters_the_list() {
     bench.frame().await;
     assert_eq!(bench.focused(), "Close");
 }
+
+/// `PROSE-UI-564`: a band beside the context panel of a 1000 pixel window
+/// holds each control. Its view toggles then show their icon alone and keep
+/// their name. A wide band shows the words.
+#[wasm_bindgen_test]
+async fn a_narrow_band_keeps_its_controls_and_shows_the_toggles_as_icons() {
+    for (width, words) in [
+        (1156, "block"),
+        (1041, "block"),
+        (1040, "none"),
+        (716, "none"),
+    ] {
+        let (frame, page) = styled_frame(width);
+        let band = page.create_element("div").unwrap();
+        band.set_class_name("ambre-statusbar");
+        page.body().unwrap().append_child(&band).unwrap();
+        let signals = ProseSignals::new();
+        let figures = RwSignal::new(Some(ambre_prose::ui::state::StatusFigures {
+            words: "12,661 words".to_owned(),
+            characters: "73,633 characters".to_owned(),
+            page: "page 12 of 34".to_owned(),
+        }));
+        let zoom = RwSignal::new(ambre_core::Scale::ONE);
+        let mounted = super::test_mount::mount_owned(band.clone().unchecked_into(), move || {
+            view! { <super::prose_status::ProseFigures figures=figures zoom=zoom signals=signals /> }
+        });
+        leptos::task::tick().await;
+        let toggles = band.query_selector_all(".statusbar-toggle[aria-label]");
+        assert_eq!(toggles.unwrap().length(), 4);
+        let word = ".statusbar-toggle > span";
+        let shown = super::prose_phone::display_of(&frame, &page, word);
+        assert_eq!(shown.as_deref(), Some(words), "{width}");
+        let zoom = band
+            .last_element_child()
+            .unwrap()
+            .get_bounding_client_rect();
+        assert!(
+            zoom.right() <= f64::from(width),
+            "{width}: {}",
+            zoom.right()
+        );
+        drop(mounted);
+        frame.remove();
+    }
+}
