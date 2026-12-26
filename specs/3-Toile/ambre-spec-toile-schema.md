@@ -53,6 +53,9 @@ engine. `TOILE-227` and `TOILE-228` are the halves those two hid. `TOILE-229`, `
 | `TOILE-029` | `INV` | A container under a fixed key MUST be created once, with its parent; it MUST NOT be created by the first peer that writes into it. | this spec section 5 | `ambre_toile::logic::convergence_tests::concurrent_notes_edits_converge` -- a frame's `notes`, seeded at frame birth so two concurrent first edits both survive; `ambre_toile::logic::convergence_tests::concurrent_first_decks_converge_on_one_list` -- the deck, where two peers writing a first slide order keep both slides | none | verified |
 | `TOILE-030` | `CONC` | The body of a sticky, a text or a shape MUST converge character by character; it MUST NOT be a register two authors race for whole. | this spec section 3; `features/ambre-spec-toile-text-editing.md section 3` | `ambre_toile::logic::convergence_tests::two_authors_typing_in_one_note_both_keep_their_words` -- two peers edit one sticky and one text body apart and both keep their words; `ambre_toile::logic::convergence_tests::two_authors_typing_a_shape_label_both_keep_their_words` -- the same on the label of a rectangle, an ellipse and a triangle; `ambre_toile::logic::convergence_tests::a_pasted_note_and_arrow_keep_their_text` -- a pasted body is a text too, so it merges the same way | none | verified |
 | `TOILE-327` | `CONC` | The look of a run and of a paragraph MUST be marks on the letters of the body, one mark key per field. Two peers who type and set looks in one text at once MUST converge, with every letter and every field kept. | this spec section 3; `TOILE-030` | `ambre_toile::logic::state::bodies::tests::two_peers_who_format_align_list_and_type_at_once_read_one_body` -- a run, a letter, an alignment and a list written apart on two boards; `ambre_toile::logic::document::body_marks::tests::a_body_reads_back_with_every_look_it_was_written_with`; `::two_peers_who_format_and_type_at_once_read_one_body`; `ambre_toile::logic::state::bodies::tests::letters_typed_where_bold_ones_went_stay_plain`; `ambre_toile::logic::document::body_marks::tests::two_peers_who_align_one_paragraph_and_list_it_keep_both`; proptest -- `ambre_toile::logic::body_merge::tests::a_change_of_one_side_alone_is_kept_whole`; `::a_letter_typed_anew_keeps_its_look` -- the merge of a close draws the bodies of both sides; `ambre_toile::logic::state::bodies::tests::two_looks_of_one_paragraph_set_at_once_leave_one_of_them`; `ambre_toile::logic::state::bodies::tests::a_paragraph_cut_or_joined_while_a_peer_formats_it_reads_the_same_on_both` -- a split, two joins and a first letter deleted | none | verified |
+| `TOILE-386` | `INV` | A table on the board MUST key each cell by the id of its row and the id of its column, and MUST hold the order of each in a list of its own. | this spec section 3, `grid`; section 5 | not built | unbuilt -- lands with the `Charts on the board` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TOILE-387` | `CONC` | Two peers that each add a column to one table at once MUST both keep their column, with each value they wrote in it. | this spec section 5, `grid` | not built | unbuilt -- lands with the `Charts on the board` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TOILE-388` | `CONC` | A value one peer writes in a column another peer deletes at once MUST NOT show in another column. | this spec section 5, `grid` | not built | unbuilt -- lands with the `Charts on the board` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `TOILE-328` | `INV` | A look MUST sit on letters, so an empty last paragraph MUST read as one with no look. | this spec section 3; `TOILE-327` | `ambre_toile::logic::state::bodies::tests::an_empty_last_paragraph_keeps_no_look` -- the look of the paragraph with letters stays, and the empty one reads plain | none | verified |
 | `TOILE-329` | `INV` | A version 3 board MUST open with each body in one look and each style as it was. | this spec section 7; `SCHEMA-010` | `ambre_toile::logic::document::schema::tests::a_version_3_board_opens_with_plain_bodies` -- the body reads whole and plain, and takes a mark; `ambre_toile::message::tests::a_style_of_the_first_layout_reads_whole` -- a register of the older layout reads as the same style, with no alignment and no place | none | verified |
 | `TOILE-368` | `INV` | A shape whose tag this build cannot read MUST show as a rectangle, with its box, its style and its label. Each edit of this build MUST leave the stored tag as it was, and each copy MUST carry it. | this spec section 7; `SCHEMA-008` | `ambre_toile::logic::state::codec::tests::a_shape_tag_this_build_cannot_read_outlives_every_edit` -- a foreign tag through a move, a resize, a turn, a restyle, a label, a duplicate, a lock, a delete undone, a paste and a reopening | none | verified |
@@ -62,9 +65,9 @@ engine. `TOILE-227` and `TOILE-228` are the halves those two hid. `TOILE-229`, `
 * **Boundary.** none: the containers this table declares reach the relay as ciphertext alone
   (`ZK-001`), and the media entry holds a content hash, never the pixels
   (`features/ambre-spec-toile-media.md section 3`).
-* **Verification.** 19 `verified`. What holds is the table's shape: the container per subject, and
-  the composite key re-read as its pair. The key set a build writes is held too, append-only, by a
-  CI gate, and so is the id width (`TOILE-231`). A note body merges character by character
+* **Verification.** 19 `verified`, 3 `unimplemented`. What holds is the table's shape: the container per
+  subject, and the composite key re-read as its pair. The key set a build writes is held too, append-only,
+  by a CI gate, and so is the id width (`TOILE-231`). A note body merges character by character
   (`TOILE-030`). What is loose is the move-invariance two paste tests never walk.
 
 ---
@@ -109,6 +112,8 @@ code uses.
 | `elements/{id}/children` | MovableList | position | `element_id` | list order, no LWW | frames, groups | built |
 | `elements/{id}/text` | Text | -- | the body of a note or a text element, or the label of a shape, with its looks as marks | none: char-CRDT | elements | built |
 | `elements/{id}/notes` | Text | -- | speaker notes | none: char-CRDT | presentation | built |
+| `elements/{id}/grid_rows`, `elements/{id}/grid_cols` | MovableList | position | the id of a row or of a column | list order, no LWW | charts; the table to come | design |
+| `elements/{id}/grid_cells` | Map | `"{row_id}/{col_id}"` | `f64` or String | the cell | charts | design |
 | `connectors` | Map | `connector_id` | one connector map | the connector entry | connectors | built |
 | `connectors/{id}` | Map | a field name, per the table below | per field | the field | connectors | built |
 | `connectors/{id}/label` | Text | -- | the edge caption | none: char-CRDT | connectors | built |
@@ -268,6 +273,13 @@ Only where a schema decision needs a reason. 40 words each.
   mints rival containers and drops one side.
 * **`elements/{id}` payload.** The fields sit flat in the element map. The `payload` sub-map of the
   earlier design is not built, and one map fewer merges per element.
+* **`grid_rows`, `grid_cols`, `grid_cells`.** The values of a chart, seeded with the element so that no
+  edit mints a rival list. A column is one new id, never a move of the cells after it: two people who
+  add one at once get two.
+* **A line of the grid that goes.** Its id leaves the list, its cells stay unread, and undo puts the
+  same id back. A list may hold one id twice after an undo, and the reader keeps the first.
+* **The table to come** takes the same two lists, with a text per cell. Two peers may then open one
+  empty cell at the same moment. That case is its own to settle, in version 7.
 * **`connectors`.** Endpoints and a path kind, never geometry. Routing is recomputed on read, so
   moving an element writes one register and no connector op (`TOILE-006`).
 * **`layers`.** One list for elements and connectors, so a connector can sit behind an element. A
@@ -298,6 +310,8 @@ Only where a schema decision needs a reason. 40 words each.
 | One register per field of a style | one binary register for the whole style | it loses a change: Alice colours a shape while Bob thickens its border, and one of the two is dropped. The mixture the whole register prevents is what the two users asked for. The owner ruled it on 2026-12-26. Trame keeps the whole register for a cell (`SCHEMA-001`) |
 | A field at the default look has no key | each key seeded at birth | fifteen keys per element, for a look most elements never leave |
 | An older `style` register stays as the base | a step that rewrites it into keys | the writes of a step never travel, and the step deletes the register. A restyle made offline at version 4 then reaches a peer that no longer reads it, and the two boards differ for good |
+| A cell of a grid keyed by the ids of its lines | the position of the cell, as `R2C3` | a column added on the left moves every key after it. Two peers who each add one then write the cells of the other |
+| A cell of a grid keyed by the ids of its lines | one binary register for the whole table | two peers who fill two cells at once would lose one of them |
 | `locked` and `link` outside `ElementStyle` | folding both into `ElementStyle` | it puts three unrelated concerns on one register, and a restyle then silently reverts a lock. A lock is a lifecycle flag and a link is navigation; neither is a visual attribute |
 | A frame is an ordinary element | a parallel `frames` map | it duplicates the move, resize, delete and reorder surface, and splits paint order over two structures. As an element there is one lifecycle for every node and one `layers` list, and frame-specific content is three payload fields |
 | A group is a frame without chrome | an independent `groups` container with its own membership list | it is a third lifecycle, and two membership rules to keep in step. Reusing the frame's machinery costs one element type and no new container, and the group's bounds are the derived union of its members |
