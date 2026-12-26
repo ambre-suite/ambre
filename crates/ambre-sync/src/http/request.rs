@@ -124,12 +124,11 @@ pub(crate) async fn get_json_opt_via<T: serde::de::DeserializeOwned>(
     url: &Url<Route>,
     auth: &AuthContext,
 ) -> Result<Option<T>, HttpError> {
-    let mut request = Outgoing::new(Method::Get, url.into());
-    let resp = exchange_auth(transport, auth, &mut request).await?;
-    if resp.status == HttpStatus::new(404) {
+    let answer = answer_auth(transport, Ok(Outgoing::new(Method::Get, url.into())), auth).await?;
+    if answer.resp.status == HttpStatus::new(404) {
         return Ok(None);
     }
-    read_json(&request, &resp).map(Some)
+    answer.json().map(Some)
 }
 
 /// An authenticated GET of JSON.
@@ -138,9 +137,8 @@ pub(crate) async fn get_json_auth_via<T: serde::de::DeserializeOwned>(
     url: &Url<Route>,
     auth: &AuthContext,
 ) -> Result<T, HttpError> {
-    let mut request = Outgoing::new(Method::Get, url.into());
-    let resp = exchange_auth(transport, auth, &mut request).await?;
-    read_json(&request, &resp)
+    let request = Ok(Outgoing::new(Method::Get, url.into()));
+    answer_auth(transport, request, auth).await?.json()
 }
 
 /// An authenticated GET of an answer in the codec of the socket. Only
@@ -150,20 +148,54 @@ pub(crate) async fn get_wire_auth_via(
     url: &Url<Route>,
     auth: &AuthContext,
 ) -> Result<WireAnswer, HttpError> {
-    let mut request = Outgoing::new(Method::Get, url.into());
+    let request = Ok(Outgoing::new(Method::Get, url.into()));
+    let answer = answer_auth(transport, request, auth).await?;
+    expect_ok(&answer.request, &answer.resp)?;
+    Ok(answer)
+}
+
+/// Sends `request` under the session, and keeps the answer unread. No type of
+/// a body is known here, so every route shares one copy of the exchange. A
+/// copy per body weighs 500 bytes in the worker.
+async fn answer_auth(
+    transport: &impl Transport,
+    request: Result<Outgoing, HttpError>,
+    auth: &AuthContext,
+) -> Result<WireAnswer, HttpError> {
+    let mut request = request?;
     let resp = exchange_auth(transport, auth, &mut request).await?;
-    expect_ok(&request, &resp)?;
     Ok(WireAnswer { request, resp })
 }
 
-/// An answer in the codec of the socket, not read yet.
+/// Sends `request` to a route that answers with no body, one copy for every
+/// route as in [`answer_auth`].
+async fn done_auth(
+    transport: &impl Transport,
+    request: Result<Outgoing, HttpError>,
+    auth: &AuthContext,
+) -> Result<(), HttpError> {
+    let answer = answer_auth(transport, request, auth).await?;
+    expect_ok(&answer.request, &answer.resp)
+}
+
+/// [`done_auth`] on the network, with a session the request owns.
+async fn done(request: Result<Outgoing, HttpError>, auth: AuthContext) -> Result<(), HttpError> {
+    done_auth(&Fetch, request, &auth).await
+}
+
+/// An answer not read yet, with the request a failure names.
 pub(crate) struct WireAnswer {
     request: Outgoing,
     resp: Incoming,
 }
 
 impl WireAnswer {
-    /// Reads the answer as a `T`.
+    /// Reads the answer as the JSON of a `T`.
+    fn json<T: serde::de::DeserializeOwned>(&self) -> Result<T, HttpError> {
+        read_json(&self.request, &self.resp)
+    }
+
+    /// Reads the answer as a `T` in the codec of the socket.
     pub(crate) fn open<T: serde::de::DeserializeOwned>(&self) -> Result<T, HttpError> {
         postcard::from_bytes(self.resp.body.as_bytes()).map_err(|e| self.unreadable(&e))
     }
@@ -214,23 +246,20 @@ pub(crate) async fn post_json_auth_via<T: Serialize, R: serde::de::DeserializeOw
     body: &T,
     auth: &AuthContext,
 ) -> Result<R, HttpError> {
-    let mut request = Outgoing::json(Method::Post, url.into(), body)?;
-    let resp = exchange_auth(transport, auth, &mut request).await?;
-    read_json(&request, &resp)
+    let request = Outgoing::json(Method::Post, url.into(), body);
+    answer_auth(transport, request, auth).await?.json()
 }
 
 /// An authenticated request carrying `body` as JSON, to a route that answers
 /// with no body.
-pub(crate) async fn send_json_auth_via<T: Serialize>(
+pub(crate) fn send_json_auth_via<T: Serialize>(
     transport: &impl Transport,
     method: Method,
     url: &Url<Route>,
     body: &T,
     auth: &AuthContext,
-) -> Result<(), HttpError> {
-    let mut request = Outgoing::json(method, url.into(), body)?;
-    let resp = exchange_auth(transport, auth, &mut request).await?;
-    expect_ok(&request, &resp)
+) -> impl Future<Output = Result<(), HttpError>> {
+    done_auth(transport, Outgoing::json(method, url.into(), body), auth)
 }
 
 /// An authenticated request carrying `body` as JSON, answered with JSON.
@@ -241,9 +270,8 @@ pub(crate) async fn send_json_auth_read_via<T: Serialize, R: serde::de::Deserial
     body: &T,
     auth: &AuthContext,
 ) -> Result<R, HttpError> {
-    let mut request = Outgoing::json(method, url.into(), body)?;
-    let resp = exchange_auth(transport, auth, &mut request).await?;
-    read_json(&request, &resp)
+    let request = Outgoing::json(method, url.into(), body);
+    answer_auth(transport, request, auth).await?.json()
 }
 
 /// HTTP GET to JSON, treating `404 Not Found` as `Ok(None)`.
@@ -382,9 +410,12 @@ pub(crate) async fn delete_auth_via(
     url: &Url<Route>,
     auth: &AuthContext,
 ) -> Result<(), HttpError> {
-    let mut request = Outgoing::new(Method::Delete, url.into());
-    let resp = exchange_auth(transport, auth, &mut request).await?;
-    expect_ok(&request, &resp)
+    done_auth(
+        transport,
+        Ok(Outgoing::new(Method::Delete, url.into())),
+        auth,
+    )
+    .await
 }
 
 /// A sealed blob to a presigned link that signs its SHA-256 digest: the
@@ -404,40 +435,40 @@ pub(crate) async fn put_checked_via(
     expect_ok(&request, &resp)
 }
 
-pub(crate) async fn patch_json_auth<T: Serialize>(
+pub(crate) fn patch_json_auth<T: Serialize>(
     url: &Url<Route>,
     body: &T,
     auth: AuthContext,
-) -> Result<(), HttpError> {
-    send_json_auth_via(&Fetch, Method::Patch, url, body, &auth).await
+) -> impl Future<Output = Result<(), HttpError>> {
+    done(Outgoing::json(Method::Patch, url.into(), body), auth)
 }
 
 /// HTTP DELETE carrying a JSON body: a departure sends the entry it signs
 /// (`SYNC-132`).
-pub(crate) async fn delete_json_auth<T: Serialize>(
+pub(crate) fn delete_json_auth<T: Serialize>(
     url: &Url<Route>,
     body: &T,
     auth: AuthContext,
-) -> Result<(), HttpError> {
-    send_json_auth_via(&Fetch, Method::Delete, url, body, &auth).await
+) -> impl Future<Output = Result<(), HttpError>> {
+    done(Outgoing::json(Method::Delete, url.into(), body), auth)
 }
 
 /// HTTP PUT of a JSON body, expecting a success with no body to read.
-pub(crate) async fn put_json_auth<T: Serialize>(
+pub(crate) fn put_json_auth<T: Serialize>(
     url: &Url<Route>,
     body: &T,
     auth: AuthContext,
-) -> Result<(), HttpError> {
-    send_json_auth_via(&Fetch, Method::Put, url, body, &auth).await
+) -> impl Future<Output = Result<(), HttpError>> {
+    done(Outgoing::json(Method::Put, url.into(), body), auth)
 }
 
 /// HTTP POST of a JSON body, expecting a success with no body to read.
-pub(crate) async fn post_json_auth_ok<T: Serialize>(
+pub(crate) fn post_json_auth_ok<T: Serialize>(
     url: &Url<Route>,
     body: &T,
     auth: AuthContext,
-) -> Result<(), HttpError> {
-    send_json_auth_via(&Fetch, Method::Post, url, body, &auth).await
+) -> impl Future<Output = Result<(), HttpError>> {
+    done(Outgoing::json(Method::Post, url.into(), body), auth)
 }
 
 /// Downloads an object from the store under a presigned link: a snapshot or

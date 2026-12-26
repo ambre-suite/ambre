@@ -1,7 +1,7 @@
 //! The parts the lists of the account settings share: a row, a button and a
-//! line of text. Each one is a single view type, so a list that uses it adds
-//! a call to the Main module, not a copy of the view code. Leptos compiles
-//! one copy per handler type, and a button alone weighs about 1 KB.
+//! line of text. Each one is a single view type. A list that uses it adds a
+//! call to the Main module, not a copy of the view code. Leptos compiles one
+//! copy per handler type, and a button alone weighs about 1 KB.
 
 use leptos::attr::AttributeValue;
 use leptos::prelude::*;
