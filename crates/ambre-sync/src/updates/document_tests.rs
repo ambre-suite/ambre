@@ -4246,6 +4246,85 @@ fn a_frame_refused_for_an_owed_rotation_is_sent_again_at_its_clock() {
     assert!(drain_ws(&ws_rx).is_empty(), "a late refusal is stale");
 }
 
+/// `SYNC-396`, `SYNC-397`: a member left a private channel, so its `meta` owes a rotation
+/// and the relay refuses a delta of its segment. The debt is paid on `meta`,
+/// and the key it installs there reaches the segment, whose delta leaves
+/// again. A payment that fails leaves both owing, and a paid key that another
+/// member chose reaches the segment the same way.
+#[test]
+fn a_segment_refused_for_a_debt_pays_it_on_the_meta_of_its_channel() {
+    for (paid_here, fails_first) in [(true, false), (true, true), (false, false)] {
+        let (mut state, _rx, segment, k1, sk, _snap) = setup();
+        state.signing_key = Some(sk);
+        let (ws_tx, ws_rx) = ambre_bus::conduit::unbounded();
+        state.set_mock_ws(ws_tx);
+        let meta = Id::<ambre_core::id::Meta>::mint();
+        let log = meta.document_id();
+        for document in [log, segment] {
+            let doc_state = SyncDocumentState::new(
+                document,
+                k1.clone(),
+                DocType::Murmure,
+                crate::Existence::OnRelay,
+            );
+            state.documents.insert(document, doc_state);
+            state.session_nonces.insert(document, TEST_NONCE);
+            state.channel_metas.insert(document, meta);
+        }
+        state.handle_send_update(segment, b"a".to_vec());
+        let _ = drain_ws(&ws_rx);
+
+        // No event queue runs here, so the payment itself cannot start.
+        state.handle_ws_message(WsServerMsg::KeyRefused {
+            document_id: segment,
+            key_id: k1.id(),
+            clock: Seq::<DeltaAuthor>::new(1),
+        });
+        assert!(state.documents[&log].rekey.owes(), "the meta owes it");
+        if fails_first {
+            state.handle_sync_event(SyncEvent::DebtUnsettled {
+                document_id: log,
+                message: "offline".to_owned(),
+            });
+        }
+        state.handle_send_update(segment, b"b".to_vec());
+        assert!(drain_ws(&ws_rx).is_empty(), "nothing leaves before the key");
+
+        let k2 = DocumentKey::generate();
+        let link = pipeline::seal_link(
+            log,
+            &k1,
+            &k2,
+            ambre_protocol::LogHead::EMPTY,
+            state.signing_key.as_ref().unwrap(),
+        )
+        .unwrap();
+        let new_doc_key = crate::vouched::Vouched::assumed(k2.clone());
+        state.handle_sync_event(if paid_here {
+            SyncEvent::DebtSettled {
+                document_id: log,
+                new_doc_key,
+                link,
+                departed: None,
+            }
+        } else {
+            SyncEvent::KeyRotated {
+                document_id: log,
+                new_doc_key,
+                links: vec![link],
+                departed: None,
+            }
+        });
+        assert_eq!(
+            sent_updates(&ws_rx, &[&k1, &k2]),
+            vec![(1, k2.id(), b"a".to_vec()), (2, k2.id(), b"b".to_vec())]
+        );
+        for document in [log, segment] {
+            assert!(!state.documents[&document].rekey.owes(), "paid once");
+        }
+    }
+}
+
 /// `SYNC-355`, audit `W600`: a rotated key fetched while the document was
 /// closed ran no check of an open. Once the document is open, that key never
 /// becomes current.

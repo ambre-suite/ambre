@@ -932,9 +932,7 @@ impl SyncState {
                 crate::log::warning!(
                     "Sync: the owed rotation of {document_id:?} failed: {message}"
                 );
-                if let Some(doc_state) = self.documents.get_mut(&document_id) {
-                    doc_state.rekey.payment_failed();
-                }
+                self.settle_failed(document_id);
             }
             SyncEvent::DocumentMembersReady {
                 id,

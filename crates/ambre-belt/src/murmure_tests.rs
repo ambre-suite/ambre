@@ -813,6 +813,87 @@ async fn a_direct_message_reaches_the_member_it_names() {
     assert!(heard.starts_with(&bob), "{heard}");
 }
 
+/// `AUTHOR-048`: Bob opens a direct message with Ada, writes in it, and leaves
+/// it. The deltas that found the direct message are his. Ada reloads, and
+/// still reads his words under his name. Her answer stands after one more
+/// reload.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_direct_message_outlives_the_leave_of_its_creator() {
+    let relay = Arc::new(Relay::start().await);
+    let (ada, bob) = (user(), user());
+    let ada_page = murmure(Arc::clone(&relay), &ada).await;
+    let bob_page = murmure(Arc::clone(&relay), &bob).await;
+    space_with_channel(&ada_page, "Belt", "general", &bob, &bob_page).await;
+    open(&bob_page, "general").await;
+    leave_pane(&ada_page).await;
+    message_member(&bob_page, &ada).await;
+    assert_eq!(wait_direct(&bob_page).await, ada);
+    send(&bob_page, CHANNEL, "Words of Bob").await;
+    assert_eq!(wait_direct(&ada_page).await, bob);
+    open(&ada_page, &bob).await;
+    read_latest(&ada_page, CHANNEL, "Words of Bob").await;
+
+    let space = last_asked("/api/spaces/", "/channels");
+    let direct = last_asked("/api/channels/", "/documents");
+    bob_page
+        .browser
+        .script(
+            "window.wasmBindings.leave_channel(arguments[0], arguments[1]); return true;",
+            json!([space, direct]),
+        )
+        .await;
+    bob_page
+        .browser
+        .wait_for(
+            "the direct message left",
+            "return !document.querySelector('.murmure-section[data-group=direct] .murmure-entry-name');",
+            STEP,
+        )
+        .await;
+
+    reload(&ada_page).await;
+    open_left_direct(&ada_page).await;
+    let heard = read_latest(&ada_page, CHANNEL, "Words of Bob").await;
+    assert!(heard.contains(&bob), "{heard:?} names {bob}");
+    send(&ada_page, CHANNEL, "Answer of Ada").await;
+    // The page says nowhere that the relay took a write.
+    tokio::time::sleep(std::time::Duration::from_secs(3)).await;
+    reload(&ada_page).await;
+    open_left_direct(&ada_page).await;
+    read_latest(&ada_page, CHANNEL, "Answer of Ada").await;
+}
+
+/// Opens the direct message of the sidebar whose other member left. Its header
+/// has no member to name, so this waits for the list and not for a name.
+async fn open_left_direct(page: &Page) {
+    let name = wait_direct(page).await;
+    page.browser
+        .script(
+            &format!("{}.click(); return true;", entry_js(&name)),
+            json!([]),
+        )
+        .await;
+    page.wait_canvas().await;
+}
+
+/// The segment between `before` and `after` in the latest `/api` path a page
+/// asked that holds both: the identifier the path names.
+fn last_asked(before: &str, after: &str) -> String {
+    crate::serve::asked()
+        .iter()
+        .rev()
+        .find_map(|path| {
+            path.strip_prefix(before)?
+                .strip_suffix(after)
+                .map(str::to_owned)
+        })
+        .unwrap_or_else(|| panic!("no page asked {before}..{after}"))
+}
+
 /// Records each peer connection and each worker the page makes from now on, and the
 /// notes a worker posts. The page makes neither before the join. It also records each
 /// track a sender takes, with whether its transform was there, and any data channel.
