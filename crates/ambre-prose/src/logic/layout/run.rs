@@ -275,7 +275,7 @@ pub struct ParleyRunData {
     /// The letter of the paragraph's drop cap. The segments then hold the
     /// text after it (`features/ambre-spec-prose-drop-caps.md`).
     pub(super) cap: Option<super::drop_cap::Cap>,
-    /// The numbers of the footnote calls, in text order (`PROSE-UI-638`).
+    /// The numbers of the footnote calls, in text order (`PROSE-UI-649`).
     pub(super) numbers: Vec<super::calls::PlacedNumber>,
 }
 

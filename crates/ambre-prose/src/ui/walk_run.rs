@@ -113,7 +113,7 @@ fn draw_letter(surface: &mut dyn DrawSurface, data: &ParleyRunData, placed: &Pla
 }
 
 /// Draw the number of each footnote call on the lines the page shows
-/// (`PROSE-UI-638`). A number moves right with the text a composition makes
+/// (`PROSE-UI-649`). A number moves right with the text a composition makes
 /// room for.
 fn draw_numbers(
     surface: &mut dyn DrawSurface,

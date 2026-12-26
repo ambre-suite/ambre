@@ -103,7 +103,7 @@ fn the_command_adds_a_note_and_the_text_typed_next_goes_in_it() {
     assert!(rig.caret_on_screen());
 }
 
-/// `PROSE-UI-639`: the page scrolls until the note that takes the caret
+/// `PROSE-UI-650`: the page scrolls until the note that takes the caret
 /// stands above the creation bar, and not at the edge of the window.
 #[test]
 fn a_new_note_stands_above_the_creation_bar() {

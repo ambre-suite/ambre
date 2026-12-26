@@ -456,7 +456,7 @@ impl ProseUiState {
     }
 
     /// What the window shows of a note the caret enters: the line of the
-    /// caret, over the creation bar (`PROSE-UI-639`).
+    /// caret, over the creation bar (`PROSE-UI-650`).
     pub(super) fn note_reveal_span(&self) -> Option<(Px<Doc>, Px<Doc>)> {
         self.note_focus()?;
         let (top, bottom) = self.caret_span()?;

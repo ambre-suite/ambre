@@ -35,7 +35,7 @@ fn x_at(run: &ShapedRun, at: u32) -> f64 {
     run.data().caret_box(Pos::<RunChar>::new(at)).x0
 }
 
-/// `PROSE-UI-638`: the call is as wide as its number, which stands in that
+/// `PROSE-UI-649`: the call is as wide as its number, which stands in that
 /// room, over the baseline. The line is as tall as without a call.
 #[test]
 fn a_call_is_as_wide_as_its_number_and_leaves_the_line_as_tall() {
@@ -62,7 +62,7 @@ fn a_call_is_as_wide_as_its_number_and_leaves_the_line_as_tall() {
     assert_eq!(data.height(), shaped("Body text").data().height());
 }
 
-/// `PROSE-UI-638`: the call itself draws no glyph with an ink, not even the
+/// `PROSE-UI-649`: the call itself draws no glyph with an ink, not even the
 /// sign of a missing one.
 #[test]
 fn the_call_draws_no_glyph_of_its_own() {
@@ -87,7 +87,7 @@ fn the_call_draws_no_glyph_of_its_own() {
     );
 }
 
-/// `PROSE-UI-640`: no line starts with a call. The number follows its word.
+/// `PROSE-UI-651`: no line starts with a call. The number follows its word.
 #[test]
 fn a_call_stays_on_the_line_of_the_word_before_it() {
     for words in 1..40 {
@@ -100,7 +100,7 @@ fn a_call_stays_on_the_line_of_the_word_before_it() {
     }
 }
 
-/// `PROSE-UI-638`: each call has its own number, and one of two digits takes
+/// `PROSE-UI-649`: each call has its own number, and one of two digits takes
 /// more room than one of one digit.
 #[test]
 fn each_call_draws_its_own_number() {
@@ -111,7 +111,7 @@ fn each_call_draws_its_own_number() {
     assert!(numbers[9].layout.full_width() > numbers[0].layout.full_width() * 1.5);
 }
 
-/// `PROSE-UI-638`: text typed right after a call keeps its letters: the mark
+/// `PROSE-UI-649`: text typed right after a call keeps its letters: the mark
 /// that grows over it numbers the call alone.
 #[test]
 fn text_typed_after_a_call_keeps_its_letters() {

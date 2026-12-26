@@ -2375,7 +2375,7 @@ fn call_numbers(ui: &ProseUiState, block: BlockId) -> Vec<String> {
         .collect()
 }
 
-/// `PROSE-UI-638`: a call is drawn as the number of its note, in the body
+/// `PROSE-UI-649`: a call is drawn as the number of its note, in the body
 /// and in a table. A call added ahead of it renumbers it.
 #[test]
 fn a_call_is_drawn_as_the_number_of_its_note() {

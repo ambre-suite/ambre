@@ -1,4 +1,4 @@
-//! The number a footnote call is drawn as (`PROSE-UI-638`): its room in the
+//! The number a footnote call is drawn as (`PROSE-UI-649`): its room in the
 //! line, and its glyphs over that room.
 //!
 //! A call holds one character in the text, which no face draws. The shaper
