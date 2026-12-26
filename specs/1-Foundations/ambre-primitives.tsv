@@ -771,9 +771,6 @@ ambre-trame | src/message/event/vocabulary.rs | crate::message::event::vocabular
 ambre-trame | src/message/features.rs | crate::message::features | <Percent as Bounds>::MAX | const | f32	generic	a bound of the quantity, which Bounded compares each value against
 ambre-trame | src/message/features.rs | crate::message::features | <Percent as Bounds>::MIN | const | f32	generic	a bound of the quantity, which Bounded compares each value against
 ambre-trame | src/message/features.rs | crate::message::features | <Percent as Bounds>::Repr | assoc | f32	newtype-inner	the number a value of this quantity holds
-ambre-trame | src/message/event/stats.rs | crate::message::event::stats | <CellFloat as Bounds>::MAX | const | f64	generic	a bound of the quantity, which Bounded compares each value against
-ambre-trame | src/message/event/stats.rs | crate::message::event::stats | <CellFloat as Bounds>::MIN | const | f64	generic	a bound of the quantity, which Bounded compares each value against
-ambre-trame | src/message/event/stats.rs | crate::message::event::stats | <CellFloat as Bounds>::Repr | assoc | f64	newtype-inner	the number a value of this quantity holds
 ambre-trame | src/message/features.rs | crate::message::features | CondFormatKind::Between.high | field | String	free-text	user-entered rule operand, pattern or formula text
 ambre-trame | src/message/features.rs | crate::message::features | CondFormatKind::Between.low | field | String	free-text	user-entered rule operand, pattern or formula text
 ambre-trame | src/message/features.rs | crate::message::features | CondFormatKind::Contains.0 | field | String	free-text	user-entered rule operand, pattern or formula text
@@ -6838,6 +6835,9 @@ ambre-chrome | src/context_menu.rs | crate::context_menu | MenuEntry::glyph(glyp
 ambre-chrome | src/context_menu.rs | crate::context_menu | MenuItem.glyph | field | Option<String>	free-text	the character an item shows in place of its label, which a person reads
 ambre-chrome | src/context_menu.rs | crate::context_menu | item_row(focused) | param | RwSignal<usize>	local	the index of the focused item in the order of one open menu
 ambre-chrome | src/context_menu.rs | crate::context_menu | item_row(i) | param | usize	local	the index of an item in the order of one open menu
+ambre-client-core | src/cell_float.rs | crate::cell_float | <CellFloat as Bounds>::MAX | const | f64	generic	a bound of the quantity, which Bounded compares each value against
+ambre-client-core | src/cell_float.rs | crate::cell_float | <CellFloat as Bounds>::MIN | const | f64	generic	a bound of the quantity, which Bounded compares each value against
+ambre-client-core | src/cell_float.rs | crate::cell_float | <CellFloat as Bounds>::Repr | assoc | f64	newtype-inner	the number a value of this quantity holds
 ambre-toile | src/chrome/marks.rs | crate::chrome::marks | link_words() | ret | String	free-text	where a link leads, in words a person reads
 ambre-toile | src/chrome/marks.rs | crate::chrome::marks | react_title() | ret | &'static str	free-text	a display label: the word the emoji show under
 ambre-toile | src/logic/boolean.rs | crate::logic::boolean | is_closed() | ret | bool	generic	predicate: whether an outline bounds an area
