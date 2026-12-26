@@ -1831,7 +1831,7 @@ fn members() -> Members {
 
 impl Members {
     /// Alice sends `text`; the relay delivers it to Bob as update `seq`.
-    fn deliver(&mut self, text: &str, seq: u64) {
+    fn deliver(&mut self, text: &str, seq: u64) -> ambre_bus::SignedDelta {
         let sent = self
             .alice
             .send(
@@ -1845,14 +1845,16 @@ impl Members {
             )
             .expect("send");
         let document_id = sent.segment.document_id();
+        let delta = ambre_bus::SignedDelta {
+            peer: self.alice.peer(document_id).expect("a session"),
+            user: Some(self.author),
+            ..crate::remote_delta(seq, sent.delta)
+        };
         self.bob.handle_logic_event(LogicEvent::RemoteUpdate {
             document_id,
-            delta: ambre_bus::SignedDelta {
-                peer: self.alice.peer(document_id).expect("a session"),
-                user: Some(self.author),
-                ..crate::remote_delta(seq, sent.delta)
-            },
+            delta: delta.clone(),
         });
+        delta
     }
 
     /// The relay's activity answer: Bob's cursor on the active segment.
@@ -4797,6 +4799,77 @@ fn a_delta_of_an_unnamed_signer_stops_the_snapshot_and_the_confirmation() {
                 theirs.into_bytes()
             ),
             SnapshotVerdict::Unchecked
+        );
+    }
+}
+
+/// Bob seals a snapshot while a message of his own has no number yet. Carol,
+/// who holds the same deltas, confirms it. A mismatch would report him to the
+/// relay as the author of a false snapshot, for a message he only just wrote.
+/// Once the relay numbers the message, the next snapshot holds it.
+#[test]
+fn a_snapshot_sealed_while_a_message_leaves_is_confirmed() {
+    let mut m = members();
+    let document_id = m.active.document_id();
+    let (mut carol, _carol_ui, carol_sync) = harness();
+    signed_in(&mut carol, Id::<User>::mint());
+    let segments = std::collections::HashMap::from([(
+        m.active,
+        m.alice.snapshot(document_id).expect("active"),
+    )]);
+    let meta_id = m.alice.meta_id();
+    let meta = m.alice.snapshot(meta_id.document_id()).expect("meta");
+    carol.hold_channel(ChannelState::open(m.channel_id, meta_id, &meta, &segments).expect("open"));
+
+    let delta = m.deliver("one", 1);
+    carol.handle_logic_event(LogicEvent::RemoteUpdate { document_id, delta });
+    let (channel_id, before) = (m.channel_id, m.message_ids().len());
+    // His registry entry and his messages name one user.
+    let peer = m.bob.rt().channels()[&channel_id]
+        .peer(document_id)
+        .expect("a session");
+    let user = crate::test_entry(peer).user;
+    signed_in(&mut m.bob, user);
+    drain(&m.bob_sync);
+    command(&mut m.bob, channel_id, send("on its way", Vec::new()));
+    let mine = sent_to(&m.bob_sync, m.active);
+    let [mine] = mine.as_slice() else {
+        panic!("one delta of his message: {}", mine.len());
+    };
+    assert_eq!(m.message_ids().len(), before + 1, "Bob holds his message");
+
+    for (seq, messages) in [(1, before), (2, before + 1)] {
+        if seq == 2 {
+            let delta = ambre_bus::SignedDelta {
+                peer,
+                user: Some(user),
+                ..crate::remote_delta(2, mine.clone())
+            };
+            for client in [&mut m.bob, &mut carol] {
+                client.handle_logic_event(LogicEvent::RemoteUpdate {
+                    document_id,
+                    delta: delta.clone(),
+                });
+            }
+        }
+        let (sealed, covered) = m
+            .bob
+            .route(|r| r.channel_snapshot(document_id))
+            .expect("held");
+        assert_eq!(covered, Seq::<Relay>::new(seq));
+        let segments = std::collections::HashMap::from([(m.active, sealed.clone())]);
+        let reader = ChannelState::open(m.channel_id, meta_id, &meta, &segments).expect("open");
+        assert_eq!(reader.messages(m.active).expect("messages").len(), messages);
+        let verdict = channel_verdict(
+            &mut carol,
+            &carol_sync,
+            document_id,
+            covered,
+            sealed.into_bytes(),
+        );
+        assert!(
+            matches!(verdict, SnapshotVerdict::Match { .. }),
+            "at {seq}: {verdict:?}"
         );
     }
 }

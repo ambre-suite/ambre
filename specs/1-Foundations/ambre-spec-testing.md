@@ -157,7 +157,9 @@ commands with one way in come first. `just ways-in-write` writes the four pages:
   `ambre-ways-in.tsv` says what the user sees there. The gate refuses a place with no line, and a
   line with no place;
 * a control that names no command has a line with its code, as the `+` of the sheet tabs. The gate
-  refuses the line once its function is gone, or once the code names the command.
+  refuses the line once its function is gone, or once the code names the command;
+* the palette sends the user to the home of a command, so a home that does not show its command is
+  refused (`ARCH-155`). A `gap` line names each known one and its reason, and the list only shrinks.
 
 What the page does not see, and a reviewer holds:
 * **Whether a control shows on a given screen or selection.** The map says that code draws it.

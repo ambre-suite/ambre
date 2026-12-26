@@ -6856,3 +6856,12 @@ ambre-primitives | src/ways.rs | crate::ways | places(problems) | param | &mut V
 ambre-murmure | src/logic/channel/pinning.rs | crate::logic::channel::pinning | read_pin(key) | param | &str	foreign-api	a pinned map key as Loro hands it back, parsed into an Id<Message> at once
 ambre-murmure | src/logic/document/schema/admission.rs | crate::logic::document::schema::admission | pins_v5() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-murmure | src/logic/document/schema/containers.rs | crate::logic::document::schema::containers | <PinKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-primitives | src/ways.rs | crate::ways | Line<'_>::names_a_place() | ret | bool	generic	predicate
+ambre-primitives | src/ways.rs | crate::ways | PART_OF | const | &str	generic	a word the parser matches against the file: part of the codec of the map
+ambre-primitives | src/ways.rs | crate::ways | home_defects() | ret | Vec<String>	free-text	error messages printed to the terminal
+ambre-primitives | src/ways.rs | crate::ways | home_defects(shown) | param | &BTreeMap<(Application,&'a str),Shown<'a>>	generic	a command id, matched against the records of the driver
+ambre-primitives | src/ways.rs | crate::ways | home_shows() | ret | bool	generic	predicate
+ambre-primitives | src/ways.rs | crate::ways | home_shows(home) | param | &str	generic	the name of a variant, matched against the records of the driver
+ambre-primitives | src/ways.rs | crate::ways | home_shows(shown) | param | &Shown<'_>	free-text	the names of the menus and bars, which a person reads
+ambre-primitives | src/ways.rs | crate::ways | region() | ret | &'static str	free-text	the name of a region, which a person reads
+ambre-primitives | src/ways.rs | crate::ways | region(home) | param | &str	generic	the name of a variant, matched against the records of the driver

@@ -294,7 +294,10 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
             <Field label=ambre_commands::tr!("Grid")>
                 {move || grid_select(look, on_command, unit.get(), grid.get())}
             </Field>
-            <ActionFlow>{further()}</ActionFlow>
+            <ActionFlow>
+                {labelled(crate::ui::menu_bar::COMMENTS)}
+                {further()}
+            </ActionFlow>
         }
         .into_any()
     };

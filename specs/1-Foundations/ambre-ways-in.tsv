@@ -3,7 +3,7 @@
 # application, `ambre-<app>-ways-in.md`, reads it.
 #
 # The place is the start of `file#item`, and the longest line wins. The kind is
-# `menu`, `button` or `nothing`. The name is the one the user gives the menu or
+# `menu`, `button`, `nothing` or `gap`. The name is the one the user gives the menu or
 # the bar; after `nothing`, it is the reason.
 place	kind	name	code
 crates/ambre-app/src/shell/app_root/root.rs	nothing	the rows a board would disable in the Ambre menu
@@ -16,7 +16,13 @@ crates/ambre-murmure/src/ui/commands/message.rs#message_actions	menu	Message men
 crates/ambre-murmure/src/ui/commands/registry.rs#SHOW_SPACE	menu	Space switcher
 crates/ambre-murmure/src/ui/view/focus.rs#last_own_edit	nothing	the Up arrow in an empty composer
 crates/ambre-murmure/src/ui/view/focus.rs#press_thread	nothing	a press on the summary of a thread
+crates/ambre-prose/src/chrome/bands.rs#band_section	button	Context panel
+crates/ambre-prose/src/chrome/bands.rs#band_switches	button	Context panel
+crates/ambre-prose/src/chrome/bands.rs#creation_off	nothing	the state of a button
+crates/ambre-prose/src/chrome/bands.rs#phone_controls	button	Text bar on a phone
+crates/ambre-prose/src/chrome/bands.rs#pick_button	button	Context panel
 crates/ambre-prose/src/chrome/cell_bar.rs	button	Cell bar
+crates/ambre-prose/src/chrome/file_drop.rs	nothing	the command a dropped file runs
 crates/ambre-prose/src/chrome/format_bar.rs	button	Text bar
 crates/ambre-prose/src/chrome/format_bar.rs#__component_prose_mode_chip	button	Status bar
 crates/ambre-prose/src/chrome/format_bar.rs#creation_mode	button	Creation bar
@@ -35,6 +41,7 @@ crates/ambre-prose/src/ui/commands/cells.rs#TABLE_CONTEXT_MENU	menu	Context menu
 crates/ambre-prose/src/ui/commands/cells.rs#TABLE_MENU	nothing	the list of every table command
 crates/ambre-prose/src/ui/commands/headings.rs	nothing	the chords of the levels
 crates/ambre-prose/src/ui/commands/ids.rs#ALIGNMENTS	button	Context panel
+crates/ambre-prose/src/ui/commands/ids.rs#BAND_MENU	menu	Creation bar
 crates/ambre-prose/src/ui/commands/ids.rs#BAR_MARKS	button	Text bar
 crates/ambre-prose/src/ui/commands/ids.rs#CONTEXT_MENU	menu	Context menu
 crates/ambre-prose/src/ui/commands/ids.rs#FORMAT_BAR	button	Context panel
@@ -50,6 +57,7 @@ crates/ambre-prose/src/ui/commands/table.rs#FILE_MENU	menu	Ambre menu
 crates/ambre-prose/src/ui/commands/table.rs#FILE_MENU.find	menu	Ambre menu on a phone
 crates/ambre-prose/src/ui/commands/table.rs#FILE_MENU.palette_only	nothing	the commands the menu leaves to the palette
 crates/ambre-prose/src/ui/commands/table.rs#bind_keys	nothing	the keys of the page
+crates/ambre-prose/src/ui/input/dispatch.rs#act	nothing	the code that runs a command
 crates/ambre-prose/src/ui/panel.rs	button	Context panel
 crates/ambre-prose/src/ui/panel.rs#CELL_BAR	button	Cell bar
 crates/ambre-prose/src/ui/panel.rs#bar	button	Text bar
@@ -134,3 +142,107 @@ toile.view.zoom_reset	button	Status bar	crates/ambre-chrome/src/status.rs#zoom_c
 trame.find.replace	button	Find panel	crates/ambre-chrome/src/find/panel.rs#FindPanel
 trame.palette.open	button	Header	crates/ambre-app/src/shell/app_root/tables.rs#palette_command
 trame.sheet.add	button	Sheet tabs	crates/ambre-trame/src/chrome/sheet_tabs.rs#SheetTabs
+toile.frame.add	button	Context panel	crates/ambre-toile/src/ui/panel.rs#further_rows
+toile.frame.export_png	button	Context panel	crates/ambre-toile/src/ui/panel.rs#further_rows
+toile.frame.remove	button	Context panel	crates/ambre-toile/src/ui/panel.rs#further_rows
+toile.group.ungroup	button	Context panel	crates/ambre-toile/src/ui/panel.rs#further_rows
+toile.note.split	button	Context panel	crates/ambre-toile/src/ui/panel.rs#further_rows
+
+# A menu that a region holds, after `in` and the region.
+in ContextMenu	menu	Cell menu
+in ContextMenu	menu	Column menu
+in ContextMenu	menu	Corner menu
+in ContextMenu	menu	Row menu
+in StatusBar	menu	Zoom menu
+
+# A command its home does not show, by its id, and why. The palette still names
+# that home, so each line is a wrong address. The list only shrinks.
+murmure.call.accept	gap	Murmure has no name for the region that shows it
+murmure.call.back	gap	Murmure has no name for the region that shows it
+murmure.call.camera_off	gap	Murmure has no name for the region that shows it
+murmure.call.camera_on	gap	Murmure has no name for the region that shows it
+murmure.call.decline	gap	Murmure has no name for the region that shows it
+murmure.call.devices	gap	Murmure has no name for the region that shows it
+murmure.call.fill	gap	Murmure has no name for the region that shows it
+murmure.call.hang_up	gap	Murmure has no name for the region that shows it
+murmure.call.mute	gap	Murmure has no name for the region that shows it
+murmure.call.next_page	gap	Murmure has no name for the region that shows it
+murmure.call.participants	gap	Murmure has no name for the region that shows it
+murmure.call.pin	gap	Murmure has no name for the region that shows it
+murmure.call.previous_page	gap	Murmure has no name for the region that shows it
+murmure.call.share_screen	gap	Murmure has no name for the region that shows it
+murmure.call.shrink	gap	Murmure has no name for the region that shows it
+murmure.call.start	gap	Murmure has no name for the region that shows it
+murmure.call.stop_sharing	gap	Murmure has no name for the region that shows it
+murmure.call.unmute	gap	Murmure has no name for the region that shows it
+murmure.call.unpin	gap	Murmure has no name for the region that shows it
+murmure.general.keys	gap	Murmure has no name for the region that shows it
+murmure.message.copy_text	gap	Murmure has no name for the region that shows it
+murmure.message.delete	gap	Murmure has no name for the region that shows it
+murmure.message.edit	gap	Murmure has no name for the region that shows it
+murmure.message.join_call	gap	Murmure has no name for the region that shows it
+murmure.message.mark_unread	gap	Murmure has no name for the region that shows it
+murmure.message.react	gap	Murmure has no name for the region that shows it
+murmure.message.reply	gap	Murmure has no name for the region that shows it
+murmure.navigate.next_activity	gap	Murmure has no name for the region that shows it
+murmure.navigate.previous_activity	gap	Murmure has no name for the region that shows it
+murmure.navigate.space_1	gap	Murmure has no name for the region that shows it
+murmure.navigate.space_2	gap	Murmure has no name for the region that shows it
+murmure.navigate.space_3	gap	Murmure has no name for the region that shows it
+murmure.navigate.space_4	gap	Murmure has no name for the region that shows it
+murmure.navigate.space_5	gap	Murmure has no name for the region that shows it
+murmure.navigate.space_6	gap	Murmure has no name for the region that shows it
+murmure.navigate.space_7	gap	Murmure has no name for the region that shows it
+murmure.navigate.space_8	gap	Murmure has no name for the region that shows it
+murmure.navigate.space_9	gap	Murmure has no name for the region that shows it
+murmure.search.open	gap	Murmure has no name for the region that shows it
+murmure.unread.mark_all_read	gap	Murmure has no name for the region that shows it
+clipboard.paste_plain	gap	no control shows it
+prose.file.import_html	gap	Import... of the Ambre menu opens it (CHROME-298)
+prose.file.import_markdown	gap	Import... of the Ambre menu opens it (CHROME-298)
+prose.file.import_odt	gap	Import... of the Ambre menu opens it (CHROME-298)
+prose.file.import_word	gap	Import... of the Ambre menu opens it (CHROME-298)
+prose.file.save	gap	the owner keeps it out of the Ambre menu (CHROME-307)
+prose.find.open	gap	the Ambre menu on a phone alone (CHROME-704)
+prose.find.replace	gap	the owner keeps it out of the Ambre menu (CHROME-307)
+prose.history.redo	gap	the owner keeps it out of the Ambre menu (CHROME-307)
+prose.history.undo	gap	the owner keeps it out of the Ambre menu (CHROME-307)
+prose.palette.open	gap	the search field of the header, and the Ambre menu on a phone alone (CHROME-297)
+prose.paragraph.heading_3	gap	no control shows it
+prose.paragraph.heading_4	gap	no control shows it
+prose.paragraph.heading_5	gap	no control shows it
+prose.paragraph.heading_6	gap	no control shows it
+prose.view.formatting_marks	gap	no control shows it
+toile.edit.redo	gap	the owner keeps it out of the Ambre menu (CHROME-307)
+toile.edit.undo	gap	the owner keeps it out of the Ambre menu (CHROME-307)
+toile.file.save_file	gap	the owner keeps it out of the Ambre menu (CHROME-307)
+toile.file.save_sealed_file	gap	the owner keeps it out of the Ambre menu (CHROME-307)
+toile.find.open	gap	the Ambre menu on a phone alone (CHROME-704)
+toile.object.link_clear	gap	lane BE puts it in the context panel (TOILE-UI-563)
+toile.object.link_set	gap	lane BE puts it in the context panel (TOILE-UI-563)
+toile.palette.open	gap	the search field of the header, and the Ambre menu on a phone alone (CHROME-297)
+toile.present.deck	gap	no control shows it
+toile.present.from	gap	the owner keeps it out of the Ambre menu (CHROME-307)
+toile.present.view	gap	the owner keeps it out of the Ambre menu (CHROME-307)
+toile.react.check	gap	lane BE puts it in the context panel (TOILE-UI-563)
+toile.react.clear	gap	lane BE puts it in the context panel (TOILE-UI-563)
+toile.react.heart	gap	lane BE puts it in the context panel (TOILE-UI-563)
+toile.react.party	gap	lane BE puts it in the context panel (TOILE-UI-563)
+toile.react.thumbsup	gap	lane BE puts it in the context panel (TOILE-UI-563)
+toile.selection.all	gap	no control shows it
+toile.view.pointer_auto	gap	the owner keeps it out of the avatar menu (CHROME-309)
+toile.view.pointer_mouse	gap	the owner keeps it out of the avatar menu (CHROME-309)
+toile.view.pointer_trackpad	gap	the owner keeps it out of the avatar menu (CHROME-309)
+toile.view.zoom_in	gap	no control shows it
+toile.view.zoom_out	gap	no control shows it
+trame.find.open	gap	the Ambre menu on a phone alone (CHROME-704)
+trame.find.replace	gap	the owner keeps it out of the Ambre menu (CHROME-307)
+trame.history.redo	gap	the owner keeps it out of the Ambre menu (CHROME-307)
+trame.history.undo	gap	the owner keeps it out of the Ambre menu (CHROME-307)
+trame.interop.import_csv	gap	Import... of the Ambre menu opens it (CHROME-298)
+trame.interop.import_ods	gap	Import... of the Ambre menu opens it (CHROME-298)
+trame.interop.import_xlsx	gap	Import... of the Ambre menu opens it (CHROME-298)
+trame.interop.save_file	gap	the owner keeps it out of the Ambre menu (CHROME-307)
+trame.interop.save_sealed_file	gap	the owner keeps it out of the Ambre menu (CHROME-307)
+trame.palette.open	gap	the search field of the header, and the Ambre menu on a phone alone (CHROME-297)
+trame.sheet.add	gap	the sheet tabs show it

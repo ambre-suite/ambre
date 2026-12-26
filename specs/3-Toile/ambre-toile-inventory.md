@@ -30,7 +30,7 @@
 | `toile-z-order` | What overlaps what. | implemented | 16 |  |
 | `toile-auto-layout` | A frame lays its children out by a rule instead of by their coordinates. | partial | 27 |  |
 | `toile-clipboard` | A user copies a selection and pastes it, on this board or another, in this tab or another. | partial | 47 |  |
-| `toile-comments` | A user pins a remark on an element or on empty board, and a teammate answers it hours later. | partial | 34 |  |
+| `toile-comments` | A user pins a remark on an element or on empty board, and a teammate answers it hours later. | partial | 35 |  |
 | `toile-connectors` | A user drags from one shape to another and gets an arrow. | partial | 55 |  |
 | `toile-embeds` | A board holds more than shapes: a web page, and another Ambre document a user edits in place without leaving the board. | partial | 56 |  |
 | `toile-find` | A user types a word and the board takes them to it, wherever it is -- including far off screen. | partial | 16 |  |
@@ -47,4 +47,4 @@
 | `toile-vector-paths` | A user clicks a sequence of points and gets a shape of their own making, straight or curved. | partial | 14 |  |
 | `toile-viewport` | A user pans and zooms an endless plane. | partial | 51 |  |
 
-**31 features: 13 implemented, 18 partial, 0 design-only. 1215 contract rows, 0 loose.**
+**31 features: 13 implemented, 18 partial, 0 design-only. 1216 contract rows, 0 loose.**
