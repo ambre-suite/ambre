@@ -340,7 +340,7 @@ jobs:
       - name: Build ProVerif 2.05
         working-directory: ${{ runner.temp }}
         run: |
-          curl -sSfLO https://bblanche.gitlabpages.inria.fr/proverif/proverif2.05.tar.gz
+          curl -sSfLO --retry 5 --retry-delay 20 --retry-all-errors https://bblanche.gitlabpages.inria.fr/proverif/proverif2.05.tar.gz
           echo "4871f53c32ab4a04669a060c4886ba5d9080496963fb980a9a62d2c429ceabc4  proverif2.05.tar.gz" | sha256sum -c -
           tar xzf proverif2.05.tar.gz
           (cd proverif2.05 && ./build -nointeract)
