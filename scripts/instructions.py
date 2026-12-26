@@ -99,6 +99,10 @@ class Ceiling:
     features: tuple[str, ...] = ()
 
 
+# The Trame bench plays one edit of the page through the helpers of its
+# `testing` feature, which a workspace build turns on and this build does not.
+TRAME_GESTURES = ("ambre-trame/testing",)
+
 CEILINGS = [
     Ceiling(
         crate="ambre-toile",
@@ -177,6 +181,7 @@ CEILINGS = [
     Ceiling(
         crate="ambre-trame",
         bench="instructions",
+        features=TRAME_GESTURES,
         operation="structural_edit",
         symbol="reanchor_formulas",
         row="Trame structural edit, 10k formula cells, its walk and its engine step (< 10 ms)",
@@ -188,6 +193,7 @@ CEILINGS = [
     Ceiling(
         crate="ambre-trame",
         bench="instructions",
+        features=TRAME_GESTURES,
         operation="line_delete",
         symbol="ambre_budget_trame_structural_edit",
         row="Trame whole line delete, 10k formula cells, one DeleteRow (< 10 ms)",
@@ -200,6 +206,7 @@ CEILINGS = [
     Ceiling(
         crate="ambre-trame",
         bench="instructions",
+        features=TRAME_GESTURES,
         operation="line_delete_undo",
         symbol="ambre_budget_trame_line_delete_undo",
         row="Trame whole line delete, 10k formula cells, its whole undo (< 10 ms)",
@@ -208,6 +215,7 @@ CEILINGS = [
     Ceiling(
         crate="ambre-trame",
         bench="instructions",
+        features=TRAME_GESTURES,
         operation="line_delete_redo",
         symbol="ambre_budget_trame_line_delete_redo",
         row="Trame whole line delete, 10k formula cells, its whole redo (< 10 ms)",
@@ -218,6 +226,7 @@ CEILINGS = [
     Ceiling(
         crate="ambre-trame",
         bench="instructions",
+        features=TRAME_GESTURES,
         operation="line_insert_undo",
         symbol="ambre_budget_trame_line_insert_undo",
         row="Trame whole line delete, 10k formula cells, the whole undo of a row insert (< 10 ms)",
@@ -226,6 +235,7 @@ CEILINGS = [
     Ceiling(
         crate="ambre-trame",
         bench="instructions",
+        features=TRAME_GESTURES,
         operation="line_insert_redo",
         symbol="ambre_budget_trame_line_insert_redo",
         row="Trame whole line delete, 10k formula cells, the whole redo of a row insert (< 10 ms)",
@@ -240,6 +250,7 @@ CEILINGS = [
     Ceiling(
         crate="ambre-trame",
         bench="instructions",
+        features=TRAME_GESTURES,
         operation="many_line_delete",
         symbol="ambre_budget_trame_block_remove",
         row="Trame delete of a block of 500 rows, 10k formula cells (< 16 ms, the ceiling reached)",
@@ -248,6 +259,7 @@ CEILINGS = [
     Ceiling(
         crate="ambre-trame",
         bench="instructions",
+        features=TRAME_GESTURES,
         operation="many_line_delete_undo",
         symbol="ambre_budget_trame_block_undo",
         row="Trame delete of a block of 500 rows, its whole undo (< 16 ms, the ceiling reached)",
@@ -256,6 +268,7 @@ CEILINGS = [
     Ceiling(
         crate="ambre-trame",
         bench="instructions",
+        features=TRAME_GESTURES,
         operation="many_line_delete_redo",
         symbol="ambre_budget_trame_block_redo",
         row="Trame delete of a block of 500 rows, its whole redo (< 16 ms, the ceiling reached)",
@@ -267,6 +280,7 @@ CEILINGS = [
     Ceiling(
         crate="ambre-trame",
         bench="instructions",
+        features=TRAME_GESTURES,
         operation="line_delete_after_block",
         symbol="ambre_budget_trame_line_delete_after_block",
         row="Trame whole line delete, 10k formula cells, while 500 rows stay hidden (< 10 ms)",
@@ -278,6 +292,7 @@ CEILINGS = [
     Ceiling(
         crate="ambre-trame",
         bench="instructions",
+        features=TRAME_GESTURES,
         operation="many_line_sweep_slice",
         symbol="ambre_budget_trame_sweep_slice",
         row="Trame structural edit, 10k formula cells, one slice of a sweep (< 10 ms)",
@@ -288,6 +303,7 @@ CEILINGS = [
     Ceiling(
         crate="ambre-trame",
         bench="instructions",
+        features=TRAME_GESTURES,
         operation="cell_write_undo",
         symbol="ambre_budget_trame_cell_write_undo",
         row="Trame SetCellText (P2), 10k formula cells, the whole undo of one cell write (< 5 ms)",
@@ -296,6 +312,7 @@ CEILINGS = [
     Ceiling(
         crate="ambre-trame",
         bench="instructions",
+        features=TRAME_GESTURES,
         operation="cell_write_redo",
         symbol="ambre_budget_trame_cell_write_redo",
         row="Trame SetCellText (P2), 10k formula cells, the whole redo of one cell write (< 5 ms)",
@@ -306,6 +323,7 @@ CEILINGS = [
     Ceiling(
         crate="ambre-trame",
         bench="instructions",
+        features=TRAME_GESTURES,
         operation="remote_batch",
         symbol="ambre_budget_trame_remote_batch",
         row="Trame remote batch, 10k formula cells, a cell write and a row delete (< 10 ms)",
