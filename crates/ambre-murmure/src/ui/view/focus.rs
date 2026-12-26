@@ -9,7 +9,7 @@ use super::{
 use crate::message::LogicCommand;
 use crate::message::{MessageAt, MessageView, MurmureCommand};
 use crate::ui::commands::{
-    EDIT, FromThread, MessageAction, MessageTarget, PendingEdit, Writer, message_action,
+    EDIT, FromThread, MessageAction, MessageTarget, PendingEdit, REPLY, Writer, message_action,
 };
 use crate::ui::composer::DraftOf;
 use crate::ui::list::{ListRow, Row, RowKey, row_of};
@@ -89,6 +89,19 @@ impl MurmureView {
                 .also_in_thread
                 .map(|thread| self.root_of(channel, thread)),
             call: message.call.clone(),
+        }
+    }
+
+    /// A press on the thread summary of the row `i`, or on the line of a
+    /// copy, runs the reply action of its message (`MURMURE-941`).
+    pub(super) fn press_thread(&self, i: Pos<ListRow>) {
+        let Some(target) = self.target_of_row(i) else {
+            return;
+        };
+        match message_action(REPLY, &target, (self.reads.me)()) {
+            Some(MessageAction::Open(pane)) => (self.reads.open)(pane),
+            Some(MessageAction::Send(command)) => self.send(command),
+            _ => {}
         }
     }
 

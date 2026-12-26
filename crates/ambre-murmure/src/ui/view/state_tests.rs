@@ -191,6 +191,7 @@ fn page_over(slots: ambre_core::Bounded<ambre_bus::conduit::ChannelSlots>) -> Pa
     let pane = Rc::new(Cell::new(MurmurePane::default()));
     let shown = Rc::clone(&pane);
     let back = Rc::clone(&pane);
+    let opens_pane = Rc::clone(&pane);
     let clock = Rc::new(Cell::new(Instant::<PageLoad>::new(0.0)));
     let now = Rc::clone(&clock);
     let follows = Rc::clone(&clock);
@@ -283,6 +284,7 @@ fn page_over(slots: ambre_core::Bounded<ambre_bus::conduit::ChannelSlots>) -> Pa
             }
         }),
         back: Rc::new(move || back.set(back.get().back())),
+        open: Rc::new(move |pane| opens_pane.set(pane)),
         me: Rc::new(move || signed_in.get()),
         pipe: TextInput::detached(),
         members_of: Rc::new(move |_| listed.borrow().clone()),
@@ -5210,6 +5212,111 @@ fn the_reply_on_a_copy_opens_its_thread() {
         panic!("the reply opens a thread");
     };
     assert_eq!(pane, MurmurePane::Thread { channel, root: at });
+}
+
+/// A channel that shows a root with one reply, then the copy of a reply also
+/// sent to the channel. The copy names `copied`. Answers the page and the root.
+fn a_root_and_a_copy(copied: impl FnOnce(Id<Document>) -> Id<Document>) -> (Page, MurmurePane) {
+    let mut page = page();
+    let (channel, ada) = (Id::<Channel>::mint(), Id::<User>::mint());
+    let thread = Id::<Document>::mint();
+    let root = MessageView {
+        thread: Some(ThreadHead {
+            document: thread,
+            replies: ambre_core::Count::<crate::message::Replies>::new(1),
+            last_replier: Some(ada),
+            repliers: vec![ada],
+            last_reply: None,
+        }),
+        ..message(ada, Instant::<Authored>::new(0), "root")
+    };
+    let copy = MessageView {
+        also_in_thread: Some(copied(thread)),
+        ..message(ada, Instant::<Authored>::new(1), "ok")
+    };
+    let segment = Id::<Segment>::mint();
+    let opened = MurmurePane::Thread {
+        channel,
+        root: MessageRef {
+            segment,
+            message: root.id,
+        },
+    };
+    let messages = vec![root, copy];
+    send(&page, channel, MurmureEvent::Messages { segment, messages });
+    page.pane.set(MurmurePane::channel(channel));
+    frame_with_fonts(&mut page.view);
+    let _ = reads(&page);
+    (page, opened)
+}
+
+/// A point on the last line of the row `index`: its thread summary, or the
+/// line a copy carries.
+fn last_line_of(page: &Page, index: u32) -> (f64, f64) {
+    let painted = shown(&page.view);
+    let &(_, _, bottom) = spans(&painted.rows)
+        .iter()
+        .find(|&&(i, _, _)| i == index)
+        .expect("the row on screen");
+    let x = crate::ui::paint::TEXT_LEFT.get() + 12.0;
+    let y = bottom - crate::ui::paint::ROW_PAD.get() - 6.0;
+    (f64::from(x), f64::from(y))
+}
+
+/// `MURMURE-941`: a click on the thread summary of a root opens its thread,
+/// and so does one on the line of a copy. A click right of the words, or on
+/// the body, opens nothing.
+#[test]
+fn a_click_on_the_reply_count_opens_the_thread() {
+    for row in [0, 1] {
+        let (mut page, opened) = a_root_and_a_copy(|thread| thread);
+        let channel = page.pane.get();
+        let (x, y) = last_line_of(&page, row);
+        for beside in [(290.0, y), (x, y - 34.0)] {
+            mouse(&mut page.view, beside, beside);
+            frame_with_fonts(&mut page.view);
+            assert_eq!(
+                page.pane.get(),
+                channel,
+                "row {row}: {beside:?} opens nothing"
+            );
+        }
+        mouse(&mut page.view, (x, y), (x, y));
+        frame_with_fonts(&mut page.view);
+        assert_eq!(page.pane.get(), opened, "row {row}");
+    }
+}
+
+/// `MURMURE-941`: a tap on the thread summary opens the thread.
+#[test]
+fn a_tap_on_the_reply_count_opens_the_thread() {
+    let (mut page, opened) = a_root_and_a_copy(|thread| thread);
+    let (x, y) = last_line_of(&page, 0);
+    page.view
+        .touch_down(pointer(x, y), Instant::<PageLoad>::new(0.0));
+    let _ = page.view.touch_up(Instant::<PageLoad>::new(20.0));
+    frame_with_fonts(&mut page.view);
+    assert_eq!(page.pane.get(), opened);
+}
+
+/// `MURMURE-941`: the root of a copy is not loaded. A click on the line of
+/// that copy asks the Logic thread to seek it, and leaves the pane.
+#[test]
+fn a_click_on_the_line_of_a_far_copy_seeks_its_root() {
+    let far = Id::<Document>::mint();
+    let (mut page, _) = a_root_and_a_copy(|_| far);
+    let channel = page.pane.get();
+    let at = last_line_of(&page, 1);
+    mouse(&mut page.view, at, at);
+    frame_with_fonts(&mut page.view);
+    assert_eq!(page.pane.get(), channel);
+    let sought = std::iter::from_fn(|| page.commands.try_recv().ok()).any(|sent| {
+        matches!(
+            sent,
+            LogicCommand::Channel { command: MurmureCommand::SeekRoot { thread }, .. } if thread == far
+        )
+    });
+    assert!(sought, "the root is sought");
 }
 
 /// A composer on `channel`, whose members are Ada (the writer), Bob and
