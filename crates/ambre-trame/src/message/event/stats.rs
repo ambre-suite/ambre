@@ -1,29 +1,10 @@
 //! The numeric statistics of a selection: the count, the sum, the mean and
 //! the bounds the status band shows.
 
+use ambre_client_core::CellFloat;
 use ambre_core::Cells;
-use ambre_core::{Bounded, Bounds, Count, Refusal};
+use ambre_core::{Bounded, Count};
 use std::cmp::Ordering;
-
-/// A number a cell holds, as it crosses a public struct or the bus:
-/// `Bounded<CellFloat>`, always finite. The formula engine computes in
-/// `f64`, and a NaN or an infinity it yields, or a literal it parses, is no
-/// cell number (`trame-status-bar`).
-///
-/// The bounds are the lowest and the highest finite `f64`. `Bounded::new`
-/// refuses a NaN, which compares false with both, and each infinity, which
-/// lies past one. So the bounds check is the finite check. `Debug` keeps the
-/// name of the hand-written `CellNumber`, and a refusal keeps its message.
-pub enum CellFloat {}
-
-impl Bounds for CellFloat {
-    type Repr = f64;
-    const MIN: f64 = f64::MIN;
-    const MAX: f64 = f64::MAX;
-    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
-        ambre_core::StaticKey::new("CellNumber");
-    const REFUSAL: Refusal = Refusal::new("", " is not a finite number");
-}
 
 /// The totals of the numeric cells of a selection (`trame-status-bar`). There
 /// is always at least one number: a selection with none has no totals, so no

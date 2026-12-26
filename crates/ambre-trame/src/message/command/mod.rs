@@ -12,7 +12,10 @@ pub use interop::{
     PageSetupPatch, PaperSize, PdfExport, PrintFit, PrintRange, TitleRow, TrameExport, TrameImport,
     TrameInterop, WorkbookImport,
 };
-pub use names::{DefinedName, InvalidDefinedName, SheetName, SheetNameKey, SheetNameRefusal};
+pub use names::{
+    DefinedName, Formulas, GoTo, InvalidDefinedName, NameEntry, NamePlace, SheetName, SheetNameKey,
+    SheetNameRefusal,
+};
 
 /// How the bus classes a command: mutation, traffic and converter family.
 mod classify;
@@ -31,7 +34,10 @@ mod size;
 /// The command vocabulary of Trame and its parameter types.
 mod vocabulary;
 
-pub use protection::ProtectionWrite;
+pub use protection::{
+    DocumentMember, ProtectionEntry, ProtectionHold, ProtectionTerms, ProtectionWrite,
+    SheetProtections,
+};
 pub use selection::{EditSession, SelectionKind, inserted_lines};
 pub use size::{LineSize, SizeRefusal};
 pub use vocabulary::TrameCommand;

@@ -28,8 +28,8 @@ use crate::logic::command::{
 };
 use crate::logic::interop::{
     ContentHash, ImportBatch, ImportConnector, ImportElement, ImportError, ImportFrame,
-    ImportFrameRank, ImportGroup, ImportGroupRank, ImportReport, Limits, MediaBlob, import_board,
-    import_raster, import_svg, place_batch_at,
+    ImportFrameRank, ImportGroup, ImportGroupRank, ImportReport, Limits, MediaBlob, decode_request,
+    import_board, import_svg, picture_blob, place_batch_at, stored_header,
 };
 use crate::message::ElementStyle;
 use ambre_core::id::{Element, Id};
@@ -37,12 +37,11 @@ use ambre_core::id::{Element, Id};
 use super::ToileState;
 use ambre_core::crdt::CrdtName as _;
 
-/// A JPEG picture whose thumbnail the converter thread decodes. The file and
+/// A picture whose thumbnail the converter thread decodes. The file and
 /// its drop point wait here, and nothing is applied until the answer lands
 /// (`TOILE-IO-131`).
 pub(super) struct PendingPicture {
     data: ambre_core::Payload<ambre_client_core::FileBytes>,
-    size: ambre_core::Size<ambre_core::Px<ambre_core::Image>>,
     at: Point,
 }
 
@@ -330,23 +329,19 @@ impl ToileState {
         }
     }
 
-    /// Convert a dropped raster image and apply it (`toile-import-export`). The mime
-    /// is re-derived from the bytes by the decoder; the parameter is accepted for
-    /// the command surface but not needed here.
+    /// Convert a dropped raster image and apply it (`toile-import-export`).
+    /// The file says itself what it is, whatever type came with it.
     ///
-    /// A JPEG is decoded on the converter thread. Its header is held to the
-    /// bound here. The board then waits for the thumbnail, with nothing
-    /// applied (`TOILE-IO-131`).
+    /// Its header is held to the bound here, and the converter thread decodes
+    /// it. The board waits for the thumbnail, with nothing applied
+    /// (`TOILE-IO-131`).
     pub(super) fn import_image_bytes(
         &mut self,
         bytes: &ambre_core::Payload<ambre_client_core::FileBytes>,
         at: Point,
     ) -> ToileOutcome {
-        if !ambre_convert::jpeg::is_jpeg(bytes) {
-            return self.begin_import(import_raster(bytes, &Limits::default()), at);
-        }
         let limits = Limits::default();
-        let Some(size) = ambre_convert::jpeg::stored_size(bytes) else {
+        let Some((format, size)) = stored_header(bytes) else {
             return Self::interop_failed(
                 Direction::Import,
                 InteropError::ParseFailed(ambre_core::FileRefusal::Malformed),
@@ -360,7 +355,6 @@ impl ToileState {
             id,
             PendingPicture {
                 data: bytes.clone(),
-                size,
                 at,
             },
         );
@@ -370,17 +364,17 @@ impl ToileState {
             ephemeral: None,
             requests: vec![ToileRequest::DecodePicture {
                 id,
-                request: ambre_convert::Conversion::DecodeJpeg(ambre_convert::jpeg::JpegDecode {
-                    data: bytes.clone(),
-                    bound: limits.max_image,
-                    size: ambre_convert::images::thumb_size(size),
-                    turn: ambre_convert::jpeg::JpegTurn::Stored,
-                }),
+                request: decode_request(
+                    bytes.clone(),
+                    format,
+                    ambre_convert::images::thumb_size(size),
+                    &limits,
+                ),
             }],
         }
     }
 
-    /// The answer of the converter thread for a JPEG this board inserts: the
+    /// The answer of the converter thread for a picture this board inserts: the
     /// picture lands where the user dropped it. A module may not load, offline
     /// on a first use, or it may refuse the file. The import then fails with
     /// the reason, and the board is not touched (`TOILE-IO-132`). A ticket
@@ -394,7 +388,7 @@ impl ToileState {
         if self.owes_full_decode(id) {
             return self.full_decoded(id, thumb);
         }
-        let Some(PendingPicture { data, size, at }) = self.decoding.remove(&id) else {
+        let Some(PendingPicture { data, at }) = self.decoding.remove(&id) else {
             return ToileOutcome::display_only(Vec::new());
         };
         let thumb = match thumb {
@@ -412,7 +406,7 @@ impl ToileState {
             }
         };
         let media = MediaRef::Pending(Pos::<ImportSlot>::ZERO);
-        let batch = crate::logic::interop::jpeg_blob(data, size, &thumb, &Limits::default(), media)
+        let batch = picture_blob(&data, &thumb, &Limits::default(), media)
             .map(crate::logic::interop::raster_batch);
         self.begin_import(batch, at)
     }

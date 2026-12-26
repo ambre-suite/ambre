@@ -144,7 +144,7 @@ the container, `--` where no feature does.
 | `meta/header`, `meta/footer` | Map | `enabled`, `block_id`, `align` | `bool`, String, String | the key | headers-footers | built |
 | `meta/header_first`, `meta/footer_first` | Map | `block_id` | String | the key | headers-footers | built |
 | `meta/line_numbers` | Map | `enabled`, `start`, `step`, `restart_each_page` | `bool`, `u32`, `u32`, `bool` | the key | -- (deferred; section 5) | design |
-| `meta/version_history` | List | position | one `{name, created_at, snapshot_id}` map | list order, no LWW | -- (deferred; section 5) | design |
+| `meta/version_history` | List | position | one `{name, created_at, kind, frontier}` map: a marker in the history, never a copy | list order, no LWW | -- (deferred; section 5) | design |
 | `blocks` | MovableTree | a `TreeID`, minted by the tree | one block node map | tree order and parentage, no LWW | -- (structure; section 4) | built |
 | `blocks/{id}` | Map | a field name, per the table below | per field | the field | per block type, below | built |
 | `blocks/{id}/a` | Map | an attribute name, per block type | per attribute | the attribute | per block type, below | built |

@@ -157,6 +157,8 @@ commands! {
     // selection without a rule (`TRAME-UI-234`, `TRAME-UI-238`).
     DATA_VALIDATION = StaticKey::<Commands>::new("trame.data.validation"), words!("Data validation..."), Some(StaticKey::<Icons>::new("list-checks")), &[], DATA, ContextPanel;
     COND_FORMAT = StaticKey::<Commands>::new("trame.data.cond_format"), words!("Conditional formatting..."), Some(StaticKey::<Icons>::new("paintbrush")), &[], DATA, ContextPanel;
+    PROTECT = StaticKey::<Commands>::new("trame.data.protect"), words!("Protect cells..."), Some(StaticKey::<Icons>::new("lock")), &[], DATA, ContextPanel;
+    NAME_CELLS = StaticKey::<Commands>::new("trame.data.name"), words!("Name the cells..."), Some(StaticKey::<Icons>::new("tag")), &[], DATA, ContextPanel;
     FILTER_VIEW_SAVE = StaticKey::<Commands>::new("trame.filter_view.save"), words!("Save as a filter view"), Some(StaticKey::<Icons>::new("filter-plus")), &[], FILTER, ContextPanel;
     FILTER_VIEW_LEAVE = StaticKey::<Commands>::new("trame.filter_view.leave"), words!("Close the filter view"), Some(StaticKey::<Icons>::new("filter-off")), &[], FILTER, ContextPanel;
     // The field of the comments section, which the cell menu opens
@@ -367,7 +369,7 @@ const SORT_GROUP: &[StaticKey<Commands>] = &[
 const CLIPBOARD_GROUP: &[StaticKey<Commands>] = &[CUT, COPY, PASTE, PASTE_PLAIN];
 
 /// The data tools of the cell menu (`TRAME-UI-234`).
-const DATA_GROUP: &[StaticKey<Commands>] = &[DATA_VALIDATION, COND_FORMAT];
+const DATA_GROUP: &[StaticKey<Commands>] = &[DATA_VALIDATION, COND_FORMAT, PROTECT, NAME_CELLS];
 
 /// Whole-sheet sort, for the corner menu.
 const CORNER_SORT_GROUP: &[StaticKey<Commands>] = &[SORT_SHEET_ASC, SORT_SHEET_DESC];

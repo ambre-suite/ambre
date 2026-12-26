@@ -21,18 +21,18 @@ use super::*;
 use crate::logic::gestures;
 use crate::logic::test_support::name;
 use crate::message::{
-    BorderEdit, CellThread, CondFormatKind, CondFormatPriority, CondStyle, CsvImport, FillMode,
-    FilterKind, FilterOp, FindOptions, FreezeIntent, HeaderRow, LineSize, MergeLines,
-    PageOrientation, PageSetupPatch, SheetName, SheetTab, SheetVisibility, SortKey, SortOrder,
-    StylePatch, TabStrip, TrameImport, ValidationForm, ValidationKind, ValidationOnInvalid,
-    ViewCriterion, WorkbookImport,
+    BorderEdit, CellThread, CondFormatKind, CondStyle, CsvImport, FillMode, FilterKind, FilterOp,
+    FindOptions, FreezeIntent, HeaderRow, LineSize, MergeLines, PageOrientation, PageSetupPatch,
+    RuleSide, SheetName, SheetTab, SheetVisibility, SortKey, SortOrder, StylePatch, TabStrip,
+    TrameImport, ValidationForm, ValidationKind, ValidationOnInvalid, ViewCriterion,
+    WorkbookImport,
 };
 use crate::ui::data_forms::ViewList;
 use crate::ui::data_tools::SelectionRules;
 use crate::{Col, TrameOutcome, TrameState};
 use ambre_bus::app::find::{FindQuery, FindText};
 use ambre_core::id::{CondFormat, FilterView, Sheet, Thread, User};
-use ambre_core::{Authored, ConverterFamily, DeltaBytes, Doc, Payload, Px, Rank};
+use ambre_core::{Authored, ConverterFamily, DeltaBytes, Doc, Payload, Px};
 use std::cell::RefCell;
 
 /// What the shell mirrors off the answers, as `chrome::relay` does.
@@ -97,6 +97,8 @@ struct Ids {
     other: Id<Sheet>,
     thread: Id<Thread>,
     format: Id<CondFormat>,
+    /// A format that draws after `format`, over the same cells.
+    later_format: Id<CondFormat>,
     view: Id<FilterView>,
 }
 
@@ -218,7 +220,15 @@ fn workbook() -> (TrameState, Ids) {
             range: rect(0, 0, 4, 2),
             rule: CondFormatKind::GreaterThan("115".to_owned()),
             style: red(),
-            priority: Rank::<CondFormatPriority>::new(0),
+        },
+        TrameCommand::AddCondFormat {
+            sheet_id: data.clone(),
+            range: rect(0, 0, 4, 2),
+            rule: CondFormatKind::GreaterThan("115".to_owned()),
+            style: CondStyle {
+                bg: Some(ambre_core::Rgb::from_bits(0x00_00_ff)),
+                ..red()
+            },
         },
         TrameCommand::SaveFilterView {
             name: "Mine".to_owned(),
@@ -252,10 +262,14 @@ fn workbook() -> (TrameState, Ids) {
         TrameEvent::SheetComments(threads) => threads.first().map(|t| t.id.clone()),
         _ => None,
     });
-    let format = out.iter().rev().find_map(|e| match e {
-        TrameEvent::DataRules { cond_formats, .. } => cond_formats.first().map(|c| c.id.clone()),
+    let formats = out.iter().rev().find_map(|e| match e {
+        TrameEvent::DataRules { cond_formats, .. } => match cond_formats.as_slice() {
+            [first, later] => Some([first.id.clone(), later.id.clone()]),
+            _ => None,
+        },
         _ => None,
     });
+    let [format, later_format] = formats.expect("the formats are stored");
     let view = out.iter().find_map(|e| match e {
         TrameEvent::FilterViewSaved { view_id } => Some(view_id.clone()),
         _ => None,
@@ -265,7 +279,8 @@ fn workbook() -> (TrameState, Ids) {
         data,
         other,
         thread: thread.expect("the thread is open"),
-        format: format.expect("the format is stored"),
+        format,
+        later_format,
         view: view.expect("the view is saved"),
     };
     (st, ids)
@@ -865,7 +880,6 @@ writes! { ids;
         range: rect(0, 1, 4, 1),
         rule: CondFormatKind::LessThan("117".to_owned()),
         style: red(),
-        priority: Rank::<CondFormatPriority>::new(0),
     },
     UpdateCondFormat => TrameCommand::UpdateCondFormat {
         sheet_id: ids.data.clone(),
@@ -873,7 +887,12 @@ writes! { ids;
         range: rect(0, 0, 4, 2),
         rule: CondFormatKind::LessThan("117".to_owned()),
         style: red(),
-        priority: Rank::<CondFormatPriority>::new(0),
+    },
+    MoveCondFormat => TrameCommand::MoveCondFormat {
+        sheet_id: ids.data.clone(),
+        id: ids.format.clone(),
+        side: RuleSide::After,
+        other: ids.later_format.clone(),
     },
     RemoveCondFormat => TrameCommand::RemoveCondFormat {
         sheet_id: ids.data.clone(),
@@ -986,6 +1005,7 @@ fn kind_of(cmd: &TrameCommand) -> Kind {
         C::DeleteFilterView { .. } => Case::DeleteFilterView,
         C::AddCondFormat { .. } => Case::AddCondFormat,
         C::UpdateCondFormat { .. } => Case::UpdateCondFormat,
+        C::MoveCondFormat { .. } => Case::MoveCondFormat,
         C::RemoveCondFormat { .. } => Case::RemoveCondFormat,
         C::WriteValidation { .. } => Case::WriteValidation,
         C::RemoveValidation { .. } => Case::RemoveValidation,
@@ -1018,7 +1038,9 @@ fn kind_of(cmd: &TrameCommand) -> Kind {
         | C::LeaveFilterView { .. }
         | C::RequestDataRules { .. }
         | C::RequestCellList
-        | C::RequestFilterViews { .. } => return Kind::Reads,
+        | C::RequestFilterViews { .. }
+        | C::CountNameUses { .. }
+        | C::GoTo(_) => return Kind::Reads,
     })
 }
 

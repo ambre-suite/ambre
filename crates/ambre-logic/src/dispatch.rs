@@ -743,8 +743,12 @@ impl LogicState {
                 document_id,
                 members,
             } => {
-                // A channel and a space show their members live; any other
-                // document reads them when its view asks.
+                if let Some(doc) = self.docs.get_mut(&document_id) {
+                    let events = doc.state.set_members(&members);
+                    self.tell_app(document_id, events);
+                    return;
+                }
+                // A channel and a space show their members live.
                 if let Some(members) =
                     self.route(|m| m.channel_members_changed(document_id, members))
                 {
@@ -852,6 +856,8 @@ impl LogicState {
                 if let Some(doc) = self.docs.get_mut(&document_id) {
                     doc.role = role;
                     doc.ready = Readiness::Ready;
+                    let events = doc.state.set_own_role(role);
+                    self.tell_app(document_id, events);
                 } else {
                     // A document this client created goes up whole first.
                     self.route(|m| m.flush_unsent(document_id));

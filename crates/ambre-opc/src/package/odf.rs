@@ -29,6 +29,8 @@ impl OdfType {
     pub const TEXT: Self = Self("application/vnd.oasis.opendocument.text");
     /// A presentation document, `.odp`.
     pub const PRESENTATION: Self = Self("application/vnd.oasis.opendocument.presentation");
+    /// A chart document, which a folder of another document holds.
+    pub const CHART: Self = Self("application/vnd.oasis.opendocument.chart");
     /// An XML part of the package: the content, the styles, the metadata.
     pub const XML: Self = Self("text/xml");
 
@@ -111,6 +113,7 @@ fn manifest_root_type(archive: &mut Archive<'_>) -> Result<Option<String>, OpcEr
 pub struct OdfWriter {
     kind: OdfType,
     parts: Vec<(PartName, OdfType, Payload<PartBytes>)>,
+    objects: Vec<(PartName, OdfType)>,
 }
 
 impl OdfWriter {
@@ -120,12 +123,19 @@ impl OdfWriter {
         Self {
             kind,
             parts: Vec::new(),
+            objects: Vec::new(),
         }
     }
 
     /// Add the part `name` of the media type `kind`, holding `bytes`.
     pub fn part(&mut self, name: PartName, kind: OdfType, bytes: Payload<PartBytes>) {
         self.parts.push((name, kind, bytes));
+    }
+
+    /// Say that the parts under `folder` are a document of the type `kind`.
+    /// A reader takes the type of an embedded document from the manifest.
+    pub fn object(&mut self, folder: PartName, kind: OdfType) {
+        self.objects.push((folder, kind));
     }
 
     /// The archive. The `mimetype` entry comes first and stored, where a
@@ -178,6 +188,17 @@ impl OdfWriter {
                 ("manifest:media-type", self.kind.as_str()),
             ],
         );
+        for (folder, kind) in &self.objects {
+            let path = format!("{}/", folder.as_str());
+            out.empty(
+                "manifest:file-entry",
+                &[
+                    ("manifest:full-path", &path),
+                    ("manifest:version", "1.3"),
+                    ("manifest:media-type", kind.as_str()),
+                ],
+            );
+        }
         for (name, kind, _) in &self.parts {
             out.empty(
                 "manifest:file-entry",

@@ -8,15 +8,22 @@
 //! as events, and the only write this module makes is the block and its two
 //! settings.
 
+use ambre_bus::app::grid::CellPos;
+use ambre_core::index::Pos;
 use loro::{LoroValue, TreeID};
 
 use crate::logic::document;
 use crate::logic::document::count;
 use crate::logic::document::toc;
-use crate::logic::outcome::{ProseOutcome, block_id};
-use crate::message::{BlockType, HeadingLevel, ProseEvent, TableOfContents, TocNumbering};
+use crate::logic::outcome::{ProseOutcome, block_id, tree_id};
+use crate::message::{
+    BlockId, BlockType, DocChar, HeadingLevel, ProseEvent, SelectionCount, TableOfContents,
+    TocNumbering, WordCount,
+};
 
 use super::ProseState;
+use super::table_selection::CellSelection;
+use super::tables::descendants;
 
 impl ProseState {
     /// A table of contents at a place in the tree, listing headings down to
@@ -36,18 +43,19 @@ impl ProseState {
             Ok(id) => id,
             Err(refused) => return refused,
         };
-        self.write_toc_settings(&id, max_level, numbered)
+        self.write_toc_settings(&id, Some(max_level), Some(numbered))
     }
 
-    /// Rewrite the two settings of one table of contents (`PROSE-FEAT-117`).
+    /// Write the settings named of one table of contents (`PROSE-FEAT-117`),
+    /// and leave the other alone (`PROSE-FEAT-501`).
     ///
     /// Another table of contents keeps its own, and no heading is touched
     /// (`PROSE-FEAT-118`).
     pub(super) fn update_toc_config(
         &mut self,
         id: &TreeID,
-        max_level: HeadingLevel,
-        numbered: TocNumbering,
+        max_level: Option<HeadingLevel>,
+        numbered: Option<TocNumbering>,
     ) -> ProseOutcome {
         let tree = document::blocks_read(&self.doc, &self.roots);
         if tree.and_then(|tree| document::block_type_of(&tree, id)) != Some(BlockType::Toc) {
@@ -61,8 +69,8 @@ impl ProseState {
     fn write_toc_settings(
         &mut self,
         id: &TreeID,
-        max_level: HeadingLevel,
-        numbered: TocNumbering,
+        max_level: Option<HeadingLevel>,
+        numbered: Option<TocNumbering>,
     ) -> ProseOutcome {
         let tree = document::blocks(&self.doc);
         let attrs = document::node_of(&tree, id).and_then(|node| document::attrs_at(&node));
@@ -71,15 +79,15 @@ impl ProseState {
                 document::RefusalCause::BlockAttrsRefused,
             ));
         };
-        let level = i64::from(max_level.get());
-        let written = attrs
-            .insert(document::AttrKey::MaxLevel, LoroValue::I64(level))
-            .and_then(|()| {
-                attrs.insert(
-                    document::AttrKey::Numbered,
-                    LoroValue::Bool(numbered.is_numbered()),
-                )
-            });
+        let level = max_level.map(|level| LoroValue::I64(i64::from(level.get())));
+        let numbered = numbered.map(|numbered| LoroValue::Bool(numbered.is_numbered()));
+        let written = [
+            (document::AttrKey::MaxLevel, level),
+            (document::AttrKey::Numbered, numbered),
+        ]
+        .into_iter()
+        .filter_map(|(key, value)| value.map(|value| (key, value)))
+        .try_for_each(|(key, value)| attrs.insert(key, value));
         if let Err(e) = written {
             return Self::err_write(e);
         }
@@ -210,6 +218,55 @@ impl ProseState {
     #[must_use]
     pub fn word_count(&self) -> crate::message::WordCount {
         self.word_count
+    }
+
+    /// The words and the characters between the two ends of a selection of
+    /// text, which arrive in either order (`PROSE-FEAT-508`).
+    ///
+    /// It reads the document and not the layout: the view holds the text of
+    /// the pages around the screen alone.
+    #[must_use]
+    pub fn count_text(
+        &self,
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+    ) -> SelectionCount {
+        let mut count = WordCount::default();
+        for (block, span) in self.selected_spans(anchor, focus) {
+            let Some(body) = self.body_of(&tree_id(block)) else {
+                continue;
+            };
+            let text = body.to_string();
+            let held: String = text
+                .chars()
+                .skip(span.start.to_usize())
+                .take(span.len().to_usize())
+                .collect();
+            count::add_block(&held, &mut count);
+        }
+        count.into()
+    }
+
+    /// The words and the characters of the cells of a rectangle, grown to
+    /// hold each merged region it touches (`PROSE-FEAT-509`).
+    ///
+    /// A region counts once, by the cell that holds its text. A table that
+    /// is gone, or a rectangle outside its grid, counts nothing.
+    #[must_use]
+    pub fn count_cells(&self, table: BlockId, start: CellPos, end: CellPos) -> SelectionCount {
+        let tree = document::blocks(&self.doc);
+        let mut count = WordCount::default();
+        let Some(Ok(cells)) = CellSelection::read(&tree, &tree_id(table), start, end) else {
+            return count.into();
+        };
+        for (cell, _) in &cells.units {
+            for block in descendants(&tree, cell) {
+                if let Some(body) = self.body_of(&block) {
+                    count::add_block(&body.to_string(), &mut count);
+                }
+            }
+        }
+        count.into()
     }
 }
 

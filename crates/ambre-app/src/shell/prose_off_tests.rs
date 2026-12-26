@@ -30,7 +30,7 @@ fn off(page: &Page, selector: &str) -> Vec<String> {
     shown.filter_map(|el| el.text_content()).collect()
 }
 
-/// `PROSE-UI-685`, `CHROME-727`, `CHROME-728`: what acts on text is off with none selected:
+/// `PROSE-UI-689`, `CHROME-727`, `CHROME-728`: what acts on text is off with none selected:
 /// in the panel, in the creation bar and in the palette. A selection brings it
 /// back.
 #[wasm_bindgen_test]
@@ -53,7 +53,7 @@ async fn what_acts_on_text_is_off_until_some_is_selected() {
     assert_eq!(page.count(&bar), 0);
 }
 
-/// `PROSE-UI-686`: over cells, the two chords of the format copy send nothing,
+/// `PROSE-UI-690`: over cells, the two chords of the format copy send nothing,
 /// and a notice says why.
 #[wasm_bindgen_test]
 async fn a_format_chord_over_cells_says_why_it_does_nothing() {
@@ -76,7 +76,7 @@ async fn a_format_chord_over_cells_says_why_it_does_nothing() {
     assert_eq!(page.sent.iter().filter(copied).count(), 0);
 }
 
-/// `PROSE-UI-687`: a cell that is not merged shows Unmerge off in the panel
+/// `PROSE-UI-691`: a cell that is not merged shows Unmerge off in the panel
 /// and in the menu. Outside a table, the palette asks for one.
 #[wasm_bindgen_test]
 async fn unmerge_asks_for_a_merged_cell() {

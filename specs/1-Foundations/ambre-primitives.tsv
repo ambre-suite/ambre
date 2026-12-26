@@ -116,6 +116,9 @@ ambre-app | src/shell/commands.rs | crate::shell::commands | CommandPath::refuse
 ambre-app | src/shell/commands.rs | crate::shell::commands | CommandPath::refuses_gone() | ret | bool	generic	predicate result: whether the page of a deleted document stops the command
 ambre-app | src/shell/commands.rs | crate::shell::commands | CommandPath::refuses_read_only() | ret | bool	generic	predicate result: whether the page of a reader stops the command
 ambre-app | src/shell/commands.rs | crate::shell::commands | read_only_words() | ret | &'static str	free-text	the words of a notice, which a person reads
+ambre-app | src/switchboard.rs | crate::switchboard | Switchboard::follows_members() | ret | bool	generic	predicate result: whether a member listing is the last one asked for its document
+ambre-app | src/trash.rs | crate::trash | Ask::changes_rows() | ret | bool	generic	predicate result: whether a press takes a row off the trash
+ambre-app | src/trash.rs | crate::trash | Trash::overtaken() | ret | bool	generic	predicate result: whether a listing of the trash may miss a press on a row
 ambre-app | src/trash.rs | crate::trash | Trash::refusal() | ret | &'static str	free-text	a display label: the words of the trash or of a copy, which a person reads
 ambre-app | src/wiring.rs | crate::wiring | Wiring.filter_values | field | RwSignal<Vec<String>>	free-text	filter values text
 ambre-app | src/wiring.rs | crate::wiring | Wiring.formula_ref | field | RwSignal<String>	free-text	formula bar label
@@ -680,6 +683,15 @@ ambre-prose | src/message/mark.rs | crate::message::mark | parse_color(raw) | pa
 ambre-prose | src/message/mark.rs | crate::message::mark | parse_font_size(raw) | param | &str	generic	the raw text of a size mark value, the input of its parse
 ambre-prose | src/message/mark.rs | crate::message::mark | read_font_size(raw) | param | &str	generic	the raw text of a size mark value, the input of its parse
 ambre-prose | src/message/mark.rs | crate::message::mark | validate_value(raw) | param | Option<&str>	generic	the raw text the constructor checks; the value that passes comes back as a MarkValue
+ambre-toile | src/chrome/layout.rs | crate::chrome::layout | face(label) | param | &'static str	free-text	the words of one choice of the layout rule
+ambre-toile | src/logic/autolayout.rs | crate::logic::autolayout | reading_order() | ret | Vec<usize>	generic	the order of a slice the caller owns: where each item stands in it
+ambre-toile | src/logic/autolayout.rs | crate::logic::autolayout | row_end() | ret | usize	generic	an index into the slice of boxes: the end of a row that wraps
+ambre-toile | src/logic/autolayout.rs | crate::logic::autolayout | row_end(from) | param | usize	generic	an index into the slice of boxes: the start of a row that wraps
+ambre-toile | src/logic/autolayout.rs | crate::logic::autolayout | slot_at() | ret | usize	generic	an index into the slice of boxes, its length included
+ambre-toile | src/logic/autolayout.rs | crate::logic::autolayout | slot_bar(slot) | param | usize	generic	an index into the slice of boxes, its length included
+ambre-toile | src/logic/state/caches.rs | crate::logic::state::caches | ToileState::wrote_elements() | ret | bool	generic	a predicate, read once by the settle of the layouts
+ambre-toile | src/logic/state/elements.rs | crate::logic::state::elements | ToileState::takes_size() | ret | bool	generic	a predicate over one element
+ambre-toile | src/logic/state/layout_solve.rs | crate::logic::state::layout_solve | ToileState::rules_above() | ret | usize	generic	how deep a frame lies under others, a sort key of the solve
 ambre-toile | src/message/style.rs | crate::message::style | <FontSizeChoice as TryFrom<f32>>::try_from(points) | param | f32	newtype-inner	FontSizeChoice field, constructor or accessor: the stored points and the whole points a picker lists
 ambre-toile | src/message/present.rs | crate::message::present | Broadcast::is_on() | ret | bool	generic	named flag, setter of a flag, or predicate
 ambre-toile | src/message/clipboard.rs | crate::message::clipboard | ClipElement.notes | field | Option<String>	free-text	user text
@@ -702,8 +714,9 @@ ambre-toile | src/message/link.rs | crate::message::link | LinkTarget::to_bytes(
 ambre-toile | src/message/identity.rs | crate::message::identity | NodeId::decode(s) | param | &str	generic	enum<->stored string codec at the CRDT boundary: the text a layers entry holds, parsed into a NodeId
 ambre-toile | src/message/identity.rs | crate::message::identity | NodeId::encode() | ret | String	generic	enum<->stored string codec at the CRDT boundary: the text a layers entry holds for a NodeId
 ambre-toile | src/message/present.rs | crate::message::present | PresentMode::is_presenting() | ret | bool	generic	named flag, setter of a flag, or predicate
-ambre-toile | src/message/element.rs | crate::message::element | ShapeKind::from_tag(s) | param | &str	newtype-inner	closed-set enum tag codec
-ambre-toile | src/message/element.rs | crate::message::element | ShapeKind::tag() | ret | &'static str	newtype-inner	closed-set enum tag codec
+ambre-toile | src/message/element.rs | crate::message::element | ShapeKind::from_tag(s) | param | &str	generic	the codec of an enum that carries data: the shape tag the store holds and the reader matches back
+ambre-toile | src/message/element.rs | crate::message::element | ShapeKind::tag() | ret | &'static str	generic	the codec of an enum that carries data: the shape tag the store holds and the reader matches back
+ambre-toile | src/message/outline.rs | crate::message::outline | crossing() | ret | f64	math	a scalar multiplier: the share of a line that lies inside an outline, 0 to 1
 ambre-toile | src/message/present.rs | crate::message::present | SlideChange.notes | field | String	free-text	user text
 ambre-toile | src/message/args.rs | crate::message::args | TextDelta.insert | field | String	free-text	inserted text of the splice
 ambre-toile | src/message/command.rs | crate::message::command | ToileCommand::CreateComment.body | field | String	free-text	user text
@@ -720,6 +733,7 @@ ambre-toile | src/message/link.rs | crate::message::link | split_scheme(s) | par
 ambre-toile | src/message/style.rs | crate::message::style | FontSpec::picker_label() | ret | Option<&'static str>	free-text	label shown in the font picker
 ambre-toile | src/message/element.rs | crate::message::element | ElementKind::carries_body() | ret | bool	generic	named flag, setter of a flag, or predicate
 ambre-toile | src/logic/state/elements.rs | crate::logic::state::elements | seed_bodies_of() | ret | bool	generic	named flag, setter of a flag, or predicate: whether the seed wrote anything, so the caller commits
+ambre-toile | src/ui/layout.rs | crate::ui::layout | FrameLayout::holds() | ret | bool	generic	a predicate: the frame holds the seat
 ambre-toile | src/ui/view/exchange.rs | crate::ui::view::exchange | ToileView::shows_content() | ret | bool	generic	predicate result
 ambre-toile | src/ui/view/landing.rs | crate::ui::view::landing | Landing::opens_editor() | ret | bool	generic	predicate result
 ambre-toile | src/ui/view/landing.rs | crate::ui::view::landing | ToileView::awaits_editor() | ret | bool	generic	predicate result
@@ -741,7 +755,6 @@ ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocab
 ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::ReplaceOne.replacement | field | String	free-text	cell text / query / user message
 ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::SaveFilterView.name | field | String	free-text	user label of a filter view
 ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::SetCellsBatch.cells | field | Vec<(CellPos,String)>	free-text	cell text / query / user message
-ambre-trame | src/message/command/protection.rs | crate::message::command::protection | ProtectionWrite::Set.description | field | String	free-text	cell text / query / user message
 ambre-trame | src/message/command/classify.rs | crate::message::command::classify | TrameCommand::is_mutating() | ret | bool	generic	predicate
 ambre-trame | src/logic/print.rs | crate::logic::print | TrameState::is_printing() | ret | bool	generic	predicate
 ambre-trame | src/message/command/classify.rs | crate::message::command::classify | TrameCommand::lets_print_run() | ret | bool	generic	predicate
@@ -756,9 +769,6 @@ ambre-trame | src/message/event/vocabulary.rs | crate::message::event::vocabular
 ambre-trame | src/message/features.rs | crate::message::features | <Percent as Bounds>::MAX | const | f32	generic	a bound of the quantity, which Bounded compares each value against
 ambre-trame | src/message/features.rs | crate::message::features | <Percent as Bounds>::MIN | const | f32	generic	a bound of the quantity, which Bounded compares each value against
 ambre-trame | src/message/features.rs | crate::message::features | <Percent as Bounds>::Repr | assoc | f32	newtype-inner	the number a value of this quantity holds
-ambre-trame | src/message/event/stats.rs | crate::message::event::stats | <CellFloat as Bounds>::MAX | const | f64	generic	a bound of the quantity, which Bounded compares each value against
-ambre-trame | src/message/event/stats.rs | crate::message::event::stats | <CellFloat as Bounds>::MIN | const | f64	generic	a bound of the quantity, which Bounded compares each value against
-ambre-trame | src/message/event/stats.rs | crate::message::event::stats | <CellFloat as Bounds>::Repr | assoc | f64	newtype-inner	the number a value of this quantity holds
 ambre-trame | src/message/features.rs | crate::message::features | CondFormatKind::Between.high | field | String	free-text	user-entered rule operand, pattern or formula text
 ambre-trame | src/message/features.rs | crate::message::features | CondFormatKind::Between.low | field | String	free-text	user-entered rule operand, pattern or formula text
 ambre-trame | src/message/features.rs | crate::message::features | CondFormatKind::Contains.0 | field | String	free-text	user-entered rule operand, pattern or formula text
@@ -2523,7 +2533,6 @@ ambre-toile | src/logic/boolean.rs | crate::logic::boolean | Contour | alias | V
 ambre-toile | src/logic/boolean.rs | crate::logic::boolean | Shape | alias | Vec<Contour>	foreign-api	the contour list i_overlay takes and returns
 ambre-toile | src/logic/boolean.rs | crate::logic::boolean | flatten_to_contours() | ret | Shape	foreign-api	the contour list i_overlay takes as a subject or clip
 ambre-toile | src/logic/boolean.rs | crate::logic::boolean | shapes_to_bezpath(shapes) | param | &[Shape]	foreign-api	the shapes an i_overlay overlay returns
-ambre-toile | src/logic/connector.rs | crate::logic::connector | anchor_is_horizontal() | ret | bool	generic	predicate or handled-flag result
 ambre-toile | src/logic/connector.rs | crate::logic::connector | outline_meets() | ret | bool	generic	predicate or handled-flag result
 ambre-toile | src/logic/connector.rs | crate::logic::connector | segment_meets() | ret | bool	generic	predicate or handled-flag result
 ambre-toile | src/logic/index.rs | crate::logic::index | <ElementBounds as RTreeObject>::Envelope | assoc | AABB<[f64;2]>	foreign-api	the envelope rstar builds over the [f64;2] point it implements Point for, the one the index stores
@@ -2552,6 +2561,16 @@ ambre-toile | src/logic/redacted.rs | crate::logic::redacted | ByteLen.0 | field
 ambre-toile | src/logic/state/frames.rs | crate::logic::state::frames | ToileState::frame_children_inner() | ret | bool	generic	whether the membership write changed anything, a fact the caller reads to skip an empty commit
 ambre-toile | src/logic/state/caches.rs | crate::logic::state::caches | ToileState::strip_layers(keep) | param | impl Fn(&NodeId)->bool	generic	predicate over typed ids, the caller's filter
 ambre-toile | src/logic/state/caches.rs | crate::logic::state::caches | keys_under() | ret | Option<Option<Vec<String>>>	generic	generic parser/reader/formatter over text
+ambre-toile | src/logic/document/layout_keys.rs | crate::logic::document::layout_keys | <LayoutKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-toile | src/logic/document/style_keys.rs | crate::logic::document::style_keys | <ElementKey as Styled>::default_look(kind) | param | Option<&str>	generic	a stored kind or shape tag as the map holds it, a later build's tag included, which the enum cannot name
+ambre-toile | src/logic/document/style_keys.rs | crate::logic::document::style_keys | <ElementKey as Styled>::default_look(shape) | param | Option<&str>	generic	a stored kind or shape tag as the map holds it, a later build's tag included, which the enum cannot name
+ambre-toile | src/logic/document/style_keys.rs | crate::logic::document::style_keys | Styled::default_look(kind) | param | Option<&str>	generic	a stored kind or shape tag as the map holds it, a later build's tag included, which the enum cannot name
+ambre-toile | src/logic/document/style_keys.rs | crate::logic::document::style_keys | Styled::default_look(shape) | param | Option<&str>	generic	a stored kind or shape tag as the map holds it, a later build's tag included, which the enum cannot name
+ambre-toile | src/logic/document/style_keys.rs | crate::logic::document::style_keys | <ConnectorKey as Styled>::default_look(_) | param | Option<&str>	generic	an arrow has one look, whatever its map names
+ambre-toile | src/logic/document/style_keys.rs | crate::logic::document::style_keys | <StyleKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-toile | src/logic/document/style_keys.rs | crate::logic::document::style_keys | NO_PAINT | const | i64	generic	the stored number of no colour, written into an untyped CRDT value
+ambre-toile | src/logic/document/style_keys.rs | crate::logic::document::style_keys | OF_THE_KIND | const | i64	generic	the stored number of an alignment or a place that follows the kind, written into an untyped CRDT value
+ambre-toile | src/logic/document/style_keys.rs | crate::logic::document::style_keys | paint_of(bits) | param | i64	generic	an untyped CRDT number, read into a colour or refused
 ambre-toile | src/logic/state/codec.rs | crate::logic::state::codec | bin_of() | ret | Option<Vec<u8>>	generic	opaque bytes handed to a parser/encoder/decoder
 ambre-toile | src/logic/state/codec.rs | crate::logic::state::codec | bool_of() | ret | Option<bool>	generic	untyped CRDT flag read by key: None when absent or not a bool, and the key the caller passes gives it its meaning
 ambre-toile | src/logic/state/codec.rs | crate::logic::state::codec | connector_label() | ret | Option<String>	free-text	the user's caption of an arrow, read from its LoroText: None when the key is missing
@@ -2576,7 +2595,6 @@ ambre-toile | src/logic/state/comments.rs | crate::logic::state::comments | push
 ambre-toile | src/logic/state/connectors.rs | crate::logic::state::connectors | ToileState::set_connector_label(base) | param | &str	free-text	label, message or user text
 ambre-toile | src/logic/state/connectors.rs | crate::logic::state::connectors | ToileState::set_connector_label(text) | param | &str	free-text	label, message or user text
 ambre-toile | src/logic/state/derive.rs | crate::logic::state::derive | ToileState::link_read(bytes) | param | Option<&[u8]>	generic	opaque bytes handed to a parser/encoder/decoder
-ambre-toile | src/logic/state/derive.rs | crate::logic::state::derive | ToileState::style_read(bytes) | param | Option<&[u8]>	generic	opaque bytes handed to a parser/encoder/decoder
 ambre-toile | src/logic/state/elements.rs | crate::logic::state::elements | ToileState::delete_from_doc() | ret | bool	generic	predicate or handled-flag result
 ambre-toile | src/logic/state/elements.rs | crate::logic::state::elements | ToileState::holds_a_lock() | ret | bool	generic	predicate or handled-flag result
 ambre-toile | src/logic/state/elements.rs | crate::logic::state::elements | ToileState::restyle_inner() | ret | bool	generic	predicate or handled-flag result
@@ -2732,12 +2750,13 @@ ambre-toile | src/chrome/presenter_view.rs | crate::chrome::presenter_view | fil
 ambre-toile | src/chrome/presenter_view.rs | crate::chrome::presenter_view | wall_clock() | ret | String	free-text	label, message or user text
 ambre-toile | src/ui/presenter.rs | crate::ui::presenter | Elapsed::is_running() | ret | bool	generic	named flag, setter of a flag, or predicate
 ambre-toile | src/ui/presenter.rs | crate::ui::presenter | clock_label() | ret | String	free-text	label, message or user text
-ambre-toile | src/ui/reactions.rs | crate::ui::reactions | paint_chip(label) | param | &str	free-text	label, message or user text
-ambre-toile | src/ui/reactions.rs | crate::ui::reactions | vote_label() | ret | String	free-text	label, message or user text
 ambre-toile | src/ui/render.rs | crate::ui::render | FrameTitle::Named.0 | field | &'a str	free-text	the title a user typed on a frame, trimmed
 ambre-toile | src/ui/render.rs | crate::ui::render | FrameTitle<'a>::PLACEHOLDER | const | &'static str	free-text	the words the band of an unnamed frame reads
 ambre-toile | src/ui/render.rs | crate::ui::render | FrameTitle<'a>::label() | ret | &'a str	free-text	the text a frame's band draws: a user title or the placeholder
 ambre-toile | src/ui/render.rs | crate::ui::render | frame_title_label(title) | param | &str	free-text	label, message or user text
+ambre-toile | src/ui/slide_badge.rs | crate::ui::slide_badge | frame_size_label() | ret | String	free-text	the size a drawn frame shows, as text to paint
+ambre-toile | src/ui/slide_badge.rs | crate::ui::slide_badge | label_layout(label) | param | &str	free-text	the short text a chip paints
+ambre-toile | src/ui/slide_badge.rs | crate::ui::slide_badge | paint_label(label) | param | &str	free-text	the short text a chip paints
 ambre-toile | src/ui/status.rs | crate::ui::status | bounds_label() | ret | Option<String>	free-text	label, message or user text
 ambre-toile | src/ui/status.rs | crate::ui::status | count_label() | ret | Option<String>	free-text	label, message or user text
 ambre-toile | src/ui/status.rs | crate::ui::status | fmt_world() | ret | String	free-text	label, message or user text
@@ -2808,7 +2827,6 @@ ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | roundrect_into(rad
 ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | roundrect_path(radius) | param | f64	generic	the corner radius, in the space of the kurbo rect it rounds: the board walk passes board units and the link badge passes screen pixels
 ambre-trame | src/chrome/commands.rs | crate::chrome::commands | new_doc_label() | ret | &'static str	free-text	free text: user content, label, message or display string
 ambre-trame | src/chrome/commands.rs | crate::chrome::commands | status_label() | ret | &'static str	free-text	free text: user content, label, message or display string
-ambre-trame | src/chrome/formula_bar.rs | crate::chrome::formula_bar | FormulaBar(cell_ref) | param | RwSignal<String>	free-text	free text: user content, label, message or display string
 ambre-trame | src/chrome/formula_bar.rs | crate::chrome::formula_bar | FormulaBar(content) | param | RwSignal<String>	free-text	free text: user content, label, message or display string
 ambre-trame | src/chrome/handler.rs | crate::chrome::handler | TrameHandler.filter_values | field | RwSignal<Vec<String>>	free-text	free text: user content, label, message or display string
 ambre-trame | src/chrome/popovers/filter.rs | crate::chrome::popovers::filter | FILTER_OPS | const | &[(FilterOp,&str)]	free-text	free text: user content, label, message or display string
@@ -4032,6 +4050,7 @@ ambre-primitives | src/boundaries/chrome.rs | crate::boundaries::chrome | facts(
 ambre-primitives | src/boundaries/chrome.rs | crate::boundaries::chrome | manifests() | ret | Vec<String>	free-text	error messages printed to the terminal
 ambre-primitives | src/boundaries/chrome.rs | crate::boundaries::chrome | names_crypto() | ret | bool	generic	a predicate over one entry of a feature table
 ambre-primitives | src/boundaries/chrome.rs | crate::boundaries::chrome | names_crypto(entry) | param | &str	generic	one entry of a feature table, as cargo metadata writes it
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | CHART_UNREACHABLE | const | &[&str]	generic	the package names the charts must not link, matched against the graph cargo metadata resolves
 ambre-primitives | src/files.rs | crate::files | NESTED_WORKSPACES | const | &[&str]	generic	the directories of the workspace root that hold a workspace of their own
 ambre-primitives | src/files.rs | crate::files | SKIPPED | const | &[&str]	generic	the directories of the workspace root that a listing leaves out
 ambre-primitives | src/files.rs | crate::files | THREAD_LAYOUTS | const | &[(&str,&[&str])]	generic	the source directory of each crate split by thread, and the directories its files sit in (UI-THREAD-062)
@@ -4438,6 +4457,7 @@ ambre-convert | src/engine/svg.rs | crate::engine::svg | is_predefined() | ret |
 ambre-convert | src/engine/svg.rs | crate::engine::svg | is_predefined(rest) | param | &str	foreign-api	the SVG text after an ampersand, from str::get
 ambre-convert | src/engine/svg.rs | crate::engine::svg | is_shape() | ret | bool	generic	predicate: whether a node is a shape a marker sits on
 ambre-convert | src/engine/svg.rs | crate::engine::svg | vertices() | ret | usize	local	an upper bound on the vertices of a shape, multiplied into a private sum alone
+ambre-convert | src/engine/svg.rs | crate::engine::svg | Budget::inflate() | ret | bool	generic	predicate: whether the inflate just charged keeps the file within its budget
 ambre-convert | src/images.rs | crate::images | SvgPaint::Solid.opacity | field | f32	foreign-api	the opacity usvg gives a paint, from 0 to 1: the drawing mirrors the usvg schema, and Toile clamps it into a Bounded<Opacity>
 ambre-convert | src/images.rs | crate::images | SvgPoint.x | field | f32	foreign-api	a coordinate of a usvg path in its own user space: the drawing mirrors the usvg schema, and Toile maps it to the board
 ambre-convert | src/images.rs | crate::images | SvgPoint.y | field | f32	foreign-api	a coordinate of a usvg path in its own user space: the drawing mirrors the usvg schema, and Toile maps it to the board
@@ -4556,6 +4576,7 @@ ambre-toile | src/logic/document/body_marks.rs | crate::logic::document::body_ma
 ambre-toile | src/logic/document/body_marks.rs | crate::logic::document::body_marks | list_item(code) | param | i64	generic	the i64 a Loro mark holds, decoded into a list item
 ambre-toile | src/logic/document/body_marks.rs | crate::logic::document::body_marks | take(key) | param | &str	foreign-api	the name of a mark as Loro hands it
 ambre-toile | src/logic/document/schema.rs | crate::logic::document::schema | body_looks_v4() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-toile | src/logic/document/schema.rs | crate::logic::document::schema | flow_shapes_v5() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-toile | src/logic/interop/pptx_export.rs | crate::logic::interop::pptx_export | Fit.scale | field | f64	math	a scalar multiplier: the factor from world units to points on a slide
 ambre-toile | src/logic/interop/pptx_export.rs | crate::logic::interop::pptx_export | PptxConnector.caption | field | String	free-text	the caption on a connector, as the user typed it
 ambre-toile | src/logic/interop/pptx_export.rs | crate::logic::interop::pptx_export | PptxSlideSource.name | field | String	free-text	the title of a frame, as the user typed it
@@ -4603,6 +4624,23 @@ ambre-xlsx | src/cellref.rs | crate::cellref | CellRange::parse(text) | param | 
 ambre-xlsx | src/cellref.rs | crate::cellref | CellRef::parse(text) | param | &str	generic	the A1 text of a cell, as a part or a formula spells it: the parse into the cell
 ambre-xlsx | src/cellref.rs | crate::cellref | col_from_letters(letters) | param | &str	generic	the column letters of an A1 reference: the parse into a column
 ambre-xlsx | src/cellref.rs | crate::cellref | row_from_number(digits) | param | &str	generic	the row digits of an A1 reference: the parse into a row
+ambre-xlsx | src/drawing/length.rs | crate::drawing::length | EMU_PER_PIXEL | const | f64	generic	the English metric units of one pixel, the unit of the format
+ambre-xlsx | src/drawing/length.rs | crate::drawing::length | length_of(text) | param | &str	foreign-api	a length in the spelling of DrawingML
+ambre-xlsx | src/drawing/length.rs | crate::drawing::length | units_of() | ret | String	foreign-api	a length in the spelling of DrawingML
+ambre-xlsx | src/drawing/read.rs | crate::drawing::read | length(name) | param | &str	foreign-api	a name of the DrawingML vocabulary
+ambre-xlsx | src/drawing/write.rs | crate::drawing::write | A_NS | const | &str	foreign-api	the address of a namespace of the drawing part
+ambre-xlsx | src/drawing/write.rs | crate::drawing::write | CHART_TYPE | const | &str	foreign-api	the content type of a part
+ambre-xlsx | src/drawing/write.rs | crate::drawing::write | C_NS | const | &str	foreign-api	the address of a namespace of the drawing part
+ambre-xlsx | src/drawing/write.rs | crate::drawing::write | DRAWING_TYPE | const | &str	foreign-api	the content type of a part
+ambre-xlsx | src/drawing/write.rs | crate::drawing::write | R_NS | const | &str	foreign-api	the address of a namespace of the drawing part
+ambre-xlsx | src/drawing/write.rs | crate::drawing::write | XDR_NS | const | &str	foreign-api	the address of a namespace of the drawing part
+ambre-xlsx | src/drawing/write.rs | crate::drawing::write | corner(tag) | param | &str	foreign-api	a name of the DrawingML vocabulary
+ambre-xlsx | src/drawing/write.rs | crate::drawing::write | extent(tag) | param | &str	foreign-api	a name of the DrawingML vocabulary
+ambre-xlsx | src/drawing/write.rs | crate::drawing::write | frame(description) | param | &str	free-text	the words of the user that describe an object, escaped as they are written
+ambre-xlsx | src/drawing/write.rs | crate::drawing::write | frame(number) | param | &str	foreign-api	the number of a frame in the part, which names nothing outside it
+ambre-xlsx | src/drawing/write.rs | crate::drawing::write | open_anchor() | ret | &'static str	foreign-api	a name of the DrawingML vocabulary
+ambre-xlsx | src/drawing/write.rs | crate::drawing::write | place(tag) | param | &str	foreign-api	a name of the DrawingML vocabulary
+ambre-xlsx | src/floating.rs | crate::floating | Floating.description | field | String	free-text	the words of the user that describe an object
 ambre-xlsx | src/formula/text.rs | crate::formula::text | <AmbreFormula as Rule>::Error | assoc | &'static str	free-text	the fixed message a rule refuses a text with, which a decode prints
 ambre-xlsx | src/formula/text.rs | crate::formula::text | <AmbreFormula as Rule>::admit() | ret | Result<String,Self::Error>	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
 ambre-xlsx | src/formula/text.rs | crate::formula::text | <AmbreFormula as Rule>::admit(text) | param | String	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
@@ -4664,6 +4702,21 @@ ambre-xlsx | src/model.rs | crate::model | ErrorValue::from_code(code) | param |
 ambre-xlsx | src/model.rs | crate::model | Value::Boolean.0 | field | bool	newtype-inner	tuple-variant inner; the variant names the value
 ambre-xlsx | src/model.rs | crate::model | Value::Number.0 | field | f64	newtype-inner	tuple-variant inner; the variant names the value, as the f64 of a Trame CellValue
 ambre-xlsx | src/model.rs | crate::model | Value::Text.0 | field | String	free-text	user text a cell holds
+ambre-xlsx | src/ods/formula.rs | crate::ods::formula | cited_range() | ret | Option<String>	generic	the cells a chart cites, in the spelling of OpenDocument
+ambre-xlsx | src/ods/formula.rs | crate::ods::formula | cited_range(excel) | param | &str	generic	the cells a chart cites, in Excel's spelling
+ambre-xlsx | src/ods/formula.rs | crate::ods::formula | excel_range() | ret | Option<String>	generic	the cells a chart cites, in Excel's spelling
+ambre-xlsx | src/ods/formula.rs | crate::ods::formula | excel_range(cited) | param | &str	generic	the cells a chart cites, in the spelling of OpenDocument
+ambre-xlsx | src/ods/frames.rs | crate::ods::frames | Frames.by_cell | field | BTreeMap<CellRef,String>	foreign-api	the frame elements of the content part, written as they stand
+ambre-xlsx | src/ods/frames.rs | crate::ods::frames | Frames.of_sheet | field | String	foreign-api	the frame elements of the content part, written as they stand
+ambre-xlsx | src/ods/frames.rs | crate::ods::frames | Frames::at() | ret | Option<&str>	foreign-api	the frame elements of the content part, written as they stand
+ambre-xlsx | src/ods/frames.rs | crate::ods::frames | Frames::of_sheet() | ret | &str	foreign-api	the frame elements of the content part, written as they stand
+ambre-xlsx | src/ods/frames.rs | crate::ods::frames | Place.end | field | Option<(String,Point<Px<Doc>>)>	foreign-api	the address of the cell a frame ends in, in the spelling of OpenDocument
+ambre-xlsx | src/ods/frames.rs | crate::ods::frames | STYLES | const | &str	foreign-api	the styles part of a chart, written as it stands
+ambre-xlsx | src/ods/frames.rs | crate::ods::frames | frame() | ret | String	foreign-api	the frame elements of the content part, written as they stand
+ambre-xlsx | src/ods/frames.rs | crate::ods::frames | frame(folder) | param | &str	foreign-api	the folder of a chart document inside the package
+ambre-xlsx | src/ods/frames.rs | crate::ods::frames | frame(order) | param | usize	foreign-api	the z-index of a frame, its place in the list of the sheet
+ambre-xlsx | src/ods/read/drawing.rs | crate::ods::read::drawing | NamedChart.description | field | String	free-text	the words of the user that describe an object
+ambre-xlsx | src/ods/read/drawing.rs | crate::ods::read::drawing | NamedChart.stacked | field | i64	foreign-api	the z-index of a frame, sorted on and dropped by the reader
 ambre-xlsx | src/read/package.rs | crate::read::package | COMPOUND_FILE | const | [u8;8]	generic	the magic bytes of an OLE compound file, which the format fixes
 ambre-xlsx | src/read/sheet.rs | crate::read::sheet | CellKind::of(t) | param | Option<&str>	generic	the t attribute of a cell, as the file spells it
 ambre-xlsx | src/read/sheet.rs | crate::read::sheet | Deferred.cell | field | usize	local	the index of a cell in the sheet list, read once the sheet ends
@@ -4721,6 +4774,7 @@ ambre-xlsx | src/write.rs | crate::write | Strings.list | field | Vec<String>	fr
 ambre-xlsx | src/write.rs | crate::write | Strings.uses | field | usize	local	how many cells name a shared string, the count attribute of the part
 ambre-xlsx | src/write.rs | crate::write | Strings::intern() | ret | usize	local	the place of a string in the list the v element writes
 ambre-xlsx | src/write.rs | crate::write | Strings::intern(text) | param | &str	free-text	user text a cell holds
+ambre-xlsx | src/write.rs | crate::write | THEME_TYPE | const | &str	foreign-api	the content type of a part
 ambre-xlsx | src/write.rs | crate::write | WORKBOOK_TYPE | const | &str	generic	the content type of the workbook part, which the format fixes
 ambre-xlsx | src/write.rs | crate::write | WORKSHEET_TYPE | const | &str	generic	the content type of a worksheet part, which the format fixes
 ambre-xlsx | src/write.rs | crate::write | cell_xml(out) | param | &mut String	free-text	a whole markup document being built: the worksheet part, one cell appended
@@ -4997,7 +5051,6 @@ ambre-xlsx | src/ods/read/cell.rs | crate::ods::read::cell | Attr.value | field 
 ambre-xlsx | src/ods/read/content.rs | crate::ods::read::content | ColumnRun.first | field | u64	local	the first column a run of table-column elements covers, counted as the table counts it
 ambre-xlsx | src/ods/read/content.rs | crate::ods::read::content | ColumnRun.last | field | u64	local	the last column a run of table-column elements covers, counted as the table counts it
 ambre-xlsx | src/ods/read/content.rs | crate::ods::read::content | ColumnRun.style | field | Option<String>	generic	a style name the document declares, which the style tables key
-ambre-xlsx | src/ods/read/drawing.rs | crate::ods::read::drawing | Drawing.depth | field | usize	local	how deep the reader stands in drawing elements
 ambre-xlsx | src/ods/read/content.rs | crate::ods::read::content | Layout.column_px | field | HashMap<String,Px<Doc>>	generic	a style name the document declares, which the style tables key
 ambre-xlsx | src/ods/read/content.rs | crate::ods::read::content | Layout.hidden | field | HashSet<String>	generic	a style name the document declares, which the style tables key
 ambre-xlsx | src/ods/read/content.rs | crate::ods::read::content | Layout.row_px | field | HashMap<String,Px<Doc>>	generic	a style name the document declares, which the style tables key
@@ -5040,8 +5093,6 @@ ambre-xlsx | src/ods/read/content.rs | crate::ods::read::content | inherited_sty
 ambre-xlsx | src/ods/read/content.rs | crate::ods::read::content | inherited_style(col) | param | u64	local	the column of a cell, counted as the table counts it
 ambre-xlsx | src/ods/read/package.rs | crate::ods::read::package | named_part(name) | param | &str	generic	the zip entry name of a part, which ODF 1.3 part 2 fixes
 ambre-xlsx | src/ods/read/content.rs | crate::ods::read::content | read_content(data) | param | &[u8]	generic	the bytes of the content part, which the XML reader streams
-ambre-xlsx | src/ods/read/drawing.rs | crate::ods::read::drawing | read_drawing(empty) | param | bool	generic	whether the element is an empty tag: a fact of the XML event
-ambre-xlsx | src/ods/read/drawing.rs | crate::ods::read::drawing | read_drawing(name) | param | &str	generic	the local name of an element or an attribute, as the part spells it
 ambre-xlsx | src/ods/styles.rs | crate::ods::styles | DEFAULT | const | &str	generic	the name of the default cell style, which ODF fixes
 ambre-xlsx | src/ods/styles.rs | crate::ods::styles | Definition.parent | field | Option<String>	generic	a style name the document declares, which the style tables key
 ambre-xlsx | src/ods/styles.rs | crate::ods::styles | Props.data_style | field | Option<String>	generic	a style name the document declares, which the style tables key
@@ -5275,12 +5326,13 @@ ambre-convert | src/jpeg.rs | crate::jpeg | is_frame(marker) | param | u8	foreig
 ambre-convert | src/jpeg.rs | crate::jpeg | is_jpeg() | ret | bool	generic	predicate: whether a file opens as a JPEG
 ambre-convert | src/engine/picture/raster.rs | crate::engine::picture::raster | Canvas.rgba | field | Vec<u8>	local	the RGBA samples of the logical screen of the private GIF composition, which only the decode reads
 ambre-convert | src/engine/picture/raster.rs | crate::engine::picture::raster | Canvas::compose() | ret | Vec<u8>	local	the RGBA samples of the screen as one frame shows it, which the private decode scales and wraps as a Frame at once
-ambre-convert | src/engine/picture/raster.rs | crate::engine::picture::raster | to_rgba() | ret | Vec<u8>	local	the RGBA samples of the private PNG decode, which it scales and wraps as Pixels at once
-ambre-convert | src/engine/picture/raster.rs | crate::engine::picture::raster | to_rgba(samples) | param | Vec<u8>	local	the eight-bit samples the png decoder wrote, in the colour type its output info names
+ambre-convert | src/engine/picture/png.rs | crate::engine::picture::png | to_rgba() | ret | Vec<u8>	local	the RGBA samples of the private PNG decode, which it scales and wraps as Pixels at once
+ambre-convert | src/engine/picture/png.rs | crate::engine::picture::png | to_rgba(samples) | param | Vec<u8>	local	the eight-bit samples the png decoder wrote, in the colour type its output info names
 ambre-convert | src/raster.rs | crate::raster | PNG_SIGNATURE | const | [u8;8]	foreign-api	the eight-byte signature the PNG format fixes
 ambre-convert | src/raster.rs | crate::raster | GIF_SIGNATURES | const | [&[u8;6];2]	foreign-api	the two six-byte signatures the GIF format fixes
 ambre-convert | src/raster.rs | crate::raster | is_png() | ret | bool	generic	predicate: whether a file opens as a PNG
 ambre-convert | src/raster.rs | crate::raster | is_gif() | ret | bool	generic	predicate: whether a file opens as a GIF
+ambre-convert | src/images.rs | crate::images | may_decode() | ret | bool	generic	predicate: whether one more picture of the file may decode
 ambre-core | src/fingerprint.rs | crate::fingerprint | <InviterPin as crate::FixedRole>::Array | assoc | [u8;32]	newtype-inner	the storage of FixedBytes<InviterPin>, which states its width
 ambre-logic | src/converter_thread.rs | crate::converter_thread | ConverterThread::is_over() | ret | bool	generic	predicate: whether the Logic thread dropped its end and nothing waits
 ambre-logic | src/converter_thread.rs | crate::converter_thread | Offload::has_answers() | ret | bool	generic	predicate: whether an answer of the converter thread waits
@@ -5329,7 +5381,7 @@ ambre-pptx | src/read/placeholders.rs | crate::read::placeholders | Placeholders
 ambre-pptx | src/read/placeholders.rs | crate::read::placeholders | Placeholders.by_master_type | field | BTreeMap<String,Pos<TreeChildren>>	foreign-api	the type of a placeholder as a master matches it, as the file spells it, to the place of its shape
 ambre-pptx | src/read/placeholders.rs | crate::read::placeholders | Placeholders.by_type | field | BTreeMap<String,Pos<TreeChildren>>	foreign-api	the type of a placeholder as the file spells it, matched and never parsed, to the place of its shape
 ambre-pptx | src/read/slides.rs | crate::read::slides | Reader<'_>::notes() | ret | Result<String,PptxError>	free-text	the speaker notes of a slide, as the user typed them
-ambre-pptx | src/read/state.rs | crate::read::state | SlideOut.ids | field | Vec<(String,Pos<SlideItems>)>	foreign-api	the shape id a connector of the file names its end by, as the file spells it, matched and never parsed
+ambre-pptx | src/read/state.rs | crate::read::state | SlideOut.ids | field | Vec<(String,Pos<SlideItems>,&'static[Site])>	foreign-api	the shape id a connector of the file names its end by, as the file spells it, matched and never parsed
 ambre-pptx | src/read/state.rs | crate::read::state | SlideOut.title | field | Option<String>	free-text	the title of a slide, as the user typed it
 ambre-pptx | src/read/frame.rs | crate::read::frame | Transform.scale_x | field | f32	math	the scale factor of a group from its child space onto its box
 ambre-pptx | src/read/frame.rs | crate::read::frame | Transform.scale_y | field | f32	math	the scale factor of a group from its child space onto its box
@@ -5345,7 +5397,6 @@ ambre-pptx | src/read/values.rs | crate::read::values | paragraphs() | ret | Vec
 ambre-pptx | src/read/package.rs | crate::read::package | read(bytes) | param | &[u8]	foreign-api	the bytes of the file the user chose, handed to the zip reader
 ambre-pptx | src/read/values.rs | crate::read::values | shape_id() | ret | Option<String>	foreign-api	the shape id a connector of the file names its end by, as the file spells it
 ambre-pptx | src/read/values.rs | crate::read::values | shape_id(properties) | param | &str	foreign-api	an XML name, attribute value or text of a part, as the file spells it
-ambre-pptx | src/read/values.rs | crate::read::values | site_of(index) | param | u8	foreign-api	the index of a connection site as the file spells it, read once into a Site
 ambre-pptx | src/read/package.rs | crate::read::package | target(id) | param | &str	foreign-api	a relationship id as the file spells it, matched against the relationships part
 ambre-pptx | src/read/style.rs | crate::read::style | Role::of(name) | param | &str	generic	the spelling of a colour role, which this codec of an enum that carries data reads back
 ambre-pptx | src/read/style.rs | crate::read::style | RunStyle.typeface | field | Option<String>	free-text	the name of a font face, as the file spells it
@@ -5363,40 +5414,25 @@ ambre-pptx | src/read/style.rs | crate::read::style | hsl([r,g,b]) | param | [f6
 ambre-pptx | src/read/style.rs | crate::read::style | level_name() | ret | &'static str	foreign-api	the name of a list style level element, which ECMA-376 fixes
 ambre-pptx | src/read/style.rs | crate::read::style | level_name(level) | param | usize	generic	the paragraph level the file names, which this one lookup reads into the name of its level element
 ambre-pptx | src/read/style.rs | crate::read::style | level_name::NAMES | const | [&str;9]	foreign-api	the names of the nine list style level elements, which ECMA-376 fixes
-ambre-pptx | src/read/xml.rs | crate::read::xml | Attr.name | field | Rc<str>	foreign-api	an XML name, attribute value or text of a part, as the file spells it
-ambre-pptx | src/read/xml.rs | crate::read::xml | Attr.value | field | String	foreign-api	an XML name, attribute value or text of a part, as the file spells it
-ambre-pptx | src/read/xml.rs | crate::read::xml | Element.binds | field | bool	local	whether the element binds a namespace prefix, read by the parse loop alone
-ambre-pptx | src/read/xml.rs | crate::read::xml | Element.name | field | Rc<str>	foreign-api	an XML name, attribute value or text of a part, as the file spells it
-ambre-pptx | src/read/xml.rs | crate::read::xml | Element::attr() | ret | Option<&str>	foreign-api	an XML name, attribute value or text of a part, as the file spells it
-ambre-pptx | src/read/xml.rs | crate::read::xml | Element::attr(name) | param | &str	foreign-api	an XML name, attribute value or text of a part, as the file spells it
-ambre-pptx | src/read/xml.rs | crate::read::xml | Element::attr_in() | ret | Option<&str>	foreign-api	an XML name, attribute value or text of a part, as the file spells it
-ambre-pptx | src/read/xml.rs | crate::read::xml | Element::attr_in(name) | param | &str	foreign-api	an XML name, attribute value or text of a part, as the file spells it
-ambre-pptx | src/read/xml.rs | crate::read::xml | Element::child(name) | param | &str	foreign-api	an XML name, attribute value or text of a part, as the file spells it
-ambre-pptx | src/read/xml.rs | crate::read::xml | Element::descendants(name) | param | &str	foreign-api	an XML name, attribute value or text of a part, as the file spells it
-ambre-pptx | src/read/xml.rs | crate::read::xml | Element::holds() | ret | bool	generic	predicate
-ambre-pptx | src/read/xml.rs | crate::read::xml | Element::holds(name) | param | &str	foreign-api	an XML name, attribute value or text of a part, as the file spells it
-ambre-pptx | src/read/xml.rs | crate::read::xml | Element::is() | ret | bool	generic	predicate
-ambre-pptx | src/read/xml.rs | crate::read::xml | Element::is(name) | param | &str	generic	predicate
-ambre-pptx | src/read/xml.rs | crate::read::xml | Element::name() | ret | &str	foreign-api	an XML name, attribute value or text of a part, as the file spells it
-ambre-pptx | src/read/xml.rs | crate::read::xml | Element::path(names) | param | &[&str]	foreign-api	an XML name, attribute value or text of a part, as the file spells it
-ambre-pptx | src/read/xml.rs | crate::read::xml | Element::text() | ret | String	foreign-api	an XML name, attribute value or text of a part, as the file spells it
-ambre-pptx | src/read/xml.rs | crate::read::xml | MAX_DEPTH | const | usize	generic	a bound of the reader, compared against the nesting a part asks for
-ambre-pptx | src/read/xml.rs | crate::read::xml | Names.names | field | HashMap<Box<str>,Rc<str>>	foreign-api	an XML name, attribute value or text of a part, as the file spells it
-ambre-pptx | src/read/xml.rs | crate::read::xml | Names.prefixes | field | HashMap<Box<str>,Ns>	foreign-api	an XML name, attribute value or text of a part, as the file spells it
-ambre-pptx | src/read/xml.rs | crate::read::xml | Names::attribute_ns(reader) | param | &NsReader<&[u8]>	foreign-api	the bytes or the text of an XML part, around quick-xml
-ambre-pptx | src/read/xml.rs | crate::read::xml | Names::get() | ret | Rc<str>	foreign-api	an XML name, attribute value or text of a part, as the file spells it
-ambre-pptx | src/read/xml.rs | crate::read::xml | Names::get(text) | param | &str	foreign-api	an XML name, attribute value or text of a part, as the file spells it
-ambre-pptx | src/read/xml.rs | crate::read::xml | Node::Text.0 | field | String	foreign-api	an XML name, attribute value or text of a part, as the file spells it
-ambre-pptx | src/read/xml.rs | crate::read::xml | Ns::of(uri) | param | &str	foreign-api	an XML name, attribute value or text of a part, as the file spells it
-ambre-pptx | src/read/xml.rs | crate::read::xml | keeps_whitespace() | ret | bool	generic	predicate
-ambre-pptx | src/read/xml.rs | crate::read::xml | open(reader) | param | &NsReader<&[u8]>	foreign-api	the bytes or the text of an XML part, around quick-xml
-ambre-pptx | src/read/xml.rs | crate::read::xml | predefined_entity() | ret | Option<char>	foreign-api	the bytes or the text of an XML part, around quick-xml
-ambre-pptx | src/read/xml.rs | crate::read::xml | predefined_entity(name) | param | &str	foreign-api	the bytes or the text of an XML part, around quick-xml
-ambre-pptx | src/read/xml.rs | crate::read::xml | push_text(text) | param | &str	foreign-api	an XML name, attribute value or text of a part, as the file spells it
 ambre-pptx | src/report.rs | crate::report | DeckConstruct::label() | ret | &'static str	free-text	the words a person reads for a construct of the report
 ambre-toile | src/logic/interop/deck_import.rs | crate::logic::interop::deck_import | SLIDE_GAP | const | f64	math	the share of the slide width left between two imported frames
 ambre-toile | src/logic/interop/batch.rs | crate::logic::interop::batch | ImportFrame.name | field | String	free-text	the title of a slide, as the user typed it
 ambre-toile | src/logic/interop/batch.rs | crate::logic::interop::batch | ImportFrame.notes | field | Option<String>	free-text	the speaker notes of a slide, as the user typed them
+ambre-toile | src/logic/interop/picture_png.rs | crate::logic::interop::picture_png | Near.above | field | u8	local	one sample of the line above, which the private filter reads
+ambre-toile | src/logic/interop/picture_png.rs | crate::logic::interop::picture_png | Near.corner | field | u8	local	one sample of the line above, which the private filter reads
+ambre-toile | src/logic/interop/picture_png.rs | crate::logic::interop::picture_png | Near.left | field | u8	local	one sample of the line, which the private filter reads
+ambre-toile | src/logic/interop/picture_png.rs | crate::logic::interop::picture_png | Near::of(above) | param | &[u8]	local	the samples of the line above, sliced from the private buffer
+ambre-toile | src/logic/interop/picture_png.rs | crate::logic::interop::picture_png | Near::of(i) | param | usize	local	the place of a sample in the private line buffer
+ambre-toile | src/logic/interop/picture_png.rs | crate::logic::interop::picture_png | Near::of(row) | param | &[u8]	local	the samples of one line, sliced from the private buffer
+ambre-toile | src/logic/interop/picture_png.rs | crate::logic::interop::picture_png | Near::of(wide) | param | usize	local	the samples of one pixel, one to four, as the colour type states
+ambre-toile | src/logic/interop/picture_png.rs | crate::logic::interop::picture_png | Near::predict() | ret | u8	math	the sample a PNG filter predicts, arithmetic modulo 256
+ambre-toile | src/logic/interop/picture_png.rs | crate::logic::interop::picture_png | RGBA | const | usize	math	the bytes of one RGBA pixel
+ambre-toile | src/logic/interop/picture_png.rs | crate::logic::interop::picture_png | SIGNATURE | const | [u8;8]	foreign-api	the eight bytes PNG fixes at the head of a file
+ambre-toile | src/logic/interop/picture_png.rs | crate::logic::interop::picture_png | put_chunk(data) | param | &[u8]	foreign-api	the bytes of a chunk, as the PNG file holds them
+ambre-toile | src/logic/interop/picture_png.rs | crate::logic::interop::picture_png | put_chunk(name) | param | [u8;4]	foreign-api	the four letters of a chunk type, which PNG fixes
+ambre-toile | src/logic/interop/picture_png.rs | crate::logic::interop::picture_png | put_chunk(out) | param | &mut Vec<u8>	local	the file under construction, wrapped in a Payload once whole
+ambre-toile | src/logic/interop/picture_png.rs | crate::logic::interop::picture_png | take_chunk() | ret | Option<([u8;4],&'a[u8])>	foreign-api	the type and the bytes of a chunk, as the PNG file holds them
+ambre-toile | src/logic/interop/picture_png.rs | crate::logic::interop::picture_png | take_chunk(rest) | param | &mut&'a[u8]	local	the unread end of the file, sliced from its Payload
 ambre-toile | src/logic/state/frames.rs | crate::logic::state::frames | ToileState::fill_frame_inner(name) | param | &str	free-text	the title of a frame, as the user typed it
 ambre-toile | src/logic/state/presentation.rs | crate::logic::state::presentation | ToileState::append_slides_inner(frames) | param | &[(Id<Frame>,&str)]	free-text	each frame of the deck beside its speaker notes, as the user typed them
 ambre-toile | src/ui/interop.rs | crate::ui::interop | PPTX_TYPE | const | &str	foreign-api	the media type a browser gives a PowerPoint file, which the drop gate matches
@@ -5623,8 +5659,8 @@ ambre-core | src/zoom.rs | crate::zoom | WheelRate::ratio() | ret | f64	math	a s
 ambre-prose | src/logic/document/page.rs | crate::logic::document::page | write_whole_page_format() | ret | bool	generic	whether the whole page register was written; false on a refused format or a refused write
 ambre-toile | src/ui/panel.rs | crate::ui::panel | PanelKind::title() | ret | String	free-text	the header a person reads
 ambre-prose | src/ui/panel.rs | crate::ui::panel | PanelKind::title() | ret | Cow<'static,str>	free-text	the header a person reads
-ambre-prose | src/ui/panel.rs | crate::ui::panel | Paper::label() | ret | &'static str	free-text	the name of a paper a person reads
-ambre-prose | src/ui/panel.rs | crate::ui::panel | Paper::format_label() | ret | &'static str	free-text	the paper and its size in centimetres, as the format list shows them to a person
+ambre-prose | src/ui/panel_paper.rs | crate::ui::panel_paper | Paper::label() | ret | &'static str	free-text	the name of a paper a person reads
+ambre-prose | src/ui/panel_paper.rs | crate::ui::panel_paper | Paper::format_label() | ret | &'static str	free-text	the paper and its size in centimetres, as the format list shows them to a person
 ambre-prose | src/chrome/panel_lengths.rs | crate::chrome::panel_lengths | <Centimetres as ambre_chrome::FieldLength>::to_field() | ret | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
 ambre-prose | src/chrome/panel_lengths.rs | crate::chrome::panel_lengths | <Centimetres as ambre_chrome::FieldLength>::of_field(value) | param | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
 ambre-trame | src/chrome/panel.rs | crate::chrome::panel | reach() | ret | String	generic	the codec of a property reach on the data-reach attribute, as Reach::marker writes it
@@ -5738,6 +5774,7 @@ ambre-murmure | src/ui/sidebar/folds.rs | crate::ui::sidebar::folds | Kept<'_>::
 ambre-murmure | src/ui/sidebar/folds.rs | crate::ui::sidebar::folds | Narrowing::pressed() | ret | &'static str	newtype-inner	the fieldless enum's own aria-pressed value, which the DOM attribute takes
 ambre-murmure | src/ui/sidebar/entries.rs | crate::ui::sidebar::entries | PhoneTab::keeps() | ret | bool	generic	predicate result
 ambre-murmure | src/ui/sidebar/entries.rs | crate::ui::sidebar::entries | PhoneTab::label() | ret | &'static str	free-text	the name of a tab a person reads and hears, which no code matches back
+ambre-chrome | src/command.rs | crate::command | system_keeps() | ret | bool	generic	predicate result
 ambre-chrome | src/command.rs | crate::command | digit_of_code(code) | param | &str	generic	the codec of a Key: the DOM KeyboardEvent.code name, which the caller reads and this parses into the digit it names
 ambre-chrome | src/command.rs | crate::command | bracket_of_code(code) | param | &str	foreign-api	the physical key name of a KeyboardEvent, from the fixed vocabulary of the DOM
 ambre-core | src/call.rs | crate::call | FORWARDED | const | u32	generic	the one written figure of the call row of the budgets, which the forwarded count and the slots past it are built on
@@ -5783,6 +5820,11 @@ ambre-murmure | src/logic/runtime/segments.rs | crate::logic::runtime::segments 
 ambre-prose | src/chrome/panel.rs | crate::chrome::panel | label_of() | ret | String	free-text	the name of a control of the text section a person reads
 ambre-prose | src/chrome/panel_lengths.rs | crate::chrome::panel_lengths | <Inches as ambre_chrome::FieldLength>::to_field() | ret | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
 ambre-prose | src/chrome/panel_lengths.rs | crate::chrome::panel_lengths | <Inches as ambre_chrome::FieldLength>::of_field(value) | param | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
+ambre-prose | src/chrome/panel_lengths.rs | crate::chrome::panel_lengths | <Points as ambre_chrome::FieldLength>::to_field() | ret | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
+ambre-prose | src/chrome/panel_lengths.rs | crate::chrome::panel_lengths | <Points as ambre_chrome::FieldLength>::of_field(value) | param | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
+ambre-prose | src/chrome/panel_lengths.rs | crate::chrome::panel_lengths | length_text() | ret | String	free-text	a length as a field of the panel shows it, with its unit
+ambre-prose | src/ui/column_edge.rs | crate::ui::column_edge | Bounds.shown | field | f32	math	a scalar multiplier: the share of a change of width that the edge shows
+ambre-prose | src/ui/column_edge.rs | crate::ui::column_edge | ProseUiState::on_column_edge() | ret | bool	generic	predicate result
 ambre-prose | src/logic/document/tabs.rs | crate::logic::document::tabs | decode(code) | param | i64	foreign-api	the i64 a Loro map entry holds for a tab stop, read back into its alignment and its leader
 ambre-prose | src/logic/document/tabs.rs | crate::logic::document::tabs | encode() | ret | i64	foreign-api	the i64 a Loro map entry holds for a tab stop: its alignment plus four times its leader
 ambre-prose | src/logic/document/tabs.rs | crate::logic::document::tabs | within() | ret | bool	generic	predicate result: whether a stop sits inside the column
@@ -5908,7 +5950,7 @@ ambre-commands | src/interop.rs | crate::interop | imported(sentence) | param | 
 ambre-commands | src/interop.rs | crate::interop | sentence_of() | ret | Option<String>	free-text	a conversion report as one sentence the user reads
 ambre-toile | src/chrome/style/board.rs | crate::chrome::style::board | css_of() | ret | String	foreign-api	the CSS colour a swatch hands to its style attribute
 ambre-toile | src/chrome/slide_picture.rs | crate::chrome::slide_picture | object_url() | ret | Option<String>	foreign-api	the blob URL the browser mints, as web_sys spells it
-ambre-toile | src/chrome/floatbar.rs | crate::chrome::floatbar | text_entries(colour) | param | impl Fn(StaticKey<ambre_core::Properties>,icondata::Icon,Rgba,&'static str,fn(&StyleModel)->Option<Rgba>,fn(Option<Rgba>)->StyleEdit,)->AnyView	free-text	the label of the entry that resets a colour picker, a string of the interface
+ambre-toile | src/chrome/floatbar.rs | crate::chrome::floatbar | text_entries(colour) | param | impl Fn(StaticKey<ambre_core::Properties>,icondata::Icon,Rgba,&'static str,fn(&StyleModel)->Option<Rgba>,fn(&StyleModel,Option<Rgba>)->PanelEdit,)->AnyView	free-text	the label of the entry that resets a colour picker, a string of the interface
 ambre-toile | src/ui/panel.rs | crate::ui::panel | BAR_STYLE | const | usize	generic	the count of style entries of a constant bar list, before its separator
 ambre-toile | src/ui/panel.rs | crate::ui::panel | Lone.text | field | String	free-text	the body of a note or a text, or the title of a frame, which a person typed
 ambre-toile | src/ui/panel.rs | crate::ui::panel | Lone::context() | ret | String	free-text	the line a person reads under the title of the panel
@@ -5917,7 +5959,7 @@ ambre-toile | src/ui/view/editor.rs | crate::ui::view::editor | ToileView::edit_
 ambre-toile | src/ui/panel.rs | crate::ui::panel | kind_name() | ret | &'static str	free-text	the name of a kind a person reads in the header
 ambre-toile | src/ui/panel.rs | crate::ui::panel | elements() | ret | String	free-text	the count of a selection a person reads in the header
 ambre-toile | src/ui/panel.rs | crate::ui::panel | PanelKind::bar_style() | ret | usize	generic	the count of style entries of a constant bar list, before its separator
-ambre-toile | src/ui/panel.rs | crate::ui::panel | PanelKind::opens_text() | ret | bool	generic	a predicate: whether the text section of the kind ends on the row that opens the text
+ambre-toile | src/ui/panel.rs | crate::ui::panel | PanelKind::opens() | ret | bool	generic	predicate: whether the selection opens its text and its link
 ambre-toile | src/ui/panel.rs | crate::ui::panel | shown_on_its_own() | ret | bool	generic	a predicate: whether the panel shows the command in a row of its own
 ambre-toile | src/ui/sharp.rs | crate::ui::sharp | DENSITY_ALLOWANCE | const | f64	math	a ratio: the physical pixels a logical pixel may fill on a dense screen
 ambre-toile | src/ui/sharp.rs | crate::ui::sharp | SharpPictures::full_arrived() | ret | bool	generic	predicate or handled-flag result
@@ -5961,7 +6003,7 @@ ambre-prose | src/chrome/ruler.rs | crate::chrome::ruler | handle_name() | ret |
 ambre-prose | src/chrome/ruler.rs | crate::chrome::ruler | alignment_name() | ret | &'static str	free-text	the name of the alignment of a stop, which a person reads and no code matches back
 ambre-prose | src/chrome/ruler.rs | crate::chrome::ruler | handle_value() | ret | String	free-text	the value a dragged handle shows in its badge, which a person reads
 ambre-prose | src/ui/ruler.rs | crate::ui::ruler | length_text() | ret | String	free-text	a length as the ruler badge names it, to 0.05 of its unit, which a person reads
-ambre-prose | src/ui/panel.rs | crate::ui::panel | page_words() | ret | String	free-text	the line that names the page to a reader, which a person reads
+ambre-prose | src/ui/panel_paper.rs | crate::ui::panel_paper | page_words() | ret | String	free-text	the line that names the page to a reader, which a person reads
 ambre-prose | src/ui/ruler.rs | crate::ui::ruler | RulerState::takes_new_stop() | ret | bool	generic	predicate result
 ambre-prose | src/ui/paint_marks.rs | crate::ui::paint_marks | BREAK_DOT | const | f64	generic	a drawing measure of the dotted line of a page break in pixels of the page, handed to the surface as a kurbo coordinate
 ambre-prose | src/ui/paint_marks.rs | crate::ui::paint_marks | BREAK_GAP | const | f64	generic	a drawing measure of the dotted line of a page break in pixels of the page, handed to the surface as a kurbo coordinate
@@ -6050,8 +6092,7 @@ ambre-crdt | src/authored.rs | crate::authored | written_by() | ret | bool	gener
 ambre-crdt | src/authored.rs | crate::authored | written_by(accept) | param | &dyn Fn(PeerId)->bool	generic	a predicate the caller passes: whether a PeerID is one it takes
 ambre-crdt | src/history/map_write.rs | crate::history::map_write | holds_own_writes_alone() | ret | bool	generic	predicate: whether a container holds the writes of this peer alone
 ambre-toile | src/logic/state/names.rs | crate::logic::state::names | ReactionKey::user_of(key) | param | &str	foreign-api	a reactions map key as Loro hands it back
-ambre-toile | src/logic/state/reactions.rs | crate::logic::state::reactions | owned() | ret | bool	generic	predicate: whether a reaction entry binds to the user its key names
-ambre-toile | src/logic/state/reactions.rs | crate::logic::state::reactions | owned(key) | param | &str	foreign-api	a reactions map key as Loro hands it back
+ambre-toile | src/logic/state/reactions.rs | crate::logic::state::reactions | counted(key) | param | &str	foreign-api	a reactions map key as Loro hands it back
 ambre-toile | src/logic/state/sharp.rs | crate::logic::state::sharp | ToileState::owes_full_decode() | ret | bool	generic	predicate: whether a decode ticket belongs to a full picture
 ambre-toile | src/logic/state/sharp.rs | crate::logic::state::sharp | ToileState::owes_full_fetch() | ret | bool	generic	predicate: whether a download ticket belongs to a full picture
 ambre-toile | src/logic/state/file_jobs.rs | crate::logic::state::file_jobs | ToileFileJob::ForeignNote.text | field | String	free-text	the plain text another application copied, which lands when its page does not read
@@ -6293,7 +6334,6 @@ ambre-trame | src/logic/validations.rs | crate::logic::validations | Validation:
 ambre-trame | src/logic/validations.rs | crate::logic::validations | Validation::message_or_rule() | ret | String	free-text	user-facing message
 ambre-trame | src/logic/validations.rs | crate::logic::validations | ValidationRecord.message | field | String	free-text	user-facing message an author writes for a rule, shown on a refusal
 ambre-trame | src/logic/validations.rs | crate::logic::validations | Verdict::Reject.0 | field | String	free-text	user-facing message
-ambre-trame | src/logic/validations.rs | crate::logic::validations | read_validation(key) | param | &str	generic	the key of a Loro map entry, the cell key text the index places
 ambre-trame | src/logic/validations.rs | crate::logic::validations | within() | ret | bool	generic	predicate result
 ambre-trame | src/logic/validations.rs | crate::logic::validations | within(n) | param | f64	math	a number a cell holds, compared with the two limits of a range
 ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | between(first) | param | f64	foreign-api	an operand of an Excel validation, a number the file spells
@@ -6328,7 +6368,6 @@ ambre-xlsx | src/write.rs | crate::write | validations_xml(out) | param | &mut S
 ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | COND_FORMAT_MAX_ENTRIES | const | usize	local	the most entries of a rule map a read walks, a bound on what a peer can make it read
 ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | CondFormatKind::reads_other_cells() | ret | bool	local	whether a rule can change colour with another cell than the one it tests
 ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | CondFormatRecord.priority | field | i64	foreign-api	the i64 repr of the bus rank a rule carries, stored as the record encodes it
-ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | CondFormatRecord.top_left | field | String	foreign-api	the cell key text of the rule top-left cell, as the register stores it
 ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | CondTests<'_>::matches() | ret | bool	local	whether one rule holds for one cell
 ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | CondTests<'_>::matches(shown) | param | &str	free-text	the text a cell shows, which a text test searches
 ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | CondTests<'_>::style_at(shown) | param | &str	free-text	the text a cell shows, which a text test searches
@@ -6384,26 +6423,18 @@ ambre-trame | src/logic/validation_gate.rs | crate::logic::validation_gate | Tra
 ambre-trame | src/logic/validation_gate.rs | crate::logic::validation_gate | TrameState::admits(text) | param | &str	free-text	a cell text the user typed or a peer wrote
 ambre-trame | src/logic/validation_gate.rs | crate::logic::validation_gate | TrameState::broken_rule(text) | param | &str	free-text	a cell text the user typed or a peer wrote
 ambre-trame | src/logic/validation_gate.rs | crate::logic::validation_gate | TrameState::judge(text) | param | &str	free-text	a cell text the user typed or a peer wrote
-ambre-trame | src/logic/validation_gate.rs | crate::logic::validation_gate | TrameState::list_place(source) | param | &str	free-text	the canonical formula text of a reference
-ambre-trame | src/logic/validation_gate.rs | crate::logic::validation_gate | TrameState::list_source() | ret | Option<String>	free-text	the canonical formula text of a reference
 ambre-trame | src/logic/validation_gate.rs | crate::logic::validation_gate | TrameState::pass_gate() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/logic/validation_gate.rs | crate::logic::validation_gate | TrameState::pass_gate(text) | param | &str	free-text	a cell text the user typed or a peer wrote
 ambre-trame | src/logic/validation_gate.rs | crate::logic::validation_gate | list_admits() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/logic/validation_gate.rs | crate::logic::validation_gate | list_admits(text) | param | &str	free-text	a cell text the user typed or a peer wrote
-ambre-trame | src/logic/validations.rs | crate::logic::validations | ListPlace | alias | &'a dyn Fn(&str)->Option<(Id<Sheet>,CellRect)>	generic	a closure that places a list reference
-ambre-trame | src/logic/validations.rs | crate::logic::validations | StoredRule::ListRange.source | field | String	free-text	the canonical formula text of a reference
-ambre-trame | src/logic/validations.rs | crate::logic::validations | StoredRule::kind(place) | param | ListPlace<'_>	generic	a closure that places a list reference
 ambre-trame | src/logic/validations.rs | crate::logic::validations | iso() | ret | String	free-text	a date as text for a message
-ambre-trame | src/logic/validations.rs | crate::logic::validations | read_validation(place) | param | ListPlace<'_>	generic	a closure that places a list reference
 ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | anchored() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | anchored(reference) | param | &str	foreign-api	an Excel reference as the file spells it
 ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | anchored_reference() | ret | Option<String>	foreign-api	an Excel reference as the file spells it
 ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | anchored_reference(name) | param | &str	foreign-api	an Excel reference as the file spells it
 ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | date_range() | ret | (Option<f64>,Option<f64>)	foreign-api	Excel date serials
 ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | excel_validation(sheet_name) | param | &dyn Fn(&Id<Sheet>)->Option<String>	generic	a closure that places a list reference
-ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | kind_of(place) | param | ListPlace<'_>	generic	a closure that places a list reference
 ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | list_place(reference) | param | &str	foreign-api	an Excel reference as the file spells it
-ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | sheet_validations(place) | param | ListPlace<'_>	generic	a closure that places a list reference
 ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | split_reference() | ret | Option<(Option<String>,CellRange)>	foreign-api	an Excel reference as the file spells it
 ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | split_reference(reference) | param | &str	foreign-api	an Excel reference as the file spells it
 ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | TrameState::import_rules() | ret | usize	generic	how many rules of the running import one slice took, which the slice adds to the units it applied
@@ -6532,8 +6563,6 @@ ambre-trame | src/logic/remote/apply.rs | crate::logic::remote::apply | Imported
 ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::RenameFilterView.name | field | String	free-text	the new name of a filter view, which a person typed
 ambre-trame | src/chrome/data_panel.rs | crate::chrome::data_panel | DataSignals::open() | ret | bool	generic	whether the command opens a section
 ambre-trame | src/chrome/data_panel.rs | crate::chrome::data_panel | field_names() | ret | [&'static str;2]	free-text	the labels of the two fields of a kind of rule
-ambre-trame | src/chrome/data_panel.rs | crate::chrome::data_panel | text_field(name) | param | String	free-text	the accessible name of a text field
-ambre-trame | src/chrome/data_panel.rs | crate::chrome::data_panel | text_field(value) | param | RwSignal<String>	free-text	the text a person types into the field
 ambre-trame | src/chrome/formula_bar.rs | crate::chrome::formula_bar | INPUT_METHOD_KEY | const | u32	foreign-api	key code the DOM reports for a key an input method took
 ambre-trame | src/logic/edit_anchor.rs | crate::logic::edit_anchor | EditAnchor.stale | field | Option<String>	free-text	the text the grid held as the editor opened
 ambre-trame | src/logic/edit_anchor.rs | crate::logic::edit_anchor | TrameState::begin_cell_edit(seen) | param | Option<String>	free-text	the text the grid held as the editor opened
@@ -6549,7 +6578,6 @@ ambre-trame | src/message/features.rs | crate::message::features | ValidationFor
 ambre-trame | src/message/features.rs | crate::message::features | ValidationForm.message | field | String	free-text	the message a person typed for an invalid entry
 ambre-trame | src/message/features.rs | crate::message::features | ValidationForm.second | field | String	free-text	the upper bound a person typed
 ambre-trame | src/ui/data_forms.rs | crate::ui::data_forms | SelectionRules::absorb() | ret | bool	generic	whether the event was such an answer
-ambre-trame | src/ui/data_forms.rs | crate::ui::data_forms | SelectionRules::add_format(values) | param | &[String]	free-text	the values a person typed for the condition
 ambre-trame | src/ui/data_forms.rs | crate::ui::data_forms | OpenView::Saved.name | field | String	free-text	the name a person gave the view, which the bar shows
 ambre-trame | src/ui/data_forms.rs | crate::ui::data_forms | ViewList::absorb() | ret | bool	generic	whether the event was such a list
 ambre-trame | src/ui/data_forms.rs | crate::ui::data_forms | ViewList::save(name) | param | &str	free-text	the name a person typed for the view
@@ -6574,6 +6602,81 @@ ambre-trame | src/render/narrow.rs | crate::render::narrow | roundings() | ret |
 ambre-canvas | src/editor/kinds.rs | crate::editor::kinds | EditIntent::Rewrite.0 | field | Rewrite	free-text	the function that takes the text the user edits and gives the next one
 ambre-canvas | src/editor/kinds.rs | crate::editor::kinds | Rewrite | alias | fn(&str,Span<Byte>)->Option<(String,Span<Byte>)>	free-text	the text the user edits, before and after a rewrite
 ambre-canvas | src/editor/state.rs | crate::editor::state | TextEditor::rewrite(change) | param | super::Rewrite	free-text	the function that takes the text the user edits and gives the next one
+ambre-canvas | src/render/trim.rs | crate::render::trim | Edges::hold() | ret | bool	generic	predicate result: whether a point lies inside the clip
+ambre-canvas | src/render/trim.rs | crate::render::trim | cut_by(inside) | param | impl Fn(Point<Px<View>>)->bool	generic	predicate result: whether a point lies on the kept side of one edge
+ambre-canvas | src/render/trim.rs | crate::render::trim | trimmed_mesh() | ret | Mesh	foreign-api	the lyon tessellation buffers: vertex positions and indices, which the renderer copies to the GPU as they are
+ambre-canvas | src/render/trim.rs | crate::render::trim | trimmed_mesh(mesh) | param | Mesh	foreign-api	the lyon tessellation buffers: vertex positions and indices, which the renderer copies to the GPU as they are
+ambre-chart | src/file.rs | crate::file | ChartLoss::label() | ret | &'static str	free-text	the words a report shows, as the report of every codec names a construct
+ambre-chart | src/file.rs | crate::file | ForeignKind::label() | ret | &'static str	free-text	the words a report shows, as the report of every codec names a construct
+ambre-chart | src/look.rs | crate::look | <BarGap as Bounds>::MAX | const | u8	generic	a bound of the quantity, which Bounded compares each value against
+ambre-chart | src/look.rs | crate::look | <BarGap as Bounds>::MIN | const | u8	generic	a bound of the quantity, which Bounded compares each value against
+ambre-chart | src/look.rs | crate::look | <BarGap as Bounds>::Repr | assoc | u8	newtype-inner	the number a value of this quantity holds
+ambre-chart | src/look.rs | crate::look | ChartKind::is_round() | ret | bool	generic	predicate result
+ambre-chart | src/look.rs | crate::look | ChartKind::stacks() | ret | bool	generic	predicate result
+ambre-chart | src/paint/axes.rs | crate::paint::axes | ABOVE | const | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/axes.rs | crate::paint::axes | Axes.band | field | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/axes.rs | crate::paint::axes | Axes::along() | ret | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/axes.rs | crate::paint::axes | Axes::length() | ret | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/axes.rs | crate::paint::axes | Axes::point(along) | param | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/axes.rs | crate::paint::axes | Axes::point(part) | param | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/axes.rs | crate::paint::axes | INSET | const | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/axes.rs | crate::paint::axes | LABEL_GAP | const | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/axes.rs | crate::paint::axes | LEAST | const | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/axes.rs | crate::paint::axes | LINE | const | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/axes.rs | crate::paint::axes | TICK_GAP | const | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/axes.rs | crate::paint::axes | UNDER | const | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/axes.rs | crate::paint::axes | across_plot(part) | param | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/axes.rs | crate::paint::axes | band() | ret | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/axes.rs | crate::paint::axes | meets() | ret | bool	generic	predicate result
+ambre-chart | src/paint/axes.rs | crate::paint::axes | push_apart(gap) | param | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/disc.rs | crate::paint::disc | HOLE | const | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/disc.rs | crate::paint::disc | RIM | const | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/inks.rs | crate::paint::inks | Tint::is_repeated() | ret | bool	generic	predicate result
+ambre-chart | src/paint/laid.rs | crate::paint::laid | DOT_REACH | const | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/plot.rs | crate::paint::plot | BAR | const | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/plot.rs | crate::paint::plot | CLOUD | const | usize	generic	a count of dots, compared with the length of a list
+ambre-chart | src/paint/plot.rs | crate::paint::plot | CLOUD_DOT | const | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/plot.rs | crate::paint::plot | CORNER | const | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/plot.rs | crate::paint::plot | DOT | const | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/plot.rs | crate::paint::plot | DOTS_APART | const | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/plot.rs | crate::paint::plot | LEAST_LABEL | const | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/plot.rs | crate::paint::plot | On<'_>::bars(beside) | param | usize	local	a count of the bars that share one place, read by the next line of the painter
+ambre-chart | src/paint/plot.rs | crate::paint::plot | On<'_>::bars(rank) | param | usize	local	a count of the bars that share one place, read by the next line of the painter
+ambre-chart | src/paint/plot.rs | crate::paint::plot | STACKED_BAR | const | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/plot.rs | crate::paint::plot | disc(radius) | param | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/plot.rs | crate::paint::plot | parted(grows) | param | bool	generic	the side of zero a bar grows on
+ambre-chart | src/paint/plot.rs | crate::paint::plot | rounded(grows) | param | bool	generic	the side of zero a bar grows on
+ambre-chart | src/paint/plot.rs | crate::paint::plot | spaced() | ret | bool	generic	predicate result
+ambre-chart | src/paint/shapes.rs | crate::paint::shapes | DASHES | const | [f64;2]	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/shapes.rs | crate::paint::shapes | Stain::Fill.alpha | field | f32	math	the opacity of a fill, in the f32 the colour of peniko takes
+ambre-chart | src/paint/surround.rs | crate::paint::surround | EDGE | const | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/surround.rs | crate::paint::surround | NAME_GAP | const | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/surround.rs | crate::paint::surround | SWATCH | const | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/surround.rs | crate::paint::surround | SWATCH_GAP | const | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/text.rs | crate::paint::text | Shaper<'_>::write(width) | param | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/text.rs | crate::paint::text | Written::ending(middle) | param | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/text.rs | crate::paint::text | Written::ending(right) | param | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/text.rs | crate::paint::text | Written::height() | ret | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/paint/text.rs | crate::paint::text | Written::width() | ret | f64	math	a length in the pixels of the chart, in the f64 kurbo computes with
+ambre-chart | src/propose.rs | crate::propose | LABELS_OF_COLUMNS | const | u32	generic	a count of labels, compared with the length of the range
+ambre-chart | src/reduce/entry.rs | crate::reduce::entry | LABELS_PER_HUNDRED | const | usize	generic	a count of labels per hundred pixels, multiplied by the pixels of the chart
+ambre-chart | src/reduce/levels.rs | crate::reduce::levels | Ends.above | field | f64	math	a value of an axis inside a sum or a division, checked by finite() when it leaves the step
+ambre-chart | src/reduce/levels.rs | crate::reduce::levels | Ends.below | field | f64	math	a value of an axis inside a sum or a division, checked by finite() when it leaves the step
+ambre-chart | src/reduce/levels.rs | crate::reduce::levels | Ends.sizes | field | f64	math	a value of an axis inside a sum or a division, checked by finite() when it leaves the step
+ambre-chart | src/reduce/marks.rs | crate::reduce::marks | DOT_GRAIN | const | f64	math	a length in pixels that divides the size of the chart
+ambre-chart | src/reduce/marks.rs | crate::reduce::marks | PLACES_OF_A_PIE | const | usize	generic	a count of slices, compared with the length of a list
+ambre-chart | src/scale.rs | crate::scale | PARTS | const | f64	math	a value of an axis inside a sum or a division, checked by finite() when it leaves the step
+ambre-chart | src/scale.rs | crate::scale | Step::Decimal.digit | field | f64	math	a value of an axis inside a sum or a division, checked by finite() when it leaves the step
+ambre-chart | src/scale.rs | crate::scale | Step::Decimal.power | field | i32	math	a value of an axis inside a sum or a division, checked by finite() when it leaves the step
+ambre-chart | src/scale.rs | crate::scale | Step::Set.0 | field | f64	math	a value of an axis inside a sum or a division, checked by finite() when it leaves the step
+ambre-chart | src/scale.rs | crate::scale | Step::for_length(fifth) | param | f64	math	a value of an axis inside a sum or a division, checked by finite() when it leaves the step
+ambre-chart | src/scale.rs | crate::scale | Step::size() | ret | f64	math	a value of an axis inside a sum or a division, checked by finite() when it leaves the step
+ambre-chart | src/scale.rs | crate::scale | Step::times() | ret | f64	math	a value of an axis inside a sum or a division, checked by finite() when it leaves the step
+ambre-chart | src/scale.rs | crate::scale | Step::times(n) | param | f64	math	a value of an axis inside a sum or a division, checked by finite() when it leaves the step
+ambre-chart | src/scale.rs | crate::scale | TICKS_AT_MOST | const | f64	math	a value of an axis inside a sum or a division, checked by finite() when it leaves the step
+ambre-chart | src/scale.rs | crate::scale | ValueScale::foot() | ret | f64	math	a value of an axis inside a sum or a division, checked by finite() when it leaves the step
+ambre-chart | src/scale.rs | crate::scale | ValueScale::part() | ret | f64	math	a value of an axis inside a sum or a division, checked by finite() when it leaves the step
+ambre-chart | src/table.rs | crate::table | finite(value) | param | f64	math	a value of an axis inside a sum or a division, checked by finite() when it leaves the step
 ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | absolute_references_v17() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | anchor() | ret | nom::IResult<&str,Anchor>	generic	the nom parser of a dollar sign: the rest of the input it hands back, and the anchor it read
 ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | anchor(input) | param | &str	generic	the formula text a nom parser reads
@@ -6788,6 +6891,158 @@ ambre-server | src/compaction.rs | crate::compaction | Cadence::of(deltas) | par
 ambre-app | src/platform/browser.rs | crate::platform::browser | is_bare_character() | ret | bool	generic	predicate: whether a key event is a character with no modifier but Shift
 ambre-app | src/platform/browser.rs | crate::platform::browser | pipe_takes_text() | ret | bool	generic	predicate: whether the pipe of the page says that a key is typed text
 ambre-app | src/shell/app_root/tables.rs | crate::shell::app_root::tables | creation_bar_with(off) | param | Option<Callback<StaticKey<Commands>,Option<&'static str>>>	free-text	why a command is off, the words of the interface, in its language
+ambre-chart | src/file.rs | crate::file | <Perspective as ambre_core::Bounds>::MAX | const | u16	generic	a bound of the quantity, which Bounded compares each value against
+ambre-chart | src/file.rs | crate::file | <Perspective as ambre_core::Bounds>::MIN | const | u16	generic	a bound of the quantity, which Bounded compares each value against
+ambre-chart | src/file.rs | crate::file | <Perspective as ambre_core::Bounds>::Repr | assoc | u16	newtype-inner	the number a value of this quantity holds
+ambre-chart | src/file.rs | crate::file | <SolidDepth as ambre_core::Bounds>::MAX | const | u16	generic	a bound of the quantity, which Bounded compares each value against
+ambre-chart | src/file.rs | crate::file | <SolidDepth as ambre_core::Bounds>::MIN | const | u16	generic	a bound of the quantity, which Bounded compares each value against
+ambre-chart | src/file.rs | crate::file | <SolidDepth as ambre_core::Bounds>::Repr | assoc | u16	newtype-inner	the number a value of this quantity holds
+ambre-chart | src/file.rs | crate::file | <SolidGap as ambre_core::Bounds>::MAX | const | u16	generic	a bound of the quantity, which Bounded compares each value against
+ambre-chart | src/file.rs | crate::file | <SolidGap as ambre_core::Bounds>::MIN | const | u16	generic	a bound of the quantity, which Bounded compares each value against
+ambre-chart | src/file.rs | crate::file | <SolidGap as ambre_core::Bounds>::Repr | assoc | u16	newtype-inner	the number a value of this quantity holds
+ambre-chart | src/file.rs | crate::file | <SolidHeight as ambre_core::Bounds>::MAX | const | u16	generic	a bound of the quantity, which Bounded compares each value against
+ambre-chart | src/file.rs | crate::file | <SolidHeight as ambre_core::Bounds>::MIN | const | u16	generic	a bound of the quantity, which Bounded compares each value against
+ambre-chart | src/file.rs | crate::file | <SolidHeight as ambre_core::Bounds>::Repr | assoc | u16	newtype-inner	the number a value of this quantity holds
+ambre-chart | src/file.rs | crate::file | <Tilt as ambre_core::Bounds>::MAX | const | i16	generic	a bound of the quantity, which Bounded compares each value against
+ambre-chart | src/file.rs | crate::file | <Tilt as ambre_core::Bounds>::MIN | const | i16	generic	a bound of the quantity, which Bounded compares each value against
+ambre-chart | src/file.rs | crate::file | <Tilt as ambre_core::Bounds>::Repr | assoc | i16	newtype-inner	the number a value of this quantity holds
+ambre-chart | src/file.rs | crate::file | <Turn as ambre_core::Bounds>::MAX | const | u16	generic	a bound of the quantity, which Bounded compares each value against
+ambre-chart | src/file.rs | crate::file | <Turn as ambre_core::Bounds>::MIN | const | u16	generic	a bound of the quantity, which Bounded compares each value against
+ambre-chart | src/file.rs | crate::file | <Turn as ambre_core::Bounds>::Repr | assoc | u16	newtype-inner	the number a value of this quantity holds
+ambre-chart | src/file.rs | crate::file | ChartLoss::is_approximated() | ret | bool	generic	predicate result
+ambre-chart | src/file.rs | crate::file | FileCells::is_empty() | ret | bool	generic	predicate result
+ambre-chart-codec | src/drawingml/axes.rs | crate::drawingml::axes | Axes.main_id | field | Option<String>	foreign-api	the id a chart part gives an axis, compared as text inside one part
+ambre-chart-codec | src/drawingml/axes.rs | crate::drawingml::axes | is_backwards() | ret | bool	generic	predicate result
+ambre-chart-codec | src/drawingml/axes.rs | crate::drawingml::axes | marks_points() | ret | bool	generic	predicate result
+ambre-chart-codec | src/drawingml/axes.rs | crate::drawingml::axes | measures() | ret | bool	generic	predicate result
+ambre-chart-codec | src/drawingml/groups.rs | crate::drawingml::groups | Group.is_solid | field | bool	generic	a flag of the file format, written or read as one attribute
+ambre-chart-codec | src/drawingml/groups.rs | crate::drawingml::groups | Group<'e>::axes() | ret | impl Iterator<Item=&'e str>	foreign-api	the id a chart part gives an axis, compared as text inside one part
+ambre-chart-codec | src/drawingml/groups.rs | crate::drawingml::groups | Group<'e>::series() | ret | impl Iterator<Item=(u32,&'e Element)>	foreign-api	the order a chart part gives a series, sorted on and dropped by the reader
+ambre-chart-codec | src/drawingml/names.rs | crate::drawingml::names | SOLIDS | const | [(SolidBar,&str);6]	foreign-api	a name of the DrawingML vocabulary
+ambre-chart-codec | src/drawingml/names.rs | crate::drawingml::names | child(name) | param | &str	foreign-api	a name of the DrawingML vocabulary
+ambre-chart-codec | src/drawingml/names.rs | crate::drawingml::names | flag() | ret | Option<bool>	generic	predicate result: a flag of the file, absent when the file writes none
+ambre-chart-codec | src/drawingml/names.rs | crate::drawingml::names | flag(name) | param | &str	foreign-api	a name of the DrawingML vocabulary
+ambre-chart-codec | src/drawingml/names.rs | crate::drawingml::names | is_set() | ret | bool	generic	predicate result
+ambre-chart-codec | src/drawingml/names.rs | crate::drawingml::names | is_set(name) | param | &str	foreign-api	a name of the DrawingML vocabulary
+ambre-chart-codec | src/drawingml/names.rs | crate::drawingml::names | meet_child(name) | param | &str	foreign-api	a name of the DrawingML vocabulary
+ambre-chart-codec | src/drawingml/names.rs | crate::drawingml::names | number(name) | param | &str	foreign-api	a name of the DrawingML vocabulary
+ambre-chart-codec | src/drawingml/names.rs | crate::drawingml::names | value() | ret | Option<&'e str>	foreign-api	the value of an attribute, borrowed from the tree of the part
+ambre-chart-codec | src/drawingml/names.rs | crate::drawingml::names | value(name) | param | &str	foreign-api	a name of the DrawingML vocabulary
+ambre-chart-codec | src/drawingml/series.rs | crate::drawingml::series | colour_of(slot) | param | u32	foreign-api	the slot of a colour in the part, which the format counts from zero
+ambre-chart-codec | src/drawingml/series.rs | crate::drawingml::series | points_of() | ret | usize	generic	a count of points, compared with the length of a list
+ambre-chart-codec | src/drawingml/series.rs | crate::drawingml::series | rgb(hex) | param | &str	foreign-api	the six digits of a colour in the part
+ambre-chart-codec | src/drawingml/write.rs | crate::drawingml::write | CHART | const | &str	foreign-api	the address of a namespace of DrawingML
+ambre-chart-codec | src/drawingml/write.rs | crate::drawingml::write | DRAWING | const | &str	foreign-api	the address of a namespace of DrawingML
+ambre-chart-codec | src/drawingml/write.rs | crate::drawingml::write | Part::close(tag) | param | &str	foreign-api	a name of the DrawingML vocabulary
+ambre-chart-codec | src/drawingml/write.rs | crate::drawingml::write | Part::flag(is_set) | param | bool	generic	a flag of the file format, written or read as one attribute
+ambre-chart-codec | src/drawingml/write.rs | crate::drawingml::write | Part::flag(tag) | param | &str	foreign-api	a name of the DrawingML vocabulary
+ambre-chart-codec | src/drawingml/write.rs | crate::drawingml::write | Part::number(tag) | param | &str	foreign-api	a name of the DrawingML vocabulary
+ambre-chart-codec | src/drawingml/write.rs | crate::drawingml::write | Part::open(tag) | param | &str	foreign-api	a name of the DrawingML vocabulary
+ambre-chart-codec | src/drawingml/write.rs | crate::drawingml::write | Part::text(tag) | param | &str	foreign-api	a name of the DrawingML vocabulary
+ambre-chart-codec | src/drawingml/write.rs | crate::drawingml::write | Part::text(text) | param | &str	free-text	the text of an element, escaped as it is written
+ambre-chart-codec | src/drawingml/write.rs | crate::drawingml::write | Part::val(tag) | param | &str	foreign-api	a name of the DrawingML vocabulary
+ambre-chart-codec | src/drawingml/write.rs | crate::drawingml::write | Part::val(value) | param | &str	foreign-api	the value of an attribute, in the words of DrawingML
+ambre-chart-codec | src/drawingml/write.rs | crate::drawingml::write | RELATIONS | const | &str	foreign-api	the address of a namespace of DrawingML
+ambre-chart-codec | src/drawingml/write_plot.rs | crate::drawingml::write_plot | ACROSS | const | [&str;2]	foreign-api	the ids a written part gives its axes, which name nothing outside it
+ambre-chart-codec | src/drawingml/write_plot.rs | crate::drawingml::write_plot | Drawn.series | field | Vec<(usize,&'c FileSeries)>	local	the place or the count of the series in the part, written as the number its idx and order carry
+ambre-chart-codec | src/drawingml/write_plot.rs | crate::drawingml::write_plot | ROWS | const | &str	foreign-api	the ids a written part gives its axes, which name nothing outside it
+ambre-chart-codec | src/drawingml/write_plot.rs | crate::drawingml::write_plot | VALUES | const | [&str;2]	foreign-api	the ids a written part gives its axes, which name nothing outside it
+ambre-chart-codec | src/drawingml/write_plot.rs | crate::drawingml::write_plot | at_side() | ret | &'static str	foreign-api	the ids a written part gives its axes, which name nothing outside it
+ambre-chart-codec | src/drawingml/write_plot.rs | crate::drawingml::write_plot | at_side(ids) | param | [&'static str;2]	foreign-api	the ids a written part gives its axes, which name nothing outside it
+ambre-chart-codec | src/drawingml/write_plot.rs | crate::drawingml::write_plot | combined(all) | param | &[(usize,&'c FileSeries)]	local	the place or the count of the series in the part, written as the number its idx and order carry
+ambre-chart-codec | src/drawingml/write_plot.rs | crate::drawingml::write_plot | gap(series) | param | usize	local	the place or the count of the series in the part, written as the number its idx and order carry
+ambre-chart-codec | src/drawingml/write_plot.rs | crate::drawingml::write_plot | head(automatic) | param | &'static str	foreign-api	the position DrawingML names for an axis
+ambre-chart-codec | src/drawingml/write_plot.rs | crate::drawingml::write_plot | head(shows_grid) | param | bool	generic	a flag of the file format, written or read as one attribute
+ambre-chart-codec | src/drawingml/write_plot.rs | crate::drawingml::write_plot | points(text) | param | impl Fn(&FileCell)->Option<String>	local	the text each cell writes, built and written in one call
+ambre-chart-codec | src/drawingml/write_plot.rs | crate::drawingml::write_plot | rows_have_axis() | ret | bool	generic	predicate result
+ambre-chart-codec | src/drawingml/write_plot.rs | crate::drawingml::write_plot | scaling(has_bounds) | param | bool	generic	a flag of the file format, written or read as one attribute
+ambre-chart-codec | src/drawingml/write_plot.rs | crate::drawingml::write_plot | scaling(is_backwards) | param | bool	generic	a flag of the file format, written or read as one attribute
+ambre-chart-codec | src/drawingml/write_plot.rs | crate::drawingml::write_plot | tag_of() | ret | &'static str	foreign-api	a name of the DrawingML vocabulary
+ambre-chart-codec | src/drawingml/write_plot.rs | crate::drawingml::write_plot | tag_of(is_solid) | param | bool	generic	a flag of the file format, written or read as one attribute
+ambre-chart-codec | src/drawingml/write_plot.rs | crate::drawingml::write_plot | write_look(at) | param | usize	local	the place or the count of the series in the part, written as the number its idx and order carry
+ambre-chart-codec | src/drawingml/write_plot.rs | crate::drawingml::write_plot | write_series(at) | param | usize	local	the place or the count of the series in the part, written as the number its idx and order carry
+ambre-chart-codec | src/drawingml/write_plot.rs | crate::drawingml::write_plot | write_source([cited,cache,literal]) | param | [&str;3]	foreign-api	a name of the DrawingML vocabulary
+ambre-chart-codec | src/kinds.rs | crate::kinds | GroupKind::combines() | ret | bool	generic	predicate result
+ambre-chart-codec | src/kinds.rs | crate::kinds | abreast() | ret | f64	math	the share of a place the bars take, inside one division
+ambre-chart-codec | src/kinds.rs | crate::kinds | abreast(series) | param | usize	generic	the count of the series that stand beside each other, inside one division
+ambre-chart-codec | src/kinds.rs | crate::kinds | gap_of(bars) | param | f64	math	the share of a place the bars take, inside one division
+ambre-chart-codec | src/kinds.rs | crate::kinds | gap_of(wide) | param | Option<f64>	math	the share of a place the bars take, inside one division
+ambre-chart-codec | src/kinds.rs | crate::kinds | wide_of() | ret | f64	math	the share of a place the bars take, inside one division
+ambre-chart-codec | src/kinds.rs | crate::kinds | wide_of(bars) | param | f64	math	the share of a place the bars take, inside one division
+ambre-chart-codec | src/odf/read.rs | crate::odf::read | OdfAxis.counts_days | field | bool	generic	a flag of the file format, written or read as one attribute
+ambre-chart-codec | src/odf/read.rs | crate::odf::read | OdfAxis.is_reversed | field | bool	generic	a flag of the file format, written or read as one attribute
+ambre-chart-codec | src/odf/read.rs | crate::odf::read | Reader<'e,'_>::axis(name) | param | &str	foreign-api	a name of the OpenDocument vocabulary
+ambre-chart-codec | src/odf/read.rs | crate::odf::read | Reader<'e,'_>::look(slot) | param | usize	local	the place of a series or of its column in the table inside a chart
+ambre-chart-codec | src/odf/read.rs | crate::odf::read | is_own() | ret | bool	generic	predicate result
+ambre-chart-codec | src/odf/read.rs | crate::odf::read | is_own(at) | param | usize	local	the place of a series or of its column in the table inside a chart
+ambre-chart-codec | src/odf/read.rs | crate::odf::read | unquoted() | ret | String	free-text	the name of a series, as a formula spells a text
+ambre-chart-codec | src/odf/read.rs | crate::odf::read | unquoted(quoted) | param | &str	free-text	the name of a series, as a formula spells a text
+ambre-chart-codec | src/odf/read.rs | crate::odf::read | words(text) | param | String	free-text	the text of an element, escaped as it is written
+ambre-chart-codec | src/odf/styles.rs | crate::odf::styles | Style<'e>::drawn() | ret | Option<&'e str>	foreign-api	a name of the OpenDocument vocabulary
+ambre-chart-codec | src/odf/styles.rs | crate::odf::styles | Style<'e>::drawn(name) | param | &str	foreign-api	a name of the OpenDocument vocabulary
+ambre-chart-codec | src/odf/styles.rs | crate::odf::styles | Style<'e>::has_own_format() | ret | bool	generic	predicate result
+ambre-chart-codec | src/odf/styles.rs | crate::odf::styles | Style<'e>::is_set() | ret | bool	generic	predicate result
+ambre-chart-codec | src/odf/styles.rs | crate::odf::styles | Style<'e>::is_set(name) | param | &str	foreign-api	a name of the OpenDocument vocabulary
+ambre-chart-codec | src/odf/styles.rs | crate::odf::styles | Style<'e>::number(name) | param | &str	foreign-api	a name of the OpenDocument vocabulary
+ambre-chart-codec | src/odf/styles.rs | crate::odf::styles | Style<'e>::word() | ret | Option<&'e str>	foreign-api	a name of the OpenDocument vocabulary
+ambre-chart-codec | src/odf/styles.rs | crate::odf::styles | Style<'e>::word(name) | param | &str	foreign-api	a name of the OpenDocument vocabulary
+ambre-chart-codec | src/odf/styles.rs | crate::odf::styles | Styles.formats | field | BTreeMap<&'e str,&'e Element>	foreign-api	the styles of a part by the name the part gives each
+ambre-chart-codec | src/odf/styles.rs | crate::odf::styles | Styles.styles | field | BTreeMap<&'e str,&'e Element>	foreign-api	the styles of a part by the name the part gives each
+ambre-chart-codec | src/odf/styles.rs | crate::odf::styles | rgb(text) | param | &str	foreign-api	the six digits of a colour in the part
+ambre-chart-codec | src/odf/table.rs | crate::odf::table | Column.notes | field | Vec<String>	foreign-api	the cells a chart cites, in the spelling of OpenDocument
+ambre-chart-codec | src/odf/table.rs | crate::odf::table | LOCAL | const | &str	foreign-api	the name OpenDocument writers give the table inside a chart
+ambre-chart-codec | src/odf/table.rs | crate::odf::table | LocalTable::column(at) | param | usize	local	the place of a series or of its column in the table inside a chart
+ambre-chart-codec | src/odf/table.rs | crate::odf::table | LocalTable::column(cited) | param | &str	foreign-api	the cells a chart cites, in the spelling of OpenDocument
+ambre-chart-codec | src/odf/table.rs | crate::odf::table | LocalTable::name(at) | param | usize	local	the place of a series or of its column in the table inside a chart
+ambre-chart-codec | src/odf/table.rs | crate::odf::table | LocalTable::name(cited) | param | Option<&str>	foreign-api	the cells a chart cites, in the spelling of OpenDocument
+ambre-chart-codec | src/odf/table.rs | crate::odf::table | LocalTable::values(at) | param | usize	local	the place of a series or of its column in the table inside a chart
+ambre-chart-codec | src/odf/table.rs | crate::odf::table | LocalTable::values(cited) | param | Option<&str>	foreign-api	the cells a chart cites, in the spelling of OpenDocument
+ambre-chart-codec | src/odf/table.rs | crate::odf::table | MAX_COLUMNS | const | usize	generic	a count of columns, compared with the length of a list
+ambre-chart-codec | src/odf/table.rs | crate::odf::table | cited_range(cited) | param | &str	foreign-api	the cells a chart cites, in the spelling of OpenDocument
+ambre-chart-codec | src/odf/table.rs | crate::odf::table | letters_of() | ret | String	foreign-api	the letters of a column of the table inside a chart
+ambre-chart-codec | src/odf/table.rs | crate::odf::table | letters_of(at) | param | usize	local	the place of a series or of its column in the table inside a chart
+ambre-chart-codec | src/odf/table.rs | crate::odf::table | own_column() | ret | Option<usize>	local	the place of a series or of its column in the table inside a chart
+ambre-chart-codec | src/odf/table.rs | crate::odf::table | own_column(cited) | param | &str	foreign-api	the cells a chart cites, in the spelling of OpenDocument
+ambre-chart-codec | src/odf/table.rs | crate::odf::table | paragraphs() | ret | String	free-text	the text of an element, escaped as it is written
+ambre-chart-codec | src/odf/write.rs | crate::odf::write | OF_THE_SHEET | const | [(&str,&str);2]	foreign-api	attributes of the OpenDocument vocabulary, written as they stand
+ambre-chart-codec | src/odf/write.rs | crate::odf::write | PIXELS_PER_CM | const | f32	generic	the pixels of one centimetre, the unit of the format
+ambre-chart-codec | src/odf/write.rs | crate::odf::write | Role::Domain.0 | field | usize	local	the place of a series or of its column in the table inside a chart
+ambre-chart-codec | src/odf/write.rs | crate::odf::write | Role::Values.0 | field | usize	local	the place of a series or of its column in the table inside a chart
+ambre-chart-codec | src/odf/write.rs | crate::odf::write | SPACES | const | [(&str,&str);12]	foreign-api	attributes of the OpenDocument vocabulary, written as they stand
+ambre-chart-codec | src/odf/write.rs | crate::odf::write | axis(style) | param | &str	foreign-api	a name of the OpenDocument vocabulary
+ambre-chart-codec | src/odf/write.rs | crate::odf::write | cell(range) | param | Option<&str>	foreign-api	the cells a chart cites, in the spelling of OpenDocument
+ambre-chart-codec | src/odf/write.rs | crate::odf::write | cited() | ret | String	foreign-api	the cells a chart cites, in the spelling of OpenDocument
+ambre-chart-codec | src/odf/write.rs | crate::odf::write | cited(at) | param | usize	foreign-api	the cells a chart cites, in the spelling of OpenDocument
+ambre-chart-codec | src/odf/write.rs | crate::odf::write | class_name() | ret | &'static str	foreign-api	a name of the OpenDocument vocabulary
+ambre-chart-codec | src/odf/write.rs | crate::odf::write | class_of(at) | param | usize	local	the place of a series or of its column in the table inside a chart
+ambre-chart-codec | src/odf/write.rs | crate::odf::write | follows_cells() | ret | bool	generic	predicate result
+ambre-chart-codec | src/odf/write.rs | crate::odf::write | own_name() | ret | Option<String>	free-text	the name of a series, as a formula spells a text
+ambre-chart-codec | src/odf/write.rs | crate::odf::write | paragraph(text) | param | &str	free-text	the text of an element, escaped as it is written
+ambre-chart-codec | src/odf/write.rs | crate::odf::write | quoted() | ret | String	free-text	the name of a series, as a formula spells a text
+ambre-chart-codec | src/odf/write.rs | crate::odf::write | quoted(text) | param | &str	free-text	the name of a series, as a formula spells a text
+ambre-chart-codec | src/odf/write.rs | crate::odf::write | series_class() | ret | &'static str	foreign-api	a name of the OpenDocument vocabulary
+ambre-chart-codec | src/odf/write.rs | crate::odf::write | slices() | ret | usize	generic	a count of slices, compared with the length of a list
+ambre-chart-codec | src/odf/write.rs | crate::odf::write | words(text) | param | &str	free-text	the text of an element, escaped as it is written
+ambre-chart-codec | src/odf/write_styles.rs | crate::odf::write_styles | LINKED | const | &str	foreign-api	a name of the OpenDocument vocabulary
+ambre-chart-codec | src/odf/write_styles.rs | crate::odf::write_styles | STROKE | const | &str	foreign-api	a length in the spelling of OpenDocument
+ambre-chart-codec | src/odf/write_styles.rs | crate::odf::write_styles | Words | alias | Vec<(&'static str,String)>	foreign-api	the attributes of one element, in the words of OpenDocument
+ambre-chart-codec | src/odf/write_styles.rs | crate::odf::write_styles | axis(name) | param | &str	foreign-api	a name of the OpenDocument vocabulary
+ambre-chart-codec | src/odf/write_styles.rs | crate::odf::write_styles | filled() | ret | Words	foreign-api	the attributes of one element, in the words of OpenDocument
+ambre-chart-codec | src/odf/write_styles.rs | crate::odf::write_styles | flag() | ret | String	foreign-api	a flag in the spelling of OpenDocument
+ambre-chart-codec | src/odf/write_styles.rs | crate::odf::write_styles | flag(is_set) | param | bool	generic	a flag of the file format, written or read as one attribute
+ambre-chart-codec | src/odf/write_styles.rs | crate::odf::write_styles | hex() | ret | String	foreign-api	the six digits of a colour in the part
+ambre-chart-codec | src/odf/write_styles.rs | crate::odf::write_styles | plot() | ret | Words	foreign-api	the attributes of one element, in the words of OpenDocument
+ambre-chart-codec | src/odf/write_styles.rs | crate::odf::write_styles | series_style() | ret | (Words,Words)	foreign-api	the attributes of one element, in the words of OpenDocument
+ambre-chart-codec | src/odf/write_styles.rs | crate::odf::write_styles | series_style(at) | param | usize	local	the place of a series or of its column in the table inside a chart
+ambre-chart-codec | src/odf/write_styles.rs | crate::odf::write_styles | stroke() | ret | Words	foreign-api	the attributes of one element, in the words of OpenDocument
+ambre-chart-codec | src/odf/write_styles.rs | crate::odf::write_styles | stroke(width) | param | &str	foreign-api	a length in the spelling of OpenDocument
+ambre-chart-codec | src/odf/write_styles.rs | crate::odf::write_styles | style(chart) | param | &[(&str,String)]	foreign-api	the attributes of one element, in the words of OpenDocument
+ambre-chart-codec | src/odf/write_styles.rs | crate::odf::write_styles | style(drawn) | param | &[(&str,String)]	foreign-api	the attributes of one element, in the words of OpenDocument
+ambre-chart-codec | src/odf/write_styles.rs | crate::odf::write_styles | style(name) | param | &str	foreign-api	a name of the OpenDocument vocabulary
+ambre-chart-codec | src/reading.rs | crate::reading | MAX_POINTS | const | usize	generic	a count of points, compared with the length of a list
+ambre-chart-codec | src/reading.rs | crate::reading | ThemeColour::Accent.0 | field | u8	foreign-api	the rank of an accent in a theme, which the format counts from one
+ambre-chart-codec | src/theme.rs | crate::theme | THEME | const | &str	foreign-api	the theme part, written as it stands
+ambre-chart-codec | src/theme.rs | crate::theme | slot_colour(slot) | param | usize	generic	the place of a series, which picks one of the six colours
 ambre-toile | src/ui/tool/machine.rs | crate::ui::tool::machine | ToolMachine::is_click() | ret | bool	generic	predicate: whether a release ends a click
 ambre-toile | src/ui/view/landing.rs | crate::ui::view::landing | ToileView::awaits_select_all() | ret | bool	generic	predicate: whether the answer to a select-all is on its way
 ambre-trame | src/logic/formula/render.rs | crate::logic::formula::render | PLAIN_DIGITS | const | std::ops::Range<f64>	math	the magnitudes a literal writes in plain digits
@@ -6800,6 +7055,35 @@ ambre-prose | src/chrome/overlay.rs | crate::chrome::overlay | px() | ret | Stri
 ambre-prose | src/ui/note.rs | crate::ui::note | FootnoteJump::went() | ret | bool	generic	predicate result
 ambre-prose | src/ui/note.rs | crate::ui::note | NoteTip.text | field | String	free-text	the text of a note the user reads
 ambre-prose | src/ui/note.rs | crate::ui::note | ProseUiState::escape_note() | ret | bool	generic	whether Escape left a note
+ambre-chrome | src/context_menu.rs | crate::context_menu | ItemRow.caption | field | &'static str	free-text	a display label: the caption of a row of a menu, which a person reads
+ambre-chrome | src/context_menu.rs | crate::context_menu | MenuEntry::row(caption) | param | &'static str	free-text	a display label: the caption of a row of a menu, which a person reads
+ambre-chrome | src/context_menu.rs | crate::context_menu | MenuEntry::glyph(glyph) | param | &str	free-text	the character an item shows in place of its label, which a person reads
+ambre-chrome | src/context_menu.rs | crate::context_menu | MenuItem.glyph | field | Option<String>	free-text	the character an item shows in place of its label, which a person reads
+ambre-chrome | src/context_menu.rs | crate::context_menu | item_row(focused) | param | RwSignal<usize>	local	the index of the focused item in the order of one open menu
+ambre-chrome | src/context_menu.rs | crate::context_menu | item_row(i) | param | usize	local	the index of an item in the order of one open menu
+ambre-client-core | src/cell_float.rs | crate::cell_float | <CellFloat as Bounds>::MAX | const | f64	generic	a bound of the quantity, which Bounded compares each value against
+ambre-client-core | src/cell_float.rs | crate::cell_float | <CellFloat as Bounds>::MIN | const | f64	generic	a bound of the quantity, which Bounded compares each value against
+ambre-client-core | src/cell_float.rs | crate::cell_float | <CellFloat as Bounds>::Repr | assoc | f64	newtype-inner	the number a value of this quantity holds
+ambre-toile | src/chrome/marks.rs | crate::chrome::marks | link_words() | ret | String	free-text	where a link leads, in words a person reads
+ambre-toile | src/chrome/marks.rs | crate::chrome::marks | react_title() | ret | &'static str	free-text	a display label: the word the emoji show under
+ambre-toile | src/logic/boolean.rs | crate::logic::boolean | is_closed() | ret | bool	generic	predicate: whether an outline bounds an area
+ambre-toile | src/logic/fit.rs | crate::logic::fit | refit::NEAR | const | f64	math	the distance under which two sides are one
+ambre-toile | src/logic/state/names.rs | crate::logic::state::names | ReactionKey::holds() | ret | bool	generic	predicate: whether a stored key is one of a kind of reaction
+ambre-toile | src/logic/state/names.rs | crate::logic::state::names | ReactionKey::holds(key) | param | &str	foreign-api	a reactions map key as Loro hands it back
+ambre-toile | src/logic/state/names.rs | crate::logic::state::names | VOTE_END | const | &str	generic	the codec of a reaction key: the end of the key of a vote
+ambre-toile | src/ui/a11y.rs | crate::ui::a11y | arrows_announcement() | ret | Option<String>	free-text	the words a screen reader speaks for selected arrows
+ambre-toile | src/ui/arrow.rs | crate::ui::arrow | WireLook::holds() | ret | bool	generic	predicate: whether a control of an arrow reads pressed
+ambre-toile | src/ui/combine.rs | crate::ui::combine | combines() | ret | bool	generic	predicate: whether a combination takes an element
+ambre-toile | src/ui/comment_edit_form_state.rs | crate::ui::comment_edit_form_state | Editing.draft | field | String	free-text	the comment a user corrects, free text with no rule
+ambre-toile | src/ui/comment_edit_form_state.rs | crate::ui::comment_edit_form_state | Msg::EditPressed.body | field | String	free-text	the comment a user corrects, free text with no rule
+ambre-toile | src/ui/comment_edit_form_state.rs | crate::ui::comment_edit_form_state | Msg::Typed.0 | field | String	free-text	the comment a user corrects, free text with no rule
+ambre-toile | src/ui/comment_edit_form_state.rs | crate::ui::comment_edit_form_state | State::draft() | ret | &str	free-text	the comment a user corrects, free text with no rule
+ambre-toile | src/ui/comment_edit_form_state.rs | crate::ui::comment_edit_form_state | State::edits() | ret | bool	generic	predicate: whether a message is under correction
+ambre-toile | src/logic/state/reactions.rs | crate::logic::state::reactions | ToileState::mark_own(key) | param | &str	foreign-api	a reactions map key as Loro hands it back
+ambre-toile | src/ui/marks.rs | crate::ui::marks | Marks::holds() | ret | bool	generic	predicate: whether an entry of a mark reads pressed
+ambre-toile | src/ui/panel.rs | crate::ui::panel | BAR_SEVERAL_STYLE | const | usize	generic	how many entries of BAR_SEVERAL stand before its separator
+ambre-toile | src/ui/panel.rs | crate::ui::panel | BAR_ARROW_STYLE | const | usize	generic	how many entries of BAR_ARROW stand before its separator
+ambre-toile | src/ui/view/state.rs | crate::ui::view::state | ToileView.select_new_arrow | field | bool	generic	local state flag or value, not a mode selector
 ambre-primitives | src/choices.rs | crate::choices | Application::of_command(owner) | param | &str	generic	the name of a command type, matched against the records of the driver
 ambre-primitives | src/choices.rs | crate::choices | Asked.at | field | &'a str	generic	the file and line the driver wrote for a fact, printed in a refusal
 ambre-primitives | src/choices.rs | crate::choices | Asked.name | field | String	generic	the value or the event as a line of the exceptions file writes it, matched against that file
@@ -6858,6 +7142,37 @@ ambre-primitives | src/ways.rs | crate::ways | places(problems) | param | &mut V
 ambre-murmure | src/logic/channel/pinning.rs | crate::logic::channel::pinning | read_pin(key) | param | &str	foreign-api	a pinned map key as Loro hands it back, parsed into an Id<Message> at once
 ambre-murmure | src/logic/document/schema/admission.rs | crate::logic::document::schema::admission | pins_v5() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-murmure | src/logic/document/schema/containers.rs | crate::logic::document::schema::containers | <PinKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-opc | src/dom.rs | crate::dom | Attr.name | field | Rc<str>	foreign-api	an XML name, attribute value or text of a part, as the file spells it
+ambre-opc | src/dom.rs | crate::dom | Attr.value | field | String	foreign-api	an XML name, attribute value or text of a part, as the file spells it
+ambre-opc | src/dom.rs | crate::dom | Element.binds | field | bool	local	whether the element binds a namespace prefix, read by the parse loop alone
+ambre-opc | src/dom.rs | crate::dom | Element.name | field | Rc<str>	foreign-api	an XML name, attribute value or text of a part, as the file spells it
+ambre-opc | src/dom.rs | crate::dom | Element::attr() | ret | Option<&str>	foreign-api	an XML name, attribute value or text of a part, as the file spells it
+ambre-opc | src/dom.rs | crate::dom | Element::attr(name) | param | &str	foreign-api	an XML name, attribute value or text of a part, as the file spells it
+ambre-opc | src/dom.rs | crate::dom | Element::attr_in() | ret | Option<&str>	foreign-api	an XML name, attribute value or text of a part, as the file spells it
+ambre-opc | src/dom.rs | crate::dom | Element::attr_in(name) | param | &str	foreign-api	an XML name, attribute value or text of a part, as the file spells it
+ambre-opc | src/dom.rs | crate::dom | Element::child(name) | param | &str	foreign-api	an XML name, attribute value or text of a part, as the file spells it
+ambre-opc | src/dom.rs | crate::dom | Element::descendants(name) | param | &str	foreign-api	an XML name, attribute value or text of a part, as the file spells it
+ambre-opc | src/dom.rs | crate::dom | Element::holds() | ret | bool	generic	predicate
+ambre-opc | src/dom.rs | crate::dom | Element::holds(name) | param | &str	foreign-api	an XML name, attribute value or text of a part, as the file spells it
+ambre-opc | src/dom.rs | crate::dom | Element::is() | ret | bool	generic	predicate
+ambre-opc | src/dom.rs | crate::dom | Element::is(name) | param | &str	generic	predicate
+ambre-opc | src/dom.rs | crate::dom | Element::name() | ret | &str	foreign-api	an XML name, attribute value or text of a part, as the file spells it
+ambre-opc | src/dom.rs | crate::dom | Element::path(names) | param | &[&str]	foreign-api	an XML name, attribute value or text of a part, as the file spells it
+ambre-opc | src/dom.rs | crate::dom | Element::text() | ret | String	foreign-api	an XML name, attribute value or text of a part, as the file spells it
+ambre-opc | src/dom.rs | crate::dom | MAX_DEPTH | const | usize	generic	a bound of the reader, compared against the nesting a part asks for
+ambre-opc | src/dom.rs | crate::dom | Names.names | field | HashMap<Box<str>,Rc<str>>	foreign-api	an XML name, attribute value or text of a part, as the file spells it
+ambre-opc | src/dom.rs | crate::dom | Names.prefixes | field | HashMap<Box<str>,Ns>	foreign-api	an XML name, attribute value or text of a part, as the file spells it
+ambre-opc | src/dom.rs | crate::dom | Names::attribute_ns(reader) | param | &NsReader<&[u8]>	foreign-api	the bytes or the text of an XML part, around quick-xml
+ambre-opc | src/dom.rs | crate::dom | Names::get() | ret | Rc<str>	foreign-api	an XML name, attribute value or text of a part, as the file spells it
+ambre-opc | src/dom.rs | crate::dom | Names::get(text) | param | &str	foreign-api	an XML name, attribute value or text of a part, as the file spells it
+ambre-opc | src/dom.rs | crate::dom | Node::Text.0 | field | String	foreign-api	an XML name, attribute value or text of a part, as the file spells it
+ambre-opc | src/dom.rs | crate::dom | Ns::of(uri) | param | &str	foreign-api	an XML name, attribute value or text of a part, as the file spells it
+ambre-opc | src/dom.rs | crate::dom | keeps_whitespace() | ret | bool	generic	predicate
+ambre-opc | src/dom.rs | crate::dom | open(reader) | param | &NsReader<&[u8]>	foreign-api	the bytes or the text of an XML part, around quick-xml
+ambre-opc | src/dom.rs | crate::dom | predefined_entity() | ret | Option<char>	foreign-api	the bytes or the text of an XML part, around quick-xml
+ambre-opc | src/dom.rs | crate::dom | predefined_entity(name) | param | &str	foreign-api	the bytes or the text of an XML part, around quick-xml
+ambre-opc | src/dom.rs | crate::dom | push_text(text) | param | &str	foreign-api	an XML name, attribute value or text of a part, as the file spells it
+ambre-opc | src/xml.rs | crate::xml | XmlWriter::text(text) | param | &str	free-text	the text of an element, escaped as it is written
 ambre-prose | src/logic/gestures.rs | crate::logic::gestures | on_the_bar() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-trame | src/logic/gestures.rs | crate::logic::gestures | TrameState::enter_text(text) | param | impl Into<String>	free-text	cell text / query / user message
 ambre-trame | src/logic/gestures.rs | crate::logic::gestures | TrameState::paste_plain(text) | param | impl AsRef<str>	free-text	cell text / query / user message
@@ -6881,6 +7196,48 @@ ambre-primitives | src/ways.rs | crate::ways | home_shows(home) | param | &str	g
 ambre-primitives | src/ways.rs | crate::ways | home_shows(shown) | param | &Shown<'_>	free-text	the names of the menus and bars, which a person reads
 ambre-primitives | src/ways.rs | crate::ways | region() | ret | &'static str	free-text	the name of a region, which a person reads
 ambre-primitives | src/ways.rs | crate::ways | region(home) | param | &str	generic	the name of a variant, matched against the records of the driver
+ambre-core | src/id.rs | crate::id | <Protection as Entity>::Repr | assoc | String	newtype-inner	the value an Id of this kind holds: the text a peer mints
+ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | protected_ranges_v18() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/protection_gate.rs | crate::logic::protection_gate | crosses() | ret | bool	generic	predicate: whether two runs of lines share one
+ambre-trame | src/logic/protection_gate.rs | crate::logic::protection_gate | meets() | ret | bool	generic	predicate: whether a command changes a cell of a range
+ambre-trame | src/logic/protection_gate.rs | crate::logic::protection_gate | moves_through() | ret | bool	generic	predicate: whether a moved line leaves a run or parts it
+ambre-trame | src/logic/protection_gate.rs | crate::logic::protection_gate | splits() | ret | bool	generic	predicate: whether a line put at a place parts a run
+ambre-trame | src/logic/protections.rs | crate::logic::protections | PROTECTION_MAX_ENTRIES | const | usize	local	the most entries a walk of the protection map reads, a bound on what a peer can make it read
+ambre-trame | src/logic/protections.rs | crate::logic::protections | ProtectionRecord.description | field | String	free-text	the reason the author of a protection typed, stored whole in the register
+ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | TrameState::names_active() | ret | bool	generic	predicate: whether a stored reference names the active sheet
+ambre-trame | src/logic/validation_gate.rs | crate::logic::validation_gate | Gate::has_rules() | ret | bool	generic	predicate: whether the gate judges a text by a rule
+ambre-trame | src/logic/validation_gate.rs | crate::logic::validation_gate | TrameState::opens() | ret | bool	generic	predicate: whether no protection closes a cell
+ambre-trame | src/message/command/protection.rs | crate::message::command::protection | ProtectionTerms.description | field | String	free-text	the reason the author of a protection typed
+ambre-trame | src/ui/protections.rs | crate::ui::protections | breach() | ret | String	free-text	a sentence of the interface, built from a translated template
+ambre-trame | src/ui/protections.rs | crate::ui::protections | refusal() | ret | String	free-text	a sentence of the interface, built from a translated template
+ambre-trame | src/ui/protections.rs | crate::ui::protections | breach(reason) | param | &str	free-text	the reason the author of a protection typed
+ambre-trame | src/ui/protections.rs | crate::ui::protections | refusal(reason) | param | &str	free-text	the reason the author of a protection typed
+ambre-trame | src/ui/protections.rs | crate::ui::protections | sentence() | ret | &str	free-text	the reason the author of a protection typed, without its last stop
+ambre-trame | src/ui/protections.rs | crate::ui::protections | sentence(reason) | param | &str	free-text	the reason the author of a protection typed
+ambre-trame | src/ui/protection_form_state.rs | crate::ui::protection_form_state | Draft.cells | field | String	free-text	the cells a user types in a field
+ambre-trame | src/ui/protection_form_state.rs | crate::ui::protection_form_state | Draft.reason | field | String	free-text	the reason the author of a protection typed
+ambre-trame | src/ui/protection_form_state.rs | crate::ui::protection_form_state | Line.cells | field | String	free-text	the A1 reference a line of the panel shows
+ambre-trame | src/ui/protection_form_state.rs | crate::ui::protection_form_state | Line.reason | field | String	free-text	the reason the author of a protection typed
+ambre-trame | src/ui/protection_form_state.rs | crate::ui::protection_form_state | Line.writers | field | Vec<String>	free-text	the display names a line of the panel shows
+ambre-trame | src/ui/protection_form_state.rs | crate::ui::protection_form_state | Msg::CellsTyped.0 | field | String	free-text	the cells a user types in a field
+ambre-trame | src/ui/protection_form_state.rs | crate::ui::protection_form_state | Msg::ReasonTyped.0 | field | String	free-text	the reason the author of a protection typed
+ambre-trame | src/ui/protection_form_state.rs | crate::ui::protection_form_state | State::writers() | ret | Vec<String>	free-text	the display names a line of the panel shows
+ambre-trame | src/ui/typed_range.rs | crate::ui::typed_range | corner(text) | param | &str	free-text	the cells a user types in a field
+ambre-trame | src/ui/typed_range.rs | crate::ui::typed_range | typed_range(text) | param | &str	free-text	the cells a user types in a field
+ambre-core | src/id.rs | crate::id | <Validation as Entity>::Repr | assoc | String	newtype-inner	the value an Id of this kind holds: the text a peer mints
+ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | CondFormatV17 | alias | (String,Len<Row>,Len<Col>,i64,StoredCondRule,CondStyle)	foreign-api	the frozen layout of version 17: a cell key, an extent, a priority, a rule and a style
+ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | ValidationV17 | alias | (Len<Row>,Len<Col>,StoredRule,StoredOnInvalid,String)	foreign-api	the frozen layout of version 17: an extent, a rule, its answer and a message
+ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | rules_v18() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/following.rs | crate::logic::following | FollowingRange.0 | field | String	newtype-inner	the reference of a range as its register stores it, or as a peer wrote it
+ambre-trame | src/logic/following.rs | crate::logic::following | FollowingRange::as_str() | ret | &str	foreign-api	the reference of a range as its register stores it, or as a peer wrote it
+ambre-trame | src/logic/following.rs | crate::logic::following | FollowingRange::carried(edited) | param | &impl Fn(Option<&SheetQualifier>)->bool	generic	predicate over typed qualifiers, the caller's filter
+ambre-trame | src/logic/following.rs | crate::logic::following | FollowingRange::names_a_gone_line() | ret | bool	generic	predicate: whether a corner names a deleted line
+ambre-trame | src/logic/following.rs | crate::logic::following | FollowingRange::read(text) | param | &str	foreign-api	the reference of a range as its register stores it, or as a peer wrote it
+ambre-trame | src/logic/following_rules.rs | crate::logic::following_rules | Step<'_>::sorts() | ret | bool	generic	predicate: whether the edit is a sort
+ambre-trame | src/logic/validations.rs | crate::logic::validations | TrameState::insert_validation(message) | param | String	free-text	user-facing message an author writes for a rule, shown on a refusal
+ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | SourcePlace | alias | &'a dyn Fn(&str)->Option<(Id<Sheet>,CellRect)>	generic	a closure that places a list reference
+ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | kind_of(place) | param | SourcePlace<'_>	generic	a closure that places a list reference
+ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | sheet_validations(place) | param | SourcePlace<'_>	generic	a closure that places a list reference
 ambre-prose | src/chrome/overlay.rs | crate::chrome::overlay | hex() | ret | String	foreign-api	a CSS colour
 ambre-prose | src/chrome/review.rs | crate::chrome::review | EDIT_FIELD | const | &str	free-text	the class of the field of an edit
 ambre-prose | src/chrome/review.rs | crate::chrome::review | ask(words) | param | &'static str	free-text	the words of a control
@@ -6910,3 +7267,42 @@ ambre-prose | src/ui/review.rs | crate::ui::review | ReviewState::holds() | ret 
 ambre-prose | src/ui/review.rs | crate::ui::review | ReviewState::is_current() | ret | bool	generic	predicate result
 ambre-prose | src/ui/review.rs | crate::ui::review | ReviewState::is_decided() | ret | bool	generic	predicate result
 ambre-prose | src/ui/walk_run.rs | crate::ui::walk_run | draw_apart((layout,text)) | param | (&parley::Layout<ambre_draw::ParleyBrush>,&str)	free-text	a text shaped apart from its run, handed to the surface with its layout
+ambre-trame | src/chrome/name_box.rs | crate::chrome::name_box | NameBox(cell_ref) | param | RwSignal<String>	free-text	the cells as a user reads or types them, such as C2:C8
+ambre-trame | src/chrome/names_panel.rs | crate::chrome::names_panel | refusal() | ret | Option<&'static str>	free-text	a sentence of the interface, translated
+ambre-trame | src/logic/name_list.rs | crate::logic::name_list | TrameState::shown_reference() | ret | String	free-text	the cells as a user reads or types them, such as C2:C8
+ambre-trame | src/message/command/names.rs | crate::message::command::names | NameEntry.reference | field | String	free-text	the cells as a user reads or types them, such as C2:C8
+ambre-trame | src/ui/name_box_form_state.rs | crate::ui::name_box_form_state | Around.selection | field | String	free-text	the cells as a user reads or types them, such as C2:C8
+ambre-trame | src/ui/name_box_form_state.rs | crate::ui::name_box_form_state | Msg::Typed.0 | field | String	free-text	the text a user types in the name box, a cell, a name or neither
+ambre-trame | src/ui/name_box_form_state.rs | crate::ui::name_box_form_state | State::text() | ret | String	free-text	the text a user types in the name box, a cell, a name or neither
+ambre-trame | src/ui/name_box_form_state.rs | crate::ui::name_box_form_state | State::text(label) | param | String	free-text	the cells as a user reads or types them, such as C2:C8
+ambre-trame | src/ui/name_box_form_state.rs | crate::ui::name_box_form_state | Typed.text | field | String	free-text	the text a user types in the name box, a cell, a name or neither
+ambre-trame | src/ui/name_box_form_state.rs | crate::ui::name_box_form_state | command(text) | param | &str	free-text	the text a user types in the name box, a cell, a name or neither
+ambre-trame | src/ui/name_form_state.rs | crate::ui::name_form_state | Draft.cells | field | String	free-text	the cells as a user reads or types them, such as C2:C8
+ambre-trame | src/ui/name_form_state.rs | crate::ui::name_form_state | Draft.name | field | String	free-text	the name as the user types it, before it reads as one
+ambre-trame | src/ui/name_form_state.rs | crate::ui::name_form_state | Msg::AddPressed.0 | field | String	free-text	the cells as a user reads or types them, such as C2:C8
+ambre-trame | src/ui/name_form_state.rs | crate::ui::name_form_state | Msg::CellsTyped.0 | field | String	free-text	the cells as a user reads or types them, such as C2:C8
+ambre-trame | src/ui/name_form_state.rs | crate::ui::name_form_state | Msg::NameTyped.0 | field | String	free-text	the name as the user types it, before it reads as one
+ambre-trame | src/ui/names.rs | crate::ui::names | NameList::absorb() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/ui/names.rs | crate::ui::names | NameList::label() | ret | String	free-text	the cells as a user reads or types them, such as C2:C8
+ambre-trame | src/ui/names.rs | crate::ui::names | NameList::label(shown) | param | &str	free-text	the cells as a user reads or types them, such as C2:C8
+ambre-trame | src/ui/names.rs | crate::ui::names | NameList::meets() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/ui/names.rs | crate::ui::names | typed_name(text) | param | &str	free-text	the text a user types in the name box, a cell, a name or neither
+ambre-trame | src/chrome/cond_format_panel.rs | crate::chrome::cond_format_panel | arrow_class() | ret | &'static str	free-text	the classes the stylesheet and the tests name an arrow by
+ambre-trame | src/chrome/cond_format_panel.rs | crate::chrome::cond_format_panel | refusal() | ret | Option<&'static str>	free-text	words of the interface, translated
+ambre-trame | src/chrome/cond_format_panel.rs | crate::chrome::cond_format_panel | typed(name) | param | &'static str	free-text	words of the interface, translated
+ambre-trame | src/chrome/cond_format_panel.rs | crate::chrome::cond_format_panel | typed(on_typed) | param | Callback<String>	free-text	a text the user types in the form
+ambre-trame | src/chrome/cond_format_panel.rs | crate::chrome::cond_format_panel | typed(shown) | param | fn(&Draft)->String	free-text	a text the user types in the form
+ambre-trame | src/chrome/cond_format_panel.rs | crate::chrome::cond_format_panel | typed(wrong) | param | Signal<bool>	local	whether the last save refused this field
+ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | RANK_STEP | const | i64	foreign-api	the i64 repr of the bus rank a rule carries, stored as the record encodes it
+ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | TrameState::rank_of() | ret | i64	foreign-api	the i64 repr of the bus rank a rule carries, stored as the record encodes it
+ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | pushed() | ret | Option<Vec<i64>>	foreign-api	the i64 repr of the bus rank a rule carries, stored as the record encodes it
+ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | pushed(held) | param | &[i64]	foreign-api	the i64 repr of the bus rank a rule carries, stored as the record encodes it
+ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | pushed(moved) | param | usize	local	the place of the moved rule in the list of ranks beside it
+ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | pushed(rank) | param | i64	foreign-api	the i64 repr of the bus rank a rule carries, stored as the record encodes it
+ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | settled() | ret | Vec<i64>	foreign-api	the i64 repr of the bus rank a rule carries, stored as the record encodes it
+ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | settled(held) | param | &[i64]	foreign-api	the i64 repr of the bus rank a rule carries, stored as the record encodes it
+ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | settled(moved) | param | usize	local	the place of the moved rule in the list of ranks beside it
+ambre-trame | src/ui/cond_format_form_state.rs | crate::ui::cond_format_form_state | Draft.cells | field | String	free-text	the cells as a user reads or types them, such as C2:C8
+ambre-trame | src/ui/cond_format_form_state.rs | crate::ui::cond_format_form_state | Draft.values | field | [String;2]	free-text	a text the user types in the form
+ambre-trame | src/ui/cond_format_form_state.rs | crate::ui::cond_format_form_state | Msg::CellsTyped.0 | field | String	free-text	the cells as a user reads or types them, such as C2:C8
+ambre-trame | src/ui/cond_format_form_state.rs | crate::ui::cond_format_form_state | Msg::ValueTyped.1 | field | String	free-text	a text the user types in the form

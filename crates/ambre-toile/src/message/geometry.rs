@@ -46,8 +46,9 @@ pub enum Anchor {
     },
 }
 
-#[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 pub enum PathType {
+    #[default]
     Straight,
     Elbow,
     Curved,
@@ -79,6 +80,17 @@ ambre_core::define_flag! {
 pub struct EndCaps {
     pub start: Cap,
     pub end: Cap,
+}
+
+/// One change of the line of an arrow: how it runs, or what one of its ends
+/// draws. Each is a register of its own, so two peers who change two of them
+/// keep both.
+#[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
+pub enum WireEdit {
+    /// How the line joins its two ends.
+    Route(PathType),
+    /// What the end named draws.
+    Cap(super::End, Cap),
 }
 
 /// The smallest zoom the camera allows, and the floor every reader clamps to.

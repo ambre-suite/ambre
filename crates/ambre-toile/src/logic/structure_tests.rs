@@ -2,6 +2,7 @@
 //! covers the birth of an element, the lock, groups and frame membership. It
 //! also covers the paint order, the culling camera and the ids.
 
+use crate::message::LookEdit;
 use ambre_core::hash::HashSet;
 use ambre_core::index::Pos;
 use ambre_core::{Px, Rgba, StoredBoard};
@@ -311,7 +312,7 @@ fn a_locked_element_refuses_every_command_but_the_lock() {
         },
         ToileCommand::RestyleElements {
             ids: vec![note.clone()],
-            style: red,
+            edits: LookEdit::all_of(&red),
         },
         ToileCommand::SetText {
             id: note.clone(),
@@ -381,10 +382,7 @@ fn a_locked_group_holds_each_member_it_has() {
     let mut bob = ToileState::new();
     bob.apply_remote_snapshot(&ada.export_snapshot());
 
-    let red = ElementStyle {
-        fill: Some(Rgba::from_bits(0xff00_00ff)),
-        ..ElementStyle::default()
-    };
+    let red = crate::message::LookEdit::Fill(Some(Rgba::from_bits(0xff00_00ff)));
     let named = |ids: &[&Id<Element>]| ids.iter().map(|id| (*id).clone()).collect::<Vec<_>>();
     let aimed = [
         ToileCommand::MoveElements {
@@ -405,7 +403,19 @@ fn a_locked_group_holds_each_member_it_has() {
         },
         ToileCommand::RestyleElements {
             ids: named(&[&note]),
-            style: red,
+            edits: vec![red],
+        },
+        ToileCommand::PlaceElement {
+            id: note.clone(),
+            field: crate::message::PlaceField::X(Px::new(9.0)),
+        },
+        ToileCommand::PlaceElement {
+            id: note.clone(),
+            field: crate::message::PlaceField::Width(Px::new(9.0)),
+        },
+        ToileCommand::FormatText {
+            ids: named(&[&note]),
+            edit: crate::message::TextEdit::Slant(ambre_core::Slant::Italic),
         },
         ToileCommand::SetText {
             id: note.clone(),

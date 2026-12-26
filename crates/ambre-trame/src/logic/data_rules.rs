@@ -9,7 +9,9 @@
 // (`TRAME-FEAT-093`).
 
 use super::*;
-use crate::message::{CondFormatEntry, ListArrow, RuleScope, ValidationEntry, ValidationKind};
+use crate::message::{
+    CondFormatEntry, ListArrow, RuleScope, SheetProtections, ValidationEntry, ValidationKind,
+};
 use ambre_core::Flag as _;
 
 impl TrameState {
@@ -54,6 +56,11 @@ impl TrameState {
             selection: self.live_selection_rect(),
             validation,
             cond_formats,
+            protections: Box::new(SheetProtections {
+                me: self.my_user_id,
+                entries: self.protection_entries(),
+                members: self.members.clone(),
+            }),
             list_arrow,
         }
     }

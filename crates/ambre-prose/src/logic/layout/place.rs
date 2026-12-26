@@ -105,6 +105,9 @@ pub struct MeasuredBlock {
     /// The box and the texts of a picture, for the view to draw. `None` for
     /// any other block.
     pub picture: Option<Arc<crate::logic::layout::run::PictureShape>>,
+    /// The name of a code block. `None` for any other block, and for one in
+    /// a cell.
+    pub code: Option<crate::message::CodeName>,
     /// The marker of a list item: its style and its depth. `None` for any
     /// other block.
     pub list: Option<super::markers::ListMark>,

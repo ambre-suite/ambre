@@ -1,11 +1,11 @@
 //! The command from the UI thread or the Logic thread to `ToileState`.
 
 use super::{
-    AlignOp, Anchor, AutoLayout, BoardEdit, Body, BoolOp, Broadcast, ClipboardPayload,
-    CommentAnchor, ElementKind, ElementStyle, End, EndCaps, FindOptions, ForeignPaste, InitContent,
-    LinkTarget, NodeId, PathType, PresencePayload, Reaction, Slide, Sources, StatsRequestKind,
-    StrokePoint, TextDelta, TextEdit, ThreadMessage, ToileExport, ToileImport, ToileImportFormat,
-    ToileInterop, Viewport, ZTarget,
+    AlignOp, Anchor, BoardEdit, Body, BoolOp, Broadcast, ClipboardPayload, CommentAnchor,
+    ElementKind, ElementStyle, End, EndCaps, FindOptions, ForeignPaste, InitContent, LinkTarget,
+    LookEdit, NodeId, PathType, PlaceField, PresencePayload, ReactionKind, Slide, SlideFormat,
+    Sources, StatsRequestKind, StrokePoint, TextDelta, TextEdit, ThreadMessage, ToileExport,
+    ToileImport, ToileImportFormat, ToileInterop, Viewport, WireEdit, ZTarget,
 };
 use ambre_core::Rgba;
 use ambre_core::id::{Connector, Element, Frame, Id, Thread, User};
@@ -119,9 +119,18 @@ pub enum ToileCommand {
         hashes: Vec<ambre_core::Validated<ambre_core::ContentHash>>,
         resolution: super::MediaResolution,
     },
+    /// Write one field of the place of an element, over the box the board
+    /// holds (`CHROME-688`). The other fields stay as they are, a peer's
+    /// write to one of them included. One undo item.
+    PlaceElement {
+        id: Id<Element>,
+        field: PlaceField,
+    },
+    /// Lay each edit over the style each element holds (`CHROME-688`). One
+    /// undo item for the whole list.
     RestyleElements {
         ids: Vec<Id<Element>>,
-        style: ElementStyle,
+        edits: Vec<LookEdit>,
     },
     DeleteElements {
         ids: Vec<Id<Element>>,
@@ -230,6 +239,28 @@ pub enum ToileCommand {
     SetSlideOrder {
         order: Vec<Id<Frame>>,
     },
+    /// Add an empty slide after the current one: the frame that holds `near`,
+    /// or the last slide of the show. `at` is where the first slide of a board
+    /// is centred. One undo item, the order of the show included.
+    AddSlide {
+        near: Option<Id<Element>>,
+        at: Point,
+        format: SlideFormat,
+    },
+    /// Create the shape the user drew with the shape tool. One undo item, its
+    /// corner and its turn included. `correlate` is echoed on `ElementCreated`.
+    DrawShape {
+        shape: super::DrawnShape,
+        area: super::DrawnArea,
+        correlate: Option<ambre_bus::Token<ElementCreation>>,
+    },
+    /// Create a frame where the user drew it, or where they clicked. It takes
+    /// what lies wholly inside, and joins the end of a written order. One undo
+    /// item. `correlate` is echoed on `ElementCreated`.
+    DrawFrame {
+        area: super::FrameArea,
+        correlate: Option<ambre_bus::Token<ElementCreation>>,
+    },
     /// Step the local playback cursor to the next / previous slide, saturating at
     /// the deck bounds (`toile-presentation`). Local only -- no CRDT
     /// delta, not an undo item.
@@ -274,26 +305,30 @@ pub enum ToileCommand {
         base: String,
         delta: TextDelta,
     },
-    /// Set (or clear, with `None`) a frame's auto-layout spec
-    /// (`toile-auto-layout`). The spec is a single LWW CRDT register on the
-    /// frame element, and the renderer derives the child positions afresh and
-    /// never persists them (`toile-auto-layout`). Convergent and undoable; a
-    /// missing / non-frame id is a rejected no-op.
-    SetAutoLayout {
-        frame: Id<Frame>,
-        layout: Option<AutoLayout>,
+    /// Change one field of the layout rule of a frame (`toile-auto-layout`).
+    /// A direction gives a rule to a frame that has none, and no direction
+    /// clears it. Convergent and undoable; a missing / non-frame id is a
+    /// rejected no-op.
+    EditLayout {
+        frame: Id<Element>,
+        edit: super::LayoutEdit,
+    },
+    /// Move one element one place in the order of the frame whose rule places
+    /// it (`TOILE-UI-577`). An element no rule places stays.
+    StepInLayout {
+        id: Id<Element>,
+        step: super::RankStep,
     },
 
     // -- Reactions / votes (`toile-reactions`) --
-    /// Place, change or remove the local user's reaction on each of `targets`.
-    /// Shared, persisted CRDT: a sub-map keyed by target + canonical `Id<User>`,
-    /// so one user has exactly one entry per target (a re-vote is LWW on their
-    /// own key). `reaction: None` removes the user's own entry. Counts are
-    /// derived on read, never stored. The whole selection is one undo item
-    /// (`CHROME-173`).
-    ReactAll {
+    /// One press on an emoji or on the vote (`TOILE-FEAT-133`): place `kind`
+    /// for the local user on each of `targets` that lacks it. When every
+    /// target holds it already, take it back from all of them. The emoji and
+    /// the vote each have their own entry. No undo retracts either
+    /// (`TOILE-FEAT-023`).
+    ToggleReaction {
         targets: Vec<Id<Element>>,
-        reaction: Option<Reaction>,
+        kind: ReactionKind,
     },
 
     // -- Comment threads (`toile-comments`) --
@@ -321,11 +356,12 @@ pub enum ToileCommand {
     /// thread's message list). The body is a `LoroText`, so a self-edit
     /// converges character by character (`TOILE-FEAT-013`); the delta is the
     /// `EditNotes` one. Another author's message, or a missing index, is a
-    /// rejected no-op.
+    /// rejected no-op. `ts` marks the message as edited (`TOILE-FEAT-126`).
     EditComment {
         thread: Id<Thread>,
         message: Pos<ThreadMessage>,
         delta: TextDelta,
+        ts: Instant<Authored>,
     },
     /// Resolve `thread`, or reopen it. Idempotent and convergent, and it
     /// destroys neither the thread nor its messages (`TOILE-FEAT-015`).
@@ -365,7 +401,9 @@ pub enum ToileCommand {
     /// (`toile-vector-paths`), producing one new `shape:path` element whose
     /// geometry is the result. The inputs are flattened to polygon contours and
     /// combined client-side (kurbo has no path booleans). Needs at least two
-    /// eligible (shape or path) elements; other kinds are ignored. If
+    /// unlocked elements with a closed outline; the others are ignored. A
+    /// subtraction cuts the bottom one in paint order. `correlate` is echoed
+    /// on `ElementCreated`. If
     /// `sources` is `Consume` the inputs are deleted in the same commit, so the
     /// whole operation is one undo item. An empty result (fully cancelled
     /// geometry) is a no-op.
@@ -373,6 +411,7 @@ pub enum ToileCommand {
         op: BoolOp,
         ids: Vec<Id<Element>>,
         sources: Sources,
+        correlate: Option<ambre_bus::Token<ElementCreation>>,
     },
 
     // -- Undo / redo (local-only, `toile-undo`) --
@@ -407,12 +446,17 @@ pub enum ToileCommand {
         id: Id<Element>,
         link: Option<LinkTarget>,
     },
-    /// Overwrite the style register of each arrow, whole, like
-    /// `RestyleElements` does for an element (`toile-connectors`). One undo
-    /// item.
+    /// Lay each edit over the style each arrow holds, as `RestyleElements`
+    /// does for an element (`toile-connectors`). One undo item.
     RestyleConnectors {
         ids: Vec<Id<Connector>>,
-        style: ElementStyle,
+        edits: Vec<LookEdit>,
+    },
+    /// Change how each arrow runs, or what one of its ends draws. One undo
+    /// item, and one register per arrow.
+    EditWires {
+        ids: Vec<Id<Connector>>,
+        edit: WireEdit,
     },
     /// Write an arrow's caption. The whole caption travels as `text`, with
     /// `base`, the caption the editor opened on. The handler merges the change
@@ -553,6 +597,7 @@ impl ambre_bus::Mutation for ToileCommand {
             | Self::MoveElements { .. }
             | Self::AlignElements { .. }
             | Self::ResizeElement { .. }
+            | Self::PlaceElement { .. }
             | Self::RotateElement { .. }
             | Self::RestyleElements { .. }
             | Self::DeleteElements { .. }
@@ -570,6 +615,9 @@ impl ambre_bus::Mutation for ToileCommand {
             | Self::SeedNewDocument
             | Self::EditBoard(..)
             | Self::SetSlideOrder { .. }
+            | Self::AddSlide { .. }
+            | Self::DrawFrame { .. }
+            | Self::DrawShape { .. }
             | Self::NextSlide
             | Self::PrevSlide
             | Self::GotoSlide(..)
@@ -580,8 +628,9 @@ impl ambre_bus::Mutation for ToileCommand {
             | Self::SetLiveStart(..)
             | Self::FollowPresenter(..)
             | Self::EditNotes { .. }
-            | Self::SetAutoLayout { .. }
-            | Self::ReactAll { .. }
+            | Self::EditLayout { .. }
+            | Self::StepInLayout { .. }
+            | Self::ToggleReaction { .. }
             | Self::CreateComment { .. }
             | Self::ReplyComment { .. }
             | Self::EditComment { .. }
@@ -595,6 +644,7 @@ impl ambre_bus::Mutation for ToileCommand {
             | Self::Redo
             | Self::CreateConnector { .. }
             | Self::RetargetConnector { .. }
+            | Self::EditWires { .. }
             | Self::DeleteNodes { .. }
             | Self::SetLink { .. }
             | Self::RestyleConnectors { .. }

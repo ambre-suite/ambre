@@ -17,6 +17,7 @@ use ambre_core::crdt::CrdtName as _;
 use ambre_core::id::{Element, Frame, Id, User};
 use loro::{LoroMovableList, LoroValue};
 
+#[cfg(feature = "pdf")]
 use kurbo::Rect;
 
 #[cfg(feature = "pdf")]
@@ -466,18 +467,11 @@ impl ToileState {
         if !written.is_empty() {
             return written;
         }
-        let mut frames: Vec<(Rect, Id<Frame>)> = self
-            .layer_order()
-            .iter()
-            .filter_map(|node| match node {
-                NodeId::Element(id) => Some((self.element_rect(id)?, self.frame(id)?)),
-                NodeId::Connector(_) => None,
-            })
-            .collect();
-        // Top to bottom by the top edge, then left to right: the order a page
-        // is read in. `total_cmp` keeps a stored NaN from breaking the sort.
-        frames.sort_by(|(a, _), (b, _)| a.y0.total_cmp(&b.y0).then(a.x0.total_cmp(&b.x0)));
-        frames.into_iter().map(|(_, frame)| frame).collect()
+        let order = self.layer_order();
+        self.reading_order(order.iter().filter_map(|node| match node {
+            NodeId::Element(id) => Some(id),
+            NodeId::Connector(_) => None,
+        }))
     }
 
     /// Current playback state: the mode, then the slide and the focus.
@@ -766,7 +760,7 @@ impl ToileState {
 
     /// The slide sequence: a root container, so it exists in every peer's
     /// document from the start and is created by nobody (`TOILE-029`).
-    fn order_list(&self) -> LoroMovableList {
+    pub(super) fn order_list(&self) -> LoroMovableList {
         self.doc.get_movable_list(Root::PresentationOrder.as_str())
     }
 }

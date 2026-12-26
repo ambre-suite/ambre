@@ -1,5 +1,5 @@
-//! The style register: one last-writer-wins binary per element
-//! (`toile-styles`).
+//! The style of an element (`toile-styles`). A board holds one key per field
+//! of it (`TOILE-018`), and a copy carries it whole.
 
 use super::{ElementKind, ShapeKind};
 use ambre_core::cell::CellVAlign;
@@ -87,15 +87,12 @@ pub struct Shadow {
     pub blur: Px<StoredBoard>,
 }
 
-/// The whole visual style of an element, held as **one** postcard-encoded LWW
-/// register (`toile-styles`). One register means a fill update racing a stroke
-/// update cannot leave a half-applied tear.
+/// The whole visual style of an element (`toile-styles`). A board holds each
+/// field under a key of its own (`TOILE-018`).
 ///
-/// Schema note: postcard decodes the blob whole and tolerates no missing or
-/// extra field. ANY layout change here or in `FontSpec` therefore makes a blob
-/// from an older binary fall back to `default()` (`from_bytes` ->
-/// `unwrap_or_default`). That is acceptable pre-1.0, since no persisted-format
-/// guarantee holds yet. GA needs a versioned register.
+/// A copy, and a board older than version 5, hold it whole in postcard, which
+/// tolerates no missing or extra field. A field added here or in `FontSpec`
+/// therefore needs a [`StyleLayout`] of its own.
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
 pub struct ElementStyle {
     pub fill: Option<Rgba>, // None = no fill
@@ -246,7 +243,7 @@ impl From<FontSizeChoice> for f32 {
 }
 
 ambre_core::define_layout_version! {
-    /// The style register's own layout version, its first byte (`TOILE-UI-071`).
+    /// The layout of a whole style, its first byte (`TOILE-UI-071`).
     /// A later layout change adds a variant and a migration row, so an older
     /// build's style survives instead of resetting to the default.
     pub enum StyleLayout {
@@ -304,18 +301,20 @@ impl ElementStyle {
                 },
                 ..Self::default()
             },
-            ElementKind::Shape(ShapeKind::Ellipse | ShapeKind::Triangle) => Self {
-                font: FontSpec {
-                    size: FontSizeChoice::AUTO,
-                    ..FontSpec::default()
-                },
-                ..Self::default()
-            },
+            ElementKind::Shape(ShapeKind::Ellipse | ShapeKind::Triangle | ShapeKind::Flow(_)) => {
+                Self {
+                    font: FontSpec {
+                        size: FontSizeChoice::AUTO,
+                        ..FontSpec::default()
+                    },
+                    ..Self::default()
+                }
+            }
             _ => Self::default(),
         }
     }
 
-    /// Serialize for the element's `"style"` binary register. Infallible in
+    /// Serialize the whole style, as a copy carries it. Infallible in
     /// practice (a fixed, all-owned struct); a failure logs a line and yields an
     /// empty blob, which decodes back to `default()`.
     ///
@@ -356,7 +355,7 @@ impl ElementStyle {
     /// the register, and a stroke width or a blur that is not finite, or
     /// huge, reaches the tessellation of the UI thread. One that is not finite
     /// reads as zero (`TOILE-319`, audit `W445`).
-    fn held(mut self) -> Self {
+    pub(crate) fn held(mut self) -> Self {
         let bound = STYLE_MAX_LENGTH;
         let length = |v: Px<StoredBoard>| {
             if v.is_finite() {
@@ -380,20 +379,5 @@ impl ElementStyle {
             shadow.blur = length(shadow.blur);
         }
         self
-    }
-
-    /// Merge a whole-register restyle value over one element's own style
-    /// (`TOILE-UI-174`). The fields a restyle shows come from `sent`. The
-    /// corner radius and the shadow come from `self`, and so does the look of
-    /// the text, which `FormatText` alone writes. A new fill over two texts
-    /// then leaves each one its font and its alignment.
-    pub fn merged_over(&self, sent: &Self) -> Self {
-        Self {
-            fill: sent.fill,
-            stroke: sent.stroke,
-            stroke_w: sent.stroke_w,
-            opacity: sent.opacity,
-            ..self.clone()
-        }
     }
 }

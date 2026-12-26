@@ -26,7 +26,7 @@ fn text() -> Place {
     }
 }
 
-/// `PROSE-UI-685`: a command that acts on text is off with none selected,
+/// `PROSE-UI-689`: a command that acts on text is off with none selected,
 /// and over cells the link and the comment are off alone.
 #[test]
 fn a_command_of_a_selection_asks_for_one() {
@@ -46,7 +46,7 @@ fn a_command_of_a_selection_asks_for_one() {
     assert_eq!(over_cells, [asks, asks, asks, None, None]);
 }
 
-/// `PROSE-UI-686`: cells neither give nor take a format, and say so.
+/// `PROSE-UI-690`: cells neither give nor take a format, and say so.
 #[test]
 fn cells_say_that_they_copy_no_format() {
     for id in [c::COPY_FORMAT, c::PASTE_FORMAT] {
@@ -58,7 +58,7 @@ fn cells_say_that_they_copy_no_format() {
     }
 }
 
-/// `PROSE-UI-687`: outside a table its commands ask for one, and the split
+/// `PROSE-UI-691`: outside a table its commands ask for one, and the split
 /// of a cell asks for a merged one.
 #[test]
 fn a_command_of_a_table_asks_for_its_table() {
@@ -83,7 +83,38 @@ fn a_command_of_a_table_asks_for_its_table() {
     assert_eq!(why(caret, c::INSERT_TABLE), Some("A cell holds no table"));
 }
 
-/// `PROSE-UI-610`, `PROSE-UI-688`: a band and a note take no block and no
+/// `PROSE-UI-693`: the commands of a picture and of a table of contents ask
+/// for theirs, neither takes a mark, and a picture takes no format.
+#[test]
+fn a_command_of_a_block_asks_for_its_block() {
+    let on = |block| Place {
+        block,
+        ..Place::default()
+    };
+    for (menu, block, words) in [
+        (c::PICTURE_MENU, Block::Picture, "Select a picture first"),
+        (
+            c::CONTENTS_MENU,
+            Block::Contents,
+            "Put the caret in a table of contents first",
+        ),
+    ] {
+        for id in menu {
+            assert_eq!(why(Place::default(), id), Some(words), "{id:?}");
+            assert_eq!(why(on(block), id), None, "{id:?}");
+        }
+    }
+    for id in [c::JUSTIFY, c::COPY_FORMAT, c::PASTE_FORMAT] {
+        assert!(why(on(Block::Picture), id).is_some(), "{id:?}");
+        assert_eq!(why(on(Block::Contents), id), None, "{id:?}");
+    }
+    for block in [Block::Picture, Block::Contents] {
+        assert!(why(on(block), c::BOLD).is_some(), "{block:?}");
+    }
+    assert_eq!(why(on(Block::Picture), c::ALIGN_CENTRE), None);
+}
+
+/// `PROSE-UI-610`, `PROSE-UI-692`: a band and a note take no block and no
 /// paragraph, and the commands of a note ask for one.
 #[test]
 fn a_band_and_a_note_hold_one_line_of_text() {
@@ -111,7 +142,7 @@ fn a_band_and_a_note_hold_one_line_of_text() {
     assert!(blocks.iter().all(|&id| why(Place::default(), id).is_none()));
 }
 
-/// `PROSE-UI-688`: the review commands ask for a suggestion, and no
+/// `PROSE-UI-692`: the review commands ask for a suggestion, and no
 /// suggestion holds a footnote or its deletion.
 #[test]
 fn suggestions_turn_off_what_they_cannot_hold() {

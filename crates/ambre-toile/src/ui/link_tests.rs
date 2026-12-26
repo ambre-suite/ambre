@@ -16,6 +16,8 @@ fn elem(id: &str, bounds: Rect, link: Option<LinkTarget>) -> DisplayNode {
         link,
         group: None,
         frame: None,
+        laid: None,
+        placed_by: Default::default(),
     })
 }
 

@@ -80,6 +80,69 @@ fn a_form_written_as_an_odt_by_the_module_reads_back_through_it() {
     assert_eq!(back, ir);
 }
 
+/// The lines of a code block come back as one block from each
+/// of the four text formats. Its empty lines and its leading spaces are kept.
+#[test]
+fn the_lines_of_a_code_block_survive_every_text_format() {
+    use ambre_prose_form::{MarkdownFlavor, TimeZone};
+    // The second one ends on an empty line.
+    for text in ["fn main() {\n    let a = 1 < 2 && b;\n\n\tend();\n}", "a\n"] {
+        let code = IrBlock::CodeBlock {
+            lang: None,
+            text: text.to_owned(),
+        };
+        let ir = ProseIr {
+            blocks: vec![code.clone()],
+            ..ProseIr::default()
+        };
+        let form = || ambre_prose_form::encode(&ir).expect("the form encodes");
+        let writes = [
+            Conversion::WriteDocx {
+                form: form(),
+                zone: TimeZone::UTC,
+            },
+            Conversion::WriteOdt {
+                form: form(),
+                zone: TimeZone::UTC,
+            },
+            Conversion::WriteMarkdown {
+                form: form(),
+                flavor: MarkdownFlavor::Gfm,
+            },
+            Conversion::WriteHtml { form: form() },
+        ];
+        for write in writes {
+            let Ok(Converted::Written { file, .. }) = round_trip(&write) else {
+                panic!("a write answers a file");
+            };
+            let source = || String::from_utf8(file.as_bytes().to_vec()).expect("a text");
+            let read = match &write {
+                Conversion::WriteDocx { .. } => Conversion::ReadDocx {
+                    data: file.clone(),
+                    zone: TimeZone::UTC,
+                },
+                Conversion::WriteOdt { .. } => Conversion::ReadOdt {
+                    data: file.clone(),
+                    zone: TimeZone::UTC,
+                },
+                Conversion::WriteMarkdown { .. } => Conversion::ReadMarkdown { text: source() },
+                _ => Conversion::ReadHtmlDocument { html: source() },
+            };
+            let Ok(Converted::Form(bytes)) = round_trip(&read) else {
+                panic!("a read answers a form");
+            };
+            let (back, _): (ProseIr, FormReport) =
+                ambre_prose_form::decode(&bytes).expect("the form decodes");
+            assert_eq!(
+                back.blocks,
+                std::slice::from_ref(&code),
+                "{:?}",
+                write.family()
+            );
+        }
+    }
+}
+
 /// A file that is no package answers the reader's refusal as its kind.
 #[test]
 fn noise_is_refused_as_no_package() {
@@ -240,4 +303,70 @@ fn an_odp_reads_through_the_module_as_a_deck() {
     assert_eq!(read.deck.slides[0].notes, "Say hi.");
     assert_eq!(read.deck.slides[0].items.len(), 1);
     assert!(thumbs.is_empty());
+}
+
+/// A deck of one slide that holds the pictures of `files`, in order.
+fn deck_of(files: &[Vec<u8>]) -> ambre_pptx::model::ImportedDeck {
+    use ambre_pptx::model::{Deck, ImportedDeck, Item, Picture, PictureFormat, Placement, Slide};
+    let picture = |file: &Vec<u8>| {
+        Item::Picture(Picture {
+            name: "Logo".to_owned(),
+            at: Placement::default(),
+            format: PictureFormat::Png,
+            bytes: Payload::new(file.clone()),
+        })
+    };
+    ImportedDeck {
+        deck: Deck {
+            slides: vec![Slide {
+                items: files.iter().map(picture).collect(),
+                ..Slide::default()
+            }],
+            ..Deck::default()
+        },
+        ..ImportedDeck::default()
+    }
+}
+
+/// The largest picture a deck may embed.
+fn edge_bound() -> ambre_core::Size<ambre_core::Px<ambre_core::Image>> {
+    ambre_core::Size::new(ambre_core::Px::new(8_192), ambre_core::Px::new(8_192))
+}
+
+/// Each PNG of a deck answers its thumbnail, at the size the
+/// board stores. One that does not decode answers none, in its own place.
+#[test]
+fn each_png_of_a_deck_answers_its_thumbnail() {
+    let mut png = Vec::new();
+    image::RgbaImage::from_pixel(512, 256, image::Rgba([9, 8, 7, 255]))
+        .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+        .expect("a picture");
+    let deck = deck_of(&[png.clone(), b"no picture".to_vec(), png]);
+    let Ok(Converted::Deck { thumbs, .. }) = super::dispatch::read_deck(deck, edge_bound()) else {
+        panic!("a deck");
+    };
+    let sizes: Vec<_> = thumbs
+        .iter()
+        .map(|t| {
+            t.as_ref()
+                .map(|p| (p.size.width.get(), p.size.height.get()))
+        })
+        .collect();
+    assert_eq!(sizes, [Some((256, 128)), None, Some((256, 128))]);
+}
+
+/// A deck whose pictures pass the decode budget is refused
+/// whole. A picture every slide repeats is decoded once, so it counts once.
+#[test]
+fn a_deck_past_the_decode_budget_is_refused() {
+    // The header of a PNG at the edge bound, with no pixel behind it.
+    let header = |mark: u8| {
+        let mut file = b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR".to_vec();
+        file.extend([0, 0, 0x20, 0, 0, 0, 0x20, 0, 8, 6, 0, 0, 0, mark]);
+        file
+    };
+    let read = |files: &[Vec<u8>]| super::dispatch::read_deck(deck_of(files), edge_bound());
+    let five: Vec<_> = (0..5).map(header).collect();
+    assert!(matches!(read(&five), Err(FileRefusal::PastBound)));
+    assert!(read(&vec![header(0); 5]).is_ok());
 }

@@ -180,6 +180,11 @@ fn element_shape(el: &ExportElement) -> Option<String> {
             );
             Some(format!("<polygon points=\"{pts}\"{}/>", paint_attrs(el)))
         }
+        ElementKind::Shape(ShapeKind::Flow(shape)) => Some(format!(
+            "<path d=\"{}\"{}/>",
+            shape.drawing(r).to_svg(),
+            paint_attrs(el)
+        )),
         ElementKind::Shape(ShapeKind::Path) => {
             let d = el.path.as_ref()?.to_svg();
             Some(format!("<path d=\"{d}\"{}/>", paint_attrs(el)))

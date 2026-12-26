@@ -69,6 +69,9 @@ pub mod glyph;
 mod handler;
 /// The pieces of the shared header.
 mod header;
+/// The one call a debouncer holds, on its timer and on the next press.
+#[cfg(target_arch = "wasm32")]
+mod held_call;
 /// The scan of the shell stylesheet for a control a hover alone reveals.
 #[cfg(test)]
 mod hover_scan;
@@ -120,7 +123,7 @@ pub use color::{
 };
 pub use command::{Availability, CommandStates, Toggle, keybinding_from_event};
 pub use composed::ComposedName;
-pub use context_menu::{ContextMenu, MenuEntry, MenuItem, MenuNote, RowWeight};
+pub use context_menu::{ContextMenu, ItemRow, MenuEntry, MenuItem, MenuNote, RowWeight};
 pub use context_panel::{
     ContextPanel, DockSide, Fold, PanelContent, PanelPrefs, PanelSection, PanelWidth, PhoneSheet,
     SectionHead, show_panel, show_section,

@@ -23,6 +23,8 @@ pub mod command;
 pub mod connector;
 /// The CRDT document of a board: its value types and its schema.
 pub mod document;
+/// The fit of a drawing in its box.
+pub mod fit;
 /// The spatial index for viewport culling and hit pre-filtering.
 pub mod index;
 /// The import and export converters of foreign formats.
@@ -36,7 +38,7 @@ pub mod text_merge;
 
 pub use align::align_deltas;
 pub use animate::{AnimatedElement, FrameSnapshot, SnapElement, ease_in_out_cubic, smart_animate};
-pub use autolayout::{Align, AutoLayout, Direction, Sizing, solve_layout};
+pub use autolayout::{Align, AutoLayout, CrossAlign, Direction, Sizing, solve_layout};
 pub use boolean::boolean_op;
 pub use command::{
     DisplayConnector, DisplayElement, DisplayGeom, DisplayNode, DisplayViewport, End, InitContent,

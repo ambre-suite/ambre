@@ -120,7 +120,11 @@ impl TrameState {
         // Bounding box for the border perimeter, and the deduplicated cell set for
         // the writes (`TRAME-UI-129`): every rectangle the user selected.
         let bounds = self.selection_bounds();
-        let cells = self.selected_cells();
+        let mut cells = self.selected_cells();
+        // A cell closed to this user keeps its look, and the others take the
+        // new one (`TRAME-FEAT-102`).
+        let gate = self.gate();
+        cells.retain(|at| self.opens(&gate, CellRect::cell(*at)));
         // A cell given the Currency format keeps the workbook's currency of
         // this moment, and any other format drops it (`TRAME-338`).
         let currency = matches!(patch.format, Some(CellFormat::Currency))
@@ -230,6 +234,7 @@ impl TrameState {
                 display.push(why.notice());
             }
         }
+        display.extend(self.take_write_refusals());
         TrameOutcome {
             display,
             update,

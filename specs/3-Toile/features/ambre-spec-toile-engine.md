@@ -148,7 +148,7 @@ document restates no part of the format.
 | `rstar` | the element R-tree | the visible set in O(log N + k), and the first pass of a pick |
 | `kurbo` | the plane geometry | a rectangle, an affine transform and a path, shared with the render side through `ambre-draw` |
 | `foldhash`, `getrandom`, through `ambre_core::hash` | the hasher of every hash table (`TOILE-293`), and its key drawn once per process | the hasher Trame holds (`TRAME-292`). SipHash, the std default, was 61 % of the undo of a move on 2 000 stickies on 2026-11-09. A peer writes the element ids, so the key stays secret per process |
-| `postcard` | the style register, the clipboard payload and the presence sample | compact, and the encoding the Logic-to-Sync hop already uses |
+| `postcard` | the shadow of a style, the clipboard payload and the presence sample | compact, and the encoding the Logic-to-Sync hop already uses |
 
 **There is no dependency graph.** An element carries its own coordinates and nothing derives from
 another element's value, so a write invalidates no one else. That is the whole difference from a

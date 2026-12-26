@@ -1,6 +1,8 @@
 //! The default font, the theme colours, the indexed palette and the tint a
 //! colour reference resolves through.
 
+use ambre_chart_codec::ThemeColour;
+
 use super::*;
 
 /// The font a workbook names first, which every cell without a font of its
@@ -110,6 +112,17 @@ impl Palette {
             custom
         };
         Self { theme, indexed }
+    }
+
+    /// The colour a chart names by its place in the theme.
+    pub(crate) fn of_chart(&self, colour: ThemeColour) -> Option<Rgb> {
+        let at = match colour {
+            ThemeColour::Light => 0,
+            ThemeColour::Dark => 1,
+            // The accents follow the four colours of texts and grounds.
+            ThemeColour::Accent(rank) => 3 + usize::from(rank),
+        };
+        self.theme.colors.get(at).copied()
     }
 
     /// The colour a colour element names, or `None` for the automatic

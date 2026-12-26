@@ -100,7 +100,7 @@ pub enum ZTarget {
 }
 
 /// Which endpoint of a connector to retarget.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum End {
     From,
     To,

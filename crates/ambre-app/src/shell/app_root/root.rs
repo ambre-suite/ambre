@@ -120,11 +120,9 @@ pub(crate) fn AppRoot() -> impl IntoView {
         toile_active_tool,
         toile_cursor,
         toile_style_model,
-        toile_restyle,
-        toile_place,
+        toile_panel_edits,
         toile_board,
         toile_float_bar,
-        toile_quick_style,
         shell_cover,
         toile_comments,
         toile_deck,
@@ -269,6 +267,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
             let cursor = match prose_signals.cursor.get() {
                 PageCursor::Link => "pointer",
                 PageCursor::CopyFormat => "copy",
+                PageCursor::ColumnEdge => "col-resize",
                 PageCursor::Text => "text",
             };
             if let Some(doc) = web_sys::window().and_then(|w| w.document())
@@ -572,16 +571,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         if boot_is_toile {
             toile_chrome::context_entries_for(&toile_ctx_scope.get())
         } else if boot_is_prose {
-            // The rows and the note follow whether text is selected
-            // (`CHROME-214`, `CHROME-355`).
-            // A misspelled word under the pointer or the caret heads the
-            // menu with its spelling group (`CHROME-634`).
-            let selection = if prose_signals.toolbar.with(|t| t.visible()) {
-                ambre_prose::chrome::MenuSelection::Text
-            } else {
-                ambre_prose::chrome::MenuSelection::Caret
-            };
-            prose_signals.menu_entries(selection)
+            ambre_prose::chrome::page_entries(prose_signals)
         } else if boot_is_murmure {
             murmure_relay.menu_entries().get()
         } else {
@@ -701,11 +691,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
             model: toile_style_model,
             scope: toile_ctx_scope,
             on_command,
-            restyle: toile_restyle,
-            on_text: Callback::new(move |edit| {
-                toile_quick_style.set(Some(toile_chrome::StyleEdit::Text(edit)));
-            }),
-            place: toile_place,
+            edits: toile_panel_edits,
             board: toile_board,
             deck: toile_deck,
             stats: sel_stats_toile,
@@ -966,8 +952,16 @@ pub(crate) fn AppRoot() -> impl IntoView {
             <Toolbar slot>""</Toolbar>
             <FormulaBar slot>
                 {boot_is_trame.then(|| view! {
-                    <trame_chrome::FormulaBar
+                    <trame_chrome::NameBox
                         cell_ref=formula_ref
+                        names=trame_relay.data.names
+                        sheet=active_sheet
+                        on_command=on_view_data
+                        on_leave=Callback::new(move |()| {
+                            formula_action.set(Some(ambre_trame::render::FormulaAction::Leave));
+                        })
+                    />
+                    <trame_chrome::FormulaBar
                         content=formula_text
                         on_action=Callback::new(move |action| formula_action.set(Some(action)))
                         locale=trame_locale
@@ -1286,9 +1280,8 @@ pub(crate) fn AppRoot() -> impl IntoView {
         // client anchor into `toile_float_bar` each frame). Its command buttons
         // reuse the shared `on_command` path, a strict subset of the context menu.
         // The style controls (fill, text colour, font, size, bold, italic) seed from
-        // the inspector `toile_style_model`. They write single-field `StyleEdit`
-        // edits the view turns into a live-based `RestyleElements` over the
-        // selection.
+        // the inspector `toile_style_model`. Each writes the one field it
+        // changed, as the panel does.
         {boot_is_toile.then(|| view! {
             <toile_chrome::EditingSurfaces present=present_toile>
                 <WriterOnly>
@@ -1298,9 +1291,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                         sheet=phone_sheet
                         model=toile_style_model
                         on_command=on_command
-                        on_style=Callback::new(move |s: toile_chrome::StyleEdit| {
-                            toile_quick_style.set(Some(s))
-                        })
+                        edits=toile_panel_edits
                     />
                 </WriterOnly>
             </toile_chrome::EditingSurfaces>
@@ -1355,11 +1346,14 @@ pub(crate) fn AppRoot() -> impl IntoView {
             <ambre_prose::chrome::ProseRuler signals=prose_signals />
             <ambre_prose::chrome::ProseScrollBar signals=prose_signals />
             <ambre_prose::chrome::ProsePageLabel signals=prose_signals />
+            <ambre_prose::chrome::ProseCodeNames signals=prose_signals />
             <WriterOnly>
+                <ambre_prose::chrome::ProseCodeList signals=prose_signals />
                 <ambre_prose::chrome::ProseSuggestionPopover signals=prose_signals />
                 <ambre_prose::chrome::ProseFormatBar signals=prose_signals cover=shell_cover />
                 <ambre_prose::chrome::ProseTablePicker signals=prose_signals />
                 <ambre_prose::chrome::ProseBandFrame signals=prose_signals />
+                <ambre_prose::chrome::ProseContentsHint signals=prose_signals />
                 <ambre_prose::chrome::ProseSlashMenu signals=prose_signals />
                 <ambre_prose::chrome::ProseTextBar signals=prose_signals />
             </WriterOnly>

@@ -1,4 +1,5 @@
 use super::*;
+use crate::message::DrawnShape;
 
 /// The address that repeats the hex `digit` sixty-four times.
 fn hh(digit: char) -> ambre_core::Validated<ambre_core::ContentHash> {
@@ -27,6 +28,8 @@ fn elem(id: &str, geom: DisplayGeom, bounds: Rect) -> DisplayNode {
         link: None,
         group: None,
         frame: None,
+        laid: None,
+        placed_by: Default::default(),
     })
 }
 
@@ -317,6 +320,67 @@ fn content_walk_applies_animation_override() {
     );
 }
 
+/// `TOILE-UI-574`: the outline of a path is drawn in the box of the gesture,
+/// moved and scaled, before the release writes anything.
+#[test]
+fn a_dragged_path_is_drawn_under_the_pointer() {
+    let mut outline = kurbo::BezPath::new();
+    outline.move_to((0.0, 0.0));
+    outline.line_to((40.0, 0.0));
+    outline.line_to((40.0, 20.0));
+    outline.close_path();
+    let vp = DisplayViewport {
+        version: ambre_core::Seq::ZERO,
+        grid_unit: grid::BASE_GRID,
+        ground: crate::message::BoardGround::Theme,
+        pins: Vec::new(),
+        slides: Default::default(),
+        reactions: Default::default(),
+        viewport: Default::default(),
+        nodes: vec![elem(
+            "a",
+            DisplayGeom::Path(outline),
+            Rect::new(0.0, 0.0, 40.0, 20.0),
+        )],
+    };
+    let id = Id::<Element>::from_text("a".into());
+    let to = Rect::new(100.0, 50.0, 180.0, 110.0);
+    let mut anim = HashMap::default();
+    anim.insert(
+        id.clone(),
+        AnimatedElement {
+            id,
+            bounds: to,
+            rotation: ambre_core::Radians::ZERO,
+            opacity: ambre_core::Bounded::<ambre_core::Opacity>::new(1.0).unwrap(),
+            fill: Some(Rgba::from_bits(0x0000_FFFF)),
+        },
+    );
+    let mut surface = RecordingSurface::keeping_paths();
+    let (mut font_cx, mut tc) = (FontContext::new(), TextCache::new());
+    paint_content(
+        &mut surface,
+        &cam(),
+        Scene {
+            grid: crate::ui::grid::GridShown::Shown,
+            viewport: &vp,
+            palette: &LIGHT_PALETTE,
+            images: &HashMap::default(),
+            anim: &anim,
+        },
+        BoardWalk {
+            font_cx: &mut font_cx,
+            text_cache: &mut tc,
+        },
+        None,
+        PresentMode::Presenting,
+    );
+    let [drawn] = surface.filled_paths() else {
+        panic!("one path");
+    };
+    assert_eq!(kurbo::Shape::bounding_box(drawn), to);
+}
+
 /// Build an element with an explicit kind + geom + fill, for the sticky/text
 /// card tests. The render path keys the card off the geom, the ink off the
 /// `is_sticky` flag derived from it.
@@ -337,6 +401,8 @@ fn styled_elem(id: &str, kind: ElementKind, geom: DisplayGeom, fill: Option<Rgba
         link: None,
         group: None,
         frame: None,
+        laid: None,
+        placed_by: Default::default(),
     })
 }
 
@@ -385,6 +451,7 @@ fn a_caption_plate_is_painted_over_the_element_bodies() {
             DisplayNode::Connector(DisplayConnector {
                 id: Id::<Connector>::from_text("c".into()),
                 path,
+                path_type: Default::default(),
                 style: ElementStyle::default(),
                 arrows: crate::message::EndCaps {
                     start: crate::message::Cap::Plain,
@@ -852,7 +919,13 @@ fn a_receiving_frame_wears_the_outline_of_a_selected_shape() {
     };
     let f = Id::<Element>::from_text("f".to_owned());
     let selected = paint(std::slice::from_ref(&f), None);
-    let receiving = paint(&[], Some(&Preview::Frames(vec![f])));
+    let receiving = paint(
+        &[],
+        Some(&Preview::Frames {
+            taking: vec![f],
+            bars: Vec::new(),
+        }),
+    );
     assert_eq!(receiving.len(), 1, "{receiving:?}");
     assert_eq!(format!("{:?}", receiving[0]), format!("{:?}", selected[0]));
 }
@@ -1192,6 +1265,7 @@ fn a_selected_arrow_gets_two_handles_and_no_box() {
         nodes: vec![DisplayNode::Connector(DisplayConnector {
             id: Id::<Connector>::from_text("c".into()),
             path,
+            path_type: Default::default(),
             style: ElementStyle::default(),
             arrows: crate::message::EndCaps {
                 start: crate::message::Cap::Plain,
@@ -1251,6 +1325,7 @@ fn arrows_selected_together_wear_no_handle() {
         DisplayNode::Connector(DisplayConnector {
             id: id(s),
             path,
+            path_type: Default::default(),
             style: ElementStyle::default(),
             arrows: crate::message::EndCaps {
                 start: crate::message::Cap::Plain,
@@ -1515,6 +1590,8 @@ fn rotated_elem(id: &str, geom: DisplayGeom, bounds: Rect, theta: f64) -> Displa
         link: None,
         group: None,
         frame: None,
+        laid: None,
+        placed_by: Default::default(),
     })
 }
 
@@ -1688,6 +1765,7 @@ fn arrow(id: &str, stroke: Rgba, from: (f64, f64), to: (f64, f64)) -> DisplayNod
     DisplayNode::Connector(DisplayConnector {
         id: Id::<Connector>::from_text(id.into()),
         path,
+        path_type: Default::default(),
         style: ElementStyle {
             stroke: Some(stroke),
             ..ElementStyle::default()
@@ -2202,7 +2280,16 @@ fn every_preview_tracks_the_geometry_it_will_commit() {
         ] => {
             assert_eq!(*transform, world, "under the camera");
             assert_eq!(*color, Some(LIGHT_PALETTE.selection));
-            assert_eq!(*b, bounds);
+            let off = [
+                b.x0 - bounds.x0,
+                b.y0 - bounds.y0,
+                b.x1 - bounds.x1,
+                b.y1 - bounds.y1,
+            ];
+            assert!(
+                off.iter().all(|d| d.abs() < 1e-9),
+                "{b:?} is not {bounds:?}"
+            );
             assert_eq!(width.get() * cam.zoom.get(), px, "a screen-constant width");
         }
         other => panic!("one stroked path: {other:?}"),
@@ -2216,17 +2303,28 @@ fn every_preview_tracks_the_geometry_it_will_commit() {
             width: ambre_core::Px::<ambre_core::Surface>::new(1.0)
         }]
     );
-    for kind in [
-        ShapeKind::Rect,
-        ShapeKind::Ellipse,
-        ShapeKind::Triangle,
-        ShapeKind::Line,
+    for shape in [
+        DrawnShape::Rectangle,
+        DrawnShape::Rounded,
+        DrawnShape::Ellipse,
+        DrawnShape::Triangle,
+        DrawnShape::Flow(crate::message::FlowShape::Cylinder),
     ] {
-        stroked(&paint(&Preview::Shape { kind, rect: r }), r, 1.5);
+        let area = crate::message::DrawnArea::upright(r);
+        stroked(&paint(&Preview::Shape { shape, area }), r, 1.5);
     }
+    let (a, b) = (Point::new(r.x1, r.y0), Point::new(r.x0, r.y1));
+    let line = Preview::Shape {
+        shape: DrawnShape::Line,
+        area: crate::message::DrawnArea::line(a, b),
+    };
+    stroked(&paint(&line), r, 1.5);
     let (from, to) = (Point::new(-30.0, 10.0), Point::new(90.0, 60.0));
     stroked(
-        &paint(&Preview::Connector { from, to }),
+        &paint(&Preview::Connector(WireShown {
+            line: polyline_path(&[from, to]),
+            over: None,
+        })),
         Rect::from_points(from, to),
         1.5,
     );
@@ -2236,6 +2334,51 @@ fn every_preview_tracks_the_geometry_it_will_commit() {
         Rect::new(5.0, 5.0, 85.0, 25.0),
         2.0,
     );
+}
+
+/// `TOILE-UI-557`: over a shape, the drag of an arrow strokes the edge of the
+/// shape and its five dots. It fills the place the end lands on.
+#[test]
+fn an_arrow_over_a_shape_shows_its_dots() {
+    let edge = Rect::new(0.0, 0.0, 80.0, 40.0);
+    let shown = Preview::Connector(WireShown {
+        line: polyline_path(&[Point::new(-50.0, 20.0), Point::new(0.0, 20.0)]),
+        over: Some(super::super::tool::Dots {
+            edge: rect_path(edge),
+            at: [
+                Point::new(40.0, 0.0),
+                Point::new(80.0, 20.0),
+                Point::new(40.0, 40.0),
+                Point::new(0.0, 20.0),
+                Point::new(40.0, 20.0),
+            ],
+            lands: Point::new(0.0, 20.0),
+        }),
+    });
+    let mut surface = RecordingSurface::new();
+    paint_overlay(
+        &mut surface,
+        &board(Vec::new()),
+        &cam(),
+        &LIGHT_PALETTE,
+        Marks {
+            selection: &[],
+            preview: Some(&shown),
+            find_hits: &[],
+            find_focus: None,
+            gesture: &HashMap::default(),
+            arrows: &[],
+        },
+        PresentMode::Editing,
+    );
+    let ops = surface.ops().to_vec();
+    let strokes = ops
+        .iter()
+        .filter(|op| matches!(op, DrawOp::StrokePath { .. }));
+    let fills = ops
+        .iter()
+        .filter(|op| matches!(op, DrawOp::FillPath { .. }));
+    assert_eq!((strokes.count(), fills.count()), (7, 6), "{ops:?}");
 }
 
 // The generated light palette, which every host test reads.
@@ -2274,6 +2417,7 @@ fn a_stroke_with_no_colour_reads_on_every_ground_in_both_themes() {
             let arrow = DisplayNode::Connector(DisplayConnector {
                 id: Id::<Connector>::from_text("c".into()),
                 path,
+                path_type: Default::default(),
                 style: ElementStyle {
                     stroke: None,
                     ..ElementStyle::default()
@@ -2575,6 +2719,7 @@ fn arrow_viewport(arrows: crate::message::EndCaps, w: f32) -> DisplayViewport {
         nodes: vec![DisplayNode::Connector(DisplayConnector {
             id: Id::<Connector>::from_text("c".into()),
             path,
+            path_type: Default::default(),
             style: ElementStyle {
                 stroke_w: Px::<ambre_core::StoredBoard>::new(w),
                 ..ElementStyle::default()

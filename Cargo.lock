@@ -109,6 +109,7 @@ dependencies = [
  "ambre-canvas",
  "ambre-chrome",
  "ambre-client-core",
+ "ambre-convert",
  "ambre-core",
  "ambre-draw",
  "ambre-logic",
@@ -220,6 +221,30 @@ dependencies = [
  "wasm-bindgen-futures",
  "web-sys",
  "wgpu",
+]
+
+[[package]]
+name = "ambre-chart"
+version = "0.1.0"
+dependencies = [
+ "ambre-client-core",
+ "ambre-core",
+ "ambre-draw",
+ "kurbo",
+ "parley",
+ "proptest",
+ "serde",
+]
+
+[[package]]
+name = "ambre-chart-codec"
+version = "0.1.0"
+dependencies = [
+ "ambre-chart",
+ "ambre-client-core",
+ "ambre-core",
+ "ambre-opc",
+ "proptest",
 ]
 
 [[package]]
@@ -695,6 +720,7 @@ dependencies = [
  "ambre-pptx",
  "base64 0.22.1",
  "criterion",
+ "fdeflate",
  "i_overlay",
  "icondata",
  "image",
@@ -723,6 +749,7 @@ version = "0.1.0"
 dependencies = [
  "ambre-bus",
  "ambre-canvas",
+ "ambre-chart",
  "ambre-chrome",
  "ambre-client-core",
  "ambre-commands",
@@ -758,6 +785,8 @@ dependencies = [
 name = "ambre-xlsx"
 version = "0.1.0"
 dependencies = [
+ "ambre-chart",
+ "ambre-chart-codec",
  "ambre-client-core",
  "ambre-core",
  "ambre-opc",

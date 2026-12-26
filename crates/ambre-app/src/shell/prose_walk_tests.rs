@@ -2,11 +2,14 @@
 //! and each kind of selection.
 
 use super::prose_page::{Page, append};
-use super::walk::{Gap, Styled, Visit, Walked, Width, chords, settle, walk};
+use super::walk::{Gap, Styled, Visit, Walked, Width, calm, chords, settle, walk};
 use ambre_bus::Role;
+use ambre_canvas::PointerButton;
 use ambre_chrome::commands::ModifierKeys;
 use ambre_core::index::Len;
-use ambre_prose::message::{BlockInit, ProseCommand};
+use ambre_core::{Point, Px, Size, Validated};
+use ambre_prose::ProseState;
+use ambre_prose::message::{BlockInit, HeadingLevel, ProseCommand, TocNumbering};
 use ambre_prose::ui::commands::COMMANDS;
 use ambre_prose::ui::panel::PanelKind;
 use wasm_bindgen_test::wasm_bindgen_test;
@@ -61,6 +64,9 @@ enum Kind {
     Cells,
     Table,
     Band,
+    Contents,
+    Picture,
+    Code,
     Note,
 }
 
@@ -76,6 +82,9 @@ impl Kind {
             PanelKind::Cells => (Self::Cells, "Cells"),
             PanelKind::Table => (Self::Table, "Table"),
             PanelKind::Band(..) => (Self::Band, "Header"),
+            PanelKind::Contents => (Self::Contents, "Table of contents"),
+            PanelKind::Picture => (Self::Picture, "Picture"),
+            PanelKind::Code => (Self::Code, "Code"),
             PanelKind::Note(_) => (Self::Note, "Footnote"),
         }
     }
@@ -89,20 +98,49 @@ enum State {
     Phone,
 }
 
-/// A page of one paragraph and one table, with `kind` selected.
+/// Write one paragraph, then the block `kind` stands in. That block is a table
+/// for a kind with none of its own.
+fn fill(state: &mut ProseState, kind: Kind) {
+    append(state, BlockInit::Paragraph, "one two three");
+    let after_id = state.root_blocks().last().copied();
+    match kind {
+        Kind::Code => {
+            append(state, BlockInit::CodeBlock { lang: None }, "let a = 1;");
+        }
+        Kind::Contents => {
+            let _ = state.handle_command(ProseCommand::InsertToc {
+                parent_id: None,
+                after_id,
+                max_level: HeadingLevel::H3,
+                numbered: TocNumbering::Plain,
+            });
+            let level = HeadingLevel::H1;
+            append(state, BlockInit::Heading { level }, "head");
+        }
+        Kind::Picture => {
+            let _ = state.insert_picture(
+                None,
+                after_id,
+                &Validated::parse("a".repeat(64)).unwrap(),
+                &Validated::default(),
+                Size::new(Px::new(200.0), Px::new(100.0)),
+            );
+        }
+        _ => {
+            let _ = state.handle_command(ProseCommand::InsertTable {
+                parent_id: None,
+                after_id,
+                rows: Len::new(2),
+                cols: Len::new(2),
+            });
+        }
+    }
+}
+
+/// A page of one paragraph and one block, with `kind` selected.
 async fn open(kind: Kind, state: State) -> Page {
     super::walk::forget();
-    let mut page = Page::of(|state| {
-        append(state, BlockInit::Paragraph, "one two three");
-        let after_id = state.root_blocks().last().copied();
-        let _ = state.handle_command(ProseCommand::InsertTable {
-            parent_id: None,
-            after_id,
-            rows: Len::new(2),
-            cols: Len::new(2),
-        });
-    })
-    .await;
+    let mut page = Page::of(|state| fill(state, kind)).await;
     page.press_key("ArrowDown", NONE).await;
     match kind {
         Kind::Page => page.choose_in_palette("Page setup").await,
@@ -123,6 +161,17 @@ async fn open(kind: Kind, state: State) -> Page {
         Kind::Band => {
             page.choose_in_palette("Header").await;
             write(&mut page, "head").await;
+        }
+        Kind::Code => page.press_key("ArrowDown", NONE).await,
+        Kind::Contents => {
+            // The view lists the headings at a pause.
+            calm(&mut page).await;
+            page.press_key("ArrowDown", NONE).await;
+        }
+        Kind::Picture => {
+            let above = page.point_of(page.state.root_blocks()[1], 3);
+            let at = Point::new(above.x, above.y + Px::new(60.0));
+            page.press_at(at, PointerButton::Primary).await;
         }
         Kind::Note => {
             page.choose_in_palette("Footnote").await;
@@ -158,7 +207,7 @@ const MARKS: &str = "no code keeps a mark for the text typed next at a caret. Th
 const GAPS: &[Known] = &[
     Known {
         cause: MARKS,
-        at: |(state, kind)| state != State::Reader && !matches!(kind, Kind::Text | Kind::Cells),
+        at: |(state, kind)| state != State::Reader && takes_no_mark(kind),
         controls: &[
             "chord Ctrl+B",
             "chord Ctrl+I",
@@ -176,9 +225,7 @@ const GAPS: &[Known] = &[
     },
     Known {
         cause: MARKS,
-        at: |(state, kind)| {
-            state != State::Reader && !matches!(kind, Kind::Text | Kind::Cells | Kind::Page)
-        },
+        at: |(state, kind)| state != State::Reader && takes_no_mark(kind),
         controls: &[
             "ambre-icon-button \"Bold\"",
             "ambre-icon-button \"Italic\"",
@@ -208,7 +255,8 @@ const STANDS: &[Known] = &[
     Known {
         cause: "a menu left with no row does not open for a reader (`CHROME-697`).",
         at: |(state, kind)| {
-            state == State::Reader && !matches!(kind, Kind::Text | Kind::Cells | Kind::Note)
+            state == State::Reader
+                && !matches!(kind, Kind::Text | Kind::Cells | Kind::Note | Kind::Picture)
         },
         controls: &["chord Menu"],
     },
@@ -228,6 +276,11 @@ const STANDS: &[Known] = &[
         ],
     },
     Known {
+        cause: "the picture stands on the left already.",
+        at: |(state, kind)| state != State::Reader && kind == Kind::Picture,
+        controls: &["chord Ctrl+Shift+L", "ambre-palette-row \"Align left\""],
+    },
+    Known {
         cause: "the panel is open already.",
         at: |(_, kind)| kind == Kind::Page,
         controls: &["ambre-palette-row \"Show the panel\""],
@@ -235,10 +288,12 @@ const STANDS: &[Known] = &[
     Known {
         cause: "the panel shows the page already.",
         at: |(state, kind)| state != State::Reader && kind == Kind::Page,
-        controls: &[
-            "ambre-palette-row \"Page setup...\"",
-            "ambre-menu-item \"Page setup...\"",
-        ],
+        controls: &["ambre-palette-row \"Page setup...\""],
+    },
+    Known {
+        cause: "the panel shows the page already. A phone shows no menu bar.",
+        at: |(state, kind)| state == State::Editor && kind == Kind::Page,
+        controls: &["ambre-menu-item \"Page setup...\""],
     },
     Known {
         cause: "the panel covers the page of a phone, and the keyboard is down.",
@@ -250,11 +305,19 @@ const STANDS: &[Known] = &[
     },
 ];
 
+/// Whether the caret stands in a text with none of it selected.
+fn takes_no_mark(kind: Kind) -> bool {
+    !matches!(
+        kind,
+        Kind::Text | Kind::Cells | Kind::Picture | Kind::Contents
+    )
+}
+
 /// Whether the text bar of a phone shows with nothing selected.
 fn on_text_bar(kind: Kind) -> bool {
     matches!(
         kind,
-        Kind::Page | Kind::Caret | Kind::CaretInCell | Kind::Note
+        Kind::Page | Kind::Caret | Kind::CaretInCell | Kind::Code | Kind::Note
     )
 }
 
@@ -266,14 +329,10 @@ async fn walk_prose(state: State, kind: Kind) {
         State::Editor | State::Reader => Width::Desktop,
         State::Phone => Width::Phone,
     });
-    if state == State::Editor {
-        let page = Box::pin(open(kind, state)).await;
-        let shown = page.texts(".ambre-ctx-head").join(" ");
-        assert!(shown.starts_with(head), "{kind:?} reads {shown:?}");
-    }
     let visit = Visit {
         reads: state == State::Reader,
         common: kind == Kind::Caret,
+        head: (state == State::Editor).then_some(head),
     };
     let report = Box::pin(walk(
         async || Box::pin(open(kind, state)).await,
@@ -326,6 +385,9 @@ mod each_night {
         editor_with_cells: Editor, Cells;
         editor_with_a_table: Editor, Table;
         editor_with_a_header: Editor, Band;
+        editor_with_contents: Editor, Contents;
+        editor_with_a_picture: Editor, Picture;
+        editor_with_code: Editor, Code;
         editor_with_a_note: Editor, Note;
         editor_with_the_page: Editor, Page;
         reader_with_a_text: Reader, Text;
@@ -333,6 +395,9 @@ mod each_night {
         reader_with_cells: Reader, Cells;
         reader_with_a_table: Reader, Table;
         reader_with_a_header: Reader, Band;
+        reader_with_contents: Reader, Contents;
+        reader_with_a_picture: Reader, Picture;
+        reader_with_code: Reader, Code;
         reader_with_a_note: Reader, Note;
         reader_with_the_page: Reader, Page;
         phone_with_a_caret: Phone, Caret;
@@ -341,6 +406,9 @@ mod each_night {
         phone_with_cells: Phone, Cells;
         phone_with_a_table: Phone, Table;
         phone_with_a_header: Phone, Band;
+        phone_with_contents: Phone, Contents;
+        phone_with_a_picture: Phone, Picture;
+        phone_with_code: Phone, Code;
         phone_with_a_note: Phone, Note;
         phone_with_the_page: Phone, Page;
     }

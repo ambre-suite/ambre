@@ -137,6 +137,10 @@ fn row_chord(target: &StyleTarget) -> Option<ambre_commands::KeyBinding> {
 /// list of the bar does.
 pub(super) fn style_section(signals: ProseSignals, values: Memo<SelectionValues>) -> AnyView {
     let rows = Memo::new(move |_| values.with(|v| style_rows(&v.styles)));
+    // A style the list does not offer still names itself: a code block reads
+    // Code (`PROSE-UI-683`).
+    let unlisted =
+        Signal::derive(move || ambre_commands::shown(&values.with(panel::style_words)).to_owned());
     let list = move || {
         let shown = rows.get();
         let looks = values.with(|v| v.looks.clone());
@@ -173,6 +177,7 @@ pub(super) fn style_section(signals: ProseSignals, values: Memo<SelectionValues>
                 choices=choices
                 selected=selected
                 on_pick=pick
+                placeholder=unlisted
                 reach=ambre_commands::Reach::Property(panel::KIND)
             />
         }

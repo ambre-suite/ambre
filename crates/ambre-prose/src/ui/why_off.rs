@@ -21,6 +21,13 @@ const NO_MERGE: TitleWords = words!("Put the caret in a merged cell first");
 const NO_NOTE: TitleWords = words!("Put the caret in a footnote first");
 const NO_SUGGESTION: TitleWords = words!("Put the caret in a suggestion first");
 const NO_FORMAT_OF_CELLS: TitleWords = words!("A format is copied from text, not from cells");
+const NO_FORMAT_OF_A_PICTURE: TitleWords =
+    words!("A format is copied from text, not from a picture");
+const NO_JUSTIFIED_PICTURE: TitleWords = words!("A picture stands left, centred or right");
+const NO_MARK_IN_CONTENTS: TitleWords =
+    words!("The text of a table of contents comes from its headings");
+const NO_CONTENTS: TitleWords = words!("Put the caret in a table of contents first");
+const NO_PICTURE: TitleWords = words!("Select a picture first");
 const NO_FOOTNOTE_SUGGESTED: TitleWords = words!("Footnote: off while you suggest changes");
 const NO_DELETION_SUGGESTED: TitleWords = words!("Delete footnote: off while you suggest changes");
 
@@ -46,6 +53,18 @@ pub enum Aside {
     Note,
 }
 
+/// The block with commands of its own that holds the focus.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Block {
+    /// Any other block.
+    #[default]
+    Plain,
+    /// A selected picture.
+    Picture,
+    /// A caret in a table of contents.
+    Contents,
+}
+
 /// What the commands of the page depend on.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Place {
@@ -54,6 +73,7 @@ pub struct Place {
     pub table: TableFocus,
     pub merged: Merged,
     pub aside: Aside,
+    pub block: Block,
     pub suggestion: CaretSuggestion,
     pub mode: EditMode,
 }
@@ -69,7 +89,19 @@ impl Place {
         let in_table = self.table != TableFocus::Outside;
         let no_range = self.selected == TextSelected::Empty;
         let suggesting = self.mode == EditMode::Suggesting;
+        let on_picture = self.block == Block::Picture;
         match id {
+            _ if c::PICTURE_MENU.contains(&id) => (!on_picture).then_some(NO_PICTURE),
+            _ if c::CONTENTS_MENU.contains(&id) => {
+                (self.block != Block::Contents).then_some(NO_CONTENTS)
+            }
+            c::JUSTIFY if on_picture => Some(NO_JUSTIFIED_PICTURE),
+            c::COPY_FORMAT | c::PASTE_FORMAT if on_picture => Some(NO_FORMAT_OF_A_PICTURE),
+            _ if c::mark_key(id).is_some() && self.block != Block::Plain => Some(if on_picture {
+                NO_TEXT
+            } else {
+                NO_MARK_IN_CONTENTS
+            }),
             _ if BarPrompt::of(id).is_some() => (no_range || in_cells).then_some(NO_TEXT),
             c::CLEAR_FORMATTING | c::ZOOM_TO_SELECTION => no_range.then_some(NO_TEXT),
             c::COPY_FORMAT | c::PASTE_FORMAT => in_cells.then_some(NO_FORMAT_OF_CELLS),
@@ -109,11 +141,19 @@ impl ProseUiState {
         } else {
             Aside::None
         };
+        let block = if self.selected_picture().is_some() {
+            Block::Picture
+        } else if self.contents_focus().is_some() {
+            Block::Contents
+        } else {
+            Block::Plain
+        };
         Place {
             selected: TextSelected::from_bool(self.selection().is_some()),
             table: self.table_focus(),
             merged: Merged::from_bool(self.cell_scope().is_some_and(|s| s.region.is_some())),
             aside,
+            block,
             suggestion: CaretSuggestion::from_bool(self.suggestion_at_caret().is_some()),
             mode: self.edit_mode,
         }

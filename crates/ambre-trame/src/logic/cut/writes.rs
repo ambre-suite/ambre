@@ -10,8 +10,7 @@ pub(in crate::logic) enum Step {
     Put,
     /// A key that goes.
     Clear,
-    /// A value of the block. It takes a free key only: a data rule wider than
-    /// the block stays on a key both open on, since it rules more cells.
+    /// A value of the block. It takes a free key only.
     Land,
 }
 
@@ -23,6 +22,11 @@ impl Writes {
     #[inline(never)]
     pub(in crate::logic) fn add(&mut self, step: Step, map: &LoroMap, key: &str, value: LoroValue) {
         self.0.push((step, map.clone(), key.to_owned(), value));
+    }
+
+    /// How many entries they change.
+    pub(in crate::logic) fn count<K: ambre_core::NarrowCount>(&self) -> ambre_core::Count<K> {
+        ambre_core::Count::of(self.0.len())
     }
 
     /// Take the writes of `other` too.

@@ -58,6 +58,7 @@ carries a presenter's position (`features/ambre-spec-toile-presence.md section 3
 | `TOILE-UI-491` | `OBS` | The context panel of a selected frame MUST show its speaker notes, and an edit there MUST splice them. | this spec section 4 | `ambre_toile::ui::panel::tests::a_lone_frame_shows_its_notes_first`; `ambre_toile::ui::view::driver::view_tests::a_lone_selection_watches_its_notes`; `ambre_toile::logic::convergence_tests::a_watched_frame_answers_its_notes_and_a_peers_write` -- the notes asked on the selection, answered for a frame alone, and told again on a peer's write; `ambre_toile::tests::chrome_ui::the_notes_of_a_selected_frame_show_and_splice` -- wasm tier, the notes shown and the one splice an input sends | none | verified |
 | `TOILE-UI-492` | `OBS` | A frame of the deck MUST carry its slide number on the board. | this spec section 4 | `ambre_toile::logic::state::presentation::frame_tests::each_frame_of_the_show_carries_its_slide_number` -- the number in reading order, then in the written order, and none off the deck; `ambre_toile::ui::render::tests::a_frame_of_the_show_paints_its_slide_number_before_its_title` -- the accent disc, and the title moved right of it | none | verified |
 | `TOILE-UI-489` | `OBS` | The notes of the presenter view MUST show at the size their two buttons set. | this spec section 4 | `ambre_toile::ui::presenter::tests::the_notes_size_steps_inside_its_bounds`; `ambre_toile::tests::chrome_effects::the_presenter_view_shows_the_slide_the_next_and_the_notes` -- the step inside its bounds, and the size the notes take | none | verified |
+| `TOILE-FEAT-124` | `CONC` | Two peers that add a slide after the same one at once MUST both keep their slide, in one order on every peer. | this spec section 3; `TOILE-029` | `ambre_toile::logic::state::slides::tests::two_peers_adding_a_slide_at_once_keep_both` | none | verified |
 
 ### 1.2 Order the deck
 
@@ -66,10 +67,19 @@ carries a presenter's position (`features/ambre-spec-toile-presence.md section 3
 | `TOILE-FEAT-077` | `POST` | Writing the deck MUST leave the order the caller named, each frame at its first place, as one undo item. | this spec section 3 | `ambre_toile::logic::convergence_tests::set_slide_order_produces_delta_and_is_undoable` -- the order and the undo item; `ambre_toile::logic::convergence_tests::slide_order_dedups_repeated_frames` -- each frame at its first place | none | verified |
 | `TOILE-FEAT-078` | `POST` | Writing the order already held MUST produce neither a commit nor a delta. | this spec section 3 | `ambre_toile::logic::convergence_tests::set_slide_order_unchanged_writes_nothing` | none | verified |
 | `TOILE-FEAT-079` | `POST` | Writing a shorter deck MUST clamp this viewer's active index to the new length. | this spec section 3 | `ambre_toile::logic::convergence_tests::shorter_deck_clamps_the_active_slide` | none | verified |
+| `TOILE-FEAT-125` | `POST` | In a written order, a duplicate MUST play right after its original, and pasted slides MUST play last. A board with no written order MUST get none. | this spec section 3 | `ambre_toile::logic::state::slides::tests::a_copied_slide_enters_the_written_order`; `ambre_toile::logic::state::slides::tests::a_copied_slide_writes_no_order_of_its_own` | none | verified |
 | `TOILE-FEAT-080` | `FRAME` | Writing the deck MUST NOT touch an element, a membership or a note. | this spec section 3 | structural -- `set_slide_order` clears and re-pushes the order list alone, and reaches no element map, no children list and no notes container | none | verified |
 | `TOILE-FEAT-026` | `POST` | A user MUST be able to add a frame to the deck, reorder it and remove it. | this spec section 4 | `ambre_toile::ui::deck::tests::adding_appends_and_a_frame_already_on_the_deck_writes_nothing`; `ambre_toile::ui::deck::tests::removing_drops_that_rank_alone`; `ambre_toile::ui::deck::tests::shifting_swaps_with_the_neighbour`; `ambre_toile::ui::deck::tests::shifting_past_either_end_writes_nothing`; `ambre_toile::tests::chrome_ui::deck_panel_edits_fire_intents` | none | verified |
 | `TOILE-UI-343` | `FRAME` | The deck panel MUST NOT hold an order of its own: every edit it shows MUST be one the board answered with. | this spec section 4 | structural -- the panel renders the `DeckView` signal alone and emits a `DeckIntent`, the view turns each intent into one `SetSlideOrder` over the order it last read back, and it writes the signal only from a `DeckData` event | none | verified |
 | `TOILE-UI-490` | `POST` | A drag of a slide row, or `Alt+Up` and `Alt+Down`, MUST move that slide as one undo item. | this spec section 4 | `ambre_toile::ui::deck::tests::a_drag_moves_one_slide_to_its_new_rank`; `ambre_toile::ui::deck::tests::alt_and_an_arrow_step_a_slide_row` -- the one order each gesture writes, and one order is one undo item (`TOILE-FEAT-077`); `ambre_toile::tests::chrome_ui::the_slides_section_lists_the_show_and_moves_a_slide` -- wasm tier, `Alt+Down` and a drag each leave as one intent | none | verified |
+| `TOILE-FEAT-120` | `POST` | The first slide added to a board with no frame MUST be a 16:9 frame centred on the view. | this spec section 3 | `ambre_toile::logic::state::slides::tests::the_first_slide_is_centred_on_the_view` | none | verified |
+| `TOILE-FEAT-121` | `POST` | An added slide MUST take the width of the current slide, and its height or that of the shape the user picks. | this spec section 3 | `ambre_toile::message::slide::tests::a_shape_keeps_the_width_of_the_current_slide`; `ambre_toile::logic::state::slides::tests::a_slide_copies_the_current_one_and_covers_nothing` | none | verified |
+| `TOILE-FEAT-122` | `POST` | An added slide MUST lie to the right of the current one, its top aligned, in the first room where it covers nothing. | this spec section 3 | `ambre_toile::message::slide::tests::a_slide_stops_in_the_first_room_that_holds_it`; `ambre_toile::logic::state::slides::tests::a_slide_copies_the_current_one_and_covers_nothing` | none | verified |
+| `TOILE-FEAT-123` | `POST` | An added slide MUST play right after the current one, and one undo MUST take back the slide and its place in the order. | this spec section 3 | `ambre_toile::logic::state::slides::tests::a_slide_plays_right_after_the_current_one` -- with a written order and with none | none | verified |
+| `TOILE-FEAT-127` | `POST` | A drawn frame MUST play last in a written order. On a board with no written order, it MUST write none. | this spec section 3, ruled by the owner on 2026-12-26; `TOILE-375` | `ambre_toile::logic::state::slides::tests::a_drawn_frame_joins_the_end_of_a_written_order` -- a frame drawn above the others still plays last, and one undo takes it out | none | verified |
+| `TOILE-UI-551` | `POST` | New slide, from Insert, the command palette or `Ctrl+M`, MUST add a slide after the current one, select it, and centre the view on it at the zoom it has. | this spec section 4, ruled by the owner on 2026-12-26; `TOILE-FEAT-123`; `CHROME-173` | `ambre_toile::ui::view::driver::view_tests::slides::new_slide_follows_the_selected_one`; `ambre_toile::tests::chrome_keys::ctrl_and_m_add_a_slide_and_the_command_key_does_not` -- wasm tier, the key event to the entry; `ambre_belt::toile::tests::slides::a_frame_is_drawn_and_a_slide_is_added_from_the_keys` -- browser tier, `Ctrl+M` and the entry of Insert | none | verified |
+| `TOILE-UI-552` | `POST` | The Slides section MUST offer a new slide of the current size, and by its arrow one at 16:9, 4:3 or A4. | this spec section 4, ruled by the owner on 2026-12-26; `TOILE-FEAT-121` | `ambre_toile::tests::chrome_ui::the_slides_section_adds_a_slide_of_each_shape` -- wasm tier, one press per shape; `ambre_belt::toile::tests::slides::a_frame_is_drawn_and_a_slide_is_added_from_the_keys` -- browser tier, 4:3 from the arrow | none | verified |
+| `TOILE-UI-553` | `FAIL` | New slide MUST add nothing during a show. | this spec section 4; `TOILE-UI-083` | `ambre_toile::ui::view::driver::view_tests::slides::a_show_adds_no_slide` | none | verified |
 
 ### 1.3 Move to a slide
 
@@ -159,7 +169,7 @@ carries a presenter's position (`features/ambre-spec-toile-presence.md section 3
 * **Boundary.** one outbound flow, and only while the presenter broadcasts: the slide index rides a
   presence sample, which `ZK-005` seals with the `DocumentKey`. The deck and the notes are
   document data like any other, sealed by `ZK-001`.
-* **Verification.** 88 `verified`, 3 `unimplemented`. What holds is the machinery, the best-covered
+* **Verification.** 98 `verified`, 3 `unimplemented`. What holds is the machinery, the best-covered
   subject of the application: convergence, playback, follow, the solver endpoints, the camera and
   both panels. The presenter relay and the board locked while it presents hold too. What is loose is
   the show as the audience and the presenter see it: the rows that the slide show Story lands.
@@ -177,6 +187,7 @@ carries a presenter's position (`features/ambre-spec-toile-presence.md section 3
 | broadcasts slide 4 | follows, on a deck of two | the order, unchanged | Bob on the last slide, never past the end (`TOILE-FEAT-002`) | `logic::convergence_tests::adopted_slide_is_clamped_to_deck` |
 | follows Alice, then steps herself | broadcasts | the order, unchanged | Alice takes control and stops following (`TOILE-FEAT-003`) | `logic::convergence_tests::manual_nav_breaks_follow` |
 | types a note on the front slide | types on the same note | both sentences, interleaved | one text, no sentence lost (`TOILE-FEAT-008`) | `logic::convergence_tests::concurrent_notes_edits_converge` |
+| adds a slide after slide 1 | adds a slide after slide 1 at once | both slides, in one order | both new slides between slides 1 and 2 (`TOILE-FEAT-124`) | `logic::state::slides::tests::two_peers_adding_a_slide_at_once_keep_both` |
 | deletes a frame the deck names | presents | the order, without that frame | one slide fewer, and one undo brings the frame and its slide back together (`TOILE-FEAT-027`) | `logic::convergence_tests::deleting_a_frame_drops_its_slide` |
 | appends to a note her panel shows | prefixed the note a moment before | both edits, each where it was typed | Alice's keystroke at the end, and her panel told the merged note (`TOILE-FEAT-088`) | `logic::convergence_tests::a_splice_measured_against_a_moved_note_lands_where_it_was_typed` |
 
@@ -227,6 +238,18 @@ pub struct SnapElement {
     pub fill:     Option<Rgba>,
 }
 ```
+
+**Adding a slide.** `AddSlide { near, at, format }` creates an empty frame after the current slide:
+the frame that holds `near`, else the last slide of the show. It lies 80 units to the right, or
+further past each box it would cover. No size of the deck is stored.
+
+The slide enters a written order right after the current one, or at its end when that order leaves
+the current one out. A board with no written order gets one only when the reading order would play
+the slide elsewhere. A frame the user draws has no current slide, so it plays last
+(`TOILE-FEAT-127`).
+
+**Copying a slide.** A copy left out of a written order would never play, in silence
+(`TOILE-FEAT-125`). A cut slide pasted back plays last.
 
 **The deck a show plays.** The written order, when it names a frame. Otherwise every frame of the
 board, in reading order: top to bottom by the top edge of the frame, then left to right. That order is
@@ -292,6 +315,9 @@ The owner ruled its five open questions on 2026-12-22.
 | `Shift+F5` | starts the show on the selected frame (`TOILE-UI-468`) |
 | `Alt+F5`, or `S` during the show | opens the presenter view (`TOILE-UI-487`) |
 | the Slides section of the context panel | lists the deck with thumbnails (`TOILE-UI-342`); a drag or `Alt+Up` and `Alt+Down` moves a slide (`TOILE-UI-490`) |
+| New slide in the menu of Insert, its palette row, or `Ctrl+M` | adds a slide like the current one, right after it (`TOILE-UI-551`) |
+| New slide in the Slides section, and its arrow | the same, or one at 16:9, 4:3 or A4 (`TOILE-UI-552`) |
+| the frame tool | draws a slide on the board (`features/ambre-spec-toile-tools.md`, `TOILE-UI-549`) |
 | a row's remove button, a frame's add button | drops or appends a slide, and leaves the frame on the board (`TOILE-FEAT-026`) |
 | typing in the notes of a selected frame | splices that frame's notes (`TOILE-UI-491`, `TOILE-UI-088`) |
 | `Right`, `Down`, `Space`, `PageDown`, `Enter` or `N` | the next slide (`TOILE-UI-475`) |
@@ -310,6 +336,10 @@ The owner ruled its five open questions on 2026-12-22.
 **Where the start sits.** Start presentation follows Print in the Ambre menu. A show is an output
 of the board, as a print is. `F5` follows PowerPoint and Impress (`TOILE-UI-436`). Present in the
 header is a reach of that command, as Share is a reach of its own (`ambre-spec-shell.md` section 2).
+
+**The key of New slide.** `Ctrl+M` follows PowerPoint. The command key and M minimise the window of a
+Mac, so they add nothing there (`UI-THREAD-093`). Firefox mutes the tab on a `Ctrl+M` the page leaves
+it, so the board takes the key from a text field too.
 
 **The show is the slide and nothing else.** The show takes the whole screen. It draws the active frame,
 fitted, inside a neutral letterbox, and clips the board to that frame as the PDF export clips a page
@@ -417,5 +447,7 @@ and the presence cursors. The link badges stay, because following a link is navi
 
 * **Two of the deck's three configuration fields are read by nobody.** The transition length rides
   the slide event now (`TOILE-FEAT-028`); neither autoplay nor loop has any code at all.
+* **Two slides added at once lie on the same place.** Both stay, and one covers the other until
+  somebody moves it (`TOILE-FEAT-124`).
 * **A keystroke with no frame is dropped in silence** (`TOILE-FEAT-091`). On a board with no frame,
   the show is refused (`TOILE-FEAT-118`), so no notes editor opens there.

@@ -98,10 +98,8 @@ pub(super) fn toile_signals(
         board: RwSignal::new(Default::default()),
         sel_stats: RwSignal::new(None),
         style_model: RwSignal::new(None),
-        restyle: RwSignal::new(None),
-        place: RwSignal::new(None),
+        panel_edits: RwSignal::new(Vec::new()),
         float_bar: RwSignal::new(None),
-        quick_style: RwSignal::new(None),
         comments: toile::CommentSignals {
             panel: RwSignal::new(ambre_toile::ui::PanelState::Closed),
             list: RwSignal::new(Vec::new()),

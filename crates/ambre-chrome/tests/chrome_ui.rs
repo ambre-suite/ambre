@@ -563,6 +563,40 @@ async fn a_burst_runs_once_with_its_last_value() {
     assert_eq!(*runs.borrow(), vec![4], "one run, with the last value");
 }
 
+/// `CHROME-689`: a press anywhere runs the held call before the element under
+/// it hears the press. The timer then runs nothing more.
+#[wasm_bindgen_test]
+async fn a_press_runs_the_held_call_first() {
+    let owner = Owner::new();
+    owner.set();
+    let order = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let debouncer = ambre_chrome::Debouncer::new();
+    for value in ["old", "last"] {
+        let order = order.clone();
+        debouncer.call(std::time::Duration::from_millis(30), move || {
+            order.borrow_mut().push(value);
+        });
+    }
+    let document = web_sys::window().unwrap().document().unwrap();
+    let canvas = document.create_element("div").unwrap();
+    document.body().unwrap().append_child(&canvas).unwrap();
+    let heard = order.clone();
+    let hear = leptos::wasm_bindgen::prelude::Closure::<dyn FnMut()>::new(move || {
+        heard.borrow_mut().push("press")
+    });
+    canvas
+        .add_event_listener_with_callback("pointerdown", hear.as_ref().unchecked_ref())
+        .unwrap();
+    let init = web_sys::PointerEventInit::new();
+    init.set_bubbles(true);
+    let press = web_sys::PointerEvent::new_with_event_init_dict("pointerdown", &init).unwrap();
+    canvas.dispatch_event(&press).unwrap();
+    assert_eq!(*order.borrow(), ["last", "press"]);
+    sleep(100).await;
+    assert_eq!(order.borrow().len(), 2, "the call runs once");
+    canvas.remove();
+}
+
 // -- Shared text-format controls (format.rs) ---------------------------------
 
 /// A click leaves as a report and the pressed state does not move until its

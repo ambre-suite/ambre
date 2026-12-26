@@ -504,14 +504,19 @@ async fn a_selection_raises_the_quick_sheet_and_show_all_opens_the_panel() {
         lead: None,
     }));
     let model = RwSignal::new(Some(ambre_toile::ui::style::StyleModel {
+        wire: None,
         base: ambre_toile::message::ElementStyle::default(),
         mixed: ambre_toile::ui::style::MixedFlags::default(),
-        kind: ambre_toile::ui::style::Styled::Elements,
+        on: ambre_toile::ui::style::Styled::Elements(Vec::new()),
         placement: None,
         lone: None,
         kinds: Vec::new(),
         drawn_size: None,
         text: None,
+        marks: Default::default(),
+        layout: None,
+        combines: Default::default(),
+        locks: Default::default(),
     }));
     let toile_entries = ambre_toile::chrome::quick_entries(bar, model);
     let cases = [
@@ -703,7 +708,7 @@ async fn a_phone_shows_no_floating_context_bar() {
                     bar=bar
                     model=model
                     on_command=on_command
-                    on_style=Callback::new(|_| {})
+                    edits=RwSignal::new(Vec::new())
                     cover=cover
                 />
             }
@@ -804,6 +809,7 @@ async fn a_phone_lays_the_context_bar_on_the_bottom_edge() {
         values: None,
         held: ambre_prose::ui::panel::TextSelected::Held,
         picture: None,
+        contents: None,
         copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     });
     let cover = RwSignal::new(ambre_client_core::cover::Cover::default());

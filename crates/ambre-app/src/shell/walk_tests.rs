@@ -372,6 +372,8 @@ pub(super) struct Visit {
     pub(super) reads: bool,
     /// The walk presses the controls no selection changes too.
     pub(super) common: bool,
+    /// The first words of the panel, when they name what is selected.
+    pub(super) head: Option<&'static str>,
 }
 
 /// What a walk found and what it cost.
@@ -396,6 +398,13 @@ pub(super) async fn walk<P: Walked>(
     let mut page = Box::pin(open()).await;
     calm(&mut page).await;
     report.opened = 1;
+    if let Some(head) = visit.head {
+        let shown = super::page::texts(".ambre-ctx-head").join(" ");
+        assert!(
+            shown.starts_with(head),
+            "the panel reads {shown:?}, not {head:?}"
+        );
+    }
     let start = shot();
     let caret = page.canvas();
     let mut seen: HashSet<Name> = HashSet::new();
@@ -469,7 +478,7 @@ pub(super) async fn walk<P: Walked>(
 }
 
 /// Let the page do all that it has put off.
-async fn calm<P: Walked>(page: &mut P) {
+pub(super) async fn calm<P: Walked>(page: &mut P) {
     for _ in 0..3 {
         page.settle().await;
         run("window.ambreWalk.skip();");

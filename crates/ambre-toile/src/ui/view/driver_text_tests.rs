@@ -39,6 +39,7 @@ fn select(rig: &mut Rig, element: DisplayElement) {
         elements: vec![element],
         framed: Vec::new(),
         missing: Vec::new(),
+        own: Default::default(),
     });
 }
 
@@ -302,8 +303,8 @@ fn model(rig: &Rig) -> crate::ui::style::StyleModel {
 
 /// Press a text control of the panel or of the bar.
 fn press(rig: &mut Rig, edit: TextEdit) {
-    rig.view
-        .apply_quick_style(crate::ui::floatbar::StyleEdit::Text(edit));
+    let edit = model(rig).text_look(edit);
+    rig.view.apply_panel_edit(edit);
 }
 
 /// `TOILE-UI-513`: with a text under edit the panel shows its text section
@@ -400,6 +401,13 @@ fn the_place_of_a_text_under_edit_is_one_command() {
 fn a_control_dresses_each_whole_text_selected() {
     let mut rig = Rig::with_stickies(&[("a", A)]);
     rig.view.selection = vec![eid("a"), eid("b")];
+    rig.answer(ToileEvent::SelectionData {
+        elements: vec![sticky("a", A), sticky("b", B)],
+        framed: Vec::new(),
+        missing: Vec::new(),
+        own: Default::default(),
+    });
+    rig.sent();
     press(&mut rig, TextEdit::Weight(Weight::Bold));
     let sent = rig.sent();
     assert!(
@@ -408,8 +416,21 @@ fn a_control_dresses_each_whole_text_selected() {
         "{sent:?}"
     );
     rig.view.selection.clear();
-    press(&mut rig, TextEdit::Weight(Weight::Bold));
-    assert!(rig.sent().is_empty(), "nothing selected, nothing sent");
+    assert!(rig.view.panel_model().is_none(), "nothing to write to");
+}
+
+/// `TOILE-UI-540`: a look made on the letters under edit reaches them alone.
+/// Once the editor closed it reaches nothing, not the whole text.
+#[test]
+fn a_look_of_letters_ends_with_their_editor() {
+    let mut rig = Rig::with_stickies(&[("a", A)]);
+    let bold = TextEdit::Weight(Weight::Bold);
+    let held = crate::ui::style::Styled::Letters(eid("a"));
+    let edit = crate::ui::panel::PanelEdit::Text(held, bold);
+    rig.view.selection = vec![eid("a")];
+    rig.sent();
+    rig.view.apply_panel_edit(edit);
+    assert!(rig.sent().is_empty(), "no letters are under edit");
 }
 
 /// `TOILE-UI-516`: the bar stays over the text under edit, at the top of its

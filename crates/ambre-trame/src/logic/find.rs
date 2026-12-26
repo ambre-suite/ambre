@@ -338,6 +338,10 @@ impl TrameState {
                     refusals.push(WriteRefusal::Invalid { at, message });
                     continue;
                 }
+                Verdict::Closed(by) => {
+                    refusals.push(WriteRefusal::Protected { at, by });
+                    continue;
+                }
                 Verdict::Warn(notice) => hold_notice(&mut warning, at, notice),
                 Verdict::Pass => {}
             }

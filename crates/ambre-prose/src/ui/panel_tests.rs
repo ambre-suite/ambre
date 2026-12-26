@@ -1,4 +1,5 @@
 use super::*;
+use crate::logic::document::PageFormat;
 
 /// The subtitle counts the words of a text selection (`CHROME-241`).
 #[test]
@@ -223,6 +224,35 @@ fn the_bar_list_names_the_style_of_the_selection() {
     assert_eq!(bar_kind(Mixed), None);
 }
 
+/// `PROSE-UI-683`: a code block names itself in the style lists. A selection
+/// that also holds a paragraph reads Mixed, and a paragraph its style.
+#[test]
+fn the_style_lists_name_a_code_block_code() {
+    use crate::message::{BlockInit, DocChar, ProseCommand, ProseEvent, SelectionValues};
+    use ambre_core::index::Pos;
+    let mut state = crate::logic::ProseState::with_peer(ambre_core::PeerId::new(1))
+        .expect("a document is built");
+    let code = crate::ui::tests::append(&mut state, BlockInit::CodeBlock { lang: None }, "a = 1");
+    let text = crate::ui::tests::append(&mut state, BlockInit::Paragraph, "After");
+    let mut read = |from, to| -> SelectionValues {
+        state
+            .handle_command(ProseCommand::ReadMarks {
+                anchor: (from, Pos::<DocChar>::ZERO),
+                focus: (to, Pos::<DocChar>::from_usize(3)),
+            })
+            .display
+            .into_iter()
+            .find_map(|event| match event {
+                ProseEvent::SelectionMarks { marks, .. } => Some(marks.values),
+                _ => None,
+            })
+            .expect("the selection is read")
+    };
+    assert_eq!(style_words(&read(code, code)).en, "Code");
+    assert_eq!(style_words(&read(code, text)).en, "Mixed");
+    assert_eq!(style_words(&read(text, text)).en, "Body");
+}
+
 #[test]
 fn a_paper_keeps_the_orientation_and_a_turn_swaps_the_dimensions() {
     let a4 = PageFormat::default();
@@ -275,8 +305,8 @@ fn the_page_menu_opens_on_the_clipboard_then_reaches_the_panel() {
     }
 }
 
-/// Cut, copy and paste live in the context menu (`CHROME-178`). Every
-/// formatting command of the page reaches the text section
+/// Cut, copy and paste live in the context menu (`CHROME-178`), as the
+/// entries of a block menu do. Every other formatting command of the page reaches the text section
 /// (`CHROME-166`). The format bar shows the declared list (`CHROME-150`).
 #[test]
 fn the_clipboard_homes_in_the_menu_and_the_panel_holds_every_formatting_command() {
@@ -287,7 +317,7 @@ fn the_clipboard_homes_in_the_menu_and_the_panel_holds_every_formatting_command(
     }
     for command in commands::COMMANDS
         .iter()
-        .filter(|c| c.category.as_str() == "format")
+        .filter(|c| c.category.as_str() == "format" && c.home != Home::ContextMenu)
     {
         assert!(
             TEXT_COMMANDS.contains(&command.id)

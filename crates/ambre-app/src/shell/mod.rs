@@ -62,6 +62,14 @@ mod phone_sheets;
 #[cfg(test)]
 #[path = "prose_band_tests.rs"]
 mod prose_band;
+/// The browser-tier tests of the language of a code block.
+#[cfg(test)]
+#[path = "prose_code_tests.rs"]
+mod prose_code;
+/// The browser-tier tests of the table of contents of a text document.
+#[cfg(test)]
+#[path = "prose_contents_tests.rs"]
+mod prose_contents;
 /// The browser-tier tests of each entry of a text document, from its press.
 #[cfg(test)]
 #[path = "prose_entries_tests.rs"]
@@ -92,10 +100,18 @@ mod prose_page;
 #[cfg(test)]
 #[path = "prose_phone_tests.rs"]
 mod prose_phone;
+/// The browser-tier tests of the selected picture of a text document.
+#[cfg(test)]
+#[path = "prose_picture_tests.rs"]
+mod prose_picture;
 /// The browser-tier tests of the review of a text document.
 #[cfg(test)]
 #[path = "prose_review_tests.rs"]
 mod prose_review;
+/// The browser-tier tests of the spaces and the column widths of a document.
+#[cfg(test)]
+#[path = "prose_space_tests.rs"]
+mod prose_space;
 /// The figures of a Prose document in the status band.
 pub(crate) mod prose_status;
 /// The walk over every control of a text document.

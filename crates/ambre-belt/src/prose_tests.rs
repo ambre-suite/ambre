@@ -1234,16 +1234,23 @@ async fn commands_typed_without_a_pause_all_land() {
 }
 
 /// How many glyphs the line under the heading of the page draws: the runs of
-/// columns that hold dark ink, between the margins.
+/// columns that hold dark ink. The dots that lead to the page number are too
+/// low to count as one.
 async fn glyphs_under_the_heading(page: &Page) -> usize {
     let shot = page.canvas_shot().await;
-    let inked = |x: u32| {
-        (155..215).any(|y| {
-            let pixel = shot.get_pixel(x, y);
-            pixel.0.iter().all(|channel| *channel < 0x80)
-        })
+    let ink = |x: u32| {
+        (155..215)
+            .filter(|y| {
+                let pixel = shot.get_pixel(x, *y);
+                pixel.0.iter().all(|channel| *channel < 0x80)
+            })
+            .count()
     };
-    (150..600).filter(|x| inked(*x) && !inked(x - 1)).count()
+    let columns: Vec<usize> = (150..shot.width() - 30).map(ink).collect();
+    columns
+        .split(|height| *height == 0)
+        .filter(|run| run.iter().any(|height| *height > 2))
+        .count()
 }
 
 /// Waits until the line under the heading draws `count` glyphs.
