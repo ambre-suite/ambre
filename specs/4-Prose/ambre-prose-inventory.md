@@ -16,7 +16,7 @@
 | Feature | Scope | State | Rows | Loose |
 | :--- | :--- | :--- | ---: | ---: |
 | `prose-clipboard` | Copy, cut and paste. | implemented | 58 |  |
-| `prose-comments` | A discussion attached to a passage of the text. | implemented | 52 |  |
+| `prose-comments` | A discussion attached to a passage of the text. | implemented | 53 |  |
 | `prose-drop-caps` | A drop cap draws the first letter of a paragraph across its first lines, as a book opens a chapter. | implemented | 26 |  |
 | `prose-engine` | An author types a word and every collaborator reads it. | implemented | 53 |  |
 | `prose-find-replace` | Searching the document, walking the matches, and replacing one or all of them. | implemented | 24 |  |
@@ -50,4 +50,4 @@
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**34 features: 26 implemented, 7 partial, 1 design-only. 1553 contract rows, 0 loose.**
+**34 features: 26 implemented, 7 partial, 1 design-only. 1554 contract rows, 0 loose.**

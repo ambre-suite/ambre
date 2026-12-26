@@ -1575,6 +1575,7 @@ fn thread(block: BlockId, start: u32, end: u32) -> crate::message::CommentThread
         anchor_end: Pos::<DocChar>::new(end),
         orphaned: crate::message::AnchorState::Anchored,
         resolved: ambre_core::ThreadState::Open,
+        resolver: None,
         replies: Vec::new(),
     }
 }

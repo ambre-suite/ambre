@@ -5546,6 +5546,14 @@ msgstr "Résoudre"
 msgid "Resolved"
 msgstr "Résolus"
 
+#: crates/ambre-prose/src/chrome/review.rs
+msgid "Resolved by you"
+msgstr "Résolu par vous"
+
+#: crates/ambre-prose/src/chrome/review.rs
+msgid "Resolved by {name}"
+msgstr "Résolu par {name}"
+
 #: crates/ambre-app/src/home/trash.rs
 msgid "Restore"
 msgstr "Restaurer"

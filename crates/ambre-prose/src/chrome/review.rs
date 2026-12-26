@@ -16,7 +16,7 @@ use leptos::prelude::*;
 
 use super::ProseSignals;
 use super::notes::{copy_text, text_button};
-use crate::message::{CommentReply, ReplyOwner};
+use crate::message::{CommentReply, ReplyOwner, Resolver};
 use crate::ui::commands::SHOW_REVIEW;
 use crate::ui::review;
 use crate::ui::review::{CardAct, Erase, ReviewMsg, ReviewShown, ThreadList};
@@ -258,6 +258,16 @@ fn thread_card(id: Id<Comment>, signals: ProseSignals) -> AnyView {
                 <p class="ambre-review-line">{ambre_commands::tr!("The commented text was deleted")}</p>
             })}
             {messages}
+            {move || thread.with(|thread| {
+                let resolver = thread.as_ref()?.resolver.as_ref()?;
+                let line = match resolver {
+                    Resolver::Me => ambre_commands::tr!("Resolved by you").to_owned(),
+                    Resolver::Another(name) => {
+                        ambre_commands::trf!("Resolved by {name}", name = name.as_str())
+                    }
+                };
+                Some(view! { <p class="ambre-review-line">{line}</p> })
+            })}
             {move || (act.get() == Some(CardAct::Ask(Erase::Thread))).then(|| {
                 ask(ambre_commands::tr!("Delete this thread? It does not come back."), signals)
             })}
