@@ -1220,6 +1220,59 @@ fn the_range_bar_shows_over_a_range_alone() {
     assert_eq!(rig.view.range_bar_anchor(), None, "a drag hides the bar");
 }
 
+/// `TRAME-UI-292`, `TRAME-UI-293`: a block merged, left, then pressed is one
+/// cell to the selection. The range bar shows over the whole block, and the
+/// menu learns it is merged. A plain cell shows neither.
+#[test]
+fn a_merged_block_pressed_alone_shows_the_range_bar() {
+    use crate::message::Merge;
+    let mut wired = Wired::filled();
+    let zoom = ambre_core::Scale::<ambre_core::Doc, ambre_core::View>::positive(1.0);
+    let _ = wired.rig.view.set_zoom(zoom);
+    wired.pump();
+    wired.rig.select_range((4, 1), (5, 2));
+    wired.pump();
+    assert!(wired.send(TrameCommand::MergeSelection));
+    for (row, bar, merged) in [
+        (7, false, Merge::Single),
+        (4, true, Merge::Merged),
+        (7, false, Merge::Single),
+    ] {
+        let (x, y) = wired.rig.cell_mid(row, 1);
+        wired.rig.click(x, y);
+        wired.pump();
+        let at = wired.rig.view.range_bar_anchor();
+        assert_eq!(at.is_some(), bar, "row {row}");
+        assert_eq!(wired.rig.view.active_merge(), merged, "row {row}");
+        if let Some(at) = at {
+            let of = |col| {
+                let cell = CellPos::new(Pos::new(4), Pos::new(col));
+                wired.rig.view.state.cell_pixel_rect(cell).expect("in view")
+            };
+            let middle = f64::midpoint(of(1).x0, of(2).x1);
+            assert!((f64::from(at.at.x.get()) - middle).abs() < 0.5);
+        }
+    }
+}
+
+/// `CHROME-457`, `CHROME-458`: a key on the grid is a command while no editor
+/// is open, so `Alt+S` sorts. It is typed text from the first letter of an
+/// edit to its end.
+#[test]
+fn a_key_is_typed_text_while_an_editor_is_open_alone() {
+    use ambre_canvas::Typing;
+    let mut rig = Rig::new();
+    rig.frame();
+    assert_eq!(rig.view.text_input.typing(), Typing::Commands);
+    rig.type_text("x");
+    assert_eq!(rig.view.text_input.typing(), Typing::Text, "with no frame");
+    rig.frame();
+    assert_eq!(rig.view.text_input.typing(), Typing::Text);
+    rig.key(Key::Escape);
+    rig.frame();
+    assert_eq!(rig.view.text_input.typing(), Typing::Commands);
+}
+
 /// `TRAME-UI-155` and `TRAME-UI-092`: the focus alone opens nothing. A text
 /// typed in the bar opens a session, and the focus stays in the bar.
 #[test]

@@ -340,13 +340,14 @@ fn the_sheet_menu_opens_on_the_clipboard_then_reaches_the_panel() {
     ];
     for (scope, shown, menu_only) in cases {
         for filter in [SheetFilter::Unfiltered, SheetFilter::Filtered] {
-            let menu: Vec<Reach> = context_layout(scope, filter, MenuLink::None)
-                .into_iter()
-                .filter_map(|row| match row {
-                    MenuRow::Command(id) => Some(Reach::Command(id)),
-                    MenuRow::Separator => None,
-                })
-                .collect();
+            let menu: Vec<Reach> =
+                context_layout(scope, filter, MenuLink::None, crate::message::Merge::Single)
+                    .into_iter()
+                    .filter_map(|row| match row {
+                        MenuRow::Command(id) => Some(Reach::Command(id)),
+                        MenuRow::Separator => None,
+                    })
+                    .collect();
             assert_eq!(
                 ambre_commands::menu_defects(&menu, cmd::COMMANDS, PROPERTIES),
                 vec![],
@@ -369,7 +370,12 @@ fn the_sheet_menu_opens_on_the_clipboard_then_reaches_the_panel() {
     // The panel of a lone cell has no control for the range sorts, nor the
     // panel of a range for the sheet sorts. The palette lists every
     // command the table declares, so it reaches them.
-    let cell_menu = context_layout(CtxScope::Cell, SheetFilter::Unfiltered, MenuLink::None);
+    let cell_menu = context_layout(
+        CtxScope::Cell,
+        SheetFilter::Unfiltered,
+        MenuLink::None,
+        crate::message::Merge::Single,
+    );
     for id in LONE_CELL_MENU_ONLY {
         assert!(
             cell_menu.contains(&MenuRow::Command(id)),
@@ -381,7 +387,12 @@ fn the_sheet_menu_opens_on_the_clipboard_then_reaches_the_panel() {
         );
         assert!(ambre_commands::find(cmd::COMMANDS, id).is_some(), "{id:?}");
     }
-    let column_menu = context_layout(CtxScope::Column, SheetFilter::Unfiltered, MenuLink::None);
+    let column_menu = context_layout(
+        CtxScope::Column,
+        SheetFilter::Unfiltered,
+        MenuLink::None,
+        crate::message::Merge::Single,
+    );
     for id in HEADER_MENU_ONLY {
         assert!(
             column_menu.contains(&MenuRow::Command(id)),

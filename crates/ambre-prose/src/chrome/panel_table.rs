@@ -195,6 +195,7 @@ pub(super) fn cell_section(signals: ProseSignals) -> AnyView {
                 options=options
                 icon_of=super::icon_of
                 availability=Signal::stored(Availability::Enabled)
+                arrow=Signal::stored(Availability::Enabled)
                 on_edit=on_edit
             />
         }

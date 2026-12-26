@@ -125,6 +125,7 @@ impl TrameView {
             return false;
         }
         self.editor = Some(CellEditor::new(at, session, seed));
+        self.sync_pipe_typing();
         self.seed = seen.map(|seen| EditSeed {
             session,
             seen,
@@ -213,6 +214,15 @@ impl TrameView {
             self.announce_lost_edit();
         }
         None
+    }
+
+    /// Tell the keyboard pipe whether a key on it is typed text. It is while an
+    /// editor is open. Otherwise `Alt+S` is the sort (`CHROME-457`).
+    pub(super) fn sync_pipe_typing(&self) {
+        let typing = ambre_canvas::Typing::text_if(self.editor.is_some());
+        if typing != self.text_input.typing() {
+            self.text_input.set_typing(typing);
+        }
     }
 
     /// Say that the text of the editor has no cell.

@@ -364,6 +364,15 @@ pub fn filter_command(filter: SheetFilter) -> StaticKey<Commands> {
     }
 }
 
+/// The merge entry of the range bar and of the cell menu: unmerge in place of
+/// merge while the active cell is merged (`TRAME-UI-293`).
+pub fn merge_command(merged: crate::message::Merge) -> StaticKey<Commands> {
+    match merged {
+        crate::message::Merge::Single => MERGE,
+        crate::message::Merge::Merged => UNMERGE,
+    }
+}
+
 /// The right-click context-menu layout Trame contributes, grouped and
 /// separated (`trame-context-menu`). `scope` selects it. The cell menu carries
 /// clipboard + full structural + sort/filter + merge + comment. The column- or
@@ -372,8 +381,14 @@ pub fn filter_command(filter: SheetFilter) -> StaticKey<Commands> {
 /// `filter` drives the dynamic [`filter_command`] (Filter by column XOR
 /// Remove filter).
 ///
-/// `link` adds the link entries of a cell that has one.
-pub fn context_layout(scope: CtxScope, filter: SheetFilter, link: MenuLink) -> Vec<MenuRow> {
+/// `link` adds the link entries of a cell that has one. `merged` offers to
+/// split the merged cell in place of the merge (`TRAME-UI-293`).
+pub fn context_layout(
+    scope: CtxScope,
+    filter: SheetFilter,
+    link: MenuLink,
+    merged: crate::message::Merge,
+) -> Vec<MenuRow> {
     /// Append one group of commands to a layout under construction.
     fn group(rows: &mut Vec<MenuRow>, ids: &[StaticKey<Commands>]) {
         rows.extend(ids.iter().map(|&id| MenuRow::Command(id)));
@@ -399,7 +414,7 @@ pub fn context_layout(scope: CtxScope, filter: SheetFilter, link: MenuLink) -> V
             group(&mut rows, CELL_STRUCTURAL_GROUP);
             rows.push(MenuRow::Separator);
             group(&mut rows, CELL_SORT_GROUP);
-            group(&mut rows, &[filter_command(filter), MERGE]);
+            group(&mut rows, &[filter_command(filter), merge_command(merged)]);
             // The data tools, after the merge, as the mockup draws them.
             rows.push(MenuRow::Separator);
             group(&mut rows, DATA_GROUP);

@@ -1043,6 +1043,7 @@ ambre-commands | src/keymap.rs | crate::keymap | Keymap::is_empty() | ret | bool
 ambre-convert | src/engine/prose/body_read.rs | crate::engine::prose::body_read | ink(raw) | param | &str	generic	the CSS colour the parser reads
 ambre-convert | src/engine/prose/body_read.rs | crate::engine::prose::body_read | push_letters(text) | param | &mut String	free-text	label, message or user text
 ambre-convert | src/engine/prose/body_read.rs | crate::engine::prose::body_read | run(letters) | param | &str	free-text	label, message or user text
+ambre-convert | src/engine/prose/body_read.rs | crate::engine::prose::body_read | plain(letters) | param | &str	free-text	letters of a pasted page, kept as written
 ambre-convert | src/request.rs | crate::request | Conversion::ReadHtmlBody.html | field | String	free-text	the pasted HTML the markup module reads
 ambre-core | src/activity.rs | crate::activity | ActivityAnchor.0 | field | Vec<u8>	newtype-inner	ActivityKind/ActivityAnchor codec
 ambre-core | src/activity.rs | crate::activity | ActivityAnchor::as_bytes() | ret | &[u8]	newtype-inner	ActivityKind/ActivityAnchor codec
@@ -6023,6 +6024,17 @@ ambre-toile | src/logic/state/reactions.rs | crate::logic::state::reactions | ow
 ambre-toile | src/logic/state/reactions.rs | crate::logic::state::reactions | owned(key) | param | &str	foreign-api	a reactions map key as Loro hands it back
 ambre-toile | src/logic/state/sharp.rs | crate::logic::state::sharp | ToileState::owes_full_decode() | ret | bool	generic	predicate: whether a decode ticket belongs to a full picture
 ambre-toile | src/logic/state/sharp.rs | crate::logic::state::sharp | ToileState::owes_full_fetch() | ret | bool	generic	predicate: whether a download ticket belongs to a full picture
+ambre-toile | src/logic/state/file_jobs.rs | crate::logic::state::file_jobs | ToileFileJob::ForeignNote.text | field | String	free-text	the plain text another application copied, which lands when its page does not read
+ambre-toile | src/logic/state/file_jobs.rs | crate::logic::state::file_jobs | ToileFileJob::ForeignPicture.html | field | String	free-text	the markup another application copied, which the markup module alone reads
+ambre-toile | src/message/foreign.rs | crate::message::foreign | ForeignPaste::Page.html | field | String	free-text	the markup another application copied, which the markup module alone reads
+ambre-toile | src/message/foreign.rs | crate::message::foreign | ForeignPaste::Page.text | field | String	free-text	the plain text another application copied
+ambre-toile | src/logic/state/foreign_paste.rs | crate::logic::state::foreign_paste | ToileState::ask_foreign_page(html) | param | String	free-text	the markup another application copied, which the markup module alone reads
+ambre-toile | src/logic/state/foreign_paste.rs | crate::logic::state::foreign_paste | ToileState::ask_foreign_page(text) | param | String	free-text	the plain text another application copied
+ambre-toile | src/logic/state/foreign_paste.rs | crate::logic::state::foreign_paste | ToileState::land_foreign_note(text) | param | &str	free-text	the plain text another application copied
+ambre-toile | src/logic/state/foreign_paste.rs | crate::logic::state::foreign_paste | ToileState::land_foreign_picture(html) | param | String	free-text	the markup another application copied, which the markup module alone reads
+ambre-toile | src/logic/state/foreign_paste.rs | crate::logic::state::foreign_paste | blank() | ret | bool	generic	predicate result: whether a reader sees nothing in a text
+ambre-toile | src/logic/state/foreign_paste.rs | crate::logic::state::foreign_paste | blank(text) | param | &str	free-text	any text a paste or a note holds
+ambre-toile | src/logic/state/foreign_paste.rs | crate::logic::state::foreign_paste | letters(text) | param | &str	free-text	the plain text another application copied
 ambre-core | src/encoded.rs | crate::encoded | KEM_CT_LEN | const | usize	math	the length of an X-Wing ciphertext, which sizes the wrap
 ambre-core | src/envelope.rs | crate::envelope | <WrapDigest as FixedRole>::Array | assoc | [u8;32]	newtype-inner	the storage of a FixedBytes newtype, which states its width
 ambre-core | src/public_key.rs | crate::public_key | <MlDsaPublicKey as FixedRole>::Array | assoc | [u8;1952]	newtype-inner	the storage of a FixedBytes newtype, which states its width

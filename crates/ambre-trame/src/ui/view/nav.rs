@@ -135,12 +135,27 @@ impl TrameView {
                 crate::ui::grid::CtxScope::Cell => self.menu_link(),
                 _ => crate::ui::grid::MenuLink::None,
             };
-            let next = crate::ui::grid::MenuScope { scope, keyed, link };
+            let next = crate::ui::grid::MenuScope {
+                scope,
+                keyed,
+                link,
+                merged: self.active_merge(),
+            };
             // A key writes on every press, so a second press opens the menu again.
             if keyed.is_some() || self.ctx_scope.get_untracked() != next {
                 self.ctx_scope.set(next);
             }
         }
+    }
+
+    /// Whether the active cell is part of a merged block.
+    #[cfg_attr(
+        all(not(target_arch = "wasm32"), not(test)),
+        expect(dead_code, reason = "the browser menu alone reads it")
+    )]
+    pub(super) fn active_merge(&self) -> crate::message::Merge {
+        let block = self.state.merge_master_at(self.state.active_cell());
+        ambre_core::Flag::from_bool(block.is_some())
     }
 
     /// Open the context menu from a key, over the selection as it stands

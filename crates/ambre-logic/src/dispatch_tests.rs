@@ -3492,6 +3492,67 @@ fn a_refused_converter_answers_each_waiting_command_and_the_next_asks_again() {
     ));
 }
 
+/// A page pasted on a board, with `text` beside it.
+fn pasted_page(document_id: Id<Document>, text: &str, html: &str) -> LogicCommand {
+    LogicCommand::App {
+        document_id,
+        command: AppCommand::Toile(ToileCommand::PasteForeign {
+            content: ambre_toile::message::ForeignPaste::Page {
+                text: text.to_owned(),
+                html: html.to_owned(),
+            },
+            at: kurbo::Point::ZERO,
+            correlate: None,
+        }),
+    }
+}
+
+/// A page pasted on a board lands its plain text when its module
+/// does not come, and the board says nothing went wrong.
+#[test]
+fn a_page_pasted_on_a_board_lands_its_text_when_its_module_does_not_come() {
+    use ambre_toile::message::ToileEvent;
+    let (mut state, ui_rx, _sync) = harness();
+    let doc_id = live_toile(&mut state, Role::Editor);
+    ui_rx.try_iter().for_each(drop);
+    state.handle_logic_command(pasted_page(doc_id, "plain", "<p>page</p>"));
+    assert!(toile_answers(&ui_rx).is_empty(), "the page waits");
+    state.handle_logic_event(LogicEvent::ConverterRefused {
+        family: ambre_core::ConverterFamily::Markup,
+        cause: ambre_core::ConverterRefusal::NotFetched,
+    });
+    let answers = toile_answers(&ui_rx);
+    assert!(
+        answers
+            .iter()
+            .any(|a| matches!(a, ToileEvent::ElementCreated { .. })),
+        "{answers:?}"
+    );
+    assert!(!answers.iter().any(|a| matches!(a, ToileEvent::Interop(_))));
+}
+
+/// A page with no plain text is read twice, for a picture and
+/// then for its letters. The second read leaves with the first answer.
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn a_page_with_no_text_beside_it_is_read_for_a_picture_then_for_its_letters() {
+    use ambre_toile::message::ToileEvent;
+    let (mut state, ui_rx, _sync) = harness();
+    let mut thread = converter_thread(&mut state);
+    let doc_id = live_toile(&mut state, Role::Editor);
+    load_converter(&mut state, ambre_core::ConverterFamily::Markup);
+    ui_rx.try_iter().for_each(drop);
+    state.handle_logic_command(pasted_page(doc_id, "", "<p>only here</p>"));
+    for landed in [false, true] {
+        thread.serve();
+        state.take_converted();
+        let created = toile_answers(&ui_rx)
+            .iter()
+            .any(|a| matches!(a, ToileEvent::ElementCreated { .. }));
+        assert_eq!(created, landed);
+    }
+}
+
 /// Past the waiting limit, a command is told to try again rather than
 /// held without bound.
 #[test]

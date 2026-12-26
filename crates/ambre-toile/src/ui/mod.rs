@@ -53,6 +53,8 @@ pub mod menu_bar;
 pub mod palette;
 /// What the context panel shows, and what the context bar repeats.
 pub mod panel;
+/// What a paste on the bare board lands, and the moment right after it.
+mod paste;
 /// The overlay of the other users on the board.
 pub mod presence;
 /// The pure core of a presentation transition.

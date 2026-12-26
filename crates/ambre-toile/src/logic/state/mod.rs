@@ -54,6 +54,8 @@ mod find;
 /// The fixture generators, public because the registry of `ambre-logic` names them.
 #[cfg(feature = "fixtures")]
 pub mod fixtures;
+/// A paste from another application, and the split of a note.
+mod foreign_paste;
 /// Frame membership: children, name and paint order.
 mod frames;
 /// Grouping and the group and frame tree.
@@ -94,6 +96,7 @@ pub use clip_pictures::BoardCopy;
 use engine::scaffold_identity;
 use engine::{BOARD_BG, write_edits};
 pub use engine::{BoardWalks, ToileState};
+pub use foreign_paste::{PASTED_NOTE_MAX, SPLIT_MAX};
 pub use import::{MediaEntries, PendingImports};
 pub use presence::PRESENCE_TTL;
 

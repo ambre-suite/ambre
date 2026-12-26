@@ -999,3 +999,162 @@ async fn a_wrapped_row_grows_and_a_press_under_it_hits_the_next_row() {
     assert_eq!(first_row_bottom(&page).await, grown);
     assert_eq!(press_row_at(&page, f64::from(grown + 13)).await, "A2");
 }
+
+const ALT: &str = "\u{E00A}";
+
+/// Presses `key` with every key of `held` down.
+async fn chord_of(page: &Page, held: &[&str], key: &str) {
+    let down = |k: &&str| json!({ "type": "keyDown", "value": k });
+    let up = |k: &&str| json!({ "type": "keyUp", "value": k });
+    let actions: Vec<Value> = held
+        .iter()
+        .chain([&key])
+        .map(down)
+        .chain([&key].into_iter().chain(held.iter().rev()).map(up))
+        .collect();
+    page.browser
+        .perform(json!([{ "type": "key", "id": "keyboard", "actions": actions }]))
+        .await;
+}
+
+/// Waits until the button `label` of the context panel reads `pressed`.
+async fn wait_pressed(page: &Page, label: &str, pressed: &str) {
+    page.browser
+        .wait_for(
+            &format!("{label} pressed: {pressed}"),
+            &format!(
+                "const b = document.querySelector('.ambre-ctx-section [aria-label=\"{label}\"]'); \
+                 return !!b && b.getAttribute('aria-pressed') === '{pressed}';"
+            ),
+            STEP,
+        )
+        .await;
+}
+
+/// `TRAME-UI-290`: `Ctrl+B` and `Ctrl+I` pressed in the grid style the
+/// active cell. Pressed again once the selection left and came back, each
+/// takes its style off.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build and chromedriver; run just test-browser"
+)]
+async fn the_bold_and_italic_chords_style_the_cell_and_take_it_back() {
+    let page = Page::new_document("trame").await;
+    go_to(&page, 1, 1).await;
+    type_text(&page, "word").await;
+    press(&page, &[ENTER]).await;
+    for (key, label) in [("b", "Bold"), ("i", "Italic")] {
+        for (after, away) in [("true", "false"), ("false", "false")] {
+            go_to(&page, 1, 1).await;
+            wait_name_box(&page, "B2").await;
+            chord(&page, CONTROL, key).await;
+            wait_pressed(&page, label, after).await;
+            go_to(&page, 3, 3).await;
+            wait_name_box(&page, "D4").await;
+            wait_pressed(&page, label, away).await;
+            go_to(&page, 1, 1).await;
+            wait_name_box(&page, "B2").await;
+            wait_pressed(&page, label, after).await;
+        }
+    }
+}
+
+/// `CHROME-457`: `Alt+S` and `Alt+Shift+S` pressed in the grid sort the
+/// selection one way, then the other.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build and chromedriver; run just test-browser"
+)]
+async fn the_sort_chords_sort_the_selection_of_the_grid() {
+    let page = Page::new_document("trame").await;
+    go_to(&page, 0, 0).await;
+    for text in ["pear", "fig", "plum"] {
+        type_text(&page, text).await;
+        press(&page, &[ENTER]).await;
+    }
+    for (held, first, last) in [
+        (&[ALT][..], "A1, fig", "A3, plum"),
+        (&[ALT, SHIFT][..], "A1, plum", "A3, fig"),
+    ] {
+        go_to(&page, 0, 0).await;
+        chord(&page, SHIFT, DOWN).await;
+        chord(&page, SHIFT, DOWN).await;
+        wait_name_box(&page, "A1:A3").await;
+        chord_of(&page, held, "s").await;
+        wait_cell(&page, 0, 0, first).await;
+        wait_cell(&page, 0, 2, last).await;
+    }
+}
+
+/// Presses the middle of the first control `selector` finds, with the mouse.
+async fn press_control(page: &Page, selector: &str) {
+    let at = page
+        .browser
+        .wait_for(
+            &format!("{selector} on and in view"),
+            &format!(
+                "const e = document.querySelector({}); \
+                 if (!e || e.disabled) return false; \
+                 e.scrollIntoView({{ block: 'center' }}); \
+                 const r = e.getBoundingClientRect(); \
+                 return r.width > 0 && [Math.round(r.x + r.width / 2), \
+                   Math.round(r.y + r.height / 2)];",
+                Value::String(selector.to_owned())
+            ),
+            STEP,
+        )
+        .await;
+    page.browser
+        .perform(json!([{ "type": "pointer", "id": "mouse",
+            "parameters": { "pointerType": "mouse" }, "actions": [
+            { "type": "pointerMove", "duration": 0, "x": at[0], "y": at[1] },
+            { "type": "pointerDown", "button": 0 },
+            { "type": "pointerUp", "button": 0 },
+        ]}]))
+        .await;
+}
+
+/// `TRAME-UI-291`, `TRAME-UI-292`, `TRAME-UI-293`: a block is merged, left,
+/// then pressed with the mouse. The panel, the range bar and the cell menu
+/// each split it.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build and chromedriver; run just test-browser"
+)]
+async fn a_merged_block_pressed_alone_splits_from_each_place() {
+    let page = Page::new_document("trame").await;
+    for place in ["the panel", "the bar", "the menu"] {
+        go_to(&page, 0, 0).await;
+        chord(&page, SHIFT, RIGHT).await;
+        chord(&page, SHIFT, DOWN).await;
+        wait_name_box(&page, "A1:B2").await;
+        press_control(
+            &page,
+            ".ambre-range-bar button[aria-label^=\"Merge cells\"]",
+        )
+        .await;
+        // A press far below leaves the block: the selection holds it no more.
+        assert_ne!(press_row_at(&page, 232.0).await, "A1", "{place}");
+        assert_eq!(press_row_at(&page, 32.0).await, "A1", "{place}");
+        match place {
+            "the panel" => {
+                press_control(
+                    &page,
+                    "[data-cell-part=merge] [aria-label=\"Merge options\"]",
+                )
+                .await;
+                press_control(&page, ".ambre-split-menu [data-reach*=\"unmerge\"]").await;
+            }
+            "the bar" => {
+                press_control(&page, ".ambre-range-bar button[aria-label^=\"Unmerge\"]").await;
+            }
+            _ => run_menu_entry(&page, "Unmerge").await,
+        }
+        wait_name_box(&page, "A1:B2").await;
+        go_to(&page, 1, 1).await;
+        wait_name_box(&page, "B2").await;
+    }
+}

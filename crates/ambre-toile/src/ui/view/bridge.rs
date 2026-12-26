@@ -380,6 +380,10 @@ impl ToileView {
             &self.cam,
             canvas_origin,
         )
+        .map(|bar| super::floatbar::FloatBar {
+            lead: self.just_pasted.lead(&self.selection, &self.selection_data),
+            ..bar
+        })
     }
 
     /// Drain a single-field style edit the floating bar emitted (`toile-styles`)

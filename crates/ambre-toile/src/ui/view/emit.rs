@@ -110,6 +110,9 @@ impl ToileView {
         } else {
             None
         };
+        if cmd.is_mutating() {
+            self.paste_step(crate::ui::paste::PasteStep::Edited);
+        }
         let msg = LogicCommand::App {
             document_id: self.document_id,
             command: cmd,

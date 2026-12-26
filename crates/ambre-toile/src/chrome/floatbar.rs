@@ -136,6 +136,22 @@ pub fn SelectionToolbar(
         })
     };
 
+    // The command that follows a paste, with its label: an icon alone would
+    // not name an entry the user meets for a moment (`TOILE-UI-532`).
+    let lead_button = move |command: StaticKey<Commands>| {
+        ambre_commands::find(registry::COMMANDS, command).map(|described| {
+            view! {
+                <ambre_chrome::CommandButton
+                    command=described
+                    icon=super::icon_of(described)
+                    labelled=ambre_chrome::Labelled::Text
+                    on_command=on_command
+                />
+            }
+            .into_any()
+        })
+    };
+
     // A "Mixed" hint beside a colour that differs across the selection
     // (`TOILE-UI-164`).
     let mixed_hint = move |differs: bool| {
@@ -153,12 +169,14 @@ pub fn SelectionToolbar(
                     // lifts the bar above it with a gap (`.ambre-selbar` transform).
                     let (left, top) = (format!("{}px", b.at.x.get()), format!("{}px", b.at.y.get()));
                     let text = kind.get() == panel::PanelKind::Text;
+                    let lead = b.lead.and_then(lead_button);
                     let entries = if text {
                         text_entries(controls, colour, sheet)
                     } else {
                         // Two elements or more open no text, as the panel does
                         // (`CHROME-433`, `CHROME-451`).
                         [
+                            lead.is_some().then(separator),
                             Some(colour(
                                 panel::FILL,
                                 icondata::LuPaintBucket,
@@ -208,6 +226,7 @@ pub fn SelectionToolbar(
                             style:top=top
                             style=("--keyboard", move || format!("{}px", keyboard.get().get()))
                         >
+                            {lead}
                             {entries}
                         </div>
                     }
@@ -327,19 +346,22 @@ pub fn quick_entries(
     model: RwSignal<Option<StyleModel>>,
 ) -> Signal<Vec<ambre_chrome::QuickEntry>> {
     Signal::derive(move || {
-        let Some(locks) = bar.with(|b| b.as_ref().map(|b| b.locks)) else {
+        let Some((locks, lead)) = bar.with(|b| b.as_ref().map(|b| (b.locks, b.lead))) else {
             return Vec::new();
         };
-        model
-            .with(|m| panel::PanelKind::of(m.as_ref()))
-            .bar()
-            .iter()
-            .filter(|reach| match reach {
-                Reach::Command(id) if *id == menu::LOCK => locks.any_unlocked(),
-                Reach::Command(id) if *id == menu::UNLOCK => locks.any_locked(),
+        let entries = model.with(|m| panel::PanelKind::of(m.as_ref())).bar();
+        let mut shown = Vec::new();
+        shown.extend(lead.and_then(|id| quick_entry(Reach::Command(id))));
+        for &reach in entries {
+            let applies = match reach {
+                Reach::Command(id) if id == menu::LOCK => locks.any_unlocked(),
+                Reach::Command(id) if id == menu::UNLOCK => locks.any_locked(),
                 _ => true,
-            })
-            .filter_map(|&reach| quick_entry(reach))
-            .collect()
+            };
+            if applies {
+                shown.extend(quick_entry(reach));
+            }
+        }
+        shown
     })
 }
