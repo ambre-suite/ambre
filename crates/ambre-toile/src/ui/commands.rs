@@ -169,10 +169,12 @@ describe! {
     TOOL_HAND: palette::TOOL_HAND, words!("Hand"), Some(StaticKey::<Icons>::new("hand-back-right-outline")), &[letter(KeyChar::H)], TOOL, CreationBar => words!("Drag to move the view of the board");
     TOOL_SHAPE: palette::TOOL_SHAPE, words!("Rectangle"), Some(StaticKey::<Icons>::new("square-outline")), &[letter(KeyChar::R)], TOOL, CreationBar;
     TOOL_ELLIPSE: palette::TOOL_ELLIPSE, words!("Ellipse"), Some(StaticKey::<Icons>::new("circle-outline")), &[letter(KeyChar::O)], TOOL, CreationBar;
+    TOOL_FRAME: palette::TOOL_FRAME, words!("Frame"), Some(StaticKey::<Icons>::new("image-frame")), &[letter(KeyChar::F)], TOOL, CreationBar => words!("Draw a slide of the presentation");
     TOOL_CONNECTOR: palette::TOOL_CONNECTOR, words!("Arrow"), Some(StaticKey::<Icons>::new("arrow-top-right")), &[letter(KeyChar::A)], TOOL, CreationBar => words!("Draw a line that links two elements");
     TOOL_DRAW: palette::TOOL_DRAW, words!("Pencil"), Some(StaticKey::<Icons>::new("pencil-outline")), &[letter(KeyChar::P)], TOOL, CreationBar => words!("Draw by hand");
     TOOL_TEXT: palette::TOOL_TEXT, words!("Text"), Some(StaticKey::<Icons>::new("format-text")), &[letter(KeyChar::T)], TOOL, CreationBar;
     TOOL_STICKY: palette::TOOL_STICKY, words!("Note"), Some(StaticKey::<Icons>::new("note-outline")), &[letter(KeyChar::N)], TOOL, CreationBar => words!("A sticky note on the board");
+    NEW_SLIDE: menu_bar::NEW_SLIDE, words!("New slide"), Some(StaticKey::<Icons>::new("slide-plus")), &[KeyBinding::primary(KeyChar::M)], INSERT, CreationBar => words!("Adds a slide after the current one");
     INSERT_PICTURE: menu_bar::INSERT_PICTURE, words!("Insert a picture"), Some(StaticKey::<Icons>::new("image-outline")), &[], INSERT, CreationBar;
     EMBED_WEB: menu_bar::EMBED_WEB, words!("Embed a web page..."), Some(StaticKey::<Icons>::new("web")), &[], INSERT, CreationBar;
     EMBED_DOC: menu_bar::EMBED_DOC, words!("Embed a document..."), Some(StaticKey::<Icons>::new("file-document-outline")), &[], INSERT, CreationBar;
@@ -208,7 +210,7 @@ pub fn chord(id: StaticKey<Commands>) -> Option<KeyBinding> {
 }
 
 /// The commands outside the tools whose chords the launcher keymap routes:
-/// Find, the palette and Start presentation (`TOILE-UI-437`). The board
+/// Find, the palette, the shows (`TOILE-UI-437`) and New slide. The board
 /// decodes its other chords on the canvas, so binding them here would decode
 /// them twice (`ambre-spec-commands.md` section 5).
 pub const KEYMAP_ROUTED: &[StaticKey<Commands>] = &[
@@ -217,6 +219,7 @@ pub const KEYMAP_ROUTED: &[StaticKey<Commands>] = &[
     menu_bar::PRESENT,
     menu_bar::PRESENT_FROM,
     menu_bar::PRESENT_VIEW,
+    menu_bar::NEW_SLIDE,
 ];
 
 /// Bind the chords of [`KEYMAP_ROUTED`] into the launcher keymap, each from

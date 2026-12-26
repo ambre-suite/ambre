@@ -39,6 +39,37 @@ impl SlideFormat {
     }
 }
 
+/// Where the frame tool puts a frame.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub enum FrameArea {
+    /// The box the user dragged, already on the grid of a snapping board.
+    Drawn(Rect),
+    /// A plain click: a frame of the size of the last slide, centred there.
+    /// Its corner lands on the grid step `step` of a snapping board.
+    Click {
+        centre: Point,
+        step: Option<ambre_core::Px<ambre_core::Board>>,
+    },
+}
+
+impl FrameArea {
+    /// The box of the frame, given the size of the last slide of the show.
+    #[must_use]
+    pub fn rect(self, last: Option<Size>) -> Rect {
+        match self {
+            Self::Drawn(rect) => rect.abs(),
+            Self::Click { centre, step } => {
+                let rect = Rect::from_center_size(centre, last.unwrap_or(FIRST_SLIDE));
+                let on_grid = |v: f64| match step {
+                    Some(step) if step.get() > 0.0 => (v / step.get()).round() * step.get(),
+                    _ => v,
+                };
+                rect.with_origin((on_grid(rect.x0), on_grid(rect.y0)))
+            }
+        }
+    }
+}
+
 /// The corner of a slide of `size` to the right of `current`, its top aligned.
 /// It moves further right past each box of `taken` it would cover.
 #[must_use]

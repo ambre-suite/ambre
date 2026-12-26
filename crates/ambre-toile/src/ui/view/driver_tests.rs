@@ -3774,7 +3774,7 @@ fn a_thread_brings_the_camera_to_its_anchor() {
     let asked = rig.sent().iter().any(|c| {
         matches!(
             c,
-            ToileCommand::RequestSelectionStats { ids, kind: StatsRequestKind::CommentFocus }
+            ToileCommand::RequestSelectionStats { ids, kind: StatsRequestKind::Recentre }
                 if ids == &[eid("far")]
         )
     });
@@ -3782,7 +3782,7 @@ fn a_thread_brings_the_camera_to_its_anchor() {
     rig.answer(ToileEvent::SelectionStats(crate::message::SelectionStats {
         count: ambre_core::Count::<crate::message::Elements>::new(1),
         bounds: Some(Rect::new(4000.0, 4000.0, 4100.0, 4200.0)),
-        kind: StatsRequestKind::CommentFocus,
+        kind: StatsRequestKind::Recentre,
     }));
     assert_eq!(rig.view.cam.center, kurbo::Point::new(4050.0, 4100.0));
 }
@@ -5421,6 +5421,10 @@ mod text;
 /// Each act of a user beside the control that takes it back.
 #[path = "driver_opposites_tests.rs"]
 mod opposites;
+
+/// The frame tool and the New slide entry.
+#[path = "driver_slides_tests.rs"]
+mod slides;
 
 /// The paste on the bare board.
 #[path = "driver_paste_tests.rs"]

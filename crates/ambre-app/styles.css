@@ -12145,6 +12145,61 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     font-size: var(--font-small);
 }
 
+/* The New slide button of the section, and the arrow that opens the shapes
+   (`TOILE-UI-552`). */
+.toile-new-slide {
+    display: flex;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+}
+
+.toile-new-slide button {
+    appearance: none;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 34px;
+    padding: 0 var(--space-3);
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+}
+
+.toile-new-slide button:hover {
+    background: var(--surface-hover);
+}
+
+.toile-new-slide button:focus-visible {
+    outline: var(--focus-width) solid var(--accent);
+}
+
+.toile-new-slide-add {
+    flex: 1 1 auto;
+}
+
+.toile-new-slide .toile-new-slide-arrow {
+    border-left: 1px solid var(--border);
+    border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+
+.toile-new-slide-list {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+}
+
+@media (pointer: coarse) {
+    .toile-new-slide button,
+    .toile-new-slide-list .ambre-menu-item {
+        min-height: 44px;
+    }
+}
+
 .toile-slides-list {
     list-style: none;
     margin: 0;

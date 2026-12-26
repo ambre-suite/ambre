@@ -168,6 +168,7 @@ impl ToileView {
             edit_frame: None,
             edit_pending_open: None,
             edit_open_on_create: None,
+            select_on_create: None,
             edit_typed: Vec::new(),
             next_create_token: ambre_bus::Token::FIRST,
             just_pasted: Default::default(),
@@ -241,7 +242,7 @@ impl ToileView {
             find_result,
             #[cfg(target_arch = "wasm32")]
             cover,
-            pending_comment_focus: None,
+            pending_recentre: None,
             pending_fit: false,
             last_stats_sel: Vec::new(),
             watched_notes: None,

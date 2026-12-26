@@ -610,6 +610,10 @@ writes! { ids;
         at: Point::ZERO,
         format: crate::message::SlideFormat::Current,
     },
+    DrawFrame => ToileCommand::DrawFrame {
+        area: crate::message::FrameArea::Drawn(Rect::new(-900.0, -900.0, -500.0, -600.0)),
+        correlate: None,
+    },
     SetSlideOrder => ToileCommand::SetSlideOrder {
         order: vec![slide(&ids.other_frame), slide(&ids.frame)],
     },
@@ -775,6 +779,7 @@ fn kind_of(cmd: &ToileCommand) -> Kind {
         // the build here too.
         C::EditBoard(BoardEdit::Ground(_)) => Write::EditBoard,
         C::AddSlide { .. } => Write::AddSlide,
+        C::DrawFrame { .. } => Write::DrawFrame,
         C::SetSlideOrder { .. } => Write::SetSlideOrder,
         C::EditNotes { .. } => Write::EditNotes,
         C::SetAutoLayout { .. } => Write::SetAutoLayout,

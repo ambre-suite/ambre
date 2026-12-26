@@ -56,6 +56,10 @@ impl ToileView {
                 self.send_edit(cmd);
                 return;
             }
+            mb::NEW_SLIDE => {
+                self.add_slide(crate::message::SlideFormat::Current);
+                return;
+            }
             mb::ZOOM_IN => {
                 self.cam.step_zoom(ambre_core::ZoomStep::In);
                 self.needs_full = true;
@@ -223,6 +227,21 @@ impl ToileView {
             self.arrows.clear();
         }
         self.needs_full = true;
+    }
+
+    /// Add a slide of the shape `format` after the current one, which the
+    /// selection names (`TOILE-UI-551`). The first slide of a board lies in
+    /// the middle of the view. A show plays the slides and adds none.
+    #[cfg(any(test, target_arch = "wasm32"))]
+    pub(super) fn add_slide(&mut self, format: crate::message::SlideFormat) {
+        if self.present.is_presenting() {
+            return;
+        }
+        self.send_edit(ToileCommand::AddSlide {
+            near: self.selection.first().cloned(),
+            at: self.cam.center,
+            format,
+        });
     }
 
     /// Select every displayed element (local, never synced). Shared by `Ctrl+A`

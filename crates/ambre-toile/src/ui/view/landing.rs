@@ -112,7 +112,9 @@ impl ToileView {
         cmd: &mut ToileCommand,
         shown: Option<Preview>,
     ) -> Option<(ambre_bus::Token<ElementCreation>, Option<Preview>)> {
-        let ToileCommand::CreateElement { correlate, .. } = cmd else {
+        let (ToileCommand::CreateElement { correlate, .. }
+        | ToileCommand::DrawFrame { correlate, .. }) = cmd
+        else {
             return None;
         };
         let token = self.next_create_token;
@@ -229,6 +231,7 @@ impl ToileView {
         // A refused note or text opens no editor, early or late.
         if matches!(ev, ToileEvent::Error(_)) {
             self.edit_open_on_create = None;
+            self.select_on_create = None;
         }
         let Some(landing) = self.landing.as_mut() else {
             return;

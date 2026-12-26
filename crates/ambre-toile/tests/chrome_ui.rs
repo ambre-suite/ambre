@@ -1314,8 +1314,8 @@ fn creation_menu_list(root: &web_sys::Element, label: &str) -> web_sys::Element 
 /// modes the bar draws Insert, then the rule, Draw and Comment. No folded
 /// command has a button of its own. Draw opens a menu of
 /// the pen and the highlighter, each with its chord; a choice arms that tool,
-/// closes the menu and presses Draw. Insert opens a menu of the picture and
-/// the two embeds, and reads no pressed state.
+/// closes the menu and presses Draw. Insert opens a menu of a slide, the
+/// picture and the two embeds, and reads no pressed state.
 #[wasm_bindgen_test]
 async fn draw_and_insert_fold_their_members_into_a_menu() {
     use ambre_toile::ui::menu_bar::{EMBED_DOC, INSERT_PICTURE};
@@ -1328,7 +1328,7 @@ async fn draw_and_insert_fold_their_members_into_a_menu() {
     let root = mount_in_container(move || {
         view! { <ToolPalette active=active cover=RwSignal::new(ambre_client_core::cover::Cover::default()) on_command=on_command /> }
     });
-    // The bar's own buttons: the eight modes, Insert, then Draw and Comment.
+    // The bar's own buttons: the nine modes, Insert, then Draw and Comment.
     let bar = root.query_selector(".ambre-creation-bar").unwrap().unwrap();
     let names: Vec<String> = (0..bar
         .query_selector_all(".ambre-icon-button")
@@ -1343,7 +1343,7 @@ async fn draw_and_insert_fold_their_members_into_a_menu() {
         .filter_map(|el| el.get_attribute("aria-label"))
         .collect();
     assert_eq!(
-        names.get(8..),
+        names.get(9..),
         Some(&["Insert", "Draw", "Comment"].map(String::from)[..]),
         "{names:?}"
     );
@@ -1366,7 +1366,7 @@ async fn draw_and_insert_fold_their_members_into_a_menu() {
         .filter(|k| !k.is_empty())
         .collect();
     assert_eq!(
-        kinds.get(8..),
+        kinds.get(9..),
         Some(&["Insert", "|", "Draw", "Comment"].map(String::from)[..]),
         "{kinds:?}"
     );
@@ -1452,6 +1452,7 @@ async fn draw_and_insert_fold_their_members_into_a_menu() {
     assert_eq!(
         names,
         [
+            "New slideCtrl+M",
             "Insert a picture",
             "Embed a web page...",
             "Embed a document..."
@@ -1868,8 +1869,8 @@ async fn each_icon_of_the_button_bars_names_itself_and_its_chord_in_a_tooltip() 
             .query_selector_all("[role=\"tooltip\"]")
             .unwrap()
             .length(),
-        11,
-        "one tooltip for each button of the bar: eight modes, Insert, Draw and Comment"
+        12,
+        "one tooltip for each button of the bar: nine modes, Insert, Draw and Comment"
     );
     let hand: web_sys::HtmlElement = palette
         .query_selector("[aria-label=\"Hand\"]")
@@ -4381,6 +4382,38 @@ async fn the_slides_section_lists_the_show_and_moves_a_slide() {
         Some(DeckIntent::MoveTo(Pos::<Slide>::ZERO, Pos::<Slide>::new(2))),
         "a drag moves the slide to the row it lands on"
     );
+    root.remove();
+}
+
+/// `TOILE-UI-552`: the button of the Slides section adds a slide like the
+/// current one, and its arrow offers the three other shapes. A choice closes
+/// the list.
+#[wasm_bindgen_test]
+async fn the_slides_section_adds_a_slide_of_each_shape() {
+    use ambre_toile::message::SlideFormat;
+    let deck = panel_deck();
+    let root = mount_toile_panel_with(None, CtxScope::default(), deck, RwSignal::new(Vec::new()));
+    leptos::task::tick().await;
+    let press = |selector: &str, at: u32| {
+        let button = root.query_selector_all(selector).unwrap().item(at).unwrap();
+        button.dyn_into::<web_sys::HtmlElement>().unwrap().click();
+    };
+    press(".toile-new-slide-add", 0);
+    let added = |format| Some(DeckIntent::NewSlide(format));
+    assert_eq!(deck.intent.get_untracked(), added(SlideFormat::Current));
+    for (at, format) in [
+        (1, SlideFormat::Wide),
+        (2, SlideFormat::Standard),
+        (3, SlideFormat::A4),
+    ] {
+        press(".toile-new-slide-arrow", 0);
+        leptos::task::tick().await;
+        press(".toile-new-slide-list [role=menuitem]", at);
+        leptos::task::tick().await;
+        assert_eq!(deck.intent.get_untracked(), added(format));
+        let list = root.query_selector(".toile-new-slide-list").unwrap();
+        assert!(list.is_none(), "the choice closes the list");
+    }
     root.remove();
 }
 

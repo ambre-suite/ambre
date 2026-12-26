@@ -4,9 +4,10 @@ use kurbo::{Point, Rect, Size, Vec2};
 use crate::logic::command::{
     ClipboardPayload, InitContent, ToileCommand, ToileEvent, ToileOutcome,
 };
+use crate::logic::document::values::NodeId;
 use crate::logic::document::values::{ElementKind, ShapeKind};
 use crate::logic::state::ToileState;
-use crate::message::SlideFormat;
+use crate::message::{FrameArea, LockState, SlideFormat};
 
 const RECT: ElementKind = ElementKind::Shape(ShapeKind::Rect);
 
@@ -245,4 +246,77 @@ fn a_copied_slide_writes_no_order_of_its_own() {
     });
     assert!(st.slide_order().is_empty());
     assert_eq!(show(&st).len(), 3);
+}
+
+/// A frame drawn over the box of corners (`x0`, `y0`) and (`x1`, `y1`).
+fn frame_over(x0: f64, y0: f64, x1: f64, y1: f64) -> ToileCommand {
+    ToileCommand::DrawFrame {
+        area: FrameArea::Drawn(Rect::new(x0, y0, x1, y1)),
+        correlate: None,
+    }
+}
+
+/// `TOILE-375`, `TOILE-376`, `TOILE-378`: a frame drawn over elements takes the ones wholly
+/// inside it that no container holds, and lies under every element. One undo
+/// takes the frame and gives them back.
+#[test]
+fn a_drawn_frame_takes_what_lies_wholly_inside() {
+    let mut st = ToileState::new();
+    let inside = draw(&mut st, RECT, 20.0, 20.0, 20.0, 20.0);
+    let across = draw(&mut st, RECT, 190.0, 20.0, 20.0, 20.0);
+    let fixed = draw(&mut st, RECT, 60.0, 20.0, 20.0, 20.0);
+    st.handle_command(ToileCommand::LockElements {
+        ids: vec![fixed.clone()],
+        lock: LockState::Locked,
+    });
+    let small = draw(&mut st, ElementKind::Frame, 100.0, 100.0, 50.0, 50.0);
+    let held = draw(&mut st, RECT, 110.0, 110.0, 20.0, 20.0);
+    let frame = made(&st.handle_command(frame_over(0.0, 0.0, 200.0, 200.0)));
+    assert_eq!(st.children_of(&frame), [inside.clone(), small.clone()]);
+    assert_eq!(st.children_of(&small), [held]);
+    for out in [&across, &fixed] {
+        assert_eq!(st.holder_of(out), None);
+    }
+    assert_eq!(
+        st.layer_order().first(),
+        Some(&NodeId::Element(frame.clone()))
+    );
+    st.handle_command(ToileCommand::Undo);
+    assert_eq!(st.bounds_of(&frame), None);
+    assert_eq!(st.holder_of(&inside), None);
+}
+
+/// `TOILE-FEAT-127`: a drawn frame plays last in a written order, wherever it
+/// lies. A board with no written order gets none.
+#[test]
+fn a_drawn_frame_joins_the_end_of_a_written_order() {
+    let mut st = ToileState::new();
+    let a = slide(&mut st, 0.0, 300.0);
+    let b = slide(&mut st, 180.0, 300.0);
+    let first = made(&st.handle_command(frame_over(0.0, 0.0, 100.0, 50.0)));
+    assert!(st.slide_order().is_empty());
+    assert_eq!(show(&st).first(), Some(&first), "the reading order");
+    write_order(&mut st, &[&b, &a]);
+    let last = made(&st.handle_command(frame_over(200.0, 0.0, 300.0, 50.0)));
+    assert_eq!(show(&st), [b.clone(), a.clone(), last]);
+    st.handle_command(ToileCommand::Undo);
+    assert_eq!(show(&st), [b, a], "one undo takes its place back");
+}
+
+/// `TOILE-377`: two peers draw a frame over one element at once. Both frames
+/// stay, and one of them holds it, the same on each peer.
+#[test]
+fn two_frames_drawn_at_once_over_one_element_converge() {
+    let mut a = ToileState::new();
+    let note = draw(&mut a, RECT, 20.0, 20.0, 20.0, 20.0);
+    let mut b = peer_of(&mut a);
+    let from_a = a.handle_command(frame_over(0.0, 0.0, 200.0, 200.0));
+    let from_b = b.handle_command(frame_over(10.0, 10.0, 90.0, 90.0));
+    a.apply_remote(&from_b.update.clone().expect("a delta"));
+    b.apply_remote(&from_a.update.clone().expect("a delta"));
+    assert_eq!(a.layer_order(), b.layer_order());
+    assert_eq!(a.holder_of(&note), b.holder_of(&note));
+    let drawn = [made(&from_a), made(&from_b)];
+    assert!(a.holder_of(&note).is_some_and(|f| drawn.contains(&f)));
+    assert!(drawn.iter().all(|f| b.bounds_of(f).is_some()));
 }

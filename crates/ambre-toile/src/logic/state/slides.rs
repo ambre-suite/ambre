@@ -1,16 +1,19 @@
 //! Adding a slide to the show of a [`ToileState`](super::ToileState)
 //! (`toile-presentation`).
 
+use ambre_bus::Token;
 use ambre_core::hash::HashSet;
 use ambre_core::id::{Element, Frame, Id};
 use kurbo::{Point, Rect};
 use loro::LoroValue;
 
 use super::ToileState;
-use super::codec::stored_rect;
+use super::codec::{locked, stored_rect};
+use super::names::Root;
 use crate::logic::command::{InitContent, ToileEvent, ToileOutcome};
-use crate::logic::document::values::ElementKind;
-use crate::message::{FIRST_SLIDE, SlideFormat, slide_beside};
+use crate::logic::document::values::{ElementKind, NodeId};
+use crate::message::{ElementCreation, FIRST_SLIDE, FrameArea, SlideFormat, slide_beside};
+use ambre_core::crdt::CrdtName as _;
 
 impl ToileState {
     /// Add an empty slide after the current one, as one undo item. The current
@@ -60,6 +63,81 @@ impl ToileState {
         let mut events = vec![ToileEvent::SlideAdded(id), self.viewport_event()];
         events.extend(self.deck_change(&before));
         self.emit_with_update(events)
+    }
+
+    /// Create the frame of the frame tool, as one undo item. It lies under all
+    /// the board holds, so it hides nothing. It takes each element that lies
+    /// wholly inside it and that no container holds. It plays last in a written
+    /// order, and a board with none gets none.
+    pub(super) fn draw_frame(
+        &mut self,
+        area: FrameArea,
+        correlate: Option<Token<ElementCreation>>,
+    ) -> ToileOutcome {
+        let last = self.show_order().pop().and_then(|frame| {
+            let em = self.element_map(&Id::<Element>::from(frame))?;
+            Some(stored_rect(&em).size())
+        });
+        let rect = area.rect(last);
+        let id = match self.create_element_inner(
+            ElementKind::Frame,
+            rect.origin(),
+            rect.size(),
+            InitContent::None,
+            None,
+        ) {
+            Ok(id) => id,
+            Err(e) => return ToileOutcome::display_only(vec![ToileEvent::Error(e)]),
+        };
+        self.send_new_to_back();
+        self.settle_in_frames(std::slice::from_ref(&id), &HashSet::default());
+        self.fill_drawn_frame(&id);
+        let before = self.slide_order();
+        if !before.is_empty() {
+            let _ = self.order_list().push(id.as_str());
+        }
+        self.doc.commit();
+        self.rematerialize_layers();
+        let mut events = vec![
+            ToileEvent::ElementCreated { id, correlate },
+            self.viewport_event(),
+        ];
+        events.extend(self.deck_change(&before));
+        self.emit_with_update(events)
+    }
+
+    /// Move the element just created, the last of the paint order, below all
+    /// the others, without committing.
+    fn send_new_to_back(&self) {
+        let list = self.doc.get_movable_list(Root::Layers.as_str());
+        if let Some(last) = list.len().checked_sub(1) {
+            let _ = list.mov(last, 0);
+        }
+    }
+
+    /// Put in `frame`, just drawn, each element that lies wholly inside it and
+    /// that no container holds, without committing. A locked one stays out.
+    fn fill_drawn_frame(&mut self, frame: &Id<Element>) {
+        let Some(bounds) = self.bounds.get(frame).copied() else {
+            return;
+        };
+        let inside: Vec<Id<Element>> = self
+            .layer_order()
+            .iter()
+            .filter_map(|node| match node {
+                NodeId::Element(id) => Some(id),
+                NodeId::Connector(_) => None,
+            })
+            .filter(|id| *id != frame && self.holder_of(id).is_none())
+            .filter(|id| {
+                self.bounds
+                    .get(id)
+                    .is_some_and(|b| bounds.contains_rect(*b))
+                    && self.element_map(id).is_some_and(|em| !locked(&em))
+            })
+            .cloned()
+            .collect();
+        self.frame_children_inner(frame, &inside, &[]);
     }
 
     /// The frames among `ids`, top to bottom by the top edge, then left to

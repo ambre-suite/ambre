@@ -23,7 +23,7 @@ use wasm_bindgen::prelude::Closure;
 use super::find::FindPanelState;
 use crate::ui::Tool;
 use crate::ui::interop::{DroppedFile, IMPORT_ACCEPT, accepts};
-use crate::ui::menu_bar::{PRESENT, PRESENT_FROM, PRESENT_VIEW};
+use crate::ui::menu_bar::{NEW_SLIDE, PRESENT, PRESENT_FROM, PRESENT_VIEW};
 use crate::ui::palette::tool_for_command;
 
 use super::{
@@ -183,6 +183,9 @@ impl CommandHandler for ToileHandler {
             // F5 starts the presentation, as the entry of the Ambre menu does,
             // and keeps the browser from reloading the page (`TOILE-UI-437`).
             PRESENT | PRESENT_FROM | PRESENT_VIEW => return KeyRoute::Run(self.on_command(id)),
+            // Taken in a text field too, as a slide is added from the title of
+            // another. Firefox mutes the tab on a Ctrl+M the page leaves it.
+            NEW_SLIDE => return KeyRoute::Run(self.on_command(id)),
             FIND => self.find.set(FindPanelState::Open),
             // `ToileView::handle_key` decodes every other chord on the canvas.
             _ => {}

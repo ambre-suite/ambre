@@ -433,7 +433,7 @@ fn a_drop_into_a_frame_a_peer_deletes_keeps_the_element() {
     }
 }
 
-/// `TOILE-347`: a frame drawn, resized or dropped over an element takes
+/// `TOILE-347`: a frame that grows or drops over an element takes
 /// nothing, and a resize that uncovers a member keeps it.
 #[test]
 fn a_frame_that_covers_an_element_takes_nothing() {

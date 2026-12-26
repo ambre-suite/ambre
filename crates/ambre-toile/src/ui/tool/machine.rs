@@ -6,8 +6,8 @@ use super::geometry::{draw_style, element_outline, map_select, pen_bezpath, stro
 use super::geometry::{element_bounds, nearest_anchor};
 use super::select::{GestureCursor, Handle, SelectTool};
 use crate::message::{
-    Anchor, Body, CommentAnchor, DisplayViewport, ElementKind, EndCaps, InitContent, PathType,
-    ShapeKind, StrokePoint, ToileCommand,
+    Anchor, Body, CommentAnchor, DisplayViewport, ElementKind, EndCaps, FrameArea, InitContent,
+    PathType, ShapeKind, StrokePoint, ToileCommand,
 };
 use ambre_core::id::{Element, Id};
 use ambre_core::{Board, Px, Rgba};
@@ -28,6 +28,9 @@ pub enum Tool {
     /// discriminant, so any `Sticky(_)` reads active regardless of colour.
     Sticky(Rgba),
     Shape(ShapeKind),
+    /// A frame, which the show plays as a slide. The next press draws it, and
+    /// the tool goes back to Select (`TOILE-UI-549`).
+    Frame,
     Connector,
     Draw,
     Text,
@@ -87,6 +90,8 @@ pub enum Preview {
     Marquee(Rect),
     /// Shape drag-rect, previewed as the shape it will become.
     Shape { kind: ShapeKind, rect: Rect },
+    /// The box of the frame a drag draws, with its size beside it.
+    Frame(Rect),
     /// Connector rubber-band from the source anchor to the cursor.
     Connector { from: Point, to: Point },
     /// Vector pen: the committed nodes plus a live segment to the cursor.
@@ -122,6 +127,12 @@ fn dragged_box(start: Point, current: Point) -> Option<Rect> {
     (rect.width() >= MIN_DRAG.get() && rect.height() >= MIN_DRAG.get()).then_some(rect)
 }
 
+/// The box a drag lands on: [`dragged_box`], on the grid when `step` says so.
+fn landing_box(start: Point, current: Point, step: Option<Px<Board>>) -> Option<Rect> {
+    let rect = dragged_box(start, current)?;
+    Some(step.map_or(rect, |step| super::super::grid::snap_rect(rect, step)))
+}
+
 /// In-flight gesture for the single-commit creation tools (Pen builds across
 /// clicks and lives outside this enum).
 #[derive(Clone, Debug)]
@@ -130,6 +141,12 @@ enum Draft {
     /// grid step the shape lands on, read at the press; `None` lands free.
     Shape {
         kind: ShapeKind,
+        start: Point,
+        current: Point,
+        step: Option<Px<Board>>,
+    },
+    /// Frame drag. `step` is the grid step the frame lands on.
+    Frame {
         start: Point,
         current: Point,
         step: Option<Px<Board>>,
@@ -335,6 +352,14 @@ impl ToolMachine {
                 });
                 ToolOutcome::None
             }
+            Tool::Frame => {
+                self.draft = Some(Draft::Frame {
+                    start: world,
+                    current: world,
+                    step: self.snap_step(display, cam),
+                });
+                ToolOutcome::None
+            }
             Tool::Draw => {
                 self.draft = Some(Draft::Draw {
                     points: vec![stroke_point(world)],
@@ -395,7 +420,11 @@ impl ToolMachine {
     pub fn pointer_move(&mut self, world: Point) -> ToolOutcome {
         self.cursor = world;
         match self.draft.as_mut() {
-            Some(Draft::Shape { current, .. }) | Some(Draft::Connector { current, .. }) => {
+            Some(
+                Draft::Shape { current, .. }
+                | Draft::Frame { current, .. }
+                | Draft::Connector { current, .. },
+            ) => {
                 *current = world;
                 ToolOutcome::None
             }
@@ -452,6 +481,20 @@ impl ToolMachine {
                         correlate: None,
                     })
                 }
+                Draft::Frame {
+                    start,
+                    current,
+                    step,
+                } => ToolOutcome::Command(ToileCommand::DrawFrame {
+                    area: landing_box(start, current, step).map_or(
+                        FrameArea::Click {
+                            centre: start,
+                            step,
+                        },
+                        FrameArea::Drawn,
+                    ),
+                    correlate: None,
+                }),
                 Draft::Connector {
                     from, from_anch, ..
                 } => match hit_topmost(&display.nodes, world, self.pick) {
@@ -582,6 +625,13 @@ impl ToolMachine {
                         (None, _) => Rect::from_points(*start, *current).abs(),
                     },
                 }),
+                // A press shows nothing: the size of a clicked frame is the
+                // engine's to say.
+                Draft::Frame {
+                    start,
+                    current,
+                    step,
+                } => landing_box(*start, *current, *step).map(Preview::Frame),
                 Draft::Connector {
                     origin, current, ..
                 } => Some(Preview::Connector {

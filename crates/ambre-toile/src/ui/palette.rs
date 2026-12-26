@@ -40,6 +40,8 @@ pub const TOOL_SHAPE: StaticKey<Commands> = StaticKey::<Commands>::new("toile.to
 /// The shape tool on an ellipse (`CHROME-291`): the mockup draws the ellipse
 /// as a mode of its own, beside the rectangle.
 pub const TOOL_ELLIPSE: StaticKey<Commands> = StaticKey::<Commands>::new("toile.tool.ellipse");
+/// A frame, one slide of the show (`TOILE-UI-549`).
+pub const TOOL_FRAME: StaticKey<Commands> = StaticKey::<Commands>::new("toile.tool.frame");
 /// Connector (anchor to anchor).
 pub const TOOL_CONNECTOR: StaticKey<Commands> = StaticKey::<Commands>::new("toile.tool.connector");
 /// Freehand draw.
@@ -63,6 +65,7 @@ pub const TOOL_COMMANDS: &[StaticKey<Commands>] = &[
     TOOL_HAND,
     TOOL_SHAPE,
     TOOL_ELLIPSE,
+    TOOL_FRAME,
     TOOL_CONNECTOR,
     TOOL_DRAW,
     TOOL_TEXT,
@@ -81,6 +84,7 @@ pub fn tool_for_command(id: StaticKey<Commands>) -> Option<Tool> {
         TOOL_PEN => Some(Tool::Pen),
         TOOL_SHAPE => Some(Tool::Shape(ShapeKind::Rect)),
         TOOL_ELLIPSE => Some(Tool::Shape(ShapeKind::Ellipse)),
+        TOOL_FRAME => Some(Tool::Frame),
         TOOL_CONNECTOR => Some(Tool::Connector),
         TOOL_DRAW => Some(Tool::Draw),
         // The bare command / keyboard chord arms the default sticky yellow; the
@@ -111,12 +115,12 @@ pub fn command_for_tool(tool: Tool) -> Option<StaticKey<Commands>> {
 
 /// A button of the creation bar that opens a menu of several commands
 /// instead of running one (`CHROME-289`).
-/// Insert folds the picture and the two embeds, and Draw folds the pen and
+/// Insert folds the slide, the picture and the two embeds, and Draw folds the pen and
 /// the highlighter. Each member keeps its home in the creation bar
 /// (`CHROME-152`): the menu is the place the bar draws it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CreationMenu {
-    /// The picture, the web page and the document embeds (`CHROME-390`).
+    /// The slide, the picture and the two embeds (`CHROME-390`).
     Insert,
     /// The pen and the highlighter (`CHROME-389`).
     Draw,
@@ -131,6 +135,7 @@ impl CreationMenu {
     pub const fn members(self) -> &'static [StaticKey<Commands>] {
         match self {
             Self::Insert => &[
+                crate::ui::menu_bar::NEW_SLIDE,
                 crate::ui::menu_bar::INSERT_PICTURE,
                 crate::ui::menu_bar::EMBED_WEB,
                 crate::ui::menu_bar::EMBED_DOC,
@@ -179,8 +184,8 @@ pub const STICKY_SWATCHES: &[Rgba] = &[
 ];
 
 /// Bind the bare-key tool chords into the launcher keymap. The letters are the
-/// mockup's (V/H/R/O/A/P/T/N, `CHROME-292`), then B, M and L for the three
-/// tools it does not draw. `toile-tools` promises the palette click and the
+/// mockup's (V/H/R/O/A/P/T/N, `CHROME-292`), then F for the frame, and B, M
+/// and L for the three tools it does not draw. `toile-tools` promises the palette click and the
 /// keyboard resolve to the same tool selection. The launcher guards them
 /// with [`is_editable_tag`] so a letter typed into an inline editor is not stolen.
 pub fn bind_tool_keys(keymap: &mut Keymap) {
@@ -227,6 +232,7 @@ pub fn cursor_css(tool: Tool) -> CanvasCursor {
         Tool::Sticky(_) => STICKY_CURSOR,
         Tool::Text
         | Tool::Shape(_)
+        | Tool::Frame
         | Tool::Pen
         | Tool::Connector
         | Tool::Draw

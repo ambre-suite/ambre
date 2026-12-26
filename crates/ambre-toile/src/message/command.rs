@@ -251,6 +251,13 @@ pub enum ToileCommand {
         at: Point,
         format: SlideFormat,
     },
+    /// Create a frame where the user drew it, or where they clicked. It takes
+    /// what lies wholly inside, and joins the end of a written order. One undo
+    /// item. `correlate` is echoed on `ElementCreated`.
+    DrawFrame {
+        area: super::FrameArea,
+        correlate: Option<ambre_bus::Token<ElementCreation>>,
+    },
     /// Step the local playback cursor to the next / previous slide, saturating at
     /// the deck bounds (`toile-presentation`). Local only -- no CRDT
     /// delta, not an undo item.
@@ -601,6 +608,7 @@ impl ambre_bus::Mutation for ToileCommand {
             | Self::EditBoard(..)
             | Self::SetSlideOrder { .. }
             | Self::AddSlide { .. }
+            | Self::DrawFrame { .. }
             | Self::NextSlide
             | Self::PrevSlide
             | Self::GotoSlide(..)

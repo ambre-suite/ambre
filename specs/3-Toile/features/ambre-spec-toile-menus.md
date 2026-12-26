@@ -221,7 +221,7 @@ command palette lists every one of them (`CHROME-008`).
 | the five zoom actions, the grid and the snap of this user | the status bar (`TOILE-UI-123`, `TOILE-UI-428`, `TOILE-UI-434`) |
 | the pointer mode | the avatar menu: a preference of the person, kept on the device |
 | group and ungroup, the z-order, the lock, the alignments, the distributions, the links, the comments, the deck | the context panel (`TOILE-UI-125`, `TOILE-UI-355`, `TOILE-UI-417`) |
-| embedding a web page or a document | the creation bar, in the menu of Insert (`CHROME-390`) |
+| a new slide, a picture, embedding a web page or a document | the creation bar, in the menu of Insert (`CHROME-390`) |
 | cut, copy and paste | the context menu (`TOILE-UI-364`) |
 
 The Ambre menu disables an undo or a redo with nothing to take back, from the state the Logic thread

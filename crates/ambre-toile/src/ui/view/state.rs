@@ -107,6 +107,9 @@ pub struct ToileView {
     /// so the deferred open claims that element and no other (`TOILE-UI-194`).
     /// `None` when no placement awaits its reply.
     pub(super) edit_open_on_create: Option<ambre_bus::Token<ElementCreation>>,
+    /// The token of the frame just drawn, which the view selects once the
+    /// reply names it (`TOILE-UI-549`).
+    pub(super) select_on_create: Option<ambre_bus::Token<ElementCreation>>,
     /// What was typed for a new note or text before its editor opened, in
     /// order (`TOILE-UI-528`).
     pub(super) edit_typed: Vec<InputEvent>,
@@ -304,11 +307,11 @@ pub struct ToileView {
     #[cfg(target_arch = "wasm32")]
     pub(super) cover: RwSignal<ambre_client_core::cover::Cover>,
 
-    /// The element that anchors a thread the panel opened, awaiting the
-    /// `SelectionStats` reply that carries its bounds. The camera then comes to
-    /// it (`TOILE-UI-309`). The same reply as the find focus, and the view
+    /// The anchor of a thread the panel opened (`TOILE-UI-309`), or the slide
+    /// just added. It awaits the `SelectionStats` reply that carries its
+    /// bounds, and the camera then comes to it. The same reply as the find focus, and the view
     /// reads it after. `cfg`-agnostic so the dispatch arm stays uniform.
-    pub(super) pending_comment_focus: Option<Id<Element>>,
+    pub(super) pending_recentre: Option<Id<Element>>,
 
     /// Set while a Fit / Zoom-to-selection awaits the `SelectionStats` reply whose
     /// bounds it will frame (`toile-viewport`). The reply treats both the same

@@ -1,4 +1,4 @@
-use super::{FIRST_SLIDE, SlideFormat, slide_beside};
+use super::{FIRST_SLIDE, FrameArea, SlideFormat, slide_beside};
 use kurbo::{Point, Rect, Size};
 
 /// `TOILE-FEAT-121`: each shape keeps the width of the current slide.
@@ -36,4 +36,18 @@ fn a_slide_stops_in_the_first_room_that_holds_it() {
         Point::new(180.0, 0.0),
         "an edge covers nothing"
     );
+}
+
+/// `TOILE-UI-550`: a click centres a frame of the size of the last slide, 16:9
+/// on a board with none. Its corner lands on the grid of a snapping board.
+#[test]
+fn a_clicked_frame_takes_the_size_of_the_last_slide() {
+    let centre = Point::new(101.0, 52.0);
+    let free = FrameArea::Click { centre, step: None };
+    let last = Size::new(100.0, 50.0);
+    assert_eq!(free.rect(Some(last)), Rect::from_center_size(centre, last));
+    assert_eq!(free.rect(None), Rect::from_center_size(centre, FIRST_SLIDE));
+    let step = Some(ambre_core::Px::<ambre_core::Board>::new(20.0));
+    let snapped = FrameArea::Click { centre, step }.rect(Some(last));
+    assert_eq!(snapped, Rect::new(60.0, 20.0, 160.0, 70.0));
 }

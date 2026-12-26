@@ -24,8 +24,9 @@ pub enum StatsRequestKind {
     Fit,
     /// A find step asked for the focus element's bounds.
     FindFocus,
-    /// A comment thread asked for its anchor element's bounds.
-    CommentFocus,
+    /// The camera comes to one element, at the zoom it has: the anchor of a
+    /// comment thread, or a slide just added.
+    Recentre,
     /// The status bar asked for the count of the whole board, which it shows
     /// while nothing is selected (`TOILE-UI-107`). The ids are empty.
     BoardCount,

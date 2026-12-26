@@ -74,6 +74,10 @@ carries a presenter's position (`features/ambre-spec-toile-presence.md section 3
 | `TOILE-FEAT-121` | `POST` | An added slide MUST take the width of the current slide, and its height or that of the shape the user picks. | this spec section 3 | `ambre_toile::message::slide::tests::a_shape_keeps_the_width_of_the_current_slide`; `ambre_toile::logic::state::slides::tests::a_slide_copies_the_current_one_and_covers_nothing` | none | verified |
 | `TOILE-FEAT-122` | `POST` | An added slide MUST lie to the right of the current one, its top aligned, in the first room where it covers nothing. | this spec section 3 | `ambre_toile::message::slide::tests::a_slide_stops_in_the_first_room_that_holds_it`; `ambre_toile::logic::state::slides::tests::a_slide_copies_the_current_one_and_covers_nothing` | none | verified |
 | `TOILE-FEAT-123` | `POST` | An added slide MUST play right after the current one, and one undo MUST take back the slide and its place in the order. | this spec section 3 | `ambre_toile::logic::state::slides::tests::a_slide_plays_right_after_the_current_one` -- with a written order and with none | none | verified |
+| `TOILE-FEAT-127` | `POST` | A drawn frame MUST play last in a written order. On a board with no written order, it MUST write none. | this spec section 3, ruled by the owner on 2026-12-26; `TOILE-375` | `ambre_toile::logic::state::slides::tests::a_drawn_frame_joins_the_end_of_a_written_order` -- a frame drawn above the others still plays last, and one undo takes it out | none | verified |
+| `TOILE-UI-551` | `POST` | New slide, from Insert, the command palette or `Ctrl+M`, MUST add a slide after the current one, select it, and centre the view on it at the zoom it has. | this spec section 4, ruled by the owner on 2026-12-26; `TOILE-FEAT-123`; `CHROME-173` | `ambre_toile::ui::view::driver::view_tests::slides::new_slide_follows_the_selected_one`; `ambre_toile::tests::chrome_keys::ctrl_and_m_add_a_slide_and_the_command_key_does_not` -- wasm tier, the key event to the entry; `ambre_belt::toile::tests::slides::a_frame_is_drawn_and_a_slide_is_added_from_the_keys` -- browser tier, `Ctrl+M` and the entry of Insert | none | verified |
+| `TOILE-UI-552` | `POST` | The Slides section MUST offer a new slide of the current size, and by its arrow one at 16:9, 4:3 or A4. | this spec section 4, ruled by the owner on 2026-12-26; `TOILE-FEAT-121` | `ambre_toile::tests::chrome_ui::the_slides_section_adds_a_slide_of_each_shape` -- wasm tier, one press per shape; `ambre_belt::toile::tests::slides::a_frame_is_drawn_and_a_slide_is_added_from_the_keys` -- browser tier, 4:3 from the arrow | none | verified |
+| `TOILE-UI-553` | `FAIL` | New slide MUST add nothing during a show. | this spec section 4; `TOILE-UI-083` | `ambre_toile::ui::view::driver::view_tests::slides::a_show_adds_no_slide` | none | verified |
 
 ### 1.3 Move to a slide
 
@@ -163,7 +167,7 @@ carries a presenter's position (`features/ambre-spec-toile-presence.md section 3
 * **Boundary.** one outbound flow, and only while the presenter broadcasts: the slide index rides a
   presence sample, which `ZK-005` seals with the `DocumentKey`. The deck and the notes are
   document data like any other, sealed by `ZK-001`.
-* **Verification.** 92 `verified`, 3 `unimplemented`. What holds is the machinery, the best-covered
+* **Verification.** 96 `verified`, 3 `unimplemented`. What holds is the machinery, the best-covered
   subject of the application: convergence, playback, follow, the solver endpoints, the camera and
   both panels. The presenter relay and the board locked while it presents hold too. What is loose is
   the show as the audience and the presenter see it: the rows that the slide show Story lands.
@@ -239,7 +243,8 @@ further past each box it would cover. No size of the deck is stored.
 
 The slide enters a written order right after the current one, or at its end when that order leaves
 the current one out. A board with no written order gets one only when the reading order would play
-the slide elsewhere.
+the slide elsewhere. A frame the user draws has no current slide, so it plays last
+(`TOILE-FEAT-127`).
 
 **Copying a slide.** A copy left out of a written order would never play, in silence
 (`TOILE-FEAT-125`). A cut slide pasted back plays last.
@@ -307,6 +312,9 @@ The owner ruled its five open questions on 2026-12-22.
 | `Shift+F5` | starts the show on the selected frame (`TOILE-UI-468`) |
 | `Alt+F5`, or `S` during the show | opens the presenter view (`TOILE-UI-487`) |
 | the Slides section of the context panel | lists the deck with thumbnails (`TOILE-UI-342`); a drag or `Alt+Up` and `Alt+Down` moves a slide (`TOILE-UI-490`) |
+| New slide in the menu of Insert, its palette row, or `Ctrl+M` | adds a slide like the current one, right after it (`TOILE-UI-551`) |
+| New slide in the Slides section, and its arrow | the same, or one at 16:9, 4:3 or A4 (`TOILE-UI-552`) |
+| the frame tool | draws a slide on the board (`features/ambre-spec-toile-tools.md`, `TOILE-UI-549`) |
 | a row's remove button, a frame's add button | drops or appends a slide, and leaves the frame on the board (`TOILE-FEAT-026`) |
 | typing in the notes of a selected frame | splices that frame's notes (`TOILE-UI-491`, `TOILE-UI-088`) |
 | `Right`, `Down`, `Space`, `PageDown`, `Enter` or `N` | the next slide (`TOILE-UI-475`) |
@@ -325,6 +333,10 @@ The owner ruled its five open questions on 2026-12-22.
 **Where the start sits.** Start presentation follows Print in the Ambre menu. A show is an output
 of the board, as a print is. `F5` follows PowerPoint and Impress (`TOILE-UI-436`). Present in the
 header is a reach of that command, as Share is a reach of its own (`ambre-spec-shell.md` section 2).
+
+**The key of New slide.** `Ctrl+M` follows PowerPoint. The command key and M minimise the window of a
+Mac, so they add nothing there (`UI-THREAD-093`). Firefox mutes the tab on a `Ctrl+M` the page leaves
+it, so the board takes the key from a text field too.
 
 **The show is the slide and nothing else.** The show takes the whole screen. It draws the active frame,
 fitted, inside a neutral letterbox, and clips the board to that frame as the PDF export clips a page
@@ -432,8 +444,6 @@ and the presence cursors. The link badges stay, because following a link is navi
 
 * **Two of the deck's three configuration fields are read by nobody.** The transition length rides
   the slide event now (`TOILE-FEAT-028`); neither autoplay nor loop has any code at all.
-* **No control of the page adds a slide yet** (`TOILE-FEAT-120` to `TOILE-FEAT-124`). The engine
-  answers the command, and its key, its menu entry and its size are the owner's to rule.
 * **Two slides added at once lie on the same place.** Both stay, and one covers the other until
   somebody moves it (`TOILE-FEAT-124`).
 * **A keystroke with no frame is dropped in silence** (`TOILE-FEAT-091`). On a board with no frame,

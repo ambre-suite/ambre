@@ -111,7 +111,7 @@ pub use reactions::{
     Reaction, ReactionCounts, ReactionKind, Reactions, VoteTotal, VoteWeight, Votes,
 };
 pub(crate) use run_css::{InkProperty, escape, run_css};
-pub use slide::{FIRST_SLIDE, SlideFormat, slide_beside};
+pub use slide::{FIRST_SLIDE, FrameArea, SlideFormat, slide_beside};
 pub use style::{
     ElementStyle, FRAME_NAME_MAX, FontSizeChoice, FontSpec, SHAPE_CORNER, STICKY_CORNER,
     STICKY_DEFAULT_FILL, STYLE_MAX_LENGTH, Shadow, StyleLayout, TEXT_FONT_SIZE_MAX,

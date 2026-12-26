@@ -54,13 +54,13 @@ fn each_tool_names_the_command_that_arms_it() {
     );
 }
 
-/// `CHROME-389`, `CHROME-390`: Insert folds the picture and the two
+/// `CHROME-389`, `CHROME-390`: Insert folds the slide, the picture and the two
 /// embeds, and Draw folds the pen and the highlighter. No other command
 /// of the bar sits in a menu. Draw reads pressed while one of its tools
 /// is armed; Insert never does.
 #[test]
 fn the_bar_folds_the_pen_and_the_highlighter_under_draw_and_the_embeds_under_insert() {
-    use crate::ui::menu_bar::{EMBED_DOC, EMBED_WEB, INSERT_PICTURE};
+    use crate::ui::menu_bar::{EMBED_DOC, EMBED_WEB, INSERT_PICTURE, NEW_SLIDE};
     assert_eq!(
         CreationMenu::ALL,
         [CreationMenu::Insert, CreationMenu::Draw]
@@ -69,7 +69,7 @@ fn the_bar_folds_the_pen_and_the_highlighter_under_draw_and_the_embeds_under_ins
     assert_eq!(CreationMenu::of(TOOL_LASER), Some(CreationMenu::Draw));
     assert_eq!(
         CreationMenu::Insert.members(),
-        [INSERT_PICTURE, EMBED_WEB, EMBED_DOC]
+        [NEW_SLIDE, INSERT_PICTURE, EMBED_WEB, EMBED_DOC]
     );
     for id in [TOOL_SELECT, TOOL_DRAW, TOOL_STICKY, TOOL_COMMENT] {
         assert_eq!(CreationMenu::of(id), None, "{id:?} keeps its own button");
@@ -95,6 +95,7 @@ fn tool_keys_round_trip_key_to_command_to_tool() {
         ('h', TOOL_HAND, Tool::Hand),
         ('r', TOOL_SHAPE, Tool::Shape(ShapeKind::Rect)),
         ('o', TOOL_ELLIPSE, Tool::Shape(ShapeKind::Ellipse)),
+        ('f', TOOL_FRAME, Tool::Frame),
         ('a', TOOL_CONNECTOR, Tool::Connector),
         ('p', TOOL_DRAW, Tool::Draw),
         ('t', TOOL_TEXT, Tool::Text),
@@ -116,15 +117,16 @@ fn tool_chords_are_distinct() {
     // the keyboard).
     let mut keymap = Keymap::new();
     bind_tool_keys(&mut keymap);
-    let mut ids: Vec<StaticKey<Commands>> = ['v', 'h', 'r', 'o', 'a', 'p', 't', 'n', 'b', 'm', 'l']
-        .into_iter()
-        .filter_map(|c| {
-            keymap.resolve(KeyBinding::new(
-                ModifierKeys::NONE,
-                Key::Char(KeyChar::new(c)),
-            ))
-        })
-        .collect();
+    let mut ids: Vec<StaticKey<Commands>> =
+        ['v', 'h', 'r', 'o', 'f', 'a', 'p', 't', 'n', 'b', 'm', 'l']
+            .into_iter()
+            .filter_map(|c| {
+                keymap.resolve(KeyBinding::new(
+                    ModifierKeys::NONE,
+                    Key::Char(KeyChar::new(c)),
+                ))
+            })
+            .collect();
     assert_eq!(ids.len(), TOOL_COMMANDS.len());
     ids.sort_by_key(|id| id.as_str());
     ids.dedup();

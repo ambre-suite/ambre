@@ -378,6 +378,20 @@ impl ToileView {
             self.present,
         );
 
+        // The size of the frame under the pointer (`TOILE-UI-549`).
+        if let Some(Preview::Frame(rect)) = self.preview.as_ref() {
+            crate::ui::slide_badge::paint_frame_size(
+                surface,
+                *rect,
+                &self.cam,
+                self.theme.palette(),
+                BoardWalk {
+                    font_cx: &mut *font_cx,
+                    text_cache: &mut *text_cache,
+                },
+            );
+        }
+
         // Remote presence overlay (`toile-presence`): cursors, selection
         // ghosts, live strokes and laser trails, above content, in each peer's
         // cross-app colour. A presentation shows the slide alone, so the peers'

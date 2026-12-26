@@ -59,6 +59,8 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-UI-465` | `POST` | Board input that comes before the frame of a creation MUST apply, in order, on a board that holds the created element. | this spec section 2; `ambre-spec-budgets.md` section 2 | `ambre_toile::ui::view::driver::view_tests::a_press_after_a_creation_waits_for_its_frame` -- a click sent before the answer selects the new shape once it lands; `ambre_toile::ui::view::driver::view_tests::an_unanswered_creation_gives_the_input_back` -- a refusal, and a wait past its bound, give the input back; `ambre_belt::toile::tests::a_tool_key_arms_the_press_that_follows_it` -- in the browser, a click in the task of the drag selects the rectangle | none | verified |
 | `TOILE-UI-528` | `POST` | Text typed right behind the press or the key that opens an editor MUST land in it, in order, before any frame shows it. | this spec section 2; `TOILE-UI-465` | `ambre_toile::ui::view::driver::view_tests::letters_typed_before_the_editor_opens_land_in_the_new_note`; `ambre_toile::ui::view::driver::view_tests::a_late_answer_loses_no_letter_of_a_new_note` -- the answer comes past the wait of the board; `ambre_toile::ui::view::driver::view_tests::the_key_behind_an_opened_editor_is_text_at_once` -- `Enter` and a double-click on a note that exists; `ambre_toile::ui::view::driver::view_tests::letters_behind_a_deferred_enter_land_in_the_editor_it_opens`; `ambre_toile::ui::view::driver::view_tests::a_refused_note_gives_its_keys_back` -- a refusal ends the wait; `ambre_belt::toile::tests::the_letters_behind_a_new_text_of_a_board_all_land` -- in the browser, no letter is lost right behind the press | none | verified |
 | `TOILE-UI-533` | `POST` | A key or a press that comes right behind the one that closes an editor MUST act on the board, as if the editor were gone. | this spec section 2; `TOILE-UI-528` | `ambre_toile::ui::view::driver::view_tests::a_key_behind_the_escape_of_an_editor_reaches_the_board` -- two `Escape` in one frame, then a click; `ambre_belt::chrome_shots::tests::the_seed_holds_the_content_of_the_chrome_mockup` -- the same in the browser | none | verified |
+| `TOILE-UI-549` | `POST` | A drag with the frame tool MUST draw one frame of that box, select it and arm Select. | this spec section 2, ruled by the owner on 2026-12-26 | `ambre_toile::ui::view::driver::view_tests::slides::a_drag_with_the_frame_tool_draws_one_frame` -- a press, a move and a release over a real board, then the deletion of the frame; `ambre_belt::toile::tests::slides::a_frame_is_drawn_and_a_slide_is_added_from_the_keys` -- browser tier, F and a drag | none | verified |
+| `TOILE-UI-550` | `POST` | A click with the frame tool MUST place a frame of the size of the last slide of the show, centred on the click. With no slide, it is 16:9. | this spec section 2, ruled by the owner on 2026-12-26 | `ambre_toile::ui::view::driver::view_tests::slides::a_click_with_the_frame_tool_centres_a_frame`; `ambre_toile::message::slide::tests::a_clicked_frame_takes_the_size_of_the_last_slide` -- with a last slide, with none, and on the grid | none | verified |
 
 ### 1.4 Hold `Space` to pan
 
@@ -99,7 +101,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** none: the machine is view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path. What it emits is a command; what it streams mid-gesture is
   presence, sealed by the Sync worker like any other frame (`ZK-005`).
-* **Verification.** 41 `verified`. What holds is the machine: the modes, the transitions and the
+* **Verification.** 43 `verified`. What holds is the machine: the modes, the transitions and the
   command each gesture ends in. A `Space` drag pans on the host view, and a placed note or text
   reverts the tool. The browser tier holds the release of `Space` and a press right after a tool
   key.
@@ -119,6 +121,7 @@ pub enum Tool {
     Pen,                // a Bezier path built across clicks
     Sticky(Rgba),       // click-drop a note in the armed colour
     Shape(ShapeKind),   // drag a rectangle to size a rect, ellipse, triangle or line
+    Frame,              // drag a frame, one slide of the show
     Connector,          // drag from one element anchor to another
     Draw,               // freehand: sample, stream, commit on release
     Text,               // click to place a text element
@@ -141,6 +144,7 @@ create-then-restyle.
 | Pen | click, then double-click to close | one `CreateElement` carrying the path |
 | Sticky, Text | click | `CreateElement`, then the inline editor opens on the new id |
 | Shape | drag a rectangle | `CreateElement` at the drag rectangle, or at the default size |
+| Frame | drag a rectangle, or click | one `DrawFrame`, then the board selects the new frame (`TOILE-UI-549`, `TOILE-UI-550`) |
 | Connector | anchor to anchor | `CreateConnector`, an arrow cap at the end and a plain cap at the start (`TOILE-UI-456`); a release on empty board emits nothing |
 | Draw | press, move, release | one `CommitStroke` carrying the raw samples |
 | Comment | click | none: the composer opens, and the thread is born with its first message (`features/ambre-spec-toile-comments.md`) |
@@ -158,7 +162,8 @@ create-then-restyle.
    (`TOILE-UI-252`).
 
 **The default sizes.** A click places a note of 120 by 120 px and a shape of 120 by 80 px. It places
-a text of 200 by 40 px (`TOILE-UI-249`).
+a text of 200 by 40 px (`TOILE-UI-249`). A clicked frame takes the size of the last slide, which the
+engine alone knows, so the command carries the click (`TOILE-UI-550`).
 
 **The live preview is local.** A move, resize or rotate feeds the in-flight geometry into the same
 per-element override a presentation transition uses, so the object itself follows the drag. Nothing
@@ -204,8 +209,8 @@ signal, folded into the command the tool emits. The shape kind and the connector
 two.
 
 **The chords.** One bare key per tool, bound in the launcher keymap and refused while the pointer
-is in a text field (`TOILE-UI-040`). The modes of the mockup take its letters, and the three other
-tools take B, M and L (`CHROME-292`).
+is in a text field (`TOILE-UI-040`). The modes of the mockup take its letters, the frame
+takes F, and the three other tools take B, M and L (`CHROME-292`).
 
 **The cursor.** A note-shaped cursor arms the sticky tool, a crosshair the other creation tools, a
 grab hand the Hand tool, an arrow Select. Over a single selection it also follows the hovered handle.
@@ -229,7 +234,8 @@ rotated one a drawn cursor at the exact angle, because a native resize cursor ca
 | a printable character, on a single note or text element | enters the inline editor and replaces the body (`features/ambre-spec-toile-text-editing.md`) |
 
 **After a placement.** A note or a text element opens its editor as soon as its id comes back. The
-board returns to Select, ready to type into (`TOILE-UI-038`).
+board returns to Select, ready to type into (`TOILE-UI-038`). A drawn frame is selected, and the
+board returns to Select (`TOILE-UI-549`). While the drag lasts, its size stands under the box.
 
 ---
 

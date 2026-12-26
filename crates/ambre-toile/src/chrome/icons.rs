@@ -21,6 +21,7 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
         "content-cut" => icondata::LuScissors,
         // The Ambre menu draws the stroke of the header set (`TOILE-UI-436`).
         "presentation" => icondata::LuPresentation,
+        "slide-plus" => SLIDE_PLUS,
         "content-copy" => icondata::LuCopy,
         "content-paste" => icondata::LuClipboard,
         "content-duplicate" => icondata::LuCopyPlus,
@@ -90,6 +91,12 @@ ambre_chrome::stroke_glyph!(
     /// folds over (`CHROME-294`).
     pub(crate) NOTE,
     r#"<path d="M15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h9l7-7V5a2 2 0 0 0-2-2z" /><path d="M14 21v-5a2 2 0 0 1 2-2h5" />"#
+);
+
+ambre_chrome::stroke_glyph!(
+    /// New slide: a screen on its stand with a plus in it.
+    pub(crate) SLIDE_PLUS,
+    r#"<path d="M3 4h18v12H3z" /><path d="M12 8v4" /><path d="M10 10h4" /><path d="M8 20h8" />"#
 );
 
 ambre_chrome::stroke_glyph!(

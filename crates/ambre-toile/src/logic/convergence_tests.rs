@@ -1050,7 +1050,7 @@ fn selection_stats_echoes_the_request_kind() {
         StatsRequestKind::Band,
         StatsRequestKind::Fit,
         StatsRequestKind::FindFocus,
-        StatsRequestKind::CommentFocus,
+        StatsRequestKind::Recentre,
         StatsRequestKind::BoardCount,
     ] {
         let out = st.handle_command(ToileCommand::RequestSelectionStats { ids: vec![], kind });
@@ -6723,6 +6723,11 @@ enum PeerOp {
     AddSlideNth {
         nth: usize,
     },
+    // Draws a frame over a part of the board, with what it holds.
+    DrawFrameAt {
+        x: u8,
+        wide: u8,
+    },
     // The advisory lock (`TOILE-033`): every later op on a locked element
     // must write nothing, on both peers alike.
     LockNth {
@@ -6810,6 +6815,7 @@ fn op_strategy() -> impl Strategy<Value = PeerOp> {
         (0usize..6).prop_map(|nth| PeerOp::CutNth { nth }),
         (0usize..6).prop_map(|nth| PeerOp::DeleteNodesNth { nth }),
         (0usize..6).prop_map(|nth| PeerOp::AddSlideNth { nth }),
+        (0u8..8, 1u8..8).prop_map(|(x, wide)| PeerOp::DrawFrameAt { x, wide }),
     ]
 }
 
@@ -6937,6 +6943,18 @@ fn apply_local(
             at: Point::ZERO,
             format: crate::message::SlideFormat::Wide,
         }),
+        PeerOp::DrawFrameAt { x, wide } => {
+            let x0 = f64::from(*x) * 40.0 - 80.0;
+            st.handle_command(ToileCommand::DrawFrame {
+                area: crate::message::FrameArea::Drawn(kurbo::Rect::new(
+                    x0,
+                    -100.0,
+                    x0 + f64::from(*wide) * 80.0,
+                    400.0,
+                )),
+                correlate: None,
+            })
+        }
         PeerOp::CutNth { nth: n } => {
             let id = nth(*n)?;
             st.handle_command(ToileCommand::CutElements { ids: vec![id] })

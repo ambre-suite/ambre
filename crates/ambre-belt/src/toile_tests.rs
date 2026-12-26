@@ -977,3 +977,7 @@ mod paste;
 /// A locked element, and its way back.
 #[path = "toile_locked_tests.rs"]
 mod locked;
+
+/// A deck started from an empty board.
+#[path = "toile_slides_tests.rs"]
+mod slides;

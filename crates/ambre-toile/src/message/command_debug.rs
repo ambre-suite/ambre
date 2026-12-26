@@ -57,6 +57,7 @@ impl fmt::Debug for ToileCommand {
                 .finish(),
             Self::SetSlideOrder { order } => fields!("SetSlideOrder", order),
             Self::AddSlide { near, at, format } => fields!("AddSlide", near, at, format),
+            Self::DrawFrame { area, correlate } => fields!("DrawFrame", area, correlate),
             Self::SetDocumentLocale { locale } => fields!("SetDocumentLocale", locale),
             Self::SeedNewDocument => f.write_str("SeedNewDocument"),
             Self::EditBoard(edit) => tuple!("EditBoard", edit),

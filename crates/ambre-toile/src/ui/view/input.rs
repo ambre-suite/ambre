@@ -92,6 +92,12 @@ impl ToileView {
                     // id when `ElementCreated` lands.
                     self.set_tool(Tool::Select);
                 }
+                // A frame is drawn one at a time, and the new one is what the
+                // user works on next (`TOILE-UI-549`).
+                if let ToileCommand::DrawFrame { correlate, .. } = &cmd {
+                    self.select_on_create = *correlate;
+                    self.set_tool(Tool::Select);
+                }
                 // A transform commit (release of a move, resize or rotate)
                 // keeps its optimistic preview until the recomputed frame
                 // lands. The object then holds its released geometry instead
@@ -109,6 +115,7 @@ impl ToileView {
                     // (`BUS-018`).
                     self.gesture_commit_pending = false;
                     self.edit_open_on_create = None;
+                    self.select_on_create = None;
                 } else if let Some((token, draft)) = landing {
                     self.await_landing(token, draft);
                 }
