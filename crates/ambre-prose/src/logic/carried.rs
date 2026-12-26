@@ -13,7 +13,7 @@
 use ambre_core::hash::{HashMap, HashSet};
 use ambre_core::index::{Delta, Len, Pos, Span};
 use loro::event::{Diff, DiffBatch};
-use loro::{ContainerID, Frontiers, LoroDoc, TextDelta, TreeID, TreeParentId};
+use loro::{ContainerID, Frontiers, LoroDoc, LoroTree, TextDelta, TreeID, TreeParentId};
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::logic::document;
@@ -247,9 +247,71 @@ pub(super) fn around(
             taken: Vec::new(),
         });
     }
+    let mut lines = HashMap::default();
+    for block in turnover.removed {
+        if let Some(cell) = took_place(&tree, &removed, &mut lines, block) {
+            beside.insert(*block, (cell, Side::Start));
+        }
+    }
     neighbours.extend(near);
     neighbours.retain(|near| !near.brought.is_empty() || !near.taken.is_empty());
     Around { neighbours, beside }
+}
+
+/// Where a caret of each row of a table goes. It stays in a row that stays,
+/// else goes to the next one left, else to the last one.
+type RowsLeft = HashMap<TreeID, TreeID>;
+
+fn rows_left(tree: &LoroTree, table: TreeID) -> RowsLeft {
+    let rows = tree.children(TreeParentId::Node(table)).unwrap_or_default();
+    let live = |row: &&TreeID| document::node_of(tree, *row).is_some();
+    let mut to = rows.iter().rev().find(live).copied();
+    let mut out = RowsLeft::default();
+    for row in rows.iter().rev() {
+        to = Some(row).filter(live).copied().or(to);
+        out.extend(to.map(|to| (*row, to)));
+    }
+    out
+}
+
+/// The first text of the cell that took the place of the one `block` was in.
+/// `None` unless the change took its row or its column and left the table. With
+/// no line after the one taken, it is the last one left (`PROSE-UI-178`).
+fn took_place(
+    tree: &LoroTree,
+    removed: &HashSet<TreeID>,
+    lines: &mut HashMap<TreeID, RowsLeft>,
+    block: &TreeID,
+) -> Option<TreeID> {
+    // A table stands at the root, its rows in it and its cells in them.
+    let parent = |id: &TreeID| match tree.parent(*id) {
+        Some(TreeParentId::Node(parent)) => Some(parent),
+        _ => None,
+    };
+    let mut chain: Vec<TreeID> = std::iter::successors(Some(*block), parent).collect();
+    let (table, row, cell) = (chain.pop()?, chain.pop()?, chain.pop()?);
+    if chain.is_empty()
+        || !removed.contains(&cell)
+        || document::block_type_of(tree, &table) != Some(crate::message::BlockType::Table)
+    {
+        return None;
+    }
+    let rows = lines.entry(table).or_insert_with(|| rows_left(tree, table));
+    let to = rows.get(&row)?;
+    // A cell of a hidden row counts, unless its column went before the row.
+    let stood = |other: &TreeID| {
+        document::node_of(tree, other).is_some()
+            || (removed.contains(&row) && !document::carries_hiding(tree, other))
+    };
+    let col = tree
+        .children(TreeParentId::Node(row))
+        .unwrap_or_default()
+        .iter()
+        .take_while(|other| **other != cell)
+        .filter(|other| stood(other))
+        .count();
+    let cells = document::children_of(tree, Some(*to));
+    super::tables::first_text_block(tree, cells.get(col).or(cells.last())?)
 }
 
 /// The bodies as they stood before the change.

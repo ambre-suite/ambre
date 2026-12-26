@@ -31,8 +31,8 @@ fn text_blocks(logic: &ProseState) -> Vec<BlockId> {
     let mut blocks = Vec::new();
     for block in logic.root_blocks().into_iter().skip(1) {
         if logic.block_type_of(&block) == Some(crate::message::BlockType::Table) {
-            for (row, col) in [(0, 0), (0, 1), (1, 0), (1, 1)] {
-                let cell = cell_at(logic, tree_id(block), row, col);
+            let grid = logic.grid_of(&tree_id(block)).expect("a table");
+            for (_, cell) in grid.reading_order() {
                 blocks.extend(block_in(logic, cell).map(block_id));
             }
         } else {
@@ -640,6 +640,73 @@ fn a_deletion_across_the_edge_of_a_cell_empties_no_cell_of_its_paragraph() {
         [one("cell"), one("cell"), one("cell"), one("cellz")]
     );
     assert_eq!(race.texts().last().map(String::as_str), Some("wo"));
+}
+
+/// `PROSE-UI-178`: a peer deletes the row or the column of the
+/// caret. The caret and the letter on its way go to the cell that took the
+/// place, else to the last one. With the table gone they go beside it.
+#[test]
+fn a_line_a_peer_deletes_sends_the_caret_to_the_cell_that_took_its_place() {
+    use crate::message::LineAxis;
+    let one = |text: &str| vec![text.to_owned()];
+    // The caret in each cell of two rows and two columns, then the cell left
+    // that takes the letter.
+    let cases = [
+        ((0, 0), LineAxis::Rows, 0),
+        ((0, 1), LineAxis::Rows, 1),
+        ((1, 1), LineAxis::Rows, 1),
+        ((0, 0), LineAxis::Cols, 0),
+        ((1, 0), LineAxis::Cols, 1),
+        ((1, 1), LineAxis::Cols, 1),
+    ];
+    for ((row, col), axis, left) in cases {
+        for unsent in [false, true] {
+            let mut race = Race::in_a_table();
+            for _ in 0..row * 2 + col {
+                race.rig.key(ProseKey::Tab, false, false);
+                race.settle();
+            }
+            let table = crate::logic::tables::tests::the_table(&race.rig.logic);
+            let at = crate::logic::tables::tests::pos((row, col));
+            let delete = ProseCommand::DeleteTableLines {
+                table_id: block_id(table),
+                start: at,
+                end: at,
+                axis,
+            };
+            if unsent {
+                race.type_unsent("z", |race| race.bob(delete.clone()));
+            } else {
+                race.bob(delete);
+                race.settle();
+                race.rig.type_text("z");
+            }
+            race.settle();
+            assert_eq!(race.quarrel(), None, "{row}, {col}, {axis:?}, {unsent}");
+            let logic = &race.rig.logic;
+            let grid = logic.grid_of(&table).expect("the table stays");
+            let held: Vec<Vec<String>> = grid
+                .reading_order()
+                .map(|(_, cell)| {
+                    let blocks = held_by(logic, cell).into_iter();
+                    blocks.filter_map(|block| logic.text_of(&block)).collect()
+                })
+                .collect();
+            let mut expected = vec![one("cell"), one("cell")];
+            expected[left] = one("zcell");
+            assert_eq!(held, expected, "{row}, {col}, {axis:?}, {unsent}");
+        }
+    }
+    let mut race = Race::in_a_table();
+    let table = crate::logic::tables::tests::the_table(&race.rig.logic);
+    race.bob(ProseCommand::DeleteTable {
+        table_id: block_id(table),
+    });
+    race.settle();
+    race.rig.type_text("z");
+    race.settle();
+    assert_eq!(race.quarrel(), None);
+    assert_eq!(race.texts(), ["Helloz", "two"]);
 }
 
 /// `PROSE-FEAT-490`: a document whose cell holds no paragraph takes letters
