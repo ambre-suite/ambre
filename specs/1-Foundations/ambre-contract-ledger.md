@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**7188 rows: 6809 shipped, of which 18 loose. 379 unbuilt.**
+**7189 rows: 6810 shipped, of which 18 loose. 379 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2611 | 815 | 1129 | 1455 | 781 | 6791 |
+| `verified` | 2611 | 815 | 1130 | 1455 | 781 | 6792 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 18 |  |  |  |  | 18 |
 | `unimplemented` | 134 | 47 | 33 | 16 | 149 | 379 |
@@ -143,7 +143,7 @@
 | `ambre-spec-toile-status-bar.md` | 14 | 14 | 14 |  |  |
 | `ambre-spec-toile-styles.md` | 36 | 35 | 35 |  | 1 |
 | `ambre-spec-toile-text-editing.md` | 64 | 63 | 63 |  | 1 |
-| `ambre-spec-toile-tools.md` | 40 | 40 | 40 |  |  |
+| `ambre-spec-toile-tools.md` | 41 | 41 | 41 |  |  |
 | `ambre-spec-toile-undo.md` | 7 | 7 | 7 |  |  |
 | `ambre-spec-toile-vector-paths.md` | 14 | 13 | 13 |  | 1 |
 | `ambre-spec-toile-viewport.md` | 51 | 49 | 49 |  | 2 |
@@ -355,7 +355,7 @@
 | `ambre-spec-toile-status-bar.md` | TOILE-020,116..118; TOILE-UI-053..056,106..110,435 |
 | `ambre-spec-toile-styles.md` | TOILE-163; TOILE-UI-019,066..071,161..182,397,399,419,439,453,461 |
 | `ambre-spec-toile-text-editing.md` | TOILE-UI-059..065,183..210,361,381..383,387..389,401..402,443..444,449,501..517 |
-| `ambre-spec-toile-tools.md` | TOILE-UI-008..009,036..042,243..261,369..370,393..394,407..410,450,464..465,528 |
+| `ambre-spec-toile-tools.md` | TOILE-UI-008..009,036..042,243..261,369..370,393..394,407..410,450,464..465,528,533 |
 | `ambre-spec-toile-undo.md` | TOILE-014,094,097..098,290..292 |
 | `ambre-spec-toile-vector-paths.md` | TOILE-FEAT-006,018,033..037,112; TOILE-UI-057..058,102..105 |
 | `ambre-spec-toile-viewport.md` | TOILE-UI-002..004,010,025..030,278..298,360,378..380,421,424..432,434,440,463,466..467,500 |

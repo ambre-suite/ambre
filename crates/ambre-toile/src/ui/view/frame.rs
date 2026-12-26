@@ -495,6 +495,9 @@ impl ToileView {
         if self.defer_input(ev).is_yes() {
             return Consumed::Yes;
         }
+        if self.behind_close(ev).is_yes() {
+            return Consumed::Yes;
+        }
         // The chrome arms a tool and runs a palette command at once, and the
         // board reads both at its next frame. An input that comes first must
         // still see them, so the board reads them now (`TOILE-UI-394`,

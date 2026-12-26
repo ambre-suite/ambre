@@ -4578,6 +4578,29 @@ fn a_late_answer_loses_no_letter_of_a_new_note() {
     )));
 }
 
+/// `TOILE-UI-533`: a second `Escape` in the frame of the first deselects the
+/// note, as it does a frame later. The click that follows selects it, and
+/// opens no editor over the text just written.
+#[test]
+fn a_key_behind_the_escape_of_an_editor_reaches_the_board() {
+    let mut rig = Rig::with_stickies(&[("a", A)]);
+    rig.click(50.0, 50.0);
+    rig.key(Key::Enter, ModifierKeys::NONE);
+    rig.type_text("!");
+    rig.key(Key::Escape, ModifierKeys::NONE);
+    rig.key(Key::Escape, ModifierKeys::NONE);
+    rig.paint();
+    rig.frame();
+    assert!(rig.view.selection.is_empty(), "the second one deselects");
+    rig.click(50.0, 50.0);
+    assert!(rig.view.editor.is_none(), "one click selects");
+    assert_eq!(rig.view.selection, vec![eid("a")]);
+    assert!(rig.sent().iter().any(|cmd| matches!(
+        cmd,
+        ToileCommand::SetText { text, .. } if text.text() == "hi!"
+    )));
+}
+
 /// `TOILE-UI-528`: `Enter` and a double-click open the editor of a note that
 /// exists, and the next key is text at once, before any frame.
 #[test]

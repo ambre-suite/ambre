@@ -107,7 +107,9 @@ impl ToileView {
             return;
         }
         let typing = ambre_canvas::Typing::text_if(
-            self.editor.is_some() || self.awaits_editor() || self.embed_focus.current().is_some(),
+            (self.editor.is_some() && !self.edit_closing)
+                || self.awaits_editor()
+                || self.embed_focus.current().is_some(),
         );
         if typing != self.text_input.typing() {
             self.text_input.set_typing(typing);
