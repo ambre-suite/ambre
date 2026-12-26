@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**7514 rows: 7130 shipped, of which 19 loose. 384 unbuilt.**
+**7515 rows: 7131 shipped, of which 19 loose. 384 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2727 | 862 | 1201 | 1529 | 792 | 7111 |
+| `verified` | 2727 | 862 | 1202 | 1529 | 792 | 7112 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 19 |  |  |  |  | 19 |
 | `unimplemented` | 136 | 47 | 32 | 19 | 150 | 384 |
@@ -118,7 +118,7 @@
 | `ambre-spec-trame-undo.md` | 16 | 12 | 12 |  | 4 |
 | `ambre-spec-toile-schema.md` | 15 | 15 | 15 |  |  |
 | `ambre-spec-toile-auto-layout.md` | 27 | 24 | 24 |  | 3 |
-| `ambre-spec-toile-board-rendering.md` | 41 | 41 | 41 |  |  |
+| `ambre-spec-toile-board-rendering.md` | 42 | 42 | 42 |  |  |
 | `ambre-spec-toile-clipboard.md` | 47 | 46 | 46 |  | 1 |
 | `ambre-spec-toile-comments.md` | 35 | 33 | 33 |  | 2 |
 | `ambre-spec-toile-connectors.md` | 55 | 54 | 54 |  | 1 |
@@ -331,7 +331,7 @@
 | `ambre-spec-text-editor.md` | CANVAS-036..042,047..050,077..080,082..083,085,111; UI-THREAD-014,018 |
 | `ambre-spec-text-input.md` | CHROME-007,016..021,059..064,102..103,702 |
 | `ambre-spec-toile-auto-layout.md` | TOILE-FEAT-005,009,029..032,038..054,099,102..104 |
-| `ambre-spec-toile-board-rendering.md` | TOILE-UI-001,011..013,020..021,043..046,262..277,356..358,362,420,445,447..448,451,454..455,457..460 |
+| `ambre-spec-toile-board-rendering.md` | TOILE-UI-001,011..013,020..021,043..046,262..277,356..358,362,420,445,447..448,451,454..455,457..460,584 |
 | `ambre-spec-toile-clipboard.md` | TOILE-013,067..071,130..140,260,281,330..338,353..361,363..366; TOILE-UI-529..532,534,548 |
 | `ambre-spec-toile-comments.md` | TOILE-024..026,205; TOILE-FEAT-011..017,068..074,096..097,105,107,115; TOILE-UI-022..024,082,306..310,411..412,576 |
 | `ambre-spec-toile-connectors.md` | TOILE-006..007,042..047,164..176,232..233,238,263,282..285,352; TOILE-UI-211..215,344..348,350..354,359,363,371..374,400,433,452,456 |

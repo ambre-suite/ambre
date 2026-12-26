@@ -120,7 +120,7 @@ A thin band along the bottom edge. It is Toile's parameterization of the shared 
 | the bounds | the combined corner, then the width by the height, shown from one selected element up (`TOILE-UI-106`) |
 | the view toggles | the grid of this user, labelled `Grid` (`TOILE-UI-428`, `CHROME-272`), then the snap of this user, labelled `Snap` (`TOILE-UI-434`, `CHROME-277`) |
 | the zoom chip | the shared zoom model (`ambre-spec-zoom.md`), rendered by the chrome chip (`ambre-spec-chrome.md`, `CHROME-014`); its menu offers Fit to window and, while something is selected, the zoom to the selection (`CHROME-271`) |
-| the frame chip | the frame rate, expanding on click into the frame timings |
+| the frame chip | in a development build alone, the frame rate, expanding on click into the frame timings (`CHROME-238`, `CHROME-014`) |
 
 **How a number reads.** Each value shows as the nearest whole number, such as `220 x 120`
 (`TOILE-UI-054`). A board unit is coarse, so a fraction is the noise of a drag or a zoom. A whole

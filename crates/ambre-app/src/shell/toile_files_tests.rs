@@ -1,6 +1,7 @@
-//! What a board does with a file, from the drop or the press to its end.
+//! What a board does with an event of the browser: a file dropped or picked,
+//! the clipboard, a field of its panel.
 
-use super::page::{SQUARE, drag_at, files, texts};
+use super::page::{SQUARE, drag_at, files, raise_clip, texts, wait};
 use super::toile_page::Page;
 use ambre_bus::DocType;
 use ambre_bus::interop::InteropRequest;
@@ -134,4 +135,43 @@ async fn the_live_switch_of_the_bar_stops_and_resumes_the_broadcast() {
         said.extend(texts(LIVE));
     }
     assert_eq!(said, ["Live", "Private", "Live"]);
+}
+
+/// `UI-THREAD-010`, `TOILE-330`: the copy event of the browser takes the shape
+/// selected and leaves it, and the cut event takes it away. Each paste event
+/// lands what the last one took.
+#[wasm_bindgen_test]
+async fn the_copy_and_the_cut_events_take_the_shape_selected() {
+    let mut page = Page::open().await;
+    let data = web_sys::DataTransfer::new().unwrap();
+    page.select_shapes(&[0]).await;
+    let mut held = vec![page.elements().len()];
+    for kind in ["copy", "paste", "cut", "paste"] {
+        assert!(raise_clip(kind, &data), "{kind} was served");
+        page.settle().await;
+        held.push(page.elements().len());
+    }
+    assert_eq!(held, [3, 3, 4, 3, 4]);
+}
+
+/// `CHROME-164`, `CHROME-252`: in the panel of a selection, a swatch of the fill
+/// and a stroke width typed restyle the shape selected and no other.
+#[wasm_bindgen_test]
+async fn a_fill_and_a_width_set_in_the_panel_restyle_the_shape_selected() {
+    let mut page = Page::open().await;
+    page.select_shapes(&[0]).await;
+    page.press_on(".ambre-ctx-panel .ambre-swatch[aria-label='Sky']")
+        .await;
+    page.type_in(".ambre-ctx-panel input[aria-label='Stroke width']", "7")
+        .await;
+    // The panel gathers a burst of edits for 120 ms before it writes.
+    wait(200).await;
+    page.settle().await;
+    let (_, sky) = ambre_toile::ui::panel::FILLS[1];
+    let styled: Vec<bool> = page
+        .elements()
+        .iter()
+        .map(|e| (e.style.fill, e.style.stroke_w.get()) == (Some(sky), 7.0))
+        .collect();
+    assert_eq!(styled.iter().filter(|s| **s).count(), 1, "{styled:?}");
 }

@@ -451,6 +451,18 @@ pub(super) fn files(of: &[(&str, &str, &[u8])]) -> web_sys::DataTransfer {
     data
 }
 
+/// Raise the clipboard event `kind` on the input of the canvas, as the browser
+/// does after the chord. Answers whether the canvas served it.
+pub(super) fn raise_clip(kind: &str, data: &web_sys::DataTransfer) -> bool {
+    let init = web_sys::ClipboardEventInit::new();
+    init.set_clipboard_data(Some(data));
+    init.set_bubbles(true);
+    init.set_cancelable(true);
+    let event = web_sys::ClipboardEvent::new_with_event_init_dict(kind, &init).unwrap();
+    el(".ambre-input").dispatch_event(&event).unwrap();
+    event.default_prevented()
+}
+
 /// Raise the drag event `kind` on the canvas, the pointer `below` its top.
 /// Answers whether the page took it.
 pub(super) fn drag_at(kind: &str, below: f32, data: &web_sys::DataTransfer) -> bool {

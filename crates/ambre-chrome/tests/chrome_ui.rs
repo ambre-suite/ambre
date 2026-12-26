@@ -375,12 +375,12 @@ fn zoom_chip_renders_readout_from_signal_and_starts_collapsed() {
     root.remove();
 }
 
+/// `CHROME-014`: the perf chip starts collapsed, and each press opens or
+/// closes its detail.
 #[wasm_bindgen_test]
-fn perf_chip_renders_fps_from_signal_and_starts_collapsed() {
+async fn perf_chip_renders_fps_from_signal_and_starts_collapsed() {
     let owner = Owner::new();
     owner.set();
-    // The chip shows the live fps ("58 fps") and the app-supplied detail panel is
-    // collapsed on mount (toggled open on click, an async re-render).
     let fps = RwSignal::new(ambre_core::FrameRate::new(58.0));
     let root = mount_in_container(move || {
         view! {
@@ -394,7 +394,14 @@ fn perf_chip_renders_fps_from_signal_and_starts_collapsed() {
 
     let btn = root.query_selector(".statusbar-fps").unwrap().unwrap();
     assert_eq!(btn.text_content().as_deref(), Some("58 fps"));
-    assert!(root.query_selector(".test-perf-detail").unwrap().is_none());
+    let open = || root.query_selector(".test-perf-detail").unwrap().is_some();
+    let mut seen = vec![open()];
+    for _ in 0..2 {
+        btn.dyn_ref::<web_sys::HtmlElement>().unwrap().click();
+        leptos::task::tick().await;
+        seen.push(open());
+    }
+    assert_eq!(seen, [false, true, false]);
 
     root.remove();
 }
