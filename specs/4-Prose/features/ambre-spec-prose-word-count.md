@@ -35,7 +35,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-508` | `OBS` | The count of a selection of text MUST hold the words and the characters between its two ends, whatever the pages in view. | this spec section 2, the count of a selection | `ambre_prose::logic::derived::tests::a_selection_of_text_counts_what_stands_between_its_ends`; `ambre_prose::logic::derived::tests::a_selection_of_the_whole_document_counts_the_document`; `ambre_prose::ui::recount::tests::a_selection_past_the_pages_in_view_counts_every_word`; `ambre_prose::ui::recount::tests::a_selection_inside_a_cell_counts_its_words`; `ambre_app::shell::prose_entries::the_panel_counts_a_selection_past_the_pages_in_view` -- wasm tier, the head of the panel | none | verified |
 | `PROSE-FEAT-509` | `OBS` | The count of a selection of cells MUST hold the text of each cell of its rectangle, a merged region once, and of no other cell. | this spec section 2, the count of a selection; `PROSE-FEAT-434` | `ambre_prose::logic::derived::tests::a_selection_of_cells_counts_the_rectangle_and_no_other_cell` | none | verified |
 | `PROSE-FEAT-510` | `INV` | The count of a selection of the whole document MUST be the count of the document. | this spec section 2, the count of a selection; `PROSE-FEAT-120` | `ambre_prose::logic::derived::tests::a_selection_of_the_whole_document_counts_the_document` | none | verified |
-| `PROSE-FEAT-512` | `INV` | The count shown for a selection MUST be the answer for that very selection, never for an older one. | this spec section 2, the count of a selection | `ambre_prose::ui::recount::tests::the_answer_of_an_older_selection_is_dropped` | none | verified |
+| `PROSE-FEAT-517` | `INV` | The count shown for a selection MUST be the answer for that very selection, never for an older one. | this spec section 2, the count of a selection | `ambre_prose::ui::recount::tests::the_answer_of_an_older_selection_is_dropped` | none | verified |
 
 ### 1.2 The text changes
 
@@ -43,7 +43,7 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `PROSE-FEAT-124` | `POST` | A run of changes MUST cost one recount of the four text counts, taken after the changes stop, not one per change. | this spec section 2; this spec section 4 | `ambre_prose::ui::state::tests::a_run_of_changes_costs_one_recount_after_it_stops`; `ambre_app::shell::prose_entries::the_status_bar_counts_the_document_opened_then_what_is_typed` | none | verified |
 | `PROSE-FEAT-125` | `FRAME` | Recounting MUST NOT touch the document, and MUST NOT restamp the page count. | this spec section 2; derived | `ambre_prose::logic::derived::tests::a_recount_writes_nothing_and_keeps_the_page_count`; `ambre_prose::logic::derived::tests::counting_a_selection_writes_nothing` | none | verified |
-| `PROSE-FEAT-511` | `POST` | The count of a selection of text MUST be asked once, when the selection rests, and never at a step of a drag or of a held key. | this spec section 2, the count of a selection | `ambre_prose::ui::recount::tests::a_selection_that_moves_asks_nothing_until_it_rests`; `ambre_prose::ui::recount::tests::a_question_the_channel_refused_is_asked_again`; `ambre_prose::ui::recount::tests::an_edit_of_a_peer_inside_the_selection_counts_it_again`; `ambre_app::shell::prose_entries::the_panel_counts_a_selection_past_the_pages_in_view` -- wasm tier, one question for a Select all | none | verified |
+| `PROSE-FEAT-516` | `POST` | The count of a selection of text MUST be asked once, when the selection rests, and never at a step of a drag or of a held key. | this spec section 2, the count of a selection | `ambre_prose::ui::recount::tests::a_selection_that_moves_asks_nothing_until_it_rests`; `ambre_prose::ui::recount::tests::a_question_the_channel_refused_is_asked_again`; `ambre_prose::ui::recount::tests::an_edit_of_a_peer_inside_the_selection_counts_it_again`; `ambre_app::shell::prose_entries::the_panel_counts_a_selection_past_the_pages_in_view` -- wasm tier, one question for a Select all | none | verified |
 
 ### 1.3 A layout arrives
 
@@ -110,8 +110,8 @@ cells counts its rectangle (`PROSE-FEAT-509`). The document answers it, not the 
 the text of the pages around the screen alone.
 
 The view sends `CountSelection` for a selected text once it rests, and `SelectionCounted` answers
-with the selection it was asked for (`PROSE-FEAT-511`). An answer for another selection shows
-nowhere (`PROSE-FEAT-512`). An edit inside the selection counts it again, and the last figure stands
+with the selection it was asked for (`PROSE-FEAT-516`). An answer for another selection shows
+nowhere (`PROSE-FEAT-517`). An edit inside the selection counts it again, and the last figure stands
 meanwhile. The head of the panel shows the words (`CHROME-241`), and an ellipsis until they arrive.
 No surface reads the characters or the count of cells yet (section 5).
 

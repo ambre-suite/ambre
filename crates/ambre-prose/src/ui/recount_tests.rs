@@ -137,7 +137,7 @@ fn two_lines() -> (Page, BlockId) {
     (Page::new(logic), block)
 }
 
-/// `PROSE-FEAT-511`: a selection that grows at each frame asks nothing, a
+/// `PROSE-FEAT-516`: a selection that grows at each frame asks nothing, a
 /// drag held still asks nothing, and the release asks once.
 #[test]
 fn a_selection_that_moves_asks_nothing_until_it_rests() {
@@ -158,7 +158,7 @@ fn a_selection_that_moves_asks_nothing_until_it_rests() {
     }
 }
 
-/// `PROSE-FEAT-511`: a question the full channel refused is asked again.
+/// `PROSE-FEAT-516`: a question the full channel refused is asked again.
 #[test]
 fn a_question_the_channel_refused_is_asked_again() {
     let (mut page, block) = two_lines();
@@ -168,7 +168,7 @@ fn a_question_the_channel_refused_is_asked_again() {
     assert!(page.frame(16.0).is_some(), "it never left");
 }
 
-/// `PROSE-FEAT-512`: the answer of an older selection shows nowhere.
+/// `PROSE-FEAT-517`: the answer of an older selection shows nowhere.
 #[test]
 fn the_answer_of_an_older_selection_is_dropped() {
     let (mut page, block) = two_lines();
@@ -187,7 +187,7 @@ fn the_answer_of_an_older_selection_is_dropped() {
     assert_eq!(page.words(), Some(3));
 }
 
-/// `PROSE-FEAT-511`: an edit inside the selection counts it again, and the
+/// `PROSE-FEAT-516`: an edit inside the selection counts it again, and the
 /// last figure stands meanwhile.
 #[test]
 fn an_edit_of_a_peer_inside_the_selection_counts_it_again() {

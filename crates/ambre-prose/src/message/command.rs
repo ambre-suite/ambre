@@ -340,7 +340,7 @@ pub enum ProseCommand {
     /// has stopped (`PROSE-FEAT-124`); it writes nothing.
     CountWords,
     /// Count the words and the characters of the selected text, once the
-    /// selection rests (`PROSE-FEAT-511`). It writes nothing.
+    /// selection rests (`PROSE-FEAT-516`). It writes nothing.
     CountSelection {
         anchor: (BlockId, Pos<DocChar>),
         focus: (BlockId, Pos<DocChar>),

@@ -1424,7 +1424,7 @@ fn select_all_spans_the_document_and_keeps_the_window() {
     assert_eq!(rig.ui.viewport.scroll_y, scroll);
 }
 
-/// `PROSE-UI-684`: in a document longer than the pages the
+/// `PROSE-UI-685`: in a document longer than the pages the
 /// layout carries, select all and Ctrl with End reach the end of the last
 /// paragraph. A bold over the whole text leaves no line out.
 #[test]

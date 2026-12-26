@@ -118,7 +118,7 @@ pub enum ProseEvent {
     /// The five figures, after a recount or a new layout.
     WordCountUpdated { count: WordCount },
     /// The count a [`ProseCommand::CountSelection`] asked for, with that
-    /// selection as it was sent (`PROSE-FEAT-512`).
+    /// selection as it was sent (`PROSE-FEAT-517`).
     ///
     /// [`ProseCommand::CountSelection`]: super::ProseCommand::CountSelection
     SelectionCounted {

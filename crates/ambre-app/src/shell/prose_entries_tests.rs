@@ -378,7 +378,7 @@ async fn the_status_bar_counts_the_document_opened_then_what_is_typed() {
     assert_eq!(recounts.count(), 1);
 }
 
-/// `CHROME-241`, `PROSE-FEAT-508`, `PROSE-FEAT-511`: the head of the panel
+/// `CHROME-241`, `PROSE-FEAT-508`, `PROSE-FEAT-516`: the head of the panel
 /// counts every word Ctrl with A selects, past the pages the view holds. One
 /// question leaves for it.
 #[wasm_bindgen_test]

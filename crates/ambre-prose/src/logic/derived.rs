@@ -225,7 +225,7 @@ impl ProseState {
 
     /// Answer the count of the text at `held`. The answer names the selection
     /// as the view sent it, so the view can tell it from a later one
-    /// (`PROSE-FEAT-512`).
+    /// (`PROSE-FEAT-517`).
     pub(super) fn selection_counted(&self, held: TextEnds, sent: TextEnds) -> ProseOutcome {
         ProseOutcome::display_only(vec![ProseEvent::SelectionCounted {
             anchor: sent.0,

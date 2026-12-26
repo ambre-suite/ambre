@@ -16,7 +16,7 @@ use crate::ui::state::{Changed, ProseUiState, RECOUNT_DELAY};
 type Ends = ((BlockId, Pos<DocChar>), (BlockId, Pos<DocChar>));
 
 /// How long a selection must rest before the view asks for its count
-/// (`PROSE-FEAT-511`). A key held down with Shift repeats faster than this.
+/// (`PROSE-FEAT-516`). A key held down with Shift repeats faster than this.
 pub const SELECTION_REST: TimeSpan<FracMs> = TimeSpan::<FracMs>::new(150.0);
 
 /// The count of the selected text: the one asked, and the last one answered.
@@ -53,7 +53,7 @@ impl ProseUiState {
     }
 
     /// The count of the selected text to ask for on this frame, once the
-    /// selection rests (`PROSE-FEAT-511`).
+    /// selection rests (`PROSE-FEAT-516`).
     ///
     /// A drag in flight rests on nothing. A selection of cells is counted by
     /// its cells, which the head of the panel shows (`PROSE-UI-475`).
@@ -95,7 +95,7 @@ impl ProseUiState {
 
     /// The words of the selected text, which the subtitle of the context
     /// panel shows (`CHROME-241`). `None` with no selection, and until the
-    /// count of this very selection arrives (`PROSE-FEAT-512`).
+    /// count of this very selection arrives (`PROSE-FEAT-517`).
     #[must_use]
     pub fn selected_words(&self) -> Option<Count<Words>> {
         let ends = self.selection()?;
