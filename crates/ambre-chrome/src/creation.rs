@@ -54,7 +54,7 @@ pub fn CreationBar(
     #[prop(optional)] slots: Vec<CreationSlot>,
     #[prop(optional)] rule_before: Option<StaticKey<Commands>>,
     /// Why a command has no place where the caret is, `None` for one that
-    /// runs. Its button is off, and its name says why (`CHROME-706`).
+    /// runs. Its button is off, and its name says why (`CHROME-709`).
     #[prop(optional_no_strip)]
     off: Option<Callback<StaticKey<Commands>, Option<&'static str>>>,
 ) -> impl IntoView {

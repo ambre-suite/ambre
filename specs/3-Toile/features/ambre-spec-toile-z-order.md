@@ -120,10 +120,10 @@ than over its own contents. The rule and its cost are
 
 | Trigger | Sends |
 |---|---|
-| Bring to Front, Bring Forward, Send Backward, Send to Back, in the object menu | `ReorderAll` with the matching target, over the whole selection (`features/ambre-spec-toile-menus.md`) |
+| Bring to Front, Bring Forward, Send Backward, Send to Back, in the context panel | `ReorderAll` with the matching target, over the whole selection (`TOILE-UI-575`, `features/ambre-spec-toile-menus.md`) |
 | `Ctrl+]` and `Ctrl+[`, one step, and with `Shift` to the end | the same commands (`TOILE-UI-545`) |
-| the same four in the context menu | the same commands |
-| the same four in the style panel | the same commands (`features/ambre-spec-toile-styles.md`) |
+| Bring to Front and Send to Back, in the context menu | the same commands (`TOILE-UI-575`) |
+| Bring to Front, in the selection bar | the same command (`TOILE-UI-575`) |
 
 **What the user sees.** The overlap changes and nothing else: the order carries no visible state of
 its own, no layer list and no depth read-out. A selection of several elements is reordered one element

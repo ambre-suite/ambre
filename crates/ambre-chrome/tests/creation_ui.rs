@@ -66,7 +66,7 @@ fn el(selector: &str) -> web_sys::HtmlElement {
         .unwrap()
 }
 
-/// `CHROME-706`: a command with no place where the caret is stays in the
+/// `CHROME-709`: a command with no place where the caret is stays in the
 /// bar, off, under a name that says why. It runs again with its own name.
 #[wasm_bindgen_test]
 async fn a_command_that_is_off_says_why_and_runs_nothing() {

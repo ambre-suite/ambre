@@ -257,7 +257,7 @@ async fn a_table_control_writes_over_the_cells_shown_at_its_pick() {
 fn the_menu_of_a_cell_lists_the_table_after_the_clipboard() {
     use ambre_chrome::{Availability, MenuEntry};
     use ambre_prose::ui::commands as c;
-    let entries = chrome::cell_entries(chrome::MenuSelection::Caret);
+    let entries = chrome::cell_entries(chrome::MenuSelection::Caret, TableFocus::Caret, None);
     let items: Vec<_> = entries
         .iter()
         .filter_map(|e| match e {
@@ -310,7 +310,11 @@ fn each_entry_of_the_cell_menu_reports_its_command() {
         c::TABLE_UNMERGE,
     ] {
         let label = ambre_commands::find(c::COMMANDS, id).unwrap().title.en;
-        let entries = RwSignal::new(chrome::cell_entries(chrome::MenuSelection::Caret));
+        let entries = RwSignal::new(chrome::cell_entries(
+            chrome::MenuSelection::Caret,
+            TableFocus::Caret,
+            None,
+        ));
         let at = Px::<Css>::new(10.0);
         let pos = RwSignal::new(Some(Point::new(at, at)));
         let fired = RwSignal::new(None::<StaticKey<Commands>>);

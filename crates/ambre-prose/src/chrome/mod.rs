@@ -11,6 +11,8 @@ mod overlay;
 pub use notes::{ProseNoteTip, ProseNoteTipProps};
 /// The sections of a table in the context panel: Cell, Rows and columns, Table.
 mod cell_bar;
+/// The files dropped on the page.
+mod file_drop;
 pub use bands::{ProseBandFrame, ProseBandFrameProps, band_entries, creation_off};
 /// The find panel of the page, and the command each of its asks becomes.
 mod find;
@@ -45,6 +47,7 @@ mod panel_table;
 /// The phone text bar that rests on the on-screen keyboard.
 mod text_bar;
 pub use cell_bar::{quick_entries, quick_focus};
+pub use file_drop::{DroppedFiles, dragged_picture, drop_command};
 pub use handler::ProseHandler;
 pub use menu::{MenuSelection, cell_entries, context_entries, note_entries};
 pub use notify::{notify_event, offer_undo};

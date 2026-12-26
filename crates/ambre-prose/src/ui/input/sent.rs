@@ -166,6 +166,7 @@ impl Sent {
             // Their block lands once bytes are stored or read, long after
             // the gesture, so an answer to wait for says nothing of it.
             | ProseCommand::InsertImageFile { .. }
+            | ProseCommand::InsertPictures { .. }
             | ProseCommand::RetryImageLoad { .. }
             | ProseCommand::Interop(_)
             // They read, search or tell the view's state, and write nothing.

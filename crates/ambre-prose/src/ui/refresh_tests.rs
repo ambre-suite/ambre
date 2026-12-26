@@ -1265,6 +1265,7 @@ fn kind_of(command: &ProseCommand) -> Kind {
         // The command waits for the Sync worker to store the bytes, then
         // lands as the block `InsertImage` writes.
         C::InsertImageFile { .. }
+        | C::InsertPictures { .. }
         // The create path runs it before any page opens the document.
         | C::SeedNewDocument
         // A copy reads the document. The gate leaves it out of its reads.

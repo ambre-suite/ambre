@@ -94,6 +94,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-UI-154` | `POST` | Undo and redo MUST reach the board. | this spec section 2 | `ambre_toile::ui::menu_bar::tests::undo_redo_map_to_edits` -- each id mapping to its board command | none | verified |
 | `TOILE-UI-543` | `POST` | A tool row of the command palette MUST arm its tool, as the button and the key of that tool do. | this spec section 3; `CHROME-008` | `ambre_toile::tests::chrome_keys::each_tool_row_of_the_palette_arms_its_tool` -- wasm tier, the eleven tools of the registry, each from another tool; `ambre_belt::toile::tests::paste::the_menu_pastes_what_the_clipboard_holds` -- the Note row, then a press and letters | none | verified |
 | `TOILE-UI-544` | `POST` | Copy, Cut and Paste, from a menu or the command palette, MUST take the path of their keys: Paste MUST land what the clipboard of the system holds. | this spec section 3; `UI-THREAD-024` | `ambre_toile::tests::chrome_keys::the_clipboard_rows_go_through_the_browser` -- wasm tier; `ambre_belt::toile::tests::paste::the_menu_pastes_what_the_clipboard_holds` -- a text written after the last copy of the board lands, then a note copied by the menu | none | verified |
+| `TOILE-UI-575` | `POST` | An entry of the board MUST do the same from each place that shows it: the context menu, the context panel, the selection bar and the command palette. | this spec section 3; `CHROME-008` | `ambre_app::shell::toile_entries::each_entry_acts_from_each_place_that_shows_it` -- wasm tier, a press at each place, the board read back, then one undo; `ambre_app::shell::toile_entries::a_group_and_a_lock_come_off_from_each_place_that_shows_it` -- the opposites; `ambre_app::shell::toile_entries::each_alignment_acts_from_each_place_that_shows_it` -- the six alignments and the two distributions; `ambre_app::shell::toile_entries::undo_and_redo_of_the_palette_walk_the_edits` -- the two entries of the palette | none | verified |
 | `TOILE-UI-155` | `POST` | The presentation entry MUST ask to enter presentation mode with focus. | this spec section 3 | `ambre_toile::ui::menu_bar::tests::present_entry_emits_enter_present` -- the command and the focus flag | none | verified |
 | `TOILE-UI-156` | `FRAME` | A command of the Ambre menu or of the status bar that reaches the board directly MUST NOT read the selection. | this spec section 4 | type-level -- the direct resolver takes a command id alone, so undo, redo and present cannot depend on what is selected | none | verified |
 | `TOILE-UI-395` | `POST` | A command chosen from the palette MUST apply before the next input the board takes. | this spec section 2 | `ambre_belt::toile::tests::a_palette_command_runs_before_the_click_that_follows_it` -- a click sent as the palette closes lands on the rectangle only once the zoom applies | none | verified |
@@ -103,8 +104,8 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TOILE-UI-051` | `FRAME` | A zoom action MUST NOT reach the document. | this spec section 2 | `ambre_toile::ui::menu_bar::tests::zoom_ids_are_view_local` -- the five zoom ids resolving to no board command | none | verified |
-| `TOILE-UI-157` | `POST` | Zoom in, zoom out and zoom to 100 % MUST move the camera and queue a fresh cull. | this spec section 3 | `ambre_toile::ui::view::driver::view_tests::a_zoom_entry_moves_the_camera_and_queues_a_cull` -- it reads the zoom back after each entry and a `SetViewport` in the queue | none | verified |
-| `TOILE-UI-158` | `POST` | A fit MUST ask the Logic thread for the extent before it moves the camera. | this spec section 3 | `ambre_toile::ui::view::driver::view_tests::a_fit_asks_for_the_extent_before_it_moves` -- both fits send the request with the camera still, and move it on the answer | none | verified |
+| `TOILE-UI-157` | `POST` | Zoom in, zoom out and zoom to 100 % MUST move the camera and queue a fresh cull. | this spec section 3 | `ambre_toile::ui::view::driver::view_tests::a_zoom_entry_moves_the_camera_and_queues_a_cull` -- it reads the zoom back after each entry and a `SetViewport` in the queue; `ambre_app::shell::toile_entries::the_zoom_entries_move_the_camera` -- a press in the status bar and in the palette | none | verified |
+| `TOILE-UI-158` | `POST` | A fit MUST ask the Logic thread for the extent before it moves the camera. | this spec section 3 | `ambre_toile::ui::view::driver::view_tests::a_fit_asks_for_the_extent_before_it_moves` -- both fits send the request with the camera still, and move it on the answer; `ambre_app::shell::toile_entries::the_zoom_entries_move_the_camera` -- a press in the status bar and in the palette | none | verified |
 | `TOILE-UI-159` | `POST` | A pointer-mode entry MUST stay in the view: it MUST change no camera and reach no thread. | this spec section 3 | `ambre_toile::ui::view::driver::view_tests::a_pointer_mode_entry_stays_in_the_view` | none | verified |
 | `TOILE-UI-160` | `FAIL` | A fit to the selection with nothing selected MUST tell the user why nothing happened. | this spec section 5 | `ambre_toile::ui::view::driver::view_tests::zoom_to_selection_with_nothing_selected_says_so` -- one notice and no request, then a selected sticky asks for its extent with no notice | none | verified |
 | `TOILE-UI-416` | `POST` | The zoom-in entry of the command palette MUST report the zoom-in command. | this spec section 3 | `ambre_toile::tests::chrome_ui::the_palette_reports_zoom_in` -- wasm tier: the palette mounted on the board's table, and its Zoom in row reports `ZOOM_IN` | none | verified |
@@ -114,7 +115,7 @@ status values are normative in `ambre-spec-template.md`.
   by the feature that owns the command.
 * **Boundary.** none: a menu is view state on the UI thread, where `UI-THREAD-004` bans a network,
   crypto or persistence path. What an entry commits leaves as a command.
-* **Verification.** 67 `verified`, 1 `unimplemented`. What holds is the entry set, the omission of
+* **Verification.** 68 `verified`, 1 `unimplemented`. What holds is the entry set, the omission of
   what does not apply and the home of each other command. A scope reads the whole selection
   (`TOILE-UI-134`). The host view drives the right-click and each zoom entry, and presses a shown
   chord on a twin board. An unknown id is refused, and an entry that changes nothing says why, while
@@ -180,9 +181,9 @@ which is why that map is a pure function.
 |---|---|
 | empty board | cut and copy disabled, then paste (`CHROME-358`) |
 | one unlocked element | cut, copy, paste; duplicate, delete; bring to front, send to back, lock (`CHROME-216`); add to the frame whose box contains it, and remove from the frame that holds it, wherever it sits (`TOILE-UI-384`) |
-| several elements | the same, plus group and the six alignments |
-| three or more elements | the same, plus the two distributions |
-| a group | the same, plus ungroup |
+| several elements | the same, plus group and the six alignments (`TOILE-UI-575`) |
+| three or more elements | the same, plus the two distributions (`TOILE-UI-575`) |
+| a group | the same, plus ungroup (`TOILE-UI-575`) |
 | a locked element | unlock, and copy and paste -- every entry that would move, remove or ungroup it is left out (`TOILE-UI-126`, `TOILE-UI-535`) |
 
 **From the keyboard.** The context-menu key and `Shift+F10` open the same menu over the selection as

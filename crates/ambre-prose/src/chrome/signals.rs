@@ -144,6 +144,9 @@ pub struct ProseSignals {
     pub table_picker: RwSignal<Option<ambre_core::Point<ambre_core::Px<ambre_core::View>>>>,
     /// A press of the size picker, until the view drains it.
     pub table_pick: RwSignal<Option<crate::ui::table_picker::TablePick>>,
+    /// The steps of a drag of files over the page, in order, until the view
+    /// drains them (`PROSE-UI-599`).
+    pub file_drag: RwSignal<Vec<crate::ui::file_drag::FileDrag>>,
     /// The size the open picker shows, which Enter takes. `None` while no
     /// picker is drawn (`PROSE-UI-501`).
     pub picker_size: RwSignal<
@@ -273,6 +276,7 @@ impl ProseSignals {
             cell_bar: RwSignal::new(None),
             table_picker: RwSignal::new(None),
             table_pick: RwSignal::new(None),
+            file_drag: RwSignal::new(Vec::new()),
             picker_size: RwSignal::new(None),
             table_room: RwSignal::new(crate::ui::table_picker::TableRoom::Open),
             cell_reading: RwSignal::new(None),
@@ -339,17 +343,18 @@ impl ProseSignals {
         Some(prompt)
     }
 
-    /// The entries of the page menu out of a table: those of a note while one
-    /// holds the caret (`PROSE-UI-631`).
+    /// The entries of the page menu: those of a note while one holds the
+    /// caret (`PROSE-UI-631`), those of a table in one, and the text's.
     #[must_use]
     pub fn menu_entries(&self, selection: super::MenuSelection) -> Vec<ambre_chrome::MenuEntry> {
         let in_note = self.notes.with(|notes| notes.focus.is_some());
-        self.spelling.with(|spelling| {
-            if in_note {
-                super::note_entries(selection, spelling.as_ref(), self.mode.get())
-            } else {
+        let focus = self.table_focus.get();
+        self.spelling.with(|spelling| match focus {
+            _ if in_note => super::note_entries(selection, spelling.as_ref(), self.mode.get()),
+            crate::ui::panel::TableFocus::Outside => {
                 super::context_entries(selection, spelling.as_ref())
             }
+            _ => super::cell_entries(selection, focus, spelling.as_ref()),
         })
     }
 

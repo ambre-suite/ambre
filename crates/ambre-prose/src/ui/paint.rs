@@ -448,6 +448,7 @@ impl ProseUiState {
         }
         self.paint_picture_handles(surface, palette);
         self.paint_table_handle(surface, palette);
+        self.paint_file_place(surface, palette);
         // Last, so a collaborator's caret never hides the text under it.
         for block in frame
             .blocks

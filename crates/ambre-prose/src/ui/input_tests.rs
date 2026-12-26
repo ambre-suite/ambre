@@ -734,8 +734,8 @@ fn the_caret_of_a_deleted_block_collapses_beside_it() {
 
 /// `PROSE-UI-491`, `PROSE-UI-178`, `PROSE-FEAT-489`: with the caret in a table
 /// cell, Backspace and Delete take the grapheme beside it. Cells emptied keep
-/// the caret in the first one. A row its reader deletes puts it in the next
-/// row, and one a peer deletes puts it beside the table.
+/// the caret in the first one. A row its reader or a peer deletes puts it in
+/// the next row.
 #[test]
 fn a_caret_in_a_cell_deletes_and_never_goes_missing() {
     use crate::logic::outcome::block_id;
@@ -785,9 +785,14 @@ fn a_caret_in_a_cell_deletes_and_never_goes_missing() {
     rig.deliver();
     rig.lay();
     assert_eq!(rig.caret().block_id, next, "the row that took its place");
+    let last = block_id(first_block_of(&rig.logic, cell_at(&rig.logic, table, 1, 0)));
     let mut other = a_collaborator(&rig);
     receive(&mut rig, &mut other, delete_first_row());
-    assert_eq!(rig.caret().block_id, first, "the text before the table");
+    assert_eq!(
+        rig.caret().block_id,
+        last,
+        "the row under the one a peer took"
+    );
 }
 
 // -- Pressing -----------------------------------------------------------------

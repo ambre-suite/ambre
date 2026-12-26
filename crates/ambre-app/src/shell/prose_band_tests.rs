@@ -72,6 +72,34 @@ async fn a_double_press_in_the_margin_writes_a_header() {
     assert_eq!(page.state.text_of(&body).as_deref(), Some("Hello!"));
 }
 
+/// `PROSE-UI-605`: the veil over the body has the colour of the sheet the
+/// canvas paints, on the light ground and on the dark one.
+#[wasm_bindgen_test]
+async fn the_veil_has_the_colour_of_the_sheet_in_both_themes() {
+    use ambre_prose::ui::paint::{DARK_GROUND_SHEET, PAPER};
+    let sheet = document().create_element("style").expect("a style element");
+    sheet.set_text_content(Some(include_str!("../../styles.css")));
+    let head = document().head().expect("a head");
+    head.append_child(&sheet).expect("the sheet attaches");
+    let root = document().document_element().expect("a root");
+    let mut page = Page::with(&["Hello"]).await;
+    enter(&mut page, "Header").await;
+    for (name, painted) in [("light", PAPER.sheet), ("dark", DARK_GROUND_SHEET)] {
+        root.set_attribute("data-theme", name).expect("a theme");
+        let veil = document()
+            .query_selector(".ambre-prose-band-veil")
+            .ok()
+            .flatten()
+            .expect("a veil");
+        let style = window().get_computed_style(&veil).ok().flatten();
+        let ground = style.and_then(|style| style.get_property_value("background-color").ok());
+        let [r, g, b, _] = painted.to_rgba8().to_u8_array();
+        assert_eq!(ground, Some(format!("rgb({r}, {g}, {b})")), "{name}");
+    }
+    root.remove_attribute("data-theme").expect("no theme");
+    sheet.remove();
+}
+
 /// `PROSE-UI-602`, `CHROME-707`: the rows of the creation bar enter the
 /// header and the footer of the page in view, and close the menu.
 #[wasm_bindgen_test]
@@ -101,7 +129,7 @@ async fn the_page_number_row_numbers_the_footer() {
     assert_eq!(align, Some(Align::Center));
 }
 
-/// `PROSE-UI-610`, `CHROME-706`: in a header the entries of the picture, the
+/// `PROSE-UI-610`, `CHROME-709`: in a header the entries of the picture, the
 /// table, the separator and the footnote are off, and each name says why.
 #[wasm_bindgen_test]
 async fn the_entries_of_a_block_are_off_in_a_header() {

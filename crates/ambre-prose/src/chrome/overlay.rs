@@ -6,6 +6,7 @@ use ambre_core::{Point, Px, View};
 use leptos::prelude::*;
 
 use super::ProseSignals;
+use crate::ui::paint::{DARK_GROUND_SHEET, PAPER};
 
 /// What an element of the overlay takes from its place.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -21,6 +22,13 @@ pub(super) enum Shape {
 
 fn px(length: Px<View>) -> String {
     format!("{}px", length.get())
+}
+
+/// A colour of the paper as the style sheet reads it. The painter declares
+/// the paper, so the veil over a body has the colour of the sheet under it.
+fn hex(colour: ambre_draw::Color) -> String {
+    let [r, g, b, _] = colour.to_rgba8().to_u8_array();
+    format!("#{r:02x}{g:02x}{b:02x}")
 }
 
 /// One element of the overlay, at `at` on the canvas.
@@ -67,6 +75,9 @@ pub(super) fn overlay(
     view! {
         <div
             class="ambre-prose-band"
+            style=("--prose-sheet", hex(PAPER.sheet))
+            style=("--prose-sheet-dark", hex(DARK_GROUND_SHEET))
+            style=("--prose-ink", hex(PAPER.ink))
             style:left=format!("{}px", origin.x.get())
             style:top=format!("{}px", origin.y.get())
             style:width=px(canvas.0)

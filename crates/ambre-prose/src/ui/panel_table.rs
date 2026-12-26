@@ -62,6 +62,8 @@ pub enum TableFocus {
     Outside,
     /// A caret in a cell, with no selection of cells.
     Caret,
+    /// Text selected inside one cell.
+    Text,
     /// A selection of cells: its count of cells, rows and columns.
     Cells {
         cells: Count<GridCount>,
@@ -99,7 +101,7 @@ pub fn table_subtitle(table: TableFocus) -> Option<String> {
             counted(rows, GridNoun::Row),
             counted(cols, GridNoun::Column)
         ),
-        TableFocus::Outside | TableFocus::Caret => return None,
+        TableFocus::Outside | TableFocus::Caret | TableFocus::Text => return None,
     })
 }
 

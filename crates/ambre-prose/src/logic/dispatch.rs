@@ -341,6 +341,7 @@ impl ProseState {
                 data,
                 alt,
             } => self.insert_image_file(parent_id.map(tree_id), after_id.map(tree_id), &data, alt),
+            ProseCommand::InsertPictures { place, files } => self.insert_pictures(place, files),
             ProseCommand::ResizeImage {
                 block_id,
                 size,

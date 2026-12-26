@@ -107,12 +107,14 @@ builds the command by hand stays green while the key of that command does nothin
   in the test code of their crate. One test must reach an event root.
   A root is `handle_input` with an input of the host, `touch_down` for a finger, `dispatch_event` or
   `click` on an element, or an action of WebDriver. In the browser tier only WebDriver counts: a
-  click by script also presses a hidden or covered element.
+  click by script also presses a hidden or covered element. A call of `window.wasmBindings` after
+  the last press breaks the proof: the end of the test follows from that call.
 * The gate warns of a cited rule that no entry proves when another rule proves the row.
 * An act no user starts, such as a remote edit or an answer of the engine, stands in a table whose
   first header is `Event`. A drawing or a value stands in a reference table that `REFERENCE` names.
   Such a row cites its rule and owes no event. The gate refuses it when its first cell names a key,
-  a press or a menu.
+  a press or a menu. Under `Event` it also refuses the verb of an act with nobody named: "a
+  channel is renamed" fails, and "a peer renames a channel" passes.
 * The gate reads text. It misses a test that sends an unrelated event, then builds the command by
   hand. It also misses a key other than the one the row names. A reviewer holds both.
 
@@ -124,6 +126,44 @@ builds the command by hand stays green while the key of that command does nothin
   alone, or `story`, the name of the open story that builds its control.
 * a fourth field names the sibling a view sends in place of the variant, and the gate checks that a
   view builds it.
+
+**It finds a choice nobody can make, and an answer nobody reads** (`ARCH-153`). The same pass reads
+the values a sent command carries, and the events the page receives:
+* each value of each enum a command reaches through its fields is built by a control. The control
+  stands in a view of that application, in the chrome or in the launcher;
+* a pattern, a comparison and a derived impl build nothing. An arm that turns one value into another
+  counts when a view builds the first one. So a value copied back from an event is no control;
+* a default a view asks for counts, as the case of a search while its toggle is off;
+* each event of the four applications and each `UiEvent` is read in a view, the chrome or the
+  launcher. An arm that does nothing reads none;
+* a line names a value after its application, `toile ShapeKind::Line`, or every value of a type,
+  `toile ClipValue::*`. The cause `apart` says the type serves another application, whose view builds
+  the value.
+
+What this half does not see, and a reviewer holds:
+* **A value one field sends and another never does.** `Cap::Arrow` counts once a control sets it at
+  the end of a connector, and no control sets it at the start.
+* A value a view builds to draw, name or test it, and never sends.
+* A field of an event no view reads, in an event that one reads. A trial of the fields gave false
+  alarms alone.
+* The events between the Logic thread and the Sync worker.
+
+**It writes the page of the ways in to each application** (`ARCH-154`), `ambre-toile-ways-in.md` for
+Toile. The page names each command with its menu, its button, its keys and its palette entry. The
+commands with one way in come first. `just ways-in-write` writes the four pages:
+* the names, the keys and the palette entries come from the command tables, as the compiler
+  evaluates them;
+* the driver records each place of the page code that names a command. A line of
+  `ambre-ways-in.tsv` says what the user sees there. The gate refuses a place with no line, and a
+  line with no place;
+* a control that names no command has a line with its code, as the `+` of the sheet tabs. The gate
+  refuses the line once its function is gone, or once the code names the command;
+* the palette sends the user to the home of a command, so a home that does not show its command is
+  refused (`ARCH-155`). A `gap` line names each known one and its reason, and the list only shrinks.
+
+What the page does not see, and a reviewer holds:
+* **Whether a control shows on a given screen or selection.** The map says that code draws it.
+* A gesture on the page itself, and a control of no command.
 
 Test code is what a test build compiles: `cfg(test)`, a test macro, an integration test, a bench
 and an example. A module name and a feature such as `test-helpers` mark none: a release build

@@ -52,8 +52,7 @@ pub struct DeckView {
 }
 
 /// Per-viewer presentation playback (`toile-presentation`). Purely local,
-/// momentary-gesture state: which slide this viewer is on and whether focus
-/// (present) mode hides the chrome. Never a CRDT value and never synced -- only
+/// momentary-gesture state: which slide this viewer is on. Never a CRDT value and never synced -- only
 /// the slide *sequence* (which frames, in what order) travels between peers
 /// (`toile-presentation`). Mirrors the durable-intent vs
 /// momentary-gesture split already used for presence (`toile-presence`).
@@ -61,8 +60,6 @@ pub struct DeckView {
 pub struct PlaybackState {
     /// Index into the shared slide `order`; clamped to the deck length.
     pub active: Pos<Slide>,
-    /// Whether the presentation hides the editing chrome.
-    pub focus: PresentFocus,
 }
 
 /// A slide's zero-based rank in the shared slide order
@@ -87,17 +84,6 @@ impl Numbered for Slide {
 
 /// A deck shows its number of slides to a reader.
 impl Shown for Slide {}
-
-/// Whether a presentation hides the editing chrome (`toile-presentation`,
-/// `EnterPresent { focus }`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum PresentFocus {
-    /// The editing chrome stays on screen around the slide.
-    #[default]
-    WithChrome,
-    /// Focus mode: the UI hides its chrome and fits the active frame.
-    Focus,
-}
 
 /// Animatable properties of one element captured for a slide
 /// (`toile-presentation`). A frame's snapshot holds one of these per

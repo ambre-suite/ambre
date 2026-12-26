@@ -442,11 +442,11 @@ Pagination has no gesture of its own. What reaches the user is the page column
 
 | Event | Effect |
 |---|---|
-| any edit that changes a block's height | a partial reflow from that block, and a new layout to the UI thread (`PROSE-080`, `PROSE-081`) |
-| a page format or margin change | a full recomputation (`PROSE-082`) |
-| a header or footer enabled, disabled or edited | a full recomputation: the band height changes every page (`PROSE-082`) |
-| a document default changed -- family, size, line height | a full recomputation (`PROSE-082`) |
-| a footnote inserted or deleted | a full recomputation, because the ordinals are global (`PROSE-035`) |
+| the engine applies an edit that changes a block's height | a partial reflow from that block, and a new layout to the UI thread (`PROSE-080`, `PROSE-081`) |
+| the engine changes a page format or a margin | a full recomputation (`PROSE-082`) |
+| the engine enables, disables or edits a header or a footer | a full recomputation: the band height changes every page (`PROSE-082`) |
+| the engine changes a document default -- family, size, line height | a full recomputation (`PROSE-082`) |
+| the engine inserts or deletes a footnote | a full recomputation, because the ordinals are global (`PROSE-035`) |
 | a remote snapshot imported | a full recomputation (`PROSE-082`) |
 | a heading's page number moving | one deferred table-of-contents pass, off the keystroke path (`PROSE-019`) |
 

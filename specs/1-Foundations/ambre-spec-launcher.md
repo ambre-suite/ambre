@@ -788,7 +788,7 @@ These rows start from an answer, a peer or the browser, and from no act of the u
 
 | Event | Behaviour |
 |---|---|
-| the site is opened at its root | the overlay covers a frozen content surface, and the sign-in panel or the list appears (`CHROME-042`) |
+| the browser loads the site at its root | the overlay covers a frozen content surface, and the sign-in panel or the list appears (`CHROME-042`) |
 | the server has not answered yet | a neutral placeholder, and no sign-in control that might be the wrong one (`CHROME-045`, `CHROME-563`) |
 | a return this tab did not start | it is dropped, its address cleared, and the sign-in panel shows again (`CHROME-101`) |
 | a return that carries an error, or one this tab did not start | the sign-in panel says that the sign-in did not finish (`CHROME-560`) |

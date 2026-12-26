@@ -6,13 +6,24 @@ use crate::run::Compile;
 const ROADMAP: &str = "| `[ ]` A user locks a shape | MVP | why |\n\
     | `[x]` A user hides a shape | MVP | why |\n";
 
-/// Records that declare one sent variant per type, then `facts`.
-fn records(facts: &[(&str, &str)]) -> Records {
+/// Records that declare one sent variant, one value and one event per type,
+/// then `facts`.
+pub fn records(facts: &[(&str, &str)]) -> Records {
     let mut records = Records::default();
     for name in TYPES {
         records.add(&format!("fact\tcommand\t{name}::Undo\tmessage.rs:1"));
         records.add(&format!("fact\tcommand-built\t{name}::Undo view\tui.rs:1"));
     }
+    for app in ["Prose", "Trame", "Toile", "Murmure"] {
+        records.add(&format!(
+            "fact\tchoice\tKind::A {app}Command::Undo\tmessage.rs:1"
+        ));
+        records.add(&format!("fact\tevent\t{app}Event::Undone\tmessage.rs:1"));
+        records.add(&format!("fact\tevent-read\t{app}Event::Undone shared\t-"));
+    }
+    records.add("fact\tevent\tUiEvent::Undone\tui.rs:1");
+    records.add("fact\tevent-read\tUiEvent::Undone shared\t-");
+    records.add("fact\tchoice-built\tKind::A shared\t-");
     for (name, value) in facts {
         records.add(&format!("fact\t{name}\t{value}\tcode.rs:7"));
     }
@@ -20,7 +31,7 @@ fn records(facts: &[(&str, &str)]) -> Records {
 }
 
 /// The verdict on `facts` with `lines` in the exceptions file.
-fn verdict(facts: &[(&str, &str)], lines: &str) -> Vec<String> {
+pub fn verdict(facts: &[(&str, &str)], lines: &str) -> Vec<String> {
     judge(
         &records(facts),
         Some(&format!("# why\n{HEADER}\n{lines}")),
@@ -29,7 +40,7 @@ fn verdict(facts: &[(&str, &str)], lines: &str) -> Vec<String> {
 }
 
 /// Asserts one defect that holds `part`.
-fn one(found: &[String], part: &str) {
+pub fn one(found: &[String], part: &str) {
     assert_eq!(found.len(), 1, "{found:#?}");
     assert!(found[0].contains(part), "{part}\n{found:#?}");
 }
@@ -100,7 +111,7 @@ fn a_line_out_of_format_is_refused() {
         &verdict(&[], "ToileCommand::Lock\tengine\ta\tb\tc\n"),
         "fourth",
     );
-    one(&verdict(&[], "ToileCommand::Lock\tlater\twhy\n"), "neither");
+    one(&verdict(&[], "ToileCommand::Lock\tlater\twhy\n"), "none of");
     let twice = "ToileCommand::Lock\tengine\ta\nToileCommand::Lock\tengine\tb\n";
     one(&verdict(&[LOCK, BY_ENGINE], twice), "a second line");
     one(&judge(&records(&[]), Some(""), Some(ROADMAP)), "header");
@@ -111,7 +122,9 @@ fn a_source_the_gate_cannot_read_fails_closed() {
     one(&judge(&records(&[]), None, Some(ROADMAP)), "cannot read");
     one(&judge(&records(&[]), Some(HEADER), None), "cannot read");
     let empty = judge(&Records::default(), Some(HEADER), Some(ROADMAP));
-    assert_eq!(empty.len(), TYPES.len(), "{empty:#?}");
+    // The five command types, the values of the four applications and the
+    // five event types.
+    assert_eq!(empty.len(), TYPES.len() + 4 + 5, "{empty:#?}");
 }
 
 #[test]

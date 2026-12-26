@@ -74,8 +74,8 @@ pub use paragraph::{
     TabAlignment, TabLeader, TabStop,
 };
 pub use picture::{
-    DecodedPicture, DisplaySize, ImageAlign, MediaFailure, MediaRequest, Orientation, PictureShown,
-    PrintedPicture,
+    DecodedPicture, DisplaySize, DropPlace, ImageAlign, MediaFailure, MediaRequest, Orientation,
+    PictureShown, PrintedPicture,
 };
 pub use presence::{
     CaretAudience, CursorPosition, EncodedCursor, PresencePayload, RemoteCursor, SampledCaret,

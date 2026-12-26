@@ -152,7 +152,7 @@ that component's prefix instead.
 | `ambre-server`, per document | its kind, one word of five (`ZK-068`) | its name, its content |
 | `ambre-server`, per message link | a request for the page of Murmure, the same for every link (`ZK-074`) | the link, its channel, its segment, its message |
 | `ambre-server`, per key link | the head of the membership log the rotator read (`SYNC-204`) | the key the link seals |
-| `ambre-server`, per confirmation | the head of the membership log the confirmer read, when its walk readmits a writer (`AUTHOR-038`) | the snapshot it checked against |
+| `ambre-server`, per confirmation | the head of the membership log the confirmer read, when its walk readmits a writer (`AUTHOR-038`), and the digest of the sealed blob, which the relay can compute (`SRV-490`) | the snapshot it checked against |
 | `ambre-sfu` | the set of `ZK-021`, each participant under the pseudonyms of `ZK-023`, who shares a screen and when (`ZK-033`), and whose video each receiver chose (`ZK-044`) | the audio and video of a call, every sender key, the channel, the user and the key of a participant |
 | a host a web embed names, never the relay | the address of the client, the page and the instant it loads, once this user chose to load pages of that host (`ZK-048`) | the board, the document, every key, the user, the choice itself |
 

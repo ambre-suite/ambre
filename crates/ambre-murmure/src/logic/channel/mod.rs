@@ -10,6 +10,7 @@ pub use amending::{ChangeTarget, Linked};
 pub use closing::{Closed, SEGMENT_MESSAGES, SEGMENT_SNAPSHOT_SIZE, SUCCESSOR_RETRY, Successor};
 pub use finalizing::{FINALIZE_RETRY, FinalSnapshot};
 pub use folding::{FOLD_DELAY, FoldSnapshot, Settled};
+pub(crate) use pinning::read_pin;
 pub use records::SegmentCounts;
 use records::{
     content_of, message_map, reaction_summary, segment_entries, summary_of, write_message,
@@ -22,6 +23,7 @@ pub use threading::{Replied, RootProof, SeekStep, ThreadLinked, ThreadTarget};
 pub(crate) use {
     amending::{folded_amendments, recorded_receipts},
     folding::header_fold,
+    pinning::PIN_CAP,
     threading::named_receipts,
 };
 
@@ -39,6 +41,8 @@ mod finalizing;
 mod folding;
 /// The older segments the view asks for, and their load.
 mod older;
+/// The pins of the channel, and their cap.
+mod pinning;
 /// The read position, the unread counts, the messages and the search.
 mod reading;
 /// How messages and segment entries sit in their Loro containers.

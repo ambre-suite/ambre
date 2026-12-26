@@ -85,7 +85,7 @@ impl SyncState {
             rotation_owed: resp.rotation_owed,
             // The caps of a revoke bind the document they name (`SYNC-311`).
             writers: membership_log::Writers::of_in(&log, checked),
-            confirmers: membership_log::Confirmers::of(&log),
+            confirmers: membership_log::Confirmers::of_in(&log, checked),
             departed: log.owing_departure(roots.catalogue),
             link_signers: log.link_signers(),
             named_key: my_user_id.and_then(|me| log.wraps(me)),

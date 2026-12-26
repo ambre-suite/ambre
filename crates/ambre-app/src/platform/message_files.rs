@@ -11,13 +11,10 @@ pub(crate) fn install_murmure_file_drop(relay: ambre_murmure::chrome::MurmureRel
     let document = leptos::prelude::document();
     for kind in ["dragover", "drop"] {
         let cb = Closure::<dyn FnMut(web_sys::DragEvent)>::new(move |e: web_sys::DragEvent| {
-            let Some(data) = e.data_transfer() else {
+            // A text dragged into a field of the page keeps its default.
+            let Some(data) = crate::shell::file_drop::files_dragged(&e) else {
                 return;
             };
-            // A text dragged into a field of the page keeps its default.
-            if !data.types().includes(&"Files".into(), 0) {
-                return;
-            }
             // Else the browser leaves the page for the file dropped.
             e.prevent_default();
             if kind == "drop"
@@ -93,4 +90,4 @@ pub(crate) fn hand_files(
 /// The unit tests of this module.
 #[cfg(test)]
 #[path = "message_files_tests.rs"]
-mod tests;
+pub(crate) mod tests;

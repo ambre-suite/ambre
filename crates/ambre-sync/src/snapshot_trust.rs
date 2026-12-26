@@ -56,6 +56,11 @@ impl Trusted {
             Trust::Own => true,
             Trust::Confirmed(confirmation) => {
                 let digest = blob_digest(blob);
+                // The digest the relay served decided the trust, so the blob
+                // must be the one it names (`SYNC-401`).
+                if confirmation.blob.is_some_and(|served| served != digest) {
+                    return false;
+                }
                 let transcript = confirm_transcript(Confirmed {
                     document_id,
                     snapshot_id: self.named.snapshot_id,
@@ -170,7 +175,11 @@ pub(crate) fn confirmation_admitted(
     confirmers: &Confirmers,
 ) -> bool {
     confirmation.confirmer != named.author
-        && confirmers.admits(&confirmation.confirmer, &named.author)
+        && confirmers.admits(
+            &confirmation.confirmer,
+            &named.author,
+            confirmation.blob.as_ref(),
+        )
 }
 
 #[cfg(test)]
@@ -222,6 +231,7 @@ mod tests {
             confirmer: public(confirmer),
             signature: ambre_crypto::signature::sign_message(confirmer, &transcript),
             head: None,
+            blob: Some(digest),
         }
     }
 
@@ -270,6 +280,58 @@ mod tests {
             .start
             .filter(|start| start.holds(doc, downloaded))
             .map(|start| start.named)
+    }
+
+    /// Holds `SYNC-401` at the open. Bob confirmed Carol's snapshot, and his
+    /// removal names it. The open still starts from it whole, and it did not
+    /// before the name. Bob, gone, then signs another blob for the relay under
+    /// the same snapshot. Neither that blob, nor the relay's word that it is
+    /// the one named, makes the open start.
+    #[test]
+    fn a_past_confirmer_counts_for_the_blob_their_removal_names_alone() {
+        use crate::membership_log::Marks;
+        use crate::membership_log::tests::{Person, append, created, revoke_marked, walk};
+        use ambre_core::Role;
+        let (alice, bob, carol) = (Person::new(1), Person::new(2), Person::new(3));
+        let mut log = created(&alice, &bob);
+        append(
+            &mut log,
+            &alice,
+            &carol,
+            ambre_protocol::MembershipAct::Invite,
+            Role::Editor,
+        );
+        let doc = log.first().expect("a creation").document;
+        let (theirs, forged) = (blob(b"the words of all"), blob(b"forged"));
+        let snapshot = named(&carol.key, 9);
+        let after = |standing| {
+            let marks = Marks {
+                standing,
+                ..Marks::default()
+            };
+            let mut left = log.clone();
+            left.extend(revoke_marked(&log, &bob, &bob, marks));
+            Confirmers::of_in(&walk(&left), doc)
+        };
+        let unnamed = after(Vec::new());
+        let standing = after(vec![ambre_protocol::StandingSnapshot {
+            document: doc,
+            blob: blob_digest(&theirs),
+        }]);
+        let opens = |confirmers: &Confirmers, confirmation, downloaded: &Payload<FetchedBlob>| {
+            let served = meta(&snapshot, Some(confirmation), None);
+            adopts(doc, &served, None, confirmers, downloaded).is_some()
+        };
+        let honest = signed(doc, &snapshot, &theirs, &bob.key);
+        assert!(!opens(&unnamed, honest, &theirs), "no name");
+        assert!(opens(&standing, honest, &theirs), "its name");
+        let late = signed(doc, &snapshot, &forged, &bob.key);
+        assert!(!opens(&standing, late, &forged), "another blob");
+        let disguised = SignedConfirmation {
+            blob: honest.blob,
+            ..late
+        };
+        assert!(!opens(&standing, disguised, &forged), "under the name");
     }
 
     /// `AUTHOR-030`, audit `N31`: a snapshot the relay calls confirmed, with
@@ -397,6 +459,7 @@ mod tests {
             confirmer: public(&bob),
             signature: ambre_crypto::signature::sign_message(&bob, &transcript),
             head: Some(head),
+            blob: None,
         };
         let start = |confirmation: SignedConfirmation| {
             open_start(

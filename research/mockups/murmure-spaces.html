@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Murmure spaces mockup</title>
+<meta name="claude:search" content="Clickable mockup of the Murmure chat screens: channel members, message links, pinned messages, private channels, leaving or deleting a space, roles in a space, hidden channels. Pick a story, a state, desktop or phone, light or dark. A design prototype in a warm amber palette, with questions for the owner.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: the stories, one live mock of Murmure in the chosen state, then the questions and the rules. The shell rules are those of murmure-calls.html. */
+:root{
+  --bg:#f6f4f0; --surface:#ffffff; --sunken:#efece6; --line:#e3ddd3; --line-strong:#cfc7ba;
+  --ink:#1f1b16; --muted:#6f675c; --faint:#9a9184;
+  --accent:#b4530b; --accent-ink:#ffffff; --accent-soft:#f6e3d1;
+  --ok:#2f8f5b; --ok-soft:#dcefe3; --danger:#c23a2b; --danger-soft:#fbe4e0; --mention:#c23a78;
+  --stage:#e9e5de; --tile-name:#1f1b16b8; --scrim:#1f1b1661;
+  --shadow:0 1px 2px #1f1b1614, 0 6px 20px #1f1b1617;
+  --shadow-float:0 2px 6px #1f1b161f, 0 14px 40px #1f1b1630;
+  --font-ui:"Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-page:"Noto Serif", Georgia, serif;
+  --font-mono:"JetBrains Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#13110e; --surface:#1d1a16; --sunken:#171511; --line:#312c25; --line-strong:#453e35;
+  --ink:#eee8df; --muted:#a59a89; --faint:#7b7266;
+  --accent:#ec8a3c; --accent-ink:#1d1206; --accent-soft:#3a2614;
+  --ok:#4fbf83; --ok-soft:#1c3427; --danger:#ef6a5a; --danger-soft:#3a1d19; --mention:#ec6aa6;
+  --stage:#100e0b; --tile-name:#000000a8; --scrim:#000000a6;
+  --shadow:0 1px 2px #0006, 0 8px 24px #0008; --shadow-float:0 2px 8px #0008, 0 16px 44px #000a; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#13110e; --surface:#1d1a16; --sunken:#171511; --line:#312c25; --line-strong:#453e35;
+  --ink:#eee8df; --muted:#a59a89; --faint:#7b7266;
+  --accent:#ec8a3c; --accent-ink:#1d1206; --accent-soft:#3a2614;
+  --ok:#4fbf83; --ok-soft:#1c3427; --danger:#ef6a5a; --danger-soft:#3a1d19; --mention:#ec6aa6;
+  --stage:#100e0b; --tile-name:#000000a8; --scrim:#000000a6;
+  --shadow:0 1px 2px #0006, 0 8px 24px #0008; --shadow-float:0 2px 8px #0008, 0 16px 44px #000a; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-ui);font-size:14px;line-height:1.45;
+  padding:20px max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px))}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+svg.i{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap{max-width:1320px;margin:0 auto;display:grid;gap:18px}
+header.top h1{font-size:22px;margin:0;font-weight:700;letter-spacing:-.01em}
+header.top p{margin:4px 0 0;color:var(--muted);max-width:78ch}
+
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.ctl{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.ctl-label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);margin-right:6px}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--sunken);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+.seg button{padding:5px 11px;border-radius:7px;color:var(--muted);font-weight:500;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px #0002}
+.note{color:var(--muted);font-size:13px;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;padding:9px 12px;max-width:100ch}
+.note b{color:var(--ink)}
+
+.stage-wrap{overflow-x:auto;border-radius:14px}
+.stage-wrap.phone{display:flex;justify-content:center;padding:6px 0}
+
+.mock{min-width:1040px;height:700px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface);
+  display:grid;grid-template-rows:48px 1fr;position:relative;box-shadow:var(--shadow)}
+.mock.mur-shell{grid-template-rows:48px 52px 1fr}
+.topbar{display:flex;align-items:center;gap:10px;padding:0 10px 0 8px;border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:7px;padding:5px 8px;border-radius:8px;font-weight:700}
+.logo:hover{background:var(--sunken)}
+.mark{width:20px;height:20px;border-radius:6px;background:linear-gradient(140deg,#f2a24a,var(--accent));position:relative;flex:none}
+.mark::after{content:"";position:absolute;inset:5px;border-radius:50%;border:2px solid #fff9;border-right-color:transparent}
+.appname{color:var(--muted);font-weight:500}
+.cmdk{margin:0 auto;display:flex;align-items:center;gap:8px;width:340px;padding:6px 10px;border:1px solid var(--line);border-radius:9px;color:var(--faint);background:var(--sunken)}
+.kbd{font-family:var(--font-mono);font-size:11px;border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:5px;padding:0 5px;color:var(--muted);background:var(--surface);white-space:nowrap}
+.cmdk .kbd{margin-left:auto}
+.avatar{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:600;font-size:11.5px;flex:none}
+.av-me{background:#8a4fd1}
+.av-lea{background:#2f6fd6}
+.av-kar{background:#138a86}
+.av-ine{background:#c23a78}
+.av-tom{background:#3f8a2f}
+.av-sam{background:#8f6a00}
+.av-noe{background:#5b6472}
+.body{display:grid;min-height:0;position:relative}
+.side.folded{overflow:hidden}
+.side{border-right:1px solid var(--line);background:var(--sunken);display:flex;flex-direction:column;min-height:0;position:relative}
+.space-btn{display:flex;align-items:center;gap:9px;margin:10px 10px 6px;padding:7px 9px;border-radius:9px;font-weight:650;text-align:left}
+.space-btn:hover,.space-btn[aria-expanded="true"]{background:var(--surface)}
+.space-ic{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700;flex:none}
+.side-scroll{overflow:auto;padding:0 8px 12px;flex:1;min-height:0}
+.quick{display:grid;gap:1px;margin:2px 0 10px}
+.item{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:7px;color:var(--muted);width:100%;text-align:left;min-height:30px}
+.item:hover{background:color-mix(in srgb,var(--surface) 70%,transparent)}
+.item.on{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 2px #0001}
+.item.unread{color:var(--ink);font-weight:650}
+.item .hash{width:16px;text-align:center;color:var(--faint);font-weight:500;flex:none}
+.item .count{margin-left:auto;font-size:11.5px;color:var(--faint);font-weight:500}
+.item .badge{margin-left:auto;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--mention);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center}
+.sect{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--faint);font-weight:600;padding:12px 8px 4px;display:flex;align-items:center;gap:6px}
+.sect.fold{width:100%;border:0;background:none;cursor:pointer;text-align:left;border-radius:6px;font-family:inherit}
+.sect.fold:hover{color:var(--ink)}
+.sect .fhid{margin-left:auto;display:flex;align-items:center;gap:5px;text-transform:none;letter-spacing:0;font-weight:500}
+.sect-row{display:flex;align-items:center}
+.sect-row .sect{flex:1;min-width:0}
+.sect-add{flex:none;width:22px;height:22px;margin:8px 4px 0 0;border:0;border-radius:6px;background:none;color:var(--faint);display:grid;place-items:center;cursor:pointer;opacity:0}
+.sect-add:hover{background:var(--surface);color:var(--ink)}
+.sect-add .i{width:14px;height:14px}
+.sect-row:hover .sect-add,.sect-add:focus-visible,.sect-add[aria-expanded="true"],.phone-frame .sect-add{opacity:1}
+.main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.chead{height:52px;flex:none;display:flex;align-items:center;gap:10px;padding:0 12px 0 16px;border-bottom:1px solid var(--line)}
+.chead h2{font-size:15.5px;margin:0;font-weight:700;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.chead h2 .hash{color:var(--faint);font-weight:500}
+.topic{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tools{margin-left:auto;display:flex;align-items:center;gap:2px}
+.ib{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:var(--muted);position:relative}
+.ib:hover{background:var(--sunken);color:var(--ink)}
+.ib[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
+.ib.off{color:var(--danger)}
+.ib .n{position:absolute;right:2px;bottom:2px;font-size:9.5px;font-weight:700;color:var(--muted)}
+.sep{width:1px;height:20px;background:var(--line);margin:0 6px}
+@keyframes pulse{50%{opacity:.35}}
+.list{flex:1;min-height:0;overflow:auto;padding:8px 0 10px}
+.day{display:flex;align-items:center;gap:10px;color:var(--faint);font-size:12px;font-weight:600;margin:10px 16px}
+.day::before,.day::after{content:"";flex:1;border-top:1px solid var(--line)}
+.msg{display:grid;grid-template-columns:36px 1fr;gap:0 10px;padding:5px 16px}
+.msg:hover{background:var(--sunken)}
+.msg .avatar{width:36px;height:36px;border-radius:10px;font-size:13px}
+.msg .who{font-weight:650}
+.msg .when{color:var(--faint);font-size:12px;margin-left:6px}
+.msg .txt{margin-top:1px;text-wrap:pretty}
+.msg .txt code{font-family:var(--font-mono);font-size:12.5px;background:var(--sunken);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.thr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:5px;padding:3px 8px 3px 4px;border-radius:8px;max-width:100%;text-align:left;font-size:12.5px}
+.thr:hover{background:var(--surface);box-shadow:0 0 0 1px var(--line)}
+.thr .avatar{width:20px;height:20px;font-size:8.5px;border-radius:6px}
+.thr b{color:var(--accent)}
+.thr span{color:var(--faint)}
+.composer{flex:none;margin:6px 16px 14px;border:1px solid var(--line-strong);border-radius:12px;background:var(--surface);padding:9px 10px 7px 12px}
+.composer .ph{color:var(--faint)}
+.composer .bar{display:flex;align-items:center;gap:2px;margin-top:6px}
+.composer .bar .ib{width:28px;height:28px}
+.composer .send{margin-left:auto;width:30px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--sunken);color:var(--faint)}
+.chead{position:relative}
+.phone-frame{width:390px;height:800px;border-radius:44px;border:10px solid #1f1b16;background:var(--surface);overflow:hidden;position:relative;box-shadow:var(--shadow);display:flex;flex-direction:column;flex:none}
+.p-status{height:34px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-size:13px;font-weight:600}
+.p-head{height:52px;flex:none;display:flex;align-items:center;gap:6px;padding:0 6px;border-bottom:1px solid var(--line)}
+.p-head h2{font-size:16px;margin:0;font-weight:700;display:flex;align-items:center;gap:4px;flex:1;min-width:0;white-space:nowrap;overflow:hidden}
+.p-head h2 .hash{color:var(--faint);font-weight:500}
+.p-head .ib{width:38px;height:38px}
+.phone-frame .msg{grid-template-columns:32px 1fr;padding:5px 12px}
+.phone-frame .msg .avatar{width:32px;height:32px}
+.phone-frame .composer{margin:6px 10px 18px}
+.p-list{flex:1;overflow:auto;padding:4px 8px}
+.p-list .item{min-height:42px;font-size:15px}
+.rules{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.rules h3{margin:0;padding:12px 16px;font-size:14px;border-bottom:1px solid var(--line)}
+.rules table{width:100%;border-collapse:collapse;font-size:13px}
+.rules th,.rules td{text-align:left;padding:9px 16px;border-bottom:1px solid var(--line);vertical-align:top}
+.rules th{color:var(--faint);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em}
+.rules tr:last-child td{border-bottom:0}
+.rules-scroll{overflow-x:auto}
+.p-list{flex:1;min-height:0;display:flex}
+.p-list .side{flex:1;border-right:0}
+.p-list .item{padding-top:8px;padding-bottom:8px;font-size:15px}
+.p-tabs{flex:none;display:flex;justify-content:space-around;border-top:1px solid var(--line);background:var(--surface);padding:6px 0 16px}
+.p-tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font:inherit;font-size:11px;color:var(--faint);padding:4px 14px}
+.p-tabs button.on{color:var(--accent,var(--ink));font-weight:650}
+.fld{display:grid;gap:4px;font-size:12.5px;color:var(--muted);font-weight:500;min-width:0}
+.fld input{font:inherit;font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:8px;padding:7px 10px;width:100%;min-width:0}
+.fld input::placeholder{color:var(--faint)}
+.fld input:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent}
+.fld.bad input{border-color:var(--danger);background:color-mix(in srgb,var(--danger) 6%,var(--surface))}
+.hint{font-size:12.5px;color:var(--muted)}
+.btn{height:34px;padding:0 16px;border-radius:8px;border:1px solid var(--line-strong);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;flex:none}
+.btn:hover:not(:disabled){background:var(--sunken)}
+.btn.pri{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.btn.pri:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 88%,var(--ink))}
+.btn:disabled{opacity:.45;cursor:default}
+.p-spacehead{padding:0 6px 0 10px}
+.p-space{display:flex;align-items:center;gap:9px;padding:6px 8px;border-radius:10px;font-weight:700;font-size:16px;flex:1;min-width:0;text-align:left}
+.p-space .space-ic{width:28px;height:28px;font-size:12.5px}
+.p-space span.nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-space[aria-expanded="true"]{background:var(--sunken)}
+.p-scrim{position:absolute;inset:0;z-index:30;background:var(--scrim)}
+.p-sheet{position:absolute;left:0;right:0;bottom:0;z-index:31;background:var(--surface);border-radius:20px 20px 0 0;box-shadow:var(--shadow-float);padding:8px 10px 26px}
+.p-sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--line-strong);margin:2px auto 8px}
+.p-sheet h4{margin:0 8px 6px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--faint)}
+.p-sheet .row{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px;border-radius:10px;font-size:15.5px;font-weight:550;text-align:left}
+.p-sheet .row .space-ic{width:32px;height:32px;font-size:13px}
+.p-sheet .row.sel{background:var(--accent-soft)}
+.p-sheet .row .dot{width:8px;height:8px;border-radius:50%;background:var(--ink);margin-left:auto}
+.p-sheet hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
+.stage-wrap:not(.phone)>*{min-width:1180px}
+/* ---------- this page ---------- */
+.stories{display:flex;flex-wrap:wrap;gap:6px}
+.stories button{padding:7px 12px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font-weight:550}
+.stories button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--ink)}
+.mock.sp{height:720px;grid-template-rows:48px 52px minmax(0,1fr)}
+.mock.sp .body{grid-template-rows:minmax(0,1fr)}
+.mock.sp .body.three{grid-template-columns:252px 1fr 330px}
+.mock.sp .body.two{grid-template-columns:252px 1fr}
+.chead .nm-btn{display:flex;align-items:center;gap:6px;padding:4px 6px;margin-left:-6px;border-radius:8px;font-weight:700;font-size:15.5px;white-space:nowrap}
+.chead .nm-btn:hover,.nm-btn[aria-expanded="true"]{background:var(--sunken)}
+.nm-btn .hash,.nm-btn .i{color:var(--faint);font-weight:500}
+.nm-btn .chev{width:13px;height:13px}
+.main{position:relative}
+.scrim{position:absolute;inset:0;z-index:40;background:var(--scrim);display:grid;place-items:center}
+.dlg{width:460px;max-width:calc(100% - 32px);max-height:calc(100% - 32px);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-float);padding:18px 20px;display:grid;gap:12px}
+.dlg.wide{width:600px}
+.dlg h3{margin:0;font-size:16.5px;overflow-wrap:anywhere}
+.dlg p{margin:0;color:var(--muted);text-wrap:pretty}
+.dlg p b{color:var(--ink)}
+.acts{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:4px}
+.btn.dan{background:var(--danger);color:#fff;border-color:transparent}
+:root[data-theme="dark"] .btn.dan{color:#2a0905}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.dan{color:#2a0905}}
+.menu{position:absolute;z-index:25;width:250px;background:var(--surface);border:1px solid var(--line);border-radius:11px;box-shadow:var(--shadow-float);padding:6px}
+.menu .row{display:flex;align-items:center;gap:10px;width:100%;padding:7px 9px;border-radius:7px;text-align:left}
+.menu .row:hover,.menu .row.hot{background:var(--sunken)}
+.menu .row .i{color:var(--muted)}
+.menu .row small{margin-left:auto;color:var(--faint);font-size:12px}
+.menu .row.dan,.menu .row.dan .i,.p-sheet .row.dan{color:var(--danger)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:5px 2px}
+.pan{border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:var(--surface)}
+.pan-h{height:52px;flex:none;display:flex;align-items:center;gap:8px;padding:0 10px 0 16px;border-bottom:1px solid var(--line);font-weight:700}
+.pan-h .n{color:var(--faint);font-weight:500}
+.pan-h .ib{margin-left:auto}
+.pan-b{flex:1;min-height:0;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.pan .seg,.dlg .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
+.keys{display:flex;gap:9px;align-items:flex-start;padding:9px 11px;border-radius:9px;background:var(--sunken);font-size:13px;color:var(--muted);text-wrap:pretty}
+.keys b{color:var(--ink)}.keys .i{margin-top:2px}
+.keys.warn{background:var(--danger-soft);color:var(--ink)}.keys.warn .i{color:var(--danger)}
+.mem{display:flex;align-items:center;gap:10px;padding:5px 6px;border-radius:8px;min-height:40px}
+.mem:hover{background:var(--sunken)}
+.mem .who{flex:1;min-width:0;display:grid}
+.mem .who b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mem .who small{color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.mem .role{color:var(--muted);font-size:12.5px}
+.av-w{position:relative;flex:none}
+.pres{position:absolute;right:-2px;bottom:-2px;width:11px;height:11px;border-radius:50%;border:2px solid var(--surface);background:var(--ok)}
+.pres.off{background:var(--surface);box-shadow:inset 0 0 0 2px var(--faint)}
+.chip{font-size:11.5px;font-weight:650;padding:1px 7px;border-radius:99px;background:var(--danger-soft);color:var(--danger);white-space:nowrap}
+.sel{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 8px 0 10px;border:1px solid var(--line-strong);border-radius:8px;white-space:nowrap}
+.sel.off{color:var(--faint);border-color:var(--line)}
+.sel .i{width:13px;height:13px}
+.void{margin:auto;max-width:300px;text-align:center;display:grid;gap:8px;justify-items:center;color:var(--muted)}
+.void b{color:var(--ink);font-size:15px}
+.void>.i{width:26px;height:26px;color:var(--faint)}
+.pinc{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:5px}
+.pinc .t{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--faint)}
+.pinc .t b{color:var(--ink);font-size:13.5px}
+.pinc .t .avatar{width:22px;height:22px;font-size:9px}
+.pinc .a{display:flex;gap:14px}
+.lnk{color:var(--accent);font-weight:600;font-size:13px}
+.msg.hit{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+.msg.hover{background:var(--sunken)}
+.msg{position:relative}
+.msgbar{position:absolute;right:16px;top:-14px;display:flex;background:var(--surface);border:1px solid var(--line);border-radius:9px;box-shadow:var(--shadow);z-index:3}
+.msgbar .ib{width:30px;height:30px}
+.gone-t{color:var(--faint);font-style:italic}
+.toast{position:absolute;right:16px;bottom:16px;z-index:35;display:flex;align-items:center;gap:10px;min-width:220px;max-width:400px;padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px;box-shadow:var(--shadow-float)}
+.toast span{flex:1;min-width:0}
+.toast.bad{border-left-color:var(--danger)}
+.toast button{color:var(--accent);font-weight:600;padding:4px 8px}
+.latest{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;z-index:4;padding:6px 14px;border-radius:99px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);font-weight:600;font-size:13px}
+.listw{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
+.item .act{margin-left:auto;color:var(--muted);display:grid;place-items:center;width:24px;height:24px;border-radius:6px}
+.item.dim{color:var(--faint)}
+.radio{display:flex;align-items:center;gap:10px;padding:7px 9px;border-radius:9px;border:1px solid var(--line)}
+.radio .dot{width:16px;height:16px;border-radius:50%;border:2px solid var(--line-strong);flex:none}
+.radio.on{border-color:var(--accent);background:var(--accent-soft)}.radio.on .dot{border:5px solid var(--accent)}
+.radio b{flex:1;font-weight:600}.radio small{color:var(--muted)}
+.fld .err{color:var(--danger)}
+.inv{display:flex;gap:8px;align-items:end;flex-wrap:wrap}.inv .fld{flex:1 1 200px}
+.home{padding:20px 28px;overflow:auto}
+.home h2{margin:0 0 4px;font-size:20px}
+.home table{width:100%;border-collapse:collapse;margin-top:14px;font-size:13.5px}
+.home th{text-align:left;color:var(--faint);font-weight:600;font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line)}
+.home td{padding:9px 8px;border-bottom:1px solid var(--line)}
+.home td .nmw{display:flex;align-items:center;gap:9px;font-weight:600}
+.home td small{display:block;color:var(--muted);font-weight:400}
+.phone-frame .home{padding:14px}
+.phone-frame .home .opt{display:none}
+.phone-frame .pan{flex:1;border-left:0}
+.phone-frame .pan-h{display:none}
+.phone-frame .mem{min-height:48px;font-size:15px}
+.phone-frame .toast{left:12px;right:12px;bottom:84px;max-width:none}
+.phone-frame .toast button{min-height:44px}
+.phone-frame .scrim{place-items:end stretch}
+.phone-frame .dlg,.phone-frame .dlg.wide{width:100%;max-width:none;max-height:88%;border-radius:20px 20px 0 0;padding:18px 16px 26px}
+.phone-frame .dlg .btn{height:44px}
+.phone-frame .dlg .acts .btn{flex:1 1 auto}
+.phone-frame .sel{height:40px}
+.phone-frame .msgbar{display:none}
+.phone-frame .main{flex:1;min-height:0}
+.p-head .nm-btn{flex:1;min-width:0;display:flex;align-items:center;gap:5px;font-weight:700;font-size:16px;text-align:left;min-height:44px}
+.p-sheet .row .i{width:19px;height:19px}
+.p-sheet .row{min-height:48px}
+.p-sheet .row small{margin-left:auto;color:var(--faint);font-weight:400;font-size:13px}
+.qs{margin:0;padding:6px 16px 14px 34px;display:grid;gap:10px;font-size:13.5px}
+.qs b{display:block}
+.qs span{color:var(--muted)}
+.qs em{font-style:normal;color:var(--accent);font-weight:650}
+.phone-frame .inv .btn{flex:1}
+.latest{white-space:nowrap}
+.thr .avatar{color:#fff}
+/* desktop stage keeps its width and scrolls, so it never squeezes */
+.stage-wrap:not(.phone)>*{min-width:1180px}
+@media (max-width:700px){
+  .stage-wrap.phone{padding:0}
+  .phone-frame{width:100%;height:min(800px,calc(100svh - 24px));border-width:1px;border-color:var(--line);border-radius:18px;box-shadow:none}
+  .phone-frame .p-status{display:none}
+  .rules thead{display:none}
+  .rules tr,.rules td{display:block}
+  .rules tr{border-bottom:1px solid var(--line);padding:8px 0}
+  .rules td{border:0;padding:3px 16px}
+  .rules td:first-child{font-weight:650}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-hash" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14M10 3 8 21M16 3l-2 18"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-forum" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5M8 3h8l-1 6 3 4H6l3-4z"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/></symbol>
+  <symbol id="i-at" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 5 1.5V12a9 9 0 1 0-3.5 7"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12 20 4l-6 16-3-7z"/></symbol>
+  <symbol id="i-thread" viewBox="0 0 24 24"><path d="M4 5h16v10h-7l-5 4v-4H4z"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3 13h5l1.5 3h5l1.5-3h5M5 5h14l2 8v6H3v-6z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M9.9 5.2A9.6 9.6 0 0 1 12 5c6.500 0 10 7 10 7a17 17 0 0 1-3 3.900M6.300 6.500A16.500 16.500 0 0 0 2 12s3.500 7 10 7a9.700 9.700 0 0 0 4.600-1.200M3 3l18 18"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.500 7 2.500 7h-17S6 15 6 9M10 20a2.200 2.200 0 0 0 4 0"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.500 6.500l4 4"/></symbol>
+  <symbol id="i-end2" viewBox="0 0 24 24"><path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></symbol>
+</svg>
+
+<div class="wrap">
+  <header class="top">
+    <h1>Murmure: spaces, members, links and pins</h1>
+    <div class="note" style="margin-top:8px"><b>Non-normative.</b> The Murmure specs (<code>specs/5-Murmure/</code>) are normative; where this page and a spec disagree, the spec wins. Names and messages are samples.</div>
+    <p>Pick a story, then one of its states. The note under the strip says what the state shows and what the engine already does.</p>
+  </header>
+  <div class="stories" id="stories" role="group" aria-label="Story"></div>
+  <div class="controls">
+    <div class="ctl"><span class="ctl-label">State</span><div class="seg" id="states"></div></div>
+    <div class="ctl"><span class="ctl-label">Device</span><div class="seg" id="device"><button data-v="desktop">Desktop</button><button data-v="phone">Phone</button></div></div>
+    <div class="ctl"><span class="ctl-label">Theme</span><div class="seg" id="theme"><button data-v="auto">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div></div>
+  </div>
+  <div class="note" id="note"></div>
+  <div class="stage-wrap" id="stage"></div>
+
+  <section class="rules">
+    <h3>Questions for the owner</h3>
+    <ol class="qs">
+      <li><b>Does a deleted space or channel wait 30 days in the trash?</b><span><em>Recommended: yes, for both.</em> It needs a relay step and a wire version: today the relay erases both at once. Without it, story 5 ships with the state “Without a trash”.</span></li>
+      <li><b>Does the last owner of a space choose the next one?</b><span><em>Recommended: yes, always.</em> Today the app promotes the first editor by identifier, and tells nobody.</span></li>
+      <li><b>Which roles does an invite into a space offer?</b><span><em>Recommended: Editor, chosen first, and Viewer.</em> An owner is made afterwards, from the list, so a wrong address never owns the space.</span></li>
+      <li><b>May a viewer of a space create a private channel?</b><span><em>Recommended: yes.</em> The engine allows it, the catalogue does not change, and a direct message already gives a viewer the same power.</span></li>
+      <li><b>Do links and pins cover the replies of a thread?</b><span><em>Recommended: links yes, pins no.</em> The spec is silent on both. A link to a reply names its root too, and opens the thread. A pin of a reply would need a third identifier in the frozen shape.</span></li>
+    </ol>
+  </section>
+
+  <section class="rules">
+    <h3>What the mockup decides</h3>
+    <div class="rules-scroll"><table>
+      <thead><tr><th>Topic</th><th>Rule</th></tr></thead>
+      <tbody>
+        <tr><td>One menu per subject</td><td>The name of a channel opens the menu of that channel, and a right click or a long press on its sidebar entry opens the same one. The space switcher holds the menu of the space shown. Murmure gains no button whose only role is to open a list.</td></tr>
+        <tr><td>One right panel</td><td>Thread, Members and Pinned take turns in the 330 pixel column. On a phone each is a view with a back.</td></tr>
+        <tr><td>One people dialog</td><td>The people of a space use the member list of the Share dialog: a space is a document, and that list already changes a role and removes a member.</td></tr>
+        <tr><td>One confirmation</td><td>Leave, remove and erase share one dialog: what happens, to whom, Cancel first. A delete that has a trash asks nothing, and offers Undo for 10 seconds.</td></tr>
+        <tr><td>Who can read</td><td>Members come from the signed log. A row the server lists and no signature vouches for reads “Unverified”, apart from the others. A public channel says that the whole space can read it, since each member of the space holds its key.</td></tr>
+        <tr><td>After a removal</td><td>The keys change, so the person reads nothing written later. They keep what their device already received. The dialog says both.</td></tr>
+        <tr><td>What the server learns</td><td>It knows who belongs to a private channel, and never its name. A pin and a hidden channel are sealed. A trash would tell it when a space or a channel was deleted. The identifiers of a message link sit after the <code>#</code> of the address, which a browser never sends.</td></tr>
+        <tr><td>A direct message</td><td>It has no owner, so nobody deletes it for the others. Its menu offers Hide and no Leave in this first form.</td></tr>
+      </tbody></table></div>
+  </section>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const ic=(n,c="i")=>`<svg class="${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const P={me:["You","MC","av-me",1],lea:["Léa Martin","LM","av-lea",1],kar:["Karim Bensaïd","KB","av-kar",1],ine:["Inès Roux","IR","av-ine",0],tom:["Tom Leroy","TL","av-tom",1],sam:["Samia Haddad","SH","av-sam",0],noe:["Noé Garnier","NG","av-noe",0]};
+const av=p=>`<span class="avatar ${P[p][2]}">${P[p][1]}</span>`;
+const avp=p=>`<span class="av-w">${av(p)}<span class="pres ${P[p][3]?"":"off"}" role="img" aria-label="${P[p][3]?"Online":"Offline"}"></span></span>`;
+const btn=(t,c="")=>`<button class="btn ${c}">${t}</button>`;
+const ib=(i,l,on)=>`<button class="ib" aria-label="${l}" title="${l}" ${on===undefined?"":`aria-pressed="${on}"`}>${ic(i)}</button>`;
+
+/* ---------- channels ---------- */
+const CH={
+  design:{i:"hash",n:"design",t:"Mockups, UX reviews and design decisions"},
+  lead:{i:"lock",n:"leadership",t:""},
+  hiring:{i:"hash",n:"hiring",t:""},
+  budget:{i:"lock",n:"budget-2027",t:""},
+  wasm:{i:"hash",n:"wasm-render",t:"Rendering in the browser"},
+  tom:{dm:1,n:"Tom Leroy",t:""}};
+const msg=(p,w,t,o={})=>`<div class="msg ${o.c||""}">${av(p)}<div><span class="who">${P[p][0]}</span><span class="when">${w}</span><div class="txt">${t}</div>${o.x||""}</div>${o.bar||""}</div>`;
+const thr=(on)=>`<button class="thr" ${on?'style="background:var(--surface);box-shadow:0 0 0 2px var(--accent)"':""}>${av("lea")}${av("tom")}<b>3 replies</b><span>Last reply from Tom Leroy 12 min ago</span></button>`;
+const bar=(more)=>`<div class="msgbar">${ib("smile","React")}${ib("thread","Reply in a thread")}${ib("dots","More",!!more)}</div>`;
+const KAR=o=>msg("kar","09:41","The new sidebar reads well at 390 pixels. Can we freeze the spacing today?",o);
+const LEA=o=>msg("lea","09:12","The release review moves to Thursday at 14:00. The agenda is in the Prose note.",o);
+const day='<div class="day">Today</div>';
+const talk=(k={})=>day+LEA(k.lea)+KAR({x:thr(k.thr),...k.kar})+msg("ine","10:03","I checked the contrast of both themes. Everything passes.",k.ine)+msg("me","10:06","Thanks! I update the tokens this afternoon.");
+const leadTalk=day+msg("lea","08:55","The offer goes out on Monday. Nothing outside this channel before that.")+msg("me","09:02","Agreed.");
+const wasmTalk=day+msg("tom","Dec 21","The glyph cache holds 60 FPS on the reference phone.")+msg("kar","Dec 22","Good. I close the ticket.");
+
+/* ---------- the shell ---------- */
+const head=()=>`<div class="topbar"><button class="logo"><span class="mark"></span>Ambre <span class="appname">· Murmure</span></button><div class="cmdk">${ic("search")}Search or go to…<span class="kbd">Ctrl+K</span></div>${av("me")}</div>`;
+const item=(i,n,o={})=>`<button class="item ${o.c||""}">${i==="av"?av(o.p).replace('class="avatar','style="width:18px;height:18px;font-size:8px" class="avatar'):ic(i)}${n}${o.x||""}</button>`;
+const sect=(n,o={})=>`<div class="sect-row"><button class="sect fold ${o.f?"is-folded":""}" aria-expanded="${!o.f}">${ic("chev","i fchev")}<span>${n}</span>${o.f?`<span class="fhid">${o.f}</span>`:""}</button>${o.add?`<button class="sect-add" style="opacity:1" aria-label="${o.add}" title="${o.add}">${ic("plus")}</button>`:""}</div>`;
+function side(s,phone){
+  const on=s.ch??"design",c=k=>on===k?"on":"",z=s.side||{},viewer=s.role==="viewer";
+  return `<aside class="side">${phone?"":`<button class="space-btn" aria-haspopup="menu" aria-expanded="${!!s.spaceMenu}" style="margin-top:12px"><span class="space-ic" style="background:#b4530b">NS</span>North Studio ${ic("chev","i chev")}</button>`}
+  <div class="side-scroll"><div class="quick">${item("inbox","Unread",{x:'<span class="count">3</span>'})}</div>
+  ${sect("Product",{add:viewer?"":"Create a channel"})}
+  ${item("hash","general")}${z.noDesign?"":item("hash","design",{c:c("design")})}${item("hash","roadmap",{c:"unread",x:'<span class="count">4</span>'})}
+  ${z.mention?item("hash","wasm-render",{c:"unread",x:'<span class="badge">1</span>'}):""}
+  ${sect("Private",{add:"Create a private channel"})}
+  ${z.noLead?"":item("lock","leadership",{c:c("lead")})}${on==="budget"?item("lock","budget-2027",{c:"on"}):""}
+  ${sect("Direct messages")}${item("av","Léa Martin",{p:"lea"})}${item("av","Tom Leroy",{p:"tom",c:c("tom")})}
+  ${sect("To join")}${item("hash","hiring",{c:c("hiring")})}
+  ${z.hidden?sect("Hidden",{f:z.hidden==="folded"?"2":""}):""}
+  ${z.hidden==="open"?(z.mention?"":item("hash","wasm-render",{c:"dim "+c("wasm"),x:`<span class="act" role="button" aria-label="Show wasm-render again" title="Show again">${ic("eye")}</span>`}))+item("hash","random",{c:"dim",x:`<span class="act" role="button" aria-label="Show random again" title="Show again">${ic("eye")}</span>`}):""}
+  </div></aside>`;
+}
+const title=(c,s,ph)=>`<button class="nm-btn" aria-haspopup="menu" aria-expanded="${!!s.chMenu}">${c.dm?"":c.i==="hash"?'<span class="hash">#</span>':ic("lock")}${c.n}${ic("chev","i chev")}</button>`;
+function tools(s){const c=CH[s.ch||"design"],n=s.pins??(s.ch&&s.ch!=="design"?0:3);
+  return `<div class="tools">${ib("phone","Start a call")}<span class="sep"></span><button class="ib" aria-label="Pinned messages, ${n}" title="Pinned messages" aria-pressed="${s.pan==="pins"}">${ic("pin")}${n?`<span class="n">${n}</span>`:""}</button>${ib("users","Members",s.pan==="mem")}${ib("search","Search")}${ib("bell","Mute")}${ib(s.ch==="wasm"?"eye":"eyeoff",s.ch==="wasm"?"Show this channel again":"Hide")}</div>`;}
+const composer=(c,s)=>s.role==="viewer"&&!c.dm&&c.i==="hash"?"":`<div class="composer"><div class="ph">Message ${c.dm?"":c.i==="hash"?"#":""}${c.n}</div><div class="bar">${ib("plus","Attach a file")}${ib("smile","Emoji")}${ib("at","Mention")}<span class="send">${ic("send")}</span></div></div>`;
+function main(s){const c=CH[s.ch||"design"];
+  if(s.full)return `<div class="main">${s.full}</div>`;
+  return `<div class="main"><div class="listw"><div class="list">${s.list||(s.ch==="lead"?leadTalk:s.ch==="wasm"?wasmTalk:s.ch==="tom"?day+msg("tom","11:20","Lunch at noon?"):talk())}</div>${s.latest?'<button class="latest">Back to the latest message</button>':""}</div>${composer(c,s)}</div>`;}
+const PT={pins:"Pinned",mem:"Members",thr:"Thread"};
+const pan=s=>s.pan?`<div class="pan"><div class="pan-h">${PT[s.pan]}${s.panN?`<span class="n">${s.panN}</span>`:""}${ib("x","Close")}</div><div class="pan-b" ${s.pan==="thr"?'style="padding:0"':""}>${s.panel}</div></div>`:"";
+const rows=(r)=>r.map(m=>m==="-"?"<hr>":`<button class="row ${m[2]||""}">${ic(m[0])}${m[1]}${m[3]?`<small>${m[3]}</small>`:""}</button>`).join("");
+const menuAt=(m,pos)=>`<div class="menu" role="menu" style="${pos}">${rows(m)}</div>`;
+const sheet=(t,m)=>`<div class="p-scrim"></div><div class="p-sheet" role="menu"><div class="grab"></div><h4>${t}</h4>${rows(m)}</div>`;
+const toast=t=>t?`<div class="toast ${t[2]||""}" role="status"><span>${t[0]}</span>${t[1]?`<button>${t[1]}</button>`:""}</div>`:"";
+const dlg=(h,b,a,w="")=>`<div class="scrim"><div class="dlg ${w}" role="dialog" aria-modal="true" aria-label="${h.replace(/<[^>]*>/g,"")}"><h3>${h}</h3>${b}<div class="acts">${a}</div></div></div>`;
+
+function desktop(s){
+  if(s.home)return `<div class="mock sp" style="grid-template-rows:48px 1fr">${head().replace("· Murmure","")}<div class="home">${s.home}</div>${s.dlg||""}${toast(s.toast)}</div>`;
+  const c=CH[s.ch||"design"];
+  return `<div class="mock mur-shell sp">${head()}<div class="chead">${s.noHead?"":title(c,s)+`<span class="topic">${c.t}</span>`+tools(s)}</div>
+  <div class="body ${s.pan?"three":"two"}">${side(s)}${main(s)}${pan(s)}</div>
+  ${s.chMenu?menuAt(s.chMenu,"top:94px;left:12px"):""}${s.spaceMenu?menuAt(s.spaceMenu,"top:154px;left:10px"):""}${s.msgMenu?menuAt(s.msgMenu,s.msgPos||"top:196px;right:34px"):""}${s.dlg||""}${toast(s.toast)}</div>`;
+}
+function phone(s){
+  const st='<div class="p-status"><span>9:41</span><span>5G</span></div>',c=CH[s.ch||"design"];
+  if(s.home)return `<div class="phone-frame">${st}<div class="home" style="flex:1">${s.home}</div>${s.dlg||""}${toast(s.toast)}</div>`;
+  const list=s.pview==="list"||s.spaceMenu;
+  const over=(s.chMenu?sheet((c.i==="hash"?"#":"")+c.n,s.chMenu):"")+(s.spaceMenu?sheet("North Studio",s.spaceMenu):"")+(s.msgMenu?sheet("Message",s.msgMenu):"")+(s.dlg||"")+toast(s.toast);
+  if(list)return `<div class="phone-frame">${st}<div class="p-head p-spacehead"><button class="p-space"><span class="space-ic" style="background:#b4530b">NS</span><span class="nm">North Studio</span>${ic("chev","i chev")}</button>${ib("search","Search")}</div><div class="p-list">${side(s,true)}</div>
+    <div class="p-tabs"><button class="on">${ic("hash")}Channels</button><button>${ic("forum")}Messages</button><button>${ic("search")}Search</button></div>${over}</div>`;
+  if(s.pan)return `<div class="phone-frame">${st}<div class="p-head">${ib("left","Back")}<h2>${PT[s.pan]} <span class="hash">· ${c.i==="hash"?"#":""}${c.n}</span></h2></div>${pan(s)}${over}</div>`;
+  return `<div class="phone-frame">${st}<div class="p-head">${ib("left","Back")}${s.noHead?"":title(c,s)+ib("phone","Start a call")+ib("users","Members")}</div>${main(s)}${over}</div>`;
+}
+
+/* ---------- members ---------- */
+const mem=(p,r,x="")=>`<div class="mem">${avp(p)}<span class="who"><b>${P[p][0]}</b>${x&&x.s?`<small>${x.s}</small>`:""}</span>${x&&x.chip?`<span class="chip">${x.chip}</span>`:""}<span class="role">${r}</span></div>`;
+const seg=(a,on)=>`<div class="seg">${a.map((t,k)=>`<button aria-pressed="${k===on}">${t}</button>`).join("")}</div>`;
+const keys=(t,w)=>`<div class="keys ${w?"warn":""}">${ic(w?"alert":"lock")}<span>${t}</span></div>`;
+const find='<label class="fld"><input type="search" placeholder="Find a member" aria-label="Find a member"></label>';
+const inviteB=`<button class="btn">${ic("plus")}Invite someone</button>`;
+const pubMem=seg(["In #design · 5","In the space · 12"],0)+keys("<b>Everyone in North Studio can read #design.</b> These 5 people joined it.")+find+`<div>${mem("me","Owner")}${mem("lea","Editor")}${mem("kar","Editor")}${mem("tom","Editor")}${mem("ine","Viewer")}</div>`;
+const leadMem=(x="")=>(x||keys("<b>Only these 3 people hold the key of leadership.</b> Nobody else can read it, not even an owner of North Studio."))+`<div>${mem("lea","Owner")}${mem("me","Editor")}${mem("kar","Editor")}</div>${inviteB}`;
+/* ---------- people of the space ---------- */
+const selr=(t,off)=>`<button class="sel ${off?"off":""}" ${off?"disabled":""}>${t}${ic("chev")}</button>`;
+const prow=(p,mail,r,o={})=>`<div class="mem">${av(p)}<span class="who"><b>${P[p][0]}</b><small>${o.s||mail}</small></span>${o.ro?`<span class="role">${r}</span>`:selr(r,o.off)}${o.ro||o.off?"":ib("x","Remove "+P[p][0])}</div>`;
+const invite=(e="",v="")=>`<div class="inv"><label class="fld ${e?"bad":""}">Invite by email<input type="email" placeholder="name@example.com" value="${v}"></label>${selr("Editor")}${btn("Invite","pri")}</div>${e?`<p style="color:var(--danger);font-size:13px">${e}</p>`:""}`;
+const people=(top,list,note="")=>dlg("People of North Studio",`${top}<div>${list}</div>${note}`,btn("Close"),"wide");
+const pfull=prow("me","michael@north.example","Owner",{off:1,s:"The only owner: name another before you change your role"})+prow("lea","lea@north.example","Editor")+prow("kar","karim@north.example","Editor")+prow("ine","ines@north.example","Viewer");
+/* ---------- menus ---------- */
+const chm=(o)=>[["users","Members"],["pin","Pinned messages","","3"],["bell","Mute"],["eyeoff","Hide"],"-",["end2","Leave channel"+(o.ask?"...":"")],...(o.del?[["trash","Delete channel","dan"]]:[])];
+const spm=(own)=>[["users",own?"People and roles...":"People..."],...(own?[["plus","Invite people"]]:[]),"-",["end2","Leave the space..."],...(own?[["trash","Delete the space","dan"]]:[])];
+const mm=(o={})=>[["smile","React"],["thread","Reply in a thread"],["link","Copy link",o.link?"hot":""],...(o.viewer?[]:[["pin",o.un?"Unpin":"Pin to the channel",o.pin?"hot":""]])];
+/* ---------- pins ---------- */
+const pinc=(p,w,t,v)=>`<div class="pinc"><div class="t">${av(p)}<b>${P[p][0]}</b>${w}</div><div>${t}</div><div class="a"><button class="lnk">Show in the channel</button>${v?"":'<button class="lnk" style="color:var(--muted)">Unpin</button>'}</div></div>`;
+const pins=v=>pinc("lea","today 09:12","The release review moves to Thursday at 14:00. The agenda is in the Prose note.",v)+pinc("tom","Dec 18","Colour tokens, final version: see the board “Tokens 2027”.",v)+pinc("me","Dec 2","Reviews happen here, decisions go to #roadmap.",v);
+const empty=(i,h,t,x="")=>`<div class="void">${ic(i)}<b>${h}</b><span>${t}</span>${x}</div>`;
+/* ---------- trash ---------- */
+const tr=(i,n,k,s,d,l)=>`<tr><td><span class="nmw">${ic(i)}<span>${n}<small>${s}</small></span></span></td><td class="opt">${k}</td><td class="opt">${d}</td><td class="opt">${l}</td><td style="text-align:right">${btn("Restore")}</td></tr>`;
+const trash=`<h2>Trash</h2><span class="hint">What you deleted stays here for 30 days.</span><table><thead><tr><th>Name</th><th class="opt">Kind</th><th class="opt">Deleted</th><th class="opt">Time left</th><th></th></tr></thead><tbody>${tr("hash","design","Channel","in North Studio","Today","30 days")}${tr("users","Side Project","Space","4 channels, 6 members","Dec 20","24 days")}${tr("file","Budget draft","Prose","","Dec 12","16 days")}</tbody></table>`;
+/* ---------- a new channel ---------- */
+const newch=(k,name,o={})=>dlg("Create a channel",`${o.v?"":seg(["Public","Private"],k)}<label class="fld ${o.e?"bad":""}">Name<input value="${name}" placeholder="new-channel">${o.e?`<span class="err">${o.e}</span>`:""}</label>${k?keys("<b>Only you hold its key at first.</b> Each person you invite then reads the whole channel, from its first message. The owners of North Studio neither see it nor read it."):keys("<b>All 12 members of North Studio can find it, join it and read it.</b> So can each person who joins the space later.")}${o.v?'<span class="hint">Only an owner or an editor of the space creates a public channel.</span>':""}`,btn("Cancel")+`<button class="btn pri" ${name?"":"disabled"}>${k?"Create private channel":"Create public channel"}</button>`);
+const pick=(l,on)=>l.map((p,k)=>`<div class="radio ${k===on?"on":""}" role="radio" aria-checked="${k===on}"><span class="dot"></span>${av(p[0])}<b>${P[p[0]][0]}</b><small>${p[1]}</small></div>`).join("");
+const card=(i,h,t,x="")=>`<div style="flex:1;display:grid;place-items:center;padding:24px">${empty(i,h,t,x)}</div>`;
+
+const STORIES=[
+["The members of a channel",[
+ ["Public channel",{pan:"mem",panel:pubMem},"The Members button opens this list. <b>Built:</b> the names of the channel, and the roster of the space. <b>Missing:</b> the role and the signed standing of each row, which the Logic thread receives and drops. The second tab is the list shown today."],
+ ["Private channel",{ch:"lead",pins:0,pan:"mem",panel:leadMem()},"A private channel has no Members button today. The list has no tab: the rest of the space cannot read it, and the sentence says so."],
+ ["Unverified row",{ch:"lead",pins:0,pan:"mem",panel:keys("<b>The server lists Samia Haddad, and no member signed for them.</b> Nothing proves that they may read this channel. Ask its owner before you write anything sensitive.",1)+leadMem(`<div>${mem("sam","",{chip:"Unverified",s:"No signed entry links this member"})}</div>`)},"The refusal of this story. The log is walked on the device (<code>SYNC-103</code>), and a row without a valid chain shows as unverified (<code>SYNC-108</code>), with the badge of the Share dialog."],
+ ["Direct message",{ch:"tom",pins:0,pan:"mem",panel:keys("<b>Only the two of you hold the key.</b>")+`<div>${mem("me","")}${mem("tom","")}</div>`},"Nobody owns a direct message (<code>MURMURE-252</code>), so the rows show no role."],
+ ["Only you",{ch:"budget",pins:0,pan:"mem",list:card("lock","budget-2027 is ready","Only you hold its key. Invite the people who should read it."),panel:keys("<b>Only you hold the key of this channel.</b>")+`<div>${mem("me","Owner")}</div>${inviteB}`},"The empty state: a private channel just created."],
+ ["Did not load",{pan:"mem",panel:empty("alert","The members did not load","Nothing is shown from an older answer.",btn("Retry"))},"The relay did not answer. The list never guesses who reads."]]],
+["A link to a message",[
+ ["Copy",{list:talk({kar:{c:"hover",bar:bar(1)}}),msgMenu:mm({link:1})},"“Copy link” joins the menu of a message, and a viewer has it too. The link holds the identifiers of the channel, the segment and the message (<code>MURMURE-348</code>), after the <code>#</code> of the address, so no server log ever holds them. Nothing of this story is built."],
+ ["Copied",{toast:["Link copied. Only members of #design can open it."]},"The toast says who the link serves."],
+ ["Opened",{list:day.replace("Today","Nov 14")+msg("tom","16:20","Two options for the header, see the board.")+msg("ine","16:32","Option B. The count sits next to the name, and nothing moves on a phone.",{c:"hit"})+msg("lea","16:40","Same for me."),latest:1},"The channel opens at the message, marked until the next press. Only its segment loads, and no read cursor moves (<code>MURMURE-351</code>, <code>MURMURE-354</code>). “Back to the latest message” exists today."],
+ ["Deleted message",{list:day.replace("Today","Nov 14")+msg("tom","16:20","Two options for the header, see the board.")+msg("ine","16:32",'<span class="gone-t">This message was deleted</span>',{c:"hit"})+msg("lea","16:40","Same for me."),latest:1},"The place stays, the text does not (<code>MURMURE-353</code>)."],
+ ["Expired",{list:`<div class="day">History starts here</div>`+msg("lea","Dec 1","New month, new board."),latest:1,toast:["That message is older than the history #design keeps."]},"The segment expired: the channel opens where its history now starts."],
+ ["Not a member",{noHead:1,ch:"",full:card("lock","You cannot open this message","Its channel does not exist, or you are not a member of it. Ask the person who sent you the link."),side:{}},"The two cases read the same, so a link reveals nothing about a private channel (<code>MURMURE-352</code>)."],
+ ["Public, not joined",{ch:"hiring",pins:0,full:card("hash","You have not joined #hiring","Join it to see the message. The members of the channel will see that you joined.",btn("Join and open the message","pri"))},"For a member of the space the name is no secret: “To join” lists it already. <code>MURMURE-352</code> needs one clause for it."]]],
+["Pinned messages",[
+ ["The list",{pan:"pins",panN:"3",panel:pins()},"The pin of the header carries the count (<code>MURMURE-781</code>). The latest pin comes first, 50 at most. Nothing is built, and a schema step is needed: a <code>pinned</code> map in the sealed <code>meta</code> document. The server never learns what is pinned."],
+ ["Pin a message",{list:talk({kar:{c:"hover",bar:bar(1)}}),msgMenu:mm({pin:1})},"One entry in the menu of a message. On a pinned one it reads “Unpin”. An owner or an editor pins, and unpins what anyone pinned."],
+ ["Pinned",{pins:4,toast:["Pinned for everyone in #design.","Undo"]},"Undo removes the entry. The message itself does not change."],
+ ["Empty",{ch:"wasm",pins:0,pan:"pins",panel:empty("pin","Nothing is pinned","Pin the messages people look for again: a decision, a date, a link.")},"No pin yet."],
+ ["Full",{pins:50,toast:["50 messages are pinned in #design. Unpin one first.","Show pins","bad"]},"The refusal at the cap (<code>MURMURE-341</code>)."],
+ ["Viewer",{role:"viewer",pan:"pins",panN:"3",panel:pins(1)},"A viewer reads the list, and sees neither Pin nor Unpin. A deleted or an expired message leaves the list."]]],
+["Create a private channel",[
+ ["Private",{dlg:newch(1,"budget-2027")},"The “+” of Private opens the dialog on Private, and the “+” of a category on Public. <b>Built:</b> the whole engine, <code>CreatePrivateChannel</code>, which nobody sends. No schema and no relay step."],
+ ["Public",{dlg:newch(0,"launch")},"The same dialog replaces the one-line form of the sidebar. The sentence changes with the choice, and so does the button."],
+ ["No name",{dlg:newch(1,"")},"The empty state: Create stays off, as it does today for a blank name."],
+ ["Viewer",{role:"viewer",dlg:newch(1,"reading-club",{v:1})},"What a member without the right sees: the choice goes, and one line says why. The “+” of the categories is absent for a viewer already."],
+ ["Refused",{dlg:newch(1,"budget-2027",{e:"The channel was not created. Check the connection, then try again."})},"The relay refused or did not answer: the dialog keeps the name."],
+ ["Created",{ch:"budget",pins:0,list:card("lock","budget-2027 is ready","Only you hold its key. Invite the people who should read it.",btn("Invite someone","pri"))},"The channel opens at once, and offers the next step."]]],
+["Leave or delete",[
+ ["Channel, owner",{chMenu:chm({del:1})},"The name of the channel opens its menu. Delete is there for an owner of the space, or of the private channel. <b>Built:</b> the engine and the relay. <code>DeleteChannel</code> is sent by nobody."],
+ ["Channel, member",{role:"editor",ch:"lead",chMenu:chm({ask:1}).map(m=>m[1]==="Pinned messages"?["pin","Pinned messages"]:m)},"No right to delete, so no Delete. Leaving a public channel asks nothing, since anyone of the space joins it again."],
+ ["Leave private",{ch:"lead",pins:0,dlg:dlg("Leave leadership?","<p>Its key changes, so you read nothing written after you leave. <b>Only a member can invite you back.</b></p>",btn("Cancel")+btn("Leave channel","dan"))},"The confirmation of a departure the user cannot undo alone."],
+ ["Name the next owner",{dlg:dlg("Who owns North Studio after you?",`<p>You are its only owner. The person you name manages its members and its channels.</p><div style="display:grid;gap:6px" role="radiogroup" aria-label="Next owner">${pick([["lea","Editor"],["kar","Editor"],["ine","Viewer"]],0)}</div><p>You then leave every channel of the space, the private ones too. Your direct messages stay.</p>`,btn("Cancel")+btn("Make Léa owner and leave","dan"))},"Today the client promotes the first editor by identifier, in silence (<code>MURMURE-258</code>). A private channel has the same dialog: its relay refuses the last owner until the role is handed on (<code>MURMURE-257</code>)."],
+ ["Last member",{ch:"budget",pins:0,list:card("lock","budget-2027 is ready","Only you hold its key."),dlg:dlg("Leave and erase budget-2027?","<p>You are its last member. <b>Leaving erases the channel and its messages for good.</b> No trash keeps it, since nobody would be left to restore it.</p>",btn("Cancel")+btn("Leave and erase","dan"))},"<code>MURMURE-245</code>: the last leave of a private channel deletes it at once."],
+ ["Channel deleted",{ch:"lead",pins:0,side:{noDesign:1},toast:["#design is in the trash.","Undo"]},"One press, no question, Undo for 10 seconds, as for a document. <b>The relay does not allow it today:</b> it erases a channel at once (<code>SRV-453</code> covers Prose, Trame and Toile alone)."],
+ ["Space, owner",{spaceMenu:spm(1)},"The switcher holds the menu of the space shown, above the list of the spaces, which this drawing leaves out."],
+ ["Space, member",{role:"editor",spaceMenu:spm(0)},"A member who owns nothing sees the people and Leave."],
+ ["Leave the space",{role:"editor",dlg:dlg("Leave North Studio?","<p>You leave its channels too, the private ones included, and their keys change. Your direct messages stay. <b>Only an owner can invite you back.</b></p>",btn("Cancel")+btn("Leave the space","dan"))},"The words of the home for a document, with what a space adds."],
+ ["Trash",{home:trash},"The trash of the home gains two kinds. A space comes back whole, with its channels. A private channel shows its name from the key of the user, never from the server."],
+ ["For the others",{noHead:1,ch:"",side:{noDesign:1},full:card("trash","The owner deleted #design","It can come back for 30 days. Ask an owner of North Studio.")},"What a member who had the channel open sees. The words follow the page of a trashed document."],
+ ["Without a trash",{dlg:dlg("Erase #design for good?","<p>Its messages and its files go now, for its 5 members. <b>Nobody can restore them.</b></p>",btn("Cancel")+btn("Erase the channel","dan"))},"The fallback if question 1 is answered no: today's relay, with the confirmation of a final erasure."]]],
+["Manage the members of a space",[
+ ["Owner",{dlg:people(invite(),pfull)},"The member list of the Share dialog, opened on the space. <b>Built:</b> the invite with a role, the role change, the removal and its rotation. <b>Missing:</b> the way in. An invite is always sent as an editor today."],
+ ["Remove",{dlg:dlg("Remove Karim Bensaïd from North Studio?","<p>They leave every channel of the space, the private ones included. The keys change, so they read nothing written from now on. <b>They keep what their device already received.</b></p>",btn("Cancel")+btn("Remove","dan"))},"The removal and the new key leave in one request (<code>SYNC-126</code>). The dialog promises no more than the cryptography does."],
+ ["Role refused",{dlg:people(invite(),pfull,`<p style="color:var(--danger);font-size:13px">Léa's role did not change: the server refused it. They are still an editor.</p>`)},"The row goes back to the role the signed log holds. The only owner has no control on their own row, since the relay refuses it."],
+ ["Invite refused",{dlg:people(invite("No Ambre account uses this address. Ask them to sign up first.","marta@north.example"),pfull)},"The address stays in the field."],
+ ["Member",{role:"editor",dlg:people("",prow("me","michael@north.example","Editor",{ro:1})+prow("lea","lea@north.example","Owner",{ro:1})+prow("kar","karim@north.example","Editor",{ro:1})+prow("ine","ines@north.example","Viewer",{ro:1}),'<span class="hint">Only an owner of the space changes this list.</span>')},"The same dialog, read only, for an editor or a viewer."],
+ ["Only you",{dlg:people(invite(),prow("me","michael@north.example","Owner",{ro:1}),'<span class="hint">Nobody else is in this space yet.</span>')},"The empty state."]]],
+["Hidden channel and thread",[
+ ["Folded",{pview:"list",side:{hidden:"folded"}},"A last group counts the hidden channels, folded at first. <b>Built:</b> hide and show, kept in the sealed settings. <b>Missing:</b> a list. The only control today is in the header of a hidden channel that is still open."],
+ ["Unfolded",{pview:"list",side:{hidden:"open"}},"A press on a row opens the channel, and it stays hidden. The eye shows it again: always drawn, never on hover alone."],
+ ["Opened",{ch:"wasm",pins:0,side:{hidden:"open"}},"The hidden channel on screen. Its header keeps the eye it has today."],
+ ["Mentioned",{pview:"list",side:{hidden:"open",mention:1}},"A mention brings the channel back to its category until it is read (<code>MURMURE-281</code>, built)."],
+ ["None hidden",{pview:"list"},"The empty state: no group at all."],
+ ["Reply count",{list:talk({thr:1})},"The faces, the count and the last reply are one target, for the pointer and for a finger. Today the paint draws them and the press does nothing. This part needs no screen, so it can land first."],
+ ["Thread open",{pan:"thr",panel:`<div class="list">${KAR({})}<div class="day">3 replies</div>${msg("lea","09:48","Yes for me.")}${msg("tom","09:50","One doubt on the 12 px gap.")}${msg("tom","09:52","Checked, it holds.")}</div>`},"What the press opens: the thread of today, unchanged."]]]
+];
+
+const S={s:0,k:0,device:matchMedia("(max-width:700px)").matches?"phone":"desktop",theme:"auto"};
+const fill=(el,a,on,cb)=>{el.innerHTML=a.map((t,k)=>`<button data-k="${k}" aria-pressed="${k===on}">${t}</button>`).join("");};
+function draw(){
+  fill($("stories"),STORIES.map(s=>s[0]),S.s);
+  fill($("states"),STORIES[S.s][1].map(x=>x[0]),S.k);
+  for(const id of ["device","theme"])for(const b of $(id).children)b.setAttribute("aria-pressed",b.dataset.v===S[id]);
+  if(S.theme==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.dataset.theme=S.theme;
+  const [,st,note]=STORIES[S.s][1][S.k];
+  $("note").innerHTML=note;
+  $("stage").className="stage-wrap"+(S.device==="phone"?" phone":"");
+  $("stage").innerHTML=S.device==="phone"?phone(st):desktop(st);
+}
+$("stories").onclick=e=>{const b=e.target.closest("button");if(b){S.s=+b.dataset.k;S.k=0;draw();}};
+$("states").onclick=e=>{const b=e.target.closest("button");if(b){S.k=+b.dataset.k;draw();}};
+for(const id of ["device","theme"])$(id).onclick=e=>{const b=e.target.closest("button");if(b){S[id]=b.dataset.v;draw();}};
+window.mockup={S,STORIES,draw};
+draw();
+}
+</script>
+</body>
+</html>

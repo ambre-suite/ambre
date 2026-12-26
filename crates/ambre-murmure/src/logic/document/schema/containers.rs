@@ -13,7 +13,7 @@ use loro::{LoroDoc, LoroList, LoroMap, LoroValue, ValueOrContainer};
 ///
 /// Raise it in the commit that changes a key or a value type, and append the
 /// new section to `schema/shapes.txt`.
-pub const SCHEMA_VERSION: Version<Schema> = Version::new(4);
+pub const SCHEMA_VERSION: Version<Schema> = Version::new(5);
 
 ambre_core::crdt_names! {
     /// The root containers of the Murmure documents. A document of each kind
@@ -36,6 +36,10 @@ ambre_core::crdt_names! {
         /// The `segments` list of a `meta` document, one [`SegmentKey`] map per
         /// segment.
         Segments = "segments",
+        /// The `pinned` root of a `meta` document: one plain value per pinned
+        /// message, keyed by `Id<Message>` and read through [`PinKey`]
+        /// (`MURMURE-338`).
+        Pinned = "pinned",
         /// The `amendments` root of an amendments document, one
         /// [`AmendmentKey`] map per `Id<Message>` of its segment.
         Amendments = "amendments",
@@ -133,6 +137,16 @@ ambre_core::crdt_names! {
         /// The amendments document the final snapshot folded in, which the
         /// relay erased. An `amendments` that names it names no document.
         Folded = "folded",
+    }
+}
+
+ambre_core::crdt_names! {
+    /// The fields of one entry of the `pinned` root. An entry is one plain
+    /// value, written whole, so it holds both or it is no pin.
+    pub(crate) enum PinKey: FieldKey {
+        /// The segment that holds the message.
+        Segment = "segment",
+        PinnedAt = "pinned_at",
     }
 }
 

@@ -172,4 +172,4 @@ impl ProseUiState {
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "flow_tests.rs"]
-mod tests;
+pub(crate) mod tests;

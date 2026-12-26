@@ -24,6 +24,8 @@ mod composer_bar;
 mod deletion_dialog;
 /// The signed-in devices, a section of the settings dialog.
 mod devices_section;
+/// The files dropped where no application takes them.
+pub(crate) mod file_drop;
 /// The browser-tier tests of the find panel of a sheet and of a board.
 #[cfg(test)]
 #[path = "find_panel_tests.rs"]
@@ -64,6 +66,8 @@ mod prose_band;
 #[cfg(test)]
 #[path = "prose_entries_tests.rs"]
 mod prose_entries;
+/// The files dropped on the page of a text document.
+mod prose_file_drop;
 /// The browser-tier tests of the find panel of a text document.
 #[cfg(test)]
 #[path = "prose_find_tests.rs"]
@@ -95,6 +99,14 @@ mod sync_badge;
 /// A mount for the wasm tests of the shell that cleans all it mounted.
 #[cfg(test)]
 mod test_mount;
+/// The browser-tier tests of each entry of a board, from its press.
+#[cfg(test)]
+#[path = "toile_entries_tests.rs"]
+mod toile_entries;
+/// A board as its page mounts it, for the tests of its entries.
+#[cfg(test)]
+#[path = "toile_page_tests.rs"]
+mod toile_page;
 /// The snap of a Toile user, kept in the account.
 pub(crate) mod toile_snap;
 /// The browser-tier tests of the bar over a text of Toile under edit.

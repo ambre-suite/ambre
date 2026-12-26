@@ -27,6 +27,9 @@ use super::palette::page_palette;
 /// The caret as the Logic thread, the peers and a screen reader hear of it.
 #[path = "view_caret.rs"]
 mod caret;
+/// The files dragged over the page.
+#[path = "view_files.rs"]
+mod files;
 /// The formatting marks: what the toggle shows, and what the palette flips.
 #[path = "view_marks.rs"]
 mod marks;
@@ -318,6 +321,7 @@ impl ProseView {
         self.take_ruler();
         self.take_table_pick();
         self.take_slash_pick();
+        self.take_file_drag();
     }
 
     /// Act on what the panel or the popover asked for. An intent that waits

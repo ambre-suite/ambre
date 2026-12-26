@@ -221,7 +221,7 @@ pub(super) fn block_fields(tree: &LoroTree, id: &impl BlockRef) -> Option<Fields
 }
 
 /// Whether the block itself carries the hiding marker.
-fn carries_hiding(tree: &LoroTree, id: &TreeID) -> bool {
+pub(crate) fn carries_hiding(tree: &LoroTree, id: &TreeID) -> bool {
     #[cfg(test)]
     CHECKS.with(|checks| checks.set(checks.get() + 1));
     tree.get_meta(*id)

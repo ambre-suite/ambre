@@ -19,7 +19,7 @@
 // same command.
 // ============================================================================
 
-use crate::message::{PngScope, PresentFocus, ToileCommand, ToileExport};
+use crate::message::{PngScope, ToileCommand, ToileExport};
 use ambre_core::{Commands, StaticKey};
 
 // -- Command identities (beyond the context menu) -----------------------------
@@ -176,9 +176,7 @@ pub fn menu_bar_edit(id: StaticKey<Commands>) -> Option<ToileCommand> {
         // Enter presentation (focus) mode; the presenter overlay / playback
         // controls of toile-presentation will layer on the resulting
         // PresentModeChanged signal later.
-        PRESENT => Some(ToileCommand::EnterPresent {
-            focus: PresentFocus::Focus,
-        }),
+        PRESENT => Some(ToileCommand::EnterPresent),
         // The board is on the Logic thread, so the serialization is too. The
         // bytes come back as an event the view hands to the browser
         // (`TOILE-IO-085`).

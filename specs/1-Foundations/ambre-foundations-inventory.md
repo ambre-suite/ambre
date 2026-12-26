@@ -33,7 +33,6 @@
 | `op-authorship` | Who wrote each operation of a document. | implemented | 50 |  |
 | `pdf-export` | A user hands a document to someone who has no Ambre, and the file looks like the screen. | implemented | 21 |  |
 | `profile` | The avatar that stands for a user in every application: a picture the user chooses, or their initials on their identity colour. | implemented | 12 |  |
-| `push` | The relay wakes a device whose every tab is closed. | implemented | 30 |  |
 | `residency` | Which documents a client holds, in memory and on disk, and what a document it does not hold still costs. | implemented | 51 |  |
 | `schema-version` | What a document looks like once it reaches the disk, and how a later binary knows it can still read it. | implemented | 20 |  |
 | `sealed-envelope` | Nothing a user writes leaves the browser readable. | implemented | 32 |  |
@@ -46,27 +45,28 @@
 | `zoom` | A user zooms with the same keys, the same wheel and the same pinch in every editor, and reads the factor from one chip. | implemented | 13 |  |
 | `accessibility` | What a screen reader and a keyboard reach. | partial | 17 |  |
 | `adaptive-layout` | How the interface changes with the width of the window. | partial | 9 |  |
-| `architecture` | How the client is split, and why. | partial | 152 | 9 |
+| `architecture` | How the client is split, and why. | partial | 155 | 9 |
 | `call-media` | The audio and video of a call, encrypted end to end. | partial | 188 |  |
-| `chrome` | Everything around the document: the frame the canvas sits in, the menus, the modals and the toasts. | partial | 84 |  |
+| `chrome` | Everything around the document: the frame the canvas sits in, the menus, the modals and the toasts. | partial | 85 |  |
 | `clipboard` | Copy, cut and paste, the same way in every editor. | partial | 33 |  |
 | `drawing-surface` | The dozen calls a renderer may make: a rectangle, a line, a path, a glyph run, an image, a clip, a transform. | partial | 19 |  |
 | `find` | A user types a word and the application takes them to it, wherever it is -- including far past the edge of the screen. | partial | 26 |  |
 | `frame` | One frame, from the browser's tick to the pixels on the screen. | partial | 25 | 2 |
 | `interop` | A user brings a file in, or takes a document out, and reads the conversion report: what the file kept and what it lost. | partial | 29 | 2 |
 | `launcher` | The home screen at the root of the site: sign in, then every document you can open, whatever kind it is. | partial | 194 | 1 |
-| `membership` | Sharing a document hands one person the key to it, sealed for that person alone. | partial | 162 |  |
+| `membership` | Sharing a document hands one person the key to it, sealed for that person alone. | partial | 164 |  |
 | `message-bus` | The contract the three threads talk over. | partial | 53 |  |
 | `object-store` | Everything too large for a wire message lives in object storage, sealed. | partial | 28 |  |
 | `organizations` | A company that loses an employee must not lose that employee's documents. | partial | 16 |  |
 | `presence` | Where the other collaborators are, right now: a position in each peer's colour, their name beside it, and what they hold selected. | partial | 18 |  |
+| `push` | The relay wakes a device whose every tab is closed. | partial | 31 |  |
 | `render-assets` | What the renderer loads before it can draw anything: the fonts a script needs, the glyphs rasterized from them, the icons, the embedded images. | partial | 39 |  |
-| `server` | The one process every client talks to. | partial | 224 | 1 |
-| `shell` | Where each command of a document page lives. | partial | 343 | 2 |
+| `server` | The one process every client talks to. | partial | 225 | 1 |
+| `shell` | Where each command of a document page lives. | partial | 344 | 2 |
 | `sync` | The one part of the client that talks to the network. | partial | 114 |  |
 | `text-editor` | Typing inside one unit of text drawn on the canvas: a spreadsheet cell, a sticky note, a label on a shape. | partial | 21 |  |
 | `ui` | The page's own thread. | partial | 24 |  |
 | `machine-access` | A program reads or writes a sheet, a board, a text or a conversation only as a sealed client. | design-only | 34 |  |
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 
-**53 features: 29 implemented, 22 partial, 2 design-only. 2865 contract rows, 18 loose.**
+**53 features: 28 implemented, 23 partial, 2 design-only. 2874 contract rows, 18 loose.**

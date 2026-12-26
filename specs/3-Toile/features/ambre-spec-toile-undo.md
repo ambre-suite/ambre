@@ -99,7 +99,7 @@ A record a peer deleted takes no write (`ambre-spec-undo.md`, `UNDO-012`).
 | `Ctrl+Z` | `Undo` (`TOILE-UI-545`) |
 | `Ctrl+Shift+Z` | `Redo` (`TOILE-UI-545`) |
 | `Ctrl+Y` | `Redo`, the second binding users of other applications reach for (`TOILE-UI-545`) |
-| Undo and Redo, in the edit menu | the same two intents |
+| Undo and Redo, in the command palette | the same two intents (`TOILE-UI-575`) |
 
 The two entries are disabled from `UndoState` alone, which the chrome reads from its command store
 (`UNDO-006`).

@@ -1211,3 +1211,25 @@ fn the_meta_names_each_segment_and_the_amendments_no_fold_erased() {
     assert!(!folded.contains(&amendments));
     assert!(folded.contains(&segment.document_id()));
 }
+
+/// A pinned message of a locked segment leaves the pins once an amendment
+/// deletes it, though its segment still holds it.
+#[test]
+fn an_amendment_that_deletes_a_message_takes_its_pin_off_the_list() {
+    let author = Id::<User>::mint();
+    let (mut state, segment) = locked_with(&["one", "two"], author);
+    let ids: Vec<Id<Message>> = state
+        .messages(segment)
+        .expect("held")
+        .iter()
+        .map(|view| view.id)
+        .collect();
+    for id in &ids {
+        state.pin(segment, *id, NOW).expect("a pin").expect("new");
+    }
+    assert_eq!(state.pins().len(), 2);
+    let _ = amended(&mut state, segment);
+    state.delete(segment, ids[0], author).expect("delete");
+    let pinned: Vec<Id<Message>> = state.pins().iter().map(|pin| pin.message).collect();
+    assert_eq!(pinned, [ids[1]]);
+}

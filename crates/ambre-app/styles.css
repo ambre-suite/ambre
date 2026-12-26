@@ -1467,8 +1467,12 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
 
 /* The header or the footer under the caret (`PROSE-UI-605`): a dashed frame
    over the page, its name on a tab, and the hint of an empty one. The box
-   covers the canvas and clips them. The pointer passes through it. */
+   covers the canvas and clips them. The pointer passes through it. The frame
+   sets the three colours of the paper, which are the painter's own. */
 .ambre-prose-band {
+    --prose-sheet: initial;
+    --prose-sheet-dark: initial;
+    --prose-ink: initial;
     position: fixed;
     z-index: 40;
     overflow: hidden;
@@ -1478,13 +1482,13 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
 
 .ambre-prose-band-veil {
     position: absolute;
-    background: #fffdf9;
+    background: var(--prose-sheet);
     opacity: 0.55;
 }
 
 /* The sheet of the dark ground is one shade darker (`PROSE-UI-302`). */
 :root[data-theme="dark"] .ambre-prose-band-veil {
-    background: #fbf8f2;
+    background: var(--prose-sheet-dark);
 }
 
 .ambre-prose-band-align {
@@ -1514,7 +1518,8 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
 /* The hint lies on the paper, which no theme changes. */
 .ambre-prose-band-hint {
     position: absolute;
-    color: #6f675c;
+    color: var(--prose-ink);
+    opacity: 0.6;
     white-space: nowrap;
 }
 
@@ -5465,7 +5470,7 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     flex: none;
     width: 34px;
     height: 20px;
-    border-radius: 99px;
+    border-radius: var(--radius-full);
     background: var(--border-strong);
 }
 
@@ -5477,7 +5482,7 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     width: 16px;
     height: 16px;
     border-radius: 50%;
-    background: #fff;
+    background: var(--surface);
 }
 
 .ambre-switch[aria-checked="true"] > .ambre-switch-track {
