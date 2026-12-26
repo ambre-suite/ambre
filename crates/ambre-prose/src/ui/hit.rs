@@ -10,6 +10,7 @@ use ambre_core::{Doc, Point, Px, View};
 use ambre_draw::HitTest;
 use loro::TreeID;
 
+use crate::logic::document::band::from_page;
 use crate::logic::layout::place::{BlockLayout, NOTE_SEPARATOR};
 use crate::logic::layout::run::{CellShape, RunChar, TableShape};
 use crate::logic::outcome::{block_id, tree_id};
@@ -320,7 +321,7 @@ impl ProseUiState {
         page: Pos<Page>,
         x_in_page: Px<Doc>,
         y_in_page: Px<Doc>,
-    ) -> Option<(BlockId, Pos<RunChar>)> {
+    ) -> Option<(BlockId, HitOffset)> {
         let bands = self
             .band_slots(page)
             .into_iter()
@@ -333,13 +334,25 @@ impl ProseUiState {
             .chain(notes)
             .find(|(_, top, bottom)| y_in_page >= *top && y_in_page < *bottom)?;
         let slot = BandSlot { block, top, bottom };
-        let run = self.drawn_of(slot.block)?.data();
+        let band = self.shaped.band_pages.get(&(slot.block, page));
+        let run = match band {
+            Some(band) => band.run.data(),
+            None => self.drawn_of(slot.block)?.data(),
+        };
         let x = x_in_page - self.shaped.layout.margin_left - run.indent();
         let y = (y_in_page - slot.top).clamp(
             Px::<Doc>::ZERO,
             (slot.bottom - slot.top).max(Px::<Doc>::ZERO),
         );
-        Some((block_id(slot.block), run.offset_at(Point::new(x, y))))
+        let id = block_id(slot.block);
+        let at = run.offset_at(Point::new(x, y));
+        // The page under the point draws the values of its own fields, and
+        // the place is read off them (`PROSE-UI-599`).
+        let offset = match band {
+            Some(band) => HitOffset::Drawn(self.draft.to_doc(id, from_page(&band.fields, at))),
+            None => HitOffset::of(self, id, at),
+        };
+        Some((id, offset))
     }
 
     /// The indices of the blocks a page shows, in flow order. Read from the
@@ -372,8 +385,8 @@ impl ProseUiState {
         };
         // A header, a footer or a note answers like body text (`PROSE-UI-033`,
         // `PROSE-UI-187`).
-        if let Some((block, offset)) = self.band_hit(page, x_in_page, y_in_page) {
-            return Some((block, HitOffset::of(self, block, offset)));
+        if let Some(hit) = self.band_hit(page, x_in_page, y_in_page) {
+            return Some(hit);
         }
         let layout = &self.shaped.layout;
         let y_body = y_in_page - layout.body_top();

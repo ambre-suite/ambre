@@ -96,15 +96,19 @@ pub enum PickerCommand {
 pub const NO_TABLE_IN_A_CELL: ambre_commands::TitleWords =
     ambre_commands::words!("A cell holds no table");
 
+/// Why an entry of the creation bar is off while a band or a note holds
+/// the caret: each is one paragraph (`PROSE-UI-610`).
+pub const NO_BLOCK_IN_A_BAND: ambre_commands::TitleWords =
+    ambre_commands::words!("A header, a footer and a note hold text only");
+
 impl ProseUiState {
     /// Whether a table may land at the caret: a caret outside any cell
-    /// (`PROSE-UI-489`).
+    /// (`PROSE-UI-489`) and outside any band (`PROSE-UI-610`).
     #[must_use]
     pub fn table_room(&self) -> TableRoom {
-        TableRoom::from_bool(
-            self.cursor
-                .is_some_and(|cursor| self.cell_place(cursor.block_id).is_none()),
-        )
+        TableRoom::from_bool(self.cursor.is_some_and(|cursor| {
+            self.cell_place(cursor.block_id).is_none() && !self.is_band(cursor.block_id)
+        }))
     }
 
     /// Open the picker for the table entry of the palette

@@ -16,31 +16,100 @@ use super::tree::node_of;
 use super::values::{read_bool, read_string};
 use crate::logic::Roots;
 use crate::logic::document;
+use crate::logic::layout::run::RunChar;
 use crate::message::{Align, BandState, FirstPage};
 use crate::message::{DateFieldFormat, HeaderField, Page};
+use ambre_core::StepDirection;
 use ambre_core::StoredAsI64;
 use ambre_core::crdt::CrdtName;
-use ambre_core::index::{Len, Pos};
+use ambre_core::index::{Len, Pos, Span};
 use ambre_core::{
-    Authored, Bounded, Bounds, Instant, LangTag, Month, Ms, Refusal, TimeSpan, Validated, Year,
-    primary_subtag,
+    Authored, Bounded, Bounds, Instant, LangTag, Month, Ms, Name, Refusal, TimeSpan, Validated,
+    Year, primary_subtag,
 };
 use loro::{LoroDoc, LoroTree, LoroValue, TextDelta, TreeID};
 
 /// The span of one day.
 const DAY: TimeSpan<Ms> = TimeSpan::<Ms>::new(86_400_000);
 
-/// The text of `block` as drawn on `page` of `page_count`.
+/// Where a band is drawn, and what the document does not hold for its fields.
+#[derive(Clone, Copy, Debug)]
+pub struct BandPage<'a> {
+    /// The page the band is drawn on.
+    pub page: Pos<Page>,
+    /// The pages of the document.
+    pub count: Len<Page>,
+    /// The name of the document, a state of the session (`PROSE-FEAT-487`).
+    pub name: Option<&'a Validated<Name>>,
+}
+
+/// One field of a band: its place in the text of the block, and the
+/// characters it shows on one page.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct BandField {
+    pub at: Pos<RunChar>,
+    pub shown: Span<RunChar>,
+}
+
+/// The text a band shows on one page, and the fields in it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct BandText {
+    pub text: String,
+    pub fields: Vec<BandField>,
+}
+
+/// An offset of the text of the block, as the text of one page counts it. A
+/// field is one character of the block, and shows none, one or several
+/// (`PROSE-UI-599`).
 #[must_use]
-pub fn resolve(
-    document: &LoroDoc,
-    roots: &Roots,
-    block: &TreeID,
-    page: Pos<Page>,
-    page_count: Len<Page>,
-) -> String {
+pub fn on_page(fields: &[BandField], laid: Pos<RunChar>) -> Pos<RunChar> {
+    match fields.iter().rev().find(|field| field.at < laid) {
+        Some(field) => field.shown.end + laid.len_from(field.at.next()),
+        None => laid,
+    }
+}
+
+/// An offset of the text of one page, as the text of the block counts it. A
+/// place inside a field is the edge of it that is nearer.
+#[must_use]
+pub fn from_page(fields: &[BandField], shown: Pos<RunChar>) -> Pos<RunChar> {
+    match fields.iter().rev().find(|field| field.shown.start < shown) {
+        Some(field) if shown >= field.shown.end => {
+            field.at.next() + shown.len_from(field.shown.end)
+        }
+        Some(field) if shown.len_from(field.shown.start) < field.shown.end.len_from(shown) => {
+            field.at
+        }
+        Some(field) => field.at.next(),
+        None => shown,
+    }
+}
+
+/// A place of the text of one page, moved out of the field it is inside, to
+/// the edge `direction` leads to.
+#[must_use]
+pub fn past_field(
+    fields: &[BandField],
+    at: Pos<RunChar>,
+    direction: StepDirection,
+) -> Pos<RunChar> {
+    let inside = fields
+        .iter()
+        .find(|field| field.shown.start < at && at < field.shown.end);
+    match (inside, direction) {
+        (Some(field), StepDirection::Forward) => field.shown.end,
+        (Some(field), StepDirection::Backward) => field.shown.start,
+        (None, _) => at,
+    }
+}
+
+/// The text of `block` as `on` draws it, each field replaced by its value.
+#[must_use]
+pub fn resolve(document: &LoroDoc, roots: &Roots, block: &TreeID, on: BandPage) -> BandText {
     let text = document::get_block_text(document, block);
-    let mut out = String::new();
+    let mut out = BandText::default();
+    let end = |text: &str| ambre_core::char_len(text).as_axis::<RunChar>().as_end();
+    let mut at = Pos::<RunChar>::ZERO;
     for span in text.to_delta() {
         let TextDelta::Insert { insert, attributes } = span else {
             continue;
@@ -52,17 +121,24 @@ pub fn resolve(
                 .map(|(key, value)| field_of(key, value))
         });
         let Some(field) = field else {
-            out.push_str(&insert);
+            out.text.push_str(&insert);
+            at += ambre_core::char_len(&insert).as_axis::<RunChar>();
             continue;
         };
         // A field of a kind this build does not know shows nothing.
         let shown = field
-            .map(|field| field_value(document, roots, field, page, page_count))
+            .map(|field| field_value(document, roots, field, on))
             .unwrap_or_default();
         // One value per field character: a span may carry several fields that
         // share a key and a value.
         for _ in insert.chars() {
-            out.push_str(&shown);
+            let start = end(&out.text);
+            out.text.push_str(&shown);
+            out.fields.push(BandField {
+                at,
+                shown: Span::<RunChar>::new(start, end(&out.text)),
+            });
+            at = at.next();
         }
     }
     out
@@ -122,17 +198,14 @@ pub fn field_of(key: &str, value: &LoroValue) -> Option<HeaderField> {
 }
 
 /// What one field shows on one page.
-fn field_value(
-    document: &LoroDoc,
-    roots: &Roots,
-    field: HeaderField,
-    page: Pos<Page>,
-    count: Len<Page>,
-) -> String {
+fn field_value(document: &LoroDoc, roots: &Roots, field: HeaderField, on: BandPage) -> String {
     match field {
-        HeaderField::PageNumber => page.number().to_string(),
-        HeaderField::PageCount => count.to_string(),
-        HeaderField::Title => document::read_title(document, roots),
+        HeaderField::PageNumber => on.page.number().to_string(),
+        HeaderField::PageCount => on.count.to_string(),
+        HeaderField::Title => on
+            .name
+            .map(|name| name.as_str().to_owned())
+            .unwrap_or_default(),
         HeaderField::Date(format) => document::read_updated_at(document, roots)
             .map(|at| format_date(at, format, document::read_locale(document, roots).as_ref()))
             .unwrap_or_default(),
@@ -562,7 +635,12 @@ mod tests;
 /// and its alignment (`PROSE-IO-165`). A date or a title field leaves as
 /// what it shows on the first page, which no file holds as a field.
 #[must_use]
-pub fn ir_band(document: &LoroDoc, roots: &Roots, band: &Band) -> Option<ambre_prose_form::IrBand> {
+pub fn ir_band(
+    document: &LoroDoc,
+    roots: &Roots,
+    band: &Band,
+    name: Option<&Validated<Name>>,
+) -> Option<ambre_prose_form::IrBand> {
     let block = band.block.as_ref()?;
     let text = document::get_block_text(document, block);
     let mut parts: Vec<ambre_prose_form::IrBandPart> = Vec::new();
@@ -602,8 +680,11 @@ pub fn ir_band(document: &LoroDoc, roots: &Roots, band: &Band) -> Option<ambre_p
                     document,
                     roots,
                     field,
-                    Pos::<Page>::ZERO,
-                    Len::<Page>::new(1),
+                    BandPage {
+                        page: Pos::<Page>::ZERO,
+                        count: Len::<Page>::ONE,
+                        name,
+                    },
                 );
                 for _ in insert.chars() {
                     push_text(&mut parts, &shown);

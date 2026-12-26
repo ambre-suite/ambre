@@ -64,7 +64,7 @@ fn hash_of(digit: &str) -> Validated<ambre_core::ContentHash> {
 }
 
 /// Nine colours, all apart, so a swap shows in the operations.
-fn palette() -> crate::ui::paint::PagePalette {
+pub(super) fn palette() -> crate::ui::paint::PagePalette {
     let shade = |n: u8| ambre_draw::Color::from_rgba8(n, n, n, 255);
     crate::ui::paint::PagePalette {
         sheet: shade(250),
@@ -580,6 +580,8 @@ impl Member {
         }
         fresh.rig.ui.viewport = ui.viewport;
         fresh.rig.ui.caret_affinity = ui.caret_affinity;
+        // A band is drawn on every page: the place names the page too.
+        fresh.rig.ui.band.page = ui.band.page;
         fresh.dirty = true;
         fresh.settle();
         fresh
@@ -1005,6 +1007,7 @@ writes! { ids;
     InsertFooterField => ProseCommand::InsertFooterField {
         field: HeaderField::PageNumber, target: HfTarget::Regular, pos: at(0),
     },
+    InsertPageNumber => ProseCommand::InsertPageNumber { target: HfTarget::Regular },
     SetBandAlign => ProseCommand::SetBandAlign {
         block_id: ids.footer, align: Align::Right,
     },
@@ -1217,6 +1220,7 @@ fn kind_of(command: &ProseCommand) -> Kind {
         C::SetDifferentFirstPage { .. } => Case::SetDifferentFirstPage,
         C::InsertHeaderField { .. } => Case::InsertHeaderField,
         C::InsertFooterField { .. } => Case::InsertFooterField,
+        C::InsertPageNumber { .. } => Case::InsertPageNumber,
         C::SetBandAlign { .. } => Case::SetBandAlign,
         C::StampModified { .. } => Case::StampModified,
         C::SetDocumentLocale { .. } => Case::SetDocumentLocale,
@@ -1275,6 +1279,7 @@ fn kind_of(command: &ProseCommand) -> Kind {
         | C::ShowPages { .. }
         | C::ShowBlock { .. }
         | C::FlowWidth { .. }
+        | C::SetDocumentName { .. }
         | C::CountWords
         | C::ReadMarks { .. }
         | C::CopyFormat { step: FormatStep::Take, .. }

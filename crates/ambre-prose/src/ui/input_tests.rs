@@ -1819,7 +1819,7 @@ fn a_press_in_a_header_or_a_footer_lands_in_its_text() {
             (rig.caret().block_id, rig.caret().offset),
             (block, Pos::<DocChar>::new(4))
         );
-        assert_eq!(rig.ui.band_page, Some(Pos::<crate::message::Page>::ZERO));
+        assert_eq!(rig.ui.band.page, Some(Pos::<crate::message::Page>::ZERO));
         assert!(
             rig.ui.caret_span().is_some(),
             "the caret is placed on its page"
@@ -5798,3 +5798,7 @@ mod race;
 // Its own file, beside the race it shares its rig with.
 #[path = "entries_tests.rs"]
 mod entries;
+
+/// The caret in a header or a footer.
+#[path = "band_input_tests.rs"]
+mod bands;

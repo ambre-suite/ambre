@@ -15,6 +15,7 @@ use crate::logic::outcome::{block_id, tree_id};
 use crate::message::DocChar;
 use crate::message::{BlockId, CursorPosition};
 
+use crate::logic::document::band::{from_page, on_page, past_field};
 use crate::logic::layout::run::{Affinity, LineEdge, ParleyRunData, RunChar, RunLine};
 use crate::ui::hit::HitOffset;
 use crate::ui::presence::Told;
@@ -58,11 +59,13 @@ pub(crate) enum SelectUnit {
 pub(crate) type Spot = (BlockId, Pos<DocChar>);
 
 impl ProseUiState {
-    /// The run the view draws a text block with. The provisional one serves
-    /// while it reads what the view shows, the laid one otherwise, a cell's
-    /// included.
+    /// The run the view draws a text block with. A band with a field reads
+    /// the run of its page. The provisional one serves while it reads what
+    /// the view shows, the laid one otherwise, a cell's included.
     pub(crate) fn run_of(&self, block: BlockId) -> Option<&ParleyRunData> {
-        self.provisional_run(block)
+        self.page_run(block)
+            .map(|band| &band.run)
+            .or_else(|| self.provisional_run(block))
             .or_else(|| self.shaped.blocks.get(&tree_id(block)))
             .or_else(|| self.cell_run(block).map(|(run, _)| run))
             .map(|run| run.data())
@@ -74,7 +77,7 @@ impl ProseUiState {
         if let Some(run) = self.provisional_run(block) {
             return Some(run.data().text().to_owned());
         }
-        Some(self.draft.text_of(block, self.run_of(block)?.text()))
+        Some(self.draft.text_of(block, self.stored_run(block)?.text()))
     }
 
     /// The first and the last text block of the document, the last with its
@@ -114,7 +117,7 @@ impl ProseUiState {
             return run.data().len().as_axis::<DocChar>();
         }
         let laid = self
-            .run_of(block)
+            .stored_run(block)
             .map_or(Len::<RunChar>::ZERO, ParleyRunData::len);
         let end = laid.as_end().as_axis::<DocChar>() + self.draft.delta(block);
         end.len_from(Pos::<DocChar>::ZERO)
@@ -124,6 +127,9 @@ impl ProseUiState {
     /// run lacks the draft, so the draft is taken out; a provisional one
     /// holds it.
     pub(crate) fn to_laid(&self, block: BlockId, offset: Pos<DocChar>) -> Pos<RunChar> {
+        if let Some(band) = self.page_run(block) {
+            return on_page(&band.fields, self.draft.to_laid(block, offset));
+        }
         if self.provisional_run(block).is_some() {
             return offset.as_axis::<RunChar>();
         }
@@ -132,6 +138,9 @@ impl ProseUiState {
 
     /// An offset of the run [`Self::run_of`] gives, as the document counts it.
     pub(crate) fn to_doc(&self, block: BlockId, laid: Pos<RunChar>) -> Pos<DocChar> {
+        if let Some(band) = self.page_run(block) {
+            return self.draft.to_doc(block, from_page(&band.fields, laid));
+        }
         if self.provisional_run(block).is_some() {
             return laid.as_axis::<DocChar>();
         }
@@ -222,6 +231,14 @@ impl ProseUiState {
                 let (offset, up) = run.line_edge(laid, affinity, edge);
                 (block, offset, up)
             }
+            // The text of a header or a footer has its own two ends
+            // (`PROSE-UI-600`).
+            Direction::DocStart if self.is_band(block) => {
+                (block, Pos::<RunChar>::ZERO, Affinity::Downstream)
+            }
+            Direction::DocEnd if self.is_band(block) => {
+                (block, run.len().as_end(), Affinity::Downstream)
+            }
             Direction::DocStart => match self.reading_end(StepDirection::Backward) {
                 Some(first) => (first, Pos::<RunChar>::ZERO, Affinity::Downstream),
                 None => match self.text_ends() {
@@ -281,6 +298,11 @@ impl ProseUiState {
             (StepDirection::Forward, StepUnit::Word) => run.word_after(laid),
         };
         if let Some(offset) = inside {
+            // A step into a field goes to its far edge: the field is one
+            // character of the document (`PROSE-FEAT-163`).
+            let offset = self
+                .page_run(block)
+                .map_or(offset, |band| past_field(&band.fields, offset, direction));
             return (block, offset, Affinity::Downstream);
         }
         match (self.reading_neighbour(block, direction), direction) {
@@ -466,47 +488,13 @@ impl ProseUiState {
         Some((base + y0, base + y1))
     }
 
-    /// Where the caret is drawn in a band, on the page it was placed on, or
-    /// in a note, on the page that carries it.
-    fn band_caret_span(&self, block: BlockId, laid: Pos<RunChar>) -> Option<(Px<Doc>, Px<Doc>)> {
-        let id = tree_id(block);
-        let (page, top) = match self.note_page(block) {
-            Some(page) => {
-                let slot = self
-                    .note_slots(page)
-                    .into_iter()
-                    .find(|slot| slot.block == id)?;
-                (page, slot.top)
-            }
-            None => {
-                let page = self.band_page?;
-                let slot = self
-                    .band_slots(page)
-                    .into_iter()
-                    .find(|slot| slot.block == id)?;
-                (page, slot.top)
-            }
-        };
-        let caret = self.run_of(block)?.caret_box_at(laid, self.caret_affinity);
-        let base = self.column.page_top_y(page) + top;
-        Some((
-            base + Px::<Doc>::new(caret.y0 as f32),
-            base + Px::<Doc>::new(caret.y1 as f32),
-        ))
-    }
-
-    /// Whether a selection may run from `anchor` to `focus`: a header or a
-    /// footer holds its own text, and no selection crosses its edge.
-    pub(crate) fn joins(&self, anchor: Spot, focus: Spot) -> bool {
-        anchor.0 == focus.0 || !(self.is_band(anchor.0) || self.is_band(focus.0))
-    }
-
     /// Scroll the least that brings the caret back into the window
     /// (`PROSE-UI-158`). A caret already in it moves nothing.
     pub(crate) fn reveal_caret(&mut self) {
-        if let Some(span) = self.caret_span() {
+        if let Some(span) = self.band_reveal_span().or_else(|| self.caret_span()) {
             self.reveal_span(span);
         }
+        self.reveal_band_across();
     }
 
     /// The match the search stands on.
@@ -630,6 +618,11 @@ impl ProseUiState {
     /// the moving end at the end of the last (`PROSE-UI-167`). The window
     /// stays where it is (`PROSE-UI-168`).
     pub fn select_all(&mut self) {
+        // A header or a footer holds its own text (`PROSE-UI-600`).
+        if let Some(cursor) = self.cursor.filter(|cursor| self.is_band(cursor.block_id)) {
+            self.select_around((cursor.block_id, cursor.offset), SelectUnit::Paragraph);
+            return;
+        }
         let Some((first, last, _)) = self.text_ends() else {
             return;
         };

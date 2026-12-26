@@ -415,6 +415,13 @@ impl ProseState {
             ProseCommand::SetBandAlign { block_id, align } => {
                 self.set_band_align(&tree_id(block_id), align)
             }
+            ProseCommand::InsertPageNumber { target } => self.insert_page_number(target),
+            ProseCommand::SetDocumentName { name } => {
+                // The next layout draws it, for the name is part of what a
+                // layout is computed from.
+                self.document_name = name;
+                ProseOutcome::nothing()
+            }
             ProseCommand::StampModified { now } => self.stamp_modified(now),
             ProseCommand::SetDocumentLocale { locale } => self.set_document_locale(&locale),
             ProseCommand::SetPageFormat { format } => self.set_page_format(format),

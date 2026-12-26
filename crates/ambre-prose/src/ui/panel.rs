@@ -19,7 +19,8 @@ use ambre_core::{Commands, Count, Mm, PanelSections, PrintLength, StaticKey};
 
 use crate::logic::document::PageFormat;
 use crate::logic::layout::run::Flow;
-use crate::message::Words;
+use crate::message::{HfTarget, Words};
+use crate::ui::band::BandSide;
 use crate::ui::commands;
 
 /// The Format source section, which closes the panel and starts folded.
@@ -27,10 +28,10 @@ const SOURCE: StaticKey<PanelSections> = crate::ui::format_source::FORMAT_SOURCE
 
 pub use super::panel_drop_cap::{DROP_CAP_FONTS, DROP_CAP_PLACES, drop_cap_write};
 pub use crate::ui::panel_properties::{
-    ALIGN, BODY_FONT, COLOUR, DROP_CAP, DROP_CAP_FONT, DROP_CAP_LINES, FONT, HEADING_FONT,
-    HIGHLIGHT, INDENT_FIRST, INDENT_IN, INDENT_LEFT, INDENT_OUT, KIND, LINE_SPACING, LONE_LINES,
-    MARGIN_BOTTOM, MARGIN_LEFT, MARGIN_RIGHT, MARGIN_TOP, ORIENTATION, PAPER, PROPERTIES, SCRIPT,
-    SIZE, property,
+    ALIGN, BAND_FIELD, BODY_FONT, COLOUR, DROP_CAP, DROP_CAP_FONT, DROP_CAP_LINES, FIRST_PAGE,
+    FONT, FOOTER_SHOWN, HEADER_SHOWN, HEADING_FONT, HIGHLIGHT, INDENT_FIRST, INDENT_IN,
+    INDENT_LEFT, INDENT_OUT, KIND, LINE_SPACING, LONE_LINES, MARGIN_BOTTOM, MARGIN_LEFT,
+    MARGIN_RIGHT, MARGIN_TOP, ORIENTATION, PAPER, PROPERTIES, SCRIPT, SIZE, property,
 };
 pub use crate::ui::panel_table::{
     CELL, GridCount, ROWS_COLS, TABLE, TABLE_PROPERTIES, TableFocus, table_subtitle,
@@ -41,6 +42,8 @@ pub const PAGE: StaticKey<PanelSections> = StaticKey::new("prose.page");
 /// The page under a caret, folded last (`PROSE-UI-310`). A key of its own
 /// keeps its fold apart from the page that Page setup... opens.
 pub const PAGE_AT_CARET: StaticKey<PanelSections> = StaticKey::new("prose.page_at_caret");
+/// The header or the footer that holds the caret (`PROSE-UI-608`).
+pub const BAND: StaticKey<PanelSections> = StaticKey::new("prose.band");
 /// The text of the selection.
 pub const TEXT: StaticKey<PanelSections> = StaticKey::new("prose.text");
 /// The suggestion at the caret, whatever the kind (`PROSE-UI-273`).
@@ -69,17 +72,20 @@ pub enum PanelKind {
     Cells,
     /// A whole table (`PROSE-UI-474`).
     Table,
+    /// A caret in a header or a footer (`PROSE-UI-608`).
+    Band(BandSide, HfTarget),
 }
 
 impl PanelKind {
     /// Every kind, for a test that walks them all.
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Page,
         Self::Caret,
         Self::Text,
         Self::CaretInCell,
         Self::Cells,
         Self::Table,
+        Self::Band(BandSide::Header, HfTarget::Regular),
     ];
 
     /// The kind the view state names. A selection wins over a caret, and
@@ -108,6 +114,18 @@ impl PanelKind {
         }
     }
 
+    /// The kind with the caret in `band`. A selection of its text and Page
+    /// setup... keep their own sections.
+    #[must_use]
+    pub fn in_band(self, setup: PageSetup, band: Option<(BandSide, HfTarget)>) -> Self {
+        match (self, setup, band) {
+            (Self::Page | Self::Caret, PageSetup::Closed, Some((side, target))) => {
+                Self::Band(side, target)
+            }
+            _ => self,
+        }
+    }
+
     /// The header of the panel for this kind (`PROSE-UI-319`,
     /// `PROSE-UI-320`).
     #[must_use]
@@ -118,6 +136,7 @@ impl PanelKind {
             Self::Text => ambre_commands::tr!("Selection"),
             Self::Cells => ambre_commands::tr!("Cells"),
             Self::Table => ambre_commands::tr!("Table"),
+            Self::Band(side, _) => side.title(),
         }
     }
 
@@ -144,6 +163,8 @@ impl PanelKind {
             Self::Page | Self::Cells | Self::Table => {
                 ambre_commands::tr!("nothing in focus").to_owned()
             }
+            Self::Band(_, HfTarget::Regular) => ambre_commands::tr!("every page").to_owned(),
+            Self::Band(_, HfTarget::FirstPage) => ambre_commands::tr!("first page").to_owned(),
             Self::Caret | Self::CaretInCell => caret.map_or_else(
                 || ambre_commands::tr!("no selection").to_owned(),
                 |at| ambre_commands::trf!("no selection \u{b7} paragraph {}", at.to_usize() + 1),
@@ -182,6 +203,7 @@ impl PanelKind {
             ],
             Self::Cells => &[CELL, ROWS_COLS, TABLE, TEXT, PARAGRAPH],
             Self::Table => &[TABLE, CELL, ROWS_COLS, TEXT, PARAGRAPH],
+            Self::Band(..) => &[BAND, PAGE, TEXT],
         }
     }
 
@@ -196,6 +218,7 @@ impl PanelKind {
         let folded: &[StaticKey<PanelSections>] = match self {
             Self::Page | Self::Caret | Self::Text => &[ACTIONS, SOURCE, PAGE_AT_CARET],
             Self::CaretInCell => &[ACTIONS, ROWS_COLS, TABLE, PAGE_AT_CARET],
+            Self::Band(..) => &[TEXT],
             Self::Cells => &[TABLE, TEXT, PARAGRAPH],
             Self::Table => &[ROWS_COLS, TEXT, PARAGRAPH],
         };
@@ -221,7 +244,7 @@ impl PanelKind {
             // (`PROSE-UI-478`).
             Self::Cells | Self::Table => &CELL_BAR,
             // No bar shows without a selection (`PROSE-UI-053`).
-            Self::Page | Self::Caret | Self::CaretInCell => &[],
+            Self::Page | Self::Caret | Self::CaretInCell | Self::Band(..) => &[],
         }
     }
 }

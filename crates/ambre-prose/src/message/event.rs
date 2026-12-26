@@ -101,6 +101,11 @@ pub enum ProseEvent {
     /// its report (`PROSE-IO-053`), and one that produced nothing its error
     /// (`PROSE-IO-047`).
     Interop(ambre_bus::interop::InteropAnswer<ProseConstruct>),
+    /// The title of a file that became the document, for a document the user
+    /// gave no name (`PROSE-IO-191`).
+    FileTitled {
+        title: ambre_core::Validated<ambre_core::Name>,
+    },
     /// The entries of one table-of-contents block, rebuilt from a layout
     /// (`PROSE-FEAT-003`).
     TocUpdated {
@@ -270,6 +275,7 @@ impl fmt::Debug for ProseEvent {
             } => fields!("PictureState", content_hash, shown, blocks),
             Self::DocumentRefused { refusal } => fields!("DocumentRefused", refusal),
             Self::Interop(event) => f.debug_tuple("Interop").field(event).finish(),
+            Self::FileTitled { title } => fields!("FileTitled", title),
             Self::TocUpdated { block_id, toc } => fields!("TocUpdated", block_id, toc),
             Self::HeadingsUpdated { headings } => fields!("HeadingsUpdated", headings),
             Self::WordCountUpdated { count } => fields!("WordCountUpdated", count),

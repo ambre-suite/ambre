@@ -129,10 +129,11 @@ impl ProseView {
                 }
                 let start = super::super::probe::now();
                 let (outbox, document_id) = (&mut self.outbox, self.document_id);
+                let session = &mut self.session;
                 let mut sent = false;
                 let mut send = |command| {
                     sent = true;
-                    send_edit(outbox, document_id, command)
+                    session.send(outbox, document_id, command)
                 };
                 let consumed = self.state.handle_input(&input, &mut send);
                 // A key or typed text starts the three keystroke measures.
@@ -225,7 +226,8 @@ impl ProseView {
     /// (`PROSE-UI-502`).
     fn give(&mut self, input: &ProseInput) -> Consumed {
         let (outbox, document_id) = (&mut self.outbox, self.document_id);
-        let mut send = |command| send_edit(outbox, document_id, command);
+        let session = &mut self.session;
+        let mut send = |command| session.send(outbox, document_id, command);
         let consumed = self.state.handle_input(input, &mut send);
         self.busy_pub
             .publish(BusyLevel::from_busy(self.outbox.is_busy()));

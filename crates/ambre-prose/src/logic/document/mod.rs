@@ -118,7 +118,7 @@ pub(crate) use tree::{
     nesting_allows, node_of, roots, seed, toc_settings,
 };
 pub(crate) use values::{read_bool, read_i64, read_string};
-pub use values::{read_locale, read_title, read_updated_at};
+pub use values::{read_locale, read_updated_at};
 
 /// The format tests: keys, reads and writes over a live document.
 #[cfg(test)]

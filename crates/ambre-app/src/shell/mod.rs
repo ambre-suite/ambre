@@ -56,6 +56,10 @@ mod parts;
 #[cfg(test)]
 #[path = "phone_sheets_tests.rs"]
 mod phone_sheets;
+/// The browser-tier tests of the headers and footers of a text document.
+#[cfg(test)]
+#[path = "prose_band_tests.rs"]
+mod prose_band;
 /// The browser-tier tests of each entry of a text document, from its press.
 #[cfg(test)]
 #[path = "prose_entries_tests.rs"]

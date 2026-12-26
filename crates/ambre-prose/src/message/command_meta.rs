@@ -248,6 +248,8 @@ impl fmt::Debug for ProseCommand {
                 fields!("InsertFooterField", field, target, pos)
             }
             Self::SetBandAlign { block_id, align } => fields!("SetBandAlign", block_id, align),
+            Self::InsertPageNumber { target } => fields!("InsertPageNumber", target),
+            Self::SetDocumentName { name } => fields!("SetDocumentName", name),
             Self::StampModified { now } => fields!("StampModified", now),
             Self::SetDocumentLocale { locale } => fields!("SetDocumentLocale", locale),
             Self::SetPageFormat { format } => fields!("SetPageFormat", format),
@@ -471,6 +473,8 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::InsertHeaderField { .. }
             | Self::InsertFooterField { .. }
             | Self::SetBandAlign { .. }
+            | Self::InsertPageNumber { .. }
+            | Self::SetDocumentName { .. }
             | Self::StampModified { .. }
             | Self::SetDocumentLocale { .. }
             | Self::SetPageFormat { .. }
@@ -542,6 +546,7 @@ impl ProseCommand {
                 | Self::ShowPages { .. }
                 | Self::ShowBlock { .. }
                 | Self::FlowWidth { .. }
+                | Self::SetDocumentName { .. }
                 | Self::ReadMarks { .. }
                 | Self::CopyFormat {
                     step: super::FormatStep::Take,
@@ -656,6 +661,8 @@ impl ProseCommand {
             Self::InsertHeaderField { .. } => "inserting a header field",
             Self::InsertFooterField { .. } => "inserting a footer field",
             Self::SetBandAlign { .. } => "aligning the band",
+            Self::InsertPageNumber { .. } => "inserting the page number",
+            Self::SetDocumentName { .. } => "naming the document",
             Self::StampModified { .. } => "stamping the document",
             Self::SetDocumentLocale { .. } => "setting the document language",
             Self::SetPageFormat { .. } => "setting the page format",

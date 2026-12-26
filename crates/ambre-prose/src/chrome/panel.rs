@@ -22,7 +22,7 @@ use super::ProseSignals;
 use super::panel_lengths::{Centimetres, Inches};
 use super::panel_markers::{MarkerMenu, marker_menu};
 use super::panel_style_edit::Inheritable;
-use crate::logic::document::{Orientation, PageFormat};
+use crate::logic::document::Orientation;
 use crate::message::{Align, ParagraphStyle, TriState};
 use crate::message::{DefaultFont, IndentStep, ParagraphKind, SelectionValues};
 use crate::ui::annotate::review_intent;
@@ -71,6 +71,7 @@ fn label_of(id: ambre_core::StaticKey<ambre_core::Properties>) -> String {
 
 /// The title and the sections of the page's context panel.
 pub fn prose_panel(signals: ProseSignals) -> PanelContent {
+    let band = Memo::new(move |_| signals.band.get().map(|band| (band.side, band.target)));
     let kind = Memo::new(move |_| {
         let selected: TextSelected = signals.toolbar.with(|bar| bar.held);
         PanelKind::of(
@@ -79,6 +80,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
             signals.page_setup.get(),
             signals.table_focus.get(),
         )
+        .in_band(signals.page_setup.get(), band.get())
     });
     // Page setup... moves the keyboard focus to the first control of the
     // page section, once the panel draws it (`PROSE-UI-324`).
@@ -88,99 +90,6 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
         }
     });
     let page = move || signals.page.get().unwrap_or_default();
-    let write = move |format: PageFormat| signals.page_write.set(Some(format));
-
-    // The four margins in centimetres, side by side, and the note the
-    // mockup writes under them (`PROSE-UI-291`).
-    let margins = move || {
-        let margin = move |id,
-                           label: &'static str,
-                           get: fn(&PageFormat) -> PrintLength<Mm>,
-                           set: fn(&mut PageFormat, PrintLength<Mm>)| {
-            view! {
-                <span class="ambre-prose-mini">
-                    <span class="ambre-prose-mini-label">{label}</span>
-                    <LengthField
-                        property=prop(id)
-                        value=Signal::derive(move || Reading::Uniform(Centimetres::new(get(&page()))))
-                        on_write=Callback::new(move |cm: Centimetres| {
-                            let mut format = page();
-                            set(&mut format, cm.get());
-                            write(format);
-                        })
-                    />
-                </span>
-            }
-        };
-        view! {
-            <Field label=ambre_commands::tr!("Margins")><span></span></Field>
-            <div class="ambre-prose-minis ambre-prose-minis-4">
-                {margin(panel::MARGIN_TOP, ambre_commands::tr!("Top"), |f| f.margin_top, |f, m| f.margin_top = m)}
-                {margin(panel::MARGIN_BOTTOM, ambre_commands::tr!("Bottom"), |f| f.margin_bottom, |f, m| f.margin_bottom = m)}
-                {margin(panel::MARGIN_LEFT, ambre_commands::tr!("Left"), |f| f.margin_left, |f, m| f.margin_left = m)}
-                {margin(panel::MARGIN_RIGHT, ambre_commands::tr!("Right"), |f| f.margin_right, |f, m| f.margin_right = m)}
-            </div>
-            <p class="ambre-prose-hint">
-                {ambre_commands::tr!(
-                    "In centimetres. The margins are written to the document: every collaborator sees them change."
-                )}
-            </p>
-        }
-        .into_any()
-    };
-
-    let page_section = move || {
-        let paper = Signal::derive(move || Reading::Uniform(Pick::Paper(Paper::of(&page()))));
-        let orientation = Signal::derive(move || {
-            Reading::Uniform(Pick::Orientation(panel::orientation_of(&page())))
-        });
-        let papers = Paper::NAMED
-            .into_iter()
-            .chain([Paper::Other])
-            .map(|p| Choice {
-                value: Pick::Paper(p),
-                label: p.format_label(),
-                icon: None,
-            })
-            .collect::<Vec<_>>();
-        // The paper is a list in text, and the orientation two icons
-        // (`PROSE-UI-291`, `CHROME-398`, `CHROME-400`).
-        view! {
-            <Field label=ambre_commands::tr!("Format")>
-                <SelectField
-                    property=prop(panel::PAPER)
-                    choices=papers
-                    value=paper
-                    on_write=Callback::new(move |p| {
-                        if let Pick::Paper(p) = p
-                            && let Some(format) = panel::with_paper(page(), p)
-                        {
-                            write(format);
-                        }
-                    })
-                />
-            </Field>
-            <Field label=ambre_commands::tr!("Orientation")>
-                <div class="ambre-prose-chips">
-                    <Segmented
-                        property=prop(panel::ORIENTATION)
-                        choices=vec![
-                            Choice { value: Pick::Orientation(Orientation::Portrait), label: ambre_commands::tr!("Portrait"), icon: Some(icondata::LuRectangleVertical) },
-                            Choice { value: Pick::Orientation(Orientation::Landscape), label: ambre_commands::tr!("Landscape"), icon: Some(icondata::LuRectangleHorizontal) },
-                        ]
-                        value=orientation
-                        on_write=Callback::new(move |o| {
-                            if let Pick::Orientation(o) = o {
-                                write(panel::with_orientation(page(), o));
-                            }
-                        })
-                    />
-                </div>
-            </Field>
-            {margins()}
-        }
-        .into_any()
-    };
 
     // What the Logic thread read for this selection. While its answer is on
     // its way, what it read last (`PROSE-UI-409`). Before any answer, the
@@ -695,8 +604,14 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                         k,
                         ambre_commands::tr!("Page"),
                         icondata::LuFileText,
-                        page_section,
+                        move || super::panel_page::page_section(signals),
                     ),
+                    k if k == panel::BAND => {
+                        let title = ambre_commands::tr!("Header and footer");
+                        PanelSection::new(k, title, icondata::LuPanelTop, move || {
+                            super::bands::band_section(signals)
+                        })
+                    }
                     k if k == panel::TEXT => PanelSection::new(
                         k,
                         ambre_commands::tr!("Text"),

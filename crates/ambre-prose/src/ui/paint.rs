@@ -397,6 +397,7 @@ impl ProseUiState {
             surface.push_transform(Affine::translate((0.0, block.top.get())));
             surface.push_clip(block.placed.clip);
             fill_marks(surface, &block.run, &block.placed);
+            self.paint_fields(surface, palette, block);
             self.paint_selections(surface, palette, block, cells.as_ref());
             surface.pop_clip();
             surface.pop_transform();
@@ -649,7 +650,7 @@ impl ProseUiState {
         // The header and the footer, from their own runs. They draw like body
         // text: the local caret and selection show on the page the caret was
         // placed on (`PROSE-UI-033`).
-        let local = if self.band_page == Some(page) {
+        let local = if self.band.page == Some(page) {
             LocalCaret::Shown
         } else {
             LocalCaret::Hidden
@@ -658,7 +659,8 @@ impl ProseUiState {
             // A band that holds a field draws its text as this page resolves
             // it (`PROSE-UI-047`).
             let page_run = self.shaped.band_pages.get(&(slot.block, page));
-            let Some(run) = page_run.or_else(|| self.drawn_of(slot.block)).cloned() else {
+            let drawn = page_run.map(|band| &band.run);
+            let Some(run) = drawn.or_else(|| self.drawn_of(slot.block)).cloned() else {
                 continue;
             };
             let (from, to) = (f64::from(slot.top.get()), f64::from(slot.bottom.get()));
