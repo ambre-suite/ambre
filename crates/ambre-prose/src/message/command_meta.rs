@@ -348,10 +348,6 @@ impl fmt::Debug for ProseCommand {
                 pos,
                 note_text,
             } => texts!("InsertFootnote", block_id, pos; note_text),
-            Self::EditFootnote {
-                footnote_id,
-                new_text,
-            } => texts!("EditFootnote", footnote_id; new_text),
             Self::DeleteFootnote { footnote_id } => fields!("DeleteFootnote", footnote_id),
             Self::AddComment {
                 block_id,
@@ -510,7 +506,6 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::IgnoreSpelling { .. }
             | Self::AddToDictionary { .. }
             | Self::InsertFootnote { .. }
-            | Self::EditFootnote { .. }
             | Self::DeleteFootnote { .. }
             | Self::AddComment { .. }
             | Self::ReplyToComment { .. }
@@ -697,7 +692,6 @@ impl ProseCommand {
             Self::IgnoreSpelling { .. } => "ignoring the word",
             Self::AddToDictionary { .. } => "adding the word to the dictionary",
             Self::InsertFootnote { .. } => "inserting a footnote",
-            Self::EditFootnote { .. } => "editing the footnote",
             Self::DeleteFootnote { .. } => "deleting the footnote",
             Self::AddComment { .. } => "adding a comment",
             Self::ReplyToComment { .. } => return Self::REPLY_TO_COMMENT_NAME,

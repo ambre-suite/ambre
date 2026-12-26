@@ -100,6 +100,8 @@ pub(super) struct Frame {
     /// The caret of the paragraph a split opens, before the document names
     /// its block.
     ghost_carets: Vec<GhostCaret>,
+    /// The call of the note that holds the caret (`PROSE-UI-628`).
+    lit_call: Option<(BlockId, Span<RunChar>)>,
     /// The page breaks the pages show, for their formatting mark
     /// (`PROSE-UI-434`).
     pub(super) breaks: Vec<BreakLine>,
@@ -358,7 +360,10 @@ impl ProseUiState {
         let camera = self.camera();
         let width = Px::<Surface>::new(f64::from(self.shaped.layout.page_width.get()));
         let height = Px::<Surface>::new(f64::from(self.shaped.layout.page_height.get()));
-        let mut frame = Frame::default();
+        let mut frame = Frame {
+            lit_call: self.lit_call(),
+            ..Frame::default()
+        };
         for page in pages {
             let top = Px::<Surface>::new(f64::from(self.column.page_top_y(page).get()));
             self.resolve_page(&mut frame, page, top);
@@ -752,6 +757,11 @@ impl ProseUiState {
                 x: Px::<Surface>::new(caret.x0),
                 width,
             });
+        let mut highlights = self.highlights.get(&id).cloned().unwrap_or_default();
+        if let Some((_, span)) = frame.lit_call.filter(|(holder, _)| *holder == id) {
+            let kind = crate::ui::highlight::HighlightKind::NoteCall;
+            highlights.push(crate::ui::highlight::Highlight { kind, span });
+        }
         frame.blocks.push(ScreenBlock {
             id,
             run: run.clone(),
@@ -765,7 +775,7 @@ impl ProseUiState {
             run,
             placed,
             insertion,
-            highlights: self.highlights.get(&id).cloned().unwrap_or_default(),
+            highlights,
         }
     }
 }

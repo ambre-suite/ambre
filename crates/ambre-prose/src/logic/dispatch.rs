@@ -547,10 +547,6 @@ impl ProseState {
                 pos,
                 note_text,
             } => self.insert_footnote(&tree_id(block_id), pos, &note_text),
-            ProseCommand::EditFootnote {
-                footnote_id,
-                new_text,
-            } => self.edit_footnote(&footnote_id, &new_text),
             ProseCommand::DeleteFootnote { footnote_id } => self.delete_footnote(&footnote_id),
             ProseCommand::AddComment {
                 block_id,

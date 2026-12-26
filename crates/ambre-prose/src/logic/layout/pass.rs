@@ -597,7 +597,7 @@ fn measure_one(
             notes = calls
                 .iter()
                 .zip(lines)
-                .filter_map(|((_, note), line)| scope.notes.call(note, line))
+                .filter_map(|((at, note), line)| scope.notes.call(note, (*id, *at), line))
                 .collect();
             (metrics.text_height, Some(metrics))
         }

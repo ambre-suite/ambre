@@ -72,6 +72,10 @@ mod prose_find;
 #[cfg(test)]
 #[path = "prose_headings_tests.rs"]
 mod prose_headings;
+/// The browser-tier tests of the footnotes of a text document.
+#[cfg(test)]
+#[path = "prose_note_tests.rs"]
+mod prose_note;
 /// A text document as its page mounts it, for the tests of its entries.
 #[cfg(test)]
 #[path = "prose_page_tests.rs"]

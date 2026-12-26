@@ -5802,3 +5802,7 @@ mod entries;
 /// The caret in a header or a footer.
 #[path = "band_input_tests.rs"]
 mod bands;
+
+/// The caret in a footnote, and the ways between a note and its call.
+#[path = "note_input_tests.rs"]
+mod notes;

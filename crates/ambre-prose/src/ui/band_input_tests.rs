@@ -11,7 +11,7 @@ const HEAD: usize = "the running head".len();
 
 impl Rig {
     /// Deliver, then lay out, as the host does over the next frames.
-    fn settle(&mut self) {
+    pub(super) fn settle(&mut self) {
         self.deliver();
         self.lay();
         let mut sent = Vec::new();

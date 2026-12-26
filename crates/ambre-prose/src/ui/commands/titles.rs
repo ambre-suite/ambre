@@ -136,6 +136,14 @@ pub(super) const INSERT_FOOTER_TITLE: ambre_commands::TitleWords = ambre_command
 pub(super) const INSERT_PAGE_NUMBER_TITLE: ambre_commands::TitleWords =
     ambre_commands::words!("Page number");
 
+pub(super) const FOOTNOTE_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Footnote");
+
+pub(super) const FOOTNOTE_CALL_TITLE: ambre_commands::TitleWords =
+    ambre_commands::words!("Go to its number");
+
+pub(super) const DELETE_FOOTNOTE_TITLE: ambre_commands::TitleWords =
+    ambre_commands::words!("Delete footnote");
+
 /// The label of the Table item of the slash menu. It is the slash word of
 /// Insert a table too, so the chip reads the word that picks the item
 /// (`CHROME-573`).

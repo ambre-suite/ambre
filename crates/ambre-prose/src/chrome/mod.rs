@@ -4,6 +4,11 @@
 
 /// The frame, the menu and the panel section of a header and a footer.
 mod bands;
+/// The text and the hint of a footnote, and the notes with no number.
+mod notes;
+/// The words and the frames drawn over the canvas.
+mod overlay;
+pub use notes::{ProseNoteTip, ProseNoteTipProps};
 /// The sections of a table in the context panel: Cell, Rows and columns, Table.
 mod cell_bar;
 pub use bands::{ProseBandFrame, ProseBandFrameProps, band_entries, creation_off};
@@ -41,7 +46,7 @@ mod panel_table;
 mod text_bar;
 pub use cell_bar::{quick_entries, quick_focus};
 pub use handler::ProseHandler;
-pub use menu::{MenuSelection, cell_entries, context_entries};
+pub use menu::{MenuSelection, cell_entries, context_entries, note_entries};
 pub use notify::{notify_event, offer_undo};
 pub use panel::prose_panel;
 pub use text_bar::ProseTextBar;

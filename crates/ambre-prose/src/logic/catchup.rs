@@ -332,7 +332,6 @@ impl ProseState {
             | ProseCommand::FindClose
             | ProseCommand::ReplaceOne { .. }
             | ProseCommand::ReplaceAll { .. }
-            | ProseCommand::EditFootnote { .. }
             | ProseCommand::DeleteFootnote { .. }
             | ProseCommand::ReplyToComment { .. }
             | ProseCommand::ResolveComment { .. }

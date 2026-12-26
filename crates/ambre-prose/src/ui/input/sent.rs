@@ -153,7 +153,6 @@ impl Sent {
             | ProseCommand::ReplaceOne { .. }
             | ProseCommand::ReplaceAll { .. }
             | ProseCommand::CorrectSpelling { .. }
-            | ProseCommand::EditFootnote { .. }
             | ProseCommand::InsertCrossRef { .. }
             | ProseCommand::Suggestion(_)
             // They write a thread beside the text.

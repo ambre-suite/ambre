@@ -651,7 +651,6 @@ ambre-prose | src/message/paragraph.rs | crate::message::paragraph | ParagraphSt
 ambre-prose | src/logic/interop/apply/write.rs | crate::logic::interop::apply::write | ImportAnnotations::is_empty() | ret | bool	generic	predicate: whether the file brought no thread and no suggestion
 ambre-prose | src/message/command.rs | crate::message::command | ProseCommand::AddComment.text | field | String	free-text	user content
 ambre-prose | src/message/command.rs | crate::message::command | ProseCommand::EditCommentReply.new_text | field | String	free-text	user content
-ambre-prose | src/message/command.rs | crate::message::command | ProseCommand::EditFootnote.new_text | field | String	free-text	user content
 ambre-prose | src/message/command.rs | crate::message::command | ProseCommand::InsertFootnote.note_text | field | String	free-text	user content
 ambre-prose | src/message/command.rs | crate::message::command | ProseCommand::InsertText.text | field | String	free-text	user content
 ambre-prose | src/message/command.rs | crate::message::command | ProseCommand::Paste.html | field | Option<String>	free-text	user content
@@ -2149,7 +2148,6 @@ ambre-prose | src/logic/marks.rs | crate::logic::marks | ProseState::used_marker
 ambre-prose | src/logic/state.rs | crate::logic::state | ProseState::adopt_session() | ret | bool	generic	whether the engine took the session identity; false leaves the document as it was
 ambre-prose | src/logic/state.rs | crate::logic::state | ProseState::names_a_band() | ret | bool	generic	whether a command names a band or a note, which no structural command may touch
 ambre-prose | src/logic/state.rs | crate::logic::state | ProseState::title() | ret | Option<String>	free-text	the name of the document, as an export writes it
-ambre-prose | src/logic/notes.rs | crate::logic::notes | ProseState::edit_footnote(text) | param | &str	free-text	the new body of a footnote, as the user typed it
 ambre-prose | src/logic/notes.rs | crate::logic::notes | ProseState::insert_footnote(text) | param | &str	free-text	the body of a new footnote, as the user typed it
 ambre-prose | src/logic/notes.rs | crate::logic::notes | OwnedAnchor<'_>::stored() | ret | String	generic	the codec of an enum that carries data: the value an owned anchor's mark stores, a footnote Uuid or a cross reference record in hex, which the anchor readers parse back
 ambre-prose | src/logic/notes.rs | crate::logic::notes | ProseState::write_note(text) | param | &str	free-text	the body of a new footnote, written into its own block
@@ -5627,7 +5625,7 @@ ambre-core | src/zoom.rs | crate::zoom | WheelRate.0 | field | f64	newtype-inner
 ambre-core | src/zoom.rs | crate::zoom | WheelRate::ratio() | ret | f64	math	a scalar multiplier: the ratio a wheel step applies to the zoom factor
 ambre-prose | src/logic/document/page.rs | crate::logic::document::page | write_whole_page_format() | ret | bool	generic	whether the whole page register was written; false on a refused format or a refused write
 ambre-toile | src/ui/panel.rs | crate::ui::panel | PanelKind::title() | ret | String	free-text	the header a person reads
-ambre-prose | src/ui/panel.rs | crate::ui::panel | PanelKind::title() | ret | &'static str	free-text	the header a person reads
+ambre-prose | src/ui/panel.rs | crate::ui::panel | PanelKind::title() | ret | Cow<'static,str>	free-text	the header a person reads
 ambre-prose | src/ui/panel.rs | crate::ui::panel | Paper::label() | ret | &'static str	free-text	the name of a paper a person reads
 ambre-prose | src/ui/panel.rs | crate::ui::panel | Paper::format_label() | ret | &'static str	free-text	the paper and its size in centimetres, as the format list shows them to a person
 ambre-prose | src/chrome/panel_lengths.rs | crate::chrome::panel_lengths | <Centimetres as ambre_chrome::FieldLength>::to_field() | ret | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
@@ -6795,3 +6793,9 @@ ambre-toile | src/ui/view/landing.rs | crate::ui::view::landing | ToileView::awa
 ambre-trame | src/logic/formula/render.rs | crate::logic::formula::render | PLAIN_DIGITS | const | std::ops::Range<f64>	math	the magnitudes a literal writes in plain digits
 ambre-trame | src/logic/formula/render.rs | crate::logic::formula::render | render_number() | ret | String	generic	parser, renderer, lexer or freeze tooling over text or bytes
 ambre-trame | src/logic/formula/render.rs | crate::logic::formula::render | render_number(n) | param | f64	math	the number of a literal, as the formula text writes it
+ambre-prose | src/chrome/notes.rs | crate::chrome::notes | text_button(label) | param | &'static str	free-text	the face of a button, the words of the interface, in its language
+ambre-prose | src/chrome/overlay.rs | crate::chrome::overlay | overlay_box(class) | param | &'static str	foreign-api	the class of a DOM element
+ambre-prose | src/chrome/overlay.rs | crate::chrome::overlay | px() | ret | String	foreign-api	a CSS length
+ambre-prose | src/ui/note.rs | crate::ui::note | FootnoteJump::went() | ret | bool	generic	predicate result
+ambre-prose | src/ui/note.rs | crate::ui::note | NoteTip.text | field | String	free-text	the text of a note the user reads
+ambre-prose | src/ui/note.rs | crate::ui::note | ProseUiState::escape_note() | ret | bool	generic	whether Escape left a note

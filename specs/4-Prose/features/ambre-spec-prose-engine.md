@@ -461,7 +461,6 @@ pub enum ProseCommand {
 
     // -- Footnotes --
     InsertFootnote  { block_id: BlockId, pos: Pos<DocChar>, note_text: String },
-    EditFootnote    { footnote_id: Id<Footnote>, new_text: String },
     DeleteFootnote  { footnote_id: Id<Footnote> },
 
     // -- Comments (`features/ambre-spec-prose-comments.md`) --

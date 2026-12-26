@@ -3,7 +3,7 @@
 
 use crate::logic::Roots;
 use crate::logic::layout::measure::{BlockLine, EffectiveStyle, Measurer};
-use crate::logic::layout::place::NoteCall;
+use crate::logic::layout::place::{CallSpot, NoteCall};
 use crate::logic::layout::run::ShapedRun;
 use crate::message::{DocChar, FootnoteCall, ParagraphStyle};
 use crate::{logic::document, logic::document::note};
@@ -226,13 +226,19 @@ impl NotePlan {
         self.calls.get(block).map_or(&[], Vec::as_slice)
     }
 
-    /// One call, placed on `line`.
-    pub(super) fn call(&self, id: &Id<Footnote>, line: Pos<BlockLine>) -> Option<NoteCall> {
+    /// One call at `at`, placed on `line`.
+    pub(super) fn call(
+        &self,
+        id: &Id<Footnote>,
+        at: CallSpot,
+        line: Pos<BlockLine>,
+    ) -> Option<NoteCall> {
         let (ordinal, height, block_id) = *self.notes.get(id)?;
         Some(NoteCall {
             footnote_id: *id,
             block_id,
             ordinal,
+            at,
             line,
             height,
             lead: self.separator,

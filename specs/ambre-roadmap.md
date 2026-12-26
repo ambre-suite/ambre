@@ -165,7 +165,6 @@ The other stories of this area have shipped; `ambre-roadmap-journal.md` holds th
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` A user adds a footnote | MVP | the engine numbers and lays out footnotes, and only an import creates one. A user adds and removes a footnote, and a press goes from the call to the note and back. Done when a row binding each reads `verified` |
 | `[ ]` A reviewer finishes a review | MVP | no control deletes a comment or a reply, a resolved thread disappears, and a user accepts suggestions one by one. A user deletes their messages, reads the resolved threads and reopens one, and accepts or rejects every suggestion at once. Done when a row binding each reads `verified` |
 | `[ ]` The space of a paragraph and the width of a column | MVP | no field sets the space before and after a paragraph. A field sets the width of a column, and no gesture does. The panel holds both spaces, and a drag of a column edge sets its width. Done when a row binding each reads `verified` |
 | `[ ]` A user corrects a comment of a document | MVP | the engine rewrites a reply of its author (`EditCommentReply`), and no control sends it: the thread view of the three applications offers none. The author corrects their comment or their reply from the thread, and it says that it was edited. Done when a row binding each reads `verified` |

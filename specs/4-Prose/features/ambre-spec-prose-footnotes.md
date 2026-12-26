@@ -25,14 +25,23 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-098` | `OBS` | A note no call reaches MUST be shown to the author as orphaned. | this spec section 3; this spec section 5 | `ambre_prose::logic::notes::tests::deleting_the_text_of_a_call_keeps_the_note_and_lists_it_as_orphaned` | none | verified |
 | `PROSE-FEAT-305` | `INV` | A note's text MUST live in a block of its own, which the note's entry names and the body flow never holds, and deleting the note MUST remove that block. | this spec section 3; `ambre-spec-prose-schema.md section 3` | `ambre_prose::logic::notes::tests::a_note_holds_its_text_in_a_block_out_of_the_flow` | none | verified |
 | `PROSE-FEAT-308` | `INV` | A reloaded document MUST keep each note's text and its marks. | this spec section 3; `ambre-spec-prose-schema.md section 7` | `ambre_prose::logic::notes::tests::a_reloaded_note_keeps_its_text_and_its_marks` -- a marked note reads back the same rich text after a snapshot round trip | none | verified |
+| `PROSE-UI-625` | `OBS` | While the caret is in a note, the panel MUST name the note by its number. | this spec section 4 | `ambre_app::shell::prose_note::the_entry_of_the_creation_bar_adds_a_note` -- wasm tier | none | verified |
+| `PROSE-UI-626` | `OBS` | The pointer over a call MUST show the text of its note over the call. | this spec section 4 | `ambre_prose::ui::input_tests::notes::the_pointer_over_a_call_shows_its_note`; `ambre_app::shell::prose_note::the_number_shows_its_note_and_a_press_goes_there_and_back` -- wasm tier | none | verified |
+| `PROSE-UI-628` | `OBS` | While the caret is in a note, its call MUST stand out in the text. | this spec section 4 | `ambre_prose::ui::input_tests::notes::the_call_of_the_note_in_hand_is_lit` | none | verified |
+| `PROSE-UI-629` | `OBS` | An empty note that holds the caret MUST show a hint until its first character. | this spec section 4 | `ambre_prose::ui::input_tests::notes::an_empty_note_shows_its_hint_until_a_letter`; `ambre_app::shell::prose_note::an_empty_note_says_what_to_write` -- wasm tier | none | verified |
+| `PROSE-UI-633` | `OBS` | The panel MUST list each note no call reaches, with a control that copies it and one that deletes it. | this spec section 4; `PROSE-FEAT-098`; `PROSE-FEAT-069` | `ambre_prose::ui::input_tests::notes::a_note_whose_number_is_deleted_is_listed`; `ambre_app::shell::prose_note::the_panel_lists_a_note_with_no_number` -- wasm tier | none | verified |
+| `PROSE-UI-636` | `OBS` | The page of a reader MUST show the note over its call and both jumps, and offer no control that writes a note. | this spec section 4; `CHROME-696` | `ambre_app::shell::prose_note::a_reader_reads_the_notes_and_deletes_none` -- wasm tier | none | verified |
 
 ### 1.2 Add a note
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `PROSE-FEAT-099` | `POST` | After the command, the document MUST hold the note's body and one call to it at the position the caret was in. | this spec section 3; this spec section 4 | `ambre_prose::logic::notes::tests::a_note_lands_as_one_call_and_an_entry_holding_its_text` | none | verified |
+| `PROSE-FEAT-499` | `POST` | After the command, the caret MUST be at the end of the new note. | this spec section 4; `PROSE-FEAT-099` | `ambre_prose::logic::notes::tests::an_added_note_takes_the_caret` | none | verified |
+| `PROSE-UI-621` | `POST` | The footnote command MUST put a call at the caret, or after the selected text, and the text typed next in the note. | this spec section 4; `PROSE-FEAT-099`; `PROSE-FEAT-499` | `ambre_prose::ui::input_tests::notes::the_command_adds_a_note_and_the_text_typed_next_goes_in_it`; `ambre_prose::ui::input_tests::notes::over_a_selection_the_call_follows_the_text`; `ambre_prose::ui::input_tests::notes::one_undo_takes_an_added_note_away`; `ambre_app::shell::prose_note::the_entry_of_the_creation_bar_adds_a_note` -- wasm tier; `ambre_app::shell::prose_note::the_chord_adds_a_note_and_escape_goes_back` -- wasm tier | none | verified |
 | `PROSE-FEAT-100` | `FRAME` | Adding a note MUST NOT put the note's text in the block the call sits in, and MUST NOT touch another note. | this spec section 5 | `ambre_prose::logic::notes::tests::a_note_lands_as_one_call_and_an_entry_holding_its_text`; `::a_note_touches_no_other_note` | none | verified |
 | `PROSE-FEAT-071` | `FAIL` | A note MUST be refused in a header or a footer, and the refusal MUST be reported. | this spec section 3 | `ambre_prose::logic::notes::tests::a_note_is_refused_in_a_band_and_the_refusal_is_reported` | none | verified |
+| `PROSE-UI-622` | `FAIL` | While the user suggests changes, the footnote entry MUST be off, under a name that says why. | this spec section 4; `CHROME-706` | `ambre_app::shell::prose_note::a_suggestion_holds_no_footnote` -- wasm tier | none | verified |
 | `PROSE-FEAT-306` | `FAIL` | A note MUST be refused in a note's own text, and the refusal MUST be reported. | this spec section 3 | `ambre_prose::logic::notes::tests::a_note_refuses_a_note_a_comment_and_a_split` | none | verified |
 | `PROSE-FEAT-307` | `FAIL` | A comment MUST be refused in a note's text, and the refusal MUST be reported. | this spec section 3 | `ambre_prose::logic::notes::tests::a_note_refuses_a_note_a_comment_and_a_split` | none | verified |
 
@@ -41,6 +50,9 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `PROSE-FEAT-070` | `POST` | Deleting a note MUST remove its body and every call still carrying its identity. | this spec section 3 | `ambre_prose::logic::notes::tests::deleting_a_note_removes_its_body_and_its_calls_and_nothing_else`; `::a_note_deleted_while_a_peer_edits_it_leaves_no_call` | none | verified |
+| `PROSE-FEAT-500` | `POST` | One undo of a deletion MUST bring back the note, its text and its calls. | this spec section 3; `PROSE-118` | `ambre_prose::logic::notes::tests::an_undo_brings_a_deleted_note_back_with_its_call` | none | verified |
+| `PROSE-UI-632` | `POST` | The delete entry of the menu of a note MUST remove that note, and show disabled while the user suggests changes. | this spec section 4; `PROSE-FEAT-070` | `ambre_prose::ui::input_tests::notes::deleting_a_note_puts_the_caret_where_its_number_was`; `ambre_app::shell::prose_note::the_menu_of_a_note_goes_to_its_number_and_deletes_it` -- wasm tier; `ambre_app::shell::prose_note::a_suggestion_holds_no_footnote` -- wasm tier | none | verified |
+| `PROSE-UI-635` | `POST` | The caret of a deleted note MUST go where its call was. | this spec section 4; `PROSE-UI-632` | `ambre_prose::ui::input_tests::notes::deleting_a_note_puts_the_caret_where_its_number_was` | none | verified |
 | `PROSE-FEAT-101` | `FRAME` | Deleting a note MUST NOT change the text a call sat in, beyond the call itself, and MUST NOT touch another note. | this spec section 3 | `ambre_prose::logic::notes::tests::deleting_a_note_removes_its_body_and_its_calls_and_nothing_else` | none | verified |
 
 ### 1.4 Delete the text a note is called from
@@ -49,15 +61,28 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `PROSE-FEAT-069` | `FRAME` | Deleting the text a call sits on MUST NOT remove the note it reached. | this spec section 3; this spec section 5 | `ambre_prose::logic::notes::tests::deleting_the_text_of_a_call_keeps_the_note_and_lists_it_as_orphaned` | none | verified |
 
+### 1.5 Go between a call and its note
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-UI-623` | `POST` | A press on a call MUST put the caret at the end of its note. | this spec section 4 | `ambre_prose::ui::input_tests::notes::a_press_goes_from_the_call_to_the_note_and_back`; `ambre_app::shell::prose_note::the_number_shows_its_note_and_a_press_goes_there_and_back` -- wasm tier | none | verified |
+| `PROSE-UI-624` | `POST` | A press on the number of a note, and Escape in the note, MUST put the caret after its call. | this spec section 4 | `ambre_prose::ui::input_tests::notes::a_press_goes_from_the_call_to_the_note_and_back`; `ambre_prose::ui::input_tests::notes::escape_goes_back_after_the_call_through_a_draft`; `ambre_app::shell::prose_note::the_chord_adds_a_note_and_escape_goes_back` -- wasm tier; `ambre_app::shell::prose_note::the_number_shows_its_note_and_a_press_goes_there_and_back` -- wasm tier | none | verified |
+| `PROSE-UI-627` | `POST` | A tap on a call MUST show its note, and a second tap MUST put the caret in it. | this spec section 4; `PROSE-UI-626` | `ambre_prose::ui::input_tests::notes::a_tap_shows_the_note_and_a_second_goes_to_it`; `ambre_prose::ui::input_tests::notes::a_tap_elsewhere_hides_the_note` | none | verified |
+| `PROSE-UI-630` | `POST` | A secondary press or a long press in a note MUST put the caret in it and open the page menu. | this spec section 4; `PROSE-UI-237` | `ambre_prose::ui::input_tests::notes::the_menu_of_a_note_goes_back_to_its_number`; `ambre_prose::ui::input_tests::notes::a_long_press_in_a_note_opens_the_menu`; `ambre_app::shell::prose_note::the_menu_of_a_note_goes_to_its_number_and_deletes_it` -- wasm tier | none | verified |
+| `PROSE-UI-631` | `POST` | The menu of a note MUST offer the way to its call. | this spec section 4; `PROSE-UI-630` | `ambre_prose::ui::input_tests::notes::the_menu_of_a_note_goes_back_to_its_number`; `ambre_app::shell::prose_note::the_menu_of_a_note_goes_to_its_number_and_deletes_it` -- wasm tier | none | verified |
+| `PROSE-UI-634` | `POST` | On a phone, while the caret is in a note, the bar over the keyboard MUST offer bold, italic, the link and the way back to the text. | this spec section 4; `PROSE-UI-624` | `ambre_app::shell::prose_note::the_phone_bar_of_a_note_goes_back_to_the_text` -- wasm tier | none | verified |
+| `PROSE-UI-637` | `FRAME` | Going between a call and its note MUST NOT change the document. | this spec section 4 | `ambre_prose::ui::input_tests::notes::the_jumps_write_nothing` | none | verified |
+
 * **Budget.** none of its own. The notes are collected, shaped and placed with the page, the fourth
   step of `features/ambre-spec-prose-pagination.md section 3`, charged to the pagination rows of
   `ambre-spec-budgets.md section 1`.
 * **Boundary.** none of its own: a note is text in the document, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 16 `verified`, each by a unit test on the engine in
-  `crates/ambre-prose/src/logic/notes.rs`. The two concurrent rows run two peers over one document
-  and exchange their updates (`PROSE-FEAT-097`, `PROSE-FEAT-070`). Where a note is drawn is the
-  pagination's to verify (`PROSE-015`, `PROSE-035`).
+* **Verification.** 35 `verified`. The `PROSE-FEAT` rows are `verified` by unit tests on the engine
+  in `crates/ambre-prose/src/logic/notes.rs`. The `PROSE-UI` rows start from the press, the key or
+  the menu entry, on the view and in a browser. The two concurrent rows run two peers over one
+  document and exchange their updates (`PROSE-FEAT-097`, `PROSE-FEAT-070`). Where a note is drawn is
+  the pagination's to verify (`PROSE-015`, `PROSE-035`).
 
 ---
 
@@ -98,7 +123,8 @@ peers converge on the text and then agree on the numbers (`PROSE-FEAT-097`).
   applies the same policy.
 * **The delete.** Deleting a note removes its entry and strips every call still carrying its
   identity (`PROSE-FEAT-070`). It leaves the text those calls sat in otherwise as it was
-  (`PROSE-FEAT-101`). No renumbering follows, because nothing stored a number.
+  (`PROSE-FEAT-101`). No renumbering follows, because nothing stored a number. The note's block is
+  hidden and not removed (`PROSE-118`): an undo raises no removed node (`PROSE-FEAT-500`).
 * **Where a note may be called.** Body text and table-cell text. Not a header and not a footer
   (`PROSE-FEAT-071`): a band repeated on every page cannot own a note belonging to one page's
   foot. The refusal is reported.
@@ -108,7 +134,6 @@ peers converge on the text and then agree on the numbers (`PROSE-FEAT-097`).
 | Shape | Behaviour |
 |---|---|
 | `InsertFootnote { block_id, pos, note_text }` | a note, and the call that reaches it (`PROSE-FEAT-099`, `PROSE-FEAT-100`) |
-| `EditFootnote { footnote_id, new_text }` | rewrites the note's body |
 | `DeleteFootnote { footnote_id }` | removes the note and every call to it |
 
 **Where a note is placed.** A note is placed at the foot of the page its call falls on, and follows
@@ -123,7 +148,7 @@ identity, so the call is selected and deleted whole, as section 4 draws it. The 
 never carries a call (`PROSE-FEAT-100`).
 
 **Code:** `crates/ambre-prose/src/logic/document/note.rs` reads the notes and counts the numbers.
-`crates/ambre-prose/src/logic/notes.rs` holds the three commands. The list reaches the view as
+`crates/ambre-prose/src/logic/notes.rs` holds the two commands. The list reaches the view as
 `FootnotesUpdated`, after each command and at each pause in typing.
 
 ---
@@ -132,15 +157,32 @@ never carries a call (`PROSE-FEAT-100`).
 
 | Trigger | Behaviour |
 |---|---|
-| the footnote entry of the insert menu | a note at the caret, and the caret in the note |
-| a click on a call | moves the view to the note |
-| a click on a note's number | moves the view back to the call |
+| Footnote, in the creation bar or the palette, or `Ctrl+Alt+F` | a note at the caret, and the caret in the note (`PROSE-UI-621`) |
+| the pointer over a call | the note's text over the call (`PROSE-UI-626`) |
+| a press on a call | the caret in the note (`PROSE-UI-623`) |
+| a tap on a call | the note's text over the call, and a second tap goes to the note (`PROSE-UI-627`) |
+| a press on a note's number, or Escape in the note | the caret after the call (`PROSE-UI-624`) |
 | typing in the note | edits the note's body, as in any block |
-| the delete entry of the note's menu | removes the note and its call |
-| a hover over a call | shows the note's text without leaving the line |
+| a right press or a long press in a note | the page menu, with Go to its number and Delete footnote (`PROSE-UI-630`) |
+| Copy and Delete, in the panel, beside a note with no number | the text to the clipboard, or the note removed (`PROSE-UI-633`) |
+
+The layout in force says where each call and each note sits, so a letter typed before a call moves
+neither jump. The list the view holds of the notes waits for a pause in typing.
 
 A call is drawn as its computed number and behaves as one character to the caret: it is selected
 whole and deleted whole.
+
+While the caret is in a note, its call takes the accent (`PROSE-UI-628`), the panel reads
+Footnote and its number (`PROSE-UI-625`), and Escape leads back. An empty note shows Write the note
+(`PROSE-UI-629`). A block of its own kind has no place in a note, so a picture, a table, a
+separator and another footnote are off there. A suggestion holds one text, and a footnote is two:
+the entry is off while the user suggests changes (`PROSE-UI-622`).
+
+A reader keeps the text over the call and both jumps (`PROSE-UI-636`). On a phone the bar over the
+keyboard holds the marks a note takes and Back to the text (`PROSE-UI-634`).
+
+**Code:** `crates/ambre-prose/src/ui/note.rs` holds the caret and the jumps, and
+`crates/ambre-prose/src/chrome/notes.rs` what the DOM shows.
 
 ---
 

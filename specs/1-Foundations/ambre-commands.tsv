@@ -10,14 +10,11 @@ MurmureCommand::Name	story	A user names and leaves a direct message
 MurmureCommand::PostCall	engine	the Logic thread posts the call message on the answer of the Sync worker, once the relay seated the starter
 ProseCommand::ApplyMark	story	The commands no page sends leave the engine	ProseCommand::MarkSelection
 ProseCommand::DeleteComment	story	A reviewer finishes a review
-ProseCommand::DeleteFootnote	story	A user adds a footnote
 ProseCommand::DeleteReply	story	A reviewer finishes a review
 ProseCommand::DeleteTableCol	story	The commands no page sends leave the engine	ProseCommand::DeleteTableLines
 ProseCommand::DeleteTableRow	story	The commands no page sends leave the engine	ProseCommand::DeleteTableLines
 ProseCommand::EditCommentReply	story	A user corrects a comment of a document
-ProseCommand::EditFootnote	story	A user adds a footnote
 ProseCommand::InsertCrossRef	story	A user inserts a cross reference
-ProseCommand::InsertFootnote	story	A user adds a footnote
 ProseCommand::InsertImage	story	The commands no page sends leave the engine	ProseCommand::InsertImageFile
 ProseCommand::InsertTableCol	story	The commands no page sends leave the engine	ProseCommand::InsertTableLines
 ProseCommand::InsertTableRow	story	The commands no page sends leave the engine	ProseCommand::InsertTableLines

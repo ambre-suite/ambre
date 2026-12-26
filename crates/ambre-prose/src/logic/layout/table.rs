@@ -30,7 +30,7 @@ pub(super) fn table_calls(scope: &Walk<'_>, table: &TreeID) -> Vec<NoteCall> {
                         .notes
                         .calls_of(&block)
                         .iter()
-                        .filter_map(|(_, note)| scope.notes.call(note, line)),
+                        .filter_map(|(at, note)| scope.notes.call(note, (block, *at), line)),
                 );
             }
         }

@@ -573,9 +573,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
             };
             // In a cell, the commands of the table follow the clipboard.
             if prose_signals.table_focus.get() == ambre_prose::ui::panel::TableFocus::Outside {
-                prose_signals.spelling.with(|spelling| {
-                    ambre_prose::chrome::context_entries(selection, spelling.as_ref())
-                })
+                prose_signals.menu_entries(selection)
             } else {
                 ambre_prose::chrome::cell_entries(selection)
             }
@@ -1343,6 +1341,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         {boot_is_prose.then(|| view! {
             <ambre_prose::chrome::ProseCommentsPanel signals=prose_signals />
             <ambre_prose::chrome::ProseGoChip signals=prose_signals />
+            <ambre_prose::chrome::ProseNoteTip signals=prose_signals />
             <ambre_prose::chrome::ProseRuler signals=prose_signals />
             <ambre_prose::chrome::ProseScrollBar signals=prose_signals />
             <ambre_prose::chrome::ProsePageLabel signals=prose_signals />

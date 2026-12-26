@@ -57,7 +57,7 @@ impl ProseView {
                     Point::new(width / 2.0, height / 2.0)
                 });
                 if self.state.zoom_about(asked, at) == ambre_prose::ui::zoom::ZoomChange::Moved {
-                    self.state.hovered = None;
+                    self.state.leave_hover();
                     self.publish_hover();
                     self.publish_toolbar();
                     self.dirty = true;
@@ -73,7 +73,7 @@ impl ProseView {
                 self.state.wheel(*delta, now);
                 // The text moved from under the pointer, and the bar with it
                 // (`PROSE-UI-055`).
-                self.state.hovered = None;
+                self.state.leave_hover();
                 self.publish_hover();
                 self.publish_toolbar();
                 self.dirty = true;
@@ -90,6 +90,7 @@ impl ProseView {
                             self.state.primary_press_spelling();
                         }
                         ambre_canvas::PointerButton::Secondary => {
+                            self.state.secondary_press_note(*at);
                             if let Some(command) = self.state.secondary_press_spelling(*at) {
                                 send_edit(&mut self.outbox, self.document_id, command);
                             }
@@ -290,7 +291,7 @@ impl ProseView {
             super::super::TouchPhase::Down => self.state.touch_down(at, now),
             super::super::TouchPhase::Move => {
                 if self.state.touch_move(at, now) {
-                    self.state.hovered = None;
+                    self.state.leave_hover();
                     self.publish_hover();
                     self.publish_toolbar();
                     self.dirty = true;

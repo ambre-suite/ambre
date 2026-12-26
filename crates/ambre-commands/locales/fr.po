@@ -824,6 +824,10 @@ msgstr "Revenir au canal de l'appel"
 msgid "Back to the documents"
 msgstr "Retour aux documents"
 
+#: crates/ambre-prose/src/chrome/notes.rs
+msgid "Back to the text"
+msgstr "Retour au texte"
+
 #: crates/ambre-app/src/account.rs
 msgid "Back to the words"
 msgstr "Retour aux mots"
@@ -1796,6 +1800,10 @@ msgstr "Supprimez un document dont vous êtes propriétaire, puis videz la corbe
 msgid "Delete column"
 msgstr "Supprimer la colonne"
 
+#: crates/ambre-prose/src/ui/commands/titles.rs
+msgid "Delete footnote"
+msgstr "Supprimer la note"
+
 #: crates/ambre-app/src/home/row.rs
 msgid "Delete for ever"
 msgstr "Supprimer définitivement"
@@ -2636,6 +2644,18 @@ msgstr "Pied de page, première page"
 msgid "footnote"
 msgstr "note de bas de page"
 
+#: crates/ambre-prose/src/ui/commands/titles.rs
+msgid "Footnote"
+msgstr "Note de bas de page"
+
+#: crates/ambre-prose/src/ui/panel.rs
+msgid "Footnote {}"
+msgstr "Note {}"
+
+#: crates/ambre-prose/src/chrome/bands.rs
+msgid "Footnote: off while you suggest changes"
+msgstr "Note de bas de page : indisponible pendant que vous suggérez des modifications"
+
 #: crates/ambre-prose/src/message/interop.rs
 msgid "footnotes"
 msgstr "notes de bas de page"
@@ -2796,6 +2816,10 @@ msgstr "étoile brillante"
 #: crates/ambre-prose/src/chrome/format_bar.rs
 msgid "Go"
 msgstr "Aller"
+
+#: crates/ambre-prose/src/ui/commands/titles.rs
+msgid "Go to its number"
+msgstr "Aller à son numéro"
 
 #: crates/ambre-toile/src/chrome/deck.rs crates/ambre-toile/src/chrome/style/slides.rs
 msgid "Go to slide"
@@ -4402,6 +4426,10 @@ msgstr "Note"
 #: crates/ambre-toile/src/chrome/presenter.rs
 msgid "Notes"
 msgstr "Notes"
+
+#: crates/ambre-prose/src/chrome/panel.rs
+msgid "Notes with no number"
+msgstr "Notes sans numéro"
 
 #: crates/ambre-commands/src/failure.rs
 msgid "Nothing changed: the account keys changed on another device while this ran. Try again."
@@ -7796,6 +7824,10 @@ msgstr "Notez vos mots de récupération"
 #: crates/ambre-prose/src/ui/commands/titles.rs
 msgid "Write text"
 msgstr "Écrire du texte"
+
+#: crates/ambre-prose/src/chrome/notes.rs
+msgid "Write the note"
+msgstr "Écrivez la note"
 
 #: crates/ambre-toile/src/ui/panel.rs
 msgid "X"
