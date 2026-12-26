@@ -4,13 +4,13 @@
 //! Each one that lies wholly in the block moves with it. One the block takes
 //! a part of stays where it is, and only what its text reads follows.
 
-use ambre_core::index::Len;
 use loro::LoroValue;
 
 use super::super::cells::SheetLines;
 use super::super::*;
 use super::writes::{Step, Writes};
 use crate::logic::cond_formats::{CondFormatRecord, StoredCondRule};
+use crate::logic::following::FollowingRange;
 use crate::logic::formula::relocate::{Reader, Relocation, covers};
 use crate::logic::validations::{StoredRule, ValidationRecord};
 
@@ -20,12 +20,6 @@ pub(in crate::logic) enum Mark {
     Merge(String),
     Rule(ValidationRecord),
     Format(CondFormatRecord),
-}
-
-/// The extent of a record of `rows` by `cols` lines, one cell at least: a
-/// peer may store none.
-fn extent(rows: Len<Row>, cols: Len<Col>) -> MergeSpan {
-    MergeSpan::new(rows.max(Len::ONE), cols.max(Len::ONE))
 }
 
 impl Mark {
@@ -59,21 +53,35 @@ impl Mark {
         let place = |key: &str| index.place(key).map(|(at, _)| at);
         match self {
             Self::Merge(end) => Some(CellRect::spanning(place(key)?, place(end)?)),
-            Self::Rule(record) => Some(extent(record.rows, record.cols).block_at(place(key)?)),
-            Self::Format(record) => {
-                let span = extent(record.rows, record.cols);
-                Some(span.block_at(place(&record.top_left)?))
-            }
+            Self::Rule(ValidationRecord { range, .. })
+            | Self::Format(CondFormatRecord { range, .. }) => range.place(index),
+        }
+    }
+
+    /// The range it covers, `None` for a merge, whose corners are its key and
+    /// its value.
+    pub(in crate::logic) const fn range_mut(&mut self) -> Option<&mut FollowingRange> {
+        match self {
+            Self::Rule(ValidationRecord { range, .. })
+            | Self::Format(CondFormatRecord { range, .. }) => Some(range),
+            Self::Merge(_) => None,
+        }
+    }
+
+    /// The range whose values a list rule admits.
+    pub(in crate::logic) const fn source_mut(&mut self) -> Option<&mut FollowingRange> {
+        match self {
+            Self::Rule(ValidationRecord {
+                rule: StoredRule::ListRange { source },
+                ..
+            }) => Some(source),
+            Self::Merge(_) | Self::Rule(_) | Self::Format(_) => None,
         }
     }
 
     /// The formulas and the literals it reads.
     pub(in crate::logic) fn operands(&mut self) -> Vec<&mut String> {
         match self {
-            Self::Rule(ValidationRecord {
-                rule: StoredRule::ListRange { source },
-                ..
-            }) => vec![source],
             Self::Format(record) => operands(&mut record.rule),
             Self::Merge(_) | Self::Rule(_) => Vec::new(),
         }
@@ -86,7 +94,8 @@ impl TrameState {
     ///
     /// The paste splits the merges it covers. A rule that lands replaces the
     /// rules the paste covers. A wider one at the target stays: it still
-    /// rules the cells around.
+    /// rules the cells around, and of the two the first in key order rules the
+    /// cells of both.
     pub(super) fn move_marks(
         &self,
         by: &Relocation<'_>,
@@ -94,7 +103,7 @@ impl TrameState {
         writes: &mut Writes,
     ) {
         let landing_key = |at: CellPos| {
-            let key = by.to_index.key_at(by.landing(at)?)?;
+            let key = by.to_index.key_at(at)?;
             Some(key.as_str().to_owned())
         };
         // The rules the paste covers, which go once a rule lands.
@@ -122,18 +131,20 @@ impl TrameState {
                     let to = block
                         .filter(|_| sheet == by.from_sheet && within(by.from))
                         .and_then(|block| {
-                            landing_key(block.top_left).zip(landing_key(block.bottom_right))
+                            let first = by.landing(block.top_left)?;
+                            Some(CellRect::spanning(first, by.landing(block.bottom_right)?))
                         });
                     let reader = Reader {
                         before: Some(sheet),
                         after: match (&mark, &to) {
                             (Mark::Format(_), Some(_)) => Some(by.to_sheet),
                             (Mark::Format(_), None) => Some(sheet),
-                            // The range of a list always names its sheet.
                             _ => None,
                         },
                         serves: match &mark {
-                            Mark::Format(record) => extent(record.rows, record.cols),
+                            Mark::Format(_) => block.map_or(MergeSpan::CELL, |block| {
+                                MergeSpan::new(block.row_count(), block.col_count())
+                            }),
                             _ => MergeSpan::CELL,
                         },
                     };
@@ -144,7 +155,13 @@ impl TrameState {
                             follows = true;
                         }
                     }
-                    let Some((first, last)) = to else {
+                    if let Some(source) = mark.source_mut()
+                        && let Some(after) = self.relocated_range(source, by, lines)
+                    {
+                        *source = after;
+                        follows = true;
+                    }
+                    let Some(to) = to else {
                         if follows && let Some(value) = mark.stored() {
                             writes.add(Step::Put, &map, key, value);
                         }
@@ -165,18 +182,21 @@ impl TrameState {
                     };
                     let landed = match &mut mark {
                         Mark::Merge(end) => {
+                            let corners =
+                                landing_key(to.top_left).zip(landing_key(to.bottom_right));
+                            let Some((first, last)) = corners else {
+                                continue;
+                            };
                             *end = last;
                             first
                         }
-                        Mark::Rule(_) => {
-                            rule_lands = true;
-                            first
-                        }
-                        Mark::Format(record) => {
-                            record.top_left = first;
+                        Mark::Rule(ValidationRecord { range, .. })
+                        | Mark::Format(CondFormatRecord { range, .. }) => {
+                            *range = FollowingRange::over(to, by.to_index);
                             key.clone()
                         }
                     };
+                    rule_lands |= root == SheetRoot::Validations;
                     if let Some(value) = mark.stored() {
                         writes.add(Step::Clear, &map, key, LoroValue::Null);
                         let map = self.sheet_map(root, by.to_sheet);
@@ -204,23 +224,31 @@ impl TrameState {
         if names.is_empty() {
             return;
         }
-        // Every target names its sheet, so it reads none of its own.
+        for (name, target) in names.iter() {
+            let LoroValue::String(target) = target else {
+                continue;
+            };
+            if let Some(after) = self.relocated_range(&FollowingRange::read(target), by, lines) {
+                writes.add(Step::Put, &map, name, after.into());
+            }
+        }
+    }
+
+    /// `range`, which names its sheet, after the move `by`. `None` when the
+    /// move leaves it as it is.
+    fn relocated_range(
+        &self,
+        range: &FollowingRange,
+        by: &Relocation<'_>,
+        lines: &SheetLines<'_>,
+    ) -> Option<FollowingRange> {
         let reader = Reader {
             before: None,
             after: None,
             serves: MergeSpan::CELL,
         };
-        for (name, target) in names.iter() {
-            let LoroValue::String(target) = target else {
-                continue;
-            };
-            let after = parse_formula(target)
-                .ok()
-                .and_then(|target| self.relocated_expr(target, by, reader, lines));
-            if let Some(after) = after {
-                writes.add(Step::Put, &map, name, render::render(&after).into());
-            }
-        }
+        self.relocated_expr(range.reference()?, by, reader, lines)
+            .map(|after| FollowingRange::of(&after))
     }
 }
 

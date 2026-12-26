@@ -335,8 +335,9 @@ fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
             doc
         }
         // Version 17: a workbook of two rows and one column under a name, whose
-        // target held positions. The step to 18 writes the lines there
-        // (`TRAME-404`).
+        // target held positions, and under two rules, which held a first cell
+        // and an extent. The step to 18 writes the lines there (`TRAME-404`,
+        // `TRAME-409`).
         17 => {
             let doc = LoroDoc::new();
             doc.set_peer_id(1).expect("a fixed peer");
@@ -362,6 +363,21 @@ fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
             doc.get_map(crate::logic::document::schema::Root::NamedRanges.as_str())
                 .insert("TOTAL", "A1:A2")
                 .expect("a name");
+            let first = "0000000000000001_00000000:0000000000000001_00000002";
+            // The records of version 17, byte by byte: two rows, one column, a
+            // list of "v" that rejects, and no message.
+            let rule: &[u8] = &[2, 1, 0, 1, 1, b'v', 0, 0];
+            doc.get_map(SheetContainer::of(SheetRoot::Validations, &sheet).as_str())
+                .insert(first, loro::LoroValue::Binary(rule.to_vec().into()))
+                .expect("a validation");
+            // The first cell, two rows, one column, priority 0, the blank cells,
+            // and a style that is bold alone.
+            let mut format = vec![51];
+            format.extend(first.as_bytes());
+            format.extend([2, 1, 0, 7, 0, 0, 1]);
+            doc.get_map(SheetContainer::of(SheetRoot::CondFormats, &sheet).as_str())
+                .insert("rule", loro::LoroValue::Binary(format.into()))
+                .expect("a conditional format");
             doc.commit();
             doc
         }

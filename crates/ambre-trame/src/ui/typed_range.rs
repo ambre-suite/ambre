@@ -39,9 +39,12 @@ pub fn typed_range(text: &str) -> Option<CellRect> {
     Some(CellRect::spanning(first, last))
 }
 
+/// The column and the row of a corner, each absent for a whole line.
+type Corner = (Option<Pos<Col>>, Option<Pos<Row>>);
+
 /// The column and the row a corner names, each absent when the text gives
 /// none. `None` when a part names no line of the sheet.
-fn corner(text: &str) -> Option<(Option<Pos<Col>>, Option<Pos<Row>>)> {
+fn corner(text: &str) -> Option<Corner> {
     let split = text
         .find(|c: char| !c.is_ascii_uppercase())
         .unwrap_or(text.len());

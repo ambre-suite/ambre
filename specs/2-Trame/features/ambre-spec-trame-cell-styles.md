@@ -62,6 +62,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-FEAT-017` | `POST` | Conditional formatting MUST apply every matching rule in ascending priority order, a higher rule winning a conflicting format, until a rule marked to stop matches. | this spec section 3; `research/ambre-trame-open-choices-study.md` section 2 | not built | unbuilt -- lands with the `Trame takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 | `TRAME-FEAT-018` | `POST` | A conditional format MUST produce a display-time override of the cell's style. | this spec section 3 | `ambre_trame::logic::tests::group18::a_matching_rule_overrides_the_drawn_style_and_stores_none`; `::each_rule_kind_matches_what_it_names`; `::the_first_rule_in_priority_draws_the_cell` -- the fill and the weight a viewport read draws, per kind, and through an update, a removal and an undo | none | verified |
 | `TRAME-FEAT-019` | `POST` | A `Formula` conditional rule MUST resolve its relative references from the cell being evaluated, not from the rule's anchor. | this spec section 3 | `ambre_trame::logic::tests::group18::a_formula_rule_reads_from_the_cell_tested` -- three rows, then again after a row inserted above them | none | verified |
+| `TRAME-408` | `POST` | A delete of the first line of a conditional format MUST leave its formula reading, from each cell left, the cells it read from there. | this spec section 3; `TRAME-407`; `TRAME-FEAT-019` | `ambre_trame::logic::following::tests::a_format_formula_survives_the_delete_of_its_first_row` -- a relative reference beside an anchored range, which loses one end, then the other; `::a_rule_keeps_its_rectangle_through_a_sort` -- the formula reads the same positions | none | verified |
 | `TRAME-357` | `POST` | A value write MUST repaint every cell a rule that reads another cell colours. | this spec section 3; `TRAME-FEAT-019` | `ambre_trame::logic::tests::group18::a_formula_rule_reads_from_the_cell_tested` -- the write to column A repaints the cell of column B its rule colours | none | verified |
 | `TRAME-358` | `FAIL` | Given a scale, a bar or a ranking, adding a conditional format MUST be refused with `RuleNotSupported`. | this spec section 3; section 6 | `ambre_trame::logic::tests::group18::a_rule_reaches_a_peer_and_a_gradient_is_refused` -- no delta, and the refusal named | none | verified |
 | `TRAME-FEAT-028` | `FRAME` | A conditional format MUST NOT change the cell's stored style. | this spec section 3; section 5 | `ambre_trame::logic::tests::group18::a_matching_rule_overrides_the_drawn_style_and_stores_none` -- the cell draws the rule's fill while the sheet holds no style register | none | verified |
@@ -86,7 +87,7 @@ status values are normative in `ambre-spec-template.md`.
   `ambre-spec-budgets.md section 6`.
 * **Boundary.** none of its own: a style is a document write, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 39 `verified`, 1 `unimplemented`. What holds is the single-register model: where
+* **Verification.** 40 `verified`, 1 `unimplemented`. What holds is the single-register model: where
   a style lives, how it undoes, how it broadcasts, how it reloads and what the toolbar reads. The
   gesture around it is held too. Each preset reaches its own edges over a 3x3 range, a covered cell
   takes no style, and a run keeps every value and the selection. A top-N percentage is held to its
@@ -191,9 +192,10 @@ A colour, a font, a size and a decimal count each carry three intents: `None` le
 
 **Conditional formatting.** Its container is `cond_formats_{sheet}`, declared in
 `ambre-spec-trame-schema.md section 3`: a map of registers keyed by each rule's minted id. A register
-holds the key of the rule's top-left cell, its extent, its priority, its kind and the style it applies.
+holds the range of the rule, its priority, its kind and the style it applies.
 A rule therefore converges as one LWW unit. A formula operand is stored in the form a cell keeps, written
-for the top-left cell, so its references follow their lines.
+for the top-left cell, so its references follow their lines. A delete that takes that cell moves the
+formula to the next cell left, as a fill would (`TRAME-408`).
 
 ```rust
 pub enum CondFormatKind {

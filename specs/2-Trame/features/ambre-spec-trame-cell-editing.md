@@ -30,7 +30,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-FEAT-024` | `INV` | Protection MUST identify its author by `Id<User>`, never by `pub_key`. | this spec section 3 | type-level -- `ProtectionRecord` holds an `Id<User>` for its author and for each user allowed, and no key | none | verified |
 | `TRAME-FEAT-103` | `INV` | A protected range MUST follow its lines through an insert, a delete and a move of a line, and keep its rectangle through a sort. One with no line left goes. | this spec section 3; `TRAME-227` | `ambre_trame::logic::protections::tests::a_range_follows_its_lines` -- each edit, to a peer, then undone; `::a_range_over_whole_columns_stays_whole` | none | verified |
 | `TRAME-FEAT-107` | `CONC` | Two protections made at once MUST both stay, and a line inserted meanwhile MUST move their ranges on every peer. | this spec section 3 | `ambre_trame::logic::protections::tests::a_protection_and_a_peer_edit_at_once_converge` | none | verified |
-| `TRAME-FEAT-085` | `INV` | A `ListRange` validation MUST name its range by the lines and the sheet id it covers, so an insert, a delete and a rename keep it on the same cells. | this spec section 3 | `ambre_trame::logic::tests::group19::a_list_range_follows_its_lines_and_its_sheet` -- a row inserted inside the range, then the source sheet renamed | none | verified |
+| `TRAME-FEAT-085` | `INV` | A `ListRange` validation MUST name its range by the lines and the sheet id it covers, so an insert, a delete and a rename keep it on the same cells. | this spec section 3 | `ambre_trame::logic::tests::group19::a_list_range_follows_its_lines_and_its_sheet` -- a row inserted inside the range, then the source sheet renamed; `ambre_trame::logic::following::tests::a_list_source_shrinks_with_its_rows` -- the first row, then the last one deleted | none | verified |
 | `TRAME-UI-010` | `OBS` | An optimistic commit MUST NOT display the formula source as its own result. | this spec section 3 | `ambre_trame::ui::grid::tests::group2::optimistic_commit_does_not_echo_formula_as_result` | none | verified |
 | `TRAME-UI-091` | `OBS` | The name box MUST name the selected range, and the formula bar MUST show the content of its anchor, the cell the edit will reach. | this spec section 4; `audits/mockup-comparison-2026-12-02.md section 9` | `ambre_trame::ui::view::view_tests::the_name_box_names_the_range_and_the_bar_shows_the_anchor` -- one cell, then a range swept with `Shift` and the arrows; `ambre_belt::trame_grid::tests::the_arrows_and_tab_move_the_active_cell` -- in the browser, the name box follows each move | none | verified |
 | `TRAME-UI-200` | `OBS` | The formula bar MUST take 32 CSS pixels, its border included. | this spec section 4, the look of the bar | `ambre_trame::tests::chrome_ui::the_formula_bar_takes_the_row_of_the_mockup` -- wasm tier under the shell and token sheets, the box of the row | none | verified |
@@ -331,11 +331,12 @@ A text typed on the grid replaces the cell, so its session carries no `seen`.
 | Container | Keyed by | Holds |
 |---|---|---|
 | `protections_{sheet}` | a minted id | the range, its author, the users it also allows, and the reason |
-| `validations_{sheet}` | the cell key of the top-left cell | the extent from it, the predicate, what a failure does, and the message to show |
+| `validations_{sheet}` | a minted id | the range, the predicate, what a failure does, and the message to show |
 
-A rule over a whole column materializes its top-left cell alone, never the column. A new rule
-deletes every rule it overlaps, in one commit, so two rules never cover a cell from one author. Of
-two that peers wrote at once, the first in key order rules the cell, on every peer.
+A rule follows its cells, as a protection does (`TRAME-407`). A rule over a whole column
+materializes its top-left cell alone, never the column. A new rule deletes every rule it overlaps,
+in one commit, so two rules never cover a cell from one author. Of two that peers wrote at once, the
+first in key order rules the cell, on every peer.
 
 ```rust
 pub enum ValidationKind {
@@ -363,14 +364,12 @@ The store keeps `List`, `ListRange`, `NumberRange`, `NumberInteger`, `DateRange`
 refused as not supported.
 
 A `DateRange` reads the value as a date serial, which is how a typed date is stored. A missing
-bound leaves that end open (`TRAME-FEAT-083`). A `ListRange` stores its range as the canonical text
-of a reference. That text names the sheet id and the lines of both corners, as a formula does
-(`TRAME-FEAT-085`).
+bound leaves that end open (`TRAME-FEAT-083`). A `ListRange` stores its range as a reference that
+names the sheet id and the lines of both corners, as a formula does (`TRAME-FEAT-085`).
 
 A `ListRange` admits a value that a cell of the range shows, as the engine computes it
 (`TRAME-FEAT-084`). The range holds at most `LIST_RANGE_MAX_CELLS` cells, so a test costs a bounded
-read. A deleted corner line leaves a reference that reads `#REF!`, and the rule then reads as no
-rule.
+read. Once every line of the range is deleted, the rule reads as no rule.
 
 **Steps, when a local write reaches the Logic thread:**
 
@@ -599,5 +598,3 @@ mockup (`TRAME-UI-203`). The owner ruled the four on 2026-12-10.
 * **A structural delete passes no validation.** A cell write, an edit commit, a paste, a fill and a
   replace-all take the gate. A delete of a row moves values under a rule, and no rule states whether
   it must.
-* **A validation does not widen.** It stores the cell of its top left and an extent. A row inserted
-  inside it leaves the last row out, and a delete of its first row drops it.

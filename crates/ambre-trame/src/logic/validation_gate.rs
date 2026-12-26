@@ -6,12 +6,12 @@
 // reads the values its range shows, once per batch and only when a value
 // meets it.
 
+use super::following::FollowingRange;
 use super::protections::Protected;
 use super::validations::{Validation, Verdict, hold_notice};
 use super::*;
 use crate::logic::formula::ACTIVE_SHEET;
 use crate::logic::formula::functions::{range_cells, values_equal_ci};
-use crate::logic::formula::text::CellText;
 use crate::logic::formula::types::{RangeDep, SheetQualifier};
 use crate::message::{ValidationKind, ValidationOnInvalid, literal_of};
 use std::cell::OnceCell;
@@ -189,45 +189,23 @@ impl TrameState {
             .collect()
     }
 
-    /// The canonical text a `ListRange` rule stores: the reference with its
-    /// sheet id and the lines of both corners (`TRAME-FEAT-085`). `None` for
-    /// a sheet no tab carries or a range past `LIST_RANGE_MAX_CELLS`
+    /// The source a `ListRange` rule stores (`TRAME-FEAT-085`). `None` for a
+    /// sheet no tab carries or a range past `LIST_RANGE_MAX_CELLS`
     /// (`TRAME-FEAT-086`).
-    pub(super) fn list_source(&self, sheet: &Id<Sheet>, range: CellRect) -> Option<String> {
+    pub(super) fn list_source(&self, sheet: &Id<Sheet>, range: CellRect) -> Option<FollowingRange> {
         let cells = u64::from(range.row_count().get()) * u64::from(range.col_count().get());
-        if !self.engine_sheet_by_id.contains_key(sheet) || cells > LIST_RANGE_MAX_CELLS {
+        if cells > LIST_RANGE_MAX_CELLS {
             return None;
         }
-        let source =
-            CellText::<SourceForm>::new(format!("={}", render::render(&list_expr(sheet, range))));
-        let active = self.active_sheet.clone();
-        let stored = self
-            .canonicalize_input(&source, &active, &self.sheet_lines())
-            .ok()?;
-        Some(stored.into_string())
+        let lines = self.sheet_lines();
+        Some(FollowingRange::on(sheet, range, lines.of(sheet, None)?))
     }
 
-    /// Where the stored reference `source` of a `ListRange` rule stands
-    /// today: its sheet and its range. `None` once a corner line is gone.
-    pub(super) fn list_place(&self, source: &str) -> Option<(Id<Sheet>, CellRect)> {
-        let stored = CellText::<StoredForm>::new(source.to_owned());
-        let active = self.active_sheet.clone();
-        let positional = self.formula_source(&stored, &active, &self.sheet_lines());
-        let body = positional.formula_body()?;
-        let Ok(Expr::SheetRef {
-            sheet: SheetQualifier::Id(sheet),
-            inner,
-        }) = parse_formula(body)
-        else {
-            return None;
-        };
-        let Expr::Range(dep) = *inner else {
-            return None;
-        };
-        let range = CellRect::spanning(
-            CellPos::new(dep.row_start, dep.col_start),
-            CellPos::new(dep.row_end, dep.col_end),
-        );
+    /// Where the source of a `ListRange` rule stands today: its sheet and its
+    /// range. `None` once a corner line is gone.
+    pub(super) fn list_place(&self, source: &FollowingRange) -> Option<(Id<Sheet>, CellRect)> {
+        let sheet = source.sheet()?;
+        let range = source.place(self.sheet_lines().of(&sheet, None)?)?;
         Some((sheet, range))
     }
 }

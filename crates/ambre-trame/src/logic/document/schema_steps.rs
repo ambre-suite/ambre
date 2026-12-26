@@ -7,24 +7,35 @@
 
 use ambre_core::crdt::CrdtName as _;
 use ambre_core::id::{Id, Sheet};
+use ambre_core::index::Len;
 use loro::{LoroDoc, LoroValue};
 
+use super::SheetIndex;
 use super::axis::Axes;
 use super::tabs::tab_order;
+use crate::logic::cond_formats::{CondFormatRecord, StoredCondRule};
+use crate::logic::following::FollowingRange;
 use crate::logic::formula::parser::parse_formula;
 use crate::logic::formula::types::{Expr, SheetQualifier};
 use crate::logic::formula::{identity, render};
+use crate::logic::validations::{StoredOnInvalid, StoredRule, ValidationRecord};
+use crate::message::CondStyle;
+use crate::{Col, MergeSpan, Row};
 
 use super::schema::{DefaultsKey, Root, SheetContainer, SheetRoot, stamp};
 
-/// Version 17 to 18: a defined name keeps the lines of its cells, each sheet
-/// may hold protected ranges in `protections_{sheet}`, and a rule may colour
-/// the lowest percent (`ambre-spec-trame-schema.md section 7`).
+/// Version 17 to 18: a defined name, a validation and a conditional format
+/// keep the lines of their cells, each sheet may hold protected ranges in
+/// `protections_{sheet}`, and a rule may colour the lowest percent
+/// (`ambre-spec-trame-schema.md section 7`).
 ///
 /// A version-17 name holds positions. The step writes the line now at each
 /// one, so the name reads the cells it read and follows them from there
 /// (`TRAME-404`). A name with no sheet takes the first tab, where version 17
 /// read it. A text that names no cells keeps its bytes.
+///
+/// A version-17 rule holds its first cell and an extent. The step writes the
+/// range those cover now ([`rules_v18`]).
 ///
 /// No version-17 workbook holds a protection or such a rule. A peer of version
 /// 17 would write into a protected range without a word, and read each name as
@@ -35,9 +46,12 @@ pub(super) fn protected_ranges_v18(doc: &LoroDoc) -> Result<(), String> {
     let LoroValue::Map(held) = names.get_value() else {
         return Err("the names root is no map".to_owned());
     };
+    let tabs = tab_order(doc);
+    let layouts: Vec<_> = tabs.iter().map(|id| Axes::of(doc, id).index()).collect();
+    for (sheet, index) in tabs.iter().zip(&layouts) {
+        rules_v18(doc, sheet, index)?;
+    }
     if !held.is_empty() {
-        let tabs = tab_order(doc);
-        let layouts: Vec<_> = tabs.iter().map(|id| Axes::of(doc, id).index()).collect();
         let index_of = |q: Option<&SheetQualifier>| {
             let Some(SheetQualifier::Id(id)) = q else {
                 return None;
@@ -74,6 +88,83 @@ pub(super) fn protected_ranges_v18(doc: &LoroDoc) -> Result<(), String> {
     doc.commit();
     Ok(())
 }
+
+/// The rules of `sheet` in the layout of version 18.
+///
+/// A rule of version 17 counts its lines from its first cell, so it covers now
+/// what the step writes (`TRAME-409`). One whose first cell went covers
+/// nothing: version 17 shows it nowhere, and no line says where it stood. The
+/// step drops it. Bytes no build of version 17 writes stay as they are. The
+/// source of a list drops its `=`, the form every range takes.
+fn rules_v18(doc: &LoroDoc, sheet: &Id<Sheet>, index: &SheetIndex) -> Result<(), String> {
+    let range = |first: &str, rows: Len<Row>, cols: Len<Col>| {
+        let (first, _) = index.place(first)?;
+        let span = MergeSpan::new(rows.max(Len::ONE), cols.max(Len::ONE));
+        Some(FollowingRange::over(span.block_at(first), index))
+    };
+    for root in [SheetRoot::Validations, SheetRoot::CondFormats] {
+        let map = doc.get_map(SheetContainer::of(root, sheet).as_str());
+        let LoroValue::Map(held) = map.get_value() else {
+            continue;
+        };
+        // Every peer writes the same operations in the same order.
+        let mut held: Vec<_> = held.iter().collect();
+        held.sort_unstable_by_key(|(key, _)| *key);
+        for (key, value) in held {
+            let LoroValue::Binary(bytes) = value else {
+                continue;
+            };
+            let after = if root == SheetRoot::Validations {
+                let Ok((rows, cols, mut rule, on_invalid, message)) =
+                    postcard::from_bytes::<ValidationV17>(bytes)
+                else {
+                    continue;
+                };
+                if let StoredRule::ListRange { source } = &mut rule {
+                    *source = FollowingRange::read(source.as_str().trim_start_matches('='));
+                }
+                range(key, rows, cols).and_then(|range| {
+                    let record = ValidationRecord {
+                        range,
+                        rule,
+                        on_invalid,
+                        message,
+                    };
+                    postcard::to_allocvec(&record).ok()
+                })
+            } else {
+                let Ok((first, rows, cols, priority, rule, style)) =
+                    postcard::from_bytes::<CondFormatV17>(bytes)
+                else {
+                    continue;
+                };
+                range(&first, rows, cols).and_then(|range| {
+                    let record = CondFormatRecord {
+                        range,
+                        priority,
+                        rule,
+                        style,
+                    };
+                    postcard::to_allocvec(&record).ok()
+                })
+            };
+            match after {
+                Some(bytes) => map.insert(key, LoroValue::Binary(bytes.into())),
+                None => map.delete(key),
+            }
+            .map_err(|e| e.to_string())?;
+        }
+    }
+    Ok(())
+}
+
+/// The register of a validation of version 17: the rows and the columns it
+/// spans from the cell of its key, then what version 18 holds.
+type ValidationV17 = (Len<Row>, Len<Col>, StoredRule, StoredOnInvalid, String);
+
+/// The register of a conditional format of version 17: the key of its first
+/// cell and what it spans from there, then what version 18 holds.
+type CondFormatV17 = (String, Len<Row>, Len<Col>, i64, StoredCondRule, CondStyle);
 
 /// Version 16 to 17: a stored formula may anchor an axis of a reference with
 /// `$` (`ambre-spec-trame-schema.md section 7`).

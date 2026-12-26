@@ -6,6 +6,7 @@
 
 use super::sheets::is_formula;
 use super::*;
+use crate::logic::following::FollowingRange;
 use crate::logic::formula::ACTIVE_SHEET;
 use crate::logic::formula::identity;
 use crate::logic::formula::text::CellText;
@@ -18,7 +19,7 @@ use ambre_core::index::Pos;
 /// the id of a live sheet (`TRAME-062`). Only
 /// [`TrameState::name_target`] builds one, from the text a `DefineName`
 /// carries.
-pub(super) struct StoredNameTarget(Expr);
+pub(super) struct StoredNameTarget(FollowingRange);
 
 impl TrameState {
     /// Reset the positional formula engine and re-feed it from the active
@@ -187,7 +188,7 @@ impl TrameState {
             };
             // Every definition is qualified: one that is not would read another
             // sheet for each reader, so it reads as no definition (`TRAME-062`).
-            let target = parse_formula(reference).ok().and_then(|ast| {
+            let target = FollowingRange::read(reference).reference().and_then(|ast| {
                 if matches!(ast, Expr::CellRef(_) | Expr::Range(_)) {
                     return None;
                 }
@@ -259,11 +260,10 @@ impl TrameState {
         name: &Validated<DefinedName>,
         target: &StoredNameTarget,
     ) -> TrameOutcome {
-        let stored = &target.0;
         let _ = self
             .doc
             .get_map(Root::NamedRanges.as_str())
-            .insert(name.as_str(), render::render(stored).as_str());
+            .insert(name.as_str(), target.0.as_str());
         self.doc.commit();
         self.reseed_engine();
         let update = self.flush_delta();
@@ -317,9 +317,8 @@ impl TrameState {
             .ok()
             .and_then(expr_to_name_target)?;
         let lines = self.sheet_lines();
-        Some(StoredNameTarget(identity::bind(qualified, &|q| {
-            lines.of(&self.active_sheet, q)
-        })))
+        let bound = identity::bind(qualified, &|q| lines.of(&self.active_sheet, q));
+        Some(StoredNameTarget(FollowingRange::of(&bound)))
     }
 
     /// Remove a named range and reseed. A no-op if the name is undefined.

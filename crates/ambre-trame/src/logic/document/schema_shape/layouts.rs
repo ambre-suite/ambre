@@ -4,6 +4,7 @@ use super::shape::ANY;
 use crate::logic::cond_formats::{CondFormatRecord, StoredCondRule};
 use crate::logic::document::Uid;
 use crate::logic::document::schema::{FilterRecord, FilterViewRecord};
+use crate::logic::following::FollowingRange;
 use crate::logic::protections::ProtectionRecord;
 use crate::logic::styles::StyleRecord;
 use crate::logic::validations::{StoredEnds, StoredOnInvalid, StoredRule, ValidationRecord};
@@ -69,8 +70,7 @@ pub(super) fn postcard_layouts() -> Vec<(String, String)> {
         kind: FilterKind::Values(vec!["v".to_owned()]),
     };
     let rule = |rule| ValidationRecord {
-        rows: ambre_core::index::Len::new(2),
-        cols: ambre_core::index::Len::new(3),
+        range: FollowingRange::read("A1:C2"),
         rule,
         on_invalid: StoredOnInvalid::Warn,
         message: "m".to_owned(),
@@ -112,7 +112,7 @@ pub(super) fn postcard_layouts() -> Vec<(String, String)> {
         (
             "list_range",
             rule(StoredRule::ListRange {
-                source: "=#s0!A1:A2".to_owned(),
+                source: FollowingRange::read("#s0!A1:A2"),
             }),
         ),
     ];
@@ -133,9 +133,7 @@ pub(super) fn postcard_layouts() -> Vec<(String, String)> {
         ),
     ];
     let cond = |rule| CondFormatRecord {
-        top_left: "k".to_owned(),
-        rows: ambre_core::index::Len::new(2),
-        cols: ambre_core::index::Len::new(3),
+        range: FollowingRange::read("A1:C2"),
         priority: -4,
         rule,
         style: crate::message::CondStyle {
@@ -196,7 +194,7 @@ pub(super) fn postcard_layouts() -> Vec<(String, String)> {
     layouts.push((
         format!("protections_{ANY}/{ANY}"),
         hex_of(&ProtectionRecord {
-            range: "r".to_owned(),
+            range: FollowingRange::read("r"),
             author: user(1),
             allowed: vec![user(2)],
             description: "d".to_owned(),

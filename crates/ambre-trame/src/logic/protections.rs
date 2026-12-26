@@ -8,14 +8,13 @@
 use super::cells::ids_exhausted;
 use super::*;
 use crate::logic::document::CellKey;
-use crate::logic::formula::identity::{self, AxisEdit, LineEdit, Placement};
-use crate::logic::formula::types::{Anchor, AxisSpan, RangeDep, SpanLines};
+use crate::logic::following::{Carried, FollowingRange};
+use crate::logic::formula::identity::AxisEdit;
 use crate::message::{
     DocumentMember, ProtectionEntry, ProtectionHold, ProtectionTerms, ProtectionWrite, TrameRefusal,
 };
 use ambre_core::Role;
 use ambre_core::id::{Protection, User};
-use ambre_core::index::{Len, Pos};
 use serde::{Deserialize, Serialize};
 
 /// The most entries a sheet's protection map is read for. A peer writes them,
@@ -24,11 +23,10 @@ const PROTECTION_MAX_ENTRIES: usize = 4_096;
 
 /// What the register of one protection holds, postcard-encoded whole. The map
 /// key is its minted id, so two peers who protect one range at once keep both.
-/// The range is a reference in the stored form of a formula, each corner named
-/// by its lines, so it follows its cells (`TRAME-FEAT-103`).
+/// The range follows its cells (`TRAME-FEAT-103`).
 #[derive(Serialize, Deserialize)]
 pub(in crate::logic) struct ProtectionRecord {
-    pub(in crate::logic) range: String,
+    pub(in crate::logic) range: FollowingRange,
     pub(in crate::logic) author: Id<User>,
     pub(in crate::logic) allowed: Vec<Id<User>>,
     pub(in crate::logic) description: String,
@@ -107,7 +105,7 @@ impl TrameState {
             .filter_map(|(id, record)| {
                 Some(Protected {
                     id,
-                    rect: placed(&record.range, index)?,
+                    rect: record.range.place(index)?,
                     author: record.author,
                     terms: ProtectionTerms {
                         allowed: record.allowed,
@@ -222,7 +220,7 @@ impl TrameState {
         terms: ProtectionTerms,
     ) -> ProtectionRecord {
         ProtectionRecord {
-            range: stored(range, &self.index),
+            range: FollowingRange::over(range, &self.index),
             author,
             allowed: terms.allowed,
             description: terms.description,
@@ -256,25 +254,13 @@ impl TrameState {
     /// uncommitted: it joins the step of the edit (`TRAME-FEAT-103`).
     pub(super) fn reanchor_protections(&self, edit: AxisEdit, new: &SheetIndex) {
         for (id, mut record) in self.protection_records(&self.active_sheet) {
-            let after = match edit {
-                AxisEdit::Rows(LineEdit::Move) => {
-                    line_moved::<Row>(&record.range, &self.index, new)
-                }
-                AxisEdit::Cols(LineEdit::Move) => {
-                    line_moved::<Col>(&record.range, &self.index, new)
-                }
-                AxisEdit::Rows(LineEdit::Sort) | AxisEdit::Cols(LineEdit::Sort) => {
-                    sorted(&record.range, &self.index, new)
-                }
-                _ => carried(&record.range, &self.index, new, edit),
-            };
-            match after {
+            match record.range.followed(&self.index, new, edit) {
                 Carried::Same => {}
                 Carried::To(range) => {
                     record.range = range;
                     self.put_protection(&id, &record);
                 }
-                Carried::Gone => {
+                Carried::Gone(_) => {
                     let map = self.sheet_map(SheetRoot::Protections, &self.active_sheet);
                     let _ = map.delete(id.as_str());
                 }
@@ -318,117 +304,6 @@ impl TrameState {
                 description: broken.terms.description.clone(),
             })
         })
-    }
-}
-
-/// What an edit makes of a stored range.
-enum Carried {
-    Same,
-    To(String),
-    /// Every line of the range went.
-    Gone,
-}
-
-/// The stored reference to `rect`, each corner named by the line now at it. A
-/// rectangle over whole lines names them whole, so no edit cuts its far end.
-pub(in crate::logic) fn stored(rect: CellRect, index: &SheetIndex) -> String {
-    let (a, b) = (rect.top_left, rect.bottom_right);
-    let node = if a.row == Pos::ZERO && b.row >= crate::LAST_ROW {
-        Expr::AxisSpan(AxisSpan::cols(
-            (a.col, Anchor::Relative),
-            (b.col, Anchor::Relative),
-        ))
-    } else if a.col == Pos::ZERO && b.col >= crate::LAST_COL {
-        Expr::AxisSpan(AxisSpan::rows(
-            (a.row, Anchor::Relative),
-            (b.row, Anchor::Relative),
-        ))
-    } else {
-        Expr::Range(RangeDep::new(a.row, b.row, a.col, b.col))
-    };
-    render::render(&identity::bind(node, &|_| Some(index)))
-}
-
-/// Where the stored `range` stands in `index`. `None` for a text no build
-/// writes, and for a corner whose line is gone.
-fn placed(range: &str, index: &SheetIndex) -> Option<CellRect> {
-    match identity::unbind(parse_formula(range).ok()?, &|_| Some(index)) {
-        Expr::Range(dep) => Some(CellRect::spanning(
-            CellPos::new(dep.row_start, dep.col_start),
-            CellPos::new(
-                dep.row_end.min(crate::LAST_ROW),
-                dep.col_end.min(crate::LAST_COL),
-            ),
-        )),
-        Expr::AxisSpan(span) => Some(match span.lines {
-            SpanLines::Cols { first, last } => CellRect::spanning(
-                CellPos::new(Pos::ZERO, first),
-                CellPos::new(crate::LAST_ROW, last),
-            ),
-            SpanLines::Rows { first, last } => CellRect::spanning(
-                CellPos::new(first, Pos::ZERO),
-                CellPos::new(last, crate::LAST_COL),
-            ),
-        }),
-        _ => None,
-    }
-}
-
-/// `range` after an insert or a delete, as a formula that reads it follows it.
-fn carried(range: &str, old: &SheetIndex, new: &SheetIndex, edit: AxisEdit) -> Carried {
-    let Ok(ast) = parse_formula(range) else {
-        return Carried::Same;
-    };
-    match identity::reanchor(ast, &|_| true, old, new, edit, Placement::Placed) {
-        None => Carried::Same,
-        Some(Expr::Literal(_)) => Carried::Gone,
-        Some(after) => Carried::To(render::render(&after)),
-    }
-}
-
-/// `range` after a sort: it keeps its rectangle, as a range of a formula does
-/// (`TRAME-227`), and names the lines that now stand there.
-fn sorted(range: &str, old: &SheetIndex, new: &SheetIndex) -> Carried {
-    placed(range, old).map_or(Carried::Same, |rect| written(range, rect, new))
-}
-
-/// `range` after the move of one line of the axis `L`.
-///
-/// It keeps its lines when they still stand together, so a line moved past
-/// them shifts it. One line moved between them joins it. A line moved out of
-/// it scatters its lines, and the range keeps its rectangle.
-fn line_moved<L: SheetLine>(range: &str, old: &SheetIndex, new: &SheetIndex) -> Carried {
-    let Some(rect) = placed(range, old) else {
-        return Carried::Same;
-    };
-    let (first, last) = L::bounds(rect);
-    // The lines past the used range stay blank and in place.
-    let Some(used) = L::len(old).last().filter(|used| *used >= first) else {
-        return Carried::Same;
-    };
-    let lines = first.through(last.min(used));
-    let stands = lines
-        .into_iter()
-        .filter_map(|at| L::pos_of_element(new, &L::element(old, at)?))
-        .fold(None, |held: Option<(Pos<L>, Pos<L>)>, at| {
-            Some(held.map_or((at, at), |(lo, hi)| (lo.min(at), hi.max(at))))
-        });
-    let kept = match stands {
-        Some((lo, hi)) if lo.through(hi).len() <= lines.len() + Len::ONE => {
-            (lo, if last > used { last } else { hi })
-        }
-        _ => (first, last),
-    };
-    written(range, L::over(rect, kept.0, kept.1), new)
-}
-
-/// `rect` as the text to store in place of `range`.
-fn written(range: &str, rect: CellRect, index: &SheetIndex) -> Carried {
-    let after = stored(rect, index);
-    if after == range {
-        Carried::Same
-    } else {
-        Carried::To(after)
     }
 }
 

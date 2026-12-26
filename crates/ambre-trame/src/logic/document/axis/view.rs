@@ -33,6 +33,13 @@ pub struct AxisView<L: Axis> {
     pub(super) registers: HashMap<HidingKey, Vec<Element>>,
 }
 
+/// The side of a deleted line on which its nearest neighbour is read.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Side {
+    After,
+    Before,
+}
+
 /// The visible element of each line, and its slot, keyed by uid.
 type Winners = HashMap<Uid, (ElementId, Pos<Slot>)>;
 
@@ -333,6 +340,27 @@ impl<L: Axis> AxisView<L> {
             return None;
         }
         self.pos(&element.uid)
+    }
+
+    /// The shown line nearest to `element` on `side` of it, itself while it
+    /// shows. A deleted line keeps its place in the list until the sweep, so a
+    /// walk of the list finds its neighbour. `None` past the last one, and once
+    /// the sweep took the element.
+    #[must_use]
+    pub fn nearest(&self, element: &Element, side: Side) -> Option<Pos<L>> {
+        if let Some(pos) = self.pos_of_element(element) {
+            return Some(pos);
+        }
+        let (gone, _) = self
+            .elements
+            .iter_enumerated()
+            .find(|(_, held)| held.id == element.id)?;
+        let mut shown = self.shown.iter_enumerated();
+        match side {
+            Side::After => shown.find(|(_, slot)| **slot > gone),
+            Side::Before => shown.take_while(|(_, slot)| **slot < gone).last(),
+        }
+        .map(|(pos, _)| pos)
     }
 
     /// The lines in grid order.

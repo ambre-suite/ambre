@@ -3,6 +3,7 @@
 use super::super::cells::text_at;
 use super::super::*;
 use crate::logic::document::{Axes, CellKey, Removed};
+use crate::logic::following::{Carried, FollowingRange};
 use crate::logic::formula::ACTIVE_SHEET;
 use crate::logic::formula::SheetQualifier;
 use crate::logic::formula::identity::{self, AxisEdit, LineEdit, Placement};
@@ -36,7 +37,7 @@ impl TrameState {
         new: SheetIndex,
     ) -> Walk {
         self.reanchor_names(edit, &new);
-        self.reanchor_protections(edit, &new);
+        self.reanchor_rules(edit, &new);
         if self.engine_needs_reseed() {
             self.reanchor_every_formula(edit, &new);
             return Walk {
@@ -240,19 +241,19 @@ impl TrameState {
             else {
                 continue;
             };
-            let Ok(ast) = parse_formula(&text) else {
-                continue;
-            };
             let edited = |q: Option<&SheetQualifier>| q.is_some_and(|q| self.names_active(q));
-            let after = identity::reanchor(ast, &edited, &self.index, new, edit, Placement::Placed);
-            if let Some(after) = after {
-                let _ = map.insert(name.as_str(), render::render(&after).as_str());
+            match FollowingRange::read(&text).carried(&edited, &self.index, new, edit) {
+                Carried::Same => {}
+                // A name with no line left stays, broken (`TRAME-403`).
+                Carried::To(after) | Carried::Gone(after) => {
+                    let _ = map.insert(name.as_str(), after.as_str());
+                }
             }
         }
     }
 
     /// Whether `q` names the active sheet.
-    fn names_active(&self, q: &SheetQualifier) -> bool {
+    pub(in crate::logic) fn names_active(&self, q: &SheetQualifier) -> bool {
         match q {
             SheetQualifier::Id(id) => *id == self.active_sheet,
             SheetQualifier::Name(name) => {
@@ -603,7 +604,7 @@ pub(in crate::logic) enum StructuralPath {
 /// on `!`, and the element separator `#` of a derived reference is no
 /// qualifier. A formula of another sheet that cites its own lines alone is
 /// then never parsed by a structural edit of this one.
-fn may_qualify(body: &str) -> bool {
+pub(in crate::logic) fn may_qualify(body: &str) -> bool {
     body.contains('!')
 }
 

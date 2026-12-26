@@ -458,11 +458,7 @@ fn sheet_reading(
         }
         SheetRoot::Comments => comment_reading(reader, stored, sheet),
         SheetRoot::Validations => {
-            let top_left = at()?;
-            let rule = reader
-                .validations_of(sheet, index)
-                .into_iter()
-                .find(|rule| rule.rect.top_left == top_left)?;
+            let rule = reader.validation_at(sheet, index, key)?;
             let admits = match &rule.kind {
                 crate::message::ValidationKind::List(values) => {
                     format!("one of {}", values.join(", "))

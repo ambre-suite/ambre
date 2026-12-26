@@ -44,7 +44,7 @@ pub(crate) use axis::{
 };
 pub use axis::{
     AxisChange, AxisView, CellRank, Element, ElementId, HidingKey, Kept, LayoutChange,
-    LineGeneration, Register, SheetIndex, Slot, SlotEdit, slot_edits,
+    LineGeneration, Register, SheetIndex, Side, Slot, SlotEdit, slot_edits,
 };
 pub use line::Line;
 pub use sheet_index::{CellKey, LineRead, Uid, parse_cell_key};

@@ -6291,7 +6291,6 @@ ambre-trame | src/logic/validations.rs | crate::logic::validations | Validation:
 ambre-trame | src/logic/validations.rs | crate::logic::validations | Validation::message_or_rule() | ret | String	free-text	user-facing message
 ambre-trame | src/logic/validations.rs | crate::logic::validations | ValidationRecord.message | field | String	free-text	user-facing message an author writes for a rule, shown on a refusal
 ambre-trame | src/logic/validations.rs | crate::logic::validations | Verdict::Reject.0 | field | String	free-text	user-facing message
-ambre-trame | src/logic/validations.rs | crate::logic::validations | read_validation(key) | param | &str	generic	the key of a Loro map entry, the cell key text the index places
 ambre-trame | src/logic/validations.rs | crate::logic::validations | within() | ret | bool	generic	predicate result
 ambre-trame | src/logic/validations.rs | crate::logic::validations | within(n) | param | f64	math	a number a cell holds, compared with the two limits of a range
 ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | between(first) | param | f64	foreign-api	an operand of an Excel validation, a number the file spells
@@ -6326,7 +6325,6 @@ ambre-xlsx | src/write.rs | crate::write | validations_xml(out) | param | &mut S
 ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | COND_FORMAT_MAX_ENTRIES | const | usize	local	the most entries of a rule map a read walks, a bound on what a peer can make it read
 ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | CondFormatKind::reads_other_cells() | ret | bool	local	whether a rule can change colour with another cell than the one it tests
 ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | CondFormatRecord.priority | field | i64	foreign-api	the i64 repr of the bus rank a rule carries, stored as the record encodes it
-ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | CondFormatRecord.top_left | field | String	foreign-api	the cell key text of the rule top-left cell, as the register stores it
 ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | CondTests<'_>::matches() | ret | bool	local	whether one rule holds for one cell
 ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | CondTests<'_>::matches(shown) | param | &str	free-text	the text a cell shows, which a text test searches
 ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | CondTests<'_>::style_at(shown) | param | &str	free-text	the text a cell shows, which a text test searches
@@ -6382,26 +6380,18 @@ ambre-trame | src/logic/validation_gate.rs | crate::logic::validation_gate | Tra
 ambre-trame | src/logic/validation_gate.rs | crate::logic::validation_gate | TrameState::admits(text) | param | &str	free-text	a cell text the user typed or a peer wrote
 ambre-trame | src/logic/validation_gate.rs | crate::logic::validation_gate | TrameState::broken_rule(text) | param | &str	free-text	a cell text the user typed or a peer wrote
 ambre-trame | src/logic/validation_gate.rs | crate::logic::validation_gate | TrameState::judge(text) | param | &str	free-text	a cell text the user typed or a peer wrote
-ambre-trame | src/logic/validation_gate.rs | crate::logic::validation_gate | TrameState::list_place(source) | param | &str	free-text	the canonical formula text of a reference
-ambre-trame | src/logic/validation_gate.rs | crate::logic::validation_gate | TrameState::list_source() | ret | Option<String>	free-text	the canonical formula text of a reference
 ambre-trame | src/logic/validation_gate.rs | crate::logic::validation_gate | TrameState::pass_gate() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/logic/validation_gate.rs | crate::logic::validation_gate | TrameState::pass_gate(text) | param | &str	free-text	a cell text the user typed or a peer wrote
 ambre-trame | src/logic/validation_gate.rs | crate::logic::validation_gate | list_admits() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/logic/validation_gate.rs | crate::logic::validation_gate | list_admits(text) | param | &str	free-text	a cell text the user typed or a peer wrote
-ambre-trame | src/logic/validations.rs | crate::logic::validations | ListPlace | alias | &'a dyn Fn(&str)->Option<(Id<Sheet>,CellRect)>	generic	a closure that places a list reference
-ambre-trame | src/logic/validations.rs | crate::logic::validations | StoredRule::ListRange.source | field | String	free-text	the canonical formula text of a reference
-ambre-trame | src/logic/validations.rs | crate::logic::validations | StoredRule::kind(place) | param | ListPlace<'_>	generic	a closure that places a list reference
 ambre-trame | src/logic/validations.rs | crate::logic::validations | iso() | ret | String	free-text	a date as text for a message
-ambre-trame | src/logic/validations.rs | crate::logic::validations | read_validation(place) | param | ListPlace<'_>	generic	a closure that places a list reference
 ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | anchored() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | anchored(reference) | param | &str	foreign-api	an Excel reference as the file spells it
 ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | anchored_reference() | ret | Option<String>	foreign-api	an Excel reference as the file spells it
 ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | anchored_reference(name) | param | &str	foreign-api	an Excel reference as the file spells it
 ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | date_range() | ret | (Option<f64>,Option<f64>)	foreign-api	Excel date serials
 ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | excel_validation(sheet_name) | param | &dyn Fn(&Id<Sheet>)->Option<String>	generic	a closure that places a list reference
-ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | kind_of(place) | param | ListPlace<'_>	generic	a closure that places a list reference
 ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | list_place(reference) | param | &str	foreign-api	an Excel reference as the file spells it
-ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | sheet_validations(place) | param | ListPlace<'_>	generic	a closure that places a list reference
 ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | split_reference() | ret | Option<(Option<String>,CellRange)>	foreign-api	an Excel reference as the file spells it
 ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | split_reference(reference) | param | &str	foreign-api	an Excel reference as the file spells it
 ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | TrameState::import_rules() | ret | usize	generic	how many rules of the running import one slice took, which the slice adds to the units it applied
@@ -6879,16 +6869,8 @@ ambre-trame | src/logic/protection_gate.rs | crate::logic::protection_gate | cro
 ambre-trame | src/logic/protection_gate.rs | crate::logic::protection_gate | meets() | ret | bool	generic	predicate: whether a command changes a cell of a range
 ambre-trame | src/logic/protection_gate.rs | crate::logic::protection_gate | moves_through() | ret | bool	generic	predicate: whether a moved line leaves a run or parts it
 ambre-trame | src/logic/protection_gate.rs | crate::logic::protection_gate | splits() | ret | bool	generic	predicate: whether a line put at a place parts a run
-ambre-trame | src/logic/protections.rs | crate::logic::protections | Carried::To.0 | field | String	foreign-api	the canonical text of the reference a protection covers, as its register stores it
 ambre-trame | src/logic/protections.rs | crate::logic::protections | PROTECTION_MAX_ENTRIES | const | usize	local	the most entries a walk of the protection map reads, a bound on what a peer can make it read
 ambre-trame | src/logic/protections.rs | crate::logic::protections | ProtectionRecord.description | field | String	free-text	the reason the author of a protection typed, stored whole in the register
-ambre-trame | src/logic/protections.rs | crate::logic::protections | ProtectionRecord.range | field | String	foreign-api	the canonical text of the reference a protection covers, as its register stores it
-ambre-trame | src/logic/protections.rs | crate::logic::protections | carried(range) | param | &str	foreign-api	the canonical text of the reference a protection covers, as its register stores it
-ambre-trame | src/logic/protections.rs | crate::logic::protections | line_moved(range) | param | &str	foreign-api	the canonical text of the reference a protection covers, as its register stores it
-ambre-trame | src/logic/protections.rs | crate::logic::protections | placed(range) | param | &str	foreign-api	the canonical text of the reference a protection covers, as its register stores it
-ambre-trame | src/logic/protections.rs | crate::logic::protections | sorted(range) | param | &str	foreign-api	the canonical text of the reference a protection covers, as its register stores it
-ambre-trame | src/logic/protections.rs | crate::logic::protections | written(range) | param | &str	foreign-api	the canonical text of the reference a protection covers, as its register stores it
-ambre-trame | src/logic/protections.rs | crate::logic::protections | stored() | ret | String	foreign-api	the canonical text of the reference a protection covers, as its register stores it
 ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | TrameState::names_active() | ret | bool	generic	predicate: whether a stored reference names the active sheet
 ambre-trame | src/logic/validation_gate.rs | crate::logic::validation_gate | Gate::has_rules() | ret | bool	generic	predicate: whether the gate judges a text by a rule
 ambre-trame | src/logic/validation_gate.rs | crate::logic::validation_gate | TrameState::opens() | ret | bool	generic	predicate: whether no protection closes a cell
@@ -6909,3 +6891,17 @@ ambre-trame | src/ui/protection_form_state.rs | crate::ui::protection_form_state
 ambre-trame | src/ui/protection_form_state.rs | crate::ui::protection_form_state | State::writers() | ret | Vec<String>	free-text	the display names a line of the panel shows
 ambre-trame | src/ui/typed_range.rs | crate::ui::typed_range | corner(text) | param | &str	free-text	the cells a user types in a field
 ambre-trame | src/ui/typed_range.rs | crate::ui::typed_range | typed_range(text) | param | &str	free-text	the cells a user types in a field
+ambre-core | src/id.rs | crate::id | <Validation as Entity>::Repr | assoc | String	newtype-inner	the value an Id of this kind holds: the text a peer mints
+ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | CondFormatV17 | alias | (String,Len<Row>,Len<Col>,i64,StoredCondRule,CondStyle)	foreign-api	the frozen layout of version 17: a cell key, an extent, a priority, a rule and a style
+ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | ValidationV17 | alias | (Len<Row>,Len<Col>,StoredRule,StoredOnInvalid,String)	foreign-api	the frozen layout of version 17: an extent, a rule, its answer and a message
+ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | rules_v18() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/following.rs | crate::logic::following | FollowingRange.0 | field | String	newtype-inner	the reference of a range as its register stores it, or as a peer wrote it
+ambre-trame | src/logic/following.rs | crate::logic::following | FollowingRange::as_str() | ret | &str	foreign-api	the reference of a range as its register stores it, or as a peer wrote it
+ambre-trame | src/logic/following.rs | crate::logic::following | FollowingRange::carried(edited) | param | &impl Fn(Option<&SheetQualifier>)->bool	generic	predicate over typed qualifiers, the caller's filter
+ambre-trame | src/logic/following.rs | crate::logic::following | FollowingRange::names_a_gone_line() | ret | bool	generic	predicate: whether a corner names a deleted line
+ambre-trame | src/logic/following.rs | crate::logic::following | FollowingRange::read(text) | param | &str	foreign-api	the reference of a range as its register stores it, or as a peer wrote it
+ambre-trame | src/logic/following_rules.rs | crate::logic::following_rules | Step<'_>::sorts() | ret | bool	generic	predicate: whether the edit is a sort
+ambre-trame | src/logic/validations.rs | crate::logic::validations | TrameState::insert_validation(message) | param | String	free-text	user-facing message an author writes for a rule, shown on a refusal
+ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | SourcePlace | alias | &'a dyn Fn(&str)->Option<(Id<Sheet>,CellRect)>	generic	a closure that places a list reference
+ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | kind_of(place) | param | SourcePlace<'_>	generic	a closure that places a list reference
+ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | sheet_validations(place) | param | SourcePlace<'_>	generic	a closure that places a list reference

@@ -553,6 +553,15 @@ impl Entity for CondFormat {
     type Repr = String;
 }
 
+/// One data validation of a Trame sheet, the key of its register
+/// (`trame-cell-editing`).
+pub enum Validation {}
+impl sealed::Sealed for Validation {}
+impl Entity for Validation {
+    const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("ValidationId");
+    type Repr = String;
+}
+
 /// One protection of a range of a Trame sheet, which an update or a removal
 /// names (`trame-cell-editing`).
 pub enum Protection {}

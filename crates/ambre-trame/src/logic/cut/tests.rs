@@ -440,7 +440,7 @@ fn the_rule_of_a_block_does_not_judge_its_own_move() {
 }
 
 /// `TRAME-388`: a rule that lands replaces the ones the paste covers, and a
-/// wider one that opens on the same cell stays. A block with no rule leaves
+/// wider one stays beside it. A block with no rule leaves
 /// the rules of its target.
 #[test]
 fn a_landing_rule_replaces_the_rules_it_covers() {
@@ -461,7 +461,10 @@ fn a_landing_rule_replaces_the_rules_it_covers() {
     };
     let own = Some(rect(0, 0, 1, 0));
     assert_eq!(ruled(rect(5, 0, 5, 0), own), vec![rect(4, 0, 5, 0)]);
-    assert_eq!(ruled(rect(4, 0, 8, 0), own), vec![rect(4, 0, 8, 0)]);
+    assert_eq!(
+        ruled(rect(4, 0, 8, 0), own),
+        vec![rect(4, 0, 5, 0), rect(4, 0, 8, 0)]
+    );
     assert_eq!(ruled(rect(5, 0, 5, 0), None), vec![rect(5, 0, 5, 0)]);
 }
 
