@@ -136,7 +136,7 @@ pub enum AnnotationIntent {
         reply_id: Id<Reply>,
         text: String,
     },
-    /// Accept or reject every suggestion (`PROSE-UI-653`).
+    /// Accept or reject every suggestion (`PROSE-UI-664`).
     DecideAll(SuggestionVerdict),
     Accept {
         suggestion_id: Id<Suggestion>,

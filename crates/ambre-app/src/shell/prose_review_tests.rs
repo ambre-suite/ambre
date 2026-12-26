@@ -83,7 +83,7 @@ async fn reply(page: &mut Page, text: &str) {
     page.press_key_in(FIELD, "Enter", NONE).await;
 }
 
-/// `PROSE-UI-652`, `PROSE-UI-660`: the button of the panel counts the open
+/// `PROSE-UI-663`, `PROSE-UI-660`: the button of the panel counts the open
 /// threads. It shows them in the order of the text and brings the sections
 /// back.
 #[wasm_bindgen_test]
@@ -180,7 +180,7 @@ async fn a_reply_that_was_not_posted_is_kept() {
     assert_eq!(page.count(KEPT), 0);
 }
 
-/// `PROSE-UI-654`, `PROSE-UI-657`, `PROSE-UI-658`: Resolve takes a thread to
+/// `PROSE-UI-665`, `PROSE-UI-657`, `PROSE-UI-658`: Resolve takes a thread to
 /// its own list, where Reopen brings it back. With every thread resolved,
 /// nothing is left to review.
 #[wasm_bindgen_test]
@@ -201,7 +201,7 @@ async fn a_thread_is_resolved_and_reopened_from_its_list() {
     assert_eq!(open, 1);
 }
 
-/// `PROSE-UI-656`: the author edits their reply in place, from its menu.
+/// `PROSE-UI-667`: the author edits their reply in place, from its menu.
 /// The menu of a message of Bob offers no edit.
 #[wasm_bindgen_test]
 async fn the_author_edits_their_reply() {
@@ -229,7 +229,7 @@ async fn the_author_edits_their_reply() {
     assert!(texts.contains(&"Always red".to_owned()), "{texts:?}");
 }
 
-/// `PROSE-UI-655`, `PROSE-UI-661`: a deletion asks once. Keep and Escape write nothing, and
+/// `PROSE-UI-666`, `PROSE-UI-661`: a deletion asks once. Keep and Escape write nothing, and
 /// Delete takes the message, then the thread.
 #[wasm_bindgen_test]
 async fn a_message_and_a_thread_are_deleted_after_one_question() {
@@ -259,7 +259,7 @@ async fn a_message_and_a_thread_are_deleted_after_one_question() {
     assert_eq!(threads(&page).len(), 1);
 }
 
-/// `PROSE-UI-653`: one press accepts every suggested change, and one rejects
+/// `PROSE-UI-664`: one press accepts every suggested change, and one rejects
 /// them. The section leaves with the last change.
 #[wasm_bindgen_test]
 async fn one_press_decides_every_change() {
@@ -281,7 +281,7 @@ async fn one_press_decides_every_change() {
     }
 }
 
-/// `PROSE-UI-654`: a thread whose text is gone has its own list, and leaves
+/// `PROSE-UI-665`: a thread whose text is gone has its own list, and leaves
 /// the document from it.
 #[wasm_bindgen_test]
 async fn a_thread_with_no_text_has_its_list() {

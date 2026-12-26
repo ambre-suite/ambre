@@ -59,7 +59,7 @@ pub struct ProseHandler {
     /// Whether the headings list shows (`PROSE-UI-561`).
     pub headings_list: RwSignal<crate::ui::headings::HeadingsList>,
     /// The Review view, which the panel shows in place of its sections
-    /// (`PROSE-UI-652`).
+    /// (`PROSE-UI-663`).
     pub review: RwSignal<ReviewState>,
     /// The page's clock: an import dates a reply the file leaves undated at
     /// the moment the user chose the file.

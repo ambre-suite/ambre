@@ -10,10 +10,10 @@ use ambre_core::{Count, ThreadState};
 use crate::message::{AnchorState, CommentReply, CommentThread, ReplyOwner, SuggestionVerdict};
 use crate::ui::annotate::{AnnotationIntent, LostReply};
 
-/// The suggested changes of the review (`PROSE-UI-653`).
+/// The suggested changes of the review (`PROSE-UI-664`).
 pub const REVIEW_CHANGES: ambre_core::StaticKey<ambre_core::PanelSections> =
     ambre_core::StaticKey::new("prose.review.changes");
-/// The threads of the review (`PROSE-UI-654`).
+/// The threads of the review (`PROSE-UI-665`).
 pub const REVIEW_THREADS: ambre_core::StaticKey<ambre_core::PanelSections> =
     ambre_core::StaticKey::new("prose.review.threads");
 /// The line of a finished review (`PROSE-UI-658`).

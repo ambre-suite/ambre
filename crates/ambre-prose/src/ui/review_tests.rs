@@ -48,7 +48,7 @@ fn sent(asks: Vec<ReviewAsk>) -> Option<AnnotationIntent> {
     }
 }
 
-/// `PROSE-UI-654`: a thread is in one of the three lists.
+/// `PROSE-UI-665`: a thread is in one of the three lists.
 #[test]
 fn each_thread_is_in_one_list() {
     let (open, mut done, mut lost, mut both) = (thread(), thread(), thread(), thread());
@@ -127,7 +127,7 @@ fn a_text_that_was_not_posted_is_kept_and_told() {
     }
 }
 
-/// `PROSE-UI-656`: the author edits their message in place. A message of
+/// `PROSE-UI-667`: the author edits their message in place. A message of
 /// another member turns into no field, and an unchanged text writes nothing.
 #[test]
 fn the_author_edits_their_message_alone() {
@@ -157,7 +157,7 @@ fn the_author_edits_their_message_alone() {
     }
 }
 
-/// `PROSE-UI-655`, `PROSE-UI-661`: a deletion leaves after one confirmation, and Keep sends
+/// `PROSE-UI-666`, `PROSE-UI-661`: a deletion leaves after one confirmation, and Keep sends
 /// none.
 #[test]
 fn a_deletion_is_asked_once() {
@@ -202,7 +202,7 @@ fn an_act_on_a_message_that_is_gone_closes() {
     assert_eq!((state.act(id), state.kept().len()), (None, 0));
 }
 
-/// `PROSE-UI-653`, `PROSE-UI-657`: each other act of the view leaves as one
+/// `PROSE-UI-664`, `PROSE-UI-657`: each other act of the view leaves as one
 /// intent, and a resolve drops the draft without a word.
 #[test]
 fn each_act_leaves_as_one_intent() {

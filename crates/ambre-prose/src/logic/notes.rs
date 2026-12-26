@@ -165,8 +165,9 @@ impl ProseState {
 
     /// Commit a footnote command and answer the list it leaves.
     fn commit_notes(&mut self) -> ProseOutcome {
-        let notes = note::entries(&self.doc, &self.roots);
-        self.commit_with(vec![ProseEvent::FootnotesUpdated { notes }])
+        self.commit_then(|state| ProseEvent::FootnotesUpdated {
+            notes: note::entries(&state.doc, &state.roots),
+        })
     }
 }
 

@@ -29,7 +29,7 @@ pub const ACCEPT_SUGGESTION: StaticKey<Commands> =
 /// Reject the suggestion at the caret (`PROSE-UI-273`).
 pub const REJECT_SUGGESTION: StaticKey<Commands> =
     StaticKey::<Commands>::new("prose.review.reject");
-/// Show the review in the context panel (`PROSE-UI-652`).
+/// Show the review in the context panel (`PROSE-UI-663`).
 pub const SHOW_REVIEW: StaticKey<Commands> = StaticKey::<Commands>::new("prose.review.show");
 /// Turn suggestion mode on when it is off, and off when it is on
 /// (`PROSE-UI-274`).

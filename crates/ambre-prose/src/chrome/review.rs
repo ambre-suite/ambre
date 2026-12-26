@@ -23,7 +23,7 @@ use crate::ui::review::{CardAct, Erase, ReviewMsg, ReviewShown, ThreadList};
 
 /// The button at the top of the panel and in the top bar of a phone. It
 /// counts the open threads, and shows the review or hides it
-/// (`PROSE-UI-652`).
+/// (`PROSE-UI-663`).
 pub(super) fn review_button(signals: ProseSignals) -> AnyView {
     let count = Memo::new(move |_| signals.review.with(|s| s.count(ThreadList::Open)));
     let shown = move || signals.review.with(|s| s.shown() == ReviewShown::Shown);
@@ -118,7 +118,7 @@ pub(super) fn over(signals: ProseSignals, panel: PanelContent) -> PanelContent {
     }
 }
 
-/// The two actions on every suggested change (`PROSE-UI-653`).
+/// The two actions on every suggested change (`PROSE-UI-664`).
 pub(super) fn changes_section(signals: ProseSignals) -> AnyView {
     let act = move |msg: fn() -> ReviewMsg| Callback::new(move |()| signals.review_act(msg()));
     let access = ambre_chrome::PageAccess::here();
@@ -353,7 +353,7 @@ fn message(
 }
 
 /// The one confirmation of a deletion, which no undo takes back
-/// (`PROSE-UI-655`).
+/// (`PROSE-UI-666`).
 fn ask(words: &'static str, signals: ProseSignals) -> AnyView {
     let act = move |msg: fn() -> ReviewMsg| Callback::new(move |()| signals.review_act(msg()));
     view! {

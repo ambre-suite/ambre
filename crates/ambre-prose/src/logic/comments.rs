@@ -369,12 +369,9 @@ impl ProseState {
     fn commit_comments(&mut self) -> ProseOutcome {
         self.doc
             .set_next_commit_origin(ambre_core::crdt::CommitOrigin::Comment.as_str());
-        let mut outcome = self.commit_with(Vec::new());
-        // A new thread and its mark are read after the commit alone.
-        outcome.display.push(ProseEvent::CommentsUpdated {
-            threads: self.comments(),
-        });
-        outcome
+        self.commit_then(|state| ProseEvent::CommentsUpdated {
+            threads: state.comments(),
+        })
     }
 }
 
