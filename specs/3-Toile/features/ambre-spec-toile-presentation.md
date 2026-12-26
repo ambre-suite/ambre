@@ -233,18 +233,16 @@ pub struct SnapElement {
 }
 ```
 
-**Adding a slide.** `AddSlide { near, at, format }` creates an empty frame after the current slide.
-That one is the frame that holds `near`, else the last slide of the show. The new slide keeps its
-width, so a deck lines up, and no size of the deck is stored. It lies 80 units to the right of the
-current slide, or further past each box it would cover. `at` centres the first slide of a board.
+**Adding a slide.** `AddSlide { near, at, format }` creates an empty frame after the current slide:
+the frame that holds `near`, else the last slide of the show. It lies 80 units to the right, or
+further past each box it would cover. No size of the deck is stored.
 
 The slide enters a written order right after the current one, or at its end when that order leaves
 the current one out. A board with no written order gets one only when the reading order would play
-the slide elsewhere (`TOILE-FEAT-123`). The frame and the order share one commit.
+the slide elsewhere.
 
-**Copying a slide.** Left out of a written order, a copy would never play, and nothing would say so
-(`TOILE-FEAT-125`). Pasted slides enter in reading order. A frame the order leaves out gives a
-duplicate that stays out as well, and a cut slide pasted back plays last.
+**Copying a slide.** A copy left out of a written order would never play, in silence
+(`TOILE-FEAT-125`). A cut slide pasted back plays last.
 
 **The deck a show plays.** The written order, when it names a frame. Otherwise every frame of the
 board, in reading order: top to bottom by the top edge of the frame, then left to right. That order is
