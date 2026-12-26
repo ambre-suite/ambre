@@ -166,6 +166,7 @@ async fn each_pick_hands_one_edit_of_the_property_its_control_names() {
                 ]
                 icon_of=no_icon
                 availability=Signal::stored(Availability::Enabled)
+                arrow=Signal::stored(Availability::Enabled)
                 on_edit=on_edit
             />
         }

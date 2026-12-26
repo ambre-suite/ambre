@@ -48,7 +48,9 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-099` | `POST` | A border preset MUST reach only the edges that preset names. | this spec section 4 | `ambre_trame::logic::tests::group13::a_border_preset_reaches_only_its_edges` -- the ten presets over a 3x3 selection, edge by edge | none | verified |
 | `TRAME-098` | `FRAME` | A cell a merge covers MUST NOT take a style of its own. | this spec section 3 | `ambre_trame::logic::tests::group13::a_covered_cell_takes_no_style` | none | verified |
 | `TRAME-191` | `FRAME` | Styling a selection MUST NOT change the value of any cell in it. | this spec section 2 | `ambre_trame::logic::tests::group13::styling_keeps_every_value` | none | verified |
+| `TRAME-UI-290` | `POST` | With the focus in the grid, a chord of the command table MUST do what its entry does: `Ctrl+B` flips bold and `Ctrl+I` flips italic. | this spec section 4; `UI-THREAD-037` | `ambre_trame::chrome_ui::each_chord_of_the_keymap_does_what_its_entry_does` -- wasm tier, each chord the keymap binds; `ambre_belt::trame_grid::tests::the_bold_and_italic_chords_style_the_cell_and_take_it_back` -- the real keys, on then off, the selection lost in between | none | verified |
 | `TRAME-192` | `FRAME` | Styling a selection MUST NOT move the cursor or change what is selected. | this spec section 4 | `ambre_trame::logic::tests::group13::styling_keeps_the_selection` | none | verified |
+| `TRAME-UI-294` | `FRAME` | With the focus in a text field of the chrome, `Ctrl+B` and `Ctrl+I` MUST NOT style a cell. | this spec section 4 | `ambre_trame::chrome_ui::each_chord_of_the_keymap_does_what_its_entry_does` -- wasm tier, the two chords in a text field | none | verified |
 | `TRAME-260` | `FAIL` | Given a size outside 1 to 409 points, a formatting gesture MUST be refused whole, MUST write nothing, and MUST tell the user. | this spec section 3; `TRAME-259` | `ambre_trame::logic::tests::group1::a_cell_size_outside_the_range_is_refused_at_the_command` -- 410, 4000 and half a point write nothing and raise one notice, and 409 is written | none | verified |
 | `TRAME-193` | `FAIL` | Given a cell the document cannot hold, a formatting gesture MUST tell the user, and MUST NOT draw a style it did not store. | this spec section 6 | `ambre_trame::logic::tests::group1::style_beyond_the_cap_is_refused_and_not_drawn` | none | verified |
 
@@ -83,7 +85,7 @@ status values are normative in `ambre-spec-template.md`.
   `ambre-spec-budgets.md section 6`.
 * **Boundary.** none of its own: a style is a document write, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 36 `verified`, 1 `unimplemented`. What holds is the single-register model: where
+* **Verification.** 38 `verified`, 1 `unimplemented`. What holds is the single-register model: where
   a style lives, how it undoes, how it broadcasts, how it reloads and what the toolbar reads. The
   gesture around it is held too. Each preset reaches its own edges over a 3x3 range, a covered cell
   takes no style, and a run keeps every value and the selection. A top-N percentage is held to its

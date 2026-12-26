@@ -552,9 +552,13 @@ pub(crate) fn AppRoot() -> impl IntoView {
             murmure_relay.menu_entries().get()
         } else {
             let scope = ctx_scope.get();
-            trame_chrome::context_entries_for(scope.scope, filter_active.get(), scope.link, &|id| {
-                counted_title.run(id)
-            })
+            trame_chrome::context_entries_for(
+                scope.scope,
+                filter_active.get(),
+                scope.link,
+                scope.merged,
+                &|id| counted_title.run(id),
+            )
         }
     });
 
