@@ -77,8 +77,12 @@ impl ToileView {
         {
             self.edit_pending_open = None;
             self.open_editor(id);
+            // What follows an `Escape` typed early is for the board
+            // (`TOILE-UI-533`).
             for ev in std::mem::take(&mut self.edit_typed) {
-                let _ = self.edit_input(&ev);
+                if self.behind_close(&ev).is_none() {
+                    let _ = self.edit_input(&ev);
+                }
             }
         }
 

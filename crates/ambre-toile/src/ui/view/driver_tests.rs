@@ -5168,6 +5168,41 @@ fn a_key_behind_the_escape_of_an_editor_reaches_the_board() {
     )));
 }
 
+/// `TOILE-UI-533`: the same two `Escape` typed before the note shows still
+/// close its editor and deselect it. A letter behind them stays out of the note.
+#[test]
+fn a_key_behind_an_escape_typed_early_reaches_the_board() {
+    let mut rig = Rig::new();
+    rig.sent();
+    rig.view
+        .set_tool(Tool::Sticky(ambre_core::Rgba::from_bits(0xFFEE_AAFF)));
+    rig.click(160.0, 140.0);
+    let token = created_token(&mut rig).expect("the press places a note");
+    rig.key(Key::Char(KeyChar::A), ModifierKeys::NONE);
+    rig.type_text("a");
+    rig.key(Key::Escape, ModifierKeys::NONE);
+    rig.key(Key::Escape, ModifierKeys::NONE);
+    rig.key(Key::Char(KeyChar::R), ModifierKeys::NONE);
+    rig.type_text("r");
+    rig.answer(ToileEvent::ElementCreated {
+        id: eid("t"),
+        correlate: Some(token),
+    });
+    rig.show(vec![DisplayNode::Element(sticky(
+        "t",
+        Rect::new(100.0, 100.0, 300.0, 300.0),
+    ))]);
+    rig.paint();
+    rig.frame();
+    let written = rig.sent().into_iter().find_map(|cmd| match cmd {
+        ToileCommand::SetText { text, .. } => Some(text.text().to_owned()),
+        _ => None,
+    });
+    assert_eq!(written.as_deref(), Some("hia"));
+    assert!(rig.view.editor.is_none(), "the first closes the editor");
+    assert!(rig.view.selection.is_empty(), "the second deselects");
+}
+
 /// `TOILE-UI-528`: `Enter` and a double-click open the editor of a note that
 /// exists, and the next key is text at once, before any frame.
 #[test]
