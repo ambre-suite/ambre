@@ -54,6 +54,7 @@ fn each_refusal_code_keeps_its_word() {
         (BadRequest, "BAD_REQUEST"),
         (PayloadTooLarge, "PAYLOAD_TOO_LARGE"),
         (StorageFull, "STORAGE_FULL"),
+        (InTrash, "IN_TRASH"),
         (RateLimited, "RATE_LIMITED"),
         (RateLimiterUnavailable, "RATE_LIMITER_UNAVAILABLE"),
         (InternalError, "INTERNAL_ERROR"),
@@ -118,6 +119,7 @@ fn each_write_status_keeps_its_word() {
         (Updated, "updated"),
         (Revoked, "revoked"),
         (Recovered, "recovered"),
+        (Restored, "restored"),
     ] {
         let json = serde_json::to_value(status).unwrap();
         assert_eq!(json, serde_json::json!(word));

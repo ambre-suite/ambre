@@ -51,8 +51,8 @@ pub use clock::{
 mod documents;
 pub use documents::{
     DocumentFence, doc_presence_remove, doc_presence_update, doc_session_close, doc_session_open,
-    document_fence, lock_segment, lock_segment_now, mark_document_gone, mirror_rotation_owed,
-    mirror_segment_lock, purge_document_state, seal_folded,
+    document_fence, lift_fence, lock_segment, lock_segment_now, mark_document_gone,
+    mirror_rotation_owed, mirror_segment_lock, purge_document_state, seal_folded,
 };
 /// The deltas waiting for a flush, and the flush lock.
 mod pending;

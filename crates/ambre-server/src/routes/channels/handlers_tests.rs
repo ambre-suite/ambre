@@ -394,6 +394,7 @@ async fn create_as(
                 Role::Owner,
             )),
             space,
+            draft: ambre_core::Draft::Whole,
         }),
     )
     .await;
@@ -2791,7 +2792,7 @@ async fn a_pending_member_reads_nothing_of_a_direct_message(pool: sqlx::PgPool) 
 
     assert_eq!(listed_channels(&state, alice).await, [channel]);
     assert!(listed_channels(&state, bob).await.is_empty());
-    let documents = db::list_documents_for_user(&state.db, &bob)
+    let documents = db::list_documents_for_user(&state.db, &bob, db::Shelf::Live)
         .await
         .expect("query");
     assert!(documents.iter().all(|d| d.id != meta), "a document entry");
@@ -3437,6 +3438,7 @@ async fn a_creator_never_reclaims_the_meta_of_a_channel(pool: sqlx::PgPool) {
             entry: None,
             seal: None,
             space: ambre_core::DocumentScope::default(),
+            draft: ambre_core::Draft::Whole,
         }),
     )
     .await;

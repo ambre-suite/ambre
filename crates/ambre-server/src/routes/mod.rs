@@ -34,6 +34,8 @@ mod settings;
 mod share;
 /// The routes of the snapshots and deltas a document syncs.
 mod sync;
+/// The routes of the trash of a user.
+mod trash;
 
 /// The route tests.
 #[cfg(test)]
@@ -80,3 +82,4 @@ pub use sync::{
     confirm_snapshot, create_snapshot, get_deltas, get_snapshot_metadata, report_snapshot,
     snapshot_download_url, snapshot_upload_id, snapshot_upload_url,
 };
+pub use trash::{empty_trash, erase_document, list_trash, restore_document};

@@ -52,6 +52,9 @@ mod murmure_seed;
 /// The screenshots of Murmure, beside its mockup.
 #[cfg(test)]
 mod murmure_shots;
+/// What a page takes while its document opens.
+#[cfg(test)]
+mod opening;
 /// The page under test: its server, its browser and its downloads.
 #[cfg(test)]
 mod page;
@@ -88,3 +91,6 @@ mod trame;
 /// A Trame spreadsheet, edited end to end.
 #[cfg(test)]
 mod trame_grid;
+/// The trash and the copy of a document.
+#[cfg(test)]
+mod trash;

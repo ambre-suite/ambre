@@ -155,7 +155,9 @@ pub mod static_key;
 pub mod status;
 /// Offsets into a text, one family per unit.
 pub mod text_offset;
-/// Lengths and angles, one type per unit and per pixel space.
+/// The delay of the trash.
+pub mod trash;
+/// The units a quantity is counted in.
 pub mod unit;
 /// The UUIDv7 wrapper: [`Uuid`].
 pub mod uuid;
@@ -231,9 +233,9 @@ pub use media::{
 };
 pub use member_count::Members;
 pub use mode::{
-    AddressStanding, AfterDrop, Availability, CaseMatch, Creation, DocumentScope, EmailProof,
-    FinalizeEnd, Grouping, HistoryStep, LinkState, PasteForm, RotationDebt, StepDirection,
-    ThreadState, Toggle, Visibility, WordMatch,
+    AddressStanding, AfterDrop, Availability, CaseMatch, Creation, DocumentScope, Draft,
+    EmailProof, FinalizeEnd, Grouping, HistoryStep, LinkState, PasteForm, RotationDebt,
+    StepDirection, ThreadState, Toggle, Visibility, WordMatch,
 };
 pub use name::{
     DisplayName, InvalidDisplayName, NAME_MAX_CHARS, NAME_TOO_LONG, Name, NameTooLong,

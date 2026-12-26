@@ -264,25 +264,7 @@ impl SyncState {
                 }
                 self.reply(id, RestEvent::DocumentList { documents, limits });
             }
-            SyncEvent::DocumentCreated {
-                id,
-                document_id,
-                doc_type,
-            } => {
-                self.reply(
-                    id,
-                    RestEvent::DocumentCreated {
-                        document_id,
-                        doc_type,
-                    },
-                );
-            }
-            SyncEvent::DocumentDeleted { id, document_id } => {
-                self.reply(id, RestEvent::DocumentDeleted { document_id });
-            }
-            SyncEvent::DocumentRenamed { id, document_id } => {
-                self.reply(id, RestEvent::DocumentRenamed { document_id });
-            }
+            SyncEvent::Done { id, evt } => self.reply(id, evt),
             // A Murmure open that raced an open under another type installs
             // nothing: its key met the checks of a channel, not of this
             // document (`SYNC-260`).
@@ -1086,9 +1068,6 @@ impl SyncState {
             }
             SyncEvent::DocumentMembersFailed { document_id, asked } => {
                 self.listing_failed(document_id, asked);
-            }
-            SyncEvent::UserSearchReady { id, users } => {
-                self.reply(id, RestEvent::UserSearchResults { users });
             }
             SyncEvent::MemberRoleUpdatedEvent {
                 id,

@@ -683,6 +683,12 @@ pub(crate) struct DocumentEntry {
     /// clock. Absent with no retention (`SRV-379`).
     #[serde(default)]
     pub expires_at: Option<ambre_core::Instant<ambre_core::Relayed>>,
+    /// When an owner deleted it. Absent outside the trash (`SRV-456`).
+    #[serde(default)]
+    pub trashed_at: Option<ambre_core::Instant<ambre_core::Relayed>>,
+    /// The bytes it counts against the cap from the trash (`SRV-460`).
+    #[serde(default)]
+    pub stored_bytes: Option<ambre_core::Count<ambre_core::Octets>>,
 }
 
 /// The cap the relay answers with the bytes it counts for the caller
@@ -744,6 +750,8 @@ pub(crate) struct CreateDocumentRequest {
         serialize_with = "ambre_core::serde_enums::space_flag::serialize"
     )]
     pub space: ambre_core::DocumentScope,
+    /// Whether the document is a copy this client still writes (`SRV-462`).
+    pub draft: ambre_core::Draft,
 }
 
 /// `POST /api/channels`: a channel of a space, with its first two documents.

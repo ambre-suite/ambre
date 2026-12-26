@@ -58,6 +58,7 @@ pub(super) mod handler_tests {
                     .delete(routes::delete_document)
                     .patch(routes::rename_document),
             )
+            .route("/trash/{id}", axum::routing::delete(routes::erase_document))
             .route(
                 "/documents/{id}/deltas",
                 axum::routing::get(routes::get_deltas),
@@ -617,9 +618,10 @@ pub(super) mod handler_tests {
             .await
             .unwrap();
 
+        crate::db::trash_document(&state.db, &doc).await.unwrap();
         let resp = app
             .oneshot(
-                Request::delete(format!("/api/documents/{doc_id}"))
+                Request::delete(format!("/api/trash/{doc_id}"))
                     .header("authorization", &auth)
                     .body(Body::empty())
                     .unwrap(),
@@ -797,9 +799,10 @@ pub(super) mod handler_tests {
         insert(other, 1).await;
         assert_eq!(rows(doc).await, 3);
 
+        crate::db::trash_document(&state.db, &doc).await.unwrap();
         let resp = app
             .oneshot(
-                Request::delete(format!("/api/documents/{doc_id}"))
+                Request::delete(format!("/api/trash/{doc_id}"))
                     .header("authorization", &auth)
                     .body(Body::empty())
                     .unwrap(),
@@ -852,16 +855,18 @@ pub(super) mod handler_tests {
         let keys = crate::redis_keys::DocumentStateKeys::of(&doc);
         let [seq, ..] = keys.texts();
         down.redis.set(seq, 7).await.unwrap();
+        crate::db::trash_document(&down.db, &doc).await.unwrap();
         let resp = build_test_router(down.clone())
             .oneshot(
-                Request::delete(format!("/api/documents/{doc_id}"))
+                Request::delete(format!("/api/trash/{doc_id}"))
                     .header("authorization", &auth)
                     .body(Body::empty())
                     .unwrap(),
             )
             .await
             .unwrap();
-        assert_ne!(resp.status(), StatusCode::OK);
+        // The mark is the promise, so the caller reads a success (`SRV-458`).
+        assert_eq!(resp.status(), StatusCode::OK);
         assert_eq!(
             marks(pool.clone()).await,
             1,

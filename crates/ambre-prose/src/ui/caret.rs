@@ -593,6 +593,14 @@ impl ProseUiState {
         self.viewport.scroll_y = self.column.clamp_scroll(&self.viewport, wanted);
     }
 
+    /// Put the caret at the start of a document just created, so the first
+    /// letter lands with no press before it (`PROSE-UI-566`).
+    pub fn start_caret(&mut self) {
+        if let (None, Some((first, ..))) = (self.cursor, self.text_ends()) {
+            self.place_caret(first, Pos::<DocChar>::ZERO);
+        }
+    }
+
     /// Select the whole document: the anchor at the start of the first block,
     /// the moving end at the end of the last (`PROSE-UI-167`). The window
     /// stays where it is (`PROSE-UI-168`).

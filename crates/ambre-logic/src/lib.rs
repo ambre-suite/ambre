@@ -29,10 +29,14 @@ pub mod app;
 /// The host tests of Murmure's channels, driven through the dispatch.
 #[cfg(test)]
 mod channels;
+/// The envelopes between the Logic thread and the converter thread.
+mod converter_messages;
 /// The converter thread, a third thread of the Main instance.
 pub mod converter_thread;
 /// The converter slots: one module per format family, loaded on first use.
 mod converting;
+/// The part of a copy the converter thread runs.
+pub mod copy_task;
 /// The application data plane of `LogicState`.
 mod data;
 /// The deck's PDF export, recorded one page per pass.
@@ -44,6 +48,8 @@ mod direct;
 mod dispatch;
 /// Per-document state, one variant per application: [`DocState`].
 mod doc_state;
+/// The copy of a document.
+mod duplicate;
 /// The entry point of the Logic thread: [`run`].
 mod entry;
 /// The avatar picture of a user, decoded for the canvas of the page.

@@ -436,6 +436,13 @@ async fn ensure_not_last_owner(
 /// For a document of a channel, the row is the caller's on the channel's
 /// `meta` document (`access_document!`). A pending row of a direct message
 /// grants nothing, so it reads as none (`SRV-435`).
+///
+/// Every route and the socket read their access here, so the trash refuses
+/// a member here once (`SRV-454`). A stranger holds no row, and reads none.
+///
+/// # Errors
+///
+/// [`AppError::InTrash`] for a member of a document in the trash.
 pub async fn get_document_member(
     pool: &PgPool,
     document_id: &Id<Document>,
@@ -444,10 +451,11 @@ pub async fn get_document_member(
     let did = id_to_uuid(*document_id);
     let uid = id_to_uuid(*user_id);
     let row = sqlx::query(concat!(
-        "SELECT role, doc_key_enc, invited_by FROM document_members \
-         WHERE document_id = ",
+        "SELECT m.role, m.doc_key_enc, m.invited_by, d.trashed_at IS NOT NULL AS trashed \
+         FROM document_members m JOIN documents d ON d.id = m.document_id \
+         WHERE m.document_id = ",
         access_document!(),
-        " AND user_id = $2 AND NOT pending"
+        " AND m.user_id = $2 AND NOT m.pending"
     ))
     .bind(did)
     .bind(uid)
@@ -455,6 +463,7 @@ pub async fn get_document_member(
     .await?;
 
     match row {
+        Some(r) if r.try_get("trashed")? => Err(AppError::InTrash),
         Some(r) => Ok(Some(MemberRow {
             role: decode_role(r.try_get("role")?)?,
             doc_key_enc: ambre_core::Encoded::new(r.try_get("doc_key_enc")?),

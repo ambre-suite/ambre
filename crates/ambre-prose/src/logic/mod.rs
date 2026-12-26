@@ -27,6 +27,8 @@ mod docfile;
 pub mod document;
 /// The drop cap command over a selection.
 mod drop_caps;
+/// The document as a copy of it carries it.
+mod duplicate;
 /// The search session and its two replacements.
 mod find;
 /// The format of a selection taken, and laid on another.

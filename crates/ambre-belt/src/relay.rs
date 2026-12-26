@@ -132,6 +132,27 @@ impl Relay {
     }
 }
 
+impl Relay {
+    /// Stops the relay where it stands: it answers nothing until
+    /// [`resume`](Self::resume), and drops no connection. It holds an open
+    /// slow in every engine, where a paused worker needs Chrome.
+    pub fn pause(&self) {
+        self.signal("-STOP");
+    }
+
+    /// Lets a paused relay run again.
+    pub fn resume(&self) {
+        self.signal("-CONT");
+    }
+
+    fn signal(&self, name: &str) {
+        let sent = Command::new("kill")
+            .args([name, &self.process.id().to_string()])
+            .status();
+        assert!(sent.is_ok_and(|s| s.success()), "kill {name}");
+    }
+}
+
 impl Drop for Relay {
     fn drop(&mut self) {
         let _ = self.process.kill();

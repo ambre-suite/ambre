@@ -111,11 +111,11 @@ pub use rest::{
     AvatarFace, Confidential, DocumentRow, DocumentSummary, DraftKey, FetchedAvatar,
     InstanceLimits, KeySetup, MemberInfo, MemberStanding, Plaintext, PushOutcome, RecipientKeys,
     RecordRow, RecoveryWords, Request, RestCommand, RestEvent, RowLabel, RowPlace, SealedRow,
-    StorageUse, UserInfo, next_request,
+    StorageUse, TrashAct, TrashState, TrashStay, next_request,
 };
 pub use sink::CommandSink;
 pub use token::{Token, TokenKind};
-pub use ui::{FatalCause, MentionState, UiEvent};
+pub use ui::{DuplicateFailure, FatalCause, MentionState, UiEvent};
 pub use viewport_version::ViewportVersion;
 
 // Re-export core types so that users don't need to depend on ambre-core directly.

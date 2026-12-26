@@ -39,6 +39,8 @@ mod derive;
 mod dispatch;
 /// The native `.ambre` export and import.
 mod docfile;
+/// The board as a copy of it carries it.
+mod duplicate;
 /// The element and stroke lifecycle and the z-order.
 mod elements;
 /// The owner type, its scaffolding and its constructors.

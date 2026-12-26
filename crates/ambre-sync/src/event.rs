@@ -170,18 +170,10 @@ pub(super) enum SyncEvent {
         documents: Vec<DocumentSummary>,
         limits: ambre_bus::InstanceLimits,
     },
-    DocumentCreated {
+    /// The relay did what a request asked, and `evt` answers it as it is.
+    Done {
         id: Seq<Request>,
-        document_id: Id<Document>,
-        doc_type: DocType,
-    },
-    DocumentDeleted {
-        id: Seq<Request>,
-        document_id: Id<Document>,
-    },
-    DocumentRenamed {
-        id: Seq<Request>,
-        document_id: Id<Document>,
+        evt: RestEvent,
     },
     OpenDocumentReady {
         document_id: Id<Document>,
@@ -539,11 +531,6 @@ pub(super) enum SyncEvent {
         /// Where the same walk found the log starts, against the space that
         /// lists it (`SYNC-231`).
         root: membership_log::Root,
-    },
-    /// User search results from the server (decoded, plaintext).
-    UserSearchReady {
-        id: Seq<Request>,
-        users: Vec<UserInfo>,
     },
     /// A document member's role was updated server-side.
     MemberRoleUpdatedEvent {

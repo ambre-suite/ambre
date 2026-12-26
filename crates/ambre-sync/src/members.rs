@@ -735,54 +735,6 @@ impl SyncState {
             );
         }
     }
-
-    /// Searches users via `GET /api/users/search?query=...`, maps the server
-    /// response into [`UserInfo`] values, and replies with
-    /// [`RestEvent::UserSearchResults`]. The query is percent-encoded whole
-    /// before it is placed in the URL (`SYNC-179`).
-    pub(crate) fn handle_search_users(
-        &self,
-        id: Seq<Request>,
-        query: ambre_core::Validated<ambre_core::UserSearch>,
-    ) {
-        let event_tx = self.event_tx.clone();
-        let api_base = self.api_base.clone();
-        let url_scheme = self.url_scheme;
-        let auth = self.auth_context();
-
-        if let Some(tx) = event_tx {
-            crate::spawn(async move {
-                let url = crate::http::Url::<crate::http::ApiRoot>::of(url_scheme, &api_base)
-                    .route("/users/search")
-                    .query(http::QueryKey::Query, query.as_str());
-                match http::get_json_auth::<http::UserSearchResult>(&url, auth).await {
-                    Ok(resp) => {
-                        // Each id was parsed when the answer was read, so none
-                        // is invented here (`SYNC-038`).
-                        let users: Vec<UserInfo> = resp
-                            .users
-                            .into_iter()
-                            .map(|u| UserInfo {
-                                user_id: u.id,
-                                display_name: u.display_name,
-                                email: u.email,
-                            })
-                            .collect();
-                        let _ = tx.send(SyncEvent::UserSearchReady { id, users });
-                    }
-                    Err(e) => {
-                        let _ = tx.send(SyncEvent::http_error(id, e));
-                    }
-                }
-            });
-        } else {
-            // The query is now a whole address, so no log line names it
-            // (`SYNC-292`).
-            drop(query);
-            crate::log::info!("Sync: SearchUsers with no relay");
-            self.reply(id, RestEvent::UserSearchResults { users: Vec::new() });
-        }
-    }
 }
 
 /// An invite asked for while its document is local-only, kept as the command
@@ -1299,35 +1251,6 @@ mod tests {
         );
     }
 
-    /// `SYNC-292`: a user search with no relay logs that it ran, and never
-    /// the address it searched.
-    #[cfg(not(target_arch = "wasm32"))]
-    #[test]
-    fn a_user_search_logs_no_searched_address() {
-        let (state, rx) = bare_state();
-        let logged = crate::log::tests::logged_by("SearchUsers", || {
-            let query = ambre_core::Validated::<ambre_core::UserSearch>::parse("ada@example.org")
-                .expect("a search");
-            state.handle_search_users(ambre_bus::next_request(), query);
-        });
-        for message in &logged {
-            assert!(
-                !message.contains("ada") && !message.contains("example.org"),
-                "{message}"
-            );
-        }
-        assert!(
-            rx.try_iter().any(|e| matches!(
-                e,
-                LogicEvent::Rest {
-                    evt: RestEvent::UserSearchResults { .. },
-                    ..
-                }
-            )),
-            "the search went unanswered"
-        );
-    }
-
     /// How the Sync worker ended a waiting invite, if it did.
     #[derive(Debug, PartialEq)]
     enum Ended {
@@ -1487,10 +1410,6 @@ mod tests {
         count("leave");
         state.handle_update_document_member_role(id, document_id, user, Role::Viewer);
         count("role");
-        let search =
-            ambre_core::Validated::<ambre_core::UserSearch>::parse("ada").expect("a search");
-        state.handle_search_users(id, search);
-        count("search");
     }
 
     /// `SYNC-132`: the signer of log entries is this user, once signed in,

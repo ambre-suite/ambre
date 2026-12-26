@@ -64,6 +64,17 @@ pub enum DocumentScope {
     Space,
 }
 
+crate::define_flag! {
+    /// Whether a created document is a copy its client still writes
+    /// (`ambre-spec-server.md`, `SRV-462`).
+    pub enum Draft {
+        /// The document is whole from its creation.
+        Whole,
+        /// The client writes it, and gives it a name last.
+        InTheMaking,
+    }
+}
+
 /// How a failed attempt to finalize a segment leaves it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum FinalizeEnd {

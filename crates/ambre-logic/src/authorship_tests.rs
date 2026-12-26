@@ -983,6 +983,168 @@ fn a_role_that_may_not_write_sends_no_unsent_edit() {
     );
 }
 
+/// `RESID-046`, `RESID-047`, `RESID-048`: a document in the trash takes no edit and sends none of what
+/// waits, while the store keeps it. A restore reads that copy back, and the
+/// edit the relay never took travels under the session that wrote it.
+#[test]
+fn an_edit_the_trash_caught_travels_after_the_restore() {
+    use ambre_bus::TrashState;
+    let (mut rig, persist) = unidentified(DocType::Trame);
+    let document_id = rig.document_id;
+    let identify = |rig: &mut Rig, peer, nonce: u8| {
+        rig.state.handle_logic_event(LogicEvent::SessionIdentity {
+            document_id,
+            peer,
+            entry: crate::test_entry(peer),
+            nonce: FixedBytes::from_array([nonce; 16]),
+        });
+    };
+    let write = |rig: &mut Rig, text: &str| {
+        rig.state.handle_logic_command(LogicCommand::App {
+            document_id,
+            command: AppCommand::Trame(TrameCommand::SetCellText {
+                row: Pos::<Row>::new(1),
+                col: Pos::<Col>::new(1),
+                text: text.to_owned(),
+            }),
+        });
+    };
+    let told = |rig: &mut Rig, state| {
+        rig.state
+            .handle_logic_event(LogicEvent::DocumentTrash { document_id, state });
+    };
+    identify(&mut rig, ALICE, 7);
+    ready(&mut rig);
+    write(&mut rig, "caught");
+    told(&mut rig, TrashState::InTrash);
+    let caught = held(&rig);
+    write(&mut rig, "refused");
+    assert_eq!(held(&rig), caught, "the trash took an edit");
+    rig.state.answer_pass();
+    assert!(
+        !rig.sync
+            .try_iter()
+            .any(|cmd| matches!(cmd, SyncCommand::SendUpdate { .. })),
+        "an edit left for a document in the trash"
+    );
+
+    told(&mut rig, TrashState::Restored);
+    let saved: Vec<PersistWrite> = persist.try_iter().map(|(_, write)| write).collect();
+    assert!(
+        matches!(saved.last(), Some(PersistWrite::ReadBack { .. })),
+        "the restore did not read the local copy: {saved:?}"
+    );
+    let (mut snapshot, mut deltas) = (None, Vec::new());
+    for write in saved {
+        match write {
+            PersistWrite::Snapshot(bytes) => {
+                snapshot = Some(bytes);
+                deltas.clear();
+            }
+            PersistWrite::Delta(delta) => deltas.push(delta),
+            _ => {}
+        }
+    }
+    rig.state
+        .handle_logic_command(LogicCommand::RestoreLocalSnapshot {
+            document_id,
+            doc_type: DocType::Trame,
+            snapshot,
+            deltas,
+            sessions: vec![(ALICE, FixedBytes::from_array([7; 16]))],
+        });
+    identify(&mut rig, ambre_core::PeerId::new(0xA2), 8);
+    ready(&mut rig);
+    let unsent: Vec<_> = rig
+        .sync
+        .try_iter()
+        .filter_map(|cmd| match cmd {
+            SyncCommand::SendUnsent { payload, nonce, .. } => Some((authors(&payload), nonce)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(unsent, [(vec![ALICE], FixedBytes::from_array([7; 16]))]);
+    let states: Vec<TrashState> = rig
+        .ui
+        .try_iter()
+        .filter_map(|event| match event {
+            UiEvent::DocumentTrash { state, .. } => Some(state),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(states, [TrashState::InTrash, TrashState::Restored]);
+}
+
+/// `RESID-050`: a member removed from an open document writes no more of it.
+/// Nothing leaves, and what they wrote before stays. The removal of another
+/// member changes nothing here.
+#[test]
+fn a_removed_member_writes_no_more_of_an_open_document() {
+    let mut rig = rig();
+    let document_id = rig.document_id;
+    let (me, other) = (Id::<User>::mint(), Id::<User>::mint());
+    rig.state.my_user_id = Some(me);
+    let removed = |rig: &mut Rig, revoked_user_id| {
+        rig.state.handle_logic_event(LogicEvent::MemberRevoked {
+            document_id,
+            revoked_user_id,
+        });
+    };
+    let write = |rig: &mut Rig, text: &str| {
+        rig.state.handle_logic_command(LogicCommand::App {
+            document_id,
+            command: AppCommand::Trame(TrameCommand::SetCellText {
+                row: Pos::<Row>::new(1),
+                col: Pos::<Col>::new(1),
+                text: text.to_owned(),
+            }),
+        });
+    };
+    let empty = held(&rig);
+    removed(&mut rig, other);
+    write(&mut rig, "kept");
+    let kept = held(&rig);
+    assert_ne!(kept, empty, "the removal of another member refused an edit");
+
+    removed(&mut rig, me);
+    write(&mut rig, "lost");
+    assert_eq!(held(&rig), kept, "a removed member wrote into the document");
+    rig.state.answer_pass();
+    assert!(
+        !rig.sync
+            .try_iter()
+            .any(|cmd| matches!(cmd, SyncCommand::SendUpdate { .. })),
+        "an edit left for a document its writer cannot reach"
+    );
+}
+
+/// `SYNC-387`, `SYNC-381`: an open the trash refuses says so as a push does,
+/// and an erased document says it is erased. Another failure stays a failed
+/// open.
+#[test]
+fn an_open_the_trash_refuses_says_so() {
+    use ambre_bus::{OpenFailure, TrashState};
+    use ambre_core::RefusalCode;
+    for (code, expected) in [
+        (RefusalCode::InTrash, Some(TrashState::InTrash)),
+        (RefusalCode::NotFound, Some(TrashState::Erased)),
+        (RefusalCode::Forbidden, None),
+    ] {
+        let (mut rig, _persist) = unidentified(DocType::Trame);
+        rig.state
+            .handle_logic_event(LogicEvent::DocumentOpenFailed {
+                document_id: rig.document_id,
+                cause: OpenFailure::Refused { code: Some(code) },
+            });
+        let said = rig.ui.try_iter().find_map(|event| match event {
+            UiEvent::DocumentTrash { state, .. } => Some(Some(state)),
+            UiEvent::DocumentOpenFailed { .. } => Some(None),
+            _ => None,
+        });
+        assert_eq!(said, Some(expected), "{code:?}");
+    }
+}
+
 /// `SYNC-377`: a role a walk names during the session reaches the gate. An
 /// editor demoted to viewer sends no further edit, and promoted again sends
 /// the next one.

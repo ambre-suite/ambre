@@ -5,7 +5,7 @@
 //!   [`SyncCommand::Rest`], echoing its [`Request`]. Forwarded verbatim to the
 //!   UI (with a small Logic hook, for example `DocumentCreated` records the doc type).
 //! - **Server push & errors** -- unsolicited notifications (CRDT deltas,
-//!   connection status, member revocation, meeting participants...) and failures
+//!   connection status, member revocation...) and failures
 //!   (`AuthError` / `ApiError` / `SetupRequired` / `UpdateRequired`). No originating request, so no
 //!   request id; each is handled explicitly by the Logic thread (apply CRDT,
 //!   mutate state, ...).
@@ -19,9 +19,7 @@ use crate::{
     ChannelDocument, DocType, DocumentActivity, MemberInfo, Request, RestEvent, Role,
     SealedChannelKey,
 };
-use ambre_core::id::{
-    Channel, Document, Id, Lease, Meeting, Message, Segment, Snapshot, Space, User,
-};
+use ambre_core::id::{Channel, Document, Id, Lease, Message, Segment, Snapshot, Space, User};
 use ambre_core::{ApiFailure, FixedBytes, Relay, Seq, SessionNonce};
 use ambre_core::{Ms, TimeSpan};
 

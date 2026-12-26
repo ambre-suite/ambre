@@ -234,3 +234,37 @@ fn a_late_face_reaches_the_logic_thread_as_a_base_face_does() {
         other => panic!("the held face did not arrive: {other:?}"),
     }
 }
+
+/// `CHROME-675`, `CHROME-677`: a page whose document opens hands no input to
+/// its view. A new document that fails to open drops its letters with a
+/// notice, once.
+#[wasm_bindgen_test]
+fn a_page_that_opens_hands_no_input_to_its_view() {
+    use crate::input_gate::Typed;
+    let notices = ambre_canvas::NoticePublisher::new();
+    let mut host = super::super::cell::tests::frame_host(notices.clone());
+    let letter = InputEvent::Text {
+        text: "a".to_owned(),
+    };
+    host.close_input(Typed::Dropped);
+    for ev in pointers().iter().chain([&letter]) {
+        assert!(!host.handle_input(ev).is_yes());
+    }
+    host.drop_input();
+    assert!(
+        notices.take().is_empty(),
+        "nothing was kept, so none is lost"
+    );
+
+    host.close_input(Typed::Kept);
+    let _ = host.handle_input(&letter);
+    host.drop_input();
+    host.drop_input();
+    assert_eq!(notices.take().len(), 1, "the user is told once");
+    assert!(host.gate.is_closed(), "the page shows no document");
+
+    host.close_input(Typed::Kept);
+    let _ = host.handle_input(&letter);
+    host.close_input(Typed::Dropped);
+    assert_eq!(notices.take().len(), 1, "left before it opened");
+}

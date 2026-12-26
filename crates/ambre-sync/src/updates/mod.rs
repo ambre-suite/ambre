@@ -6,10 +6,10 @@ use super::*;
 use crate::pipeline::UpdateFrame;
 use crate::rekey::SentFrame;
 
+use members_answer::{Absence, RelayOpen, absence, roots_vouched};
 pub(crate) use members_answer::{
     KeyCheck, MembersAnswer, log_members_failure, members_failure_cause, members_key_via,
 };
-use members_answer::{RelayOpen, absent_opens_local, roots_vouched};
 use snapshot::start_past_cap;
 pub(crate) use snapshot::{SnapshotUpload, upload_snapshot};
 #[cfg(test)]

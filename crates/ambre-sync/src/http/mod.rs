@@ -38,7 +38,7 @@ pub(crate) use transport::{
     BodyMeter, ContentType, HttpBody, Incoming, Method, Outgoing, Transport, TransportError,
 };
 use transport::{OBJECT_CEILING, read_body};
-pub(crate) use url::{ApiRoot, QueryKey, Route, UrlScheme};
+pub(crate) use url::{ApiRoot, QueryKey, Route, RoutePath, UrlScheme};
 #[cfg(any(test, target_arch = "wasm32"))]
 pub(crate) use url::{CallSocket, Socket};
 pub use url::{RelayHost, Url, UrlKind};

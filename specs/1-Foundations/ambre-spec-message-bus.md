@@ -164,7 +164,7 @@ here, because a second copy of two hundred variants is a copy that drifts. They 
 | a correlated request with a success answer: session, document and channel management, sharing, media, a local seal or open | `RestCommand` and `RestEvent`, one variant each |
 | a control operation with no answer: open, close | an explicit envelope variant |
 | a Murmure message, reaction or edit | a content-plane command addressed to its channel (`BUS-027`) |
-| a server push: a remote change, a connection status, a revocation, a meeting event | an explicit envelope variant |
+| a server push: a remote change, a connection status, a revocation, a document put in the trash | an explicit envelope variant |
 | a failure: an authentication error, an interface error | an explicit envelope variant, correlated by identity only where a route recorded one |
 
 **The content plane is a closed world.** Adding a document type is one variant in `AppCommand` and
@@ -313,6 +313,8 @@ id and write the first state. A `PersistWrite::Ack` follows the copy, and Main a
 `LogicCommand::Stored` once no write is in flight. `UiEvent::Created` then opens the document
 (`BUS-047`). A lost write, or no answer in time, shows an error instead (`BUS-048`). A file
 that landed takes the same path through `LogicCommand::LandFile` (`DOCFILE-024`).
+
+`LogicCommand::Duplicate` answers `UiEvent::Duplicated` once (`ambre-spec-duplicate.md section 4`).
 
 **Code.** `crates/ambre-bus/src/` for the contract, `crates/ambre-logic/src/dispatch.rs` for the
 routing, `crates/ambre-logic/src/data/command.rs` for the role gate.

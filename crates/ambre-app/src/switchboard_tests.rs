@@ -22,9 +22,9 @@ const VIEW_BACKLOG_LIMIT: usize = super::VIEW_BACKLOG_LIMIT.get() as usize;
 use crate::keys_gate::KeysFace;
 use crate::tofu::{KeyContact, Next, Purpose, TofuPrompt};
 use crate::{ChromeStatus, Hydration};
-use ambre_bus::AuthFailure;
 use ambre_bus::conduit;
 use ambre_bus::sync_warning::SyncWarningCode;
+use ambre_bus::{AuthFailure, TrashState};
 use ambre_bus::{Authored, DirectMember, Instant, RecipientKeys};
 use ambre_bus::{Confidential, DocType, Plaintext, RestCommand, RestEvent, Role};
 use ambre_canvas::{PerfPublisher, PerfSnapshot};
@@ -445,6 +445,7 @@ fn a_failed_open_ends_the_loading_screen() {
         hydrating: Hydration::Hydrating,
         connected: LinkState::Connected,
         held: crate::CapHold::Clear,
+        gone: None,
     };
 
     let mut left = loading;
@@ -525,6 +526,7 @@ fn on(current: Option<Id<Document>>) -> Shown {
             hydrating: Hydration::Hydrating,
             connected: LinkState::Connected,
             held: crate::CapHold::Clear,
+            gone: None,
         },
     }
 }
@@ -1064,16 +1066,26 @@ fn the_header_follows_the_routed_document_alone() {
             hydrating: Hydration::Hydrating,
             connected: LinkState::Disconnected,
             held: crate::CapHold::Clear,
+            gone: None,
         })
     );
     let ev = ready(routed);
     assert_eq!(
         status(switchboard.service(&ev, on(Some(routed)), &nobody())),
         Some(ChromeStatus {
-            hydrating: Hydration::Idle,
+            // The view shows the content next (`CHROME-673`).
+            hydrating: Hydration::Settling,
             connected: LinkState::Connected,
             held: crate::CapHold::Clear,
+            gone: None,
         })
+    );
+    // A ready event of a page already shown raises no screen again.
+    let mut shown = on(Some(routed));
+    shown.status.hydrating = Hydration::Idle;
+    assert_eq!(
+        status(switchboard.service(&ev, shown, &nobody())).map(|s| s.hydrating),
+        Some(Hydration::Idle)
     );
     for ev in [offline(other), ready(other), failed(other)] {
         assert!(
@@ -1156,6 +1168,7 @@ fn a_murmure_header_follows_the_link_of_any_opened_document() {
                 hydrating: Hydration::Idle,
                 connected,
                 held: crate::CapHold::Clear,
+                gone: None,
             }))
         );
     }
@@ -1484,6 +1497,33 @@ fn the_landing_takes_each_list_and_a_change_asks_it_again() {
             .first()
             .is_some_and(asks_documents)
     );
+}
+
+/// `CHROME-655`: the page of a removed member says so at once, and the list is
+/// read again. A document the page does not show leaves the list alone.
+#[test]
+fn a_member_removed_from_the_open_document_is_told() {
+    let mut switchboard = Switchboard::new(Page::Document);
+    let routed = Id::<Document>::mint();
+    let removed = |document_id| UiEvent::MemberRevoked {
+        document_id,
+        revoked_user_id: Id::<User>::mint(),
+    };
+    let ev = removed(routed);
+    let effects = switchboard.service(&ev, on(Some(routed)), &nobody());
+    assert_eq!(
+        effects.first().and_then(notice),
+        Some((
+            Tone::Error,
+            "You no longer have access to this document. It takes no more changes."
+        ))
+    );
+    assert!(effects.last().is_some_and(asks_documents));
+
+    let ev = removed(Id::<Document>::mint());
+    let effects = switchboard.service(&ev, on(Some(routed)), &nobody());
+    assert_eq!(effects.len(), 1);
+    assert!(effects.first().is_some_and(asks_documents));
 }
 
 /// The session's exits and the warnings each reach the wiring as their
@@ -1909,4 +1949,80 @@ fn the_page_subscribes_under_a_key_and_not_without_one() {
         matches!(effects.as_slice(), [Effect::SubscribePush(key)] if key.as_str() == "BKey"),
         "the page did not subscribe"
     );
+}
+
+/// `CHROME-662`: the page of a document in the trash says so and waits for a
+/// restore, which loads it again. An erasure ends it, by the word of the relay
+/// or by the removal that comes with it, and raises no notice of a removal.
+/// Another document changes nothing.
+#[test]
+fn the_page_follows_its_document_into_the_trash_and_out() {
+    let mut switchboard = Switchboard::new(Page::Document);
+    let doc = Id::<Document>::mint();
+    let status = |effects: &[Effect<'_>]| {
+        effects.iter().find_map(|e| match e {
+            Effect::Status(status) => Some((status.hydrating, status.gone)),
+            _ => None,
+        })
+    };
+    let said = |document_id, state| UiEvent::DocumentTrash { document_id, state };
+    let mut shown = on(Some(doc));
+    shown.status.hydrating = Hydration::Idle;
+    for (state, expected) in [
+        (
+            TrashState::InTrash,
+            (Hydration::Idle, Some(TrashState::InTrash)),
+        ),
+        (TrashState::Restored, (Hydration::Hydrating, None)),
+        (
+            TrashState::Erased,
+            (Hydration::Idle, Some(TrashState::Erased)),
+        ),
+    ] {
+        let ev = said(doc, state);
+        assert_eq!(
+            status(&switchboard.service(&ev, shown, &nobody())),
+            Some(expected)
+        );
+        let ev = said(Id::<Document>::mint(), state);
+        assert!(switchboard.service(&ev, shown, &nobody()).is_empty());
+    }
+
+    shown.status.gone = Some(TrashState::InTrash);
+    let removed = UiEvent::MemberRevoked {
+        document_id: doc,
+        revoked_user_id: Id::<User>::mint(),
+    };
+    let effects = switchboard.service(&removed, shown, &nobody());
+    assert_eq!(
+        status(&effects),
+        Some((Hydration::Idle, Some(TrashState::Erased)))
+    );
+    assert!(effects.iter().all(|e| notice(e).is_none()));
+}
+
+/// `CHROME-104`, `CHROME-486`: an open that meets a document the relay does
+/// not hold fails as any other open, so the page names its expiry.
+#[test]
+fn an_open_of_an_erased_document_is_a_failed_open() {
+    let mut switchboard = Switchboard::new(Page::Document);
+    let doc = Id::<Document>::mint();
+    let mut shown = on(Some(doc));
+    shown.status.hydrating = Hydration::Hydrating;
+    let ev = UiEvent::DocumentTrash {
+        document_id: doc,
+        state: TrashState::Erased,
+    };
+    let effects = switchboard.service(&ev, shown, &nobody());
+    assert!(matches!(
+        effects.as_slice(),
+        [
+            Effect::Status(ChromeStatus {
+                hydrating: Hydration::Idle,
+                gone: None,
+                ..
+            }),
+            Effect::OpenFailed { document_id, .. }
+        ] if *document_id == doc
+    ));
 }

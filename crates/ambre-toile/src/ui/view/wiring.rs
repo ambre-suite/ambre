@@ -174,6 +174,7 @@ impl ToileView {
             edit_frame: None,
             edit_pending_open: None,
             edit_open_on_create: None,
+            edit_typed: Vec::new(),
             next_create_token: ambre_bus::Token::FIRST,
             next_paste_token: ambre_bus::Token::FIRST,
             edit_closing: false,

@@ -23,7 +23,7 @@ use ambre_bus::sync_warning::SyncWarningCode;
 use ambre_bus::{
     ApiFailure, ApiRequest, Confidential, DocType, DocumentSummary, LogicEvent, MemberInfo,
     OpenFailure, Plaintext, RecoveryWords, Request, RestCommand, RestEvent, Role, SignedDelta,
-    SnapshotPurpose, SnapshotVerdict, SyncCommand, UserInfo,
+    SnapshotPurpose, SnapshotVerdict, SyncCommand,
 };
 use ambre_core::id::{Channel, Document, Id, Lease, Message, Meta, Segment, Snapshot, Space, User};
 use ambre_core::{Bounded, Count, FixedBytes, KeyId, Payload, PublicKey, SessionNonce};
@@ -156,6 +156,7 @@ mod worker;
 #[cfg(target_arch = "wasm32")]
 #[doc(hidden)]
 pub use avatar_picture::encode_avatar;
+use documents::Shelf;
 /// The metered read of an answer body, for the wasm-tier test of `SYNC-278`.
 #[cfg(target_arch = "wasm32")]
 #[doc(hidden)]
@@ -167,7 +168,7 @@ pub use http::{RelayHost, Url, UrlKind};
 #[doc(hidden)]
 pub use kept::web::strictly_exclusive;
 pub use sink::{LogicSink, SendError};
-use state::{ClientUpdate, InboundHold, KeySetupDebt};
+use state::{ClientUpdate, InboundHold, KeySetupDebt, LogWalk};
 pub use state::{OpenDocuments, SyncState};
 
 use applied::Applied;

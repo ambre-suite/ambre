@@ -182,7 +182,7 @@ impl LogicState {
                             document_id,
                             report,
                         },
-                        conversion: write_request(*recording),
+                        work: crate::converter_thread::Work::Convert(write_request(*recording)),
                     });
                 }
                 return;

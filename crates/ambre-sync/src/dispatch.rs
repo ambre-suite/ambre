@@ -396,9 +396,14 @@ impl SyncState {
             RestCommand::ResumeSession => self.handle_resume(id),
 
             // -- Document CRUD -------------------------------------------------
-            RestCommand::ListDocuments => self.handle_list_documents(id),
-            RestCommand::CreateDocument { doc_type, name } => {
-                self.handle_create_document(id, doc_type, name);
+            RestCommand::ListDocuments => self.handle_list_documents(id, crate::Shelf::Live),
+            RestCommand::Trash(act) => self.handle_trash(id, act),
+            RestCommand::CreateDocument {
+                doc_type,
+                name,
+                draft,
+            } => {
+                self.handle_create_document(id, doc_type, name, draft);
             }
             RestCommand::DeleteDocument { document_id } => {
                 self.handle_delete_document(id, document_id);
@@ -455,7 +460,6 @@ impl SyncState {
             }
 
             // -- Users ---------------------------------------------------------
-            RestCommand::SearchUsers { query } => self.handle_search_users(id, query),
 
             // -- Avatar --------------------------------------------------------
             RestCommand::SetAvatar { file } => {
@@ -512,20 +516,6 @@ impl SyncState {
             RestCommand::SubscribePush { endpoint } => self.handle_subscribe_push(id, endpoint),
             RestCommand::SetPushLevel { channel_id, level } => {
                 self.handle_set_push_level(id, channel_id, level);
-            }
-
-            // -- Meetings ------------------------------------------------------
-            RestCommand::CreateMeeting { name } => {
-                crate::log::info!("Sync: CreateMeeting {name:?}")
-            }
-            RestCommand::JoinMeeting { meeting_id } => {
-                crate::log::info!("Sync: JoinMeeting {meeting_id:?}");
-            }
-            RestCommand::LeaveMeeting { meeting_id } => {
-                crate::log::info!("Sync: LeaveMeeting {meeting_id:?}");
-            }
-            RestCommand::EndMeeting { meeting_id } => {
-                crate::log::info!("Sync: EndMeeting {meeting_id:?}");
             }
         }
     }

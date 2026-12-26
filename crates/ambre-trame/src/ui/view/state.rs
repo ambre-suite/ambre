@@ -21,6 +21,16 @@ use ambre_draw::Clock;
 #[cfg(target_arch = "wasm32")]
 use leptos::prelude::RwSignal;
 
+ambre_core::define_flag! {
+    /// Whether the grid shows the content the Logic thread holds.
+    pub(super) enum WindowRead {
+        /// The first window, or the one a change owes, has not come.
+        Stale,
+        /// Each window asked for came.
+        Current,
+    }
+}
+
 /// Caret blink half-period: the standard ~530 ms on/off toggle (period ~1.06 s).
 pub(super) const BLINK_PERIOD: TimeSpan<FracMs> = TimeSpan::<FracMs>::new(530.0);
 
@@ -291,6 +301,8 @@ pub struct TrameView {
     /// Per-frame sub-phase breakdown produced by the renderer, shown on the HUD.
     pub(super) draw_stats: DrawStats,
     pub(super) initial_viewport_sent: bool,
+    /// Whether the grid shows the content the Logic thread holds.
+    pub(super) window: WindowRead,
     /// A selection-statistics request the queue refused, still owed to the
     /// band. Each frame offers it again until it leaves (`TRAME-UI-185`).
     pub(super) stats_owed: bool,

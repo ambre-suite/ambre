@@ -308,6 +308,15 @@ pub enum WsServerMsg {
         document_id: Id<Document>,
         member: Id<User>,
     },
+
+    /// An owner took a document of this user out of the trash
+    /// (`ambre-spec-server.md`, `SRV-455`). Pushed on the topic of each
+    /// member (`user:{id}`), so a page that showed the document opens it
+    /// again and the home lists it again. It names the document alone. Its
+    /// delete is the refusal `IN_TRASH` on the same topic.
+    ///
+    /// Appended last, so the wire tags of the variants above do not move.
+    DocumentRestored { document_id: Id<Document> },
 }
 
 // ---------------------------------------------------------------------------

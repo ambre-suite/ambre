@@ -5,6 +5,17 @@
 use super::*;
 
 impl ProseView {
+    /// The caret of a document just created (`PROSE-UI-566`).
+    pub fn start_caret(&mut self) {
+        self.state.start_caret();
+        self.dirty = true;
+    }
+
+    /// Whether a layout of the document stands on the page (`CHROME-673`).
+    pub fn shows_content(&self) -> bool {
+        self.state.layout_version > ambre_core::Seq::ZERO
+    }
+
     /// Publish what the pointer shows at `at`, when it changed.
     pub(super) fn publish_cursor(&self, at: Option<Point<Px<View>>>) {
         let cursor = self.state.page_cursor(at);
@@ -93,6 +104,12 @@ impl ProseView {
                 let Some(input) = self.translate(ev) else {
                     return Consumed::No;
                 };
+                // No layout stands yet, so the press hits nothing. Left to
+                // the browser, it takes the focus back from the text field,
+                // and the next letters reach nothing (`PROSE-UI-565`).
+                if matches!(input, ProseInput::Press { .. }) && !self.shows_content() {
+                    return Consumed::Yes;
+                }
                 if self.enter_picks(&input).is_yes() {
                     return Consumed::Yes;
                 }
