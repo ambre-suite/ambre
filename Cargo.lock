@@ -223,6 +223,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "ambre-chart"
+version = "0.1.0"
+dependencies = [
+ "ambre-client-core",
+ "ambre-core",
+ "ambre-draw",
+ "kurbo",
+ "parley",
+ "proptest",
+ "serde",
+]
+
+[[package]]
+name = "ambre-chart-codec"
+version = "0.1.0"
+dependencies = [
+ "ambre-chart",
+ "ambre-client-core",
+ "ambre-core",
+ "ambre-opc",
+ "proptest",
+]
+
+[[package]]
 name = "ambre-chrome"
 version = "0.1.0"
 dependencies = [
@@ -724,6 +748,7 @@ version = "0.1.0"
 dependencies = [
  "ambre-bus",
  "ambre-canvas",
+ "ambre-chart",
  "ambre-chrome",
  "ambre-client-core",
  "ambre-commands",
@@ -759,6 +784,8 @@ dependencies = [
 name = "ambre-xlsx"
 version = "0.1.0"
 dependencies = [
+ "ambre-chart",
+ "ambre-chart-codec",
  "ambre-client-core",
  "ambre-core",
  "ambre-opc",

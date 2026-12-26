@@ -96,31 +96,46 @@ fn entry(
     Ok(Entry { name, attrs })
 }
 
-/// A writer of one of the two parts, into a string. Every attribute value
-/// passes through [`escape`], so the part stays well-formed whatever text a
-/// codec hands in.
+/// A writer of one part, into a string. Every attribute value and every text
+/// is escaped, so the part stays well-formed whatever text a codec hands in.
+#[derive(Debug)]
 pub struct XmlWriter {
     out: String,
 }
 
+impl Default for XmlWriter {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl XmlWriter {
     /// A part that opens on the XML declaration Office writes.
+    #[must_use]
     pub fn new() -> Self {
         Self {
             out: String::from("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n"),
         }
     }
 
+    /// The start of the element `tag`.
     pub fn open(&mut self, tag: &str, attrs: &[(&str, &str)]) {
         self.start(tag, attrs);
         self.out.push('>');
     }
 
+    /// The element `tag`, which holds nothing.
     pub fn empty(&mut self, tag: &str, attrs: &[(&str, &str)]) {
         self.start(tag, attrs);
         self.out.push_str("/>");
     }
 
+    /// The text of the element open now.
+    pub fn text(&mut self, text: &str) {
+        escape(&mut self.out, text);
+    }
+
+    /// The end of the element `tag`.
     pub fn close(&mut self, tag: &str) {
         self.out.push_str("</");
         self.out.push_str(tag);
@@ -128,6 +143,7 @@ impl XmlWriter {
     }
 
     /// The bytes of the part.
+    #[must_use]
     pub fn finish(self) -> Payload<PartBytes> {
         Payload::new(self.out.into_bytes())
     }
@@ -145,7 +161,7 @@ impl XmlWriter {
     }
 }
 
-/// Append `text` escaped for an attribute value. A character XML 1.0 cannot
+/// Append `text` escaped for an attribute value or for a text. A character XML 1.0 cannot
 /// carry is dropped.
 fn escape(out: &mut String, text: &str) {
     for ch in text.chars() {

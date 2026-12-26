@@ -21,14 +21,14 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**7729 rows: 7306 shipped, of which 19 loose. 423 unbuilt.**
+**7738 rows: 7341 shipped, of which 19 loose. 397 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2741 | 862 | 1290 | 1601 | 793 | 7287 |
+| `verified` | 2776 | 862 | 1290 | 1601 | 793 | 7322 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 19 |  |  |  |  | 19 |
-| `unimplemented` | 185 | 47 | 25 | 16 | 150 | 423 |
+| `unimplemented` | 155 | 47 | 29 | 16 | 150 | 397 |
 
 ## THE SHIPPED SIDE, PER DOCUMENT
 
@@ -43,13 +43,14 @@
 | `ambre-spec-call-media.md` | 188 | 187 | 187 |  | 1 |
 | `ambre-spec-call-proofs.md` | 20 | 20 | 20 |  |  |
 | `ambre-spec-cell-controls.md` | 17 | 17 | 17 |  |  |
+| `ambre-spec-charts.md` | 54 | 34 | 34 |  | 20 |
 | `ambre-spec-chrome.md` | 86 | 85 | 85 |  | 1 |
 | `ambre-spec-clipboard.md` | 33 | 32 | 32 |  | 1 |
 | `ambre-spec-commands.md` | 21 | 21 | 21 |  |  |
 | `ambre-spec-delta-order.md` | 24 | 24 | 24 |  |  |
 | `ambre-spec-design-tokens.md` | 13 | 13 | 13 |  |  |
 | `ambre-spec-docfile.md` | 24 | 24 | 24 |  |  |
-| `ambre-spec-drawing-surface.md` | 20 | 14 | 14 |  | 6 |
+| `ambre-spec-drawing-surface.md` | 20 | 15 | 15 |  | 5 |
 | `ambre-spec-duplicate.md` | 12 | 12 | 12 |  |  |
 | `ambre-spec-find.md` | 26 | 21 | 21 |  | 5 |
 | `ambre-spec-fixtures.md` | 37 | 37 | 37 |  |  |
@@ -116,7 +117,7 @@
 | `ambre-spec-trame-sort.md` | 25 | 25 | 25 |  |  |
 | `ambre-spec-trame-status-bar.md` | 17 | 16 | 16 |  | 1 |
 | `ambre-spec-trame-undo.md` | 16 | 12 | 12 |  | 4 |
-| `ambre-spec-toile-schema.md` | 19 | 19 | 19 |  |  |
+| `ambre-spec-toile-schema.md` | 23 | 19 | 19 |  | 4 |
 | `ambre-spec-toile-auto-layout.md` | 48 | 48 | 48 |  |  |
 | `ambre-spec-toile-board-rendering.md` | 43 | 43 | 43 |  |  |
 | `ambre-spec-toile-clipboard.md` | 48 | 47 | 47 |  | 1 |
@@ -224,7 +225,7 @@
 | `ambre-spec-call-media.md` | CALL-001..188 |
 | `ambre-spec-call-proofs.md` | PROOF-001..020 |
 | `ambre-spec-cell-controls.md` | CHROME-635..651 |
-| `ambre-spec-charts.md` | CHART-001..049 |
+| `ambre-spec-charts.md` | CHART-001..054 |
 | `ambre-spec-chrome.md` | CHROME-001..005,008..015,085..094,105..106,109..115,199..206,270..284,347..352,367,376,387..388,392..396,465..469,502,581,601,619..620,625,630,689,693,695,705 |
 | `ambre-spec-clipboard.md` | UI-THREAD-006..010,022..025,043..047,053..057,061,080..092 |
 | `ambre-spec-commands.md` | UI-THREAD-011,019,026..028,035..042,073..079,093 |
@@ -355,7 +356,7 @@
 | `ambre-spec-toile-presence.md` | TOILE-016,177..185,241,287,320; TOILE-UI-014,073..078,216..222,367,376..377,403 |
 | `ambre-spec-toile-presentation.md` | TOILE-FEAT-001..004,008,026..028,075..095,098,108..111,113..114,117..125,127; TOILE-UI-083..089,315..319,342..343,368,436..438,468..499,551..553,582..583 |
 | `ambre-spec-toile-reactions.md` | TOILE-FEAT-007,010,019..025,055..067,100..101,106,116,133; TOILE-UI-079..081,299..305,563,571,581 |
-| `ambre-spec-toile-schema.md` | TOILE-003,018,027,029..030,227..231,269,326..329,368..369,372..373 |
+| `ambre-spec-toile-schema.md` | TOILE-003,018,027,029..030,227..231,269,326..329,368..369,372..373,386..389 |
 | `ambre-spec-toile-selection.md` | TOILE-UI-005..007,031..035,223..242,349,385..386,391..392,396,442,521..527,541 |
 | `ambre-spec-toile-status-bar.md` | TOILE-020,116..118; TOILE-UI-053..056,106..110,435,585 |
 | `ambre-spec-toile-styles.md` | TOILE-163; TOILE-UI-019,066..071,161..182,397,399,419,439,453,461,540 |

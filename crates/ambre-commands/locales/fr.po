@@ -556,6 +556,106 @@ msgstr "un classeur doit garder au moins une feuille affichée"
 msgid "a collaborator changed those rows or columns first: nothing was written"
 msgstr "un collaborateur a d'abord modifié ces lignes ou ces colonnes : rien n'a été écrit"
 
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "angles of a chart in three dimensions"
+msgstr "angles d’un graphique en trois dimensions"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "bubble chart"
+msgstr "graphique à bulles"
+
+#: crates/ambre-trame/src/message/event/construct.rs
+msgid "chart in three dimensions"
+msgstr "graphique en trois dimensions"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "chart of a newer kind"
+msgstr "graphique d’un type plus récent"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "chart of mixed kinds"
+msgstr "graphique qui mêle plusieurs types"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "colour of one point of a chart"
+msgstr "couleur d’un point d’un graphique"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "data table of a chart"
+msgstr "table de données d’un graphique"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "drop lines of a chart"
+msgstr "lignes de projection d’un graphique"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "error bars of a chart"
+msgstr "barres d’erreur d’un graphique"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "hidden axis of a chart"
+msgstr "axe masqué d’un graphique"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "labels of a chart on several levels"
+msgstr "étiquettes à plusieurs niveaux d’un graphique"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "labels on a part of a chart"
+msgstr "étiquettes d’une partie d’un graphique"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "lines between the points of a scatter"
+msgstr "lignes entre les points d’un nuage"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "logarithmic scale of a chart"
+msgstr "échelle logarithmique d’un graphique"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "number format of a chart axis"
+msgstr "format de nombre d’un axe de graphique"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "outer rings of a doughnut"
+msgstr "anneaux extérieurs d’un graphique"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "pattern or gradient of a chart"
+msgstr "motif ou dégradé d’un graphique"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "pie split in two"
+msgstr "secteurs en deux parties"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "place of a chart legend"
+msgstr "place de la légende d’un graphique"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "radar chart"
+msgstr "graphique en radar"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "reversed axis of a chart"
+msgstr "axe inversé d’un graphique"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "stack of a combined chart"
+msgstr "empilement d’un graphique combiné"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "stacked lines of a chart"
+msgstr "courbes empilées d’un graphique"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "stock chart"
+msgstr "graphique boursier"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "surface chart"
+msgstr "graphique en surface"
+
 #: crates/ambre-trame/src/message/event/refusal.rs
 msgid "the cell changed while its editor opened: your edit was not written"
 msgstr "la cellule a changé pendant l'ouverture de son éditeur : votre saisie n'a pas été écrite"
@@ -7757,6 +7857,10 @@ msgstr "Corbeille"
 msgid "Triangle"
 msgstr "Triangle"
 
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "trend line of a chart"
+msgstr "courbe de tendance d’un graphique"
+
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
 msgid "trophy"
@@ -7977,6 +8081,10 @@ msgstr "Valeurs"
 #: crates/ambre-trame/src/chrome/cell_list.rs
 msgid "Values of {}"
 msgstr "Valeurs de {}"
+
+#: crates/ambre-trame/src/message/event/chart_words.rs
+msgid "values past the bound of a chart"
+msgstr "valeurs au-delà de la limite d’un graphique"
 
 #: crates/ambre-toile/src/message/interop.rs
 msgid "vector path"

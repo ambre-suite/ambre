@@ -14,6 +14,7 @@
 //! | the Sync worker builds an artefact of its own, and no crate depends on it | `ARCH-001`, `SYNC-056` |
 //! | the Logic runtime declares no render runtime and no toolkit | `ARCH-003` |
 //! | the Sync worker reaches no rendering and no application | `SYNC-096`, `ARCH-070` |
+//! | the charts reach no CRDT, no graphics and no application | `CHART-001` |
 //! | the renderer reaches no protocol between the threads | `ARCH-071` |
 //! | the relay, the wire and the SFU reach no client-only module of the core | `ARCH-117` |
 //! | a transport crate is declared by the network crates alone | `ARCH-005` |
