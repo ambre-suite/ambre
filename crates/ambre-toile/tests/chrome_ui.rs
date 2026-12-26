@@ -1328,9 +1328,9 @@ async fn draw_and_insert_fold_their_members_into_a_menu() {
     let root = mount_in_container(move || {
         view! { <ToolPalette active=active cover=RwSignal::new(ambre_client_core::cover::Cover::default()) on_command=on_command /> }
     });
-    // The bar's own buttons: Select, Hand, the shape in hand and its list, the
-    // frame, the arrow and its list, the four other modes, Insert, then Draw
-    // and Comment.
+    // The bar's own buttons. Select, Hand, the shape in hand, its list and the
+    // frame come first. The arrow, its list and three other modes follow, then
+    // Insert, Draw and Comment.
     let bar = root.query_selector(".ambre-creation-bar").unwrap().unwrap();
     let names: Vec<String> = (0..bar
         .query_selector_all(".ambre-icon-button")
