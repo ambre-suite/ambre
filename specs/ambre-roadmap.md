@@ -107,6 +107,10 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 **The list is closed since 2026-12-25**, by a ruling of the owner. A new idea goes to section 4, unless it
 stops a loss of data or a hole in security.
 
+**A feature of this section has its screen in this section**, by a ruling of the owner on 2026-12-26. An
+engine no control reaches is an unfinished story, never a story of V1. The owner decides each move to
+section 4.
+
 ### Foundations: sync and relay
 
 Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
@@ -120,6 +124,7 @@ Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
 | `[ ]` The first download is trimmed before the release | MVP | the owner raised the three ceilings once on 2026-12-25, Main to 13 050 000 raw bytes, Sync to 1 600 000 and the first download to 4 080 000 brotli bytes, for every story left. Each story had its own cut, and none reads what the others share. One session reads the merged build for code compiled twice, such as the painters of the screen and of the PDF, and applies each cut that keeps the behaviour. Done when `ambre-spec-budgets.md` section 5 records each cut with its figure, and each ceiling sits at most 2 % above its measure |
+| `[ ]` The commands no page sends leave the engine | MVP | an audit of 2026-12-26 found commands of one line, one mark or one cell that no page sends: a sibling over the selection serves the page. Their arms ship in Main and serve tests alone. The tests of each move to the sibling `ambre-commands.tsv` names, and the variant goes. Done when no line of that file names this story |
 
 ### Build, CI and verification
 
@@ -136,7 +141,14 @@ Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 ### Trame
 
-Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
+The other stories of this area have shipped; `ambre-roadmap-journal.md` holds them.
+
+| Story | Milestone | Touches |
+| :--- | :--- | :--- |
+| `[ ]` A user names a range | MVP | the engine defines, resolves and imports a name, and no surface sends the commands. A user names the selection, lists the names, edits and deletes one, and goes to it. Done when a row binding each reads `verified` |
+| `[ ]` A user edits a conditional format | MVP | a rule is added and removed, and a change means another rule at the end of the list. A user edits a rule and moves it. Done when a row binding each reads `verified` |
+| `[ ]` A reader filters for their eyes alone | MVP | the engine holds temporary filter views, and no surface opens one, so a reader without write access filters nothing. A user opens a temporary view, and renames a saved one. Done when a row binding each reads `verified` |
+| `[ ]` Range protection | MVP | the command exists and its handler does nothing, so anybody writes anywhere. An owner of a range names who else may edit it, and the others see a refusal with its reason. A protection guards against a mistake and is no access right: the relay reads no cell, so a modified client can still write, and the warning of `TRAME-FEAT-050` tells the peers. Done when each row bound to this story reads `verified` |
 
 ### Toile
 
@@ -146,6 +158,8 @@ Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 | `[ ]` The shapes of a flow chart | MVP | a user draws a rectangle, an ellipse and a triangle, so a decision has no shape, and a diamond comes by an import alone. The shape tool offers the diamond, the rounded rectangle, the parallelogram, the cylinder and the hexagon, each with its text, its anchors for an arrow, and its way through each export. Done when a row binding each reads `verified` |
 | `[ ]` A new slide in one gesture | MVP | no tool draws a frame, so a board holds one after an import alone, and nobody can start a deck. A frame tool draws one on the board, as the shape tool draws a shape. A command adds a slide after the current one, at the size of the deck, 16:9 for a new deck, and 4:3 or another size by choice. Done when a row binding the tool, the command and each size reads `verified` |
 | `[ ]` The shapes, the comments and the links a board promises | MVP | the shape tool draws no triangle and no line, a user cannot correct their own comment, and a link or a reaction needs the command palette. Each gets its control on the board. Done when a row binding each reads `verified` |
+| `[ ]` Boolean operations reach a surface | MVP | union, intersection and difference are built and tested behind a command no menu entry, no button and no chord invokes |
+| `[ ]` Auto-layout reaches a frame | MVP | the solver has no caller outside its own tests and the command has no menu entry, no inspector row and no chord: a layout rule is stored, converges, and moves nothing on screen |
 
 ### Prose
 
@@ -157,6 +171,12 @@ Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 | `[ ]` A user adds a footnote | MVP | the engine numbers and lays out footnotes, and only an import creates one. A user adds and removes a footnote, and a press goes from the call to the note and back. Done when a row binding each reads `verified` |
 | `[ ]` A reviewer finishes a review | MVP | no control deletes a comment or a reply, a resolved thread disappears, and a user accepts suggestions one by one. A user deletes their messages, reads the resolved threads and reopens one, and accepts or rejects every suggestion at once. Done when a row binding each reads `verified` |
 | `[ ]` The space of a paragraph and the width of a column | MVP | no field sets the space before and after a paragraph. A field sets the width of a column, and no gesture does. The panel holds both spaces, and a drag of a column edge sets its width. Done when a row binding each reads `verified` |
+| `[ ]` A user corrects a comment of a document | MVP | the engine rewrites a reply of its author (`EditCommentReply`), and no control sends it: the thread view of the three applications offers none. The author corrects their comment or their reply from the thread, and it says that it was edited. Done when a row binding each reads `verified` |
+| `[ ]` Picture menu | MVP | the alternative-text and caption commands reach the Prose engine, and nothing on the page sends them. A picture menu with the alternative text and the caption. Done when each gesture has a row that reads `verified` |
+| `[ ]` A user sets the depth of a table of contents | MVP | the inserted table always holds three levels with no number. Its menu sets the depth and the numbers. Done when a row binding each reads `verified` |
+| `[ ]` A user inserts a cross reference | MVP | the engine follows and exports cross references, and no surface inserts one. A picker offers the headings, the figures and the notes, and what the reference shows. Done when a row binding each reads `verified` |
+| `[ ]` A code block names its language | MVP | the engine stores the language of a code block (`SetCodeLang`), and no control sets it. A user picks it on the block, and an export carries it. Done when a row binding each reads `verified` |
+| `[ ]` A block moves by a handle | MVP | the engine moves a block to another place (`MoveBlock`), and a user cuts and pastes it. A handle drags the block, a key moves it, and one undo takes it back. Done when a row binding each reads `verified` |
 
 ### Murmure
 
@@ -169,6 +189,8 @@ Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 | `[ ]` A user leaves or deletes a space and a channel | MVP | no control of the page leaves a space, or deletes a space or a channel. Each gets its entry, with the confirmation of a final act, and an owner names the next one before leaving. Done when a row binding each reads `verified` |
 | `[ ]` An owner manages the members of a space | MVP | every guest arrives as an editor, and nobody can remove one or change a role. An owner invites with a role, changes it, and removes a member, which rotates the keys. Done when a row binding each reads `verified` |
 | `[ ]` A hidden channel and a thread are one press away | MVP | a hidden channel cannot be shown again once another is open, and a press on the count of replies does nothing. The sidebar lists the hidden channels, and the count opens the thread. Done when a row binding each reads `verified` |
+| `[ ]` A user names and leaves a direct message | MVP | the engine names and leaves a direct message, and the page only hides it. Done when a row binding each reads `verified` |
+| `[ ]` A channel has a topic and a category | MVP | the header shows a topic, and the sidebar groups by category, and no surface writes either. An owner sets both. Done when a row binding each reads `verified` |
 
 ### Import and export
 
@@ -356,7 +378,6 @@ row reads `V1`.
 | `[ ]` The release workflow runs on a branch and publishes nothing | V1 | `.github/workflows/release.yml` runs on a tag push alone, so the first run of its jobs is the run of a real tag. A dry run needs a dispatch that builds the images and the chart, attests nothing and pushes nothing. The gates of `scripts/image_provenance.py` and `scripts/chart.py` read `push: true` and an attestation on each pushed digest, so they learn the dispatch first. Done when a manual dispatch on a branch builds each target and the chart, and a gate refuses a dispatch that holds `packages: write` or `id-token: write` |
 | `[ ]` A failed chart test publishes no release | V1 | the `client-digest` job of `release.yml` publishes the release of a tag before the chart test runs. A tag whose chart test fails keeps a public release with the client digest and no chart. Done when the job creates a draft, the `chart` job publishes it after its upload, and a gate refuses a release created public before the chart test |
 | `[ ]` The chart test probes the signalling egress of the web server | V1 | `scripts/chart.py` reads the egress of the web server in each render (`SRV-361`), and `just chart-test` checks that each kind node lies inside `networkPolicy.nodeCidrs`. No probe from the web pod tries TCP 3480 on an address outside those blocks, and the Caddy image ships no tool that connects. Done when `scripts/chart.py probe` connects from the web pod, through a sidecar or a debug container, and finds TCP 3480 refused on an address outside `networkPolicy.nodeCidrs` |
-| `[ ]` The commands no page sends leave the engine | V1 | an audit of 2026-12-26 found commands of one line, one mark or one cell that no page sends: a sibling over the selection serves the page. Their arms ship in Main and serve tests alone. The tests of each move to the sibling `ambre-commands.tsv` names, and the variant goes. Done when no line of that file names this story |
 
 ### Trame
 
@@ -382,13 +403,10 @@ row reads `V1`.
 | `[ ]` Charts in a sheet | V1 | the home announces charts, and the sheet holds none. A user charts a range as columns, bars, lines, an area or a pie, with a title, axes and a legend; the chart follows its cells, stands in the PDF and goes through Excel and OpenDocument. Done when `TRAME-UI-021` and a row binding each read `verified` |
 | `[ ]` Pivot tables | V1 | a user sums a long table by category with formulas alone, and an Excel pivot table is dropped at the import. A pivot table groups a range by rows and columns, aggregates its values, filters them and refreshes when its source changes. Done when a row binding each reads `verified` |
 | `[ ]` Version history | V1 | named snapshots a user can return to, in place of an undo stack lost on close. The `A document keeps named versions` Story (`ambre-roadmap.md` V1) builds the same for Prose. Done when `TRAME-123`, `TRAME-124`, `TRAME-153` and `TRAME-154` read `verified` |
-| `[ ]` A user names a range | V1 | the engine defines, resolves and imports a name, and no surface sends the commands. A user names the selection, lists the names, edits and deletes one, and goes to it. Done when a row binding each reads `verified` |
 | `[ ]` Special paste | V1 | a paste brings the values, the formulas and the formats together. A user pastes the values alone, the formulas alone or the formats alone, or turns the rows into columns. Done when a row binding each reads `verified` |
 | `[ ]` Duplicate rows are removed | V1 | nothing finds two rows that hold the same values. A user picks the columns to compare, the sheet keeps the first row of each group and says how many it removed, in one undo. Done when a row binding each reads `verified` |
 | `[ ]` A text splits into columns | V1 | a column of names or of pasted lines stays in one cell each. A user splits it on a separator, sees the result first, and no filled cell is overwritten without a word. Done when a row binding each reads `verified` |
-| `[ ]` A reader filters for their eyes alone | V1 | the engine holds temporary filter views, and no surface opens one, so a reader without write access filters nothing. A user opens a temporary view, and renames a saved one. Done when a row binding each reads `verified` |
 | `[ ]` A user types a number format | V1 | the list of formats offers nine families, and a pattern comes by an import alone. A field takes the pattern and shows its result. Done when a row binding each reads `verified` |
-| `[ ]` A user edits a conditional format | V1 | a rule is added and removed, and a change means another rule at the end of the list. A user edits a rule and moves it. Done when a row binding each reads `verified` |
 | `[ ]` The comments of a deleted line stay in reach | V1 | a comment whose row or column is deleted is kept and shown nowhere. The panel lists it, and a user reads, resolves and deletes it. Done when a row binding each reads `verified` |
 | `[ ]` A formula typed during a move follows it | V1 | a peer types a formula that reads a cell while another person moves that cell. The formula reads the emptied cell on every screen. A move leaves a record that a formula written before it arrived is read through. Done when a row binding it reads `verified` |
 | `[ ]` A comment follows its cell to another sheet | V1 | a cut moves a cell to another sheet and its thread stays on the first one. The thread moves with each message still proved by its author. Done when a row binding it reads `verified` |
@@ -400,8 +418,6 @@ row reads `V1`.
 | :--- | :--- | :--- |
 | `[ ]` A group cycle a peer writes is broken | V1 | a peer can store a group among its own members, or two groups in each other's. Every walk now ends on such a cycle, but a group on it keeps a stale box on the incremental path that a rebuild gives none, the one exception `TOILE-186` names. Every reader of the group tree treats a group on a cycle the same way, and the exception goes (`TOILE-276`, `TOILE-UI-398`) |
 | `[ ]` Paste as plain text in Toile | V1 | the plain-paste chord and a context-menu entry land the plain text as one text element at the pointer, where a paste of text today lands one note per line |
-| `[ ]` Auto-layout reaches a frame | V1 | the solver has no caller outside its own tests and the command has no menu entry, no inspector row and no chord: a layout rule is stored, converges, and moves nothing on screen |
-| `[ ]` Boolean operations reach a surface | V1 | union, intersection and difference are built and tested behind a command no menu entry, no button and no chord invokes |
 | `[ ]` Toile answers once per pass | V1 | since `ARCH P9` the Logic thread answers each document once per pass, but the board engine still sends its scene changes after every command. A drag or a burst of typing on a note pays that once per command, all but the last stale. Scheduled only if the Keystroke latency probes Story (`ambre-roadmap.md` E6) shows the board falling behind |
 | `[ ]` The keyboard reaches a locked element | V1 | no key selects one element, and select-all skips a locked one, so only a pointer or a finger unlocks it once its selection is gone. A palette command unlocks every element of the board. Done when a row binding it reads `verified` |
 | `[ ]` Every copied picture file lands on the board | V1 | a user copies several picture files in a file manager and pastes them, and the first alone lands. Each lands, in the order of the copy. Done when a row binding it reads `verified` |
@@ -444,7 +460,6 @@ row reads `V1`.
 | `[ ]` A copied picture reaches Word and Google Docs | V1 | the HTML half of a copy names each picture and carries no bytes, so a passage pasted outside Ambre loses its pictures. The copy writes small pictures as `data:` addresses, under a bound on the whole copy, and names what it left out. Done when a row binding each reads `verified` |
 | `[ ]` A format laid over several cells of a table | V1 | the copied format lands on a run of text, so a user who holds several cells applies it cell by cell. The brush lays the format over every selected cell, in one undo step. Done when a row binding each reads `verified` |
 | `[ ]` The slash menu's other items | V1 | the menu reaches nine features through twelve items. A picture, a footnote, a cross reference, a comment, an equation and the heading levels past three have no item |
-| `[ ]` Picture menu | V1 | the alternative-text and caption commands reach the Prose engine, and nothing on the page sends them. A picture menu with the alternative text and the caption. Done when each gesture has a row that reads `verified` |
 | `[ ]` Text wrapped around a picture | V1 | a picture stands at the left or at the right of the text, and no text runs beside it, because the shaper has no exclusion zones. The wrap is an attribute of its own, apart from the alignment. Lines that break around the box of a picture, on screen and in the PDF, so an imported Word file with a wrapped picture keeps its layout |
 | `[ ]` The text tree of Loro holds less per character | V1 | the rest of the Prose memory ratio, 14.8 times its Markdown on 2026-11-15, sits in the B-tree of `generic-btree` under Loro, which the workspace does not own. Done when a change that shrinks its nodes is proposed upstream and either lands in a release the workspace takes, or, if upstream stalls, a `[patch]` fork carries it with its reason in `ambre-spec-budgets.md` |
 | `[ ]` A Prose document costs less than ten times its Markdown | V1 | a document holds 13.9 times its Markdown by a heap profile on 2026-11-17, and 14.8 times on 2026-11-14. The rest of the ratio sits in two places the MVP story leaves: the B-tree of `generic-btree` under Loro, through an upstream change first (`The text tree of Loro holds less per character`), and the mirror the undo history keeps, a copy of every text, every node map and the tree. Done when a CI test holds a document under 10 times its Markdown |
@@ -477,12 +492,7 @@ row reads `V1`.
 | `[ ]` The word count of a selection | V1 | the count covers the whole document, and a writer held to a length wants the count of a passage. Done when the count follows the selection and a row reads `verified` |
 | `[ ]` The case of a text changes | V1 | a text typed in capitals is typed again. A command turns the selection into lower case, upper case, or a capital per word or per sentence, by the rules of the language, in one undo. Done when a row binding each reads `verified` |
 | `[ ]` A writer inserts a special character | V1 | a sign the keyboard lacks is copied from elsewhere. A list opens from the palette and from the creation bar, searched by name, with the last signs used. Done when a row binding each reads `verified` |
-| `[ ]` A user inserts a cross reference | V1 | the engine follows and exports cross references, and no surface inserts one. A picker offers the headings, the figures and the notes, and what the reference shows. Done when a row binding each reads `verified` |
-| `[ ]` A user sets the depth of a table of contents | V1 | the inserted table always holds three levels with no number. Its menu sets the depth and the numbers. Done when a row binding each reads `verified` |
 | `[ ]` A file dropped on a document is imported | V1 | a dropped file is left to the browser, and only the Ambre menu imports it. The drop asks the same questions as the menu. Done when a row binding each reads `verified` |
-| `[ ]` A user corrects a comment of a document | V1 | the engine rewrites a reply of its author (`EditCommentReply`), and no control sends it: the thread view of the three applications offers none. The author corrects their comment or their reply from the thread, and it says that it was edited. Done when a row binding each reads `verified` |
-| `[ ]` A code block names its language | V1 | the engine stores the language of a code block (`SetCodeLang`), and no control sets it. A user picks it on the block, and an export carries it. Done when a row binding each reads `verified` |
-| `[ ]` A block moves by a handle | V1 | the engine moves a block to another place (`MoveBlock`), and a user cuts and pastes it. A handle drags the block, a key moves it, and one undo takes it back. Done when a row binding each reads `verified` |
 
 ### Murmure
 
@@ -536,8 +546,6 @@ row reads `V1`.
 | `[ ]` A reminder on a message | V1 | a member asks to see a message again at an hour, on every device, and nobody else learns it. Done when a row binding each reads `verified` |
 | `[ ]` Groups of users in a space | V1 | a mention names one member or the whole channel. An admin names a group, such as `@design`, and a mention of it notifies its members alone. Done when a row binding each reads `verified` |
 | `[ ]` Slash commands and message buttons | V1 | a member types `/deploy staging` or presses a button of a message, and the program it names reads that request alone, never the channel. Its answer comes back through the inbox. Needs `Write-only inboxes` and `Addressed machines` first. Done when `MURMURE-389` to `MURMURE-395` read `verified` |
-| `[ ]` A channel has a topic and a category | V1 | the header shows a topic, and the sidebar groups by category, and no surface writes either. An owner sets both. Done when a row binding each reads `verified` |
-| `[ ]` A user names and leaves a direct message | V1 | the engine names and leaves a direct message, and the page only hides it. Done when a row binding each reads `verified` |
 | `[ ]` A channel notifies of nothing | V1 | the bell of a channel offers every message or the mentions alone. A third choice sends nothing. Done when a row binding each reads `verified` |
 | `[ ]` A press on a mention shows who it names | V1 | a mention answers no press. It opens a card with the picture, the name and a way to write to that member. Done when a row binding each reads `verified` |
 
@@ -656,7 +664,6 @@ row reads `V1`.
 
 | Story | Touches |
 | :--- | :--- |
-| `[ ]` Range protection | a range only its owner may edit, and the refusal the others see |
 | `[ ]` Data tools, second pass | colour scales, data bars, top-N formats, and validation by pattern or custom formula |
 | `[ ]` Post-V1 surface | sparklines, reference autocompletion, smooth scroll |
 | `[ ]` The Google Sheets bridge | a workbook kept in step with Google Sheets. The bridge takes the workbook outside the zero-knowledge boundary, so it waits past V1 |

@@ -137,8 +137,8 @@ A user has no way to define a name: no name manager, dialog or menu entry sends 
 ## 6. NOT BUILT, AND NOT YET RULED
 
 * **No user can define a name.** The commands exist and the resolution works; the surface does not.
-  The `A user names a range` Story (`ambre-roadmap.md` V1) builds it, and decides what a name
-  manager shows for the four rules above.
+  The `A user names a range` Story (`ambre-roadmap.md`) builds it, and decides what a name manager
+  shows for the four rules above.
 * **A name's reference is positional.** A formula reference names its row and column
   (`TRAME-228`), but a name stores `A1` text, read again on each reseed. An insert above its target
   moves the name off the cells it named, and a delete does not break it. Whether a name follows
