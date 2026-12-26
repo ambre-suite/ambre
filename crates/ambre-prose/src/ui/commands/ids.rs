@@ -29,6 +29,8 @@ pub const ACCEPT_SUGGESTION: StaticKey<Commands> =
 /// Reject the suggestion at the caret (`PROSE-UI-273`).
 pub const REJECT_SUGGESTION: StaticKey<Commands> =
     StaticKey::<Commands>::new("prose.review.reject");
+/// Show the review in the context panel (`PROSE-UI-663`).
+pub const SHOW_REVIEW: StaticKey<Commands> = StaticKey::<Commands>::new("prose.review.show");
 /// Turn suggestion mode on when it is off, and off when it is on
 /// (`PROSE-UI-274`).
 pub const SUGGEST_CHANGES: StaticKey<Commands> = StaticKey::<Commands>::new("prose.review.suggest");
@@ -382,6 +384,7 @@ pub fn formats_selection(id: StaticKey<Commands>) -> bool {
 /// The commands that change no document: the page of a reader keeps these
 /// alone (`CHROME-696`, `CHROME-701`).
 pub const READS: &[StaticKey<Commands>] = &[
+    SHOW_REVIEW,
     COPY,
     FOOTNOTE_CALL,
     FIND,

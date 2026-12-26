@@ -715,6 +715,8 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
             ),
         }),
         sections,
+        aside: None,
     };
-    ambre_chrome::PageAccess::here().panel(written, read)
+    let shown = ambre_chrome::PageAccess::here().panel(written, read);
+    super::review::over(signals, shown)
 }

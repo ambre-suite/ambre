@@ -168,6 +168,72 @@ async fn a_space_opens_after_the_trim_its_rotation_brings() {
     read_latest(&bob_page, CHANNEL, "Ada one").await;
 }
 
+/// `SYNC-227`, `SYNC-403`: Bob joined a public channel alone, talks in it,
+/// then leaves the space alone. Ada talks on under the next key. Ada reloads,
+/// and Carol opens the channel for the first time: both read everything. Bob
+/// comes back into the space, reads it all, and is read again.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_channel_opens_for_everyone_after_a_member_leaves_its_space() {
+    let relay = Arc::new(Relay::start().await);
+    let (ada, bob, carol) = (user(), user(), user());
+    let ada_page = murmure(Arc::clone(&relay), &ada).await;
+    let bob_page = murmure(Arc::clone(&relay), &bob).await;
+    let carol_page = murmure(Arc::clone(&relay), &carol).await;
+    space_with_channel(&ada_page, "Belt", "general", &bob, &bob_page).await;
+    send(&ada_page, CHANNEL, "Ada one").await;
+    open(&bob_page, "general").await;
+    read_arrival(&bob_page, "Ada one").await;
+    send(&bob_page, CHANNEL, "Bob one").await;
+    read_arrival(&ada_page, "Bob one").await;
+
+    let space = listed_space();
+    bob_page
+        .browser
+        .script(
+            "window.wasmBindings.leave_space(arguments[0]); return true;",
+            json!([space]),
+        )
+        .await;
+    bob_page
+        .browser
+        .wait_for(
+            "the space left",
+            "return !document.querySelector('.murmure-entry');",
+            STEP,
+        )
+        .await;
+    send(&ada_page, CHANNEL, "Ada two").await;
+    // The page says nowhere that the relay took a write.
+    tokio::time::sleep(std::time::Duration::from_secs(3)).await;
+
+    let mut texts = ["Ada two", "Bob one", "Ada one"]
+        .map(str::to_owned)
+        .to_vec();
+    reload(&ada_page).await;
+    open(&ada_page, "general").await;
+    read_upward(&ada_page, &texts).await;
+    let link = invite_into_space(&ada_page, &carol).await;
+    follow(&carol_page, &link).await;
+    open(&carol_page, "general").await;
+    read_upward(&carol_page, &texts).await;
+
+    let link = invite_known_into_space(&ada_page, &bob).await;
+    follow(&bob_page, &link).await;
+    open(&bob_page, "general").await;
+    read_upward(&bob_page, &texts).await;
+    send(&bob_page, CHANNEL, "Bob two").await;
+    read_arrival(&ada_page, "Bob two").await;
+    texts.insert(0, "Bob two".to_owned());
+    tokio::time::sleep(std::time::Duration::from_secs(3)).await;
+    reload(&carol_page).await;
+    open(&carol_page, "general").await;
+    read_upward(&carol_page, &texts).await;
+}
+
 /// Leaves the open channel `name` from its header: Hide, then Leave instead.
 async fn leave_channel(page: &Page, name: &str) {
     click_shown(page, ".murmure-hide-toggle").await;

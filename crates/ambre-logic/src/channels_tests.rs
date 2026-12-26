@@ -4073,6 +4073,62 @@ fn a_message_refused_by_the_lock_leaves_for_the_active_segment() {
     assert!(channel.messages(old).expect("old").is_empty());
 }
 
+/// Another member rotated the key, so the relay closed and
+/// locked the segment this client still writes to. `meta` has not said it yet.
+/// The refused message and the next one wait, the client asks for the close,
+/// and both leave for the successor once this session writes there.
+#[test]
+fn messages_refused_before_the_close_is_known_wait_for_the_successor() {
+    let (mut state, ui, sync) = harness();
+    let (channel_id, old) = small_channel(&mut state, 100);
+    command(&mut state, channel_id, send("one", Vec::new()));
+    let refused = sent_to(&sync, old);
+    assert_eq!(refused.len(), 1);
+    state.handle_logic_event(LogicEvent::DeltasLocked {
+        document_id: old.document_id(),
+        deltas: refused,
+    });
+    command(&mut state, channel_id, MurmureCommand::Tick { now: at(1) });
+    let successor = drain(&sync)
+        .into_iter()
+        .find_map(|c| match c {
+            SyncCommand::CloseSegment {
+                closing, successor, ..
+            } if closing == old => Some(successor),
+            _ => None,
+        })
+        .expect("the client asks for the close");
+    command(&mut state, channel_id, send("two", Vec::new()));
+    command(&mut state, channel_id, MurmureCommand::Tick { now: at(2) });
+    state.handle_logic_event(LogicEvent::SegmentClosed {
+        channel_id,
+        closing: old,
+        active: successor,
+        successor: ambre_murmure::Successor::Created,
+    });
+    // The identity of the successor has not landed.
+    command(&mut state, channel_id, MurmureCommand::Tick { now: at(3) });
+    let texts = |state: &LogicState, segment| {
+        state.rt().channels()[&channel_id]
+            .messages(segment)
+            .expect("held")
+            .iter()
+            .map(|m| m.text.clone())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(texts(&state, old), ["one", "two"], "nothing is lost");
+    state.grant_identity(successor.document_id());
+    drain(&sync);
+    drain(&ui);
+
+    command(&mut state, channel_id, MurmureCommand::Tick { now: at(4) });
+    assert_eq!(sent_to(&sync, successor).len(), 1, "both leave together");
+    assert_eq!(texts(&state, successor), ["one", "two"]);
+    assert!(texts(&state, old).is_empty());
+    command(&mut state, channel_id, MurmureCommand::Tick { now: at(5) });
+    assert!(sent_to(&sync, successor).is_empty(), "they leave once");
+}
+
 /// The deltas of one channel's active segment that left for the Sync
 /// worker, in order.
 fn sent_to(
@@ -4872,6 +4928,42 @@ fn a_snapshot_sealed_while_a_message_leaves_is_confirmed() {
             "at {seq}: {verdict:?}"
         );
     }
+}
+
+/// Bob wrote nothing yet, and seals a snapshot after a rotation
+/// he made. His registry entry leaves with his first delta, so the snapshot
+/// holds none. Another member confirms it, and nobody reports him.
+#[test]
+fn a_snapshot_of_a_member_who_wrote_nothing_is_confirmed() {
+    let mut m = members();
+    let document_id = m.active.document_id();
+    let (mut carol, _carol_ui, carol_sync) = harness();
+    signed_in(&mut carol, Id::<User>::mint());
+    let segments = std::collections::HashMap::from([(
+        m.active,
+        m.alice.snapshot(document_id).expect("active"),
+    )]);
+    let meta_id = m.alice.meta_id();
+    let meta = m.alice.snapshot(meta_id.document_id()).expect("meta");
+    carol.hold_channel(ChannelState::open(m.channel_id, meta_id, &meta, &segments).expect("open"));
+    let delta = m.deliver("one", 1);
+    carol.handle_logic_event(LogicEvent::RemoteUpdate { document_id, delta });
+
+    let whole = m.bob.rt().channels()[&m.channel_id]
+        .snapshot(document_id)
+        .expect("held");
+    let (sealed, covered) = m
+        .bob
+        .route(|r| r.channel_snapshot(document_id))
+        .expect("held");
+    assert_eq!(covered, Seq::<Relay>::new(1));
+    assert!(sealed.len() < whole.len(), "his entry stays out");
+    let bytes = sealed.into_bytes();
+    let verdict = channel_verdict(&mut carol, &carol_sync, document_id, covered, bytes);
+    assert!(
+        matches!(verdict, SnapshotVerdict::Match { .. }),
+        "{verdict:?}"
+    );
 }
 
 /// `AUTHOR-047`: a final segment needs every delta up to its horizon. A

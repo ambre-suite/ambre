@@ -54,7 +54,7 @@ mod toolbar;
 mod typeset;
 
 pub use annotation::{
-    AnchorState, CommentReply, CommentThread, CrossRefKind, FootnoteEntry, LinkSpan,
+    AnchorState, CommentReply, CommentThread, CrossRefKind, FootnoteEntry, LinkSpan, ReplyOwner,
     ResolvedCrossRef, Suggestion, SuggestionChange, SuggestionSpan,
 };
 pub use axes::{DocChar, Page, TextAck, TextChangeSeq};

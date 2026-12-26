@@ -171,6 +171,16 @@ impl ProseState {
         self.outcome_of(display)
     }
 
+    /// Commit the command's writes, then answer the event `read` builds.
+    ///
+    /// An author is known once the write is committed. A list read before
+    /// the commit misses what the command just wrote (`PROSE-FEAT-502`).
+    pub(super) fn commit_then(&mut self, read: impl FnOnce(&Self) -> ProseEvent) -> ProseOutcome {
+        let mut outcome = self.commit_with(Vec::new());
+        outcome.display.push(read(self));
+        outcome
+    }
+
     /// The outcome of a committed change: the delta it exports, first in
     /// `display`, then the moves of the text, then those of the peers' carets.
     fn outcome_of(&mut self, mut display: Vec<ProseEvent>) -> ProseOutcome {

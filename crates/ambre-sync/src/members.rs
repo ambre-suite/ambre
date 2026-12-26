@@ -287,8 +287,6 @@ impl SyncState {
     ) {
         let event_tx = self.event_tx.clone();
         let logic_tx = self.logic_tx.clone();
-        let api_base = self.api_base.clone();
-        let url_scheme = self.url_scheme;
         let auth = self.auth_context();
         let exchange_key = self.exchange_key.clone();
 
@@ -332,12 +330,30 @@ impl SyncState {
         // Orchestration (members -> new key -> one revoke POST) lives in
         // `sharing::revoke_task`. The old key is dropped/zeroized when the local
         // swap happens in `handle_sync_event` on `RevocationComplete`.
-        let params = sharing::RevokeParams {
+        let params = self.revoke_params((id, document_id, user_id), (previous, author, footing));
+        let http = sharing::GlooHttp { auth };
+        crate::spawn(async move {
+            sharing::revoke_task(&http, params, &tx, &logic_tx).await;
+        });
+    }
+
+    /// What the revoke of `user_id` from `document_id` reads of the documents
+    /// open here.
+    pub(crate) fn revoke_params(
+        &self,
+        (id, document_id, user_id): (Seq<Request>, Id<Document>, Id<User>),
+        (previous, author, footing): (
+            ambre_crypto::DocumentKey,
+            sharing::Author,
+            crate::key_vouch::Footing,
+        ),
+    ) -> sharing::RevokeParams {
+        sharing::RevokeParams {
             id,
             document_id,
             user_id,
-            url_scheme,
-            api_base,
+            url_scheme: self.url_scheme,
+            api_base: self.api_base.clone(),
             previous,
             author,
             footing,
@@ -348,11 +364,8 @@ impl SyncState {
                 .map(SyncDocumentState::applied_clocks)
                 .unwrap_or_default(),
             channel_applied: self.channel_applied(document_id),
-        };
-        let http = sharing::GlooHttp { auth };
-        crate::spawn(async move {
-            sharing::revoke_task(&http, params, &tx, &logic_tx).await;
-        });
+            open: self.open_copies(None),
+        }
     }
 
     /// What each other open document of the channel whose `meta` is
@@ -370,6 +383,36 @@ impl SyncState {
                     .map(|doc| (other, doc.applied_clocks()))
             })
             .collect()
+    }
+
+    /// The documents open here as a removal from a space reads them, with the
+    /// head of each log this session walked (`SYNC-403`). A document whose
+    /// replay still runs is left out: its clocks are short of what the relay
+    /// holds. `own` is the key of a user who leaves, whose last clock counts
+    /// the deltas the relay has not echoed.
+    pub(crate) fn open_copies(
+        &self,
+        own: Option<&FixedBytes<ambre_core::PublicKey>>,
+    ) -> sharing::OpenCopies {
+        let mut copies = sharing::OpenCopies {
+            documents: Vec::new(),
+            footings: self.log_footings.clone(),
+        };
+        for (document_id, document) in &self.documents {
+            let log = self.log_document(*document_id);
+            if let Some(footing) = self.footing(*document_id) {
+                copies.footings.insert(footing.document(), footing);
+            }
+            if document.awaiting_initial_hydration == InitialReplay::Awaiting {
+                continue;
+            }
+            let clocks = match own {
+                Some(key) => std::iter::once((*key, document.own_last_clock(key))).collect(),
+                None => document.applied_clocks(),
+            };
+            copies.documents.push((*document_id, log, clocks));
+        }
+        copies
     }
 
     /// Where the log of `document_id` stands for this client, once an open or
@@ -591,7 +634,26 @@ impl SyncState {
             return;
         };
         let logic_tx = self.logic_tx.clone();
-        let params = sharing::LeaveParams {
+        let params = self.leave_params((id, document_id), cap, author, exchange_key);
+        let http = sharing::GlooHttp {
+            auth: self.auth_context(),
+        };
+        crate::spawn(async move {
+            sharing::leave_task(&http, params, &tx, &logic_tx).await;
+        });
+    }
+
+    /// What the departure of `document_id` reads of the documents open here.
+    pub(crate) fn leave_params(
+        &self,
+        (id, document_id): (Seq<Request>, Id<Document>),
+        cap: Seq<DeltaAuthor>,
+        author: sharing::Author,
+        exchange_key: StaticSecret,
+    ) -> sharing::LeaveParams {
+        let open = self.open_copies(Some(&author.public()));
+        sharing::LeaveParams {
+            open,
             id,
             document_id,
             author,
@@ -605,13 +667,7 @@ impl SyncState {
                 .footing(document_id)
                 .filter(|footing| footing.document() == document_id),
             rule: self.log_rule(document_id),
-        };
-        let http = sharing::GlooHttp {
-            auth: self.auth_context(),
-        };
-        crate::spawn(async move {
-            sharing::leave_task(&http, params, &tx, &logic_tx).await;
-        });
+        }
     }
 
     /// The cap a departure of `document_id` by `author` names: the last

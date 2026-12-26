@@ -18,12 +18,16 @@ use crate::ui::annotate::AnnotationIntent;
 use crate::ui::commands::{COPY, DELETE_FOOTNOTE, FOOTNOTE_CALL};
 use crate::ui::note::NoteTip;
 
-/// One text button of the footnotes.
-fn text_button(label: &'static str, reach: Reach, on_press: Callback<()>) -> AnyView {
+/// One text button of the footnotes and of the review.
+pub(super) fn text_button(
+    label: &'static str,
+    reach: Option<Reach>,
+    on_press: Callback<()>,
+) -> AnyView {
     view! {
         <button
             class="ambre-icon-button ambre-action ambre-action-text ambre-action-bare"
-            data-reach=reach.marker()
+            data-reach=reach.map(|reach| reach.marker())
             on:mousedown=move |ev| ev.prevent_default()
             on:click=move |_| on_press.run(())
         >
@@ -31,6 +35,13 @@ fn text_button(label: &'static str, reach: Reach, on_press: Callback<()>) -> Any
         </button>
     }
     .into_any()
+}
+
+/// Put `text` in the clipboard.
+pub(super) fn copy_text(text: &str) {
+    if let Some(window) = web_sys::window() {
+        let _ = window.navigator().clipboard().write_text(text);
+    }
 }
 
 /// The text of a note over its number (`PROSE-UI-626`), and the hint of an
@@ -59,7 +70,7 @@ pub fn ProseNoteTip(signals: ProseSignals) -> impl IntoView {
 pub(super) fn back_button(signals: ProseSignals) -> AnyView {
     text_button(
         ambre_commands::tr!("Back to the text"),
-        Reach::Command(FOOTNOTE_CALL),
+        Some(Reach::Command(FOOTNOTE_CALL)),
         Callback::new(move |()| signals.format.set(Some(FOOTNOTE_CALL))),
     )
 }
@@ -73,11 +84,7 @@ pub(super) fn lost_section(signals: ProseSignals) -> AnyView {
             footnote_id, text, ..
         } = note;
         let copied = text.clone();
-        let copy = Callback::new(move |()| {
-            if let Some(window) = web_sys::window() {
-                let _ = window.navigator().clipboard().write_text(&copied);
-            }
-        });
+        let copy = Callback::new(move |()| copy_text(&copied));
         let delete = Callback::new(move |()| {
             let ask = AnnotationIntent::DeleteNote { footnote_id };
             signals.intent.set(Some(ask));
@@ -88,12 +95,12 @@ pub(super) fn lost_section(signals: ProseSignals) -> AnyView {
                 <ActionFlow>
                     {text_button(
                         ambre_commands::tr!("Copy"),
-                        Reach::Command(COPY),
+                        Some(Reach::Command(COPY)),
                         copy,
                     )}
                     {text_button(
                         ambre_commands::tr!("Delete"),
-                        Reach::Command(DELETE_FOOTNOTE),
+                        Some(Reach::Command(DELETE_FOOTNOTE)),
                         delete,
                     )}
                 </ActionFlow>

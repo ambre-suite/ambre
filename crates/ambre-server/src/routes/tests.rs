@@ -6582,6 +6582,41 @@ pub(super) mod handler_tests {
         assert!(debt_mirrored(&state, &doc_id).await);
     }
 
+    /// `SRV-495`: a request body at the bound is read, and one byte past it is
+    /// refused with a code, before anything changes.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn a_body_one_byte_past_the_bound_is_refused_with_its_code(pool: sqlx::PgPool) {
+        let state = test_app_state(pool).await;
+        let app = build_test_router(state.clone());
+        let owner = setup_and_get_auth(&app).await;
+        let doc_id = create_test_doc(&app, &owner).await;
+        let editor = setup_named(&app, "leaver@test.com", 72).await;
+        invite(&app, &owner, &doc_id, "leaver@test.com", "editor").await;
+        let uid = doc_user_id(&state, "leaver@test.com").await;
+        let bound = usize::try_from(ambre_protocol::REQUEST_BODY_MAX.get()).unwrap();
+        let leave = |length: usize| {
+            let mut body = b"{}".to_vec();
+            body.resize(length, b' ');
+            Request::delete(format!("/api/documents/{doc_id}/share/{uid}"))
+                .header("content-type", "application/json")
+                .header("authorization", &editor)
+                .body(Body::from(body))
+                .unwrap()
+        };
+
+        let over = app.clone().oneshot(leave(bound + 1)).await.unwrap();
+        assert_eq!(over.status(), StatusCode::PAYLOAD_TOO_LARGE);
+        let answer = axum::body::to_bytes(over.into_body(), 4096).await.unwrap();
+        let answer: serde_json::Value = serde_json::from_slice(&answer).unwrap();
+        assert_eq!(answer["error"], "PAYLOAD_TOO_LARGE");
+        assert_eq!(list_members(&app, &owner, &doc_id).await.len(), 2);
+
+        let at = app.clone().oneshot(leave(bound)).await.unwrap();
+        assert_eq!(at.status(), StatusCode::OK);
+        assert_eq!(list_members(&app, &owner, &doc_id).await.len(), 1);
+    }
+
     /// `SRV-144`, `SRV-124`: while a rotation is owed an editor may post it,
     /// and the rotation that lands clears the debt and its mirror.
     #[sqlx::test]

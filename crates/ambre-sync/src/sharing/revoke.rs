@@ -2,6 +2,7 @@
 //! both in one request (`SYNC-126`). A leave deletes this user's own share
 //! and posts no key (`SYNC-127`).
 
+use super::space::{Leaver, OpenCopies};
 use super::*;
 
 /// How many times a rotation is posted when members keep joining between its
@@ -38,6 +39,8 @@ pub(crate) struct RevokeParams {
     /// document is the `meta` of a channel. The revoke caps its member in
     /// each one at its own clock there (`SYNC-311`).
     pub channel_applied: Vec<(Id<Document>, Applied)>,
+    /// The open documents of the channels of a space (`SYNC-403`).
+    pub open: OpenCopies,
 }
 
 /// The highest clock of each author's deltas one document applied.
@@ -63,26 +66,26 @@ fn document_caps(
 }
 
 /// The snapshots of the member with the signing key `member` a removal names
-/// as standing, among the ones the relay lists in `resp` (`SYNC-401`). Every
+/// as standing, among the `rows` the relay lists (`SYNC-401`). Every
 /// removal goes through here, a departure included.
 ///
 /// Each one carries a signature over its document, its horizon and its
 /// digest (`SYNC-402`). The member signed it. Or a member `log` still holds
 /// signed it over a snapshot whose author is the member. A row that proves
 /// neither is left out, and so is one outside `documents`, the documents the
-/// removal caps.
+/// removal caps. With `None` the removal caps no list of documents, and names
+/// what it can prove in any of them.
 ///
 /// The blob is not read, so the name says that the snapshot stood, and
 /// nothing of its content.
 pub(super) fn standing_of(
-    resp: &http::DocumentMembersResponse,
+    rows: &[Box<serde_json::value::RawValue>],
     member: &FixedBytes<ambre_core::PublicKey>,
     log: &Log,
-    documents: &[Id<Document>],
+    documents: Option<&[Id<Document>]>,
 ) -> Vec<ambre_protocol::StandingSnapshot> {
     use ambre_protocol::snapshot_confirm::{Confirmed, confirm_transcript};
-    resp.standing
-        .iter()
+    rows.iter()
         .filter_map(|row| {
             let row = serde_json::Deserializer::from_slice(row.get().as_bytes());
             let listed =
@@ -101,7 +104,7 @@ pub(super) fn standing_of(
                 head: signed.head,
             });
             let proved = theirs
-                && documents.contains(&listed.document_id)
+                && documents.is_none_or(|held| held.contains(&listed.document_id))
                 && ambre_crypto::signature::verify_message(
                     &signed.confirmer,
                     &transcript,
@@ -173,13 +176,14 @@ pub(crate) async fn revoke_task<H: ShareHttp>(
             .log()
             .present_key(p.user_id)
             .map_or_else(Vec::new, |key| {
-                standing_of(&resp, &key, log.log(), &capped_with(p.document_id, &others))
+                let documents = capped_with(p.document_id, &others);
+                standing_of(&resp.standing, &key, log.log(), Some(&documents))
             });
         let (removed, staying): (Vec<_>, Vec<_>) = resp
             .members
             .into_iter()
             .partition(|m| m.user_id == p.user_id);
-        let removal = match removed.first().map(|m| {
+        let (removal, channels) = match removed.first().map(|m| {
             let member_key = m
                 .signing_pub_key
                 .key()
@@ -210,7 +214,7 @@ pub(crate) async fn revoke_task<H: ShareHttp>(
             // Every other document of the log takes zero, so a document the
             // census missed takes no write of the member (`SYNC-315`). A
             // log no other document walks loses nothing by it.
-            entry_at_channel_capped(
+            let removal = entry_at_channel_capped(
                 log.log().next(),
                 draft,
                 Marks {
@@ -220,7 +224,17 @@ pub(crate) async fn revoke_task<H: ShareHttp>(
                     standing,
                 },
                 &p.author,
-            )
+            )?;
+            let leaver = Leaver {
+                user_id: p.user_id,
+                key: member_key,
+                member_keys,
+            };
+            let listed = resp.channels.as_ref();
+            let channels = p
+                .open
+                .channel_removals(listed, log.log(), leaver, &p.author)?;
+            Ok::<_, SyncError>((removal, channels))
         }) {
             Some(Ok(removal)) => removal,
             // The walked log holds the member present, and the relay hid the
@@ -235,7 +249,7 @@ pub(crate) async fn revoke_task<H: ShareHttp>(
             }
             // No row and no present member: the relay refuses the removal
             // itself.
-            None => RemovalEntries::default(),
+            None => (RemovalEntries::default(), Vec::new()),
             Some(Err(e)) => return failed(logic_tx, ApiRequest::RevokeFromDocument, e),
         };
         let (keys, unwrapped) = rotate_entries_for(
@@ -265,6 +279,7 @@ pub(crate) async fn revoke_task<H: ShareHttp>(
             link: link.1.clone(),
             entry: removal.entry,
             continued: removal.continued,
+            channels,
         };
         match http
             .post_json::<_, http::WriteAnswer>(&revoke_url, &body)
@@ -321,6 +336,21 @@ pub(crate) struct LeaveParams {
     pub footing: Option<Footing>,
     /// The rule the log walks under.
     pub rule: LogRule,
+    /// The open documents of the channels of a space (`SYNC-403`).
+    pub open: OpenCopies,
+}
+
+/// What a departure records of this user, beside the act.
+#[derive(Default)]
+pub(crate) struct Written {
+    /// The cap in the document of the log.
+    pub cap: Option<Seq<DeltaAuthor>>,
+    /// The cap in each other document of the channel.
+    pub others: Vec<ambre_protocol::DocumentCap>,
+    /// The cap in every document no cap names.
+    pub elsewhere: ambre_protocol::Elsewhere,
+    /// The open documents of the channels of a space (`SYNC-403`).
+    pub open: OpenCopies,
 }
 
 /// Departure orchestration: DELETE this user's own share with the revoke they
@@ -338,8 +368,13 @@ pub(crate) async fn leave_task<H: ShareHttp>(
         http,
         p.document_id,
         &p.author,
-        (Some(p.cap), Vec::new()),
-        (p.url_scheme, &p.api_base),
+        Written {
+            cap: Some(p.cap),
+            others: Vec::new(),
+            elsewhere: ambre_protocol::Elsewhere::Zero,
+            open: p.open,
+        },
+        &crate::http::Url::<crate::http::ApiRoot>::of(p.url_scheme, &p.api_base),
         &p.own,
         p.footing.map(|footing| (footing, &p.rule)),
     )
@@ -360,23 +395,25 @@ pub(crate) async fn leave_task<H: ShareHttp>(
 /// moved meanwhile is read again. With a footing `held`, the served log walks
 /// from it, so a log cut or forked before that head signs nothing
 /// (`SYNC-356`).
-async fn leave_document<H: ShareHttp>(
+///
+/// The departure of a space signs for each channel of it too, in the same
+/// request (`SYNC-403`).
+pub(crate) async fn leave_document<H: ShareHttp>(
     http: &H,
     document_id: Id<Document>,
     author: &Author,
-    (cap, others): (Option<Seq<DeltaAuthor>>, Vec<ambre_protocol::DocumentCap>),
-    (url_scheme, api_base): (
-        crate::http::UrlScheme,
-        &crate::http::Url<crate::http::RelayHost>,
-    ),
+    written: Written,
+    root: &crate::http::Url<crate::http::ApiRoot>,
     own: &OwnKeys,
     held: Option<(Footing, &LogRule)>,
 ) -> Result<(), SyncError> {
     let me = author.user_id;
-    let members_url = crate::http::Url::<crate::http::ApiRoot>::of(url_scheme, api_base)
-        .route(format!("/documents/{document_id}/members?standing={me}"));
-    let url = crate::http::Url::<crate::http::ApiRoot>::of(url_scheme, api_base)
-        .route(format!("/documents/{document_id}/share/{me}"));
+    let members_url = root.route(format!("/documents/{document_id}/members?standing={me}"));
+    let url = root.route(format!("/documents/{document_id}/share/{me}"));
+    // A departure with no cap lists no document, and names what stands in
+    // any of them (`SYNC-390`).
+    let documents = (written.elsewhere == ambre_protocol::Elsewhere::Zero)
+        .then(|| capped_with(document_id, &written.others));
     let mut tries = ambre_core::Count::<RotationTries>::ZERO;
     loop {
         // Bounded by `ROTATION_TRIES`: the loop gives up at that count.
@@ -385,13 +422,22 @@ async fn leave_document<H: ShareHttp>(
             .get_json::<http::DocumentMembersResponse>(&members_url)
             .await?;
         let member_key = author.public();
-        let names = |log: &Log| {
-            let documents = capped_with(document_id, &others);
-            (log.next(), standing_of(&resp, &member_key, log, &documents))
+        let leaver = Leaver {
+            user_id: me,
+            key: member_key,
+            member_keys: author.member_keys,
         };
-        let (next, standing) = match held {
-            Some((footing, rule)) => names(footing.walk(&resp.log, rule)?.log()),
-            None => names(&served_log(document_id, own, &resp).0),
+        let sign = |log: &Log| {
+            let names = standing_of(&resp.standing, &member_key, log, documents.as_deref());
+            let channels =
+                written
+                    .open
+                    .channel_removals(resp.channels.as_ref(), log, leaver, author)?;
+            Ok::<_, SyncError>((log.next(), names, channels))
+        };
+        let (next, standing, channels) = match held {
+            Some((footing, rule)) => sign(footing.walk(&resp.log, rule)?.log())?,
+            None => sign(&served_log(document_id, own, &resp).0)?,
         };
         let role = resp
             .members
@@ -418,9 +464,9 @@ async fn leave_document<H: ShareHttp>(
             next,
             draft,
             Marks {
-                cap,
-                document_caps: others.clone(),
-                elsewhere: ambre_protocol::Elsewhere::Zero,
+                cap: written.cap,
+                document_caps: written.others.clone(),
+                elsewhere: written.elsewhere,
                 standing,
             },
             author,
@@ -428,6 +474,7 @@ async fn leave_document<H: ShareHttp>(
         let body = http::LeaveRequest {
             entry: removal.entry,
             continued: removal.continued,
+            channels,
         };
         match http.delete(&url, &body).await {
             Ok(()) => return Ok(()),
@@ -493,8 +540,13 @@ pub(crate) async fn leave_channel_task<H: ShareHttp>(
         http,
         meta,
         &p.author,
-        (cap, others),
-        (scheme, base),
+        Written {
+            cap,
+            others,
+            elsewhere: ambre_protocol::Elsewhere::Zero,
+            open: OpenCopies::default(),
+        },
+        &crate::http::Url::<crate::http::ApiRoot>::of(scheme, base),
         &p.own,
         None,
     )

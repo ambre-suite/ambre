@@ -31,11 +31,11 @@ pub(crate) struct SpaceWord {
     /// head of it (audit `N29`).
     pub(crate) writing: HashSet<FixedBytes<PublicKey>>,
     /// The members a valid entry of the space log removed, and no later one
-    /// added back.
-    pub(crate) removed: HashSet<Id<User>>,
+    /// added back, under the keys the entry that added them named.
+    pub(crate) removed: HashMap<Id<User>, MemberKeys>,
     /// Each present member of the space, under the keys the entry that added
-    /// them named. A self-join of a channel counts only under them
-    /// (`SYNC-227`).
+    /// them named. A self-join of a channel gives a standing only under
+    /// them (`SYNC-227`).
     pub(crate) present: HashMap<Id<User>, MemberKeys>,
 }
 
@@ -52,6 +52,17 @@ impl SpaceWord {
     /// What the walked log of a space says. An unanchored log verifies
     /// nobody, so it grants no writer.
     pub(crate) fn of(log: &Log) -> Self {
+        let keys_of = |present: bool| {
+            let held = log.held.iter().filter(|(_, held)| held.present == present);
+            held.map(|(member, held)| {
+                let keys = MemberKeys {
+                    key: held.key,
+                    keys: held.keys,
+                };
+                (*member, keys)
+            })
+            .collect()
+        };
         Self {
             writers: log.signers().cloned().unwrap_or_default(),
             writing: if log.anchored {
@@ -63,35 +74,19 @@ impl SpaceWord {
             } else {
                 HashSet::new()
             },
-            removed: log
-                .held
-                .iter()
-                .filter(|(_, held)| !held.present)
-                .map(|(member, _)| *member)
-                .collect(),
-            present: log
-                .held
-                .iter()
-                .filter(|(_, held)| held.present)
-                .map(|(member, held)| {
-                    let keys = MemberKeys {
-                        key: held.key,
-                        keys: held.keys,
-                    };
-                    (*member, keys)
-                })
-                .collect(),
+            removed: keys_of(false),
+            present: keys_of(true),
         }
     }
 
-    /// Whether the space holds the member a self-join adds present, under
-    /// the keys the self-join names (`SYNC-227`, `SYNC-369`). These are the
-    /// signing key and the digest of the other keys.
+    /// Whether the space held the member a self-join adds, now or before,
+    /// under the keys the self-join names (`SYNC-227`, `SYNC-369`). These
+    /// are the signing key and the digest of the other keys.
     /// The relay alone cannot sign a space entry, so it cannot add a member
     /// of its choice under a key of its own.
     pub(crate) fn admits_joiner(&self, entry: &MembershipEntry) -> bool {
-        self.present
-            .get(&entry.member)
+        let held = self.present.get(&entry.member);
+        held.or_else(|| self.removed.get(&entry.member))
             .is_some_and(|keys| keys.key == entry.member_key && keys.keys == entry.member_keys)
     }
 }
@@ -433,6 +428,8 @@ pub(crate) struct Log {
     /// Each set of caps a later grant lifted, with the place of the head
     /// after that grant (`SYNC-301`).
     pub(super) readmitted: HashMap<FixedBytes<PublicKey>, Vec<Lifted>>,
+    /// The members another member removed, and nobody invited since.
+    pub(super) removed_by_others: HashSet<Id<User>>,
     /// The key that signed the valid first entry, the creation.
     pub(super) creator: Option<FixedBytes<PublicKey>>,
     /// Whether the wrapped key carried an anchor at all.

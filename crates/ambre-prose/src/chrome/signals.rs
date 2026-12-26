@@ -2,22 +2,19 @@
 //! flag, and the history the undo and redo controls show.
 
 use crate::ui::annotate::PageCursor;
-use crate::ui::annotate::{
-    AnnotationIntent, GoChip, HoveredSuggestion, LostReply, PanelThread, SpellingMenu,
-};
+use crate::ui::annotate::{AnnotationIntent, GoChip, HoveredSuggestion, LostReply, SpellingMenu};
 use crate::ui::page_label::PageLabel;
+use crate::ui::review::{ReviewAsk, ReviewMsg, ReviewState};
 use crate::ui::ruler::{RulerRelease, RulerShown, RulerState};
 use crate::ui::scroll_bar::{BarJump, ScrollBar};
 use crate::ui::slash::SlashMenuState;
 use crate::ui::state::ProseUiState;
 use crate::ui::style_list::StylePanel;
 use crate::ui::toolbar::ToolbarState;
-use ambre_core::id::{Comment, Id};
 use ambre_core::index::Pos;
 use ambre_core::{Commands, StaticKey};
 use ambre_core::{Css, Point, Px, View};
 use leptos::prelude::*;
-use std::collections::HashMap;
 
 /// The signals the chrome and the shell share with the view.
 ///
@@ -28,11 +25,8 @@ use std::collections::HashMap;
 pub struct ProseSignals {
     /// The canvas's top-left corner on the page.
     pub canvas_origin: RwSignal<Point<Px<Css>>>,
-    /// The threads the panel lists, each at its anchor's height.
-    pub threads: RwSignal<Vec<PanelThread>>,
-    /// The reply being typed in each thread's field, by thread. It outlives
-    /// the card, so a thread that moves keeps it (`PROSE-UI-231`).
-    pub drafts: RwSignal<HashMap<Id<Comment>, String>>,
+    /// What the Review view of the context panel holds (`ui::review`).
+    pub review: RwSignal<ReviewState>,
     /// The suggestion the popover sits on: the one under the pointer, else
     /// the one at the caret (`PROSE-UI-148`, `PROSE-UI-272`).
     pub hovered: RwSignal<Option<HoveredSuggestion>>,
@@ -237,8 +231,7 @@ impl ProseSignals {
             canvas_origin: RwSignal::new(Point::default()),
             find: super::find::find_port(),
             selected_text: RwSignal::new(None),
-            threads: RwSignal::new(Vec::new()),
-            drafts: RwSignal::new(HashMap::new()),
+            review: RwSignal::new(ReviewState::default()),
             hovered: RwSignal::new(None),
             at_caret: RwSignal::new(None),
             spelling: RwSignal::new(None),
@@ -403,21 +396,34 @@ impl ProseSignals {
         }
     }
 
-    /// Drop each reply draft whose thread left the panel, and answer the
-    /// way each that held text was lost, so its notice is owed
-    /// (`PROSE-UI-232`).
-    pub fn drop_lost_drafts(&self, view: &ProseUiState) -> Vec<LostReply> {
-        let lost = self
-            .drafts
-            .with_untracked(|drafts| view.lost_drafts(drafts));
-        if lost.is_empty() {
+    /// Hand the review an act of the user.
+    pub fn review_act(self, msg: ReviewMsg) {
+        let _ = self.review_told(msg);
+    }
+
+    /// Hand the review what `view` shows of the threads and the changes.
+    /// Answers how each text that was not posted was lost, while the closed
+    /// review shows none (`PROSE-UI-232`).
+    pub fn publish_review(self, view: &ProseUiState) -> Vec<LostReply> {
+        let changes: Vec<_> = view.suggestions.iter().map(|s| s.user_id).collect();
+        let threads = view.review_threads();
+        if self.review.with_untracked(|s| s.holds(&changes, &threads)) {
             return Vec::new();
         }
-        self.drafts.update(|drafts| {
-            for (id, _) in &lost {
-                drafts.remove(id);
+        let threads = threads.into_iter().cloned().collect();
+        self.review_act(ReviewMsg::Changes(changes));
+        self.review_told(ReviewMsg::Threads(threads))
+    }
+
+    fn review_told(self, msg: ReviewMsg) -> Vec<LostReply> {
+        let asks = self.review.try_update(|state| state.update(msg));
+        let mut lost = Vec::new();
+        for ask in asks.unwrap_or_default() {
+            match ask {
+                ReviewAsk::Send(intent) => self.intent.set(Some(intent)),
+                ReviewAsk::Tell(why) => lost.push(why),
             }
-        });
-        lost.into_iter().filter_map(|(_, notice)| notice).collect()
+        }
+        lost
     }
 }

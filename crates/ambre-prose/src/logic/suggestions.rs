@@ -341,10 +341,7 @@ impl ProseState {
     ) -> ProseOutcome {
         match self.settle_suggestion(id, verdict) {
             Ok(Settled::Gone) => ProseOutcome::nothing(),
-            Ok(Settled::Written) => {
-                let event = self.suggestions_event();
-                self.commit_with(vec![event])
-            }
+            Ok(Settled::Written) => self.commit_then(Self::suggestions_event),
             Err(e) => Self::err_write(e),
         }
     }
@@ -369,8 +366,7 @@ impl ProseState {
         if !wrote {
             return ProseOutcome::nothing();
         }
-        let event = self.suggestions_event();
-        self.commit_with(vec![event])
+        self.commit_then(Self::suggestions_event)
     }
 
     /// Resolve one suggestion without committing, and say whether anything

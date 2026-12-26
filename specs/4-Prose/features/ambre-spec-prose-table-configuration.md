@@ -34,7 +34,7 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 | `PROSE-UI-482` | `OBS` | The header rows of a table MUST be drawn again at the top of each page the table runs onto. | this spec section 3, the header rows; `features/ambre-spec-prose-pagination.md section 5` | `ambre_prose::ui::paint::tests::the_header_rows_are_drawn_again_on_each_page_the_table_runs_onto` | none | verified |
 | `PROSE-UI-483` | `OBS` | A table MUST be drawn at the left, the centre or the right of the text column, as it stores. | this spec section 3, the place | `ambre_prose::logic::table_frame::tests::a_table_is_drawn_at_its_place` | none | verified |
 | `PROSE-UI-484` | `OBS` | Each edge of a cell MUST be drawn in its own line, width and colour, on screen and in the PDF. | this spec section 3, the stored edge; `PROSE-UI-179` | `ambre_prose::ui::paint::tests::each_edge_draws_in_its_own_line_and_colour` | none | verified |
-| `PROSE-UI-476` | `OBS` | The text bar, the page menu, the slash menu and a comment thread MUST stand beside text in a cell as beside a paragraph. | this spec section 4, the context bar; `PROSE-UI-419` | `ambre_prose::ui::caret_table::tests::the_format_bar_stands_over_a_selection_in_a_cell`; `ambre_prose::ui::caret_table::tests::the_page_menu_stands_beside_a_selection_in_a_cell`; `ambre_prose::ui::caret_table::tests::the_slash_menu_opens_under_a_line_in_a_cell`; `ambre_prose::ui::caret_table::tests::a_thread_anchored_in_a_cell_lines_up_with_its_line` | none | verified |
+| `PROSE-UI-476` | `OBS` | The text bar, the page menu and the slash menu MUST stand beside text in a cell as beside a paragraph. | this spec section 4, the context bar; `PROSE-UI-419` | `ambre_prose::ui::caret_table::tests::the_format_bar_stands_over_a_selection_in_a_cell`; `ambre_prose::ui::caret_table::tests::the_page_menu_stands_beside_a_selection_in_a_cell`; `ambre_prose::ui::caret_table::tests::the_slash_menu_opens_under_a_line_in_a_cell` | none | verified |
 | `PROSE-IO-180` | `IO` | A Word export then import MUST return each edge of a cell with its width, its line and its colour. | this spec section 3, Word and ODF; `PROSE-IO-171` | `ambre_prose::logic::interop::word::tests::a_word_round_trip_returns_each_edge_of_a_cell` | none | verified |
 | `PROSE-IO-181` | `IO` | An OpenDocument export then import MUST return each edge of a cell with its width, its line and its colour. | this spec section 3, Word and ODF; `PROSE-IO-156` | `ambre_prose::logic::interop::word::tests::an_opendocument_round_trip_returns_each_edge_of_a_cell` | none | verified |
 | `PROSE-IO-182` | `IO` | A Word or OpenDocument export then import MUST return the header rows of a table. | this spec section 3, Word and ODF | `ambre_prose::logic::interop::word::tests::a_round_trip_returns_the_header_rows` | none | verified |
@@ -355,8 +355,8 @@ the measure of the document locale, as an indent does (`PROSE-UI-293`).
 **The context bar.** A selection of cells shows Fill, Borders and Merge, then Insert a row below,
 Insert a column to the right and Delete row (`PROSE-UI-478`). Docs and Word put the same formats and
 the same three structure gestures first on a selected cell. The text bar keeps a text selection
-inside one cell. It stands over that text, as the page menu, the slash menu and a comment thread
-stand beside it (`PROSE-UI-476`).
+inside one cell. It stands over that text, as the page menu and the slash menu stand beside it
+(`PROSE-UI-476`).
 
 **The context menu.** The clipboard comes first. The four inserts follow, then Delete row and
 Delete column, Merge cells and Unmerge, the three selects and Delete table (`PROSE-UI-479`). Each

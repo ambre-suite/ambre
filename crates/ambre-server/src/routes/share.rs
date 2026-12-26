@@ -16,7 +16,10 @@ use crate::state::AppState;
 use ambre_core::Flag as _;
 use ambre_core::{Instant, UnixSec};
 
-pub(crate) use super::membership_entry::{Expected, checked_entry, checked_removal, checked_seal};
+pub(crate) use super::membership_entry::{
+    ChannelRemovalRequest, Expected, checked_entry, checked_removal, checked_seal,
+    with_channel_removals,
+};
 
 /// Request to add a user to a document. `doc_key_enc` is the DocumentKey
 /// encrypted with the invitee's X25519 exchange key.
@@ -220,6 +223,10 @@ pub struct RemovalRequest {
     /// same transaction (`SRV-339`). Empty for an older client.
     #[serde(default)]
     pub continued: Vec<ambre_core::Encoded<ambre_core::EncodedLogEntry>>,
+    /// The entries of the channels of a space, for a removal from it
+    /// (`SRV-491`).
+    #[serde(default)]
+    pub channels: Vec<ChannelRemovalRequest>,
 }
 
 /// Refuse a member, role or removal route on a document of a channel other
@@ -279,6 +286,10 @@ pub async fn revoke_from_document(
         .as_ref()
         .map_or(&[][..], |body| body.get().continued.as_slice());
     let entries = checked_removal(&state, &s, doc_id, text, continued, expected).await?;
+    let channels = body
+        .as_ref()
+        .map_or(&[][..], |body| body.get().channels.as_slice());
+    let entries = with_channel_removals(&state, &s, target, entries, channels).await?;
     // The removal posts no rotation, so the document owes one (`SRV-122`). The
     // mirror is raised first: no delta slips in between the commit and it.
     // A leave of a space raises it on each private channel it leaves too.
@@ -359,6 +370,10 @@ pub struct RevokeRequest {
     /// The cap continuations of `entry`, as [`RemovalRequest`] carries them.
     #[serde(default)]
     pub continued: Vec<ambre_core::Encoded<ambre_core::EncodedLogEntry>>,
+    /// The entries of the channels of a space, for a removal from it
+    /// (`SRV-491`).
+    #[serde(default)]
+    pub channels: Vec<ChannelRemovalRequest>,
 }
 
 /// Removes a member and installs the new key for everyone who stays, in one
@@ -399,6 +414,7 @@ pub async fn revoke_and_rotate(
         expected,
     )
     .await?;
+    let entries = with_channel_removals(&state, &s, target, entries, &req.channels).await?;
     // A removal from a space leaves each of its private channels owing a
     // rotation (`SRV-136`), so their mirrors are raised first.
     let owing = db::private_channels_of_member(&state.db, &doc_id, &target).await?;

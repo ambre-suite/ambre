@@ -576,6 +576,7 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
             })
         }),
         sections,
+        aside: None,
     };
     ambre_chrome::PageAccess::here().panel(written, read)
 }

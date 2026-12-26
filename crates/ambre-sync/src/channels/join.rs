@@ -277,11 +277,7 @@ pub(crate) fn self_join_entry(
         return Ok(None);
     }
     let meta = head.meta_id.document_id();
-    let last = head
-        .last
-        .as_ref()
-        .and_then(digest_of)
-        .ok_or(SyncError::Malformed(Part::JoinHead))?;
+    let next = head.next()?;
     let draft = membership_log::Draft {
         document: meta,
         member: author.user_id,
@@ -292,15 +288,7 @@ pub(crate) fn self_join_entry(
         role: head.role,
         key: Some(key),
     };
-    let entry = membership_log::sign(
-        draft,
-        membership_log::LogHead {
-            position: head.length,
-            previous: Some(last),
-        },
-        author.user_id,
-        &author.signing_key,
-    )?;
+    let entry = membership_log::sign(draft, next, author.user_id, &author.signing_key)?;
     Ok(Some(membership_log::encode(&entry)?))
 }
 

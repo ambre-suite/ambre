@@ -616,10 +616,10 @@ impl Member {
                 (id, ui.shown_text(id))
             })
             .collect();
-        let threads = ui.panel_threads();
+        let threads = ui.review_threads();
         let replies: Vec<_> = threads
             .iter()
-            .flat_map(|t| t.thread.replies.iter().map(|r| &r.text))
+            .flat_map(|t| t.replies.iter().map(|r| &r.text))
             .collect();
         let links: Vec<_> = ui.links.iter().map(|l| l.url.as_str()).collect();
         let refs: Vec<_> = ui.cross_refs.iter().map(|r| &r.shown).collect();

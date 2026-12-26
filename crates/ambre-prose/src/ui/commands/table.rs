@@ -6,6 +6,7 @@ use super::cells::*;
 use super::headings::*;
 use super::ids::*;
 use super::notes::*;
+use super::review::*;
 use super::titles::*;
 use ambre_commands::{Command, ExportGlyph, Home, KeyBinding, KeyChar, Keymap};
 use ambre_core::{Commands, Icons, StaticKey};
@@ -588,38 +589,10 @@ pub const COMMANDS: &[Command] = &[
     },
     FOOTNOTE_CALL_ENTRY,
     DELETE_FOOTNOTE_ENTRY,
-    Command {
-        id: ACCEPT_SUGGESTION,
-        title: ACCEPT_SUGGESTION_TITLE,
-        icon: Some(StaticKey::<Icons>::new("suggestion-accept")),
-        trigger: ambre_commands::Trigger::Chords,
-        keybindings: &[],
-        category: REVIEW,
-        home: Home::ContextPanel,
-        description: None,
-    },
-    Command {
-        id: REJECT_SUGGESTION,
-        title: REJECT_SUGGESTION_TITLE,
-        icon: Some(StaticKey::<Icons>::new("suggestion-reject")),
-        trigger: ambre_commands::Trigger::Chords,
-        keybindings: &[],
-        category: REVIEW,
-        home: Home::ContextPanel,
-        description: None,
-    },
-    Command {
-        id: SUGGEST_CHANGES,
-        title: SUGGEST_CHANGES_TITLE,
-        icon: Some(StaticKey::<Icons>::new("file-document-edit-outline")),
-        // `Ctrl+Shift+E` centres a paragraph, as in Google Docs, so the
-        // mode takes the chord Docs gives it.
-        trigger: ambre_commands::Trigger::Chords,
-        keybindings: &[SUGGEST_CHANGES_CHORD],
-        category: REVIEW,
-        home: Home::StatusBar,
-        description: None,
-    },
+    SHOW_REVIEW_ENTRY,
+    ACCEPT_SUGGESTION_ENTRY,
+    REJECT_SUGGESTION_ENTRY,
+    SUGGEST_CHANGES_ENTRY,
     Command {
         id: FIND,
         title: FIND_TITLE,

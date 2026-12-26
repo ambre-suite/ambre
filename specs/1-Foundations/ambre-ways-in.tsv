@@ -33,6 +33,7 @@ crates/ambre-prose/src/chrome/headings.rs	button	Status bar
 crates/ambre-prose/src/chrome/menu.rs	menu	Context menu
 crates/ambre-prose/src/chrome/notes.rs#back_button	button	Text bar on a phone
 crates/ambre-prose/src/chrome/notes.rs#lost_section	button	Context panel
+crates/ambre-prose/src/chrome/review.rs#review_button	button	Context panel
 crates/ambre-prose/src/chrome/notify.rs	nothing	the undo a notice offers for the act it tells of
 crates/ambre-prose/src/chrome/panel	button	Context panel
 crates/ambre-prose/src/chrome/panel_styles.rs#run_style_command	nothing	the code that runs a command

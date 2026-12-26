@@ -234,7 +234,7 @@ fn channel_key_aad(channel_id: Id<Channel>) -> ambre_core::Aad {
 
 /// The digest of an entry in request form: the anchor of the log a first
 /// entry opens, and the link the entry after it carries.
-pub(super) fn digest_of(
+pub(crate) fn digest_of(
     entry: &ambre_core::Encoded<ambre_core::EncodedLogEntry>,
 ) -> Option<FixedBytes<ambre_protocol::EntryDigest>> {
     membership_log::decode(std::slice::from_ref(entry))
