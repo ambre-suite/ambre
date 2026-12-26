@@ -171,7 +171,7 @@ impl fmt::Debug for ProseCommand {
             Self::ShowBlock { block_id } => fields!("ShowBlock", block_id),
             Self::FlowWidth { width, anchor } => fields!("FlowWidth", width, anchor),
             Self::CountWords => f.write_str("CountWords"),
-            Self::CountSelection { anchor, focus } => fields!("CountSelection", anchor, focus),
+            Self::CountSelection { selection } => fields!("CountSelection", selection),
             Self::ReadBlockKind { block_id } => fields!("ReadBlockKind", block_id),
             Self::ReadMarks { anchor, focus } => fields!("ReadMarks", anchor, focus),
             Self::CopyPicture(ticket, block) => f

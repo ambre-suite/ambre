@@ -118,9 +118,10 @@ pub struct ProseSignals {
     pub fonts: RwSignal<Option<crate::logic::document::DocFonts>>,
     /// The field of the format bar a link or a comment press opened.
     pub prompt: RwSignal<Option<crate::ui::toolbar::BarPrompt>>,
-    /// The words of the selected text, which the subtitle of the context
-    /// panel shows (`CHROME-241`). `None` with no selection.
-    pub selection_words: RwSignal<Option<ambre_core::Count<crate::message::Words>>>,
+    /// The count of the selection, which the head of the context panel and
+    /// the menu of a phone show (`CHROME-241`, `PROSE-FEAT-519`). `None` with
+    /// no selection.
+    pub selection_count: RwSignal<Option<crate::message::SelectionCount>>,
     /// The block of a caret with no selection, in the flow, which the head of
     /// the panel names (`PROSE-UI-319`). `None` with a selection, or with
     /// nothing in focus (`PROSE-UI-327`).
@@ -271,7 +272,7 @@ impl ProseSignals {
             selection: RwSignal::new(None),
             fonts: RwSignal::new(None),
             prompt: RwSignal::new(None),
-            selection_words: RwSignal::new(None),
+            selection_count: RwSignal::new(None),
             caret: RwSignal::new(None),
             page_setup: RwSignal::new(crate::ui::panel::PageSetup::Closed),
             table_focus: RwSignal::new(crate::ui::panel::TableFocus::Outside),

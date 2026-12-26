@@ -1451,6 +1451,10 @@ msgstr "Cellule {}"
 msgid "Cells"
 msgstr "Cellules"
 
+#: crates/ambre-prose/src/ui/panel_table.rs
+msgid "cells"
+msgstr "cellules"
+
 #: crates/ambre-trame/src/message/event/construct.rs
 msgid "cells past the grid"
 msgstr "cellules hors de la grille"
@@ -6223,6 +6227,10 @@ msgstr "Actions sur la sélection"
 msgid "Selection as PDF (.pdf)"
 msgstr "Sélection en PDF (.pdf)"
 
+#: crates/ambre-prose/src/ui/a11y.rs
+msgid "Selection: {count}"
+msgstr "Sélection : {count}"
+
 #: crates/ambre-app/src/shell/composer_bar.rs crates/ambre-murmure/src/chrome/dialogs.rs crates/ambre-murmure/src/ui/commands/registry.rs crates/ambre-prose/src/chrome/annotations.rs crates/ambre-toile/src/chrome/comments.rs crates/ambre-trame/src/chrome/comments.rs
 msgid "Send"
 msgstr "Envoyer"
@@ -8660,6 +8668,10 @@ msgstr "{text}, sélectionné"
 msgid "{verb}: {list}"
 msgstr "{verb} : {list}"
 
+#: crates/ambre-prose/src/ui/panel.rs
+msgid "{words} in {cells}"
+msgstr "{words} dans {cells}"
+
 #: crates/ambre-prose/src/ui/a11y.rs
 msgid "{word}, misspelled"
 msgstr "{word}, faute d'orthographe"
@@ -8703,6 +8715,10 @@ msgstr "il y a {} min"
 #: crates/ambre-app/src/home/row.rs
 msgid "{} mo ago"
 msgstr "il y a {} mois"
+
+#: crates/ambre-prose/src/ui/status.rs
+msgid "{} of {}"
+msgstr "{} sur {}"
 
 #: crates/ambre-murmure/src/ui/sidebar/requests.rs
 msgid "{} wants to message you"

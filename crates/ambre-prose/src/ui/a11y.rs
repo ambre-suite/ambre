@@ -86,6 +86,19 @@ impl ProseUiState {
     }
 }
 
+impl ProseUiState {
+    /// The selection that rests, and what a screen reader hears of it: its
+    /// words and its characters (`PROSE-FEAT-520`). `None` until its count
+    /// arrives.
+    #[must_use]
+    pub fn selection_announcement(&self) -> Option<(crate::message::CountedSelection, String)> {
+        let (selection, count) = self.selection_count()?;
+        let count = crate::ui::status::selection_label(count);
+        let said = ambre_commands::trf!("Selection: {count}", count = count);
+        Some((selection, said))
+    }
+}
+
 /// The unit tests of the `a11y` module.
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]

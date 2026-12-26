@@ -339,11 +339,10 @@ pub enum ProseCommand {
     /// Recount the four text counts. The view sends it once a run of changes
     /// has stopped (`PROSE-FEAT-124`); it writes nothing.
     CountWords,
-    /// Count the words and the characters of the selected text, once the
-    /// selection rests (`PROSE-FEAT-516`). It writes nothing.
+    /// Count the words and the characters of the selection, once it rests
+    /// (`PROSE-FEAT-516`). It writes nothing.
     CountSelection {
-        anchor: (BlockId, Pos<DocChar>),
-        focus: (BlockId, Pos<DocChar>),
+        selection: super::CountedSelection,
     },
 
     // -- Format bar (`features/ambre-spec-prose-toolbar.md`) --

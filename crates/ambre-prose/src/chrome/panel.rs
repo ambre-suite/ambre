@@ -775,7 +775,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
         subtitle: Signal::derive(move || match editing.get() {
             Some(style) => super::panel_style_edit::name_of(signals, &style),
             None => kind.get().subtitle(
-                signals.selection_words.get(),
+                signals.selection_count.get().map(|count| count.words),
                 signals.caret.get(),
                 signals.table_focus.get(),
             ),
@@ -783,6 +783,6 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
         sections,
         aside: None,
     };
-    let shown = ambre_chrome::PageAccess::here().panel(written, read);
+    let shown = super::selected_count::panel_of(signals, written, read);
     super::review::over(signals, shown)
 }

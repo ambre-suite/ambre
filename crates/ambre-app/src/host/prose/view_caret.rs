@@ -46,6 +46,13 @@ impl ProseView {
                 said.push(text);
             }
         }
+        // A selection that rests says its count once (`PROSE-FEAT-520`).
+        let counted = self.state.selection_announcement();
+        let selection = counted.as_ref().map(|(selection, _)| *selection);
+        if selection != self.announced_selection {
+            self.announced_selection = selection;
+            said.extend(counted.map(|(_, text)| text));
+        }
         if !said.is_empty() {
             self.text_input.announce(&said.join(". "));
         }

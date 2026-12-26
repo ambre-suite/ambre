@@ -548,10 +548,7 @@ impl ProseUiState {
                 marks,
             } => self.take_marks(*anchor, *focus, marks),
             ProseEvent::SelectionCounted {
-                anchor,
-                focus,
-                count,
-            } => self.take_selection_count((*anchor, *focus), *count),
+                selection, count, } => self.take_selection_count(*selection, *count),
             ProseEvent::BlockKind { block_id, seat } => self.kind_told = Some((*block_id, *seat)),
             ProseEvent::StylesListed { styles, looks } => self.take_styles(styles, looks),
             ProseEvent::TocUpdated { block_id, toc } => {

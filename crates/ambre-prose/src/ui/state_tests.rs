@@ -64,7 +64,8 @@ fn a_written_file_is_handed_to_the_host_once() {
 
 /// `PROSE-FEAT-312`: each figure has its label, in the order the status
 /// bar shows them, and a count past a thousand reads grouped. The
-/// characters read with the spaces (`PROSE-FEAT-120`).
+/// characters read with the spaces (`PROSE-FEAT-120`). A selection stands
+/// before them (`PROSE-FEAT-518`).
 #[test]
 fn the_status_bar_reads_the_words_the_characters_and_the_page() {
     let count = WordCount {
@@ -75,8 +76,17 @@ fn the_status_bar_reads_the_words_the_characters_and_the_page() {
         pages: Len::<crate::message::Page>::new(2),
     };
     assert_eq!(
-        super::status_figures(&count, Pos::<crate::message::Page>::new(0)).labels(),
+        super::status_figures(&count, None, Pos::<crate::message::Page>::new(0)).labels(),
         ["312 words", "1,840 characters", "page 1 of 2"]
+    );
+    // The selection stands before the document (`PROSE-FEAT-518`).
+    let part = crate::message::SelectionCount {
+        words: ambre_core::Count::<crate::message::Words>::new(1),
+        characters: ambre_core::Count::<crate::message::Graphemes>::new(1041),
+    };
+    assert_eq!(
+        super::status_figures(&count, Some(part), Pos::<crate::message::Page>::new(0)).labels(),
+        ["1 of 312 words", "1,041 of 1,840 characters", "page 1 of 2"]
     );
     let one = WordCount {
         words: ambre_core::Count::<crate::message::Words>::new(1),
@@ -87,7 +97,7 @@ fn the_status_bar_reads_the_words_the_characters_and_the_page() {
     };
     // A page past the count, or a count of none, reads the last page.
     assert_eq!(
-        super::status_figures(&one, Pos::<crate::message::Page>::new(5)).labels(),
+        super::status_figures(&one, None, Pos::<crate::message::Page>::new(5)).labels(),
         ["1 word", "1 character", "page 1 of 1"]
     );
 }

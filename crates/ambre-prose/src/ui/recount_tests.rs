@@ -1,5 +1,5 @@
 use ambre_commands::ModifierKeys;
-use ambre_core::index::Len;
+use ambre_core::index::{Len, Pos};
 use ambre_core::{Px, View};
 
 use super::*;
@@ -7,7 +7,7 @@ use crate::logic::ProseState;
 use crate::logic::document::count::compute_word_count;
 use crate::logic::outcome::block_id;
 use crate::logic::tables::tests::{cell_at, first_block_of, the_table, type_in};
-use crate::message::{BlockInit, CursorPosition, DocChar};
+use crate::message::{BlockId, BlockInit, CursorPosition, DocChar};
 use crate::ui::input::{ProseInput, ProseKey};
 use crate::ui::state::SendResult;
 use crate::ui::tests::append;
@@ -48,7 +48,9 @@ impl Page {
     }
 
     fn words(&self) -> Option<u32> {
-        self.ui.selected_words().map(|n| n.get())
+        self.ui
+            .selection_count()
+            .map(|(_, count)| count.words.get())
     }
 
     /// One frame, `ms` after the last one: what it asks, unsent.
@@ -127,6 +129,38 @@ fn a_selection_inside_a_cell_counts_its_words() {
     page.select((block, 0), (block, 11));
     page.rest();
     assert_eq!(page.words(), Some(2));
+}
+
+/// `PROSE-FEAT-509`, `PROSE-FEAT-516`, `PROSE-FEAT-520`: a selection of cells
+/// is counted once it rests, and a screen reader hears its count.
+#[test]
+fn a_selection_of_cells_counts_its_rectangle() {
+    ambre_commands::show_locale(ambre_commands::Locale::En);
+    let mut logic = fresh();
+    let first = logic.root_blocks()[0];
+    logic.handle_command(ProseCommand::InsertTable {
+        parent_id: None,
+        after_id: Some(first),
+        rows: Len::new(2),
+        cols: Len::new(2),
+    });
+    let table = the_table(&logic);
+    let (left, right) = (cell_at(&logic, table, 0, 0), cell_at(&logic, table, 0, 1));
+    type_in(&mut logic, left, "one two");
+    type_in(&mut logic, right, "three");
+    let under = cell_at(&logic, table, 1, 0);
+    type_in(&mut logic, under, "not this one");
+    let block = |cell| block_id(first_block_of(&logic, cell));
+    let (from, to) = (block(left), block(right));
+    let mut page = Page::new(logic);
+    page.select((from, 0), (to, 5));
+    assert!(page.ui.cell_range().is_some(), "two cells are selected");
+    assert_eq!(page.ui.selection_announcement(), None, "not counted yet");
+    page.rest();
+    assert_eq!(page.words(), Some(3));
+    let said = page.ui.selection_announcement().map(|(_, said)| said);
+    // The break between two paragraphs is a character (`PROSE-FEAT-120`).
+    assert_eq!(said.as_deref(), Some("Selection: 3 words, 13 characters"));
 }
 
 /// Two paragraphs, the first selected from `from`.

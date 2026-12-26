@@ -177,7 +177,7 @@ impl PanelKind {
     /// The subtitle of the panel for this kind (`CHROME-241`): nothing in
     /// focus, the paragraph of the caret, or the words of the selected text.
     /// A count the view could not read shows nothing.
-    /// A selection of cells reads its cells, its rows and its columns, and
+    /// A selection of cells reads its words, its cells, its rows and its columns, and
     /// a table its rows and its columns (`PROSE-UI-475`).
     #[must_use]
     pub fn subtitle(
@@ -187,8 +187,14 @@ impl PanelKind {
         table: TableFocus,
     ) -> String {
         let in_table = matches!(self, Self::Cells | Self::Table);
-        let table = table_subtitle(table).filter(|_| in_table);
-        table.unwrap_or_else(|| self.text_subtitle(words, caret))
+        match (table_subtitle(table).filter(|_| in_table), words) {
+            (Some(cells), Some(words)) if self == Self::Cells => {
+                let words = crate::ui::status::words_label(words);
+                ambre_commands::trf!("{words} in {cells}", words = words, cells = cells)
+            }
+            (Some(table), _) => table,
+            (None, _) => self.text_subtitle(words, caret),
+        }
     }
 
     /// The subtitle of a kind that is no part of a table.

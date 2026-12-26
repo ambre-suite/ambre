@@ -310,8 +310,8 @@ impl ProseState {
             }
             ProseCommand::RetryImageLoad { block_id } => self.retry_image_load(&tree_id(block_id)),
             ProseCommand::CountWords => self.count_words(),
-            ProseCommand::CountSelection { anchor, focus } => {
-                self.selection_counted((anchor, focus), (anchor, focus))
+            ProseCommand::CountSelection { selection } => {
+                self.selection_counted(selection, selection)
             }
             ProseCommand::ReadMarks { anchor, focus } => self.read_marks(anchor, focus),
             ProseCommand::Style(StyleCommand::ListStyles) => self.list_styles(),

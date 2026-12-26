@@ -423,8 +423,8 @@ pub enum ProseCommand {
     // -- Word count (`features/ambre-spec-prose-word-count.md`) --
     /// The view sends it once a run of changes stops; it writes nothing.
     CountWords,
-    /// The view sends it once a selected text rests; it writes nothing (`PROSE-FEAT-516`).
-    CountSelection { anchor: (BlockId, Pos<DocChar>), focus: (BlockId, Pos<DocChar>) },
+    /// The view sends it once a selection rests; it writes nothing (`PROSE-FEAT-516`).
+    CountSelection { selection: CountedSelection },
 
     // -- Styles (`features/ambre-spec-prose-style-management.md`) --
     /// `ListStyles`, which the view sends with nothing in focus and which writes nothing
@@ -604,8 +604,7 @@ pub enum ProseEvent {
     TocUpdated         { block_id: BlockId, toc: TableOfContents },
     WordCountUpdated   { count: WordCount },
     /// The answer to `CountSelection`, with the selection it was asked for (`PROSE-FEAT-517`).
-    SelectionCounted   { anchor: (BlockId, Pos<DocChar>), focus: (BlockId, Pos<DocChar>),
-                         count: SelectionCount },
+    SelectionCounted   { selection: CountedSelection, count: SelectionCount },
     FindResults        { reveal: FindReveal, matches: Vec<FindMatch>,
                          current: Option<Pos<Match>> },
     FindUpdated        { current: Option<Pos<Match>> },

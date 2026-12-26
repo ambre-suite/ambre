@@ -12,7 +12,7 @@
 use ambre_core::index::{Delta, Span};
 use std::collections::VecDeque;
 
-use crate::message::DocChar;
+use crate::message::{CountedSelection, DocChar};
 
 use crate::logic::document::rebase;
 use crate::logic::outcome::{ProseOutcome, tree_id};
@@ -467,9 +467,15 @@ impl ProseState {
                 let moved = sync.range(block_id, range);
                 return Err(self.suggest_spelling(moved, (block_id, range)));
             }
-            ProseCommand::CountSelection { anchor, focus } => {
-                let moved = (sync.position(anchor), sync.position(focus));
-                return Err(self.selection_counted(moved, (anchor, focus)));
+            ProseCommand::CountSelection { selection } => {
+                let moved = match selection {
+                    CountedSelection::Text { anchor, focus } => CountedSelection::Text {
+                        anchor: sync.position(anchor),
+                        focus: sync.position(focus),
+                    },
+                    CountedSelection::Cells { .. } => selection,
+                };
+                return Err(self.selection_counted(moved, selection));
             }
             ProseCommand::ReadMarks { anchor, focus } => {
                 // The answer names the selection as the view sent it, so the

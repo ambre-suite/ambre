@@ -663,12 +663,17 @@ impl Member {
                 "the head of the panel",
                 format!("{:?}", ui.caret_paragraph()),
             ),
-            ("the words selected", format!("{:?}", ui.selected_words())),
+            ("the count selected", format!("{:?}", ui.selection_count())),
             (
                 "the status bar",
                 format!(
                     "{:?}",
-                    crate::ui::status::status_figures(&ui.word_count, page).labels()
+                    crate::ui::status::status_figures(
+                        &ui.word_count,
+                        ui.selection_count().map(|(_, count)| count),
+                        page
+                    )
+                    .labels()
                 ),
             ),
             ("the ruler", format!("{:?}", ui.ruler())),

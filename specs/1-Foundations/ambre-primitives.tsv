@@ -2197,6 +2197,11 @@ ambre-prose | src/ui/status.rs | crate::ui::status | StatusFigures.characters | 
 ambre-prose | src/ui/status.rs | crate::ui::status | StatusFigures.words | field | String	free-text	the status bar's labelled word count, as the user reads it
 ambre-prose | src/ui/status.rs | crate::ui::status | StatusFigures.page | field | String	free-text	the status bar's labelled page the reader is on, as the user reads it
 ambre-prose | src/ui/status.rs | crate::ui::status | StatusFigures::labels() | ret | [&str;3]	free-text	the three labelled figures in the order the status bar shows them
+ambre-prose | src/chrome/selected_count.rs | crate::chrome::selected_count | menu_count() | ret | Signal<String>	free-text	the count the head of the menu shows to a person
+ambre-prose | src/chrome/selected_count.rs | crate::chrome::selected_count | menu_count(head) | param | Signal<String>	free-text	the line the head of the panel shows to a person
+ambre-prose | src/ui/a11y.rs | crate::ui::a11y | ProseUiState::selection_announcement() | ret | Option<(crate::message::CountedSelection,String)>	free-text	the words a screen reader says
+ambre-prose | src/ui/status.rs | crate::ui::status | characters_label() | ret | String	free-text	a count of characters with its unit, as the user reads it
+ambre-prose | src/ui/status.rs | crate::ui::status | selection_label() | ret | String	free-text	the count of a selection with its units, as the user reads it
 ambre-prose | src/ui/status.rs | crate::ui::status | words_label() | ret | String	free-text	a count of words with its unit, as the user reads it
 ambre-prose | src/ui/status.rs | crate::ui::status | grouped() | ret | String	free-text	a count with its digits grouped by three, as the user reads it
 ambre-prose | src/ui/a11y.rs | crate::ui::a11y | ProseUiState::caret_announcement() | ret | Option<(BlockId,String)>	free-text	the block holding the caret, and the text a screen reader hears of it

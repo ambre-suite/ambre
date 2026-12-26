@@ -410,6 +410,10 @@ fn the_head_names_the_cells_or_the_table_and_counts_them() {
         PanelKind::Cells.subtitle(None, None, cells),
         "4 cells \u{b7} 2 rows, 2 columns"
     );
+    assert_eq!(
+        PanelKind::Cells.subtitle(Some(Count::of(5)), None, cells),
+        "5 words in 4 cells \u{b7} 2 rows, 2 columns"
+    );
     let table = TableFocus::Table {
         rows: n(4),
         cols: n(1),

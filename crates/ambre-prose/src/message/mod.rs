@@ -64,7 +64,7 @@ pub use band::{BandSet, BandState, DateFieldFormat, EditMode, FirstPage, HeaderF
 pub use block::{BlockId, BlockInit, BlockType, ListStyle, StyleId, TypedMarker, stored_code_lang};
 pub use code::{CodeName, Language};
 pub use command::ProseCommand;
-pub use count::{Graphemes, Paragraphs, SelectionCount, WordCount, Words};
+pub use count::{CountedSelection, Graphemes, Paragraphs, SelectionCount, WordCount, Words};
 pub use event::{BlockSeat, ChangeOrigin, ProseEvent, SharedLayout, TextEdit, TextMove, TextStep};
 pub use find::{FindCommand, FindMatch, FindOptions, FindRefusal, FindReveal, PatternKind};
 pub use interop::{

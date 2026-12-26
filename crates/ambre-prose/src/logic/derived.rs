@@ -17,16 +17,13 @@ use crate::logic::document::count;
 use crate::logic::document::toc;
 use crate::logic::outcome::{ProseOutcome, block_id, tree_id};
 use crate::message::{
-    BlockId, BlockType, DocChar, HeadingLevel, ProseEvent, SelectionCount, TableOfContents,
-    TocNumbering, WordCount,
+    BlockId, BlockType, CountedSelection, DocChar, HeadingLevel, ProseEvent, SelectionCount,
+    TableOfContents, TocNumbering, WordCount,
 };
 
 use super::ProseState;
 use super::table_selection::CellSelection;
 use super::tables::descendants;
-
-/// The two ends of a selection of text, in either order.
-type TextEnds = ((BlockId, Pos<DocChar>), (BlockId, Pos<DocChar>));
 
 impl ProseState {
     /// A table of contents at a place in the tree, listing headings down to
@@ -223,14 +220,23 @@ impl ProseState {
         self.word_count
     }
 
-    /// Answer the count of the text at `held`. The answer names the selection
+    /// Answer the count of the selection at `held`. The answer names the selection
     /// as the view sent it, so the view can tell it from a later one
     /// (`PROSE-FEAT-517`).
-    pub(super) fn selection_counted(&self, held: TextEnds, sent: TextEnds) -> ProseOutcome {
+    pub(super) fn selection_counted(
+        &self,
+        held: CountedSelection,
+        sent: CountedSelection,
+    ) -> ProseOutcome {
+        let count = match held {
+            CountedSelection::Text { anchor, focus } => self.count_text(anchor, focus),
+            CountedSelection::Cells { table, rect } => {
+                self.count_cells(table, rect.top_left, rect.bottom_right)
+            }
+        };
         ProseOutcome::display_only(vec![ProseEvent::SelectionCounted {
-            anchor: sent.0,
-            focus: sent.1,
-            count: self.count_text(held.0, held.1),
+            selection: sent,
+            count,
         }])
     }
 

@@ -767,7 +767,10 @@ pub(crate) fn AppRoot() -> impl IntoView {
     // panel does (`CHROME-359`). Murmure lays out no panel, and its menu no
     // head.
     let ctx_title = (!boot_is_murmure).then_some(panel_content.title);
-    let ctx_count = (!boot_is_murmure).then_some(panel_content.subtitle);
+    let ctx_count = (!boot_is_murmure).then_some(match boot_is_prose {
+        true => ambre_prose::chrome::menu_count(prose_signals, panel_content.subtitle),
+        false => panel_content.subtitle,
+    });
 
     // Whether the header of a phone offers an undo and a redo: what the Logic
     // thread holds for the document of the page (`UNDO-006`).

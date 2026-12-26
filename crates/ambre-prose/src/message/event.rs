@@ -122,8 +122,7 @@ pub enum ProseEvent {
     ///
     /// [`ProseCommand::CountSelection`]: super::ProseCommand::CountSelection
     SelectionCounted {
-        anchor: (BlockId, Pos<DocChar>),
-        focus: (BlockId, Pos<DocChar>),
+        selection: super::CountedSelection,
         count: SelectionCount,
     },
     /// The marks of the selection a [`ProseCommand::ReadMarks`] named, with
@@ -288,11 +287,9 @@ impl fmt::Debug for ProseEvent {
             Self::TocUpdated { block_id, toc } => fields!("TocUpdated", block_id, toc),
             Self::HeadingsUpdated { headings } => fields!("HeadingsUpdated", headings),
             Self::WordCountUpdated { count } => fields!("WordCountUpdated", count),
-            Self::SelectionCounted {
-                anchor,
-                focus,
-                count,
-            } => fields!("SelectionCounted", anchor, focus, count),
+            Self::SelectionCounted { selection, count } => {
+                fields!("SelectionCounted", selection, count)
+            }
             Self::SelectionMarks {
                 anchor,
                 focus,
