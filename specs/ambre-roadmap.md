@@ -115,15 +115,12 @@ Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` A user lists their sessions and ends one | MVP | a sign-out revokes the token of its own device, and nothing lists the others, so a stolen laptop keeps its access. The settings list the open sessions, and a user ends one or all the others. The relay then refuses its renewal and closes its live sockets, and the story states what a stolen device still reads from its own disk. Done when a row binding each reads `verified` |
 | `[ ]` A user deletes their account | MVP | nothing removes an account, its sealed material or its rows, while the law gives a right to erasure. A user confirms the deletion, and the deletion waits until they transfer or delete each document and each space they own and share, by a ruling of the owner of 2026-12-25. The story rules what becomes of their messages and of their signing key, which a peer needs to verify their past edits. Done when a row binding each reads `verified` |
 
 ### Foundations: platform and architecture
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` A deleted document waits in a trash | MVP | a delete erases the document for every member, with its name typed as the only guard. A deleted document leaves the list, waits in the trash of its owner for a delay of the budget register, and comes back whole on a restore. The relay erases it once the delay ends or the owner empties the trash. Done when a row binding each reads `verified` |
-| `[ ]` A document is duplicated | MVP | a user who starts from an existing document rebuilds it by hand. The menu of a row makes a copy under a new document key, with its pictures sealed again, no member but its author, and no history of the first one. It covers Prose, Trame and Toile. Done when a row binding each reads `verified` |
 | `[ ]` The first download is trimmed before the release | MVP | the owner raised the three ceilings once on 2026-12-25, Main to 13 050 000 raw bytes, Sync to 1 600 000 and the first download to 4 080 000 brotli bytes, for every story left. Each story had its own cut, and none reads what the others share. One session reads the merged build for code compiled twice, such as the painters of the screen and of the PDF, and applies each cut that keeps the behaviour. Done when `ambre-spec-budgets.md` section 5 records each cut with its figure, and each ceiling sits at most 2 % above its measure |
 
 ### Build, CI and verification
@@ -143,13 +140,11 @@ Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
 | `[ ]` A moved formula keeps its references | MVP | a cut and a paste write the formula as a copy does, so its references shift and the formulas that read the moved cells read the cells left empty. The numbers go wrong with no warning. A cut and a paste move the cells as Excel does: a moved formula keeps what it reads outside the block, and every formula that reads a moved cell follows it. A formula that reads a cell the block overwrites shows `#REF!`. One undo puts all back. Done when a row binding each reads `verified` |
-| `[ ]` Bold, italic and unmerge answer where a user asks | MVP | `Ctrl+B` and `Ctrl+I` do nothing in a sheet, although the page shows them. A press on a merged cell disables the control that takes the merge apart. The two keys toggle the style, and the menu and the panel offer the unmerge on the merged cell alone. Done when a row binding each reads `verified` |
 
 ### Toile
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` A paste from another application lands on the board | MVP | a text or a picture copied elsewhere is ignored by the board. A text lands as one note, or as one note per line when the user picks that, a picture lands as a dropped one does, and a range of a sheet lands as its text. Done when a row binding each reads `verified` |
 | `[ ]` Every connector shape a user can make | MVP | the format stores path kinds and anchors the tool writes for none of them, so a document can hold an arrow no gesture produces. A user draws a straight, an elbow or a curved arrow and changes one into another. Done when `TOILE-167` and a row binding each read `verified` |
 | `[ ]` The shapes of a flow chart | MVP | a user draws a rectangle, an ellipse and a triangle, so a decision has no shape, and a diamond comes by an import alone. The shape tool offers the diamond, the rounded rectangle, the parallelogram, the cylinder and the hexagon, each with its text, its anchors for an arrow, and its way through each export. Done when a row binding each reads `verified` |
 | `[ ]` A new slide in one gesture | MVP | no tool draws a frame, so a board holds one after an import alone, and nobody can start a deck. A frame tool draws one on the board, as the shape tool draws a shape. A command adds a slide after the current one, at the size of the deck, 16:9 for a new deck, and 4:3 or another size by choice. Done when a row binding the tool, the command and each size reads `verified` |
