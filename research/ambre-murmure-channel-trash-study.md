@@ -48,36 +48,89 @@ bind the signature to one delete, a client must learn from the relay which delet
 ## 4. THE PROPOSAL: THE CATALOGUE CARRIES THE DELETE
 
 The delete writes one field in the entry of the channel, `deleted_at`, in the space document. The
-restore clears it. The relay holds no signature for the wait.
+restore clears it. The relay holds no signature.
 
-1. An owner deletes a public channel. Its client writes `deleted_at`, and asks the relay for the trash.
-2. Every client hides an entry that carries the field.
-3. A restore clears the field, and the relay makes the channel live again.
-4. An admin's client removes an entry when it carries the field **and** the relay holds the channel no
-   more, neither live nor in the trash. One of the two alone removes nothing.
-5. An owner who erases at once from the trash is present. The path of `SRV-431` stays for that press.
+**Two words for each effect.** Neither the relay nor the field does anything alone:
+
+| The entry carries the field | The relay says | A client shows | An admin's client |
+| :--- | :--- | :--- | :--- |
+| no | live | the channel | nothing |
+| no | gone, or in the trash | an entry it cannot open, as today | keeps the entry (`MURMURE-892`) |
+| yes | live | the channel | clears a field older than one day |
+| yes | in the trash | nothing | nothing |
+| yes | gone | nothing | removes the entry, once the field is 30 days old |
+
+The field is written before the request, and cleared after the relay accepts the restore. A client
+that stops halfway thus leaves the third row, which hides nothing and which an admin's client heals.
+The day of wait keeps that client off a delete still in progress.
 
 | During the 30 days | What happens |
 | :--- | :--- |
-| the signer is demoted, removed, or leaves | the field is an operation of the document, valid when written. It stays |
+| the owner who deleted is demoted, removed, or leaves | the field is an operation of the document, valid when written. It stays |
 | the keys of the space rotate | the field is sealed as the rest of the document, and each new key covers it |
 | an owner restores the channel | the clear is a later operation than the write. The relay cannot play the older one again |
-| the relay says that a live channel is gone | the entry carries no field, so it stays (`MURMURE-892`) |
+| the relay says that a live channel is gone | the entry carries no field, so it stays |
 
-**It gives no new power.** An editor of the space may already remove an entry from the catalogue. The
-field says less than that.
+**The signed removal then goes.** An erasure at once needs none either: the field and the absence at
+the relay are enough. To keep a signature for that press would keep the hole of section 3. An erasure
+that a restore beat to the lock is refused, and a hostile relay would hold its signature. `SRV-431`,
+`SRV-432`, `SYNC-373`, `MURMURE-466`, `MURMURE-892` and `MURMURE-893` would be written again.
 
-**What remains.** A relay may withhold the restore from one admin, and tell that admin that the
-channel is gone. The client then removes the entry of a restored channel. The relay must lie twice, on
-a channel an owner had put in the trash. The members of the channel keep it, and lose its entry alone.
+### 4.1 Who sets the field, and who clears it
 
-| | Signature held by the relay | Field in the catalogue |
+| Act | Who may | Who checks |
 | :--- | :--- | :--- |
-| Signer gone | entry stays for good | sound |
-| Replay after a restore | yes | no |
-| What the relay learns | the date, the signer, the channel | the date alone, as `ZK-071` admits |
-| Schema | none | one field of an entry, one version of Murmure |
-| Relay | one more table state to hold and drop | none for the removal |
+| the delete, the restore and the erasure of the channel | an owner of the space | the relay, on the request (`SRV-431`, `SRV-457`) |
+| the write and the clear of the field | an owner or an editor of the space | every client: it refuses a delta or a snapshot of anyone the log of the space never let write (`SYNC-211`) |
+| the value of the field | an instant, or no key | every client, before the import. The check of a space delta takes any value under the catalogue today, so this one is to add |
+
+**Why an editor may write it.** An editor may already remove the whole entry, and no client refuses
+it. The field of an editor alone hides nothing, since the relay still holds the channel live. So the
+right adds no power.
+
+**An owner alone costs more, and buys nothing by itself.** The Logic thread would need the role that
+the author of each operation held when it wrote. The check of a delta knows its author, and no role.
+A snapshot holds many authors, so a reader would bind the field to its author too (`AUTHOR-039`). It
+is worth its price only if the removal of an entry closes to editors in the same change.
+
+### 4.2 One owner restores while another erases
+
+The relay decides, under the lock of the row (`SRV-458`). No client does.
+
+| Who takes the lock first | Alice, who restores | Bob, who erases | Every other member |
+| :--- | :--- | :--- | :--- |
+| Alice | the channel is back, and her client clears the field | a refusal: the channel is no longer in the trash. His list drops the row | the channel comes back once, and stays |
+| Bob | a refusal: the channel is erased. Her client leaves the field as it is | the row leaves his trash | nothing changes: the channel was hidden, and stays so |
+
+No member sees the channel come back and go again. A refusal names what happened, and never a plain
+failure. Two owners who restore at once both succeed, since a second restore answers the same
+(`SRV-457`). Both clears write the same absence.
+
+A restore just before a new delete is the one race of the field itself. Alice clears as Bob writes, and
+Loro keeps one of the two. If the clear wins, the channel is in the trash with no field, and its entry
+shows as one nobody can open. The client of the owner who deleted reads the entry back after the
+relay answers, and writes the field again if it is absent.
+
+### 4.3 The relay that lies twice
+
+A relay may withhold from one admin the operation that clears the field, and tell that admin that the
+channel is gone. The admin's client would then remove the entry of a restored channel.
+
+**Recommendation: accept this risk, with the wait of 30 days in the last row of the table.**
+
+* The relay must hide the clear from that admin, at each of their sessions, until the field is 30 days
+  old. With no wait, one session is enough.
+* It works only on a channel an owner had put in the trash.
+* It costs the entry: a name, a topic, a place and one sealed copy of the key. The members keep the
+  channel and its messages. Nobody new can join until an admin lists it again, and no command does
+  that today.
+* A relay that wants to destroy the channel can delete its rows, with no lie at all.
+
+To refuse the risk, the removal would wait for a proof that the admin holds the whole space document.
+No such proof exists for a document today. `SYNC-207` gives one for the log of its members alone.
+
+The price of the wait is an entry that stays in the document up to 30 days after an erasure at once.
+No screen shows it.
 
 ## 5. THE KEYS OF A CHANNEL THAT WAITS
 
@@ -108,8 +161,9 @@ live alone. So a channel deleted before its space keeps its own date.
 
 ## 7. WHAT IT WOULD COST
 
-* One version of the Murmure schema, for `deleted_at`. It can share version 5, which no branch has
-  landed.
+* One version of the Murmure schema, for `deleted_at`. It can share version 5 as long as no branch
+  has landed it.
+* The rows of section 4 that speak of the signed removal, and the code behind them.
 * The relay: the trash of `SRV-453` for a group of documents, where it takes one document today.
 * The wire: a version only if a message of the socket changes. The delete and the restore are requests,
   and the notices of the trash exist (`SRV-455`). To confirm when the rows are written.
