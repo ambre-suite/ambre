@@ -573,6 +573,15 @@ pub(in crate::read) fn one_slide(
     tree: &str,
     extra: &[(&str, &'static str, &str, String)],
 ) -> Vec<u8> {
+    one_slide_over("", tree, extra)
+}
+
+/// As [`one_slide`], with `defaults` after the list of the slides.
+pub(in crate::read) fn one_slide_over(
+    defaults: &str,
+    tree: &str,
+    extra: &[(&str, &'static str, &str, String)],
+) -> Vec<u8> {
     let ns = "xmlns:p=\"http://schemas.openxmlformats.org/presentationml/2006/main\" \
               xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" \
               xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"";
@@ -609,7 +618,7 @@ pub(in crate::read) fn one_slide(
         Some(PRESENTATION),
         Payload::new(
             format!(
-                "<p:presentation {ns}><p:sldIdLst><p:sldId id=\"256\" r:id=\"{}\"/></p:sldIdLst></p:presentation>",
+                "<p:presentation {ns}><p:sldIdLst><p:sldId id=\"256\" r:id=\"{}\"/></p:sldIdLst>{defaults}</p:presentation>",
                 sid.as_str()
             )
             .into_bytes(),
