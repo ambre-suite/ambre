@@ -212,7 +212,7 @@ impl VersionKind for Protocol {
 }
 
 impl Current for Protocol {
-    const CURRENT: Version<Self> = Version::V12;
+    const CURRENT: Version<Self> = Version::V13;
 }
 
 impl Version<Protocol> {
@@ -274,6 +274,10 @@ impl Version<Protocol> {
     /// Version 12 - a refusal may name an ended session (`SRV-466`) or a
     /// deleted account (`SRV-479`).
     pub const V12: Self = Self::at(12);
+
+    /// Version 13 - a removal names the snapshots of its member that stand
+    /// (`SYNC-401`).
+    pub const V13: Self = Self::at(13);
 
     /// Creates a version from a `u8`, returning an error if the value exceeds
     /// 127.

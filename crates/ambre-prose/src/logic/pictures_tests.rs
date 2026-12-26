@@ -33,13 +33,13 @@ fn with_picture(peer: u64, address: &Validated<ContentHash>) -> (ProseState, Blo
     (state, image)
 }
 
-fn record(state: &ProseState, block: BlockId) -> ImageRecord {
+pub(crate) fn record(state: &ProseState, block: BlockId) -> ImageRecord {
     state
         .image_record(&crate::logic::outcome::tree_id(block))
         .expect("a picture block")
 }
 
-fn refusal(outcome: &ProseOutcome) -> ProseRefusal {
+pub(crate) fn refusal(outcome: &ProseOutcome) -> ProseRefusal {
     outcome
         .display
         .iter()
@@ -659,7 +659,7 @@ fn every_alignment_survives_a_round_trip() {
 }
 
 /// The upload the last drain asked for, with its bytes.
-fn uploads(state: &mut ProseState) -> Vec<(Seq<Request>, Payload<MediaBytes>)> {
+pub(crate) fn uploads(state: &mut ProseState) -> Vec<(Seq<Request>, Payload<MediaBytes>)> {
     state
         .take_media_requests()
         .into_iter()
@@ -670,7 +670,7 @@ fn uploads(state: &mut ProseState) -> Vec<(Seq<Request>, Payload<MediaBytes>)> {
         .collect()
 }
 
-fn uploaded(address: &Validated<ContentHash>) -> RestEvent {
+pub(crate) fn uploaded(address: &Validated<ContentHash>) -> RestEvent {
     RestEvent::MediaUploaded {
         document_id: ambre_core::id::Id::from_bytes([1; 16]),
         content_hash: address.clone(),

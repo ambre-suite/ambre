@@ -1339,14 +1339,24 @@ async fn wait_picture(page: &Page, wanted: Option<[u32; 4]>) {
 
 /// Inserts a square picture from a file, and waits until the page draws it.
 async fn insert_square(page: &Page) -> [u32; 4] {
+    page.arm_picker().await;
+    page.command("Insert a picture").await;
+    page.pick("one.png", "image/png", &square_file()).await;
+    square_drawn(page).await
+}
+
+/// The PNG file of a square picture.
+fn square_file() -> Vec<u8> {
     let square = image::RgbImage::from_pixel(120, 120, image::Rgb([255, 0, 255]));
     let mut png = std::io::Cursor::new(Vec::new());
     square
         .write_to(&mut png, image::ImageFormat::Png)
         .expect("a PNG");
-    page.arm_picker().await;
-    page.command("Insert a picture").await;
-    page.pick("one.png", "image/png", &png.into_inner()).await;
+    png.into_inner()
+}
+
+/// Waits until the page draws the square picture.
+async fn square_drawn(page: &Page) -> [u32; 4] {
     let deadline = std::time::Instant::now() + STEP;
     loop {
         if let Some(at) = picture_drawn(page).await {
@@ -1717,6 +1727,36 @@ async fn a_picture_lands_after_the_paragraph_of_the_caret() {
     let above = lines_between(&page, 60, top - 6).await;
     let below = lines_between(&page, bottom + 6, bottom + 100).await;
     assert_eq!((above, below), (2, 1), "the picture at {top} to {bottom}");
+}
+
+/// `PROSE-UI-601`, `PROSE-IO-193`: a picture dropped under the first of three
+/// lines lands there, the caret being in the last one. A document dropped on
+/// the page is imported.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_picture_dropped_between_two_paragraphs_lands_there() {
+    let page = Page::new_document("prose").await;
+    // No letter here has a dot or a gap, so each line is one run of ink.
+    write(&page, "one").await;
+    let (x, y) = first_mark(&page).await;
+    let under = (f64::from(x) + 100.0, f64::from(y) + 10.0);
+    for text in ["two", "three"] {
+        press(&page, &[ENTER]).await;
+        type_text(&page, text).await;
+    }
+    page.drop_file(under, "one.png", "image/png", &square_file())
+        .await;
+    let [_, top, _, bottom] = square_drawn(&page).await;
+    let above = lines_between(&page, 60, top - 6).await;
+    let below = lines_between(&page, bottom + 6, bottom + 100).await;
+    assert_eq!((above, below), (1, 2), "the picture at {top} to {bottom}");
+
+    page.drop_file(under, "notes.md", "", b"four and five")
+        .await;
+    wait_counted(&page, "27 characters").await;
 }
 
 /// `PROSE-174`: a peer sees the caret of a user move, by a key and as they

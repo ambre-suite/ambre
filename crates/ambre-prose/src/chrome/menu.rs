@@ -5,12 +5,14 @@
 // renders it (`ARCH-018`). Undo and redo live in the Ambre menu.
 
 use ambre_chrome::{MenuEntry, MenuNote};
+use ambre_core::{Commands, StaticKey};
 
 use crate::ui::annotate::SpellingMenu;
 use crate::ui::commands::{
     COMMANDS, CONTEXT_MENU, COPY, CUT, MENU_CLIPBOARD, MENU_GROUP_ENDS, SPELLING_COMMANDS,
     SpellingRow, TABLE_CONTEXT_MENU, spelling_rows,
 };
+use crate::ui::panel::TableFocus;
 
 /// Whether the page holds a selection the menu acts on, which picks the
 /// rows and the note of the menu (`CHROME-355`).
@@ -22,31 +24,52 @@ pub enum MenuSelection {
     Text,
 }
 
-/// The entries of the context menu in a cell: the clipboard, then the
-/// commands of the table (`PROSE-UI-479`). Cut and copy show disabled with
-/// no text selected.
+/// The entries of the context menu in a cell: the entries of what is
+/// selected there, then the commands of the table (`PROSE-UI-479`).
+///
+/// Text selected inside the cell keeps its marks, its comment and its link. A
+/// selection of cells has none of them. Cut and copy show disabled with
+/// nothing selected.
 #[must_use]
-pub fn cell_entries(selection: MenuSelection) -> Vec<MenuEntry> {
+pub fn cell_entries(
+    selection: MenuSelection,
+    focus: TableFocus,
+    spelling: Option<&SpellingMenu>,
+) -> Vec<MenuEntry> {
+    let ids: &[_] = match focus {
+        TableFocus::Text => &CONTEXT_MENU,
+        _ => &MENU_CLIPBOARD,
+    };
+    let mut entries = spelling.map(spelling_group).unwrap_or_default();
+    entries.extend(command_entries(ids, selection));
+    entries.push(MenuEntry::separator());
+    entries.extend(command_entries(&TABLE_CONTEXT_MENU, selection));
+    entries.push(MenuEntry::note(MenuNote::AfterClipboard));
+    entries
+}
+
+/// The entry of each command of `ids`. Cut and copy show disabled with nothing
+/// selected, and a separator closes each group of the text entries.
+fn command_entries(ids: &[StaticKey<Commands>], selection: MenuSelection) -> Vec<MenuEntry> {
     let language = ambre_chrome::language();
-    let entry = |id| {
-        let command = ambre_commands::find(COMMANDS, id)?;
+    let grouped = ids.len() > MENU_CLIPBOARD.len();
+    let mut entries = Vec::new();
+    for command in ids
+        .iter()
+        .filter_map(|&id| ambre_commands::find(COMMANDS, id))
+    {
         let mut entry = MenuEntry::command_chorded(command, &language);
         if let Some(icon) = super::icon_of(command) {
             entry = entry.icon(icon);
         }
-        Some(entry)
-    };
-    let mut entries: Vec<MenuEntry> = MENU_CLIPBOARD
-        .iter()
-        .filter_map(|&id| {
-            let made = entry(id)?;
-            let off = selection == MenuSelection::Caret && [CUT, COPY].contains(&id);
-            Some(if off { made.disabled() } else { made })
-        })
-        .collect();
-    entries.push(MenuEntry::separator());
-    entries.extend(TABLE_CONTEXT_MENU.iter().filter_map(|&id| entry(id)));
-    entries.push(MenuEntry::note(MenuNote::AfterClipboard));
+        if selection == MenuSelection::Caret && [CUT, COPY].contains(&command.id) {
+            entry = entry.disabled();
+        }
+        entries.push(entry);
+        if grouped && MENU_GROUP_ENDS.contains(&command.id) {
+            entries.push(MenuEntry::separator());
+        }
+    }
     entries
 }
 
@@ -68,23 +91,7 @@ pub fn context_entries(
         MenuSelection::Caret => &MENU_CLIPBOARD,
     };
     let mut entries = spelling.map(spelling_group).unwrap_or_default();
-    entries.reserve(ids.len() + 3);
-    for command in ids
-        .iter()
-        .filter_map(|&id| ambre_commands::find(COMMANDS, id))
-    {
-        let mut entry = MenuEntry::command_chorded(command, &ambre_chrome::language());
-        if let Some(icon) = super::icon_of(command) {
-            entry = entry.icon(icon);
-        }
-        if selection == MenuSelection::Caret && [CUT, COPY].contains(&command.id) {
-            entry = entry.disabled();
-        }
-        entries.push(entry);
-        if selection == MenuSelection::Text && MENU_GROUP_ENDS.contains(&command.id) {
-            entries.push(MenuEntry::separator());
-        }
-    }
+    entries.extend(command_entries(ids, selection));
     entries.push(MenuEntry::note(match selection {
         MenuSelection::Text => MenuNote::AfterClipboard,
         MenuSelection::Caret => MenuNote::ClipboardOnly,

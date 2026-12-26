@@ -10,7 +10,7 @@
 use ambre_core::id::{Document, Id, User};
 use ambre_core::{
     Count, Encoded, EncodedLogEntry, ExchangePublicKey, FixedBytes, KeyId, MemberKeysDigest,
-    MlDsaPublicKey, PublicKey, Role, Seq, WrapDigest, XWingPublicKey,
+    MlDsaPublicKey, PublicKey, Role, Seq, SnapshotDigest, WrapDigest, XWingPublicKey,
 };
 use serde::{Deserialize, Serialize};
 
@@ -171,9 +171,45 @@ pub struct DocumentCap {
     pub cap: Seq<DeltaAuthor>,
 }
 
+/// The most snapshots one entry of a removal names (`SYNC-401`). A removal
+/// that names more takes continuations. The bound holds the bytes an update
+/// or a presence sample carries (`ambre-spec-budgets.md` section 1).
+pub const STANDING_SNAPSHOTS_MAX: Count<StandingSnapshots> = Count::new(8);
+
+/// How many snapshots one entry of a removal names.
+pub enum StandingSnapshots {}
+
+impl ambre_core::NarrowCount for StandingSnapshots {
+    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
+        ambre_core::StaticKey::new("StandingSnapshots");
+}
+
+/// A snapshot the removed member sealed or confirmed, which stood while they
+/// were still a member (`SYNC-401`).
+///
+/// It says nothing of the content: the author of the removal checked a
+/// signature over the digest and never read the blob. A reader makes every
+/// check it makes on the snapshot of a present member.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct StandingSnapshot {
+    /// The document the snapshot folds.
+    pub document: Id<Document>,
+    /// The digest of its sealed blob, as a confirmation signs it.
+    pub blob: FixedBytes<SnapshotDigest>,
+}
+
+impl StandingSnapshot {
+    /// The order of the names in one entry: by document, then by digest.
+    #[must_use]
+    pub fn order(&self, other: &Self) -> std::cmp::Ordering {
+        let key = |name: &Self| (*name.document.as_bytes(), *name.blob.as_array());
+        key(self).cmp(&key(other))
+    }
+}
+
 /// What a revoke on the log of a channel's `meta` caps in each document of
 /// the channel it names no cap for (`SYNC-315`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum Elsewhere {
     /// Nothing: such a document takes every write of the member.
     #[default]
@@ -252,6 +288,9 @@ pub struct MembershipEntry {
     /// The cap in each document of the channel neither `cap` nor
     /// `document_caps` names, on a revoke alone (`SYNC-315`).
     pub elsewhere: Elsewhere,
+    /// On a revoke, the snapshots of the member that stand (`SYNC-401`), in
+    /// ascending order. Empty on every other act.
+    pub standing: Vec<StandingSnapshot>,
     /// The author's signature over [`MembershipEntry::signed_bytes`]. It
     /// encodes as its 64 bytes, with no length prefix.
     pub signature: FixedBytes<Signature>,
@@ -272,14 +311,37 @@ enum CapSlot {
     /// As `Documents`, and a cap of zero in each document of the channel the
     /// list leaves out (`SYNC-315`). The list may be empty.
     Floored(Option<Seq<DeltaAuthor>>, Vec<DocumentCap>),
+    /// The caps, the cap everywhere else, and the snapshots that stand
+    /// (`SYNC-401`). The list of snapshots is never empty. The list of
+    /// documents may be.
+    Standing(
+        Option<Seq<DeltaAuthor>>,
+        Vec<DocumentCap>,
+        Elsewhere,
+        Vec<StandingSnapshot>,
+    ),
 }
 
-/// The caps one slot holds. They are the cap in the document of the log, one
-/// cap in each other document it names, and the cap in every other one.
-type Caps = (Option<Seq<DeltaAuthor>>, Vec<DocumentCap>, Elsewhere);
+/// The caps one slot holds: the one in the document of the log, then one in
+/// each other document it names. The cap in every other document follows, and
+/// the snapshots that stand.
+type Caps = (
+    Option<Seq<DeltaAuthor>>,
+    Vec<DocumentCap>,
+    Elsewhere,
+    Vec<StandingSnapshot>,
+);
 
 impl CapSlot {
-    fn of(cap: Option<Seq<DeltaAuthor>>, documents: &[DocumentCap], elsewhere: Elsewhere) -> Self {
+    fn of(
+        cap: Option<Seq<DeltaAuthor>>,
+        documents: &[DocumentCap],
+        elsewhere: Elsewhere,
+        standing: &[StandingSnapshot],
+    ) -> Self {
+        if !standing.is_empty() {
+            return Self::Standing(cap, documents.to_vec(), elsewhere, standing.to_vec());
+        }
         match (cap, documents.is_empty(), elsewhere) {
             (cap, _, Elsewhere::Zero) => Self::Floored(cap, documents.to_vec()),
             (None, true, Elsewhere::Uncapped) => Self::None,
@@ -290,17 +352,30 @@ impl CapSlot {
 
     /// The caps the slot holds. A list of documents that is empty, longer
     /// than [`DOCUMENT_CAPS_MAX`], or not strictly ascending has another
-    /// encoding or none, so it is refused.
+    /// encoding or none, so it is refused. So is such a list of snapshots.
     fn into_caps(self) -> Result<Caps, &'static str> {
-        let (cap, documents, elsewhere) = match self {
-            Self::None => return Ok((None, Vec::new(), Elsewhere::Uncapped)),
-            Self::Own(cap) => return Ok((Some(cap), Vec::new(), Elsewhere::Uncapped)),
+        let (cap, documents, elsewhere, standing) = match self {
+            Self::None => return Ok((None, Vec::new(), Elsewhere::Uncapped, Vec::new())),
+            Self::Own(cap) => {
+                return Ok((Some(cap), Vec::new(), Elsewhere::Uncapped, Vec::new()));
+            }
             Self::Documents(_, ref documents) if documents.is_empty() => {
                 return Err("document caps out of their canonical form");
             }
-            Self::Documents(cap, documents) => (cap, documents, Elsewhere::Uncapped),
-            Self::Floored(cap, documents) => (cap, documents, Elsewhere::Zero),
+            Self::Documents(cap, documents) => (cap, documents, Elsewhere::Uncapped, Vec::new()),
+            Self::Floored(cap, documents) => (cap, documents, Elsewhere::Zero, Vec::new()),
+            Self::Standing(_, _, _, ref standing) if standing.is_empty() => {
+                return Err("standing snapshots out of their canonical form");
+            }
+            Self::Standing(cap, documents, elsewhere, standing) => {
+                (cap, documents, elsewhere, standing)
+            }
         };
+        if Count::<StandingSnapshots>::of(standing.len()) > STANDING_SNAPSHOTS_MAX
+            || !standing.is_sorted_by(|a, b| a.order(b).is_lt())
+        {
+            return Err("standing snapshots out of their canonical form");
+        }
         let ascending = documents
             .iter()
             .zip(documents.iter().skip(1))
@@ -308,7 +383,7 @@ impl CapSlot {
         if Count::<DocumentCaps>::of(documents.len()) > DOCUMENT_CAPS_MAX || !ascending {
             return Err("document caps out of their canonical form");
         }
-        Ok((cap, documents, elsewhere))
+        Ok((cap, documents, elsewhere, standing))
     }
 }
 
@@ -345,7 +420,12 @@ impl From<MembershipEntry> for Wire {
             wrap: entry.wrap,
             previous: entry.previous,
             author: entry.author,
-            cap: CapSlot::of(entry.cap, &entry.document_caps, entry.elsewhere),
+            cap: CapSlot::of(
+                entry.cap,
+                &entry.document_caps,
+                entry.elsewhere,
+                &entry.standing,
+            ),
             signature: entry.signature,
         }
     }
@@ -355,7 +435,7 @@ impl TryFrom<Wire> for MembershipEntry {
     type Error = &'static str;
 
     fn try_from(wire: Wire) -> Result<Self, Self::Error> {
-        let (cap, document_caps, elsewhere) = wire.cap.into_caps()?;
+        let (cap, document_caps, elsewhere, standing) = wire.cap.into_caps()?;
         Ok(Self {
             document: wire.document,
             position: wire.position,
@@ -371,6 +451,7 @@ impl TryFrom<Wire> for MembershipEntry {
             cap,
             document_caps,
             elsewhere,
+            standing,
             signature: wire.signature,
         })
     }
@@ -413,7 +494,12 @@ impl MembershipEntry {
             wrap: &self.wrap,
             previous: &self.previous,
             author: &self.author,
-            cap: CapSlot::of(self.cap, &self.document_caps, self.elsewhere),
+            cap: CapSlot::of(
+                self.cap,
+                &self.document_caps,
+                self.elsewhere,
+                &self.standing,
+            ),
         };
         let mut bytes = ENTRY_DOMAIN.to_vec();
         bytes.extend(postcard::to_allocvec(&signed)?);
@@ -424,8 +510,8 @@ impl MembershipEntry {
     /// lacks a previous digest. A signature of another length does not
     /// decode.
     ///
-    /// The cap, the document caps and the floor stand on a revoke alone
-    /// (`SYNC-328`). No document cap names the document of the log, whose
+    /// The cap, the document caps, the floor and the standing snapshots are
+    /// on a revoke alone (`SYNC-328`, `SYNC-401`). No document cap names the document of the log, whose
     /// cap is [`MembershipEntry::cap`] (`SYNC-311`).
     #[must_use]
     pub fn well_formed(&self) -> bool {
@@ -434,7 +520,8 @@ impl MembershipEntry {
             && (self.act == MembershipAct::Revoke
                 || (self.cap.is_none()
                     && self.document_caps.is_empty()
-                    && self.elsewhere == Elsewhere::Uncapped))
+                    && self.elsewhere == Elsewhere::Uncapped
+                    && self.standing.is_empty()))
             && self
                 .document_caps
                 .iter()
@@ -524,6 +611,7 @@ mod tests {
             cap: None,
             document_caps: Vec::new(),
             elsewhere: Elsewhere::Uncapped,
+            standing: Vec::new(),
             signature: FixedBytes::from_array([7; ENTRY_SIGNATURE_LEN]),
         }
     }
@@ -740,6 +828,56 @@ mod tests {
         let mut invite = entry();
         invite.elsewhere = Elsewhere::Zero;
         assert!(!invite.well_formed(), "a floor on an invite");
+    }
+
+    /// Holds `SYNC-401` at the shape. The standing snapshots travel on a
+    /// revoke alone, under its signature, with or without caps beside them.
+    /// A list out of order, with a name twice or past its most decodes to
+    /// nothing.
+    #[test]
+    fn the_standing_snapshots_travel_on_a_revoke_under_the_signature() {
+        let name = |document: u8, blob: u8| StandingSnapshot {
+            document: Id::<Document>::from_bytes([document; 16]),
+            blob: FixedBytes::from_array([blob; 32]),
+        };
+        let mut plain = entry();
+        plain.act = MembershipAct::Revoke;
+        for elsewhere in [Elsewhere::Uncapped, Elsewhere::Zero] {
+            for cap in [None, Some(Seq::<DeltaAuthor>::new(3))] {
+                for caps in [0u8, 2] {
+                    let mut removal = plain.clone();
+                    removal.elsewhere = elsewhere;
+                    removal.cap = cap;
+                    removal.document_caps = (0..caps)
+                        .map(|at| DocumentCap {
+                            document: Id::<Document>::from_bytes([at + 40; 16]),
+                            cap: Seq::<DeltaAuthor>::new(300),
+                        })
+                        .collect();
+                    let unnamed = removal.signed_bytes().unwrap();
+                    removal.standing = vec![name(1, 9), name(2, 4), name(2, 5)];
+                    assert!(removal.well_formed());
+                    assert_ne!(removal.signed_bytes().unwrap(), unnamed);
+                    let sent = removal.encode().unwrap();
+                    assert_eq!(MembershipEntry::decode(&sent).unwrap(), removal);
+                }
+            }
+        }
+        let most = u8::try_from(STANDING_SNAPSHOTS_MAX.get()).unwrap();
+        for (standing, reads) in [
+            ((0..most).map(|at| name(1, at)).collect(), true),
+            ((0..=most).map(|at| name(1, at)).collect(), false),
+            (vec![name(2, 4), name(1, 9)], false),
+            (vec![name(1, 9), name(1, 9)], false),
+        ] {
+            let mut removal = plain.clone();
+            removal.standing = standing;
+            let sent = removal.encode().unwrap();
+            assert_eq!(MembershipEntry::decode(&sent).is_ok(), reads);
+        }
+        let mut invite = entry();
+        invite.standing = vec![name(1, 9)];
+        assert!(!invite.well_formed(), "a name on an invite");
     }
 
     /// Holds `SYNC-376` at the shape. A seal is the second entry, by its

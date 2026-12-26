@@ -408,7 +408,7 @@ fn only_a_newer_wire_version_calls_for_an_update() {
 
 /// The digest of one frame per message variant, frozen under the version
 /// byte it was taken at (`ambre-spec-broadcast.md`, `SRV-166`).
-const FROZEN_LAYOUT: (u8, &str) = (12, "6d81d753ee8d631b166aa6dd8e567afa");
+const FROZEN_LAYOUT: (u8, &str) = (13, "ae7c0068035e569ff0ec9354687060a2");
 
 fn sample_update(fill: u8) -> Update {
     Update {
@@ -438,6 +438,7 @@ fn sample_update(fill: u8) -> Update {
                 cap: None,
                 document_caps: Vec::new(),
                 elsewhere: crate::membership::Elsewhere::Uncapped,
+                standing: Vec::new(),
                 signature: FixedBytes::from_array([fill + 13; 64]),
             })),
         },
@@ -595,9 +596,58 @@ fn assert_one_per_variant<T: serde::de::DeserializeOwned>(frames: &[Vec<u8>]) {
     );
 }
 
+/// A removal under each form of the slot that holds its caps and its standing
+/// snapshots (`SYNC-311`, `SYNC-315`, `SYNC-401`). The update of the samples
+/// carries a creation, whose slot is empty.
+fn removal_samples() -> Vec<crate::MembershipEntry> {
+    use crate::membership::Elsewhere::{Uncapped, Zero};
+    let cap = Some(Seq::<DeltaAuthor>::new(300));
+    let caps = vec![crate::DocumentCap {
+        document: Id::<Document>::from_bytes([2; 16]),
+        cap: Seq::<DeltaAuthor>::new(4),
+    }];
+    let names = vec![crate::StandingSnapshot {
+        document: Id::<Document>::from_bytes([1; 16]),
+        blob: FixedBytes::from_array([3; 32]),
+    }];
+    [
+        (None, Vec::new(), Uncapped, Vec::new()),
+        (cap, Vec::new(), Uncapped, Vec::new()),
+        (cap, caps.clone(), Uncapped, Vec::new()),
+        (cap, caps.clone(), Zero, Vec::new()),
+        (cap, caps.clone(), Zero, names.clone()),
+        (None, caps, Uncapped, names),
+    ]
+    .into_iter()
+    .map(
+        |(cap, document_caps, elsewhere, standing)| crate::MembershipEntry {
+            document: Id::<Document>::from_bytes([1; 16]),
+            position: Seq::new(5),
+            member: Id::<User>::from_bytes([5; 16]),
+            member_key: FixedBytes::from_array([6; 32]),
+            member_keys: FixedBytes::from_array([7; 32]),
+            act: crate::MembershipAct::Revoke,
+            role: ambre_core::Role::Editor,
+            key: None,
+            wrap: None,
+            previous: Some(FixedBytes::from_array([8; 32])),
+            author: Id::<User>::from_bytes([9; 16]),
+            cap,
+            document_caps,
+            elsewhere,
+            standing,
+            signature: FixedBytes::from_array([10; 64]),
+        },
+    )
+    .collect()
+}
+
 /// `SRV-166`: the wire layout cannot move under an unchanged version byte. The
 /// digest covers one frame of every message variant. When it moves, the
 /// version moves with it, and the digest is frozen again under the new byte.
+///
+/// It covers each form of a removal in the membership log too, which no sample
+/// frame carries.
 ///
 /// It covers the word of every refusal code too (`SRV-183`). An older peer
 /// cannot read a code it does not hold, so a new code moves the version. That
@@ -620,6 +670,11 @@ fn the_wire_layout_is_frozen_under_its_version() {
     for frame in client.iter().chain(&server) {
         hasher.update((frame.len() as u64).to_le_bytes());
         hasher.update(frame);
+    }
+    for entry in removal_samples() {
+        let bytes = entry.encode().expect("an entry encodes");
+        hasher.update((bytes.as_bytes().len() as u64).to_le_bytes());
+        hasher.update(bytes.as_bytes());
     }
     for code in ambre_core::RefusalCode::ALL {
         let word = code.as_str();
@@ -910,6 +965,7 @@ fn the_frames_outside_the_versioned_layout_keep_their_bytes() {
         cap: None,
         document_caps: Vec::new(),
         elsewhere: crate::membership::Elsewhere::Uncapped,
+        standing: Vec::new(),
         signature: FixedBytes::from_array([7; ENTRY_SIGNATURE_LEN]),
     };
     let transcript = report_transcript(
@@ -1137,6 +1193,7 @@ fn a_log_entry_costs_an_update_at_most_273_bytes() {
             cap: cap.map(Seq::new),
             document_caps: Vec::new(),
             elsewhere: crate::membership::Elsewhere::Uncapped,
+            standing: Vec::new(),
             signature: FixedBytes::from_array([10; 64]),
         }
     };
@@ -1227,6 +1284,7 @@ fn a_log_head_and_entry_cost_an_ephemeral_at_most_316_bytes() {
         cap: Some(Seq::new(cap)),
         document_caps: Vec::new(),
         elsewhere: crate::membership::Elsewhere::Uncapped,
+        standing: Vec::new(),
         signature: FixedBytes::from_array([10; 64]),
     };
     assert_eq!(size(crate::LogHead::EMPTY, None) - without, 3);
@@ -1243,5 +1301,19 @@ fn a_log_head_and_entry_cost_an_ephemeral_at_most_316_bytes() {
     assert_eq!(size(head(u64::MAX), Some(invite)) - without, 316);
     let mut channel = entry(u64::MAX, u64::MAX);
     channel.document_caps = channel_caps();
-    assert_eq!(size(head(u64::MAX), Some(channel)) - without, 294 + 418);
+    assert_eq!(
+        size(head(u64::MAX), Some(channel.clone())) - without,
+        294 + 418
+    );
+    // The most standing snapshots one entry names (`SYNC-401`).
+    channel.standing = (0..8)
+        .map(|at| crate::StandingSnapshot {
+            document: Id::<Document>::from_bytes([1; 16]),
+            blob: FixedBytes::from_array([at; 32]),
+        })
+        .collect();
+    assert_eq!(
+        size(head(u64::MAX), Some(channel)) - without,
+        294 + 418 + 386
+    );
 }

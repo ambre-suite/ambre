@@ -14,6 +14,8 @@ pub mod a11y;
 pub mod annotate;
 /// The misspelled word the page menu acts on, and the keys that name it.
 mod annotate_spelling;
+/// The caret in a header or a footer, the way in and the way back.
+pub mod band;
 /// What the view builds from a shaped run to draw it, kept between frames.
 pub mod cache;
 /// The caret and the selection, and what a press or a drag makes of them.
@@ -30,6 +32,8 @@ pub mod column;
 pub mod commands;
 /// The draft the view draws before the document carries it.
 pub(crate) mod draft;
+/// A file dragged over the page, and where its picture lands.
+pub mod file_drag;
 /// The finger drag and the fling that scroll the column.
 pub mod fling;
 /// The flow a narrow canvas reads, its lines broken to its width.
@@ -52,6 +56,8 @@ pub(crate) mod marker_shape;
 pub mod page_label;
 /// The paint of the pages.
 pub mod paint;
+/// What the page paints while a header or a footer is written.
+mod paint_band;
 /// What the context panel of the page shows, and what its controls write.
 pub mod panel;
 /// The choices of the drop cap control, and the write each one makes.

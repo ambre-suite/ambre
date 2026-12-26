@@ -130,6 +130,26 @@ impl NarrowCount for Replies {
         ambre_core::StaticKey::new("ReplyCount");
 }
 
+/// How many pins a channel lists.
+pub enum Pins {}
+
+impl NarrowCount for Pins {
+    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
+        ambre_core::StaticKey::new("PinCount");
+}
+
+/// One pin of a channel (`MURMURE-338`). It names its message and no word of
+/// it. The segment is the one a view loads to show it (`MURMURE-345`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Pin {
+    /// The segment that holds the message.
+    pub segment: Id<Segment>,
+    /// The message.
+    pub message: Id<Message>,
+    /// When the member pinned it, by their clock.
+    pub pinned_at: Instant<Authored>,
+}
+
 /// How many segments a channel lists.
 pub enum Segments {}
 

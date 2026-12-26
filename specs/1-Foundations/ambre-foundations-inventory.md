@@ -47,26 +47,26 @@
 | `adaptive-layout` | How the interface changes with the width of the window. | partial | 9 |  |
 | `architecture` | How the client is split, and why. | partial | 154 | 9 |
 | `call-media` | The audio and video of a call, encrypted end to end. | partial | 188 |  |
-| `chrome` | Everything around the document: the frame the canvas sits in, the menus, the modals and the toasts. | partial | 85 |  |
+| `chrome` | Everything around the document: the frame the canvas sits in, the menus, the modals and the toasts. | partial | 86 |  |
 | `clipboard` | Copy, cut and paste, the same way in every editor. | partial | 33 |  |
 | `drawing-surface` | The dozen calls a renderer may make: a rectangle, a line, a path, a glyph run, an image, a clip, a transform. | partial | 19 |  |
 | `find` | A user types a word and the application takes them to it, wherever it is -- including far past the edge of the screen. | partial | 26 |  |
 | `frame` | One frame, from the browser's tick to the pixels on the screen. | partial | 25 | 2 |
 | `interop` | A user brings a file in, or takes a document out, and reads the conversion report: what the file kept and what it lost. | partial | 29 | 2 |
 | `launcher` | The home screen at the root of the site: sign in, then every document you can open, whatever kind it is. | partial | 194 | 1 |
-| `membership` | Sharing a document hands one person the key to it, sealed for that person alone. | partial | 162 |  |
+| `membership` | Sharing a document hands one person the key to it, sealed for that person alone. | partial | 164 |  |
 | `message-bus` | The contract the three threads talk over. | partial | 53 |  |
 | `object-store` | Everything too large for a wire message lives in object storage, sealed. | partial | 28 |  |
 | `organizations` | A company that loses an employee must not lose that employee's documents. | partial | 16 |  |
 | `presence` | Where the other collaborators are, right now: a position in each peer's colour, their name beside it, and what they hold selected. | partial | 18 |  |
 | `push` | The relay wakes a device whose every tab is closed. | partial | 31 |  |
 | `render-assets` | What the renderer loads before it can draw anything: the fonts a script needs, the glyphs rasterized from them, the icons, the embedded images. | partial | 39 |  |
-| `server` | The one process every client talks to. | partial | 224 | 1 |
-| `shell` | Where each command of a document page lives. | partial | 341 | 2 |
+| `server` | The one process every client talks to. | partial | 225 | 1 |
+| `shell` | Where each command of a document page lives. | partial | 345 | 2 |
 | `sync` | The one part of the client that talks to the network. | partial | 114 |  |
 | `text-editor` | Typing inside one unit of text drawn on the canvas: a spreadsheet cell, a sticky note, a label on a shape. | partial | 21 |  |
 | `ui` | The page's own thread. | partial | 24 |  |
 | `machine-access` | A program reads or writes a sheet, a board, a text or a conversation only as a sealed client. | design-only | 34 |  |
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 
-**53 features: 28 implemented, 23 partial, 2 design-only. 2868 contract rows, 18 loose.**
+**53 features: 28 implemented, 23 partial, 2 design-only. 2876 contract rows, 18 loose.**

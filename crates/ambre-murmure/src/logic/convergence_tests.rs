@@ -1,7 +1,7 @@
 //! The convergence of a channel over generated interleavings (`MURMURE-582`).
 //!
 //! `proptest` generates operations of three members on one channel. They
-//! send, edit, delete, react and unreact. They reply, which may create a
+//! send, edit, delete, react and unreact. They pin and unpin. They reply, which may create a
 //! thread, and they close the active segment.
 //!
 //! A model of the relay stores each document's deltas in one log, in the
@@ -18,7 +18,7 @@
 use std::collections::HashMap;
 
 use crate::message::{Deletion, MessageAt, MessageDraft, MessageView};
-use crate::message::{MurmureEvent, ReplyEcho};
+use crate::message::{MurmureEvent, Pin, ReplyEcho};
 use ambre_bus::{Authored, Emoji, Instant};
 use ambre_core::id::{Channel, Document, Id, Message, Segment, User};
 use ambre_core::{DeltaBytes, Payload, PeerEntryBytes, Relay, Seq, SnapshotBytes};
@@ -64,6 +64,16 @@ enum Op {
         peer: usize,
         pick: Index,
         emoji: usize,
+    },
+    Pin {
+        peer: usize,
+        pick: Index,
+        /// The clock of the member, past [`NOW`].
+        ms: u64,
+    },
+    Unpin {
+        peer: usize,
+        pick: Index,
     },
     Close {
         peer: usize,
@@ -184,6 +194,14 @@ impl World {
             .entry(document)
             .or_default()
             .push(Entry { delta, signer, by });
+    }
+
+    /// The relay accepts what member `by` wrote on `meta`, when it wrote.
+    fn publish_meta(&mut self, by: usize, delta: Option<Payload<DeltaBytes>>) {
+        let meta = self.members[by].state.meta_id().document_id();
+        if let Some(delta) = delta {
+            self.publish(by, meta, delta);
+        }
     }
 
     /// The documents whose log holds a delta member `peer` has not read and
@@ -375,6 +393,34 @@ impl World {
                     self.publish(*peer, sent.document, sent.delta);
                 }
             }
+            Op::Pin { peer, pick, ms } => {
+                let live: Vec<(Id<Segment>, Id<Message>)> = self
+                    .seen(*peer)
+                    .into_iter()
+                    .filter(|seen| seen.view.deleted == Deletion::Live)
+                    .filter_map(|seen| match seen.at {
+                        MessageAt::Segment(segment) => Some((segment, seen.view.id)),
+                        MessageAt::Thread(_) => None,
+                    })
+                    .collect();
+                if live.is_empty() {
+                    return;
+                }
+                let (segment, message) = *pick.get(&live);
+                let at = Instant::<Authored>::new(NOW.get() + ms);
+                let state = &mut self.members[*peer].state;
+                let pinned = state.pin(segment, message, at).expect("pin");
+                self.publish_meta(*peer, pinned);
+            }
+            Op::Unpin { peer, pick } => {
+                let state = &mut self.members[*peer].state;
+                let pins = state.pins();
+                if pins.is_empty() {
+                    return;
+                }
+                let unpinned = state.unpin(pick.get(&pins).message).expect("unpin");
+                self.publish_meta(*peer, unpinned);
+            }
             Op::Close { peer } => self.close(*peer),
             Op::Deliver { peer, pick } => {
                 let unread = self.unread(*peer);
@@ -523,16 +569,17 @@ fn sorted<T: ToString>(mut items: Vec<T>) -> Vec<T> {
 }
 
 /// What a member reads of the channel: its live segments, each segment's
-/// messages with their thread heads, and each thread's replies.
+/// messages with their thread heads, each thread's replies, and the pins.
 #[derive(Debug, PartialEq)]
 struct View {
     active: Id<Segment>,
     closing: Option<Id<Segment>>,
     segments: Vec<(Id<Segment>, Vec<MessageView>)>,
     threads: Vec<Option<MurmureEvent>>,
+    pins: Vec<Pin>,
 }
 
-fn view_of(state: &ChannelState) -> View {
+fn view_of(state: &mut ChannelState) -> View {
     View {
         active: state.active_id(),
         closing: state.closing_id(),
@@ -544,6 +591,7 @@ fn view_of(state: &ChannelState) -> View {
             .into_iter()
             .map(|thread| state.thread_view(thread))
             .collect(),
+        pins: state.pins(),
     }
 }
 
@@ -594,6 +642,9 @@ fn op() -> impl Strategy<Value = Op> {
             .prop_map(|(peer, pick, emoji)| Op::React { peer, pick, emoji }),
         1 => (peer.clone(), any::<Index>(), 0..EMOJIS.len())
             .prop_map(|(peer, pick, emoji)| Op::Unreact { peer, pick, emoji }),
+        2 => (peer.clone(), any::<Index>(), 0..3_u64)
+            .prop_map(|(peer, pick, ms)| Op::Pin { peer, pick, ms }),
+        1 => (peer.clone(), any::<Index>()).prop_map(|(peer, pick)| Op::Unpin { peer, pick }),
         1 => peer.clone().prop_map(|peer| Op::Close { peer }),
         6 => (peer, any::<Index>()).prop_map(|(peer, pick)| Op::Deliver { peer, pick }),
     ]
@@ -606,9 +657,13 @@ fn converge(ops: &[Op]) {
         world.apply(op);
     }
     world.drain();
-    let first = view_of(&world.members[0].state);
-    for member in &world.members {
-        assert_eq!(view_of(&member.state), first, "every member reads one view");
+    let first = view_of(&mut world.members[0].state);
+    for member in &mut world.members {
+        assert_eq!(
+            view_of(&mut member.state),
+            first,
+            "every member reads one view"
+        );
         assert_heads_match_threads(&member.state);
     }
 }

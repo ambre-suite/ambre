@@ -227,6 +227,8 @@ pub struct ProseUiState {
     pub cell_pick: Option<crate::ui::cell_selection::CellPick>,
     /// The size picker of a new table, open under the caret.
     pub table_picker: Option<crate::ui::table_picker::TablePicker>,
+    /// Where the pictures dragged over the page land (`PROSE-UI-599`).
+    pub(crate) file_place: Option<crate::ui::file_drag::FilePlace>,
     /// The caret sits at the end of the line before a wrap point rather than
     /// at the start of the line after it (`PROSE-UI-159`).
     pub caret_affinity: crate::logic::layout::run::Affinity,
@@ -238,10 +240,8 @@ pub struct ProseUiState {
     pub(crate) page_frame: ambre_draw::Affine,
     /// The column a run of vertical moves keeps (`PROSE-UI-034`).
     pub(crate) x_goal: Option<ambre_core::Px<ambre_core::Doc>>,
-    /// The page whose header or footer holds the caret. A band is drawn on
-    /// every page, and the caret shows on the one it was placed on
-    /// (`PROSE-UI-033`).
-    pub(crate) band_page: Option<Pos<Page>>,
+    /// The header or the footer that holds the caret, and the way back.
+    pub(crate) band: crate::ui::band::BandView,
     /// The picture a press selected: it wears its handles (`PROSE-UI-241`).
     pub(crate) picture_selected: Option<BlockId>,
     /// What the next Tab does: edit the page, or leave it after an Escape
@@ -659,6 +659,7 @@ impl ProseUiState {
             ProseEvent::MergeConflictDetected { .. }
             | ProseEvent::DocumentRefused { .. }
             | ProseEvent::Interop(_)
+            | ProseEvent::FileTitled { .. }
             | ProseEvent::UndoState { .. }
             | ProseEvent::ReplaceDone { .. }
             | ProseEvent::Error(_)
@@ -668,10 +669,12 @@ impl ProseUiState {
             | ProseEvent::StyleLost(_)
             | ProseEvent::StyleDeleted(_) => {}
         }
+        self.settle_bands_on(event);
     }
 
     /// A caret the document placed: no selection, no column kept.
     pub(super) fn place_caret(&mut self, block_id: BlockId, offset: Pos<DocChar>) {
+        let before = self.cursor;
         self.cursor = Some(CursorPosition {
             block_id,
             offset,
@@ -679,6 +682,7 @@ impl ProseUiState {
         });
         self.caret_affinity = crate::logic::layout::run::Affinity::Downstream;
         self.x_goal = None;
+        self.follow_band(before);
     }
 
     /// Drop the text commands the Logic thread took. A command it took

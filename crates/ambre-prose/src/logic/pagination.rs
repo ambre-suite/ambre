@@ -202,7 +202,8 @@ impl ProseState {
         let mut layout: ShapedLayout = shown
             .map(|paginator| {
                 let _ = paginator.hold(document, window);
-                let bands = paginator.band_pages(document, roots, window);
+                let bands =
+                    paginator.band_pages(document, roots, window, self.document_name.as_ref());
                 let mut layout = paginator.window(window);
                 layout.band_pages = bands;
                 layout
@@ -259,6 +260,7 @@ impl ProseState {
             window: self.window,
             flow: self.flow_width,
             punctuation: self.punctuation,
+            name: self.document_name.clone(),
         };
         if self.handed.as_ref() == Some(&basis) {
             return None;

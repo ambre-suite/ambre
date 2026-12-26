@@ -79,29 +79,9 @@ pub(super) fn ShellHeader(
     // The entry ends the session as the control of the home screen does
     // (`CHROME-312`).
     let sign_out = move |_| to_logic.with_value(sign_out);
-    // A rename from the name field takes the path of the document list
-    // (`CHROME-263`). The list follows at once, and again on the relay's
-    // `DocumentRenamed`; a refused send keeps the old name (`BUS-018`).
-    let rename = Callback::new(
-        move |(document_id, name): (Id<Document>, ambre_core::Validated<ambre_core::Name>)| {
-            let sent = to_logic.with_value(|outbox| {
-                outbox.send(LogicCommand::Rest {
-                    id: ambre_bus::next_request(),
-                    cmd: RestCommand::RenameDocument {
-                        document_id,
-                        name: name.clone(),
-                    },
-                })
-            });
-            if sent.accepted() {
-                docs.update(|list| {
-                    if let Some(item) = list.iter_mut().find(|d| d.document_id == document_id) {
-                        item.name = Some(name);
-                    }
-                });
-            }
-        },
-    );
+    let rename = Callback::new(move |(document_id, name)| {
+        to_logic.with_value(|outbox| rename_document(outbox, docs, document_id, name));
+    });
     // The copy opens nothing: the page stays, and a toast says when the copy
     // is ready (`CHROME-663`, `CHROME-664`).
     let duplicate = Callback::new(move |()| {
@@ -646,6 +626,31 @@ fn DocProperties(
                 />
             }
         })
+    }
+}
+
+/// Give a document its name. A rename from the page takes the path of the
+/// document list (`CHROME-263`). The list follows at once, and again on the
+/// relay's `DocumentRenamed`; a refused send keeps the old name (`BUS-018`).
+pub(super) fn rename_document(
+    to_logic: &crate::outbox::ShellOutbox,
+    docs: RwSignal<Vec<crate::landing::DocItem>>,
+    document_id: Id<Document>,
+    name: ambre_core::Validated<ambre_core::Name>,
+) {
+    let sent = to_logic.send(LogicCommand::Rest {
+        id: ambre_bus::next_request(),
+        cmd: RestCommand::RenameDocument {
+            document_id,
+            name: name.clone(),
+        },
+    });
+    if sent.accepted() {
+        docs.update(|list| {
+            if let Some(item) = list.iter_mut().find(|d| d.document_id == document_id) {
+                item.name = Some(name);
+            }
+        });
     }
 }
 

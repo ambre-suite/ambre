@@ -29,7 +29,21 @@ async fn read_upward(page: &Page, texts: &[String]) {
     read_latest(page, CHANNEL, latest).await;
     for text in texts {
         press(page, &[UP]).await;
-        wait_heard(page, text).await;
+        let deadline = std::time::Instant::now() + STEP;
+        let mut polls = 0_u32;
+        while !page.announced().await.contains(text.as_str()) {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "no message {text:?} in the list"
+            );
+            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+            polls += 1;
+            // The notice of newer messages shares the live region, and may
+            // cover the message at once. The list then says it again.
+            if polls.is_multiple_of(20) {
+                press(page, &[DOWN, UP]).await;
+            }
+        }
     }
 }
 
@@ -152,4 +166,114 @@ async fn a_space_opens_after_the_trim_its_rotation_brings() {
         .await;
     open(&bob_page, "general").await;
     read_latest(&bob_page, CHANNEL, "Ada one").await;
+}
+
+/// Leaves the open channel `name` from its header: Hide, then Leave instead.
+async fn leave_channel(page: &Page, name: &str) {
+    click_shown(page, ".murmure-hide-toggle").await;
+    click_shown(page, ".murmure-hide-leave").await;
+    page.browser
+        .wait_for(
+            "the channel left",
+            &format!(
+                "return document.querySelector('.murmure-channel-name')?.textContent !== {};",
+                Value::String(name.to_owned())
+            ),
+            STEP,
+        )
+        .await;
+}
+
+/// Walks the list of `page` down until it reads a message that holds `text`.
+/// A list keeps the message its reader heard last, so [`read_latest`] would
+/// climb away from a message that arrives after a first read.
+async fn read_arrival(page: &Page, text: &str) {
+    let deadline = std::time::Instant::now() + STEP;
+    let at = reachable(page, CHANNEL, false).await;
+    page.browser.perform(json!([drag(at, at, 0)])).await;
+    press(page, &[UP]).await;
+    loop {
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+        let heard = page.announced().await;
+        if heard.contains(text) {
+            return;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "the list read {heard:?}, not {text:?}"
+        );
+        press(page, &[DOWN]).await;
+    }
+}
+
+/// Who writes alone in the channel while Ada and Bob both read it.
+#[derive(Clone, Copy)]
+enum Writer {
+    /// Bob seals the snapshots, and Ada confirms them.
+    Leaver,
+    /// Ada seals them, and Bob confirms them.
+    Stayer,
+}
+
+/// Ada and Bob talk until the relay trims under a snapshot one of them sealed
+/// and the other confirmed. Bob reloads and leaves the channel with its
+/// button. Ada invites Carol, who reads every message.
+async fn a_newcomer_reads_all_after_a_leave(writer: Writer) {
+    let relay = Arc::new(Relay::compacting(COMPACT_AFTER).await);
+    let (ada, bob, carol) = (user(), user(), user());
+    let ada_page = murmure(Arc::clone(&relay), &ada).await;
+    let bob_page = murmure(Arc::clone(&relay), &bob).await;
+    let carol_page = murmure(Arc::clone(&relay), &carol).await;
+    space_with_channel(&ada_page, "Belt", "general", &bob, &bob_page).await;
+    send(&ada_page, CHANNEL, "Ada one").await;
+    open(&bob_page, "general").await;
+    read_arrival(&bob_page, "Ada one").await;
+    send(&bob_page, CHANNEL, "Bob one").await;
+    read_arrival(&ada_page, "Bob one").await;
+    let mut texts = vec!["Ada one".to_owned(), "Bob one".to_owned()];
+    let (from, to) = match writer {
+        Writer::Leaver => (&bob_page, &ada_page),
+        Writer::Stayer => (&ada_page, &bob_page),
+    };
+    let before = relay.trims();
+    // Several snapshots: the relay keeps the two latest ones.
+    for at in 0..COMPACT_AFTER * 2 + 2 {
+        let text = format!("More {at}");
+        send(from, CHANNEL, &text).await;
+        texts.push(text);
+    }
+    read_arrival(to, texts.last().expect("a message")).await;
+    wait_trim(&relay, before).await;
+
+    reload(&bob_page).await;
+    open(&bob_page, "general").await;
+    leave_channel(&bob_page, "general").await;
+
+    let link = invite_into_space(&ada_page, &carol).await;
+    follow(&carol_page, &link).await;
+    open(&carol_page, "general").await;
+    texts.reverse();
+    read_upward(&carol_page, &texts).await;
+}
+
+/// `SYNC-401`: the leaver sealed the snapshot the channel opens from. They
+/// wrote nothing between their reload and their departure.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_newcomer_reads_a_channel_whose_snapshot_a_past_member_sealed() {
+    a_newcomer_reads_all_after_a_leave(Writer::Leaver).await;
+}
+
+/// The leaver confirmed the snapshot the channel opens from. Its author still
+/// stands behind it, so the channel opens here with no name in the departure.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_newcomer_reads_a_channel_whose_snapshot_a_past_member_confirmed() {
+    a_newcomer_reads_all_after_a_leave(Writer::Stayer).await;
 }

@@ -36,11 +36,14 @@ mod kinds;
 mod place;
 /// The styled list of choices.
 mod select;
+/// The switch of a setting that is on or off.
+mod switch;
 
 pub use icon_button::IconButton;
 pub use inputs::{ColorSwatch, Readout, SegmentBar, Slider, Stepper};
 pub use kinds::{ChoiceLook, ChoiceRow, ChoiceView, ControlSize, IconLook, TabStop};
 pub use select::Select;
+pub use switch::Switch;
 
 /// The unit tests of this module.
 #[cfg(test)]

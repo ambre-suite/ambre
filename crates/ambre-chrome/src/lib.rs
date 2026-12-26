@@ -43,6 +43,8 @@ mod controls;
 pub mod cover;
 /// The creation bar, one bar of what a page can add.
 mod creation;
+/// An entry of the creation bar that opens a menu of commands.
+mod creation_menu;
 /// A debouncer that coalesces a burst of edits into one action.
 mod debounce;
 /// The native `<dialog>` modal, which suspends the frame loop.
@@ -126,9 +128,10 @@ pub use context_panel::{
 };
 pub use controls::{
     ChoiceLook, ChoiceRow, ChoiceView, ColorSwatch, ControlSize, IconButton, IconLook, Readout,
-    SegmentBar, Select, Slider, Stepper, TabStop,
+    SegmentBar, Select, Slider, Stepper, Switch, TabStop,
 };
 pub use creation::{CreationBar, CreationSlot, creation_entries};
+pub use creation_menu::CreationMenu;
 pub use debounce::{DRAG_DEBOUNCE, Debouncer};
 pub use dialog::{Dialog, Dismissal, ModalHold};
 pub use find::{

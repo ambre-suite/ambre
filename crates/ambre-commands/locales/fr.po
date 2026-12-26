@@ -50,6 +50,10 @@ msgstr " votre compte utilise "
 msgid " · presenting"
 msgstr " · présente"
 
+#: crates/ambre-prose/src/chrome/file_drop.rs
+msgid "A page takes PNG or JPEG pictures, and one document at a time: Word, OpenDocument, HTML or Markdown."
+msgstr "Une page accepte des images PNG ou JPEG, et un document à la fois : Word, OpenDocument, HTML ou Markdown."
+
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "A decision of a flow chart"
 msgstr "Une décision d'un organigramme"
@@ -415,6 +419,10 @@ msgstr "Un document que vous supprimez attend ici {} jours. D'ici là, vous pouv
 #: crates/ambre-trame/src/message/event/refusal.rs
 msgid "a field of the rule cannot be read: check its values"
 msgstr "un champ de la règle est illisible : vérifiez ses valeurs"
+
+#: crates/ambre-prose/src/ui/table_picker.rs
+msgid "A header, a footer and a note hold text only"
+msgstr "Un en-tête, un pied de page et une note ne contiennent que du texte"
 
 #: crates/ambre-prose/src/chrome/notify.rs
 msgid "A header, a footer or a note takes one line of text, and no picture."
@@ -2021,6 +2029,10 @@ msgstr "Les noms des appareils s'affichent une fois le micro autorisé"
 msgid "diagonal border"
 msgstr "bordure diagonale"
 
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgid "Different first page"
+msgstr "Première page différente"
+
 #: crates/ambre-prose/src/ui/format_source.rs
 msgid "Direct"
 msgstr "Direct"
@@ -2609,6 +2621,10 @@ msgstr "Caractères minimum"
 msgid "field"
 msgstr "champ"
 
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgid "Field"
+msgstr "Champ"
+
 #: crates/ambre-trame/src/message/event/construct.rs
 msgid "field past the last column"
 msgstr "champ après la dernière colonne"
@@ -2694,6 +2710,10 @@ msgstr "en-tête ou pied de première page ou de page paire"
 msgid "first or even page headers or footers"
 msgstr "en-têtes ou pieds de première page ou de page paire"
 
+#: crates/ambre-prose/src/ui/band.rs
+msgid "first page"
+msgstr "première page"
+
 #: crates/ambre-trame/src/ui/commands.rs
 msgid "First row"
 msgstr "Première ligne"
@@ -2764,6 +2784,18 @@ msgstr "police non fournie"
 #: crates/ambre-chrome/src/format.rs crates/ambre-prose/src/ui/panel.rs crates/ambre-trame/src/ui/panel.rs
 msgid "Font size"
 msgstr "Taille de police"
+
+#: crates/ambre-prose/src/ui/band.rs
+msgid "Footer"
+msgstr "Pied de page"
+
+#: crates/ambre-prose/src/ui/band.rs
+msgid "Footer of the first page"
+msgstr "Pied de page de la première page"
+
+#: crates/ambre-prose/src/ui/band.rs
+msgid "Footer, first page"
+msgstr "Pied de page, première page"
 
 #: crates/ambre-commands/src/interop.rs crates/ambre-prose/src/message/interop.rs
 msgid "footnote"
@@ -3066,9 +3098,25 @@ msgstr "Raccrocher"
 msgid "Hanging indent"
 msgstr "Retrait suspendu"
 
+#: crates/ambre-prose/src/ui/band.rs
+msgid "Header"
+msgstr "En-tête"
+
 #: crates/ambre-prose/src/message/interop.rs
 msgid "header and footer"
 msgstr "en-tête et pied de page"
+
+#: crates/ambre-prose/src/chrome/bands.rs
+msgid "Header and footer"
+msgstr "En-tête et pied de page"
+
+#: crates/ambre-prose/src/ui/band.rs
+msgid "Header of the first page"
+msgstr "En-tête de la première page"
+
+#: crates/ambre-prose/src/ui/band.rs
+msgid "Header, first page"
+msgstr "En-tête, première page"
 
 #: crates/ambre-trame/src/chrome/status.rs
 msgid "Headers"
@@ -4825,9 +4873,17 @@ msgstr "saut de page"
 msgid "Page breaks"
 msgstr "Sauts de page"
 
+#: crates/ambre-prose/src/chrome/bands.rs
+msgid "Page count"
+msgstr "Nombre de pages"
+
 #: crates/ambre-prose/src/message/interop.rs
 msgid "page format"
 msgstr "format de page"
+
+#: crates/ambre-prose/src/ui/commands/titles.rs
+msgid "Page number"
+msgstr "Numéro de page"
 
 #: crates/ambre-prose/src/ui/commands/table.rs
 msgid "Page setup..."
@@ -6297,6 +6353,10 @@ msgstr "Certaines modifications viennent d'une autre version d'Ambre et ne peuve
 msgid "Some formatting in this board was written by a newer client and could not be read."
 msgstr "Une partie de la mise en forme de ce tableau vient d'un client plus récent et n'a pas pu être lue."
 
+#: crates/ambre-prose/src/chrome/notify.rs
+msgid "Some text is hidden under a merged cell. Unmerge it to see the text."
+msgstr "Du texte est masqué sous une cellule fusionnée. Défusionnez-la pour le voir."
+
 #: crates/ambre-trame/src/ui/view/dispatch.rs
 msgid "Some formatting in this workbook could not be read."
 msgstr "Une partie de la mise en forme de ce classeur n'a pas pu être lue."
@@ -7386,6 +7446,10 @@ msgstr "Heure"
 msgid "Time left"
 msgstr "Temps restant"
 
+#: crates/ambre-prose/src/chrome/bands.rs
+msgid "Title"
+msgstr "Titre"
+
 #: crates/ambre-trame/src/chrome/data_panel.rs
 msgid "To"
 msgstr "Au"
@@ -8433,6 +8497,10 @@ msgstr "Fermer toutes les autres sessions ?"
 #: crates/ambre-app/src/shell/devices_section.rs
 msgid "Every other device is signed out within seconds, and this one stays signed in. A device signed in long ago that is not in the list is signed out too."
 msgstr "Tous les autres appareils sont déconnectés en quelques secondes, et celui-ci reste connecté. Un appareil connecté depuis longtemps et absent de la liste est déconnecté aussi."
+
+#: crates/ambre-prose/src/ui/band.rs
+msgid "every page"
+msgstr "toutes les pages"
 
 #: crates/ambre-app/src/shell/devices_section.rs
 msgid "End all others"

@@ -1351,7 +1351,7 @@ async fn the_range_bar_shows_the_declared_entries_over_a_range() {
     );
     anchor.set(Some(panel::RangeBarAnchor {
         at: ambre_core::Point::new(
-            ambre_core::Px::<ambre_core::View>::new(100.0),
+            ambre_core::Px::<ambre_core::View>::new(400.0),
             ambre_core::Px::<ambre_core::View>::new(80.0),
         ),
     }));
@@ -1388,7 +1388,7 @@ async fn the_range_bar_shows_the_declared_entries_over_a_range() {
     assert!(!markers.iter().any(|m| descending.matches_marker(m)));
     let rect = bar.get_bounding_client_rect();
     assert!(
-        (f64::midpoint(rect.left(), rect.right()) - 100.0).abs() < 0.5,
+        (f64::midpoint(rect.left(), rect.right()) - 400.0).abs() < 0.5,
         "centred on the anchor"
     );
     // It hangs 10 px clear of the range, as the mockup's `.near` does.

@@ -87,6 +87,13 @@ fn marks_of(state: &ProseState, id: &BlockId) -> Vec<(String, String)> {
     found
 }
 
+/// The text `block` shows on `page` of `count`.
+fn drawn(state: &ProseState, block: &loro::TreeID, page: Pos<Page>, count: Len<Page>) -> String {
+    let name = state.document_name.as_ref();
+    let on = document::band::BandPage { page, count, name };
+    document::band::resolve(state.document(), state.roots(), block, on).text
+}
+
 fn refusal(outcome: &ProseOutcome) -> Option<ProseRefusal> {
     outcome.display.iter().find_map(|e| match e {
         ProseEvent::Error(e) => Some(e.reason.clone()),
@@ -468,20 +475,8 @@ fn two_readers_resolve_one_date_from_the_stamp_and_never_their_clock() {
     });
     send(&stamp, &mut bob);
     let header = crate::logic::outcome::tree_id(alice.bands().header.expect("the header"));
-    let seen_by_alice = crate::logic::document::band::resolve(
-        alice.document(),
-        alice.roots(),
-        &header,
-        Pos::<Page>::ZERO,
-        Len::<Page>::ONE,
-    );
-    let seen_by_bob = crate::logic::document::band::resolve(
-        bob.document(),
-        bob.roots(),
-        &header,
-        Pos::<Page>::ZERO,
-        Len::<Page>::ONE,
-    );
+    let seen_by_alice = drawn(&alice, &header, Pos::<Page>::ZERO, Len::<Page>::ONE);
+    let seen_by_bob = drawn(&bob, &header, Pos::<Page>::ZERO, Len::<Page>::ONE);
     assert_eq!(seen_by_alice, "2026-03-05");
     assert_eq!(seen_by_bob, seen_by_alice);
 }
@@ -500,41 +495,17 @@ fn the_date_is_drawn_in_the_document_language() {
     let header = crate::logic::outcome::tree_id(header);
     // A new document carries no language, so the date takes the neutral
     // form rather than a fixed language (`LOCALE-013`).
-    let seeded = crate::logic::document::band::resolve(
-        state.document(),
-        state.roots(),
-        &header,
-        Pos::<Page>::ZERO,
-        Len::<Page>::ONE,
-    );
+    let seeded = drawn(&state, &header, Pos::<Page>::ZERO, Len::<Page>::ONE);
     assert_eq!(seeded, "2026-03-05");
     let _ = document::meta(state.document()).insert(document::MetaKey::Locale, "en");
-    let english = crate::logic::document::band::resolve(
-        state.document(),
-        state.roots(),
-        &header,
-        Pos::<Page>::ZERO,
-        Len::<Page>::ONE,
-    );
+    let english = drawn(&state, &header, Pos::<Page>::ZERO, Len::<Page>::ONE);
     assert_eq!(english, "March 5, 2026");
     let _ = document::meta(state.document()).insert(document::MetaKey::Locale, "fr");
-    let french = crate::logic::document::band::resolve(
-        state.document(),
-        state.roots(),
-        &header,
-        Pos::<Page>::ZERO,
-        Len::<Page>::ONE,
-    );
+    let french = drawn(&state, &header, Pos::<Page>::ZERO, Len::<Page>::ONE);
     assert_eq!(french, "5 mars 2026");
     // A peer's malformed tag is no language, not French nor English.
     let _ = document::meta(state.document()).insert(document::MetaKey::Locale, "fr_FR");
-    let unnamed = crate::logic::document::band::resolve(
-        state.document(),
-        state.roots(),
-        &header,
-        Pos::<Page>::ZERO,
-        Len::<Page>::ONE,
-    );
+    let unnamed = drawn(&state, &header, Pos::<Page>::ZERO, Len::<Page>::ONE);
     assert_eq!(unnamed, "2026-03-05");
 }
 
@@ -563,13 +534,7 @@ fn a_set_locale_redraws_the_date_and_moves_no_block() {
             .any(|e| matches!(e, ProseEvent::BandsUpdated { .. })),
         "the bands redraw"
     );
-    let drawn = crate::logic::document::band::resolve(
-        state.document(),
-        state.roots(),
-        &header,
-        Pos::<Page>::ZERO,
-        Len::<Page>::ONE,
-    );
+    let drawn = drawn(&state, &header, Pos::<Page>::ZERO, Len::<Page>::ONE);
     assert_eq!(drawn, "5 mars 2026");
     assert_eq!(
         crate::logic::document::read_bands(state.document(), state.roots()),
@@ -602,13 +567,8 @@ fn a_field_is_resolved_from_the_page_it_is_drawn_on() {
     let header = crate::logic::outcome::tree_id(header);
     let drawn: Vec<String> = (0..3)
         .map(|page| {
-            crate::logic::document::band::resolve(
-                state.document(),
-                state.roots(),
-                &header,
-                Pos::<crate::message::Page>::new(page),
-                Len::<crate::message::Page>::new(3),
-            )
+            let count = Len::<Page>::new(3);
+            drawn(&state, &header, Pos::<Page>::new(page), count)
         })
         .collect();
     assert_eq!(drawn, vec!["Page 1 of 3", "Page 2 of 3", "Page 3 of 3"]);
@@ -688,4 +648,62 @@ fn a_band_taller_than_a_quarter_of_the_page_is_clipped_to_it() {
     assert!((layout.header_height - cap).abs() < Px::<Doc>::new(0.01));
     assert!(layout.body_height() >= layout.content_height * 0.5);
     assert_eq!(layout.page_count, Len::<crate::message::Page>::new(1));
+}
+
+/// `PROSE-FEAT-498`, `PROSE-FEAT-496`: the page number lands at the end of
+/// the footer, which shows. It centres an empty footer, and leaves one that
+/// holds text as its author aligned it. One undo takes it back.
+#[test]
+fn a_page_number_lands_at_the_end_of_a_footer_that_shows() {
+    let mut state = ProseState::new().expect("a fresh document");
+    let number = ProseCommand::InsertPageNumber {
+        target: HfTarget::Regular,
+    };
+    state.handle_command(number.clone());
+    let bands = document::read_bands(state.document(), state.roots());
+    let footer = state.bands().footer.expect("a footer");
+    assert!(bands.footer_enabled.is_on() && !bands.header_enabled.is_on());
+    assert_eq!(bands.footer.align, Align::Center);
+    let carrier = document::CARRIER;
+    assert_eq!(state.text_of(&footer), Some(carrier.to_string()));
+    state.handle_command(ProseCommand::Undo);
+    let bands = document::read_bands(state.document(), state.roots());
+    assert!(!bands.footer_enabled.is_on());
+
+    let mut written = ProseState::new().expect("a fresh document");
+    written.handle_command(ProseCommand::SetFooterEnabled {
+        shown: crate::message::BandState::On,
+    });
+    let footer = written.bands().footer.expect("a footer");
+    written.handle_command(ProseCommand::InsertText {
+        block_id: footer,
+        pos: Pos::<DocChar>::ZERO,
+        text: "Page ".to_owned(),
+    });
+    written.handle_command(number);
+    let bands = document::read_bands(written.document(), written.roots());
+    assert_eq!(bands.footer.align, Align::Left);
+    assert_eq!(written.text_of(&footer), Some(format!("Page {carrier}")));
+}
+
+/// `PROSE-FEAT-495`: a second write of one day stamps nothing, and the first
+/// write of the next day stamps again.
+#[test]
+fn a_day_is_stamped_once() {
+    const DAY: u64 = 86_400_000;
+    let (mut state, header) = with_header();
+    let mut stamps = |now: u64| {
+        state.handle_command(ProseCommand::InsertText {
+            block_id: header,
+            pos: Pos::<DocChar>::ZERO,
+            text: "a".to_owned(),
+        });
+        let now = Instant::<Authored>::new(now);
+        let stamped = state.handle_command(ProseCommand::StampModified { now });
+        stamped.update.is_some()
+    };
+    assert_eq!(
+        [42, 43, DAY - 1, DAY].map(&mut stamps),
+        [true, false, false, true]
+    );
 }

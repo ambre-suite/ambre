@@ -30,7 +30,6 @@ fn read_all(document: &LoroDoc, roots: &Roots) {
     let _ = document::read_bands(document, roots);
     let _ = document::read_page_format(document, roots);
     let _ = document::read_defaults(document, roots);
-    let _ = document::read_title(document, roots);
     let _ = document::read_locale(document, roots);
     let _ = document::read_updated_at(document, roots);
     let count = crate::logic::document::count::compute_word_count(document, roots);

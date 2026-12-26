@@ -2,7 +2,7 @@
 
 use super::closing::{SEGMENT_MESSAGES, SEGMENT_SNAPSHOT_SIZE};
 use super::records::{live_segments, push_segment_entry};
-use super::{amending, closing, finalizing, folding, sweeping, threading};
+use super::{amending, closing, finalizing, folding, pinning, sweeping, threading};
 use crate::logic::delta::{self, Arrival, Rules};
 use crate::logic::document::schema::{self, ChannelKey, ChannelType, DocumentKind, SegmentState};
 use crate::logic::error::MurmureError;
@@ -249,6 +249,8 @@ pub struct ChannelState {
     /// walk that looked for the threads its roots name. An unchanged segment
     /// names no new thread, so a delta that changed nothing walks nothing.
     pub(super) threads_scanned: HashMap<Id<Segment>, threading::Scanned>,
+    /// Where the pinned messages lie in their segments (`MURMURE-339`).
+    pub(super) pin_places: pinning::PinPlaces,
     /// The root a reply on a copy looks for, down the older segments.
     pub(super) seek: Option<threading::Seek>,
     /// The band of the closing segment the channel opened without, until
@@ -434,6 +436,7 @@ impl ChannelState {
             threads: HashMap::new(),
             threads_pending: HashMap::new(),
             threads_scanned: HashMap::new(),
+            pin_places: pinning::PinPlaces::default(),
             seek: None,
             closing_band: None,
             arrived: None,
@@ -687,9 +690,49 @@ impl ChannelState {
             .doc(document_id)
             .ok_or(MurmureError::NotHeld(document_id))?;
         let loro = Payload::<SnapshotBytes>::new(doc.export(ExportMode::Snapshot)?);
-        Ok(match self.sequences.get(&document_id) {
+        Ok(self.framed(document_id, loro))
+    }
+
+    /// [`snapshot`](Self::snapshot), for the relay to serve other members: it
+    /// leaves out what this session wrote and the relay has not numbered.
+    /// Another member would find an operation no delta carried, and report
+    /// this user (`MURMURE-952`).
+    ///
+    /// # Errors
+    /// As [`snapshot`](Self::snapshot).
+    pub(crate) fn numbered_snapshot(
+        &self,
+        document_id: Id<Document>,
+    ) -> Result<Payload<SnapshotBytes>, MurmureError> {
+        let (Some(doc), Some(sequence), Some(peer)) = (
+            self.doc(document_id),
+            self.sequences.get(&document_id),
+            self.peer(document_id),
+        ) else {
+            return self.snapshot(document_id);
+        };
+        let mut version = doc.oplog_vv();
+        let held = version.get(&peer.get()).copied().unwrap_or(0);
+        let numbered = sequence.relayed().get(&peer.get()).copied().unwrap_or(0);
+        if held <= numbered {
+            return self.snapshot(document_id);
+        }
+        version.set_end(loro::ID::new(peer.get(), numbered));
+        let frontiers = doc.vv_to_frontiers(&version);
+        let loro = Payload::<SnapshotBytes>::new(doc.export(ExportMode::snapshot_at(&frontiers))?);
+        Ok(self.framed(document_id, loro))
+    }
+
+    /// `loro`, the bytes of a snapshot of `document_id`, behind the numbers this
+    /// member knows of its messages.
+    fn framed(
+        &self,
+        document_id: Id<Document>,
+        loro: Payload<SnapshotBytes>,
+    ) -> Payload<SnapshotBytes> {
+        match self.sequences.get(&document_id) {
             Some(sequence) => sequence.frame(loro),
             None => loro,
-        })
+        }
     }
 }

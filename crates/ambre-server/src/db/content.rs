@@ -34,7 +34,7 @@ fn parse_status(text: &str) -> Result<SnapshotStatus, AppError> {
 
 /// The columns [`snapshot_row`] reads, in one place for every query.
 const SNAPSHOT_COLUMNS: &str = "id, author_pubkey, s3_key, covered_seq, status, confirmer_pubkey, \
-     confirm_signature, confirm_head_position, confirm_head_digest";
+     confirm_signature, confirm_head_position, confirm_head_digest, confirm_blob";
 
 /// One `snapshots` row, read from [`SNAPSHOT_COLUMNS`].
 fn snapshot_row(r: &sqlx::postgres::PgRow) -> Result<SnapshotRow, AppError> {
@@ -77,6 +77,7 @@ fn snapshot_row(r: &sqlx::postgres::PgRow) -> Result<SnapshotRow, AppError> {
                             })
                             .transpose()?
                     },
+                    blob: decode_digest(r.try_get("confirm_blob")?)?,
                 }),
                 _ => {
                     return Err(AppError::Internal(
@@ -86,6 +87,78 @@ fn snapshot_row(r: &sqlx::postgres::PgRow) -> Result<SnapshotRow, AppError> {
             }
         },
     })
+}
+
+/// A digest column, `None` on a row older than the column.
+fn decode_digest(
+    stored: Option<Vec<u8>>,
+) -> Result<Option<FixedBytes<ambre_core::SnapshotDigest>>, AppError> {
+    Ok(stored
+        .map(|digest| FixedBytes::from_slice(&digest))
+        .transpose()
+        .map_err(|e| sqlx::Error::Decode(Box::new(e)))?)
+}
+
+/// The snapshots an open is served that the member with the signing key
+/// `member` sealed or confirmed (`SRV-490`). They are those of `document_id`,
+/// and of each document of the channel when it is the `meta` of one. Each row
+/// holds a signature over its digest.
+///
+/// The author's own signature proves a snapshot the member sealed. When the
+/// relay has none, the confirmation of another member names that author too.
+pub async fn standing_snapshots(
+    pool: &PgPool,
+    document_id: &Id<Document>,
+    member: &FixedBytes<ambre_core::PublicKey>,
+) -> Result<Vec<ambre_protocol::snapshot_confirm::ListedSnapshot>, AppError> {
+    let rows = sqlx::query(&format!(
+        "WITH scope AS ( \
+           SELECT $1::uuid AS document_id \
+           UNION SELECT o.document_id FROM channel_documents m \
+             JOIN channel_documents o ON o.channel_id = m.channel_id \
+             WHERE m.document_id = $1 AND m.kind = 'meta'), \
+         served AS ( \
+           (SELECT DISTINCT ON (document_id) * FROM snapshots \
+             WHERE document_id IN (SELECT document_id FROM scope) AND status <> 'pending' \
+             ORDER BY document_id, created_at DESC) \
+           UNION (SELECT DISTINCT ON (document_id) * FROM snapshots \
+             WHERE document_id IN (SELECT document_id FROM scope) AND status = 'confirmed' \
+             ORDER BY document_id, created_at DESC)) \
+         SELECT document_id, author_blob, author_signature, {SNAPSHOT_COLUMNS} FROM served \
+         WHERE author_pubkey = $2 OR confirmer_pubkey = $2 ORDER BY document_id, created_at"
+    ))
+    .bind(id_to_uuid(*document_id))
+    .bind(member.as_slice())
+    .fetch_all(pool)
+    .await?;
+    let mut standing = Vec::with_capacity(rows.len());
+    for r in &rows {
+        let snapshot = snapshot_row(r)?;
+        let signature: Option<Vec<u8>> = r.try_get("author_signature")?;
+        let sealed = match (decode_digest(r.try_get("author_blob")?)?, signature) {
+            (Some(blob), Some(signature)) if snapshot.author_pubkey == *member => {
+                Some(SignedConfirmation {
+                    confirmer: *member,
+                    signature: FixedBytes::from_slice(&signature)
+                        .map_err(|e| sqlx::Error::Decode(Box::new(e)))?,
+                    head: None,
+                    blob: Some(blob),
+                })
+            }
+            _ => None,
+        };
+        let confirmation = sealed.or(snapshot.confirmation.filter(|c| c.blob.is_some()));
+        if let Some(confirmation) = confirmation {
+            standing.push(ambre_protocol::snapshot_confirm::ListedSnapshot {
+                document_id: uuid_row_to_id(r.try_get("document_id")?),
+                snapshot_id: snapshot.id,
+                covered_seq: snapshot.covered_seq,
+                author: snapshot.author_pubkey,
+                confirmation,
+            });
+        }
+    }
+    Ok(standing)
 }
 
 /// How many snapshots of one document a compaction keeps.
@@ -182,8 +255,9 @@ pub async fn get_reference_snapshot(
 /// confirms it (`SRV-118`). Its author's confirmation leaves it pending.
 ///
 /// Another member's confirmation keeps the signature it carries, which the
-/// caller has verified (`SRV-284`). The author's keeps none: an open never
-/// trusts a snapshot whole on its author's word.
+/// caller has verified (`SRV-284`). The author's is kept apart, whatever the
+/// standing, for the removal of that author alone (`SRV-490`). An open is
+/// never served it: no open trusts a snapshot whole on its author's word.
 pub async fn confirm_snapshot(
     pool: &PgPool,
     document_id: &Id<Document>,
@@ -192,13 +266,29 @@ pub async fn confirm_snapshot(
 ) -> Result<Option<SnapshotStatus>, AppError> {
     let did = id_to_uuid(*document_id);
     let sid = id_to_uuid(*snapshot_id);
+    let blob = confirmation.blob.map(|blob| blob.as_slice().to_vec());
+    sqlx::query(
+        "UPDATE snapshots SET author_blob = $4, author_signature = $5 \
+         WHERE id = $1 AND document_id = $2 AND author_pubkey = $3 \
+           AND author_signature IS NULL AND $4 IS NOT NULL",
+    )
+    .bind(sid)
+    .bind(did)
+    .bind(confirmation.confirmer.as_slice())
+    // The list serves no head beside this signature, so one that covers a
+    // head is not kept.
+    .bind(blob.as_ref().filter(|_| confirmation.head.is_none()))
+    .bind(confirmation.signature.as_slice())
+    .execute(pool)
+    .await?;
     sqlx::query(
         "UPDATE snapshots s
          SET status = CASE WHEN s.author_pubkey = $3 THEN 'self' ELSE 'confirmed' END,
              confirmer_pubkey = CASE WHEN s.author_pubkey = $3 THEN NULL ELSE $3 END,
              confirm_signature = CASE WHEN s.author_pubkey = $3 THEN NULL ELSE $4 END,
              confirm_head_position = CASE WHEN s.author_pubkey = $3 THEN NULL ELSE $5 END,
-             confirm_head_digest = CASE WHEN s.author_pubkey = $3 THEN NULL ELSE $6 END
+             confirm_head_digest = CASE WHEN s.author_pubkey = $3 THEN NULL ELSE $6 END,
+             confirm_blob = CASE WHEN s.author_pubkey = $3 THEN NULL ELSE $7 END
          WHERE s.id = $1 AND s.document_id = $2 AND (
              (s.author_pubkey <> $3 AND s.status <> 'confirmed')
              OR (s.author_pubkey = $3 AND s.status = 'pending' AND NOT EXISTS (
@@ -228,6 +318,7 @@ pub async fn confirm_snapshot(
             .and_then(|head| head.previous)
             .map(|digest| digest.as_slice().to_vec()),
     )
+    .bind(blob)
     .execute(pool)
     .await?;
     let status: Option<String> =
@@ -563,5 +654,6 @@ pub(crate) fn vouched_by(confirmer: &FixedBytes<ambre_core::PublicKey>) -> Signe
         confirmer: *confirmer,
         signature: FixedBytes::from_array([0; 64]),
         head: None,
+        blob: None,
     }
 }

@@ -69,11 +69,29 @@ pub fn ProseTextBar(signals: ProseSignals) -> impl IntoView {
         // (`PROSE-UI-480`).
         signals.sheet.get() == PhoneSheet::Closed
             && signals.cell_bar.with(Option::is_none)
-            && (signals.toolbar.with(|bar| bar.visible()) || signals.caret.with(Option::is_some))
+            && (signals.toolbar.with(|bar| bar.visible())
+                || signals.caret.with(Option::is_some)
+                || signals.band.with(Option::is_some))
     };
+    // The marks come back over a selection of the text of a band.
+    let in_band =
+        move || signals.band.with(Option::is_some) && !signals.toolbar.with(|bar| bar.visible());
     let on_command = Callback::new(move |id: StaticKey<Commands>| signals.format.set(Some(id)));
     move || {
         shown().then(|| {
+            if in_band() {
+                return view! {
+                    <div
+                        class="ambre-prose-text-bar"
+                        role="toolbar"
+                        aria-label=ambre_commands::tr!("Header and footer")
+                        style:bottom=move || format!("{}px", inset.get().get())
+                    >
+                        {super::bands::phone_controls(signals)}
+                    </div>
+                }
+                .into_any();
+            }
             let marks = crate::ui::commands::BAR_MARKS
                 .iter()
                 .map(|(id, _)| *id)
@@ -131,6 +149,7 @@ pub fn ProseTextBar(signals: ProseSignals) -> impl IntoView {
                     />
                 </div>
             }
+            .into_any()
         })
     }
 }
