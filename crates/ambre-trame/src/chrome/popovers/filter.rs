@@ -55,20 +55,19 @@ pub fn FilterPopover(
 
     // The list builds rows, so a letter typed in the condition must not run it.
     let listed = Memo::new(move |_| form.with(|form| form.listed().to_vec()));
-    let place = move || form.with(State::place);
     let mode_is = move |mode| form.with(|form| form.mode() == mode);
 
     view! {
-        <Show when=move || place().is_some()>
+        <Show when=move || state.with(Option::is_some)>
             <div
                 class="ambre-filter-popover"
                 style:position="fixed"
-                style:left=move || place().map(|place| format!("{}px", place.at.x.get()))
-                style:top=move || place().map(|place| format!("{}px", place.at.y.get()))
+                style:left=move || state.get().map(|place| format!("{}px", place.at.x.get()))
+                style:top=move || state.get().map(|place| format!("{}px", place.at.y.get()))
                 style:z-index="50"
             >
                 <div class="ambre-filter-head">
-                    {move || place().map(|place| {
+                    {move || state.get().map(|place| {
                         ambre_commands::trf!("Filter column {}", crate::render::col_label(place.col))
                     })}
                 </div>

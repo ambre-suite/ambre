@@ -1685,6 +1685,9 @@ ambre-murmure | src/ui/drafts.rs | crate::ui::drafts | file_of(line) | param | &
 ambre-murmure | src/ui/emoji.rs | crate::ui::emoji | name_of() | ret | Option<&'static str>	free-text	the name of an Emoji in the interface language, the label a screen reader hears; the emoji itself is the typed Emoji
 ambre-murmure | src/ui/emoji.rs | crate::ui::emoji | search(query) | param | &str	free-text	the words a user types in the picker's search box, matched against the English names
 ambre-murmure | src/ui/emoji.rs | crate::ui::emoji | EmojiEntry::shown_name() | ret | &'static str	free-text	the name of an emoji in the interface language, the label a screen reader hears
+ambre-murmure | src/ui/emoji_form_state.rs | crate::ui::emoji_form_state | Msg::Typed.0 | field | String	free-text	the words a user types in the picker's search box, matched against the names
+ambre-murmure | src/ui/emoji_form_state.rs | crate::ui::emoji_form_state | State.query | field | String	free-text	the words a user types in the picker's search box, matched against the names
+ambre-murmure | src/ui/emoji_form_state.rs | crate::ui::emoji_form_state | State::query() | ret | &str	free-text	the words a user types in the picker's search box, matched against the names
 ambre-murmure | src/logic/error.rs | crate::logic::error | MurmureError::Crdt.0 | field | String	free-text	untrusted word / Loro error text (not Eq)
 ambre-murmure | src/logic/error.rs | crate::logic::error | MurmureError::WrongKind.found | field | String	generic	the stored kind word a document carried where another kind was expected, echoed in the refusal
 ambre-murmure | src/ui/list/messages.rs | crate::ui::list::messages | Band::retries() | ret | bool	generic	state flag/predicate
@@ -2809,7 +2812,19 @@ ambre-trame | src/chrome/formula_bar.rs | crate::chrome::formula_bar | FormulaBa
 ambre-trame | src/chrome/handler.rs | crate::chrome::handler | TrameHandler.filter_values | field | RwSignal<Vec<String>>	free-text	free text: user content, label, message or display string
 ambre-trame | src/chrome/popovers/filter.rs | crate::chrome::popovers::filter | FILTER_OPS | const | &[(FilterOp,&str)]	free-text	free text: user content, label, message or display string
 ambre-trame | src/chrome/popovers/filter.rs | crate::chrome::popovers::filter | FilterPopover(values) | param | RwSignal<Vec<String>>	free-text	free text: user content, label, message or display string
-ambre-trame | src/chrome/popovers/filter.rs | crate::chrome::popovers::filter | col_label() | ret | String	free-text	free text: user content, label, message or display string
+ambre-trame | src/ui/filter_form_state.rs | crate::ui::filter_form_state | Msg::Listed.0 | field | Vec<String>	free-text	the text of a cell as the sheet shows it, the user's words with no rule
+ambre-trame | src/ui/filter_form_state.rs | crate::ui::filter_form_state | Msg::OperandTyped.0 | field | String	free-text	the operand of a condition as the user types it, as FilterKind::Condition holds it
+ambre-trame | src/ui/filter_form_state.rs | crate::ui::filter_form_state | Msg::ValueToggled.0 | field | String	free-text	the text of a cell as the sheet shows it, the user's words with no rule
+ambre-trame | src/ui/filter_form_state.rs | crate::ui::filter_form_state | State.listed | field | Vec<String>	free-text	the text of a cell as the sheet shows it, the user's words with no rule
+ambre-trame | src/ui/filter_form_state.rs | crate::ui::filter_form_state | State.operand | field | String	free-text	the operand of a condition as the user types it, as FilterKind::Condition holds it
+ambre-trame | src/ui/filter_form_state.rs | crate::ui::filter_form_state | State.unchecked | field | BTreeSet<String>	free-text	the text of a cell as the sheet shows it, the user's words with no rule
+ambre-trame | src/ui/filter_form_state.rs | crate::ui::filter_form_state | State::is_checked(value) | param | &str	free-text	the text of a cell as the sheet shows it, the user's words with no rule
+ambre-trame | src/ui/filter_form_state.rs | crate::ui::filter_form_state | State::listed() | ret | &[String]	free-text	the text of a cell as the sheet shows it, the user's words with no rule
+ambre-trame | src/ui/filter_form_state.rs | crate::ui::filter_form_state | State::operand() | ret | &str	free-text	the operand of a condition as the user types it, as FilterKind::Condition holds it
+ambre-trame | src/ui/filter_form_state.rs | crate::ui::filter_form_state | State::is_checked() | ret | bool	generic	predicate result: whether the filter keeps a value
+ambre-trame | src/ui/sort_form_state.rs | crate::ui::sort_form_state | State::can_add() | ret | bool	generic	predicate result: whether a level can come
+ambre-trame | src/ui/sort_form_state.rs | crate::ui::sort_form_state | State::can_remove() | ret | bool	generic	predicate result: whether a level can go
+ambre-trame | src/ui/sort_form_state.rs | crate::ui::sort_form_state | State::offers() | ret | bool	generic	predicate result: whether the range has a column
 ambre-trame | src/chrome/relay.rs | crate::chrome::relay | TrameRelay.filter_values | field | RwSignal<Vec<String>>	free-text	free text: user content, label, message or display string
 ambre-trame | src/chrome/status.rs | crate::chrome::status | fmt_num() | ret | String	free-text	free text: user content, label, message or display string
 ambre-trame | src/logic/document/columns.rs | crate::logic::document::columns | alpha_to_col(s) | param | &str	generic	the column letters of an A1 reference, the input of their parse into a column position

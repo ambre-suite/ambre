@@ -57,11 +57,10 @@ pub fn SortDialog(
     });
 
     // Each builds a part of the page, so a pick must not run it.
-    let shown = Memo::new(move |_| form.with(|form| form.range().is_some()));
+    let shown = Memo::new(move |_| state.with(Option::is_some));
     let levels = Memo::new(move |_| {
         form.with(|form| form.levels().iter().map(|l| l.id).collect::<Vec<_>>())
     });
-    let range = Memo::new(move |_| form.with(State::range));
 
     let level_row = move |id| {
         let key = move || form.with(|form| form.level(id)).map(|level| level.key);
@@ -81,7 +80,7 @@ pub fn SortDialog(
                         }
                     }
                 >
-                    {move || range.get().into_iter().flat_map(SortDialogState::columns).map(|(offset, at)| view! {
+                    {move || state.get().into_iter().flat_map(SortDialogState::columns).map(|(offset, at)| view! {
                         <option
                             value=offset.get().to_string()
                             prop:selected=move || key().is_some_and(|key| key.col == offset)

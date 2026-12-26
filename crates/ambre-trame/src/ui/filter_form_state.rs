@@ -45,8 +45,9 @@ pub enum FilterMode {
 #[derive(Clone, PartialEq)]
 #[cfg_attr(test, derive(Debug))]
 pub struct State {
-    /// The place the outside last gave, `None` while the popover is closed.
-    place: Option<FilterPopoverState>,
+    /// Where the popover last opened, `None` while it is closed. The shell holds
+    /// the column (`UI-THREAD-059`).
+    anchor: Option<Point<Px<Css>>>,
     /// The distinct values of the column, as the Logic thread last sent them.
     listed: Vec<String>,
     /// The listed values the user takes out. A new list starts with none.
@@ -89,7 +90,7 @@ pub enum Ask {
 impl Default for State {
     fn default() -> Self {
         Self {
-            place: None,
+            anchor: None,
             listed: Vec::new(),
             unchecked: BTreeSet::new(),
             mode: FilterMode::default(),
@@ -112,13 +113,13 @@ impl State {
         match msg {
             Msg::Placed(place) => {
                 // A new anchor is a new request: a peer moves the column alone.
-                let opened = place.is_some_and(|new| self.place.is_none_or(|old| old.at != new.at));
-                if opened {
+                let anchor = place.map(|place| place.at);
+                if anchor.is_some() && anchor != self.anchor {
                     self.unchecked.clear();
                     self.op = FilterOp::Eq;
                     self.operand.clear();
                 }
-                self.place = place;
+                self.anchor = anchor;
             }
             Msg::Listed(values) => {
                 if values != self.listed {
@@ -139,12 +140,6 @@ impl State {
             Msg::CancelPressed => return vec![Ask::Close],
         }
         Vec::new()
-    }
-
-    /// Where the popover is drawn, `None` while it is closed.
-    #[must_use]
-    pub const fn place(&self) -> Option<FilterPopoverState> {
-        self.place
     }
 
     #[must_use]

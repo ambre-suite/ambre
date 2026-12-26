@@ -76,7 +76,6 @@ fn a_moved_column_keeps_what_the_user_wrote() {
     state.update(Msg::OperatorPicked(FilterOp::Gt));
     state.update(Msg::OperandTyped("12".into()));
     state.update(Msg::Placed(place(2, 10.0)));
-    assert_eq!(state.place(), place(2, 10.0));
     assert_eq!((state.op(), state.operand()), (FilterOp::Gt, "12"));
     assert!(!state.is_checked("b"));
 }

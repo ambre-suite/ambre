@@ -81,8 +81,9 @@ pub struct Level {
 /// What the dialog decides from.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct State {
-    /// The range the outside last gave, `None` while the dialog is closed.
-    range: Option<SortDialogState>,
+    /// The columns of the range, each as its offset in it, and none while the
+    /// dialog is closed. The shell holds the range (`UI-THREAD-059`).
+    columns: Vec<Len<Col>>,
     /// The levels, in decreasing priority. Never empty.
     levels: Vec<Level>,
     /// The number of the last level added.
@@ -116,7 +117,7 @@ pub enum Ask {
 impl Default for State {
     fn default() -> Self {
         let mut state = Self {
-            range: None,
+            columns: Vec::new(),
             levels: Vec::new(),
             last: Seq::ZERO,
             header: HeaderRow::Absent,
@@ -140,12 +141,15 @@ impl State {
             Msg::Placed(range) => {
                 // A range of the same width is the same columns, which a peer
                 // moved. The levels name them by their offset, so they hold.
-                let same =
-                    |new: SortDialogState| self.range.is_some_and(|old| old.width() == new.width());
-                if range.is_some_and(|new| !same(new)) {
+                let columns = range
+                    .into_iter()
+                    .flat_map(SortDialogState::columns)
+                    .map(|(offset, _)| offset)
+                    .collect();
+                if self.columns != columns {
+                    self.columns = columns;
                     self.start_again();
                 }
-                self.range = range;
             }
             Msg::HeaderToggled => {
                 self.header = match self.header {
@@ -177,19 +181,13 @@ impl State {
                 }
             }
             Msg::SortPressed => {
-                if self.range.is_some() {
+                if !self.columns.is_empty() {
                     return vec![Ask::Sort(self.request()), Ask::Close];
                 }
             }
             Msg::Dismissed => return vec![Ask::Close],
         }
         Vec::new()
-    }
-
-    /// The range the sort applies to, `None` while the dialog is closed.
-    #[must_use]
-    pub const fn range(&self) -> Option<SortDialogState> {
-        self.range
     }
 
     #[must_use]
@@ -217,9 +215,8 @@ impl State {
     /// Whether a level can come: a sort takes no more levels than the range has
     /// columns (`TRAME-UI-150`).
     #[must_use]
-    pub fn can_add(&self) -> bool {
-        self.range
-            .is_some_and(|range| self.levels.len() < range.columns().count())
+    pub const fn can_add(&self) -> bool {
+        self.levels.len() < self.columns.len()
     }
 
     /// One ascending level on the first column, and no header row.
@@ -245,16 +242,14 @@ impl State {
     }
 
     fn offers(&self, col: Len<Col>) -> bool {
-        self.range
-            .is_some_and(|range| range.columns().any(|(offset, _)| offset == col))
+        self.columns.contains(&col)
     }
 
     /// The first column no level names, else the first of the range.
     fn first_unused(&self) -> Len<Col> {
-        self.range
-            .into_iter()
-            .flat_map(SortDialogState::columns)
-            .map(|(offset, _)| offset)
+        self.columns
+            .iter()
+            .copied()
             .find(|offset| self.levels.iter().all(|level| level.key.col != *offset))
             .unwrap_or(Len::ZERO)
     }
