@@ -106,3 +106,27 @@ async fn the_bar_after_a_paste_splits_the_note() {
     page.command("Undo").await;
     select_all_until(&page, "Sticky note, one\ntwo").await;
 }
+
+/// `TOILE-UI-531`: the menu of a right-click on a note of two lines splits it.
+/// Once the pieces are joined again, the arrange section splits it too.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn the_menu_and_the_panel_split_a_note() {
+    let page = Page::new_document("toile").await;
+    paste(&page, "one\ntwo", "", &[]).await;
+    page.wait_announced("Sticky note, one\ntwo").await;
+    deselect(&page).await;
+
+    let centre = canvas_centre(&page).await;
+    press(&page, centre, RIGHT).await;
+    press_entry(&page, MENU, "One note per line").await;
+    page.wait_announced("2 elements selected").await;
+
+    page.command("Undo").await;
+    select_all_until(&page, "Sticky note, one\ntwo").await;
+    press_entry(&page, PANEL, "One note per line").await;
+    page.wait_announced("2 elements selected").await;
+}
