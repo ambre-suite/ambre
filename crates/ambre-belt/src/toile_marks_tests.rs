@@ -89,9 +89,9 @@ async fn the_bar_links_and_reacts_and_the_board_keeps_both() {
     wait_pressed(&page, BAR, "React", "false").await;
 }
 
-/// `TOILE-UI-565`, `TOILE-UI-566`, `TOILE-UI-569`: a user drops a comment,
-/// presses Edit, types and presses Enter. The board opened again shows the
-/// corrected words and the mark beside the time.
+/// `TOILE-UI-565`, `TOILE-UI-566`, `TOILE-UI-569`, `TOILE-UI-579`: a user
+/// drops a comment, presses Edit, types and presses Enter. The board opened
+/// again shows the corrected words and the mark beside the time.
 #[tokio::test(flavor = "multi_thread")]
 #[cfg_attr(
     not(feature = "browser"),

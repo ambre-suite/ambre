@@ -40,6 +40,7 @@ machine it belongs to and is not restated. The comment tool drops a thread where
 | `TOILE-UI-023` | `INV` | The panel MUST hold no answer of its own: everything it shows is read back from the board. | this spec section 4 | `ambre_toile::logic::convergence_tests::the_board_carries_no_body_and_a_read_carries_them_all` -- the read the panel lives on; `chrome_ui::the_comment_panel_shows_what_the_board_answered` -- the mounted panel replaces its rows whole on each answer, and a click leaves as an intent | none | verified |
 | `TOILE-UI-565` | `OBS` | The panel MUST offer to correct the messages of the user, and no other. | this spec section 4, ruled by the owner on 2026-12-26; `TOILE-FEAT-096` | `ambre_toile::logic::convergence_tests::a_reader_knows_their_own_messages` -- the read names the author on the device that reads; `ambre_toile::tests::chrome_marks::a_user_corrects_their_own_comment` -- one Edit button for two messages; `ambre_belt::toile::tests::marks::a_comment_is_corrected_from_the_panel` | none | verified |
 | `TOILE-UI-569` | `OBS` | A corrected message MUST read `edited` beside its time. | this spec section 4, ruled by the owner on 2026-12-26; `TOILE-FEAT-126` | `ambre_toile::tests::chrome_marks::a_user_corrects_their_own_comment`; `ambre_belt::toile::tests::marks::a_comment_is_corrected_from_the_panel` | none | verified |
+| `TOILE-UI-579` | `INV` | An open panel MUST keep its controls when a thread opens in it, so a press under way is not lost. | this spec section 4; `TOILE-UI-082` | `ambre_toile::tests::chrome_marks::a_thread_that_opens_keeps_the_controls_of_the_panel`; `ambre_belt::toile::tests::marks::a_comment_is_corrected_from_the_panel` | none | verified |
 
 ### 1.2 Drop a comment on the board
 
@@ -86,7 +87,7 @@ machine it belongs to and is not restated. The comment tool drops a thread where
 * **Boundary.** none of its own: a thread is written to the document, and `ZK-001` seals every
   payload before it leaves the client. A message body is document content, so the relay reads none
   of it.
-* **Verification.** 37 `verified`, 2 `unimplemented`. What holds is everything a thread owes: the
+* **Verification.** 38 `verified`, 2 `unimplemented`. What holds is everything a thread owes: the
   drop, the reply order, the correction, the resolve, the seeding at birth, the dangling anchor. The
   pins and the badge are host-tested, and so is the pass order of the overlay. The view's recentre
   and re-read are host-tested through the board view. The panel and the composer are mounted in a

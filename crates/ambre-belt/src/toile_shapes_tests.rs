@@ -29,6 +29,8 @@ async fn a_diamond_is_picked_drawn_written_in_and_drawn_again() {
     page.focus_canvas().await;
     page.type_keys("Yes").await;
     page.browser.perform(json!([key(ESCAPE)])).await;
+    deselect(&page).await;
+    click(&page, (270.0, 200.0)).await;
     page.wait_announced("Diamond, Yes").await;
 
     deselect(&page).await;

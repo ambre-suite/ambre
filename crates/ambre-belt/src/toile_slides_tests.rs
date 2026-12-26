@@ -41,7 +41,7 @@ async fn a_frame_is_drawn_and_a_slide_is_added_from_the_keys() {
         .perform(json!([drag(at(230.0, 300.0), at(330.0, 400.0), 8)]))
         .await;
     deselect(&page).await;
-    click(&page, (380.0, 340.0)).await;
+    click(&page, (430.0, 340.0)).await;
     page.wait_announced("Rectangle").await;
     page.browser.perform(json!([key(DELETE)])).await;
     page.wait_announced("Nothing selected").await;

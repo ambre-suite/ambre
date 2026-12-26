@@ -93,6 +93,7 @@ fn note(locks: LockMix, marks: Marks) -> StyleModel {
         wire: None,
         marks,
         locks,
+        layout: None,
         combines: Default::default(),
     }
 }
@@ -446,6 +447,35 @@ fn type_then(root: &web_sys::Element, text: &str, key: &str) {
     init.set_cancelable(true);
     let event = web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init);
     field.dispatch_event(&event.unwrap()).unwrap();
+}
+
+/// `TOILE-UI-579`: a thread that opens in the open panel keeps the controls the
+/// user is pressing.
+#[wasm_bindgen_test]
+async fn a_thread_that_opens_keeps_the_controls_of_the_panel() {
+    Owner::new().set();
+    let state = RwSignal::new(PanelState::Open);
+    let open = RwSignal::new(Some(thread(vec![said(WrittenBy::Me, 1, "Hello")])));
+    let root = mounted(move || {
+        view! {
+            <CommentsPanel
+                state=state
+                list=RwSignal::new(Vec::new())
+                open=open
+                on_intent=Callback::new(|_| ())
+            />
+        }
+    });
+    leptos::task::tick().await;
+    let edit = first(&root, ".ambre-comments-edit").unwrap();
+    state.set(PanelState::Open);
+    open.set(open.get_untracked());
+    leptos::task::tick().await;
+    assert!(edit.is_connected(), "the button is built again");
+    edit.click();
+    leptos::task::tick().await;
+    assert!(first(&root, ".ambre-comments-field").is_some());
+    root.remove();
 }
 
 /// `TOILE-UI-565`, `TOILE-UI-566`, `TOILE-UI-569`, `TOILE-UI-570`: the user corrects their own

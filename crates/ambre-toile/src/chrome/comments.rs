@@ -79,8 +79,12 @@ pub fn CommentsPanel(
         on_intent.run(CommentIntent::Reply { thread, body });
     };
 
+    // Each thread the user opens says the panel is open. A memo keeps the
+    // controls through that, so a press under way is not lost (`TOILE-UI-579`).
+    let is_open = Memo::new(move |_| state.get().is_open());
+
     move || {
-        state.get().is_open().then(|| {
+        is_open.get().then(|| {
             view! {
                 <div class="ambre-comments-panel"
                     style:position="fixed" style:top="8px" style:right="8px" style:z-index="60">

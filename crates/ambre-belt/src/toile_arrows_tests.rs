@@ -28,6 +28,8 @@ async fn an_arrow_is_drawn_bent_turned_and_captioned() {
             .perform(json!([drag(at(x, 180.0), at(x + 120.0, 280.0), 8)]))
             .await;
         page.wait_announced("Ellipse").await;
+        // A key over a selected shape writes in it.
+        deselect(&page).await;
     }
     press_entry(&page, BAR, "Kinds of arrow").await;
     press_entry(&page, "[role=menu]", "Elbow arrow").await;
@@ -46,7 +48,8 @@ async fn an_arrow_is_drawn_bent_turned_and_captioned() {
     page.browser.perform(json!([key(ENTER)])).await;
     page.type_keys("yes").await;
     page.browser.perform(json!([key(ESCAPE)])).await;
-    page.wait_announced("Arrow, yes").await;
+    deselect(&page).await;
+    click_until(&page, (380.0, 230.0), "Arrow, yes").await;
 
     page.browser.perform(json!([key(DELETE)])).await;
     page.wait_announced("Nothing selected").await;
