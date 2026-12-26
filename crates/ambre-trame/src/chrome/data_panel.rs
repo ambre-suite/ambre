@@ -10,7 +10,7 @@
 // ============================================================================
 
 use ambre_chrome::commands::Reach;
-use ambre_chrome::{ChoiceRow, ChoiceView, Field, For, IconButton, IconLook, Select};
+use ambre_chrome::{ChoiceRow, ChoiceView, Field, For, IconButton, IconLook, PanelSection, Select};
 use ambre_core::index::Pos;
 use ambre_core::{Commands, PanelSections, StaticKey};
 use leptos::prelude::*;
@@ -239,6 +239,42 @@ pub fn validation_section(data: DataSignals, on_data: Callback<TrameCommand>) ->
         </div>
     }
     .into_any()
+}
+
+/// The section `key` of the panel over the data rules, `None` for another key.
+pub fn data_section(
+    key: StaticKey<PanelSections>,
+    data: DataSignals,
+    theme: RwSignal<ambre_canvas::Theme>,
+    on_data: Callback<TrameCommand>,
+) -> Option<PanelSection> {
+    Some(match key {
+        k if k == panel::VALIDATION => PanelSection::new(
+            k,
+            ambre_commands::tr!("Data validation"),
+            icondata::LuListChecks,
+            move || validation_section(data, on_data),
+        ),
+        k if k == panel::COND_FORMATS => PanelSection::new(
+            k,
+            ambre_commands::tr!("Conditional formatting"),
+            icondata::LuPaintbrush,
+            move || super::cond_format_panel::cond_formats_section(data, theme, on_data),
+        ),
+        k if k == panel::PROTECTIONS => PanelSection::new(
+            k,
+            ambre_commands::tr!("Protected cells"),
+            icondata::LuLock,
+            move || super::protection_panel::protection_section(data, on_data),
+        ),
+        k if k == panel::NAMES => PanelSection::new(
+            k,
+            ambre_commands::tr!("Names"),
+            icondata::LuTag,
+            move || super::names_panel::names_section(data, on_data),
+        ),
+        _ => return None,
+    })
 }
 
 /// The "+" row: one button per section the panel hides (`TRAME-UI-234`).

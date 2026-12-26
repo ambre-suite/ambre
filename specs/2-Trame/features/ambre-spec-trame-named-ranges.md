@@ -33,6 +33,8 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-401` | `CONC` | A formula written with the old name while another user renames it MUST keep its text and show an error. | this spec section 2, row 6; `TRAME-065` | `ambre_trame::logic::rename_name_tests::a_formula_written_with_the_old_name_meanwhile_shows_an_error` | none | verified |
 | `TRAME-406` | `CONC` | A line inserted while another user renames the name MUST leave the name on its cells for both. | this spec section 2, row 7; `TRAME-399` | `ambre_trame::logic::named::tests::an_insert_and_a_rename_at_once_keep_the_total` | none | verified |
 | `TRAME-412` | `OBS` | The list of names MUST follow each change of any user, with every name of the workbook, its cells, and an alphabetical order. | this spec section 4 | `ambre_trame::logic::name_list::tests::the_list_follows_each_change_of_a_name`; `::the_list_follows_a_peer` | none | verified |
+| `TRAME-414` | `OBS` | The count of the formulas that use a name MUST leave out a text that quotes it, a longer name and a removed row. | this spec section 3 | `ambre_trame::logic::name_list::tests::the_count_holds_the_formulas_that_use_the_name` | none | verified |
+| `TRAME-UI-311` | `OBS` | The name box MUST show the name of the selection when it covers exactly the cells of a name on the sheet, and its reference otherwise. | this spec section 4; `TRAME-UI-091` | `ambre_trame::ui::names::tests::the_box_reads_the_name_of_the_selection` | none | verified |
 
 ### 1.2 Give a range a name
 
@@ -40,7 +42,8 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `TRAME-069` | `FAIL` | A definition that is not a reference MUST be refused when it is made. | this spec section 5 | `ambre_trame::logic::tests::group1::definition_that_is_not_a_reference_is_refused` | none | verified |
 | `TRAME-155` | `FAIL` | A definition whose name no formula can read MUST be refused when it is made. | this spec section 4 | `ambre_trame::logic::tests::group1::name_a_formula_cannot_read_is_refused` | none | verified |
-| `TRAME-UI-313` | `POST` | The names section MUST name the selection, change a name or its cells, and send only what changed. | this spec section 4 | `ambre_trame::ui::name_form_state::tests::a_new_name_starts_from_the_selection`; `::a_change_sends_what_changed_alone`; `ambre_trame::tests::chrome_forms::a_name_is_made_from_the_selection` -- wasm tier | none | verified |
+| `TRAME-UI-313` | `POST` | The names section MUST name the selection, and change a name or its cells. | this spec section 4 | `ambre_trame::ui::name_form_state::tests::a_new_name_starts_from_the_selection`; `::a_change_sends_what_changed_alone`; `ambre_trame::tests::chrome_forms::a_name_is_made_from_the_selection` -- wasm tier | none | verified |
+| `TRAME-UI-319` | `FRAME` | A change of a name MUST NOT send the part the user left as it was. | this spec section 4; `TRAME-UI-313` | `ambre_trame::ui::name_form_state::tests::a_change_sends_what_changed_alone` | none | verified |
 | `TRAME-UI-314` | `FAIL` | A name no formula reads, a name another range has, or a text that names no cells MUST write nothing, keep the form open and say which. | this spec section 4; `TRAME-155` | `ambre_trame::ui::name_form_state::tests::an_unreadable_form_stays_open_and_says_why`; `ambre_trame::tests::chrome_forms::a_name_is_made_from_the_selection` -- wasm tier, the words of the refusal | none | verified |
 
 ### 1.3 Rename a name
@@ -56,7 +59,6 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TRAME-156` | `FRAME` | Removing a name that was never defined MUST change nothing. | this spec section 3 | `ambre_trame::logic::tests::group12::removing_an_unknown_name_changes_nothing` | none | verified |
-| `TRAME-414` | `OBS` | The count of the formulas that use a name MUST leave out a text that quotes it, a longer name and a removed row. | this spec section 3 | `ambre_trame::logic::name_list::tests::the_count_holds_the_formulas_that_use_the_name` | none | verified |
 | `TRAME-UI-315` | `PRE` | A delete of a name that formulas use MUST first say how many, and wait for the user. A name nothing uses MUST leave at once. | this spec section 4; `TRAME-414` | `ambre_trame::ui::name_form_state::tests::a_delete_says_how_many_formulas_use_the_name`; `::a_name_nothing_uses_leaves_at_once` | none | verified |
 
 ### 1.5 Go to a name
@@ -64,14 +66,14 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TRAME-413` | `POST` | Going to a name MUST select its cells, on the sheet that holds them. A name with no cell left MUST say so. | this spec section 4 | `ambre_trame::logic::name_list::tests::going_to_a_name_selects_its_cells_on_their_sheet`; `::going_to_a_broken_name_says_so` | none | verified |
-| `TRAME-UI-311` | `OBS` | The name box MUST show the name of the selection when it covers exactly the cells of a name on the sheet, and its reference otherwise. | this spec section 4; `TRAME-UI-091` | `ambre_trame::ui::names::tests::the_box_reads_the_name_of_the_selection` | none | verified |
+| `TRAME-424` | `FRAME` | Going to a name MUST NOT write the document. | this spec section 4; `TRAME-413` | `ambre_trame::logic::name_list::tests::going_to_a_name_selects_its_cells_on_their_sheet` -- no delta | none | verified |
 | `TRAME-UI-312` | `POST` | Enter in the name box MUST go to the cells or the name typed, and name the selection with a new name. A text that is neither MUST stay, marked, and send nothing. | this spec section 4; `CHROME-696` | `ambre_trame::ui::name_box_form_state::tests::a_reference_and_a_known_name_go_to_their_cells`; `::a_new_name_names_the_selection`; `::a_text_that_leads_nowhere_stays_marked`; `ambre_trame::ui::names::tests::a_reference_and_a_boolean_are_no_names`; `ambre_trame::tests::chrome_forms::the_name_box_goes_to_cells_and_marks_a_text_it_cannot_read` -- wasm tier | none | verified |
 
 * **Budget.** none: a name resolves through one map lookup while a formula compiles, and
   `ambre-spec-budgets.md` budgets no name resolution.
 * **Boundary.** none of its own: a name is a document write, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 26 `verified`. What holds is the definition. It is refused when it could not
+* **Verification.** 28 `verified`. What holds is the definition. It is refused when it could not
   resolve. It is stored by sheet id, so every reader resolves one target whatever tab it looks at
   (`TRAME-021`). The convergence property drives concurrent definitions and removals of one name.
 

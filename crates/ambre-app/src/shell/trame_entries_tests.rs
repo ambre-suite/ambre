@@ -902,13 +902,7 @@ async fn each_data_rule_leaves_by_the_button_of_its_section() {
         page.type_in(VALUE, value).await;
         page.press_on(SAVE).await;
     }
-    let lines = |page: &Page| -> Vec<String> {
-        let texts = page.all("[data-rule] .ambre-trame-name-go > span");
-        texts
-            .iter()
-            .filter_map(web_sys::Node::text_content)
-            .collect()
-    };
+    let lines = |page: &Page| page.texts("[data-rule] .ambre-trame-name-go > span");
     let both = lines(&page);
     assert_eq!(both.len(), 2, "the formats are stored: {both:?}");
     // The last goes first, and its other arrow takes the focus (`TRAME-UI-318`).

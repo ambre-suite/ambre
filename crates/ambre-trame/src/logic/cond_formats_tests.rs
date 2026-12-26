@@ -1,6 +1,7 @@
 use super::*;
 use crate::logic::test_support::rect;
 use ambre_core::PeerId;
+#[cfg(not(target_arch = "wasm32"))]
 use proptest::prelude::*;
 
 /// Ask for one format more over A1, greater than `value`.
@@ -128,6 +129,7 @@ fn a_save_brings_back_a_format_a_peer_removed() {
     assert_eq!(order(&ana), "28");
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 proptest! {
     /// `TRAME-423`: whatever the ranks, the ones a move settles on keep the
     /// new order.

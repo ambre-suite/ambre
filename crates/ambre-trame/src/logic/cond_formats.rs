@@ -108,9 +108,9 @@ fn settled(held: &[i64], moved: usize) -> Vec<i64> {
         .unwrap_or_else(|| {
             // A rank a peer wrote at an end of the scale leaves no room.
             (0_i64..)
-                .step_by(1_024)
+                .map(|at| at.saturating_mul(RANK_STEP))
                 .take(held.len())
-                .collect::<Vec<_>>()
+                .collect()
         })
 }
 

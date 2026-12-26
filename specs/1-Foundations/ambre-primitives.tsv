@@ -6560,8 +6560,6 @@ ambre-trame | src/logic/remote/apply.rs | crate::logic::remote::apply | Imported
 ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::RenameFilterView.name | field | String	free-text	the new name of a filter view, which a person typed
 ambre-trame | src/chrome/data_panel.rs | crate::chrome::data_panel | DataSignals::open() | ret | bool	generic	whether the command opens a section
 ambre-trame | src/chrome/data_panel.rs | crate::chrome::data_panel | field_names() | ret | [&'static str;2]	free-text	the labels of the two fields of a kind of rule
-ambre-trame | src/chrome/data_panel.rs | crate::chrome::data_panel | text_field(name) | param | String	free-text	the accessible name of a text field
-ambre-trame | src/chrome/data_panel.rs | crate::chrome::data_panel | text_field(value) | param | RwSignal<String>	free-text	the text a person types into the field
 ambre-trame | src/chrome/formula_bar.rs | crate::chrome::formula_bar | INPUT_METHOD_KEY | const | u32	foreign-api	key code the DOM reports for a key an input method took
 ambre-trame | src/logic/edit_anchor.rs | crate::logic::edit_anchor | EditAnchor.stale | field | Option<String>	free-text	the text the grid held as the editor opened
 ambre-trame | src/logic/edit_anchor.rs | crate::logic::edit_anchor | TrameState::begin_cell_edit(seen) | param | Option<String>	free-text	the text the grid held as the editor opened
@@ -6577,7 +6575,6 @@ ambre-trame | src/message/features.rs | crate::message::features | ValidationFor
 ambre-trame | src/message/features.rs | crate::message::features | ValidationForm.message | field | String	free-text	the message a person typed for an invalid entry
 ambre-trame | src/message/features.rs | crate::message::features | ValidationForm.second | field | String	free-text	the upper bound a person typed
 ambre-trame | src/ui/data_forms.rs | crate::ui::data_forms | SelectionRules::absorb() | ret | bool	generic	whether the event was such an answer
-ambre-trame | src/ui/data_forms.rs | crate::ui::data_forms | SelectionRules::add_format(values) | param | &[String]	free-text	the values a person typed for the condition
 ambre-trame | src/ui/data_forms.rs | crate::ui::data_forms | OpenView::Saved.name | field | String	free-text	the name a person gave the view, which the bar shows
 ambre-trame | src/ui/data_forms.rs | crate::ui::data_forms | ViewList::absorb() | ret | bool	generic	whether the event was such a list
 ambre-trame | src/ui/data_forms.rs | crate::ui::data_forms | ViewList::save(name) | param | &str	free-text	the name a person typed for the view
@@ -7026,3 +7023,22 @@ ambre-trame | src/ui/names.rs | crate::ui::names | NameList::label() | ret | Str
 ambre-trame | src/ui/names.rs | crate::ui::names | NameList::label(shown) | param | &str	free-text	the cells as a user reads or types them, such as C2:C8
 ambre-trame | src/ui/names.rs | crate::ui::names | NameList::meets() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/ui/names.rs | crate::ui::names | typed_name(text) | param | &str	free-text	the text a user types in the name box, a cell, a name or neither
+ambre-trame | src/chrome/cond_format_panel.rs | crate::chrome::cond_format_panel | arrow_class() | ret | &'static str	free-text	the classes the stylesheet and the tests name an arrow by
+ambre-trame | src/chrome/cond_format_panel.rs | crate::chrome::cond_format_panel | refusal() | ret | Option<&'static str>	free-text	words of the interface, translated
+ambre-trame | src/chrome/cond_format_panel.rs | crate::chrome::cond_format_panel | typed(name) | param | &'static str	free-text	words of the interface, translated
+ambre-trame | src/chrome/cond_format_panel.rs | crate::chrome::cond_format_panel | typed(on_typed) | param | Callback<String>	free-text	a text the user types in the form
+ambre-trame | src/chrome/cond_format_panel.rs | crate::chrome::cond_format_panel | typed(shown) | param | fn(&Draft)->String	free-text	a text the user types in the form
+ambre-trame | src/chrome/cond_format_panel.rs | crate::chrome::cond_format_panel | typed(wrong) | param | Signal<bool>	local	whether the last save refused this field
+ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | RANK_STEP | const | i64	foreign-api	the i64 repr of the bus rank a rule carries, stored as the record encodes it
+ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | TrameState::rank_of() | ret | i64	foreign-api	the i64 repr of the bus rank a rule carries, stored as the record encodes it
+ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | pushed() | ret | Option<Vec<i64>>	foreign-api	the i64 repr of the bus rank a rule carries, stored as the record encodes it
+ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | pushed(held) | param | &[i64]	foreign-api	the i64 repr of the bus rank a rule carries, stored as the record encodes it
+ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | pushed(moved) | param | usize	local	the place of the moved rule in the list of ranks beside it
+ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | pushed(rank) | param | i64	foreign-api	the i64 repr of the bus rank a rule carries, stored as the record encodes it
+ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | settled() | ret | Vec<i64>	foreign-api	the i64 repr of the bus rank a rule carries, stored as the record encodes it
+ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | settled(held) | param | &[i64]	foreign-api	the i64 repr of the bus rank a rule carries, stored as the record encodes it
+ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | settled(moved) | param | usize	local	the place of the moved rule in the list of ranks beside it
+ambre-trame | src/ui/cond_format_form_state.rs | crate::ui::cond_format_form_state | Draft.cells | field | String	free-text	the cells as a user reads or types them, such as C2:C8
+ambre-trame | src/ui/cond_format_form_state.rs | crate::ui::cond_format_form_state | Draft.values | field | [String;2]	free-text	a text the user types in the form
+ambre-trame | src/ui/cond_format_form_state.rs | crate::ui::cond_format_form_state | Msg::CellsTyped.0 | field | String	free-text	the cells as a user reads or types them, such as C2:C8
+ambre-trame | src/ui/cond_format_form_state.rs | crate::ui::cond_format_form_state | Msg::ValueTyped.1 | field | String	free-text	a text the user types in the form

@@ -634,7 +634,7 @@ fn a_formula_rule_reads_from_the_cell_tested() {
     assert_eq!(fills(&state, 1, 4), vec![None, RED, RED, RED]);
 }
 
-/// `TRAME-FEAT-018`, `TRAME-423`: of two rules that match one cell, the first
+/// `TRAME-FEAT-018`: of two rules that match one cell, the first
 /// in order draws it. An update keeps the place of its rule, a move changes
 /// it, and a removal drops the rule.
 #[test]
