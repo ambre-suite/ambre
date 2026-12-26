@@ -92,6 +92,8 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TOILE-UI-154` | `POST` | Undo and redo MUST reach the board. | this spec section 2 | `ambre_toile::ui::menu_bar::tests::undo_redo_map_to_edits` -- each id mapping to its board command | none | verified |
+| `TOILE-UI-543` | `POST` | A tool row of the command palette MUST arm its tool, as the button and the key of that tool do. | this spec section 3; `CHROME-008` | `ambre_toile::tests::chrome_keys::each_tool_row_of_the_palette_arms_its_tool` -- wasm tier, the eleven tools of the registry, each from another tool; `ambre_belt::toile::tests::paste::the_menu_pastes_what_the_clipboard_holds` -- the Note row, then a press and letters | none | verified |
+| `TOILE-UI-544` | `POST` | Copy, Cut and Paste, from a menu or the command palette, MUST take the path of their keys: Paste MUST land what the clipboard of the system holds. | this spec section 3; `UI-THREAD-024` | `ambre_toile::tests::chrome_keys::the_clipboard_rows_go_through_the_browser` -- wasm tier; `ambre_belt::toile::tests::paste::the_menu_pastes_what_the_clipboard_holds` -- a text written after the last copy of the board lands, then a note copied by the menu | none | verified |
 | `TOILE-UI-155` | `POST` | The presentation entry MUST ask to enter presentation mode with focus. | this spec section 3 | `ambre_toile::ui::menu_bar::tests::present_entry_emits_enter_present` -- the command and the focus flag | none | verified |
 | `TOILE-UI-156` | `FRAME` | A command of the Ambre menu or of the status bar that reaches the board directly MUST NOT read the selection. | this spec section 4 | type-level -- the direct resolver takes a command id alone, so undo, redo and present cannot depend on what is selected | none | verified |
 | `TOILE-UI-395` | `POST` | A command chosen from the palette MUST apply before the next input the board takes. | this spec section 2 | `ambre_belt::toile::tests::a_palette_command_runs_before_the_click_that_follows_it` -- a click sent as the palette closes lands on the rectangle only once the zoom applies | none | verified |
@@ -112,7 +114,7 @@ status values are normative in `ambre-spec-template.md`.
   by the feature that owns the command.
 * **Boundary.** none: a menu is view state on the UI thread, where `UI-THREAD-004` bans a network,
   crypto or persistence path. What an entry commits leaves as a command.
-* **Verification.** 65 `verified`, 1 `unimplemented`. What holds is the entry set, the omission of
+* **Verification.** 67 `verified`, 1 `unimplemented`. What holds is the entry set, the omission of
   what does not apply and the home of each other command. A scope reads the whole selection
   (`TOILE-UI-134`). The host view drives the right-click and each zoom entry, and presses a shown
   chord on a twin board. An unknown id is refused, and an entry that changes nothing says why, while

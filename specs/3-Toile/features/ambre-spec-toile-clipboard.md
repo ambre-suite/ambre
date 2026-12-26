@@ -214,8 +214,8 @@ names is dropped (`TOILE-337`).
 | the browser paste event | sends `PasteElements` at the pointer's world position, or `PasteForeign` when the clipboard holds no board |
 | One note per line, in the context menu, the arrange section and the bar after a paste | sends `SplitNote` for the selected note (`TOILE-UI-531`) |
 | `Ctrl+Shift+V`, or its menu entry | `TOILE-260`, on the `Paste as plain text in Toile` Story (`ambre-roadmap.md` E6) |
-| `Ctrl+D` | sends `DuplicateElements` with a small diagonal nudge |
-| Copy, Cut, Paste and Duplicate, in the edit and context menus | the same four paths (`features/ambre-spec-toile-menus.md`) |
+| `Ctrl+D` | sends `DuplicateElements` with a small diagonal nudge (`TOILE-UI-545`) |
+| Copy, Cut, Paste and Duplicate, in the edit and context menus | the same four paths (`features/ambre-spec-toile-menus.md`) (`TOILE-UI-544`) |
 
 **Inside a text edit, the clipboard is text.** With the inline editor open, copy and cut take the
 selected letters and their looks, and a paste lands letters at the caret. An element payload means
