@@ -96,14 +96,14 @@ fn nums(xs: &[i64]) -> Vec<CellValue> {
 // AST generation
 // -----------------------------------------------------------------------------
 
-/// Numeric literals restricted to values whose `render` output the (exponent-free)
-/// number grammar can read back exactly: non-negative integers and two-decimal
-/// fractions. This keeps the round-trip property about parser/printer *structure*
-/// rather than float formatting.
+/// Numeric literals: non-negative integers, two-decimal fractions, and any
+/// other finite number that is not negative (`TRAME-397`). A negative one is
+/// a unary minus in the tree.
 fn num_leaf() -> impl Strategy<Value = f64> {
     prop_oneof![
         (0u32..100_000).prop_map(|n| n as f64),
         (0u32..100_000).prop_map(|n| n as f64 / 100.0),
+        (proptest::num::f64::POSITIVE | proptest::num::f64::NORMAL | proptest::num::f64::SUBNORMAL),
     ]
 }
 
