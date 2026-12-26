@@ -23,8 +23,8 @@ use crate::logic::command::ToileOutcome;
 use crate::message::LookEdit;
 use crate::message::{
     Align, AlignOp, AutoLayout, BoardEdit, BoardGround, BoolOp, Cap, Direction, End, EndCaps,
-    InitContent, LockState, NodeId, Padding, PathType, Reaction, ReactionKind, Sizing, Sources,
-    StrokePoint, TextDelta, ToileImportFormat, VoteWeight, ZTarget,
+    InitContent, LockState, NodeId, Padding, PathType, ReactionKind, Sizing, Sources, StrokePoint,
+    TextDelta, ToileImportFormat, VoteWeight, ZTarget,
 };
 use crate::ui::status::SelStats;
 use ambre_core::id::Frame;
@@ -122,11 +122,8 @@ fn caps() -> EndCaps {
     }
 }
 
-fn vote() -> Reaction {
-    Reaction {
-        kind: ReactionKind::Vote(VoteWeight::new(1)),
-        ts: TS,
-    }
+fn vote() -> ReactionKind {
+    ReactionKind::Vote(VoteWeight::new(1))
 }
 
 /// A board with one of each thing a command can name.
@@ -158,9 +155,9 @@ fn board() -> (ToileState, Ids) {
             base: String::new(),
             delta: insert("speak"),
         },
-        ToileCommand::React {
-            target: note.clone(),
-            reaction: Some(vote()),
+        ToileCommand::ToggleReaction {
+            targets: vec![note.clone()],
+            kind: vote(),
         },
         // Last, so that the case of the undo takes back something on screen.
         ToileCommand::CreateConnector {
@@ -638,13 +635,9 @@ writes! { ids;
             cross: crate::message::CrossAlign::Start,
         }),
     },
-    React => ToileCommand::React {
-        target: ids.left.clone(),
-        reaction: Some(vote()),
-    },
-    ReactAll => ToileCommand::ReactAll {
+    ToggleReaction => ToileCommand::ToggleReaction {
         targets: vec![ids.left.clone(), ids.right.clone()],
-        reaction: Some(vote()),
+        kind: vote(),
     },
     CreateComment => ToileCommand::CreateComment {
         anchor: CommentAnchor::Point(Point::new(0.0, 40.0)),
@@ -794,8 +787,7 @@ fn kind_of(cmd: &ToileCommand) -> Kind {
         C::SetSlideOrder { .. } => Write::SetSlideOrder,
         C::EditNotes { .. } => Write::EditNotes,
         C::SetAutoLayout { .. } => Write::SetAutoLayout,
-        C::React { .. } => Write::React,
-        C::ReactAll { .. } => Write::ReactAll,
+        C::ToggleReaction { .. } => Write::ToggleReaction,
         C::CreateComment { .. } => Write::CreateComment,
         C::ReplyComment { .. } => Write::ReplyComment,
         C::EditComment { .. } => Write::EditComment,

@@ -163,11 +163,12 @@ fn a_reaction_under_the_key_of_another_member_counts_for_no_one() {
         .expect("a created element");
     let mut mallory = board(users[1]);
     join(&mut alice, &mut mallory);
+    let vote = ReactionKind::Vote(crate::message::VoteWeight::new(1));
     let reaction = Reaction {
-        kind: ReactionKind::Vote(crate::message::VoteWeight::new(1)),
+        kind: vote.clone(),
         ts: Instant::<Authored>::new(0),
     };
-    let key = super::super::names::ReactionKey::of(&target, &users[0]);
+    let key = super::super::names::ReactionKey::of(&target, &users[0], &vote);
     let bytes = postcard::to_allocvec(&reaction).expect("a reaction");
     forge(&mut mallory, &mut alice, |doc| {
         doc.get_map(Root::Reactions.as_str())
@@ -175,5 +176,17 @@ fn a_reaction_under_the_key_of_another_member_counts_for_no_one() {
             .expect("an entry");
     });
     assert_eq!(alice.reaction_counts(&target).vote_count.get(), 0);
-    assert_eq!(alice.my_reaction(&target), None);
+
+    // The bytes under her key are the ones her own vote writes. The vote
+    // still counts, and Mallory reads it as hers.
+    let update = alice
+        .handle_command(ToileCommand::ToggleReaction {
+            targets: vec![target.clone()],
+            kind: vote,
+        })
+        .update
+        .expect("her vote is written");
+    assert_eq!(alice.reaction_counts(&target).vote_count.get(), 1);
+    mallory.apply_remote(&update);
+    assert_eq!(mallory.reaction_counts(&target).vote_count.get(), 1);
 }

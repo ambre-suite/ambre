@@ -152,10 +152,7 @@ impl ToileState {
                 self.edit_notes(&frame, &base, &delta)
             }
             ToileCommand::SetAutoLayout { frame, layout } => self.set_auto_layout(&frame, layout),
-            ToileCommand::React { target, reaction } => {
-                self.react(std::slice::from_ref(&target), reaction)
-            }
-            ToileCommand::ReactAll { targets, reaction } => self.react(&targets, reaction),
+            ToileCommand::ToggleReaction { targets, kind } => self.toggle_reaction(&targets, kind),
             ToileCommand::CreateComment { anchor, body, ts } => {
                 self.create_comment(&anchor, &body, ts)
             }

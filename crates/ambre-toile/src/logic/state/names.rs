@@ -9,6 +9,7 @@ use loro::{LoroDoc, LoroMap};
 
 use ambre_core::crdt::FieldKey;
 
+use crate::message::ReactionKind;
 use ambre_core::id::{Connector, Element, Id, Thread, User};
 
 use ambre_core::crdt::CrdtName as _;
@@ -176,15 +177,31 @@ pub(crate) fn entry_in<K: EntrySchema>(root: &LoroMap, id: &K::Id) -> Option<Fie
 }
 
 /// The key of one reaction: the target's id and the user's id, joined by `/`.
-/// Neither half can carry the separator (`TOILE-229`).
+/// Neither half can carry the separator (`TOILE-229`). The vote of the same
+/// user on the same target has its own key, which ends with [`VOTE_END`]
+/// (`TOILE-FEAT-100`).
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub(crate) struct ReactionKey(String);
 
 impl ReactionKey {
-    /// The key of the reaction `user` placed on `target`.
+    /// The key `user` writes `kind` under on `target`.
     #[must_use]
-    pub(crate) fn of(target: &Id<Element>, user: &Id<User>) -> Self {
-        Self(format!("{}{REACTION_SEPARATOR}{user}", target.as_str()))
+    pub(crate) fn of(target: &Id<Element>, user: &Id<User>, kind: &ReactionKind) -> Self {
+        let end = match kind {
+            ReactionKind::Emoji(_) => "",
+            ReactionKind::Vote(_) => VOTE_END,
+        };
+        Self(format!(
+            "{}{REACTION_SEPARATOR}{user}{end}",
+            target.as_str()
+        ))
+    }
+
+    /// Whether a stored key is one of `kind`. An emoji under the key of a
+    /// vote, or a vote under the key of an emoji, is an entry no build writes.
+    #[must_use]
+    pub(crate) fn holds(key: &str, kind: &ReactionKind) -> bool {
+        key.ends_with(VOTE_END) == matches!(kind, ReactionKind::Vote(_))
     }
 
     /// The key as the board stores it.
@@ -211,7 +228,8 @@ impl ReactionKey {
     #[must_use]
     pub(crate) fn user_of(key: &str) -> Option<Id<User>> {
         key.split_once(REACTION_SEPARATOR)
-            .and_then(|(_, user)| Id::<User>::parse_str(user).ok())
+            .map(|(_, user)| user.strip_suffix(VOTE_END).unwrap_or(user))
+            .and_then(|user| Id::<User>::parse_str(user).ok())
     }
 
     /// The target half of a stored key, as Loro hands the key back.
@@ -222,3 +240,5 @@ impl ReactionKey {
 
 /// The separator of a reaction key.
 const REACTION_SEPARATOR: char = '/';
+/// What the key of a vote ends with. An `Id<User>` never ends so.
+const VOTE_END: &str = "/vote";

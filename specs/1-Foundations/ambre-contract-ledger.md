@@ -21,14 +21,14 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**7495 rows: 7110 shipped, of which 18 loose. 385 unbuilt.**
+**7496 rows: 7112 shipped, of which 18 loose. 384 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2713 | 853 | 1244 | 1493 | 789 | 7092 |
+| `verified` | 2713 | 853 | 1246 | 1493 | 789 | 7094 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 18 |  |  |  |  | 18 |
-| `unimplemented` | 135 | 47 | 31 | 21 | 151 | 385 |
+| `unimplemented` | 135 | 47 | 30 | 21 | 151 | 384 |
 
 ## THE SHIPPED SIDE, PER DOCUMENT
 
@@ -138,7 +138,7 @@
 | `ambre-spec-toile-pptx-import.md` | 42 | 42 | 42 |  |  |
 | `ambre-spec-toile-presence.md` | 31 | 31 | 31 |  |  |
 | `ambre-spec-toile-presentation.md` | 99 | 96 | 96 |  | 3 |
-| `ambre-spec-toile-reactions.md` | 36 | 29 | 29 |  | 7 |
+| `ambre-spec-toile-reactions.md` | 37 | 31 | 31 |  | 6 |
 | `ambre-spec-toile-selection.md` | 43 | 41 | 41 |  | 2 |
 | `ambre-spec-toile-status-bar.md` | 14 | 14 | 14 |  |  |
 | `ambre-spec-toile-styles.md` | 37 | 36 | 36 |  | 1 |
@@ -350,7 +350,7 @@
 | `ambre-spec-toile-pptx-import.md` | TOILE-IO-146..172,174..180,193..195,203..204,220..221,224 |
 | `ambre-spec-toile-presence.md` | TOILE-016,177..185,241,287,320; TOILE-UI-014,073..078,216..222,367,376..377,403 |
 | `ambre-spec-toile-presentation.md` | TOILE-FEAT-001..004,008,026..028,075..095,098,108..111,113..114,117..125,127; TOILE-UI-083..089,315..319,342..343,368,436..438,468..499,551..553 |
-| `ambre-spec-toile-reactions.md` | TOILE-FEAT-007,010,019..025,055..067,100..101,106,116; TOILE-UI-079..081,299..305 |
+| `ambre-spec-toile-reactions.md` | TOILE-FEAT-007,010,019..025,055..067,100..101,106,116,133; TOILE-UI-079..081,299..305 |
 | `ambre-spec-toile-schema.md` | TOILE-003,018,027,029..030,227..231,269,326..329,368..369,372..373 |
 | `ambre-spec-toile-selection.md` | TOILE-UI-005..007,031..035,223..242,349,385..386,391..392,396,442,521..527,541 |
 | `ambre-spec-toile-status-bar.md` | TOILE-020,116..118; TOILE-UI-053..056,106..110,435 |

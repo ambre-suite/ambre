@@ -182,12 +182,12 @@ fn writing_commands_are_mutating() {
         }),
         AppCommand::Toile(ToileCommand::Undo),
         // Reacting writes a per-user CRDT entry (`toile-reactions`): not presence.
-        AppCommand::Toile(ToileCommand::React {
-            target: Id::<Element>::mint_from(
+        AppCommand::Toile(ToileCommand::ToggleReaction {
+            targets: vec![Id::<Element>::mint_from(
                 ambre_core::PeerId::new(1),
                 ambre_toile::message::IdCounter::new(1),
-            ),
-            reaction: None,
+            )],
+            kind: ambre_toile::message::ReactionKind::Emoji(ambre_bus::Emoji::from("up")),
         }),
     ];
     for cmd in cases {

@@ -457,12 +457,13 @@ postcard/elements/*/points: 010000c03f000020400000003f
 postcard/elements/*/shadow: 018998ac50000038410000484100005841
 postcard/elements/*/style: 020181888c100185909c300000c03f0000803e000060400101660000f040bc05010101018998ac50000038410000484100005841018da0bc7001030102
 postcard/reactions/*#emoji: 00016502
-postcard/reactions/*#vote: 010406
+postcard/reactions/*/vote#vote: 010406
 presentation_config/autoplay: bool
 presentation_config/loop: bool
 presentation_config/transition_ms: f64
 presentation_config: map
 presentation_order/*: string
 presentation_order: list
+reactions/*/vote: binary
 reactions/*: binary
 reactions: map

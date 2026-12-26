@@ -1331,10 +1331,6 @@ msgstr "Effacer le filtre"
 msgid "Clear formatting"
 msgstr "Effacer la mise en forme"
 
-#: crates/ambre-toile/src/ui/commands.rs
-msgid "Clear my reaction"
-msgstr "Retirer ma réaction"
-
 #: crates/ambre-app/src/home/screen.rs
 msgid "Clear the search"
 msgstr "Effacer la recherche"

@@ -104,6 +104,15 @@ pub(super) const KEY_SOURCES: [&str; 10] = [
 /// The segment a minted id, a user id or a content hash collapses to.
 pub(super) const ANY: &str = "*";
 
+/// The path segment of a key of a dictionary: [`ANY`], and the word the key
+/// of a vote ends with (`TOILE-FEAT-100`).
+pub(super) fn id_segment(key: &str) -> String {
+    match key.strip_suffix("/vote") {
+        Some(_) => format!("{ANY}/vote"),
+        None => ANY.to_owned(),
+    }
+}
+
 /// The declared `&str` constants that name something other than a schema key,
 /// and so carry no line of their own. `CommitOrigin::Comment` is a Loro commit origin,
 /// read back from a subscription rather than written into a register.
@@ -192,7 +201,11 @@ fn walk(prefix: &str, container: &Container, schema_words: bool, shape: &mut Sha
     match container {
         Container::Map(map) => map.for_each(|key, child| {
             shape.keys.insert(key.to_owned());
-            let segment = if schema_words { key } else { ANY };
+            let segment = if schema_words {
+                key.to_owned()
+            } else {
+                id_segment(key)
+            };
             shape.visit(&format!("{prefix}/{segment}"), child);
         }),
         Container::List(list) => list.for_each(|child| shape.visit(&item, child)),
@@ -367,7 +380,7 @@ fn postcard_layouts() -> Vec<(String, String)> {
             })),
         ),
         (
-            format!("reactions/{ANY}#vote"),
+            format!("reactions/{ANY}/vote#vote"),
             hex(&encode(&Reaction {
                 kind: ReactionKind::Vote(crate::message::VoteWeight::new(2)),
                 ts: Instant::<Authored>::new(3),
@@ -722,12 +735,13 @@ pub(super) fn board_of_every_key() -> ToileState {
         base: String::new(),
         text: "edge".to_owned(),
     });
-    st.handle_command(ToileCommand::React {
-        target: rect.clone(),
-        reaction: Some(Reaction {
-            kind: ReactionKind::Emoji(ambre_bus::Emoji::from("+1")),
-            ts: Instant::<Authored>::new(1),
-        }),
+    st.handle_command(ToileCommand::ToggleReaction {
+        targets: vec![rect.clone()],
+        kind: ReactionKind::Emoji(ambre_bus::Emoji::from("+1")),
+    });
+    st.handle_command(ToileCommand::ToggleReaction {
+        targets: vec![rect.clone()],
+        kind: ReactionKind::Vote(crate::message::VoteWeight::new(1)),
     });
     let opened = st.handle_command(ToileCommand::CreateComment {
         anchor: CommentAnchor::Element(rect),

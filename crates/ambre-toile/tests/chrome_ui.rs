@@ -1671,7 +1671,6 @@ async fn the_palette_reports_zoom_in() {
 async fn each_palette_entry_of_the_pairs_reports_its_command() {
     for (label, id) in [
         ("React: heart", menu::REACT_HEART),
-        ("Clear my reaction", menu::REACT_CLEAR),
         ("Link...", ambre_toile::ui::menu_bar::LINK_SET),
         ("Remove link", ambre_toile::ui::menu_bar::LINK_CLEAR),
     ] {

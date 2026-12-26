@@ -232,12 +232,7 @@ fn react_emoji_resolves_to_one_command_for_the_selection() {
     let cmds =
         resolve_menu_command(REACT_THUMBSUP, &[eid("a"), eid("b")], None, &els(&dv), &dv).unwrap();
     match cmds.as_slice() {
-        [
-            ToileCommand::ReactAll {
-                targets,
-                reaction: Some(Reaction { kind, .. }),
-            },
-        ] => {
+        [ToileCommand::ToggleReaction { targets, kind }] => {
             let names: Vec<&str> = targets.iter().map(|t| t.as_str()).collect();
             assert_eq!(names, ["a", "b"]);
             assert_eq!(
@@ -245,24 +240,18 @@ fn react_emoji_resolves_to_one_command_for_the_selection() {
                 ReactionKind::Emoji(ambre_bus::Emoji::from("\u{1F44D}"))
             );
         }
-        other => panic!("expected one ReactAll Some, got {other:?}"),
+        other => panic!("expected one toggle, got {other:?}"),
     }
 }
 
+/// `TOILE-UI-146`: an emoji entry over no element emits no command.
 #[test]
-fn react_clear_resolves_to_none_reaction() {
-    let dv = viewport(vec![elem(
-        "a",
-        ElementKind::Sticky,
-        r(0.0, 0.0, 10.0, 10.0),
-        crate::message::LockState::Unlocked,
-    )]);
-    let cmds = resolve_menu_command(REACT_CLEAR, &[eid("a")], None, &els(&dv), &dv).unwrap();
-    assert_eq!(cmds.len(), 1);
-    assert!(matches!(
-        &cmds[0],
-        ToileCommand::ReactAll { reaction: None, .. }
-    ));
+fn an_emoji_over_nothing_emits_no_command() {
+    let dv = viewport(vec![]);
+    for (id, _) in REACTION_EMOJI {
+        let commands = resolve_menu_command(*id, &[], None, &[], &dv).expect("a known entry");
+        assert!(commands.is_empty(), "{id:?}: {commands:?}");
+    }
 }
 
 #[test]

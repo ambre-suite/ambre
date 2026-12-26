@@ -39,8 +39,8 @@ use loro::LoroValue;
 use crate::message::Body;
 
 use super::schema_shape::{
-    ANY, KEY_SOURCES, board_of_every_key, declared_keys, keys_are_schema_words, marks_of,
-    schema_names, section_of,
+    ANY, KEY_SOURCES, board_of_every_key, declared_keys, id_segment, keys_are_schema_words,
+    marks_of, schema_names, section_of,
 };
 use super::{
     BoardKey, ConfigKey, ConnectorKey, ElementKey, MediaKey, MessageKey, Root, ThreadKey,
@@ -196,11 +196,12 @@ fn frozen_path(stored: &Stored) -> String {
     let mut schema_words = keys_are_schema_words(&stored.root);
     for segment in &stored.segments {
         let word = match segment {
-            Segment::Key(key) if schema_words => key.as_str(),
-            _ => ANY,
+            Segment::Key(key) if schema_words => key.clone(),
+            Segment::Key(key) => id_segment(key),
+            _ => ANY.to_owned(),
         };
         path.push('/');
-        path.push_str(word);
+        path.push_str(&word);
         schema_words = true;
     }
     path

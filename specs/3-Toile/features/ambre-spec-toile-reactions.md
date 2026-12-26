@@ -5,7 +5,8 @@
 > A user drops an emoji on a note and everyone sees it, with a count. A workshop reads the board at a
 > glance: what the group liked, what it agreed on.
 
-One user has one reaction per element. Reacting again replaces it, so a count is a count of people.
+One user has one emoji and one vote per element. Another emoji replaces the first, so a count is a
+count of people. The same press again takes it back.
 
 ---
 
@@ -31,7 +32,7 @@ is `features/ambre-spec-toile-menus.md` and is not restated here.
 | `TOILE-UI-080` | `OBS` | A badge MUST keep one screen size through the whole zoom range. | this spec section 4; `research/ambre-toile-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | `ambre_toile::ui::reactions::tests::a_badge_keeps_one_screen_size_through_the_zoom` -- the same pills at 1x and 4x | none | verified |
 | `TOILE-UI-299` | `OBS` | A badge row MUST stay legible over whatever it sits on, in edit mode and in presentation alike. | this spec section 4; `research/ambre-toile-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | `ambre_toile::ui::view::driver::view_tests::the_overlays_stack_peers_then_badges_then_pins` -- the row paints in the overlay, above the board and the peers; `ambre_toile::ui::view::driver::view_tests::a_presentation_keeps_the_badges` | none | verified |
 | `TOILE-FEAT-022` | `OBS` | A user MUST be able to cast a vote. | this spec section 3 | not built | unbuilt -- lands with the `The facilitation layer` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `TOILE-FEAT-100` | `OBS` | A vote MUST replace the voter's emoji on that target. | this spec section 3 | not built | unbuilt -- lands with the `The facilitation layer` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `TOILE-FEAT-100` | `CONC` | A vote MUST leave the voter's emoji on that target, cast at the same moment on two devices or not. | this spec section 3; section 5, ruled by the owner on 2026-12-26 | `ambre_toile::logic::convergence_tests::a_vote_and_an_emoji_cast_at_once_both_stand` -- one device votes while the other reacts, and a second member votes too: one emoji and two votes stand on the three boards | none | verified |
 | `TOILE-FEAT-024` | `CONC` | A shared timer MUST show every participant the same remaining time. | this spec section 3 | not built | unbuilt -- lands with the `The facilitation layer` Story (`ambre-roadmap.md` V1) | unimplemented |
 | `TOILE-FEAT-106` | `CONC` | A participant joining a running timer MUST see it running. | this spec section 3 | not built | unbuilt -- lands with the `The facilitation layer` Story (`ambre-roadmap.md` V1) | unimplemented |
 | `TOILE-FEAT-025` | `INV` | A vote session MUST cap each user's votes. | this spec section 3; `features/ambre-spec-toile-elements.md section 3` | not built | unbuilt -- lands with the `The facilitation layer` Story (`ambre-roadmap.md` V1) | unimplemented |
@@ -42,11 +43,12 @@ is `features/ambre-spec-toile-menus.md` and is not restated here.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TOILE-FEAT-060` | `PRE` | The caller MUST name a target the board still holds. | this spec section 3 | `ambre_toile::logic::convergence_tests::a_reaction_on_a_missing_target_answers_an_error` -- reacting on a ghost target reads a `NoSuchElement` error back and writes nothing | none | verified |
-| `TOILE-FEAT-061` | `POST` | Reacting again MUST replace the user's own reaction, so a count stays a count of people. | this spec section 3 | `ambre_toile::logic::convergence_tests::react_add_change_remove_updates_counts` -- it places an emoji, replaces it with a vote and reads the emoji gone and one vote standing, then removes it and reads nothing left | none | verified |
+| `TOILE-FEAT-061` | `POST` | Another emoji MUST replace the user's own emoji, so a count stays a count of people. | this spec section 3 | `ambre_toile::logic::convergence_tests::react_add_change_remove_updates_counts` -- a heart takes the place of a thumb and counts one | none | verified |
 | `TOILE-FEAT-062` | `POST` | A reaction that changes something MUST reach the other users. | this spec section 3 | `ambre_toile::logic::convergence_tests::react_broadcasts_delta_and_leaves_no_undo_item` -- it reads an outcome carrying an update | none | verified |
 | `TOILE-FEAT-067` | `POST` | A reaction that changes something MUST repaint the badges of that target, on this screen too. | this spec section 4 | `ambre_toile::logic::convergence_tests::react_broadcasts_delta_and_leaves_no_undo_item` -- it reads an outcome announcing that target, and the view queues a fresh board for an announced target | none | verified |
-| `TOILE-FEAT-020` | `POST` | Clearing a reaction the user does not have MUST do nothing at all: no delta, and nothing to undo. | this spec section 3 | `ambre_toile::logic::convergence_tests::react_broadcasts_delta_and_leaves_no_undo_item` -- it clears twice and reads nothing broadcast by the second clear | none | verified |
-| `TOILE-FEAT-063` | `POST` | Placing again the reaction the user already has MUST do nothing at all, on the same terms. | this spec section 3 | `ambre_toile::logic::convergence_tests::placing_the_same_reaction_again_does_nothing` -- no delta, no event, and no undo item | none | verified |
+| `TOILE-FEAT-020` | `POST` | A press over no element MUST do nothing at all: no delta, and nothing to undo. | this spec section 3 | `ambre_toile::logic::convergence_tests::a_reaction_on_no_element_does_nothing` | none | verified |
+| `TOILE-FEAT-063` | `POST` | An element that holds the emoji already MUST take no write, while another element of the selection lacks it. | this spec section 3 | `ambre_toile::logic::convergence_tests::a_press_over_several_elements_places_first_and_takes_back_next` -- the outcome names the second element alone | none | verified |
+| `TOILE-FEAT-133` | `POST` | An emoji or a vote the user has on every selected element, pressed again, MUST come off all of them. | this spec section 3; section 5, ruled by the owner on 2026-12-26 | `ambre_toile::logic::convergence_tests::a_press_over_several_elements_places_first_and_takes_back_next`; `ambre_toile::ui::view::driver::view_tests::opposites::an_act_on_a_selection_comes_off_after_the_board_is_opened_again` -- the user runs the heart entry twice, the second time in a later session | none | verified |
 | `TOILE-FEAT-021` | `FAIL` | A reaction MUST NOT be written before the user's canonical identity is known. | this spec section 3 | `ambre_toile::logic::convergence_tests::react_before_session_ready_is_a_noop` -- it reacts on a state with no identity and reads nothing broadcast and no count | none | verified |
 | `TOILE-FEAT-064` | `FAIL` | A reaction the client cannot write MUST tell the user, rather than leave the gesture looking applied. | this spec section 3; section 6 | `ambre_toile::logic::state::reactions::tests::a_reaction_that_will_not_encode_answers_a_write_failure` -- it encodes a value that refuses to be written and requires a typed write failure back, so the warning-and-empty-outcome the code used to answer fails it; `ambre_toile::logic::state::reactions::tests::a_reaction_encodes` -- the other side: the reaction the board stores encodes, so only the failing arm answers an error | none | verified |
 | `TOILE-FEAT-065` | `FRAME` | Reacting MUST NOT touch anybody else's reaction on that target. | this spec section 3; section 5 | structural -- the write is one insert or one delete under the key built from this user's identity, so no other user's key is reachable | none | verified |
@@ -56,15 +58,15 @@ is `features/ambre-spec-toile-menus.md` and is not restated here.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TOILE-FEAT-023` | `POST` | An undo MUST NOT retract a reaction: a reaction MUST leave no undo item, as a comment leaves none. | this spec section 3, why a reaction leaves no undo item; `TOILE-014` | `ambre_toile::logic::convergence_tests::react_broadcasts_delta_and_leaves_no_undo_item` -- the undo after a reaction takes back the sticky before it, and the redo brings the sticky back with its reaction; `ambre_toile::ui::view::view_tests::each_command_keeps_the_rules_of_its_home` -- an undo after each reaction entry of the menu leaves the reactions as they stand | none | verified |
-| `TOILE-FEAT-066` | `FRAME` | Clearing a reaction MUST NOT touch any other entry on that target. | this spec section 3 | structural -- a clear is one delete under the key built from this user's identity, so no other key is reachable | none | verified |
+| `TOILE-FEAT-066` | `FRAME` | Taking back a vote or an emoji MUST NOT touch any other entry on that target. | this spec section 3 | `ambre_toile::logic::convergence_tests::react_add_change_remove_updates_counts` -- the vote comes off and the heart of the same user stays; `ambre_toile::logic::convergence_tests::a_vote_and_an_emoji_cast_at_once_both_stand` -- one member takes back their vote, and the vote of the other stays | none | verified |
 
 ### 1.4 Pick an emoji from the menu
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TOILE-UI-081` | `POST` | One reaction gesture MUST apply to every element of the selection. | this spec section 4 | `ambre_toile::ui::menu::tests::react_emoji_resolves_to_one_command_for_the_selection` -- it resolves one entry against two selected elements and reads one command for both, carrying the picker's glyph | none | verified |
-| `TOILE-UI-300` | `POST` | The clear entry MUST remove this user's own reaction from every selected element, and only their own. | this spec section 4 | `ambre_toile::ui::menu::tests::react_clear_resolves_to_none_reaction` -- it holds the resolution, over one element only, and the per-user half is held by `TOILE-FEAT-065` | none | verified |
-| `TOILE-UI-301` | `FRAME` | The picker MUST NOT place an emoji it does not show: four entries, and a clear. | this spec section 4; section 5 | structural -- the arm matches the four fixed command ids and looks their glyph up in the same table the menu renders from | none | verified |
+| `TOILE-UI-300` | `POST` | The entry of an emoji the user has on the selection MUST take back this user's own emoji, and only their own. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::opposites::an_act_on_a_selection_comes_off_after_the_board_is_opened_again` -- the per-user half is held by `TOILE-FEAT-065` | none | verified |
+| `TOILE-UI-301` | `FRAME` | The picker MUST NOT place an emoji it does not show: it has four entries. | this spec section 4; section 5 | structural -- the arm matches the four fixed command ids and looks their glyph up in the same table the menu renders from | none | verified |
 
 ### 1.5 Paint the badge row
 
@@ -81,7 +83,7 @@ is `features/ambre-spec-toile-menus.md` and is not restated here.
   pass per element. It costs what the board has reacted to and not what it holds.
 * **Boundary.** none of its own: a reaction is written to the document, and `ZK-001` seals every
   payload before it leaves the client. The emoji is document data like any other.
-* **Verification.** 29 `verified`, 7 `unimplemented`. What holds is the convergence: two devices,
+* **Verification.** 31 `verified`, 6 `unimplemented`. What holds is the convergence: two devices,
   two users, a deleted target and a target out of view. Both refusals answer an error a test reads.
   The painting holds too: the chip count, its size through the zoom, the emoji order, the vote chip
   and the row's place above the peers. What stays open is the vote surface and the facilitation
@@ -98,16 +100,18 @@ is `features/ambre-spec-toile-menus.md` and is not restated here.
 | replaces her heart with a check | watches | Alice's one entry, now a check | the heart gone and the check counting one (`TOILE-FEAT-061`) | `logic::convergence_tests::react_add_change_remove_updates_counts` |
 | reacts on a note | deletes that note | the note gone, the entry kept | no badge, and no arrow to nowhere (`TOILE-FEAT-010`) | `logic::convergence_tests::derive_viewport_carries_counts_and_skips_deleted_target` |
 | scrolls the note off screen | -- | the entry kept | the same nothing: the board's counts are culled with the board (`TOILE-FEAT-057`) | `ambre_toile::logic::convergence_tests::a_reacted_target_out_of_view_is_left_out_of_the_frame` |
-| clears her reaction twice | watches | one delete, then nothing | no second change reaching Bob (`TOILE-FEAT-020`) | `logic::convergence_tests::react_broadcasts_delta_and_leaves_no_undo_item` |
-| places the heart she already has | watches | one entry, unchanged | nothing at all (`TOILE-FEAT-063`) | `ambre_toile::logic::convergence_tests::placing_the_same_reaction_again_does_nothing` |
+| presses her heart again | watches | no entry of Alice | the heart gone (`TOILE-FEAT-133`) | `logic::convergence_tests::react_broadcasts_delta_and_leaves_no_undo_item` |
+| votes from her laptop, and reacts from her tablet at the same moment | votes too | three entries: her emoji, her vote, Bob's vote | one emoji and a total of two (`TOILE-FEAT-100`) | `logic::convergence_tests::a_vote_and_an_emoji_cast_at_once_both_stand` |
 
 ---
 
 ## 3. MODEL
 
-**Containers.** The `reactions` map, one entry per target and user under the composite key
-`"{target_id}/{user_id}"` (`ambre-spec-toile-schema.md section 3`). The deferred `timer` and
-`vote_session` maps are declared there too, and nothing writes them.
+**Containers.** The `reactions` map holds the emoji of a user on a target under the composite key
+`"{target_id}/{user_id}"`. Their vote has a key of its own, `"{target_id}/{user_id}/vote"`
+(`ambre-spec-toile-schema.md section 3`). An entry whose kind is not the one its key is for counts
+for nobody. The deferred `timer` and `vote_session` maps are declared there too, and nothing writes
+them.
 
 **Whose reaction an entry is.** Any member can write any key of the map. So an entry counts only
 when its last write resolves to the user its key names (`TOILE-FEAT-116`,
@@ -120,7 +124,7 @@ someone else counts for no one.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Reaction {
     pub kind: ReactionKind, // an emoji or a vote
-    pub ts:   Instant<Authored>,    // display only
+    pub ts:   Instant<Authored>,    // no reader uses it
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -131,14 +135,13 @@ pub struct ReactionCounts {
 }
 ```
 
-**Command** (`ambre-bus`): `React { target, reaction }`, where an absent reaction removes this user's
-own entry. `ReactAll { targets, reaction }` takes the same steps for each target. It refuses the
-whole command when one target is gone, and commits once.
+**Command** (`ambre-bus`): `ToggleReaction { targets, kind }`, one press on an emoji or on the vote.
+It refuses the whole command when one target is gone, and commits once.
 
 **Why a reaction leaves no undo item.** A teammate reads a reaction at once, as a comment. An undo
 that withdraws it is a deletion nobody asked for. So the commit carries the origin the history
 excludes, the origin of a comment (`TOILE-FEAT-023`, `TOILE-FEAT-017`). A user withdraws a
-reaction by clearing it. The owner ruled it on 2026-12-10.
+reaction by the same press again. The owner ruled it on 2026-12-10.
 
 **Event** (`ambre-bus`): `ReactionsUpdated(target)`.
 
@@ -147,11 +150,14 @@ reaction by clearing it. The owner ruled it on 2026-12-10.
 1. stop when no canonical identity is known: there is no key to write under (`TOILE-FEAT-021`);
 2. refuse a target the board no longer holds, so nothing is written for a deleted element
    (`TOILE-FEAT-060`);
-3. stop when the write would change nothing, so an unchanged reaction writes no delta. That is
-   a clear with no entry to clear (`TOILE-FEAT-020`), or a byte-identical re-write
-   (`TOILE-FEAT-063`);
-4. write or delete the one key, commit once, and emit the event (`TOILE-FEAT-062`,
-   `TOILE-FEAT-067`).
+3. when a target lacks this emoji or this vote of the user, write it there and leave the targets
+   that hold it (`TOILE-FEAT-063`). When every target holds it, delete it from all
+   (`TOILE-FEAT-133`);
+4. commit once, and emit the event of each target written (`TOILE-FEAT-062`, `TOILE-FEAT-067`).
+
+**A key another member wrote first.** Loro keeps the writer of a value that does not change. A
+member who wrote the very bytes of Alice's vote under her key would make it count for nobody. So
+the write then stores another `ts`, and the entry is hers on every board (`TOILE-FEAT-116`).
 
 An encode failure between 3 and 4 answers a typed write failure, which the caller can tell from a
 reaction that landed (`TOILE-FEAT-064`). Step 1 stays silent, and for its own reason: no picker
@@ -180,8 +186,8 @@ caller outside its test (section 6).
 
 | Trigger | Behaviour |
 |---|---|
-| one of the four emoji entries of the context menu | places that emoji on every selected element (`TOILE-UI-081`) |
-| the clear entry of the context menu | removes this user's own reaction from every selected element (`TOILE-UI-300`) |
+| one of the four emoji entries | places that emoji on every selected element (`TOILE-UI-081`) |
+| the same entry again | takes this user's own emoji back from every selected element (`TOILE-UI-300`) |
 | any change to a count | repaints the badge row of that element (`TOILE-FEAT-067`) |
 
 **The badges.** One chip per emoji, the glyph then its count, laid left to right under the element's
@@ -193,7 +199,7 @@ row paints above the board and above the presence overlay
 chip keeps the row compact, and the voter count shows the turnout that a total of zero hides
 (`TOILE-FEAT-059`, `TOILE-UI-304`). The owner kept the chip on 2026-12-10.
 
-**The picker is four emoji and a clear.** They are fixed command ids in the registry, so they render,
+**The picker is four emoji.** They are fixed command ids in the registry, so they render,
 resolve and are tested like every other menu entry
 (`features/ambre-spec-toile-menus.md section 3`). A browser over the whole emoji set is not built.
 
@@ -206,8 +212,10 @@ resolve and are tested like every other menu entry
 | One flat map keyed by target and user together | a sub-map per target, created by the first reactor | two users reacting at once on a fresh element create two rival containers and the merge keeps one. The root map always exists, so the flat shape writes two keys and both survive; ids never contain the separator, so the target is recovered by splitting |
 | Keyed by `Id<User>`, never `PeerID` | keying by the writing peer | a per-session key would let one user count twice and would strand the entry on the next session. A reaction is a decision by a person, and it must survive a reload, a key rotation and a second device |
 | The count is derived, never stored | a counter per emoji, incremented on write | a stored count is a second truth that drifts the first time a write is lost or replayed. Deriving it costs one pass and can be wrong in one place only |
+| A vote has its own key | one entry for the emoji and the vote of a user | a member who voted, then sent a thumb, would lose the vote without a word, and the total of the group would be wrong. The owner ruled it on 2026-12-26 |
+| The same press again takes a reaction back | an entry that clears it | Murmure works so, and the clear entry was one more to find. The owner ruled it on 2026-12-26 |
 | A deleted target keeps its entries | deleting the entries with their target | the delete may be undone, and destroying data on a read is how a concurrent edit loses work. The entries are skipped at derivation and reclaimed by compaction |
-| A reaction leaves no undo item, as a comment | a reaction as an undo item | a teammate has read it, so an undo would withdraw what others already saw. A clear withdraws it on purpose (`features/ambre-spec-toile-comments.md section 3`) |
+| A reaction leaves no undo item, as a comment | a reaction as an undo item | a teammate has read it, so an undo would withdraw what others already saw. The same press again withdraws it on purpose (`features/ambre-spec-toile-comments.md section 3`) |
 | The picker is four fixed emoji | a full emoji browser | a workshop needs agreement, approval and applause, not a search field. Four ids are four registry commands, tested like the rest of the menu |
 
 ---
@@ -223,13 +231,10 @@ resolve and are tested like every other menu entry
   Story that would build them is the last one of its epic. A vote cap can only be advisory, like
   a lock: a modified client can
   overspend, and the relay cannot arbitrate (`features/ambre-spec-toile-engine.md section 3`).
-* **A reaction carries a timestamp nothing writes** (`ts`). The picker sends zero, because the UI
-  thread has no time source wired to it, and no reader uses the field. Eight bytes per entry carrying
-  nothing.
-* **Two public read paths, and neither has a caller.** The single-target count and the accessor
-  that answers "what did I put here" are both `pub`, both tested, and named nowhere else in the
-  workspace. The badge pass reads the derived map instead, so the guard on element existence that
-  only the single-target path carries protects nothing that renders (`TOILE-FEAT-056`).
+* **A reaction carries a timestamp nothing reads** (`ts`). The picker sends no time, because no reader
+  asks for one.
+* **The single-target count has no caller.** It is `pub`, tested, and named nowhere else in the
+  workspace. The badge pass reads the derived map instead (`TOILE-FEAT-056`).
 * **An entry that will not decode is skipped at derivation.** Nothing says so on screen: the badge
   simply counts one person fewer than reacted. The write side now answers a typed failure
   (`TOILE-FEAT-064`); the read side still drops in silence.

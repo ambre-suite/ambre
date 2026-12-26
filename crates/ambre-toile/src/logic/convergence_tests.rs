@@ -19,7 +19,7 @@ use crate::logic::align::AlignOp;
 use crate::logic::autolayout::{Align, AutoLayout, CrossAlign, Direction, Sizing};
 use crate::logic::command::{
     BoolOp, Broadcast, CommentAnchor, DisplayGeom, DisplayNode, End, InitContent, PresencePayload,
-    PresentFocus, PresentMode, Reaction, ReactionKind, Slide, Sources, StatsRequestKind, TextDelta,
+    PresentFocus, PresentMode, ReactionKind, Slide, Sources, StatsRequestKind, TextDelta,
     ThreadMessage, ToileCommand, ToileError, ToileEvent, ZTarget,
 };
 use crate::logic::document::values::{
@@ -5296,17 +5296,19 @@ fn introduce(a: &mut ToileState, b: &mut ToileState) {
     );
 }
 
-fn emoji(s: &str) -> Reaction {
-    Reaction {
-        kind: ReactionKind::Emoji(ambre_bus::Emoji::from(s)),
-        ts: Instant::<Authored>::new(0),
-    }
+fn emoji(s: &str) -> ReactionKind {
+    ReactionKind::Emoji(ambre_bus::Emoji::from(s))
 }
 
-fn vote(w: i32) -> Reaction {
-    Reaction {
-        kind: ReactionKind::Vote(crate::message::VoteWeight::new(w)),
-        ts: Instant::<Authored>::new(0),
+fn vote(w: i32) -> ReactionKind {
+    ReactionKind::Vote(crate::message::VoteWeight::new(w))
+}
+
+/// One press of the local user on `kind`, over one element.
+fn react(target: Id<Element>, kind: ReactionKind) -> ToileCommand {
+    ToileCommand::ToggleReaction {
+        targets: vec![target],
+        kind,
     }
 }
 
@@ -5324,10 +5326,7 @@ fn react_add_change_remove_updates_counts() {
     let (mut st, t) = state_with_user(Id::<User>::mint());
 
     // Add an emoji reaction.
-    st.handle_command(ToileCommand::React {
-        target: t.clone(),
-        reaction: Some(emoji("thumbsup")),
-    });
+    st.handle_command(react(t.clone(), emoji("thumbsup")));
     let counts = st.reaction_counts(&t);
     assert_eq!(
         counts.emoji,
@@ -5338,36 +5337,99 @@ fn react_add_change_remove_updates_counts() {
     );
     assert_eq!(counts.vote_count.get(), 0);
 
-    // Change the same user's reaction: one entry per user, so it replaces (LWW on
-    // the own key), never accumulates.
-    st.handle_command(ToileCommand::React {
-        target: t.clone(),
-        reaction: Some(vote(1)),
-    });
-    let counts = st.reaction_counts(&t);
-    assert!(
-        counts.emoji.is_empty(),
-        "the emoji entry was replaced, not kept"
-    );
-    assert_eq!((counts.vote_total.get(), counts.vote_count.get()), (1, 1));
-    assert_eq!(st.my_reaction(&t), Some(vote(1)));
+    // Another emoji replaces the first on the user's own key, and never
+    // accumulates.
+    st.handle_command(react(t.clone(), emoji("heart")));
+    let one = ambre_core::Count::<crate::message::Reactions>::new(1);
+    let hearted = vec![(ambre_bus::Emoji::from("heart"), one)];
+    assert_eq!(st.reaction_counts(&t).emoji, hearted);
 
-    // Remove the user's own entry.
-    st.handle_command(ToileCommand::React {
-        target: t.clone(),
-        reaction: None,
-    });
+    // A vote stands beside the emoji, and each comes off alone.
+    st.handle_command(react(t.clone(), vote(1)));
+    let counts = st.reaction_counts(&t);
+    assert_eq!(counts.emoji, hearted, "the vote left the emoji");
+    assert_eq!((counts.vote_total.get(), counts.vote_count.get()), (1, 1));
+    st.handle_command(react(t.clone(), vote(1)));
+    let counts = st.reaction_counts(&t);
+    assert_eq!(counts.emoji, hearted, "the vote alone came off");
+    assert_eq!(counts.vote_count.get(), 0);
+    st.handle_command(react(t.clone(), emoji("heart")));
     assert_eq!(st.reaction_counts(&t), Default::default());
-    assert_eq!(st.my_reaction(&t), None);
+}
+
+/// `TOILE-FEAT-133`: over several elements, one press places the emoji on
+/// each that lacks it. Once all hold it, a press takes it back from all.
+#[test]
+fn a_press_over_several_elements_places_first_and_takes_back_next() {
+    let (mut st, one) = state_with_user(Id::<User>::mint());
+    let two = create_sticky(&mut st, Point::new(300.0, 0.0), "other");
+    st.handle_command(react(one.clone(), emoji("heart")));
+    let both = ToileCommand::ToggleReaction {
+        targets: vec![one.clone(), two.clone()],
+        kind: emoji("heart"),
+    };
+    let held = |st: &ToileState| [&one, &two].map(|t| st.reaction_counts(t).emoji.len());
+
+    let out = st.handle_command(both.clone());
+    assert_eq!(held(&st), [1, 1]);
+    assert!(
+        matches!(out.display.as_slice(), [ToileEvent::ReactionsUpdated(t), ..] if *t == two),
+        "the first held it already: {:?}",
+        out.display
+    );
+    st.handle_command(both);
+    assert_eq!(held(&st), [0, 0]);
+}
+
+/// `TOILE-FEAT-100`: one member votes on one device and reacts on another at
+/// the same moment. Both stand on both devices, and so do the vote and the
+/// emoji of a second member. Each takes back their own vote alone.
+#[test]
+fn a_vote_and_an_emoji_cast_at_once_both_stand() {
+    let (me, other) = (Id::<User>::mint(), Id::<User>::mint());
+    let (mut a, t) = state_with_user(me);
+    let mut peers = [me, other].map(|user| {
+        let mut peer = ToileState::new();
+        peer.set_user_id(user);
+        peer.apply_remote_snapshot(&a.export_snapshot());
+        introduce(&mut peer, &mut a);
+        peer
+    });
+    let [b, c] = &mut peers;
+    introduce(b, c);
+    let mut boards = [&mut a, b, c];
+    let share = |boards: &mut [&mut ToileState; 3], presses: [Option<ReactionKind>; 3]| {
+        let sent: Vec<_> = boards
+            .iter_mut()
+            .zip(presses)
+            .filter_map(|(board, kind)| board.handle_command(react(t.clone(), kind?)).update)
+            .collect();
+        for board in boards.iter_mut() {
+            for update in &sent {
+                board.apply_remote(update);
+            }
+        }
+        let [a, b, c] = boards;
+        let counts = a.reaction_counts(&t);
+        assert_eq!(counts, b.reaction_counts(&t), "two devices diverged");
+        assert_eq!(counts, c.reaction_counts(&t), "two members diverged");
+        (counts.emoji.len(), counts.vote_count.get())
+    };
+    assert_eq!(
+        share(
+            &mut boards,
+            [Some(vote(1)), Some(emoji("up")), Some(vote(1))]
+        ),
+        (1, 2)
+    );
+    // The other device of the first member takes back the vote of the first.
+    assert_eq!(share(&mut boards, [None, Some(vote(1)), None]), (1, 1));
 }
 
 #[test]
 fn derive_viewport_carries_counts_and_skips_deleted_target() {
     let (mut st, t) = state_with_user(Id::<User>::mint());
-    st.handle_command(ToileCommand::React {
-        target: t.clone(),
-        reaction: Some(emoji("thumbsup")),
-    });
+    st.handle_command(react(t.clone(), emoji("thumbsup")));
 
     // The derived viewport attaches the per-target count, keyed by target.
     let dv = st.debug_viewport();
@@ -5675,10 +5737,7 @@ fn a_copied_embed_is_a_second_reference_to_the_same_document() {
 fn react_broadcasts_delta_and_leaves_no_undo_item() {
     let (mut st, t) = state_with_user(Id::<User>::mint());
 
-    let out = st.handle_command(ToileCommand::React {
-        target: t.clone(),
-        reaction: Some(emoji("heart")),
-    });
+    let out = st.handle_command(react(t.clone(), emoji("heart")));
     assert!(
         out.update.is_some(),
         "a reaction is CRDT and must broadcast a delta"
@@ -5698,19 +5757,12 @@ fn react_broadcasts_delta_and_leaves_no_undo_item() {
     assert!(st.bounds_of(&t).is_none(), "the undo skipped the reaction");
     st.handle_command(ToileCommand::Redo);
     assert_eq!(st.reaction_counts(&t), placed, "the reaction stands");
-    let out = st.handle_command(ToileCommand::React {
-        target: t.clone(),
-        reaction: None,
-    });
-    assert!(out.update.is_some(), "the user withdraws it by a clear");
+    let out = st.handle_command(react(t.clone(), emoji("heart")));
+    assert!(
+        out.update.is_some(),
+        "the user withdraws it by a second press"
+    );
     assert_eq!(st.reaction_counts(&t), Default::default());
-
-    // A no-op remove (nothing to remove) emits no delta and no commit.
-    let out = st.handle_command(ToileCommand::React {
-        target: t.clone(),
-        reaction: None,
-    });
-    assert!(out.update.is_none(), "a no-op remove broadcasts nothing");
 }
 
 #[test]
@@ -5720,10 +5772,7 @@ fn react_before_session_ready_is_a_noop() {
     let t = create_sticky(&mut st, Point::ZERO, "target");
     assert!(st.user_id().is_none());
 
-    let out = st.handle_command(ToileCommand::React {
-        target: t.clone(),
-        reaction: Some(emoji("thumbsup")),
-    });
+    let out = st.handle_command(react(t.clone(), emoji("thumbsup")));
     assert!(out.update.is_none(), "no identity means nothing is written");
     assert_eq!(st.reaction_counts(&t), Default::default());
 }
@@ -5731,10 +5780,7 @@ fn react_before_session_ready_is_a_noop() {
 #[test]
 fn counting_skips_a_deleted_target() {
     let (mut st, t) = state_with_user(Id::<User>::mint());
-    st.handle_command(ToileCommand::React {
-        target: t.clone(),
-        reaction: Some(emoji("thumbsup")),
-    });
+    st.handle_command(react(t.clone(), emoji("thumbsup")));
     assert_eq!(st.reaction_counts(&t).emoji.len(), 1);
 
     // Deleting the target skips its reaction sub-map at derivation: the
@@ -5765,17 +5811,11 @@ fn concurrent_reactions_distinct_users_converge() {
     introduce(&mut b, &mut a);
 
     let da = a
-        .handle_command(ToileCommand::React {
-            target: t.clone(),
-            reaction: Some(emoji("thumbsup")),
-        })
+        .handle_command(react(t.clone(), emoji("thumbsup")))
         .update
         .expect("A's reaction broadcasts a delta");
     let db = b
-        .handle_command(ToileCommand::React {
-            target: t.clone(),
-            reaction: Some(emoji("thumbsup")),
-        })
+        .handle_command(react(t.clone(), emoji("thumbsup")))
         .update
         .expect("B's reaction broadcasts a delta");
 
@@ -5810,17 +5850,11 @@ fn same_user_two_devices_is_one_entry() {
     introduce(&mut b, &mut a);
 
     let da = a
-        .handle_command(ToileCommand::React {
-            target: t.clone(),
-            reaction: Some(vote(1)),
-        })
+        .handle_command(react(t.clone(), vote(1)))
         .update
         .expect("device A's reaction broadcasts a delta");
     let db = b
-        .handle_command(ToileCommand::React {
-            target: t.clone(),
-            reaction: Some(vote(1)),
-        })
+        .handle_command(react(t.clone(), vote(1)))
         .update
         .expect("device B's reaction broadcasts a delta");
 
@@ -5842,7 +5876,7 @@ fn same_user_two_devices_is_one_entry() {
 
 /// A board whose one target carries one reaction per entry. A distinct user
 /// places each one on a peer of its own, and the board merges it back in order.
-fn reacted_by(reactions: &[Reaction]) -> (ToileState, Id<Element>) {
+fn reacted_by(reactions: &[ReactionKind]) -> (ToileState, Id<Element>) {
     let (mut board, t) = state_with_user(Id::<User>::mint());
     for reaction in reactions {
         let mut peer = ToileState::new();
@@ -5850,10 +5884,7 @@ fn reacted_by(reactions: &[Reaction]) -> (ToileState, Id<Element>) {
         peer.apply_remote_snapshot(&board.export_snapshot());
         introduce(&mut peer, &mut board);
         let delta = peer
-            .handle_command(ToileCommand::React {
-                target: t.clone(),
-                reaction: Some(reaction.clone()),
-            })
+            .handle_command(react(t.clone(), reaction.clone()))
             .update
             .expect("each reaction writes a delta");
         board.apply_remote(&delta);
@@ -5869,10 +5900,7 @@ fn a_reacted_target_out_of_view_is_left_out_of_the_frame() {
     let (mut st, near) = state_with_user(Id::<User>::mint());
     let far = create_sticky(&mut st, Point::new(1.0e6, 1.0e6), "far");
     for t in [&near, &far] {
-        st.handle_command(ToileCommand::React {
-            target: t.clone(),
-            reaction: Some(emoji("heart")),
-        });
+        st.handle_command(react(t.clone(), emoji("heart")));
     }
     st.handle_command(ToileCommand::SetViewport(crate::logic::index::Viewport {
         center: Point::ZERO,
@@ -5958,31 +5986,16 @@ fn votes_fold_into_one_signed_total_and_one_count() {
     );
 }
 
-/// `TOILE-FEAT-063`: placing again the reaction the user already has writes
-/// nothing, says nothing and costs no undo item.
+/// `TOILE-FEAT-020`: a press on nothing writes nothing: no delta and no event.
 #[test]
-fn placing_the_same_reaction_again_does_nothing() {
-    let (mut st, t) = state_with_user(Id::<User>::mint());
-    st.handle_command(ToileCommand::React {
-        target: t.clone(),
-        reaction: Some(emoji("heart")),
+fn a_reaction_on_no_element_does_nothing() {
+    let (mut st, _) = state_with_user(Id::<User>::mint());
+    let out = st.handle_command(ToileCommand::ToggleReaction {
+        targets: Vec::new(),
+        kind: emoji("heart"),
     });
-
-    let again = st.handle_command(ToileCommand::React {
-        target: t.clone(),
-        reaction: Some(emoji("heart")),
-    });
-    assert!(again.update.is_none(), "no delta");
-    assert!(again.display.is_empty(), "no event: {:?}", again.display);
-
-    // Neither gesture pushed an undo item (`TOILE-FEAT-023`), so the next
-    // undo item is the target itself.
-    st.handle_command(ToileCommand::Undo);
-    assert_eq!(
-        st.element_count(),
-        Count::<Elements>::ZERO,
-        "the next undo item is the target"
-    );
+    assert!(out.update.is_none(), "no delta");
+    assert!(out.display.is_empty(), "no event: {:?}", out.display);
 }
 
 // -----------------------------------------------------------------------------
@@ -7301,10 +7314,7 @@ fn apply_local(
             } else {
                 vote(*weight)
             };
-            st.handle_command(ToileCommand::React {
-                target: id,
-                reaction: Some(reaction),
-            })
+            st.handle_command(react(id, reaction))
         }
         PeerOp::LockNth { nth: n, locked } => {
             let id = nth(*n)?;
@@ -8144,10 +8154,10 @@ fn an_ungroup_of_a_non_group_answers_an_error() {
 fn a_reaction_on_a_missing_target_answers_an_error() {
     let mut st = ToileState::new();
     st.set_user_id(Id::<User>::mint());
-    let out = st.handle_command(ToileCommand::React {
-        target: Id::<Element>::from_text("ghost".to_owned()),
-        reaction: Some(emoji("thumbsup")),
-    });
+    let out = st.handle_command(react(
+        Id::<Element>::from_text("ghost".to_owned()),
+        emoji("thumbsup"),
+    ));
     assert!(matches!(
         out.display.as_slice(),
         [ToileEvent::Error(ToileError::NoSuchElement(_))]

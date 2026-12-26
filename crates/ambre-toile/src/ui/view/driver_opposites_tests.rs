@@ -117,7 +117,7 @@ fn an_act_on_a_selection_comes_off_after_the_board_is_opened_again() {
         },
         Opposites {
             act: menu::REACT_HEART,
-            back: menu::REACT_CLEAR,
+            back: menu::REACT_HEART,
             reach: Reach::Palette,
             done: reacted,
         },

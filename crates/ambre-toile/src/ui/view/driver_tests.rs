@@ -4511,7 +4511,6 @@ fn each_command_keeps_the_rules_of_its_home() {
             if crate::ui::menu::REACTION_EMOJI
                 .iter()
                 .any(|(id, _)| *id == command.id)
-                || command.id == crate::ui::menu::REACT_CLEAR
             {
                 let reactions = |value: loro::LoroValue| match value {
                     loro::LoroValue::Map(map) => map.get("reactions").cloned(),

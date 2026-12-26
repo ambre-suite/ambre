@@ -22,9 +22,8 @@
 
 use crate::message::{
     AlignOp, DisplayElement, DisplayNode, DisplayViewport, ElementKind, Elements, LockState,
-    NodeId, Reaction, ReactionKind, ToileCommand, ZTarget,
+    NodeId, ReactionKind, ToileCommand, ZTarget,
 };
-use ambre_bus::{Authored, Instant};
 use ambre_core::Count;
 use ambre_core::Flag as _;
 use ambre_core::id::{Element, Id};
@@ -122,15 +121,13 @@ pub const EXPORT_FRAME_PNG: StaticKey<Commands> =
 
 // -- Reactions ----------------------------------------------------------
 // A minimal, fixed emoji set for the reaction affordance: each id sets the local
-// user's reaction on every selected element (one `React` per target, LWW on the
-// user's own key). `REACT_CLEAR` removes it. The picker is intentionally small
-// and hardcoded for the MVP; a full emoji browser is a later concern.
+// user's reaction on every selected element, and a second press takes it back.
+// The picker is intentionally small and hardcoded for the MVP; a full emoji
+// browser is a later concern.
 pub const REACT_THUMBSUP: StaticKey<Commands> = StaticKey::<Commands>::new("toile.react.thumbsup");
 pub const REACT_HEART: StaticKey<Commands> = StaticKey::<Commands>::new("toile.react.heart");
 pub const REACT_CHECK: StaticKey<Commands> = StaticKey::<Commands>::new("toile.react.check");
 pub const REACT_PARTY: StaticKey<Commands> = StaticKey::<Commands>::new("toile.react.party");
-/// Remove the local user's own reaction from the selection.
-pub const REACT_CLEAR: StaticKey<Commands> = StaticKey::<Commands>::new("toile.react.clear");
 
 /// The fixed emoji entries of the reaction picker, id + glyph, in display order.
 pub const REACTION_EMOJI: &[(StaticKey<Commands>, ambre_bus::Emoji)] = &[
@@ -176,7 +173,6 @@ pub const COMMANDS: &[StaticKey<Commands>] = &[
     REACT_HEART,
     REACT_CHECK,
     REACT_PARTY,
-    REACT_CLEAR,
 ];
 
 /// Pure descriptor of the current selection, published by the canvas view on a
@@ -627,41 +623,23 @@ pub fn resolve_menu_command(
             .map(|id| ToileCommand::SplitNote { id: id.clone() })
             .into_iter()
             .collect(),
-        // Reactions: set / clear the local user's reaction on each
-        // selected target. One `React` per element; the emoji glyph is looked up
+        // One toggle for the whole selection; the emoji glyph is looked up
         // from the fixed picker set.
-        REACT_CLEAR => react_each(selection, None),
         REACT_THUMBSUP | REACT_HEART | REACT_CHECK | REACT_PARTY => {
             let (_, emoji) = REACTION_EMOJI.iter().find(|(cid, _)| *cid == id)?;
-            let emoji = emoji.clone();
-            react_each(
-                selection,
-                Some(Reaction {
-                    kind: ReactionKind::Emoji(emoji),
-                    ts: Instant::<Authored>::new(0),
-                }),
-            )
+            if selection.is_empty() {
+                return Some(Vec::new());
+            }
+            vec![ToileCommand::ToggleReaction {
+                targets: selection.to_vec(),
+                kind: ReactionKind::Emoji(emoji.clone()),
+            }]
         }
         // UI-only intents handled in the view.
         PASTE | SELECT_ALL | EDIT_TEXT => Vec::new(),
         // An id the resolver does not know is refused (`TOILE-UI-152`).
         _ => return None,
     })
-}
-
-/// One `ReactAll` command for the whole selection. It sets (`Some`) or
-/// clears (`None`) the local user's reaction on each element, and no undo
-/// retracts it (`TOILE-FEAT-023`). `ts` is left at 0 for the MVP, and the
-/// derived count ignores it. Ordering by time is a later concern, once a UI
-/// time source feeds the picker.
-fn react_each(selection: &[Id<Element>], reaction: Option<Reaction>) -> Vec<ToileCommand> {
-    if selection.is_empty() {
-        return Vec::new();
-    }
-    vec![ToileCommand::ReactAll {
-        targets: selection.to_vec(),
-        reaction,
-    }]
 }
 
 /// The one align / distribute batch for the whole selection.

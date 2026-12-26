@@ -3,9 +3,10 @@
 use super::{
     AlignOp, Anchor, AutoLayout, BoardEdit, Body, BoolOp, Broadcast, ClipboardPayload,
     CommentAnchor, ElementKind, ElementStyle, End, EndCaps, FindOptions, ForeignPaste, InitContent,
-    LinkTarget, LookEdit, NodeId, PathType, PlaceField, PresencePayload, PresentFocus, Reaction,
-    Slide, SlideFormat, Sources, StatsRequestKind, StrokePoint, TextDelta, TextEdit, ThreadMessage,
-    ToileExport, ToileImport, ToileImportFormat, ToileInterop, Viewport, WireEdit, ZTarget,
+    LinkTarget, LookEdit, NodeId, PathType, PlaceField, PresencePayload, PresentFocus,
+    ReactionKind, Slide, SlideFormat, Sources, StatsRequestKind, StrokePoint, TextDelta, TextEdit,
+    ThreadMessage, ToileExport, ToileImport, ToileImportFormat, ToileInterop, Viewport, WireEdit,
+    ZTarget,
 };
 use ambre_core::Rgba;
 use ambre_core::id::{Connector, Element, Frame, Id, Thread, User};
@@ -322,20 +323,14 @@ pub enum ToileCommand {
     },
 
     // -- Reactions / votes (`toile-reactions`) --
-    /// Place, change or remove the local user's reaction on a target (element or
-    /// frame). Shared, persisted CRDT: a sub-map keyed by target + canonical
-    /// `Id<User>`, so one user has exactly one entry per target (a re-vote is LWW on
-    /// their own key). `reaction: None` removes the user's own entry. Counts are
-    /// derived on read, never stored. One commit = one undo item.
-    React {
-        target: Id<Element>,
-        reaction: Option<Reaction>,
-    },
-    /// The same reaction on each of `targets`, as one undo item
-    /// (`CHROME-173`). A reaction entry on a selection of many sends this.
-    ReactAll {
+    /// One press on an emoji or on the vote (`TOILE-FEAT-133`): place `kind`
+    /// for the local user on each of `targets` that lacks it. When every
+    /// target holds it already, take it back from all of them. The emoji and
+    /// the vote each have their own entry. No undo retracts either
+    /// (`TOILE-FEAT-023`).
+    ToggleReaction {
         targets: Vec<Id<Element>>,
-        reaction: Option<Reaction>,
+        kind: ReactionKind,
     },
 
     // -- Comment threads (`toile-comments`) --
@@ -634,8 +629,7 @@ impl ambre_bus::Mutation for ToileCommand {
             | Self::FollowPresenter(..)
             | Self::EditNotes { .. }
             | Self::SetAutoLayout { .. }
-            | Self::React { .. }
-            | Self::ReactAll { .. }
+            | Self::ToggleReaction { .. }
             | Self::CreateComment { .. }
             | Self::ReplyComment { .. }
             | Self::EditComment { .. }

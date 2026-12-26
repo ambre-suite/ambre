@@ -82,8 +82,7 @@ impl fmt::Debug for ToileCommand {
                 .field("delta", delta)
                 .finish(),
             Self::SetAutoLayout { frame, layout } => fields!("SetAutoLayout", frame, layout),
-            Self::React { target, reaction } => fields!("React", target, reaction),
-            Self::ReactAll { targets, reaction } => fields!("ReactAll", targets, reaction),
+            Self::ToggleReaction { targets, kind } => fields!("ToggleReaction", targets, kind),
             Self::CreateComment { anchor, body, ts } => f
                 .debug_struct("CreateComment")
                 .field("anchor", anchor)
