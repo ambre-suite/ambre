@@ -164,6 +164,24 @@ fn after_a_delete_the_caret_lands_beside_the_table() {
     assert_eq!(caret(&outcome), Some((first, Pos::<DocChar>::new(5))));
 }
 
+/// The text of a footnote is no block after the table: Enter would be refused
+/// there (`PROSE-FEAT-425`).
+#[test]
+fn after_a_delete_the_caret_never_lands_in_a_note() {
+    let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 1, 1);
+    let first = state.root_blocks()[0];
+    state.handle_command(ProseCommand::InsertFootnote {
+        block_id: first,
+        pos: Pos::<DocChar>::ZERO,
+        note_text: "note".to_owned(),
+    });
+    let outcome = state.handle_command(ProseCommand::DeleteTable {
+        table_id: block_id(table),
+    });
+    // The call of the note is the one character of the paragraph.
+    assert_eq!(caret(&outcome), Some((first, Pos::<DocChar>::new(1))));
+}
+
 /// Clearing cells leaves one empty paragraph in each selected cell
 /// (`PROSE-FEAT-427`). The grid, the widths, the merges and the format of
 /// each cell stay (`PROSE-FEAT-428`).

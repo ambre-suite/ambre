@@ -150,7 +150,7 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `PROSE-FEAT-424` | `POST` | Delete table, or Backspace or Delete over a selected table, MUST remove the table and every block under it. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::delete_table_removes_it_and_no_other_block`; `ambre_prose::ui::cell_selection::tests::backspace_and_delete_over_a_selected_table_delete_it` | none | verified |
-| `PROSE-FEAT-425` | `POST` | After a delete, the caret MUST land at the start of the block after the table, else at the end of the block before it. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::after_a_delete_the_caret_lands_beside_the_table` | none | verified |
+| `PROSE-FEAT-425` | `POST` | After a delete, the caret MUST land at the start of the block after the table, else at the end of the block before it. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::after_a_delete_the_caret_lands_beside_the_table`; `::after_a_delete_the_caret_never_lands_in_a_note` | none | verified |
 | `PROSE-FEAT-426` | `FRAME` | A delete of the table MUST NOT change a block outside the table. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::delete_table_removes_it_and_no_other_block` | none | verified |
 
 ### 1.12 Clear the selected cells
