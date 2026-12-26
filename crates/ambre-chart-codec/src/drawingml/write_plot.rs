@@ -7,9 +7,9 @@ use ambre_chart::{
 };
 use ambre_core::Validated;
 
-use super::groups::{GroupKind, abreast};
 use super::names::SOLIDS;
 use super::write::{Part, drawn_solid, title};
+use crate::kinds::{GroupKind, abreast, wide_of};
 
 /// The ids that join a group to its axes.
 const ACROSS: [&str; 2] = ["1001", "1003"];
@@ -194,10 +194,9 @@ const fn rows_have_axis(kind: ChartKind) -> bool {
 
 /// The gap in hundredths of a bar, the inverse of the reader's.
 fn gap(out: &mut Part, chart: &FileChart, series: usize) {
-    let share = f64::from(chart.look.gap.get());
     let bars = abreast(chart.look.drawn_stacking(), series);
-    let wide = 100.0 * bars * share / (100.0 - share);
-    out.val("c:gapWidth", &format!("{:.0}", wide.min(500.0)));
+    let wide = wide_of(chart.look.gap, bars);
+    out.val("c:gapWidth", &format!("{wide:.0}"));
 }
 
 fn labels(out: &mut Part, labels: ValueLabels) {

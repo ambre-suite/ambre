@@ -6,9 +6,11 @@ use ambre_chart::{
 use ambre_core::{Bounded, Validated};
 use ambre_opc::dom::{Element, Ns};
 
-use super::groups::{Group, GroupKind, Groups};
-use super::names::{child, flag, is_set, number, value};
-use super::read::{Losses, words_of};
+use super::groups::{Group, Groups};
+use super::names::{child, flag, is_set, meet_child, number, value};
+use super::read::words_of;
+use crate::kinds::GroupKind;
+use crate::losses::Losses;
 
 /// What the file says of one axis.
 #[derive(Default)]
@@ -131,7 +133,7 @@ fn axis_of(axis: &Element, losses: &mut Losses) -> FileAxis {
     }
     let scaling = child(axis, "scaling");
     if let Some(scaling) = scaling {
-        losses.meet_child(scaling, "logBase", ChartLoss::LogScale);
+        meet_child(losses, scaling, "logBase", ChartLoss::LogScale);
     }
     let bound = |name| {
         scaling

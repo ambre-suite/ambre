@@ -5,14 +5,11 @@ use ambre_core::{Bounded, Rgb, Validated};
 use ambre_opc::dom::{Element, Ns};
 
 use super::axes::marks_points;
-use super::groups::{Group, GroupKind};
-use super::names::{child, is_set, number, value};
-use super::read::Losses;
-use crate::reading::ThemeColour;
-
-/// The most values one series keeps. A part can count four billion points
-/// and name one, so the count it writes is no size to trust.
-pub(super) const MAX_POINTS: usize = 100_000;
+use super::groups::Group;
+use super::names::{child, is_set, meet_child, number, value};
+use crate::kinds::GroupKind;
+use crate::losses::Losses;
+use crate::reading::{MAX_POINTS, ThemeColour};
 
 pub(super) fn read_series(
     element: &Element,
@@ -20,8 +17,8 @@ pub(super) fn read_series(
     theme: &dyn Fn(ThemeColour) -> Option<Rgb>,
     losses: &mut Losses,
 ) -> FileSeries {
-    losses.meet_child(element, "trendline", ChartLoss::TrendLine);
-    losses.meet_child(element, "errBars", ChartLoss::ErrorBars);
+    meet_child(losses, element, "trendline", ChartLoss::TrendLine);
+    meet_child(losses, element, "errBars", ChartLoss::ErrorBars);
     let is_scatter = group.kind == GroupKind::Scatter;
     let (across, values) = if is_scatter {
         ("xVal", "yVal")

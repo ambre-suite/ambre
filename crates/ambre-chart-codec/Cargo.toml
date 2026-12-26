@@ -18,6 +18,8 @@ ambre-opc = { path = "../ambre-opc" }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 proptest = { workspace = true }
+# The colours of the painter, which the written theme must repeat.
+ambre-chart = { path = "../ambre-chart" }
 
 [lints]
 workspace = true

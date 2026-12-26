@@ -60,6 +60,12 @@ pub enum Ns {
     Mc,
     /// DrawingML charts, `c:`: the chart part a graphic frame cites.
     C,
+    /// The drawing of a worksheet, `xdr:`.
+    Xdr,
+    /// The charts of OpenDocument, `chart:`.
+    Chart,
+    /// The number styles of OpenDocument, `number:`.
+    Number,
     /// The OpenDocument office namespace, `office:`.
     Office,
     /// The OpenDocument styles, `style:`.
@@ -100,6 +106,10 @@ impl Ns {
             "http://schemas.openxmlformats.org/markup-compatibility/2006" => Self::Mc,
             "http://schemas.openxmlformats.org/drawingml/2006/chart"
             | "http://purl.oclc.org/ooxml/drawingml/chart" => Self::C,
+            "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing"
+            | "http://purl.oclc.org/ooxml/drawingml/spreadsheetDrawing" => Self::Xdr,
+            "urn:oasis:names:tc:opendocument:xmlns:chart:1.0" => Self::Chart,
+            "urn:oasis:names:tc:opendocument:xmlns:datastyle:1.0" => Self::Number,
             "urn:oasis:names:tc:opendocument:xmlns:office:1.0" => Self::Office,
             "urn:oasis:names:tc:opendocument:xmlns:style:1.0" => Self::Style,
             "urn:oasis:names:tc:opendocument:xmlns:text:1.0" => Self::Text,

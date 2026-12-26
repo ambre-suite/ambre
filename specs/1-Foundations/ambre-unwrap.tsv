@@ -48,6 +48,7 @@ ambre-convert | src/engine/dispatch.rs | crate::engine::dispatch::convert | Payl
 ambre-opc | src/package/reader.rs | crate::package::reader::Package<'a>::open | Payload::as_bytes -> xml::elements	1	A private kernel: the XML reader of the package layer reads the content types part as a slice of quick-xml.
 ambre-opc | src/package/reader.rs | crate::package::reader::Package<'a>::relationships | Payload::as_bytes -> xml::elements	1	A private kernel: the XML reader of the package layer reads a relationships part as a slice of quick-xml.
 ambre-opc | src/package/odf.rs | crate::package::odf::manifest_root_type | Payload::as_bytes -> xml::elements	1	A private kernel: the XML reader of the package layer reads the manifest as a slice of quick-xml.
+ambre-xlsx | src/drawing/write.rs | crate::drawing::write::write | Count::get -> frame	1	The number a frame of the drawing part carries, which the format writes as text.
 ambre-xlsx | src/read/package.rs | crate::read::package::read | Payload::as_bytes -> Package::open	1	A crossing into the package layer, which reads the zip archive as a slice.
 ambre-xlsx | src/read/package.rs | crate::read::package::read | Payload::as_bytes -> read_shared_strings	1	A private kernel: the shared strings stream through quick-xml over the bytes of their part.
 ambre-xlsx | src/read/package.rs | crate::read::package::read | Payload::as_bytes -> read_sheet	1	A private kernel: a worksheet streams through quick-xml over the bytes of its part.

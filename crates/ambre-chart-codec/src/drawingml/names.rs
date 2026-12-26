@@ -1,7 +1,9 @@
 //! The names the reader and the writer share.
 
-use ambre_chart::SolidBar;
+use ambre_chart::{ChartLoss, SolidBar};
 use ambre_opc::dom::{Element, Ns};
+
+use crate::losses::Losses;
 
 /// The `c:` element `name` under `of`.
 pub(super) fn child<'e>(of: &'e Element, name: &str) -> Option<&'e Element> {
@@ -39,3 +41,10 @@ pub(super) const SOLIDS: [(SolidBar, &str); 6] = [
     (SolidBar::Pyramid, "pyramid"),
     (SolidBar::PyramidToMax, "pyramidToMax"),
 ];
+
+/// `loss`, when `element` holds the `c:` element `name`.
+pub(super) fn meet_child(losses: &mut Losses, element: &Element, name: &str, loss: ChartLoss) {
+    if child(element, name).is_some() {
+        losses.meet(loss);
+    }
+}

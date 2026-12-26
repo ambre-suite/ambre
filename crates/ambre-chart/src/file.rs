@@ -197,6 +197,21 @@ pub enum ForeignKind {
     Later,
 }
 
+impl ForeignKind {
+    /// The words the user reads for one of it.
+    #[must_use]
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Bubble => "bubble chart",
+            Self::Radar => "radar chart",
+            Self::Stock => "stock chart",
+            Self::Surface => "surface chart",
+            Self::Mixed => "chart of mixed kinds",
+            Self::Later => "chart of a newer kind",
+        }
+    }
+}
+
 /// A thing of a file chart that its Ambre chart lacks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum ChartLoss {
@@ -231,9 +246,40 @@ pub enum ChartLoss {
     SeriesFill,
     /// Values past the bound of one series.
     LongSeries,
+    /// The number format of an axis, which then follows its cells.
+    AxisFormat,
+    /// The angles a 3D chart is seen from.
+    SolidView,
 }
 
 impl ChartLoss {
+    /// The words the user reads for one of it.
+    #[must_use]
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::TrendLine => "trend line of a chart",
+            Self::ErrorBars => "error bars of a chart",
+            Self::DropLines => "drop lines of a chart",
+            Self::DataTable => "data table of a chart",
+            Self::LogScale => "logarithmic scale of a chart",
+            Self::PointColour => "colour of one point of a chart",
+            Self::StackedLines => "stacked lines of a chart",
+            Self::CombinedStack => "stack of a combined chart",
+            Self::SplitPie => "pie split in two",
+            Self::OuterRings => "outer rings of a doughnut",
+            Self::ScatterLines => "lines between the points of a scatter",
+            Self::ReversedAxis => "reversed axis of a chart",
+            Self::HiddenAxis => "hidden axis of a chart",
+            Self::LegendPlace => "place of a chart legend",
+            Self::PartLabels => "labels on a part of a chart",
+            Self::LabelLevels => "labels of a chart on several levels",
+            Self::SeriesFill => "pattern or gradient of a chart",
+            Self::LongSeries => "values past the bound of a chart",
+            Self::AxisFormat => "number format of a chart axis",
+            Self::SolidView => "angles of a chart in three dimensions",
+        }
+    }
+
     /// Whether the chart shows the nearest thing, rather than nothing.
     #[must_use]
     pub const fn is_approximated(self) -> bool {

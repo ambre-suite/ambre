@@ -14,6 +14,10 @@ pub enum Reading {
     Foreign(ForeignKind),
 }
 
+/// The most values one series keeps. A part can count four billion points
+/// and name one, so the count it writes is no size to trust.
+pub(crate) const MAX_POINTS: usize = 100_000;
+
 /// A colour a part names by its place in the theme of its file. The codec of
 /// the workbook or of the deck resolves it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

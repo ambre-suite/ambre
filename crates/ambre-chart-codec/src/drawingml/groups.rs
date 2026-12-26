@@ -4,26 +4,13 @@
 //! drawn over them. Ambre holds one kind, and a shape per series in a
 //! combined chart.
 
-use ambre_chart::{
-    AxisSide, BarGap, ChartKind, ChartLoss, FileSeries, ForeignKind, SeriesShape, Stacking,
-};
+use ambre_chart::{AxisSide, BarGap, ChartKind, ChartLoss, FileSeries, ForeignKind, Stacking};
 use ambre_core::Bounded;
 use ambre_opc::dom::{Element, Ns};
 
-use super::names::{number, value};
-use super::read::Losses;
-
-/// The kind of one group.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum GroupKind {
-    Columns,
-    Bars,
-    Lines,
-    Area,
-    Pie,
-    Doughnut,
-    Scatter,
-}
+use super::names::{meet_child, number, value};
+use crate::kinds::{GroupKind, abreast, join};
+use crate::losses::Losses;
 
 /// One group of the plot.
 pub(super) struct Group<'e> {
@@ -105,52 +92,16 @@ pub(super) struct Joined {
 
 /// The kind that draws every group, or `None` when no kind of Ambre does.
 pub(super) fn joined(groups: &Groups<'_>, losses: &mut Losses) -> Option<Joined> {
-    let first = groups.list.first()?;
     for group in &groups.list {
         for name in ["dropLines", "hiLowLines", "upDownBars", "serLines"] {
-            losses.meet_child(group.element, name, ChartLoss::DropLines);
+            meet_child(losses, group.element, name, ChartLoss::DropLines);
         }
         if group.element.name() == "ofPieChart" {
             losses.meet(ChartLoss::SplitPie);
         }
     }
-    let one_kind = groups.list.iter().all(|group| group.kind == first.kind);
-    let combines = |kind| {
-        matches!(
-            kind,
-            GroupKind::Columns | GroupKind::Lines | GroupKind::Area
-        )
-    };
-    let mut stacking = first.stacking;
-    let kind = match first.kind {
-        // Several scatters differ by their axis alone.
-        GroupKind::Scatter if one_kind => ChartKind::Scatter,
-        _ if groups.list.len() > 1 => {
-            if !groups.list.iter().all(|group| combines(group.kind)) {
-                return None;
-            }
-            if groups
-                .list
-                .iter()
-                .any(|group| group.stacking != Stacking::Apart)
-            {
-                losses.meet(ChartLoss::CombinedStack);
-            }
-            stacking = Stacking::Apart;
-            ChartKind::Combined
-        }
-        GroupKind::Columns => ChartKind::Columns,
-        GroupKind::Bars => ChartKind::Bars,
-        GroupKind::Lines if stacking == Stacking::Apart => ChartKind::Lines,
-        GroupKind::Lines => {
-            losses.meet(ChartLoss::StackedLines);
-            ChartKind::Area
-        }
-        GroupKind::Area => ChartKind::Area,
-        GroupKind::Pie => ChartKind::Pie,
-        GroupKind::Doughnut => ChartKind::Doughnut,
-        GroupKind::Scatter => ChartKind::Scatter,
-    };
+    let kinds: Vec<_> = groups.list.iter().map(|g| (g.kind, g.stacking)).collect();
+    let (kind, stacking) = join(&kinds, losses)?;
     let bars = |group: &&Group<'_>| matches!(group.kind, GroupKind::Columns | GroupKind::Bars);
     Some(Joined {
         kind,
@@ -174,31 +125,14 @@ impl Joined {
     ) -> FileSeries {
         if self.kind == ChartKind::Combined {
             series.look.side = side;
-            series.look.shape = Some(match group.kind {
-                GroupKind::Lines => SeriesShape::Line,
-                GroupKind::Area => SeriesShape::Area,
-                _ => SeriesShape::Columns,
-            });
+            series.look.shape = Some(group.kind.shape());
         }
         series
     }
 }
 
-/// The bars that stand side by side at one place.
-pub(super) fn abreast(stacking: Stacking, series: usize) -> f64 {
-    match stacking {
-        Stacking::Apart => series.max(1) as f64,
-        Stacking::Stacked | Stacking::Full => 1.0,
-    }
-}
-
-/// The share of a place left empty. A file counts the gap in hundredths of
-/// one bar, and Ambre in hundredths of the place.
+/// The share of a place the bars of `group` leave empty.
 fn gap_of(group: &Group<'_>) -> Bounded<BarGap> {
-    let wide = number::<f64>(group.element, "gapWidth")
-        .unwrap_or(150.0)
-        .clamp(0.0, 500.0);
-    let share = 100.0 * wide / (wide + 100.0 * abreast(group.stacking, group.series().count()));
-    // At most 90, since the format holds no gap past five bars.
-    Bounded::new(share.round() as u8).unwrap_or_default()
+    let bars = abreast(group.stacking, group.series().count());
+    crate::kinds::gap_of(number(group.element, "gapWidth"), bars)
 }

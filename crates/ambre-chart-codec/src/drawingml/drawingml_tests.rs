@@ -8,6 +8,8 @@ use ambre_chart::{
 };
 use ambre_core::{Bounded, Payload, Rgb, Validated};
 
+use ambre_opc::{Package, PartName};
+
 use super::{read, write};
 use crate::reading::{Reading, ThemeColour};
 
@@ -22,6 +24,15 @@ fn theme(colour: ThemeColour) -> Option<Rgb> {
 
 fn text(words: &str) -> Validated<ChartText> {
     Validated::new(words)
+}
+
+/// The part `name` of the package `file`.
+fn part_of(file: &[u8], name: &str) -> String {
+    let name = PartName::new(name).expect("a part name");
+    let mut package = Package::open(file).expect("a package");
+    let part = package.part(&name).expect("a part that reads");
+    let bytes = part.expect("the part of the package");
+    String::from_utf8(bytes.as_bytes().to_vec()).expect("a text part")
 }
 
 /// A chart part whose `c:chart` holds `inside`.
@@ -319,7 +330,7 @@ fn a_hostile_count_of_points_holds_no_memory() {
     let (chart, losses) = chart_of(&part(&format!("<c:plotArea>{group}</c:plotArea>")));
     assert_eq!(
         chart.series[0].values.cells.len(),
-        super::series::MAX_POINTS
+        crate::reading::MAX_POINTS
     );
     assert_eq!(losses, [ChartLoss::LongSeries]);
 }
@@ -327,7 +338,10 @@ fn a_hostile_count_of_points_holds_no_memory() {
 /// The part Excel wrote, in a file of the calamine corpus.
 #[test]
 fn a_chart_of_excel_reads() {
-    let (chart, losses) = chart_of(include_str!("testdata/excel_columns.xml"));
+    let (chart, losses) = chart_of(&part_of(
+        include_bytes!("../../../ambre-xlsx/tests/fixtures/calamine/any_sheets.xlsx"),
+        "xl/charts/chart1.xml",
+    ));
     assert_eq!(losses, []);
     assert_eq!(chart.look.kind, ChartKind::Columns);
     assert_eq!(chart.look.legend, LegendPlace::Below);
@@ -347,7 +361,10 @@ fn a_chart_of_excel_reads() {
 /// The part LibreOffice wrote, in a deck of ours it saved again.
 #[test]
 fn a_chart_of_libreoffice_reads() {
-    let (chart, losses) = chart_of(include_str!("testdata/libreoffice_columns.xml"));
+    let (chart, losses) = chart_of(&part_of(
+        include_bytes!("../../../ambre-pptx/tests/fixtures/generated/libreoffice.pptx"),
+        "ppt/charts/chart1.xml",
+    ));
     assert_eq!(losses, []);
     assert_eq!(chart.look.title, Some(text("Units")));
     assert_eq!(chart.look.legend, LegendPlace::Hidden);

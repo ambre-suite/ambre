@@ -7,7 +7,9 @@ use super::*;
 ///
 /// Two points of one space subtract into the [`Vector`] between them, and a
 /// point moves by a vector. Two points never add: the sum names no place.
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
+///
+/// Its serde form is the two lengths, `x` first.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
 pub struct Point<P> {
     pub x: P,
     pub y: P,

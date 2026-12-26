@@ -11,6 +11,8 @@
 
 /// The formula dialect of OpenDocument.
 mod formula;
+/// The frames of the charts, written.
+mod frames;
 /// The number styles.
 mod number;
 /// The reader of an `.ods` package.

@@ -748,6 +748,7 @@ version = "0.1.0"
 dependencies = [
  "ambre-bus",
  "ambre-canvas",
+ "ambre-chart",
  "ambre-chrome",
  "ambre-client-core",
  "ambre-commands",
@@ -783,6 +784,8 @@ dependencies = [
 name = "ambre-xlsx"
 version = "0.1.0"
 dependencies = [
+ "ambre-chart",
+ "ambre-chart-codec",
  "ambre-client-core",
  "ambre-core",
  "ambre-opc",

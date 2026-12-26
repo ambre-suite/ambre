@@ -55,6 +55,8 @@ prefix is `CHART`.
 | `CHART-050` | `OBS` | The main axis of a chart stacked to 100 % MUST read in percent. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_chart::paint::tests::the_axis_of_a_full_stack_reads_in_percent`; `ambre_chart_codec::drawingml::tests::another_program_draws_the_axes_where_ambre_does` | none | verified |
 | `CHART-051` | `OBS` | A series of a scatter past 300 dots MUST draw each one smaller and with no ring. | this spec section 3, the painter | `ambre_chart::paint::tests::a_dense_scatter_draws_small_dots` | none | verified |
 | `CHART-052` | `OBS` | Horizontal bars MUST stand in the order the chart stores: from the top, or from the foot as Excel draws them. | this spec section 3, the files | `ambre_chart::paint::tests::bars_from_the_foot_turn_the_labels_and_the_series_over`; `ambre_chart_codec::drawingml::tests::the_bars_of_a_file_keep_their_order` | none | verified |
+| `CHART-053` | `OBS` | A written workbook that holds a chart MUST hold a theme whose six accents are the six colours of Ambre. | this spec section 3, the files; `CHART-021` | `ambre_chart_codec::theme::tests::the_accents_of_the_theme_are_the_colours_of_a_chart`; `ambre_xlsx::drawing::tests::a_workbook_with_a_chart_holds_its_theme` | none | verified |
+| `CHART-054` | `OBS` | A chart written into an `.ods` file MUST follow the cells it cites, not a copy of their values. | this spec section 3, the files | `ambre_chart_codec::odf::tests::a_chart_that_cites_cells_follows_them_and_keeps_a_typed_name` | none | verified |
 
 ### 1.2 Reduce a long series
 
@@ -92,7 +94,7 @@ the UI thread receives what it can draw.
   10 000 points, and the paint of one chart.
 * **Boundary.** none of its own. A chart is document content, so `ZK-001` seals its definition before
   it leaves the client. The relay learns neither its title nor its range.
-* **Verification.** 32 `verified`, 20 `unimplemented`. The model, the reductions and the painter are
+* **Verification.** 34 `verified`, 20 `unimplemented`. The model, the reductions and the painter are
   built, and no application shows a chart yet.
 
 ---
@@ -168,6 +170,13 @@ dots would hide the cloud, so they go (`CHART-051`).
 **The files.** One codec writes the chart parts of Excel and PowerPoint, and one those of
 OpenDocument. The report is that of `ambre-spec-interop.md`.
 
+In an Excel file, a series with no colour of its own names an accent of the theme. LibreOffice draws no
+fill for an accent that no theme holds (`CHART-053`). OpenDocument has no theme, so each series
+leaves with its colour. A colour that is the one its place would take reads back as no colour. An
+OpenDocument chart holds a copy of its values, and only a link to the document around it makes
+LibreOffice read the cells (`CHART-054`). The number format of an axis and the angles of a 3D chart do not
+leave in it, and the report names both.
+
 | What the file holds | Excel, `.ods` | PowerPoint, `.odp` | Outcome |
 |---|---|---|---|
 | the eight kinds, apart, stacked and 100 % | both ways | both ways | kept |
@@ -181,7 +190,9 @@ OpenDocument. The report is that of `ambre-spec-interop.md`.
 **Code:** `crates/ambre-chart/src`: `look.rs` holds the settings, `table.rs` the values read, `scale.rs`
 the axes, `reduce/` the reductions, `propose.rs` the proposal and `paint/` the painter. `file.rs` holds
 the chart of a file. `crates/ambre-chart-codec/src/drawingml` reads and writes the part of Excel and
-PowerPoint, and no converter calls it yet.
+PowerPoint, and `odf` beside it those of OpenDocument. `crates/ambre-xlsx/src/drawing` and
+`ods/frames.rs` place the charts of a workbook. Trame drops them, and says so, until a sheet holds a
+chart.
 
 ---
 

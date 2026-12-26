@@ -12,6 +12,7 @@ use super::axes::Axes;
 use super::groups::{Group, Groups, joined};
 use super::names::{SOLIDS, child, flag, is_set, number, value};
 use super::series::read_series;
+use crate::losses::Losses;
 use crate::reading::{Reading, ThemeColour};
 
 /// The chart the part holds. `theme` answers the colours of the theme of the
@@ -92,27 +93,8 @@ pub fn read(
     };
     Ok(Reading::Chart {
         chart: Box::new(chart),
-        losses: losses.0,
+        losses: losses.met,
     })
-}
-
-/// The losses of one part, each once, in the order they were met.
-#[derive(Default)]
-pub(super) struct Losses(Vec<ChartLoss>);
-
-impl Losses {
-    pub(super) fn meet(&mut self, loss: ChartLoss) {
-        if !self.0.contains(&loss) {
-            self.0.push(loss);
-        }
-    }
-
-    /// The loss, when `element` holds the `c:` element `name`.
-    pub(super) fn meet_child(&mut self, element: &Element, name: &str, loss: ChartLoss) {
-        if child(element, name).is_some() {
-            self.meet(loss);
-        }
-    }
 }
 
 fn text_of(cell: &FileCell) -> Option<Validated<ChartText>> {
