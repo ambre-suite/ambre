@@ -806,7 +806,8 @@ async fn the_format_bar_follows_the_mockup_and_opens_its_fields() {
             "[role=\"listbox\"][aria-label=\"Paragraph style\"] [role=\"option\"]",
         )
         .into_iter()
-        .find(|o| o.text_content().unwrap_or_default() == label)
+        // The row of a heading ends on its chord (`PROSE-UI-589`).
+        .find(|o| o.text_content().unwrap_or_default().starts_with(label))
         .expect("the option")
     };
     option("Heading 1").click();

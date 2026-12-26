@@ -68,7 +68,7 @@ impl Bench {
                 prose.insert_picture(
                     None,
                     Some(block_id),
-                    &content_hash,
+                    content_hash,
                     &Validated::new("a square"),
                     ambre_core::Size::new(ambre_core::Px::new(9.0), ambre_core::Px::new(9.0)),
                 );
