@@ -665,18 +665,14 @@ fn pipe_takes_text() -> bool {
 /// field keeps it (`ARCH-018`). Unmatched keys fall through to the canvas
 /// listener (content navigation), so this never steals arrow keys.
 pub(crate) fn install_command_keys(keymap: Keymap, commands: shell::CommandPath) {
-    // The page keeps the two listeners for its whole life.
-    std::mem::forget(command_keys(keymap, commands));
-}
-
-/// The listeners [`install_command_keys`] leaves on the document.
-pub(crate) fn command_keys(keymap: Keymap, commands: shell::CommandPath) -> Option<ChordListeners> {
     let palette = commands.palette_open;
-    listen_chords(keymap, palette, move |id, target, event| {
+    let keys = listen_chords(keymap, palette, move |id, target, event| {
         if commands.key(id, target) {
             event.prevent_default();
         }
-    })
+    });
+    // The page keeps the two listeners for its whole life.
+    std::mem::forget(keys);
 }
 
 /// The two listeners of the keymap on the document, removed when dropped.
