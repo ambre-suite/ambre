@@ -10859,7 +10859,7 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     /* The second line and the options stand under the query field, past the
        arrow. */
     .ambre-find-indent {
-        margin-left: 34px;
+        margin-left: calc(var(--space-13) + var(--space-4));
     }
 }
 
