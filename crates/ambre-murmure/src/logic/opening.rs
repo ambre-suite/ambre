@@ -62,6 +62,8 @@ pub struct OpeningChannel {
     /// The closing segment `meta` named, the one live segment the channel
     /// can open without.
     closing: Option<Id<Document>>,
+    /// A live segment the relay holds nothing of.
+    blank: Option<Id<Document>>,
     /// What the relay numbered of each segment so far, handed to the channel
     /// once it opens.
     sequences: HashMap<Id<Document>, Sequence>,
@@ -80,6 +82,7 @@ impl OpeningChannel {
             meta: None,
             awaiting: HashSet::new(),
             closing: None,
+            blank: None,
             sequences: HashMap::new(),
         }
     }
@@ -278,8 +281,16 @@ impl OpeningChannel {
             (self.meta_id, meta),
             std::mem::take(&mut self.payloads),
             std::mem::take(&mut self.sequences),
+            self.blank,
         )?;
         Ok(Opening::Open(Box::new(state)))
+    }
+
+    /// Note that the relay holds nothing of the segment `document_id`. This
+    /// client may write, so it founds the segment when it is the active one
+    /// (`MURMURE-956`).
+    pub(crate) fn note_blank(&mut self, document_id: Id<Document>) {
+        self.blank = Some(document_id);
     }
 
     /// The deltas `meta` opened without. Empty once read.

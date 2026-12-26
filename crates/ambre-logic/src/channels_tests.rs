@@ -4167,6 +4167,68 @@ fn a_channel_that_closes_on_a_refused_message_says_it_was_not_sent() {
     }
 }
 
+/// The member who closed a segment went before writing the successor. The next member who opens and may write founds it, and sends its
+/// first update. A reader does not, nor a member whose copy failed to
+/// open, nor one whose identity is late.
+#[test]
+fn an_empty_successor_is_founded_by_the_next_member_who_opens() {
+    use ambre_bus::Role::{Editor, Viewer};
+    for (role, blank, identity, founds) in [
+        (Editor, true, true, true),
+        (Viewer, true, true, false),
+        (Editor, false, true, false),
+        (Editor, true, false, false),
+    ] {
+        let (mut state, ui, sync) = harness();
+        signed_in(&mut state, Id::<User>::mint());
+        let (channel_id, mut stored) = stored_channel();
+        let documents = listing(&stored);
+        let (old, successor) = (stored.active_id(), Id::<Segment>::mint());
+        stored
+            .close_into(old, successor, ambre_murmure::Successor::Created, NOW)
+            .expect("close");
+        state.handle_logic_command(LogicCommand::OpenChannel { channel_id });
+        state.handle_logic_event(LogicEvent::ChannelDocuments {
+            channel_id,
+            documents,
+        });
+        let meta = stored.meta_id().document_id();
+        state.handle_logic_event(LogicEvent::RemoteSnapshot {
+            document_id: meta,
+            covered_seq: Seq::<Relay>::new(1),
+            payload: stored.snapshot(meta).expect("snapshot"),
+        });
+        state.handle_logic_event(LogicEvent::DocumentReady {
+            document_id: meta,
+            role,
+        });
+        serve(&mut state, &stored, old.document_id());
+        drain(&sync);
+        let document_id = successor.document_id();
+        let peer = identity.then(|| state.grant_identity(document_id));
+        if blank {
+            state.handle_logic_event(LogicEvent::DocumentBlank { document_id });
+        }
+        state.handle_logic_event(LogicEvent::DocumentReady { document_id, role });
+
+        let case = format!("{role:?}, blank {blank}, identity {identity}");
+        let open = state
+            .rt()
+            .channels()
+            .get(&channel_id)
+            .map(ChannelState::active_id);
+        assert_eq!(open, founds.then_some(successor), "{case}");
+        let first = sent_to(&sync, successor);
+        assert_eq!(first.len(), usize::from(founds), "{case}");
+        if let Some(first) = first.first() {
+            assert!(crate::sent_by(first.as_bytes(), peer.expect("a peer")));
+            drain(&ui);
+            command(&mut state, channel_id, send("hello", Vec::new()));
+            assert_eq!(sent_to(&sync, successor).len(), 1, "it takes a message");
+        }
+    }
+}
+
 /// The deltas of one channel's active segment that left for the Sync
 /// worker, in order.
 fn sent_to(

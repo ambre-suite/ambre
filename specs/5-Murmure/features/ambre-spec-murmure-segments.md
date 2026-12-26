@@ -64,6 +64,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-263` | `FAIL` | Given a new message the relay refuses for a locked segment, the client MUST send it again to the active segment. | this spec section 3; `SRV-115` | `ambre_murmure::logic::closing_tests::a_message_refused_by_the_lock_moves_to_the_active_segment` -- the segment goes back to the relay's state, and the active segment holds the moved message with its identifier, body, style and reaction; `::a_refused_reaction_alone_moves_nothing` -- nothing moves, and the active segment is never rewound; `ambre_logic::channels::tests::a_message_refused_by_the_lock_leaves_for_the_active_segment` -- the moved message leaves for the active segment, and the view moves it; `ambre_murmure::logic::closing_tests::the_rewind_starts_at_the_first_refused_operation_in_any_order` -- refused deltas listed out of order still move every refused message | none | verified |
 | `MURMURE-953` | `FAIL` | Given a message the relay refuses for the lock of the segment this client still holds as active, the client MUST keep it, ask for the close, and send it to the successor once it can write there. | this spec section 3; `MURMURE-263`, `SRV-147`, `SRV-195` | `ambre_logic::channels::tests::messages_refused_before_the_close_is_known_wait_for_the_successor` -- the refused message and the next one stay in the segment, the close is asked, and both leave once for the successor after its identity lands | none | verified |
 | `MURMURE-955` | `FAIL` | Given a channel that closes here while it holds a change the lock of a segment refused, the client MUST tell the user that this change was not sent. | this spec section 3; `MURMURE-953`, `MURMURE-074` | `ambre_logic::channels::tests::a_channel_that_closes_on_a_refused_message_says_it_was_not_sent` -- one notice when the author closes the channel or leaves it, and none when nothing was refused | none | verified |
+| `MURMURE-956` | `FAIL` | Given an active segment the relay holds nothing of, a member who can write MUST found it on opening the channel, or at the last fetch of `MURMURE-482`. | this spec section 3; `SYNC-408`, `MURMURE-679` | `ambre_logic::channels::tests::an_empty_successor_is_founded_by_the_next_member_who_opens` -- its first update leaves and it takes a message, where a reader, a failed read or a late identity founds nothing; `ambre_murmure::logic::closing_tests::a_successor_still_empty_at_the_last_fetch_is_founded` -- not one fetch before; `::two_founders_of_one_successor_converge` | none | verified |
 
 ### 1.6 Re-finalize an amended segment
 
@@ -94,7 +95,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
   and the row beside it bounds the deltas a cold open replays.
 * **Boundary.** a final snapshot is sealed like any snapshot (`ZK-001`). The relay learns the state
   of each segment and its finalization time (`ZK-015`).
-* **Verification.** 37 `verified`. The engine tests hold the close on one peer and on two, the byte
+* **Verification.** 38 `verified`. The engine tests hold the close on one peer and on two, the byte
   bound, and the fetch again of a successor. They hold the lease, the shallow snapshot, the final
   mark, the lock, its replays, the check, the seal again and the fold. The Logic tests hold the
   close, each successor, the tick, the verdict, the replay and the fold. The Sync tests hold the
@@ -225,8 +226,13 @@ shows twice.
 **The lock can come before the news of the close.** A rotation locks the segment before `meta` tells
 the other members (`SRV-147`). A client keeps what it was refused meanwhile, and asks for the close,
 which names the successor (`MURMURE-953`). A channel closed first loses it, and says so
-(`MURMURE-955`). A closer who goes before writing the successor leaves it empty, and it opens for
-nobody.
+(`MURMURE-955`).
+
+**The closer can go before it writes the successor.** The segment is then active and empty. The next
+member who opens the channel writes its header (`MURMURE-956`). A member present at the close waits
+for the last fetch, because the closer writes it within the first ones. Two members can do so at
+once, and their headers differ by the time alone, which nothing reads. A segment this client could
+not read is never taken for an empty one (`SYNC-408`).
 
 Each edit or delete they carried of an older message comes back as a replay (`MURMURE-074`). The
 segment counts as locked from then on. The Logic thread writes each replay again at the channel's
@@ -324,7 +330,9 @@ The segments have no control of their own. A user meets them only as a channel t
   Story (`ambre-roadmap.md` E5).
 * **A reaction the lock refused alone is lost.** A new message moves, and an edit or a delete is
   replayed as an amendment. An amendment carries no reaction, and none is ruled yet.
-* **A successor fetched five times in vain is given up.** The member keeps writing to the old
-  segment until the next `meta` delta names the successor again (`MURMURE-482`).
+* **A successor fetched five times in vain is given up.** An empty one is founded instead
+  (`MURMURE-956`). A reader founds none, and waits for a member who can write. The member keeps
+  writing to the old segment until the next `meta` delta names the successor again
+  (`MURMURE-482`).
 * **A closed channel counts what its `meta` names.** After a key rotation, a new segment counts its
   activity alone. A `meta` write from another device of the same user counts nothing.

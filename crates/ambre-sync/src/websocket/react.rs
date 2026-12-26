@@ -292,6 +292,7 @@ impl SyncState {
                 snapshot_payload,
                 snapshot_id,
                 covered_seq,
+                answer,
                 held_snapshot,
                 fallback,
                 doc_type,
@@ -335,6 +336,7 @@ impl SyncState {
                             doc_state.applied_past_cap(&doc_state.writers)
                         });
                 doc_state.role = role;
+                doc_state.answer = answer;
                 // The open checked the key against this departure: a debt it
                 // owes is the relay's word below (`SYNC-222`, `SYNC-223`).
                 doc_state.departed = departed;

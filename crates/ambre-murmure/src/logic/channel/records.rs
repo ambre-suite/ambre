@@ -130,6 +130,19 @@ pub(super) fn segment_span(
     Some((Instant::<Authored>::new((*from)?), to))
 }
 
+/// The time `meta` lists `segment` from. `None` when it lists none, or when
+/// the time is unreadable.
+pub(crate) fn listed_from(meta: &LoroDoc, segment: Id<Segment>) -> Option<Instant<Authored>> {
+    let list: LoroList = crate::logic::document::schema::root_list(meta, Root::Segments);
+    let wanted = segment.to_string();
+    (0..list.len())
+        .filter_map(|at| list.get(at))
+        .filter_map(crate::logic::document::schema::fields_of)
+        .find(|entry| schema::string(entry, SegmentKey::Document).as_deref() == Some(&wanted))
+        .and_then(|entry| schema::unsigned(&entry, SegmentKey::From))
+        .map(Instant::<Authored>::new)
+}
+
 /// The messages of a segment, in list order. A malformed message is skipped
 /// with a warn rather than failing the whole segment.
 pub(crate) fn read_messages(doc: &LoroDoc, channel: Id<Channel>) -> Vec<MessageView> {

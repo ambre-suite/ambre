@@ -6790,3 +6790,7 @@ ambre-murmure | src/logic/document/schema/admission.rs | crate::logic::document:
 ambre-murmure | src/logic/document/schema/containers.rs | crate::logic::document::schema::containers | <PinKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-murmure | src/logic/channel/confirming.rs | crate::logic::channel::confirming | is_empty_root() | ret | bool	generic	predicate result
 ambre-murmure | src/logic/runtime/headers.rs | crate::logic::runtime::headers | holds() | ret | bool	generic	predicate result
+ambre-murmure | src/logic/channel/state.rs | crate::logic::channel::state | ChannelState::founds_active() | ret | bool	generic	predicate result
+ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | Held.repeats | field | &'a dyn Fn(&ContainerID,&JsonOpContent)->bool	generic	predicate result
+ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | repeats_founding() | ret | bool	generic	predicate result
+ambre-sync | src/document.rs | crate::document | SyncDocumentState::is_blank() | ret | bool	generic	predicate result

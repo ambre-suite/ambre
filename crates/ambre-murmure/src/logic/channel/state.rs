@@ -1,7 +1,7 @@
 //! The state of an open channel: its documents, its sends and its matches.
 
 use super::closing::{SEGMENT_MESSAGES, SEGMENT_SNAPSHOT_SIZE};
-use super::records::{live_segments, push_segment_entry};
+use super::records::{listed_from, live_segments, push_segment_entry};
 use super::{amending, closing, finalizing, folding, pinning, sweeping, threading};
 use crate::logic::delta::{self, Arrival, Rules};
 use crate::logic::document::schema::{self, ChannelKey, ChannelType, DocumentKind, SegmentState};
@@ -71,6 +71,22 @@ impl Held {
             created: None,
             probe_at: Count::<Messages>::ZERO,
         }
+    }
+
+    /// The segment `segment`, which this client founds at `now`. It is
+    /// written again under its PeerID once the session lands.
+    pub(super) fn segment(
+        segment: Id<Segment>,
+        channel_id: Id<Channel>,
+        now: Instant<Authored>,
+    ) -> Result<Self, MurmureError> {
+        let doc = LoroDoc::new();
+        let created = Created::Segment { now };
+        created.write(&doc, channel_id)?;
+        Ok(Self {
+            created: Some(created),
+            ..Self::served(segment.document_id(), doc)
+        })
     }
 
     /// The session this document writes under.
@@ -222,6 +238,11 @@ pub struct ChannelState {
     pub(super) successor: Option<Id<Segment>>,
     /// The identity issued for that successor, adopted once it is admitted.
     pub(super) successor_session: Option<(ambre_core::PeerId, Payload<PeerEntryBytes>)>,
+    /// The successor the relay holds nothing of, at its last fetch.
+    pub(super) successor_blank: Option<Id<Segment>>,
+    /// The first update of a successor this client founded in place of its
+    /// creator, until the runtime sends it.
+    pub(super) founding: Option<Payload<DeltaBytes>>,
     /// The successor that failed to open, fetched again on a later tick.
     pub(super) successor_retry: Option<closing::Retry>,
     /// The finalization of the closing segment, as this client drives it.
@@ -303,6 +324,11 @@ impl ChannelState {
         )?;
         let active = created(active_id, Created::Segment { now })?;
         Ok(Self::assemble(channel_id, meta, active, None))
+    }
+
+    /// Whether this client founds the active segment.
+    pub(crate) fn founds_active(&self) -> bool {
+        self.active.created.is_some()
     }
 
     /// Write `document_id` under the PeerID the Sync worker issued for this
@@ -426,6 +452,8 @@ impl ChannelState {
             key_rotated: Rotation::Settled,
             successor: None,
             successor_session: None,
+            successor_blank: None,
+            founding: None,
             successor_retry: None,
             finalizing: None,
             refinalizing: None,
@@ -485,6 +513,7 @@ impl ChannelState {
     /// `segments` holds the live segments `meta` lists, and the same checks
     /// as [`ChannelState::open`] run on each. `sequences` holds what the
     /// relay numbered of each segment, matched here against its messages.
+    /// `blank` is a segment the relay holds nothing of.
     ///
     /// # Errors
     /// Every refusal of [`ChannelState::open`].
@@ -493,6 +522,7 @@ impl ChannelState {
         meta: (Id<Document>, LoroDoc),
         mut segments: HashMap<Id<Document>, Vec<Arrival>>,
         sequences: HashMap<Id<Document>, Sequence>,
+        blank: Option<Id<Document>>,
     ) -> Result<Self, MurmureError> {
         let (meta_id, meta_doc) = meta;
         let live = live_segments(&meta_doc, channel_id)?;
@@ -506,7 +536,14 @@ impl ChannelState {
             })?;
             Ok(Held::served(id, doc))
         };
-        let active = admit_live(live.active)?;
+        // Its creator went before writing it (`MURMURE-956`).
+        let from = blank
+            .filter(|id| *id == live.active.document_id())
+            .and_then(|_| listed_from(&meta_doc, live.active));
+        let active = match from {
+            Some(from) => Held::segment(live.active, channel_id, from)?,
+            None => admit_live(live.active)?,
+        };
         // The closing segment alone can stay out: the channel opens without
         // it and shows it as a band (`MURMURE-502`).
         let mut unread = None;

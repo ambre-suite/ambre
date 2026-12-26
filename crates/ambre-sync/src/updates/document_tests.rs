@@ -949,6 +949,7 @@ fn a_channel_document_opens_under_the_log_and_links_of_its_meta() {
         snapshot_payload: None,
         snapshot_id: Id::<Snapshot>::genesis(segment),
         covered_seq: Seq::<Relay>::ZERO,
+        answer: crate::document::SnapshotAnswer::Unproven,
         held_snapshot: None,
         fallback: None,
         doc_type: DocType::Murmure,
@@ -1339,6 +1340,7 @@ fn an_open_walks_the_chain_to_a_snapshot_older_than_the_cache() {
         snapshot_payload: Some(started(blob, &sk)),
         snapshot_id,
         covered_seq: Seq::<Relay>::new(3),
+        answer: crate::document::SnapshotAnswer::Unproven,
         held_snapshot: None,
         fallback: None,
         doc_type: DocType::Trame,
@@ -1981,6 +1983,7 @@ fn an_edit_buffered_before_the_session_waits_for_the_replay() {
         snapshot_payload: None,
         snapshot_id: Id::<Snapshot>::mint(),
         covered_seq: Seq::<Relay>::new(0),
+        answer: crate::document::SnapshotAnswer::Unproven,
         held_snapshot: None,
         fallback: None,
         doc_type: DocType::Trame,
@@ -2010,6 +2013,7 @@ fn ready(document_id: Id<Document>, doc_key: DocumentKey, doc_type: DocType) -> 
         snapshot_payload: None,
         snapshot_id: Id::<Snapshot>::genesis(document_id),
         covered_seq: Seq::<Relay>::ZERO,
+        answer: crate::document::SnapshotAnswer::Unproven,
         held_snapshot: None,
         fallback: None,
         doc_type,
@@ -2020,6 +2024,55 @@ fn ready(document_id: Id<Document>, doc_key: DocumentKey, doc_type: DocType) -> 
         links: Vec::new(),
         writers: Default::default(),
         departed: None,
+    }
+}
+
+/// Holds `SYNC-408`. Logic hears that the relay holds nothing of a document
+/// when the relay said so twice: no snapshot, then an empty replay. An answer
+/// that never came, or a delta this client refuses, is not nothing. A later
+/// empty replay says nothing either.
+#[test]
+fn a_document_the_relay_holds_nothing_of_is_told_blank_once() {
+    use crate::document::SnapshotAnswer::{Absent, Unproven};
+    for (said, refused, blank) in [(Absent, false, 1), (Unproven, false, 0), (Absent, true, 0)] {
+        let (mut state, rx, doc, key, sk, snap) = setup();
+        let (ws_tx, _ws_rx) = ambre_bus::conduit::unbounded();
+        state.set_mock_ws(ws_tx);
+        let mut event = ready(doc, key, DocType::Murmure);
+        if let SyncEvent::OpenDocumentReady { answer, .. } = &mut event {
+            *answer = said;
+        }
+        state.handle_sync_event(event);
+        let updates = if refused {
+            let other = DocumentKey::generate();
+            let update = make_update(doc, snap, Seq::<DeltaAuthor>::new(1), b"x", &other, &sk);
+            vec![ambre_protocol::SeqUpdate {
+                seq: Seq::<Relay>::new(1),
+                update,
+            }]
+        } else {
+            Vec::new()
+        };
+        for updates in [updates, Vec::new()] {
+            state.handle_ws_message(WsServerMsg::MissingUpdates {
+                document_id: doc,
+                updates,
+            });
+        }
+        let told: Vec<bool> = drain(&rx)
+            .iter()
+            .filter_map(|event| match event {
+                LogicEvent::DocumentBlank { .. } => Some(true),
+                LogicEvent::DocumentReady { .. } => Some(false),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            told.iter().filter(|b| **b).count(),
+            blank,
+            "{said:?} {refused}"
+        );
+        assert_eq!(told.last(), Some(&false), "the ready comes last");
     }
 }
 
@@ -2119,6 +2172,7 @@ fn open_document_ready_gates_request_missing_on_covered_seq() {
         snapshot_payload: Some(started(blob, &_sk)),
         snapshot_id,
         covered_seq: Seq::<Relay>::new(1500),
+        answer: crate::document::SnapshotAnswer::Unproven,
         held_snapshot: None,
         fallback: None,
         doc_type: DocType::Trame,
@@ -2162,6 +2216,7 @@ fn open_document_ready_without_snapshot_requests_full_history() {
         snapshot_payload: None,
         snapshot_id: Id::<Snapshot>::genesis(doc),
         covered_seq: Seq::<Relay>::new(0),
+        answer: crate::document::SnapshotAnswer::Unproven,
         held_snapshot: None,
         fallback: None,
         doc_type: DocType::Trame,
@@ -2535,6 +2590,7 @@ fn a_start_blob_signed_by_another_author_is_refused() {
             snapshot_payload: Some(started(blob, &author)),
             snapshot_id,
             covered_seq: Seq::<Relay>::new(3),
+            answer: crate::document::SnapshotAnswer::Unproven,
             held_snapshot: None,
             fallback: None,
             doc_type: DocType::Trame,
@@ -2578,6 +2634,7 @@ fn open_document_ready_deferred_to_initial_replay() {
         snapshot_payload: Some(started(blob, &sk)),
         snapshot_id,
         covered_seq: Seq::<Relay>::new(0),
+        answer: crate::document::SnapshotAnswer::Unproven,
         held_snapshot: None,
         fallback: None,
         doc_type: DocType::Trame,
@@ -2646,6 +2703,7 @@ fn a_held_snapshot_is_checked_once_the_replay_is_done() {
         )),
         snapshot_id: reference,
         covered_seq: Seq::<Relay>::new(3),
+        answer: crate::document::SnapshotAnswer::Unproven,
         held_snapshot: Some(HeldSnapshot {
             snapshot_id: held,
             covered_seq: Seq::<Relay>::new(9),
@@ -2732,6 +2790,7 @@ fn a_snapshot_whose_sealed_identifier_differs_is_refused() {
         snapshot_payload: Some(started(swapped(3), &sk)),
         snapshot_id: asked,
         covered_seq: Seq::<Relay>::new(3),
+        answer: crate::document::SnapshotAnswer::Unproven,
         held_snapshot: Some(HeldSnapshot {
             snapshot_id: asked,
             covered_seq: Seq::<Relay>::new(9),
@@ -2833,6 +2892,7 @@ fn a_snapshot_whose_sealed_horizon_differs_is_refused() {
             snapshot_payload: Some(started(sealed(start), &sk)),
             snapshot_id: start,
             covered_seq: Seq::<Relay>::new(covered),
+            answer: crate::document::SnapshotAnswer::Unproven,
             held_snapshot: Some(HeldSnapshot {
                 snapshot_id: held,
                 covered_seq: Seq::<Relay>::new(covered),
@@ -2897,6 +2957,7 @@ fn open_document_ready_immediate_without_replay() {
         snapshot_payload: None,
         snapshot_id: Id::<Snapshot>::genesis(doc),
         covered_seq: Seq::<Relay>::new(0),
+        answer: crate::document::SnapshotAnswer::Unproven,
         held_snapshot: None,
         fallback: None,
         doc_type: DocType::Trame,
@@ -2940,6 +3001,7 @@ fn document_ready_carries_the_role_on_both_paths() {
         snapshot_payload: None,
         snapshot_id: Id::<Snapshot>::genesis(doc),
         covered_seq: Seq::<Relay>::new(0),
+        answer: crate::document::SnapshotAnswer::Unproven,
         held_snapshot: None,
         fallback: None,
         doc_type: DocType::Trame,
@@ -2970,6 +3032,7 @@ fn document_ready_carries_the_role_on_both_paths() {
         snapshot_payload: None,
         snapshot_id: Id::<Snapshot>::genesis(doc),
         covered_seq: Seq::<Relay>::new(0),
+        answer: crate::document::SnapshotAnswer::Unproven,
         held_snapshot: None,
         fallback: None,
         doc_type: DocType::Trame,
@@ -4737,6 +4800,7 @@ fn a_writer_opening_an_owed_document_pays_before_its_first_frame() {
             snapshot_payload: None,
             snapshot_id: Id::<Snapshot>::genesis(doc),
             covered_seq: Seq::<Relay>::new(0),
+            answer: crate::document::SnapshotAnswer::Unproven,
             held_snapshot: None,
             fallback: None,
             doc_type: DocType::Trame,
@@ -4824,6 +4888,7 @@ fn an_open_sends_no_update() {
                 Id::<Snapshot>::genesis(doc)
             },
             covered_seq: Seq::<Relay>::new(u64::from(with_snapshot)),
+            answer: crate::document::SnapshotAnswer::Unproven,
             held_snapshot: None,
             fallback: None,
             doc_type: DocType::Trame,
@@ -5899,6 +5964,7 @@ fn an_open_refuses_a_delta_past_the_cap_of_its_writer() {
             snapshot_payload: Some(started(blob, &alice.key)),
             snapshot_id,
             covered_seq: Seq::<Relay>::new(3),
+            answer: crate::document::SnapshotAnswer::Unproven,
             held_snapshot: None,
             fallback: None,
             doc_type: DocType::Trame,
@@ -5991,6 +6057,7 @@ fn a_start_past_a_lifted_cap_opens_nothing() {
             snapshot_payload: Some(started(blob, &alice.key)),
             snapshot_id,
             covered_seq: Seq::<Relay>::new(3),
+            answer: crate::document::SnapshotAnswer::Unproven,
             held_snapshot: None,
             fallback: None,
             doc_type: DocType::Trame,
@@ -6247,6 +6314,7 @@ fn an_own_snapshot_past_a_lifted_cap_is_checked_after_the_replay() {
             snapshot_payload: Some(started(blob, &alice.key)),
             snapshot_id,
             covered_seq: Seq::<Relay>::new(3),
+            answer: crate::document::SnapshotAnswer::Unproven,
             held_snapshot: None,
             fallback: None,
             doc_type: DocType::Trame,
@@ -6318,6 +6386,7 @@ fn a_start_past_a_lifted_cap_opens_under_a_head_past_the_grant() {
             snapshot_payload: Some(start),
             snapshot_id,
             covered_seq: Seq::<Relay>::new(9),
+            answer: crate::document::SnapshotAnswer::Unproven,
             held_snapshot: None,
             fallback: None,
             doc_type: DocType::Trame,
@@ -6415,6 +6484,7 @@ fn a_start_past_a_lifted_floor_opens_under_a_head_past_the_grant() {
             snapshot_payload: Some(start),
             snapshot_id,
             covered_seq: Seq::<Relay>::new(9),
+            answer: crate::document::SnapshotAnswer::Unproven,
             held_snapshot: None,
             fallback: None,
             doc_type: DocType::Murmure,
@@ -6600,6 +6670,7 @@ fn an_open_replay_refuses_a_delta_past_the_cap_of_its_writer() {
         snapshot_payload: None,
         snapshot_id: genesis,
         covered_seq: Seq::<Relay>::ZERO,
+        answer: crate::document::SnapshotAnswer::Unproven,
         held_snapshot: None,
         fallback: None,
         doc_type: DocType::Trame,
@@ -6804,6 +6875,7 @@ fn a_snapshot_past_a_cap_starts_from_the_reference_as_a_full_replay_does() {
             snapshot_payload: start,
             snapshot_id: if covered == 0 { genesis } else { latest },
             covered_seq: Seq::<Relay>::new(covered),
+            answer: crate::document::SnapshotAnswer::Unproven,
             held_snapshot: None,
             fallback,
             doc_type: DocType::Trame,
@@ -7006,6 +7078,7 @@ fn a_viewers_catalogue_entry_reaches_no_space_document() {
         snapshot_payload: None,
         snapshot_id,
         covered_seq: Seq::<Relay>::ZERO,
+        answer: crate::document::SnapshotAnswer::Unproven,
         held_snapshot: None,
         fallback: None,
         doc_type: DocType::Murmure,
@@ -7063,6 +7136,7 @@ fn a_snapshot_no_writer_signed_opens_nothing() {
             )),
             snapshot_id,
             covered_seq: Seq::<Relay>::new(3),
+            answer: crate::document::SnapshotAnswer::Unproven,
             held_snapshot: None,
             fallback: None,
             doc_type: DocType::Trame,

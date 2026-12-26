@@ -12,7 +12,7 @@ use ambre_core::{Count, DeltaBytes, Failures, Ms, Octets, Payload, PeerEntryByte
 use loro::{ExportMode, LoroDoc};
 
 use super::{
-    ChannelState, CloseAsk, Created, Held, Rotation, live_segments, push_segment_entry,
+    ChannelState, CloseAsk, Held, Rotation, listed_from, live_segments, push_segment_entry,
     read_messages,
 };
 use crate::logic::delta::{self, Arrival};
@@ -191,13 +191,7 @@ impl ChannelState {
                 fetch: self.await_successor(active),
             });
         }
-        let doc = LoroDoc::new();
-        let created = Created::Segment { now };
-        created.write(&doc, self.channel_id)?;
-        let successor = Held {
-            created: Some(created),
-            ..Held::served(active.document_id(), doc)
-        };
+        let successor = Held::segment(active, self.channel_id, now)?;
         self.closing = Some(std::mem::replace(&mut self.active, successor));
         Ok(Closed { meta, fetch: None })
     }
@@ -254,8 +248,59 @@ impl ChannelState {
         if self.successor == Some(segment) {
             self.successor = None;
             self.successor_session = None;
+            self.successor_blank = None;
             self.successor_failed(segment);
         }
+    }
+
+    /// Note that the relay holds nothing of `document_id`, when it is the
+    /// successor still arriving.
+    pub(crate) fn note_blank_successor(&mut self, document_id: Id<ambre_core::id::Document>) {
+        let segment = Id::<Segment>::from_document(document_id);
+        if self.successor == Some(segment) {
+            self.successor_blank = Some(segment);
+        }
+    }
+
+    /// The first update of a successor founded here, to send.
+    pub(crate) fn take_founding(&mut self) -> Option<Payload<DeltaBytes>> {
+        self.founding.take()
+    }
+
+    /// Found `segment` in place of its creator, who went before writing it
+    /// (`MURMURE-956`). `None` unless this is the last fetch and the relay still
+    /// holds nothing. Its creator writes it within the first fetches, and every
+    /// member present would else write a header each.
+    fn found_successor(
+        &mut self,
+        segment: Id<Segment>,
+        identity: Option<&(ambre_core::PeerId, Payload<PeerEntryBytes>)>,
+    ) -> Result<Option<MurmureEvent>, MurmureError> {
+        let last = self.successor_retry.as_ref().is_some_and(|retry| {
+            retry.segment == segment && retry.failures.incremented() >= SUCCESSOR_FAILURES
+        });
+        if self.successor_blank.take() != Some(segment) || !last {
+            return Ok(None);
+        }
+        let (Some((peer, entry)), Some(from)) = (identity, listed_from(&self.meta.doc, segment))
+        else {
+            return Ok(None);
+        };
+        self.follow(Held::segment(segment, self.channel_id, from)?);
+        self.founding = self.adopt_session(segment.document_id(), *peer, entry.clone())?;
+        Ok(Some(MurmureEvent::Messages {
+            segment,
+            messages: Vec::new(),
+        }))
+    }
+
+    /// Hold `successor` as the active segment. The old one is the closing one
+    /// now.
+    fn follow(&mut self, successor: Held) {
+        self.closing = Some(std::mem::replace(&mut self.active, successor));
+        self.close_asked = CloseAsk::Idle;
+        self.key_rotated = Rotation::Settled;
+        self.successor_retry = None;
     }
 
     /// Count one more failure of `segment`, timed by the next tick.
@@ -311,6 +356,9 @@ impl ChannelState {
     ) -> Result<MurmureEvent, MurmureError> {
         self.successor = None;
         let identity = self.successor_session.take();
+        if let Some(event) = self.found_successor(segment, identity.as_ref())? {
+            return Ok(event);
+        }
         let document_id = segment.document_id();
         let doc = schema::admit_with(DocumentKind::Segment, self.channel_id, document_id, |doc| {
             delta::import_arrivals(doc, arrivals, document_id, delta::Rules::Segment)
@@ -323,10 +371,7 @@ impl ChannelState {
         if let Some((peer, entry)) = identity {
             held.session = Some(Session::adopt(&held.doc, peer, entry)?);
         }
-        self.closing = Some(std::mem::replace(&mut self.active, held));
-        self.close_asked = CloseAsk::Idle;
-        self.key_rotated = Rotation::Settled;
-        self.successor_retry = None;
+        self.follow(held);
         Ok(MurmureEvent::Messages { segment, messages })
     }
 }

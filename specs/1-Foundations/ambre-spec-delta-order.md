@@ -50,6 +50,7 @@ The client asks for a document it may hold nothing of, part of, or all of.
 |---|---|---|---|---|---|---|
 | `SYNC-028` | `POST` | The post-open replay MUST start after the last delta the downloaded snapshot already contains. | this spec section 3 | `ambre_sync::updates::tests::open_document_ready_gates_request_missing_on_covered_seq`; `::open_document_ready_without_snapshot_requests_full_history` | none | verified |
 | `SYNC-029` | `POST` | A document MUST be reported ready once per open, after its first replay has landed. | this spec section 3 | `ambre_sync::updates::tests::open_document_ready_deferred_to_initial_replay`; `::open_document_ready_immediate_without_replay`; `::document_ready_carries_the_role_on_both_paths` | none | verified |
+| `SYNC-408` | `POST` | An open MUST call a document blank only when the relay keeps no snapshot of it and its first replay names no delta. | this spec section 3 | `ambre_sync::updates::tests::a_document_the_relay_holds_nothing_of_is_told_blank_once` -- told once, before the ready signal, and never after a failed answer or a refused delta | none | verified |
 | `SYNC-027` | `POST` | A history replay MUST reach the Logic thread as one batch, never as one event per delta. | this spec section 3 | `ambre_sync::updates::tests::a_history_replay_reaches_logic_as_one_batch` -- a replay of five deltas yields exactly one batch event carrying the five payloads in order, and no single-delta event | none | verified |
 | `SYNC-131` | `POST` | The Logic thread MUST import a history replay in slices that each fit the frame budget, and yield between them. | this spec section 3; `ambre-spec-budgets.md section 2` | `ambre_logic::replay::tests::a_long_replay_lands_in_slices_and_yields_between_them` -- each pass imports at most a slice, the loop comes back unasked, and the end of the replay waits for the last slice | none | verified |
 | `SYNC-031` | `POST` | The quarantine MUST ask the relay for the missing history once per gap, not once per arrival. | this spec section 3 | `ambre_sync::updates::tests::the_quarantine_asks_once_per_gap` -- arrivals held behind one missing number send a single request from that number on, and a hole that holds nothing back sends none; `ambre_sync::numbers::tests::each_hole_is_asked_for_once` | none | verified |
@@ -85,7 +86,7 @@ relay. A delta each sends before it sees the other's echo takes a clock the othe
 * **Boundary.** nothing here opens a socket or holds a key of its own. Every message it orders is
   already sealed (`ambre-spec-sealed-envelope.md`). The parent snapshot, the clock and the sequence
   number it reads are the routing metadata `ZK-007` allows.
-* **Verification.** 24 `verified`. What holds is the quarantine itself. An update past a
+* **Verification.** 25 `verified`. What holds is the quarantine itself. An update past a
   missing number waits, and one whose base is known is delivered. The release runs in clock order, and the
   overflow drops the lowest clock and warns once. The clock recovery, the batched replay and the
   pull after a reconnect are driven over the mock transport, whose open event the host tier fires.

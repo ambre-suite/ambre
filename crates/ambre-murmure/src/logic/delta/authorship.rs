@@ -242,7 +242,15 @@ pub(crate) fn check(
             }
             // The header and the version register are the creating delta's
             // alone, and no other root is a segment's (`MURMURE-679`).
-            root => founding_allowed(root, op, signer.peer, held.founding, held.version)?,
+            root => founding_allowed(root, op, signer.peer, held.founding, held.version).or_else(
+                |refusal| {
+                    if (held.repeats)(root, &op.content) {
+                        Ok(())
+                    } else {
+                        Err(refusal)
+                    }
+                },
+            )?,
         }
     }
     // A message this delta creates carries its signer as author.
@@ -427,6 +435,30 @@ pub(crate) struct Held<'a> {
     /// grows, so this is the end a writer at that version appended at
     /// (`MURMURE-890`).
     pub(super) placed: &'a dyn Fn(&VersionVector) -> usize,
+    /// Whether a write to a founding root repeats what the document holds
+    /// there (`MURMURE-956`).
+    pub(super) repeats: &'a dyn Fn(&ContainerID, &JsonOpContent) -> bool,
+}
+
+/// Whether the write `content` to `root` repeats what the segment `doc` holds
+/// there (`MURMURE-956`). Two members can both found a segment its creator left
+/// empty. Their headers differ by the time alone, which nothing reads.
+pub(super) fn repeats_founding(doc: &LoroDoc, root: &ContainerID, content: &JsonOpContent) -> bool {
+    let ContainerID::Root { name, .. } = root else {
+        return false;
+    };
+    let JsonOpContent::Map(MapOp::Insert { key, value }) = content else {
+        return false;
+    };
+    let header = is_root(root, Root::Header, ContainerType::Map);
+    if header && key == schema::HeaderKey::CreatedAt.as_str() {
+        return matches!(value, LoroValue::I64(_));
+    }
+    (header || is_root(root, FoundationRoot::Meta, ContainerType::Map))
+        && matches!(
+            schema::held_root_map(doc, name).and_then(|map| map.get(key)),
+            Some(ValueOrContainer::Value(held)) if held == *value
+        )
 }
 
 /// Whether `content` adds a fresh link receipt that `user` may write

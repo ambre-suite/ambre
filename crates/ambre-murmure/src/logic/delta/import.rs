@@ -172,6 +172,9 @@ pub(crate) fn verdict(
             .filter(|id| seen.includes_id(*id))
             .count()
     };
+    let repeats = |root: &loro::ContainerID, content: &loro::json::JsonOpContent| {
+        matches!(rules, Rules::Segment) && super::authorship::repeats_founding(doc, root, content)
+    };
     let held = Held {
         founding: Founding::of(doc),
         version: &version,
@@ -179,6 +182,7 @@ pub(crate) fn verdict(
         named: &named,
         at: &at,
         placed: &placed,
+        repeats: &repeats,
     };
     match rules {
         Rules::Segment => check(

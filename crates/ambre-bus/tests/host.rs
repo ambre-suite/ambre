@@ -254,6 +254,7 @@ fn event_variant(evt: &LogicEvent) -> &'static str {
         LogicEvent::InviterProven { .. } => "InviterProven",
         LogicEvent::LogKept { .. } => "LogKept",
         LogicEvent::DocumentReread { .. } => "DocumentReread",
+        LogicEvent::DocumentBlank { .. } => "DocumentBlank",
         LogicEvent::DocumentReady { .. } => "DocumentReady",
         LogicEvent::DocumentRole { .. } => "DocumentRole",
         LogicEvent::ConnectionStatus { .. } => "ConnectionStatus",
@@ -312,7 +313,7 @@ fn event_variant(evt: &LogicEvent) -> &'static str {
 
 /// The number of arms of `sync_variant` and of `event_variant`.
 const SYNC_VARIANTS: usize = 58;
-const EVENT_VARIANTS: usize = 72;
+const EVENT_VARIANTS: usize = 73;
 
 /// `BUS-003`: every variant of both envelopes survives the hop, field for
 /// field. Each arm of the two name functions needs a sample here, and the
@@ -689,6 +690,7 @@ fn every_envelope_variant_roundtrips_through_postcard() {
             kept: kept_log(),
         },
         LogicEvent::DocumentReread { document_id: doc },
+        LogicEvent::DocumentBlank { document_id: doc },
         LogicEvent::DocumentReady {
             document_id: doc,
             role: Role::Viewer,

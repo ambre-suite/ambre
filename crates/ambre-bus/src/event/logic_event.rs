@@ -174,6 +174,12 @@ pub enum LogicEvent {
         kept: KeptLog,
     },
 
+    /// The relay holds nothing of a document just opened: it said it keeps no
+    /// snapshot of it, and its whole replay named no delta. It comes ahead of
+    /// [`LogicEvent::DocumentReady`]. A document whose content this client
+    /// could not read never raises it.
+    DocumentBlank { document_id: Id<Document> },
+
     /// Initial hydration of a freshly opened document is complete. The Sync thread has
     /// fetched members and the latest snapshot (if any), and emitted it ahead of this
     /// event. Fires exactly once per open, for both the snapshot and the empty/brand-new

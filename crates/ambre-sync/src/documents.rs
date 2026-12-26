@@ -903,6 +903,7 @@ mod tests {
             snapshot_payload: None,
             snapshot_id: Id::<Snapshot>::genesis(document_id),
             covered_seq: Seq::<Relay>::ZERO,
+            answer: crate::document::SnapshotAnswer::Unproven,
             held_snapshot: None,
             fallback: None,
             doc_type: DocType::Prose,

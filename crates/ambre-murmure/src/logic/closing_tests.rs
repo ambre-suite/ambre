@@ -10,6 +10,7 @@ use ambre_bus::{Authored, Instant};
 use ambre_core::id::{Channel, Id, Lease, Segment, User};
 use ambre_core::{Count, DeltaBytes, Octets, Payload, PeerEntryBytes, Relay, Seq, SnapshotBytes};
 
+use crate::logic::authorship_tests::entry;
 use crate::logic::channel::live_segments;
 use crate::logic::session::next_peer;
 use crate::{ChannelState, ChannelType, MurmureError, Signer};
@@ -750,4 +751,88 @@ fn an_identity_issued_before_the_successor_arrives_is_adopted_on_admission() {
     bob.older_ready(successor.document_id()).expect("ready");
     assert!(bob.identified(successor.document_id()));
     assert_eq!(bob.peer(successor.document_id()), Some(peer));
+}
+
+// --- MURMURE-956 ---
+
+/// A member present when the creator went founds the successor at the last
+/// fetch, not before: the creator writes it within the first ones. A
+/// successor whose bytes failed to open is never founded.
+#[test]
+fn a_successor_still_empty_at_the_last_fetch_is_founded() {
+    for blank in [true, false] {
+        let mut alice = channel(1);
+        let author = Id::<User>::mint();
+        alice.send(&draft("one"), author, NOW).expect("send");
+        let mut bob = peer_of(&alice);
+        let (successor, meta, _) = close_created(&mut alice);
+        let id = successor.document_id();
+        bob.apply_remote(bob.meta_id().document_id(), (&meta).into())
+            .expect("meta");
+        assert_eq!(bob.successor_to_open(), Some(successor));
+        let mut now = NOW.get();
+        let mut founded = Vec::new();
+        for _ in 0..5 {
+            bob.adopt_session(id, next_peer(), entry(author))
+                .expect("kept");
+            if blank {
+                bob.note_blank_successor(id);
+            }
+            founded.push(bob.older_ready(id).is_ok());
+            bob.successor_to_retry(Instant::<Authored>::new(now));
+            now += 60_000;
+            bob.successor_to_retry(Instant::<Authored>::new(now));
+        }
+        assert_eq!(founded, [false, false, false, false, blank]);
+        assert_eq!(bob.take_founding().is_some(), blank);
+        assert_eq!(bob.active_id() == successor, blank);
+    }
+}
+
+/// Two members found one empty successor. Each takes the first update of the
+/// other, and both read the same messages. A second founding that names
+/// another channel is refused.
+#[test]
+fn two_founders_of_one_successor_converge() {
+    let now = |ms: u64| Instant::<Authored>::new(NOW.get() + ms);
+    let channel_id = Id::<Channel>::mint();
+    let segment = Id::<Segment>::mint();
+    let (alice, bob) = (Id::<User>::mint(), Id::<User>::mint());
+    let found = |channel_id, user, at| {
+        let mut state = ChannelState::create(channel_id, ChannelType::Public, None, NOW)
+            .expect("create")
+            .identify();
+        let old = state.active_id();
+        state
+            .close_into(old, segment, crate::Successor::Created, at)
+            .expect("close");
+        let first = state
+            .adopt_session(segment.document_id(), next_peer(), entry(user))
+            .expect("adopt")
+            .expect("the first update");
+        (state, first)
+    };
+    let (mut a, first_a) = found(channel_id, alice, now(0));
+    let (mut b, first_b) = found(channel_id, bob, now(5));
+    let (stranger, forged) = found(Id::<Channel>::mint(), bob, now(0));
+    let id = segment.document_id();
+    let signer = |state: &ChannelState, user| Signer {
+        nonce: crate::logic::delta::TEST_NONCE,
+        peer: state.peer(id).expect("a session"),
+        user: Some(user),
+    };
+    let hello = b.send(&draft("hello"), bob, NOW).expect("send");
+    let (one, two) = (Seq::<Relay>::new(1), Seq::<Relay>::new(2));
+    a.apply_signed(id, one, &first_b, signer(&b, bob))
+        .expect("b");
+    b.apply_signed(id, one, &first_a, signer(&a, alice))
+        .expect("a");
+    a.apply_signed(id, two, &hello.delta, signer(&b, bob))
+        .expect("the message");
+    let read = |state: &ChannelState| state.doc(id).expect("held").get_deep_value();
+    assert_eq!(read(&a), read(&b));
+    assert!(matches!(
+        a.apply_signed(id, Seq::<Relay>::new(3), &forged, signer(&stranger, bob)),
+        Err(MurmureError::Refused(crate::Refusal::ForeignRoot))
+    ));
 }

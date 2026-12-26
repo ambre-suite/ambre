@@ -16,7 +16,7 @@ pub use records::SegmentCounts;
 use records::{
     content_of, message_map, reaction_summary, segment_entries, summary_of, write_message,
 };
-pub(crate) use records::{live_segments, push_segment_entry, read_messages};
+pub(crate) use records::{listed_from, live_segments, push_segment_entry, read_messages};
 pub use relocating::{Relocated, Replay, Retracted};
 pub use sweeping::{SweepStep, Swept};
 pub use threading::{Replied, RootProof, SeekStep, ThreadLinked, ThreadTarget};

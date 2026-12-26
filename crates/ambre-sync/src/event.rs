@@ -194,6 +194,8 @@ pub(super) enum SyncEvent {
         /// was downloaded. The post-open `RequestMissing` starts after this seq,
         /// so the history already in the snapshot is not replayed.
         covered_seq: Seq<Relay>,
+        /// Whether the relay said it keeps no snapshot of the document.
+        answer: crate::document::SnapshotAnswer,
         /// The latest snapshot, when only its author confirmed it and that
         /// author is another user. `snapshot_payload` is then the reference,
         /// and this one is checked once the replay is done (`AUTHOR-022`).

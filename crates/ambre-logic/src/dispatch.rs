@@ -840,6 +840,10 @@ impl LogicState {
                 self.role_changed(document_id, role);
             }
 
+            LogicEvent::DocumentBlank { document_id } => {
+                self.route(|m| m.channel_document_blank(document_id));
+            }
+
             LogicEvent::DocumentReady { document_id, role } => {
                 // No view shows the settings document (`SETTINGS-035`).
                 if self.is_settings(document_id) {

@@ -5,6 +5,14 @@ use super::*;
 use crate::snapshot_fetch::SnapshotFetch;
 
 ambre_core::define_flag! {
+    /// What the relay said of a snapshot when a document opened.
+    pub(crate) enum SnapshotAnswer {
+        /// It named one, or gave no answer this client could read.
+        Unproven,
+        /// It said it keeps none.
+        Absent,
+    }
+
     /// Whether a lazy-creation POST of the document is in flight.
     pub(super) enum LazyCreate {
         /// No POST is in flight.
@@ -238,6 +246,8 @@ pub(super) struct SyncDocumentState {
     /// have any content. Stays `Settled` for local-only / offline opens, which
     /// emit `DocumentReady` immediately (no replay to wait for).
     pub(super) awaiting_initial_hydration: InitialReplay,
+    /// What the relay said of a snapshot when the document opened.
+    pub(super) answer: SnapshotAnswer,
     /// Updates sent and not yet echoed, and the rotation this document owes
     /// (`SYNC-128`, `SYNC-129`).
     pub(super) rekey: rekey::Rekey,
@@ -401,11 +411,21 @@ impl SyncDocumentState {
             footing: None,
             role: Role::Owner,
             awaiting_initial_hydration: InitialReplay::Settled,
+            answer: SnapshotAnswer::Unproven,
             rekey: rekey::Rekey::default(),
             checks: HashMap::new(),
             held_snapshot: None,
             released: None,
         }
+    }
+
+    /// Whether the relay holds nothing of the document: it keeps no snapshot,
+    /// and its first replay, now answered, named no delta. A snapshot or a
+    /// delta this client refused is not nothing.
+    pub(super) fn is_blank(&self) -> bool {
+        self.awaiting_initial_hydration == InitialReplay::Awaiting
+            && self.answer == SnapshotAnswer::Absent
+            && self.numbers.through() == Seq::<Relay>::ZERO
     }
 
     /// Starts the document at `horizon`: what it starts from holds every delta

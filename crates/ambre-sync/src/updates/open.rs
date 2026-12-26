@@ -365,6 +365,7 @@ impl SyncState {
         // from a trusted reference, or from the first delta (`AUTHOR-022`).
         let mut held_snapshot = None;
         let mut fallback = None;
+        let mut answer = crate::document::SnapshotAnswer::Unproven;
         let (snapshot_payload, downloaded_snapshot_id, covered_seq) = if existence
             == crate::Existence::OnRelay
         {
@@ -484,10 +485,10 @@ impl SyncState {
                 // full delta replay (RequestMissing from seq 0) on open.
                 // With no snapshot on the relay, a local copy still
                 // spares the replay of what it holds (`RESID-010`).
-                Ok(None) => match resume {
-                    Some(horizon) => (None, None, horizon),
-                    None => (None, None, Seq::<Relay>::ZERO),
-                },
+                Ok(None) => {
+                    answer = crate::document::SnapshotAnswer::Absent;
+                    (None, None, resume.unwrap_or(Seq::<Relay>::ZERO))
+                }
                 Err(_) => (None, None, Seq::<Relay>::ZERO),
             }
         } else {
@@ -505,6 +506,7 @@ impl SyncState {
             snapshot_payload,
             snapshot_id,
             covered_seq,
+            answer,
             held_snapshot,
             fallback,
             doc_type,
