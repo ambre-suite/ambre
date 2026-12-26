@@ -104,9 +104,12 @@ impl ToileView {
                 ) {
                     self.gesture_commit_pending = true;
                 }
-                if self.send_edit(cmd)
-                    && let Some((token, draft)) = landing
-                {
+                if !self.send_edit(cmd) {
+                    // Nothing lands, so nothing takes the preview off
+                    // (`BUS-018`).
+                    self.gesture_commit_pending = false;
+                    self.edit_open_on_create = None;
+                } else if let Some((token, draft)) = landing {
                     self.await_landing(token, draft);
                 }
             }

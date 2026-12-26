@@ -91,6 +91,9 @@ impl MurmureView {
             SendOutcome::Sent => {}
             SendOutcome::Held => tracing::warn!("Murmure: the Logic channel is full, command held"),
             SendOutcome::Refused => tracing::error!("Murmure: the outbox is full, command refused"),
+            // A channel is written by its own commands, never through the role
+            // of a document.
+            SendOutcome::ReadOnly => {}
             SendOutcome::Disconnected => tracing::error!("Murmure: the Logic channel is gone"),
         }
     }

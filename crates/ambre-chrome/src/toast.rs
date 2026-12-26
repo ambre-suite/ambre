@@ -151,6 +151,17 @@ impl Toasts {
         self.raise(kind, ToastVoice::Announced, message);
     }
 
+    /// Raise an announced toast, unless one with the same words stands.
+    pub fn raise_once(self, kind: ToastKind, message: impl Into<String>) {
+        let message = message.into();
+        let stands = self
+            .items
+            .with_untracked(|items| items.iter().any(|toast| toast.message == message));
+        if !stands {
+            self.push(kind, message);
+        }
+    }
+
     /// Raise a toast under `voice` and schedule its auto-dismiss.
     pub fn raise(self, kind: ToastKind, voice: ToastVoice, message: impl Into<String>) {
         self.add(kind, voice, message.into(), None);

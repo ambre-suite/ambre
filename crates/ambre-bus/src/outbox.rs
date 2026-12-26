@@ -15,11 +15,12 @@
 // (`BUS-018`).
 // ============================================================================
 
-use std::cell::Cell;
-use std::collections::VecDeque;
+use std::cell::{Cell, RefCell};
+use std::collections::{HashSet, VecDeque};
 use std::rc::Rc;
 
-use ambre_core::{Count, NarrowCount};
+use ambre_core::id::{Document, Id};
+use ambre_core::{Count, NarrowCount, Role};
 
 use crate::conduit::{Sender, TrySendError};
 use crate::lossy::send_lossy;
@@ -53,8 +54,19 @@ pub enum SendOutcome {
     /// command any further, and the view MUST NOT act as though it left
     /// (`BUS-018`).
     Refused,
+    /// The command writes a document this user may only read (`BUS-050`).
+    /// Nothing left, and the view MUST NOT act as though it did.
+    ReadOnly,
     /// The Logic thread is gone. This queue carries nothing again.
     Disconnected,
+}
+
+/// Whether a refused write waits for the shell to tell the user.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum Attempt {
+    #[default]
+    Told,
+    Untold,
 }
 
 impl SendOutcome {
@@ -88,7 +100,7 @@ impl<S, Q: ChannelPlane> Clone for Lane<S, Q> {
     }
 }
 
-impl<S: 'static, Q: ChannelPlane + 'static> Lane<S, Q> {
+impl<S: Mutation + 'static, Q: ChannelPlane + 'static> Lane<S, Q> {
     /// The lane of `to_logic`, holding up to [`HOLD_CAPACITY`] commands.
     pub fn new(to_logic: Sender<LogicCommand<S, Q>>) -> Self {
         Self::with_capacity(to_logic, HOLD_CAPACITY)
@@ -105,8 +117,28 @@ impl<S: 'static, Q: ChannelPlane + 'static> Lane<S, Q> {
                 to_logic,
                 queue: Cell::new(VecDeque::new()),
                 capacity,
+                read_only: RefCell::new(HashSet::new()),
+                attempt: Cell::new(Attempt::Told),
             }),
         }
+    }
+
+    /// Take the role of the user on `document_id`. From now on the lane
+    /// refuses each write of a document they may only read (`BUS-050`).
+    /// Answers whether the right to write changed.
+    pub fn set_role(&self, document_id: Id<Document>, role: Role) -> bool {
+        let mut read_only = self.shared.read_only.borrow_mut();
+        if role.can_write_document() {
+            read_only.remove(&document_id)
+        } else {
+            read_only.insert(document_id)
+        }
+    }
+
+    /// Whether a write was refused on its role since the last call. The shell
+    /// asks once per turn, so a burst of letters gives one notice.
+    pub fn take_read_only_attempt(&self) -> bool {
+        self.shared.attempt.take() == Attempt::Untold
     }
 
     /// A port for one sender of commands `A` on the plane `P`, which this
@@ -128,6 +160,7 @@ pub(crate) trait Queue<A, P: ChannelPlane> {
     fn send_now(&self, cmd: LogicCommand<A, P>) -> LossyOutcome;
     fn flush(&self) -> SendOutcome;
     fn held(&self) -> Count<HeldCommands>;
+    fn ask_write(&self, document_id: Id<Document>) -> bool;
 }
 
 /// The queue's sender and what the lane holds for it, oldest first.
@@ -135,9 +168,22 @@ struct Held<S, Q: ChannelPlane> {
     to_logic: Sender<LogicCommand<S, Q>>,
     queue: Cell<VecDeque<LogicCommand<S, Q>>>,
     capacity: Count<HeldCommands>,
+    /// The documents this user may only read.
+    read_only: RefCell<HashSet<Id<Document>>>,
+    attempt: Cell<Attempt>,
 }
 
 impl<S, Q: ChannelPlane> Held<S, Q> {
+    /// Whether the user may write `document_id`. A `false` is kept as an
+    /// attempt for the shell to tell.
+    fn may_write(&self, document_id: Id<Document>) -> bool {
+        let refused = self.read_only.borrow().contains(&document_id);
+        if refused {
+            self.attempt.set(Attempt::Untold);
+        }
+        !refused
+    }
+
     /// Run `f` over the held commands. `f` sends on the queue and calls back
     /// into no lane, so nothing reads the cell while it is out.
     fn with_queue<R>(&self, f: impl FnOnce(&mut VecDeque<LogicCommand<S, Q>>) -> R) -> R {
@@ -165,7 +211,7 @@ impl<A, P, S, Q> Queue<A, P> for Held<S, Q>
 where
     P: ChannelPlane,
     Q: PlaneOf<P>,
-    S: Embed<A>,
+    S: Embed<A> + Mutation,
 {
     /// A command sent while the lane holds anything joins the back of it,
     /// whichever port sent the older one. The Logic thread applies the
@@ -188,12 +234,25 @@ where
     fn held(&self) -> Count<HeldCommands> {
         self.held_count()
     }
+
+    fn ask_write(&self, document_id: Id<Document>) -> bool {
+        self.may_write(document_id)
+    }
 }
 
 /// The bodies of [`Queue`] for [`Held`]. They read the queue's own command
 /// type alone, so the wasm holds one copy per queue, not one per port.
-impl<S, Q: ChannelPlane> Held<S, Q> {
+impl<S: Mutation, Q: ChannelPlane> Held<S, Q> {
     fn send_embedded(&self, cmd: LogicCommand<S, Q>) -> SendOutcome {
+        if let LogicCommand::App {
+            document_id,
+            command,
+        } = &cmd
+            && command.is_mutating()
+            && !self.may_write(*document_id)
+        {
+            return SendOutcome::ReadOnly;
+        }
         self.with_queue(|queue| {
             if !queue.is_empty() {
                 return self.hold(queue, cmd);
@@ -275,6 +334,13 @@ impl<A, P: ChannelPlane> Outbox<A, P> {
     /// typed it, and a command overtaking a held one would reorder that stream.
     pub fn send(&mut self, cmd: LogicCommand<A, P>) -> SendOutcome {
         self.to_logic.send(cmd)
+    }
+
+    /// Whether the user may write `document_id` (`BUS-050`). A view asks
+    /// before it opens an editor that sends nothing until it closes. The
+    /// letters typed there would otherwise be drawn, then refused.
+    pub fn ask_write(&self, document_id: Id<Document>) -> bool {
+        self.to_logic.ask_write(document_id)
     }
 
     /// Offer the held commands to the queue, oldest first, whichever sender

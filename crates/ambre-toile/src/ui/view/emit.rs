@@ -127,6 +127,8 @@ impl ToileView {
                 tracing::error!("Toile: the outbox is full, edit refused");
                 false
             }
+            // The shell tells the user (`BUS-050`).
+            SendOutcome::ReadOnly => false,
             SendOutcome::Disconnected => {
                 tracing::error!("Toile: UI->Logic channel disconnected");
                 false

@@ -76,6 +76,17 @@ impl ProseState {
         outcome
     }
 
+    /// Answer a write of the view that the role gate took: nothing is
+    /// written, and the view takes back what it drew (`BUS-051`).
+    pub fn refuse_view_command(&mut self, command: ProseCommand) -> ProseOutcome {
+        let mut outcome = match self.catch_up(command) {
+            Ok(_) => ProseOutcome::nothing(),
+            Err(outcome) => outcome,
+        };
+        self.settle(&mut outcome);
+        outcome
+    }
+
     /// Dispatch `command`, after the running conversion landed when the
     /// command writes the document (`PROSE-IO-100`). A command that writes
     /// nothing is served between two slices (`PROSE-IO-101`).

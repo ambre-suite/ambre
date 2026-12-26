@@ -1206,6 +1206,99 @@ pub(crate) fn destination(ev: UiEvent) -> Destination {
     }
 }
 
+/// The role an event names for the user on a document.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Access {
+    pub(crate) document_id: Id<Document>,
+    pub(crate) role: Role,
+    came: Came,
+}
+
+/// When a role came.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Came {
+    /// With the list of the documents, so before the open (`BUS-052`).
+    Listed,
+    /// With the open: nothing the user did depends on it.
+    AtOpen,
+    /// While the document was open.
+    DuringSession,
+    /// The document went to the trash, or the user was removed from it. The
+    /// page says so in words of its own.
+    WithLoss,
+}
+
+/// The roles `ev` names.
+pub(crate) fn access(ev: &UiEvent) -> Vec<Access> {
+    let (document_id, role, came) = match ev {
+        UiEvent::Rest {
+            evt: RestEvent::DocumentList { documents, .. },
+            ..
+        } => {
+            return documents
+                .iter()
+                .map(|document| Access {
+                    document_id: document.document_id,
+                    role: document.role,
+                    came: Came::Listed,
+                })
+                .collect();
+        }
+        UiEvent::DocumentReady { document_id, role } => (*document_id, *role, Came::AtOpen),
+        UiEvent::DocumentRole { document_id, role } => (*document_id, *role, Came::DuringSession),
+        // A restore opens the document again, and the open names the role.
+        UiEvent::DocumentTrash { document_id, state } if *state != TrashState::Restored => {
+            (*document_id, Role::Viewer, Came::WithLoss)
+        }
+        // The Sync worker says it of this user alone.
+        UiEvent::MemberRevoked { document_id, .. } => (*document_id, Role::Viewer, Came::WithLoss),
+        _ => return Vec::new(),
+    };
+    vec![Access {
+        document_id,
+        role,
+        came,
+    }]
+}
+
+/// The documents whose open named a role. A list may be older than that.
+#[derive(Default)]
+pub(crate) struct NamedRoles(std::collections::HashSet<Id<Document>>);
+
+impl NamedRoles {
+    /// Whether `access` is the last word on the role of its document.
+    pub(crate) fn stands(&mut self, access: Access, current: Option<Id<Document>>) -> bool {
+        if access.came != Came::Listed {
+            self.0.insert(access.document_id);
+            return true;
+        }
+        current != Some(access.document_id) || !self.0.contains(&access.document_id)
+    }
+}
+
+impl Access {
+    /// What the user of the document in view reads when their right to write
+    /// changes under them (`BUS-051`).
+    pub(crate) fn notice(self, current: Option<Id<Document>>) -> Option<Notice> {
+        if self.came != Came::DuringSession || current != Some(self.document_id) {
+            return None;
+        }
+        Some(if self.role.can_write_document() {
+            Notice::new(
+                ToastKind::Info,
+                ambre_chrome::commands::tr!("You can change this document again."),
+            )
+        } else {
+            Notice::new(
+                ToastKind::Warning,
+                ambre_chrome::commands::tr!(
+                    "You can now only read this document. Check your last changes: some may not be saved."
+                ),
+            )
+        })
+    }
+}
+
 /// Whether the document holds the user's input back: the view's queue, or
 /// the launcher's outbox.
 #[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]

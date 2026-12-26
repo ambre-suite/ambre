@@ -2493,6 +2493,94 @@ fn a_call_and_a_field_sent_before_a_remote_insertion_land_at_the_caret() {
     }
 }
 
+/// `BUS-050`: a reader types, deletes and presses Enter. The page draws
+/// nothing of it and nothing leaves, and the caret still moves.
+#[test]
+fn a_reader_types_nothing_into_a_paragraph() {
+    let mut rig = Rig::new(&["hello"]);
+    let block = rig.blocks()[0];
+    caret_at(&mut rig, block, 2);
+    let (tx, rx) = ambre_bus::conduit::local(
+        ambre_core::Bounded::<ambre_bus::conduit::ChannelSlots>::of::<64>(),
+    );
+    let lane = ambre_bus::Lane::<ProseCommand>::new(tx);
+    let document = ambre_core::id::Id::from_bytes([7; 16]);
+    lane.set_role(document, ambre_core::Role::Viewer);
+    let mut outbox = ambre_bus::Outbox::new(lane.port());
+    let mut press = |rig: &mut Rig, input: ProseInput| {
+        let _ = rig.ui.handle_input(&input, &mut |command| {
+            crate::ui::state::send_edit(&mut outbox, document, command)
+        });
+    };
+    let key = |key| ProseInput::Key {
+        key,
+        mods: ambre_commands::ModifierKeys::NONE,
+    };
+    for input in [
+        ProseInput::Text("x".to_owned()),
+        key(ProseKey::Backspace),
+        key(ProseKey::Enter),
+    ] {
+        press(&mut rig, input);
+    }
+    assert_eq!(rig.ui.shown_text(block).as_deref(), Some("hello"));
+    assert!(rig.ui.splitting.is_none(), "the paragraph is drawn parted");
+    assert!(lane.take_read_only_attempt());
+    press(&mut rig, key(ProseKey::Right));
+    assert_eq!(
+        rig.ui.cursor.map(|caret| caret.offset),
+        Some(Pos::<DocChar>::new(3))
+    );
+    assert!(rx.try_iter().all(|sent| matches!(
+        sent,
+        ambre_bus::LogicCommand::App { command, .. } if !command.is_mutating()
+    )));
+}
+
+/// `BUS-051`: what a user typed just before they lost the right to write is
+/// drawn already. The gate takes each command, and the page goes back to the
+/// text of the document.
+#[test]
+fn a_write_the_gate_took_is_taken_back() {
+    for keys in [["x", "yz"].as_slice(), ["\n"].as_slice()] {
+        let mut rig = Rig::new(&["hello"]);
+        let block = rig.blocks()[0];
+        caret_at(&mut rig, block, 2);
+        for typed in keys {
+            if *typed == "\n" {
+                rig.key(ProseKey::Enter, false, false);
+            } else {
+                rig.type_text(typed);
+            }
+        }
+        assert!(
+            rig.ui.splitting.is_some() || rig.ui.shown_text(block).as_deref() != Some("hello"),
+            "the page draws ahead"
+        );
+        for command in std::mem::take(&mut rig.outbox) {
+            let outcome = if command.is_mutating() {
+                rig.logic.refuse_view_command(command)
+            } else {
+                rig.logic.handle_view_command(command)
+            };
+            assert!(outcome.update.is_none(), "a refused write left");
+            for event in &outcome.display {
+                rig.ui.apply_event(event);
+            }
+        }
+        assert_eq!(rig.ui.shown_text(block).as_deref(), Some("hello"));
+        assert!(rig.ui.splitting.is_none(), "the paragraph stays parted");
+        // Given the right back, the user types on.
+        rig.type_text("a");
+        rig.deliver();
+        assert!(
+            rig.logic
+                .text_of(&block)
+                .is_some_and(|text| text.contains('a'))
+        );
+    }
+}
+
 /// Put the caret at a place, with no selection.
 fn caret_at(rig: &mut Rig, block: BlockId, offset: u32) {
     rig.ui.cursor = Some(CursorPosition {

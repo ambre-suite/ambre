@@ -1731,6 +1731,50 @@ fn node_writes(sent: Vec<ToileCommand>) -> Vec<Vec<NodeId>> {
         .collect()
 }
 
+/// `BUS-051`: a note dragged just before the user lost the right to write is
+/// drawn moved. The gate takes the command, and the note goes back.
+#[test]
+fn a_move_the_gate_took_goes_back() {
+    let mut wired = Wired::selecting(1);
+    wired.rig.view.selection.clear();
+    drag(&mut wired.rig, (50.0, 40.0), (90.0, 90.0));
+    assert!(
+        !wired.rig.view.gesture_overrides.is_empty(),
+        "the view draws ahead"
+    );
+    wired.rig.sent();
+    for event in wired.state.whole_state() {
+        wired.rig.answer(event);
+    }
+    wired.rig.view.update();
+    assert!(wired.rig.view.gesture_overrides.is_empty());
+}
+
+/// `BUS-050`: a reader drags a note, and it goes back once the drag ends. A
+/// double-click opens no editor, and a click still selects.
+#[test]
+fn a_reader_moves_nothing_and_opens_no_editor() {
+    let mut rig = Rig::with_stickies(&[("a", A), ("b", B)]);
+    let (tx, rx) = ambre_bus::conduit::local(
+        ambre_core::Bounded::<ambre_bus::conduit::ChannelSlots>::of::<64>(),
+    );
+    let lane = ambre_bus::Lane::new(tx);
+    lane.set_role(rig.view.document_id, ambre_core::Role::Viewer);
+    rig.view.outbox = ambre_bus::Outbox::new(lane.port());
+    rig.to_logic = rx;
+    drag(&mut rig, (50.0, 50.0), (90.0, 90.0));
+    assert!(
+        rig.view.gesture_overrides.is_empty(),
+        "the note stays moved"
+    );
+    assert!(lane.take_read_only_attempt());
+    rig.double_click(50.0, 50.0);
+    assert!(rig.view.editor.is_none(), "an editor opened");
+    rig.click(50.0, 50.0);
+    assert_eq!(rig.view.selection, [eid("a")]);
+    assert!(rig.sent().iter().all(|command| !command.is_mutating()));
+}
+
 /// `TOILE-UI-521`: `Shift` with a click adds an element, and takes it out the
 /// second time. A press that moves drags the whole selection instead.
 #[test]
