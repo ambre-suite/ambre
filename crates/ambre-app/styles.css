@@ -2033,6 +2033,10 @@ button.ambre-code-name:focus-visible {
         padding: var(--space-3);
         border-top: 1px solid var(--border);
         background: var(--surface);
+        /* Chrome without a GPU skips the part of a WebGL canvas that an opaque
+           box hides, and it takes that part from the wrong end. The top of the
+           page then stays blank. A box that is not opaque hides no part. */
+        opacity: 0.999;
     }
 
     .ambre-prose-text-bar > .ambre-icon-button.ambre-action,
@@ -6051,6 +6055,8 @@ button.ambre-code-name:focus-visible {
     box-sizing: border-box;
     display: inline-flex;
     align-items: center;
+    /* In a narrow panel the number gives the room (`CHROME-720`). */
+    max-width: 100%;
     height: var(--control);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);

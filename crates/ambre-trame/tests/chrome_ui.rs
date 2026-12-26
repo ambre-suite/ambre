@@ -24,6 +24,10 @@
     reason = "a test asserts by panicking (ARCH-028 holds outside the tests)"
 )]
 
+/// The controls that leave the context panel, for the three applications.
+#[path = "../../ambre-chrome/tests/support/panel_edge.rs"]
+mod panel_edge;
+
 use ambre_bus::{Col, Row, UiEvent};
 use ambre_chrome::CommandStates;
 use ambre_core::id::Sheet;
@@ -2884,6 +2888,30 @@ fn each_export_row_with_an_ellipsis_asks_its_options_first() {
     }
 }
 
+/// The sections of the panel of a sheet, over `selection` and `style`.
+fn sheet_panel(
+    selection: RwSignal<ambre_trame::ui::panel::PanelSelection>,
+    style: StyleState,
+) -> ambre_chrome::PanelContent {
+    chrome::trame_panel(chrome::TramePanelSignals {
+        style,
+        theme: RwSignal::new(ambre_canvas::Theme::Light),
+        on_command: Callback::new(|_| {}),
+        on_style: Callback::new(|_| {}),
+        on_link: Callback::new(|_| {}),
+        selection,
+        sheet: RwSignal::new(None),
+        sheets: RwSignal::new(Vec::new()),
+        active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
+        on_size: Callback::new(|_| {}),
+        on_rename: Callback::new(|_| {}),
+        threads: RwSignal::new(Vec::new()),
+        on_comment: Callback::new(|_| {}),
+        data: chrome::DataSignals::new(),
+        on_data: Callback::new(|_| {}),
+    })
+}
+
 /// Mount the sheet's context panel over `selection`, with `style` as the
 /// style of the active cell.
 fn mount_sheet_panel(
@@ -2892,23 +2920,7 @@ fn mount_sheet_panel(
 ) -> web_sys::Element {
     use ambre_chrome::{ContextPanel, DockSide, Fold, PanelPrefs, PanelWidth};
     mount_in_container(move || {
-        let content = chrome::trame_panel(chrome::TramePanelSignals {
-            style,
-            theme: RwSignal::new(ambre_canvas::Theme::Light),
-            on_command: Callback::new(|_| {}),
-            on_style: Callback::new(|_| {}),
-            on_link: Callback::new(|_| {}),
-            selection,
-            sheet: RwSignal::new(None),
-            sheets: RwSignal::new(Vec::new()),
-            active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
-            on_size: Callback::new(|_| {}),
-            on_rename: Callback::new(|_| {}),
-            threads: RwSignal::new(Vec::new()),
-            on_comment: Callback::new(|_| {}),
-            data: chrome::DataSignals::new(),
-            on_data: Callback::new(|_| {}),
-        });
+        let content = sheet_panel(selection, style);
         let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
         view! { <ContextPanel prefs=prefs title=content.title sections=content.sections cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
     })
@@ -4538,4 +4550,24 @@ async fn insert_function_in_the_bar_keeps_its_caret() {
         assert_eq!(grid.commits(), [wanted]);
         container.remove();
     }
+}
+
+/// `CHROME-720`: no control of the panel leaves it sideways, over one cell
+/// and over a range.
+#[wasm_bindgen_test]
+async fn no_row_of_the_panel_leaves_it_sideways() {
+    use ambre_trame::ui::panel::PanelSelection;
+    let mut past = Vec::new();
+    for (reference, cells) in [("B2", 1), ("B2:D5", 12)] {
+        let found = panel_edge::past_the_edge(reference, move || {
+            let selection = RwSignal::new(PanelSelection {
+                reference: ambre_core::Validated::new(reference),
+                cells: ambre_core::Count::new(cells),
+                ..Default::default()
+            });
+            sheet_panel(selection, StyleState::new())
+        });
+        past.extend(found.await);
+    }
+    assert!(past.is_empty(), "{}", past.join("\n"));
 }
