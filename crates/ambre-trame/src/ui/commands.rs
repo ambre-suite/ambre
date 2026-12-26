@@ -235,6 +235,24 @@ pub const FILE_MENU: ambre_commands::FileMenu = ambre_commands::FileMenu {
     setup_rows: &[],
 };
 
+/// The commands whose home region does not show them. The palette names the
+/// home of a command as the place to find it, so it tags none of these
+/// (`CHROME-157`). `just commands` holds the list against the controls
+/// (`ARCH-155`).
+pub const UNTAGGED: &[StaticKey<Commands>] = &[
+    PALETTE,
+    FIND,
+    REPLACE,
+    UNDO,
+    REDO,
+    SAVE_FILE,
+    SAVE_SEALED_FILE,
+    IMPORT_CSV,
+    IMPORT_XLSX,
+    IMPORT_ODS,
+    ADD_SHEET,
+];
+
 /// One row of the Export submenu, its words in each language.
 const fn export_row(
     command: StaticKey<Commands>,

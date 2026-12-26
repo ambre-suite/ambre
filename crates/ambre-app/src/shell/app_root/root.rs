@@ -18,6 +18,7 @@ use super::shell_header::{ShellHeader, rename_document, sheet_lead};
 use super::shell_reach::{ShellReach, shell_row_sink, toggle_theme};
 use super::tables::{
     creation_bar, creation_bar_with, palette_command, palette_icon, palette_shell, palette_table,
+    palette_untagged,
 };
 use ambre_bus::DocType;
 use ambre_chrome::commands::{ClipboardWrite, PasteForm};
@@ -1216,6 +1217,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         <ambre_chrome::CommandPalette
             open=palette_open
             table=palette_table(booted)
+            untagged=palette_untagged(booted)
             counted=Some(counted_title)
             icon=palette_icon(booted)
             on_command=on_command

@@ -97,6 +97,35 @@ const fn letter(c: KeyChar) -> KeyBinding {
     KeyBinding::new(ModifierKeys::NONE, Key::Char(c))
 }
 
+/// The commands whose home region does not show them. The palette names the
+/// home of a command as the place to find it, so it tags none of these
+/// (`CHROME-157`). `just commands` holds the list against the controls
+/// (`ARCH-155`).
+pub const UNTAGGED: &[StaticKey<Commands>] = &[
+    PALETTE,
+    FIND,
+    menu_bar::UNDO,
+    menu_bar::REDO,
+    menu_bar::SAVE_FILE,
+    menu_bar::SAVE_SEALED_FILE,
+    menu_bar::LINK_SET,
+    menu_bar::LINK_CLEAR,
+    menu_bar::DECK,
+    menu_bar::PRESENT_FROM,
+    menu_bar::PRESENT_VIEW,
+    menu_bar::POINTER_AUTO,
+    menu_bar::POINTER_MOUSE,
+    menu_bar::POINTER_TRACKPAD,
+    menu_bar::ZOOM_IN,
+    menu_bar::ZOOM_OUT,
+    menu::REACT_CHECK,
+    menu::REACT_CLEAR,
+    menu::REACT_HEART,
+    menu::REACT_PARTY,
+    menu::REACT_THUMBSUP,
+    menu::SELECT_ALL,
+];
+
 /// Open the command palette. A UI-only intent the launcher intercepts, and the
 /// one command that belongs to no surface: it is the surface
 /// (`ambre-spec-chrome.md`, `CHROME-008`).

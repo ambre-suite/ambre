@@ -276,6 +276,10 @@ pub fn CommandPalette(
     /// Runs the row of the shell chosen.
     #[prop(optional)]
     on_shell: Option<Callback<ShellRow>>,
+    /// The commands whose home region does not show them. Their rows name no
+    /// region (`CHROME-157`).
+    #[prop(default = &[])]
+    untagged: &'static [StaticKey<Commands>],
 ) -> impl IntoView {
     let query = RwSignal::new(String::new());
     let focused = RwSignal::new(Pos::<PaletteLine>::ZERO);
@@ -328,7 +332,7 @@ pub fn CommandPalette(
                     .into_string(),
                 hint: None,
                 icon: icon(c),
-                home: Some(c.home),
+                home: (!untagged.contains(&c.id)).then_some(c.home),
                 chord: c.chip(),
             },
             PaletteRow::Shell(row) => Drawn {

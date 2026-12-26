@@ -33,7 +33,7 @@ mod registry;
 pub use registry::{
     COMMANDS, COPY_TEXT, DELETE, EDIT, EMOJI_KEY, JOIN_CALL, KEYS, KeyPlace, KeyRow, MARK_ALL_READ,
     MARK_UNREAD, NEXT_ACTIVITY, PALETTE, PREVIOUS_ACTIVITY, REACT, REGION_KEYS, REPLY, RegionKey,
-    SEARCH, SHOW_SPACE, SPACE_MODIFIERS, bind_keys, chord_of, key_list,
+    SEARCH, SHOW_SPACE, SPACE_MODIFIERS, UNTAGGED, bind_keys, chord_of, key_list,
 };
 #[cfg(target_arch = "wasm32")]
 pub(crate) use registry::{DELETE_TITLE, KEYS_TITLE, SEARCH_TITLE};

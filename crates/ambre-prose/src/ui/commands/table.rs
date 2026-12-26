@@ -83,6 +83,29 @@ const fn export_row(
     }
 }
 
+/// The commands whose home region does not show them. The palette names the
+/// home of a command as the place to find it, so it tags none of these
+/// (`CHROME-157`). `just commands` holds the list against the controls
+/// (`ARCH-155`).
+pub const UNTAGGED: &[StaticKey<Commands>] = &[
+    PALETTE,
+    FIND,
+    REPLACE,
+    UNDO,
+    REDO,
+    SAVE_FILE,
+    IMPORT_HTML,
+    IMPORT_MARKDOWN,
+    IMPORT_ODT,
+    IMPORT_WORD,
+    PASTE_PLAIN,
+    FORMATTING_MARKS,
+    StaticKey::<Commands>::new("prose.paragraph.heading_3"),
+    StaticKey::<Commands>::new("prose.paragraph.heading_4"),
+    StaticKey::<Commands>::new("prose.paragraph.heading_5"),
+    StaticKey::<Commands>::new("prose.paragraph.heading_6"),
+];
+
 /// Every command Prose contributes, described once.
 pub const COMMANDS: &[Command] = &[
     Command {

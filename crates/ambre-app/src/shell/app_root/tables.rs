@@ -17,6 +17,17 @@ pub(crate) fn palette_table(kind: DocType) -> &'static [ambre_chrome::commands::
     }
 }
 
+/// The commands of that table whose rows name no region (`CHROME-157`).
+pub(crate) fn palette_untagged(kind: DocType) -> &'static [StaticKey<Commands>] {
+    match kind {
+        DocType::Toile => ambre_toile::ui::commands::UNTAGGED,
+        DocType::Prose => ambre_prose::ui::commands::UNTAGGED,
+        DocType::Trame => ambre_trame::ui::commands::UNTAGGED,
+        DocType::Murmure => ambre_murmure::ui::commands::UNTAGGED,
+        DocType::Settings => &[],
+    }
+}
+
 /// What a page of `kind` offers its user (`CHROME-696`). Murmure binds no
 /// document, so its page hides nothing.
 pub(crate) fn page_access(kind: DocType) -> ambre_chrome::PageAccess {

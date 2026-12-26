@@ -1143,6 +1143,35 @@ fn palette_row_shows_home_region_and_chord() {
     root.remove();
 }
 
+/// `CHROME-157`: a command its home does not show carries no region, and keeps
+/// its chord. The rows around it keep theirs.
+#[wasm_bindgen_test]
+fn a_command_its_home_does_not_show_names_no_region() {
+    const UNTAGGED: &[StaticKey<Commands>] = &[PALETTE_TABLE[0].id];
+    let owner = Owner::new();
+    owner.set();
+    let open = RwSignal::new(Openness::Open);
+    let root = mount_in_container(move || {
+        view! {
+            <ambre_chrome::CommandPalette
+                open=open
+                table=PALETTE_TABLE
+                on_command=Callback::new(move |_| {})
+                untagged=UNTAGGED
+            />
+        }
+    });
+    let count = |what: &str| root.query_selector_all(what).unwrap().length();
+    let first = ".ambre-palette-row:first-child";
+    assert_eq!(count(&format!("{first} .ambre-palette-home")), 0);
+    assert_eq!(count(&format!("{first} .ambre-palette-kbd")), 1);
+    assert_eq!(
+        count(".ambre-palette-home"),
+        count(".ambre-palette-row") - 1
+    );
+    root.remove();
+}
+
 /// DOM test: selecting a row invokes that command through the shared sink and
 /// closes the overlay. A click handler runs synchronously, so both are readable
 /// straight after it.
