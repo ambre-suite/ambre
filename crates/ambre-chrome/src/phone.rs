@@ -135,28 +135,38 @@ pub fn PhoneInsert(
             .then_some("none")
     };
     let close = Callback::new(move |()| sheet.set(crate::Openness::Closed));
-    let tiles = crate::creation_entries(table)
-        .into_iter()
-        .map(|command| {
-            let id = command.id;
-            view! {
-                <button
-                    class="ambre-insert-tile"
-                    data-reach=Reach::Command(id).marker()
-                    on:click=move |_| {
-                        close.run(());
-                        run.run(id);
-                    }
-                >
-                    {resolve(command).map(|icon| view! { <leptos_icons::Icon icon=icon /> })}
-                    <span>{command.title.pick(&crate::language()).into_string()}</span>
-                </button>
-            }
-        })
-        .collect_view();
+    let access = crate::PageAccess::here();
+    let entries = crate::creation_entries(table);
+    // A page that offers nothing to insert shows no button (`CHROME-696`).
+    let any = {
+        let entries = entries.clone();
+        Memo::new(move |_| entries.iter().any(|command| access.offers(command.id)))
+    };
+    let tiles = move || {
+        entries
+            .iter()
+            .filter(|command| access.offers(command.id))
+            .map(|&command| {
+                let id = command.id;
+                view! {
+                    <button
+                        class="ambre-insert-tile"
+                        data-reach=Reach::Command(id).marker()
+                        on:click=move |_| {
+                            close.run(());
+                            run.run(id);
+                        }
+                    >
+                        {resolve(command).map(|icon| view! { <leptos_icons::Icon icon=icon /> })}
+                        <span>{command.title.pick(&crate::language()).into_string()}</span>
+                    </button>
+                }
+            })
+            .collect_view()
+    };
     let title = ambre_commands::tr!("Insert");
     view! {
-        <crate::IconButton
+        {move || any.get().then(|| view! { <crate::IconButton
             icon=icondata::LuPlus
             label=title
             class="ambre-fab"
@@ -164,7 +174,7 @@ pub fn PhoneInsert(
             on_press=Callback::new(move |()| sheet.set(crate::Openness::Open))
             {..}
             style:display=hidden
-        />
+        /> })}
         {pinch.map(|pinch| view! { <span class="ambre-pinch" style:display=hidden>{pinch.run()}</span> })}
         {scrim(sheet.into(), close)}
         <section

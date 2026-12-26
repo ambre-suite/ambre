@@ -576,19 +576,25 @@ pub fn filter_views(data: DataSignals, on_data: Callback<TrameCommand>) -> AnyVi
                                 })
                                 class="ambre-trame-rule-act"
                             />
-                            <IconButton
-                                look=IconLook::Ghost
-                                icon=icondata::LuTrash2
-                                label=ambre_commands::tr!("Delete the view")
-                                on_press=Callback::new(move |()| {
-                                    on_data.run(TrameCommand::DeleteFilterView { view_id: gone.clone() });
-                                })
-                                class="ambre-trame-rule-act"
-                            />
+                            <ambre_chrome::WriterOnly>
+                                <IconButton
+                                    look=IconLook::Ghost
+                                    icon=icondata::LuTrash2
+                                    label=ambre_commands::tr!("Delete the view")
+                                    on_press={
+                                        let gone = gone.clone();
+                                        Callback::new(move |()| {
+                                            on_data.run(TrameCommand::DeleteFilterView { view_id: gone.clone() });
+                                        })
+                                    }
+                                    class="ambre-trame-rule-act"
+                                />
+                            </ambre_chrome::WriterOnly>
                         </div>
                     }
                 }
             />
+            <ambre_chrome::WriterOnly>
             <Field label=ambre_commands::tr!("New view")>
                 <input
                     class="ambre-kit-text"
@@ -605,6 +611,7 @@ pub fn filter_views(data: DataSignals, on_data: Callback<TrameCommand>) -> AnyVi
                     }
                 />
             </Field>
+            </ambre_chrome::WriterOnly>
         </div>
     }
     .into_any()

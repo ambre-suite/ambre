@@ -52,10 +52,18 @@ mod parts;
 #[cfg(test)]
 #[path = "phone_sheets_tests.rs"]
 mod phone_sheets;
+/// The browser-tier tests of each entry of a text document, from its press.
+#[cfg(test)]
+#[path = "prose_entries_tests.rs"]
+mod prose_entries;
 /// The browser-tier tests of the headings list of Prose.
 #[cfg(test)]
 #[path = "prose_headings_tests.rs"]
 mod prose_headings;
+/// A text document as its page mounts it, for the tests of its entries.
+#[cfg(test)]
+#[path = "prose_page_tests.rs"]
+mod prose_page;
 /// The browser-tier tests of the Prose page on a phone.
 #[cfg(test)]
 #[path = "prose_phone_tests.rs"]
@@ -85,10 +93,14 @@ mod trame_entries;
 #[cfg(test)]
 #[path = "trame_page_tests.rs"]
 mod trame_page;
+/// The browser-tier tests of a sheet its user may only read.
+#[cfg(test)]
+#[path = "trame_reader_tests.rs"]
+mod trame_reader;
 
 use app_root::AppRoot;
 pub(crate) use app_root::{AccountMenu, AccountWiring};
-pub(crate) use commands::{AppHandler, CommandPath, spends};
+pub(crate) use commands::{AppHandler, CommandPath, read_only_words, spends};
 pub(crate) use header::{SHORTCUTS_CHORD, ShortcutsDialog};
 pub(crate) use mount::{DocPeers, LimitsContext, Relays, ShellSlots, ShellWiring, mount_shell};
 pub(crate) use share::InviteLink;

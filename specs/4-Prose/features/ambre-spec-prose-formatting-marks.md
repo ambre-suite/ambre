@@ -138,7 +138,10 @@ pub(crate) struct FormattingMark { pub kind: MarkKind, pub rect: BoundingBox }
 | the Formatting marks toggle of the status bar | the marks show or hide for this user, on each of their devices, and nothing is written into the document (`PROSE-UI-440`, `PROSE-UI-442`) |
 | `Ctrl+Shift+8`, or the row of the palette | the same toggle, from anywhere on the page (`PROSE-UI-440`) |
 | a phone | no status bar shows, so the palette in the Ambre menu reaches the toggle (`PROSE-UI-441`, `CHROME-169`) |
-| an edit, here or by a peer | the marks follow the text at the next frame |
+
+| Event | What happens |
+|---|---|
+| an edit, here or by a peer | the marks follow the text at the next frame (`PROSE-UI-430`) |
 
 **The look.** The toggle takes the pilcrow glyph and the label Formatting marks, after Page breaks,
 as `research/mockups/shared-chrome.html` draws it. The toggle is homed in the status bar alone: no

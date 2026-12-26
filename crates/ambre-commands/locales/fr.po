@@ -1926,7 +1926,7 @@ msgstr "Répartir horizontalement"
 msgid "Distribute vertically"
 msgstr "Répartir verticalement"
 
-#: crates/ambre-prose/src/ui/panel.rs crates/ambre-toile/src/ui/panel.rs
+#: crates/ambre-chrome/src/access.rs crates/ambre-prose/src/ui/panel.rs crates/ambre-toile/src/ui/panel.rs
 msgid "Document"
 msgstr "Document"
 
@@ -3487,6 +3487,10 @@ msgstr "Type"
 msgid "Landscape"
 msgstr "Paysage"
 
+#: crates/ambre-prose/src/ui/panel.rs
+msgid "landscape"
+msgstr "paysage"
+
 #: crates/ambre-app/src/before_home.rs crates/ambre-app/src/shell/settings_dialog.rs
 msgid "Language"
 msgstr "Langue"
@@ -5022,6 +5026,10 @@ msgstr "Pointeur : pavé tactile (la molette déplace)"
 msgid "Portrait"
 msgstr "Portrait"
 
+#: crates/ambre-prose/src/ui/panel.rs
+msgid "portrait"
+msgstr "portrait"
+
 #: crates/ambre-prose/src/ui/panel.rs crates/ambre-toile/src/chrome/style/sections.rs
 msgid "Position"
 msgstr "Position"
@@ -5179,6 +5187,10 @@ msgstr "Réagir : cœur"
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "React: thumbs up"
 msgstr "Réagir : pouce levé"
+
+#: crates/ambre-chrome/src/access.rs
+msgid "read only"
+msgstr "lecture seule"
 
 #: crates/ambre-chrome/src/color.rs
 msgid "Recent"
@@ -7568,6 +7580,10 @@ msgstr "Options de la vue"
 msgid "Viewer"
 msgstr "Lecteur"
 
+#: crates/ambre-prose/src/chrome/format_bar.rs
+msgid "Viewing"
+msgstr "Lecture"
+
 #: crates/ambre-murmure/src/chrome/spaces.rs
 msgid "Violet"
 msgstr "Violet"
@@ -7787,9 +7803,13 @@ msgstr "Vous pouvez de nouveau modifier ce document."
 msgid "You can now only read this document. Check your last changes: some may not be saved."
 msgstr "Vous ne pouvez plus que lire ce document. Vérifiez vos dernières modifications : certaines ne sont peut-être pas enregistrées."
 
-#: crates/ambre-app/src/launcher.rs
+#: crates/ambre-app/src/shell/commands.rs
 msgid "You can read this document, not change it."
 msgstr "Vous pouvez lire ce document, pas le modifier."
+
+#: crates/ambre-chrome/src/access.rs
+msgid "You can read this document. Ask its owner to change it."
+msgstr "Vous pouvez lire ce document. Demandez à son propriétaire pour le modifier."
 
 #: crates/ambre-app/src/trash.rs
 msgid "You can restore it whole until {}. Then the server erases it."
@@ -7818,6 +7838,10 @@ msgstr "Vous avez été mentionné"
 #: crates/ambre-murmure/src/chrome/relay/absorb.rs
 msgid "You were mentioned in {}"
 msgstr "Vous avez été mentionné dans {}"
+
+#: crates/ambre-chrome/src/access.rs
+msgid "Your access"
+msgstr "Votre accès"
 
 #: crates/ambre-app/src/account.rs
 msgid "Your address was reclaimed"
@@ -8024,6 +8048,10 @@ msgstr "{one} et {two} écrivent"
 #: crates/ambre-murmure/src/ui/composer/state.rs
 msgid "{one} is typing"
 msgstr "{one} écrit"
+
+#: crates/ambre-prose/src/ui/panel.rs
+msgid "{paper}, {orientation}, margins of {margins}"
+msgstr "{paper}, {orientation}, marges de {margins}"
 
 #: crates/ambre-murmure/src/ui/read_aloud.rs
 msgid "{text}, selected"

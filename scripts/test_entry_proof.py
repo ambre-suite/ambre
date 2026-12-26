@@ -184,7 +184,14 @@ class Rows(Case):
         by_hand = rule("TRAME-001", "`ambre_trame::view::tests::a_command_acts`")
         self.assertEqual(self.read("a | (`TRAME-001`)", by_hand, header="Novelty"), ep.COMMAND_ONLY)
 
-    def test_only_the_surface_of_an_application_is_read(self) -> None:
+    def test_a_shared_row_takes_the_test_of_any_application(self) -> None:
+        for test, wanted in (("a_chord_acts", ep.PROVED), ("a_command_acts", ep.COMMAND_ONLY)):
+            text = CONTRACT.format(rows=rule("CHROME-001", f"`ambre_toile::view::tests::{test}`"))
+            text += surface("Trigger", "`Enter` | acts (`CHROME-001`)")
+            (row,) = ep.surface_rows("1-Foundations/ambre-spec-shell.md", text)
+            self.assertEqual(ep.answer(row, ep.rules_of([text]), self.code)[0], wanted)
+
+    def test_only_the_surface_a_user_meets_is_read(self) -> None:
         text = surface("Trigger", "a | b")
         self.assertEqual(len(list(ep.surface_rows("2-Trame/a.md", text))), 1)
         self.assertEqual(list(ep.surface_rows("1-Foundations/a.md", text)), [])
@@ -206,6 +213,14 @@ class Held(Case):
         (row,) = ep.surface_rows("2-Trame/a.md", surface("Trigger", "a | b"))
         with mock.patch.object(ep, "CAUGHT_UP", ("2-Trame",)):
             self.assertEqual(ep.held_rows([row], {row.key}), [row])
+
+    def test_every_row_of_the_shared_surface_is_held(self) -> None:
+        (row,) = ep.surface_rows("1-Foundations/ambre-spec-shell.md", surface("Trigger", "a | b"))
+        self.assertEqual(ep.held_rows([row], {row.key}), [row])
+
+    def test_each_shared_document_exists_with_a_surface(self) -> None:
+        read = {at for at, text in ep.documents().items() if "SURFACE\n" in text}
+        self.assertEqual(ep.SHARED - read, set())
 
     def test_an_awaited_row_is_held_once_edited(self) -> None:
         (was,) = ep.surface_rows("3-Toile/a.md", surface("Trigger", "a | b"))

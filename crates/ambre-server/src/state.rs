@@ -81,6 +81,9 @@ pub struct Config {
     /// enabled, letting `?user=<name>` authenticate as an on-the-fly user
     /// (deterministic keys, no OIDC). MUST stay off in production.
     pub dev_mode: DevMode,
+    /// When the relay asks for a snapshot, and how often it trims. Only a relay
+    /// in development mode runs another than the one of a deployment.
+    pub compaction: crate::compaction::Cadence,
     /// Whether to trust the `X-Forwarded-For` header for the client IP used in
     /// rate limiting. MUST stay `Direct` unless the server runs behind a reverse
     /// proxy that OVERWRITES `X-Forwarded-For` with the real client address
@@ -271,6 +274,7 @@ impl Default for Config {
             snapshot_custody: crate::s3::SnapshotCustody::StoreVerifies,
             oidc_registrations: Vec::new(),
             dev_mode: DevMode::Off,
+            compaction: crate::compaction::Cadence::DEPLOYED,
             trust_proxy_headers: ProxyTrust::Direct,
             ws_msg_rate_per_sec: Bounded::default(),
             ws_msg_burst: Bounded::default(),

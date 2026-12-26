@@ -51,7 +51,7 @@ impl LogicState {
             }
         }
         for event in events {
-            self.send_to_ui(UiEvent::Viewport { document_id, event });
+            self.tell_view(document_id, UiEvent::Viewport { document_id, event });
         }
         self.owe_layout(document_id);
         opened

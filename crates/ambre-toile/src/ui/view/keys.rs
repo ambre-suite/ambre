@@ -122,7 +122,7 @@ impl ToileView {
         // still emits the `input` event that inserts it over the selected-all
         // body in the now-open editor.
         if matches!(key, Key::Char(_))
-            && let Some(id) = self.single_editable_selection()
+            && let Some(id) = self.types_into()
         {
             self.open_editor(id);
             self.push_intent(EditIntent::SelectAll);

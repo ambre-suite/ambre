@@ -53,6 +53,20 @@ impl ToileView {
         }
     }
 
+    /// Select `into` in the place of `from`, after a group or an ungroup
+    /// (`TOILE-UI-546`). A selection that holds none of `from` is one the user
+    /// made meanwhile, and stands.
+    pub(super) fn claim_regrouped(&mut self, from: &[Id<Element>], into: Vec<Id<Element>>) {
+        let from: ambre_core::hash::HashSet<&Id<Element>> = from.iter().collect();
+        let mut next = self.selection.clone();
+        next.retain(|id| !from.contains(id));
+        if next.len() == self.selection.len() {
+            return;
+        }
+        next.extend(into);
+        self.select_landed(next);
+    }
+
     fn select_landed(&mut self, ids: Vec<Id<Element>>) {
         self.arrows.clear();
         self.selection = ids;

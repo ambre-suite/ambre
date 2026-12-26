@@ -88,10 +88,10 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-356` | `FRAME` | A canvas that holds the page at its printed size, less that ground, MUST show the pages, at every zoom. | this spec section 3; `PROSE-UI-296` | `ambre_prose::ui::flow::tests::a_wide_canvas_reads_the_pages_at_any_zoom` -- a canvas of 1 200 pixels at 300 % asks for no flow | none | verified |
-| `PROSE-UI-357` | `FRAME` | A flow MUST NOT write to the document, and MUST NOT change the paged layout: the page count, every page number and a print MUST read the pages, whatever the canvas shows. | this spec section 2; `PROSE-064`; `PROSE-112` | `ambre_prose::ui::flow::tests::a_flow_writes_nothing_and_leaves_the_pages_as_they_were` -- the blocks and the page count of the view of the pages, the pages of the word count, a command that is not mutating, the snapshot unchanged; structural -- the print reads the paginator of the pages alone (`crates/ambre-prose/src/logic/print.rs`) | none | verified |
-| `PROSE-UI-359` | `POST` | A canvas whose width changes MUST read a flow laid out again at its new width, and the line at the top of the canvas MUST stay there. | this spec section 3; `PROSE-UI-130` | `ambre_prose::ui::flow::tests::a_new_width_lays_the_flow_out_again_and_keeps_the_top_line` -- a phone turned from 370 to 780 pixels asks for a flow 740 wide, and the block at the top of the canvas stays there, at the same share of its height | none | verified |
-| `PROSE-UI-360` | `POST` | A zoom on a flow MUST scale its text and break its lines again at the width the canvas shows at that zoom. | this spec section 3; `PROSE-UI-250` | `ambre_prose::ui::flow::tests::a_zoom_in_a_flow_breaks_the_lines_at_the_width_shown` -- 150 % on a canvas of 370 pixels reads a flow 220 wide, still centred on its ground | none | verified |
+| `PROSE-UI-356` | `FRAME` | A canvas that holds the page at its printed size, less that ground, MUST show the pages, at every zoom. | this spec section 3; `PROSE-UI-296` | `ambre_prose::ui::flow::tests::a_wide_canvas_reads_the_pages_at_any_zoom` -- a canvas of 1 200 pixels at 300 % asks for no flow; `ambre_app::shell::prose_entries::a_narrow_canvas_reads_a_flow_through_each_gesture` | none | verified |
+| `PROSE-UI-357` | `FRAME` | A flow MUST NOT write to the document, and MUST NOT change the paged layout: the page count, every page number and a print MUST read the pages, whatever the canvas shows. | this spec section 2; `PROSE-064`; `PROSE-112` | `ambre_prose::ui::flow::tests::a_flow_writes_nothing_and_leaves_the_pages_as_they_were` -- the blocks and the page count of the view of the pages, the pages of the word count, a command that is not mutating, the snapshot unchanged; structural -- the print reads the paginator of the pages alone (`crates/ambre-prose/src/logic/print.rs`); `ambre_app::shell::prose_entries::a_narrow_canvas_reads_a_flow_through_each_gesture` | none | verified |
+| `PROSE-UI-359` | `POST` | A canvas whose width changes MUST read a flow laid out again at its new width, and the line at the top of the canvas MUST stay there. | this spec section 3; `PROSE-UI-130` | `ambre_prose::ui::flow::tests::a_new_width_lays_the_flow_out_again_and_keeps_the_top_line` -- a phone turned from 370 to 780 pixels asks for a flow 740 wide, and the block at the top of the canvas stays there, at the same share of its height; `ambre_app::shell::prose_entries::a_narrow_canvas_reads_a_flow_through_each_gesture` | none | verified |
+| `PROSE-UI-360` | `POST` | A zoom on a flow MUST scale its text and break its lines again at the width the canvas shows at that zoom. | this spec section 3; `PROSE-UI-250` | `ambre_prose::ui::flow::tests::a_zoom_in_a_flow_breaks_the_lines_at_the_width_shown` -- 150 % on a canvas of 370 pixels reads a flow 220 wide, still centred on its ground; `ambre_app::shell::prose_entries::a_narrow_canvas_reads_a_flow_through_each_gesture` | none | verified |
 | `PROSE-UI-363` | `POST` | While a canvas shows a flow, an edit MUST lay out the flow alone, and the paged layout MUST take that edit before a page number is read from it. | this spec section 2; `PROSE-UI-357`; `PROSE-FEAT-125` | `ambre_prose::ui::flow::tests::an_edit_in_a_flow_lays_out_the_pages_only_when_they_are_read` -- a key in a flow shapes nothing on the pages, the recount pause lays them out and keeps the page count, and a reader then gets the pages of the edit | none | verified |
 
 * **Budget.** the display-list build and the whole page paint (`ambre-spec-budgets.md section 2`);
@@ -263,20 +263,20 @@ is on it. What is drawn, and where each colour comes from:
 
 | Drawn | Token | Opacity |
 |---|---|---|
-| the ground around the pages | the canvas `ground`, the chrome's sunken surface | full |
-| the page sheet | the paper | full |
-| the line around a sheet, one canvas pixel wide, none between two sheets that touch | the canvas `sheet_border` | full |
-| body text, headers, footers, footnotes | the paper's ink, or the block's own colour mark | full |
-| a highlight mark, under its glyphs | the colour the mark stores | full |
-| a table border or a footnote separator with no colour of its own | the paper's rule | full |
-| the text caret | `accent` | full |
-| the local selection | `accent` | a fifth |
-| a comment highlight | the `warning` status | two fifths |
-| a suggested insertion | the `success` status | three tenths |
-| a suggested deletion | the `error` status, struck through | three tenths |
-| a highlight mark | the block's own highlight mark | full |
-| a remote caret and its selection | the peer colour (`ambre-spec-presence.md section 3`) | four fifths for the bar, a sixth for the selection |
-| a spelling error | the `error` status, as a wavy underline | full |
+| the ground around the pages | the canvas `ground`, the chrome's sunken surface | full (`PROSE-UI-014`) |
+| the page sheet | the paper | full (`PROSE-UI-289`) |
+| the line around a sheet, one canvas pixel wide, none between two sheets that touch | the canvas `sheet_border` | full (`PROSE-UI-425`, `PROSE-UI-426`) |
+| body text, headers, footers, footnotes | the paper's ink, or the block's own colour mark | full (`PROSE-UI-255`, `PROSE-UI-210`) |
+| a highlight mark, under its glyphs | the colour the mark stores | full (`PROSE-UI-280`) |
+| a table border or a footnote separator with no colour of its own | the paper's rule | full (`PROSE-UI-255`) |
+| the text caret | `accent` | full (`PROSE-UI-014`) |
+| the local selection | `accent` | a fifth (`PROSE-UI-117`) |
+| a comment highlight | the `warning` status | two fifths (`PROSE-UI-049`) |
+| a suggested insertion | the `success` status | three tenths (`PROSE-UI-051`) |
+| a suggested deletion | the `error` status, struck through | three tenths (`PROSE-UI-051`) |
+| a highlight mark | the block's own highlight mark | full (`PROSE-UI-280`) |
+| a remote caret and its selection | the peer colour (`ambre-spec-presence.md section 3`) | four fifths for the bar, a sixth for the selection (`PROSE-UI-118`) |
+| a spelling error | the `error` status, as a wavy underline | full (`PROSE-UI-247`) |
 
 Each of those names a generated token, read at paint time from the constants
 `ambre-spec-design-tokens.md` declares and `ambre-spec-frame.md section 2` consumes. The paper and
@@ -322,14 +322,14 @@ first-line indent (`PROSE-UI-352`). Each margin takes 2.5 cm (`PROSE-UI-304`).
 **The defaults of a new document.** A document stores its defaults, so a release fixes them for
 good. The owner ruled each value on 2026-12-10:
 
-| Default | Value | Reason |
+| Setting | Value | Reason |
 | :--- | :--- | :--- |
-| body size | 11 points | the body size of Word and Google Docs, so a file keeps its size both ways |
-| heading face | Noto Sans | the house look: sans headings over a serif body |
-| space after a body paragraph | 9 points | a print length, as the office formats store it; 9 points draw as 12 CSS pixels at 96 DPI |
+| body size | 11 points | the body size of Word and Google Docs, so a file keeps its size both ways (`PROSE-UI-285`) |
+| heading face | Noto Sans | the house look: sans headings over a serif body (`PROSE-UI-285`) |
+| space after a body paragraph | 9 points | a print length, as the office formats store it; 9 points draw as 12 CSS pixels at 96 DPI (`PROSE-UI-352`) |
 | space after a heading | 10.5 points | the 14 CSS pixels the shared chrome mockup sets under its heading; it replaces the 9 points of the body when a paragraph becomes a heading (`PROSE-UI-394`) |
-| four margins | 2.5 cm | a metric value 0.4 mm short of the inch of Word and Google Docs |
-| first-line indent | none | the space after marks each paragraph, as in Word and Google Docs; an indent on top marks it twice |
+| four margins | 2.5 cm | a metric value 0.4 mm short of the inch of Word and Google Docs (`PROSE-UI-304`) |
+| first-line indent | none | the space after marks each paragraph, as in Word and Google Docs; an indent on top marks it twice (`PROSE-UI-352`) |
 
 A document keeps the values it stores. A later release that changes a default changes no document
 that a client already created (`PROSE-UI-306`). So a document an earlier release seeded keeps the
@@ -362,13 +362,16 @@ the 14.7 CSS pixels it prints at (`PROSE-UI-358`). The document is never touched
 
 | Trigger | Behaviour |
 |---|---|
-| the caret, a selection, a highlight | drawn on the lines of the flow, by the painter of the pages (`PROSE-UI-117`) |
-| a peer's caret | drawn on the lines of the flow, after the glyphs (`PROSE-UI-118`) |
 | a press or a drag | resolves on the flow, a line cut by a slice edge included (`PROSE-UI-361`) |
 | the zoom chip, a zoom key, `Ctrl` with the wheel | scales the text and breaks the lines again at the width the canvas shows (`PROSE-UI-360`) |
-| Fit to window | changes nothing the reader sees: the flow already fills the canvas |
+| Fit to window | changes nothing the reader sees: the flow already fills the canvas (`PROSE-UI-298`) |
 | a rotation, a resized window | lays the flow out again at the new width; the line at the top of the canvas stays (`PROSE-UI-359`) |
-| a canvas widened past the page | shows the pages again, the same line at the top |
+| a canvas widened past the page | shows the pages again, the same line at the top (`PROSE-UI-356`) |
+
+| Drawn | Behaviour |
+|---|---|
+| the caret, a selection, a highlight | drawn on the lines of the flow, by the painter of the pages (`PROSE-UI-117`) |
+| a peer's caret | drawn on the lines of the flow, after the glyphs (`PROSE-UI-118`) |
 | an export to PDF, a print | the pages, as a desktop prints them (`PROSE-UI-357`) |
 | a footnote call | shows its number; the note follows the block that calls it, below a separator (`PROSE-UI-362`) |
 
@@ -381,7 +384,7 @@ that sit over the canvas are DOM and are not painted here (`UI-THREAD-001`,
 **The values the owner ruled.** The owner ruled each value of this table on 2026-12-10. Each row
 it names cites the reason the table gives.
 
-| Row | Value | Reason |
+| What | Value | Reason |
 | :--- | :--- | :--- |
 | `PROSE-UI-289` | black ink on the cream paper | a press lays black on one plate, as section 4 states |
 | `PROSE-UI-302` | the dark ground shows the sheet in `#fbf8f2` | a full cream glares on a dark ground, and the print reads the paper alone |

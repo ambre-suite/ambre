@@ -325,6 +325,7 @@ dependencies = [
  "ambre-core",
  "loro",
  "proptest",
+ "serde_json",
 ]
 
 [[package]]

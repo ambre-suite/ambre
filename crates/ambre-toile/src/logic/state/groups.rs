@@ -47,6 +47,10 @@ impl ToileState {
         // Seed the group's derived bounds from its members, then feed the R-tree.
         self.recompute_groups();
         self.emit_with_update(vec![
+            ToileEvent::Regrouped {
+                from: ids.to_vec(),
+                into: vec![id.clone()],
+            },
             ToileEvent::ElementCreated {
                 id,
                 correlate: None,
@@ -192,6 +196,7 @@ impl ToileState {
         let mut unbound = Vec::new();
         let mut not_a_group = None;
         let mut frames = Vec::new();
+        let mut children = Vec::new();
         let mut seen = HashSet::default();
         let held = self.under_lock(groups);
         for group in groups {
@@ -204,6 +209,7 @@ impl ToileState {
                     not_a_group = not_a_group.or(Some(group));
                 }
                 Some(_) => {
+                    children.extend(self.children_of(group));
                     frames.extend(self.unbind_group(group));
                     unbound.push(group);
                 }
@@ -224,6 +230,15 @@ impl ToileState {
             self.enforce_frame_zorder(frame);
         }
         self.doc.commit();
+
+        // A group listed with its own enclosing group is gone, and hands its
+        // children over once.
+        let mut listed = HashSet::default();
+        children.retain(|c| !gone.contains(c) && listed.insert(c.clone()));
+        display.push(ToileEvent::Regrouped {
+            from: unbound.iter().map(|&group| group.clone()).collect(),
+            into: children,
+        });
 
         for group in unbound {
             self.bounds.remove(group);

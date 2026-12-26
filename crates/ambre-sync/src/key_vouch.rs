@@ -16,7 +16,7 @@
 //!    members answer says the rotation is owed (`SYNC-222`). A
 //!    present member of the space who leaves a public channel still reads its
 //!    key in the catalogue. Their leave counts for nothing once that key is
-//!    pinned;
+//!    pinned. One the space removed owes the rotation of the space;
 //! 5. a key counts only when it is the key the latest revoke installed, or
 //!    the chain leads back from it to that key (`SYNC-225`);
 //! 6. the links a writer signed walk back from the key to the latest key the
@@ -2571,12 +2571,42 @@ mod tests {
         );
     }
 
+    /// Holds `SYNC-222` for the two orders of a departure. Bob leaves the
+    /// channel, then the space, or he leaves the space alone, or an admin
+    /// removes him from it. Carol decides the same in each case, of each key,
+    /// under each pin. The key of the channel opens until the catalogue
+    /// pins the next one, so no member has to wait for an admin.
+    #[test]
+    fn the_order_of_two_leaves_changes_no_key_a_channel_opens_with() {
+        let listed = Listed::left_by_bob(removed);
+        let doc = &listed.doc;
+        let (channel_then_space, space_alone) = (&doc.entries[..], &doc.entries[..4]);
+        let k1 = fresh_key();
+        let head = listed.walk(space_alone).next();
+        let alice = &doc.alice.person.key;
+        let rotation = committing_link(doc.document_id, &doc.k0, &k1, head, alice).unwrap();
+        let links = std::slice::from_ref(&rotation);
+        let before = Some(CataloguePin::Key(doc.k0.id()));
+        let after = Some(CataloguePin::Key(k1.id()));
+        for (key, links, pin, opens) in [
+            (&doc.k0, &[][..], before, true),
+            (&doc.k0, links, after, false),
+            (&k1, links, before, true),
+            (&k1, links, after, true),
+        ] {
+            let both = listed.carol_checks(channel_then_space, key, links, pin);
+            assert_eq!(both, listed.carol_checks(space_alone, key, links, pin));
+            assert_eq!(both.is_ok(), opens, "{both:?} under {pin:?}");
+        }
+    }
+
     /// Holds `SYNC-222` against a relay that replays an old state. Bob left
     /// the channel, then the space, and an admin installed `k1`.
     /// The relay serves `k0`, which Bob holds, or a key Bob
     /// sealed on a backdated link. Each log comes whole and cut before the
-    /// departure, and each pin comes current and old. The pin of `k1` refuses each. Under the old pin, no key
-    /// passes that an open with no pin refuses: the exception adds nothing.
+    /// departure, and each pin comes current and old. The pin of `k1` refuses
+    /// each. Under the old pin, no key passes that a removal from the space
+    /// alone would refuse: the exception adds nothing.
     #[test]
     fn a_replayed_log_gains_nothing_from_the_catalogue_exception() {
         let listed = Listed::left_by_bob(removed);
@@ -2594,6 +2624,8 @@ mod tests {
         let current = Some(CataloguePin::Key(k1.id()));
         let old = Some(CataloguePin::Key(doc.k0.id()));
 
+        // The cut log holds no leave of the channel. The space alone then says
+        // that Bob is gone, as when an admin removes him from it.
         for entries in [whole, cut] {
             for links in [
                 vec![],
@@ -2605,16 +2637,18 @@ mod tests {
                     let under = |pin| listed.carol_checks(entries, key, &links, pin);
                     assert!(under(current).is_err(), "a retired key under the new pin");
                     assert!(
-                        under(old).is_err() || under(None).is_ok(),
-                        "the exception let a key pass"
+                        under(old).is_err() || listed.carol_checks(cut, key, &links, old).is_ok(),
+                        "the leave of the channel let a key pass"
                     );
                 }
             }
         }
+        // The withheld pin gives Bob's key the life a removal from the space
+        // leaves it, and no more: the rotation ends it.
+        assert_eq!(listed.carol_checks(whole, &doc.k0, &[], old), Ok(()));
         assert_eq!(
-            listed.carol_checks(whole, &doc.k0, &[], old),
-            Err(KeyRefusal::Departed),
-            "the withheld pin brings k0 back"
+            listed.carol_checks(whole, &doc.k0, &[], current),
+            Err(KeyRefusal::OffCatalogue)
         );
         assert_eq!(
             listed.carol_checks(whole, &k1, std::slice::from_ref(&rotation), current),

@@ -133,6 +133,8 @@ impl AppHandler {
 pub(crate) struct CommandPath {
     pub(crate) handler: AppHandler,
     pub(crate) current_doc: RwSignal<Option<Id<Document>>>,
+    /// What the page offers its user, by their role (`CHROME-696`).
+    pub(crate) access: ambre_chrome::PageAccess,
     pub(crate) to_logic: crate::outbox::ShellOutbox,
     /// The canvas, once it runs. Its formula bar goes before a command.
     pub(crate) canvas: StoredValue<Option<crate::host::DocSwitcher>, LocalStorage>,
@@ -167,11 +169,55 @@ pub(crate) fn spends(id: StaticKey<Commands>, event: &web_sys::KeyboardEvent) ->
     Consumed::yes_if(spent)
 }
 
+/// What a reader reads when they try to change the document (`BUS-051`).
+pub(crate) fn read_only_words() -> &'static str {
+    ambre_chrome::commands::tr!("You can read this document, not change it.")
+}
+
 impl CommandPath {
-    /// Refuse the command `id` on the page of a deleted document, with the
-    /// words of its card (`CHROME-685`). The palette still opens: it lists the
-    /// rows of the shell too. `true` when the command stops here.
+    /// Take each role `ev` names. Every view writes through one lane, so the
+    /// lane learns the role before any view hears of it (`BUS-050`). The page
+    /// then shows or hides its controls (`CHROME-699`).
+    pub(crate) fn hear_roles(
+        &self,
+        ev: &ambre_logic::app::UiEvent,
+        named: &mut crate::switchboard::NamedRoles,
+    ) {
+        for access in crate::switchboard::access(ev) {
+            let shown = self.current_doc.get_untracked();
+            if !named.stands(access, shown) {
+                continue;
+            }
+            let changed = self.to_logic.set_role(access.document_id, access.role);
+            if let Some(writing) = access.writing(shown) {
+                self.access.set(writing);
+            }
+            if changed && let Some(notice) = access.notice(shown) {
+                self.toasts.raise_once(notice.kind, notice.text);
+            }
+        }
+    }
+
+    /// Refuse the command `id` where the page cannot run it. `true` when the
+    /// command stops here. The page of a deleted document says the words of
+    /// its card (`CHROME-685`). The page of a reader says that they can only
+    /// read (`CHROME-700`).
     fn refuses(&self, id: StaticKey<Commands>) -> bool {
+        self.refuses_gone(id) || self.refuses_read_only(id)
+    }
+
+    /// Refuse a command the page of a reader does not offer.
+    fn refuses_read_only(&self, id: StaticKey<Commands>) -> bool {
+        let refused = !untrack(|| self.access.offers(id));
+        if refused {
+            self.toasts.raise_once(ToastKind::Info, read_only_words());
+        }
+        refused
+    }
+
+    /// Refuse the command `id` on the page of a deleted document. The palette
+    /// still opens: it lists the rows of the shell too.
+    fn refuses_gone(&self, id: StaticKey<Commands>) -> bool {
         let gone = self.chrome_status.with_untracked(|status| status.gone);
         let (Some(state), Some(document_id)) = (gone, self.current_doc.get_untracked()) else {
             return false;

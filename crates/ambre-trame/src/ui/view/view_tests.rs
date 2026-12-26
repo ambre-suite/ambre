@@ -3885,3 +3885,30 @@ fn a_commit_of_the_bar_stays_in_its_document() {
         assert!(rig.view.editor.is_none(), "{session:?}");
     }
 }
+
+/// `TRAME-UI-046`: the pointer moved over a header tints it, on each strip.
+/// The header of the active column, the corner left behind and the cells take
+/// no tint.
+#[test]
+fn a_header_under_the_pointer_takes_its_tint() {
+    let mut rig = Rig::new();
+    rig.frame();
+    let hover = rig.theme.get().palette().header_hover;
+    let column = rig.view.state.col_x(Pos::<Col>::new(2)).get() + 30.0;
+    let row = rig.view.state.row_y(Pos::<Row>::new(3)).get() + 13.0;
+    let active = rig.view.state.col_x(Pos::<Col>::new(0)).get() + 30.0;
+    for (at, tints, what) in [
+        ((column, 13.0), 1, "a column"),
+        ((10.0, row), 1, "a row"),
+        ((active, 13.0), 0, "the active column"),
+        ((column, row), 0, "a cell"),
+    ] {
+        let _ = rig.view.handle_input(&InputEvent::PointerMove {
+            at: pointer(at.0, at.1),
+        });
+        let drawn = painted(&mut rig)
+            .count(|op| matches!(op, ambre_draw::testing::DrawOp::FillRect { color, .. } if *color == hover))
+            .get();
+        assert_eq!(drawn, tints, "{what}");
+    }
+}

@@ -13,7 +13,9 @@ pub(crate) use authorship::{
 };
 use authorship::{names_thread, thread_in};
 pub(crate) use binary::{Binary, check_binary};
-pub(crate) use import::{Arrival, Kept, Rules, binary_by, import_arrivals, import_kept, verdict};
+pub(crate) use import::{
+    Arrival, Kept, Rules, binary_by, end_of, import_arrivals, import_kept, verdict,
+};
 
 /// The check of each operation against the rules of its signer.
 mod authorship;
@@ -25,6 +27,10 @@ mod import;
 mod placing;
 /// The JSON update of a segment delta, its signer, its refusal and its codec.
 mod update;
+/// The check of the snapshot the open of a document held back.
+mod vouching;
+
+pub(crate) use vouching::{Checked, vouch};
 
 pub use update::{JSON_SCHEMA_VERSION, JsonUpdate, Refusal, Signer};
 pub(crate) use update::{encode, read};

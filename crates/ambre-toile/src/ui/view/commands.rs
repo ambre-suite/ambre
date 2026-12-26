@@ -3,9 +3,9 @@
 use super::*;
 
 impl ToileView {
-    /// Turn a menu `StaticKey<Commands>` into board mutation(s). `Paste` and `Select all`
-    /// are UI-only intents serviced here (the same-session clipboard / local
-    /// selection). Every other id is resolved against the selection by
+    /// Turn a menu `StaticKey<Commands>` into board mutation(s). `Select all`
+    /// is a UI-only intent serviced here, and the shell serves the clipboard
+    /// (`TOILE-UI-544`). Every other id is resolved against the selection by
     /// `menu::resolve_menu_command` and emitted. The shell reaches it through
     /// `drain_menu_cmd` on wasm; the host tests call it directly.
     #[cfg(any(test, target_arch = "wasm32"))]
@@ -154,15 +154,6 @@ impl ToileView {
         if id == super::menu::EDIT_TEXT {
             if !self.edit_text() {
                 self.notices.publish(ambre_commands::shown(&NO_TEXT_HERE));
-            }
-            return;
-        }
-        if id == super::menu::PASTE {
-            // Menu paste uses the in-memory same-session blob; a cross-tab paste
-            // still rides the native Ctrl+V `paste` DOM event
-            // (`toile-viewport`).
-            if let Some(blob) = self.copies.kept().cloned() {
-                self.paste_clipboard(blob, PasteSource::Own);
             }
             return;
         }

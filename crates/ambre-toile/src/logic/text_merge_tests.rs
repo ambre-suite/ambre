@@ -163,4 +163,21 @@ proptest::proptest! {
         }
         proptest::prop_assert_eq!(text.into_iter().collect::<String>(), merge.text);
     }
+
+    /// `TOILE-UI-381`: a user replaces a range of the text by a word while a
+    /// peer changes the same body. Every letter of the word ends in the merge,
+    /// in the order it was typed.
+    #[test]
+    fn every_letter_typed_over_a_selection_is_kept(
+        base in "[a-c ]{0,12}",
+        stored in "[a-e ]{0,16}",
+        word in "[A-Z]{1,8}",
+        (start, end) in (0_usize..13, 0_usize..13),
+    ) {
+        let (start, end) = (start.min(end).min(base.len()), start.max(end).min(base.len()));
+        let typed = format!("{}{word}{}", &base[..start], &base[end..]);
+        let merged = merge_text(&base, &stored, &typed);
+        let kept: String = merged.chars().filter(char::is_ascii_uppercase).collect();
+        proptest::prop_assert_eq!(kept, word);
+    }
 }

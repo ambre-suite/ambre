@@ -25,12 +25,12 @@
 | `duplicate` | A member who starts from an existing document asks for a copy of it. | implemented | 12 |  |
 | `fixtures` | Ambre documents in known states, built from a seed instead of by hand. | implemented | 37 |  |
 | `high-density` | A screen with two or more physical pixels per CSS pixel. | implemented | 12 |  |
-| `key-rotation` | Taking someone off a document means they cannot read what is written after it. | implemented | 41 |  |
-| `key-verification` | Before a document is shared with someone, their key is shown as a short readable fingerprint and the user confirms it. | implemented | 23 |  |
+| `key-rotation` | Taking someone off a document means they cannot read what is written after it. | implemented | 43 |  |
+| `key-verification` | Before a document is shared with someone, their key is shown as a short readable fingerprint and the user confirms it. | implemented | 25 |  |
 | `kinetic-scroll` | A finger moves the view the same way in every editor. | implemented | 15 |  |
 | `locale` | A document carries one language tag, so two collaborators on differently configured machines read the same number, the same currency and the same date. | implemented | 23 |  |
 | `media` | A picture in a document travels apart from it. | implemented | 21 |  |
-| `op-authorship` | Who wrote each operation of a document. | implemented | 48 |  |
+| `op-authorship` | Who wrote each operation of a document. | implemented | 50 |  |
 | `pdf-export` | A user hands a document to someone who has no Ambre, and the file looks like the screen. | implemented | 21 |  |
 | `profile` | The avatar that stands for a user in every application: a picture the user chooses, or their initials on their identity colour. | implemented | 12 |  |
 | `push` | The relay wakes a device whose every tab is closed. | implemented | 30 |  |
@@ -39,14 +39,14 @@
 | `sealed-envelope` | Nothing a user writes leaves the browser readable. | implemented | 32 |  |
 | `sequencer` | The relay cannot read a change, so the one thing it can promise is order. | implemented | 102 |  |
 | `session` | How a person proves who they are, and how the relay keeps believing it for the next fifteen minutes. | implemented | 86 |  |
-| `text-input` | A text area that shows nothing, sits under the caret, and is the real keyboard focus of the canvas. | implemented | 15 |  |
+| `text-input` | A text area that shows nothing, sits under the caret, and is the real keyboard focus of the canvas. | implemented | 16 |  |
 | `undo` | A user presses `Ctrl+Z` and their last action comes back. | implemented | 30 |  |
 | `user-settings` | The choices one user makes for themselves, kept in one sealed document that follows them from device to device. | implemented | 83 |  |
 | `zero-knowledge` | What the relay is allowed to learn, and what it must never be able to learn. | implemented | 74 | 1 |
 | `zoom` | A user zooms with the same keys, the same wheel and the same pinch in every editor, and reads the factor from one chip. | implemented | 13 |  |
 | `accessibility` | What a screen reader and a keyboard reach. | partial | 17 |  |
 | `adaptive-layout` | How the interface changes with the width of the window. | partial | 9 |  |
-| `architecture` | How the client is split, and why. | partial | 150 | 9 |
+| `architecture` | How the client is split, and why. | partial | 151 | 9 |
 | `call-media` | The audio and video of a call, encrypted end to end. | partial | 188 |  |
 | `chrome` | Everything around the document: the frame the canvas sits in, the menus, the modals and the toasts. | partial | 84 |  |
 | `clipboard` | Copy, cut and paste, the same way in every editor. | partial | 33 |  |
@@ -54,19 +54,19 @@
 | `find` | A user types a word and the application takes them to it, wherever it is -- including far past the edge of the screen. | partial | 21 |  |
 | `frame` | One frame, from the browser's tick to the pixels on the screen. | partial | 25 | 2 |
 | `interop` | A user brings a file in, or takes a document out, and reads the conversion report: what the file kept and what it lost. | partial | 29 | 2 |
-| `launcher` | The home screen at the root of the site: sign in, then every document you can open, whatever kind it is. | partial | 191 | 1 |
-| `membership` | Sharing a document hands one person the key to it, sealed for that person alone. | partial | 156 |  |
+| `launcher` | The home screen at the root of the site: sign in, then every document you can open, whatever kind it is. | partial | 193 | 1 |
+| `membership` | Sharing a document hands one person the key to it, sealed for that person alone. | partial | 162 |  |
 | `message-bus` | The contract the three threads talk over. | partial | 53 |  |
 | `object-store` | Everything too large for a wire message lives in object storage, sealed. | partial | 28 |  |
 | `organizations` | A company that loses an employee must not lose that employee's documents. | partial | 16 |  |
 | `presence` | Where the other collaborators are, right now: a position in each peer's colour, their name beside it, and what they hold selected. | partial | 18 |  |
 | `render-assets` | What the renderer loads before it can draw anything: the fonts a script needs, the glyphs rasterized from them, the icons, the embedded images. | partial | 39 |  |
-| `server` | The one process every client talks to. | partial | 223 | 1 |
-| `shell` | Where each command of a document page lives. | partial | 334 | 2 |
-| `sync` | The one part of the client that talks to the network. | partial | 113 |  |
+| `server` | The one process every client talks to. | partial | 224 | 1 |
+| `shell` | Where each command of a document page lives. | partial | 340 | 2 |
+| `sync` | The one part of the client that talks to the network. | partial | 114 |  |
 | `text-editor` | Typing inside one unit of text drawn on the canvas: a spreadsheet cell, a sticky note, a label on a shape. | partial | 21 |  |
 | `ui` | The page's own thread. | partial | 24 |  |
 | `machine-access` | A program reads or writes a sheet, a board, a text or a conversation only as a sealed client. | design-only | 34 |  |
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 
-**53 features: 29 implemented, 22 partial, 2 design-only. 2832 contract rows, 18 loose.**
+**53 features: 29 implemented, 22 partial, 2 design-only. 2856 contract rows, 18 loose.**

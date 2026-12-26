@@ -229,3 +229,29 @@ fn an_ended_session_leaves_no_key_and_tells_the_page() {
         "{told:?}"
     );
 }
+
+/// Each act on the sessions and on the trash is answered, so no view waits
+/// for good. A worker with no relay answers at once.
+#[test]
+fn each_act_on_the_sessions_and_the_trash_is_answered() {
+    let (sink, rx) = crate::sink::LogicSink::channel();
+    let state = SyncState::new(sink, http::Url::<http::RelayHost>::new(String::new()));
+    let ask = Seq::<Request>::new(7);
+    let answer = || {
+        let mut told: Vec<LogicEvent> = rx.try_iter().collect();
+        assert_eq!(told.len(), 1, "{told:?}");
+        match told.remove(0) {
+            LogicEvent::Rest { id, evt } => {
+                assert_eq!(id, Some(ask));
+                evt
+            }
+            other => panic!("{other:?}"),
+        }
+    };
+    state.handle_sessions(ask, SessionAsk::List);
+    assert!(matches!(answer(), RestEvent::Sessions { sessions } if sessions.is_empty()));
+    state.handle_sessions(ask, SessionAsk::EndOthers);
+    assert!(matches!(answer(), RestEvent::SessionsChanged));
+    state.handle_trash(ask, ambre_bus::TrashAct::Empty);
+    assert!(matches!(answer(), RestEvent::TrashChanged));
+}

@@ -3339,6 +3339,59 @@ async fn a_leave_of_a_private_channel_owes_its_segment_a_rotation(pool: sqlx::Pg
     let _: usize = state.redis.del(keys.texts()).await.expect("del");
 }
 
+/// `SRV-489`: a member leaves a private channel. A rotation posted on its
+/// segment is refused and pays nothing. The same one on `meta` pays for both.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn a_rotation_of_a_channel_lands_on_its_meta_alone(pool: sqlx::PgPool) {
+    use crate::routes::share::{RotateKeyEntry, RotateKeyRequest, rotate_document_key};
+    let (state, _stub) = with_store(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let bob = user(&state, "bob@test.dev").await;
+    let space = space(&state, alice, &[(bob, Role::Editor)]).await;
+    let [_, shared, _] = bobs_channels(&state, alice, bob, space).await;
+    let left = crate::routes::share::revoke_from_document(
+        State(state.clone()),
+        session(bob),
+        PathId::new((shared.meta.document_id(), bob)),
+        None,
+    )
+    .await;
+    assert_eq!(status(left), StatusCode::OK);
+    let segment = shared.segment.document_id();
+    let rotate = |document_id: Id<Document>| {
+        let link = ambre_protocol::KeyLink {
+            document_id,
+            key: ambre_core::FixedBytes::<ambre_core::KeyId>::from_array([2; 16]),
+            previous: ambre_core::FixedBytes::<ambre_core::KeyId>::from_array([1; 16]),
+            head: ambre_protocol::LogHead::EMPTY,
+            wraps: Vec::new(),
+            sealed: ambre_core::Payload::new(vec![2; 200]),
+        };
+        rotate_document_key(
+            State(state.clone()),
+            session(alice),
+            PathId::new(document_id),
+            Json::new(RotateKeyRequest {
+                keys: vec![RotateKeyEntry {
+                    user_id: alice,
+                    doc_key_enc: ambre_core::Encoded::new([4u8; 48].to_vec()),
+                }],
+                members: vec![alice],
+                link: link.encode().expect("encode"),
+            }),
+        )
+    };
+    assert_eq!(status(rotate(segment).await), StatusCode::BAD_REQUEST);
+    assert!(owes(&state, &shared).await, "the debt stands");
+    assert_eq!(
+        status(rotate(shared.meta.document_id()).await),
+        StatusCode::OK
+    );
+    assert!(!owes(&state, &shared).await);
+    assert!(!db::rotation_owed(&state.db, &segment).await.expect("query"));
+}
+
 /// `SRV-136`: the owner who removes a member from a space with its
 /// rotation takes them out of every channel of it too.
 #[sqlx::test]

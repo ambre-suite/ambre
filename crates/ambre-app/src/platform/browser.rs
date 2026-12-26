@@ -626,6 +626,12 @@ fn target_is_editable(event: &web_sys::KeyboardEvent) -> bool {
     if typing.is_some() && (event.ctrl_key() || event.meta_key()) {
         return false;
     }
+    // A press of a control takes the focus off the pipe. The view still hears
+    // the next character, and may open an editor on it. So the pipe says here
+    // too whether that character is text (`CHROME-702`).
+    if typing.is_none() && is_bare_character(event) && pipe_takes_text() {
+        return true;
+    }
     let tag = target
         .dyn_ref::<web_sys::Element>()
         .map(|el| el.tag_name())
@@ -636,6 +642,21 @@ fn target_is_editable(event: &web_sys::KeyboardEvent) -> bool {
             .is_some_and(|el| el.is_content_editable()),
     );
     ambre_toile::ui::palette::is_editable_tag(&tag, host)
+}
+
+/// Whether `event` is a character with no modifier but `Shift`.
+fn is_bare_character(event: &web_sys::KeyboardEvent) -> bool {
+    !event.ctrl_key() && !event.meta_key() && !event.alt_key() && event.key().chars().count() == 1
+}
+
+/// Whether the content pipe of the page says that a key is typed text.
+fn pipe_takes_text() -> bool {
+    let attr = ambre_canvas::TYPING_ATTR.as_str();
+    web_sys::window()
+        .and_then(|w| w.document())
+        .and_then(|d| d.query_selector(&format!("[{attr}]")).ok().flatten())
+        .and_then(|pipe| pipe.get_attribute(attr))
+        .is_some_and(|flag| flag == "true")
 }
 
 /// Install the global command-keybinding listener (the keymap's DOM half).

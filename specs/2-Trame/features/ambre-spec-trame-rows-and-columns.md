@@ -43,7 +43,7 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TRAME-080` | `POST` | Inserting a line MUST move every line after it, with the values on it. | this spec section 3 | `ambre_trame::logic::tests::group2::insert_row_shifts_cells_down`; `::insert_and_delete_column_shift_cells` | none | verified |
-| `TRAME-374` | `POST` | An insert beside a selection MUST add as many lines as the rectangle of the active cell holds on that axis, on the side the gesture names. A selection that covers the whole axis MUST add one line. | this spec section 4 | `ambre_trame::logic::structural::insert::tests::an_insert_adds_as_many_lines_as_are_selected` -- the four sides, from either corner; `::a_disjoint_selection_counts_the_rectangle_of_the_active_cell`; `::an_axis_selected_whole_adds_one_line` | none | verified |
+| `TRAME-374` | `POST` | An insert beside a selection MUST add as many lines as the rectangle of the active cell holds on that axis, on the side the gesture names. A selection that covers the whole axis MUST add one line. | this spec section 4 | `ambre_trame::logic::structural::insert::tests::an_insert_adds_as_many_lines_as_are_selected` -- the four sides, from either corner; `::a_disjoint_selection_counts_the_rectangle_of_the_active_cell`; `::an_axis_selected_whole_adds_one_line`; `ambre_app::shell::trame_entries::an_insert_over_two_rows_adds_two` -- wasm tier, the entry of the menu | none | verified |
 | `TRAME-375` | `POST` | Several lines inserted at once MUST be one delta and one undo step. | this spec section 3 | `ambre_trame::logic::structural::insert::tests::several_lines_insert_in_one_delta_and_one_undo` -- the formulas of both peers follow, and one undo takes every line back | none | verified |
 | `TRAME-377` | `POST` | Lines inserted across a merged block MUST widen it, and a filter MUST keep the rows it hides and show each new row. | this spec section 3; `TRAME-085` | `ambre_trame::logic::structural::insert::tests::a_merge_and_a_filter_follow_an_insert_of_several_lines` | none | verified |
 | `TRAME-087` | `POST` | An insert from a menu or a header MUST land relative to the cell the user is on. | this spec section 4 | `ambre_trame::logic::tests::group2::insert_intents_land_relative_to_active_cell`; `ambre_app::shell::trame_entries::the_line_entries_insert_and_delete_beside_the_cell` | none | verified |
@@ -367,13 +367,18 @@ cap; `ui/view/input.rs` and `ui/view/interact.rs` -- the reorder drag and the in
 | release on another slot | the line moves there, carrying everything on it (`TRAME-083`) |
 | release on its own slot | nothing is sent (`TRAME-UI-299`) |
 
-**Two properties of every insert and delete:**
+**What an insert does:**
 
-| Property | Detail |
+| Gesture | Detail |
 |---|---|
 | an insert carries no coordinates | the menu and the header affordance both move the tracked active cell onto the target line, then send an intent -- above, below, left, right (`TRAME-087`) |
 | an insert counts the selection | it adds as many lines as the rectangle of the active cell holds, and the entry names the number (`TRAME-374`, `TRAME-UI-271`). A header boundary selects its own line first, so it adds one |
 | the new line is selected | so the insertion reads as a change, not as a silent shift (`TRAME-087`) |
+
+**Two properties of every insert and delete:**
+
+| Property | Detail |
+|---|---|
 | merges are recomputed first | a masked cell is out of the dependency graph before the engine step runs, and a masked cell makes that step a reseed (`TRAME-085`) |
 | the hidden rows need no work | the set is keyed by identity, so a filter survives a shift untouched (`TRAME-170`, `TRAME-FEAT-002`) |
 

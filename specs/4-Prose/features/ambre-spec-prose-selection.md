@@ -96,7 +96,10 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-167` | `POST` | Selecting the whole document MUST set the anchor at the start of the first block and the moving end at the end of the last. | this spec section 2 | `ambre_prose::ui::input_tests::select_all_spans_the_document_and_keeps_the_window`; `::a_third_press_selects_the_text_drafted_at_the_blocks_end` | none | verified |
+| `PROSE-UI-576` | `POST` | With `Ctrl` held, Left and Right MUST move the caret by one word, and Home and End to the start and the end of the document. | this spec section 2 | `ambre_prose::ui::input_tests::entries::ctrl_moves_the_caret_by_a_word_and_to_the_ends_of_the_document` | none | verified |
+| `PROSE-UI-577` | `POST` | Page Up and Page Down MUST move the caret by one window of lines and keep its column. | this spec section 2 | `ambre_prose::ui::input_tests::entries::page_down_and_page_up_move_the_caret_by_one_canvas` | none | verified |
+| `PROSE-UI-578` | `POST` | An insertion MUST leave the caret after the text inserted, on screen. | this spec section 2 | `ambre_prose::ui::input_tests::entries::a_letter_typed_moves_the_caret_past_it_and_shows_it` | none | verified |
+| `PROSE-UI-167` | `POST` | Selecting the whole document MUST set the anchor at the start of the first block and the moving end at the end of the last. | this spec section 2 | `ambre_prose::ui::input_tests::select_all_spans_the_document_and_keeps_the_window`; `::a_third_press_selects_the_text_drafted_at_the_blocks_end`; `ambre_prose::ui::input_tests::entries::the_copy_of_a_selection_answers_its_whole_text` | none | verified |
 | `PROSE-UI-168` | `FRAME` | Selecting the whole document MUST NOT change the scroll offset: the reader stays on the page they were on. | this spec section 2 | `ambre_prose::ui::input_tests::select_all_spans_the_document_and_keeps_the_window` | none | verified |
 
 ### 1.9 Press inside a link
@@ -114,7 +117,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** none: `PROSE-UI-010` (`features/ambre-spec-prose-engine.md section 1`) keeps the
   selection out of the document, and the UI thread reaches no network, crypto or persistence path
   (`UI-THREAD-004`).
-* **Verification.** 47 `verified`. The scroll tick is driven by hand in the tests, as the host
+* **Verification.** 50 `verified`. The scroll tick is driven by hand in the tests, as the host
   drives it once a frame. `PROSE-UI-008` is a round trip: the point the layout draws an offset at
   resolves back to that offset, at any zoom and scroll. `PROSE-UI-071` holds by the shape of the
   view: it sets a field and opens nothing, and the shell is the one reader of that field.
@@ -292,22 +295,22 @@ converge by the format's own rule, `PROSE-094`.
 
 | Trigger | Behaviour |
 |---|---|
-| a click | places the caret, collapses the selection |
-| a click inside a link | places the caret; the link is not followed |
-| the same click with `Ctrl`, or `Cmd` | asks the host to open the link's target |
-| a click on a document with no block | asks for one, then places the caret at its start |
-| a double click, a triple click | selects the word, then the paragraph under the pointer |
-| a drag | extends the selection from the anchor; past the window edge it scrolls while it extends |
-| the arrow keys, with or without Shift | moves or extends by one grapheme or one line |
-| an arrow key at the edge of a table cell | moves into the next cell, the cell under the column, or out of the table |
-| `Ctrl` with an arrow | moves or extends by one word |
-| Home, End | the start and the end of the wrapped line under the caret |
-| `Ctrl` with Home or End | the start and the end of the document |
-| Page Up, Page Down | one window of lines, keeping the column |
-| `Ctrl` with `A` | selects the whole document and shows the format bar |
-| Escape | drops the selection and any transient chrome |
-| a local insertion | advances the caret past what was inserted and reveals it |
-| an undo or a redo | places the caret at the change (`features/ambre-spec-prose-undo.md`) |
+| a click | places the caret, collapses the selection (`PROSE-UI-154`) |
+| a click inside a link | places the caret; the link is not followed (`PROSE-UI-070`, `PROSE-UI-169`) |
+| the same click with `Ctrl`, or `Cmd` | asks the host to open the link's target (`PROSE-UI-071`, `PROSE-UI-170`) |
+| a click on a document with no block | asks for one, then places the caret at its start (`PROSE-UI-072`) |
+| a double click, a triple click | selects the word, then the paragraph under the pointer (`PROSE-UI-155`, `PROSE-UI-171`) |
+| a drag | extends the selection from the anchor; past the window edge it scrolls while it extends (`PROSE-UI-161`, `PROSE-UI-038`) |
+| the arrow keys, with or without Shift | moves or extends by one grapheme or one line (`PROSE-UI-034`, `PROSE-UI-036`, `PROSE-UI-160`) |
+| an arrow key at the edge of a table cell | moves into the next cell, the cell under the column, or out of the table (`PROSE-UI-416`, `PROSE-UI-423`, `PROSE-UI-424`) |
+| `Ctrl` with an arrow | moves or extends by one word (`PROSE-UI-576`) |
+| Home, End | the start and the end of the wrapped line under the caret (`PROSE-UI-159`) |
+| `Ctrl` with Home or End | the start and the end of the document (`PROSE-UI-576`) |
+| Page Up, Page Down | one window of lines, keeping the column (`PROSE-UI-577`) |
+| `Ctrl` with `A` | selects the whole document and shows the format bar (`PROSE-UI-167`) |
+| Escape | cancels a drag in flight and hides the format bar; the selection stays (`PROSE-UI-164`, `PROSE-UI-165`) |
+| a local insertion | advances the caret past what was inserted and reveals it (`PROSE-UI-578`) |
+| an undo or a redo | places the caret at the change (`features/ambre-spec-prose-undo.md`) (`PROSE-UI-045`) |
 
 `Ctrl` with `A` is the chord Trame binds for the same purpose
 (`2-Trame/features/ambre-spec-trame-selection.md section 4`). The fold of `Ctrl` and `Cmd` is

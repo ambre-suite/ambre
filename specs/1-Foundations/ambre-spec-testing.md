@@ -100,6 +100,9 @@ builds the command by hand stays green while the key of that command does nothin
 
 * `just entry-proof` reads each table row of a SURFACE section of the four applications. It holds
   the rows a change adds or edits, and every row of an application `CAUGHT_UP` names.
+* It also holds every row of the shared surface, in the documents `SHARED` names. They are the find,
+  the launcher, the shell, the membership and the key verification. The user settings, the call media
+  and the call proofs complete them. The test of any application proves such a row.
 * A held row cites a rule. The gate reads the tests of that rule, and follows the helpers they call
   in the test code of their crate. One test must reach an event root.
   A root is `handle_input` with an input of the host, `touch_down` for a finger, `dispatch_event` or

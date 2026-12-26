@@ -2,7 +2,6 @@
 //! yet. It holds the text typed and the text deleted, apart from the document
 //! (`PROSE-UI-135`, `PROSE-UI-201`).
 
-use crate::logic::document::rebase;
 use crate::logic::layout::run::RunChar;
 use crate::message::DocChar;
 use crate::message::{BlockId, TextEdit};
@@ -157,12 +156,32 @@ impl DraftBuffer {
         }
     }
 
-    /// Move every entry by what a collaborator's change did before it
-    /// (`PROSE-UI-028`).
-    pub fn shift(&mut self, edits: &[TextEdit]) {
-        for edit in &mut self.edits {
-            edit.at = rebase::through_all(edit.at, edit.block, edits);
+    /// The entries still owed an answer, as `inflight` holds their commands
+    /// once a collaborator's change moved them (`PROSE-UI-028`). A deletion
+    /// grows by what a peer typed inside it, and shrinks by what a peer
+    /// deleted there. One with nothing left to delete goes.
+    pub fn follow(
+        &mut self,
+        inflight: impl Iterator<Item = (ambre_core::Seq<crate::message::TextAck>, TextEdit)>,
+    ) {
+        for (seq, sent) in inflight {
+            let Some(edit) = self.edits.iter_mut().find(|edit| edit.seq == seq) else {
+                continue;
+            };
+            edit.at = sent.at;
+            if let Change::Delete(len) = &mut edit.change {
+                *len = sent.delta.magnitude();
+            }
         }
+        // No layout would come to take an entry that covers nothing.
+        self.edits
+            .retain(|edit| edit.change != Change::Delete(Len::ZERO));
+        self.bump();
+    }
+
+    /// The document did not do what the command `seq` drew: its entry goes.
+    pub fn refuse(&mut self, seq: ambre_core::Seq<crate::message::TextAck>) {
+        self.edits.retain(|edit| edit.seq != seq);
         self.bump();
     }
 

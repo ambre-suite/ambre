@@ -91,6 +91,15 @@ pub async fn rotate_document_key(
         return Err(AppError::Forbidden);
     }
 
+    // A document of a channel is sealed under the key of its `meta`, and holds
+    // no member of its own. A rotation there would pay nothing (`SRV-489`).
+    let kind = db::channel_document_kind(&state.db, &doc_id).await?;
+    if kind.is_some_and(|kind| kind != ambre_core::ChannelDocumentKind::Meta) {
+        return Err(AppError::BadRequest(
+            "the key of a channel rotates on its meta".into(),
+        ));
+    }
+
     let keys = decode_keys(&req.keys);
     let members = req.members;
     let link = decode_link(&req.link, doc_id)?;

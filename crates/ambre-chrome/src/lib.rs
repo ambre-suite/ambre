@@ -17,6 +17,8 @@
 // path to command types when convenient.
 pub use ambre_commands as commands;
 
+/// What the page offers a user who may only read its document.
+mod access;
 /// The button system of the context panel, shared by the apps.
 mod actions;
 /// The CSS-grid shell: header, command bar, status bar, canvas.
@@ -96,6 +98,7 @@ mod tip;
 /// Toasts: transient notifications in an ARIA live region.
 mod toast;
 
+pub use access::{PageAccess, WriterOnly, Writing};
 pub use actions::{
     ACTION_CLASS, ACTION_FLOW_CLASS, ActionButton, ActionFace, ActionFlow, ActionGroup, IconOf,
     JOINED_CLASS, JoinedGroup,

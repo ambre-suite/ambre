@@ -50,7 +50,7 @@ mod format_bar;
 pub use format_bar::{ProseFormatBar, ProseFormatBarProps};
 pub use format_bar::{ProseGoChip, ProseGoChipProps};
 pub use format_bar::{ProseModeChip, ProseModeChipProps};
-pub use format_bar::{creation_mode, icon_of, zoom_foot};
+pub use format_bar::{creation_mode, icon_of, page_access, zoom_foot};
 /// The slash menu under the caret.
 mod slash;
 pub use slash::{ProseSlashMenu, ProseSlashMenuProps};

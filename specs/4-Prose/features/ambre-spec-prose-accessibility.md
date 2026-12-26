@@ -118,10 +118,10 @@ it.
 
 | Trigger | What happens |
 |---|---|
-| a caret move | the accessible text becomes the new block's, and the context is announced |
+| a caret move | the accessible text becomes the new block's, and the context is announced (`PROSE-UI-066`, `PROSE-UI-067`) |
 | a remote edit inside the caret's block | the accessible text follows it (`PROSE-UI-079`) |
 | a caret move inside one block | the accessible caret moves (`PROSE-UI-077`); nothing is announced (`PROSE-UI-080`) |
-| a screen reader's own navigation | reads and moves inside the caret block's text |
+| a screen reader's own navigation | reads and moves inside the caret block's text (`PROSE-UI-077`) |
 
 There is no control: nothing here is switched on or off by the author.
 

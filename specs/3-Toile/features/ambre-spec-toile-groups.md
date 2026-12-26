@@ -44,6 +44,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-153` | `FRAME` | Binding a group MUST NOT move any member. | this spec section 3 | `ambre_toile::logic::structure_tests::a_binding_keeps_what_it_can_hold_and_moves_nobody` -- every member's box read back after the binding, equal to its box before | none | verified |
 | `TOILE-055` | `FAIL` | A binding left with fewer than two distinct members MUST create no group. | this spec section 3; `research/ambre-toile-open-choices-study.md` section 2, FigJam and Keynote ask for two | `ambre_toile::logic::convergence_tests::a_group_of_one_answers_an_error` -- one member yields a `GroupNeedsTwo` error and no group | none | verified |
 | `TOILE-273` | `FAIL` | A group the board refuses to write MUST leave every member in the group or frame that held it. | this spec section 3 | `ambre_toile::logic::state::groups::cache_tests::a_refused_group_leaves_each_member_where_it_was` -- a detached board refuses the group, and the framed member's list and caches read back unchanged | none | verified |
+| `TOILE-UI-546` | `POST` | The selection MUST name the new group in the place of its members, and the members in the place of a group the user ungroups. | this spec section 3; `TOILE-UI-529` | `ambre_toile::ui::view::driver::view_tests::keys::a_group_and_an_ungroup_select_what_they_leave` -- the group alone selected after `Ctrl+G`, its members after `Ctrl+Shift+G`, and a selection made before the answer left as it is | none | verified |
 
 ### 1.3 Move a group
 
@@ -77,7 +78,7 @@ status values are normative in `ambre-spec-template.md`.
   group still walks the board, section 6, and no bench measures it.
 * **Boundary.** none of its own: the binding lives in the Logic thread's document and leaves as bytes
   the Sync worker seals (`ZK-001`). The group box is derived and never persisted.
-* **Verification.** 31 `verified`, 1 `unimplemented`. What holds is each gesture, and the two
+* **Verification.** 32 `verified`, 1 `unimplemented`. What holds is each gesture, and the two
   refusals a chord over a single element or a non-group answers. A mixed ungroup unbinds its groups
   in silence. A resize aimed at a group writes nothing, and a rotation leaves its box derived, even
   with a member a peer deleted. The binding filter, the nested cases and the one-parent rule are
@@ -136,6 +137,10 @@ Beside a group it answers nothing, and a list with no group answers one error (`
 chord sends the whole selection rather than filter it: the selection payload may lag a click, and
 the Logic thread reads the document itself.
 
+**What stays selected.** The answer names what took the place of what. The view swaps the group for its
+members in the selection, or the members for their group (`TOILE-UI-546`). So `Ctrl+Shift+G` undoes a
+`Ctrl+G`, and the menu offers Ungroup at once. A selection the user made before the answer stands.
+
 **How a transform reaches the members.** A move expands each selected id to all it holds, locked
 members included (`TOILE-033`), and writes the coordinates of each. It then recomputes the group
 boxes bottom-up (`TOILE-154`, `TOILE-053`). A group is never resized: its box is derived, so there
@@ -180,8 +185,8 @@ not converge (`TOILE-266`).
 
 | Trigger | Sends |
 |---|---|
-| `Ctrl+G` on a selection of two or more | `GroupElements` over the selection |
-| `Ctrl+Shift+G` on a selection | one `UngroupElements` over the selection |
+| `Ctrl+G` on a selection of two or more | `GroupElements` over the selection (`TOILE-UI-545`, `TOILE-UI-546`) |
+| `Ctrl+Shift+G` on a selection | one `UngroupElements` over the selection (`TOILE-UI-545`, `TOILE-UI-546`) |
 | Group and Ungroup, in the object menu and the context menu | the same two commands (`features/ambre-spec-toile-menus.md`) |
 
 **What a group looks like.** Nothing of its own: no fill, no border, no title (`TOILE-UI-120`). What

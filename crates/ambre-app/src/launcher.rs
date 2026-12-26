@@ -853,17 +853,7 @@ pub fn main() {
                 relayed = true;
                 host::mark(ambre_prose::ui::probe::ProbeName::Relay);
             }
-            // Every view writes through one lane, so it learns the role before
-            // any view hears of it (`BUS-050`).
-            for access in switchboard::access(&ev) {
-                let shown = current_doc.get_untracked();
-                if named_roles.stands(access, shown)
-                    && relay_tx.set_role(access.document_id, access.role)
-                    && let Some(notice) = access.notice(shown)
-                {
-                    toasts.raise_once(notice.kind, notice.text);
-                }
-            }
+            commands.hear_roles(&ev, &mut named_roles);
             // Fan a nested child's stream out to its own view queues, and skip
             // every top-level chrome mirror below. A child's events must not
             // drive the parent's formula bar, zoom chip or status band. Only a
@@ -1185,10 +1175,7 @@ pub fn main() {
         // A write of a reader did not leave, and nothing was drawn. One
         // notice stands however many letters they type (`BUS-050`).
         if relay_tx.take_read_only_attempt() {
-            toasts.raise_once(
-                ambre_chrome::ToastKind::Info,
-                ambre_chrome::commands::tr!("You can read this document, not change it."),
-            );
+            toasts.raise_once(ambre_chrome::ToastKind::Info, shell::read_only_words());
         }
 
         // Raise what the view could not show on the board.

@@ -183,6 +183,48 @@ fn a_burst_of_keystrokes_is_answered_once() {
     assert_eq!(restored(log), dump(&rig), "the deltas hold all three");
 }
 
+/// `ARCH-151`: a change of the text waits for the layout made with it. No
+/// answer of the pass reaches the view before, and the layout comes last.
+#[test]
+fn a_change_of_the_text_leaves_with_its_layout() {
+    let mut rig = rig();
+    rig.state.handle_logic_command(keystroke(&rig, 0));
+    rig.state.handle_logic_command(LogicCommand::App {
+        document_id: rig.document_id,
+        command: AppCommand::Prose(ProseCommand::Sync {
+            seen: ambre_core::Seq::nth(0),
+        }),
+    });
+    let early = rig.ui.try_iter().filter(tells_of_the_text).count();
+    assert_eq!(early, 0, "the view would read a text its layout lacks");
+    rig.state.answer_pass();
+    let answers: Vec<UiEvent> = rig.ui.try_iter().collect();
+    let last = answers.iter().rposition(tells_of_the_text);
+    let layout = answers.iter().position(|event| {
+        matches!(
+            event,
+            UiEvent::Viewport {
+                event: AppEvent::Prose(ProseEvent::LayoutShaped { .. }),
+                ..
+            }
+        )
+    });
+    assert!(last.is_some() && last < layout, "{last:?}, {layout:?}");
+    assert_eq!(layout, Some(answers.len() - 1), "the layout comes last");
+}
+
+/// Whether an event tells the view of a change of the text, or that its
+/// commands landed.
+fn tells_of_the_text(event: &UiEvent) -> bool {
+    matches!(
+        event,
+        UiEvent::Viewport {
+            event: AppEvent::Prose(ProseEvent::TextChanged { .. } | ProseEvent::Synced { .. }),
+            ..
+        }
+    )
+}
+
 /// The first save of a session is a snapshot, which every delta after it
 /// builds on.
 #[test]

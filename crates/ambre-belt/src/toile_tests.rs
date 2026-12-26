@@ -968,6 +968,17 @@ async fn the_letters_behind_a_new_text_of_a_board_all_land() {
     let (_, bytes) = page.download().await;
     let svg = String::from_utf8(bytes).expect("an SVG is text");
     assert!(svg.contains(">rapid art</text>"), "{svg}");
+
+    // The text is still selected, so each letter is text again, the ones of
+    // the tools too (`TOILE-UI-060`).
+    page.type_keys("north road").await;
+    tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+    page.browser.perform(json!([key("\u{E00C}")])).await;
+    tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+    page.command("Export as SVG").await;
+    let (_, bytes) = page.download().await;
+    let svg = String::from_utf8(bytes).expect("an SVG is text");
+    assert!(svg.contains(">north road</text>"), "{svg}");
 }
 
 /// The paste of another application on a bare board.

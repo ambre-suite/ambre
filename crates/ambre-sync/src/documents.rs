@@ -95,13 +95,14 @@ impl SyncState {
                                 listing.unreadable
                             );
                         }
-                        if shelf == Shelf::Trash {
-                            let _ = tx.send(SyncEvent::Done {
-                                id,
-                                evt: RestEvent::TrashList { documents: docs },
-                            });
-                            return;
-                        }
+                        let docs = match shelf {
+                            Shelf::Trash => {
+                                let evt = RestEvent::TrashList { documents: docs };
+                                let _ = tx.send(SyncEvent::Done { id, evt });
+                                return;
+                            }
+                            Shelf::Live => docs,
+                        };
                         // The limits ride with the list, so each listing
                         // refreshes the space and the retention the home
                         // shows. A relay that answers none, or fails,

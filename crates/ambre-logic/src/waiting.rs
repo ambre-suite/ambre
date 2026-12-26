@@ -12,33 +12,37 @@
 
 use std::collections::BTreeMap;
 
-use ambre_core::{Relay, Seq};
+use ambre_core::{DeltaBytes, Payload, Relay, Seq};
 use loro::{ID, LoroDoc};
 
 /// The relay's number of each imported delta still missing a dependency, and
 /// the dependencies it misses.
 #[derive(Debug, Default)]
 pub(crate) struct Waiting {
-    deps: BTreeMap<Seq<Relay>, Vec<ID>>,
+    deps: BTreeMap<Seq<Relay>, Held>,
     /// Set once the document was reported, so the user is told once per open.
     reported: bool,
+}
+
+/// One delta that waits. Loro names none of its operations until it lands, so
+/// a snapshot check reads its bytes (`AUTHOR-049`).
+#[derive(Debug)]
+struct Held {
+    missing: Vec<ID>,
+    payload: Payload<DeltaBytes>,
 }
 
 impl Waiting {
     /// Note what the delta numbered `seq` waits on, read after its import.
     /// A seq of 0 is no relay's number and is ignored.
-    pub(crate) fn note(
-        &mut self,
-        seq: Seq<Relay>,
-        payload: &ambre_core::Payload<ambre_core::DeltaBytes>,
-        doc: &LoroDoc,
-    ) {
+    pub(crate) fn note(&mut self, seq: Seq<Relay>, payload: &Payload<DeltaBytes>, doc: &LoroDoc) {
         if seq == Seq::<Relay>::ZERO {
             return;
         }
         let missing = missing(payload, doc);
         if !missing.is_empty() {
-            self.deps.insert(seq, missing);
+            let payload = payload.clone();
+            self.deps.insert(seq, Held { missing, payload });
         }
     }
 
@@ -46,10 +50,19 @@ impl Waiting {
     /// with none.
     pub(crate) fn settle(&mut self, doc: &LoroDoc) {
         let held = doc.oplog_vv();
-        self.deps.retain(|_, ids| {
-            ids.retain(|id| !held.includes_id(*id));
-            !ids.is_empty()
+        self.deps.retain(|_, delta| {
+            delta.missing.retain(|id| !held.includes_id(*id));
+            !delta.missing.is_empty()
         });
+    }
+
+    /// The deltas at or below `covered` that still wait, in the order of the
+    /// relay.
+    pub(crate) fn through(
+        &self,
+        covered: Seq<Relay>,
+    ) -> impl Iterator<Item = &Payload<DeltaBytes>> {
+        self.deps.range(..=covered).map(|(_, delta)| &delta.payload)
     }
 
     /// `true` the first time a delta at or below `held_through` still waits.
@@ -64,7 +77,7 @@ impl Waiting {
 }
 
 /// The dependencies of a delta the document does not hold.
-fn missing(payload: &ambre_core::Payload<ambre_core::DeltaBytes>, doc: &LoroDoc) -> Vec<ID> {
+fn missing(payload: &Payload<DeltaBytes>, doc: &LoroDoc) -> Vec<ID> {
     let Ok(meta) = LoroDoc::decode_import_blob_meta(payload.as_bytes(), false) else {
         return Vec::new();
     };

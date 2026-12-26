@@ -28,6 +28,7 @@ fn with_open_document() -> (SyncState, ambre_bus::conduit::Receiver<LogicEvent>)
         sink,
         crate::http::Url::<crate::RelayHost>::new(String::new()),
     );
+    state.signing_key = Some(MasterSeed::from_array([7; 32]).derive_signing_key());
     let id = Id::<Document>::mint();
     state.documents.insert(
         id,
@@ -200,6 +201,27 @@ fn a_forged_sample_moves_no_replay_counter() {
         .filter(|event| matches!(event, LogicEvent::RemoteEphemeral { .. }))
         .count();
     assert_eq!(delivered, 1, "the genuine sample reaches Logic");
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+/// `SYNC-395`: the socket drops right after a sign-in, before any document
+/// opens. It still reopens after the backoff.
+#[test]
+fn a_socket_dropped_before_any_document_opens_reopens() {
+    let (sink, _rx) = LogicSink::channel();
+    let mut state = SyncState::new(
+        sink,
+        crate::http::Url::<crate::RelayHost>::new(String::new()),
+    );
+    let now = std::rc::Rc::new(std::cell::Cell::new(0_u64));
+    let clock = now.clone();
+    state.clock = std::rc::Rc::new(move || Instant::<UnixMs>::new(clock.get()));
+    state.signing_key = Some(MasterSeed::from_array([7; 32]).derive_signing_key());
+    assert!(state.documents.is_empty());
+    state.handle_sync_event(closed(Bounded::<CloseCode>::new(1006)));
+    now.set(250);
+    state.handle_sync_event(SyncEvent::ReconnectNow);
+    assert_eq!(state.socket_opens.get(), 1);
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -867,8 +889,8 @@ fn a_not_found_refusal_for_a_held_document_reports_it_gone() {
 
 #[cfg(not(target_arch = "wasm32"))]
 /// `SYNC-059`: holding the inbound path reports every open document
-/// disconnected. The release reopens only while documents wait, no key
-/// setup is owed and no socket is open.
+/// disconnected. The release reopens for a held session alone (`SYNC-395`),
+/// with no key setup owed and no socket open.
 #[test]
 fn the_inbound_hold_reports_the_documents_and_the_release_reopens_when_wanted() {
     let (mut state, rx) = with_open_document();
@@ -886,11 +908,11 @@ fn the_inbound_hold_reports_the_documents_and_the_release_reopens_when_wanted() 
     state.release_inbound();
     assert_eq!(state.socket_opens.get(), 0, "a setup is owed");
 
-    let (mut empty, _rx) = with_open_document();
-    empty.documents.clear();
-    empty.hold_inbound();
-    empty.release_inbound();
-    assert_eq!(empty.socket_opens.get(), 0, "no document waits");
+    let (mut ended, _rx) = with_open_document();
+    ended.signing_key = None;
+    ended.hold_inbound();
+    ended.release_inbound();
+    assert_eq!(ended.socket_opens.get(), 0, "no session is held");
 
     let (mut wanted, _rx) = with_open_document();
     wanted.hold_inbound();

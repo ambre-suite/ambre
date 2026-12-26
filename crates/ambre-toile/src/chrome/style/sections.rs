@@ -541,7 +541,8 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
                 .map(|s| s.count)
         })
     };
-    PanelContent {
+    let read = Signal::stored(Vec::new());
+    let written = PanelContent {
         title: Signal::derive(move || {
             let count = count();
             model.with(|m| {
@@ -562,7 +563,8 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
             })
         }),
         sections,
-    }
+    };
+    ambre_chrome::PageAccess::here().panel(written, read)
 }
 
 /// The four fills of the mockup as swatches, the selection's own pressed

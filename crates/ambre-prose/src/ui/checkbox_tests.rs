@@ -113,6 +113,41 @@ fn a_press_on_the_box_ticks_and_clears_its_item() {
     assert_eq!(rig.style(first), Some(DONE), "one undo, one press");
 }
 
+/// `PROSE-UI-570`: two presses faster than the answer to the first tick the
+/// item, then clear it.
+#[test]
+fn two_presses_before_an_answer_tick_the_item_and_clear_it() {
+    let mut rig = Rig::new(&[OPEN]);
+    let item = rig.items[0];
+    let press = ProseInput::Press {
+        at: rig.before(item, 20.0),
+        mods: ModifierKeys::NONE,
+        now: Instant::<PageLoad>::new(0.0),
+    };
+    let mut sent = std::collections::VecDeque::new();
+    for _ in 0..2 {
+        let _ = rig.ui.handle_input(&press, &mut |command| {
+            sent.push_back(command);
+            SendResult::Sent
+        });
+    }
+    let mut seen = Vec::new();
+    while let Some(command) = sent.pop_front() {
+        for event in &rig.logic.handle_view_command(command).display {
+            rig.ui.apply_event(event);
+        }
+        rig.lay();
+        if seen.last() != Some(&rig.style(item)) {
+            seen.push(rig.style(item));
+        }
+        let _ = rig.ui.replay(&mut |command| {
+            sent.push_back(command);
+            SendResult::Sent
+        });
+    }
+    assert_eq!(seen, [Some(DONE), Some(OPEN)]);
+}
+
 /// `PROSE-UI-571`: a finger that lands beside the box still ticks it, over
 /// 44 pixels. The text, the paragraph above and the margin past the area
 /// place a caret.

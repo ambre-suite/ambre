@@ -692,14 +692,32 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                 .unwrap_or_default()
         })
     };
-    PanelContent {
+    // A reader still opens a filter view, which is theirs alone, and reads
+    // the threads of the cell (`CHROME-698`).
+    let read = Signal::derive(move || {
+        let views = (!data.views.with(|v| v.views.is_empty())).then(|| {
+            PanelSection::new(
+                panel::SORT_FILTER,
+                ambre_commands::tr!("Filter views"),
+                icondata::LuFunnel,
+                move || super::data_panel::filter_views(data, on_data),
+            )
+        });
+        let threads = shown.with(|keys| keys.contains(&panel::COMMENTS));
+        views
+            .into_iter()
+            .chain(threads.then(|| section_of(panel::COMMENTS)).flatten())
+            .collect::<Vec<_>>()
+    });
+    let written = PanelContent {
         title: Signal::derive(move || selection.with(PanelSelection::title)),
         subtitle: Signal::derive(move || {
             let name = sheet_name();
             selection.with(|s| s.subtitle(&name))
         }),
         sections,
-    }
+    };
+    ambre_chrome::PageAccess::here().panel(written, read)
 }
 
 /// The horizontal alignments a sheet cell offers. Auto shows as the side it

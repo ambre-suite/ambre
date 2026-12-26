@@ -458,3 +458,29 @@ fn the_headings_list_homes_in_the_status_bar_with_no_chord() {
     assert!(declared[0].keybindings.is_empty());
     assert!(!CONTEXT_MENU.contains(&HEADINGS));
 }
+
+/// `CHROME-701`: a reader keeps each export and the palette. They get no
+/// import, no command of the creation bar that inserts, and no undo.
+#[test]
+fn the_page_of_a_reader_keeps_what_changes_no_document() {
+    for &id in READS {
+        assert!(
+            ambre_commands::find(COMMANDS, id).is_some(),
+            "{id:?} is in no table"
+        );
+    }
+    for row in FILE_MENU.exports {
+        assert!(READS.contains(&row.command), "{:?}", row.command);
+    }
+    assert!(READS.contains(&PALETTE));
+    for id in [
+        FILE_MENU.import,
+        UNDO,
+        REDO,
+        ambre_commands::shared::CUT,
+        ambre_commands::shared::PASTE,
+        INSERT_TABLE,
+    ] {
+        assert!(!READS.contains(&id), "{id:?}");
+    }
+}
