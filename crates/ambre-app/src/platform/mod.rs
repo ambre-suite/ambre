@@ -9,7 +9,7 @@
 use super::*;
 use ambre_chrome::commands::PasteForm;
 pub(crate) use clipboard::{
-    async_clipboard, open_file_picker, paste_from_clipboard, read_clipboard_blob,
+    async_clipboard, file_bytes, open_file_picker, paste_from_clipboard, read_clipboard_blob,
 };
 pub(crate) use file_open::{OpenedFile, open_ambre_file_picker, open_plaintext_container};
 
@@ -20,7 +20,7 @@ mod clipboard;
 /// The open of a native `.ambre` file.
 mod file_open;
 /// The files a user gives a message composer.
-mod message_files;
+pub(crate) mod message_files;
 pub(crate) use message_files::{files_of, hand_files, install_murmure_file_drop};
 
 pub(super) use browser::{

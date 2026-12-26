@@ -50,6 +50,10 @@ msgstr " votre compte utilise "
 msgid " · presenting"
 msgstr " · présente"
 
+#: crates/ambre-prose/src/chrome/file_drop.rs
+msgid "A page takes PNG or JPEG pictures, and one document at a time: Word, OpenDocument, HTML or Markdown."
+msgstr "Une page accepte des images PNG ou JPEG, et un document à la fois : Word, OpenDocument, HTML ou Markdown."
+
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "Makes one note of each line"
 msgstr "Fait une note de chaque ligne"
@@ -6127,6 +6131,10 @@ msgstr "Certaines modifications viennent d'une autre version d'Ambre et ne peuve
 #: crates/ambre-toile/src/chrome/notify.rs
 msgid "Some formatting in this board was written by a newer client and could not be read."
 msgstr "Une partie de la mise en forme de ce tableau vient d'un client plus récent et n'a pas pu être lue."
+
+#: crates/ambre-prose/src/chrome/notify.rs
+msgid "Some text is hidden under a merged cell. Unmerge it to see the text."
+msgstr "Du texte est masqué sous une cellule fusionnée. Défusionnez-la pour le voir."
 
 #: crates/ambre-trame/src/ui/view/dispatch.rs
 msgid "Some formatting in this workbook could not be read."

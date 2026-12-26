@@ -336,7 +336,7 @@ where
 
     // -- Dropped text -> view. -----------------------------------------------
     // `dragover` must be cancelled for the canvas to accept a drop. Only plain
-    // text is read; a dropped file is left to the browser (`PROSE-UI-204`).
+    // text is read here (`PROSE-UI-204`). `shell/prose_file_drop.rs` takes the files.
     {
         let host_c = Rc::clone(&host);
         let cb = Closure::<dyn FnMut(web_sys::DragEvent)>::new(move |event: web_sys::DragEvent| {

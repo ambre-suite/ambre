@@ -30,6 +30,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-208` | `CONC` | Two peers resizing one picture at the same moment MUST converge on one display size, and both MUST hold that one. | this spec section 3 | `ambre_prose::logic::pictures::tests::two_peers_resizing_one_picture_converge` -- the two clocks differ, and both peers hold one of the two sizes whole | none | verified |
 | `PROSE-FEAT-209` | `IO` | An alignment MUST come back from a round trip as it was written. | this spec section 3 | `ambre_prose::logic::pictures::tests::every_alignment_survives_a_round_trip` -- each of the four through the document's bytes | none | verified |
 | `PROSE-FEAT-317` | `OBS` | A picture wider than the text MUST be drawn at the text's width, its ratio kept. | this spec section 3 | `ambre_prose::logic::document::picture::tests::a_picture_wider_than_the_column_is_scaled_to_it`; `ambre_prose::ui::paint::tests::a_picture_wider_than_the_text_is_drawn_at_its_width` | none | verified |
+| `PROSE-UI-599` | `OBS` | A picture dragged over the page MUST show a line at the gap between two blocks nearest to the pointer. | this spec section 4; `PROSE-FEAT-211` | `ambre_prose::ui::file_drag::tests::a_dragged_picture_takes_the_nearest_gap_between_two_blocks`; `::a_picture_over_a_nested_item_lands_after_the_whole_item`; `::the_line_crosses_the_text_at_the_gap`; `ambre_app::shell::prose_file_drop::tests::pictures_dropped_on_the_page_land_under_the_pointer` -- wasm tier, from the drag events of the page | none | verified |
 | `PROSE-IO-108` | `IO` | A picture MUST come back from a Word and an OpenDocument export with its bytes, its alternative text, its size and its alignment. | this spec section 3; `features/ambre-spec-prose-import-export.md section 3` | `ambre_prose::logic::picture_interop_tests::a_picture_comes_back_from_a_word_and_an_opendocument_export`; `::an_alignment_comes_back_from_each_office_export_and_is_drawn` -- each of the four, drawn in place once it is back | none | verified |
 | `PROSE-UI-046` | `OBS` | A picture that failed for good MUST paint a mark distinct from the loading placeholder. | this spec section 4 | `ambre_prose::ui::paint::tests::a_failed_picture_paints_a_mark_the_placeholder_does_not` | none | verified |
 | `PROSE-UI-145` | `OBS` | A picture that failed for good MUST offer the gesture that asks for it again. | this spec section 4 | `ambre_prose::ui::input_tests::a_press_on_a_failed_picture_asks_for_it_again` -- a press on it sends the retry and moves no caret | none | verified |
@@ -55,6 +56,9 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-324` | `POST` | The block of a picture from a file MUST be written once its address comes back, holding that address. | this spec section 3 | `ambre_prose::logic::pictures::tests::a_picture_from_a_file_is_written_once_its_address_comes_back` -- the answer writes the block, with the address, the native size and the text | none | verified |
 | `PROSE-FEAT-485` | `POST` | A picture from a file with no named place MUST land after the root block that holds the caret, or after the last root block when the document has no caret. | this spec section 3; `PROSE-174` | `ambre_belt::prose::tests::a_picture_lands_after_the_paragraph_of_the_caret` -- browser tier: the caret set by a key in the second of three paragraphs, the picture by the command; `ambre_prose::ui::input_tests::caret_told::a_picture_file_lands_after_the_paragraph_pressed`; `::a_picture_file_lands_after_the_paragraph_of_the_opening`; `ambre_prose::logic::pictures::tests::a_picture_with_no_caret_lands_last` | none | verified |
 | `PROSE-FEAT-318` | `FAIL` | A file the media flow did not store MUST be reported to the author, and MUST write nothing. | this spec section 3; `SYNC-076` | `ambre_prose::logic::pictures::tests::a_file_the_media_flow_did_not_store_writes_nothing_and_is_named` | none | verified |
+| `PROSE-FEAT-494` | `POST` | The pictures of one drop MUST land together, in the order of the files, once every upload answered. | this spec section 3; `PROSE-FEAT-318` | `ambre_prose::logic::dropped::tests::the_pictures_of_a_drop_land_in_their_order_in_one_step` -- uploads that answer in the other order, and one undo; `::a_drop_leaves_out_the_pictures_it_cannot_take`; `::a_dropped_picture_outlives_the_block_it_was_dropped_beside` | none | verified |
+| `PROSE-UI-601` | `POST` | A picture dropped on the page MUST land at the gap the line showed. | this spec section 4; `PROSE-UI-599`; `PROSE-FEAT-211` | `ambre_prose::ui::file_drag::tests::a_drop_lands_its_pictures_where_the_line_stood`; `ambre_app::shell::prose_file_drop::tests::pictures_dropped_on_the_page_land_under_the_pointer` -- wasm tier, from the drag events of the page; `ambre_belt::prose::tests::a_picture_dropped_between_two_paragraphs_lands_there` -- browser tier | none | verified |
+| `PROSE-UI-600` | `FAIL` | A drop MUST change nothing and say why once, for a reader, for a file of another kind, and for two documents at once. | this spec section 4; `CHROME-700`; `PROSE-IO-193` | `ambre_app::shell::prose_file_drop::tests::a_drop_the_page_cannot_take_says_why` -- wasm tier, with a picture beside a film that still lands | none | verified |
 
 ### 1.3 Resize a picture
 
@@ -81,7 +85,7 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `PROSE-FEAT-219` | `POST` | The text such a command carries MUST be stored on the field it names, on that block alone. | this spec section 3 | `ambre_prose::logic::pictures::tests::a_text_lands_on_its_field_alone` | none | verified |
-| `PROSE-UI-581` | `POST` | The menu of a picture MUST write its alternative text and its caption. | this spec section 4 | not built | unbuilt -- lands with the `Picture menu` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-UI-581` | `POST` | The menu of a picture MUST write its alternative text and its caption. | this spec section 4 | not built | unbuilt -- lands with the `Picture menu` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `PROSE-FEAT-220` | `FRAME` | Setting the alternative text or the caption MUST NOT change the picture's address, its display size or its alignment. | this spec section 3 | `ambre_prose::logic::pictures::tests::a_text_lands_on_its_field_alone` | none | verified |
 
 ### 1.6 Ask for a failed picture again
@@ -187,7 +191,7 @@ status values are normative in `ambre-spec-template.md`.
   seals every blob, and the document holds an address, not pixels. Before a blob leaves, the Logic
   thread strips its location, device and dates (`PROSE-FEAT-326`). The seal hides them from the
   relay, and the stripping keeps them from every member and every exported file.
-* **Verification.** 92 `verified`, 1 `unimplemented`: on the host, pure functions, `ProseState` with
+* **Verification.** 96 `verified`, 1 `unimplemented`: on the host, pure functions, `ProseState` with
   the Sync worker's answers driven by hand, and the recording surface. The alignment control is on
   the wasm tier.
 
@@ -328,6 +332,7 @@ picture scrolled back into view is asked for again. The cap is a row of
 | `SetImageAlign { block_id, align }` | one of the four alignments |
 | `SetImageAlt { block_id, alt }` | the alternative text the screen reader announces |
 | `SetImageCaption { block_id, caption }` | the caption drawn under the picture |
+| `InsertPictures { place, files }` | the pictures of a drop, on one side of the block `place` names. With no place, or its block gone since, after the block of the caret (`PROSE-FEAT-494`) |
 | `RetryImageLoad { block_id }` | puts the address back to unasked and asks again |
 
 **What an insert from a file does, in order:**
@@ -426,6 +431,9 @@ it names cites the reason the table gives.
 | Trigger | Behaviour |
 |---|---|
 | the "Insert a picture" command, from the palette or the file menu | a file chooser, then a picture after the caret's block, once its blob has been stored (`PROSE-FEAT-485`, `PROSE-FEAT-324`) |
+| a drag of pictures over the page | a line crosses the text at the nearest gap between two blocks. A gap inside a list item goes after the whole item (`PROSE-UI-599`) |
+| a drop of pictures | each lands at the line, in the order of the files, and one undo takes them all back (`PROSE-UI-601`, `PROSE-FEAT-494`). The caret stays |
+| a drop of a file the page does not take, of two documents, or by a reader | nothing lands, and one message says why. Pictures in the same drop still land, except for a reader (`PROSE-UI-600`) |
 | a press on a picture that failed for good | asks for the blob again, selects the picture (`PROSE-UI-517`), and moves no caret |
 | a press on a picture | selects it: the picture wears an outline and eight handles, and the caret goes beside it as before. Any other key leaves it, and so does text that enters (`PROSE-UI-241`, `PROSE-UI-496`) |
 | Delete or Backspace with a picture selected | removes the picture. The caret stays in the text beside it, and one undo brings the picture back (`PROSE-UI-510`, `PROSE-UI-505`) |

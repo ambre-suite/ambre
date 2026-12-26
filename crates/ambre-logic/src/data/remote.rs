@@ -286,6 +286,26 @@ impl LogicState {
             }
             self.owe_layout(document_id);
         }
+        self.send_kept_text(document_id);
+    }
+
+    /// Send the letters an import put back in a joined paragraph of a Prose
+    /// document (`4-Prose/features/ambre-spec-prose-text-editing.md` section
+    /// 3). They are operations of this session, so `SYNC-101` holds: no
+    /// operation of a peer leaves again.
+    fn send_kept_text(&mut self, document_id: Id<Document>) {
+        let Some(doc) = self.docs.get_mut(&document_id) else {
+            return;
+        };
+        if !doc.role.can_write_document() {
+            return;
+        }
+        let DocState::Prose(state) = &mut doc.state else {
+            return;
+        };
+        let outcome = state.take_kept_text();
+        let display = outcome.display.into_iter().map(AppEvent::Prose).collect();
+        self.dispatch_outcome(document_id, display, outcome.update, None, Vec::new());
     }
 
     /// Apply a batch of remote deltas (one slice of a history replay) as one
@@ -331,6 +351,7 @@ impl LogicState {
             self.owe_snapshot(document_id);
             self.owe_layout(document_id);
         }
+        self.send_kept_text(document_id);
     }
 
     /// Apply a remote ephemeral payload to a document and forward presence events.

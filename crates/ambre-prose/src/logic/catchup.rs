@@ -297,6 +297,7 @@ impl ProseState {
             | ProseCommand::UpdateTocConfig { .. }
             | ProseCommand::InsertImage { .. }
             | ProseCommand::InsertImageFile { .. }
+            | ProseCommand::InsertPictures { .. }
             | ProseCommand::ResizeImage { .. }
             | ProseCommand::SetImageAlign { .. }
             | ProseCommand::SetImageAlt { .. }

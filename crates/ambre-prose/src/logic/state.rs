@@ -139,6 +139,8 @@ pub struct ProseState {
     pub(super) copied: Option<super::clipboard::PictureCopy>,
     /// The pastes whose pictures are being stored.
     pub(super) pasting: Vec<super::clipboard::PendingPaste>,
+    /// The drops of pictures whose uploads have not all answered.
+    pub(super) dropping: Vec<super::dropped::PendingDrop>,
     /// The signer of each PeerID whose delta the Logic thread accepted
     /// (`AUTHOR-040`). A reply
     /// and a suggestion bind to the user these resolve (`PROSE-FEAT-358`).
@@ -226,6 +228,12 @@ pub struct ProseState {
     pub(super) stamped_counter: ambre_core::OpCounter,
     /// The blocks written to since the last layout, whoever wrote them.
     pub(super) touched: touched::Touched,
+    /// The cells last reported as hiding a text under a merge
+    /// (`PROSE-FEAT-493`).
+    pub(super) masked: Vec<TreeID>,
+    /// The paragraphs that took back a letter a peer hid, in a write the
+    /// relay has not received yet (`PROSE-UI-598`).
+    pub(super) kept: Vec<TreeID>,
     /// The roots the document holds, so a read opens none it lacks
     /// (`PROSE-142`).
     pub(super) roots: Roots,
@@ -376,6 +384,7 @@ impl ProseState {
             document: None,
             copied: None,
             pasting: Vec::new(),
+            dropping: Vec::new(),
             signers: ambre_crdt::authored::Signers::default(),
             container_writers: ambre_crdt::authored::ContainerWriters::default(),
             my_name: None,
@@ -402,6 +411,8 @@ impl ProseState {
             find: None,
             stamped_counter,
             touched,
+            masked: Vec::new(),
+            kept: Vec::new(),
             roots,
             catchup: catchup::CatchUp::default(),
             shown_style: None,

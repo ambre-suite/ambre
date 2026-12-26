@@ -225,7 +225,9 @@ proptest! {
             let gap = pending.map_or(0.0, |after| after.max(block.space_before.get()));
             expected += gap;
             prop_assert!((top_of(entry) - expected).abs() < 0.05, "{} against {}", top_of(entry), expected);
-            prop_assert!(entry.y_in_page.get() >= 0.0 && entry.y_in_page.get() < slice + 0.01);
+            // The division that names the slice and the product that gives its
+            // top round apart, by a thousandth of a pixel far down a flow.
+            prop_assert!(entry.y_in_page.get() > -0.01 && entry.y_in_page.get() < slice + 0.01);
             prop_assert_eq!(entry.notes.len(), block.notes.len());
             let mut note_top = top_of(entry) + height + NOTE_SEPARATOR.get();
             for (placed, call) in entry.notes.iter().zip(&block.notes) {

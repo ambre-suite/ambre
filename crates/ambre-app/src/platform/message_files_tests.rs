@@ -2,7 +2,7 @@ use super::*;
 use wasm_bindgen_test::wasm_bindgen_test;
 
 /// A transfer of one file per name, as the browser hands a drop one.
-fn dropped(names: &[&str]) -> web_sys::DataTransfer {
+pub(crate) fn dropped(names: &[&str]) -> web_sys::DataTransfer {
     let data = web_sys::DataTransfer::new().expect("a transfer");
     for name in names {
         let parts = js_sys::Array::of1(&"abc".into());
@@ -14,7 +14,7 @@ fn dropped(names: &[&str]) -> web_sys::DataTransfer {
 
 /// Raise the drag event `kind` with `data` on `target`. Answers whether its
 /// default was prevented.
-fn drag(target: &web_sys::Element, kind: &str, data: &web_sys::DataTransfer) -> bool {
+pub(crate) fn drag(target: &web_sys::Element, kind: &str, data: &web_sys::DataTransfer) -> bool {
     let init = web_sys::DragEventInit::new();
     init.set_data_transfer(Some(data));
     init.set_bubbles(true);
