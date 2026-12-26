@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>Ambre version history</title>
+<meta name="claude:search" content="An interactive mockup of the version history of a text document, a spreadsheet and a whiteboard: one panel, on desktop and phone, for an owner, an editor and a viewer, in light and dark, with the questions to approve.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* The tokens of shared-chrome.html. A mock takes its own theme from .light or .dark. */
+:root,.light{--bg:#f6f4f0;--surface:#fff;--sunken:#efece6;--line:#e3ddd3;--line-strong:#cfc7ba;--ink:#1f1b16;--muted:#6f675c;--accent:#b4530b;--accent-ink:#fff;--accent-soft:#f6e3d1;--shadow:0 1px 2px #1f1b1614,0 6px 20px #1f1b1617;color-scheme:light}
+.dark{--bg:#13110e;--surface:#1d1a16;--sunken:#171511;--line:#312c25;--line-strong:#453e35;--ink:#eee8df;--muted:#a59a89;--accent:#ec8a3c;--accent-ink:#1d1206;--accent-soft:#3a2614;--shadow:0 1px 2px #0006,0 8px 24px #0008;color-scheme:dark}
+@media(prefers-color-scheme:dark){:root{--bg:#13110e;--surface:#1d1a16;--sunken:#171511;--line:#312c25;--line-strong:#453e35;--ink:#eee8df;--muted:#a59a89;--accent:#ec8a3c;--accent-ink:#1d1206;--accent-soft:#3a2614;color-scheme:dark}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;padding:28px 16px 60px}
+main{max-width:1180px;margin:auto;display:grid;gap:22px}
+h1{font-size:30px;line-height:1.1;margin:0}h2{font-size:19px;margin:14px 0 0}p{margin:0;max-width:75ch}.muted{color:var(--muted)}
+button,input{font:inherit;color:inherit}button{background:none;border:0;cursor:pointer;text-align:left;padding:0}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.switches{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.seg{display:flex;border:1px solid var(--line-strong);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg button{padding:7px 12px}.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.scroll{overflow-x:auto}
+.mock{position:relative;background:var(--surface);color:var(--ink);overflow:hidden;display:grid;font-size:13px}
+.desk{width:1100px;height:600px;border:1px solid var(--line-strong);border-radius:12px;grid-template:50px 1fr/1fr 300px}
+.phone{width:360px;max-width:100%;height:690px;border:9px solid #1a1814;border-radius:40px;grid-template-rows:52px 1fr;font-size:14px}
+.phones{display:flex;gap:28px;flex-wrap:wrap}
+figure{margin:0;display:grid;gap:8px}figcaption{font-size:13px;color:var(--muted)}
+.top{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--line);position:relative}
+.top.old{background:var(--accent-soft)}
+.top b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.top small{color:var(--muted);white-space:nowrap}.grow{flex:1}
+.btn{padding:6px 12px;border:1px solid var(--line-strong);border-radius:8px;font-weight:600;background:var(--surface);white-space:nowrap}
+.btn.main{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.icon{width:32px;height:32px;display:grid;place-items:center;border-radius:8px}.icon:hover,.it:hover{background:var(--sunken)}
+.canvas{position:relative;overflow:hidden;background:var(--sunken)}
+.page{width:min(560px,calc(100% - 28px));margin:22px auto;background:#fff;color:#1f1b16;border:1px solid var(--line-strong);padding:34px 40px;min-height:520px;font:14px/1.6 "Noto Serif",Georgia,serif}
+.page h3{font-size:21px;margin:0 0 10px}.page p{margin:0 0 10px}
+.phone .page{padding:22px 20px}
+.grid{border-collapse:collapse;background:#fff;color:#1f1b16;width:100%;font:13px "Noto Sans",sans-serif}
+.grid td,.grid th{border:1px solid #e3ddd3;padding:5px 9px;height:28px;font-weight:400;text-align:left}.grid th{background:#efece6;color:#6f675c;text-align:center}.grid td.n{text-align:right}
+.sticky{position:absolute;width:118px;height:86px;padding:9px;background:#fff3a8;color:#4a4020;border-radius:4px;box-shadow:0 2px 6px #0002;font:500 12px "Noto Sans",sans-serif}
+.sticky.b{background:#fbe7d2;color:#5b3412}
+.dots{background:var(--sunken) radial-gradient(var(--line-strong) 1px,transparent 1.2px) 0 0/16px 16px}
+.panel{border-left:1px solid var(--line);overflow:auto;padding:12px 12px 20px;display:grid;align-content:start;gap:9px}
+.panel header{display:flex;align-items:center}.panel h3{margin:0;font-size:14px;flex:1}
+.day{font-size:12px;font-weight:600;color:var(--muted);margin:8px 0 0 6px}
+.v{position:relative;display:flex;align-items:center;border-radius:8px}.v:hover{background:var(--sunken)}.v.on{background:var(--accent-soft)}
+.v>button:first-child{flex:1;padding:8px;display:grid;grid-template-columns:26px 1fr;gap:0 9px;align-items:center}
+.v strong{font-weight:600;overflow-wrap:anywhere}.v .auto{font-weight:400}.v small{color:var(--muted);grid-column:2}
+.av{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 11px system-ui;grid-row:1/3}
+.pop{position:absolute;z-index:6;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:6px;min-width:210px}
+.it{display:flex;gap:10px;align-items:center;width:100%;padding:8px 10px;border-radius:8px}.it.hot{color:var(--accent);font-weight:600}
+.name{display:grid;gap:8px;padding:10px;border:1px solid var(--line-strong);border-radius:10px}.name input{width:100%;padding:8px 10px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);font-size:16px}
+.name div{display:flex;gap:8px;justify-content:flex-end}
+.check{display:flex;gap:8px;align-items:center;padding:2px 6px}
+.toast{position:absolute;z-index:8;left:50%;bottom:18px;translate:-50%;background:var(--ink);color:var(--surface);border-radius:10px;padding:9px 14px;display:flex;gap:14px;width:max-content;max-width:calc(100% - 24px)}.toast button{font-weight:700;text-decoration:underline}
+.veil{position:absolute;inset:0;z-index:9;background:#0006;display:grid;place-items:center;padding:16px}
+.dialog{background:var(--surface);border-radius:14px;padding:18px;max-width:400px;display:grid;gap:12px;box-shadow:var(--shadow)}.dialog h3{margin:0;font-size:16px}.dialog div{display:flex;gap:8px;justify-content:flex-end}
+.phone .panel{position:absolute;z-index:4;inset:auto 0 0;height:66%;border:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;background:var(--surface);box-shadow:0 -6px 24px #0003}
+.phone .foot{position:absolute;z-index:4;inset:auto 0 0;background:var(--surface);border-top:1px solid var(--line);padding:12px 14px 20px;display:flex;gap:8px;flex-wrap:wrap}.phone .foot .btn{flex:1 1 auto;padding:6px 10px;text-align:center;min-height:44px}
+.phone .it,.phone .v>button:first-child{min-height:48px}.phone .icon{width:44px;height:44px}.phone .toast{bottom:88px}
+table.cmp{border-collapse:collapse;width:100%;font-size:14px;background:var(--surface)}.cmp td,.cmp th{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}.cmp th{background:var(--sunken)}
+ol{margin:0;padding-left:26px;display:grid;gap:16px;max-width:85ch}ol li::marker{font-weight:700;color:var(--accent)}ol b{display:block}ol .alt{color:var(--muted)}
+a{color:var(--accent)}
+</style></head><body><main>
+<header><h1>Version history</h1><p class="muted" style="margin-top:8px">One panel for Prose, Trame and Toile. Open the Ambre menu, then Version history. Pick a version to see it, save one, restore one. Everything here answers a press; the content is a sample.</p></header>
+<div class="switches" id="sw"></div>
+<div class="scroll" id="play"></div>
+<h2>On a phone</h2><p class="muted">The list is a sheet over the document. A version picked takes the whole screen, with its two actions under the thumb.</p>
+<div class="phones" id="phones"></div>
+<h2>The same panel in the two other applications</h2>
+<div class="scroll" id="others" style="display:grid;gap:22px"></div>
+<h2>Who may do what</h2>
+<div class="scroll"><table class="cmp"><tr><th>Action</th><th>Owner</th><th>Editor</th><th>Viewer</th></tr>
+<tr><td>See the list and open a version</td><td>yes</td><td>yes</td><td>yes</td></tr>
+<tr><td>Make a copy of a version</td><td>yes</td><td>yes</td><td>yes, as for the document today</td></tr>
+<tr><td>Save, rename, restore, delete</td><td>yes</td><td>yes</td><td>no: the control is not there</td></tr></table></div>
+<h2>What the others do</h2>
+<div class="scroll"><table class="cmp"><tr><th></th><th>Google Docs</th><th>Word</th><th>Figma</th></tr>
+<tr><td>Automatic versions</td><td>yes</td><td>yes, for a file on OneDrive or SharePoint</td><td>yes, grouped in the list</td></tr>
+<tr><td>Named versions</td><td>yes, 40 for a document and 15 for a spreadsheet</td><td>not found in the pages read</td><td>yes, a title and a description</td></tr>
+<tr><td>Restore</td><td>from the version opened</td><td>from the version opened in its own window</td><td>from the version, and two checkpoints join the list</td></tr>
+<tr><td>Copy of a version</td><td>yes, without leaving the list</td><td>by saving a copy</td><td>yes, with no comment and no history</td></tr>
+<tr><td>Who sees it</td><td>editors, by two guides; Google's page does not say</td><td>not found in the pages read</td><td>viewers read, editors write; one page of Figma disagrees</td></tr></table></div>
+<p class="muted">Sources: <a href="https://support.google.com/docs/answer/190843">Google Docs</a>, <a href="https://support.microsoft.com/topic/5c1e076f-a9c9-41b8-8ace-f77b9642e2c2">Microsoft</a>, <a href="https://help.figma.com/hc/en-us/articles/360038006754">Figma</a>.</p>
+<h2>Questions for the owner</h2><p class="muted">The recommended answer comes first.</p><ol id="q"></ol>
+</main>
+<script>{
+const P={menu:"M4 7h16 M4 12h16 M4 17h16",back:"M19 12H5 M11 6l-6 6 6 6",history:"M3 12a9 9 0 1 0 3-6.7L3 8 M3 3v5h5 M12 7v5l3 2",more:"M5 12h.01 M12 12h.01 M19 12h.01",x:"M6 6l12 12 M18 6L6 18",plus:"M12 5v14 M5 12h14",pen:"M4 20l1-5L16 4l4 4L9 19z",copy:"M9 9h11v11H9z M5 15H4V4h11v1",trash:"M4 7h16 M6 7l1 13h10l1-13 M9 7V4h6v3",home:"M4 11l8-7 8 7v9H4z",down:"M12 4v11 M7 11l5 5 5-5 M5 20h14",undo:"M9 14L4 9l5-5 M4 9h10a6 6 0 0 1 0 12h-3"};
+const ic=n=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const WHO={A:["Alice","#8a4fd1"],B:["Bruno","#138a86"],C:["Chloe","#c23a78"]};
+const NAMES={prose:"Product plan",trame:"Budget 2027",toile:"Workshop board"};
+/* The content at each version: what a reader sees when it opens. */
+const BODY={
+ prose:s=>`<div class="page"><h3>Product plan</h3>${[["The plan covers the first half of the year."],["The plan covers the first half of the year.","Three teams share the work."],["The plan covers the whole year.","Three teams share the work, and each one names its lead."],["The plan covers the whole year.","Three teams share the work, and each one names its lead.","The budget is set in January."],["The plan covers the whole year."]][s].map(t=>`<p>${t}</p>`).join("")}</div>`,
+ trame:s=>{const R=[["Item","Q1","Q2"],["Rooms",1200,1200],["Travel",800,950],["Tools",400,s>1?620:400]].concat(s>2?[["Training",300,300]]:[]);if(s===4)R.splice(2,3);
+  return `<table class="grid"><tr><th></th><th>A</th><th>B</th><th>C</th></tr>${Array.from({length:14},(_,i)=>`<tr><th>${i+1}</th>${[0,1,2].map(c=>{const v=(R[i]||[])[c];return `<td class="${typeof v==="number"?"n":""}">${v??""}</td>`}).join("")}</tr>`).join("")}</table>`},
+ toile:s=>[["Aim",8,12,""],["Interviews",44,14,"b"],["Prototype",18,46,""],["Test week",58,52,"b"]].slice(0,s===4?1:s+1).map(([t,x,y,c])=>`<div class="sticky ${c}" style="left:${x}%;top:${y}%">${t}</div>`).join("")};
+const seed=()=>[
+ {id:5,day:"Today",time:"14:02",who:"B",name:"",s:3},
+ {id:4,day:"Today",time:"9:15",who:"A",name:"Sent to the customer",s:3},
+ {id:3,day:"Yesterday",time:"17:40",who:"C",name:"",s:2},
+ {id:2,day:"Yesterday",time:"11:05",who:"B",name:"",s:1},
+ {id:1,day:"12 December",time:"10:30",who:"A",name:"First draft",s:0}];
+function mount(el,o){
+ const S={open:true,view:null,named:false,menu:null,edit:null,ask:null,toast:null,now:4,list:seed(),next:6,...o};
+ const can=S.role!=="viewer",phone=S.dev==="phone",me=S.role==="owner"?"A":"B";
+ const label=v=>v.name||"Automatic version",at=id=>S.list.find(v=>v.id===id);
+ const say=(t,back)=>{S.toast={t,back}};
+ const put=(name,s)=>S.list.unshift({id:S.next++,day:"Today",time:"14:"+String(5+S.next).padStart(2,"0"),who:me,name,s});
+ const form=(id,value)=>`<form class="name" data-form="${id}"><label>Name of the version<input maxlength="80" value="${esc(value)}" placeholder="Sent to the customer"></label><div><button type="button" class="btn" data-a="cancel">Cancel</button><button class="btn main">Save</button></div></form>`;
+ const acts=()=>`<button class="btn" data-a="copy">Make a copy</button>${can?`<button class="btn main" data-a="ask">Restore this version</button>`:""}`;
+ function row(v){
+  if(S.edit===v.id)return form(v.id,v.name);
+  const items=(can?[["ren","pen",v.name?"Rename":"Name this version"]]:[]).concat([["copyof","copy","Make a copy"]],can&&v.name?[["del","trash","Delete the version"]]:[]);
+  return `<div class="v${S.view===v.id?" on":""}"><button data-a="see" data-id="${v.id}" aria-current="${S.view===v.id}"><span class="av" style="background:${WHO[v.who][1]}">${WHO[v.who][0][0]}</span><strong class="${v.name?"":"auto"}">${esc(label(v))}</strong><small>${v.time}, ${WHO[v.who][0]}</small></button><button class="icon" data-a="more" data-id="${v.id}" aria-label="Actions on ${esc(label(v))}" aria-expanded="${S.menu===v.id}">${ic("more")}</button>${S.menu===v.id?`<div class="pop" role="menu" style="right:4px;top:40px">${items.map(([a,i,t])=>`<button class="it" role="menuitem" data-a="${a}" data-id="${v.id}">${ic(i)}${t}</button>`).join("")}</div>`:""}</div>`;
+ }
+ function panel(){
+  if(!S.open)return phone?"":`<aside class="panel"><h3>${{prose:"Document",trame:"Sheet",toile:"Board"}[S.app]}</h3><p class="muted">The context panel of today. Version history takes its place while it is open.</p></aside>`;
+  if(phone&&S.view)return `<div class="foot">${acts()}</div>`;
+  const L=S.list.filter(v=>!S.named||v.name);let day="";
+  return `<aside class="panel" aria-label="Version history"><header><h3>Version history</h3><button class="icon" data-a="close" aria-label="Close the version history">${ic("x")}</button></header>
+   ${can?(S.edit==="new"?form("new",""):`<button class="btn" data-a="new" style="display:flex;gap:8px;align-items:center;justify-content:center">${ic("plus")}Save this version</button>`):""}
+   <label class="check"><input type="checkbox" data-a="named" ${S.named?"checked":""}>Named versions only</label>
+   <div class="v${S.view?"":" on"}"><button data-a="now"><span class="av" style="background:var(--accent);color:var(--accent-ink)">${ic("history")}</span><strong>Current version</strong><small>Now</small></button></div>
+   ${L.map(v=>{const h=v.day!==day?`<div class="day">${day=v.day}</div>`:"";return h+row(v)}).join("")}
+   ${L.length?"":`<p class="muted">No named version yet.</p>`}</aside>`;
+ }
+ function draw(){
+  const v=S.view&&at(S.view),s=v?v.s:S.now;
+  el.className=`mock ${S.theme} ${phone?"phone":"desk"}`;
+  el.innerHTML=(v?`<div class="top old"><button class="icon" data-a="now" aria-label="Back to the document">${ic("back")}</button><b>${esc(label(v))}</b>${phone?"":`<small>${v.day}, ${v.time}, ${WHO[v.who][0]}. Read only.</small>`}<span class="grow"></span>${phone?"":acts()}</div>`
+   :`<div class="top"><button class="icon" data-a="menu" aria-label="Ambre menu" aria-expanded="${S.menu==="file"}">${ic("menu")}</button><b>${NAMES[S.app]}</b>${phone?"":`<small>Synced</small>`}<span class="grow"></span><button class="btn main">Share</button>${S.menu==="file"?`<div class="pop" role="menu" style="left:10px;top:46px"><button class="it" role="menuitem">${ic("home")}Ambre home</button><button class="it" role="menuitem">${ic("down")}Export</button><button class="it hot" role="menuitem" data-a="history">${ic("history")}Version history</button><button class="it" role="menuitem">${ic("pen")}Rename</button></div>`:""}</div>`)
+   +`<div class="canvas${S.app==="toile"?" dots":""}">${BODY[S.app](s)}</div>`+panel()
+   +(S.toast?`<div class="toast" role="status"><span>${esc(S.toast.t)}</span>${S.toast.back?`<button data-a="undo">Undo</button>`:""}</div>`:"")
+   +(S.ask?`<div class="veil"><div class="dialog" role="alertdialog" aria-label="Restore a version"><h3>Restore ${v.name?`"${esc(v.name)}"`:`the version of ${v.time}`}?</h3><p>The document goes back to it for everyone. What it shows now stays in the list, so you can come back. Comments stay as they are.</p><div><button class="btn" data-a="noask">Cancel</button><button class="btn main" data-a="restore">Restore</button></div></div></div>`:"");
+  const i=el.querySelector(".name input");if(i){i.focus({preventScroll:true});i.select()}
+ }
+ el.addEventListener("submit",e=>{e.preventDefault();const f=e.target.dataset.form,n=e.target.querySelector("input").value.trim();if(!n)return;
+  if(f==="new"){put(n,S.now);say("Version saved")}else at(+f).name=n;S.edit=null;draw()});
+ el.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b){if(S.menu){S.menu=null;draw()}return}
+  const a=b.dataset.a,id=+b.dataset.id;if(a!=="undo")S.toast=null;
+  const keep=S.menu;S.menu=null;
+  ({menu(){S.menu=keep==="file"?null:"file"},history(){S.open=true},close(){S.open=false;S.view=null},now(){S.view=null},see(){S.view=id},more(){S.menu=keep===id?null:id},
+   named(){S.named=!S.named},new(){S.edit="new"},cancel(){S.edit=null},ren(){S.edit=id},
+   copy(){say("Copy made: it opens as a new document")},copyof(){say("Copy made: it opens as a new document")},
+   del(){const l=[...S.list],v=at(id);S.list=S.list.filter(x=>x!==v);if(S.view===id)S.view=null;say("Version deleted",()=>{S.list=l})},
+   ask(){S.ask=true},noask(){S.ask=null},
+   restore(){const l=[...S.list],was=S.now,v=at(S.view);put("Before the restore",was);S.now=v.s;S.view=S.ask=null;say("Version restored",()=>{S.list=l;S.now=was})},
+   undo(){const f=S.toast.back;S.toast=null;f()}}[a])();draw()});
+ el.addEventListener("keydown",e=>{if(e.key==="Escape"&&(S.menu||S.ask||S.edit)){S.menu=S.ask=S.edit=null;draw()}});
+ draw();
+}
+const add=(host,o,cap)=>{const f=document.createElement("figure"),m=document.createElement("div");f.append(m);if(cap)f.insertAdjacentHTML("beforeend",`<figcaption>${cap}</figcaption>`);host.append(f);mount(m,o)};
+const at=id=>document.getElementById(id),G={app:"prose",role:"editor",dev:"desktop",theme:"light"};
+const OPT={app:["prose","trame","toile"],role:["owner","editor","viewer"],dev:["desktop","phone"],theme:["light","dark"]};
+function play(){
+ at("sw").innerHTML=Object.entries(OPT).map(([k,v])=>`<div class="seg" role="group" aria-label="${k}">${v.map(x=>`<button data-k="${k}" data-v="${x}" aria-pressed="${G[k]===x}">${x[0].toUpperCase()+x.slice(1)}</button>`).join("")}</div>`).join("");
+ at("play").innerHTML="";add(at("play"),{...G});
+}
+at("sw").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;G[b.dataset.k]=b.dataset.v;play()});play();
+add(at("phones"),{app:"prose",role:"editor",dev:"phone",theme:"light"},"Prose, an editor, the list");
+add(at("phones"),{app:"trame",role:"owner",dev:"phone",theme:"dark",view:4},"Trame, the owner, a version open");
+add(at("phones"),{app:"toile",role:"viewer",dev:"phone",theme:"light",view:1},"Toile, a viewer: a copy, no restore");
+add(at("others"),{app:"trame",role:"owner",dev:"desktop",theme:"dark",view:4},"Trame, the owner, a version open, dark");
+add(at("others"),{app:"toile",role:"viewer",dev:"desktop",theme:"light"},"Toile, a viewer, light");
+const Q=[
+["Automatic versions, or named ones alone?","Both. Ambre marks a version by itself at the first change after an hour with none. Without it, a damaged document has no way back unless somebody thought of saving one.","Named ones alone: a shorter list, and the loss above stays."],
+["Who saves, renames, restores and deletes?","Owner and editors alike. The relay reads none of it, so it could not refuse an editor a rule kept for the owner.","The owner alone deletes: a rule only an honest application keeps."],
+["May a viewer see the history?","Yes, and make a copy. The device of a viewer already receives the whole history of the document.","No: the control hides, but the content still reaches the device, so it would promise a secrecy that does not exist."],
+["Does a restore ask first?","Yes, one short dialog, since everyone sees the document change. The state of now joins the list, and Undo stands in the message after.","No dialog, the message with Undo alone: one press less."],
+["What does a restore leave alone?","The comments and the list of versions. A discussion of today is not part of the text of yesterday.","The comments go back too: a reply written since would vanish."],
+["What does deleting a version do?","It leaves the list. The document keeps its history, so this erases no content, and the help says so.","No delete at all: a wrong name could then only be renamed."],
+["Colour the changes between two versions?","Later, in V1. The three applications each need their own way to draw a change.","Now: a larger story, and the MVP waits for it."],
+["Where does the panel live?","In the place of the context panel, on its side, and as a sheet on a phone. The way in is Version history in the Ambre menu, and the palette.","A page of its own: the document would leave the screen."]];
+at("q").innerHTML=Q.map(([q,r,a])=>`<li><b>${q}</b>${r}<br><span class="alt">Otherwise: ${a}</span></li>`).join("");
+}</script></body></html>

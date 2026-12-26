@@ -76,6 +76,10 @@ mod prose_find;
 #[cfg(test)]
 #[path = "prose_headings_tests.rs"]
 mod prose_headings;
+/// The browser-tier tests of the footnotes of a text document.
+#[cfg(test)]
+#[path = "prose_note_tests.rs"]
+mod prose_note;
 /// A text document as its page mounts it, for the tests of its entries.
 #[cfg(test)]
 #[path = "prose_page_tests.rs"]
@@ -84,6 +88,10 @@ mod prose_page;
 #[cfg(test)]
 #[path = "prose_phone_tests.rs"]
 mod prose_phone;
+/// The browser-tier tests of the review of a text document.
+#[cfg(test)]
+#[path = "prose_review_tests.rs"]
+mod prose_review;
 /// The figures of a Prose document in the status band.
 pub(crate) mod prose_status;
 /// The settings dialog the avatar menu opens.
@@ -99,6 +107,10 @@ mod test_mount;
 #[cfg(test)]
 #[path = "toile_entries_tests.rs"]
 mod toile_entries;
+/// The browser-tier tests of a file dropped on a board, and of its show.
+#[cfg(test)]
+#[path = "toile_files_tests.rs"]
+mod toile_files;
 /// A board as its page mounts it, for the tests of its entries.
 #[cfg(test)]
 #[path = "toile_page_tests.rs"]

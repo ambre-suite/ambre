@@ -312,7 +312,6 @@ impl ProseState {
             | ProseCommand::SetDefaultFont { .. }
             | ProseCommand::SeedNewDocument
             | ProseCommand::Find(_)
-            | ProseCommand::EditFootnote { .. }
             | ProseCommand::DeleteFootnote { .. }
             | ProseCommand::ReplyToComment { .. }
             | ProseCommand::ResolveComment { .. }

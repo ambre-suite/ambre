@@ -61,6 +61,29 @@ async fn the_drop_cap_controls_write_the_place_the_lines_and_the_font() {
     assert_eq!(page.state.drop_cap_of(&block), None);
 }
 
+/// `CHROME-713`: Undo and Redo of the header walk the edits of the text. Each
+/// is off while the history holds no step for it, and a reader has none.
+#[wasm_bindgen_test]
+async fn undo_and_redo_of_the_header_walk_the_text() {
+    const UNDO: &str = ".ambre-header-history [aria-label='Undo']";
+    const REDO: &str = ".ambre-header-history [aria-label='Redo']";
+    let mut page = Page::with(&["Hello"]).await;
+    let off = |page: &Page, selector: &str| page.el(selector).has_attribute("disabled");
+    page.press_key("End", PRIMARY).await;
+    page.write(" all").await;
+    let (before, after) = ("Hello", "Hello all");
+    let shows = |page: &Page, text: &str| page.text().trim() == text;
+    assert!(shows(&page, after), "{}", page.text());
+    assert!(!off(&page, UNDO) && off(&page, REDO));
+    page.press_on(UNDO).await;
+    assert!(shows(&page, before), "{}", page.text());
+    assert!(!off(&page, REDO));
+    page.press_on(REDO).await;
+    assert!(shows(&page, after), "{}", page.text());
+    page.give_role(ambre_bus::Role::Viewer).await;
+    assert!(page.all(".ambre-header-history").is_empty(), "a reader");
+}
+
 /// `PROSE-UI-190`: the size and the colour picked in the panel land on the
 /// whole selection, over two paragraphs.
 #[wasm_bindgen_test]

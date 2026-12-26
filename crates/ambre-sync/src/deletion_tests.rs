@@ -85,6 +85,11 @@ fn head(document: Id<Document>) -> Value {
     json!({"meta_id": document.to_string(), "role": "editor", "length": 1, "last": last})
 }
 
+/// The members answer of `document`, which serves the same log.
+fn members(document: Id<Document>) -> Value {
+    json!({"members": [], "log": [head(document)["last"].clone()]})
+}
+
 /// Runs a deletion under `typed` against `relay`, with each step it told.
 async fn run(
     relay: &Scripted,
@@ -100,6 +105,7 @@ async fn run(
         auth: &session("a", "r"),
         api: &root(),
         author,
+        own: &OwnKeys::test(&x25519_dalek::StaticSecret::from([9; 32])),
     }
     .answer(DeletionAsk::Run(passphrase(typed)), |step| {
         told.borrow_mut().push(step)
@@ -173,10 +179,10 @@ async fn a_deletion_leaves_each_document_then_deletes_the_account() {
     let done = || Ok((200, json!({"status": "ok"})));
     let relay = Scripted::new([]).then_bytes(plan).then([
         Ok((200, stored())),
-        Ok((200, head(shared))),
-        // Another entry took the place: the head is read again.
+        Ok((200, members(shared))),
+        // Another entry took the place: the log is read again.
         Ok((409, json!({"error": "LOG_MOVED"}))),
-        Ok((200, head(shared))),
+        Ok((200, members(shared))),
         done(),
         Ok((200, head(asked))),
         done(),
@@ -191,7 +197,13 @@ async fn a_deletion_leaves_each_document_then_deletes_the_account() {
     assert_eq!(told, [at(0), at(1), at(2)]);
 
     let api = "https://relay.test/api";
-    let read = (Method::Get, format!("{api}/documents/{shared}/departure"));
+    let read = (
+        Method::Get,
+        format!(
+            "{api}/documents/{shared}/members?standing={}",
+            author.user_id
+        ),
+    );
     let leave = (
         Method::Delete,
         format!("{api}/documents/{shared}/share/{}", author.user_id),
@@ -237,6 +249,35 @@ async fn a_deletion_leaves_each_document_then_deletes_the_account() {
             &ed25519_dalek::Signature::from_bytes(proof.signature.as_array()),
         )
         .expect("the key of the seed signs the account and the salt of its seal");
+}
+
+/// `SYNC-390`: the trash refuses the member list, so the departure of a
+/// document there signs at the end the relay names, with no snapshot named.
+#[tokio::test]
+async fn a_deletion_leaves_a_document_in_the_trash() {
+    let author = author();
+    let trashed = Id::mint();
+    let done = || Ok((200, json!({"status": "ok"})));
+    let relay = Scripted::new([])
+        .then_bytes(plan(vec![holding(trashed, DeletionStanding::Leave)]))
+        .then([
+            Ok((200, stored())),
+            Ok((423, json!({"error": "IN_TRASH"}))),
+            Ok((200, head(trashed))),
+            done(),
+            done(),
+        ]);
+    let (ended, _) = run(&relay, &author, PASSPHRASE).await;
+    assert!(ended_well(ended).is_none());
+    let calls = relay.calls();
+    let api = "https://relay.test/api/documents";
+    let end = (Method::Get, format!("{api}/{trashed}/departure"));
+    assert_eq!(calls[3], end);
+    let me = author.user_id;
+    assert_eq!(
+        calls[4],
+        (Method::Delete, format!("{api}/{trashed}/share/{me}"))
+    );
 }
 
 /// `SYNC-388`: a renewal refused because the account is deleted leaves no key

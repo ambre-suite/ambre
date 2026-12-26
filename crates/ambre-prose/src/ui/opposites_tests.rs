@@ -19,6 +19,7 @@ use crate::message::{BlockId, BlockInit, EditMode, ListStyle, ProseCommand, Todo
 use crate::ui::annotate::AnnotationIntent;
 use crate::ui::commands as cmd;
 use crate::ui::input::{ProseInput, ProseKey};
+use crate::ui::review::{Erase, ReviewAsk, ReviewMsg, ReviewState};
 use crate::ui::slash::SlashCommand;
 use crate::ui::state::{ProseUiState, SendResult};
 use crate::ui::tests::append;
@@ -263,11 +264,10 @@ fn the_suggestion_mode_is_left_by_its_control() {
     }
 }
 
-/// The pair this document still owes. A resolved thread leaves
-/// the panel, and no control opens it again or deletes it. The story "A
-/// reviewer finishes a review" turns this case into one of the above.
+/// `PROSE-UI-575`, `PROSE-UI-657`: a resolved thread is reopened from the
+/// review, and a comment is deleted from it, each in a later session.
 #[test]
-fn a_resolved_comment_still_owes_its_way_back() {
+fn a_comment_is_reopened_and_deleted_after_the_document_is_opened_again() {
     let mut rig = Rig::new();
     let now = Instant::<ambre_core::Authored>::new(1);
     let block = rig.logic.root_blocks()[1];
@@ -275,13 +275,31 @@ fn a_resolved_comment_still_owes_its_way_back() {
     let text = "why".to_owned();
     let post = rig.ui.take_intent(AnnotationIntent::Comment { text }, now);
     rig.run(post.expect("the field posts"));
-    let mut later = rig.reopened();
-    let comment_id = later.ui.panel_threads()[0].thread.comment_id;
-    let resolve = later
-        .ui
-        .take_intent(AnnotationIntent::Resolve { comment_id }, now);
-    later.run(resolve.expect("the button resolves"));
-    let later = later.reopened();
-    assert_eq!(later.ui.comments[0].resolved, ThreadState::Resolved);
-    assert!(later.ui.panel_threads().is_empty(), "the panel shows it");
+    rig = rig.reopened();
+    let comment_id = rig.ui.comments[0].comment_id;
+    for (acts, left) in [
+        (
+            vec![ReviewMsg::Resolve(comment_id)],
+            Some(ThreadState::Resolved),
+        ),
+        (vec![ReviewMsg::Reopen(comment_id)], Some(ThreadState::Open)),
+        (
+            vec![ReviewMsg::Ask(comment_id, Erase::Thread), ReviewMsg::Erase],
+            None,
+        ),
+    ] {
+        let mut later = rig.reopened();
+        let mut review = ReviewState::default();
+        for act in acts {
+            for ask in review.update(act) {
+                let ReviewAsk::Send(intent) = ask else {
+                    panic!("the review only sends: {ask:?}");
+                };
+                let command = later.ui.take_intent(intent, now);
+                later.run(command.expect("the button sends a command"));
+            }
+        }
+        rig = later.reopened();
+        assert_eq!(rig.ui.comments.first().map(|t| t.resolved), left);
+    }
 }

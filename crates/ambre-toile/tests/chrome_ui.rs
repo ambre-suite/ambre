@@ -1574,6 +1574,7 @@ async fn the_board_bar_inserts_a_picture_and_arms_a_shape() {
         toasts: Toasts::new(),
         dialogs: ToileDialogs::new(),
         scope: RwSignal::new(Default::default()),
+        live_start: RwSignal::new(ambre_toile::message::Broadcast::Broadcasting),
     };
     assert!(handler.on_command(INSERT_PICTURE).is_empty());
     assert_eq!(menu_cmd.get_untracked(), None, "the view runs nothing");
@@ -4370,6 +4371,7 @@ fn the_chord_of_import_opens_the_one_picker_of_the_board() {
         toasts: Toasts::new(),
         dialogs: ambre_toile::chrome::ToileDialogs::new(),
         scope: RwSignal::new(Default::default()),
+        live_start: RwSignal::new(ambre_toile::message::Broadcast::Broadcasting),
     };
     let route = handler.on_key(ambre_toile::ui::menu_bar::IMPORT_FILE, KeyTarget::Canvas);
     let picked = js_sys::eval(

@@ -18,7 +18,8 @@ use crate::error::{AppError, Resource};
 
 /// A request body read as JSON. A body that does not parse, or that names a
 /// word outside a closed set, answers `409` (`SRV-178`). A missing content
-/// type and a body that cannot be read keep the framework's answer.
+/// type and a body that cannot be read keep the framework's answer. One past
+/// the bound of the router answers `413`, with its code (`SRV-495`).
 pub struct Json<T>(T);
 
 impl<T> Json<T> {
@@ -47,6 +48,10 @@ fn refused(rejection: JsonRejection) -> Response {
             detail: "the request body does not decode".into(),
         }
         .into_response(),
+        other if other.status() == axum::http::StatusCode::PAYLOAD_TOO_LARGE => {
+            AppError::PayloadTooLarge("the request body passes the bound of the relay".into())
+                .into_response()
+        }
         other => other.into_response(),
     }
 }

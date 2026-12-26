@@ -12,6 +12,17 @@ impl Log {
         entries: &[MembershipEntry],
         self_join: SelfJoinRule,
     ) -> Self {
+        Self::walk_with(document, anchor, entries, self_join, None)
+    }
+
+    /// [`Log::walk`] of a log a space lists. `space` says who has left it.
+    fn walk_with(
+        document: Id<Document>,
+        anchor: Option<FixedBytes<EntryDigest>>,
+        entries: &[MembershipEntry],
+        self_join: SelfJoinRule,
+        space: Option<&SpaceWord>,
+    ) -> Self {
         let mut log = Self {
             held: HashMap::new(),
             signers: HashSet::new(),
@@ -35,6 +46,7 @@ impl Log {
             caps: HashMap::new(),
             capped_documents: HashSet::new(),
             readmitted: HashMap::new(),
+            removed_by_others: HashSet::new(),
             creator: None,
             anchored: anchor.is_some(),
             anchor,
@@ -126,7 +138,15 @@ impl Log {
                 log.departed_outside = log.departed;
                 log.leaves.insert(entry.member, entry.position);
             }
-            log.apply(entry);
+            let role = if log.unproven_return(entry, space) {
+                Role::Viewer
+            } else {
+                if entry.act == MembershipAct::Invite {
+                    log.removed_by_others.remove(&entry.member);
+                }
+                entry.role
+            };
+            log.apply(entry, role);
             previous = this;
             if let Some(this) = this {
                 log.history.heads.push(LogHead {
@@ -139,7 +159,7 @@ impl Log {
     }
 
     /// [`Log::walk`] under `rule`, then what the space says. A self-join
-    /// counts only for a present member of the space, under the keys the
+    /// counts only for a member the space holds or held, under the keys the
     /// space log binds (`SYNC-227`). A space writer may sign a key link of
     /// the channel (the Murmure spaces spec). A member the space removed
     /// reads as removed here too, though no entry of this log says so.
@@ -162,11 +182,12 @@ impl Log {
                         .is_some_and(|space| space.admits_joiner(entry))
             })
             .unwrap_or(entries.len());
-        let mut log = Self::walk(
+        let mut log = Self::walk_with(
             document,
             anchor,
             entries.get(..reach).unwrap_or(entries),
             rule.self_join,
+            rule.space.as_ref(),
         );
         // The relay appends at its own end, past every entry served.
         log.next = LogHead {
@@ -183,7 +204,7 @@ impl Log {
                 .leaves
                 .iter()
                 .filter(|(member, _)| {
-                    !space.present.contains_key(*member) && !space.removed.contains(*member)
+                    !space.present.contains_key(*member) && !space.removed.contains_key(*member)
                 })
                 .map(|(_, place)| *place)
                 .max();
@@ -192,12 +213,13 @@ impl Log {
             // former one, and a writer of this log the space removed, keep a
             // closed stretch (audit `N29`).
             log.history.space.extend(space.writing.iter().cloned());
-            for member in &space.removed {
+            for member in space.removed.keys() {
                 if let Some(held) = log.held.get_mut(member) {
                     held.present = false;
                     log.history.closed.insert(held.key, Closed::RemovedMember);
                 }
             }
+            log.drop_strangers(space);
             for key in space.writers.difference(&space.writing) {
                 log.history.closed.insert(*key, Closed::FormerSpaceWriter);
             }
@@ -206,6 +228,44 @@ impl Log {
             }
         }
         log
+    }
+
+    /// Whether `entry` adds back a member another member removed from this
+    /// log, on the word of people the space holds no more. No clock orders
+    /// this log and the log of its space, so the entry may be older than
+    /// their departure, or signed after it. It then counts as a viewer's: it
+    /// lifts no cap and gives no right to write (`SYNC-407`).
+    fn unproven_return(&self, entry: &MembershipEntry, space: Option<&SpaceWord>) -> bool {
+        // The author of a self-join is its member.
+        matches!(entry.act, MembershipAct::SelfJoin | MembershipAct::Invite)
+            && self.removed_by_others.contains(&entry.member)
+            && space.is_some_and(|space| {
+                space.removed.contains_key(&entry.member)
+                    && space.removed.contains_key(&entry.author)
+            })
+    }
+
+    /// Takes out each member the space never held whom only members gone from
+    /// the space invited. A member who left could else invite an account of
+    /// theirs after their departure (`SYNC-227`). A stranger they invited
+    /// invites no one either.
+    fn drop_strangers(&mut self, space: &SpaceWord) {
+        let mut gone: HashSet<_> = space.removed.values().map(|keys| keys.key).collect();
+        while let Some((member, key)) = self.held.iter().find_map(|(member, held)| {
+            let known = space.present.contains_key(member) || space.removed.contains_key(member);
+            let binders = self.binders.get(&held.key);
+            let stranger = held.present
+                && !known
+                && binders.is_some_and(|binders| binders.iter().all(|by| gone.contains(by)));
+            stranger.then_some((*member, held.key))
+        }) {
+            if let Some(held) = self.held.get_mut(&member) {
+                held.present = false;
+            }
+            self.signers.remove(&key);
+            self.history.spans.remove(&key);
+            gone.insert(key);
+        }
     }
 
     /// Whether `entry` is a valid first entry: the creator adds themselves as
@@ -264,9 +324,9 @@ impl Log {
             .map(|held| held.key)
     }
 
-    /// Applies one valid entry to the state. A change of who writes takes
-    /// effect at the head after the entry (`SYNC-204`).
-    fn apply(&mut self, entry: &MembershipEntry) {
+    /// Applies one valid entry to the state, granting `role`. A change of who
+    /// writes takes effect at the head after the entry (`SYNC-204`).
+    fn apply(&mut self, entry: &MembershipEntry, role: Role) {
         let before = self.writer_key(entry.member);
         // A revoke caps the key it ends, at the clock its entry names under
         // the author's signature. Another member names the clock it applied
@@ -288,7 +348,7 @@ impl Log {
         let capped = (entry.act == MembershipAct::Revoke && (!named.is_empty() || floored))
             .then(|| self.held.get(&entry.member).map(|held| held.key))
             .flatten();
-        self.apply_act(entry);
+        self.apply_act(entry, role);
         let after = self.writer_key(entry.member);
         if entry.act == MembershipAct::Revoke {
             // The snapshots that stood while the member was in keep the
@@ -351,14 +411,14 @@ impl Log {
     }
 
     /// Applies the act of one valid entry to the state.
-    fn apply_act(&mut self, entry: &MembershipEntry) {
+    fn apply_act(&mut self, entry: &MembershipEntry, role: Role) {
         match entry.act {
             MembershipAct::Create | MembershipAct::Invite | MembershipAct::SelfJoin => {
                 self.bound.insert(entry.member_key, entry.member);
                 self.held.insert(
                     entry.member,
                     Held {
-                        role: entry.role,
+                        role,
                         key: entry.member_key,
                         keys: entry.member_keys,
                         present: true,
@@ -374,6 +434,9 @@ impl Log {
             MembershipAct::Revoke => {
                 if let Some(held) = self.held.get_mut(&entry.member) {
                     held.present = false;
+                }
+                if entry.author != entry.member {
+                    self.removed_by_others.insert(entry.member);
                 }
             }
             // A seal changes no member: it commits to a copy alone.

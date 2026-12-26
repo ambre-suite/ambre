@@ -159,7 +159,8 @@ commands with one way in come first. `just ways-in-write` writes the four pages:
 * a control that names no command has a line with its code, as the `+` of the sheet tabs. The gate
   refuses the line once its function is gone, or once the code names the command;
 * the palette sends the user to the home of a command, so a home that does not show its command is
-  refused (`ARCH-155`). A `gap` line names each known one and its reason, and the list only shrinks.
+  refused (`ARCH-155`). The application lists such a command in `UNTAGGED`, and the palette then
+  names no region. A listed command that its home shows is refused too.
 
 What the page does not see, and a reviewer holds:
 * **Whether a control shows on a given screen or selection.** The map says that code draws it.
@@ -337,7 +338,8 @@ On 2026-11-12 the fifth obstacle holds `CANVAS-096`: a present that fails.
 On 2026-11-14 the second obstacle also holds `ZK-040`: the files a deployment serves.
 
 On 2026-12-08 the sixth obstacle holds `CHROME-168` and `CHROME-212`: what the system of a phone
-draws over the page.
+draws over the page. On 2026-12-26 it also holds `CHROME-717`: the page that scrolls under the
+keyboard of a phone.
 
 On 2026-12-10 the first obstacle also holds `CHROME-534`: one key of the home search over a long
 list, timed on the phone.

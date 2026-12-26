@@ -654,7 +654,6 @@ ambre-prose | src/message/paragraph.rs | crate::message::paragraph | ParagraphSt
 ambre-prose | src/logic/interop/apply/write.rs | crate::logic::interop::apply::write | ImportAnnotations::is_empty() | ret | bool	generic	predicate: whether the file brought no thread and no suggestion
 ambre-prose | src/message/command.rs | crate::message::command | ProseCommand::AddComment.text | field | String	free-text	user content
 ambre-prose | src/message/command.rs | crate::message::command | ProseCommand::EditCommentReply.new_text | field | String	free-text	user content
-ambre-prose | src/message/command.rs | crate::message::command | ProseCommand::EditFootnote.new_text | field | String	free-text	user content
 ambre-prose | src/message/command.rs | crate::message::command | ProseCommand::InsertFootnote.note_text | field | String	free-text	user content
 ambre-prose | src/message/command.rs | crate::message::command | ProseCommand::InsertText.text | field | String	free-text	user content
 ambre-prose | src/message/command.rs | crate::message::command | ProseCommand::Paste.html | field | Option<String>	free-text	user content
@@ -1029,6 +1028,7 @@ ambre-chrome | src/palette.rs | crate::palette | matches() | ret | bool	generic	
 ambre-chrome | src/palette.rs | crate::palette | matches(label) | param | &str	free-text	text, label or user content
 ambre-chrome | src/palette.rs | crate::palette | matches(query) | param | &str	free-text	text, label or user content
 ambre-chrome | src/palette.rs | crate::palette | rows(query) | param | &str	free-text	text, label or user content
+ambre-chrome | src/palette.rs | crate::palette | sought(query) | param | &str	free-text	text, label or user content
 ambre-chrome | src/passphrase.rs | crate::passphrase | PassphraseRefusal::message() | ret | &'static str	free-text	PassphraseRefusal message text
 ambre-chrome | src/passphrase.rs | crate::passphrase | prompt_line() | ret | &'static str	free-text	the line a person reads under the passphrase fields
 ambre-chrome | src/status.rs | crate::status | StatusLabel(label) | param | String	free-text	text, label or user content
@@ -1890,7 +1890,6 @@ ambre-primitives | src/main.rs | crate | ALLOWLIST | const | &str	generic	the pa
 ambre-prose | src/logic/document/band.rs | crate::logic::document::band | field_value() | ret | String	free-text	what one band field draws on one page: a page number, a count, a date or the title
 ambre-prose | src/logic/document/band.rs | crate::logic::document::band | format_date() | ret | String	free-text	a date as a band field draws it, in the document's language
 ambre-prose | src/logic/document/band.rs | crate::logic::document::band | months() | ret | Option<[&'static str;12]>	free-text	the twelve month names a band date draws, for a language that has them here
-ambre-prose | src/chrome/signals.rs | crate::chrome::signals | ProseSignals.drafts | field | RwSignal<HashMap<Id<Comment>,String>>	free-text	the reply the user is typing in each thread's field, keyed by its thread
 ambre-prose | src/chrome/format_bar.rs | crate::chrome::format_bar | bar_prompt(draft) | param | RwSignal<Option<String>>	free-text	the address or the comment the user is typing in the field of the format bar
 ambre-prose | src/chrome/headings.rs | crate::chrome::headings | Act::Press.0 | field | usize	local	the place of the pressed row among its siblings, read back by the same file alone
 ambre-prose | src/chrome/headings.rs | crate::chrome::headings | PARTS | const | &str	foreign-api	the markup of the fixed parts of the headings list, which the browser parses
@@ -2018,7 +2017,7 @@ ambre-prose | src/logic/layout/measure.rs | crate::logic::layout::measure | shap
 ambre-prose | src/logic/layout/measure.rs | crate::logic::layout::measure | shape_paragraph((text,marks)) | param | (&str,&[MarkedSpan])	free-text	a paragraph's text with its marked spans, broken to a width as pagination breaks it
 ambre-prose | src/logic/layout/measure.rs | crate::logic::layout::measure | drawn_text() | ret | std::borrow::Cow<'a,str>	free-text	the text a block draws, its capitals applied over the text as typed
 ambre-prose | src/logic/layout/measure.rs | crate::logic::layout::measure | drawn_text(text) | param | &'a str	free-text	the text of a block as typed, before its capitals are applied
-ambre-prose | src/logic/layout/paragraph_build.rs | crate::logic::layout::paragraph_build | build_once((text,marks)) | param | (&str,&[MarkedSpan])	free-text	a stretch of a block's text with its marked spans, its tabs read as spaces, handed to the parley builder
+ambre-prose | src/logic/layout/paragraph_build.rs | crate::logic::layout::paragraph_build | build_once((text,marks,rooms)) | param | (&str,&[MarkedSpan],&[CallRoom])	free-text	a stretch of a block's text with its marked spans, its tabs read as spaces, handed to the parley builder
 ambre-prose | src/logic/layout/paragraph_build.rs | crate::logic::layout::paragraph_build | PIECE_OVER | const | f32	math	a scalar multiplier: the share of the piece after a hyphen that may stand past the line
 ambre-prose | src/logic/layout/paragraph_build.rs | crate::logic::layout::paragraph_build | Piece.hard | field | bool	local	whether a cluster is a hard line break, read by the line walk of word_lines alone
 ambre-prose | src/logic/layout/paragraph_build.rs | crate::logic::layout::paragraph_build | Piece.hyphen | field | bool	local	whether a cluster is a hyphen a line may break after, read by the line walk of word_lines alone
@@ -2027,7 +2026,7 @@ ambre-prose | src/logic/layout/paragraph_build.rs | crate::logic::layout::paragr
 ambre-prose | src/logic/layout/paragraph_build.rs | crate::logic::layout::paragraph_build | SPACE_SHRINK | const | f32	math	a scalar multiplier: the share of its spaces a justified line may give back to keep a word
 ambre-prose | src/logic/layout/paragraph_build.rs | crate::logic::layout::paragraph_build | WORD_OVER | const | f32	math	a scalar multiplier: the share of a word that may stand past the end of the line
 ambre-prose | src/logic/layout/paragraph_build.rs | crate::logic::layout::paragraph_build | WORD_SLACK | const | f32	math	a scalar multiplier: the room past the end of the line a word may take, over the font size
-ambre-prose | src/logic/layout/paragraph_build.rs | crate::logic::layout::paragraph_build | build_pass((text,marks)) | param | (&str,&[MarkedSpan])	free-text	a stretch of a block's text with its marked spans, handed to the parley builder once per pass
+ambre-prose | src/logic/layout/paragraph_build.rs | crate::logic::layout::paragraph_build | build_pass((text,marks,rooms)) | param | (&str,&[MarkedSpan],&[CallRoom])	free-text	a stretch of a block's text with its marked spans, handed to the parley builder once per pass
 ambre-prose | src/logic/layout/band_heights.rs | crate::logic::layout::band_heights | <BandHeights as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
 ambre-prose | src/logic/layout/pass.rs | crate::logic::layout::pass | Keep<'_>::keeps() | ret | bool	generic	whether a full walk keeps the run of a block it just measured: a predicate, selecting no mode
 ambre-prose | src/logic/layout/note_plan.rs | crate::logic::layout::note_plan | NotePlan::touches() | ret | bool	generic	whether an edit to a block may change the note plan: a note, or a block holding a call
@@ -2155,7 +2154,6 @@ ambre-prose | src/logic/marks.rs | crate::logic::marks | ProseState::used_marker
 ambre-prose | src/logic/state.rs | crate::logic::state | ProseState::adopt_session() | ret | bool	generic	whether the engine took the session identity; false leaves the document as it was
 ambre-prose | src/logic/state.rs | crate::logic::state | ProseState::names_a_band() | ret | bool	generic	whether a command names a band or a note, which no structural command may touch
 ambre-prose | src/logic/state.rs | crate::logic::state | ProseState::title() | ret | Option<String>	free-text	the name of the document, as an export writes it
-ambre-prose | src/logic/notes.rs | crate::logic::notes | ProseState::edit_footnote(text) | param | &str	free-text	the new body of a footnote, as the user typed it
 ambre-prose | src/logic/notes.rs | crate::logic::notes | ProseState::insert_footnote(text) | param | &str	free-text	the body of a new footnote, as the user typed it
 ambre-prose | src/logic/notes.rs | crate::logic::notes | OwnedAnchor<'_>::stored() | ret | String	generic	the codec of an enum that carries data: the value an owned anchor's mark stores, a footnote Uuid or a cross reference record in hex, which the anchor readers parse back
 ambre-prose | src/logic/notes.rs | crate::logic::notes | ProseState::write_note(text) | param | &str	free-text	the body of a new footnote, written into its own block
@@ -2206,7 +2204,6 @@ ambre-prose | src/ui/a11y.rs | crate::ui::a11y | ProseUiState::caret_announcemen
 ambre-prose | src/ui/a11y.rs | crate::ui::a11y | TEXT_LIMIT | const | usize	local	the most characters of a block the private accessible label takes, read by one take
 ambre-prose | src/ui/annotate.rs | crate::ui::annotate | AnnotationIntent::Reply.text | field | String	free-text	the text of a reply the user typed in a thread's field; Debug prints its length alone
 ambre-prose | src/ui/annotate.rs | crate::ui::annotate | ProseUiState::hover() | ret | bool	generic	whether the hovered suggestion changed under the pointer
-ambre-prose | src/ui/annotate.rs | crate::ui::annotate | ProseUiState::lost_drafts(drafts) | param | &HashMap<Id<Comment>,String>	free-text	the reply the user is typing in each thread's field, keyed by its thread
 ambre-prose | src/ui/annotate.rs | crate::ui::annotate | ScreenRect::contains() | ret | bool	generic	whether a point falls inside a rectangle on screen
 ambre-prose | src/ui/cache.rs | crate::ui::cache | RunCache::holds() | ret | bool	generic	whether a key holds drawing state for this very run
 ambre-prose | src/ui/cache.rs | crate::ui::cache | RunCache::is_empty() | ret | bool	generic	whether no run holds drawing state
@@ -2452,6 +2449,7 @@ ambre-sync | src/membership_log/walk.rs | crate::membership_log::walk | Log::all
 ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::binds() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/walk.rs | crate::membership_log::walk | Log::creates() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/walk.rs | crate::membership_log::walk | Log::walk(self_join) | param | SelfJoinRule	generic	a predicate rule over one entry, whose bool answers a question
+ambre-sync | src/membership_log/walk.rs | crate::membership_log::walk | Log::walk_with(self_join) | param | SelfJoinRule	generic	a predicate rule over one entry, whose bool answers a question
 ambre-sync | src/membership_log/log.rs | crate::membership_log::log | LogRule.self_join | field | SelfJoinRule	generic	a predicate rule over one entry, whose bool answers a question
 ambre-sync | src/membership_log/log.rs | crate::membership_log::log | SelfJoinRule | alias | fn(&MembershipEntry)->bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | WriterSpan::covers() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
@@ -3218,6 +3216,7 @@ ambre-prose | src/message/paragraph.rs | crate::message::paragraph | LineSpacing
 ambre-prose | src/message/paragraph.rs | crate::message::paragraph | LineSpacingMultiple::new(ratio) | param | f32	newtype-inner	newtype inner, accessor or constructor
 ambre-prose | src/ui/annotate.rs | crate::ui::annotate | LostReply::notice() | ret | &'static str	free-text	the sentence a toast shows the user for a lost reply
 ambre-prose | src/ui/annotate.rs | crate::ui::annotate | AnnotationIntent::Comment.text | field | String	free-text	the first reply of a comment the user typed in the field of the format bar; Debug prints its length alone
+ambre-prose | src/ui/annotate.rs | crate::ui::annotate | AnnotationIntent::EditReply.text | field | String	free-text	what a person types in a message
 ambre-prose | src/logic/fixtures.rs | crate::logic::fixtures | FixtureError::Missing.0 | field | &'static str	free-text	a diagnostic sentence naming the part a fixture build could not find
 ambre-prose | src/logic/document/style.rs | crate::logic::document::style | BuiltInStyle::name() | ret | &'static str	generic	the codec of an enum that carries data: the style name the tree stores and the lookup matches back
 ambre-prose | src/logic/document/style.rs | crate::logic::document::style | marker_of(text) | param | &str	generic	the codec of a struct that is no newtype: the stored text of a list marker, which marker_template writes
@@ -5661,7 +5660,7 @@ ambre-core | src/zoom.rs | crate::zoom | WheelRate.0 | field | f64	newtype-inner
 ambre-core | src/zoom.rs | crate::zoom | WheelRate::ratio() | ret | f64	math	a scalar multiplier: the ratio a wheel step applies to the zoom factor
 ambre-prose | src/logic/document/page.rs | crate::logic::document::page | write_whole_page_format() | ret | bool	generic	whether the whole page register was written; false on a refused format or a refused write
 ambre-toile | src/ui/panel.rs | crate::ui::panel | PanelKind::title() | ret | String	free-text	the header a person reads
-ambre-prose | src/ui/panel.rs | crate::ui::panel | PanelKind::title() | ret | &'static str	free-text	the header a person reads
+ambre-prose | src/ui/panel.rs | crate::ui::panel | PanelKind::title() | ret | Cow<'static,str>	free-text	the header a person reads
 ambre-prose | src/ui/panel.rs | crate::ui::panel | Paper::label() | ret | &'static str	free-text	the name of a paper a person reads
 ambre-prose | src/ui/panel.rs | crate::ui::panel | Paper::format_label() | ret | &'static str	free-text	the paper and its size in centimetres, as the format list shows them to a person
 ambre-prose | src/chrome/panel_lengths.rs | crate::chrome::panel_lengths | <Centimetres as ambre_chrome::FieldLength>::to_field() | ret | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
@@ -5787,6 +5786,7 @@ ambre-protocol | src/snapshot_confirm.rs | crate::snapshot_confirm | CONFIRM_HEA
 ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | Readmitted::under_every_cap() | ret | bool	generic	predicate result
 ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | Writers::folds_past_cap_under() | ret | bool	generic	predicate result
 ambre-sync | src/membership_log/walk.rs | crate::membership_log::walk | continues() | ret | bool	generic	predicate result
+ambre-sync | src/membership_log/walk.rs | crate::membership_log::walk | Log::unproven_return() | ret | bool	generic	predicate: whether only members gone from the space add this member back
 ambre-chrome | src/tip.rs | crate::tip | untipped_icons() | ret | Vec<String>	foreign-api	the accessible names the DOM holds for icon controls whose tooltip breaks the rule, which a test prints
 ambre-client-core | src/settings.rs | crate::settings | BOOT_HINT_VERSION | const | &str	generic	the version word that opens a boot hint text, which BootHint::decode matches back: part of the codec of the hint
 ambre-client-core | src/settings.rs | crate::settings | BootHintText.0 | field | String	newtype-inner	the stored text of the boot hint the newtype wraps
@@ -6223,6 +6223,7 @@ ambre-prose | src/logic/document/tree.rs | crate::logic::document::tree | Hidden
 ambre-prose | src/logic/document/tree.rs | crate::logic::document::tree | IndexState.peer | field | loro::PeerID	foreign-api	the peer id of a loro document
 ambre-prose | src/logic/document/tree.rs | crate::logic::document::tree | IndexState.pending | field | usize	foreign-api	LoroDoc::get_pending_txn_len, compared and never read as a count
 ambre-prose | src/logic/tables.rs | crate::logic::tables | Taken::meets() | ret | bool	generic	predicate result
+ambre-sync | src/key_vouch.rs | crate::key_vouch | Footing::misses() | ret | bool	generic	predicate: whether a served log lacks the head this footing walked
 ambre-sync | src/key_vouch.rs | crate::key_vouch | KeyVouch::committed() | ret | bool	generic	predicate: whether a signed entry or link commits to the copy
 ambre-prose | src/message/toolbar.rs | crate::message::toolbar | StyleChoice.name | field | ambre_core::Redacted<String>	free-text	the name of a style a file or a user typed, as the list shows it
 ambre-prose | src/logic/document/note.rs | crate::logic::document::note | holds_a_note() | ret | bool	generic	predicate result: whether annots holds the entry of any note
@@ -6546,7 +6547,6 @@ ambre-server | src/ws/pubsub_hub.rs | crate::ws::pubsub_hub | ConnectionId::as_s
 ambre-app | src/host/prose/view_table.rs | crate::host::prose::view::table | ProseView::take_table_command() | ret | bool	generic	predicate result: whether the command moved the view and needs no other step
 ambre-app | src/keys_gate/faces.rs | crate::keys_gate::faces | Exit::of(word) | param | &str	foreign-api	the word as sessionStorage or the channel of the tabs gives it back
 ambre-app | src/keys_gate/faces.rs | crate::keys_gate::faces | Exit::word() | ret | &'static str	foreign-api	the word sessionStorage and the channel of the tabs carry
-ambre-app | src/shell/devices_section.rs | crate::shell::devices_section | day() | ret | Option<String>	free-text	a day in the words of the interface language, which a person reads
 ambre-app | src/shell/devices_section.rs | crate::shell::devices_section | device_label() | ret | String	free-text	the name of a device, which a person reads
 ambre-app | src/shell/devices_section.rs | crate::shell::devices_section | times() | ret | String	free-text	the days of a sign-in and of a last use, which a person reads
 ambre-odt | src/read/values.rs | crate::read::values | COLON | const | &str	foreign-api	the escape ODF spells a colon of a style name with
@@ -6873,6 +6873,7 @@ ambre-chrome | src/controls/switch.rs | crate::controls::switch | Switch(on) | p
 ambre-chrome | src/controls/switch.rs | crate::controls::switch | Switch(on_turn) | param | Callback<bool>	generic	the state the press asks for, whatever the property
 ambre-chrome | src/creation.rs | crate::creation | CreationBar(off) | param | Option<Callback<StaticKey<Commands>,Option<&'static str>>>	free-text	why a command is off, the words of the interface, in its language
 ambre-chrome | src/creation_menu.rs | crate::creation_menu | CreationMenu(label) | param | &'static str	free-text	the name of the menu, the words of the interface, in its language
+ambre-chrome | src/day.rs | crate::day | day_of() | ret | Option<String>	free-text	a day as a person reads it
 ambre-prose | src/chrome/handler.rs | crate::chrome::handler | ProseHandler.selected_text | field | RwSignal<Option<String>>	free-text	the selected text of the document, which the find panel opens on
 ambre-prose | src/chrome/signals.rs | crate::chrome::signals | ProseSignals.selected_text | field | RwSignal<Option<String>>	free-text	the selected text of the document, which the find panel opens on
 ambre-prose | src/logic/find.rs | crate::logic::find | ProseState::is_settled() | ret | bool	generic	predicate result
@@ -7057,6 +7058,13 @@ ambre-toile | src/ui/view/landing.rs | crate::ui::view::landing | ToileView::awa
 ambre-trame | src/logic/formula/render.rs | crate::logic::formula::render | PLAIN_DIGITS | const | std::ops::Range<f64>	math	the magnitudes a literal writes in plain digits
 ambre-trame | src/logic/formula/render.rs | crate::logic::formula::render | render_number() | ret | String	generic	parser, renderer, lexer or freeze tooling over text or bytes
 ambre-trame | src/logic/formula/render.rs | crate::logic::formula::render | render_number(n) | param | f64	math	the number of a literal, as the formula text writes it
+ambre-prose | src/chrome/notes.rs | crate::chrome::notes | text_button(label) | param | &'static str	free-text	the face of a button, the words of the interface, in its language
+ambre-prose | src/chrome/notes.rs | crate::chrome::notes | copy_text(text) | param | &str	free-text	the text a person copies
+ambre-prose | src/chrome/overlay.rs | crate::chrome::overlay | overlay_box(class) | param | &'static str	foreign-api	the class of a DOM element
+ambre-prose | src/chrome/overlay.rs | crate::chrome::overlay | px() | ret | String	foreign-api	a CSS length
+ambre-prose | src/ui/note.rs | crate::ui::note | FootnoteJump::went() | ret | bool	generic	predicate result
+ambre-prose | src/ui/note.rs | crate::ui::note | NoteTip.text | field | String	free-text	the text of a note the user reads
+ambre-prose | src/ui/note.rs | crate::ui::note | ProseUiState::escape_note() | ret | bool	generic	whether Escape left a note
 ambre-chrome | src/context_menu.rs | crate::context_menu | ItemRow.caption | field | &'static str	free-text	a display label: the caption of a row of a menu, which a person reads
 ambre-chrome | src/context_menu.rs | crate::context_menu | MenuEntry::row(caption) | param | &'static str	free-text	a display label: the caption of a row of a menu, which a person reads
 ambre-chrome | src/context_menu.rs | crate::context_menu | MenuEntry::glyph(glyph) | param | &str	free-text	the character an item shows in place of its label, which a person reads
@@ -7198,4 +7206,32 @@ ambre-primitives | src/ways.rs | crate::ways | home_shows(home) | param | &str	g
 ambre-primitives | src/ways.rs | crate::ways | home_shows(shown) | param | &Shown<'_>	free-text	the names of the menus and bars, which a person reads
 ambre-primitives | src/ways.rs | crate::ways | region() | ret | &'static str	free-text	the name of a region, which a person reads
 ambre-primitives | src/ways.rs | crate::ways | region(home) | param | &str	generic	the name of a variant, matched against the records of the driver
-ambre-prose | src/chrome/bands.rs | crate::chrome::bands | hex() | ret | String	foreign-api	a CSS colour
+ambre-prose | src/chrome/overlay.rs | crate::chrome::overlay | hex() | ret | String	foreign-api	a CSS colour
+ambre-prose | src/chrome/review.rs | crate::chrome::review | EDIT_FIELD | const | &str	free-text	the class of the field of an edit
+ambre-prose | src/chrome/review.rs | crate::chrome::review | ask(words) | param | &'static str	free-text	the words of a control
+ambre-prose | src/chrome/review.rs | crate::chrome::review | tab_name() | ret | &'static str	free-text	the label of a tab
+ambre-prose | src/chrome/review.rs | crate::chrome::review | text_field(label) | param | &'static str	free-text	the words of a control
+ambre-prose | src/chrome/review.rs | crate::chrome::review | text_field(on_text) | param | Callback<String>	free-text	what a person types in the field
+ambre-prose | src/chrome/review.rs | crate::chrome::review | text_field(value) | param | Signal<String>	free-text	what a person types in the field
+ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | CallNumber.text | field | &'a str	free-text	the digits of a footnote number, as the shaper reads them
+ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | JOINER | const | char	foreign-api	the character the parley shaper reads in the place of a footnote call
+ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | PlacedNumber.text | field | String	free-text	the digits of a footnote number, as the shaper reads them
+ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | RISE | const | f32	math	a scalar multiplier: how far the number of a call stands over its baseline, over the font size
+ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | joined() | ret | std::borrow::Cow<'a,str>	free-text	the text of a run as the shaper reads it, with a joiner in the place of each call
+ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | joined(drawn) | param | std::borrow::Cow<'a,str>	free-text	the text of a run as the shaper reads it, its tabs read as spaces
+ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | number(text) | param | &str	free-text	a block's text, whose offsets the calls are counted on
+ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | numbered(text) | param | &'a str	free-text	a block's text with its marked spans, read for its calls
+ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | rooms((text,marks)) | param | (&str,&[MarkedSpan])	free-text	a block's text with its marked spans, read for its calls
+ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | shape() | ret | (Layout<ParleyBrush>,String)	free-text	the digits of a footnote number, as the shaper reads them
+ambre-prose | src/ui/review.rs | crate::ui::review | KeptReply.text | field | String	free-text	a reply that was not posted
+ambre-prose | src/ui/review.rs | crate::ui::review | ReviewMsg::Draft.1 | field | String	free-text	what a person types in a message
+ambre-prose | src/ui/review.rs | crate::ui::review | ReviewMsg::EditText.0 | field | String	free-text	what a person types in a message
+ambre-prose | src/ui/review.rs | crate::ui::review | ReviewState.drafts | field | HashMap<Id<Comment>,String>	free-text	what a person types in a message
+ambre-prose | src/ui/review.rs | crate::ui::review | ReviewState.field | field | String	free-text	what a person types in a message
+ambre-prose | src/ui/review.rs | crate::ui::review | ReviewState::draft() | ret | &str	free-text	what a person types in a message
+ambre-prose | src/ui/review.rs | crate::ui::review | ReviewState::field() | ret | &str	free-text	what a person types in a message
+ambre-prose | src/ui/review.rs | crate::ui::review | ReviewState::has_threads() | ret | bool	generic	predicate result
+ambre-prose | src/ui/review.rs | crate::ui::review | ReviewState::holds() | ret | bool	generic	predicate result
+ambre-prose | src/ui/review.rs | crate::ui::review | ReviewState::is_current() | ret | bool	generic	predicate result
+ambre-prose | src/ui/review.rs | crate::ui::review | ReviewState::is_decided() | ret | bool	generic	predicate result
+ambre-prose | src/ui/walk_run.rs | crate::ui::walk_run | draw_apart((layout,text)) | param | (&parley::Layout<ambre_draw::ParleyBrush>,&str)	free-text	a text shaped apart from its run, handed to the surface with its layout

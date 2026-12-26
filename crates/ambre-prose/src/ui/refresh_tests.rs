@@ -616,10 +616,10 @@ impl Member {
                 (id, ui.shown_text(id))
             })
             .collect();
-        let threads = ui.panel_threads();
+        let threads = ui.review_threads();
         let replies: Vec<_> = threads
             .iter()
-            .flat_map(|t| t.thread.replies.iter().map(|r| &r.text))
+            .flat_map(|t| t.replies.iter().map(|r| &r.text))
             .collect();
         let links: Vec<_> = ui.links.iter().map(|l| l.url.as_str()).collect();
         let refs: Vec<_> = ui.cross_refs.iter().map(|r| &r.shown).collect();
@@ -1045,9 +1045,6 @@ writes! { ids;
     InsertFootnote => ProseCommand::InsertFootnote {
         block_id: ids.first, pos: at(3), note_text: "another".to_owned(),
     },
-    EditFootnote => ProseCommand::EditFootnote {
-        footnote_id: ids.note, new_text: "a longer note".to_owned(),
-    },
     DeleteFootnote => ProseCommand::DeleteFootnote { footnote_id: ids.note },
     AddComment => ProseCommand::AddComment {
         block_id: ids.second, range: span(1, 7), text: "how".to_owned(), now: NOW,
@@ -1211,7 +1208,6 @@ fn kind_of(command: &ProseCommand) -> Kind {
         C::Find(FindCommand::ReplaceAll { .. }) => Case::ReplaceAll,
         C::Spelling(SpellingCommand::CorrectSpelling { .. }) => Case::CorrectSpelling,
         C::InsertFootnote { .. } => Case::InsertFootnote,
-        C::EditFootnote { .. } => Case::EditFootnote,
         C::DeleteFootnote { .. } => Case::DeleteFootnote,
         C::AddComment { .. } => Case::AddComment,
         C::ReplyToComment { .. } => Case::ReplyToComment,

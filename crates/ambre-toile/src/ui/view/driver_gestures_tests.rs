@@ -47,6 +47,36 @@ fn a_gesture_sends_its_one_command_on_release() {
     }
 }
 
+/// `TOILE-UI-008`: a drag of the rotate handle of a group sends nothing on its
+/// way, and one rotation of the group on its release.
+#[test]
+fn a_drag_of_the_handle_of_a_group_sends_one_rotation() {
+    let mut group = sticky("g", A);
+    group.kind = ElementKind::Group;
+    group.geom = crate::message::DisplayGeom::Group;
+    let mut rig = Rig::new();
+    rig.show(vec![DisplayNode::Element(group)]);
+    rig.view.selection = vec![eid("g")];
+    rig.frame();
+    rig.sent();
+    let knob = crate::ui::tool::rotate_handle_point(crate::ui::tool::world_rect_to_screen(
+        A,
+        &rig.view.cam,
+    ));
+    rig.press((knob.x, knob.y));
+    rig.input(InputEvent::PointerMove {
+        at: pointer(knob.x + 60.0, knob.y + 20.0),
+    });
+    assert!(writes(&mut rig).is_empty(), "the drag wrote");
+    rig.release((knob.x + 60.0, knob.y + 20.0));
+    let sent = writes(&mut rig);
+    assert!(
+        matches!(&sent[..], [ToileCommand::RotateElement { id, radians }]
+            if *id == eid("g") && radians.get() > 0.0),
+        "{sent:?}"
+    );
+}
+
 /// `TOILE-UI-026`: the Hand, `Space` and the middle button each move the board
 /// by the drag, here at twice the size.
 #[test]

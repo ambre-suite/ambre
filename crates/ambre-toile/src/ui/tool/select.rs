@@ -516,7 +516,7 @@ impl SelectTool {
 
     /// The frames a release here would put a dragged element in, each once, and
     /// the bar at the place it takes in each laid-out one. The engine reads the
-    /// same rules on the release (`TOILE-UI-518`, `TOILE-UI-582`). A frame that
+    /// same rules on the release (`TOILE-UI-518`, `TOILE-UI-586`). A frame that
     /// already holds the element is left out: nothing would change. `None` when
     /// there is nothing to show.
     pub fn landing(&self, display: &DisplayViewport) -> Option<(Vec<Id<Element>>, Vec<Line>)> {

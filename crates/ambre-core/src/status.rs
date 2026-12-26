@@ -444,6 +444,9 @@ pub enum LocalFailure {
     /// one entry carries, so it leaves no document uncapped and fails
     /// (`SYNC-312`).
     TooManyChannelDocuments,
+    /// The user leaves a space with more channels than one departure signs
+    /// for. It names how many of them to leave first (`SYNC-404`).
+    TooManySpaceChannels(crate::Count<SpaceRemovals>),
     /// The relay listed the documents of a channel without one that its
     /// sealed `meta` names, so a removal would leave that document uncapped
     /// (`SYNC-320`).
@@ -466,6 +469,13 @@ pub enum LocalFailure {
     /// The picture the user chose stays past the bound of an avatar once
     /// encoded at the coarsest quality (`PROFILE-012`).
     PictureTooLarge,
+}
+
+/// How many channels of a space one removal from it signs for (`SRV-491`).
+pub enum SpaceRemovals {}
+
+impl crate::NarrowCount for SpaceRemovals {
+    const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("SpaceRemovals");
 }
 
 /// The derived output, written once: a derive is inlined into each
@@ -506,6 +516,9 @@ impl core::fmt::Debug for LocalFailure {
             Self::LogUnsettled => f.write_str("LogUnsettled"),
             Self::LogDiverged => f.write_str("LogDiverged"),
             Self::TooManyChannelDocuments => f.write_str("TooManyChannelDocuments"),
+            Self::TooManySpaceChannels(over) => {
+                f.debug_tuple("TooManySpaceChannels").field(over).finish()
+            }
             Self::ChannelDocumentHidden => f.write_str("ChannelDocumentHidden"),
             Self::KeyReplaced(id) => f.debug_tuple("KeyReplaced").field(id).finish(),
             Self::ThreadsUnproven => f.write_str("ThreadsUnproven"),

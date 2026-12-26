@@ -121,7 +121,7 @@ commands! {
     SORT_SHEET_DESC = StaticKey::<Commands>::new("trame.sort.sheet_desc"), words!("Sort sheet by column (desc)"), Some(StaticKey::<Icons>::new("sort")), &[], SORT, ContextPanel;
     SORT_RANGE_MULTI = StaticKey::<Commands>::new("trame.sort.range_multi"), words!("Sort range..."), Some(StaticKey::<Icons>::new("sort-variant")), &[], SORT, ContextPanel;
     CLEAR_FILTER = StaticKey::<Commands>::new("trame.filter.clear"), words!("Remove filter"), Some(StaticKey::<Icons>::new("filter-off")), &[], FILTER, ContextPanel;
-    FIND = StaticKey::<Commands>::new("trame.find.open"), words!("Find and replace"), Some(StaticKey::<Icons>::new("search")), &[KeyBinding::primary(KeyChar::F)], FIND_REPLACE, AmbreMenu;
+    FIND = StaticKey::<Commands>::new("trame.find.open"), words!("Find and replace..."), Some(StaticKey::<Icons>::new("search")), &[KeyBinding::primary(KeyChar::F)], FIND_REPLACE, AmbreMenu;
     REPLACE = StaticKey::<Commands>::new("trame.find.replace"), words!("Replace"), None, &[KeyBinding::primary(KeyChar::H)], FIND_REPLACE, AmbreMenu;
     IMPORT_CSV = StaticKey::<Commands>::new("trame.interop.import_csv"), words!("Import CSV"), Some(StaticKey::<Icons>::new("import")), &[], INTEROP, AmbreMenu;
     EXPORT_CSV = StaticKey::<Commands>::new("trame.interop.export_csv"), words!("Export CSV"), Some(StaticKey::<Icons>::new("export")), &[], INTEROP, AmbreMenu;
@@ -234,6 +234,23 @@ pub const FILE_MENU: ambre_commands::FileMenu = ambre_commands::FileMenu {
     view_rows: &[],
     setup_rows: &[],
 };
+
+/// The commands whose home region does not show them. The palette names the
+/// home of a command as the place to find it, so it tags none of these
+/// (`CHROME-157`). `just commands` holds the list against the controls
+/// (`ARCH-155`).
+pub const UNTAGGED: &[StaticKey<Commands>] = &[
+    PALETTE,
+    REPLACE,
+    UNDO,
+    REDO,
+    SAVE_FILE,
+    SAVE_SEALED_FILE,
+    IMPORT_CSV,
+    IMPORT_XLSX,
+    IMPORT_ODS,
+    ADD_SHEET,
+];
 
 /// One row of the Export submenu, its words in each language.
 const fn export_row(

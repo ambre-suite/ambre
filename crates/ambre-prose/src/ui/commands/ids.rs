@@ -29,6 +29,8 @@ pub const ACCEPT_SUGGESTION: StaticKey<Commands> =
 /// Reject the suggestion at the caret (`PROSE-UI-273`).
 pub const REJECT_SUGGESTION: StaticKey<Commands> =
     StaticKey::<Commands>::new("prose.review.reject");
+/// Show the review in the context panel (`PROSE-UI-663`).
+pub const SHOW_REVIEW: StaticKey<Commands> = StaticKey::<Commands>::new("prose.review.show");
 /// Turn suggestion mode on when it is off, and off when it is on
 /// (`PROSE-UI-274`).
 pub const SUGGEST_CHANGES: StaticKey<Commands> = StaticKey::<Commands>::new("prose.review.suggest");
@@ -163,6 +165,16 @@ pub const INSERT_FOOTER: StaticKey<Commands> = StaticKey::<Commands>::new("prose
 /// (`PROSE-FEAT-498`, `PROSE-UI-613`).
 pub const INSERT_PAGE_NUMBER: StaticKey<Commands> =
     StaticKey::<Commands>::new("prose.insert.page_number");
+
+/// Add a footnote at the caret, and put the caret in it (`PROSE-UI-621`).
+pub const FOOTNOTE: StaticKey<Commands> = StaticKey::<Commands>::new("prose.insert.footnote");
+/// Go from a note back to the place of its number (`PROSE-UI-631`).
+pub const FOOTNOTE_CALL: StaticKey<Commands> = StaticKey::<Commands>::new("prose.footnote.call");
+/// Remove the note that holds the caret, and its number (`PROSE-UI-631`).
+pub const DELETE_FOOTNOTE: StaticKey<Commands> =
+    StaticKey::<Commands>::new("prose.footnote.delete");
+/// The rows the page menu adds in a note.
+pub const NOTE_MENU: [StaticKey<Commands>; 2] = [FOOTNOTE_CALL, DELETE_FOOTNOTE];
 
 /// The members of the Header and footer menu of the creation bar, in its
 /// order.
@@ -372,7 +384,9 @@ pub fn formats_selection(id: StaticKey<Commands>) -> bool {
 /// The commands that change no document: the page of a reader keeps these
 /// alone (`CHROME-696`, `CHROME-701`).
 pub const READS: &[StaticKey<Commands>] = &[
+    SHOW_REVIEW,
     COPY,
+    FOOTNOTE_CALL,
     FIND,
     EXPORT_MENU,
     SAVE_FILE,

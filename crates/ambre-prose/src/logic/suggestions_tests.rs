@@ -395,6 +395,31 @@ fn resolving_one_suggestion_leaves_the_other_one_its_span() {
     }
 }
 
+/// A verdict answers the suggestions that are left, each with its author.
+#[test]
+fn a_verdict_answers_the_suggestions_it_leaves() {
+    let (mut state, ids) = document(ambre_core::PeerId::new(1), ALICE, &["the quick fox"]);
+    let block = ids[0];
+    suggest(&mut state);
+    type_at(&mut state, block, Pos::<DocChar>::ZERO, "see ");
+    delete(&mut state, block, (8, 13));
+    let first = state.suggestions()[0].suggestion_id;
+    for verdict in [
+        SuggestionVerdict::Accept {
+            suggestion_id: first,
+        },
+        SuggestionVerdict::RejectAll,
+    ] {
+        let outcome = state.handle_command(ProseCommand::Suggestion(verdict));
+        let answered = outcome.display.iter().find_map(|event| match event {
+            ProseEvent::SuggestionsUpdated { suggestions, .. } => Some(suggestions.clone()),
+            _ => None,
+        });
+        assert_eq!(answered, Some(state.suggestions()), "{verdict:?}");
+    }
+    assert!(state.suggestions().is_empty());
+}
+
 /// A span carrying both marks loses its text when the insertion is
 /// rejected, or when the deletion is accepted.
 #[test]

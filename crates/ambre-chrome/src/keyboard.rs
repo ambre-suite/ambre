@@ -74,17 +74,13 @@ impl Drop for Watch {
     }
 }
 
-/// The inset of the on-screen keyboard, kept as the visual viewport resizes
-/// or scrolls. The watch ends with the reactive owner that called it.
-#[must_use]
-pub fn keyboard_inset_signal() -> ReadSignal<Px<Css>> {
-    let (inset, set_inset) = signal(inset_now());
+/// Call `act` at each resize or scroll of the visual viewport. The watch ends
+/// with the reactive owner that called it.
+fn watch_viewport(act: Box<dyn FnMut()>) {
     let watch = web_sys::window()
         .and_then(|w| w.visual_viewport())
         .map(|viewport| {
-            let on_change = Closure::<dyn FnMut()>::new(move || {
-                set_inset.try_set(inset_now());
-            });
+            let on_change = Closure::wrap(act);
             let f = on_change.as_ref().unchecked_ref();
             let _ = viewport.add_event_listener_with_callback("resize", f);
             let _ = viewport.add_event_listener_with_callback("scroll", f);
@@ -95,7 +91,39 @@ pub fn keyboard_inset_signal() -> ReadSignal<Px<Css>> {
         });
     let watch = StoredValue::new_local(watch);
     on_cleanup(move || watch.dispose());
+}
+
+/// The inset of the on-screen keyboard, kept as the visual viewport resizes
+/// or scrolls.
+#[must_use]
+pub fn keyboard_inset_signal() -> ReadSignal<Px<Css>> {
+    let (inset, set_inset) = signal(inset_now());
+    watch_viewport(Box::new(move || {
+        set_inset.try_set(inset_now());
+    }));
     inset
+}
+
+/// Bring `header` down by what the keyboard scrolled out of sight above the
+/// visible part of the page, so a person still sees it (`CHROME-716`).
+pub(crate) fn hold_in_sight(header: NodeRef<leptos::html::Header>) {
+    watch_viewport(Box::new(move || {
+        let Some(header) = header.try_get_untracked().flatten() else {
+            return;
+        };
+        let hidden = web_sys::window()
+            .and_then(|w| w.visual_viewport())
+            .map_or(0.0, |visual| visual.offset_top());
+        let style = web_sys::HtmlElement::style(&header);
+        let _ = if hidden > 0.0 {
+            style.set_property("top", &format!("{hidden}px"))
+        } else {
+            style.remove_property("top").map(drop)
+        };
+        let _ = header
+            .class_list()
+            .toggle_with_force("ambre-header-lowered", hidden > 0.0);
+    }));
 }
 
 /// Take the focus off the element that holds it. A text pipe holds it while

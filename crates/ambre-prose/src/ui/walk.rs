@@ -132,7 +132,9 @@ impl PagePalette {
             HighlightKind::Comment => self.warning.multiply_alpha(0.4),
             HighlightKind::Insertion => self.success.multiply_alpha(0.3),
             HighlightKind::Deletion => self.error.multiply_alpha(0.3),
-            HighlightKind::Find | HighlightKind::FindCurrent => self.accent.multiply_alpha(0.3),
+            HighlightKind::Find | HighlightKind::FindCurrent | HighlightKind::NoteCall => {
+                self.accent.multiply_alpha(0.3)
+            }
             HighlightKind::Misspelled => self.error,
         }
     }
@@ -497,7 +499,10 @@ impl PageWalk<'_> {
                             );
                         }
                     }
-                    HighlightKind::Comment | HighlightKind::Find | HighlightKind::Misspelled => {}
+                    HighlightKind::Comment
+                    | HighlightKind::Find
+                    | HighlightKind::NoteCall
+                    | HighlightKind::Misspelled => {}
                 }
             }
         }

@@ -68,7 +68,7 @@ status values are normative in `ambre-spec-template.md`. The frame this feature 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TOILE-FEAT-137` | `POST` | A child dropped in a laid-out frame MUST take the place among the others that its middle has reached. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_toile::logic::state::layout_solve::tests::a_dragged_card_takes_the_place_it_is_dropped_at`; `ambre_toile::logic::autolayout::tests::a_drop_takes_the_place_the_pointer_shows`; `ambre_toile::ui::view::driver::tests::layout::a_dragged_card_lands_where_the_bar_stood` | none | verified |
-| `TOILE-UI-582` | `POST` | While a child is dragged over a laid-out frame, a bar MUST show the place it takes. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_toile::ui::view::driver::tests::layout::a_dragged_card_lands_where_the_bar_stood`; `ambre_toile::ui::view::driver::tests::layout::a_card_dropped_outside_leaves_the_frame`; `ambre_toile::logic::autolayout::tests::the_bar_marks_the_gap_of_the_place` | none | verified |
+| `TOILE-UI-586` | `POST` | While a child is dragged over a laid-out frame, a bar MUST show the place it takes. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_toile::ui::view::driver::tests::layout::a_dragged_card_lands_where_the_bar_stood`; `ambre_toile::ui::view::driver::tests::layout::a_card_dropped_outside_leaves_the_frame`; `ambre_toile::logic::autolayout::tests::the_bar_marks_the_gap_of_the_place` | none | verified |
 | `TOILE-UI-577` | `POST` | An arrow key MUST move a lone child of a laid-out frame one place in the order. | this spec section 4 | `ambre_toile::ui::view::driver::tests::layout::an_arrow_moves_a_card_one_place` -- each way, and both ends | none | verified |
 | `TOILE-FEAT-138` | `POST` | A resize of a frame that fits its content MUST fix the frame at the size the user gave. | this spec section 3 | `ambre_toile::logic::state::layout_solve::tests::a_resize_fixes_a_frame_that_fits` -- the width of a wrapping one leaves it fitting | none | verified |
 | `TOILE-FEAT-140` | `POST` | A resize of a child MUST change its own size by what the user dragged. | this spec section 3 | `ambre_toile::logic::state::layout_solve::tests::a_resize_of_a_card_changes_its_own_size` | none | verified |
@@ -190,7 +190,7 @@ a padding of 16 and a fixed size. The alignment along the direction is greyed wh
 room to share.
 
 **On the board**, a child dragged inside its frame changes its place in the order, and a bar shows
-where it lands (`TOILE-UI-582`). Dropped outside, it leaves the frame. An arrow key moves it one place
+where it lands (`TOILE-UI-586`). Dropped outside, it leaves the frame. An arrow key moves it one place
 (`TOILE-UI-577`). The panel shows its place and does not edit it (`TOILE-UI-578`).
 
 ---

@@ -249,10 +249,17 @@ pub async fn private_channels_of_member(
 /// them. The leave is the member's, and an owner of the space stands in for
 /// the owner of each channel. Each `meta` is locked in identifier order,
 /// after the space, as a self-join takes them.
+///
+/// The log of each channel that stays takes the entries `entries` holds for
+/// it, in the same transaction (`SRV-491`). Three things refuse the whole
+/// removal with [`AppError::LogMoved`], and the caller reads again. A log
+/// moved, a channel named does not hold the member, or one they must sign
+/// for is left out.
 pub(super) async fn leave_space_channels_in(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     space: Id<Space>,
     user: Id<User>,
+    entries: &super::RemovalEntries,
     sweep_due: Instant<UnixSec>,
 ) -> Result<Option<super::SpaceLeave>, AppError> {
     let space = id_to_uuid(space);
@@ -264,7 +271,11 @@ pub(super) async fn leave_space_channels_in(
             .fetch_one(&mut **tx)
             .await?;
     if !any {
-        return Ok(None);
+        return if entries.channels.is_empty() {
+            Ok(None)
+        } else {
+            Err(AppError::LogMoved)
+        };
     }
     let channels: Vec<(uuid::Uuid, uuid::Uuid, bool)> = sqlx::query_as(
         "SELECT c.id, d.document_id, c.is_public FROM channels c \
@@ -276,6 +287,13 @@ pub(super) async fn leave_space_channels_in(
     .bind(user)
     .fetch_all(&mut **tx)
     .await?;
+    let named = |removal: &super::ChannelRemoval| {
+        let meta = id_to_uuid(removal.meta.document_id());
+        channels.iter().any(|(_, held, _)| *held == meta)
+    };
+    if !entries.channels.iter().all(named) {
+        return Err(AppError::LogMoved);
+    }
     let mut leave = super::SpaceLeave::default();
     for (channel, meta, public) in channels {
         let channel: Id<Channel> = uuid_row_to_id(channel);
@@ -292,6 +310,7 @@ pub(super) async fn leave_space_channels_in(
             leave.deleted.push((meta_id, documents));
             continue;
         }
+        sign_channel_removal(tx, meta_id, entries).await?;
         if !public {
             super::members::owe_rotation(tx, meta_id).await?;
             leave.owed.push(meta_id);
@@ -299,6 +318,86 @@ pub(super) async fn leave_space_channels_in(
         leave.left.push(meta_id);
     }
     Ok(Some(leave))
+}
+
+/// Appends the entries `entries` holds for the channel of `meta`, under the
+/// lock on `meta` (`SRV-491`).
+async fn sign_channel_removal(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    meta: Id<Document>,
+    entries: &super::RemovalEntries,
+) -> Result<(), AppError> {
+    let mut removals = entries.channels.iter();
+    if let Some(removal) = removals.find(|removal| removal.meta.document_id() == meta) {
+        super::members::append_entry(tx, meta, &removal.entry).await?;
+        for entry in &removal.continued {
+            super::members::append_entry(tx, meta, entry).await?;
+        }
+        return Ok(());
+    }
+    if entries.signed == super::SignedChannels::Named {
+        return Ok(());
+    }
+    // A log that holds nothing predates it, and takes no entry.
+    match super::members::record_change(tx, meta, None).await {
+        Err(AppError::BadRequest(_)) => Err(AppError::LogMoved),
+        recorded => recorded,
+    }
+}
+
+/// The end of the log of each channel of `space` that `member` is in, with
+/// their role there. For another member than `signer`, it lists only the
+/// channels `signer` owns (`SRV-492`). A channel with an empty log is left
+/// out.
+pub async fn channel_departures(
+    pool: &PgPool,
+    space: &Id<Document>,
+    member: &Id<User>,
+    signer: &Id<User>,
+) -> Result<Vec<ChannelDeparture>, AppError> {
+    let rows = sqlx::query(
+        "SELECT d.document_id, m.role, \
+           (SELECT COUNT(*) FROM document_membership_log l WHERE l.document_id = d.document_id) \
+             AS length, last.entry \
+         FROM channels c \
+         JOIN channel_documents d ON d.channel_id = c.id AND d.kind = 'meta' \
+         JOIN document_members m ON m.document_id = d.document_id AND m.user_id = $2 \
+         JOIN LATERAL (SELECT entry FROM document_membership_log l \
+           WHERE l.document_id = d.document_id ORDER BY position DESC LIMIT 1) last ON true \
+         WHERE c.space_id = $1 AND ($2 = $3 OR EXISTS (SELECT 1 FROM document_members o \
+           WHERE o.document_id = d.document_id AND o.user_id = $3 AND o.role = 'owner')) \
+         ORDER BY d.document_id",
+    )
+    .bind(id_to_uuid(*space))
+    .bind(id_to_uuid(*member))
+    .bind(id_to_uuid(*signer))
+    .fetch_all(pool)
+    .await?;
+    rows.iter()
+        .map(|row| {
+            let length: i64 = row.try_get("length")?;
+            let length = usize::try_from(length).map_err(|e| sqlx::Error::Decode(Box::new(e)))?;
+            let last: Vec<u8> = row.try_get("entry")?;
+            let role: String = row.try_get("role")?;
+            Ok(ChannelDeparture {
+                meta: Id::<Meta>::from_document(uuid_row_to_id(row.try_get("document_id")?)),
+                role: decode_role(&role)?,
+                length: ambre_protocol::place_after(length),
+                last: ambre_core::Encoded::new(last),
+            })
+        })
+        .collect()
+}
+
+/// The end of the log of one channel a member may be removed from with its
+/// space (`SRV-492`).
+#[derive(Debug)]
+pub struct ChannelDeparture {
+    pub meta: Id<Meta>,
+    /// The role of the member in the channel.
+    pub role: ambre_core::Role,
+    pub length: ambre_core::Seq<ambre_protocol::LogPlaces>,
+    pub last: ambre_core::Encoded<ambre_core::EncodedLogEntry>,
 }
 
 /// The channel whose `meta` is `document_id`, with its public flag. `None`

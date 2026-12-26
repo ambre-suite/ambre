@@ -46,7 +46,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TOILE-112` | `PRE` | Following MUST be asked for by a gesture of its own -- a modified click, the link glyph, or a plain click where editing is off -- so a plain click with the select tool selects instead. | this spec section 4 | `ambre_toile::ui::link::tests::a_plain_click_never_follows_while_editing` -- it holds the rule as a function of the two inputs; `ambre_toile::ui::view::driver::view_tests::a_plain_click_selects_a_linked_element_and_a_modified_click_follows` -- the view routes the click by it | none | verified |
+| `TOILE-112` | `PRE` | Following MUST be asked for by a gesture of its own -- a modified click, the link glyph, or a plain click where editing is off -- so a plain click with the select tool selects instead. | this spec section 4 | `ambre_toile::ui::link::tests::a_plain_click_never_follows_while_editing` -- it holds the rule as a function of the two inputs; `ambre_toile::ui::view::driver::view_tests::a_plain_click_selects_a_linked_element_and_a_modified_click_follows` -- the view routes the click by it: a plain one, a modified one, one on the badge and one in a presentation | none | verified |
 | `TOILE-113` | `POST` | Following a link to a frame MUST fit the camera to that frame's box. | this spec section 3 | `ambre_toile::ui::link::tests::each_target_means_one_navigation` -- it holds that a frame target resolves to a jump and to nothing else; `ambre_toile::ui::view::driver::view_tests::a_jump_fits_the_camera_to_the_frames_box` | none | verified |
 | `TOILE-065` | `POST` | A web address MUST be opened by the shell, in a sandboxed tab. | this spec section 4; `ambre-spec-zero-knowledge.md` | `ambre_toile::ui::link::tests::only_the_outbound_halves_reach_the_shell` -- it holds that the board hands the address out rather than acting on it; `ambre_app::shell::app_root::root::tests::a_web_address_opens_in_a_fresh_tab_with_no_opener_and_no_referrer` | none | verified |
 | `TOILE-308` | `FAIL` | Given a link register a peer wrote with an address that is not an `https` web address, the element MUST read as unlinked, and the shell MUST NOT open that address. | this spec section 4; `TOILE-267` | `ambre_toile::logic::convergence_tests::a_peers_unsafe_link_address_reads_as_no_link` -- a `javascript:`, `file:`, external-handler, `data:`, `http` and empty address written past the chooser read as no link on the reader, and a safe one reads back; `ambre_app::shell::app_root::root::tests::an_address_that_is_no_web_address_opens_nothing` -- the shell's guard | none | verified |
@@ -148,9 +148,9 @@ What the Story owes, stated so the rows above have a section to cite:
 | the link entry of the bar, the menu, the panel, the quick sheet or the palette, on one element | opens the chooser: an address, a frame from the board's own list, or a document (`TOILE-UI-567`, `TOILE-UI-568`, `TOILE-066`) |
 | the remove entry of the panel or the palette | clears the register, with no dialog (`TOILE-UI-567`, `TOILE-066`) |
 | `Ctrl/Cmd`-click on a linked element, with the select tool | follows the link (`TOILE-112`) |
-| a click on the link badge | follows the link, whatever the modifier |
+| a click on the link badge | follows the link, whatever the modifier (`TOILE-112`) |
 | a plain click, with the select tool | selects, as always: a link never blocks editing (`TOILE-112`) |
-| a plain click, in presentation mode | follows the link, because editing is off (`features/ambre-spec-toile-presentation.md`) |
+| a plain click, in presentation mode | follows the link, because editing is off (`TOILE-112`; `features/ambre-spec-toile-presentation.md`) |
 
 **Where the chooser lives.** In the shell, not in the style panel the design named. Only the shell
 can offer two of the three targets. It validates an address where the user can still read the

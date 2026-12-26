@@ -462,10 +462,9 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     color: var(--error);
 }
 
-/* Two entries show on a phone alone. Search for a command stands in for the
-   field of the header (`CHROME-297`), and Find and replace for its chord
-   (`CHROME-704`). A width query only adds (`CHROME-031`), so they start
-   hidden and the phone query restores them. */
+/* Search for a command shows on a phone alone: it stands in for the field of
+   the header (`CHROME-297`). A width query only adds (`CHROME-031`), so it
+   starts hidden and the phone query restores it. */
 .ambre-menu-phone {
     display: none;
 }
@@ -756,6 +755,44 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
 @media (min-width: 600px) {
     .ambre-header .ambre-peers {
         display: flex;
+    }
+}
+
+/* Undo and Redo, on a phone alone (`CHROME-713`). Each target is 44 px wide
+   and tall round a small glyph, so the group takes back the gaps beside it. A
+   disabled button lets the press through to the group, which keeps the focus
+   and the keyboard. */
+.ambre-header-history {
+    display: none;
+}
+
+@media (max-width: 599px) {
+    .ambre-header-history {
+        display: inline-flex;
+        flex: none;
+        margin: 0 calc(-1 * var(--space-4));
+    }
+
+    .ambre-header-history > .ambre-icon-button {
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border-color: transparent;
+        background: transparent;
+    }
+
+    .ambre-header-history > .ambre-icon-button:disabled {
+        pointer-events: none;
+    }
+}
+
+/* A header the keyboard scrolled away comes down over the page
+   (`CHROME-716`). It sits under the bars that rest on the keyboard. A wider
+   window keeps its header: a pinch there scrolls the same viewport. */
+@media (max-width: 599px) {
+    .ambre-header-lowered {
+        position: relative;
+        z-index: 40;
     }
 }
 
@@ -1568,6 +1605,187 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     color: var(--prose-ink);
     opacity: 0.6;
     white-space: nowrap;
+}
+
+/* The text of a footnote over its number (`PROSE-UI-626`), in the colours of
+   the shell's tooltip. It rises from the number and wraps. */
+.ambre-prose-note-tip {
+    position: absolute;
+    max-width: min(320px, 80%);
+    margin-bottom: var(--space-3);
+    padding: var(--space-3) var(--space-5);
+    border-radius: var(--radius-md);
+    background: var(--text);
+    color: var(--surface);
+    font-size: var(--font-small);
+    box-shadow: var(--shadow-mid);
+}
+
+/* A note with no number, in the panel (`PROSE-UI-633`). */
+.ambre-prose-lost-note {
+    grid-column: 1 / -1;
+}
+
+.ambre-prose-lost-note > p {
+    margin: 0 0 var(--space-3);
+    overflow-wrap: anywhere;
+}
+
+/* The button of the review, in the head of the panel and in the top bar of
+   a phone: the glyph, then the number of open threads (`PROSE-UI-663`). */
+.ambre-icon-button.ambre-review-button {
+    display: inline-flex;
+    justify-content: center;
+    gap: var(--space-2);
+    width: auto;
+    padding: 0 var(--space-3);
+}
+
+.ambre-review-count {
+    font-size: var(--font-small);
+    font-weight: 600;
+}
+
+/* The phone shows the button in its top bar, because its panel is a sheet
+   that stays closed until a request opens it. */
+.ambre-header-aside {
+    display: none;
+}
+
+@media (max-width: 599px) {
+    .ambre-header-aside {
+        display: contents;
+    }
+}
+
+/* The Review view of the panel. */
+.ambre-review {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-width: 0;
+}
+
+.ambre-review .ambre-segments {
+    display: flex;
+}
+
+.ambre-review .ambre-segments > button {
+    flex: 1 1 auto;
+}
+
+.ambre-review-line {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--text-dim);
+    font-size: var(--font-small);
+}
+
+.ambre-review-line > strong {
+    display: block;
+    color: var(--text);
+}
+
+.ambre-review-thread {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+}
+
+.ambre-review-current {
+    border-color: var(--accent);
+}
+
+/* One message: its words, then its menu button at the end of the row. What
+   the menu opens takes the row under them. */
+.ambre-review-message {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--space-2);
+}
+
+.ambre-review-message > :not(.ambre-review-words, .ambre-icon-button) {
+    grid-column: 1 / -1;
+}
+
+.ambre-review-words {
+    display: block;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.ambre-review-words:focus-visible {
+    outline: var(--focus-width) solid var(--accent);
+}
+
+.ambre-review-who {
+    display: block;
+    font-size: var(--font-small);
+    font-weight: 600;
+}
+
+.ambre-review-who > small {
+    margin-inline-start: var(--space-3);
+    color: var(--text-faint);
+    font-size: var(--font-xs);
+    font-weight: 500;
+}
+
+.ambre-review-text {
+    display: block;
+    margin: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.ambre-review-menu {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    box-shadow: var(--shadow-low);
+}
+
+.ambre-review-menu > button {
+    justify-content: flex-start;
+    border-color: transparent;
+    border-radius: 0;
+    background: transparent;
+}
+
+.ambre-review-menu > button:hover,
+.ambre-review-menu > button:focus-visible {
+    background: var(--surface-2);
+}
+
+.ambre-review-edit {
+    display: grid;
+    gap: var(--space-3);
+}
+
+/* A question before a deletion, and a text that was not posted. */
+.ambre-review-ask {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+}
+
+.ambre-review-ask > p {
+    margin: 0;
 }
 
 /* A phone fits the page to its width and shows no ruler, whatever the
@@ -4864,6 +5082,15 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     white-space: nowrap;
 }
 
+/* A label wider than the panel takes a second line (`CHROME-720`). */
+.ambre-actions > .ambre-icon-button.ambre-action-text {
+    max-width: 100%;
+    height: auto;
+    min-height: var(--control);
+    text-align: start;
+    white-space: normal;
+}
+
 .ambre-icon-button.ambre-action-bare > svg {
     display: none;
 }
@@ -4895,13 +5122,16 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
    rises, so its whole border shows. */
 .ambre-joined {
     display: inline-flex;
-    flex: none;
+    flex: 0 0 auto;
+    max-width: 100%;
     gap: 0;
     justify-self: start;
 }
 
 .ambre-joined > .ambre-icon-button {
     border-radius: 0;
+    flex: 0 1 auto;
+    min-width: 0;
 }
 
 .ambre-joined > .ambre-icon-button + .ambre-icon-button {
@@ -4925,10 +5155,12 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
 }
 
 /* Two joined groups of one row sit 6 px apart, as the mockup lays the
-   number formats beside the decimals. */
+   number formats beside the decimals. A narrow panel puts the second under the
+   first, and the buttons of a group give their room (`CHROME-720`). */
 .ambre-joined-row {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
+    min-width: 0;
     gap: var(--space-3);
 }
 
@@ -13044,15 +13276,13 @@ body.ambre-show-laser canvas {
     cursor: pointer;
 }
 
-/* Present in the header of a board, a split button: the face starts the
-   show, the arrow opens its menu (`TOILE-UI-493`). Outlined, so Share stays
-   the one primary button of the header. */
+/* Present in the header of a board: the face starts the show
+   (`TOILE-UI-493`). The narrow layout is the base, and a phone shows the
+   glyph alone, as the mockup draws it (`TOILE-UI-582`). */
 .ambre-present-split {
     display: inline-flex;
     align-items: stretch;
-    height: var(--control-lg);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-md);
+    height: var(--control);
 }
 .ambre-present-go,
 .ambre-present-menu .ambre-header-menu-button {
@@ -13068,16 +13298,18 @@ body.ambre-show-laser canvas {
     cursor: pointer;
 }
 .ambre-present-go {
-    padding: 0 var(--space-5);
-    border-radius: var(--radius-md) 0 0 var(--radius-md);
+    justify-content: center;
+    width: var(--control);
+    padding: 0;
+    border-radius: var(--radius-md);
 }
 .ambre-present-play {
     color: var(--accent);
     font-size: var(--font-xs);
 }
+.ambre-present-go > span:last-child,
 .ambre-present-menu {
-    position: relative;
-    display: inline-flex;
+    display: none;
 }
 .ambre-present-menu .ambre-header-menu-button {
     height: 100%;
@@ -13092,6 +13324,31 @@ body.ambre-show-laser canvas {
 .ambre-present-menu .ambre-header-menu-list {
     left: auto;
     right: 0;
+}
+
+/* A wider window adds the word, and the arrow that opens the menu. The split
+   button is outlined, so Share stays the one primary button of the header. */
+@media (min-width: 600px) {
+    .ambre-present-split {
+        height: var(--control-lg);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-md);
+    }
+
+    .ambre-present-go {
+        width: auto;
+        padding: 0 var(--space-5);
+        border-radius: var(--radius-md) 0 0 var(--radius-md);
+    }
+
+    .ambre-present-go > span:last-child {
+        display: inline;
+    }
+
+    .ambre-present-menu {
+        position: relative;
+        display: inline-flex;
+    }
 }
 
 /* The offer to follow again floats over the show, at the top, on the dark

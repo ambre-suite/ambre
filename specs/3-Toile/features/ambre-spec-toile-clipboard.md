@@ -226,9 +226,9 @@ nothing in a text field. The copy event carries three halves at once (`TOILE-UI-
 
 | Half | Read by | Keeps | Loses |
 |---|---|---|---|
-| the plain text | any program | the letters | every look |
-| the HTML | Prose, a word processor, a mail | the runs, the markers | the level and the alignment, in Prose |
-| the own bytes | a text of a board | everything | nothing |
+| the plain text (`TOILE-UI-509`) | any program | the letters | every look |
+| the HTML (`TOILE-UI-509`) | Prose, a word processor, a mail | the runs, the markers | the level and the alignment, in Prose |
+| the own bytes (`TOILE-UI-509`) | a text of a board | everything | nothing |
 
 HTML from another program goes through the markup module, which a paste into Prose uses too (`TOILE-
 UI-510`). A link, a highlight, a raised letter, an alignment and a table land as their text. A row

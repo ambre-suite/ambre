@@ -22,10 +22,11 @@ use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::Closure;
 
 use super::find::BoardFind;
+use crate::message::Broadcast;
 use crate::ui::Tool;
 use crate::ui::interop::{DroppedFile, IMPORT_ACCEPT, accepts, media_type};
 use crate::ui::menu;
-use crate::ui::menu_bar::{NEW_SLIDE, PRESENT, PRESENT_FROM, PRESENT_VIEW};
+use crate::ui::menu_bar::{NEW_SLIDE, PRESENT, PRESENT_FROM, PRESENT_LIVE, PRESENT_VIEW};
 use crate::ui::palette::tool_for_command;
 
 use super::{
@@ -93,6 +94,8 @@ pub struct ToileHandler {
     /// The scope of the selection the view publishes. The PNG export reads
     /// whether it is one lone frame (`TOILE-IO-201`).
     pub scope: RwSignal<crate::ui::menu::CtxScope>,
+    /// Whether the next show starts live (`TOILE-UI-494`).
+    pub live_start: RwSignal<Broadcast>,
 }
 
 impl CommandHandler for ToileHandler {
@@ -114,6 +117,10 @@ impl CommandHandler for ToileHandler {
             menu::PASTE => return vec![ShellAction::Paste(PasteForm::Rich)],
             PALETTE => return vec![ShellAction::OpenPalette],
             SAVE_SEALED_FILE => return vec![ShellAction::OpenSealedSave],
+            PRESENT_LIVE => {
+                let next = super::presenter::other(self.live_start.get_untracked());
+                return vec![ShellAction::Send(ToileCommand::SetLiveStart(next))];
+            }
             FIND => self.find.port.open(ambre_chrome::FindMode::Find, None),
             // The file dialog is the board's (`TOILE-IO-020`): the board learns
             // of the file only once its bytes are read.

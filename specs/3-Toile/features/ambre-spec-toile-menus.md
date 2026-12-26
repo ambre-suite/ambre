@@ -216,21 +216,28 @@ too (`TOILE-UI-537`). A key reaches a locked element only while it is selected: 
 its menu.
 
 **The home of each other command.** The board lays out no menu bar (`CHROME-160`). Each command the
-context menu does not carry lives in its home region (`ambre-spec-shell.md section 2`), and the
-command palette lists every one of them (`CHROME-008`).
+context menu does not carry has a home region (`ambre-spec-shell.md section 2`), and the command
+palette lists every one of them (`CHROME-008`). The owner keeps some of them out of the region their
+home names, so the palette and a chord alone reach those (`CHROME-307`, `CHROME-309`). The palette
+names no region for them (`CHROME-157`).
 
-| Command | Home region |
-|---|---|
-| undo, redo, find, the command palette, the start of the presentation | the Ambre menu (`TOILE-UI-124`, `TOILE-UI-436`) |
-| importing a file, the two saves to an `.ambre` file, the five exports | the Ambre menu, the saves before the exports (`TOILE-UI-418`, `features/ambre-spec-toile-import-export.md section 4`) |
-| the five zoom actions, the grid and the snap of this user | the status bar (`TOILE-UI-123`, `TOILE-UI-428`, `TOILE-UI-434`) |
-| the pointer mode | the avatar menu: a preference of the person, kept on the device |
-| group and ungroup, the z-order, the lock, the alignments, the distributions, the links, the comments, the deck | the context panel (`TOILE-UI-125`, `TOILE-UI-355`, `TOILE-UI-417`) |
-| a new slide, a picture, embedding a web page or a document | the creation bar, in the menu of Insert (`CHROME-390`) |
-| cut, copy and paste | the context menu (`TOILE-UI-364`) |
+| Command | Home region | What the region shows |
+|---|---|---|
+| importing a file, the five exports, the start of the presentation | the Ambre menu (`TOILE-UI-436`, `features/ambre-spec-toile-import-export.md section 4`) | each one |
+| find | the Ambre menu | its row, with its chord (`CHROME-704`) |
+| the command palette | the Ambre menu | its row on a phone alone (`CHROME-297`); the search field of the header opens it on a wider window (`CHROME-239`) |
+| the starts of the show from the selected frame and with the presenter view, and Present live | the Ambre menu | none (`CHROME-307`); the menu of Present holds them on a wide window (`TOILE-UI-494`), and the palette everywhere (`TOILE-UI-583`) |
+| undo, redo | the Ambre menu (`TOILE-UI-124`) | none (`CHROME-307`) |
+| the two saves to an `.ambre` file | the Ambre menu (`TOILE-UI-418`) | none (`CHROME-307`) |
+| the five zoom actions, the grid and the snap of this user | the status bar (`TOILE-UI-123`, `TOILE-UI-428`, `TOILE-UI-434`) | the grid, the snap and three zoom actions; zoom in and zoom out show nowhere |
+| the pointer mode | the avatar menu: a preference of the person, lost on a reload (`features/ambre-spec-toile-viewport.md`) | none (`CHROME-309`) |
+| group and ungroup, the z-order, the lock, the alignments, the distributions, the links, the comments, the deck | the context panel (`TOILE-UI-125`, `TOILE-UI-355`, `TOILE-UI-417`) | each one but the deck (`TOILE-UI-575`) |
+| a new slide, a picture, embedding a web page or a document | the creation bar, in the menu of Insert (`CHROME-390`) | each one |
+| cut, copy and paste | the context menu (`TOILE-UI-364`) | each one (`TOILE-UI-544`) |
 
-The Ambre menu disables an undo or a redo with nothing to take back, from the state the Logic thread
-reports (`UNDO-006`). Its rows never move with the selection (`TOILE-UI-050`).
+The palette offers an undo and a redo on an empty history (`ambre-spec-chrome.md section 5`), and
+the press then changes nothing (`UNDO-003`). The rows of the Ambre menu never move with the
+selection (`TOILE-UI-050`).
 
 **The zoom entries.** Zoom out, zoom in, 100 %, fit, and fit the selection sit in the palette, and
 the chords of `ambre-spec-zoom.md` reach them. The zoom chip of the status bar shows the

@@ -128,7 +128,7 @@ fn the_panel_gives_a_frame_a_rule_and_takes_it_back() {
     assert_eq!(laid.at(&first).center(), kurbo::Point::new(300.0, 150.0));
 }
 
-/// `TOILE-UI-582`: a bar shows the place a dragged card takes, and the release
+/// `TOILE-UI-586`: a bar shows the place a dragged card takes, and the release
 /// puts it there. A drag back restores the order.
 #[test]
 fn a_dragged_card_lands_where_the_bar_stood() {
@@ -146,7 +146,7 @@ fn a_dragged_card_lands_where_the_bar_stood() {
     assert_eq!(laid.lefts(), ROW);
 }
 
-/// `TOILE-UI-582`: a card dropped outside leaves the frame, and the others
+/// `TOILE-UI-586`: a card dropped outside leaves the frame, and the others
 /// close the gap. Dropped back at the end, it comes last.
 #[test]
 fn a_card_dropped_outside_leaves_the_frame() {

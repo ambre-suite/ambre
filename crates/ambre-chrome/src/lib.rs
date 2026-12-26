@@ -45,6 +45,8 @@ pub mod cover;
 mod creation;
 /// An entry of the creation bar that opens a menu of commands.
 mod creation_menu;
+/// A day as a person reads it.
+mod day;
 /// A debouncer that coalesces a burst of edits into one action.
 mod debounce;
 /// The native `<dialog>` modal, which suspends the frame loop.
@@ -132,6 +134,7 @@ pub use controls::{
 };
 pub use creation::{CreationBar, CreationSlot, creation_entries};
 pub use creation_menu::CreationMenu;
+pub use day::day_of;
 pub use debounce::{DRAG_DEBOUNCE, Debouncer};
 pub use dialog::{Dialog, Dismissal, ModalHold};
 pub use find::{
@@ -148,8 +151,8 @@ pub use format::{
 pub use gallery::Gallery;
 pub use handler::{CommandHandler, FileAccept, FilePick, KeyRoute, KeyTarget, ShellAction};
 pub use header::{
-    CommandSearch, HeaderMenu, MenuRequest, PrimaryButton, SEARCH_LABEL, Selection, show_export,
-    take_export_request,
+    CommandSearch, HeaderMenu, HistoryButtons, HistoryReach, MenuRequest, PrimaryButton,
+    SEARCH_LABEL, Selection, show_export, take_export_request,
 };
 pub use kit::{
     Choice, ColourField, ColourLayout, CommandButton, Field, FieldLength, FontField, Labelled,
