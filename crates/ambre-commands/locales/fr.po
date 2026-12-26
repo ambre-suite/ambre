@@ -1041,8 +1041,8 @@ msgid "By values"
 msgstr "Par valeurs"
 
 #: crates/ambre-app/src/home/screen.rs
-msgid "Calculate in a sheet, with formulas, filters and charts."
-msgstr "Calculer dans une feuille, avec formules, filtres et graphiques."
+msgid "Calculate in a sheet, with formulas and filters."
+msgstr "Calculer dans une feuille, avec formules et filtres."
 
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
