@@ -128,11 +128,10 @@ pub struct ToileView {
     /// Whether a pointer is down inside the editor (text selection drag).
     pub(super) edit_pointer_down: bool,
     /// Click-to-edit arming (Miro-style, `toile-text-editing`): set on a left press
-    /// that lands on an already-selected Sticky / Text element (id + press
-    /// position). A release near that position with the selection unchanged enters
-    /// edit; a drag past the slop (a move gesture) clears it. `None` when the press
-    /// did not qualify.
-    pub(super) click_edit_candidate: Option<(Id<Element>, Point)>,
+    /// that lands on an already-selected Sticky / Text element. A click with the
+    /// selection unchanged enters edit, and a drag does not (`TOILE-UI-547`).
+    /// `None` when the press did not qualify.
+    pub(super) click_edit_candidate: Option<Id<Element>>,
 
     /// Last pointer position in screen (logical) pixels -- the zoom anchor.
     pub(super) last_pointer: Point,

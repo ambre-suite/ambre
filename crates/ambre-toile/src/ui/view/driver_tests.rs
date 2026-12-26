@@ -4271,8 +4271,8 @@ struct Wired {
 }
 
 impl Wired {
-    /// A board of three rectangles, all shown, the first `selected` of them
-    /// selected, settled.
+    /// A board of three rectangles, the first `selected` of them selected,
+    /// settled. The zoom leaves the third one past the edge.
     fn selecting(selected: usize) -> Self {
         use crate::logic::{InitContent, ToileState};
         let mut state = ToileState::new();
@@ -4523,7 +4523,13 @@ fn each_command_keeps_the_rules_of_its_home() {
         let mut wired = Wired::selecting(selected);
         let before = settled(wired.state.deep_value());
         let zoom = wired.rig.view.cam.zoom;
-        wired.rig.view.apply_menu_command(command.id);
+        // The shell reads the clipboard for a paste, and hands it over.
+        if command.id == crate::ui::menu::PASTE {
+            let copied = wired.rig.view.poll_clipboard().expect("the copy");
+            wired.rig.view.paste_clipboard(copied, PasteSource::Own);
+        } else {
+            wired.rig.view.apply_menu_command(command.id);
+        }
         let wrote = wired.pump();
         if command.home == Home::StatusBar {
             assert!(
@@ -5623,6 +5629,14 @@ mod opposites;
 #[path = "driver_paste_tests.rs"]
 mod paste;
 
+/// What the board shows after each key.
+#[path = "driver_keys_tests.rs"]
+mod keys;
+
 /// A locked element under the pointer.
 #[path = "driver_locked_tests.rs"]
 mod locked;
+
+/// A press that trembles.
+#[path = "driver_tremble_tests.rs"]
+mod tremble;

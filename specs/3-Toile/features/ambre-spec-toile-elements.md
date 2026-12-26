@@ -99,6 +99,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-278` | `POST` | An alignment run a second time MUST leave every box where the first run put it. | this spec section 4 | `ambre_toile::logic::align::tests::aligning_is_idempotent` -- for each of the six alignments, the boxes after two runs equal the boxes after one, and the second run answers zero translations | none | verified |
 | `TOILE-279` | `POST` | A horizontal distribution MUST equalize the gaps between neighbouring boxes while the two extreme boxes keep their place. | this spec section 4 | `ambre_toile::logic::align::tests::distributing_equalizes_the_gaps_and_pins_the_extremes` -- equal gaps, and the outer edges of the extremes unmoved; `ambre_toile::logic::align::tests::overlapping_boxes_get_an_even_overlap_rather_than_a_pushed_extreme` -- the same with a negative gap | none | verified |
 | `TOILE-280` | `POST` | A horizontal distribution MUST order the boxes by their place on the axis, never by selection order. | this spec section 4 | `ambre_toile::logic::align::tests::distributing_reads_screen_order_not_selection_order` -- a selection fed right to left pins the leftmost and the rightmost box | none | verified |
+| `TOILE-UI-545` | `POST` | The keys of undo, redo, duplicate, group, ungroup, delete, lock and the four moves in the paint order MUST each change the board they are pressed over. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::keys::each_key_of_the_board_changes_what_it_shows` -- sixteen strokes over a real Logic state, the elements the board shows read back after each; `ambre_toile::ui::view::driver::view_tests::keys::keys_typed_faster_than_the_board_answers_all_act` -- five pairs of strokes in one frame | none | verified |
 
 * **Budget.** a command that writes one register and re-derives the visible set under 1 ms, the
   transform-command row of `ambre-spec-budgets.md section 1`. No bench measures it. A move
@@ -106,7 +107,7 @@ status values are normative in `ambre-spec-template.md`.
   multiplier (`features/ambre-spec-toile-tools.md`).
 * **Boundary.** none of its own: an element lives in the Logic thread's document and leaves as bytes
   the Sync worker seals (`ZK-001`). No lifecycle command opens a socket or holds a key.
-* **Verification.** 49 `verified`. Align and distribute holds through nine tests over the pure
+* **Verification.** 50 `verified`. Align and distribute holds through nine tests over the pure
   geometry and five over the handler. A place in the 2-peer property strategy lets `TOILE-037` claim
   convergence rather than assert it. The lock is driven through every command it binds. A birth is
   held on its box, its seed and its style.
@@ -241,7 +242,7 @@ bound holds each field on its own, so the far edge of a box can reach twice the 
 | a drag on a selection | `MoveElements` once, on release |
 | a drag on a corner or an edge handle | `ResizeElement` once, on release |
 | a drag on the rotate handle of a group, or the angle field of the context panel | `RotateElement` once, on release or on commit |
-| `Delete` or `Backspace` | `DeleteElements` over the selection |
+| `Delete` or `Backspace` | `DeleteElements` over the selection (`TOILE-UI-545`) |
 | an arrow key, alone or with `Shift` or `Ctrl` | `MoveElements` by one world unit, or ten, or along the grid while the user keeps the snap on (`TOILE-UI-426`) |
 | the style controls | `RestyleElements` (`features/ambre-spec-toile-styles.md`) |
 | Lock and Unlock, in the object menu or the context menu | `LockElements` (`features/ambre-spec-toile-menus.md`) |

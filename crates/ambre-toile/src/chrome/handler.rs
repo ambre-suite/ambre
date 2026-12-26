@@ -14,7 +14,8 @@
 
 use crate::message::ToileCommand;
 use ambre_chrome::{CommandHandler, FileAccept, KeyRoute, Openness, ShellAction, Toasts};
-use ambre_core::{Commands, StaticKey};
+use ambre_commands::ClipboardWrite;
+use ambre_core::{Commands, PasteForm, StaticKey};
 use ambre_draw::Point;
 use leptos::prelude::*;
 use wasm_bindgen::JsCast;
@@ -23,6 +24,7 @@ use wasm_bindgen::prelude::Closure;
 use super::find::FindPanelState;
 use crate::ui::Tool;
 use crate::ui::interop::{DroppedFile, IMPORT_ACCEPT, accepts};
+use crate::ui::menu;
 use crate::ui::menu_bar::{PRESENT, PRESENT_FROM, PRESENT_VIEW};
 use crate::ui::palette::tool_for_command;
 
@@ -98,7 +100,18 @@ impl CommandHandler for ToileHandler {
 
     fn on_command(&self, id: StaticKey<Commands>) -> Vec<ShellAction<ToileCommand>> {
         let dialogs = self.dialogs;
+        // The view runs no tool: it reads the one the bar, a key and a row of
+        // the palette arm alike (`TOILE-UI-543`).
+        if let Some(tool) = tool_for_command(id) {
+            self.tool.set(tool);
+            return Vec::new();
+        }
         match id {
+            // The browser holds the clipboard, so an entry takes the path of
+            // its key (`TOILE-UI-544`).
+            menu::COPY => return vec![ShellAction::Copy(ClipboardWrite::Copy)],
+            menu::CUT => return vec![ShellAction::Copy(ClipboardWrite::Cut)],
+            menu::PASTE => return vec![ShellAction::Paste(PasteForm::Rich)],
             PALETTE => return vec![ShellAction::OpenPalette],
             SAVE_SEALED_FILE => return vec![ShellAction::OpenSealedSave],
             FIND => self.find.set(FindPanelState::Open),
