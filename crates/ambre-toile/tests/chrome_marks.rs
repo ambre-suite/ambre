@@ -276,6 +276,7 @@ async fn the_quick_sheet_shows_the_emoji_above_its_entries() {
                     title: Signal::stored(String::new()),
                     subtitle: Signal::stored(String::new()),
                     sections: Signal::stored(Vec::new()),
+                    aside: None,
                 }
                 entries=quick_entries(bar(LockMix::Unlocked), model)
                 on_command=on_command
@@ -455,6 +456,7 @@ fn the_link_dialog_opens_on_the_address_of_the_element() {
         toasts: ambre_chrome::Toasts::new(),
         dialogs,
         scope,
+        live_start: RwSignal::new(ambre_toile::message::Broadcast::Broadcasting),
     };
     let _ = handler.on_command(LINK_SET);
     assert_eq!(

@@ -3717,11 +3717,11 @@ async fn departures(
     member: Id<User>,
     space: Id<Space>,
 ) -> Vec<Id<Meta>> {
-    let answer = crate::routes::documents::list_document_members(
+    let answer = crate::routes::document_members::list_document_members(
         State(state.clone()),
         session(who),
         PathId::new(space.document_id()),
-        axum::extract::Query(crate::routes::documents::MembersQuery {
+        axum::extract::Query(crate::routes::document_members::MembersQuery {
             standing: Some(member),
         }),
     )
@@ -4063,7 +4063,7 @@ async fn read_access(
         State(state.clone()),
         session(who),
         PathId::new(meta),
-        axum::extract::Query(crate::routes::documents::MembersQuery { standing: None }),
+        axum::extract::Query(crate::routes::document_members::MembersQuery { standing: None }),
     )
     .await;
     let links =
@@ -5898,11 +5898,11 @@ async fn a_member_route_on_a_channel_document_other_than_meta_is_refused(pool: s
     );
     assert_eq!(
         status(
-            crate::routes::documents::update_document_member_role(
+            crate::routes::document_members::update_document_member_role(
                 State(state.clone()),
                 session(alice),
                 PathId::new((segment, carol)),
-                Json::new(crate::routes::documents::UpdateMemberRoleRequest {
+                Json::new(crate::routes::document_members::UpdateMemberRoleRequest {
                     role: Role::Viewer,
                     entry: None,
                 }),
