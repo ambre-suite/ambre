@@ -33,6 +33,8 @@ pub enum TrameIntent {
     Link(Option<ambre_core::LinkUrl>),
     /// Filter the active column from the popover (`trame-shared-filter`).
     Filter(FilterKind),
+    /// Filter this sheet for this user alone (`TRAME-UI-320`).
+    FilterOwn(Id<Sheet>, crate::message::ViewCriterion),
     /// Sort the selection on the dialog's levels (`trame-sort`).
     Sort(SortApply),
     /// Show this sheet (`trame-sheets`).
@@ -89,6 +91,10 @@ impl TrameRelay {
             TrameIntent::Style(patch) => TrameCommand::SetCellStyle { patch },
             TrameIntent::Link(link) => TrameCommand::SetCellLink { link },
             TrameIntent::Filter(kind) => TrameCommand::ApplyFilterToActiveColumn { kind },
+            TrameIntent::FilterOwn(sheet_id, criterion) => TrameCommand::OpenTemporaryView {
+                sheet_id,
+                criterion,
+            },
             // The dialog's snapshotted bounds only label its column picker, so
             // the keys are range-relative, as the Logic thread reads them.
             TrameIntent::Sort(req) => TrameCommand::SortSelectionMulti {

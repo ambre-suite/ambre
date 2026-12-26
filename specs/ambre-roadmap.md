@@ -146,7 +146,6 @@ The other stories of this area have shipped; `ambre-roadmap-journal.md` holds th
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` A reader filters for their eyes alone | MVP | the engine holds temporary filter views, and no surface opens one, so a reader without write access filters nothing. A user opens a temporary view, and renames a saved one. Done when a row binding each reads `verified` |
 | `[ ]` Charts in a sheet | MVP | the sheet holds no chart. A user charts a range as columns, bars, lines, an area, a pie, a doughnut or a scatter, stacked or combined with a second axis. The title, axes, legend, labels and series are set in the panel. The chart follows its cells, stands in the PDF, copies as a picture, and goes through Excel and OpenDocument. An imported 3D chart is drawn flat and reported, and leaves as the 3D chart it was. The home then names charts again. Done when `TRAME-UI-021`, `TRAME-UI-140` and a row binding each read `verified` |
 | `[ ]` Grid surface | MVP | function autocompletion, live peer cursors, and a mark on every row and column header the selection spans. Done when `TRAME-UI-019`, `TRAME-UI-057`, `TRAME-UI-170`, `TRAME-UI-187` and `PRESENCE-016` read `verified` |
 | `[ ]` Media in a sheet | MVP | Trame declares images and resolves none. Wire it to the shared media flow |

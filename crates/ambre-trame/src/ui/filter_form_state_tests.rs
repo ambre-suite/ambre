@@ -19,9 +19,11 @@ fn open() -> State {
 }
 
 fn applied(state: &mut State) -> FilterKind {
-    let mut asks = state.update(Msg::ApplyPressed).into_iter();
+    let mut asks = state
+        .update(Msg::ApplyPressed(Audience::Everyone))
+        .into_iter();
     match (asks.next(), asks.next(), asks.next()) {
-        (Some(Ask::Apply(kind)), Some(Ask::Close), None) => kind,
+        (Some(Ask::Apply(Audience::Everyone, kind)), Some(Ask::Close), None) => kind,
         _ => panic!("Apply asks one filter, then the close"),
     }
 }
@@ -105,6 +107,18 @@ fn a_popover_opened_again_starts_from_no_condition() {
     }
 }
 
+/// `TRAME-UI-320`: the same filter goes to everyone, or to this user alone.
+#[test]
+fn a_filter_goes_to_everyone_or_to_this_user() {
+    let mut state = open();
+    state.update(Msg::ValueToggled("b".into()));
+    assert!(
+        state.update(Msg::ApplyPressed(Audience::Me))
+            == [Ask::Apply(Audience::Me, values(&["a", "c"])), Ask::Close]
+    );
+    assert!(applied(&mut state) == values(&["a", "c"]));
+}
+
 #[test]
 fn clear_and_cancel_ask_no_filter() {
     assert!(open().update(Msg::ClearPressed) == [Ask::Clear, Ask::Close]);
@@ -140,7 +154,8 @@ mod properties {
             "[a-g]".prop_map(Msg::ValueToggled),
             any_op().prop_map(Msg::OperatorPicked),
             "[a-z]{0,3}".prop_map(Msg::OperandTyped),
-            Just(Msg::ApplyPressed),
+            Just(Msg::ApplyPressed(Audience::Everyone)),
+            Just(Msg::ApplyPressed(Audience::Me)),
             Just(Msg::ClearPressed),
             Just(Msg::CancelPressed),
         ]
@@ -153,7 +168,7 @@ mod properties {
         fn apply_sends_what_the_popover_shows(msgs in proptest::collection::vec(any_msg(), 0..40)) {
             let mut state = State::default();
             for msg in msgs {
-                let pressed = matches!(msg, Msg::ApplyPressed | Msg::ClearPressed | Msg::CancelPressed);
+                let pressed = matches!(msg, Msg::ApplyPressed(_) | Msg::ClearPressed | Msg::CancelPressed);
                 let asks = state.update(msg);
                 prop_assert_eq!(!asks.is_empty(), pressed);
             }

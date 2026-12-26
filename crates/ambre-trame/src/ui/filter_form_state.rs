@@ -38,6 +38,15 @@ pub enum FilterMode {
     Condition,
 }
 
+/// Whose rows the filter hides (`TRAME-UI-320`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Audience {
+    /// Every member sees the filter: it is a write of the workbook.
+    Everyone,
+    /// A temporary view, seen by this user alone (`TRAME-FEAT-098`).
+    Me,
+}
+
 /// What the popover decides from.
 ///
 /// It holds cell text, so it derives no `Debug` outside the tests, and no log
@@ -70,7 +79,7 @@ pub enum Msg {
     ValueToggled(String),
     OperatorPicked(FilterOp),
     OperandTyped(String),
-    ApplyPressed,
+    ApplyPressed(Audience),
     ClearPressed,
     CancelPressed,
 }
@@ -79,8 +88,8 @@ pub enum Msg {
 #[derive(Clone, PartialEq)]
 #[cfg_attr(test, derive(Debug))]
 pub enum Ask {
-    /// Filter the column by this.
-    Apply(FilterKind),
+    /// Filter the column by this, for them.
+    Apply(Audience, FilterKind),
     /// Remove the filter of the column.
     Clear,
     /// Close the popover.
@@ -135,7 +144,9 @@ impl State {
             }
             Msg::OperatorPicked(op) => self.op = op,
             Msg::OperandTyped(text) => self.operand = text,
-            Msg::ApplyPressed => return vec![Ask::Apply(self.kind()), Ask::Close],
+            Msg::ApplyPressed(audience) => {
+                return vec![Ask::Apply(audience, self.kind()), Ask::Close];
+            }
             Msg::ClearPressed => return vec![Ask::Clear, Ask::Close],
             Msg::CancelPressed => return vec![Ask::Close],
         }
