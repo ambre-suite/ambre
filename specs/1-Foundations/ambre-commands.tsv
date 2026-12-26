@@ -47,7 +47,7 @@ prose MarkdownFlavor::CommonMark	story	Every choice of a command has a control
 prose ParagraphField::KeepTogether	story	Every choice of a command has a control
 prose ParagraphField::KeepWithNext	story	Every choice of a command has a control
 prose ParagraphField::LoneLines	story	Every choice of a command has a control
-prose PatternKind::Regex	story	Every choice of a command has a control
+prose PatternKind::Regex	story	The later writing set
 prose StyleEdit::ResetParagraph	story	Every choice of a command has a control
 prose TabLeader::Dashed	story	Every choice of a command has a control
 prose TabLeader::Dotted	story	Every choice of a command has a control

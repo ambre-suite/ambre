@@ -19,6 +19,7 @@ use crate::logic::layout::run::TableShape;
 use crate::logic::outcome::{block_id, tree_id};
 use crate::message::{BlockId, ProseCommand, TablePlace};
 use crate::ui::band::ReadsOnly;
+use crate::ui::picture_handles::PictureResize;
 use crate::ui::state::{ProseUiState, SendResult};
 use crate::ui::walk::PagePalette;
 
@@ -84,6 +85,15 @@ impl ColumnDrag {
     fn x(&self) -> Px<Doc> {
         self.edge.x + (self.width() - self.edge.bounds.width) * self.edge.bounds.shown
     }
+}
+
+/// What a drag pulls. One pointer drags one thing at a time.
+#[derive(Clone, Default)]
+pub(crate) struct Pulled {
+    /// The side or the corner of a picture.
+    pub(crate) picture: Option<PictureResize>,
+    /// The edge of a column.
+    pub(crate) column: Option<ColumnDrag>,
 }
 
 /// The width of the column a drag moves, over its edge (`PROSE-UI-670`).
@@ -174,24 +184,25 @@ impl ProseUiState {
     /// Whether the pointer drags the edge of a column, or stands where a press
     /// takes one (`PROSE-UI-675`). A drag of a selection crosses the edges.
     pub(crate) fn on_column_edge(&self, at: Point<Px<View>>) -> bool {
-        self.column_drag.is_some() || (self.dragging.is_none() && self.column_edge_at(at).is_some())
+        self.pulled.column.is_some()
+            || (self.dragging.is_none() && self.column_edge_at(at).is_some())
     }
 
     /// A press on the edge of a column takes it, and moves no caret.
     pub(crate) fn press_column_edge(&mut self, at: Point<Px<View>>) -> Consumed {
         let grab = self.column_point(at).x;
-        self.column_drag = self.column_edge_at(at).map(|edge| ColumnDrag {
+        self.pulled.column = self.column_edge_at(at).map(|edge| ColumnDrag {
             edge,
             grab,
             to: grab,
         });
-        Consumed::yes_if(self.column_drag.is_some())
+        Consumed::yes_if(self.pulled.column.is_some())
     }
 
     /// The pointer of a drag moved: the edge follows, and nothing is sent.
     pub(crate) fn drag_column_edge(&mut self, at: Point<Px<View>>) -> Consumed {
         let to = self.column_point(at).x;
-        let Some(drag) = self.column_drag.as_mut() else {
+        let Some(drag) = self.pulled.column.as_mut() else {
             return Consumed::No;
         };
         drag.to = to;
@@ -204,7 +215,7 @@ impl ProseUiState {
         &mut self,
         send: &mut dyn FnMut(ProseCommand) -> SendResult,
     ) -> Consumed {
-        let Some(drag) = self.column_drag.take() else {
+        let Some(drag) = self.pulled.column.take() else {
             return Consumed::No;
         };
         if drag.width() != drag.edge.bounds.width {
@@ -220,7 +231,7 @@ impl ProseUiState {
     /// Escape ends the drag, and the column keeps its width
     /// (`PROSE-UI-673`).
     pub(crate) fn leave_column_edge(&mut self) -> Consumed {
-        Consumed::yes_if(self.column_drag.take().is_some())
+        Consumed::yes_if(self.pulled.column.take().is_some())
     }
 
     /// A layout was taken. A drag ends when its column is gone, or when a
@@ -228,7 +239,7 @@ impl ProseUiState {
     pub(crate) fn settle_column_edge(&mut self) {
         let text = self.shaped.layout.content_width;
         let tables = &self.shaped.tables;
-        self.column_drag = self.column_drag.filter(|ColumnDrag { edge, .. }| {
+        self.pulled.column = self.pulled.column.filter(|ColumnDrag { edge, .. }| {
             let shape = tables.get(&tree_id(edge.table));
             shape.and_then(|shape| bounds(shape, edge.col, text)) == Some(edge.bounds)
         });
@@ -237,7 +248,7 @@ impl ProseUiState {
     /// The width a drag shows (`PROSE-UI-670`).
     #[must_use]
     pub fn column_tip(&self) -> Option<ColumnTip> {
-        let drag = self.column_drag?;
+        let drag = self.pulled.column?;
         let scale = self.viewport.scale();
         let top = Px::<View>::new((drag.edge.top - self.viewport.scroll_y).get() * scale);
         Some(ColumnTip {
@@ -251,7 +262,7 @@ impl ProseUiState {
 
     /// Draw the edge a drag moves, over the pages, in the column's space.
     pub(crate) fn paint_column_edge<S: DrawSurface>(&self, surface: &mut S, palette: &PagePalette) {
-        let Some(drag) = self.column_drag else {
+        let Some(drag) = self.pulled.column else {
             return;
         };
         let half = f64::from(EDGE_LINE.get()) / f64::from(self.viewport.scale()) / 2.0;

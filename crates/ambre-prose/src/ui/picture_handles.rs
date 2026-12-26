@@ -372,7 +372,7 @@ impl ProseUiState {
         let Some(handle) = handle_at(from, grab, reach) else {
             return Consumed::No;
         };
-        self.picture_resize = Some(PictureResize {
+        self.pulled.picture = Some(PictureResize {
             block,
             handle,
             from,
@@ -387,7 +387,7 @@ impl ProseUiState {
     /// is sent.
     pub(crate) fn drag_handle(&mut self, at: Point<Px<View>>) -> Consumed {
         let to = self.column_point(at);
-        match self.picture_resize.as_mut() {
+        match self.pulled.picture.as_mut() {
             Some(resize) => {
                 resize.to = to;
                 Consumed::Yes
@@ -402,7 +402,7 @@ impl ProseUiState {
         &mut self,
         send: &mut dyn FnMut(ProseCommand) -> SendResult,
     ) -> Consumed {
-        let Some(resize) = self.picture_resize.take() else {
+        let Some(resize) = self.pulled.picture.take() else {
             return Consumed::No;
         };
         let size = resize.preview().size;
@@ -427,7 +427,7 @@ impl ProseUiState {
         send: &mut dyn FnMut(ProseCommand) -> SendResult,
     ) -> Consumed {
         match key {
-            ProseKey::Escape => Consumed::yes_if(self.picture_resize.take().is_some()),
+            ProseKey::Escape => Consumed::yes_if(self.pulled.picture.take().is_some()),
             ProseKey::Delete | ProseKey::Backspace => {
                 let Some(picture) = self.selected_picture() else {
                     return Consumed::No;
@@ -446,7 +446,7 @@ impl ProseUiState {
         picture: SelectedPicture,
         send: &mut dyn FnMut(ProseCommand) -> SendResult,
     ) {
-        self.picture_resize = None;
+        self.pulled.picture = None;
         let sent = send(ProseCommand::DeleteBlock {
             block_id: picture.block,
         });
@@ -494,7 +494,7 @@ impl ProseUiState {
         let shaped = &self.shaped;
         let held = |block: BlockId| shaped.index_of(&tree_id(block)).is_some();
         self.picture_selected = self.picture_selected.filter(|block| held(*block));
-        self.picture_resize = self.picture_resize.filter(|resize| held(resize.block));
+        self.pulled.picture = self.pulled.picture.filter(|resize| held(resize.block));
     }
 
     /// Draw the outline and the handles of the selected picture, over the
@@ -505,7 +505,7 @@ impl ProseUiState {
         surface: &mut S,
         palette: &PagePalette,
     ) {
-        let frame = match self.picture_resize {
+        let frame = match self.pulled.picture {
             Some(resize) => Some(resize.preview()),
             None => self
                 .picture_selected

@@ -24,6 +24,10 @@
     reason = "a test asserts by panicking (ARCH-028 holds outside the tests)"
 )]
 
+/// The controls that leave the context panel, for the three applications.
+#[path = "../../ambre-chrome/tests/support/panel_edge.rs"]
+mod panel_edge;
+
 use ambre_bus::UiEvent;
 use ambre_bus::interop::{
     Direction, ExportedFile, FileFormat, InteropAnswer, InteropError, Occurrences, Outcome,
@@ -3060,6 +3064,32 @@ fn mount_toile_panel_with(
     )
 }
 
+/// The sections of the panel of a board, over every signal it reads and
+/// writes.
+fn toile_panel(
+    model: RwSignal<Option<StyleModel>>,
+    scope: RwSignal<CtxScope>,
+    deck: ambre_toile::chrome::DeckSignals,
+    place: RwSignal<Option<ambre_toile::ui::panel::PlaceEdit>>,
+    board: RwSignal<ambre_toile::ui::grid::BoardLook>,
+    on_command: Callback<StaticKey<Commands>>,
+) -> ambre_chrome::PanelContent {
+    ambre_toile::chrome::toile_panel(ambre_toile::chrome::ToilePanelSignals {
+        model,
+        scope,
+        on_command,
+        restyle: RwSignal::new(None),
+        on_text: Callback::new(|_| {}),
+        place,
+        board,
+        deck,
+        stats: RwSignal::new(Some(ambre_toile::ui::status::SelStats::from_reply(
+            ambre_core::Count::new(3),
+            None,
+        ))),
+    })
+}
+
 /// Mount the board's context panel over every signal it reads and writes.
 fn mount_toile_panel_full(
     model: Option<StyleModel>,
@@ -3076,20 +3106,7 @@ fn mount_toile_panel_full(
     // The panel is built inside the mount, where leptos has started the
     // executor its effects spawn on, so the test runs alone as well.
     mount_in_container(move || {
-        let content = ambre_toile::chrome::toile_panel(ambre_toile::chrome::ToilePanelSignals {
-            model,
-            scope,
-            on_command,
-            restyle: RwSignal::new(None),
-            on_text: Callback::new(|_| {}),
-            place,
-            board,
-            deck,
-            stats: RwSignal::new(Some(ambre_toile::ui::status::SelStats::from_reply(
-                ambre_core::Count::new(3),
-                None,
-            ))),
-        });
+        let content = toile_panel(model, scope, deck, place, board, on_command);
         view! {
             <ContextPanel
                 prefs=prefs
@@ -4434,4 +4451,44 @@ async fn the_notes_of_a_selected_frame_show_and_splice() {
         })
     );
     root.remove();
+}
+
+/// `CHROME-720`: no control of the panel leaves it sideways, over the empty
+/// selection and over each kind of selection.
+#[wasm_bindgen_test]
+async fn no_row_of_the_panel_leaves_it_sideways() {
+    use ambre_toile::ui::style::Styled;
+    let mut past = Vec::new();
+    for (case, model, count) in [
+        ("nothing", None, 0),
+        ("a shape", Some(styled_lone()), 1),
+        ("shapes", Some(styled(Styled::Elements)), 2),
+        ("a connector", Some(styled(Styled::Arrow)), 1),
+    ] {
+        let found = panel_edge::past_the_edge(case, move || {
+            let deck = panel_deck();
+            deck.view.set(DeckView {
+                slides: vec![deck_frame("f1", "Intro")],
+                off_deck: vec![deck_frame("f2", "")],
+                ..Default::default()
+            });
+            let scope = CtxScope {
+                site: ClickSite::Selection,
+                count: Count::<Elements>::new(count),
+                groups: GroupHeld::Group,
+                locks: LockMix::Both,
+                ..Default::default()
+            };
+            toile_panel(
+                RwSignal::new(model.clone()),
+                RwSignal::new(scope),
+                deck,
+                RwSignal::new(None),
+                RwSignal::new(Default::default()),
+                Callback::new(|_| {}),
+            )
+        });
+        past.extend(found.await);
+    }
+    assert!(past.is_empty(), "{}", past.join("\n"));
 }

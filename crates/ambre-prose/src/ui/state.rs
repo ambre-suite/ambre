@@ -249,11 +249,9 @@ pub struct ProseUiState {
     /// What the next Tab does: edit the page, or leave it after an Escape
     /// (`PROSE-UI-370`).
     pub(crate) tab_key: crate::ui::input::TabKey,
-    /// A drag of a picture handle in flight. It writes nothing until the
-    /// release (`PROSE-UI-244`).
-    pub(crate) picture_resize: Option<crate::ui::picture_handles::PictureResize>,
-    /// A drag of a column edge in flight (`PROSE-UI-580`).
-    pub(crate) column_drag: Option<crate::ui::column_edge::ColumnDrag>,
+    /// The picture side or the column edge a drag pulls. It writes nothing
+    /// until the release (`PROSE-UI-244`, `PROSE-UI-669`).
+    pub(crate) pulled: crate::ui::column_edge::Pulled,
     /// A drag in flight: its anchor is frozen while it lasts (`PROSE-UI-152`).
     pub(crate) dragging: Option<(BlockId, Pos<DocChar>)>,
     /// The selection an Escape dismissed the format bar over. The bar stays

@@ -5850,6 +5850,8 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     box-sizing: border-box;
     display: inline-flex;
     align-items: center;
+    /* In a narrow panel the number gives the room (`CHROME-720`). */
+    max-width: 100%;
     height: var(--control);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
