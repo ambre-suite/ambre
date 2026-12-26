@@ -103,6 +103,10 @@ class Ceiling:
 # `testing` feature, which a workspace build turns on and this build does not.
 TRAME_GESTURES = ("ambre-trame/testing",)
 
+# Prose too: its benches place a picture through a helper of the `testing`
+# feature.
+PROSE_GESTURES = ("ambre-prose/testing",)
+
 CEILINGS = [
     Ceiling(
         crate="ambre-toile",
@@ -358,6 +362,7 @@ CEILINGS = [
         symbol="ambre_budget_prose_key_undo",
         row="Prose local text insert, the whole undo of a key on 100 pages (< 2 ms)",
         ceiling=2 * PER_MS,
+        features=PROSE_GESTURES,
     ),
     Ceiling(
         crate="ambre-prose",
@@ -366,6 +371,7 @@ CEILINGS = [
         symbol="ambre_budget_prose_key_redo",
         row="Prose local text insert, the whole redo of a key on 100 pages (< 2 ms)",
         ceiling=2 * PER_MS,
+        features=PROSE_GESTURES,
     ),
     # The pick of a stored paragraph style on one paragraph of about a
     # hundred pages, from its command to the layout after it (`PROSE-FEAT-367`).
@@ -376,6 +382,7 @@ CEILINGS = [
         symbol="ambre_budget_prose_style_pick",
         row="Prose paragraph style picked, the layout after one pick on 100 pages (< 5 ms)",
         ceiling=5 * PER_MS,
+        features=PROSE_GESTURES,
     ),
     Ceiling(
         crate="ambre-prose",
@@ -384,6 +391,7 @@ CEILINGS = [
         symbol="ambre_budget_prose_paragraph_shape",
         row="Text layout (Parley, dirty paragraph), a key moving every break of 500 characters (< 2 ms)",
         ceiling=2 * PER_MS,
+        features=PROSE_GESTURES,
     ),
     # The read of the headings of a document of 300 pages, once per pause of
     # the author, never per keystroke (`PROSE-FEAT-484`).
@@ -394,6 +402,7 @@ CEILINGS = [
         symbol="ambre_budget_prose_headings_list",
         row="Prose headings list, 300 pages (< 6 ms)",
         ceiling=6 * PER_MS,
+        features=PROSE_GESTURES,
     ),
     # One slice of a running Prose import, and one of a running export: what
     # a key typed in another document waits behind (`PROSE-IO-099`).
@@ -404,6 +413,7 @@ CEILINGS = [
         symbol="ambre_budget_prose_import_slice",
         row="Prose import or export, one slice: the write of one import slice (< 4 ms)",
         ceiling=4 * PER_MS,
+        features=PROSE_GESTURES,
     ),
     Ceiling(
         crate="ambre-prose",
@@ -412,6 +422,7 @@ CEILINGS = [
         symbol="ambre_budget_prose_export_slice",
         row="Prose import or export, one slice: the walk of one export slice (< 4 ms)",
         ceiling=4 * PER_MS,
+        features=PROSE_GESTURES,
     ),
     # Each slice of the drawing of a near page and of a far page of a Prose
     # PDF export (`PROSE-IO-103`): the slices that shape runs, and the one
@@ -424,6 +435,7 @@ CEILINGS = [
         row="Prose PDF export, one slice: the shaping of runs or the drawing of one page (< 4 ms)",
         ceiling=4 * PER_MS,
         each="ambre_pass_end_prose_print",
+        features=PROSE_GESTURES,
     ),
     # The same slices with pictures on the first pages, and over pages dense
     # with text and pictures: a style change every few words and a picture
@@ -439,6 +451,7 @@ CEILINGS = [
         row="Prose PDF export, one slice, pictures on the first pages (< 4 ms, the ceiling reached)",
         ceiling=2_390_000,
         each="ambre_pass_end_prose_picture",
+        features=PROSE_GESTURES,
     ),
     Ceiling(
         crate="ambre-prose",
@@ -448,6 +461,7 @@ CEILINGS = [
         row="Prose PDF export, one slice, a page dense with text and pictures (< 4 ms, the ceiling reached)",
         ceiling=2_850_000,
         each="ambre_pass_end_prose_dense",
+        features=PROSE_GESTURES,
     ),
     # The Logic thread's half of a JPEG picture that arrives: the header, and
     # the decode handed to the converter thread (`PROSE-FEAT-330`).
@@ -458,6 +472,7 @@ CEILINGS = [
         symbol="ambre_budget_prose_picture_arrive",
         row="Prose picture decode, one picture: the Logic thread's half of a JPEG (< 4 ms)",
         ceiling=4 * PER_MS,
+        features=PROSE_GESTURES,
     ),
     # The same half for a PNG and a GIF, whose decode leaves for the
     # converter thread too (`PROSE-FEAT-332`).
@@ -468,6 +483,7 @@ CEILINGS = [
         symbol="ambre_budget_prose_png_arrive",
         row="Prose picture decode, one picture: the Logic thread's half of a PNG (< 4 ms)",
         ceiling=4 * PER_MS,
+        features=PROSE_GESTURES,
     ),
     Ceiling(
         crate="ambre-prose",
@@ -476,6 +492,7 @@ CEILINGS = [
         symbol="ambre_budget_prose_gif_arrive",
         row="Prose picture decode, one picture: the Logic thread's half of a GIF (< 4 ms)",
         ceiling=4 * PER_MS,
+        features=PROSE_GESTURES,
     ),
     # The dearest module call of each converter family on the largest input
     # it admits, held to the answer deadline of the family divided by its
@@ -524,6 +541,7 @@ CEILINGS = [
         symbol="ambre_pdf::document::write_document",
         row="Answer deadline of the PDF family, the pictures an export admits (35 s / 3)",
         ceiling=35_000 * PER_MS // 3,
+        features=PROSE_GESTURES,
     ),
     # The first key of a query over 2 000 listed documents: the arrangement
     # and the match each kept name marks. The update of the page runs in the
