@@ -274,6 +274,7 @@ impl TrameState {
         if *sheet_id == self.active_sheet || !self.all_sheet_ids().contains(sheet_id) {
             return TrameOutcome::display_only(vec![]);
         }
+        self.leave_edit_sheet();
         self.active_sheet = sheet_id.to_owned();
         let mut display = self.reseed_active_sheet();
         display.push(TrameEvent::DataReset);

@@ -13,6 +13,7 @@ Read this section at session start. Each line points to the section below that d
 * Turn a row `failing` when a gap shows after the code shipped ([Contract rows](#contract-rows)).
 * Pick the mechanism by the shape of the code you wrote ([What you just wrote, and what proves it](#what-you-just-wrote-and-what-proves-it)).
 * Name a test after the behaviour it proves, and cite its full path ([Rules](#rules)).
+* Prove an action of a user from its real key, press or menu entry ([Rules](#rules)).
 * Freeze a bug into a named regression test, never into a property ([Rules](#rules)).
 * Fix a bug in three steps: a test that reproduces it and fails, the fix, the same test passing ([Rules](#rules)).
 * Put a test in a sibling file, as the module layout in the Core of `ai/ambre-rust-style.md` states.
@@ -54,6 +55,10 @@ normative in `specs/ambre-spec-template.md`, section 1.
 
 ## Rules
 
+* **A user action is proved from its entry.** A test that builds the command by hand proves the engine
+  alone. The row stays `unimplemented` while no key, press or menu entry sends it. Start the test
+  from the real event, on the native rig where it reaches, and in the browser where it does not. When
+  an action has an opposite, prove the way back too, once the selection is lost.
 * **Name the test after the behaviour it proves**, as the corpus does:
   `convergence_tests::locked_element_ignores_move`. The `Mechanism` cell then cites the full
   path `crate::module::test_name`, checked against the runner output, never guessed. A cell may
