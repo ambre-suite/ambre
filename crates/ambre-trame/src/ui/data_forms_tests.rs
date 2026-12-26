@@ -24,6 +24,7 @@ fn answered() -> SelectionRules {
             message: String::new(),
         }),
         cond_formats: vec![],
+        protections: Box::default(),
         list_arrow: crate::message::ListArrow::Hidden,
     }));
     rules

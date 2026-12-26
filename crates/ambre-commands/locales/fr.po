@@ -2344,9 +2344,19 @@ msgstr "Chaque membre du canal est notifié de ce message."
 msgid "Edit"
 msgstr "Modifier"
 
-#: crates/ambre-trame/src/chrome/commands.rs
-msgid "Edit blocked: {description}"
-msgstr "Modification bloquée : {description}"
+#: crates/ambre-trame/src/ui/protections.rs
+msgid "{range} is protected. Ask the owner to let you write here."
+msgstr "{range} est protégée. Demandez au propriétaire de vous laisser y écrire."
+
+#: crates/ambre-trame/src/ui/protections.rs
+msgid "{range} is protected: {reason}. Ask the owner to let you write here."
+msgstr "{range} est protégée : {reason}. Demandez au propriétaire de vous laisser y écrire."
+
+#: crates/ambre-trame/src/ui/protections.rs
+msgid "{count} protected cell kept its value."
+msgid_plural "{count} protected cells kept their value."
+msgstr[0] "{count} cellule protégée a gardé sa valeur."
+msgstr[1] "{count} cellules protégées ont gardé leur valeur."
 
 #: crates/ambre-murmure/src/ui/commands/registry.rs
 msgid "Edit message"
@@ -5507,9 +5517,13 @@ msgstr "Propriété"
 msgid "protection"
 msgstr "protection"
 
-#: crates/ambre-trame/src/chrome/commands.rs
-msgid "Protection violated by a collaborator: {description}"
-msgstr "Protection enfreinte par un collaborateur : {description}"
+#: crates/ambre-trame/src/ui/protections.rs
+msgid "A collaborator wrote in {range}, which is protected."
+msgstr "Un collaborateur a écrit dans {range}, qui est protégée."
+
+#: crates/ambre-trame/src/ui/protections.rs
+msgid "A collaborator wrote in {range}, which is protected: {reason}."
+msgstr "Un collaborateur a écrit dans {range}, qui est protégée : {reason}."
 
 #: crates/ambre-app/src/shell/settings_dialog.rs
 msgid "Punctuation typed in Prose"
@@ -9015,3 +9029,55 @@ msgstr "modifié"
 #: crates/ambre-trame/src/message/event/refusal.rs
 msgid "another range already has that name"
 msgstr "une autre plage porte déjà ce nom"
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Protect cells..."
+msgstr "Protéger des cellules..."
+
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Protected cells"
+msgstr "Cellules protégées"
+
+#: crates/ambre-trame/src/chrome/protection_panel.rs
+msgid "Protect {range}"
+msgstr "Protéger {range}"
+
+#: crates/ambre-trame/src/chrome/protection_panel.rs
+msgid "This guards against a mistake. It is no access right. To keep a person from writing, make them a reader."
+msgstr "Ceci protège d’une erreur. Ce n’est pas un droit d’accès. Pour empêcher une personne d’écrire, faites-en un lecteur."
+
+#: crates/ambre-trame/src/chrome/protection_panel.rs
+msgid "Writes: {names}"
+msgstr "Écrit : {names}"
+
+#: crates/ambre-trame/src/chrome/protection_panel.rs
+msgid "Change the protection"
+msgstr "Modifier la protection"
+
+#: crates/ambre-trame/src/chrome/protection_panel.rs
+msgid "Remove the protection"
+msgstr "Retirer la protection"
+
+#: crates/ambre-trame/src/chrome/protection_panel.rs
+msgid "These cells do not exist. Write them as C2:C8."
+msgstr "Ces cellules n’existent pas. Écrivez-les comme C2:C8."
+
+#: crates/ambre-trame/src/chrome/protection_panel.rs
+msgid "Reason"
+msgstr "Raison"
+
+#: crates/ambre-trame/src/chrome/protection_panel.rs
+msgid "Reason, shown to the others"
+msgstr "Raison, montrée aux autres"
+
+#: crates/ambre-trame/src/chrome/protection_panel.rs
+msgid "Shown to the others"
+msgstr "Montrée aux autres"
+
+#: crates/ambre-trame/src/chrome/protection_panel.rs
+msgid "{name} may write too"
+msgstr "{name} peut écrire aussi"
+
+#: crates/ambre-trame/src/chrome/protection_panel.rs
+msgid "Save the protection"
+msgstr "Enregistrer la protection"

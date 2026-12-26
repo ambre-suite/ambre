@@ -20,7 +20,7 @@ use ambre_bus::{Col, Row};
 use ambre_core::index::Len;
 use ambre_core::index::Pos;
 
-use crate::logic::document::{Element, Line, SheetIndex};
+use crate::logic::document::{Element, Line, SheetIndex, Side};
 
 use super::types::{
     Anchor, Anchors, AxisSpan, CellValue, EngineSheet, Expr, FormulaError, RangeDep,
@@ -47,7 +47,9 @@ pub enum LineEdit<L: Line> {
     /// The `n` lines from position `at` removed.
     Delete { at: Pos<L>, n: Len<L> },
     /// The lines permuted, with none added or removed: a sort or a move.
-    Reorder,
+    Sort,
+    /// One line, taken from its place and put at another.
+    Move,
 }
 
 /// A structural edit and the axis it changes.
@@ -307,6 +309,43 @@ pub fn unbind<'a>(
     })
 }
 
+/// The reference `node`, of one sheet laid out by `index`, in positions. Each
+/// corner on a deleted line takes the nearest line left inside the range.
+/// `None` when none is left, and for a node that is no range.
+pub fn unbind_shrunk(node: &Expr, index: &SheetIndex) -> Option<Expr> {
+    let (mut start, mut end) = corners(node)?;
+    if shape_of(node) == NodeShape::Single {
+        return None;
+    }
+    shrink_axis::<Row>(index, &mut start, &mut end)?;
+    shrink_axis::<Col>(index, &mut start, &mut end)?;
+    Some(stored_node(start, end, NodeShape::Range))
+}
+
+/// [`unbind_shrunk`] on one axis.
+fn shrink_axis<L: CellAxis>(
+    index: &SheetIndex,
+    start: &mut StoredCell,
+    end: &mut StoredCell,
+) -> Option<()> {
+    if L::get(start) == StoredAxis::Whole {
+        return Some(());
+    }
+    let near = |axis, side| match axis {
+        StoredAxis::Line(element) => L::nearest(index, &element, side),
+        StoredAxis::At(pos) => Some(pos),
+        StoredAxis::Whole => None,
+    };
+    let first = near(L::get(start), Side::After)?;
+    let last = near(L::get(end), Side::Before)?;
+    if first > last {
+        return None;
+    }
+    L::set(start, StoredAxis::At(first));
+    L::set(end, StoredAxis::At(last));
+    Some(())
+}
+
 /// One cell a formula names by its two lines. It holds the engine sheet the
 /// cell sits on, and the element of each line as the stored text names it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -443,7 +482,7 @@ enum Survivor {
 /// to the nearest survivor on the side `side` names.
 fn moved<L: Line>(edit: LineEdit<L>, pos: Pos<L>, side: Survivor) -> Option<Pos<L>> {
     match edit {
-        LineEdit::Reorder => Some(pos),
+        LineEdit::Sort | LineEdit::Move => Some(pos),
         LineEdit::Insert { at, n } => Some(if pos >= at { pos + n } else { pos }),
         LineEdit::Delete { at, n } if pos >= at + n => pos.checked_sub(n),
         LineEdit::Delete { at, .. } if pos >= at => match side {

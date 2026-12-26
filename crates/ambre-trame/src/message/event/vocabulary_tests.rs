@@ -116,6 +116,7 @@ fn an_authored_text_prints_its_length_alone() {
             TrameEvent::ProtectionViolationWarning {
                 row: at.0,
                 col: at.1,
+                range: CellRect::cell(ambre_bus::CellPos::ORIGIN),
                 from_user_id: Id::<User>::mint(),
                 description: secret.clone(),
             }

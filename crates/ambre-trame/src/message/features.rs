@@ -114,6 +114,7 @@ pub enum CondFormatKind {
     TopN(Count<Ranks>),
     BottomN(Count<Ranks>),
     TopNPercent(Bounded<Percent>),
+    BottomNPercent(Bounded<Percent>),
 }
 
 // An operand the author typed prints its length alone.
@@ -160,6 +161,7 @@ impl std::fmt::Debug for CondFormatKind {
             Self::TopN(count) => f.debug_tuple("TopN").field(count).finish(),
             Self::BottomN(count) => f.debug_tuple("BottomN").field(count).finish(),
             Self::TopNPercent(share) => f.debug_tuple("TopNPercent").field(share).finish(),
+            Self::BottomNPercent(share) => f.debug_tuple("BottomNPercent").field(share).finish(),
         }
     }
 }

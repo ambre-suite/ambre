@@ -647,6 +647,12 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                         icondata::LuPaintbrush,
                         move || super::data_panel::cond_formats_section(data, theme, on_data),
                     ),
+                    k if k == panel::PROTECTIONS => PanelSection::new(
+                        k,
+                        ambre_commands::tr!("Protected cells"),
+                        icondata::LuLock,
+                        move || super::protection_panel::protection_section(data, on_data),
+                    ),
                     k if k == panel::COMMENTS => PanelSection::new(
                         k,
                         ambre_commands::tr!("Comments"),

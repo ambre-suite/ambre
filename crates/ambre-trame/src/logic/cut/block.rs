@@ -145,10 +145,16 @@ impl TrameState {
             }
             // The rules of the block move with it, so none of them judges it.
             let mut gate = self.gate();
+            // The block leaves its cells and lands on others: both must be
+            // open to this user.
+            let left = self.gate_of(&placed.sheet, from_index);
+            if let Some(by) = left.closing(from).or_else(|| gate.closing(to)) {
+                return Some(self.deny_write(to.top_left, by));
+            }
             if within {
                 gate.leave_out(from);
             }
-            if gate.is_open() {
+            if !gate.has_rules() {
                 None
             } else {
                 let mut warning = None;
@@ -163,6 +169,7 @@ impl TrameState {
                     match self.judge(&gate, at, &text) {
                         Verdict::Pass => {}
                         Verdict::Reject(message) => return Some(self.refuse_write(at, message)),
+                        Verdict::Closed(by) => return Some(self.deny_write(at, &by)),
                         Verdict::Warn(notice) => hold_notice(&mut warning, at, notice),
                     }
                 }

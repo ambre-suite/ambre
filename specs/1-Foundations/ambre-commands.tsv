@@ -28,7 +28,6 @@ ToileCommand::SetDocumentLocale	engine	the Logic thread sends it when the client
 TrameCommand::DefineName	story	A user names a range
 TrameCommand::DeleteName	story	A user names a range
 TrameCommand::OpenTemporaryView	story	A reader filters for their eyes alone
-TrameCommand::Protection	story	Range protection
 TrameCommand::RenameFilterView	story	A reader filters for their eyes alone
 TrameCommand::RenameName	story	A user names a range
 TrameCommand::SetDocumentLocale	engine	the Logic thread sends it when the client creates a document, with the language of the user
@@ -78,6 +77,7 @@ toile ZTarget::Index	story	Every choice of a command has a control
 trame CellFormat::Custom	story	A user types a number format
 trame CellHAlign::Justify	apart	a cell justifies no text, and Prose alone aligns a paragraph so
 trame CondFormatKind::BottomN	story	Data tools, second pass
+trame CondFormatKind::BottomNPercent	story	Data tools, second pass
 trame CondFormatKind::ColorScale2	story	Data tools, second pass
 trame CondFormatKind::ColorScale3	story	Data tools, second pass
 trame CondFormatKind::DataBar	story	Data tools, second pass

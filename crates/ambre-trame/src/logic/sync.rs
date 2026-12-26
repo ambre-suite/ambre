@@ -357,6 +357,7 @@ impl TrameState {
         // A peer's write stays applied whatever local rule it breaks, and
         // the reader is told (`TRAME-FEAT-022`, `TRAME-FEAT-050`).
         events.extend(self.remote_validation_warning(&written));
+        events.extend(self.remote_protection_warning(&written));
         // A peer's rule change reaches the panel (`TRAME-FEAT-093`).
         if rules_moved {
             events.push(self.data_rules_event());

@@ -39,6 +39,7 @@ impl SelectionRules {
             selection,
             validation,
             cond_formats,
+            protections,
             list_arrow,
         } = event
         else {
@@ -48,6 +49,7 @@ impl SelectionRules {
         self.selection = Some(*selection);
         self.validation.clone_from(validation);
         self.cond_formats.clone_from(cond_formats);
+        self.protections.clone_from(protections.as_ref());
         self.list_arrow = *list_arrow;
         true
     }

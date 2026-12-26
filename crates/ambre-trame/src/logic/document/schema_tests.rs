@@ -1203,3 +1203,213 @@ fn a_version_16_build_refuses_a_workbook_of_anchored_formulas() {
     let mut reader = TrameState::new();
     reader.import_snapshot(&bytes).expect("version 17 reads it");
 }
+
+/// Every text of the quote prefix step goes in the order of the keys, so two
+/// peers write the same operations.
+#[test]
+fn the_quote_prefix_step_writes_in_the_order_of_the_keys() {
+    let doc = LoroDoc::new();
+    doc.set_peer_id(1).expect("a fixed peer");
+    doc.get_map(crate::logic::document::schema::Root::Sheets.as_str())
+        .insert(default_sheet().as_str(), "Sheet1")
+        .expect("a sheet");
+    let cells = doc.get_map(SheetContainer::of(SheetRoot::Cells, &default_sheet()).as_str());
+    let keys: Vec<String> = (0..40_u64)
+        .map(|n| format!("{:016x}_00000000:0", n.wrapping_mul(0x9E37_79B9_7F4A_7C15)))
+        .collect();
+    for key in &keys {
+        cells.insert(key, "'text").expect("a cell");
+    }
+    doc.commit();
+    let before = doc.oplog_vv();
+    quote_prefix_v12(&doc).expect("the step runs");
+    let written = serde_json::to_value(
+        doc.export_json_updates_without_peer_compression(&before, &doc.oplog_vv()),
+    )
+    .expect("the operations read");
+    let order: Vec<&str> = written["changes"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|change| change["ops"].as_array())
+        .flatten()
+        .filter_map(|op| op["content"]["key"].as_str())
+        .filter(|key| key.contains(':'))
+        .collect();
+    let mut sorted: Vec<&str> = keys.iter().map(String::as_str).collect();
+    sorted.sort_unstable();
+    assert_eq!(order, sorted);
+}
+
+/// `TRAME-404`: a name of version 17 reads the cells it read, and follows
+/// them from there. A text that names no cells stays as it is.
+#[test]
+fn a_version_17_name_reads_its_cells_and_follows_them() {
+    let mut old = TrameState::new();
+    for row in 0..2 {
+        old.enter_text(Pos::<Row>::new(row), Pos::<Col>::new(0), "4".to_owned());
+    }
+    old.enter_text(
+        Pos::<Row>::new(0),
+        Pos::<Col>::new(2),
+        "=SUM(TOTAL)".to_owned(),
+    );
+    let doc = LoroDoc::new();
+    doc.import(old.export_snapshot().as_bytes()).expect("reads");
+    doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+        .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 17_i64)
+        .expect("version 17");
+    let names = doc.get_map(crate::logic::document::schema::Root::NamedRanges.as_str());
+    names.insert("TOTAL", "A1:A2").expect("a name");
+    names.insert("LOST", "nothing here").expect("a name");
+    doc.commit();
+    let mut reader = TrameState::new();
+    reader
+        .import_snapshot(&ambre_core::Payload::<ambre_core::SnapshotBytes>::new(
+            doc.export(ExportMode::Snapshot).expect("a snapshot"),
+        ))
+        .expect("version 18 migrates it");
+    let total = |state: &TrameState, row| {
+        state
+            .pack_cells(crate::CellRect::cell(crate::CellPos::new(
+                Pos::new(row),
+                Pos::new(2),
+            )))
+            .remove(0)
+            .text
+    };
+    assert_eq!(total(&reader, 0), "8");
+    reader.act(crate::logic::gestures::insert(Pos::<Row>::new(0)));
+    assert_eq!(total(&reader, 1), "8");
+    let kept = reader
+        .doc
+        .get_map(crate::logic::document::schema::Root::NamedRanges.as_str())
+        .get("LOST")
+        .and_then(|v| v.into_value().ok());
+    assert_eq!(kept, Some("nothing here".into()));
+}
+
+/// `TRAME-409`: a rule of version 17 covers the cells it covered, a whole
+/// column among them, and follows them from there. The source of a list keeps
+/// its cells. A rule whose first cell went goes, and bytes no build of version
+/// 17 writes stay.
+#[test]
+fn a_version_17_rule_covers_its_cells_and_follows_them() {
+    use crate::logic::cond_formats::StoredCondRule;
+    use crate::logic::following::FollowingRange;
+    use crate::logic::validations::{StoredOnInvalid, StoredRule};
+    use ambre_core::index::Len;
+    let mut old = TrameState::new();
+    for row in 0..4 {
+        old.enter_text(Pos::<Row>::new(row), Pos::<Col>::new(0), "4".to_owned());
+        old.enter_text(Pos::<Row>::new(row), Pos::<Col>::new(1), "5".to_owned());
+    }
+    let key = |state: &TrameState, row, col| {
+        let at = crate::CellPos::new(Pos::new(row), Pos::new(col));
+        state
+            .index
+            .key_at(at)
+            .expect("a stored cell")
+            .as_str()
+            .to_owned()
+    };
+    let (first, second, gone) = (key(&old, 1, 0), key(&old, 0, 1), key(&old, 3, 0));
+    let rect = crate::logic::test_support::rect;
+    let source = FollowingRange::on(&default_sheet(), rect(0, 0, 1, 0), &old.index);
+    old.act(crate::logic::gestures::delete(Pos::<Row>::new(3)));
+    let doc = LoroDoc::new();
+    doc.import(old.export_snapshot().as_bytes()).expect("reads");
+    doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+        .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 17_i64)
+        .expect("version 17");
+    let map = |root| doc.get_map(SheetContainer::of(root, &default_sheet()).as_str());
+    let held = |rows, cols, rule| {
+        let record = (
+            Len::<Row>::new(rows),
+            Len::<Col>::new(cols),
+            rule,
+            StoredOnInvalid::Reject,
+            "why".to_owned(),
+        );
+        LoroValue::Binary(postcard::to_allocvec(&record).expect("bytes").into())
+    };
+    let words = || StoredRule::List(vec!["x".to_owned()]);
+    // Version 17 wrote the source of a list as a formula, its `=` included.
+    let source = StoredRule::ListRange {
+        source: FollowingRange::read(&format!("={}", source.as_str())),
+    };
+    let whole = crate::LAST_ROW.get() + 1;
+    let rules = map(SheetRoot::Validations);
+    for (key, value) in [
+        (&first, held(2, 1, words())),
+        (&second, held(whole, 1, source)),
+        (&gone, held(1, 1, words())),
+    ] {
+        rules.insert(key, value).expect("a rule");
+    }
+    rules
+        .insert("odd", LoroValue::Binary(vec![255].into()))
+        .expect("bytes");
+    let format = (
+        first.clone(),
+        Len::<Row>::new(2),
+        Len::<Col>::new(2),
+        3_i64,
+        StoredCondRule::IsEmpty,
+        crate::message::CondStyle {
+            fg: None,
+            bg: None,
+            bold: crate::message::Weight::Bold,
+        },
+    );
+    map(SheetRoot::CondFormats)
+        .insert(
+            "f",
+            LoroValue::Binary(postcard::to_allocvec(&format).expect("bytes").into()),
+        )
+        .expect("a format");
+    doc.commit();
+    let mut reader = TrameState::new();
+    reader
+        .import_snapshot(&ambre_core::Payload::<ambre_core::SnapshotBytes>::new(
+            doc.export(ExportMode::Snapshot).expect("a snapshot"),
+        ))
+        .expect("version 18 migrates it");
+    let covers = |state: &TrameState| {
+        let mut rules: Vec<_> = state.validations().iter().map(|v| v.rect).collect();
+        rules.sort_by_key(|r| r.top_left.col);
+        let formats: Vec<_> = state.cond_formats().iter().map(|f| f.rect).collect();
+        (rules, formats)
+    };
+    let column = rect(0, 1, crate::LAST_ROW.get(), 1);
+    assert_eq!(
+        covers(&reader),
+        (vec![rect(1, 0, 2, 0), column], vec![rect(1, 0, 2, 1)])
+    );
+    let left = reader.sheet_map(SheetRoot::Validations, &default_sheet());
+    assert!(left.get(&gone).is_none() && left.get("odd").is_some());
+    reader.act(crate::logic::gestures::insert(Pos::<Row>::new(2)));
+    assert_eq!(
+        covers(&reader),
+        (vec![rect(1, 0, 3, 0), column], vec![rect(1, 0, 3, 1)])
+    );
+    assert!(reader.validations().iter().any(|rule| matches!(
+        &rule.kind,
+        crate::message::ValidationKind::ListRange { range, .. } if *range == rect(0, 0, 1, 0)
+    )));
+}
+
+/// `TRAME-405`: a build of version 17 would write into a protected range
+/// without a word. It refuses the workbook whole.
+#[test]
+fn a_version_17_build_refuses_a_version_18_workbook() {
+    let bytes = TrameState::new().export_snapshot();
+    let version_17 = Version::<Schema>::new(17);
+    assert_eq!(
+        gate_through(&MIGRATIONS[..16], version_17, &bytes).expect_err("refused"),
+        SchemaError::DocumentTooNew {
+            document: SCHEMA_VERSION,
+            binary: version_17,
+        }
+    );
+}

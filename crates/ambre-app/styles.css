@@ -4875,6 +4875,39 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     color: var(--text);
 }
 
+/* The protections: the cells over the reason and the names, then the note
+   (`TRAME-UI-308`). */
+.ambre-trame-protect-line {
+    display: flex;
+    flex-direction: column;
+}
+
+.ambre-trame-protect-line > small,
+.ambre-trame-protect-note {
+    margin: 0;
+    color: var(--text-dim);
+    font-size: var(--font-small);
+    white-space: normal;
+}
+
+.ambre-btn-secondary.ambre-trame-protect-add {
+    padding: var(--space-2) var(--space-4);
+    font-size: var(--font-small);
+}
+
+.ambre-trame-protect-note,
+.ambre-trame-protect-add,
+.ambre-trame-protect-who {
+    grid-column: 1 / -1;
+}
+
+.ambre-trame-protect-who {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    font-size: var(--font-small);
+}
+
 /* One rule of a data section on one line: its text, then its actions,
    always shown: a touch screen has no hover (`TRAME-UI-240`). */
 .ambre-trame-rule {

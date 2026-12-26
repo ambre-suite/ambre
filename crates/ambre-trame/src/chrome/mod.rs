@@ -56,6 +56,8 @@ mod panel_link;
 mod panel_style;
 /// The borders, colour and filter popovers.
 mod popovers;
+/// The protection section of the panel.
+mod protection_panel;
 /// The format bar over a range.
 mod range_bar;
 /// What the chrome learns from the events, and what its panels ask of the view.
@@ -89,6 +91,7 @@ pub use handler::TrameHandler;
 pub use icons::{icon_of, page_access};
 pub use panel::{CellAction, TramePanelSignals, cell_action, trame_panel};
 pub use popovers::{FilterPopover, FilterPopoverState, SheetFilter};
+pub use protection_panel::protection_section;
 pub use range_bar::{RangeBar, quick_entries};
 pub use relay::{TrameIntent, TrameRelay};
 pub use sheet_tabs::{ReorderSheet, SheetTabs};

@@ -335,9 +335,7 @@ pub enum TrameEvent {
     //
     // Completes the `TrameEvent` surface mandated by
     // `trame-engine` ("all feature variants are in the
-    // enums"). Emitted once the matching command handlers land (personal filter
-    // views / conditional formatting -> Phase 2/3, validation -> Phase 2/3,
-    // range protection -> Post-MVP).
+    // enums"). Emitted once the matching command handlers land.
     // -------------------------------------------------------------------------
     /// A filter view was saved into the workbook
     /// ([`SaveFilterView`](super::super::TrameCommand::SaveFilterView),
@@ -356,6 +354,7 @@ pub enum TrameEvent {
         validation: Option<super::super::ValidationEntry>,
         /// The conditional formats of the scope asked, in the order they apply.
         cond_formats: Vec<super::super::CondFormatEntry>,
+        protections: Box<super::super::SheetProtections>,
         /// Whether a list rule covers the active cell, whose arrow the grid
         /// then shows.
         list_arrow: ListArrow,
@@ -422,12 +421,17 @@ pub enum TrameEvent {
     },
 
     /// A local edit was blocked by a range protection the current user may not
-    /// edit (`trame-cell-editing`, Post-MVP). No CRDT delta was
-    /// produced; the chrome surfaces `description`.
+    /// edit (`trame-cell-editing`). No CRDT delta was
+    /// produced for it; the chrome surfaces `description`.
     ProtectionDenied {
         version: ambre_core::Seq<ambre_bus::ViewportVersion>,
         row: Pos<Row>,
         col: Pos<Col>,
+        /// The protected range that refused.
+        range: CellRect,
+        /// The cells of a batch the protections left as they were, where the
+        /// batch wrote its others. Zero for a write refused whole.
+        left: ambre_core::Count<Cells>,
         description: String,
     },
 
@@ -446,6 +450,8 @@ pub enum TrameEvent {
     ProtectionViolationWarning {
         row: Pos<Row>,
         col: Pos<Col>,
+        /// The protected range the write reached.
+        range: CellRect,
         from_user_id: Id<User>,
         description: String,
     },

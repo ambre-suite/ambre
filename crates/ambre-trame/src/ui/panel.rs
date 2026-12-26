@@ -95,6 +95,8 @@ pub const VALIDATION_ON_INVALID: StaticKey<Properties> =
 pub const COND_FORMAT_RULES: StaticKey<Properties> = StaticKey::new("trame.data.cond_formats");
 /// A new conditional format: its condition, its values and its style.
 pub const COND_FORMAT_NEW: StaticKey<Properties> = StaticKey::new("trame.data.cond_format_new");
+/// The protections of the sheet, one line each (`TRAME-UI-308`).
+pub const PROTECTIONS_LISTED: StaticKey<Properties> = StaticKey::new("trame.data.protections");
 /// The filter views of the sheet, one line each (`TRAME-UI-241`).
 pub const FILTER_VIEWS: StaticKey<Properties> = StaticKey::new("trame.data.filter_views");
 
@@ -136,6 +138,7 @@ properties! {
     VALIDATION_ON_INVALID: VALIDATION_ON_INVALID, words!("On an invalid entry");
     COND_FORMAT_RULES: COND_FORMAT_RULES, words!("Conditional formats");
     COND_FORMAT_NEW: COND_FORMAT_NEW, words!("New conditional format");
+    PROTECTIONS_LISTED: PROTECTIONS_LISTED, words!("Protected cells");
     FILTER_VIEWS: FILTER_VIEWS, words!("Filter views");
 }
 
@@ -143,6 +146,9 @@ properties! {
 pub const VALIDATION: StaticKey<PanelSections> = StaticKey::new("trame.validation");
 /// The conditional formats of the selection, or of the sheet.
 pub const COND_FORMATS: StaticKey<PanelSections> = StaticKey::new("trame.cond_formats");
+
+/// The protected ranges of the sheet (`TRAME-UI-308`).
+pub const PROTECTIONS: StaticKey<PanelSections> = StaticKey::new("trame.protections");
 
 /// The row before the sheet that opens the data sections and the comments
 /// the selection does not show (`TRAME-UI-234`). It has no head
@@ -152,16 +158,17 @@ pub const ADD_ROW: StaticKey<PanelSections> = StaticKey::new("trame.add");
 /// Every section the panel may show over a lone cell and over a range, in
 /// order (`CHROME-436`). The panel has no actions section: the merge is the
 /// last row of the cell section (`CHROME-413`). The validation, the
-/// conditional formats and the comments show only over what they edit, or
-/// once opened (`crate::ui::data_tools::sections`). The "+" row that opens
+/// conditional formats, the protections and the comments show only over what
+/// they edit, or once opened (`crate::ui::data_tools::sections`). The "+" row that opens
 /// them sits before the sheet.
-pub const SECTIONS: [StaticKey<PanelSections>; 9] = [
+pub const SECTIONS: [StaticKey<PanelSections>; 10] = [
     NUMBER,
     CELL,
     ROWS_COLS,
     SORT_FILTER,
     VALIDATION,
     COND_FORMATS,
+    PROTECTIONS,
     COMMENTS,
     SHEET,
     PRINT,

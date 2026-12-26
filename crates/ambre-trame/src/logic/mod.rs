@@ -74,6 +74,10 @@ mod find;
 /// Trame's half of the fixture loader surface (`ambre-spec-fixtures.md`).
 #[cfg(feature = "fixtures")]
 pub mod fixtures;
+/// The range that follows its cells.
+mod following;
+/// The walk that carries the rules of the sheets across an edit of the lines.
+mod following_rules;
 /// The formula stack: parser, compiler, dependency graph, VM and built-in functions.
 pub mod formula;
 /// The resolution context the formula engine reads.
@@ -113,6 +117,10 @@ mod packing;
 mod page_setup;
 /// The PDF export of a sheet.
 mod print;
+/// What a protection refuses.
+mod protection_gate;
+/// The protections of a sheet.
+mod protections;
 /// The remote apply, carried by what the import changed (`TRAME-282`).
 mod remote;
 /// The rename of a defined name, with the formulas that use it.

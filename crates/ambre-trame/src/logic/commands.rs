@@ -30,6 +30,9 @@ impl TrameState {
             Ok(cmd) => cmd,
             Err(refusal) => return refusal,
         };
+        if let Some(refusal) = self.shut_out(&cmd) {
+            return refusal;
+        }
         let before = self.before_own_edit();
         let mut outcome = self.run_command(cmd);
         self.after_own_edit(before, &mut outcome.display);
@@ -464,8 +467,7 @@ impl TrameState {
             TrameCommand::RequestFilterViews { sheet_id } => {
                 TrameOutcome::display_only(vec![self.filter_view_list(&sheet_id)])
             }
-            // No engine holds a protected range yet.
-            TrameCommand::Protection(_) => TrameOutcome::display_only(vec![]),
+            TrameCommand::Protection(write) => self.write_protection(write),
         }
     }
 

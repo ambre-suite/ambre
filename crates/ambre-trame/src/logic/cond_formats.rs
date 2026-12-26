@@ -5,27 +5,25 @@
 // viewport merges over the stored style, and never a write: the stored style
 // stays the author's (`TRAME-FEAT-028`).
 
+use super::following::FollowingRange;
 use super::repaint::Repaint;
 use super::*;
 use crate::logic::formula::ACTIVE_SHEET;
 use crate::logic::formula::shift::shift_expr;
 use crate::logic::formula::text::CellText;
-use crate::message::{CondFormatKind, CondFormatPriority, CondStyle, TrameRefusal, literal_of};
-use ambre_core::Rank;
+use crate::message::{
+    CondFormatKind, CondFormatPriority, CondStyle, Percent, Ranks, TrameRefusal, literal_of,
+};
 use ambre_core::id::CondFormat;
-use ambre_core::index::Len;
+use ambre_core::{Count, Rank, Rgb};
 use serde::{Deserialize, Serialize};
 use std::cell::OnceCell;
 
 /// What the register of one rule holds, postcard-encoded whole. The map key
-/// is the rule's minted id. The rule sits at the key of its top-left cell.
-/// The extent counts lines from there, so a rule over a whole column
-/// materializes one cell.
+/// is the rule's minted id. The range follows its cells (`TRAME-407`).
 #[derive(Serialize, Deserialize)]
 pub(in crate::logic) struct CondFormatRecord {
-    pub(in crate::logic) top_left: String,
-    pub(in crate::logic) rows: Len<Row>,
-    pub(in crate::logic) cols: Len<Col>,
+    pub(in crate::logic) range: FollowingRange,
     pub(in crate::logic) priority: i64,
     pub(in crate::logic) rule: StoredCondRule,
     pub(in crate::logic) style: CondStyle,
@@ -38,7 +36,10 @@ pub(in crate::logic) struct CondFormatRecord {
 pub(in crate::logic) enum StoredCondRule {
     GreaterThan(String),
     LessThan(String),
-    Between { low: String, high: String },
+    Between {
+        low: String,
+        high: String,
+    },
     Equal(String),
     Contains(String),
     StartsWith(String),
@@ -46,6 +47,24 @@ pub(in crate::logic) enum StoredCondRule {
     IsEmpty,
     IsNotEmpty,
     IsError,
+    /// The colour of each value between the lowest and the highest one of the
+    /// range. No command writes this kind or one below it yet.
+    ColorScale2 {
+        min_color: Rgb,
+        max_color: Rgb,
+    },
+    ColorScale3 {
+        min_color: Rgb,
+        mid_color: Rgb,
+        max_color: Rgb,
+    },
+    DataBar {
+        color: Rgb,
+    },
+    TopN(Count<Ranks>),
+    BottomN(Count<Ranks>),
+    TopNPercent(Bounded<Percent>),
+    BottomNPercent(Bounded<Percent>),
 }
 
 /// One conditional format of a sheet, placed at its grid rectangle.
@@ -130,16 +149,11 @@ impl TrameState {
         if let Err(why) = self.materialize(range.top_left) {
             return TrameOutcome::display_only(vec![why.notice()]);
         }
-        let Some(key) = self.index.key_at(range.top_left) else {
-            return TrameOutcome::display_only(vec![Unmaterialized::Unwritten.notice()]);
-        };
         let Some(stored) = self.stored_cond_rule(rule) else {
             return refusal(TrameRefusal::RuleNotSupported);
         };
         let record = CondFormatRecord {
-            top_left: key.as_str().to_owned(),
-            rows: range.row_count(),
-            cols: range.col_count(),
+            range: FollowingRange::over(range, &self.index),
             priority: priority.get(),
             rule: stored,
             style,
@@ -162,13 +176,8 @@ impl TrameState {
         if self.materialize(rule.rect.top_left).is_err() {
             return;
         }
-        let Some(key) = self.index.key_at(rule.rect.top_left) else {
-            return;
-        };
         let record = CondFormatRecord {
-            top_left: key.as_str().to_owned(),
-            rows: rule.rect.row_count(),
-            cols: rule.rect.col_count(),
+            range: FollowingRange::over(rule.rect, &self.index),
             priority: rule.priority.get(),
             rule: stored,
             style: rule.style,
@@ -237,7 +246,8 @@ impl TrameState {
             | CondFormatKind::DataBar { .. }
             | CondFormatKind::TopN(_)
             | CondFormatKind::BottomN(_)
-            | CondFormatKind::TopNPercent(_) => return None,
+            | CondFormatKind::TopNPercent(_)
+            | CondFormatKind::BottomNPercent(_) => return None,
         })
     }
 
@@ -248,8 +258,8 @@ impl TrameState {
 
     /// The conditional formats of `sheet`, placed through `index`, its sheet
     /// index, in ascending priority, the id breaking a tie the same way on
-    /// every peer. A rule whose top-left cell no line places is gone with its
-    /// cell. An entry no build writes is said and skipped (`TRAME-248`).
+    /// every peer. A rule with a corner on a line that is gone covers nothing.
+    /// An entry no build writes is said and skipped (`TRAME-248`).
     pub(super) fn cond_formats_of(
         &self,
         sheet: &Id<Sheet>,
@@ -272,16 +282,9 @@ impl TrameState {
                     self.note_unreadable_key();
                     return None;
                 };
-                let (top_left, _) = index.place(&record.top_left)?;
                 Some(Conditional {
                     id: Id::<CondFormat>::from_text(key.clone()),
-                    rect: CellRect::spanning(
-                        top_left,
-                        CellPos::new(
-                            top_left.row + record.rows.saturating_sub(Len::<Row>::ONE),
-                            top_left.col + record.cols.saturating_sub(Len::<Col>::ONE),
-                        ),
-                    ),
+                    rect: record.range.place(index)?,
                     priority: Rank::new(record.priority),
                     rule: record.rule.kind(),
                     style: record.style,
@@ -503,6 +506,27 @@ impl StoredCondRule {
             Self::IsEmpty => CondFormatKind::IsEmpty,
             Self::IsNotEmpty => CondFormatKind::IsNotEmpty,
             Self::IsError => CondFormatKind::IsError,
+            Self::ColorScale2 {
+                min_color,
+                max_color,
+            } => CondFormatKind::ColorScale2 {
+                min_color,
+                max_color,
+            },
+            Self::ColorScale3 {
+                min_color,
+                mid_color,
+                max_color,
+            } => CondFormatKind::ColorScale3 {
+                min_color,
+                mid_color,
+                max_color,
+            },
+            Self::DataBar { color } => CondFormatKind::DataBar { color },
+            Self::TopN(count) => CondFormatKind::TopN(count),
+            Self::BottomN(count) => CondFormatKind::BottomN(count),
+            Self::TopNPercent(share) => CondFormatKind::TopNPercent(share),
+            Self::BottomNPercent(share) => CondFormatKind::BottomNPercent(share),
         }
     }
 }
