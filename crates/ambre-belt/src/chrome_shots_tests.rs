@@ -1374,7 +1374,7 @@ fn frames_board() -> Vec<u8> {
         .expect("the frames serialize")
 }
 
-/// Drops the frames of the mockup right of the drawing, and waits until the
+/// Drops the frames of the mockup right of the drawing. Waits until the
 /// Frames section of the board panel names each one with its count.
 async fn seed_frames(page: &Page) {
     let (x, y) = page.canvas_origin().await;
