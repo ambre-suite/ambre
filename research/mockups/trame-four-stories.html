@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trame names, rules, views, protection</title>
+<style>
+/* The tokens are those of shared-chrome.html. Layout: a story per tab, a live sheet beside its panel, then the notes of the story. */
+:root{
+  --bg:#f6f4f0; --surface:#ffffff; --sunken:#efece6; --line:#e3ddd3; --line-strong:#cfc7ba;
+  --ink:#1f1b16; --muted:#6f675c; --faint:#8a8174;
+  --accent:#b4530b; --accent-ink:#ffffff; --accent-soft:#f6e3d1; --ok:#2f8f5b; --paper:#fffdf9; --sheet-border:#d6d0c4;
+  --shadow:0 1px 2px #1f1b1614, 0 6px 20px #1f1b1617; --scrim:#1f1b1640;
+  --font-ui:system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#13110e; --surface:#1d1a16; --sunken:#171511; --line:#312c25; --line-strong:#453e35;
+  --ink:#eee8df; --muted:#a59a89; --faint:#8b8173;
+  --accent:#ec8a3c; --accent-ink:#1d1206; --accent-soft:#3a2614; --ok:#4fbf83; --paper:#fbf8f2; --sheet-border:#5a5348;
+  --shadow:0 1px 2px #0006, 0 8px 24px #0008; --scrim:#0008; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#13110e; --surface:#1d1a16; --sunken:#171511; --line:#312c25; --line-strong:#453e35;
+  --ink:#eee8df; --muted:#a59a89; --faint:#8b8173;
+  --accent:#ec8a3c; --accent-ink:#1d1206; --accent-soft:#3a2614; --ok:#4fbf83; --paper:#fbf8f2; --sheet-border:#5a5348;
+  --shadow:0 1px 2px #0006, 0 8px 24px #0008; --scrim:#0008; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--font-ui);padding:20px 16px 48px}
+button,select,input{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;padding:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-radius:6px}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+h1{font-size:22px;margin:0;letter-spacing:-.01em}
+.lead{margin:4px 0 0;color:var(--muted);max-width:76ch}
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px}
+.ctl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--sunken);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+.seg button{padding:5px 11px;border-radius:7px;color:var(--muted);font-weight:500}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px #0002}
+.mock{display:grid;grid-template-columns:minmax(0,1fr) 284px;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:var(--shadow);overflow:hidden;min-height:470px}
+.left{min-width:0;display:flex;flex-direction:column;border-right:1px solid var(--line)}
+.fb{display:flex;gap:8px;align-items:center;padding:8px;border-bottom:1px solid var(--line);position:relative}
+.fb .fx{flex:1;min-width:0;color:var(--muted);font:13px ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vbar{display:flex;align-items:center;gap:8px;padding:6px 12px;background:var(--accent-soft);font-size:13px;flex-wrap:wrap}.vbar b{flex:1}
+.gridbox{overflow:auto;flex:1}
+table{border-collapse:collapse;font-size:13px;width:100%;min-width:420px}
+th{background:var(--sunken);color:var(--muted);font-weight:500;font-size:12px;padding:3px 8px;border:1px solid var(--line)}
+td{border:1px solid var(--line);padding:4px 8px;cursor:cell;height:28px}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+td.in{background:var(--accent-soft)}td.at{outline:2px solid var(--accent);outline-offset:-2px}
+td.lock{background-image:repeating-linear-gradient(135deg,var(--line) 0 1px,transparent 1px 7px)}
+.toast{margin:8px;padding:9px 12px;border:1px solid var(--accent);border-radius:8px;font-size:13px;background:var(--surface)}
+.sel,.num{height:30px;border:1px solid var(--line);border-radius:8px;background:var(--sunken);padding:0 8px;width:100%;min-width:0}
+.side{padding:12px 14px;display:grid;gap:10px;align-content:start;font-size:13px}
+.side h3{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin:0}
+.side label{display:grid;gap:3px;color:var(--muted);font-size:12px}.side label .sel,.side label .num{font-size:13px;color:var(--ink)}
+.li{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:4px 4px 4px 9px;min-height:36px}
+.li .t{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere}.li small{display:block;color:var(--faint);font-size:11px}
+.li.on{border-color:var(--accent);background:var(--accent-soft)}
+.sw{width:14px;height:14px;border-radius:4px;flex:none;border:1px solid var(--line-strong)}
+.ib{width:26px;height:26px;border-radius:6px;color:var(--muted);flex:none}.ib:hover{background:var(--sunken);color:var(--ink)}.ib:disabled{opacity:.3}
+.btn{border:1px solid var(--line-strong);border-radius:8px;padding:5px 11px;font-weight:600;font-size:13px}
+.btn.p{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.row{display:flex;gap:6px;flex-wrap:wrap}.warn{border-left:3px solid var(--accent);padding:2px 0 2px 9px;color:var(--muted);font-size:12px;margin:0}
+.ck{display:flex!important;align-items:center;gap:8px;color:var(--ink)!important;font-size:13px!important}.ck input{accent-color:var(--accent)}
+.tw{overflow-x:auto}.cmp{min-width:0}.cmp th,.cmp td{text-align:left;padding:6px 9px;cursor:auto;height:auto;vertical-align:top}
+@media (max-width:700px){.mock{grid-template-columns:minmax(0,1fr)}.left{border-right:0;border-bottom:1px solid var(--line)}}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.card h2{font-size:15px;margin:0 0 8px}.card ul,.card ol{margin:0;padding-left:18px}.card li{margin:6px 0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Trame: names, rules, views, protection</h1>
+    <p class="lead">Four stories of the first release, one tab each. Select cells and press the controls: they work on this sheet. This page is a proposal and states no rule: the specs are normative.</p>
+  </header>
+  <div class="controls" id="controls"></div>
+  <div id="stage"></div>
+  <div class="notes" id="notes"></div>
+  <section class="card"><h2>Five questions for the owner</h2><ol>
+    <li><b>Names.</b> A rename rewrites the formulas that use the name, in one undo step. A colleague who writes the old name in the same second gets an error in that formula. Do we take it? The proposal says yes, as Excel does.</li>
+    <li><b>Rules.</b> A change of order is one undo step, so the engine gains one command. The first rule that matches still wins the cell. Do we keep "stop" and the merge of several rules for V1? The proposal says yes.</li>
+    <li><b>Views.</b> A person who may write filters for everyone, and picks "Only for me" on purpose. A reader has only "Only for me". Is that the right default? The proposal says yes: it is the one of today.</li>
+    <li><b>Protection.</b> Does the owner of the document always write in a protected range, and always remove the protection? The proposal says yes, or a member who leaves would lock a range for ever.</li>
+    <li><b>Protection.</b> Do we offer only the refusal, or also a softer "warn, then let write"? The proposal says only the refusal. Google Sheets offers both.</li>
+  </ol></section>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
+const HEAD=["Item","Team","Cost","Status"],ROWS=[["Paint","North",120,"Paid"],["Wood","South",480,"Open"],["Screws","North",35,"Paid"],["Rent","South",900,"Open"],["Lamps","North",210,"Late"],["Gloves","South",48,"Paid"],["Saw","North",640,"Late"]];
+const COL="ABCD",name=(r,c)=>COL[c]+(r+1);
+const S={tab:"names",who:"owner",theme:"",a:[1,2],b:[7,2],drag:false,toast:"",
+ names:[["COSTS","C2:C8"],["TEAMS","B2:B8"]],nedit:null,
+ rules:[["Cost","more than",600,"#f3b7a8"],["Cost","more than",200,"#f6dfa0"],["Status","is","Paid","#bfe3c8"]],redit:null,
+ view:null,views:[["Late only","Status","Late"]],filterMenu:false,vren:null,
+ prot:[["C2:C8","Agreed with the bank",["Lea"],"owner"]],pedit:null};
+const CTL=[["Story","tab",[["names","Names"],["rules","Conditional formats"],["views","A view of my own"],["prot","Protection"]]],["Who","who",[["owner","Owner"],["Lea","Lea, editor"],["Noe","Noe, editor"],["viewer","Reader"]]],["Theme","theme",[["","Device"],["light","Light"],["dark","Dark"]]]];
+const rect=()=>[Math.min(S.a[0],S.b[0]),Math.min(S.a[1],S.b[1]),Math.max(S.a[0],S.b[0]),Math.max(S.a[1],S.b[1])];
+const text=()=>{const[r,c,R,C]=rect();return name(r,c)+(r===R&&c===C?"":":"+name(R,C));};
+const parse=t=>{const m=/^([A-D])([1-8])(?::([A-D])([1-8]))?$/i.exec(t.trim());if(!m)return null;const a=[m[2]-1,COL.indexOf(m[1].toUpperCase())];return [a,m[3]?[m[4]-1,COL.indexOf(m[3].toUpperCase())]:a];};
+const inside=(t,r,c)=>{const p=parse(t);return p&&r>=Math.min(p[0][0],p[1][0])&&r<=Math.max(p[0][0],p[1][0])&&c>=Math.min(p[0][1],p[1][1])&&c<=Math.max(p[0][1],p[1][1]);};
+const mine=p=>S.who==="owner"||S.who===p[3];
+const writer=()=>S.who!=="viewer";
+const hit=(rule,row)=>{const v=row[HEAD.indexOf(rule[0])];return rule[1]==="more than"?+v>+rule[2]:rule[1]==="less than"?+v<+rule[2]:String(v)===String(rule[2]);};
+const pick=(id,a,v,l)=>`<label>${l}<select class="sel" id="${id}">${a.map(x=>`<option${x===v?" selected":""}>${x}</option>`).join("")}</select></label>`;
+const field=(id,v,l)=>`<label>${l}<input class="num" id="${id}" value="${esc(v)}"></label>`;
+const ib=(act,t,l,dis)=>`<button class="ib" data-act="${act}" aria-label="${l}" title="${l}" ${dis?"disabled":""}>${t}</button>`;
+function sheet(){
+ const [r0,c0,r1,c1]=rect(),named=S.names.find(n=>n[1]===text());
+ let h=`<div class="fb"><input class="num" id="box" style="width:110px" aria-label="Cell or name" value="${esc(S.tab==="names"&&named?named[0]:text())}"><span class="fx">${S.tab==="names"?"=SUM("+(S.names[0]?S.names[0][0]:"C2:C8")+")":esc(S.a[0]?ROWS[S.a[0]-1][S.a[1]]:HEAD[S.a[1]])}</span>${S.tab==="views"?`<button class="btn" data-act="fmenu" aria-expanded="${S.filterMenu}">Filter</button>`:""}${S.tab==="prot"&&writer()?`<button class="btn" data-act="write">Type in the cell</button>`:""}</div>`;
+ if(S.tab==="views"&&S.view!==null){const v=S.view<0?["Only for me","Status","Late"]:S.views[S.view];h+=`<div class="vbar"><b>${esc(v[0])}: ${v[1]} is ${v[2]}</b><span>Nobody else sees this filter.</span>${S.view<0&&writer()?`<button class="btn" data-act="vsave">Save for everyone</button>`:""}<button class="btn" data-act="leave">Leave</button></div>`;}
+ h+=`<div class="gridbox"><table aria-label="Expenses"><tr><th></th>${[...COL].map(c=>`<th>${c}</th>`).join("")}</tr>`;
+ [HEAD,...ROWS].forEach((row,r)=>{
+  if(S.tab==="views"&&S.view!==null&&r){const v=S.view<0?["","Status","Late"]:S.views[S.view];if(row[HEAD.indexOf(v[1])]!==v[2])return;}
+  h+=`<tr><th>${r+1}</th>${row.map((v,c)=>{let cl=c===2&&r?"n ":"",st="";if(r>=r0&&r<=r1&&c>=c0&&c<=c1)cl+="in ";if(r===S.a[0]&&c===S.a[1])cl+="at ";
+   if(S.tab==="rules"&&r){const u=S.rules.find(u=>HEAD.indexOf(u[0])===c&&hit(u,row));if(u)st=`background:${u[3]};color:#1f1b16`;}
+   if(S.tab==="prot"&&S.prot.some(p=>inside(p[0],r,c)))cl+="lock ";
+   return `<td class="${cl}" style="${st}" data-cell="${r}.${c}">${r?esc(v):`<b>${v}</b>`}</td>`;}).join("")}</tr>`;});
+ return h+`</table></div>${S.toast?`<div class="toast" role="alert">${esc(S.toast)}</div>`:""}`;
+}
+const SIDE={
+ names(){let h=`<h3>Names</h3>`;S.names.forEach((n,i)=>{h+=S.nedit===i?`<div class="side" style="padding:0">${field("n0",n[0],"Name")}${field("n1",n[1],"Cells")}<div class="row"><button class="btn p" data-act="nsave">Save</button><button class="btn" data-act="ncancel">Cancel</button></div></div>`
+  :`<div class="li"><button class="t" data-act="ngo.${i}" title="Go to these cells">${esc(n[0])}<small>${n[1]}</small></button>${writer()?ib("nedit."+i,"\u270e","Edit "+n[0])+ib("ndel."+i,"\u00d7","Delete "+n[0]):""}</div>`;});
+  return h+(writer()?`<button class="btn" data-act="nadd">Name ${text()}</button>`:"")+`<p class="warn">Or type a name in the box on the left of the formula, then Enter. A name that exists goes to its cells.</p>`;},
+ rules(){let h=`<h3>Conditional formats</h3>`;S.rules.forEach((u,i)=>{h+=S.redit===i?`<div class="side" style="padding:0">${pick("r0",HEAD,u[0],"Column")}${pick("r1",["more than","less than","is"],u[1],"Condition")}${field("r2",u[2],"Value")}<label>Fill<input type="color" id="r3" value="${u[3]}"></label><div class="row"><button class="btn p" data-act="rsave">Save</button><button class="btn" data-act="rcancel">Cancel</button></div></div>`
+  :`<div class="li"><span class="sw" style="background:${u[3]}"></span><button class="t" data-act="redit.${i}" ${writer()?"":"disabled"}>${esc(u[0]+" "+u[1]+" "+u[2])}<small>${i?"rule "+(i+1):"wins first"}</small></button>${writer()?ib("rup."+i,"\u2191","Move up",!i)+ib("rdown."+i,"\u2193","Move down",i===S.rules.length-1)+ib("rdel."+i,"\u00d7","Remove"):""}</div>`;});
+  return h+(writer()?`<button class="btn" data-act="radd">Add a rule</button>`:"");},
+ views(){let h="";if(S.filterMenu)h+=`<h3>Filter: Status is Late</h3><div class="row">${writer()?`<button class="btn p" data-act="fall">For everyone</button>`:""}<button class="btn ${writer()?"":"p"}" data-act="fme">Only for me</button></div>`;
+  h+=`<h3>Views</h3>`;S.views.forEach((v,i)=>{h+=S.vren===i?`<div class="row" style="flex-wrap:nowrap"><input class="num" id="v0" aria-label="Name of the view" value="${esc(v[0])}"><button class="btn p" data-act="vren2">Save</button></div>`
+  :`<div class="li ${S.view===i?"on":""}"><button class="t" data-act="vopen.${i}">${esc(v[0])}<small>${v[1]} is ${v[2]}</small></button>${writer()?ib("vren."+i,"\u270e","Rename "+v[0])+ib("vdel."+i,"\u00d7","Delete "+v[0]):""}</div>`;});
+  return h+`<p class="warn">A view of your own goes away when you leave it. It writes nothing in the document.</p>`;},
+ prot(){let h=`<h3>Protected cells</h3>`;S.prot.forEach((p,i)=>{h+=S.pedit===i?`<div class="side" style="padding:0">${field("p0",p[0],"Cells")}${field("p1",p[1],"Reason, shown to the others")}<label class="ck"><input type="checkbox" checked disabled>You</label>${["Lea","Noe"].filter(w=>w!==S.who).map(w=>`<label class="ck"><input type="checkbox" data-w="${w}" ${p[2].includes(w)?"checked":""}>${w} may write too</label>`).join("")}<div class="row"><button class="btn p" data-act="psave">Save</button><button class="btn" data-act="pcancel">Cancel</button></div></div>`
+  :`<div class="li"><span class="t">${p[0]}<small>${esc(p[1])}. Writes: ${[...new Set(["owner",p[3]])].join(", ")}${p[2].length?", "+p[2].join(", "):""}</small></span>${mine(p)?ib("pedit."+i,"\u270e","Edit")+ib("pdel."+i,"\u00d7","Remove the protection"):""}</div>`;});
+  return h+(writer()?`<button class="btn" data-act="padd">Protect ${text()}</button>`:"")+`<p class="warn"><b>This guards against a mistake. It is no access right.</b> The relay cannot read a cell, so it cannot refuse a write. A modified app can still write here, and the others then see a warning. To keep a person from writing, make them a reader.</p>`;}};
+const T=(x,g,o)=>`<section class="card"><h2>What the others do</h2><ul><li><b>Excel.</b> ${x}</li><li><b>Google Sheets.</b> ${g}</li></ul></section><section class="card"><h2>The proposal</h2><ul>${o.map(l=>`<li>${l}</li>`).join("")}</ul></section>`;
+const NOTES={
+ names:T("The box on the left of the formula names the selection and goes to a name. A dialog, the Name Manager, edits and deletes. A rename follows in the formulas.","A side panel lists, adds, edits and deletes. The box on the left lists the names too.",["Both ways: the box for speed, and a section of the panel to see them all. No dialog.","A delete says how many formulas use the name, before it acts.","The engine has it all but the rename, which gains one command. No schema step."]),
+ rules:T("A dialog lists the rules, with two arrows for the order and a box to stop at a rule.","A side panel lists the rules. A press edits one, and a drag moves it. The first rule wins.",["The list of the panel stays. A press on a rule opens it in place, in the form that adds one.","Two arrows move a rule, so a key and a screen reader reach them. A drag can come later.","The engine edits a rule today. The order gains one command. No schema step."]),
+ views:T("A shared file asks, on a filter, whether it is for you or for all. A view keeps a name.","A reader opens a temporary filter view, lost on leaving. A dark frame marks a view.",["The filter menu ends on two buttons: For everyone, Only for me. A reader sees the second alone.","The bar over the grid already exists. It gains Save for everyone.","A saved view is renamed in the list. The engine has it all. No schema step."]),
+ prot:T("A lock on each cell, active once the sheet is protected, with a password if wanted. Ranges can name who may edit.","A side panel takes the cells, a reason, and either a warning or the list of who may edit.",["A member who writes may protect cells, and stays the one who edits that protection. A refused write says the reason and names the range.","A paste over protected cells writes the others and says which it left.","<b>The engine has nothing yet.</b> It needs the store, the check on each write path, the warning on a colleague's write, and the range that follows inserted lines.","<b>It takes one schema step.</b> A new map per sheet holds the protections. No stored document changes, as when the data validations came.","The import of the protection of an Excel file is a story apart."])};
+function render(){
+ document.documentElement.dataset.theme=S.theme;
+ $("#controls").innerHTML=CTL.map(([l,k,o],c)=>`<div class="ctl">${l}<span class="seg">${o.map(([v,t],i)=>`<button data-set="${c}.${i}" aria-pressed="${S[k]===v}">${t}</button>`).join("")}</span></div>`).join("");
+ $("#stage").innerHTML=`<div class="mock"><div class="left">${sheet()}</div><aside class="side" aria-label="Panel">${SIDE[S.tab]()}</aside></div>`;
+ $("#notes").innerHTML=NOTES[S.tab];
+}
+const val=i=>$("#"+i).value.trim();
+const ACT={
+ ngo(i){[S.a,S.b]=parse(S.names[i][1]);},nedit(i){S.nedit=i;},ncancel(){S.nedit=null;},ndel(i){S.toast=`${S.names[i][0]} deleted. ${i===0?"One formula used it.":"No formula used it."}`;S.names.splice(i,1);},
+ nadd(){S.names.push(["NAME_"+(S.names.length+1),text()]);S.nedit=S.names.length-1;},
+ nsave(){const n=val("n0"),c=val("n1").toUpperCase();if(!/^[A-Za-z_]\w*$/.test(n)||parse(n)){S.toast="A name starts with a letter, holds no space, and is not a cell such as A1.";return;}if(!parse(c)){S.toast="These cells do not exist. Write them as C2:C8.";return;}S.names[S.nedit]=[n,c];S.nedit=null;},
+ redit(i){S.redit=i;},rcancel(){S.redit=null;},rdel(i){S.rules.splice(i,1);S.redit=null;},radd(){S.rules.push(["Cost","less than",50,"#cfe0f5"]);S.redit=S.rules.length-1;},
+ rsave(){S.rules[S.redit]=[val("r0"),val("r1"),val("r2"),val("r3")];S.redit=null;},rup(i){S.redit=null;S.rules.splice(i-1,0,S.rules.splice(i,1)[0]);},rdown(i){S.redit=null;S.rules.splice(i+1,0,S.rules.splice(i,1)[0]);},
+ fmenu(){S.filterMenu=!S.filterMenu;},fme(){S.view=-1;S.filterMenu=false;},fall(){S.toast="The filter of today: every member sees it.";S.filterMenu=false;},leave(){S.view=null;},
+ vsave(){S.views.push(["View "+(S.views.length+1),"Status","Late"]);S.view=S.views.length-1;},vopen(i){S.view=i;},vren(i){S.vren=i;},vren2(){S.views[S.vren][0]=val("v0")||S.views[S.vren][0];S.vren=null;},vdel(i){S.views.splice(i,1);S.view=null;},
+ write(){const p=S.prot.find(p=>inside(p[0],...S.a));S.toast=!p||mine(p)||p[2].includes(S.who)?`Written in ${name(...S.a)}.`:`${p[0]} is protected: ${p[1]}. Ask ${p[3]==="owner"?"the owner":p[3]} to let you write here.`;},
+ padd(){S.prot.push([text(),"Do not change",[],S.who]);S.pedit=S.prot.length-1;},pedit(i){S.pedit=i;},pcancel(){S.pedit=null;},pdel(i){S.prot.splice(i,1);S.pedit=null;},
+ psave(){if(!parse(val("p0"))){S.toast="These cells do not exist. Write them as C2:C8.";return;}S.prot[S.pedit]=[val("p0").toUpperCase(),val("p1"),[...document.querySelectorAll("[data-w]:checked")].map(w=>w.dataset.w),S.prot[S.pedit][3]];S.pedit=null;}};
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled)return;S.toast="";
+ if(b.dataset.set){const[c,i]=b.dataset.set.split(".");const[,k,o]=CTL[c];S[k]=o[i][0];S.nedit=S.redit=S.pedit=S.vren=null;S.filterMenu=false;if(k==="tab")start();}
+ else if(b.dataset.act){const[f,i]=b.dataset.act.split(".");ACT[f](+i);}render();});
+document.addEventListener("keydown",e=>{if(e.key!=="Enter"||e.target.id!=="box")return;const t=e.target.value,n=S.names.find(n=>n[0].toLowerCase()===t.toLowerCase()),p=parse(t);S.toast="";
+ if(n)[S.a,S.b]=parse(n[1]);else if(p)[S.a,S.b]=p;else if(S.tab==="names"&&writer()&&/^[A-Za-z_]\w*$/.test(t))S.names.push([t,text()]);else S.toast="No such cell or name.";render();});
+const cell=e=>e.target.closest?.("[data-cell]")?.dataset.cell.split(".").map(Number);
+document.addEventListener("pointerdown",e=>{const c=cell(e);if(!c)return;S.a=S.b=c;S.drag=true;S.toast="";render();});
+document.addEventListener("pointerover",e=>{const c=S.drag&&cell(e);if(c&&(c[0]!==S.b[0]||c[1]!==S.b[1])){S.b=c;render();}});
+document.addEventListener("pointerup",()=>S.drag=false);
+const start=()=>{[S.a,S.b]=S.tab==="rules"?[[0,0],[0,0]]:[[1,2],[7,2]];};
+for(const [k,v] of new URLSearchParams(location.search))if(["tab","who","theme"].includes(k))S[k]=v;
+start();render();
+}
+</script>
+</body>
+</html>
