@@ -132,7 +132,13 @@ impl Page {
     /// the member list shows them. The invite link the dialog shows is kept
     /// for [`Page::invite_link`].
     pub async fn share_with(&self, name: &str) {
+        self.share_as(name, "editor").await;
+    }
+
+    /// [`Page::share_with`], under the `role` of the dialog's list.
+    pub async fn share_as(&self, name: &str, role: &str) {
         let name = Value::String(name.to_owned());
+        let role = Value::String(role.to_owned());
         self.browser
             .wait_for(
                 "the share dialog",
@@ -143,6 +149,9 @@ impl Page {
                        return false; }} \
                      i.value = {name}; \
                      i.dispatchEvent(new Event('input', {{ bubbles: true }})); \
+                     const r = document.querySelector('.ambre-share-invite select'); \
+                     r.value = {role}; \
+                     r.dispatchEvent(new Event('change', {{ bubbles: true }})); \
                      document.querySelector('.ambre-share-invite').requestSubmit(); \
                      return true;"
                 ),
@@ -166,6 +175,30 @@ impl Page {
                      const l = document.querySelector('.ambre-share-link-input'); \
                      if (!l || !l.value) return false; \
                      window.__beltInviteLink = l.value; \
+                     document.querySelector('.ambre-share-panel .ambre-dialog-actions button').click(); \
+                     return true;"
+                ),
+                STEP,
+            )
+            .await;
+    }
+
+    /// Gives the member `name` another `role` from the share dialog, then
+    /// closes it.
+    pub async fn give_role(&self, name: &str, role: &str) {
+        let (name, role) = (json!(name), json!(role));
+        self.browser
+            .wait_for(
+                &format!("the role {role} for {name}"),
+                &format!(
+                    "const row = [...document.querySelectorAll('.ambre-share-members li')] \
+                       .find(e => e.textContent.includes({name})); \
+                     if (!row || !row.checkVisibility()) {{ \
+                       document.querySelector('.ambre-header-end .ambre-primary-button').click(); \
+                       return false; }} \
+                     const s = row.querySelector('select'); \
+                     s.value = {role}; \
+                     s.dispatchEvent(new Event('change', {{ bubbles: true }})); \
                      document.querySelector('.ambre-share-panel .ambre-dialog-actions button').click(); \
                      return true;"
                 ),

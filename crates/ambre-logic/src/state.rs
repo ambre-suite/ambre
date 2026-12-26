@@ -156,6 +156,8 @@ pub(super) struct LogicState {
     /// horizon its local copy holds. Sync keeps a light subscription for each
     /// (`RESID-004`), and a reopen resumes after the horizon (`RESID-010`).
     pub(super) evicted: HashMap<Id<Document>, Seq<Relay>>,
+    /// The open documents the relay refused an edit of (`BUS-053`).
+    pub(super) refused: HashMap<Id<Document>, residency::Refused>,
     /// The documents whose unsent change the browser refuses to store. While
     /// any is, no local edit is taken (`RESID-018`).
     pub(super) store_full: HashSet<Id<Document>>,
@@ -260,6 +262,7 @@ impl LogicState {
             owed: HashMap::new(),
             clock: SendClock::Unread,
             evicted: HashMap::new(),
+            refused: HashMap::new(),
             store_full: HashSet::new(),
         }
     }

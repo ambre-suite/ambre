@@ -1179,6 +1179,105 @@ fn a_role_changed_during_the_session_gates_the_next_command() {
     let _ = edit(&mut rig, "as an editor");
 }
 
+/// `BUS-053`: the relay refused an edit, so Sync sends nothing more until
+/// the document reopens. The right to write given back reopens
+/// it from the local copy. The page hears of the right once the document is
+/// ready, and the refused edit travels then.
+#[test]
+fn a_right_given_back_after_a_refusal_reopens_the_document_first() {
+    let (mut rig, persist) = unidentified(DocType::Trame);
+    let document_id = rig.document_id;
+    let identify = |rig: &mut Rig, peer, nonce: u8| {
+        rig.state.handle_logic_event(LogicEvent::SessionIdentity {
+            document_id,
+            peer,
+            entry: crate::test_entry(peer),
+            nonce: FixedBytes::from_array([nonce; 16]),
+        });
+    };
+    let role = |rig: &mut Rig, role| {
+        rig.state
+            .handle_logic_event(LogicEvent::DocumentRole { document_id, role });
+    };
+    identify(&mut rig, ALICE, 7);
+    ready(&mut rig);
+    rig.state.handle_logic_command(LogicCommand::App {
+        document_id,
+        command: AppCommand::Trame(TrameCommand::SetCellText {
+            row: Pos::<Row>::new(1),
+            col: Pos::<Col>::new(1),
+            text: "refused".to_owned(),
+        }),
+    });
+    rig.state.answer_pass();
+    rig.state.handle_logic_event(LogicEvent::SyncWarning {
+        document_id,
+        code: ambre_bus::sync_warning::SyncWarningCode::EditRefused,
+    });
+    role(&mut rig, Role::Viewer);
+    rig.sync.try_iter().for_each(drop);
+    rig.ui.try_iter().for_each(drop);
+
+    role(&mut rig, Role::Editor);
+    assert!(
+        !rig.ui
+            .try_iter()
+            .any(|event| matches!(event, UiEvent::DocumentRole { .. })),
+        "the page offers to write a document that sends nothing"
+    );
+    assert!(
+        rig.sync
+            .try_iter()
+            .any(|cmd| matches!(cmd, SyncCommand::CloseDocument { .. })),
+        "the document did not reopen"
+    );
+    let (mut snapshot, mut deltas) = (None, Vec::new());
+    for (_, write) in persist.try_iter() {
+        match write {
+            PersistWrite::Snapshot(bytes) => {
+                snapshot = Some(bytes);
+                deltas.clear();
+            }
+            PersistWrite::Delta(delta) => deltas.push(delta),
+            _ => {}
+        }
+    }
+    rig.state
+        .handle_logic_command(LogicCommand::RestoreLocalSnapshot {
+            document_id,
+            doc_type: DocType::Trame,
+            snapshot,
+            deltas,
+            sessions: vec![(ALICE, FixedBytes::from_array([7; 16]))],
+        });
+    identify(&mut rig, ambre_core::PeerId::new(0xA2), 8);
+    ready(&mut rig);
+    assert!(
+        rig.sync.try_iter().any(|cmd| matches!(
+            cmd,
+            SyncCommand::SendUnsent { payload, .. } if authors(&payload) == [ALICE]
+        )),
+        "the refused edit is lost"
+    );
+    let told: Vec<_> = rig
+        .ui
+        .try_iter()
+        .filter_map(|event| match event {
+            UiEvent::DocumentRole { role, .. } => Some(("role", role)),
+            UiEvent::DocumentReady { role, .. } => Some(("ready", role)),
+            _ => None,
+        })
+        .collect();
+    assert!(
+        matches!(
+            told.as_slice(),
+            [("role", Role::Owner | Role::Editor), ("ready", _)]
+        ),
+        "the page heard {told:?}"
+    );
+    let _ = edit(&mut rig, "as an editor again");
+}
+
 /// `AUTHOR-028`: an earlier session the relay holds whole sends nothing
 /// and is forgotten.
 #[test]
