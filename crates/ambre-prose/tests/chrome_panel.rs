@@ -2128,3 +2128,89 @@ async fn a_caret_reads_the_indents_in_the_unit_of_the_ruler() {
     }
     root.remove();
 }
+
+/// The controls that leave the panel on its right side. A section grows with
+/// a row too wide for it, so the edge is the one of the list that scrolls.
+fn past_the_edge(list: &web_sys::Element) -> Vec<String> {
+    let edge = list.get_bounding_client_rect().left() + f64::from(list.client_width());
+    let held = list
+        .query_selector_all(".ambre-ctx-section-body *")
+        .unwrap();
+    (0..held.length())
+        .filter_map(|at| held.item(at)?.dyn_into::<web_sys::Element>().ok())
+        .filter_map(|held| {
+            let past = held.get_bounding_client_rect().right() - edge;
+            let label = held.get_attribute("aria-label")?;
+            (past > 0.5).then(|| format!("{label:?} by {past:.0} px"))
+        })
+        .collect()
+}
+
+/// `CHROME-720`: no row of the panel leaves it sideways, at the default
+/// width and at the narrowest, in each language.
+#[wasm_bindgen_test]
+async fn no_row_of_the_panel_leaves_it_sideways() {
+    use ambre_chrome::commands::Locale;
+    use ambre_chrome::{ContextPanel, DockSide, Fold, PanelPrefs, PanelWidth};
+    const STYLES: &str = include_str!("../../ambre-app/styles.css");
+    const TOKENS: &str = include_str!("../../ambre-canvas/src/theme.css");
+    let mut seen = Vec::new();
+    use ambre_prose::ui::panel::TextSelected;
+    for (locale, width, held) in Locale::ALL.into_iter().flat_map(|locale| {
+        [
+            (locale, PanelWidth::DEFAULT, TextSelected::Held),
+            (locale, PanelWidth::MIN, TextSelected::Held),
+            (locale, PanelWidth::MIN, TextSelected::default()),
+        ]
+    }) {
+        ambre_chrome::set_language(locale);
+        let frame: web_sys::HtmlIFrameElement = document()
+            .create_element("iframe")
+            .unwrap()
+            .dyn_into()
+            .unwrap();
+        frame
+            .set_attribute("style", "width:1280px;height:900px;border:0")
+            .unwrap();
+        document().body().unwrap().append_child(&frame).unwrap();
+        let inner = frame.content_document().unwrap();
+        for css in [TOKENS, STYLES] {
+            let sheet = inner.create_element("style").unwrap();
+            sheet.set_text_content(Some(css));
+            inner.head().unwrap().append_child(&sheet).unwrap();
+        }
+        let signals = ProseSignals::new();
+        signals.toolbar.update(|bar| bar.held = held);
+        let handle = mount_to(inner.body().unwrap(), move || {
+            let content = chrome::prose_panel(signals);
+            let prefs = PanelPrefs::new(DockSide::Right, width, Fold::Open);
+            view! {
+                <div class="ambre-body" style="display:flex;height:900px">
+                    <ContextPanel prefs=prefs title=content.title sections=content.sections cover=RwSignal::new(ambre_client_core::cover::Cover::default()) />
+                </div>
+            }
+        });
+        leptos::task::tick().await;
+        let heads = inner
+            .query_selector_all(".ambre-ctx-section[data-folded=\"true\"] .ambre-ctx-section-head")
+            .unwrap();
+        for at in 0..heads.length() {
+            let head: web_sys::HtmlElement = heads.item(at).unwrap().dyn_into().unwrap();
+            head.click();
+        }
+        leptos::task::tick().await;
+        let list = inner
+            .query_selector(".ambre-ctx-sections")
+            .unwrap()
+            .unwrap();
+        assert!(list.client_width() > 200, "the panel is laid out");
+        let past = past_the_edge(&list);
+        if !past.is_empty() {
+            seen.push(format!("{locale:?} {}: {past:?}", list.client_width()));
+        }
+        drop(handle);
+        frame.remove();
+    }
+    ambre_chrome::set_language(Locale::En);
+    assert!(seen.is_empty(), "{}", seen.join("\n"));
+}

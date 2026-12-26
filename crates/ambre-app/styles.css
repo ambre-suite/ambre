@@ -1585,7 +1585,7 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
 }
 
 /* The button of the review, in the head of the panel and in the top bar of
-   a phone: the glyph, then the number of open threads (`PROSE-UI-652`). */
+   a phone: the glyph, then the number of open threads (`PROSE-UI-663`). */
 .ambre-icon-button.ambre-review-button {
     display: inline-flex;
     justify-content: center;
@@ -5035,6 +5035,15 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     white-space: nowrap;
 }
 
+/* A label wider than the panel takes a second line (`CHROME-720`). */
+.ambre-actions > .ambre-icon-button.ambre-action-text {
+    max-width: 100%;
+    height: auto;
+    min-height: var(--control);
+    text-align: start;
+    white-space: normal;
+}
+
 .ambre-icon-button.ambre-action-bare > svg {
     display: none;
 }
@@ -5066,13 +5075,16 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
    rises, so its whole border shows. */
 .ambre-joined {
     display: inline-flex;
-    flex: none;
+    flex: 0 0 auto;
+    max-width: 100%;
     gap: 0;
     justify-self: start;
 }
 
 .ambre-joined > .ambre-icon-button {
     border-radius: 0;
+    flex: 0 1 auto;
+    min-width: 0;
 }
 
 .ambre-joined > .ambre-icon-button + .ambre-icon-button {
@@ -5096,10 +5108,12 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
 }
 
 /* Two joined groups of one row sit 6 px apart, as the mockup lays the
-   number formats beside the decimals. */
+   number formats beside the decimals. A narrow panel puts the second under the
+   first, and the buttons of a group give their room (`CHROME-720`). */
 .ambre-joined-row {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
+    min-width: 0;
     gap: var(--space-3);
 }
 
