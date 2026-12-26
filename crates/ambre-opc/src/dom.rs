@@ -1,5 +1,5 @@
-//! A small owned tree of one XML part of a PowerPoint package, or of an
-//! OpenDocument presentation package.
+//! A small owned tree of one XML part of a package: a slide, a chart, or an
+//! OpenDocument presentation.
 //!
 //! The reader builds the tree from the event stream of `quick-xml`, without
 //! recursion, so a hostile nesting costs a refusal and never the stack. It
@@ -8,7 +8,7 @@
 //! predefined entities and the character references, and nothing else.
 //!
 //! Each name keeps its namespace, read through the prefix the part declares.
-//! The tree keeps white space under `a:t`, where a run spells it. It also
+//! The tree keeps white space under `a:t` and `c:v`, which spell it. It also
 //! keeps it under an OpenDocument paragraph or span: a space between two
 //! spans is content. Any other white space is layout of the XML.
 
@@ -20,7 +20,7 @@ use quick_xml::NsReader;
 use quick_xml::events::Event;
 use quick_xml::name::ResolveResult;
 
-use crate::opc::PartBytes;
+use crate::PartBytes;
 
 /// The deepest nesting of elements a part may hold, as the Word reader
 /// bounds it. A group in a group costs two levels.
@@ -34,12 +34,12 @@ pub enum XmlError {
     DocumentType,
     TooDeep,
     /// The tree of a part holds more nodes or attribute bytes than
-    /// `ambre_opc::TreeBudget` admits.
+    /// `crate::TreeBudget` admits.
     TooLarge,
 }
 
-impl From<ambre_opc::TreeTooLarge> for XmlError {
-    fn from(_: ambre_opc::TreeTooLarge) -> Self {
+impl From<crate::TreeTooLarge> for XmlError {
+    fn from(_: crate::TreeTooLarge) -> Self {
         Self::TooLarge
     }
 }
@@ -247,10 +247,12 @@ impl Element {
     }
 }
 
-/// Whether white space under `parent` may be content: the text of a run,
-/// or the text of an OpenDocument paragraph, heading, span or link.
+/// Whether white space under `parent` may be content: the text of a run, or a
+/// value a chart keeps. In OpenDocument, the text of a paragraph, a heading, a
+/// span or a link.
 fn keeps_whitespace(parent: &Element) -> bool {
     parent.is(Ns::A, "t")
+        || parent.is(Ns::C, "v")
         || (parent.ns == Ns::Text && matches!(parent.name(), "p" | "h" | "span" | "a"))
 }
 
@@ -262,13 +264,13 @@ fn keeps_whitespace(parent: &Element) -> bool {
 /// * [`XmlError::DocumentType`] for a part that declares a document type;
 /// * [`XmlError::TooDeep`] past [`MAX_DEPTH`];
 /// * [`XmlError::TooLarge`] for a tree past the node or attribute bound of
-///   `ambre_opc::TreeBudget`.
+///   `crate::TreeBudget`.
 pub fn parse(part: &Payload<PartBytes>) -> Result<Element, XmlError> {
     let mut reader = NsReader::from_reader(part.as_bytes());
     reader.config_mut().check_end_names = true;
     let mut buf = Vec::new();
     let mut names = Names::default();
-    let mut budget = ambre_opc::TreeBudget::default();
+    let mut budget = crate::TreeBudget::default();
     // The open elements, the innermost last. The root's parent is a
     // sentinel that collects the root.
     let mut stack: Vec<Element> = vec![Element {
@@ -391,7 +393,7 @@ impl Names {
 fn open(
     reader: &NsReader<&[u8]>,
     names: &mut Names,
-    budget: &mut ambre_opc::TreeBudget,
+    budget: &mut crate::TreeBudget,
     ns: Ns,
     start: &quick_xml::events::BytesStart<'_>,
 ) -> Result<Element, XmlError> {
@@ -443,7 +445,7 @@ fn push_child(stack: &mut [Element], node: Node) -> Result<(), XmlError> {
 
 fn push_text(
     stack: &mut [Element],
-    budget: &mut ambre_opc::TreeBudget,
+    budget: &mut crate::TreeBudget,
     text: &str,
 ) -> Result<(), XmlError> {
     let parent = stack.last_mut().ok_or(XmlError::Malformed)?;

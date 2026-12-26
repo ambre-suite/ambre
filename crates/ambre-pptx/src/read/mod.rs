@@ -27,21 +27,16 @@
 //! | an animation, an audio clip, an ink drawing | nothing | dropped |
 //! | a picture in another encoding | nothing | dropped |
 
-/// The tables and the charts a graphic frame holds.
-mod graphic;
-/// The reader of an OpenDocument presentation.
-mod odp;
-/// The theme, the colour map and the run styles a text inherits.
-mod style;
-/// The XML tree of one part.
-mod xml;
-
 /// The text both readers build, run by run.
 mod body;
 /// The bounds of a read and the weight of each item.
 mod bounds;
 /// The frame of an item and the transform of a group.
 mod frame;
+/// The tables and the charts a graphic frame holds.
+mod graphic;
+/// The reader of an OpenDocument presentation.
+mod odp;
 /// The package, its presentation part and the slide size.
 mod package;
 /// The placeholders a slide shape inherits from.
@@ -52,10 +47,14 @@ mod shapes;
 mod slides;
 /// The reader and what it holds while it reads.
 mod state;
+/// The theme, the colour map and the run styles a text inherits.
+mod style;
 /// The text of a shape, resolved through its chain.
 mod text;
 /// The attribute values of a shape.
 mod values;
+
+use ambre_opc::dom as xml;
 
 pub use odp::read_odp;
 pub use package::read;
