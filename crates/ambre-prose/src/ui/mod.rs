@@ -58,6 +58,8 @@ pub mod panel_properties;
 pub mod panel_table;
 /// The handles of a selected picture and the resize a drag sends.
 pub mod picture_handles;
+/// The presence sample the view sends as its caret moves.
+mod presence;
 /// A page as a print draws it.
 pub mod print;
 /// The keystroke latency probes: echo, confirmation and draw.

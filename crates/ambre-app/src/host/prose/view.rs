@@ -24,6 +24,9 @@ use parley::{FontContext, LayoutContext};
 use super::download::download;
 use super::palette::page_palette;
 
+/// The caret as the Logic thread, the peers and a screen reader hear of it.
+#[path = "view_caret.rs"]
+mod caret;
 /// The formatting marks: what the toggle shows, and what the palette flips.
 #[path = "view_marks.rs"]
 mod marks;
@@ -628,39 +631,6 @@ impl ProseView {
             .publish(BusyLevel::from_busy(self.outbox.is_busy()));
     }
 
-    /// Announce the block the caret entered (`CHROME-023`). A move inside the
-    /// block says nothing. A block no layout carries yet is announced once one
-    /// does, on a later frame.
-    fn announce_caret_block(&mut self) {
-        // One live region takes one text, so a caret that enters a new block
-        // on a misspelled word hears both in one announcement.
-        let mut said: Vec<String> = Vec::new();
-        let at = self.state.cursor.map(|c| c.block_id);
-        if at != self.announced {
-            match self.state.caret_announcement() {
-                Some((block, text)) => {
-                    said.push(text);
-                    self.announced = Some(block);
-                }
-                None if at.is_none() => self.announced = None,
-                None => {}
-            }
-        }
-        // A caret that enters a misspelled word hears it as such, after its
-        // block (`PROSE-UI-469`).
-        let misspelled = self.state.misspelling_announcement();
-        let word = misspelled.as_ref().map(|(word, _)| *word);
-        if word != self.announced_misspelling {
-            self.announced_misspelling = word;
-            if let Some((_, text)) = misspelled {
-                said.push(text);
-            }
-        }
-        if !said.is_empty() {
-            self.text_input.announce(&said.join(". "));
-        }
-    }
-
     pub fn plan_repaint(
         &mut self,
         now: Instant<PageLoad>,
@@ -675,6 +645,7 @@ impl ProseView {
         if let Some(command) = self.state.tick(now) {
             send_request(&self.outbox, self.document_id, command);
         }
+        self.tell_caret();
         // The pages the canvas is about to show, asked for before a frame
         // needs them (`PROSE-UI-211`). The view records the request as asked
         // before it leaves, so a full channel holds it rather than drop it.

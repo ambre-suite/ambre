@@ -1228,6 +1228,7 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | `[x]` A copied passage keeps its pictures | MVP | the copy of a range walks its text, so a picture inside the selection is not copied, and a cut leaves it in the document. The copy takes the picture with its size, its alignment and its two texts, the cut removes it, and the paste lands it at its place, in the same document and in another. Done when a row binding each reads `verified` |
 | `[x]` Typed punctuation takes its typographic form | MVP | a straight quote stays straight, and a French text needs its no-break spaces typed by hand. The quotes, the apostrophe and the spaces before `:`, `;`, `!` and `?` take the form of the language of the document, as the text is typed. One undo gives the typed character back, and a code text is left alone. Done when a row binding each reads `verified` |
 | `[x]` The headings of a document open a navigation list | MVP | a reader of a long document has the scroll and the search alone. A list shows the headings by level, marks the one the reader is in, follows each edit of the team, and a press goes to its heading, on a desktop and on a phone. The owner reviews a mockup first. Done when a row binding each reads `verified` |
+| `[x]` A picture lands at the caret and a peer sees it move | MVP | the page never tells the engine where the caret is. An inserted picture lands after the first paragraph, and a peer sees every caret at the start of the document. The page sends the caret as it moves. Done when a row binding each reads `verified` |
 
 ### Murmure
 
@@ -1397,6 +1398,12 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
 | `[x]` Snap to the board grid | V1 | a drag, a resize and a nudge quantize to the grid step the board asks for, which is drawn today and magnetic nowhere. The board section of the panel then shows the snap and the board background, once the background the board stores is drawn and written (`TOILE-UI-025`) |
+
+### Prose
+
+| Story | Milestone | Touches |
+| :--- | :--- | :--- |
+| `[x]` An announced session draws no caret it did not place | V1 | a Prose session announces itself once its document is ready, and a session that never placed its caret is drawn at the start of the first block on every peer's screen. Done when `PROSE-130` reads `verified` |
 
 ### Murmure
 

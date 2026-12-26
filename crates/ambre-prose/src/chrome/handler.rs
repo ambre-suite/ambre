@@ -203,7 +203,7 @@ impl CommandHandler for ProseHandler {
             ),
             // The picture lands after the block the caret sits in, which
             // the Logic thread knows from the caret samples
-            // (`PROSE-FEAT-316`).
+            // (`PROSE-FEAT-485`).
             INSERT_PICTURE => ShellAction::PickFile(FilePick {
                 accept: FileAccept::Picture,
                 unreadable: ambre_commands::tr!("Could not read the picture"),

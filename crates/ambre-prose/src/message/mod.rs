@@ -77,7 +77,7 @@ pub use picture::{
     DecodedPicture, DisplaySize, ImageAlign, MediaFailure, MediaRequest, Orientation, PictureShown,
     PrintedPicture,
 };
-pub use presence::{CursorPosition, EncodedCursor, PresencePayload, RemoteCursor};
+pub use presence::{CursorPosition, EncodedCursor, PresencePayload, RemoteCursor, SampledCaret};
 pub use refusal::{LeftOut, ProseError, ProseRefusal, RefusedAction, TableValue};
 pub use source::{SourceLevel, SourceProperty, SourceRow, SourceValue};
 pub use style::{ParagraphField, StyleEdit, StyleGone, StyleRefusal, StyleShown};

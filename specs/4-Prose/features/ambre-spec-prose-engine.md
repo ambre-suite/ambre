@@ -87,8 +87,12 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-057` | `FAIL` | A remote position naming a block this peer has not received, or one already tombstoned, MUST resolve to nothing and the cursor MUST be dropped rather than raised. | this spec section 3; `ambre-spec-presence.md` | `ambre_prose::logic::presence::tests::a_sample_naming_a_block_this_peer_does_not_hold_is_dropped`; `::a_malformed_sample_is_dropped_rather_than_raised` | none | verified |
-| `PROSE-130` | `POST` | A session that has not placed its caret MUST announce itself without drawing a caret on a peer's screen. | this spec section 3; `ambre-spec-prose-schema.md`, `PROSE-121` | not built | unbuilt -- lands with the `An announced session draws no caret it did not place` Story (`ambre-roadmap.md` E7) | unimplemented |
+| `PROSE-057` | `FAIL` | A remote position naming a block this peer has not received, or one already tombstoned, MUST resolve to nothing, and MUST draw no cursor and raise nothing. | this spec section 3; `ambre-spec-presence.md` | `ambre_prose::logic::presence::tests::a_sample_naming_a_block_this_peer_does_not_hold_is_dropped`; `::a_malformed_sample_is_dropped_rather_than_raised` | none | verified |
+| `PROSE-130` | `POST` | A session that has not placed its caret MUST announce itself without drawing a caret on a peer's screen. | this spec section 3; `ambre-spec-prose-schema.md`, `PROSE-121` | `ambre_prose::logic::presence::tests::an_announced_session_draws_no_caret` -- the peer counts the session as running and holds no caret for it | none | verified |
+| `PROSE-174` | `POST` | The view MUST send its caret when it moves, once per frame at most. | this spec section 3; `ambre-spec-presence.md section 4` | `ambre_prose::ui::input_tests::caret_told::a_moved_caret_is_told_and_a_typed_key_sends_no_sample` -- a press and an arrow key; `::the_moves_of_one_frame_send_one_sample`; `::a_peer_holds_the_caret_where_the_user_has_it`; `ambre_belt::prose::tests::a_peer_sees_the_caret_of_a_user_move` -- browser tier: two users in two browsers, real keys | none | verified |
+| `PROSE-177` | `FRAME` | A typed key and a Backspace inside a paragraph MUST NOT send a presence sample. | this spec section 3; `PROSE-175` | `ambre_prose::ui::input_tests::caret_told::a_moved_caret_is_told_and_a_typed_key_sends_no_sample` -- five letters and a Backspace leave the count of samples where it was | none | verified |
+| `PROSE-175` | `POST` | A change of the text MUST move each peer's caret with the text around it, though no sample arrives. | this spec section 3; `PRESENCE-007` | `ambre_prose::ui::input_tests::caret_told::a_peers_own_text_moves_the_caret_it_draws`; `::a_peer_holds_the_caret_where_the_user_has_it` -- a proptest, 128 cases of keys, typed text, selections and edits of the peer: the peer holds the caret where the user has it | none | verified |
+| `PROSE-176` | `POST` | A sample that names a block this peer has not received MUST draw its caret once that block arrives. | this spec section 3; `PROSE-057` | `ambre_prose::logic::presence::tests::a_caret_shows_once_the_block_it_names_arrives` | none | verified |
 | `PROSE-058` | `FRAME` | Applying a presence sample MUST NOT touch the document, its history or the export cursor. | this spec section 3; `ambre-spec-presence.md` | `ambre_prose::logic::presence::tests::a_caret_is_never_written_to_the_document` | none | verified |
 
 ### 1.8 Take in a decrypted picture
@@ -119,7 +123,7 @@ status values are normative in `ambre-spec-template.md`.
   No benchmark runs.
 * **Boundary.** none of its own. `PROSE-025` bans a network call, and `PROSE-043` refuses this
   crate a dependency on `ambre-crypto` or `ambre-sync`. It holds no key and opens no socket.
-* **Verification.** 45 `verified`, 1 `unimplemented`. Seven rows are compiler-held: the crate graph,
+* **Verification.** 50 `verified`. Seven rows are compiler-held: the crate graph,
   the lint wall, the closed command enum, the one return type. Two rows bind a shape no command
   builds yet: the image block, and the block under a table cell. Each is read through the format
   rather than through a gesture. The fan-out is driven across the real dispatcher.
@@ -224,7 +228,7 @@ pub struct ProseState {
     orphans:          HashSet<Id<Comment>>,
     edit_mode:        EditMode,
     burst:            Option<suggestions::Burst>,
-    presence:         HashMap<Id<User>, (CursorPosition, Option<Validated<DisplayName>>)>,
+    presence:         HashMap<Id<User>, PeerCaret>, // the last sample, and where it stands
     live:             HashSet<Id<User>>,
     last_frame:       Option<EphemeralBytes>,
     owe_greeting:     bool,
@@ -713,14 +717,17 @@ pub struct CursorPosition {
 /// names a different character on a peer that has applied an insertion this one has not. A
 /// cursor rides the operation it was taken against, so after convergence every peer
 /// resolves it to the same absolute position. The block is named beside the bytes, so a
-/// sample naming a block this peer does not hold is dropped without decoding the cursor
-/// (`PROSE-057`).
+/// sample naming a block this peer does not hold draws no caret (`PROSE-057`).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PresencePayload {
-    pub block_id:     BlockId,
-    pub cursor:       EncodedCursor,          // the bytes `Cursor::encode` wrote
-    pub anchor:       Option<(BlockId, EncodedCursor)>,
+    pub caret:        Option<SampledCaret>,   // `None` until the session places it (`PROSE-130`)
     pub display_name: Option<Validated<DisplayName>>,
+}
+
+pub struct SampledCaret {
+    pub block_id: BlockId,
+    pub cursor:   EncodedCursor,              // the bytes `Cursor::encode` wrote
+    pub anchor:   Option<(BlockId, EncodedCursor)>,
 }
 
 /// What the view is handed. No serde: it moves by value. No colour either: the view derives
@@ -735,9 +742,22 @@ pub struct RemoteCursor {
 ```
 
 A remote position naming a block this peer has not received yet, or one already tombstoned, resolves
-to nothing and the cursor is silently dropped. It reappears when the delta lands. That is presence's
+to nothing and draws no cursor. It shows when the delta lands (`PROSE-176`). That is presence's
 best-effort rule (`PRESENCE-008`), and the anchor above is the whole of what Prose keeps of it. It
 names identities and never positions, which is `PRESENCE-007`.
+
+**When the view sends its caret** (`PROSE-174`). The view compares its caret with the one the peers
+hold, once per frame, and sends the difference. A cursor rides the character after it, so the text a
+user types moves the caret on every replica. The view moves the caret it told by the same edits, and
+a typed key or a Backspace leaves nothing to send (`PROSE-177`). A command that adds, removes or
+joins blocks costs one sample. So does a deletion of the character the cursor rides.
+
+**What the Logic thread does with it.** It keeps the block of that caret. A picture with no named
+place lands after it (`PROSE-FEAT-485`). A paste whose pictures arrive late leaves the caret where
+the author went (`PROSE-UI-529`).
+
+**How a peer follows it** (`PROSE-175`). The receiver keeps the cursors of each sample, and resolves
+them again after each change of the text.
 
 ### E. The data flow
 

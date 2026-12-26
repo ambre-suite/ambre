@@ -109,7 +109,18 @@ fn the_local_users_own_sample_reaches_no_application() {
         other => panic!("the board opened as {other:?}"),
     };
     let prose_sample = match state.docs.get_mut(&prose).map(|d| &mut d.state) {
-        Some(DocState::Prose(text)) => text.announce().expect("a ready text announces itself"),
+        Some(DocState::Prose(text)) => {
+            let block_id = text.root_blocks()[0];
+            text.handle_command(ambre_prose::message::ProseCommand::UpdateCursor {
+                pos: ambre_prose::message::CursorPosition {
+                    block_id,
+                    offset: Pos::<DocChar>::ZERO,
+                    anchor: None,
+                },
+            })
+            .ephemeral
+            .expect("a placed caret broadcasts a sample")
+        }
         other => panic!("the text opened as {other:?}"),
     };
     ui.try_iter().for_each(drop);

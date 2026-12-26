@@ -500,6 +500,13 @@ impl ProseState {
                 }
                 return Err(outcome);
             }
+            ProseCommand::UpdateCursor { mut pos } => {
+                pos.offset = sync.position(pos.offset, pos.block_id);
+                if let Some((block, offset)) = &mut pos.anchor {
+                    *offset = sync.position(*offset, *block);
+                }
+                ProseCommand::UpdateCursor { pos }
+            }
             other => other,
         })
     }

@@ -405,9 +405,10 @@ impl ambre_bus::Mutation for ProseCommand {
     /// command does not build until it is classed.
     fn traffic(&self) -> ambre_bus::Traffic {
         match self {
-            Self::ReadMarks { .. } | Self::ListStyles | Self::CountWords => {
-                ambre_bus::Traffic::Lossy
-            }
+            Self::ReadMarks { .. }
+            | Self::ListStyles
+            | Self::CountWords
+            | Self::UpdateCursor { .. } => ambre_bus::Traffic::Lossy,
             Self::Noop
             | Self::Sync { .. }
             | Self::ReadBlockKind { .. }
@@ -522,7 +523,6 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::Suggestion(_)
             | Self::InsertCrossRef { .. }
             | Self::FollowCrossRef { .. }
-            | Self::UpdateCursor { .. }
             | Self::Undo
             | Self::Redo
             | Self::Interop(_) => ambre_bus::Traffic::Lossless,

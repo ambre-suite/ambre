@@ -1626,3 +1626,117 @@ async fn a_pasted_page_and_a_screenshot_land_their_pictures() {
         wait_counted(&page, "1 word").await;
     }
 }
+
+/// The colours a peer's caret is drawn in (`PRESENCE-006`): the nine avatar
+/// colours of `ambre_draw::peer::IDENTITY_COLOURS`, which this crate does not
+/// link.
+const PEER_COLOURS: [[u8; 3]; 9] = [
+    [0xc9, 0xa2, 0x27],
+    [0x2f, 0x6f, 0xd6],
+    [0x2f, 0x8f, 0x5b],
+    [0x8a, 0x4f, 0xd1],
+    [0x13, 0x8a, 0x86],
+    [0xc2, 0x3a, 0x78],
+    [0x3f, 0x8a, 0x2f],
+    [0x8f, 0x6a, 0x00],
+    [0x5b, 0x64, 0x72],
+];
+
+/// The top left corner of the tab over a peer's caret, in canvas pixels.
+/// Nothing else on the page is a block of three pixels of a peer's colour.
+/// `None` while the page draws no peer.
+async fn peer_caret(page: &Page) -> Option<(u32, u32)> {
+    let shot = page.canvas_shot().await;
+    let (width, height) = shot.dimensions();
+    (0..height.saturating_sub(2))
+        .flat_map(|y| (0..width.saturating_sub(2)).map(move |x| (x, y)))
+        .find(|(x, y)| {
+            let first = shot.get_pixel(*x, *y).0;
+            PEER_COLOURS.contains(&first)
+                && (0..3).all(|dy| (0..3).all(|dx| shot.get_pixel(x + dx, y + dy).0 == first))
+        })
+}
+
+/// Waits until the page draws a peer's caret at a place `wanted` accepts.
+async fn wait_peer_caret(
+    page: &Page,
+    what: &str,
+    wanted: impl Fn((u32, u32)) -> bool,
+) -> (u32, u32) {
+    let deadline = std::time::Instant::now() + STEP;
+    loop {
+        let drawn = peer_caret(page).await;
+        if let Some(at) = drawn.filter(|at| wanted(*at)) {
+            return at;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "{what}: the peer's caret is drawn at {drawn:?}"
+        );
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    }
+}
+
+/// How many lines of text the page draws between two heights of the canvas:
+/// the runs of rows that hold dark ink.
+async fn lines_between(page: &Page, top: u32, bottom: u32) -> usize {
+    let shot = page.canvas_shot().await;
+    let inked = |y: u32| {
+        (150..600).any(|x| {
+            let pixel = shot.get_pixel(x, y);
+            pixel.0.iter().all(|channel| *channel < 0x80)
+        })
+    };
+    (top..bottom).filter(|y| inked(*y) && !inked(y - 1)).count()
+}
+
+/// `PROSE-FEAT-485`: a picture chosen from a file lands after the paragraph
+/// the caret stands in, here the second of three.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_picture_lands_after_the_paragraph_of_the_caret() {
+    let page = Page::new_document("prose").await;
+    // No letter here has a dot or a gap, so each line is one run of ink.
+    write(&page, "one").await;
+    press(&page, &[ENTER]).await;
+    type_text(&page, "two").await;
+    press(&page, &[ENTER]).await;
+    type_text(&page, "three").await;
+    press(&page, &[UP]).await;
+    let [_, top, _, bottom] = insert_square(&page).await;
+    let above = lines_between(&page, 60, top - 6).await;
+    let below = lines_between(&page, bottom + 6, bottom + 100).await;
+    assert_eq!((above, below), (2, 1), "the picture at {top} to {bottom}");
+}
+
+/// `PROSE-174`: a peer sees the caret of a user move, by a key and as they
+/// type.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_peer_sees_the_caret_of_a_user_move() {
+    let alice = Page::new_document("prose").await;
+    write(&alice, "Hello").await;
+    wait_counted(&alice, "5 characters").await;
+    let bob = invite_second(&alice).await;
+    open_document_of(&bob, &alice).await;
+    wait_counted(&bob, "5 characters").await;
+
+    click_page(&alice).await;
+    press(&alice, &[HOME]).await;
+    let start = wait_peer_caret(&bob, "at the start", |_| true).await;
+    press(&alice, &[END]).await;
+    let end = wait_peer_caret(&bob, "after End", |at| at.0 > start.0 + 20).await;
+    type_text(&alice, " and more").await;
+    let typed = wait_peer_caret(&bob, "after typing", |at| at.0 > end.0 + 20).await;
+    press(&alice, &[ENTER]).await;
+    wait_peer_caret(&bob, "after Enter", |at| {
+        at.1 > typed.1 && at.0.abs_diff(start.0) <= 2
+    })
+    .await;
+}

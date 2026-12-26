@@ -53,6 +53,7 @@ impl ProseState {
         // typed there (`PROSE-UI-182`).
         if let Some(moved) = self.text_changed(catchup::ChangeSource::Command) {
             events.insert(usize::from(update.is_some()), moved);
+            events.extend(self.follow_peers());
         }
         ProseOutcome {
             display: events,
@@ -163,6 +164,7 @@ impl ProseState {
         }
         if let Some(moved) = self.text_changed(catchup::ChangeSource::Command) {
             display.insert(usize::from(update.is_some()), moved);
+            display.extend(self.follow_peers());
         }
         ProseOutcome {
             display,

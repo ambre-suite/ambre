@@ -218,6 +218,9 @@ pub struct ProseUiState {
     /// (`PROSE-UI-148`).
     pub hovered: Option<crate::ui::annotate::HoveredSuggestion>,
     pub cursor: Option<CursorPosition>,
+    /// The caret the Logic thread and the peers hold, from the last sample
+    /// and the text since (`PROSE-174`).
+    pub(crate) caret_told: Option<CursorPosition>,
     /// Whether the next selection made with the pointer takes the format
     /// copied (`PROSE-UI-533`).
     pub(crate) format_copy: crate::ui::format_copy::FormatCopy,
@@ -716,6 +719,7 @@ impl ProseUiState {
             let (inflight, edits) = rebase::transform_all(self.inflight.make_contiguous(), edits);
             self.inflight = inflight.into();
             self.draft.shift(&edits);
+            self.carry_told(&edits);
             // The slash moves with the text around it.
             if let Some(menu) = &mut self.slash {
                 menu.origin.1 = rebase::through_all(menu.origin.1, menu.origin.0, &edits);
