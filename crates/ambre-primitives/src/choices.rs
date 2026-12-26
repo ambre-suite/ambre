@@ -24,18 +24,68 @@
 //! What the gate does not see stands in `ambre-spec-testing.md` section 2.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::fmt;
 
 use crate::commands::{COMMANDS, Cause, Excuse, ROADMAP};
 use crate::records::Records;
 
-/// Each command type, with the application whose views send it.
-const APPLICATIONS: &[(&str, &str)] = &[
-    ("MurmureCommand", "murmure"),
-    ("ProseCommand", "prose"),
-    ("SpaceCommand", "murmure"),
-    ("ToileCommand", "toile"),
-    ("TrameCommand", "trame"),
-];
+/// The application whose views send a command.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Application {
+    Murmure,
+    Prose,
+    Toile,
+    Trame,
+}
+
+impl Application {
+    const ALL: [Self; 4] = [Self::Murmure, Self::Prose, Self::Toile, Self::Trame];
+
+    /// The application of a command type.
+    fn of_command(owner: &str) -> Option<Self> {
+        match owner {
+            "MurmureCommand" | "SpaceCommand" => Some(Self::Murmure),
+            "ProseCommand" => Some(Self::Prose),
+            "ToileCommand" => Some(Self::Toile),
+            "TrameCommand" => Some(Self::Trame),
+            _ => None,
+        }
+    }
+}
+
+/// The word the driver and a line of the file write.
+impl fmt::Display for Application {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Murmure => "murmure",
+            Self::Prose => "prose",
+            Self::Toile => "toile",
+            Self::Trame => "trame",
+        })
+    }
+}
+
+/// Where the driver read an expression or an arm.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Page {
+    /// Code no view holds: an engine, a message module, a shared crate.
+    NoView,
+    /// The launcher and the chrome, which every application mounts.
+    Shared,
+    /// The view of one application.
+    Of(Application),
+}
+
+impl Page {
+    fn parse(word: &str) -> Self {
+        let app = |app: &Application| app.to_string() == word;
+        match Application::ALL.into_iter().find(app) {
+            Some(app) => Self::Of(app),
+            None if word == "shared" => Self::Shared,
+            None => Self::NoView,
+        }
+    }
+}
 
 /// The event types the driver reads. A type no unit declares fails closed.
 const EVENTS: &[&str] = &[
@@ -46,32 +96,47 @@ const EVENTS: &[&str] = &[
     "UiEvent",
 ];
 
-/// The page the driver gives to code no view holds.
-const NO_VIEW: &str = "none";
+/// The pages whose code builds each value.
+type Pages<'a> = BTreeMap<&'a str, BTreeSet<Page>>;
 
-/// The page of the launcher and the chrome, which every application mounts.
-const SHARED: &str = "shared";
+/// What the gate holds to a view.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Subject {
+    /// A value a command of the application carries, which a control builds.
+    Value(Application),
+    /// An event, which any view reads.
+    Event,
+}
 
-/// The pages whose code builds each value. [`NO_VIEW`] is one of them, so an
-/// `engine` line can be checked.
-type Pages<'a> = BTreeMap<&'a str, BTreeSet<&'a str>>;
-
-/// What the gate asks one line for.
+/// One value or one event, and the pages whose code builds or reads it.
 struct Asked<'a> {
-    /// The value or the event, as a refusal names it.
+    subject: Subject,
+    /// The value or the event, as a refusal and a line name it.
     name: String,
     /// The place of the command or of the event.
     at: &'a str,
-    /// What a view does with it.
-    verb: &'static str,
-    /// What answers a refusal first.
-    remedy: &'static str,
-    /// Whether a view of the application does it.
-    reached: bool,
-    /// Whether the Logic side builds it. An event asks for no proof.
-    engine: bool,
-    /// Whether the view of another application does it.
-    elsewhere: bool,
+    pages: BTreeSet<Page>,
+}
+
+impl Asked<'_> {
+    /// Whether a view the user of the subject sees builds or reads it.
+    fn is_reached(&self) -> bool {
+        self.pages.iter().any(|page| match (page, self.subject) {
+            (Page::NoView, _) => false,
+            (Page::Shared, _) | (Page::Of(_), Subject::Event) => true,
+            (Page::Of(app), Subject::Value(asked)) => *app == asked,
+        })
+    }
+
+    /// Whether the cause of a line holds. An `engine` line of an event needs
+    /// no proof: it says the page owes the event nothing.
+    fn explains(&self, cause: &Cause) -> bool {
+        match cause {
+            Cause::Engine => self.subject == Subject::Event || self.pages.contains(&Page::NoView),
+            Cause::Apart => self.pages.iter().any(|page| matches!(page, Page::Of(_))),
+            Cause::Story(_) => true,
+        }
+    }
 }
 
 /// The defects of the values and the events against the lines that name
@@ -114,36 +179,39 @@ pub fn judge(
 
 /// Why one value or one event is refused.
 fn refusal(asked: &Asked<'_>, line: Option<&Excuse>, open: &BTreeSet<&str>) -> Option<String> {
-    let Asked { name, at, verb, .. } = asked;
+    let Asked { name, at, .. } = asked;
+    let (verb, remedy) = match asked.subject {
+        Subject::Value(_) => ("builds", "Give the user a control that sends it"),
+        Subject::Event => ("reads", "Show the user what it says"),
+    };
     let Some(Excuse { line, cause, .. }) = line else {
-        return (!asked.reached).then(|| {
+        return (!asked.is_reached()).then(|| {
             format!(
-                "{at}: no view, no chrome and no launcher code {verb} {name}. {}, remove it, or \
-                 add a line to {COMMANDS}",
-                asked.remedy
+                "{at}: no view, no chrome and no launcher code {verb} {name}. {remedy}, remove \
+                 it, or add a line to {COMMANDS}"
             )
         });
     };
-    if asked.reached {
+    if asked.is_reached() {
         return Some(format!(
             "{COMMANDS}:{line}: a view {verb} {name}, so the line is stale. Remove it, or name \
              each other value of the type"
         ));
     }
     match cause {
-        Cause::Engine if !asked.engine => Some(format!(
-            "{COMMANDS}:{line}: no code of the Logic side {verb} {name}, so its cause is not \
-             `engine`"
-        )),
-        Cause::Apart if !asked.elsewhere => Some(format!(
-            "{COMMANDS}:{line}: no view of another application {verb} {name}, so its cause is \
-             not `apart`"
-        )),
         Cause::Story(story) if !open.contains(story.as_str()) => Some(format!(
             "{COMMANDS}:{line}: {name} waits for {story:?}, and no open row of {ROADMAP} carries \
              that name"
         )),
-        _ => None,
+        _ if asked.explains(cause) => None,
+        Cause::Apart => Some(format!(
+            "{COMMANDS}:{line}: no view of another application {verb} {name}, so its cause is \
+             not `apart`"
+        )),
+        _ => Some(format!(
+            "{COMMANDS}:{line}: no code of the Logic side {verb} {name}, so its cause is not \
+             `engine`"
+        )),
     }
 }
 
@@ -154,42 +222,33 @@ fn values<'a>(
     problems: &mut Vec<String>,
 ) -> Vec<Asked<'a>> {
     let pages = controls(records);
-    let mut carried: BTreeMap<(&str, &str), &str> = BTreeMap::new();
+    let mut carried: BTreeMap<(Application, &str), &str> = BTreeMap::new();
     let mut read = BTreeSet::new();
     for (value, at) in facts(records, "choice") {
         let Some((value, command)) = value.split_once(' ') else {
             continue;
         };
         let owner = command.split("::").next().unwrap_or_default();
-        let Some((_, app)) = APPLICATIONS.iter().find(|(name, _)| *name == owner) else {
+        let Some(app) = Application::of_command(owner) else {
             continue;
         };
-        read.insert(*app);
+        read.insert(app);
         if !excused.contains(command) {
-            carried.entry((*app, value)).or_insert(at);
+            carried.entry((app, value)).or_insert(at);
         }
     }
-    let applications: BTreeSet<&str> = APPLICATIONS.iter().map(|(_, app)| *app).collect();
-    for app in applications.difference(&read) {
+    for app in Application::ALL.iter().filter(|app| !read.contains(app)) {
         problems.push(format!(
             "no compile gives a value a command of {app} carries, so the gate fails closed"
         ));
     }
     carried
         .into_iter()
-        .map(|((app, value), at)| {
-            let built = pages.get(value);
-            let by = |page: &str| built.is_some_and(|built| built.contains(page));
-            let reached = by(app) || by(SHARED);
-            Asked {
-                name: format!("{app} {value}"),
-                at,
-                verb: "builds",
-                remedy: "Give the user a control that sends it",
-                reached,
-                engine: by(NO_VIEW),
-                elsewhere: built.is_some_and(|built| built.iter().any(|page| *page != NO_VIEW)),
-            }
+        .map(|((app, value), at)| Asked {
+            subject: Subject::Value(app),
+            name: format!("{app} {value}"),
+            at,
+            pages: pages.get(value).cloned().unwrap_or_default(),
         })
         .collect()
 }
@@ -201,20 +260,36 @@ fn controls(records: &Records) -> Pages<'_> {
     let mut pages = Pages::new();
     for (built, _) in facts(records, "choice-built") {
         if let Some((value, page)) = built.split_once(' ') {
-            pages.entry(value).or_default().insert(page);
+            pages.entry(value).or_default().insert(Page::parse(page));
         }
     }
     let mut users = Pages::new();
     for (used, _) in facts(records, "choice-used") {
         if let Some((holder, page)) = used.rsplit_once(' ') {
-            users.entry(holder).or_default().insert(page);
+            users.entry(holder).or_default().insert(Page::parse(page));
         }
     }
     for (held, _) in facts(records, "choice-held") {
         if let Some((value, holder)) = held.split_once(' ') {
             let built = pages.entry(value).or_default();
-            built.insert(NO_VIEW);
+            built.insert(Page::NoView);
             built.extend(users.get(holder).into_iter().flatten());
+        }
+    }
+    // A call that gives the default of a type builds the default variant.
+    let mut fallbacks = Pages::new();
+    for (given, _) in facts(records, "choice-fallback") {
+        if let Some((owner, page)) = given.split_once(' ') {
+            fallbacks
+                .entry(owner)
+                .or_default()
+                .insert(Page::parse(page));
+        }
+    }
+    for (value, _) in facts(records, "choice-default") {
+        let owner = value.split("::").next().unwrap_or_default();
+        if let Some(given) = fallbacks.get(owner) {
+            pages.entry(value).or_default().extend(given);
         }
     }
     // An arm that turns a value into another passes the control on. Each turn
@@ -231,9 +306,10 @@ fn controls(records: &Records) -> Pages<'_> {
             let sent = from.iter().all(|value| {
                 pages
                     .get(value)
-                    .is_some_and(|built| built.iter().any(|page| *page != NO_VIEW))
+                    .is_some_and(|built| built.iter().any(|page| *page != Page::NoView))
             });
-            if *page != NO_VIEW && sent {
+            let page = Page::parse(page);
+            if page != Page::NoView && sent {
                 grew |= pages.entry(value).or_default().insert(page);
             }
         }
@@ -245,11 +321,12 @@ fn controls(records: &Records) -> Pages<'_> {
 
 /// Each event the page receives.
 fn events<'a>(records: &'a Records, problems: &mut Vec<String>) -> Vec<Asked<'a>> {
-    let read: BTreeSet<&str> = facts(records, "event-read")
-        .filter_map(|(read, _)| read.split_once(' '))
-        .filter(|(_, page)| *page != NO_VIEW)
-        .map(|(event, _)| event)
-        .collect();
+    let mut read = Pages::new();
+    for (event, _) in facts(records, "event-read") {
+        if let Some((event, page)) = event.split_once(' ') {
+            read.entry(event).or_default().insert(Page::parse(page));
+        }
+    }
     let declared: BTreeMap<&str, &str> = facts(records, "event").collect();
     for name in EVENTS {
         if !declared
@@ -265,13 +342,10 @@ fn events<'a>(records: &'a Records, problems: &mut Vec<String>) -> Vec<Asked<'a>
     declared
         .into_iter()
         .map(|(event, at)| Asked {
+            subject: Subject::Event,
             name: event.to_owned(),
             at,
-            verb: "reads",
-            remedy: "Show the user what it says",
-            reached: read.contains(event),
-            engine: true,
-            elsewhere: false,
+            pages: read.get(event).cloned().unwrap_or_default(),
         })
         .collect()
 }

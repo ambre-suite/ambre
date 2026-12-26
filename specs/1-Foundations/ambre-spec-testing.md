@@ -131,6 +131,7 @@ the values a sent command carries, and the events the page receives:
   stands in a view of that application, in the chrome or in the launcher;
 * a pattern, a comparison and a derived impl build nothing. An arm that turns one value into another
   counts when a view builds the first one. So a value copied back from an event is no control;
+* a default a view asks for counts, as the case of a search while its toggle is off;
 * each event of the four applications and each `UiEvent` is read in a view, the chrome or the
   launcher. An arm that does nothing reads none;
 * a line names a value after its application, `toile ShapeKind::Line`, or every value of a type,

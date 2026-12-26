@@ -57,6 +57,22 @@ fn a_value_that_only_passes_through_is_no_control() {
     one(&draw(&[event], ""), "no view");
 }
 
+/// A view that asks for the default of a type builds the default value alone.
+#[test]
+fn the_default_a_view_asks_for_is_built() {
+    let given = ("choice-fallback", "Shape toile");
+    assert_eq!(draw(&[given, ("choice-default", "Shape::Line")], ""), NONE);
+    one(
+        &draw(&[given, ("choice-default", "Shape::Oval")], ""),
+        "no view",
+    );
+    let prose = ("choice-fallback", "Shape prose");
+    one(
+        &draw(&[prose, ("choice-default", "Shape::Line")], ""),
+        "no view",
+    );
+}
+
 #[test]
 fn an_excused_command_asks_for_no_value() {
     let sent = [("command", "ToileCommand::Draw"), DRAW[2]];

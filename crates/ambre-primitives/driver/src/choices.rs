@@ -15,7 +15,9 @@
 //!   builds the first value, so the driver records the pair and the judge
 //!   follows it. An arm over an event so leads to no control.
 //!
-//! A flag is built whole: `Weight::from_bool(on)` gives both its values.
+//! A flag is built whole: `Weight::from_bool(on)` gives both its values. A
+//! default counts too: `terms.pick(toggle, on)` gives the default of the type
+//! while the toggle is off, and no view writes that value.
 
 use std::collections::BTreeSet;
 
@@ -24,7 +26,7 @@ use rustc_hir::def::{CtorOf, DefKind, Res};
 use rustc_hir::def_id::{DefId, LocalDefId};
 use rustc_lint::LateContext;
 use rustc_middle::ty::{self, Ty, TyCtxt};
-use rustc_span::Span;
+use rustc_span::{Span, sym};
 
 use crate::Gate;
 use crate::bounds::view_module;
@@ -131,6 +133,49 @@ fn flag(cx: &LateContext<'_>, expr: &hir::Expr<'_>, called: DefId) -> Vec<DefId>
         ty::Adt(adt, _) if adt.is_enum() => adt.variants().iter().map(|v| v.def_id).collect(),
         _ => Vec::new(),
     }
+}
+
+/// The enum of ours whose default a call may give: the function returns a
+/// parameter of its own that it bounds by `Default`. A `clone` returns one it
+/// does not bound, so it gives no default.
+fn defaulted(cx: &LateContext<'_>, expr: &hir::Expr<'_>, called: DefId) -> Option<DefId> {
+    let tcx = cx.tcx;
+    let function = matches!(tcx.def_kind(called), DefKind::Fn | DefKind::AssocFn);
+    let own = ours(tcx, called)
+        || tcx
+            .trait_of_assoc(called)
+            .is_some_and(|of| tcx.is_diagnostic_item(sym::Default, of));
+    if !function || !own {
+        return None;
+    }
+    let declared = tcx.fn_sig(called).skip_binder().output().skip_binder();
+    if !matches!(declared.kind(), ty::Param(_)) {
+        return None;
+    }
+    let bounds = tcx.clauses_of(called).instantiate_identity(tcx).clauses;
+    let bounded = bounds.into_iter().any(|bound| {
+        bound.as_trait_clause().is_some_and(|bound| {
+            tcx.is_diagnostic_item(sym::Default, bound.def_id())
+                && bound.self_ty().skip_binder() == declared
+        })
+    });
+    let ty = cx.typeck_results().expr_ty(expr);
+    let given = match ty.kind() {
+        ty::FnDef(..) => ty.fn_sig(tcx).output().skip_binder(),
+        _ => ty,
+    };
+    match given.kind() {
+        ty::Adt(adt, _) if bounded && adt.is_enum() && ours(tcx, adt.did()) => Some(adt.did()),
+        _ => None,
+    }
+}
+
+/// Whether `expr` stands in the `Default` impl of a type.
+fn in_default(tcx: TyCtxt<'_>, expr: &hir::Expr<'_>) -> bool {
+    let owner = tcx.hir_enclosing_body_owner(expr.hir_id).to_def_id();
+    tcx.trait_impl_of_assoc(owner).is_some_and(|imp| {
+        tcx.is_diagnostic_item(sym::Default, tcx.impl_trait_ref(imp).skip_binder().def_id)
+    })
 }
 
 /// Whether the body that holds `expr` is a derived impl.
@@ -306,10 +351,20 @@ impl Gate {
             _ => return,
         };
         if let Some(variant) = variant_of(tcx, res) {
+            if in_default(tcx, expr) {
+                self.record(&["fact", "choice-default", &short(tcx, variant), "-"]);
+            }
             if !derived(tcx, expr) && !compared(tcx, expr) {
                 self.value(cx, expr, variant);
             }
             return;
+        }
+        if let Res::Def(_, called) = res
+            && let Some(given) = defaulted(cx, expr, called)
+        {
+            let page = self.page(tcx, expr.span);
+            let fallback = format!("{} {page}", tcx.item_name(given));
+            self.record(&["fact", "choice-fallback", &fallback, "-"]);
         }
         if let Res::Def(
             DefKind::Fn

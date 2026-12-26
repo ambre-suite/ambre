@@ -77,9 +77,6 @@ prose BlockInit::Heading	engine	an import and a paste write a heading; the page 
 prose BorderPreset::InnerHorizontal	story	Every choice of a command has a control
 prose BorderPreset::InnerVertical	story	Every choice of a command has a control
 prose FontFamily::Other	story	A user adds a font to a document
-prose HeadingLevel::H4	story	A chord sets the level of a heading
-prose HeadingLevel::H5	story	A chord sets the level of a heading
-prose HeadingLevel::H6	story	A chord sets the level of a heading
 prose ImageAlign::Left	engine	an import writes it; the page aligns a picture as it aligns a paragraph
 prose KeepTogether::*	story	Every choice of a command has a control
 prose KeepWithNext::*	story	Every choice of a command has a control
@@ -91,6 +88,7 @@ prose ParagraphField::KeepWithNext	story	Every choice of a command has a control
 prose ParagraphField::LoneLines	story	Every choice of a command has a control
 prose ParagraphField::SpaceAfter	story	The space of a paragraph and the width of a column
 prose ParagraphField::SpaceBefore	story	The space of a paragraph and the width of a column
+prose PatternKind::Regex	story	Every choice of a command has a control
 prose StyleEdit::ResetParagraph	story	Every choice of a command has a control
 prose SuggestionVerdict::AcceptAll	story	A reviewer finishes a review
 prose SuggestionVerdict::RejectAll	story	A reviewer finishes a review

@@ -117,6 +117,38 @@ fn a_value_is_built_where_a_control_gives_it() {
     assert!(facts(&found, "choice-used").contains(&"ambre_toile::logic::ALL toile".into()));
 }
 
+// A function that bounds its result by `Default` gives the default of the type.
+// A `clone` and a value handed back give none.
+#[test]
+fn a_default_a_view_asks_for_is_recorded() {
+    let message = "\
+        #[derive(Clone, Default)]\n\
+        pub enum Case { #[default] Any, Exact }\n\
+        #[derive(Clone)]\n\
+        pub enum Word { Part, Whole }\n\
+        impl Default for Word { fn default() -> Self { Self::Part } }\n\
+        #[derive(Clone, Default)]\n\
+        pub enum Ink { #[default] Red }\n\
+        pub fn pick<T: Default>(on: bool, t: T) -> T { if on { t } else { T::default() } }\n\
+        pub fn same<T>(t: T) -> T { t }\n";
+    let found = toile(
+        "choices-default",
+        message,
+        "",
+        "use crate::message::{Case, Ink, Word, pick, same};\n\
+         pub fn a(on: bool) -> Case { pick(on, Case::Exact) }\n\
+         pub fn b() -> Word { Word::default() }\n\
+         pub fn c(i: &Ink) -> Ink { same(i.clone()) }\n",
+    );
+    assert_eq!(
+        facts(&found, "choice-default"),
+        ["Case::Any", "Ink::Red", "Word::Part"]
+    );
+    let mut given = facts(&found, "choice-fallback");
+    given.dedup();
+    assert_eq!(given, ["Case toile", "Word toile"]);
+}
+
 // An arm that does nothing reads no event, and the engine is no page.
 #[test]
 fn an_event_is_read_where_an_arm_does_something() {

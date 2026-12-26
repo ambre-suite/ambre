@@ -6774,6 +6774,28 @@ ambre-app | src/platform/browser.rs | crate::platform::browser | is_bare_charact
 ambre-app | src/platform/browser.rs | crate::platform::browser | pipe_takes_text() | ret | bool	generic	predicate: whether the pipe of the page says that a key is typed text
 ambre-toile | src/ui/tool/machine.rs | crate::ui::tool::machine | ToolMachine::is_click() | ret | bool	generic	predicate: whether a release ends a click
 ambre-toile | src/ui/view/landing.rs | crate::ui::view::landing | ToileView::awaits_select_all() | ret | bool	generic	predicate: whether the answer to a select-all is on its way
-ambre-trame | src/logic/formula/render.rs | crate::logic::formula::render | PLAIN_DIGITS | const | Range<f64>	math	the magnitudes a literal writes in plain digits
+ambre-trame | src/logic/formula/render.rs | crate::logic::formula::render | PLAIN_DIGITS | const | std::ops::Range<f64>	math	the magnitudes a literal writes in plain digits
 ambre-trame | src/logic/formula/render.rs | crate::logic::formula::render | render_number() | ret | String	generic	parser, renderer, lexer or freeze tooling over text or bytes
 ambre-trame | src/logic/formula/render.rs | crate::logic::formula::render | render_number(n) | param | f64	math	the number of a literal, as the formula text writes it
+ambre-primitives | src/choices.rs | crate::choices | Application::of_command(owner) | param | &str	generic	the name of a command type, matched against the records of the driver
+ambre-primitives | src/choices.rs | crate::choices | Asked.at | field | &'a str	generic	the file and line the driver wrote for a fact, printed in a refusal
+ambre-primitives | src/choices.rs | crate::choices | Asked.name | field | String	generic	the value or the event as a line of the exceptions file writes it, matched against that file
+ambre-primitives | src/choices.rs | crate::choices | Asked<'_>::explains() | ret | bool	generic	predicate result: whether the cause of a line holds
+ambre-primitives | src/choices.rs | crate::choices | Asked<'_>::is_reached() | ret | bool	generic	predicate result: whether a view builds or reads the subject
+ambre-primitives | src/choices.rs | crate::choices | EVENTS | const | &[&str]	generic	the names of the event types, matched against the records of the driver
+ambre-primitives | src/choices.rs | crate::choices | Page::parse(word) | param | &str	generic	the word the driver writes for a side of the code, parsed at once
+ambre-primitives | src/choices.rs | crate::choices | Pages | alias | BTreeMap<&'a str,BTreeSet<Page>>	generic	Rust source text the driver recorded: the path of a value or of its holder
+ambre-primitives | src/choices.rs | crate::choices | controls() | ret | Pages<'_>	generic	Rust source text the driver recorded: the path of a value
+ambre-primitives | src/choices.rs | crate::choices | events(problems) | param | &mut Vec<String>	free-text	error messages printed to the terminal
+ambre-primitives | src/choices.rs | crate::choices | facts() | ret | impl Iterator<Item=(&'a str,&'a str)>	generic	the value and the place of each fact, as the driver wrote them
+ambre-primitives | src/choices.rs | crate::choices | facts(name) | param | &'static str	generic	the name of a fact, matched against the records of the driver
+ambre-primitives | src/choices.rs | crate::choices | judge() | ret | Vec<String>	free-text	error messages printed to the terminal
+ambre-primitives | src/choices.rs | crate::choices | judge(excused) | param | &BTreeSet<&str>	generic	the paths of the excused commands, matched against the records of the driver
+ambre-primitives | src/choices.rs | crate::choices | judge(listed) | param | &BTreeMap<String,Excuse>	generic	the lines of the exceptions file by the name they excuse
+ambre-primitives | src/choices.rs | crate::choices | judge(open) | param | &BTreeSet<&str>	generic	the names of the open stories, matched against the exceptions file
+ambre-primitives | src/choices.rs | crate::choices | refusal() | ret | Option<String>	free-text	an error message printed to the terminal
+ambre-primitives | src/choices.rs | crate::choices | refusal(open) | param | &BTreeSet<&str>	generic	the names of the open stories, matched against the exceptions file
+ambre-primitives | src/choices.rs | crate::choices | values(excused) | param | &BTreeSet<&str>	generic	the paths of the excused commands, matched against the records of the driver
+ambre-primitives | src/choices.rs | crate::choices | values(problems) | param | &mut Vec<String>	free-text	error messages printed to the terminal
+ambre-primitives | src/commands.rs | crate::commands | of_command() | ret | bool	generic	predicate result: whether a line names a variant of a command type
+ambre-primitives | src/commands.rs | crate::commands | of_command(name) | param | &str	generic	the name a line of the exceptions file excuses
