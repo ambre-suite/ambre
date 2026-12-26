@@ -259,6 +259,7 @@ fn menu_button(
                         label=tip.title().as_str().to_owned()
                         chord=tip.chord()
                         description=tip.description().cloned()
+                        reach=named.map(|named| ambre_commands::Reach::Command(named.id))
                         pressed=pressed
                         size=ambre_chrome::ControlSize::Large
                         look=ambre_chrome::IconLook::Ghost

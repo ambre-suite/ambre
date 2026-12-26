@@ -1328,8 +1328,9 @@ async fn draw_and_insert_fold_their_members_into_a_menu() {
     let root = mount_in_container(move || {
         view! { <ToolPalette active=active cover=RwSignal::new(ambre_client_core::cover::Cover::default()) on_command=on_command /> }
     });
-    // The bar's own buttons: Select, Hand, the shape in hand and its arrow, the
-    // six other modes, Insert, then Draw and Comment.
+    // The bar's own buttons: Select, Hand, the shape in hand and its list, the
+    // frame, the arrow and its list, the four other modes, Insert, then Draw
+    // and Comment.
     let bar = root.query_selector(".ambre-creation-bar").unwrap().unwrap();
     let names: Vec<String> = (0..bar
         .query_selector_all(".ambre-icon-button")
@@ -1344,7 +1345,7 @@ async fn draw_and_insert_fold_their_members_into_a_menu() {
         .filter_map(|el| el.get_attribute("aria-label"))
         .collect();
     assert_eq!(
-        names.get(9..),
+        names.get(10..),
         Some(&["Insert", "Draw", "Comment"].map(String::from)[..]),
         "{names:?}"
     );
@@ -1893,8 +1894,8 @@ async fn each_icon_of_the_button_bars_names_itself_and_its_chord_in_a_tooltip() 
             .query_selector_all("[role=\"tooltip\"]")
             .unwrap()
             .length(),
-        12,
-        "one tooltip for each button of the bar: nine modes, Insert, Draw and Comment"
+        13,
+        "one tooltip for each button of the bar: ten modes, Insert, Draw and Comment"
     );
     let hand: web_sys::HtmlElement = palette
         .query_selector("[aria-label=\"Hand\"]")
