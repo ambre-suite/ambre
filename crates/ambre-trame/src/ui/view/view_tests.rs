@@ -3606,6 +3606,11 @@ fn the_arrow_of_a_list_cell_opens_its_values() {
     );
 }
 
+/// What each key and each press of the grid does.
+#[cfg(test)]
+#[path = "entry_tests.rs"]
+mod entries;
+
 /// Every write of the workbook against a full refresh of the view.
 #[cfg(test)]
 #[path = "view_refresh_tests.rs"]

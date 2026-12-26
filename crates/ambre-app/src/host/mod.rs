@@ -104,6 +104,8 @@ use dom::is_other_editable;
 pub(crate) use dom::offset_of;
 pub(crate) use dom::window_width_signal;
 pub(crate) use links::{open_address, open_presenter_window};
+#[cfg(test)]
+pub(crate) use pipe::wire_pipe;
 pub use run::run_with;
 pub use view::{AppView, DocSwitcher};
 pub(crate) use web_embed::{embed_account, forget_choices};

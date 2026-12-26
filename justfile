@@ -858,6 +858,17 @@ schema-freeze:
 freeze-provenance:
     python3 scripts/freeze_provenance.py
 
+# A rule reads `verified` on a test that builds the command by hand, while the
+# key of that command does nothing. This gate follows the tests of each surface
+# row to the event they send (`ARCH-149`). It holds the rows a change adds or
+# edits, and every row of a caught-up application. It reads text and builds
+# nothing: under 2 s on 2026-12-26. `--report 2-Trame` prints the answer of
+# each row of one application.
+
+# each changed surface row proved from a real key, press or menu entry.
+entry-proof *flags:
+    python3 scripts/entry_proof.py {{flags}}
+
 # The boundaries neither rustc nor cargo reads, held by a scan of the text: a
 # stylesheet, a page, a shader and a string. The driver of `just primitives`
 # holds every crate boundary and code rule that rustc and cargo read. The crate

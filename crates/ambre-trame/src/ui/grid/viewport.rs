@@ -23,76 +23,62 @@ fn intersection(a: CellRect, b: CellRect) -> Option<CellRect> {
 const KEPT_HEIGHTS: Len<Row> = Len::<Row>::new(2_048);
 
 impl TrameUiState {
-    /// Adjust top_row / left_col so that `at` is visible.
+    /// Adjust top_row / left_col so that `at` is whole on screen, or starts at
+    /// the edge when it is larger than the pane (`TRAME-UI-274`).
     /// Returns true if the scroll position changed.
     pub(super) fn scroll_to_include(&mut self, at: CellPos) -> bool {
         let mut changed = false;
-        // A frozen line is always on screen. The scrolled pane holds the
-        // slots the frozen band leaves, never fewer than one.
-        let rows_shown = self
-            .viewport_rows
-            .saturating_sub(self.frozen.rows)
-            .max(Len::<Row>::ONE);
-        let cols_shown = self
-            .viewport_cols
-            .saturating_sub(self.frozen.cols)
-            .max(Len::<Col>::ONE);
-        let row_scrolls = at.row >= self.frozen.rows.as_end();
-        let col_scrolls = at.col >= self.frozen.cols.as_end();
-        if !row_scrolls {
-            // A frozen row is on screen whatever the scroll.
-        } else if at.row < self.top_row {
-            self.top_row = at.row;
-            changed = true;
-        } else if self.visible_offset(at.row) >= Delta::<Row>::from_len(rows_shown) {
-            // `row` sits past the last visible slot: pull the top down so `row`
-            // lands on the bottom slot, counting in collapsed (visible) rows.
-            let back = rows_shown.saturating_sub(Len::<Row>::ONE);
-            self.top_row = self
-                .nth_visible_row_back(at.row, back)
-                .max(self.frozen.rows.as_end());
-            changed = true;
+        // A frozen line is always on screen, whatever the scroll.
+        if at.row >= self.frozen.rows.as_end() {
+            changed |= self.show_whole_row(at.row);
         }
-        if row_scrolls {
-            changed |= self.show_whole(at.row);
-        }
-        if !col_scrolls {
-            // A frozen column is on screen whatever the scroll.
-        } else if at.col < self.left_col {
-            self.left_col = at.col;
-            changed = true;
-        } else if at.col >= self.left_col + cols_shown {
-            self.left_col = (at.col - cols_shown).next();
-            changed = true;
+        if at.col >= self.frozen.cols.as_end() {
+            changed |= self.show_whole_col(at.col);
         }
         changed
     }
 
-    /// Pull the top row down until the bottom of `row` is on screen, or `row`
-    /// is the first one. The slots count rows of the default height, and a
-    /// tall row between the two pushes `row` under the edge (`TRAME-UI-274`).
-    /// Returns `true` when the scroll moved.
-    fn show_whole(&mut self, row: Pos<Row>) -> bool {
-        let shown = Span::<Row>::new(self.top_row, row.next());
-        if !shown.into_iter().any(|r| self.row_heights.contains_key(&r)) {
-            return false;
-        }
-        let room = self.grid_bottom() - self.header_h() - self.frozen_h();
-        let mut held = self.row_height_of(row);
+    /// Scroll the rows until `row` is whole on screen, counting the height of
+    /// each shown row between the two. Returns `true` when the scroll moved.
+    fn show_whole_row(&mut self, row: Pos<Row>) -> bool {
         let mut top = row;
-        while top > self.top_row
-            && let Some(above) = top.prev()
-        {
-            if !self.is_row_hidden(above) {
-                held += self.row_height_of(above);
+        if row > self.top_row {
+            let room = self.grid_bottom() - self.header_h() - self.frozen_h();
+            let mut held = self.row_height_of(row);
+            while top > self.top_row
+                && let Some(above) = top.prev()
+            {
+                if !self.is_row_hidden(above) {
+                    held += self.row_height_of(above);
+                }
+                if held > room {
+                    break;
+                }
+                top = above;
             }
-            if held > room {
-                break;
-            }
-            top = above;
+            top = self.next_visible_row(top);
         }
-        let top = self.next_visible_row(top);
         std::mem::replace(&mut self.top_row, top) != top
+    }
+
+    /// Scroll the columns until `col` is whole on screen, counting the width
+    /// of each column between the two. Returns `true` when the scroll moved.
+    fn show_whole_col(&mut self, col: Pos<Col>) -> bool {
+        let mut left = col;
+        if col > self.left_col {
+            let room = self.canvas_width - self.header_w() - self.frozen_w();
+            let mut held = self.col_width_of(col);
+            while left > self.left_col
+                && let Some(before) = left.prev()
+            {
+                held += self.col_width_of(before);
+                if held > room {
+                    break;
+                }
+                left = before;
+            }
+        }
+        std::mem::replace(&mut self.left_col, left) != left
     }
 
     /// The rows one page moves the row `from` by. It is a screen of rows of the
@@ -510,23 +496,6 @@ impl TrameUiState {
             && let Some(prev) = r.prev()
         {
             r = prev;
-        }
-        r
-    }
-
-    /// Walk back from `from` until `n` visible rows have been passed, returning
-    /// the resulting row (saturating at 0). Used to place a row on the bottom
-    /// viewport slot when scrolling it into view under an active filter.
-    fn nth_visible_row_back(&self, from: Pos<Row>, n: Len<Row>) -> Pos<Row> {
-        let mut r = from;
-        let mut counted = Len::<Row>::ZERO;
-        while counted < n
-            && let Some(prev) = r.prev()
-        {
-            r = prev;
-            if !self.is_row_hidden(r) {
-                counted += Len::<Row>::ONE;
-            }
         }
         r
     }

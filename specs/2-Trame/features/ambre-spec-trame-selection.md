@@ -20,7 +20,7 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TRAME-UI-031` | `INV` | A cell covered by two selected rectangles MUST be acted on once. | this spec section 3 | `ambre_trame::ui::grid::tests::group1::selected_cells_enumerates_and_dedups` -- it covers the enumeration two paths read, the clear and the `Ctrl`+`Enter` fill, which carry their cells | none | verified |
-| `TRAME-UI-032` | `INV` | A range operation MUST act on the rectangle the user selected, never on the active cell alone. | this spec section 3 | `ambre_trame::logic::tests::group4::sort_selection_resolves_against_tracked_selection` -- a `SetActiveCell` reporting A1:B3, then a parameterless `SortSelectionAsc`, sorts the three rows | none | verified |
+| `TRAME-UI-032` | `INV` | A range operation MUST act on the rectangle the user selected, never on the active cell alone. | this spec section 3 | `ambre_trame::logic::tests::group4::sort_selection_resolves_against_tracked_selection` -- a `SetActiveCell` reporting A1:B3, then a parameterless `SortSelectionAsc`, sorts the three rows; `ambre_trame::ui::view::view_tests::entries::a_clear_reaches_each_selected_cell_in_one_command` | none | verified |
 | `TRAME-UI-129` | `INV` | A range operation MUST act on every rectangle the user selected, not on the live one alone. | this spec section 4 | `ambre_trame::logic::tests::group4::disjoint_selection_styles_every_rectangle` -- a `SetActiveCell` reporting A1 and C3, then a `SetCellStyle`, bolds both blocks | none | verified |
 | `TRAME-UI-035` | `INV` | A selection MUST NOT be written to the document. | `ambre-spec-ui.md section 2` | structural -- `Selection` lives in `ui/grid/`, which `TRAME-UI-001` forbids any document access. The Logic thread keeps its own copy, and there the argument is an enumeration: the field is private and its ten readers each resolve a geometry | none | verified |
 | `TRAME-UI-130` | `INV` | A selection MUST NOT reach a peer. | `ambre-spec-ui.md section 2` | `ambre_trame::logic::tests::group4::a_selection_reaches_no_peer` | none | verified |
@@ -34,16 +34,17 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-UI-030` | `POST` | Extending a selection MUST move its far corner alone and keep the active cell on the anchor, the corner the user set first. | this spec section 4; `audits/mockup-comparison-2026-12-02.md section 9` | `ambre_trame::ui::grid::tests::group1::move_with_extend_keeps_anchor` -- the active cell stays on the anchor through two extensions, the far corner steps on, and a plain move leaves the active cell; `::selection_extend_disjoint_and_membership`; `ambre_trame::ui::view::view_tests::the_name_box_names_the_range_and_the_bar_shows_the_anchor` -- through the key map | none | verified |
+| `TRAME-UI-030` | `POST` | Extending a selection MUST move its far corner alone and keep the active cell on the anchor, the corner the user set first. | this spec section 4; `audits/mockup-comparison-2026-12-02.md section 9` | `ambre_trame::ui::grid::tests::group1::move_with_extend_keeps_anchor` -- the active cell stays on the anchor through two extensions, the far corner steps on, and a plain move leaves the active cell; `::selection_extend_disjoint_and_membership`; `ambre_trame::ui::view::view_tests::the_name_box_names_the_range_and_the_bar_shows_the_anchor` -- through the key map; `ambre_trame::ui::view::view_tests::entries::shift_extends_from_the_keys_and_from_a_header` | none | verified |
 | `TRAME-UI-210` | `POST` | A press on the active cell of a range MUST collapse the selection onto that cell. | this spec section 4 | `ambre_trame::ui::view::view_tests::a_press_on_the_anchor_collapses_the_range` | none | verified |
 | `TRAME-UI-132` | `FRAME` | A move that does not extend MUST NOT keep a rectangle the modifier committed. | this spec section 4 | `ambre_trame::ui::grid::tests::group1::selection_extend_disjoint_and_membership` -- after two rectangles, a plain `move_to` leaves a single cell; `::single_cell_selection_tracks_active` -- the arrow path | none | verified |
 | `TRAME-UI-182` | `POST` | With no session open, an arrow or `Tab` MUST move the active cell one cell its way. | this spec section 4 | `ambre_belt::trame_grid::tests::the_arrows_and_tab_move_the_active_cell` -- in the browser, the live region names each cell in turn | none | verified |
+| `TRAME-UI-298` | `POST` | With no session open, each jump key MUST land on the cell that section 4 names for it. | this spec section 4 | `ambre_trame::ui::view::view_tests::entries::each_jump_key_lands_where_the_table_says` -- `Enter` and `Tab` with `Shift`, the page keys, `Home` and `End`, each with the jump modifier | none | verified |
 
 ### 1.3 Take a whole column or row from its header
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-UI-033` | `FRAME` | A whole-column or whole-row selection MUST NOT require the document height from the UI thread. | this spec section 4 | `ambre_trame::ui::grid::tests::group1::axis_report_carries_the_band_not_the_cache` -- the `SetActiveCell` built from a band carries its kind and no perpendicular extent; `ambre_trame::logic::tests::group4::selection_stats_covers_the_whole_band` -- the Logic thread resolves that extent to the used range | none | verified |
+| `TRAME-UI-033` | `FRAME` | A whole-column or whole-row selection MUST NOT require the document height from the UI thread. | this spec section 4 | `ambre_trame::ui::grid::tests::group1::axis_report_carries_the_band_not_the_cache` -- the `SetActiveCell` built from a band carries its kind and no perpendicular extent; `ambre_trame::logic::tests::group4::selection_stats_covers_the_whole_band` -- the Logic thread resolves that extent to the used range; `ambre_trame::ui::view::view_tests::entries::a_press_on_a_header_takes_whole_lines` | none | verified |
 
 ### 1.4 A link cell
 
@@ -74,7 +75,7 @@ status values are normative in `ambre-spec-template.md`.
   ephemeral, which `ZK-005` seals with the `DocumentKey`. The relay is left `document_id`,
   `pub_key` and `counter` alone. The local selection stops at the Logic thread, which holds it in
   memory to resolve the parameterless intents (`TRAME-UI-032`).
-* **Verification.** 21 `verified`, 1 `unimplemented`. What holds is the intent path, plus three
+* **Verification.** 22 `verified`, 1 `unimplemented`. What holds is the intent path, plus three
   rules declared elsewhere and cited here. A merged block selects whole, a hidden row is stepped
   over, and hit-testing inverts the drawn geometry. A disjoint selection and a whole-axis band both
   reach the Logic thread whole, and no selection leaves the peer. What is loose is the `CellAnchor`
@@ -224,25 +225,25 @@ an empty list, and it does not even receive the resolved author. Toile ships the
 
 | Gesture | Effect |
 |---|---|
-| press on a cell | collapses the selection onto it and arms a sweep, the active cell of a range included (`TRAME-UI-210`); a press on an already active lone cell opens the editor instead |
+| press on a cell | collapses the selection onto it and arms a sweep, the active cell of a range included (`TRAME-UI-210`) |
 | drag | moves the far corner, never the anchor, which stays the active cell (`TRAME-UI-030`) |
-| `Shift` and press | extends the live rectangle to that cell |
+| `Shift` and press | extends the live rectangle to that cell (`TRAME-UI-030`) |
 | `Ctrl` or `Cmd` and press | commits the live rectangle and starts a new one, so the selection becomes several rectangles. Only the live one reaches the Logic thread (`TRAME-UI-129`). On a link cell, it follows the link instead (`TRAME-UI-217`) |
 | press on a column or row header | takes the whole axis as a band (`TRAME-UI-033`); a drag along the strip sweeps the band, and `Shift` extends it |
-| press on a header already inside the band | grabs it for a reorder instead of reselecting (`features/ambre-spec-trame-headers.md section 4`) |
-| press on the top-left corner | takes the whole sheet, as a band over every column |
+| press on a header already inside the band | grabs it for a reorder instead of reselecting (`features/ambre-spec-trame-headers.md section 4`) (`TRAME-UI-299`) |
+| press on the top-left corner | takes the whole sheet, as a band over every column (`TRAME-UI-033`) |
 
 **Keyboard**, when no editor is open. `Ctrl` or `Cmd` is the jump modifier, `Shift` the extend
 modifier.
 
 | Key | Effect |
 |---|---|
-| arrows | move one cell, extending with `Shift` |
-| `Tab`, `Enter` | move one column right, one row down; `Shift` reverses the direction and never extends |
-| `PageUp`, `PageDown` | move by the number of rows on screen |
-| `Home` | first column of the row; with the jump modifier, the top-left cell of the sheet |
-| `End` | last cell of the row that carries content; with the jump modifier, the last such cell of the sheet |
-| `Delete`, `Backspace` | clear the active cell. `Shift` with `Delete` is left to the host, which serves the cut |
+| arrows | move one cell, extending with `Shift` (`TRAME-UI-182`, `TRAME-UI-030`) |
+| `Tab`, `Enter` | move one column right, one row down; `Shift` reverses the direction and never extends (`TRAME-UI-298`, `TRAME-UI-182`) |
+| `PageUp`, `PageDown` | move by the number of rows on screen (`TRAME-UI-298`) |
+| `Home` | first column of the row; with the jump modifier, the top-left cell of the sheet (`TRAME-UI-298`) |
+| `End` | last cell of the row that carries content; with the jump modifier, the last such cell of the sheet (`TRAME-UI-298`) |
+| `Delete`, `Backspace` | clear every selected cell. `Shift` with `Delete` is left to the host, which serves the cut (`TRAME-UI-032`) |
 
 **Rendering** (`ui/renderer/overlay.rs`):
 
@@ -250,9 +251,9 @@ modifier.
 |---|---|
 | each selected rectangle | a translucent fill and a 2 px outline (`TRAME-UI-212`) |
 | a lone selected cell | the active border (`TRAME-UI-034`), and no fill (`TRAME-UI-131`) |
-| a rectangle touching a merge | grown to whole blocks first (`features/ambre-spec-trame-cell-merges.md section 4`) |
-| the covered rows and columns | a tinted header; a whole-axis band tints its whole strip |
-| the active cell | announced to the accessibility tree on every move |
+| a rectangle touching a merge | grown to whole blocks first (`features/ambre-spec-trame-cell-merges.md section 4`) (`TRAME-UI-009`) |
+| the covered rows and columns | a tinted header; a whole-axis band tints its whole strip (`TRAME-UI-045`, `TRAME-UI-047`) |
+| the active cell | announced to the accessibility tree on every move (`CHROME-023`) |
 
 **Following a link.** A link cell is a cell that shows a web address, or stores one as its link
 (`features/ambre-spec-trame-cell-rendering.md section 3`, `TRAME-UI-216`;
