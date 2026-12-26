@@ -340,11 +340,12 @@ pub enum ToileCommand {
     /// thread's message list). The body is a `LoroText`, so a self-edit
     /// converges character by character (`TOILE-FEAT-013`); the delta is the
     /// `EditNotes` one. Another author's message, or a missing index, is a
-    /// rejected no-op.
+    /// rejected no-op. `ts` marks the message as edited (`TOILE-FEAT-126`).
     EditComment {
         thread: Id<Thread>,
         message: Pos<ThreadMessage>,
         delta: TextDelta,
+        ts: Instant<Authored>,
     },
     /// Resolve `thread`, or reopen it. Idempotent and convergent, and it
     /// destroys neither the thread nor its messages (`TOILE-FEAT-015`).

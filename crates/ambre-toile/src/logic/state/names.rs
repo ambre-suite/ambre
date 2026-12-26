@@ -97,6 +97,9 @@ ambre_core::crdt_names! {
         Ts = "ts",
         /// The body, a text container (`TOILE-FEAT-013`).
         Body = "body",
+        /// The wall clock of the author's last correction. Absent before the
+        /// first one (`TOILE-FEAT-126`).
+        Edited = "edited",
     }
 }
 

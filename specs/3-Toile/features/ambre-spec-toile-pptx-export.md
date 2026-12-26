@@ -95,7 +95,8 @@ pub fn write(deck: &Deck) -> Result<Payload<FileBytes>, PptxError>;
 | On the board | In the file | Outcome in the report |
 |---|---|---|
 | a rectangle, an ellipse, a triangle, a line | the preset of the same name, with its fill, line and rotation | carried |
-| the label of a rectangle, an ellipse or a triangle | the text of the shape, wrapped, in the ink, size and weight the board draws | carried |
+| a diamond, a parallelogram, a cylinder, a hexagon | one drawn outline, with its fill, line and rotation; a cylinder leaves without the front edge of its lid (`TOILE-IO-222`) | carried |
+| the label of a closed shape | the text of the shape, wrapped, in the ink, size and weight the board draws | carried |
 | a vector path | a custom geometry of the same path | carried |
 | a text | a text box: its face, size, ink and emphasis, left editable | carried |
 | a picture with its pixels | an embedded PNG, one part per distinct picture | carried |

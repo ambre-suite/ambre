@@ -4,8 +4,8 @@
   "seed": 1669982087086082,
   "doc_type": "Toile",
   "ambre_version": 1,
-  "schema_version": 4,
-  "digest": "f50e4729473fc2aa1ac1983d4ac73a7cb63cf4a2be6ffa24fdde0e4d6adbcf1e",
+  "schema_version": 5,
+  "digest": "82cbc44ffc8ff329dfd9a583c7320b10188f0f5a8e4d774c89652f7322d659cd",
   "shape": {
     "peers": 1,
     "body": {

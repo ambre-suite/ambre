@@ -32,7 +32,7 @@ use ambre_core::schema::{
 /// Raising it is not a decision about this constant. It is a layout change to a
 /// persisted record, and that obliges a `MIGRATIONS` row which carries an
 /// existing document across it (`SCHEMA-009`).
-pub const SCHEMA_VERSION: Version<Schema> = Version::new(4);
+pub const SCHEMA_VERSION: Version<Schema> = Version::new(5);
 
 /// Write the current version into a board's `meta` register.
 ///
@@ -155,6 +155,11 @@ pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[
         to: Version::new(4),
         apply: body_looks_v4,
     },
+    SchemaMigration {
+        from: Version::new(4),
+        to: Version::new(5),
+        apply: flow_shapes_v5,
+    },
 ];
 
 /// Version 1 to 2: `meta` carries the board's locale (`ambre-spec-locale.md`).
@@ -191,6 +196,19 @@ fn shape_labels_v3(doc: &LoroDoc) -> Result<(), String> {
 /// style reads with neither field. A client at version 3 refuses the board
 /// whole: it would write a style that drops the two fields (`SCHEMA-008`).
 fn body_looks_v4(doc: &LoroDoc) -> Result<(), String> {
+    stamp(doc);
+    doc.commit();
+    Ok(())
+}
+
+/// Version 4 to 5: a shape may be a diamond, a parallelogram, a cylinder or a
+/// hexagon (`TOILE-309`). A corrected comment carries the time of its
+/// correction (`TOILE-FEAT-126`).
+///
+/// The step rewrites nothing but the register (`TOILE-367`). A version-4
+/// board holds none of the four tags, and no message of it states a time of
+/// correction, so each reads as never corrected.
+fn flow_shapes_v5(doc: &LoroDoc) -> Result<(), String> {
     stamp(doc);
     doc.commit();
     Ok(())

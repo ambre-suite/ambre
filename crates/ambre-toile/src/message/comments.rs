@@ -34,6 +34,9 @@ pub enum CommentAnchor {
 pub struct CommentMessage {
     pub author: Id<User>,
     pub ts: Instant<Authored>,
+    /// When the author last corrected the message, `None` before a first
+    /// correction (`TOILE-FEAT-126`). Shown, and nothing orders by it.
+    pub edited: Option<Instant<Authored>>,
     pub body: String,
 }
 
@@ -42,6 +45,7 @@ impl fmt::Debug for CommentMessage {
         f.debug_struct("CommentMessage")
             .field("author", &self.author)
             .field("ts", &self.ts)
+            .field("edited", &self.edited)
             .field("body", &ambre_core::RedactedChars::of(&self.body))
             .finish()
     }

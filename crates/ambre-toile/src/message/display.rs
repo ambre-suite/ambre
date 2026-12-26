@@ -1,8 +1,8 @@
 //! The data-oriented display structures (`toile-engine`).
 
 use super::{
-    Body, CommentPin, ElementKind, ElementStyle, EndCaps, InputFocus, LinkTarget, LockState,
-    ReactionCounts, Viewport, WebAddress,
+    Body, CommentPin, ElementKind, ElementStyle, EndCaps, FlowShape, InputFocus, LinkTarget,
+    LockState, ReactionCounts, Viewport, WebAddress,
 };
 use ambre_core::id::{Connector, Document, Element, Id};
 use ambre_core::{Board, DocType, Px, Rgba, Validated};
@@ -114,6 +114,8 @@ pub enum DisplayGeom {
     Ellipse(Body),
     /// A triangle, and its text label (`TOILE-309`).
     Triangle(Body),
+    /// A shape of a flow chart, and its text label (`TOILE-309`).
+    Flow(FlowShape, Body),
     Path(BezPath),
     /// Sticky note: a filled, rounded card (background = `style.fill`) with the
     /// body drawn on top in a fixed readable ink. Distinct from `Text`
@@ -156,6 +158,7 @@ impl DisplayGeom {
             Self::Rect(t)
             | Self::Ellipse(t)
             | Self::Triangle(t)
+            | Self::Flow(_, t)
             | Self::Sticky(t)
             | Self::Text(t) => Some(t),
             _ => None,
@@ -168,6 +171,7 @@ impl DisplayGeom {
             Self::Rect(t)
             | Self::Ellipse(t)
             | Self::Triangle(t)
+            | Self::Flow(_, t)
             | Self::Sticky(t)
             | Self::Text(t) => Some(t),
             _ => None,
@@ -183,6 +187,7 @@ impl fmt::Debug for DisplayGeom {
             Self::Rect(body) => f.debug_tuple("Rect").field(body).finish(),
             Self::Ellipse(body) => f.debug_tuple("Ellipse").field(body).finish(),
             Self::Triangle(body) => f.debug_tuple("Triangle").field(body).finish(),
+            Self::Flow(shape, body) => f.debug_tuple("Flow").field(shape).field(body).finish(),
             Self::Path(path) => f.debug_tuple("Path").field(path).finish(),
             Self::Sticky(body) => f.debug_tuple("Sticky").field(body).finish(),
             Self::Text(body) => f.debug_tuple("Text").field(body).finish(),

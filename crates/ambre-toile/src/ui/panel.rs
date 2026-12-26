@@ -15,7 +15,7 @@ use ambre_commands::{Property, Reach, words};
 use ambre_core::id::{Element, Id};
 use ambre_core::{Board, Count, PanelSections, Properties, Px, Radians, StaticKey};
 
-use crate::message::{ElementKind, Elements, ShapeKind, ToileCommand};
+use crate::message::{ElementKind, Elements, FlowShape, ShapeKind, ToileCommand};
 
 use super::menu;
 use super::style::{StyleModel, Styled};
@@ -270,6 +270,10 @@ pub fn kind_name(kind: ElementKind) -> &'static str {
         ElementKind::Shape(ShapeKind::Rect) => tr!("Rectangle"),
         ElementKind::Shape(ShapeKind::Ellipse) => tr!("Ellipse"),
         ElementKind::Shape(ShapeKind::Triangle) => tr!("Triangle"),
+        ElementKind::Shape(ShapeKind::Flow(FlowShape::Diamond)) => tr!("Diamond"),
+        ElementKind::Shape(ShapeKind::Flow(FlowShape::Parallelogram)) => tr!("Parallelogram"),
+        ElementKind::Shape(ShapeKind::Flow(FlowShape::Cylinder)) => tr!("Cylinder"),
+        ElementKind::Shape(ShapeKind::Flow(FlowShape::Hexagon)) => tr!("Hexagon"),
         ElementKind::Shape(ShapeKind::Line) => tr!("Line"),
         ElementKind::Shape(ShapeKind::Path) => tr!("Path"),
         ElementKind::Text => tr!("Text"),

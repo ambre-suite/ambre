@@ -7898,3 +7898,19 @@ msgid "{count} picture was left out of the paste. Insert it from its file."
 msgid_plural "{count} pictures were left out of the paste. Insert them from their files."
 msgstr[0] "{count} image n’a pas été collée. Insérez-la depuis son fichier."
 msgstr[1] "{count} images n’ont pas été collées. Insérez-les depuis leurs fichiers."
+
+#: crates/ambre-toile/src/ui/a11y.rs crates/ambre-toile/src/ui/panel.rs
+msgid "Diamond"
+msgstr "Losange"
+
+#: crates/ambre-toile/src/ui/a11y.rs crates/ambre-toile/src/ui/panel.rs
+msgid "Parallelogram"
+msgstr "Parallélogramme"
+
+#: crates/ambre-toile/src/ui/a11y.rs crates/ambre-toile/src/ui/panel.rs
+msgid "Cylinder"
+msgstr "Cylindre"
+
+#: crates/ambre-toile/src/ui/a11y.rs crates/ambre-toile/src/ui/panel.rs
+msgid "Hexagon"
+msgstr "Hexagone"

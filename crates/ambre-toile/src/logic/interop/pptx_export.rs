@@ -35,7 +35,7 @@ use kurbo::{BezPath, PathEl, Point, Rect, Shape as _};
 
 use super::ExportElement;
 use crate::logic::document::values::{
-    Anchor, ElementKind, ElementStyle, EndCaps, PathType, ShapeKind,
+    Anchor, ElementKind, ElementStyle, EndCaps, FlowShape, PathType, ShapeKind,
 };
 use crate::message::{Cap, STICKY_DEFAULT_FILL, ToileConstruct, ToileReport};
 use crate::ui::label::{LABEL_H, LABEL_W};
@@ -361,6 +361,11 @@ fn map_element(el: &PptxElement, fit: &Fit, report: &mut ToileReport) -> Option<
         ElementKind::Shape(ShapeKind::Triangle) => {
             Item::Shape(labelled("Triangle", Geometry::Triangle))
         }
+        // The outline alone: a reader may fill a second subpath as a hole.
+        ElementKind::Shape(ShapeKind::Flow(shape)) => Item::Shape(labelled(
+            shape_name(shape),
+            Geometry::Freeform(segments(&crate::ui::walk::flow_outline(shape, e.rect), fit)),
+        )),
         // A line has no inside to fill.
         ElementKind::Shape(ShapeKind::Line) => Item::Shape(Shape {
             fill: None,
@@ -475,6 +480,16 @@ fn segments(path: &BezPath, fit: &Fit) -> Vec<PathSegment> {
             PathEl::ClosePath => PathSegment::Close,
         })
         .collect()
+}
+
+/// The name a flow shape carries in the file.
+fn shape_name(shape: FlowShape) -> &'static str {
+    match shape {
+        FlowShape::Diamond => "Diamond",
+        FlowShape::Parallelogram => "Parallelogram",
+        FlowShape::Cylinder => "Cylinder",
+        FlowShape::Hexagon => "Hexagon",
+    }
 }
 
 /// The body `body` in the face, the size, the ink and the emphasis of

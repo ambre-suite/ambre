@@ -57,6 +57,7 @@ pub fn exact_hit(elem: &DisplayElement, world_pt: Point, pick: Px<Board>) -> boo
         | DisplayGeom::DocEmbed { .. } => elem.bounds.contains(local),
         DisplayGeom::Ellipse(_) => ellipse_contains(elem.bounds, local),
         DisplayGeom::Triangle(_) => path_contains(&triangle_path(elem.bounds), local),
+        DisplayGeom::Flow(shape, _) => path_contains(&flow_outline(*shape, elem.bounds), local),
         DisplayGeom::Path(p) => path_hit(p, local, stroke_reach(stroke_width(&elem.style), pick)),
         DisplayGeom::Stroke(pts) => {
             polyline_hit(pts, local, stroke_reach(stroke_width(&elem.style), pick))
@@ -97,6 +98,7 @@ pub fn ellipse_contains(bounds: Rect, local: Point) -> bool {
 }
 
 /// The triangle the walk paints, so hit-test matches paint.
+use super::walk::flow_outline;
 pub use super::walk::triangle_path;
 
 /// How far from its outline a stroke of width `stroke_w` is hit: half its

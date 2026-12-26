@@ -304,13 +304,15 @@ impl ElementStyle {
                 },
                 ..Self::default()
             },
-            ElementKind::Shape(ShapeKind::Ellipse | ShapeKind::Triangle) => Self {
-                font: FontSpec {
-                    size: FontSizeChoice::AUTO,
-                    ..FontSpec::default()
-                },
-                ..Self::default()
-            },
+            ElementKind::Shape(ShapeKind::Ellipse | ShapeKind::Triangle | ShapeKind::Flow(_)) => {
+                Self {
+                    font: FontSpec {
+                        size: FontSizeChoice::AUTO,
+                        ..FontSpec::default()
+                    },
+                    ..Self::default()
+                }
+            }
             _ => Self::default(),
         }
     }

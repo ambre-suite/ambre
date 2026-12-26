@@ -1,5 +1,5 @@
 use super::*;
-use crate::message::{ElementKind, ElementStyle, ShapeKind};
+use crate::message::{ElementKind, ElementStyle, FlowShape, ShapeKind};
 use ambre_core::StoredBoard;
 use ambre_draw::Affine;
 
@@ -65,6 +65,63 @@ fn triangle_fill() {
     );
     assert!(hit(&e, Point::new(50.0, 80.0))); // near the base center
     assert!(!hit(&e, Point::new(5.0, 5.0))); // top corner, outside apex
+}
+
+/// `TOILE-UI-005`: a flow shape is hit inside its outline, and missed in the
+/// corner of its box the outline leaves out.
+#[test]
+fn a_flow_shape_is_hit_inside_its_outline_alone() {
+    let bounds = Rect::new(0.0, 0.0, 100.0, 60.0);
+    for (shape, inside, outside) in [
+        (FlowShape::Diamond, (50.0, 2.0), (20.0, 5.0)),
+        (FlowShape::Parallelogram, (98.0, 2.0), (2.0, 2.0)),
+        (FlowShape::Cylinder, (50.0, 1.0), (2.0, 2.0)),
+        (FlowShape::Hexagon, (1.0, 30.0), (3.0, 3.0)),
+    ] {
+        let e = elem(
+            DisplayGeom::Flow(shape, String::new().into()),
+            bounds,
+            Affine::IDENTITY,
+        );
+        assert!(hit(&e, bounds.center()), "{shape:?} at its centre");
+        assert!(hit(&e, inside.into()), "{shape:?} at {inside:?}");
+        assert!(!hit(&e, outside.into()), "{shape:?} at {outside:?}");
+    }
+}
+
+/// `TOILE-UI-534`: a flow shape paints inside its box and touches each of its
+/// four sides. The lid of a cylinder adds no hole to the fill.
+#[test]
+fn a_flow_shape_fills_its_box_with_no_hole() {
+    use kurbo::Shape as _;
+    let bounds = Rect::new(10.0, 20.0, 110.0, 80.0);
+    for shape in [
+        FlowShape::Diamond,
+        FlowShape::Parallelogram,
+        FlowShape::Cylinder,
+        FlowShape::Hexagon,
+    ] {
+        let painted = crate::ui::walk::flow_path(shape, bounds);
+        let drawn = painted.bounding_box();
+        for (side, want) in [
+            (drawn.x0, bounds.x0),
+            (drawn.y0, bounds.y0),
+            (drawn.x1, bounds.x1),
+            (drawn.y1, bounds.y1),
+        ] {
+            assert!((side - want).abs() < 1e-6, "{shape:?}: {drawn:?}");
+        }
+        for x in 0..20 {
+            for y in 0..12 {
+                let at = Point::new(12.5 + f64::from(x) * 5.0, 22.5 + f64::from(y) * 5.0);
+                assert_eq!(
+                    painted.winding(at) != 0,
+                    flow_outline(shape, bounds).winding(at) != 0,
+                    "{shape:?} at {at:?}"
+                );
+            }
+        }
+    }
 }
 
 #[test]

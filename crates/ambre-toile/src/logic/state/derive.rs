@@ -351,6 +351,9 @@ impl ToileState {
             ElementKind::Shape(ShapeKind::Triangle) => {
                 DisplayGeom::Triangle(body_of(em).unwrap_or_default())
             }
+            ElementKind::Shape(ShapeKind::Flow(shape)) => {
+                DisplayGeom::Flow(shape, body_of(em).unwrap_or_default())
+            }
             ElementKind::Shape(ShapeKind::Line) => {
                 let mut p = BezPath::new();
                 p.move_to((bounds.x0, bounds.y0));

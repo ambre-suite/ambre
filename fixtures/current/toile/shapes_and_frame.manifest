@@ -4,13 +4,13 @@
   "seed": 1669982087086081,
   "doc_type": "Toile",
   "ambre_version": 1,
-  "schema_version": 4,
-  "digest": "2f9f06518649b0902a6db98f5747951db31cbf9cee467201b6b054bdea231cc9",
+  "schema_version": 5,
+  "digest": "3033d9b52566de64b0f02ad95c4939d823adc55c7f756255fec08ae41950769d",
   "shape": {
     "peers": 1,
     "body": {
       "Toile": {
-        "elements": 10,
+        "elements": 11,
         "frames": 1,
         "connectors": 0
       }

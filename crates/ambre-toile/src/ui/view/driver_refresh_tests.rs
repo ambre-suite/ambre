@@ -645,6 +645,7 @@ writes! { ids;
         thread: ids.thread.clone(),
         message: Pos::ZERO,
         delta: insert("but "),
+        ts: TS,
     },
     ResolveThread => ToileCommand::ResolveThread {
         thread: ids.thread.clone(),

@@ -55,8 +55,8 @@ use crate::logic::command::{
 use crate::logic::document::body_marks::MarkKey;
 use crate::logic::document::schema::{MIGRATIONS, SCHEMA_VERSION};
 use crate::logic::document::values::{
-    Anchor, ElementKind, ElementStyle, EndCaps, FontSpec, LinkTarget, NodeId, PathType, Shadow,
-    ShapeKind, StrokePoint,
+    Anchor, ElementKind, ElementStyle, EndCaps, FlowShape, FontSpec, LinkTarget, NodeId, PathType,
+    Shadow, ShapeKind, StrokePoint,
 };
 use crate::logic::interop::{ContentHash, MediaBlob};
 use crate::message::{Body, ListItem, ListKind, ParagraphLook, RunLook, TextEdit};
@@ -724,6 +724,34 @@ pub(super) fn board_of_every_key() -> ToileState {
         body: "an answer".to_owned(),
         ts: Instant::<Authored>::new(3),
     });
+    // Version 5: a corrected message, and one of each shape of a flow chart.
+    st.handle_command(ToileCommand::EditComment {
+        thread: thread.clone(),
+        message: Pos::ZERO,
+        delta: TextDelta {
+            at: Pos::<Char>::ZERO,
+            delete: Len::<Char>::ZERO,
+            insert: "so ".to_owned(),
+        },
+        ts: Instant::<Authored>::new(4),
+    });
+    for (row, shape) in [
+        FlowShape::Diamond,
+        FlowShape::Parallelogram,
+        FlowShape::Cylinder,
+        FlowShape::Hexagon,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        create(
+            &mut st,
+            ElementKind::Shape(ShapeKind::Flow(shape)),
+            Point::new(300.0, 20.0 * row as f64),
+            InitContent::None,
+            None,
+        );
+    }
     st.handle_command(ToileCommand::ResolveThread {
         thread,
         state: ambre_core::ThreadState::Resolved,
@@ -840,6 +868,39 @@ fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
             let _ = doc
                 .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
                 .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 3_i64);
+            doc.commit();
+            doc
+        }
+        // Version 4: a triangle, and a thread with one message. The step to 5
+        // rewrites nothing.
+        4 => {
+            let doc = LoroDoc::new();
+            doc.set_peer_id(1).expect("a fixed peer");
+            let em = Fields::<ElementKey>::new(
+                doc.get_map(Root::Elements.as_str())
+                    .insert_container("a", loro::LoroMap::new())
+                    .expect("an element map"),
+            );
+            em.insert(ElementKey::Type, "shape").expect("a type");
+            em.insert(ElementKey::Shape, "triangle")
+                .expect("a shape tag");
+            let message = doc
+                .get_map(Root::Comments.as_str())
+                .insert_container("t", loro::LoroMap::new())
+                .and_then(|thread| {
+                    thread.insert_container(
+                        ThreadKey::Messages.as_str(),
+                        loro::LoroMovableList::new(),
+                    )
+                })
+                .and_then(|messages| messages.push_container(loro::LoroMap::new()))
+                .expect("a message");
+            message
+                .insert(MessageKey::Ts.as_str(), 1_i64)
+                .expect("a time");
+            let _ = doc
+                .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+                .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 4_i64);
             doc.commit();
             doc
         }

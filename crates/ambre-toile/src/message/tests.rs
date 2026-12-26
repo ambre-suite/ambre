@@ -74,6 +74,7 @@ fn a_typed_text_prints_its_length_alone() {
     let message = CommentMessage {
         author: Id::<User>::mint(),
         ts,
+        edited: None,
         body: secret.clone(),
     };
     let summary = CommentSummary {

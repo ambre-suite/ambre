@@ -365,3 +365,37 @@ fn the_notes_of_a_slide_reach_its_notes_page() {
         1
     );
 }
+
+/// `TOILE-IO-222`: a flow shape leaves as one drawn outline on its box, and
+/// its label leaves as the text of that shape.
+#[test]
+fn a_flow_shape_leaves_as_its_outline_with_its_label() {
+    let frame = Rect::new(0.0, 0.0, 960.0, 540.0);
+    for (shape, name) in [
+        (FlowShape::Diamond, "Diamond"),
+        (FlowShape::Parallelogram, "Parallelogram"),
+        (FlowShape::Cylinder, "Cylinder"),
+        (FlowShape::Hexagon, "Hexagon"),
+    ] {
+        let mut el = element(
+            ElementKind::Shape(ShapeKind::Flow(shape)),
+            Rect::new(100.0, 100.0, 200.0, 150.0),
+        );
+        el.element.text = Some("Approved?".into());
+        let export = export_pptx(&[source(frame, vec![el])]);
+        let Some(Item::Shape(written)) = export.deck.slides.first().and_then(|s| s.items.first())
+        else {
+            panic!("one shape");
+        };
+        assert_eq!(written.name, name);
+        assert_eq!((written.at.width, written.at.height), (pt(100.0), pt(50.0)));
+        let text = written.text.as_ref().expect("the label");
+        assert_eq!(text.text.text(), "Approved?");
+        let Geometry::Freeform(steps) = &written.geometry else {
+            panic!("a drawn outline");
+        };
+        let count = |wanted: fn(&PathSegment) -> bool| steps.iter().filter(|s| wanted(s)).count();
+        assert_eq!(count(|s| matches!(s, PathSegment::MoveTo(_))), 1);
+        assert_eq!(count(|s| matches!(s, PathSegment::Close)), 1);
+    }
+}

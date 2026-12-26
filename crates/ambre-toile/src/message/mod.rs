@@ -75,7 +75,7 @@ pub use display::{
     BoardEdit, BoardGround, DisplayConnector, DisplayElement, DisplayGeom, DisplayNode,
     DisplayViewport,
 };
-pub use element::{BoolOp, ElementKind, ShapeKind, Sources};
+pub use element::{BoolOp, ElementKind, FlowShape, ShapeKind, Sources};
 pub use error::ToileError;
 pub use event::{MediaResolution, SelectionStats, StatsRequestKind, ToileEvent};
 pub use geometry::{

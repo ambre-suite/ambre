@@ -53,6 +53,7 @@ machine it belongs to and is not restated. The comment tool drops a thread where
 |---|---|---|---|---|---|---|
 | `TOILE-FEAT-071` | `POST` | A reply MUST land at the end of the thread, after every message already in it. | this spec section 3 | `ambre_toile::logic::convergence_tests::a_reply_lands_at_the_end_of_the_thread` -- it reads three bodies back in the order they were written, so a reply inserted before an earlier one fails it | none | verified |
 | `TOILE-FEAT-072` | `POST` | Correcting a message MUST change that message and leave the rest of the thread as it reads. | this spec section 3 | `ambre_toile::logic::convergence_tests::correcting_a_message_leaves_its_neighbours_as_they_read` -- it corrects the middle of three messages and reads all three back | none | verified |
+| `TOILE-FEAT-126` | `POST` | Correcting a message MUST mark it, and it alone, with the time of its last correction. An edit that changes nothing MUST mark nothing. | this spec section 3 | `ambre_toile::logic::convergence_tests::correcting_a_message_marks_it_as_edited` -- two corrections, an empty one, and the marks a peer reads; `ambre_toile::logic::convergence_tests::two_peers_converge` -- corrections among the other writes of two peers | none | verified |
 | `TOILE-FEAT-096` | `FAIL` | Correcting a message written by someone else MUST be refused, and MUST leave the message as it reads. | this spec section 3 | `ambre_toile::logic::convergence_tests::editing_another_authors_message_is_refused` -- it drives the edit from a second session and reads the body back unchanged | none | verified |
 | `TOILE-FEAT-097` | `FAIL` | A reply to a thread the document no longer holds MUST be refused, and MUST change nothing. | this spec section 3 | `ambre_toile::logic::convergence_tests::replying_to_a_missing_thread_is_a_rejected_no_op` -- it replies to an unknown thread and reads no update on the outcome | none | verified |
 | `TOILE-FEAT-073` | `FRAME` | Writing in a thread MUST NOT move its pin nor reopen it. | this spec section 3 | `ambre_toile::logic::convergence_tests::a_reply_moves_neither_the_pin_nor_the_resolved_flag` -- it replies to a resolved thread and reads the anchor and the resolved flag back unchanged | none | verified |
@@ -81,7 +82,7 @@ machine it belongs to and is not restated. The comment tool drops a thread where
 * **Boundary.** none of its own: a thread is written to the document, and `ZK-001` seals every
   payload before it leaves the client. A message body is document content, so the relay reads none
   of it.
-* **Verification.** 32 `verified`, 2 `unimplemented`. What holds is everything a thread owes: the
+* **Verification.** 33 `verified`, 2 `unimplemented`. What holds is everything a thread owes: the
   drop, the reply order, the correction, the resolve, the seeding at birth, the dangling anchor. The
   pins and the badge are host-tested, and so is the pass order of the overlay. The view's recentre
   and re-read are host-tested through the board view. The panel and the composer are mounted in a
@@ -122,7 +123,7 @@ pub enum CommentAnchor {
 ```
 
 **Commands** (`ambre-bus`): `CreateComment { anchor, body, ts }`, `ReplyComment
-{ thread, body, ts }`, `EditComment { thread, message, delta }` and `ResolveThread
+{ thread, body, ts }`, `EditComment { thread, message, delta, ts }` and `ResolveThread
 { thread, resolved }`. None enters the history (`TOILE-FEAT-017`). `ReadComments { thread }` is the
 panel's read: `Some(thread)` for one thread whole, `None` for the board-wide list. It writes
 nothing.
@@ -157,6 +158,11 @@ trusts it alone. A message reads only when the user its writer resolves to equal
 when no other user wrote inside it (`TOILE-FEAT-115`, `ambre-spec-op-authorship.md`, `AUTHOR-039`).
 A message that fails reads as no one's, and no position of the thread counts it. A reaction counts
 only when its last write resolves to the user its key names (`TOILE-FEAT-116`).
+
+**The edited mark.** A correction writes its own time on the message, beside the body and in the same
+commit (`TOILE-FEAT-126`). The time shows the reader when, and an absent one says never. The mark
+counts as a write inside the message, so another user who forges it hides the message
+(`TOILE-FEAT-115`).
 
 **Why the timestamp orders nothing.** A clock belongs to the machine that wrote it, and a board is
 open on machines nobody controls. The list order is the order the CRDT converges on, and the

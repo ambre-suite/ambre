@@ -22,7 +22,7 @@ use crate::logic::command::{
     ThreadMessage, ToileCommand, ToileError, ToileEvent, ZTarget,
 };
 use crate::logic::document::values::{
-    Anchor, ElementKind, ElementStyle, EndCaps, LinkTarget, NodeId, PathType, ShapeKind,
+    Anchor, ElementKind, ElementStyle, EndCaps, FlowShape, LinkTarget, NodeId, PathType, ShapeKind,
     StrokePoint,
 };
 use crate::logic::state::{PRESENCE_TTL, ToileState};
@@ -332,12 +332,22 @@ fn two_authors_typing_in_one_note_both_keep_their_words() {
     }
 }
 
-/// `TOILE-309`: a rectangle, an ellipse and a triangle are born with an empty
-/// label. Two authors typing its first words at once both keep them, since
+/// Every closed shape, each of which carries a label (`TOILE-309`).
+const CLOSED_SHAPES: [ShapeKind; 7] = [
+    ShapeKind::Rect,
+    ShapeKind::Ellipse,
+    ShapeKind::Triangle,
+    ShapeKind::Flow(FlowShape::Diamond),
+    ShapeKind::Flow(FlowShape::Parallelogram),
+    ShapeKind::Flow(FlowShape::Cylinder),
+    ShapeKind::Flow(FlowShape::Hexagon),
+];
+
+/// `TOILE-309`: each closed shape is born with an empty label. Two authors typing its first words at once both keep them, since
 /// both type into the text the birth seeded.
 #[test]
 fn two_authors_typing_a_shape_label_both_keep_their_words() {
-    for shape in [ShapeKind::Rect, ShapeKind::Ellipse, ShapeKind::Triangle] {
+    for shape in CLOSED_SHAPES {
         let mut a = ToileState::new();
         let mut b = ToileState::new();
         let id = created_id(&a.handle_command(ToileCommand::CreateElement {
@@ -1532,11 +1542,7 @@ fn find_reaches_the_label_of_a_shape() {
     let mut st = ToileState::new();
     let note = create_sticky(&mut st, Point::ZERO, "Launch plan");
     let mut shapes = Vec::new();
-    for (i, kind) in [
-        (0, ShapeKind::Rect),
-        (1, ShapeKind::Ellipse),
-        (2, ShapeKind::Triangle),
-    ] {
+    for (i, kind) in (0..).zip(CLOSED_SHAPES) {
         let out = st.handle_command(ToileCommand::CreateElement {
             kind: ElementKind::Shape(kind),
             at: Point::new(100.0 * f64::from(i + 1), 0.0),
@@ -5868,6 +5874,7 @@ fn concurrent_edits_of_one_message_converge_character_wise() {
             thread: t.clone(),
             message: Pos::<ThreadMessage>::ZERO,
             delta: insert_notes(0, "AAA"),
+            ts: Instant::<Authored>::new(5),
         })
         .update
         .expect("device A's edit broadcasts a delta");
@@ -5876,6 +5883,7 @@ fn concurrent_edits_of_one_message_converge_character_wise() {
             thread: t.clone(),
             message: Pos::<ThreadMessage>::ZERO,
             delta: insert_notes(0, "BBB"),
+            ts: Instant::<Authored>::new(6),
         })
         .update
         .expect("device B's edit broadcasts a delta");
@@ -5885,11 +5893,63 @@ fn concurrent_edits_of_one_message_converge_character_wise() {
 
     let merged = bodies(&a, &t);
     assert_eq!(merged, bodies(&b, &t), "concurrent body edits diverged");
+    let marks = corrections(&a, &t);
+    assert_eq!(marks, corrections(&b, &t), "the marks diverged");
+    assert!(marks.iter().all(Option::is_some), "a correction is marked");
     let body = merged.first().cloned().unwrap_or_default();
     assert!(
         body.contains("AAA") && body.contains("BBB") && body.contains("typo"),
         "both edits and the original text must survive, got {body:?}"
     );
+}
+
+/// The time each message of `thread` was corrected at.
+fn corrections(st: &ToileState, thread: &Id<Thread>) -> Vec<Option<Instant<Authored>>> {
+    st.comment_thread(thread)
+        .map(|t| t.messages.into_iter().map(|m| m.edited).collect())
+        .unwrap_or_default()
+}
+
+/// `TOILE-FEAT-126`: a correction marks its message alone, and a later one
+/// moves the mark. An edit that changes nothing marks nothing. A peer reads
+/// the same marks.
+#[test]
+fn correcting_a_message_marks_it_as_edited() {
+    let mut st = ToileState::new();
+    st.set_user_id(Id::<User>::mint());
+    let t = comment_on(
+        &mut st,
+        CommentAnchor::Point(Point::ZERO),
+        "frist",
+        Instant::<Authored>::new(1),
+    );
+    st.handle_command(ToileCommand::ReplyComment {
+        thread: t.clone(),
+        body: "second".to_owned(),
+        ts: Instant::<Authored>::new(2),
+    });
+    let correct = |st: &mut ToileState, delta: TextDelta, at: u64| {
+        st.handle_command(ToileCommand::EditComment {
+            thread: t.clone(),
+            message: Pos::<ThreadMessage>::ZERO,
+            delta,
+            ts: Instant::<Authored>::new(at),
+        })
+    };
+    let silent = correct(&mut st, TextDelta::default(), 3);
+    assert!(silent.update.is_none(), "an empty edit writes nothing");
+    assert_eq!(corrections(&st, &t), [None, None]);
+    for at in [4, 5] {
+        correct(&mut st, insert_notes(0, "the "), at);
+        assert_eq!(
+            corrections(&st, &t),
+            [Some(Instant::<Authored>::new(at)), None]
+        );
+    }
+    let mut peer = ToileState::new();
+    peer.apply_remote_snapshot(&st.export_snapshot());
+    introduce(&mut peer, &mut st);
+    assert_eq!(corrections(&peer, &t), corrections(&st, &t));
 }
 
 #[test]
@@ -5915,12 +5975,14 @@ fn editing_another_authors_message_is_refused() {
         thread: t.clone(),
         message: Pos::<ThreadMessage>::ZERO,
         delta: insert_notes(0, "hijacked"),
+        ts: Instant::<Authored>::new(5),
     });
     assert!(
         out.update.is_none(),
         "a refused edit must not mutate the doc"
     );
     assert_eq!(bodies(&b, &t), vec!["mine".to_owned()]);
+    assert_eq!(corrections(&b, &t), [None]);
 }
 
 #[test]
@@ -6168,6 +6230,7 @@ fn correcting_a_message_leaves_its_neighbours_as_they_read() {
             delete: Len::<Char>::ZERO,
             insert: "o".to_owned(),
         },
+        ts: Instant::<Authored>::new(7),
     });
 
     assert_eq!(
@@ -6394,8 +6457,15 @@ fn the_board_carries_no_body_and_a_read_carries_them_all() {
 #[derive(Clone, Debug)]
 enum PeerOp {
     Create {
+        shape: ShapeKind,
         x: f64,
         y: f64,
+    },
+    /// Opens a thread, or corrects the first message of the first one. A
+    /// message of the other peer refuses it (`TOILE-FEAT-096`).
+    Comment {
+        correct: bool,
+        ts: u64,
     },
     MoveNth {
         nth: usize,
@@ -6506,7 +6576,13 @@ enum PeerOp {
 
 fn op_strategy() -> impl Strategy<Value = PeerOp> {
     prop_oneof![
-        (-200.0f64..200.0, -200.0f64..200.0).prop_map(|(x, y)| PeerOp::Create { x, y }),
+        (
+            proptest::sample::select(&CLOSED_SHAPES[..]),
+            -200.0f64..200.0,
+            -200.0f64..200.0
+        )
+            .prop_map(|(shape, x, y)| PeerOp::Create { shape, x, y }),
+        (any::<bool>(), 0u64..100).prop_map(|(correct, ts)| PeerOp::Comment { correct, ts }),
         (0usize..6, -50.0f64..50.0, -50.0f64..50.0).prop_map(|(nth, dx, dy)| PeerOp::MoveNth {
             nth,
             dx,
@@ -6575,8 +6651,24 @@ fn apply_local(
     let ids = live_ids(st);
     let nth = |n: usize| ids.get(n % ids.len().max(1)).cloned();
     let out = match op {
-        PeerOp::Create { x, y } => st.handle_command(ToileCommand::CreateElement {
-            kind: ElementKind::Shape(ShapeKind::Rect),
+        PeerOp::Comment { correct, ts } => {
+            let ts = Instant::<Authored>::new(*ts);
+            match st.comment_thread_ids().first() {
+                Some(thread) if *correct => st.handle_command(ToileCommand::EditComment {
+                    thread: thread.clone(),
+                    message: Pos::<ThreadMessage>::ZERO,
+                    delta: insert_notes(0, "so "),
+                    ts,
+                }),
+                _ => st.handle_command(ToileCommand::CreateComment {
+                    anchor: CommentAnchor::Point(Point::ZERO),
+                    body: "a remark".to_owned(),
+                    ts,
+                }),
+            }
+        }
+        PeerOp::Create { shape, x, y } => st.handle_command(ToileCommand::CreateElement {
+            kind: ElementKind::Shape(*shape),
             at: Point::new(*x, *y),
             size: Size::new(20.0, 20.0),
             content: InitContent::None,
@@ -6889,7 +6981,11 @@ fn a_delete_concurrent_with_a_reorder_leaves_no_frame_member_behind() {
             dir: 1,
             gap: 6.7,
         },
-        PeerOp::Create { x: 34.0, y: 126.7 },
+        PeerOp::Create {
+            shape: ShapeKind::Rect,
+            x: 34.0,
+            y: 126.7,
+        },
         PeerOp::ReorderNthToBack { nth: 3 },
         PeerOp::SetSlideOrderRot { by: 5 },
         PeerOp::ConnectNth { i: 0, j: 4 },
@@ -7316,6 +7412,12 @@ proptest! {
             framed_of(&mut b, la.clone()),
             "frame membership diverged"
         );
+
+        // Identical threads, with the time each message was corrected at.
+        let threads = |st: &ToileState| -> Vec<_> {
+            st.comment_thread_ids().iter().map(|id| st.comment_thread(id)).collect()
+        };
+        prop_assert_eq!(threads(&a), threads(&b), "the comments diverged");
 
         // Identical slide sequence: concurrent `SetSlideOrder` reorders must
         // converge on the shared `LoroMovableList<Id<Frame>>`.

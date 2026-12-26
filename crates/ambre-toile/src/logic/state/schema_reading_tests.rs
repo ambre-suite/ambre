@@ -556,6 +556,7 @@ fn comment_reading(reader: &ToileState, stored: &Stored) -> Option<String> {
                 MessageKey::Author => format!("by {}", message.author),
                 MessageKey::Ts => format!("stamped {}", message.ts),
                 MessageKey::Body => format!("reads {:?}", message.body),
+                MessageKey::Edited => format!("edited {}", message.edited?),
             };
             Some(format!("message {} {what}", at + 1))
         }

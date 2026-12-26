@@ -2504,6 +2504,7 @@ async fn the_comment_panel_shows_what_the_board_answered() {
         messages: vec![CommentMessage {
             author: Id::<User>::mint(),
             ts: Instant::<Authored>::new(0),
+            edited: None,
             body: "read back".to_owned(),
         }],
     }));

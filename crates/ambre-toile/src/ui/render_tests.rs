@@ -2187,6 +2187,7 @@ fn every_preview_tracks_the_geometry_it_will_commit() {
         ShapeKind::Rect,
         ShapeKind::Ellipse,
         ShapeKind::Triangle,
+        ShapeKind::Flow(crate::message::FlowShape::Cylinder),
         ShapeKind::Line,
     ] {
         stroked(&paint(&Preview::Shape { kind, rect: r }), r, 1.5);

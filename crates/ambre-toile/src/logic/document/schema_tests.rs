@@ -313,6 +313,37 @@ fn a_version_3_board_opens_with_plain_bodies() {
     assert_eq!(body_marks::read(&note), body);
 }
 
+/// `TOILE-367`: a version 4 board opens with each shape and each body as it
+/// was, and with no message marked as edited.
+#[test]
+fn a_version_4_board_opens_as_it_was_drawn() {
+    let older = LoroDoc::new();
+    older.import(&board_of(4)).expect("the older board");
+    let messages = older
+        .get_map(Root::Comments.as_str())
+        .insert_container("t", loro::LoroMap::new())
+        .and_then(|thread| thread.insert_container("messages", loro::LoroMovableList::new()))
+        .expect("a message list");
+    messages
+        .push_container(loro::LoroMap::new())
+        .and_then(|message| message.insert("ts", 1_i64))
+        .expect("a message");
+    older.commit();
+    let bytes = older.export(ExportMode::Snapshot).expect("a snapshot");
+    let live = LoroDoc::new();
+    live.import(gate(&bytes.into()).expect("version 4 migrates").as_bytes())
+        .expect("imports");
+    assert_eq!(read_version(&live).expect("a version"), SCHEMA_VERSION);
+    for root in [Root::Elements, Root::Comments] {
+        assert_eq!(
+            live.get_map(root.as_str()).get_deep_value(),
+            older.get_map(root.as_str()).get_deep_value(),
+            "the step rewrites nothing under {}",
+            root.as_str()
+        );
+    }
+}
+
 #[test]
 fn a_board_from_a_newer_client_is_refused_whole() {
     let bytes = snapshot_at(Some(SCHEMA_VERSION.next()));
