@@ -50,6 +50,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-881` | `POST` | A snapshot check MUST compare each text with its marks, and each container by its identity. | this spec section 3; `MURMURE-071` | `ambre_murmure::logic::channel::confirming::tests::the_view_a_check_compares_reads_marks_and_container_identities` -- two documents of one plain value whose marks differ read apart | none | verified |
 | `MURMURE-882` | `FAIL` | Given a snapshot whose header names a fold of amendments other than those `meta` names for its segment, the client MUST report a mismatch. | this spec section 3; `MURMURE-075` | `ambre_murmure::logic::channel::confirming::tests::a_snapshot_naming_a_fold_meta_does_not_name_is_a_mismatch` | none | verified |
 | `MURMURE-883` | `FRAME` | The snapshot check MUST NOT count the operations of a delta this copy refused or holds pending among those a snapshot owes. | this spec section 3; `MURMURE-072` | `ambre_murmure::logic::channel::confirming::tests::a_range_this_copy_never_imported_vetoes_no_snapshot` -- a range far past what the copy imported leaves the honest snapshot a match | none | verified |
+| `MURMURE-952` | `FRAME` | A snapshot of a channel document a client seals for the relay MUST NOT hold an operation of its own session that the relay has not numbered. | this spec section 3; `MURMURE-072`, `AUTHOR-017` | `ambre_logic::channels::tests::a_snapshot_sealed_while_a_message_leaves_is_confirmed` -- a member holding the same deltas confirms a snapshot sealed while a message leaves, and the next one holds that message once it has a number | none | verified |
 | `MURMURE-238` | `POST` | A dropped final snapshot MUST let another member client finalize the segment again. | this spec section 3; `SRV-133`, `SRV-200` | `ambre_murmure::logic::finalizing_tests::a_dropped_final_snapshot_is_sealed_again_by_another_member` -- a member holding the final segment takes the lease, seals it at the horizon and writes no `meta`, and stops once refused; `ambre_logic::channels::tests::a_dropped_final_snapshot_is_shown_and_sealed_again` -- the drop asks the lease and the commit again; `ambre_sync::updates::tests::a_dropped_snapshot_names_its_author_and_reporter` -- the author leaves it to another member | none | verified |
 | `MURMURE-153` | `FRAME` | Confirming a finalization MUST NOT change the snapshot or the deltas. | this spec section 3 | `ambre_murmure::logic::finalizing_tests::a_member_holding_the_deltas_confirms_the_final_snapshot` -- the check leaves the copy's version, its messages and the snapshot bytes as they were | none | verified |
 
@@ -82,7 +83,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MURMURE-876` | `FAIL` | Given a signed delta on a channel `meta` that writes beyond what this spec section 3 lets a member write there, every client MUST refuse it whole before import. | this spec section 3; `MURMURE-679`; `MURMURE-010` | `ambre_murmure::logic::delta::binary::tests::a_hostile_meta_delta_is_refused_whole` -- a rewritten header, a raised version, a deleted entry, a state moved back or past the close, a lost active segment, an entry placed ahead, renamed amendments, a fold of other amendments or of a segment not final, and a foreign root each leave the document as it was; `ambre_murmure::logic::delta::binary::tests::the_writes_of_an_honest_member_pass`; `ambre_murmure::logic::delta::binary::tests::amendments_after_a_fold_pass`; `ambre_murmure::logic::delta::binary::tests::two_concurrent_closes_pass_in_either_order` -- two closes at once each pass where the other landed | none | verified |
+| `MURMURE-876` | `FAIL` | Given a signed delta on a channel `meta` that writes beyond what this spec section 3 lets a member write there, every client MUST refuse it whole before import. | this spec section 3; `MURMURE-679`; `MURMURE-010` | `ambre_murmure::logic::delta::binary::tests::a_hostile_meta_delta_is_refused_whole` -- a rewritten header, a raised version, a deleted entry, a state moved back or past the close, a lost active segment, an entry placed ahead, renamed amendments, a fold of other amendments or of a segment not final, a malformed pin, and a foreign root each leave the document as it was; `ambre_murmure::logic::delta::binary::tests::the_writes_of_an_honest_member_pass`; `ambre_murmure::logic::delta::binary::tests::amendments_after_a_fold_pass`; `ambre_murmure::logic::delta::binary::tests::two_concurrent_closes_pass_in_either_order` -- two closes at once each pass where the other landed | none | verified |
 | `MURMURE-878` | `FAIL` | Given a signed delta on a channel `meta` or a space document that waits on an operation the document lacks, the client MUST refuse it. | this spec section 3; `MURMURE-876` | `ambre_murmure::logic::delta::binary::tests::a_delta_waiting_on_a_missing_operation_is_refused` | none | verified |
 
 * **Budget.** the grace period, the lease and the erasure delay are rows
@@ -90,7 +91,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
   and the row beside it bounds the deltas a cold open replays.
 * **Boundary.** a final snapshot is sealed like any snapshot (`ZK-001`). The relay learns the state
   of each segment and its finalization time (`ZK-015`).
-* **Verification.** 33 `verified`. The engine tests hold the close on one peer and on two, the byte
+* **Verification.** 34 `verified`. The engine tests hold the close on one peer and on two, the byte
   bound, and the fetch again of a successor. They hold the lease, the shallow snapshot, the final
   mark, the lock, its replays, the check, the seal again and the fold. The Logic tests hold the
   close, each successor, the tick, the verdict, the replay and the fold. The Sync tests hold the
@@ -128,7 +129,9 @@ a signed delta into a copy of `meta` first, and reads what it wrote there (`MURM
    keeps one, so a close lists its successor.
 5. An entry takes its amendments once, and again only after a fold erased them. Its fold names
    its own amendments, once the entry is final.
-6. Every other container is refused.
+6. The `pinned` map takes a whole pin under the identifier of its message, and its delete. A value
+   with a field missing or past its own is refused.
+7. Every other container is refused.
 
 A delta that waits on an operation the copy lacks names nothing yet, and is refused
 (`MURMURE-878`). A `meta` is small, so the copy costs little.
@@ -230,6 +233,10 @@ names the winner's document. The client deletes its own, and the change waits on
 one by one. A member holding every delta up to the horizon compares states instead (`MURMURE-071`).
 The snapshot must hold no operation the deltas lack, and every delta the relay sequenced
 (`MURMURE-012`, `MURMURE-072`). The state at the snapshot's version must then equal its own.
+
+The member who seals a snapshot for the relay leaves out what they wrote and the relay has not
+numbered yet (`MURMURE-952`). Else the check of another member would report an honest author. The
+copy kept on the device holds everything.
 
 An edit of this client the relay never sequenced stays out of the comparison. The check only reads
 the copy (`MURMURE-153`). The relay takes no confirmation of a final snapshot from its author, so a

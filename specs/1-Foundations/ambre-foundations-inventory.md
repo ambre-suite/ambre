@@ -54,14 +54,14 @@
 | `frame` | One frame, from the browser's tick to the pixels on the screen. | partial | 25 | 2 |
 | `interop` | A user brings a file in, or takes a document out, and reads the conversion report: what the file kept and what it lost. | partial | 29 | 2 |
 | `launcher` | The home screen at the root of the site: sign in, then every document you can open, whatever kind it is. | partial | 194 | 1 |
-| `membership` | Sharing a document hands one person the key to it, sealed for that person alone. | partial | 162 |  |
+| `membership` | Sharing a document hands one person the key to it, sealed for that person alone. | partial | 164 |  |
 | `message-bus` | The contract the three threads talk over. | partial | 53 |  |
 | `object-store` | Everything too large for a wire message lives in object storage, sealed. | partial | 28 |  |
 | `organizations` | A company that loses an employee must not lose that employee's documents. | partial | 16 |  |
 | `presence` | Where the other collaborators are, right now: a position in each peer's colour, their name beside it, and what they hold selected. | partial | 18 |  |
 | `push` | The relay wakes a device whose every tab is closed. | partial | 31 |  |
 | `render-assets` | What the renderer loads before it can draw anything: the fonts a script needs, the glyphs rasterized from them, the icons, the embedded images. | partial | 39 |  |
-| `server` | The one process every client talks to. | partial | 224 | 1 |
+| `server` | The one process every client talks to. | partial | 225 | 1 |
 | `shell` | Where each command of a document page lives. | partial | 349 | 3 |
 | `sync` | The one part of the client that talks to the network. | partial | 114 |  |
 | `text-editor` | Typing inside one unit of text drawn on the canvas: a spreadsheet cell, a sticky note, a label on a shape. | partial | 21 |  |
@@ -69,4 +69,4 @@
 | `machine-access` | A program reads or writes a sheet, a board, a text or a conversation only as a sealed client. | design-only | 34 |  |
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 
-**53 features: 28 implemented, 23 partial, 2 design-only. 2876 contract rows, 19 loose.**
+**53 features: 28 implemented, 23 partial, 2 design-only. 2879 contract rows, 19 loose.**

@@ -1431,7 +1431,7 @@ async fn a_revoke_posts_the_removal_and_the_copies_in_one_request() {
 
     let calls = http.calls();
     assert_eq!(calls.len(), 2, "one read, then one write");
-    assert!(matches!(&calls[0], Call::Get(u) if u.ends_with("/members")));
+    assert!(matches!(&calls[0], Call::Get(u) if u.contains("/members?standing=")));
     match &calls[1] {
         Call::Post(url, body) => {
             assert!(url.ends_with("/revoke"));
@@ -1754,7 +1754,9 @@ async fn leaving_a_channel_posts_this_users_removal_on_its_meta() {
     assert!(
         matches!(&calls[0], Call::Get(url) if url.ends_with(&format!("/channels/{channel_id}/documents")))
     );
-    assert!(matches!(&calls[1], Call::Get(url) if url.ends_with(&format!("/{meta}/members"))));
+    assert!(
+        matches!(&calls[1], Call::Get(url) if url.ends_with(&format!("/{meta}/members?standing={me}")))
+    );
     let Call::Delete(url, body) = &calls[2] else {
         panic!("expected the leave DELETE, got {:?}", calls[2]);
     };
@@ -3944,6 +3946,171 @@ async fn a_revoke_from_a_large_channel_caps_every_document_over_a_run_of_entries
     }
 }
 
+/// One row of the list the relay serves of the snapshots that stand
+/// (`SRV-490`): `signer` signed for `author`'s snapshot of `document`.
+fn listed(
+    document: Id<Document>,
+    author: &Peer,
+    signer: &Peer,
+    blob: u8,
+) -> ambre_protocol::snapshot_confirm::ListedSnapshot {
+    use ambre_protocol::snapshot_confirm::{Confirmed, confirm_transcript};
+    let snapshot_id = Id::<ambre_core::id::Snapshot>::mint();
+    let covered_seq = Seq::<ambre_core::Relay>::new(4);
+    let digest = FixedBytes::from_array([blob; 32]);
+    let public = author.author.public();
+    let transcript = confirm_transcript(Confirmed {
+        document_id: document,
+        snapshot_id,
+        covered_seq,
+        author: &public,
+        blob: &digest,
+        head: None,
+    });
+    ambre_protocol::snapshot_confirm::ListedSnapshot {
+        document_id: document,
+        snapshot_id,
+        covered_seq,
+        author: public,
+        confirmation: ambre_protocol::snapshot_confirm::SignedConfirmation {
+            confirmer: signer.author.public(),
+            signature: ambre_crypto::signature::sign_message(
+                &signer.author.signing_key,
+                &transcript,
+            ),
+            head: None,
+            blob: Some(digest),
+        },
+    }
+}
+
+/// Holds `SYNC-401` and `SYNC-402`. Bob is revoked, leaves a document, or
+/// leaves a channel. Each removal names the snapshots he sealed or confirmed
+/// that the relay lists with a proof. A row leaves no name when its digest,
+/// its document or its horizon was swapped. Nor does one another member signed
+/// for another author, one a stranger signed, or one that does not read. The
+/// removal is posted all the same, with no list at all too.
+#[tokio::test]
+async fn every_removal_names_the_standing_snapshots_it_can_prove() {
+    #[derive(Debug, Clone, Copy)]
+    enum Way {
+        Revoked,
+        LeavesTheDocument,
+        LeavesTheChannel,
+    }
+    let (owner, bob, carol, eve) = (Peer::new(1), Peer::new(2), Peer::new(3), Peer::new(4));
+    let mut logged = Logged::new(&owner);
+    logged.invite(&owner, &bob, Role::Editor);
+    logged.invite(&owner, &carol, Role::Editor);
+    let meta = logged.document_id;
+    let segment = Id::<Document>::from_bytes([0xd0; 16]);
+    let hidden = Id::<Document>::from_bytes([0xd1; 16]);
+    let clock = Seq::<DeltaAuthor>::new;
+
+    let mut swapped_digest = listed(meta, &bob, &bob, 20);
+    swapped_digest.confirmation.blob = Some(FixedBytes::from_array([21; 32]));
+    let mut swapped_document = listed(segment, &bob, &bob, 22);
+    swapped_document.document_id = meta;
+    let mut swapped_horizon = listed(meta, &bob, &bob, 23);
+    swapped_horizon.covered_seq = Seq::<ambre_core::Relay>::new(5);
+    let mut no_digest = listed(meta, &bob, &bob, 24);
+    no_digest.confirmation.blob = None;
+    let mut rows: Vec<serde_json::Value> = [
+        listed(meta, &bob, &bob, 1),
+        listed(meta, &carol, &bob, 2),
+        listed(meta, &bob, &carol, 3),
+        listed(segment, &bob, &bob, 4),
+        swapped_digest,
+        swapped_document,
+        swapped_horizon,
+        no_digest,
+        listed(meta, &carol, &carol, 25),
+        listed(meta, &bob, &eve, 26),
+        listed(hidden, &bob, &bob, 27),
+    ]
+    .iter()
+    .map(|row| serde_json::to_value(row).unwrap())
+    .collect();
+    rows.push(serde_json::json!({ "document_id": "not an id" }));
+    rows.push(serde_json::json!(null));
+
+    let name = |document, byte: u8| ambre_protocol::StandingSnapshot {
+        document,
+        blob: FixedBytes::from_array([byte; 32]),
+    };
+    for way in [Way::Revoked, Way::LeavesTheDocument, Way::LeavesTheChannel] {
+        for served in [Some(&rows), None] {
+            let mut answer = logged.answer();
+            if let Some(rows) = served {
+                answer["standing"] = serde_json::json!(rows);
+            }
+            let done = Ok(serde_json::json!({ "status": "revoked" }));
+            let (etx, _erx, sink, _lrx) = channels();
+            let api_base = crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned());
+            let http = match way {
+                Way::Revoked => {
+                    let mut params = revoke_params(&owner.xk);
+                    params.document_id = meta;
+                    params.footing = logged.footing();
+                    params.user_id = bob.author.user_id;
+                    params.previous = logged.doc_key.clone();
+                    params.author = same(&owner.author);
+                    params.channel_applied = vec![(segment, HashMap::new())];
+                    let http = FakeHttp::new(vec![Ok(answer), done]);
+                    revoke_task(&http, params, &etx, &sink).await;
+                    http
+                }
+                Way::LeavesTheDocument => {
+                    let params = LeaveParams {
+                        id: ambre_bus::next_request(),
+                        document_id: meta,
+                        author: same(&bob.author),
+                        url_scheme: crate::http::UrlScheme::Https,
+                        api_base,
+                        own: crate::sharing::OwnKeys::test(&bob.xk),
+                        cap: clock(3),
+                        footing: None,
+                        rule: LogRule::document(),
+                    };
+                    let http = FakeHttp::new(vec![Ok(answer), done]);
+                    leave_task(&http, params, &etx, &sink).await;
+                    http
+                }
+                Way::LeavesTheChannel => {
+                    let listing = serde_json::json!({ "documents": [
+                        { "document_id": segment.to_string(), "kind": "segment" },
+                        { "document_id": meta.to_string(), "kind": "meta" },
+                    ]});
+                    let params = ChannelLeaveParams {
+                        channel_id: Id::<Channel>::mint(),
+                        author: same(&bob.author),
+                        url_scheme: crate::http::UrlScheme::Https,
+                        api_base,
+                        own: crate::sharing::OwnKeys::test(&bob.xk),
+                        written: vec![(meta, meta, clock(2)), (segment, meta, clock(7))],
+                    };
+                    let http = FakeHttp::new(vec![Ok(listing), Ok(answer), done]);
+                    assert_eq!(leave_channel_task(&http, params).await, Ok(()));
+                    http
+                }
+            };
+            let calls = http.calls();
+            let (Some(Call::Post(_, body)) | Some(Call::Delete(_, body))) = calls.last() else {
+                panic!("{way:?}: no removal in {calls:?}");
+            };
+            let mut expected = Vec::new();
+            if served.is_some() {
+                expected.extend([name(meta, 1), name(meta, 2), name(meta, 3)]);
+                if !matches!(way, Way::LeavesTheDocument) {
+                    expected.push(name(segment, 4));
+                }
+                expected.sort_by(ambre_protocol::StandingSnapshot::order);
+            }
+            assert_eq!(posted_entry(body).standing, expected, "{way:?}");
+        }
+    }
+}
+
 /// Holds `SYNC-132` at a leave: the member signs their own removal.
 #[tokio::test]
 async fn a_member_who_leaves_signs_their_own_removal() {
@@ -5254,8 +5421,7 @@ async fn a_thread_a_signed_revoke_caps_takes_no_erasure() {
     entries.extend(
         membership_log::sign_channel_capped(
             revoke,
-            (None, ambre_protocol::Elsewhere::Zero),
-            caps,
+            membership_log::Marks::caps(None, ambre_protocol::Elsewhere::Zero, caps),
             next,
             owner.user_id,
             &owner.signing_key,

@@ -10,9 +10,10 @@
 use super::authorship::{Founding, creates, entry_allowed, founding_allowed, is_root};
 use super::placing::appended;
 use super::{Refusal, Signer, binary_by, peer_unclaimed};
+use crate::logic::channel::read_pin;
 use crate::logic::document::schema::{self, ChannelKey, Root, SegmentKey, SegmentState, SpaceKey};
 use ambre_core::crdt::{CrdtName as _, FoundationRoot};
-use ambre_core::id::{Id, User};
+use ambre_core::id::{Id, Message, User};
 use ambre_core::{DeltaBytes, Payload};
 use loro::json::{JsonOp, JsonOpContent, JsonSchema, ListOp, MapOp};
 use loro::{
@@ -143,6 +144,8 @@ impl Context {
 /// * The `channel` map takes a name. Its type is the creating delta's alone.
 /// * The `segments` list takes new entries, each the map its own operation
 ///   creates. It takes no delete.
+/// * The `pinned` map takes a whole pin under the identifier of its message,
+///   and the delete of one (`MURMURE-338`).
 /// * A new entry takes any of its fields. An entry held already moves its
 ///   state forward, takes its amendments once, and folds those amendments
 ///   alone.
@@ -194,6 +197,14 @@ fn meta_allowed(
             fresh.push(id.clone());
         }
         return Ok(());
+    }
+    if is_root(container, Root::Pinned, ContainerType::Map) {
+        let allowed = match &op.content {
+            JsonOpContent::Map(MapOp::Insert { key, value }) => read_pin(key, value).is_some(),
+            JsonOpContent::Map(MapOp::Delete { key }) => Id::<Message>::parse_str(key).is_ok(),
+            _ => false,
+        };
+        return allowed.then_some(()).ok_or(Refusal::ForeignRoot);
     }
     if fresh.contains(container) {
         return fresh_entry_allowed(op, held);

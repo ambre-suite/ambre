@@ -21,9 +21,19 @@ fn member(byte: u8, role: Role) -> MemberInfo {
 /// Mount the list for a document owned by member 1, with `me` signed in,
 /// and hand back the root and every command a row sent.
 fn mount(me: u8) -> (web_sys::Element, RwSignal<Vec<RestCommand>>, Id<Document>) {
+    mount_members(
+        me,
+        RwSignal::new(vec![member(1, Role::Owner), member(2, Role::Editor)]),
+    )
+}
+
+/// [`mount`], over the list `members`.
+fn mount_members(
+    me: u8,
+    members: RwSignal<Vec<MemberInfo>>,
+) -> (web_sys::Element, RwSignal<Vec<RestCommand>>, Id<Document>) {
     let document_id = Id::<Document>::mint();
     let sent = RwSignal::new(Vec::<RestCommand>::new());
-    let members = RwSignal::new(vec![member(1, Role::Owner), member(2, Role::Editor)]);
     let me = RwSignal::new(Some(Id::from_bytes([me; 16])));
     let current_doc = RwSignal::new(Some(document_id));
     let send = Callback::new(move |cmd| sent.update(|v| v.push(cmd)));
@@ -93,6 +103,34 @@ fn a_role_picked_on_a_row_asks_for_that_role() {
             }] if d == document_id && user_id == Id::from_bytes([2; 16])
         ),
         "{sent:?}"
+    );
+    root.remove();
+}
+
+/// The row of a member follows a role that changed while the dialog stays
+/// open, and its role list keeps the focus. A user who is no owner any more is
+/// then offered the departure.
+#[wasm_bindgen_test]
+async fn a_row_follows_a_role_that_changed() {
+    let members = RwSignal::new(vec![member(1, Role::Owner), member(2, Role::Owner)]);
+    let (root, _sent, _) = mount_members(1, members);
+    let select = || -> web_sys::HtmlSelectElement {
+        root.query_selector("select")
+            .unwrap()
+            .unwrap()
+            .dyn_into()
+            .unwrap()
+    };
+    let before = select();
+    before.focus().unwrap();
+    members.set(vec![member(1, Role::Editor), member(2, Role::Owner)]);
+    leptos::task::tick().await;
+    assert_eq!(select().value(), "editor");
+    assert!(root.query_selector(".ambre-share-leave").unwrap().is_some());
+    assert_eq!(
+        document().active_element().as_ref(),
+        Some(before.as_ref()),
+        "the list of the member kept the focus"
     );
     root.remove();
 }

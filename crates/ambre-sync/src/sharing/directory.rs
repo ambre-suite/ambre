@@ -479,7 +479,10 @@ fn entry_at_capped(
     Ok(entry_at_channel_capped(
         next,
         draft,
-        (cap, Vec::new(), ambre_protocol::Elsewhere::Uncapped),
+        Marks {
+            cap,
+            ..Marks::default()
+        },
         author,
     )?
     .entry)
@@ -494,16 +497,13 @@ pub(crate) struct RemovalEntries {
 }
 
 /// [`entry_at_capped`], with the cap of the member in each other document of
-/// the channel whose `meta` keeps the log (`SYNC-311`). Caps past one entry
-/// take continuations after it (`SYNC-319`).
+/// the channel (`SYNC-311`). It names the snapshots of the member that stand
+/// (`SYNC-401`). What one entry cannot hold takes
+/// continuations after it (`SYNC-319`).
 pub(super) fn entry_at_channel_capped(
     next: LogHead,
     draft: Draft,
-    (cap, others, elsewhere): (
-        Option<Seq<DeltaAuthor>>,
-        Vec<ambre_protocol::DocumentCap>,
-        ambre_protocol::Elsewhere,
-    ),
+    marks: Marks,
     author: &Author,
 ) -> Result<RemovalEntries, SyncError> {
     if next.is_empty() {
@@ -511,8 +511,7 @@ pub(super) fn entry_at_channel_capped(
     }
     let entries = membership_log::sign_channel_capped(
         draft,
-        (cap, elsewhere),
-        others,
+        marks,
         next,
         author.user_id,
         &author.signing_key,
