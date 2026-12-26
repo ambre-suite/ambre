@@ -186,7 +186,7 @@ impl ProseState {
     /// stays outside it.
     ///
     /// The match is exhaustive, so a new command does not build until it is
-    /// classed: one that names a place in a text moves it here or in
+    /// classed. One that names a place in a text moves it here or in
     /// [`Self::catch_up`].
     fn move_places(&self, command: &mut ProseCommand) {
         let sync = &self.catchup;
