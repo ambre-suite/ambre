@@ -233,9 +233,9 @@ impl ToileView {
 
     /// Send one write of the panel as its one command, so one write is one
     /// undo step. The command names the field alone: the Logic thread lays it
-    /// over the state it holds (`CHROME-687`). A look goes to the elements or
+    /// over the state it holds (`CHROME-688`). A look goes to the elements or
     /// the arrows the write names, and never to the selection of now
-    /// (`TOILE-UI-539`). A locked element is named too: the refusal belongs to
+    /// (`TOILE-UI-540`). A locked element is named too: the refusal belongs to
     /// the write (`TOILE-UI-182`). The selection stays as it was
     /// (`TOILE-UI-176`, `TOILE-UI-181`).
     #[cfg(any(test, target_arch = "wasm32"))]

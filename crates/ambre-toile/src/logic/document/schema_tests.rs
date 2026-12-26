@@ -313,7 +313,7 @@ fn a_version_3_board_opens_with_plain_bodies() {
     assert_eq!(body_marks::read(&note), body);
 }
 
-/// `TOILE-367`: a version 4 board opens with each shape and each body as it
+/// `TOILE-369`: a version 4 board opens with each shape and each body as it
 /// was, and with no message marked as edited.
 #[test]
 fn a_version_4_board_opens_as_it_was_drawn() {

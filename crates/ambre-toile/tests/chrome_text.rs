@@ -204,7 +204,7 @@ async fn frame() {
     wasm_bindgen_futures::JsFuture::from(drawn).await.unwrap();
 }
 
-/// `TOILE-UI-539`: one shape gets a swatch and a drag in the colour wheel, then
+/// `TOILE-UI-540`: one shape gets a swatch and a drag in the colour wheel, then
 /// a press selects another before the first write leaves. The writes name the
 /// shape they were made on, and a swatch pressed next names the new one.
 #[wasm_bindgen_test]

@@ -35,7 +35,7 @@ pub struct Standing<'a> {
 
 impl Connector {
     /// The two points this connector joins, each on the outline of its element
-    /// (`TOILE-368`). `None` when an endpoint element was deleted. The
+    /// (`TOILE-370`). `None` when an endpoint element was deleted. The
     /// connector is then dropped from the `DisplayViewport` and, if the
     /// deletion was local, garbage-collected.
     pub fn ends(&self, at: Standing<'_>) -> Option<[Point; 2]> {

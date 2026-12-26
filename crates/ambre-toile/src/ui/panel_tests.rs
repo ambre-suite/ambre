@@ -255,7 +255,7 @@ fn a_lone_frame_shows_its_notes_first() {
     assert!(!PanelKind::sections_for(None).contains(&NOTES));
 }
 
-/// `TOILE-UI-539`: the writes that wait join by what they name.
+/// `TOILE-UI-540`: the writes that wait join by what they name.
 /// A second value of a field replaces the first there. A write to another
 /// element, or to its text, stays apart.
 #[test]

@@ -145,7 +145,7 @@ pub(super) struct Wiring {
     /// inspector reads it to render values and mixed-state. `None` hides it.
     pub(super) toile_style_model: RwSignal<Option<toile_chrome::StyleModel>>,
     /// The writes of the Toile panel and of its selection bar, one field each
-    /// (`CHROME-687`). The canvas view turns each into one command.
+    /// (`CHROME-688`). The canvas view turns each into one command.
     pub(super) toile_panel_edits: RwSignal<Vec<ambre_toile::ui::panel::PanelEdit>>,
     /// The snap of the board and the grid of this user, published by the view.
     pub(super) toile_board: RwSignal<ambre_toile::ui::grid::BoardLook>,

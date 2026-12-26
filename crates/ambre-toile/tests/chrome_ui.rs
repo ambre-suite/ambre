@@ -3084,7 +3084,7 @@ async fn the_frames_section_lists_the_frames_and_selects_one() {
 }
 
 /// `CHROME-247`: a lone movable shape shows its position as five length
-/// fields. `CHROME-687`: two values typed before an answer each write their own
+/// fields. `CHROME-688`: two values typed before an answer each write their own
 /// field alone, and neither replaces the other.
 #[wasm_bindgen_test]
 async fn the_position_section_shows_a_lone_shape_and_writes_one_field() {
@@ -3140,7 +3140,7 @@ async fn the_position_section_shows_a_lone_shape_and_writes_one_field() {
     root.remove();
 }
 
-/// `CHROME-687`: a swatch is pressed, then a value typed in the corners at
+/// `CHROME-688`: a swatch is pressed, then a value typed in the corners at
 /// once. They leave as one write that names the two fields.
 #[wasm_bindgen_test]
 async fn a_burst_of_look_edits_names_each_changed_field() {

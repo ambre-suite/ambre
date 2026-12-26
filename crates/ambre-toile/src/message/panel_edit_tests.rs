@@ -57,7 +57,7 @@ fn a_corner_edit_writes_the_radius_alone() {
     assert_eq!(style.corner, Px::<StoredBoard>::ZERO);
 }
 
-/// `CHROME-687`: the edits that wait for one command keep one edit per
+/// `CHROME-688`: the edits that wait for one command keep one edit per
 /// field, the last one, and none of them drops another field.
 #[test]
 fn a_waiting_edit_replaces_its_own_field_alone() {

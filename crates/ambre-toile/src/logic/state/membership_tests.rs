@@ -305,7 +305,7 @@ fn a_container_carries_its_locked_members() {
     }
 }
 
-/// `TOILE-369`: `X` or `Y` written for a frame carries its members as a drag
+/// `TOILE-371`: `X` or `Y` written for a frame carries its members as a drag
 /// does, a locked one included. The frame lands on the written value, the
 /// other axis stays, and one undo brings all back.
 #[test]
@@ -352,7 +352,7 @@ fn a_written_place_carries_the_members() {
     assert!(!write(&mut st, &f, PlaceField::X(v(3.0))));
 }
 
-/// `TOILE-369`: a peer moves a frame down while `X` is written for it. Both
+/// `TOILE-371`: a peer moves a frame down while `X` is written for it. Both
 /// stand, for the frame and for its member.
 #[test]
 fn a_written_place_keeps_the_axis_a_peer_moved() {

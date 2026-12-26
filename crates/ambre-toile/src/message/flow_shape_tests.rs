@@ -1,7 +1,7 @@
 use super::*;
 use kurbo::Shape as _;
 
-/// `TOILE-UI-534`: a flow shape paints inside its box and touches each of its
+/// `TOILE-UI-539`: a flow shape paints inside its box and touches each of its
 /// four sides. The lid of a cylinder adds no hole to the fill.
 #[test]
 fn a_flow_shape_fills_its_box_with_no_hole() {

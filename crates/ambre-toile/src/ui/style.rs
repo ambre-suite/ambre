@@ -15,7 +15,7 @@
 // DOM inspector cannot read it. So the view derives this model from its
 // selection x its last `DisplayViewport` and pushes it, mirroring how it
 // publishes the context-menu `CtxScope` (`ui::menu`). The inspector shows `base`
-// and writes the one field the user changed (`CHROME-687`).
+// and writes the one field the user changed (`CHROME-688`).
 // ============================================================================
 
 use crate::message::{
@@ -122,7 +122,7 @@ impl std::ops::BitOrAssign for Mix {
 /// The inspector's view model for the current selection (`toile-styles`). `base`
 /// is a representative full style, the first selected element's. It is the
 /// value the inspector shows where the fields agree, and no write carries it
-/// (`CHROME-687`). `mixed` marks the diverging fields.
+/// (`CHROME-688`). `mixed` marks the diverging fields.
 /// Published only for a non-empty selection (`None` otherwise).
 #[derive(Clone, PartialEq, Debug)]
 pub struct StyleModel {
@@ -154,7 +154,7 @@ pub struct StyleModel {
 
 impl StyleModel {
     /// A write of the one field `edit` of the look, to what this model shows
-    /// (`TOILE-UI-539`).
+    /// (`TOILE-UI-540`).
     #[must_use]
     pub fn look(&self, edit: LookEdit) -> PanelEdit {
         PanelEdit::Look(self.on.clone(), vec![edit])
@@ -169,7 +169,7 @@ impl StyleModel {
 
 /// What the panel styles. In a selection of both kinds it styles the elements
 /// alone (`TOILE-UI-525`). A write names it, so a selection that changes after
-/// the press takes nothing (`TOILE-UI-539`).
+/// the press takes nothing (`TOILE-UI-540`).
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum Styled {
     /// One or more elements.

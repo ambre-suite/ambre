@@ -120,13 +120,13 @@ pub enum ToileCommand {
         resolution: super::MediaResolution,
     },
     /// Write one field of the place of an element, over the box the board
-    /// holds (`CHROME-687`). The other fields stay as they are, a peer's
+    /// holds (`CHROME-688`). The other fields stay as they are, a peer's
     /// write to one of them included. One undo item.
     PlaceElement {
         id: Id<Element>,
         field: PlaceField,
     },
-    /// Lay each edit over the style each element holds (`CHROME-687`). One
+    /// Lay each edit over the style each element holds (`CHROME-688`). One
     /// undo item for the whole list.
     RestyleElements {
         ids: Vec<Id<Element>>,

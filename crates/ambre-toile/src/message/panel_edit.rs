@@ -1,5 +1,5 @@
 //! The one field a control of the panel or of the selection bar changes
-//! (`CHROME-687`). The Logic thread lays it over the state it holds, so an
+//! (`CHROME-688`). The Logic thread lays it over the state it holds, so an
 //! older value the surface showed is never written back.
 
 use ambre_core::{Board, Bounded, Opacity, Px, Radians, Rgba, StoredBoard};

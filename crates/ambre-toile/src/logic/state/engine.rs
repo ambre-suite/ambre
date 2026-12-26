@@ -36,7 +36,7 @@ pub struct ToileState {
     pub(super) bounds: HashMap<Id<Element>, Rect>,
     /// The outline of each element whose sides are not the sides of its box,
     /// and of no other. Derived, never authoritative: an arrow ends on it
-    /// (`TOILE-368`).
+    /// (`TOILE-370`).
     pub(super) outlines: HashMap<Id<Element>, crate::message::Outline>,
     /// The stored file each image element draws. Derived, never
     /// authoritative: an export lists its pictures off it and reads no

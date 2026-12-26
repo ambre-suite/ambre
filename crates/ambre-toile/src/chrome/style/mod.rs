@@ -10,7 +10,7 @@
 // section. An arrow shows a connector's stroke.
 //
 // Each control writes the one field it changed, as a `PanelEdit` in the queue
-// the canvas view drains (`CHROME-687`). Look edits are DEBOUNCED: those of
+// the canvas view drains (`CHROME-688`). Look edits are DEBOUNCED: those of
 // one burst leave as ONE `RestyleElements` over the whole selection, which
 // names no field nobody touched (`TOILE-UI-172`).
 //

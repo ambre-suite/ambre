@@ -17,7 +17,7 @@
 // declares the list (`CHROME-208`, `CHROME-338`). The command buttons are `ui::menu`
 // `StaticKey<Commands>`s routed through the shared `on_command` path. The two colours
 // reuse the shared picker. Each control writes the one field it changed, as the panel
-// does (`CHROME-687`).
+// does (`CHROME-688`).
 //
 // The style controls seed from the published inspector `StyleModel` (the same
 // common-style model the side inspector reads), so the bar mirrors the selection.
@@ -54,7 +54,7 @@ fn property_title(id: StaticKey<ambre_core::Properties>) -> String {
 /// the text colour, and is the same model the context panel reads.
 /// `on_command` is the shared command sink (duplicate / delete / lock,
 /// resolved by the view against its selection). `edits` takes the
-/// one field each control changed (`CHROME-687`).
+/// one field each control changed (`CHROME-688`).
 #[component]
 pub fn SelectionToolbar(
     bar: RwSignal<Option<FloatBar>>,

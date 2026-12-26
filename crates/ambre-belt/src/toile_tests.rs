@@ -519,7 +519,7 @@ async fn two_elements_dropped_in_a_frame_leave_with_it() {
     select_all_until(&page, "2 elements selected").await;
 }
 
-/// `CHROME-687`: three fields of the panel written in one turn of the page,
+/// `CHROME-688`: three fields of the panel written in one turn of the page,
 /// before the board answers the first, all reach the board. So a press on the
 /// shape reads the three values back.
 #[tokio::test(flavor = "multi_thread")]
@@ -579,7 +579,7 @@ async fn panel_fields_written_in_one_turn_all_reach_the_board() {
     }
 }
 
-/// `TOILE-UI-539`: a press on a swatch, then at once a press on another
+/// `TOILE-UI-540`: a press on a swatch, then at once a press on another
 /// rectangle. The first takes the colour, and the second stays as it was.
 #[tokio::test(flavor = "multi_thread")]
 #[cfg_attr(

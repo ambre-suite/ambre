@@ -97,7 +97,7 @@ numbering over the seven documents the DOM side produces.
 |---|---|---|---|---|---|---|
 | `CHROME-015` | `POST` | A control driven by a drag MUST coalesce the burst into one command. | this spec section 2 | `ambre_chrome::chrome_ui::a_burst_runs_once_with_its_last_value`; ci-gate -- the rustc driver of `crates/ambre-primitives`, run by `just primitives` in the CI `lint` job, reads each path once it resolves, so an alias, a re-export and a macro name what they reach. It refuses a range or colour input type, read where the attribute call takes it, on a UI-thread control whose own handler reaches no `Debouncer`, through closures and bindings (`ambre_primitives::driver::chrome::a_drag_control_a_macro_writes_is_refused_unless_its_handler_debounces`, `ambre_primitives::driver::chrome::a_static_subtree_the_toolkit_writes_as_html_is_read_where_the_inert_element_takes_it`). A debounced control in the same file frees no other control (`ambre_primitives::driver::chrome::a_second_control_in_a_file_rides_no_guard_of_the_first`) | none | verified |
 | `CHROME-090` | `FRAME` | Coalescing a burst MUST NOT drop its last value. | this spec section 2 | `ambre_chrome::chrome_ui::a_burst_runs_once_with_its_last_value` | none | verified |
-| `CHROME-688` | `POST` | A press MUST run the held call of a burst before the element under the pointer hears the press. | this spec section 2; `CHROME-090` | `ambre_chrome::chrome_ui::a_press_runs_the_held_call_first` | none | verified |
+| `CHROME-689` | `POST` | A press MUST run the held call of a burst before the element under the pointer hears the press. | this spec section 2; `CHROME-090` | `ambre_chrome::chrome_ui::a_press_runs_the_held_call_first` | none | verified |
 
 ### 1.7 Go back home
 

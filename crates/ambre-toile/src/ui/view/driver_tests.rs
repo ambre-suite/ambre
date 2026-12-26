@@ -5189,7 +5189,7 @@ fn stored_box(st: &crate::logic::ToileState, id: &Id<Element>) -> kurbo::Rect {
     found.expect("the element is painted")
 }
 
-/// `CHROME-687`, `CHROME-248`: two fields of the place written before Logic
+/// `CHROME-688`, `CHROME-248`: two fields of the place written before Logic
 /// answers the first both land, whatever the pair. Each is one undo step, and
 /// a size keeps the top-left corner.
 #[test]
@@ -5237,7 +5237,7 @@ fn two_place_fields_written_before_an_answer_both_land() {
     }
 }
 
-/// `CHROME-687`: a field written over a stale panel leaves what a peer wrote
+/// `CHROME-688`: a field written over a stale panel leaves what a peer wrote
 /// to another field. So do the place, the look and the text.
 #[test]
 fn a_panel_write_keeps_the_field_a_peer_just_wrote() {
@@ -5287,7 +5287,7 @@ fn a_panel_write_keeps_the_field_a_peer_just_wrote() {
     assert!(style.font.weight.is_bold());
 }
 
-/// `CHROME-687`, `TOILE-UI-179`, `TOILE-UI-181`: look edits sent before any
+/// `CHROME-688`, `TOILE-UI-179`, `TOILE-UI-181`: look edits sent before any
 /// answer compose, on elements and on arrows. The corners of a shape are
 /// written too, and the selection stays.
 #[test]
@@ -5369,7 +5369,7 @@ fn write_look(rig: &mut Rig, edit: LookEdit) {
     rig.view.apply_panel_edit(shown.look(edit));
 }
 
-/// `TOILE-UI-539`: a colour and a bold made on one shape land on it, though
+/// `TOILE-UI-540`: a colour and a bold made on one shape land on it, though
 /// another is selected before they leave. The other shape stays as it was.
 /// With nothing selected they land too.
 #[test]

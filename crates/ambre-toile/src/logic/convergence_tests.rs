@@ -3613,7 +3613,7 @@ fn painted_ends(st: &ToileState) -> (Point, Point) {
     (sides[0].start(), sides[sides.len() - 1].end())
 }
 
-/// `TOILE-368`: an arrow ends on the outline of a slanted shape at its birth,
+/// `TOILE-370`: an arrow ends on the outline of a slanted shape at its birth,
 /// after a resize and after a turn. An undo, a redo, a turn back and a move
 /// of the shape keep it there.
 #[test]
@@ -3719,7 +3719,7 @@ fn a_place_write_changes_its_field_alone() {
     assert!(!place(&mut st, &created_id(&grouped), PlaceField::X(v(3.0))).0);
 }
 
-/// `CHROME-687`: two peers who set the width and the height of one element at
+/// `CHROME-688`: two peers who set the width and the height of one element at
 /// the same time both keep their write.
 #[test]
 fn concurrent_writes_of_two_place_fields_both_stand() {

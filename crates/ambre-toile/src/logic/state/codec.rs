@@ -206,7 +206,7 @@ pub(super) fn kind_of(em: &Fields<ElementKey>) -> ElementKind {
 
 /// The shape a shape element's tag names: a rectangle when it carries no
 /// tag this build reads. The stored tag is never rewritten, so the build that
-/// wrote it still reads its own shape after an edit here (`TOILE-366`).
+/// wrote it still reads its own shape after an edit here (`TOILE-368`).
 pub(super) fn shape_of(em: &Fields<ElementKey>) -> ShapeKind {
     str_of(em, ElementKey::Shape)
         .as_deref()

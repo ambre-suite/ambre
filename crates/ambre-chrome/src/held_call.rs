@@ -27,7 +27,7 @@ pub(super) struct Held {
 }
 
 impl Held {
-    /// Hold `f` for `delay`, or until the next press anywhere (`CHROME-688`).
+    /// Hold `f` for `delay`, or until the next press anywhere (`CHROME-689`).
     pub(super) fn new(delay: Duration, f: Box<dyn FnOnce()>) -> Self {
         let call: Call = Rc::new(Cell::new(Some(f)));
         let (timed, pressed) = (call.clone(), call.clone());

@@ -205,7 +205,7 @@ fn body_looks_v4(doc: &LoroDoc) -> Result<(), String> {
 /// hexagon (`TOILE-309`). A corrected comment carries the time of its
 /// correction (`TOILE-FEAT-126`).
 ///
-/// The step rewrites nothing but the register (`TOILE-367`). A version-4
+/// The step rewrites nothing but the register (`TOILE-369`). A version-4
 /// board holds none of the four tags, and no message of it states a time of
 /// correction, so each reads as never corrected.
 fn flow_shapes_v5(doc: &LoroDoc) -> Result<(), String> {

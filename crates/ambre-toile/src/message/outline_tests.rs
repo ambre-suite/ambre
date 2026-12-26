@@ -26,7 +26,7 @@ fn near(a: Point, b: (f64, f64)) {
     assert!(a.distance(b.into()) < 1e-6, "{a:?} is not at {b:?}");
 }
 
-/// `TOILE-368`: a side that slants takes the end on the slant, at the height
+/// `TOILE-370`: a side that slants takes the end on the slant, at the height
 /// of the middle of the box.
 #[test]
 fn an_end_lands_on_a_slanted_side() {
@@ -40,7 +40,7 @@ fn an_end_lands_on_a_slanted_side() {
     near(end(ShapeKind::Triangle, 0.0, Anchor::Top), (200.0, 50.0));
 }
 
-/// `TOILE-368`: a side of the box that touches the shape keeps its end, to
+/// `TOILE-370`: a side of the box that touches the shape keeps its end, to
 /// the last bit.
 #[test]
 fn an_end_the_shape_already_holds_stays_where_it_was() {
@@ -62,7 +62,7 @@ fn an_end_the_shape_already_holds_stays_where_it_was() {
     }
 }
 
-/// `TOILE-368`: a free point off the outline comes back to it, on the line
+/// `TOILE-370`: a free point off the outline comes back to it, on the line
 /// to the centre.
 #[test]
 fn a_free_point_off_the_outline_comes_back_to_it() {
@@ -77,7 +77,7 @@ fn a_free_point_off_the_outline_comes_back_to_it() {
     );
 }
 
-/// `TOILE-368`: a turned element holds its arrows on its turned sides, not
+/// `TOILE-370`: a turned element holds its arrows on its turned sides, not
 /// on the upright box around it.
 #[test]
 fn an_end_lands_on_a_turned_side() {

@@ -334,7 +334,7 @@ impl ToileState {
     }
 
     /// Write one field of the place of an element and no other
-    /// (`CHROME-687`), so a peer's write to another field stands. A size
+    /// (`CHROME-688`), so a peer's write to another field stands. A size
     /// keeps the top-left corner (`CHROME-248`).
     pub(super) fn place_element(&mut self, id: &Id<Element>, field: PlaceField) -> ToileOutcome {
         match field {
@@ -347,7 +347,7 @@ impl ToileState {
     }
 
     /// Put the corner of `id` where `field` says, and move all it holds with
-    /// it, as a drag does (`TOILE-369`). The element takes the written value
+    /// it, as a drag does (`TOILE-371`). The element takes the written value
     /// itself, never a sum that rounds.
     fn place_corner(&mut self, id: &Id<Element>, field: PlaceField) -> ToileOutcome {
         let Some(em) = self.element_map(id) else {

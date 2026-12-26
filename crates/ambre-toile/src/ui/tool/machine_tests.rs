@@ -1085,7 +1085,7 @@ fn connector_anchor_to_anchor_emits_create_connector() {
     }
 }
 
-/// `TOILE-368`: the preview of an arrow starts on the outline of the shape,
+/// `TOILE-370`: the preview of an arrow starts on the outline of the shape,
 /// where the arrow will, and not on its box.
 #[test]
 fn a_connector_preview_starts_on_the_outline() {

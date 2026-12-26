@@ -72,7 +72,7 @@ fn a_stored_outline_is_read_within_its_bound() {
     );
 }
 
-/// `TOILE-366`: a shape whose tag a newer build wrote paints as a rectangle.
+/// `TOILE-368`: a shape whose tag a newer build wrote paints as a rectangle.
 /// Each edit of this build leaves the stored tag alone, and each copy carries
 /// it on. The newer build still reads its own shape.
 #[test]

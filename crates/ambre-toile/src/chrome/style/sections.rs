@@ -41,7 +41,7 @@ pub struct ToilePanelSignals {
     /// The shared command sink.
     pub on_command: Callback<StaticKey<Commands>>,
     /// The writes of the controls, one field each, which the view turns into
-    /// one command apiece (`CHROME-687`).
+    /// one command apiece (`CHROME-688`).
     pub edits: RwSignal<Vec<PanelEdit>>,
     /// The snap and the ground of the board, which the board section shows,
     /// and the write the view turns into its command.
@@ -79,7 +79,7 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
 
     // The fields a drag or a burst of presses changed, which wait for one
     // command. They hold what the user changed and nothing the panel showed
-    // (`CHROME-687`), and name the elements it showed (`TOILE-UI-539`).
+    // (`CHROME-688`), and name the elements it showed (`TOILE-UI-540`).
     let waiting = StoredValue::new(Vec::<PanelEdit>::new());
     let debouncer = Debouncer::new();
     let hold = move |edit: PanelEdit| {

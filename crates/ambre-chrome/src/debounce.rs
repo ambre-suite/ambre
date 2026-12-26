@@ -9,7 +9,7 @@
 // host uses. Each `call` drops the call still held and waits again, so the
 // closure runs only once the caller has been quiet for `delay`.
 //
-// A press anywhere runs the held call first (`CHROME-688`). The press can
+// A press anywhere runs the held call first (`CHROME-689`). The press can
 // select another cell or shape, and the call must reach what the drag was on.
 // The listener is in the capture phase, so it runs before what the press is on.
 //

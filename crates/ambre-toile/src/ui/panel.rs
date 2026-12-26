@@ -164,8 +164,8 @@ pub struct Placement {
 }
 
 /// One write of the panel or of the selection bar: the field the user changed,
-/// and nothing else the surface showed (`CHROME-687`). It names what the
-/// surface showed then (`TOILE-UI-539`). The writes wait in one queue, so none
+/// and nothing else the surface showed (`CHROME-688`). It names what the
+/// surface showed then (`TOILE-UI-540`). The writes wait in one queue, so none
 /// that leaves before the next frame replaces another.
 #[derive(Debug, Clone, PartialEq)]
 pub enum PanelEdit {
@@ -181,7 +181,7 @@ pub enum PanelEdit {
 impl PanelEdit {
     /// Add this write to those that wait for one command. It joins a look of
     /// the same elements, and replaces a text edit of the same field there. A
-    /// write to other elements stays apart (`TOILE-UI-539`).
+    /// write to other elements stays apart (`TOILE-UI-540`).
     pub fn wait_in(self, waiting: &mut Vec<Self>) {
         match self {
             Self::Look(on, edits) => {

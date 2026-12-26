@@ -417,7 +417,7 @@ fn a_control_dresses_each_whole_text_selected() {
     assert!(rig.view.panel_model().is_none(), "nothing to write to");
 }
 
-/// `TOILE-UI-539`: a look made on the letters under edit reaches them alone.
+/// `TOILE-UI-540`: a look made on the letters under edit reaches them alone.
 /// Once the editor closed it reaches nothing, not the whole text.
 #[test]
 fn a_look_of_letters_ends_with_their_editor() {

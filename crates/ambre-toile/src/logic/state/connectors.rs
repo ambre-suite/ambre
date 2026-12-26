@@ -126,7 +126,7 @@ impl ToileState {
         self.emit_with_update(events)
     }
 
-    /// Lay `edits` over the style each arrow holds (`CHROME-687`). A connector
+    /// Lay `edits` over the style each arrow holds (`CHROME-688`). A connector
     /// carries no lock flag -- locking is an element affordance -- so the
     /// write is unconditional once the arrow resolves.
     pub(super) fn restyle_connectors(

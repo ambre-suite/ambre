@@ -33,7 +33,7 @@ pub(super) struct TextControls {
 }
 
 /// The sink of the text controls: one write each, to the text `model` shows
-/// at the press (`TOILE-UI-539`).
+/// at the press (`TOILE-UI-540`).
 pub(super) fn writes(
     model: RwSignal<Option<StyleModel>>,
     edits: RwSignal<Vec<PanelEdit>>,

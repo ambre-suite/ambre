@@ -242,7 +242,7 @@ pub struct ToileView {
     #[cfg(target_arch = "wasm32")]
     pub(super) style_model: RwSignal<Option<super::style::StyleModel>>,
     /// The writes of the panel and of the selection bar, one field each, in
-    /// the order the user made them (`CHROME-687`). Wasm-only.
+    /// the order the user made them (`CHROME-688`). Wasm-only.
     #[cfg(target_arch = "wasm32")]
     pub(super) panel_edits: RwSignal<Vec<super::panel::PanelEdit>>,
     /// The content-anchored floating selection toolbar's placement + flags

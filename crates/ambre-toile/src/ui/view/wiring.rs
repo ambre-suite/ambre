@@ -25,7 +25,7 @@ pub struct ToileSignals {
     pub sel_stats: RwSignal<Option<super::status::SelStats>>,
     /// The common style of the selection, read by the inspector.
     pub style_model: RwSignal<Option<super::style::StyleModel>>,
-    /// The writes of the panel and of the selection bar (`CHROME-687`).
+    /// The writes of the panel and of the selection bar (`CHROME-688`).
     pub panel_edits: RwSignal<Vec<super::panel::PanelEdit>>,
     /// The placement of the floating selection toolbar.
     pub float_bar: RwSignal<Option<super::floatbar::FloatBar>>,

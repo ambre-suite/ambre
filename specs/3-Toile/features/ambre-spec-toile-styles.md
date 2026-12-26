@@ -50,12 +50,12 @@ format's rule (`TOILE-018`), and the tear a per-attribute layout suffers is
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TOILE-UI-172` | `POST` | A panel edit MUST leave every field it did not edit as each element holds it. | this spec section 3; `CHROME-687` | `ambre_toile::message::panel_edit::tests::a_panel_edit_keeps_every_field_it_did_not_edit` -- each edit writes its field, clamped to its range, and the test reads every other field back, a family the picker cannot name included | none | verified |
-| `TOILE-UI-173` | `POST` | An edit of a field the panel reported as mixed MUST make that field uniform, and no other. | this spec section 2; `CHROME-687` | `ambre_toile::ui::view::driver::view_tests::an_edit_of_a_mixed_field_leaves_the_other_mixed_fields` -- two elements that differ in their fill and their width take one width, and each keeps its fill | none | verified |
+| `TOILE-UI-172` | `POST` | A panel edit MUST leave every field it did not edit as each element holds it. | this spec section 3; `CHROME-688` | `ambre_toile::message::panel_edit::tests::a_panel_edit_keeps_every_field_it_did_not_edit` -- each edit writes its field, clamped to its range, and the test reads every other field back, a family the picker cannot name included | none | verified |
+| `TOILE-UI-173` | `POST` | An edit of a field the panel reported as mixed MUST make that field uniform, and no other. | this spec section 2; `CHROME-688` | `ambre_toile::ui::view::driver::view_tests::an_edit_of_a_mixed_field_leaves_the_other_mixed_fields` -- two elements that differ in their fill and their width take one width, and each keeps its fill | none | verified |
 | `TOILE-UI-174` | `POST` | A restyle MUST NOT overwrite an attribute the surface does not show. | this spec section 6 | `ambre_toile::logic::state::elements::inner_tests::a_restyle_preserves_the_fields_no_surface_shows` -- it restyles two members seeded with differing corner, shadow, font, ink, alignment and place, and reads each back keeping its own | none | verified |
 | `TOILE-UI-175` | `POST` | A restyle over a whole selection MUST undo as one step. | this spec section 3 | `ambre_toile::logic::convergence_tests::a_restyle_over_a_selection_is_one_undo_item` | none | verified |
 | `TOILE-UI-176` | `FRAME` | A restyle MUST NOT change what is selected. | this spec section 3 | `ambre_toile::ui::view::driver::view_tests::a_panel_restyle_names_every_member_and_keeps_the_selection` | none | verified |
-| `TOILE-UI-539` | `POST` | An edit of the panel or of the bar MUST go to what the surface showed at the press, though the selection changed since. | this spec section 3; `CHROME-687`; `CHROME-688` | `ambre_toile::ui::view::driver::view_tests::a_held_write_goes_to_the_shape_it_was_made_on` -- another shape selected, then none; `ambre_toile::ui::view::driver::view_tests::text::a_look_of_letters_ends_with_their_editor`; `ambre_toile::ui::panel::tests::held_writes_join_by_the_elements_they_name`; `ambre_toile::chrome_text::a_held_look_names_the_shape_it_was_made_on` -- wasm tier, a swatch and a drag in the colour wheel; `ambre_belt::toile::tests::a_colour_stays_on_the_shape_selected_at_the_press` -- browser tier, two real presses in one sequence | none | verified |
+| `TOILE-UI-540` | `POST` | An edit of the panel or of the bar MUST go to what the surface showed at the press, though the selection changed since. | this spec section 3; `CHROME-688`; `CHROME-689` | `ambre_toile::ui::view::driver::view_tests::a_held_write_goes_to_the_shape_it_was_made_on` -- another shape selected, then none; `ambre_toile::ui::view::driver::view_tests::text::a_look_of_letters_ends_with_their_editor`; `ambre_toile::ui::panel::tests::held_writes_join_by_the_elements_they_name`; `ambre_toile::chrome_text::a_held_look_names_the_shape_it_was_made_on` -- wasm tier, a swatch and a drag in the colour wheel; `ambre_belt::toile::tests::a_colour_stays_on_the_shape_selected_at_the_press` -- browser tier, two real presses in one sequence | none | verified |
 | `TOILE-UI-182` | `FRAME` | A restyle MUST NOT drop the locked members before it is sent: the refusal belongs to the write (`TOILE-033`). | this spec section 5 | `ambre_toile::ui::view::driver::view_tests::a_panel_restyle_names_every_member_and_keeps_the_selection` -- a locked member is named in the command the view builds | none | verified |
 
 ### 1.3 Change one field from the floating bar
@@ -65,7 +65,7 @@ format's rule (`TOILE-018`), and the tear a per-attribute layout suffers is
 | `TOILE-UI-019` | `POST` | A bar edit MUST overwrite exactly the field it carries. | this spec section 3 | `ambre_toile::ui::floatbar::tests::text_edit_touches_only_its_field` -- a decoration toggle leaves the other three, the fill, the colour and the size intact; `ambre_toile::message::panel_edit::tests::a_panel_edit_keeps_every_field_it_did_not_edit` -- a fill edit leaves the whole text style intact | none | verified |
 | `TOILE-UI-177` | `POST` | The bold toggle MUST write the two weights the renderer reads. | this spec section 3 | `ambre_toile::ui::floatbar::tests::style_edit_field_mappings` -- both weights off the toggle | none | verified |
 | `TOILE-UI-178` | `POST` | Resetting the family MUST write a style that names no family and draws in the default face. | this spec section 3 | `ambre_toile::ui::floatbar::tests::style_edit_field_mappings` -- the reset writes no family and resolves to the default face, and a chosen family, Sans included, writes its own | none | verified |
-| `TOILE-UI-179` | `POST` | Two quick edits of the bar or of the panel MUST compose, the second sent before the board answers the first. | this spec section 3; `CHROME-687` | `ambre_toile::ui::view::driver::view_tests::two_look_edits_written_before_an_answer_compose` -- five edits over two elements and two over an arrow, each sent before any answer | none | verified |
+| `TOILE-UI-179` | `POST` | Two quick edits of the bar or of the panel MUST compose, the second sent before the board answers the first. | this spec section 3; `CHROME-688` | `ambre_toile::ui::view::driver::view_tests::two_look_edits_written_before_an_answer_compose` -- five edits over two elements and two over an arrow, each sent before any answer | none | verified |
 | `TOILE-UI-180` | `FAIL` | A size the control cannot mean MUST be refused, not turned into the automatic size. | this spec section 6 | `ambre_toile::ui::floatbar::tests::style_edit_field_mappings` -- a negative size does not decode and changes nothing, and Auto lands as the automatic size | none | verified |
 | `TOILE-UI-181` | `FRAME` | A bar edit MUST NOT change what is selected. | this spec section 3 | `ambre_toile::ui::view::driver::view_tests::two_look_edits_written_before_an_answer_compose` | none | verified |
 | `TOILE-UI-419` | `POST` | The floating bar's Delete button MUST report the command id the context menu's Delete entry carries. | this spec section 3 | `ambre_toile::tests::chrome_ui::selection_toolbar_delete_fires_command` -- wasm tier: a click on the mounted bar's Delete button reports `menu::DELETE` | none | verified |
@@ -88,7 +88,7 @@ format's rule (`TOILE-018`), and the tear a per-attribute layout suffers is
 | Alice does | Bob does | The document holds | Each user sees | Test |
 |---|---|---|---|---|
 | makes a shape red | makes the same shape blue | one whole style, never a red border on a blue fill | the same colour on both screens (`TOILE-018`) | `logic::convergence_tests::two_peers_converge` |
-| makes a shape bold from the bar | changes its fill from the bar at the same moment | both edits, each having touched its own field | both changes once the first has reached the second user (`CHROME-687`); of two edits that cross, one style (`TOILE-018`) | `ui::view::driver::view_tests::a_panel_write_keeps_the_field_a_peer_just_wrote` |
+| makes a shape bold from the bar | changes its fill from the bar at the same moment | both edits, each having touched its own field | both changes once the first has reached the second user (`CHROME-688`); of two edits that cross, one style (`TOILE-018`) | `ui::view::driver::view_tests::a_panel_write_keeps_the_field_a_peer_just_wrote` |
 | selects two shapes of different colours | watches | nothing: a selection is not shared | a mixed indicator on the fill, and the shared fields as values (`TOILE-UI-066`) | `ui::style::tests::differing_fill_flags_only_fill_mixed` |
 | changes the thickness of a selection whose members differ | watches | the new thickness on every member | the same thickness on every element, and each its own fill, border colour and text (`TOILE-UI-173`, `TOILE-UI-174`) | `ui::view::driver::view_tests::an_edit_of_a_mixed_field_leaves_the_other_mixed_fields` |
 | recolours two cards differing only in corner radius | watches | the new fill on every member, the corner kept | each card keeps its own corner radius (`TOILE-UI-174`) | `elements::inner_tests::a_restyle_preserves_the_fields_no_surface_shows` |
@@ -129,7 +129,7 @@ field from the runs and the paragraphs (`TOILE-UI-502`).
 style -- plus one difference flag per tracked field. A text adds the looks of its runs to the fold, so a
 text with one bold word reads as mixed (`TOILE-UI-513`):
 
-Both surfaces only show the base. Each control writes the field the user changed (`CHROME-687`,
+Both surfaces only show the base. Each control writes the field the user changed (`CHROME-688`,
 `TOILE-UI-174`).
 
 **Steps, when either surface edits a field:**
@@ -137,7 +137,7 @@ Both surfaces only show the base. Each control writes the field the user changed
 1. resolve the selected identities against what is painted, and stop when none resolve;
 2. fold their styles into a base and a set of difference flags (`TOILE-UI-066`);
 3. in the panel, let a burst wait, the last edit of each field, with the identities it was made on;
-4. send the changed fields over those identities (`TOILE-UI-539`);
+4. send the changed fields over those identities (`TOILE-UI-540`);
 5. the locked members are refused by the engine, not filtered by the surface (`TOILE-UI-182`).
 
 **Per-kind defaults.** Birth seeds a per-kind style rather than a bare default. Everything is white with no

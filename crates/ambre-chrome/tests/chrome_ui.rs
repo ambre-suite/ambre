@@ -512,7 +512,7 @@ async fn a_burst_runs_once_with_its_last_value() {
     assert_eq!(*runs.borrow(), vec![4], "one run, with the last value");
 }
 
-/// `CHROME-688`: a press anywhere runs the held call before the element under
+/// `CHROME-689`: a press anywhere runs the held call before the element under
 /// it hears the press. The timer then runs nothing more.
 #[wasm_bindgen_test]
 async fn a_press_runs_the_held_call_first() {
