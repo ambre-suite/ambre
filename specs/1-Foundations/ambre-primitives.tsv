@@ -3048,6 +3048,9 @@ ambre-trame | src/logic/packing.rs | crate::logic::packing | format_number(curre
 ambre-trame | src/logic/named.rs | crate::logic::named | TrameState::canonical_name_reference(reference) | param | &str	generic	the A1 reference text a DefineName command carries, before it is parsed; DefineName.reference is free-text
 ambre-trame | src/logic/sheets.rs | crate::logic::sheets | TrameState::hold_default_sheet() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/logic/named.rs | crate::logic::named | TrameState::name_target(reference) | param | &str	generic	the A1 reference text a DefineName command carries, before it is parsed; DefineName.reference is free-text
+ambre-trame | src/logic/named.rs | crate::logic::named | TrameState::is_readable() | ret | bool	generic	predicate result: whether the grammar reads a word as a name
+ambre-trame | src/logic/rename_name.rs | crate::logic::rename_name | renamed() | ret | Option<String>	generic	renderer over the stored text of a formula
+ambre-trame | src/logic/rename_name.rs | crate::logic::rename_name | renamed(text) | param | &str	generic	the stored text of a formula, parsed at once
 ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | TrameState::after_line_removal(filter_dropped) | param | bool	generic	fact passed in (state predicate), not a mode selector
 ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | may_qualify() | ret | bool	generic	predicate
 ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | may_qualify(body) | param | &str	generic	the stored formula text the walk reads
@@ -6277,11 +6280,11 @@ ambre-chrome | src/cell/actions.rs | crate::cell::actions | CellFill(reset_label
 ambre-chrome | src/cell/actions.rs | crate::cell::actions | cell_parts() | ret | Vec<String>	foreign-api	the data-cell-part names the DOM holds, which a test compares
 ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | data_tools_v15() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/logic/validations.rs | crate::logic::validations | StoredRule::List.0 | field | Vec<String>	free-text	the values a list rule admits, as its author typed them, stored whole in the register
+ambre-trame | src/logic/validations.rs | crate::logic::validations | Notice.message | field | String	free-text	user-facing message an author writes for a rule, shown on a write it let in
 ambre-trame | src/logic/validations.rs | crate::logic::validations | TrameState::add_validation(message) | param | String	free-text	user-facing message an author writes for a rule, shown on a refusal
 ambre-trame | src/logic/validations.rs | crate::logic::validations | TrameState::delete_validations_over() | ret | bool	generic	predicate result
 ambre-trame | src/logic/validations.rs | crate::logic::validations | TrameState::refuse_write(message) | param | String	free-text	user-facing message
 ambre-trame | src/logic/validations.rs | crate::logic::validations | TrameState::validate_write(text) | param | &str	free-text	the text a user typed into a cell, judged before it is written
-ambre-trame | src/logic/validations.rs | crate::logic::validations | TrameState::warn_write(message) | param | String	free-text	user-facing message
 ambre-trame | src/logic/validations.rs | crate::logic::validations | VALIDATION_MAX_ENTRIES | const | usize	local	the most entries a walk of the validation map reads, the bound the take of the walk compares against
 ambre-trame | src/logic/validations.rs | crate::logic::validations | Validation.message | field | String	free-text	user-facing message an author writes for a rule, shown on a refusal
 ambre-trame | src/logic/validations.rs | crate::logic::validations | Validation::admits() | ret | bool	generic	predicate result
@@ -6289,7 +6292,6 @@ ambre-trame | src/logic/validations.rs | crate::logic::validations | Validation:
 ambre-trame | src/logic/validations.rs | crate::logic::validations | Validation::message_or_rule() | ret | String	free-text	user-facing message
 ambre-trame | src/logic/validations.rs | crate::logic::validations | ValidationRecord.message | field | String	free-text	user-facing message an author writes for a rule, shown on a refusal
 ambre-trame | src/logic/validations.rs | crate::logic::validations | Verdict::Reject.0 | field | String	free-text	user-facing message
-ambre-trame | src/logic/validations.rs | crate::logic::validations | Verdict::Warn.0 | field | String	free-text	user-facing message
 ambre-trame | src/logic/validations.rs | crate::logic::validations | read_validation(key) | param | &str	generic	the key of a Loro map entry, the cell key text the index places
 ambre-trame | src/logic/validations.rs | crate::logic::validations | within() | ret | bool	generic	predicate result
 ambre-trame | src/logic/validations.rs | crate::logic::validations | within(n) | param | f64	math	a number a cell holds, compared with the two limits of a range
