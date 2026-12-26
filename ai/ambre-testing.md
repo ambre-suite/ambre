@@ -48,6 +48,7 @@ normative in `specs/ambre-spec-template.md`, section 1.
 | Anything at the ZK boundary | Typing first, negative test second | Make plaintext unrepresentable (`Payload<Ciphertext>`, `Confidential<Plaintext>`). What the type cannot hold becomes a test asserting an absence. |
 | `ambre-crypto` | Strict | Round-trip, tampering, zeroize, `proptest`. |
 | `ambre-server` | Model-based over the real services | `#[sqlx::test]`. Never mock the database: for a service that is persistence, mocking tests the mock. |
+| A form: `State`, `Msg`, `update` | Host unit test per rule, then properties over random messages | `proptest`, with what must always hold as the oracle. The browser proves the wiring alone (`ai/ambre-rust-style.md`, Forms). |
 | Draw calls | Recording mock | `RecordingSurface`, on host. |
 | A parser on hostile input: `.ambre`, PDF, xlsx, docx, frame decoder | Fuzzing | Not set up yet. Until then, a corpus of malformed inputs as unit tests. |
 | GPU pipeline | Assisted review and visual check | `./run_server.sh`, plus `trunk serve`: launch the app and look at it. The row's status is then `human-review`, and its `Gap` names the obstacle (`ambre-spec-testing.md` section 3) whose row says who checks it and when. Extract the decision logic out of `cfg(target_arch = "wasm32")` into pure functions first, and unit-test those on host. |
