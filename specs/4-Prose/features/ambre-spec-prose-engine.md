@@ -902,9 +902,9 @@ must swallow the event. The Prose view is an arm of the frame host's application
 | the table of contents | refreshes the generated block and the outline (`features/ambre-spec-prose-table-of-contents.md`) (`PROSE-FEAT-447`) |
 | the word count | feeds the shared status-bar slot (`features/ambre-spec-prose-word-count.md`) (`PROSE-FEAT-040`) |
 | the find results, the find cursor | sets the highlight set and reveals the current match (`features/ambre-spec-prose-find-replace.md`) |
-| the spelling errors | stores them per block and underlines them (`features/ambre-spec-prose-spell-check.md`) |
-| the masked cell | surfaces a non-blocking hint (`features/ambre-spec-prose-tables.md`) |
-| an import report, an export payload, either progress | surfaces the count and drives the download (`features/ambre-spec-prose-import-export.md`) |
+| the spelling errors | stores them per block and underlines them (`features/ambre-spec-prose-spell-check.md`) (`PROSE-UI-247`) |
+| the masked cell | surfaces a non-blocking hint (`features/ambre-spec-prose-tables.md`) (`PROSE-FEAT-048`) |
+| an import report, an export payload, either progress | surfaces the count and drives the download (`features/ambre-spec-prose-import-export.md`) (`PROSE-IO-004`, `PROSE-IO-020`) |
 | the error | logs it and surfaces it (`PROSE-105`, `PROSE-106`) |
 
 ---

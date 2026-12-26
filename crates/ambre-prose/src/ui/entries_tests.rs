@@ -172,7 +172,7 @@ fn ctrl_moves_the_caret_by_a_word_and_to_the_ends_of_the_document() {
     let mut rig = Rig::new(&["one two three", "last"]);
     let (first, last) = (rig.blocks()[0], rig.blocks()[1]);
     let top = rig.logic.root_blocks()[0];
-    let extend = PRIMARY.shift_if(ambre_commands::KeyState::from_bool(true));
+    let extend = PRIMARY.shift_if(ambre_commands::KeyState::Held);
     rig.ui.set_caret((first, Pos::<DocChar>::ZERO));
     let at = |rig: &Rig| (rig.caret().block_id, rig.caret().offset.get());
     rig.act_key(ProseKey::Right, PRIMARY);

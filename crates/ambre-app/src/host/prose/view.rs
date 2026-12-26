@@ -742,6 +742,12 @@ impl ProseView {
     }
 
     /// The canvas now lays out at `size` logical pixels (`CANVAS-044`).
+    /// The state behind the page, for a test that reads where a line is drawn.
+    #[cfg(test)]
+    pub(crate) const fn state(&self) -> &ProseUiState {
+        &self.state
+    }
+
     pub fn resize(&mut self, size: Size<Px<CanvasCss>>) {
         self.size = view_size(size);
         self.state.resize(self.size.0, self.size.1);

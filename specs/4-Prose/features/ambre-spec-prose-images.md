@@ -81,6 +81,7 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `PROSE-FEAT-219` | `POST` | The text such a command carries MUST be stored on the field it names, on that block alone. | this spec section 3 | `ambre_prose::logic::pictures::tests::a_text_lands_on_its_field_alone` | none | verified |
+| `PROSE-UI-581` | `POST` | The menu of a picture MUST write its alternative text and its caption. | this spec section 4 | not built | unbuilt -- lands with the `Picture menu` Story (`ambre-roadmap.md` V1) | unimplemented |
 | `PROSE-FEAT-220` | `FRAME` | Setting the alternative text or the caption MUST NOT change the picture's address, its display size or its alignment. | this spec section 3 | `ambre_prose::logic::pictures::tests::a_text_lands_on_its_field_alone` | none | verified |
 
 ### 1.6 Ask for a failed picture again
@@ -186,8 +187,9 @@ status values are normative in `ambre-spec-template.md`.
   seals every blob, and the document holds an address, not pixels. Before a blob leaves, the Logic
   thread strips its location, device and dates (`PROSE-FEAT-326`). The seal hides them from the
   relay, and the stripping keeps them from every member and every exported file.
-* **Verification.** 92 `verified`: on the host, pure functions, `ProseState` with the Sync worker's
-  answers driven by hand, and the recording surface. The alignment control is on the wasm tier.
+* **Verification.** 92 `verified`, 1 `unimplemented`: on the host, pure functions, `ProseState` with
+  the Sync worker's answers driven by hand, and the recording surface. The alignment control is on
+  the wasm tier.
 
 ---
 
@@ -426,12 +428,12 @@ it names cites the reason the table gives.
 | the "Insert a picture" command, from the palette or the file menu | a file chooser, then a picture after the caret's block, once its blob has been stored (`PROSE-FEAT-485`, `PROSE-FEAT-324`) |
 | a press on a picture that failed for good | asks for the blob again, selects the picture (`PROSE-UI-517`), and moves no caret |
 | a press on a picture | selects it: the picture wears an outline and eight handles, and the caret goes beside it as before. Any other key leaves it, and so does text that enters (`PROSE-UI-241`, `PROSE-UI-496`) |
-| Delete or Backspace with a picture selected | removes the picture. The caret stays in the text beside it, and one undo brings the picture back |
-| Escape during a drag of a handle | the drag ends, the picture keeps its size and stays selected. Another Escape leaves it |
-| a drag of a corner handle of the selected picture | previews the box with the ratio kept, and the release sends one `ResizeImage`, aspect locked |
-| a drag of a side handle of the selected picture | previews the box with that side moved, and the release sends one `ResizeImage`, aspect free |
-| an alignment command with a picture selected: a chord, the palette, or the Alignment control of the panel | sends one `SetImageAlign` for that picture. Justify names no place for a box: the panel does not offer it, and its chord does nothing |
-| `SetImageAlt`, `SetImageCaption` | each reaches the engine as a command; the picture menu that sends them is not built |
+| Delete or Backspace with a picture selected | removes the picture. The caret stays in the text beside it, and one undo brings the picture back (`PROSE-UI-510`, `PROSE-UI-505`) |
+| Escape during a drag of a handle | the drag ends, the picture keeps its size and stays selected. Another Escape leaves it (`PROSE-UI-506`) |
+| a drag of a corner handle of the selected picture | previews the box with the ratio kept, and the release sends one `ResizeImage`, aspect locked (`PROSE-UI-242`) |
+| a drag of a side handle of the selected picture | previews the box with that side moved, and the release sends one `ResizeImage`, aspect free (`PROSE-UI-243`) |
+| an alignment command with a picture selected: a chord, the palette, or the Alignment control of the panel | sends one `SetImageAlign` for that picture. Justify names no place for a box: the panel does not offer it, and its chord does nothing (`PROSE-UI-494`, `PROSE-UI-498`) |
+| the alternative text and the caption, in the menu of the picture | each is written on that picture; the menu is not built (`PROSE-UI-581`) |
 
 **The handles.** A handle grabs a press within 8 screen pixels at every zoom, and the whole of a
 side grabs its handle. A corner wins where it meets two sides.
