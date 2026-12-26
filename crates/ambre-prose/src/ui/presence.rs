@@ -6,8 +6,10 @@
 //! cursor rides the characters around it. So the view sends a sample only for
 //! a move its text does not tell (`PROSE-174`).
 
+use ambre_core::index::Pos;
+
 use crate::logic::document::rebase;
-use crate::message::{ProseCommand, TextEdit};
+use crate::message::{BlockId, DocChar, ProseCommand, TextEdit};
 use crate::ui::state::{ProseUiState, SendResult};
 
 impl ProseUiState {
@@ -35,21 +37,22 @@ impl ProseUiState {
     /// Text typed there next may fall on either side of that cursor.
     pub(super) fn carry_told(&mut self, edits: &[TextEdit]) {
         for edit in edits {
-            let Some(told) = &mut self.caret_told else {
-                return;
-            };
-            let ends = std::iter::once((told.block_id, &mut told.offset))
-                .chain(told.anchor.as_mut().map(|(block, offset)| (*block, offset)));
-            let mut taken = false;
-            for (block, offset) in ends {
-                taken |= edit.block_id == block
-                    && edit.delta.is_negative()
-                    && (edit.at..edit.at + edit.delta.magnitude()).contains(offset);
-                *offset = rebase::through_all(*offset, block, std::slice::from_ref(edit));
-            }
-            if taken {
-                self.caret_told = None;
-            }
+            self.caret_told = self.caret_told.and_then(|mut told| {
+                told.offset = carried(edit, told.block_id, told.offset)?;
+                if let Some((block, offset)) = &mut told.anchor {
+                    *offset = carried(edit, *block, *offset)?;
+                }
+                Some(told)
+            });
         }
     }
+}
+
+/// Where `edit` moves `offset` of `block`. `None` when it deletes the character
+/// there.
+fn carried(edit: &TextEdit, block: BlockId, offset: Pos<DocChar>) -> Option<Pos<DocChar>> {
+    let taken = edit.block_id == block
+        && edit.delta.is_negative()
+        && (edit.at..edit.at + edit.delta.magnitude()).contains(&offset);
+    (!taken).then(|| rebase::through_all(offset, block, std::slice::from_ref(edit)))
 }

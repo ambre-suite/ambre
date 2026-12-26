@@ -66,11 +66,11 @@ impl ProseOutcome {
     /// An outcome that broadcasts a presence sample alone. The local caret is
     /// drawn by the view itself, so nothing repaints here.
     #[must_use]
-    pub fn ephemeral_only(ephemeral: ambre_core::Payload<ambre_core::EphemeralBytes>) -> Self {
+    pub fn sample(ephemeral: Option<ambre_core::Payload<ambre_core::EphemeralBytes>>) -> Self {
         Self {
             display: Vec::new(),
             update: None,
-            ephemeral: Some(ephemeral),
+            ephemeral,
         }
     }
 

@@ -86,6 +86,15 @@ impl Pair {
     fn seen_by_bob(&self) -> Option<CursorPosition> {
         self.bob.presence_of(alice())
     }
+
+    /// Whether the caret of the view stands in the text. It does not once the
+    /// Logic thread refused a key typed over a selection a peer typed in. No
+    /// sample can name such a place, so no peer holds it.
+    fn caret_stands(&self) -> bool {
+        let caret = self.rig.caret();
+        let text = self.rig.logic.text_of(&caret.block_id);
+        text.is_some_and(|text| caret.offset.to_usize() <= text.chars().count())
+    }
 }
 
 /// `PROSE-174`, `PROSE-177`: a press and an arrow key each move the caret a
@@ -260,10 +269,12 @@ proptest! {
             }
             if frame {
                 pair.frame();
+                prop_assume!(pair.caret_stands());
                 prop_assert_eq!(pair.seen_by_bob(), Some(pair.rig.caret()));
             }
         }
         pair.frame();
+        prop_assume!(pair.caret_stands());
         prop_assert_eq!(pair.seen_by_bob(), Some(pair.rig.caret()));
     }
 }

@@ -81,13 +81,12 @@ impl ProseState {
             self.cursor_at(&tree_id(block_id), offset)
                 .map(|cursor| (block_id, Payload::new(cursor.encode())))
         });
-        let frame = self.frame(Some(SampledCaret {
+        self.last_frame = self.frame(Some(SampledCaret {
             block_id: pos.block_id,
             cursor: Payload::new(cursor.encode()),
             anchor,
         }));
-        self.last_frame.clone_from(&frame);
-        frame.map_or_else(ProseOutcome::nothing, ProseOutcome::ephemeral_only)
+        ProseOutcome::sample(self.last_frame.clone())
     }
 
     /// A presence sample as it travels, under the name this session shows.
@@ -182,7 +181,7 @@ impl ProseState {
     /// Place each peer's caret again after the document changed, and answer
     /// the live set when one moved (`PROSE-175`). A peer sends no sample for
     /// the text it types, and a sample may arrive before the block it names.
-    pub(super) fn follow_peers(&mut self) -> Option<ProseEvent> {
+    pub(super) fn follow_peers(&mut self, events: &mut Vec<ProseEvent>) {
         let mut peers = std::mem::take(&mut self.presence);
         let mut moved = false;
         for caret in peers.values_mut() {
@@ -191,7 +190,9 @@ impl ProseState {
             caret.at = at;
         }
         self.presence = peers;
-        moved.then(|| self.live_presence_event())
+        if moved {
+            events.push(self.live_presence_event());
+        }
     }
 
     /// The users with a session open on this document, as far as this peer

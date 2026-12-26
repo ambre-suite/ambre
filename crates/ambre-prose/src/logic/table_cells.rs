@@ -5,7 +5,7 @@
 use ambre_core::index::Len;
 use ambre_core::{PrintLength, StoredAsI64};
 use ambre_core::{Pt, Rgb, StepDirection};
-use loro::{LoroTree, LoroValue, TreeID, TreeParentId};
+use loro::{LoroTree, LoroValue, TreeID};
 
 use crate::logic::document::{self, AttrKey, RefusalCause, WriteError};
 use crate::logic::outcome::{ProseOutcome, block_id, tree_id};
@@ -299,18 +299,9 @@ impl ProseState {
     /// (`PROSE-UI-503`).
     pub(super) fn seat_of(&self, block: &BlockId) -> BlockSeat {
         let tree = document::blocks(&self.doc);
-        let mut cell = Some(tree_id(*block));
-        while let Some(at) = cell
-            && document::block_type_of(&tree, &at) != Some(BlockType::TableCell)
-        {
-            cell = match tree.parent(at) {
-                Some(TreeParentId::Node(parent)) => Some(parent),
-                _ => None,
-            };
-        }
         BlockSeat {
             kind: self.block_type_of(block),
-            cell: cell.map(block_id),
+            cell: Self::nearest(&tree, &tree_id(*block), BlockType::TableCell).map(block_id),
         }
     }
 

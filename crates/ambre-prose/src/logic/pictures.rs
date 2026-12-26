@@ -277,16 +277,10 @@ impl ProseState {
     /// The root block the caret sits in, or the last root block when the
     /// caret names none this document holds.
     fn caret_root(&self, tree: &loro::LoroTree) -> Option<TreeID> {
-        let mut at = self
-            .caret
-            .filter(|id| document::node_of(tree, id).is_some());
-        while let Some(id) = at {
-            match tree.parent(id) {
-                Some(loro::TreeParentId::Node(parent)) => at = Some(parent),
-                _ => break,
-            }
-        }
-        at.filter(|id| !document::is_aside(tree, id))
+        self.caret
+            .filter(|id| document::node_of(tree, id).is_some())
+            .map(|id| self.root_of(id))
+            .filter(|id| !document::is_aside(tree, id))
             .or_else(|| document::roots(tree).last().copied())
     }
 

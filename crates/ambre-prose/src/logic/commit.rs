@@ -39,27 +39,7 @@ impl ProseState {
         if let Some((block, offset)) = history::edit_point(&self.doc, &before) {
             events.push(ProseEvent::CaretPlaced { block, offset });
         }
-        let update = self.flush_delta();
-        if let Some(delta) = update.clone() {
-            events.insert(
-                0,
-                ProseEvent::DocUpdated {
-                    payload: ambre_core::LoroPayload::Delta(delta),
-                },
-            );
-        }
-        // The view drew none of it, and shifts its caret and its draft by it.
-        // Left for the next edit, it would shift the caret away from the text
-        // typed there (`PROSE-UI-182`).
-        if let Some(moved) = self.text_changed(catchup::ChangeSource::Command) {
-            events.insert(usize::from(update.is_some()), moved);
-            events.extend(self.follow_peers());
-        }
-        ProseOutcome {
-            display: events,
-            update,
-            ephemeral: None,
-        }
+        self.outcome_of(events)
     }
 
     // -- the root block the tree is never without --------------------------
@@ -153,6 +133,12 @@ impl ProseState {
             display.extend(self.regrow_root());
             self.doc.commit();
         }
+        self.outcome_of(display)
+    }
+
+    /// The outcome of a committed change: the delta it exports, first in
+    /// `display`, then the moves of the text, then those of the peers' carets.
+    fn outcome_of(&mut self, mut display: Vec<ProseEvent>) -> ProseOutcome {
         let update = self.flush_delta();
         if let Some(delta) = update.clone() {
             display.insert(
@@ -162,9 +148,12 @@ impl ProseState {
                 },
             );
         }
+        // The view drew none of it, and shifts its caret and its draft by it.
+        // Left for the next edit, it would shift the caret away from the text
+        // typed there (`PROSE-UI-182`).
         if let Some(moved) = self.text_changed(catchup::ChangeSource::Command) {
             display.insert(usize::from(update.is_some()), moved);
-            display.extend(self.follow_peers());
+            self.follow_peers(&mut display);
         }
         ProseOutcome {
             display,
