@@ -90,7 +90,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TOILE-UI-042` | `POST` | The comment tool MUST drop a thread where it clicks, on an element or on empty board. | this spec section 3; `features/ambre-spec-toile-comments.md section 4` | `ambre_toile::ui::tool::machine::tests::the_comment_tool_drops_a_thread_where_it_clicks` -- it reads an element anchor off a click on a note and a point anchor off a click on empty board | none | verified |
+| `TOILE-UI-042` | `POST` | The comment tool MUST drop a thread where it clicks, on an element or on empty board. | this spec section 3; `features/ambre-spec-toile-comments.md section 4` | `ambre_toile::ui::tool::machine::tests::the_comment_tool_drops_a_thread_where_it_clicks` -- it reads an element anchor off a click on a note and a point anchor off a click on empty board; `ambre_app::shell::toile_entries::a_comment_is_dropped_opened_resolved_and_found_again` -- wasm tier, a press of the tool on the empty board | none | verified |
 | `TOILE-UI-261` | `FRAME` | Dropping a thread MUST NOT change the board: no element is created, moved or selected. | this spec section 3; `features/ambre-spec-toile-comments.md section 4` | `ambre_toile::ui::tool::machine::tests::the_comment_tool_drops_a_thread_where_it_clicks` -- on the outcome it reads back: the drop yields an anchor and never a command, so nothing reaches the document | none | verified |
 
 * **Budget.** the content hit-test and input dispatch under 0.2 ms, one row of

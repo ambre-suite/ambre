@@ -4,11 +4,14 @@
 //! the board shows, or on the file it asks for.
 
 use super::page::{Picker, texts};
-use super::toile_page::Page;
+use super::toile_page::{Page, middle};
 use ambre_bus::interop::InteropRequest;
 use ambre_chrome::commands::ModifierKeys;
+use ambre_core::ThreadState;
 use ambre_draw::Rect;
-use ambre_toile::message::{DisplayGeom, LinkTarget, ToileCommand, ToileExport};
+use ambre_toile::message::{
+    CommentAnchor, DisplayElement, DisplayGeom, LinkTarget, ToileCommand, ToileExport,
+};
 use leptos::prelude::*;
 use wasm_bindgen_test::wasm_bindgen_test;
 
@@ -400,4 +403,130 @@ async fn the_comments_open_from_the_panel_and_the_palette() {
         assert!(open(&page), "from the panel: {from_panel}");
         assert!(page.acts().is_empty());
     }
+}
+
+/// `TOILE-UI-042`, `TOILE-UI-307`, `TOILE-FEAT-070`: a press of the comment tool
+/// opens the composer, and the post leaves an open thread. A press on its pin
+/// opens it (`TOILE-UI-082`). The toggle resolves it and reopens it
+/// (`TOILE-FEAT-015`). A press on its row brings its anchor to the middle of the
+/// view (`TOILE-UI-309`).
+#[wasm_bindgen_test]
+async fn a_comment_is_dropped_opened_resolved_and_found_again() {
+    /// The centre of a pin, from its anchor.
+    const PIN: (f64, f64) = (10.0, -10.0);
+    let at = (240.0, 180.0);
+    let mut page = Page::open().await;
+    page.press_key("m", ModifierKeys::NONE).await;
+    page.press_board(at).await;
+    assert!(page.acts().is_empty(), "the drop writes nothing");
+    page.type_in(".ambre-comment-composer-input", "Why here?")
+        .await;
+    page.press_on(".ambre-comment-composer-post").await;
+    let threads = |page: &Page| page.toile.comments.list.get_untracked();
+    let thread = threads(&page).pop().expect("a thread");
+    assert_eq!(thread.anchor, CommentAnchor::Point(at.into()));
+    assert_eq!(
+        (thread.preview.as_str(), thread.resolved),
+        ("Why here?", ThreadState::Open)
+    );
+
+    let opened = |page: &Page| page.toile.comments.open.get_untracked().map(|t| t.id);
+    let close = ".ambre-comments-close";
+    page.press_key("v", ModifierKeys::NONE).await;
+    if page.toile.comments.panel.get_untracked().is_open() {
+        page.press_on(close).await;
+    }
+    assert_eq!(opened(&page), None);
+    page.press_board((at.0 + PIN.0, at.1 + PIN.1)).await;
+    assert_eq!(opened(&page), Some(thread.id.clone()), "a press on the pin");
+
+    for state in [ThreadState::Resolved, ThreadState::Open] {
+        page.press_on(".ambre-comments-resolve").await;
+        assert_eq!(threads(&page)[0].resolved, state);
+    }
+
+    page.press_on(".ambre-comments-row-btn").await;
+    page.settle_later().await;
+    page.press_on(close).await;
+    page.press_board(PIN).await;
+    assert_eq!(opened(&page), Some(thread.id), "the pin in the middle");
+}
+
+/// `TOILE-UI-213`: the arrow tool released over the empty board writes nothing.
+/// Released over a second rectangle, it links the two.
+#[wasm_bindgen_test]
+async fn an_arrow_needs_a_second_element() {
+    let mut page = Page::open().await;
+    for (end, links) in [((0.0, 300.0), 0), (middle(1), 1)] {
+        page.press_key("a", ModifierKeys::NONE).await;
+        page.drag_board(middle(0), end).await;
+        let made = page.acts();
+        let arrows = made
+            .iter()
+            .filter(|c| matches!(c, ToileCommand::CreateConnector { .. }));
+        assert_eq!((arrows.count(), made.len()), (links, links), "{made:?}");
+    }
+}
+
+/// `TOILE-254`: a press on the title of a frame selects it and
+/// writes nothing. `TOILE-261`: two presses open its editor on the title, and
+/// what a user types there becomes the name of the frame.
+#[wasm_bindgen_test]
+async fn the_title_of_a_frame_selects_it_and_renames_it() {
+    let mut page = Page::open().await;
+    page.put_frame((-300.0, 100.0), (400.0, 200.0)).await;
+    page.select_shapes(&[]).await;
+    let title = (-260.0, 92.0);
+    page.press_board(title).await;
+    let head = texts(".ambre-ctx-head");
+    assert!(head[0].contains("Frame"), "{head:?}");
+    assert!(page.acts().is_empty(), "the press writes nothing");
+    page.double_press(title).await;
+    page.press_key("a", ModifierKeys::PRIMARY).await;
+    page.type_in(".ambre-input", "Agenda").await;
+    page.press_key("Escape", ModifierKeys::NONE).await;
+    let named = |e: &DisplayElement| matches!(&e.geom, DisplayGeom::Frame(t) if t == "Agenda");
+    assert!(page.elements().iter().any(named), "{:?}", page.acts());
+}
+
+/// `TOILE-099`: "Add to frame", in the menu of a rectangle a frame lies under,
+/// makes it a member. One undo takes it out.
+#[wasm_bindgen_test]
+async fn the_menu_adds_a_shape_to_the_frame_under_it() {
+    let mut page = Page::open().await;
+    page.put_frame((-300.0, -100.0), (180.0, 160.0)).await;
+    let held = |page: &Page| page.elements().iter().filter(|e| e.frame.is_some()).count();
+    assert_eq!(held(&page), 0, "a new frame takes nothing");
+    // The frame came last, so it lies over the rectangle until it goes back.
+    page.press_board((-290.0, -90.0)).await;
+    page.press_key("[", ModifierKeys::PRIMARY.with(ModifierKeys::SHIFT))
+        .await;
+    page.select_shapes(&[0]).await;
+    page.choose_over(0, "Add to frame").await;
+    assert_eq!(held(&page), 1);
+    page.press_key("z", ModifierKeys::PRIMARY).await;
+    assert_eq!(held(&page), 0);
+}
+
+/// `TOILE-UI-502`: Bold of the panel, with two texts selected and no editor,
+/// reaches each whole text. One undo takes both back.
+#[wasm_bindgen_test]
+async fn bold_of_the_panel_reaches_each_selected_text() {
+    let mut page = Page::open().await;
+    for index in [0, 1] {
+        page.double_press(middle(index)).await;
+        page.type_in(".ambre-input", "one").await;
+        page.press_key("Escape", ModifierKeys::NONE).await;
+    }
+    let bold = |page: &Page| {
+        let elements = page.elements();
+        let of = |e: &&DisplayElement| e.style.font.weight.is_bold();
+        elements.iter().filter(of).count()
+    };
+    assert_eq!(bold(&page), 0);
+    page.select_shapes(&[0, 1]).await;
+    page.press_on(".ambre-ctx-panel [aria-label='Bold']").await;
+    assert_eq!(bold(&page), 2);
+    page.press_key("z", ModifierKeys::PRIMARY).await;
+    assert_eq!(bold(&page), 0, "one undo");
 }

@@ -198,6 +198,13 @@ impl Page {
             view.plan_repaint(Instant::<PageLoad>::new(0.0), ambre_canvas::HudTick::Idle);
             let mut surface = ambre_draw::testing::RecordingSurface::new();
             view.paint_content(&mut surface, &mut self.fonts, &mut self.cache, None);
+            // The open editor takes its letters and closes in this pass.
+            view.paint_overlay(
+                &mut surface,
+                &mut self.fonts,
+                &mut self.cache,
+                &ambre_canvas::FrameStats::default(),
+            );
         }
         self.host.borrow_mut().publish_copy();
         self.outbox.flush();
@@ -264,6 +271,60 @@ impl Page {
             self.press_at(middle(index), PointerButton::Primary, mods);
             self.settle().await;
         }
+    }
+
+    /// Press the board at `at`.
+    pub(super) async fn press_board(&mut self, at: (f64, f64)) {
+        self.press_at(at, PointerButton::Primary, ModifierKeys::NONE);
+        self.settle().await;
+    }
+
+    /// Press the board twice at `at`, as the browser reports a double click.
+    pub(super) async fn double_press(&mut self, at: (f64, f64)) {
+        self.press_board(at).await;
+        self.press_board(at).await;
+        let at = on_canvas(at);
+        let _ = self
+            .host
+            .borrow_mut()
+            .handle_input(&InputEvent::DoubleClick { at });
+        self.settle().await;
+    }
+
+    /// Drag the pointer over the board from `from` to `to`.
+    pub(super) async fn drag_board(&mut self, from: (f64, f64), to: (f64, f64)) {
+        let (at, end) = (on_canvas(from), on_canvas(to));
+        let (button, mods) = (PointerButton::Primary, ModifierKeys::NONE);
+        let half = on_canvas(((from.0 + to.0) / 2.0, (from.1 + to.1) / 2.0));
+        for event in [
+            InputEvent::PointerDown { at, button, mods },
+            InputEvent::PointerMove { at: half },
+            InputEvent::PointerMove { at: end },
+            InputEvent::PointerUp {
+                at: end,
+                button,
+                mods,
+            },
+        ] {
+            let _ = self.host.borrow_mut().handle_input(&event);
+            self.settle().await;
+        }
+    }
+
+    /// Put a frame on the board, its corner at `at`, as an import does. The
+    /// letters of [`Page::board`] do not name it.
+    pub(super) async fn put_frame(&mut self, at: (f64, f64), size: (f64, f64)) {
+        let outcome = self.state.handle_command(ToileCommand::CreateElement {
+            kind: ElementKind::Frame,
+            at: ambre_draw::Point::new(at.0, at.1),
+            size: ambre_draw::Size::new(size.0, size.1),
+            content: InitContent::None,
+            fill: None,
+            correlate: None,
+        });
+        self.answer(outcome.display);
+        self.settle().await;
+        self.sent.clear();
     }
 
     /// Open the menu of the board over the rectangle `index`, and press its
@@ -360,7 +421,7 @@ impl Page {
 }
 
 /// The middle of the rectangle `index` of [`Page::open`].
-fn middle(index: usize) -> (f64, f64) {
+pub(super) fn middle(index: usize) -> (f64, f64) {
     (AT[index].0 + RECT.0 / 2.0, AT[index].1 + RECT.1 / 2.0)
 }
 
