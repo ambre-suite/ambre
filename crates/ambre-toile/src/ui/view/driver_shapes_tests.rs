@@ -97,7 +97,7 @@ fn a_line_lies_where_it_was_drawn_and_answers_a_click() {
     assert!(wired.rig.view.selection.is_empty(), "beside the line");
 }
 
-/// `TOILE-UI-555`: one drawing is one undo step, its corner and its turn
+/// `TOILE-UI-556`: one drawing is one undo step, its corner and its turn
 /// included, and the redo brings the same shape back.
 #[test]
 fn a_drawn_shape_is_one_undo_step() {

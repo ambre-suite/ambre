@@ -443,7 +443,8 @@ of the mockup. The current mode sits on the accent itself
 marks none (`CHROME-287`, `CHROME-293`). Prose and Trame draw no rule (`CHROME-295`).
 
 The board offers the modes of the mockup first, under its names and its keys. One Shapes button stands
-for its rectangle and its ellipse, the frame follows, and Insert comes last (`CHROME-288`, `CHROME-292`). After one rule come Draw
+for its rectangle and its ellipse. The frame follows, and Insert comes last (`CHROME-288`,
+`CHROME-292`). After one rule come Draw
 and the comment (`CHROME-289`).
 
 Insert opens a menu of New slide, the picture and the two embeds, and Draw a menu of the pen and the
