@@ -37,6 +37,14 @@ const RECT: (f64, f64) = (100.0, 80.0);
 /// of the three is the origin of the board, which the page shows at its centre.
 const AT: [(f64, f64); 3] = [(-275.0, -65.0), (-75.0, -15.0), (175.0, -45.0)];
 
+/// What the converter thread reads in [`super::page::SQUARE`].
+fn decoded_square() -> ambre_convert::images::Pixels {
+    ambre_convert::images::Pixels {
+        size: ambre_core::Size::new(Px::new(4), Px::new(4)),
+        rgba: ambre_core::Payload::new(vec![0; 64]),
+    }
+}
+
 /// A board and everything around it.
 pub(super) struct Page {
     pub(super) state: ToileState,
@@ -213,12 +221,19 @@ impl Page {
     }
 
     /// Hand the page what the document answers. Each picture it stores gets
-    /// its address at once, as the relay gives it.
+    /// its address at once, as the relay gives it. Each picture it reads comes
+    /// back at once too, as the converter thread gives it.
     fn serve(&mut self, outcome: ambre_toile::ToileOutcome) {
         self.answer(outcome.display);
         for request in outcome.requests {
-            let ambre_toile::ToileRequest::UploadMedia { id, .. } = request else {
-                continue;
+            let id = match request {
+                ambre_toile::ToileRequest::UploadMedia { id, .. } => id,
+                ambre_toile::ToileRequest::DecodePicture { id, .. } => {
+                    let outcome = self.state.handle_decoded(id, Ok(decoded_square()));
+                    self.serve(outcome);
+                    continue;
+                }
+                _ => continue,
             };
             let stored = ambre_bus::RestEvent::MediaUploaded {
                 document_id: self.id,

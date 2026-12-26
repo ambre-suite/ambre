@@ -109,6 +109,7 @@ dependencies = [
  "ambre-canvas",
  "ambre-chrome",
  "ambre-client-core",
+ "ambre-convert",
  "ambre-core",
  "ambre-draw",
  "ambre-logic",
