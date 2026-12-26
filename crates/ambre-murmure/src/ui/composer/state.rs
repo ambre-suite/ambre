@@ -19,7 +19,7 @@ use ambre_canvas::theme::{
 use ambre_commands::{Key, KeyBinding, ModifierKeys};
 use ambre_core::id::{Channel, Id, Message};
 use ambre_core::index::{IdxVec, Pos};
-use ambre_core::{Byte, Count};
+use ambre_core::{Byte, Count, Flags};
 use ambre_core::{Px, View};
 use ambre_draw::{Color, Point, Rect};
 use std::collections::{HashMap, HashSet};
@@ -385,6 +385,19 @@ ambre_core::define_flag! {
     }
 }
 
+/// What the member did between Enter and the paint that sends. It belongs to
+/// the next draft (`MURMURE-960`).
+pub(super) enum After {
+    /// Text the pipe committed.
+    Text(String),
+    /// A preview of an input method, or its final word.
+    Compose(String, Composition),
+    /// A key the composer takes.
+    Key(Key, Flags<ModifierKeys>),
+    /// A press on send.
+    Send,
+}
+
 /// The composer of a region, and the draft of every channel or thread it
 /// showed.
 #[derive(Default)]
@@ -402,6 +415,9 @@ pub struct Composer {
     pub(super) composing: Composing,
     /// Enter asked to send this draft.
     pub(super) send: Option<DraftOf>,
+    /// What the member did since, in order, for the paint to do after the
+    /// send (`MURMURE-960`).
+    pub(super) after: Vec<(DraftOf, After)>,
     /// The drafts Enter asked to send while a file of theirs uploads, each
     /// with the text it held then (`MURMURE-930`).
     pub(super) waiting: Vec<(DraftOf, String)>,
@@ -515,6 +531,10 @@ impl Composer {
     /// The send control was pressed: the next paint sends the draft `of`, as
     /// Enter does, so an empty one sends nothing (`MURMURE-793`).
     pub fn ask_send(&mut self, of: DraftOf) {
+        if self.send.is_some() {
+            self.after.push((of, After::Send));
+            return;
+        }
         // A draft of files alone has no editor yet, and sends all the same.
         if self.has_files(of) {
             self.opened(of);
@@ -588,7 +608,8 @@ impl Composer {
             .histories
             .get(&of)
             .is_some_and(|history| !history.asked.is_empty());
-        idle && !asked && self.composing == Composing::Idle && !self.editing(of)
+        let held = self.after.iter().any(|(held, _)| *held == of);
+        idle && !asked && !held && self.composing == Composing::Idle && !self.editing(of)
     }
 
     /// The text selected in the draft `of` a channel or a thread.

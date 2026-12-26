@@ -1,6 +1,7 @@
 //! The draft the field holds: the edit of a sent message, the shelf of the
 //! drafts of each channel, and the text written in.
 use super::history::SealAfter;
+use super::state::After;
 use super::{
     Composer, Composing, Composition, DraftOf, Editing, Focus, History, Marks, Typing, body_style,
 };
@@ -103,6 +104,7 @@ impl Composer {
             self.also.retain(|of| !lost(of));
             self.sent.retain(|of| !lost(of));
             self.waiting.retain(|(of, _)| !lost(of));
+            self.after.retain(|(of, _)| !lost(of));
             self.uploads.forget(lost);
         }
         // The files come back with the text, once: a file taken off since
@@ -179,6 +181,11 @@ impl Composer {
         if !text.is_empty() {
             self.typed = Typing::Typed;
         }
+        if self.send.is_some() {
+            self.focus = Focus::Composer;
+            self.after.push((of, After::Text(text.to_owned())));
+            return;
+        }
         // The screen reader echoes a typed key itself.
         self.saying = None;
         let history = self.history(of);
@@ -207,6 +214,12 @@ impl Composer {
         if !text.is_empty() {
             self.typed = Typing::Typed;
         }
+        if self.send.is_some() {
+            self.focus = Focus::Composer;
+            self.after
+                .push((of, After::Compose(text.to_owned(), stage)));
+            return;
+        }
         self.history(of).edit();
         let editor = self.editor(of);
         if end {
@@ -218,6 +231,10 @@ impl Composer {
 
     /// Cut the selection of the draft `of`, and answer its text.
     pub fn cut(&mut self, of: DraftOf) -> Option<String> {
+        // The draft that leaves is sent whole (`MURMURE-960`).
+        if self.send == Some(of) {
+            return None;
+        }
         let editor = self.drafts.get_mut(&of)?;
         let text = editor.selected_text()?;
         editor.delete_selection();

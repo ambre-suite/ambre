@@ -207,6 +207,7 @@ impl Composer {
                 });
             }
         }
+        self.do_after_send();
         let Some(shown) = shown else {
             self.band = Px::<View>::ZERO;
             self.asking = None;

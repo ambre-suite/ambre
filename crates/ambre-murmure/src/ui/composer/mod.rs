@@ -10,7 +10,8 @@
 //!
 //! The editor applies its edits at paint, where the font context lives. So
 //! Enter only asks to send, and the next paint reads the draft once every key
-//! typed before it has landed.
+//! typed before it has landed. What the member types between the two waits
+//! for the next draft (`MURMURE-960`).
 //!
 //! The row of the controls of a channel names the members typing in it, and a
 //! strip above the field names them in a thread. Neither line moves the list

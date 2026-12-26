@@ -457,8 +457,8 @@ registers, and the other is answered the winner (`SRV-195`). A close while a seg
 `closing` is refused (`SRV-196`): only a finalization ends that state.
 
 **A closer who vanishes.** A client closes and finalizes over HTTP, then writes `meta` over its
-socket. When it leaves between the two, `meta` never names the successor nor the end. So the relay
-says again what it holds. A member who asks for the same close learns the successor (`SRV-498`).
+socket. When it leaves between the two, `meta` names neither the successor nor the end, and the
+relay says again what it holds. A member who asks for the same close learns the successor (`SRV-498`).
 One who asks for the lease learns that the segment is final (`SRV-499`). Only the segment closed
 last names its successor: a client that far behind would skip a segment.
 

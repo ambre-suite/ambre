@@ -1,6 +1,7 @@
 //! The keys and the pointer events the composer takes, and the question it
 //! asks before a send.
 
+use super::state::After;
 use super::{Asking, Composer, Composing, DraftOf, Drag, Typing};
 use crate::ui::markers;
 use crate::ui::mention_list::{MentionEntry, query_at};
@@ -25,6 +26,9 @@ impl Composer {
     pub fn key(&mut self, of: DraftOf, key: Key, mods: Flags<ModifierKeys>) -> Consumed {
         if self.composing == Composing::Preview {
             return Consumed::No;
+        }
+        if self.send.is_some() {
+            return self.key_after_send(of, key, mods);
         }
         if mods == ModifierKeys::NONE && self.list_key(of, key).is_yes() {
             return Consumed::Yes;
@@ -132,6 +136,62 @@ impl Composer {
         }
         self.editor(of).push(intent);
         Consumed::Yes
+    }
+
+    /// A key between Enter and the paint that sends: it waits for the next
+    /// draft (`MURMURE-960`). Escape gives the keys back to the list at once.
+    /// Answers as [`Self::key`] does.
+    fn key_after_send(&mut self, of: DraftOf, key: Key, mods: Flags<ModifierKeys>) -> Consumed {
+        let taken = match key {
+            Key::Escape => {
+                self.blur();
+                return Consumed::Yes;
+            }
+            Key::Enter
+            | Key::Backspace
+            | Key::Delete
+            | Key::ArrowLeft
+            | Key::ArrowRight
+            | Key::ArrowUp
+            | Key::ArrowDown
+            | Key::Home
+            | Key::End => true,
+            Key::Char(KeyChar::A | KeyChar::Y | KeyChar::Z) => mods.contains(ModifierKeys::PRIMARY),
+            _ => false,
+        };
+        let chord = markers::chord_style(ambre_commands::KeyBinding::new(mods, key)).is_some();
+        if !taken && !chord {
+            return Consumed::No;
+        }
+        self.after.push((of, After::Key(key, mods)));
+        Consumed::Yes
+    }
+
+    /// Do what the member did since Enter, now that its draft left. A second
+    /// Enter keeps what follows it for the next paint.
+    pub(super) fn do_after_send(&mut self) {
+        let after = std::mem::take(&mut self.after);
+        if after.is_empty() {
+            return;
+        }
+        // The keys stay where the last press or key put them.
+        let focus = self.focus;
+        for (of, done) in after {
+            match done {
+                After::Text(text) => self.text(of, &text),
+                After::Compose(text, stage) => self.compose(of, &text, stage),
+                After::Key(key, mods) => {
+                    let _ = self.key(of, key, mods);
+                }
+                After::Send => self.ask_send(of),
+            }
+        }
+        self.focus = focus;
+    }
+
+    /// Whether Enter asked for a send the next paint makes.
+    pub fn sends(&self) -> bool {
+        self.send.is_some()
     }
 
     /// A key while the `@` list of the draft `of` shows an entry. Up and Down

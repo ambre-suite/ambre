@@ -2291,6 +2291,20 @@ fn type_text(page: &mut Page, text: &str) -> bool {
     page.view.handle_input(&ev).is_yes()
 }
 
+fn plain_key(page: &mut Page, key: Key) -> bool {
+    page.view
+        .handle_input(&InputEvent::Key {
+            key,
+            mods: ModifierKeys::NONE,
+        })
+        .is_yes()
+}
+
+fn primary_key(page: &mut Page, pressed: Key) -> bool {
+    let now = Instant::<PageLoad>::new(0.0);
+    key(page, pressed, ModifierKeys::PRIMARY, now)
+}
+
 fn shift_key(page: &mut Page, key: Key) -> bool {
     let ev = InputEvent::Key {
         key,
@@ -2358,6 +2372,196 @@ fn enter_sends_the_draft_and_shift_enter_breaks_the_line() {
         None,
         "the draft is gone"
     );
+}
+
+/// `MURMURE-960`: a member types on before the page paints the send. Each
+/// message holds its own letters, and the last ones stay a draft.
+#[test]
+fn letters_typed_before_the_send_paints_open_the_next_draft() {
+    let channel = Id::<Channel>::mint();
+    let mut page = composing(channel);
+    page.wall.set(Some(Instant::<Authored>::new(7)));
+    assert!(press_composer(&mut page));
+    assert!(type_text(&mut page, "one"));
+    assert!(plain_key(&mut page, Key::Enter));
+    assert!(type_text(&mut page, "twp"));
+    assert!(plain_key(&mut page, Key::Backspace));
+    assert!(type_text(&mut page, "o"));
+    assert!(plain_key(&mut page, Key::Enter));
+    assert!(type_text(&mut page, "thr"));
+    let texts = |page: &Page| {
+        sent(page)
+            .into_iter()
+            .map(|(text, _)| text)
+            .collect::<Vec<_>>()
+    };
+    frame_with_fonts(&mut page.view);
+    assert_eq!(texts(&page), ["one"]);
+    let idle = ambre_canvas::HudTick::Idle;
+    let next = page.view.plan_repaint(Instant::<PageLoad>::new(0.0), idle);
+    let asked = matches!(next.content, ContentRepaint::Full);
+    assert!(asked, "the second send asks its own paint");
+    frame_with_fonts(&mut page.view);
+    assert_eq!(texts(&page), ["two"]);
+    assert_eq!(page.view.composer().draft(channel).as_deref(), Some("thr"));
+    assert!(page.view.composer().focused());
+}
+
+/// `MURMURE-960`: a paste and the word of an input method wait for the next
+/// draft as typed letters do. Enter under a composition sends nothing.
+#[test]
+fn a_paste_and_a_composition_before_the_send_paints_open_the_next_draft() {
+    let channel = Id::<Channel>::mint();
+    let mut page = composing(channel);
+    page.wall.set(Some(Instant::<Authored>::new(7)));
+    assert!(press_composer(&mut page));
+    assert!(type_text(&mut page, "one"));
+    assert!(plain_key(&mut page, Key::Enter));
+    page.view.paste("pasted ");
+    let compose = |page: &mut Page, ev: InputEvent| page.view.handle_input(&ev);
+    let text = "ka".to_owned();
+    let _ = compose(&mut page, InputEvent::CompositionUpdate { text });
+    assert!(!plain_key(&mut page, Key::Enter), "the input method has it");
+    let text = "か".to_owned();
+    let _ = compose(&mut page, InputEvent::CompositionEnd { text });
+    frame_with_fonts(&mut page.view);
+    assert_eq!(sent(&page), [("one".to_owned(), 7)]);
+    frame_with_fonts(&mut page.view);
+    assert!(sent(&page).is_empty());
+    let draft = page.view.composer().draft(channel);
+    assert_eq!(draft.as_deref(), Some("pasted か"));
+}
+
+/// `MURMURE-960`: a letter that waits makes its composer no blank one, and a
+/// press on send before the paint sends it after the first message.
+#[test]
+fn send_pressed_before_the_send_paints_sends_the_next_draft() {
+    let channel = Id::<Channel>::mint();
+    let mut page = composing(channel);
+    page.wall.set(Some(Instant::<Authored>::new(7)));
+    let of = DraftOf::Channel(channel);
+    assert!(press_composer(&mut page));
+    frame_with_fonts(&mut page.view);
+    assert!(page.view.composer().blank(of));
+    assert!(plain_key(&mut page, Key::Enter));
+    assert!(type_text(&mut page, "two"));
+    assert!(!page.view.composer().blank(of));
+    *page.bar.borrow_mut() = Some((Region::Channel, BarPress::Send));
+    frame_with_fonts(&mut page.view);
+    page.bar.borrow_mut().take();
+    frame_with_fonts(&mut page.view);
+    assert_eq!(sent(&page), [("two".to_owned(), 7)]);
+}
+
+/// `MURMURE-960`: a cut after Enter takes nothing out of the message sent.
+#[test]
+fn a_cut_before_the_send_paints_leaves_the_message_whole() {
+    let channel = Id::<Channel>::mint();
+    let mut page = composing(channel);
+    page.wall.set(Some(Instant::<Authored>::new(7)));
+    assert!(press_composer(&mut page));
+    assert!(type_text(&mut page, "one"));
+    assert!(primary_key(&mut page, Key::Char(KeyChar::A)));
+    frame_with_fonts(&mut page.view);
+    assert!(plain_key(&mut page, Key::Enter));
+    assert_eq!(page.view.clipboard(ClipboardWrite::Cut), None);
+    frame_with_fonts(&mut page.view);
+    assert_eq!(sent(&page), [("one".to_owned(), 7)]);
+}
+
+/// `MURMURE-960`: what was typed after Enter goes with the
+/// channel the member lost before the paint.
+#[test]
+fn letters_typed_after_enter_go_with_a_lost_channel() {
+    let channel = Id::<Channel>::mint();
+    let mut page = composing(channel);
+    keep_drafts(&page, Id::<User>::mint(), &Rc::default());
+    frame_with_fonts(&mut page.view);
+    assert!(press_composer(&mut page));
+    assert!(plain_key(&mut page, Key::Enter));
+    assert!(type_text(&mut page, "secret"));
+    page.view.reads.drafts.forget_channel(channel);
+    frame_with_fonts(&mut page.view);
+    assert_eq!(page.view.composer().draft(channel), None);
+}
+
+/// `MURMURE-960`: Escape after Enter gives the keys back to the list at once,
+/// and what was typed between the two stays a draft.
+#[test]
+fn escape_before_the_send_paints_leaves_the_composer() {
+    let channel = Id::<Channel>::mint();
+    let mut page = composing(channel);
+    page.wall.set(Some(Instant::<Authored>::new(7)));
+    assert!(press_composer(&mut page));
+    assert!(plain_key(&mut page, Key::Enter));
+    assert!(type_text(&mut page, "o"));
+    let of = DraftOf::Channel(channel);
+    assert!(!page.view.composer().blank(of), "a letter waits");
+    assert!(plain_key(&mut page, Key::Escape));
+    assert!(!page.view.composer().focused());
+    frame_with_fonts(&mut page.view);
+    assert!(!page.view.composer().focused());
+    assert_eq!(page.view.composer().draft(channel).as_deref(), Some("o"));
+}
+
+/// `MURMURE-960`: Enter on a blank draft sends nothing, so what follows it
+/// joins that draft.
+#[test]
+fn letters_typed_after_a_refused_send_join_the_draft_that_stays() {
+    let channel = Id::<Channel>::mint();
+    let mut page = composing(channel);
+    assert!(press_composer(&mut page));
+    assert!(type_text(&mut page, "  "));
+    assert!(plain_key(&mut page, Key::Enter));
+    assert!(type_text(&mut page, "a"));
+    frame_with_fonts(&mut page.view);
+    assert!(sent(&page).is_empty());
+    assert_eq!(page.view.composer().draft(channel).as_deref(), Some("  a"));
+}
+
+/// `MURMURE-960`: a key pressed before the send paints is taken, or left to
+/// the page, as any other time.
+#[test]
+fn a_key_before_the_send_paints_is_taken_as_any_other() {
+    let channel = Id::<Channel>::mint();
+    let keys = [
+        Key::Enter,
+        Key::Escape,
+        Key::Backspace,
+        Key::Delete,
+        Key::ArrowLeft,
+        Key::ArrowRight,
+        Key::ArrowUp,
+        Key::ArrowDown,
+        Key::Home,
+        Key::End,
+        Key::PageUp,
+        Key::Tab,
+        Key::Char(KeyChar::A),
+        Key::Char(KeyChar::B),
+        Key::Char(KeyChar::C),
+        Key::Char(KeyChar::V),
+        Key::Char(KeyChar::Y),
+        Key::Char(KeyChar::Z),
+    ];
+    for pressed in keys {
+        for mods in [
+            ModifierKeys::NONE,
+            ModifierKeys::SHIFT,
+            ModifierKeys::PRIMARY,
+        ] {
+            let taken = |enter: bool| {
+                let mut page = composing(channel);
+                assert!(press_composer(&mut page));
+                assert!(type_text(&mut page, "one"));
+                if enter {
+                    assert!(plain_key(&mut page, Key::Enter));
+                }
+                key(&mut page, pressed, mods, Instant::<PageLoad>::new(1.0))
+            };
+            assert_eq!(taken(true), taken(false), "{pressed:?} with {mods:?}");
+        }
+    }
 }
 
 const HASH: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";

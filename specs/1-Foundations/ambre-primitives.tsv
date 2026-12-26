@@ -1649,6 +1649,7 @@ ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | Composer
 ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | Composer::take_said() | ret | Option<String>	free-text	text, label or user content
 ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | Composer::take_typed() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/composer/editing.rs | crate::ui::composer::editing | Composer::text(text) | param | &str	free-text	text, label or user content
+ambre-murmure | src/ui/composer/keys.rs | crate::ui::composer::keys | Composer::sends() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | Editing.original | field | String	free-text	text, label or user content
 ambre-murmure | src/ui/composer/history.rs | crate::ui::composer::history | History.last | field | String	free-text	text, label or user content
 ambre-murmure | src/ui/composer/history.rs | crate::ui::composer::history | History.redo | field | Vec<String>	free-text	text, label or user content
@@ -1696,6 +1697,10 @@ ambre-murmure | src/logic/error.rs | crate::logic::error | MurmureError::Crdt.0 
 ambre-murmure | src/logic/error.rs | crate::logic::error | MurmureError::WrongKind.found | field | String	generic	the stored kind word a document carried where another kind was expected, echoed in the refusal
 ambre-murmure | src/ui/list/messages.rs | crate::ui::list::messages | Band::retries() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/list/messages.rs | crate::ui::list::messages | Conversations::absorb() | ret | bool	generic	state flag/predicate
+ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | After::Compose.0 | field | String	free-text	text, label or user content
+ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | After::Text.0 | field | String	free-text	text, label or user content
+ambre-murmure | src/ui/list/messages.rs | crate::ui::list::messages | MessageList::arrange() | ret | bool	generic	state flag/predicate: whether a segment of the list moved
+ambre-murmure | src/ui/list/messages.rs | crate::ui::list::messages | rank_in() | ret | usize	local	the sort key of a segment in the private segments of the list, compared and never kept
 ambre-murmure | src/ui/list/messages.rs | crate::ui::list::messages | MessageList::is_empty() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/list/messages.rs | crate::ui::list::messages | MessageList::place() | ret | usize	local	the place of a segment in the private segments of the list, which the one caller indexes at once
 ambre-murmure | src/ui/list/row.rs | crate::ui::list::row | Row<'a>::announcement() | ret | String	free-text	text, label or user content

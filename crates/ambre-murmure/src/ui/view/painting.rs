@@ -205,6 +205,10 @@ impl MurmureView {
         }
         let sent = self.composer.flush(font_cx, writes_in, size, palette);
         self.composer.shelve(&self.reads.drafts);
+        // A second Enter came before this paint: the next one sends it.
+        if self.composer.sends() {
+            self.dirty = Repaint::Due;
+        }
         if let Some(sent) = sent {
             if let Some(DraftOf::Channel(channel)) = sent.message_to() {
                 (self.reads.cap_sent)(channel);
