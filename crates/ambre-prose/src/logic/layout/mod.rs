@@ -35,6 +35,8 @@ mod belts;
 pub(crate) mod calls;
 /// Measured blocks laid down one continuous column, cut into slices.
 mod column;
+/// The text the shaper reads for a paragraph that holds a cross reference.
+mod drawn_refs;
 /// The drop cap of a paragraph.
 pub mod drop_cap;
 /// The window of lines an edit shapes again, between the lines that stand.
@@ -49,6 +51,8 @@ pub(crate) mod markers;
 mod note_plan;
 /// The shaping of one paragraph, and the line breaks of a justified one.
 mod paragraph_build;
+/// What each cross reference of a layout is drawn as, kept between two.
+pub(crate) mod ref_texts;
 /// The hit test, the caret boxes and the caret motion over a shaped run.
 mod run_navigation;
 /// The build of a shaped run from the layouts the shaper returned.

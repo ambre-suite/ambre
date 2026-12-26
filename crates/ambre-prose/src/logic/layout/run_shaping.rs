@@ -41,6 +41,7 @@ impl ParleyRunData {
             width: None,
             cap: None,
             numbers: Vec::new(),
+            stored: None,
         };
         data.index_lines();
         data

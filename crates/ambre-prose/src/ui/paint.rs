@@ -791,3 +791,9 @@ impl ProseUiState {
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "paint_tests.rs"]
 pub(in crate::ui) mod tests;
+
+/// The paint tests of a cross reference.
+#[cfg(test)]
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "cross_ref_tests.rs"]
+mod cross_ref_tests;

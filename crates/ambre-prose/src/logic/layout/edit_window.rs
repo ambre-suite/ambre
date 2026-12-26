@@ -65,7 +65,7 @@ pub(super) fn reshape_window(
     if !alike || text.chars().any(right_to_left) {
         return None;
     }
-    let old = previous.text();
+    let old = previous.drawn_text();
     let prefix: usize = old
         .chars()
         .zip(text.chars())
@@ -93,15 +93,17 @@ pub(super) fn reshape_window(
     if start > prefix || !text.is_char_boundary(start) {
         return None;
     }
-    if clip(previous.marks(), Span::<Byte>::from_usize_range(0..start))
-        != clip(marks, Span::<Byte>::from_usize_range(0..start))
+    if clip(
+        previous.drawn_marks(),
+        Span::<Byte>::from_usize_range(0..start),
+    ) != clip(marks, Span::<Byte>::from_usize_range(0..start))
     {
         return None;
     }
     // The lines of `previous` a window may meet again: past the edit, and
     // with the same marks after it. Each with where it starts now.
     let same_after = clip(
-        previous.marks(),
+        previous.drawn_marks(),
         Span::<Byte>::from_usize_range(old_suffix..old.len()),
     ) == clip(
         marks,
@@ -168,7 +170,7 @@ fn clip(spans: &[MarkedSpan], bytes: Span<Byte>) -> Vec<MarkedSpan> {
         .map(|span| MarkedSpan {
             start: Pos::<Byte>::ZERO + span.start.max(bytes.start).len_from(bytes.start),
             end: Pos::<Byte>::ZERO + span.end.min(bytes.end).len_from(bytes.start),
-            ..*span
+            ..span.clone()
         })
         .collect()
 }

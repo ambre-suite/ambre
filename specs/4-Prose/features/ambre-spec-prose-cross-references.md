@@ -25,12 +25,13 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-131` | `OBS` | A reference to a heading MUST show the heading number the headings feature derives for its target. | this spec section 3; `PROSE-FEAT-030` | `ambre_prose::logic::xrefs::tests::a_reference_shows_the_heading_number_and_the_page_of_its_target` | none | verified |
 | `PROSE-FEAT-512` | `OBS` | A reference to the words of its target MUST show the text of the heading or the caption of the picture, and its page when it has none. | this spec section 3 | `ambre_prose::logic::xrefs::tests::a_reference_shows_the_words_of_its_heading_and_follows_them`; `::the_words_of_a_reference_are_bounded`; `::a_reference_to_a_picture_shows_its_caption_or_its_page` | none | verified |
 | `PROSE-FEAT-513` | `OBS` | A reference to a note MUST name the note by its identity and show the number its call is drawn with. | this spec section 3; `PROSE-FEAT-013` | `ambre_prose::logic::document::xref::tests::a_note_is_named_apart_from_every_block`; `ambre_prose::logic::xrefs::tests::a_reference_to_a_note_shows_its_number` | none | verified |
-| `PROSE-FEAT-014` | `OBS` | A reference whose target is gone MUST be drawn as a broken mark. | this spec section 3 | `ambre_prose::logic::xrefs::tests::a_gone_target_breaks_the_reference_and_the_reference_stays` | none | verified |
+| `PROSE-FEAT-014` | `OBS` | A reference whose target is gone MUST be drawn as a broken mark. | this spec section 3 | `ambre_prose::ui::paint::cross_ref_tests::a_broken_reference_paints_its_sign`; `ambre_prose::logic::xrefs::tests::a_gone_target_breaks_the_reference_and_the_reference_stays` | none | verified |
 | `PROSE-FEAT-132` | `INV` | A reference MUST NOT resolve to any block but the one it names. | this spec section 5 | `ambre_prose::logic::xrefs::tests::a_gone_target_breaks_the_reference_and_the_reference_stays` | none | verified |
 | `PROSE-FEAT-074` | `INV` | A reference whose target is gone MUST stay in the document. | this spec section 3; this spec section 5 | `ambre_prose::logic::xrefs::tests::a_gone_target_breaks_the_reference_and_the_reference_stays` | none | verified |
 | `PROSE-FEAT-133` | `CONC` | A target restored by an undo MUST make the reference resolve again on every peer. | this spec section 2; this spec section 3 | `ambre_prose::logic::xrefs::tests::a_target_an_undo_restores_resolves_again_on_the_other_peer` | none | verified |
 | `PROSE-UI-048` | `OBS` | A reference carrying its own label MUST keep showing that label when its target is gone. | this spec section 4 | `ambre_prose::logic::xrefs::tests::a_gone_target_breaks_the_reference_and_the_reference_stays` | none | verified |
-| `PROSE-UI-084` | `INV` | A caret position MUST NOT fall inside the value a reference is drawn as. | this spec section 4; this spec section 5 | `ambre_prose::logic::xrefs::tests::a_reference_is_one_character_to_the_caret`; `ambre_prose::ui::input_tests::a_press_with_the_modifier_follows_a_reference_and_a_plain_one_places_the_caret` | none | verified |
+| `PROSE-UI-685` | `OBS` | A page MUST paint a reference as the glyphs of the text it shows, wrapped as text is, in the body, a table, a note and a band. | this spec section 4 | `ambre_prose::ui::paint::cross_ref_tests::a_reference_is_painted_as_the_words_it_shows`; `::a_painted_page_number_follows_its_target`; `::a_page_reference_of_an_opened_document_takes_its_page_at_the_first_pause`; `ambre_prose::logic::layout::drawn_refs::tests::a_long_reference_wraps_as_text_does`; `::a_reference_is_shaped_as_the_text_it_shows`; `::text_typed_after_a_reference_is_text`; `::an_edit_around_a_reference_shapes_as_the_whole_would`; `ambre_prose::logic::bands::tests::a_band_shows_the_words_of_a_reference` | none | verified |
+| `PROSE-UI-084` | `INV` | A caret position MUST NOT fall inside the value a reference is drawn as. | this spec section 4; this spec section 5 | `ambre_prose::logic::xrefs::tests::a_reference_is_one_character_to_the_caret`; `ambre_prose::logic::layout::drawn_refs::tests::no_caret_falls_inside_a_reference`; `::a_caret_leaves_a_line_a_reference_wraps_on`; `ambre_prose::ui::input_tests::a_press_with_the_modifier_follows_a_reference_and_a_plain_one_places_the_caret` | none | verified |
 
 ### 1.2 Insert a cross reference
 
@@ -53,7 +54,7 @@ status values are normative in `ambre-spec-template.md`.
   `ambre-spec-budgets.md section 1`, owned by pagination and by the headings.
 * **Boundary.** none of its own: a reference is a mark on the text, and `ZK-001` seals every
   payload before it leaves the client.
-* **Verification.** 19 `verified`, 1 `unimplemented`. The record's round trip is a unit test with no
+* **Verification.** 20 `verified`, 1 `unimplemented`. The record's round trip is a unit test with no
   document (`PROSE-FEAT-072`, `PROSE-FEAT-128`); the rest drive the engine. `PROSE-FEAT-133` runs
   two peers: one deletes the target and undoes it, and the other sees the reference resolve again.
 
@@ -164,7 +165,9 @@ record, so the reference is one character to the caret and is deleted whole (`PR
 note's call is written the same way.
 
 **Code:** `crates/ambre-prose/src/logic/document/xref.rs` encodes the record and resolves what it shows.
-`crates/ambre-prose/src/logic/xrefs.rs` holds the insert and the follow. The resolved list reaches
+`crates/ambre-prose/src/logic/xrefs.rs` holds the insert and the follow.
+`crates/ambre-prose/src/logic/layout/ref_texts.rs` keeps what each reference shows between two layouts, and
+`crates/ambre-prose/src/logic/layout/drawn_refs.rs` makes the text the shaper reads. The resolved list reaches
 the view as `CrossRefsUpdated`, after an insert and at each pause in typing.
 
 ---
@@ -180,7 +183,7 @@ the view as `CrossRefsUpdated`, after an insert and at each pause in typing.
 | a tap on a reference, on a touch screen | places the caret and shows a chip whose Go action follows (`PROSE-UI-364`) |
 | deleting the character | removes the reference (`PROSE-UI-491`) |
 
-A broken reference is drawn as a neutral broken mark, or as its own label (`PROSE-FEAT-014`).
+A broken reference is drawn as `[?]`, or as its own label (`PROSE-FEAT-014`).
 
 A reference is drawn as its resolved value and behaves as one character to the caret. It is
 selected whole and deleted whole, and no caret position falls inside it (`PROSE-UI-084`).
@@ -201,6 +204,9 @@ the caret and shows a chip whose Go action follows (`PROSE-UI-364`). The owner r
 | The target is named by its identity | naming the target by its text | it breaks the moment the heading is reworded, and matches the wrong heading when two read alike. A block's identity survives a move, an indent and a regroup, and nothing else in the document has that property (`PROSE-FEAT-073`) |
 | The value is a length-prefixed record | joining the target and the kind with a separator | a label is free text and may contain that separator, so the parse splits in the wrong place. Length-prefixing makes the parse independent of the content, so no label can be misread (`PROSE-FEAT-072`) |
 | The displayed value is resolved when the page is drawn | storing the resolved number in the mark | it is wrong one keystroke later and races between two peers. A page number and a heading number are facts about a layout and an outline, both of which change on edits far from the reference, so resolving late keeps it out of the merge path |
+| The shaper reads the text shown in the place of the character, and the run maps each character of the document to where it starts there | a box as wide as the text, as the number of a note takes | a box never wraps, and the words of a heading may be longer than a line (`PROSE-UI-685`) |
+| The broken sign holds no word | "missing reference", in the language of the reader | the sign takes room in the line. Two readers of two languages would break their pages at two places |
+| A layout keeps what each reference shows, and a pause or an edit of the structure resolves them again | resolving every reference at every key | a key pays for the paragraph it changes. A reference to a page shows an ellipsis until a layout has placed its target |
 | A broken reference is kept, not removed | deleting the mark when the target dies | it loses the author's pointer permanently on a remote peer's edit. The deletion may be a mistake, a concurrent edit or an undo away from being reversed, and keeping the reference makes the repair automatic (`PROSE-FEAT-074`) |
 | A broken reference never resolves to a neighbour | resolving to the nearest surviving block | it produces a reference that is confidently wrong. A neighbour is a different block, and a reference silently pointing somewhere else is worse than one visibly broken, because the reader has no way to know it moved (`PROSE-FEAT-014`) |
 | A label survives its target | showing the broken mark for every kind | it throws away a label the reference is carrying. The label is the reference's own text, so nothing about it depends on the target existing (`PROSE-UI-048`) |

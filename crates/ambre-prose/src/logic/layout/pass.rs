@@ -20,6 +20,7 @@ use crate::logic::document::{self, Live};
 use crate::logic::layout::geometry::PageBox;
 use crate::logic::layout::measure::{EffectiveStyle, Measurer};
 use crate::logic::layout::place::{self, BlockLayout, FootnoteLayout, MeasuredBlock, Placement};
+use crate::logic::layout::ref_texts::RefTexts;
 use crate::logic::layout::run::ShapedRun;
 use crate::message::{BlockType, DocChar, KeepTogether, KeepWithNext, LoneLines, Page};
 use ambre_core::Ordinal;
@@ -165,11 +166,12 @@ impl PageLayout {
 /// block is placed (`PROSE-076`).
 pub fn lay_out(measurer: &mut Measurer, document: &LoroDoc, roots: &Roots) -> PageLayout {
     let page_box = PageBox::read(document, roots);
-    let bands = BandHeights::measure(measurer, document, roots, page_box.content_width);
-    let notes = NotePlan::read(measurer, document, roots, page_box.content_width);
+    let refs = RefTexts::default();
+    let bands = BandHeights::measure(measurer, document, roots, &refs, page_box.content_width);
+    let notes = NotePlan::read(measurer, document, roots, &refs, page_box.content_width);
     let blocks = measure_document_with(
         measurer,
-        (document, roots),
+        (document, roots, &refs),
         (
             page_box.content_width,
             &document::read_defaults(document, roots),
@@ -218,8 +220,7 @@ pub(crate) fn layout_of(page_box: PageBox, placement: &Placement) -> PageLayout 
 #[must_use]
 pub(crate) fn measure_band(
     measurer: &mut Measurer,
-    document: &LoroDoc,
-    roots: &Roots,
+    (document, roots, refs): (&LoroDoc, &Roots, &RefTexts),
     id: &TreeID,
     content_width: Px<Doc>,
 ) -> MeasuredBlock {
@@ -254,6 +255,8 @@ pub(crate) fn measure_band(
         cached: &cached,
         previous: &cached,
         toc_pages: &toc_pages,
+        roots,
+        refs,
         notes: &NotePlan::default(),
         keep: None,
         consumed: std::cell::Cell::new(Px::<Doc>::ZERO),
@@ -270,10 +273,11 @@ pub fn measure_document(
     roots: &Roots,
     content_width: Px<Doc>,
 ) -> Vec<MeasuredBlock> {
-    let notes = NotePlan::read(measurer, document, roots, content_width);
+    let refs = RefTexts::default();
+    let notes = NotePlan::read(measurer, document, roots, &refs, content_width);
     measure_document_with(
         measurer,
-        (document, roots),
+        (document, roots, &refs),
         (content_width, &document::read_defaults(document, roots)),
         (&HashMap::new(), &HashMap::new()),
         &HashMap::new(),
@@ -295,7 +299,7 @@ pub fn measure_document(
 #[must_use]
 pub(crate) fn measure_document_with(
     measurer: &mut Measurer,
-    (document, roots): (&LoroDoc, &Roots),
+    (document, roots, refs): (&LoroDoc, &Roots, &RefTexts),
     (content_width, defaults): (Px<Doc>, &document::DocDefaults),
     (cached, previous): (
         &HashMap<TreeID, &MeasuredBlock>,
@@ -316,6 +320,8 @@ pub(crate) fn measure_document_with(
         content_width,
         cached,
         previous,
+        roots,
+        refs,
         toc_pages,
         notes,
         keep,
@@ -338,7 +344,7 @@ pub(crate) fn measure_document_with(
 #[must_use]
 pub(crate) fn reshape(
     measurer: &mut Measurer,
-    document: &LoroDoc,
+    (document, roots, refs): (&LoroDoc, &Roots, &RefTexts),
     (content_width, defaults): (Px<Doc>, &document::DocDefaults),
     toc_pages: &HashMap<TreeID, Ordinal<Page>>,
     notes: &NotePlan,
@@ -358,6 +364,8 @@ pub(crate) fn reshape(
         content_width,
         cached: &none,
         previous: &none,
+        roots,
+        refs,
         toc_pages,
         notes,
         keep: None,
@@ -429,6 +437,9 @@ pub(super) struct Walk<'a> {
     pub(super) cached: &'a HashMap<TreeID, &'a MeasuredBlock>,
     pub(super) previous: &'a HashMap<TreeID, &'a MeasuredBlock>,
     pub(super) toc_pages: &'a HashMap<TreeID, Ordinal<Page>>,
+    pub(super) roots: &'a Roots,
+    /// What each cross reference is drawn as (`PROSE-UI-685`).
+    pub(super) refs: &'a RefTexts,
     pub(super) notes: &'a NotePlan,
     pub(super) keep: Option<&'a Keep<'a>>,
     /// The content measured so far, each block counted at most one body:
@@ -618,6 +629,7 @@ fn measure_one(
             let (text, mut marks) = crate::logic::layout::measure::marked_text(
                 &document::get_block_text(document, id),
                 &defaults.styles,
+                &|value| Some(scope.refs.shown(document, scope.roots, *id, value)),
             );
             super::calls::number(&mut marks, &text, scope.notes.numbers_of(id));
             let calls = scope.notes.calls_of(id);

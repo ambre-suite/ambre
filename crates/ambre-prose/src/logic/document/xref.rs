@@ -7,6 +7,7 @@
 //! text (`PROSE-FEAT-073`). What it shows is resolved here from a layout and
 //! the document, and never written back (`PROSE-FEAT-129`).
 
+use ambre_core::Ordinal;
 use ambre_core::id::{Footnote, Id};
 use ambre_core::index::Pos;
 use loro::{LoroDoc, TreeID};
@@ -17,7 +18,7 @@ use crate::logic::document;
 use crate::logic::document::{note, numbering};
 use crate::logic::layout::pass::PageLayout;
 use crate::logic::outcome::{block_id, tree_id};
-use crate::message::{CrossRefKind, CrossRefTarget, Page, ResolvedCrossRef};
+use crate::message::{CrossRefKind, CrossRefTarget, FootnoteCall, Page, ResolvedCrossRef};
 
 /// The record's wire form. `postcard` prefixes a label with its length, so
 /// no character of it can be read as a delimiter.
@@ -148,6 +149,29 @@ pub fn place(layout: &PageLayout, target: CrossRefTarget) -> Option<(TreeID, Pos
     })
 }
 
+/// The page a target starts on in the layout a reference is drawn on.
+pub type PageOf<'a> = dyn Fn(CrossRefTarget) -> Option<Pos<Page>> + 'a;
+
+/// The number of each note, read once for all the references of one pass.
+#[derive(Default)]
+pub struct Ordinals(std::cell::OnceCell<Vec<(Id<Footnote>, Ordinal<FootnoteCall>)>>);
+
+impl Ordinals {
+    /// The number the call of `id` is drawn with, when a call reaches it.
+    fn number(
+        &self,
+        document: &LoroDoc,
+        roots: &Roots,
+        id: Id<Footnote>,
+    ) -> Option<Ordinal<FootnoteCall>> {
+        self.0
+            .get_or_init(|| note::ordinals(document, roots))
+            .iter()
+            .find(|(note, _)| *note == id)
+            .map(|(_, number)| *number)
+    }
+}
+
 /// What a reference to `target` shows, or `None` for the broken mark
 /// (`PROSE-FEAT-014`).
 ///
@@ -162,7 +186,7 @@ pub fn place(layout: &PageLayout, target: CrossRefTarget) -> Option<(TreeID, Pos
 pub fn resolve(
     document: &LoroDoc,
     roots: &Roots,
-    layout: Option<&PageLayout>,
+    (page_of, ordinals): (&PageOf<'_>, &Ordinals),
     target: CrossRefTarget,
     kind: &CrossRefKind,
 ) -> Option<String> {
@@ -170,7 +194,7 @@ pub fn resolve(
         return Some(label.clone());
     }
     let tree = document::blocks_read(document, roots)?;
-    let page = || place(layout?, target).map(|(_, page)| page.number().to_string());
+    let page = || page_of(target).map(|page| page.number().to_string());
     match target {
         CrossRefTarget::Block(block) => {
             let id = tree_id(block);
@@ -205,10 +229,7 @@ pub fn resolve(
         }
         // A note no call reaches has no number, and no page shows it.
         CrossRefTarget::Note(note) => {
-            let number = note::ordinals(document, roots)
-                .into_iter()
-                .find(|(id, _)| *id == note)
-                .map(|(_, number)| number.to_string())?;
+            let number = ordinals.number(document, roots, note)?.to_string();
             match kind {
                 CrossRefKind::PageNumber => page(),
                 _ => Some(number),
@@ -226,6 +247,8 @@ pub fn resolve_all(
     roots: &Roots,
     layout: Option<&PageLayout>,
 ) -> Vec<ResolvedCrossRef> {
+    let page = |target| place(layout?, target).map(|(_, page)| page);
+    let ordinals = Ordinals::default();
     document::anchors(
         document,
         roots,
@@ -239,7 +262,7 @@ pub fn resolve_all(
             block_id: block_id(anchor.block),
             offset: anchor.offset,
             target,
-            shown: resolve(document, roots, layout, target, &kind),
+            shown: resolve(document, roots, (&page, &ordinals), target, &kind),
         }
     })
     .collect()

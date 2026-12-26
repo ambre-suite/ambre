@@ -313,7 +313,7 @@ impl ProseState {
                 ShapeRoom::Chars(limit) => within(&wanted, limit),
             };
             let mut runs: HashMap<TreeID, ShapedRun> = paginator
-                .print_reshape(&self.doc, &ids)
+                .print_reshape((&self.doc, &self.roots), &ids)
                 .into_iter()
                 .collect();
             job.shaped

@@ -2100,9 +2100,9 @@ t:*/@cs = "u:00000000-0000-8001-8000-000000000006" => block 1 from character 0: 
 t:*/@cs = "u:00000000-0000-8001-8000-000000000006" => block 1 from character 1: styled by "u:00000000-0000-8001-8000-000000000006", which gives 0 marks
 t:*/@cs = "u:00000000-0000-8001-8000-000000000006" => block 1 from character 2: styled by "u:00000000-0000-8001-8000-000000000006", which gives 0 marks
 t:*/@f:dt = "iso" => block 12 from character 0: band shows "1970-01-01" on page 1
-t:*/@f:pn = "x" => block 1 from character 0: band shows "111The shape of a paragraph.￼￼" on page 1
-t:*/@f:pn = "x" => block 1 from character 1: band shows "111The shape of a paragraph.￼￼" on page 1
-t:*/@f:pn = "x" => block 1 from character 2: band shows "111The shape of a paragraph.￼￼" on page 1
+t:*/@f:pn = "x" => block 1 from character 0: band shows "111The shape of a paragraph.[?]SThe shape of a paragraph." on page 1
+t:*/@f:pn = "x" => block 1 from character 1: band shows "111The shape of a paragraph.[?]SThe shape of a paragraph." on page 1
+t:*/@f:pn = "x" => block 1 from character 2: band shows "111The shape of a paragraph.[?]SThe shape of a paragraph." on page 1
 t:*/@fn = "x" => block 1 from character 0: calls no note
 t:*/@fn = "x" => block 1 from character 1: calls no note
 t:*/@fn = "x" => block 1 from character 2: calls no note

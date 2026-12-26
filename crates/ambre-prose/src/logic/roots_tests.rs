@@ -127,7 +127,17 @@ const TREE_READERS: [Reader; 12] = [
             loro::TreeID::new(1, 0),
         ));
         assert!(
-            crate::logic::document::xref::resolve(document, roots, None, target, &kind).is_none()
+            crate::logic::document::xref::resolve(
+                document,
+                roots,
+                (
+                    &|_| None,
+                    &crate::logic::document::xref::Ordinals::default()
+                ),
+                target,
+                &kind
+            )
+            .is_none()
         );
     }),
     ("xref::resolve_all", |document, roots| {

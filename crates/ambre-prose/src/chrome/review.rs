@@ -295,7 +295,7 @@ fn message(
     };
     let day = ambre_chrome::day_of(message.created_at)
         .unwrap_or_else(|| ambre_commands::tr!("today").to_owned());
-    // A corrected message says so, and keeps no earlier text (`PROSE-UI-684`).
+    // A corrected message says so, and keeps no earlier text (`PROSE-UI-686`).
     let edited = message.edited_at.map(|_| {
         view! { <small class="ambre-review-edited">{ambre_commands::tr!("edited")}</small> }
     });

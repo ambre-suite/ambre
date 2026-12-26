@@ -117,7 +117,7 @@ Two of the four match. The two that do not are the anchor itself, which is why t
 | `PROSE-UI-665` | `OBS` | Each thread MUST show in one of three lists: the open ones, the resolved ones, and those whose text is gone. | this spec section 4; `PROSE-FEAT-202` | `ambre_prose::ui::review::tests::each_thread_is_in_one_list`; `ambre_app::shell::prose_review::a_thread_is_resolved_and_reopened_from_its_list`; `ambre_app::shell::prose_review::a_thread_with_no_text_has_its_list` | none | verified |
 | `PROSE-UI-658` | `OBS` | With no suggested change and no open thread, the review MUST say that nothing is left. | this spec section 4 | `ambre_prose::ui::review::tests::a_review_ends_with_no_change_and_no_open_thread`; `ambre_app::shell::prose_review::a_thread_is_resolved_and_reopened_from_its_list` | none | verified |
 | `PROSE-UI-662` | `OBS` | A reader MUST get the review with no control that writes. | this spec section 4; `CHROME-696` | `ambre_app::shell::prose_review::a_reader_reads_the_review` -- wasm tier | none | verified |
-| `PROSE-UI-684` | `OBS` | A corrected message MUST say "edited" beside its day. | this spec section 4; `PROSE-FEAT-514` | `ambre_app::shell::prose_review::the_author_edits_their_reply` | none | verified |
+| `PROSE-UI-686` | `OBS` | A corrected message MUST say "edited" beside its day. | this spec section 4; `PROSE-FEAT-514` | `ambre_app::shell::prose_review::the_author_edits_their_reply` | none | verified |
 
 ### 1.10 Act from the review
 

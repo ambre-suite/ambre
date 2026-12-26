@@ -16,6 +16,7 @@ use super::tree::node_of;
 use super::values::{read_bool, read_string};
 use crate::logic::Roots;
 use crate::logic::document;
+use crate::logic::document::mark::MarkRoot;
 use crate::logic::layout::run::RunChar;
 use crate::message::{Align, BandState, FirstPage};
 use crate::message::{DateFieldFormat, HeaderField, Page};
@@ -105,7 +106,13 @@ pub fn past_field(
 
 /// The text of `block` as `on` draws it, each field replaced by its value.
 #[must_use]
-pub fn resolve(document: &LoroDoc, roots: &Roots, block: &TreeID, on: BandPage) -> BandText {
+pub(crate) fn resolve(
+    document: &LoroDoc,
+    roots: &Roots,
+    refs: &crate::logic::layout::ref_texts::RefTexts,
+    block: &TreeID,
+    on: BandPage,
+) -> BandText {
     let text = document::get_block_text(document, block);
     let mut out = BandText::default();
     let end = |text: &str| ambre_core::char_len(text).as_axis::<RunChar>().as_end();
@@ -114,21 +121,36 @@ pub fn resolve(document: &LoroDoc, roots: &Roots, block: &TreeID, on: BandPage) 
         let TextDelta::Insert { insert, attributes } = span else {
             continue;
         };
+        // A reference shows its text as a field shows its value
+        // (`PROSE-UI-685`).
+        let reference = attributes
+            .as_ref()
+            .and_then(|attributes| attributes.get(MarkRoot::CrossRef.as_str()))
+            .and_then(|value| match value {
+                loro::LoroValue::String(value) if insert.contains(document::CARRIER) => {
+                    Some(refs.shown(document, roots, *block, value).to_string())
+                }
+                _ => None,
+            });
         let field = attributes.as_ref().and_then(|attributes| {
             attributes
                 .iter()
                 .find(|(key, _)| key.starts_with("f:"))
                 .map(|(key, value)| field_of(key, value))
         });
-        let Some(field) = field else {
+        // A field of a kind this build does not know shows nothing.
+        let shown = field
+            .map(|field| {
+                field
+                    .map(|field| field_value(document, roots, field, on))
+                    .unwrap_or_default()
+            })
+            .or(reference);
+        let Some(shown) = shown else {
             out.text.push_str(&insert);
             at += ambre_core::char_len(&insert).as_axis::<RunChar>();
             continue;
         };
-        // A field of a kind this build does not know shows nothing.
-        let shown = field
-            .map(|field| field_value(document, roots, field, on))
-            .unwrap_or_default();
         // One value per field character: a span may carry several fields that
         // share a key and a value.
         for _ in insert.chars() {

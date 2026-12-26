@@ -92,7 +92,14 @@ fn marks_of(state: &ProseState, id: &BlockId) -> Vec<(String, String)> {
 fn drawn(state: &ProseState, block: &loro::TreeID, page: Pos<Page>, count: Len<Page>) -> String {
     let name = state.document_name.as_ref();
     let on = document::band::BandPage { page, count, name };
-    document::band::resolve(state.document(), state.roots(), block, on).text
+    document::band::resolve(
+        state.document(),
+        state.roots(),
+        &crate::logic::layout::ref_texts::RefTexts::default(),
+        block,
+        on,
+    )
+    .text
 }
 
 fn refusal(outcome: &ProseOutcome) -> Option<ProseRefusal> {
@@ -707,4 +714,28 @@ fn a_day_is_stamped_once() {
         [42, 43, DAY - 1, DAY].map(&mut stamps),
         [true, false, false, true]
     );
+}
+
+/// `PROSE-UI-685`: a band shows the words of a reference, as it shows the
+/// value of a field.
+#[test]
+fn a_band_shows_the_words_of_a_reference() {
+    let (mut state, header) = with_header();
+    let body = state.root_blocks()[0];
+    for (block, text) in [(body, "Results"), (header, "On ")] {
+        state.handle_command(ProseCommand::InsertText {
+            block_id: block,
+            pos: Pos::<DocChar>::ZERO,
+            text: text.to_owned(),
+        });
+    }
+    state.handle_command(ProseCommand::InsertCrossRef {
+        block_id: header,
+        pos: Pos::<DocChar>::new(3),
+        target: crate::message::CrossRefTarget::Block(body),
+        kind: crate::message::CrossRefKind::Words,
+    });
+    let header = crate::logic::outcome::tree_id(header);
+    let one = Len::<Page>::ONE;
+    assert_eq!(drawn(&state, &header, Pos::<Page>::ZERO, one), "On Results");
 }

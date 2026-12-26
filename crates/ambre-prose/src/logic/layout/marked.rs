@@ -1,6 +1,7 @@
 //! The inline marks of a block's text, read as byte ranges the shaper
 //! styles (`features/ambre-spec-prose-inline-styles.md section 3`).
 
+use crate::logic::document::CARRIER;
 use crate::logic::document::mark::{self, MarkRoot};
 use crate::logic::layout::fonts;
 use ambre_core::Flag as _;
@@ -9,12 +10,13 @@ use ambre_core::index::Pos;
 use ambre_core::{Byte, Weight};
 use ambre_draw::BundledFamily;
 use loro::{LoroText, LoroValue, TextDelta};
+use std::sync::Arc;
 
 /// A byte range of a block's text and the inline marks the shaper reads on
 /// it. A mark changes the glyphs (`PROSE-UI-207`, `PROSE-UI-210`), draws a
 /// line across them (`PROSE-UI-209`), or fills the box under them
 /// (`PROSE-UI-280`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct MarkedSpan {
     pub start: Pos<Byte>,
     pub end: Pos<Byte>,
@@ -40,6 +42,33 @@ pub struct MarkedSpan {
     /// The number of the footnote the span calls. The call is the first
     /// character of the span (`PROSE-UI-649`).
     pub call: Option<ambre_core::Ordinal<crate::message::FootnoteCall>>,
+    /// What each cross reference of the span is drawn as (`PROSE-UI-685`).
+    pub reference: Option<ShownRef>,
+}
+
+/// The text a cross reference is drawn as. It may be a heading of the
+/// document, so `Debug` prints its length alone.
+#[derive(Clone, PartialEq, Eq)]
+pub struct ShownRef(Arc<str>);
+
+impl ShownRef {
+    /// The reference drawn as `shown`.
+    #[must_use]
+    pub const fn new(shown: Arc<str>) -> Self {
+        Self(shown)
+    }
+
+    /// The text drawn.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl std::fmt::Debug for ShownRef {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        ambre_core::RedactedChars::of(&self.0).fmt(f)
+    }
 }
 
 ambre_core::define_flag! {
@@ -76,6 +105,7 @@ impl MarkedSpan {
             || self.highlight.is_some()
             || self.kind.as_bool()
             || self.call.is_some()
+            || self.reference.is_some()
     }
 }
 
@@ -86,10 +116,14 @@ impl MarkedSpan {
 /// carry itself (`PROSE-FEAT-362`). A value that fails its grammar is
 /// dropped: the write path refused it already (`PROSE-FEAT-022`), so it came
 /// from a build that wrote it wrong.
+///
+/// `shown` answers what a reference is drawn as, from the value its mark
+/// stores. A caller that draws nothing answers `None`.
 #[must_use]
 pub fn marked_text(
     text: &LoroText,
     sheet: &crate::logic::document::sheet::StyleSheet,
+    shown: &dyn Fn(&str) -> Option<Arc<str>>,
 ) -> (String, Vec<MarkedSpan>) {
     let mut out = String::new();
     let mut spans = Vec::new();
@@ -147,6 +181,12 @@ pub fn marked_text(
             kind: TextKind::from_bool(on(MarkRoot::Code.as_str())),
             // The plan of the notes knows the number, not the text.
             call: None,
+            reference: match own(MarkRoot::CrossRef.as_str()) {
+                Some(LoroValue::String(value)) if insert.contains(CARRIER) => {
+                    shown(value).map(ShownRef::new)
+                }
+                _ => None,
+            },
         };
         out.push_str(&insert);
         if span.is_marked() {

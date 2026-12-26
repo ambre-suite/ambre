@@ -142,9 +142,12 @@ impl ProseState {
             Remeasure::Structure
         };
         flow.set_sheet(sheet);
+        let mut dirty = dirty.to_vec();
         if let Some(paged) = self.paginator.as_ref() {
             flow.take_toc_pages(paged.toc_pages());
+            dirty.extend(flow.take_ref_pages(&self.doc, &self.roots, paged.ref_pages()));
         }
+        let dirty = dirty.as_slice();
         let _ = if edit == Remeasure::Structure {
             flow.reflow(&self.doc, &self.roots, dirty)
         } else {
@@ -201,7 +204,7 @@ impl ProseState {
         let (document, roots) = (&self.doc, &self.roots);
         let mut layout: ShapedLayout = shown
             .map(|paginator| {
-                let _ = paginator.hold(document, window);
+                let _ = paginator.hold((document, roots), window);
                 let bands =
                     paginator.band_pages(document, roots, window, self.document_name.as_ref());
                 let mut layout = paginator.window(window);

@@ -8,6 +8,7 @@
 //! as events, and the only write this module makes is the block and its two
 //! settings.
 
+use ambre_core::Flag as _;
 use loro::{LoroValue, TreeID};
 
 use crate::logic::document;
@@ -126,7 +127,15 @@ impl ProseState {
                 document::block_type_of(&tree, id) == Some(crate::message::BlockType::Toc)
             })
         });
-        if held { self.settle_toc() } else { Vec::new() }
+        let refers = [&self.paginator, &self.flow]
+            .into_iter()
+            .flatten()
+            .any(|paginator| paginator.draws_refs().as_bool());
+        if held || refers {
+            self.settle_toc()
+        } else {
+            Vec::new()
+        }
     }
 
     /// The entries one table of contents lists in the layout on hand, for a

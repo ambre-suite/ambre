@@ -201,7 +201,7 @@ async fn a_thread_is_resolved_and_reopened_from_its_list() {
     assert_eq!(open, 1);
 }
 
-/// `PROSE-UI-667`, `PROSE-UI-684`: the author edits their reply in place, from
+/// `PROSE-UI-667`, `PROSE-UI-686`: the author edits their reply in place, from
 /// its menu, and the message then says so.
 /// The menu of a message of Bob offers no edit.
 #[wasm_bindgen_test]

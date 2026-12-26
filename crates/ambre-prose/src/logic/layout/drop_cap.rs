@@ -294,7 +294,7 @@ fn shifted_marks(marks: &[MarkedSpan], end: Pos<Byte>) -> Vec<MarkedSpan> {
         .map(|span| MarkedSpan {
             start: Pos::<Byte>::from_usize(span.start.to_usize().saturating_sub(end.to_usize())),
             end: Pos::<Byte>::from_usize(span.end.to_usize() - end.to_usize()),
-            ..*span
+            ..span.clone()
         })
         .collect()
 }
@@ -317,7 +317,7 @@ fn letter_marks(marks: &[MarkedSpan], end: Pos<Byte>, cap: &DropCap) -> Vec<Mark
             } else {
                 span.family
             },
-            ..*span
+            ..span.clone()
         })
         .collect()
 }

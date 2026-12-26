@@ -255,7 +255,8 @@ pub struct ParleyRunData {
     pub(super) lines: IdxVec<RunLine, LineAt>,
     /// The height every line takes, summed as the shaper sums it.
     pub(super) height: Px<Doc>,
-    /// The byte offset each code point starts at, the text's length last. An
+    /// The byte offset each code point starts at, the text's length last. A
+    /// cross reference is one code point, whatever it is drawn as. An
     /// offset in the document counts code points, and the shaper counts bytes.
     pub(super) char_starts: IdxVec<RunChar, Pos<Byte>>,
     /// How far the text sits from the left of the content box. It is the
@@ -278,6 +279,9 @@ pub struct ParleyRunData {
     pub(super) cap: Option<super::drop_cap::Cap>,
     /// The numbers of the footnote calls, in text order (`PROSE-UI-649`).
     pub(super) numbers: Vec<super::calls::PlacedNumber>,
+    /// The text and the marks of the document, when a cross reference makes
+    /// them differ from what the glyphs were shaped from.
+    pub(super) stored: Option<Box<super::drawn_refs::Stored>>,
 }
 
 impl ParleyRunData {
@@ -360,16 +364,25 @@ impl ParleyRunData {
             .iter()
             .find(|span| span.start <= byte && byte < span.end)
             .map(|span| MarkedSpan {
-                // Text typed after a call is no call.
+                // Text typed after a call is no call, nor a reference.
                 call: None,
-                ..*span
+                reference: None,
+                ..span.clone()
             })
             .unwrap_or_default()
     }
 
-    /// The marked spans the text was shaped with, in bytes.
+    /// The marked spans of [`Self::text`], in its bytes.
     #[must_use]
     pub fn marks(&self) -> &[MarkedSpan] {
+        self.stored
+            .as_ref()
+            .map_or(&self.marks, |stored| &stored.marks)
+    }
+
+    /// The marked spans the glyphs were shaped with, in the bytes of
+    /// [`Self::drawn_text`].
+    pub(crate) fn drawn_marks(&self) -> &[MarkedSpan] {
         &self.marks
     }
 
@@ -379,9 +392,18 @@ impl ParleyRunData {
         self.style.as_ref()
     }
 
-    /// The text the glyphs were shaped from.
+    /// The text of the block, as the document holds it.
     #[must_use]
     pub fn text(&self) -> &str {
+        self.stored
+            .as_ref()
+            .map_or(&self.text, |stored| &stored.text)
+    }
+
+    /// The text the glyphs were shaped from: a cross reference reads as what
+    /// it shows (`PROSE-UI-685`).
+    #[must_use]
+    pub fn drawn_text(&self) -> &str {
         &self.text
     }
 

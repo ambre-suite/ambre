@@ -58,7 +58,7 @@ fn a_long_document_holds_the_runs_of_the_pages_shown_alone() {
     let pages = paginator.layout().page_count.to_usize();
     assert!(pages > 30, "{pages} pages");
     for shown in start_middle_end(&paginator) {
-        let _ = paginator.hold(&document, shown);
+        let _ = paginator.hold((&document, &roots), shown);
         let shown = paginator.clamp(shown);
         let (first, last) = (shown.start, shown.last().expect("a page"));
         let (near_first, near_last) = (first - HELD_MARGIN, last + HELD_MARGIN);
@@ -102,7 +102,7 @@ fn a_full_recomputation_keeps_the_runs_near_the_pages_shown_alone() {
     let floor = HELD_MARGIN + ambre_core::index::Len::<Page>::new(3);
     runs_lie_between(&paginator, Pos::<Page>::ZERO, Pos::<Page>::ZERO + floor);
     let [_, middle, _] = start_middle_end(&paginator);
-    let _ = paginator.hold(&document, middle);
+    let _ = paginator.hold((&document, &roots), middle);
     let _ = paginator.full(&document, &roots);
     let middle = paginator.clamp(middle);
     let (first, last) = (middle.start, middle.last().expect("a page"));
@@ -125,9 +125,9 @@ fn a_run_dropped_then_shaped_again_draws_as_the_one_it_replaces() {
         .run
         .clone()
         .expect("measured with a run");
-    let _ = paginator.hold(&document, end);
+    let _ = paginator.hold((&document, &roots), end);
     assert!(paginator.measured[index(&paginator)].run.is_none());
-    let _ = paginator.hold(&document, start);
+    let _ = paginator.hold((&document, &roots), start);
     let window = paginator.window(start);
     let again = window
         .blocks
@@ -148,7 +148,10 @@ fn holding_pages_shapes_again_only_the_runs_it_dropped() {
     let _ = paginator.full(&document, &roots);
     let [start, _, end] = start_middle_end(&paginator);
     // The runs of the start were kept by the full pass: nothing to shape.
-    assert_eq!(paginator.hold(&document, start), Count::<ShapedRuns>::ZERO);
+    assert_eq!(
+        paginator.hold((&document, &roots), start),
+        Count::<ShapedRuns>::ZERO
+    );
     let shown = paginator.clamp(end);
     let (first, last) = (shown.start, shown.last().expect("a page"));
     let on_end = paginator
@@ -158,16 +161,22 @@ fn holding_pages_shapes_again_only_the_runs_it_dropped() {
         .filter(|placed| placed.last_page() >= first && placed.page_start <= last)
         .count();
     assert_eq!(
-        paginator.hold(&document, end),
+        paginator.hold((&document, &roots), end),
         Count::<ShapedRuns>::of(on_end)
     );
     // Two pages back shapes the pages it adds. Each of the two windows
     // then lies in the margin of the other, so going to and fro shapes
     // nothing.
     let back = three_from(first.to_usize() - 2);
-    assert!(paginator.hold(&document, back) > Count::<ShapedRuns>::ZERO);
+    assert!(paginator.hold((&document, &roots), back) > Count::<ShapedRuns>::ZERO);
     for _ in 0..2 {
-        assert_eq!(paginator.hold(&document, end), Count::<ShapedRuns>::ZERO);
-        assert_eq!(paginator.hold(&document, back), Count::<ShapedRuns>::ZERO);
+        assert_eq!(
+            paginator.hold((&document, &roots), end),
+            Count::<ShapedRuns>::ZERO
+        );
+        assert_eq!(
+            paginator.hold((&document, &roots), back),
+            Count::<ShapedRuns>::ZERO
+        );
     }
 }
