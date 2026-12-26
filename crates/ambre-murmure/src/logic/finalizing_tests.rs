@@ -44,7 +44,7 @@ fn closed_with(texts: &[&str]) -> (ChannelState, Id<Segment>) {
     let closing = state.wants_close().expect("full");
     let successor = Id::<Segment>::mint();
     state
-        .close_into(closing, successor, crate::Successor::Created, NOW)
+        .close_into(closing, successor, crate::Successor::Created)
         .expect("close");
     let peer = next_peer();
     state
@@ -428,8 +428,7 @@ fn finalized_for(
         .close_into(
             closing,
             Id::<Segment>::mint(),
-            crate::Successor::Created,
-            NOW,
+            crate::Successor::Created
         )
         .expect("close");
     assert_eq!(alice.lease_to_ask(NOW), Some(closing));

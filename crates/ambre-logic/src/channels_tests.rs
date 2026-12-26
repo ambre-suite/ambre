@@ -856,7 +856,7 @@ fn threaded_channel() -> (Id<Channel>, ChannelState, Id<Segment>, Id<Document>) 
     for document_id in [thread, successor.document_id()] {
         if document_id == successor.document_id() {
             stored
-                .close_into(old, successor, ambre_murmure::Successor::Created, NOW)
+                .close_into(old, successor, ambre_murmure::Successor::Created)
                 .expect("close");
         }
         let peer = crate::test_peer();
@@ -4185,7 +4185,7 @@ fn an_empty_successor_is_founded_by_the_next_member_who_opens() {
         let documents = listing(&stored);
         let (old, successor) = (stored.active_id(), Id::<Segment>::mint());
         stored
-            .close_into(old, successor, ambre_murmure::Successor::Created, NOW)
+            .close_into(old, successor, ambre_murmure::Successor::Created)
             .expect("close");
         state.handle_logic_command(LogicCommand::OpenChannel { channel_id });
         state.handle_logic_event(LogicEvent::ChannelDocuments {
@@ -5342,7 +5342,7 @@ fn a_remote_close_fetches_its_successor() {
     );
     let successor = Id::<Segment>::mint();
     let closed = bob
-        .close_into(old, successor, ambre_murmure::Successor::Created, NOW)
+        .close_into(old, successor, ambre_murmure::Successor::Created)
         .expect("bob closes");
     let closed_meta = closed.meta;
     drain(&sync);
@@ -5380,7 +5380,7 @@ fn a_tick_fetches_again_a_successor_that_failed_to_open() {
     );
     let successor = Id::<Segment>::mint();
     let closed = bob
-        .close_into(old, successor, ambre_murmure::Successor::Created, NOW)
+        .close_into(old, successor, ambre_murmure::Successor::Created)
         .expect("bob closes");
     let closed_meta = closed.meta;
     assert!(state.route(|m| m.apply_channel_remote(

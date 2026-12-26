@@ -332,7 +332,7 @@ fn a_meta_that_closed_and_finalized_a_segment_names_its_author_alone() {
     let reference = LoroPayload::Snapshot(alice.state.snapshot(meta_id).expect("meta"));
     alice
         .state
-        .close_into(closing, Id::<Segment>::mint(), Successor::Created, NOW)
+        .close_into(closing, Id::<Segment>::mint(), Successor::Created)
         .expect("close");
     alice
         .state

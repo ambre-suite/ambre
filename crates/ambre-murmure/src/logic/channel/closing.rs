@@ -172,7 +172,6 @@ impl ChannelState {
         closing: Id<Segment>,
         active: Id<Segment>,
         successor: Successor,
-        now: Instant<Authored>,
     ) -> Result<Closed, MurmureError> {
         if closing != self.active_id() {
             return Err(MurmureError::NotActive(closing.document_id()));
@@ -181,7 +180,7 @@ impl ChannelState {
             return Err(MurmureError::StillClosing(self.channel_id));
         }
         let (doc, session) = self.meta.session()?;
-        record_close(doc, closing, active, now)?;
+        record_close(doc, closing, active)?;
         let meta = session.export(doc)?;
         self.close_asked = CloseAsk::Idle;
         self.key_rotated = Rotation::Settled;
@@ -191,7 +190,7 @@ impl ChannelState {
                 fetch: self.await_successor(active),
             });
         }
-        let successor = Held::segment(active, self.channel_id, now)?;
+        let successor = Held::segment(active, self.channel_id, opened_at(active))?;
         self.closing = Some(std::mem::replace(&mut self.active, successor));
         Ok(Closed { meta, fetch: None })
     }
@@ -376,6 +375,15 @@ impl ChannelState {
     }
 }
 
+/// The time a successor starts: the one its identifier was minted at. Every
+/// client that writes the close thus writes one time, in `meta` and in the
+/// header, even when it lost the race (`MURMURE-956`).
+fn opened_at(successor: Id<Segment>) -> Instant<Authored> {
+    let mut ms = [0; 8];
+    ms[2..].copy_from_slice(&successor.as_bytes()[..6]);
+    Instant::<Authored>::new(u64::from_be_bytes(ms))
+}
+
 /// Mark every entry of `closing` closing, and list `active` after it unless
 /// `meta` lists it already. Two clients writing one answer write the same
 /// states, and a duplicate entry of `active` reads as one segment.
@@ -386,7 +394,6 @@ fn record_close(
     meta: &LoroDoc,
     closing: Id<Segment>,
     active: Id<Segment>,
-    now: Instant<Authored>,
 ) -> Result<(), MurmureError> {
     let list = crate::logic::document::schema::root_list(meta, Root::Segments);
     let mut listed = false;
@@ -406,7 +413,7 @@ fn record_close(
         }
     }
     if !listed {
-        push_segment_entry(meta, active, now, SegmentState::Active)?;
+        push_segment_entry(meta, active, opened_at(active), SegmentState::Active)?;
     }
     Ok(())
 }

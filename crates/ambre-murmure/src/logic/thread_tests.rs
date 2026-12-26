@@ -201,7 +201,7 @@ fn a_failed_link_drops_the_own_thread_and_a_locked_root_waits() {
     let segment = state.active_id();
     let successor = Id::<Segment>::mint();
     state
-        .close_into(segment, successor, crate::Successor::Created, NOW)
+        .close_into(segment, successor, crate::Successor::Created)
         .expect("close");
     let peer = next_peer();
     state
@@ -456,7 +456,7 @@ fn a_reply_to_its_thread_alone_needs_no_active_session() {
     let (thread, _, _) = threaded(&mut state, root);
     let successor = Id::<Segment>::mint();
     state
-        .close_into(state.active_id(), successor, crate::Successor::Created, NOW)
+        .close_into(state.active_id(), successor, crate::Successor::Created)
         .expect("close");
     assert!(matches!(
         state.reply(root, &draft("both"), alice, NOW, crate::message::ReplyEcho::AlsoInChannel),

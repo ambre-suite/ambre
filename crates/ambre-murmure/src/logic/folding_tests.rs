@@ -95,7 +95,7 @@ fn amended_with(first: &MessageDraft, edit: &MessageDraft) -> Amended {
     let segment = alice.wants_close().expect("full");
     let successor = Id::<Segment>::mint();
     alice
-        .close_into(segment, successor, crate::Successor::Created, NOW)
+        .close_into(segment, successor, crate::Successor::Created)
         .expect("close");
     let peer = next_peer();
     alice

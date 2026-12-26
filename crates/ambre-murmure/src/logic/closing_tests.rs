@@ -12,6 +12,7 @@ use ambre_core::{Count, DeltaBytes, Octets, Payload, PeerEntryBytes, Relay, Seq,
 
 use crate::logic::authorship_tests::entry;
 use crate::logic::channel::live_segments;
+use crate::logic::document::schema;
 use crate::logic::session::next_peer;
 use crate::{ChannelState, ChannelType, MurmureError, Signer};
 use ambre_core::{Ms, TimeSpan};
@@ -59,7 +60,7 @@ fn close_created(
     let closing = state.active_id();
     let successor = Id::<Segment>::mint();
     let closed = state
-        .close_into(closing, successor, crate::Successor::Created, NOW)
+        .close_into(closing, successor, crate::Successor::Created)
         .expect("close");
     assert_eq!(closed.fetch, None, "the creator fetches nothing");
     let peer = next_peer();
@@ -319,15 +320,14 @@ fn a_close_while_a_segment_is_closing_is_refused() {
         .expect("send");
     assert_eq!(alice.wants_close(), None, "a segment is still closing");
     assert!(matches!(
-        alice.close_into(old, Id::<Segment>::mint(), crate::Successor::Created, NOW),
+        alice.close_into(old, Id::<Segment>::mint(), crate::Successor::Created),
         Err(MurmureError::NotActive(_))
     ));
     assert!(matches!(
         alice.close_into(
             successor,
             Id::<Segment>::mint(),
-            crate::Successor::Created,
-            NOW
+            crate::Successor::Created
         ),
         Err(MurmureError::StillClosing(_))
     ));
@@ -348,7 +348,7 @@ fn two_writers_of_one_close_converge_on_one_successor() {
     let old = alice.active_id();
     let (successor, alice_meta, _) = close_created(&mut alice);
     let bob_close = bob
-        .close_into(old, successor, crate::Successor::Fetched, NOW)
+        .close_into(old, successor, crate::Successor::Fetched)
         .expect("the loser writes the same answer");
     assert_eq!(bob_close.fetch, Some(successor));
 
@@ -789,33 +789,39 @@ fn a_successor_still_empty_at_the_last_fetch_is_founded() {
     }
 }
 
-/// Two members found one empty successor. Each takes the first update of the
-/// other, and both read the same messages. A second founding that names
-/// another channel is refused.
+/// Two members found one empty successor: one closed the segment, the other
+/// lost that race and founded it later. They write one time, so each takes
+/// the first update of the other, and both read the same messages. A second
+/// founding is refused when it names another channel or another time.
 #[test]
 fn two_founders_of_one_successor_converge() {
-    let now = |ms: u64| Instant::<Authored>::new(NOW.get() + ms);
-    let channel_id = Id::<Channel>::mint();
-    let segment = Id::<Segment>::mint();
     let (alice, bob) = (Id::<User>::mint(), Id::<User>::mint());
-    let found = |channel_id, user, at| {
-        let mut state = ChannelState::create(channel_id, ChannelType::Public, None, NOW)
-            .expect("create")
-            .identify();
-        let old = state.active_id();
-        state
-            .close_into(old, segment, crate::Successor::Created, at)
-            .expect("close");
-        let first = state
-            .adopt_session(segment.document_id(), next_peer(), entry(user))
-            .expect("adopt")
-            .expect("the first update");
-        (state, first)
-    };
-    let (mut a, first_a) = found(channel_id, alice, now(0));
-    let (mut b, first_b) = found(channel_id, bob, now(5));
-    let (stranger, forged) = found(Id::<Channel>::mint(), bob, now(0));
+    let mut a = channel(1);
+    let mut b = peer_of(&a);
+    let (old, segment) = (a.active_id(), Id::<Segment>::mint());
     let id = segment.document_id();
+    a.close_into(old, segment, crate::Successor::Created)
+        .expect("close");
+    let first_a = a
+        .adopt_session(id, next_peer(), entry(alice))
+        .expect("adopt")
+        .expect("the first update");
+    b.close_into(old, segment, crate::Successor::Fetched)
+        .expect("the loser writes the same answer");
+    let mut first_b = None;
+    for at in 0..5_u64 {
+        b.adopt_session(id, next_peer(), entry(bob)).expect("kept");
+        b.note_blank_successor(id);
+        if b.older_ready(id).is_ok() {
+            first_b = b.take_founding();
+        }
+        for wait in [1, 2] {
+            b.successor_to_retry(Instant::<Authored>::new(
+                NOW.get() + (at * 2 + wait) * 60_000,
+            ));
+        }
+    }
+    let first_b = first_b.expect("founded at the last fetch");
     let signer = |state: &ChannelState, user| Signer {
         nonce: crate::logic::delta::TEST_NONCE,
         peer: state.peer(id).expect("a session"),
@@ -823,16 +829,47 @@ fn two_founders_of_one_successor_converge() {
     };
     let hello = b.send(&draft("hello"), bob, NOW).expect("send");
     let (one, two) = (Seq::<Relay>::new(1), Seq::<Relay>::new(2));
-    a.apply_signed(id, one, &first_b, signer(&b, bob))
-        .expect("b");
-    b.apply_signed(id, one, &first_a, signer(&a, alice))
-        .expect("a");
+    a.apply_signed(id, one, &first_b, signer(&b, bob)).expect("b");
+    b.apply_signed(id, one, &first_a, signer(&a, alice)).expect("a");
     a.apply_signed(id, two, &hello.delta, signer(&b, bob))
         .expect("the message");
     let read = |state: &ChannelState| state.doc(id).expect("held").get_deep_value();
     assert_eq!(read(&a), read(&b));
-    assert!(matches!(
-        a.apply_signed(id, Seq::<Relay>::new(3), &forged, signer(&stranger, bob)),
-        Err(MurmureError::Refused(crate::Refusal::ForeignRoot))
-    ));
+
+    let founded = |channel_id, at: u64| {
+        let peer = next_peer();
+        let doc = loro::LoroDoc::new();
+        let mut session =
+            crate::logic::session::Session::adopt(&doc, peer, entry(bob)).expect("adopt");
+        let at = Instant::<Authored>::new(at);
+        schema::write_header(&doc, schema::DocumentKind::Segment, channel_id, at).expect("write");
+        let signer = Signer {
+            nonce: crate::logic::delta::TEST_NONCE,
+            peer,
+            user: Some(bob),
+        };
+        (session.export_json(&doc).expect("export"), signer)
+    };
+    let minted = segment.document_id().uuid().as_bytes()[..6]
+        .iter()
+        .fold(0_u64, |ms, byte| ms << 8 | u64::from(*byte));
+    let ours = a.channel_id();
+    for (channel_id, at, taken) in [
+        (ours, minted, true),
+        (ours, minted + 1, false),
+        (Id::<Channel>::mint(), minted, false),
+    ] {
+        let (first, signer) = founded(channel_id, at);
+        let answer = a.apply_signed(id, Seq::<Relay>::new(3), &first, signer);
+        match answer {
+            Ok(_) => assert!(taken),
+            Err(error) => {
+                assert!(!taken, "{error}");
+                assert!(matches!(
+                    error,
+                    MurmureError::Refused(crate::Refusal::ForeignRoot)
+                ));
+            }
+        }
+    }
 }

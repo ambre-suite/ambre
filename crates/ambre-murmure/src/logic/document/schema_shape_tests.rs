@@ -400,13 +400,15 @@ pub(crate) fn scenario_thread(state: &ChannelState) -> Id<Document> {
 /// Close `segment`, lock it as the relay does, and amend it: the first
 /// message edited, the third one deleted.
 fn amend_after_lock(state: &mut ChannelState, segment: Id<Segment>) {
-    let successor = Id::<Segment>::mint();
+    // An identifier minted at 1_700_000_000_006, the time the entry holds.
+    let mut minted = *Id::<Segment>::mint().as_bytes();
+    minted[..6].copy_from_slice(&1_700_000_000_006_u64.to_be_bytes()[2..]);
+    let successor = Id::<Segment>::from_bytes(minted);
     state
         .close_into(
             segment,
             successor,
-            crate::Successor::Created,
-            Instant::<Authored>::new(1_700_000_000_006),
+            crate::Successor::Created
         )
         .expect("close");
     state

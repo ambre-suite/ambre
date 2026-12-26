@@ -231,8 +231,8 @@ which names the successor (`MURMURE-953`). A channel closed first loses it, and 
 **The closer can go before it writes the successor.** The segment is then active and empty. The next
 member who opens the channel writes its header (`MURMURE-956`). A member present at the close waits
 for the last fetch, because the closer writes it within the first ones. Two members can do so at
-once, and their headers differ by the time alone, which nothing reads. A segment this client could
-not read is never taken for an empty one (`SYNC-408`).
+once, and they write one header: a successor starts at the time its identifier was minted. A segment
+this client could not read is never taken for an empty one (`SYNC-408`).
 
 Each edit or delete they carried of an older message comes back as a replay (`MURMURE-074`). The
 segment counts as locked from then on. The Logic thread writes each replay again at the channel's

@@ -82,7 +82,7 @@ impl<D> Runtime<D> {
             return;
         };
         let meta_id = channel.meta_id();
-        let closed = match channel.close_into(closing, active, successor, now) {
+        let closed = match channel.close_into(closing, active, successor) {
             Ok(closed) => closed,
             Err(error) => {
                 channel.close_refused();

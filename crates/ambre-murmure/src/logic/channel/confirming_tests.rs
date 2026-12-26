@@ -71,8 +71,7 @@ fn finalized() -> (
         .close_into(
             closing,
             Id::<Segment>::mint(),
-            crate::Successor::Created,
-            NOW,
+            crate::Successor::Created
         )
         .expect("close");
     let _ = alice.lease_to_ask(NOW);

@@ -442,7 +442,7 @@ pub(crate) struct Held<'a> {
 
 /// Whether the write `content` to `root` repeats what the segment `doc` holds
 /// there (`MURMURE-956`). Two members can both found a segment its creator left
-/// empty. Their headers differ by the time alone, which nothing reads.
+/// empty, and they write one header.
 pub(super) fn repeats_founding(doc: &LoroDoc, root: &ContainerID, content: &JsonOpContent) -> bool {
     let ContainerID::Root { name, .. } = root else {
         return false;
@@ -450,11 +450,8 @@ pub(super) fn repeats_founding(doc: &LoroDoc, root: &ContainerID, content: &Json
     let JsonOpContent::Map(MapOp::Insert { key, value }) = content else {
         return false;
     };
-    let header = is_root(root, Root::Header, ContainerType::Map);
-    if header && key == schema::HeaderKey::CreatedAt.as_str() {
-        return matches!(value, LoroValue::I64(_));
-    }
-    (header || is_root(root, FoundationRoot::Meta, ContainerType::Map))
+    (is_root(root, Root::Header, ContainerType::Map)
+        || is_root(root, FoundationRoot::Meta, ContainerType::Map))
         && matches!(
             schema::held_root_map(doc, name).and_then(|map| map.get(key)),
             Some(ValueOrContainer::Value(held)) if held == *value

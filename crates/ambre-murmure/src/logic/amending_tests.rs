@@ -42,7 +42,7 @@ fn closing_with(texts: &[&str], author: Id<User>) -> (ChannelState, Id<Segment>)
     let closing = state.active_id();
     let successor = Id::<Segment>::mint();
     state
-        .close_into(closing, successor, crate::Successor::Created, NOW)
+        .close_into(closing, successor, crate::Successor::Created)
         .expect("close");
     let peer = next_peer();
     state
