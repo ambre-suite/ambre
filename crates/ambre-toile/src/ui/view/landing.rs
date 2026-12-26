@@ -33,6 +33,13 @@ enum Route {
     Pipe,
 }
 
+/// One act of the user that waits for the board.
+pub(super) enum Held {
+    Input(InputEvent),
+    /// A copy or a cut, which the browser hands over outside the input path.
+    Clipboard(ClipboardWrite),
+}
+
 /// Where the answer to a creation stands.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Stage {
@@ -212,16 +219,67 @@ impl ToileView {
     /// Hold `ev` until the editor that closes is gone (`TOILE-UI-533`). The
     /// close waits for a paint, which shapes the last letters it commits. A
     /// key right behind `Escape` is for the board, and not for that editor.
-    pub(super) fn behind_close(&mut self, ev: &InputEvent) -> Consumed {
+    /// A character key keeps its default, and the text the browser hands next
+    /// waits behind it: it may open the editor again (`TOILE-UI-060`).
+    pub(super) fn behind_close(&mut self, ev: &InputEvent) -> Option<Consumed> {
         if !self.is_closing()
-            || route(ev) == Route::Pipe
             || matches!(ev, InputEvent::Wheel { .. })
+            || (route(ev) == Route::Pipe && self.replay.is_empty())
             || ambre_core::Count::<DeferredInputs>::of(self.replay.len()) >= DEFERRED_MAX
         {
+            return None;
+        }
+        self.hold(Held::Input(ev.clone()));
+        Some(Consumed::yes_if(!matches!(
+            ev,
+            InputEvent::Key { key: Key::Char(_), mods } if !mods.contains(ModifierKeys::PRIMARY)
+        )))
+    }
+
+    /// Hold `ev` until the answer to a select-all selects the board
+    /// (`TOILE-UI-541`). Run at once, a key would act on the selection the
+    /// user just replaced. A press or an `Escape` takes the place of the
+    /// select-all (`TOILE-UI-396`), unless a held act comes before it.
+    ///
+    /// A character key is left alone: a board selected whole gives it to the
+    /// keymap. Past the bound of the queue the input is dropped, since the
+    /// old selection is the one thing it must not reach.
+    pub(super) fn behind_select_all(&mut self, ev: &InputEvent) -> Consumed {
+        let waits = match ev {
+            InputEvent::Key { key, mods } => match key {
+                Key::Char(_) => mods.contains(ModifierKeys::PRIMARY),
+                Key::Escape => !self.replay.is_empty(),
+                _ => true,
+            },
+            InputEvent::PointerDown { .. }
+            | InputEvent::PointerMove { .. }
+            | InputEvent::PointerUp { .. }
+            | InputEvent::DoubleClick { .. }
+            | InputEvent::KeyUp { .. } => !self.replay.is_empty(),
+            InputEvent::Wheel { .. }
+            | InputEvent::Text { .. }
+            | InputEvent::CompositionUpdate { .. }
+            | InputEvent::CompositionEnd { .. } => false,
+        };
+        if !waits || !self.awaits_select_all() {
             return Consumed::No;
         }
-        self.replay.push_back(ev.clone());
+        self.hold(Held::Input(ev.clone()));
         Consumed::Yes
+    }
+
+    /// Whether the answer to a select-all is on its way. The Logic thread
+    /// answers every one for a document it has open, and the board shows its
+    /// content from then on.
+    pub(super) fn awaits_select_all(&self) -> bool {
+        self.select_all_pending && self.shows_content()
+    }
+
+    /// Queue `act` for the replay, within the bound of the queue.
+    pub(super) fn hold(&mut self, act: Held) {
+        if ambre_core::Count::<DeferredInputs>::of(self.replay.len()) < DEFERRED_MAX {
+            self.replay.push_back(act);
+        }
     }
 
     /// Read one Logic-thread event against the creation in flight.
@@ -264,25 +322,38 @@ impl ToileView {
     /// replay that follows the drain.
     fn land(&mut self) {
         if let Some(landing) = self.landing.take() {
-            self.replay.extend(landing.deferred);
+            self.replay
+                .extend(landing.deferred.into_iter().map(Held::Input));
             self.overlay_dirty = true;
         }
     }
 
     /// Hand the input deferred behind a creation to the board, in order. An
     /// event that meets a new creation waits again behind it, and an event
-    /// that closes an editor keeps the rest for after the paint.
+    /// that closes an editor keeps the rest for after the paint. A select-all
+    /// keeps the rest for after its answer.
     pub(super) fn replay_input(&mut self) {
         while !self.is_closing()
-            && let Some(ev) = self.replay.pop_front()
+            && !self.awaits_select_all()
+            && let Some(act) = self.replay.pop_front()
         {
-            let _ = self.handle_input(&ev);
+            match act {
+                Held::Input(ev) => {
+                    let _ = self.handle_input(&ev);
+                }
+                // The browser took its answer when the user copied.
+                Held::Clipboard(write) => {
+                    let _ = self.clipboard_write(write);
+                }
+            }
         }
     }
 
-    /// Drop the creation in flight and its input: the board is gone.
+    /// Drop the creation and the select-all in flight, and the input behind
+    /// them: the board is gone.
     pub(super) fn forget_landing(&mut self) {
         self.landing = None;
+        self.select_all_pending = false;
         self.replay.clear();
     }
 }
