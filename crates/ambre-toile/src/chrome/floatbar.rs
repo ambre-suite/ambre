@@ -350,15 +350,18 @@ pub fn quick_entries(
             return Vec::new();
         };
         let entries = model.with(|m| panel::PanelKind::of(m.as_ref())).bar();
-        let lead = lead.map(Reach::Command);
-        lead.iter()
-            .chain(entries)
-            .filter(|reach| match reach {
-                Reach::Command(id) if *id == menu::LOCK => locks.any_unlocked(),
-                Reach::Command(id) if *id == menu::UNLOCK => locks.any_locked(),
+        let mut shown = Vec::new();
+        shown.extend(lead.and_then(|id| quick_entry(Reach::Command(id))));
+        for &reach in entries {
+            let applies = match reach {
+                Reach::Command(id) if id == menu::LOCK => locks.any_unlocked(),
+                Reach::Command(id) if id == menu::UNLOCK => locks.any_locked(),
                 _ => true,
-            })
-            .filter_map(|&reach| quick_entry(reach))
-            .collect()
+            };
+            if applies {
+                shown.extend(quick_entry(reach));
+            }
+        }
+        shown
     })
 }

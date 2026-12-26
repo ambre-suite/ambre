@@ -63,8 +63,17 @@ fn blank(text: &str) -> bool {
 /// The letters another application gave, as a body: one kind of line break,
 /// and no break after the last line. A sheet ends each range with one.
 fn letters(text: &str) -> Body {
-    let text = text.replace("\r\n", "\n").replace(['\r', '\0'], "\n");
-    text.trim_end_matches('\n').to_owned().into()
+    let mut read = String::with_capacity(text.len());
+    let mut after_return = false;
+    for letter in text.chars() {
+        if letter != '\n' || !after_return {
+            let is_break = matches!(letter, '\r' | '\0');
+            read.push(if is_break { '\n' } else { letter });
+        }
+        after_return = letter == '\r';
+    }
+    read.truncate(read.trim_end_matches('\n').len());
+    read.into()
 }
 
 /// The size of a note that holds `body` at a readable letter size. The Logic
@@ -107,15 +116,17 @@ fn note_size(body: &Body) -> Size {
     Size::new(width, tall(width).clamp(width, NOTE_TALLEST.get()))
 }
 
-/// The lines of `body` a split makes a note of, each with its looks. A blank
+/// The lines of `body` a split makes a note of, each with its looks and its
+/// size. A blank
 /// line makes none, and a line leaves its list: a note of one item is no list.
-fn note_lines(body: &Body) -> Vec<Body> {
+fn note_lines(body: &Body) -> Vec<(Body, Size)> {
     body.paragraphs()
         .filter(|(_, text, _)| !blank(text))
         .map(|(span, ..)| {
             let mut line = body.slice(span);
             line.realign(span_of(&line), |look: &mut ParagraphLook| look.list = None);
-            line
+            let size = note_size(&line);
+            (line, size)
         })
         .collect()
 }
@@ -190,13 +201,15 @@ impl ToileState {
     ) -> ToileOutcome {
         let items = match answer {
             Ok(Converted::Pasted(items)) => items,
-            Ok(_) => {
-                let cause = InteropError::Stopped(StopCause::ConverterAnswered);
+            other => {
+                let cause = match other {
+                    Err(error) => stopped(error),
+                    Ok(_) => InteropError::Stopped(StopCause::ConverterAnswered),
+                };
                 return Self::interop_failed(Direction::Import, cause);
             }
-            Err(error) => return Self::interop_failed(Direction::Import, stopped(error)),
         };
-        match ambre_convert::first_picture(items) {
+        match ambre_convert::first_picture(&items) {
             Some(PastedPicture::Whole(file)) => self.import_image_bytes(&file.into_role(), spot.at),
             Some(PastedPicture::TooLarge) => refused(ToileError::PastedPictureTooLarge),
             None => {
@@ -268,11 +281,11 @@ impl ToileState {
             return ToileOutcome::display_only(Vec::new());
         };
         let stored = body_marks::read(&text);
-        let mut lines = note_lines(&stored).into_iter();
+        let lines = note_lines(&stored);
         let count = lines.len();
-        let (Some(first), true) = (lines.next(), count > 1) else {
+        if count < 2 {
             return ToileOutcome::display_only(Vec::new());
-        };
+        }
         if Count::<Elements>::of(count) > SPLIT_MAX {
             return refused(ToileError::TooManyNotes);
         }
@@ -286,28 +299,25 @@ impl ToileState {
             return refused(ToileError::IdsExhausted);
         }
 
-        let rest: Vec<(Body, Size)> = lines
-            .map(|line| {
-                let size = note_size(&line);
-                (line, size)
-            })
-            .collect();
-        let size = note_size(&first);
-        let cell = rest.iter().fold(size, |cell, (_, size)| {
-            Size::new(cell.width.max(size.width), cell.height.max(size.height))
-        });
+        let mut cell = Size::ZERO;
+        for (_, size) in &lines {
+            cell = Size::new(cell.width.max(size.width), cell.height.max(size.height));
+        }
         let columns = (count as f64).sqrt().ceil();
         let corner = stored_rect(&em).origin();
         let style = bin_of(&em, ElementKey::Style);
 
-        let (merged, edits) = merge_body(&stored, &stored, &first);
-        let _ = write_edits(&text, &edits);
-        let _ = body_marks::write(&text, &merged);
-        store_size(&em, size);
-        self.update_bounds(id, &em);
-
         let mut notes = vec![id.clone()];
-        for (rank, (line, size)) in (1_u32..).zip(rest) {
+        for (rank, (line, size)) in (0_u32..).zip(lines) {
+            // The first line stays in the note itself.
+            if rank == 0 {
+                let (merged, edits) = merge_body(&stored, &stored, &line);
+                let _ = write_edits(&text, &edits);
+                let _ = body_marks::write(&text, &merged);
+                store_size(&em, size);
+                self.update_bounds(id, &em);
+                continue;
+            }
             let rank = f64::from(rank);
             let step = Size::new(rank % columns, (rank / columns).floor());
             let at = Point::new(
