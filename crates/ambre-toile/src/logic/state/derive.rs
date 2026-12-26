@@ -195,19 +195,18 @@ impl ToileState {
     /// pick skips them with their group (`TOILE-UI-006`). A group shows wherever
     /// one of its members does.
     fn lock_members(&self, nodes: &mut [DisplayNode]) {
-        let groups: Vec<Id<Element>> = nodes
-            .iter()
-            .filter_map(|n| match n {
-                DisplayNode::Element(e) if e.kind == ElementKind::Group && e.locked.is_locked() => {
-                    Some(e.id.clone())
-                }
-                _ => None,
+        let shown = || {
+            nodes.iter().filter_map(|n| match n {
+                DisplayNode::Element(e) => Some(e),
+                DisplayNode::Connector(_) => None,
             })
-            .collect();
-        if groups.is_empty() {
+        };
+        // The common camera shows no locked group, and stops on this scan.
+        if !shown().any(|e| e.kind == ElementKind::Group && e.locked.is_locked()) {
             return;
         }
-        let held = self.held_by(groups);
+        let ids: Vec<Id<Element>> = shown().map(|e| e.id.clone()).collect();
+        let held = self.under_lock(&ids);
         for node in nodes {
             if let DisplayNode::Element(e) = node
                 && held.contains(&e.id)

@@ -546,23 +546,15 @@ impl ToileState {
         let LoroValue::Map(entries) = elems.get_value() else {
             return ToileOutcome::display_only(vec![ToileEvent::BoardIds(Vec::new())]);
         };
-        let mut locked_groups = Vec::new();
         let mut ids: Vec<Id<Element>> = entries
             .keys()
             .filter_map(|key| {
                 let id = Id::<Element>::from_text(key.to_string());
                 let em = self.element_map(&id)?;
-                match (codec::locked(&em), codec::has_type(&em, ElementKind::Group)) {
-                    (false, false) => Some(id),
-                    (true, true) => {
-                        locked_groups.push(id);
-                        None
-                    }
-                    _ => None,
-                }
+                (!codec::has_type(&em, ElementKind::Group)).then_some(id)
             })
             .collect();
-        let held = self.held_by(locked_groups);
+        let held = self.under_lock(&ids);
         ids.retain(|id| !held.contains(id));
         // By id, so every peer answers the same list (`TOILE-121`). The map's
         // own iteration order carries no such promise.

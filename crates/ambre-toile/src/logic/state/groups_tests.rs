@@ -166,7 +166,7 @@ fn a_group_cycle_a_peer_writes_ends_a_move_and_an_alignment() {
         "both groups keep a box, so the alignment reaches them"
     );
 
-    assert!(!st.held_by(vec![g1.clone()]).is_empty(), "the walk ends");
+    assert!(st.under_lock(&leaves).is_empty(), "the climb ends");
     let before: Vec<_> = leaves.iter().map(|l| st.bounds.get(l).copied()).collect();
     st.handle_command(ToileCommand::MoveElements {
         ids: vec![g1.clone()],

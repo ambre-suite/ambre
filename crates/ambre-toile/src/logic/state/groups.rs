@@ -33,13 +33,11 @@ impl ToileState {
         // A refusal is loud, never silent (`TOILE-055`): fewer than two
         // distinct members, or no fresh id.
         // A member of a locked group stays in it (`TOILE-367`).
-        let holders: Vec<Id<Element>> = ids
-            .iter()
-            .filter_map(|id| self.enclosing_group(id))
-            .collect();
-        let held = self.under_lock(&holders);
         let mut free = ids.to_vec();
-        free.retain(|id| self.enclosing_group(id).is_none_or(|g| !held.contains(&g)));
+        free.retain(|id| {
+            self.enclosing_group(id)
+                .is_none_or(|group| !self.lock_over(&group).is_locked())
+        });
         let id = match self.group_inner(&free) {
             Ok(id) => id,
             Err(e) => return ToileOutcome::display_only(vec![ToileEvent::Error(e)]),
@@ -317,55 +315,32 @@ impl ToileState {
             .cloned()
     }
 
-    /// Every element inside the groups `locked`, at any depth. A locked group
-    /// holds its members in place, so no pick reaches one of them
-    /// (`TOILE-UI-006`). A frame's lock holds the frame alone.
-    ///
-    /// One walk down from the locked groups, never one climb per element: a
-    /// peer writes the nesting, and nothing bounds its depth (`TOILE-306`).
-    pub(super) fn held_by(&self, mut locked: Vec<Id<Element>>) -> HashSet<Id<Element>> {
-        let mut held = HashSet::default();
-        while let Some(group) = locked.pop() {
-            for member in self.children_of(&group) {
-                if self.enclosing_group(&member).as_ref() == Some(&group)
-                    && held.insert(member.clone())
-                {
-                    locked.push(member);
-                }
-            }
-        }
-        held
-    }
-
     /// The elements of `ids` a lock holds: their own, or the one of a group
-    /// around them, at any depth (`TOILE-367`). A command writes none of them.
+    /// around them, at any depth (`TOILE-367`). A command writes none of them, and
+    /// no pick takes one (`TOILE-UI-006`). A frame's lock holds the frame alone.
     ///
-    /// Each climb stops at a verdict an earlier one left, so a deep nesting is
-    /// read once. The first visit leaves an open one, which ends a cycle
-    /// a peer wrote.
+    /// Each climb stops where an earlier one passed, so a deep nesting is read
+    /// once, and a cycle a peer wrote ends.
     pub(super) fn under_lock(&self, ids: &[Id<Element>]) -> HashSet<Id<Element>> {
-        let mut verdicts: HashMap<Id<Element>, LockState> = HashMap::default();
+        let mut held = HashSet::default();
+        let mut met = HashSet::default();
         for id in ids {
             let mut climbed = Vec::new();
             let mut at = Some(id.clone());
-            let mut lock = LockState::Unlocked;
             while let Some(here) = at {
-                if let Some(&known) = verdicts.get(&here) {
-                    lock = known;
+                if held.contains(&here) || self.element_map(&here).is_some_and(|em| locked(&em)) {
+                    climbed.push(here);
+                    held.extend(climbed);
                     break;
                 }
-                lock = LockState::locked_if(self.element_map(&here).is_some_and(|em| locked(&em)));
-                at = match lock {
-                    LockState::Locked => None,
-                    LockState::Unlocked => self.enclosing_group(&here),
-                };
-                verdicts.insert(here.clone(), LockState::Unlocked);
+                if !met.insert(here.clone()) {
+                    break;
+                }
+                at = self.enclosing_group(&here);
                 climbed.push(here);
             }
-            verdicts.extend(climbed.into_iter().map(|id| (id, lock)));
         }
-        verdicts.retain(|_, lock| lock.is_locked());
-        verdicts.into_keys().collect()
+        held
     }
 
     /// The lock that holds `id` ([`under_lock`](Self::under_lock)).
