@@ -364,7 +364,7 @@ impl SyncState {
                         // the snapshot. The RequestMissing below then fetches only
                         // newer deltas instead of replaying everything since
                         // genesis.
-                        doc_state.last_seq = covered_seq;
+                        doc_state.start_at(covered_seq);
                         self.send_to_logic(LogicEvent::RemoteSnapshot {
                             document_id,
                             payload,
@@ -391,7 +391,7 @@ impl SyncState {
                         });
                         if let Some((payload, served)) = earlier {
                             doc_state.known_snapshots.insert(served.snapshot_id);
-                            doc_state.last_seq = served.covered_seq;
+                            doc_state.start_at(served.covered_seq);
                             self.send_to_logic(LogicEvent::RemoteSnapshot {
                                 document_id,
                                 payload,
@@ -428,7 +428,7 @@ impl SyncState {
                     None => {
                         doc_state.current_snapshot_id = snapshot_id;
                         doc_state.known_snapshots.insert(snapshot_id);
-                        doc_state.last_seq = covered_seq;
+                        doc_state.start_at(covered_seq);
                     }
                 }
                 // A snapshot another user confirmed alone waits for the replay,

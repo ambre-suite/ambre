@@ -234,6 +234,72 @@ async fn a_channel_opens_for_everyone_after_a_member_leaves_its_space() {
     read_upward(&carol_page, &texts).await;
 }
 
+/// `SRV-496`, `MURMURE-953`: Bob leaves the space and comes back, then talks
+/// alone past the threshold while Ada is away. The relay trims under the
+/// snapshot he sealed. Carol opens the channel for the first time, and reads
+/// everything.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_newcomer_reads_all_that_a_returned_member_wrote_alone() {
+    let relay = Arc::new(Relay::compacting(COMPACT_AFTER).await);
+    let (ada, bob, carol) = (user(), user(), user());
+    let ada_page = murmure(Arc::clone(&relay), &ada).await;
+    let bob_page = murmure(Arc::clone(&relay), &bob).await;
+    let carol_page = murmure(Arc::clone(&relay), &carol).await;
+    space_with_channel(&ada_page, "Belt", "general", &bob, &bob_page).await;
+    send(&ada_page, CHANNEL, "Ada one").await;
+    open(&bob_page, "general").await;
+    read_arrival(&bob_page, "Ada one").await;
+    send(&bob_page, CHANNEL, "Bob one").await;
+    read_arrival(&ada_page, "Bob one").await;
+
+    let space = listed_space();
+    bob_page
+        .browser
+        .script(
+            "window.wasmBindings.leave_space(arguments[0]); return true;",
+            json!([space]),
+        )
+        .await;
+    bob_page
+        .browser
+        .wait_for(
+            "the space left",
+            "return !document.querySelector('.murmure-entry');",
+            STEP,
+        )
+        .await;
+    let back = invite_known_into_space(&ada_page, &bob).await;
+    follow(&bob_page, &back).await;
+    open(&bob_page, "general").await;
+    let mut texts = vec!["Ada one".to_owned(), "Bob one".to_owned()];
+    read_upward(&bob_page, &["Bob one".to_owned(), "Ada one".to_owned()]).await;
+    let link = invite_into_space(&ada_page, &carol).await;
+    // Ada closes the segment her rotation locked, and says so nowhere.
+    tokio::time::sleep(std::time::Duration::from_secs(8)).await;
+    ada_page.browser.goto("about:blank").await;
+    let before = relay.trims();
+    for at in 0..COMPACT_AFTER * 2 + 2 {
+        let text = format!("Back {at}");
+        send(&bob_page, CHANNEL, &text).await;
+        texts.push(text);
+    }
+    let deadline = std::time::Instant::now() + STEP;
+    while relay.trims() == before {
+        assert!(std::time::Instant::now() < deadline, "no trim");
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    }
+    bob_page.browser.goto("about:blank").await;
+
+    follow(&carol_page, &link).await;
+    open(&carol_page, "general").await;
+    texts.reverse();
+    read_upward(&carol_page, &texts).await;
+}
+
 /// Leaves the open channel `name` from its header: Hide, then Leave instead.
 async fn leave_channel(page: &Page, name: &str) {
     click_shown(page, ".murmure-hide-toggle").await;

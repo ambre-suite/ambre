@@ -3,7 +3,7 @@
 use super::*;
 use crate::Order;
 use crate::logic::delta;
-use crate::{ChannelState, MurmureError, Signer};
+use crate::{ChannelState, MurmureError, Refusal, Signer};
 use ambre_bus::SnapshotVerdict;
 use ambre_bus::{Relay, Seq, SignedDelta};
 use ambre_core::id::{Document, Id, Segment, Space};
@@ -169,6 +169,34 @@ impl<D> Runtime<D> {
             .withhold(delta.seq);
     }
 
+    /// Note deltas of a `meta` or a space document as missing here. Each one
+    /// waits on an operation the document lacks, so the document refused it.
+    /// No snapshot, fold or confirmation passes the first one, and a reopen
+    /// asks for it again (`AUTHOR-052`).
+    ///
+    /// The user is told when no number is missing below the first one
+    /// (`AUTHOR-025`). A delta left out is itself a missing number, so the
+    /// ones after it tell nothing more.
+    pub(crate) fn leave_out(&mut self, document_id: Id<Document>, waiting: &[Seq<Relay>]) {
+        let Some((first, ledger)) = waiting
+            .iter()
+            .min()
+            .zip(self.channel_ledgers.get_mut(&document_id))
+        else {
+            return;
+        };
+        let told = *first <= ledger.settled_end().next();
+        for seq in waiting {
+            ledger.leave_out(*seq);
+        }
+        if told {
+            self.emit(UiEvent::SyncWarning {
+                document_id,
+                code: ambre_bus::sync_warning::SyncWarningCode::DocumentUnreadable,
+            });
+        }
+    }
+
     /// The open document of `document_id`, in a channel or as a space.
     fn held_doc(&self, document_id: Id<Document>) -> Option<&loro::LoroDoc> {
         let space = self.spaces.get(&Id::<Space>::from_document(document_id));
@@ -303,6 +331,12 @@ impl<D> Runtime<D> {
         } else {
             return false;
         }
+        // A segment counts such a delta as refused: another member holds what
+        // it waits on, and one member alone would hold its close open.
+        let meta = open
+            .and_then(|id| self.channels.get(&id))
+            .is_some_and(|channel| channel.meta_id().document_id() == document_id);
+        let mut waiting = Vec::new();
         let mut events = Vec::new();
         let mut outdated = false;
         let mut fresh = None;
@@ -324,6 +358,9 @@ impl<D> Runtime<D> {
                 Ok(produced) => events.extend(produced),
                 Err(error) => {
                     outdated |= matches!(&error, MurmureError::Refused(r) if r.asks_update());
+                    if meta && matches!(&error, MurmureError::Refused(Refusal::Waiting)) {
+                        waiting.push(delta.seq);
+                    }
                     // The refusal names the rule, never a byte of the
                     // payload (`ZK-001`).
                     tracing::warn!(
@@ -333,6 +370,7 @@ impl<D> Runtime<D> {
                 }
             }
         }
+        self.leave_out(document_id, &waiting);
         if outdated {
             self.emit(UiEvent::UpdateRequired);
         }

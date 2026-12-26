@@ -135,6 +135,46 @@ pub(super) fn remote_delta(
     }
 }
 
+/// A delta the relay delivers at `seq` on a document that holds `snapshot`. It
+/// waits on a write of its own signer that nobody ever sent.
+#[cfg(test)]
+pub(super) fn waiting_delta(seq: u64, snapshot: &[u8]) -> ambre_bus::SignedDelta {
+    let doc = loro::LoroDoc::new();
+    doc.import(snapshot).expect("the document");
+    doc.set_peer_id(0x5CAF).expect("a PeerID");
+    use ambre_core::crdt::CrdtName as _;
+    let write = |value: i64| {
+        doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+            .insert("note", value)
+            .expect("a write");
+        doc.commit();
+        doc.oplog_vv()
+    };
+    let unsent = write(1);
+    write(2);
+    let delta = doc
+        .export(loro::ExportMode::updates(&unsent))
+        .expect("an export");
+    remote_delta(seq, delta.into())
+}
+
+/// The documents `events` tell the user something is missing from.
+#[cfg(test)]
+pub(super) fn unreadable(
+    events: Vec<crate::app::UiEvent>,
+) -> Vec<ambre_core::id::Id<ambre_core::id::Document>> {
+    events
+        .into_iter()
+        .filter_map(|event| match event {
+            crate::app::UiEvent::SyncWarning {
+                document_id,
+                code: ambre_bus::sync_warning::SyncWarningCode::DocumentUnreadable,
+            } => Some(document_id),
+            _ => None,
+        })
+        .collect()
+}
+
 /// The deltas a relay keeps for one document, under its two trims. The rules
 /// are those `purge_superseded_updates` runs, held by the database tests of
 /// `SRV-127` and `SRV-130`.

@@ -607,7 +607,7 @@ mod tests {
             DocType::Trame,
             crate::Existence::OnRelay,
         );
-        doc.last_seq = Seq::<Relay>::new(9);
+        doc.start_at(Seq::<Relay>::new(9));
         write(&doc);
         let snapshot = doc.current_snapshot_id;
         state.documents.insert(document_id, doc);

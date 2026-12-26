@@ -1155,7 +1155,7 @@ fn sync_warning_notice(code: SyncWarningCode) -> Notice {
         }
         SyncWarningCode::DocumentUnreadable => {
             ambre_chrome::commands::tr!(
-                "Some changes were made by a different version of Ambre and cannot be shown here."
+                "Some changes of this document are missing here. Reload the page. If this message comes back, update Ambre on every device."
             )
         }
         SyncWarningCode::LocalStoreFull => {
