@@ -62,7 +62,8 @@ status values are normative in `ambre-spec-template.md`.
 **Containers.** None. Nothing here is persisted (`PROSE-FEAT-018`).
 
 **The five figures.** Four are text counts, recounted half a second after the last change. The
-page count is read from the layout the engine took last (`PROSE-FEAT-038`).
+page count is read from the layout the engine took last (`PROSE-FEAT-038`). It is shown with the
+other four, so the status bar names a new page half a second after it.
 
 ```rust
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

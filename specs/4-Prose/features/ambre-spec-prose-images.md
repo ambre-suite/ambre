@@ -81,7 +81,7 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `PROSE-FEAT-219` | `POST` | The text such a command carries MUST be stored on the field it names, on that block alone. | this spec section 3 | `ambre_prose::logic::pictures::tests::a_text_lands_on_its_field_alone` | none | verified |
-| `PROSE-UI-581` | `POST` | The menu of a picture MUST write its alternative text and its caption. | this spec section 4 | not built | unbuilt -- lands with the `Picture menu` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-UI-581` | `POST` | The menu of a picture MUST write its alternative text and its caption. | this spec section 4 | not built | unbuilt -- lands with the `Picture menu` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `PROSE-FEAT-220` | `FRAME` | Setting the alternative text or the caption MUST NOT change the picture's address, its display size or its alignment. | this spec section 3 | `ambre_prose::logic::pictures::tests::a_text_lands_on_its_field_alone` | none | verified |
 
 ### 1.6 Ask for a failed picture again
