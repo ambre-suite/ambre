@@ -187,6 +187,16 @@ impl Bench {
                 .any(|sent| matches!(sent, SyncCommand::OpenDocument { document_id, .. } if *document_id == copy)),
             "the copy opens"
         );
+        // However late the relay answers, no write precedes the open.
+        self.serve();
+        assert!(
+            !drain(&self.sync).iter().any(|sent| matches!(
+                sent,
+                SyncCommand::SendUpdate { document_id, .. }
+                    | SyncCommand::ReleaseDocument { document_id, .. } if *document_id == copy
+            )),
+            "nothing is written before the relay opens the copy"
+        );
         self.state.grant_identity(copy);
         drain(&self.sync);
         self.ready(copy);
