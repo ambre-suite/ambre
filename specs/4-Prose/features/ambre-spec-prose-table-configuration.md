@@ -148,7 +148,7 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-424` | `POST` | Delete table, or Backspace or Delete over a selected table, MUST remove the table and every block under it. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::delete_table_removes_it_and_no_other_block` | none | verified |
+| `PROSE-FEAT-424` | `POST` | Delete table, or Backspace or Delete over a selected table, MUST remove the table and every block under it. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::delete_table_removes_it_and_no_other_block`; `ambre_prose::ui::cell_selection::tests::backspace_and_delete_over_a_selected_table_delete_it` | none | verified |
 | `PROSE-FEAT-425` | `POST` | After a delete, the caret MUST land at the start of the block after the table, else at the end of the block before it. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::after_a_delete_the_caret_lands_beside_the_table` | none | verified |
 | `PROSE-FEAT-426` | `FRAME` | A delete of the table MUST NOT change a block outside the table. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::delete_table_removes_it_and_no_other_block` | none | verified |
 
@@ -156,7 +156,7 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-427` | `POST` | Backspace or Delete over a selection of cells MUST leave each selected cell holding one empty paragraph. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::clearing_cells_leaves_one_empty_paragraph_and_keeps_the_rest` | none | verified |
+| `PROSE-FEAT-427` | `POST` | Backspace or Delete over a selection of cells MUST leave each selected cell holding one empty paragraph. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::clearing_cells_leaves_one_empty_paragraph_and_keeps_the_rest`; `ambre_prose::ui::cell_selection::tests::backspace_and_delete_over_cells_empty_them` | none | verified |
 | `PROSE-FEAT-428` | `FRAME` | Clearing cells MUST NOT change the grid, the widths, the merge map or the format of a cell. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::clearing_cells_leaves_one_empty_paragraph_and_keeps_the_rest` | none | verified |
 
 ### 1.13 Move between the cells with the keyboard
@@ -364,7 +364,7 @@ while the table holds the caret, never on a hover alone (`CHROME-183`).
 
 | Key | Behaviour |
 |---|---|
-| Tab, Shift with Tab | the next or the previous cell; a new row past the last (`features/ambre-spec-prose-tables.md section 4`) |
+| Tab, Shift with Tab | the next or the previous cell; a new row past the last (`features/ambre-spec-prose-tables.md section 4`) (`PROSE-UI-567`, `PROSE-UI-568`, `PROSE-UI-572`) |
 | Ctrl with Tab | a tab character in the cell (`PROSE-FEAT-430`), as Word binds it. A browser tab that keeps the chord for itself never hands it to the page |
 | an arrow past the text of a cell | the next cell in that direction (`PROSE-FEAT-429`) |
 | Shift with an arrow past the text of a cell | a selection of cells (`PROSE-FEAT-443`) |

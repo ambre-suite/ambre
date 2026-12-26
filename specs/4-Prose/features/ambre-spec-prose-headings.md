@@ -106,9 +106,8 @@ Without the clamp, a level of zero indexes the counter vector below its first co
 | `SetHeadingLevel { block_id, level }` | the new level, or `None` to take it away |
 
 Both are typed, so no path can create a heading without a level or write a level onto a block that
-is not one (`PROSE-FEAT-031`). Taking the level away leaves a paragraph. That is the other half of
-one control: the style picker offers the six levels and the paragraph beside them. So one command
-carries both directions rather than a second one that undoes the first. What each leaves behind is
+is not one (`PROSE-FEAT-031`). Taking the level away leaves a paragraph: the style picker offers the
+six levels and the paragraph beside them, so one command carries both directions. What each leaves behind is
 `PROSE-FEAT-092`, and what neither may touch is `PROSE-FEAT-093`. A block that is neither a
 paragraph nor a heading is refused.
 
@@ -151,10 +150,8 @@ the number (`features/ambre-spec-prose-cross-references.md`). None of the three 
 
 | Trigger | Behaviour |
 |---|---|
-| the style control of the format bar | turns the paragraph into a heading of the chosen level, or back into a paragraph |
-| the slash command | inserts a heading of the chosen level |
-| a formatting chord | sets the level of the paragraph under the caret |
-| an import | keeps the level the file carried, even out of range |
+| the style control of the format bar | turns the paragraph into a heading of the chosen level, or back into a paragraph (`PROSE-UI-189`) |
+| the slash command | inserts a heading of the chosen level (`PROSE-UI-093`, `PROSE-FEAT-092`) |
 
 The appearance of each level -- its size, its spacing, its weight -- is the built-in settings of
 the block type. The cascade resolves them

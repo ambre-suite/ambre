@@ -263,19 +263,19 @@ is on it. What is drawn, and where each colour comes from:
 
 | Drawn | Token | Opacity |
 |---|---|---|
-| the ground around the pages | the canvas `ground`, the chrome's sunken surface | full |
-| the page sheet | the paper | full |
-| the line around a sheet, one canvas pixel wide, none between two sheets that touch | the canvas `sheet_border` | full |
-| body text, headers, footers, footnotes | the paper's ink, or the block's own colour mark | full |
-| a highlight mark, under its glyphs | the colour the mark stores | full |
-| a table border or a footnote separator with no colour of its own | the paper's rule | full |
-| the text caret | `accent` | full |
-| the local selection | `accent` | a fifth |
-| a comment highlight | the `warning` status | two fifths |
+| the ground around the pages | the canvas `ground`, the chrome's sunken surface | full (`PROSE-UI-014`) |
+| the page sheet | the paper | full (`PROSE-UI-289`) |
+| the line around a sheet, one canvas pixel wide, none between two sheets that touch | the canvas `sheet_border` | full (`PROSE-UI-425`, `PROSE-UI-426`) |
+| body text, headers, footers, footnotes | the paper's ink, or the block's own colour mark | full (`PROSE-UI-255`, `PROSE-UI-210`) |
+| a highlight mark, under its glyphs | the colour the mark stores | full (`PROSE-UI-280`) |
+| a table border or a footnote separator with no colour of its own | the paper's rule | full (`PROSE-UI-255`) |
+| the text caret | `accent` | full (`PROSE-UI-014`) |
+| the local selection | `accent` | a fifth (`PROSE-UI-117`) |
+| a comment highlight | the `warning` status | two fifths (`PROSE-UI-049`) |
 | a suggested insertion | the `success` status | three tenths |
 | a suggested deletion | the `error` status, struck through | three tenths |
-| a highlight mark | the block's own highlight mark | full |
-| a remote caret and its selection | the peer colour (`ambre-spec-presence.md section 3`) | four fifths for the bar, a sixth for the selection |
+| a highlight mark | the block's own highlight mark | full (`PROSE-UI-280`) |
+| a remote caret and its selection | the peer colour (`ambre-spec-presence.md section 3`) | four fifths for the bar, a sixth for the selection (`PROSE-UI-118`) |
 | a spelling error | the `error` status, as a wavy underline | full |
 
 Each of those names a generated token, read at paint time from the constants
@@ -366,7 +366,7 @@ the 14.7 CSS pixels it prints at (`PROSE-UI-358`). The document is never touched
 | a peer's caret | drawn on the lines of the flow, after the glyphs (`PROSE-UI-118`) |
 | a press or a drag | resolves on the flow, a line cut by a slice edge included (`PROSE-UI-361`) |
 | the zoom chip, a zoom key, `Ctrl` with the wheel | scales the text and breaks the lines again at the width the canvas shows (`PROSE-UI-360`) |
-| Fit to window | changes nothing the reader sees: the flow already fills the canvas |
+| Fit to window | changes nothing the reader sees: the flow already fills the canvas (`PROSE-UI-298`) |
 | a rotation, a resized window | lays the flow out again at the new width; the line at the top of the canvas stays (`PROSE-UI-359`) |
 | a canvas widened past the page | shows the pages again, the same line at the top |
 | an export to PDF, a print | the pages, as a desktop prints them (`PROSE-UI-357`) |

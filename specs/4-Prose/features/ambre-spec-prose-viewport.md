@@ -394,8 +394,8 @@ the others on 2026-12-25, on a mockup. Each row it names cites the reason the ta
 |---|---|
 | the wheel, a two-finger glide | scrolls the column vertically, and a page wider than the canvas sideways (`PROSE-UI-251`) |
 | a finger dragged on the page | scrolls the column, and a flick keeps it moving (`PROSE-UI-217`), on the shared model of `1-Foundations/ambre-spec-kinetic-scroll.md`; a finger that barely moves is a tap |
-| a drag past the top or bottom edge | scrolls while the drag continues (`features/ambre-spec-prose-selection.md`) |
-| a caret move that leaves the viewport | scrolls the minimum needed to bring the caret back, with a margin |
+| a drag past the top or bottom edge | scrolls while the drag continues (`features/ambre-spec-prose-selection.md`) (`PROSE-UI-038`) |
+| a caret move that leaves the viewport | scrolls the minimum needed to bring the caret back, with a margin (`PROSE-UI-158`) |
 | `Ctrl` with `=`, `-` or `0` | zooms in, zooms out, returns to a hundred per cent (`PROSE-UI-250`) |
 | a preset of the zoom chip, at the end of the status bar | zooms to that preset (`PROSE-UI-250`, `CHROME-206`) |
 | `Ctrl` with the wheel, a trackpad pinch | zooms about the pointer (`PROSE-UI-128`) |

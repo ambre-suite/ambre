@@ -156,7 +156,7 @@ the commands; `logic/layout/reflow.rs` holds the settling; `ui/mod.rs` follows a
 
 | Trigger | Behaviour |
 |---|---|
-| the slash command, or the insert menu | a table of contents at the caret |
+| the slash command, or the insert menu | a table of contents at the caret (`PROSE-UI-093`) |
 | the level control of its own menu | shows fewer or more levels |
 | the numbering switch | shows or hides the heading numbers |
 | a press with the platform's modifier on an entry | moves the view to that heading (`PROSE-UI-082`) |

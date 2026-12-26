@@ -248,7 +248,7 @@ structure; that one owns the page.
 
 | Trigger | Behaviour |
 |---|---|
-| the slash command, or the insert menu | a table of the chosen size, at the caret |
+| the slash command, or the insert menu | a table of the chosen size, at the caret (`PROSE-UI-486`, `PROSE-FEAT-437`) |
 | Tab in a cell, outside a list item | the next cell in reading order, its content selected (`PROSE-UI-567`, `PROSE-UI-569`) |
 | Shift with Tab in a cell, outside a list item | the previous cell, wrapping to the end of the row above (`PROSE-UI-568`) |
 | Tab in the last cell | a new row, and the caret in its first cell (`PROSE-UI-572`) |

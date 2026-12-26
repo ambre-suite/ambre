@@ -894,18 +894,18 @@ must swallow the event. The Prose view is an arm of the frame host's application
 
 | Event | What the view does |
 |---|---|
-| the confirmed change | clears the draft echo it covers (`features/ambre-spec-prose-text-editing.md`) |
-| the layout | rebuilds the page column and marks the frame dirty (`features/ambre-spec-prose-viewport.md`) |
-| the shaped runs | fills the run cache for the blocks named (`features/ambre-spec-prose-page-rendering.md`) |
-| the peer set | replaces the remote cursors and repaints the overlay (`1-Foundations/ambre-spec-presence.md`) |
-| the clipboard payload | hands it to the host, which writes the system clipboard (`features/ambre-spec-prose-clipboard.md`) |
-| the table of contents | refreshes the generated block and the outline (`features/ambre-spec-prose-table-of-contents.md`) |
-| the word count | feeds the shared status-bar slot (`features/ambre-spec-prose-word-count.md`) |
+| the confirmed change | clears the draft echo it covers (`features/ambre-spec-prose-text-editing.md`) (`PROSE-UI-005`) |
+| the layout | rebuilds the page column and marks the frame dirty (`features/ambre-spec-prose-viewport.md`) (`PROSE-UI-131`) |
+| the shaped runs | fills the run cache for the blocks named (`features/ambre-spec-prose-page-rendering.md`) (`PROSE-UI-019`) |
+| the peer set | replaces the remote cursors and repaints the overlay (`1-Foundations/ambre-spec-presence.md`) (`PROSE-UI-118`) |
+| the clipboard payload | hands it to the host, which writes the system clipboard (`features/ambre-spec-prose-clipboard.md`) (`PROSE-UI-041`) |
+| the table of contents | refreshes the generated block and the outline (`features/ambre-spec-prose-table-of-contents.md`) (`PROSE-FEAT-447`) |
+| the word count | feeds the shared status-bar slot (`features/ambre-spec-prose-word-count.md`) (`PROSE-FEAT-040`) |
 | the find results, the find cursor | sets the highlight set and reveals the current match (`features/ambre-spec-prose-find-replace.md`) |
 | the spelling errors | stores them per block and underlines them (`features/ambre-spec-prose-spell-check.md`) |
 | the masked cell | surfaces a non-blocking hint (`features/ambre-spec-prose-tables.md`) |
 | an import report, an export payload, either progress | surfaces the count and drives the download (`features/ambre-spec-prose-import-export.md`) |
-| the error | logs it and surfaces it |
+| the error | logs it and surfaces it (`PROSE-105`, `PROSE-106`) |
 
 ---
 

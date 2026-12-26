@@ -423,9 +423,9 @@ it names cites the reason the table gives.
 
 | Trigger | Behaviour |
 |---|---|
-| the "Insert a picture" command, from the palette or the file menu | a file chooser, then a picture after the caret's block, once its blob has been stored |
+| the "Insert a picture" command, from the palette or the file menu | a file chooser, then a picture after the caret's block, once its blob has been stored (`PROSE-FEAT-485`, `PROSE-FEAT-324`) |
 | a press on a picture that failed for good | asks for the blob again, selects the picture (`PROSE-UI-517`), and moves no caret |
-| a press on a picture | selects it: the picture wears an outline and eight handles, and the caret goes beside it as before. Any other key leaves it, and so does text that enters |
+| a press on a picture | selects it: the picture wears an outline and eight handles, and the caret goes beside it as before. Any other key leaves it, and so does text that enters (`PROSE-UI-241`, `PROSE-UI-496`) |
 | Delete or Backspace with a picture selected | removes the picture. The caret stays in the text beside it, and one undo brings the picture back |
 | Escape during a drag of a handle | the drag ends, the picture keeps its size and stays selected. Another Escape leaves it |
 | a drag of a corner handle of the selected picture | previews the box with the ratio kept, and the release sends one `ResizeImage`, aspect locked |

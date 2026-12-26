@@ -160,7 +160,7 @@ the view as `CrossRefsUpdated`, after an insert and at each pause in typing.
 | a plain press on a reference | places the caret, as on any character |
 | a tap on a reference, on a touch screen | places the caret and shows a chip whose Go action follows (`PROSE-UI-364`) |
 | a broken reference | drawn as a neutral broken mark, or as its own label |
-| deleting the character | removes the reference |
+| deleting the character | removes the reference (`PROSE-UI-491`) |
 
 A reference is drawn as its resolved value and behaves as one character to the caret. It is
 selected whole and deleted whole, and no caret position falls inside it (`PROSE-UI-084`).

@@ -5709,3 +5709,11 @@ mod format_copy;
 /// The caret as the view tells it to the Logic thread and to the peers.
 #[path = "caret_told_tests.rs"]
 mod caret_told;
+
+/// The keys a user presses while a peer edits the same text.
+#[path = "race_tests.rs"]
+mod race;
+
+// Its own file, beside the race it shares its rig with.
+#[path = "entries_tests.rs"]
+mod entries;
