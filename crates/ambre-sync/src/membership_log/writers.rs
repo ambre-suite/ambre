@@ -34,8 +34,8 @@ pub(crate) enum Writers {
         readmitted: Readmitted,
         /// The member each key was bound to by a valid entry, a past member
         /// included (`AUTHOR-048`). It names who signed a delta the caps
-        /// admit, and grants nothing. Boxed, for the size of the variant.
-        members: Box<HashMap<FixedBytes<PublicKey>, Id<User>>>,
+        /// admit, and grants nothing. Shared, so a clone copies none of it.
+        members: std::sync::Arc<HashMap<FixedBytes<PublicKey>, Id<User>>>,
     },
 }
 
@@ -161,7 +161,7 @@ impl Writers {
                     },
                     by_key,
                 },
-                members: Box::new(log.bound.clone()),
+                members: std::sync::Arc::new(log.bound.clone()),
             }
         })
     }
@@ -211,7 +211,7 @@ impl Writers {
             keys,
             caps,
             readmitted: Readmitted::default(),
-            members: Box::default(),
+            members: std::sync::Arc::default(),
         }
     }
 
