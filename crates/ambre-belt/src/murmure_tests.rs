@@ -5,6 +5,10 @@ use serde_json::{Value, json};
 use crate::page::{BOOT, Page, STEP, drag};
 use crate::relay::Relay;
 
+/// A cold open after the relay dropped the deltas a snapshot covers.
+#[path = "murmure_cold_open_tests.rs"]
+mod cold_open;
+
 /// The audio-only switch of a call, in the browser.
 #[path = "murmure_audio_only_tests.rs"]
 mod audio_only;

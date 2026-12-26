@@ -11,7 +11,7 @@ use crate::logic::reaction;
 use crate::{Refusal, Signer};
 use ambre_core::crdt::CrdtName;
 use ambre_core::id::{Document, Id};
-use ambre_core::{DeltaBytes, LoroPayload, Payload};
+use ambre_core::{DeltaBytes, LoroPayload, Payload, Relay, Seq};
 use loro::json::JsonSchema;
 use loro::{LoroDoc, LoroValue, ValueOrContainer};
 
@@ -21,8 +21,13 @@ pub(crate) enum Arrival {
     /// A snapshot, or a delta read back from the local store: Loro bytes,
     /// checked where they came from.
     Bytes(LoroPayload),
-    /// A delta a member signed, read and not checked yet.
-    Signed { update: JsonSchema, signer: Signer },
+    /// A delta a member signed, read and not checked yet, with the number the
+    /// relay gave it.
+    Signed {
+        seq: Seq<Relay>,
+        update: JsonSchema,
+        signer: Signer,
+    },
 }
 
 /// One payload of a binary document, a channel `meta` or a space, kept until
@@ -33,14 +38,26 @@ pub(crate) enum Kept {
     /// A snapshot, or a delta read back from the local store: Loro bytes,
     /// checked where they came from.
     Bytes(LoroPayload),
-    /// A delta a member signed, whose PeerID is not checked yet.
+    /// A delta a member signed, whose PeerID is not checked yet, with the
+    /// number the relay gave it.
     Signed {
+        seq: Seq<Relay>,
         payload: Payload<DeltaBytes>,
         signer: Signer,
     },
 }
 
-/// Import `kept` into `doc`, in order. A signed delta passes the check of a
+/// The arrivals of a document with its snapshots first, each side in the order
+/// it came. The snapshot an open held back arrives after the deltas, and
+/// brings what some of them wait on. The relay dropped the deltas of its
+/// author (`SRV-130`). A delta checked before it would be refused for good
+/// (`MURMURE-950`).
+fn snapshots_first<T>(arrivals: Vec<T>, snapshot: impl Fn(&T) -> bool) -> impl Iterator<Item = T> {
+    let (snapshots, deltas): (Vec<T>, Vec<T>) = arrivals.into_iter().partition(snapshot);
+    snapshots.into_iter().chain(deltas)
+}
+
+/// Import `kept` into `doc`, its snapshots first, then in order. A signed delta passes the check of a
 /// binary delta of `kind` first, against what `doc` holds so far
 /// (`MURMURE-876`, `MURMURE-877`). A refused one is left out and changes
 /// nothing (`AUTHOR-037`). So the first session that registers a PeerID
@@ -54,12 +71,15 @@ pub(crate) fn import_kept(
     document_id: Id<Document>,
     kind: super::Binary,
 ) -> Result<(), MurmureError> {
-    for payload in kept {
+    let snapshot = |k: &&Kept| matches!(k, Kept::Bytes(LoroPayload::Snapshot(_)));
+    for payload in snapshots_first(kept.iter().collect(), snapshot) {
         match payload {
             Kept::Bytes(bytes) => {
                 crate::logic::document::schema::import_bytes(doc, bytes.borrowed(), document_id)?;
             }
-            Kept::Signed { payload, signer } => {
+            Kept::Signed {
+                payload, signer, ..
+            } => {
                 if let Err(refusal) = super::check_binary(doc, kind, payload, *signer) {
                     tracing::warn!("[Murmure] a delta for {document_id} refused: {refusal}");
                     continue;
@@ -188,7 +208,7 @@ pub(crate) fn verdict(
     }
 }
 
-/// Import `arrivals` into `doc`, in order. A signed delta passes the check
+/// Import `arrivals` into `doc`, its snapshots first, then in order. A signed delta passes the check
 /// first, against the registry `doc` holds so far. A refused one is left out,
 /// and changes nothing (`MURMURE-030`). So is a checked one Loro refuses: one
 /// member's delta never makes the document unopenable (`MURMURE-680`).
@@ -201,12 +221,13 @@ pub(crate) fn import_arrivals(
     document_id: Id<Document>,
     rules: Rules<'_>,
 ) -> Result<(), MurmureError> {
-    for arrival in arrivals {
+    let snapshot = |a: &Arrival| matches!(a, Arrival::Bytes(LoroPayload::Snapshot(_)));
+    for arrival in snapshots_first(arrivals, snapshot) {
         match arrival {
             Arrival::Bytes(bytes) => {
                 crate::logic::document::schema::import_bytes(doc, bytes.borrowed(), document_id)?
             }
-            Arrival::Signed { update, signer } => {
+            Arrival::Signed { update, signer, .. } => {
                 let verdict = verdict(doc, document_id, rules, &update, signer);
                 if let Err(refusal) = verdict {
                     tracing::warn!("[Murmure] a delta for {document_id} refused: {refusal}");

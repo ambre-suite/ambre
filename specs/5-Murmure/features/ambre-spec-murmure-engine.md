@@ -33,6 +33,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-027` | `FAIL` | Given a document whose header names another channel, the engine MUST refuse it and warn. | this spec section 3; `MURMURE-001` | `ambre_murmure::logic::channel_tests::a_document_naming_another_channel_is_refused`; `ambre_murmure::logic::channel_tests::a_meta_document_of_another_channel_is_refused`; `ambre_murmure::logic::channel_tests::a_segment_in_the_place_of_meta_is_refused`; structural -- the one branch of `schema::admit` that returns `ForeignChannel` emits the `tracing::warn!` first | none | verified |
 | `MURMURE-028` | `FRAME` | Opening a channel MUST NOT load a final segment. | this spec section 3 | `ambre_murmure::logic::channel_tests::opening_a_channel_never_loads_a_final_segment` -- the final segment's bytes are handed to the open, and it still holds none of it | none | verified |
 | `MURMURE-502` | `FAIL` | Given a closing segment whose key this client lacks, or whose bytes fail the check, the channel MUST open without it and show it as one band. | this spec section 3; `MURMURE-218` | `ambre_murmure::logic::channel_tests::a_closing_segment_with_no_key_opens_the_channel_without_it` -- the band is handed once; `::a_damaged_closing_segment_opens_the_channel_without_it`; `::a_damaged_active_segment_still_ends_the_opening`; `ambre_logic::channels::tests::a_closing_segment_with_no_key_still_opens_the_channel` -- its session ends; `ambre_logic::channels::tests::a_transient_failure_of_the_closing_segment_ends_the_opening`; `ambre_murmure::logic::channel_tests::a_held_closing_segment_is_no_band` -- a closing segment the channel holds is no band | none | verified |
+| `MURMURE-950` | `FAIL` | Given a snapshot only its author confirmed, the open MUST check each operation no kept delta carries as a delta its session could have signed. It MUST name those sessions, and refuse the snapshot on any other operation. | this spec section 3; `ambre-spec-op-authorship.md`, `AUTHOR-022`; `MURMURE-029` | `ambre_murmure::logic::delta::vouching::tests::a_snapshot_whose_author_lost_every_delta_names_that_author_alone`; `::an_opening_channel_reads_the_snapshot_and_the_deltas_past_it`; `::an_edit_of_another_author_hidden_in_a_snapshot_is_a_mismatch`; `::a_message_in_the_name_of_another_member_is_a_mismatch`; `::words_added_under_the_session_of_another_member_name_that_session`; `::words_changed_under_a_kept_delta_are_a_mismatch`; `::a_kept_delta_left_out_is_a_mismatch_under_its_number_alone`; `::a_snapshot_with_no_history_stays_unchecked`; `::a_meta_that_closed_and_finalized_a_segment_names_its_author_alone`; `::a_space_whose_creation_was_dropped_names_its_author_alone`; `ambre_belt::murmure::tests::cold_open::a_newcomer_reads_a_space_and_a_channel_the_relay_trimmed`; `::a_space_opens_after_the_trim_its_rotation_brings` | none | verified |
 | `MURMURE-503` | `FRAME` | A closing segment the channel opened without MUST NOT let the active segment ask to close. | this spec section 3; `SRV-196` | `ambre_murmure::logic::channel_tests::a_closing_segment_not_held_blocks_the_next_close` -- past the segment size, nothing is asked; `ambre_murmure::logic::channel_tests::a_channel_with_no_closing_segment_asks_to_close_at_the_size` -- the same size asks when `meta` lists no closing segment | none | verified |
 | `MURMURE-514` | `POST` | A band asked for again MUST fetch its key chain and its bytes anew: a final segment loads in place, and a closing segment the channel opened without reopens the channel. | this spec section 3; `MURMURE-502`; `MURMURE-513`; `SYNC-173` | `ambre_murmure::logic::channel_tests::a_final_band_asked_again_loads_in_place` -- asked once, its messages replace the band; `ambre_murmure::logic::channel_tests::only_a_listed_final_segment_is_asked_again`; `ambre_murmure::logic::channel_tests::a_closing_segment_opened_without_is_lacking`; `ambre_logic::channels::tests::a_final_band_asked_again_opens_its_segment` -- one open while it is on its way, none for a live segment; `ambre_logic::channels::tests::a_closing_band_asked_again_opens_the_channel_anew` | none | verified |
 
@@ -59,7 +60,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
   JSON check row of `ambre-spec-budgets.md section 1`.
 * **Boundary.** every document here travels sealed through the document pipeline (`ZK-001`). What
   the relay learns of the grouping is `ZK-015`.
-* **Verification.** 21 `verified`. The open is held on both sides of the Logic thread: the engine's
+* **Verification.** 22 `verified`. The open is held on both sides of the Logic thread: the engine's
   staged open, and the dispatcher that drives it over the relay. A close hands each document's copy
   to the local store and releases it to a light subscription. A reopen starts each document from its
   copy.
@@ -142,6 +143,10 @@ pub enum MurmureCommand {
 
 The view stamps `now`, because the Logic thread reads no clock. A send hands the Sync worker the
 delta and its activity summary, and the view a `MurmureEvent::Messages`.
+
+**A snapshot only its author confirmed.** No signature covers the deltas its author signed
+(`SRV-130`). The open writes the history again on a copy, in causal order. It checks each change
+with no kept delta as a delta of its session (`MURMURE-950`).
 
 **A remote delta, in steps.**
 

@@ -65,6 +65,8 @@ Another member checks it against the signed deltas before anyone opens from it.
 | `AUTHOR-017` | `FAIL` | Given a pending snapshot that differs from the deltas it covers, the client MUST withhold its confirmation and report the mismatch. | this spec section 3 | `ambre_logic::authorship_tests::a_pending_snapshot_is_answered_and_never_imported` -- a forged operation is a mismatch; `ambre_logic::snapshot_check::tests::a_snapshot_omitting_a_covered_delta_is_a_mismatch` -- so is a covered delta left out; `ambre_sync::updates::tests::a_checked_snapshot_is_confirmed_or_reported_to_the_relay` -- a mismatch posts a signed report and no confirmation | none | verified |
 | `AUTHOR-021` | `POST` | A client MUST confirm its own snapshot only when every operation of another user past the reference snapshot comes from a delta that user signed. | this spec section 3; `SRV-126`, `SRV-130` | `ambre_logic::authorship_tests::a_delta_carrying_an_operation_not_its_signers_is_refused_whole` -- no unsigned operation reaches the document a snapshot is built from; `ambre_sync::updates::tests::a_held_snapshot_is_adopted_only_when_its_extras_resolve_to_its_author` -- nor through a snapshot it adopted; `ambre_sync::updates::tests::an_uploaded_snapshot_is_confirmed_by_its_author_once_stored` -- the author confirms under the relay's id, and nothing once a step fails | none | verified |
 | `AUTHOR-022` | `FAIL` | Given a snapshot its author confirmed, whose operations of another user past the reference snapshot differ from the deltas that user signed, the client MUST refuse it and open from the reference snapshot. | this spec section 3; `SRV-131` | `ambre_sync::updates::tests::a_held_snapshot_is_adopted_only_when_its_extras_resolve_to_its_author` -- a mismatch, or an extra signed by another key, leaves the document on its reference; `ambre_logic::snapshot_check::tests::operations_only_the_snapshot_holds_are_named_with_their_entry` -- each extra reaches Sync with its registry entry; `ambre_sync::updates::tests::a_held_snapshot_is_checked_once_the_replay_is_done` -- the held snapshot is checked only once the replay is done | none | verified |
+| `AUTHOR-049` | `FAIL` | Given a held delta that waits on operations the relay dropped, the check of the snapshot MUST count what that delta carries as signed. It MUST name the operations the delta waits on, and compare the rest. | this spec section 3; `AUTHOR-022`; `SRV-130` | `ambre_logic::snapshot_check::tests::a_kept_delta_that_waits_on_a_trimmed_one_is_no_extra` -- the author of the snapshot alone is named; `::a_waiting_delta_of_two_changes_is_no_extra`; `::words_put_in_the_mouth_of_a_waiting_author_are_a_mismatch` -- changed words are a forgery; `::words_added_after_a_waiting_delta_name_its_author` -- so the author of the snapshot answers for none of them | none | verified |
+| `AUTHOR-050` | `POST` | The client MUST answer each check a held snapshot asks for, once, whatever holds the document. It answers `unchecked` where nothing holds it. | this spec section 3; `AUTHOR-022` | `ambre_logic::spaces::tests::a_held_snapshot_of_an_opening_space_is_answered`; `ambre_logic::channels::tests::a_held_snapshot_of_an_opening_channel_is_answered`; `ambre_belt::murmure::tests::cold_open::a_newcomer_reads_a_space_and_a_channel_the_relay_trimmed` -- on a relay, in the browser; `::a_space_opens_after_the_trim_its_rotation_brings` | none | verified |
 | `AUTHOR-023` | `POST` | A mismatch report MUST be signed by its reporter, and name the snapshot and its author. | this spec section 3; `SRV-133` | `ambre_server::routes::tests::a_signed_report_drops_a_pending_snapshot_alone` -- the relay refuses a report signed over another author, and acts on one signed over the right one; `ambre_protocol::snapshot_report::tests::the_transcript_names_the_document_the_snapshot_and_the_author` -- what is signed changes with each of the three | none | verified |
 | `AUTHOR-030` | `FAIL` | A client MUST adopt a snapshot whole only when it built it, or when another member signed a confirmation of the very blob it downloaded. | this spec section 3; `SRV-284`; audit `N31` | `ambre_sync::snapshot_trust::tests::a_snapshot_the_relay_alone_calls_confirmed_is_held_back` -- a snapshot the relay calls confirmed is held back under no signature, its author's, one over another horizon or one of a key the log never bound; `ambre_sync::snapshot_trust::tests::a_confirmation_holds_for_the_blob_it_names_alone` -- a genuine confirmation served beside another blob under the same identifier and horizon trusts nothing, and the blob it names is adopted; `ambre_sync::snapshot_trust::tests::the_reference_is_the_start_only_under_its_signed_confirmation` -- the reference is the start only under its signed confirmation, and the first delta otherwise; `ambre_sync::updates::tests::a_start_blob_signed_by_another_author_is_refused` -- the blob adopted must verify under the author the confirmation names; `ambre_sync::membership_log::tests::an_anchored_log_grants_confirmation_to_its_members_alone` -- the keys an anchored log grants | none | verified |
 | `AUTHOR-031` | `POST` | A confirmation MUST be signed by its confirmer over the document, the snapshot, the horizon, the author and the digest of the sealed blob it checked. | this spec section 3; `SRV-284` | `ambre_protocol::snapshot_confirm::tests::the_transcript_names_the_document_the_snapshot_the_horizon_the_author_and_the_blob` -- each of the five changes the bytes signed; `ambre_sync::updates::tests::a_checked_snapshot_is_confirmed_or_reported_to_the_relay` -- the confirmation posted verifies under the checker's key, over the horizon, the key the blob verified under and the digest of the blob checked, and the request carries that digest; `ambre_sync::snapshot_trust::tests::a_confirmation_holds_for_the_blob_it_names_alone` -- a genuine confirmation served with another blob under the same identifier and horizon is not adopted | none | verified |
@@ -119,7 +121,7 @@ writer fills. The delta check above holds the PeerID of each operation, and neve
   comparison.
 * **Boundary.** the session nonce rides inside the sealed payload (`AUTHOR-010`), so the relay
   learns nothing beyond the `ZK-007` set. The registry is document content, sealed like the rest.
-* **Verification.** 48 `verified`. Every delta is checked, and every row on it holds by a test.
+* **Verification.** 50 `verified`. Every delta is checked, and every row on it holds by a test.
 
 ---
 
@@ -313,6 +315,27 @@ A reader checks it on open. It reads the operations of each other user past the 
 compares them with the deltas that user signed. A difference is a forgery: the reader refuses the
 snapshot and opens from the reference (`AUTHOR-022`). The deltas kept are only what others wrote,
 so they stop growing while one author writes alone (`SRV-132`).
+
+**A kept delta may wait on a dropped one.** The relay drops the deltas of the author, and keeps
+those of the others. A kept delta written on top of a dropped one then waits, and the document
+shows none of it. The check reads it on a copy, over the operations the snapshot lends
+(`AUTHOR-049`). A lent operation counts as signed by no one, so the snapshot gains nothing by
+moving one there.
+
+**What an author gains by a false snapshot.** They change their own dropped history, and nothing
+else. Each other operation is compared with a signed delta, or names a session that is not the
+author's. Murmure also puts each unsigned operation through the rules of a delta
+(`ambre-spec-murmure-engine.md`, `MURMURE-950`). Trame, Toile and Prose have no such rule: there,
+any writer may write anything in the document.
+
+**Every check has an answer** (`AUTHOR-050`). An open that waits on a held snapshot is ready only
+once the check answers. The answer needs no network, so no timer bounds it. A mismatch or an
+`unchecked` answer makes the document ready without the snapshot. It then holds the reference and
+the deltas kept.
+
+**What the user reads without the snapshot.** Where a kept delta waits on a dropped one, the user
+reads a notice that some changes cannot be shown. A Murmure space or channel whose creation was
+dropped fails to open.
 
 **Why the check is deterministic.** It reads the delta, its signer and its nonce, and the
 registry as the deltas before it left the document. It reads no arrival order of its own: the relay

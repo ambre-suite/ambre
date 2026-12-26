@@ -355,7 +355,11 @@ impl ChannelState {
         let (_, end) = delta::range(&update);
         if let Some(pending) = self.amendments_pending.get_mut(&document_id) {
             sequence.note_bare_range(seq, &end);
-            pending.arrivals.push(Arrival::Signed { update, signer });
+            pending.arrivals.push(Arrival::Signed {
+                seq,
+                update,
+                signer,
+            });
             return Ok(Vec::new());
         }
         let segment = self
