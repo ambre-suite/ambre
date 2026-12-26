@@ -10,8 +10,6 @@ use members_answer::{Absence, RelayOpen, absence, roots_vouched};
 pub(crate) use members_answer::{
     KeyCheck, MembersAnswer, log_members_failure, members_failure_cause, members_key_via,
 };
-#[cfg(test)]
-pub(crate) use snapshot::OwnWord;
 use snapshot::start_past_cap;
 pub(crate) use snapshot::{SnapshotUpload, upload_snapshot};
 #[cfg(test)]

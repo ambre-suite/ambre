@@ -18,7 +18,7 @@
 | `murmure-composer` | The field where a member writes. | implemented | 64 |  |
 | `murmure-engine` | A channel opens, shows its latest messages, and carries what the user writes to every member. | implemented | 23 |  |
 | `murmure-keyboard` | No frequent action in Murmure needs the mouse. | implemented | 21 |  |
-| `murmure-messages` | A member writes a message, edits it, or deletes it. | implemented | 37 |  |
+| `murmure-messages` | A member writes a message, edits it, or deletes it. | implemented | 38 |  |
 | `murmure-notifications` | A member learns that someone mentioned them or wrote to them directly. | implemented | 10 |  |
 | `murmure-phone-measures` | The pages that time the Murmure budgets in the browser of a phone, where no CI job runs. | implemented | 9 |  |
 | `murmure-reactions` | A member answers a message with an emoji. | implemented | 8 |  |
@@ -45,4 +45,4 @@
 | `murmure-link-previews` | A link in a message shows a preview: the title and image of a web page, or the name of an Ambre document. | design-only | 8 |  |
 | `murmure-moderation` | A moderator removes the message of another member. | design-only | 10 |  |
 
-**29 features: 9 implemented, 15 partial, 5 design-only. 921 contract rows, 0 loose.**
+**29 features: 9 implemented, 15 partial, 5 design-only. 922 contract rows, 0 loose.**

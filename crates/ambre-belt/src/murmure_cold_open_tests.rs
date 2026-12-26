@@ -24,26 +24,32 @@ async fn wait_trim(relay: &Relay, before: usize) {
 /// Reads the list of `page` upward from its latest message, and checks that it
 /// holds `texts`, the latest first.
 async fn read_upward(page: &Page, texts: &[String]) {
-    let mut texts = texts.iter();
-    let latest = texts.next().expect("a message");
-    read_latest(page, CHANNEL, latest).await;
-    for text in texts {
+    let mut before = texts.first().expect("a message");
+    read_latest(page, CHANNEL, before).await;
+    for text in &texts[1..] {
         press(page, &[UP]).await;
         let deadline = std::time::Instant::now() + STEP;
         let mut polls = 0_u32;
-        while !page.announced().await.contains(text.as_str()) {
+        loop {
+            let heard = page.announced().await;
+            if heard.contains(text.as_str()) {
+                break;
+            }
             assert!(
                 std::time::Instant::now() < deadline,
-                "no message {text:?} in the list"
+                "the list read {heard:?} above {before:?}, not {text:?}"
             );
             tokio::time::sleep(std::time::Duration::from_millis(100)).await;
             polls += 1;
-            // The notice of newer messages shares the live region, and may
-            // cover the message at once. The list then says it again.
+            // A key can be lost, and the list then still reads the message
+            // below. The notice of newer messages shares the live region too,
+            // and may cover the message at once: the list then says it again.
             if polls.is_multiple_of(20) {
-                press(page, &[DOWN, UP]).await;
+                let lost = heard.contains(before.as_str());
+                press(page, if lost { &[UP] } else { &[DOWN, UP] }).await;
             }
         }
+        before = text;
     }
 }
 
@@ -292,6 +298,8 @@ async fn a_newcomer_reads_all_that_a_returned_member_wrote_alone() {
         assert!(std::time::Instant::now() < deadline, "no trim");
         tokio::time::sleep(std::time::Duration::from_millis(200)).await;
     }
+    // The trim can come before the last words left, and no page says so.
+    tokio::time::sleep(std::time::Duration::from_secs(3)).await;
     bob_page.browser.goto("about:blank").await;
 
     follow(&carol_page, &link).await;
