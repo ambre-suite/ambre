@@ -6819,3 +6819,106 @@ fn a_root_shows_its_thread_only_once_a_receipt_vouched_for_it() {
     });
     assert_eq!(heads(&channel_events(&ui)), [true]);
 }
+
+/// `AUTHOR-047`, end to end over the trim of the relay. Bob wrote, then left.
+/// Alice and Carol reloaded under a directory that no longer names him, so
+/// each lacks his words, and Dora's message that builds on them. Alice's
+/// snapshot, confirmed by Carol, must trim nothing they lack: a member whose
+/// directory names Bob still reads both messages.
+#[test]
+fn the_words_two_members_lack_outlive_the_trim_of_the_relay() {
+    let channel_id = Id::<Channel>::mint();
+    let created = ChannelState::create(channel_id, ChannelType::Public, None, NOW).expect("create");
+    let (meta_id, active) = (created.meta_id(), created.active_id());
+    let document_id = active.document_id();
+    let meta = created.snapshot(meta_id.document_id()).expect("meta");
+    let base = created.snapshot(document_id).expect("active");
+    let copy = |segment: &ambre_core::Payload<ambre_core::SnapshotBytes>| {
+        let segments = std::collections::HashMap::from([(active, segment.clone())]);
+        ChannelState::open(channel_id, meta_id, &meta, &segments).expect("open")
+    };
+    let write = |channel: &mut ChannelState, text: &str| {
+        let draft = MessageDraft {
+            text: text.to_owned(),
+            mentions: Vec::new(),
+            styles: Vec::new(),
+        };
+        let peer = channel.peer(document_id).expect("a session");
+        let author = crate::test_entry(peer).user;
+        channel.send(&draft, author, NOW).expect("send").delta
+    };
+    let mut relay = crate::KeptDeltas::default();
+    let mut bob = crate::identified(copy(&base));
+    let gone = bob.peer(document_id).expect("a session");
+    let words = write(&mut bob, "Words of Bob");
+    relay.push(gone, words);
+    let mut dora = crate::identified(copy(&base));
+    for delta in relay.past(Seq::<Relay>::ZERO, None) {
+        let signer = ambre_murmure::Signer {
+            nonce: delta.nonce,
+            peer: delta.peer,
+            user: delta.user,
+        };
+        dora.apply_signed(document_id, delta.seq, &delta.payload, signer)
+            .expect("import");
+    }
+    let answer = write(&mut dora, "Answer of Dora");
+    relay.push(dora.peer(document_id).expect("a session"), answer);
+
+    let reader = |start: &ambre_core::Payload<ambre_core::SnapshotBytes>, deltas| {
+        let (mut state, _ui, sync) = harness();
+        state.hold_channel(copy(start));
+        state.handle_logic_event(LogicEvent::RemoteUpdateBatch {
+            document_id,
+            deltas,
+        });
+        (state, sync)
+    };
+    let from_start = Seq::<Relay>::ZERO;
+    let (mut alice, alice_sync) = reader(&base, relay.past(from_start, Some(gone)));
+    let (mut carol, carol_sync) = reader(&base, relay.past(from_start, Some(gone)));
+    // The relay asks the member who wrote last for the snapshot.
+    let peer = alice.rt().channels()[&channel_id]
+        .peer(document_id)
+        .expect("a session");
+    signed_in(&mut alice, crate::test_entry(peer).user);
+    drain(&alice_sync);
+    command(&mut alice, channel_id, send("Words of Alice", Vec::new()));
+    let written = drain(&alice_sync).into_iter().find_map(|sent| match sent {
+        SyncCommand::SendUpdate { payload, .. } => Some(payload),
+        _ => None,
+    });
+    relay.push(peer, written.expect("a message leaves"));
+    let last = relay.past(Seq::<Relay>::new(2), None);
+    for state in [&mut alice, &mut carol] {
+        state.handle_logic_event(LogicEvent::RemoteUpdateBatch {
+            document_id,
+            deltas: last.clone(),
+        });
+    }
+    let (snapshot, covered) = alice
+        .route(|r| r.channel_snapshot(document_id))
+        .expect("held");
+    let verdict = channel_verdict(
+        &mut carol,
+        &carol_sync,
+        document_id,
+        covered,
+        snapshot.clone().into_bytes(),
+    );
+    let mut start = (base, from_start);
+    if matches!(verdict, SnapshotVerdict::Match { .. }) {
+        relay.trim_confirmed(covered);
+        start = (snapshot, covered);
+    }
+
+    let (state, _) = reader(&start.0, relay.past(start.1, None));
+    let mut read: Vec<String> = state.rt().channels()[&channel_id]
+        .messages(active)
+        .expect("messages")
+        .iter()
+        .map(|message| message.text.clone())
+        .collect();
+    read.sort_unstable();
+    assert_eq!(read, ["Answer of Dora", "Words of Alice", "Words of Bob"]);
+}

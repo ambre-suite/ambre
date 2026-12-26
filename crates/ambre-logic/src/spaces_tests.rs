@@ -2284,3 +2284,90 @@ fn an_entry_the_relay_leaves_out_with_no_signed_removal_stays() {
     expected.sort_by_key(|id| *id.as_bytes());
     assert_eq!(listed, expected);
 }
+
+/// `AUTHOR-047`, end to end over the trim of the relay. Bob, an admin, added
+/// a category, then left. Alice had added one after his. She reloaded under a
+/// directory that no longer names him, so she lacks both. Her snapshot,
+/// which she confirms alone, must cover neither: she reads both again once
+/// her directory names Bob, and so does another member.
+#[test]
+fn the_catalogue_entries_an_admin_lacks_outlive_the_trim_of_the_relay() {
+    let space_id = Id::<Space>::mint();
+    let document_id = space_id.document_id();
+    let owner =
+        identified_space(SpaceState::create(space_id, &fit_name("Acme"), NOW).expect("create"));
+    let created = owner.export_all().expect("export");
+    let mut relay = crate::KeptDeltas::default();
+    relay.push(crate::remote_delta(1, created.clone()).peer, created);
+    let mut writers = Vec::new();
+    for name in ["Of Bob", "Of Alice"] {
+        let held: Vec<_> = relay.past(ambre_core::Seq::<ambre_core::Relay>::ZERO, None);
+        let payloads: Vec<_> = held
+            .iter()
+            .map(|delta| ambre_core::LoroPayloadRef::Delta(&delta.payload))
+            .collect();
+        let mut writer = identified_space(SpaceState::open(space_id, &payloads).expect("open"));
+        let entry = writer
+            .put_category(
+                Id::<Category>::mint(),
+                &fit_name(name),
+                ambre_bus::Rank::FIRST,
+            )
+            .expect("category");
+        let peer = crate::remote_delta(1, entry.clone()).peer;
+        relay.push(peer, entry);
+        writers.push(peer);
+    }
+    let [bob, alice] = writers[..] else {
+        panic!("two writers");
+    };
+    let names =
+        |start: Option<&ambre_core::Payload<ambre_core::SnapshotBytes>>, covered, deltas| {
+            let (mut state, ui, _sync) = harness();
+            state.handle_logic_command(LogicCommand::OpenSpace { space_id });
+            if let Some(payload) = start {
+                state.handle_logic_event(LogicEvent::RemoteSnapshot {
+                    document_id,
+                    covered_seq: covered,
+                    payload: payload.clone(),
+                });
+            }
+            state.handle_logic_event(LogicEvent::RemoteUpdateBatch {
+                document_id,
+                deltas,
+            });
+            ready(&mut state, document_id, Role::Editor);
+            let shown = drain(&ui).into_iter().rev().find_map(|event| match event {
+                UiEvent::Space {
+                    event: SpaceEvent::Catalogue { categories, .. },
+                    ..
+                } => Some(categories),
+                _ => None,
+            });
+            let mut names: Vec<String> = shown
+                .unwrap_or_default()
+                .iter()
+                .map(|category| category.name.as_str().to_owned())
+                .collect();
+            names.sort_unstable();
+            (state, names)
+        };
+    let zero = ambre_core::Seq::<ambre_core::Relay>::ZERO;
+    let (mut reloaded, lacking) = names(None, zero, relay.past(zero, Some(bob)));
+    assert!(lacking.is_empty(), "both entries are lacking: {lacking:?}");
+    let (snapshot, covered) = reloaded
+        .route(|m| m.space_snapshot(document_id))
+        .expect("an open space");
+    relay.trim_self(covered, alice);
+
+    let (_, own) = names(Some(&snapshot), covered, relay.past(covered, None));
+    let (_, other) = names(None, zero, relay.past(zero, None));
+    assert_eq!(
+        (own, other),
+        (
+            vec!["Of Alice".to_owned(), "Of Bob".to_owned()],
+            vec!["Of Alice".to_owned(), "Of Bob".to_owned()]
+        ),
+        "Alice's next open, then another member's"
+    );
+}
