@@ -469,7 +469,7 @@ pub(in crate::logic::document) fn workbook_of_every_key() -> TrameState {
             },
         },
     ));
-    // A chart that sets every key of an object (`TRAME-413`).
+    // A chart that sets every key of an object (`TRAME-419`).
     crate::logic::floating::tests::chart_of_every_key(&mut state);
     state
 }

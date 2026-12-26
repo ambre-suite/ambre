@@ -823,9 +823,9 @@ fn a_closed_step_forgets_what_it_touched() {
     assert_eq!(touched(&history), 0);
 }
 
-/// A history of the roots alone ends at a write into a nested container.
+/// A map made in a root map keeps the history: an undo takes the map back.
 #[test]
-fn a_write_into_a_nested_container_ends_a_history_of_the_roots() {
+fn a_new_nested_map_keeps_the_history() {
     let doc = LoroDoc::new();
     let history = UndoHistory::watch(&doc, &[], None);
     write(&doc, &history, "a", 1);
@@ -835,7 +835,7 @@ fn a_write_into_a_nested_container_ends_a_history_of_the_roots() {
         .insert_container("n", loro::LoroMap::new())
         .expect("a nested map");
     doc.commit();
-    assert_eq!(history.can_undo(), Availability::Disabled);
+    assert_eq!(history.can_undo(), Availability::Enabled);
 }
 
 /// With no marker named, a node's creation ends the history.
