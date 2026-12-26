@@ -6,8 +6,10 @@
 //! cursor rides the characters around it. So the view sends a sample only for
 //! a move its text does not tell (`PROSE-174`).
 
+use ambre_core::index::Pos;
+
 use crate::logic::document::rebase;
-use crate::message::{CaretAudience, CursorPosition, ProseCommand, TextStep};
+use crate::message::{CaretAudience, CursorPosition, DocChar, ProseCommand, TextStep};
 use crate::ui::state::{ProseUiState, SendResult};
 
 /// What the Logic thread and the peers know of the caret.
@@ -98,10 +100,16 @@ impl ProseUiState {
         }
     }
 
-    /// A peer's change took the caret of the opening along. No peer holds it,
-    /// so none is told.
+    /// A change of another session landed under the caret of the opening. The
+    /// caret stays at the start of its block (`PROSE-UI-566`). The last text
+    /// of a document may arrive after the page shows, and the first letters go
+    /// before it. The Logic thread hears of the caret again, since its
+    /// own moved with the text. No peer holds it, so none is told.
     pub(super) fn follow_start(&mut self, start: Start) {
         if start == Start::Stands && self.at_start() == Start::Left {
+            if let Some(cursor) = &mut self.cursor {
+                cursor.offset = Pos::<DocChar>::ZERO;
+            }
             self.caret_told = self.cursor.map_or(Told::Nothing, Told::Opening);
         }
     }

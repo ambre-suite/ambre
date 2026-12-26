@@ -36,18 +36,19 @@ impl ProseState {
             Ok(id) => id,
             Err(refused) => return refused,
         };
-        self.write_toc_settings(&id, max_level, numbered)
+        self.write_toc_settings(&id, Some(max_level), Some(numbered))
     }
 
-    /// Rewrite the two settings of one table of contents (`PROSE-FEAT-117`).
+    /// Write the settings named of one table of contents (`PROSE-FEAT-117`),
+    /// and leave the other alone (`PROSE-FEAT-501`).
     ///
     /// Another table of contents keeps its own, and no heading is touched
     /// (`PROSE-FEAT-118`).
     pub(super) fn update_toc_config(
         &mut self,
         id: &TreeID,
-        max_level: HeadingLevel,
-        numbered: TocNumbering,
+        max_level: Option<HeadingLevel>,
+        numbered: Option<TocNumbering>,
     ) -> ProseOutcome {
         let tree = document::blocks_read(&self.doc, &self.roots);
         if tree.and_then(|tree| document::block_type_of(&tree, id)) != Some(BlockType::Toc) {
@@ -61,8 +62,8 @@ impl ProseState {
     fn write_toc_settings(
         &mut self,
         id: &TreeID,
-        max_level: HeadingLevel,
-        numbered: TocNumbering,
+        max_level: Option<HeadingLevel>,
+        numbered: Option<TocNumbering>,
     ) -> ProseOutcome {
         let tree = document::blocks(&self.doc);
         let attrs = document::node_of(&tree, id).and_then(|node| document::attrs_at(&node));
@@ -71,15 +72,15 @@ impl ProseState {
                 document::RefusalCause::BlockAttrsRefused,
             ));
         };
-        let level = i64::from(max_level.get());
-        let written = attrs
-            .insert(document::AttrKey::MaxLevel, LoroValue::I64(level))
-            .and_then(|()| {
-                attrs.insert(
-                    document::AttrKey::Numbered,
-                    LoroValue::Bool(numbered.is_numbered()),
-                )
-            });
+        let level = max_level.map(|level| LoroValue::I64(i64::from(level.get())));
+        let numbered = numbered.map(|numbered| LoroValue::Bool(numbered.is_numbered()));
+        let written = [
+            (document::AttrKey::MaxLevel, level),
+            (document::AttrKey::Numbered, numbered),
+        ]
+        .into_iter()
+        .filter_map(|(key, value)| value.map(|value| (key, value)))
+        .try_for_each(|(key, value)| attrs.insert(key, value));
         if let Err(e) = written {
             return Self::err_write(e);
         }

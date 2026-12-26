@@ -798,6 +798,14 @@ msgstr "Envoyer aussi dans #{}"
 msgid "Also send to the channel"
 msgstr "Envoyer aussi dans le canal"
 
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgid "Alternative text"
+msgstr "Texte alternatif"
+
+#: crates/ambre-prose/src/ui/commands/blocks.rs
+msgid "Alternative text..."
+msgstr "Texte alternatif..."
+
 #: crates/ambre-app/src/host/web_embed.rs
 msgid "Always for this site"
 msgstr "Toujours pour ce site"
@@ -1289,6 +1297,14 @@ msgstr "Impossible de joindre le serveur"
 #: crates/ambre-app/src/before_home.rs
 msgid "Caps Lock is on."
 msgstr "Le verrouillage des majuscules est activé."
+
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgid "Caption"
+msgstr "Légende"
+
+#: crates/ambre-prose/src/ui/commands/blocks.rs
+msgid "Caption..."
+msgstr "Légende..."
 
 #: crates/ambre-toile/src/message/interop.rs
 msgid "card"
@@ -2001,6 +2017,10 @@ msgstr "Supprimer définitivement..."
 msgid "Delete message"
 msgstr "Supprimer le message"
 
+#: crates/ambre-prose/src/ui/commands/blocks.rs
+msgid "Delete picture"
+msgstr "Supprimer l'image"
+
 #: crates/ambre-prose/src/ui/commands/cells.rs crates/ambre-trame/src/ui/commands.rs
 msgid "Delete row"
 msgstr "Supprimer la ligne"
@@ -2012,6 +2032,10 @@ msgstr "Supprimer le style"
 #: crates/ambre-prose/src/ui/commands/cells.rs
 msgid "Delete table"
 msgstr "Supprimer le tableau"
+
+#: crates/ambre-prose/src/ui/commands/blocks.rs
+msgid "Delete table of contents"
+msgstr "Supprimer la table des matières"
 
 #: crates/ambre-prose/src/chrome/review.rs
 msgid "Delete the thread"
@@ -3759,9 +3783,18 @@ msgstr "paysage"
 msgid "Language"
 msgstr "Langue"
 
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgctxt "code"
+msgid "Language"
+msgstr "Langage"
+
 #: crates/ambre-chrome/src/language.rs
 msgid "Language of the browser ({language})"
 msgstr "Langue du navigateur ({language})"
+
+#: crates/ambre-prose/src/chrome/code_names.rs
+msgid "Language of the code: {text}"
+msgstr "Langage du code : {text}"
 
 #: crates/ambre-prose/src/ui/commands/pdf.rs
 msgid "Language of the file"
@@ -3877,6 +3910,14 @@ msgstr "Lettre US"
 #: crates/ambre-prose/src/ui/panel.rs
 msgid "Letter · 21.59 × 27.94 cm"
 msgstr "Lettre US · 21,59 × 27,94 cm"
+
+#: crates/ambre-prose/src/chrome/panel_contents.rs crates/ambre-prose/src/ui/panel_properties.rs
+msgid "Levels"
+msgstr "Niveaux"
+
+#: crates/ambre-prose/src/ui/commands/blocks.rs
+msgid "Levels of the table of contents"
+msgstr "Niveaux de la table des matières"
 
 #: crates/ambre-prose/src/chrome/panel_markers.rs
 msgid "Library"
@@ -4514,6 +4555,10 @@ msgstr "Aucun cadre"
 msgid "No frames to show yet"
 msgstr "Aucun cadre à montrer"
 
+#: crates/ambre-prose/src/chrome/panel_contents.rs
+msgid "No heading yet. Give a title a heading style, and it shows here."
+msgstr "Aucun titre pour l'instant. Donnez un style de titre à un paragraphe, et il s'affiche ici."
+
 #: crates/ambre-prose/src/chrome/headings.rs
 msgid "No headings yet"
 msgstr "Aucun titre pour l'instant"
@@ -4525,6 +4570,10 @@ msgstr "Aucun surlignage"
 #: crates/ambre-trame/src/ui/locale.rs
 msgid "no language"
 msgstr "aucune langue"
+
+#: crates/ambre-prose/src/chrome/code_names.rs
+msgid "No language has this name."
+msgstr "Aucun langage ne porte ce nom."
 
 #: crates/ambre-chrome/src/find/state.rs
 msgid "No match"
@@ -5276,6 +5325,10 @@ msgstr "Placez le curseur dans le texte."
 msgid "Places"
 msgstr "Lieux"
 
+#: crates/ambre-prose/src/message/code.rs
+msgid "Plain text"
+msgstr "Texte brut"
+
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
 msgid "pleading face"
@@ -5919,6 +5972,10 @@ msgstr "Enregistrer dans un fichier chiffré"
 msgid "Save to an encrypted file (.ambre)..."
 msgstr "Enregistrer dans un fichier chiffré (.ambre)..."
 
+#: crates/ambre-prose/src/chrome/panel_picture.rs
+msgid "Say what the picture shows, for a person who cannot see it."
+msgstr "Dites ce que montre l'image, pour une personne qui ne peut pas la voir."
+
 #: crates/ambre-trame/src/ui/commands.rs
 msgid "Scale"
 msgstr "Échelle"
@@ -5954,6 +6011,10 @@ msgstr "Scellement de vos clés..."
 #: crates/ambre-murmure/src/ui/sidebar/entries.rs
 msgid "Search"
 msgstr "Rechercher"
+
+#: crates/ambre-prose/src/chrome/code_names.rs
+msgid "Search a language"
+msgstr "Chercher un langage"
 
 #: crates/ambre-chrome/src/palette.rs
 msgid "Search commands"
@@ -6196,6 +6257,14 @@ msgstr "Afficher les en-têtes"
 #: crates/ambre-murmure/src/chrome/quiet.rs
 msgid "Show in the sidebar"
 msgstr "Afficher dans la barre latérale"
+
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgid "Show numbers"
+msgstr "Afficher les numéros"
+
+#: crates/ambre-prose/src/ui/commands/blocks.rs
+msgid "Show or hide the numbers"
+msgstr "Afficher ou masquer les numéros"
 
 #: crates/ambre-trame/src/chrome/find_replace.rs
 msgid "Show replace"

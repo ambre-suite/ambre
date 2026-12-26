@@ -40,6 +40,8 @@ use crate::ui::toolbar::state_of;
 pub(super) enum Pick {
     Paper(Paper),
     Orientation(Orientation),
+    /// How many levels a table of contents lists.
+    Depth(crate::message::HeadingLevel),
     Align(Align),
     Spacing(Option<crate::message::LineHeight>),
     Lone(crate::message::LoneLines),
@@ -88,6 +90,17 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
         )
         .in_band(signals.page_setup.get(), band.get())
         .in_note(signals.page_setup.get(), note.get())
+        .in_contents(signals.toolbar.with(|bar| bar.contents))
+        .in_code(
+            signals
+                .code_names
+                .with(|names| names.focus.clone())
+                .as_ref(),
+        )
+        .on_picture(
+            signals.page_setup.get(),
+            signals.toolbar.with(|bar| bar.picture),
+        )
     });
     // Page setup... moves the keyboard focus to the first control of the
     // page section, once the panel draws it (`PROSE-UI-324`).
@@ -170,6 +183,12 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
         // A selection that names no font or size of its own reads the
         // document's, as the mockup names the face it sees (`PROSE-UI-300`).
         let defaults = move || signals.fonts.get().unwrap_or_default();
+        // The code names its own face, which is not the document's
+        // (`PROSE-UI-679`).
+        let face = move || match signals.code_names.with(|names| names.focus.is_some()) {
+            true => crate::logic::document::style::MONOSPACE,
+            false => defaults().body,
+        };
         let size = Signal::derive(move || {
             values
                 .with(|v| v.font_size.uniform())
@@ -181,7 +200,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                     property=prop(panel::FONT)
                     value=Signal::derive(move || {
                         match values.with(|v| v.font_family.clone()) {
-                            Reading::Uniform(None) => Reading::Uniform(Some(defaults().body)),
+                            Reading::Uniform(None) => Reading::Uniform(Some(face())),
                             reading => reading,
                         }
                     })
@@ -644,6 +663,27 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                             super::bands::band_section(signals)
                         })
                     }
+                    k if k == panel::CODE_BLOCK => PanelSection::new(
+                        k,
+                        ambre_commands::tr!("Code"),
+                        icondata::LuCode,
+                        move || super::code_names::code_section(signals),
+                    ),
+                    k if k == panel::PICTURE => PanelSection::new(
+                        k,
+                        ambre_commands::tr!("Picture"),
+                        icondata::LuImage,
+                        move || {
+                            let write = Callback::new(text_write);
+                            super::panel_picture::picture_section(signals, editing, values, write)
+                        },
+                    ),
+                    k if k == panel::CONTENTS => PanelSection::new(
+                        k,
+                        ambre_commands::tr!("Table of contents"),
+                        icondata::LuTableOfContents,
+                        move || super::panel_contents::contents_section(signals),
+                    ),
                     k if k == panel::LOST_NOTES => {
                         let title = ambre_commands::tr!("Notes with no number");
                         PanelSection::new(k, title, icondata::LuAsterisk, move || {

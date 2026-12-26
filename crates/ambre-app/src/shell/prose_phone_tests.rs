@@ -205,6 +205,7 @@ async fn a_phone_format_bar_shows_its_field_alone() {
             values: None,
             held: ambre_prose::ui::panel::TextSelected::Held,
             picture: None,
+            contents: None,
             copying: ambre_prose::ui::format_copy::FormatCopy::Off,
         });
         let cover = RwSignal::new(ambre_client_core::cover::Cover::default());
@@ -252,6 +253,7 @@ async fn a_format_bar_near_an_edge_of_the_window_stays_whole_in_it() {
             values: None,
             held: ambre_prose::ui::panel::TextSelected::Held,
             picture: None,
+            contents: None,
             copying: ambre_prose::ui::format_copy::FormatCopy::Off,
         });
         let cover = RwSignal::new(ambre_client_core::cover::Cover::default());
@@ -629,6 +631,7 @@ async fn a_phone_sheet_holds_the_style_section_and_the_edit_view() {
         }),
         held: ambre_prose::ui::panel::TextSelected::Held,
         picture: None,
+        contents: None,
         copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     });
     let sheet = RwSignal::new(PhoneSheet::Closed);
