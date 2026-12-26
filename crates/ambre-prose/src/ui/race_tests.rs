@@ -6,8 +6,6 @@
 //! a channel, as they do between the two threads. A test says when each side
 //! reads its own.
 
-use std::collections::VecDeque;
-
 use proptest::prelude::*;
 
 use super::*;
@@ -18,8 +16,10 @@ use crate::logic::tables::tests::{block_in, cell_at};
 struct Race {
     rig: Rig,
     bob: ProseState,
+    /// The peer's changes the Logic side has not read.
+    mail: Vec<ambre_core::Payload<ambre_core::DeltaBytes>>,
     /// What the Logic side answered and the view has not read.
-    answers: VecDeque<ProseEvent>,
+    answers: Vec<ProseEvent>,
     /// The commands the document refused.
     refused: Vec<ProseEvent>,
 }
@@ -83,25 +83,29 @@ impl Race {
         Self {
             rig,
             bob,
-            answers: VecDeque::new(),
+            mail: Vec::new(),
+            answers: Vec::new(),
             refused: Vec::new(),
         }
     }
 
-    /// The Logic side reads one command.
-    fn take(&mut self) {
-        if self.rig.outbox.is_empty() {
-            return;
+    /// One pass of the Logic side: every command that waits, then every change
+    /// of the peer. The layout leaves once, at its end (`ARCH-017`).
+    fn pass(&mut self) {
+        for command in std::mem::take(&mut self.rig.outbox) {
+            let outcome = self.rig.logic.handle_view_command(command);
+            if let Some(update) = &outcome.update {
+                self.bob.apply_remote(update);
+            }
+            self.answer(outcome.display);
         }
-        let command = self.rig.outbox.remove(0);
-        let outcome = self.rig.logic.handle_view_command(command);
-        if let Some(update) = &outcome.update {
-            self.bob.apply_remote(update);
+        for update in std::mem::take(&mut self.mail) {
+            let events = self.rig.logic.apply_remote(&update);
+            self.answer(events);
         }
-        self.answer(outcome.display);
+        self.answers.extend(self.rig.logic.layout_event());
     }
 
-    /// The answers leave, then the layout made after them.
     fn answer(&mut self, events: Vec<ProseEvent>) {
         self.refused.extend(
             events
@@ -110,10 +114,11 @@ impl Race {
                 .cloned(),
         );
         self.answers.extend(events);
-        self.answers.extend(self.rig.logic.layout_event());
     }
 
-    /// The view reads every answer, then acts on the input it held.
+    /// The view reads every answer, then acts on the input it held. The
+    /// answers of a pass leave with its layout, so a frame reads both or
+    /// neither (`ARCH-151`).
     fn hear(&mut self) {
         for event in std::mem::take(&mut self.answers) {
             self.rig.ui.apply_event(&event);
@@ -130,23 +135,17 @@ impl Race {
     fn settle(&mut self) {
         for _ in 0..200 {
             self.hear();
-            if self.rig.outbox.is_empty() && self.answers.is_empty() {
+            if self.rig.outbox.is_empty() && self.mail.is_empty() {
                 return;
             }
-            while !self.rig.outbox.is_empty() {
-                self.take();
-            }
+            self.pass();
         }
         panic!("the two sides never settle");
     }
 
-    /// The peer's command reaches the Logic side of the user.
+    /// The peer's command leaves for the Logic side of the user.
     fn bob(&mut self, command: ProseCommand) {
-        let Some(update) = self.bob.handle_command(command).update else {
-            return;
-        };
-        let events = self.rig.logic.apply_remote(&update);
-        self.answer(events);
+        self.mail.extend(self.bob.handle_command(command).update);
     }
 
     fn bob_types(&mut self, block: BlockId, at: u32, text: &str) {
@@ -193,6 +192,17 @@ impl Race {
         (!stands).then(|| "the caret stands past the text".to_owned())
     }
 
+    /// The user types `text`, and the view hears the peer's change before the
+    /// Logic side reads the text.
+    fn type_unsent(&mut self, text: &str, peer: impl Fn(&mut Self)) {
+        self.rig.type_text(text);
+        let waiting = std::mem::take(&mut self.rig.outbox);
+        peer(self);
+        self.pass();
+        self.hear();
+        self.rig.outbox = waiting;
+    }
+
     fn select(&mut self, key: ProseKey, times: usize) {
         for _ in 0..times {
             self.rig.key(key, true, false);
@@ -207,9 +217,7 @@ fn letters_typed_over_a_selection_a_peer_types_in_are_all_kept() {
     let mut race = Race::new(&["two"], 0, 0);
     let block = race.rig.blocks()[0];
     race.select(ProseKey::End, 1);
-    race.rig.type_text("a");
-    race.bob_types(block, 1, "xy");
-    race.hear();
+    race.type_unsent("a", |race| race.bob_types(block, 1, "xy"));
     assert_eq!(race.rig.ui.shown_text(block).as_deref(), Some("a"));
     race.rig.key(ProseKey::Delete, false, false);
     race.rig.type_text("b");
@@ -226,9 +234,7 @@ fn letters_typed_over_a_selection_a_peer_deletes_are_all_kept() {
     let mut race = Race::new(&["two"], 0, 0);
     let block = race.rig.blocks()[0];
     race.select(ProseKey::End, 1);
-    race.rig.type_text("a");
-    race.bob_deletes(block, 0, 3);
-    race.hear();
+    race.type_unsent("a", |race| race.bob_deletes(block, 0, 3));
     race.rig.type_text("b");
     assert_eq!(race.rig.ui.shown_text(block).as_deref(), Some("ab"));
     race.settle();
@@ -261,7 +267,7 @@ enum Step {
     BobDeletes(usize, u32, u32),
     BobSplits(usize, u32),
     BobNotes(usize, u32),
-    Take,
+    Pass,
     Hear,
 }
 
@@ -290,8 +296,8 @@ fn step() -> impl Strategy<Value = Step> {
             .prop_map(|(block, at, n)| Step::BobDeletes(block, at, n)),
         1 => (0_usize..6, 0_u32..8).prop_map(|(block, at)| Step::BobSplits(block, at)),
         1 => (0_usize..6, 0_u32..8).prop_map(|(block, at)| Step::BobNotes(block, at)),
-        4 => Just(Step::Take),
-        4 => Just(Step::Hear),
+        4 => Just(Step::Pass),
+        3 => Just(Step::Hear),
     ]
 }
 
@@ -303,7 +309,7 @@ fn around() -> impl Strategy<Value = Step> {
         3 => (0_usize..3, 0_u32..8, 1_u32..6)
             .prop_map(|(block, at, n)| Step::BobDeletes(block, at, n)),
         1 => (0_usize..3, 0_u32..8).prop_map(|(block, at)| Step::BobNotes(block, at)),
-        2 => Just(Step::Take),
+        2 => Just(Step::Pass),
         2 => Just(Step::Hear),
     ]
 }
@@ -365,7 +371,7 @@ impl Race {
                     });
                 }
             }
-            Step::Take => self.take(),
+            Step::Pass => self.pass(),
             Step::Hear => self.hear(),
         }
     }
@@ -374,7 +380,7 @@ impl Race {
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(256))]
 
-    /// `PROSE-UI-182`: whatever the user presses and whatever the peer does
+    /// `PROSE-UI-182`, `ARCH-151`: whatever the user presses and whatever the peer does
     /// meanwhile, the document refuses no key. The view, the document and the
     /// peer end on one text.
     #[test]

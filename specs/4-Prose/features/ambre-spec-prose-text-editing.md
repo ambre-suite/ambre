@@ -208,8 +208,8 @@ and each of those through it. The view transforms what it receives through its o
 flight, so both sides end on one text (`PROSE-UI-182`). At one position, the Logic thread's
 insertion goes first.
 
-A deletion grows by what a peer typed inside it, in the draft as in flight.
-One a peer's deletion emptied is answered all the same, since the view counts the answers.
+A deletion grows by what a peer typed inside it. One a peer emptied is still answered, since the
+view counts the answers. The answers of a pass leave with its layout (`ARCH-151`).
 
 A split or a deletion across blocks moves its positions through the same changes and is not
 transformed. The view then holds its input until the Logic thread answers a sync, and replays it

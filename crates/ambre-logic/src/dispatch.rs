@@ -456,7 +456,7 @@ impl LogicState {
                     .map(|doc| doc.state.whole_state())
                     .unwrap_or_default();
                 for event in events {
-                    self.send_to_ui(UiEvent::Viewport { document_id, event });
+                    self.tell_view(document_id, UiEvent::Viewport { document_id, event });
                 }
             }
             LogicCommand::OpenChannel { channel_id } => self.route(|m| m.open_channel(channel_id)),

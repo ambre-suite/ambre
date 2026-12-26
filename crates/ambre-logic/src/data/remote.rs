@@ -271,7 +271,7 @@ impl LogicState {
             }
         };
         for event in events {
-            self.send_to_ui(UiEvent::Viewport { document_id, event });
+            self.tell_view(document_id, UiEvent::Viewport { document_id, event });
         }
         if persist {
             // A delta joins the local log. A snapshot holds the whole document,
@@ -321,7 +321,7 @@ impl LogicState {
             }
         };
         for event in events {
-            self.send_to_ui(UiEvent::Viewport { document_id, event });
+            self.tell_view(document_id, UiEvent::Viewport { document_id, event });
         }
         if persist {
             self.owe_snapshot(document_id);
@@ -379,7 +379,7 @@ impl LogicState {
                 .collect(),
         };
         for event in events {
-            self.send_to_ui(UiEvent::Presence { document_id, event });
+            self.tell_view(document_id, UiEvent::Presence { document_id, event });
         }
         // A Prose or a Trame session answers each newcomer once, so a silent
         // one is known to it (`ambre-spec-prose-schema.md` section 2).
@@ -453,7 +453,7 @@ impl LogicState {
                 .collect(),
         };
         for event in events {
-            self.send_to_ui(UiEvent::Presence { document_id, event });
+            self.tell_view(document_id, UiEvent::Presence { document_id, event });
         }
         self.tell_peers(document_id);
     }

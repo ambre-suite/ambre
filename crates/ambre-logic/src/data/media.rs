@@ -125,7 +125,7 @@ impl LogicState {
                 },
             });
         } else if let Some(event) = copy.completed() {
-            self.send_to_ui(UiEvent::Viewport { document_id, event });
+            self.tell_view(document_id, UiEvent::Viewport { document_id, event });
         }
     }
 

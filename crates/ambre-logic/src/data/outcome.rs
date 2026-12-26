@@ -51,7 +51,7 @@ impl LogicState {
         requests: Vec<ToileRequest>,
     ) {
         for event in display {
-            self.send_to_ui(UiEvent::Viewport { document_id, event });
+            self.tell_view(document_id, UiEvent::Viewport { document_id, event });
         }
         if let Some(payload) = update {
             tracing::debug!(
