@@ -30,7 +30,7 @@ const FILTER_OPS: &[(FilterOp, &str)] = &[
 /// column header. It offers a "by values" mode (a checkbox list of the column's
 /// distinct visible values) and a minimal "by condition" mode (operator + value).
 /// "For everyone" fires `on_apply` with the chosen [`FilterKind`], and "Only for
-/// me" fires `on_own`. A reader sees the second alone (`TRAME-UI-320`). "Clear filter"
+/// me" fires `on_own`. A reader sees the second alone (`TRAME-UI-328`). "Clear filter"
 /// routes through `on_command`, the shared command path. `values` is fed by the
 /// launcher from [`crate::message::TrameEvent::ColumnValues`].
 #[component]

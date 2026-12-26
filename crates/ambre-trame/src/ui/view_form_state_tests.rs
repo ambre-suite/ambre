@@ -28,7 +28,7 @@ fn over_two() -> State {
     state
 }
 
-/// `TRAME-UI-321`: a view is renamed in its place, and a name left as it was
+/// `TRAME-UI-329`: a view is renamed in its place, and a name left as it was
 /// sends nothing.
 #[test]
 fn a_view_is_renamed_in_its_place() {
@@ -46,7 +46,7 @@ fn a_view_is_renamed_in_its_place() {
     assert!(state.renamed().is_none());
 }
 
-/// `TRAME-UI-321`: a blank name renames nothing and says so.
+/// `TRAME-UI-329`: a blank name renames nothing and says so.
 #[test]
 fn a_blank_name_keeps_the_field_open() {
     let mut state = over_two();
