@@ -6,9 +6,9 @@ use ambre_commands::{tr, trf, trn};
 use ambre_core::{Cells, Count, DisplayName, Validated};
 
 /// The refusal of a write in the protected `range`, with the `reason` its
-/// `author` gave, and whom to ask: that author, by name once the relay listed
-/// the members. `left` counts the cells a batch did not write
-/// (`TRAME-FEAT-048`, `TRAME-FEAT-102`).
+/// `author` gave. It says to ask that author, by name once the relay listed the
+/// members. `left` counts the cells a batch did not write (`TRAME-FEAT-048`,
+/// `TRAME-FEAT-102`).
 pub fn refusal(
     range: CellRect,
     left: Count<Cells>,

@@ -93,8 +93,8 @@ impl TrameState {
     /// the block lands, and what the text of every other one becomes.
     ///
     /// The paste splits the merges it covers. A rule that lands replaces the
-    /// rules the paste covers. A wider one at the target stays: it still
-    /// rules the cells around, and of the two the first in key order rules the
+    /// rules the paste covers. A wider one at the target stays, as it still
+    /// rules the cells around. Of the two, the first in key order rules the
     /// cells of both.
     pub(super) fn move_marks(
         &self,

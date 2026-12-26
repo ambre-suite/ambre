@@ -162,8 +162,8 @@ enum After {
 }
 
 /// How far the first cell of a rule stands, before the edit, from the cell its
-/// formula was written at. A formula is written at the first cell of its rule,
-/// so a rule that loses that cell moves its formula to the next one left
+/// formula was written at. A formula is written at the first cell of its rule.
+/// A rule that loses that cell moves its formula to the next one left
 /// (`TRAME-408`).
 #[derive(Clone, Copy, PartialEq, Eq)]
 struct Rebase {

@@ -16,8 +16,8 @@ use crate::ui::data_forms::a1;
 use crate::ui::panel;
 use crate::ui::protection_form_state::{CellsRead, Draft, Line, Msg, State};
 
-/// The body of the section: one line per protection of the sheet, then the
-/// form of the one being written, or the button that starts one.
+/// The body of the section: one line per protection of the sheet. The form of
+/// the one being written follows, or the button that starts one.
 pub fn protection_section(data: DataSignals, on_data: Callback<TrameCommand>) -> AnyView {
     let form = RwSignal::new(State::default());
     let send = Callback::new(move |msg: Msg| {
