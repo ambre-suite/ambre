@@ -95,6 +95,13 @@ threat (`ARCH-047`). Two examples:
 * a function that lends a bare secret out under another name;
 * a build outside the compiles of the lint (`ARCH-077`).
 
+**The command gate finds a feature nobody can reach** (`ARCH-148`):
+* `just commands` runs the driver over the shipped Wasm build of the six crates that hold a command;
+* it refuses a variant that no view, no chrome and no launcher code builds, each alias and macro
+  resolved;
+* a line of `ambre-commands.tsv` excuses a variant. Its cause is `engine`, sent by the Logic side
+  alone, or `story`, the name of the open story that builds its control.
+
 Test code is what a test build compiles: `cfg(test)`, a test macro, an integration test, a bench
 and an example. A module name and a feature such as `test-helpers` mark none: a release build
 can compile either. A site is a field, a parameter, a return, a constant, a static, an alias or an

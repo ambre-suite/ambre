@@ -45,6 +45,10 @@
 //!     callee (`ARCH-073`, `unwraps.rs`). `--strict` also fails on a refusal
 //!     no line names, and on a line whose count differs from its sites.
 //!
+//!   * `commands` reads the shipped Wasm build of the crates that declare or
+//!     send an application command, and refuses a variant no view sends
+//!     (`ARCH-148`, `commands.rs`). It judges nothing else.
+//!
 //! `--records <dir>` judges the records of an earlier run and compiles
 //! nothing, for a run by hand.
 
@@ -55,6 +59,8 @@ mod boundaries;
 mod cache;
 /// The change a run reads, from git and cargo.
 mod changes;
+/// The senders of each application command.
+mod commands;
 mod features;
 mod files;
 /// The lint lines narrowed to the crates of a change.
@@ -89,6 +95,8 @@ enum Mode {
     Prune,
     Rekey,
     Unwrap(Strictness),
+    /// The senders of each application command (`ARCH-148`).
+    Commands,
 }
 
 /// What `check` reports.
@@ -142,7 +150,7 @@ impl Verdict {
 }
 
 const USAGE: &str = "usage: ambre-primitives [check [--unwrap-strict] [--changed] | --prune | \
-                     --rekey | unwrap [--strict]] [--records <dir>]";
+                     --rekey | unwrap [--strict] | commands] [--records <dir>]";
 
 /// The mode and the records directory the arguments name.
 fn arguments(args: &[String]) -> Result<(Mode, Option<PathBuf>), String> {
@@ -166,6 +174,7 @@ fn arguments(args: &[String]) -> Result<(Mode, Option<PathBuf>), String> {
         }
         ["--prune"] => Mode::Prune,
         ["--rekey"] => Mode::Rekey,
+        ["commands"] => Mode::Commands,
         ["unwrap"] => Mode::Unwrap(Strictness::Report),
         ["unwrap", "--strict"] => Mode::Unwrap(Strictness::Strict),
         _ => return Err(format!("unknown arguments {args:?}")),
@@ -191,9 +200,18 @@ fn main() -> ExitCode {
                 return ExitCode::FAILURE;
             }
         },
+        Mode::Commands => match changes::only(&root, commands::CRATES) {
+            Ok(scope) => scope,
+            Err(why) => {
+                eprintln!("primitives: {why}");
+                return ExitCode::FAILURE;
+            }
+        },
         _ => Scope::Workspace,
     };
-    if let Scope::Crates { read, .. } = &scope {
+    if let Scope::Crates { read, .. } = &scope
+        && mode != Mode::Commands
+    {
         if read.is_empty() {
             println!(
                 "primitives: no crate changed since the merge base with origin/main, so the \
@@ -212,7 +230,15 @@ fn main() -> ExitCode {
     }
     let (dir, compiled) = match given {
         Some(dir) => (dir, None),
-        None => match run::compile(&root, &scope) {
+        None => match run::compile(
+            &root,
+            &scope,
+            if mode == Mode::Commands {
+                commands::shipped
+            } else {
+                |_| true
+            },
+        ) {
             Ok(compiled) => (compiled.records.clone(), Some(compiled)),
             Err(errors) => {
                 for error in errors {
@@ -231,6 +257,7 @@ fn main() -> ExitCode {
         return ExitCode::FAILURE;
     }
     let verdict = match mode {
+        Mode::Commands => senders(&records, &root),
         Mode::Unwrap(strictness) => unwraps(&records, &root, strictness, &scope),
         Mode::Prune => prune(&records, &root),
         Mode::Rekey => rekey(&records, &root),
@@ -310,6 +337,25 @@ fn unwraps(records: &Records, root: &Path, strictness: Strictness, scope: &Scope
     match judgement.outcome {
         unwraps::Outcome::Pass => Verdict::Pass,
         unwraps::Outcome::Fail => Verdict::Fail,
+    }
+}
+
+/// The command gate: each variant no view sends and no line excuses.
+fn senders(records: &Records, root: &Path) -> Verdict {
+    let read = |path: &str| std::fs::read_to_string(root.join(path)).ok();
+    let problems = commands::judge(
+        records,
+        read(commands::COMMANDS).as_deref(),
+        read(commands::ROADMAP).as_deref(),
+    );
+    for problem in &problems {
+        eprintln!("commands: {problem}");
+    }
+    println!("commands: {} refusals", problems.len());
+    if problems.is_empty() {
+        Verdict::Pass
+    } else {
+        Verdict::Fail
     }
 }
 
