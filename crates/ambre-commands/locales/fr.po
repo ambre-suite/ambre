@@ -412,8 +412,8 @@ msgid "Accept"
 msgstr "Accepter"
 
 #: crates/ambre-trame/src/ui/validation_form_state.rs
-msgid "Accept it"
-msgstr "L'accepter"
+msgid "Show a message"
+msgstr "Afficher un message"
 
 #: crates/ambre-murmure/src/ui/commands/call.rs
 msgid "Accept the call"
@@ -7569,6 +7569,10 @@ msgstr "tête à l’envers"
 #: crates/ambre-trame/src/ui/panel.rs
 msgid "Validation rule"
 msgstr "Règle de validation"
+
+#: crates/ambre-trame/src/chrome/commands.rs
+msgid "Validation: {message}"
+msgstr "Validation : {message}"
 
 #: crates/ambre-trame/src/chrome/commands.rs
 msgid "Validation warning: {message}"

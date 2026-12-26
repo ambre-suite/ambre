@@ -25,15 +25,15 @@ fn the_list_offers_each_behaviour_of_an_invalid_entry() {
         [
             (V::Reject, "Refuse it"),
             (V::Warn, "Show a warning"),
-            (V::Info, "Accept it"),
+            (V::Info, "Show a message"),
         ]
     );
 }
 
-/// `TRAME-UI-306`: a stored rule that accepts an invalid entry shows as such,
+/// `TRAME-UI-306`: a stored rule that shows a message shows as such,
 /// and a save keeps it.
 #[test]
-fn a_rule_that_accepts_an_invalid_entry_fills_the_form_and_saves_the_same() {
+fn a_rule_that_shows_a_message_fills_the_form_and_saves_the_same() {
     let mut state = State::default();
     state.update(Msg::Listed(
         at(0),

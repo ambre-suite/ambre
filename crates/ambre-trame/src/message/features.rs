@@ -384,8 +384,18 @@ pub enum ValidationOnInvalid {
     Reject,
     /// Allow the mutation but warn -> [`TrameEvent::ValidationWarning`](super::TrameEvent::ValidationWarning).
     Warn,
-    /// Allow the mutation and say nothing to the author.
+    /// Allow the mutation and show the message of the rule, as a plain notice.
     Info,
+}
+
+/// How loud a rule speaks of a value it let in (`trame-cell-editing`). The
+/// louder tone is the greater.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum ValidationTone {
+    /// The message of a [`ValidationOnInvalid::Info`] rule.
+    Information,
+    /// The message of a [`ValidationOnInvalid::Warn`] rule.
+    Warning,
 }
 
 /// The unit tests of the features module.

@@ -2044,6 +2044,40 @@ fn a_refusal_reaches_the_user_as_a_toast() {
     root.remove();
 }
 
+/// The message of an `Info` rule reaches the user as an information, and the
+/// one of a `Warn` rule as a warning (`TRAME-UI-307`).
+#[wasm_bindgen_test]
+fn a_rule_speaks_in_its_own_tone() {
+    use ambre_trame::message::ValidationTone;
+    let _owner = OwnerScope::new();
+    let toasts = ambre_chrome::Toasts::new();
+    for tone in [ValidationTone::Information, ValidationTone::Warning] {
+        chrome::notify_event(
+            &toasts,
+            &Event::Viewport {
+                document_id: Id::<Document>::mint(),
+                event: TrameEvent::ValidationWarning {
+                    tone,
+                    version: Default::default(),
+                    row: Pos::<Row>::new(0),
+                    col: Pos::<Col>::new(0),
+                    message: "a, b".to_owned(),
+                },
+            },
+        );
+    }
+    let root = mount_in_container(move || view! { <ambre_chrome::ToastHost toasts=toasts /> });
+    for (class, words) in [
+        (".ambre-toast.info", "Validation: a, b"),
+        (".ambre-toast.warning", "Validation warning: a, b"),
+    ] {
+        let toast = root.query_selector(class).unwrap().expect("the toast");
+        let text = toast.text_content().unwrap_or_default();
+        assert!(text.contains(words), "{text}");
+    }
+    root.remove();
+}
+
 /// Let the effects a click scheduled run before the DOM is read. Wait for the
 /// browser tasks they queue too, such as the `close` event of a dialog.
 async fn settle() {

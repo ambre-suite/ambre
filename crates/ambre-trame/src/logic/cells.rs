@@ -557,7 +557,7 @@ impl TrameState {
         let mut display: Vec<TrameEvent> = self.repaint_event(repaint).into_iter().collect();
         display.extend(refusals);
         display.extend(conflicts);
-        display.extend(self.write_warning.take());
+        display.extend(self.take_notice());
         TrameOutcome {
             display,
             update,

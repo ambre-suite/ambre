@@ -28,7 +28,7 @@ pub const ON_INVALID: [(ValidationOnInvalid, TitleWords); 3] = [
     ),
     (
         ValidationOnInvalid::Info,
-        ambre_commands::words!("Accept it"),
+        ambre_commands::words!("Show a message"),
     ),
 ];
 

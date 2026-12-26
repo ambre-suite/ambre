@@ -6,7 +6,7 @@
 // reads the values its range shows, once per batch and only when a value
 // meets it.
 
-use super::validations::{Validation, Verdict};
+use super::validations::{Validation, Verdict, hold_notice};
 use super::*;
 use crate::logic::formula::ACTIVE_SHEET;
 use crate::logic::formula::functions::{range_cells, values_equal_ci};
@@ -85,8 +85,7 @@ impl TrameState {
         let rule = &entry.rule;
         match rule.on_invalid {
             ValidationOnInvalid::Reject => Verdict::Reject(rule.message_or_rule()),
-            ValidationOnInvalid::Warn => Verdict::Warn(rule.message_or_rule()),
-            ValidationOnInvalid::Info => Verdict::Pass,
+            ValidationOnInvalid::Warn | ValidationOnInvalid::Info => Verdict::Warn(rule.notice()),
         }
     }
 
@@ -117,17 +116,16 @@ impl TrameState {
     /// Judge one cell of a paste, a fill or a replace-all, and say whether
     /// to write it. A `Reject` rule keeps the cell as it was and records the
     /// refusal (`TRAME-FEAT-081`). A `Warn` rule writes it, and the first
-    /// warning of the batch is kept (`TRAME-FEAT-082`).
+    /// warning of the batch is kept, before any notice of an `Info` rule
+    /// (`TRAME-FEAT-082`).
     pub(super) fn pass_gate(&mut self, gate: &Gate, at: CellPos, text: &str) -> bool {
         if gate.is_open() {
             return true;
         }
         match self.judge(gate, at, text) {
             Verdict::Pass => true,
-            Verdict::Warn(message) => {
-                if self.write_warning.is_none() {
-                    self.write_warning = Some(self.warn_write(at, message));
-                }
+            Verdict::Warn(notice) => {
+                hold_notice(&mut self.write_warning, at, notice);
                 true
             }
             Verdict::Reject(message) => {

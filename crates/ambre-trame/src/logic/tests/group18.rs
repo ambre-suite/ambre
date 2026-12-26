@@ -3,7 +3,7 @@
 // the data validations, the conditional formats and the personal filter views.
 
 use super::*;
-use crate::message::{ValidationKind, ValidationOnInvalid};
+use crate::message::{ValidationKind, ValidationOnInvalid, ValidationTone};
 use ambre_bus::CellRect;
 
 fn set(state: &mut TrameState, row: u32, col: u32, text: &str) {
@@ -256,8 +256,7 @@ fn a_reject_rule_blocks_the_write_and_names_the_rule() {
     assert_eq!(read_raw(&mut state, 10, 0), "c");
 }
 
-/// A `Warn` rule writes the value and warns beside it; an `Info` rule writes
-/// it and says nothing (`TRAME-FEAT-021`).
+/// A `Warn` rule writes the value and warns beside it (`TRAME-FEAT-021`).
 #[test]
 fn a_warn_rule_writes_and_warns() {
     let mut state = TrameState::new();
@@ -270,12 +269,6 @@ fn a_warn_rule_writes_and_warns() {
         },
         ValidationOnInvalid::Warn,
     );
-    validate(
-        &mut state,
-        (0, 1, 0, 1),
-        a_or_b(),
-        ValidationOnInvalid::Info,
-    );
     let out = state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "11".to_owned());
     assert!(out.update.is_some(), "the write lands");
     assert_eq!(
@@ -283,8 +276,62 @@ fn a_warn_rule_writes_and_warns() {
         Some((false, "1 <= x <= 10".to_owned()))
     );
     assert_eq!(read_cell(&mut state, 0, 0), "11");
-    let out = state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(1), "c".to_owned());
-    assert!(out.update.is_some() && validation_message(&out).is_none());
+}
+
+/// The tone and the message of each notice of `out`.
+fn notices(out: &TrameOutcome) -> Vec<(ValidationTone, String)> {
+    out.display
+        .iter()
+        .filter_map(|e| match e {
+            TrameEvent::ValidationWarning { tone, message, .. } => Some((*tone, message.clone())),
+            _ => None,
+        })
+        .collect()
+}
+
+/// An `Info` rule writes the value and shows its message as a plain notice,
+/// or the rule itself when the author wrote none (`TRAME-FEAT-101`).
+#[test]
+fn an_info_rule_writes_and_shows_its_message() {
+    let mut state = TrameState::new();
+    validate(
+        &mut state,
+        (0, 0, 9, 0),
+        a_or_b(),
+        ValidationOnInvalid::Info,
+    );
+    let out = state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "c".to_owned());
+    assert!(out.update.is_some(), "the write lands");
+    assert_eq!(read_cell(&mut state, 0, 0), "c");
+    assert_eq!(
+        notices(&out),
+        [(ValidationTone::Information, "a, b".to_owned())]
+    );
+    let out = state.enter_text(Pos::<Row>::new(1), Pos::<Col>::new(0), "a".to_owned());
+    assert_eq!(notices(&out), [], "a value the rule admits shows nothing");
+}
+
+/// A paste over an `Info` rule, then a `Warn` rule, shows the warning alone
+/// (`TRAME-FEAT-082`).
+#[test]
+fn a_warning_comes_before_a_message_of_the_same_paste() {
+    let mut state = TrameState::new();
+    validate(
+        &mut state,
+        (0, 0, 0, 0),
+        a_or_b(),
+        ValidationOnInvalid::Info,
+    );
+    validate(
+        &mut state,
+        (1, 0, 1, 0),
+        ValidationKind::List(vec!["x".to_owned()]),
+        ValidationOnInvalid::Warn,
+    );
+    let out = state.paste_plain("no\nno");
+    assert_eq!(read_cell(&mut state, 0, 0), "no");
+    assert_eq!(read_cell(&mut state, 1, 0), "no");
+    assert_eq!(notices(&out), [(ValidationTone::Warning, "x".to_owned())]);
 }
 
 /// Each stored kind admits what it names and refuses the rest; a clear and

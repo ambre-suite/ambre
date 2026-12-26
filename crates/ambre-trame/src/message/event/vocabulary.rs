@@ -406,11 +406,15 @@ pub enum TrameEvent {
     },
 
     /// A local edit passed through despite failing a
-    /// [`ValidationOnInvalid::Warn`] rule (`trame-cell-editing`). The mutation was
+    /// [`ValidationOnInvalid::Warn`] or a [`ValidationOnInvalid::Info`] rule
+    /// (`trame-cell-editing`). The mutation was
     /// applied; the chrome surfaces `message` as a non-blocking warning.
     ///
     /// [`ValidationOnInvalid::Warn`]: super::super::ValidationOnInvalid::Warn
+    /// [`ValidationOnInvalid::Info`]: super::super::ValidationOnInvalid::Info
     ValidationWarning {
+        /// Whether the rule warns, or only informs (`TRAME-FEAT-101`).
+        tone: crate::message::ValidationTone,
         version: ambre_core::Seq<ambre_bus::ViewportVersion>,
         row: Pos<Row>,
         col: Pos<Col>,
