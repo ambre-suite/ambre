@@ -129,8 +129,34 @@ impl ChannelState {
 /// (`MURMURE-881`, audit `W422`). Each container stands with its identity,
 /// and each text with its marks. A deep value holds the plain string of a
 /// text alone, so a changed link or mention would pass unseen.
-pub(super) fn reader_view(doc: &LoroDoc) -> LoroValue {
-    view_of(doc, &doc.get_value())
+///
+/// An empty root is left out. A document names a root once anything asked for
+/// it, so one copy lists it and an equal one does not.
+pub(crate) fn reader_view(doc: &LoroDoc) -> LoroValue {
+    let LoroValue::Map(roots) = doc.get_value() else {
+        return LoroValue::Null;
+    };
+    let roots: std::collections::HashMap<_, _> = roots
+        .iter()
+        .filter(|(_, root)| !is_empty_root(doc, root))
+        .map(|(name, root)| (name.clone(), view_of(doc, root)))
+        .collect();
+    LoroValue::Map(roots.into())
+}
+
+/// Whether `root` is a container that holds nothing.
+fn is_empty_root(doc: &LoroDoc, root: &LoroValue) -> bool {
+    let LoroValue::Container(id) = root else {
+        return false;
+    };
+    match doc.get_container(id.clone()) {
+        Some(Container::Text(text)) => text.is_empty(),
+        Some(Container::Map(map)) => map.is_empty(),
+        Some(Container::List(list)) => list.is_empty(),
+        Some(Container::MovableList(list)) => list.is_empty(),
+        Some(_) => false,
+        None => true,
+    }
 }
 
 /// The view of one value: a plain value as it stands, and a container as

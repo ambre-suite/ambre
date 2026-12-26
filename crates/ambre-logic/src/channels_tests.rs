@@ -4859,6 +4859,105 @@ fn a_delta_of_an_unnamed_signer_stops_the_snapshot_and_the_confirmation() {
     }
 }
 
+/// Two members open a channel from the `meta`
+/// snapshot of a member who left, and read two pins. Bob confirms what the
+/// other seals, and a closed and reopened channel seals the same.
+#[test]
+fn a_member_confirms_the_meta_snapshot_another_sealed() {
+    let (channel_id, stored) = stored_channel();
+    let mut alice = crate::identified(stored);
+    let meta = alice.meta_id().document_id();
+    let segment = alice.active_id();
+    let sent: Vec<_> = ["one", "two"]
+        .map(|text| {
+            let draft = MessageDraft {
+                text: text.to_owned(),
+                mentions: Vec::new(),
+                styles: Vec::new(),
+            };
+            let sent = alice.send(&draft, Id::<User>::mint(), NOW).expect("send");
+            let MurmureEvent::Messages { messages, .. } = sent.event else {
+                panic!("a new message");
+            };
+            messages[0].id
+        })
+        .into();
+    let opened = |alice: &ChannelState| {
+        let (mut state, ui, sync, store) = harness_with_store();
+        state.handle_logic_command(LogicCommand::OpenChannel { channel_id });
+        state.handle_logic_event(LogicEvent::ChannelDocuments {
+            channel_id,
+            documents: listing(alice),
+        });
+        serve(&mut state, alice, meta);
+        serve(&mut state, alice, segment.document_id());
+        drain(&ui);
+        drain(&sync);
+        (state, sync, store)
+    };
+    let (mut bob, bob_sync, _bob_store) = opened(&alice);
+    let (mut ada, _ada_sync, ada_store) = opened(&alice);
+    for (seq, message) in (2..).zip(&sent) {
+        let pin = alice
+            .pin(segment, *message, NOW)
+            .expect("pin")
+            .expect("a delta");
+        for state in [&mut bob, &mut ada] {
+            state.handle_logic_event(LogicEvent::RemoteUpdate {
+                document_id: meta,
+                delta: crate::remote_delta(seq, pin.clone()),
+            });
+        }
+    }
+    let seal = |state: &mut LogicState| {
+        state
+            .route(|r| r.channel_snapshot(meta))
+            .expect("an open channel")
+    };
+    let (sealed, covered) = seal(&mut ada);
+    assert_eq!(covered, Seq::<Relay>::new(3));
+    assert_eq!(
+        channel_verdict(&mut bob, &bob_sync, meta, covered, sealed.into_bytes()),
+        SnapshotVerdict::Match { extras: Vec::new() }
+    );
+
+    ada.handle_logic_command(LogicCommand::CloseChannel { channel_id });
+    let copies: Vec<_> = drain(&ada_store)
+        .into_iter()
+        .filter_map(|(id, write)| match write {
+            PersistWrite::Snapshot(copy) => Some((id, copy)),
+            _ => None,
+        })
+        .collect();
+    ada.handle_logic_command(LogicCommand::OpenChannel { channel_id });
+    ada.handle_logic_event(LogicEvent::ChannelDocuments {
+        channel_id,
+        documents: listing(&alice),
+    });
+    // The `meta` opens first, then the segment it names.
+    for document_id in [meta, segment.document_id()] {
+        let copy = copies.iter().find(|(id, _)| *id == document_id);
+        ada.handle_logic_command(LogicCommand::RestoreLocalSnapshot {
+            document_id,
+            doc_type: DocType::Murmure,
+            snapshot: copy.map(|(_, copy)| copy.clone()),
+            deltas: Vec::new(),
+            sessions: Vec::new(),
+        });
+        ada.handle_logic_event(LogicEvent::DocumentReady {
+            document_id,
+            role: ambre_bus::Role::Editor,
+        });
+    }
+    let (sealed, covered) = seal(&mut ada);
+    assert_eq!(covered, Seq::<Relay>::new(3));
+    assert_eq!(
+        channel_verdict(&mut bob, &bob_sync, meta, covered, sealed.into_bytes()),
+        SnapshotVerdict::Match { extras: Vec::new() },
+        "after a reopen"
+    );
+}
+
 /// `AUTHOR-052`: a delta of `meta` waits on an operation nobody sent. Bob's
 /// snapshot of `meta` stops below it, he confirms none past it, and he is told
 /// once that something is missing.
@@ -4868,7 +4967,7 @@ fn a_meta_delta_that_waits_stops_the_snapshot_and_the_confirmation() {
     let document_id = m.alice.meta_id().document_id();
     let whole = m.alice.snapshot(document_id).expect("alice");
     m.bob
-        .route(|r| r.record_channel_seq(document_id, Seq::<Relay>::new(1), None));
+        .route(|r| r.note_murmure_snapshot(document_id, Seq::<Relay>::new(1), &whole));
     for seq in [2, 3] {
         m.bob.handle_logic_event(LogicEvent::RemoteUpdate {
             document_id,

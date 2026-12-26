@@ -2491,6 +2491,230 @@ fn the_catalogue_entries_an_admin_lacks_outlive_the_trim_of_the_relay() {
     );
 }
 
+/// A member that opens `space_id` from `snapshot`, then reads `deltas`. Answers
+/// also the names of the categories shown.
+fn reader_of(
+    space_id: Id<Space>,
+    snapshot: &ambre_core::Payload<ambre_core::SnapshotBytes>,
+    covered: u64,
+    deltas: Vec<ambre_bus::SignedDelta>,
+) -> (LogicState, Receiver<SyncCommand>, Vec<String>) {
+    let (mut state, ui, sync) = harness();
+    let document_id = space_id.document_id();
+    state.handle_logic_command(LogicCommand::OpenSpace { space_id });
+    state.handle_logic_event(LogicEvent::RemoteSnapshot {
+        document_id,
+        covered_seq: ambre_core::Seq::<ambre_core::Relay>::new(covered),
+        payload: snapshot.clone(),
+    });
+    ready(&mut state, document_id, Role::Editor);
+    if !deltas.is_empty() {
+        state.handle_logic_event(LogicEvent::RemoteUpdateBatch {
+            document_id,
+            deltas,
+        });
+    }
+    let categories = drain(&ui)
+        .into_iter()
+        .rev()
+        .find_map(|event| match event {
+            UiEvent::Space {
+                event: SpaceEvent::Catalogue { categories, .. },
+                ..
+            } => Some(categories),
+            _ => None,
+        })
+        .expect("the catalogue");
+    drain(&sync);
+    let mut names: Vec<String> = categories
+        .iter()
+        .map(|category| category.name.as_str().to_owned())
+        .collect();
+    names.sort_unstable();
+    (state, sync, names)
+}
+
+/// The verdict of a member on a snapshot of a space another member uploaded.
+fn space_verdict(
+    (state, sync, _): &mut (LogicState, Receiver<SyncCommand>, Vec<String>),
+    document_id: Id<Document>,
+    covered: u64,
+    payload: ambre_core::Payload<ambre_core::SnapshotBytes>,
+) -> ambre_bus::SnapshotVerdict {
+    state.handle_logic_event(LogicEvent::PendingSnapshot {
+        document_id,
+        snapshot_id: Id::<ambre_core::id::Snapshot>::mint(),
+        covered_seq: ambre_core::Seq::<ambre_core::Relay>::new(covered),
+        payload,
+        purpose: ambre_bus::SnapshotPurpose::Confirm,
+    });
+    drain(sync)
+        .into_iter()
+        .find_map(|command| match command {
+            SyncCommand::SnapshotVerdict { verdict, .. } => Some(verdict),
+            _ => None,
+        })
+        .expect("a verdict")
+}
+
+/// A member who left sealed the snapshot a space
+/// opens from. Ada seals a new one, while an edit of hers has no number yet.
+/// Dave confirms it, so Carol, who holds nothing, opens from it. One that
+/// drops a numbered entry is a mismatch, and one that holds an entry Dave
+/// never read is left unchecked.
+#[test]
+fn a_member_confirms_the_space_snapshot_another_sealed() {
+    let space_id = Id::<Space>::mint();
+    let document_id = space_id.document_id();
+    let peer = crate::test_peer();
+    let founded = |name: &str| {
+        let mut space = SpaceState::create(space_id, &fit_name(name), NOW).expect("create");
+        space
+            .adopt_session(peer, ambre_core::Payload::from(&crate::test_entry(peer)))
+            .expect("adopt");
+        space
+    };
+    let mut writer = founded("Acme");
+    let start = writer.snapshot().expect("a snapshot");
+    let put = |writer: &mut SpaceState, name: &str| {
+        writer
+            .put_category(
+                Id::<Category>::mint(),
+                &fit_name(name),
+                ambre_bus::Rank::FIRST,
+            )
+            .expect("category")
+    };
+    put(&mut writer, "Folded");
+    let past = writer.snapshot().expect("the snapshot of the past member");
+    let second = crate::remote_delta(4, put(&mut writer, "Numbered"));
+    let mut dave = reader_of(space_id, &past, 3, vec![second.clone()]);
+    let mut ada = reader_of(space_id, &past, 3, vec![second.clone()]);
+    let numbered = ["Folded".to_owned(), "Numbered".to_owned()];
+    assert_eq!(ada.2, numbered);
+
+    ada.0.grant_identity(document_id);
+    ada.0.handle_logic_command(LogicCommand::Space {
+        space_id,
+        command: SpaceCommand::AddCategory {
+            category_id: Id::<Category>::mint(),
+            name: Validated::<Name>::parse("Unnumbered").expect("a name"),
+            position: ambre_bus::Rank::FIRST,
+        },
+    });
+    let third = drain(&ada.1)
+        .into_iter()
+        .find_map(|command| match command {
+            SyncCommand::SendUpdate { payload, .. } => Some(crate::remote_delta(5, payload)),
+            _ => None,
+        })
+        .expect("the edit leaves");
+    let (sealed, covered) = ada
+        .0
+        .route(|m| m.space_snapshot(document_id))
+        .expect("an open space");
+    assert_eq!(covered.get(), 4);
+    let forged = {
+        let mut forger =
+            identified_space(SpaceState::open(space_id, &[(&sealed).into()]).expect("open"));
+        put(&mut forger, "Forged");
+        forger.snapshot().expect("a snapshot")
+    };
+    assert_eq!(
+        space_verdict(&mut dave, document_id, 3, past.clone()),
+        ambre_bus::SnapshotVerdict::Match { extras: Vec::new() },
+        "the snapshot Dave opened from"
+    );
+    // The same operations by number, with other words in them.
+    let rewritten = {
+        let mut forger = founded("Evil");
+        put(&mut forger, "Folded");
+        put(&mut forger, "Numbered");
+        forger.snapshot().expect("a snapshot")
+    };
+    for (wrong, verdict) in [
+        (past.clone(), ambre_bus::SnapshotVerdict::Mismatch),
+        (rewritten, ambre_bus::SnapshotVerdict::Mismatch),
+        (forged, ambre_bus::SnapshotVerdict::Unchecked),
+        (start, ambre_bus::SnapshotVerdict::Unchecked),
+    ] {
+        assert_eq!(space_verdict(&mut dave, document_id, 4, wrong), verdict);
+    }
+    assert_eq!(
+        space_verdict(&mut dave, document_id, 5, sealed.clone()),
+        ambre_bus::SnapshotVerdict::Unchecked,
+        "a number Dave lacks"
+    );
+    assert_eq!(
+        space_verdict(&mut dave, document_id, 4, sealed.clone()),
+        ambre_bus::SnapshotVerdict::Match { extras: Vec::new() }
+    );
+    assert_eq!(
+        space_verdict(&mut dave, document_id, 3, past.clone()),
+        ambre_bus::SnapshotVerdict::Unchecked,
+        "below the snapshot Dave confirmed"
+    );
+    let (_, _, read) = reader_of(space_id, &sealed, 4, Vec::new());
+    assert_eq!(read, numbered, "Carol, who holds nothing");
+
+    // Ada goes away here. Her edit gets its number, and nobody loses it,
+    // whether her snapshot was confirmed or not.
+    let whole = ["Folded", "Numbered", "Unnumbered"].map(str::to_owned);
+    let (_, _, confirmed) = reader_of(space_id, &sealed, 4, vec![third.clone()]);
+    let (_, _, pending) = reader_of(space_id, &past, 3, vec![second, third]);
+    assert_eq!(
+        (confirmed.as_slice(), pending.as_slice()),
+        (&whole[..], &whole[..])
+    );
+}
+
+/// A member writes over the header of a space, which every client refuses. The
+/// snapshot of the space covers that delta without it, and another member
+/// confirms it. With no delta numbered, a space seals nothing.
+#[test]
+fn a_refused_space_delta_stops_no_snapshot() {
+    let space_id = Id::<Space>::mint();
+    let document_id = space_id.document_id();
+    let writer =
+        identified_space(SpaceState::create(space_id, &fit_name("Acme"), NOW).expect("create"));
+    let start = writer.snapshot().expect("a snapshot");
+    let hostile = {
+        let doc = loro::LoroDoc::new();
+        let peer = crate::test_peer();
+        doc.set_peer_id(peer.get()).expect("a peer");
+        doc.import(start.as_bytes()).expect("import");
+        let before = doc.oplog_vv();
+        doc.get_map("header").insert("kind", "meta").expect("write");
+        doc.commit();
+        let update = doc
+            .export(loro::ExportMode::updates(&before))
+            .expect("export");
+        ambre_core::Payload::<ambre_core::DeltaBytes>::new(update)
+    };
+    let read = || {
+        let delta = crate::remote_delta(2, hostile.clone());
+        reader_of(space_id, &start, 1, vec![delta])
+    };
+    let (mut ada, mut dave) = (read(), read());
+    let (sealed, covered) = ada
+        .0
+        .route(|m| m.space_snapshot(document_id))
+        .expect("an open space");
+    assert_eq!(covered.get(), 2);
+    assert_eq!(
+        space_verdict(&mut dave, document_id, 2, sealed),
+        ambre_bus::SnapshotVerdict::Match { extras: Vec::new() }
+    );
+
+    let (mut state, ui, sync) = harness();
+    let fresh = created_space(&mut state, &ui, &sync);
+    assert!(
+        state
+            .route(|m| m.space_snapshot(fresh.document_id()))
+            .is_none()
+    );
+}
+
 /// `AUTHOR-050`: the open of a space holds back the snapshot its author
 /// confirmed alone. It is ready once this thread answers. A space with no verdict never opens.
 #[test]

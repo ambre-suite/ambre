@@ -294,8 +294,8 @@ impl<D> Runtime<D> {
         };
         let asked = opening.document_ids();
         let result = opening.ready(document_id);
-        let waiting = opening.take_meta_waiting();
-        self.leave_out(document_id, &waiting);
+        let left = opening.take_meta_left();
+        self.leave_out(document_id, &left);
         self.advance_opening(channel_id, asked, result);
         true
     }

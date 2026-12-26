@@ -109,6 +109,9 @@ fn the_view_a_check_compares_reads_marks_and_container_identities() {
     assert_eq!(bold.get_deep_value(), link.get_deep_value());
     assert_ne!(reader_view(&bold), reader_view(&link));
     assert_eq!(reader_view(&bold), reader_view(&write("bold")));
+    // A root something asked for, and nobody wrote, reads as no difference.
+    let _ = bold.get_map("asked");
+    assert_eq!(reader_view(&bold), reader_view(&write("bold")));
 }
 
 /// `MURMURE-882`: a snapshot whose header names a fold of amendments `meta`

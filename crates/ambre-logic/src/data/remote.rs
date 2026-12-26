@@ -521,7 +521,7 @@ impl LogicState {
             doc.ledger.reset(covered, base);
             doc.relay_saw(LoroPayloadRef::Snapshot(payload));
         } else {
-            self.murmure_snapshot_served(document_id, covered);
+            self.murmure_snapshot_served(document_id, covered, payload);
         }
         self.track_waiting(document_id, &[]);
     }

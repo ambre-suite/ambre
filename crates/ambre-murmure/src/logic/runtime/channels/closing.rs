@@ -6,6 +6,7 @@ use crate::Order;
 use ambre_bus::SyncCommand;
 use ambre_bus::{Mentions, Relay, Seq, Unread};
 use ambre_core::id::{Channel, Document, Id, Meta};
+use ambre_crdt::ledger::SeqLedger;
 use std::collections::HashMap;
 
 impl<D> Runtime<D> {
@@ -41,10 +42,10 @@ impl<D> Runtime<D> {
             .collect();
         let mut copies = HashMap::new();
         for &document_id in &documents {
-            let horizon = self
-                .channel_ledgers
-                .remove(&document_id)
-                .map_or(Seq::<Relay>::ZERO, |ledger| ledger.contiguous_end());
+            let ledger = self.channel_ledgers.remove(&document_id);
+            let horizon = ledger
+                .as_ref()
+                .map_or(Seq::<Relay>::ZERO, SeqLedger::contiguous_end);
             self.forget_murmure_session(document_id);
             // The copy carries the relay's numbers it knows, so a reopen
             // counts from it. One that fails to export is fetched whole.
@@ -52,7 +53,8 @@ impl<D> Runtime<D> {
                 Ok(copy) => {
                     self.store(document_id, StoreWrite::Snapshot(copy));
                     self.store(document_id, StoreWrite::Hidden);
-                    copies.insert(document_id, horizon);
+                    let base = ledger.map(|ledger| ledger.version_at(horizon));
+                    copies.insert(document_id, (horizon, base.unwrap_or_default()));
                     horizon
                 }
                 Err(error) => {
@@ -115,10 +117,7 @@ impl<D> Runtime<D> {
         else {
             return;
         };
-        let horizon = closed
-            .reading
-            .remove(&document_id)
-            .unwrap_or(Seq::<Relay>::ZERO);
+        let (horizon, base) = closed.reading.remove(&document_id).unwrap_or_default();
         // An opening that ended meanwhile closed the subscription already.
         let Some(opening) = self
             .opening
@@ -140,7 +139,7 @@ impl<D> Runtime<D> {
             self.channel_ledgers
                 .entry(document_id)
                 .or_default()
-                .raise_floor(horizon);
+                .raise_floor(horizon, base);
         } else {
             tracing::warn!("Logic: no usable local copy of {document_id}, fetching it");
             self.ask(SyncCommand::CloseDocument { document_id });

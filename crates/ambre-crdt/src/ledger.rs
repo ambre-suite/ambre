@@ -49,12 +49,11 @@ impl SeqLedger {
         self.withheld = self.withheld.split_off(&covered.next());
     }
 
-    /// Start again from a snapshot covering every delta up to `covered`, for
-    /// a document no snapshot check reads: only its horizon counts. A
-    /// snapshot covering less than the floor changes nothing.
-    pub fn raise_floor(&mut self, covered: Seq<Relay>) {
+    /// [`SeqLedger::reset`], for a snapshot that covers more than the floor.
+    /// One that covers less changes nothing.
+    pub fn raise_floor(&mut self, covered: Seq<Relay>, base: VersionVector) {
         if covered > self.floor {
-            self.reset(covered, VersionVector::default());
+            self.reset(covered, base);
         }
     }
 
@@ -159,15 +158,8 @@ impl SeqLedger {
         if covered <= self.floor || self.contiguous_end() < covered {
             return;
         }
-        let rest = self.ends.split_off(&covered.next());
-        for (peer, end) in std::mem::replace(&mut self.ends, rest)
-            .into_values()
-            .flatten()
-        {
-            if self.base.get(&peer).copied().unwrap_or(0) < end {
-                self.base.insert(peer, end);
-            }
-        }
+        self.base = self.version_at(covered);
+        self.ends = self.ends.split_off(&covered.next());
         self.floor = covered;
     }
 
@@ -176,6 +168,20 @@ impl SeqLedger {
     #[must_use]
     pub fn base(&self) -> &VersionVector {
         &self.base
+    }
+
+    /// The version every delta up to `covered` brings: what the snapshot at
+    /// the floor held, and each accepted delta past it. An operation the relay
+    /// never numbered is no part of it.
+    #[must_use]
+    pub fn version_at(&self, covered: Seq<Relay>) -> VersionVector {
+        let mut version = self.base.clone();
+        for (peer, end) in self.ends_through(covered) {
+            if version.get(&peer).copied().unwrap_or(0) < end {
+                version.insert(peer, end);
+            }
+        }
+        version
     }
 
     /// The PeerID and the end counter of each readable delta past the floor,
@@ -214,7 +220,7 @@ mod tests {
             (ledger.contiguous_end(), ledger.settled_end()),
             (seq(1), seq(4))
         );
-        ledger.raise_floor(seq(3));
+        ledger.raise_floor(seq(3), VersionVector::default());
         assert_eq!(
             ledger.contiguous_end(),
             seq(1),
@@ -263,7 +269,7 @@ mod tests {
             (seq(3), None)
         );
         let mut covered = gapped();
-        covered.raise_floor(seq(2));
+        covered.raise_floor(seq(2), VersionVector::default());
         assert_eq!(
             (covered.contiguous_end(), covered.first_withheld()),
             (seq(3), None)

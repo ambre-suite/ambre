@@ -47,6 +47,10 @@ pub(crate) enum Kept {
     },
 }
 
+/// A delta a `meta` or a space document was opened or left without: its number,
+/// and what refused it.
+pub(crate) type LeftOut = (Seq<Relay>, Refusal);
+
 /// The arrivals of a document with its snapshots first, each side in the order
 /// it came. The snapshot an open held back arrives after the deltas, and
 /// brings what some of them wait on. The relay dropped the deltas of its
@@ -63,8 +67,8 @@ fn snapshots_first<T>(arrivals: Vec<T>, snapshot: impl Fn(&T) -> bool) -> impl I
 /// out and changes nothing (`AUTHOR-037`). So the first session that registers
 /// a PeerID keeps it, as in an open document.
 ///
-/// Returns the number of each delta left out since it waits on an operation
-/// `doc` lacks (`AUTHOR-052`).
+/// Returns the deltas left out, so the caller covers none that waits on an
+/// operation `doc` lacks (`AUTHOR-052`).
 ///
 /// # Errors
 /// [`MurmureError::Schema`] for Loro bytes the engine refuses.
@@ -73,8 +77,8 @@ pub(crate) fn import_kept(
     kept: &[Kept],
     document_id: Id<Document>,
     kind: super::Binary,
-) -> Result<Vec<Seq<Relay>>, MurmureError> {
-    let mut waiting = Vec::new();
+) -> Result<Vec<LeftOut>, MurmureError> {
+    let mut left = Vec::new();
     let snapshot = |k: &&Kept| matches!(k, Kept::Bytes(LoroPayload::Snapshot(_)));
     for payload in snapshots_first(kept.iter().collect(), snapshot) {
         match payload {
@@ -88,16 +92,14 @@ pub(crate) fn import_kept(
             } => {
                 if let Err(refusal) = super::check_binary(doc, kind, payload, *signer) {
                     tracing::warn!("[Murmure] a delta for {document_id} refused: {refusal}");
-                    if refusal == super::Refusal::Waiting {
-                        waiting.push(*seq);
-                    }
+                    left.push((*seq, refusal));
                     continue;
                 }
                 crate::logic::document::schema::import_bytes(doc, payload.into(), document_id)?;
             }
         }
     }
-    Ok(waiting)
+    Ok(left)
 }
 
 /// The counter past the last operation `payload` carries under `peer`, whether

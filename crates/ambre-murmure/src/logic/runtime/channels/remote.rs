@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::Order;
-use crate::logic::delta;
+use crate::logic::delta::{self, LeftOut};
 use crate::{ChannelState, MurmureError, Refusal, Signer};
 use ambre_bus::SnapshotVerdict;
 use ambre_bus::{Relay, Seq, SignedDelta};
@@ -33,6 +33,9 @@ impl<D> Runtime<D> {
         document_id: Id<Document>,
     ) -> Option<(ambre_core::Payload<ambre_core::SnapshotBytes>, Seq<Relay>)> {
         let channel = self.channels.values().find(|c| c.holds(document_id))?;
+        if channel.meta_id().document_id() == document_id {
+            return self.header_snapshot(document_id);
+        }
         let payload = channel
             .numbered_snapshot(document_id)
             .map_err(|e| tracing::warn!("Logic: snapshot of {document_id} failed: {e}"))
@@ -107,6 +110,9 @@ impl<D> Runtime<D> {
         covered: Seq<Relay>,
         payload: &ambre_core::Payload<ambre_core::SnapshotBytes>,
     ) -> SnapshotVerdict {
+        if let Some(verdict) = self.check_header_snapshot(document_id, covered, payload) {
+            return verdict;
+        }
         let Some(channel) = self.channels.values().find(|c| c.holds(document_id)) else {
             return SnapshotVerdict::Unchecked;
         };
@@ -177,7 +183,21 @@ impl<D> Runtime<D> {
     /// The user is told when no number is missing below the first one
     /// (`AUTHOR-025`). A delta left out is itself a missing number, so the
     /// ones after it tell nothing more.
-    pub(crate) fn leave_out(&mut self, document_id: Id<Document>, waiting: &[Seq<Relay>]) {
+    ///
+    /// A delta refused for good is no gap, and carries nothing. One whose
+    /// signer the directory does not name stays as
+    /// [`withhold_delta`](Self::withhold_delta) noted it.
+    pub(crate) fn leave_out(&mut self, document_id: Id<Document>, left: &[LeftOut]) {
+        for (seq, refusal) in left {
+            if !matches!(refusal, Refusal::Waiting | Refusal::Unattributed) {
+                self.record_channel_seq(document_id, *seq, None);
+            }
+        }
+        let waiting: Vec<Seq<Relay>> = left
+            .iter()
+            .filter(|(_, refusal)| *refusal == Refusal::Waiting)
+            .map(|(seq, _)| *seq)
+            .collect();
         let Some((first, ledger)) = waiting
             .iter()
             .min()
@@ -186,7 +206,7 @@ impl<D> Runtime<D> {
             return;
         };
         let told = *first <= ledger.settled_end().next();
-        for seq in waiting {
+        for seq in &waiting {
             ledger.leave_out(*seq);
         }
         if told {
@@ -226,12 +246,17 @@ impl<D> Runtime<D> {
 
     /// Note a snapshot the relay served for a channel or a space document.
     /// A reopen resumes after the deltas it covers (`RESID-010`).
-    pub fn note_murmure_snapshot(&mut self, document_id: Id<Document>, covered: Seq<Relay>) {
+    pub fn note_murmure_snapshot(
+        &mut self,
+        document_id: Id<Document>,
+        covered: Seq<Relay>,
+        snapshot: &ambre_core::Payload<ambre_core::SnapshotBytes>,
+    ) {
         if self.holds_murmure(document_id) {
             self.channel_ledgers
                 .entry(document_id)
                 .or_default()
-                .raise_floor(covered);
+                .raise_floor(covered, crate::logic::sequence::version_of(snapshot));
         }
     }
 
@@ -359,7 +384,7 @@ impl<D> Runtime<D> {
                 Err(error) => {
                     outdated |= matches!(&error, MurmureError::Refused(r) if r.asks_update());
                     if meta && matches!(&error, MurmureError::Refused(Refusal::Waiting)) {
-                        waiting.push(delta.seq);
+                        waiting.push((delta.seq, Refusal::Waiting));
                     }
                     // The refusal names the rule, never a byte of the
                     // payload (`ZK-001`).

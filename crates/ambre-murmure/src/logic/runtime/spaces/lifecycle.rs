@@ -2,14 +2,13 @@
 
 use super::super::*;
 use crate::MurmureError;
-use crate::logic::delta::{Kept, Refusal, Signer};
+use crate::logic::delta::{Kept, Signer};
 use crate::message::{PublicChannelDraft, SpaceEvent};
 use crate::{ChannelState, Roster, SpaceState};
 use ambre_bus::{Authored, Instant, MemberInfo, SealedChannelKey, SignedDelta};
 use ambre_bus::{DocType, Relay, Role, Seq, SyncCommand};
 use ambre_core::id::{Channel, Document, Id, Space, User};
 use ambre_core::{Name, Validated};
-use ambre_crdt::ledger::SeqLedger;
 
 /// An open space, the role the relay gave this user on its document, and
 /// its members with their presence.
@@ -167,8 +166,8 @@ impl<D> Runtime<D> {
             return false;
         };
         match SpaceState::open_kept(space_id, &opening.payloads) {
-            Ok((state, waiting)) => {
-                self.leave_out(document_id, &waiting);
+            Ok((state, left)) => {
+                self.leave_out(document_id, &left);
                 let roster = Roster::new(self.my_user_id);
                 self.spaces.insert(
                     space_id,
@@ -270,16 +269,16 @@ impl<D> Runtime<D> {
         let Some(space) = self.spaces.get_mut(&space_id) else {
             return false;
         };
-        let mut waiting = Vec::new();
+        let mut left = Vec::new();
         for delta in deltas {
             if let Err(error) = space.state.apply_signed(&delta.payload, signer(delta)) {
                 tracing::warn!("Logic: delta for space {space_id} refused: {error}");
-                if matches!(error, MurmureError::Refused(Refusal::Waiting)) {
-                    waiting.push(delta.seq);
+                if let MurmureError::Refused(refusal) = error {
+                    left.push((delta.seq, refusal));
                 }
             }
         }
-        self.leave_out(document_id, &waiting);
+        self.leave_out(document_id, &left);
         self.show_catalogue(space_id);
         self.mark_listed_channels(space_id);
         self.reopen_listed(space_id);
@@ -355,17 +354,8 @@ impl<D> Runtime<D> {
         &self,
         document_id: Id<Document>,
     ) -> Option<(ambre_core::Payload<ambre_core::SnapshotBytes>, Seq<Relay>)> {
-        let space = self.spaces.get(&Id::<Space>::from_document(document_id))?;
-        let payload = space
-            .state
-            .snapshot()
-            .map_err(|e| tracing::warn!("Logic: snapshot of space {document_id} failed: {e}"))
-            .ok()?;
-        let covered = self
-            .channel_ledgers
-            .get(&document_id)
-            .map_or(Seq::<Relay>::ZERO, SeqLedger::contiguous_end);
-        Some((payload, covered))
+        self.spaces.get(&Id::<Space>::from_document(document_id))?;
+        self.header_snapshot(document_id)
     }
 
     /// Hand the view the name, the categories and the catalogue of a space.

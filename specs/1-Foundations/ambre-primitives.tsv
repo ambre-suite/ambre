@@ -6788,3 +6788,5 @@ ambre-trame | src/logic/formula/render.rs | crate::logic::formula::render | rend
 ambre-murmure | src/logic/channel/pinning.rs | crate::logic::channel::pinning | read_pin(key) | param | &str	foreign-api	a pinned map key as Loro hands it back, parsed into an Id<Message> at once
 ambre-murmure | src/logic/document/schema/admission.rs | crate::logic::document::schema::admission | pins_v5() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-murmure | src/logic/document/schema/containers.rs | crate::logic::document::schema::containers | <PinKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-murmure | src/logic/channel/confirming.rs | crate::logic::channel::confirming | is_empty_root() | ret | bool	generic	predicate result
+ambre-murmure | src/logic/runtime/headers.rs | crate::logic::runtime::headers | holds() | ret | bool	generic	predicate result
