@@ -64,7 +64,7 @@ const SNAPSHOT: &str = "const t = s => [...document.querySelectorAll(s)].map(e =
     const f = document.activeElement; \
     return { url: location.href, isolated: self.crossOriginIsolated, live: t('.ambre-a11y-live'), toasts: t('[role=status]'), \
       focus: f ? f.tagName + '.' + f.className : null, \
-      body: document.body.innerText.slice(0, 400) };";
+      body: document.body.innerText.slice(0, 2000) };";
 
 /// The capabilities of a headless Chrome that downloads into `downloads`. `BELT_CHROME_ARGS`
 /// adds its words to the arguments, after the ones below: Chrome keeps the last value of a
