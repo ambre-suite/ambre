@@ -1000,7 +1000,7 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     line-height: 1.45;
 }
 
-.ambre-creation-menu[data-split] .ambre-creation-menu-list {
+.ambre-creation-menu[data-split] .ambre-creation-menu-list:not([hidden]) {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: var(--space-2);
