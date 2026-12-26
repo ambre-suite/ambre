@@ -14,6 +14,7 @@ const LIST: &str = ".ambre-code-list";
 const SEARCH: &str = ".ambre-code-list input";
 const ROWS: &str = ".ambre-code-list [role='option']";
 const FIELD: &str = ".ambre-ctx-panel .ambre-code-list-trigger";
+const FACE: &str = ".ambre-ctx-panel [data-reach='property:prose.text.font']";
 
 /// A paragraph, then a code block marked `lang`. Answers the code block.
 async fn code_page(lang: Option<&str>) -> (Page, BlockId) {
@@ -49,7 +50,7 @@ fn marks(page: &Page) -> usize {
     page.sent.iter().filter(marks).count()
 }
 
-/// `PROSE-UI-649`, `PROSE-UI-650`, `PROSE-UI-651`: a press on the name opens
+/// `PROSE-UI-657`, `PROSE-UI-658`, `PROSE-UI-659`: a press on the name opens
 /// the list, a few letters narrow it, and Enter marks the block. The keys then
 /// go to the page, where one undo takes the language back.
 #[wasm_bindgen_test]
@@ -73,7 +74,7 @@ async fn a_press_on_the_name_of_a_code_block_picks_its_language() {
     assert_eq!(shown(&page, NAME), "Plain text");
 }
 
-/// `PROSE-UI-649`: the section of the panel opens the same list. Escape closes
+/// `PROSE-UI-657`: the section of the panel opens the same list. Escape closes
 /// it and marks nothing.
 #[wasm_bindgen_test]
 async fn the_panel_of_a_code_block_opens_the_same_list() {
@@ -81,6 +82,10 @@ async fn the_panel_of_a_code_block_opens_the_same_list() {
     assert_eq!(page.count(FIELD), 0, "no caret in the code yet");
     enter_code(&mut page, block).await;
     assert_eq!(shown(&page, FIELD), "Rust");
+    assert!(
+        shown(&page, FACE).contains("Monospace"),
+        "the face it draws in"
+    );
     page.press_on(FIELD).await;
     page.press_key_in(SEARCH, "Escape", NONE).await;
     assert_eq!((page.count(LIST), marks(&page)), (0, 0));

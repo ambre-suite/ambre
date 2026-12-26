@@ -439,7 +439,7 @@ pub(super) struct Walk<'a> {
 }
 
 /// The room over a code block, which holds the name of its language
-/// (`PROSE-UI-651`). It is there with no language too, so a name that appears
+/// (`PROSE-UI-659`). It is there with no language too, so a name that appears
 /// moves no text.
 pub const NAME_ROOM: Px<Doc> = Px::<Doc>::new(22.0);
 

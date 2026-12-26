@@ -16,7 +16,7 @@
 | Feature | Scope | State | Rows | Loose |
 | :--- | :--- | :--- | ---: | ---: |
 | `prose-clipboard` | Copy, cut and paste. | implemented | 58 |  |
-| `prose-code-blocks` | A code block names its language at its top left. | implemented | 12 |  |
+| `prose-code-blocks` | A code block names its language at its top left. | implemented | 13 |  |
 | `prose-comments` | A discussion attached to a passage of the text. | implemented | 40 |  |
 | `prose-drop-caps` | A drop cap draws the first letter of a paragraph across its first lines, as a book opens a chapter. | implemented | 26 |  |
 | `prose-engine` | An author types a word and every collaborator reads it. | implemented | 53 |  |
@@ -51,4 +51,4 @@
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**35 features: 28 implemented, 6 partial, 1 design-only. 1534 contract rows, 0 loose.**
+**35 features: 28 implemented, 6 partial, 1 design-only. 1535 contract rows, 0 loose.**

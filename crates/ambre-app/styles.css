@@ -1514,7 +1514,7 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
 }
 
 /* The name of a code block, in the room over its first line. It lies on the
-   paper, which no theme changes (`PROSE-UI-651`). */
+   paper, which no theme changes (`PROSE-UI-659`). */
 .ambre-code-name {
     position: absolute;
     display: inline-flex;

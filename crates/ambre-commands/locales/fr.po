@@ -1363,10 +1363,6 @@ msgstr "bloc de code"
 msgid "code block language"
 msgstr "langage d'un bloc de code"
 
-#: crates/ambre-prose/src/ui/panel_properties.rs
-msgid "Code language"
-msgstr "Langage"
-
 #: crates/ambre-app/src/shell/app_root/root.rs
 msgid "Collaborative office suite, 100% Rust, E2EE encrypted."
 msgstr "Suite bureautique collaborative, 100 % Rust, chiffrée de bout en bout."
@@ -3541,6 +3537,11 @@ msgstr "paysage"
 #: crates/ambre-app/src/before_home.rs crates/ambre-app/src/shell/settings_dialog.rs
 msgid "Language"
 msgstr "Langue"
+
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgctxt "code"
+msgid "Language"
+msgstr "Langage"
 
 #: crates/ambre-chrome/src/language.rs
 msgid "Language of the browser ({language})"

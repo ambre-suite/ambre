@@ -56,7 +56,7 @@ pub struct ShapedLayout {
     /// The box, the alternative text and the caption of every picture of
     /// the window.
     pub pictures: HashMap<TreeID, Arc<PictureShape>>,
-    /// The name of every code block of the window (`PROSE-UI-651`).
+    /// The name of every code block of the window (`PROSE-UI-659`).
     pub codes: HashMap<TreeID, crate::message::CodeName>,
     /// The marker every list item of the window draws: a bullet or its
     /// number, which the view shapes in the item's style.

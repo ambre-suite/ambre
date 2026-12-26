@@ -299,3 +299,18 @@ fn a_code_block_keeps_the_room_of_its_name() {
     assert_eq!(text.code, None);
     assert!(text.space_before < NAME_ROOM);
 }
+
+/// `PROSE-UI-660`: a code block is laid out in the monospace face, where a
+/// narrow letter takes the room of a wide one. A paragraph keeps the face of
+/// the document.
+#[test]
+fn a_code_block_is_laid_out_in_the_monospace_face() {
+    let (document, ids) = document_of(&[BlockType::CodeBlock, BlockType::Paragraph]);
+    let roots = crate::logic::Roots::watch(&document);
+    let defaults = crate::logic::document::read_defaults(&document, &roots);
+    let tree = crate::logic::document::blocks(&document);
+    let face =
+        |id| EffectiveStyle::resolve(&defaults, &tree, id, ambre_core::Weight::Regular).font_family;
+    assert_eq!(face(&ids[0]), ambre_core::FontFamily::Mono);
+    assert_eq!(face(&ids[1]), defaults.font_family);
+}

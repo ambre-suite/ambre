@@ -176,6 +176,12 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
         // A selection that names no font or size of its own reads the
         // document's, as the mockup names the face it sees (`PROSE-UI-300`).
         let defaults = move || signals.fonts.get().unwrap_or_default();
+        // The code names its own face, which is not the document's
+        // (`PROSE-UI-660`).
+        let face = move || match signals.code_names.with(|names| names.focus.is_some()) {
+            true => crate::logic::document::style::MONOSPACE,
+            false => defaults().body,
+        };
         let size = Signal::derive(move || {
             values
                 .with(|v| v.font_size.uniform())
@@ -187,7 +193,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                     property=prop(panel::FONT)
                     value=Signal::derive(move || {
                         match values.with(|v| v.font_family.clone()) {
-                            Reading::Uniform(None) => Reading::Uniform(Some(defaults().body)),
+                            Reading::Uniform(None) => Reading::Uniform(Some(face())),
                             reading => reading,
                         }
                     })

@@ -162,7 +162,7 @@ pub struct ProseSignals {
     pub band: RwSignal<Option<crate::ui::band::BandFocus>>,
     /// The frame around that band on the canvas (`PROSE-UI-605`).
     pub band_frame: RwSignal<Option<crate::ui::band::BandFrame>>,
-    /// The names of the code blocks in view (`PROSE-UI-651`).
+    /// The names of the code blocks in view (`PROSE-UI-659`).
     pub code_names: RwSignal<crate::ui::panel::CodeNames>,
     /// The list of languages, while it is open.
     pub code_list: RwSignal<Option<super::code_names::CodeList>>,

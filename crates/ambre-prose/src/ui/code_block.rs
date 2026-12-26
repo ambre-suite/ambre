@@ -13,7 +13,7 @@ use crate::ui::state::{ProseUiState, SendResult};
 
 /// The code block that holds the caret.
 pub const CODE_BLOCK: StaticKey<PanelSections> = StaticKey::new("prose.code_block");
-/// The language of a code block (`PROSE-UI-649`).
+/// The language of a code block (`PROSE-UI-657`).
 pub const CODE_LANGUAGE: StaticKey<Properties> = StaticKey::new("prose.code_block.language");
 
 /// The code block that holds the caret, and its name.
@@ -34,7 +34,7 @@ pub struct ShownName {
     pub tall: Px<View>,
 }
 
-/// The names of the code blocks in view (`PROSE-UI-651`).
+/// The names of the code blocks in view (`PROSE-UI-659`).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct CodeNames {
     pub focus: Option<CodeFocus>,

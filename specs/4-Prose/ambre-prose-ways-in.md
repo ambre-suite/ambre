@@ -149,7 +149,6 @@ The palette lists none of these values.
 | Borders | Cell bar, Context panel |
 | Bottom margin | Context panel |
 | Caption | Context menu, Context panel |
-| Code language | Context panel |
 | Column width | Context panel |
 | Decrease indent | Context panel |
 | Different first page | Context panel |
@@ -166,6 +165,7 @@ The palette lists none of these values.
 | Heading font | Context panel |
 | Highlight | Context panel |
 | Increase indent | Context panel |
+| Language | Context panel |
 | Left indent | Context panel |
 | Left margin | Context panel |
 | Levels | Context panel |
