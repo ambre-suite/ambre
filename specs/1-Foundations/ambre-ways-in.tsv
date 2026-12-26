@@ -7,7 +7,6 @@
 # menu or the bar; after `nothing`, it is the reason. A `gap` is the list of the
 # commands their home does not show (`ARCH-155`).
 place	kind	name	code
-crates/ambre-app/src/shell/app_root/root.rs	nothing	the rows a board would disable in the Ambre menu
 crates/ambre-murmure/src/chrome/handler.rs	nothing	the code that runs a command
 crates/ambre-murmure/src/chrome/header.rs	button	Channel header
 crates/ambre-murmure/src/chrome/spaces.rs	button	Sidebar
@@ -139,12 +138,18 @@ prose.paragraph.heading_1	button	Text bar	crates/ambre-prose/src/chrome/format_b
 prose.paragraph.heading_2	button	Context panel	crates/ambre-prose/src/chrome/panel_styles.rs#style_section
 prose.paragraph.heading_2	button	Text bar	crates/ambre-prose/src/chrome/format_bar.rs#bar_kind_list
 prose.paragraph.heading_3	button	Text bar	crates/ambre-prose/src/chrome/format_bar.rs#bar_kind_list
+prose.history.redo	button	Header on a phone	crates/ambre-app/src/shell/app_root/tables.rs#history_reach
+prose.history.undo	button	Header on a phone	crates/ambre-app/src/shell/app_root/tables.rs#history_reach
 prose.palette.open	button	Header	crates/ambre-app/src/shell/app_root/tables.rs#palette_command
 prose.spelling.none	nothing	a row that tells the state of the list	crates/ambre-prose/src/chrome/menu.rs#spelling_group
 prose.spelling.waiting	nothing	a row that tells the state of the list	crates/ambre-prose/src/chrome/menu.rs#spelling_group
+toile.edit.redo	button	Header on a phone	crates/ambre-app/src/shell/app_root/tables.rs#history_reach
+toile.edit.undo	button	Header on a phone	crates/ambre-app/src/shell/app_root/tables.rs#history_reach
 toile.palette.open	button	Header	crates/ambre-app/src/shell/app_root/tables.rs#palette_command
 toile.view.zoom_reset	button	Status bar	crates/ambre-chrome/src/status.rs#zoom_chip
 trame.find.replace	button	Find panel	crates/ambre-chrome/src/find/panel.rs#FindPanel
+trame.history.redo	button	Header on a phone	crates/ambre-app/src/shell/app_root/tables.rs#history_reach
+trame.history.undo	button	Header on a phone	crates/ambre-app/src/shell/app_root/tables.rs#history_reach
 trame.palette.open	button	Header	crates/ambre-app/src/shell/app_root/tables.rs#palette_command
 trame.sheet.add	button	Sheet tabs	crates/ambre-trame/src/chrome/sheet_tabs.rs#SheetTabs
 toile.frame.add	button	Context panel	crates/ambre-toile/src/ui/panel.rs#further_rows

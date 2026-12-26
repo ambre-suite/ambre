@@ -236,6 +236,11 @@ other six documents of the DOM side.
 | `CHROME-378` | `OBS` | On a phone, the header MUST keep the properties button while nothing is selected, whether the context panel is open or folded. | this spec section 2, the placement table; `CHROME-268` | `ambre_app::shell::app_root::root::tests::a_phone_header_drops_search_and_share_and_offers_the_properties` -- wasm tier, a frame of 370 px still shows the button once its press opened the panel | none | verified |
 | `CHROME-269` | `OBS` | On a phone, the header of an open document MUST NOT show the search field, the sync state or Share. | this spec section 2, the placement table; `CHROME-169` | `ambre_app::shell::app_root::root::tests::a_phone_header_drops_search_and_share_and_offers_the_properties` -- wasm tier, a frame of 370 px under the shell stylesheet hides the three | none | verified |
 | `CHROME-380` | `OBS` | On a phone, the header of an open document MUST NOT show the initials of the collaborators. | this spec section 2, the placement table; `CHROME-264` | `ambre_app::shell::app_root::root::tests::a_phone_header_drops_search_and_share_and_offers_the_properties` -- wasm tier, a frame of 370 px with two collaborators hides their stack | none | verified |
+| `CHROME-713` | `OBS` | On a phone, the header MUST show Undo and Redo to a user who can write. | this spec section 2, undo on a phone; `UNDO-001` | `ambre_app::shell::app_root::root::tests::a_phone_header_shows_undo_and_redo_in_one_place` -- wasm tier, a frame of 360 px shows both and a frame of 1280 px none; `ambre_app::shell::app_root::root::tests::a_phone_header_draws_present_as_a_glyph`; `ambre_app::shell::toile_entries::undo_and_redo_of_the_header_walk_the_board`; `ambre_app::shell::trame_entries::undo_and_redo_of_the_header_walk_the_workbook`; `ambre_app::shell::prose_entries::undo_and_redo_of_the_header_walk_the_text` -- a press on each walks the edits, and a reader has none | none | verified |
+| `CHROME-714` | `OBS` | Undo and Redo in the header of a phone MUST each take a target 44 px wide and tall. | this spec section 2, undo on a phone; `CHROME-713` | `ambre_app::shell::app_root::root::tests::a_phone_header_shows_undo_and_redo_in_one_place` -- wasm tier, the box of each in a frame of 360 px | none | verified |
+| `CHROME-715` | `OBS` | Undo and Redo in the header of a phone MUST stay in one place, off while the history holds no step for them. | this spec section 2, undo on a phone; `CHROME-713`; `UNDO-006` | `ambre_app::shell::app_root::root::tests::a_phone_header_shows_undo_and_redo_in_one_place` -- wasm tier, the place across a first step and a selection; `ambre_app::shell::trame_entries::undo_and_redo_of_the_header_walk_the_workbook` -- wasm tier, off on a fresh workbook | none | verified |
+| `CHROME-716` | `OBS` | On a phone, the header MUST come down by what the visual viewport hides above it. | this spec section 2, undo on a phone; `CHROME-713` | `ambre_chrome::tests::chrome_ui::the_header_comes_down_with_the_visible_part_of_the_page` -- wasm tier, the viewport scrolls by 120 px and back | none | verified |
+| `CHROME-717` | `OBS` | On a phone, Undo and Redo of the header MUST stay in reach while the keyboard is up. | this spec section 2, undo on a phone; `CHROME-716` | human-review -- on a phone, the author types at the end of a long text of Prose, in a low cell of Trame and in a low text of Toile. Each time, the header shows whole above the keyboard. A press on Undo takes the typing back, and the keyboard stays up | unheld -- `system-ui` -- `CHROME-716` holds the place the header takes, and no tier raises the keyboard that scrolls the page | human-review |
 | `CHROME-246` | `OBS` | In Trame, a selection of two cells or more MUST show the range bar of the shared chrome mockup: bold, the fill, the number format, a rule, merge and the ascending sort, drawn by the format bar of Prose. | this spec section 2, one visual system; `CHROME-208`; `CHROME-105` | Trame `ambre_trame::ui::view::view_tests::the_range_bar_shows_over_a_range_alone` -- a lone cell, a range and a drag; `ambre_trame::tests::chrome_ui::the_range_bar_shows_the_declared_entries_over_a_range` -- wasm tier, each declared entry; `ambre_trame::ui::panel::tests::the_clipboard_homes_in_the_menu_and_the_panel_holds_every_formatting_command` -- each entry is a control of the panel | none | verified |
 | `CHROME-247` | `OBS` | In Toile, the context panel of a lone shape the user can move MUST show its place, its size and its rotation as length fields. | this spec section 2, one visual system | `ambre_toile::ui::style::tests::a_lone_movable_shape_carries_its_placement` -- two shapes and a locked shape show none; `ambre_toile::tests::chrome_ui::the_position_section_shows_a_lone_shape_and_writes_one_field` -- wasm tier; `ambre_chrome::kit::tests::a_place_reads_either_sign_and_a_rotation_reads_degrees` | none | verified |
 | `CHROME-249` | `OBS` | In Trame, each command of the sort and filter MUST show as a text action that leads with its icon. | this spec section 2, the form of a control; `CHROME-401` | Trame `ambre_trame::tests::chrome_ui::the_panel_announces_the_registry_labels` -- wasm tier, each sort of a range is a text action that leads with its icon, then reads its label | none | verified |
@@ -396,7 +401,7 @@ The user opens a list of the panel and picks a choice, with the pointer or the k
   chrome operation. A cover a surface publishes is read by a fit, which is a zoom cost.
 * **Boundary.** none: a region holds commands, and a command reaches the Logic thread as every
   command does. Nothing here opens a socket or holds a key.
-* **Verification.** 339 `verified`, 2 `human-review`, 3 `unimplemented`, and the type holds the home
+* **Verification.** 343 `verified`, 3 `human-review`, 3 `unimplemented`, and the type holds the home
   of each command. Host tests run each table through the one sink of every region, on a real Logic
   state. Wasm tests hold the palette and the sheet tabs. A scan of the shell stylesheet holds the
   hover reveals. The rest waits on the regions, which no application lays out.
@@ -543,6 +548,15 @@ the `.ambre` save, undo and redo, find (`CHROME-307`). The owner ruled one excep
 2026-12-03: the board lists Start presentation right after Print, with its chord `F5`
 (`TOILE-UI-436`). A presentation is no file, and no other region of the board holds it. The owner
 ruled another on 2026-12-26: find, on a phone alone, which has no chord for it (`CHROME-704`).
+
+**A phone undoes from its header.** A phone has no chord for undo. The owner ruled on 2026-12-26
+that Prose, Trame and Toile show Undo and Redo as two buttons, on a phone alone (`CHROME-713`,
+`CHROME-714`). The Ambre menu does not change. The two sit in the header, the one place that shows
+in every state of the three applications.
+
+With nothing to undo they stay, off, so that nothing moves (`CHROME-715`). They follow the
+properties button, which leaves with a selection. The page may scroll under the keyboard, so the
+header comes down with the part a person sees (`CHROME-716`, `CHROME-717`).
 
 | Entry | What it does |
 |---|---|
@@ -835,7 +849,7 @@ edits the content of the active cell, and holds no command.
 | Ambre menu | the mark and its chevron, top left of the header | the mark, whose menu also offers the command palette (`CHROME-169`) |
 | avatar menu | the avatar, top right of the header | the avatar |
 | command palette | `Ctrl+K`, or the search field in the centre of the header (`CHROME-239`) | an entry of the Ambre menu (`CHROME-169`); the header of a document drops the search field (`CHROME-269`), and a header with no document shows its icon alone (`CHROME-240`) |
-| header | the mark, the name, the sync state, the search field, the collaborators, Share, the avatar; no properties button (`CHROME-385`) | the mark, the name, the properties of the document while nothing is selected (`CHROME-268`, `CHROME-378`), the avatar; no search field, sync state, Share or collaborators (`CHROME-269`, `CHROME-380`) |
+| header | the mark, the name, the sync state, the search field, the collaborators, Share, the avatar; no properties button (`CHROME-385`) | the mark, the name, the properties of the document while nothing is selected (`CHROME-268`, `CHROME-378`), Undo and Redo (`CHROME-713`), the avatar; no search field, sync state, Share or collaborators (`CHROME-269`, `CHROME-380`) |
 
 **The phone sheets.** On a phone the three applications hold their panel back (`CHROME-470`). A
 page with nothing selected shows its content, an insert button and a pinch chip (`CHROME-471`,
@@ -905,6 +919,7 @@ file group or of the account group homed elsewhere is a defect of its table
 | `Ctrl+.` on an open context panel | the panel collapses to a rail, and keeps its state (`CHROME-175`) |
 | `Ctrl+.`, or a click on the rail | the panel opens again as it was (`CHROME-176`) |
 | a click on the Ambre mark | the Ambre menu opens, the way home first (`CHROME-296`, `CHROME-155`) |
+| a press on Undo or Redo of the header, on a phone | the last change goes back, or comes again; the keyboard stays as it was (`CHROME-713`, `CHROME-717`) |
 | a click on Share | the share dialog opens (`CHROME-244`) |
 | a click on the avatar | the avatar menu opens (`CHROME-309`) |
 | the pointer or the focus held on an icon | its tooltip shows the name, the chord and, if useful, a description (`CHROME-185`, `CHROME-221`) |

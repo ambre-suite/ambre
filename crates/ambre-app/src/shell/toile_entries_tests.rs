@@ -164,6 +164,25 @@ async fn undo_and_redo_of_the_palette_walk_the_edits() {
     assert_eq!(page.board(), "bc");
 }
 
+/// `CHROME-713`: Undo and Redo of the header walk the edits of the board. Each
+/// is off while the history holds no step for it.
+#[wasm_bindgen_test]
+async fn undo_and_redo_of_the_header_walk_the_board() {
+    const UNDO: &str = ".ambre-header-history [aria-label='Undo']";
+    const REDO: &str = ".ambre-header-history [aria-label='Redo']";
+    let mut page = Page::open().await;
+    let off = |selector: &str| super::page::el(selector).has_attribute("disabled");
+    page.select_shapes(&[0]).await;
+    page.choose_in_palette("Delete").await;
+    assert!(!off(UNDO) && off(REDO));
+    page.press_on(UNDO).await;
+    assert_eq!(page.board(), "abc");
+    assert!(!off(REDO));
+    page.press_on(REDO).await;
+    assert_eq!(page.board(), "bc");
+    assert!(off(REDO));
+}
+
 /// The one file the page asked for since the last call.
 fn asked(page: &mut Page) -> ToileExport {
     let acts = page.acts();

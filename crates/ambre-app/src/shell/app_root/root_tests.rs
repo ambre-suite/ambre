@@ -1400,6 +1400,9 @@ struct HeaderFrame {
     docs: RwSignal<Vec<crate::landing::DocItem>>,
     selection: RwSignal<ambre_chrome::Selection>,
     fold: RwSignal<ambre_chrome::Fold>,
+    can_undo: RwSignal<ambre_chrome::Availability>,
+    /// The commands the header ran, in order.
+    ran: RwSignal<Vec<StaticKey<Commands>>>,
 }
 
 impl HeaderFrame {
@@ -1456,6 +1459,15 @@ const PAGE_RESET: &str =
 /// under the theme and the shell stylesheet. The open document is named
 /// `name`, and two collaborators and the user have a session open on it.
 async fn mount_header(width: u32, name: Option<&str>) -> HeaderFrame {
+    mount_header_with(width, name, None).await
+}
+
+/// The header of [`mount_header`], with the actions of an application.
+async fn mount_header_with(
+    width: u32,
+    name: Option<&str>,
+    app_actions: Option<ViewFn>,
+) -> HeaderFrame {
     use wasm_bindgen::JsCast as _;
     let page = web_sys::window()
         .and_then(|w| w.document())
@@ -1518,6 +1530,9 @@ async fn mount_header(width: u32, name: Option<&str>) -> HeaderFrame {
     }]);
     let selection = RwSignal::new(ambre_chrome::Selection::Empty);
     let fold = RwSignal::new(ambre_chrome::Fold::Rail);
+    let can_undo = RwSignal::new(ambre_chrome::Availability::Disabled);
+    let can_redo = Signal::stored(ambre_chrome::Availability::Disabled);
+    let ran = RwSignal::new(Vec::new());
     let (to_logic, from_shell) = ambre_bus::conduit::local::<LogicCommand>(ambre_core::Bounded::<
         ambre_bus::conduit::ChannelSlots,
     >::of::<8>());
@@ -1546,8 +1561,10 @@ async fn mount_header(width: u32, name: Option<&str>) -> HeaderFrame {
                             docs=docs
                             palette=palette_command(DocType::Prose)
                             table=ambre_prose::ui::commands::COMMANDS
-                            on_command=Callback::new(|_| {})
+                            on_command=Callback::new(move |id| ran.update(|r| r.push(id)))
                             properties=Some((selection.into(), fold))
+                            history=super::super::tables::history_reach(DocType::Prose, can_undo.into(), can_redo)
+                            app_actions=app_actions.clone()
                         />
                     </header>
                 </div>
@@ -1566,6 +1583,8 @@ async fn mount_header(width: u32, name: Option<&str>) -> HeaderFrame {
         docs,
         selection,
         fold,
+        can_undo,
+        ran,
     }
 }
 
@@ -1777,6 +1796,109 @@ async fn a_phone_header_drops_search_and_share_and_offers_the_properties() {
     leptos::task::tick().await;
     assert!(!h.shown(".ambre-doc-props"), "a selection hides it");
     h.frame.remove();
+}
+
+/// `CHROME-713`: the header of a phone 360 px wide shows Undo and Redo, on
+/// targets 44 px wide and tall. With nothing to undo they stay in place, off.
+/// Neither a step to undo nor a selection moves them, and a press keeps the
+/// focus. A wider window shows none.
+#[wasm_bindgen_test]
+async fn a_phone_header_shows_undo_and_redo_in_one_place() {
+    use wasm_bindgen::JsCast as _;
+    let h = mount_header(360, Some("A long name of a document of the user")).await;
+    let button = |name: &str| format!(".ambre-header-history [aria-label='{name}']");
+    let (undo, redo) = (button("Undo"), button("Redo"));
+    let off = |selector: &str| h.el(selector).has_attribute("disabled");
+    for selector in [&undo, &redo] {
+        let at = h.rect(selector);
+        assert_eq!((at.width(), at.height()), (44.0, 44.0), "{selector}");
+        assert!(off(selector), "{selector} with an empty history");
+    }
+    let bar = h.rect(".ambre-header");
+    let end = h.rect(".ambre-account-menu").right();
+    assert!(end <= bar.right(), "the avatar ends at {end}");
+    let name = h.rect(".ambre-doc-name").width();
+    assert!(name >= 80.0, "the name keeps {name} px");
+    assert!(h.rect(&redo).right() <= h.rect(".ambre-account-menu").left() + 8.0);
+    assert!(h.rect(".ambre-doc-props").right() <= h.rect(&undo).left() + 8.0);
+
+    let place = h.rect(&undo).left();
+    h.can_undo.set(ambre_chrome::Availability::Enabled);
+    h.selection.set(ambre_chrome::Selection::Held);
+    leptos::task::tick().await;
+    assert!(!h.shown(".ambre-doc-props"));
+    assert_eq!(h.rect(&undo).left(), place, "Undo stays in its place");
+    assert!(!off(&undo) && off(&redo));
+    for selector in [undo.as_str(), ".ambre-header-history"] {
+        let init = web_sys::MouseEventInit::new();
+        init.set_bubbles(true);
+        init.set_cancelable(true);
+        let down = web_sys::MouseEvent::new_with_mouse_event_init_dict("mousedown", &init)
+            .expect("an event");
+        let kept = !h.el(selector).dispatch_event(&down).expect("dispatched");
+        assert!(kept, "{selector} keeps the focus where it is");
+    }
+    let press = |selector: &str| {
+        h.el(selector)
+            .dyn_ref::<web_sys::HtmlElement>()
+            .expect("an element")
+            .click();
+    };
+    press(&undo);
+    press(&redo);
+    assert_eq!(h.ran.get_untracked(), [ambre_prose::ui::commands::UNDO]);
+    h.frame.remove();
+
+    let wide = mount_header(1280, Some("Plan")).await;
+    assert!(!wide.shown(".ambre-header-history"), "a desktop shows none");
+    wide.frame.remove();
+}
+
+/// The header of a phone draws Present as its glyph alone, with no menu,
+/// beside Undo and Redo (`CHROME-713`). The name keeps a readable width, and a
+/// press starts the show.
+#[wasm_bindgen_test]
+async fn a_phone_header_draws_present_as_a_glyph() {
+    use ambre_toile::{chrome::PresentSplit, message::Broadcast};
+    use wasm_bindgen::JsCast as _;
+    let presented = RwSignal::new(Vec::new());
+    let live = RwSignal::new(Broadcast::Broadcasting);
+    let split = move || {
+        view! {
+            <PresentSplit
+                on_command=Callback::new(move |id| presented.update(|p| p.push(id)))
+                live_start=live
+                on_intent=Callback::new(|_| {})
+            />
+        }
+    };
+    let actions = || Some(ViewFn::from(split));
+    let h = mount_header_with(360, Some("A long name of a board"), actions()).await;
+    assert!(!h.shown(".ambre-present-menu"), "no menu on a phone");
+    assert!(!h.shown(".ambre-present-go > span:last-child"), "no word");
+    assert!(h.shown(".ambre-present-play"));
+    let glyph = h.rect(".ambre-present-split");
+    assert_eq!((glyph.width(), glyph.height()), (28.0, 28.0));
+    let right = h.rect(".ambre-account-menu").right();
+    assert!(right <= h.rect(".ambre-header").right(), "{right}");
+    let name = h.rect(".ambre-doc-name").width();
+    assert!(name >= 50.0, "the name keeps {name} px");
+    h.el(".ambre-present-go")
+        .dyn_ref::<web_sys::HtmlElement>()
+        .expect("an element")
+        .click();
+    assert_eq!(
+        presented.get_untracked(),
+        [ambre_toile::ui::menu_bar::PRESENT]
+    );
+    h.frame.remove();
+
+    let wide = mount_header_with(1280, Some("Plan"), actions()).await;
+    assert!(
+        wide.shown(".ambre-present-menu"),
+        "a desktop keeps the menu"
+    );
+    wide.frame.remove();
 }
 
 /// The name of the document is edited in place (`CHROME-263`). Enter

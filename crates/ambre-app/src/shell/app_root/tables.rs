@@ -136,3 +136,21 @@ pub(crate) fn palette_command(kind: DocType) -> Option<&'static ambre_chrome::co
             .contains(&ambre_chrome::commands::shared::PALETTE_CHORD)
     })
 }
+
+/// The undo and the redo of `kind`, which the header of a phone shows
+/// (`CHROME-713`). The shell finds each by the chords the applications share
+/// for it, and names no id of theirs (`ARCH-018`).
+pub(crate) fn history_reach(
+    kind: DocType,
+    can_undo: Signal<ambre_chrome::Availability>,
+    can_redo: Signal<ambre_chrome::Availability>,
+) -> Option<ambre_chrome::HistoryReach> {
+    use ambre_chrome::commands::shared::{REDO_CHORDS, UNDO_CHORDS};
+    let under = |chords| palette_table(kind).iter().find(|c| c.keybindings == chords);
+    Some(ambre_chrome::HistoryReach {
+        undo: under(UNDO_CHORDS)?,
+        redo: under(REDO_CHORDS)?,
+        can_undo,
+        can_redo,
+    })
+}

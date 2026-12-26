@@ -650,6 +650,28 @@ async fn undo_and_redo_walk_the_edits_from_each_way_in() {
     }
 }
 
+/// `CHROME-713`: Undo and Redo of the header walk the edits of the workbook.
+/// Each is off while the history holds no step for it, and a reader has none.
+#[wasm_bindgen_test]
+async fn undo_and_redo_of_the_header_walk_the_workbook() {
+    const UNDO: &str = ".ambre-header-history [aria-label='Undo']";
+    const REDO: &str = ".ambre-header-history [aria-label='Redo']";
+    let mut page = Page::open().await;
+    let off = |page: &Page, selector: &str| page.el(selector).has_attribute("disabled");
+    assert!(off(&page, UNDO) && off(&page, REDO), "a fresh workbook");
+    page.type_in(".ambre-input", "x").await;
+    page.press_key("Enter", NONE).await;
+    assert_eq!(page.text(0, 0), "x");
+    assert!(!off(&page, UNDO));
+    page.press_on(UNDO).await;
+    assert_eq!(page.text(0, 0), "");
+    assert!(off(&page, UNDO) && !off(&page, REDO));
+    page.press_on(REDO).await;
+    assert_eq!(page.text(0, 0), "x");
+    page.give_role(ambre_bus::Role::Viewer).await;
+    assert!(page.all(".ambre-header-history").is_empty(), "a reader");
+}
+
 /// `TRAME-UI-155`, `TRAME-UI-169`, `TRAME-UI-161`, `TRAME-UI-171`,
 /// `TRAME-UI-165` and `TRAME-UI-092`: the formula bar, from its keys to the
 /// workbook.

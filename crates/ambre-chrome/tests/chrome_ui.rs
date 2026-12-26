@@ -218,6 +218,50 @@ fn app_shell_owns_the_named_canvas_cell() {
     root.remove();
 }
 
+/// `CHROME-716`: when the keyboard scrolls the top of the page out of sight,
+/// the header comes down by as much, and goes back with it. The page plays
+/// the visual viewport of the phone, which no test browser has.
+#[wasm_bindgen_test]
+async fn the_header_comes_down_with_the_visible_part_of_the_page() {
+    let viewport = web_sys::window().unwrap().visual_viewport().unwrap();
+    let scroll_to = |top: f64| {
+        let seen = js_sys::Object::new();
+        js_sys::Reflect::set(&seen, &"value".into(), &top.into()).unwrap();
+        js_sys::Reflect::set(&seen, &"configurable".into(), &true.into()).unwrap();
+        js_sys::Object::define_property(&viewport, &"offsetTop".into(), &seen);
+        viewport
+            .dispatch_event(&web_sys::Event::new("scroll").unwrap())
+            .unwrap();
+    };
+    let root = mount_in_container(|| {
+        view! {
+            <AppShell>
+                <Header slot>"H"</Header>
+                <Toolbar slot>"T"</Toolbar>
+            </AppShell>
+        }
+    });
+    let header: web_sys::HtmlElement = root
+        .query_selector(".ambre-header")
+        .unwrap()
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    let state = || {
+        let top = header.style().get_property_value("top").unwrap();
+        (top, header.class_list().contains("ambre-header-lowered"))
+    };
+    assert_eq!(state(), (String::new(), false), "no keyboard");
+    scroll_to(120.0);
+    leptos::task::tick().await;
+    assert_eq!(state(), ("120px".to_owned(), true));
+    scroll_to(0.0);
+    leptos::task::tick().await;
+    assert_eq!(state(), (String::new(), false), "the keyboard is gone");
+    js_sys::Reflect::delete_property(&viewport, &"offsetTop".into()).unwrap();
+    root.remove();
+}
+
 // -- Shared status-bar chips (status.rs) -------------------------------------
 
 /// The readout follows the factor after a change, not only at mount

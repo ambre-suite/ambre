@@ -33,8 +33,7 @@ pub(crate) fn homed_rows(
 
 /// The rows of a header menu for each command `region` homes. A row is a
 /// `menuitem` that names its command, shows its chord, and runs it through
-/// the one command path. A row the page holds unavailable is disabled, such
-/// as an undo with nothing to undo (`UNDO-006`).
+/// the one command path.
 #[component]
 pub(crate) fn HomedRows(
     /// The table of the booted application.
@@ -46,23 +45,18 @@ pub(crate) fn HomedRows(
     skip: Option<StaticKey<Commands>>,
     /// The one command path of the shell.
     on_command: Callback<StaticKey<Commands>>,
-    /// The commands the page holds unavailable.
-    #[prop(optional, into)]
-    disabled: Option<Signal<Vec<StaticKey<Commands>>>>,
 ) -> impl IntoView {
     homed_rows(table, region, skip)
         .into_iter()
         .map(|command| {
             let id = command.id;
             let label = command.title.pick(&ambre_chrome::language()).into_string();
-            let off = move || disabled.is_some_and(|d| d.with(|ids| ids.contains(&id)));
             view! {
                 <button
                     role="menuitem"
                     class="ambre-menu-item ambre-menu-command"
                     data-reach=ambre_chrome::commands::Reach::Command(id).marker()
                     aria-keyshortcuts=command.chord().map(|c| c.to_string())
-                    disabled=off
                     on:click=move |_| on_command.run(id)
                 >
                     <span>{label}</span>

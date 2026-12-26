@@ -338,7 +338,8 @@ On 2026-11-12 the fifth obstacle holds `CANVAS-096`: a present that fails.
 On 2026-11-14 the second obstacle also holds `ZK-040`: the files a deployment serves.
 
 On 2026-12-08 the sixth obstacle holds `CHROME-168` and `CHROME-212`: what the system of a phone
-draws over the page.
+draws over the page. On 2026-12-26 it also holds `CHROME-717`: the page that scrolls under the
+keyboard of a phone.
 
 On 2026-12-10 the first obstacle also holds `CHROME-534`: one key of the home search over a long
 list, timed on the phone.
