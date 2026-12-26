@@ -7,6 +7,12 @@ use ambre_chrome::commands::Keymap;
 
 use super::icons;
 
+/// What a page of this application offers its user (`CHROME-696`).
+#[must_use]
+pub fn page_access() -> ambre_chrome::PageAccess {
+    ambre_chrome::PageAccess::new(crate::ui::commands::READS)
+}
+
 /// The glyph a command of the board declares, resolved to its asset. The
 /// context panel, the context bar and the context menu each read this one map
 /// (`CHROME-450`).

@@ -1,0 +1,122 @@
+//! What the page of a document offers a user who may only read it
+//! (`ambre-spec-shell.md` section 2, the page of a reader).
+//!
+//! The shell provides one [`PageAccess`]. A list of commands keeps what it
+//! offers, and a surface that writes a value stands in a [`WriterOnly`].
+
+use ambre_core::{Commands, StaticKey};
+use leptos::prelude::*;
+
+use crate::{PanelContent, PanelSection};
+
+ambre_core::define_flag! {
+    /// Whether the user can write the document in view.
+    pub enum Writing {
+        /// They can only read it.
+        ReadOnly,
+        /// They can write it.
+        Allowed,
+    }
+}
+
+/// What the page of a document lets its user do.
+#[derive(Clone, Copy, Default)]
+pub struct PageAccess {
+    /// `None` on a page that binds no document: it hides nothing.
+    writing: Option<RwSignal<Writing>>,
+    reads: &'static [StaticKey<Commands>],
+}
+
+impl PageAccess {
+    /// The access of a page whose application names in `reads` its commands
+    /// that change no document. The user can write until a role says no.
+    #[must_use]
+    pub fn new(reads: &'static [StaticKey<Commands>]) -> Self {
+        Self {
+            writing: Some(RwSignal::new(Writing::Allowed)),
+            reads,
+        }
+    }
+
+    /// The access of the page that holds the current component.
+    #[must_use]
+    pub fn here() -> Self {
+        use_context().unwrap_or_default()
+    }
+
+    /// Take what the role of the user allows now.
+    pub fn set(self, writing: Writing) {
+        if let Some(held) = self.writing
+            && held.get_untracked() != writing
+        {
+            held.set(writing);
+        }
+    }
+
+    /// Whether the user can write. It tracks the role.
+    #[must_use]
+    pub fn writing(self) -> Writing {
+        self.writing.map_or(Writing::Allowed, |held| held.get())
+    }
+
+    /// Whether the page offers the command `id` now. It tracks the role. A
+    /// command its application does not list counts as one that writes. So a
+    /// new command stays hidden from a reader until its list names it
+    /// (`CHROME-701`).
+    #[must_use]
+    pub fn offers(self, id: StaticKey<Commands>) -> bool {
+        self.writing() == Writing::Allowed || self.reads.contains(&id)
+    }
+
+    /// The context panel of the page: `written` for a user who can write.
+    /// A reader gets the sections `read` holds, then the words that name
+    /// their access (`CHROME-698`).
+    #[must_use]
+    pub fn panel(self, written: PanelContent, read: Signal<Vec<PanelSection>>) -> PanelContent {
+        let or = move |own: Signal<String>, words: fn() -> &'static str| {
+            Signal::derive(move || match self.writing() {
+                Writing::Allowed => own.get(),
+                Writing::ReadOnly => words().to_owned(),
+            })
+        };
+        PanelContent {
+            title: or(written.title, || ambre_commands::tr!("Document")),
+            subtitle: or(written.subtitle, || ambre_commands::tr!("read only")),
+            sections: Signal::derive(move || {
+                if self.writing() == Writing::Allowed {
+                    return written.sections.get();
+                }
+                let mut sections = read.get();
+                sections.push(PanelSection::new(
+                    ACCESS,
+                    ambre_commands::tr!("Your access"),
+                    icondata::LuEye,
+                    || {
+                        let words = ambre_commands::tr!(
+                            "You can read this document. Ask its owner to change it."
+                        );
+                        view! { <p class="ambre-read-only">{words}</p> }.into_any()
+                    },
+                ));
+                sections
+            }),
+        }
+    }
+}
+
+/// The section that names the access of a reader.
+const ACCESS: StaticKey<ambre_core::PanelSections> = StaticKey::new("access");
+
+/// Content the page of a reader does not draw (`CHROME-696`).
+#[component]
+pub fn WriterOnly(children: ChildrenFn) -> impl IntoView {
+    let access = PageAccess::here();
+    view! {
+        <crate::Show when=move || access.writing() == Writing::Allowed>{children()}</crate::Show>
+    }
+}
+
+/// The unit tests of this module.
+#[cfg(test)]
+#[path = "access_tests.rs"]
+mod tests;

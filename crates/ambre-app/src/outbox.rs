@@ -164,6 +164,20 @@ impl ShellOutbox {
             .unwrap_or(false)
     }
 
+    /// Whether the user can write `document_id`, by the last role the lane
+    /// took.
+    pub(crate) fn writing(&self, document_id: Id<Document>) -> ambre_chrome::Writing {
+        let read_only = self
+            .hold
+            .try_with_value(|hold| hold.lane.reads_only(document_id))
+            .unwrap_or(false);
+        if read_only {
+            ambre_chrome::Writing::ReadOnly
+        } else {
+            ambre_chrome::Writing::Allowed
+        }
+    }
+
     /// Whether the user tried to write a document they may only read since
     /// the last call.
     pub(crate) fn take_read_only_attempt(&self) -> bool {

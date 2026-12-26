@@ -280,6 +280,9 @@ where
 /// one value, and the view sends one command (`PROSE-UI-063`).
 #[component]
 pub fn ProseRuler(signals: ProseSignals) -> impl IntoView {
+    // A reader reads the scale, and gets nothing to drag (`CHROME-696`).
+    let access = ambre_chrome::PageAccess::here();
+    let writes = move || access.writing() == ambre_chrome::Writing::Allowed;
     let drag = RwSignal::new(None::<RulerDrag>);
     let alignment = RwSignal::new(TabAlignment::Left);
     let release = move |ev: web_sys::PointerEvent| {
@@ -369,7 +372,7 @@ pub fn ProseRuler(signals: ProseSignals) -> impl IntoView {
                 (sheet_right - dragged(RulerHandle::MarginRight, right_edge)).get()
             )
         };
-        let edges = pages.then(|| {
+        let edges = (pages && writes()).then(|| {
             [RulerHandle::MarginLeft, RulerHandle::MarginRight].map(|handle| {
                 let own = ruler.handle_at(handle) - sheet_left;
                 edge(&ruler, handle, own, move |x| x - sheet_left, drag, grab)
@@ -390,7 +393,7 @@ pub fn ProseRuler(signals: ProseSignals) -> impl IntoView {
             })
             .collect();
         let ticks = format!(r#"<svg width="100%" height="100%" aria-hidden="true">{marks}</svg>"#);
-        let visible = ruler.visible.as_bool();
+        let visible = ruler.visible.as_bool() && writes();
         let keys = visible.then(|| {
             [
                 RulerHandle::IndentFirst,
@@ -473,7 +476,7 @@ pub fn ProseRuler(signals: ProseSignals) -> impl IntoView {
                 on:pointerup=release
                 on:pointercancel=move |_| drag.set(None)
             >
-                {selector}
+                {writes().then_some(selector)}
                 {paper}
             </div>
         })
@@ -557,8 +560,11 @@ where
                 .into_any(),
             )
         };
-        let edges = [RulerHandle::MarginTop, RulerHandle::MarginBottom]
-            .map(|handle| edge(ruler, handle, ruler.handle_at(handle), band, drag, grab));
+        let writing = ambre_chrome::PageAccess::here().writing();
+        let edges = (writing == ambre_chrome::Writing::Allowed).then(|| {
+            [RulerHandle::MarginTop, RulerHandle::MarginBottom]
+                .map(|handle| edge(ruler, handle, ruler.handle_at(handle), band, drag, grab))
+        });
         view! {
             <div
                 class="ambre-ruler-paper"

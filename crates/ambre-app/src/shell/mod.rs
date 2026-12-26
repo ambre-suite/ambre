@@ -85,10 +85,14 @@ mod trame_entries;
 #[cfg(test)]
 #[path = "trame_page_tests.rs"]
 mod trame_page;
+/// The browser-tier tests of a sheet its user may only read.
+#[cfg(test)]
+#[path = "trame_reader_tests.rs"]
+mod trame_reader;
 
 use app_root::AppRoot;
 pub(crate) use app_root::{AccountMenu, AccountWiring};
-pub(crate) use commands::{AppHandler, CommandPath, spends};
+pub(crate) use commands::{AppHandler, CommandPath, read_only_words, spends};
 pub(crate) use header::{SHORTCUTS_CHORD, ShortcutsDialog};
 pub(crate) use mount::{DocPeers, LimitsContext, Relays, ShellSlots, ShellWiring, mount_shell};
 pub(crate) use share::InviteLink;

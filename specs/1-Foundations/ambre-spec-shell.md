@@ -328,6 +328,11 @@ other six documents of the DOM side.
 | `CHROME-359` | `OBS` | On a phone, the context menu MUST rise as a sheet over a scrim, headed by a grab bar, the title and the count of the selection, and a close button that closes it. | this spec section 2, the placement table; `CHROME-032` | `ambre_app::shell::narrow::the_menu_floats_at_the_mockup_width_and_rises_as_a_headed_sheet_on_a_phone` -- wasm tier, the head and the scrim show at 360 px and hide at 1280 px; `ambre_chrome::chrome_ui::a_menu_row_shows_its_icon_name_and_chord_and_the_menu_ends_on_its_note` -- the title, the count, and the close button closing the menu | none | verified |
 | `CHROME-377` | `OBS` | On a phone, the scrim under the sheet of the context menu MUST leave the header uncovered. | this spec section 2, the context menu; `CHROME-359` | `ambre_app::shell::narrow::the_menu_floats_at_the_mockup_width_and_rises_as_a_headed_sheet_on_a_phone` -- wasm tier, at 360 px the scrim starts 48 px down, under the header | none | verified |
 | `CHROME-362` | `OBS` | The context menu MUST take each length and colour from the design tokens, the nearest token where the mockup draws a value no token holds. | this spec section 2, the context menu; `UI-THREAD-029` | `ambre_canvas::theme::stylesheet_tests::the_shell_stylesheet_spells_out_no_colour_and_no_scale` -- no rule of the shell stylesheet spells a colour or a length the token source does not declare | none | verified |
+| `CHROME-696` | `OBS` | The page of a reader MUST draw no control that changes the document, in the bars, the menus, the palette, the panels and the fields. | this spec section 2, the page of a reader; `BUS-050` | `ambre_app::shell::trame_reader::the_controls_that_write_come_and_go_with_the_role`; `::the_menus_of_a_reader_list_what_reads`; `::a_reader_goes_from_sheet_to_sheet_and_renames_none` -- wasm tier, the real page of a sheet; `ambre_belt::reader::tests::the_controls_that_write_follow_the_role_in_prose_and_toile` -- browser tier, a page and a board | none | verified |
+| `CHROME-697` | `OBS` | For a reader, a context menu left with no row MUST NOT open. | this spec section 2, the page of a reader; `CHROME-696` | `ambre_app::shell::trame_reader::the_menus_of_a_reader_list_what_reads` -- wasm tier, a right press on a column header | none | verified |
+| `CHROME-698` | `OBS` | The context panel of a reader MUST say that the document is read only, name their access, and hold no control that writes. | this spec section 2, the page of a reader; `CHROME-190` | `ambre_app::shell::trame_reader::the_panel_of_a_reader_says_so` -- wasm tier; `ambre_belt::reader::tests::the_controls_that_write_follow_the_role_in_prose_and_toile` -- browser tier; `ambre_prose::ui::panel::tests::the_page_of_a_reader_reads_as_one_line` | none | verified |
+| `CHROME-699` | `OBS` | A role that changes while the document is open MUST show or hide the controls that write, with no reload. | this spec section 2, the page of a reader; `BUS-051` | `ambre_app::shell::trame_reader::the_controls_that_write_come_and_go_with_the_role` -- wasm tier, a reader, an editor, then a reader; `ambre_app::switchboard::tests::the_page_follows_the_role_of_the_document_in_view`; `ambre_belt::reader::tests::the_controls_that_write_follow_the_role_in_prose_and_toile` -- browser tier, two users | none | verified |
+| `CHROME-701` | `OBS` | A command that its application does not list as reading MUST stay hidden from a reader. | this spec section 2, the page of a reader; `CHROME-696` | `ambre_chrome::access::tests::a_command_no_list_names_stays_hidden_from_a_reader`; `ambre_prose::ui::commands::tests::the_page_of_a_reader_keeps_what_changes_no_document`; `ambre_trame::ui::commands::tests::the_page_of_a_reader_keeps_what_changes_no_document`; `ambre_toile::ui::commands::tests::the_page_of_a_reader_keeps_what_changes_no_document`; `ambre_trame::ui::commands::tests::no_command_of_a_reader_writes_the_workbook` | none | verified |
 
 ### 1.2 Run a command of the status bar
 
@@ -350,6 +355,7 @@ other six documents of the DOM side.
 | `CHROME-583` | `FRAME` | In Trame, `Ctrl+Shift+M` and `Ctrl+Shift+F` MUST run no command, and Merge cells MUST declare no chord. | this spec section 4; `research/ambre-chord-study.md section 5` | `ambre_trame::ui::commands::tests::the_chords_of_the_mockup_resolve_to_their_commands` -- Merge cells declares no chord, and neither chord resolves | none | verified |
 | `CHROME-458` | `FRAME` | In Trame, a text field MUST keep `Alt+S` and `Alt+Shift+S`. | this spec section 2, the chords of the mockup; `CHROME-457` | `ambre_trame::tests::chrome_ui::the_chords_of_the_mockup_run_their_entries` -- wasm tier, both chords yield in a text field; `ambre_trame::ui::view::view_tests::a_key_is_typed_text_while_an_editor_is_open_alone` -- an open cell editor is one | none | verified |
 | `CHROME-174` | `FRAME` | A command that writes to the document MUST NOT change the zoom. | this spec section 2; `ambre-spec-zoom.md` | `ambre_toile::ui::view::driver::view_tests::each_command_keeps_the_rules_of_its_home` -- every writer of the board's table, from a zoom off one hundred per cent; `ambre_toile::ui::view::driver::view_tests::a_placed_embed_keeps_the_zoom_and_is_one_undo_item`; `::a_set_link_keeps_the_zoom_and_is_one_undo_item`; `::an_import_keeps_the_zoom`; `ambre_trame::ui::view::view_tests::each_command_keeps_the_rules_of_its_home` -- every writer of the Trame table; `ambre_trame::ui::view::view_tests::a_paste_keeps_the_zoom_and_is_one_undo_item`; `::a_resolved_dialog_keeps_the_zoom_and_is_one_undo_item`; `::an_import_keeps_the_zoom`; `ambre_prose::ui::input_tests::each_command_the_view_runs_keeps_the_zoom_and_is_one_undo_item`; `::an_import_keeps_the_zoom` | none | verified |
+| `CHROME-700` | `FAIL` | For a reader, the key of a command that writes MUST change nothing, with one notice that says why. | this spec section 2, the page of a reader; `BUS-050` | `ambre_app::shell::trame_reader::the_key_of_a_hidden_command_is_refused_aloud` -- wasm tier, two chords and one notice; `ambre_belt::reader::tests::a_reader_cannot_rename_from_the_key` -- browser tier, `F2` | none | verified |
 
 ### 1.4 Collapse, open, dock and size the context panel
 
@@ -385,7 +391,7 @@ The user opens a list of the panel and picks a choice, with the pointer or the k
   chrome operation. A cover a surface publishes is read by a fit, which is a zoom cost.
 * **Boundary.** none: a region holds commands, and a command reaches the Logic thread as every
   command does. Nothing here opens a socket or holds a key.
-* **Verification.** 328 `verified`, 2 `human-review`, 3 `unimplemented`, and the type holds the home
+* **Verification.** 334 `verified`, 2 `human-review`, 3 `unimplemented`, and the type holds the home
   of each command. Host tests run each table through the one sink of every region, on a real Logic
   state. Wasm tests hold the palette and the sheet tabs. A scan of the shell stylesheet holds the
   hover reveals. The rest waits on the regions, which no application lays out.
@@ -800,6 +806,12 @@ Seven differences stay, each with its reason:
 A rectangle quotes its label under its name, as the mockup quotes `Discovery` (`CHROME-333`,
 `TOILE-309`).
 
+**The page of a reader.** The owner ruled on 2026-12-26 that a reader does not see the controls
+that change the document (`CHROME-696`). Each application lists its commands that change nothing.
+The bars, the menus and the palette keep those, and a command no list names stays hidden
+(`CHROME-701`). The panel says so in words (`CHROME-698`), and Share stays in the header. The
+controls follow the role on the open page (`CHROME-699`).
+
 **What the shell does not lay out.** No docked toolbar, no bar of drop-down menus and no button that
 opens a list of every command (`CHROME-159` to `CHROME-161`). The formula bar of Trame stays: it
 edits the content of the active cell, and holds no command.
@@ -897,6 +909,8 @@ file group or of the account group homed elsewhere is a defect of its table
 | the picture of the creation bar, in Toile | a picker of pictures opens, and the picked picture lands in the middle of the view |
 | an insert of the creation bar, in Prose | the object lands after the block the caret sits in |
 | the function of the creation bar, in Trame | the active cell opens its editor on the sign a formula starts with |
+| the role of the user changes to reader | the controls that write leave the page, and the panel says read only (`CHROME-698`, `CHROME-699`) |
+| the key of a command that writes, for a reader | nothing changes, and one notice says why (`CHROME-700`) |
 | a tap on a selection, on a phone | the system menu offers copy and paste, and the bar sits above the keyboard |
 
 ---
@@ -934,6 +948,8 @@ file group or of the account group homed elsewhere is a defect of its table
   `CHROME-216`). A long press on a misspelled word opens the Prose menu as a sheet (`PROSE-UI-470`).
   No rule says what a long press on other text shows on a phone, where the mockup leaves the
   clipboard to the system menu.
+* **The canvas of a reader keeps its handles.** The fill handle of a sheet and the resize handles of
+  a board still draw. A drag of one changes nothing, and the page says why (`BUS-050`).
 * **Trame lays out no context bar yet.** Its panel holds bold, the fill, the number format, the
   merge and the sort, which a floating bar over a range would repeat.
 

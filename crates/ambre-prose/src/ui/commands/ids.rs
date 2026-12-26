@@ -337,3 +337,24 @@ pub fn formats_selection(id: StaticKey<Commands>) -> bool {
         || mark_key(id).is_some()
         || paragraph_align(id).is_some()
 }
+
+/// The commands that change no document: the page of a reader keeps these
+/// alone (`CHROME-696`, `CHROME-701`).
+pub const READS: &[StaticKey<Commands>] = &[
+    COPY,
+    EXPORT_MENU,
+    SAVE_FILE,
+    EXPORT_MARKDOWN,
+    EXPORT_WORD,
+    EXPORT_WORD_REVIEWED,
+    EXPORT_ODT,
+    EXPORT_ODT_REVIEWED,
+    EXPORT_HTML,
+    EXPORT_HTML_REVIEWED,
+    EXPORT_PDF,
+    FIT_WINDOW,
+    ZOOM_TO_SELECTION,
+    FORMATTING_MARKS,
+    HEADINGS,
+    PALETTE,
+];
