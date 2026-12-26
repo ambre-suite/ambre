@@ -3631,7 +3631,7 @@ fn long_rig() -> Rig {
 /// Flick a finger up the canvas at 2 px/ms, and lift it.
 fn flick_up(rig: &mut Rig) {
     rig.ui
-        .touch_start(view_at(300.0, 600.0), Instant::<PageLoad>::new(0.0));
+        .touch_down(view_at(300.0, 600.0), Instant::<PageLoad>::new(0.0));
     for step in 1..=5 {
         rig.ui.touch_move(
             view_at(300.0, 600.0 - 32.0 * step as f32),
@@ -3639,7 +3639,7 @@ fn flick_up(rig: &mut Rig) {
         );
     }
     assert_eq!(
-        rig.ui.touch_end(Instant::<PageLoad>::new(80.0)),
+        rig.ui.touch_up(Instant::<PageLoad>::new(80.0)),
         None,
         "a pan is no tap"
     );
@@ -3703,7 +3703,7 @@ fn a_press_stops_a_flick_and_the_motion_writes_nothing() {
     assert_eq!(rig.ui.fling_speed(), None);
     flick_up(&mut rig);
     rig.ui
-        .touch_start(view_at(10.0, 10.0), Instant::<PageLoad>::new(200.0));
+        .touch_down(view_at(10.0, 10.0), Instant::<PageLoad>::new(200.0));
     assert_eq!(rig.ui.fling_speed(), None);
     // Panning and flicking send nothing: the sent edits are the press's.
     assert!(rig.sent.is_empty());
@@ -3861,13 +3861,13 @@ fn a_paused_glide_keeps_the_column_moving_and_a_notch_never_does() {
 fn a_finger_that_barely_moves_is_a_tap() {
     let mut rig = long_rig();
     rig.ui
-        .touch_start(view_at(300.0, 400.0), Instant::<PageLoad>::new(0.0));
+        .touch_down(view_at(300.0, 400.0), Instant::<PageLoad>::new(0.0));
     assert!(
         !rig.ui
             .touch_move(view_at(303.0, 402.0), Instant::<PageLoad>::new(10.0))
     );
     assert_eq!(
-        rig.ui.touch_end(Instant::<PageLoad>::new(20.0)),
+        rig.ui.touch_up(Instant::<PageLoad>::new(20.0)),
         Some(view_at(300.0, 400.0))
     );
     assert_eq!(rig.ui.viewport.scroll_y, Px::<Doc>::new(0.0));
