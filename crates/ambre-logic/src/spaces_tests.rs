@@ -1525,6 +1525,53 @@ fn a_space_delta_under_a_peer_id_another_session_registered_is_refused() {
     assert_eq!(catalogue.len(), 1);
 }
 
+/// `AUTHOR-047`: a space delta whose signer the directory does not name reads
+/// as missing, so the space snapshot stops below it.
+#[test]
+fn a_space_delta_of_an_unnamed_signer_stops_the_snapshot() {
+    let space_id = Id::<Space>::mint();
+    let document_id = space_id.document_id();
+    let peer = crate::test_peer();
+    let mut alice = SpaceState::create(space_id, &fit_name("Acme"), NOW).expect("create");
+    alice
+        .adopt_session(peer, ambre_core::Payload::from(&crate::test_entry(peer)))
+        .expect("adopt");
+    let first = alice.export_all().expect("export");
+    let (mut bob, _ui, _sync) = harness();
+    bob.handle_logic_command(LogicCommand::OpenSpace { space_id });
+    bob.handle_logic_event(LogicEvent::RemoteUpdate {
+        document_id,
+        delta: crate::remote_delta(1, first),
+    });
+    ready(&mut bob, document_id, Role::Editor);
+    let category = alice
+        .put_category(
+            Id::<ambre_core::id::Category>::mint(),
+            &fit_name("Teams"),
+            ambre_bus::Rank::FIRST,
+        )
+        .expect("category");
+    let unnamed = ambre_bus::SignedDelta {
+        user: None,
+        ..crate::remote_delta(2, category)
+    };
+    bob.handle_logic_event(LogicEvent::RemoteUpdate {
+        document_id,
+        delta: unnamed.clone(),
+    });
+    bob.handle_logic_event(LogicEvent::RemoteUpdateBatch {
+        document_id,
+        deltas: vec![ambre_bus::SignedDelta {
+            seq: ambre_core::Seq::<ambre_core::Relay>::new(3),
+            ..unnamed
+        }],
+    });
+    let (_, covered) = bob
+        .route(|m| m.space_snapshot(document_id))
+        .expect("an open space");
+    assert_eq!(covered, ambre_core::Seq::<ambre_core::Relay>::new(1));
+}
+
 /// `AUTHOR-037`: a delta reaches a space before the space opens. Its PeerID carries an
 /// entry another session registered, so the open leaves it out. The catalogue stays
 /// as the registering session wrote it. The same delta under that session lands.
