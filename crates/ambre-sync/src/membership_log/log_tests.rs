@@ -319,9 +319,12 @@ fn no_pair_along_a_chain_of_bindings_confirms_for_the_other() {
 }
 
 /// Holds `AUTHOR-041` once the first owner is gone. Alice invites Bob and
-/// Carol as editors and names Dan an owner. Then she leaves, or Dan demotes
-/// her. Bob still counts for Carol, and he did not before. Eve, whom Alice
-/// invites after her demotion, counts for nobody: that binding roots nothing.
+/// Carol as editors and names Dan an owner. Then she leaves, Dan demotes her,
+/// or she demotes herself. Bob counts for Carol in each case.
+///
+/// The demotion Dan signed stands for Alice, and for Eve whom she invites
+/// after it. The one Alice signed herself roots neither. No role change makes
+/// Dan the one who bound Alice, so her guests count for his snapshot.
 #[test]
 fn the_members_a_past_owner_invited_still_confirm_for_each_other() {
     let [alice, bob, carol, dan, eve] = [1, 2, 3, 4, 5].map(Person::new);
@@ -355,30 +358,52 @@ fn the_members_a_past_owner_invited_still_confirm_for_each_other() {
         MembershipAct::Revoke,
         Role::Owner,
     );
-    let mut demoted = named;
+    let demoted_by = |by: &Person| {
+        let mut log = named.clone();
+        append(
+            &mut log,
+            by,
+            &alice,
+            MembershipAct::ChangeRole,
+            Role::Editor,
+        );
+        append(&mut log, &alice, &eve, MembershipAct::Invite, Role::Editor);
+        log
+    };
+    let by_dan = demoted_by(&dan);
+    let by_herself = demoted_by(&alice);
+    let counts = |log: &[MembershipEntry], confirmer: &Person, author: &Person| {
+        let walked = walk(log);
+        assert_eq!(walked.walked_head().position, place_after(log.len()));
+        Confirmers::of(&walked).admits(&confirmer.public(), &author.public(), None)
+    };
+    for log in [&left, &by_dan, &by_herself] {
+        assert!(counts(log, &bob, &carol));
+        // She bound him herself, so the pair joins as before.
+        assert!(!counts(log, &bob, &alice));
+    }
+    assert!(counts(&by_dan, &eve, &carol));
+    assert!(!counts(&by_herself, &eve, &carol));
+    // Dan loses the role in his turn, to Bob, who then leaves.
+    let mut after = by_dan.clone();
     append(
-        &mut demoted,
+        &mut after,
         &dan,
-        &alice,
+        &bob,
+        MembershipAct::ChangeRole,
+        Role::Owner,
+    );
+    append(
+        &mut after,
+        &bob,
+        &dan,
         MembershipAct::ChangeRole,
         Role::Editor,
     );
-    append(
-        &mut demoted,
-        &alice,
-        &eve,
-        MembershipAct::Invite,
-        Role::Editor,
-    );
-    for log in [&left, &demoted] {
-        let walked = walk(log);
-        assert_eq!(walked.walked_head().position, place_after(log.len()));
-        let granted = Confirmers::of(&walked);
-        assert!(granted.admits(&bob.public(), &carol.public(), None));
-        assert!(!granted.admits(&eve.public(), &carol.public(), None));
-        // She bound him herself, so the pair joins as before.
-        assert!(!granted.admits(&bob.public(), &alice.public(), None));
-    }
+    append(&mut after, &bob, &bob, MembershipAct::Revoke, Role::Owner);
+    assert!(counts(&after, &eve, &carol));
+    assert!(counts(&after, &carol, &dan), "a demotion binds nobody");
+    assert!(!counts(&after, &eve, &dan), "her only root is the author");
 }
 
 /// `AUTHOR-036`, the owner's ruling of 2026-11-19: Alice, the owner,

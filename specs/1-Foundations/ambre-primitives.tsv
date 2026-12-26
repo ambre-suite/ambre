@@ -6158,7 +6158,7 @@ ambre-sync | src/log.rs | crate::log::console | kept() | ret | bool	generic	pred
 ambre-sync | src/log.rs | crate::log::console | performance_clear_marks(name) | param | &str	foreign-api	the mark name performance.clearMarks takes through wasm-bindgen
 ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | ConfirmerKeys::bound_by() | ret | bool	generic	predicate result: whether one key bound another along the chain
 ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | ConfirmerKeys::climbs() | ret | bool	generic	predicate result: whether the chain of bindings meets a key
-ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | ConfirmerKeys::climbs(found) | param | impl Fn(&FixedBytes<PublicKey>,&FixedBytes<PublicKey>)->bool	generic	a predicate closure over a key
+ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | ConfirmerKeys::climbs(found) | param | impl Fn(&FixedBytes<PublicKey>)->bool	generic	a predicate closure over a key
 ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | Writers::names_standing() | ret | bool	generic	predicate result: whether a removal names the snapshot as standing
 ambre-sync | src/rekey.rs | crate::rekey | Rekey::admits_clock() | ret | bool	generic	predicate result: whether a clock refusal may set the clock
 ambre-core | src/public_key.rs | crate::public_key | <MemberKeysDigest as FixedRole>::Array | assoc | [u8;32]	newtype-inner	the storage of a FixedBytes newtype, which states its width
