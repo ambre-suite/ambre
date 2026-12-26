@@ -6610,7 +6610,6 @@ ambre-app | src/deletion.rs | crate::deletion | Flow::transfer_to(name) | param 
 ambre-app | src/deletion.rs | crate::deletion | Settled::Owner.0 | field | String	free-text	the name of the next owner, which a person reads
 ambre-app | src/shell/deletion_dialog.rs | crate::shell::deletion_dialog | Names::row() | ret | (ComposedName,String)	free-text	the count of members in words, which a person reads
 ambre-app | src/shell/deletion_dialog.rs | crate::shell::deletion_dialog | leaving() | ret | String	free-text	how far the departures went, in words a person reads
-ambre-app | src/deletion.rs | crate::deletion | Deletion::goes() | ret | usize	local	a count of documents, which the one caller puts in a sentence at once
 ambre-app | src/devices.rs | crate::devices | List::is_ending() | ret | bool	generic	predicate result
 ambre-app | src/shell/deletion_dialog.rs | crate::shell::deletion_dialog | Run::button(label) | param | impl Into<String>	free-text	a display label: the words of the account settings, which a person reads
 ambre-app | src/shell/deletion_dialog.rs | crate::shell::deletion_dialog | owner_choice::CLASS | const | &str	free-text	the class a part of the account settings takes for the stylesheet and the tests, as IconButton(class)
@@ -6636,7 +6635,6 @@ ambre-app | src/shell/parts.rs | crate::shell::parts | styled_line(class) | para
 ambre-app | src/shell/parts.rs | crate::shell::parts | styled_line(text) | param | impl Into<String>	free-text	a display label: the words of the account settings, which a person reads
 ambre-protocol | src/account_deletion.rs | crate::account_deletion | DeletionPlan.organizations | field | Vec<String>	free-text	the row's name text: a legacy row may hold a name OrgName refuses (SRV-233)
 ambre-protocol | src/account_deletion.rs | crate::account_deletion | DeletionPlan::is_settled() | ret | bool	generic	predicate result
-ambre-server | src/db/account.rs | crate::db::account | Holding.alone | field | bool	generic	yes/no fact: whether no one else is in the private channel
 ambre-server | src/operator.rs | crate::operator | Command::DeleteAccount.account | field | String	free-text	the address or the identifier the operator typed, read later
 ambre-server | src/operator.rs | crate::operator | Command::of() | ret | Result<Option<Self>,String>	free-text	the usage, which the operator reads
 ambre-server | src/operator.rs | crate::operator | Command::of(args) | param | impl Iterator<Item=String>	foreign-api	the words std::env::args gives

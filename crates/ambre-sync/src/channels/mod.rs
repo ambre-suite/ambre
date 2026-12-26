@@ -39,7 +39,7 @@ use open::ActivityFetch;
 mod read;
 /// The direct messages that wait for this user's answer, and the answers.
 mod requests;
-pub(crate) use requests::{Departure, depart};
+pub(crate) use requests::{LeaveRoute, depart};
 /// The unit tests of the listings and the open of a channel.
 #[cfg(test)]
 #[path = "open_tests.rs"]

@@ -3,18 +3,28 @@
 
 use super::*;
 use ambre_core::id::Session;
-use ambre_core::{DeletionStanding, Instant, MasterKeySalt, StoredAsI64 as _, UnixSec};
+use ambre_core::{DeletionStanding, Flag as _, Instant, MasterKeySalt, StoredAsI64 as _, UnixSec};
+
+ambre_core::define_flag! {
+    /// Whether a private conversation outlives the leave of its reader.
+    pub enum Company {
+        /// Others are in it, or it is a public channel, a space or a document.
+        Kept,
+        /// The account is the last one in a private channel or a direct
+        /// message.
+        Alone,
+    }
+}
 
 /// One document, space or channel the account holds a row on.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Holding {
+pub struct Held {
     pub document: Id<Document>,
     pub doc_type: ambre_core::DocType,
     /// The channel the document is the `meta` of.
     pub channel: Option<Id<Channel>>,
     pub standing: DeletionStanding,
-    /// Whether it is a private channel or a direct message no one else is in.
-    pub alone: bool,
+    pub company: Company,
 }
 
 /// Every row `user` holds that a deletion decides on (`SRV-474`), in
@@ -27,7 +37,7 @@ pub struct Holding {
 pub async fn holdings(
     conn: &mut sqlx::PgConnection,
     user: &Id<User>,
-) -> Result<Vec<Holding>, AppError> {
+) -> Result<Vec<Held>, AppError> {
     let rows = sqlx::query(
         "SELECT m.document_id, d.doc_type, m.role, m.pending, c.id AS channel, c.is_public, \
            d.trashed_at IS NOT NULL AS trashed, \
@@ -69,12 +79,12 @@ pub async fn holdings(
                 }
                 _ => DeletionStanding::Leave,
             };
-            Ok(Holding {
+            Ok(Held {
                 document: uuid_row_to_id(row.try_get("document_id")?),
                 doc_type: decode_doc_type(row.try_get("doc_type")?)?,
                 channel: channel.map(uuid_row_to_id),
                 standing,
-                alone: channel.is_some() && !others && public == Some(false),
+                company: Company::from_bool(channel.is_some() && !others && public == Some(false)),
             })
         })
         .collect()
@@ -197,7 +207,7 @@ pub async fn delete_account(
             (DeletionStanding::Settle, Asked::Operator(SharedDocuments::Delete)) => true,
             // The last member of a private conversation takes it along.
             (DeletionStanding::Leave | DeletionStanding::Decline, Asked::Operator(_)) => {
-                holding.alone
+                holding.company == Company::Alone
             }
             (_, _) => {
                 settled = false;

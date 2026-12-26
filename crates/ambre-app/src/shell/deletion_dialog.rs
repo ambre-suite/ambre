@@ -458,7 +458,11 @@ fn owner_choice(run: Run, me: Option<Id<User>>, transfer: &Transfer) -> AnyView 
 
 /// The last question: what is erased, what stays, and the passphrase.
 fn confirm_face(run: Run) -> Vec<AnyView> {
-    let goes = run.deletion.goes();
+    let goes = run.deletion.peek(|flow| {
+        flow.plan
+            .as_ref()
+            .map_or(0, |plan| plan.standing(DeletionStanding::Goes).count())
+    });
     let erased = trn!(
         "Your name, your address, your picture, your settings and {count} document are erased.",
         "Your name, your address, your picture, your settings and {count} documents are erased.",

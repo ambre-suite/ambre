@@ -380,13 +380,9 @@ impl Deletion {
         self.flow.with(view)
     }
 
-    /// How many documents go with the account.
-    pub(crate) fn goes(self) -> usize {
-        self.flow.with_untracked(|flow| {
-            flow.plan.as_ref().map_or(0, |plan| {
-                plan.standing(ambre_core::DeletionStanding::Goes).count()
-            })
-        })
+    /// Reads the state once, for a view that a later change leaves alone.
+    pub(crate) fn peek<T>(self, view: impl FnOnce(&Flow) -> T) -> T {
+        self.flow.with_untracked(view)
     }
 
     /// Runs `step` on the state.

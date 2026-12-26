@@ -45,7 +45,7 @@ pub(crate) struct List {
 /// The [`List`] the views read. One signal holds it all: each more signal
 /// type weighs 2 KB in the Main module.
 #[derive(Clone, Copy)]
-pub(crate) struct Devices(pub(crate) RwSignal<List>);
+pub(crate) struct Devices(RwSignal<List>);
 
 /// Whose event the page heard.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -128,6 +128,11 @@ impl Devices {
             ending: None,
             reading: None,
         }))
+    }
+
+    /// Reads the state for a view, which draws again at each change.
+    pub(crate) fn with<T>(self, view: impl FnOnce(&List) -> T) -> T {
+        self.0.with(view)
     }
 
     /// Asks for the list.

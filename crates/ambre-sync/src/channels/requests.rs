@@ -164,12 +164,12 @@ pub(super) async fn answer_direct_request(
         }
         Answering::Decline(decliner) => {
             let url = base.route(format!("/channels/{channel_id}/decline"));
-            let departure = Departure {
+            let route = LeaveRoute {
                 read: &url,
                 write: (http::Method::Post, &url),
                 elsewhere: ambre_protocol::Elsewhere::Zero,
             };
-            depart(transport, auth, &decliner.author, departure).await
+            depart(transport, auth, &decliner.author, route).await
         }
     };
     outcome_of(&result)
@@ -177,7 +177,7 @@ pub(super) async fn answer_direct_request(
 
 /// Where the relay reads and takes the departure of a user who signs one with
 /// no document open.
-pub(crate) struct Departure<'a> {
+pub(crate) struct LeaveRoute<'a> {
     /// The route that answers the end of the log.
     pub(crate) read: &'a crate::http::Url<crate::http::Route>,
     pub(crate) write: (http::Method, &'a crate::http::Url<crate::http::Route>),
@@ -190,15 +190,15 @@ pub(crate) async fn depart(
     transport: &impl http::Transport,
     auth: &http::AuthContext,
     author: &crate::sharing::Author,
-    departure: Departure<'_>,
+    route: LeaveRoute<'_>,
 ) -> Result<(), http::HttpError> {
-    let (method, write) = departure.write;
+    let (method, write) = route.write;
     let mut tries = ambre_core::Count::<RotationTries>::ZERO;
     loop {
         // Bounded by `ROTATION_TRIES`: the loop gives up at that count.
         tries = tries.incremented();
-        let head = http::get_json_auth_via(transport, departure.read, auth).await?;
-        let body = decline_removal(author, &head, departure.elsewhere)?;
+        let head = http::get_json_auth_via(transport, route.read, auth).await?;
+        let body = decline_removal(author, &head, route.elsewhere)?;
         match http::send_json_auth_via(transport, method, write, &body, auth).await {
             Err(e) if e.is(ambre_core::RefusalCode::LogMoved) && tries < ROTATION_TRIES => {}
             ended => return ended,

@@ -116,7 +116,7 @@ pub(super) fn DevicesSection(
     view! {
         <section class="ambre-settings-sessions" aria-label=tr!("Signed-in devices")>
             <h3>{tr!("Signed-in devices")}</h3>
-            {move || devices.0.with(|list| faces(devices, list, read))}
+            {move || devices.with(|list| faces(devices, list, read))}
         </section>
     }
 }
@@ -199,13 +199,13 @@ pub(super) fn EndConfirm(to_logic: StoredValue<ShellOutbox, LocalStorage>) -> im
     let devices = use_context::<Devices>().unwrap_or_else(Devices::new);
     let open = RwSignal::new(Openness::Closed);
     Effect::new(move |_| {
-        let asks = Openness::from_bool(devices.0.with(|list| list.asked.is_some()));
+        let asks = Openness::from_bool(devices.with(|list| list.asked.is_some()));
         if open.get_untracked() != asks {
             open.set(asks);
         }
     });
     let question = move || {
-        let asked = devices.0.with(|list| list.asked.clone())?;
+        let asked = devices.with(|list| list.asked.clone())?;
         let (title, named, effect, confirming) = match asked.session {
             Some(session) => (
                 tr!("End this session?"),

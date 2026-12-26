@@ -14,7 +14,7 @@ use ambre_protocol::Elsewhere;
 use ambre_protocol::account_deletion::{AccountDeletion, deletion_transcript};
 
 use crate::auth::{KeyWriteFailure, open_account};
-use crate::channels::{Departure, depart};
+use crate::channels::{LeaveRoute, depart};
 use crate::event::SyncEvent;
 use crate::http::{self, ApiRoot, AuthContext, HttpError, Method, Transport, Url};
 use crate::sharing::Author;
@@ -47,12 +47,12 @@ impl<T: Transport> Account<'_, T> {
             ),
         };
         let (read, write) = (self.api.route(read), self.api.route(write));
-        let departure = Departure {
+        let route = LeaveRoute {
             read: &read,
             write: (method, &write),
             elsewhere,
         };
-        depart(self.transport, self.auth, self.author, departure).await
+        depart(self.transport, self.auth, self.author, route).await
     }
 
     /// Answers `ask`: the plan, or `None` once the relay erased the account.
