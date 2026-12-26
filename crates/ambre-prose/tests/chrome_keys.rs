@@ -15,16 +15,11 @@ wasm_bindgen_test_configure!(run_in_browser);
 
 /// A handler over fresh signals.
 fn handler() -> ProseHandler {
-    ProseHandler {
-        format: RwSignal::new(None),
-        at_caret: RwSignal::new(None),
-        intent: RwSignal::new(None),
-        page_setup: RwSignal::new(ambre_prose::ui::panel::PageSetup::Closed),
-        style_ask: RwSignal::new(None),
-        headings_list: RwSignal::new(ambre_prose::ui::headings::HeadingsList::Closed),
-        now: || ambre_core::Instant::<ambre_core::Authored>::new(0),
-        zone: || ambre_prose::message::TimeZone::UTC,
-    }
+    ProseHandler::new(
+        ambre_prose::chrome::ProseSignals::new(),
+        || ambre_core::Instant::<ambre_core::Authored>::new(0),
+        || ambre_prose::message::TimeZone::UTC,
+    )
 }
 
 /// `CHROME-387`: the chord of Fit to window lands where the zoom row leaves
@@ -51,8 +46,9 @@ fn the_fit_chord_reaches_the_view() {
 /// taken from the browser and does nothing.
 #[wasm_bindgen_test]
 fn the_chords_of_the_format_copy_reach_the_view_from_the_page_alone() {
-    use ambre_prose::ui::commands::{COPY_FORMAT, PASTE_FORMAT};
-    for id in [COPY_FORMAT, PASTE_FORMAT] {
+    use ambre_prose::ui::commands::{COPY_FORMAT, HEADING_LEVELS, PASTE_FORMAT};
+    let headings = HEADING_LEVELS.map(|(id, _)| id);
+    for id in [COPY_FORMAT, PASTE_FORMAT].into_iter().chain(headings) {
         for (target, left) in [(KeyTarget::Canvas, Some(id)), (KeyTarget::TextField, None)] {
             let h = handler();
             let route = h.on_key(id, target);
@@ -143,5 +139,23 @@ fn a_spelling_row_hands_its_pick_to_the_view() {
             h.intent.get_untracked(),
             pick.map(AnnotationIntent::Spelling)
         );
+    }
+}
+
+/// `FIND-020`: the two chords of the search open the panel, from the page and
+/// from a text field. Left to the browser, `Ctrl+F` opens its own search.
+#[wasm_bindgen_test]
+fn both_find_chords_open_the_panel_from_the_page_and_from_a_field() {
+    use ambre_chrome::FindMode;
+    use ambre_prose::ui::commands::{FIND, REPLACE};
+    for (chord, rows) in [(FIND, FindMode::Find), (REPLACE, FindMode::Replace)] {
+        for target in [KeyTarget::Canvas, KeyTarget::TextField] {
+            let handler = handler();
+            assert!(matches!(
+                handler.on_key(chord, target),
+                KeyRoute::Run(actions) if actions.is_empty()
+            ));
+            assert_eq!(untrack(|| handler.find.rows()), Some(rows));
+        }
     }
 }

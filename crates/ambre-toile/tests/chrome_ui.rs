@@ -1522,7 +1522,7 @@ async fn the_board_bar_inserts_a_picture_and_arms_an_ellipse() {
     .unwrap();
     let menu_cmd = RwSignal::new(None);
     let handler = ToileHandler {
-        find: RwSignal::new(ambre_toile::chrome::FindPanelState::Closed),
+        find: ambre_toile::chrome::BoardFind::new(),
         tool: RwSignal::new(Tool::Select),
         menu_cmd,
         dropped: RwSignal::new(None),
@@ -4222,7 +4222,7 @@ fn the_chord_of_import_opens_the_one_picker_of_the_board() {
           window.__ambrePicked.push(this.type + ' ' + this.accept); };";
     js_sys::eval(hook).expect("the hook");
     let handler = ambre_toile::chrome::ToileHandler {
-        find: RwSignal::new(ambre_toile::chrome::FindPanelState::Closed),
+        find: ambre_toile::chrome::BoardFind::new(),
         tool: RwSignal::new(ambre_toile::ui::Tool::Select),
         menu_cmd: RwSignal::new(None),
         dropped: RwSignal::new(None),

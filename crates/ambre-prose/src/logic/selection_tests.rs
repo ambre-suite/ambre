@@ -1024,3 +1024,36 @@ fn the_reading_names_whether_a_paragraph_lets_a_line_stand_alone() {
     );
     assert_eq!(values(&mut state, anchor, focus).lone_lines, Reading::Mixed);
 }
+
+/// `PROSE-UI-588`: suggestion mode refuses a heading command
+/// as it refuses a pick in the style list, and nothing is written.
+#[test]
+fn suggestion_mode_refuses_a_heading_command_as_it_does_the_style_list() {
+    let level = HeadingLevel::H4;
+    let (mut state, blocks, anchor, focus) = document(&["one", "two"]);
+    // The mode needs an author for what it records.
+    state.set_user_id(ambre_core::Id::from_bytes([1; 16]));
+    state.handle_command(ProseCommand::EnableTrackChanges {
+        mode: crate::message::EditMode::Suggesting,
+    });
+    for command in [
+        ProseCommand::SetSelectionKind {
+            anchor,
+            focus,
+            kind: ParagraphKind::Heading(level),
+        },
+        ProseCommand::ToggleSelectionHeading {
+            anchor,
+            focus,
+            level,
+        },
+    ] {
+        let out = state.handle_command(command.clone());
+        assert!(out.update.is_none(), "{command:?} writes nothing");
+        let said = format!("{:?}", out.display);
+        assert!(said.contains("NotWhileSuggesting"), "{command:?}: {said}");
+    }
+    for block in &blocks {
+        assert_eq!(state.paragraph_kind_of(block), Some(ParagraphKind::Body));
+    }
+}

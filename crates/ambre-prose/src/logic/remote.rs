@@ -39,6 +39,7 @@ impl ProseState {
     /// engine imports a delta and a snapshot alike.
     fn import_remote(&mut self, payload: ambre_core::LoroPayloadRef<'_>) -> Vec<ProseEvent> {
         let known = self.doc.oplog_vv();
+        let before = self.doc.state_frontiers();
         if let Err(e) = self.doc.import(payload.as_bytes()) {
             tracing::warn!("Prose: a remote change could not be applied: {e:?}");
             return vec![Self::err_remote()];
@@ -54,11 +55,13 @@ impl ProseState {
             payload: payload.to_payload(),
         }];
         events.extend(self.validate_tables());
-        events.extend(self.regrow_root());
+        if self.may_need_repair() {
+            events.extend(self.regrow_root());
+        }
         // The repair is a write of this peer's own, so it needs a commit. The
         // next local command flushes it to the other peers.
         self.doc.commit();
-        events.extend(self.text_changed(catchup::ChangeSource::Import));
+        events.extend(self.text_changed(catchup::ChangeSource::Import, Some(&before)));
         self.follow_peers(&mut events);
         events.extend(self.reread_shown_style());
         events
@@ -78,6 +81,7 @@ impl ProseState {
         if payloads.is_empty() {
             return Vec::new();
         }
+        let before = self.doc.state_frontiers();
         let mut events = Vec::new();
         let mut any_failed = false;
         for payload in payloads {
@@ -96,9 +100,11 @@ impl ProseState {
         }
         self.absorb_imported();
         events.extend(self.validate_tables());
-        events.extend(self.regrow_root());
+        if self.may_need_repair() {
+            events.extend(self.regrow_root());
+        }
         self.doc.commit();
-        events.extend(self.text_changed(catchup::ChangeSource::Import));
+        events.extend(self.text_changed(catchup::ChangeSource::Import, Some(&before)));
         self.follow_peers(&mut events);
         events.extend(self.reread_shown_style());
         if any_failed {

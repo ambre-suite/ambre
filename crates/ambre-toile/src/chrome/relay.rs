@@ -18,14 +18,11 @@ use ambre_bus::{Embed, UiEvent};
 use ambre_core::id::{Frame, Id, User};
 use leptos::prelude::*;
 
-use super::find::FindRequest;
 use crate::ui::presenter::PresenterIntent;
 use crate::ui::status::SelStats;
 
 /// What one of Toile's panels asks of the board.
 pub enum ToileIntent {
-    /// Search the whole board, off-screen matches included (`toile-find`).
-    Find(FindRequest),
     /// Drive the presentation from the presenter panel (`toile-presentation`).
     Present(PresenterIntent),
 }
@@ -59,11 +56,6 @@ impl ToileRelay {
     /// screen, which has no frame to land on.
     pub fn command(&self, intent: ToileIntent) -> Option<ToileCommand> {
         let command = match intent {
-            ToileIntent::Find(q) => ToileCommand::Find {
-                query: q.query,
-                from: q.from,
-                direction: q.direction,
-            },
             ToileIntent::Present(intent) => match intent {
                 PresenterIntent::Prev => ToileCommand::PrevSlide,
                 PresenterIntent::Next => ToileCommand::NextSlide,

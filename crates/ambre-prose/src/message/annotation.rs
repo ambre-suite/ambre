@@ -90,6 +90,7 @@ pub struct CommentThread {
 /// One marked span of a suggestion, in its block's own offsets.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SuggestionSpan {
+    pub kind: SuggestionKind,
     pub block_id: BlockId,
     pub start: Pos<DocChar>,
     pub end: Pos<DocChar>,
@@ -111,10 +112,35 @@ pub struct LinkSpan {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Suggestion {
     pub suggestion_id: Id<id::Suggestion>,
-    pub kind: SuggestionKind,
     pub author: Option<ambre_core::Validated<ambre_core::DisplayName>>,
     pub user_id: Id<User>,
     pub spans: Vec<SuggestionSpan>,
+}
+
+/// What a suggestion does to the text, read off its spans.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SuggestionChange {
+    Insertion,
+    Deletion,
+    /// It takes a text out and puts another in its place
+    /// (`PROSE-FEAT-492`).
+    Replacement,
+}
+
+impl Suggestion {
+    /// The change a reviewer accepts or rejects.
+    #[must_use]
+    pub fn change(&self) -> SuggestionChange {
+        let holds = |kind| self.spans.iter().any(|span| span.kind == kind);
+        match (
+            holds(SuggestionKind::Insertion),
+            holds(SuggestionKind::Deletion),
+        ) {
+            (true, true) => SuggestionChange::Replacement,
+            (_, false) => SuggestionChange::Insertion,
+            (false, true) => SuggestionChange::Deletion,
+        }
+    }
 }
 
 /// What a cross reference shows (`features/ambre-spec-prose-cross-references.md`).

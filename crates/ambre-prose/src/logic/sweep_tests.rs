@@ -85,6 +85,7 @@ fn a_block_hidden_by_a_running_session_stays() {
                 offset: Pos::<DocChar>::ZERO,
                 anchor: None,
             },
+            told: crate::message::CaretAudience::Peers,
         })
         .ephemeral
         .expect("a frame");
@@ -122,6 +123,7 @@ fn a_silent_session_runs_once_it_has_announced_itself() {
                 offset: Pos::<DocChar>::ZERO,
                 anchor: None,
             },
+            told: crate::message::CaretAudience::Peers,
         })
         .ephemeral
         .expect("a frame");

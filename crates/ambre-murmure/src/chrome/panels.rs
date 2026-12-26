@@ -5,7 +5,7 @@ use super::MurmureRelay;
 use crate::Region;
 use crate::message::LogicCommand;
 use crate::ui::commands::{KeyPlace, Picking, key_list};
-use crate::ui::emoji;
+use crate::ui::emoji_form_state::{Ask, Msg, State};
 use crate::ui::markers::Cover;
 use ambre_bus::{Authored, Instant};
 use ambre_chrome::{FormatBar, FormatControl, Pressed};
@@ -195,20 +195,27 @@ pub fn EmojiPicker(
     now: Callback<(), Instant<Authored>>,
 ) -> impl IntoView {
     let open = RwSignal::new(ambre_chrome::Openness::Closed);
-    let query = RwSignal::new(String::new());
-    Effect::new(move |_| {
-        let picking = relay.picking.with(Option::is_some);
-        if picking {
-            query.set(String::new());
-        }
-        open.set(ambre_chrome::Openness::from_bool(picking));
-    });
-    let pick = move |emoji: &ambre_bus::Emoji| {
-        if let Some(command) = relay.pick_emoji(emoji.clone(), now.run(())) {
-            send.run(command);
+    let form = RwSignal::new(State::default());
+    let tell = move |msg: Msg| {
+        for ask in form.try_update(|form| form.update(msg)).unwrap_or_default() {
+            match ask {
+                Ask::Pick(emoji) => {
+                    if let Some(command) = relay.pick_emoji(emoji, now.run(())) {
+                        send.run(command);
+                    }
+                }
+                Ask::Close => relay.picking.set(None),
+            }
         }
     };
-    let title = move || match relay.picking.get() {
+    Effect::new(move |_| {
+        let picking = relay.picking.get();
+        tell(Msg::Placed(picking));
+        open.set(ambre_chrome::Openness::from_bool(picking.is_some()));
+    });
+    // The matches build the grid, so a message that keeps them builds nothing.
+    let matches = Memo::new(move |_| form.with(State::matches));
+    let title = move || match form.with(State::picking) {
         Some(Picking::Reaction(_)) => {
             ambre_commands::tr!("Add a reaction")
         }
@@ -217,7 +224,7 @@ pub fn EmojiPicker(
     view! {
         <ambre_chrome::Dialog
             open=open
-            on_close=Callback::new(move |()| relay.picking.set(None))
+            on_close=Callback::new(move |()| tell(Msg::Dismissed))
             class={StaticKey::<ambre_core::CssClasses>::new("murmure-emoji")}
             label=ambre_commands::tr!("Emoji")
         >
@@ -227,20 +234,19 @@ pub fn EmojiPicker(
                 class="murmure-emoji-search"
                 aria-label=ambre_commands::tr!("Search emoji")
                 placeholder=ambre_commands::tr!("Search emoji")
-                prop:value=move || query.get()
-                on:input=move |ev| query.set(event_target_value(&ev))
+                prop:value=move || form.with(|form| form.query().to_owned())
+                on:input=move |ev| tell(Msg::Typed(event_target_value(&ev)))
                 on:keydown=move |ev| {
                     if ev.key() == "Enter" {
                         ev.prevent_default();
-                        if let Some(first) = emoji::search(&query.get_untracked()).first() {
-                            pick(&first.emoji);
-                        }
+                        tell(Msg::EnterPressed);
                     }
                 }
             />
             <div class="murmure-emoji-grid" role="group" aria-label=ambre_commands::tr!("Emoji")>
                 {move || {
-                    emoji::search(&query.get())
+                    matches
+                        .get()
                         .into_iter()
                         .map(|e| {
                             let glyph = e.emoji.as_str().to_owned();
@@ -250,7 +256,7 @@ pub fn EmojiPicker(
                                     class="murmure-emoji-pick"
                                     aria-label=e.shown_name()
                                     title=e.shown_name()
-                                    on:click=move |_| pick(&e.emoji)
+                                    on:click=move |_| tell(Msg::Picked(e.emoji.clone()))
                                 >
                                     {glyph}
                                 </button>
@@ -260,7 +266,7 @@ pub fn EmojiPicker(
                 }}
             </div>
             <div class="ambre-dialog-actions">
-                <button class="murmure-emoji-cancel" on:click=move |_| relay.picking.set(None)>
+                <button class="murmure-emoji-cancel" on:click=move |_| tell(Msg::Dismissed)>
                     {ambre_commands::tr!("Cancel")}
                 </button>
             </div>

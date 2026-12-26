@@ -6,6 +6,7 @@ use super::state::ProseState;
 use super::{catchup, history};
 use crate::logic::document;
 use crate::logic::outcome::{ProseOutcome, block_id};
+use crate::message::BlockType;
 use crate::message::{ProseError, ProseEvent, ProseRefusal, RefusedAction};
 use ambre_core::HistoryStep;
 use loro::{ExportMode, TreeID};
@@ -68,8 +69,10 @@ impl ProseState {
     /// Keep the tree to exactly the blocks the document asked for, and never
     /// to none (`PROSE-027`, `PROSE-094`).
     ///
-    /// Called after every write and after every import, because the write that
-    /// empties the tree may be a collaborator's.
+    /// Called after each write and each import that [`may_need_repair`], and
+    /// at every opening. The write that empties the tree may be a peer's.
+    ///
+    /// [`may_need_repair`]: Self::may_need_repair
     ///
     /// Loro refuses to raise a tombstone, so a peer that empties the tree grows
     /// a paragraph of its own. Two peers that did so concurrently, and two that
@@ -87,6 +90,7 @@ impl ProseState {
     /// caused it.
     pub(super) fn regrow_root(&mut self) -> Vec<ProseEvent> {
         let tree = document::blocks(&self.doc);
+        self.regrow_cells(&tree);
         // The first grown paragraph stays, whatever else the tree holds: it is
         // the block a document that has nothing else is never without
         // (`PROSE-027`). Only the peers that grew one too many lose theirs.
@@ -108,6 +112,37 @@ impl ProseState {
             ))];
         }
         Vec::new()
+    }
+
+    /// Give a paragraph to each cell that holds none, by the rule of the root
+    /// (`PROSE-FEAT-490`). A caret stands in a paragraph, so such a cell
+    /// would take no letter. Two peers can empty a cell between them, each
+    /// one taking a paragraph the other left.
+    fn regrow_cells(&self, tree: &loro::LoroTree) {
+        let is = |id: &TreeID, kind| document::block_type_of(tree, id) == Some(kind);
+        let cells = document::roots(tree)
+            .into_iter()
+            .filter(|id| is(id, BlockType::Table))
+            .flat_map(|table| document::children_of(tree, Some(table)))
+            .flat_map(|row| document::children_of(tree, Some(row)))
+            .filter(|id| is(id, BlockType::TableCell));
+        for cell in cells {
+            let held = document::children_of(tree, Some(cell));
+            if held.is_empty() {
+                if document::grow(&self.doc, Some(cell)).is_none() {
+                    tracing::warn!("Prose: the tree refused a paragraph to an empty cell");
+                }
+            } else if held.len() > 1 {
+                for id in document::grown_empty(&self.doc, tree, held)
+                    .into_iter()
+                    .skip(1)
+                {
+                    if let Err(e) = tree.delete(id) {
+                        tracing::warn!("Prose: the tree refused to drop a grown paragraph: {e:?}");
+                    }
+                }
+            }
+        }
     }
 
     // -- outcome plumbing --------------------------------------------------
@@ -151,7 +186,7 @@ impl ProseState {
         // The view drew none of it, and shifts its caret and its draft by it.
         // Left for the next edit, it would shift the caret away from the text
         // typed there (`PROSE-UI-182`).
-        if let Some(moved) = self.text_changed(catchup::ChangeSource::Command) {
+        if let Some(moved) = self.text_changed(catchup::ChangeSource::Command, None) {
             display.insert(usize::from(update.is_some()), moved);
             self.follow_peers(&mut display);
         }
@@ -165,8 +200,14 @@ impl ProseState {
     /// What the text did since the last answer, for the view that follows it
     /// (`PROSE-UI-028`). `None` when the change touched no text and deleted
     /// no block. `source` tells a command's change, which the view may have
-    /// drawn, from an import.
-    pub(super) fn text_changed(&mut self, source: catchup::ChangeSource) -> Option<ProseEvent> {
+    /// drawn, from an import. `before` is the version an import started from:
+    /// a paragraph a peer parted or joined is read against it
+    /// (`PROSE-UI-584`).
+    pub(super) fn text_changed(
+        &mut self,
+        source: catchup::ChangeSource,
+        before: Option<&loro::Frontiers>,
+    ) -> Option<ProseEvent> {
         let moves = self.touched.take_moves();
         let removed = self.gone(moves.removed);
         let edits: Vec<crate::message::TextEdit> = moves
@@ -178,7 +219,21 @@ impl ProseState {
                 delta,
             })
             .collect();
-        let (origin, seq, acked, edits) = self.catchup.stamp(source, edits);
+        let edits = crate::logic::document::rebase::joined(edits);
+        let steps = match before {
+            Some(before) => super::carried::steps(
+                &self.doc,
+                before,
+                edits,
+                &super::carried::Turnover {
+                    created: &moves.created,
+                    shown: &moves.shown,
+                    removed: &removed,
+                },
+            ),
+            None => edits.into_iter().map(Into::into).collect(),
+        };
+        let (origin, seq, acked, edits) = self.catchup.stamp(source, steps);
         if edits.is_empty() && removed.is_empty() {
             return None;
         }

@@ -121,6 +121,62 @@ fn a_moved_caret_is_told_and_a_typed_key_sends_no_sample() {
     assert_eq!(pair.samples, 2, "a caret at rest sends nothing");
 }
 
+/// `PROSE-UI-586`: the caret of an opening reaches no peer while it stands
+/// there, a peer's own typing before it included. The first letter, a key
+/// that moves it, or a press on the very same place shows it.
+#[test]
+fn the_caret_of_an_opening_reaches_no_peer_before_the_user_takes_it_up() {
+    type Act = fn(&mut Rig);
+    let acts: [Act; 3] = [
+        |rig| {
+            rig.type_text("a");
+        },
+        |rig| {
+            rig.key(ProseKey::Right, false, false);
+        },
+        |rig| {
+            let first = rig.logic.root_blocks()[0];
+            let at = rig.point_of(first, rig.caret().offset.get());
+            rig.press(at, false, Instant::<PageLoad>::new(1_000.0));
+        },
+    ];
+    for act in acts {
+        let mut pair = Pair::new(&["Hello"]);
+        let empty = pair.rig.logic.root_blocks()[0];
+        let gone = pair
+            .rig
+            .logic
+            .handle_command(ProseCommand::DeleteBlock { block_id: empty });
+        pair.bob.apply_remote(&gone.update.expect("a change"));
+        pair.rig.lay();
+        let first = pair.rig.logic.root_blocks()[0];
+        pair.rig.ui.start_caret();
+        assert_eq!(pair.rig.caret().block_id, first);
+        pair.frame();
+        pair.frame();
+        pair.bob_types(first, 0, "Oh. ");
+        pair.frame();
+        assert_eq!(pair.samples, 0);
+        assert_eq!(pair.seen_by_bob(), None);
+
+        act(&mut pair.rig);
+        pair.frame();
+        assert_eq!(pair.samples, 1);
+        assert_eq!(pair.seen_by_bob(), Some(pair.rig.caret()));
+    }
+}
+
+/// `PROSE-FEAT-485`: the Logic thread knows the caret of the opening, so a
+/// picture chosen from a file lands after the first paragraph.
+#[test]
+fn a_picture_file_lands_after_the_paragraph_of_the_opening() {
+    let mut pair = Pair::new(&["Hello", "world"]);
+    pair.rig.ui.start_caret();
+    pair.frame();
+    let first = pair.rig.logic.root_blocks()[0];
+    a_picture_lands_after(&mut pair, first);
+}
+
 /// `PROSE-174`: several moves between two frames send one sample.
 #[test]
 fn the_moves_of_one_frame_send_one_sample() {
@@ -162,6 +218,11 @@ fn a_picture_file_lands_after_the_paragraph_pressed() {
     let at = pair.rig.point_of(blocks[1], 1);
     pair.rig.press(at, false, Instant::<PageLoad>::new(1_000.0));
     pair.frame();
+    a_picture_lands_after(&mut pair, blocks[1]);
+}
+
+/// Insert a picture from a file, and assert it stands after `block`.
+fn a_picture_lands_after(pair: &mut Pair, block: BlockId) {
     // What the "Insert a picture" command sends: it names no place.
     pair.rig
         .logic
@@ -187,7 +248,7 @@ fn a_picture_file_lands_after_the_paragraph_pressed() {
         )
         .expect("the answer is this document's");
     let roots = pair.rig.logic.root_blocks();
-    let place = roots.iter().position(|root| *root == blocks[1]);
+    let place = roots.iter().position(|root| *root == block);
     let after = place
         .and_then(|place| roots.get(place + 1))
         .and_then(|block| pair.rig.logic.block_type_of(block));

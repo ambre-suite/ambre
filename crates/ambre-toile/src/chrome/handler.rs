@@ -21,7 +21,7 @@ use leptos::prelude::*;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::Closure;
 
-use super::find::FindPanelState;
+use super::find::BoardFind;
 use crate::ui::Tool;
 use crate::ui::interop::{DroppedFile, IMPORT_ACCEPT, accepts};
 use crate::ui::menu;
@@ -78,8 +78,8 @@ impl Default for ToileDialogs {
 /// is too.
 #[derive(Clone, Copy)]
 pub struct ToileHandler {
-    /// Whether the find panel shows.
-    pub find: RwSignal<FindPanelState>,
+    /// The find panel.
+    pub find: BoardFind,
     /// The tool a chord arms.
     pub tool: RwSignal<Tool>,
     /// The id the canvas view resolves against its selection, next frame.
@@ -114,7 +114,7 @@ impl CommandHandler for ToileHandler {
             menu::PASTE => return vec![ShellAction::Paste(PasteForm::Rich)],
             PALETTE => return vec![ShellAction::OpenPalette],
             SAVE_SEALED_FILE => return vec![ShellAction::OpenSealedSave],
-            FIND => self.find.set(FindPanelState::Open),
+            FIND => self.find.port.open(ambre_chrome::FindMode::Find, None),
             // The file dialog is the board's (`TOILE-IO-020`): the board learns
             // of the file only once its bytes are read.
             IMPORT_FILE => open_picker(Picker::Import, self.dropped, self.toasts),
@@ -196,11 +196,19 @@ impl CommandHandler for ToileHandler {
             // F5 starts the presentation, as the entry of the Ambre menu does,
             // and keeps the browser from reloading the page (`TOILE-UI-437`).
             PRESENT | PRESENT_FROM | PRESENT_VIEW => return KeyRoute::Run(self.on_command(id)),
-            FIND => self.find.set(FindPanelState::Open),
+            FIND => self.find.port.open(ambre_chrome::FindMode::Find, None),
             // `ToileView::handle_key` decodes every other chord on the canvas.
             _ => {}
         }
         KeyRoute::Run(Vec::new())
+    }
+
+    fn find(&self) -> Option<ambre_chrome::FindPort> {
+        Some(self.find.port)
+    }
+
+    fn on_find(&self, ask: ambre_chrome::FindAsk) -> Option<ToileCommand> {
+        self.find.command(ask)
     }
 
     fn sealed_save(

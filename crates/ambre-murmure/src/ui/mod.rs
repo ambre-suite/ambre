@@ -25,6 +25,8 @@ pub mod composer;
 pub mod drafts;
 /// The emoji the picker offers and their search.
 pub mod emoji;
+/// The form state of the emoji picker.
+pub mod emoji_form_state;
 /// The faces of the avatars the canvases draw.
 pub mod faces;
 /// The pane the user is in and the region each view takes.

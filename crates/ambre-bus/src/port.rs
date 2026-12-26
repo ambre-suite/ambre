@@ -78,6 +78,14 @@ impl<A, P: ChannelPlane> Port<A, P> {
         self.lane.ask_write(document_id)
     }
 
+    /// The right of the user on `document_id`, which counts as no attempt.
+    pub(crate) fn right_to(
+        &self,
+        document_id: ambre_core::id::Id<ambre_core::id::Document>,
+    ) -> crate::outbox::WriteRight {
+        self.lane.right_to(document_id)
+    }
+
     /// How many commands the lane holds, whichever port sent them.
     pub(crate) fn held(&self) -> ambre_core::Count<crate::outbox::HeldCommands> {
         self.lane.held()

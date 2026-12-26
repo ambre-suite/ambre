@@ -410,7 +410,14 @@ pub(crate) fn roots(tree: &LoroTree) -> Vec<TreeID> {
 /// alike, because the marker and the order are both in the document.
 #[must_use]
 pub(crate) fn grown_empty_roots(doc: &LoroDoc, tree: &LoroTree) -> Vec<TreeID> {
-    let mut ids: Vec<TreeID> = roots(tree)
+    grown_empty(doc, tree, roots(tree))
+}
+
+/// Out of `blocks`, those a peer grew for want of any, still empty and still
+/// childless, sorted by `TreeID`.
+#[must_use]
+pub(crate) fn grown_empty(doc: &LoroDoc, tree: &LoroTree, blocks: Vec<TreeID>) -> Vec<TreeID> {
+    let mut ids: Vec<TreeID> = blocks
         .into_iter()
         .filter(|id| {
             node_of(tree, id).is_some_and(|node| read_bool(&node, NodeKey::Regrown) == Some(true))
@@ -505,7 +512,13 @@ pub(crate) fn seed(doc: &LoroDoc) -> Option<TreeID> {
 /// Called when the tree holds no root at all: at construction, and after a
 /// deletion that emptied it.
 pub(crate) fn grow_root(doc: &LoroDoc) -> Option<TreeID> {
-    let id = create_block(doc, None, BlockType::Paragraph)?;
+    grow(doc, None)
+}
+
+/// Grow one paragraph in `parent`, marked as grown: the root, or a cell that
+/// holds none (`PROSE-FEAT-490`).
+pub(crate) fn grow(doc: &LoroDoc, parent: Option<TreeID>) -> Option<TreeID> {
+    let id = create_block(doc, parent, BlockType::Paragraph)?;
     let tree = blocks(doc);
     node_of(&tree, &id)?.insert(NodeKey::Regrown, true).ok()?;
     Some(id)

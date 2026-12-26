@@ -42,6 +42,9 @@ fn a_typed_character_or_escape_closes_page_setup() {
 /// `PROSE-UI-565`: a press before the first layout hits nothing, and is
 /// consumed all the same. Left to the browser, it moves the focus to the
 /// canvas right after.
+///
+/// `CHROME-703`: the pipe that took the focus at the opening asks for no
+/// on-screen keyboard. A tap in the page asks for it.
 #[wasm_bindgen_test]
 fn a_press_in_the_page_focuses_the_pipe() {
     let document = web_sys::window()
@@ -91,6 +94,21 @@ fn a_press_in_the_page_focuses_the_pipe() {
         "{}",
         focused.tag_name()
     );
+
+    let keyboard = || {
+        let focused = document.active_element().expect("a focused element");
+        assert!(focused.is_same_node(Some(pipe.element())));
+        focused.get_attribute("inputmode")
+    };
+    assert_eq!(keyboard(), None);
+    let _ = pipe.element().blur();
+    pipe.focus_quietly();
+    assert_eq!(keyboard().as_deref(), Some("none"));
+    for phase in [crate::host::TouchPhase::Down, crate::host::TouchPhase::Up] {
+        let now = Instant::<PageLoad>::new(1_000.0);
+        let _ = view.touch(phase, pointer(300.0, 200.0), now);
+    }
+    assert_eq!(keyboard(), None);
     cell.remove();
 }
 
@@ -579,12 +597,9 @@ fn page_with_a_selection(
     let document = web_sys::window()
         .and_then(|w| w.document())
         .expect("a page");
+    // Out of the body, where the pipe would outlive the test and read the
+    // keys of another.
     let cell = document.create_element("div").expect("a cell");
-    document
-        .body()
-        .expect("a body")
-        .append_child(&cell)
-        .expect("attached");
     let slots = ambre_core::Bounded::<ambre_bus::conduit::ChannelSlots>::of::<8>();
     let (to_logic, commands) = ambre_bus::conduit::local(slots);
     let (answers, from_logic) = ambre_bus::conduit::local(slots);

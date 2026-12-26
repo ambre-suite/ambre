@@ -7,7 +7,6 @@
 // ============================================================================
 
 use crate::message::{CellFormat, FilterKind, FilterOp, StylePatch};
-use ambre_bus::Col;
 use leptos::html;
 use leptos::prelude::*;
 use leptos_icons::Icon;
@@ -23,7 +22,7 @@ pub use ambre_chrome::ColorPopover;
 
 // Popover components split by concern. They are re-globbed, so the
 // `popovers::*` paths hold.
-/// The shared autofilter popover and its state.
+/// The view of the shared autofilter popover.
 mod filter;
 /// The formatting popovers: borders, font, number format, alignment, colour.
 mod style;

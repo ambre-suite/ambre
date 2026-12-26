@@ -44,6 +44,10 @@ mod narrow;
 #[cfg(test)]
 #[path = "no_referrer_tests.rs"]
 mod no_referrer;
+/// The shell around a document, for the tests of what a user reaches.
+#[cfg(test)]
+#[path = "page_tests.rs"]
+mod page;
 /// The view state of the context panel, kept on this device.
 mod panel;
 /// The row, the button and the line the account settings share.
@@ -56,6 +60,10 @@ mod phone_sheets;
 #[cfg(test)]
 #[path = "prose_entries_tests.rs"]
 mod prose_entries;
+/// The browser-tier tests of the find panel of a text document.
+#[cfg(test)]
+#[path = "prose_find_tests.rs"]
+mod prose_find;
 /// The browser-tier tests of the headings list of Prose.
 #[cfg(test)]
 #[path = "prose_headings_tests.rs"]
@@ -102,7 +110,5 @@ use app_root::AppRoot;
 pub(crate) use app_root::{AccountMenu, AccountWiring};
 pub(crate) use commands::{AppHandler, CommandPath, read_only_words, spends};
 pub(crate) use header::{SHORTCUTS_CHORD, ShortcutsDialog};
-#[cfg(test)]
-pub(crate) use mount::mounted_shell;
 pub(crate) use mount::{DocPeers, LimitsContext, Relays, ShellSlots, ShellWiring, mount_shell};
 pub(crate) use share::InviteLink;

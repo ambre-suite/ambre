@@ -43,7 +43,8 @@ async fn standing(page: &Page, text: &str) -> usize {
 }
 
 /// `BUS-050`, `BUS-051`, `BUS-052`: a reader opens a document from its link
-/// and types. The page draws none of it, and one notice says why. Made an
+/// and types. The page shows them no caret before a press,
+/// draws none of what they type, and one notice says why. Made an
 /// editor, they write, and the owner reads it after a reload. Made a reader
 /// again, they write nothing more.
 #[tokio::test(flavor = "multi_thread")]
@@ -58,6 +59,8 @@ async fn a_reader_writes_only_while_the_owner_lets_them() {
     let (bob, name) = member(&ada, "viewer").await;
     open_board_of(&bob, &ada).await;
     wait_counted(&bob, "3 characters").await;
+    // The caret of an opening is announced, and a reader gets none.
+    assert_eq!(bob.announced().await, "");
 
     click_page(&bob).await;
     type_text(&bob, "Bob").await;

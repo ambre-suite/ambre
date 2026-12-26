@@ -19,10 +19,6 @@ ProseCommand::DeleteTableCol	story	The commands no page sends leave the engine	P
 ProseCommand::DeleteTableRow	story	The commands no page sends leave the engine	ProseCommand::DeleteTableLines
 ProseCommand::EditCommentReply	story	A user corrects a comment of a document
 ProseCommand::EditFootnote	story	A user adds a footnote
-ProseCommand::FindClose	story	A user finds and replaces in a document
-ProseCommand::FindNext	story	A user finds and replaces in a document
-ProseCommand::FindPrev	story	A user finds and replaces in a document
-ProseCommand::FindStart	story	A user finds and replaces in a document
 ProseCommand::InsertCrossRef	story	A user inserts a cross reference
 ProseCommand::InsertFooterField	story	A user writes a header, a footer and a page number
 ProseCommand::InsertFootnote	story	A user adds a footnote
@@ -33,8 +29,6 @@ ProseCommand::InsertTableRow	story	The commands no page sends leave the engine	P
 ProseCommand::MoveBlock	story	A block moves by a handle
 ProseCommand::RemoveMark	story	The commands no page sends leave the engine	ProseCommand::MarkSelection
 ProseCommand::ReopenComment	story	A reviewer finishes a review
-ProseCommand::ReplaceAll	story	A user finds and replaces in a document
-ProseCommand::ReplaceOne	story	A user finds and replaces in a document
 ProseCommand::ResizeTableCol	story	The space of a paragraph and the width of a column
 ProseCommand::SeedNewDocument	engine	the Logic thread writes the defaults of a document this client creates
 ProseCommand::SetBandAlign	story	A user writes a header, a footer and a page number

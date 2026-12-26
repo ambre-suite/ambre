@@ -29,7 +29,13 @@ fn wrap_face(wrap: ambre_core::Wrapping) -> (icondata::Icon, ambre_commands::Tit
 /// are visual, so its button previews the current choice, then an arrow.
 /// Each row draws its own icon, then its name, with the current one checked.
 #[component]
-pub(crate) fn WrapList(style: StyleState, on_style: Callback<StylePatch>) -> impl IntoView {
+pub(crate) fn WrapList(
+    /// The wrapping the cells draw with.
+    #[prop(into)]
+    wrap: Signal<ambre_core::Wrapping>,
+    /// Where a picked wrapping goes.
+    on_pick: Callback<ambre_core::Wrapping>,
+) -> impl IntoView {
     let open = RwSignal::new(ambre_chrome::Openness::Closed);
     let root_ref = NodeRef::<html::Span>::new();
     let menu_ref = NodeRef::<html::Div>::new();
@@ -39,7 +45,7 @@ pub(crate) fn WrapList(style: StyleState, on_style: Callback<StylePatch>) -> imp
     view! {
         <span class="ambre-wrap" node_ref=root_ref>
             <ambre_chrome::IconButton
-                icon=Signal::derive(move || wrap_face(style.wrap.get()).0)
+                icon=Signal::derive(move || wrap_face(wrap.get()).0)
                 label=title
                 expanded=Some(Signal::from(open))
                 class=PREVIEW_LIST_CLASS.as_str()
@@ -61,18 +67,18 @@ pub(crate) fn WrapList(style: StyleState, on_style: Callback<StylePatch>) -> imp
                 >
                     {crate::ui::panel::WRAPS
                         .iter()
-                        .map(|&wrap| {
-                            let (icon, words) = wrap_face(wrap);
+                        .map(|&choice| {
+                            let (icon, words) = wrap_face(choice);
                             let name = ambre_commands::shown(&words);
                             view! {
                                 <button
                                     class="ambre-split-item"
                                     role="menuitemradio"
-                                    aria-checked=move || ambre_chrome::Checked::from_bool(style.wrap.get() == wrap).aria()
+                                    aria-checked=move || ambre_chrome::Checked::from_bool(wrap.get() == choice).aria()
                                     on:mousedown=move |ev| ev.prevent_default()
                                     on:click=move |_| {
                                         open.set(ambre_chrome::Openness::Closed);
-                                        on_style.run(StylePatch { wrap: Some(wrap), ..Default::default() });
+                                        on_pick.run(choice);
                                     }
                                 >
                                     <Icon icon=icon />

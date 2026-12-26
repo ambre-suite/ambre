@@ -160,7 +160,7 @@ impl Rule for CodeLang {
 }
 
 /// Which edit a suggestion proposes (`features/ambre-spec-prose-track-changes.md`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum SuggestionKind {
     /// Text a reviewer typed: accepting keeps it, rejecting removes it.
     Insertion,

@@ -85,8 +85,9 @@ composer waits for its region, which takes it once at the caret; a pick for a me
 reaction. A reaction paints as a chip under the body, the member's own in the accent. A click on a
 chip adds the member's reaction, or takes it away (`MURMURE-096`).
 
-**Code.** `ambre-murmure`: `emoji` (the table), `chrome::EmojiPicker`, `paint` (the chips) and
-`view` (the chord and the chip click).
+**Code.** `ambre-murmure`: `emoji` (the table), `emoji_form_state` (the form state of the
+picker), `chrome::EmojiPicker` (its view), `paint` (the chips) and `view` (the chord and the chip
+click).
 
 ---
 

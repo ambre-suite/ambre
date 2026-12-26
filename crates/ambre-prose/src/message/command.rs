@@ -10,7 +10,7 @@ use super::interop::ProseInterop;
 use super::mark::MarkValue;
 use super::paragraph::{Align, AspectLock, ParagraphStyle};
 use super::picture::{DisplaySize, ImageAlign};
-use super::presence::CursorPosition;
+use super::presence::{CaretAudience, CursorPosition};
 use super::suggestion::SuggestionVerdict;
 use super::table::{
     CellBorder, CellFormat, ColSize, LineAxis, LineSide, MergeMode, TableBorders, TablePlace,
@@ -533,6 +533,14 @@ pub enum ProseCommand {
         focus: (BlockId, Pos<DocChar>),
         kind: ParagraphKind,
     },
+    /// Make every block a selection covers a heading of `level`, or a body
+    /// paragraph when each one is that heading already, in one commit
+    /// (`PROSE-UI-588`).
+    ToggleSelectionHeading {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+        level: HeadingLevel,
+    },
     /// Make every block a selection covers a list item of `style`, drawing
     /// `marker`, in one commit.
     SetSelectionList {
@@ -767,6 +775,7 @@ pub enum ProseCommand {
     /// ephemeral half. No user id is ever put on the wire.
     UpdateCursor {
         pos: CursorPosition,
+        told: CaretAudience,
     },
 
     // -- Local history (`features/ambre-spec-prose-undo.md`) --

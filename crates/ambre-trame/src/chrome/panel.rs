@@ -519,8 +519,14 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
             <Field label=title(panel::BORDERS)>
                 <span class="ambre-kit-control" data-reach=reach(panel::BORDERS)>
                     <BorderGrid line=style.border_line colour=style.border_color on_edit=on_edit />
-                    <BorderColour colour=style.border_color />
-                    <BorderLineList line=style.border_line />
+                    <BorderColour
+                        colour=style.border_color
+                        on_pick=Callback::new(move |c| style.border_color.set(c))
+                    />
+                    <BorderLineList
+                        line=style.border_line
+                        on_pick=Callback::new(move |l| style.border_line.set(l))
+                    />
                 </span>
             </Field>
             <Field label=ambre_commands::tr!("Alignment")>
@@ -542,7 +548,12 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                 // The wrap is a list whose button previews the current
                 // choice (`CHROME-399`).
                 <span class="ambre-kit-control" data-reach=reach(panel::WRAP)>
-                    <WrapList style=style on_style=on_style />
+                    <WrapList
+                        wrap=style.wrap
+                        on_pick=Callback::new(move |wrap| {
+                            on_style.run(StylePatch { wrap: Some(wrap), ..Default::default() })
+                        })
+                    />
                 </span>
             </Field>
             {merge_row}
