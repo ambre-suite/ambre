@@ -187,6 +187,7 @@ fn shape() -> StyleModel {
         kinds: vec![kind],
         drawn_size: None,
         marks: Default::default(),
+        combines: Default::default(),
         locks: Default::default(),
     }
 }
@@ -310,6 +311,48 @@ async fn the_text_section_sets_the_alignment_the_place_and_the_lists() {
     assert_eq!(checked(&rig), ["Justify"], "a mixed place checks no seat");
     assert_eq!(rig.pressed(panel::BULLETS).as_deref(), Some("true"));
     assert_eq!(rig.pressed(panel::NUMBERS).as_deref(), Some("false"));
+}
+
+/// `TOILE-UI-572`: the arrow beside Numbers opens the five ways to count, the
+/// one of the list checked. A pick writes it and closes them. Escape closes
+/// them and writes nothing.
+#[wasm_bindgen_test]
+async fn the_arrow_beside_the_numbers_opens_the_ways_to_count() {
+    let mut model = shape();
+    model.text.as_mut().unwrap().list =
+        Reading::Uniform(Some(ListKind::Ordered(OrderedStyle::LowerRoman)));
+    let rig = Rig::panel(model).await;
+    let row = || rig.find(panel::NUMBERING);
+    assert!(row().is_none(), "the list starts closed");
+    rig.press("Kinds of number");
+    leptos::task::tick().await;
+    let seats = row().unwrap().query_selector_all("[role=radio]").unwrap();
+    let seats: Vec<web_sys::HtmlElement> = (0..seats.length())
+        .map(|i| seats.item(i).unwrap().dyn_into().unwrap())
+        .collect();
+    let faces: Vec<_> = seats.iter().map(|s| s.text_content().unwrap()).collect();
+    let checked: Vec<_> = seats
+        .iter()
+        .map(|s| s.get_attribute("aria-checked").as_deref() == Some("true"))
+        .collect();
+    assert_eq!(faces, ["1 2 3", "a b c", "i ii iii", "A B C", "I II III"]);
+    assert_eq!(checked, [false, false, true, false, false]);
+    seats.last().unwrap().click();
+    leptos::task::tick().await;
+    let capitals = TextEdit::List(Some(ListKind::Ordered(OrderedStyle::UpperRoman)));
+    assert_eq!(rig.sent(), std::slice::from_ref(&capitals));
+    assert!(row().is_none(), "a pick closes the list");
+
+    rig.press("Kinds of number");
+    leptos::task::tick().await;
+    let init = web_sys::KeyboardEventInit::new();
+    init.set_key("Escape");
+    init.set_bubbles(true);
+    let escape = web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init);
+    row().unwrap().dispatch_event(&escape.unwrap()).unwrap();
+    leptos::task::tick().await;
+    assert!(row().is_none(), "Escape closes the list");
+    assert_eq!(rig.sent(), [capitals]);
 }
 
 /// `TOILE-UI-515`: a level is out of reach until a paragraph is in a list. A

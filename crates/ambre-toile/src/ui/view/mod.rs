@@ -146,7 +146,7 @@ use driver::trigger_download;
 use driver::view_point;
 use driver::wheel_device;
 #[cfg(any(test, target_arch = "wasm32"))]
-use driver::{NO_ARROW, NO_LINES};
+use driver::{NO_ARROW, NO_LINES, NO_SHAPES};
 
 #[cfg(target_arch = "wasm32")]
 use driver::canvas_client_offset;

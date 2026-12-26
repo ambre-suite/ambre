@@ -6864,6 +6864,12 @@ enum PeerOp {
         shape: crate::message::DrawnShape,
         x: f64,
     },
+    /// One shape made of two (`TOILE-FEAT-034`).
+    CombineNth {
+        op: BoolOp,
+        i: usize,
+        j: usize,
+    },
     /// One field of the look of a text.
     FormatNth {
         nth: usize,
@@ -7036,6 +7042,12 @@ fn op_strategy() -> impl Strategy<Value = PeerOp> {
             -200.0f64..200.0
         )
             .prop_map(|(shape, x)| PeerOp::DrawShapeAt { shape, x }),
+        (
+            proptest::sample::select(&[BoolOp::Union, BoolOp::Intersect, BoolOp::Subtract][..]),
+            0usize..6,
+            0usize..6
+        )
+            .prop_map(|(op, i, j)| PeerOp::CombineNth { op, i, j }),
         (0usize..6, any::<bool>()).prop_map(|(nth, bold)| PeerOp::FormatNth { nth, bold }),
         (0usize..6, 0u8..5, -80.0f64..80.0).prop_map(|(nth, field, v)| PeerOp::PlaceNth {
             nth,
@@ -7174,6 +7186,12 @@ fn apply_local(
                 rect: Rect::new(*x, 0.0, *x + 60.0, 40.0),
                 turn: ambre_core::Radians::ZERO,
             },
+            correlate: None,
+        }),
+        PeerOp::CombineNth { op, i, j } => st.handle_command(ToileCommand::BooleanOp {
+            op: *op,
+            ids: vec![nth(*i)?, nth(*j)?],
+            sources: Sources::Consume,
             correlate: None,
         }),
         PeerOp::FormatNth { nth: n, bold } => {
@@ -8504,6 +8522,7 @@ fn a_combined_path_wears_the_top_sources_style_and_a_cut_its_subjects() {
             op,
             ids: vec![red, blue],
             sources: Sources::Consume,
+            correlate: None,
         });
         let result = created_id(&out);
         st.style_of(&result).fill
@@ -8533,6 +8552,7 @@ fn a_combine_consumes_only_its_sources() {
         op: BoolOp::Union,
         ids: vec![locked.clone(), note.clone(), one.clone(), two.clone()],
         sources: Sources::Consume,
+        correlate: None,
     });
     assert!(st.bounds_of(&locked).is_some(), "the locked shape stays");
     assert!(st.bounds_of(&note).is_some(), "the note stays");
@@ -8551,6 +8571,7 @@ fn an_empty_combine_is_refused() {
         op: BoolOp::Intersect,
         ids: vec![a, b],
         sources: Sources::Consume,
+        correlate: None,
     });
     assert!(matches!(
         out.display.as_slice(),

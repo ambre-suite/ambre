@@ -16,6 +16,7 @@ use crate::logic::command::{ClipBytes, ClipValue, InitContent, MediaRef};
 use crate::logic::connector::Connector;
 use crate::logic::document::body_marks;
 use crate::logic::document::style_keys::{self, Styled};
+use crate::logic::fit::refit;
 use crate::logic::interop::Limits;
 use crate::message::{Body, End, PlaceField, WireEdit};
 use ambre_core::id::{self, Element, Id};
@@ -288,6 +289,15 @@ pub(super) fn path_of(em: &Fields<ElementKey>) -> Option<BezPath> {
             })
             .collect(),
     )
+}
+
+/// The outline of a path element, drawn in its box `at` (`TOILE-383`).
+pub(super) fn drawn_path(em: &Fields<ElementKey>, at: Rect) -> Option<BezPath> {
+    let path = path_of(em)?;
+    Some(match refit(kurbo::Shape::bounding_box(&path), at) {
+        Some(fit) => fit * path,
+        None => path,
+    })
 }
 
 /// The unrotated box an element map stores, its corner at `x, y`. A

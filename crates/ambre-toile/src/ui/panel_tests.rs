@@ -101,7 +101,7 @@ fn the_kind_of_the_selection_orders_the_sections() {
     );
     assert_eq!(
         PanelKind::Several.sections(),
-        &[SHAPE, REACTIONS, TEXT, ALIGN, ARRANGE]
+        &[SHAPE, REACTIONS, TEXT, ALIGN, COMBINED, ARRANGE]
     );
     assert_eq!(
         PanelKind::Shape.sections(),
@@ -135,6 +135,7 @@ fn elements_model(kinds: &[ElementKind], locks: menu::LockMix) -> StyleModel {
         drawn_size: None,
         text: None,
         marks: Default::default(),
+        combines: Default::default(),
         locks,
     }
 }
@@ -222,20 +223,20 @@ fn the_bar_reads_the_entries_of_the_mockup() {
     assert_eq!(PanelKind::Placed.bar_style(), BAR_STYLE);
 }
 
-/// `CHROME-451`: the bar of two elements or more drops the text and the link,
-/// and keeps the rest in order. The panel sets both for one element alone.
+/// `CHROME-451`, `TOILE-FEAT-018`: the bar of two elements or more drops the
+/// text and the link, adds the combinations, and keeps the rest in order.
 #[test]
 fn the_bar_of_several_drops_the_text() {
     let several = PanelKind::Several.bar();
     let lone = [menu::EDIT_TEXT, super::super::menu_bar::LINK_SET].map(Reach::Command);
     assert!(lone.iter().all(|entry| !several.contains(entry)));
     let rest: Vec<_> = BAR.iter().filter(|r| !lone.contains(r)).collect();
-    assert_eq!(several.iter().collect::<Vec<_>>(), rest);
-    assert_eq!(
-        PanelKind::Several.bar_style(),
-        3,
-        "fill, stroke and reactions"
-    );
+    let combine = Reach::Property(COMBINE);
+    let kept: Vec<_> = several.iter().filter(|r| **r != combine).collect();
+    assert_eq!(kept, rest);
+    let style = PanelKind::Several.bar_style();
+    assert_eq!(style, 4, "fill, stroke, reactions and the combinations");
+    assert_eq!(several.get(style - 1), Some(&combine));
 }
 
 /// `CHROME-341`: the further rows are what the menu reaches beyond the
@@ -303,6 +304,7 @@ fn a_lone_frame_shows_its_notes_first() {
         drawn_size: None,
         text: None,
         marks: Default::default(),
+        combines: Default::default(),
         locks: Default::default(),
     };
     let frame = lone(ElementKind::Frame);
@@ -312,35 +314,4 @@ fn a_lone_frame_shows_its_notes_first() {
     let note = lone(ElementKind::Sticky);
     assert!(!PanelKind::sections_for(Some(&note)).contains(&NOTES));
     assert!(!PanelKind::sections_for(None).contains(&NOTES));
-}
-
-/// `TOILE-UI-540`: the writes that wait join by what they name.
-/// A second value of a field replaces the first there. A write to another
-/// element, or to its text, stays apart.
-#[test]
-fn held_writes_join_by_the_elements_they_name() {
-    let on = |id: &str| Styled::Elements(vec![Id::from_text(id.to_owned())]);
-    let opacity = |v| LookEdit::Opacity(ambre_core::Bounded::clamped(v));
-    let ink = |bits| TextEdit::Ink(Some(ambre_core::Rgba::from_bits(bits)));
-    let mut waiting = Vec::new();
-    for edit in [
-        PanelEdit::Look(on("a"), vec![opacity(0.2)]),
-        PanelEdit::Text(on("a"), ink(1)),
-        PanelEdit::Look(on("b"), vec![opacity(0.9)]),
-        PanelEdit::Look(on("a"), vec![LookEdit::Fill(None)]),
-        PanelEdit::Look(on("a"), vec![opacity(0.5)]),
-        PanelEdit::Text(on("b"), ink(3)),
-        PanelEdit::Text(on("a"), ink(2)),
-    ] {
-        edit.wait_in(&mut waiting);
-    }
-    assert_eq!(
-        waiting,
-        [
-            PanelEdit::Look(on("a"), vec![LookEdit::Fill(None), opacity(0.5)]),
-            PanelEdit::Look(on("b"), vec![opacity(0.9)]),
-            PanelEdit::Text(on("b"), ink(3)),
-            PanelEdit::Text(on("a"), ink(2)),
-        ]
-    );
 }

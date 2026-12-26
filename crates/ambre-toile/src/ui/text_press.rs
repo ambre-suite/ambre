@@ -6,8 +6,8 @@ use ambre_commands::Reading;
 use ambre_core::cell::CellVAlign;
 use ambre_core::mode::Availability;
 use ambre_core::{
-    Flag as _, Properties, Slant, StaticKey, StepDirection, Strikethrough, TextAlign, Underline,
-    Weight,
+    Flag as _, OrderedStyle, Properties, Slant, StaticKey, StepDirection, Strikethrough, TextAlign,
+    Underline, Weight,
 };
 
 use super::panel;
@@ -43,7 +43,7 @@ impl Held {
 }
 
 /// The changes the control of `id` writes: one for a button, and one per seat
-/// for an alignment.
+/// for an alignment or a numbering.
 #[must_use]
 pub fn changes(id: StaticKey<Properties>) -> &'static [TextEdit] {
     const ALL: &[(StaticKey<Properties>, &[TextEdit])] = &[
@@ -61,8 +61,18 @@ pub fn changes(id: StaticKey<Properties>) -> &'static [TextEdit] {
         (
             panel::NUMBERS,
             &[TextEdit::List(Some(ListKind::Ordered(
-                ambre_core::OrderedStyle::Decimal,
+                OrderedStyle::Decimal,
             )))],
+        ),
+        (
+            panel::NUMBERING,
+            &[
+                TextEdit::List(Some(ListKind::Ordered(OrderedStyle::Decimal))),
+                TextEdit::List(Some(ListKind::Ordered(OrderedStyle::LowerAlpha))),
+                TextEdit::List(Some(ListKind::Ordered(OrderedStyle::LowerRoman))),
+                TextEdit::List(Some(ListKind::Ordered(OrderedStyle::UpperAlpha))),
+                TextEdit::List(Some(ListKind::Ordered(OrderedStyle::UpperRoman))),
+            ],
         ),
         (
             panel::LEVEL_OUT,
@@ -116,6 +126,16 @@ pub fn held(model: &StyleModel, change: &TextEdit) -> Held {
         TextEdit::Ink(_) | TextEdit::Size(_) | TextEdit::Family(_) | TextEdit::Level(_) => {
             Held::Nowhere
         }
+    }
+}
+
+/// How far the text of `model` holds the seat `change` of a row. A seat of the
+/// numbers holds its own style alone (`TOILE-UI-572`).
+#[must_use]
+pub fn seated(model: &StyleModel, change: &TextEdit) -> Held {
+    match change {
+        TextEdit::List(kind) => Held::read(model.text.as_ref().map(|t| &t.list), kind),
+        other => held(model, other),
     }
 }
 

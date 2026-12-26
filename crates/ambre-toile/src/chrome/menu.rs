@@ -12,6 +12,7 @@
 // ============================================================================
 
 use crate::ui::arrow;
+use crate::ui::combine::{self, Combinable};
 use crate::ui::commands as registry;
 use crate::ui::menu::{self, ClickSite, CtxScope, context_menu_ids};
 use crate::ui::{menu_bar, panel};
@@ -75,6 +76,10 @@ pub fn context_entries_for(scope: &CtxScope) -> Vec<MenuEntry> {
             }
             // One element forms no group (`TOILE-UI-441`).
             Some(id) if id == menu::GROUP && !scope.multi() => entry(id).map(MenuEntry::disabled),
+            // Two closed shapes make one (`TOILE-UI-573`).
+            Some(id) if combine::ALL.contains(&id) && scope.combines == Combinable::No => {
+                entry(id).map(MenuEntry::disabled)
+            }
             // A row of the line of an arrow shows what the arrow holds.
             Some(id) if arrow::LINES.contains(&id) || arrow::HEADS.contains(&id) => {
                 let on = scope.wire.is_some_and(|w| w.holds(id));

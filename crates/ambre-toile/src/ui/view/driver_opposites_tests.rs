@@ -209,6 +209,44 @@ fn a_reaction_reads_pressed_when_every_pressed_element_holds_it() {
     assert!(!pressed(&wired), "the second press takes it back");
 }
 
+/// `TOILE-FEAT-018`, `TOILE-UI-573`: two pressed shapes become one by the entry
+/// of the menu, and the new one is the selection. On one shape the entry of
+/// the palette sends nothing and says what it needs.
+#[test]
+fn two_pressed_shapes_become_one() {
+    use crate::ui::combine;
+    let count = |wired: &Wired| wired.state.element_count();
+    let of = ambre_core::Count::<ambre_core::Elements>::new;
+    for id in combine::ALL {
+        let mut wired = Wired::selecting(0);
+        wired.pick_shape();
+        let one = wired.rig.view.selection.clone();
+        wired.run(id, Reach::Palette);
+        assert_eq!(wired.rig.notices.take().len(), 1, "{id:?} says why");
+        assert_eq!(count(&wired), of(3), "{id:?} on one shape");
+        assert_eq!(wired.rig.view.selection, one);
+
+        wired.rig.shift_click(OTHER.0, OTHER.1);
+        wired.settle();
+        let sources = wired.rig.view.selection.clone();
+        assert_eq!(sources.len(), 2);
+        let scope = wired.rig.view.menu_scope();
+        assert_eq!(scope.combines, combine::Combinable::Yes);
+        wired.run(id, Reach::Menu);
+        if id == combine::INTERSECT {
+            // The two lie apart, so they cover nothing together.
+            assert_eq!(count(&wired), of(3));
+            continue;
+        }
+        assert_eq!(count(&wired), of(2), "{id:?}: one stands for two");
+        let [made] = wired.rig.view.selection.as_slice() else {
+            panic!("{id:?} selects {:?}", wired.rig.view.selection)
+        };
+        assert!(!sources.contains(made), "{id:?}");
+        assert!(wired.elements().iter().any(|e| e.id == *made));
+    }
+}
+
 /// `TOILE-UI-538`: a shape drawn with the tool leaves by the entry that
 /// deletes it, in a later session, on a press.
 #[test]

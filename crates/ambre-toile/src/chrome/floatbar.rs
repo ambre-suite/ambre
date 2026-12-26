@@ -230,6 +230,8 @@ pub fn SelectionToolbar(
                             opens.get().then(|| cmd_button(menu::EDIT_TEXT)).flatten(),
                             opens.get().then(|| linked_button(LINK_SET)).flatten(),
                             Some(super::marks::react_button(model, on_command)),
+                            (kind.get() == panel::PanelKind::Several)
+                                .then(|| super::combine::combine_button(model, on_command)),
                             Some(separator()),
                             cmd_button(menu::DUPLICATE),
                             cmd_button(menu::BRING_FRONT),
@@ -374,7 +376,8 @@ pub fn quick_focus(
 
 /// The entries of the quick sheet of a phone: the context bar of the
 /// selection, in its order (`CHROME-474`). The emoji stand above them
-/// ([`quick_reactions`](super::quick_reactions)).
+/// ([`quick_reactions`](super::quick_reactions)). The combinations show over
+/// two closed shapes alone (`TOILE-UI-573`).
 pub fn quick_entries(
     bar: RwSignal<Option<FloatBar>>,
     model: RwSignal<Option<StyleModel>>,
@@ -384,12 +387,23 @@ pub fn quick_entries(
             return Vec::new();
         };
         let entries = model.with(|m| panel::PanelKind::bar_of(m.as_ref(), locks));
+        let combines = model.with(|m| {
+            m.as_ref()
+                .is_some_and(|m| m.combines == crate::ui::combine::Combinable::Yes)
+        });
         let mut shown = Vec::new();
         shown.extend(lead.and_then(|id| quick_entry(Reach::Command(id))));
         shown.extend(
             entries
                 .into_iter()
-                .filter(|reach| *reach != Reach::Property(panel::REACT))
+                .flat_map(|reach| match reach {
+                    Reach::Property(panel::REACT) => Vec::new(),
+                    Reach::Property(panel::COMBINE) if combines => {
+                        crate::ui::combine::ALL.map(Reach::Command).to_vec()
+                    }
+                    Reach::Property(panel::COMBINE) => Vec::new(),
+                    reach => vec![reach],
+                })
                 .filter_map(quick_entry),
         );
         shown

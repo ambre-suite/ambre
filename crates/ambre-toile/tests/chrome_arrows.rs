@@ -63,6 +63,7 @@ fn model() -> StyleModel {
         text: None,
         wire: Some(LOOK),
         marks: Default::default(),
+        combines: Default::default(),
         locks: Default::default(),
     }
 }

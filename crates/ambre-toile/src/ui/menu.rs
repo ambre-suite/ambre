@@ -31,6 +31,8 @@ use ambre_core::{Board, Px};
 use ambre_core::{Commands, StaticKey};
 use kurbo::{Rect, Vec2};
 
+use super::combine::Combinable;
+
 /// Diagonal offset, on each axis, of a duplicate so the copy is visibly
 /// distinct from its source (`toile-clipboard`). The menu Duplicate and the
 /// `Ctrl/Cmd+D` of the view both read it.
@@ -169,6 +171,9 @@ pub const COMMANDS: &[StaticKey<Commands>] = &[
     SPLIT_LINES,
     SELECT_ALL,
     EDIT_TEXT,
+    super::combine::UNITE,
+    super::combine::INTERSECT,
+    super::combine::SUBTRACT,
     REACT_THUMBSUP,
     REACT_HEART,
     REACT_CHECK,
@@ -213,6 +218,8 @@ pub struct CtxScope {
     /// The link and the reactions of the selected elements, which their rows
     /// show (`TOILE-UI-563`).
     pub marks: super::marks::Marks,
+    /// The selection holds two shapes to combine (`TOILE-UI-573`).
+    pub combines: Combinable,
 }
 
 impl CtxScope {
@@ -379,6 +386,7 @@ pub fn ctx_scope_for(
         lines: NoteLines::from_bool(splittable(selection, selected).is_some()),
         wire: None,
         marks: super::marks::Marks::default(),
+        combines: Combinable::of(selection, selected),
     }
 }
 
@@ -493,6 +501,13 @@ pub fn context_menu_ids(scope: &CtxScope) -> Vec<Option<StaticKey<Commands>>> {
         }
     }
 
+    // The three combinations, which the entry builder disables below two shapes
+    // (`TOILE-UI-573`).
+    if multi {
+        ids.push(None);
+        ids.extend(super::combine::ALL.map(Some));
+    }
+
     // Frame membership. Adding needs a frame whose box holds the selection;
     // removing needs a frame that lists it, wherever its box now sits
     // (`TOILE-UI-384`).
@@ -546,6 +561,9 @@ pub fn resolve_menu_command(
     selected: &[DisplayElement],
     display: &DisplayViewport,
 ) -> Option<Vec<ToileCommand>> {
+    if let Some(sent) = super::combine::command_for(id, selection, selected) {
+        return Some(sent);
+    }
     let ids = || selection.to_vec();
 
     Some(match id {

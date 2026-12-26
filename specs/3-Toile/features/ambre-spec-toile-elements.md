@@ -52,6 +52,8 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-032` | `POST` | A move MUST translate the element's rotation-expanded box, so culling and connector routing stay exact. | this spec section 3; `TOILE-005` | `ambre_toile::logic::convergence_tests::move_translates_bounds` | none | verified |
 | `TOILE-192` | `POST` | A resize MUST record the dragged rectangle normalized, so a negative drag is still a rectangle. | this spec section 3 | `ambre_toile::logic::convergence_tests::resize_updates_bounds` | none | verified |
 | `TOILE-193` | `POST` | A rotate MUST grow the recorded box to the corners the angle sweeps. | this spec section 3 | `ambre_toile::logic::convergence_tests::rotate_expands_the_aabb` -- it reads the four bounds against the sweep | none | verified |
+| `TOILE-383` | `POST` | A move and a resize MUST carry what the element draws, the outline of a path and the line of a pen included, on the board and in each file. | this spec section 3 | `ambre_toile::logic::state::derive::tests::the_ink_follows_its_box`; `ambre_belt::toile::tests::combine::two_shapes_become_one_that_moves_with_its_ink` | none | verified |
+| `TOILE-UI-574` | `POST` | While a drag moves or resizes a path or a stroke, the board MUST draw it in the box of the drag. | this spec section 3 | `ambre_toile::ui::render::tests::a_dragged_path_is_drawn_under_the_pointer` | none | verified |
 | `TOILE-012` | `FRAME` | A move MUST NOT touch a locked element it names, nor what a locked container it names holds. | this spec section 3 | `ambre_toile::logic::convergence_tests::locked_element_ignores_move`; `ambre_toile::logic::state::membership::tests::a_container_carries_its_locked_members` -- a locked container | none | verified |
 | `TOILE-036` | `FAIL` | A resize, a rotate or a body overwrite naming an element the board does not hold MUST answer an error and MUST leave the document unchanged. | this spec section 3 | `ambre_toile::logic::structure_tests::a_write_to_a_missing_element_is_refused` -- a resize, a rotate and a body overwrite on a missing id, each answering the error with the document unchanged | none | verified |
 | `TOILE-194` | `FAIL` | A move or a restyle naming an element the board does not hold MUST answer an error too. | this spec section 3 | `ambre_toile::logic::convergence_tests::a_move_naming_a_missing_element_answers_an_error`; `::a_restyle_naming_a_missing_element_answers_an_error` -- each names a ghost id and reads a `NoSuchElement` error back | none | verified |
@@ -107,7 +109,7 @@ status values are normative in `ambre-spec-template.md`.
   multiplier (`features/ambre-spec-toile-tools.md`).
 * **Boundary.** none of its own: an element lives in the Logic thread's document and leaves as bytes
   the Sync worker seals (`ZK-001`). No lifecycle command opens a socket or holds a key.
-* **Verification.** 50 `verified`. Align and distribute holds through nine tests over the pure
+* **Verification.** 52 `verified`. Align and distribute holds through nine tests over the pure
   geometry and five over the handler. A place in the 2-peer property strategy lets `TOILE-037` claim
   convergence rather than assert it. The lock is driven through every command it binds. A birth is
   held on its box, its seed and its style.

@@ -403,7 +403,9 @@ pub enum ToileCommand {
     /// (`toile-vector-paths`), producing one new `shape:path` element whose
     /// geometry is the result. The inputs are flattened to polygon contours and
     /// combined client-side (kurbo has no path booleans). Needs at least two
-    /// eligible (shape or path) elements; other kinds are ignored. If
+    /// unlocked elements with a closed outline; the others are ignored. A
+    /// subtraction cuts the bottom one in paint order. `correlate` is echoed
+    /// on `ElementCreated`. If
     /// `sources` is `Consume` the inputs are deleted in the same commit, so the
     /// whole operation is one undo item. An empty result (fully cancelled
     /// geometry) is a no-op.
@@ -411,6 +413,7 @@ pub enum ToileCommand {
         op: BoolOp,
         ids: Vec<Id<Element>>,
         sources: Sources,
+        correlate: Option<ambre_bus::Token<ElementCreation>>,
     },
 
     // -- Undo / redo (local-only, `toile-undo`) --

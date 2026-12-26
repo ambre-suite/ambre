@@ -15,6 +15,7 @@ use crate::logic::command::{
     Viewport,
 };
 use crate::logic::connector::outline_meets;
+use crate::logic::fit::refit;
 use ambre_core::id::{Connector, Document, Element, Id};
 
 use crate::logic::document::style_keys::{self, StyleReading, Styled};
@@ -26,8 +27,8 @@ use crate::logic::stroke::smooth_stroke;
 use super::ToileState;
 use super::codec::has_type;
 use super::codec::{
-    bin_of, body_of, connector_label, doc_type_from_tag, f64_of, kind_of, locked, path_of,
-    read_connector, rotation_of, stored_rect, str_of,
+    bin_of, body_of, connector_label, doc_type_from_tag, drawn_path, f64_of, kind_of, locked,
+    read_connector, rotation_of, stored_rect, str_of, stroke_aabb,
 };
 use super::names::{BoardKey, ElementKey, Fields, board};
 
@@ -391,7 +392,7 @@ impl ToileState {
                 DisplayGeom::Path(p)
             }
             ElementKind::Shape(ShapeKind::Path) => {
-                DisplayGeom::Path(path_of(em).unwrap_or_default())
+                DisplayGeom::Path(drawn_path(em, bounds).unwrap_or_default())
             }
             // An image or an embed that names no source paints its placeholder.
             ElementKind::Image => DisplayGeom::Image(image_address(em)),
@@ -424,14 +425,14 @@ impl ToileState {
             // A body the map lacks draws as an empty one.
             ElementKind::Sticky => DisplayGeom::Sticky(body_of(em).unwrap_or_default()),
             ElementKind::Text => DisplayGeom::Text(body_of(em).unwrap_or_default()),
-            ElementKind::Drawing => DisplayGeom::Stroke(self.stroke_of(em)),
+            ElementKind::Drawing => DisplayGeom::Stroke(self.stroke_of(em, bounds)),
         }
     }
 
     /// The smoothed samples of a freehand stroke, in world units, as the board
-    /// draws them. No samples read as an empty stroke, which is not a decode
+    /// draws them in the box `at` (`TOILE-383`). No samples read as an empty stroke, which is not a decode
     /// failure.
-    pub(super) fn stroke_of(&self, em: &Fields<ElementKey>) -> Vec<kurbo::Point> {
+    pub(super) fn stroke_of(&self, em: &Fields<ElementKey>, at: Rect) -> Vec<kurbo::Point> {
         let raw = bin_of(em, ElementKey::Points).unwrap_or_default();
         let pts: Vec<StrokePoint> = postcard::from_bytes::<Vec<StoredPoint>>(&raw)
             .map(|stored| {
@@ -450,6 +451,11 @@ impl ToileState {
             });
         let mut out = Vec::new();
         smooth_stroke(&pts, &mut out);
+        if let Some(fit) = refit(stroke_aabb(&pts), at) {
+            for point in &mut out {
+                *point = fit * *point;
+            }
+        }
         out
     }
 

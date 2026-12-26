@@ -91,7 +91,7 @@ impl ToileState {
                     let stroke = match element.kind {
                         ElementKind::Drawing => self
                             .element_map(id)
-                            .map(|em| self.stroke_of(&em))
+                            .map(|em| self.stroke_of(&em, element.rect))
                             .unwrap_or_default(),
                         _ => Vec::new(),
                     };

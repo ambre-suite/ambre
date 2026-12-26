@@ -3033,6 +3033,7 @@ fn styled(on: ambre_toile::ui::style::Styled) -> StyleModel {
         drawn_size: None,
         text: None,
         marks: Default::default(),
+        combines: Default::default(),
         locks: Default::default(),
     }
 }
@@ -3586,6 +3587,7 @@ async fn two_shapes_align_and_drop_the_position_and_the_text_row() {
         panel::REACTIONS,
         panel::TEXT,
         panel::ALIGN,
+        panel::COMBINED,
         panel::ARRANGE,
     ]
     .iter()
@@ -4186,8 +4188,12 @@ async fn each_entry_of_the_board_bar_is_a_control_of_the_panel() {
         leptos::task::tick().await;
         let panel = ambre_chrome::reach_markers(&root);
         for entry in kind.bar() {
-            // The panel shows the four emoji that the bar folds in one button.
+            // The panel shows the emoji and the combinations that the bar
+            // folds in one button each.
             let entry = match entry {
+                Reach::Property(id) if *id == panel::COMBINE => {
+                    &Reach::Command(ambre_toile::ui::combine::UNITE)
+                }
                 Reach::Property(id) if *id == panel::REACT => &Reach::Command(menu::REACT_HEART),
                 other => other,
             };

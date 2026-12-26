@@ -1,9 +1,10 @@
 //! The sections of the context panel and the fields of each.
 
 use super::super::text_controls::{MARKS, TextControls};
-use super::super::{arrow, icon_of, marks};
+use super::super::{arrow, combine, icon_of, marks};
 use super::board::{css_of, grid_select, grounds};
 use crate::message::{ElementStyle, FontFamily, LookEdit, PlaceField, TextEdit};
+use crate::ui::burst_form_state::{self, Ask, Held};
 use crate::ui::commands as registry;
 use crate::ui::deck::{DeckIntent, DeckSignals};
 use crate::ui::menu;
@@ -80,20 +81,34 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
 
     let send = move |edit: PanelEdit| edits.update(|e| e.push(edit));
 
-    // The fields a drag or a burst of presses changed, which wait for one
-    // command. They hold what the user changed and nothing the panel showed
-    // (`CHROME-688`), and name the elements it showed (`TOILE-UI-540`).
-    let waiting = StoredValue::new(Vec::<PanelEdit>::new());
+    // The fields a drag or a burst of presses changed. Nothing on the page
+    // shows them, so no signal holds them.
+    let burst = StoredValue::new(burst_form_state::State::default());
     let debouncer = Debouncer::new();
-    let hold = move |edit: PanelEdit| {
-        waiting.update_value(|w| edit.wait_in(w));
-        debouncer.call(RESTYLE_DEBOUNCE, move || {
-            let burst = waiting.try_update_value(std::mem::take);
-            edits.update(|e| e.extend(burst.unwrap_or_default()));
-        });
+    let settle = move || {
+        for ask in burst
+            .try_update_value(|b| b.update(burst_form_state::Msg::Settled))
+            .unwrap_or_default()
+        {
+            if let Ask::Send(waited) = ask {
+                edits.update(|e| e.extend(waited.into_iter().map(PanelEdit::from)));
+            }
+        }
+    };
+    let hold = move |edit: Held| {
+        for ask in burst
+            .try_update_value(|b| b.update(burst_form_state::Msg::Changed(edit)))
+            .unwrap_or_default()
+        {
+            if ask == Ask::Wait {
+                debouncer.call(RESTYLE_DEBOUNCE, settle);
+            }
+        }
     };
     let commit = move |edit: LookEdit| {
-        if let Some(edit) = model.with_untracked(|m| m.as_ref().map(|m| m.look(edit))) {
+        if let Some(edit) =
+            model.with_untracked(|m| m.as_ref().map(|m| Held::Look(m.on.clone(), vec![edit])))
+        {
             hold(edit);
         }
     };
@@ -108,7 +123,9 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
         let edit = TextEdit::Ink(ink);
         if kind.get_untracked() == PanelKind::Text {
             write.run(edit);
-        } else if let Some(edit) = model.with_untracked(|m| m.as_ref().map(|m| m.text_look(edit))) {
+        } else if let Some(edit) =
+            model.with_untracked(|m| m.as_ref().map(|m| Held::Text(m.on.clone(), edit)))
+        {
             hold(edit);
         }
     });
@@ -565,6 +582,12 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
                         ambre_commands::tr!("Align"),
                         icondata::LuAlignStartVertical,
                         align,
+                    ),
+                    k if k == panel::COMBINED => PanelSection::new(
+                        k,
+                        ambre_commands::tr!("Combine"),
+                        icondata::LuCombine,
+                        move || combine::entries(model, on_command),
                     ),
                     k if k == panel::CONNECTOR => PanelSection::new(
                         k,

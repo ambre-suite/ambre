@@ -195,6 +195,7 @@ fn what_is_born_over_a_frame_joins_it() {
         ids: vec![drawn, twin],
         op: BoolOp::Union,
         sources: Sources::Consume,
+        correlate: None,
     }));
     assert_eq!(st.membership_of(&f), [stroke, merged]);
 

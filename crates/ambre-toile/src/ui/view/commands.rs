@@ -213,6 +213,10 @@ impl ToileView {
             self.notices.publish(ambre_commands::shown(&NO_LINES));
             return;
         }
+        if crate::ui::combine::ALL.contains(&id) && cmds.is_empty() {
+            self.notices.publish(ambre_commands::shown(&NO_SHAPES));
+            return;
+        }
         // A refused command ends the sequence: a cut whose copy went nowhere
         // deletes nothing (`UI-THREAD-045`).
         let mut sent_all = true;
@@ -221,7 +225,13 @@ impl ToileView {
         } else {
             self.arrows.clone()
         };
-        for cmd in cmds {
+        for mut cmd in cmds {
+            // The shape made of the others takes the selection from them.
+            if let ToileCommand::BooleanOp { correlate, .. } = &mut cmd {
+                *correlate = Some(self.next_create_token);
+                self.next_create_token = self.next_create_token.next();
+                self.select_on_create = *correlate;
+            }
             if !self.send_edit(arrow::with_arrows(cmd, &arrows)) {
                 sent_all = false;
                 break;

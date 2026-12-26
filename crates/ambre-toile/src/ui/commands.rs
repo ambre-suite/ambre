@@ -30,6 +30,7 @@ use ambre_commands::{
 use ambre_core::{Categories, Commands, Icons, StaticKey};
 
 use crate::ui::arrow;
+use crate::ui::combine;
 use crate::ui::find::FIND;
 use crate::ui::menu;
 use crate::ui::menu_bar;
@@ -145,6 +146,9 @@ describe! {
     LINE_CURVED: arrow::LINE_CURVED, words!("Curved line"), Some(StaticKey::<Icons>::new("arrow-curved")), &[], OBJECT, ContextPanel;
     HEAD_START: arrow::HEAD_START, words!("Arrowhead at the start"), Some(StaticKey::<Icons>::new("arrow-head-start")), &[], OBJECT, ContextPanel;
     HEAD_END: arrow::HEAD_END, words!("Arrowhead at the end"), Some(StaticKey::<Icons>::new("arrow-head-end")), &[], OBJECT, ContextPanel;
+    UNITE: combine::UNITE, words!("Unite"), Some(StaticKey::<Icons>::new("vector-union")), &[], OBJECT, ContextPanel => words!("Makes one shape of the selected shapes");
+    INTERSECT: combine::INTERSECT, words!("Intersect"), Some(StaticKey::<Icons>::new("vector-intersection")), &[], OBJECT, ContextPanel => words!("Keeps the part that all the selected shapes cover");
+    SUBTRACT: combine::SUBTRACT, words!("Subtract the top shapes"), Some(StaticKey::<Icons>::new("vector-difference")), &[], OBJECT, ContextPanel => words!("Cuts the bottom shape by the shapes above it");
     SPLIT_LINES: menu::SPLIT_LINES, words!("One note per line"), Some(StaticKey::<Icons>::new("note-split")), &[], OBJECT, ContextPanel => words!("Makes one note of each line");
     SELECT_ALL: menu::SELECT_ALL, words!("Select all"), Some(StaticKey::<Icons>::new("select-all")), &[KeyBinding::primary(KeyChar::A)], SELECTION, ContextPanel;
     REACT_THUMBSUP: menu::REACT_THUMBSUP, words!("React: thumbs up"), Some(StaticKey::<Icons>::new("thumb-up")), &[], REACTION, ContextPanel;

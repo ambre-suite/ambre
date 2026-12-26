@@ -21,7 +21,7 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `TOILE-FEAT-006` | `INV` | Each combinator MUST be area-correct: a union is the two areas minus their overlap, an intersection is the overlap, a subtraction is the subject minus the union of the rest, an exclusion is the symmetric difference. | this spec section 3 | `ambre_toile::logic::boolean::tests::union_area_is_combined_minus_overlap`; `::intersect_area_is_overlap`; `::subtract_removes_the_clip`; `::exclude_is_symmetric_difference`; `::union_of_disjoint_keeps_both` -- a degenerate input; `::intersect_of_disjoint_is_empty` -- another; `::subtract_folds_over_multiple_clips` -- the subject against several clips | none | verified |
 | `TOILE-FEAT-033` | `INV` | A combinator MUST return the same outline for the same inputs. | this spec section 3 | `ambre_toile::logic::boolean::tests::deterministic_across_runs` -- it calls the solver twice in one process and compares the SVG, so it holds one build against itself, which is the rule as stated. Nothing compares two builds or two platforms, which is the wider rule the row once carried | none | verified |
-| `TOILE-FEAT-018` | `INV` | A boolean operation MUST be reachable from a surface. | this spec section 4 | not built | unbuilt -- lands with the `Boolean operations reach a surface` Story (`ambre-roadmap.md` E6). The command has no menu entry, no button and no chord anywhere in the workspace, section 6 | unimplemented |
+| `TOILE-FEAT-018` | `INV` | The union, the intersection and the subtraction MUST each be an entry of the bar, the panel, the context menu, the quick sheet and the palette, over several elements. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_toile::ui::view::driver::view_tests::opposites::two_pressed_shapes_become_one` -- two presses, then each entry; `ambre_belt::toile::tests::combine::two_shapes_become_one_that_moves_with_its_ink`; `ambre_toile::tests::chrome_combine::the_bar_opens_the_combinations`; `ambre_toile::tests::chrome_combine::the_panel_combines_the_shapes`; `ambre_toile::tests::chrome_combine::the_menu_combines_the_shapes`; `ambre_toile::tests::chrome_combine::the_quick_sheet_combines_the_shapes`; `ambre_toile::ui::combine::tests::each_entry_sends_its_rule`; `ambre_toile::ui::panel::tests::the_bar_of_several_drops_the_text` | none | verified |
 | `TOILE-FEAT-112` | `INV` | The flatten tolerance MUST be finite and positive. | this spec section 3 | `ambre_toile::logic::boolean::tests::a_flatten_tolerance_is_finite_and_positive` -- the constructor refuses zero, a negative, NaN and infinity | none | verified |
 
 ### 1.2 Draw a path with the pen
@@ -39,22 +39,21 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TOILE-FEAT-034` | `POST` | Combining MUST write one path element carrying the result and the style of section 3, and consume the sources in the same commit unless the caller keeps them. | this spec section 3, the style of the result; `research/ambre-toile-choices-study.md` section 2 | `ambre_toile::logic::state::boolean::tests::union_of_two_rects_makes_one_path_element`; `::boolean_is_one_undo_item`; `::keep_sources_leaves_inputs`; `ambre_toile::logic::convergence_tests::a_combined_path_wears_the_top_sources_style_and_a_cut_its_subjects` -- each combinator, the bottom source selected first | none | verified |
-| `TOILE-FEAT-035` | `FRAME` | Combining MUST NOT delete an element it did not resolve as a source: a locked element and a non-shape are ignored, not consumed. | this spec section 3 | `ambre_toile::logic::convergence_tests::a_combine_consumes_only_its_sources` -- a locked shape and a note among the ids | none | verified |
+| `TOILE-FEAT-034` | `POST` | Combining MUST write one path element carrying the result and the style of section 3, and consume the sources in the same commit unless the caller keeps them. | this spec section 3, the style of the result; `research/ambre-toile-choices-study.md` section 2 | `ambre_toile::logic::state::boolean::tests::union_of_two_rects_makes_one_path_element`; `::boolean_is_one_undo_item`; `::keep_sources_leaves_inputs`; `ambre_toile::logic::convergence_tests::a_combined_path_wears_the_top_sources_style_and_a_cut_its_subjects` -- each combinator, the bottom source selected first; `ambre_toile::logic::state::boolean::tests::a_subtraction_cuts_the_bottom_shape` -- either one selected first | none | verified |
+| `TOILE-FEAT-134` | `POST` | The result of a combination MUST take the place of the source whose style it keeps, in the paint order and in its group. | this spec section 3 | `ambre_toile::logic::state::boolean::tests::the_result_takes_the_place_of_its_source` | none | verified |
+| `TOILE-FEAT-035` | `FRAME` | Combining MUST NOT delete an element it did not resolve as a source: a locked element, an open outline and a non-shape are ignored, not consumed. | this spec section 3 | `ambre_toile::logic::convergence_tests::a_combine_consumes_only_its_sources` -- a locked shape and a note among the ids; `ambre_toile::logic::state::boolean::tests::a_line_is_no_source` | none | verified |
 | `TOILE-FEAT-036` | `FAIL` | Fewer than two eligible outlines MUST be refused rather than write a degenerate element. | this spec section 3 | `ambre_toile::logic::state::boolean::tests::fewer_than_two_eligible_is_rejected` -- the handler; `ambre_toile::logic::boolean::tests::fewer_than_two_paths_is_empty` -- the solver | none | verified |
+| `TOILE-UI-573` | `FAIL` | With fewer than two unlocked elements of closed outline selected, an entry that combines MUST send nothing and say what it needs. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_toile::ui::combine::tests::two_closed_and_unlocked_shapes_combine`; `ambre_toile::ui::view::driver::view_tests::opposites::two_pressed_shapes_become_one` -- one shape, from the palette; `ambre_toile::tests::chrome_combine::the_bar_opens_the_combinations`; `ambre_toile::tests::chrome_combine::the_panel_combines_the_shapes`; `ambre_toile::tests::chrome_combine::the_menu_combines_the_shapes` -- the entries refuse the press; `ambre_toile::tests::chrome_combine::the_quick_sheet_combines_the_shapes` -- the sheet leaves them out | none | verified |
 | `TOILE-FEAT-037` | `FAIL` | An empty result MUST be refused rather than write an element with no outline. | this spec section 3 | `ambre_toile::logic::convergence_tests::an_empty_combine_is_refused` | none | verified |
 
 * **Budget.** the in-flight preview under 0.5 ms, one row of
-  `ambre-spec-budgets.md section 2` -- it is a view-state update per click, not per frame. The
-  combinators have no budget of their own: they are frozen, so the boolean-combination row of
-  `ambre-spec-budgets.md section 1` is a figure this document does not adopt.
+  `ambre-spec-budgets.md section 2` -- it is a view-state update per click, not per frame.
 * **Boundary.** none: the pen is view state on the UI thread, where `UI-THREAD-004` bans a network,
   crypto or persistence path. The finished path enters the document as one create and leaves as
   bytes the Sync worker seals (`ZK-001`).
-* **Verification.** 13 `verified`, 1 `unimplemented`. What holds is the pen and the combinators. The
-  tests read the span each pen gesture places and both refusals. They also read the frame conditions
-  that keep a path in flight off the board, and the style the result wears. What is owed is a
-  gesture that invokes a combinator.
+* **Verification.** 16 `verified`. The tests read the span each pen gesture places and both refusals.
+  They also read the frame conditions that keep a path in flight off the board. Each entry that
+  combines is pressed on its surface, and the result is read from the board.
 
 ---
 
@@ -81,6 +80,10 @@ kind and whose shape tag is the path tag. It carries its outline as path data
 **View state, while the pen is active.** A list of nodes, each a point plus an optional handle, and a
 flag saying whether the current node is being dragged. Both die with the gesture.
 
+**Where a path draws.** The outline is written once, where the user drew it, and a move or a resize
+writes the box alone. So the outline is read into the box each time (`TOILE-383`). A stroke of the pen
+follows the same rule.
+
 **Steps, when a path is drawn:**
 
 1. each click appends a node at the pointer; holding and dragging gives that node a handle;
@@ -92,28 +95,33 @@ flag saying whether the current node is being dragged. Both die with the gesture
 4. one create is emitted, with the outline as its content (`TOILE-UI-057`);
 5. `Escape` or a tool change drops the nodes and emits nothing (`TOILE-UI-105`).
 
-**Command** (`ambre-bus`): `BooleanOp { op, ids, keep_sources }`, one undo item.
+**Command** (`ambre-bus`): `BooleanOp { op, ids, sources, correlate }`, one undo item. The reply names the
+new element under the token the surface sent, so the surface selects it.
 
 **Steps, when paths are combined:**
 
-1. resolve each listed element to its world outline, skipping a locked one and any kind that is not a
-   shape;
+1. resolve each listed element to its world outline, in paint order. Skip a locked one, any kind that
+   is not a shape, and an outline that does not close, such as a line;
 2. refuse the operation below two eligible outlines (`TOILE-FEAT-036`), consuming none of them
    (`TOILE-FEAT-035`);
-3. flatten each outline to polygon contours and combine them under the matching rule. Subtract takes
-   the first as the subject and removes the union of the rest, and the others fold left to right;
+3. flatten each outline to polygon contours and combine them under the matching rule. A subtraction
+   cuts the bottom one by the others;
 4. refuse an empty result rather than write a degenerate element (`TOILE-FEAT-037`);
-5. write one new path element carrying the result and the style below;
+5. write one new path element carrying the result and the style below, in the place of the source that
+   gives the style (`TOILE-FEAT-134`);
 6. delete the sources in the same commit unless they are kept, then commit once.
 
-**The style of the result.** A union, an intersection and an exclusion keep the style of the top
-source in paint order. A subtraction keeps the style of its subject, the shape it cuts. Figma does
-both, and Illustrator keeps the frontmost style on a union (`research/ambre-toile-choices-study.md`
-section 2). The owner ruled the rule on 2026-12-10.
+**The style of the result.** A union and an intersection keep the style of the top source in paint
+order. A subtraction keeps the style of its subject, the bottom shape, which it cuts. Figma does both,
+and Illustrator keeps the frontmost style on a union (`research/ambre-toile-choices-study.md`
+section 2). The owner ruled the rule on 2026-12-10, and the subject of a subtraction on 2026-12-26.
+
+**What a source loses.** A path holds no text and no link. So the label and the link of a consumed
+shape go with it, and an undo brings both back.
 
 **Why the contours are flattened.** The geometry library carries no path-versus-path booleans, so the
 combinators run on a polygon overlay library instead. Curves become polylines, which is acceptable on a
-whiteboard and is the trade-off the frozen status accepts.
+whiteboard.
 
 **Code:**
 
@@ -133,10 +141,12 @@ whiteboard and is the trade-off the frozen status accepts.
 | the pen tool, then a click and drag | places a node with a handle, giving the span its curve |
 | a double-click | finishes the path and emits the create |
 | `Escape`, or switching tools | drops the gesture, and nothing reaches the document |
+| Combine in the bar of several elements | opens Unite, Intersect and Subtract the top shapes (`TOILE-FEAT-018`) |
+| the Combine section of the panel, the context menu, the quick sheet, the palette | the same three (`TOILE-FEAT-018`) |
+| one of the three, over fewer than two closed shapes | refused: a control reads disabled, the palette says what it needs, and the quick sheet leaves it out (`TOILE-UI-573`) |
 
-**What no surface offers** (`TOILE-FEAT-018`). Union, subtract, intersect and exclude have no entry in
-the object menu, no button in the style panel and no chord. The command exists, is tested nine
-ways, and has no sender anywhere in the workspace.
+**After a combination** the new shape is the selection, so the next press acts on it. The exclusion
+has no entry, by the ruling of 2026-12-26: the command keeps it.
 
 **What is deliberately absent.** Selecting a path and dragging its nodes. The behaviour is
 vector-illustration work, which this application rejects at the product line. The earlier design's
@@ -151,25 +161,17 @@ claim is withdrawn here rather than turned into an unbuilt row (section 5, secti
 | The pen builds the whole path before emitting anything | emitting a create on the first node and editing it per node | it puts an unfinished shape in everyone's history. A node is a view-state append, so a path of twelve nodes is one create rather than twelve and an abandoned path costs nothing -- the same rule the other creation tools follow |
 | A finished path is an ordinary element | a path element with its own commands | as an ordinary element it moves, resizes, rotates, restyles, groups and deletes with everything else, so the pen adds a tool and no lifecycle |
 | Node editing is not part of the product | a node-editing mode, which three sections of the earlier design described | reshaping a curve node by node is an illustration tool's job, and this application is a whiteboard. Naming it in the spec while nothing built it made the corpus describe a competitor |
-| The combinators stay in the tree, frozen | removing them | it would drop working geometry that exists, passes and costs nothing to keep |
-| The combinators stay in the tree, frozen | giving them a surface and a promise | stabilizing them would spend MVP time on the wrong product |
 | Curves are flattened to combine | an exact boolean | the geometry library has no path booleans, and an exact curve-boolean implementation is a project of its own |
 | Curves are flattened to combine | no combinators at all | a whiteboard reads a flattened outline as the same shape, so dropping the operation would cost a tool to avoid a difference nobody on this surface can see |
-| Subtract takes the first selection as the subject | the paint order | the user did not choose it; the selection order is the one signal they gave, and it is the only ordering they can predict |
+| A subtraction cuts the bottom shape | the first shape selected | a board shows no selection order, and a marquee selects in none. The paint order is what the user sees |
 
 ---
 
 ## 6. NOT BUILT, AND NOT YET RULED
 
-* **Nothing can invoke a combinator** (`TOILE-FEAT-018`). Four operations, nine passing tests, and no
-  menu entry, button or chord in the workspace. The frozen status explains why no surface was built and
-  does not explain why the corpus read as though one had been.
 * **A path cannot be reshaped.** The design named a node-editing mode: select a path, drag its nodes
   and handles. No command changes a path's outline after its create, the combinators aside. The
   claim is withdrawn above rather than recorded as owed.
-* **A path is stored in world coordinates.** The outline is written absolute and read back absolute,
-  and the element also carries a rotation. What a rotated path means is decided by the paint
-  transform rather than by the stored data.
 * **The combinators ignore rotation of the sources.** Each source outline is transformed by the same
   rotation the renderer uses, so the result is correct. The result element is written unrotated, and
   nothing says what a subsequent rotation of it should do to its stored outline.

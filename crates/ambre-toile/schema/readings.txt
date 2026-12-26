@@ -405,7 +405,7 @@ elements/*/locked = true => locked
 elements/*/name = "Slide" => titled "Slide"
 elements/*/notes = "say this" => speaker notes "say this"
 elements/*/opacity = 0.25 => opacity 0.25
-elements/*/path = "M0,0 L5,5" => outline M0,0 L5,5
+elements/*/path = "M0,0 L5,5" => outline M120,200 L130,210
 elements/*/place = 1 => text at the Middle
 elements/*/place = 2 => text at the Bottom
 elements/*/points = 0200000000000000000000803f0000803f0000803f0000803f => stroke of 9 points from (0, 0) to (1, 1) px

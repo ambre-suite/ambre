@@ -17,6 +17,10 @@
 pub mod a11y;
 /// The selection of an arrow, which is no element.
 pub mod arrow;
+/// The changes a burst of the style panel holds back.
+pub mod burst_form_state;
+/// The three ways to make one shape of several.
+pub mod combine;
 /// The command registry: one command per affordance.
 pub mod commands;
 /// The form state of the correction of a comment.

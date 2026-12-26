@@ -101,6 +101,7 @@ fn the_split_leads_the_quick_sheet() {
         drawn_size: None,
         text: None,
         marks: Default::default(),
+        combines: Default::default(),
         locks: Default::default(),
     };
     model.kinds.push(ambre_toile::message::ElementKind::Sticky);

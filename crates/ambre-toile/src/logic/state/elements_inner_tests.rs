@@ -270,6 +270,7 @@ fn a_spent_counter_refuses_every_other_create_and_writes_nothing() {
                 op: BoolOp::Union,
                 ids: vec![a, b],
                 sources: Sources::Consume,
+                correlate: None,
             },
         ),
         (

@@ -44,6 +44,10 @@ pub(super) const NO_FRAME_CONTAINS: ambre_commands::TitleWords =
 #[cfg(any(test, target_arch = "wasm32"))]
 pub(super) const NO_ARROW: ambre_commands::TitleWords =
     ambre_commands::words!("Select an arrow first.");
+/// What the user is told when no two shapes can combine (`TOILE-UI-573`).
+#[cfg(any(test, target_arch = "wasm32"))]
+pub(super) const NO_SHAPES: ambre_commands::TitleWords =
+    ambre_commands::words!("Select two closed and unlocked shapes or more first.");
 /// What the user is told when no note can split into its lines.
 #[cfg(any(test, target_arch = "wasm32"))]
 pub(super) const NO_LINES: ambre_commands::TitleWords =

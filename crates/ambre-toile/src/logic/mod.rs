@@ -23,6 +23,8 @@ pub mod command;
 pub mod connector;
 /// The CRDT document of a board: its value types and its schema.
 pub mod document;
+/// The fit of a drawing in its box.
+pub mod fit;
 /// The spatial index for viewport culling and hit pre-filtering.
 pub mod index;
 /// The import and export converters of foreign formats.

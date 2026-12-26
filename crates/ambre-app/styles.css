@@ -11401,6 +11401,24 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
 .ambre-color-popover.toile-emoji-popover {
     width: auto;
 }
+.ambre-color-popover.toile-combine-popover {
+    width: max-content;
+    max-width: 280px;
+}
+.toile-combine-popover .ambre-actions {
+    flex-direction: column;
+    align-items: stretch;
+}
+.toile-combine-hint {
+    margin: var(--space-3) 0 0;
+    color: var(--text-dim);
+}
+/* The five ways to count: the list opens to the left, inside the panel. */
+.toile-numbering > .ambre-color-popover {
+    right: 0;
+    left: auto;
+    width: max-content;
+}
 .toile-link-target {
     margin: 0;
     color: var(--text-dim);

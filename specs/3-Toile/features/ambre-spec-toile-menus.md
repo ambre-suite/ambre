@@ -180,7 +180,7 @@ which is why that map is a pure function.
 |---|---|
 | empty board | cut and copy disabled, then paste (`CHROME-358`) |
 | one unlocked element | cut, copy, paste; duplicate, delete; the link and the four emoji (`TOILE-UI-563`, `TOILE-UI-567`); bring to front, send to back, lock (`CHROME-216`); add to the frame whose box contains it, and remove from the frame that holds it, wherever it sits (`TOILE-UI-384`) |
-| several elements | the same without the link, plus group and the six alignments; an emoji reaches each element (`TOILE-UI-081`) |
+| several elements | the same without the link, plus group, the six alignments and the three combinations (`TOILE-FEAT-018`); an emoji reaches each element (`TOILE-UI-081`) |
 | three or more elements | the same, plus the two distributions |
 | a group | the same, plus ungroup |
 | an arrow, or several | the kind of the line, the head at each end, the caption, bring to front, send to back, and delete (`TOILE-UI-560`) |

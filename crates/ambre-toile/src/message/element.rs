@@ -47,8 +47,8 @@ pub enum FlowShape {
 
 /// Vector boolean rule for [`ToileCommand::BooleanOp`](super::ToileCommand::BooleanOp)
 /// (`toile-vector-paths`), run over the selected shape / path elements.
-/// `Subtract` treats the first element as the subject and removes the union of
-/// the rest; the others fold left to right over all selected elements.
+/// `Subtract` cuts the bottom element in paint order by the union of the
+/// others; the other rules hold all of them alike.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub enum BoolOp {
     Union,

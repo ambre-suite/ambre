@@ -40,6 +40,7 @@ fn text(letters: Option<Len<Char>>) -> StyleModel {
         kinds: Vec::new(),
         drawn_size: None,
         marks: Default::default(),
+        combines: Default::default(),
         locks: Default::default(),
     }
 }

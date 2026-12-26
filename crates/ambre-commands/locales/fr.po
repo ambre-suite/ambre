@@ -95,6 +95,46 @@ msgstr "Nouvelle diapositive"
 msgid "Nothing to paste: no text and no picture was found."
 msgstr "Rien à coller : aucun texte et aucune image trouvés."
 
+#: crates/ambre-toile/src/ui/combine.rs
+msgid "Unite"
+msgstr "Réunir"
+
+#: crates/ambre-toile/src/ui/combine.rs
+msgid "Makes one shape of the selected shapes"
+msgstr "Fait une seule forme des formes sélectionnées"
+
+#: crates/ambre-toile/src/ui/combine.rs
+msgid "Intersect"
+msgstr "Garder l’intersection"
+
+#: crates/ambre-toile/src/ui/combine.rs
+msgid "Keeps the part that all the selected shapes cover"
+msgstr "Garde la partie que couvrent toutes les formes sélectionnées"
+
+#: crates/ambre-toile/src/ui/combine.rs
+msgid "Subtract the top shapes"
+msgstr "Soustraire les formes du dessus"
+
+#: crates/ambre-toile/src/ui/combine.rs
+msgid "Cuts the bottom shape by the shapes above it"
+msgstr "Découpe la forme du dessous avec les formes au-dessus"
+
+#: crates/ambre-toile/src/ui/combine.rs
+msgid "Combine the shapes"
+msgstr "Combiner les formes"
+
+#: crates/ambre-toile/src/ui/combine.rs
+msgid "Combine"
+msgstr "Combiner"
+
+#: crates/ambre-toile/src/ui/combine.rs
+msgid "Combine needs two closed shapes."
+msgstr "Combiner demande deux formes fermées."
+
+#: crates/ambre-toile/src/ui/combine.rs
+msgid "Select two closed and unlocked shapes or more first."
+msgstr "Sélectionnez d’abord au moins deux formes fermées et déverrouillées."
+
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "One note per line"
 msgstr "Une note par ligne"
@@ -4468,6 +4508,10 @@ msgstr "Format de nombre"
 msgid "number format"
 msgstr "format de nombre"
 
+#: crates/ambre-toile/src/ui/panel.rs
+msgid "Kinds of number"
+msgstr "Types de numérotation"
+
 #: crates/ambre-prose/src/ui/panel.rs crates/ambre-prose/src/ui/slash.rs
 msgid "Numbered list"
 msgstr "Liste numérotée"
@@ -8536,34 +8580,34 @@ msgstr "Sélectionnez d’abord une flèche."
 msgid "{} arrows selected"
 msgstr "{} flèches sélectionnées"
 
-#: x
+#: crates/ambre-toile/src/ui/panel.rs
 msgid "React"
 msgstr "Réagir"
 
-#: x
+#: crates/ambre-toile/src/ui/panel.rs
 msgid "Reactions"
 msgstr "Réactions"
 
-#: x
+#: crates/ambre-toile/src/ui/panel.rs
 msgid "Edit link..."
 msgstr "Modifier le lien..."
 
-#: x
+#: crates/ambre-toile/src/ui/panel.rs
 msgid "A frame on this board"
 msgstr "Un cadre de ce tableau"
 
-#: x
+#: crates/ambre-toile/src/ui/panel.rs
 msgid "Another document"
 msgstr "Un autre document"
 
-#: x
+#: crates/ambre-toile/src/ui/panel.rs
 msgid "Edit"
 msgstr "Modifier"
 
-#: x
+#: crates/ambre-toile/src/ui/panel.rs
 msgid "Edit your comment"
 msgstr "Modifier votre commentaire"
 
-#: x
+#: crates/ambre-toile/src/ui/panel.rs
 msgid "edited"
 msgstr "modifié"

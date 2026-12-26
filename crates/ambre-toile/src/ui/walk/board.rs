@@ -7,6 +7,7 @@ use super::paths::{
     arrow_head, ellipse_path, polyline_path, rect_path, roundrect_into, roundrect_path,
 };
 use crate::logic::animate::AnimatedElement;
+use crate::logic::fit::refit;
 use crate::message::{
     DisplayConnector, DisplayElement, DisplayGeom, DisplayNode, DisplayViewport, ElementStyle,
     FlowShape,
@@ -456,6 +457,21 @@ fn anim_style(base: &ElementStyle, a: &AnimatedElement) -> ElementStyle {
     }
 }
 
+/// The outline or the line of `e` in the box an override gives it
+/// (`TOILE-UI-574`). `None` for what is drawn from its box, and for a box that
+/// did not change. Never inlined, as [`paint_flow_shape`].
+#[inline(never)]
+fn moved_ink(e: &DisplayElement, to: Rect) -> Option<DisplayGeom> {
+    match &e.geom {
+        DisplayGeom::Path(path) => {
+            refit(e.bounds, to).map(|fit| DisplayGeom::Path(fit * path.clone()))
+        }
+        DisplayGeom::Stroke(line) => refit(e.bounds, to)
+            .map(|fit| DisplayGeom::Stroke(line.iter().map(|point| fit * *point).collect())),
+        _ => None,
+    }
+}
+
 /// Paint a shape of a flow chart. Never inlined: its outline would take the
 /// registers of the walk, and every other element would pay for it.
 #[inline(never)]
@@ -487,8 +503,9 @@ fn paint_element(
     let bounds = anim.map(|a| a.bounds).unwrap_or(e.bounds);
     let moving = anim.map(|a| anim_style(&e.style, a));
     let style = moving.as_ref().unwrap_or(&e.style);
+    let moved = anim.and_then(|a| moved_ink(e, a.bounds));
     surface.push_transform(transform);
-    match &e.geom {
+    match moved.as_ref().unwrap_or(&e.geom) {
         // A rectangle rounds the corners its style stores (`TOILE-UI-454`).
         DisplayGeom::Rect(_) => fill_and_stroke(
             surface,

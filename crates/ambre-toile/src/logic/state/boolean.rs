@@ -12,66 +12,70 @@
 use kurbo::{Affine, BezPath, Ellipse, Shape};
 use loro::LoroMap;
 
-use crate::logic::boolean::{FLATTEN_TOL, boolean_op};
-use crate::logic::command::{BoolOp, Sources, ToileError, ToileEvent, ToileOutcome};
+use crate::logic::boolean::{FLATTEN_TOL, boolean_op, is_closed};
+use crate::logic::command::{
+    BoolOp, ElementCreation, Sources, ToileError, ToileEvent, ToileOutcome,
+};
 use ambre_core::hash::HashSet;
 use ambre_core::id::{Element, Id};
 
 use crate::logic::document::style_keys;
-use crate::logic::document::values::{ElementKind, ElementStyle, NodeId, ShapeKind};
+use crate::logic::document::values::{ElementKind, NodeId, ShapeKind};
 
 use super::ToileState;
 use super::codec::has_type;
-use super::codec::{path_of, rotation_of, shape_of, store_corner, store_size, stored_rect};
+use super::codec::{drawn_path, rotation_of, shape_of, store_corner, store_size, stored_rect};
 use super::names::{ElementKey, Fields, Root};
 use ambre_core::crdt::CrdtName as _;
 
 impl ToileState {
     /// Combine the selected shape / path elements with `op`. Needs at least
-    /// two eligible (unlocked shape / path) elements; other kinds and locked
-    /// elements are ignored. The result is one new `shape:path` element carrying
-    /// the combined geometry.
+    /// two eligible elements: an unlocked shape or path whose outline is
+    /// closed. The others are ignored (`TOILE-FEAT-035`). The result is one new
+    /// `shape:path` element carrying the combined geometry.
     ///
-    /// A subtraction keeps the style of its subject, the shape it cuts. The
-    /// other combinators keep the style of the top-most source in paint
-    /// order, as Figma does (`TOILE-FEAT-034`). When `sources` is
-    /// `Consume` the inputs are deleted in the same commit. A fully cancelled
-    /// (empty) result is a rejected no-op.
+    /// The sources combine in paint order, so a subtraction cuts the bottom
+    /// one, its subject, and keeps its style. The other combinators keep the
+    /// style of the top one, as Figma does (`TOILE-FEAT-034`). The result takes
+    /// the place of that source in the paint order and in its group
+    /// (`TOILE-FEAT-134`). When `keep` is `Consume` the inputs are deleted in
+    /// the same commit. A fully cancelled (empty) result is a rejected no-op.
     pub(super) fn boolean_op(
         &mut self,
         op: BoolOp,
         ids: &[Id<Element>],
         keep: Sources,
+        correlate: Option<ambre_bus::Token<ElementCreation>>,
     ) -> ToileOutcome {
-        // Resolve the eligible sources to world-space paths, in selection order.
-        let mut paths = Vec::new();
-        let mut sources = Vec::new();
-        // Each source's style and its rank in paint order, bottom first.
-        let mut styles: Vec<(Option<usize>, ElementStyle)> = Vec::new();
+        // The eligible sources as world-space paths, in paint order.
         let held = self.under_lock(ids);
-        for id in ids {
-            let Some(em) = self.element_map(id) else {
-                continue;
-            };
-            if held.contains(id) {
-                continue;
-            }
-            let Some(path) = element_world_path(&em) else {
-                continue; // not a shape / path element
-            };
-            let rank = self
-                .layers
-                .iter()
-                .position(|node| *node == NodeId::Element(id.clone()));
-            styles.push((rank, self.style_read(&em)));
-            paths.push(path);
-            sources.push(id.clone());
-        }
-        if paths.len() < 2 {
+        let mut sources: Vec<(usize, Id<Element>, BezPath)> = ids
+            .iter()
+            .filter(|id| !held.contains(*id))
+            .filter_map(|id| {
+                let path = element_world_path(&self.element_map(id)?).filter(is_closed)?;
+                let node = NodeId::Element(id.clone());
+                let rank = self.layers.iter().position(|n| *n == node)?;
+                Some((rank, id.clone(), path))
+            })
+            .collect();
+        sources.sort_by_key(|(rank, ..)| *rank);
+        sources.dedup_by_key(|(rank, ..)| *rank);
+        let kept = match op {
+            BoolOp::Subtract => sources.first(),
+            BoolOp::Union | BoolOp::Intersect | BoolOp::Exclude => sources.last(),
+        };
+        let Some((rank, kept, _)) = kept.filter(|_| sources.len() > 1) else {
             return ToileOutcome::display_only(vec![ToileEvent::Error(
                 ToileError::BooleanNeedsTwo,
             )]);
-        }
+        };
+        let style = self
+            .element_map(kept)
+            .map(|em| self.style_read(&em))
+            .unwrap_or_default();
+        let group = self.enclosing_group(kept);
+        let paths: Vec<BezPath> = sources.iter().map(|(.., path)| path.clone()).collect();
 
         let result = boolean_op(op, &paths, FLATTEN_TOL);
         if result.elements().is_empty() {
@@ -102,35 +106,32 @@ impl ToileState {
         store_size(&em, rect.size());
         let _ = em.insert(ElementKey::Rot, 0.0);
         let _ = em.insert(ElementKey::Locked, false);
-        let kept = if op == BoolOp::Subtract {
-            styles.into_iter().next()
-        } else {
-            // `max_by_key` keeps the last of equal ranks, so the later
-            // selection wins between two sources the order does not hold.
-            styles.into_iter().max_by_key(|(rank, _)| *rank)
-        };
-        let style = kept.map(|(_, style)| style).unwrap_or_default();
         let _ = style_keys::write(&em, &style);
         let _ = em.insert(ElementKey::Path, result.to_svg());
         let _ = self
             .doc
             .get_movable_list(Root::Layers.as_str())
-            .push(NodeId::Element(id.clone()).encode().as_str());
+            .insert(rank + 1, NodeId::Element(id.clone()).encode().as_str());
+        // Before the sources leave, so a group they fill is never empty.
+        if let Some(list) = group.as_ref().and_then(|g| self.children_list(g)) {
+            let _ = list.push(id.as_str());
+        }
 
         // Consume the sources in the same commit so the op is one undo item.
         if keep == Sources::Consume {
-            self.delete_from_doc(&sources);
+            let consumed: Vec<_> = sources.iter().map(|(_, id, _)| id.clone()).collect();
+            self.delete_from_doc(&consumed);
         }
         self.rebuild_caches();
-        // The result is a new element, so it joins the frame it lies in.
-        self.settle_in_frames(std::slice::from_ref(&id), &HashSet::default());
+        // The result is a new element, so it joins the frame it lies in. A
+        // member of a group stays with its group.
+        if group.is_none() {
+            self.settle_in_frames(std::slice::from_ref(&id), &HashSet::default());
+        }
         self.doc.commit();
 
         self.emit_with_update(vec![
-            ToileEvent::ElementCreated {
-                id,
-                correlate: None,
-            },
+            ToileEvent::ElementCreated { id, correlate },
             self.viewport_event(),
         ])
     }
@@ -157,7 +158,7 @@ fn element_world_path(em: &Fields<ElementKey>) -> Option<BezPath> {
             p.line_to((bounds.x1, bounds.y1));
             p
         }
-        ShapeKind::Path => path_of(em).unwrap_or_default(),
+        ShapeKind::Path => drawn_path(em, bounds).unwrap_or_default(),
     };
     // World transform: rotation about the AABB center (derive.rs:122-124).
     let rot = rotation_of(em);

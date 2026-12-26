@@ -36,6 +36,8 @@ pub const SHAPE: StaticKey<PanelSections> = StaticKey::new("toile.shape");
 pub const LINK: StaticKey<PanelSections> = StaticKey::new("toile.link");
 /// The reactions of the user on the selected elements (`TOILE-UI-563`).
 pub const REACTIONS: StaticKey<PanelSections> = StaticKey::new("toile.reactions");
+/// The three combinations of two shapes or more (`TOILE-FEAT-018`).
+pub const COMBINED: StaticKey<PanelSections> = StaticKey::new("toile.combined");
 /// The text of the selected shapes.
 pub const TEXT: StaticKey<PanelSections> = StaticKey::new("toile.text");
 /// The alignment and the distribution of two elements or more (`CHROME-430`).
@@ -56,6 +58,8 @@ pub const STROKE_WIDTH: StaticKey<Properties> = StaticKey::new("toile.style.stro
 pub const OPACITY: StaticKey<Properties> = StaticKey::new("toile.style.opacity");
 /// The emoji the user has on an element.
 pub const REACT: StaticKey<Properties> = StaticKey::new("toile.react");
+/// The three combinations of the selected shapes.
+pub const COMBINE: StaticKey<Properties> = StaticKey::new("toile.combine");
 /// The colour of a text.
 pub const TEXT_COLOUR: StaticKey<Properties> = StaticKey::new("toile.style.text_colour");
 /// The font family of a text.
@@ -78,6 +82,9 @@ pub const PLACE_TEXT: StaticKey<Properties> = StaticKey::new("toile.text.place")
 pub const BULLETS: StaticKey<Properties> = StaticKey::new("toile.text.bullets");
 /// Whether the paragraphs of a text take a number.
 pub const NUMBERS: StaticKey<Properties> = StaticKey::new("toile.text.numbers");
+/// Which numbers or letters count the paragraphs of a list
+/// (`TOILE-UI-572`).
+pub const NUMBERING: StaticKey<Properties> = StaticKey::new("toile.text.numbering");
 /// One level out, for the items of a list.
 pub const LEVEL_OUT: StaticKey<Properties> = StaticKey::new("toile.text.level_out");
 /// One level in, for the items of a list.
@@ -136,6 +143,7 @@ properties! {
     STROKE_WIDTH: STROKE_WIDTH, words!("Stroke width");
     OPACITY: OPACITY, words!("Opacity");
     REACT: REACT, words!("React");
+    COMBINE: COMBINE, words!("Combine the shapes");
     TEXT_COLOUR: TEXT_COLOUR, words!("Text colour");
     FONT: FONT, words!("Font");
     SIZE: SIZE, words!("Size");
@@ -147,6 +155,7 @@ properties! {
     PLACE_TEXT: PLACE_TEXT, words!("Vertical alignment");
     BULLETS: BULLETS, words!("Bulleted list");
     NUMBERS: NUMBERS, words!("Numbered list");
+    NUMBERING: NUMBERING, words!("Kinds of number");
     LEVEL_OUT: LEVEL_OUT, words!("Decrease indent");
     LEVEL_IN: LEVEL_IN, words!("Increase indent");
     X: X, words!("X");
@@ -183,35 +192,6 @@ pub enum PanelEdit {
     Text(Styled, TextEdit),
     /// One field of the place of the shape the panel shows (`CHROME-248`).
     Place(Id<Element>, PlaceField),
-}
-
-impl PanelEdit {
-    /// Add this write to those that wait for one command. It joins a look of
-    /// the same elements, and replaces a text edit of the same field there. A
-    /// write to other elements stays apart (`TOILE-UI-540`).
-    pub fn wait_in(self, waiting: &mut Vec<Self>) {
-        match self {
-            Self::Look(on, edits) => {
-                let held = waiting.iter_mut().find_map(|w| match w {
-                    Self::Look(to, held) if *to == on => Some(held),
-                    _ => None,
-                });
-                match held {
-                    Some(held) => edits.into_iter().for_each(|e| e.wait_in(held)),
-                    None => waiting.push(Self::Look(on, edits)),
-                }
-            }
-            Self::Text(on, edit) => {
-                let field = std::mem::discriminant(&edit);
-                waiting.retain(|w| {
-                    !matches!(w, Self::Text(to, held)
-                        if *to == on && std::mem::discriminant(held) == field)
-                });
-                waiting.push(Self::Text(on, edit));
-            }
-            place @ Self::Place(..) => waiting.push(place),
-        }
-    }
 }
 
 /// The title of a property no table describes.
@@ -395,7 +375,7 @@ impl PanelKind {
             Self::Board => &[SLIDES, BOARD, FRAMES],
             Self::Shape => &[SHAPE, LINK, REACTIONS, TEXT, ARRANGE],
             Self::Placed => &[SHAPE, LINK, REACTIONS, TEXT, ARRANGE, POSITION],
-            Self::Several => &[SHAPE, REACTIONS, TEXT, ALIGN, ARRANGE],
+            Self::Several => &[SHAPE, REACTIONS, TEXT, ALIGN, COMBINED, ARRANGE],
             Self::Connector => &[CONNECTOR],
             Self::Text => &[TEXT],
         }
@@ -437,7 +417,7 @@ impl PanelKind {
     pub fn bar_style(self) -> usize {
         match self {
             Self::Shape | Self::Placed => BAR_STYLE,
-            Self::Several => BAR_STYLE - 2,
+            Self::Several => BAR_STYLE - 1,
             Self::Connector => BAR_ARROW_STYLE,
             Self::Board | Self::Text => 0,
         }
@@ -488,12 +468,13 @@ pub const BAR: &[Reach] = &[
     Reach::Command(menu::DELETE),
 ];
 
-/// The context bar of two elements or more: [`BAR`] with no text and no link
-/// (`CHROME-451`, `TOILE-UI-563`).
+/// The context bar of two elements or more: [`BAR`] with the combinations, and
+/// with no text and no link (`CHROME-451`, `TOILE-UI-563`, `TOILE-FEAT-018`).
 pub const BAR_SEVERAL: &[Reach] = &[
     Reach::Property(FILL),
     Reach::Property(STROKE),
     Reach::Property(REACT),
+    Reach::Property(COMBINE),
     Reach::Command(menu::DUPLICATE),
     Reach::Command(menu::BRING_FRONT),
     Reach::Command(menu::LOCK),
@@ -548,14 +529,15 @@ pub const ALIGNED: [&[StaticKey<ambre_core::Commands>]; 3] = [
 ];
 
 /// Whether the panel shows `id` in a row of its own. The arrange and the
-/// Align sections do (`CHROME-337`, `CHROME-431`), and so do the link and the
-/// reactions (`TOILE-UI-563`).
+/// Align sections do (`CHROME-337`, `CHROME-431`), and so do the link, the
+/// reactions (`TOILE-UI-563`) and the combinations (`TOILE-FEAT-018`).
 #[must_use]
 pub fn shown_on_its_own(id: &StaticKey<ambre_core::Commands>) -> bool {
     ORDER.contains(id)
         || ELEMENT.contains(id)
         || ACTIONS.contains(id)
         || ALIGNED.iter().any(|bar| bar.contains(id))
+        || super::combine::ALL.contains(id)
         || *id == super::menu_bar::LINK_SET
         || menu::REACTION_EMOJI.iter().any(|(emoji, _)| emoji == id)
 }

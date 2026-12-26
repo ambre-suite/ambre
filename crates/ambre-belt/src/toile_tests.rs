@@ -1002,3 +1002,7 @@ mod shapes;
 /// The link, the reaction and the corrected comment of a board.
 #[path = "toile_marks_tests.rs"]
 mod marks;
+
+/// The combinations of several shapes.
+#[path = "toile_combine_tests.rs"]
+mod combine;

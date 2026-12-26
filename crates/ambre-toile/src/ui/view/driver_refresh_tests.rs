@@ -663,6 +663,7 @@ writes! { ids;
         op: BoolOp::Union,
         ids: vec![ids.left.clone(), ids.right.clone()],
         sources: Sources::Consume,
+        correlate: None,
     },
     Undo => ToileCommand::Undo,
     Redo => ToileCommand::Redo,

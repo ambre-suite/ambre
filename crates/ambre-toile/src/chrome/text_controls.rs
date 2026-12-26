@@ -5,17 +5,18 @@
 
 use ambre_chrome::commands::Reach;
 use ambre_chrome::{
-    Availability, ChoiceRow, ChoiceView, Field, IconButton, JoinedGroup, Pressed, SegmentedRow,
-    mixed_word,
+    Availability, ChoiceRow, ChoiceView, Field, IconButton, JoinedGroup, Openness, Pressed,
+    SegmentedRow, Show, mixed_word,
 };
 use ambre_core::index::Pos;
 use ambre_core::{Properties, StaticKey};
+use leptos::html;
 use leptos::prelude::*;
 
 use crate::message::TextEdit;
 use crate::ui::panel::{self, PanelEdit};
 use crate::ui::style::StyleModel;
-use crate::ui::text_press::{Held, availability, changes, held, press};
+use crate::ui::text_press::{Held, availability, changes, held, press, seated};
 
 /// The switches of the letters, in the order of the panel.
 pub(super) const MARKS: [StaticKey<Properties>; 4] = [
@@ -118,7 +119,7 @@ impl TextControls {
                 seats
                     .iter()
                     .enumerate()
-                    .find_map(|(at, seat)| match held(m, seat) {
+                    .find_map(|(at, seat)| match seated(m, seat) {
                         Held::Nowhere => None,
                         held => Some((Pos::<ChoiceRow>::from_usize(at), held)),
                     })
@@ -141,6 +142,50 @@ impl TextControls {
         });
         view! { <SegmentedRow property=panel::property(id) choices=faces selected=selected hint=hint on_pick=pick /> }
             .into_any()
+    }
+
+    /// The arrow beside Numbers, which opens the five ways to count
+    /// (`TOILE-UI-572`). A pick closes the list.
+    fn numbering(self) -> AnyView {
+        let open = RwSignal::new(Openness::Closed);
+        let root = NodeRef::<html::Span>::new();
+        ambre_chrome::close_outside(open, root);
+        let close = move || open.set(Openness::Closed);
+        let picks = Self {
+            write: Callback::new(move |edit| {
+                self.write.run(edit);
+                close();
+            }),
+            ..self
+        };
+        let faces = || {
+            ["1 2 3", "a b c", "i ii iii", "A B C", "I II III"]
+                .map(ChoiceView::text)
+                .to_vec()
+        };
+        view! {
+            <span
+                class="ambre-color toile-numbering"
+                node_ref=root
+                on:keydown=move |ev| {
+                    if ev.key() == "Escape" && open.get_untracked() == Openness::Open {
+                        ev.stop_propagation();
+                        close();
+                    }
+                }
+            >
+                <IconButton
+                    icon=icondata::LuChevronDown
+                    label=ambre_commands::shown(&panel::property(panel::NUMBERING).title)
+                    expanded=Some(open.into())
+                    on_press=Callback::new(move |()| open.update(|o| *o = o.toggled()))
+                />
+                <Show when=move || open.get() == Openness::Open fallback=|| ()>
+                    <div class="ambre-color-popover">{picks.seats(panel::NUMBERING, faces())}</div>
+                </Show>
+            </span>
+        }
+        .into_any()
     }
 
     /// The rows of the panel for the paragraphs and the place of the text
@@ -198,6 +243,7 @@ impl TextControls {
                         ambre_commands::tr!("Lists"),
                         &[panel::BULLETS, panel::NUMBERS],
                     ),
+                    self.numbering(),
                     group(
                         ambre_commands::tr!("Indents"),
                         &[panel::LEVEL_OUT, panel::LEVEL_IN],

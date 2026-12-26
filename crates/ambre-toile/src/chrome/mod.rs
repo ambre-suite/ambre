@@ -14,6 +14,8 @@
 /// The three choosers: a web embed, a document embed and a link.
 mod choosers;
 pub use choosers::{DocChoice, ToileChoosers};
+/// The three combinations of shapes.
+mod combine;
 /// The inbound event mirror that keeps the Undo and Redo affordances current.
 mod commands;
 /// The comments panel and the drop composer.

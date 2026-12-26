@@ -157,6 +157,8 @@ pub struct StyleModel {
     /// The lock states the selection holds. A locked element opens no text and
     /// takes no link (`TOILE-UI-564`).
     pub locks: super::menu::LockMix,
+    /// The selection holds two shapes to combine (`TOILE-UI-573`).
+    pub combines: super::combine::Combinable,
 }
 
 impl StyleModel {
@@ -210,6 +212,7 @@ pub fn arrow_style_scope(ids: &[Id<Connector>], display: &DisplayViewport) -> Op
         wire: super::arrow::WireLook::of(ids, display),
         marks: super::marks::Marks::default(),
         locks: super::menu::LockMix::Empty,
+        combines: super::combine::Combinable::No,
     })
 }
 
@@ -257,6 +260,7 @@ pub fn style_scope_for(
         wire: None,
         marks: super::marks::Marks::default(),
         locks: found().fold(super::menu::LockMix::Empty, |mix, e| mix.with(e.locked)),
+        combines: super::combine::Combinable::of(selection, selected),
     })
 }
 

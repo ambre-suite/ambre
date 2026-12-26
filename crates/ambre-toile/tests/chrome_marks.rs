@@ -93,6 +93,7 @@ fn note(locks: LockMix, marks: Marks) -> StyleModel {
         wire: None,
         marks,
         locks,
+        combines: Default::default(),
     }
 }
 

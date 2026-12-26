@@ -183,9 +183,9 @@ A frame with a rule is painted like a frame without one, because the solve never
 * **The solver has no caller** (`TOILE-FEAT-029`). Thirteen tests cover every combination of
   direction, alignment and sizing; the derivation reads each element's stored coordinates and calls
   none of it. A frame's rule converges between peers and changes nothing anyone can see.
-* **Nothing sets a rule** (`TOILE-FEAT-031`). Same shape as the boolean combinators
-  (`TOILE-FEAT-018`): a command, a guard, a convergence belt, and no gesture. The freeze explains why
-  no surface was built; it does not explain why the corpus described one.
+* **Nothing sets a rule** (`TOILE-FEAT-031`). A command, a guard, a convergence belt, and no
+  gesture. The freeze explains why no surface was built. It does not explain why the corpus described
+  one.
 * **Two refusals, two standards** (`TOILE-FEAT-032`, `TOILE-FEAT-054`). A rule aimed at a group
   reports a kind mismatch and the test reads the notice. A rule aimed at an element the board does
   not hold sends a notice too, and no test reads it. The rule claims the refusal alone.

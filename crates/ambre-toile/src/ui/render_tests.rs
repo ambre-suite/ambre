@@ -318,6 +318,67 @@ fn content_walk_applies_animation_override() {
     );
 }
 
+/// `TOILE-UI-574`: the outline of a path is drawn in the box of the gesture,
+/// moved and scaled, before the release writes anything.
+#[test]
+fn a_dragged_path_is_drawn_under_the_pointer() {
+    let mut outline = kurbo::BezPath::new();
+    outline.move_to((0.0, 0.0));
+    outline.line_to((40.0, 0.0));
+    outline.line_to((40.0, 20.0));
+    outline.close_path();
+    let vp = DisplayViewport {
+        version: ambre_core::Seq::ZERO,
+        grid_unit: grid::BASE_GRID,
+        ground: crate::message::BoardGround::Theme,
+        pins: Vec::new(),
+        slides: Default::default(),
+        reactions: Default::default(),
+        viewport: Default::default(),
+        nodes: vec![elem(
+            "a",
+            DisplayGeom::Path(outline),
+            Rect::new(0.0, 0.0, 40.0, 20.0),
+        )],
+    };
+    let id = Id::<Element>::from_text("a".into());
+    let to = Rect::new(100.0, 50.0, 180.0, 110.0);
+    let mut anim = HashMap::default();
+    anim.insert(
+        id.clone(),
+        AnimatedElement {
+            id,
+            bounds: to,
+            rotation: ambre_core::Radians::ZERO,
+            opacity: ambre_core::Bounded::<ambre_core::Opacity>::new(1.0).unwrap(),
+            fill: Some(Rgba::from_bits(0x0000_FFFF)),
+        },
+    );
+    let mut surface = RecordingSurface::keeping_paths();
+    let (mut font_cx, mut tc) = (FontContext::new(), TextCache::new());
+    paint_content(
+        &mut surface,
+        &cam(),
+        Scene {
+            grid: crate::ui::grid::GridShown::Shown,
+            viewport: &vp,
+            palette: &LIGHT_PALETTE,
+            images: &HashMap::default(),
+            anim: &anim,
+        },
+        BoardWalk {
+            font_cx: &mut font_cx,
+            text_cache: &mut tc,
+        },
+        None,
+        PresentMode::Presenting,
+    );
+    let [drawn] = surface.filled_paths() else {
+        panic!("one path");
+    };
+    assert_eq!(kurbo::Shape::bounding_box(drawn), to);
+}
+
 /// Build an element with an explicit kind + geom + fill, for the sticky/text
 /// card tests. The render path keys the card off the geom, the ink off the
 /// `is_sticky` flag derived from it.
