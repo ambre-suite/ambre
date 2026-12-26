@@ -190,7 +190,8 @@ impl ChannelState {
                 fetch: self.await_successor(active),
             });
         }
-        let successor = Held::segment(active, self.channel_id, opened_at(active))?;
+        let from = listed_from(&self.meta.doc, active).unwrap_or_else(|| minted_at(active));
+        let successor = Held::segment(active, self.channel_id, from)?;
         self.closing = Some(std::mem::replace(&mut self.active, successor));
         Ok(Closed { meta, fetch: None })
     }
@@ -378,10 +379,10 @@ impl ChannelState {
     }
 }
 
-/// The time a successor starts: the one its identifier was minted at. Every
-/// client that writes the close thus writes one time, in `meta` and in the
-/// header, even when it lost the race (`MURMURE-956`).
-fn opened_at(successor: Id<Segment>) -> Instant<Authored> {
+/// The time the identifier of `successor` was minted at. Every client that
+/// writes a close thus writes one time, even when it lost the race
+/// (`MURMURE-956`).
+fn minted_at(successor: Id<Segment>) -> Instant<Authored> {
     let mut ms = [0; 8];
     ms[2..].copy_from_slice(&successor.as_bytes()[..6]);
     Instant::<Authored>::new(u64::from_be_bytes(ms))
@@ -416,7 +417,10 @@ fn record_close(
         }
     }
     if !listed {
-        push_segment_entry(meta, active, opened_at(active), SegmentState::Active)?;
+        // A late clock starts no segment before the one it follows.
+        let minted = minted_at(active);
+        let from = listed_from(meta, closing).map_or(minted, |start| start.max(minted));
+        push_segment_entry(meta, active, from, SegmentState::Active)?;
     }
     Ok(())
 }

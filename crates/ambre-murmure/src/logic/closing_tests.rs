@@ -789,6 +789,29 @@ fn a_successor_still_empty_at_the_last_fetch_is_founded() {
     }
 }
 
+/// The clock of the closer is ten minutes late. The successor still comes
+/// after the segment it follows, and starts no earlier.
+#[test]
+fn a_successor_minted_by_a_late_clock_follows_its_predecessor() {
+    let mut state = channel(1);
+    let old = state.active_id();
+    let mut bytes = *Id::<Segment>::mint().as_bytes();
+    let late = NOW.get() - 10 * 60_000;
+    bytes[..6].copy_from_slice(&late.to_be_bytes()[2..]);
+    let successor = Id::<Segment>::from_bytes(bytes);
+    state
+        .close_into(old, successor, crate::Successor::Created)
+        .expect("close");
+    let meta = state.doc(state.meta_id().document_id()).expect("meta");
+    let live = live_segments(meta, state.channel_id()).expect("live");
+    assert_eq!((live.closing, live.active), (Some(old), successor));
+    let from = |segment| crate::logic::channel::listed_from(meta, segment);
+    assert_eq!((from(old), from(successor)), (Some(NOW), Some(NOW)));
+    let doc = state.doc(successor.document_id()).expect("held");
+    let header = schema::unsigned(&schema::header(doc), schema::HeaderKey::CreatedAt);
+    assert_eq!(header, Some(NOW.get()));
+}
+
 /// Two members found one empty successor: one closed the segment, the other
 /// lost that race and founded it later. They write one time, so each takes
 /// the first update of the other, and both read the same messages. A second

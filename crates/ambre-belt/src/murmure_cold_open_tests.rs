@@ -409,3 +409,109 @@ async fn a_newcomer_reads_a_channel_whose_snapshot_a_past_member_sealed() {
 async fn a_newcomer_reads_a_channel_whose_snapshot_a_past_member_confirmed() {
     a_newcomer_reads_all_after_a_leave(Writer::Stayer).await;
 }
+
+/// `MURMURE-954`: Bob founds a channel and seals the snapshots of its `meta`,
+/// which hold its creation. The relay trims under them. He leaves the channel,
+/// and Carol opens it for the first time.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_newcomer_opens_a_channel_whose_founder_left() {
+    let relay = Arc::new(Relay::compacting(1).await);
+    let (ada, bob, carol) = (user(), user(), user());
+    let ada_page = murmure(Arc::clone(&relay), &ada).await;
+    let bob_page = murmure(Arc::clone(&relay), &bob).await;
+    let carol_page = murmure(Arc::clone(&relay), &carol).await;
+    space_with_channel(&ada_page, "Belt", "general", &bob, &bob_page).await;
+    open(&bob_page, "general").await;
+    let before = relay.trims();
+    prompt(&bob_page, ".murmure-space", "murmure-new-channel", "bobs").await;
+    open(&bob_page, "bobs").await;
+    send(&bob_page, CHANNEL, "Bob one").await;
+    open(&ada_page, "bobs").await;
+    read_arrival(&ada_page, "Bob one").await;
+    send(&ada_page, CHANNEL, "Ada one").await;
+    read_arrival(&bob_page, "Ada one").await;
+    wait_trim(&relay, before).await;
+    leave_channel(&bob_page, "bobs").await;
+
+    let link = invite_into_space(&ada_page, &carol).await;
+    follow(&carol_page, &link).await;
+    open(&carol_page, "bobs").await;
+    read_upward(&carol_page, &["Ada one", "Bob one"].map(str::to_owned)).await;
+}
+
+/// How many times a page of this test asked to close a segment.
+fn closes() -> usize {
+    let asked = crate::serve::asked();
+    asked.iter().filter(|path| path.ends_with("/segments")).count()
+}
+
+/// `MURMURE-956`: a member leaves the space, so the segment owes a close. Ada
+/// closes it with her socket cut, then goes away: the relay registers a
+/// successor and never gets a byte of it. Bob writes. He founds the successor
+/// in her place, his words land in it, and Carol reads the whole channel.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_successor_its_creator_left_empty_is_founded_by_the_next_member() {
+    let relay = Arc::new(Relay::start().await);
+    let (ada, bob, carol, dave) = (user(), user(), user(), user());
+    let ada_page = murmure(Arc::clone(&relay), &ada).await;
+    let bob_page = murmure(Arc::clone(&relay), &bob).await;
+    let carol_page = murmure(Arc::clone(&relay), &carol).await;
+    let dave_page = murmure(Arc::clone(&relay), &dave).await;
+    space_with_channel(&ada_page, "Belt", "general", &bob, &bob_page).await;
+    send(&ada_page, CHANNEL, "Ada one").await;
+    open(&bob_page, "general").await;
+    read_arrival(&bob_page, "Ada one").await;
+    // Carol joins the space, and opens the channel only at the end.
+    let link = invite_into_space(&ada_page, &carol).await;
+    follow(&carol_page, &link).await;
+    let link = invite_into_space(&ada_page, &dave).await;
+    follow(&dave_page, &link).await;
+    open(&dave_page, "general").await;
+    dave_page
+        .browser
+        .script(
+            "window.wasmBindings.leave_space(arguments[0]); return true;",
+            json!([listed_space()]),
+        )
+        .await;
+    dave_page
+        .browser
+        .wait_for(
+            "the space left",
+            "return !document.querySelector('.murmure-entry');",
+            STEP,
+        )
+        .await;
+    // The rotation it owes, which no screen shows.
+    tokio::time::sleep(std::time::Duration::from_secs(5)).await;
+
+    let before = closes();
+    ada_page.link.cut();
+    send(&ada_page, CHANNEL, "never sent").await;
+    let deadline = std::time::Instant::now() + STEP;
+    while closes() == before {
+        assert!(std::time::Instant::now() < deadline, "Ada asked no close");
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    }
+    // The answer of the relay, which gives her the successor.
+    tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+    ada_page.browser.goto("about:blank").await;
+
+    send(&bob_page, CHANNEL, "Bob one").await;
+    // Bob fetches the successor five times before he founds it.
+    tokio::time::sleep(std::time::Duration::from_secs(30)).await;
+    send(&bob_page, CHANNEL, "Bob two").await;
+    tokio::time::sleep(std::time::Duration::from_secs(3)).await;
+
+    open(&carol_page, "general").await;
+    let texts = ["Bob two", "Bob one", "Ada one"].map(str::to_owned);
+    read_upward(&carol_page, &texts).await;
+}
