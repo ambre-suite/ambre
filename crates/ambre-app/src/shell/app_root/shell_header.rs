@@ -53,6 +53,10 @@ pub(super) fn ShellHeader(
         Signal<ambre_chrome::Selection>,
         RwSignal<ambre_chrome::Fold>,
     )>,
+    /// The button of a second view of the context panel. The stylesheet shows
+    /// it here on a phone alone, where the panel is a sheet (`CHROME-242`).
+    #[prop(optional_no_strip)]
+    aside: Option<Callback<(), AnyView>>,
     /// The actions of the booted application, before the collaborators: on
     /// a board, Present and the chip that offers to follow a presenter.
     #[prop(optional_no_strip)]
@@ -108,6 +112,7 @@ pub(super) fn ShellHeader(
         />
         {expiry_chip(docs, current_doc)}
         {properties.map(|(selection, fold)| view! { <DocProperties selection=selection fold=fold current_doc=current_doc /> })}
+        {aside.map(|aside| view! { <span class="ambre-header-aside">{aside.run(())}</span> })}
         {palette.map(|command| view! { <ambre_chrome::CommandSearch command=command on_command=on_command label=search_label /> })}
         <div class="ambre-header-end">
             {app_actions.map(|actions| actions.run())}

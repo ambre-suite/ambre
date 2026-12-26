@@ -33,6 +33,17 @@ impl fmt::Debug for FootnoteEntry {
     }
 }
 
+ambre_core::define_flag! {
+    /// Whether the user of this page wrote a reply, so may edit it and
+    /// delete it (`PROSE-FEAT-080`, `PROSE-FEAT-198`).
+    pub enum ReplyOwner {
+        /// Another member wrote it.
+        Another,
+        /// The user of this page wrote it.
+        Me,
+    }
+}
+
 /// One reply of a comment thread (`features/ambre-spec-prose-comments.md`).
 ///
 /// The author is the one the writing session stamped, never a field the
@@ -42,6 +53,8 @@ pub struct CommentReply {
     pub reply_id: Id<Reply>,
     pub author: Option<ambre_core::Validated<ambre_core::DisplayName>>,
     pub user_id: Id<User>,
+    /// Whether the reader of this page wrote it.
+    pub owner: ReplyOwner,
     pub created_at: Instant<Authored>,
     pub text: String,
 }
@@ -53,6 +66,7 @@ impl fmt::Debug for CommentReply {
             .field("reply_id", &self.reply_id)
             .field("author", &self.author)
             .field("user_id", &self.user_id)
+            .field("owner", &self.owner)
             .field("created_at", &self.created_at)
             .field("text", &ambre_core::RedactedChars::of(&self.text))
             .finish()

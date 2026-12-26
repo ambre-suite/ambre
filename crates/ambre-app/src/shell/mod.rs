@@ -88,6 +88,10 @@ mod prose_page;
 #[cfg(test)]
 #[path = "prose_phone_tests.rs"]
 mod prose_phone;
+/// The browser-tier tests of the review of a text document.
+#[cfg(test)]
+#[path = "prose_review_tests.rs"]
+mod prose_review;
 /// The figures of a Prose document in the status band.
 pub(crate) mod prose_status;
 /// The settings dialog the avatar menu opens.

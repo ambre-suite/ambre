@@ -113,6 +113,7 @@ pub(super) async fn page(kind: DocType, width: u32, quick: Option<Vec<QuickEntry
             icondata::MdiViewDashboardOutline,
             || view! { <p>"Fill"</p> }.into_any(),
         )]),
+        aside: None,
     };
     let on_command = Callback::new(move |id| ran.set(Some(id)));
     let handle = super::test_mount::mount_owned(inner.body().unwrap(), move || {

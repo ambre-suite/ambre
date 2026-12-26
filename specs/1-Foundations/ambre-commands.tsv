@@ -11,12 +11,8 @@ MurmureCommand::EndCall	engine	the Logic thread writes the end of a call once th
 MurmureCommand::Interop	story	Chat import
 MurmureCommand::Name	story	A user names and leaves a direct message
 MurmureCommand::PostCall	engine	the Logic thread posts the call message on the answer of the Sync worker, once the relay seated the starter
-ProseCommand::DeleteComment	story	A reviewer finishes a review
-ProseCommand::DeleteReply	story	A reviewer finishes a review
-ProseCommand::EditCommentReply	story	A user corrects a comment of a document
 ProseCommand::InsertCrossRef	story	A user inserts a cross reference
 ProseCommand::MoveBlock	story	A block moves by a handle
-ProseCommand::ReopenComment	story	A reviewer finishes a review
 ProseCommand::ResizeTableCol	story	The space of a paragraph and the width of a column
 ProseCommand::SeedNewDocument	engine	the Logic thread writes the defaults of a document this client creates
 ProseCommand::SetCodeLang	story	A code block names its language
@@ -56,8 +52,6 @@ prose ParagraphField::SpaceAfter	story	The space of a paragraph and the width of
 prose ParagraphField::SpaceBefore	story	The space of a paragraph and the width of a column
 prose PatternKind::Regex	story	Every choice of a command has a control
 prose StyleEdit::ResetParagraph	story	Every choice of a command has a control
-prose SuggestionVerdict::AcceptAll	story	A reviewer finishes a review
-prose SuggestionVerdict::RejectAll	story	A reviewer finishes a review
 prose TabLeader::Dashed	story	Every choice of a command has a control
 prose TabLeader::Dotted	story	Every choice of a command has a control
 prose TabLeader::Line	story	Every choice of a command has a control

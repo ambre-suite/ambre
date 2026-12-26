@@ -16,6 +16,8 @@ mod ids;
 mod notes;
 /// The question of the PDF export.
 mod pdf;
+/// The commands of a review.
+mod review;
 /// The rows of the spelling group of the page menu.
 mod spelling;
 /// The command table, the file menu and the shell key bindings.
@@ -41,7 +43,7 @@ pub use ids::{
     INSERT_SEPARATOR, INSERT_TABLE, INSERT_TEXT, ITALIC, JUSTIFY, LINK, MENU_CLIPBOARD,
     MENU_GROUP_ENDS, NEW_STYLE, NOTE_MENU, PAGE_SETUP, PALETTE, PANEL_MARKS, PASTE, PASTE_FORMAT,
     PASTE_PLAIN, READS, REDO, REJECT_SUGGESTION, RENAME_STYLE, REPLACE, SAVE_FILE,
-    SHOW_FORMAT_SOURCE, STRIKETHROUGH, STYLE_COMMANDS, SUBSCRIPT, SUGGEST_CHANGES,
+    SHOW_FORMAT_SOURCE, SHOW_REVIEW, STRIKETHROUGH, STYLE_COMMANDS, SUBSCRIPT, SUGGEST_CHANGES,
     SUGGEST_CHANGES_CHORD, SUPERSCRIPT, UNDERLINE, UNDO, UPDATE_STYLE, ZOOM_TO_SELECTION,
     band_side, format_step, formats_selection, mark_key, paragraph_align,
 };

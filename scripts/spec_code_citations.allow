@@ -34,7 +34,6 @@ owner crates/ambre-app/src/wiring.rs TOILE-IO-023
 owner crates/ambre-app/src/wiring.rs TOILE-UI-023
 owner crates/ambre-app/src/platform/clipboard.rs PROSE-UI-227
 owner crates/ambre-app/src/shell/app_root/root.rs PROSE-FEAT-040
-owner crates/ambre-app/src/shell/app_root/root.rs PROSE-UI-050
 owner crates/ambre-app/src/shell/app_root/root.rs PROSE-UI-052
 owner crates/ambre-app/src/shell/app_root/root.rs PROSE-UI-071
 owner crates/ambre-app/src/shell/app_root/root.rs PROSE-UI-153

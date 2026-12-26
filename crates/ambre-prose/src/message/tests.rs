@@ -258,6 +258,7 @@ fn an_authored_text_prints_its_length_alone() {
                 reply_id,
                 author: None,
                 user_id: Id::<User>::mint(),
+                owner: crate::message::ReplyOwner::Me,
                 created_at: now,
                 text: secret.clone(),
             }
