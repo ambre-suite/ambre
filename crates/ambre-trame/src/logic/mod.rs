@@ -115,6 +115,8 @@ mod page_setup;
 mod print;
 /// The remote apply, carried by what the import changed (`TRAME-282`).
 mod remote;
+/// The rename of a defined name, with the formulas that use it.
+mod rename_name;
 /// What a cell write or a remote batch asks the view to repaint.
 mod repaint;
 /// The workbook scaffolding every peer writes on open.
@@ -210,6 +212,9 @@ mod write_tests;
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]
 mod remote_tests;
+/// The unit tests of the rename of a defined name.
+#[cfg(test)]
+mod rename_name_tests;
 
 // Host-only, on `proptest` like the structural tests.
 /// Three peers that move blocks, and the undo of each move.

@@ -807,6 +807,10 @@ writes! { ids;
         name: name("Total"),
         reference: "Data!A1:A5".to_owned(),
     },
+    RenameName => TrameCommand::RenameName {
+        from: name("Total"),
+        to: name("Sum"),
+    },
     DeleteName => TrameCommand::DeleteName { name: name("Total") },
     CreateSheet => TrameCommand::CreateSheet {
         name: SheetName::new("New").expect("a sheet name"),
@@ -915,7 +919,7 @@ fn ground(write: Case) -> Vec<TrameCommand> {
         Case::UnmergeActive => std::iter::once(room)
             .chain(gestures::merge(rect(0, 0, 2, 2)))
             .collect(),
-        Case::DeleteName => vec![TrameCommand::DefineName {
+        Case::RenameName | Case::DeleteName => vec![TrameCommand::DefineName {
             name: name("Total"),
             reference: "Data!A1:A5".to_owned(),
         }],
@@ -964,6 +968,7 @@ fn kind_of(cmd: &TrameCommand) -> Kind {
         C::Undo => Case::Undo,
         C::Redo => Case::Redo,
         C::DefineName { .. } => Case::DefineName,
+        C::RenameName { .. } => Case::RenameName,
         C::DeleteName { .. } => Case::DeleteName,
         C::CreateSheet { .. } => Case::CreateSheet,
         C::RenameSheet { .. } => Case::RenameSheet,

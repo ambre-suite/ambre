@@ -8418,3 +8418,7 @@ msgstr "Le canal disparaît pour tous ses membres, avec ses messages et ses fich
 #: crates/ambre-app/src/shell/deletion_dialog.rs
 msgid "The space goes for every member, with its channels, its messages and its files. Nobody can restore it."
 msgstr "L’espace disparaît pour tous ses membres, avec ses canaux, ses messages et ses fichiers. Personne ne peut le rétablir."
+
+#: crates/ambre-trame/src/message/event/refusal.rs
+msgid "another range already has that name"
+msgstr "une autre plage porte déjà ce nom"

@@ -64,6 +64,7 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::Undo
             | Self::Redo
             | Self::DefineName { .. }
+            | Self::RenameName { .. }
             | Self::DeleteName { .. }
             | Self::ActivateSheet { .. }
             | Self::CreateSheet { .. }

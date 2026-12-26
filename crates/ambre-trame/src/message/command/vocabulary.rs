@@ -418,6 +418,15 @@ pub enum TrameCommand {
         reference: String,
     },
 
+    /// Give the name `from` the spelling `to`, and rewrite every formula that
+    /// uses it, in one commit (`TRAME-398`). Refused when `to` names something
+    /// already, or when no formula could read it. A no-op if `from` does not
+    /// exist.
+    RenameName {
+        from: Validated<DefinedName>,
+        to: Validated<DefinedName>,
+    },
+
     /// Remove a named range. Formulas referencing the now-undefined name
     /// re-evaluate to a parse error on the next recomputation. A no-op if the
     /// name does not exist.

@@ -9,6 +9,7 @@ use super::cells::SheetLines;
 use super::find::Replacement;
 use super::structural::InsertSide;
 use super::*;
+use crate::logic::formula::rename::Renaming;
 use crate::message::{FrozenView, TrameExport, TrameImport};
 use ambre_bus::interop::{Direction, InteropAnswer, InteropError, InteropRequest};
 use ambre_core::Flag as _;
@@ -311,6 +312,10 @@ impl TrameState {
                     Err(refusal) => refusal,
                 }
             }
+            TrameCommand::RenameName { from, to } => self.rename_name(Renaming {
+                from: &from,
+                to: &to,
+            }),
             TrameCommand::DeleteName { name } => self.delete_name(&name),
             TrameCommand::ActivateSheet { sheet_id } => self.activate_sheet(&sheet_id),
             TrameCommand::CreateSheet { name } => self.create_sheet(&name),

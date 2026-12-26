@@ -207,6 +207,7 @@ impl Then<'_> {
             | C::Undo
             | C::Redo
             | C::DefineName { .. }
+            | C::RenameName { .. }
             | C::DeleteName { .. }
             | C::ActivateSheet { .. }
             | C::CreateSheet { .. }

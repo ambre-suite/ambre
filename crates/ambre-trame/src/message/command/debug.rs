@@ -164,6 +164,7 @@ impl std::fmt::Debug for TrameCommand {
                 .field("name", name)
                 .field("reference", &RedactedChars::of(reference))
                 .finish(),
+            Self::RenameName { from, to } => fields!("RenameName", from, to),
             Self::DeleteName { name } => fields!("DeleteName", name),
             Self::ActivateSheet { sheet_id } => fields!("ActivateSheet", sheet_id),
             Self::CreateSheet { name } => fields!("CreateSheet", name),

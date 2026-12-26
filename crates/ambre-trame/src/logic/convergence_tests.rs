@@ -142,6 +142,12 @@ enum Op {
     DefineName {
         reference: &'static str,
     },
+    /// Give the name another spelling, or take the first one back. The peers
+    /// race for the formulas that use it (`TRAME-399`).
+    RenameName {
+        from: &'static str,
+        to: &'static str,
+    },
     DeleteName,
 }
 
@@ -284,6 +290,10 @@ impl Op {
                 name: crate::logic::test_support::name("TOTAL"),
                 reference: reference.to_owned(),
             },
+            Op::RenameName { from, to } => TrameCommand::RenameName {
+                from: crate::logic::test_support::name(from),
+                to: crate::logic::test_support::name(to),
+            },
             Op::DeleteName => TrameCommand::DeleteName {
                 name: crate::logic::test_support::name("TOTAL"),
             },
@@ -369,6 +379,8 @@ fn op_strategy() -> impl Strategy<Value = Op> {
         2 => super::structural_tests::block_move().prop_map(|(from, to)| Op::Cut { from, to }),
         1 => prop_oneof![Just("A1:A3"), Just("B1:B4"), Just("C2")]
             .prop_map(|reference| Op::DefineName { reference }),
+        1 => prop_oneof![Just(("TOTAL", "GRAND")), Just(("GRAND", "TOTAL"))]
+            .prop_map(|(from, to)| Op::RenameName { from, to }),
         1 => Just(Op::DeleteName),
     ]
 }
