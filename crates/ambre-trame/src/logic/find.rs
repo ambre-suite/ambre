@@ -276,9 +276,7 @@ impl TrameState {
             return Len::<Match>::ZERO;
         };
         let index = self.build_sheet_index(sheet_id);
-        let map = self
-            .doc
-            .get_map(SheetContainer::of(SheetRoot::Cells, sheet_id).as_str());
+        let map = self.sheet_map(SheetRoot::Cells, sheet_id);
         let mut edits: Vec<(CellPos, Option<CellText<StoredForm>>)> = Vec::new();
         let mut refusals = Vec::new();
         let mut warning = None;

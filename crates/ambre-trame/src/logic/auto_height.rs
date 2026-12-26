@@ -361,8 +361,7 @@ impl TrameState {
         }
         if let Some(uid) = self.index.row_id(row) {
             let _ = self
-                .doc
-                .get_map(SheetContainer::of(SheetRoot::RowHeights, &self.active_sheet).as_str())
+                .sheet_map(SheetRoot::RowHeights, &self.active_sheet)
                 .delete(&uid.to_key_part());
         }
         self.doc.commit();

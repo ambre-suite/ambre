@@ -111,8 +111,13 @@ impl AuthContext {
             return Ok(());
         }
         let next = next.inspect_err(|e| {
-            if let (true, Some(renewed)) = (e.is(RefusalCode::SessionEnded), &self.renewed) {
-                let _ = renewed.send(crate::SyncEvent::SessionEnded);
+            let ended = match e.code() {
+                Some(RefusalCode::SessionEnded) => crate::SyncEvent::SessionEnded,
+                Some(RefusalCode::AccountDeleted) => crate::SyncEvent::AccountDeleted,
+                _ => return,
+            };
+            if let Some(renewed) = &self.renewed {
+                let _ = renewed.send(ended);
             }
         })?;
         *self.tokens.borrow_mut() = Some(next);

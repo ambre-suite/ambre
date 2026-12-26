@@ -3,15 +3,17 @@
 // ordering, filter predicates, and filter-op string round-trips.
 
 use super::*;
+use crate::logic::formula::FormulaError;
 use crate::logic::formula::text::{fold_char, fold_cmp};
 
-/// Convert a resolved name-definition expression into a [`NameTarget`]. Only a
-/// bare cell or range is a valid named-range body; anything else (an arithmetic
-/// expression, a function call) is rejected.
+/// Convert a resolved name-definition expression into a [`NameTarget`]. A
+/// valid body is a bare cell, a bare range, or the `#REF!` a move left in
+/// place of one. An arithmetic expression or a function call is rejected.
 pub(crate) fn expr_to_name_target(expr: Expr) -> Option<NameTarget> {
     match expr {
         Expr::CellRef(r) => Some(NameTarget::Cell(r)),
         Expr::Range(r) => Some(NameTarget::Range(r)),
+        Expr::Literal(CellValue::Error(FormulaError::BrokenRef)) => Some(NameTarget::Broken),
         _ => None,
     }
 }

@@ -193,7 +193,7 @@ impl TrameState {
             if keys.is_empty() {
                 continue;
             }
-            let map = self.doc.get_map(SheetContainer::of(root, sheet).as_str());
+            let map = self.sheet_map(root, sheet);
             for key in keys {
                 let _ = map.delete(key.as_str());
                 if let Some(held) = self.unplaced.get_mut(sheet) {
@@ -215,7 +215,7 @@ impl TrameState {
             Axis::Col => vec![SheetRoot::ColWidths],
         };
         for root in line_maps {
-            let map = self.doc.get_map(SheetContainer::of(root, sheet).as_str());
+            let map = self.sheet_map(root, sheet);
             if map.is_empty() {
                 continue;
             }

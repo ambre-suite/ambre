@@ -41,10 +41,7 @@ impl FrozenPane {
 impl TrameState {
     /// The map that holds the frozen pane of `sheet`.
     fn frozen_fields(&self, sheet: &Id<Sheet>) -> Fields<FrozenKey> {
-        Fields::new(
-            self.doc
-                .get_map(SheetContainer::of(SheetRoot::Frozen, sheet).as_str()),
-        )
+        Fields::new(self.sheet_map(SheetRoot::Frozen, sheet))
     }
 
     /// The frozen pane `sheet` stores. An absent or unreadable key freezes

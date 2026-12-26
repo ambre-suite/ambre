@@ -62,6 +62,17 @@ impl Device {
         uri: &str,
         body: Option<Value>,
     ) -> (StatusCode, Value) {
+        let (status, bytes) = self.send_raw(method, uri, body).await;
+        (status, serde_json::from_slice(&bytes).unwrap_or_default())
+    }
+
+    /// [`Self::send`], for an answer that is no JSON.
+    pub(crate) async fn send_raw(
+        &self,
+        method: Method,
+        uri: &str,
+        body: Option<Value>,
+    ) -> (StatusCode, axum::body::Bytes) {
         let mut request = Request::builder()
             .method(method)
             .uri(uri)
@@ -80,7 +91,7 @@ impl Device {
         let bytes = axum::body::to_bytes(answer.into_body(), 1 << 16)
             .await
             .unwrap();
-        (status, serde_json::from_slice(&bytes).unwrap_or_default())
+        (status, bytes)
     }
 
     /// Renews the pair, and answers the status and the refusal code.
@@ -96,11 +107,22 @@ impl Device {
         (status, code_of(&answer))
     }
 
-    /// The list, as the relay answers it.
+    /// The list of the relay. A field it leaves empty is absent.
     async fn list(&self) -> Value {
-        let (status, list) = self.send(Method::GET, "/api/sessions", None).await;
-        assert_eq!(status, StatusCode::OK, "{list}");
-        list
+        let (status, list) = self.send_raw(Method::GET, "/api/sessions", None).await;
+        assert_eq!(status, StatusCode::OK, "{list:?}");
+        let rows: Vec<ambre_protocol::sessions::SessionRow> = postcard::from_bytes(&list).unwrap();
+        let shown = |row: &ambre_protocol::sessions::SessionRow| {
+            let mut shown = json!({ "id": row.id.to_string(), "last_used_at": row.last_used_at });
+            if let Some(name) = &row.name {
+                shown["name"] = json!(name);
+            }
+            if let Some(at) = row.signed_in_at {
+                shown["signed_in_at"] = json!(at);
+            }
+            shown
+        };
+        rows.iter().map(shown).collect()
     }
 
     /// The id of this device's own session.

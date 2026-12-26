@@ -60,39 +60,49 @@ pub enum AxisEdit {
 /// Rewrite every reference of `expr` through `f`, which receives the reference
 /// node and its qualifier. A qualified reference that `f` turns into an error
 /// drops its qualifier, so the text renders as `#REF!` rather than `#s1!#REF!`.
-fn map_refs(expr: Expr, f: &impl Fn(Option<&SheetQualifier>, Expr) -> Expr) -> Expr {
+fn map_refs(expr: Expr, f: &dyn Fn(Option<&SheetQualifier>, Expr) -> Expr) -> Expr {
+    map_nodes(expr, &|sheet, node| {
+        let after = f(sheet.as_ref(), node);
+        match (sheet, after) {
+            (None, after) | (Some(_), after @ Expr::Literal(_)) => after,
+            (Some(sheet), inner) => Expr::SheetRef {
+                sheet,
+                inner: Box::new(inner),
+            },
+        }
+    })
+}
+
+/// Replace every reference of `expr`, its qualifier included, by what `f`
+/// makes of the two. One walk serves every rewrite: a copy per caller weighed
+/// 5 KB in the Main instance.
+pub(super) fn map_nodes(expr: Expr, f: &dyn Fn(Option<SheetQualifier>, Expr) -> Expr) -> Expr {
     match expr {
         node @ (Expr::CellRef(_)
         | Expr::Range(_)
         | Expr::AxisSpan(_)
         | Expr::StoredCell(_)
         | Expr::StoredRange(..)) => f(None, node),
-        Expr::SheetRef { sheet, inner } => match f(Some(&sheet), *inner) {
-            lit @ Expr::Literal(_) => lit,
-            inner => Expr::SheetRef {
-                sheet,
-                inner: Box::new(inner),
-            },
-        },
+        Expr::SheetRef { sheet, inner } => f(Some(sheet), *inner),
         Expr::BinOp { kind, lhs, rhs } => Expr::BinOp {
             kind,
-            lhs: Box::new(map_refs(*lhs, f)),
-            rhs: Box::new(map_refs(*rhs, f)),
+            lhs: Box::new(map_nodes(*lhs, f)),
+            rhs: Box::new(map_nodes(*rhs, f)),
         },
         Expr::UnaryOp { kind, operand } => Expr::UnaryOp {
             kind,
-            operand: Box::new(map_refs(*operand, f)),
+            operand: Box::new(map_nodes(*operand, f)),
         },
         Expr::FnCall { name, args } => Expr::FnCall {
             name,
-            args: args.into_iter().map(|a| map_refs(a, f)).collect(),
+            args: args.into_iter().map(|a| map_nodes(a, f)).collect(),
         },
         leaf => leaf,
     }
 }
 
 /// The two corners of a reference node, or `None` for a node that is not one.
-fn corners(node: &Expr) -> Option<(StoredCell, StoredCell)> {
+pub(super) fn corners(node: &Expr) -> Option<(StoredCell, StoredCell)> {
     match node {
         Expr::CellRef(r) => Some((StoredCell::at(*r), StoredCell::at(*r))),
         Expr::Range(r) => {
@@ -145,7 +155,7 @@ fn span_of(start: StoredCell, end: StoredCell) -> Option<AxisSpan> {
 
 /// The node for a cell or a range in stored form, plain `A1` or `A:C` when no
 /// axis names a line.
-fn stored_node(start: StoredCell, end: StoredCell, shape: NodeShape) -> Expr {
+pub(super) fn stored_node(start: StoredCell, end: StoredCell, shape: NodeShape) -> Expr {
     if shape == NodeShape::Single {
         return match start.as_position() {
             Some(at) => Expr::CellRef(at),
@@ -160,12 +170,12 @@ fn stored_node(start: StoredCell, end: StoredCell, shape: NodeShape) -> Expr {
 
 /// Whether a reference node names one cell or a range.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum NodeShape {
+pub(super) enum NodeShape {
     Single,
     Range,
 }
 
-fn shape_of(node: &Expr) -> NodeShape {
+pub(super) fn shape_of(node: &Expr) -> NodeShape {
     if matches!(node, Expr::CellRef(_) | Expr::StoredCell(_)) {
         NodeShape::Single
     } else {
@@ -173,12 +183,12 @@ fn shape_of(node: &Expr) -> NodeShape {
     }
 }
 
-fn broken() -> Expr {
+pub(super) fn broken() -> Expr {
     Expr::Literal(CellValue::Error(FormulaError::BrokenRef))
 }
 
 /// One axis of a stored cell, read and written by its position type.
-trait CellAxis: Line {
+pub(super) trait CellAxis: Line {
     /// The axis a structural edit of this one leaves in place.
     type Other: CellAxis;
     fn get(cell: &StoredCell) -> StoredAxis<Pos<Self>>;
@@ -214,13 +224,13 @@ impl CellAxis for Col {
 
 /// The visible element of the line at `pos`, or the position itself past the
 /// used range.
-fn bind_at<L: Line>(index: &SheetIndex, pos: Pos<L>) -> StoredAxis<Pos<L>> {
+pub(super) fn bind_at<L: Line>(index: &SheetIndex, pos: Pos<L>) -> StoredAxis<Pos<L>> {
     L::element(index, pos).map_or(StoredAxis::At(pos), StoredAxis::Line)
 }
 
 /// The position of a stored axis, `None` for a line that is gone. The whole
 /// axis has no single position, so it is `None` too.
-fn position<L: Line>(index: &SheetIndex, axis: StoredAxis<Pos<L>>) -> Option<Pos<L>> {
+pub(super) fn position<L: Line>(index: &SheetIndex, axis: StoredAxis<Pos<L>>) -> Option<Pos<L>> {
     match axis {
         StoredAxis::Line(element) => L::pos_of_element(index, &element),
         StoredAxis::At(pos) => Some(pos),
@@ -258,7 +268,7 @@ fn bind_axis<L: CellAxis>(index: &SheetIndex, start: &mut StoredCell, end: &mut 
 /// past the used range stays a position.
 pub fn bind<'a>(
     expr: Expr,
-    index_of: &impl Fn(Option<&SheetQualifier>) -> Option<&'a SheetIndex>,
+    index_of: &dyn Fn(Option<&SheetQualifier>) -> Option<&'a SheetIndex>,
 ) -> Expr {
     map_refs(expr, &|q, node| {
         let (Some(index), Some((mut start, mut end))) = (index_of(q), corners(&node)) else {
@@ -274,7 +284,7 @@ pub fn bind<'a>(
 /// that is gone reads `#REF!` (`TRAME-008`).
 pub fn unbind<'a>(
     expr: Expr,
-    index_of: &impl Fn(Option<&SheetQualifier>) -> Option<&'a SheetIndex>,
+    index_of: &dyn Fn(Option<&SheetQualifier>) -> Option<&'a SheetIndex>,
 ) -> Expr {
     map_refs(expr, &|q, node| {
         if !matches!(node, Expr::StoredCell(_) | Expr::StoredRange(..)) {

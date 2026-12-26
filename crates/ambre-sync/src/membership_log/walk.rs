@@ -22,6 +22,8 @@ impl Log {
             named_at: Vec::new(),
             copies: Vec::new(),
             departed: None,
+            leaves: HashMap::new(),
+            departed_outside: None,
             revoked: None,
             authors: HashSet::new(),
             bound: HashMap::new(),
@@ -103,6 +105,8 @@ impl Log {
             // own place.
             if entry.act == MembershipAct::Revoke && entry.author == entry.member && !continued {
                 log.departed = Some(entry.position);
+                log.departed_outside = log.departed;
+                log.leaves.insert(entry.member, entry.position);
             }
             log.apply(entry);
             previous = this;
@@ -153,6 +157,14 @@ impl Log {
         };
         log.heads = ServedHeads::of(entries);
         if let Some(space) = &rule.space {
+            // A present member of the space reads the key of a public channel
+            // in the catalogue, in the channel or not (`SYNC-222`).
+            log.departed_outside = log
+                .leaves
+                .iter()
+                .filter(|(member, _)| !space.present.contains_key(*member))
+                .map(|(_, place)| *place)
+                .max();
             log.signers.extend(space.writers.iter().cloned());
             // Only a present writer of the space signs at every head. A
             // former one, and a writer of this log the space removed, keep a

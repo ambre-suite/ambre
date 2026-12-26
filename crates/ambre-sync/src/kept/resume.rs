@@ -364,8 +364,9 @@ impl SyncState {
 impl Resumed {
     /// The event the page reads for a resume that opened no session, or
     /// `None` for a ready one. An absent or unreadable record is no session
-    /// at all. A refusal ended the session on this device (`CHROME-561`), and
-    /// one of its codes says that the user ended it (`SYNC-384`). A relay out
+    /// at all. A refusal ended the session on this device (`CHROME-561`). Its
+    /// code says when the user ended it (`SYNC-384`) or deleted the account
+    /// (`SYNC-388`). A relay out
     /// of reach keeps it (`CHROME-562`).
     #[cfg_attr(
         all(not(target_arch = "wasm32"), not(test)),
@@ -374,10 +375,11 @@ impl Resumed {
     pub(crate) fn unresumed(&self) -> Option<RestEvent> {
         match self {
             Self::Absent | Self::Unreadable => Some(RestEvent::NoKeptSession),
-            Self::Refused(e) if e.is(ambre_core::RefusalCode::SessionEnded) => {
-                Some(RestEvent::SessionEnded)
-            }
-            Self::Refused(_) => Some(RestEvent::KeptSessionEnded),
+            Self::Refused(e) => Some(match e.code() {
+                Some(ambre_core::RefusalCode::SessionEnded) => RestEvent::SessionEnded,
+                Some(ambre_core::RefusalCode::AccountDeleted) => RestEvent::AccountDeleted,
+                _ => RestEvent::KeptSessionEnded,
+            }),
             Self::Unreachable => Some(RestEvent::KeptSessionUnreachable),
             Self::Ready { .. } => None,
         }

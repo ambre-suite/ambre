@@ -27,7 +27,7 @@ pub(crate) use message_files::{files_of, hand_files, install_murmure_file_drop};
 pub(crate) use browser::apply_theme_attr;
 pub(super) use browser::{
     SyncInbox, boot_hint, boot_theme, browser_language, device_choice, fetch_dev_mode,
-    forget_boot_hint, forget_volumes, inject_theme, install_board_file_drop,
+    forget_boot_hint, forget_volumes, forget_word, inject_theme, install_board_file_drop,
     install_canvas_context_menu, install_command_keys, keep_audio_only, keep_boot_hint,
     keep_device_choice, keep_gain, keep_setting_word, keep_volumes, keep_word, name_thread_script,
     post_to_worker, post_to_worker_with_port, reader_locale, relay_pressure, reload, set_theme,

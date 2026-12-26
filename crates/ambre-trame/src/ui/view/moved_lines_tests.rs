@@ -222,6 +222,15 @@ impl Table {
         (view.cell_seed(at(r, 0)), view.cell_seed(at(0, c)))
     }
 
+    /// The user cuts `block`, and the blob of the cut reaches the clipboard.
+    fn cuts(&mut self, block: CellRect) -> ambre_bus::ClipboardBlob {
+        self.rig.view.state.select_rect(block);
+        self.view_sends(self.rig.view.set_active_cmd());
+        let _ = self.rig.view.clipboard_write(ClipboardWrite::Cut);
+        self.settle();
+        self.rig.view.poll_clipboard().expect("the cut answered")
+    }
+
     fn view_sends(&mut self, cmd: TrameCommand) {
         let _ = self.rig.view.send_command_lossless(cmd);
         self.collect();
@@ -856,50 +865,52 @@ fn a_selection_whose_lines_are_gone_falls_beside_them() {
 }
 
 /// `TRAME-UI-288`: a cut waits for its paste while a peer moves the block. The
-/// paste clears the cells that were cut, or none once the block is apart.
+/// paste empties the cells that were cut, or none once the block is apart.
 #[test]
-fn a_cut_clears_the_block_it_took() {
-    for (change, cleared) in [
+fn a_cut_moves_the_block_it_took() {
+    for (change, moved) in [
         (TrameCommand::InsertRow { at: row(1) }, true),
         (TrameCommand::InsertRow { at: row(3) }, false),
     ] {
         let mut table = Table::new();
-        table.rig.view.state.clipboard_anchor = Some(rect(2, 0, 3, 0));
-        let home = table.rig.view.state.active_sheet.clone();
-        table.rig.view.cut_pending = Some(home);
+        let blob = table.cuts(rect(2, 0, 3, 0));
         table.peer_runs(change);
         table.settle();
         table.rig.view.select_cell(at(9, 3));
-        table.rig.view.grid_paste_text("new");
-        table.rig.view.finish_paste();
+        table.rig.view.paste_clipboard(blob, PasteSource::Own);
         table.settle();
-        let labels = table.state_labels();
+        let texts = table.texts();
         for label in ["r1", "r4", "r5"] {
-            assert!(labels.contains(label), "{label} was not cut");
+            assert_eq!(texts[label].len(), 1, "{label} was not cut");
         }
         for label in ["r2", "r3"] {
-            assert_eq!(labels.contains(label), !cleared, "{label}");
+            let copies = if moved { 1 } else { 2 };
+            assert_eq!(texts[label].len(), copies, "{label}");
         }
     }
 }
 
-/// `TRAME-UI-283`, `TRAME-UI-125`: a paste a peer's insert refuses clears no cut source. The
-/// clear left right after the paste, and counts on it.
+/// `TRAME-UI-283`, `TRAME-UI-125`: a paste that a peer's insert refuses moves
+/// no cell of its cut, and the next paste of the same cut moves them.
 #[test]
 fn a_refused_paste_of_a_cut_keeps_its_source() {
     let mut table = Table::new();
-    table.rig.view.state.clipboard_anchor = Some(rect(1, 0, 2, 0));
-    let home = table.rig.view.state.active_sheet.clone();
-    table.rig.view.cut_pending = Some(home);
+    let blob = table.cuts(rect(1, 0, 2, 0));
     table.rig.view.select_cell(at(4, 2));
     table.settle();
     table.peer_runs(TrameCommand::InsertRow { at: row(5) });
     let held = table.texts();
-    table.rig.view.grid_paste_text("x\ny");
-    table.rig.view.finish_paste();
+    table
+        .rig
+        .view
+        .paste_clipboard(blob.clone(), PasteSource::Own);
     table.settle();
     assert_eq!(table.texts(), held);
-    assert_eq!(table.told, ["refused", "refused"]);
+    assert_eq!(table.told, ["refused"]);
+    table.rig.view.paste_clipboard(blob, PasteSource::Own);
+    table.settle();
+    assert_eq!(table.texts()["r1"].len(), 1, "the block moved");
+    assert_ne!(table.texts(), held);
 }
 
 /// The view hears one event. Whatever it says of the lines, the selection

@@ -338,6 +338,9 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
             canvas: StoredValue::new_local(None),
             clipboard_paste,
             toasts,
+            chrome_status,
+            trash: home.trash,
+            refusal: StoredValue::new(None),
             palette_open: RwSignal::new(ambre_chrome::Openness::Closed),
             seal_open: RwSignal::new(ambre_chrome::Openness::Closed),
             seal_refusal: RwSignal::new(None),
@@ -367,6 +370,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
         });
         // The devices the settings dialog lists (`CHROME-679`).
         provide_context(home.devices);
+        provide_context(home.deletion);
         // The limits of the instance, which the avatar menu and the header of
         // every page read (`CHROME-479`, `CHROME-484`).
         provide_context(LimitsContext {

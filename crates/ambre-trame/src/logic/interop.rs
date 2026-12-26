@@ -555,11 +555,7 @@ impl TrameState {
     /// edit. Using their length would therefore export a rectangle padded with
     /// empty trailing rows/columns.
     pub(super) fn used_extent(&self, sheet_id: &Id<Sheet>, index: &SheetIndex) -> Option<CellPos> {
-        let LoroValue::Map(cells) = self
-            .doc
-            .get_map(SheetContainer::of(SheetRoot::Cells, sheet_id).as_str())
-            .get_value()
-        else {
+        let LoroValue::Map(cells) = self.sheet_map(SheetRoot::Cells, sheet_id).get_value() else {
             return None;
         };
         let mut max_row = None;
@@ -594,9 +590,7 @@ impl TrameState {
         let text = match self.engine.evaluated_text(cell) {
             Some(text) if self.engine.is_formula_cell(cell) => text,
             _ => match super::cells::cell_value(
-                &self
-                    .doc
-                    .get_map(SheetContainer::of(SheetRoot::Cells, sheet_id).as_str()),
+                &self.sheet_map(SheetRoot::Cells, sheet_id),
                 index,
                 at,
             ) {

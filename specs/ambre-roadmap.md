@@ -113,9 +113,7 @@ Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 ### Foundations: security and zero knowledge
 
-| Story | Milestone | Touches |
-| :--- | :--- | :--- |
-| `[ ]` A user deletes their account | MVP | nothing removes an account, its sealed material or its rows, while the law gives a right to erasure. A user confirms the deletion, and the deletion waits until they transfer or delete each document and each space they own and share, by a ruling of the owner of 2026-12-25. The story rules what becomes of their messages and of their signing key, which a peer needs to verify their past edits. Done when a row binding each reads `verified` |
+Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 ### Foundations: platform and architecture
 
@@ -137,9 +135,7 @@ Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 ### Trame
 
-| Story | Milestone | Touches |
-| :--- | :--- | :--- |
-| `[ ]` A moved formula keeps its references | MVP | a cut and a paste write the formula as a copy does, so its references shift and the formulas that read the moved cells read the cells left empty. The numbers go wrong with no warning. A cut and a paste move the cells as Excel does: a moved formula keeps what it reads outside the block, and every formula that reads a moved cell follows it. A formula that reads a cell the block overwrites shows `#REF!`. One undo puts all back. Done when a row binding each reads `verified` |
+Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 ### Toile
 
@@ -394,6 +390,9 @@ row reads `V1`.
 | `[ ]` A user types a number format | V1 | the list of formats offers nine families, and a pattern comes by an import alone. A field takes the pattern and shows its result. Done when a row binding each reads `verified` |
 | `[ ]` A user edits a conditional format | V1 | a rule is added and removed, and a change means another rule at the end of the list. A user edits a rule and moves it. Done when a row binding each reads `verified` |
 | `[ ]` The comments of a deleted line stay in reach | V1 | a comment whose row or column is deleted is kept and shown nowhere. The panel lists it, and a user reads, resolves and deletes it. Done when a row binding each reads `verified` |
+| `[ ]` A formula typed during a move follows it | V1 | a peer types a formula that reads a cell while another person moves that cell. The formula reads the emptied cell on every screen. A move leaves a record that a formula written before it arrived is read through. Done when a row binding it reads `verified` |
+| `[ ]` A comment follows its cell to another sheet | V1 | a cut moves a cell to another sheet and its thread stays on the first one. The thread moves with each message still proved by its author. Done when a row binding it reads `verified` |
+| `[ ]` A row leaves a sheet of range formulas at once | V1 | one row delete takes 1.4 s, and the undo of a move 1.7 s, on 10,000 formulas that each read a range, measured on 2026-12-26 in a cloud container. A profile names the cause first. Done when both hold the Logic budget of `ambre-spec-budgets.md` |
 
 ### Toile
 

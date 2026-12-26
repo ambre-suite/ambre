@@ -91,8 +91,7 @@ impl TrameState {
             Err(why) => return TrameOutcome::display_only(vec![why.notice()]),
         };
         let _ = self
-            .doc
-            .get_map(SheetContainer::of(SheetRoot::ColWidths, &self.active_sheet).as_str())
+            .sheet_map(SheetRoot::ColWidths, &self.active_sheet)
             .insert(&col_uid.to_key_part(), f64::from(width.get()));
         self.doc.commit();
         self.col_widths.insert(col, width);
@@ -122,8 +121,7 @@ impl TrameState {
             Err(why) => return TrameOutcome::display_only(vec![why.notice()]),
         };
         let _ = self
-            .doc
-            .get_map(SheetContainer::of(SheetRoot::RowHeights, &self.active_sheet).as_str())
+            .sheet_map(SheetRoot::RowHeights, &self.active_sheet)
             .insert(&row_uid.to_key_part(), f64::from(height.get()));
         self.doc.commit();
         self.row_heights.insert(row, height);
@@ -196,9 +194,7 @@ impl TrameState {
                 (SheetRoot::RowHeights, uids)
             }
         };
-        let map = self
-            .doc
-            .get_map(SheetContainer::of(root, &self.active_sheet).as_str());
+        let map = self.sheet_map(root, &self.active_sheet);
         for (uid, px) in uids {
             let _ = map.insert(&uid.to_key_part(), f64::from(px.get()));
         }
@@ -221,8 +217,7 @@ impl TrameState {
         self.col_widths.clear();
         self.row_heights.clear();
         if let LoroValue::Map(widths) = self
-            .doc
-            .get_map(SheetContainer::of(SheetRoot::ColWidths, &self.active_sheet).as_str())
+            .sheet_map(SheetRoot::ColWidths, &self.active_sheet)
             .get_value()
         {
             for (key, value) in widths.iter() {
@@ -240,8 +235,7 @@ impl TrameState {
             }
         }
         if let LoroValue::Map(heights) = self
-            .doc
-            .get_map(SheetContainer::of(SheetRoot::RowHeights, &self.active_sheet).as_str())
+            .sheet_map(SheetRoot::RowHeights, &self.active_sheet)
             .get_value()
         {
             for (key, value) in heights.iter() {

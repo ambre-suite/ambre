@@ -17,7 +17,14 @@ pub(crate) fn send(trash: RwSignal<Trash>, to_logic: &ShellOutbox, ask: Ask) -> 
     let id = ambre_bus::next_request();
     let sent = to_logic.send(ask.command(id));
     if sent.accepted() {
-        trash.update(|t| t.asked(id, ask));
+        let mut spent = Vec::new();
+        trash.update(|t| {
+            spent = t.spent(&ask);
+            t.asked(id, ask);
+        });
+        for toast in spent {
+            toast.dismiss();
+        }
     }
     sent
 }
@@ -48,7 +55,7 @@ fn follow(state: HomeState, toasts: Toasts, to_logic: &ShellOutbox, next: Follow
         }
         Follow::Deleted { document_id, text } => {
             let to_logic = StoredValue::new_local(to_logic.clone());
-            toasts.raise_with_action(
+            let toast = toasts.raise_with_action(
                 ToastKind::Info,
                 text,
                 ToastAction {
@@ -61,12 +68,15 @@ fn follow(state: HomeState, toasts: Toasts, to_logic: &ShellOutbox, next: Follow
                     }),
                 },
             );
+            state
+                .trash
+                .update_untracked(|t| t.offers(document_id, toast));
         }
         Follow::Copied {
             document_id,
             doc_type,
             text,
-        } => toasts.raise_with_action(
+        } => drop(toasts.raise_with_action(
             ToastKind::Success,
             text,
             ToastAction {
@@ -77,7 +87,7 @@ fn follow(state: HomeState, toasts: Toasts, to_logic: &ShellOutbox, next: Follow
                     }
                 }),
             },
-        ),
+        )),
         Follow::NotCopied(text) => toasts.warning(text),
     }
 }

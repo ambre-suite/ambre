@@ -889,6 +889,9 @@ pub fn main() {
                 }
                 devices::Heard::Other => {}
             }
+            if home_state.deletion.hear(&ev, &relay_tx) {
+                continue;
+            }
             // Each application's chrome, then Murmure's, from this event.
             chrome_mirror.mirror(&ev);
             murmure_mirror.mirror(&ev);
@@ -916,7 +919,7 @@ pub fn main() {
             for effect in decisions.service(&ev, shown, &murmure_relay) {
                 match effect {
                     switchboard::Effect::Notice(notice) => {
-                        toasts.raise(notice.kind, notice.voice, notice.text)
+                        toasts.raise(notice.kind, notice.voice, notice.text);
                     }
                     // Under a retention, a failed open may show the card of
                     // an expiry in place of the warning. The document was
@@ -969,6 +972,9 @@ pub fn main() {
                         if theme != settings_theme.get() {
                             platform::set_theme(&settings_theme, theme);
                         }
+                        home_state
+                            .deletion
+                            .act(|flow| flow.marked(settings.account_end));
                         account_settings.set(Some(settings.clone()));
                         // Another device, or the picker, moved the language:
                         // every label redraws (`SETTINGS-037`).
@@ -1031,7 +1037,13 @@ pub fn main() {
                     } => gate.identify(display_name.clone(), email.clone()),
                     switchboard::Effect::RefuseSeal(weakness) => commands.refuse_seal(weakness),
                     switchboard::Effect::Arrive(arrived) => {
-                        gate.arrival.set(arrived.after(signin::take_exit()));
+                        let exit = signin::take_exit();
+                        // The page that left held its store open, which this
+                        // one does not: the delete ends here.
+                        if exit == Some(keys_gate::Exit::AccountDeleted) {
+                            wasm_bindgen_futures::spawn_local(crate::persist::finish_erase());
+                        }
+                        gate.arrival.set(arrived.after(exit));
                     }
                     switchboard::Effect::SignInRefused(cause) => {
                         gate.arrival
@@ -1462,6 +1474,11 @@ fn leave_tab(keeper: host::DraftKeeper, exit: keys_gate::Exit) {
     platform::forget_boot_hint();
     wasm_bindgen_futures::spawn_local(async move {
         keeper.written().await;
+        // No later sign-in could open the copies of a deleted account
+        // (`CHROME-683`).
+        if exit == keys_gate::Exit::AccountDeleted {
+            crate::persist::erase_last_store().await;
+        }
         signin::leave_session(exit, || {
             if let Some(window) = web_sys::window() {
                 let _ = window.location().replace("/");

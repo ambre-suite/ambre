@@ -2349,6 +2349,7 @@ fn settle_params(my_xk: &StaticSecret) -> SettleParams {
         signing_key: author_of(my_xk).signing_key,
         footing: footing_of(document_id, &[]),
         rule: LogRule::document(),
+        catalogue: None,
     }
 }
 
@@ -2904,6 +2905,7 @@ fn list_params() -> ListMembersParams {
         rule: LogRule::document(),
         log_document: document_id,
         footing: None,
+        catalogue: None,
     }
 }
 
@@ -4423,6 +4425,7 @@ fn settle_as(me: &Peer, logged: &Logged) -> SettleParams {
         signing_key: me.author.signing_key.clone(),
         footing: logged.footing(),
         rule: LogRule::document(),
+        catalogue: None,
     }
 }
 
@@ -4869,6 +4872,56 @@ async fn a_members_refresh_on_a_cut_log_changes_nothing() {
         Some(SyncEvent::DocumentMembersFailed { document_id, .. })
             if *document_id == logged.document_id
     ));
+}
+
+/// Holds `SYNC-223` for a public channel. Bob leaves it. The space
+/// holds him and the catalogue pins the key, so a refresh names no departure.
+/// An open client then owes no rotation, and its edits leave. A leaver the
+/// space does not hold, or no pinned key, names the departure.
+#[tokio::test]
+async fn a_members_refresh_names_only_a_departure_that_owes_a_rotation() {
+    let (alice, bob) = (Peer::new(1), Peer::new(2));
+    let mut logged = Logged::new(&alice);
+    logged.invite(&alice, &bob, Role::Editor);
+    logged.revoke(&bob, &bob);
+    let present = membership_log::SpaceWord {
+        present: HashMap::from([(
+            bob.author.user_id,
+            membership_log::MemberKeys {
+                key: bob.author.public(),
+                keys: crate::sharing::test_member_keys(&own_exchange_key(&bob.xk)),
+            },
+        )]),
+        ..Default::default()
+    };
+    let pin = Some(crate::key_vouch::CataloguePin::Key(logged.doc_key.id()));
+    let stranger = membership_log::SpaceWord::default();
+    for (word, catalogue, owes) in [
+        (present.clone(), pin, false),
+        (stranger, pin, true),
+        (present, None, true),
+    ] {
+        let http = FakeHttp::new(vec![Ok(logged.answer())]);
+        let (etx, erx, _sink, _lrx) = channels();
+        let params = ListMembersParams {
+            document_id: logged.document_id,
+            log_document: logged.document_id,
+            own: crate::sharing::OwnKeys::test(&alice.xk),
+            rule: LogRule {
+                self_join: membership_log::public_channel_self_join,
+                space: Some(word),
+            },
+            catalogue,
+            ..list_params()
+        };
+        list_members_task(&http, params, &etx).await;
+        match erx.try_recv() {
+            Ok(SyncEvent::DocumentMembersReady { departed, .. }) => {
+                assert_eq!(departed.is_some(), owes, "{catalogue:?}");
+            }
+            _ => panic!("no DocumentMembersReady"),
+        }
+    }
 }
 
 /// Audit `W201`: a refresh that extends the footing lands as before, and

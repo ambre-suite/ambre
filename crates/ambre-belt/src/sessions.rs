@@ -7,7 +7,7 @@ use crate::account::follow;
 use crate::page::{Page, STEP};
 
 /// Opens the settings from the avatar menu of the home.
-async fn open_settings(page: &Page) {
+pub(crate) async fn open_settings(page: &Page) {
     follow(
         page,
         ".ambre-home .ambre-account-menu .ambre-header-menu-button",

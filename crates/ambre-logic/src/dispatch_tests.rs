@@ -2789,6 +2789,9 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
         RestCommand::Sessions {
             ask: ambre_bus::SessionAsk::EndOthers,
         },
+        RestCommand::Deletion {
+            ask: ambre_bus::DeletionAsk::Plan,
+        },
         RestCommand::Trash(ambre_bus::TrashAct::List),
     ];
     for cmd in &all {
@@ -2830,6 +2833,7 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
             | RestCommand::SubscribePush { .. }
             | RestCommand::SetPushLevel { .. }
             | RestCommand::Sessions { .. }
+            | RestCommand::Deletion { .. }
             | RestCommand::Trash(_) => false,
         };
         assert!(

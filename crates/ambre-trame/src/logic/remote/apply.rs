@@ -613,9 +613,7 @@ impl TrameState {
             if *sheet != self.active_sheet && !self.masked_cells_for(sheet, index).is_empty() {
                 return None;
             }
-            let map = self
-                .doc
-                .get_map(SheetContainer::of(SheetRoot::Cells, sheet).as_str());
+            let map = self.sheet_map(SheetRoot::Cells, sheet);
             for key in keys {
                 // A key whose line is gone reads nowhere, and a structural
                 // edit still walks its formula (`TRAME-280`).
@@ -651,9 +649,7 @@ impl TrameState {
         }
         if let Some(change) = change {
             let active = &self.active_sheet;
-            let map = self
-                .doc
-                .get_map(SheetContainer::of(SheetRoot::Cells, active).as_str());
+            let map = self.sheet_map(SheetRoot::Cells, active);
             // A line back on its element places its keys again, and a register
             // that names a removed element holds them (`TRAME-381`).
             if let Some(keys) = self.unplaced.get(active) {
@@ -692,9 +688,7 @@ impl TrameState {
                     written.entry(cell).or_insert(text);
                 }
             }
-            let map = self
-                .doc
-                .get_map(SheetContainer::of(SheetRoot::Cells, &self.active_sheet).as_str());
+            let map = self.sheet_map(SheetRoot::Cells, &self.active_sheet);
             let cells = if self.index.holds_hidden() {
                 added_cells(change, &self.index)
             } else {
@@ -738,9 +732,7 @@ impl TrameState {
                 let Some(sheet) = self.sheets_by_idx.get(cell.sheet.to_usize()) else {
                     continue;
                 };
-                let map = self
-                    .doc
-                    .get_map(SheetContainer::of(SheetRoot::Cells, sheet).as_str());
+                let map = self.sheet_map(SheetRoot::Cells, sheet);
                 reread.push((cell, shown_text(&map, index, at)?));
             }
         }

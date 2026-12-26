@@ -5,7 +5,9 @@ use ambre_protocol::master_rotation::{MasterRotation, SealedSeed};
 use super::*;
 
 use keys::{NewKeys, OpenedKeys, StoredKeys, UnlockFailure, open_keys, store_new_keys};
-use reseal::{KeyWriteFailure, open_stored_seed, seal_seed};
+use reseal::open_stored_seed;
+pub(crate) use reseal::seal_seed;
+pub(crate) use reseal::{KeyWriteFailure, open_account};
 #[cfg(test)]
 use reseal::{recover_session, reseal_changed_passphrase, reseal_recovered_seed, reseal_refused};
 

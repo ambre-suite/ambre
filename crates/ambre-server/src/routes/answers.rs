@@ -29,3 +29,13 @@ impl<T> DocumentRows<T> {
         axum::Json(Self { documents })
     }
 }
+
+/// Answers `value` in the codec of the socket. A reader of it weighs a third
+/// of a JSON one in the Sync worker.
+pub(crate) fn wire<T: serde::Serialize>(
+    value: &T,
+) -> Result<axum::body::Bytes, crate::error::AppError> {
+    postcard::to_allocvec(value)
+        .map(axum::body::Bytes::from)
+        .map_err(|e| crate::error::AppError::Internal(e.to_string()))
+}

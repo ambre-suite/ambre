@@ -370,6 +370,40 @@ async fn a_copied_range_pastes_with_its_formula_shifted() {
     wait_totals(&page, 0, 2, "Sum 63").await;
 }
 
+/// `TRAME-391`, `TRAME-385`: a value cut with `Ctrl+X` and pasted with
+/// `Ctrl+V` moves. The formula that read it follows, and one `Ctrl+Z` puts
+/// both back.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build and chromedriver; run just test-browser"
+)]
+async fn a_cut_value_moves_with_the_formula_that_reads_it() {
+    let page = Page::new_document("trame").await;
+    page.browser.permit("clipboard-read").await;
+    go_to(&page, 0, 0).await;
+    type_text(&page, "21").await;
+    press(&page, &[TAB]).await;
+    type_text(&page, "=A1*2").await;
+    press(&page, &[ENTER]).await;
+    wait_cell(&page, 1, 0, "B1, =A1*2").await;
+
+    go_to(&page, 0, 0).await;
+    chord(&page, CONTROL, "x").await;
+    wait_copied(&page).await;
+    go_to(&page, 0, 2).await;
+    page.wait_announced("A3, empty").await;
+    chord(&page, CONTROL, "v").await;
+    wait_cell(&page, 0, 2, "A3, 21").await;
+    wait_cell(&page, 1, 0, "B1, =A3*2").await;
+    wait_cell(&page, 0, 0, "A1, empty").await;
+
+    chord(&page, CONTROL, "z").await;
+    wait_cell(&page, 0, 0, "A1, 21").await;
+    wait_cell(&page, 1, 0, "B1, =A1*2").await;
+    wait_cell(&page, 0, 2, "A3, empty").await;
+}
+
 /// `TRAME-UI-255`, `TRAME-UI-256`, `TRAME-367`: `F4` turns the reference at
 /// the caret, in the cell and in the formula bar, and the page keeps the
 /// key. A copy then holds the anchored row and moves the relative column.

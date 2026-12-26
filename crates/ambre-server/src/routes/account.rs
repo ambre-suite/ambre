@@ -6,50 +6,14 @@ use axum::extract::State;
 use axum::response::IntoResponse;
 use std::sync::Arc;
 
-use ambre_core::DeletionStanding;
-use ambre_core::id::{Channel, Document, Id, Meta, Org};
-use ambre_protocol::account_deletion::AccountDeletion;
+use ambre_core::id::{Document, Id, Meta};
+use ambre_protocol::account_deletion::{AccountDeletion, DeletionPlan, Holding};
 
 use crate::auth::AuthSession;
 use crate::db;
 use crate::error::AppError;
 use crate::extract::{Json, PathId};
 use crate::state::AppState;
-
-/// One document, space or channel the deletion decides on.
-#[derive(serde::Serialize)]
-pub struct HoldingJson {
-    #[serde(with = "ambre_core::serde_id::text")]
-    pub id: Id<Document>,
-    #[serde(with = "ambre_core::serde_enums::doc_type")]
-    pub doc_type: ambre_core::DocType,
-    pub standing: DeletionStanding,
-    /// The channel the document is the `meta` of.
-    #[serde(
-        skip_serializing_if = "Option::is_none",
-        with = "ambre_core::serde_id::text::option"
-    )]
-    pub channel: Option<Id<Channel>>,
-    /// `pending` for a direct message that still asks the caller, who declines
-    /// it rather than leaves it.
-    pub consent: db::Consent,
-}
-
-/// One organization the caller is the one owner of.
-#[derive(serde::Serialize)]
-pub struct OwnedOrgJson {
-    #[serde(with = "ambre_core::serde_id::text")]
-    pub id: Id<Org>,
-    pub name: String,
-}
-
-/// The answer of `GET /account/deletion`.
-#[derive(serde::Serialize)]
-pub struct DeletionPlanJson {
-    pub documents: Vec<HoldingJson>,
-    /// Each needs another owner, or its own delete, before the account goes.
-    pub organizations: Vec<OwnedOrgJson>,
-}
 
 /// `GET /account/deletion`: what the deletion of the account takes, and what
 /// it waits for (`SRV-474`). It changes nothing.
@@ -61,23 +25,23 @@ pub async fn deletion_plan(
     let documents = db::holdings(&mut conn, &auth.user_id)
         .await?
         .into_iter()
-        .map(|h| HoldingJson {
+        .map(|h| Holding {
             id: h.document,
             doc_type: h.doc_type,
             standing: h.standing,
             channel: h.channel,
-            consent: h.consent,
         })
         .collect();
     let organizations = db::sole_owned_orgs(&mut conn, &auth.user_id)
         .await?
         .into_iter()
-        .map(|(id, name)| OwnedOrgJson { id, name })
+        .map(|(_, name)| name)
         .collect();
-    Ok(axum::Json(DeletionPlanJson {
+    let plan = DeletionPlan {
         documents,
         organizations,
-    }))
+    };
+    super::wire(&plan)
 }
 
 /// `POST /account/deletion`: deletes the account of the caller (`SRV-475`).

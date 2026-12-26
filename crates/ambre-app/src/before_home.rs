@@ -478,6 +478,14 @@ fn sign_in_face(mode: SignInMode, arrived: Arrival, to_logic: ShellOutbox) -> im
                 "This page dropped your keys. Edits not sent yet stay sealed on this device, and are sent once you sign in again here."
             ),
         )),
+        Arrival::AccountDeleted => Some((
+            "ambre-notice ambre-notice-off ambre-signin-ended",
+            "status",
+            tr!("Your account is deleted.").to_owned(),
+            tr!(
+                "The server erased your account and your documents, and signed out every device. This device erased its copies."
+            ),
+        )),
         Arrival::Waiting | Arrival::Returning | Arrival::SignedOut | Arrival::Unreachable => None,
     }
     .map(|(class, role, head, line)| {

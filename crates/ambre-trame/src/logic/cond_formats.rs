@@ -299,8 +299,7 @@ impl TrameState {
 
     /// The rule map of `sheet`.
     fn cond_format_map(&self, sheet: &Id<Sheet>) -> loro::LoroMap {
-        self.doc
-            .get_map(SheetContainer::of(SheetRoot::CondFormats, sheet).as_str())
+        self.sheet_map(SheetRoot::CondFormats, sheet)
     }
 
     /// The rules of the active sheet that meet `window`, ready to test its

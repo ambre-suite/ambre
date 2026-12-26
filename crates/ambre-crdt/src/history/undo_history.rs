@@ -38,8 +38,9 @@ impl UndoHistory {
     /// what `doc` holds now. A commit whose origin starts with one of
     /// `skipped`, or with an origin no application records, is no step.
     ///
-    /// The history reaches root maps and root lists alone: a commit that
-    /// writes a nested container, a container value or a text clears it.
+    /// The history reaches root maps, root lists and the plain keys of a
+    /// nested map alone. A commit that writes another nested container, a
+    /// container value or a text clears it.
     #[must_use]
     pub fn watch(doc: &LoroDoc, skipped: &[CommitOrigin]) -> Self {
         Self::start(doc, skipped, Reach::Roots)
