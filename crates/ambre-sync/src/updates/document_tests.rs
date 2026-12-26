@@ -6029,6 +6029,171 @@ fn a_start_past_a_lifted_cap_opens_nothing() {
     assert!(state.documents[&doc].applied_past_cap(&readmitted));
 }
 
+/// Seals what `state` holds of `doc` through the path of a real upload, and
+/// returns the blob the relay stores for it under `given`.
+fn sealed_by(
+    state: &SyncState,
+    doc: Id<Document>,
+    given: Id<Snapshot>,
+    covered_seq: u64,
+) -> Payload<pipeline::FetchedBlob> {
+    let payload = ambre_core::Payload::new(b"state".to_vec());
+    let upload = state
+        .snapshot_upload(doc, &payload, Seq::<Relay>::new(covered_seq))
+        .expect("an upload");
+    let sealed = upload.draft.seal(given).expect("a seal");
+    Payload::new(sealed.as_bytes().to_vec())
+}
+
+/// Holds `SYNC-398`. Ada applied three deltas of Bob and wrote two of her
+/// own, which the relay has not echoed. Her sealed snapshot names both
+/// clocks. A member who opens from it then caps Bob at 3 in a revoke, and Bob
+/// himself caps his departure at 3. With no clock named, both caps read 0,
+/// and every peer would refuse the words Bob wrote.
+#[test]
+fn a_sealed_snapshot_names_the_clocks_it_folds() {
+    let (mut ada, _rx, doc, key, _sk, snap) = setup();
+    let (ada_key, bob_key) = (
+        MasterSeed::generate().derive_signing_key(),
+        MasterSeed::generate().derive_signing_key(),
+    );
+    let public =
+        |key: &SigningKey| FixedBytes::<PublicKey>::from_array(key.verifying_key().to_bytes());
+    let (ada_pub, bob_pub) = (public(&ada_key), public(&bob_key));
+    ada.signing_key = Some(ada_key.clone());
+    let at = Seq::<DeltaAuthor>::new;
+    for clock in 1..=3 {
+        let update = make_update(doc, snap, at(clock), b"x", &key, &bob_key);
+        ada.receive_update(Seq::<Relay>::new(clock), update);
+    }
+    ada.handle_send_update(doc, b"a".to_vec());
+    ada.handle_send_update(doc, b"b".to_vec());
+    let given = Id::<Snapshot>::mint();
+    let blob = sealed_by(&ada, doc, given, 3);
+
+    let opened =
+        SyncDocumentState::new(doc, key.clone(), DocType::Trame, crate::Existence::OnRelay);
+    opened
+        .open_start_blob(&started(blob, &ada_key), served(given, 3))
+        .expect("a start");
+    let caps = opened.applied_clocks();
+    assert_eq!(caps.get(&bob_pub), Some(&at(3)), "the cap of a revoke");
+    assert_eq!(caps.get(&ada_pub), Some(&at(2)), "her own, not echoed yet");
+    assert_eq!(opened.own_last_clock(&bob_pub), at(3), "a departure");
+}
+
+/// Holds `SYNC-399`. Bob left at clock 1 and came back, then wrote clocks 2
+/// and 3 under the head of his return. Ada applied each one and seals. A
+/// member who holds the same deltas opens her snapshot to check it, though it
+/// names no head for Bob's clocks. The clock it claims for Bob counts for
+/// nothing there, and hers alone counts once the check adopts it.
+#[test]
+fn a_checked_snapshot_is_not_refused_on_the_clocks_of_others() {
+    use crate::membership_log::Writers;
+    use crate::membership_log::tests::{Person, append, created, revoke_capped, walk as walk_log};
+    use ambre_protocol::MembershipAct;
+    let (ada, bob) = (Person::new(0x59), Person::new(0x5a));
+    let at = Seq::<DeltaAuthor>::new;
+    let mut log = created(&ada, &bob);
+    revoke_capped(&mut log, &ada, &bob, 1);
+    append(&mut log, &ada, &bob, MembershipAct::Invite, Role::Editor);
+    let walked = walk_log(&log);
+    let head = walked.walked_head();
+    let (mut state, _rx, doc, key, _sk, snap) = setup();
+    state.signing_key = Some(ada.key.clone());
+    state.documents.get_mut(&doc).expect("open").writers = Writers::of(&walked);
+    for clock in 1..=3 {
+        let update = make_update_under((doc, snap), (at(clock), head), b"x", &key, &bob.key);
+        state.receive_update(Seq::<Relay>::new(clock), update);
+    }
+    state.handle_send_update(doc, b"a".to_vec());
+    let given = Id::<Snapshot>::mint();
+    let blob = sealed_by(&state, doc, given, 3);
+
+    let (mut reader, rx, ..) = setup();
+    let mut held = SyncDocumentState::new(doc, key, DocType::Trame, crate::Existence::OnRelay);
+    held.writers = Writers::of(&walked);
+    held.held_snapshot = Some(HeldSnapshot {
+        snapshot_id: given,
+        covered_seq: Seq::<Relay>::new(3),
+        blob,
+    });
+    reader.documents.insert(doc, held);
+    assert!(reader.check_held_snapshot(doc), "the check runs");
+    let clocks = |state: &SyncState| state.documents[&doc].applied_clocks();
+    assert!(clocks(&reader).is_empty(), "nothing counts before it ends");
+    let verdict = SnapshotVerdict::Match { extras: Vec::new() };
+    reader.handle_snapshot_verdict(doc, given, SnapshotPurpose::Open, verdict);
+    assert!(
+        drain(&rx)
+            .iter()
+            .any(|event| matches!(event, LogicEvent::RemoteSnapshot { .. })),
+        "adopted"
+    );
+    assert_eq!(clocks(&reader), HashMap::from([(ada.public(), at(1))]));
+    let doc_state = &reader.documents[&doc];
+    assert!(!doc_state.applied_past_cap(&doc_state.writers), "kept");
+}
+
+/// Holds `SYNC-400` at the open. This user's own snapshot folds a clock past
+/// a cap a later grant lifted, and no confirmation proves it. The open does
+/// not adopt it, and keeps it to check after the replay. The same snapshot of
+/// another member is dropped as before.
+#[test]
+fn an_own_snapshot_past_a_lifted_cap_is_checked_after_the_replay() {
+    use crate::membership_log::Writers;
+    use crate::membership_log::tests::{Person, append, created, revoke_capped, walk as walk_log};
+    use ambre_protocol::MembershipAct;
+    let (alice, bob) = (Person::new(0x5b), Person::new(0x5c));
+    let mut log = created(&alice, &bob);
+    revoke_capped(&mut log, &alice, &bob, 1);
+    append(&mut log, &alice, &bob, MembershipAct::Invite, Role::Editor);
+    let readmitted = Writers::of(&walk_log(&log));
+    for own in [true, false] {
+        let (mut state, rx, _doc, _key, sk, _snap) = setup();
+        state.signing_key = Some(if own { alice.key.clone() } else { sk });
+        let doc = Id::<Document>::mint();
+        let key = DocumentKey::generate();
+        let snapshot_id = Id::<Snapshot>::mint();
+        let blob = snapshot_blob_folding(
+            doc,
+            served(snapshot_id, 3),
+            b"snap",
+            (&key, &alice.key),
+            vec![(bob.public(), Seq::<DeltaAuthor>::new(2))],
+        );
+        state.handle_sync_event(SyncEvent::OpenDocumentReady {
+            document_id: doc,
+            doc_key: crate::vouched::Vouched::assumed(key.clone()),
+            snapshot_payload: Some(started(blob, &alice.key)),
+            snapshot_id,
+            covered_seq: Seq::<Relay>::new(3),
+            held_snapshot: None,
+            fallback: None,
+            doc_type: DocType::Trame,
+            existence: crate::Existence::OnRelay,
+            signing_keys: Vec::new(),
+            role: Role::Owner,
+            rotation_owed: ambre_core::RotationDebt::Settled,
+            links: Vec::new(),
+            writers: readmitted.clone(),
+            departed: None,
+        });
+        let checked = drain(&rx).iter().any(|event| {
+            matches!(
+                event,
+                LogicEvent::PendingSnapshot {
+                    purpose: SnapshotPurpose::Open,
+                    ..
+                }
+            )
+        });
+        let waits = state.documents[&doc].held_snapshot.is_some();
+        assert_eq!(checked || waits, own, "own {own}");
+        assert_eq!(state.documents[&doc].last_seq, Seq::<Relay>::ZERO);
+    }
+}
+
 /// Holds `SYNC-317`. A revoke caps Bob at clock 1 and an invite lets
 /// him back. He then writes clocks 2 and 3. The relay trims every delta
 /// under the reference that folds them. Another member confirmed that
@@ -6225,6 +6390,7 @@ fn a_confirmation_signs_the_head_of_a_walk_that_readmits() {
                 covered_seq: Seq::<Relay>::new(5),
                 blob,
                 payload: None,
+                own_clock: None,
             },
         );
         let confirmer = SigningKey::from_bytes(&[0x5b; 32]);
