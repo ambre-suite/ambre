@@ -3183,8 +3183,8 @@ fn fit_reply(bounds: Option<Rect>) -> ToileEvent {
 }
 
 /// `TOILE-112`: a plain click on a linked element selects it and follows
-/// nothing. A modified click follows, and so does a plain click once editing
-/// is off for a presentation.
+/// nothing. A modified click follows, a plain click on the badge follows, and
+/// so does a plain click once editing is off for a presentation.
 #[test]
 fn a_plain_click_selects_a_linked_element_and_a_modified_click_follows() {
     let mut rig = linked_to_a_frame();
@@ -3200,6 +3200,15 @@ fn a_plain_click_selects_a_linked_element_and_a_modified_click_follows() {
     let mut rig = linked_to_a_frame();
     ctrl_click(&mut rig, 50.0, 50.0);
     assert!(asks_for_the_frame(&rig.sent()), "a modified click follows");
+    assert!(rig.view.selection.is_empty(), "and selects nothing");
+
+    let mut rig = linked_to_a_frame();
+    let badge =
+        crate::ui::link::badge_rect(crate::ui::tool::world_rect_to_screen(A, &rig.view.cam))
+            .center();
+    rig.press((badge.x, badge.y));
+    rig.release((badge.x, badge.y));
+    assert!(asks_for_the_frame(&rig.sent()), "the badge follows");
     assert!(rig.view.selection.is_empty(), "and selects nothing");
 
     let mut rig = linked_to_a_frame();
