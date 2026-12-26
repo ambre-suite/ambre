@@ -571,9 +571,9 @@ impl SyncDocumentState {
     }
 
     /// The member who signed a delta or a registry entry under `signer`. The
-    /// relay lists the present members alone. A member who left or was
-    /// removed keeps the name the signed log bound to their key, or their
-    /// words would be refused at the next open (`AUTHOR-048`).
+    /// relay lists the present members alone. A past member keeps the name the
+    /// signed log bound to their key (`AUTHOR-048`). Without it, their words
+    /// would be refused at the next open.
     ///
     /// The name grants nothing: the caps of the log decide first which deltas
     /// of a past member count (`SYNC-300`, `SYNC-306`).
