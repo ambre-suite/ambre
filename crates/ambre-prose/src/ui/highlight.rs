@@ -11,7 +11,10 @@ pub enum HighlightKind {
     Comment,
     Insertion,
     Deletion,
+    /// A match of the search.
     Find,
+    /// The match the search stands on.
+    FindCurrent,
     /// A word the dictionary does not know: a wavy underline, no fill.
     Misspelled,
 }

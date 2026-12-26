@@ -144,7 +144,10 @@ fn bar_kind_list(signals: ProseSignals, values: crate::message::SelectionValues)
         .collect();
     let choices = BAR_KINDS
         .iter()
-        .map(|(_, label)| ambre_chrome::ChoiceView::text(ambre_commands::shown(label)))
+        .map(|(kind, label)| ambre_chrome::ChoiceView {
+            hint: crate::ui::commands::kind_chord(*kind).map(|chord| chord.to_string()),
+            ..ambre_chrome::ChoiceView::text(ambre_commands::shown(label))
+        })
         .chain(
             styles
                 .iter()
@@ -412,6 +415,7 @@ pub fn icon_of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
         "file-import-outline" => icondata::LuArrowUpFromLine,
         "file-export-outline" => icondata::LuArrowDownToLine,
         "content-save" => icondata::LuSave,
+        "search" => icondata::LuSearch,
         "undo" => icondata::LuUndo2,
         "redo" => icondata::LuRedo2,
         "style-new" => icondata::LuPlus,

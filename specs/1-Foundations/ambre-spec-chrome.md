@@ -50,6 +50,7 @@ numbering over the seven documents the DOM side produces.
 | `CHROME-203` | `OBS` | The header of a document page MUST name the open document. | this spec section 2; `CHROME-080` | `ambre_app::shell::app_root::root::tests::the_header_links_home_and_names_the_open_document` -- wasm tier, the name the list holds shows once a document is open, and no name shows without one | none | verified |
 | `CHROME-206` | `OBS` | An application that zooms MUST show its zoom in the status bar, at the end of the band, and in no other bar. | this spec section 2; `ambre-spec-zoom.md` | `ambre_toile::tests::chrome_ui::the_zoom_chip_closes_the_status_bar` -- wasm tier, the board band ends on the zoom chip; `ambre_toile::tests::chrome_ui::the_zoom_chip_ends_the_band_under_the_shell_stylesheet` -- wasm tier, the shell stylesheet keeps the toggles left of the zoom; `ambre_trame::tests::chrome_ui::the_zoom_chip_closes_the_status_bar` -- the same read over the grid band; `ambre_app::host::prose::view::tests::the_zoom_chip_closes_the_band_and_zooms_the_page` -- the same read over the page band | none | verified |
 | `CHROME-693` | `INV` | The decisions of a form MUST live in a file that names no type of the interface toolkit or of the browser, and that the host compiles. | this spec section 2 | ci-gate -- `scripts/crate_boundaries.py`, run by `just crate-boundaries` in the CI `lint` job, reads each `*_form_state.rs` above its tests and each file that declares an `enum Msg`: it refuses one that names Leptos, a signal or a DOM binding, one declared for the browser alone, one without its `State`, `Msg` and `update`, and an `enum Msg` outside a `*_form_state.rs` | none | verified |
+| `CHROME-695` | `INV` | An open form MUST keep what the user entered, and the focus of the field, when a change of another user reaches it. | this spec section 2; `CHROME-693` | `ambre_trame::ui::filter_form_state::tests::a_moved_column_keeps_what_the_user_wrote`; `::a_list_told_again_keeps_the_unchecked_values`; `::properties::an_open_popover_keeps_its_condition` -- Trame, the filter, on host; `ambre_trame::tests::chrome_forms::a_column_a_peer_moves_leaves_the_typed_condition_and_its_focus` -- Trame, the field is the same element, with its text and the focus; `ambre_trame::ui::sort_form_state::tests::a_moved_range_keeps_the_levels_and_the_header` -- Trame, the sort, on host; `ambre_trame::tests::chrome_forms::a_range_a_peer_moves_leaves_the_levels_and_the_focus` -- Trame, the sort in a browser | none | verified |
 
 ### 1.2 A floating menu is placed
 
@@ -154,7 +155,7 @@ numbering over the seven documents the DOM side produces.
 * **Boundary.** none: `UI-THREAD-004` and `UI-THREAD-049` ban a network, crypto and persistence
   path on this thread, and the toolkit adds no exception. Its manifest names no transport and no
   crypto crate, which is the crate-graph fact `CHROME-001` and `CHROME-002` are read off.
-* **Verification.** 83 `verified`, 1 `unimplemented`. What holds is a crate-graph fact, placement
+* **Verification.** 84 `verified`, 1 `unimplemented`. What holds is a crate-graph fact, placement
   arithmetic, or a component mounted in a headless document and driven past its mount. The modal
   rows rest on one shared element, which a gate keeps the only one, and on a hold the loop counts.
   The drag rows rest on one debouncer, which a gate keeps every drag control behind.
@@ -234,8 +235,8 @@ its last close lands. That event then describes a state already gone, and the co
 (`CHROME-106`).
 
 **The application's own chrome.** An application builds its specific components on this toolkit, in
-its own crate. Those are a formula bar, a filter popover, a find panel, a selection toolbar and a
-style inspector. The rule is one line, shared upstream and specific in the application crate. The crate
+its own crate. Those are a formula bar, a filter popover, a selection toolbar and a style
+inspector. The rule is one line, shared upstream and specific in the application crate. The crate
 graph holds it (`CHROME-002`).
 
 **A form.** A form is a chrome screen that decides: it holds input the user has not sent yet, and a
@@ -335,7 +336,7 @@ without a blur, and it is lighter than the scrim of a dialog.
 ## 5. NOT BUILT, AND NOT YET RULED
 
 * **Four floating shells exist and `CHROME-004` names one.** The shared menu has the placement
-  arithmetic and the keyboard model. Trame's filter popover, Trame's find panel and Toile's
+  arithmetic and the keyboard model. Trame's filter popover, the find panel and Toile's
   selection toolbar each have their own, and reuse only the value controls. The three keyboard
   models are not the same model.
 * **Closing a menu does not restore focus.** The roving tabindex moves the DOM focus into the menu

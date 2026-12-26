@@ -17,6 +17,7 @@ use crate::message::{BlockId, CursorPosition};
 
 use crate::logic::layout::run::{Affinity, LineEdge, ParleyRunData, RunChar, RunLine};
 use crate::ui::hit::HitOffset;
+use crate::ui::presence::Told;
 use crate::ui::state::ProseUiState;
 use ambre_core::{Instant, PageLoad};
 
@@ -94,7 +95,9 @@ impl ProseUiState {
             Pos<crate::logic::layout::run::Flow>,
             &crate::logic::layout::place::BlockLayout,
         )| {
+            // A layout that still waits for its end may hold a block twice.
             (if after { *at > index } else { *at < index })
+                && b.block_id != tree_id(block)
                 && self.shaped.blocks.contains_key(&b.block_id)
         };
         let found = if after {
@@ -506,15 +509,34 @@ impl ProseUiState {
         }
     }
 
+    /// The match the search stands on.
+    pub(crate) fn current_match(&self) -> Option<crate::message::FindMatch> {
+        self.find_current
+            .and_then(|at| self.find_matches.get(at.to_index()?))
+            .copied()
+    }
+
+    /// Select the match the search stands on, as the panel closes. With no
+    /// match, the selection stays (`PROSE-UI-592`).
+    pub(crate) fn select_match(&mut self) {
+        let Some(hit) = self.current_match() else {
+            return;
+        };
+        self.whole = crate::ui::input::clipboard::Whole::No;
+        self.cursor = Some(CursorPosition {
+            block_id: hit.block_id,
+            offset: hit.range.end,
+            anchor: Some((hit.block_id, hit.range.start)),
+        });
+        self.caret_affinity = Affinity::Downstream;
+        self.x_goal = None;
+    }
+
     /// Bring the current match of the search into the window (`FIND-004`).
     /// A match already in it moves nothing. A match in a block the layout in
     /// force does not carry is asked for, and shown once a layout carries it.
     pub(crate) fn reveal_current_match(&mut self) {
-        let Some(hit) = self
-            .find_current
-            .and_then(|at| self.find_matches.get(at.to_index()?))
-            .copied()
-        else {
+        let Some(hit) = self.current_match() else {
             return;
         };
         match self.flow_span(hit.block_id, hit.range.start, Affinity::Downstream) {
@@ -593,11 +615,14 @@ impl ProseUiState {
         self.viewport.scroll_y = self.column.clamp_scroll(&self.viewport, wanted);
     }
 
-    /// Put the caret at the start of a document just created, so the first
-    /// letter lands with no press before it (`PROSE-UI-566`).
+    /// Put the caret at the start of a document that opens, so the first
+    /// letter lands with no press before it (`PROSE-UI-566`). A caret already
+    /// placed stays, and the window does not move. No peer sees this caret
+    /// until the user moves it or types (`PROSE-UI-586`).
     pub fn start_caret(&mut self) {
         if let (None, Some((first, ..))) = (self.cursor, self.text_ends()) {
             self.place_caret(first, Pos::<DocChar>::ZERO);
+            self.caret_told = self.cursor.map_or(Told::Nothing, Told::Opening);
         }
     }
 

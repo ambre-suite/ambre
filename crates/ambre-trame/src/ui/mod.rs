@@ -22,6 +22,8 @@ pub mod comments;
 pub mod data_forms;
 /// What the context panel shows of the data rules, pure for the host tier.
 pub mod data_tools;
+/// The form state of the shared filter popover.
+pub mod filter_form_state;
 /// The grid state of the UI thread: selection, scroll and viewport cache.
 pub mod grid;
 /// What the chrome says about the locale a reader sees and types in.
@@ -30,6 +32,8 @@ pub mod locale;
 pub mod panel;
 /// The renderer of the grid on the screen, in a cells layer and an overlay.
 pub mod renderer;
+/// The form state of the multi-column sort dialog.
+pub mod sort_form_state;
 /// The view of a sheet, which the launcher's frame host drives.
 pub mod view;
 

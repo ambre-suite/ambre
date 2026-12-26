@@ -8,7 +8,7 @@
 use ambre_chrome::commands::ClipboardWrite;
 use ambre_chrome::{CommandHandler, KeyRoute, KeyTarget, Toasts};
 use ambre_core::PasteForm;
-use ambre_toile::chrome::{FindPanelState, ToileDialogs, ToileHandler};
+use ambre_toile::chrome::{BoardFind, ToileDialogs, ToileHandler};
 use ambre_toile::ui::Tool;
 use ambre_toile::ui::menu_bar::{NEW_SLIDE, ZOOM_FIT, ZOOM_TO_SELECTION};
 use leptos::prelude::*;
@@ -19,7 +19,7 @@ wasm_bindgen_test_configure!(run_in_browser);
 /// A handler over fresh signals.
 fn handler() -> ToileHandler {
     ToileHandler {
-        find: RwSignal::new(FindPanelState::Closed),
+        find: BoardFind::new(),
         tool: RwSignal::new(Tool::Select),
         menu_cmd: RwSignal::new(None),
         dropped: RwSignal::new(None),

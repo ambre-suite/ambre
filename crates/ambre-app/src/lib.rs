@@ -214,6 +214,10 @@ mod vault;
 #[cfg(test)]
 #[cfg(target_arch = "wasm32")]
 wasm_bindgen_test::wasm_bindgen_test_configure!(run_in_browser);
+/// The page the wasm tests share, given back clean to each one.
+#[cfg(test)]
+#[cfg(target_arch = "wasm32")]
+mod test_page;
 
 #[cfg(target_arch = "wasm32")]
 use host::{AppView, ClipboardPaste, DocSwitcher};

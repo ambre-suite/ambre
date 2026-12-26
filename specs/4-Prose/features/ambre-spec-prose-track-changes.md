@@ -45,7 +45,7 @@ of this feature: the suggestion converges under one, and it is painted under the
 | `PROSE-FEAT-264` | `POST` | With suggestion mode off, every subsequent edit MUST reach the text directly, carrying no mark. | this spec section 3 | `ambre_prose::logic::suggestions::tests::turning_the_mode_off_leaves_the_pending_ones_and_marks_nothing_new` | none | verified |
 | `PROSE-FEAT-304` | `POST` | With suggestion mode off, text typed inside a suggestion MUST join no suggestion. | this spec section 3 | `ambre_prose::logic::suggestions::tests::plain_typing_inside_a_suggestion_joins_none` | none | verified |
 | `PROSE-FEAT-089` | `FRAME` | Turning suggestion mode on or off MUST leave every pending suggestion untouched: the command MUST NOT apply or cancel any of them. | this spec section 3 | `ambre_prose::logic::suggestions::tests::turning_the_mode_off_leaves_the_pending_ones_and_marks_nothing_new` | none | verified |
-| `PROSE-FEAT-300` | `POST` | With suggestion mode on, a command other than typing, deleting, a comment, a suggestion command or the history MUST be refused, never applied unrecorded. | this spec section 3 | `ambre_prose::logic::suggestions::tests::a_structure_command_is_refused_while_suggesting`; `ambre_prose::ui::caret_table_tests::tab_past_the_last_cell_adds_no_row_while_suggesting` | none | verified |
+| `PROSE-FEAT-300` | `POST` | With suggestion mode on, a command other than typing, deleting, a replacement of the search, a comment, a suggestion command or the history MUST be refused, never applied unrecorded. | this spec section 3 | `ambre_prose::logic::suggestions::tests::a_structure_command_is_refused_while_suggesting`; `ambre_prose::ui::caret_table_tests::tab_past_the_last_cell_adds_no_row_while_suggesting` | none | verified |
 | `PROSE-FEAT-301` | `POST` | A split, a join, a block command or a format change made while suggesting MUST be recorded as a suggestion the author accepts or rejects. | this spec section 6 | not built | unbuilt -- lands with the `Suggestions beyond typing` Story (`ambre-roadmap.md` E5) | unimplemented |
 | `PROSE-UI-274` | `POST` | The suggestion-mode command MUST turn suggestion mode on when it is off, and off when it is on. | this spec section 4; `PROSE-FEAT-089` | `ambre_prose::ui::input_tests::the_suggestion_mode_command_turns_the_mode_on_then_off` -- the intent the command hands, through the view, to the Logic thread and back, twice | none | verified |
 
@@ -173,11 +173,15 @@ suggesting: the text stays until someone accepts.
 marked spans sharing one identity. Accept and reject collect all of them and act atomically
 (`PROSE-FEAT-083`).
 
+**A replacement of the search is one suggestion of two kinds** (`PROSE-FEAT-492`). The kind belongs
+to the span, and one verdict settles both halves.
+
 **Turning the mode off decides nothing about what is pending.** The flag stops *new* edits from
 being intercepted, and nothing else (`PROSE-FEAT-089`). It is session state, never shared. A
 session with no user cannot turn it on, since an edit it made would name no author.
 
-**What suggestion mode refuses.** Only typing and deleting are intercepted. Reading, moving, the
+**What suggestion mode refuses.** Typing, deleting and a replacement of the search alone are
+intercepted. Reading, moving, the
 comments, the suggestion commands and the history pass as they are. Every structure and format
 command is refused (`PROSE-FEAT-300`), and so is an edit in a header or a footer.
 

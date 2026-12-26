@@ -6,10 +6,11 @@
 use super::trame_page::Page;
 use ambre_chrome::CommandHandler as _;
 use ambre_chrome::commands::{Keymap, ModifierKeys};
+use ambre_chrome::{FindMode, FindPort, FindRules, FindToggle, SearchOn};
 use ambre_core::StepDirection;
 use ambre_core::id::{Element, Id};
-use ambre_toile::chrome::{FindPanel, FindPanelState, FindRequest, ToileDialogs, ToileHandler};
-use ambre_toile::message::FindResults;
+use ambre_toile::chrome::{BoardFind, ToileDialogs, ToileHandler};
+use ambre_toile::message::{FindResults, ToileCommand};
 use leptos::mount::mount_to;
 use leptos::prelude::*;
 use leptos::wasm_bindgen::JsCast as _;
@@ -34,7 +35,7 @@ async fn press_in_field(page: &mut Page, key: &str, mods: ambre_core::Flags<Modi
     let _ = page.press_key_on(&field, key, mods).await;
 }
 
-/// `FIND-016`, `FIND-018` and `FIND-019`: `Ctrl+F` opens the panel, Enter
+/// `FIND-016`, `FIND-018`, `FIND-019` and `FIND-024`: `Ctrl+F` opens the panel, Enter
 /// steps forward and `Shift+Enter` steps back. Escape and the close button
 /// close the panel and clear the highlight.
 #[wasm_bindgen_test]
@@ -55,11 +56,11 @@ async fn the_find_keys_open_step_both_ways_and_close() {
         reached.push((page.range(), page.texts(".ambre-find-count").concat()));
     }
     let expected = [
-        ("A2", "1/3"),
-        ("A3", "2/3"),
-        ("A2", "1/3"),
-        ("A4", "3/3"),
-        ("A2", "1/3"),
+        ("A2", "1 of 3"),
+        ("A3", "2 of 3"),
+        ("A2", "1 of 3"),
+        ("A4", "3 of 3"),
+        ("A2", "1 of 3"),
     ]
     .map(|(cell, count)| (cell.to_owned(), count.to_owned()));
     assert_eq!(reached, expected);
@@ -93,7 +94,8 @@ async fn the_replace_chord_opens_the_row_whose_buttons_rewrite() {
     assert_eq!(page.column(0, 4), ["fruit", "pear", "pear pie", "pear"]);
 }
 
-/// `FIND-016`, `FIND-018` and `FIND-019`, on the board: `Ctrl+F` opens the
+/// `FIND-016`, `FIND-018`, `FIND-019`, `FIND-023` and `FIND-024`, on the
+/// board: `Ctrl+F` opens the
 /// panel through the keymap of the page. Each step resumes from the current
 /// hit, forward on Enter and back on `Shift+Enter`. Escape closes the panel,
 /// and the search it sends holds no query.
@@ -102,7 +104,7 @@ async fn the_find_keys_of_the_board_open_step_both_ways_and_close() {
     let owner = Owner::new();
     owner.set();
     let page = web_sys::window().unwrap().document().unwrap();
-    let find = RwSignal::new(FindPanelState::Closed);
+    let find = BoardFind::new();
     let handler = ToileHandler {
         find,
         tool: RwSignal::new(ambre_toile::ui::Tool::Select),
@@ -119,17 +121,17 @@ async fn the_find_keys_of_the_board_open_step_both_ways_and_close() {
         let _ = handler.on_key(id, target);
     });
     let current = Id::<Element>::from_text("hit".to_owned());
-    let result = RwSignal::new(Some(FindResults {
-        hits: vec![current.clone()],
-        focus: Some(current.clone()),
-    }));
-    let sent = RwSignal::new(Vec::<FindRequest>::new());
+    let sent = RwSignal::new(Vec::<ToileCommand>::new());
+    Effect::new(move |_| {
+        for ask in find.port.take() {
+            sent.update(|all| all.extend(handler.on_find(ask)));
+        }
+    });
     let root = page.create_element("div").unwrap();
     page.body().unwrap().append_child(&root).unwrap();
     let target: web_sys::HtmlElement = root.clone().dyn_into().unwrap();
     StoredValue::new_local(mount_to(target, move || {
-        let on_find = Callback::new(move |request| sent.update(|all| all.push(request)));
-        view! { <FindPanel state=find result=result on_find=on_find /> }
+        view! { <ambre_chrome::FindPanel port=find.port /> }
     }));
     let press = |on: &web_sys::EventTarget, key: &str, mods: ambre_core::Flags<ModifierKeys>| {
         let init = web_sys::KeyboardEventInit::new();
@@ -147,24 +149,109 @@ async fn the_find_keys_of_the_board_open_step_both_ways_and_close() {
         .query_selector(FIELD)
         .unwrap()
         .expect("the chord opens the panel");
+    let input: &web_sys::HtmlInputElement = field.dyn_ref().unwrap();
+    input.set_value("plan");
+    let typed = web_sys::EventInit::new();
+    typed.set_bubbles(true);
+    let typed = web_sys::Event::new_with_event_init_dict("input", &typed).unwrap();
+    field.dispatch_event(&typed).unwrap();
+    find.found(&FindResults {
+        hits: vec![current.clone()],
+        focus: Some(current.clone()),
+    });
+    leptos::task::tick().await;
+    let count = root.query_selector(".ambre-find-count").unwrap();
+    assert_eq!(
+        count.and_then(|el| el.text_content()).as_deref(),
+        Some("1 of 1")
+    );
     press(&field, "Enter", NONE);
     press(&field, "Enter", SHIFT);
+    press(&field, "Escape", NONE);
+    leptos::task::tick().await;
+    assert!(root.query_selector(FIELD).unwrap().is_none(), "it closes");
     let steps: Vec<_> = sent
         .get_untracked()
         .into_iter()
-        .map(|request| (request.from, request.direction))
+        .map(|command| match command {
+            ToileCommand::Find {
+                query,
+                from,
+                direction,
+            } => (query.is_some(), from, direction),
+            other => panic!("not a search: {other:?}"),
+        })
         .collect();
     assert_eq!(
         steps,
         [
-            (Some(current.clone()), StepDirection::Forward),
-            (Some(current), StepDirection::Backward),
+            (true, None, StepDirection::Forward),
+            (true, Some(current.clone()), StepDirection::Forward),
+            (true, Some(current), StepDirection::Backward),
+            (false, None, StepDirection::Forward),
         ]
     );
-    press(&field, "Escape", NONE);
-    leptos::task::tick().await;
-    assert!(root.query_selector(FIELD).unwrap().is_none(), "it closes");
-    let last = sent.get_untracked().pop().expect("a last search");
-    assert_eq!(last.query, None, "the search closes with the panel");
     root.remove();
+}
+
+/// `FIND-025`: on a phone and on a desktop, the panel keeps to the page area,
+/// under the shell stylesheet, and no control passes its edges. On a phone the
+/// canvas starts under it, so it hides no match (`FIND-026`).
+#[wasm_bindgen_test]
+async fn the_panel_and_its_controls_stay_inside_the_page() {
+    for width in [320.0, 390.0, 800.0] {
+        let page = web_sys::window().unwrap().document().unwrap();
+        let frame = page.create_element("iframe").unwrap();
+        let style = format!("width:{width}px;height:400px;border:0");
+        frame.set_attribute("style", &style).unwrap();
+        page.body().unwrap().append_child(&frame).unwrap();
+        let inner: &web_sys::HtmlIFrameElement = frame.dyn_ref().unwrap();
+        let inner = inner.content_document().unwrap();
+        let sheet = inner.create_element("style").unwrap();
+        sheet.set_text_content(Some(include_str!("../../styles.css")));
+        inner.head().unwrap().append_child(&sheet).unwrap();
+        let port = FindPort::new(&FindRules {
+            toggles: &[FindToggle::MatchCase, FindToggle::WholeWord],
+            most: FindMode::Replace,
+            search: SearchOn::Typing,
+        });
+        let mounted = mount_to(inner.body().unwrap(), move || {
+            view! {
+                <div class="ambre-body" data-focus="content" style="height:400px">
+                    <main class="ambre-content">
+                        <canvas class="ambre-canvas"></canvas>
+                        <div class="ambre-web-embeds"></div>
+                        <ambre_chrome::FindPanel port=port />
+                    </main>
+                </div>
+            }
+        });
+        port.open(FindMode::Replace, Some("plan".to_owned()));
+        leptos::task::tick().await;
+        let panel = inner.query_selector(".ambre-find-panel").unwrap().unwrap();
+        let edges = panel.get_bounding_client_rect();
+        assert!(edges.left() >= 0.0 && edges.right() <= width, "{width}");
+        let controls = panel.query_selector_all("button, input").unwrap();
+        assert_eq!(controls.length(), 10);
+        for i in 0..controls.length() {
+            let control: web_sys::Element = controls.item(i).unwrap().unchecked_into();
+            let right = control.get_bounding_client_rect().right();
+            assert!(right <= edges.right(), "{width}: {}", control.outer_html());
+        }
+        let content = inner.query_selector(".ambre-content").unwrap().unwrap();
+        let content = content.get_bounding_client_rect();
+        let phone = width < 600.0;
+        let top = if phone { edges.bottom() } else { content.top() };
+        for layer in [".ambre-canvas", ".ambre-web-embeds"] {
+            let layer = inner.query_selector(layer).unwrap().unwrap();
+            let layer = layer.get_bounding_client_rect();
+            assert_eq!(
+                (layer.top(), layer.bottom()),
+                (top, content.bottom()),
+                "{width}"
+            );
+        }
+        drop(mounted);
+        frame.remove();
+    }
 }

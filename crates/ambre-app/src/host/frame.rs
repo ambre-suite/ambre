@@ -442,11 +442,9 @@ impl FrameHost {
         if !self.view.shows_content() && fatal_message().is_none() {
             return false;
         }
-        if let Some(held) = self.gate.open() {
-            self.view.start_caret();
-            for ev in held {
-                let _ = self.view.handle_input(&ev);
-            }
+        self.view.start_caret();
+        for ev in self.gate.open().into_iter().flatten() {
+            let _ = self.view.handle_input(&ev);
         }
         true
     }

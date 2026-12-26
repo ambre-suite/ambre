@@ -337,6 +337,7 @@ impl ToileState {
                 correlate: None,
             })
             .collect();
+        display.push(ToileEvent::Copied(roots));
         display.push(self.viewport_event());
         display.push(self.undo_state_event());
         display.extend(self.deck_change(&before));

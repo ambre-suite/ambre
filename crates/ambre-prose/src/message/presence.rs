@@ -27,6 +27,16 @@ pub struct CursorPosition {
     pub anchor: Option<(BlockId, Pos<DocChar>)>,
 }
 
+/// Who hears of the caret of the user.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum CaretAudience {
+    /// The peers, which draw it, and the Logic thread.
+    Peers,
+    /// The Logic thread alone: the opening placed this caret, and the user did
+    /// not take it up yet (`PROSE-UI-586`).
+    LogicAlone,
+}
+
 /// The peer-authored presence sample.
 ///
 /// It carries a position and a self-asserted, cosmetic name, and no user id. The

@@ -32,6 +32,10 @@ pub(crate) struct TextMoves {
     /// its signed length in code points.
     pub(crate) edits: Vec<(TreeID, Pos<DocChar>, Delta<DocChar>)>,
     pub(crate) removed: Vec<TreeID>,
+    /// The blocks a change created.
+    pub(crate) created: Vec<TreeID>,
+    /// The blocks an undo showed again. Their text never left them.
+    pub(crate) shown: Vec<TreeID>,
 }
 
 /// The blocks written to since the last layout took them.
@@ -226,18 +230,26 @@ fn record(change: &ContainerDiff<'_>, moves: &mut TextMoves) {
         }
         Diff::Tree(tree) => {
             for item in &tree.diff {
-                if let TreeExternalDiff::Delete { .. } = item.action {
-                    moves.removed.push(item.target);
+                match item.action {
+                    TreeExternalDiff::Delete { .. } => moves.removed.push(item.target),
+                    TreeExternalDiff::Create { .. } => moves.created.push(item.target),
+                    TreeExternalDiff::Move { .. } => {}
                 }
             }
         }
-        // Deleting a block hides it: its node map gains the marker.
+        // Deleting a block hides it: its node map gains the marker. An undo
+        // that shows it again takes the marker off.
         Diff::Map(map) if map.updated.contains_key(document::NodeKey::Hidden.as_str()) => {
             let owner = change.path.iter().rev().find_map(|(_, index)| match index {
                 Index::Node(id) => Some(*id),
                 _ => None,
             });
-            moves.removed.extend(owner);
+            let shown = map.updated.get(document::NodeKey::Hidden.as_str());
+            if matches!(shown, Some(None)) {
+                moves.shown.extend(owner);
+            } else {
+                moves.removed.extend(owner);
+            }
         }
         _ => {}
     }

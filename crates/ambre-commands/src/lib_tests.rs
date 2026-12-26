@@ -362,6 +362,7 @@ fn a_file_menu_places_each_command_on_the_file_once() {
     const NAMED: &[ExportRow] = &[row(CSV, "Comma-separated values (.csv)")];
     const BARE: &[ExportRow] = &[row(CSV, "CSV"), row(BOLD, "PDF (.pdf)...")];
     let good = FileMenu {
+        find: StaticKey::<Commands>::new("t.find"),
         import,
         exports: NAMED,
         palette_only: &[SAVE],
@@ -370,6 +371,7 @@ fn a_file_menu_places_each_command_on_the_file_once() {
     };
     assert_eq!(file_menu_defects(&good, &table), []);
     let bad = FileMenu {
+        find: StaticKey::<Commands>::new("t.find"),
         import,
         exports: BARE,
         palette_only: &[IMPORT],
@@ -407,6 +409,7 @@ fn print_runs_the_first_paged_row_of_export() {
     const FLAT: &[ExportRow] = &[row("t.file.export_csv", ExportGlyph::Download)];
     let import = StaticKey::<Commands>::new("t.file.import");
     let menu = |exports| FileMenu {
+        find: StaticKey::<Commands>::new("t.find"),
         import,
         exports,
         palette_only: &[],
@@ -440,6 +443,7 @@ fn the_export_rows_split_after_the_three_of_the_mockup() {
     ];
     let ids = |rows: &[ExportRow]| rows.iter().map(|r| r.command.as_str()).collect::<Vec<_>>();
     let menu = |exports| FileMenu {
+        find: StaticKey::<Commands>::new("t.find"),
         import: StaticKey::<Commands>::new("t.file.import"),
         exports,
         palette_only: &[],

@@ -80,12 +80,10 @@ pub(crate) async fn chord(page: &Page, held: &[&str], key: &str) {
         .await;
 }
 
-/// Takes the document out as Markdown and answers its text. The file
-/// leaves the download directory, so a later export is read alone.
+/// Takes the document out as Markdown and answers its text.
 async fn export_markdown(page: &Page) -> String {
     page.command("Export to Markdown (.md)").await;
-    let (name, bytes) = page.download().await;
-    let _ = std::fs::remove_file(page.downloads.join(&name));
+    let (_, bytes) = page.download().await;
     String::from_utf8(bytes).expect("Markdown is text")
 }
 
@@ -1737,8 +1735,11 @@ async fn a_peer_sees_the_caret_of_a_user_move() {
     wait_counted(&bob, "5 characters").await;
 
     click_page(&alice).await;
+    // The click left the caret at the end of the line. A slow page may still
+    // show it there after the key.
+    let clicked = wait_peer_caret(&bob, "after the click", |_| true).await;
     press(&alice, &[HOME]).await;
-    let start = wait_peer_caret(&bob, "at the start", |_| true).await;
+    let start = wait_peer_caret(&bob, "at the start", |at| at.0 + 20 < clicked.0).await;
     press(&alice, &[END]).await;
     let end = wait_peer_caret(&bob, "after End", |at| at.0 > start.0 + 20).await;
     type_text(&alice, " and more").await;

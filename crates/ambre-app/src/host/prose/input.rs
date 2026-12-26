@@ -5,10 +5,13 @@
 use super::*;
 
 impl ProseView {
-    /// The caret of a document just created (`PROSE-UI-566`).
+    /// The caret of a document that opens (`PROSE-UI-566`). A reader gets
+    /// none: it would promise an edit the page refuses (`PROSE-UI-585`).
     pub fn start_caret(&mut self) {
-        self.state.start_caret();
-        self.dirty = true;
+        if self.outbox.right_to(self.document_id) == ambre_bus::WriteRight::Granted {
+            self.state.start_caret();
+            self.dirty = true;
+        }
     }
 
     /// Whether a layout of the document stands on the page (`CHROME-673`).
@@ -297,6 +300,8 @@ impl ProseView {
                 // answers nothing of its own. A tap on a reference or an
                 // entry shows the Go chip (`PROSE-UI-364`, `PROSE-UI-365`).
                 if let Some(at) = self.state.touch_up(now) {
+                    // The opening left the keyboard down (`CHROME-688`).
+                    self.text_input.focus();
                     let _ = self.feed(&ProseInput::Tap { at, now });
                     let _ = self.feed(&ProseInput::Release);
                     // A long press on a cell opens the page menu where it

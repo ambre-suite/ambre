@@ -81,11 +81,6 @@ pub(super) struct Wiring {
     /// The active column's distinct visible values, feeding the popover's "by
     /// values" list. Set by the switchboard on `TrameEvent::ColumnValues`.
     pub(super) filter_values: RwSignal<Vec<String>>,
-    /// Find/replace panel open state (`trame-find-replace`); `None` = closed.
-    pub(super) find_state: RwSignal<Option<trame_chrome::FindReplaceState>>,
-    /// Last `FindResult` summarized for the panel's "k/n" counter. Published
-    /// by the Trame view, which keeps the match set.
-    pub(super) find_result: RwSignal<Option<trame_chrome::FindPosition>>,
     /// The type of the booted view, Trame on the landing route. The chrome
     /// layer is still largely Trame-shaped. A Toile board swaps in its own
     /// panels (the Find panel, `toile-find`), and a Prose page its status
@@ -102,11 +97,6 @@ pub(super) struct Wiring {
     /// The comment panel and the suggestion popover of the open Prose
     /// document (`PROSE-UI-050`, `PROSE-UI-052`). Published by the Prose view.
     pub(super) prose_signals: host::ProseSignals,
-    /// Toile Find panel open flag (`toile-find`); Ctrl+F sets it.
-    pub(super) find_state_toile: RwSignal<toile_chrome::FindPanelState>,
-    /// Last Toile `FindResults` (hits + focus), feeding the panel's counter and
-    /// step origin. Published by the board view, which keeps the hits.
-    pub(super) find_result_toile: RwSignal<Option<ambre_toile::message::FindResults>>,
     /// Presenter overlay panel open flag (`toile-presentation`). Published by
     /// the board view on `ToileEvent::PresentModeChanged`, as the mode it
     /// adopted.

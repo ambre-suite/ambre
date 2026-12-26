@@ -275,6 +275,11 @@ impl fmt::Debug for ProseCommand {
                 focus,
                 kind,
             } => fields!("SetSelectionKind", anchor, focus, kind),
+            Self::ToggleSelectionHeading {
+                anchor,
+                focus,
+                level,
+            } => fields!("ToggleSelectionHeading", anchor, focus, level),
             Self::SetSelectionList {
                 anchor,
                 focus,
@@ -378,7 +383,7 @@ impl fmt::Debug for ProseCommand {
                 kind,
             } => fields!("InsertCrossRef", block_id, pos, target_block_id, kind),
             Self::FollowCrossRef { block_id, pos } => fields!("FollowCrossRef", block_id, pos),
-            Self::UpdateCursor { pos } => fields!("UpdateCursor", pos),
+            Self::UpdateCursor { pos, told } => fields!("UpdateCursor", pos, told),
             Self::Undo => f.write_str("Undo"),
             Self::Redo => f.write_str("Redo"),
             Self::Interop(command) => f.debug_tuple("Interop").field(command).finish(),
@@ -474,6 +479,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::SetSelectionParagraph { .. }
             | Self::SetSelectionDropCap { .. }
             | Self::SetSelectionKind { .. }
+            | Self::ToggleSelectionHeading { .. }
             | Self::SetSelectionList { .. }
             | Self::SetSelectionStyle { .. }
             | Self::CreateStyleFromSelection { .. }
@@ -657,7 +663,9 @@ impl ProseCommand {
             Self::MarkSelection { .. } => "formatting the selection",
             Self::SetSelectionParagraph { .. } => "setting the paragraph",
             Self::SetSelectionDropCap { .. } => "setting the drop cap",
-            Self::SetSelectionKind { .. } => "setting the paragraph style",
+            Self::SetSelectionKind { .. } | Self::ToggleSelectionHeading { .. } => {
+                "setting the paragraph style"
+            }
             Self::SetSelectionList { .. } => "setting the list marker",
             Self::SetSelectionStyle { .. } => "setting a style of the document",
             Self::CreateStyleFromSelection { .. } => "making a style of the selection",

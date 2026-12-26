@@ -1,7 +1,9 @@
-//! The texts a search carries: a message search, which reads only what the
-//! client holds, and a user search by address, which the relay answers.
+//! The texts a search carries. A message search reads only what the client
+//! holds. The relay answers a user search by address. A find walks a document,
+//! and a counter ranks its matches.
 
-use crate::Rule;
+use crate::index::{Axis, Circular, Len, Numbered, Pos, Shown};
+use crate::{Redacted, Rule};
 
 /// The rule of the text of a message search, as typed, holding at least one
 /// character that is not white space. The box sends no search for a blank
@@ -40,6 +42,51 @@ impl Rule for UserSearch {
         } else {
             Ok(trimmed.to_owned())
         }
+    }
+}
+
+/// A match of one search, counted from zero in the order the search
+/// reports its list.
+#[derive(PartialEq, Eq)]
+pub enum Match {}
+
+impl Axis for Match {
+    const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("Match");
+}
+
+/// The match a counter shows a reader: its index plus one, the "k" of "k/n".
+impl Numbered for Match {
+    type Number = Len<Match>;
+
+    fn number_of(pos: Pos<Match>) -> Len<Match> {
+        Len::through(pos)
+    }
+}
+
+/// A counter shows the number of matches to a reader.
+impl Shown for Match {}
+
+/// The match cursor wraps: a step past the last match lands on the first.
+impl Circular for Match {}
+
+/// The query of a find, as the user typed it, never empty. An empty field
+/// sends no query at all, which is how the panel clears its highlight
+/// (`FIND-005`). `Debug` prints the length alone, so a log carries none of
+/// the text, nor of the query that holds it.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct FindText(Redacted<String>);
+
+impl FindText {
+    /// The text as typed; `None` when it is empty.
+    #[must_use]
+    pub fn new(text: String) -> Option<Self> {
+        (!text.is_empty()).then_some(Self(Redacted::new(text)))
+    }
+
+    /// The text as typed.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        self.0.as_str()
     }
 }
 

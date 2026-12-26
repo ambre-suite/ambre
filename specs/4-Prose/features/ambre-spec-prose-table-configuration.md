@@ -150,7 +150,7 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `PROSE-FEAT-424` | `POST` | Delete table, or Backspace or Delete over a selected table, MUST remove the table and every block under it. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::delete_table_removes_it_and_no_other_block`; `ambre_prose::ui::cell_selection::tests::backspace_and_delete_over_a_selected_table_delete_it` | none | verified |
-| `PROSE-FEAT-425` | `POST` | After a delete, the caret MUST land at the start of the block after the table, else at the end of the block before it. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::after_a_delete_the_caret_lands_beside_the_table` | none | verified |
+| `PROSE-FEAT-425` | `POST` | After a delete, the caret MUST land at the start of the block after the table, else at the end of the block before it. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::after_a_delete_the_caret_lands_beside_the_table`; `::after_a_delete_the_caret_never_lands_in_a_note` | none | verified |
 | `PROSE-FEAT-426` | `FRAME` | A delete of the table MUST NOT change a block outside the table. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::delete_table_removes_it_and_no_other_block` | none | verified |
 
 ### 1.12 Clear the selected cells
@@ -159,6 +159,7 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 |---|---|---|---|---|---|---|
 | `PROSE-FEAT-427` | `POST` | Backspace or Delete over a selection of cells MUST leave each selected cell holding one empty paragraph. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::clearing_cells_leaves_one_empty_paragraph_and_keeps_the_rest`; `ambre_prose::ui::cell_selection::tests::backspace_and_delete_over_cells_empty_them` | none | verified |
 | `PROSE-FEAT-428` | `FRAME` | Clearing cells MUST NOT change the grid, the widths, the merge map or the format of a cell. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::clearing_cells_leaves_one_empty_paragraph_and_keeps_the_rest` | none | verified |
+| `PROSE-FEAT-490` | `FRAME` | Every cell MUST hold a paragraph, whatever a deletion crosses, whatever two people delete at once, and in a document opened without one. | this spec section 3, the structure; `PROSE-101` | `ambre_prose::ui::input_tests::race::a_deletion_across_the_edge_of_a_cell_empties_no_cell_of_its_paragraph` -- from the keys, both ways, and typed over; `::a_cell_that_lost_its_paragraph_takes_letters_again_at_the_opening`; `::a_cell_two_people_empty_between_them_keeps_one_paragraph` | none | verified |
 
 ### 1.13 Move between the cells with the keyboard
 
@@ -173,7 +174,7 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
   `ambre-spec-budgets.md section 1`. The bounds of section 3 keep a picked table inside it.
 * **Boundary.** none of its own: each change is a block attribute, sealed by `ZK-001` before it
   leaves the client.
-* **Verification.** 82 `verified`. Every gesture of section 3 is built as a command, and the view
+* **Verification.** 83 `verified`. Every gesture of section 3 is built as a command, and the view
   tints the selection of cells. The panel, the bar, the menu and the size picker show the table, and
   Word and OpenDocument carry it. The keys of section 4 walk and type in a cell. The table model
   under it is held by `features/ambre-spec-prose-tables.md`.
@@ -280,6 +281,11 @@ A delete or an insert inside the header rows moves the count with it (`PROSE-FEA
 **The structure.** A delete of the table removes its node, so its rows and cells go with it
 (`PROSE-FEAT-424`). A clear keeps each cell and replaces its blocks by one empty paragraph
 (`PROSE-FEAT-427`).
+
+A caret stands in a paragraph, so a cell is never without one (`PROSE-FEAT-490`). A deletion that
+crosses the edge of a cell joins nothing across it. What the selection left on each side stays
+there, and a cell taken whole keeps its first paragraph, empty. Two people can still empty a cell
+between them. Each peer then grows a paragraph in it, and one of the two stays on both sides.
 
 **Word and ODF.** What each property becomes on the way out, and what an import reads.
 

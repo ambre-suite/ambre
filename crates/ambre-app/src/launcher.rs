@@ -193,8 +193,6 @@ pub fn main() {
     let sel_stats_toile = RwSignal::new(None::<toile_chrome::SelStats>);
     // The find counters of both applications. The view keeps the match set,
     // so it alone writes them (`UI-THREAD-003`).
-    let find_result = RwSignal::new(None::<trame_chrome::FindPosition>);
-    let find_result_toile = RwSignal::new(None::<ambre_toile::message::FindResults>);
     // Presenter overlay panel signals (toile-presentation). The board view
     // publishes the mode; the switchboard fills the slide signals from the
     // enriched `SlideChanged`. Created here and passed to the shell.
@@ -313,7 +311,7 @@ pub fn main() {
         look: grid_look,
         active_sheet,
         filter_active,
-        find_result,
+        find: trame_chrome::find_port(),
         view_cmd: RwSignal::new(None),
         cover: shell_cover,
         followed: trame_followed,
@@ -336,7 +334,7 @@ pub fn main() {
         set_link: toile_set_link,
         followed_link: toile_followed_link,
         present_mode: present_toile,
-        find_result: find_result_toile,
+        find: toile_chrome::BoardFind::new(),
         cover: shell_cover,
     };
 
@@ -1273,9 +1271,9 @@ pub fn main() {
     let ch_tr_zoom = RwSignal::new(Scale::<Doc, View>::ONE);
     let ch_tr_active_sheet = RwSignal::new(Id::<Sheet>::from_text(String::new()));
     let ch_tr_filter_active = RwSignal::new(trame_chrome::SheetFilter::Unfiltered);
-    let ch_tr_find_result = RwSignal::new(None::<trame_chrome::FindPosition>);
+    let ch_tr_find = trame_chrome::find_port();
     let ch_toile_present = RwSignal::new(PresentMode::Editing);
-    let ch_toile_find_result = RwSignal::new(None::<ambre_toile::message::FindResults>);
+    let ch_toile_find = toile_chrome::BoardFind::new();
     let make_child_fn = move |document_id: Id<Document>,
                               doc_type: ambre_bus::DocType,
                               size: ambre_draw::Size,
@@ -1319,7 +1317,7 @@ pub fn main() {
                         set_link: ch_toile_set_link,
                         followed_link: ch_toile_followed_link,
                         present_mode: ch_toile_present,
-                        find_result: ch_toile_find_result,
+                        find: ch_toile_find,
                         // An embedded board shows no palette or bar of its
                         // own, so nothing covers it.
                         cover: RwSignal::new(ambre_client_core::cover::Cover::default()),
@@ -1361,7 +1359,7 @@ pub fn main() {
                         look: RwSignal::new(ambre_trame::ui::grid::GridLook::default()),
                         active_sheet: ch_tr_active_sheet,
                         filter_active: ch_tr_filter_active,
-                        find_result: ch_tr_find_result,
+                        find: ch_tr_find,
                         view_cmd: RwSignal::new(None),
                         cover: RwSignal::new(ambre_client_core::cover::Cover::default()),
                         followed: trame_followed,

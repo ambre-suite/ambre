@@ -252,7 +252,7 @@ fn a_confirming_change_clears_the_draft_it_covers() {
         origin: crate::message::ChangeOrigin::Local,
         seq: ambre_core::Seq::ZERO,
         acked: ambre_core::Seq::<crate::message::TextAck>::nth(1),
-        edits: vec![typed],
+        edits: vec![typed.into()],
         removed: Vec::new(),
     });
     assert!(state.inflight.is_empty());

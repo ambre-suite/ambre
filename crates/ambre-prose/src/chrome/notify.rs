@@ -5,7 +5,7 @@
 // the mapping from event to toast lives here, as Trame's and Toile's do.
 // ============================================================================
 
-use crate::message::{ProseCommand, ProseError, ProseEvent, ProseRefusal, RefusedAction};
+use crate::message::{EditMode, ProseCommand, ProseError, ProseEvent, ProseRefusal, RefusedAction};
 use ambre_bus::{Embed, UiEvent};
 use ambre_chrome::Toasts;
 
@@ -92,16 +92,43 @@ fn refused_paste(reason: &ProseRefusal) -> Option<String> {
     )
 }
 
-/// Raise the notice of a local deletion of a style, with its Undo
-/// (`PROSE-STYLE-066`). Undo restores the entry the deletion marked, so a
+/// Raise the notice of a local deletion of a style, or of a replace-all, with
+/// its Undo (`PROSE-STYLE-066`, `PROSE-UI-595`). The Undo of a style restores the entry the deletion marked, so a
 /// later edit stays as it is. A no-op for every other event.
 pub fn offer_undo<S: Embed<ProseEvent>, P: ambre_bus::ChannelPlane>(
     toasts: &Toasts,
     signals: super::ProseSignals,
     ev: &UiEvent<S, P>,
 ) {
-    let Some(ProseEvent::StyleDeleted(gone)) = ev.viewport_event::<ProseEvent>() else {
-        return;
+    let gone = match ev.viewport_event::<ProseEvent>() {
+        Some(ProseEvent::StyleDeleted(gone)) => gone,
+        Some(ProseEvent::ReplaceDone { replaced, mode }) => {
+            let count = replaced.get();
+            let words = match mode {
+                EditMode::Editing => ambre_commands::trn!(
+                    "Replaced {count} match",
+                    "Replaced {count} matches",
+                    count
+                ),
+                EditMode::Suggesting => ambre_commands::trn!(
+                    "Suggested {count} replacement",
+                    "Suggested {count} replacements",
+                    count
+                ),
+            };
+            toasts.raise_with_action(
+                ambre_chrome::ToastKind::Info,
+                words,
+                ambre_chrome::ToastAction {
+                    label: ambre_commands::tr!("Undo").to_owned(),
+                    run: leptos::prelude::Callback::new(move |()| {
+                        leptos::prelude::Set::set(&signals.format, Some(crate::ui::commands::UNDO));
+                    }),
+                },
+            );
+            return;
+        }
+        _ => return,
     };
     let stored = gone.stored.clone();
     toasts.raise_with_action(
