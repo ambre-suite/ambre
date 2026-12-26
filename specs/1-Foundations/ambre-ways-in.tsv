@@ -112,6 +112,7 @@ crates/ambre-toile/src/ui/text_press.rs	button	Text bar
 crates/ambre-toile/src/ui/view/	nothing	the code that runs a command
 crates/ambre-trame/src/chrome/commands.rs	nothing	the state of a command
 crates/ambre-trame/src/chrome/comments.rs	button	Context panel
+crates/ambre-trame/src/chrome/cond_format_panel.rs	button	Context panel
 crates/ambre-trame/src/chrome/data_panel.rs	button	Context panel
 crates/ambre-trame/src/chrome/handler.rs	nothing	the code that runs a command
 crates/ambre-trame/src/chrome/panel	button	Context panel

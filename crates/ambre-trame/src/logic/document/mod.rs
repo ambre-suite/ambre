@@ -28,6 +28,9 @@ pub mod schema;
 /// The schema reading belt (`SCHEMA-017`).
 #[cfg(test)]
 mod schema_reading;
+/// The readings of the objects over the cells, for the same belt.
+#[cfg(test)]
+mod schema_reading_floating;
 /// The schema shape belt (`SCHEMA-018`).
 #[cfg(test)]
 mod schema_shape;

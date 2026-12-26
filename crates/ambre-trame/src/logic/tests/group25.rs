@@ -229,7 +229,6 @@ fn a_conditional_format_holds_an_anchored_axis() {
             bg: Some(red),
             bold: ambre_core::Weight::Regular,
         },
-        priority: ambre_core::Rank::new(0),
     });
     let drawn: Vec<bool> = state
         .pack_cells(rect(0, 0, 3, 0))

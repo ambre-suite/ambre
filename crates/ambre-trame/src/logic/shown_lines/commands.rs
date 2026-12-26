@@ -199,6 +199,7 @@ impl Then<'_> {
             | C::ClearActiveFilter
             | C::AddCondFormat { .. }
             | C::UpdateCondFormat { .. }
+            | C::MoveCondFormat { .. }
             | C::RemoveCondFormat { .. }
             | C::RemoveValidation { .. }
             | C::Protection(_)

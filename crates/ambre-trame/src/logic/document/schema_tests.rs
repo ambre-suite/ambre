@@ -1043,7 +1043,6 @@ fn a_version_14_build_refuses_a_workbook_that_holds_a_conditional_format() {
             bg: Some(ambre_core::Rgb::from_bits(0xff_00_00)),
             bold: ambre_core::Weight::Regular,
         },
-        priority: ambre_core::Rank::new(0),
     });
     let bytes = st.export_snapshot();
     let version_14 = Version::<Schema>::new(14);

@@ -1,7 +1,6 @@
 use super::*;
 use crate::logic::test_support::name;
 use crate::message::{CondFormatKind, TrameRefusal};
-use ambre_core::Rank;
 use ambre_core::index::Pos;
 
 fn at(row: u32, col: u32) -> CellPos {
@@ -136,7 +135,6 @@ fn a_rename_rewrites_the_formula_of_a_conditional_format() {
         range: CellRect::spanning(at(0, 0), at(2, 0)),
         rule: CondFormatKind::GreaterThan("=MIN(TOTAL)".to_owned()),
         style: crate::ui::data_tools::STYLE_PRESETS[0].style,
-        priority: Rank::new(0),
     });
     let out = rename(&mut state, "TOTAL", "Sales");
     let listed = out.display.iter().find_map(|event| match event {

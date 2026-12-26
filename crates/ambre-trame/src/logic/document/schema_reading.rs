@@ -34,6 +34,7 @@ use crate::message::{BorderPen, CellStyle, TrameCommand};
 use ambre_core::schema::verdict;
 use loro::{ExportMode, LoroValue};
 
+use super::schema_reading_floating::floating_reading;
 use super::schema_shape::{
     ANY, canonical_root, declared_keys, declared_sheet_prefixes, key_segment,
     keys_are_schema_words, section_of, workbook_of_every_key,
@@ -41,8 +42,7 @@ use super::schema_shape::{
 use crate::logic::TrameState;
 use crate::logic::document::Uid;
 use crate::logic::document::schema::{
-    FilterKey, FloatingKey, FrozenKey, PageSetupKey, Root, SCHEMA_VERSION, SheetContainer,
-    SheetRoot,
+    FilterKey, FrozenKey, PageSetupKey, Root, SCHEMA_VERSION, SheetContainer, SheetRoot,
 };
 use crate::logic::formula::types::NameTarget;
 use crate::{CellPos, Col};
@@ -52,10 +52,10 @@ use ambre_core::Flag as _;
 const FROZEN: &str = include_str!("../../../schema/readings.txt");
 
 /// One stored value: the root it sits under, the keys down to it, and the value.
-struct Stored {
+pub(super) struct Stored {
     root: String,
-    keys: Vec<String>,
-    value: LoroValue,
+    pub(super) keys: Vec<String>,
+    pub(super) value: LoroValue,
 }
 
 /// Every stored value of a workbook, maps walked to their leaves and lists
@@ -127,12 +127,12 @@ fn frozen_path(stored: &Stored) -> String {
 }
 
 /// A one-based cell position, the spelling every reading uses.
-fn cell(at: CellPos) -> String {
+pub(super) fn cell(at: CellPos) -> String {
     format!("R{}C{}", ordinal(at.row.get()), ordinal(at.col.get()))
 }
 
 /// The one-based ordinal of the zero-based position `pos`.
-fn ordinal(pos: u32) -> u32 {
+pub(super) fn ordinal(pos: u32) -> u32 {
     pos.saturating_add(1)
 }
 
@@ -319,84 +319,6 @@ fn reading(reader: &TrameState, stored: &Stored) -> Option<String> {
     }
 }
 
-/// The reading of one key of an object that floats over the cells.
-fn floating_reading(reader: &TrameState, stored: &Stored, sheet: &Id<Sheet>) -> Option<String> {
-    let [id, key, rest @ ..] = stored.keys.as_slice() else {
-        return None;
-    };
-    let (_, record) = reader
-        .floating_records(sheet)
-        .into_iter()
-        .find(|(held, _)| held.as_str() == id)?;
-    let chart = record.chart.as_deref()?;
-    let value = match &stored.value {
-        LoroValue::String(text) => Some(ambre_chart::Stored::Text(text.to_string())),
-        LoroValue::Double(number) => Some(ambre_chart::Stored::Number(*number)),
-        _ => None,
-    };
-    if let Some(key) = ambre_chart::ChartKey::parse(key) {
-        return Some(format!(
-            "{:?}",
-            ambre_chart::ChartSetting::read(key, &value?)?
-        ));
-    }
-    Some(match FloatingKey::parse(key)? {
-        FloatingKey::Kind => "a chart".to_owned(),
-        FloatingKey::Anchor => {
-            let corner = record.corner?;
-            let at = corner.cell.place(&reader.index)?.top_left;
-            let (inset, point) = (corner.inset, corner.at);
-            format!(
-                "{} and {} x {} px inside, at {} x {} px of the sheet",
-                cell(at),
-                inset.x.get(),
-                inset.y.get(),
-                point.x.get(),
-                point.y.get()
-            )
-        }
-        FloatingKey::Size => {
-            let size = record.size?;
-            format!("{} x {} px", size.width.get(), size.height.get())
-        }
-        FloatingKey::Tie => format!("{:?}", record.tie),
-        FloatingKey::Stack => format!("stands at {}", record.stack),
-        FloatingKey::Description => format!("described as {:?}", record.description),
-        FloatingKey::Range => {
-            let range = chart.range.as_ref()?.place(&reader.index)?;
-            format!(
-                "reads {}:{}",
-                cell(range.top_left),
-                cell(range.bottom_right)
-            )
-        }
-        FloatingKey::SeriesIn => format!("a series in {:?}", chart.series_in),
-        FloatingKey::SeriesNames => format!("the series hold {:?}", chart.heads.series),
-        FloatingKey::PlaceNames => format!("the places hold {:?}", chart.heads.places),
-        FloatingKey::SeriesOrder => {
-            let row = |uid: &Uid| reader.index.row_pos(uid).map(|row| ordinal(row.get()));
-            format!(
-                "the rows {:?}",
-                chart.order.iter().filter_map(row).collect::<Vec<_>>()
-            )
-        }
-        FloatingKey::Solid => format!("{:?}", chart.solid?),
-        FloatingKey::Series => {
-            let (line, setting) = rest.first()?.split_once('/')?;
-            let uid = Uid::parse(line)?;
-            let row = ordinal(reader.index.row_pos(&uid)?.get());
-            let held = chart.lines.get(&uid)?;
-            match ambre_chart::SeriesKey::parse(setting) {
-                Some(key) => format!(
-                    "row {row} draws {:?}",
-                    ambre_chart::SeriesSetting::read(key, &value?)?
-                ),
-                None => format!("row {row} is {:?}", held.shown),
-            }
-        }
-    })
-}
-
 /// The reading of a value under a per-sheet container of the active sheet.
 fn sheet_reading(
     reader: &TrameState,
@@ -560,11 +482,15 @@ fn sheet_reading(
                 .cond_formats_of(sheet, index)
                 .into_iter()
                 .find(|rule| rule.id.as_str() == key)?;
+            let (_, record) = reader
+                .cond_format_records(sheet)
+                .into_iter()
+                .find(|(id, _)| id.as_str() == key)?;
             Some(format!(
                 "{}:{} at priority {} draws {:?} on {:?}",
                 cell(rule.rect.top_left),
                 cell(rule.rect.bottom_right),
-                rule.priority.get(),
+                record.priority,
                 rule.style,
                 rule.rule
             ))

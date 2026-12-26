@@ -444,16 +444,20 @@ impl TrameState {
                 range,
                 rule,
                 style,
-                priority,
-            } => self.add_cond_format(&sheet_id, range, &rule, style, priority),
+            } => self.add_cond_format(&sheet_id, range, &rule, style),
             TrameCommand::UpdateCondFormat {
                 sheet_id,
                 id,
                 range,
                 rule,
                 style,
-                priority,
-            } => self.update_cond_format(&sheet_id, &id, range, &rule, style, priority),
+            } => self.update_cond_format(&sheet_id, &id, range, &rule, style),
+            TrameCommand::MoveCondFormat {
+                sheet_id,
+                id,
+                side,
+                other,
+            } => self.move_cond_format(&sheet_id, &id, side, &other),
             TrameCommand::RemoveCondFormat { sheet_id, id } => {
                 self.remove_cond_format(&sheet_id, &id)
             }

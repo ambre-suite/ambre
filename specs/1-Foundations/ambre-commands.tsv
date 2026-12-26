@@ -29,7 +29,6 @@ TrameCommand::OpenTemporaryView	story	A reader filters for their eyes alone
 TrameCommand::RenameFilterView	story	A reader filters for their eyes alone
 TrameCommand::SetDocumentLocale	engine	the Logic thread sends it when the client creates a document, with the language of the user
 TrameCommand::SetReaderLocale	engine	the Logic thread hands the locale of the device to a sheet as it opens
-TrameCommand::UpdateCondFormat	story	A user edits a conditional format
 prose BlockInit::Heading	engine	an import and a paste write a heading; the page turns a paragraph into one	ProseCommand::SetHeadingLevel
 prose FontFamily::Other	story	A user adds a font to a document
 prose ImageAlign::Left	engine	an import writes it; the page aligns a picture as it aligns a paragraph

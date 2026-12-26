@@ -9,14 +9,13 @@
 // ============================================================================
 
 use ambre_bus::CellRect;
-use ambre_core::Rank;
-use ambre_core::id::{CondFormat, FilterView, Id, Sheet};
+use ambre_core::id::{FilterView, Id, Sheet};
 
-use super::data_tools::{CONDITIONS, Condition, SelectionRules, ViewOpen, build_condition};
+use super::data_tools::{CONDITIONS, SelectionRules, ViewOpen};
 use crate::logic::document::columns::col_to_alpha;
 use crate::message::{
-    CondFormatEntry, CondFormatKind, CondStyle, FilterViewEntry, TrameCommand, TrameEvent,
-    ValidationKind, ViewCriterion,
+    CondFormatEntry, CondFormatKind, FilterViewEntry, TrameCommand, TrameEvent, ValidationKind,
+    ViewCriterion,
 };
 
 /// The reference of `rect` as a person reads it: `B2`, or `B2:D5`.
@@ -52,33 +51,6 @@ impl SelectionRules {
         self.protections.clone_from(protections.as_ref());
         self.list_arrow = *list_arrow;
         true
-    }
-
-    /// The command that adds a format of `condition` over the selection,
-    /// applied after the rules already there. `None` before the first
-    /// answer, or while a value the condition needs is blank.
-    pub fn add_format(
-        &self,
-        condition: Condition,
-        values: &[String],
-        style: CondStyle,
-    ) -> Option<TrameCommand> {
-        let rank = i64::try_from(self.cond_formats.len()).ok()?;
-        Some(TrameCommand::AddCondFormat {
-            sheet_id: self.sheet_id.clone()?,
-            range: self.selection?,
-            rule: build_condition(condition, values)?,
-            style,
-            priority: Rank::new(rank),
-        })
-    }
-
-    /// The command that removes the format `id`.
-    pub fn remove_format(&self, id: Id<CondFormat>) -> Option<TrameCommand> {
-        Some(TrameCommand::RemoveCondFormat {
-            sheet_id: self.sheet_id.clone()?,
-            id,
-        })
     }
 
     /// The command that removes the validation the section shows.

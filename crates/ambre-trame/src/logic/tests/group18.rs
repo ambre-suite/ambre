@@ -489,7 +489,6 @@ fn format_rule(
     (first, last): (u32, u32),
     rule: crate::message::CondFormatKind,
     style: crate::message::CondStyle,
-    priority: i64,
 ) -> TrameOutcome {
     state.handle_command(TrameCommand::AddCondFormat {
         sheet_id: default_sheet(),
@@ -499,7 +498,6 @@ fn format_rule(
         ),
         rule,
         style,
-        priority: ambre_core::Rank::new(priority),
     })
 }
 
@@ -533,7 +531,6 @@ fn a_matching_rule_overrides_the_drawn_style_and_stores_none() {
         (0, 9),
         CondFormatKind::GreaterThan("5".to_owned()),
         ALERT,
-        0,
     );
     assert!(out.update.is_some(), "the rule is a delta");
     assert!(
@@ -595,13 +592,13 @@ fn each_rule_kind_matches_what_it_names() {
         for (row, text) in [(0, "10"), (1, "3"), (2, "apple")] {
             set(&mut state, row, 0, text);
         }
-        format_rule(&mut state, 0, (0, 3), rule.clone(), ALERT, 0);
+        format_rule(&mut state, 0, (0, 3), rule.clone(), ALERT);
         let drawn: Vec<bool> = fills(&state, 0, 4).iter().map(Option::is_some).collect();
         assert_eq!(drawn, expected, "{rule:?}");
     }
     let mut state = TrameState::new();
     set(&mut state, 0, 0, "=1/0");
-    format_rule(&mut state, 0, (0, 1), CondFormatKind::IsError, ALERT, 0);
+    format_rule(&mut state, 0, (0, 1), CondFormatKind::IsError, ALERT);
     assert_eq!(fills(&state, 0, 2), vec![RED, None]);
 }
 
@@ -623,7 +620,6 @@ fn a_formula_rule_reads_from_the_cell_tested() {
         (0, 2),
         CondFormatKind::Formula(CellText::<SourceForm>::new("=A1>5".to_owned())),
         ALERT,
-        0,
     );
     assert_eq!(fills(&state, 1, 3), vec![RED, None, RED]);
     state.insert_line(Pos::<Row>::new(0));
@@ -638,11 +634,12 @@ fn a_formula_rule_reads_from_the_cell_tested() {
     assert_eq!(fills(&state, 1, 4), vec![None, RED, RED, RED]);
 }
 
-/// Of two rules that match one cell, the first in priority draws it. An
-/// update replaces a rule and a removal drops it.
+/// `TRAME-FEAT-018`: of two rules that match one cell, the first
+/// in order draws it. An update keeps the place of its rule, a move changes
+/// it, and a removal drops the rule.
 #[test]
 fn the_first_rule_in_priority_draws_the_cell() {
-    use crate::message::{CondFormatKind, CondStyle};
+    use crate::message::{CondFormatKind, CondStyle, RuleSide};
     let blue = CondStyle {
         fg: None,
         bg: Some(ambre_core::Rgb::from_bits(0x00_00_ff)),
@@ -650,25 +647,26 @@ fn the_first_rule_in_priority_draws_the_cell() {
     };
     let mut state = TrameState::new();
     set(&mut state, 0, 0, "10");
-    format_rule(&mut state, 0, (0, 0), CondFormatKind::IsNotEmpty, blue, 2);
-    format_rule(
-        &mut state,
-        0,
-        (0, 0),
-        CondFormatKind::GreaterThan("5".into()),
-        ALERT,
-        1,
-    );
-    assert_eq!(fills(&state, 0, 1), vec![RED]);
-    let first = state.cond_formats()[0].id.clone();
+    let five = || CondFormatKind::GreaterThan("5".into());
+    format_rule(&mut state, 0, (0, 0), five(), blue);
+    format_rule(&mut state, 0, (0, 0), CondFormatKind::IsNotEmpty, blue);
+    let [blue_id, red_id] = [0, 1].map(|at| state.cond_formats()[at].id.clone());
     state.handle_command(TrameCommand::UpdateCondFormat {
         sheet_id: default_sheet(),
-        id: first.clone(),
+        id: red_id.clone(),
         range: CellRect::spanning(CellPos::ORIGIN, CellPos::ORIGIN),
-        rule: CondFormatKind::GreaterThan("5".into()),
+        rule: five(),
         style: ALERT,
-        priority: ambre_core::Rank::new(3),
     });
+    assert_eq!(fills(&state, 0, 1), vec![blue.bg]);
+    state.handle_command(TrameCommand::MoveCondFormat {
+        sheet_id: default_sheet(),
+        id: blue_id,
+        side: RuleSide::After,
+        other: red_id,
+    });
+    assert_eq!(fills(&state, 0, 1), vec![RED]);
+    state.handle_command(TrameCommand::Undo);
     assert_eq!(fills(&state, 0, 1), vec![blue.bg]);
     let blue_id = state.cond_formats()[0].id.clone();
     state.handle_command(TrameCommand::RemoveCondFormat {
@@ -698,7 +696,7 @@ fn a_rule_reaches_a_peer_and_a_gradient_is_refused() {
     let mut base = TrameState::new();
     set(&mut base, 0, 0, "10");
     let (mut a, mut b) = two_peers(&base);
-    let out = format_rule(&mut b, 0, (0, 0), CondFormatKind::IsNotEmpty, ALERT, 0);
+    let out = format_rule(&mut b, 0, (0, 0), CondFormatKind::IsNotEmpty, ALERT);
     a.apply_remote(&out.update.expect("a delta"));
     assert_eq!(fills(&a, 0, 1), vec![RED]);
     let out = format_rule(
@@ -709,7 +707,6 @@ fn a_rule_reaches_a_peer_and_a_gradient_is_refused() {
             color: ambre_core::Rgb::from_bits(1),
         },
         ALERT,
-        0,
     );
     assert!(out.update.is_none());
     assert!(out.display.iter().any(|e| matches!(

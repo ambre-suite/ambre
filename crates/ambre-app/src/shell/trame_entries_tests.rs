@@ -894,13 +894,35 @@ async fn each_data_rule_leaves_by_the_button_of_its_section() {
     page.choose_at(cell(1, 0), "Conditional formatting...")
         .await;
     page.settle_later().await;
-    page.type_in(
-        "[data-section=\"trame.cond_formats\"] input.ambre-kit-text",
-        "3",
-    )
-    .await;
-    page.press_on("[aria-label=\"Add the format\"]").await;
-    assert_eq!(page.all(LINE).len(), 1, "the format is stored");
+    const VALUE: &str = "[data-section=\"trame.cond_formats\"] input[aria-label=\"Value\"]";
+    const ADD: &str = "[data-section=\"trame.cond_formats\"] .ambre-trame-protect-add";
+    const SAVE: &str = "[aria-label=\"Save the format\"]";
+    for value in ["3", "4"] {
+        page.press_on(ADD).await;
+        page.type_in(VALUE, value).await;
+        page.press_on(SAVE).await;
+    }
+    let lines = |page: &Page| page.texts("[data-rule] .ambre-trame-name-go > span");
+    let both = lines(&page);
+    assert_eq!(both.len(), 2, "the formats are stored: {both:?}");
+    // The last goes first, and its other arrow takes the focus (`TRAME-UI-318`).
+    page.all(".ambre-trame-rule-up")[1].click();
+    page.settle().await;
+    let moved = lines(&page);
+    assert_eq!([&moved[0], &moved[1]], [&both[1], &both[0]]);
+    page.settle_later().await;
+    let held = document().active_element().map(|e| e.class_name());
+    let held = held.unwrap_or_default();
+    assert!(held.contains("ambre-trame-rule-down"), "the focus: {held}");
+    // A press opens the first in its place (`TRAME-UI-316`).
+    page.press_on("[data-rule] .ambre-trame-name-go").await;
+    page.type_in(VALUE, "5").await;
+    page.press_on(SAVE).await;
+    let changed = lines(&page);
+    assert!(changed[0].contains('5'), "changed in place: {changed:?}");
+    assert_eq!(changed[1], both[0]);
+    page.press_on("[aria-label=\"Remove the format\"]").await;
+    assert_eq!(page.all(LINE).len(), 1, "one format left");
     page.press_on("[aria-label=\"Remove the format\"]").await;
     assert!(page.all(LINE).is_empty(), "the format is gone");
 

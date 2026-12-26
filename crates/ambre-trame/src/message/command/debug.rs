@@ -212,24 +212,20 @@ impl std::fmt::Debug for TrameCommand {
                 range,
                 rule,
                 style,
-                priority,
-            } => fields!("AddCondFormat", sheet_id, range, rule, style, priority),
+            } => fields!("AddCondFormat", sheet_id, range, rule, style),
             Self::UpdateCondFormat {
                 sheet_id,
                 id,
                 range,
                 rule,
                 style,
-                priority,
-            } => fields!(
-                "UpdateCondFormat",
+            } => fields!("UpdateCondFormat", sheet_id, id, range, rule, style),
+            Self::MoveCondFormat {
                 sheet_id,
                 id,
-                range,
-                rule,
-                style,
-                priority
-            ),
+                side,
+                other,
+            } => fields!("MoveCondFormat", sheet_id, id, side, other),
             Self::RemoveCondFormat { sheet_id, id } => fields!("RemoveCondFormat", sheet_id, id),
             Self::WriteValidation { form } => fields!("WriteValidation", form),
             Self::RemoveValidation { sheet_id, range } => {
