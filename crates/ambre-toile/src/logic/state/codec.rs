@@ -15,6 +15,7 @@ use loro::{Container, LoroText, LoroValue, ValueOrContainer};
 use crate::logic::command::{ClipBytes, ClipValue, InitContent, MediaRef};
 use crate::logic::connector::Connector;
 use crate::logic::document::body_marks;
+use crate::logic::document::style_keys::{self, Styled};
 use crate::logic::interop::Limits;
 use crate::message::{Body, PlaceField};
 use ambre_core::id::{self, Element, Id};
@@ -75,17 +76,13 @@ pub(super) fn stroke_aabb(points: &[StrokePoint]) -> Rect {
 }
 
 /// Seed a group element's scalar fields. A group paints nothing and its geometry
-/// is a derived union, so it carries no x/y/w/h. Only the type flag, lock state,
-/// rotation and default style live in the CRDT; the `children` list is attached
+/// is a derived union, so it carries no x/y/w/h. Only the type flag, lock state
+/// and rotation live in the CRDT; the `children` list is attached
 /// by the caller.
 pub(super) fn em_seed_group(em: &Fields<ElementKey>) {
     let _ = em.insert(ElementKey::Type, ElementKind::Group.type_tag());
     let _ = em.insert(ElementKey::Rot, 0.0);
     let _ = em.insert(ElementKey::Locked, false);
-    let _ = em.insert(
-        ElementKey::Style,
-        LoroValue::Binary(ElementStyle::default().to_bytes().into()),
-    );
 }
 
 /// Capture the scalar (non-container) fields of a map deep-value into an id-free
@@ -116,13 +113,17 @@ pub(super) fn capture_scalars<K: FieldKey + PartialEq>(
 /// Write captured clipboard fields into a fresh element / connector map.
 /// `offset` is added to the `x` / `y` coordinates so the paste lands at the
 /// cursor.
-pub(super) fn write_clip_fields<'a, K: FieldKey>(
+pub(super) fn write_clip_fields<'a, K: Styled>(
     m: &Fields<K>,
     fields: impl IntoIterator<Item = (K, &'a ClipValue)>,
     offset: Vec2,
 ) {
+    let mut style = None;
     for (k, v) in fields {
         match v {
+            // A copy carries the style whole, under one word. It is written
+            // field by field once the map names its kind (`TOILE-018`).
+            ClipValue::Bin(b) if k == K::REGISTER => style = Some(b),
             ClipValue::F64(d) => {
                 // A pasted box is held inside the world bound, as every
                 // other write of one is (`TOILE-274`).
@@ -166,6 +167,20 @@ pub(super) fn write_clip_fields<'a, K: FieldKey>(
             }
         }
     }
+    // A layout this build does not read pastes as the default look.
+    if let Some(style) = style.and_then(|b| ElementStyle::try_from_bytes(b.as_bytes())) {
+        let _ = style_keys::write(m, &style);
+    }
+}
+
+/// The style of a copied element or arrow, whole, under the word an older
+/// build reads it by.
+pub(super) fn clip_style<K: Styled>(m: &Fields<K>) -> (K, ClipValue) {
+    let style = style_keys::read(m).0.to_bytes();
+    (
+        K::REGISTER,
+        ClipValue::Bin(Payload::<ClipBytes>::new(style)),
+    )
 }
 
 pub(super) fn content_matches(kind: ElementKind, content: &InitContent) -> bool {
@@ -406,21 +421,6 @@ pub(super) fn write_connector(
     let _ = cm.insert(ConnectorKey::PathType, encode_path_type(path_type));
     let _ = cm.insert(ConnectorKey::ArrowStart, arrows.start.as_bool());
     let _ = cm.insert(ConnectorKey::ArrowEnd, arrows.end.as_bool());
-    // The style register is seeded like an element's: an LWW binary the
-    // deriver reads back. So an arrow carries its own colour and width rather
-    // than borrowing a default (`TOILE-046`). It is born with no colour: each
-    // screen paints it in the ink of the ground it shows (`TOILE-UI-452`).
-    let _ = cm.insert(
-        ConnectorKey::Style,
-        LoroValue::Binary(
-            ElementStyle {
-                stroke: None,
-                ..ElementStyle::default()
-            }
-            .to_bytes()
-            .into(),
-        ),
-    );
     // The caption is seeded at birth, not on first edit. Seeding here gives
     // every peer the same `LoroText` container before anyone types, since it
     // travels in the creation delta. Two concurrent captions then merge inside

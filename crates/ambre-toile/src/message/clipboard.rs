@@ -65,7 +65,9 @@ ambre_core::crdt_names! {
         Rot = "rot",
         /// The advisory lock.
         Locked = "locked",
-        /// The whole style, one register (`TOILE-018`).
+        /// The whole style: what a copy carries, and what a board older than
+        /// version 5 holds. A board of today holds a key per field
+        /// (`TOILE-018`).
         Style = "style",
         /// The link target. An absent key means no link.
         Link = "link",
@@ -112,7 +114,7 @@ ambre_core::crdt_names! {
         ArrowEnd = "arrow_end",
         /// The edge caption, a text container seeded at birth (`TOILE-047`).
         Label = "label",
-        /// The whole style, one register.
+        /// The whole style, as for an element.
         Style = "style",
     }
 }

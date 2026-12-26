@@ -10,7 +10,7 @@ use loro::LoroValue;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 use loro::VersionVector;
 
-use super::{BoardWalks, ElementKey, Root, ToileState, codec};
+use super::{BoardWalks, Root, ToileState};
 use crate::logic::document::values::{ElementStyle, NodeId};
 
 impl ToileState {
@@ -80,11 +80,11 @@ impl ToileState {
         self.bounds.get(id).copied()
     }
 
-    /// The decoded style register of an element, or the default when absent.
+    /// The style of an element, or the default for one the board lacks.
     /// Test helper.
     pub fn style_of(&self, id: &Id<Element>) -> ElementStyle {
         self.element_map(id)
-            .map(|em| self.style_read(codec::bin_of(&em, ElementKey::Style).as_deref()))
+            .map(|em| self.style_read(&em))
             .unwrap_or_default()
     }
 
@@ -107,7 +107,7 @@ impl ToileState {
     pub(crate) fn debug_set_element_field(
         &mut self,
         id: &Id<Element>,
-        key: ElementKey,
+        key: super::ElementKey,
         value: &str,
     ) {
         if let Some(em) = self.element_map(id) {

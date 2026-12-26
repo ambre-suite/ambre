@@ -14,6 +14,64 @@ use crate::logic::state::ToileState;
 use crate::logic::state::names::Root;
 use crate::message::{Body, Cap, DisplayNode, ElementStyle, ListKind, LockState, TextEdit};
 
+/// `TOILE-374`: a copy carries the style whole, so an element and an arrow
+/// paste with the look they had, on another board too. An element of an older
+/// board, whose style is one register, pastes the same way.
+#[test]
+fn a_copy_keeps_the_look_of_each_element_and_arrow() {
+    use crate::message::LookEdit;
+    let mut st = ToileState::new();
+    let kinds = [
+        ElementKind::Shape(ShapeKind::Rect),
+        ElementKind::Shape(ShapeKind::Ellipse),
+        ElementKind::Sticky,
+        ElementKind::Text,
+    ];
+    let ids = kinds.map(|kind| add(&mut st, kind, Point::ZERO, 20.0));
+    let line = arrow(&mut st, &ids[0], &ids[1]);
+    let edits = vec![
+        LookEdit::Fill(None),
+        LookEdit::StrokeWidth(ambre_core::Px::new(5.0)),
+        LookEdit::Corner(ambre_core::Px::new(3.0)),
+    ];
+    st.handle_command(ToileCommand::RestyleElements {
+        ids: vec![ids[1].clone(), ids[2].clone()],
+        edits: edits.clone(),
+    });
+    st.handle_command(ToileCommand::RestyleConnectors {
+        ids: vec![line],
+        edits,
+    });
+    let older = ElementStyle {
+        corner: ambre_core::Px::new(12.0),
+        ..ElementStyle::default()
+    };
+    st.element_map(&ids[3])
+        .expect("the text")
+        .insert(
+            crate::message::ElementKey::Style,
+            loro::LoroValue::Binary(older.to_bytes().into()),
+        )
+        .expect("the register of an older board");
+    assert_eq!(st.style_of(&ids[3]), older);
+
+    let payload = copied(&mut st, &ids.iter().collect::<Vec<_>>());
+    let styles = |st: &ToileState, ids: &[Id<Element>]| -> Vec<ElementStyle> {
+        ids.iter().map(|id| st.style_of(id)).collect()
+    };
+    let arrows = |st: &ToileState| -> Vec<ElementStyle> {
+        st.connector_ids()
+            .iter()
+            .filter_map(|id| Some(st.style_read(&st.connector_map(id)?)))
+            .collect()
+    };
+    let want = (styles(&st, &ids), arrows(&st));
+    assert_eq!(want.1.len(), 1);
+    let mut other = ToileState::new();
+    let landed = paste(&mut other, payload);
+    assert_eq!((styles(&other, &landed), arrows(&other)), want);
+}
+
 /// `TOILE-281`: a pasted payload is read through the schema of the map it lands in. A
 /// field the schema does not name is skipped as the clipboard bytes are
 /// read. A paste never writes a key the board does not read.

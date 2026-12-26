@@ -21,8 +21,8 @@ use ambre_core::id::{Connector, Element, Id};
 use crate::logic::document::values::{ElementKind, NodeId};
 
 use super::ToileState;
-use super::codec::{body_of, capture_scalars, kind_of, map_str, write_clip_fields};
-use super::names::{ConnectorKey, ElementKey, FieldValues, Fields, Root};
+use super::codec::{body_of, capture_scalars, clip_style, kind_of, map_str, write_clip_fields};
+use super::names::{ConnectorKey, ElementKey, FieldValues, Fields, Root, entry_in};
 
 impl ToileState {
     /// Copy + paste fused into a single undo item, offset by `delta`.
@@ -99,10 +99,11 @@ impl ToileState {
             let mut fields = match em.as_ref().map(|em| em.map().get_deep_value()) {
                 Some(LoroValue::Map(f)) => {
                     let f = FieldValues::<ElementKey>::new(&f);
-                    capture_scalars(f, ElementKey::ALL, &[ElementKey::Notes])
+                    capture_scalars(f, ElementKey::ALL, &[ElementKey::Notes, ElementKey::Style])
                 }
                 _ => Vec::new(),
             };
+            fields.extend(em.as_ref().map(clip_style));
             // The deep value of a body is its letters alone. One that sets
             // looks travels whole (`TOILE-UI-505`).
             if let Some(body) = em.as_ref().and_then(body_of).filter(|b| !b.is_plain())
@@ -140,7 +141,10 @@ impl ToileState {
         let conns = self.doc.get_map(Root::Connectors.as_str());
         let mut connectors = Vec::new();
         for (id, under) in arrows {
-            let Some(LoroValue::Map(f)) = conns.get(id.as_str()).map(|v| v.get_deep_value()) else {
+            let Some(cm) = entry_in::<ConnectorKey>(&conns, id) else {
+                continue;
+            };
+            let LoroValue::Map(f) = cm.map().get_deep_value() else {
                 continue;
             };
             let f = FieldValues::<ConnectorKey>::new(&f);
@@ -149,15 +153,17 @@ impl ToileState {
             if let (Some(&from_slot), Some(&to_slot)) =
                 (slot(ConnectorKey::From), slot(ConnectorKey::To))
             {
+                let mut fields = capture_scalars(
+                    f,
+                    ConnectorKey::ALL,
+                    &[ConnectorKey::From, ConnectorKey::To, ConnectorKey::Style],
+                );
+                fields.push(clip_style(&cm));
                 connectors.push(ClipConnector {
                     under,
                     from_slot,
                     to_slot,
-                    fields: capture_scalars(
-                        f,
-                        ConnectorKey::ALL,
-                        &[ConnectorKey::From, ConnectorKey::To],
-                    ),
+                    fields,
                 });
             }
         }

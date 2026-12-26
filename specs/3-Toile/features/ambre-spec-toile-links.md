@@ -98,8 +98,8 @@ that can fail. An embed's reference takes the same shape, for the same reason
 register write and one undo item, and nothing else on the element moves (`TOILE-066`,
 `TOILE-111`). A locked element refuses it like it refuses every other edit.
 
-**Why the link is not part of the style.** The style register is one value written whole. Folding
-a link into it would make every restyle of a selection overwrite the links of its members. A link is
+**Why the link is not part of the style.** A paste of a look, or a reset to the default one, must not
+touch the link of an element. A link is
 navigation, not a visual attribute, and the lock flag sits outside the style for that same reason
 (`features/ambre-spec-toile-styles.md`).
 
@@ -176,7 +176,7 @@ rule on 2026-12-10.
 
 | Decision | Rejected alternative | Why not |
 | :--- | :--- | :--- |
-| The link is a register of its own | a field of the style register | the style is written whole, so a link inside it would be erased by any restyle of a selection that included the element |
+| The link is a register of its own | a field of the style | an import and a boolean operation write a whole style, so a link inside it would be lost or copied with the look |
 | Following writes nothing | recording the jump, so a presenter could replay it | a jump is one user's camera, and a camera is per user; writing it would put one user's navigation into the other users' history |
 | A dead frame target is inert | clearing the register when the frame is gone | it destroys data on a read, and the target may come back through a late change or an undo |
 | A web address is opened by the shell, never fetched | fetching a preview of the address | the board holds document content, so a fetch from the board would put a request next to plaintext and give an attacker a path to it. The shell opens a sandboxed tab and the board learns nothing |

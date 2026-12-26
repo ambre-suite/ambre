@@ -28,7 +28,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-165` | `OBS` | A connector that goes dangling because its endpoint left MUST be announced too, not only one re-aimed at a missing element. | this spec section 3 | `ambre_toile::logic::convergence_tests::an_arrow_stranded_by_a_peer_is_announced` -- a concurrent delete announcing the arrow on both peers, and the later delta that strands nothing announcing nothing | none | verified |
 | `TOILE-043` | `INV` | A connector MUST sit in the one paint order with the elements, so it can be placed behind one. | this spec section 3; `features/ambre-spec-toile-z-order.md` | `ambre_toile::logic::convergence_tests::an_arrow_goes_behind_an_element` -- the engine end; `ambre_toile::ui::arrow::tests::an_arrow_answers_delete_and_the_z_order` -- the four entries that send it | none | verified |
 | `TOILE-045` | `INV` | A connector MUST be culled with the viewport, like an element. | this spec section 3 | `ambre_toile::logic::convergence_tests::an_arrow_off_screen_is_culled`; `ambre_toile::logic::connector::tests::the_hull_holds_the_routed_path` | none | verified |
-| `TOILE-046` | `INV` | A connector MUST carry its own style, so an arrow can be coloured and thickened. | this spec section 3 | `ambre_toile::logic::convergence_tests::an_arrow_carries_its_own_style` -- it restyles one arrow of two and reads the second keeping the default: the register is per connector, not shared | none | verified |
+| `TOILE-046` | `INV` | A connector MUST carry its own style, so an arrow can be coloured and thickened. | this spec section 3 | `ambre_toile::logic::convergence_tests::an_arrow_carries_its_own_style` -- it restyles one arrow of two and reads the second keeping the default: the style is per connector, not shared | none | verified |
 | `TOILE-167` | `INV` | Every path kind and every anchor the format stores MUST be reachable: a shape the document can hold is one a user can make. | this spec section 3 | not built | unbuilt -- lands with the `Every connector shape a user can make` Story (`ambre-roadmap.md` E6). Section 6 lists the shapes no gesture makes | unimplemented |
 | `TOILE-047` | `CONC` | A caption on a connector MUST converge character by character, like a note body. | this spec section 3 | `ambre_toile::logic::convergence_tests::concurrent_captions_converge` -- it holds two peers editing opposite ends of one caption and reads both surviving the merge | none | verified |
 | `TOILE-263` | `CONC` | Leaving a caption editor MUST keep a peer's edit to the same caption that arrived while it was open. | this spec section 3; `TOILE-047` | `ambre_toile::logic::convergence_tests::an_open_caption_editor_keeps_a_peers_edit` -- a peer's edit lands between the open and the close, and both writers' words survive on both replicas; structural -- the close sends the caption the editor opened on as the base (`ambre_toile::ui::edit::InlineEditor::opened`) | none | verified |
@@ -270,7 +270,7 @@ never reaches the peers, because presence carries element ids -- section 6.
 | A deleted endpoint leaves the connector in place | clearing the reference | it turns one user's delete into another user's data loss. Data is never destroyed by a merge: the local delete cleans up as an intentional batch, a concurrent one cannot, so the connector survives referencing a missing id and is simply skipped -- the same stance a merged-away cell takes in `features/ambre-spec-trame-cell-merges.md` |
 | Connectors live in the shared paint order | a connector layer painted after every element | an arrow behind a shape is an ordinary diagram, and a separate always-on-top pass makes it impossible |
 | An anchor is a side, not a point | a stored offset from the element origin | a side survives a resize and a rotation of the element, and a stored point does not. The free anchor exists for the case a user places deliberately |
-| End caps are two flags on the connector, not a style attribute | folding the caps into the style register | the direction of an arrow is what it means, so it belongs to the connector rather than to its style, and it survives a restyle |
+| End caps are two flags on the connector, not a style attribute | folding the caps into the style | the direction of an arrow is what it means, so it belongs to the connector rather than to its style, and it survives a restyle |
 
 ---
 
@@ -299,7 +299,7 @@ never reaches the peers, because presence carries element ids -- section 6.
   not hold. A delta from a peer is merged, not handled. A peer running older code can still land an
   arrow to an element that is not there. The board then carries it as dangling.
 * **A caption has no style and one size.** The view paints it in the theme's text ink at a fixed
-  world size in the default family. The arrow's style register now exists (`TOILE-046`), and the
+  world size in the default family. The arrow now has a style (`TOILE-046`), and the
   caption does not read it: colouring an arrow colours the line, never its words.
 * **A caption's box takes a constant, not a fit.** The wrap width and the click box are a constant,
   chosen before the font context exists (the editor opens outside the paint pass). A caption longer

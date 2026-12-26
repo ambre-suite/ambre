@@ -356,39 +356,67 @@ comments/*/messages/*/edited = 4 => message 1 edited 4
 comments/*/messages/*/ts = 2 => message 1 stamped 2
 comments/*/messages/*/ts = 3 => message 2 stamped 3
 comments/*/resolved = true => resolved
+connectors/*/align = 3 => aligned Justify
 connectors/*/arrow_end = true => arrowhead at end true
 connectors/*/arrow_start = false => arrowhead at start false
+connectors/*/corner = 3.5 => corner 3.5 px
+connectors/*/family = "f" => font "f"
+connectors/*/fill = 33752065 => fill #02030401
 connectors/*/from = "0000000000000001_00000001" => starts at (10, 5) px
 connectors/*/from_anch = "r" => leaves by Right
+connectors/*/ink = 235868173 => ink #0e0f100d
+connectors/*/italic = true => Italic
 connectors/*/label = "edge" => captioned "edge"
+connectors/*/opacity = 0.25 => opacity 0.25
 connectors/*/path_type = "s" => routed Straight as M10,5 L40,5
-connectors/*/style = 0201ffffffff0f000000803f0000803f000000000000004041900300000000000000 => fill #ffffffff, stroke none 1 px, opacity 1, corner 0 px, font default 12 pt weight 400, ink none
+connectors/*/place = 2 => text at the Bottom
+connectors/*/shadow = 018998ac50000038410000484100005841 => shadow #0a0b0c09 at (11.5, 12.5) px, blur 13.5 px
+connectors/*/size = 7.5 => 7.5 pt
+connectors/*/strike = true => Struck
+connectors/*/stroke = 101124101 => stroke #06070805
+connectors/*/stroke_w = 1.5 => stroke 1.5 px
+connectors/*/style = 0201ffffffff0f01ffe7cc99030000803f0000803f000000000000004041900300000000000000 => the base: fill #ffffffff, stroke #333333ff 1 px, opacity 1, corner 0 px, font default 12 pt weight 400, ink none
 connectors/*/to = "0000000000000001_00000002" => ends at (40, 5) px
 connectors/*/to_anch = "l" => arrives by Left
+connectors/*/underline = true => Underlined
+connectors/*/weight = 700 => weight 700
+elements/*/align = 1 => aligned Center
+elements/*/align = 3 => aligned Justify
 elements/*/autolayout = 00000000000000204000000000000010400000000000001040000000000000104000000000000010400000 => flows Horizontal, gap 8 px, padding [4.0, 4.0, 4.0, 4.0] px, aligned Start, sized Hug
 elements/*/children/* = "0000000000000001_00000002" => member 1 of 1
+elements/*/corner = 3.5 => corner 3.5 px
 elements/*/doc_id = "01010101-0101-0101-0101-010101010101" => embeds Toile document 01010101-0101-0101-0101-010101010101
 elements/*/doc_type = "Toile" => embeds Toile document 01010101-0101-0101-0101-010101010101
+elements/*/family = "f" => font "f"
+elements/*/fill = 33752065 => fill #02030401
 elements/*/h = 1 => 1 px tall
 elements/*/h = 10 => 10 px tall
 elements/*/hash = "0000000000000000000000000000000000000000000000000000000000000000" => draws media "0000000000000000000000000000000000000000000000000000000000000000"
+elements/*/ink = 235868173 => ink #0e0f100d
+elements/*/italic = true => Italic
 elements/*/link = 001768747470733a2f2f6578616d706c652e696e76616c6964 => links to "https://example.invalid"
 elements/*/locked = false => unlocked
 elements/*/locked = true => locked
 elements/*/name = "Slide" => titled "Slide"
 elements/*/notes = "say this" => speaker notes "say this"
+elements/*/opacity = 0.25 => opacity 0.25
 elements/*/path = "M0,0 L5,5" => outline M0,0 L5,5
+elements/*/place = 1 => text at the Middle
+elements/*/place = 2 => text at the Bottom
 elements/*/points = 0200000000000000000000803f0000803f0000803f0000803f => stroke of 9 points from (0, 0) to (1, 1) px
 elements/*/rot = 0 => turned 0 degrees
+elements/*/shadow = 018998ac50000038410000484100005841 => shadow #0a0b0c09 at (11.5, 12.5) px, blur 13.5 px
 elements/*/shape = "cylinder" => kind Shape(Flow(Cylinder))
 elements/*/shape = "diamond" => kind Shape(Flow(Diamond))
 elements/*/shape = "hexagon" => kind Shape(Flow(Hexagon))
 elements/*/shape = "parallelogram" => kind Shape(Flow(Parallelogram))
 elements/*/shape = "path" => kind Shape(Path)
 elements/*/shape = "rect" => kind Shape(Rect)
-elements/*/style = 0201ff95c2f70f00000000000000803f0000000000000000009003000000000001010101 => fill #fef08aff, stroke none 0 px, opacity 1, corner 0 px, font default 0 pt weight 400, ink none, aligned Center, text at the Middle
-elements/*/style = 0201ffffffff0f01ffe7cc99030000803f0000803f000000000000000000900300000000000000 => fill #ffffffff, stroke #333333ff 1 px, opacity 1, corner 0 px, font default 0 pt weight 400, ink none
-elements/*/style = 0201ffffffff0f01ffe7cc99030000803f0000803f000000000000004041900300000000000000 => fill #ffffffff, stroke #333333ff 1 px, opacity 1, corner 0 px, font default 12 pt weight 400, ink none
+elements/*/size = 7.5 => 7.5 pt
+elements/*/strike = true => Struck
+elements/*/stroke = 101124101 => stroke #06070805
+elements/*/stroke_w = 1.5 => stroke 1.5 px
+elements/*/style = 0201ffffffff0f01ffe7cc99030000803f0000803f000000000000004041900300000000000000 => the base: fill #ffffffff, stroke #333333ff 1 px, opacity 1, corner 0 px, font default 12 pt weight 400, ink none
 elements/*/text = "" => shows ""
 elements/*/text = "Discovery" => shows "Discovery"
 elements/*/text = "hello" => shows "hello"
@@ -413,9 +441,11 @@ elements/*/type = "shape" => kind Shape(Flow(Parallelogram))
 elements/*/type = "shape" => kind Shape(Path)
 elements/*/type = "shape" => kind Shape(Rect)
 elements/*/type = "sticky" => kind Sticky
+elements/*/underline = true => Underlined
 elements/*/url = "https://example.invalid" => embeds "https://example.invalid"
 elements/*/w = 1 => 1 px wide
 elements/*/w = 10 => 10 px wide
+elements/*/weight = 700 => weight 700
 elements/*/x = 0 => left edge at 0 px
 elements/*/x = 120 => left edge at 120 px
 elements/*/x = 300 => left edge at 300 px

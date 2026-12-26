@@ -2547,6 +2547,15 @@ ambre-toile | src/logic/redacted.rs | crate::logic::redacted | ByteLen.0 | field
 ambre-toile | src/logic/state/frames.rs | crate::logic::state::frames | ToileState::frame_children_inner() | ret | bool	generic	whether the membership write changed anything, a fact the caller reads to skip an empty commit
 ambre-toile | src/logic/state/caches.rs | crate::logic::state::caches | ToileState::strip_layers(keep) | param | impl Fn(&NodeId)->bool	generic	predicate over typed ids, the caller's filter
 ambre-toile | src/logic/state/caches.rs | crate::logic::state::caches | keys_under() | ret | Option<Option<Vec<String>>>	generic	generic parser/reader/formatter over text
+ambre-toile | src/logic/document/style_keys.rs | crate::logic::document::style_keys | <ElementKey as Styled>::default_look(kind) | param | Option<&str>	generic	a stored kind or shape tag as the map holds it, a later build's tag included, which the enum cannot name
+ambre-toile | src/logic/document/style_keys.rs | crate::logic::document::style_keys | <ElementKey as Styled>::default_look(shape) | param | Option<&str>	generic	a stored kind or shape tag as the map holds it, a later build's tag included, which the enum cannot name
+ambre-toile | src/logic/document/style_keys.rs | crate::logic::document::style_keys | Styled::default_look(kind) | param | Option<&str>	generic	a stored kind or shape tag as the map holds it, a later build's tag included, which the enum cannot name
+ambre-toile | src/logic/document/style_keys.rs | crate::logic::document::style_keys | Styled::default_look(shape) | param | Option<&str>	generic	a stored kind or shape tag as the map holds it, a later build's tag included, which the enum cannot name
+ambre-toile | src/logic/document/style_keys.rs | crate::logic::document::style_keys | <ConnectorKey as Styled>::default_look(_) | param | Option<&str>	generic	an arrow has one look, whatever its map names
+ambre-toile | src/logic/document/style_keys.rs | crate::logic::document::style_keys | <StyleKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-toile | src/logic/document/style_keys.rs | crate::logic::document::style_keys | NO_PAINT | const | i64	generic	the stored number of no colour, written into an untyped CRDT value
+ambre-toile | src/logic/document/style_keys.rs | crate::logic::document::style_keys | OF_THE_KIND | const | i64	generic	the stored number of an alignment or a place that follows the kind, written into an untyped CRDT value
+ambre-toile | src/logic/document/style_keys.rs | crate::logic::document::style_keys | paint_of(bits) | param | i64	generic	an untyped CRDT number, read into a colour or refused
 ambre-toile | src/logic/state/codec.rs | crate::logic::state::codec | bin_of() | ret | Option<Vec<u8>>	generic	opaque bytes handed to a parser/encoder/decoder
 ambre-toile | src/logic/state/codec.rs | crate::logic::state::codec | bool_of() | ret | Option<bool>	generic	untyped CRDT flag read by key: None when absent or not a bool, and the key the caller passes gives it its meaning
 ambre-toile | src/logic/state/codec.rs | crate::logic::state::codec | connector_label() | ret | Option<String>	free-text	the user's caption of an arrow, read from its LoroText: None when the key is missing
@@ -2571,7 +2580,6 @@ ambre-toile | src/logic/state/comments.rs | crate::logic::state::comments | push
 ambre-toile | src/logic/state/connectors.rs | crate::logic::state::connectors | ToileState::set_connector_label(base) | param | &str	free-text	label, message or user text
 ambre-toile | src/logic/state/connectors.rs | crate::logic::state::connectors | ToileState::set_connector_label(text) | param | &str	free-text	label, message or user text
 ambre-toile | src/logic/state/derive.rs | crate::logic::state::derive | ToileState::link_read(bytes) | param | Option<&[u8]>	generic	opaque bytes handed to a parser/encoder/decoder
-ambre-toile | src/logic/state/derive.rs | crate::logic::state::derive | ToileState::style_read(bytes) | param | Option<&[u8]>	generic	opaque bytes handed to a parser/encoder/decoder
 ambre-toile | src/logic/state/elements.rs | crate::logic::state::elements | ToileState::delete_from_doc() | ret | bool	generic	predicate or handled-flag result
 ambre-toile | src/logic/state/elements.rs | crate::logic::state::elements | ToileState::holds_a_lock() | ret | bool	generic	predicate or handled-flag result
 ambre-toile | src/logic/state/elements.rs | crate::logic::state::elements | ToileState::restyle_inner() | ret | bool	generic	predicate or handled-flag result

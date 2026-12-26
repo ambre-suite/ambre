@@ -238,7 +238,7 @@ is the format's (`TOILE-029`), and the frame is the place the code applies it (`
 | "Remove from frame", in the same menu | `RemoveFromFrames` naming the selection (`TOILE-UI-149`), offered when a frame holds part of it (`TOILE-UI-384`) |
 | typing in a deck row's name field | `RenameFrame` for that frame (`features/ambre-spec-toile-presentation.md section 4`) |
 
-**What a frame looks like.** A rectangle painted from its own style register, before its members,
+**What a frame looks like.** A rectangle painted from its own style, before its members,
 so it reads as a background rather than a box drawn over them. Its title sits above its top-left
 corner, outside the box, in screen space so it keeps one size through the zoom (`TOILE-253`). A
 press on it selects the frame, so a user grabs one without clicking through what is inside

@@ -17,6 +17,7 @@ use crate::logic::command::{
 use crate::logic::connector::outline_meets;
 use ambre_core::id::{Connector, Document, Element, Id};
 
+use crate::logic::document::style_keys::{self, StyleReading, Styled};
 use crate::logic::document::values::{
     ElementKind, ElementStyle, LinkTarget, ShapeKind, StrokePoint, UnitFraction,
 };
@@ -28,7 +29,7 @@ use super::codec::{
     bin_of, body_of, connector_label, doc_type_from_tag, f64_of, kind_of, locked, path_of,
     read_connector, rotation_of, stored_rect, str_of,
 };
-use super::names::{BoardKey, ConnectorKey, ElementKey, Fields, board};
+use super::names::{BoardKey, ElementKey, Fields, board};
 
 /// The stored file an image element names, `None` when it names none or
 /// a peer wrote an address that does not parse.
@@ -290,7 +291,7 @@ impl ToileState {
             .into_iter()
             .filter_map(|id| {
                 let em = self.element_map(&id)?;
-                let style = self.style_read(bin_of(&em, ElementKey::Style).as_deref());
+                let style = self.style_read(&em);
                 // A group carries no stored geometry: its rect is the derived
                 // member-union AABB, read from the bounds cache.
                 let bounds = if has_type(&em, ElementKind::Group) {
@@ -335,7 +336,7 @@ impl ToileState {
             stored_rect(&em)
         };
         let rot = rotation_of(&em);
-        let style = self.style_read(bin_of(&em, ElementKey::Style).as_deref());
+        let style = self.style_read(&em);
         let kind = kind_of(&em);
         // World transform: rotation about the AABB center.
         let center = bounds.center();
@@ -452,24 +453,18 @@ impl ToileState {
         out
     }
 
-    /// Decode a `"style"` register, noting a blob this build cannot read
-    /// (`SCHEMA-003`) before falling back to the default look.
-    ///
-    /// The fallback itself is unavoidable, since an unreadable register cannot be
-    /// drawn as anything else. The rule is about the notice, not the pixels.
-    ///
-    /// A map that holds no register reads as the default look, with no notice.
-    pub(super) fn style_read(&self, bytes: Option<&[u8]>) -> ElementStyle {
-        let Some(bytes) = bytes else {
-            return ElementStyle::default();
-        };
-        ElementStyle::try_from_bytes(bytes).unwrap_or_else(|| {
-            self.note_undecodable(bytes);
-            ElementStyle::default()
-        })
+    /// The style the map of an element or of an arrow holds, noting a stored
+    /// value this build cannot read (`SCHEMA-003`). That field shows as the
+    /// base of its map, and the others as they are stored.
+    pub(super) fn style_read<K: Styled>(&self, map: &Fields<K>) -> ElementStyle {
+        let (style, reading) = style_keys::read(map);
+        if reading == StyleReading::Partial {
+            self.note_unread();
+        }
+        style
     }
 
-    /// Decode a `"link"` register the same way. A missing or empty register is
+    /// Decode a `"link"` register, noting one this build cannot read. A missing or empty register is
     /// an element carrying no link, which is not a decode failure.
     fn link_read(&self, bytes: Option<&[u8]>) -> Option<LinkTarget> {
         let bytes = bytes.filter(|b| !b.is_empty())?;
@@ -491,9 +486,7 @@ impl ToileState {
         Some(DisplayConnector {
             id: id.clone(),
             path,
-            // A connector minted before the field existed holds no register,
-            // which reads as the default: the same look it had.
-            style: self.style_read(bin_of(&cm, ConnectorKey::Style).as_deref()),
+            style: self.style_read(&cm),
             arrows: conn.arrows,
             // A connector minted before the caption field carries none.
             label: connector_label(&cm).unwrap_or_default(),

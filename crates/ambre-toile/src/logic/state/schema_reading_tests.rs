@@ -50,6 +50,7 @@ use crate::logic::autolayout::AutoLayout;
 use crate::logic::command::{CommentAnchor, DisplayGeom};
 use crate::logic::document::body_marks::MarkKey;
 use crate::logic::document::schema::SCHEMA_VERSION;
+use crate::logic::document::style_keys::StyleKey;
 use crate::logic::document::values::{ElementStyle, FontSpec, LinkTarget, NodeId, Shadow};
 use ambre_core::Flag as _;
 use ambre_core::id::{Connector, Element, Frame, Id, Thread};
@@ -212,6 +213,51 @@ fn colour(rgba: Rgba) -> String {
 /// A colour that may be absent, which the painter reads as none.
 fn maybe_colour(rgba: Option<Rgba>) -> String {
     rgba.map_or_else(|| "none".to_owned(), colour)
+}
+
+/// What the style register of a board older than version 5 holds. A field
+/// stored beside it hides that part of it on the board.
+fn register_reading(stored: &Stored) -> Option<String> {
+    match &stored.value {
+        LoroValue::Binary(bytes) => Some(format!(
+            "the base: {}",
+            style_reading(&ElementStyle::try_from_bytes(bytes)?)
+        )),
+        _ => None,
+    }
+}
+
+/// What one stored field of a style sets, in its unit.
+fn field_reading(style: &ElementStyle, key: StyleKey) -> Option<String> {
+    let font = &style.font;
+    Some(match key {
+        StyleKey::Fill => format!("fill {}", maybe_colour(style.fill)),
+        StyleKey::Stroke => format!("stroke {}", maybe_colour(style.stroke)),
+        StyleKey::StrokeWidth => format!("stroke {} px", style.stroke_w.get()),
+        StyleKey::Opacity => format!("opacity {}", style.opacity),
+        StyleKey::Corner => format!("corner {} px", style.corner.get()),
+        StyleKey::Family => format!("font {:?}", font.family.as_ref()?.label()),
+        StyleKey::Size => format!("{} pt", f32::from(font.size)),
+        StyleKey::Weight => format!("weight {}", font.weight),
+        StyleKey::Italic => format!("{:?}", font.italic),
+        StyleKey::Underline => format!("{:?}", font.underline),
+        StyleKey::Strike => format!("{:?}", font.strikethrough),
+        StyleKey::Shadow => {
+            let Shadow {
+                color,
+                dx,
+                dy,
+                blur,
+            } = style.shadow?;
+            format!(
+                "shadow {} at ({dx}, {dy}) px, blur {blur} px",
+                colour(color)
+            )
+        }
+        StyleKey::Ink => format!("ink {}", maybe_colour(style.text_color)),
+        StyleKey::Align => format!("aligned {:?}", style.align?),
+        StyleKey::Place => format!("text at the {:?}", style.place?),
+    })
 }
 
 /// What a decoded style sets, field by field, each in its unit.
@@ -404,8 +450,11 @@ fn reading(reader: &ToileState, stored: &Stored) -> Option<String> {
 /// paints and the frame readers.
 fn element_reading(reader: &ToileState, stored: &Stored) -> Option<String> {
     let id = Id::<Element>::from_text(stored.key(0)?.to_owned());
-    let field = ElementKey::parse(stored.key(1)?)?;
     let shown = reader.display_element(&id)?;
+    if let Some(key) = StyleKey::parse(stored.key(1)?) {
+        return field_reading(&shown.style, key);
+    }
+    let field = ElementKey::parse(stored.key(1)?)?;
     let bounds = shown.bounds;
     match (field, &shown.geom) {
         (ElementKey::Type | ElementKey::Shape, _) => Some(format!("kind {:?}", shown.kind)),
@@ -417,7 +466,7 @@ fn element_reading(reader: &ToileState, stored: &Stored) -> Option<String> {
             let [a, b, ..] = shown.transform.as_coeffs();
             Some(format!("turned {} degrees", b.atan2(a).to_degrees()))
         }
-        (ElementKey::Style, _) => Some(style_reading(&shown.style)),
+        (ElementKey::Style, _) => Some(register_reading(stored)?),
         (ElementKey::Link, _) => Some(link_reading(shown.link.as_ref()?)),
         (ElementKey::Locked, _) => Some(
             if shown.locked == crate::message::LockState::Locked {
@@ -512,6 +561,9 @@ fn connector_reading(reader: &ToileState, stored: &Stored) -> Option<String> {
     let ends = route.segments().map(|s| (s.start(), s.end()));
     let start = ends.clone().next()?.0;
     let end = ends.last()?.1;
+    if let Some(key) = StyleKey::parse(stored.key(1)?) {
+        return field_reading(&shown.style, key);
+    }
     match ConnectorKey::parse(stored.key(1)?)? {
         ConnectorKey::From => Some(format!("starts at ({}, {}) px", start.x, start.y)),
         ConnectorKey::To => Some(format!("ends at ({}, {}) px", end.x, end.y)),
@@ -527,7 +579,7 @@ fn connector_reading(reader: &ToileState, stored: &Stored) -> Option<String> {
             shown.arrows.start.as_bool()
         )),
         ConnectorKey::ArrowEnd => Some(format!("arrowhead at end {}", shown.arrows.end.as_bool())),
-        ConnectorKey::Style => Some(style_reading(&shown.style)),
+        ConnectorKey::Style => Some(register_reading(stored)?),
         ConnectorKey::Label => Some(format!("captioned {:?}", shown.label)),
     }
 }

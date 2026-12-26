@@ -55,6 +55,7 @@ use crate::logic::command::{
 };
 use crate::logic::document::body_marks::MarkKey;
 use crate::logic::document::schema::{MIGRATIONS, SCHEMA_VERSION};
+use crate::logic::document::style_keys::{self, StyleKey};
 use crate::logic::document::values::{
     Anchor, ElementKind, ElementStyle, EndCaps, FlowShape, FontSpec, LinkTarget, NodeId, PathType,
     Shadow, ShapeKind, StrokePoint,
@@ -268,16 +269,9 @@ fn shape_of(doc: &LoroDoc) -> Shape {
     shape
 }
 
-/// The `postcard` layout of each binary register, as the encoding of one
-/// canonical value. An enum carries one line per variant, since a variant
-/// reordered moves only its own tag.
-///
-/// Every field is set, and to a value of its own. A reordering of two
-/// same-typed fields then moves the bytes like any other layout change. Nothing
-/// here is spelled with `..Default::default()`: a field added to one of these
-/// records must fail to compile rather than encode silently.
-fn postcard_layouts() -> Vec<(String, String)> {
-    let style = ElementStyle {
+/// A style with every field set, each to a value of its own.
+fn style_of_every_field() -> ElementStyle {
+    ElementStyle {
         fill: Some(Rgba::from_bits(0x0203_0401)),
         stroke: Some(Rgba::from_bits(0x0607_0805)),
         stroke_w: Px::<StoredBoard>::new(1.5),
@@ -300,7 +294,19 @@ fn postcard_layouts() -> Vec<(String, String)> {
         text_color: Some(Rgba::from_bits(0x0e0f_100d)),
         align: Some(ambre_core::TextAlign::Justify),
         place: Some(ambre_core::cell::CellVAlign::Bottom),
-    };
+    }
+}
+
+/// The `postcard` layout of each binary register, as the encoding of one
+/// canonical value. An enum carries one line per variant, since a variant
+/// reordered moves only its own tag.
+///
+/// Every field is set, and to a value of its own. A reordering of two
+/// same-typed fields then moves the bytes like any other layout change. Nothing
+/// here is spelled with `..Default::default()`: a field added to one of these
+/// records must fail to compile rather than encode silently.
+fn postcard_layouts() -> Vec<(String, String)> {
+    let style = style_of_every_field();
     let layout = AutoLayout {
         direction: Direction::Vertical,
         gap: Px::<Board>::new(1.5),
@@ -319,9 +325,14 @@ fn postcard_layouts() -> Vec<(String, String)> {
         pressure: ambre_core::Bounded::<crate::message::UnitFraction>::HALF,
     }];
     vec![
-        // `to_bytes` prefixes the style with its own version byte, so the frozen
-        // hex holds the framing as well as the layout.
+        // The whole style of a board older than version 5, and of a copy.
+        // `to_bytes` prefixes it with its own version byte, so the frozen hex
+        // holds the framing as well as the layout.
         (format!("elements/{ANY}/style"), hex(&style.to_bytes())),
+        (
+            format!("elements/{ANY}/shadow"),
+            hex(&encode(&style.shadow)),
+        ),
         (
             format!("elements/{ANY}/link#url"),
             hex(&LinkTarget::Url("u".into()).to_bytes()),
@@ -466,6 +477,7 @@ pub(super) fn schema_names() -> Vec<String> {
     found.extend(BoardKey::ALL.iter().map(|n| n.as_str()));
     found.extend(ElementKey::ALL.iter().map(|n| n.as_str()));
     found.extend(ConnectorKey::ALL.iter().map(|n| n.as_str()));
+    found.extend(StyleKey::ALL.iter().map(|n| n.as_str()));
     found.extend(MediaKey::ALL.iter().map(|n| n.as_str()));
     found.extend(ConfigKey::ALL.iter().map(|n| n.as_str()));
     found.extend(ThreadKey::ALL.iter().map(|n| n.as_str()));
@@ -619,9 +631,8 @@ pub(super) fn board_of_every_key() -> ToileState {
         ids: vec![rect.clone()],
         edits: LookEdit::all_of(&ElementStyle::default()),
     });
-    // A rectangle is born with rounded corners (`TOILE-UI-439`), and a
-    // restyle keeps them. The board stores the square default it held when
-    // this reading was frozen, so the bytes of every version stay the same.
+    // The rectangle comes from a board older than version 5: its style is one
+    // register, which is the base of its fields (`TOILE-UI-071`).
     if let Some(em) = st.element_map(&rect) {
         let _ = em.insert(
             super::names::ElementKey::Style,
@@ -673,7 +684,7 @@ pub(super) fn board_of_every_key() -> ToileState {
             StrokePoint::full_pressure(Px::<StoredBoard>::new(0.0), Px::<StoredBoard>::new(0.0)),
             StrokePoint::full_pressure(Px::<StoredBoard>::new(1.0), Px::<StoredBoard>::new(1.0)),
         ],
-        style: ElementStyle::default(),
+        style: style_of_every_field(),
     });
     st.handle_command(ToileCommand::CreateConnector {
         from: rect.clone(),
@@ -695,6 +706,16 @@ pub(super) fn board_of_every_key() -> ToileState {
             NodeId::Element(_) => None,
         })
         .expect("the connector is in the paint order");
+    // Version 5: an arrow with every field of a style, over the register an
+    // older board wrote.
+    if let Some(cm) = st.connector_map(&connector) {
+        let _ = cm.insert(
+            ConnectorKey::Style,
+            LoroValue::Binary(ElementStyle::default().to_bytes().into()),
+        );
+        style_keys::write(&cm, &style_of_every_field()).expect("the arrow takes a style");
+        st.doc.commit();
+    }
     st.handle_command(ToileCommand::SetConnectorLabel {
         id: connector,
         base: String::new(),

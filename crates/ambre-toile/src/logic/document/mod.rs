@@ -6,5 +6,7 @@
 pub(crate) mod body_marks;
 /// The persisted schema version and its migration registry.
 pub mod schema;
+/// The style of an element or of an arrow, one key per field.
+pub(crate) mod style_keys;
 /// The value types of the board document.
 pub mod values;

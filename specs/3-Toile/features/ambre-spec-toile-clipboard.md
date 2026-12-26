@@ -36,6 +36,7 @@ status values are normative in `ambre-spec-template.md`. The transport half is
 | `TOILE-132` | `POST` | A copied frame MUST carry its members, however deep the frames and the groups inside it go. | this spec section 3; `research/ambre-toile-open-choices-study.md` section 2 | `ambre_toile::logic::state::clipboard::tests::a_copied_frame_brings_its_content` -- a nested frame, a group and an arrow, on the same board and on another; `::one_undo_takes_back_a_copied_frame_and_its_content`; `::a_copied_frame_keeps_the_looks_of_its_texts`; `ambre_toile::logic::convergence_tests::a_copied_frame_carries_its_members_once` -- a member selected beside its frame | none | verified |
 | `TOILE-333` | `FAIL` | A copy MUST leave out a member the board no longer holds. | this spec section 3 | `ambre_toile::logic::state::clipboard::tests::a_copy_carries_no_member_the_board_lost` | none | verified |
 | `TOILE-330` | `POST` | A cut MUST remove what its copy took, the members of a frame included, and leave what is locked. | this spec section 3; `TOILE-033` | `ambre_toile::logic::state::clipboard::tests::a_cut_frame_leaves_whole_and_comes_back_whole` -- one undo brings the slide back, and the paste equals the source; `::a_cut_leaves_what_is_locked`; `ambre_toile::ui::view::driver::view_tests::a_cut_copies_then_removes_what_it_copied`; `ambre_belt::toile::tests::two_elements_dropped_in_a_frame_leave_with_it` -- by the real keys and presses, both ways, in Chrome and Firefox | none | verified |
+| `TOILE-374` | `POST` | A pasted element and a pasted arrow MUST have the style of what was copied, whichever build wrote it. | this spec section 3; `TOILE-018` | `ambre_toile::logic::state::clipboard::tests::a_copy_keeps_the_look_of_each_element_and_arrow` -- four kinds and an arrow on another board, one of them with the style register of an older board | none | verified |
 | `TOILE-133` | `POST` | A payload MUST carry the box of what was copied, so a paste knows where the selection sat. | this spec section 3 | `ambre_toile::logic::convergence_tests::copy_does_not_mutate_and_paste_remints_offset` -- it reads the source box off the payload and compares it with the copied element. Unwritten until now: section 3 carried the placement step, and no row said the payload holds the box that step needs | none | verified |
 | `TOILE-134` | `POST` | An arrow MUST be copied only when both of the elements it joins are copied. | this spec section 3 | `ambre_toile::logic::convergence_tests::paste_keeps_fully_copied_connector_drops_half_copied` -- it reads an empty arrow list off a one-endpoint copy and a single arrow off a two-endpoint one. It is the half `TOILE-013` was carrying, and it is a property of the copy rather than of the paste | none | verified |
 | `TOILE-067` | `FRAME` | A copy MUST NOT change the document, and MUST NOT reach the other users. | this spec section 3 | `ambre_toile::logic::convergence_tests::copy_does_not_mutate_and_paste_remints_offset` -- the absent delta and the unchanged element count; type-level -- the command is classified as non-mutating in `ambre-bus`, so the permission gate never treats it as a write | none | verified |
@@ -94,7 +95,7 @@ status values are normative in `ambre-spec-template.md`. The transport half is
   a private type, outside the sealed path (`ZK-001`), by the user's own copy gesture. The plain-text
   half is left empty, so nothing readable by another application leaves. The files of the copied
   pictures travel in that private type, in clear, as a copied text does.
-* **Verification.** 45 `verified`, 1 `unimplemented`. What holds is the round trip, the pasted box,
+* **Verification.** 46 `verified`, 1 `unimplemented`. What holds is the round trip, the pasted box,
   the content of a copied frame, its pictures, and what a pasted set is bound to. Browser tests
   paste a board picture, then a page, a range of a sheet and a screenshot.
 
@@ -152,7 +153,8 @@ note.
    of the first captured element above it (`TOILE-331`);
 3. capture each element's scalar fields, container fields excluded, and union the boxes into the
    source box (`TOILE-133`). A frame's speaker notes travel beside those fields, as their text, because
-   they are a shared container and not a scalar (`TOILE-137`);
+   they are a shared container and not a scalar (`TOILE-137`). The style travels
+   whole under one word, in the layout older builds read (`TOILE-374`);
 4. remap each group's and frame's membership to child slots, keeping only children in the set;
 5. keep an arrow only when both of its ends are in the set (`TOILE-134`). An arrow from a frame's
    member to the outside stays behind, as it does for a group;

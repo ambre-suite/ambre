@@ -6628,9 +6628,15 @@ enum PeerOp {
         nth: usize,
         radians: f64,
     },
+    /// One field of the style of an element, and of an arrow.
     RestyleNth {
         nth: usize,
-        fill: Rgba,
+        edit: LookEdit,
+    },
+    /// One field of the look of a text.
+    FormatNth {
+        nth: usize,
+        bold: bool,
     },
     PlaceNth {
         nth: usize,
@@ -6725,6 +6731,26 @@ enum PeerOp {
     },
 }
 
+/// An edit of one field of a style. A few values come back often, the default
+/// ones among them, so a field also goes back to no key.
+fn look_strategy() -> impl Strategy<Value = LookEdit> {
+    let paint = prop_oneof![
+        Just(None),
+        Just(ElementStyle::default().fill),
+        any::<u32>().prop_map(|bits| Some(Rgba::from_bits(bits))),
+    ];
+    (0u8..5, paint, 0u8..4).prop_map(|(field, paint, v)| {
+        let length = Px::<StoredBoard>::new(f32::from(v));
+        match field {
+            0 => LookEdit::Fill(paint),
+            1 => LookEdit::Stroke(paint),
+            2 => LookEdit::StrokeWidth(length),
+            3 => LookEdit::Opacity(ambre_core::Bounded::clamped(1.0 - 0.3 * f32::from(v))),
+            _ => LookEdit::Corner(length),
+        }
+    })
+}
+
 fn op_strategy() -> impl Strategy<Value = PeerOp> {
     prop_oneof![
         (
@@ -6745,10 +6771,8 @@ fn op_strategy() -> impl Strategy<Value = PeerOp> {
             h
         }),
         (0usize..6, -3.0f64..3.0).prop_map(|(nth, radians)| PeerOp::RotateNth { nth, radians }),
-        (0usize..6, any::<u32>()).prop_map(|(nth, fill)| PeerOp::RestyleNth {
-            nth,
-            fill: Rgba::from_bits(fill)
-        }),
+        (0usize..6, look_strategy()).prop_map(|(nth, edit)| PeerOp::RestyleNth { nth, edit }),
+        (0usize..6, any::<bool>()).prop_map(|(nth, bold)| PeerOp::FormatNth { nth, bold }),
         (0usize..6, 0u8..5, -80.0f64..80.0).prop_map(|(nth, field, v)| PeerOp::PlaceNth {
             nth,
             field: match field {
@@ -6859,11 +6883,30 @@ fn apply_local(
                 op,
             })
         }
-        PeerOp::RestyleNth { nth: n, fill } => {
-            let id = nth(*n)?;
-            st.handle_command(ToileCommand::RestyleElements {
-                ids: vec![id],
-                edits: vec![LookEdit::Fill(Some(*fill))],
+        PeerOp::RestyleNth { nth: n, edit } => {
+            let edits = vec![*edit];
+            let arrows = st.connector_ids();
+            // An odd pick styles an arrow, once the board holds one.
+            match arrows.get(n % arrows.len().max(1)) {
+                Some(arrow) if n % 2 == 1 => st.handle_command(ToileCommand::RestyleConnectors {
+                    ids: vec![arrow.clone()],
+                    edits,
+                }),
+                _ => st.handle_command(ToileCommand::RestyleElements {
+                    ids: vec![nth(*n)?],
+                    edits,
+                }),
+            }
+        }
+        PeerOp::FormatNth { nth: n, bold } => {
+            let weight = if *bold {
+                ambre_core::Weight::Bold
+            } else {
+                ambre_core::Weight::Regular
+            };
+            st.handle_command(ToileCommand::FormatText {
+                ids: vec![nth(*n)?],
+                edit: crate::message::TextEdit::Weight(weight),
             })
         }
         PeerOp::PlaceNth { nth: n, field } => {
@@ -7711,68 +7754,106 @@ fn a_restyle_naming_a_missing_element_answers_an_error() {
     ));
 }
 
-/// Peer A and peer B restyle the same element concurrently, then exchange
-/// their whole histories. `SCHEMA-001`: the element's style is one binary
-/// register keyed by the element, so the two writes are LWW rivals. The style
-/// they converge on must be one of the two written, never a field-by-field
-/// blend, which is what a register per attribute would produce.
-///
-/// Each peer's intent is read back rather than assumed. The whole-selection
-/// restyle keeps the element's own corner radius, shadow and weight, so the
-/// register holds less than the command carried.
-#[test]
-fn concurrent_whole_element_restyles_do_not_blend_across_registers() {
-    // Shared base: one element, its history known to both peers.
-    let mut a = ToileState::with_peer(ambre_core::PeerId::new(1));
-    let id = create_rect(&mut a, Point::ZERO, Size::new(10.0, 10.0));
-    let base = a.export_snapshot();
+/// Two boards that hold one snapshot of `a`, each as a peer of its own.
+fn twin_of(a: &ToileState) -> ToileState {
     let mut b = ToileState::with_peer(ambre_core::PeerId::new(2));
-    b.import_snapshot(&base)
-        .expect("a snapshot this build wrote reads back at the current schema");
+    b.import_snapshot(&a.export_snapshot())
+        .expect("a snapshot this build wrote reads back");
+    b
+}
 
-    // Two whole-style writes that differ in every field a blend could mix.
-    a.handle_command(ToileCommand::RestyleElements {
-        ids: vec![id.clone()],
-        edits: LookEdit::all_of(&ElementStyle {
-            fill: Some(Rgba::from_bits(0xFF00_00FF)),
-            stroke: None,
-            stroke_w: Px::<StoredBoard>::new(4.0),
-            opacity: ambre_core::Bounded::<ambre_core::Opacity>::new(0.5).unwrap(),
-            text_color: Some(Rgba::from_bits(0x00FF_00FF)),
-            ..ElementStyle::default()
-        }),
-    });
-    b.handle_command(ToileCommand::RestyleElements {
-        ids: vec![id.clone()],
-        edits: LookEdit::all_of(&ElementStyle {
-            fill: None,
-            stroke: Some(Rgba::from_bits(0x0000_FFFF)),
-            stroke_w: Px::<StoredBoard>::new(1.5),
-            opacity: ambre_core::Bounded::<ambre_core::Opacity>::new(0.25).unwrap(),
-            text_color: None,
-            ..ElementStyle::default()
-        }),
-    });
-    let a_intent = a.style_of(&id);
-    let b_intent = b.style_of(&id);
-    assert_ne!(a_intent, b_intent, "the two edits must actually differ");
+/// `TOILE-018`, `TOILE-163`: two users change two fields of one element at the
+/// same moment, and both changes stay. So do they on an arrow, and between a
+/// field of the look and one of the text. An undo takes back the field of its
+/// user alone.
+#[test]
+fn two_fields_changed_at_once_both_stay() {
+    let mut a = ToileState::with_peer(ambre_core::PeerId::new(1));
+    let arrow = create_connector(&mut a);
+    let id = live_ids(&a)[0].clone();
+    let mut b = twin_of(&a);
+    let red = Some(Rgba::from_bits(0xFF00_00FF));
+    let wide = Px::<StoredBoard>::new(8.0);
+    let shape = vec![id.clone()];
+    let (fill, width) = (LookEdit::Fill(red), LookEdit::StrokeWidth(wide));
 
-    // Full bidirectional exchange.
-    let sa = a.export_snapshot();
-    let sb = b.export_snapshot();
-    a.apply_remote_snapshot(&sb);
-    b.apply_remote_snapshot(&sa);
+    let of_a = [
+        ToileCommand::RestyleConnectors {
+            ids: vec![arrow.clone()],
+            edits: vec![LookEdit::Stroke(red)],
+        },
+        ToileCommand::RestyleElements {
+            ids: shape.clone(),
+            edits: vec![fill],
+        },
+    ]
+    .map(|cmd| a.handle_command(cmd).update.expect("a delta"));
+    let of_b = [
+        ToileCommand::RestyleConnectors {
+            ids: vec![arrow.clone()],
+            edits: vec![width],
+        },
+        ToileCommand::FormatText {
+            ids: shape.clone(),
+            edit: crate::message::TextEdit::Slant(ambre_core::Slant::Italic),
+        },
+        ToileCommand::RestyleElements {
+            ids: shape,
+            edits: vec![width],
+        },
+    ]
+    .map(|cmd| b.handle_command(cmd).update.expect("a delta"));
+    of_b.iter().for_each(|delta| drop(a.apply_remote(delta)));
+    of_a.iter().for_each(|delta| drop(b.apply_remote(delta)));
 
-    let conv_a = a.style_of(&id);
-    let conv_b = b.style_of(&id);
-    assert_eq!(conv_a, conv_b, "peers diverged after full history exchange");
-    assert!(
-        conv_a == a_intent || conv_a == b_intent,
-        "converged style is a blend neither peer wrote:\n\
-         converged: {conv_a:?}\n\
-         peer A wrote: {a_intent:?}\n\
-         peer B wrote: {b_intent:?}"
-    );
+    for st in [&a, &b] {
+        let style = st.style_of(&id);
+        assert_eq!((style.fill, style.stroke_w), (red, wide));
+        assert_eq!(style.font.italic, ambre_core::Slant::Italic);
+        let style = conn_style(st, &arrow);
+        assert_eq!((style.stroke, style.stroke_w), (red, wide));
+    }
+
+    let undo = a
+        .handle_command(ToileCommand::Undo)
+        .update
+        .expect("a delta");
+    b.apply_remote(&undo);
+    for st in [&a, &b] {
+        let style = st.style_of(&id);
+        assert_eq!(style.fill, ElementStyle::default().fill, "one undo");
+        assert_eq!(style.stroke_w, wide, "the field of the other user");
+        assert_eq!(style.font.italic, ambre_core::Slant::Italic);
+    }
+}
+
+/// `TOILE-228`: two users who write one field at the same moment read one of
+/// the two values, on both screens. A field put back at the default is a
+/// value like another.
+#[test]
+fn one_field_written_twice_at_once_keeps_one_value() {
+    let default = ElementStyle::default().fill;
+    for back in [Some(Rgba::from_bits(0x0000_FFFF)), default, None] {
+        let mut a = ToileState::with_peer(ambre_core::PeerId::new(1));
+        let id = create_rect(&mut a, Point::ZERO, Size::new(10.0, 10.0));
+        let fill = |st: &mut ToileState, fill| {
+            st.handle_command(ToileCommand::RestyleElements {
+                ids: vec![id.clone()],
+                edits: vec![LookEdit::Fill(fill)],
+            })
+            .update
+            .expect("a delta")
+        };
+        fill(&mut a, Some(Rgba::from_bits(0x00FF_00FF)));
+        let mut b = twin_of(&a);
+        let red = Some(Rgba::from_bits(0xFF00_00FF));
+        let (da, db) = (fill(&mut a, red), fill(&mut b, back));
+        a.apply_remote(&db);
+        b.apply_remote(&da);
+        let got = a.style_of(&id).fill;
+        assert_eq!(got, b.style_of(&id).fill, "the two screens agree");
+        assert!(got == red || got == back, "{got:?}");
+    }
 }
 
 /// `TOILE-201`: a delete naming a missing element answers an error.

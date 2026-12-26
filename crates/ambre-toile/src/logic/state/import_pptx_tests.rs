@@ -408,16 +408,10 @@ fn stored_deck(st: &ToileState) -> Vec<StoredSlide> {
                     to_anchor: conn.to_anch,
                     path: conn.path_type,
                     caps: conn.arrows,
-                    style: st.style_read(
-                        st.connector_map(c)
-                            .and_then(|cm| {
-                                super::super::codec::bin_of(
-                                    &cm,
-                                    super::super::names::ConnectorKey::Style,
-                                )
-                            })
-                            .as_deref(),
-                    ),
+                    style: st
+                        .connector_map(c)
+                        .map(|cm| st.style_read(&cm))
+                        .unwrap_or_default(),
                 })
                 .collect();
             StoredSlide {

@@ -1,7 +1,9 @@
 use super::*;
-use crate::logic::document::values::ElementKind;
+use crate::logic::document::style_keys;
+use crate::logic::document::values::{ElementKind, ElementStyle};
 use crate::logic::state::{BoardKey, ElementKey, Fields, Root, ToileState, entry, root_map};
 use ambre_core::id::{Element, Id};
+use ambre_core::{Px, Rgba, StoredBoard};
 use loro::LoroText;
 
 /// A snapshot of a board carrying `version` in its register. A `None`
@@ -311,6 +313,107 @@ fn a_version_3_board_opens_with_plain_bodies() {
     body.restyle(milk, |look| look.weight = Some(ambre_core::Weight::Bold));
     body_marks::write(&note, &body).expect("the mark lands");
     assert_eq!(body_marks::read(&note), body);
+}
+
+/// The style of the element keyed `name`, as a board of this version reads it.
+fn style_of(live: &LoroDoc, name: &str) -> ElementStyle {
+    let id = Id::<Element>::from_text(name.to_owned());
+    style_keys::read(&entry::<ElementKey>(live, &id).expect("the element")).0
+}
+
+/// `TOILE-UI-071`, `TOILE-372`: a version 4 board holds each style in one
+/// register. Two peers migrate it at once and each changes a field before
+/// they meet: both fields stay, over the style as it was. A third peer edited
+/// the old register offline, and its style arrives under both fields.
+#[test]
+fn two_peers_migrating_a_version_4_board_keep_both_style_edits() {
+    let old = ElementStyle {
+        corner: Px::new(7.0),
+        shadow: Some(crate::message::Shadow {
+            color: Rgba::from_bits(0x0102_03FF),
+            dx: Px::new(1.0),
+            dy: Px::new(2.0),
+            blur: Px::new(3.0),
+        }),
+        ..ElementStyle::default()
+    };
+    let register = |doc: &LoroDoc, style: &ElementStyle| {
+        let id = Id::<Element>::from_text("rect".to_owned());
+        entry::<ElementKey>(doc, &id)
+            .expect("the rectangle")
+            .insert(
+                ElementKey::Style,
+                LoroValue::Binary(style.to_bytes().into()),
+            )
+            .expect("the register");
+        doc.commit();
+    };
+    let older = |peer: u64| {
+        let doc = LoroDoc::new();
+        doc.import(&board_of(4)).expect("the older board");
+        doc.set_peer_id(peer).expect("a peer of its own");
+        doc
+    };
+    let base = older(9);
+    register(&base, &old);
+    let bytes = base.export(ExportMode::Snapshot).expect("a snapshot");
+    let open = |peer: u64| {
+        let live = LoroDoc::new();
+        live.set_peer_id(peer).expect("a peer of its own");
+        live.import(
+            gate(&bytes.clone().into())
+                .expect("version 4 migrates")
+                .as_bytes(),
+        )
+        .expect("imports");
+        assert_eq!(style_of(&live, "rect"), old, "the style as it was");
+        live
+    };
+    let change = |live: &LoroDoc, change: &dyn Fn(&mut ElementStyle)| {
+        let id = Id::<Element>::from_text("rect".to_owned());
+        let map = entry::<ElementKey>(live, &id).expect("the rectangle");
+        let mut style = style_keys::read(&map).0;
+        change(&mut style);
+        style_keys::write(&map, &style).expect("the field lands");
+        live.commit();
+    };
+    let (a, b) = (open(1), open(2));
+    let wide = Px::<StoredBoard>::new(8.0);
+    change(&a, &|style| style.fill = None);
+    change(&b, &|style| style.stroke_w = wide);
+
+    // The third peer never left version 4, and wrote the whole register.
+    let c = older(3);
+    c.import(&bytes).expect("the older board");
+    let before = c.oplog_vv();
+    let turned = ElementStyle {
+        corner: Px::new(20.0),
+        ..old.clone()
+    };
+    register(&c, &turned);
+    let late = c.export(ExportMode::updates(&before)).expect("its delta");
+
+    let of_a = a.export(ExportMode::all_updates()).expect("a's history");
+    let of_b = b.export(ExportMode::all_updates()).expect("b's history");
+    a.import(&of_b).expect("a merges");
+    b.import(&of_a).expect("b merges");
+    let both = ElementStyle {
+        fill: None,
+        stroke_w: wide,
+        ..old
+    };
+    for live in [&a, &b] {
+        assert_eq!(style_of(live, "rect"), both, "both fields");
+    }
+    assert_eq!(a.oplog_vv(), b.oplog_vv(), "one migration, not two");
+    for live in [&a, &b] {
+        live.import(&late).expect("the late delta");
+        let wanted = ElementStyle {
+            corner: Px::new(20.0),
+            ..both.clone()
+        };
+        assert_eq!(style_of(live, "rect"), wanted, "the late edit too");
+    }
 }
 
 /// `TOILE-369`: a version 4 board opens with each shape and each body as it

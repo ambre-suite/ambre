@@ -5,8 +5,8 @@
 > A user picks a colour, a border, a thickness, a font, and the selection takes it. A panel at the
 > side has everything; a small bar above the selection has what is used most.
 
-The style of an element is one value, written whole. Two users restyling the same element therefore
-see one of the two styles, never a mixture of both. A run and a paragraph of its text may hold a look
+Each field of the style of an element is written alone. Two users who change two fields of one element
+at the same moment both keep their change. A run and a paragraph of its text may hold a look
 of their own over it (`features/ambre-spec-toile-text-editing.md`).
 
 ---
@@ -14,16 +14,16 @@ of their own over it (`features/ambre-spec-toile-text-editing.md`).
 ## 1. CONTRACT
 
 The only mandatory read. Stated in user terms: no container, no type, no function. Grammar and
-status values are normative in `ambre-spec-template.md`. That the style is one value is the
-format's rule (`TOILE-018`), and the tear a per-attribute layout suffers is
+status values are normative in `ambre-spec-template.md`. That each field is a register of its own is the
+format's rule (`TOILE-018`), and why the whole style is not one is in
 `ambre-spec-toile-schema.md section 6`.
 
 ### 1.1 The state
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TOILE-UI-067` | `INV` | A style edit MUST be stored as one whole value per element, never one per attribute. | this spec section 3; `TOILE-018` | structural -- the format has one register per element, and the engine lays the edited field over the style it holds, then writes the whole | none | verified |
-| `TOILE-163` | `CONC` | Two users restyling the same element MUST both end on one of the two styles, never on a mixture. | this spec section 2; `TOILE-018` | `ambre_toile::logic::convergence_tests::two_peers_converge` -- it drives concurrent edits and reads the two peers in agreement | none | verified |
+| `TOILE-UI-067` | `INV` | A style edit MUST write the fields it changes and no other. | this spec section 3, ruled by the owner on 2026-12-26; `TOILE-018` | `ambre_toile::logic::document::style_keys::tests::each_field_has_a_key_of_its_own` -- one changed field writes one key; `ambre_toile::logic::convergence_tests::two_fields_changed_at_once_both_stay` -- an edit that wrote another field would take the change of the other user away | none | verified |
+| `TOILE-163` | `CONC` | Two users who change two fields of one style at the same moment MUST both keep their change. | this spec section 2, ruled by the owner on 2026-12-26; `TOILE-018` | `ambre_toile::logic::convergence_tests::two_fields_changed_at_once_both_stay` -- the fill, the border and the slant, on a shape and on an arrow, then an undo that takes back the field of its user alone; `ambre_toile::ui::view::driver::view_tests::two_panels_written_at_once_keep_both_fields` -- from the controls of two panels; proptest -- `ambre_toile::logic::convergence_tests::two_peers_converge` | none | verified |
 | `TOILE-UI-399` | `INV` | A text size MUST read as at most 4000 points, the presentation cap: a stored or received size past it reads as 4000. | this spec section 3; `CANVAS-088` | `ambre_toile::message::tests::a_size_choice_past_the_cap_reads_as_the_cap` -- a million points and 4001 decode as 4000, and a size in range keeps its bytes; type-level -- `FontSizeChoice` holds a `FontSize`, itself at most 4000, so no local input names more | none | verified |
 | `TOILE-UI-069` | `INV` | Neither surface MUST hold an authoritative style: both MUST re-derive from the selection and what is painted. | this spec section 3 | type-level -- both models are functions of the selection and the painted set returning a fresh value, so there is no field a style could survive a selection change in | none | verified |
 | `TOILE-UI-066` | `OBS` | The panel MUST report a field that differs across the selection as mixed, rather than showing one member's value as shared. | this spec section 3 | `ambre_toile::ui::style::tests::differing_fill_flags_only_fill_mixed` -- the fill flag; `ambre_toile::ui::style::tests::differing_stroke_width_and_opacity_flag_both` -- two more; `ambre_toile::ui::style::tests::differing_text_decorations_flag_underline_and_strikethrough` -- the two decorations; `ambre_toile::ui::style::tests::a_mixed_field_stays_mixed` -- a later agreeing pair never clears the mix | none | verified |
@@ -43,7 +43,7 @@ format's rule (`TOILE-018`), and the tear a per-attribute layout suffers is
 | `TOILE-UI-170` | `OBS` | The bar MUST hide while a move, a resize or a rotate is in flight, so it does not follow the preview. | this spec section 6; `research/ambre-toile-open-choices-study.md` section 2, the bar of Miro | `ambre_toile::ui::view::driver::view_tests::the_bar_hides_during_a_move` -- it reads the bar the view would publish before, during and after a move drag | none | verified |
 | `TOILE-UI-171` | `OBS` | The bar MUST offer group, ungroup, lock and unlock according to what is selected. | this spec section 4; `research/ambre-toile-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | not built | unbuilt -- lands with the `Toile takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 | `TOILE-UI-070` | `OBS` | Both surfaces MUST read the whole selection, not the part on screen. | this spec section 6 | `ambre_toile::ui::style::tests::off_screen_selection_contributes_its_style` -- an off-screen member's differing fill still flags mixed; `ambre_toile::logic::convergence_tests::selection_data_includes_offscreen_elements` -- Logic answers the whole selection | none | verified |
-| `TOILE-UI-071` | `IO` | A style written by an older build MUST survive a change to the value's layout. | this spec section 6; `SCHEMA-018` | `ambre_toile::message::tests::a_style_round_trips_through_its_version` -- the register carries its layout version and a style reads back whole; `::a_style_from_an_unknown_layout_is_reported` -- a layout this build does not know is reported, never reset | none | verified |
+| `TOILE-UI-071` | `IO` | A style written by an older build MUST read as it was, and an edit MUST change its own field alone. | this spec section 3, ruled by the owner on 2026-12-26; `SCHEMA-018` | `ambre_toile::logic::document::schema::tests::two_peers_migrating_a_version_4_board_keep_both_style_edits` -- two peers migrate at once, each changes a field, and the edit of a third one still at version 4 arrives; `ambre_toile::logic::document::style_keys::tests::an_older_register_is_the_base_of_its_fields`; `ambre_toile::message::tests::a_style_round_trips_through_its_version`; `::a_style_from_an_unknown_layout_is_reported` -- reported, never reset in silence | none | verified |
 | `TOILE-UI-439` | `INV` | A rectangle MUST be born with corners of a 10 px radius, and a note and an ellipse with square corners. A stored corner MUST keep its value. | this spec section 3, corners at birth | `ambre_toile::message::tests::a_rectangle_is_born_with_rounded_corners` -- the birth style of each kind, and the decode fallback keeps square corners | none | verified |
 
 ### 1.2 Restyle the selection from the panel
@@ -79,7 +79,7 @@ format's rule (`TOILE-018`), and the tear a per-attribute layout suffers is
 * **Verification.** 36 `verified`, 1 `unimplemented`. What holds is the read: the base value, the
   flags, the anchor, the one-field mapping, and a selection read whole (`TOILE-UI-070`). The write
   holds: each surface writes one field, a restyle undoes as one step, and two bar edits compose. A
-  style carries its own layout version (`TOILE-UI-071`). The lock itself is `TOILE-033`.
+  style of an older board stays readable (`TOILE-UI-071`). The lock itself is `TOILE-033`.
 
 ---
 
@@ -87,8 +87,9 @@ format's rule (`TOILE-018`), and the tear a per-attribute layout suffers is
 
 | Alice does | Bob does | The document holds | Each user sees | Test |
 |---|---|---|---|---|
-| makes a shape red | makes the same shape blue | one whole style, never a red border on a blue fill | the same colour on both screens (`TOILE-018`) | `logic::convergence_tests::two_peers_converge` |
-| makes a shape bold from the bar | changes its fill from the bar at the same moment | both edits, each having touched its own field | both changes once the first has reached the second user (`CHROME-688`); of two edits that cross, one style (`TOILE-018`) | `ui::view::driver::view_tests::a_panel_write_keeps_the_field_a_peer_just_wrote` |
+| makes a shape red | makes the same shape blue | one of the two colours | the same colour on both screens (`TOILE-228`) | `logic::convergence_tests::one_field_written_twice_at_once_keeps_one_value` |
+| makes a shape red | thickens its border at the same moment | both fields | a red shape with a thick border, on both screens (`TOILE-163`) | `logic::convergence_tests::two_fields_changed_at_once_both_stay` |
+| makes a shape bold from the bar | changes its fill from the bar at the same moment | both edits, each having touched its own field | both changes (`TOILE-163`), though the bar showed an older style (`CHROME-688`) | `ui::view::driver::view_tests::a_panel_write_keeps_the_field_a_peer_just_wrote` |
 | selects two shapes of different colours | watches | nothing: a selection is not shared | a mixed indicator on the fill, and the shared fields as values (`TOILE-UI-066`) | `ui::style::tests::differing_fill_flags_only_fill_mixed` |
 | changes the thickness of a selection whose members differ | watches | the new thickness on every member | the same thickness on every element, and each its own fill, border colour and text (`TOILE-UI-173`, `TOILE-UI-174`) | `ui::view::driver::view_tests::an_edit_of_a_mixed_field_leaves_the_other_mixed_fields` |
 | recolours two cards differing only in corner radius | watches | the new fill on every member, the corner kept | each card keeps its own corner radius (`TOILE-UI-174`) | `elements::inner_tests::a_restyle_preserves_the_fields_no_surface_shows` |
@@ -97,9 +98,8 @@ format's rule (`TOILE-018`), and the tear a per-attribute layout suffers is
 
 ## 3. MODEL
 
-**Containers.** One binary field per element, holding the whole style
-(`ambre-spec-toile-schema.md section 3`). No attribute has a container of its own, which is
-`TOILE-018`.
+**Containers.** One key per field, in the map of the element or of the arrow, for a field that
+differs from the default look (`ambre-spec-toile-schema.md section 3`, `TOILE-018`).
 
 **The value** (`ambre-bus`). Fill and border are optional, so "no fill" is representable. The text colour is
 separate from the fill, because on a note the fill is the card:
@@ -121,9 +121,9 @@ pub struct ElementStyle {
 ```
 
 **Command** (`ambre-bus`): `RestyleElements { ids, edits }`, the changed fields over a whole selection,
-one undo item. The engine lays each field over the style each element holds, then writes that style
-whole (`TOILE-UI-067`). A control of the text sends `FormatText { ids, edit }` instead, which also clears the
-field from the runs and the paragraphs (`TOILE-UI-502`).
+one undo item. The engine lays each field over the style each element holds, then writes the fields that
+changed (`TOILE-UI-067`). A control of the text sends `FormatText { ids, edit }` instead, which also
+clears the field from the runs and the paragraphs (`TOILE-UI-502`).
 
 **The two models.** Both fold the selection into a base -- the first resolved element's whole
 style -- plus one difference flag per tracked field. A text adds the looks of its runs to the fold, so a
@@ -140,16 +140,16 @@ Both surfaces only show the base. Each control writes the field the user changed
 4. send the changed fields over those identities (`TOILE-UI-540`);
 5. the locked members are refused by the engine, not filtered by the surface (`TOILE-UI-182`).
 
-**Per-kind defaults.** Birth seeds a per-kind style rather than a bare default. Everything is white with no
-border except a note, which is born a plain yellow card with no border and square corners. The
+**Per-kind defaults.** Each kind is born with a look of its own, which is the default look of the format
+(`TOILE-372`). A note is born a plain yellow card with no border and square corners. The
 automatic
 size makes its body track the card (`features/ambre-spec-toile-elements.md`,
 `features/ambre-spec-toile-text-editing.md`).
 
 **Corners at birth.** A rectangle is born with corners of a 10 px radius (`TOILE-UI-439`). A note is
 born square, so the corner tells a shape from a note at a glance, where both are filled boxes. The
-owner ruled the 10 px radius on 2026-12-10. The style register stores the corner at birth, so an
-element drawn before keeps its own. A rectangle an import lands keeps the corners its file draws.
+owner ruled the 10 px radius on 2026-12-10. The style of an element drawn before states its
+corner, so it keeps its own. A rectangle an import lands keeps the corners its file draws.
 
 **The ink of a label.** A label with no ink of its own takes a dark shade of the hue of its fill.
 The words then read as part of the card. The four fills of the panel take these inks:
@@ -184,7 +184,8 @@ current entry (`TOILE-UI-397`).
 * `ui/floatbar.rs` -- the bar's anchor and its flags;
 * `message/panel_edit.rs` -- the one-field edits of both surfaces;
 * `chrome/style.rs`, `chrome/floatbar.rs` -- the two surfaces themselves;
-* `logic/state/elements.rs` -- the whole-value write and its lock refusal.
+* `logic/document/style_keys.rs` -- the keys, the default look and the write of the changed fields;
+* `logic/state/elements.rs` -- the command over a selection and its lock refusal.
 
 ---
 
@@ -206,7 +207,7 @@ a mixed flag (`TOILE-UI-164`), so the bar never shows one member's value as the 
 
 **The size control's "Auto" entry** maps to the automatic size, and choosing a number sets an explicit
 size that overrides it (`features/ambre-spec-toile-text-editing.md`). A free text has no card, so it
-draws an automatic size at the default 12 points. The register stores automatic as zero points, and a
+draws an automatic size at the default 12 points. The board stores automatic as zero points, and a
 negative number is refused, not clamped to it (`TOILE-UI-180`). The style holds points, the unit of
 the control. The board lays them out at 96/72 world px per point, as Trame and Prose do.
 
@@ -220,7 +221,7 @@ the menus, so the three can never offer different behaviour for the same name
 
 | Decision | Rejected alternative | Why not |
 | :--- | :--- | :--- |
-| One whole value per element | a register per attribute | it lets two concurrent edits interleave into a style neither user asked for -- a red border on a blue fill. One value makes the tear unrepresentable, at the cost of last-writer-wins on the whole look, and Trame's cell styles refused the split for the same reason |
+| One register per field | one whole value per element | of two changes made at once, it drops one, and its user sees their work vanish. The mixture that remains is what each user asked for. The owner ruled it on 2026-12-26 |
 | A differing field is reported, not resolved | showing the first member's value | it makes the user believe they are seeing the selection. A mixed indicator is the honest answer, and it is what every other suite shows |
 | Both surfaces send the changed field alone | a whole style built on what the surface shows | what it shows is late. The second of two quick edits, or an edit just after a peer's, would write the older value of every other field back |
 | The text colour is separate from the fill | reusing the fill for the text | on a note the fill is the card and the body is drawn over it, so one field cannot be both |

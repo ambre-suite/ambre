@@ -10,18 +10,19 @@
 //! special CRDT state (`toile-elements`).
 
 use kurbo::{Affine, BezPath, Ellipse, Shape};
-use loro::{LoroMap, LoroValue};
+use loro::LoroMap;
 
 use crate::logic::boolean::{FLATTEN_TOL, boolean_op};
 use crate::logic::command::{BoolOp, Sources, ToileError, ToileEvent, ToileOutcome};
 use ambre_core::hash::HashSet;
 use ambre_core::id::{Element, Id};
 
+use crate::logic::document::style_keys;
 use crate::logic::document::values::{ElementKind, ElementStyle, NodeId, ShapeKind};
 
 use super::ToileState;
 use super::codec::has_type;
-use super::codec::{bin_of, path_of, rotation_of, shape_of, store_corner, store_size, stored_rect};
+use super::codec::{path_of, rotation_of, shape_of, store_corner, store_size, stored_rect};
 use super::names::{ElementKey, Fields, Root};
 use ambre_core::crdt::CrdtName as _;
 
@@ -46,7 +47,7 @@ impl ToileState {
         let mut paths = Vec::new();
         let mut sources = Vec::new();
         // Each source's style and its rank in paint order, bottom first.
-        let mut styles: Vec<(Option<usize>, Option<Vec<u8>>)> = Vec::new();
+        let mut styles: Vec<(Option<usize>, ElementStyle)> = Vec::new();
         let held = self.under_lock(ids);
         for id in ids {
             let Some(em) = self.element_map(id) else {
@@ -62,7 +63,7 @@ impl ToileState {
                 .layers
                 .iter()
                 .position(|node| *node == NodeId::Element(id.clone()));
-            styles.push((rank, bin_of(&em, ElementKey::Style)));
+            styles.push((rank, self.style_read(&em)));
             paths.push(path);
             sources.push(id.clone());
         }
@@ -108,10 +109,8 @@ impl ToileState {
             // selection wins between two sources the order does not hold.
             styles.into_iter().max_by_key(|(rank, _)| *rank)
         };
-        let style = kept
-            .and_then(|(_, style)| style)
-            .unwrap_or_else(|| ElementStyle::default().to_bytes());
-        let _ = em.insert(ElementKey::Style, LoroValue::Binary(style.into()));
+        let style = kept.map(|(_, style)| style).unwrap_or_default();
+        let _ = style_keys::write(&em, &style);
         let _ = em.insert(ElementKey::Path, result.to_svg());
         let _ = self
             .doc

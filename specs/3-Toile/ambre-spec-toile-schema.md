@@ -43,8 +43,10 @@ engine. `TOILE-227` and `TOILE-228` are the halves those two hid. `TOILE-229`, `
 | `TOILE-229` | `INV` | A composite key MUST re-read as the pair it joins: a `layers` entry as tag and id, a reaction key as target and user. | this spec section 2 | structural -- an id is hex and `_`, an `Id<User>` is a hyphenated UUID, so no half can carry the `:` or the `/` the key splits on; `ambre_toile::logic::convergence_tests::reorder_to_back_moves_node` -- it walks the `NodeId` codec both ways; `ambre_toile::logic::convergence_tests::two_peers_converge` -- it compares the reaction count of two peers, which is read by splitting the composite key | none | verified |
 | `TOILE-231` | `INV` | Every id in the document MUST render at the fixed width `mint` produces: 25 characters for an id, 27 for a `layers` entry. | this spec section 2; this spec section 7 | `ambre_toile::logic::structure_tests::every_id_the_board_writes_has_the_minted_width` -- the mint at its two extremes, then every key of the element and arrow maps and every `layers` entry of a board holding each kind of id, written by the widest peer a document takes | none | verified |
 | `TOILE-269` | `INV` | One session MUST NOT mint two equal ids. | this spec section 2 | `ambre_core::authorship::tests::an_id_counter_ends_at_the_top_and_crosses_the_wire_bare` -- the step past the largest u32 answers no counter; `ambre_toile::logic::state::elements::inner_tests::a_spent_counter_refuses_each_create_and_overwrites_nothing` -- the element that holds the last id keeps its box | none | verified |
-| `TOILE-018` | `INV` | An element's whole style MUST be a single LWW register. | this spec section 3; architecture section 2.D | structural -- one `LoroValue::Binary` under the `style` key per element map (`logic/state/elements.rs`), decoded whole by `ElementStyle::from_bytes`, so no attribute has a register to be elected on its own | none | verified |
-| `TOILE-228` | `CONC` | Two concurrent restyles of one element MUST converge on the whole style one of the two wrote, never a per-attribute blend. | this spec section 3; architecture section 2.D | proptest -- `ambre_toile::logic::convergence_tests::two_peers_converge` draws 48 interleavings of restyles of the same element across two peers and compares the full rendered viewport, so a blend of two writers' attributes diverges (Trame's dedicated no-blend tests have no counterpart here) | none | verified |
+| `TOILE-018` | `INV` | Each field of the style of an element or an arrow MUST be a LWW register of its own. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_toile::logic::document::style_keys::tests::each_field_has_a_key_of_its_own` -- one key per field, each value read back to the bit; `ambre_toile::logic::convergence_tests::two_fields_changed_at_once_both_stay` -- on a shape and on an arrow | none | verified |
+| `TOILE-228` | `CONC` | Two concurrent writes of one field of a style MUST converge on one of the two values. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_toile::logic::convergence_tests::one_field_written_twice_at_once_keeps_one_value` -- a colour, no colour and the default against another colour; proptest -- `ambre_toile::logic::convergence_tests::two_peers_converge` draws 48 interleavings of edits of each field, on elements and on arrows, and compares the full rendered viewport | none | verified |
+| `TOILE-372` | `INV` | A field of a style that no key and no older register states MUST read as the default look of the kind. That look MUST NOT change under one schema version. | this spec section 3, the default look, ruled by the owner on 2026-12-26 | `ambre_toile::logic::document::style_keys::tests::the_default_look_of_each_kind_is_frozen` -- the bytes of the look of each kind, of a shape and a kind of a later build, and of an arrow; `ambre_toile::logic::document::schema::tests::two_peers_migrating_a_version_4_board_keep_both_style_edits`; `ambre_toile::logic::document::style_keys::tests::a_fresh_element_stores_no_key` -- each kind | none | verified |
+| `TOILE-373` | `INV` | A write MUST leave no key for a field that reads the same without one. | this spec section 3; `TOILE-230` | `ambre_toile::logic::document::style_keys::tests::a_field_back_at_the_default_loses_its_key`; `ambre_toile::logic::document::style_keys::tests::an_older_register_is_the_base_of_its_fields` -- over the register of an older board | none | verified |
 | `TOILE-230` | `INV` | An unset property MUST be the absence of its key; a container MUST NOT carry a "cleared" marker. | this spec section 3 | `ambre_toile::logic::convergence_tests::set_auto_layout_add_change_clear` -- it clears a frame's auto-layout and reads back `None` with the key gone, and the clear of an already-absent key broadcasting nothing, both of which a marker would break; `::a_link_is_set_and_cleared` -- the link key | none | verified |
 | `TOILE-027` | `INV` | A Toile document MUST carry `meta.schema_version`. | architecture section 2.D; this spec section 7 | `ambre_toile::logic::document::schema::tests::a_new_board_carries_the_current_version` -- the stamp `schema::stamp` writes inside the scaffolding commit of `from_doc`, alongside the board defaults, so a board carries it before any user edit (the protocol it obeys is `ambre-spec-schema-version.md`) | none | verified |
 | `TOILE-326` | `INV` | A board at the version of this build MUST read that version after a remote import, whatever the import wrote into `meta.schema_version`. | this spec section 7; `TOILE-027`; `SCHEMA-006` | `ambre_toile::logic::document::schema::tests::a_rewritten_version_register_is_held_at_the_version_of_the_build` -- a delta that rewrites the register to 999, and a snapshot of the relay that holds it: each peer keeps the version, and its stored copy opens | none | verified |
@@ -60,7 +62,7 @@ engine. `TOILE-227` and `TOILE-228` are the halves those two hid. `TOILE-229`, `
 * **Boundary.** none: the containers this table declares reach the relay as ciphertext alone
   (`ZK-001`), and the media entry holds a content hash, never the pixels
   (`features/ambre-spec-toile-media.md section 3`).
-* **Verification.** 17 `verified`. What holds is the table's shape: the container per subject, and
+* **Verification.** 19 `verified`. What holds is the table's shape: the container per subject, and
   the composite key re-read as its pair. The key set a build writes is held too, append-only, by a
   CI gate, and so is the id width (`TOILE-231`). A note body merges character by character
   (`TOILE-030`). What is loose is the move-invariance two paste tests never walk.
@@ -136,7 +138,8 @@ lock and the style, and reads the box from the derived cache.
 | `x`, `y`, `w`, `h` | `f64` | the world AABB, top-left, pre-rotation | every but `group` | built |
 | `rot` | `f64` | radians, about the AABB centre | every | built |
 | `locked` | `bool` | the advisory lock | every | built |
-| `style` | Binary | the layout version byte then `postcard(ElementStyle)`, one register per element (`TOILE-018`, `TOILE-UI-071`) | every | built |
+| `fill` to `place` | per field | the style, one key per field, per the table of the style below (`TOILE-018`) | every | built |
+| `style` | Binary | the layout version byte then `postcard(ElementStyle)`: the whole style of a board older than version 5. This build reads it and writes none (`TOILE-UI-071`) | every | built |
 | `link` | Binary | `postcard(LinkTarget)`; absent means no link | every | built |
 | `name` | String | the frame title, which Find reads | `frame` | design |
 | `text` | Text | the body, seeded at birth (`TOILE-030`, `TOILE-029`); for a shape, its label (`TOILE-309`) | `sticky`, `text`, and a `shape` of any tag but `line` and `path` | built |
@@ -165,6 +168,36 @@ writes sets nothing.
 A paragraph mark covers the letters of its paragraph and the break that closes it. The last paragraph
 has no break, so with no letter it holds no mark (`TOILE-328`).
 
+**The style, field by field.** An absent key reads as the default look (`TOILE-372`).
+
+| Key | Type | Holds |
+|---|---|---|
+| `fill`, `stroke`, `ink` | `i64` | the fill, the border and the text colour, as `0xRRGGBBAA`; -1 is no colour |
+| `stroke_w`, `corner` | `f64` | the width of the border and the corner radius, in board units |
+| `opacity` | `f64` | from 0 to 1 |
+| `family` | String | the family of the text; an empty label names none |
+| `size` | `f64` | the size of the text, in points; 0 is automatic |
+| `weight` | `i64` | the weight of the text |
+| `italic`, `underline`, `strike` | `bool` | the slant, the underline, the strikethrough |
+| `shadow` | Binary | `postcard(Option<Shadow>)`: the colour, the offset and the blur are one field |
+| `align` | `i64` | the alignment, 0 to 3; -1 follows the kind |
+| `place` | `i64` | the place in the height: 0 top, 1 middle, 2 bottom; -1 follows the kind |
+
+**The default look**, frozen for version 5:
+
+| Kind | Look |
+|---|---|
+| each kind, but for the rows below | white, a border of `#333333` 1 unit wide, square corners, an opacity of 1, a text of 12 points |
+| a note | the fill `#fef08a`, no border, an automatic size |
+| a rectangle | corners of 10 units, an automatic size |
+| any other shape with an area | an automatic size |
+| an arrow | no border colour |
+| a shape of a later build | the look of an ellipse; what it draws otherwise is written at its birth |
+| a kind of a later build | the look of the first row, on the same terms |
+
+**The base.** On an older board, the `style` register takes the place of the default look, and the keys
+lie over it (`TOILE-UI-071`).
+
 **The connector map, field by field.**
 
 | Field | Type | Holds | State |
@@ -174,7 +207,8 @@ has no break, so with no letter it holds no mark (`TOILE-328`).
 | `path_type` | String | `s` straight, `e` elbow, `c` curved | built |
 | `arrow_start`, `arrow_end` | `bool` | the two end caps | built |
 | `label` | Text | the edge caption, seeded empty at birth | built |
-| `style` | Binary | the layout version byte then `postcard(ElementStyle)`, seeded at birth | built |
+| `fill` to `place` | per field | the style, as for an element (`TOILE-018`) | built |
+| `style` | Binary | the whole style of a board older than version 5, as for an element | built |
 
 **Absence is a value** (`TOILE-230`). No `link` key means no hyperlink; no `autolayout` key means
 free positioning. An empty `presentation_order` list means no deck; no `reactions` key under a target
@@ -247,7 +281,9 @@ Only where a schema decision needs a reason. 40 words each.
 | A minted `Id<Element>` carried as the map key, and as the value of every reference to it | a positional or slot-derived key | every reorder invalidates it, and a reorder is the whole gesture the board exists for. A minted id is invariant under a move, a reorder, a regroup and a delete, so a connector endpoint, a frame child list, a `layers` entry and a reaction key all keep resolving |
 | A minted `Id<Element>` carried as the map key, and as the value of every reference to it | the Loro slot id (`ListItemId`) | `LoroMovableList::mov` reassigns the moved element's op id, so every reference keyed by that slot is orphaned on the first reorder. It is the same call Trame reversed for its rows (`ambre-spec-trame-schema.md section 6`) |
 | `{peer:016x}_{counter:08x}`, fixed width | a document-global monotonic counter | it costs one LWW collision per concurrent create, on a board where concurrent create is the normal case. Two peers minting at the same moment draw a distinct `peer`, so identity needs no coordination and both creations survive |
-| One binary register for a whole element style | one register per attribute | on a blind relay there is no cross-register atomicity, so a fill update racing a stroke update leaves a half-applied style. LWW on one blob converges every peer to one writer's whole style, which is the cross-app pattern of `architecture section 2.D` that Trame's `cellstyle_{sheet}` also follows |
+| One register per field of a style | one binary register for the whole style | it loses a change: Alice colours a shape while Bob thickens its border, and one of the two is dropped. The mixture the whole register prevents is what the two users asked for. The owner ruled it on 2026-12-26. Trame keeps the whole register for a cell (`SCHEMA-001`) |
+| A field at the default look has no key | each key seeded at birth | fifteen keys per element, for a look most elements never leave |
+| An older `style` register stays as the base | a step that rewrites it into keys | the writes of a step never travel, and the step deletes the register. A restyle made offline at version 4 then reaches a peer that no longer reads it, and the two boards differ for good |
 | `locked` and `link` outside `ElementStyle` | folding both into `ElementStyle` | it puts three unrelated concerns on one register, and a restyle then silently reverts a lock. A lock is a lifecycle flag and a link is navigation; neither is a visual attribute |
 | A frame is an ordinary element | a parallel `frames` map | it duplicates the move, resize, delete and reorder surface, and splits paint order over two structures. As an element there is one lifecycle for every node and one `layers` list, and frame-specific content is three payload fields |
 | A group is a frame without chrome | an independent `groups` container with its own membership list | it is a third lifecycle, and two membership rules to keep in step. Reusing the frame's machinery costs one element type and no new container, and the group's bounds are the derived union of its members |
@@ -267,12 +303,12 @@ Only where a schema decision needs a reason. 40 words each.
 |---|---|---|
 | Version | root `meta`, key `schema_version` (`u32`); absent means 0 | architecture section 2.D; `TOILE-027` |
 | Read | equal proceeds, older migrates, newer is refused whole (`SchemaError::DocumentTooNew`), read in a scratch document so a refusal writes nothing | architecture section 2.D; `ambre-spec-schema-version.md section 2` |
-| Migration | the registry lives in `ambre-toile` (`logic/document/schema.rs`), one row per bump; the foundation owns the protocol, never the semantics. Version 1 is the first layout. The row from 1 to 2 adds `meta.locale`, the board's language: an absent key reads as no locale, so the step stamps the register and rewrites nothing. `shapes_and_frame@v1-s1` is frozen in the commit that bumps. The row from 2 to 3 seeds an empty `text` on each rectangle, ellipse and triangle, in key order, so a label exists before anyone types (`TOILE-309`, `TOILE-029`); it writes no words. `shapes_and_frame@v1-s2` is frozen in the commit that bumps. The row from 3 to 4 stamps the register and rewrites nothing: a body with no mark is one run in the style of its element, and a style of the older layout reads with no alignment and no place (`TOILE-329`). A client at version 3 refuses the board whole. `shapes_and_frame@v1-s3` is frozen in the commit that bumps. The row from 4 to 5 stamps the register and rewrites nothing: it adds the tags `diamond`, `parallelogram`, `cylinder` and `hexagon`, and the `edited` time of a comment message, absent when never corrected (`TOILE-369`, `TOILE-FEAT-126`). `shapes_and_frame@v1-s4` is frozen in the commit that bumps | architecture section 2.D; `SCHEMA-010` |
+| Migration | the registry lives in `ambre-toile` (`logic/document/schema.rs`), one row per bump; the foundation owns the protocol, never the semantics. Version 1 is the first layout. The row from 1 to 2 adds `meta.locale`, the board's language: an absent key reads as no locale, so the step stamps the register and rewrites nothing. `shapes_and_frame@v1-s1` is frozen in the commit that bumps. The row from 2 to 3 seeds an empty `text` on each rectangle, ellipse and triangle, in key order, so a label exists before anyone types (`TOILE-309`, `TOILE-029`); it writes no words. `shapes_and_frame@v1-s2` is frozen in the commit that bumps. The row from 3 to 4 stamps the register and rewrites nothing: a body with no mark is one run in the style of its element, and a style of the older layout reads with no alignment and no place (`TOILE-329`). A client at version 3 refuses the board whole. `shapes_and_frame@v1-s3` is frozen in the commit that bumps. The row from 4 to 5 stamps the register and rewrites nothing: it gives each field of a style a key of its own, over the `style` register an older board holds (`TOILE-018`, `TOILE-UI-071`). It adds the tags `diamond`, `parallelogram`, `cylinder` and `hexagon`, and the `edited` time of a comment message, absent when never corrected (`TOILE-369`, `TOILE-FEAT-126`). `shapes_and_frame@v1-s4` is frozen in the commit that bumps | architecture section 2.D; `SCHEMA-010` |
 | Bump | a key, a value type or the meaning of a value changes: `SCHEMA_VERSION` rises and one named fixture is frozen in the same commit | `SCHEMA-018`; `ambre-spec-schema-version.md` `SCHEMA-017`; `ambre-spec-fixtures.md section 2` |
-| Unknown field | `postcard` decodes a blob whole and tolerates none, so an `ElementStyle` written by a newer client falls back to `Default` -- no longer silently: the read raises one warning per import (`SCHEMA-003`) | architecture section 2.D |
+| Unknown field | a field of a style whose value this build cannot read shows as the default look, and the other fields stay. `postcard` decodes a blob whole, so a `style` register of an unknown layout falls back whole. Each raises one warning per import (`SCHEMA-003`) | architecture section 2.D |
 | Size, ids | an id is 25 bytes and a `layers` entry 27; a 50 000-element board is 1.3 MB of ids alone | this spec section 2; `TOILE-231` |
 | Size, blobs | `media` carries a thumbnail inline and the full blob out of band; the board never holds pixels | `features/ambre-spec-toile-media.md section 3` |
-| Deltas | a remote delta carries no version and applies blind; mixed-version live editing is bounded, not solved. A client at version 4 beside one at version 5 shows a diamond as a rectangle, and its edits keep the tag (`TOILE-368`). A boolean operation there cuts the rectangle, and an export there writes it | architecture section 2.D |
+| Deltas | a remote delta carries no version and applies blind; mixed-version live editing is bounded, not solved. A client at version 4 beside one at version 5 reads no style key, so it shows the element in its older style, or in a plain one. It shows a diamond as a rectangle, and its edits keep the tag (`TOILE-368`). A boolean operation there cuts the rectangle, and an export there writes it | architecture section 2.D |
 
 ---
 

@@ -13,6 +13,7 @@ use crate::logic::command::{End, ToileError, ToileEvent, ToileOutcome};
 use crate::logic::connector::Connector;
 use ambre_core::id::{self, Element, Id};
 
+use crate::logic::document::style_keys;
 use crate::logic::document::values::{Anchor, EndCaps, NodeId, PathType};
 
 use crate::logic::text_merge::merge_edits;
@@ -20,7 +21,7 @@ use crate::message::LookEdit;
 use crate::ui::label::LABEL_W;
 
 use super::codec::{
-    bin_of, connector_label_or_seed, encode_anchor, map_str, read_connector, write_connector,
+    connector_label_or_seed, encode_anchor, map_str, read_connector, write_connector,
 };
 use super::names::{ConnectorKey, FieldValues, Fields, Root, entry};
 use super::{ToileState, write_edits};
@@ -142,14 +143,11 @@ impl ToileState {
             maps.push(cm);
         }
         for cm in maps {
-            let mut style = self.style_read(bin_of(&cm, ConnectorKey::Style).as_deref());
+            let mut style = self.style_read(&cm);
             for edit in edits {
                 edit.apply_to(&mut style);
             }
-            let _ = cm.insert(
-                ConnectorKey::Style,
-                LoroValue::Binary(style.to_bytes().into()),
-            );
+            let _ = style_keys::write(&cm, &style);
         }
         self.doc.commit();
         self.emit_with_update(vec![self.viewport_event()])
@@ -266,12 +264,7 @@ impl ToileState {
     fn read_wire(&self, id: &Id<id::Connector>) -> Option<Wire> {
         let cm = self.connector_map(id)?;
         let conn = read_connector(id.clone(), &cm)?;
-        let stroke = Px::<Board>::new(f64::from(
-            self.style_read(bin_of(&cm, ConnectorKey::Style).as_deref())
-                .stroke_w
-                .get()
-                .max(1.0),
-        ));
+        let stroke = Px::<Board>::new(f64::from(self.style_read(&cm).stroke_w.get().max(1.0)));
         Some(Wire {
             conn,
             reach: LABEL_W / 2.0 + stroke / 2.0,

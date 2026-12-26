@@ -324,8 +324,8 @@ impl ToileView {
 
     /// What the panel and the bar show: the text under edit, the selected
     /// elements, else the selected arrows. With both, the panel speaks of the
-    /// elements (`TOILE-UI-525`). One register holds a whole style, and a
-    /// note's would take the line of an arrow away.
+    /// elements (`TOILE-UI-525`): a note has no border, and its panel
+    /// says nothing of the line of an arrow.
     #[cfg(any(test, target_arch = "wasm32"))]
     pub(super) fn panel_model(&self) -> Option<super::style::StyleModel> {
         self.edited_model().or_else(|| {

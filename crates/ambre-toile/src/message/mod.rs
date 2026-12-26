@@ -61,7 +61,7 @@ mod reactions;
 mod run_css;
 /// Where a new slide lies, and how large it is.
 mod slide;
-/// The style register of an element.
+/// The style of an element.
 mod style;
 /// One change of the look of a text.
 mod text_edit;

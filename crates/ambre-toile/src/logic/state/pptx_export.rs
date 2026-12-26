@@ -11,7 +11,7 @@ use ambre_core::id::{Element, Id};
 use kurbo::Rect;
 
 use super::ToileState;
-use super::codec::{bin_of, str_of};
+use super::codec::str_of;
 use super::names::{ConnectorKey, ElementKey};
 use crate::logic::document::values::{ElementKind, NodeId};
 use crate::logic::interop::{PptxConnector, PptxElement, PptxExport, PptxSlideSource, export_pptx};
@@ -138,7 +138,7 @@ impl ToileState {
                     end: ends[1],
                     path: conn.path_type,
                     caps: conn.arrows,
-                    style: self.style_read(bin_of(&cm, ConnectorKey::Style).as_deref()),
+                    style: self.style_read(&cm),
                     caption,
                 })
             })

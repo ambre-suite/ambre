@@ -203,9 +203,12 @@ fn body_looks_v4(doc: &LoroDoc) -> Result<(), String> {
 
 /// Version 4 to 5: a shape may be a diamond, a parallelogram, a cylinder or a
 /// hexagon (`TOILE-309`). A corrected comment carries the time of its
-/// correction (`TOILE-FEAT-126`).
+/// correction (`TOILE-FEAT-126`). Each field of a style has a key of its own
+/// (`TOILE-018`).
 ///
-/// The step rewrites nothing but the register (`TOILE-369`). A version-4
+/// The step rewrites nothing but the register (`TOILE-369`). The style
+/// register of an older board stays, as the base of its fields
+/// (`TOILE-UI-071`). A version-4
 /// board holds none of the four tags, and no message of it states a time of
 /// correction, so each reads as never corrected.
 fn flow_shapes_v5(doc: &LoroDoc) -> Result<(), String> {

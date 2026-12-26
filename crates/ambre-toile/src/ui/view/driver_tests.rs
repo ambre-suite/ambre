@@ -5538,6 +5538,39 @@ fn a_panel_write_keeps_the_field_a_peer_just_wrote() {
     assert!(style.font.weight.is_bold());
 }
 
+/// `TOILE-163`: two users each write from their own panel at the same moment,
+/// one the fill and one the border. The two boards end with both.
+#[test]
+fn two_panels_written_at_once_keep_both_fields() {
+    let mut w = Wired::selecting(1);
+    let id = w.rig.view.selection[0].clone();
+    let mut peer = crate::logic::ToileState::new();
+    peer.apply_remote_snapshot(&w.state.export_snapshot());
+    let shown = w.rig.view.panel_model().expect("the panel shows the shape");
+    let crate::ui::style::Styled::Elements(ids) = shown.on.clone() else {
+        panic!("the panel speaks of the shape");
+    };
+    let red = Some(Rgba::from_bits(0xFF00_00FF));
+    let wide = Px::new(8.0);
+    // The panel of the peer shows the same shape, and sends the same command.
+    let theirs = peer
+        .handle_command(ToileCommand::RestyleElements {
+            ids,
+            edits: vec![LookEdit::StrokeWidth(wide)],
+        })
+        .update
+        .expect("a delta");
+    w.rig.view.apply_panel_edit(shown.look(LookEdit::Fill(red)));
+    assert!(w.pump());
+    let ours = w.state.export_snapshot();
+    w.state.apply_remote(&theirs);
+    peer.apply_remote_snapshot(&ours);
+    for state in [&w.state, &peer] {
+        let style = state.style_of(&id);
+        assert_eq!((style.fill, style.stroke_w), (red, wide));
+    }
+}
+
 /// `CHROME-688`, `TOILE-UI-179`, `TOILE-UI-181`: look edits sent before any
 /// answer compose, on elements and on arrows. The corners of a shape are
 /// written too, and the selection stays.

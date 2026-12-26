@@ -105,11 +105,12 @@ pub use presence::PRESENCE_TTL;
 use crate::logic::command::ToileEvent;
 use crate::logic::document::schema;
 pub(crate) use elements::seed_missing_bodies;
-pub(crate) use names::{BoardKey, ElementKey, Root};
+pub(crate) use names::{BoardKey, Root};
 
 #[cfg(test)]
 pub(crate) use names::{
-    ConfigKey, ConnectorKey, Fields, MediaKey, MessageKey, ThreadKey, board, entry, root_map,
+    ConfigKey, ConnectorKey, ElementKey, Fields, MediaKey, MessageKey, ThreadKey, board, entry,
+    root_map,
 };
 
 /// The unit tests of the schema version register.

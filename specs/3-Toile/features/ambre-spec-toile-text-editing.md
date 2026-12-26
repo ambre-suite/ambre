@@ -292,12 +292,12 @@ means one thing across the suite (`features/ambre-spec-trame-cell-editing.md`).
 | :--- | :--- | :--- |
 | The editor is the shared core, wrapped | a Toile-specific editor | the buffer, the caret, the selection model and the composition queue are the same problem in every application, so a second implementation is a second set of input bugs |
 | The editor holds the body until it closes | writing each keystroke through the document | a keystroke that waits for a round trip is visible as lag, and one write per keystroke makes one sentence a hundred undo items |
-| The editor and the renderer share the style helpers | seeding the editor from the style register directly | any divergence is visible as a jump at the moment the user stops typing, which is the least forgiving moment |
+| The editor and the renderer share the style helpers | seeding the editor from the stored style directly | any divergence is visible as a jump at the moment the user stops typing, which is the least forgiving moment |
 | A note's body tracks the card unless overridden | a fixed size, with the user resizing the text | a note is read at whatever zoom it sits at, so a fixed size makes a large note mostly empty. An explicit size still wins, so the control is there when it is wanted |
 | A note's ink is fixed, not its fill | using the fill for the text | the fill is the card, so drawing the body in it makes every note blank |
 | Placing an element opens its editor | leaving the tool armed | a user who placed a note is about to type in it, and with the tool still armed their first keystroke places a second note |
 | An unchanged body is not a write | committing unconditionally | leaving an editor is not an edit, and the write broadcasts a change and consumes an undo item for nothing |
-| A look is a mark on the letters | a list of runs in the style register | two peers who format one text at once would race for the whole list, and a letter typed beside a run would move it |
+| A look is a mark on the letters | a list of runs in the style | two peers who format one text at once would race for the whole list, and a letter typed beside a run would move it |
 | A click on an element that is already selected edits it | the double-click as the only entry | the second click on a note is always meant for its body, so requiring a double-click there costs a gesture for nothing, and a drag still moves it |
 
 ---

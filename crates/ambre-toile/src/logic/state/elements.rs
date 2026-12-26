@@ -13,6 +13,7 @@ use crate::logic::align::{AlignOp, align_deltas};
 use crate::logic::command::{
     ElementCreation, InitContent, MediaRef, ToileError, ToileEvent, ToileOutcome, ZTarget,
 };
+use crate::logic::document::style_keys;
 use crate::logic::document::values::{
     ElementKind, ElementStyle, LinkTarget, NodeId, ShapeKind, StrokePoint,
 };
@@ -23,8 +24,8 @@ use ambre_core::id::{Connector, Element, Id};
 
 use super::ToileState;
 use super::codec::{
-    FieldWrite, bin_of, content_matches, expanded_aabb, locked, seed_body, store_corner,
-    store_place, store_size, stored_rect, stroke_aabb,
+    FieldWrite, content_matches, expanded_aabb, locked, seed_body, store_corner, store_place,
+    store_size, stored_rect, stroke_aabb,
 };
 use super::codec::{has_type, kind_of};
 use super::names::{ElementKey, Fields, Root};
@@ -146,11 +147,9 @@ impl ToileState {
         if let Some(f) = fill {
             style.fill = Some(f);
         }
-        let _ = em.insert(
-            ElementKey::Style,
-            LoroValue::Binary(style.to_bytes().into()),
-        );
         self.seed_payload(&em, kind, &content);
+        // The default look depends on the shape tag the payload just wrote.
+        let _ = style_keys::write(&em, &style);
         // Push onto the top of the z-order.
         let _ = self
             .doc
@@ -456,26 +455,21 @@ impl ToileState {
             if held.contains(id) {
                 continue;
             }
-            let mut style = self.style_read(bin_of(&em, ElementKey::Style).as_deref());
+            let mut style = self.style_read(&em);
             for edit in edits {
                 edit.apply_to(&mut style);
             }
-            let _ = em.insert(
-                ElementKey::Style,
-                LoroValue::Binary(style.to_bytes().into()),
-            );
+            let _ = style_keys::write(&em, &style);
             touched = true;
         }
         touched
     }
 
-    /// Overwrite the style register of every unlocked element in `ids`, **without**
+    /// Write the whole style of every unlocked element in `ids`, **without**
     /// committing. Returns whether anything changed. The caller owns the
     /// `doc.commit()`, so an import can restyle a fresh element inside the same
-    /// undo group as its `CreateElement`. Style is an independent LWW register that
-    /// cannot ride the create.
+    /// undo group as its `CreateElement`.
     pub(super) fn restyle_inner(&mut self, ids: &[Id<Element>], style: &ElementStyle) -> bool {
-        let bytes = style.to_bytes();
         let mut touched = false;
         for id in ids {
             let Some(em) = self.element_map(id) else {
@@ -484,7 +478,7 @@ impl ToileState {
             if locked(&em) {
                 continue;
             }
-            let _ = em.insert(ElementKey::Style, LoroValue::Binary(bytes.clone().into()));
+            let _ = style_keys::write(&em, style);
             touched = true;
         }
         touched
@@ -710,10 +704,7 @@ impl ToileState {
         store_size(&em, rect.size());
         let _ = em.insert(ElementKey::Rot, 0.0);
         let _ = em.insert(ElementKey::Locked, false);
-        let _ = em.insert(
-            ElementKey::Style,
-            LoroValue::Binary(style.to_bytes().into()),
-        );
+        let _ = style_keys::write(&em, &style);
         let _ = em.insert(
             ElementKey::Points,
             LoroValue::Binary(postcard::to_allocvec(&points).unwrap_or_default().into()),
