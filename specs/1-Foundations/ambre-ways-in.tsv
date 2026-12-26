@@ -74,7 +74,7 @@ crates/ambre-toile/src/ui/commands.rs#FILE_MENU.palette_only	nothing	the command
 crates/ambre-toile/src/ui/commands.rs#KEYMAP_ROUTED	nothing	the keys of the board
 crates/ambre-toile/src/ui/commands.rs#READS	nothing	the commands a reader keeps
 crates/ambre-toile/src/ui/menu.rs#COMMANDS	nothing	the list of every command of the module
-crates/ambre-toile/src/ui/menu.rs#REACTION_EMOJI	menu	Context menu
+crates/ambre-toile/src/ui/menu.rs#REACTION_EMOJI	nothing	the emoji each command places
 crates/ambre-toile/src/ui/menu.rs#context_menu_ids	menu	Context menu
 crates/ambre-toile/src/ui/menu_bar.rs	nothing	the list of every command of the module
 crates/ambre-toile/src/ui/palette.rs	button	Creation bar

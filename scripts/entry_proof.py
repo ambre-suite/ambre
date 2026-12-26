@@ -93,10 +93,6 @@ SHARED = frozenset({
 # fails, so the list only shrinks.
 AWAITED = frozenset({
     "a00441a3c59a",  # ambre-spec-toile-clipboard: the browser cut event
-    "766578357e1b",  # ambre-spec-toile-clipboard: the browser paste event
-    "d3a2766dc9e2",  # ambre-spec-toile-clipboard: 1
-    "04e1d02bc8bc",  # ambre-spec-toile-clipboard: 2
-    "60f0d5341372",  # ambre-spec-toile-clipboard: 3
     "cebd3ea142fd",  # ambre-spec-toile-connectors: `Delete` with an arrow selected
     "ae7dfa38be2a",  # ambre-spec-toile-connectors: a z-order entry with an arrow selected
 })

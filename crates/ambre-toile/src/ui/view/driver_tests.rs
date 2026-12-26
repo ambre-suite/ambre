@@ -5648,3 +5648,7 @@ mod embeds;
 /// The pencil and the pen.
 #[path = "driver_draw_tests.rs"]
 mod draw;
+
+/// The gestures, the wheel and the pans.
+#[path = "driver_gestures_tests.rs"]
+mod gestures;

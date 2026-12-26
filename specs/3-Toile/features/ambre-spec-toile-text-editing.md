@@ -87,7 +87,7 @@ editor and not restated here.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TOILE-UI-062` | `POST` | Leaving the editor MUST commit the body as one whole-body write. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::a_double_click_keeps_the_body_and_a_close_writes_it_once` -- two keystrokes, then `Escape` and a frame, leave as one `SetText` carrying the opened body as its base | none | verified |
+| `TOILE-UI-062` | `POST` | Leaving the editor MUST commit the body as one whole-body write. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::a_double_click_keeps_the_body_and_a_close_writes_it_once` -- two keystrokes, then `Escape` and a frame, leave as one `SetText` carrying the opened body as its base; `ambre_toile::ui::view::driver::view_tests::gestures::a_click_beside_the_editor_writes_and_closes` -- the way out by a click | none | verified |
 | `TOILE-UI-383` | `POST` | Leaving the editor MUST commit within the body commit budget, merge included. | this spec section 3; `ambre-spec-budgets.md section 1` | `callgrind` -- the `body_commit` operation of `crates/ambre-toile/benches/instructions.rs`, under its ceiling in the CI `instructions` job | none | verified |
 | `TOILE-UI-206` | `POST` | Leaving the editor MUST keep its element selected, so the next gesture acts on what was just typed into. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::a_close_writes_the_body_once_and_keeps_the_element_selected` | none | verified |
 | `TOILE-UI-064` | `POST` | A body edit MUST be one undo item, however many keystrokes it took. | this spec section 3; `TOILE-014` | `ambre_toile::ui::view::driver::view_tests::a_close_writes_the_body_once_and_keeps_the_element_selected` -- three keystrokes leave as one write; `ambre_toile::logic::convergence_tests::a_body_write_is_one_undo_item` -- one undo restores the body | none | verified |
@@ -251,7 +251,7 @@ text, then the typed one. Past 256 edit steps a side becomes one run between its
 | a printable character, one text-bearing element selected, no editor | opens the editor and replaces the body (`TOILE-UI-060`, `TOILE-UI-202`) |
 | the same character, with nothing or several things selected | stays a shortcut (`TOILE-UI-205`) |
 | a character, `Enter` or the Text entry, over a locked element | opens nothing (`TOILE-UI-542`) |
-| the space bar, in the same situation | pans instead: space is excluded from entry (`features/ambre-spec-toile-viewport.md`) |
+| the space bar, in the same situation | pans instead: space is excluded from entry (`TOILE-UI-204`, `features/ambre-spec-toile-viewport.md`) |
 | `Ctrl+B`, `Ctrl+I`, `Ctrl+U` with an editor open | switch the look of the letters selected, or of the next one typed (`TOILE-UI-065`) |
 | `Ctrl+Shift+X` with an editor open | switches the strikethrough (`TOILE-UI-065`) |
 | a control of the text section or of the bar, with an editor open | sets the look of the letters or the paragraphs selected (`TOILE-UI-514`) |
@@ -260,13 +260,13 @@ text, then the typed one. Past 256 edit steps a side becomes one run between its
 | `Tab` and `Shift+Tab` in an item | move it one level in or out. Outside a list the key is the page's (`TOILE-UI-507`) |
 | `Enter` in an empty item, `Backspace` at the start of an item | takes the item one level out (`TOILE-UI-507`) |
 | `Escape` | commits and closes; the element stays selected (`TOILE-UI-062`, `TOILE-UI-206`) |
-| a click outside the element | commits and closes the same way |
+| a click outside the element | commits and closes the same way (`TOILE-UI-062`) |
 | a peer deletes the element under edit | closes with no write, and a warning notice says the edit was not saved (`TOILE-UI-387`) |
 | a peer deletes the arrow whose caption is under edit | closes with no write and the same notice (`TOILE-UI-388`) |
 | the board refuses the closing write because its target is gone | the same notice, once (`TOILE-UI-389`) |
 | a pan that carries the element off screen | keeps the editor open (`TOILE-UI-210`), a frame's title included (`TOILE-UI-390`) |
 | copy, cut and paste with an editor open | act on the letters and their looks, not the elements (`TOILE-UI-509`, `TOILE-UI-510`) |
-| a double-click on a connector | opens the same editor on its caption (`TOILE-UI-035`) |
+| a double-click on a connector | opens the same editor on its caption (`TOILE-UI-344`) |
 
 **What the user sees.** A caret blinks on a one-second cycle, so the field reads as editable
 (`TOILE-UI-192`). The selection band and the glyphs are painted over the element in the overlay

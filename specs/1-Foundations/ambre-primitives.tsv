@@ -2502,7 +2502,6 @@ ambre-toile | src/chrome/choosers.rs | crate::chrome::choosers | set_web_link(ty
 ambre-toile | src/chrome/comments.rs | crate::chrome::comments | clock_label() | ret | String	free-text	label, message or user text
 ambre-toile | src/chrome/handler.rs | crate::chrome::handler | ToileDialogs.embed_web_text | field | RwSignal<String>	free-text	text the user is typing
 ambre-toile | src/chrome/handler.rs | crate::chrome::handler | ToileDialogs.link_text | field | RwSignal<String>	free-text	text the user is typing
-ambre-toile | src/chrome/handler.rs | crate::chrome::handler | label() | ret | String	free-text	user-facing label of a media type
 ambre-toile | src/chrome/launcher.rs | crate::chrome::launcher | new_doc_label() | ret | &'static str	free-text	label, message or user text
 ambre-toile | src/chrome/presenter.rs | crate::chrome::presenter | PresenterPanel(notes) | param | RwSignal<String>	free-text	label, message or user text
 ambre-toile | src/chrome/relay.rs | crate::chrome::relay | ToileRelay.presenter_notes | field | RwSignal<String>	free-text	label, message or user text
@@ -5426,6 +5425,7 @@ ambre-pptx | src/read/odp/text.rs | crate::read::odp::text | runs() | ret | Resu
 ambre-pptx | src/read/odp/path.rs | crate::read::odp::path | svg_path(map) | param | impl Fn(f32,f32)->SlidePoint	generic	the map from the view box of a path onto the slide, built by the caller from the box of the item; a point of a view box has no unit
 ambre-pptx | src/read/odp/path.rs | crate::read::odp::path | svg_path(spelled) | param | &str	foreign-api	an XML name, attribute value or text of a part, as the file spells it
 ambre-toile | src/ui/interop.rs | crate::ui::interop | ODP_TYPE | const | &str	foreign-api	the media type a browser gives an OpenDocument presentation, which the drop gate matches
+ambre-toile | src/ui/interop.rs | crate::ui::interop | media_type(name) | param | &str	free-text	the name of a file, as the browser gives it
 ambre-logic | src/converting.rs | crate::converting | renews() | ret | bool	generic	whether a Logic-thread converter instance is renewed after a pass, a predicate no caller writes as a literal
 ambre-core | src/call.rs | crate::call | <MemberPseudonym as FixedRole>::Array | assoc | [u8;PSEUDONYM_LEN]	newtype-inner	the storage of FixedBytes<MemberPseudonym>, which states its width
 ambre-server | src/jwt.rs | crate::jwt | MEMBER_DOMAIN | const | &[u8]	generic	domain-separation tag or length constant

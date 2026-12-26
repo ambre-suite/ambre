@@ -114,10 +114,10 @@ fn a_locked_embed_is_not_entered_and_hides_none() {
     assert_eq!(entered(&rig), Some(eid("under")));
 }
 
-/// `TOILE-UI-326`, `TOILE-UI-329`, `TOILE-UI-093`: the entered child gets a key,
-/// a letter, a composition and a wheel over the embed. The
-/// board acts on none. A wheel beside it pans the board. `Escape` gives the
-/// keys back, so `Delete` then removes the embed.
+/// `TOILE-UI-326`, `TOILE-UI-329`, `TOILE-UI-093`: the entered child gets a
+/// key, a letter, a composition and a wheel over the embed, and the board acts
+/// on none. A wheel beside it pans the board. `Escape` gives the keys back, so
+/// `Delete` then removes the embed.
 #[test]
 fn the_keys_are_the_childs_until_escape() {
     let mut rig = board(vec![nested("a", A)]);
