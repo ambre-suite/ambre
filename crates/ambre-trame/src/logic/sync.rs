@@ -419,9 +419,7 @@ impl TrameState {
         // and the formatting reseed below resolve cell keys through it.
         self.rebuild_index();
         self.after_merge();
-        let cells_map = self
-            .doc
-            .get_map(SheetContainer::of(SheetRoot::Cells, &self.active_sheet).as_str());
+        let cells_map = self.sheet_map(SheetRoot::Cells, &self.active_sheet);
         let cell_count = match cells_map.get_value() {
             LoroValue::Map(cells) => cells.len(),
             _ => 0,

@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**7301 rows: 6922 shipped, of which 18 loose. 379 unbuilt.**
+**7325 rows: 6946 shipped, of which 18 loose. 379 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2645 | 840 | 1183 | 1455 | 781 | 6904 |
+| `verified` | 2661 | 848 | 1183 | 1455 | 781 | 6928 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 18 |  |  |  |  | 18 |
 | `unimplemented` | 135 | 47 | 32 | 16 | 149 | 379 |
@@ -59,10 +59,10 @@
 | `ambre-spec-key-rotation.md` | 41 | 41 | 41 |  |  |
 | `ambre-spec-key-verification.md` | 23 | 23 | 23 |  |  |
 | `ambre-spec-kinetic-scroll.md` | 15 | 15 | 15 |  |  |
-| `ambre-spec-launcher.md` | 184 | 183 | 182 | 1 | 1 |
+| `ambre-spec-launcher.md` | 191 | 190 | 189 | 1 | 1 |
 | `ambre-spec-locale.md` | 23 | 23 | 23 |  |  |
 | `ambre-spec-media.md` | 21 | 21 | 21 |  |  |
-| `ambre-spec-membership.md` | 154 | 153 | 153 |  | 1 |
+| `ambre-spec-membership.md` | 156 | 155 | 155 |  | 1 |
 | `ambre-spec-message-bus.md` | 49 | 48 | 48 |  | 1 |
 | `ambre-spec-newtypes.md` | 1 | 1 | 1 |  |  |
 | `ambre-spec-object-store.md` | 28 | 27 | 27 |  | 1 |
@@ -73,19 +73,19 @@
 | `ambre-spec-profile.md` | 12 | 12 | 12 |  |  |
 | `ambre-spec-push.md` | 30 | 30 | 30 |  |  |
 | `ambre-spec-render-assets.md` | 39 | 36 | 36 |  | 3 |
-| `ambre-spec-residency.md` | 50 | 50 | 50 |  |  |
+| `ambre-spec-residency.md` | 51 | 51 | 51 |  |  |
 | `ambre-spec-schema-version.md` | 20 | 20 | 20 |  |  |
 | `ambre-spec-sealed-envelope.md` | 32 | 32 | 32 |  |  |
 | `ambre-spec-sequencer.md` | 102 | 102 | 102 |  |  |
-| `ambre-spec-server.md` | 222 | 215 | 214 | 1 | 7 |
-| `ambre-spec-session.md` | 84 | 84 | 84 |  |  |
+| `ambre-spec-server.md` | 223 | 216 | 215 | 1 | 7 |
+| `ambre-spec-session.md` | 86 | 86 | 86 |  |  |
 | `ambre-spec-shell.md` | 333 | 330 | 328 | 2 | 3 |
-| `ambre-spec-sync.md` | 111 | 110 | 110 |  | 1 |
+| `ambre-spec-sync.md` | 113 | 112 | 112 |  | 1 |
 | `ambre-spec-text-editor.md` | 21 | 19 | 19 |  | 2 |
 | `ambre-spec-text-input.md` | 15 | 15 | 15 |  |  |
 | `ambre-spec-ui.md` | 24 | 20 | 20 |  | 4 |
 | `ambre-spec-undo.md` | 30 | 30 | 30 |  |  |
-| `ambre-spec-user-settings.md` | 82 | 82 | 82 |  |  |
+| `ambre-spec-user-settings.md` | 83 | 83 | 83 |  |  |
 | `ambre-spec-zero-knowledge.md` | 73 | 73 | 72 | 1 |  |
 | `ambre-spec-zoom.md` | 13 | 13 | 13 |  |  |
 | `ambre-spec-trame-schema.md` | 36 | 36 | 36 |  |  |
@@ -96,7 +96,7 @@
 | `ambre-spec-trame-cell-merges.md` | 48 | 46 | 46 |  | 2 |
 | `ambre-spec-trame-cell-rendering.md` | 21 | 16 | 16 |  | 5 |
 | `ambre-spec-trame-cell-styles.md` | 40 | 39 | 39 |  | 1 |
-| `ambre-spec-trame-clipboard.md` | 14 | 13 | 13 |  | 1 |
+| `ambre-spec-trame-clipboard.md` | 22 | 21 | 21 |  | 1 |
 | `ambre-spec-trame-context-menu.md` | 14 | 14 | 14 |  |  |
 | `ambre-spec-trame-engine.md` | 30 | 27 | 27 |  | 3 |
 | `ambre-spec-trame-find-replace.md` | 6 | 6 | 6 |  |  |
@@ -237,12 +237,12 @@
 | `ambre-spec-key-rotation.md` | SYNC-041..048,078..081,115..122,126..130,141..143,168,198..199,204,213,223..224,265,280,286,352..353,356 |
 | `ambre-spec-key-verification.md` | CHROME-046..055,071..078,138,140..141,631..632 |
 | `ambre-spec-kinetic-scroll.md` | KINETIC-001..015 |
-| `ambre-spec-launcher.md` | CHROME-035..045,079..084,095..101,104,107..108,116,118..137,139,142..147,486..488,506..571,577..580,584..585,587..595,606..617,621..624,626..627,633,655..680 |
+| `ambre-spec-launcher.md` | CHROME-035..045,079..084,095..101,104,107..108,116,118..137,139,142..147,486..488,506..571,577..580,584..585,587..595,606..617,621..624,626..627,633,655..687 |
 | `ambre-spec-locale.md` | LOCALE-001..023 |
 | `ambre-spec-machine-access.md` | MACH-001..034 |
 | `ambre-spec-macros.md` | MACRO-001..054 |
 | `ambre-spec-media.md` | SYNC-049..055,074..077,139..140,145..146,174..176,228,288,365 |
-| `ambre-spec-membership.md` | SYNC-010,012,014..017,034..040,073,092..094,102..111,123..124,132,150..151,161,172..173,190,197,200,202,205..212,214..215,217..222,225..227,229..247,260,262..263,266..268,272..274,279,282,284,289..291,298..304,306..317,319..336,345..351,354..355,357..359,366..369,371..378,381 |
+| `ambre-spec-membership.md` | SYNC-010,012,014..017,034..040,073,092..094,102..111,123..124,132,150..151,161,172..173,190,197,200,202,205..212,214..215,217..222,225..227,229..247,260,262..263,266..268,272..274,279,282,284,289..291,298..304,306..317,319..336,345..351,354..355,357..359,366..369,371..378,381,390..391 |
 | `ambre-spec-message-bus.md` | BUS-001..049 |
 | `ambre-spec-murmure-attachments.md` | MURMURE-128..136,240..242,577..578,626..628,636..637,857,859..861,880,926..933 |
 | `ambre-spec-murmure-bots.md` | MURMURE-387..398 |
@@ -318,14 +318,14 @@
 | `ambre-spec-prose-word-count.md` | PROSE-FEAT-018,038..040,119..127,312,336,339 |
 | `ambre-spec-push.md` | PUSH-001..030 |
 | `ambre-spec-render-assets.md` | CANVAS-006..007,017..024,051..054,067..069,073,081,084,086..090,097,100..110,112..113 |
-| `ambre-spec-residency.md` | RESID-001..050 |
+| `ambre-spec-residency.md` | RESID-001..051 |
 | `ambre-spec-schema-version.md` | SCHEMA-001..020 |
 | `ambre-spec-sealed-envelope.md` | SYNC-001,003..005,008..009,018..023,072,088..091,112..114,125,135,138,144,203,216,257..259,287,297,364 |
 | `ambre-spec-sequencer.md` | SRV-006,032..041,075,080..086,113..120,126..135,147..155,169,184,194..215,259,262..264,274,276..277,284,288..290,300,307,335..336,347,349,353,359,363..364,370,374..375,412..413,415,423..426,433 |
-| `ambre-spec-server.md` | SRV-001,005,007..008,011..021,068..070,093..096,100..101,103..112,122..125,136..137,142..146,156..157,159..160,165,167..168,170..171,173..182,187..193,216..228,230,238..257,260..261,266,268,270,272..273,275,280..283,285..287,297..299,302,304,306,308..312,316..318,339,346,348,351..352,354..358,360..362,365..369,371..373,376..393,395..406,416..418,427,429..432,434..448,450,452..464 |
-| `ambre-spec-session.md` | SRV-003,009,022..031,074,090..092,163,172,232,234..236,267,278..279,291,293..296,303,319..333,337..338,340..345,407..411,420..422,428,449,465..484 |
+| `ambre-spec-server.md` | SRV-001,005,007..008,011..021,068..070,093..096,100..101,103..112,122..125,136..137,142..146,156..157,159..160,165,167..168,170..171,173..182,187..193,216..228,230,238..257,260..261,266,268,270,272..273,275,280..283,285..287,297..299,302,304,306,308..312,316..318,339,346,348,351..352,354..358,360..362,365..369,371..373,376..393,395..406,416..418,427,429..432,434..448,450,452..464,487 |
+| `ambre-spec-session.md` | SRV-003,009,022..031,074,090..092,163,172,232,234..236,267,278..279,291,293..296,303,319..333,337..338,340..345,407..411,420..422,428,449,465..486 |
 | `ambre-spec-shell.md` | CHROME-148..198,207..269,285..346,353..366,368..375,377..386,389..391,397..464,470..485,489..501,503..505,572..576,582..583,586,596..600,602..605,618,628..629,634,654 |
-| `ambre-spec-sync.md` | SYNC-002,011,013,056..071,095..100,133..134,136..137,149,152..160,162..167,169..171,177..189,191..196,248..256,261,269..271,275,277..278,281,292..296,305,318,337..344,360,362..363,370,379..380,382..387 |
+| `ambre-spec-sync.md` | SYNC-002,011,013,056..071,095..100,133..134,136..137,149,152..160,162..167,169..171,177..189,191..196,248..256,261,269..271,275,277..278,281,292..296,305,318,337..344,360,362..363,370,379..380,382..389 |
 | `ambre-spec-text-editor.md` | CANVAS-036..042,047..050,077..080,082..083,085,111; UI-THREAD-014,018 |
 | `ambre-spec-text-input.md` | CHROME-007,016..021,059..064,102..103 |
 | `ambre-spec-toile-auto-layout.md` | TOILE-FEAT-005,009,029..032,038..054,099,102..104 |
@@ -367,7 +367,7 @@
 | `ambre-spec-trame-cell-merges.md` | TRAME-019..020,027..031,125..128,130..133,135..138,140..150,315,318..323; TRAME-IO-016; TRAME-UI-009,111..116,291..293 |
 | `ambre-spec-trame-cell-rendering.md` | TRAME-UI-020..021,093..100,139..140,177,204,211,216,266..270 |
 | `ambre-spec-trame-cell-styles.md` | TRAME-092..101,186..193,239..240,259..260,316..317,326..327,357..358; TRAME-FEAT-017..019,028; TRAME-UI-236..237,240,242..243,290,294,302 |
-| `ambre-spec-trame-clipboard.md` | TRAME-UI-059,061..065,124..125,174,186,277,288,301,303 |
+| `ambre-spec-trame-clipboard.md` | TRAME-384..391; TRAME-UI-059,061..065,124..125,174,186,277,288,301,303 |
 | `ambre-spec-trame-context-menu.md` | TRAME-UI-085..090,117..120,188..190,271 |
 | `ambre-spec-trame-engine.md` | TRAME-001..002,015,023..024,166..169,231,243,248,282..285,289,292..295,343; TRAME-FEAT-001; TRAME-UI-001..002,006,014,141..142,184 |
 | `ambre-spec-trame-find-replace.md` | TRAME-UI-077..080,083,138 |
@@ -390,6 +390,6 @@
 | `ambre-spec-trame-undo.md` | TRAME-017,123..124,151,153..154,286..288,290..291,298..301,366 |
 | `ambre-spec-ui.md` | UI-THREAD-001..005,012..013,015..017,020..021,048..052,058..060,062..064,067 |
 | `ambre-spec-undo.md` | UNDO-001..030 |
-| `ambre-spec-user-settings.md` | SETTINGS-001..082 |
+| `ambre-spec-user-settings.md` | SETTINGS-001..083 |
 | `ambre-spec-zero-knowledge.md` | ZK-001..073 |
 | `ambre-spec-zoom.md` | ZOOM-001..013 |

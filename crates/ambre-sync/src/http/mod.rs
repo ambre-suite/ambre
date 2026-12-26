@@ -23,10 +23,10 @@ pub(crate) use request::{decode_links, put_sealed_via};
 pub(crate) use request::{
     delete_auth, delete_auth_via, delete_json_auth, delete_status_auth, download_snapshot,
     encode_link, fetch_avatar_via, fetch_bytes, get_json, get_json_auth, get_json_auth_via,
-    get_json_bearer_via, get_json_opt_auth, get_json_opt_via, patch_json_auth, post_json,
-    post_json_auth, post_json_auth_ok, post_json_auth_via, post_json_via, put_avatar_via,
-    put_checked_via, put_json_auth, put_sealed, send_json_auth_read_via, send_json_auth_via,
-    try_fetch_key_links, try_fetch_key_links_via,
+    get_json_bearer_via, get_json_opt_auth, get_json_opt_via, get_wire_auth_via, patch_json_auth,
+    post_json, post_json_auth, post_json_auth_ok, post_json_auth_via, post_json_via,
+    put_avatar_via, put_checked_via, put_json_auth, put_sealed, send_json_auth_read_via,
+    send_json_auth_via, try_fetch_key_links, try_fetch_key_links_via,
 };
 use request::{exchange, expect_ok};
 pub(crate) use session::{AuthContext, redeem_via};

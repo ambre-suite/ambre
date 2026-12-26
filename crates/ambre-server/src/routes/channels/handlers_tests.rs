@@ -3522,6 +3522,32 @@ async fn deleting_a_space_deletes_every_channel_then_the_space(pool: sqlx::PgPoo
     }
 }
 
+/// `SRV-487`: the notice of a delete leaves before the rows of the space go.
+/// A client that lists its spaces on that notice reads the space no more.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn a_space_whose_delete_began_is_listed_no_more(pool: sqlx::PgPool) {
+    let (state, _stub) = with_store(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let mut spaces = Vec::new();
+    for _ in 0..2 {
+        let held = space(&state, alice, &[]).await;
+        db::register_space(&state.db, &held)
+            .await
+            .expect("register");
+        spaces.push(held);
+    }
+    let kept = spaces.pop().expect("two spaces");
+    let gone = spaces.pop().expect("two spaces");
+    db::begin_deletion(&state.db, &gone.document_id(), ambre_core::Instant::new(0))
+        .await
+        .expect("mark");
+    let listed = db::list_member_spaces(&state.db, &alice)
+        .await
+        .expect("list");
+    assert_eq!(listed, vec![kept]);
+}
+
 /// `SRV-218`: a space delete reaches the topic of each member of the
 /// space, one in no channel of it included. The delete of a document
 /// that is no space tells its members nothing.

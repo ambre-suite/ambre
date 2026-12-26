@@ -307,8 +307,7 @@ impl TrameState {
 
     /// The map of the saved views of `sheet`.
     fn view_map(&self, sheet: &Id<Sheet>) -> loro::LoroMap {
-        self.doc
-            .get_map(SheetContainer::of(SheetRoot::FilterViews, sheet).as_str())
+        self.sheet_map(SheetRoot::FilterViews, sheet)
     }
 
     /// Write `record` under `id`, uncommitted.

@@ -66,6 +66,8 @@ mod channels;
 mod converter;
 /// The read cursors this session owes the relay.
 mod cursors;
+/// The deletion of the account.
+mod deletion;
 /// The dispatch of the commands of the Logic thread, and of its relayed requests.
 mod dispatch;
 /// Passphrase-sealed `.ambre` files.

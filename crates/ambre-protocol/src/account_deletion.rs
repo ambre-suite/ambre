@@ -6,8 +6,8 @@
 //! seal. No sign-in at a provider is asked, so an account whose
 //! provider is gone can still be deleted.
 
-use ambre_core::id::{Id, User};
-use ambre_core::{FixedBytes, MasterKeySalt, Signature};
+use ambre_core::id::{Channel, Document, Id, User};
+use ambre_core::{DeletionStanding, DocType, FixedBytes, MasterKeySalt, Signature};
 
 use crate::transcript::SignedTranscript;
 
@@ -25,6 +25,53 @@ pub struct AccountDeletion {
     pub signature: FixedBytes<Signature>,
 }
 
+/// What the deletion of an account takes, and what it waits for (`SRV-474`).
+///
+/// The relay answers it in the codec of the socket, not in JSON. A JSON
+/// reader of it weighs 6 KB in the Sync worker.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct DeletionPlan {
+    pub documents: Vec<Holding>,
+    /// The name of each organization that needs another owner first.
+    pub organizations: Vec<String>,
+}
+
+/// One document, space or channel the account holds.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct Holding {
+    pub id: Id<Document>,
+    pub doc_type: DocType,
+    pub standing: DeletionStanding,
+    /// The channel the document is the `meta` of.
+    pub channel: Option<Id<Channel>>,
+}
+
+impl DeletionPlan {
+    /// The holdings that stand as `standing`.
+    pub fn standing(&self, standing: DeletionStanding) -> impl Iterator<Item = &Holding> {
+        self.documents
+            .iter()
+            .filter(move |holding| holding.standing == standing)
+    }
+
+    /// The holdings that stay with others: the user leaves each one, or
+    /// declines it.
+    pub fn departures(&self) -> impl Iterator<Item = &Holding> {
+        self.documents.iter().filter(|holding| {
+            matches!(
+                holding.standing,
+                DeletionStanding::Leave | DeletionStanding::Decline
+            )
+        })
+    }
+
+    /// Whether nothing waits for a transfer or a delete.
+    #[must_use]
+    pub fn is_settled(&self) -> bool {
+        self.organizations.is_empty() && self.standing(DeletionStanding::Settle).next().is_none()
+    }
+}
+
 /// The bytes a deletion signs: the domain, the account, then the salt. The two
 /// last have one length each, so no two inputs share a transcript.
 #[must_use]
@@ -38,6 +85,35 @@ pub fn deletion_transcript(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `SRV-474`: a plan crosses the codec unchanged, and a word that waits
+    /// holds the deletion.
+    #[test]
+    fn a_plan_crosses_the_codec_unchanged() {
+        let holding = |standing, channel| Holding {
+            id: Id::mint(),
+            doc_type: DocType::Murmure,
+            standing,
+            channel,
+        };
+        let mut plan = DeletionPlan {
+            documents: vec![
+                holding(DeletionStanding::Goes, None),
+                holding(DeletionStanding::Leave, None),
+                holding(DeletionStanding::Decline, Some(Id::mint())),
+            ],
+            organizations: Vec::new(),
+        };
+        let bytes = postcard::to_allocvec(&plan).unwrap();
+        assert_eq!(postcard::from_bytes::<DeletionPlan>(&bytes).unwrap(), plan);
+        assert_eq!(plan.departures().count(), 2);
+        assert!(plan.is_settled());
+        plan.organizations.push("Atelier".to_owned());
+        assert!(!plan.is_settled());
+        plan.organizations.clear();
+        plan.documents.push(holding(DeletionStanding::Settle, None));
+        assert!(!plan.is_settled());
+    }
 
     /// `SRV-476`: the proof names the account and the seal, under a domain of
     /// its own.

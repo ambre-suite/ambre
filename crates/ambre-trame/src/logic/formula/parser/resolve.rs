@@ -74,6 +74,9 @@ pub fn resolve_refs(
         Expr::Name(name) => match ctx.resolve_name(&name) {
             Some(NameTarget::Cell(r)) => Ok(Expr::CellRef(r)),
             Some(NameTarget::Range(r)) => Ok(Expr::Range(r)),
+            Some(NameTarget::Broken) => {
+                Ok(Expr::Literal(CellValue::Error(FormulaError::BrokenRef)))
+            }
             // An undefined name is a value, not a failure to parse. The cell
             // reads `#NAME?` until the name is defined; a reseed then
             // recompiles it (`TRAME-065`).

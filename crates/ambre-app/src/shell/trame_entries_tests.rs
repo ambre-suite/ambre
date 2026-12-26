@@ -497,6 +497,7 @@ async fn the_clipboard_chords_ride_the_events_of_the_browser() {
     page.press_point(cell(3, 0)).await;
     assert!(page.raise_clip("paste", &data).await);
     assert_eq!((page.text(3, 0), page.text(3, 1)), ("a".into(), "b".into()));
+    assert_eq!(page.range(), "A4:B4", "the pasted block is selected");
     page.press_point(cell(0, 0)).await;
     assert!(page.raise_clip("cut", &data).await);
     page.press_point(cell(5, 0)).await;

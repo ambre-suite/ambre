@@ -173,8 +173,9 @@ history: ambre_crdt::history::UndoHistory,
 
 The Loro undo manager is rejected (section 5).
 
-* Trame holds it over its root maps and lists alone: a write into a nested container ends its
-  history (`2-Trame/features/ambre-spec-trame-undo.md`, `TRAME-288`, `TRAME-290`).
+* Trame holds it over its root maps and lists, and over the plain keys of a nested map. A write into
+  any other nested container ends its history (`2-Trame/features/ambre-spec-trame-undo.md`,
+  `TRAME-288`, `TRAME-290`).
 * Toile holds it (`3-Toile/features/ambre-spec-toile-undo.md`, `TOILE-290`).
 * Prose holds it, with the hiding marker of a deleted block (`4-Prose/features/ambre-spec-prose-undo.md`,
   `PROSE-134`).

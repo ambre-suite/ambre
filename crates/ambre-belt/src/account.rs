@@ -18,7 +18,7 @@ use crate::page::{BOOT, Page, STEP};
 use crate::relay::Relay;
 
 /// A passphrase above the strength floor of `ZK-035`.
-const STRONG: &str = "violet-harbor-quietly-folds-ninety-kites";
+pub(crate) const STRONG: &str = "violet-harbor-quietly-folds-ninety-kites";
 
 /// How long a setup may take: the worker derives the sealing key with
 /// Argon2, in a debug build.
@@ -71,7 +71,7 @@ pub(crate) async fn sign_out_from_home(page: &Page) {
 
 /// Types `fields`, pairs of a selector and a text, into the form shown, then
 /// submits it.
-async fn submit(page: &Page, fields: Value) {
+pub(crate) async fn submit(page: &Page, fields: Value) {
     page.browser
         .script(
             "for (const [selector, text] of arguments[0]) { \
@@ -136,14 +136,14 @@ const RECOVERED: &str = "amber-lantern-gravel-sixty-orchids-hum";
 
 /// A name no other test signs in under: the relays of a run share one
 /// database, and the stand-in signs in by name.
-fn unique(name: &str) -> String {
+pub(crate) fn unique(name: &str) -> String {
     let tag = uuid::Uuid::new_v4().simple().to_string();
     format!("{name}-{}", tag.get(..8).unwrap_or_default())
 }
 
 /// The provider comes back to this tab for the person `name`, with the state
 /// it was handed (`crate::serve`).
-async fn provider_return(page: &Page, name: &str) {
+pub(crate) async fn provider_return(page: &Page, name: &str) {
     page.browser
         .script(
             "sessionStorage.setItem('ambre.signin.state', 'belt-state');",
@@ -160,7 +160,7 @@ async fn provider_return(page: &Page, name: &str) {
 
 /// Signs `name` in through a provider return, sets up the keys the account
 /// owes, and returns the 24 recovery words the page shows once.
-async fn set_up(page: &Page, name: &str) -> String {
+pub(crate) async fn set_up(page: &Page, name: &str) -> String {
     provider_return(page, name).await;
     set_up_keys(page).await
 }

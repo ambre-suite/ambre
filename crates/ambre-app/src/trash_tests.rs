@@ -214,6 +214,7 @@ fn the_page_of_a_deleted_document_tells_an_owner_from_a_member() {
         [Follow::ListDocuments, Follow::ListTrash]
     );
     assert_eq!(trash.card(id, TrashState::InTrash), None);
+    assert_eq!(trash.refusal(id, TrashState::InTrash), "In the trash");
     let trash = listed(vec![mine]);
     let card = trash.card(id, TrashState::InTrash).unwrap();
     assert_eq!(card.head(), "This document is in your trash");

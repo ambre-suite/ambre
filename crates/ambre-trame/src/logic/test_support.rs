@@ -124,6 +124,35 @@ pub fn span(rows: u32, cols: u32) -> crate::MergeSpan {
     crate::MergeSpan::new(Len::<crate::Row>::new(rows), Len::<crate::Col>::new(cols))
 }
 
+/// The commands of a cut of `from` pasted at `to`, on the sheet on screen or,
+/// with `over`, on that one, which stays on screen. The payload is blank, so a
+/// block that can no longer move pastes nothing.
+pub fn move_commands(
+    from: crate::CellRect,
+    to: crate::CellPos,
+    over: Option<ambre_core::id::Id<ambre_core::id::Sheet>>,
+) -> Vec<crate::TrameCommand> {
+    use crate::TrameCommand;
+    let mut commands = vec![
+        TrameCommand::SetActiveCell {
+            row: from.top_left.row,
+            col: from.top_left.col,
+            corner_row: from.bottom_right.row,
+            corner_col: from.bottom_right.col,
+            extra: vec![],
+            kind: crate::SelectionKind::Cells,
+        },
+        TrameCommand::CutRange(ambre_bus::CopyTicket::FIRST),
+    ];
+    commands.extend(over.map(|sheet_id| TrameCommand::ActivateSheet { sheet_id }));
+    commands.push(TrameCommand::PasteCut {
+        ticket: ambre_bus::CopyTicket::FIRST,
+        target: to,
+        payload: crate::ClipboardPayload::default(),
+    });
+    commands
+}
+
 /// The `n`-th edit session token a view mints, counting from one.
 pub fn session(n: u64) -> ambre_bus::Token<crate::EditSession> {
     (1..n).fold(ambre_bus::Token::FIRST, |token, _| token.next())

@@ -1,5 +1,6 @@
 //! The delete and the purge of a line, and the structural reseed.
 
+use super::super::cells::text_at;
 use super::super::line_cells;
 use super::super::*;
 use crate::logic::document::{Axes, CellKey, Removed};
@@ -56,23 +57,7 @@ impl TrameState {
                     .entry(cell.sheet)
                     .or_insert_with(|| self.build_sheet_index(sheet))
             };
-            let (Some(row), Some(col)) = (cell.row_uid(), cell.col_uid()) else {
-                continue;
-            };
-            let Some(at) = index.pos_of(&row, &col) else {
-                continue;
-            };
-            let map = self
-                .doc
-                .get_map(SheetContainer::of(SheetRoot::Cells, sheet).as_str());
-            // The key the engine was fed: the first one the map holds, as
-            // every reader takes it (`TRAME-279`).
-            let Some((key, text)) = index.keys_at(at).into_iter().find_map(|key| {
-                match map.get(key.as_str()).map(|v| v.get_deep_value()) {
-                    Some(LoroValue::String(text)) => Some((key, text.to_string())),
-                    _ => None,
-                }
-            }) else {
+            let Some((key, text)) = self.fed_text(cell, sheet, index) else {
                 continue;
             };
             reread.push((
@@ -98,17 +83,10 @@ impl TrameState {
             let Some(keys) = self.unplaced.get(sheet) else {
                 continue;
             };
-            let map = self
-                .doc
-                .get_map(SheetContainer::of(SheetRoot::Cells, sheet).as_str());
+            let map = self.sheet_map(SheetRoot::Cells, sheet);
             walked.extend(keys.iter().filter_map(|key| {
-                match map.get(key.as_str()).map(|v| v.get_deep_value()) {
-                    Some(LoroValue::String(text)) => {
-                        let (sheet, key) = (sheet.clone(), key.clone());
-                        Some((sheet, key, text.to_string(), Placement::Unplaced))
-                    }
-                    _ => None,
-                }
+                let text = text_at(&map, key)?;
+                Some((sheet.clone(), key.clone(), text, Placement::Unplaced))
             }));
         }
         // The reach comes out of a hash set. Writing in key order makes the
@@ -116,9 +94,7 @@ impl TrameState {
         // set hands the formulas out in.
         walked.sort_unstable_by(|a, b| (&a.0, &a.1).cmp(&(&b.0, &b.1)));
         for (sheet, key, text, placement) in &walked {
-            let map = self
-                .doc
-                .get_map(SheetContainer::of(SheetRoot::Cells, sheet).as_str());
+            let map = self.sheet_map(SheetRoot::Cells, sheet);
             let read = Read {
                 sheet,
                 key: key.as_str(),
@@ -177,9 +153,7 @@ impl TrameState {
     /// name the formulas an edit moves.
     fn reanchor_every_formula(&self, edit: AxisEdit, new: &SheetIndex) {
         for sheet in &self.sheets_by_idx {
-            let map = self
-                .doc
-                .get_map(SheetContainer::of(SheetRoot::Cells, sheet).as_str());
+            let map = self.sheet_map(SheetRoot::Cells, sheet);
             let LoroValue::Map(cells) = map.get_value() else {
                 continue;
             };
@@ -325,15 +299,8 @@ impl TrameState {
         let texts: Vec<(CellId, CellText<StoredForm>)> = reread
             .into_iter()
             .map(|r| {
-                let text = match self
-                    .doc
-                    .get_map(SheetContainer::of(SheetRoot::Cells, &r.sheet).as_str())
-                    .get(r.key.as_str())
-                    .map(|v| v.get_deep_value())
-                {
-                    Some(LoroValue::String(text)) => text.to_string(),
-                    _ => String::new(),
-                };
+                let map = self.sheet_map(SheetRoot::Cells, &r.sheet);
+                let text = text_at(&map, &r.key).unwrap_or_default();
                 (r.cell, CellText::<StoredForm>::new(text))
             })
             .collect();
@@ -572,9 +539,7 @@ impl TrameState {
             if stale.is_empty() {
                 continue;
             }
-            let map = self
-                .doc
-                .get_map(SheetContainer::of(root, &self.active_sheet).as_str());
+            let map = self.sheet_map(root, &self.active_sheet);
             // A formula under a gone line of the other axis goes too, and
             // the walk no longer reads it (`TRAME-280`).
             let mut unplaced = match root {
@@ -596,9 +561,7 @@ impl TrameState {
             Axis::Col => vec![SheetRoot::ColWidths],
         };
         for root in line_maps {
-            let map = self
-                .doc
-                .get_map(SheetContainer::of(root, &self.active_sheet).as_str());
+            let map = self.sheet_map(root, &self.active_sheet);
             // A map with no entry holds none of the lines: no lookup per line.
             if map.is_empty() {
                 continue;
@@ -631,9 +594,7 @@ impl TrameState {
     /// by line.
     #[cfg(test)]
     fn walked_stale(&self, root: SheetRoot, removed: &[Removed], axis: Axis) -> Vec<CellKey> {
-        let map = self
-            .doc
-            .get_map(SheetContainer::of(root, &self.active_sheet).as_str());
+        let map = self.sheet_map(root, &self.active_sheet);
         let LoroValue::Map(entries) = map.get_value() else {
             return Vec::new();
         };

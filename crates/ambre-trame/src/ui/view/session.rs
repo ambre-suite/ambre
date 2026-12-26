@@ -250,12 +250,10 @@ impl TrameView {
     }
 
     /// Carry the gestures under way along with the lines a peer moved. One whose
-    /// lines are gone or apart ends, and does nothing on its release. A cut
-    /// block then clears no cell at its paste.
+    /// lines are gone or apart ends, and does nothing on its release. A cut is
+    /// not among them: the Logic thread holds its block by the lines, and
+    /// pastes a copy once they are apart (`TRAME-386`).
     fn follow_gestures(&mut self, moved: &crate::ui::grid::LinesMoved) {
-        if self.state.clipboard_anchor.is_none() {
-            self.cut_pending = None;
-        }
         self.fill_drag = self
             .fill_drag
             .take()

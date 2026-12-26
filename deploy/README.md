@@ -85,6 +85,38 @@ settings document and a Murmure document never expire (`SRV-382`). A retention s
 a running instance deletes nothing before seven days have passed, so each user can export a
 document first (`SRV-388`). An empty or absent value keeps every document.
 
+## Delete an account whose passphrase is lost
+
+A user deletes their own account from the settings. One who lost their passphrase, or never set up
+their keys, asks the operator (`SRV-485`). Check who asks: the command needs no proof from them.
+
+1. Read what the account holds. This run changes nothing, and prints the identifier of the account:
+
+   ```bash
+   docker compose exec relay ambre-server delete-account ada@example.org
+   ```
+
+2. If the account alone owns documents that others use, ask those people first. Either an owner is
+   named from the application, or `--with-shared` in the next step deletes them for every member.
+3. If the account alone owns an organization, name another member of it as an owner:
+
+   ```bash
+   docker compose exec postgres psql -U ambre -d ambre -c "UPDATE organization_members \
+     SET role = 'owner' WHERE org_id = '<organization>' AND user_id = '<member>'"
+   ```
+
+4. Delete the account, with the identifier the first run printed. Nothing undoes it:
+
+   ```bash
+   docker compose exec relay ambre-server delete-account ada@example.org --confirm <id>
+   ```
+
+5. The documents of other people still list a deleted account. Ask an owner of each one to remove
+   that member in the share dialog, which changes the key of the document.
+
+On a cluster, run the same command with `kubectl exec` in a pod of the relay. The backups of the
+instance keep the account for as long as they last.
+
 ## How the stack is wired
 
 ```mermaid

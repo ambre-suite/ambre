@@ -76,7 +76,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-467` | `POST` | Leaving a channel MUST drop it from the client of the member who leaves, with its documents and its keys. | this spec section 3; `MURMURE-059` | `ambre_logic::spaces::tests::a_left_channel_leaves_the_client_once_the_relay_answers` -- once the relay answers, the channel goes, the session of each of its documents ends, and the catalogue keeps it; `ambre_logic::spaces::tests::a_refused_leave_keeps_the_channel_whole` -- a refusal keeps it; `ambre_sync::sharing::tests::leaving_a_channel_posts_this_users_removal_on_its_meta` -- the leave is a signed removal on `meta`, with no rotation; `ambre_sync::updates::tests::closing_a_document_forgets_its_keys` -- an ended session takes its keys with it | none | verified |
 | `MURMURE-468` | `POST` | Leaving a channel MUST drop it from every other client of the member who leaves. | this spec section 3; `MURMURE-467`; `ambre-spec-server.md`, `SRV-187` | `ambre_logic::spaces::tests::a_leave_from_another_client_drops_the_channel_here` -- the relay's notice to this user ends each session of the channel and tells the view, where a removal of someone else or of a segment drops nothing. A leave asked here ends on the notice, and an answer lost after it shows no failure | none | verified |
 | `MURMURE-469` | `FAIL` | Given a channel whose open the relay refuses for want of membership, the client MUST drop it. | this spec section 3; `SRV-047`; `ambre-spec-server.md`, `SRV-103` | `ambre_logic::channels::tests::a_channel_the_relay_refuses_to_open_is_dropped` -- the opening ends and the view learns the channel is gone, not that it failed; `ambre_sync::channels::tests::a_listing_refused_for_want_of_membership_reads_as_refused` -- only a 403 with the forbidden code reads so; `ambre_sync::http::tests::only_a_forbidden_refusal_reads_as_one` | none | verified |
-| `MURMURE-061` | `FRAME` | Leaving a public channel MUST NOT rotate its key. | this spec section 3 | `ambre_server::routes::channels::tests::a_leave_owes_a_rotation_on_a_private_channel_only` -- the public channel owes no rotation after the leave | none | verified |
+| `MURMURE-061` | `FRAME` | The leave of a public channel by a member of its space MUST NOT rotate its key, and the channel MUST open after it. | this spec section 3; `ambre-spec-membership.md`, `SYNC-222` | `ambre_server::routes::channels::tests::a_leave_owes_a_rotation_on_a_private_channel_only` -- the public channel owes no rotation after the leave; `ambre_belt::murmure::tests::a_public_channel_opens_for_everyone_after_a_member_left_it` -- browser tier: Bob leaves by Hide, then Leave instead. Ada still sends, Bob reloads and joins again, Ada reloads, and each reads the latest message | none | verified |
 | `MURMURE-257` | `FAIL` | Given the last owner leaving a private channel that keeps other members, the relay MUST refuse the leave. | this spec section 3; `SRV-015` | `ambre_server::routes::channels::tests::the_last_owner_hands_the_role_on_before_leaving` -- refused and kept, then let through once the role is handed on | none | verified |
 
 ### 1.7 Delete a channel
@@ -249,6 +249,11 @@ an account, and a 429 the creations of a day, which free on their own (`MURMURE-
 marks the rotation owed (`SYNC-127`). The first member client to send rotates the key and closes
 the active segment (`SYNC-128`, `MURMURE-060`). The rotation also locks the closing segment, so an
 edit written after it never travels under the key the member who left still holds (`MURMURE-262`).
+
+**A leave of a public channel rotates nothing** (`MURMURE-061`). A member of the space reads the key
+in the catalogue, in the channel or not, so a new key would hide nothing. The key of the catalogue
+thus stands after the leave (`SYNC-222`). A leaver outside the space reads no catalogue, so a
+client refuses the key they left with.
 
 **The leaver's client drops the channel.** It posts the entry alone and picks no key, since the
 members who stay would otherwise trust a key the leaver chose (`SYNC-130`). Once the relay answers,

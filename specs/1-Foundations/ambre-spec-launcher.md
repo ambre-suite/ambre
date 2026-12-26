@@ -120,6 +120,7 @@ other six documents of the DOM side.
 | `CHROME-667` | `INV` | A row of the trash MUST NOT open its document. | this spec section 2, the trash; `ambre-spec-server.md`, `SRV-454` | `ambre_app::home::screen::tests::trash::the_trash_lists_its_documents_and_a_restore_takes_the_row_off` -- wasm tier, the row holds no link | none | verified |
 | `CHROME-662` | `OBS` | The page of a document in the trash MUST say so in place of its content. | this spec section 2, the trash; `ambre-spec-residency.md`, `RESID-046`; `ambre-spec-server.md`, `SRV-455` | `ambre_app::switchboard::tests::the_page_follows_its_document_into_the_trash_and_out` -- the state of the page after a delete, a restore and an erasure; `ambre_app::shell::app_root::root::tests::the_page_of_a_deleted_document_shows_its_card` -- wasm tier, the card of each state; `ambre_belt::trash::tests::a_deleted_document_waits_in_the_trash_and_comes_back`; `ambre_belt::trash::tests::the_owner_restores_from_the_page_of_the_document` -- browser tier, two pages of one document | none | verified |
 | `CHROME-668` | `OBS` | The page of a document in the trash MUST offer Restore to an owner alone. | this spec section 2, the trash; `ambre-spec-server.md`, `SRV-457` | `ambre_app::trash::tests::the_page_of_a_deleted_document_tells_an_owner_from_a_member`; `ambre_app::shell::app_root::root::tests::the_page_of_a_deleted_document_shows_its_card` -- wasm tier, the card of an owner restores, the card of a member and of an erased document offer nothing; `ambre_belt::trash::tests::the_owner_restores_from_the_page_of_the_document` -- browser tier | none | verified |
+| `CHROME-686` | `OBS` | The page of a document in the trash MUST show neither Share nor the insertion bar. | this spec section 2, the trash; `CHROME-662` | `ambre_belt::trash::tests::the_owner_restores_from_the_page_of_the_document` -- browser tier, both leave with the card, and both come back with the restore | none | verified |
 | `CHROME-663` | `OBS` | The menu of a row and the Ambre menu of an open document MUST offer Duplicate to every member. | this spec section 2, the copy; `ambre-spec-duplicate.md`, `DUP-001` | `ambre_app::doc_list::tests::the_row_menu_offers_what_the_role_allows`; `ambre_app::home::screen::tests::the_row_menu_offers_what_the_role_allows` -- wasm tier, the entry at each role; `ambre_app::home::screen::tests::trash::duplicate_asks_for_a_named_copy_and_keeps_the_page` -- wasm tier, the press sends one copy; `ambre_belt::trash::tests::a_copy_opens_from_its_toast_and_lives_apart` -- browser tier, from both menus | none | verified |
 
 ### 1.2 Resolve a path
@@ -177,6 +178,8 @@ user reads the name back first.
 | `CHROME-658` | `POST` | A row of the trash MUST leave it with the press that restores or erases its document. | this spec section 2, the trash; `CHROME-660` | `ambre_app::trash::tests::the_rows_of_the_trash_follow_a_press_at_once`; `ambre_app::home::screen::tests::trash::the_trash_lists_its_documents_and_a_restore_takes_the_row_off` -- wasm tier, the row is gone before any answer | none | verified |
 | `CHROME-669` | `FAIL` | Given a refusal of the relay, the row of that document MUST come back to the trash. | this spec section 2, the trash; `CHROME-658` | `ambre_app::trash::tests::the_rows_of_the_trash_follow_a_press_at_once` -- a refused act reads the trash again | none | verified |
 | `CHROME-670` | `FRAME` | A delete MUST NOT take another document off the list. | this spec section 2, the trash; `CHROME-657` | `ambre_app::home::screen::tests::trash::one_press_deletes_and_the_row_leaves_at_once` -- wasm tier, the two other rows stay | none | verified |
+| `CHROME-684` | `POST` | A restore, an erasure or an emptying asked in the trash MUST end at once the toast that undoes the delete of that document. | this spec section 2, the trash; `CHROME-657` | `ambre_app::home::screen::tests::trash::the_toasts_undo_a_delete_and_open_a_copy` -- wasm tier, each act ends its own toast and no other; `ambre_belt::trash::tests::a_deleted_document_waits_in_the_trash_and_comes_back` -- browser tier, the press on Restore | none | verified |
+| `CHROME-685` | `FAIL` | Given a document in the trash, its page MUST take no key of it, and refuse a command with the words of the card. | this spec section 2, the trash; `CHROME-662`; `ambre-spec-residency.md`, `RESID-046` | `ambre_app::trash::tests::the_page_of_a_deleted_document_tells_an_owner_from_a_member` -- the words, before and after the listing; `ambre_belt::trash::tests::the_owner_restores_from_the_page_of_the_document` -- browser tier, two chords and the letters between them, then the restored text | none | verified |
 | `CHROME-661` | `FAIL` | The emptying of the trash MUST dispatch nothing before the user confirms it in a dialog that states the count of the documents. | this spec section 2, the trash; `CHROME-041` | `ambre_app::home::screen::tests::trash::the_final_erasure_waits_for_the_confirmation_on_the_name` -- wasm tier, the modal states the count, and only its confirm dispatches | none | verified |
 
 ### 1.5.1 Copy a document
@@ -228,6 +231,10 @@ The session ends where it was opened: on this screen. So does a change of the ac
 | `CHROME-678` | `POST` | Given a session the user ended on another device, the sign-in panel MUST say so, and say that the edits not sent stay sealed on this device. | this spec section 3; `ambre-spec-session.md`, `SRV-466`; `ambre-spec-sync.md`, `SYNC-384`; `CHROME-561` | `ambre_app::before_home::tests::the_panel_says_why_a_sign_in_did_not_finish_or_ended` -- wasm tier; `ambre_app::switchboard::tests::the_boot_after_an_end_from_another_device_says_so`; `ambre_app::tab_signal::tests::a_sign_out_in_one_tab_reaches_each_other_tab` -- the other tabs hear why; `ambre_belt::sessions::tests::a_device_ended_from_another_locks_and_says_why` -- browser tier, two browsers | none | verified |
 | `CHROME-679` | `POST` | The settings dialog MUST list the signed-in devices, this one first, each with its name, the day of its sign-in and the day of its last use. | this spec section 3; `ambre-spec-session.md`, `SRV-465`; `ambre-spec-sync.md`, `SYNC-382`; `CHROME-313` | `ambre_app::shell::devices_section::tests::the_settings_list_each_signed_in_device`; `::a_list_that_is_not_read_says_so_and_asks_again`; `::a_lone_device_can_still_end_the_sessions_no_row_shows` -- wasm tier; `ambre_belt::sessions::tests::a_device_ended_from_another_locks_and_says_why` -- browser tier, two browsers | none | verified |
 | `CHROME-680` | `FAIL` | An end of a session MUST NOT leave before a question that names the device and says what the end does not do. | this spec section 3; `ambre-spec-session.md`, `SRV-466`; `SYNC-385` | `ambre_app::shell::devices_section::tests::an_end_passes_through_its_question_and_waits_for_the_relay` -- wasm tier, a cancel sends nothing, the confirmed end names its session, and the row stays until the relay answers | none | verified |
+| `CHROME-681` | `FAIL` | The deletion dialog MUST list what is left to settle, with a transfer and a delete on each one, and MUST NOT go on before the list is empty. | this spec section 3; `ambre-spec-session.md`, `SRV-474`; `SYNC-391` | `ambre_app::shell::deletion_dialog::tests::a_shared_document_goes_to_another_owner_first`; `::a_refused_transfer_says_what_to_do`; `::a_delete_of_a_space_or_a_channel_asks_first` -- wasm tier; `ambre_belt::deletion::tests::a_shared_space_is_handed_over_or_deleted_from_the_dialog`; `ambre_belt::deletion::tests::an_account_goes_once_its_shared_document_has_another_owner` -- browser tier, two people | none | verified |
+| `CHROME-682` | `POST` | A deletion that began and did not end MUST show on each device of the account, with a way to finish it and a way to keep the account. | this spec section 3; `ambre-spec-session.md`, `SRV-475`; `SETTINGS-083` | `ambre_app::shell::deletion_dialog::tests::a_run_marks_the_account_at_its_first_departure`; `::a_deletion_that_began_elsewhere_is_finished_or_given_up`; `ambre_app::deletion::tests::a_request_that_fails_leaves_no_face_waiting` -- wasm tier | none | verified |
+| `CHROME-683` | `POST` | A page that learns its account is deleted MUST lock and say so on the sign-in panel. | this spec section 3; `ambre-spec-session.md`, `SRV-479`; `SYNC-388`; `ambre-spec-residency.md`, `RESID-051` | `ambre_app::before_home::tests::the_panel_says_why_a_sign_in_did_not_finish_or_ended` -- wasm tier; `ambre_app::switchboard::tests::the_boot_after_an_end_from_another_device_says_so`; `ambre_belt::deletion::tests::an_account_goes_once_its_shared_document_has_another_owner` -- browser tier, two devices | none | verified |
+| `CHROME-687` | `POST` | The deletion dialog opened on a phone MUST stay inside the screen, whatever the length of a name it shows. | this spec section 3; `CHROME-681` | `ambre_app::shell::deletion_dialog::tests::the_dialog_fits_a_phone` -- wasm tier, a plan with a long name in a frame of a phone | none | verified |
 | `CHROME-145` | `POST` | The passphrase form of the account settings MUST send the current and the new passphrase to the Sync worker. | this spec section 2; `ambre-spec-sync.md`, `SYNC-251`; `CHROME-129` | `ambre_app::account::tests::the_passphrase_change_sends_both_passphrases_and_shows_each_refusal` -- wasm tier, one change carries both passphrases and empties the three fields, and refused fields send nothing; `ambre_app::switchboard::tests::a_passphrase_change_closes_its_form_or_reads_its_refusal` -- the answer closes the form with a notice | none | verified |
 | `CHROME-595` | `POST` | A form that offers a passphrase MUST send the passphrase the person types over the offer. | this spec section 2, the screens before the home; `CHROME-594` | `ambre_app::keys_gate::view::tests::the_setup_offers_the_drawn_words_and_takes_typed_ones` -- wasm tier, the setup sends the passphrase typed over the offer; `ambre_app::account::tests::the_change_and_the_recovery_offer_the_drawn_words_and_take_typed_ones` -- wasm tier, the same on the passphrase form and the recovery form | none | verified |
 
@@ -282,7 +289,7 @@ The first listing of the session failed, and the person asks it again.
   is not: it arrives decrypted from the Sync thread (`CHROME-044`). The launcher opens one
   unauthenticated same-origin read of the sign-in configuration, keeps the sign-in's own state and
   owns the local store. Each is an exception `UI-THREAD-004` names.
-* **Verification.** 182 `verified`, 1 `human-review`, 1 `unimplemented`. What holds is what a pure
+* **Verification.** 189 `verified`, 1 `human-review`, 1 `unimplemented`. What holds is what a pure
   function or one mounted control carries, and what a scan of the source refuses. Creation is held
   by the gate that keeps the named command off the page. A composed name is held by its type, which
   converts to no `String` (`CHROME-080`).
@@ -445,6 +452,20 @@ that the copies stay on the disk. A page whose session ended elsewhere boots afr
 It leaves one word in the storage of the tab, and the boot reads it once to say why
 (`CHROME-678`).
 
+**The deletion of the account.** The settings dialog opens it, in a dialog of its own. The relay says
+what the account holds, and the page asks again after each step, so it never works the list out
+(`CHROME-681`). A transfer makes another member an owner. A document this device never opened has no
+log to sign on, so its line asks the user to open it once.
+
+The two controls of a line settle it with no other page. A document goes to the trash with one press.
+A space or a private channel has no trash, so its delete asks a question first.
+On a phone, the dialog spans the screen and a long name wraps (`CHROME-687`).
+
+The last question says what is erased and what stays, then asks for the passphrase. It names the
+operator of the instance for a lost one. The first departure marks the account in its settings, so
+another page or another device offers to finish or to stop (`CHROME-682`). A stop brings back no
+document already left. A page whose account is deleted boots afresh and says so (`CHROME-683`).
+
 **The home, part by part.** `research/mockups/launcher.html` draws each part, in each state, on a
 desktop and a phone. `research/ambre-launcher-study.md` gives the evidence and the comparison
 with other products. The table gives the reason for each part.
@@ -536,6 +557,13 @@ A page that holds the document open shows a card over the content (`CHROME-662`)
 when the document waits, and restores it there. A member reads that an owner can restore it. The
 relay answers a member with the state alone, so the card of a member holds no date. After the
 erasure, the card offers nothing.
+
+Nothing on that page edits or shares the document. Share and the insertion bar leave it
+(`CHROME-686`). A chord, a menu entry or a row of the palette says why it does nothing, in the words
+of the card (`CHROME-685`). The palette still opens, since it lists the rows of the shell too.
+
+A restore or an erasure asked in the trash takes the toast of that delete away (`CHROME-684`). Its
+Undo would act on a document that already left.
 
 **The copy.** Duplicate makes a document of the user alone, from any document the user can read
 (`CHROME-663`). The page stays where it is, since a copy of large pictures takes a while, and the toast
@@ -732,6 +760,7 @@ holds the kinds, their monograms, their generic labels and the creatable list. T
 | a return that carries an error, or one this tab did not start | the sign-in panel says that the sign-in did not finish (`CHROME-560`) |
 | a kept session the relay refuses at boot | the sign-in panel says that the session on this device ended (`CHROME-561`) |
 | a session the user ended on another device | the page locks, and the sign-in panel says who ended it and what stays (`CHROME-678`) |
+| an account deleted here or on another device | the page locks, and the sign-in panel says that the account is deleted (`CHROME-683`) |
 | a relay out of reach at boot | the home says that it cannot reach the relay and tries again (`CHROME-562`) |
 | a sign-in the relay refuses or does not answer | the panel names the failure, and its control shows idle (`CHROME-589`) |
 | a provider account holds its keys | a passphrase field opens them, then the list appears (`CHROME-097`) |

@@ -136,12 +136,8 @@ impl TrameState {
             } else {
                 self.build_sheet_index(&id)
             };
-            let cells_map = self
-                .doc
-                .get_map(SheetContainer::of(SheetRoot::Cells, &id).as_str());
-            let style_map = self
-                .doc
-                .get_map(SheetContainer::of(SheetRoot::CellStyle, &id).as_str());
+            let cells_map = self.sheet_map(SheetRoot::Cells, &id);
+            let style_map = self.sheet_map(SheetRoot::CellStyle, &id);
             let mut places: Vec<CellPos> = Vec::new();
             let mut seen: HashSet<CellPos> = HashSet::default();
             for map in [&cells_map, &style_map] {
@@ -391,11 +387,7 @@ impl TrameState {
     }
 
     fn excel_widths(&self, id: &Id<Sheet>, index: &SheetIndex) -> Vec<xl::ColumnWidth> {
-        let LoroValue::Map(widths) = self
-            .doc
-            .get_map(SheetContainer::of(SheetRoot::ColWidths, id).as_str())
-            .get_value()
-        else {
+        let LoroValue::Map(widths) = self.sheet_map(SheetRoot::ColWidths, id).get_value() else {
             return Vec::new();
         };
         widths
@@ -413,11 +405,7 @@ impl TrameState {
 
     /// The row heights `row_heights_{sheet}` stores for the sheet `id`.
     fn excel_heights(&self, id: &Id<Sheet>, index: &SheetIndex) -> Vec<xl::RowHeight> {
-        let LoroValue::Map(heights) = self
-            .doc
-            .get_map(SheetContainer::of(SheetRoot::RowHeights, id).as_str())
-            .get_value()
-        else {
+        let LoroValue::Map(heights) = self.sheet_map(SheetRoot::RowHeights, id).get_value() else {
             return Vec::new();
         };
         heights

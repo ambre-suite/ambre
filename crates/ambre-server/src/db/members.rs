@@ -376,7 +376,7 @@ pub(super) async fn upsert_member(
     let current_role = decode_role_opt(current_role)?;
 
     if current_role == Some(ambre_core::Role::Owner) && role != ambre_core::Role::Owner {
-        ensure_not_last_owner(tx, *document_id).await?;
+        ensure_not_last_owner(tx, *document_id, *user_id).await?;
     }
 
     sqlx::query(
@@ -397,7 +397,8 @@ pub(super) async fn upsert_member(
 /// message holds none, nor does a public channel its last owner left.
 pub async fn holds_owner(pool: &PgPool, document_id: &Id<Document>) -> Result<bool, AppError> {
     let held: bool = sqlx::query_scalar(
-        "SELECT EXISTS (SELECT 1 FROM document_members WHERE document_id = $1 AND role = 'owner')",
+        "SELECT EXISTS (SELECT 1 FROM document_members m JOIN users u ON u.id = m.user_id \
+         WHERE m.document_id = $1 AND m.role = 'owner' AND u.deleted_at IS NULL)",
     )
     .bind(id_to_uuid(*document_id))
     .fetch_one(pool)
@@ -405,7 +406,8 @@ pub async fn holds_owner(pool: &PgPool, document_id: &Id<Document>) -> Result<bo
     Ok(held)
 }
 
-/// Fails with a 409 if the document has only one owner left. Callers hold the
+/// Fails with a 409 if no owner but `leaving` is left. A row an operator left
+/// on a deleted account is no owner (`SRV-485`). Callers hold the
 /// target owner's row locked, so the count is stable for the transaction.
 ///
 /// A document also carries an `owner_id` column that survives membership
@@ -415,15 +417,18 @@ pub async fn holds_owner(pool: &PgPool, document_id: &Id<Document>) -> Result<bo
 async fn ensure_not_last_owner(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     document_id: Id<Document>,
+    leaving: Id<User>,
 ) -> Result<(), AppError> {
     let document_id = id_to_uuid(document_id);
     let owners: i64 = sqlx::query_scalar(
-        "SELECT COUNT(*) FROM document_members WHERE document_id = $1 AND role = 'owner'",
+        "SELECT COUNT(*) FROM document_members m JOIN users u ON u.id = m.user_id \
+         WHERE m.document_id = $1 AND m.role = 'owner' AND u.deleted_at IS NULL AND u.id <> $2",
     )
     .bind(document_id)
+    .bind(id_to_uuid(leaving))
     .fetch_one(&mut **tx)
     .await?;
-    if owners <= 1 {
+    if owners == 0 {
         return Err(AppError::Conflict {
             detail: "cannot remove the last owner of the document".into(),
         });
@@ -656,7 +661,7 @@ pub(super) async fn delete_member(
     // (`SRV-174`).
     let public = channel.is_some_and(|meta| meta.visibility == ambre_core::Visibility::Public);
     if current_role == Some(ambre_core::Role::Owner) && !empties_channel && !public {
-        ensure_not_last_owner(tx, document_id).await?;
+        ensure_not_last_owner(tx, document_id, user_id).await?;
     }
 
     drop_member_row(tx, document_id, user_id).await?;
@@ -707,7 +712,7 @@ pub async fn update_document_member_role(
     let current_role = decode_role_opt(current_role)?;
 
     if current_role == Some(ambre_core::Role::Owner) && role != ambre_core::Role::Owner {
-        ensure_not_last_owner(&mut tx, *document_id).await?;
+        ensure_not_last_owner(&mut tx, *document_id, *user_id).await?;
     }
 
     sqlx::query("UPDATE document_members SET role = $3 WHERE document_id = $1 AND user_id = $2")

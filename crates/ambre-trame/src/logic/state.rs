@@ -215,6 +215,8 @@ pub struct TrameState {
     pub(super) live: HashSet<ambre_core::id::Id<ambre_core::id::User>>,
     /// Whether a session joined that has not heard from this one yet.
     pub(super) owe_greeting: sweep::Greeting,
+    /// The block of the last cut, until its paste moves it (`TRAME-391`).
+    pub(super) cut: Option<cut::HeldCut>,
     /// The open edit session's cell, held by identity so a peer's structural
     /// change cannot move its commit (`TRAME-UI-160`). `None` with no session.
     pub(super) edit_anchor: Option<edit_anchor::EditAnchor>,
@@ -459,6 +461,7 @@ impl TrameState {
             sweep_record: HashMap::default(),
             live: HashSet::default(),
             owe_greeting: sweep::Greeting::Given,
+            cut: None,
             edit_anchor: None,
             shown_lines: None,
             #[cfg(all(test, not(target_arch = "wasm32")))]

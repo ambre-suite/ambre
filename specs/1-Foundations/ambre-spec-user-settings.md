@@ -42,6 +42,7 @@ prefix is `SETTINGS`, and it belongs to this document alone.
 | `SETTINGS-069` | `INV` | The snap of Toile MUST be a setting of the account, off by default. | this spec section 3, the catalogue; `3-Toile/features/ambre-spec-toile-viewport.md`, `TOILE-UI-434` | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name`; `ambre_client_core::settings::tests::an_absent_or_unknown_word_reads_as_the_default` -- an absent or unknown word reads as off; `ambre_logic::settings::tests::the_snap_of_toile_follows_the_account_to_another_device`; `ambre_app::shell::toile_snap::tests::the_snap_follows_the_account` -- wasm tier, a press reaches the account; `ambre_toile::ui::view::driver::view_tests::the_view_adopts_the_snap_the_account_keeps` | none | verified |
 | `SETTINGS-070` | `INV` | The formatting marks of Prose MUST be a setting of the account, hidden by default. | this spec section 3, the catalogue; `features/ambre-spec-prose-formatting-marks.md`, `PROSE-UI-443` | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name`; `ambre_client_core::settings::tests::an_absent_or_unknown_word_reads_as_the_default` -- an absent or unknown word reads as hidden | none | verified |
 | `SETTINGS-081` | `INV` | The form of the punctuation typed in Prose MUST be a setting of the account, typographic by default. | this spec section 3, the catalogue; `features/ambre-spec-prose-typographic-punctuation.md`, `PROSE-FEAT-473` | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name`; `ambre_client_core::settings::tests::an_absent_or_unknown_word_reads_as_the_default` -- an absent or unknown word reads as typographic | none | verified |
+| `SETTINGS-083` | `INV` | The mark of a deletion that began MUST be a setting of the account, absent by default. | this spec section 3, the catalogue; `ambre-spec-launcher.md`, `CHROME-682` | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name` | none | verified |
 | `SETTINGS-044` | `INV` | Every command and property title MUST carry its words in each interface language that ships. | this spec section 3, the catalogue | type-level -- `ambre_commands::TitleWords` holds one field per language, so a table that omits one does not compile; `ambre_commands::tests::a_table_names_each_missing_part_of_a_description` -- a blank language is a defect | none | verified |
 | `SETTINGS-074` | `INV` | Every French word of the interface MUST come from the catalogue `fr.po`, under its English words. | this spec section 3, the catalogue of words; `SETTINGS-044` | type-level -- `ambre_commands::tr!`, `trf!`, `trn!` and `words!` read the French from the catalogue at compile time, so a word with no French does not compile; `ambre_commands::catalogue::tests::the_catalogue_reads_every_form_of_an_entry`; `ambre_commands::catalogue::tests::a_key_held_twice_and_an_unknown_line_are_refused`; `ambre_commands::catalogue::tests::the_french_must_name_the_values_of_the_english`; `ambre_commands::locale::tests::a_counted_sentence_reads_its_plural_from_the_catalogue` | none | verified |
 | `SETTINGS-076` | `INV` | The catalogue MUST hold no entry that no word of the interface reads, and no word in the two-language form. | this spec section 3, the catalogue of words | ci-gate -- `just po-check` runs `scripts/po_catalogue.py`, which `scripts/test_po_catalogue.py` holds | none | verified |
@@ -129,7 +130,7 @@ prefix is `SETTINGS`, and it belongs to this document alone.
 * **Boundary.** the settings document is sealed like any document (`ZK-001`), and no setting leaves
   in another field (`ZK-054`). The relay learns which document holds the settings, and the size and
   time of each delta (`ZK-055`).
-* **Verification.** 82 `verified`.
+* **Verification.** 83 `verified`.
 
 ---
 
@@ -288,6 +289,7 @@ apart. A sign-out forgets the record, as it drops the held changes (`SETTINGS-06
 | visibility of a channel in the sidebar, one per channel | `murmure` | `shown`, `hidden` | `shown` | `features/ambre-spec-murmure-sidebar.md` |
 | formatting marks over the Prose page | `prose` | `hidden`, `shown` | `hidden` | `features/ambre-spec-prose-formatting-marks.md` |
 | punctuation typed in Prose | `prose` | `typographic`, `as-typed` | `typographic` | `features/ambre-spec-prose-typographic-punctuation.md` |
+| mark of a deletion that began, under the key `account.end` | `shell` | `kept`, `begun` | `kept` | `ambre-spec-launcher.md` |
 | the rest of the Murmure layout, the macro approvals | `murmure`, `macros` | the rule of each owner | the rule of each owner | the owner of each section |
 | no entry yet | `trame` | -- | -- | the Trame engine |
 

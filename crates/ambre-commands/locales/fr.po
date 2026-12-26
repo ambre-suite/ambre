@@ -6955,6 +6955,10 @@ msgid "the share dialog"
 msgstr "la fenêtre de partage"
 
 #: crates/ambre-trame/src/message/event/refusal.rs
+msgid "the move would split a merged block: nothing was moved"
+msgstr "le déplacement couperait un bloc fusionné : rien n'a été déplacé"
+
+#: crates/ambre-trame/src/message/event/refusal.rs
 msgid "the sheet has no room for that many new rows or columns; nothing was inserted"
 msgstr "la feuille n'a pas la place pour autant de nouvelles lignes ou colonnes ; rien n'a été inséré"
 
@@ -8188,3 +8192,161 @@ msgstr "Fermer les autres"
 #: crates/ambre-app/src/shell/devices_section.rs
 msgid "A device that is offline is signed out at its next connection. A request it was already allowed to make can still work for up to 15 minutes. Its copies of your documents stay on its disk, sealed. If it was stolen, also end its session with Google or your organization."
 msgstr "Un appareil hors ligne est déconnecté à sa prochaine connexion. Une requête qu’il avait déjà le droit de faire peut encore aboutir pendant 15 minutes au plus. Ses copies de vos documents restent sur son disque, chiffrées. S’il a été volé, fermez aussi sa session chez Google ou dans votre organisation."
+
+#: crates/ambre-app/src/before_home.rs
+msgid "Your account is deleted."
+msgstr "Votre compte est supprimé."
+
+#: crates/ambre-app/src/before_home.rs
+msgid "The server erased your account and your documents, and signed out every device. This device erased its copies."
+msgstr "Le serveur a effacé votre compte et vos documents, et déconnecté tous les appareils. Cet appareil a effacé ses copies."
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "Delete my account..."
+msgstr "Supprimer mon compte..."
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "Delete my account"
+msgstr "Supprimer mon compte"
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "Reading what your account holds..."
+msgstr "Lecture du contenu de votre compte..."
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "What your account holds could not be read. Check the connection."
+msgstr "Le contenu de votre compte n’a pas pu être lu. Vérifiez la connexion."
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "Deleting your account"
+msgstr "Suppression de votre compte"
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "Keep this page open. If it closes, your next sign-in offers to finish the deletion."
+msgstr "Gardez cette page ouverte. Si elle se ferme, votre prochaine connexion propose de terminer la suppression."
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "Your account is being deleted"
+msgstr "Votre compte est en cours de suppression"
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "The deletion stopped after {left} of {total} documents. Nothing of your own is erased yet."
+msgstr "La suppression s’est arrêtée après {left} documents sur {total}. Rien de ce qui est à vous n’est encore effacé."
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "The deletion began and did not end. Nothing of your own is erased yet."
+msgstr "La suppression a commencé sans se terminer. Rien de ce qui est à vous n’est encore effacé."
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "Finish the deletion"
+msgstr "Terminer la suppression"
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "Keep my account"
+msgstr "Garder mon compte"
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "Leaving the documents of other people: {left} of {total}."
+msgstr "Départ des documents des autres : {left} sur {total}."
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "Open this document once on this device, then transfer it here."
+msgstr "Ouvrez ce document une fois sur cet appareil, puis transférez-le ici."
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "Transfer..."
+msgstr "Transférer..."
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "{name} owns it"
+msgstr "Propriétaire : {name}"
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "Name another owner of this organization first."
+msgstr "Nommez d’abord un autre propriétaire de cette organisation."
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "Every shared document has an owner who stays."
+msgstr "Chaque document partagé a un propriétaire qui reste."
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "You own documents that other people use. Transfer or delete each one first."
+msgstr "Vous possédez des documents que d’autres personnes utilisent. Transférez ou supprimez d’abord chacun d’eux."
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "To settle: {count}"
+msgstr "À régler : {count}"
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "Settled"
+msgstr "Réglé"
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "Deleted with your account"
+msgstr "Supprimés avec votre compte"
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "You leave"
+msgstr "Vous quittez"
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "Reading the members..."
+msgstr "Lecture des membres..."
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "No other member can own it. Delete it instead."
+msgstr "Aucun autre membre ne peut en être propriétaire. Supprimez-le plutôt."
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "New owner"
+msgstr "Nouveau propriétaire"
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "Delete my account for good?"
+msgstr "Supprimer définitivement mon compte ?"
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "Nobody can bring them back, and the recovery words open nothing any more."
+msgstr "Personne ne peut les rétablir, et les mots de récupération n’ouvrent plus rien."
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "Edits not sent yet, in another tab or on another device, are lost."
+msgstr "Les modifications pas encore envoyées, dans un autre onglet ou sur un autre appareil, sont perdues."
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "Your signing key stays, with no name, so that other people can still check your past edits. You can sign up again with the same address: it is a new, empty account."
+msgstr "Votre clé de signature reste, sans nom, pour que les autres puissent encore vérifier vos anciennes modifications. Vous pouvez vous réinscrire avec la même adresse : c’est un nouveau compte, vide."
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "Your passphrase"
+msgstr "Votre phrase de passe"
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "If you lost it, ask the person who runs this server to delete your account."
+msgstr "Si vous l’avez perdue, demandez à la personne qui gère ce serveur de supprimer votre compte."
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "{count} member"
+msgid_plural "{count} members"
+msgstr[0] "{count} membre"
+msgstr[1] "{count} membres"
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "{count} document or conversation of other people. Your edits and your messages stay there, with no name."
+msgid_plural "{count} documents and conversations of other people. Your edits and your messages stay there, with no name."
+msgstr[0] "{count} document ou conversation des autres. Vos modifications et vos messages y restent, sans nom."
+msgstr[1] "{count} documents et conversations des autres. Vos modifications et vos messages y restent, sans nom."
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "Your name, your address, your picture, your settings and {count} document are erased."
+msgid_plural "Your name, your address, your picture, your settings and {count} documents are erased."
+msgstr[0] "Votre nom, votre adresse, votre photo, vos réglages et {count} document sont effacés."
+msgstr[1] "Votre nom, votre adresse, votre photo, vos réglages et {count} documents sont effacés."
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "The channel goes for every member, with its messages and its files. Nobody can restore it."
+msgstr "Le canal disparaît pour tous ses membres, avec ses messages et ses fichiers. Personne ne peut le rétablir."
+
+#: crates/ambre-app/src/shell/deletion_dialog.rs
+msgid "The space goes for every member, with its channels, its messages and its files. Nobody can restore it."
+msgstr "L’espace disparaît pour tous ses membres, avec ses canaux, ses messages et ses fichiers. Personne ne peut le rétablir."

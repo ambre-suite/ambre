@@ -81,6 +81,7 @@ impl SyncState {
             SyncEvent::RenewalDue { ticket } => self.renewal_due(ticket),
             SyncEvent::TokensRenewed => self.tokens_renewed(),
             SyncEvent::SessionEnded => self.session_ended(),
+            SyncEvent::AccountDeleted => self.account_deleted(),
             SyncEvent::SettingsDocumentFound { document_id } => {
                 self.send_to_logic(LogicEvent::Rest {
                     id: None,
@@ -544,9 +545,17 @@ impl SyncState {
                 // log admits a self-join from the start, as on any later open
                 // (`SYNC-106`, `SYNC-190`).
                 if let Some((meta, space_id)) = self.creating_public.remove(&channel_id)
-                    && result.is_ok()
+                    && let Ok(key) = &result
                 {
                     self.self_join_logs.insert(meta, space_id);
+                    // No listing opens this channel here, so its key is
+                    // pinned now (`SYNC-299`). Else a leave would hold every
+                    // edit of the creator (`SYNC-223`).
+                    self.listing_metas.insert(channel_id, meta);
+                    self.listed_channels.insert(channel_id, space_id);
+                    if let Some(key) = key {
+                        self.pin_catalogue(channel_id, Some((space_id, key)));
+                    }
                 }
                 self.channel_answered(
                     channel_id,

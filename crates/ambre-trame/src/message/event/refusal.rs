@@ -61,6 +61,9 @@ pub enum TrameRefusal {
     /// The cell changed before the edit opened on it, so the edit was not
     /// written (`TRAME-UI-252`).
     CellChanged,
+    /// A cut or its paste takes a part of a merged block, so the block did
+    /// not move (`TRAME-387`).
+    MoveSplitsMerge,
     /// A peer moved or deleted a line the command names before it arrived, so
     /// nothing was written (`TRAME-UI-283`).
     LinesMoved,
@@ -82,6 +85,9 @@ impl std::fmt::Display for TrameRefusal {
             )),
             Self::CellChanged => f.write_str(ambre_commands::tr!(
                 "the cell changed while its editor opened: your edit was not written"
+            )),
+            Self::MoveSplitsMerge => f.write_str(ambre_commands::tr!(
+                "the move would split a merged block: nothing was moved"
             )),
             Self::LinesMoved => f.write_str(ambre_commands::tr!(
                 "a collaborator changed those rows or columns first: nothing was written"

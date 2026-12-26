@@ -107,6 +107,13 @@ enum Edit {
     Rename {
         reference: &'static str,
     },
+    /// Cut a block and paste it, on the same sheet or on the second one
+    /// (`TRAME-391`).
+    Cut {
+        from: CellRect,
+        to: CellPos,
+        over: bool,
+    },
     Undo,
     Redo,
 }
@@ -145,6 +152,8 @@ fn edit() -> impl Strategy<Value = Edit> {
         1 => (0..ROWS, 0..COLS).prop_map(|(row, col)| Edit::Unmerge { row, col }),
         1 => prop_oneof![Just("B1:B3"), Just("A2:C2"), Just("Sheet2!A1:A4")]
             .prop_map(|reference| Edit::Rename { reference }),
+        2 => (super::structural_tests::block_move(), any::<bool>())
+            .prop_map(|((from, to), over)| Edit::Cut { from, to, over }),
         1 => Just(Edit::Undo),
         1 => Just(Edit::Redo),
     ]
@@ -228,6 +237,15 @@ fn commands(st: &mut TrameState, edit: &Edit) -> Vec<TrameCommand> {
             name: crate::logic::test_support::name("TOTAL"),
             reference: reference.to_owned(),
         }],
+        Edit::Cut { from, to, over } => {
+            let (first, second) = (sheet(st, "Sheet1"), sheet(st, "Sheet2"));
+            let mut all =
+                crate::logic::test_support::move_commands(from, to, over.then_some(second));
+            if over {
+                all.push(TrameCommand::ActivateSheet { sheet_id: first });
+            }
+            all
+        }
         Edit::Undo => vec![TrameCommand::Undo],
         Edit::Redo => vec![TrameCommand::Redo],
     }
@@ -799,4 +817,46 @@ fn a_merge_that_loses_its_corner_line_repaints_its_block() {
     ];
     let held = run(&program);
     assert!(held.is_ok(), "{held:?}");
+}
+
+/// A peer inserts a row between a formula and the cell it reads, on the sheet
+/// in view or on another one. The formula stays in place, and its displayed
+/// text names the next row. The batch names its cell (`TRAME-284`).
+#[test]
+fn a_formula_whose_displayed_reference_moved_repaints() {
+    let peer = |edit| Step::Author { who: 0, edit };
+    let write = |row, text: &str| {
+        peer(Edit::Write {
+            row,
+            col: 0,
+            text: text.to_owned(),
+        })
+    };
+    let deliver = || Step::Deliver { who: 0, n: 1 };
+    let same = [
+        write(8, "7"),
+        deliver(),
+        write(0, "=A9*2"),
+        deliver(),
+        peer(Edit::InsertRow { at: 5 }),
+        deliver(),
+    ];
+    let other = [
+        write(8, "7"),
+        deliver(),
+        Step::Switch,
+        Step::Local {
+            edit: Edit::Write {
+                row: 0,
+                col: 0,
+                text: "=Sheet1!A9*2".to_owned(),
+            },
+        },
+        peer(Edit::InsertRow { at: 5 }),
+        deliver(),
+    ];
+    for program in [&same, &other] {
+        let held = run(program);
+        assert!(held.is_ok(), "{held:?}");
+    }
 }
