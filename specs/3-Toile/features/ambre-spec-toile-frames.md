@@ -39,7 +39,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TOILE-099` | `POST` | Adding elements to a frame MUST make each one a member. | this spec section 3 | `ambre_toile::logic::convergence_tests::set_frame_children_adds_and_removes_membership` -- the membership is read back after an add of two | none | verified |
+| `TOILE-099` | `POST` | Adding elements to a frame MUST make each one a member. | this spec section 3 | `ambre_toile::logic::convergence_tests::set_frame_children_adds_and_removes_membership` -- the membership is read back after an add of two; `ambre_app::shell::toile_entries::the_menu_adds_a_shape_to_the_frame_under_it` -- wasm tier, the entry of the menu, and one undo | none | verified |
 | `TOILE-237` | `POST` | Removing elements from a frame MUST take each one out. | this spec section 3 | `ambre_toile::logic::convergence_tests::set_frame_children_adds_and_removes_membership` -- its remove step: one of the two members leaves and the membership is read back without it; `ambre_toile::logic::convergence_tests::a_remove_takes_every_entry_a_concurrent_add_left` -- a member two concurrent adds listed twice leaves on both peers; `ambre_toile::logic::convergence_tests::an_undone_delete_after_a_concurrent_re_add_keeps_the_caches_whole` -- an undone delete finds the member a peer re-added already listed and lists it once, and one remove takes it out | none | verified |
 | `TOILE-100` | `POST` | An element removed and added again in one gesture MUST end up last in the frame. | this spec section 3 | `ambre_toile::logic::structure_tests::a_member_removed_and_added_in_one_gesture_ends_last` -- the first of two members removed and added in one command, read back last | none | verified |
 | `TOILE-048` | `POST` | A membership change MUST be one undo item, the clamping of the paint order included. | this spec section 3 | `ambre_toile::logic::convergence_tests::a_clamped_membership_change_is_one_undo_item` -- it creates the child before the frame so the clamp fires, presses undo once, and reads both the membership and the paint order back | none | verified |
@@ -61,14 +61,14 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TOILE-254` | `POST` | A press on a frame's title MUST select that frame. | this spec section 4 | `ambre_toile::ui::tool::machine::tests::a_press_on_a_frames_title_selects_the_frame` -- the board holding nothing under that point, and the press selecting the frame anyway; `ambre_toile::ui::tool::machine::tests::an_unnamed_frame_can_still_be_pressed_by_its_band` -- the same press over a placeholder | none | verified |
+| `TOILE-254` | `POST` | A press on a frame's title MUST select that frame. | this spec section 4 | `ambre_toile::ui::tool::machine::tests::a_press_on_a_frames_title_selects_the_frame` -- the board holding nothing under that point, and the press selecting the frame anyway; `ambre_toile::ui::tool::machine::tests::an_unnamed_frame_can_still_be_pressed_by_its_band` -- the same press over a placeholder; `ambre_app::shell::toile_entries::the_title_of_a_frame_selects_it_and_renames_it` -- wasm tier, a press on the title | none | verified |
 | `TOILE-256` | `FRAME` | Selecting a frame by its title MUST NOT change the board: it MUST write nothing. | this spec section 4 | structural -- the press answers a selection change and the title branch reaches no command sink, so no write can leave it | none | verified |
 
 ### 1.5 Rename a frame in place
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TOILE-261` | `POST` | A double-click on a frame's title MUST open the editor on that title, carrying the title it replaces. | this spec section 4 | `ambre_toile::ui::tool::machine::tests::a_double_click_on_a_frames_title_edits_that_title` -- the band routes the gesture to the title; `ambre_toile::ui::edit::tests::the_editor_opens_on_a_frames_title` -- the editor targets the title, not the frame's body | none | verified |
+| `TOILE-261` | `POST` | A double-click on a frame's title MUST open the editor on that title, carrying the title it replaces. | this spec section 4 | `ambre_toile::ui::tool::machine::tests::a_double_click_on_a_frames_title_edits_that_title` -- the band routes the gesture to the title; `ambre_toile::ui::edit::tests::the_editor_opens_on_a_frames_title` -- the editor targets the title, not the frame's body; `ambre_app::shell::toile_entries::the_title_of_a_frame_selects_it_and_renames_it` -- wasm tier, two presses, then the name typed | none | verified |
 | `TOILE-262` | `FRAME` | An edit that types nothing over a frame nobody named MUST rename nothing: the placeholder is never written. | this spec section 4 | `ambre_toile::ui::edit::tests::an_untouched_placeholder_commits_nothing` | none | verified |
 | `TOILE-UI-390` | `FAIL` | Given a pan that carries a frame off screen while its title is edited, the editor MUST NOT close: scrolling is not leaving. | this spec section 4; `features/ambre-spec-toile-text-editing.md` (`TOILE-UI-210`) | `ambre_toile::ui::view::driver::view_tests::a_title_editor_outlives_a_pan_and_leaves_with_the_board` -- the editor fetches its frame, a pan writes no rename, and the board's word that the frame is gone closes it with no write and one notice | none | verified |
 
@@ -233,7 +233,7 @@ is the format's (`TOILE-029`), and the frame is the place the code applies it (`
 | a press on a frame's title | nothing: the selection is the view's own (`TOILE-254`, `TOILE-256`) |
 | a double-click on a frame's title | `RenameFrame`, once the edit closes (`TOILE-261`, `TOILE-262`) |
 | a pan that carries the frame off screen, its title under edit | nothing: the editor stays open on the frame it fetched (`TOILE-UI-390`) |
-| "Add to frame", in the context menu over a selection inside a frame | `SetFrameChildren` adding the selection (`features/ambre-spec-toile-menus.md`) |
+| "Add to frame", in the context menu over a selection inside a frame | `SetFrameChildren` adding the selection (`TOILE-099`, `features/ambre-spec-toile-menus.md`) |
 | "Remove from frame", in the same menu | `RemoveFromFrames` naming the selection (`TOILE-UI-149`), offered when a frame holds part of it (`TOILE-UI-384`) |
 | typing in a deck row's name field | `RenameFrame` for that frame (`features/ambre-spec-toile-presentation.md section 4`) |
 

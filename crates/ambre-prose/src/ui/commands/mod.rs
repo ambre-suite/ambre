@@ -52,7 +52,7 @@ pub use spelling::{
     SPELL_ADD, SPELL_IGNORE_ALL, SPELL_NONE, SPELL_PICKS, SPELL_WAITING, SPELLING_COMMANDS,
     SpellingPick, SpellingRow, SuggestionRow, spelling_rows,
 };
-pub use table::{COMMANDS, FILE_MENU, bind_keys};
+pub use table::{COMMANDS, FILE_MENU, UNTAGGED, bind_keys};
 pub use titles::{LINK_CHORD, SEPARATOR_ITEM, TABLE_ITEM};
 
 /// The defect checks of the command table.

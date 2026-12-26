@@ -17,6 +17,17 @@ pub(crate) fn palette_table(kind: DocType) -> &'static [ambre_chrome::commands::
     }
 }
 
+/// The commands of that table whose rows name no region (`CHROME-157`).
+pub(crate) fn palette_untagged(kind: DocType) -> &'static [StaticKey<Commands>] {
+    match kind {
+        DocType::Toile => ambre_toile::ui::commands::UNTAGGED,
+        DocType::Prose => ambre_prose::ui::commands::UNTAGGED,
+        DocType::Trame => ambre_trame::ui::commands::UNTAGGED,
+        DocType::Murmure => ambre_murmure::ui::commands::UNTAGGED,
+        DocType::Settings => &[],
+    }
+}
+
 /// What a page of `kind` offers its user (`CHROME-696`). Murmure binds no
 /// document, so its page hides nothing.
 pub(crate) fn page_access(kind: DocType) -> ambre_chrome::PageAccess {
@@ -123,5 +134,23 @@ pub(crate) fn palette_command(kind: DocType) -> Option<&'static ambre_chrome::co
     palette_table(kind).iter().find(|c| {
         c.keybindings
             .contains(&ambre_chrome::commands::shared::PALETTE_CHORD)
+    })
+}
+
+/// The undo and the redo of `kind`, which the header of a phone shows
+/// (`CHROME-713`). The shell finds each by the chords the applications share
+/// for it, and names no id of theirs (`ARCH-018`).
+pub(crate) fn history_reach(
+    kind: DocType,
+    can_undo: Signal<ambre_chrome::Availability>,
+    can_redo: Signal<ambre_chrome::Availability>,
+) -> Option<ambre_chrome::HistoryReach> {
+    use ambre_chrome::commands::shared::{REDO_CHORDS, UNDO_CHORDS};
+    let under = |chords| palette_table(kind).iter().find(|c| c.keybindings == chords);
+    Some(ambre_chrome::HistoryReach {
+        undo: under(UNDO_CHORDS)?,
+        redo: under(REDO_CHORDS)?,
+        can_undo,
+        can_redo,
     })
 }

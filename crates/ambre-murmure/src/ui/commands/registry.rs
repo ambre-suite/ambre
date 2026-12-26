@@ -126,6 +126,53 @@ const JOIN_CALL_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Join
 pub(crate) const KEYS_TITLE: ambre_commands::TitleWords =
     ambre_commands::words!("Keyboard shortcuts");
 
+/// The commands whose home region does not show them. The palette names the
+/// home of a command as the place to find it, so it tags none of these
+/// (`CHROME-157`). `just commands` holds the list against the controls
+/// (`ARCH-155`).
+pub const UNTAGGED: &[StaticKey<Commands>] = &[
+    super::call::ACCEPT,
+    super::call::BACK_TO_CALL,
+    super::call::CAMERA_OFF,
+    super::call::CAMERA_ON,
+    super::call::DECLINE,
+    super::call::DEVICES,
+    super::call::FILL,
+    super::call::HANG_UP,
+    super::call::MUTE,
+    super::call::NEXT_PAGE,
+    super::call::PARTICIPANTS,
+    super::call::PIN,
+    super::call::PREVIOUS_PAGE,
+    super::call::SHARE_SCREEN,
+    super::call::SHRINK,
+    super::call::START_CALL,
+    super::call::STOP_SHARING,
+    super::call::UNMUTE,
+    super::call::UNPIN,
+    KEYS,
+    COPY_TEXT,
+    DELETE,
+    EDIT,
+    JOIN_CALL,
+    MARK_UNREAD,
+    REACT,
+    REPLY,
+    NEXT_ACTIVITY,
+    PREVIOUS_ACTIVITY,
+    SEARCH,
+    MARK_ALL_READ,
+    StaticKey::<Commands>::new("murmure.navigate.space_1"),
+    StaticKey::<Commands>::new("murmure.navigate.space_2"),
+    StaticKey::<Commands>::new("murmure.navigate.space_3"),
+    StaticKey::<Commands>::new("murmure.navigate.space_4"),
+    StaticKey::<Commands>::new("murmure.navigate.space_5"),
+    StaticKey::<Commands>::new("murmure.navigate.space_6"),
+    StaticKey::<Commands>::new("murmure.navigate.space_7"),
+    StaticKey::<Commands>::new("murmure.navigate.space_8"),
+    StaticKey::<Commands>::new("murmure.navigate.space_9"),
+];
+
 /// Every command Murmure contributes, described once.
 pub const COMMANDS: &[Command] = &[
     Command {
@@ -271,7 +318,7 @@ pub const COMMANDS: &[Command] = &[
     // Ctrl and a digit (the Murmure keyboard spec, `MURMURE-171`). The shell reads the digit
     // from the key, so a French keyboard reaches it too.
     Command {
-        id: SHOW_SPACE[0],
+        id: StaticKey::<Commands>::new("murmure.navigate.space_1"),
         title: SHOW_SPACE_1_TITLE,
         icon: None,
         trigger: ambre_commands::Trigger::Chords,
@@ -284,7 +331,7 @@ pub const COMMANDS: &[Command] = &[
         description: None,
     },
     Command {
-        id: SHOW_SPACE[1],
+        id: StaticKey::<Commands>::new("murmure.navigate.space_2"),
         title: SHOW_SPACE_2_TITLE,
         icon: None,
         trigger: ambre_commands::Trigger::Chords,
@@ -297,7 +344,7 @@ pub const COMMANDS: &[Command] = &[
         description: None,
     },
     Command {
-        id: SHOW_SPACE[2],
+        id: StaticKey::<Commands>::new("murmure.navigate.space_3"),
         title: SHOW_SPACE_3_TITLE,
         icon: None,
         trigger: ambre_commands::Trigger::Chords,
@@ -310,7 +357,7 @@ pub const COMMANDS: &[Command] = &[
         description: None,
     },
     Command {
-        id: SHOW_SPACE[3],
+        id: StaticKey::<Commands>::new("murmure.navigate.space_4"),
         title: SHOW_SPACE_4_TITLE,
         icon: None,
         trigger: ambre_commands::Trigger::Chords,
@@ -323,7 +370,7 @@ pub const COMMANDS: &[Command] = &[
         description: None,
     },
     Command {
-        id: SHOW_SPACE[4],
+        id: StaticKey::<Commands>::new("murmure.navigate.space_5"),
         title: SHOW_SPACE_5_TITLE,
         icon: None,
         trigger: ambre_commands::Trigger::Chords,
@@ -336,7 +383,7 @@ pub const COMMANDS: &[Command] = &[
         description: None,
     },
     Command {
-        id: SHOW_SPACE[5],
+        id: StaticKey::<Commands>::new("murmure.navigate.space_6"),
         title: SHOW_SPACE_6_TITLE,
         icon: None,
         trigger: ambre_commands::Trigger::Chords,
@@ -349,7 +396,7 @@ pub const COMMANDS: &[Command] = &[
         description: None,
     },
     Command {
-        id: SHOW_SPACE[6],
+        id: StaticKey::<Commands>::new("murmure.navigate.space_7"),
         title: SHOW_SPACE_7_TITLE,
         icon: None,
         trigger: ambre_commands::Trigger::Chords,
@@ -362,7 +409,7 @@ pub const COMMANDS: &[Command] = &[
         description: None,
     },
     Command {
-        id: SHOW_SPACE[7],
+        id: StaticKey::<Commands>::new("murmure.navigate.space_8"),
         title: SHOW_SPACE_8_TITLE,
         icon: None,
         trigger: ambre_commands::Trigger::Chords,
@@ -375,7 +422,7 @@ pub const COMMANDS: &[Command] = &[
         description: None,
     },
     Command {
-        id: SHOW_SPACE[8],
+        id: StaticKey::<Commands>::new("murmure.navigate.space_9"),
         title: SHOW_SPACE_9_TITLE,
         icon: None,
         trigger: ambre_commands::Trigger::Chords,

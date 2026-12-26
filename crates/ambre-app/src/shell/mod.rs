@@ -107,6 +107,10 @@ mod test_mount;
 #[cfg(test)]
 #[path = "toile_entries_tests.rs"]
 mod toile_entries;
+/// The browser-tier tests of a file dropped on a board, and of its show.
+#[cfg(test)]
+#[path = "toile_files_tests.rs"]
+mod toile_files;
 /// A board as its page mounts it, for the tests of its entries.
 #[cfg(test)]
 #[path = "toile_page_tests.rs"]

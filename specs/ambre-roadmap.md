@@ -123,7 +123,7 @@ Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` The first download is trimmed before the release | MVP | the owner raised the three ceilings once on 2026-12-25, Main to 13 050 000 raw bytes, Sync to 1 600 000 and the first download to 4 080 000 brotli bytes, for every story left. The owner ruled on 2026-12-26 that a ceiling stops no story of the MVP: it rises when a story needs the room, with its figure in this row. The first download then went to 4 130 000 brotli bytes: the filter, the sort, the find panel and the bands of a page needed it, and the cut tried first took out the commands no page sends. Main went to 13 200 000 raw bytes the same day, for the bands of a page at 13 058 114 and the shapes of a board at 13 104 812. Each story had its own cut, and none reads what the others share. One session reads the merged build for code compiled twice, such as the painters of the screen and of the PDF, and applies each cut that keeps the behaviour. Done when `ambre-spec-budgets.md` section 5 records each cut with its figure, and each ceiling sits at most 2 % above its measure |
+| `[ ]` The first download is trimmed before the release | MVP | the owner raised the three ceilings once on 2026-12-25, Main to 13 050 000 raw bytes, Sync to 1 600 000 and the first download to 4 080 000 brotli bytes, for every story left. The owner ruled on 2026-12-26 that a ceiling stops no story of the MVP: it rises when a story needs the room, with its figure in this row. The first download then went to 4 130 000 brotli bytes: the filter, the sort, the find panel and the bands of a page needed it, and the cut tried first took out the commands no page sends. Main went to 13 200 000 raw bytes the same day, for the bands of a page at 13 058 114 and the shapes of a board at 13 104 812. The notes of a page put the first download at 4 132 040, so it went to 4 200 000, for them and for the review of a text. Each story had its own cut, and none reads what the others share. One session reads the merged build for code compiled twice, such as the painters of the screen and of the PDF, and applies each cut that keeps the behaviour. Done when `ambre-spec-budgets.md` section 5 records each cut with its figure, and each ceiling sits at most 2 % above its measure |
 | `[ ]` Folders on the home | MVP | the home lists documents by age under one query, which stops helping past a few hundred. `ambre-spec-launcher.md` rejected folders, since a name is content and must be sealed. The story reopens that choice: a tree kept sealed in the settings of its user, the same on every device. Done when a row binding each reads `verified` |
 | `[ ]` A share and a comment notify | MVP | a user learns of a document shared with them, or of an answer to their comment, by opening the home or the document. Both raise a notification, and the relay reads no name nor text of it. Done when a row binding each reads `verified` |
 
@@ -236,11 +236,12 @@ The other stories of this area have shipped; `ambre-roadmap-journal.md` holds th
 
 The other stories of this area have shipped; `ambre-roadmap-journal.md` holds them.
 
----
-
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
+| `[ ]` Murmure has its sounds | MVP | the ring of a received call is the one sound of the suite. A direct message, a mention, the wait of a caller, a member who joins or leaves a call, the microphone cut or opened, and the end or the loss of a call are all silent. Each gets a short sound the page synthesizes. The user sets a volume and a switch for the messages and for the calls. A burst sounds once, several open tabs sound once, and a muted channel or do not disturb sounds nothing. The owner picks each sound by ear on a page of variants before the code. Done when a row binding each reads `verified` |
 | `[ ]` A ring reaches every page of the suite | MVP | the ring alert sits in the Murmure shell, so a Prose, Trame or Toile page rings nothing. Done when any open page of the user rings for a call of a direct message, and rows read `verified` |
+
+---
 
 ## 4. V1 -- THE RELEASE THAT KEEPS THAT TEAM  `[ ]`
 

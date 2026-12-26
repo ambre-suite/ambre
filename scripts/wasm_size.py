@@ -49,8 +49,9 @@ ROOT = Path(__file__).resolve().parent.parent
 # whole suite (`ambre-spec-budgets.md section 5`). It rises only through a
 # story row (`ARCH-095`). It held 4,000,000 until the owner's ruling of
 # 2026-12-25, which covers the last stories of the MVP. It held 4,080,000 until
-# the owner's ruling of 2026-12-26: a ceiling stops no story of the MVP.
-BUDGET = 4_130_000
+# the owner's ruling of 2026-12-26: a ceiling stops no story of the MVP. It
+# held 4,130,000 until the notes of a page passed it by 2,040 bytes that day.
+BUDGET = 4_200_000
 
 # The raw wasm bytes of the first download, the two raw ceilings that fail a
 # build. Main sits at least 2 % above the measure of `main`, rounded up to

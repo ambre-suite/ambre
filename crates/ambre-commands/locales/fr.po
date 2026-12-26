@@ -2568,7 +2568,7 @@ msgstr "Vue filtrée"
 msgid "Filter views"
 msgstr "Vues filtrées"
 
-#: crates/ambre-toile/src/chrome/find.rs crates/ambre-toile/src/ui/commands.rs crates/ambre-trame/src/chrome/find_replace.rs
+#: crates/ambre-chrome/src/find/panel.rs
 msgid "Find"
 msgstr "Rechercher"
 
@@ -2580,9 +2580,17 @@ msgstr "Trouver un membre"
 msgid "Find a member to invite"
 msgstr "Trouver un membre à inviter"
 
-#: crates/ambre-trame/src/ui/commands.rs
-msgid "Find and replace"
-msgstr "Rechercher et remplacer"
+#: crates/ambre-prose/src/ui/commands/titles.rs crates/ambre-trame/src/ui/commands.rs
+msgid "Find and replace..."
+msgstr "Rechercher et remplacer..."
+
+#: crates/ambre-toile/src/ui/commands.rs
+msgid "Find..."
+msgstr "Rechercher..."
+
+#: crates/ambre-chrome/src/palette.rs
+msgid "Find “{text}” in the document"
+msgstr "Rechercher « {text} » dans le document"
 
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
@@ -5160,6 +5168,18 @@ msgstr "Présenter (F5)"
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "Present from the selected frame"
 msgstr "Présenter depuis le cadre sélectionné"
+
+#: crates/ambre-toile/src/ui/commands.rs
+msgid "Present live"
+msgstr "Présenter en direct"
+
+#: crates/ambre-toile/src/chrome/presenter.rs
+msgid "Present live: off"
+msgstr "Présenter en direct : non"
+
+#: crates/ambre-toile/src/chrome/presenter.rs
+msgid "Present live: on"
+msgstr "Présenter en direct : oui"
 
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "Present with the presenter view"
