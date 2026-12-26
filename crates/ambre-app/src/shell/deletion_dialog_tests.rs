@@ -1,6 +1,7 @@
 use super::*;
 use ambre_bus::{
-    AuthFailure, Consent, DeletionAsk, DeletionStep, Request, RestCommand, RestEvent, Role,
+    AuthFailure, Consent, DeletionAsk, DeletionPlan, DeletionStep, Request, RestCommand, RestEvent,
+    Role,
 };
 use ambre_client_core::{AccountEnd, SettingChange};
 use ambre_core::{Count, Seq};

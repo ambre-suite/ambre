@@ -76,15 +76,15 @@ pub(crate) struct Flow {
     stage: Stage,
     /// The last plan of the relay. `None` on a page that only finishes a
     /// deletion.
-    plan: Option<DeletionPlan>,
+    pub(crate) plan: Option<DeletionPlan>,
     /// Why the last run or the last settling step failed.
-    refusal: Option<AuthFailure>,
-    transfer: Option<Transfer>,
+    pub(crate) refusal: Option<AuthFailure>,
+    pub(crate) transfer: Option<Transfer>,
     /// The space or the channel whose delete asks its question. It has no
     /// trash, so nobody can bring it back.
-    doubt: Option<Id<Document>>,
+    pub(crate) doubt: Option<Id<Document>>,
     /// The documents settled since the dialog opened.
-    settled: Vec<(Id<Document>, Settled)>,
+    pub(crate) settled: Vec<(Id<Document>, Settled)>,
     settling: Option<Settling>,
     /// The read or the run that waits, so a late answer changes nothing.
     waiting: Option<Seq<Request>>,
@@ -357,19 +357,13 @@ impl Flow {
     }
 }
 
-/// The deletion the views read, each part on its own: a change of one part
-/// draws nothing of another.
+/// The deletion the views read. The stage is a part of its own, so a change
+/// of the plan leaves a typed passphrase alone. Each more part weighs 2 KB in
+/// the Main module.
 #[derive(Clone, Copy)]
 pub(crate) struct Deletion {
     flow: RwSignal<Flow>,
     pub(crate) stage: Memo<Stage>,
-    pub(crate) plan: Memo<Option<DeletionPlan>>,
-    pub(crate) refusal: Memo<Option<AuthFailure>>,
-    pub(crate) transfer: Memo<Option<Transfer>>,
-    pub(crate) doubt: Memo<Option<Id<Document>>>,
-    pub(crate) settled: Memo<Vec<(Id<Document>, Settled)>>,
-    /// Whether a settling step waits for the relay.
-    pub(crate) settling: Memo<bool>,
 }
 
 impl Deletion {
@@ -378,13 +372,21 @@ impl Deletion {
         Self {
             flow,
             stage: Memo::new(move |_| flow.with(|flow| flow.stage)),
-            plan: Memo::new(move |_| flow.with(|flow| flow.plan.clone())),
-            refusal: Memo::new(move |_| flow.with(|flow| flow.refusal)),
-            transfer: Memo::new(move |_| flow.with(|flow| flow.transfer.clone())),
-            doubt: Memo::new(move |_| flow.with(|flow| flow.doubt)),
-            settled: Memo::new(move |_| flow.with(|flow| flow.settled.clone())),
-            settling: Memo::new(move |_| flow.with(Flow::is_settling)),
         }
+    }
+
+    /// Reads the state for a view, which draws again at each change.
+    pub(crate) fn read<T>(self, view: impl FnOnce(&Flow) -> T) -> T {
+        self.flow.with(view)
+    }
+
+    /// How many documents go with the account.
+    pub(crate) fn goes(self) -> usize {
+        self.flow.with_untracked(|flow| {
+            flow.plan.as_ref().map_or(0, |plan| {
+                plan.standing(ambre_core::DeletionStanding::Goes).count()
+            })
+        })
     }
 
     /// Runs `step` on the state.
@@ -395,7 +397,15 @@ impl Deletion {
     /// [`Flow::hear`], on the state the views read.
     pub(crate) fn hear(self, ev: &UiEvent, outbox: &ShellOutbox) -> bool {
         self.flow
-            .try_update(|flow| flow.hear(ev, outbox))
+            .try_maybe_update(|flow| {
+                // An event of no request leaves the state, so it draws
+                // nothing again.
+                let answers = matches!(
+                    ev,
+                    UiEvent::Rest { id: Some(_), .. } | UiEvent::ApiError { id: Some(_), .. }
+                );
+                (answers, flow.hear(ev, outbox))
+            })
             .unwrap_or(false)
     }
 }

@@ -58,7 +58,6 @@ pub(crate) fn SettingsDialog(
     account: RwSignal<Option<ambre_client_core::UserSettings>>,
 ) -> impl IntoView {
     let to_logic = StoredValue::new_local(to_logic);
-    let ending = super::devices_section::DeviceQuestion::new();
     // The chord of the Settings entry opens the dialog from anywhere on the
     // page, a text field included (`CHROME-314`).
     let keys = window_event_listener(leptos::ev::keydown, move |ev| {
@@ -299,14 +298,14 @@ pub(crate) fn SettingsDialog(
                     <h3>{dictionary_title}</h3>
                     {dictionary}
                 </section>
-                <super::devices_section::DevicesSection open=open to_logic=to_logic asked=ending />
+                <super::devices_section::DevicesSection open=open to_logic=to_logic />
                 <super::deletion_dialog::AccountSection open=open to_logic=to_logic />
                 <div class="ambre-dialog-actions">
                     <button on:click=move |_| open.set(ambre_chrome::Openness::Closed)>{ambre_chrome::commands::tr!("Close")}</button>
                 </div>
             </div>
         </Dialog>
-        <super::devices_section::EndConfirm asked=ending to_logic=to_logic />
+        <super::devices_section::EndConfirm to_logic=to_logic />
     }
 }
 

@@ -2,7 +2,7 @@
 //! section of the settings, and its dialog. The dialog settles the
 //! documents, asks the passphrase and shows the run.
 
-use ambre_bus::{DeletionPlan, Holding, MemberInfo, MemberStanding};
+use ambre_bus::{Holding, MemberInfo, MemberStanding};
 use ambre_chrome::commands::{failure, tr, trf, trn};
 use ambre_chrome::{ComposedName, Openness};
 use ambre_core::id::{Document, Id, User};
@@ -11,8 +11,8 @@ use ambre_core::{
 };
 use ambre_murmure::chrome::MurmureRelay;
 use leptos::prelude::*;
-use leptos_icons::Icon;
 
+use super::parts;
 use crate::deletion::{Deletion, Flow, Progress, Settled, Stage, Transfer};
 use crate::doc_list::DocItem;
 use crate::outbox::ShellOutbox;
@@ -28,15 +28,10 @@ pub(super) fn AccountSection(
     view! {
         <section class="ambre-settings-sessions ambre-settings-account" aria-label=tr!("Account")>
             <h3>{tr!("Account")}</h3>
-            <button
-                class="ambre-btn-secondary"
-                on:click=move |_| {
-                    open.set(Openness::Closed);
-                    to_logic.with_value(|outbox| deletion.act(|flow| flow.begin(outbox)));
-                }
-            >
-                {tr!("Delete my account...")}
-            </button>
+            {parts::button(parts::QUIET, tr!("Delete my account..."), move || {
+                open.set(Openness::Closed);
+                to_logic.with_value(|outbox| deletion.act(|flow| flow.begin(outbox)));
+            })}
         </section>
     }
 }
@@ -121,41 +116,44 @@ pub(crate) fn DeletionDialog(
             Openness::Open
         });
     });
+    let run = Run { deletion, to_logic };
     let body = move || {
         match deletion.stage.get() {
         Stage::Closed => ().into_any(),
-        Stage::Reading => view! {
-            <h3>{tr!("Delete my account")}</h3>
-            <p role="status">{tr!("Reading what your account holds...")}</p>
-            {actions(deletion, ())}
-        }
+        Stage::Reading => vec![
+            title(tr!("Delete my account")),
+            parts::line(Some("status"), tr!("Reading what your account holds...")),
+            parts::actions(vec![run.cancel()]),
+        ]
         .into_any(),
-        Stage::Unread => view! {
-            <h3>{tr!("Delete my account")}</h3>
-            <p role="alert">
-                {tr!("What your account holds could not be read. Check the connection.")}
-            </p>
-            {actions(deletion, view! {
-                <button
-                    class="ambre-btn-secondary"
-                    on:click=move |_| to_logic.with_value(|outbox| deletion.act(|flow| flow.begin(outbox)))
-                >
-                    {tr!("Try again")}
-                </button>
-            })}
-        }
+        Stage::Unread => vec![
+            title(tr!("Delete my account")),
+            parts::line(
+                Some("alert"),
+                tr!("What your account holds could not be read. Check the connection."),
+            ),
+            parts::actions(vec![
+                run.cancel(),
+                run.button(parts::QUIET, tr!("Try again"), Flow::begin),
+            ]),
+        ]
         .into_any(),
-        Stage::Plan => plan_face(deletion, to_logic, names, me).into_any(),
-        Stage::Confirm => confirm_face(deletion, to_logic).into_any(),
-        Stage::Running(progress) => view! {
-            <h3>{tr!("Deleting your account")}</h3>
-            <p role="status">{progress.map(leaving)}</p>
-            <p>{tr!("Keep this page open. If it closes, your next sign-in offers to finish the deletion.")}</p>
+        Stage::Plan => {
+            (move || deletion.read(|flow| plan_face(run, flow, names, me))).into_any()
         }
+        Stage::Confirm => confirm_face(run).into_any(),
+        Stage::Running(progress) => vec![
+            title(tr!("Deleting your account")),
+            parts::line(Some("status"), progress.map_or_else(String::new, leaving)),
+            parts::line(
+                None,
+                tr!("Keep this page open. If it closes, your next sign-in offers to finish the deletion."),
+            ),
+        ]
         .into_any(),
-        Stage::Stopped(progress) => view! {
-            <h3>{tr!("Your account is being deleted")}</h3>
-            <p>{match progress {
+        Stage::Stopped(progress) => vec![
+            title(tr!("Your account is being deleted")),
+            parts::line(None, match progress {
                 Some(Progress { left, total }) => trf!(
                     "The deletion stopped after {left} of {total} documents. Nothing of your own is erased yet.",
                     left = left,
@@ -163,24 +161,20 @@ pub(crate) fn DeletionDialog(
                 ),
                 None => tr!("The deletion began and did not end. Nothing of your own is erased yet.")
                     .to_owned(),
-            }}</p>
-            <PassphraseForm deletion=deletion to_logic=to_logic confirm=tr!("Finish the deletion")>
-                <button
-                    type="button"
-                    class="ambre-btn-secondary"
-                    on:click=move |_| to_logic.with_value(|outbox| deletion.act(|flow| flow.keep(outbox)))
-                >
-                    {tr!("Keep my account")}
-                </button>
-            </PassphraseForm>
-        }
+            }),
+            passphrase_form(
+                run,
+                tr!("Finish the deletion"),
+                run.button(parts::QUIET, tr!("Keep my account"), Flow::keep),
+            ),
+        ]
         .into_any(),
     }
     };
     view! {
         <ambre_chrome::Dialog
             open=open
-            on_close=Callback::new(move |()| deletion.act(|flow| flow.close()))
+            on_close=Callback::new(move |()| deletion.act(Flow::close))
             dismissal=ambre_chrome::Dismissal::Explicit
             class={StaticKey::<ambre_core::CssClasses>::new("ambre-confirm-dialog ambre-delete-account")}
         >
@@ -198,309 +192,299 @@ fn leaving(progress: Progress) -> String {
     )
 }
 
-/// The buttons of a face: Cancel, then `next`.
-fn actions(deletion: Deletion, next: impl IntoView) -> impl IntoView {
-    view! {
-        <div class="ambre-confirm-actions">
-            <button class="ambre-btn-secondary" on:click=move |_| deletion.act(|flow| flow.close())>
-                {tr!("Cancel")}
-            </button>
-            {next}
-        </div>
+/// The title of a face.
+fn title(text: &'static str) -> AnyView {
+    view! { <h3>{text}</h3> }.into_any()
+}
+
+/// The title of a part of the plan.
+fn part(text: impl Into<String>) -> AnyView {
+    let text: String = text.into();
+    view! { <h4>{text}</h4> }.into_any()
+}
+
+/// The rows of a part of the plan.
+fn rows(class: &'static str, rows: Vec<AnyView>) -> AnyView {
+    view! { <ul class=class>{rows}</ul> }.into_any()
+}
+
+/// The deletion, with the queue its buttons send on.
+#[derive(Clone, Copy)]
+struct Run {
+    deletion: Deletion,
+    to_logic: StoredValue<ShellOutbox, LocalStorage>,
+}
+
+impl Run {
+    /// Runs `step` on the state, with the queue it sends on.
+    fn step(self, step: impl FnOnce(&mut Flow, &ShellOutbox)) {
+        self.to_logic
+            .with_value(|outbox| self.deletion.act(|flow| step(flow, outbox)));
+    }
+
+    /// A button that runs `step`.
+    fn button(
+        self,
+        look: &'static str,
+        label: impl Into<String>,
+        step: impl Fn(&mut Flow, &ShellOutbox) + 'static,
+    ) -> AnyView {
+        parts::button(look, label, move || self.step(&step))
+    }
+
+    /// The button that closes the dialog.
+    fn cancel(self) -> AnyView {
+        self.button(parts::QUIET, tr!("Cancel"), |flow, _| flow.close())
     }
 }
 
 /// Why the last step failed. A document this device never opened has no log
 /// to sign on, so the line says how to give it one (`SYNC-391`).
-fn refusal_line(deletion: Deletion) -> impl IntoView {
-    move || {
-        deletion.refusal.get().map(|cause| {
-            let line = if cause
-                == ambre_bus::AuthFailure::Api(ApiFailure::Local(LocalFailure::DocumentNotOpen))
-            {
-                tr!("Open this document once on this device, then transfer it here.").to_owned()
-            } else {
-                failure::auth(&cause)
-            };
-            view! { <p class="ambre-delete-refusal" role="alert">{line}</p> }
-        })
+fn refusal(cause: &ambre_bus::AuthFailure) -> AnyView {
+    let text = if *cause
+        == ambre_bus::AuthFailure::Api(ApiFailure::Local(LocalFailure::DocumentNotOpen))
+    {
+        tr!("Open this document once on this device, then transfer it here.").to_owned()
+    } else {
+        failure::auth(cause)
+    };
+    parts::styled_line("ambre-delete-refusal", Some("alert"), text)
+}
+
+/// The row of one holding, with `end` at its end.
+fn holding_row(names: Names, holding: &Holding, end: AnyView) -> AnyView {
+    let (name, used) = names.row(holding);
+    parts::row(kind_icon(holding.doc_type), name.into_view(), used, end)
+}
+
+/// The rows of a holding to settle: its two controls, then the choice or the
+/// question one of them opened.
+fn settle_rows(
+    run: Run,
+    flow: &Flow,
+    names: Names,
+    me: Option<Id<User>>,
+    holding: &Holding,
+) -> Vec<AnyView> {
+    let document = holding.id;
+    let (name, _) = names.row(holding);
+    let idle = flow.is_settling();
+    let transfer = parts::named_button(
+        "ambre-btn-secondary ambre-delete-transfer",
+        tr!("Transfer..."),
+        Some(name.clone().accessible_name(tr!("Transfer..."))),
+        idle,
+        move || run.step(|flow, outbox| flow.choose_owner(outbox, document)),
+    );
+    let pressed = holding.clone();
+    let delete = parts::named_button(
+        "ambre-btn-secondary ambre-delete-document",
+        tr!("Delete"),
+        Some(name.accessible_name(tr!("Delete"))),
+        idle,
+        move || run.step(|flow, outbox| flow.delete(outbox, &pressed)),
+    );
+    let mut rows = vec![holding_row(
+        names,
+        holding,
+        vec![transfer, delete].into_any(),
+    )];
+    if let Some(transfer) = &flow.transfer
+        && transfer.document == document
+    {
+        rows.push(owner_choice(run, me, transfer));
     }
+    if flow.doubt == Some(document) {
+        rows.push(erase_question(run, holding.clone()));
+    }
+    rows
 }
 
 /// The plan: what is left to settle, what goes with the account and what
 /// stays with others.
-fn plan_face(
-    deletion: Deletion,
-    to_logic: StoredValue<ShellOutbox, LocalStorage>,
-    names: Names,
-    me: RwSignal<Option<Id<User>>>,
-) -> impl IntoView {
-    let row = move |holding: &Holding, end: AnyView| {
-        let (name, used) = names.row(holding);
-        view! {
-            <li class="ambre-settings-session">
-                <Icon icon=kind_icon(holding.doc_type) />
-                <span class="ambre-settings-session-text">
-                    <b>{name.into_view()}</b>
-                    <small>{used}</small>
-                </span>
-                {end}
-            </li>
+fn plan_face(run: Run, flow: &Flow, names: Names, me: RwSignal<Option<Id<User>>>) -> Vec<AnyView> {
+    let mut lists = Vec::new();
+    if let Some(plan) = &flow.plan {
+        let me = me.get_untracked();
+        let waiting: Vec<_> = plan.standing(DeletionStanding::Settle).collect();
+        let left = waiting.len().saturating_add(plan.organizations.len());
+        lists.push(parts::line(
+            None,
+            if left == 0 {
+                tr!("Every shared document has an owner who stays.")
+            } else {
+                tr!("You own documents that other people use. Transfer or delete each one first.")
+            },
+        ));
+        if left > 0 {
+            let mut settle: Vec<_> = waiting
+                .into_iter()
+                .flat_map(|holding| settle_rows(run, flow, names, me, holding))
+                .collect();
+            settle.extend(plan.organizations.iter().map(|name| {
+                let wait = tr!("Name another owner of this organization first.").to_owned();
+                parts::row(icondata::LuBuilding2, name.clone(), wait, ().into_any())
+            }));
+            lists.push(part(trf!("To settle: {count}", count = left)));
+            lists.push(rows("ambre-delete-settle", settle));
         }
-    };
-    let to_settle = move |holding: &Holding| {
-        let document = holding.id;
-        let (name, _) = names.row(holding);
-        let (pressed, doubted) = (holding.clone(), holding.clone());
-        let transfer = name.clone().accessible_name(tr!("Transfer..."));
-        let delete = name.accessible_name(tr!("Delete"));
-        let end = view! {
-            <button
-                class="ambre-btn-secondary ambre-delete-transfer"
-                aria-label=transfer
-                disabled=move || deletion.settling.get()
-                on:click=move |_| {
-                    to_logic.with_value(|outbox| deletion.act(|flow| flow.choose_owner(outbox, document)));
-                }
-            >
-                {tr!("Transfer...")}
-            </button>
-            <button
-                class="ambre-btn-secondary ambre-delete-document"
-                aria-label=delete
-                disabled=move || deletion.settling.get()
-                on:click=move |_| {
-                    to_logic.with_value(|outbox| deletion.act(|flow| flow.delete(outbox, &pressed)));
-                }
-            >
-                {tr!("Delete")}
-            </button>
-        };
-        let chosen = move || {
-            deletion
-                .transfer
-                .get()
-                .filter(|transfer| transfer.document == document)
-                .map(|transfer| owner_choice(deletion, to_logic, me, transfer))
-        };
-        let doubt = move || {
-            (deletion.doubt.get() == Some(document))
-                .then(|| erase_question(deletion, to_logic, doubted.clone()))
-        };
-        view! {
-            {row(holding, end.into_any())}
-            {chosen}
-            {doubt}
-        }
-    };
-    let lists = move || {
-        let plan = deletion.plan.get().unwrap_or(DeletionPlan {
-            documents: Vec::new(),
-            organizations: Vec::new(),
-        });
-        let waiting: Vec<_> = plan
-            .standing(DeletionStanding::Settle)
-            .map(to_settle)
-            .collect();
-        let left = waiting.len() + plan.organizations.len();
-        let done = deletion.settled.get();
-        let goes: Vec<_> = plan
-            .standing(DeletionStanding::Goes)
-            .filter(|holding| done.iter().all(|(document, _)| *document != holding.id))
-            .map(|holding| row(holding, ().into_any()))
-            .collect();
-        let settled: Vec<_> = done
-            .into_iter()
+        let settled: Vec<_> = flow
+            .settled
+            .iter()
             .filter_map(|(document, how)| {
-                let holding = plan.documents.iter().find(|held| held.id == document)?;
+                let holding = plan.documents.iter().find(|held| held.id == *document)?;
                 let end = match how {
                     Settled::Owner(name) => trf!("{name} owns it", name = name),
                     Settled::Deleted => tr!("Deleted").to_owned(),
                 };
-                let end = view! { <span class="ambre-settings-session-here">{end}</span> };
-                Some(row(holding, end.into_any()))
+                Some(holding_row(names, holding, parts::row_note(end)))
             })
             .collect();
-        let leaves = plan.departures().count();
-        let organizations: Vec<_> = plan
-            .organizations
-            .iter()
-            .map(|name| {
-                view! {
-                    <li class="ambre-settings-session">
-                        <Icon icon=icondata::LuBuilding2 />
-                        <span class="ambre-settings-session-text">
-                            <b>{name.clone()}</b>
-                            <small>{tr!("Name another owner of this organization first.")}</small>
-                        </span>
-                    </li>
-                }
-            })
-            .collect();
-        view! {
-            <p>{if left == 0 {
-                tr!("Every shared document has an owner who stays.")
-            } else {
-                tr!("You own documents that other people use. Transfer or delete each one first.")
-            }}</p>
-            {(left > 0).then(|| view! {
-                <h4>{trf!("To settle: {count}", count = left)}</h4>
-                <ul class="ambre-delete-settle">{waiting}{organizations}</ul>
-            })}
-            {(!settled.is_empty()).then(|| view! {
-                <h4>{tr!("Settled")}</h4>
-                <ul>{settled}</ul>
-            })}
-            {(!goes.is_empty()).then(|| view! {
-                <h4>{tr!("Deleted with your account")}</h4>
-                <ul class="ambre-delete-goes">{goes}</ul>
-            })}
-            {(leaves > 0).then(|| view! {
-                <h4>{tr!("You leave")}</h4>
-                <p>{trn!(
-                    "{count} document or conversation of other people. Your edits and your messages stay there, with no name.",
-                    "{count} documents and conversations of other people. Your edits and your messages stay there, with no name.",
-                    leaves
-                )}</p>
-            })}
+        if !settled.is_empty() {
+            lists.push(part(tr!("Settled")));
+            lists.push(rows("", settled));
         }
-    };
-    view! {
-        <h3>{tr!("Delete my account")}</h3>
-        <div class="ambre-settings-sessions ambre-delete-lists">{lists}</div>
-        {refusal_line(deletion)}
-        {actions(deletion, view! {
-            <button
-                class="ambre-btn-danger ambre-delete-continue"
-                disabled=move || !deletion.plan.get().is_some_and(|plan| plan.is_settled()) || deletion.settling.get()
-                on:click=move |_| deletion.act(|flow| flow.confirm())
-            >
-                {tr!("Continue")}
-            </button>
-        })}
+        let goes: Vec<_> = plan
+            .standing(DeletionStanding::Goes)
+            .filter(|holding| flow.settled.iter().all(|(id, _)| *id != holding.id))
+            .map(|holding| holding_row(names, holding, ().into_any()))
+            .collect();
+        if !goes.is_empty() {
+            lists.push(part(tr!("Deleted with your account")));
+            lists.push(rows("ambre-delete-goes", goes));
+        }
+        let leaves = plan.departures().count();
+        if leaves > 0 {
+            lists.push(part(tr!("You leave")));
+            lists.push(parts::line(None, trn!(
+                "{count} document or conversation of other people. Your edits and your messages stay there, with no name.",
+                "{count} documents and conversations of other people. Your edits and your messages stay there, with no name.",
+                leaves
+            )));
+        }
     }
+    let mut face = vec![
+        title(tr!("Delete my account")),
+        view! { <div class="ambre-settings-sessions ambre-delete-lists">{lists}</div> }.into_any(),
+    ];
+    face.extend(flow.refusal.as_ref().map(refusal));
+    face.push(parts::actions(vec![
+        run.cancel(),
+        parts::named_button(
+            "ambre-btn-danger ambre-delete-continue",
+            tr!("Continue"),
+            None::<String>,
+            !flow.is_settled() || flow.is_settling(),
+            move || run.step(|flow, _| flow.confirm()),
+        ),
+    ]));
+    face
+}
+
+/// A line under the row of a holding, which `parts` answers. A `group` takes
+/// its text as its name.
+fn under(
+    class: &'static str,
+    role: Option<&'static str>,
+    text: &'static str,
+    parts: Vec<AnyView>,
+) -> AnyView {
+    let name = (role == Some("group")).then_some(text);
+    view! { <li class=class role=role aria-label=name><span>{text}</span>{parts}</li> }.into_any()
 }
 
 /// The question before the delete of a space or a private channel, which no
 /// trash keeps.
-fn erase_question(
-    deletion: Deletion,
-    to_logic: StoredValue<ShellOutbox, LocalStorage>,
-    holding: Holding,
-) -> impl IntoView {
-    view! {
-        <li class="ambre-delete-heirs ambre-delete-doubt">
-            <span>{if holding.channel.is_some() {
-                tr!("The channel goes for every member, with its messages and its files. Nobody can restore it.")
-            } else {
-                tr!("The space goes for every member, with its channels, its messages and its files. Nobody can restore it.")
-            }}</span>
-            <button class="ambre-btn-secondary" on:click=move |_| deletion.act(Flow::spare)>
-                {tr!("Cancel")}
-            </button>
-            <button
-                class="ambre-btn-danger"
-                on:click=move |_| to_logic.with_value(|outbox| {
-                    deletion.act(|flow| flow.erase(outbox, &holding));
-                })
-            >
-                {tr!("Delete for ever")}
-            </button>
-        </li>
-    }
+fn erase_question(run: Run, holding: Holding) -> AnyView {
+    let effect = if holding.channel.is_some() {
+        tr!(
+            "The channel goes for every member, with its messages and its files. Nobody can restore it."
+        )
+    } else {
+        tr!(
+            "The space goes for every member, with its channels, its messages and its files. Nobody can restore it."
+        )
+    };
+    let buttons = vec![
+        run.button(parts::QUIET, tr!("Cancel"), |flow, _| flow.spare()),
+        run.button(
+            parts::DANGER,
+            tr!("Delete for ever"),
+            move |flow, outbox| {
+                flow.erase(outbox, &holding);
+            },
+        ),
+    ];
+    under(
+        "ambre-delete-heirs ambre-delete-doubt",
+        None,
+        effect,
+        buttons,
+    )
 }
 
 /// The members one document can go to, each a button.
-fn owner_choice(
-    deletion: Deletion,
-    to_logic: StoredValue<ShellOutbox, LocalStorage>,
-    me: RwSignal<Option<Id<User>>>,
-    transfer: Transfer,
-) -> impl IntoView {
+fn owner_choice(run: Run, me: Option<Id<User>>, transfer: &Transfer) -> AnyView {
+    const CLASS: &str = "ambre-delete-heirs";
     let document = transfer.document;
-    let Some(members) = transfer.members else {
-        return view! {
-            <li class="ambre-delete-heirs" role="status">{tr!("Reading the members...")}</li>
-        }
-        .into_any();
+    let Some(members) = &transfer.members else {
+        return under(
+            CLASS,
+            Some("status"),
+            tr!("Reading the members..."),
+            Vec::new(),
+        );
     };
-    let heirs = heirs(&members, me.get_untracked());
+    let heirs: Vec<_> = heirs(members, me)
+        .into_iter()
+        .map(|member| {
+            let name = member.display_name.as_str().to_owned();
+            run.button(parts::QUIET, name.clone(), move |flow, outbox| {
+                flow.transfer_to(outbox, document, member.user_id, name.clone());
+            })
+        })
+        .collect();
     if heirs.is_empty() {
-        return view! {
-            <li class="ambre-delete-heirs">{tr!("No other member can own it. Delete it instead.")}</li>
-        }
-        .into_any();
+        let none = tr!("No other member can own it. Delete it instead.");
+        return under(CLASS, None, none, heirs);
     }
-    let heirs = heirs.into_iter().map(|member| {
-        let name = member.display_name.as_str().to_owned();
-        let shown = name.clone();
-        view! {
-            <button
-                class="ambre-btn-secondary"
-                on:click=move |_| to_logic.with_value(|outbox| {
-                    deletion.act(|flow| flow.transfer_to(outbox, document, member.user_id, name.clone()));
-                })
-            >
-                {shown}
-            </button>
-        }
-    });
-    view! {
-        <li class="ambre-delete-heirs" role="group" aria-label=tr!("New owner")>
-            <span>{tr!("New owner")}</span>
-            {heirs.collect_view()}
-        </li>
-    }
-    .into_any()
+    under(CLASS, Some("group"), tr!("New owner"), heirs)
 }
 
 /// The last question: what is erased, what stays, and the passphrase.
-fn confirm_face(
-    deletion: Deletion,
-    to_logic: StoredValue<ShellOutbox, LocalStorage>,
-) -> impl IntoView {
-    let goes = deletion.plan.with_untracked(|plan| {
-        plan.as_ref()
-            .map_or(0, |plan| plan.standing(DeletionStanding::Goes).count())
-    });
-    view! {
-        <h3>{tr!("Delete my account for good?")}</h3>
-        <p>
-            {trn!(
-                "Your name, your address, your picture, your settings and {count} document are erased.",
-                "Your name, your address, your picture, your settings and {count} documents are erased.",
-                goes
-            )}
-            " "
-            {tr!("Nobody can bring them back, and the recovery words open nothing any more.")}
-        </p>
-        <p>{tr!("Edits not sent yet, in another tab or on another device, are lost.")}</p>
-        <p>{tr!(
-            "Your signing key stays, with no name, so that other people can still check your past edits. You can sign up again with the same address: it is a new, empty account."
-        )}</p>
-        <PassphraseForm deletion=deletion to_logic=to_logic confirm=tr!("Delete my account")>
-            <button
-                type="button"
-                class="ambre-btn-secondary"
-                on:click=move |_| deletion.act(Flow::back)
-            >
-                {tr!("Back")}
-            </button>
-        </PassphraseForm>
-    }
+fn confirm_face(run: Run) -> Vec<AnyView> {
+    let goes = run.deletion.goes();
+    let erased = trn!(
+        "Your name, your address, your picture, your settings and {count} document are erased.",
+        "Your name, your address, your picture, your settings and {count} documents are erased.",
+        goes
+    );
+    let last = tr!("Nobody can bring them back, and the recovery words open nothing any more.");
+    vec![
+        title(tr!("Delete my account for good?")),
+        parts::line(None, format!("{erased} {last}")),
+        parts::line(
+            None,
+            tr!("Edits not sent yet, in another tab or on another device, are lost."),
+        ),
+        parts::line(
+            None,
+            tr!(
+                "Your signing key stays, with no name, so that other people can still check your past edits. You can sign up again with the same address: it is a new, empty account."
+            ),
+        ),
+        passphrase_form(
+            run,
+            tr!("Delete my account"),
+            run.button(parts::QUIET, tr!("Back"), |flow, _| flow.back()),
+        ),
+    ]
 }
 
 /// The passphrase that proves the owner asks, and the button that runs the
-/// deletion. The field empties at each try (`CHROME-129`).
-#[component]
-fn PassphraseForm(
-    deletion: Deletion,
-    to_logic: StoredValue<ShellOutbox, LocalStorage>,
-    /// The words of the button that deletes.
-    confirm: &'static str,
-    /// The button that steps back.
-    children: Children,
-) -> impl IntoView {
+/// deletion: `back` steps back, `confirm` deletes. The field empties at each
+/// try (`CHROME-129`).
+fn passphrase_form(run: Run, confirm: &'static str, back: AnyView) -> AnyView {
     let field = NodeRef::<leptos::html::Input>::new();
     let submit = move |ev: leptos::ev::SubmitEvent| {
         ev.prevent_default();
@@ -510,9 +494,10 @@ fn PassphraseForm(
         let typed = Confidential::<Passphrase>::new(input.value());
         input.set_value("");
         if !typed.is_empty() {
-            to_logic.with_value(|outbox| deletion.act(|flow| flow.run(outbox, typed)));
+            run.step(|flow, outbox| flow.run(outbox, typed));
         }
     };
+    let deletion = run.deletion;
     view! {
         <form class="ambre-delete-passphrase" on:submit=submit>
             <label>
@@ -520,13 +505,14 @@ fn PassphraseForm(
                 <input node_ref=field type="password" required autocomplete="current-password" />
             </label>
             <p>{tr!("If you lost it, ask the person who runs this server to delete your account.")}</p>
-            {refusal_line(deletion)}
+            {move || deletion.read(|flow| flow.refusal.as_ref().map(refusal))}
             <div class="ambre-confirm-actions">
-                {children()}
+                {back}
                 <button type="submit" class="ambre-btn-danger">{confirm}</button>
             </div>
         </form>
     }
+    .into_any()
 }
 
 /// The browser-tier tests of the dialog.
