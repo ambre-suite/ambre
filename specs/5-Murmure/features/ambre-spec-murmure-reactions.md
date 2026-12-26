@@ -22,7 +22,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MURMURE-092` | `POST` | A reaction MUST add one entry keyed by its emoji and the reacting member. | this spec section 3; `MURMURE-006` | `ambre_murmure::logic::reaction_tests::a_reaction_adds_one_entry_and_leaves_the_message` -- the receiver reads one entry under the reacting member | none | verified |
+| `MURMURE-092` | `POST` | A reaction MUST add one entry keyed by its emoji and the reacting member. | this spec section 3; `MURMURE-006` | `ambre_murmure::logic::reaction_tests::a_reaction_adds_one_entry_and_leaves_the_message` -- the receiver reads one entry under the reacting member; `ambre_murmure::ui::view::state::tests::a_click_on_a_chip_adds_or_takes_away_the_members_reaction` -- a click on the chip of another member adds the entry of the member | none | verified |
 | `MURMURE-093` | `POST` | A reaction MUST carry an activity summary of kind reaction. | this spec section 3; `SYNC-113` | `ambre_murmure::logic::reaction_tests::a_reaction_adds_one_entry_and_leaves_the_message` -- the summary kind is reaction, with no mention | none | verified |
 | `MURMURE-094` | `FAIL` | Given a delta that writes a reaction under another user's key, every client MUST refuse the delta. | this spec section 3; `features/ambre-spec-murmure-messages.md` | `ambre_murmure::logic::reaction_tests::a_reaction_under_another_members_key_is_refused` -- a forged insert, a forged delete and a replaced map are refused whole | none | verified |
 | `MURMURE-884` | `FAIL` | Given a delta that writes a reaction whose key names no single emoji, every client MUST refuse the delta, and a reader MUST skip such an entry. | this spec section 3; `MURMURE-006` | `ambre_murmure::logic::reaction_tests::a_reaction_whose_emoji_is_free_text_is_refused` -- free text under Bob's own key is refused, and the message keeps its reactions | none | verified |
@@ -32,7 +32,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MURMURE-096` | `POST` | Removing a reaction MUST delete the member's own entry for that emoji. | this spec section 3 | `ambre_murmure::logic::reaction_tests::removing_a_reaction_deletes_only_ones_own` -- both members read her entry gone | none | verified |
+| `MURMURE-096` | `POST` | Removing a reaction MUST delete the member's own entry for that emoji. | this spec section 3 | `ambre_murmure::logic::reaction_tests::removing_a_reaction_deletes_only_ones_own` -- both members read her entry gone; `ambre_murmure::ui::view::state::tests::a_click_on_a_chip_adds_or_takes_away_the_members_reaction` -- a click on the chip of the member takes it away | none | verified |
 | `MURMURE-097` | `FRAME` | Removing a reaction MUST NOT remove the entry of another member. | this spec section 3; `MURMURE-007` | `ambre_murmure::logic::reaction_tests::removing_a_reaction_deletes_only_ones_own` -- the other member's entry under the emoji stays | none | verified |
 
 * **Budget.** none of its own: a reaction is one small delta, charged to the send rows of
@@ -73,8 +73,8 @@ and `delta::check`.
 
 | Trigger | Behaviour |
 |---|---|
-| the reaction control on a message | the picker, then the emoji as a reaction |
-| a click on an existing reaction | adds or removes one's own entry under that emoji |
+| the reaction control on a message | the picker, then the emoji as a reaction (`MURMURE-140`) |
+| a click on an existing reaction | adds or removes one's own entry under that emoji (`MURMURE-092`, `MURMURE-096`) |
 
 ---
 

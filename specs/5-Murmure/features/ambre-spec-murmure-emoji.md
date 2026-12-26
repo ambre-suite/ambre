@@ -93,9 +93,9 @@ chip adds the member's reaction, or takes it away (`MURMURE-096`).
 
 | Trigger | Behaviour |
 |---|---|
-| Ctrl and `;` in the composer | the picker, then the emoji at the caret |
-| "Add reaction" in the actions of a message | the picker, then the emoji as a reaction |
-| a click on a reaction chip | the member's reaction added, or taken away |
+| Ctrl and `;` in the composer | the picker, then the emoji at the caret (`MURMURE-139`) |
+| "Add reaction" in the actions of a message | the picker, then the emoji as a reaction (`MURMURE-140`) |
+| a click on a reaction chip | the member's reaction added, or taken away (`MURMURE-092`, `MURMURE-096`) |
 | `:` followed by a name in the composer | the matching emoji, offered in a list |
 
 ---

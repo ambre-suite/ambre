@@ -87,8 +87,8 @@ someone else, and only with a standing the log proves.
 
 | Trigger | Behaviour |
 |---|---|
-| remove, on the message of another member, for a moderator | the message shows as removed by a moderator |
-| the same action, for a member without the standing | not offered |
+| remove, on the message of another member, for a moderator | the message shows as removed by a moderator (`MURMURE-306`, `MURMURE-309`) |
+| the same action, for a member without the standing | not offered (`MURMURE-305`) |
 
 ---
 

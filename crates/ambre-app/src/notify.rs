@@ -55,7 +55,9 @@ pub(crate) fn deliver(
         return;
     }
     match act(Notification::permission(), asked.get()) {
-        Act::Raise => raise(&notice, open),
+        Act::Raise => {
+            raise(&notice, open);
+        }
         Act::Nothing => {}
         Act::Ask => {
             asked.set(Question::Asked);
@@ -93,13 +95,17 @@ fn has_notifications() -> bool {
 }
 
 /// Show one notification. Its tag is the channel, so a second message of
-/// the same channel replaces the first rather than stacking.
-fn raise(notice: &Notice, open: Rc<dyn Fn(Id<Channel>, Option<MessageRef>)>) {
+/// the same channel replaces the first rather than stacking. `None` when the
+/// browser refuses it.
+fn raise(
+    notice: &Notice,
+    open: Rc<dyn Fn(Id<Channel>, Option<MessageRef>)>,
+) -> Option<Notification> {
     let options = NotificationOptions::new();
     options.set_tag(&notice.channel_id.to_string());
     let Ok(shown) = Notification::new_with_options(&notice.title, &options) else {
         tracing::warn!("Notification refused by the browser");
-        return;
+        return None;
     };
     let (channel_id, at) = (notice.channel_id, notice.at);
     let target = shown.clone();
@@ -111,6 +117,7 @@ fn raise(notice: &Notice, open: Rc<dyn Fn(Id<Channel>, Option<MessageRef>)>) {
         target.close();
     });
     shown.set_onclick(Some(click.unchecked_ref()));
+    Some(shown)
 }
 
 /// The unit tests of this module.

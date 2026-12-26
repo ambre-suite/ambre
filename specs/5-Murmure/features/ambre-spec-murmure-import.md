@@ -85,9 +85,9 @@ a list. A segment the member cannot open stays out of the file.
 
 | Trigger | Behaviour |
 |---|---|
-| import, in the space menu, for a space admin | pick an archive, then the channels to bring |
-| the end of an import | the report of what was carried and what was not |
-| export, in the channel menu | one `.ambre` file of the channel, plaintext or sealed under a passphrase |
+| import, in the space menu, for a space admin | pick an archive, then the channels to bring (`MURMURE-365`, `MURMURE-368`) |
+| the end of an import | the report of what was carried and what was not (`MURMURE-371`) |
+| export, in the channel menu | one `.ambre` file of the channel, plaintext or sealed under a passphrase (`MURMURE-438`) |
 
 ---
 

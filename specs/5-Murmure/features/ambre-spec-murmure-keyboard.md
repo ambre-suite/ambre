@@ -152,9 +152,9 @@ chord opens. `ambre_murmure::ui::commands::REGION_KEYS` holds the keys of a regi
 
 | Trigger | Behaviour |
 |---|---|
-| a chord of the table above | its command |
-| Escape in the palette | the palette closes, and the focus returns |
-| Escape while editing a message | the edit is cancelled, and the message is unchanged |
+| a chord of the table above | its command (`MURMURE-213`) |
+| Escape in the palette | the palette closes, and the focus returns (`CHROME-114`) |
+| Escape while editing a message | the edit is cancelled, and the message is unchanged (`MURMURE-204`) |
 
 ---
 
