@@ -91,8 +91,7 @@ impl Shot {
     }
 
     /// The container `id` as the mirror holds it, every nested container
-    /// with it down to [`SHOT_MAX_DEPTH`]. `None` when the mirror holds no
-    /// such container.
+    /// with it down to [`SHOT_MAX_DEPTH`].
     pub(super) fn from_mirror(mirror: &Mirror, id: &ContainerID) -> Self {
         Self::from_mirror_at(mirror, id, ambre_core::Count::ZERO)
     }
@@ -121,7 +120,15 @@ impl Shot {
             }
             Some(Mirrored::List(items)) => Some(Body::List(items.iter().map(held).collect())),
             Some(Mirrored::Text(rich)) => Some(Body::Text(rich.clone())),
-            Some(Mirrored::Tree(_)) | None => None,
+            Some(Mirrored::Tree(_)) => None,
+            // The mirror takes each write, so a container it never met holds
+            // nothing yet. It comes back empty, for the writes that follow.
+            None => match id.container_type() {
+                ContainerType::Map => Some(Body::Map(Vec::new())),
+                ContainerType::List | ContainerType::MovableList => Some(Body::List(Vec::new())),
+                ContainerType::Text => Some(Body::Text(Rich::default())),
+                _ => None,
+            },
         };
         Self {
             id: id.clone(),

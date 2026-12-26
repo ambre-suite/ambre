@@ -2,7 +2,7 @@
 
 use ambre_core::crdt::CommitOrigin;
 use ambre_core::{Availability, HistoryStep};
-use loro::{LoroDoc, LoroValue};
+use loro::{Container, LoroDoc, LoroMap, LoroValue};
 
 use super::{Replayed, UndoHistory};
 
@@ -30,7 +30,7 @@ fn read(doc: &LoroDoc, key: &str) -> Option<LoroValue> {
 #[test]
 fn an_undo_writes_the_value_back_and_a_redo_writes_it_again() {
     let doc = LoroDoc::new();
-    let history = UndoHistory::watch(&doc, &[]);
+    let history = UndoHistory::watch(&doc, &[], None);
     write(&doc, &history, "a", 1);
     write(&doc, &history, "a", 2);
     assert_eq!(replay(&doc, &history, HistoryStep::Undo), Replayed::Step);
@@ -49,7 +49,7 @@ fn an_undo_writes_the_value_back_and_a_redo_writes_it_again() {
 #[test]
 fn a_withdrawn_step_is_taken_back_and_forgotten() {
     let doc = LoroDoc::new();
-    let history = UndoHistory::watch(&doc, &[]);
+    let history = UndoHistory::watch(&doc, &[], None);
     write(&doc, &history, "a", 1);
     history.seal();
     for value in [2, 3] {
@@ -72,7 +72,7 @@ fn a_withdrawn_step_is_taken_back_and_forgotten() {
 #[test]
 fn a_command_with_no_step_withdraws_nothing() {
     let doc = LoroDoc::new();
-    let history = UndoHistory::watch(&doc, &[]);
+    let history = UndoHistory::watch(&doc, &[], None);
     write(&doc, &history, "a", 1);
     history.seal();
     let before = doc.oplog_vv();
@@ -104,7 +104,7 @@ fn take_back(doc: &LoroDoc, key: &str) {
 #[test]
 fn a_failed_hold_gives_back_both_sides_after_a_lost_commit() {
     let doc = LoroDoc::new();
-    let history = UndoHistory::watch(&doc, &[]);
+    let history = UndoHistory::watch(&doc, &[], None);
     write(&doc, &history, "a", 1);
     write(&doc, &history, "a", 2);
     assert_eq!(replay(&doc, &history, HistoryStep::Undo), Replayed::Step);
@@ -129,7 +129,7 @@ fn a_failed_hold_gives_back_both_sides_after_a_lost_commit() {
 #[test]
 fn a_withdrawn_hold_keeps_the_redo_side() {
     let doc = LoroDoc::new();
-    let history = UndoHistory::watch(&doc, &[]);
+    let history = UndoHistory::watch(&doc, &[], None);
     write(&doc, &history, "a", 1);
     write(&doc, &history, "a", 2);
     assert_eq!(replay(&doc, &history, HistoryStep::Undo), Replayed::Step);
@@ -150,7 +150,7 @@ fn a_withdrawn_hold_keeps_the_redo_side() {
 #[test]
 fn a_released_hold_puts_its_step_on_top() {
     let doc = LoroDoc::new();
-    let history = UndoHistory::watch(&doc, &[]);
+    let history = UndoHistory::watch(&doc, &[], None);
     write(&doc, &history, "a", 1);
     write(&doc, &history, "a", 2);
     assert_eq!(replay(&doc, &history, HistoryStep::Undo), Replayed::Step);
@@ -173,7 +173,7 @@ fn a_released_hold_puts_its_step_on_top() {
 #[test]
 fn a_released_hold_with_no_step_keeps_the_redo_side() {
     let doc = LoroDoc::new();
-    let history = UndoHistory::watch(&doc, &[]);
+    let history = UndoHistory::watch(&doc, &[], None);
     write(&doc, &history, "a", 1);
     assert_eq!(replay(&doc, &history, HistoryStep::Undo), Replayed::Step);
     history.hold();
@@ -186,7 +186,7 @@ fn a_released_hold_with_no_step_keeps_the_redo_side() {
 #[test]
 fn a_released_hold_after_a_lost_commit_forgets_the_held_steps() {
     let doc = LoroDoc::new();
-    let history = UndoHistory::watch(&doc, &[]);
+    let history = UndoHistory::watch(&doc, &[], None);
     write(&doc, &history, "a", 1);
     history.hold();
     lose(&doc);
@@ -203,7 +203,7 @@ fn a_released_hold_after_a_lost_commit_forgets_the_held_steps() {
 #[test]
 fn a_new_identity_forgets_the_held_steps() {
     let doc = LoroDoc::new();
-    let history = UndoHistory::watch(&doc, &[]);
+    let history = UndoHistory::watch(&doc, &[], None);
     write(&doc, &history, "a", 1);
     history.hold();
     history.clear();
@@ -214,7 +214,7 @@ fn a_new_identity_forgets_the_held_steps() {
 #[test]
 fn an_empty_side_writes_nothing() {
     let doc = LoroDoc::new();
-    let history = UndoHistory::watch(&doc, &[]);
+    let history = UndoHistory::watch(&doc, &[], None);
     let before = doc.oplog_vv();
     assert_eq!(replay(&doc, &history, HistoryStep::Undo), Replayed::Nothing);
     assert_eq!(doc.oplog_vv(), before);
@@ -224,7 +224,7 @@ fn an_empty_side_writes_nothing() {
 #[test]
 fn an_undo_keeps_a_later_write_of_a_peer() {
     let doc = LoroDoc::new();
-    let history = UndoHistory::watch(&doc, &[]);
+    let history = UndoHistory::watch(&doc, &[], None);
     write(&doc, &history, "a", 1);
     let peer = LoroDoc::new();
     peer.import(
@@ -250,7 +250,7 @@ fn an_undo_keeps_a_later_write_of_a_peer() {
 fn an_undo_of_a_creation_keeps_a_container_a_peer_wrote_inside() {
     let doc = LoroDoc::new();
     doc.set_peer_id(1).expect("a peer");
-    let history = UndoHistory::watch_nested(&doc, &[], None);
+    let history = UndoHistory::watch(&doc, &[], None);
     history.seal();
     let nested = doc
         .get_map("m")
@@ -287,7 +287,7 @@ fn an_undo_of_a_creation_keeps_a_container_a_peer_wrote_inside() {
 fn an_undo_of_a_creation_removes_a_container_of_this_peer_alone() {
     let doc = LoroDoc::new();
     doc.set_peer_id(1).expect("a peer");
-    let history = UndoHistory::watch_nested(&doc, &[], None);
+    let history = UndoHistory::watch(&doc, &[], None);
     history.seal();
     let nested = doc
         .get_map("m")
@@ -302,7 +302,7 @@ fn an_undo_of_a_creation_removes_a_container_of_this_peer_alone() {
 #[test]
 fn a_skipped_origin_records_no_step() {
     let doc = LoroDoc::new();
-    let history = UndoHistory::watch(&doc, &[CommitOrigin::Comment]);
+    let history = UndoHistory::watch(&doc, &[CommitOrigin::Comment], None);
     doc.get_map("m").insert("a", 1).expect("a write");
     doc.set_next_commit_origin(CommitOrigin::Comment.as_str());
     doc.commit();
@@ -324,7 +324,7 @@ fn sync(from: &LoroDoc, to: &LoroDoc) {
 #[test]
 fn a_deleted_nested_map_comes_back_by_value() {
     let doc = LoroDoc::new();
-    let history = UndoHistory::watch_nested(&doc, &[], None);
+    let history = UndoHistory::watch(&doc, &[], None);
     history.seal();
     let element = doc
         .get_map("elements")
@@ -361,7 +361,7 @@ fn a_deleted_nested_map_comes_back_by_value() {
 #[test]
 fn a_map_created_again_twice_is_still_reached() {
     let doc = LoroDoc::new();
-    let history = UndoHistory::watch_nested(&doc, &[], None);
+    let history = UndoHistory::watch(&doc, &[], None);
     let elements = doc.get_map("elements");
     history.seal();
     let element = elements
@@ -416,7 +416,7 @@ fn element_of(doc: &LoroDoc) -> Option<(i64, String)> {
 #[test]
 fn a_map_pushed_into_a_list_its_commit_created_is_one_step() {
     let doc = LoroDoc::new();
-    let history = UndoHistory::watch_nested(&doc, &[], None);
+    let history = UndoHistory::watch(&doc, &[], None);
     write(&doc, &history, "before", 1);
     history.seal();
     let entry = doc
@@ -451,7 +451,7 @@ fn a_map_pushed_into_a_list_its_commit_created_is_one_step() {
 #[test]
 fn a_map_pushed_into_an_older_list_clears_the_history() {
     let doc = LoroDoc::new();
-    let history = UndoHistory::watch_nested(&doc, &[], None);
+    let history = UndoHistory::watch(&doc, &[], None);
     let list = doc
         .get_map("elements")
         .insert_container("replies", loro::LoroList::new())
@@ -507,7 +507,7 @@ fn reply_text_of(doc: &LoroDoc) -> Option<String> {
 #[test]
 fn an_undo_leaves_a_map_a_peer_deleted_deleted() {
     let doc = LoroDoc::new();
-    let history = UndoHistory::watch_nested(&doc, &[], None);
+    let history = UndoHistory::watch(&doc, &[], None);
     let element = doc
         .get_map("elements")
         .insert_container("e", loro::LoroMap::new())
@@ -533,7 +533,7 @@ fn an_undo_leaves_a_map_a_peer_deleted_deleted() {
 #[test]
 fn an_undo_of_typing_keeps_a_peer_s_characters() {
     let doc = LoroDoc::new();
-    let history = UndoHistory::watch_nested(&doc, &[], None);
+    let history = UndoHistory::watch(&doc, &[], None);
     let text = doc.get_text("t");
     text.insert(0, "ac").expect("a seed");
     doc.commit();
@@ -567,7 +567,7 @@ fn a_redo_of_typing_keeps_a_mark_a_peer_set() {
     });
     let doc = LoroDoc::new();
     doc.config_default_text_style(style);
-    let history = UndoHistory::watch_nested(&doc, &[], None);
+    let history = UndoHistory::watch(&doc, &[], None);
     let text = doc.get_text("t");
     text.insert(0, "ac").expect("a seed");
     doc.commit();
@@ -609,7 +609,7 @@ fn a_redo_of_typing_keeps_a_mark_a_peer_set() {
 #[test]
 fn an_undo_of_typing_leaves_what_a_peer_replaced_inside() {
     let doc = LoroDoc::new();
-    let history = UndoHistory::watch_nested(&doc, &[], None);
+    let history = UndoHistory::watch(&doc, &[], None);
     let text = doc.get_text("t");
     text.insert(0, "ac").expect("a seed");
     doc.commit();
@@ -635,7 +635,7 @@ fn an_undo_of_typing_leaves_what_a_peer_replaced_inside() {
 #[test]
 fn two_keys_at_one_place_redo_in_their_order() {
     let doc = LoroDoc::new();
-    let history = UndoHistory::watch_nested(&doc, &[], None);
+    let history = UndoHistory::watch(&doc, &[], None);
     let text = doc.get_text("t");
     for key in ["h", "a"] {
         history.seal();
@@ -659,7 +659,7 @@ fn an_undone_deletion_puts_the_marks_back() {
     doc.config_default_text_style(Some(loro::StyleConfig {
         expand: loro::ExpandType::After,
     }));
-    let history = UndoHistory::watch_nested(&doc, &[], None);
+    let history = UndoHistory::watch(&doc, &[], None);
     let text = doc.get_text("t");
     text.insert(0, "abcd").expect("a seed");
     text.mark(1..3, "b", true).expect("a mark");
@@ -687,7 +687,7 @@ fn an_undone_node_creation_hides_the_same_node() {
     let doc = LoroDoc::new();
     let tree = doc.get_tree("blocks");
     tree.enable_fractional_index(0);
-    let history = UndoHistory::watch_nested(
+    let history = UndoHistory::watch(
         &doc,
         &[],
         Some(super::Hide {
@@ -737,7 +737,7 @@ fn kept(history: &UndoHistory) -> [usize; 4] {
 #[test]
 fn a_step_keeps_no_write_into_a_container_its_commit_created() {
     let doc = LoroDoc::new();
-    let history = UndoHistory::watch_nested(&doc, &[], None);
+    let history = UndoHistory::watch(&doc, &[], None);
     history.seal();
     let element = doc
         .get_map("elements")
@@ -773,7 +773,7 @@ fn an_undone_node_creation_hides_its_body_with_it() {
     let doc = LoroDoc::new();
     let tree = doc.get_tree("blocks");
     tree.enable_fractional_index(0);
-    let history = UndoHistory::watch_nested(
+    let history = UndoHistory::watch(
         &doc,
         &[],
         Some(super::Hide {
@@ -808,7 +808,7 @@ fn an_undone_node_creation_hides_its_body_with_it() {
 #[test]
 fn a_closed_step_forgets_what_it_touched() {
     let doc = LoroDoc::new();
-    let history = UndoHistory::watch(&doc, &[]);
+    let history = UndoHistory::watch(&doc, &[], None);
     write(&doc, &history, "a", 1);
     let touched = |history: &UndoHistory| {
         history
@@ -827,7 +827,7 @@ fn a_closed_step_forgets_what_it_touched() {
 #[test]
 fn a_write_into_a_nested_container_ends_a_history_of_the_roots() {
     let doc = LoroDoc::new();
-    let history = UndoHistory::watch(&doc, &[]);
+    let history = UndoHistory::watch(&doc, &[], None);
     write(&doc, &history, "a", 1);
     history.seal();
     let _ = doc
@@ -842,7 +842,7 @@ fn a_write_into_a_nested_container_ends_a_history_of_the_roots() {
 #[test]
 fn a_node_creation_with_no_marker_ends_the_history() {
     let doc = LoroDoc::new();
-    let history = UndoHistory::watch_nested(&doc, &[], None);
+    let history = UndoHistory::watch(&doc, &[], None);
     write(&doc, &history, "a", 1);
     history.seal();
     let _ = doc.get_tree("blocks").create(None).expect("a node");
@@ -853,7 +853,7 @@ fn a_node_creation_with_no_marker_ends_the_history() {
 #[test]
 fn a_list_insert_undoes_and_redoes_in_place() {
     let doc = LoroDoc::new();
-    let history = UndoHistory::watch(&doc, &[]);
+    let history = UndoHistory::watch(&doc, &[], None);
     let list = doc.get_movable_list("l");
     for v in ["x", "z"] {
         list.push(v).expect("a push");
@@ -909,13 +909,13 @@ fn a_tree_a_peer_nests_deep_is_removed_on_a_small_stack() {
         .stack_size(1024 * 1024)
         .spawn(move || {
             let doc = LoroDoc::new();
-            let history = UndoHistory::watch_nested(&doc, &[], None);
+            let history = UndoHistory::watch(&doc, &[], None);
             doc.import(&nested).expect("the nesting imports");
             doc.import(&removed).expect("the delete imports");
             let gone = read(&doc, "top").is_none();
 
             let local = LoroDoc::new();
-            let history_local = UndoHistory::watch_nested(&local, &[], None);
+            let history_local = UndoHistory::watch(&local, &[], None);
             local.import(&nested).expect("the nesting imports");
             history_local.seal();
             local.get_map("m").delete("top").expect("a local delete");
@@ -930,4 +930,44 @@ fn a_tree_a_peer_nests_deep_is_removed_on_a_small_stack() {
         worker.join().expect("no stack overflow"),
         (true, true, true)
     );
+}
+
+/// A map deleted with three containers nobody wrote into comes back with
+/// them, and each takes a write (`UNDO-031`).
+#[test]
+fn an_undone_delete_brings_back_an_empty_nested_container() {
+    let doc = LoroDoc::new();
+    let history = UndoHistory::watch(&doc, &[], None);
+    let root = doc.get_map("root");
+    let map = root
+        .insert_container("held", LoroMap::new())
+        .expect("a map");
+    map.insert_container("map", LoroMap::new()).expect("a map");
+    map.insert_container("list", loro::LoroList::new())
+        .expect("a list");
+    map.insert_container("text", loro::LoroText::new())
+        .expect("a text");
+    doc.commit();
+    root.delete("held").expect("the delete");
+    doc.commit();
+    replay(&doc, &history, HistoryStep::Undo);
+    let held = |key: &str| match root.get("held")? {
+        loro::ValueOrContainer::Container(Container::Map(map)) => match map.get(key)? {
+            loro::ValueOrContainer::Container(container) => Some(container),
+            loro::ValueOrContainer::Value(_) => None,
+        },
+        _ => None,
+    };
+    match held("map") {
+        Some(Container::Map(map)) => map.insert("key", 1).expect("a write"),
+        other => panic!("a map, not {other:?}"),
+    }
+    match held("list") {
+        Some(Container::List(list)) => list.push(1).expect("a write"),
+        other => panic!("a list, not {other:?}"),
+    }
+    match held("text") {
+        Some(Container::Text(text)) => text.insert(0, "a").expect("a write"),
+        other => panic!("a text, not {other:?}"),
+    }
 }

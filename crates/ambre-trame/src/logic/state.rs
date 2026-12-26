@@ -405,6 +405,7 @@ impl TrameState {
                 // A comment is no edit of the cell (`TRAME-FEAT-057`).
                 ambre_core::crdt::CommitOrigin::Comment,
             ],
+            None,
         );
         #[cfg(all(test, not(target_arch = "wasm32")))]
         let oracle = {

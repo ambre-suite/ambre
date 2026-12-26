@@ -37,7 +37,7 @@ fn seeded(texts: &[&str]) -> (LoroDoc, UndoHistory) {
     }
     seed.commit();
     let doc = LoroDoc::new();
-    let history = UndoHistory::watch_nested(&doc, &[], None);
+    let history = UndoHistory::watch(&doc, &[], None);
     sync(&seed, &doc);
     (doc, history)
 }

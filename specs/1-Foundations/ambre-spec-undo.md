@@ -41,6 +41,7 @@ history moves, so the two share a table rather than repeating one.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `UNDO-001` | `POST` | An undo MUST revert this peer's own last operation. | this spec section 2, row 1; architecture section 2.D | Trame `ambre_trame::logic::tests::group2::undo_local_only_not_remote` -- on the half that reads the peer's own edit back as reverted; Toile `ambre_toile::logic::convergence_tests::undo_reverts_create_and_redo_restores`; Prose `ambre_prose::logic::blocks::tests::an_undone_deletion_brings_the_block_back_whole` | none | verified |
+| `UNDO-031` | `POST` | An undo of a delete MUST bring back the nested containers of what it deleted, the empty ones included. | this spec section 3 | `ambre_crdt::history::tests::an_undone_delete_brings_back_an_empty_nested_container` -- a map, a list and a text nobody wrote into, and a write into each after the undo | none | verified |
 | `UNDO-007` | `FRAME` | An undo MUST NOT revert a remote peer's operation. | this spec section 2, row 1; architecture section 2.D | Trame `ambre_trame::logic::tests::group2::undo_local_only_not_remote` -- on the half that reads the remote value back unchanged; `ambre_trame::logic::history_tests::an_undone_write_keeps_a_later_write_of_a_peer` -- the peer types over the cell the undone write wrote; `ambre_crdt::history::tests::an_undo_keeps_a_later_write_of_a_peer` -- a key a peer wrote after the edit keeps its value; `ambre_crdt::history::tests::an_undo_of_typing_keeps_a_peer_s_characters` -- a peer types on each side of the typing the undo takes out; Toile `ambre_toile::logic::convergence_tests::an_undo_leaves_a_remote_move_alone`; Prose `ambre_prose::logic::tests::an_undo_leaves_a_remote_edit_alone`; `ambre_prose::ui::input_tests::race::an_undo_key_leaves_the_letters_of_a_peer` | none | verified |
 | `UNDO-030` | `FRAME` | An undo or a redo of a write on an element of a list MUST NOT act on another element, wherever a peer moved them since. | this spec section 3; `UNDO-007` | `ambre_trame::logic::tests::group11::a_step_of_the_history_after_a_peer_moves_the_lines_acts_on_its_own` -- the lines of a sheet: a delete, an insert, a move, a sort and a size, with a sort, an insert or a move of a peer between the command, the undo and the redo | none | verified |
 | `UNDO-026` | `FRAME` | An undo or a redo MUST NOT remove a container that holds an operation of another peer. | this spec section 3; `UNDO-007` | `ambre_crdt::history::tests::an_undo_of_a_creation_keeps_a_container_a_peer_wrote_inside` -- the undo of a creation keeps the map a peer wrote in, and the redo writes nothing of the peer; `ambre_crdt::history::tests::an_undo_of_a_creation_removes_a_container_of_this_peer_alone`; `ambre_crdt::authored::tests::a_container_with_a_write_of_another_peer_is_not_its_creators_alone` -- the walk reads a peer's character, and a tree proves nothing unless empty | none | verified |
@@ -67,7 +68,7 @@ history moves, so the two share a table rather than repeating one.
   `UI-THREAD-016`, one number for every application.
 * **Boundary.** none of its own: an undo emits the reverting operations into the document, and
   `ZK-001` seals every payload before it leaves the client.
-* **Verification.** 30 `verified`. In every application, an undo reverts the peer's own edit,
+* **Verification.** 31 `verified`. In every application, an undo reverts the peer's own edit,
   reaches the other peers as a delta, and reports what the affordances show. The history dies with
   the document, and every cache equals a whole reseed. An undo leaves a peer's operation, container,
   mark and typing alone. An undo on an empty stack writes and emits nothing.
@@ -124,7 +125,7 @@ which is why one undo item is one commit rather than one container write.
 * A replay reads the identities it takes out from the text. A commit of the user has already taken
   them out when the history reads it. Its identities come from the operations of that commit, read
   only when it deleted text. A hook before each commit notes the span of those operations.
-* A nested container comes back by value, under a new Loro identity. The history notes the old
+* A nested container comes back by value (`UNDO-031`), under a new Loro identity. The history notes the old
   identity against the new one, so a later step reaches it.
 * An undo of a tree node's creation hides the node under the application's marker. Loro raises no
   deleted node, so the redo shows the same node.
@@ -173,9 +174,7 @@ history: ambre_crdt::history::UndoHistory,
 
 The Loro undo manager is rejected (section 5).
 
-* Trame holds it over its root maps and lists, and over the plain keys of a nested map. A write into
-  any other nested container ends its history (`2-Trame/features/ambre-spec-trame-undo.md`,
-  `TRAME-288`, `TRAME-290`).
+* Trame holds it (`2-Trame/features/ambre-spec-trame-undo.md`, `TRAME-288`, `TRAME-290`).
 * Toile holds it (`3-Toile/features/ambre-spec-toile-undo.md`, `TOILE-290`).
 * Prose holds it, with the hiding marker of a deleted block (`4-Prose/features/ambre-spec-prose-undo.md`,
   `PROSE-134`).

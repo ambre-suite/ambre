@@ -359,7 +359,7 @@ impl ProseState {
         // stack as for every application (`AUTHOR-009`). An undo of a block's
         // creation hides the block, so its redo shows the same one
         // (`PROSE-134`).
-        let history = ambre_crdt::history::UndoHistory::watch_nested(
+        let history = ambre_crdt::history::UndoHistory::watch(
             &doc,
             &[
                 ambre_core::crdt::CommitOrigin::Load,

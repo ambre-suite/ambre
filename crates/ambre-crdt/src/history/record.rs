@@ -25,7 +25,8 @@ pub(super) struct Recorder {
     pub(super) mirror: Mirror,
     pub(super) history: History,
     pub(super) renames: Renames,
-    pub(super) reach: Reach,
+    /// The marker a tree node's creation hides under, if any.
+    pub(super) hide: Option<Hide>,
     /// A handle on the document, to read the cursors of a text edit. The
     /// history lets go of it before it unsubscribes (`Drop for UndoHistory`).
     pub(super) reader: Option<LoroDoc>,
@@ -71,13 +72,10 @@ impl Recorder {
                 ContainerID::Normal { .. } => change.path.first().map(|(id, _)| id),
             };
             touched.extend(root.cloned());
-            if matches!(self.reach, Reach::Roots) && self.mirror.nests(change) {
-                replayable = Replayable::Lost;
-            }
             let journal = if record { Some(&mut chunk) } else { None };
             if self
                 .mirror
-                .take(change, journal, &commit, self.reach.hide())
+                .take(change, journal, &commit, self.hide.as_ref())
                 == Replayable::Lost
             {
                 replayable = Replayable::Lost;
@@ -154,45 +152,6 @@ impl Mirror {
             mirror.containers.insert(id, mirrored);
         }
         mirror
-    }
-
-    /// Whether `change` reaches past the root maps and lists, and the plain
-    /// keys of a nested map. Such a change lands in a nested list or a text,
-    /// puts a container in, or writes over one. Read before the mirror takes
-    /// the change.
-    fn nests(&self, change: &ContainerDiff<'_>) -> bool {
-        let is_container = |value: &Option<loro::ValueOrContainer>| {
-            matches!(value, Some(loro::ValueOrContainer::Container(_)))
-        };
-        if !matches!(change.target, ContainerID::Root { .. })
-            && !matches!(change.diff, Diff::Map(_))
-        {
-            return true;
-        }
-        match &change.diff {
-            Diff::Map(delta) => {
-                let held = match self.containers.get(change.target) {
-                    Some(Mirrored::Map(entries)) => Some(entries),
-                    _ => None,
-                };
-                delta.updated.iter().any(|(key, value)| {
-                    is_container(value)
-                        || held.is_some_and(|entries| {
-                            matches!(
-                                entries.get(&InternalString::from(key.as_ref())),
-                                Some(LoroValue::Container(_))
-                            )
-                        })
-                })
-            }
-            Diff::List(items) => items.iter().any(|item| match item {
-                loro::event::ListDiffItem::Insert { insert, .. } => insert
-                    .iter()
-                    .any(|v| matches!(v, loro::ValueOrContainer::Container(_))),
-                _ => false,
-            }),
-            _ => true,
-        }
     }
 
     /// Forget the container `id` and every container nested in it: its parent
