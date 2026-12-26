@@ -8,7 +8,7 @@ use kurbo::{Point, Rect};
 use loro::LoroValue;
 
 use super::ToileState;
-use super::codec::{locked, stored_rect};
+use super::codec::locked;
 use super::names::Root;
 use crate::logic::command::{InitContent, ToileEvent, ToileOutcome};
 use crate::logic::document::values::{ElementKind, NodeId};
@@ -32,7 +32,7 @@ impl ToileState {
             .or_else(|| shown.last().cloned());
         let beside = current.as_ref().and_then(|frame| {
             let id = Id::<Element>::from(frame.clone());
-            let size = stored_rect(&self.element_map(&id)?).size();
+            let size = self.element_rect(&id)?.size();
             Some((*self.bounds.get(&id)?, format.size(size)))
         });
         let (corner, size) = match beside {
@@ -74,10 +74,10 @@ impl ToileState {
         area: FrameArea,
         correlate: Option<Token<ElementCreation>>,
     ) -> ToileOutcome {
-        let last = self.show_order().pop().and_then(|frame| {
-            let em = self.element_map(&Id::<Element>::from(frame))?;
-            Some(stored_rect(&em).size())
-        });
+        let last = self
+            .show_order()
+            .pop()
+            .and_then(|frame| Some(self.element_rect(&Id::<Element>::from(frame))?.size()));
         let rect = area.rect(last);
         let id = match self.create_element_inner(
             ElementKind::Frame,

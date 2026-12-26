@@ -368,7 +368,7 @@ connectors/*/ink = 235868173 => ink #0e0f100d
 connectors/*/italic = true => Italic
 connectors/*/label = "edge" => captioned "edge"
 connectors/*/opacity = 0.25 => opacity 0.25
-connectors/*/path_type = "s" => routed Straight as M10,5 L40,5
+connectors/*/path_type = "s" => routed Straight as M10,5 L4,89
 connectors/*/place = 2 => text at the Bottom
 connectors/*/shadow = 018998ac50000038410000484100005841 => shadow #0a0b0c09 at (11.5, 12.5) px, blur 13.5 px
 connectors/*/size = 7.5 => 7.5 pt
@@ -376,7 +376,7 @@ connectors/*/strike = true => Struck
 connectors/*/stroke = 101124101 => stroke #06070805
 connectors/*/stroke_w = 1.5 => stroke 1.5 px
 connectors/*/style = 0201ffffffff0f01ffe7cc99030000803f0000803f000000000000004041900300000000000000 => the base: fill #ffffffff, stroke #333333ff 1 px, opacity 1, corner 0 px, font default 12 pt weight 400, ink none
-connectors/*/to = "0000000000000001_00000002" => ends at (40, 5) px
+connectors/*/to = "0000000000000001_00000002" => ends at (4, 89) px
 connectors/*/to_anch = "l" => arrives by Left
 connectors/*/underline = true => Underlined
 connectors/*/weight = 700 => weight 700
@@ -390,6 +390,7 @@ elements/*/family = "f" => font "f"
 elements/*/fill = 33752065 => fill #02030401
 elements/*/h = 1 => 1 px tall
 elements/*/h = 10 => 10 px tall
+elements/*/h = 10 => 18 px tall
 elements/*/hash = "0000000000000000000000000000000000000000000000000000000000000000" => draws media "0000000000000000000000000000000000000000000000000000000000000000"
 elements/*/ink = 235868173 => ink #0e0f100d
 elements/*/italic = true => Italic
@@ -450,13 +451,16 @@ elements/*/underline = true => Underlined
 elements/*/url = "https://example.invalid" => embeds "https://example.invalid"
 elements/*/w = 1 => 1 px wide
 elements/*/w = 10 => 10 px wide
+elements/*/w = 10 => 18 px wide
 elements/*/weight = 700 => weight 700
 elements/*/x = 0 => left edge at 0 px
 elements/*/x = 120 => left edge at 120 px
 elements/*/x = 300 => left edge at 300 px
+elements/*/x = 40 => left edge at 4 px
 elements/*/x = 40 => left edge at 40 px
 elements/*/x = 80 => left edge at 80 px
 elements/*/y = 0 => top edge at 0 px
+elements/*/y = 0 => top edge at 84 px
 elements/*/y = 20 => top edge at 20 px
 elements/*/y = 200 => top edge at 200 px
 elements/*/y = 40 => top edge at 40 px

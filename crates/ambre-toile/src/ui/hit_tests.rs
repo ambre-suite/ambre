@@ -25,6 +25,8 @@ fn elem(geom: DisplayGeom, bounds: Rect, transform: Affine) -> DisplayElement {
         link: None,
         group: None,
         frame: None,
+        laid: None,
+        placed_by: Default::default(),
     }
 }
 

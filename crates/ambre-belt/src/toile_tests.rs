@@ -1006,3 +1006,7 @@ mod marks;
 /// The combinations of several shapes.
 #[path = "toile_combine_tests.rs"]
 mod combine;
+
+/// A frame that lays out its content.
+#[path = "toile_layout_tests.rs"]
+mod layout;

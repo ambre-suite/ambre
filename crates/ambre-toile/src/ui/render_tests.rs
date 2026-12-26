@@ -28,6 +28,8 @@ fn elem(id: &str, geom: DisplayGeom, bounds: Rect) -> DisplayNode {
         link: None,
         group: None,
         frame: None,
+        laid: None,
+        placed_by: Default::default(),
     })
 }
 
@@ -399,6 +401,8 @@ fn styled_elem(id: &str, kind: ElementKind, geom: DisplayGeom, fill: Option<Rgba
         link: None,
         group: None,
         frame: None,
+        laid: None,
+        placed_by: Default::default(),
     })
 }
 
@@ -882,7 +886,13 @@ fn a_receiving_frame_wears_the_outline_of_a_selected_shape() {
     };
     let f = Id::<Element>::from_text("f".to_owned());
     let selected = paint(std::slice::from_ref(&f), None);
-    let receiving = paint(&[], Some(&Preview::Frames(vec![f])));
+    let receiving = paint(
+        &[],
+        Some(&Preview::Frames {
+            taking: vec![f],
+            bars: Vec::new(),
+        }),
+    );
     assert_eq!(receiving.len(), 1, "{receiving:?}");
     assert_eq!(format!("{:?}", receiving[0]), format!("{:?}", selected[0]));
 }
@@ -1547,6 +1557,8 @@ fn rotated_elem(id: &str, geom: DisplayGeom, bounds: Rect, theta: f64) -> Displa
         link: None,
         group: None,
         frame: None,
+        laid: None,
+        placed_by: Default::default(),
     })
 }
 

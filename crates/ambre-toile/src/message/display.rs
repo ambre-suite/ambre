@@ -104,6 +104,10 @@ pub struct DisplayElement {
     /// group is what the frame holds then (`toile-frames`). A live drag of a
     /// frame paints its members at their new place through this edge.
     pub frame: Option<Id<Element>>,
+    /// The rule of a frame that has one (`toile-auto-layout`).
+    pub laid: Option<Box<super::LaidFrame>>,
+    /// Who places the element.
+    pub placed_by: super::PlacedBy,
 }
 
 #[derive(Clone)]

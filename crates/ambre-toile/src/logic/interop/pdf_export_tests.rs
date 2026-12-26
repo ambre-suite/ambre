@@ -51,6 +51,8 @@ fn rect_node(id: &str, bounds: Rect) -> DisplayNode {
         link: None,
         group: None,
         frame: None,
+        laid: None,
+        placed_by: Default::default(),
     })
 }
 
@@ -148,6 +150,8 @@ fn a_page_with_text() -> PdfPage {
             link: None,
             frame: None,
             group: None,
+            laid: None,
+            placed_by: Default::default(),
         }));
     page
 }
@@ -218,6 +222,8 @@ fn an_exported_word_reads_back_as_its_characters() {
             link: None,
             group: None,
             frame: None,
+            laid: None,
+            placed_by: Default::default(),
         }));
     let mut font_cx = ambre_draw::testing::shipped_font_context();
     let bytes = export_pdf(
@@ -258,6 +264,8 @@ fn a_formatted_text_leaves_as_the_board_draws_it() {
                 link: None,
                 frame: None,
                 group: None,
+                laid: None,
+                placed_by: Default::default(),
             }));
         export_pdf(
             &[page],

@@ -300,13 +300,31 @@ pub(super) fn drawn_path(em: &Fields<ElementKey>, at: Rect) -> Option<BezPath> {
     })
 }
 
+/// The box a map stores. It is not where the element is drawn: a frame with a
+/// rule places its members elsewhere. Every reader asks
+/// [`drawn_box`](super::ToileState::drawn_box) instead.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct StoredBox(Rect);
+
+impl StoredBox {
+    /// The box as the document has it, for a writer and for the solve.
+    pub(super) fn as_stored(self) -> Rect {
+        self.0
+    }
+}
+
 /// The unrotated box an element map stores, its corner at `x, y`. A
 /// coordinate or a size the map lacks reads as zero, so an element written
 /// in part still draws at the origin.
-pub(super) fn stored_rect(em: &Fields<ElementKey>) -> Rect {
+pub(super) fn stored_box(em: &Fields<ElementKey>) -> StoredBox {
     let read = |key| on_board(Px::<Board>::new(f64_of(em, key).unwrap_or(0.0))).get();
     let (x, y) = (read(ElementKey::X), read(ElementKey::Y));
-    Rect::new(x, y, x + read(ElementKey::W), y + read(ElementKey::H))
+    StoredBox(Rect::new(
+        x,
+        y,
+        x + read(ElementKey::W),
+        y + read(ElementKey::H),
+    ))
 }
 
 /// The rotation an element map stores, in radians. A map that holds none is
@@ -648,13 +666,15 @@ pub(super) fn map_str<K: FieldKey>(m: FieldValues<'_, K>, k: K) -> Option<String
     }
 }
 
-/// [`stored_rect`] and [`rotation_of`], for an element map read whole.
-pub(super) fn map_placement(fields: FieldValues<'_, ElementKey>) -> (Rect, ambre_core::Radians) {
+/// [`stored_box`] and [`rotation_of`], for an element map read whole.
+pub(super) fn map_placement(
+    fields: FieldValues<'_, ElementKey>,
+) -> (StoredBox, ambre_core::Radians) {
     let read = |key| on_board(Px::<Board>::new(map_f64(fields, key).unwrap_or(0.0))).get();
     let (x, y) = (read(ElementKey::X), read(ElementKey::Y));
     let rect = Rect::new(x, y, x + read(ElementKey::W), y + read(ElementKey::H));
     let rot = ambre_core::Radians::new(map_f64(fields, ElementKey::Rot).unwrap_or(0.0));
-    (rect, turn(rot))
+    (StoredBox(rect), turn(rot))
 }
 
 /// The unit tests of this module.

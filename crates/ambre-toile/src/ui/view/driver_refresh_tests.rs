@@ -22,9 +22,9 @@ use crate::logic::ToileState;
 use crate::logic::command::ToileOutcome;
 use crate::message::LookEdit;
 use crate::message::{
-    Align, AlignOp, AutoLayout, BoardEdit, BoardGround, BoolOp, Cap, Direction, End, EndCaps,
-    InitContent, LockState, NodeId, Padding, PathType, ReactionKind, Sizing, Sources, StrokePoint,
-    TextDelta, ToileImportFormat, VoteWeight, ZTarget,
+    AlignOp, BoardEdit, BoardGround, BoolOp, Cap, Direction, End, EndCaps, InitContent, LayoutEdit,
+    LockState, NodeId, PathType, RankStep, ReactionKind, Sources, StrokePoint, TextDelta,
+    ToileImportFormat, VoteWeight, ZTarget,
 };
 use crate::ui::status::SelStats;
 use ambre_core::id::Frame;
@@ -72,7 +72,9 @@ struct Ids {
     note: Id<Element>,
     /// The frame that holds `inside`.
     frame: Id<Element>,
+    /// The frame that lays out `held` and the shape after it.
     other_frame: Id<Element>,
+    held: Id<Element>,
     inside: Id<Element>,
     group: Id<Element>,
     arrow: Id<Connector>,
@@ -139,12 +141,18 @@ fn board() -> (ToileState, Ids) {
     let frame = add(create(ElementKind::Frame, (100.0, -200.0), (200.0, 150.0)));
     let other_frame = add(create(ElementKind::Frame, (100.0, 50.0), (200.0, 150.0)));
     let inside = add(create(rect, (120.0, -180.0), (50.0, 40.0)));
+    let held = add(create(rect, (120.0, 70.0), (40.0, 40.0)));
+    add(create(rect, (180.0, 70.0), (40.0, 40.0)));
     let one = add(create(rect, (-300.0, 50.0), (60.0, 60.0)));
     let two = add(create(rect, (-200.0, 50.0), (60.0, 60.0)));
     let group = add(ToileCommand::GroupElements {
         ids: vec![one, two],
     });
     for cmd in [
+        ToileCommand::EditLayout {
+            frame: other_frame.clone(),
+            edit: LayoutEdit::Direction(Some(Direction::Horizontal)),
+        },
         ToileCommand::SetText {
             id: note.clone(),
             base: String::new().into(),
@@ -199,6 +207,7 @@ fn board() -> (ToileState, Ids) {
         note,
         frame,
         other_frame,
+        held,
         inside,
         group,
         arrow,
@@ -624,16 +633,13 @@ writes! { ids;
         base: "speak".to_owned(),
         delta: insert("now "),
     },
-    SetAutoLayout => ToileCommand::SetAutoLayout {
-        frame: slide(&ids.frame),
-        layout: Some(AutoLayout {
-            direction: Direction::Horizontal,
-            gap: Px::<Board>::new(10.0),
-            padding: Padding::ZERO,
-            align: Align::End,
-            sizing: Sizing::Hug,
-            cross: crate::message::CrossAlign::Start,
-        }),
+    EditLayout => ToileCommand::EditLayout {
+        frame: ids.frame.clone(),
+        edit: LayoutEdit::Direction(Some(Direction::Vertical)),
+    },
+    StepInLayout => ToileCommand::StepInLayout {
+        id: ids.held.clone(),
+        step: RankStep::Forth,
     },
     ToggleReaction => ToileCommand::ToggleReaction {
         targets: vec![ids.left.clone(), ids.right.clone()],
@@ -787,7 +793,8 @@ fn kind_of(cmd: &ToileCommand) -> Kind {
         C::DrawShape { .. } => Write::DrawShape,
         C::SetSlideOrder { .. } => Write::SetSlideOrder,
         C::EditNotes { .. } => Write::EditNotes,
-        C::SetAutoLayout { .. } => Write::SetAutoLayout,
+        C::EditLayout { .. } => Write::EditLayout,
+        C::StepInLayout { .. } => Write::StepInLayout,
         C::ToggleReaction { .. } => Write::ToggleReaction,
         C::CreateComment { .. } => Write::CreateComment,
         C::ReplyComment { .. } => Write::ReplyComment,
@@ -841,7 +848,6 @@ fn kind_of(cmd: &ToileCommand) -> Kind {
 fn unseen(write: Write, focus: Focus) -> Option<&'static str> {
     match write {
         Write::SetDocumentLocale => Some("no surface of the board reads the locale"),
-        Write::SetAutoLayout => Some("no paint pass lays the children out yet"),
         // The panel shows the notes of a lone selected frame.
         Write::EditNotes if focus != Focus::Frame => Some("no notes are on screen"),
         // The board just opened: the case has nothing to redo.

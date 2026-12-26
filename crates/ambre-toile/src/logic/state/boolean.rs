@@ -9,7 +9,7 @@
 //! item. A boolean is an ordinary geometry edit: the result is a plain element, no
 //! special CRDT state (`toile-elements`).
 
-use kurbo::{Affine, BezPath, Ellipse, Shape};
+use kurbo::{Affine, BezPath, Ellipse, Rect, Shape};
 use loro::LoroMap;
 
 use crate::logic::boolean::{FLATTEN_TOL, boolean_op, is_closed};
@@ -24,7 +24,7 @@ use crate::logic::document::values::{ElementKind, NodeId, ShapeKind};
 
 use super::ToileState;
 use super::codec::has_type;
-use super::codec::{drawn_path, rotation_of, shape_of, store_corner, store_size, stored_rect};
+use super::codec::{drawn_path, rotation_of, shape_of, store_corner, store_size};
 use super::names::{ElementKey, Fields, Root};
 use ambre_core::crdt::CrdtName as _;
 
@@ -53,7 +53,8 @@ impl ToileState {
             .iter()
             .filter(|id| !held.contains(*id))
             .filter_map(|id| {
-                let path = element_world_path(&self.element_map(id)?).filter(is_closed)?;
+                let em = self.element_map(id)?;
+                let path = element_world_path(&em, self.drawn_box(id, &em)).filter(is_closed)?;
                 let node = NodeId::Element(id.clone());
                 let rank = self.layers.iter().position(|n| *n == node)?;
                 Some((rank, id.clone(), path))
@@ -90,6 +91,9 @@ impl ToileState {
             Ok(id) => id,
             Err(e) => return ToileOutcome::display_only(vec![ToileEvent::Error(e)]),
         };
+        if let Some(group) = &group {
+            self.store_as_drawn(group);
+        }
         let elems = self.doc.get_map(Root::Elements.as_str());
         let Ok(em) = elems
             .insert_container(id.as_str(), LoroMap::new())
@@ -141,11 +145,10 @@ impl ToileState {
 /// `None` when the element is not a shape kind. The local outline per
 /// [`ShapeKind`] is transformed by the same rotation-about-center affine the
 /// renderer uses (`derive::display_element`).
-fn element_world_path(em: &Fields<ElementKey>) -> Option<BezPath> {
+fn element_world_path(em: &Fields<ElementKey>, bounds: Rect) -> Option<BezPath> {
     if !has_type(em, ElementKind::Shape(ShapeKind::Rect)) {
         return None;
     }
-    let bounds = stored_rect(em);
     let kind = shape_of(em);
     let local = match kind {
         ShapeKind::Rect => bounds.to_path(FLATTEN_TOL.get().get()),

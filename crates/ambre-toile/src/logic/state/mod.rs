@@ -64,6 +64,8 @@ mod groups;
 mod import;
 /// The apply pass of an import job, one unit at a time.
 mod import_apply;
+/// Where the layout rules place what their frames hold.
+mod layout_solve;
 /// What a move carries, and the frame that takes what it drops.
 mod membership;
 /// The names a board is addressed by: its roots and its keys.

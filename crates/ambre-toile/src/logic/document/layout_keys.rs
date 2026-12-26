@@ -11,6 +11,7 @@ use ambre_core::{Board, Px};
 use ambre_crdt::Fields;
 use loro::LoroValue;
 
+use crate::logic::interop::Limits;
 use crate::message::{Align, AutoLayout, CrossAlign, Direction, ElementKey, Padding, Sizing};
 
 ambre_core::crdt_names! {
@@ -140,10 +141,12 @@ fn take(rule: &mut AutoLayout, key: LayoutKey, value: &LoroValue) -> Option<()> 
         (LayoutKey::Gap, LoroValue::Double(gap)) => rule.gap = length(Px::new(*gap))?,
         (LayoutKey::Padding, LoroValue::Binary(bytes)) => {
             let read: Padding = postcard::from_bytes(bytes).ok()?;
-            for side in [read.top, read.right, read.bottom, read.left] {
-                length(side)?;
-            }
-            rule.padding = read;
+            rule.padding = Padding {
+                top: length(read.top)?,
+                right: length(read.right)?,
+                bottom: length(read.bottom)?,
+                left: length(read.left)?,
+            };
         }
         (LayoutKey::Align, LoroValue::I64(code)) => {
             rule.align = match code {
@@ -175,9 +178,11 @@ fn take(rule: &mut AutoLayout, key: LayoutKey, value: &LoroValue) -> Option<()> 
     Some(())
 }
 
-/// A stored length, unless it is negative or no number.
+/// A stored length, unless it is negative or no number. One wider than the
+/// board reads as wide as the board, so no solved box leaves it
+/// (`TOILE-384`).
 fn length(px: Px<Board>) -> Option<Px<Board>> {
-    (px.get().is_finite() && px.get() >= 0.0).then_some(px)
+    (px.get().is_finite() && px.get() >= 0.0).then(|| Limits::default().clamp_coord(px))
 }
 
 /// The unit tests of this module.

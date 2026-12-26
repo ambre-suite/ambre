@@ -33,6 +33,8 @@ pub(super) fn doc_embed(
         link: None,
         group: None,
         frame: None,
+        laid: None,
+        placed_by: Default::default(),
     }
 }
 

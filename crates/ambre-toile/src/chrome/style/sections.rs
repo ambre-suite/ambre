@@ -1,7 +1,7 @@
 //! The sections of the context panel and the fields of each.
 
 use super::super::text_controls::{MARKS, TextControls};
-use super::super::{arrow, combine, icon_of, marks};
+use super::super::{arrow, combine, icon_of, layout, marks};
 use super::board::{css_of, grid_select, grounds};
 use crate::message::{ElementStyle, FontFamily, LookEdit, PlaceField, TextEdit};
 use crate::ui::burst_form_state::{self, Ask, Held};
@@ -208,7 +208,12 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
             }
             .into_any()
         };
-        let columns: Vec<AnyView> = vec![
+        // An element its frame lays out shows its place and does not edit it
+        // (`TOILE-UI-578`).
+        let laid = Memo::new(move |_| {
+            placed().is_some_and(|p| p.placed_by == crate::message::PlacedBy::Rule)
+        });
+        let corner: Vec<AnyView> = vec![
             column(
                 "X",
                 panel::X,
@@ -221,6 +226,8 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
                 |p| Px::<Board>::new(p.frame.y0),
                 PlaceField::Y,
             ),
+        ];
+        let size: Vec<AnyView> = vec![
             column(
                 "W",
                 panel::WIDTH,
@@ -235,7 +242,15 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
             ),
         ];
         view! {
-            <div class="toile-place">{columns}</div>
+            <div class="toile-place">
+                <fieldset class="toile-set" prop:disabled=laid>{corner}</fieldset>
+                {size}
+            </div>
+            {move || laid.get().then(|| view! {
+                <p class="toile-hint">
+                    {ambre_commands::tr!("The frame gives this element its place. Drag it to change the order.")}
+                </p>
+            })}
             <Field label=ambre_commands::shown(&prop(panel::ROTATION).title)>
                 <span class="toile-plain">
                     <LengthField
@@ -582,6 +597,12 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
                         ambre_commands::tr!("Align"),
                         icondata::LuAlignStartVertical,
                         align,
+                    ),
+                    k if k == panel::LAYOUT_RULE => PanelSection::new(
+                        k,
+                        ambre_commands::tr!("Layout"),
+                        icondata::LuLayoutGrid,
+                        move || layout::section(model, edits),
                     ),
                     k if k == panel::COMBINED => PanelSection::new(
                         k,

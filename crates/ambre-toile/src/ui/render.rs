@@ -236,10 +236,13 @@ pub fn paint_overlay<S: DrawSurface>(
     // Live gesture preview (world -> screen), a thin outline / trail. A frame
     // that takes a dragged element wears the outline of a selected one.
     match preview {
-        Some(Preview::Frames(frames)) => {
-            for e in frames.iter().filter_map(|id| displayed_element(vp, id)) {
+        Some(p @ Preview::Frames { taking, bars }) => {
+            for e in taking.iter().filter_map(|id| displayed_element(vp, id)) {
                 let theta = selection_rotation(&e.id, vp, gesture);
                 paint_shape_outline(surface, e, e.bounds, cam, theta, palette);
+            }
+            if !bars.is_empty() {
+                paint_preview(surface, p, cam, palette);
             }
         }
         Some(p) => paint_preview(surface, p, cam, palette),
@@ -446,8 +449,13 @@ fn paint_preview<S: DrawSurface>(
     };
     surface.push_transform(cam.world_to_screen());
     match preview {
-        // Handled above, and by the caller.
-        Preview::Marquee(_) | Preview::Frames(_) => {}
+        // Handled above, as the frames are by the caller.
+        Preview::Marquee(_) => {}
+        Preview::Frames { bars, .. } => {
+            for bar in bars {
+                surface.stroke_path(&bar.to_path(0.1), &brush, &px(3.0));
+            }
+        }
         Preview::Shape { shape, area } => {
             surface.stroke_path(&drawn_path(*shape, *area), &brush, &px(1.5));
         }

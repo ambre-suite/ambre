@@ -38,6 +38,12 @@ pub struct ToileState {
     /// and of no other. Derived, never authoritative: an arrow ends on it
     /// (`TOILE-370`).
     pub(super) outlines: HashMap<Id<Element>, crate::message::Outline>,
+    /// The layout rule of each frame that carries one. Derived.
+    pub(super) rules: HashMap<Id<Element>, crate::message::AutoLayout>,
+    /// Where the rules place what their frames hold, and the size of a frame
+    /// that fits its content. Derived, never stored (`TOILE-FEAT-030`). Read
+    /// through [`drawn_box`](Self::drawn_box) alone.
+    pub(super) solved: HashMap<Id<Element>, Rect>,
     /// The stored file each image element draws. Derived, never
     /// authoritative: an export lists its pictures off it and reads no
     /// other element (`TOILE-IO-099`).
@@ -357,6 +363,8 @@ impl ToileState {
             index: SpatialIndex::default(),
             bounds: HashMap::default(),
             outlines: HashMap::default(),
+            rules: HashMap::default(),
+            solved: HashMap::default(),
             pictures: HashMap::default(),
             layers: Vec::new(),
             parents: HashMap::default(),

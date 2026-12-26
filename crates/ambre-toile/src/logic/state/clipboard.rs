@@ -125,6 +125,16 @@ impl ToileState {
                 }
                 _ => Vec::new(),
             };
+            // A member of a laid-out frame travels from where it is drawn.
+            if let Some(drawn) = self.solved.get(id) {
+                for (key, value) in &mut fields {
+                    match key {
+                        ElementKey::X => *value = ClipValue::F64(drawn.x0),
+                        ElementKey::Y => *value = ClipValue::F64(drawn.y0),
+                        _ => {}
+                    }
+                }
+            }
             fields.extend(em.as_ref().map(clip_style));
             fields.extend(em.as_ref().and_then(clip_layout));
             // The deep value of a body is its letters alone. One that sets

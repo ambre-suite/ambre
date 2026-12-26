@@ -327,6 +327,8 @@ fn sticky(id: &str, bounds: Rect) -> DisplayElement {
         link: None,
         group: None,
         frame: None,
+        laid: None,
+        placed_by: Default::default(),
     }
 }
 
@@ -539,7 +541,7 @@ fn a_drag_outlines_the_frame_that_takes_it_and_escape_drops_it() {
     ));
     rig.sent();
     let outlined = |rig: &Rig| match &rig.view.preview {
-        Some(Preview::Frames(frames)) => frames.clone(),
+        Some(Preview::Frames { taking, .. }) => taking.clone(),
         _ => Vec::new(),
     };
     let on = rig.screen(20.0, 20.0);
@@ -3108,6 +3110,8 @@ fn group_node(id: &str, bounds: Rect, parent: Option<&str>) -> DisplayNode {
         geom: crate::message::DisplayGeom::Group,
         group: parent.map(eid),
         frame: None,
+        laid: None,
+        placed_by: Default::default(),
         ..shape(id, bounds)
     })
 }
@@ -3121,6 +3125,8 @@ fn a_double_click_enters_one_nesting_level() {
     let leaf = DisplayElement {
         group: Some(eid("inner")),
         frame: None,
+        laid: None,
+        placed_by: Default::default(),
         ..shape("a", A)
     };
     rig.show(vec![
@@ -5599,6 +5605,10 @@ mod text;
 /// Each act of a user beside the control that takes it back.
 #[path = "driver_opposites_tests.rs"]
 mod opposites;
+
+/// A frame that lays out its content.
+#[path = "driver_layout_tests.rs"]
+mod layout;
 
 /// The frame tool and the New slide entry.
 #[path = "driver_slides_tests.rs"]

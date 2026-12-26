@@ -95,6 +95,74 @@ msgstr "Nouvelle diapositive"
 msgid "Nothing to paste: no text and no picture was found."
 msgstr "Rien à coller : aucun texte et aucune image trouvés."
 
+#: crates/ambre-toile/src/ui/panel.rs
+msgid "Layout"
+msgstr "Disposition"
+
+#: crates/ambre-toile/src/ui/panel.rs
+msgid "Along"
+msgstr "Dans la longueur"
+
+#: crates/ambre-toile/src/ui/panel.rs
+msgid "Across"
+msgstr "Dans la largeur"
+
+#: crates/ambre-toile/src/ui/panel.rs
+msgid "Gap"
+msgstr "Espacement"
+
+#: crates/ambre-toile/src/chrome/layout.rs
+msgid "Down"
+msgstr "Dans la hauteur"
+
+#: crates/ambre-toile/src/chrome/layout.rs
+msgid "Free places"
+msgstr "Places libres"
+
+#: crates/ambre-toile/src/chrome/layout.rs
+msgid "In a row"
+msgstr "En ligne"
+
+#: crates/ambre-toile/src/chrome/layout.rs
+msgid "In a column"
+msgstr "En colonne"
+
+#: crates/ambre-toile/src/chrome/layout.rs
+msgid "In rows that wrap"
+msgstr "En lignes qui se suivent"
+
+#: crates/ambre-toile/src/chrome/layout.rs
+msgid "Each element stays where it is put."
+msgstr "Chaque élément reste où il est posé."
+
+#: crates/ambre-toile/src/chrome/layout.rs
+msgid "Fixed"
+msgstr "Fixe"
+
+#: crates/ambre-toile/src/chrome/layout.rs
+msgid "Fit"
+msgstr "Ajustée"
+
+#: crates/ambre-toile/src/chrome/layout.rs
+msgid "At the start"
+msgstr "Au début"
+
+#: crates/ambre-toile/src/chrome/layout.rs
+msgid "In the middle"
+msgstr "Au milieu"
+
+#: crates/ambre-toile/src/chrome/layout.rs
+msgid "At the end"
+msgstr "À la fin"
+
+#: crates/ambre-toile/src/chrome/layout.rs
+msgid "Spread out"
+msgstr "Répartis"
+
+#: crates/ambre-toile/src/chrome/style/sections.rs
+msgid "The frame gives this element its place. Drag it to change the order."
+msgstr "Le cadre donne sa place à cet élément. Faites-le glisser pour changer l’ordre."
+
 #: crates/ambre-toile/src/ui/combine.rs
 msgid "Unite"
 msgstr "Réunir"

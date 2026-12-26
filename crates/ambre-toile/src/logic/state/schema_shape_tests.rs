@@ -670,9 +670,9 @@ pub(super) fn board_of_every_key() -> ToileState {
         frame: frame.clone(),
         name: "Slide".to_owned(),
     });
-    st.handle_command(ToileCommand::SetAutoLayout {
-        frame: slide.clone(),
-        layout: Some(AutoLayout {
+    st.lay_out(
+        &slide,
+        Some(AutoLayout {
             direction: Direction::Vertical,
             gap: Px::<Board>::new(8.0),
             padding: crate::message::Padding::uniform(Px::<Board>::new(4.0)),
@@ -680,7 +680,7 @@ pub(super) fn board_of_every_key() -> ToileState {
             sizing: Sizing::Hug,
             cross: CrossAlign::Center,
         }),
-    });
+    );
     st.handle_command(ToileCommand::SetSlideOrder {
         order: vec![slide.clone()],
     });

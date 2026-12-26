@@ -294,6 +294,7 @@ impl ToileView {
         let command = match edit {
             PanelEdit::Text(on, edit) => return self.apply_text_edit(on, edit),
             PanelEdit::Place(id, field) => ToileCommand::PlaceElement { id, field },
+            PanelEdit::Layout(id, edit) => ToileCommand::EditLayout { frame: id, edit },
             PanelEdit::Look(Styled::Elements(ids), edits) => {
                 ToileCommand::RestyleElements { ids, edits }
             }

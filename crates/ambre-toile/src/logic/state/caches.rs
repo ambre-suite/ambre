@@ -23,7 +23,7 @@ use crate::message::{Outline, ToileEvent};
 
 use super::ToileState;
 use super::codec::{drawn_as, has_type, value_drawn_as, value_has_type};
-use super::codec::{expanded_aabb, map_placement, rotation_of, stored_rect};
+use super::codec::{expanded_aabb, map_placement, rotation_of};
 use super::names::{ElementKey, FieldValues, Fields, Root, entry};
 use crate::logic::document::values::ElementKind;
 use ambre_core::crdt::CrdtName as _;
@@ -37,7 +37,7 @@ impl ToileState {
         id: &Id<Element>,
         em: &Fields<ElementKey>,
     ) -> Option<Rect> {
-        let (stored, rot) = (stored_rect(em), rotation_of(em));
+        let (stored, rot) = (self.drawn_box(id, em), rotation_of(em));
         let rect = expanded_aabb(stored, rot);
         self.index
             .update(ElementBounds::from_rect(id.clone(), rect));
@@ -88,6 +88,10 @@ impl ToileState {
         self.pictures.clear();
         self.parents.clear();
         self.members.clear();
+        // Every box reads as stored until the solve below places it.
+        self.solved.clear();
+        self.rules.clear();
+        let mut frames = Vec::new();
         let mut leaves = Vec::new();
         if let LoroValue::Map(m) = self.walk_elements() {
             for (key, v) in m.iter() {
@@ -109,7 +113,11 @@ impl ToileState {
                         continue;
                     }
                     let (stored, rot) = map_placement(fields);
+                    let stored = stored.as_stored();
                     let id = Id::<Element>::from_text(key.clone());
+                    if value_has_type(fields, ElementKind::Frame) {
+                        frames.push(id.clone());
+                    }
                     if let Some(hash) = value_picture(fields) {
                         self.pictures.insert(id.clone(), hash);
                     }
@@ -123,6 +131,10 @@ impl ToileState {
         self.index = SpatialIndex::build(leaves.into_iter());
         self.rematerialize_layers();
         self.recompute_groups();
+        for frame in &frames {
+            self.note_rule(frame);
+        }
+        self.settle_layouts();
     }
 
     /// Drop what the subscription noted of the board so far: the next refresh
@@ -133,6 +145,12 @@ impl ToileState {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .board = BoardTouched::default();
+    }
+
+    /// Whether the commits noted so far wrote an element.
+    pub(super) fn wrote_elements(&self) -> bool {
+        let touched = self.touched.lock().unwrap_or_else(PoisonError::into_inner);
+        touched.board.reach == Reach::Whole || !touched.board.elements.is_empty()
     }
 
     /// One `CommentsUpdated` for each thread the changes noted so far wrote
@@ -186,6 +204,7 @@ impl ToileState {
             self.rematerialize_layers();
         }
         self.refresh_groups(&touched.elements);
+        self.settle_layouts();
         Some(touched.elements)
     }
 
@@ -197,11 +216,13 @@ impl ToileState {
             self.outlines.remove(id);
             self.pictures.remove(id);
             self.index.remove(id);
+            self.rules.remove(id);
             self.relink_members(id, Vec::new());
             return;
         };
         let kids = self.children_of(id);
         self.relink_members(id, kids);
+        self.note_rule(id);
         // Only a birth writes the address of a picture, so an element the
         // caches held already keeps the entry it had. A move of many
         // elements then reads no address.
@@ -213,7 +234,7 @@ impl ToileState {
     /// Recompute the bounds of every group a touched element sits in, at any
     /// depth, and of every touched group, to a fixpoint. A group missing a
     /// member's bounds holds none, as after a full rebuild.
-    fn refresh_groups(&mut self, touched: &HashSet<Id<Element>>) {
+    pub(super) fn refresh_groups(&mut self, touched: &HashSet<Id<Element>>) {
         let mut groups: Vec<Id<Element>> = Vec::new();
         let mut seen: HashSet<Id<Element>> = HashSet::default();
         let mut stack: Vec<Id<Element>> = touched.iter().cloned().collect();

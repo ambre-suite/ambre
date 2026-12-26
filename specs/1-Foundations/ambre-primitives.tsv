@@ -681,6 +681,15 @@ ambre-prose | src/message/mark.rs | crate::message::mark | parse_color(raw) | pa
 ambre-prose | src/message/mark.rs | crate::message::mark | parse_font_size(raw) | param | &str	generic	the raw text of a size mark value, the input of its parse
 ambre-prose | src/message/mark.rs | crate::message::mark | read_font_size(raw) | param | &str	generic	the raw text of a size mark value, the input of its parse
 ambre-prose | src/message/mark.rs | crate::message::mark | validate_value(raw) | param | Option<&str>	generic	the raw text the constructor checks; the value that passes comes back as a MarkValue
+ambre-toile | src/chrome/layout.rs | crate::chrome::layout | face(label) | param | &'static str	free-text	the words of one choice of the layout rule
+ambre-toile | src/logic/autolayout.rs | crate::logic::autolayout | reading_order() | ret | Vec<usize>	generic	the order of a slice the caller owns: where each item stands in it
+ambre-toile | src/logic/autolayout.rs | crate::logic::autolayout | row_end() | ret | usize	generic	an index into the slice of boxes: the end of a row that wraps
+ambre-toile | src/logic/autolayout.rs | crate::logic::autolayout | row_end(from) | param | usize	generic	an index into the slice of boxes: the start of a row that wraps
+ambre-toile | src/logic/autolayout.rs | crate::logic::autolayout | slot_at() | ret | usize	generic	an index into the slice of boxes, its length included
+ambre-toile | src/logic/autolayout.rs | crate::logic::autolayout | slot_bar(slot) | param | usize	generic	an index into the slice of boxes, its length included
+ambre-toile | src/logic/state/caches.rs | crate::logic::state::caches | ToileState::wrote_elements() | ret | bool	generic	a predicate, read once by the settle of the layouts
+ambre-toile | src/logic/state/elements.rs | crate::logic::state::elements | ToileState::takes_size() | ret | bool	generic	a predicate over one element
+ambre-toile | src/logic/state/layout_solve.rs | crate::logic::state::layout_solve | ToileState::rules_above() | ret | usize	generic	how deep a frame lies under others, a sort key of the solve
 ambre-toile | src/message/style.rs | crate::message::style | <FontSizeChoice as TryFrom<f32>>::try_from(points) | param | f32	newtype-inner	FontSizeChoice field, constructor or accessor: the stored points and the whole points a picker lists
 ambre-toile | src/message/present.rs | crate::message::present | Broadcast::is_on() | ret | bool	generic	named flag, setter of a flag, or predicate
 ambre-toile | src/message/clipboard.rs | crate::message::clipboard | ClipElement.notes | field | Option<String>	free-text	user text
@@ -722,6 +731,7 @@ ambre-toile | src/message/link.rs | crate::message::link | split_scheme(s) | par
 ambre-toile | src/message/style.rs | crate::message::style | FontSpec::picker_label() | ret | Option<&'static str>	free-text	label shown in the font picker
 ambre-toile | src/message/element.rs | crate::message::element | ElementKind::carries_body() | ret | bool	generic	named flag, setter of a flag, or predicate
 ambre-toile | src/logic/state/elements.rs | crate::logic::state::elements | seed_bodies_of() | ret | bool	generic	named flag, setter of a flag, or predicate: whether the seed wrote anything, so the caller commits
+ambre-toile | src/ui/layout.rs | crate::ui::layout | FrameLayout::holds() | ret | bool	generic	a predicate: the frame holds the seat
 ambre-toile | src/ui/view/exchange.rs | crate::ui::view::exchange | ToileView::shows_content() | ret | bool	generic	predicate result
 ambre-toile | src/ui/view/landing.rs | crate::ui::view::landing | Landing::opens_editor() | ret | bool	generic	predicate result
 ambre-toile | src/ui/view/landing.rs | crate::ui::view::landing | ToileView::awaits_editor() | ret | bool	generic	predicate result

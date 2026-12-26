@@ -43,6 +43,8 @@ fn elem(
         link: None,
         group: None,
         frame: None,
+        laid: None,
+        placed_by: Default::default(),
     })
 }
 
@@ -59,6 +61,8 @@ fn styled_elem(id: &str, style: ElementStyle) -> DisplayNode {
         link: None,
         group: None,
         frame: None,
+        laid: None,
+        placed_by: Default::default(),
     })
 }
 

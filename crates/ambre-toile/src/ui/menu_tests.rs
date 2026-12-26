@@ -29,6 +29,8 @@ fn elem(
         link: None,
         group: None,
         frame: None,
+        laid: None,
+        placed_by: Default::default(),
     }
 }
 

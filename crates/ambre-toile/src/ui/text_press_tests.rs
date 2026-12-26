@@ -21,6 +21,7 @@ fn model() -> StyleModel {
         kinds: Vec::new(),
         drawn_size: None,
         marks: Default::default(),
+        layout: None,
         combines: Default::default(),
         locks: Default::default(),
     }

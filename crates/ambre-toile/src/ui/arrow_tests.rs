@@ -25,6 +25,8 @@ fn rect(id: &str, b: Rect) -> DisplayNode {
         link: None,
         group: None,
         frame: None,
+        laid: None,
+        placed_by: Default::default(),
     })
 }
 

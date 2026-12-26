@@ -101,6 +101,7 @@ fn the_split_leads_the_quick_sheet() {
         drawn_size: None,
         text: None,
         marks: Default::default(),
+        layout: None,
         combines: Default::default(),
         locks: Default::default(),
     };

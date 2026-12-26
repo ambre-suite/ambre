@@ -20,7 +20,7 @@ use ambre_core::Count;
 use ambre_core::id::{Element, Id};
 
 use super::ToileState;
-use super::codec::{body_of, drawn_path, kind_of, rotation_of, stored_rect, str_of};
+use super::codec::{body_of, drawn_path, kind_of, rotation_of, str_of};
 use super::names::{ElementKey, FieldValues, MediaKey, Root};
 use ambre_core::crdt::CrdtName as _;
 
@@ -178,7 +178,7 @@ impl ToileState {
         let rect = if kind == ElementKind::Group {
             self.bounds.get(id).copied()?
         } else {
-            stored_rect(&em)
+            self.drawn_box(id, &em)
         };
         Some(ExportElement {
             kind,

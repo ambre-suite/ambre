@@ -6,7 +6,7 @@
 use ambre_core::Rgba;
 use ambre_core::hash::HashSet;
 
-use kurbo::{Point, Rect, Vec2};
+use kurbo::{Point, Rect, Size, Vec2};
 use loro::{LoroMap, LoroMovableList, LoroText, LoroValue};
 
 use crate::logic::align::{AlignOp, align_deltas};
@@ -25,7 +25,7 @@ use ambre_core::id::{Connector, Element, Id};
 use super::ToileState;
 use super::codec::{
     FieldWrite, content_matches, expanded_aabb, locked, seed_body, store_corner, store_place,
-    store_size, stored_rect, stroke_aabb,
+    store_size, stored_box, stroke_aabb,
 };
 use super::codec::{has_type, kind_of};
 use super::names::{ElementKey, Fields, Root};
@@ -303,7 +303,8 @@ impl ToileState {
         // Selection order. An id repeated in the selection, or one another
         // carries, would otherwise weigh twice in a distribution.
         let mut roots = self.moving_roots(ids);
-        roots.retain(|id| self.bounds.contains_key(id));
+        // A rule places the members of its frame, so none of them aligns.
+        roots.retain(|id| self.bounds.contains_key(id) && self.laid_by(id).is_none());
         let boxes: Vec<Rect> = roots
             .iter()
             .filter_map(|id| self.bounds.get(id).copied())
@@ -325,11 +326,7 @@ impl ToileState {
 
     pub(super) fn resize_element(&mut self, id: &Id<Element>, new: Rect) -> ToileOutcome {
         let r = new.abs();
-        self.reshape(id, |em| {
-            store_corner(em, r.origin());
-            store_size(em, r.size());
-            FieldWrite::Written
-        })
+        self.reshape(id, r)
     }
 
     /// Write one field of the place of an element and no other
@@ -341,7 +338,7 @@ impl ToileState {
                 self.rotate_element(id, radians)
             }
             PlaceField::X(_) | PlaceField::Y(_) => self.place_corner(id, field),
-            _ => self.reshape(id, |em| store_place(em, field)),
+            _ => self.reshape_field(id, field),
         }
     }
 
@@ -352,39 +349,90 @@ impl ToileState {
         let Some(em) = self.element_map(id) else {
             return self.err_no_element(id);
         };
-        let from = stored_rect(&em).origin();
+        // A rule gives a member of its frame its place.
         if self.lock_over(id).is_locked()
             || has_type(&em, ElementKind::Group)
-            || store_place(&em, field) == FieldWrite::Refused
+            || self.laid_by(id).is_some()
         {
             return ToileOutcome::display_only(Vec::new());
         }
-        let delta = stored_rect(&em).origin() - from;
+        self.store_as_drawn(id);
+        let from = stored_box(&em).as_stored().origin();
+        if store_place(&em, field) == FieldWrite::Refused {
+            return ToileOutcome::display_only(Vec::new());
+        }
+        let delta = stored_box(&em).as_stored().origin() - from;
+        if let Some(solved) = self.solved.get_mut(id) {
+            *solved = *solved + delta;
+        }
         self.update_bounds(id, &em);
         let mut moved = HashSet::from_iter([id.clone()]);
         self.carry(id, delta, &mut moved);
         self.land(std::slice::from_ref(id), &moved)
     }
 
-    /// Change the stored box of the unlocked element `id` by `write`, as one
-    /// commit. A `write` that refuses its value leaves the board as it was.
-    fn reshape(
-        &mut self,
-        id: &Id<Element>,
-        write: impl FnOnce(&Fields<ElementKey>) -> FieldWrite,
-    ) -> ToileOutcome {
+    /// Whether a new size may be written to the unlocked element `id`. A
+    /// group's box is derived from its members, so a resize has nothing to
+    /// write (`TOILE-150`, `TOILE-155`).
+    fn takes_size(&self, id: &Id<Element>, em: &Fields<ElementKey>) -> bool {
+        !self.lock_over(id).is_locked() && !has_type(em, ElementKind::Group)
+    }
+
+    /// Give the unlocked element `id` the box `new`, as one commit.
+    fn reshape(&mut self, id: &Id<Element>, new: Rect) -> ToileOutcome {
         let Some(em) = self.element_map(id) else {
             return self.err_no_element(id);
         };
-        // A group's box is derived from its members, so a resize has nothing
-        // to write (`TOILE-150`, `TOILE-155`).
-        if self.lock_over(id).is_locked()
-            || has_type(&em, ElementKind::Group)
-            || write(&em) == FieldWrite::Refused
-        {
+        if !self.takes_size(id, &em) {
             return ToileOutcome::display_only(Vec::new());
         }
-        self.update_bounds(id, &em);
+        self.store_as_drawn(id);
+        let drawn = self.drawn_box(id, &em);
+        store_corner(&em, new.origin());
+        // The user sees the drawn size, so a drag changes the stored one by as
+        // much. The two differ where a rule stretched the element.
+        let size = if self.solved.contains_key(id) {
+            let own = stored_box(&em).as_stored().size() + (new.size() - drawn.size());
+            Size::new(own.width.max(1.0), own.height.max(1.0))
+        } else {
+            new.size()
+        };
+        self.store_fixed_size(id, &em, (drawn.size(), new.size()), size);
+        self.note_rule(id);
+        if self.solved.contains_key(id) {
+            self.solved.insert(id.clone(), new);
+        }
+        self.reshaped(id, &em)
+    }
+
+    /// Write the width or the height of `id`, and no other field, unless a rule
+    /// gives it the other one.
+    fn reshape_field(&mut self, id: &Id<Element>, field: PlaceField) -> ToileOutcome {
+        let Some(em) = self.element_map(id) else {
+            return self.err_no_element(id);
+        };
+        if self.solved.contains_key(id) {
+            let drawn = self.drawn_box(id, &em);
+            let size = match field {
+                PlaceField::Width(w) if w.get() > 0.0 && w.is_finite() => {
+                    Size::new(w.get(), drawn.height())
+                }
+                PlaceField::Height(h) if h.get() > 0.0 && h.is_finite() => {
+                    Size::new(drawn.width(), h.get())
+                }
+                _ => return ToileOutcome::display_only(Vec::new()),
+            };
+            return self.reshape(id, Rect::from_origin_size(drawn.origin(), size));
+        }
+        if !self.takes_size(id, &em) || store_place(&em, field) == FieldWrite::Refused {
+            return ToileOutcome::display_only(Vec::new());
+        }
+        self.reshaped(id, &em)
+    }
+
+    /// Bring the caches in step with the new box of `id`, and commit.
+    fn reshaped(&mut self, id: &Id<Element>, em: &Fields<ElementKey>) -> ToileOutcome {
+        self.update_bounds(id, em);
         self.recompute_groups();
         self.doc.commit();
         self.emit_with_update(vec![self.viewport_event()])
@@ -626,6 +674,7 @@ impl ToileState {
             self.outlines.remove(id);
             self.pictures.remove(id);
             self.index.remove(id);
+            self.rules.remove(id);
         }
         // A group whose members were all deleted is now empty and meaningless;
         // prune it so the incremental caches match a full rebuild.

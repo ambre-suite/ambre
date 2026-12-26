@@ -24,6 +24,8 @@ mod comments;
 mod deck;
 /// The editing chrome, mounted only while the board is not presenting.
 mod editing;
+/// The Layout section of the panel.
+mod layout;
 pub use editing::EditingSurfaces;
 /// What the panel and the bar share over the selected arrows.
 mod arrow;

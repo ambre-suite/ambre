@@ -513,6 +513,7 @@ async fn a_selection_raises_the_quick_sheet_and_show_all_opens_the_panel() {
         drawn_size: None,
         text: None,
         marks: Default::default(),
+        layout: None,
         combines: Default::default(),
         locks: Default::default(),
     }));

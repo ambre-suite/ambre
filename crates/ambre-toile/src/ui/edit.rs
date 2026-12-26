@@ -258,6 +258,7 @@ impl InlineEditor {
             wire: None,
             marks: super::marks::Marks::default(),
             locks: super::menu::LockMix::default(),
+            layout: None,
             combines: super::combine::Combinable::No,
         })
     }

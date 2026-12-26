@@ -28,7 +28,7 @@ use super::ToileState;
 use super::codec::has_type;
 use super::codec::{
     bin_of, body_of, connector_label, doc_type_from_tag, drawn_path, f64_of, kind_of, locked,
-    read_connector, rotation_of, stored_rect, str_of, stroke_aabb,
+    read_connector, rotation_of, str_of, stroke_aabb,
 };
 use super::names::{BoardKey, ElementKey, Fields, board};
 
@@ -281,7 +281,7 @@ impl ToileState {
     /// (`toile-presentation`). The elements are the frame's **declared**
     /// `children`, membership being explicit, not spatial. Each carries the
     /// unrotated element rect, its rotation, and the style opacity / fill the
-    /// solver interpolates. The rect is the raw `x/y/w/h` (not the
+    /// solver interpolates. The rect is the drawn one (not the
     /// rotation-expanded `bounds` cache) with rotation kept separate, mirroring
     /// `display_element` so the tween matches what the
     /// renderer paints. A child whose element map is gone is skipped. Read-only:
@@ -298,7 +298,7 @@ impl ToileState {
                 let bounds = if has_type(&em, ElementKind::Group) {
                     self.bounds.get(&id).copied().unwrap_or_default()
                 } else {
-                    stored_rect(&em)
+                    self.drawn_box(&id, &em)
                 };
                 Some(SnapElement {
                     id,
@@ -321,7 +321,7 @@ impl ToileState {
         if has_type(&em, ElementKind::Group) {
             Some(self.bounds.get(id).copied().unwrap_or_default())
         } else {
-            Some(stored_rect(&em))
+            Some(self.drawn_box(id, &em))
         }
     }
 
@@ -334,7 +334,7 @@ impl ToileState {
             let r = self.bounds.get(id).copied().unwrap_or_default();
             Rect::new(r.x0, r.y0, r.x0 + r.width(), r.y0 + r.height())
         } else {
-            stored_rect(&em)
+            self.drawn_box(id, &em)
         };
         let rot = rotation_of(&em);
         let style = self.style_read(&em);
@@ -366,6 +366,8 @@ impl ToileState {
             link: self.link_read(bin_of(&em, ElementKey::Link).as_deref()),
             group,
             frame,
+            laid: self.laid_frame(id),
+            placed_by: self.placer_of(id),
         })
     }
 

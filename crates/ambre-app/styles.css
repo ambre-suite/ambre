@@ -11409,9 +11409,16 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     flex-direction: column;
     align-items: stretch;
 }
-.toile-combine-hint {
+.toile-hint {
     margin: var(--space-3) 0 0;
     color: var(--text-dim);
+}
+/* Rows a disabled set greys as one (`TOILE-UI-575`, `TOILE-UI-578`). */
+.toile-set {
+    display: contents;
+}
+.toile-set:disabled > * {
+    opacity: 0.45;
 }
 /* The five ways to count: the list opens to the left, inside the panel. */
 .toile-numbering > .ambre-color-popover {

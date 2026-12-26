@@ -49,6 +49,8 @@ pub mod interop;
 pub mod kinetic;
 /// The caption of a connector: its place, its box and its hit test.
 pub mod label;
+/// What the Layout section shows of a frame.
+pub mod layout;
 /// Following a link on an element.
 pub mod link;
 /// The link and the reactions of the selection.

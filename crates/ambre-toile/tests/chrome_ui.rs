@@ -3033,6 +3033,7 @@ fn styled(on: ambre_toile::ui::style::Styled) -> StyleModel {
         drawn_size: None,
         text: None,
         marks: Default::default(),
+        layout: None,
         combines: Default::default(),
         locks: Default::default(),
     }
@@ -3202,6 +3203,7 @@ async fn the_position_section_shows_a_lone_shape_and_writes_one_field() {
         id: Id::<ambre_core::id::Element>::from_text("e".to_owned()),
         frame: kurbo::Rect::new(10.0, 20.0, 110.0, 70.0),
         rotation: ambre_core::Radians::ZERO,
+        placed_by: ambre_toile::message::PlacedBy::User,
     });
     let edits = RwSignal::new(Vec::new());
     let root = mount_toile_panel_with(Some(model), CtxScope::default(), panel_deck(), edits);
@@ -3301,6 +3303,7 @@ async fn the_position_section_lays_out_four_columns() {
         id: Id::<ambre_core::id::Element>::from_text("e".to_owned()),
         frame: kurbo::Rect::new(240.0, 120.0, 460.0, 240.0),
         rotation: ambre_core::Radians::ZERO,
+        placed_by: ambre_toile::message::PlacedBy::User,
     });
     let root = mount_toile_panel_with(
         Some(model),
@@ -3321,7 +3324,7 @@ async fn the_position_section_lays_out_four_columns() {
     .click();
     settle().await;
     let columns = root
-        .query_selector_all(".toile-place > .toile-mini")
+        .query_selector_all(".toile-place .toile-mini")
         .unwrap();
     assert_eq!(columns.length(), 4);
     let el = |i| {
@@ -3413,6 +3416,7 @@ fn mount_rectangle(count: u32) -> web_sys::Element {
             id: Id::<ambre_core::id::Element>::from_text("e".to_owned()),
             frame: kurbo::Rect::new(240.0, 120.0, 460.0, 240.0),
             rotation: ambre_core::Radians::ZERO,
+            placed_by: ambre_toile::message::PlacedBy::User,
         });
         model.lone = Some(Lone {
             kind: ambre_toile::message::ElementKind::Shape(ambre_toile::message::ShapeKind::Rect),

@@ -21,6 +21,8 @@ fn element(id: &str, geom: DisplayGeom, locked: LockState) -> DisplayElement {
         link: None,
         group: None,
         frame: None,
+        laid: None,
+        placed_by: Default::default(),
     }
 }
 

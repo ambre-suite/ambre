@@ -16,6 +16,7 @@ use ambre_core::{Count, HistoryStep};
 use kurbo::Rect;
 use loro::{ExportMode, LoroValue, VersionVector};
 
+use super::layout_solve::Settled;
 use super::{Root, ToileState, codec, elements, import};
 use crate::logic::command::{
     SelectionStats, StatsRequestKind, ToileCommand, ToileError, ToileEvent, ToileOutcome,
@@ -46,6 +47,13 @@ impl ToileState {
             Vec::new()
         };
         let mut outcome = self.dispatch_command(cmd);
+        if self.wrote_elements() && self.settle_layouts() == Settled::Moved {
+            for event in &mut outcome.display {
+                if matches!(event, ToileEvent::ViewportData(_)) {
+                    *event = self.viewport_event();
+                }
+            }
+        }
         // A local command keeps the caches in step itself, so what its commits
         // noted is dropped here. The set would otherwise grow with every edit
         // until the next refresh, and that refresh would pay for it.
@@ -151,7 +159,8 @@ impl ToileState {
             ToileCommand::EditNotes { frame, base, delta } => {
                 self.edit_notes(&frame, &base, &delta)
             }
-            ToileCommand::SetAutoLayout { frame, layout } => self.set_auto_layout(&frame, layout),
+            ToileCommand::EditLayout { frame, edit } => self.edit_layout(&frame, edit),
+            ToileCommand::StepInLayout { id, step } => self.step_in_layout(&id, step),
             ToileCommand::ToggleReaction { targets, kind } => self.toggle_reaction(&targets, kind),
             ToileCommand::CreateComment { anchor, body, ts } => {
                 self.create_comment(&anchor, &body, ts)

@@ -18,7 +18,7 @@ use ambre_core::index::{Len, Pos, Span};
 use ambre_core::{Board, Body, Char, Count, Elements, FontSize, Px, StopCause, char_len};
 use kurbo::{Point, Size};
 
-use super::codec::{body_text_or_seed, kind_of, store_size, stored_rect};
+use super::codec::{body_text_or_seed, kind_of, store_size};
 use super::file_jobs::{ToileFileJob, stopped};
 use super::{ToileState, write_edits};
 use crate::logic::body_merge::merge_body;
@@ -303,7 +303,7 @@ impl ToileState {
             cell = Size::new(cell.width.max(size.width), cell.height.max(size.height));
         }
         let columns = (count as f64).sqrt().ceil();
-        let corner = stored_rect(&em).origin();
+        let corner = self.drawn_box(id, &em).origin();
         let style = self.style_read(&em);
 
         let mut notes = vec![id.clone()];

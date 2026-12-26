@@ -15,7 +15,9 @@ use ambre_commands::{Property, Reach, words};
 use ambre_core::id::{Element, Id};
 use ambre_core::{Count, PanelSections, Properties, Radians, StaticKey};
 
-use crate::message::{ElementKind, Elements, FlowShape, LookEdit, PlaceField, ShapeKind, TextEdit};
+use crate::message::{
+    ElementKind, Elements, FlowShape, LayoutEdit, LookEdit, PlaceField, ShapeKind, TextEdit,
+};
 
 use super::menu;
 use super::style::{StyleModel, Styled};
@@ -36,6 +38,8 @@ pub const SHAPE: StaticKey<PanelSections> = StaticKey::new("toile.shape");
 pub const LINK: StaticKey<PanelSections> = StaticKey::new("toile.link");
 /// The reactions of the user on the selected elements (`TOILE-UI-563`).
 pub const REACTIONS: StaticKey<PanelSections> = StaticKey::new("toile.reactions");
+/// The layout rule of a lone selected frame (`TOILE-UI-575`).
+pub const LAYOUT_RULE: StaticKey<PanelSections> = StaticKey::new("toile.layout");
 /// The three combinations of two shapes or more (`TOILE-FEAT-018`).
 pub const COMBINED: StaticKey<PanelSections> = StaticKey::new("toile.combined");
 /// The text of the selected shapes.
@@ -60,6 +64,18 @@ pub const OPACITY: StaticKey<Properties> = StaticKey::new("toile.style.opacity")
 pub const REACT: StaticKey<Properties> = StaticKey::new("toile.react");
 /// The three combinations of the selected shapes.
 pub const COMBINE: StaticKey<Properties> = StaticKey::new("toile.combine");
+/// Where a frame runs its content, or that it leaves it.
+pub const LAYOUT: StaticKey<Properties> = StaticKey::new("toile.layout.direction");
+/// Whether a frame, its content or neither changes size.
+pub const LAYOUT_SIZE: StaticKey<Properties> = StaticKey::new("toile.layout.size");
+/// Where the content sits along the direction.
+pub const LAYOUT_ALONG: StaticKey<Properties> = StaticKey::new("toile.layout.along");
+/// Where the content sits across the direction.
+pub const LAYOUT_ACROSS: StaticKey<Properties> = StaticKey::new("toile.layout.across");
+/// The room between two elements of a laid-out frame.
+pub const LAYOUT_GAP: StaticKey<Properties> = StaticKey::new("toile.layout.gap");
+/// The room between the edge of a laid-out frame and its content.
+pub const LAYOUT_PADDING: StaticKey<Properties> = StaticKey::new("toile.layout.padding");
 /// The colour of a text.
 pub const TEXT_COLOUR: StaticKey<Properties> = StaticKey::new("toile.style.text_colour");
 /// The font family of a text.
@@ -144,6 +160,12 @@ properties! {
     OPACITY: OPACITY, words!("Opacity");
     REACT: REACT, words!("React");
     COMBINE: COMBINE, words!("Combine the shapes");
+    LAYOUT: LAYOUT, words!("Layout");
+    LAYOUT_SIZE: LAYOUT_SIZE, words!("Size");
+    LAYOUT_ALONG: LAYOUT_ALONG, words!("Along");
+    LAYOUT_ACROSS: LAYOUT_ACROSS, words!("Across");
+    LAYOUT_GAP: LAYOUT_GAP, words!("Gap");
+    LAYOUT_PADDING: LAYOUT_PADDING, words!("Padding");
     TEXT_COLOUR: TEXT_COLOUR, words!("Text colour");
     FONT: FONT, words!("Font");
     SIZE: SIZE, words!("Size");
@@ -177,6 +199,9 @@ pub struct Placement {
     pub frame: kurbo::Rect,
     /// Its rotation about the centre of the box.
     pub rotation: Radians,
+    /// Who places it: the panel shows the place of an element its frame lays
+    /// out, and does not edit it (`TOILE-UI-578`).
+    pub placed_by: crate::message::PlacedBy,
 }
 
 /// One write of the panel or of the selection bar: the field the user changed,
@@ -192,6 +217,9 @@ pub enum PanelEdit {
     Text(Styled, TextEdit),
     /// One field of the place of the shape the panel shows (`CHROME-248`).
     Place(Id<Element>, PlaceField),
+    /// One field of the layout rule of the frame the panel shows
+    /// (`TOILE-UI-575`).
+    Layout(Id<Element>, LayoutEdit),
 }
 
 /// The title of a property no table describes.
@@ -382,16 +410,18 @@ impl PanelKind {
     }
 
     /// The sections the panel shows for the selection `model` describes. A
-    /// lone frame shows its speaker notes first (`TOILE-UI-491`), then the
-    /// sections of its kind.
+    /// lone frame shows its speaker notes first (`TOILE-UI-491`), then its
+    /// layout unless a lock holds it, then the sections of its kind.
     #[must_use]
     pub fn sections_for(model: Option<&StyleModel>) -> Vec<StaticKey<PanelSections>> {
         let lone_frame = model
             .and_then(|m| m.lone.as_ref())
             .is_some_and(|lone| lone.kind == ElementKind::Frame);
         let notes = lone_frame.then_some(NOTES);
+        let laid = model.is_some_and(|m| m.layout.is_some());
         notes
             .into_iter()
+            .chain(laid.then_some(LAYOUT_RULE))
             .chain(Self::of(model).sections().iter().copied())
             .collect()
     }

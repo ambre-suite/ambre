@@ -42,7 +42,7 @@ pub(super) fn entries(
     view! {
         <ActionFlow>{buttons}</ActionFlow>
         {move || (combines.get() == Combinable::No).then(|| view! {
-            <p class="toile-combine-hint">
+            <p class="toile-hint">
                 {ambre_commands::tr!("Combine needs two closed shapes.")}
             </p>
         })}

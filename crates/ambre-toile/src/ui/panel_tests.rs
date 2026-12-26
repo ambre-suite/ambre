@@ -135,6 +135,7 @@ fn elements_model(kinds: &[ElementKind], locks: menu::LockMix) -> StyleModel {
         drawn_size: None,
         text: None,
         marks: Default::default(),
+        layout: None,
         combines: Default::default(),
         locks,
     }
@@ -304,6 +305,7 @@ fn a_lone_frame_shows_its_notes_first() {
         drawn_size: None,
         text: None,
         marks: Default::default(),
+        layout: None,
         combines: Default::default(),
         locks: Default::default(),
     };

@@ -2,6 +2,7 @@
 
 use super::super::arrow;
 use super::*;
+use crate::message::{PlacedBy, RankStep};
 
 impl ToileView {
     /// Release of a key the board held. `Space` is the only one: it arms the
@@ -209,6 +210,19 @@ impl ToileView {
         }
     }
 
+    /// The one selected element, when the rule of its frame places it.
+    fn lone_placed_by_rule(&self) -> Option<Id<Element>> {
+        let [only] = self.selection.as_slice() else {
+            return None;
+        };
+        self.display.nodes.iter().find_map(|node| match node {
+            DisplayNode::Element(e) if e.id == *only => {
+                (e.placed_by == PlacedBy::Rule).then(|| e.id.clone())
+            }
+            _ => None,
+        })
+    }
+
     /// Move the selection one nudge along the arrow `key` (`TOILE-UI-426`).
     /// On a snapping board a bare arrow reaches the next grid line, and
     /// `Shift` ten lines. Off the grid a bare arrow moves one unit, and
@@ -220,6 +234,17 @@ impl ToileView {
             Key::ArrowLeft => Vec2::new(-1.0, 0.0),
             _ => Vec2::new(1.0, 0.0),
         };
+        // A frame that places its members gives the arrows their rank
+        // (`TOILE-UI-577`).
+        if let Some(id) = self.lone_placed_by_rule() {
+            let step = match key {
+                Key::ArrowUp | Key::ArrowLeft => RankStep::Back,
+                _ => RankStep::Forth,
+            };
+            self.send_edit(ToileCommand::StepInLayout { id, step });
+            self.needs_full = true;
+            return;
+        }
         let step = self.snap_step().filter(|_| size != NudgeSize::Fine);
         let on_grid = step.and_then(|step| {
             super::tool::selection_bounds(&self.selection, &self.display).map(|b| {

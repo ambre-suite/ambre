@@ -43,6 +43,8 @@ fn rect_elem(id: &str, bounds: Rect) -> DisplayNode {
         link: None,
         group: None,
         frame: None,
+        laid: None,
+        placed_by: Default::default(),
     })
 }
 
@@ -60,6 +62,8 @@ fn frame_elem(id: &str, bounds: Rect, title: &str) -> DisplayNode {
         link: None,
         group: None,
         frame: None,
+        laid: None,
+        placed_by: Default::default(),
     })
 }
 
@@ -85,6 +89,8 @@ fn group_node(id: &str, bounds: Rect, parent: Option<&str>) -> DisplayNode {
         link: None,
         group: parent.map(|p| Id::<Element>::from_text(p.to_owned())),
         frame: None,
+        laid: None,
+        placed_by: Default::default(),
     })
 }
 

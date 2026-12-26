@@ -68,6 +68,7 @@ fn two(combines: Combinable) -> StyleModel {
         wire: None,
         marks: Default::default(),
         locks: LockMix::Unlocked,
+        layout: None,
         combines,
     }
 }

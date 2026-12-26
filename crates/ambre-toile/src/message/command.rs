@@ -1,12 +1,11 @@
 //! The command from the UI thread or the Logic thread to `ToileState`.
 
 use super::{
-    AlignOp, Anchor, AutoLayout, BoardEdit, Body, BoolOp, Broadcast, ClipboardPayload,
-    CommentAnchor, ElementKind, ElementStyle, End, EndCaps, FindOptions, ForeignPaste, InitContent,
-    LinkTarget, LookEdit, NodeId, PathType, PlaceField, PresencePayload, PresentFocus,
-    ReactionKind, Slide, SlideFormat, Sources, StatsRequestKind, StrokePoint, TextDelta, TextEdit,
-    ThreadMessage, ToileExport, ToileImport, ToileImportFormat, ToileInterop, Viewport, WireEdit,
-    ZTarget,
+    AlignOp, Anchor, BoardEdit, Body, BoolOp, Broadcast, ClipboardPayload, CommentAnchor,
+    ElementKind, ElementStyle, End, EndCaps, FindOptions, ForeignPaste, InitContent, LinkTarget,
+    LookEdit, NodeId, PathType, PlaceField, PresencePayload, PresentFocus, ReactionKind, Slide,
+    SlideFormat, Sources, StatsRequestKind, StrokePoint, TextDelta, TextEdit, ThreadMessage,
+    ToileExport, ToileImport, ToileImportFormat, ToileInterop, Viewport, WireEdit, ZTarget,
 };
 use ambre_core::Rgba;
 use ambre_core::id::{Connector, Element, Frame, Id, Thread, User};
@@ -312,14 +311,19 @@ pub enum ToileCommand {
         base: String,
         delta: TextDelta,
     },
-    /// Set (or clear, with `None`) a frame's auto-layout spec
-    /// (`toile-auto-layout`). The spec is a single LWW CRDT register on the
-    /// frame element, and the renderer derives the child positions afresh and
-    /// never persists them (`toile-auto-layout`). Convergent and undoable; a
-    /// missing / non-frame id is a rejected no-op.
-    SetAutoLayout {
-        frame: Id<Frame>,
-        layout: Option<AutoLayout>,
+    /// Change one field of the layout rule of a frame (`toile-auto-layout`).
+    /// A direction gives a rule to a frame that has none, and no direction
+    /// clears it. Convergent and undoable; a missing / non-frame id is a
+    /// rejected no-op.
+    EditLayout {
+        frame: Id<Element>,
+        edit: super::LayoutEdit,
+    },
+    /// Move one element one place in the order of the frame whose rule places
+    /// it (`TOILE-UI-577`). An element no rule places stays.
+    StepInLayout {
+        id: Id<Element>,
+        step: super::RankStep,
     },
 
     // -- Reactions / votes (`toile-reactions`) --
@@ -631,7 +635,8 @@ impl ambre_bus::Mutation for ToileCommand {
             | Self::SetLiveStart(..)
             | Self::FollowPresenter(..)
             | Self::EditNotes { .. }
-            | Self::SetAutoLayout { .. }
+            | Self::EditLayout { .. }
+            | Self::StepInLayout { .. }
             | Self::ToggleReaction { .. }
             | Self::CreateComment { .. }
             | Self::ReplyComment { .. }

@@ -6,7 +6,7 @@ use ambre_core::crdt::CrdtName as _;
 use ambre_core::{Board, Px};
 use ambre_crdt::Fields;
 
-use super::{LayoutKey, read, write};
+use super::{LayoutKey, Limits, read, write};
 use crate::message::{Align, AutoLayout, CrossAlign, Direction, ElementKey, Padding, Sizing};
 
 /// The map of a frame.
@@ -95,4 +95,24 @@ fn a_value_of_a_later_build_shows_as_the_default_and_stays() {
     let direction = LayoutKey::Direction.as_str();
     map.map().insert(direction, 7).expect("a later build");
     assert_eq!(read(&map), None);
+}
+
+/// `TOILE-384`: a gap and a padding wider than the board read as wide as the
+/// board. So a peer cannot push a solved box off it.
+#[test]
+fn a_length_wider_than_the_board_reads_as_wide_as_the_board() {
+    let widest = Limits::default().clamp_coord(Px::new(f64::MAX));
+    let map = frame();
+    let far = AutoLayout {
+        gap: Px::new(1e300),
+        padding: Padding::uniform(Px::new(1e300)),
+        ..bare(Direction::Horizontal)
+    };
+    write(&map, Some(&far)).expect("a write");
+    let held = AutoLayout {
+        gap: widest,
+        padding: Padding::uniform(widest),
+        ..far
+    };
+    assert_eq!(read(&map), Some(held));
 }

@@ -5,8 +5,8 @@ fn rect(x: f64, y: f64, w: f64, h: f64) -> Rect {
     Rect::new(x, y, x + w, y + h)
 }
 
-fn size(w: f64, h: f64) -> Size {
-    Size::new(w, h)
+fn size(w: f64, h: f64) -> Item {
+    Size::new(w, h).into()
 }
 
 /// A frame with no padding, gap g, given direction/align/sizing.
@@ -136,12 +136,12 @@ fn sizing_fill_shares_leftover() {
     let frame = rect(0.0, 0.0, 100.0, 50.0);
     let l = layout(Direction::Horizontal, 10.0, Align::Start, Sizing::Fill);
     let children = [size(10.0, 5.0), size(10.0, 5.0)];
-    // Intrinsic 20, gap 10, leftover 70 -> +35 each => widths 45.
-    // Cross stretched to content height 50.
+    // Intrinsic 20, gap 10, leftover 70 -> +35 each => widths 45. The height
+    // stays the child's own (`TOILE-FEAT-103`).
     let out = solve_layout(frame, &l, &children);
     assert_eq!(
         out,
-        vec![rect(0.0, 0.0, 45.0, 50.0), rect(55.0, 0.0, 45.0, 50.0)]
+        vec![rect(0.0, 0.0, 45.0, 5.0), rect(55.0, 0.0, 45.0, 5.0)]
     );
     // Sum of mains + gap fills the main axis exactly.
     assert!((out[0].width() + out[1].width() + 10.0 - 100.0).abs() < 1e-9);
@@ -258,11 +258,7 @@ fn a_filled_frame_shrinks_no_child() {
 /// starts at its near edge.
 #[test]
 fn a_child_sits_where_the_cross_alignment_says() {
-    let sizes = [
-        Size::new(30.0, 10.0),
-        Size::new(30.0, 40.0),
-        Size::new(30.0, 90.0),
-    ];
+    let sizes = [size(30.0, 10.0), size(30.0, 40.0), size(30.0, 90.0)];
     let tops = |direction, cross, box_width: f64| -> Vec<f64> {
         let mut l = layout(direction, 0.0, Align::Start, Sizing::Fixed);
         l.cross = cross;
@@ -281,4 +277,113 @@ fn a_child_sits_where_the_cross_alignment_says() {
         tops(Direction::Wrap, CrossAlign::End, 70.0),
         [30.0, 0.0, 40.0]
     );
+}
+
+/// `TOILE-FEAT-043`: a child that keeps its size takes no share, and the others
+/// split the whole leftover.
+#[test]
+fn a_fill_grows_only_what_can_grow() {
+    let l = layout(Direction::Vertical, 0.0, Align::Start, Sizing::Fill);
+    let kept = Item {
+        size: Size::new(10.0, 20.0),
+        growth: Growth::Kept,
+    };
+    let out = solve_layout(
+        rect(0.0, 0.0, 50.0, 100.0),
+        &l,
+        &[kept, size(10.0, 20.0), size(10.0, 20.0)],
+    );
+    let heights: Vec<f64> = out.iter().map(|r| r.height()).collect();
+    assert_eq!(heights, [20.0, 40.0, 40.0]);
+}
+
+/// `TOILE-FEAT-135`: a frame that fits takes the size of its run, its gaps and
+/// its padding. A wrapping one keeps its width, and an empty one its own size.
+#[test]
+fn a_fitted_frame_closes_on_its_children() {
+    let own = Size::new(100.0, 300.0);
+    let of = |direction, children: &[Item]| {
+        let mut l = layout(direction, 10.0, Align::Start, Sizing::Hug);
+        l.padding = Padding {
+            top: Px::<Board>::new(1.0),
+            right: Px::<Board>::new(2.0),
+            bottom: Px::<Board>::new(3.0),
+            left: Px::<Board>::new(4.0),
+        };
+        fitted(own, &l, children)
+    };
+    let two = [size(40.0, 20.0), size(50.0, 30.0)];
+    assert_eq!(of(Direction::Horizontal, &two), Size::new(106.0, 34.0));
+    assert_eq!(of(Direction::Vertical, &two), Size::new(56.0, 64.0));
+    assert_eq!(of(Direction::Wrap, &two), Size::new(100.0, 64.0));
+    for direction in [Direction::Horizontal, Direction::Vertical, Direction::Wrap] {
+        assert_eq!(of(direction, &[]), own);
+    }
+}
+
+/// Three boxes in a row, then two in the row below.
+fn two_rows() -> [Rect; 5] {
+    [
+        rect(0.0, 0.0, 20.0, 20.0),
+        rect(30.0, 0.0, 20.0, 30.0),
+        rect(60.0, 0.0, 20.0, 20.0),
+        rect(0.0, 40.0, 20.0, 20.0),
+        rect(30.0, 40.0, 20.0, 20.0),
+    ]
+}
+
+/// `TOILE-FEAT-136`: along one direction the middles decide, and a wrap reads
+/// row by row, a box a little lower than its neighbour included.
+#[test]
+fn the_reading_order_follows_the_direction() {
+    let boxes = [
+        rect(60.0, 0.0, 20.0, 20.0),
+        rect(0.0, 45.0, 20.0, 20.0),
+        rect(0.0, 5.0, 20.0, 20.0),
+        rect(30.0, 40.0, 20.0, 20.0),
+    ];
+    assert_eq!(reading_order(Direction::Horizontal, &boxes), [1, 2, 3, 0]);
+    assert_eq!(reading_order(Direction::Vertical, &boxes), [0, 2, 3, 1]);
+    assert_eq!(reading_order(Direction::Wrap, &boxes), [2, 0, 1, 3]);
+    assert_eq!(reading_order(Direction::Wrap, &[]), [0; 0]);
+}
+
+/// `TOILE-FEAT-137`: a drop goes before the first box whose middle it has not
+/// passed, in the row it lies in.
+#[test]
+fn a_drop_takes_the_place_the_pointer_shows() {
+    let rows = two_rows();
+    let slot = |direction, x, y| slot_at(direction, &rows, Point::new(x, y));
+    assert_eq!(slot(Direction::Wrap, 5.0, 10.0), 0);
+    assert_eq!(slot(Direction::Wrap, 35.0, 10.0), 1);
+    assert_eq!(slot(Direction::Wrap, 90.0, 10.0), 3, "past the first row");
+    assert_eq!(slot(Direction::Wrap, 5.0, 50.0), 3, "before the second row");
+    assert_eq!(slot(Direction::Wrap, 90.0, 500.0), 5);
+    let row = &rows[..3];
+    assert_eq!(
+        slot_at(Direction::Horizontal, row, Point::new(45.0, 900.0)),
+        2
+    );
+    assert_eq!(slot_at(Direction::Vertical, &[], Point::ZERO), 0);
+}
+
+/// `TOILE-UI-576`: the bar lies in the gap of the place, as long as its row.
+#[test]
+fn the_bar_marks_the_gap_of_the_place() {
+    let rows = two_rows();
+    let frame = rect(-10.0, -10.0, 100.0, 80.0);
+    let mut l = layout(Direction::Wrap, 10.0, Align::Start, Sizing::Fixed);
+    let bar = |l: &AutoLayout, boxes: &[Rect], slot| {
+        let line = slot_bar(frame, l, boxes, slot);
+        (line.p0.x, line.p0.y, line.p1.x, line.p1.y)
+    };
+    assert_eq!(bar(&l, &rows, 0), (-5.0, 0.0, -5.0, 30.0));
+    assert_eq!(bar(&l, &rows, 1), (25.0, 0.0, 25.0, 30.0));
+    assert_eq!(bar(&l, &rows, 3), (85.0, 0.0, 85.0, 30.0));
+    assert_eq!(bar(&l, &rows, 4), (25.0, 40.0, 25.0, 60.0));
+    assert_eq!(bar(&l, &[], 0), (-10.0, -10.0, -10.0, 70.0));
+    l.direction = Direction::Vertical;
+    let column = [rect(0.0, 0.0, 20.0, 20.0), rect(0.0, 30.0, 40.0, 20.0)];
+    assert_eq!(bar(&l, &column, 1), (0.0, 25.0, 40.0, 25.0));
+    assert_eq!(bar(&l, &column, 2), (0.0, 55.0, 40.0, 55.0));
 }

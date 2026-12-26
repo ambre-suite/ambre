@@ -6,7 +6,7 @@
 //! derived caches (`bounds` / `layers`). The whiteboard has no computed values
 //! to compare, only state and derived structures.
 
-use crate::message::{LookEdit, PlaceField};
+use crate::message::{LookEdit, PlaceField, RankStep};
 use ambre_core::index::{Len, Pos};
 use ambre_core::{Board, Px, Rgba, StoredBoard};
 use ambre_core::{Char, Count, Elements, StepDirection};
@@ -5090,10 +5090,7 @@ fn set_auto_layout_add_change_clear() {
     assert_eq!(st.auto_layout(&f), None, "a fresh frame has no layout spec");
 
     // Add a spec.
-    let out = st.handle_command(ToileCommand::SetAutoLayout {
-        frame: f.clone(),
-        layout: Some(a_layout(Direction::Horizontal, 8.0)),
-    });
+    let out = st.lay_out(&f, Some(a_layout(Direction::Horizontal, 8.0)));
     assert!(
         out.update.is_some(),
         "an auto-layout spec is CRDT and must broadcast"
@@ -5104,16 +5101,13 @@ fn set_auto_layout_add_change_clear() {
     );
 
     // Change it (LWW register).
-    st.handle_command(ToileCommand::SetAutoLayout {
-        frame: f.clone(),
-        layout: Some(a_layout(Direction::Vertical, 12.0)),
-    });
+    st.lay_out(&f, Some(a_layout(Direction::Vertical, 12.0)));
     assert_eq!(
         st.auto_layout(&f),
         Some(a_layout(Direction::Vertical, 12.0))
     );
 
-    // One SetAutoLayout is one undo item: undo reverts to the prior spec.
+    // One write is one undo item: undo reverts to the prior spec.
     st.handle_command(ToileCommand::Undo);
     assert_eq!(
         st.auto_layout(&f),
@@ -5121,17 +5115,11 @@ fn set_auto_layout_add_change_clear() {
     );
 
     // Clear it.
-    st.handle_command(ToileCommand::SetAutoLayout {
-        frame: f.clone(),
-        layout: None,
-    });
+    st.lay_out(&f, None);
     assert_eq!(st.auto_layout(&f), None, "clearing removes the spec");
 
     // A no-op clear (already absent) broadcasts nothing.
-    let out = st.handle_command(ToileCommand::SetAutoLayout {
-        frame: f.clone(),
-        layout: None,
-    });
+    let out = st.lay_out(&f, None);
     assert!(out.update.is_none(), "a no-op clear broadcasts nothing");
 }
 
@@ -5139,14 +5127,11 @@ fn set_auto_layout_add_change_clear() {
 fn set_auto_layout_rejects_non_frame() {
     let mut st = ToileState::new();
     let sticky = create_sticky(&mut st, Point::ZERO, "note");
-    let out = st.handle_command(ToileCommand::SetAutoLayout {
-        frame: Id::<Frame>::from_text(sticky.as_str().to_owned()),
-        layout: Some(a_layout(Direction::Horizontal, 8.0)),
-    });
-    assert!(
-        out.update.is_none(),
-        "a rejected SetAutoLayout emits no delta"
+    let out = st.lay_out(
+        &Id::<Frame>::from_text(sticky.as_str().to_owned()),
+        Some(a_layout(Direction::Horizontal, 8.0)),
     );
+    assert!(out.update.is_none(), "a rejected rule emits no delta");
     assert!(
         out.display
             .iter()
@@ -5159,10 +5144,10 @@ fn set_auto_layout_rejects_non_frame() {
     );
 
     // A missing element is likewise a rejected no-op.
-    let out = st.handle_command(ToileCommand::SetAutoLayout {
-        frame: Id::<Frame>::from_text("ghost".to_owned()),
-        layout: Some(a_layout(Direction::Horizontal, 8.0)),
-    });
+    let out = st.lay_out(
+        &Id::<Frame>::from_text("ghost".to_owned()),
+        Some(a_layout(Direction::Horizontal, 8.0)),
+    );
     assert!(out.update.is_none());
 }
 
@@ -5178,8 +5163,7 @@ fn boards_of_a_ruled_frame(held: AutoLayout) -> (ToileState, ToileState, Id<Fram
 
 /// Gives `frame` a rule, or none.
 fn set_rule(st: &mut ToileState, frame: &Id<Frame>, layout: Option<AutoLayout>) {
-    let frame = frame.clone();
-    st.handle_command(ToileCommand::SetAutoLayout { frame, layout });
+    st.lay_out(frame, layout);
 }
 
 /// Brings each peer the writes of the other, and answers the one rule they read.
@@ -6938,10 +6922,15 @@ enum PeerOp {
     },
     // Auto-layout spec -- concurrent edits of its fields, and clears, on a
     // shared frame. The direction past the last is a clear.
-    SetAutoLayoutNth {
+    LayOutNth {
         nth: usize,
         dir: u8,
         gap: f64,
+    },
+    // One place back or forth in the frame that lays the element out.
+    StepNth {
+        nth: usize,
+        forth: bool,
     },
     // Reactions -- concurrent per-user entries on a shared target. Each
     // peer holds a distinct `Id<User>`, so two reactions on one target must both
@@ -7070,11 +7059,12 @@ fn op_strategy() -> impl Strategy<Value = PeerOp> {
         (0usize..6).prop_map(|by| PeerOp::SetSlideOrderRot { by }),
         (0usize..6, 0usize..6).prop_map(|(frame, nth)| PeerOp::FrameNth { frame, nth }),
         (0usize..6).prop_map(|nth| PeerOp::UnframeNth { nth }),
-        (0usize..6, 0u8..4, 0.0f64..24.0).prop_map(|(nth, dir, gap)| PeerOp::SetAutoLayoutNth {
+        (0usize..6, 0u8..4, 0.0f64..24.0).prop_map(|(nth, dir, gap)| PeerOp::LayOutNth {
             nth,
             dir,
             gap
         }),
+        (0usize..6, any::<bool>()).prop_map(|(nth, forth)| PeerOp::StepNth { nth, forth }),
         (0u8..8).prop_map(|op| PeerOp::AlignAll { op }),
         (0usize..6, any::<bool>(), -2i32..3).prop_map(|(nth, emoji, weight)| PeerOp::ReactNth {
             nth,
@@ -7112,6 +7102,12 @@ fn apply_local(
 ) -> Option<ambre_core::Payload<ambre_core::DeltaBytes>> {
     let ids = live_ids(st);
     let nth = |n: usize| ids.get(n % ids.len().max(1)).cloned();
+    // The frame an op names, or another when it names no frame.
+    let frames: Vec<_> = ids.iter().filter(|id| st.frame(id).is_some()).collect();
+    let nth_frame = |n: usize| match nth(n) {
+        Some(id) if frames.contains(&&id) => Some(id),
+        _ => frames.get(n % frames.len().max(1)).map(|&id| id.clone()),
+    };
     let out = match op {
         PeerOp::Comment { correct, ts } => {
             let ts = Instant::<Authored>::new(*ts);
@@ -7313,7 +7309,7 @@ fn apply_local(
             fill: None,
             correlate: None,
         }),
-        PeerOp::FrameNth { frame, nth: n } => match (nth(*frame), nth(*n)) {
+        PeerOp::FrameNth { frame, nth: n } => match (nth_frame(*frame), nth(*n)) {
             (Some(f), Some(id)) => st.handle_command(ToileCommand::SetFrameChildren {
                 frame: f,
                 add: vec![id],
@@ -7341,18 +7337,34 @@ fn apply_local(
             order.rotate_left(k);
             st.handle_command(ToileCommand::SetSlideOrder { order })
         }
-        PeerOp::SetAutoLayoutNth { nth: n, dir, gap } => {
-            let id = nth(*n)?;
+        PeerOp::LayOutNth { nth: n, dir, gap } => {
+            let id = nth_frame(*n)?;
             let direction = match *dir {
                 0 => Some(Direction::Horizontal),
                 1 => Some(Direction::Vertical),
                 2 => Some(Direction::Wrap),
                 _ => None,
             };
-            st.handle_command(ToileCommand::SetAutoLayout {
-                frame: Id::<Frame>::from_text(id.as_str().to_owned()),
-                layout: direction.map(|direction| a_layout(direction, *gap)),
-            })
+            // The three modes of size, each on a third of the gaps.
+            let sizing = match *gap {
+                g if g < 8.0 => Sizing::Fixed,
+                g if g < 16.0 => Sizing::Hug,
+                _ => Sizing::Fill,
+            };
+            let rule = direction.map(|direction| AutoLayout {
+                sizing,
+                ..a_layout(direction, *gap)
+            });
+            st.lay_out(&Id::<Frame>::from_text(id.as_str().to_owned()), rule)
+        }
+        PeerOp::StepNth { nth: n, forth } => {
+            let id = nth(*n)?;
+            let step = if *forth {
+                RankStep::Forth
+            } else {
+                RankStep::Back
+            };
+            st.handle_command(ToileCommand::StepInLayout { id, step })
         }
         PeerOp::ReactNth {
             nth: n,
@@ -7489,7 +7501,7 @@ fn a_delete_concurrent_with_a_reorder_leaves_no_frame_member_behind() {
             y: -177.5,
         },
         PeerOp::ConnectNth { i: 5, j: 1 },
-        PeerOp::SetAutoLayoutNth {
+        PeerOp::LayOutNth {
             nth: 1,
             dir: 1,
             gap: 6.7,
@@ -7937,7 +7949,7 @@ proptest! {
         prop_assert_eq!(a.slide_order(), b.slide_order(), "slide order diverged");
 
         // Identical auto-layout spec on every surviving element: concurrent
-        // `SetAutoLayout` edits converge on the shared LWW register.
+        // Layout edits converge, one register per field.
         for id in &la {
             let frame = Id::<Frame>::from_text(id.as_str().to_owned());
             prop_assert_eq!(
@@ -8459,10 +8471,10 @@ fn a_layout_rule_writes_no_solved_box() {
     });
     let (sa, sb) = (stored(&st, &a), stored(&st, &b));
     let frame_before = stored(&st, &f).into_map().expect("a map");
-    st.handle_command(ToileCommand::SetAutoLayout {
-        frame: st.frame(&f).expect("a frame"),
-        layout: Some(a_layout(Direction::Horizontal, 8.0)),
-    });
+    st.lay_out(
+        &st.frame(&f).expect("a frame"),
+        Some(a_layout(Direction::Horizontal, 8.0)),
+    );
     st.debug_viewport();
     assert_eq!(stored(&st, &a), sa);
     assert_eq!(stored(&st, &b), sb);
@@ -8483,15 +8495,9 @@ fn a_layout_rule_writes_no_solved_box() {
 fn an_unchanged_layout_rule_writes_nothing() {
     let mut st = ToileState::new();
     let f = create_slide(&mut st, Point::ZERO, Size::new(200.0, 200.0));
-    st.handle_command(ToileCommand::SetAutoLayout {
-        frame: f.clone(),
-        layout: Some(a_layout(Direction::Vertical, 6.0)),
-    });
+    st.lay_out(&f, Some(a_layout(Direction::Vertical, 6.0)));
     let before = st.crdt().oplog_vv();
-    let out = st.handle_command(ToileCommand::SetAutoLayout {
-        frame: f,
-        layout: Some(a_layout(Direction::Vertical, 6.0)),
-    });
+    let out = st.lay_out(&f, Some(a_layout(Direction::Vertical, 6.0)));
     assert!(out.update.is_none(), "nothing reaches the other users");
     assert_eq!(st.crdt().oplog_vv(), before, "nothing was written");
 }
