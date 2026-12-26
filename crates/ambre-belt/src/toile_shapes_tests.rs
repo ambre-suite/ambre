@@ -28,8 +28,8 @@ async fn a_diamond_is_picked_drawn_written_in_and_drawn_again() {
     page.wait_announced("Diamond").await;
     page.focus_canvas().await;
     page.type_keys("Yes").await;
-    page.wait_announced("Yes").await;
     page.browser.perform(json!([key(ESCAPE)])).await;
+    page.wait_announced("Diamond, Yes").await;
 
     deselect(&page).await;
     press_entry(&page, BAR, "Diamond").await;

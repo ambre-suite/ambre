@@ -20,7 +20,6 @@ use crate::prose::tests::{RECORD_CLIPBOARD, chord};
 /// then shows the shape.
 pub(crate) async fn draw_rect(page: &Page, a: (f64, f64), b: (f64, f64)) {
     let (ox, oy) = page.canvas_origin().await;
-    let centre = ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0);
     let edge = top_edge(a, b);
     page.focus_canvas().await;
     // A rectangle carries a label, so a key typed over a selected one
@@ -52,8 +51,7 @@ pub(crate) async fn draw_rect(page: &Page, a: (f64, f64), b: (f64, f64)) {
         );
         tokio::time::sleep(std::time::Duration::from_millis(50)).await;
     }
-    page.browser.perform(json!([key("v")])).await;
-    click(page, centre).await;
+    // The new shape is the selection, with Select armed (`TOILE-UI-555`).
     page.wait_announced("Rectangle").await;
 }
 
