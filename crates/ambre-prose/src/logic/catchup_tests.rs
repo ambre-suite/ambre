@@ -176,41 +176,41 @@ fn at_places(block: BlockId, start: u32, end: u32) -> Vec<ProseCommand> {
             focus,
             style: m::StyleId::new("u:1".to_owned()),
         },
-        ProseCommand::CreateStyleFromSelection {
+        ProseCommand::Style(StyleCommand::CreateStyleFromSelection {
             anchor,
             focus,
             name: ambre_core::Opaque::new("Lead".to_owned()),
             kind: crate::logic::document::sheet::StyleKind::Paragraph,
-        },
+        }),
         ProseCommand::CopyFormat {
             anchor,
             focus,
             step: m::FormatStep::Take,
         },
-        ProseCommand::UpdateStyleToMatch { anchor, focus },
-        ProseCommand::ClearSourceProperty {
+        ProseCommand::Style(StyleCommand::UpdateStyleToMatch { anchor, focus }),
+        ProseCommand::Style(StyleCommand::ClearSourceProperty {
             anchor,
             focus,
             property: m::SourceProperty::Mark(bold()),
-        },
+        }),
         ProseCommand::IndentSelection {
             anchor,
             focus,
             step: m::IndentStep::In,
         },
-        ProseCommand::CorrectSpelling {
+        ProseCommand::Spelling(SpellingCommand::CorrectSpelling {
             block_id: block,
             range,
             replacement: word(),
-        },
-        ProseCommand::IgnoreSpelling {
+        }),
+        ProseCommand::Spelling(SpellingCommand::IgnoreSpelling {
             block_id: block,
             range,
-        },
-        ProseCommand::AddToDictionary {
+        }),
+        ProseCommand::Spelling(SpellingCommand::AddToDictionary {
             block_id: block,
             range,
-        },
+        }),
         ProseCommand::InsertFootnote {
             block_id: block,
             pos,

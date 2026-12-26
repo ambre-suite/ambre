@@ -6,7 +6,9 @@ use crate::logic::document::sheet::{StyleKind, read_sheet};
 use crate::logic::document::{self, Root};
 use crate::logic::outcome::tree_id;
 use crate::logic::selection::tests::two_paragraphs;
-use crate::message::{Align, BlockId, DocChar, ParagraphStyle, ProseCommand, StyleId};
+use crate::message::{
+    Align, BlockId, DocChar, ParagraphStyle, ProseCommand, StyleCommand, StyleId,
+};
 use ambre_core::index::Pos;
 use ambre_core::{Opaque, PrintLength, Pt};
 use loro::LoroValue;
@@ -37,12 +39,14 @@ fn three_with_a_style() -> (ProseState, Spot, Spot, BlockId, StyleId) {
             ..ParagraphStyle::default()
         },
     });
-    state.handle_command(ProseCommand::CreateStyleFromSelection {
-        anchor: at,
-        focus: at,
-        name: Opaque::new("Old".to_owned()),
-        kind: StyleKind::Paragraph,
-    });
+    state.handle_command(ProseCommand::Style(
+        StyleCommand::CreateStyleFromSelection {
+            anchor: at,
+            focus: at,
+            name: Opaque::new("Old".to_owned()),
+            kind: StyleKind::Paragraph,
+        },
+    ));
     let old = state.style_of(&third).expect("the third block names Old");
     (state, anchor, focus, third, old)
 }
@@ -81,12 +85,14 @@ fn a_create_leaves_the_text_and_whatever_lies_outside_the_selection() {
             StyleKind::Paragraph => (anchor, focus),
             StyleKind::Character => (anchor, (anchor.0, Pos::<DocChar>::new(3))),
         };
-        let out = state.handle_command(ProseCommand::CreateStyleFromSelection {
-            anchor,
-            focus,
-            name: Opaque::new(format!("New {kind:?}")),
-            kind,
-        });
+        let out = state.handle_command(ProseCommand::Style(
+            StyleCommand::CreateStyleFromSelection {
+                anchor,
+                focus,
+                name: Opaque::new(format!("New {kind:?}")),
+                kind,
+            },
+        ));
         assert!(out.update.is_some(), "{kind:?} is made");
         assert_eq!(frame(&state, outside, &old), before, "{kind:?}");
     }
@@ -98,12 +104,14 @@ fn a_create_leaves_the_text_and_whatever_lies_outside_the_selection() {
 #[test]
 fn an_update_to_match_leaves_the_other_blocks_and_styles() {
     let (mut state, anchor, focus, outside, old) = three_with_a_style();
-    state.handle_command(ProseCommand::CreateStyleFromSelection {
-        anchor,
-        focus,
-        name: Opaque::new("Lead".to_owned()),
-        kind: StyleKind::Paragraph,
-    });
+    state.handle_command(ProseCommand::Style(
+        StyleCommand::CreateStyleFromSelection {
+            anchor,
+            focus,
+            name: Opaque::new("Lead".to_owned()),
+            kind: StyleKind::Paragraph,
+        },
+    ));
     state.handle_command(ProseCommand::SetSelectionParagraph {
         anchor,
         focus,
@@ -113,7 +121,10 @@ fn an_update_to_match_leaves_the_other_blocks_and_styles() {
         },
     });
     let before = frame(&state, outside, &old);
-    let out = state.handle_command(ProseCommand::UpdateStyleToMatch { anchor, focus });
+    let out = state.handle_command(ProseCommand::Style(StyleCommand::UpdateStyleToMatch {
+        anchor,
+        focus,
+    }));
     assert!(out.update.is_some(), "the style takes the setting");
     assert_eq!(frame(&state, outside, &old), before);
 }

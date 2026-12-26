@@ -2,9 +2,12 @@
 //! style command is refused (`features/ambre-spec-prose-style-management.md`).
 
 use super::MarkKey;
-use super::block::{ListStyle, StyleId};
+use super::axes::DocChar;
+use super::block::{BlockId, ListStyle, StyleId};
 use super::mark::MarkValue;
 use super::paragraph::ParagraphStyle;
+use ambre_core::index::Pos;
+use ambre_core::{CommandNames, StaticKey};
 
 /// One paragraph field of a style, which a reset takes back to the parent.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -125,4 +128,91 @@ pub struct StyleGone {
     pub name: Option<ambre_core::Opaque<crate::logic::document::sheet::StyleNames>>,
     /// The paragraphs that named the style, which now read as its parent.
     pub restyled: ambre_core::Count<super::count::Paragraphs>,
+}
+
+/// One command on the named styles of a document.
+#[derive(Clone, Debug, PartialEq)]
+pub enum StyleCommand {
+    /// Read the styles the document holds, for the Styles section a page
+    /// shows with nothing in focus. It writes nothing (`PROSE-STYLE-084`).
+    ListStyles,
+    /// Read the values a style resolves to, as the edit view shows them. It
+    /// writes nothing; the answer is [`ProseEvent::StyleValues`].
+    ///
+    /// [`ProseEvent::StyleValues`]: super::ProseEvent::StyleValues
+    ReadStyle { style: StyleId },
+    /// The edit view closed: a remote change no longer reads its style
+    /// again. It writes nothing and answers nothing.
+    StopReadingStyle,
+    /// Make a style of what the first block of a selection sets over its own
+    /// style. The selection then names it, in the same commit
+    /// (`features/ambre-spec-prose-style-management.md section 1.3`).
+    CreateStyleFromSelection {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+        name: ambre_core::Opaque<crate::logic::document::sheet::StyleNames>,
+        kind: crate::logic::document::sheet::StyleKind,
+    },
+    /// Write one field of a style, or take one back. A built-in name edits
+    /// the style that takes its place (`PROSE-STYLE-053`).
+    EditStyle { style: StyleId, edit: StyleEdit },
+    /// Move what the first block of a selection sets over its style into
+    /// that style. The blocks of the selection then lose it
+    /// (`features/ambre-spec-prose-style-management.md section 1.5`).
+    UpdateStyleToMatch {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+    },
+    /// Write the name of a stored style, and nothing else (`PROSE-STYLE-061`).
+    RenameStyle {
+        style: StyleId,
+        name: ambre_core::Opaque<crate::logic::document::sheet::StyleNames>,
+    },
+    /// Mark a stored style deleted, and write no block (`PROSE-STYLE-065`).
+    DeleteStyle { style: StyleId },
+    /// Take the deletion marker off stored entry `style`, as the Undo of the
+    /// notice of a deletion does (`PROSE-STYLE-066`, `PROSE-STYLE-067`).
+    RestoreStyle { style: StyleId },
+    /// Remove one property that the text or the paragraphs of a selection
+    /// set themselves. The clear of a direct row of the format source sends
+    /// it (`PROSE-STYLE-075`).
+    ClearSourceProperty {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+        property: super::SourceProperty,
+    },
+}
+
+impl StyleCommand {
+    /// The page asks the list again on a later frame, so it may be lost.
+    pub(super) const fn traffic(&self) -> ambre_bus::Traffic {
+        match self {
+            Self::ListStyles => ambre_bus::Traffic::Lossy,
+            Self::ReadStyle { .. }
+            | Self::StopReadingStyle
+            | Self::CreateStyleFromSelection { .. }
+            | Self::EditStyle { .. }
+            | Self::UpdateStyleToMatch { .. }
+            | Self::RenameStyle { .. }
+            | Self::DeleteStyle { .. }
+            | Self::RestoreStyle { .. }
+            | Self::ClearSourceProperty { .. } => ambre_bus::Traffic::Lossless,
+        }
+    }
+
+    /// What the person was doing, as a refusal names it.
+    pub(super) fn name(&self) -> StaticKey<CommandNames> {
+        StaticKey::new(match self {
+            Self::ListStyles => "listing the styles",
+            Self::ReadStyle { .. } => "reading the style",
+            Self::StopReadingStyle => "closing the style",
+            Self::CreateStyleFromSelection { .. } => "making a style of the selection",
+            Self::EditStyle { .. } => "editing the style",
+            Self::UpdateStyleToMatch { .. } => "updating the style to match the selection",
+            Self::RenameStyle { .. } => "renaming the style",
+            Self::DeleteStyle { .. } => "deleting the style",
+            Self::RestoreStyle { .. } => "restoring the style",
+            Self::ClearSourceProperty { .. } => "clearing the property",
+        })
+    }
 }

@@ -14,7 +14,7 @@ use ambre_core::{Doc, Point, Px, View};
 use crate::logic::document::mark::MarkRoot;
 use crate::logic::document::rebase;
 use crate::logic::layout::run::RunChar;
-use crate::message::{ActiveMarks, MarkAction, ProseCommand, TriState, Words};
+use crate::message::{ActiveMarks, MarkAction, ProseCommand, StyleCommand, TriState, Words};
 use crate::ui::caret::Spot;
 use crate::ui::state::ProseUiState;
 
@@ -205,7 +205,7 @@ impl ProseUiState {
             self.marks = None;
             self.marks_asked = None;
             return (self.styles_asked != Some(self.layout_version))
-                .then_some(ProseCommand::ListStyles);
+                .then_some(ProseCommand::Style(StyleCommand::ListStyles));
         };
         if self.marks_asked == Some((selection, self.layout_version)) {
             return None;
@@ -493,19 +493,30 @@ impl ProseUiState {
         let value = match value {
             TextValue::DefaultFont(font) => return Some(ProseCommand::SetDefaultFont { font }),
             TextValue::EditStyle { style, edit } => {
-                return Some(ProseCommand::EditStyle { style, edit });
+                return Some(ProseCommand::Style(StyleCommand::EditStyle { style, edit }));
             }
             TextValue::RenameStyle { style, name } => {
-                return Some(ProseCommand::RenameStyle { style, name });
+                return Some(ProseCommand::Style(StyleCommand::RenameStyle {
+                    style,
+                    name,
+                }));
             }
-            TextValue::DeleteStyle(style) => return Some(ProseCommand::DeleteStyle { style }),
-            TextValue::RestoreStyle(style) => return Some(ProseCommand::RestoreStyle { style }),
-            TextValue::StopReadingStyle => return Some(ProseCommand::StopReadingStyle),
+            TextValue::DeleteStyle(style) => {
+                return Some(ProseCommand::Style(StyleCommand::DeleteStyle { style }));
+            }
+            TextValue::RestoreStyle(style) => {
+                return Some(ProseCommand::Style(StyleCommand::RestoreStyle { style }));
+            }
+            TextValue::StopReadingStyle => {
+                return Some(ProseCommand::Style(StyleCommand::StopReadingStyle));
+            }
             TextValue::Picture(picture, align) => return picture.align_as(align),
-            TextValue::ReadStyle(style) => return Some(ProseCommand::ReadStyle { style }),
+            TextValue::ReadStyle(style) => {
+                return Some(ProseCommand::Style(StyleCommand::ReadStyle { style }));
+            }
             TextValue::InStyle(style, value) => {
                 let edit = crate::ui::style_list::style_edit_of(*value)?;
-                return Some(ProseCommand::EditStyle { style, edit });
+                return Some(ProseCommand::Style(StyleCommand::EditStyle { style, edit }));
             }
             other => other,
         };
@@ -572,18 +583,25 @@ impl ProseUiState {
                 focus,
                 edit,
             }),
-            TextValue::NewStyle { name, kind } => Some(ProseCommand::CreateStyleFromSelection {
+            TextValue::NewStyle { name, kind } => Some(ProseCommand::Style(
+                StyleCommand::CreateStyleFromSelection {
+                    anchor,
+                    focus,
+                    name,
+                    kind,
+                },
+            )),
+            TextValue::UpdateStyle => Some(ProseCommand::Style(StyleCommand::UpdateStyleToMatch {
                 anchor,
                 focus,
-                name,
-                kind,
-            }),
-            TextValue::UpdateStyle => Some(ProseCommand::UpdateStyleToMatch { anchor, focus }),
-            TextValue::ClearSource(property) => Some(ProseCommand::ClearSourceProperty {
-                anchor,
-                focus,
-                property,
-            }),
+            })),
+            TextValue::ClearSource(property) => {
+                Some(ProseCommand::Style(StyleCommand::ClearSourceProperty {
+                    anchor,
+                    focus,
+                    property,
+                }))
+            }
             TextValue::CharacterStyle(style) => {
                 mark(MarkRoot::CharStyle, style.map(|id| id.as_str().to_owned()))
             }

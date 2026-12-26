@@ -4,7 +4,9 @@
 use crate::logic::ProseState;
 use crate::logic::document::sheet::{NamedStyle, StyleKind, StyleSheet, read_sheet};
 use crate::logic::outcome::ProseOutcome;
-use crate::message::{Align, BlockId, DocChar, ParagraphStyle, ProseCommand, StyleEdit, StyleId};
+use crate::message::{
+    Align, BlockId, DocChar, ParagraphStyle, ProseCommand, StyleCommand, StyleEdit, StyleId,
+};
 use ambre_core::index::Pos;
 use ambre_core::{Opaque, PrintLength, Pt};
 
@@ -27,19 +29,21 @@ fn spaced(after: f32) -> ParagraphStyle {
 }
 
 fn create(state: &mut ProseState, at: (BlockId, Pos<DocChar>), name: &str) -> ProseOutcome {
-    state.handle_command(ProseCommand::CreateStyleFromSelection {
-        anchor: at,
-        focus: at,
-        name: Opaque::new(name.to_owned()),
-        kind: StyleKind::Paragraph,
-    })
+    state.handle_command(ProseCommand::Style(
+        StyleCommand::CreateStyleFromSelection {
+            anchor: at,
+            focus: at,
+            name: Opaque::new(name.to_owned()),
+            kind: StyleKind::Paragraph,
+        },
+    ))
 }
 
 fn edit(state: &mut ProseState, style: &StyleId, edit: StyleEdit) -> ProseOutcome {
-    state.handle_command(ProseCommand::EditStyle {
+    state.handle_command(ProseCommand::Style(StyleCommand::EditStyle {
         style: style.clone(),
         edit,
-    })
+    }))
 }
 
 /// Two peers over one seeded document.
@@ -94,9 +98,9 @@ fn two_peers_keep_two_styles_of_one_name_and_a_delete_writes_no_block() {
     assert_eq!(sheet(&alice), sheet(&bob));
     let named = alice.style_of(&block).expect("the block names one");
     assert_eq!(bob.style_of(&block), Some(named.clone()));
-    let from_alice = alice.handle_command(ProseCommand::DeleteStyle {
+    let from_alice = alice.handle_command(ProseCommand::Style(StyleCommand::DeleteStyle {
         style: named.clone(),
-    });
+    }));
     let from_bob = bob.handle_command(ProseCommand::SetSelectionStyle {
         anchor: at,
         focus: at,
@@ -162,11 +166,13 @@ fn two_parents_set_into_a_cycle_resolve_alike() {
 #[test]
 fn a_rename_against_a_deletion_leaves_the_style_deleted() {
     let (mut alice, mut bob, id) = two_peers_with_a_style();
-    let from_alice = alice.handle_command(ProseCommand::RenameStyle {
+    let from_alice = alice.handle_command(ProseCommand::Style(StyleCommand::RenameStyle {
         style: id.clone(),
         name: Opaque::new("Renamed".to_owned()),
-    });
-    let from_bob = bob.handle_command(ProseCommand::DeleteStyle { style: id.clone() });
+    }));
+    let from_bob = bob.handle_command(ProseCommand::Style(StyleCommand::DeleteStyle {
+        style: id.clone(),
+    }));
     exchange(&mut alice, &mut bob, &from_alice, &from_bob);
     for state in [&alice, &bob] {
         assert!(sheet(state).get(&id).is_some_and(NamedStyle::is_deleted));
@@ -183,9 +189,9 @@ fn a_peer_edit_of_the_style_in_the_edit_view_reaches_it() {
     let made = create(&mut alice, at, "Lead");
     bob.apply_remote(made.update.as_ref().expect("a delta from alice"));
     let lead = alice.style_of(&block).expect("the block names Lead");
-    alice.handle_command(ProseCommand::ReadStyle {
+    alice.handle_command(ProseCommand::Style(StyleCommand::ReadStyle {
         style: lead.clone(),
-    });
+    }));
     let from_bob = edit(&mut bob, &lead, StyleEdit::SetParagraph(centred()));
     let events = alice.apply_remote(from_bob.update.as_ref().expect("a delta from bob"));
     let shown = events.iter().find_map(|event| match event {
@@ -198,7 +204,7 @@ fn a_peer_edit_of_the_style_in_the_edit_view_reaches_it() {
         shown.marks.values.align,
         ambre_commands::Reading::Uniform(Align::Center)
     );
-    alice.handle_command(ProseCommand::StopReadingStyle);
+    alice.handle_command(ProseCommand::Style(StyleCommand::StopReadingStyle));
     let again = edit(&mut bob, &lead, StyleEdit::SetParagraph(spaced(4.0)));
     let events = alice.apply_remote(again.update.as_ref().expect("a delta from bob"));
     assert!(
@@ -219,9 +225,9 @@ fn an_undo_and_a_peer_deletion_reach_the_edit_view() {
     let made = create(&mut alice, at, "Lead");
     bob.apply_remote(made.update.as_ref().expect("a delta from alice"));
     let lead = alice.style_of(&block).expect("the block names Lead");
-    alice.handle_command(ProseCommand::ReadStyle {
+    alice.handle_command(ProseCommand::Style(StyleCommand::ReadStyle {
         style: lead.clone(),
-    });
+    }));
     let edited = edit(&mut alice, &lead, StyleEdit::SetParagraph(centred()));
     bob.apply_remote(edited.update.as_ref().expect("a delta from alice"));
     let undone = alice.handle_command(ProseCommand::Undo);
@@ -235,9 +241,9 @@ fn an_undo_and_a_peer_deletion_reach_the_edit_view() {
         "the undo reaches the view"
     );
     bob.apply_remote(undone.update.as_ref().expect("a delta from alice"));
-    let gone = bob.handle_command(ProseCommand::DeleteStyle {
+    let gone = bob.handle_command(ProseCommand::Style(StyleCommand::DeleteStyle {
         style: lead.clone(),
-    });
+    }));
     let events = alice.apply_remote(gone.update.as_ref().expect("a delta from bob"));
     assert!(events.contains(&ProseEvent::StyleLost(lead)));
     let typed = alice.handle_command(ProseCommand::InsertText {

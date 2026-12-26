@@ -13,7 +13,7 @@ use ambre_draw::{Color, DocumentWalk};
 use super::{PagePalette, PageView, PageWalk};
 use crate::logic::ProseState;
 use crate::logic::outcome::{block_id, tree_id};
-use crate::message::{BlockId, BlockInit, CursorPosition, ProseCommand, RemoteCursor};
+use crate::message::{BlockId, BlockInit, CursorPosition, FindCommand, ProseCommand, RemoteCursor};
 use crate::ui::cache::{Builds, RunCache, RunKey};
 use crate::ui::state::ProseUiState;
 use crate::ui::tests::{append, down, laid_out};
@@ -400,11 +400,14 @@ fn the_current_match_alone_is_outlined() {
     let query = text.map(|text| {
         ambre_bus::app::find::FindQuery::new(text, crate::message::FindOptions::default())
     });
-    let first = outline(&mut ui, ProseCommand::FindStart { query });
-    let second = outline(&mut ui, ProseCommand::FindNext);
+    let first = outline(
+        &mut ui,
+        ProseCommand::Find(FindCommand::FindStart { query }),
+    );
+    let second = outline(&mut ui, ProseCommand::Find(FindCommand::FindNext));
     assert_eq!((first.len(), second.len()), (4, 4), "one box");
     assert!(second[0] > first[1], "{first:?} then {second:?}");
-    assert!(outline(&mut ui, ProseCommand::FindClose).is_empty());
+    assert!(outline(&mut ui, ProseCommand::Find(FindCommand::FindClose)).is_empty());
 }
 
 #[test]

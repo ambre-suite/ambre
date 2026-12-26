@@ -7,7 +7,7 @@ fn pairs(spans: Vec<Span<crate::message::DocChar>>) -> Vec<(u32, u32)> {
 
 use super::*;
 use crate::message::DocChar;
-use crate::message::{BlockId, BlockInit, ProseCommand};
+use crate::message::{BlockId, BlockInit, FindCommand, ProseCommand};
 
 fn query(text: &str) -> Option<FindQuery<FindOptions>> {
     ambre_bus::app::find::FindText::new(text.to_owned())
@@ -126,9 +126,11 @@ fn offsets_count_code_points() {
 #[test]
 fn every_match_is_reported_in_document_order() {
     let (mut state, ids) = document(&["one two one", "two one"]);
-    let (matches, current) = results(&state.handle_command(ProseCommand::FindStart {
-        query: query("one"),
-    }));
+    let (matches, current) = results(&state.handle_command(ProseCommand::Find(
+        FindCommand::FindStart {
+            query: query("one"),
+        },
+    )));
     let expected = vec![
         FindMatch {
             block_id: ids[0],
@@ -151,7 +153,9 @@ fn every_match_is_reported_in_document_order() {
 fn a_query_across_a_block_boundary_never_matches() {
     let (mut state, _) = document(&["the end", "of it"]);
     for text in ["end\nof", "endof", "end of"] {
-        let outcome = state.handle_command(ProseCommand::FindStart { query: query(text) });
+        let outcome = state.handle_command(ProseCommand::Find(FindCommand::FindStart {
+            query: query(text),
+        }));
         assert!(results(&outcome).0.is_empty(), "{text:?} matched");
     }
 }
@@ -178,9 +182,9 @@ fn a_table_cell_is_body_text_and_is_searched() {
         pos: Pos::<DocChar>::ZERO,
         text: "needle".to_owned(),
     });
-    let outcome = state.handle_command(ProseCommand::FindStart {
+    let outcome = state.handle_command(ProseCommand::Find(FindCommand::FindStart {
         query: query("needle"),
-    });
+    }));
     assert_eq!(results(&outcome).0.len(), 1);
 }
 
@@ -188,10 +192,12 @@ fn a_table_cell_is_body_text_and_is_searched() {
 fn opening_walking_and_closing_write_nothing() {
     let (mut state, _) = document(&["a b a b a"]);
     let before = state.document().oplog_vv();
-    let opened = state.handle_command(ProseCommand::FindStart { query: query("a") });
+    let opened = state.handle_command(ProseCommand::Find(FindCommand::FindStart {
+        query: query("a"),
+    }));
     assert!(opened.update.is_none() && opened.ephemeral.is_none());
     let listed = results(&opened).0;
-    let walked = state.handle_command(ProseCommand::FindNext);
+    let walked = state.handle_command(ProseCommand::Find(FindCommand::FindNext));
     assert_eq!(
         walked.display,
         vec![ProseEvent::FindUpdated {
@@ -199,14 +205,14 @@ fn opening_walking_and_closing_write_nothing() {
         }]
     );
     assert!(walked.update.is_none() && walked.ephemeral.is_none());
-    let back = state.handle_command(ProseCommand::FindPrev);
+    let back = state.handle_command(ProseCommand::Find(FindCommand::FindPrev));
     assert_eq!(
         back.display,
         vec![ProseEvent::FindUpdated {
             current: Some(Pos::<Match>::new(0))
         }]
     );
-    let wrapped = state.handle_command(ProseCommand::FindPrev);
+    let wrapped = state.handle_command(ProseCommand::Find(FindCommand::FindPrev));
     assert_eq!(
         wrapped.display,
         vec![ProseEvent::FindUpdated {
@@ -214,7 +220,7 @@ fn opening_walking_and_closing_write_nothing() {
         }]
     );
     assert_eq!(state.find.as_ref().map(|s| s.matches.clone()), Some(listed));
-    let closed = state.handle_command(ProseCommand::FindClose);
+    let closed = state.handle_command(ProseCommand::Find(FindCommand::FindClose));
     assert!(closed.update.is_none() && closed.ephemeral.is_none());
     assert_eq!(state.document().oplog_vv(), before);
 }
@@ -224,11 +230,13 @@ fn opening_walking_and_closing_write_nothing() {
 #[test]
 fn an_empty_query_clears_the_highlight() {
     let (mut state, _) = document(&["needle"]);
-    let found = state.handle_command(ProseCommand::FindStart {
+    let found = state.handle_command(ProseCommand::Find(FindCommand::FindStart {
         query: query("needle"),
-    });
+    }));
     assert_eq!(results(&found).0.len(), 1);
-    let cleared = state.handle_command(ProseCommand::FindStart { query: query("") });
+    let cleared = state.handle_command(ProseCommand::Find(FindCommand::FindStart {
+        query: query(""),
+    }));
     assert_eq!(results(&cleared), (Vec::new(), None));
     assert!(cleared.update.is_none());
 }
@@ -238,21 +246,21 @@ fn an_empty_query_clears_the_highlight() {
 #[test]
 fn an_emptied_field_closes_the_search() {
     let (mut state, _) = document(&["needle"]);
-    state.handle_command(ProseCommand::FindStart {
+    state.handle_command(ProseCommand::Find(FindCommand::FindStart {
         query: query("needle"),
-    });
-    let cleared = state.handle_command(ProseCommand::FindStart { query: None });
+    }));
+    let cleared = state.handle_command(ProseCommand::Find(FindCommand::FindStart { query: None }));
     assert_eq!(results(&cleared), (Vec::new(), None));
     assert!(cleared.update.is_none());
     let after = [
-        ProseCommand::FindNext,
-        ProseCommand::FindPrev,
-        ProseCommand::ReplaceOne {
+        ProseCommand::Find(FindCommand::FindNext),
+        ProseCommand::Find(FindCommand::FindPrev),
+        ProseCommand::Find(FindCommand::ReplaceOne {
             replacement: "pin".to_owned(),
-        },
-        ProseCommand::ReplaceAll {
+        }),
+        ProseCommand::Find(FindCommand::ReplaceAll {
             replacement: "pin".to_owned(),
-        },
+        }),
     ];
     for command in after {
         let label = format!("{command:?}");
@@ -274,21 +282,21 @@ fn an_emptied_field_closes_the_search() {
 #[test]
 fn a_resume_point_edited_away_restarts_at_the_first_hit() {
     let (mut state, ids) = document(&["needle one", "needle two", "needle three"]);
-    let opened = state.handle_command(ProseCommand::FindStart {
+    let opened = state.handle_command(ProseCommand::Find(FindCommand::FindStart {
         query: query("needle"),
-    });
+    }));
     assert_eq!(results(&opened).1, Some(Pos::<Match>::ZERO));
-    state.handle_command(ProseCommand::FindNext);
-    state.handle_command(ProseCommand::FindNext);
+    state.handle_command(ProseCommand::Find(FindCommand::FindNext));
+    state.handle_command(ProseCommand::Find(FindCommand::FindNext));
     for id in &ids[1..] {
         state.handle_command(ProseCommand::DeleteText {
             block_id: *id,
             range: Span::<DocChar>::from_usize_range(0..6),
         });
     }
-    let outcome = state.handle_command(ProseCommand::ReplaceOne {
+    let outcome = state.handle_command(ProseCommand::Find(FindCommand::ReplaceOne {
         replacement: "pin".to_owned(),
-    });
+    }));
     let (matches, current) = results(&outcome);
     assert_eq!(matches.len(), 1);
     assert_eq!(matches[0].block_id, ids[0]);
@@ -300,11 +308,13 @@ fn a_resume_point_edited_away_restarts_at_the_first_hit() {
 #[test]
 fn closing_drops_the_session_and_clears_the_highlight() {
     let (mut state, _) = document(&["x"]);
-    state.handle_command(ProseCommand::FindStart { query: query("x") });
-    let closed = state.handle_command(ProseCommand::FindClose);
+    state.handle_command(ProseCommand::Find(FindCommand::FindStart {
+        query: query("x"),
+    }));
+    let closed = state.handle_command(ProseCommand::Find(FindCommand::FindClose));
     assert_eq!(results(&closed), (Vec::new(), None));
     assert!(state.find.is_none());
-    let walked = state.handle_command(ProseCommand::FindNext);
+    let walked = state.handle_command(ProseCommand::Find(FindCommand::FindNext));
     assert!(matches!(
         walked.display.as_slice(),
         [ProseEvent::Error(e)] if e.reason == ProseRefusal::FindRefused(FindRefusal::NoSearch)
@@ -314,13 +324,13 @@ fn closing_drops_the_session_and_clears_the_highlight() {
 #[test]
 fn replace_one_replaces_exactly_the_current_range() {
     let (mut state, ids) = document(&["cat cat", "cat"]);
-    state.handle_command(ProseCommand::FindStart {
+    state.handle_command(ProseCommand::Find(FindCommand::FindStart {
         query: query("cat"),
-    });
-    state.handle_command(ProseCommand::FindNext);
-    let outcome = state.handle_command(ProseCommand::ReplaceOne {
+    }));
+    state.handle_command(ProseCommand::Find(FindCommand::FindNext));
+    let outcome = state.handle_command(ProseCommand::Find(FindCommand::ReplaceOne {
         replacement: "dog".to_owned(),
-    });
+    }));
     assert!(outcome.update.is_some());
     assert_eq!(texts(&state, &ids), vec!["cat dog", "cat"]);
     let (matches, current) = results(&outcome);
@@ -333,13 +343,13 @@ fn replace_one_replaces_exactly_the_current_range() {
 #[test]
 fn replace_one_walks_past_the_text_it_wrote() {
     let (mut state, ids) = document(&["cat cat", "cat"]);
-    state.handle_command(ProseCommand::FindStart {
+    state.handle_command(ProseCommand::Find(FindCommand::FindStart {
         query: query("cat"),
-    });
+    }));
     let mut replace = || {
-        let outcome = state.handle_command(ProseCommand::ReplaceOne {
+        let outcome = state.handle_command(ProseCommand::Find(FindCommand::ReplaceOne {
             replacement: "cat, cat".to_owned(),
-        });
+        }));
         let (matches, current) = results(&outcome);
         let at = current.and_then(Pos::to_index).expect("a current match");
         matches[at]
@@ -375,10 +385,12 @@ fn a_replacement_of_one_character_keeps_its_link_and_its_thread() {
             text: "why?".to_owned(),
             now: ambre_core::Instant::<ambre_core::Authored>::new(10),
         });
-        state.handle_command(ProseCommand::FindStart { query: query("x") });
-        state.handle_command(ProseCommand::ReplaceOne {
+        state.handle_command(ProseCommand::Find(FindCommand::FindStart {
+            query: query("x"),
+        }));
+        state.handle_command(ProseCommand::Find(FindCommand::ReplaceOne {
             replacement: replacement.to_owned(),
-        });
+        }));
         let body = state.body_of(&tree_id(ids[0])).expect("a body");
         let marked: Vec<(String, usize)> = body
             .to_delta()
@@ -421,14 +433,14 @@ fn a_replacement_keeps_the_marks_of_the_words_it_replaces() {
             text: "which one?".to_owned(),
             now: ambre_core::Instant::<ambre_core::Authored>::new(10),
         });
-        state.handle_command(ProseCommand::FindStart {
+        state.handle_command(ProseCommand::Find(FindCommand::FindStart {
             query: query("cat"),
-        });
+        }));
         let replacement = "tiger".to_owned();
         state.handle_command(if all {
-            ProseCommand::ReplaceAll { replacement }
+            ProseCommand::Find(FindCommand::ReplaceAll { replacement })
         } else {
-            ProseCommand::ReplaceOne { replacement }
+            ProseCommand::Find(FindCommand::ReplaceOne { replacement })
         });
         assert_eq!(texts(&state, &ids), vec!["a tiger."]);
         let body = state.body_of(&tree_id(ids[0])).expect("a body");
@@ -464,12 +476,12 @@ fn a_replacement_keeps_the_marks_of_the_words_it_replaces() {
 #[test]
 fn replace_all_replaces_every_match_and_nothing_else() {
     let (mut state, ids) = document(&["a-cat-b-cat", "cat!", "none"]);
-    state.handle_command(ProseCommand::FindStart {
+    state.handle_command(ProseCommand::Find(FindCommand::FindStart {
         query: query("cat"),
-    });
-    let outcome = state.handle_command(ProseCommand::ReplaceAll {
+    }));
+    let outcome = state.handle_command(ProseCommand::Find(FindCommand::ReplaceAll {
         replacement: "tiger".to_owned(),
-    });
+    }));
     assert_eq!(
         texts(&state, &ids),
         vec!["a-tiger-b-tiger", "tiger!", "none"]
@@ -484,20 +496,24 @@ fn replacing_backwards_keeps_every_later_position_valid() {
     // block. Applied forwards, the second range would land in the middle
     // of the first replacement.
     let (mut state, ids) = document(&["ab ab ab"]);
-    state.handle_command(ProseCommand::FindStart { query: query("ab") });
-    state.handle_command(ProseCommand::ReplaceAll {
+    state.handle_command(ProseCommand::Find(FindCommand::FindStart {
+        query: query("ab"),
+    }));
+    state.handle_command(ProseCommand::Find(FindCommand::ReplaceAll {
         replacement: "abab".to_owned(),
-    });
+    }));
     assert_eq!(texts(&state, &ids), vec!["abab abab abab"]);
 }
 
 #[test]
 fn a_replace_all_is_one_undo_item() {
     let (mut state, ids) = document(&["x x", "x"]);
-    state.handle_command(ProseCommand::FindStart { query: query("x") });
-    state.handle_command(ProseCommand::ReplaceAll {
+    state.handle_command(ProseCommand::Find(FindCommand::FindStart {
+        query: query("x"),
+    }));
+    state.handle_command(ProseCommand::Find(FindCommand::ReplaceAll {
         replacement: "yy".to_owned(),
-    });
+    }));
     state.handle_command(ProseCommand::Undo);
     assert_eq!(texts(&state, &ids), vec!["x x", "x"]);
 }
@@ -509,7 +525,7 @@ fn a_regular_expression_is_refused_rather_than_read_literally() {
     if let Some(q) = q.as_mut() {
         q.options.pattern = crate::message::PatternKind::Regex;
     }
-    let outcome = state.handle_command(ProseCommand::FindStart { query: q });
+    let outcome = state.handle_command(ProseCommand::Find(FindCommand::FindStart { query: q }));
     assert!(matches!(outcome.display.as_slice(), [ProseEvent::Error(_)]));
     assert!(state.find.is_none());
 }
@@ -526,9 +542,9 @@ fn the_text_of_a_band_is_never_matched() {
         pos: Pos::<DocChar>::ZERO,
         text: "needle".to_owned(),
     });
-    let outcome = state.handle_command(ProseCommand::FindStart {
+    let outcome = state.handle_command(ProseCommand::Find(FindCommand::FindStart {
         query: query("needle"),
-    });
+    }));
     let (matches, _) = results(&outcome);
     assert_eq!(matches.len(), 1);
     assert_ne!(matches[0].block_id, header);
@@ -540,11 +556,11 @@ fn the_text_of_a_band_is_never_matched() {
 #[test]
 fn a_pause_searches_again_and_keeps_the_walk_on_its_match() {
     let (mut state, ids) = document(&["a word", "word and word", "word"]);
-    state.handle_command(ProseCommand::FindStart {
+    state.handle_command(ProseCommand::Find(FindCommand::FindStart {
         query: query("word"),
-    });
+    }));
     for _ in 0..2 {
-        state.handle_command(ProseCommand::FindNext);
+        state.handle_command(ProseCommand::Find(FindCommand::FindNext));
     }
     let lists = |out: &ProseOutcome| {
         out.display
@@ -599,9 +615,9 @@ fn a_replacement_while_suggesting_is_one_suggestion() {
     for (accept, settled) in [(true, "a play, work"), (false, "a work, work")] {
         let (mut state, ids) = suggesting(&["a work, work"]);
         state.find_start(query("work"));
-        let outcome = state.handle_command(ProseCommand::ReplaceOne {
+        let outcome = state.handle_command(ProseCommand::Find(FindCommand::ReplaceOne {
             replacement: "play".to_owned(),
-        });
+        }));
         assert_eq!(texts(&state, &ids), ["a workplay, work"]);
         let (matches, current) = results(&outcome);
         assert_eq!((matches.len(), current), (1, Some(Pos::<Match>::ZERO)));
@@ -631,9 +647,9 @@ fn a_replace_all_while_suggesting_proposes_each_match_once() {
     let (mut state, ids) = suggesting(&["work work", "a work"]);
     state.find_start(query("work"));
     let all = |state: &mut ProseState| {
-        state.handle_command(ProseCommand::ReplaceAll {
+        state.handle_command(ProseCommand::Find(FindCommand::ReplaceAll {
             replacement: "play".to_owned(),
-        })
+        }))
     };
     let outcome = all(&mut state);
     assert!(outcome.display.contains(&ProseEvent::ReplaceDone {
@@ -659,9 +675,9 @@ fn a_suggested_replacement_takes_the_marks_of_its_first_character() {
     body.mark(0..1, "a", "https://a.example").expect("a link");
     body.mark(1..4, "b", true).expect("a bold end");
     state.find_start(query("work"));
-    state.handle_command(ProseCommand::ReplaceOne {
+    state.handle_command(ProseCommand::Find(FindCommand::ReplaceOne {
         replacement: "play".to_owned(),
-    });
+    }));
     let body = document::get_block_text(&state.doc, &id);
     let keys: Vec<String> = body
         .slice_delta(4, 8, loro::cursor::PosType::Unicode)
@@ -689,9 +705,9 @@ fn a_replacement_of_ones_own_suggestion_leaves_the_new_text_alone() {
         text: "work".to_owned(),
     });
     state.find_start(query("work"));
-    state.handle_command(ProseCommand::ReplaceOne {
+    state.handle_command(ProseCommand::Find(FindCommand::ReplaceOne {
         replacement: "play".to_owned(),
-    });
+    }));
     assert_eq!(texts(&state, &ids), ["a play"]);
     let pending = state.suggestions();
     assert_eq!(pending.len(), 1);

@@ -656,8 +656,8 @@ ambre-prose | src/message/command.rs | crate::message::command | ProseCommand::I
 ambre-prose | src/message/command.rs | crate::message::command | ProseCommand::InsertText.text | field | String	free-text	user content
 ambre-prose | src/message/command.rs | crate::message::command | ProseCommand::Paste.html | field | Option<String>	free-text	user content
 ambre-prose | src/message/command.rs | crate::message::command | ProseCommand::Paste.text | field | String	free-text	user content
-ambre-prose | src/message/command.rs | crate::message::command | ProseCommand::ReplaceAll.replacement | field | String	free-text	user content
-ambre-prose | src/message/command.rs | crate::message::command | ProseCommand::ReplaceOne.replacement | field | String	free-text	user content
+ambre-prose | src/message/find.rs | crate::message::find | FindCommand::ReplaceAll.replacement | field | String	free-text	user content
+ambre-prose | src/message/find.rs | crate::message::find | FindCommand::ReplaceOne.replacement | field | String	free-text	user content
 ambre-prose | src/message/command.rs | crate::message::command | ProseCommand::ReplyToComment.text | field | String	free-text	user content
 ambre-prose | src/message/command_meta.rs | crate::message::command_meta | ProseCommand::is_mutating() | ret | bool	generic	predicate
 ambre-prose | src/message/event.rs | crate::message::event | ProseEvent::Clipboard.html | field | String	free-text	user content

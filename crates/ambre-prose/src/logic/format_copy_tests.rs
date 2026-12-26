@@ -7,7 +7,7 @@ use crate::logic::tables::tests::{cell_at, document_with_table, first_block_of, 
 use crate::message::{
     Align, BlockId, BlockInit, BlockType, DocChar, EditMode, FormatStep, HeadingLevel, ListStyle,
     MarkAction, OrderedStyle, ParagraphKind, ParagraphStyle, ProseCommand, ProseEvent,
-    ProseRefusal, TabAlignment, TabLeader, TabStop, TodoMark,
+    ProseRefusal, StyleCommand, TabAlignment, TabLeader, TabStop, TodoMark,
 };
 use ambre_core::index::{Pos, Span};
 use ambre_core::{PrintLength, Pt};
@@ -435,7 +435,9 @@ fn a_style_deleted_after_the_take_is_not_named() {
     let (mut state, first, second) = fresh();
     let named = made_style(&mut state, at(first, 0), at(first, 5), "Centred");
     copy(&mut state, at(first, 0), at(first, 5), FormatStep::Take);
-    state.handle_command(ProseCommand::DeleteStyle { style: named });
+    state.handle_command(ProseCommand::Style(StyleCommand::DeleteStyle {
+        style: named,
+    }));
     copy(&mut state, at(second, 0), at(second, 5), FormatStep::Lay);
     assert_eq!(state.style_of(&second), None);
 }

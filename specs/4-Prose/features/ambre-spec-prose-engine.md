@@ -428,8 +428,9 @@ pub enum ProseCommand {
     CountWords,
 
     // -- Styles (`features/ambre-spec-prose-style-management.md`) --
-    /// The view sends it with nothing in focus; it writes nothing (`PROSE-STYLE-084`).
-    ListStyles,
+    /// `ListStyles`, which the view sends with nothing in focus and which writes nothing
+    /// (`PROSE-STYLE-084`), and every command on a named style.
+    Style(StyleCommand),
     /// Reading the kind of a block, for a Tab the layout may answer late (`PROSE-UI-503`).
     ReadBlockKind { block_id: BlockId },
 
@@ -457,12 +458,8 @@ pub enum ProseCommand {
     StampModified         { now: Instant<Authored> },
 
     // -- Find and replace (`features/ambre-spec-prose-find-replace.md`) --
-    FindStart  { query: FindQuery<FindOptions> },
-    FindNext,
-    FindPrev,
-    FindClose,
-    ReplaceOne { replacement: String },
-    ReplaceAll { replacement: String },
+    /// `FindStart`, `FindNext`, `FindPrev`, `FindClose`, `ReplaceOne` and `ReplaceAll`.
+    Find(FindCommand),
 
     // -- Footnotes --
     InsertFootnote  { block_id: BlockId, pos: Pos<DocChar>, note_text: String },

@@ -133,18 +133,18 @@ pub enum ProseEvent {
     /// [`ProseCommand::ReadBlockKind`]: super::ProseCommand::ReadBlockKind
     BlockKind { block_id: BlockId, seat: BlockSeat },
     /// The live styles of the document and how each row draws its name. It
-    /// answers [`ProseCommand::ListStyles`] (`PROSE-STYLE-084`).
+    /// answers [`StyleCommand::ListStyles`] (`PROSE-STYLE-084`).
     ///
-    /// [`ProseCommand::ListStyles`]: super::ProseCommand::ListStyles
+    /// [`StyleCommand::ListStyles`]: super::StyleCommand::ListStyles
     StylesListed {
         styles: Vec<super::StyleChoice>,
         looks: Vec<super::StyleLook>,
     },
     /// The values a style resolves to, as the controls of the panel read a
-    /// selection. It answers [`ProseCommand::ReadStyle`] and each local edit
+    /// selection. It answers [`StyleCommand::ReadStyle`] and each local edit
     /// of that style.
     ///
-    /// [`ProseCommand::ReadStyle`]: super::ProseCommand::ReadStyle
+    /// [`StyleCommand::ReadStyle`]: super::StyleCommand::ReadStyle
     /// Boxed, as for [`Self::SelectionMarks`].
     StyleValues(Box<super::StyleShown>),
     /// The style the open edit view shows is no longer in the document: a

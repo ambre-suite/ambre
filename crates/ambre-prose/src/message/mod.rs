@@ -38,7 +38,9 @@ mod presence;
 mod refusal;
 /// The format source of the text at the caret.
 mod source;
-/// The values of the style commands.
+/// The commands on a misspelled word.
+mod spelling;
+/// The commands on the named styles, and their values.
 mod style;
 /// What a person decides on the suggestions of a document.
 mod suggestion;
@@ -61,7 +63,7 @@ pub use block::{BlockId, BlockInit, BlockType, ListStyle, StyleId, TypedMarker, 
 pub use command::ProseCommand;
 pub use count::{Graphemes, Paragraphs, WordCount, Words};
 pub use event::{BlockSeat, ChangeOrigin, ProseEvent, SharedLayout, TextEdit, TextMove, TextStep};
-pub use find::{FindMatch, FindOptions, FindRefusal, FindReveal, PatternKind};
+pub use find::{FindCommand, FindMatch, FindOptions, FindRefusal, FindReveal, PatternKind};
 pub use interop::{
     ConversionReport, ExportFormat, ImportFormat, LiftedBlock, PdfExport, ProseConstruct,
     ProseImport, ProseInterop, ReviewExport, WordExport,
@@ -82,7 +84,8 @@ pub use presence::{
 };
 pub use refusal::{LeftOut, ProseError, ProseRefusal, RefusedAction, TableValue};
 pub use source::{SourceLevel, SourceProperty, SourceRow, SourceValue};
-pub use style::{ParagraphField, StyleEdit, StyleGone, StyleRefusal, StyleShown};
+pub use spelling::SpellingCommand;
+pub use style::{ParagraphField, StyleCommand, StyleEdit, StyleGone, StyleRefusal, StyleShown};
 pub use suggestion::SuggestionVerdict;
 pub use table::{
     CellBorder, CellEdge, CellEdges, CellFormat, ColSize, LineAxis, LineSide, MOST_TABLE_COLS,

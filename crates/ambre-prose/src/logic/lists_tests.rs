@@ -1,6 +1,6 @@
 use super::*;
 use crate::message::DocChar;
-use crate::message::{BlockId, BlockInit, OrderedStyle, ProseCommand, ProseEvent};
+use crate::message::{BlockId, BlockInit, OrderedStyle, ProseCommand, ProseEvent, StyleCommand};
 use ambre_core::index::Pos;
 
 /// Every live block in document order, with what a list gesture is allowed
@@ -302,12 +302,14 @@ fn a_typed_list_keeps_the_text_the_settings_and_the_other_blocks() {
             ..ParagraphStyle::default()
         },
     });
-    state.handle_command(ProseCommand::CreateStyleFromSelection {
-        anchor: spot(0),
-        focus: spot(0),
-        name: ambre_core::Opaque::new("Mine".to_owned()),
-        kind: document::sheet::StyleKind::Paragraph,
-    });
+    state.handle_command(ProseCommand::Style(
+        StyleCommand::CreateStyleFromSelection {
+            anchor: spot(0),
+            focus: spot(0),
+            name: ambre_core::Opaque::new("Mine".to_owned()),
+            kind: document::sheet::StyleKind::Paragraph,
+        },
+    ));
     let tree = |state: &ProseState| document::blocks(state.crdt());
     let id = crate::logic::outcome::tree_id(block);
     let named = document::style_of(&tree(&state), &id);

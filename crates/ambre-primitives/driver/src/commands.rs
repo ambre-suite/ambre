@@ -28,6 +28,9 @@ use crate::place;
 /// The command types, each with the crate that declares it.
 const COMMANDS: &[(&str, &str)] = &[
     ("ambre_prose", "ProseCommand"),
+    ("ambre_prose", "FindCommand"),
+    ("ambre_prose", "SpellingCommand"),
+    ("ambre_prose", "StyleCommand"),
     ("ambre_trame", "TrameCommand"),
     ("ambre_toile", "ToileCommand"),
     ("ambre_murmure", "MurmureCommand"),
