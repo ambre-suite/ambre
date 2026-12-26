@@ -3770,6 +3770,7 @@ fn a_delta_the_cap_refused_waits_with_every_later_one_until_room() {
 
     let listing = |stored: u64| SyncEvent::DocumentList {
         id: ambre_core::Seq::<ambre_bus::Request>::new(1),
+        asked: ambre_core::Seq::ZERO,
         documents: Vec::new(),
         limits: ambre_bus::InstanceLimits {
             cap: Some(ambre_bus::StorageUse {
@@ -3791,6 +3792,35 @@ fn a_delta_the_cap_refused_waits_with_every_later_one_until_room() {
             (3, key.id(), b"c".to_vec())
         ]
     );
+}
+
+/// `SYNC-405`: a listing a later one overtook answers nothing. It was read
+/// before a delete the later one follows, so it would bring the document back,
+/// whichever answers first.
+#[test]
+fn a_listing_of_documents_a_later_one_overtook_answers_nothing() {
+    for order in [[1, 2], [2, 1]] {
+        let (mut state, rx, ..) = setup();
+        let _ = drain(&rx);
+        let asked = [state.documents_asked.issue(), state.documents_asked.issue()];
+        for n in order {
+            state.handle_sync_event(SyncEvent::DocumentList {
+                id: ambre_core::Seq::<ambre_bus::Request>::new(n),
+                asked: asked[usize::try_from(n).expect("small") - 1],
+                documents: Vec::new(),
+                limits: ambre_bus::InstanceLimits::default(),
+            });
+        }
+        let told = drain(&rx);
+        assert!(
+            matches!(
+                told.as_slice(),
+                [LogicEvent::Rest { id: Some(id), evt: RestEvent::DocumentList { .. } }]
+                    if *id == ambre_core::Seq::<ambre_bus::Request>::new(2)
+            ),
+            "{order:?}: {told:?}"
+        );
+    }
 }
 
 /// A channel document hands what the cap refused to the Logic thread,
@@ -3826,6 +3856,7 @@ fn a_channel_takes_back_what_the_cap_refused_and_the_hold_ends() {
     state.handle_command(SyncCommand::DropCapped { document_id: doc });
     state.handle_sync_event(SyncEvent::DocumentList {
         id: ambre_core::Seq::<ambre_bus::Request>::new(1),
+        asked: ambre_core::Seq::ZERO,
         documents: Vec::new(),
         limits: ambre_bus::InstanceLimits {
             cap: Some(ambre_bus::StorageUse {
@@ -3891,6 +3922,7 @@ fn an_upload_the_cap_refused_waits_and_leaves_again_on_room() {
 
     state.handle_sync_event(SyncEvent::DocumentList {
         id: ambre_core::Seq::<ambre_bus::Request>::new(1),
+        asked: ambre_core::Seq::ZERO,
         documents: Vec::new(),
         limits: ambre_bus::InstanceLimits {
             cap: Some(ambre_bus::StorageUse {
@@ -7996,6 +8028,7 @@ async fn a_snapshot_the_cap_refused_leaves_again_on_room() {
     assert_eq!(state.documents[&doc].capped_uploads.len(), 1);
     state.handle_sync_event(SyncEvent::DocumentList {
         id: ambre_core::Seq::<ambre_bus::Request>::new(1),
+        asked: ambre_core::Seq::ZERO,
         documents: Vec::new(),
         limits: ambre_bus::InstanceLimits {
             cap: Some(ambre_bus::StorageUse {

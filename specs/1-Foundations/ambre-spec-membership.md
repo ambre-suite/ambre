@@ -43,6 +43,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SYNC`, s
 | `SYNC-038` | `INV` | The member list shown to the user MUST NOT carry an invented identity. | this spec section 3 | `ambre_sync::sharing::tests::map_members_parses_roles_and_refuses_malformed_ids` -- a row whose identifier does not parse is refused when the answer is read, so no row is left to give a fresh one | none | verified |
 | `SYNC-392` | `OBS` | A role picked on the row of a member in the share dialog MUST ask the relay for that role of that member. | this spec section 3; `SYNC-132` | `ambre_app::shell::share::tests::a_role_picked_on_a_row_asks_for_that_role` -- wasm tier, the owner picks another role on the row of an editor | none | verified |
 | `SYNC-393` | `OBS` | The share dialog MUST ask the relay for the members of its document each time it opens. | this spec section 3; `SYNC-037` | `ambre_app::shell::share::tests::the_share_dialog_asks_for_the_members_then_for_the_key_of_an_invitee` -- wasm tier, a press on Share asks for the members of the document of the page | none | verified |
+| `SYNC-406` | `OBS` | Of two listings of the members of one document that cross, the share dialog MUST show the later one asked. | this spec section 3; `SYNC-393` | `ambre_app::switchboard::tests::a_late_listing_brings_no_revoked_member_back` -- a listing asked before a revoke shows nothing, before the listing that follows it and after it | none | verified |
 | `SYNC-394` | `OBS` | A notice that a document was shared with the user MUST ask for the document list again and say so in a toast. | this spec section 3 | `ambre_app::switchboard::tests::the_landing_takes_each_list_and_a_change_asks_it_again` -- the notice answers the toast and a request for the list | none | verified |
 
 ### 1.2 A document is shared with someone
@@ -223,7 +224,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SYNC`, s
 * **Boundary.** the wrapped key crosses the relay and the relay can open none of them: `SYNC-010`
   seals each copy for one exchange key. What it learns is who is a member of what, which is the
   membership metadata `ambre-spec-zero-knowledge.md` accepts.
-* **Verification.** 163 `verified`, 1 `unimplemented`. Every pure transform holds, out of the
+* **Verification.** 164 `verified`, 1 `unimplemented`. Every pure transform holds, out of the
   browser: the wrap, the weak key, the pin, the invitee, the role and the log walk. What is loose is
   the branches that only run against a live relay.
 ---
@@ -973,7 +974,7 @@ on the relay, so an absence there is the relay's word alone, and the open fails 
 |---|---|
 | Share in the header, then an address | phase 1: the invitee is resolved and their fingerprint shown (`CHROME-244`, `CHROME-073`) |
 | confirming the fingerprint | phase 2: the key is wrapped and posted (`SYNC-036`) (`CHROME-052`, `SYNC-036`) |
-| opening a member list | the list is refetched, and the directory is rebuilt from it (`SYNC-393`, `SYNC-037`) |
+| opening a member list | the list is refetched, and the directory is rebuilt from it (`SYNC-393`, `SYNC-037`). An older list that answers late shows nothing (`SYNC-406`) |
 | changing a member's role | the relay is asked, and the answer refreshes the list (`SYNC-392`) |
 | open a document | the key, the directory and the role all arrive on one answer (`SYNC-092`) |
 
