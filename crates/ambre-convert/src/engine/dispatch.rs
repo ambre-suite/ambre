@@ -137,7 +137,7 @@ pub fn convert(conversion: Conversion) -> Answer {
             .map(Converted::Pixels)
             .map_err(refusal::jpeg),
         #[cfg(feature = "images")]
-        Conversion::DecodePng(request) => picture::raster::decode_png(&request)
+        Conversion::DecodePng(request) => picture::png::decode_png(&request)
             .map(Converted::Pixels)
             .map_err(refusal::raster),
         #[cfg(feature = "images")]
@@ -220,38 +220,60 @@ pub fn convert(conversion: Conversion) -> Answer {
 }
 
 #[cfg(feature = "office")]
-/// The bytes of the deck a presentation reader answered, and the thumbnail
-/// of each JPEG picture it holds, each decoded within `bound`. The Main
-/// instance links no JPEG decoder, so it decodes here (`ARCH-078`).
-fn read_deck(
+/// The bytes of the deck a presentation reader answered, and the thumbnail of
+/// each picture it holds, each decoded within `bound`. The Main instance links
+/// no picture decoder, so they decode here (`ARCH-078`). `None` stands for a
+/// picture the decoder refused. A picture on several slides decodes once.
+pub(super) fn read_deck(
     read: ambre_pptx::model::ImportedDeck,
     bound: ambre_core::Size<ambre_core::Px<ambre_core::Image>>,
 ) -> Answer {
     use ambre_pptx::model::{Item, PictureFormat};
-    let thumbs = read
-        .deck
-        .slides
-        .iter()
-        .flat_map(|slide| &slide.items)
-        .filter_map(|item| match item {
-            Item::Picture(picture) => Some(picture),
-            _ => None,
-        })
-        .map(|picture| {
-            if picture.format != PictureFormat::Jpeg {
-                return None;
+    let turn = crate::jpeg::JpegTurn::Stored;
+    let mut spent = ambre_core::Count::ZERO;
+    let mut decoded = std::collections::BTreeMap::new();
+    let mut thumbs = Vec::new();
+    for item in read.deck.slides.iter().flat_map(|slide| &slide.items) {
+        let Item::Picture(picture) = item else {
+            continue;
+        };
+        if let Some(thumb) = decoded.get(picture.bytes.as_bytes()) {
+            thumbs.push(Option::clone(thumb));
+            continue;
+        }
+        let data: Payload<ambre_client_core::FileBytes> = picture.bytes.clone().into_role();
+        let stored = match picture.format {
+            PictureFormat::Png => crate::raster::png_size(&data),
+            PictureFormat::Jpeg => crate::jpeg::stored_size(&data),
+        };
+        let thumb = match stored {
+            None => None,
+            Some(stored) if !crate::images::may_decode(&mut spent, stored) => {
+                return Err(FileRefusal::PastBound);
             }
-            let data: Payload<ambre_client_core::FileBytes> = picture.bytes.clone().into_role();
-            let stored = crate::jpeg::stored_size(&data)?;
-            picture::jpeg::decode(&crate::jpeg::JpegDecode {
-                data,
-                bound,
-                size: crate::images::thumb_size(stored),
-                turn: crate::jpeg::JpegTurn::Stored,
-            })
-            .ok()
-        })
-        .collect();
+            Some(stored) => {
+                let size = crate::images::thumb_size(stored);
+                match picture.format {
+                    PictureFormat::Png => picture::png::decode_png(&crate::raster::PngDecode {
+                        data,
+                        bound,
+                        size,
+                        turn,
+                    })
+                    .ok(),
+                    PictureFormat::Jpeg => picture::jpeg::decode(&crate::jpeg::JpegDecode {
+                        data,
+                        bound,
+                        size,
+                        turn,
+                    })
+                    .ok(),
+                }
+            }
+        };
+        decoded.insert(picture.bytes.as_bytes(), thumb.clone());
+        thumbs.push(thumb);
+    }
     let deck = postcard::to_allocvec(&read)
         .map(Payload::new)
         .map_err(|_| FileRefusal::Unwritable)?;

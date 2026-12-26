@@ -147,6 +147,23 @@ pub enum Geometry {
     Ellipse,
     /// An isosceles triangle, its apex at the middle of the top edge.
     Triangle,
+    /// The four middles of the sides of the box, joined.
+    Diamond,
+    /// A box whose left and right sides lean to the right. `lean` is the
+    /// width each of them crosses, at most the width of the box.
+    Parallelogram {
+        lean: PrintLength<Pt>,
+    },
+    /// A box whose left and right sides are points. `lean` is the width each
+    /// point takes, at most half the width of the box.
+    Hexagon {
+        lean: PrintLength<Pt>,
+    },
+    /// An upright cylinder. `lid` is half the height of its lid, at most a
+    /// quarter of the height of the box.
+    Cylinder {
+        lid: PrintLength<Pt>,
+    },
     /// A line from the top-left corner of the box to its bottom-right one.
     Line,
     /// A path, in slide coordinates. The writer draws it in the box of the

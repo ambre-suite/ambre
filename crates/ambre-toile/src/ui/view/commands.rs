@@ -52,6 +52,10 @@ impl ToileView {
                 self.send_edit(cmd);
                 return;
             }
+            mb::NEW_SLIDE => {
+                self.add_slide(crate::message::SlideFormat::Current);
+                return;
+            }
             mb::ZOOM_IN => {
                 self.cam.step_zoom(ambre_core::ZoomStep::In);
                 self.needs_full = true;
@@ -149,6 +153,22 @@ impl ToileView {
             }
             return;
         }
+        // A line is an arrow's alone, so the elements selected with it keep
+        // theirs (`TOILE-UI-559`).
+        if arrow::LINES.contains(&id) || arrow::HEADS.contains(&id) {
+            let edit = arrow::WireLook::of(&self.arrows, &self.display).and_then(|w| w.edit(id));
+            match edit {
+                Some(edit) => {
+                    self.send_edit(ToileCommand::EditWires {
+                        ids: self.arrows.clone(),
+                        edit,
+                    });
+                    self.needs_full = true;
+                }
+                None => self.notices.publish(ambre_commands::shown(&NO_ARROW)),
+            }
+            return;
+        }
         // A removal the selection's membership cannot honour says so, rather
         // than send a command Logic would answer with nothing (`TOILE-UI-153`).
         if id == super::menu::REMOVE_FROM_FRAME
@@ -189,6 +209,10 @@ impl ToileView {
             self.notices.publish(ambre_commands::shown(&NO_LINES));
             return;
         }
+        if crate::ui::combine::ALL.contains(&id) && cmds.is_empty() {
+            self.notices.publish(ambre_commands::shown(&NO_SHAPES));
+            return;
+        }
         // A refused command ends the sequence: a cut whose copy went nowhere
         // deletes nothing (`UI-THREAD-045`).
         let mut sent_all = true;
@@ -197,7 +221,13 @@ impl ToileView {
         } else {
             self.arrows.clone()
         };
-        for cmd in cmds {
+        for mut cmd in cmds {
+            // The shape made of the others takes the selection from them.
+            if let ToileCommand::BooleanOp { correlate, .. } = &mut cmd {
+                *correlate = Some(self.next_create_token);
+                self.next_create_token = self.next_create_token.next();
+                self.select_on_create = *correlate;
+            }
             if !self.send_edit(arrow::with_arrows(cmd, &arrows)) {
                 sent_all = false;
                 break;
@@ -210,6 +240,21 @@ impl ToileView {
             self.arrows.clear();
         }
         self.needs_full = true;
+    }
+
+    /// Add a slide of the shape `format` after the current one, which the
+    /// selection names (`TOILE-UI-551`). The first slide of a board lies in
+    /// the middle of the view. A show plays the slides and adds none.
+    #[cfg(any(test, target_arch = "wasm32"))]
+    pub(super) fn add_slide(&mut self, format: crate::message::SlideFormat) {
+        if self.present.is_presenting() {
+            return;
+        }
+        self.send_edit(ToileCommand::AddSlide {
+            near: self.selection.first().cloned(),
+            at: self.cam.center,
+            format,
+        });
     }
 
     /// Select every displayed element (local, never synced). Shared by `Ctrl+A`

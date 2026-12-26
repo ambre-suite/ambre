@@ -184,9 +184,10 @@ pub(super) fn anchor_of(anchor: Option<&str>) -> CellVAlign {
 }
 
 /// What the chain under a paragraph of `level` sets, nearest first. The
-/// list styles of the shape, of the layout and of the master come first. The
-/// defaults and the text styles of the master follow. Each is borrowed from its part and
-/// never copied (`W305`).
+/// list styles of the shape, of the layout and of the master come first, then
+/// the colour of the style of the shape. The defaults and the text styles of
+/// the master follow. Each is borrowed from its part and never copied
+/// (`W305`).
 fn level_chain(
     body: &Element,
     ph: Option<&Placeholder>,
@@ -220,18 +221,23 @@ fn level_chain(
         let level = styles.child(Ns::P, which)?.child(Ns::A, level_name)?;
         Some(LevelLook::read(level, context.palette))
     });
+    let of_shape = LevelLook {
+        run: RunStyle {
+            colour: style
+                .and_then(|s| s.child(Ns::A, "fontRef"))
+                .and_then(|r| context.palette.first(r)),
+            ..RunStyle::default()
+        },
+        ..LevelLook::default()
+    };
     let mut look = own
         .into_iter()
         .chain(from_layout)
+        .chain([of_shape])
         .chain(defaults)
         .chain(master)
         .reduce(LevelLook::over)
         .unwrap_or_default();
-    look.run.colour = look.run.colour.or_else(|| {
-        style
-            .and_then(|s| s.child(Ns::A, "fontRef"))
-            .and_then(|r| context.palette.first(r))
-    });
     // A level that names no face draws in the body face of the theme.
     let theme = context.palette.theme;
     look.run.typeface = look.run.typeface.or_else(|| Some(theme.face("+mn-lt")));

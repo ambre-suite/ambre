@@ -109,10 +109,10 @@ fn a_message_under_the_name_of_another_member_is_shown_under_no_one() {
 }
 
 /// `TOILE-FEAT-115`: once Mallory types inside Alice's message, or rewrites
-/// its author, the message reads as no one's.
+/// its author or its edited mark, the message reads as no one's.
 #[test]
 fn a_message_another_member_wrote_inside_is_shown_under_no_one() {
-    for rewrite_author in [false, true] {
+    for forged in [MessageKey::Author, MessageKey::Body, MessageKey::Edited] {
         let (_alice, mut bob, mut mallory, [_, _, mallory_id]) = thread_of_alice();
         forge(&mut mallory, &mut bob, |doc| {
             let Some(loro::ValueOrContainer::Container(loro::Container::Map(map))) =
@@ -120,9 +120,12 @@ fn a_message_another_member_wrote_inside_is_shown_under_no_one() {
             else {
                 panic!("Alice's message");
             };
-            if rewrite_author {
+            if forged == MessageKey::Author {
                 map.insert(MessageKey::Author.as_str(), mallory_id.to_string())
                     .expect("an author");
+            } else if forged == MessageKey::Edited {
+                map.insert(MessageKey::Edited.as_str(), 9_i64)
+                    .expect("a mark");
             } else {
                 let Some(loro::ValueOrContainer::Container(loro::Container::Text(body))) =
                     map.get(MessageKey::Body.as_str())
@@ -160,11 +163,12 @@ fn a_reaction_under_the_key_of_another_member_counts_for_no_one() {
         .expect("a created element");
     let mut mallory = board(users[1]);
     join(&mut alice, &mut mallory);
+    let vote = ReactionKind::Vote(crate::message::VoteWeight::new(1));
     let reaction = Reaction {
-        kind: ReactionKind::Vote(crate::message::VoteWeight::new(1)),
+        kind: vote.clone(),
         ts: Instant::<Authored>::new(0),
     };
-    let key = super::super::names::ReactionKey::of(&target, &users[0]);
+    let key = super::super::names::ReactionKey::of(&target, &users[0], &vote);
     let bytes = postcard::to_allocvec(&reaction).expect("a reaction");
     forge(&mut mallory, &mut alice, |doc| {
         doc.get_map(Root::Reactions.as_str())
@@ -172,5 +176,17 @@ fn a_reaction_under_the_key_of_another_member_counts_for_no_one() {
             .expect("an entry");
     });
     assert_eq!(alice.reaction_counts(&target).vote_count.get(), 0);
-    assert_eq!(alice.my_reaction(&target), None);
+
+    // The bytes under her key are the ones her own vote writes. The vote
+    // still counts, and Mallory reads it as hers.
+    let update = alice
+        .handle_command(ToileCommand::ToggleReaction {
+            targets: vec![target.clone()],
+            kind: vote,
+        })
+        .update
+        .expect("her vote is written");
+    assert_eq!(alice.reaction_counts(&target).vote_count.get(), 1);
+    mallory.apply_remote(&update);
+    assert_eq!(mallory.reaction_counts(&target).vote_count.get(), 1);
 }

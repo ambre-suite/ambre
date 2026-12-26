@@ -7,8 +7,10 @@
   invented text. It adds a shape to the master, which every slide inherits.
   python-pptx has no API for a transition, an animation or a SmartArt
   diagram, so the script writes their markup into the slide itself.
-- `libreoffice.pptx` is LibreOffice's save of `features.pptx` as PowerPoint:
-  the same deck through a second writer.
+- `flow.pptx` is a deck of one slide: the shapes of a flow chart, each at the
+  default adjustment of its preset, and a connector between two of them.
+- `libreoffice.pptx` and `flow_libreoffice.pptx` are LibreOffice's saves of
+  those two as PowerPoint: the same decks through a second writer.
 
 Each picture is drawn here, a few pixels of one colour. The video is a few
 bytes that name no real clip: the reader reads its poster frame alone.
@@ -159,16 +161,56 @@ def features(path: Path) -> None:
     deck.save(path)
 
 
+def flow(path: Path) -> None:
+    deck = Presentation()
+    slide = deck.slides.add_slide(deck.slide_layouts[6])
+    held = {}
+    for i, (name, kind) in enumerate(
+        [
+            ("Decision", MSO_SHAPE.DIAMOND),
+            ("Input", MSO_SHAPE.PARALLELOGRAM),
+            ("Store", MSO_SHAPE.CAN),
+            ("Setup", MSO_SHAPE.HEXAGON),
+            ("Chart decision", MSO_SHAPE.FLOWCHART_DECISION),
+            ("Chart input", MSO_SHAPE.FLOWCHART_DATA),
+            ("Chart store", MSO_SHAPE.FLOWCHART_MAGNETIC_DISK),
+            ("Chart setup", MSO_SHAPE.FLOWCHART_PREPARATION),
+        ]
+    ):
+        shape = slide.shapes.add_shape(
+            kind,
+            Emu(457_200 + 2_133_600 * (i % 4)),
+            Emu(914_400 + 2_286_000 * (i // 4)),
+            Emu(1_828_800),
+            Emu(914_400),
+        )
+        shape.name = name
+        shape.text_frame.text = name
+        held[name] = shape
+    # The right side of the parallelogram to the left side of the cylinder.
+    link = slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, 0, 0, 0, 0)
+    link.begin_connect(held["Input"], 2)
+    link.end_connect(held["Store"], 2)
+    deck.core_properties.author = "Fixture"
+    deck.core_properties.title = "Fixture flow chart"
+    deck.save(path)
+
+
 def main() -> None:
     features(HERE / "features.pptx")
-    with tempfile.TemporaryDirectory() as work:
-        subprocess.run(
-            ["soffice", "--headless", "--convert-to", "pptx:Impress MS PowerPoint 2007 XML",
-             "--outdir", work, str(HERE / "features.pptx")],
-            check=True,
-            stdout=subprocess.DEVNULL,
-        )
-        shutil.copy(Path(work) / "features.pptx", HERE / "libreoffice.pptx")
+    flow(HERE / "flow.pptx")
+    for source, saved in [
+        ("features.pptx", "libreoffice.pptx"),
+        ("flow.pptx", "flow_libreoffice.pptx"),
+    ]:
+        with tempfile.TemporaryDirectory() as work:
+            subprocess.run(
+                ["soffice", "--headless", "--convert-to", "pptx:Impress MS PowerPoint 2007 XML",
+                 "--outdir", work, str(HERE / source)],
+                check=True,
+                stdout=subprocess.DEVNULL,
+            )
+            shutil.copy(Path(work) / source, HERE / saved)
 
 
 if __name__ == "__main__":

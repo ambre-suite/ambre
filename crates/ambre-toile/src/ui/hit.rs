@@ -58,6 +58,7 @@ pub fn exact_hit(elem: &DisplayElement, world_pt: Point, pick: Px<Board>, lock: 
         | DisplayGeom::DocEmbed { .. } => elem.bounds.contains(local),
         DisplayGeom::Ellipse(_) => ellipse_contains(elem.bounds, local),
         DisplayGeom::Triangle(_) => path_contains(&triangle_path(elem.bounds), local),
+        DisplayGeom::Flow(shape, _) => path_contains(&shape.outline(elem.bounds), local),
         DisplayGeom::Path(p) => path_hit(p, local, stroke_reach(stroke_width(&elem.style), pick)),
         DisplayGeom::Stroke(pts) => {
             polyline_hit(pts, local, stroke_reach(stroke_width(&elem.style), pick))

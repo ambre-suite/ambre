@@ -78,7 +78,7 @@ numbering over the seven documents the DOM side produces.
 | `CHROME-109` | `POST` | A colour picked with an alpha, as `#rrggbbaa` spells it, MUST carry that alpha into a colour that holds one. | this spec section 2 | `ambre_chrome::color::tests::a_picked_alpha_reaches_the_colour_that_holds_one` -- the alpha reaches a colour with an alpha, set or unset, and a colour with none drops it; `::parse_hex_reads_an_eight_digit_spelling_with_its_alpha` | none | verified |
 | `CHROME-110` | `POST` | A colour picked without an alpha, as a swatch or `#rrggbb` spells it, MUST keep the alpha of the colour it replaces. | this spec section 2 | `ambre_chrome::color::tests::a_repaint_keeps_the_alpha_of_the_current_colour` -- a translucent colour keeps its alpha, an unset one reads as opaque | none | verified |
 | `CHROME-105` | `POST` | The format bar MUST hang above the anchor it is handed, show each control with its pressed state, and report a press of that control alone. | this spec section 2; `CHROME-013` | `ambre_chrome::chrome_ui::the_format_bar_hangs_its_controls_and_reports_a_press` -- the placement, the three pressed states, and one press reported | none | verified |
-| `CHROME-014` | `POST` | A status-bar chip MUST start collapsed. | this spec section 2 | `ambre_chrome::chrome_ui::zoom_chip_renders_readout_from_signal_and_starts_collapsed`; `::perf_chip_renders_fps_from_signal_and_starts_collapsed` -- the menu element is absent on mount | none | verified |
+| `CHROME-014` | `POST` | A status-bar chip MUST start collapsed, and a press on it MUST open it. | this spec section 2 | `ambre_chrome::chrome_ui::zoom_chip_renders_readout_from_signal_and_starts_collapsed`; `::perf_chip_renders_fps_from_signal_and_starts_collapsed` -- the menu element is absent on mount, and two presses on the perf chip open and close its detail | none | verified |
 | `CHROME-086` | `POST` | A control MUST follow its signal when the value changes, not only when it mounts. | this spec section 2 | `ambre_chrome::chrome_ui::the_zoom_readout_follows_its_signal`; `::the_fps_readout_follows_its_signal` -- each changes the signal after the mount and reads the DOM after a reactive tick | none | verified |
 | `CHROME-087` | `FRAME` | A control MUST NOT change the state it displays: the click leaves as a report and the value comes back from the Logic thread. | this spec section 2; `ambre-spec-commands.md` | `ambre_chrome::chrome_ui::a_toggle_reports_its_click_and_waits_for_the_value` -- the click is reported and the pressed state stays put until the test writes the answer | none | verified |
 
@@ -100,6 +100,7 @@ numbering over the seven documents the DOM side produces.
 |---|---|---|---|---|---|---|
 | `CHROME-015` | `POST` | A control driven by a drag MUST coalesce the burst into one command. | this spec section 2 | `ambre_chrome::chrome_ui::a_burst_runs_once_with_its_last_value`; ci-gate -- the rustc driver of `crates/ambre-primitives`, run by `just primitives` in the CI `lint` job, reads each path once it resolves, so an alias, a re-export and a macro name what they reach. It refuses a range or colour input type, read where the attribute call takes it, on a UI-thread control whose own handler reaches no `Debouncer`, through closures and bindings (`ambre_primitives::driver::chrome::a_drag_control_a_macro_writes_is_refused_unless_its_handler_debounces`, `ambre_primitives::driver::chrome::a_static_subtree_the_toolkit_writes_as_html_is_read_where_the_inert_element_takes_it`). A debounced control in the same file frees no other control (`ambre_primitives::driver::chrome::a_second_control_in_a_file_rides_no_guard_of_the_first`) | none | verified |
 | `CHROME-090` | `FRAME` | Coalescing a burst MUST NOT drop its last value. | this spec section 2 | `ambre_chrome::chrome_ui::a_burst_runs_once_with_its_last_value` | none | verified |
+| `CHROME-689` | `POST` | A press MUST run the held call of a burst before the element under the pointer hears the press. | this spec section 2; `CHROME-090` | `ambre_chrome::chrome_ui::a_press_runs_the_held_call_first` | none | verified |
 
 ### 1.7 Go back home
 
@@ -155,7 +156,7 @@ numbering over the seven documents the DOM side produces.
 * **Boundary.** none: `UI-THREAD-004` and `UI-THREAD-049` ban a network, crypto and persistence
   path on this thread, and the toolkit adds no exception. Its manifest names no transport and no
   crypto crate, which is the crate-graph fact `CHROME-001` and `CHROME-002` are read off.
-* **Verification.** 84 `verified`, 1 `unimplemented`. What holds is a crate-graph fact, placement
+* **Verification.** 85 `verified`, 1 `unimplemented`. What holds is a crate-graph fact, placement
   arithmetic, or a component mounted in a headless document and driven past its mount. The modal
   rows rest on one shared element, which a gate keeps the only one, and on a hold the loop counts.
   The drag rows rest on one debouncer, which a gate keeps every drag control behind.

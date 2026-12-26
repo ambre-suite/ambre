@@ -22,7 +22,7 @@ use ambre_bus::TrashState;
 use ambre_bus::conduit::{Sender, TrySendError};
 use ambre_bus::sync_warning::SyncWarningCode;
 use ambre_bus::{
-    AuthFailure, DocumentSummary, MemberInfo, RecipientKeys, RestCommand, RestEvent, Role,
+    AuthFailure, DocumentSummary, MemberInfo, RecipientKeys, Request, RestCommand, RestEvent, Role,
 };
 use ambre_canvas::{PerfPublisher, PerfSnapshot};
 use ambre_chrome::{ToastKind, ToastVoice};
@@ -30,7 +30,7 @@ use ambre_core::id::{Channel, Document, Id, User};
 use ambre_core::{
     Authored, Confidential, Credential, DisplayName, Email, FixedBytes, FracMs, Instant,
     InviterPin, OidcState, Opaque, PageLoad, Passphrase, PassphraseWeakness, Payload,
-    PlaintextContainer, ProviderUrls, RecoveryWords, TimeSpan, Validated,
+    PlaintextContainer, ProviderUrls, RecoveryWords, Seq, TimeSpan, Validated,
 };
 use ambre_logic::app::{LogicCommand, UiEvent};
 
@@ -538,6 +538,10 @@ pub(crate) enum Effect<'e> {
 pub(crate) struct Switchboard {
     page: Page,
     listing: Listing,
+    /// The last listing of members the dialog follows, and its document. An
+    /// earlier one that answers after it would bring a member back
+    /// (`SYNC-406`).
+    members: Option<(Id<Document>, Seq<Request>)>,
 }
 
 impl Switchboard {
@@ -546,6 +550,7 @@ impl Switchboard {
         Self {
             page,
             listing: Listing::Unasked,
+            members: None,
         }
     }
 
@@ -605,7 +610,7 @@ impl Switchboard {
                     "A new version of Ambre is available. Reload the page to keep syncing."
                 ),
             ))),
-            UiEvent::Rest { evt, .. } => self.rest(evt, shown, roster, &mut effects),
+            UiEvent::Rest { id, evt } => self.rest((*id, evt), shown, roster, &mut effects),
             UiEvent::SettingsChanged { settings } => effects.push(Effect::ApplySettings(settings)),
             UiEvent::Created {
                 document_id,
@@ -681,7 +686,7 @@ impl Switchboard {
                     users: peers,
                 });
                 if !peers.is_empty() {
-                    effects.push(Effect::Send(list_members(*document_id)));
+                    effects.push(self.list_members(*document_id));
                 }
             }
             // Initial hydration finished: the loading overlay may leave. Guarded
@@ -840,7 +845,7 @@ impl Switchboard {
     /// What a service answer of the Sync worker calls for.
     fn rest<'e>(
         &mut self,
-        evt: &'e RestEvent,
+        (id, evt): (Option<Seq<Request>>, &'e RestEvent),
         shown: Shown,
         roster: &dyn Roster,
         effects: &mut Vec<Effect<'e>>,
@@ -978,6 +983,9 @@ impl Switchboard {
             // the list drops its card.
             RestEvent::DocumentLeft { document_id } => {
                 effects.push(Effect::DropDocument(*document_id));
+                // A listing read before the departure would bring the card
+                // back, so a later one takes its place (`SYNC-405`).
+                effects.push(Effect::Send(list_documents()));
                 if shown.current == Some(*document_id) {
                     effects.push(Effect::GoHome);
                 }
@@ -994,8 +1002,13 @@ impl Switchboard {
                 ),
             ))),
             // Share dialog: the current member list landed -> render it.
-            RestEvent::DocumentMembers { members, .. } => {
-                effects.push(Effect::ShowMembers(members));
+            RestEvent::DocumentMembers {
+                document_id,
+                members,
+            } => {
+                if self.follows_members(*document_id, id) {
+                    effects.push(Effect::ShowMembers(members));
+                }
             }
             // An invite succeeded: confirm and refresh the member list.
             // The invite link pins the inviter, so the invitee's first open
@@ -1025,7 +1038,7 @@ impl Switchboard {
                     shown_in = shown_in,
                 );
                 effects.push(Effect::Notice(Notice::new(ToastKind::Success, notice)));
-                effects.push(Effect::Send(list_members(*document_id)));
+                effects.push(self.list_members(*document_id));
             }
             // TOFU phase 1 answer: classify the fetched key against the
             // pinned one. Trusted (same key) -> dispatch phase 2 straight away;
@@ -1080,14 +1093,38 @@ impl Switchboard {
                     ToastKind::Success,
                     ambre_chrome::commands::tr!("Member revoked"),
                 )));
-                effects.push(Effect::Send(list_members(*document_id)));
+                effects.push(self.list_members(*document_id));
             }
             // A role change took effect: refresh the member list.
             RestEvent::MemberRoleUpdated { document_id, .. } => {
-                effects.push(Effect::Send(list_members(*document_id)));
+                effects.push(self.list_members(*document_id));
             }
             _ => {}
         }
+    }
+
+    /// The request for the member list of `document_id`, which the dialog then
+    /// follows.
+    fn list_members(&mut self, document_id: Id<Document>) -> Effect<'static> {
+        let id = ambre_bus::next_request();
+        self.members = Some((document_id, id));
+        Effect::Send(LogicCommand::Rest {
+            id,
+            cmd: RestCommand::ListDocumentMembers { document_id },
+        })
+    }
+
+    /// Whether the listing `id` of the members of `document_id` stands: no
+    /// later one was followed for that document (`SYNC-406`).
+    fn follows_members(&mut self, document_id: Id<Document>, id: Option<Seq<Request>>) -> bool {
+        let Some(id) = id else { return true };
+        let overtaken = self
+            .members
+            .is_some_and(|(document, last)| document == document_id && id < last);
+        if !overtaken {
+            self.members = Some((document_id, id));
+        }
+        !overtaken
     }
 }
 
@@ -1096,14 +1133,6 @@ pub(crate) fn list_documents() -> LogicCommand {
     LogicCommand::Rest {
         id: ambre_bus::next_request(),
         cmd: RestCommand::ListDocuments,
-    }
-}
-
-/// The request for the member list of `document_id`.
-fn list_members(document_id: Id<Document>) -> LogicCommand {
-    LogicCommand::Rest {
-        id: ambre_bus::next_request(),
-        cmd: RestCommand::ListDocumentMembers { document_id },
     }
 }
 

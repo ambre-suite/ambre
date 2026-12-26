@@ -15,12 +15,14 @@
 // names no camera and holds no command queue.
 // ============================================================================
 
-use crate::message::{CommentSummary, CommentThread};
+use crate::message::{CommentMessage, CommentSummary, CommentThread, WrittenBy};
 use leptos::html;
 use leptos::prelude::*;
 
 use crate::ui::PanelState;
+use crate::ui::comment_edit_form_state as edit_form;
 use crate::ui::comments::{CommentDraft, CommentIntent, ThreadFilter};
+use ambre_core::id::{Id, Thread};
 use ambre_core::{Authored, Instant};
 
 /// The comments panel. `state` says whether it shows; the View menu, a pin click and
@@ -35,6 +37,30 @@ pub fn CommentsPanel(
 ) -> impl IntoView {
     let filter = RwSignal::new(ThreadFilter::default());
     let reply = RwSignal::new(String::new());
+
+    let edit = RwSignal::new(edit_form::State::default());
+    let on_edit = Callback::new(move |msg: edit_form::Msg| {
+        let asks = edit
+            .try_update(|state| state.update(msg))
+            .unwrap_or_default();
+        for edit_form::Ask::Edit {
+            thread,
+            message,
+            delta,
+        } in asks
+        {
+            on_intent.run(CommentIntent::Edit {
+                thread,
+                message,
+                delta,
+            });
+        }
+    });
+    // A read of the same thread keeps the field the user types in.
+    let shown = Memo::new(move |_| open.with(|t| t.as_ref().map(|t| (t.id.clone(), t.resolved))));
+    Effect::new(move |_| {
+        on_edit.run(edit_form::Msg::ThreadShown(shown.get().map(|(id, _)| id)));
+    });
 
     let close = move || {
         state.set(PanelState::Closed);
@@ -53,8 +79,12 @@ pub fn CommentsPanel(
         on_intent.run(CommentIntent::Reply { thread, body });
     };
 
+    // Each thread the user opens says the panel is open. A memo keeps the
+    // controls through that, so a press under way is not lost (`TOILE-UI-579`).
+    let is_open = Memo::new(move |_| state.get().is_open());
+
     move || {
-        state.get().is_open().then(|| {
+        is_open.get().then(|| {
             view! {
                 <div class="ambre-comments-panel"
                     style:position="fixed" style:top="8px" style:right="8px" style:z-index="60">
@@ -115,19 +145,24 @@ pub fn CommentsPanel(
                         }}
                     </ul>
 
-                    {move || open.get().map(|thread| {
-                        let id = thread.id.clone();
-                        let resolved = thread.resolved;
+                    {move || shown.get().map(|(id, resolved)| {
+                        let thread = id.clone();
                         view! {
                             <div class="ambre-comments-thread">
                                 <div class="ambre-comments-messages">
-                                    {thread.messages.iter().map(|m| view! {
-                                        <div class="ambre-comments-message">
-                                            <span class="ambre-comments-author">{ambre_core::display_handle(&m.author).into_string()}</span>
-                                            <span class="ambre-comments-time">{clock_label(m.ts)}</span>
-                                            <p class="ambre-comments-body">{m.body.clone()}</p>
-                                        </div>
-                                    }).collect_view()}
+                                    <For
+                                        each=move || {
+                                            open.with(|t| t.as_ref().map(|t| t.messages.clone()))
+                                                .unwrap_or_default()
+                                                .into_iter()
+                                                .enumerate()
+                                                .collect::<Vec<_>>()
+                                        }
+                                        key=|(i, m)| (*i, m.author, m.ts, m.edited)
+                                        let((_, m))
+                                    >
+                                        <Message thread=thread.clone() message=m open=open edit=edit on_edit=on_edit />
+                                    </For>
                                 </div>
                                 <ambre_chrome::WriterOnly>
                                 <div class="ambre-comments-reply">
@@ -170,6 +205,113 @@ pub fn CommentsPanel(
                 </div>
             }
         })
+    }
+}
+
+/// One message of the open thread: who wrote it, when, and its body. Its author
+/// also gets an Edit button, which turns the body into a field
+/// (`TOILE-UI-565`).
+#[component]
+fn Message(
+    thread: Id<Thread>,
+    message: CommentMessage,
+    /// The open thread, whose messages the save reads.
+    open: RwSignal<Option<CommentThread>>,
+    edit: RwSignal<edit_form::State>,
+    on_edit: Callback<edit_form::Msg>,
+) -> impl IntoView {
+    let CommentMessage {
+        author,
+        by,
+        ts,
+        edited,
+        body,
+    } = message;
+    let mine = by == WrittenBy::Me;
+    let row = thread.clone();
+    let editing = Memo::new(move |_| mine && edit.with(|e| e.edits(&row, ts)));
+    let field = NodeRef::<html::Textarea>::new();
+    // The field takes the focus as it opens, with the caret after the text.
+    Effect::new(move |_| {
+        if let Some(field) = field.get() {
+            let end = field.value().encode_utf16().count() as u32;
+            let _ = field.focus();
+            let _ = field.set_selection_range(end, end);
+        }
+    });
+    let save = move || {
+        on_edit.run(edit_form::Msg::SavePressed(
+            open.with_untracked(|t| t.as_ref().map(|t| t.messages.clone()))
+                .unwrap_or_default(),
+        ));
+    };
+    let shown = body.clone();
+    let begin = move |_| {
+        on_edit.run(edit_form::Msg::EditPressed {
+            thread: thread.clone(),
+            ts,
+            body: body.clone(),
+        });
+    };
+    let begin = StoredValue::new(begin);
+    view! {
+        <div class="ambre-comments-message">
+            <span class="ambre-comments-author">{ambre_core::display_handle(&author).into_string()}</span>
+            <span class="ambre-comments-time">{clock_label(ts)}</span>
+            {edited.map(|_| view! {
+                <span class="ambre-comments-edited">{ambre_commands::tr!("edited")}</span>
+            })}
+            {mine.then(|| view! {
+                <ambre_chrome::WriterOnly>
+                    <button
+                        class="ambre-comments-edit"
+                        title=ambre_commands::tr!("Edit your comment")
+                        style:display=move || editing.get().then_some("none")
+                        on:click=move |ev| begin.with_value(|begin| begin(ev))
+                    >
+                        {ambre_commands::tr!("Edit")}
+                    </button>
+                </ambre_chrome::WriterOnly>
+            })}
+            {move || if editing.get() {
+                view! {
+                    <textarea
+                        class="ambre-comments-field"
+                        rows="3"
+                        aria-label=ambre_commands::tr!("Edit your comment")
+                        node_ref=field
+                        prop:value=move || edit.with(|e| e.draft().to_owned())
+                        on:input=move |ev| on_edit.run(edit_form::Msg::Typed(event_target_value(&ev)))
+                        on:keydown=move |ev: web_sys::KeyboardEvent| {
+                            // The keys of the field stay out of the board.
+                            ev.stop_propagation();
+                            match ev.key().as_str() {
+                                "Enter" if !ev.shift_key() && !ev.is_composing() => {
+                                    ev.prevent_default();
+                                    save();
+                                }
+                                "Escape" => {
+                                    ev.prevent_default();
+                                    on_edit.run(edit_form::Msg::Dismissed);
+                                }
+                                _ => {}
+                            }
+                        }
+                    ></textarea>
+                    <div class="ambre-comments-actions">
+                        <button on:click=move |_| on_edit.run(edit_form::Msg::Dismissed)>
+                            {ambre_commands::tr!("Cancel")}
+                        </button>
+                        <button class="ambre-comments-save" on:click=move |_| save()>
+                            {ambre_commands::tr!("Save")}
+                        </button>
+                    </div>
+                }
+                .into_any()
+            } else {
+                view! { <p class="ambre-comments-body">{shown.clone()}</p> }.into_any()
+            }}
+        </div>
     }
 }
 

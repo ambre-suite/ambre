@@ -144,6 +144,9 @@ pub enum DeckIntent {
     /// Drop the written order, so the show plays every frame in reading
     /// order (`TOILE-FEAT-117`).
     ByPosition,
+    /// Add a slide of this shape after the current one, from the button of the
+    /// Slides section (`TOILE-UI-552`).
+    NewSlide(crate::message::SlideFormat),
     /// Splice the speaker notes of a frame, from the notes of the context
     /// panel (`TOILE-UI-491`). `base` is the text the splice is measured
     /// against, as the presenter's editor sends it (`TOILE-UI-088`).
@@ -189,6 +192,7 @@ impl std::fmt::Debug for DeckIntent {
             Self::Select(frame) => f.debug_tuple("Select").field(frame).finish(),
             Self::MoveTo(from, to) => f.debug_tuple("MoveTo").field(from).field(to).finish(),
             Self::ByPosition => f.write_str("ByPosition"),
+            Self::NewSlide(format) => f.debug_tuple("NewSlide").field(format).finish(),
             Self::EditNotes { frame, base, .. } => f
                 .debug_struct("EditNotes")
                 .field("frame", frame)

@@ -9,13 +9,10 @@
 // arrangement: one element its position, folded, and two or more the Align
 // section. An arrow shows a connector's stroke.
 //
-// Style edits are DEBOUNCED and emitted as ONE `RestyleElements` over the whole
-// selection, the style register being written whole (`TOILE-018`). The panel
-// keeps a local working `ElementStyle` seeded from the published common style
-// and mutates one field per control. After a quiet interval it writes that
-// style to the shared `restyle` signal the canvas view drains. Each control
-// writes its one field through `StyleEdit`, so a field nobody touched keeps the
-// selection's value (`TOILE-UI-172`).
+// Each control writes the one field it changed, as a `PanelEdit` in the queue
+// the canvas view drains (`CHROME-688`). Look edits are DEBOUNCED: those of
+// one burst leave as ONE `RestyleElements` over the whole selection, which
+// names no field nobody touched (`TOILE-UI-172`).
 //
 // The order, group, lock and align buttons are `StaticKey<Commands>`s the view
 // resolves against its selection. They reuse the shared `on_command` path, as

@@ -85,6 +85,27 @@ pub fn boolean_op(op: BoolOp, paths: &[BezPath], tol: FlattenTol) -> BezPath {
     shapes_to_bezpath(&acc)
 }
 
+/// Whether `path` bounds an area: each of its subpaths ends where it starts.
+/// A line and an unfinished pen path do not, so no combinator takes one
+/// (`TOILE-FEAT-035`).
+pub fn is_closed(path: &BezPath) -> bool {
+    let mut start = None;
+    let mut at = None;
+    for el in path.iter() {
+        match el {
+            PathEl::MoveTo(p) => {
+                if start != at {
+                    return false;
+                }
+                (start, at) = (Some(p), Some(p));
+            }
+            PathEl::ClosePath => at = start,
+            _ => at = el.end_point(),
+        }
+    }
+    start.is_some() && start == at
+}
+
 fn overlay_rule(op: BoolOp) -> OverlayRule {
     match op {
         BoolOp::Union => OverlayRule::Union,

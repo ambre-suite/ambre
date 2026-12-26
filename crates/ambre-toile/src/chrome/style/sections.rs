@@ -1,15 +1,15 @@
 //! The sections of the context panel and the fields of each.
 
-use super::super::icon_of;
 use super::super::text_controls::{MARKS, TextControls};
+use super::super::{arrow, combine, icon_of, layout, marks};
 use super::board::{css_of, grid_select, grounds};
-use crate::message::{ElementStyle, FontFamily, TextEdit};
+use crate::message::{ElementStyle, FontFamily, LookEdit, PlaceField, TextEdit};
+use crate::ui::burst_form_state::{self, Ask, Held};
 use crate::ui::commands as registry;
 use crate::ui::deck::{DeckIntent, DeckSignals};
-use crate::ui::floatbar::StyleEdit;
 use crate::ui::menu;
 use crate::ui::menu::CtxScope;
-use crate::ui::panel::{self, PanelKind, PlaceEdit, PlaceField};
+use crate::ui::panel::{self, PanelEdit, PanelKind};
 use crate::ui::style::{Mix, StyleModel};
 use ambre_chrome::commands::Reading;
 use ambre_chrome::{
@@ -41,14 +41,9 @@ pub struct ToilePanelSignals {
     pub scope: RwSignal<CtxScope>,
     /// The shared command sink.
     pub on_command: Callback<StaticKey<Commands>>,
-    /// The whole-style edit the view turns into `RestyleElements`.
-    pub restyle: RwSignal<Option<ElementStyle>>,
-    /// One change of the look of a text, which the view turns into one
-    /// `FormatText`, or gives to the text under edit (`TOILE-UI-514`).
-    pub on_text: Callback<TextEdit>,
-    /// The write of the position section the view turns into its one
-    /// command (`CHROME-248`).
-    pub place: RwSignal<Option<PlaceEdit>>,
+    /// The writes of the controls, one field each, which the view turns into
+    /// one command apiece (`CHROME-688`).
+    pub edits: RwSignal<Vec<PanelEdit>>,
     /// The snap and the ground of the board, which the board section shows,
     /// and the write the view turns into its command.
     pub board: RwSignal<crate::ui::grid::BoardLook>,
@@ -74,46 +69,64 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
         model,
         scope,
         on_command,
-        restyle,
-        on_text,
-        place,
+        edits,
         board: look,
         deck,
         stats,
     } = signals;
     let kind = Memo::new(move |_| model.with(|m| PanelKind::of(m.as_ref())));
 
-    // The working copy of the whole style register, re-seeded whenever the view
-    // publishes a new common style.
-    let working = RwSignal::new(ElementStyle::default());
-    Effect::new(move |_| {
-        if let Some(m) = model.get() {
-            working.set(m.base);
-        }
-    });
+    // A locked element opens no text (`TOILE-UI-564`).
+    let opens = Memo::new(move |_| model.with(|m| PanelKind::opens(m.as_ref())));
+
+    let send = move |edit: PanelEdit| edits.update(|e| e.push(edit));
+
+    // The fields a drag or a burst of presses changed. Nothing on the page
+    // shows them, so no signal holds them.
+    let burst = StoredValue::new(burst_form_state::State::default());
     let debouncer = Debouncer::new();
-    let commit = move |edit: StyleEdit| {
-        working.update(|s| edit.apply_to(s));
-        let style = working.get_untracked();
-        debouncer.call(RESTYLE_DEBOUNCE, move || restyle.set(Some(style)));
+    let settle = move || {
+        for ask in burst
+            .try_update_value(|b| b.update(burst_form_state::Msg::Settled))
+            .unwrap_or_default()
+        {
+            if let Ask::Send(waited) = ask {
+                edits.update(|e| e.extend(waited.into_iter().map(PanelEdit::from)));
+            }
+        }
+    };
+    let hold = move |edit: Held| {
+        for ask in burst
+            .try_update_value(|b| b.update(burst_form_state::Msg::Changed(edit)))
+            .unwrap_or_default()
+        {
+            if ask == Ask::Wait {
+                debouncer.call(RESTYLE_DEBOUNCE, settle);
+            }
+        }
+    };
+    let commit = move |edit: LookEdit| {
+        if let Some(edit) =
+            model.with_untracked(|m| m.as_ref().map(|m| Held::Look(m.on.clone(), vec![edit])))
+        {
+            hold(edit);
+        }
     };
 
     // A text control writes one change, at once: two presses in a row are two
-    // changes, and none waits in the working copy.
-    let write = Callback::new(move |edit: TextEdit| {
-        working.update(|s| edit.on_element(s));
-        on_text.run(edit);
-    });
+    // changes.
+    let write = super::super::text_controls::writes(model, edits);
     let controls = TextControls { model, write };
     // A drag in the colour picker over whole texts is one command. Under edit
     // the letters follow it.
-    let ink_wait = Debouncer::new();
     let on_ink = Callback::new(move |ink: Option<Rgba>| {
         let edit = TextEdit::Ink(ink);
         if kind.get_untracked() == PanelKind::Text {
             write.run(edit);
-        } else {
-            ink_wait.call(RESTYLE_DEBOUNCE, move || write.run(edit));
+        } else if let Some(edit) =
+            model.with_untracked(|m| m.as_ref().map(|m| Held::Text(m.on.clone(), edit)))
+        {
+            hold(edit);
         }
     });
 
@@ -173,11 +186,8 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
         };
         let write = move |make: fn(Px<Board>) -> PlaceField| {
             Callback::new(move |v: Px<Board>| {
-                if let Some(placement) = placed() {
-                    place.set(Some(PlaceEdit {
-                        placement,
-                        field: make(v),
-                    }));
+                if let Some(p) = placed() {
+                    send(PanelEdit::Place(p.id, make(v)));
                 }
             })
         };
@@ -198,7 +208,12 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
             }
             .into_any()
         };
-        let columns: Vec<AnyView> = vec![
+        // An element its frame lays out shows its place and does not edit it
+        // (`TOILE-UI-578`).
+        let laid = Memo::new(move |_| {
+            placed().is_some_and(|p| p.placed_by == crate::message::PlacedBy::Rule)
+        });
+        let corner: Vec<AnyView> = vec![
             column(
                 "X",
                 panel::X,
@@ -211,6 +226,8 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
                 |p| Px::<Board>::new(p.frame.y0),
                 PlaceField::Y,
             ),
+        ];
+        let size: Vec<AnyView> = vec![
             column(
                 "W",
                 panel::WIDTH,
@@ -225,15 +242,23 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
             ),
         ];
         view! {
-            <div class="toile-place">{columns}</div>
+            <div class="toile-place">
+                <fieldset class="toile-set" prop:disabled=laid>{corner}</fieldset>
+                {size}
+            </div>
+            {move || laid.get().then(|| view! {
+                <p class="toile-hint">
+                    {ambre_commands::tr!("The frame gives this element its place. Drag it to change the order.")}
+                </p>
+            })}
             <Field label=ambre_commands::shown(&prop(panel::ROTATION).title)>
                 <span class="toile-plain">
                     <LengthField
                         property=prop(panel::ROTATION)
                         value=rotation
                         on_write=Callback::new(move |r: Radians| {
-                            if let Some(placement) = placed() {
-                                place.set(Some(PlaceEdit { placement, field: PlaceField::Rotation(r) }));
+                            if let Some(p) = placed() {
+                                send(PanelEdit::Place(p.id, PlaceField::Rotation(r)));
                             }
                         })
                     />
@@ -320,7 +345,7 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
                     <LengthField
                         property=prop(panel::CORNERS)
                         value=corner
-                        on_write=Callback::new(move |r| commit(StyleEdit::Corner(r)))
+                        on_write=Callback::new(move |r| commit(LookEdit::Corner(r)))
                     />
                 </span>
             </Field>
@@ -396,7 +421,7 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
             // element alone (`CHROME-208`, `CHROME-340`, `CHROME-433`).
             // The panel names it `Edit the text`, the bar `Text`, as the
             // mockup does (`CHROME-499`).
-            {move || kind.get().opens_text().then(|| view! {
+            {move || opens.get().then(|| view! {
                 <ActionFlow>
                     {ambre_chrome::commands::find(registry::COMMANDS, menu::EDIT_TEXT).map(|c| view! {
                         <ActionButton
@@ -461,11 +486,40 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
         .into_any()
     };
 
+    // The kinds of line and the arrowheads. The ones the selected arrows
+    // share read pressed (`TOILE-UI-559`).
+    let wire_bar = move |label: &'static str, ids: &'static [StaticKey<Commands>]| {
+        let buttons: Vec<_> = ids
+            .iter()
+            .filter_map(|&id| {
+                let command = ambre_chrome::commands::find(registry::COMMANDS, id)?;
+                Some(view! {
+                    <ActionButton
+                        command=command
+                        icon_of=icon_of
+                        on_command=on_command
+                        face=ActionFace::Icon
+                        pressed=Some(arrow::pressed(model, id))
+                    />
+                })
+            })
+            .collect();
+        view! { <JoinedGroup label=label>{buttons}</JoinedGroup> }
+    };
     let connector = move || {
         view! {
+            <Field label=ambre_commands::tr!("Line")>
+                {wire_bar(ambre_commands::tr!("Line"), &arrow::LINES)}
+            </Field>
+            <Field label=ambre_commands::tr!("Arrowheads")>
+                {wire_bar(ambre_commands::tr!("Arrowheads"), &arrow::HEADS)}
+            </Field>
             {stroke_fields(base, commit)}
             {opacity_field(base, commit)}
-            <ActionFlow>{icon(menu::DELETE)}</ActionFlow>
+            <Field label=ambre_commands::tr!("Order")>
+                {icon_bar(ambre_commands::tr!("Order"), &[menu::BRING_FRONT, menu::SEND_BACK])}
+            </Field>
+            <ActionFlow>{labelled(menu::EDIT_TEXT)} {icon(menu::DELETE)}</ActionFlow>
         }
         .into_any()
     };
@@ -519,6 +573,18 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
                         icondata::LuShapes,
                         shape,
                     ),
+                    k if k == panel::LINK => PanelSection::new(
+                        k,
+                        ambre_commands::tr!("Link"),
+                        icondata::LuLink,
+                        move || marks::link_section(model, deck, on_command),
+                    ),
+                    k if k == panel::REACTIONS => PanelSection::new(
+                        k,
+                        ambre_commands::tr!("Reactions"),
+                        icondata::LuSmile,
+                        move || marks::reactions(model, on_command),
+                    ),
                     k if k == panel::TEXT => {
                         PanelSection::new(k, ambre_commands::tr!("Text"), icondata::LuType, text)
                     }
@@ -534,6 +600,18 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
                         ambre_commands::tr!("Align"),
                         icondata::LuAlignStartVertical,
                         align,
+                    ),
+                    k if k == panel::LAYOUT_RULE => PanelSection::new(
+                        k,
+                        ambre_commands::tr!("Layout"),
+                        icondata::LuLayoutGrid,
+                        move || layout::section(model, edits),
+                    ),
+                    k if k == panel::COMBINED => PanelSection::new(
+                        k,
+                        ambre_commands::tr!("Combine"),
+                        icondata::LuCombine,
+                        move || combine::entries(model, on_command),
                     ),
                     k if k == panel::CONNECTOR => PanelSection::new(
                         k,
@@ -585,7 +663,7 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
 /// (`CHROME-335`). The full picker is the Fill entry of the context bar.
 fn fills(
     current: Signal<Option<Rgba>>,
-    commit: impl Fn(StyleEdit) + Copy + Send + Sync + 'static,
+    commit: impl Fn(LookEdit) + Copy + Send + Sync + 'static,
 ) -> AnyView {
     let swatches = panel::FILLS
         .iter()
@@ -600,7 +678,7 @@ fn fills(
                     aria-pressed=move || Pressed::from_bool(current.get() == Some(c)).aria()
                     style:background-color=css_of(c)
                     on:mousedown=|ev| ev.prevent_default()
-                    on:click=move |_| commit(StyleEdit::Fill(Some(c)))
+                    on:click=move |_| commit(LookEdit::Fill(Some(c)))
                 ></button>
             }
         })
@@ -625,7 +703,7 @@ fn stroke_fields(
     + Send
     + Sync
     + 'static,
-    commit: impl Fn(StyleEdit) + Copy + Send + Sync + 'static,
+    commit: impl Fn(LookEdit) + Copy + Send + Sync + 'static,
 ) -> impl IntoView {
     let stroke = Signal::derive(move || {
         base().map_or(Reading::Uniform(None), |(b, m)| reading(b.stroke, m.stroke))
@@ -642,7 +720,7 @@ fn stroke_fields(
                     <LengthField
                         property=prop(panel::STROKE_WIDTH)
                         value=width
-                        on_write=Callback::new(move |w| commit(StyleEdit::StrokeWidth(w)))
+                        on_write=Callback::new(move |w| commit(LookEdit::StrokeWidth(w)))
                     />
                 </span>
                 <ColourField
@@ -651,7 +729,7 @@ fn stroke_fields(
                     value=stroke
                     default=Signal::derive(|| Rgba::from_bits(0x3333_33ff))
                     reset_label=ambre_commands::tr!("No stroke")
-                    on_write=Callback::new(move |c| commit(StyleEdit::Stroke(c)))
+                    on_write=Callback::new(move |c| commit(LookEdit::Stroke(c)))
                     face=ambre_chrome::ColourFace::Dot
                 />
             </div>
@@ -667,7 +745,7 @@ fn opacity_field(
     + Send
     + Sync
     + 'static,
-    commit: impl Fn(StyleEdit) + Copy + Send + Sync + 'static,
+    commit: impl Fn(LookEdit) + Copy + Send + Sync + 'static,
 ) -> impl IntoView {
     let opacity = Signal::derive(move || {
         base().map_or(
@@ -682,7 +760,7 @@ fn opacity_field(
                 <LengthField
                     property=prop(panel::OPACITY)
                     value=opacity
-                    on_write=Callback::new(move |o: Bounded<ambre_core::Opacity>| commit(StyleEdit::Opacity(o)))
+                    on_write=Callback::new(move |o: Bounded<ambre_core::Opacity>| commit(LookEdit::Opacity(o)))
                 />
             </span>
         </Field>

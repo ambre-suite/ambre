@@ -21,9 +21,9 @@ use ambre_core::Rgba;
 use ambre_core::{Commands, StaticKey};
 use std::borrow::Cow;
 
-use crate::message::{STICKY_DEFAULT_FILL, ShapeKind};
+use crate::message::{DrawnShape, FlowShape, PathType, STICKY_DEFAULT_FILL};
 
-use super::tool::{Handle, Tool};
+use super::tool::{ArrowPick, Handle, Tool};
 
 // -- Command identities --------------------------------------------------------
 // String-keyed ids (`ambre-commands`), one per tool. The identity is the string,
@@ -34,14 +34,35 @@ use super::tool::{Handle, Tool};
 pub const TOOL_SELECT: StaticKey<Commands> = StaticKey::<Commands>::new("toile.tool.select");
 /// Vector pen (Bezier path).
 pub const TOOL_PEN: StaticKey<Commands> = StaticKey::<Commands>::new("toile.tool.pen");
-/// Shape drag-rect (defaults to a rectangle; the kind sub-option is a local
-/// palette signal folded into `CreateElement`, `toile-tools`).
+/// The shape tool on a rectangle.
 pub const TOOL_SHAPE: StaticKey<Commands> = StaticKey::<Commands>::new("toile.tool.shape");
-/// The shape tool on an ellipse (`CHROME-291`): the mockup draws the ellipse
-/// as a mode of its own, beside the rectangle.
+/// The shape tool on a rectangle with round corners.
+pub const TOOL_ROUNDED: StaticKey<Commands> = StaticKey::<Commands>::new("toile.tool.rounded");
+/// The shape tool on an ellipse (`CHROME-291`).
 pub const TOOL_ELLIPSE: StaticKey<Commands> = StaticKey::<Commands>::new("toile.tool.ellipse");
+/// The shape tool on a triangle.
+pub const TOOL_TRIANGLE: StaticKey<Commands> = StaticKey::<Commands>::new("toile.tool.triangle");
+/// The shape tool on a diamond, a decision of a flow chart.
+pub const TOOL_DIAMOND: StaticKey<Commands> = StaticKey::<Commands>::new("toile.tool.diamond");
+/// The shape tool on a parallelogram, an input or an output.
+pub const TOOL_PARALLELOGRAM: StaticKey<Commands> =
+    StaticKey::<Commands>::new("toile.tool.parallelogram");
+/// The shape tool on a cylinder, a store of data.
+pub const TOOL_CYLINDER: StaticKey<Commands> = StaticKey::<Commands>::new("toile.tool.cylinder");
+/// The shape tool on a hexagon, a preparation.
+pub const TOOL_HEXAGON: StaticKey<Commands> = StaticKey::<Commands>::new("toile.tool.hexagon");
+/// The shape tool on a straight line.
+pub const TOOL_LINE: StaticKey<Commands> = StaticKey::<Commands>::new("toile.tool.line");
+/// A frame, one slide of the show (`TOILE-UI-549`).
+pub const TOOL_FRAME: StaticKey<Commands> = StaticKey::<Commands>::new("toile.tool.frame");
 /// Connector (anchor to anchor).
 pub const TOOL_CONNECTOR: StaticKey<Commands> = StaticKey::<Commands>::new("toile.tool.connector");
+/// A straight arrow, which the next arrows are too.
+pub const TOOL_ARROW_STRAIGHT: StaticKey<Commands> = StaticKey::new("toile.tool.arrow_straight");
+/// An arrow with square bends.
+pub const TOOL_ARROW_ELBOW: StaticKey<Commands> = StaticKey::new("toile.tool.arrow_elbow");
+/// A curved arrow.
+pub const TOOL_ARROW_CURVED: StaticKey<Commands> = StaticKey::new("toile.tool.arrow_curved");
 /// Freehand draw.
 pub const TOOL_DRAW: StaticKey<Commands> = StaticKey::<Commands>::new("toile.tool.draw");
 /// Sticky note.
@@ -62,8 +83,19 @@ pub const TOOL_COMMANDS: &[StaticKey<Commands>] = &[
     TOOL_SELECT,
     TOOL_HAND,
     TOOL_SHAPE,
+    TOOL_ROUNDED,
     TOOL_ELLIPSE,
+    TOOL_TRIANGLE,
+    TOOL_DIAMOND,
+    TOOL_PARALLELOGRAM,
+    TOOL_CYLINDER,
+    TOOL_HEXAGON,
+    TOOL_LINE,
+    TOOL_FRAME,
     TOOL_CONNECTOR,
+    TOOL_ARROW_STRAIGHT,
+    TOOL_ARROW_ELBOW,
+    TOOL_ARROW_CURVED,
     TOOL_DRAW,
     TOOL_TEXT,
     TOOL_STICKY,
@@ -74,14 +106,25 @@ pub const TOOL_COMMANDS: &[StaticKey<Commands>] = &[
 
 /// Map a tool `StaticKey<Commands>` to the [`Tool`] it selects, or `None` for any id that
 /// is not a tool. That covers a non-tool Toile command such as `FIND`, and an
-/// unknown id. `TOOL_SHAPE` selects the rectangle by default (`toile-tools`).
+/// unknown id.
 pub fn tool_for_command(id: StaticKey<Commands>) -> Option<Tool> {
     match id {
         TOOL_SELECT => Some(Tool::Select),
         TOOL_PEN => Some(Tool::Pen),
-        TOOL_SHAPE => Some(Tool::Shape(ShapeKind::Rect)),
-        TOOL_ELLIPSE => Some(Tool::Shape(ShapeKind::Ellipse)),
-        TOOL_CONNECTOR => Some(Tool::Connector),
+        TOOL_SHAPE => Some(Tool::Shape(DrawnShape::Rectangle)),
+        TOOL_ROUNDED => Some(Tool::Shape(DrawnShape::Rounded)),
+        TOOL_ELLIPSE => Some(Tool::Shape(DrawnShape::Ellipse)),
+        TOOL_TRIANGLE => Some(Tool::Shape(DrawnShape::Triangle)),
+        TOOL_DIAMOND => Some(Tool::Shape(DrawnShape::Flow(FlowShape::Diamond))),
+        TOOL_PARALLELOGRAM => Some(Tool::Shape(DrawnShape::Flow(FlowShape::Parallelogram))),
+        TOOL_CYLINDER => Some(Tool::Shape(DrawnShape::Flow(FlowShape::Cylinder))),
+        TOOL_HEXAGON => Some(Tool::Shape(DrawnShape::Flow(FlowShape::Hexagon))),
+        TOOL_LINE => Some(Tool::Shape(DrawnShape::Line)),
+        TOOL_FRAME => Some(Tool::Frame),
+        TOOL_CONNECTOR => Some(Tool::Connector(ArrowPick::LastUsed)),
+        TOOL_ARROW_STRAIGHT => Some(Tool::Connector(ArrowPick::Kind(PathType::Straight))),
+        TOOL_ARROW_ELBOW => Some(Tool::Connector(ArrowPick::Kind(PathType::Elbow))),
+        TOOL_ARROW_CURVED => Some(Tool::Connector(ArrowPick::Kind(PathType::Curved))),
         TOOL_DRAW => Some(Tool::Draw),
         // The bare command / keyboard chord arms the default sticky yellow; the
         // palette's colour picker arms Sticky(colour) directly.
@@ -94,29 +137,34 @@ pub fn tool_for_command(id: StaticKey<Commands>) -> Option<Tool> {
     }
 }
 
-/// The tool command that arms `tool`, whatever its sub-option. Any note colour
-/// names the one command. So does any shape kind but the ellipse, which has a
-/// mode of its own. The creation bar reads it to press one button
+/// The tool command that arms `tool`. Any note colour names the one command,
+/// and each shape names its own. The creation bar reads it to press one button
 /// (`toile-tools`, `CHROME-291`).
 #[must_use]
 pub fn command_for_tool(tool: Tool) -> Option<StaticKey<Commands>> {
-    if tool == Tool::Shape(ShapeKind::Ellipse) {
-        return Some(TOOL_ELLIPSE);
-    }
     TOOL_COMMANDS.iter().copied().find(|&id| {
-        tool_for_command(id)
-            .is_some_and(|armed| std::mem::discriminant(&armed) == std::mem::discriminant(&tool))
+        tool_for_command(id).is_some_and(|armed| match (armed, tool) {
+            (Tool::Shape(armed), Tool::Shape(tool)) => armed == tool,
+            (Tool::Connector(armed), Tool::Connector(tool)) => armed == tool,
+            _ => std::mem::discriminant(&armed) == std::mem::discriminant(&tool),
+        })
     })
 }
 
 /// A button of the creation bar that opens a menu of several commands
 /// instead of running one (`CHROME-289`).
-/// Insert folds the picture and the two embeds, and Draw folds the pen and
-/// the highlighter. Each member keeps its home in the creation bar
+/// Shapes folds the nine shapes, Insert the slide, the picture and the two
+/// embeds, and Draw the pen and the highlighter. Each member keeps its home in the creation bar
 /// (`CHROME-152`): the menu is the place the bar draws it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CreationMenu {
-    /// The picture, the web page and the document embeds (`CHROME-390`).
+    /// The nine shapes, beside a button that arms the last one used
+    /// (`CHROME-291`).
+    Shapes,
+    /// The three kinds of arrow, beside a button that arms the last one used
+    /// (`TOILE-UI-558`).
+    Arrows,
+    /// The slide, the picture and the two embeds (`CHROME-390`).
     Insert,
     /// The pen and the highlighter (`CHROME-389`).
     Draw,
@@ -124,13 +172,31 @@ pub enum CreationMenu {
 
 impl CreationMenu {
     /// Every menu of the bar, in the order the bar draws them.
-    pub const ALL: [Self; 2] = [Self::Insert, Self::Draw];
+    pub const ALL: [Self; 4] = [Self::Shapes, Self::Arrows, Self::Insert, Self::Draw];
 
     /// The commands the menu lists, in the order of the command table.
     #[must_use]
     pub const fn members(self) -> &'static [StaticKey<Commands>] {
         match self {
+            Self::Shapes => &[
+                TOOL_SHAPE,
+                TOOL_ROUNDED,
+                TOOL_ELLIPSE,
+                TOOL_TRIANGLE,
+                TOOL_DIAMOND,
+                TOOL_PARALLELOGRAM,
+                TOOL_CYLINDER,
+                TOOL_HEXAGON,
+                TOOL_LINE,
+            ],
+            Self::Arrows => &[
+                TOOL_CONNECTOR,
+                TOOL_ARROW_STRAIGHT,
+                TOOL_ARROW_ELBOW,
+                TOOL_ARROW_CURVED,
+            ],
             Self::Insert => &[
+                crate::ui::menu_bar::NEW_SLIDE,
                 crate::ui::menu_bar::INSERT_PICTURE,
                 crate::ui::menu_bar::EMBED_WEB,
                 crate::ui::menu_bar::EMBED_DOC,
@@ -145,6 +211,8 @@ impl CreationMenu {
         match self {
             Self::Draw => ambre_commands::words!("Draw"),
             Self::Insert => ambre_commands::words!("Insert"),
+            Self::Shapes => ambre_commands::words!("Shapes"),
+            Self::Arrows => ambre_commands::words!("Kinds of arrow"),
         }
     }
 
@@ -155,11 +223,31 @@ impl CreationMenu {
         Self::ALL.into_iter().find(|m| m.members().contains(&id))
     }
 
-    /// Whether the button reads pressed under `tool`. Draw reads pressed
-    /// while one of its tools is armed; Insert arms no tool, so it never does.
+    /// Whether the button reads pressed under `tool`: while one of its tools is
+    /// armed. Insert arms no tool, so it never does.
     #[must_use]
     pub fn holds(self, tool: Tool) -> bool {
         command_for_tool(tool).is_some_and(|id| self.members().contains(&id))
+    }
+}
+
+/// The shape the Shapes button arms: the one `tool` draws, and `last` while no
+/// shape is armed (`CHROME-291`).
+#[must_use]
+pub fn shape_offered(tool: Tool, last: DrawnShape) -> DrawnShape {
+    match tool {
+        Tool::Shape(shape) => shape,
+        _ => last,
+    }
+}
+
+/// The command of the arrow the button of Arrows shows: the kind `tool` draws,
+/// and `last` while no kind is armed (`TOILE-UI-558`).
+#[must_use]
+pub fn arrow_offered(tool: Tool, last: PathType) -> PathType {
+    match tool {
+        Tool::Connector(ArrowPick::Kind(kind)) => kind,
+        _ => last,
     }
 }
 
@@ -179,8 +267,8 @@ pub const STICKY_SWATCHES: &[Rgba] = &[
 ];
 
 /// Bind the bare-key tool chords into the launcher keymap. The letters are the
-/// mockup's (V/H/R/O/A/P/T/N, `CHROME-292`), then B, M and L for the three
-/// tools it does not draw. `toile-tools` promises the palette click and the
+/// mockup's (V/H/R/O/A/P/T/N, `CHROME-292`), then F for the frame, and B, M
+/// and L for the three tools it does not draw. `toile-tools` promises the palette click and the
 /// keyboard resolve to the same tool selection. The launcher guards them
 /// with [`is_editable_tag`] so a letter typed into an inline editor is not stolen.
 pub fn bind_tool_keys(keymap: &mut Keymap) {
@@ -227,8 +315,9 @@ pub fn cursor_css(tool: Tool) -> CanvasCursor {
         Tool::Sticky(_) => STICKY_CURSOR,
         Tool::Text
         | Tool::Shape(_)
+        | Tool::Frame
         | Tool::Pen
-        | Tool::Connector
+        | Tool::Connector(_)
         | Tool::Draw
         | Tool::Comment
         | Tool::Laser => "crosshair",

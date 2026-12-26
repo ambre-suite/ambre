@@ -20,6 +20,8 @@ fn elem(id: &str, style: ElementStyle) -> DisplayNode {
         link: None,
         group: None,
         frame: None,
+        laid: None,
+        placed_by: Default::default(),
     })
 }
 
@@ -181,8 +183,7 @@ fn an_element_with_no_family_shows_the_default_entry() {
     let model = style_scope_for(&[eid("a")], &els(&dv)).expect("model");
     assert_eq!(model.base.font.picker_label(), Some("Noto Sans (default)"));
     let mut reset = ElementStyle::default();
-    crate::ui::floatbar::StyleEdit::Text(crate::message::TextEdit::Family(None))
-        .apply_to(&mut reset);
+    crate::message::TextEdit::Family(None).on_element(&mut reset);
     assert_eq!(reset.font.picker_label(), Some("Noto Sans (default)"));
 }
 
@@ -192,8 +193,7 @@ fn an_element_with_no_family_shows_the_default_entry() {
 fn an_element_set_to_sans_shows_sans() {
     let mut sans = ElementStyle::default();
     let picked = crate::message::FontFamily::from_label("Sans");
-    crate::ui::floatbar::StyleEdit::Text(crate::message::TextEdit::Family(Some(picked)))
-        .apply_to(&mut sans);
+    crate::message::TextEdit::Family(Some(picked)).on_element(&mut sans);
     let dv = viewport(vec![elem("a", sans)]);
     let model = style_scope_for(&[eid("a")], &els(&dv)).expect("model");
     assert_eq!(model.base.font.picker_label(), Some("Noto Sans"));
@@ -206,8 +206,7 @@ fn two_elements_on_the_default_family_are_not_mixed() {
     let fresh = ElementStyle::default();
     let mut reset = ElementStyle::default();
     // The picker's "Default" reset names no family, as a fresh element does.
-    crate::ui::floatbar::StyleEdit::Text(crate::message::TextEdit::Family(None))
-        .apply_to(&mut reset);
+    crate::message::TextEdit::Family(None).on_element(&mut reset);
     let dv = viewport(vec![elem("a", fresh), elem("b", reset)]);
     let model = style_scope_for(&[eid("a"), eid("b")], &els(&dv)).expect("model");
     assert!(!model.mixed.font_family.is_mixed());

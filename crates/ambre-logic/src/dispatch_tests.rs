@@ -8,7 +8,6 @@ use ambre_prose::message::DocChar;
 use ambre_toile::message::ToileCommand;
 use ambre_trame::logic::gestures;
 use ambre_trame::message::TrameCommand;
-use std::io::Cursor;
 
 /// A `LogicState` wired to two drainable receivers (UI-bound, Sync-bound).
 fn harness() -> (LogicState, Receiver<UiEvent>, Receiver<SyncCommand>) {
@@ -2172,6 +2171,14 @@ fn a_picture_copied_on_a_board_takes_its_file_after_the_board_closed() {
         ambre_core::Payload::new(png.clone()),
         kurbo::Point::ZERO,
     ));
+    let [ambre_toile::ToileRequest::DecodePicture { id, .. }] = import.requests[..] else {
+        panic!("the import asks for its thumbnail");
+    };
+    let thumb = ambre_convert::images::Pixels {
+        size: ambre_core::Size::new(ambre_core::Px::new(4), ambre_core::Px::new(3)),
+        rgba: ambre_core::Payload::new(vec![0; 48]),
+    };
+    let import = board.handle_decoded(id, Ok(thumb));
     let [ambre_toile::ToileRequest::UploadMedia { id, .. }] = import.requests[..] else {
         panic!("the import stores its picture first");
     };
@@ -2611,20 +2618,27 @@ fn a_snapshot_request_answers_with_the_board() {
 // lowers to `RestCommand`s. The answering `RestEvent`s are fed back into the
 // owning engine instead of forwarded to the UI. These pin that round trip.
 
-/// A minimal solid-color PNG, decoded by the Toile image converter into one
-/// media blob (hence one `UploadMedia` request).
+/// A minimal solid-color PNG, which an import turns into one media blob
+/// (hence one `UploadMedia` request).
+#[cfg(not(target_arch = "wasm32"))]
 fn solid_png(w: u32, h: u32) -> Vec<u8> {
     let buf = image::RgbaImage::from_pixel(w, h, image::Rgba([10, 20, 30, 255]));
     let mut bytes = Vec::new();
     image::DynamicImage::ImageRgba8(buf)
-        .write_to(&mut Cursor::new(&mut bytes), image::ImageFormat::Png)
+        .write_to(
+            &mut std::io::Cursor::new(&mut bytes),
+            image::ImageFormat::Png,
+        )
         .expect("encode png");
     bytes
 }
 
 /// Import a solid PNG into `doc_id` and return the single `Seq<Request>` the
-/// lowered `UploadMedia` was correlated with.
+/// lowered `UploadMedia` was correlated with. The images engine that decodes
+/// the thumbnail is linked on the host alone.
+#[cfg(not(target_arch = "wasm32"))]
 fn import_one_image(state: &mut LogicState, doc_id: Id<Document>) -> Seq<Request> {
+    let mut thread = converter_thread(state);
     state.handle_logic_command(LogicCommand::App {
         document_id: doc_id,
         command: AppCommand::Toile(ToileCommand::import(
@@ -2633,6 +2647,10 @@ fn import_one_image(state: &mut LogicState, doc_id: Id<Document>) -> Seq<Request
             kurbo::Point::ZERO,
         )),
     });
+    // The images module decodes the thumbnail first (`ARCH-116`).
+    load_converter(state, ambre_core::ConverterFamily::Images);
+    thread.serve();
+    state.take_converted();
     assert_eq!(
         state.rest_routes.len(),
         1,
@@ -2641,6 +2659,7 @@ fn import_one_image(state: &mut LogicState, doc_id: Id<Document>) -> Seq<Request
     *state.rest_routes.keys().next().unwrap()
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn toile_upload_request_lowers_with_doc_id_and_records_route() {
     let (mut state, _ui, sync_rx) = harness();
@@ -2664,6 +2683,7 @@ fn toile_upload_request_lowers_with_doc_id_and_records_route() {
     assert_eq!(got_doc, doc_id);
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn routed_media_uploaded_lands_in_engine_not_the_ui() {
     let (mut state, ui_rx, _sync) = harness();
@@ -2697,6 +2717,7 @@ fn routed_media_uploaded_lands_in_engine_not_the_ui() {
 
 /// `RESID-049`: the trash ends a picture upload in flight and says so. The
 /// answer that lands after it writes nothing into the document.
+#[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn the_trash_ends_a_picture_upload_in_flight() {
     use ambre_client_core::interop::InteropAnswer;
@@ -2752,6 +2773,7 @@ fn an_unrouted_rest_event_still_forwards_to_the_ui() {
     assert!(matches!(ui_rx.try_recv(), Ok(UiEvent::Rest { .. })));
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn a_correlated_upload_failure_aborts_the_import_without_a_raw_api_error() {
     let (mut state, ui_rx, _sync) = harness();
@@ -2796,6 +2818,7 @@ fn an_uncorrelated_api_error_still_forwards_to_the_ui() {
     assert!(matches!(ui_rx.try_recv(), Ok(UiEvent::ApiError { .. })));
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn a_late_response_after_close_is_dropped_without_panic() {
     let (mut state, ui_rx, _sync) = harness();
@@ -4168,35 +4191,11 @@ fn a_webp_picture_waits_on_the_images_module() {
     let mut thread = converter_thread(&mut state);
     let doc_id = board_with_content(&mut state);
     sync_rx.try_iter().for_each(drop);
-    let picture = |format: image::ImageFormat, mime: &str| {
-        let mut bytes = Vec::new();
-        if format == image::ImageFormat::WebP {
-            image_webp::WebPEncoder::new(&mut bytes)
-                .encode(&[1, 2, 3].repeat(9), 3, 3, image_webp::ColorType::Rgb8)
-                .expect("the lossless encoder writes a picture");
-        } else {
-            let img = image::RgbaImage::from_pixel(3, 3, image::Rgba([1, 2, 3, 255]));
-            image::DynamicImage::ImageRgba8(img)
-                .write_to(&mut std::io::Cursor::new(&mut bytes), format)
-                .expect("the encoder writes a picture");
-        }
-        LogicCommand::App {
-            document_id: doc_id,
-            command: AppCommand::Toile(ToileCommand::import(
-                ambre_toile::message::ToileImportFormat::Image(ambre_core::MediaType::from(mime)),
-                ambre_core::Payload::<ambre_client_core::FileBytes>::new(bytes),
-                kurbo::Point::ZERO,
-            )),
-        }
-    };
-    state.handle_logic_command(picture(image::ImageFormat::Png, "image/png"));
-    assert!(
-        !sync_rx
-            .try_iter()
-            .any(|c| matches!(c, SyncCommand::FetchConverter { .. })),
-        "a PNG is read in place"
-    );
-    state.handle_logic_command(picture(image::ImageFormat::WebP, "image/webp"));
+    let mut bytes = Vec::new();
+    image_webp::WebPEncoder::new(&mut bytes)
+        .encode(&[1, 2, 3].repeat(9), 3, 3, image_webp::ColorType::Rgb8)
+        .expect("the lossless encoder writes a picture");
+    state.handle_logic_command(picture_drop(doc_id, "image/webp", bytes));
     assert!(matches!(
         sync_rx.try_recv(),
         Ok(SyncCommand::FetchConverter {
@@ -4204,19 +4203,13 @@ fn a_webp_picture_waits_on_the_images_module() {
         })
     ));
     load_converter(&mut state, ambre_core::ConverterFamily::Images);
-    // The decode runs on the converter thread (`ARCH-129`).
-    thread.serve();
-    state.take_converted();
-    assert!(
-        sync_rx.try_iter().any(|c| matches!(
-            c,
-            SyncCommand::Rest {
-                cmd: RestCommand::UploadMedia { .. },
-                ..
-            }
-        )),
-        "the decoded picture uploads its blob"
-    );
+    // The decode runs on the converter thread (`ARCH-129`), then the one of
+    // the thumbnail.
+    for _ in 0..2 {
+        thread.serve();
+        state.take_converted();
+    }
+    assert!(uploads(&sync_rx), "the decoded picture uploads its blob");
 }
 
 /// A JPEG of `width` by `height`, written by the encoder of the `image`
@@ -4234,19 +4227,23 @@ fn jpeg_bytes(width: u32, height: u32) -> Vec<u8> {
     bytes
 }
 
-/// A JPEG drop on `doc_id`, at the origin.
+/// A drop of the picture `bytes` on `doc_id`, at the origin.
 #[cfg(not(target_arch = "wasm32"))]
-fn jpeg_drop(doc_id: Id<Document>) -> LogicCommand {
+fn picture_drop(doc_id: Id<Document>, mime: &str, bytes: Vec<u8>) -> LogicCommand {
     LogicCommand::App {
         document_id: doc_id,
         command: AppCommand::Toile(ToileCommand::import(
-            ambre_toile::message::ToileImportFormat::Image(ambre_core::MediaType::from(
-                "image/jpeg",
-            )),
-            ambre_core::Payload::<ambre_client_core::FileBytes>::new(jpeg_bytes(40, 20)),
+            ambre_toile::message::ToileImportFormat::Image(ambre_core::MediaType::from(mime)),
+            ambre_core::Payload::<ambre_client_core::FileBytes>::new(bytes),
             kurbo::Point::ZERO,
         )),
     }
+}
+
+/// A JPEG drop on `doc_id`, at the origin.
+#[cfg(not(target_arch = "wasm32"))]
+fn jpeg_drop(doc_id: Id<Document>) -> LogicCommand {
+    picture_drop(doc_id, "image/jpeg", jpeg_bytes(40, 20))
 }
 
 /// A converter thread linked to `state`, served by hand.
@@ -4319,6 +4316,40 @@ fn a_jpeg_decodes_on_the_converter_thread_and_the_logic_thread_never_waits() {
         })
         .count();
     assert_eq!(uploaded, 2, "each picture lands once its thumbnail does");
+}
+
+/// `ARCH-116`: a PNG dropped on a board decodes on the converter thread too.
+/// Nothing lands before its answer, and offline on a first use the user is
+/// told why.
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn a_png_dropped_on_a_board_decodes_on_the_converter_thread() {
+    let (mut state, ui_rx, sync_rx) = harness();
+    let mut thread = converter_thread(&mut state);
+    let doc_id = board_with_content(&mut state);
+    sync_rx.try_iter().for_each(drop);
+    ui_rx.try_iter().for_each(drop);
+    let png = || picture_drop(doc_id, "image/png", solid_png(8, 8));
+    state.handle_logic_command(png());
+    state.handle_logic_event(LogicEvent::ConverterRefused {
+        family: ambre_core::ConverterFamily::Images,
+        cause: ambre_core::ConverterRefusal::NotFetched,
+    });
+    assert!(toile_answers(&ui_rx).into_iter().any(|a| matches!(
+        a,
+        ambre_toile::message::ToileEvent::Interop(ambre_bus::interop::InteropAnswer::Failed(_))
+    )));
+    assert!(!uploads(&sync_rx));
+    state.handle_logic_command(png());
+    load_converter(&mut state, ambre_core::ConverterFamily::Images);
+    state.take_converted();
+    assert!(!uploads(&sync_rx), "the drop waits on the converter thread");
+    thread.serve();
+    state.take_converted();
+    assert!(
+        uploads(&sync_rx),
+        "the picture lands once its thumbnail does"
+    );
 }
 
 /// The PNG export of `scope`, sent to `doc_id` as the File menu sends it.

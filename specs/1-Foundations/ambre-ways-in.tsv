@@ -77,21 +77,31 @@ crates/ambre-prose/src/ui/table_picker.rs	nothing	the code that runs a command
 crates/ambre-prose/src/ui/table_write.rs	nothing	the code that runs a command
 crates/ambre-prose/src/ui/toolbar.rs	nothing	the code that runs a command
 crates/ambre-prose/src/ui/zoom.rs	nothing	the code that runs a command
+crates/ambre-toile/src/chrome/combine.rs	button	Selection bar
 crates/ambre-toile/src/chrome/commands.rs	nothing	the state of a command
 crates/ambre-toile/src/chrome/floatbar.rs	button	Selection bar
 crates/ambre-toile/src/chrome/handler.rs	nothing	the code that runs a command
+crates/ambre-toile/src/chrome/layout.rs	button	Context panel
+crates/ambre-toile/src/chrome/marks.rs	button	Context panel
+crates/ambre-toile/src/chrome/marks.rs#quick_reactions	nothing	whether the sheet of a phone shows the emoji
+crates/ambre-toile/src/chrome/marks.rs#react_button	button	Selection bar
+crates/ambre-toile/src/chrome/marks.rs#react_title	nothing	the word the emoji show under
 crates/ambre-toile/src/chrome/menu.rs	menu	Context menu
 crates/ambre-toile/src/chrome/palette.rs	button	Creation bar
 crates/ambre-toile/src/chrome/presenter.rs	button	Present button
 crates/ambre-toile/src/chrome/status.rs	button	Status bar
 crates/ambre-toile/src/chrome/style/	button	Context panel
 crates/ambre-toile/src/chrome/text_controls.rs	button	Context panel
+crates/ambre-toile/src/ui/arrow.rs#HEADS	button	Selection bar
+crates/ambre-toile/src/ui/arrow.rs#LINES	button	Selection bar
+crates/ambre-toile/src/ui/combine.rs#ALL	button	Selection bar
 crates/ambre-toile/src/ui/commands.rs#FILE_MENU	menu	Ambre menu
 crates/ambre-toile/src/ui/commands.rs#FILE_MENU.find	menu	Ambre menu
 crates/ambre-toile/src/ui/commands.rs#FILE_MENU.palette_only	nothing	the commands the menu leaves to the palette
 crates/ambre-toile/src/ui/commands.rs#KEYMAP_ROUTED	nothing	the keys of the board
 crates/ambre-toile/src/ui/commands.rs#READS	nothing	the commands a reader keeps
 crates/ambre-toile/src/ui/commands.rs#UNTAGGED	gap	the commands the palette tags with no home
+crates/ambre-toile/src/ui/marks.rs#holds	nothing	the state of a button
 crates/ambre-toile/src/ui/menu.rs#COMMANDS	nothing	the list of every command of the module
 crates/ambre-toile/src/ui/menu.rs#REACTION_EMOJI	nothing	the emoji each command places
 crates/ambre-toile/src/ui/menu.rs#context_menu_ids	menu	Context menu
@@ -153,6 +163,22 @@ prose.spelling.none	nothing	a row that tells the state of the list	crates/ambre-
 prose.spelling.waiting	nothing	a row that tells the state of the list	crates/ambre-prose/src/chrome/menu.rs#spelling_group
 toile.edit.redo	button	Header on a phone	crates/ambre-app/src/shell/app_root/tables.rs#history_reach
 toile.edit.undo	button	Header on a phone	crates/ambre-app/src/shell/app_root/tables.rs#history_reach
+toile.arrow.curved	button	Context panel	crates/ambre-toile/src/chrome/style/sections.rs#toile_panel
+toile.arrow.curved	menu	Context menu	crates/ambre-toile/src/ui/menu.rs#context_menu_ids
+toile.arrow.elbow	button	Context panel	crates/ambre-toile/src/chrome/style/sections.rs#toile_panel
+toile.arrow.elbow	menu	Context menu	crates/ambre-toile/src/ui/menu.rs#context_menu_ids
+toile.arrow.head_end	button	Context panel	crates/ambre-toile/src/chrome/style/sections.rs#toile_panel
+toile.arrow.head_end	menu	Context menu	crates/ambre-toile/src/ui/menu.rs#context_menu_ids
+toile.arrow.head_start	button	Context panel	crates/ambre-toile/src/chrome/style/sections.rs#toile_panel
+toile.arrow.head_start	menu	Context menu	crates/ambre-toile/src/ui/menu.rs#context_menu_ids
+toile.arrow.straight	button	Context panel	crates/ambre-toile/src/chrome/style/sections.rs#toile_panel
+toile.arrow.straight	menu	Context menu	crates/ambre-toile/src/ui/menu.rs#context_menu_ids
+toile.combine.intersect	button	Context panel	crates/ambre-toile/src/chrome/style/sections.rs#toile_panel
+toile.combine.intersect	menu	Context menu	crates/ambre-toile/src/ui/menu.rs#context_menu_ids
+toile.combine.subtract	button	Context panel	crates/ambre-toile/src/chrome/style/sections.rs#toile_panel
+toile.combine.subtract	menu	Context menu	crates/ambre-toile/src/ui/menu.rs#context_menu_ids
+toile.combine.unite	button	Context panel	crates/ambre-toile/src/chrome/style/sections.rs#toile_panel
+toile.combine.unite	menu	Context menu	crates/ambre-toile/src/ui/menu.rs#context_menu_ids
 toile.palette.open	button	Header	crates/ambre-app/src/shell/app_root/tables.rs#palette_command
 toile.view.zoom_reset	button	Status bar	crates/ambre-chrome/src/status.rs#zoom_chip
 trame.find.replace	button	Find panel	crates/ambre-chrome/src/find/panel.rs#FindPanel

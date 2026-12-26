@@ -32,6 +32,7 @@
 //! `LoroText` reads as `text` and a register as `string`, so a body demoted
 //! from a text container moves a line.
 
+use crate::message::LookEdit;
 use ambre_core::Px;
 use ambre_core::Rgba;
 use ambre_core::Validated;
@@ -47,16 +48,18 @@ use ambre_bus::DocType;
 use ambre_core::id::{Document, Element, Id, User};
 use ambre_core::schema::{migration_peer, step_fingerprint};
 
-use crate::logic::autolayout::{Align, AutoLayout, Direction, Sizing};
+use crate::logic::autolayout::{Align, AutoLayout, CrossAlign, Direction, Sizing};
 use crate::logic::command::{
     CommentAnchor, InitContent, Reaction, ReactionKind, TextDelta, ToileCommand, ToileEvent,
     ToileOutcome,
 };
 use crate::logic::document::body_marks::MarkKey;
+use crate::logic::document::layout_keys::LayoutKey;
 use crate::logic::document::schema::{MIGRATIONS, SCHEMA_VERSION};
+use crate::logic::document::style_keys::{self, StyleKey};
 use crate::logic::document::values::{
-    Anchor, ElementKind, ElementStyle, EndCaps, FontSpec, LinkTarget, NodeId, PathType, Shadow,
-    ShapeKind, StrokePoint,
+    Anchor, ElementKind, ElementStyle, EndCaps, FlowShape, FontSpec, LinkTarget, NodeId, PathType,
+    Shadow, ShapeKind, StrokePoint,
 };
 use crate::logic::interop::{ContentHash, MediaBlob};
 use crate::message::{Body, ListItem, ListKind, ParagraphLook, RunLook, TextEdit};
@@ -100,6 +103,15 @@ pub(super) const KEY_SOURCES: [&str; 10] = [
 
 /// The segment a minted id, a user id or a content hash collapses to.
 pub(super) const ANY: &str = "*";
+
+/// The path segment of a key of a dictionary: [`ANY`], and the word the key
+/// of a vote ends with (`TOILE-FEAT-100`).
+pub(super) fn id_segment(key: &str) -> String {
+    match key.strip_suffix("/vote") {
+        Some(_) => format!("{ANY}/vote"),
+        None => ANY.to_owned(),
+    }
+}
 
 /// The declared `&str` constants that name something other than a schema key,
 /// and so carry no line of their own. `CommitOrigin::Comment` is a Loro commit origin,
@@ -189,7 +201,11 @@ fn walk(prefix: &str, container: &Container, schema_words: bool, shape: &mut Sha
     match container {
         Container::Map(map) => map.for_each(|key, child| {
             shape.keys.insert(key.to_owned());
-            let segment = if schema_words { key } else { ANY };
+            let segment = if schema_words {
+                key.to_owned()
+            } else {
+                id_segment(key)
+            };
             shape.visit(&format!("{prefix}/{segment}"), child);
         }),
         Container::List(list) => list.for_each(|child| shape.visit(&item, child)),
@@ -267,16 +283,9 @@ fn shape_of(doc: &LoroDoc) -> Shape {
     shape
 }
 
-/// The `postcard` layout of each binary register, as the encoding of one
-/// canonical value. An enum carries one line per variant, since a variant
-/// reordered moves only its own tag.
-///
-/// Every field is set, and to a value of its own. A reordering of two
-/// same-typed fields then moves the bytes like any other layout change. Nothing
-/// here is spelled with `..Default::default()`: a field added to one of these
-/// records must fail to compile rather than encode silently.
-fn postcard_layouts() -> Vec<(String, String)> {
-    let style = ElementStyle {
+/// A style with every field set, each to a value of its own.
+fn style_of_every_field() -> ElementStyle {
+    ElementStyle {
         fill: Some(Rgba::from_bits(0x0203_0401)),
         stroke: Some(Rgba::from_bits(0x0607_0805)),
         stroke_w: Px::<StoredBoard>::new(1.5),
@@ -299,28 +308,33 @@ fn postcard_layouts() -> Vec<(String, String)> {
         text_color: Some(Rgba::from_bits(0x0e0f_100d)),
         align: Some(ambre_core::TextAlign::Justify),
         place: Some(ambre_core::cell::CellVAlign::Bottom),
-    };
-    let layout = AutoLayout {
-        direction: Direction::Vertical,
-        gap: Px::<Board>::new(1.5),
-        padding: crate::message::Padding {
-            top: Px::<Board>::new(2.5),
-            right: Px::<Board>::new(3.5),
-            bottom: Px::<Board>::new(4.5),
-            left: Px::<Board>::new(5.5),
-        },
-        align: Align::End,
-        sizing: Sizing::Fill,
-    };
+    }
+}
+
+/// The `postcard` layout of each binary register, as the encoding of one
+/// canonical value. An enum carries one line per variant, since a variant
+/// reordered moves only its own tag.
+///
+/// Every field is set, and to a value of its own. A reordering of two
+/// same-typed fields then moves the bytes like any other layout change. Nothing
+/// here is spelled with `..Default::default()`: a field added to one of these
+/// records must fail to compile rather than encode silently.
+fn postcard_layouts() -> Vec<(String, String)> {
+    let style = style_of_every_field();
     let points = vec![StrokePoint {
         x: Px::<StoredBoard>::new(1.5),
         y: Px::<StoredBoard>::new(2.5),
         pressure: ambre_core::Bounded::<crate::message::UnitFraction>::HALF,
     }];
     vec![
-        // `to_bytes` prefixes the style with its own version byte, so the frozen
-        // hex holds the framing as well as the layout.
+        // The whole style of a board older than version 5, and of a copy.
+        // `to_bytes` prefixes it with its own version byte, so the frozen hex
+        // holds the framing as well as the layout.
         (format!("elements/{ANY}/style"), hex(&style.to_bytes())),
+        (
+            format!("elements/{ANY}/shadow"),
+            hex(&encode(&style.shadow)),
+        ),
         (
             format!("elements/{ANY}/link#url"),
             hex(&LinkTarget::Url("u".into()).to_bytes()),
@@ -337,7 +351,15 @@ fn postcard_layouts() -> Vec<(String, String)> {
             }
             .to_bytes()),
         ),
-        (format!("elements/{ANY}/autolayout"), hex(&encode(&layout))),
+        (
+            format!("elements/{ANY}/{}", LayoutKey::Padding.as_str()),
+            hex(&encode(&crate::message::Padding {
+                top: Px::<Board>::new(2.5),
+                right: Px::<Board>::new(3.5),
+                bottom: Px::<Board>::new(4.5),
+                left: Px::<Board>::new(5.5),
+            })),
+        ),
         (format!("elements/{ANY}/points"), hex(&encode(&points))),
         (format!("connectors/{ANY}/style"), hex(&style.to_bytes())),
         (
@@ -358,7 +380,7 @@ fn postcard_layouts() -> Vec<(String, String)> {
             })),
         ),
         (
-            format!("reactions/{ANY}#vote"),
+            format!("reactions/{ANY}/vote#vote"),
             hex(&encode(&Reaction {
                 kind: ReactionKind::Vote(crate::message::VoteWeight::new(2)),
                 ts: Instant::<Authored>::new(3),
@@ -463,8 +485,12 @@ pub(super) fn declared_keys(source: &str) -> Vec<String> {
 pub(super) fn schema_names() -> Vec<String> {
     let mut found: Vec<&str> = Root::ALL.iter().map(|n| n.as_str()).collect();
     found.extend(BoardKey::ALL.iter().map(|n| n.as_str()));
-    found.extend(ElementKey::ALL.iter().map(|n| n.as_str()));
+    // A copy alone carries the whole layout rule under one word.
+    let stored = |key: &&ElementKey| **key != ElementKey::Autolayout;
+    found.extend(ElementKey::ALL.iter().filter(stored).map(|n| n.as_str()));
     found.extend(ConnectorKey::ALL.iter().map(|n| n.as_str()));
+    found.extend(StyleKey::ALL.iter().map(|n| n.as_str()));
+    found.extend(LayoutKey::ALL.iter().map(|n| n.as_str()));
     found.extend(MediaKey::ALL.iter().map(|n| n.as_str()));
     found.extend(ConfigKey::ALL.iter().map(|n| n.as_str()));
     found.extend(ThreadKey::ALL.iter().map(|n| n.as_str()));
@@ -616,11 +642,10 @@ pub(super) fn board_of_every_key() -> ToileState {
     });
     st.handle_command(ToileCommand::RestyleElements {
         ids: vec![rect.clone()],
-        style: ElementStyle::default(),
+        edits: LookEdit::all_of(&ElementStyle::default()),
     });
-    // A rectangle is born with rounded corners (`TOILE-UI-439`), and a
-    // restyle keeps them. The board stores the square default it held when
-    // this reading was frozen, so the bytes of every version stay the same.
+    // The rectangle comes from a board older than version 5: its style is one
+    // register, which is the base of its fields (`TOILE-UI-071`).
     if let Some(em) = st.element_map(&rect) {
         let _ = em.insert(
             super::names::ElementKey::Style,
@@ -645,16 +670,17 @@ pub(super) fn board_of_every_key() -> ToileState {
         frame: frame.clone(),
         name: "Slide".to_owned(),
     });
-    st.handle_command(ToileCommand::SetAutoLayout {
-        frame: slide.clone(),
-        layout: Some(AutoLayout {
-            direction: Direction::Horizontal,
+    st.lay_out(
+        &slide,
+        Some(AutoLayout {
+            direction: Direction::Vertical,
             gap: Px::<Board>::new(8.0),
             padding: crate::message::Padding::uniform(Px::<Board>::new(4.0)),
-            align: Align::Start,
+            align: Align::End,
             sizing: Sizing::Hug,
+            cross: CrossAlign::Center,
         }),
-    });
+    );
     st.handle_command(ToileCommand::SetSlideOrder {
         order: vec![slide.clone()],
     });
@@ -672,7 +698,7 @@ pub(super) fn board_of_every_key() -> ToileState {
             StrokePoint::full_pressure(Px::<StoredBoard>::new(0.0), Px::<StoredBoard>::new(0.0)),
             StrokePoint::full_pressure(Px::<StoredBoard>::new(1.0), Px::<StoredBoard>::new(1.0)),
         ],
-        style: ElementStyle::default(),
+        style: style_of_every_field(),
     });
     st.handle_command(ToileCommand::CreateConnector {
         from: rect.clone(),
@@ -694,17 +720,28 @@ pub(super) fn board_of_every_key() -> ToileState {
             NodeId::Element(_) => None,
         })
         .expect("the connector is in the paint order");
+    // Version 5: an arrow with every field of a style, over the register an
+    // older board wrote.
+    if let Some(cm) = st.connector_map(&connector) {
+        let _ = cm.insert(
+            ConnectorKey::Style,
+            LoroValue::Binary(ElementStyle::default().to_bytes().into()),
+        );
+        style_keys::write(&cm, &style_of_every_field()).expect("the arrow takes a style");
+        st.doc.commit();
+    }
     st.handle_command(ToileCommand::SetConnectorLabel {
         id: connector,
         base: String::new(),
         text: "edge".to_owned(),
     });
-    st.handle_command(ToileCommand::ReactAll {
+    st.handle_command(ToileCommand::ToggleReaction {
         targets: vec![rect.clone()],
-        reaction: Some(Reaction {
-            kind: ReactionKind::Emoji(ambre_bus::Emoji::from("+1")),
-            ts: Instant::<Authored>::new(1),
-        }),
+        kind: ReactionKind::Emoji(ambre_bus::Emoji::from("+1")),
+    });
+    st.handle_command(ToileCommand::ToggleReaction {
+        targets: vec![rect.clone()],
+        kind: ReactionKind::Vote(crate::message::VoteWeight::new(1)),
     });
     let opened = st.handle_command(ToileCommand::CreateComment {
         anchor: CommentAnchor::Element(rect),
@@ -724,6 +761,34 @@ pub(super) fn board_of_every_key() -> ToileState {
         body: "an answer".to_owned(),
         ts: Instant::<Authored>::new(3),
     });
+    // Version 5: a corrected message, and one of each shape of a flow chart.
+    st.handle_command(ToileCommand::EditComment {
+        thread: thread.clone(),
+        message: Pos::ZERO,
+        delta: TextDelta {
+            at: Pos::<Char>::ZERO,
+            delete: Len::<Char>::ZERO,
+            insert: "so ".to_owned(),
+        },
+        ts: Instant::<Authored>::new(4),
+    });
+    for (row, shape) in [
+        FlowShape::Diamond,
+        FlowShape::Parallelogram,
+        FlowShape::Cylinder,
+        FlowShape::Hexagon,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        create(
+            &mut st,
+            ElementKind::Shape(ShapeKind::Flow(shape)),
+            Point::new(300.0, 20.0 * row as f64),
+            InitContent::None,
+            None,
+        );
+    }
     st.handle_command(ToileCommand::ResolveThread {
         thread,
         state: ambre_core::ThreadState::Resolved,
@@ -840,6 +905,39 @@ fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
             let _ = doc
                 .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
                 .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 3_i64);
+            doc.commit();
+            doc
+        }
+        // Version 4: a triangle, and a thread with one message. The step to 5
+        // rewrites nothing.
+        4 => {
+            let doc = LoroDoc::new();
+            doc.set_peer_id(1).expect("a fixed peer");
+            let em = Fields::<ElementKey>::new(
+                doc.get_map(Root::Elements.as_str())
+                    .insert_container("a", loro::LoroMap::new())
+                    .expect("an element map"),
+            );
+            em.insert(ElementKey::Type, "shape").expect("a type");
+            em.insert(ElementKey::Shape, "triangle")
+                .expect("a shape tag");
+            let message = doc
+                .get_map(Root::Comments.as_str())
+                .insert_container("t", loro::LoroMap::new())
+                .and_then(|thread| {
+                    thread.insert_container(
+                        ThreadKey::Messages.as_str(),
+                        loro::LoroMovableList::new(),
+                    )
+                })
+                .and_then(|messages| messages.push_container(loro::LoroMap::new()))
+                .expect("a message");
+            message
+                .insert(MessageKey::Ts.as_str(), 1_i64)
+                .expect("a time");
+            let _ = doc
+                .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+                .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 4_i64);
             doc.commit();
             doc
         }

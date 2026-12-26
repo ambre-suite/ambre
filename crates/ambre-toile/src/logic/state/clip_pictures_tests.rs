@@ -51,7 +51,7 @@ fn stored(st: &mut ToileState, id: Seq<Request>, hash: &Validated<ContentHash>) 
 /// the two.
 fn board(hash: &Validated<ContentHash>) -> (ToileState, Vec<Id<Element>>) {
     let mut st = ToileState::new();
-    let out = st.handle_command(ToileCommand::import(
+    let out = st.command_decoded(ToileCommand::import(
         ToileImportFormat::Image("image/png".into()),
         Payload::new(png()),
         Point::ZERO,

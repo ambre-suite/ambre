@@ -657,7 +657,7 @@ fn the_spelling_group_heads_the_page_menu_in_bold() {
                 MenuEntry::Separator => {
                     Some(("-".to_owned(), RowWeight::Regular, Availability::Enabled))
                 }
-                MenuEntry::Note(_) => None,
+                MenuEntry::Note(_) | MenuEntry::Row(_) => None,
             })
             .collect()
     };

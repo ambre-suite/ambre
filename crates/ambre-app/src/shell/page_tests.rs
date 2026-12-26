@@ -98,10 +98,8 @@ pub(super) fn toile_signals(
         board: RwSignal::new(Default::default()),
         sel_stats: RwSignal::new(None),
         style_model: RwSignal::new(None),
-        restyle: RwSignal::new(None),
-        place: RwSignal::new(None),
+        panel_edits: RwSignal::new(Vec::new()),
         float_bar: RwSignal::new(None),
-        quick_style: RwSignal::new(None),
         comments: toile::CommentSignals {
             panel: RwSignal::new(ambre_toile::ui::PanelState::Closed),
             list: RwSignal::new(Vec::new()),
@@ -449,6 +447,18 @@ pub(super) fn files(of: &[(&str, &str, &[u8])]) -> web_sys::DataTransfer {
         data.items().add_with_file(&file).unwrap();
     }
     data
+}
+
+/// Raise the clipboard event `kind` on the input of the canvas, as the browser
+/// does after the chord. Answers whether the canvas served it.
+pub(super) fn raise_clip(kind: &str, data: &web_sys::DataTransfer) -> bool {
+    let init = web_sys::ClipboardEventInit::new();
+    init.set_clipboard_data(Some(data));
+    init.set_bubbles(true);
+    init.set_cancelable(true);
+    let event = web_sys::ClipboardEvent::new_with_event_init_dict(kind, &init).unwrap();
+    el(".ambre-input").dispatch_event(&event).unwrap();
+    event.default_prevented()
 }
 
 /// Raise the drag event `kind` on the canvas, the pointer `below` its top.

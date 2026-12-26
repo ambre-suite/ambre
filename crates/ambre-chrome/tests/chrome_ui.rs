@@ -375,12 +375,12 @@ fn zoom_chip_renders_readout_from_signal_and_starts_collapsed() {
     root.remove();
 }
 
+/// `CHROME-014`: the perf chip starts collapsed, and each press opens or
+/// closes its detail.
 #[wasm_bindgen_test]
-fn perf_chip_renders_fps_from_signal_and_starts_collapsed() {
+async fn perf_chip_renders_fps_from_signal_and_starts_collapsed() {
     let owner = Owner::new();
     owner.set();
-    // The chip shows the live fps ("58 fps") and the app-supplied detail panel is
-    // collapsed on mount (toggled open on click, an async re-render).
     let fps = RwSignal::new(ambre_core::FrameRate::new(58.0));
     let root = mount_in_container(move || {
         view! {
@@ -394,7 +394,14 @@ fn perf_chip_renders_fps_from_signal_and_starts_collapsed() {
 
     let btn = root.query_selector(".statusbar-fps").unwrap().unwrap();
     assert_eq!(btn.text_content().as_deref(), Some("58 fps"));
-    assert!(root.query_selector(".test-perf-detail").unwrap().is_none());
+    let open = || root.query_selector(".test-perf-detail").unwrap().is_some();
+    let mut seen = vec![open()];
+    for _ in 0..2 {
+        btn.dyn_ref::<web_sys::HtmlElement>().unwrap().click();
+        leptos::task::tick().await;
+        seen.push(open());
+    }
+    assert_eq!(seen, [false, true, false]);
 
     root.remove();
 }
@@ -554,6 +561,40 @@ async fn a_burst_runs_once_with_its_last_value() {
 
     sleep(100).await;
     assert_eq!(*runs.borrow(), vec![4], "one run, with the last value");
+}
+
+/// `CHROME-689`: a press anywhere runs the held call before the element under
+/// it hears the press. The timer then runs nothing more.
+#[wasm_bindgen_test]
+async fn a_press_runs_the_held_call_first() {
+    let owner = Owner::new();
+    owner.set();
+    let order = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let debouncer = ambre_chrome::Debouncer::new();
+    for value in ["old", "last"] {
+        let order = order.clone();
+        debouncer.call(std::time::Duration::from_millis(30), move || {
+            order.borrow_mut().push(value);
+        });
+    }
+    let document = web_sys::window().unwrap().document().unwrap();
+    let canvas = document.create_element("div").unwrap();
+    document.body().unwrap().append_child(&canvas).unwrap();
+    let heard = order.clone();
+    let hear = leptos::wasm_bindgen::prelude::Closure::<dyn FnMut()>::new(move || {
+        heard.borrow_mut().push("press")
+    });
+    canvas
+        .add_event_listener_with_callback("pointerdown", hear.as_ref().unchecked_ref())
+        .unwrap();
+    let init = web_sys::PointerEventInit::new();
+    init.set_bubbles(true);
+    let press = web_sys::PointerEvent::new_with_event_init_dict("pointerdown", &init).unwrap();
+    canvas.dispatch_event(&press).unwrap();
+    assert_eq!(*order.borrow(), ["last", "press"]);
+    sleep(100).await;
+    assert_eq!(order.borrow().len(), 2, "the call runs once");
+    canvas.remove();
 }
 
 // -- Shared text-format controls (format.rs) ---------------------------------

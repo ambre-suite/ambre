@@ -19,9 +19,9 @@
 // selection into an anchored [`FloatBar`].
 // ============================================================================
 
-use crate::message::{DisplayElement, ElementKind, ElementStyle, Elements, TextEdit};
-use ambre_core::id::{Element, Id};
-use ambre_core::{Commands, Count, Css, Px, Rgba, StaticKey, StoredBoard, View};
+use crate::message::{DisplayElement, DisplayViewport, ElementKind, ElementStyle, Elements};
+use ambre_core::id::{Connector, Element, Id};
+use ambre_core::{Commands, Count, Css, Px, Rgba, StaticKey, View};
 use ambre_draw::{Point, Rect};
 
 use super::menu::{GroupHeld, LockMix};
@@ -65,52 +65,6 @@ impl FloatBar {
     }
 }
 
-/// A single-field style edit the floating bar emits back (`toile-styles`). Unlike the
-/// inspector's `restyle`, which carries a whole `ElementStyle` built on an accumulating
-/// working copy, each bar control emits exactly ONE changed field. The view re-derives
-/// the selection's common style LIVE at apply time and sets only that field. Successive
-/// quick edits then never clobber one another (a stale working copy hazard). The view
-/// folds the result into a whole-register `RestyleElements` over the live selection
-/// (`TOILE-018`), attaching the ids the DOM bar cannot name.
-///
-/// Colours are `Option<Rgba>` (`None` == unset / no fill).
-#[derive(Clone, PartialEq, Debug)]
-pub enum StyleEdit {
-    /// Fill colour (`None` == no fill).
-    Fill(Option<Rgba>),
-    /// Stroke colour (`None` == no stroke). The panel alone emits it.
-    Stroke(Option<Rgba>),
-    /// Stroke width in world px, floored at zero. The panel alone emits it.
-    StrokeWidth(Px<StoredBoard>),
-    /// Opacity. The panel alone emits it.
-    Opacity(ambre_core::Bounded<ambre_core::Opacity>),
-    /// One change of the look of the text, which the view sends to the text
-    /// under edit or to the whole texts selected (`TOILE-UI-514`).
-    Text(TextEdit),
-    /// The corner radius of a rectangle or a sticky, floored at zero. The
-    /// panel alone emits it (`CHROME-335`).
-    Corner(Px<StoredBoard>),
-}
-
-impl StyleEdit {
-    /// Overwrite exactly the one field this edit carries, leaving every other
-    /// attribute of `style` untouched. The view calls this on the selection's
-    /// freshly-derived common style so back-to-back bar edits never clobber one
-    /// another. The inspector applies it to its working copy for the same reason
-    /// (`TOILE-UI-172`). Kept in the always-compiled `ui` module so it is
-    /// host-tested: both callers are wasm-only.
-    pub fn apply_to(self, style: &mut ElementStyle) {
-        match self {
-            StyleEdit::Fill(c) => style.fill = c,
-            StyleEdit::Stroke(c) => style.stroke = c,
-            StyleEdit::StrokeWidth(w) => style.stroke_w = w.max(Px::<StoredBoard>::ZERO),
-            StyleEdit::Opacity(o) => style.opacity = o,
-            StyleEdit::Text(edit) => edit.on_element(style),
-            StyleEdit::Corner(r) => style.corner = r.max(Px::<StoredBoard>::ZERO),
-        }
-    }
-}
-
 /// The client CSS-pixel anchor for the bar: the selection's top-edge midpoint.
 /// It is mapped through the camera into screen pixels, which are CSS pixels
 /// (`CANVAS-032`). A final shift by the canvas's client offset lands the
@@ -134,8 +88,8 @@ pub fn top_center_anchor(
 /// `None` when nothing selectable resolves (the bar hides). Pure: reads only the
 /// `DisplayViewport`, the selection ids and the camera. The union of the selected
 /// elements' bounds anchors the bar. The per-element kind / lock state set the
-/// button flags, and the common fill seeds the quick-colour swatch. Connectors are
-/// not addressed by the bar, so only `DisplayElement`s contribute.
+/// button flags, and the common fill seeds the quick-colour swatch. A selection of
+/// arrows alone takes [`over_arrows`].
 pub fn build_floatbar(
     selection: &[Id<Element>],
     selected: &[DisplayElement],
@@ -186,6 +140,37 @@ pub fn build_floatbar(
         locks,
         fill,
         mixed,
+        lead: None,
+    })
+}
+
+/// The bar over a selection of arrows alone: above the box of their lines
+/// (`TOILE-UI-559`). `None` when the display holds none of them.
+pub fn over_arrows(
+    arrows: &[Id<Connector>],
+    display: &DisplayViewport,
+    cam: &ViewportTransform,
+    canvas_origin: ambre_core::Point<Px<Css>>,
+) -> Option<FloatBar> {
+    let shown = || {
+        arrows
+            .iter()
+            .filter_map(|id| super::arrow::shown(display, id))
+    };
+    let around = shown()
+        .map(|c| kurbo::Shape::bounding_box(&c.path))
+        .reduce(|a, b| a.union(b))?;
+    let mut fold = super::text_shown::StyleFold::default();
+    for c in shown() {
+        fold.add(std::borrow::Cow::Borrowed(&c.style));
+    }
+    Some(FloatBar {
+        at: top_center_anchor(around, cam, canvas_origin),
+        count: Count::<Elements>::ZERO,
+        groups: GroupHeld::NoGroup,
+        locks: LockMix::Empty,
+        fill: None,
+        mixed: fold.mixed,
         lead: None,
     })
 }

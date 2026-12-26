@@ -1213,10 +1213,49 @@ fn a_left_document_drops_its_card_and_sends_its_view_home() {
     let on_it = switchboard.service(&ev, on(Some(left)), &nobody());
     assert!(matches!(
         on_it.as_slice(),
-        [Effect::DropDocument(id), Effect::GoHome] if *id == left
+        [Effect::DropDocument(id), relist, Effect::GoHome]
+            if *id == left && asks_documents(relist)
     ));
     let elsewhere = switchboard.service(&ev, on(Some(Id::<Document>::mint())), &nobody());
-    assert!(matches!(elsewhere.as_slice(), [Effect::DropDocument(_)]));
+    assert!(matches!(
+        elsewhere.as_slice(),
+        [Effect::DropDocument(_), relist] if asks_documents(relist)
+    ));
+}
+
+/// `SYNC-406`: once a member is revoked, a listing asked before that answers
+/// too late to bring them back. The listing asked then stands, and one of
+/// another document is not held against it.
+#[test]
+fn a_late_listing_brings_no_revoked_member_back() {
+    let mut switchboard = Switchboard::new(Page::Document);
+    let (document_id, other) = (Id::<Document>::mint(), Id::<Document>::mint());
+    let before = ambre_bus::next_request();
+    let revoked = rest(RestEvent::RevocationComplete { document_id });
+    let asked = switchboard
+        .service(&revoked, on(Some(document_id)), &nobody())
+        .iter()
+        .find_map(|effect| match effect {
+            Effect::Send(LogicCommand::Rest { id, .. }) => Some(*id),
+            _ => None,
+        })
+        .expect("the members are read again");
+    for (document_id, id, shows) in [
+        (document_id, before, false),
+        (document_id, asked, true),
+        (document_id, before, false),
+        (other, before, true),
+    ] {
+        let listed = UiEvent::Rest {
+            id: Some(id),
+            evt: RestEvent::DocumentMembers {
+                document_id,
+                members: Vec::new(),
+            },
+        };
+        let effects = switchboard.service(&listed, on(Some(document_id)), &nobody());
+        assert_eq!(!effects.is_empty(), shows, "{id:?}");
+    }
 }
 
 /// `BUS-047`, `BUS-048`: a stored create opens its document, and a lost

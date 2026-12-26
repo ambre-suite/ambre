@@ -15,8 +15,10 @@ use loro::{Container, LoroText, LoroValue, ValueOrContainer};
 use crate::logic::command::{ClipBytes, ClipValue, InitContent, MediaRef};
 use crate::logic::connector::Connector;
 use crate::logic::document::body_marks;
+use crate::logic::document::style_keys::{self, Styled};
+use crate::logic::fit::refit;
 use crate::logic::interop::Limits;
-use crate::message::Body;
+use crate::message::{Body, End, PlaceField, WireEdit};
 use ambre_core::id::{self, Element, Id};
 
 use crate::logic::document::values::{
@@ -75,17 +77,13 @@ pub(super) fn stroke_aabb(points: &[StrokePoint]) -> Rect {
 }
 
 /// Seed a group element's scalar fields. A group paints nothing and its geometry
-/// is a derived union, so it carries no x/y/w/h. Only the type flag, lock state,
-/// rotation and default style live in the CRDT; the `children` list is attached
+/// is a derived union, so it carries no x/y/w/h. Only the type flag, lock state
+/// and rotation live in the CRDT; the `children` list is attached
 /// by the caller.
 pub(super) fn em_seed_group(em: &Fields<ElementKey>) {
     let _ = em.insert(ElementKey::Type, ElementKind::Group.type_tag());
     let _ = em.insert(ElementKey::Rot, 0.0);
     let _ = em.insert(ElementKey::Locked, false);
-    let _ = em.insert(
-        ElementKey::Style,
-        LoroValue::Binary(ElementStyle::default().to_bytes().into()),
-    );
 }
 
 /// Capture the scalar (non-container) fields of a map deep-value into an id-free
@@ -116,13 +114,17 @@ pub(super) fn capture_scalars<K: FieldKey + PartialEq>(
 /// Write captured clipboard fields into a fresh element / connector map.
 /// `offset` is added to the `x` / `y` coordinates so the paste lands at the
 /// cursor.
-pub(super) fn write_clip_fields<'a, K: FieldKey>(
+pub(super) fn write_clip_fields<'a, K: Styled>(
     m: &Fields<K>,
     fields: impl IntoIterator<Item = (K, &'a ClipValue)>,
     offset: Vec2,
 ) {
+    let mut style = None;
     for (k, v) in fields {
         match v {
+            // A copy carries the style whole, under one word. It is written
+            // field by field once the map names its kind (`TOILE-018`).
+            ClipValue::Bin(b) if k == K::REGISTER => style = Some(b),
             ClipValue::F64(d) => {
                 // A pasted box is held inside the world bound, as every
                 // other write of one is (`TOILE-274`).
@@ -166,6 +168,20 @@ pub(super) fn write_clip_fields<'a, K: FieldKey>(
             }
         }
     }
+    // A layout this build does not read pastes as the default look.
+    if let Some(style) = style.and_then(|b| ElementStyle::try_from_bytes(b.as_bytes())) {
+        let _ = style_keys::write(m, &style);
+    }
+}
+
+/// The style of a copied element or arrow, whole, under the word an older
+/// build reads it by.
+pub(super) fn clip_style<K: Styled>(m: &Fields<K>) -> (K, ClipValue) {
+    let style = style_keys::read(m).0.to_bytes();
+    (
+        K::REGISTER,
+        ClipValue::Bin(Payload::<ClipBytes>::new(style)),
+    )
 }
 
 pub(super) fn content_matches(kind: ElementKind, content: &InitContent) -> bool {
@@ -205,12 +221,22 @@ pub(super) fn kind_of(em: &Fields<ElementKey>) -> ElementKind {
 }
 
 /// The shape a shape element's tag names: a rectangle when it carries no
-/// tag this build reads.
+/// tag this build reads. The stored tag is never rewritten, so the build that
+/// wrote it still reads its own shape after an edit here (`TOILE-368`).
 pub(super) fn shape_of(em: &Fields<ElementKey>) -> ShapeKind {
     str_of(em, ElementKey::Shape)
         .as_deref()
         .and_then(ShapeKind::from_tag)
         .unwrap_or(ShapeKind::Rect)
+}
+
+/// The shape whose sides an element map draws. An element that is no shape
+/// draws the sides of its box.
+pub(super) fn drawn_as(em: &Fields<ElementKey>) -> ShapeKind {
+    match kind_of(em) {
+        ElementKind::Shape(shape) => shape,
+        _ => ShapeKind::Rect,
+    }
 }
 
 /// The longest outline text a path element is read from. A pen stroke of
@@ -265,13 +291,40 @@ pub(super) fn path_of(em: &Fields<ElementKey>) -> Option<BezPath> {
     )
 }
 
+/// The outline of a path element, drawn in its box `at` (`TOILE-383`).
+pub(super) fn drawn_path(em: &Fields<ElementKey>, at: Rect) -> Option<BezPath> {
+    let path = path_of(em)?;
+    Some(match refit(kurbo::Shape::bounding_box(&path), at) {
+        Some(fit) => fit * path,
+        None => path,
+    })
+}
+
+/// The box a map stores. It is not where the element is drawn: a frame with a
+/// rule places its members elsewhere. Every reader asks
+/// [`drawn_box`](super::ToileState::drawn_box) instead.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct StoredBox(Rect);
+
+impl StoredBox {
+    /// The box as the document has it, for a writer and for the solve.
+    pub(super) fn as_stored(self) -> Rect {
+        self.0
+    }
+}
+
 /// The unrotated box an element map stores, its corner at `x, y`. A
 /// coordinate or a size the map lacks reads as zero, so an element written
 /// in part still draws at the origin.
-pub(super) fn stored_rect(em: &Fields<ElementKey>) -> Rect {
+pub(super) fn stored_box(em: &Fields<ElementKey>) -> StoredBox {
     let read = |key| on_board(Px::<Board>::new(f64_of(em, key).unwrap_or(0.0))).get();
     let (x, y) = (read(ElementKey::X), read(ElementKey::Y));
-    Rect::new(x, y, x + read(ElementKey::W), y + read(ElementKey::H))
+    StoredBox(Rect::new(
+        x,
+        y,
+        x + read(ElementKey::W),
+        y + read(ElementKey::H),
+    ))
 }
 
 /// The rotation an element map stores, in radians. A map that holds none is
@@ -295,6 +348,35 @@ pub(super) fn store_corner(em: &Fields<ElementKey>, at: Point) {
 pub(super) fn store_size(em: &Fields<ElementKey>, size: Size) {
     let _ = em.insert(ElementKey::W, on_board(Px::<Board>::new(size.width)).get());
     let _ = em.insert(ElementKey::H, on_board(Px::<Board>::new(size.height)).get());
+}
+
+/// Whether a write of one field reached the element map.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum FieldWrite {
+    /// The map holds the new value.
+    Written,
+    /// The value is none the field takes, so the map is as it was.
+    Refused,
+}
+
+/// Write one field of an element's box, held inside the bound of
+/// [`store_corner`]. It refuses a value that is no number, and a size of zero
+/// or less, which would flip the box.
+pub(super) fn store_place(em: &Fields<ElementKey>, field: PlaceField) -> FieldWrite {
+    let (key, value) = match field {
+        PlaceField::X(x) => (ElementKey::X, x),
+        PlaceField::Y(y) => (ElementKey::Y, y),
+        PlaceField::Width(w) if w.get() > 0.0 => (ElementKey::W, w),
+        PlaceField::Height(h) if h.get() > 0.0 => (ElementKey::H, h),
+        PlaceField::Width(_) | PlaceField::Height(_) | PlaceField::Rotation(_) => {
+            return FieldWrite::Refused;
+        }
+    };
+    if !value.get().is_finite() {
+        return FieldWrite::Refused;
+    }
+    let _ = em.insert(key, on_board(value).get());
+    FieldWrite::Written
 }
 
 /// One coordinate or size of a stored box, as the geometry reads it. A peer
@@ -326,6 +408,18 @@ pub(super) fn value_has_type(fields: FieldValues<'_, ElementKey>, kind: ElementK
     matches!(fields.get(ElementKey::Type), Some(LoroValue::String(t)) if t.as_str() == kind.type_tag())
 }
 
+/// [`drawn_as`], for an element map read whole.
+pub(super) fn value_drawn_as(fields: FieldValues<'_, ElementKey>) -> ShapeKind {
+    match fields.get(ElementKey::Shape) {
+        Some(LoroValue::String(tag))
+            if value_has_type(fields, ElementKind::Shape(ShapeKind::Rect)) =>
+        {
+            ShapeKind::from_tag(tag).unwrap_or(ShapeKind::Rect)
+        }
+        _ => ShapeKind::Rect,
+    }
+}
+
 pub(super) fn doc_type_from_tag(s: &str) -> Option<ambre_core::DocType> {
     use ambre_core::DocType;
     match s {
@@ -355,27 +449,21 @@ pub(super) fn write_connector(
     let _ = cm.insert(ConnectorKey::PathType, encode_path_type(path_type));
     let _ = cm.insert(ConnectorKey::ArrowStart, arrows.start.as_bool());
     let _ = cm.insert(ConnectorKey::ArrowEnd, arrows.end.as_bool());
-    // The style register is seeded like an element's: an LWW binary the
-    // deriver reads back. So an arrow carries its own colour and width rather
-    // than borrowing a default (`TOILE-046`). It is born with no colour: each
-    // screen paints it in the ink of the ground it shows (`TOILE-UI-452`).
-    let _ = cm.insert(
-        ConnectorKey::Style,
-        LoroValue::Binary(
-            ElementStyle {
-                stroke: None,
-                ..ElementStyle::default()
-            }
-            .to_bytes()
-            .into(),
-        ),
-    );
     // The caption is seeded at birth, not on first edit. Seeding here gives
     // every peer the same `LoroText` container before anyone types, since it
     // travels in the creation delta. Two concurrent captions then merge inside
     // one text. A lazy seed on each peer would mint rival containers under the
     // same key, and LWW would drop one side's caption whole (`TOILE-047`).
     let _ = cm.insert_container(ConnectorKey::Label, LoroText::new());
+}
+
+/// Write one register of the line of an arrow, and no other.
+pub(super) fn write_wire(cm: &Fields<ConnectorKey>, edit: WireEdit) -> loro::LoroResult<()> {
+    match edit {
+        WireEdit::Route(route) => cm.insert(ConnectorKey::PathType, encode_path_type(route)),
+        WireEdit::Cap(End::From, cap) => cm.insert(ConnectorKey::ArrowStart, cap.as_bool()),
+        WireEdit::Cap(End::To, cap) => cm.insert(ConnectorKey::ArrowEnd, cap.as_bool()),
+    }
 }
 
 /// The caption text of a connector map, `None` when the connector predates
@@ -578,13 +666,15 @@ pub(super) fn map_str<K: FieldKey>(m: FieldValues<'_, K>, k: K) -> Option<String
     }
 }
 
-/// [`stored_rect`] and [`rotation_of`], for an element map read whole.
-pub(super) fn map_placement(fields: FieldValues<'_, ElementKey>) -> (Rect, ambre_core::Radians) {
+/// [`stored_box`] and [`rotation_of`], for an element map read whole.
+pub(super) fn map_placement(
+    fields: FieldValues<'_, ElementKey>,
+) -> (StoredBox, ambre_core::Radians) {
     let read = |key| on_board(Px::<Board>::new(map_f64(fields, key).unwrap_or(0.0))).get();
     let (x, y) = (read(ElementKey::X), read(ElementKey::Y));
     let rect = Rect::new(x, y, x + read(ElementKey::W), y + read(ElementKey::H));
     let rot = ambre_core::Radians::new(map_f64(fields, ElementKey::Rot).unwrap_or(0.0));
-    (rect, turn(rot))
+    (StoredBox(rect), turn(rot))
 }
 
 /// The unit tests of this module.
