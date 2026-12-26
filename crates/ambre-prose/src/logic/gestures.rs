@@ -17,11 +17,11 @@ use super::marks::BAR_KEYS;
 use super::outcome::{ProseOutcome, block_id, tree_id};
 use super::table_selection::CellSelection;
 use super::tables::Grid;
-use crate::logic::document::{self, mark::MarkRoot};
+use crate::logic::document::{self, mark::MarkRoot, picture};
 use crate::message::mark::MarkValue;
 use crate::message::{
     BlockId, CellFormat, DisplaySize, DocChar, LineAxis, LineSide, MarkAction, MarkKey,
-    ProseCommand,
+    ProseCommand, ProseRefusal,
 };
 
 /// Mark `range` of `block`. A key of the format bar takes no value.
@@ -156,7 +156,13 @@ impl ProseState {
         alt: &Validated<AltText>,
         size: DisplaySize,
     ) -> ProseOutcome {
-        self.insert_image(parent.map(tree_id), after.map(tree_id), address, alt, size)
+        let Ok(size) = picture::clamp_display(size) else {
+            return ProseOutcome::refused(ProseRefusal::PictureWithoutArea);
+        };
+        match self.write_image(parent.map(tree_id), after.map(tree_id), address, alt, size) {
+            Ok(_) => self.commit_with(Vec::new()),
+            Err(refused) => refused,
+        }
     }
 
     /// The four edges and the colour of a cell, as a build older than the pen
