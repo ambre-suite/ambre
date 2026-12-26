@@ -15,7 +15,7 @@
 
 | Feature | Scope | State | Rows | Loose |
 | :--- | :--- | :--- | ---: | ---: |
-| `broadcast` | One connection per person, carrying every document they have open. | implemented | 32 |  |
+| `broadcast` | One connection per person, carrying every document they have open. | implemented | 33 |  |
 | `call-proofs` | The harnesses that measure a call on hardware no CI job runs. | implemented | 20 |  |
 | `cell-controls` | One set of controls formats a cell of Trame and of a Prose table. | implemented | 17 |  |
 | `commands` | Everything the user can ask for has one name. | implemented | 20 |  |
@@ -56,7 +56,7 @@
 | `interop` | A user brings a file in, or takes a document out, and reads the conversion report: what the file kept and what it lost. | partial | 29 | 2 |
 | `launcher` | The home screen at the root of the site: sign in, then every document you can open, whatever kind it is. | partial | 191 | 1 |
 | `membership` | Sharing a document hands one person the key to it, sealed for that person alone. | partial | 156 |  |
-| `message-bus` | The contract the three threads talk over. | partial | 52 |  |
+| `message-bus` | The contract the three threads talk over. | partial | 53 |  |
 | `object-store` | Everything too large for a wire message lives in object storage, sealed. | partial | 28 |  |
 | `organizations` | A company that loses an employee must not lose that employee's documents. | partial | 16 |  |
 | `presence` | Where the other collaborators are, right now: a position in each peer's colour, their name beside it, and what they hold selected. | partial | 18 |  |
@@ -69,4 +69,4 @@
 | `machine-access` | A program reads or writes a sheet, a board, a text or a conversation only as a sealed client. | design-only | 34 |  |
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 
-**53 features: 29 implemented, 22 partial, 2 design-only. 2828 contract rows, 18 loose.**
+**53 features: 29 implemented, 22 partial, 2 design-only. 2830 contract rows, 18 loose.**

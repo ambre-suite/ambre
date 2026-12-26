@@ -129,6 +129,7 @@ impl LogicState {
         if let Some(event) = doc.state.layout_event() {
             self.send_to_ui(UiEvent::Viewport { document_id, event });
         }
+        self.tell_regained(document_id, role);
         self.send_to_ui(UiEvent::DocumentReady { document_id, role });
     }
 

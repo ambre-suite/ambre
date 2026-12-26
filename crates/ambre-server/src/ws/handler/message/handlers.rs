@@ -384,6 +384,12 @@ pub(crate) async fn handle_routed_update(
     // writing accepted, sequenced updates until they disconnect. On failure the
     // helper drops the subscription so subsequent messages are rejected without a
     // DB hit; tell this client its access was revoked.
+    // A socket marked read-only reads its row now, whatever the age of the mark.
+    // A reader made an editor would lose their first edit otherwise, and the
+    // client then holds the document (`SRV-488`). The message bucket bounds these reads.
+    if conn.doc_write.get(&doc_id) != Some(&DocWrite::Allowed) {
+        conn.doc_access_verified_at.remove(&doc_id);
+    }
     if !membership_still_valid(state, conn, doc_id).await {
         let detail = "document access revoked";
         refuse_delta(outbound_tx, &update, RefusalCode::Forbidden, detail).await;
@@ -395,7 +401,7 @@ pub(crate) async fn handle_routed_update(
     // sequenced, persisted, broadcast deltas. A viewer is a legitimately invited
     // read-only member who holds the doc key and its own signing key. The
     // capability is cached at Subscribe and refreshed by `membership_still_valid`
-    // above, so this is a map lookup, not a DB hit.
+    // above, so for a writer this is a map lookup, not a DB hit.
     if conn.doc_write.get(&doc_id) != Some(&DocWrite::Allowed) {
         let detail = "read-only role cannot write to this document";
         refuse_delta(outbound_tx, &update, RefusalCode::Forbidden, detail).await;
