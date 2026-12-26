@@ -71,6 +71,10 @@ pub(crate) enum SyncError {
         ambre_protocol::membership::DIRECT_MESSAGE_MAX_MEMBERS
     )]
     TooManyMembers,
+    /// The user leaves a space with more channels than one departure signs
+    /// for (`SYNC-404`).
+    #[error("{} channels of the space over the most one departure signs for", .0.get())]
+    TooManySpaceChannels(ambre_core::Count<ambre_core::SpaceRemovals>),
     /// A member of a direct message comes with no signing key.
     #[error("a member has no signing key")]
     MemberUnsigned,
@@ -152,6 +156,7 @@ impl SyncError {
             Self::LogDiverged | Self::PresentRowMissing => LocalFailure::LogDiverged,
             Self::NoDigest => LocalFailure::NoDigest,
             Self::TooManyMembers => LocalFailure::TooManyMembers,
+            Self::TooManySpaceChannels(over) => LocalFailure::TooManySpaceChannels(*over),
             Self::MemberUnsigned => LocalFailure::MemberUnsigned,
             Self::NoPostQuantumKeys => LocalFailure::NoPostQuantumKeys,
             Self::PinMismatch(user) => LocalFailure::PinMismatch(*user),

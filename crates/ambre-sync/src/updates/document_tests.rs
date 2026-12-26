@@ -6814,6 +6814,56 @@ fn a_departure_caps_the_leaver_at_the_last_clock_it_wrote() {
     )));
 }
 
+/// Holds `SYNC-403`: a departure and a revoke read the clocks of every open
+/// document. A document whose replay still runs is left out, for its clocks
+/// are short of what the relay holds.
+#[test]
+fn an_exit_from_a_space_reads_the_open_documents_whose_replay_is_done() {
+    let (mut state, _rx, doc, key, sk, _snap) = setup();
+    let author = || crate::sharing::Author {
+        user_id: Id::<User>::from_bytes([1; 16]),
+        signing_key: sk.clone(),
+        member_keys: crate::sharing::test_member_keys(&ambre_core::FixedBytes::from_array([0; 32])),
+    };
+    let own = author().public();
+    let at = Seq::<DeltaAuthor>::new;
+    let member = ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array([9; 32]);
+    let meta = Id::<Meta>::mint();
+    state.channel_metas.insert(doc, meta);
+    state.documents[&doc].note_applied(&member, at(6));
+    state.documents.get_mut(&doc).unwrap().local_clock = at(4);
+    let space = Id::<Document>::mint();
+    let request = Seq::<Request>::new(1);
+    let xk = x25519_dalek::StaticSecret::from([7; 32]);
+    let read = |state: &SyncState| {
+        let leave = state.leave_params((request, space), at(1), author(), xk.clone());
+        let entry =
+            crate::sharing::creation(space, &key, &crate::sharing::OwnKeys::test(&xk), &author())
+                .unwrap()
+                .entry;
+        let footing = crate::key_vouch::Footing::created(space, &entry, &own).unwrap();
+        let revoke = state.revoke_params(
+            (request, space, Id::<User>::mint()),
+            (key.clone(), author(), footing),
+        );
+        (leave.open.documents, revoke.open.documents)
+    };
+    let (left, removed) = read(&state);
+    let log = meta.document_id();
+    assert_eq!(left, [(doc, log, HashMap::from([(own, at(4))]))]);
+    assert_eq!(removed.len(), 1);
+    assert_eq!((removed[0].0, removed[0].1), (doc, log));
+    assert_eq!(removed[0].2.get(&member), Some(&at(6)));
+
+    state
+        .documents
+        .get_mut(&doc)
+        .unwrap()
+        .awaiting_initial_hydration = InitialReplay::Awaiting;
+    let (left, removed) = read(&state);
+    assert!(left.is_empty() && removed.is_empty(), "the replay runs");
+}
+
 /// Audit `N16`, at the delta. A space document checks its writers
 /// against its own log, as any document does. A viewer of the space who
 /// writes a catalogue entry, forwarded by the relay, reaches no document;

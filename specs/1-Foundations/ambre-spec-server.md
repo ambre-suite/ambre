@@ -249,6 +249,8 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SRV`, sh
 | `SRV-124` | `POST` | A rotation that lands MUST clear the debt of its document. | this spec section 3; `SYNC-128` | `ambre_server::routes::tests::handler_tests::an_owed_rotation_is_open_to_an_editor_and_clears_the_debt` -- the register and the mirror read no debt after the rotation; `::a_revoke_removes_and_rotates_in_one_request` -- a revoke leaves none | none | verified |
 | `SRV-489` | `FAIL` | Given a rotation posted on a document of a channel other than its `meta`, the relay MUST refuse it and write nothing. | this spec section 3; `SRV-302`; `ambre-spec-key-rotation.md`, `SYNC-396` | `ambre_server::routes::channels::tests::a_rotation_of_a_channel_lands_on_its_meta_alone` -- database tier: a rotation posted on the segment is refused and the debt stands, and one on the `meta` clears both | none | verified |
 | `SRV-490` | `POST` | Given a members request that names a member, the relay MUST list the snapshots a cold open is served that the member sealed or confirmed, each with the digest and the signature kept. On the `meta` of a channel it MUST list those of each document of the channel. | this spec section 3; `SRV-131`; `ambre-spec-membership.md`, `SYNC-401` | `ambre_server::routes::tests::handler_tests::the_members_answer_lists_the_standing_snapshots_of_one_member` -- database tier; `ambre_server::routes::channels::tests::a_meta_lists_the_standing_snapshots_of_each_document_of_its_channel` -- database tier | none | verified |
+| `SRV-491` | `FAIL` | Given a member who signs their departure from a space, the relay MUST refuse it whole, and write nothing, unless it carries their signed removal from each channel of the space that keeps a log. A removal signed at another place than the end of its log MUST refuse the request too. | this spec section 3; `SRV-136`, `SRV-104`; `ambre-spec-membership.md`, `SYNC-403` | `ambre_server::routes::channels::tests::a_departure_of_a_space_signs_each_channel_or_lands_nothing` -- database tier, no channel signed, one left out, one of another space and a log that moved each change no log and no row; `::a_removal_from_a_space_signs_for_the_channels_its_owner_owns` -- an owner signs for no channel they do not own, and one left out holds nothing back; `::a_departure_of_a_space_lands_at_its_bound` -- 256 channels land, and 257 are refused | none | verified |
+| `SRV-492` | `POST` | Given a members request of a space that names a member, the relay MUST list the end of the log of each channel where the caller can sign that member's removal. It MUST NOT list a channel the caller does not own, unless the member is the caller. | this spec section 3; `SRV-491`, `SRV-490` | `ambre_server::routes::channels::tests::the_channels_of_a_removal_name_no_channel_its_signer_does_not_own` -- database tier, a member reads their three channels, and an owner of the space reads the two they own | none | verified |
 | `SRV-125` | `FRAME` | Refusing a delta for its key MUST NOT give it a sequence number. | this spec section 3; `ambre-spec-sequencer.md` | `ambre_server::redis_ops::lua_tests::a_frame_owed_a_rotation_takes_no_seq_and_no_clock` -- the refused delta leaves no sequence key, and the same clock is accepted at sequence 1 once the debt clears | none | verified |
 | `SRV-167` | `FAIL` | A rotation MUST be refused whole when the document holds a member it did not read. | this spec section 3; `SYNC-143` | `ambre_server::routes::tests::handler_tests::a_member_invited_during_a_revoke_gets_the_new_key` -- a revoke that read the members before an invitation landed is refused with `MEMBERS_CHANGED`, removes no one and stores no link, and the same revoke read again lands with a copy for every member left | none | verified |
 | `SRV-299` | `FAIL` | A rotation MUST be refused whole when it carries no copy of the new key for a member it keeps. | this spec section 3; `SRV-167`; `SRV-124` | `ambre_server::routes::tests::handler_tests::an_owed_rotation_is_open_to_an_editor_and_clears_the_debt` -- database tier: a rotation that leaves the owner without a copy is refused and the debt stays owed, and the same rotation with a copy for every member lands | none | verified |
@@ -329,7 +331,7 @@ The client writes a copy in several requests, and the relay sees each alone.
   draws. `SRV-001` keeps the payload out of the process and the logs, and `SRV-012` refuses the
   relay the ability to open one. `SRV-005` keeps the routing metadata behind the membership check,
   and `SRV-096` keeps a store's words out of an answer.
-* **Verification.** 217 `verified`, 1 `human-review`, 7 `unimplemented`. A request test drives what
+* **Verification.** 219 `verified`, 1 `human-review`, 7 `unimplemented`. A request test drives what
   holds: the roles, the rank clamps, the signature gate, the error mapping, the origin list and the
   delete. No log line can name the payload type. A deployment's isolation is read by hand.
 ---
@@ -498,6 +500,12 @@ removal.
 A removal also names the snapshots of its member that stand (`SYNC-401`). The members answer the
 remover reads lists them on request (`SRV-490`). When the relay fails to read that list, it serves
 the answer without it, so a removal is never held back.
+
+A departure from a space takes the member out of its channels in the same transaction (`SRV-136`).
+The request carries one signed removal per channel, and all of them land or none does (`SRV-491`). A
+channel joined since the read refuses the request, and the client reads again. A removal by an owner
+is never refused for a channel it leaves out. The owner learns of no private channel they do not own
+(`SRV-492`).
 
 **The limits of an instance.** An operator may cap the bytes each account stores and set how long
 the instance keeps a document. Both are options of the install, off unless set. The relay answers

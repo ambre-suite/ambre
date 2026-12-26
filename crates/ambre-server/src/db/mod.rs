@@ -67,8 +67,9 @@ pub use avatar::{avatar_of, readable_avatar, set_avatar};
 pub use calls::is_channel_member;
 pub use channel_membership::{
     CatalogueRemovalRow, DeletedChannel, DirectMessage, NewDirectMessage,
-    add_channel_member_if_absent, channel_document_kind, channel_place, delete_channel,
-    find_or_create_direct_message, list_catalogue_removals, private_channels_of_member,
+    add_channel_member_if_absent, channel_departures, channel_document_kind, channel_place,
+    delete_channel, find_or_create_direct_message, list_catalogue_removals,
+    private_channels_of_member,
 };
 pub use channels::{
     NewChannel, ThreadErasureRow, channel_of_document, close_segment, documents_sharing_members,
@@ -113,9 +114,10 @@ pub use key_rotation::{
 };
 pub use limit::{QueryLimit, clamped_limit};
 pub use members::{
-    Claim, LogEntry, NewMember, RemovalEntries, Removed, SpaceLeave, add_document_member,
-    document_claim, get_document_member, holds_owner, invite_document_member,
-    list_document_members, membership_log, remove_document_member, update_document_member_role,
+    ChannelRemoval, Claim, LogEntry, NewMember, RemovalEntries, Removed, SignedChannels,
+    SpaceLeave, add_document_member, document_claim, get_document_member, holds_owner,
+    invite_document_member, list_document_members, membership_log, remove_document_member,
+    update_document_member_role,
 };
 use members::{
     access_document, append_entry, delete_member, lock_document, record_removal, upsert_member,

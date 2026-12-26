@@ -6182,6 +6182,7 @@ ambre-prose | src/logic/document/tree.rs | crate::logic::document::tree | Hidden
 ambre-prose | src/logic/document/tree.rs | crate::logic::document::tree | IndexState.peer | field | loro::PeerID	foreign-api	the peer id of a loro document
 ambre-prose | src/logic/document/tree.rs | crate::logic::document::tree | IndexState.pending | field | usize	foreign-api	LoroDoc::get_pending_txn_len, compared and never read as a count
 ambre-prose | src/logic/tables.rs | crate::logic::tables | Taken::meets() | ret | bool	generic	predicate result
+ambre-sync | src/key_vouch.rs | crate::key_vouch | Footing::misses() | ret | bool	generic	predicate: whether a served log lacks the head this footing walked
 ambre-sync | src/key_vouch.rs | crate::key_vouch | KeyVouch::committed() | ret | bool	generic	predicate: whether a signed entry or link commits to the copy
 ambre-prose | src/message/toolbar.rs | crate::message::toolbar | StyleChoice.name | field | ambre_core::Redacted<String>	free-text	the name of a style a file or a user typed, as the list shows it
 ambre-prose | src/logic/document/note.rs | crate::logic::document::note | holds_a_note() | ret | bool	generic	predicate result: whether annots holds the entry of any note

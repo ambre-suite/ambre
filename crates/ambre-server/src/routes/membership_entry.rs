@@ -2,7 +2,7 @@
 //! the checks the relay makes before it stores one (`SRV-104`, `SRV-311`).
 
 use ambre_core::Role;
-use ambre_core::id::{Document, Id, User};
+use ambre_core::id::{Document, Id, Meta, User};
 
 use crate::auth;
 use crate::db;
@@ -222,6 +222,78 @@ pub(crate) async fn checked_removal(
             bytes: sent.clone(),
         }),
         continued: entries,
+        ..db::RemovalEntries::default()
+    })
+}
+
+/// The entries a removal from a space carries for one channel of that space,
+/// as the body of the request names them (`SRV-491`).
+#[derive(serde::Deserialize)]
+pub struct ChannelRemovalRequest {
+    #[serde(with = "ambre_core::serde_id::text")]
+    pub meta_id: Id<Meta>,
+    pub entry: ambre_core::Encoded<ambre_core::EncodedLogEntry>,
+    #[serde(default)]
+    pub continued: Vec<ambre_core::Encoded<ambre_core::EncodedLogEntry>>,
+}
+
+/// Checks the entries a removal of `member` from a space carries for its
+/// channels, each as [`checked_removal`] does (`SRV-491`). They install no
+/// key: each channel owes its rotation. A caller who removes somebody else
+/// must own each channel they sign for.
+///
+/// # Errors
+///
+/// * [`AppError::BadRequest`] past [`ambre_protocol::SPACE_REMOVALS_MAX`]
+///   channels, or for an entry that fails a check.
+/// * [`AppError::Forbidden`] for a channel the caller may not sign for.
+pub(crate) async fn with_channel_removals(
+    state: &AppState,
+    auth: &auth::AuthSession,
+    member: Id<User>,
+    space: db::RemovalEntries,
+    channels: &[ChannelRemovalRequest],
+) -> Result<db::RemovalEntries, AppError> {
+    let sent = ambre_core::Count::<ambre_core::SpaceRemovals>::of(channels.len());
+    if sent > ambre_protocol::SPACE_REMOVALS_MAX {
+        return Err(AppError::BadRequest(
+            "channels: too many for one removal".into(),
+        ));
+    }
+    let mut checked = Vec::with_capacity(channels.len());
+    for channel in channels {
+        let meta = channel.meta_id.document_id();
+        if member != auth.user_id
+            && db::member_role(&state.db, &meta, &auth.user_id).await? != Some(Role::Owner)
+        {
+            return Err(AppError::Forbidden);
+        }
+        let expected = Expected {
+            act: ambre_protocol::MembershipAct::Revoke,
+            member,
+            role: None,
+            key: Some(None),
+        };
+        let text = Some(&channel.entry);
+        let entries =
+            checked_removal(state, auth, meta, text, &channel.continued, expected).await?;
+        checked.extend(entries.entry.map(|entry| db::ChannelRemoval {
+            meta: channel.meta_id,
+            entry,
+            continued: entries.continued,
+        }));
+    }
+    // A member who signs their own departure of the space signs every one of
+    // its channels. A log that predates the entries signs none.
+    let signed = if member == auth.user_id && space.entry.is_some() {
+        db::SignedChannels::Every
+    } else {
+        db::SignedChannels::Named
+    };
+    Ok(db::RemovalEntries {
+        channels: checked,
+        signed,
+        ..space
     })
 }
 

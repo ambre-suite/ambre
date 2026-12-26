@@ -593,6 +593,12 @@ impl Footing {
         Ok(AnchoredLog { log, footing })
     }
 
+    /// Whether a log that ends at `next` lacks the head of this footing: it
+    /// is cut before that head, or holds another entry there.
+    pub(crate) fn misses(&self, next: LogHead) -> bool {
+        next.is_behind(self.head)
+    }
+
     /// The document whose log this footing walks: the `meta` of a channel,
     /// or the document itself (`SYNC-229`).
     pub(crate) fn document(&self) -> Id<Document> {
