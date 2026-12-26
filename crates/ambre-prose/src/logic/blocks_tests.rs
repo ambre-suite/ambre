@@ -293,6 +293,54 @@ fn a_move_after_a_block_the_document_does_not_hold_is_refused() {
     assert!(outcome.update.is_none());
 }
 
+/// A document of three paragraphs, and their ids in order.
+fn three_paragraphs() -> (ProseState, [crate::message::BlockId; 3]) {
+    let mut state = ProseState::new().expect("a document is built");
+    for _ in 0..2 {
+        let last = *state.root_blocks().last().expect("a block");
+        state.handle_command(ProseCommand::InsertBlock {
+            parent_id: None,
+            after_id: Some(last),
+            init: BlockInit::Paragraph,
+            style_id: None,
+        });
+    }
+    let ids = state.root_blocks().try_into().expect("three blocks");
+    (state, ids)
+}
+
+/// Without a sibling the block goes first, the one place no sibling names
+/// (`PROSE-178`).
+#[test]
+fn a_move_that_names_no_sibling_puts_the_block_first() {
+    for picked in 0..3 {
+        let (mut state, ids) = three_paragraphs();
+        state.handle_command(ProseCommand::MoveBlock {
+            block_id: ids[picked],
+            new_parent: None,
+            after_id: None,
+        });
+        let mut wanted = ids.to_vec();
+        let moved = wanted.remove(picked);
+        wanted.insert(0, moved);
+        assert_eq!(state.root_blocks(), wanted);
+    }
+}
+
+/// A drag dropped where it began names the block as its own sibling
+/// (`PROSE-179`).
+#[test]
+fn a_move_after_itself_leaves_the_block_where_it_was() {
+    let (mut state, ids) = three_paragraphs();
+    let outcome = state.handle_command(ProseCommand::MoveBlock {
+        block_id: ids[0],
+        new_parent: None,
+        after_id: Some(ids[0]),
+    });
+    assert!(outcome.update.is_none());
+    assert_eq!(state.root_blocks(), ids);
+}
+
 #[test]
 fn a_deleted_block_keeps_its_node_and_names_the_session_that_hid_it() {
     let mut state = ProseState::with_peer(ambre_core::PeerId::new(7)).expect("a document is built");
