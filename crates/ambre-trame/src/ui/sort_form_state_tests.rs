@@ -1,5 +1,4 @@
 use super::*;
-use proptest::prelude::*;
 
 /// A range of `width` columns whose first one is `left`.
 fn range(left: u32, width: u32) -> Option<SortDialogState> {
@@ -58,7 +57,7 @@ fn a_level_added_takes_the_first_column_no_level_names() {
     assert_eq!(cols, [Len::new(1), Len::new(0), Len::new(2)]);
 }
 
-/// `TRAME-UI-150`: both bounds hold, whatever is pressed past them.
+/// Both bounds hold, whatever is pressed past them.
 #[test]
 fn the_levels_stay_between_one_and_one_per_column() {
     let mut state = open(2);
@@ -96,7 +95,7 @@ fn a_column_named_twice_sorts_at_its_first_level_alone() {
     assert_eq!(sorted(&mut state).sort_keys, [key(0, SortOrder::Ascending)]);
 }
 
-/// `CHROME-694`: a peer moves the lines of the range under an open dialog.
+/// A peer moves the lines of the range under an open dialog.
 #[test]
 fn a_moved_range_keeps_the_levels_and_the_header() {
     let mut state = open(3);
@@ -124,6 +123,12 @@ fn a_dismissed_or_a_closed_dialog_sorts_nothing() {
     assert_eq!(open(2).update(Msg::Dismissed), [Ask::Close]);
     assert_eq!(State::default().update(Msg::SortPressed), []);
 }
+
+// `proptest` is a host-only dev-dependency (see `Cargo.toml`).
+#[cfg(not(target_arch = "wasm32"))]
+mod properties {
+    use super::*;
+    use proptest::prelude::*;
 
 /// A message, its levels named by their rank among the ones ever added.
 fn any_msg() -> impl Strategy<Value = Msg> {
@@ -167,4 +172,5 @@ proptest! {
             prop_assert_eq!(request.sort_keys[0], state.levels()[0].key);
         }
     }
+}
 }

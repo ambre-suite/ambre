@@ -40,8 +40,10 @@ pub enum FilterMode {
 
 /// What the popover decides from.
 ///
-/// It holds cell text, so it derives no `Debug` a log could print.
+/// It holds cell text, so it derives no `Debug` outside the tests, and no log
+/// can print it.
 #[derive(Clone, PartialEq)]
+#[cfg_attr(test, derive(Debug))]
 pub struct State {
     /// The place the outside last gave, `None` while the popover is closed.
     place: Option<FilterPopoverState>,
@@ -56,6 +58,7 @@ pub struct State {
 
 /// What happened to the popover.
 #[derive(Clone, PartialEq)]
+#[cfg_attr(test, derive(Debug))]
 pub enum Msg {
     /// The outside opened, moved or closed the popover.
     Placed(Option<FilterPopoverState>),
@@ -73,6 +76,7 @@ pub enum Msg {
 
 /// What the view does for the popover.
 #[derive(Clone, PartialEq)]
+#[cfg_attr(test, derive(Debug))]
 pub enum Ask {
     /// Filter the column by this.
     Apply(FilterKind),

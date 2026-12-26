@@ -36,10 +36,9 @@ fn find<T: JsCast>(root: &web_sys::Element, selector: &str) -> T {
 
 /// Sends `event` from `target`, as the browser does after an input.
 fn dispatch(target: &web_sys::EventTarget, event: &str) {
-    let init = web_sys::EventInit::new();
-    init.set_bubbles(true);
-    let event = web_sys::Event::new_with_event_init_dict(event, &init).unwrap();
-    target.dispatch_event(&event).unwrap();
+    target
+        .dispatch_event(&web_sys::Event::new(event).unwrap())
+        .unwrap();
 }
 
 /// A mounted filter popover, the signals the relay writes, and what it applied.
@@ -129,11 +128,11 @@ impl Filter {
 impl Drop for Filter {
     fn drop(&mut self) {
         self.root.remove();
-        self.owner.unset();
+        self.owner.clone().unset();
     }
 }
 
-/// `CHROME-694`: a peer inserts a column while the user types a condition.
+/// `CHROME-695`: a peer inserts a column while the user types a condition.
 /// The popover names the column at its new place, and the field keeps its
 /// element, its text and the focus.
 #[wasm_bindgen_test]
@@ -162,7 +161,7 @@ async fn a_column_a_peer_moves_leaves_the_typed_condition_and_its_focus() {
     assert!(focused.is_same_node(Some(&field)));
 }
 
-/// `TRAME-FEAT-045`: a popover opened again shows an empty condition, and
+/// `TRAME-UI-304`: a popover opened again shows an empty condition, and
 /// Apply sends the condition it shows, never the one of the last opening.
 #[wasm_bindgen_test]
 async fn a_reopened_filter_applies_the_condition_it_shows() {
@@ -187,7 +186,7 @@ async fn a_reopened_filter_applies_the_condition_it_shows() {
     );
 }
 
-/// `TRAME-FEAT-045`: a look at the values and back keeps the condition on the
+/// `TRAME-UI-304`: a look at the values and back keeps the condition on the
 /// screen, since Apply would send it.
 #[wasm_bindgen_test]
 async fn a_change_of_mode_and_back_shows_the_kept_condition() {

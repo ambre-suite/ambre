@@ -44,6 +44,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-FEAT-032` | `POST` | A filter MUST hold one condition per column, and show a row only when the row meets every condition. | this spec section 3; `research/ambre-trame-open-choices-study.md` section 2 | not built | unbuilt -- lands with the `Trame takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 | `TRAME-256` | `POST` | A condition MUST compare text whatever its case. | this spec section 3 | `ambre_trame::logic::tests::group5::a_condition_compares_text_whatever_its_case` -- equality, the order and the substring tests | none | verified |
 | `TRAME-FEAT-045` | `POST` | Applying a filter MUST hide every row that fails the test and no other. | this spec section 3 | `ambre_trame::logic::tests::group4::shared_filter_by_values_hides_nonmatching`; `::shared_filter_condition_greater_than` -- both assert the hidden mark row by row, one per filter kind; `ambre_app::shell::trame_entries::the_filter_entries_hide_rows_and_show_them_again` | none | verified |
+| `TRAME-UI-304` | `POST` | Apply MUST send the filter the popover shows. | this spec section 4 | `ambre_trame::ui::filter_form_state::tests::properties::apply_sends_what_the_popover_shows` -- a property over random messages; `ambre_trame::tests::chrome_forms::a_reopened_filter_applies_the_condition_it_shows`; `::a_change_of_mode_and_back_shows_the_kept_condition` -- wasm tier, the shown fields | none | verified |
 | `TRAME-FEAT-033` | `POST` | Applying a filter MUST report the number of rows it shows out of the rows of its range. | this spec section 4; `research/ambre-trame-open-choices-study.md` section 2 | not built | unbuilt -- lands with the `Trame takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 | `TRAME-FEAT-007` | `POST` | An undo MUST remove a filter in one step, like any other change to the sheet. | this spec section 2, row 6 | `ambre_trame::logic::tests::group5::shared_filter_is_undoable`; `ambre_trame::logic::tests::group2::filtered_column_edit_is_one_undo_item` | none | verified |
 | `TRAME-FEAT-035` | `FRAME` | Applying a filter MUST NOT change any cell value. | this spec section 5 | `ambre_trame::logic::tests::group13::a_filter_and_its_clear_keep_every_cell` -- the whole cells map compared; `ambre_trame::logic::tests::group5::shared_filter_does_not_affect_sum` | none | verified |
@@ -99,7 +100,7 @@ status values are normative in `ambre-spec-template.md`.
   `ambre-spec-budgets.md` budgets no filter.
 * **Boundary.** none of its own: the filter is shared, so its definition is a document write, and
   `ZK-001` seals every payload before it leaves the client.
-* **Verification.** 46 `verified`, 4 `unimplemented`. The definition is one register, so a
+* **Verification.** 47 `verified`, 4 `unimplemented`. The definition is one register, so a
   concurrent race converges whole (`TRAME-FEAT-025`) and a filter by values reads back and re-tests
   correctly (`TRAME-FEAT-004`, `TRAME-FEAT-009`, `TRAME-FEAT-031`). The remaining gaps are stated
   once in section 6.
@@ -188,6 +189,7 @@ DisplayCell { is_filtered: true, /* the value and the style are unchanged */ }
 * `logic/helpers.rs` -- `filter_pass`, the predicate for one row;
 * `ui/grid/` -- the hidden-row set, the button geometry, the collapsed axis;
 * `ui/renderer/` -- the buttons and the funnel glyph;
+* `ui/filter_form_state.rs` -- the form state of the popover, and `chrome/popovers/filter.rs` its view;
 * `chrome/commands.rs` -- the two context-menu entries.
 
 **Filter views.** A saved view is a register of the workbook, in `filter_views_{sheet}`
@@ -249,6 +251,9 @@ Everything the user touches. The menu carrying the two entries is
 
 * a checkbox list of the column's distinct visible values;
 * one condition: an operator and an operand.
+
+Apply sends the filter the popover shows (`TRAME-UI-304`). A popover opened again starts on an empty
+condition. A peer that moves the column leaves the entry of the user as it is (`CHROME-695`).
 
 The list arrives through a read-only round trip -- `RequestActiveColumnValues`, then `ColumnValues`
 -- so the UI evaluates nothing (`TRAME-FEAT-026`).

@@ -1,5 +1,4 @@
 use super::*;
-use proptest::prelude::*;
 
 fn place(col: u32, left: f32) -> Option<FilterPopoverState> {
     Some(FilterPopoverState {
@@ -70,7 +69,7 @@ fn a_condition_applies_its_operator_and_its_operand() {
     assert!(applied(&mut state) == condition(FilterOp::Contains, "ab"));
 }
 
-/// `CHROME-694`: a peer moves the column under an open popover.
+/// `CHROME-695`: a peer moves the column under an open popover.
 #[test]
 fn a_moved_column_keeps_what_the_user_wrote() {
     let mut state = open();
@@ -83,7 +82,7 @@ fn a_moved_column_keeps_what_the_user_wrote() {
     assert!(!state.is_checked("b"));
 }
 
-/// `CHROME-694`: the same values told again are no news.
+/// `CHROME-695`: the same values told again are no news.
 #[test]
 fn a_list_told_again_keeps_the_unchecked_values() {
     let mut state = open();
@@ -114,71 +113,78 @@ fn clear_and_cancel_ask_no_filter() {
     assert!(open().update(Msg::CancelPressed) == [Ask::Close]);
 }
 
-fn any_place() -> impl Strategy<Value = Option<FilterPopoverState>> {
-    proptest::option::of((0u32..4, 0u8..3))
-        .prop_map(|at| at.and_then(|(col, left)| place(col, f32::from(left))))
-}
+// `proptest` is a host-only dev-dependency (see `Cargo.toml`).
+#[cfg(not(target_arch = "wasm32"))]
+mod properties {
+    use super::*;
+    use proptest::prelude::*;
 
-fn any_op() -> impl Strategy<Value = FilterOp> {
-    prop_oneof![
-        Just(FilterOp::Eq),
-        Just(FilterOp::Contains),
-        Just(FilterOp::IsEmpty)
-    ]
-}
-
-fn any_msg() -> impl Strategy<Value = Msg> {
-    prop_oneof![
-        any_place().prop_map(Msg::Placed),
-        proptest::collection::btree_set("[a-e]", 0..5)
-            .prop_map(|set| Msg::Listed(set.into_iter().collect())),
-        prop_oneof![Just(FilterMode::Values), Just(FilterMode::Condition)]
-            .prop_map(Msg::ModePicked),
-        "[a-g]".prop_map(Msg::ValueToggled),
-        any_op().prop_map(Msg::OperatorPicked),
-        "[a-z]{0,3}".prop_map(Msg::OperandTyped),
-        Just(Msg::ApplyPressed),
-        Just(Msg::ClearPressed),
-        Just(Msg::CancelPressed),
-    ]
-}
-
-proptest! {
-    /// Whatever happened, Apply sends exactly what the popover shows, and only
-    /// a press asks the outside for anything.
-    #[test]
-    fn apply_sends_what_the_popover_shows(msgs in proptest::collection::vec(any_msg(), 0..40)) {
-        let mut state = State::default();
-        for msg in msgs {
-            let pressed = matches!(msg, Msg::ApplyPressed | Msg::ClearPressed | Msg::CancelPressed);
-            let asks = state.update(msg);
-            prop_assert_eq!(!asks.is_empty(), pressed);
-        }
-        let shown = match state.mode() {
-            FilterMode::Values => {
-                let mut kept: Vec<String> = state.listed().to_vec();
-                kept.retain(|v| state.is_checked(v));
-                kept.sort();
-                FilterKind::Values(kept)
-            }
-            FilterMode::Condition => condition(state.op(), state.operand()),
-        };
-        prop_assert!(applied(&mut state) == shown);
+    fn any_place() -> impl Strategy<Value = Option<FilterPopoverState>> {
+        proptest::option::of((0u32..4, 0u8..3))
+            .prop_map(|at| at.and_then(|(col, left)| place(col, f32::from(left))))
     }
 
-    /// The outside never changes the condition of a popover that stays open.
-    #[test]
-    fn an_open_popover_keeps_its_condition(
-        cols in proptest::collection::vec(0u32..9, 1..6),
-        lists in proptest::collection::vec(proptest::collection::vec("[a-e]", 0..4), 1..6),
-        text in "[a-z]{0,5}",
-    ) {
-        let mut state = open();
-        state.update(Msg::OperandTyped(text.clone()));
-        for (col, list) in cols.into_iter().zip(lists) {
-            state.update(Msg::Placed(place(col, 10.0)));
-            state.update(Msg::Listed(list));
+    fn any_op() -> impl Strategy<Value = FilterOp> {
+        prop_oneof![
+            Just(FilterOp::Eq),
+            Just(FilterOp::Contains),
+            Just(FilterOp::IsEmpty)
+        ]
+    }
+
+    fn any_msg() -> impl Strategy<Value = Msg> {
+        prop_oneof![
+            any_place().prop_map(Msg::Placed),
+            proptest::collection::btree_set("[a-e]", 0..5)
+                .prop_map(|set| Msg::Listed(set.into_iter().collect())),
+            prop_oneof![Just(FilterMode::Values), Just(FilterMode::Condition)]
+                .prop_map(Msg::ModePicked),
+            "[a-g]".prop_map(Msg::ValueToggled),
+            any_op().prop_map(Msg::OperatorPicked),
+            "[a-z]{0,3}".prop_map(Msg::OperandTyped),
+            Just(Msg::ApplyPressed),
+            Just(Msg::ClearPressed),
+            Just(Msg::CancelPressed),
+        ]
+    }
+
+    proptest! {
+        /// Whatever happened, Apply sends exactly what the popover shows, and only
+        /// a press asks the outside for anything.
+        #[test]
+        fn apply_sends_what_the_popover_shows(msgs in proptest::collection::vec(any_msg(), 0..40)) {
+            let mut state = State::default();
+            for msg in msgs {
+                let pressed = matches!(msg, Msg::ApplyPressed | Msg::ClearPressed | Msg::CancelPressed);
+                let asks = state.update(msg);
+                prop_assert_eq!(!asks.is_empty(), pressed);
+            }
+            let shown = match state.mode() {
+                FilterMode::Values => {
+                    let mut kept: Vec<String> = state.listed().to_vec();
+                    kept.retain(|v| state.is_checked(v));
+                    kept.sort();
+                    FilterKind::Values(kept)
+                }
+                FilterMode::Condition => condition(state.op(), state.operand()),
+            };
+            prop_assert!(applied(&mut state) == shown);
         }
-        prop_assert_eq!(state.operand(), text.as_str());
+
+        /// The outside never changes the condition of a popover that stays open.
+        #[test]
+        fn an_open_popover_keeps_its_condition(
+            cols in proptest::collection::vec(0u32..9, 1..6),
+            lists in proptest::collection::vec(proptest::collection::vec("[a-e]", 0..4), 1..6),
+            text in "[a-z]{0,5}",
+        ) {
+            let mut state = open();
+            state.update(Msg::OperandTyped(text.clone()));
+            for (col, list) in cols.into_iter().zip(lists) {
+                state.update(Msg::Placed(place(col, 10.0)));
+                state.update(Msg::Listed(list));
+            }
+            prop_assert_eq!(state.operand(), text.as_str());
+        }
     }
 }
