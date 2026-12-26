@@ -11,50 +11,58 @@ use ambre_core::id::{Id, Sheet};
 use ambre_core::index::{IdxVec, Len, Pos};
 
 /// One axis of the cell an edit session opened on.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Pin<L: Line> {
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Pin<L: Line> {
     /// A materialized line, followed wherever a peer moves it.
     At(Uid),
-    /// A line past the used range, `offset` lines after the last materialized
-    /// one, or at `offset` itself when the axis had none. A line a peer appends
-    /// past `last` moves nothing, so the position holds.
-    Past { last: Option<Uid>, offset: Len<L> },
+    /// A line past the used range, `offset` lines after the end of `known`, the
+    /// lines the axis had. It keeps them all: a sort can move any one of them
+    /// to the end, or the last one away from it.
+    Past {
+        known: IdxVec<L, Uid>,
+        offset: Len<L>,
+    },
 }
 
 impl<L: Line> Pin<L> {
     /// Pin position `pos` of `order`, the lines of one axis.
-    pub(super) fn of(order: &IdxVec<L, Uid>, pos: Pos<L>) -> Self {
-        if let Some(id) = order.get(pos) {
-            return Self::At(*id);
-        }
-        match order.len().last() {
+    fn of(order: &IdxVec<L, Uid>, pos: Pos<L>) -> Self {
+        match order.get(pos) {
+            Some(id) => Self::At(*id),
             None => Self::Past {
-                last: None,
-                offset: pos.len_from(Pos::ZERO),
-            },
-            Some(last) => Self::Past {
-                last: order.get(last).copied(),
-                offset: pos.len_from(last),
+                known: order.clone(),
+                offset: pos.len_from(order.len().as_end()),
             },
         }
     }
 
     /// The line's position now, or `None` when a peer deleted it.
-    ///
-    /// A `Past` line whose `last` was deleted keeps its distance from the end
-    /// of the used range. That is exact unless a peer also appended lines.
-    pub(super) fn locate(self, index: &SheetIndex) -> Option<Pos<L>> {
+    fn locate(&self, index: &SheetIndex) -> Option<Pos<L>> {
         match self {
-            Self::At(id) => L::pos(index, &id),
-            Self::Past { last: None, offset } => Some(Pos::ZERO + offset),
-            Self::Past {
-                last: Some(id),
-                offset,
-            } => match L::pos(index, &id) {
-                Some(p) => Some(p + offset),
-                None => (L::len(index).as_end() + offset).prev(),
-            },
+            Self::At(id) => L::pos(index, id),
+            Self::Past { known, offset } => Some(end_of(known, index) + *offset),
         }
+    }
+}
+
+/// The position right after the lines of `known` on `index`, wherever a peer
+/// moved them. No line of `known` stands there or below, so a text written
+/// there takes none of them (`TRAME-UI-162`). A line a peer appends after them
+/// all moves nothing.
+pub(super) fn end_of<L: Line>(known: &IdxVec<L, Uid>, index: &SheetIndex) -> Pos<L> {
+    let now = |uid: &Uid| L::pos(index, uid);
+    let end = L::len(index).last();
+    // The last line is still the last one, unless a peer moved it or added some.
+    if let Some(last) = known.iter().last().and_then(now)
+        && Some(last) == end
+    {
+        return last.next();
+    }
+    match known.iter().filter_map(now).max() {
+        Some(last) => last.next(),
+        None if known.is_empty() => Pos::ZERO,
+        // All of them are gone, so the ones there now are lines nobody saw.
+        None => L::len(index).as_end(),
     }
 }
 
@@ -173,8 +181,9 @@ impl TrameState {
         };
         let away = anchor.sheet != self.active_sheet;
         self.on_its_sheet(&anchor, text, |state| {
-            let place = |&at: &CellPos| match &anchor.left {
-                Some(order) if away => order.cell(&state.index, at),
+            let left = anchor.left.as_ref().map(|order| order.on(&state.index));
+            let place = |&at: &CellPos| match &left {
+                Some(left) if away => left.cell(at),
                 _ => Some(at),
             };
             let cells: Vec<CellPos> = cells.iter().map(place).collect::<Option<_>>()?;

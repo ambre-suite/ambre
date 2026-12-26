@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**7137 rows: 6758 shipped, of which 18 loose. 379 unbuilt.**
+**7138 rows: 6759 shipped, of which 18 loose. 379 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2555 | 823 | 1128 | 1453 | 781 | 6740 |
+| `verified` | 2556 | 823 | 1128 | 1453 | 781 | 6741 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 18 |  |  |  |  | 18 |
 | `unimplemented` | 134 | 47 | 33 | 16 | 149 | 379 |
@@ -83,7 +83,7 @@
 | `ambre-spec-text-editor.md` | 21 | 19 | 19 |  | 2 |
 | `ambre-spec-text-input.md` | 15 | 15 | 15 |  |  |
 | `ambre-spec-ui.md` | 24 | 20 | 20 |  | 4 |
-| `ambre-spec-undo.md` | 29 | 29 | 29 |  |  |
+| `ambre-spec-undo.md` | 30 | 30 | 30 |  |  |
 | `ambre-spec-user-settings.md` | 82 | 82 | 82 |  |  |
 | `ambre-spec-zero-knowledge.md` | 70 | 70 | 69 | 1 |  |
 | `ambre-spec-zoom.md` | 13 | 13 | 13 |  |  |
@@ -387,7 +387,7 @@
 | `ambre-spec-trame-status-bar.md` | TRAME-UI-103..110,135..136,172,178..179,185,195,205..206 |
 | `ambre-spec-trame-undo.md` | TRAME-017,123..124,151,153..154,286..288,290..291,298..301,366 |
 | `ambre-spec-ui.md` | UI-THREAD-001..005,012..013,015..017,020..021,048..052,058..060,062..064,067 |
-| `ambre-spec-undo.md` | UNDO-001..029 |
+| `ambre-spec-undo.md` | UNDO-001..030 |
 | `ambre-spec-user-settings.md` | SETTINGS-001..082 |
 | `ambre-spec-zero-knowledge.md` | ZK-001..070 |
 | `ambre-spec-zoom.md` | ZOOM-001..013 |

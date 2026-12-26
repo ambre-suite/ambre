@@ -40,7 +40,7 @@
 | `sequencer` | The relay cannot read a change, so the one thing it can promise is order. | implemented | 102 |  |
 | `session` | How a person proves who they are, and how the relay keeps believing it for the next fifteen minutes. | implemented | 64 |  |
 | `text-input` | A text area that shows nothing, sits under the caret, and is the real keyboard focus of the canvas. | implemented | 15 |  |
-| `undo` | A user presses `Ctrl+Z` and their last action comes back. | implemented | 29 |  |
+| `undo` | A user presses `Ctrl+Z` and their last action comes back. | implemented | 30 |  |
 | `user-settings` | The choices one user makes for themselves, kept in one sealed document that follows them from device to device. | implemented | 82 |  |
 | `zero-knowledge` | What the relay is allowed to learn, and what it must never be able to learn. | implemented | 70 | 1 |
 | `zoom` | A user zooms with the same keys, the same wheel and the same pinch in every editor, and reads the factor from one chip. | implemented | 13 |  |
@@ -68,4 +68,4 @@
 | `machine-access` | A program reads or writes a sheet, a board, a text or a conversation only as a sealed client. | design-only | 34 |  |
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 
-**52 features: 29 implemented, 21 partial, 2 design-only. 2706 contract rows, 18 loose.**
+**52 features: 29 implemented, 21 partial, 2 design-only. 2707 contract rows, 18 loose.**

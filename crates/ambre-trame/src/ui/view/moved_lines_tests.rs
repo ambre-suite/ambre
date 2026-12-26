@@ -247,6 +247,7 @@ enum Step {
     Clears(u32, u32),
     InsertsRow(u32),
     Names(u32),
+    Adds,
     InsertsCol(u32),
     DeletesRow(u32),
     MovesRow(u32, u32),
@@ -274,6 +275,7 @@ fn step() -> impl Strategy<Value = Step> {
         2 => (r.clone(), c.clone()).prop_map(|(r, c)| Step::Clears(r, c)),
         2 => r.clone().prop_map(Step::InsertsRow),
         1 => r.clone().prop_map(Step::Names),
+        2 => Just(Step::Adds),
         1 => c.clone().prop_map(Step::InsertsCol),
         2 => r.clone().prop_map(Step::DeletesRow),
         1 => (r.clone(), r.clone()).prop_map(|(a, b)| Step::MovesRow(a, b)),
@@ -326,6 +328,7 @@ fn play(steps: &[Step]) -> Result<(), TestCaseError> {
                     | Step::DeletesRow(_)
                     | Step::MovesRow(..)
                     | Step::Names(_)
+                    | Step::Adds
             );
         if blind {
             continue;
@@ -381,6 +384,12 @@ fn play(steps: &[Step]) -> Result<(), TestCaseError> {
                 table.rig.type_text(&text);
                 table.rig.key(Key::Enter);
                 table.frame();
+                meant.texts.insert(text.clone(), (text, String::new()));
+            }
+            // The user names a new row, in the first empty one below the data.
+            Step::Adds if !editing => {
+                let last = (0..40).rfind(|r| !table.seen(*r, 0).0.is_empty());
+                table.types(last.map_or(1, |r| r + 1), 0, &text);
                 meant.texts.insert(text.clone(), (text, String::new()));
             }
             Step::InsertsCol(c) if !editing => {
@@ -522,6 +531,24 @@ fn after_peer(change: TrameCommand) -> Table {
     let mut table = Table::new();
     table.peer_runs(change);
     table
+}
+
+/// `TRAME-UI-285`: the user names a new row below the data, and a peer sorts the
+/// sheet. The sort puts the last row in the middle. The row below the data stays
+/// below them all, so the name takes the place of no other.
+#[test]
+fn a_row_named_below_the_data_stays_below_a_sort() {
+    let steps = [
+        Step::PeerDeletesCol(1),
+        Step::Names(6),
+        Step::LogicRuns,
+        Step::LogicRuns,
+        Step::PeerSorts(false),
+        Step::Redoes,
+        Step::PeerDeletesCol(1),
+    ];
+    play(&steps).expect("each label is still there");
+    play(&[Step::PeerSorts(false), Step::Adds]).expect("each label is still there");
 }
 
 /// `TRAME-UI-282`: a peer inserts a row above, and each way to write sends its

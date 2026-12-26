@@ -138,6 +138,36 @@ fn a_commit_past_the_used_range_follows_an_insert_above() {
     );
 }
 
+/// The sort puts the last row in the middle. The row below the data stays below
+/// them, so the text takes no row a user filled.
+#[test]
+fn a_commit_past_the_used_range_stays_below_a_sort() {
+    let (mut a, mut b) = two_peers();
+    a.handle_command(TrameCommand::BeginCellEdit {
+        session: session(2),
+        row: Pos::<Row>::new(4),
+        col: Pos::<Col>::new(1),
+        seen: None,
+    });
+
+    let end = CellPos::new(Pos::<Row>::new(3), Pos::<Col>::new(1));
+    relay(
+        &mut b,
+        &mut a,
+        TrameCommand::SortRange {
+            sheet_id: default_sheet(),
+            rect: crate::CellRect::spanning(CellPos::new(Pos::ZERO, Pos::ZERO), end),
+            sort_col: ambre_core::index::Len::<Col>::new(1),
+            order: SortOrder::Descending,
+            header: HeaderRow::Absent,
+        },
+    );
+    commit(&mut a, session(2), "new");
+
+    let column: Vec<_> = cells(&mut a).into_iter().map(|(_, _, raw)| raw).collect();
+    assert_eq!(column, ["b4", "b3", "b2", "b1", "new"]);
+}
+
 #[test]
 fn a_peer_delete_of_the_row_or_column_closes_the_session_with_no_write() {
     for delete in [
