@@ -95,9 +95,8 @@ status values are normative in `ambre-spec-template.md`. The transport half is
   half is left empty, so nothing readable by another application leaves. The files of the copied
   pictures travel in that private type, in clear, as a copied text does.
 * **Verification.** 45 `verified`, 1 `unimplemented`. What holds is the round trip, the pasted box,
-  the content of a copied frame, its pictures, and what a pasted set is bound to. A browser test
-  pastes a board picture on another board, in Chrome and Firefox. Another pastes what another
-  application copied: a page, a range of a sheet and a screenshot.
+  the content of a copied frame, its pictures, and what a pasted set is bound to. Browser tests
+  paste a board picture, then a page, a range of a sheet and a screenshot.
 
 ---
 
