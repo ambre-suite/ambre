@@ -394,6 +394,9 @@ row reads `V1`.
 | `[ ]` A user types a number format | V1 | the list of formats offers nine families, and a pattern comes by an import alone. A field takes the pattern and shows its result. Done when a row binding each reads `verified` |
 | `[ ]` A user edits a conditional format | V1 | a rule is added and removed, and a change means another rule at the end of the list. A user edits a rule and moves it. Done when a row binding each reads `verified` |
 | `[ ]` The comments of a deleted line stay in reach | V1 | a comment whose row or column is deleted is kept and shown nowhere. The panel lists it, and a user reads, resolves and deletes it. Done when a row binding each reads `verified` |
+| `[ ]` A formula typed during a move follows it | V1 | a peer types a formula that reads a cell while another person moves that cell. The formula reads the emptied cell on every screen. A move leaves a record that a formula written before it arrived is read through. Done when a row binding it reads `verified` |
+| `[ ]` A comment follows its cell to another sheet | V1 | a cut moves a cell to another sheet and its thread stays on the first one. The thread moves with each message still proved by its author. Done when a row binding it reads `verified` |
+| `[ ]` A row leaves a sheet of range formulas at once | V1 | one row delete takes 1.4 s, and the undo of a move 1.7 s, on 10,000 formulas that each read a range, measured on 2026-12-26 in a cloud container. A profile names the cause first. Done when both hold the Logic budget of `ambre-spec-budgets.md` |
 
 ### Toile
 

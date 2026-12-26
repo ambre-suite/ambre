@@ -242,6 +242,7 @@ fn target_reading(target: &NameTarget) -> String {
             cell(CellPos::new(range.row_start, range.col_start)),
             cell(CellPos::new(range.row_end, range.col_end))
         ),
+        NameTarget::Broken => "#REF!".to_owned(),
     }
 }
 

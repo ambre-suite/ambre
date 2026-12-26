@@ -15,7 +15,7 @@ use ambre_core::LinkUrl;
 use loro::LoroValue;
 
 use super::cells::cell_value;
-use super::document::schema::{SheetContainer, SheetRoot};
+use super::document::schema::SheetRoot;
 use super::formula::text::{CellText, SourceForm};
 use super::outcome::TrameOutcome;
 use super::*;
@@ -27,8 +27,7 @@ use ambre_xlsx::report::XlsxConstruct;
 impl TrameState {
     /// The map that holds the links of `sheet`.
     pub(super) fn links_map(&self, sheet: &Id<Sheet>) -> loro::LoroMap {
-        self.doc
-            .get_map(SheetContainer::of(SheetRoot::Links, sheet).as_str())
+        self.sheet_map(SheetRoot::Links, sheet)
     }
 
     /// The link the cell at `at` of the active sheet stores, read from

@@ -59,9 +59,11 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::RequestUsedRange
             | Self::RequestColumnContent { .. }
             | Self::CopyRange(_)
+            | Self::CutRange(_)
             | Self::ApplyFilterToActiveColumn { .. }
             | Self::ClearActiveFilter
             | Self::PasteRange { .. }
+            | Self::PasteCut { .. }
             | Self::PasteText { .. }
             | Self::PasteClipboardAtActive { .. }
             | Self::FillRange { .. }
@@ -174,6 +176,7 @@ impl TrameCommand {
                 | Self::RequestUsedRange
                 | Self::RequestColumnContent { .. }
                 | Self::CopyRange(_)
+                | Self::CutRange(_)
                 | Self::FindNext { .. }
         ) && match self {
             // An import writes and an export reads (`INTEROP-005`,

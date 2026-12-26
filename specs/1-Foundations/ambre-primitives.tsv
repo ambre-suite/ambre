@@ -3797,7 +3797,6 @@ ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | 
 ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | Read.text | field | &'a str	generic	the stored formula text the walk reads, before it is parsed
 ambre-trame | src/logic/remote/apply.rs | crate::logic::remote::apply | TrameState::carries() | ret | bool	generic	predicate: whether the engine may carry a remote batch
 ambre-trame | src/logic/commands.rs | crate::logic::commands | TrameState::edit_text() | ret | String	free-text	free text: user content, label, message or display string
-ambre-trame | src/logic/commands.rs | crate::logic::commands | TrameState::history_carries() | ret | bool	generic	predicate: whether the engine may carry an undo or a redo
 ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | TrameState::engine_holds_a_skip() | ret | bool	generic	predicate: whether the engine holds what no dependency names
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | SheetContainer::parse(name) | param | &str	foreign-api	a root container name as Loro reports it
 ambre-trame | src/logic/sheets.rs | crate::logic::sheets | is_formula() | ret | bool	generic	predicate: whether a stored cell value is a formula
@@ -6658,3 +6657,18 @@ ambre-server | src/operator.rs | crate::operator | plan() | ret | Result<String,
 ambre-server | src/operator.rs | crate::operator | run() | ret | Result<String,String>	free-text	the report or the refusal the operator reads
 ambre-trame | src/ui/view/session.rs | crate::ui::view::session | TrameView::keep_lost_edit(text) | param | Option<String>	free-text	the texts no cell took, which their author reads again in the editor
 ambre-trame | src/ui/view/state.rs | crate::ui::view::state | TrameView.lost_edits | field | Vec<(ambre_bus::Token<crate::EditSession>,String)>	free-text	the texts no cell took, which their author reads again in the editor
+ambre-trame | src/logic/remote/batch.rs | crate::logic::remote::batch | moved_cells::joined_last() | ret | bool	generic	predicate: whether a batch added lines past the last one alone
+ambre-trame | src/logic/cells.rs | crate::logic::cells | TrameState::fed_text() | ret | Option<(document::CellKey,String)>	generic	the stored text of a formula, which the document holds as a string, with its key
+ambre-trame | src/logic/cells.rs | crate::logic::cells | text_at() | ret | Option<String>	generic	the stored text of a cell, which the document holds as a string
+ambre-trame | src/logic/cut/marks.rs | crate::logic::cut::marks | Mark::Merge.0 | field | String	foreign-api	the key of the last cell of a merge, as the Loro map of the merges stores it for a value
+ambre-trame | src/logic/cut/marks.rs | crate::logic::cut::marks | Mark::block(key) | param | &str	foreign-api	a stored key as the walk of a Loro map hands it back
+ambre-trame | src/logic/cut/marks.rs | crate::logic::cut::marks | Mark::operands() | ret | Vec<&mut String>	free-text	the operands of a rule, as its author typed them
+ambre-trame | src/logic/cut/writes.rs | crate::logic::cut::writes | Writes.0 | field | Vec<(Step,LoroMap,String,LoroValue)>	foreign-api	the key and the value of each write to a Loro map: a cell, a rule id or a name
+ambre-trame | src/logic/cut/writes.rs | crate::logic::cut::writes | Writes::add(key) | param | &str	foreign-api	the key of a Loro map: a cell, a rule id or a name
+ambre-trame | src/logic/cut/cells.rs | crate::logic::cut::cells | TrameState::relocated() | ret | Option<String>	generic	the stored text of a formula, which the document holds as a string
+ambre-trame | src/logic/cut/cells.rs | crate::logic::cut::cells | TrameState::relocated(text) | param | &str	generic	the stored text of a formula, which the document holds as a string
+ambre-trame | src/logic/cut/held.rs | crate::logic::cut::held | HeldCut::answers() | ret | bool	generic	predicate: whether the held block is the one a ticket names
+ambre-trame | src/logic/cut/marks.rs | crate::logic::cut::marks | operands() | ret | Vec<&mut String>	free-text	the operands of a conditional format, as its author typed them
+ambre-trame | src/logic/formula/relocate.rs | crate::logic::formula::relocate | covers() | ret | bool	generic	predicate
+ambre-trame | src/logic/formula/relocate.rs | crate::logic::formula::relocate | holds() | ret | bool	generic	predicate
+ambre-trame | src/logic/history.rs | crate::logic::history | TrameState::history_carries() | ret | bool	generic	predicate: whether the engine may carry an undo, a redo or a move

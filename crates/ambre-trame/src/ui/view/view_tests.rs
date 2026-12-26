@@ -936,46 +936,91 @@ fn committed(sent: &[TrameCommand]) -> Option<&str> {
     })
 }
 
-/// `TRAME-UI-064`: a cut clears its source only behind the paste. The copy
-/// clears nothing, and the paste goes out before the batch that clears.
+/// `TRAME-UI-064`: a cut writes nothing before its paste, and the paste is one
+/// command. The Logic thread empties the source, so the view sends no clear.
+/// A second paste carries the same cut: only the Logic thread knows whether
+/// the block left.
 #[test]
-fn a_cut_clears_its_source_behind_the_paste() {
+fn a_cut_and_its_paste_send_one_write() {
     let mut rig = Rig::new();
     rig.frame();
-    rig.view.state.select_rect(CellRect::spanning(
-        CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
-        CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(1)),
-    ));
+    rig.view.state.select_rect(rect(0, 0, 1, 1));
     assert_eq!(
         rig.view.clipboard_write(ClipboardWrite::Cut),
         ambre_bus::CopyOutcome::Deferred
     );
     let copied = rig.sent();
     assert!(
-        !writes(&copied),
-        "the cut wrote before any paste: {copied:?}"
+        !writes(&copied)
+            && copied
+                .iter()
+                .any(|c| matches!(c, TrameCommand::CutRange(_))),
+        "the cut sent {copied:?}"
     );
-    rig.view.state.select_rect(CellRect::spanning(
-        CellPos::new(Pos::<Row>::new(5), Pos::<Col>::new(0)),
-        CellPos::new(Pos::<Row>::new(5), Pos::<Col>::new(0)),
-    ));
-    rig.view.paste_clipboard(clip(0, "x"), PasteSource::Foreign);
-    let sent = rig.sent();
+    rig.view.state.select_rect(rect(5, 0, 5, 0));
+    for paste in ["first", "second"] {
+        rig.view.paste_clipboard(clip(0, "x"), PasteSource::Own);
+        let sent = rig.sent();
+        assert!(
+            matches!(
+                sent.as_slice(),
+                [TrameCommand::PasteCut { ticket, target, .. }]
+                    if *ticket == ambre_bus::CopyTicket::FIRST && target.row == ROW_5
+            ),
+            "the {paste} paste sent {sent:?}"
+        );
+        assert_eq!(rig.view.state.clipboard_anchor, None, "the marquee left");
+    }
+}
+
+/// `TRAME-386`: a paste is a move while the clipboard holds the cut of this
+/// grid. It is a copy after another copy, after Escape, as text alone, or from
+/// another source.
+#[test]
+fn a_paste_moves_the_cut_of_this_grid_alone() {
+    let mut rig = Rig::new();
+    rig.frame();
+    let mut pasted = |between: &dyn Fn(&mut Rig), plain: bool, from: PasteSource| {
+        rig.view.state.select_rect(rect(0, 0, 1, 1));
+        let _ = rig.view.clipboard_write(ClipboardWrite::Cut);
+        between(&mut rig);
+        rig.sent();
+        let mut blob = clip(0, "x");
+        if plain {
+            blob.form = ambre_core::PasteForm::Plain;
+        }
+        rig.view.paste_clipboard(blob, from);
+        rig.sent()
+    };
+    let moved = pasted(&|_| {}, false, PasteSource::Own);
     assert!(
-        matches!(
-            sent.as_slice(),
-            [
-                TrameCommand::PasteRange { target_row: ROW_5, .. },
-                TrameCommand::SetCellsBatch { cells },
-            ] if cells.len() == 4 && cells.iter().all(|(at, t)| at.row <= ROW_1 && at.col <= COL_1 && t.is_empty())
+        matches!(moved.as_slice(), [TrameCommand::PasteCut { .. }]),
+        "sent {moved:?}"
+    );
+    let copies = [
+        pasted(&|_| {}, false, PasteSource::Foreign),
+        pasted(&|_| {}, true, PasteSource::Own),
+        pasted(
+            &|rig| {
+                rig.key(Key::Escape);
+            },
+            false,
+            PasteSource::Own,
         ),
-        "sent {sent:?}"
-    );
-    rig.view.paste_clipboard(clip(0, "x"), PasteSource::Foreign);
-    assert!(
-        matches!(rig.sent().as_slice(), [TrameCommand::PasteRange { .. }]),
-        "a second paste clears nothing"
-    );
+        pasted(
+            &|rig| {
+                let _ = rig.view.clipboard_write(ClipboardWrite::Copy);
+            },
+            false,
+            PasteSource::Own,
+        ),
+    ];
+    for sent in copies {
+        assert!(
+            matches!(sent.as_slice(), [TrameCommand::PasteRange { .. }]),
+            "sent {sent:?}"
+        );
+    }
 }
 
 /// `TRAME-UI-277`: a cut pasted on another sheet clears no cell there.
@@ -984,17 +1029,14 @@ fn a_cut_pasted_on_another_sheet_clears_nothing_there() {
     let mut rig = Rig::new();
     rig.frame();
     rig.view.state.select_rect(rect(0, 0, 1, 1));
-    assert_eq!(
-        rig.view.clipboard_write(ClipboardWrite::Cut),
-        ambre_bus::CopyOutcome::Deferred
-    );
+    let _ = rig.view.clipboard_write(ClipboardWrite::Cut);
     rig.sent();
     rig.view.state.active_sheet =
         ambre_core::id::Id::<ambre_core::id::Sheet>::from_text("s9".to_owned());
-    rig.view.paste_clipboard(clip(0, "x"), PasteSource::Foreign);
+    rig.view.paste_clipboard(clip(0, "x"), PasteSource::Own);
     let sent = rig.sent();
     assert!(
-        matches!(sent.as_slice(), [TrameCommand::PasteRange { .. }]),
+        matches!(sent.as_slice(), [TrameCommand::PasteCut { .. }]),
         "sent {sent:?}"
     );
 }
@@ -2451,7 +2493,9 @@ fn a_refused_paste_leaves_the_cut_source() {
         CellPos::new(Pos::<Row>::new(5), Pos::<Col>::new(0)),
     ));
     rig.lose_logic();
-    rig.view.paste_clipboard(clip(0, "a"), PasteSource::Foreign);
+    let logged = errors_in(|| rig.view.paste_clipboard(clip(0, "a"), PasteSource::Own));
+    assert!(logged > 0, "the refused paste left no trace");
+    assert!(rig.view.cut_pending.is_some(), "the cut waits for a paste");
     assert_eq!(
         rig.view
             .cell_seed(CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0))),
@@ -2459,25 +2503,6 @@ fn a_refused_paste_leaves_the_cut_source() {
     );
     assert_eq!(rig.view.state.clipboard_anchor, Some(rect(0, 0, 0, 0)));
     assert_eq!(rig.view.state.active_row(), Pos::<Row>::new(5));
-}
-
-/// `TRAME-UI-125` and `TRAME-UI-142`: a source clear the Logic thread never
-/// receives keeps the cut range, and the loss is logged.
-#[test]
-fn a_refused_source_clear_keeps_the_cut_range() {
-    let mut rig = Rig::new();
-    rig.store((0, 0), "a", "a");
-    rig.frame();
-    rig.view.cut_pending = Some(rig.view.state.active_sheet.clone());
-    rig.view.state.clipboard_anchor = Some(rect(0, 0, 0, 0));
-    rig.lose_logic();
-    let logged = errors_in(|| rig.view.finish_paste());
-    assert!(logged > 0, "the refused clear left no trace");
-    assert_eq!(
-        rig.view
-            .cell_seed(CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0))),
-        "a"
-    );
 }
 
 /// `TRAME-UI-133`: a fill the Logic thread never receives leaves the

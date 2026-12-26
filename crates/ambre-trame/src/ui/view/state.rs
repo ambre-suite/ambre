@@ -337,12 +337,11 @@ pub struct TrameView {
     /// (`ZOOM-003`).
     pub(super) pointer: Option<ambre_core::Point<ambre_core::Px<ambre_core::View>>>,
 
-    /// The last grid copy/cut was a cut: the source range
-    /// ([`TrameUiState::clipboard_anchor`]) is cleared after the next paste
-    /// (`trame-clipboard`). It holds the sheet of that range: the clear names
-    /// positions, so it reads right on that sheet alone (`TRAME-UI-277`).
-    /// UI-only view state.
-    pub(super) cut_pending: Option<Id<ambre_core::id::Sheet>>,
+    /// The ticket of the last grid copy, when it was a cut. A paste of that
+    /// copy asks the Logic thread to move the block, and the Logic thread
+    /// says whether it still can (`TRAME-386`). `None` once Escape or another
+    /// copy took the cut back.
+    pub(super) cut_pending: Option<ambre_bus::CopyTicket>,
 
     /// The copies of this grid. The host drains the last one through
     /// [`poll_clipboard`](TrameView::poll_clipboard) and mirrors it to the OS

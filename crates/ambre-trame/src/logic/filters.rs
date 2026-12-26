@@ -172,12 +172,8 @@ impl TrameState {
         }
         // A clear the user asks for in their view leaves the view first.
         let left_view = self.filter_views.leave(sheet_id);
-        let hidden = self
-            .doc
-            .get_map(SheetContainer::of(SheetRoot::FilterHidden, &self.active_sheet).as_str());
-        let filters = self
-            .doc
-            .get_map(SheetContainer::of(SheetRoot::Filters, &self.active_sheet).as_str());
+        let hidden = self.sheet_map(SheetRoot::FilterHidden, &self.active_sheet);
+        let filters = self.sheet_map(SheetRoot::Filters, &self.active_sheet);
         let has_hidden = matches!(hidden.get_value(), LoroValue::Map(ref m) if !m.is_empty());
         let has_def = matches!(filters.get_value(), LoroValue::Map(ref m) if !m.is_empty());
         if !has_hidden && !has_def {
@@ -228,9 +224,7 @@ impl TrameState {
     /// Empty the filter definition and its hidden set, uncommitted.
     pub(super) fn drop_filter(&self) {
         for root in [SheetRoot::FilterHidden, SheetRoot::Filters] {
-            let map = self
-                .doc
-                .get_map(SheetContainer::of(root, &self.active_sheet).as_str());
+            let map = self.sheet_map(root, &self.active_sheet);
             clear_loro_map(&map);
         }
     }
@@ -240,9 +234,7 @@ impl TrameState {
     /// so an edit that hides and shows nothing broadcasts nothing
     /// (`TRAME-FEAT-036`). Does not commit (the caller does).
     pub(super) fn write_filter_hidden(&mut self, col_uid: Uid, kind: &FilterKind) -> Len<Row> {
-        let hidden = self
-            .doc
-            .get_map(SheetContainer::of(SheetRoot::FilterHidden, &self.active_sheet).as_str());
+        let hidden = self.sheet_map(SheetRoot::FilterHidden, &self.active_sheet);
         let Some(col_pos) = self.index.col_pos(&col_uid) else {
             clear_loro_map(&hidden);
             return Len::<Row>::ZERO; // column deleted since the filter was set
@@ -279,9 +271,7 @@ impl TrameState {
     ///
     /// [`recompute_active_filter`]: Self::recompute_active_filter
     pub(super) fn persist_filter_def(&self, col_uid: Uid, kind: &FilterKind) {
-        let filters = self
-            .doc
-            .get_map(SheetContainer::of(SheetRoot::Filters, &self.active_sheet).as_str());
+        let filters = self.sheet_map(SheetRoot::Filters, &self.active_sheet);
         clear_loro_map(&filters);
         let record = FilterRecord {
             col: col_uid,
@@ -304,8 +294,7 @@ impl TrameState {
     /// no (parseable) filter is stored.
     fn stored_filter(&self) -> Option<(Uid, FilterKind)> {
         let LoroValue::Map(filters) = self
-            .doc
-            .get_map(SheetContainer::of(SheetRoot::Filters, &self.active_sheet).as_str())
+            .sheet_map(SheetRoot::Filters, &self.active_sheet)
             .get_value()
         else {
             return None;
@@ -331,8 +320,7 @@ impl TrameState {
     pub(super) fn rebuild_filter(&mut self) {
         self.hidden_rows.clear();
         let LoroValue::Map(entries) = self
-            .doc
-            .get_map(SheetContainer::of(SheetRoot::FilterHidden, &self.active_sheet).as_str())
+            .sheet_map(SheetRoot::FilterHidden, &self.active_sheet)
             .get_value()
         else {
             return;
@@ -366,10 +354,8 @@ impl TrameState {
             .iter()
             .enumerate()
             .filter_map(|(idx, sheet)| {
-                let LoroValue::Map(entries) = self
-                    .doc
-                    .get_map(SheetContainer::of(SheetRoot::FilterHidden, sheet).as_str())
-                    .get_value()
+                let LoroValue::Map(entries) =
+                    self.sheet_map(SheetRoot::FilterHidden, sheet).get_value()
                 else {
                     return None;
                 };

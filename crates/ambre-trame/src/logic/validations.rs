@@ -312,8 +312,7 @@ impl TrameState {
 
     /// The validation map of `sheet`.
     fn validation_map(&self, sheet: &Id<Sheet>) -> loro::LoroMap {
-        self.doc
-            .get_map(SheetContainer::of(SheetRoot::Validations, sheet).as_str())
+        self.sheet_map(SheetRoot::Validations, sheet)
     }
 
     /// Delete, uncommitted, every entry of `map` whose rectangle meets
