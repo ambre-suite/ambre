@@ -26,20 +26,20 @@ async fn write(page: &Page, text: &str) {
 
 /// Clicks the page, which puts the caret in the text and the keyboard
 /// focus on the input pipe.
-async fn click_page(page: &Page) {
+pub(crate) async fn click_page(page: &Page) {
     let (ox, oy) = page.canvas_origin().await;
     let p = (ox + 300.0, oy + 200.0);
     page.browser.perform(json!([drag(p, p, 0)])).await;
 }
 
 /// Types `text` at the caret, one key at a time.
-async fn type_text(page: &Page, text: &str) {
+pub(crate) async fn type_text(page: &Page, text: &str) {
     let keys: Vec<String> = text.chars().map(String::from).collect();
     press(page, &keys.iter().map(String::as_str).collect::<Vec<_>>()).await;
 }
 
 /// Presses and releases each of `keys` in turn: a character or a key code.
-async fn press(page: &Page, keys: &[&str]) {
+pub(crate) async fn press(page: &Page, keys: &[&str]) {
     let actions: Vec<Value> = keys
         .iter()
         .flat_map(|k| {
@@ -104,7 +104,7 @@ async fn wait_markdown(page: &Page, parts: &[&str]) -> String {
 /// Waits until the status bar counts `figure`, such as "17 characters".
 /// The Logic thread sends the count of the document it holds, so the
 /// figure says that a typed or loaded text has reached it.
-async fn wait_counted(page: &Page, figure: &str) {
+pub(crate) async fn wait_counted(page: &Page, figure: &str) {
     let figure = Value::String(figure.to_owned());
     page.browser
         .wait_for(

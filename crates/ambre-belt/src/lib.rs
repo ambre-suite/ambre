@@ -67,6 +67,9 @@ mod prose;
 /// The identity provider of the loopback.
 #[cfg(test)]
 mod provider;
+/// What a member who may only read a document can do on its page.
+#[cfg(test)]
+mod reader;
 /// The relay binary, run as a deployment runs it.
 #[cfg(test)]
 mod relay;
