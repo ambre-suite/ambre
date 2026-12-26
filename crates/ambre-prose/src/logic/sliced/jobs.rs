@@ -275,6 +275,10 @@ impl ProseState {
         let mut display = vec![ProseEvent::Interop(InteropAnswer::ImportCompleted {
             report,
         })];
+        display.extend(
+            self.file_title(&writer)
+                .map(|title| ProseEvent::FileTitled { title }),
+        );
         if let Some(annotations) = annotations.as_ref().filter(|a| !a.is_empty()) {
             if self.write_annotations(annotations, &anchors).is_err() {
                 return self.withdraw_import(flush, &writer, Some(annotations));

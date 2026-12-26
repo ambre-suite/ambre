@@ -448,6 +448,8 @@ pub enum ProseCommand {
     InsertFooterField     { field: HeaderField, target: HfTarget, pos: Pos<DocChar> },
     SetBandAlign          { block_id: BlockId, align: Align },
     /// The view's wall clock, once a run of local changes stops (`PROSE-FEAT-066`).
+    InsertPageNumber      { target: HfTarget },
+    SetDocumentName       { name: Option<Validated<Name>> },
     StampModified         { now: Instant<Authored> },
 
     // -- Find and replace (`features/ambre-spec-prose-find-replace.md`) --

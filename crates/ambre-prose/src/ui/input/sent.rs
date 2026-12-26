@@ -86,6 +86,7 @@ impl Sent {
             | ProseCommand::SetFooterEnabled { .. }
             | ProseCommand::InsertHeaderField { .. }
             | ProseCommand::InsertFooterField { .. }
+            | ProseCommand::InsertPageNumber { .. }
             | ProseCommand::Undo
             | ProseCommand::Redo => Self::Barrier,
             // They may turn a block into a paragraph, a heading or an item.
@@ -174,6 +175,7 @@ impl Sent {
             | ProseCommand::ShowPages { .. }
             | ProseCommand::ShowBlock { .. }
             | ProseCommand::FlowWidth { .. }
+            | ProseCommand::SetDocumentName { .. }
             | ProseCommand::CountWords
             | ProseCommand::ReadMarks { .. }
             | ProseCommand::ListStyles

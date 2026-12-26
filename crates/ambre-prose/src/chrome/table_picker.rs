@@ -18,7 +18,8 @@ use leptos::wasm_bindgen::JsCast;
 use super::ProseSignals;
 use crate::ui::commands::INSERT_TABLE;
 use crate::ui::table_picker::{
-    GRID_COLS, GRID_ROWS, NO_TABLE_IN_A_CELL, START_SIZE, TableBound, TablePick, TableRoom,
+    GRID_COLS, GRID_ROWS, NO_BLOCK_IN_A_BAND, NO_TABLE_IN_A_CELL, START_SIZE, TableBound,
+    TablePick, TableRoom,
 };
 
 /// The classes of the table entry, as the creation bar draws an entry.
@@ -179,6 +180,9 @@ pub fn table_entry(signals: ProseSignals) -> ambre_chrome::CreationSlot {
                         .map(|c| c.title);
                 match (allowed(), title) {
                     (true, Some(title)) => ambre_commands::shown(&title).to_owned(),
+                    _ if signals.band.with(Option::is_some) => {
+                        ambre_commands::shown(&NO_BLOCK_IN_A_BAND).to_owned()
+                    }
                     _ => ambre_commands::shown(&NO_TABLE_IN_A_CELL).to_owned(),
                 }
             });

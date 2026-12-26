@@ -360,8 +360,9 @@ impl ProseState {
         shown: crate::message::BandState,
         band: &document::Band,
     ) -> Option<ambre_prose_form::IrBand> {
-        let mut ir = document::band::ir_band(&self.doc, &self.roots, band)
-            .filter(|_| shown == crate::message::BandState::On)?;
+        let mut ir =
+            document::band::ir_band(&self.doc, &self.roots, band, self.document_name.as_ref())
+                .filter(|_| shown == crate::message::BandState::On)?;
         if let Some(id) = &band.block {
             ir.height = self.band_line(id);
         }
@@ -390,12 +391,11 @@ impl ProseState {
                 });
             }
         }
-        let title = document::read_title(&self.doc, &self.roots);
         let roots = document::roots(&tree);
         Walk {
             ir: ProseIr {
                 meta: IrMeta {
-                    title: (!title.is_empty()).then_some(title),
+                    title: self.title(),
                     paged: Paging::Paged,
                     bands: Banding::from_bool(
                         bands.header_enabled.is_on() || bands.footer_enabled.is_on(),

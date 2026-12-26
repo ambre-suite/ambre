@@ -139,6 +139,7 @@ impl CommandHandler for ProseHandler {
             || id == crate::ui::commands::FORMATTING_MARKS
             || id == crate::ui::commands::ZOOM_TO_SELECTION
             || crate::ui::slash::inserted(id).is_some()
+            || crate::ui::commands::BAND_MENU.contains(&id)
             || crate::ui::toolbar::BarPrompt::of(id).is_some()
             || matches!(id, UNDO | REDO)
         {

@@ -459,8 +459,7 @@ pub enum ProseCommand {
     SetFooterEnabled {
         shown: BandState,
     },
-    /// Turn the first page's own header and footer on or off, together
-    /// (`PROSE-FEAT-063`).
+    /// Turn both bands of the first page on or off (`PROSE-FEAT-063`).
     SetDifferentFirstPage {
         first_page: FirstPage,
     },
@@ -476,17 +475,23 @@ pub enum ProseCommand {
         target: HfTarget,
         pos: Pos<DocChar>,
     },
-    /// Align the band whose block is `block_id`, the one the caret is in
-    /// (`PROSE-FEAT-171`). Justified is not a band alignment and is refused.
+    /// The page number at the end of a footer, shown (`PROSE-FEAT-498`).
+    InsertPageNumber {
+        target: HfTarget,
+    },
+    /// Align one band (`PROSE-FEAT-171`). Justified is refused.
     SetBandAlign {
         block_id: BlockId,
         align: Align,
     },
-    /// The view's wall clock, sent once a run of local changes stops. The
-    /// engine writes it as the document's last-modified stamp when this peer
-    /// wrote since the last one (`PROSE-FEAT-066`).
+    /// The wall clock of a view whose user wrote: the last-modified stamp
+    /// (`PROSE-FEAT-066`), once a day (`PROSE-FEAT-495`).
     StampModified {
         now: Instant<Authored>,
+    },
+    /// The name of the document, which the session holds (`PROSE-FEAT-487`).
+    SetDocumentName {
+        name: Option<ambre_core::Validated<ambre_core::Name>>,
     },
     /// Set the document's locale, the `meta` register the date field reads
     /// (`LOCALE-001`). No block moves with it (`LOCALE-009`). An edit, so a

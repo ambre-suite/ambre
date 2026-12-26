@@ -314,6 +314,8 @@ impl ProseState {
             | ProseCommand::SetFooterEnabled { .. }
             | ProseCommand::SetDifferentFirstPage { .. }
             | ProseCommand::SetBandAlign { .. }
+            | ProseCommand::InsertPageNumber { .. }
+            | ProseCommand::SetDocumentName { .. }
             | ProseCommand::StampModified { .. }
             | ProseCommand::SetDocumentLocale { .. }
             | ProseCommand::SetPageFormat { .. }

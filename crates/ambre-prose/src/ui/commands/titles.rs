@@ -129,6 +129,13 @@ pub(super) const INSERT_TABLE_TITLE: ambre_commands::TitleWords =
 pub(super) const INSERT_SEPARATOR_TITLE: ambre_commands::TitleWords =
     ambre_commands::words!("Insert a separator");
 
+pub(super) const INSERT_HEADER_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Header");
+
+pub(super) const INSERT_FOOTER_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Footer");
+
+pub(super) const INSERT_PAGE_NUMBER_TITLE: ambre_commands::TitleWords =
+    ambre_commands::words!("Page number");
+
 /// The label of the Table item of the slash menu. It is the slash word of
 /// Insert a table too, so the chip reads the word that picks the item
 /// (`CHROME-573`).

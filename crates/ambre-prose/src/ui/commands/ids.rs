@@ -154,6 +154,29 @@ pub const INSERT_TABLE: StaticKey<Commands> = StaticKey::<Commands>::new("prose.
 /// Put a separator after the block the caret sits in (`CHROME-254`).
 pub const INSERT_SEPARATOR: StaticKey<Commands> =
     StaticKey::<Commands>::new("prose.insert.separator");
+/// Put the caret in the header of the page in view, and show the header when
+/// it is hidden (`PROSE-UI-602`).
+pub const INSERT_HEADER: StaticKey<Commands> = StaticKey::<Commands>::new("prose.insert.header");
+/// The same in the footer (`PROSE-UI-602`).
+pub const INSERT_FOOTER: StaticKey<Commands> = StaticKey::<Commands>::new("prose.insert.footer");
+/// Put the page number in the footer, and the caret after it
+/// (`PROSE-FEAT-498`, `PROSE-UI-613`).
+pub const INSERT_PAGE_NUMBER: StaticKey<Commands> =
+    StaticKey::<Commands>::new("prose.insert.page_number");
+
+/// The members of the Header and footer menu of the creation bar, in its
+/// order.
+pub const BAND_MENU: [StaticKey<Commands>; 3] = [INSERT_HEADER, INSERT_FOOTER, INSERT_PAGE_NUMBER];
+
+/// The side a command puts the caret in, or `None` for any other id.
+#[must_use]
+pub fn band_side(id: StaticKey<Commands>) -> Option<crate::ui::band::BandSide> {
+    match id {
+        INSERT_HEADER => Some(crate::ui::band::BandSide::Header),
+        INSERT_FOOTER => Some(crate::ui::band::BandSide::Footer),
+        _ => None,
+    }
+}
 
 /// Take the document out as a PDF of the pages the screen shows
 /// (`PROSE-IO-033`).

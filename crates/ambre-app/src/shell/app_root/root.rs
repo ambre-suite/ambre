@@ -14,7 +14,7 @@ use super::shell_header::HeaderTitle;
 #[cfg(test)]
 use super::shell_header::expiry_chip;
 use super::shell_header::shell_rows;
-use super::shell_header::{ShellHeader, sheet_lead};
+use super::shell_header::{ShellHeader, rename_document, sheet_lead};
 use super::shell_reach::{ShellReach, shell_row_sink, toggle_theme};
 use super::tables::{
     creation_bar, creation_bar_with, palette_command, palette_icon, palette_shell, palette_table,
@@ -150,11 +150,35 @@ pub(crate) fn AppRoot() -> impl IntoView {
             let known = current_doc
                 .get()
                 .map(|document_id| to_logic.writing(document_id));
-            commands
-                .access
-                .set(known.unwrap_or(ambre_chrome::Writing::Allowed));
+            let writing = known.unwrap_or(ambre_chrome::Writing::Allowed);
+            commands.access.set(writing);
+            prose_signals.writing.set(writing);
         });
     }
+
+    // The title field of a header draws the name of the document, which the
+    // shell alone knows.
+    let name = Memo::new(move |_| {
+        let here = current_doc.get()?;
+        docs.with(|docs| docs.iter().find(|d| d.document_id == here)?.name.clone())
+    });
+    Effect::new(move |_| prose_signals.name.set(name.get()));
+    // The title of a file names a document that has no name.
+    Effect::new({
+        let to_logic = to_logic.clone();
+        move |_| {
+            let Some(title) = prose_signals.file_title.get() else {
+                return;
+            };
+            prose_signals.file_title.set(None);
+            if let Some(here) = current_doc
+                .get_untracked()
+                .filter(|_| name.with_untracked(Option::is_none))
+            {
+                rename_document(&to_logic, docs, here, title);
+            }
+        }
+    });
 
     // The reactive client route, used only to show/hide the landing overlay.
     let location = use_location();
@@ -921,12 +945,14 @@ pub(crate) fn AppRoot() -> impl IntoView {
                 } else {
                     // The table entry of Prose opens the size picker.
                     let slots = if boot_is_prose {
-                        vec![ambre_prose::chrome::table_entry(prose_signals)]
+                        std::iter::once(ambre_prose::chrome::table_entry(prose_signals))
+                            .chain(ambre_prose::chrome::band_entries(on_command))
+                            .collect()
                     } else {
                         Vec::new()
                     };
                     view! {
-                        {creation_bar_with(booted, toile_active_tool, on_command, shell_cover, slots)}
+                        {creation_bar_with(booted, toile_active_tool, on_command, shell_cover, slots, Some(ambre_prose::chrome::creation_off(prose_signals)))}
                         {phone_surfaces.run()}
                     }
                     .into_any()
@@ -1328,6 +1354,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                 <ambre_prose::chrome::ProseSuggestionPopover signals=prose_signals />
                 <ambre_prose::chrome::ProseFormatBar signals=prose_signals cover=shell_cover />
                 <ambre_prose::chrome::ProseTablePicker signals=prose_signals />
+                <ambre_prose::chrome::ProseBandFrame signals=prose_signals />
                 <ambre_prose::chrome::ProseSlashMenu signals=prose_signals />
                 <ambre_prose::chrome::ProseTextBar signals=prose_signals />
             </WriterOnly>

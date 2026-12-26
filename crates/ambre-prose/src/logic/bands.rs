@@ -13,7 +13,7 @@
 
 use crate::message::DocChar;
 use ambre_core::StoredAsI64;
-use ambre_core::index::Pos;
+use ambre_core::index::{Len, Pos};
 use loro::TreeID;
 
 use crate::logic::document;
@@ -45,6 +45,19 @@ impl Side {
             Self::Footer => (document::MetaKey::Footer, document::MetaKey::FooterFirst),
         }
     }
+}
+
+/// Write `field` at `at` in `body`, or at its end when `at` lies past it.
+fn write_field(
+    body: &loro::LoroText,
+    field: HeaderField,
+    at: Pos<DocChar>,
+) -> Result<(), loro::LoroError> {
+    let at = at.to_usize().min(body.len_unicode());
+    let mark = document::band::FieldMark::of(field);
+    let mut buffer = [0_u8; 4];
+    body.insert(at, FIELD_CHAR.encode_utf8(&mut buffer))?;
+    body.mark(at..at + 1, mark.key(), mark.value())
 }
 
 impl ProseState {
@@ -108,22 +121,57 @@ impl ProseState {
             return ProseOutcome::refused(ProseRefusal::FirstPageBandOff);
         }
         let block = match self.ensure_side(side) {
-            Ok((regular, first)) => match target {
-                HfTarget::Regular => regular,
-                HfTarget::FirstPage => first,
-            },
+            Ok(blocks) => target.pick(blocks),
             Err(outcome) => return outcome,
         };
         let Some(body) = self.body_of(&block) else {
             return Self::err_no_block(&block);
         };
-        let at = pos.to_usize().min(body.len_unicode());
-        let mark = crate::logic::document::band::FieldMark::of(field);
-        let mut buffer = [0_u8; 4];
-        if let Err(e) = body.insert(at, FIELD_CHAR.encode_utf8(&mut buffer)) {
+        if let Err(e) = write_field(&body, field, pos) {
             return Self::err_write(e);
         }
-        if let Err(e) = body.mark(at..at + 1, mark.key(), mark.value()) {
+        self.commit_bands()
+    }
+
+    /// Put the page number at the end of a footer, shown (`PROSE-FEAT-498`).
+    /// An empty footer is centred, and one that holds text keeps its
+    /// alignment (`PROSE-FEAT-496`).
+    pub(super) fn insert_page_number(&mut self, target: HfTarget) -> ProseOutcome {
+        let bands = document::read_bands(&self.doc, &self.roots);
+        if target == HfTarget::FirstPage && bands.different_first_page == FirstPage::SameAsRest {
+            return ProseOutcome::refused(ProseRefusal::FirstPageBandOff);
+        }
+        let block = match self.ensure_side(Side::Footer) {
+            Ok(blocks) => target.pick(blocks),
+            Err(outcome) => return outcome,
+        };
+        let Some(body) = self.body_of(&block) else {
+            return Self::err_no_block(&block);
+        };
+        let refused = document::WriteError::Refused(document::RefusalCause::BandSettingRefused);
+        let registers = Side::Footer.registers();
+        let (Some(shown), Some(own)) = (
+            self.register(registers.0),
+            self.register(target.pick(registers)),
+        ) else {
+            return Self::err_write(refused);
+        };
+        let end = Len::<DocChar>::of(body.len_unicode()).as_end();
+        let centred = if end == Pos::ZERO {
+            document::BandAlign::of(Align::Center)
+        } else {
+            None
+        };
+        let written = shown
+            .insert(document::BandKey::Enabled, true)
+            .and_then(|()| match centred {
+                Some(align) => own.insert(document::BandKey::Align, align.as_str()),
+                None => Ok(()),
+            });
+        if written.is_err() {
+            return Self::err_write(refused);
+        }
+        if let Err(e) = write_field(&body, HeaderField::PageNumber, end) {
             return Self::err_write(e);
         }
         self.commit_bands()
@@ -159,6 +207,11 @@ impl ProseState {
     pub(super) fn stamp_modified(&mut self, now: Instant<Authored>) -> ProseOutcome {
         let ours = self.own_counter();
         if ours <= self.stamped_counter {
+            return ProseOutcome::nothing();
+        }
+        // A day already stamped is not stamped again (`PROSE-FEAT-495`).
+        let day = |at| document::band::civil_date(at);
+        if document::read_updated_at(&self.doc, &self.roots).map(day) == Some(day(now)) {
             return ProseOutcome::nothing();
         }
         let stamp = now.to_i64_saturating();
