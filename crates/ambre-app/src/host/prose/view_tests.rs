@@ -576,15 +576,6 @@ fn page_with_a_selection(
     ambre_bus::conduit::Receiver<LogicCommand<ProseCommand>>,
     ambre_bus::conduit::Sender<UiEvent<ProseEvent>>,
 ) {
-    let document = web_sys::window()
-        .and_then(|w| w.document())
-        .expect("a page");
-    let cell = document.create_element("div").expect("a cell");
-    document
-        .body()
-        .expect("a body")
-        .append_child(&cell)
-        .expect("attached");
     let slots = ambre_core::Bounded::<ambre_bus::conduit::ChannelSlots>::of::<8>();
     let (to_logic, commands) = ambre_bus::conduit::local(slots);
     let (answers, from_logic) = ambre_bus::conduit::local(slots);
@@ -594,7 +585,7 @@ fn page_with_a_selection(
         ProseWiring {
             to_logic: Port::direct(to_logic),
             from_logic: Feed::direct(from_logic),
-            text_input: TextInput::create(&document, &cell),
+            text_input: TextInput::detached(),
             theme_ctl: ThemeControl::new(Theme::Dark),
             figures: RwSignal::new(None),
             zoom: RwSignal::new(ambre_core::Scale::ONE),
