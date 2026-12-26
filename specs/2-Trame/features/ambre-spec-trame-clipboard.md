@@ -144,14 +144,19 @@ The engine names the formulas that read either place, so a move reads those and 
 formula of a removed line the document still holds is read too. Its reader then follows when an undo
 brings the line back.
 
-| Move on the Logic thread, 2026-12-25 | Time |
+| Move on the Logic thread, 2026-12-26 | Time |
 | :--- | ---: |
-| 500 rows of 2 columns, on a sheet of 10 000 formulas | 23 ms |
-| 500 rows of 10 columns, on a sheet of 100 000 cells | 95 to 115 ms |
-| the same 5 000 cells pasted as a copy | 555 ms |
-| one cell, on a sheet of 10 000 formulas that each read a range | 46 ms |
+| 500 rows of 2 columns, on a sheet of 10 000 formulas | 19 to 22 ms |
+| 500 rows of 10 columns, on a sheet of 100 000 cells | 88 to 107 ms |
+| the same 5 000 cells pasted as a copy | 566 to 656 ms |
+| one cell, on a sheet of 10 000 formulas that each read a range | 46 to 51 ms |
+| 500 rows, on that sheet of ranges | 223 to 240 ms |
+| the undo of that last move | 1.7 s |
 
-A test loop timed each command once, in a native release build in a cloud container.
+The delete of one row of that sheet of ranges takes 1.4 s, so the undo pays for the ranges and not
+for the move.
+
+A test loop timed each command three times, in a native release build in a cloud container.
 
 **Code.**
 
