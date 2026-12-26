@@ -101,13 +101,14 @@ pub(crate) fn entry() -> Vec<u8> {
 /// The maps keyed by an identifier, whose keys are values and not schema.
 /// The PeerID registry each document carries is one of them
 /// (`ambre-spec-op-authorship.md section 3`).
-pub(crate) const KEYED_BY_ID: [&str; 15] = [
+pub(crate) const KEYED_BY_ID: [&str; 16] = [
     "amendments:amendments",
     "amendments:peers",
     "amendments:receipts",
     "amendments:thread_receipts",
     "amendments:threads",
     "meta:peers",
+    "meta:pinned",
     "segment:messages/*/call_end",
     "segment:messages/*/reactions",
     "segment:peers",
@@ -150,6 +151,17 @@ impl Shape {
         match item {
             ValueOrContainer::Value(value) => {
                 self.lines.insert(format!("{path}: {}", type_name(&value)));
+                // A value written whole holds its fields in itself, so they
+                // are part of the shape too.
+                if let LoroValue::Map(fields) = &value {
+                    for (key, child) in fields.iter() {
+                        self.keys.insert(key.clone());
+                        self.walk(
+                            &format!("{path}/{key}"),
+                            ValueOrContainer::Value(child.clone()),
+                        );
+                    }
+                }
             }
             ValueOrContainer::Container(Container::Map(map)) => {
                 self.lines.insert(format!("{path}: map"));
@@ -311,6 +323,13 @@ pub(crate) fn channel_of_every_key() -> ChannelState {
             Instant::<Authored>::new(1_700_000_000_007),
         )
         .expect("an end");
+    state
+        .pin(
+            segment,
+            messages[0].id,
+            Instant::<Authored>::new(1_700_000_000_008),
+        )
+        .expect("a pin");
     reply_in_thread(&mut state, segment, messages[0].id);
     amend_after_lock(&mut state, segment);
     state
@@ -579,7 +598,7 @@ pub(crate) fn section_of(
 pub(crate) fn declared_keys() -> Vec<String> {
     use crate::logic::document::schema::{
         AmendmentKey, AttachmentKey, CategoryKey, ChannelKey, EntryKey, HeaderKey, Mark,
-        MessageKey, Root, SegmentKey, SpaceKey,
+        MessageKey, PinKey, Root, SegmentKey, SpaceKey,
     };
     let names = [
         Root::ALL.iter().map(|n| n.as_str()).collect::<Vec<_>>(),
@@ -589,6 +608,7 @@ pub(crate) fn declared_keys() -> Vec<String> {
         EntryKey::ALL.iter().map(|n| n.as_str()).collect(),
         ChannelKey::ALL.iter().map(|n| n.as_str()).collect(),
         SegmentKey::ALL.iter().map(|n| n.as_str()).collect(),
+        PinKey::ALL.iter().map(|n| n.as_str()).collect(),
         AmendmentKey::ALL.iter().map(|n| n.as_str()).collect(),
         MessageKey::ALL.iter().map(|n| n.as_str()).collect(),
         AttachmentKey::ALL.iter().map(|n| n.as_str()).collect(),
@@ -684,7 +704,8 @@ fn the_scaffold_a_build_writes_is_the_scaffold_frozen_for_its_version() {
 /// layout, holding what the step rewrites. Each step reads its own, so a step
 /// added later never moves what an earlier one writes. Version 2 leaves a
 /// space with no mark, the one container its step concerns (`MURMURE-770`).
-/// Version 3 leaves a copy that names no reply (`MURMURE-538`).
+/// Version 3 leaves a copy that names no reply (`MURMURE-538`). Version 4
+/// leaves a `meta` with no pin (`MURMURE-338`).
 fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
     match from.get() {
         // A version 1 segment: one root, its thread and its one receipt.
@@ -774,6 +795,23 @@ fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
                 Id::<Document>::from_bytes([0x0e; 16]).to_string(),
             )
             .expect("a thread");
+            doc.commit();
+            doc
+        }
+        // A version 4 `meta`: its header and no pin (`MURMURE-338`).
+        4 => {
+            let doc = LoroDoc::new();
+            doc.set_peer_id(META_PEER).expect("a peer");
+            crate::logic::document::schema::write_header(
+                &doc,
+                DocumentKind::Meta,
+                Id::<ambre_core::id::Channel>::from_bytes([0x0c; 16]),
+                Instant::<Authored>::new(1_700_000_000_000),
+            )
+            .expect("a header");
+            doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+                .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 4_i64)
+                .expect("version 4");
             doc.commit();
             doc
         }

@@ -24,10 +24,39 @@ async fn paste(page: &Page, text: &str, html: &str, picture: &[u8]) {
         .await;
 }
 
+/// Writes `types`, a text or the bytes of a picture by type, to the system
+/// clipboard. It then presses the paste chord over the board.
+async fn paste_with_the_keys(page: &Page, types: serde_json::Value) {
+    page.browser.permit("clipboard-write").await;
+    let wrote = page
+        .browser
+        .script_async(
+            "const [types, done] = arguments; \
+             const blobs = Object.entries(types).map(([type, held]) => \
+               [type, new Blob([typeof held === 'string' ? held : new Uint8Array(held)], \
+                 { type })]); \
+             navigator.clipboard.write([new ClipboardItem(Object.fromEntries(blobs))]) \
+               .then(() => done('ok'), e => done(e.name));",
+            json!([types]),
+        )
+        .await;
+    assert_eq!(wrote, json!("ok"));
+    // The click gives the board the keys the scripted palette took.
+    press(page, canvas_centre(page).await, 0).await;
+    page.browser
+        .perform(json!([{ "type": "key", "id": "keyboard", "actions": [
+            { "type": "keyDown", "value": "\u{E009}" },
+            { "type": "keyDown", "value": "v" },
+            { "type": "keyUp", "value": "v" },
+            { "type": "keyUp", "value": "\u{E009}" },
+        ]}]))
+        .await;
+}
+
 /// `TOILE-366`, `TOILE-355`, `TOILE-357`: a page lands as one selected note
 /// that holds its letters, and its remote picture asks for nothing. A range of
-/// a sheet lands its text, and not the picture beside it. A second user reads
-/// both.
+/// a sheet lands its text, and not the picture beside it. The paste chord lands
+/// a page of the clipboard of the system too. A second user reads the three.
 #[tokio::test(flavor = "multi_thread")]
 #[cfg_attr(
     not(feature = "browser"),
@@ -59,13 +88,22 @@ async fn a_page_and_a_range_of_a_sheet_each_land_as_one_note() {
     first.wait_announced("Sticky note, a\t1\nb\t2").await;
     select_all_until(&first, "2 elements selected").await;
 
+    let copied = json!({
+        "text/plain": "from another page",
+        "text/html": "<p>from <b>another</b> page</p>",
+    });
+    paste_with_the_keys(&first, copied).await;
+    first.wait_announced("Sticky note, from another page").await;
+    select_all_until(&first, "3 elements selected").await;
+
     let second = invite_second(&first).await;
     open_board_of(&second, &first).await;
-    select_all_until(&second, "2 elements selected").await;
+    select_all_until(&second, "3 elements selected").await;
 }
 
-/// `TOILE-356`: a screenshot, or a picture file with its name, pasted on a
-/// board lands as a picture, and one undo takes it back.
+/// `TOILE-356`: a picture the clipboard of the system holds lands with the
+/// paste chord. A picture file with its name lands too, and one undo takes
+/// each back.
 #[tokio::test(flavor = "multi_thread")]
 #[cfg_attr(
     not(feature = "browser"),
@@ -80,6 +118,9 @@ async fn a_screenshot_lands_as_a_picture() {
         page.command("Undo").await;
         select_all_until(&page, "Nothing selected").await;
     }
+
+    paste_with_the_keys(&page, json!({ "image/png": square_png([255, 0, 255]) })).await;
+    select_all_until(&page, "Image").await;
 }
 
 /// `TOILE-UI-532`, `TOILE-360`: right after the paste of two lines, the

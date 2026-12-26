@@ -73,7 +73,7 @@ pub(crate) fn creation_bar(
     on_command: Callback<StaticKey<Commands>>,
     cover: RwSignal<ambre_client_core::cover::Cover>,
 ) -> AnyView {
-    creation_bar_with(kind, tool, on_command, cover, Vec::new())
+    creation_bar_with(kind, tool, on_command, cover, Vec::new(), None)
 }
 
 /// The creation bar of a page of `kind`. Each of `slots` draws in place of
@@ -84,6 +84,7 @@ pub(crate) fn creation_bar_with(
     on_command: Callback<StaticKey<Commands>>,
     cover: RwSignal<ambre_client_core::cover::Cover>,
     slots: Vec<ambre_chrome::CreationSlot>,
+    off: Option<Callback<StaticKey<Commands>, Option<&'static str>>>,
 ) -> AnyView {
     let (resolve, mode): (
         fn(&ambre_chrome::commands::Command) -> Option<icondata::Icon>,
@@ -108,6 +109,7 @@ pub(crate) fn creation_bar_with(
             cover=cover
             armed=mode.map(|id| Signal::stored(Some(id)))
             slots=slots
+            off=off.filter(|_| kind == DocType::Prose)
         />
     }
     .into_any()

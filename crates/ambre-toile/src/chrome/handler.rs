@@ -23,7 +23,7 @@ use wasm_bindgen::prelude::Closure;
 
 use super::find::BoardFind;
 use crate::ui::Tool;
-use crate::ui::interop::{DroppedFile, IMPORT_ACCEPT, accepts};
+use crate::ui::interop::{DroppedFile, IMPORT_ACCEPT, accepts, media_type};
 use crate::ui::menu;
 use crate::ui::menu_bar::{PRESENT, PRESENT_FROM, PRESENT_VIEW};
 use crate::ui::palette::tool_for_command;
@@ -290,16 +290,11 @@ fn read_file_into(
     dropped: RwSignal<Option<DroppedFile>>,
     toasts: Toasts,
 ) {
-    // The browser leaves the type empty for a format it does not know. Fall
-    // back to the extension, all an `.svg` drop carries on some platforms.
-    let mut mime = ambre_core::MediaType::new(file.type_());
-    if mime.as_str().is_empty() && file.name().to_ascii_lowercase().ends_with(".svg") {
-        mime = ambre_core::MediaType::from("image/svg+xml");
-    }
+    let mime = media_type(ambre_core::MediaType::new(file.type_()), &file.name());
     if !accepts(&mime) {
         toasts.warning(ambre_commands::trf!(
-            "Ambre cannot bring a {} file onto a board",
-            label(&mime)
+            "The board cannot read {}",
+            file.name()
         ));
         return;
     }
@@ -314,13 +309,4 @@ fn read_file_into(
             Err(_) => toasts.warning(ambre_commands::tr!("Could not read the file")),
         }
     });
-}
-
-/// A media type as a user reads it: the subtype alone (`png`). Failing that, a
-/// word for a file whose type the browser could not name.
-fn label(mime: &ambre_core::MediaType) -> String {
-    match mime.as_str().rsplit('/').next() {
-        Some(sub) if !sub.is_empty() => sub.to_owned(),
-        _ => "file of that kind".to_owned(),
-    }
 }

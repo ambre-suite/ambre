@@ -123,7 +123,7 @@ Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` The first download is trimmed before the release | MVP | the owner raised the three ceilings once on 2026-12-25, Main to 13 050 000 raw bytes, Sync to 1 600 000 and the first download to 4 080 000 brotli bytes, for every story left. The owner ruled on 2026-12-26 that a ceiling stops no story of the MVP: it rises when a story needs the room, with its figure in this row. Each story had its own cut, and none reads what the others share. One session reads the merged build for code compiled twice, such as the painters of the screen and of the PDF, and applies each cut that keeps the behaviour. Done when `ambre-spec-budgets.md` section 5 records each cut with its figure, and each ceiling sits at most 2 % above its measure |
+| `[ ]` The first download is trimmed before the release | MVP | the owner raised the three ceilings once on 2026-12-25, Main to 13 050 000 raw bytes, Sync to 1 600 000 and the first download to 4 080 000 brotli bytes, for every story left. The owner ruled on 2026-12-26 that a ceiling stops no story of the MVP: it rises when a story needs the room, with its figure in this row. The first download then went to 4 130 000 brotli bytes: the filter, the sort, the find panel and the bands of a page needed it, and the cut tried first took out the commands no page sends. Each story had its own cut, and none reads what the others share. One session reads the merged build for code compiled twice, such as the painters of the screen and of the PDF, and applies each cut that keeps the behaviour. Done when `ambre-spec-budgets.md` section 5 records each cut with its figure, and each ceiling sits at most 2 % above its measure |
 
 ### Build, CI and verification
 
@@ -164,7 +164,6 @@ The other stories of this area have shipped; `ambre-roadmap-journal.md` holds th
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` A user writes a header, a footer and a page number | MVP | the engine lays out and exports the two bands, and only an import creates one. A user adds a header and a footer, aligns them, inserts the page number, the page count, the date and the title, and gives the first page its own. Done when a row binding each reads `verified` |
 | `[ ]` A user adds a footnote | MVP | the engine numbers and lays out footnotes, and only an import creates one. A user adds and removes a footnote, and a press goes from the call to the note and back. Done when a row binding each reads `verified` |
 | `[ ]` A reviewer finishes a review | MVP | no control deletes a comment or a reply, a resolved thread disappears, and a user accepts suggestions one by one. A user deletes their messages, reads the resolved threads and reopens one, and accepts or rejects every suggestion at once. Done when a row binding each reads `verified` |
 | `[ ]` The space of a paragraph and the width of a column | MVP | no field sets the space before and after a paragraph. A field sets the width of a column, and no gesture does. The panel holds both spaces, and a drag of a column edge sets its width. Done when a row binding each reads `verified` |

@@ -1454,7 +1454,8 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
    ground. The component places its corner; this sheet sets it off the edges
    and draws it from the tokens. The pointer passes through it. */
 .ambre-prose-page-label {
-    z-index: 57;
+    /* Under the bar over the keyboard of a phone. */
+    z-index: 40;
     transform: translate(calc(-100% - var(--space-4)), calc(-100% - var(--space-3)));
     color: var(--text-dim);
     font-size: var(--font-xs);
@@ -1462,6 +1463,59 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     pointer-events: none;
     user-select: none;
     font-variant-numeric: tabular-nums;
+}
+
+/* The header or the footer under the caret (`PROSE-UI-605`): a dashed frame
+   over the page, its name on a tab, and the hint of an empty one. The box
+   covers the canvas and clips them. The pointer passes through it. */
+.ambre-prose-band {
+    position: fixed;
+    z-index: 40;
+    overflow: hidden;
+    pointer-events: none;
+    user-select: none;
+}
+
+.ambre-prose-band-veil {
+    position: absolute;
+    background: #fffdf9;
+    opacity: 0.55;
+}
+
+/* The sheet of the dark ground is one shade darker (`PROSE-UI-302`). */
+:root[data-theme="dark"] .ambre-prose-band-veil {
+    background: #fbf8f2;
+}
+
+.ambre-prose-band-align {
+    grid-column: 1 / -1;
+}
+
+.ambre-prose-band-frame {
+    position: absolute;
+    box-sizing: border-box;
+    border: 1px dashed var(--accent);
+}
+
+.ambre-prose-band-label {
+    position: absolute;
+    left: -1px;
+    bottom: 100%;
+    padding: 0 var(--space-3);
+    border-radius: var(--radius) var(--radius) 0 0;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: var(--font-xs);
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+
+/* The hint lies on the paper, which no theme changes. */
+.ambre-prose-band-hint {
+    position: absolute;
+    color: #6f675c;
+    white-space: nowrap;
 }
 
 /* A phone fits the page to its width and shows no ruler, whatever the
@@ -1601,6 +1655,10 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
         border-radius: var(--radius-md);
         background: transparent;
         color: var(--text);
+    }
+
+    .ambre-prose-text-bar > .ambre-icon-button.ambre-action-bare {
+        padding: 0 var(--space-3);
     }
 
     .ambre-prose-text-bar > .ambre-icon-button.ambre-action[aria-pressed="true"] {
@@ -5362,6 +5420,52 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     background: var(--accent-soft);
     color: var(--accent);
     box-shadow: none;
+}
+
+/* A setting that is on or off: its name, then the track. */
+.ambre-switch {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 28px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-dim);
+    font-family: inherit;
+    font-size: var(--font-small);
+    text-align: left;
+    cursor: pointer;
+}
+
+.ambre-switch-track {
+    position: relative;
+    flex: none;
+    width: 34px;
+    height: 20px;
+    border-radius: 99px;
+    background: var(--border-strong);
+}
+
+.ambre-switch-track::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+}
+
+.ambre-switch[aria-checked="true"] > .ambre-switch-track {
+    background: var(--accent);
+}
+
+.ambre-switch[aria-checked="true"] > .ambre-switch-track::after {
+    left: 16px;
 }
 
 /* The Prose panel of the chrome mockup (`PROSE-UI-291` to `PROSE-UI-294`):

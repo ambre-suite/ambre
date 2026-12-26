@@ -636,10 +636,20 @@ pub struct MemberInfoJson {
     pub avatar: Option<Id<ambre_core::id::Avatar>>,
 }
 
+/// What a reader of the members asks beside them.
+#[derive(serde::Deserialize)]
+pub struct MembersQuery {
+    /// The member whose standing snapshots the answer lists, for the client
+    /// about to remove them (`SRV-490`).
+    #[serde(default, with = "ambre_core::serde_id::text::option")]
+    pub standing: Option<Id<User>>,
+}
+
 pub async fn list_document_members(
     State(state): State<Arc<AppState>>,
     auth: auth::AuthSession,
     ids: PathId<Id<Document>>,
+    axum::extract::Query(asked): axum::extract::Query<MembersQuery>,
 ) -> Result<impl IntoResponse, AppError> {
     let doc_id = ids.into_inner();
     let s = auth;
@@ -657,6 +667,17 @@ pub async fn list_document_members(
         });
     }
     let members = db::list_document_members(&state.db, &doc_id).await?;
+    // A list the relay fails to read costs the names of a removal, never the
+    // removal itself.
+    let standing = match members.iter().find(|m| Some(m.user_id) == asked.standing) {
+        Some(member) => db::standing_snapshots(&state.db, &doc_id, &member.signing_pubkey)
+            .await
+            .unwrap_or_else(|e| {
+                tracing::warn!(error = %e, "standing snapshots: not listed");
+                Vec::new()
+            }),
+        None => Vec::new(),
+    };
     let json: Vec<_> = members
         .into_iter()
         .map(|m| {
@@ -690,6 +711,7 @@ pub async fn list_document_members(
         members: json,
         rotation_owed,
         log,
+        standing,
     }))
 }
 
@@ -701,6 +723,9 @@ pub struct MembersResponse {
     pub rotation_owed: ambre_core::RotationDebt,
     /// The signed membership entries, each in URL-safe base64.
     pub log: Vec<ambre_core::Encoded<ambre_core::EncodedLogEntry>>,
+    /// The standing snapshots of the member the caller asked for (`SRV-490`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub standing: Vec<ambre_protocol::snapshot_confirm::ListedSnapshot>,
 }
 
 /// Request body for changing a member's role.

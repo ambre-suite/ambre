@@ -1250,6 +1250,48 @@ fn a_left_channel_leaves_the_client_once_the_relay_answers() {
     assert!(state.rt().channels().contains_key(&kept));
 }
 
+/// The view shows the channels of a space before the
+/// space is open, after a reload. A user who leaves one then is heard: the
+/// leave waits for the space, and leaves once. A space that closes first
+/// drops it. It was dropped in each case, with no word to the user.
+#[test]
+fn a_leave_pressed_while_its_space_opens_leaves_once_it_is_open() {
+    for closes in [false, true] {
+        let (mut state, ui, sync) = harness();
+        let created = created_space(&mut state, &ui, &sync);
+        let (channel_id, ..) = public_channel(&mut state, created, "budget", &ui, &sync);
+        let stored = state.rt().space(created).expect("an open space");
+        let (space_id, payload) = (stored.space_id(), stored.snapshot().expect("snapshot"));
+        state.handle_logic_command(LogicCommand::CloseSpace { space_id });
+        state.handle_logic_command(LogicCommand::OpenSpace { space_id });
+        let _ = (drain(&ui), drain(&sync));
+
+        state.handle_logic_command(LogicCommand::Space {
+            space_id,
+            command: SpaceCommand::LeaveChannel { channel_id },
+        });
+        assert!(drain(&sync).is_empty(), "nothing leaves before the open");
+        if closes {
+            state.handle_logic_command(LogicCommand::CloseSpace { space_id });
+            state.handle_logic_command(LogicCommand::OpenSpace { space_id });
+        }
+        state.grant_identity(space_id.document_id());
+        state.handle_logic_event(LogicEvent::RemoteSnapshot {
+            document_id: space_id.document_id(),
+            covered_seq: ambre_core::Seq::<ambre_core::Relay>::new(1),
+            payload,
+        });
+        ready(&mut state, space_id.document_id(), Role::Editor);
+        let leaves = drain(&sync)
+            .iter()
+            .filter(
+                |c| matches!(c, SyncCommand::LeaveChannel { channel_id: id, .. } if *id == channel_id),
+            )
+            .count();
+        assert_eq!(leaves, usize::from(!closes));
+    }
+}
+
 /// The relay tells this client its user left a channel,
 /// from another client. The channel goes with its sessions, and the view
 /// learns it. A removal of someone else, or from a document no channel

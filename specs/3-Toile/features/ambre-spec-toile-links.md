@@ -30,7 +30,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TOILE-066` | `POST` | Setting or clearing a link MUST be one undo item. | this spec section 3 | `ambre_toile::logic::convergence_tests::a_link_is_set_and_cleared` -- it asserts one delta per write, and the handler makes one `doc.commit()`, which is what one undo item is (`features/ambre-spec-toile-undo.md`); `ambre_toile::logic::convergence_tests::each_link_write_is_one_undo_item` | none | verified |
+| `TOILE-066` | `POST` | Setting or clearing a link MUST be one undo item. | this spec section 3 | `ambre_toile::logic::convergence_tests::a_link_is_set_and_cleared` -- it asserts one delta per write, and the handler makes one `doc.commit()`, which is what one undo item is (`features/ambre-spec-toile-undo.md`); `ambre_toile::logic::convergence_tests::each_link_write_is_one_undo_item`; `ambre_app::shell::toile_entries::the_link_entries_set_and_clear_a_link` -- through the page of a board | none | verified |
 | `TOILE-111` | `FRAME` | Setting or clearing a link MUST write the link register alone: the element's style, geometry and lock MUST NOT change. | this spec section 3 | `ambre_toile::logic::convergence_tests::setting_a_link_touches_nothing_else` -- it reads the painted element before and after and compares its bounds, its fill, its stroke and its lock | none | verified |
 | `TOILE-288` | `FAIL` | Given an element the board does not hold, setting a link MUST answer an error and write nothing. | this spec section 3 | `ambre_toile::logic::convergence_tests::linking_a_missing_element_is_refused` -- no update, and a `NoSuchElement` error in the display events | none | verified |
 
@@ -137,8 +137,8 @@ What the Story owes, stated so the rows above have a section to cite:
 
 | Trigger | Behaviour |
 |---|---|
-| the Object menu's link entry, on a single selection | opens the chooser: an address, a frame from the board's own list, or a document (`TOILE-066`) |
-| the Object menu's remove-link entry | clears the register, with no dialog |
+| the palette's link entry, on a single selection | opens the chooser: an address, a frame from the board's own list, or a document (`TOILE-066`) |
+| the palette's remove-link entry | clears the register, with no dialog (`TOILE-066`) |
 | `Ctrl/Cmd`-click on a linked element, with the select tool | follows the link (`TOILE-112`) |
 | a click on the link badge | follows the link, whatever the modifier |
 | a plain click, with the select tool | selects, as always: a link never blocks editing (`TOILE-112`) |

@@ -344,6 +344,86 @@ fn a_prose_outcome_reaches_the_ui_thread_and_the_sync_worker() {
     assert_eq!(ambre_core::LoroPayload::Delta(broadcast), confirmed);
 }
 
+/// A letter typed in a paragraph while a peer joins it reaches the peer though
+/// the user types nothing more. The import that puts it back sends it, and no
+/// operation of the peer leaves again.
+#[test]
+fn a_letter_put_back_by_an_import_leaves_for_the_relay() {
+    use ambre_prose::message::ProseCommand;
+    let (mut state, _ui, sync) = harness();
+    let document_id = Id::<Document>::mint();
+    state.open_with_identity(document_id, DocType::Prose);
+    let me = page(&mut state, document_id).crdt().peer_id();
+    let send = |state: &mut LogicState, command| {
+        state.handle_logic_command(LogicCommand::App {
+            document_id,
+            command: AppCommand::Prose(command),
+        });
+        state.answer_pass();
+    };
+    fn page(state: &mut LogicState, id: Id<Document>) -> &mut ambre_prose::logic::ProseState {
+        match &mut state.docs.get_mut(&id).expect("a live document").state {
+            DocState::Prose(prose) => prose,
+            other => panic!("the registry opened {other:?}"),
+        }
+    }
+    let first = page(&mut state, document_id).root_blocks()[0];
+    let typed = |block_id, at, text: &str| ProseCommand::InsertText {
+        block_id,
+        pos: Pos::<DocChar>::new(at),
+        text: text.to_owned(),
+    };
+    send(&mut state, typed(first, 0, "Hellotwo"));
+    let split = ProseCommand::SplitBlock {
+        block_id: first,
+        pos: Pos::<DocChar>::new(5),
+    };
+    send(&mut state, split);
+    let second = page(&mut state, document_id).root_blocks()[1];
+    let mut peer =
+        ambre_prose::logic::ProseState::with_peer(ambre_core::PeerId::new(9)).expect("a document");
+    peer.import_snapshot(&page(&mut state, document_id).export_snapshot())
+        .expect("the peer opens it");
+    let joined = peer
+        .handle_command(ProseCommand::DeleteRange {
+            anchor: (first, Pos::<DocChar>::new(5)),
+            focus: (second, Pos::<DocChar>::ZERO),
+        })
+        .update
+        .expect("the join of the peer");
+    send(&mut state, typed(second, 3, "s"));
+    while let Ok(command) = sync.try_recv() {
+        if let SyncCommand::SendUpdate { payload, .. } = command {
+            peer.apply_remote(&payload);
+        }
+    }
+    assert_eq!(peer.text_of(&first).as_deref(), Some("Hellotwo"));
+
+    state.apply_remote(
+        document_id,
+        ambre_core::Seq::<ambre_core::Relay>::new(9),
+        ambre_core::LoroPayloadRef::Delta(&joined),
+    );
+    state.answer_pass();
+    let sent = std::iter::from_fn(|| sync.try_recv().ok())
+        .find_map(|command| match command {
+            SyncCommand::SendUpdate { payload, .. } => Some(payload),
+            _ => None,
+        })
+        .expect("the letter leaves with the pass");
+    assert!(
+        sent_by(sent.as_bytes(), ambre_core::PeerId::new(me)),
+        "the user's own operations"
+    );
+    peer.apply_remote(&sent);
+    for text in [
+        peer.text_of(&first),
+        page(&mut state, document_id).text_of(&first),
+    ] {
+        assert_eq!(text.as_deref(), Some("Hellotwos"));
+    }
+}
+
 /// A picture of a Prose document leaves for the Sync worker with the
 /// document's id. Its answer comes back to the document, which tells the
 /// view what the address shows (`features/ambre-spec-prose-images.md

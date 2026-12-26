@@ -70,6 +70,8 @@ pub(super) struct LayoutBasis {
     pub(super) flow: Option<ambre_core::Px<ambre_core::Doc>>,
     /// What the punctuation the reader types becomes.
     pub(super) punctuation: ambre_client_core::TypedPunctuation,
+    /// The name the title field shows.
+    pub(super) name: Option<ambre_core::Validated<ambre_core::Name>>,
 }
 
 /// What a layout re-measures after an edit.
@@ -139,6 +141,8 @@ pub struct ProseState {
     pub(super) copied: Option<super::clipboard::PictureCopy>,
     /// The pastes whose pictures are being stored.
     pub(super) pasting: Vec<super::clipboard::PendingPaste>,
+    /// The drops of pictures whose uploads have not all answered.
+    pub(super) dropping: Vec<super::dropped::PendingDrop>,
     /// The signer of each PeerID whose delta the Logic thread accepted
     /// (`AUTHOR-040`). A reply
     /// and a suggestion bind to the user these resolve (`PROSE-FEAT-358`).
@@ -149,6 +153,9 @@ pub struct ProseState {
     /// This session's display name, stamped on every outbound presence sample.
     /// Cosmetic: it decides neither identity nor colour (`PRESENCE-004`).
     pub(super) my_name: Option<ambre_core::Validated<ambre_core::DisplayName>>,
+    /// The name the user gave the document, as the page last told it. State
+    /// of the session: the document holds no copy (`PROSE-FEAT-487`).
+    pub(super) document_name: Option<ambre_core::Validated<ambre_core::Name>>,
     /// The threads the last whole-text walk found with no mark. A keystroke
     /// does not walk the text again for them (`comments::refresh_anchors`).
     pub(super) orphans: std::collections::HashSet<Id<ambre_core::id::Comment>>,
@@ -226,6 +233,12 @@ pub struct ProseState {
     pub(super) stamped_counter: ambre_core::OpCounter,
     /// The blocks written to since the last layout, whoever wrote them.
     pub(super) touched: touched::Touched,
+    /// The cells last reported as hiding a text under a merge
+    /// (`PROSE-FEAT-493`).
+    pub(super) masked: Vec<TreeID>,
+    /// The paragraphs that took back a letter a peer hid, in a write the
+    /// relay has not received yet (`PROSE-UI-598`).
+    pub(super) kept: Vec<TreeID>,
     /// The roots the document holds, so a read opens none it lacks
     /// (`PROSE-142`).
     pub(super) roots: Roots,
@@ -376,9 +389,11 @@ impl ProseState {
             document: None,
             copied: None,
             pasting: Vec::new(),
+            dropping: Vec::new(),
             signers: ambre_crdt::authored::Signers::default(),
             container_writers: ambre_crdt::authored::ContainerWriters::default(),
             my_name: None,
+            document_name: None,
             orphans: std::collections::HashSet::new(),
             edit_mode: crate::message::EditMode::Editing,
             burst: None,
@@ -402,6 +417,8 @@ impl ProseState {
             find: None,
             stamped_counter,
             touched,
+            masked: Vec::new(),
+            kept: Vec::new(),
             roots,
             catchup: catchup::CatchUp::default(),
             shown_style: None,
@@ -495,6 +512,15 @@ impl ProseState {
     /// Seed this session's display name, from the same `SessionReady`.
     pub fn set_display_name(&mut self, name: ambre_core::Validated<ambre_core::DisplayName>) {
         self.my_name = Some(name);
+    }
+
+    /// The title a file or a print carries: the name of the document, `None`
+    /// while it has none.
+    pub(super) fn title(&self) -> Option<String> {
+        self.document_name
+            .as_ref()
+            .filter(|name| !ambre_core::name_is_empty(name))
+            .map(|name| name.as_str().to_owned())
     }
 
     // -- refusals ----------------------------------------------------------

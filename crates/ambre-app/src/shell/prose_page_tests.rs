@@ -56,6 +56,8 @@ pub(super) struct Page {
     _listeners: Listeners,
     /// The commands the document took, in order, the syncs left out.
     pub(super) sent: Vec<ProseCommand>,
+    /// The names the page asked for its document, in order.
+    pub(super) names: Vec<Validated<ambre_core::Name>>,
     pub(super) prose: ProseSignals,
     pub(super) zoom: RwSignal<Scale<ambre_core::Doc, View>>,
 }
@@ -125,9 +127,9 @@ impl Page {
                 sheets: RwSignal::new(Vec::new()),
                 trame: trame_signals(cover),
                 prose,
+                toile: super::page::toile_signals(cover),
                 figures,
                 zoom,
-                cover,
             },
             &outbox,
             paste_tx,
@@ -179,6 +181,7 @@ impl Page {
             address,
             _listeners: listeners,
             sent: Vec::new(),
+            names: Vec::new(),
             prose,
             zoom,
         };
@@ -221,8 +224,16 @@ impl Page {
         self.outbox.flush();
         let mut took = false;
         while let Ok(command) = self.to_logic.try_recv() {
-            let LogicCommand::App { command, .. } = command else {
-                continue;
+            let command = match command {
+                LogicCommand::App { command, .. } => command,
+                LogicCommand::Rest {
+                    cmd: ambre_bus::RestCommand::RenameDocument { name, .. },
+                    ..
+                } => {
+                    self.names.push(name);
+                    continue;
+                }
+                _ => continue,
             };
             let Ok(command) = Embed::<ProseCommand>::project(command) else {
                 panic!("a command of a text document");

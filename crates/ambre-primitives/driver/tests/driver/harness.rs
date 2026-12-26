@@ -173,3 +173,16 @@ pub fn site(records: &[String], key: &str) -> Vec<String> {
         .map(str::to_owned)
         .collect()
 }
+
+/// The facts of `records` named `name`, without their place.
+pub fn facts(records: &[String], name: &str) -> Vec<String> {
+    let mut found: Vec<String> = of(records, "fact")
+        .into_iter()
+        .filter_map(|line| {
+            let mut fields = line.split('\t');
+            (fields.next() == Some(name)).then(|| fields.next().unwrap_or_default().to_owned())
+        })
+        .collect();
+    found.sort();
+    found
+}

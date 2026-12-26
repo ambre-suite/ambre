@@ -9,7 +9,7 @@ use ambre_core::index::Pos;
 fn snapshot_at(version: Option<Version<Schema>>) -> Payload<SnapshotBytes> {
     let doc = LoroDoc::new();
     crate::logic::document::meta(&doc)
-        .insert(crate::logic::document::MetaKey::Title, "")
+        .insert(crate::logic::document::MetaKey::Locale, "")
         .expect("seed");
     if let Some(v) = version {
         doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
@@ -119,10 +119,10 @@ fn a_document_from_a_newer_client_is_refused_and_changes_nothing() {
 }
 
 /// The styled document as the oldest build the corpus keeps wrote it. The
-/// retention cap holds three frozen versions, so this one is version 5. It
-/// holds no heading font, no tab stop, no character style and no drop cap.
+/// retention cap holds three frozen versions, so this one is version 6. It
+/// holds no table look, and its styles say nothing of a deletion.
 const OLDEST: &[u8] =
-    include_bytes!("../../../../../fixtures/frozen/prose/styled_document@v1-s5.ambre");
+    include_bytes!("../../../../../fixtures/frozen/prose/styled_document@v1-s6.ambre");
 
 /// The same generator, run by this build.
 const CURRENT: &[u8] =

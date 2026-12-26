@@ -17,14 +17,17 @@ A header of `REFERENCE` opens a table that states no act of the user: a
 drawing, a value, an answer of the engine. Every other header opens an entry
 table, an unknown one included, so a new header is held strictly. A reference
 row whose first cell names a key, a press or a menu is refused: an act of the
-user cannot hide there.
+user cannot hide there. Under `Event` the verb of an act is refused too, "a
+channel is renamed", unless the cell names who does it: "a peer renames a
+channel".
 
 **The proof.** A row of an entry table is proved by one test of one `verified`
 rule it cites. The gate walks the body of that test, and each helper it calls
 in the test code of its crate. The walk must reach an event root: an input
 handed to a view, an event dispatched in the page, or an action of WebDriver.
 In the browser tier only WebDriver counts: a click by script also presses an
-element that is hidden or covered.
+element that is hidden or covered. A call of `window.wasmBindings` after the last press breaks
+the proof: the end of the test then follows from the call.
 It never enters production code, where every handler reaches the view. A row
 whose rules are all short of `verified` claims no proof, and passes.
 
@@ -90,10 +93,6 @@ SHARED = frozenset({
 # fails, so the list only shrinks.
 AWAITED = frozenset({
     "a00441a3c59a",  # ambre-spec-toile-clipboard: the browser cut event
-    "766578357e1b",  # ambre-spec-toile-clipboard: the browser paste event
-    "d3a2766dc9e2",  # ambre-spec-toile-clipboard: 1
-    "04e1d02bc8bc",  # ambre-spec-toile-clipboard: 2
-    "60f0d5341372",  # ambre-spec-toile-clipboard: 3
     "cebd3ea142fd",  # ambre-spec-toile-connectors: `Delete` with an arrow selected
     "ae7dfa38be2a",  # ambre-spec-toile-connectors: a z-order entry with an arrow selected
 })
@@ -112,6 +111,20 @@ ACT = re.compile(
     re.IGNORECASE,
 )
 
+# Under `Event`, the verb of an act, and who else than the user can do it.
+EVENT = "Event"
+VERB = re.compile(
+    r"\b(?:chang(?:e[sd]?|ing)|sign(?:s|ed|ing)?[ -](?:in|out)|join(?:s|ed|ing)?"
+    r"|lea(?:ves?|ving)|left|open(?:s|ed|ing)|clos(?:es|ing)|invit(?:e[sd]?|ing)"
+    r"|(?:delet|remov|renam|resiz)(?:e[sd]?|ing)|(?:insert|reorder|edit|select)(?:s|ed|ing)?)\b",
+    re.IGNORECASE,
+)
+ORIGIN = re.compile(
+    r"\b(?:browser|engine|peer|participant|relay|sender|server|worker"
+    r"|another (?:device|member|tab|user))s?\b",
+    re.IGNORECASE,
+)
+
 SURFACE = re.compile(r"^\d+\.\s+SURFACE\b")
 
 # A test the runner collects, and one it skips on every run. A gate on a Cargo
@@ -124,7 +137,9 @@ FN = re.compile(r"\bfn\s+([a-z_]\w*)")
 # The end of a signature: its body, or the `;` of a declaration. The `;` of an
 # array type stands inside its brackets.
 SIGNATURE_END = re.compile(r"\{|;(?![^\[\]{}]*\])")
-CALL = re.compile(r"(?<![\w!])([a-z_]\w*)\s*(?:::<[^()]*?>\s*)?\(")
+# A call, with the dot of a method call: `lines.join(",")` calls no `fn join(page)`.
+CALL = re.compile(r"((?:(?<!\.)\.|(?<![\w!.])|(?<=\.\.))[a-z_]\w*)\s*(?:::<[^()]*?>\s*)?\(")
+RECEIVER = re.compile(r"\s*(?:<[^()]*>\s*)?\(\s*(?:&\s*)?(?:'\w+\s+)?(?:mut\s+)?self\b")
 
 # The event roots. The native root is two tokens: a view is handed an input,
 # and the input is one a host sends. A helper often holds only one of them.
@@ -134,13 +149,17 @@ VIEW_INPUT = "view input"
 VIEW_TOUCH = "view touch"
 PAGE_EVENT = "page event"
 DRIVER_EVENT = "driver event"
+# What is no root: the page acts, and no user does.
+BINDING_CALL = "binding call"
 ROOTS = (
     (VIEW_CALL, re.compile(r"\.handle_input\(")),
     (VIEW_INPUT, re.compile(r"\b(?:InputEvent|ProseInput)::[A-Z]")),
     (VIEW_TOUCH, re.compile(r"\.touch_down\(")),
     (PAGE_EVENT, re.compile(r"\.dispatch_event\(|\.click\(\)")),
 )
-DRIVER = re.compile(r"\.perform\(")
+# An action of WebDriver, or a file of the disk Chrome drags over the page.
+DRIVER = re.compile(r"\.perform\(|\"Input\.dispatchDragEvent\"")
+BINDING = re.compile(r"\bwasmBindings\b")
 BELT = "ambre_belt"
 
 # Comments, literals and code of a Rust source: what a brace count skips.
@@ -159,6 +178,18 @@ def blanked(source: str) -> str:
     return SKIPPED.sub(lambda m: re.sub(r"[^\n]", " ", m[0]), source)
 
 
+def in_order(source: str, code: str) -> tuple[str, ...]:
+    """The presses, the calls of a binding and the calls of a function, in their order.
+
+    `source` and `code` are one body with the same offsets, as written and blanked.
+    """
+    text = COMMENT.sub(lambda m: m[1] or " " * len(m[0]), source)
+    found = [(m.start(), DRIVER_EVENT) for m in DRIVER.finditer(text)]
+    found += [(m.start(), BINDING_CALL) for m in BINDING.finditer(text)]
+    found += [(m.start(), m[1]) for m in CALL.finditer(code)]
+    return tuple(step for _, step in sorted(found))
+
+
 def uncommented(source: str) -> str:
     """The source with its comments dropped."""
     return COMMENT.sub(lambda m: m[1] or " ", source)
@@ -173,10 +204,17 @@ class Function:
     attributes: str
     calls: frozenset[str]
     roots: frozenset[str]
+    # In the browser tier alone, what the body does in its order.
+    steps: tuple[str, ...] = ()
+    method: bool = False
 
     @cached_property
     def is_test(self) -> bool:
         return bool(TEST_ATTRIBUTE.search(self.attributes))
+
+    def answers(self, call: str) -> bool:
+        """Whether a call as written can reach this function."""
+        return not self.is_test and (self.method or not call.startswith("."))
 
 
 def in_reach(helper: str, caller: str) -> bool:
@@ -215,7 +253,9 @@ def functions_of(path: str, source: str, belt: bool) -> Iterator[Function]:
             roots = {DRIVER_EVENT} if DRIVER.search(body) else set()
         yield Function(
             path, found[1], uncommented(source[head:found.start()]),
-            frozenset(CALL.findall(code[opened:at])) - {found[1]}, frozenset(roots),
+            frozenset(CALL.findall(code[opened:at])), frozenset(roots),
+            in_order(source[opened:at], code[opened:at]) if belt else (),
+            bool(RECEIVER.match(code, found.end())),
         )
 
 
@@ -239,6 +279,7 @@ class TestCode:
         self.crates = crates
         self.read: dict[str, dict[str, list[Function]]] = {}
         self.reached: dict[str, dict[Function, frozenset[str]]] = {}
+        self.ends: dict[Function, str | None] = {}
 
     def crate(self, name: str) -> dict[str, list[Function]]:
         """Each function of the test code of a crate, by name."""
@@ -254,6 +295,15 @@ class TestCode:
             self.read[name] = dict(found)
         return self.read[name]
 
+    def called(self, crate: str, caller: Function, call: str) -> list[Function]:
+        """The helpers a call can mean: those of the file of the caller first."""
+        found = [
+            f for f in self.crate(crate).get(call.lstrip("."), ())
+            if f is not caller and f.answers(call)
+        ]
+        return ([f for f in found if f.path == caller.path]
+                or [f for f in found if in_reach(f.path, caller.path)])
+
     def reach(self, crate: str) -> dict[Function, frozenset[str]]:
         """Every root token each function of a crate reaches through test helpers.
 
@@ -264,15 +314,12 @@ class TestCode:
         if crate in self.reached:
             return self.reached[crate]
         known = self.crate(crate)
-        helpers = {n: [f for f in fs if not f.is_test] for n, fs in known.items()}
-        steps = {}
-        for function in (f for fs in known.values() for f in fs):
-            called = [helpers[n] for n in function.calls if helpers.get(n)]
-            steps[function] = [
-                near for found in called
-                if (near := [f for f in found if f.path == function.path]
-                    or [f for f in found if in_reach(f.path, function.path)])
+        steps = {
+            function: [
+                near for call in function.calls if (near := self.called(crate, function, call))
             ]
+            for function in (f for fs in known.values() for f in fs)
+        }
         tokens = {function: function.roots for function in steps}
         moved = True
         while moved:
@@ -286,6 +333,24 @@ class TestCode:
         self.reached[crate] = tokens
         return tokens
 
+    def end(self, function: Function) -> str | None:
+        """The last press or binding call of a belt function, its helpers walked.
+
+        Of several helpers of one name, a binding call wins: the gate fails closed.
+        """
+        if function in self.ends:
+            return self.ends[function]
+        self.ends[function] = None  # A helper that calls itself adds nothing.
+        for step in reversed(function.steps):
+            if step in (DRIVER_EVENT, BINDING_CALL):
+                self.ends[function] = step
+                break
+            ends = {self.end(helper) for helper in self.called(BELT, function, step)} - {None}
+            if ends:
+                self.ends[function] = BINDING_CALL if BINDING_CALL in ends else DRIVER_EVENT
+                break
+        return self.ends[function]
+
     def defect(self, cited: str) -> str | None:
         """Why the test at a full path does not start from an event, or `None`."""
         crate, *_, name = cited.split("::")
@@ -296,6 +361,8 @@ class TestCode:
             return "is ignored by the runner"
         if not all(starts_from_event(f, self.reach(crate)[f]) for f in tests):
             return "sends no event"
+        if any(self.end(f) == BINDING_CALL for f in tests):
+            return "calls `window.wasmBindings` after its last press"
         return None
 
 
@@ -391,6 +458,9 @@ def answer(row: Row, rules: dict[str, Rule], code: TestCode) -> tuple[str, str]:
     reference = row.header in REFERENCE
     if reference and (act := ACT.search(row.trigger)):
         return HIDDEN, f"{act[0]!r} under the header {row.header!r}"
+    if row.header == EVENT and (verb := VERB.search(row.trigger)) and not ORIGIN.search(row.trigger):
+        return HIDDEN, (f"{verb[0]!r} under the header {EVENT!r}. Name who does it, as in 'a peer"
+                        " joins', or move the row under an entry header if the user does")
     if not row.rules:
         return UNCITED, "cite the rule that states the row"
     gone = [rule for rule in row.rules if rule not in rules]

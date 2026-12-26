@@ -81,6 +81,7 @@ impl Sent {
             | ProseCommand::SetFooterEnabled { .. }
             | ProseCommand::InsertHeaderField { .. }
             | ProseCommand::InsertFooterField { .. }
+            | ProseCommand::InsertPageNumber { .. }
             | ProseCommand::Undo
             | ProseCommand::Redo => Self::Barrier,
             // They may turn a block into a paragraph, a heading or an item.
@@ -158,6 +159,7 @@ impl Sent {
             // Their block lands once bytes are stored or read, long after
             // the gesture, so an answer to wait for says nothing of it.
             | ProseCommand::InsertImageFile { .. }
+            | ProseCommand::InsertPictures { .. }
             | ProseCommand::RetryImageLoad { .. }
             | ProseCommand::Interop(_)
             // They read, search or tell the view's state, and write nothing.
@@ -165,6 +167,7 @@ impl Sent {
             | ProseCommand::ShowPages { .. }
             | ProseCommand::ShowBlock { .. }
             | ProseCommand::FlowWidth { .. }
+            | ProseCommand::SetDocumentName { .. }
             | ProseCommand::CountWords
             | ProseCommand::ReadMarks { .. }
             | ProseCommand::ListStyles

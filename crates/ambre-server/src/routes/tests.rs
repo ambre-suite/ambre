@@ -1247,6 +1247,7 @@ pub(super) mod handler_tests {
             cap: None,
             document_caps: Vec::new(),
             elsewhere: ambre_protocol::Elsewhere::Uncapped,
+            standing: Vec::new(),
             signature: ambre_core::FixedBytes::<ambre_protocol::Signature>::from_array([0; 64]),
         }
     }
@@ -2034,8 +2035,17 @@ pub(super) mod handler_tests {
             continuation_at(doc, 4, owner_id, bob, Role::Editor),
             &owner_key,
         );
+        // The second one carries a standing snapshot alone (`SYNC-401`).
+        let mut named = continuation_at(doc, 5, owner_id, bob, Role::Editor);
+        named.document_caps.clear();
         let second = sealed(
-            continuation_at(doc, 5, owner_id, bob, Role::Editor),
+            ambre_protocol::MembershipEntry {
+                standing: vec![ambre_protocol::StandingSnapshot {
+                    document: doc,
+                    blob: ambre_core::FixedBytes::from_array([7; 32]),
+                }],
+                ..named
+            },
             &owner_key,
         );
         let body = serde_json::json!({ "entry": revoke, "continued": [first, second] });
@@ -5848,6 +5858,135 @@ pub(super) mod handler_tests {
         assert_eq!(served["reference"]["snapshot_id"], snap.as_str());
         assert_eq!(served["reference"]["author_pubkey"], hex::encode(author));
         assert_eq!(served["reference"]["confirmation"], *confirmation);
+    }
+
+    /// The snapshots of `member` the members answer lists to `auth`
+    /// (`SRV-490`), and none when it carries no list.
+    async fn listed_standing(
+        app: &Router,
+        auth: &str,
+        doc_id: &str,
+        member: Option<&str>,
+    ) -> Vec<ambre_protocol::snapshot_confirm::ListedSnapshot> {
+        let asked = member.map_or_else(String::new, |m| format!("?standing={m}"));
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::get(format!("/api/documents/{doc_id}/members{asked}"))
+                    .header("authorization", auth)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+        let bytes = axum::body::to_bytes(resp.into_body(), 65_536)
+            .await
+            .unwrap();
+        let mut json: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        match json["standing"].take() {
+            serde_json::Value::Null => Vec::new(),
+            listed => serde_json::from_value(listed).unwrap(),
+        }
+    }
+
+    /// `SRV-490`: the members answer lists the snapshots an open is served that
+    /// the member asked for sealed or confirmed. Each carries a signature that checks over its digest. A
+    /// pending one, an older one and a member who did neither list nothing.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn the_members_answer_lists_the_standing_snapshots_of_one_member(pool: sqlx::PgPool) {
+        let state = test_app_state(pool).await;
+        let app = build_test_router(state.clone());
+        let ada_key = ed25519_dalek::SigningKey::from_bytes(&[5u8; 32]);
+        let bob_key = ed25519_dalek::SigningKey::from_bytes(&[6u8; 32]);
+        let eve_key = ed25519_dalek::SigningKey::from_bytes(&[7u8; 32]);
+        let public = |key: &ed25519_dalek::SigningKey| key.verifying_key().to_bytes();
+        let ada = setup_signing(&app, "user@ambre.app", &ada_key).await;
+        let doc_id = create_test_doc(&app, &ada).await;
+        let bob = setup_signing(&app, "bob@ambre.app", &bob_key).await;
+        let _eve = setup_signing(&app, "eve@ambre.app", &eve_key).await;
+        invite(&app, &ada, &doc_id, "bob@ambre.app", "editor").await;
+        invite(&app, &ada, &doc_id, "eve@ambre.app", "editor").await;
+        let ada_id = doc_user_id(&state, "user@ambre.app").await;
+        let bob_id = doc_user_id(&state, "bob@ambre.app").await;
+        let eve_id = doc_user_id(&state, "eve@ambre.app").await;
+        let confirm = |snap: &str| format!("/api/documents/{doc_id}/snapshots/{snap}/confirm");
+        let checks = |listed: &ambre_protocol::snapshot_confirm::ListedSnapshot| {
+            let transcript = ambre_protocol::snapshot_confirm::confirm_transcript(
+                ambre_protocol::snapshot_confirm::Confirmed {
+                    document_id: listed.document_id,
+                    snapshot_id: listed.snapshot_id,
+                    covered_seq: listed.covered_seq,
+                    author: &listed.author,
+                    blob: &listed.confirmation.blob.expect("a digest"),
+                    head: listed.confirmation.head,
+                },
+            );
+            ed25519_dalek::VerifyingKey::from_bytes(listed.confirmation.confirmer.as_array())
+                .unwrap()
+                .verify_strict(
+                    transcript.as_bytes(),
+                    &ed25519_dalek::Signature::from_bytes(listed.confirmation.signature.as_array()),
+                )
+                .is_ok()
+        };
+
+        // Pending: an open is served nothing, so nothing stands.
+        let first = upload_snapshot_by(&app, &ada, &doc_id, 0, public(&ada_key)).await;
+        assert!(
+            listed_standing(&app, &ada, &doc_id, Some(&ada_id))
+                .await
+                .is_empty()
+        );
+        // Bob confirms it before Ada's own word lands, which is kept too.
+        for (auth, key) in [(&bob, &bob_key), (&ada, &ada_key)] {
+            let body = confirm_body(key, &doc_id, &first, 0, public(&ada_key));
+            assert_eq!(
+                post_json(&app, auth, confirm(&first), body).await,
+                StatusCode::OK
+            );
+        }
+        for (member, key) in [(&ada_id, &ada_key), (&bob_id, &bob_key)] {
+            let listed = listed_standing(&app, &ada, &doc_id, Some(member)).await;
+            assert_eq!(listed.len(), 1);
+            assert_eq!(listed[0].snapshot_id.to_string(), first);
+            assert_eq!(listed[0].confirmation.confirmer.as_array(), &public(key));
+            assert!(checks(&listed[0]));
+        }
+
+        // Bob seals the next one alone: it is served beside the first.
+        let second = upload_snapshot_by(&app, &bob, &doc_id, 0, public(&bob_key)).await;
+        let body = confirm_body(&bob_key, &doc_id, &second, 0, public(&bob_key));
+        assert_eq!(
+            post_json(&app, &bob, confirm(&second), body).await,
+            StatusCode::OK
+        );
+        let listed = listed_standing(&app, &ada, &doc_id, Some(&bob_id)).await;
+        let ids: Vec<String> = listed.iter().map(|l| l.snapshot_id.to_string()).collect();
+        assert_eq!(ids, [first.clone(), second.clone()]);
+        assert!(listed.iter().all(checks));
+        // An open is still served no signature of the author's.
+        let served = served_snapshot(&app, &ada, &doc_id).await.unwrap();
+        assert!(served["confirmation"].is_null());
+
+        // Ada confirms it, and the first one is served no more.
+        let body = confirm_body(&ada_key, &doc_id, &second, 0, public(&bob_key));
+        assert_eq!(
+            post_json(&app, &ada, confirm(&second), body).await,
+            StatusCode::OK
+        );
+        let listed = listed_standing(&app, &ada, &doc_id, Some(&bob_id)).await;
+        assert_eq!(listed.len(), 1);
+        assert_eq!(listed[0].snapshot_id.to_string(), second);
+
+        for nobody in [Some(eve_id.as_str()), None] {
+            assert!(
+                listed_standing(&app, &ada, &doc_id, nobody)
+                    .await
+                    .is_empty()
+            );
+        }
     }
 
     /// `AUTHOR-038`: a confirmation that names its confirmer's log head

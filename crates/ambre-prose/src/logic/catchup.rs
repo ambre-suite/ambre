@@ -285,6 +285,7 @@ impl ProseState {
             | ProseCommand::InsertToc { .. }
             | ProseCommand::UpdateTocConfig { .. }
             | ProseCommand::InsertImageFile { .. }
+            | ProseCommand::InsertPictures { .. }
             | ProseCommand::ResizeImage { .. }
             | ProseCommand::SetImageAlign { .. }
             | ProseCommand::SetImageAlt { .. }
@@ -301,6 +302,8 @@ impl ProseState {
             | ProseCommand::SetFooterEnabled { .. }
             | ProseCommand::SetDifferentFirstPage { .. }
             | ProseCommand::SetBandAlign { .. }
+            | ProseCommand::InsertPageNumber { .. }
+            | ProseCommand::SetDocumentName { .. }
             | ProseCommand::StampModified { .. }
             | ProseCommand::SetDocumentLocale { .. }
             | ProseCommand::SetPageFormat { .. }

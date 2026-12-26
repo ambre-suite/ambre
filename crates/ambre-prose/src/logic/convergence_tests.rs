@@ -425,9 +425,14 @@ fn a_join_and_a_concurrent_edit_converge() {
         .update
         .expect("a delta");
     exchange(&mut alice, &mut bob, &from_alice, &from_bob);
+    // The letter Alice never saw comes back in the joined text, from Bob.
+    let kept = bob.take_kept_text().update.expect("the letter of Bob");
+    alice.apply_remote(&kept);
+    assert!(alice.take_kept_text().update.is_none(), "written once");
 
     assert_eq!(rendered(&alice), rendered(&bob));
     assert_eq!(alice.root_blocks(), vec![first]);
+    assert_eq!(alice.text_of(&first).as_deref(), Some("headtail!"));
 }
 
 /// Two peers appending to one list read the same ordinal on every item
@@ -867,6 +872,40 @@ fn a_merge_over_text_typed_at_once_masks_it_and_reports_it() {
     );
     assert_eq!(texts(&alice, table)[0][1], "typed meanwhile");
     assert_eq!(texts(&alice, table), texts(&bob, table));
+}
+
+/// `PROSE-FEAT-493`: a masked cell is reported once. Each letter its author
+/// adds under the merge reports nothing. Once an unmerge showed the text, a
+/// merge that masks it again reports it again.
+#[test]
+fn a_masked_cell_is_reported_once_until_it_shows_again() {
+    let (mut alice, mut bob, table) = two_peers_with_table(2, 2);
+    let reports = |events: &[ProseEvent]| {
+        let masked =
+            |event: &&ProseEvent| matches!(event, ProseEvent::MergeConflictDetected { .. });
+        events.iter().filter(masked).count()
+    };
+    let from_alice = merge_cells(&mut alice, table, (0, 0), (0, 1));
+    let covered = cell_at(&bob, table, 0, 1);
+    for letter in ["o", "n", "e"] {
+        let delta = type_in(&mut bob, covered, letter).expect("a delta");
+        let told = reports(&alice.apply_remote(&delta));
+        assert_eq!(told, usize::from(letter == "o"), "{letter}");
+    }
+    assert_eq!(reports(&bob.apply_remote(&from_alice)), 1);
+
+    let anchor = crate::logic::outcome::block_id(cell_at(&alice, table, 0, 0));
+    let parted = alice.handle_command(ProseCommand::UnmergeTableCell { cell_id: anchor });
+    bob.apply_remote(&parted.update.expect("a delta"));
+    let cleared = alice.handle_command(ProseCommand::DeleteText {
+        block_id: alice.child_blocks(&crate::logic::outcome::block_id(covered))[0],
+        range: Span::new(Pos::<DocChar>::ZERO, Pos::<DocChar>::new(3)),
+    });
+    bob.apply_remote(&cleared.update.expect("a delta"));
+    let merged_again = merge_cells(&mut bob, table, (0, 0), (0, 1));
+    let more = type_in(&mut alice, covered, "more").expect("a delta");
+    assert_eq!(reports(&alice.apply_remote(&merged_again)), 1);
+    assert_eq!(reports(&bob.apply_remote(&more)), 1);
 }
 
 #[test]

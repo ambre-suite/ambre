@@ -44,7 +44,7 @@ is `features/ambre-spec-toile-menus.md` and is not restated here.
 | `TOILE-FEAT-060` | `PRE` | The caller MUST name a target the board still holds. | this spec section 3 | `ambre_toile::logic::convergence_tests::a_reaction_on_a_missing_target_answers_an_error` -- reacting on a ghost target reads a `NoSuchElement` error back and writes nothing | none | verified |
 | `TOILE-FEAT-061` | `POST` | Reacting again MUST replace the user's own reaction, so a count stays a count of people. | this spec section 3 | `ambre_toile::logic::convergence_tests::react_add_change_remove_updates_counts` -- it places an emoji, replaces it with a vote and reads the emoji gone and one vote standing, then removes it and reads nothing left | none | verified |
 | `TOILE-FEAT-062` | `POST` | A reaction that changes something MUST reach the other users. | this spec section 3 | `ambre_toile::logic::convergence_tests::react_broadcasts_delta_and_leaves_no_undo_item` -- it reads an outcome carrying an update | none | verified |
-| `TOILE-FEAT-067` | `POST` | A reaction that changes something MUST repaint the badges of that target, on this screen too. | this spec section 4 | `ambre_toile::logic::convergence_tests::react_broadcasts_delta_and_leaves_no_undo_item` -- it reads an outcome announcing that target, and the view queues a fresh board for an announced target | none | verified |
+| `TOILE-FEAT-067` | `POST` | A reaction that changes something MUST repaint the badges of that target, on this screen too. | this spec section 4 | `ambre_toile::logic::convergence_tests::react_broadcasts_delta_and_leaves_no_undo_item` -- it reads an outcome announcing that target, and the view queues a fresh board for an announced target; `ambre_app::shell::toile_entries::a_reaction_lands_on_the_selection_and_comes_off` -- the count each press leaves | none | verified |
 | `TOILE-FEAT-020` | `POST` | Clearing a reaction the user does not have MUST do nothing at all: no delta, and nothing to undo. | this spec section 3 | `ambre_toile::logic::convergence_tests::react_broadcasts_delta_and_leaves_no_undo_item` -- it clears twice and reads nothing broadcast by the second clear | none | verified |
 | `TOILE-FEAT-063` | `POST` | Placing again the reaction the user already has MUST do nothing at all, on the same terms. | this spec section 3 | `ambre_toile::logic::convergence_tests::placing_the_same_reaction_again_does_nothing` -- no delta, no event, and no undo item | none | verified |
 | `TOILE-FEAT-021` | `FAIL` | A reaction MUST NOT be written before the user's canonical identity is known. | this spec section 3 | `ambre_toile::logic::convergence_tests::react_before_session_ready_is_a_noop` -- it reacts on a state with no identity and reads nothing broadcast and no count | none | verified |
@@ -62,8 +62,8 @@ is `features/ambre-spec-toile-menus.md` and is not restated here.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TOILE-UI-081` | `POST` | One reaction gesture MUST apply to every element of the selection. | this spec section 4 | `ambre_toile::ui::menu::tests::react_emoji_resolves_to_one_command_for_the_selection` -- it resolves one entry against two selected elements and reads one command for both, carrying the picker's glyph | none | verified |
-| `TOILE-UI-300` | `POST` | The clear entry MUST remove this user's own reaction from every selected element, and only their own. | this spec section 4 | `ambre_toile::ui::menu::tests::react_clear_resolves_to_none_reaction` -- it holds the resolution, over one element only, and the per-user half is held by `TOILE-FEAT-065` | none | verified |
+| `TOILE-UI-081` | `POST` | One reaction gesture MUST apply to every element of the selection. | this spec section 4 | `ambre_toile::ui::menu::tests::react_emoji_resolves_to_one_command_for_the_selection` -- it resolves one entry against two selected elements and reads one command for both, carrying the picker's glyph; `ambre_app::shell::toile_entries::a_reaction_lands_on_the_selection_and_comes_off` -- through the page of a board | none | verified |
+| `TOILE-UI-300` | `POST` | The clear entry MUST remove this user's own reaction from every selected element, and only their own. | this spec section 4 | `ambre_toile::ui::menu::tests::react_clear_resolves_to_none_reaction` -- it holds the resolution, over one element only, and the per-user half is held by `TOILE-FEAT-065`; `ambre_app::shell::toile_entries::a_reaction_lands_on_the_selection_and_comes_off` -- through the page of a board | none | verified |
 | `TOILE-UI-301` | `FRAME` | The picker MUST NOT place an emoji it does not show: four entries, and a clear. | this spec section 4; section 5 | structural -- the arm matches the four fixed command ids and looks their glyph up in the same table the menu renders from | none | verified |
 
 ### 1.5 Paint the badge row
@@ -180,8 +180,8 @@ caller outside its test (section 6).
 
 | Trigger | Behaviour |
 |---|---|
-| one of the four emoji entries of the context menu | places that emoji on every selected element (`TOILE-UI-081`) |
-| the clear entry of the context menu | removes this user's own reaction from every selected element (`TOILE-UI-300`) |
+| one of the four emoji entries of the command palette | places that emoji on every selected element (`TOILE-UI-081`) |
+| the clear entry of the command palette | removes this user's own reaction from every selected element (`TOILE-UI-300`) |
 | any change to a count | repaints the badge row of that element (`TOILE-FEAT-067`) |
 
 **The badges.** One chip per emoji, the glyph then its count, laid left to right under the element's

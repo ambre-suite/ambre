@@ -448,9 +448,24 @@ impl Page {
             .await;
     }
 
-    /// Drops one file on the canvas at `at`, in canvas pixels.
+    /// Drops one file on the canvas at `at`, in canvas pixels. Chrome takes a
+    /// file of the disk as the hand of a user drags it, so an element over the
+    /// board receives it instead. Firefox has no such command, and its drop is
+    /// an event the page sends itself.
     pub async fn drop_file(&self, at: (f64, f64), name: &str, media_type: &str, bytes: &[u8]) {
         let (ox, oy) = self.canvas_origin().await;
+        if self.browser.engine() == BrowserEngine::Chrome {
+            let folder = std::env::temp_dir().join(format!("belt-{}", uuid::Uuid::new_v4()));
+            std::fs::create_dir_all(&folder).expect("a folder for the dropped file");
+            let file = folder.join(name);
+            std::fs::write(&file, bytes).expect("the dropped file");
+            let data = json!({ "items": [], "files": [file], "dragOperationsMask": 1 });
+            for step in ["dragEnter", "dragOver", "drop"] {
+                let params = json!({ "type": step, "x": ox + at.0, "y": oy + at.1, "data": data });
+                self.browser.cdp("Input.dispatchDragEvent", params).await;
+            }
+            return;
+        }
         self.browser
             .script(
                 "const [x, y, name, type, bytes] = arguments; \

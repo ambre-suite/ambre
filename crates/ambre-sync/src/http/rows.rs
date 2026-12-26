@@ -1315,6 +1315,11 @@ pub(crate) struct DocumentMembersResponse {
     /// The membership log, oldest entry first (`SRV-104`).
     #[serde(default)]
     pub log: Vec<ambre_core::Encoded<ambre_core::EncodedLogEntry>>,
+    /// The snapshots of one member that stand, when the request asks for
+    /// them (`SRV-490`). Each row is read on its own: one that does not read
+    /// costs its own name, never the removal that asked (`SYNC-402`).
+    #[serde(default)]
+    pub standing: Vec<Box<serde_json::value::RawValue>>,
 }
 
 /// A key as the relay serves it on one member row, read without refusing the

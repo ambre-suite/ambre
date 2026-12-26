@@ -197,7 +197,6 @@ impl ProseState {
                 Count::of(missing),
             );
         }
-        let title = document::read_title(&self.doc, &self.roots);
         let stored = document::read_locale(&self.doc, &self.roots);
         let document_locale =
             DocumentLocale::from_register(stored.as_ref().map(ambre_core::Validated::as_str));
@@ -206,7 +205,7 @@ impl ProseState {
             height: layout.page_height.to_pt(),
         });
         document.meta = PrintMeta {
-            title: (!title.is_empty()).then_some(title),
+            title: self.title(),
             language: ambre_client_core::locale::resolve(Some(&options.language), &document_locale),
         };
         Ok(PrintJob {

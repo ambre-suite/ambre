@@ -75,7 +75,7 @@ impl Grid {
     }
 
     /// The grid position of a cell, then the cell itself, in reading order.
-    pub(super) fn reading_order(&self) -> impl Iterator<Item = (CellPos, TreeID)> + '_ {
+    pub(crate) fn reading_order(&self) -> impl Iterator<Item = (CellPos, TreeID)> + '_ {
         self.cells.iter().enumerate().flat_map(|(row, cells)| {
             cells.iter().enumerate().map(move |(col, cell)| {
                 (

@@ -18,7 +18,7 @@ pub(crate) struct Segment {
 }
 
 /// A body of 40 to 200 bytes, the length of a chat line.
-fn body(i: usize) -> String {
+pub(crate) fn body(i: usize) -> String {
     let words = [
         "ship",
         "the",

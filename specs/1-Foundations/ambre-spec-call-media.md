@@ -1190,7 +1190,7 @@ These rows start from an answer, a peer or the browser, and from no act of the u
 | a chunk arrives | it opens and plays, or it is dropped (`CALL-022`, `CALL-024`) |
 | a refused microphone | no start and no join leave the client (`CALL-076`) |
 | a device that goes away | the call goes on with the default device (`CALL-081`, `CALL-083`) |
-| a slot that changes sender | the element takes the volume of the new sender (`CALL-088`) |
+| the relay gives a slot to another sender | the element takes the volume of the new sender (`CALL-088`) |
 | a received video | the render runtime draws it on the canvas at each paint (`CALL-015`) |
 | a refused or a cancelled capture of the screen | the call goes on with no share (`CALL-109`) |
 | the browser ends the screen track | the share stops (`CALL-108`) |

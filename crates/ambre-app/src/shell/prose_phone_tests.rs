@@ -235,6 +235,50 @@ async fn a_phone_format_bar_shows_its_field_alone() {
     }
 }
 
+/// `CHROME-705`: over a selection near an edge of a narrow window, the format
+/// bar shows each of its controls whole, inside the window.
+#[wasm_bindgen_test]
+async fn a_format_bar_near_an_edge_of_the_window_stays_whole_in_it() {
+    use ambre_prose::ui::toolbar::ToolbarState;
+    for (width, x) in [(620, 10.0), (620, 310.0), (620, 610.0), (1200, 1190.0)] {
+        let (frame, inner) = styled_frame(width);
+        let signals = ambre_prose::chrome::ProseSignals::new();
+        signals.toolbar.set(ToolbarState {
+            anchor: Some(ambre_core::Point::new(
+                ambre_core::Px::<ambre_core::View>::new(x),
+                ambre_core::Px::<ambre_core::View>::new(120.0),
+            )),
+            active: None,
+            values: None,
+            held: ambre_prose::ui::panel::TextSelected::Held,
+            picture: None,
+            copying: ambre_prose::ui::format_copy::FormatCopy::Off,
+        });
+        let cover = RwSignal::new(ambre_client_core::cover::Cover::default());
+        let handle = super::test_mount::mount_owned(inner.body().unwrap(), move || {
+            view! { <ambre_prose::chrome::ProseFormatBar signals=signals cover=cover /> }
+        });
+        leptos::task::tick().await;
+        let shown = inner
+            .query_selector_all(".ambre-format-bar, .ambre-format-bar button")
+            .unwrap();
+        assert!(shown.length() > 6, "the bar and its controls");
+        for at in 0..shown.length() {
+            let el: web_sys::Element = shown.get(at).unwrap().unchecked_into();
+            let rect = el.get_bounding_client_rect();
+            assert!(
+                rect.left() >= 0.0 && rect.right() <= f64::from(width) && rect.width() > 0.0,
+                "{}: {} to {} in {width} px, the selection at {x}",
+                el.get_attribute("aria-label").unwrap_or_default(),
+                rect.left(),
+                rect.right()
+            );
+        }
+        drop(handle);
+        frame.remove();
+    }
+}
+
 /// `PROSE-UI-346`: a phone shows no ruler, even one its user shows. A wider
 /// window shows it.
 #[wasm_bindgen_test]

@@ -728,11 +728,19 @@ primitives-driver:
 # The command gate (`ARCH-148`): each variant of a command type of Prose, Trame,
 # Toile and Murmure is built by a view, a chrome or the launcher, or excused by
 # one line of `specs/1-Foundations/ambre-commands.tsv`. It runs the driver of
-# the primitive gate over the shipped Wasm build of six crates.
+# the primitive gate over the shipped Wasm build of six crates. The same pass
+# holds each value a sent command carries to a control, and each event the page
+# receives to a view (`ARCH-153`), and refuses a stale page of the ways in to
+# each application (`ARCH-154`).
 
-# each application command has a control that sends it, or a line that says why.
+# each command, and each value it carries, has a control, or a line that says why.
 commands:
     cargo run -q -p ambre-primitives -- commands
+
+# The same run writes the page of the ways in of each application (`ARCH-154`),
+# after a command, its keys, its name or a place that shows it changed.
+ways-in-write:
+    cargo run -q -p ambre-primitives -- commands --write
 
 # Remove the lines that name no site, after a value was typed. No recipe adds
 # a line: a new one is a hand edit a reviewer reads (`ARCH-035`).

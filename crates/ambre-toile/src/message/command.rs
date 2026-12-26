@@ -3,9 +3,9 @@
 use super::{
     AlignOp, Anchor, AutoLayout, BoardEdit, Body, BoolOp, Broadcast, ClipboardPayload,
     CommentAnchor, ElementKind, ElementStyle, End, EndCaps, FindOptions, ForeignPaste, InitContent,
-    LinkTarget, NodeId, PathType, PresencePayload, PresentFocus, Reaction, Slide, Sources,
-    StatsRequestKind, StrokePoint, TextDelta, TextEdit, ThreadMessage, ToileExport, ToileImport,
-    ToileImportFormat, ToileInterop, Viewport, ZTarget,
+    LinkTarget, NodeId, PathType, PresencePayload, Reaction, Slide, Sources, StatsRequestKind,
+    StrokePoint, TextDelta, TextEdit, ThreadMessage, ToileExport, ToileImport, ToileImportFormat,
+    ToileInterop, Viewport, ZTarget,
 };
 use ambre_core::Rgba;
 use ambre_core::id::{Connector, Element, Frame, Id, Thread, User};
@@ -241,9 +241,7 @@ pub enum ToileCommand {
     /// Enter presentation (focus) mode, resetting the cursor to the first slide;
     /// `focus` drives whether the UI hides its chrome
     /// (`toile-presentation`). Local only.
-    EnterPresent {
-        focus: PresentFocus,
-    },
+    EnterPresent,
     /// Enter presentation on the slide of the frame `frame` names, or on the
     /// first slide when it names no frame of the show (`TOILE-UI-468`).
     /// Local only.
@@ -575,7 +573,7 @@ impl ambre_bus::Mutation for ToileCommand {
             | Self::NextSlide
             | Self::PrevSlide
             | Self::GotoSlide(..)
-            | Self::EnterPresent { .. }
+            | Self::EnterPresent
             | Self::EnterPresentAt(..)
             | Self::ExitPresent
             | Self::SetPresentBroadcast(..)
@@ -654,7 +652,7 @@ impl ToileCommand {
             Self::NextSlide
                 | Self::PrevSlide
                 | Self::GotoSlide(_)
-                | Self::EnterPresent { .. }
+                | Self::EnterPresent
                 | Self::EnterPresentAt(_)
                 | Self::ExitPresent
                 | Self::SetPresentBroadcast(_)

@@ -35,7 +35,7 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `PROSE-FEAT-134` | `POST` | After the command, a reference naming the chosen target MUST sit at the position it was given. | this spec section 3; this spec section 4 | `ambre_prose::logic::xrefs::tests::a_reference_names_its_target_by_identity_and_writes_nothing_there`; `::the_resolved_list_names_where_each_reference_sits` | none | verified |
-| `PROSE-UI-583` | `POST` | A picker MUST offer the headings of the document and what the reference shows, and insert the reference at the caret. | this spec section 4 | not built | unbuilt -- lands with the `A user inserts a cross reference` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-UI-583` | `POST` | A picker MUST offer the headings of the document and what the reference shows, and insert the reference at the caret. | this spec section 4 | not built | unbuilt -- lands with the `A user inserts a cross reference` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `PROSE-FEAT-135` | `FRAME` | Inserting a reference MUST NOT touch the target block: no anchor, no mark and no text is written there. | derived | `ambre_prose::logic::xrefs::tests::a_reference_names_its_target_by_identity_and_writes_nothing_there` | none | verified |
 
 ### 1.3 Click a reference

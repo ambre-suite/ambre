@@ -106,7 +106,8 @@ impl Paginator {
         document: &LoroDoc,
         roots: &Roots,
         pages: Span<Page>,
-    ) -> HashMap<(TreeID, Pos<Page>), ShapedRun> {
+        name: Option<&ambre_core::Validated<ambre_core::Name>>,
+    ) -> HashMap<(TreeID, Pos<Page>), super::shaped::BandRun> {
         let mut out = HashMap::new();
         let Some(tree) = document::blocks_read(document, roots) else {
             return out;
@@ -123,7 +124,8 @@ impl Paginator {
                 let Some(id) = band.block.filter(|id| holds_field(id)) else {
                     continue;
                 };
-                let text = document::band::resolve(document, roots, &id, page, count);
+                let on = document::band::BandPage { page, count, name };
+                let shown = document::band::resolve(document, roots, &id, on);
                 let mut style = crate::logic::layout::effective::EffectiveStyle::resolve(
                     &self.defaults,
                     &tree,
@@ -133,8 +135,9 @@ impl Paginator {
                 style.align = band.align;
                 let (_, run) =
                     self.measurer
-                        .measure_run(&text, &style, self.page_box.content_width);
-                out.insert((id, page), run);
+                        .measure_run(&shown.text, &style, self.page_box.content_width);
+                let fields = shown.fields.into();
+                out.insert((id, page), super::shaped::BandRun { run, fields });
             }
         }
         out

@@ -2,8 +2,13 @@
 //! (`PROSE-UI-050`, `PROSE-UI-052`). It renders what the Prose view published
 //! and hands every action back to it: the DOM holds no command channel.
 
+/// The frame, the menu and the panel section of a header and a footer.
+mod bands;
 /// The sections of a table in the context panel: Cell, Rows and columns, Table.
 mod cell_bar;
+/// The files dropped on the page.
+mod file_drop;
+pub use bands::{ProseBandFrame, ProseBandFrameProps, band_entries, creation_off};
 /// The find panel of the page, and the command each of its asks becomes.
 mod find;
 /// The command handler: what each command id of the page means.
@@ -26,6 +31,8 @@ mod panel_format_source;
 mod panel_lengths;
 /// The marker menus of the lists row of the context panel.
 mod panel_markers;
+/// The Page section of the context panel.
+mod panel_page;
 /// The edit view of a style in the context panel.
 mod panel_style_edit;
 /// The Style and the Styles sections of the context panel.
@@ -35,6 +42,7 @@ mod panel_table;
 /// The phone text bar that rests on the on-screen keyboard.
 mod text_bar;
 pub use cell_bar::{quick_entries, quick_focus};
+pub use file_drop::{DroppedFiles, dragged_picture, drop_command};
 pub use handler::ProseHandler;
 pub use menu::{MenuSelection, cell_entries, context_entries};
 pub use notify::{notify_event, offer_undo};

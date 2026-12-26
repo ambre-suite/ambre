@@ -50,7 +50,7 @@ pub struct ShapedLayout {
     /// The text of each band that holds a field, as each page of the window
     /// draws it in the band's alignment (`PROSE-UI-047`). Its fields resolve
     /// from that page.
-    pub band_pages: HashMap<(TreeID, Pos<Page>), ShapedRun>,
+    pub band_pages: HashMap<(TreeID, Pos<Page>), BandRun>,
     /// The cells of every table of the window, placed and shaped.
     pub tables: HashMap<TreeID, Arc<TableShape>>,
     /// The box, the alternative text and the caption of every picture of
@@ -83,6 +83,14 @@ pub struct ShapedLayout {
     /// The forms typed punctuation takes, by the language of the document
     /// (`PROSE-FEAT-478`).
     pub typography: Option<crate::logic::typography::Typography>,
+}
+
+/// The run of a band that holds a field, as one page draws it.
+#[derive(Clone, Debug)]
+pub struct BandRun {
+    pub run: ShapedRun,
+    /// Where each field sits, which the caret and a press read.
+    pub fields: Arc<[crate::logic::document::band::BandField]>,
 }
 
 /// A page of the window a layout carries, its first page being zero.

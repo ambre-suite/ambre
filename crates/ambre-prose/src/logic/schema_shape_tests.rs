@@ -899,6 +899,17 @@ fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
             doc.commit();
             doc
         }
+        // Version 8: a document that stores an empty title. The step to 9
+        // deletes the key.
+        8 => {
+            let doc = LoroDoc::new();
+            doc.set_peer_id(1).expect("a fixed peer");
+            let meta = doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str());
+            let _ = meta.insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 8_i64);
+            let _ = meta.insert("title", "");
+            doc.commit();
+            doc
+        }
         _ => panic!("the step from version {from} has no canonical document: write one here"),
     }
 }
@@ -1055,10 +1066,10 @@ fn a_key_appearing_moves_the_shape() {
 fn a_value_type_changing_moves_the_shape() {
     let state = document_of_every_key();
     let before = render(&shape_of(&state.doc));
-    // `title` is seeded as a string; the same key under a number is the drift
+    // `locale` is stored as a string; the same key under a number is the drift
     // a reviewer cannot be asked to spot.
     document::meta(&state.doc)
-        .insert(document::MetaKey::Title, 1_i64)
+        .insert(document::MetaKey::Locale, 1_i64)
         .expect("the register takes a key");
     assert_ne!(
         before,

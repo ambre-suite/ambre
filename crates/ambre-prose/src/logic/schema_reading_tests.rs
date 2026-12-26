@@ -366,10 +366,6 @@ fn meta_reading(reader: &ProseState, stored: &Stored) -> Option<String> {
     }
     let key = document::MetaKey::parse(stored_key)?;
     match key {
-        document::MetaKey::Title => Some(format!(
-            "titled {:?}",
-            document::read_title(document, roots)
-        )),
         document::MetaKey::Locale => Some(document::read_locale(document, roots).map_or_else(
             || "in no well-formed language".to_owned(),
             |tag| format!("in {:?}", tag.as_str()),
@@ -784,9 +780,13 @@ fn mark_reading(
                 &reader.doc,
                 &reader.roots,
                 block,
-                Pos::<crate::message::Page>::ZERO,
-                pages
+                crate::logic::document::band::BandPage {
+                    page: Pos::<crate::message::Page>::ZERO,
+                    count: pages,
+                    name: reader.document_name.as_ref(),
+                }
             )
+            .text
         )
     } else if mark == crate::logic::document::mark::MarkRoot::Caps.as_str()
         || mark == crate::logic::document::mark::MarkRoot::Regular.as_str()

@@ -56,6 +56,7 @@ The user allowed notifications, and the browser subscribed under the key of the 
 | `PUSH-011` | `FRAME` | Setting a level MUST NOT change the relay's copy on another channel. | this spec section 3; `PUSH-026` | `ambre_server::db::push::tests::the_targets_are_the_devices_of_the_other_members_with_their_own_level` -- database tier | none | verified |
 | `PUSH-025` | `POST` | Changing the level of a channel MUST write the setting, then send the relay its copy. | this spec section 3; `SETTINGS-004`; `SETTINGS-068` | `ambre_logic::settings_flow::tests::a_channel_level_is_written_then_copied_to_the_relay_for_that_channel_alone` | none | verified |
 | `PUSH-026` | `FRAME` | Changing the level of a channel MUST NOT change the level of another, in the settings or on the relay. | this spec section 3 | `ambre_logic::settings_flow::tests::a_channel_level_is_written_then_copied_to_the_relay_for_that_channel_alone` | none | verified |
+| `PUSH-031` | `FAIL` | Given a level the relay did not store, the page MUST tell the user. | this spec section 3; `PUSH-010` | not built | unbuilt -- lands with the `Every control on the page does something` Story (`ambre-roadmap.md` MVP). The answer of the relay reaches the Logic thread, and no page reads it | unimplemented |
 
 ### 1.5 Wake the devices of a message
 
@@ -92,8 +93,8 @@ The page subscribed the browser, and the Sync worker holds the id the relay answ
   level, the subscriptions of one account, and the pushes the queue holds.
 * **Boundary.** the relay learns the endpoint of each device, the levels and who a message names,
   as `ZK-016` bounds them. A push carries no payload, so the relay holds no key of a subscription.
-* **Verification.** 30 `verified`. The relay side runs on the database tier, and reads a post by its
-  status alone. The service worker is held by a gate on its text.
+* **Verification.** 30 `verified`, 1 `unimplemented`. The relay side runs on the database tier,
+  and reads a post by its status alone. The service worker is held by a gate on its text.
 
 ---
 

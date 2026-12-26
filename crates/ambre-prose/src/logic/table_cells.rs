@@ -163,12 +163,17 @@ impl ProseState {
             return Self::err_no_block(cell);
         };
         let (standing, _) = surviving_regions(&grid, &document::regions(&tree, &grid.table));
-        let Some((region, _)) = standing.iter().find(|(_, rect)| rect.contains(position)) else {
+        let Some((region, rect)) = standing.iter().find(|(_, rect)| rect.contains(position)) else {
             return ProseOutcome::nothing();
         };
         if let Err(e) = self.drop_region(&grid.table, &region.anchor) {
             return Self::err_write(e);
         }
+        // The text shows again, so a later merge over it is news.
+        self.masked.retain(|cell| {
+            let hidden = grid.position_of(cell).is_some_and(|at| rect.contains(at));
+            !hidden
+        });
         self.commit_with(Vec::new())
     }
 
@@ -260,11 +265,12 @@ impl ProseState {
     /// Each region whose corners no longer resolve is dropped, and of two
     /// regions covering one cell the later stands (`PROSE-FEAT-253`,
     /// `PROSE-FEAT-254`). A covered cell that still holds text is reported and
-    /// kept (`PROSE-FEAT-255`). The pass writes region records alone, and the
+    /// kept (`PROSE-FEAT-255`), once and not on each change after it
+    /// (`PROSE-FEAT-493`). The pass writes region records alone, and the
     /// change that arrived is applied whatever it finds (`PROSE-FEAT-256`).
     pub(super) fn validate_tables(&mut self) -> Vec<ProseEvent> {
         let tree = document::blocks(&self.doc);
-        let mut events = Vec::new();
+        let mut masked = Vec::new();
         for table in document::roots(&tree) {
             let Some(grid) = Grid::read(&tree, &table) else {
                 continue;
@@ -281,14 +287,18 @@ impl ProseState {
                         continue;
                     };
                     if cell != region.anchor && holds_text(&self.doc, &tree, &cell) {
-                        events.push(ProseEvent::MergeConflictDetected {
-                            cell_id: block_id(cell),
-                        });
+                        masked.push(cell);
                     }
                 }
             }
         }
-        events
+        let known = std::mem::replace(&mut self.masked, masked);
+        let fresh = self.masked.iter().filter(|cell| !known.contains(*cell));
+        fresh
+            .map(|cell| ProseEvent::MergeConflictDetected {
+                cell_id: block_id(*cell),
+            })
+            .collect()
     }
 
     /// The refusal of a dimension, a width or a colour the format cannot hold.

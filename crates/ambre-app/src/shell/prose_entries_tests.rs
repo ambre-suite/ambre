@@ -244,6 +244,86 @@ async fn the_merge_entry_joins_the_selected_cells_and_the_split_entry_parts_them
     assert_eq!(widened, [["a|b", "", ""], ["c", "", "d"]], "one cell again");
 }
 
+/// `PROSE-UI-479`: the menu over a cell lists the table entries with text
+/// selected in it, and right after a merge, whose cells are still selected.
+/// The entries of the text stay with a text.
+#[wasm_bindgen_test]
+async fn the_menu_of_a_cell_lists_the_table_whatever_is_selected_in_it() {
+    let (mut page, table) = table_page().await;
+    page.press_key("ArrowRight", ModifierKeys::SHIFT).await;
+    page.press_key("ContextMenu", NONE).await;
+    let shown = page.menu().join(" ");
+    for entry in [
+        "Cut",
+        "Bold",
+        "Insert a row below",
+        "Unmerge",
+        "Delete table",
+    ] {
+        assert!(shown.contains(entry), "no {entry} in {shown}");
+    }
+    page.press_labelled(".ambre-ctx-item", "Insert a row below")
+        .await;
+    assert_eq!(grid(&page, &table), [["a", "b"], ["", ""], ["c", "d"]]);
+
+    let (mut page, _) = table_page().await;
+    page.press_key("ArrowRight", ModifierKeys::SHIFT).await;
+    page.press_key("ArrowRight", ModifierKeys::SHIFT).await;
+    page.choose_in_menu("Merge cells").await;
+    page.sent.clear();
+    page.choose_in_menu("Unmerge").await;
+    let unmerges = |sent: &&ProseCommand| matches!(sent, ProseCommand::UnmergeTableCell { .. });
+    assert_eq!(page.sent.iter().filter(unmerges).count(), 1);
+}
+
+/// `PROSE-UI-597`: a peer types in an empty cell as the user merges it. The
+/// page says that text is hidden, and the entry it names shows the text.
+#[wasm_bindgen_test]
+async fn a_text_hidden_under_a_merge_is_told_and_the_split_entry_shows_it() {
+    let mut page = Page::of(|state| {
+        let after_id = state.root_blocks().last().copied();
+        let _ = state.handle_command(ProseCommand::InsertTable {
+            parent_id: None,
+            after_id,
+            rows: Len::new(1),
+            cols: Len::new(2),
+        });
+    })
+    .await;
+    let table = blocks(&page)
+        .into_iter()
+        .find(|block| page.state.block_type_of(block) == Some(BlockType::Table))
+        .expect("a table");
+    let mut peer = ambre_prose::logic::ProseState::with_peer(ambre_core::PeerId::new(3)).unwrap();
+    let _ = peer.import_snapshot(&page.state.export_snapshot()).unwrap();
+    page.press_key("ArrowDown", NONE).await;
+    page.press_key("ArrowRight", ModifierKeys::SHIFT).await;
+    page.choose_in_menu("Merge cells").await;
+
+    let row = peer.child_blocks(&table)[0];
+    let cell = peer.child_blocks(&row)[1];
+    let typed = peer.handle_command(ProseCommand::InsertText {
+        block_id: peer.child_blocks(&cell)[0],
+        pos: ambre_core::index::Pos::new(0),
+        text: "late".to_owned(),
+    });
+    let told = page.state.apply_remote(&typed.update.expect("a delta"));
+    page.answer(told);
+    page.settle().await;
+    let toasts = page.texts(".ambre-toast").join(" ");
+    assert!(
+        toasts.contains("hidden under a merged cell"),
+        "{toasts} {:?}",
+        page.sent
+    );
+
+    // The caret goes into the second cell, which shows its text again.
+    page.choose_in_menu("Unmerge").await;
+    page.press_key("ArrowRight", NONE).await;
+    page.raise(InputEvent::Text { text: "!".into() }).await;
+    assert_eq!(grid(&page, &table), [["", "late!"]]);
+}
+
 /// `PROSE-FEAT-119`, `PROSE-FEAT-124`, `PROSE-FEAT-126`: the status bar counts
 /// the words of the document opened. It counts those typed once, after the
 /// typing stops. The pages are those of the new layout.

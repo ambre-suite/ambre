@@ -782,7 +782,7 @@ fn kind_of(cmd: &ToileCommand) -> Kind {
         | C::NextSlide
         | C::PrevSlide
         | C::GotoSlide(_)
-        | C::EnterPresent { .. }
+        | C::EnterPresent
         | C::EnterPresentAt(_)
         | C::ExitPresent
         | C::SetPresentBroadcast(_)
