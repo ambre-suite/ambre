@@ -22,10 +22,8 @@
 | `prose-find-replace` | Searching the document, walking the matches, and replacing one or all of them. | implemented | 18 |  |
 | `prose-footnotes` | A note at the foot of the page, called from a mark in the text. | implemented | 16 |  |
 | `prose-formatting-marks` | A mark drawn over each character the text holds and shows nothing of. | implemented | 15 |  |
-| `prose-headers-footers` | A band at the top of every page and a band at the bottom, each holding ordinary text. | implemented | 27 |  |
 | `prose-headings` | Six levels of section title. | implemented | 11 |  |
 | `prose-images` | A picture in the document. | implemented | 91 |  |
-| `prose-import-export` | A user opens a document that came from Word, from a web page or from a Markdown file. | implemented | 145 |  |
 | `prose-inline-styles` | Bold, italic, colour, size, links: formatting applied to a range of text, and the paragraph settings underneath it. | implemented | 51 |  |
 | `prose-lists` | Bulleted, numbered and checkbox lists, nested to any depth. | implemented | 35 |  |
 | `prose-pagination` | A document becomes a sequence of measured pages. | implemented | 70 |  |
@@ -44,10 +42,12 @@
 | `prose-viewport` | A document is a centred column of pages the reader scrolls through and zooms. | implemented | 54 |  |
 | `prose-word-count` | How many words, characters, paragraphs and pages the document holds, refreshed as it is written. | implemented | 16 |  |
 | `prose-engine` | An author types a word and every collaborator reads it. | partial | 46 |  |
+| `prose-headers-footers` | A band at the top of every page and a band at the bottom, each holding ordinary text. | partial | 28 |  |
+| `prose-import-export` | A user opens a document that came from Word, from a web page or from a Markdown file. | partial | 146 |  |
 | `prose-page-rendering` | What a page looks like on the canvas. | partial | 53 |  |
 | `prose-slash-command` | Type a slash at the start of an empty line and a short list appears: a heading, a list, a table, a page break. | partial | 21 |  |
 | `prose-toolbar` | Select a few words and a small bar appears above them. | partial | 106 |  |
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**34 features: 28 implemented, 5 partial, 1 design-only. 1434 contract rows, 0 loose.**
+**34 features: 26 implemented, 7 partial, 1 design-only. 1436 contract rows, 0 loose.**
