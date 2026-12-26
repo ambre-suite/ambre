@@ -97,6 +97,7 @@ crates/ambre-trame/src/chrome/comments.rs	button	Context panel
 crates/ambre-trame/src/chrome/data_panel.rs	button	Context panel
 crates/ambre-trame/src/chrome/handler.rs	nothing	the code that runs a command
 crates/ambre-trame/src/chrome/panel	button	Context panel
+crates/ambre-trame/src/chrome/protection_panel.rs	button	Context panel
 crates/ambre-trame/src/chrome/popovers/filter.rs	button	Filter window
 crates/ambre-trame/src/chrome/range_bar.rs	button	Range bar
 crates/ambre-trame/src/chrome/status.rs	button	Status bar

@@ -4069,8 +4069,8 @@ async fn the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest() {
             .query_selector_all(".ambre-ctx-bare button")
             .unwrap()
             .length(),
-        1,
-        "conditional formatting alone is left to open"
+        2,
+        "conditional formatting and the protection are left to open"
     );
     assert!(ambre_chrome::unreached_controls(&container).is_empty());
     assert!(ambre_chrome::native_controls(&container).is_empty());

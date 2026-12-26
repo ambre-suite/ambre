@@ -38,7 +38,6 @@ ToileCommand::SetDocumentLocale	engine	the Logic thread sends it when the client
 TrameCommand::DefineName	story	A user names a range
 TrameCommand::DeleteName	story	A user names a range
 TrameCommand::OpenTemporaryView	story	A reader filters for their eyes alone
-TrameCommand::Protection	story	Range protection
 TrameCommand::RenameFilterView	story	A reader filters for their eyes alone
 TrameCommand::RenameName	story	A user names a range
 TrameCommand::SetDocumentLocale	engine	the Logic thread sends it when the client creates a document, with the language of the user

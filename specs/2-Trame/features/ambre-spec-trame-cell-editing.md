@@ -151,13 +151,16 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-UI-233` | `OBS` | The context panel MUST show the validation section and the conditional formatting section only over a selection that holds such a rule, or once the "+" row opened it, between Sort and filter and Sheet. | this spec section 3; `CHROME-436` | `ambre_trame::ui::data_tools::tests::a_data_section_shows_over_a_rule_or_once_opened`; `ambre_trame::tests::chrome_ui::the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest` -- wasm tier, a rule, its form, then the "+" row | none | verified |
-| `TRAME-UI-234` | `OBS` | The "+" row MUST offer each data section and the comments the panel hides. The context menu of a cell MUST reach the two data sections after the merge, and Comment last. | this spec section 3; `CHROME-209`; `CHROME-436` | `ambre_trame::ui::data_tools::tests::the_plus_row_offers_the_hidden_data_sections`; `ambre_trame::ui::data_tools::tests::the_comments_show_over_a_thread_or_once_opened`; `ambre_trame::tests::chrome_ui::the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest` -- wasm tier, a rule, its form, then the "+" row | none | verified |
+| `TRAME-UI-233` | `OBS` | The context panel MUST show the validation, the conditional formatting and the protection sections each only over a selection that holds such a rule, or once the "+" row opened it, between Sort and filter and Sheet. | this spec section 3; `CHROME-436` | `ambre_trame::ui::data_tools::tests::a_data_section_shows_over_a_rule_or_once_opened`; `ambre_trame::ui::data_tools::tests::the_protections_show_over_a_protected_cell`; `ambre_trame::tests::chrome_ui::the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest` -- wasm tier, a rule, its form, then the "+" row | none | verified |
+| `TRAME-UI-234` | `OBS` | The "+" row MUST offer each data section and the comments the panel hides. The context menu of a cell MUST reach each data section after the merge, and Comment last. | this spec section 3; `CHROME-209`; `CHROME-436` | `ambre_trame::ui::data_tools::tests::the_plus_row_offers_the_hidden_data_sections`; `ambre_trame::ui::data_tools::tests::the_comments_show_over_a_thread_or_once_opened`; `ambre_trame::tests::chrome_ui::the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest` -- wasm tier, a rule, its form, then the "+" row | none | verified |
 | `TRAME-UI-235` | `OBS` | The list of kinds of validation MUST offer each kind the store keeps, and show the kind of the stored rule. | this spec section 3 | `ambre_trame::ui::data_tools::tests::the_list_of_kinds_covers_every_stored_rule` | none | verified |
 | `TRAME-UI-239` | `OBS` | Each control of a data section MUST send one command over the selection the Logic thread last answered, and none before its first answer. A stored rule MUST fill the form with texts that read back as the same rule. | this spec section 3 | `ambre_trame::ui::data_forms::tests::each_control_becomes_one_command_over_the_selection`; `ambre_trame::ui::data_forms::tests::a_stored_rule_fills_the_form`; `ambre_trame::ui::validation_form_state::tests::a_save_asks_for_each_value_the_user_gave`; `ambre_trame::ui::validation_form_state::tests::a_repeated_answer_keeps_the_typed_values_and_a_new_selection_drops_them`; `ambre_trame::tests::chrome_ui::the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest` -- wasm tier, a rule, its form, then the "+" row | none | verified |
 | `TRAME-UI-305` | `OBS` | The list of an invalid entry MUST offer to refuse it, to show a warning and to show a message. | this spec section 3; `TRAME-FEAT-020`; `TRAME-FEAT-021` | `ambre_trame::ui::validation_form_state::tests::the_list_offers_each_behaviour_of_an_invalid_entry` | none | verified |
 | `TRAME-UI-306` | `OBS` | The list of an invalid entry MUST show the behaviour the stored rule holds. | this spec section 3; `TRAME-UI-239` | `ambre_trame::ui::validation_form_state::tests::a_rule_that_shows_a_message_fills_the_form_and_saves_the_same` | none | verified |
 | `TRAME-UI-307` | `OBS` | The notice of an `Info` validation MUST show as an information, and the one of a `Warn` validation as a warning. | this spec section 3; `TRAME-FEAT-101` | `ambre_trame::tests::chrome_ui::a_rule_speaks_in_its_own_tone` -- wasm tier, the two toasts | none | verified |
+| `TRAME-UI-308` | `OBS` | The protection section MUST list each protection of the sheet with its cells, its reason and who writes. A user `TRAME-FEAT-105` names MUST find a control that changes it and one that removes it. | this spec section 3; `TRAME-FEAT-105` | `ambre_trame::ui::protection_form_state::tests::a_line_names_the_cells_the_reason_and_who_writes`; `ambre_trame::ui::protection_form_state::tests::the_bin_removes_the_protection`; `ambre_trame::tests::chrome_forms::a_protection_is_made_from_the_selection` -- wasm tier, the button, the fields, then the command | none | verified |
+| `TRAME-UI-309` | `OBS` | The form of a protection MUST start from the selection or from the stored protection. It MUST offer each member who writes in the document, less the author and the owners, who write already. | this spec section 3; `TRAME-FEAT-104` | `ambre_trame::ui::protection_form_state::tests::a_new_protection_sends_the_cells_the_reason_and_the_members`; `ambre_trame::ui::protection_form_state::tests::a_change_starts_from_the_stored_protection`; `ambre_trame::ui::protection_form_state::tests::another_sheet_closes_the_form`; `ambre_trame::tests::chrome_forms::a_protection_is_made_from_the_selection` -- wasm tier, the button, the fields, then the command | none | verified |
+| `TRAME-UI-310` | `OBS` | The cells of a protection MUST read as `C2`, `C2:C8`, `C:D` or `2:4`, in any case. A text that names no cell of the sheet MUST write nothing, keep the form open and say so. | this spec section 3 | `ambre_trame::ui::protection_form_state::tests::a_text_that_names_no_cells_keeps_the_form_open`; `ambre_trame::ui::typed_range::tests::a_field_reads_cells_columns_and_rows`; `ambre_trame::ui::typed_range::tests::a_field_refuses_what_names_no_cell` | none | verified |
 
 ### 1.12 Show the values of a list cell
 
@@ -188,7 +191,7 @@ status values are normative in `ambre-spec-template.md`.
   them reads **none exists**.
 * **Boundary.** none: the draft lives on the UI thread, where `UI-THREAD-004` bans a network,
   crypto or persistence path. The committed text reaches the relay sealed (`ZK-001`).
-* **Verification.** 88 `verified`, 5 `unimplemented`. What holds is the commit path into the
+* **Verification.** 91 `verified`, 5 `unimplemented`. What holds is the commit path into the
   document, and where it lands once a peer moves or deletes the lines under it. A native test drives
   `TrameView` key by key, through the commit, the cancel, the fill and the formula bar. The
   validation gate and the protections hold through a write, a commit and a merged delta.
@@ -414,6 +417,8 @@ is the `Id<User>` the session carries, never a public key, which rotates (`TRAME
 **Code.** `logic/validations.rs` holds the store and the warning a merged delta raises.
 `logic/protections.rs` holds the same for the protections, and `logic/protection_gate.rs` the refusal
 of a whole command.
+`ui/protection_form_state.rs` decides what the protection section
+shows and writes. `ui/typed_range.rs` reads the cells a user types, without the formula parser.
 
 `logic/data_rules.rs` answers what the panel lists. `RequestDataRules { scope }` answers with
 `DataRules`. It holds the first validation, in the order of the gate, whose range meets the
@@ -591,8 +596,6 @@ mockup (`TRAME-UI-203`). The owner ruled the four on 2026-12-10.
 * **The pointer maps to one line.** `editor_local_point` returns a local `y` of zero, so a click in
   a multi-line cell resolves against the first line. `Alt+Enter` and the up and down caret moves are
   built, which is what makes the gap visible.
-* **No surface protects a range yet.** The command does. The section of the panel lands with the
-  Range protection Story (`ambre-roadmap.md`).
 * **A structural delete passes no validation.** A cell write, an edit commit, a paste, a fill and a
   replace-all take the gate. A delete of a row moves values under a rule, and no rule states whether
   it must.

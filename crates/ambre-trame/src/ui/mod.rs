@@ -30,12 +30,16 @@ pub mod grid;
 pub mod locale;
 /// What the context panel of the sheet shows.
 pub mod panel;
+/// The form state of the protection section of the context panel.
+pub mod protection_form_state;
 /// What the view says of the protected ranges.
 pub mod protections;
 /// The renderer of the grid on the screen, in a cells layer and an overlay.
 pub mod renderer;
 /// The form state of the multi-column sort dialog.
 pub mod sort_form_state;
+/// The range a person types in a field.
+pub mod typed_range;
 /// The form state of the validation section of the context panel.
 pub mod validation_form_state;
 /// The view of a sheet, which the launcher's frame host drives.

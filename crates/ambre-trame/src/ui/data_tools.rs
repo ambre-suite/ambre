@@ -23,7 +23,7 @@ use crate::message::{
     ValidationEntry, ValidationKind, Weight,
 };
 
-pub use super::panel::{COND_FORMATS, VALIDATION};
+pub use super::panel::{COND_FORMATS, PROTECTIONS, VALIDATION};
 
 ambre_core::define_flag! {
     /// Whether the active cell holds a comment thread, which shows the
@@ -64,7 +64,8 @@ pub struct SelectionRules {
 /// since the selection last changed. The validation section shows over a
 /// rule or when opened. The conditional section shows over a format or
 /// when opened. It also stays while it lists the rules of the sheet, so its
-/// scope can be switched back. The comments show over a thread or when
+/// scope can be switched back. The protections show over a protected cell or
+/// when opened. The comments show over a thread or when
 /// opened.
 pub fn sections(
     rules: &SelectionRules,
@@ -80,6 +81,13 @@ pub fn sections(
                     COND_FORMATS => {
                         !rules.cond_formats.is_empty() || rules.scope == RuleScope::Sheet
                     }
+                    PROTECTIONS => rules.selection.is_some_and(|selection| {
+                        rules
+                            .protections
+                            .entries
+                            .iter()
+                            .any(|p| p.range.overlaps(selection))
+                    }),
                     panel::COMMENTS => thread == ThreadHere::Present,
                     _ => true,
                 }
@@ -99,9 +107,10 @@ pub fn add_offers(shown: &[StaticKey<PanelSections>]) -> Vec<StaticKey<Commands>
 
 /// The sections the "+" row opens empty, each with its command, in the
 /// order the panel lays them.
-pub const ADDABLE: [(StaticKey<PanelSections>, StaticKey<Commands>); 3] = [
+pub const ADDABLE: [(StaticKey<PanelSections>, StaticKey<Commands>); 4] = [
     (VALIDATION, cmd::DATA_VALIDATION),
     (COND_FORMATS, cmd::COND_FORMAT),
+    (PROTECTIONS, cmd::PROTECT),
     (panel::COMMENTS, cmd::COMMENT),
 ];
 

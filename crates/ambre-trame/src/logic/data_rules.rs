@@ -57,6 +57,7 @@ impl TrameState {
             validation,
             cond_formats,
             protections: Box::new(SheetProtections {
+                me: self.my_user_id,
                 entries: self.protection_entries(),
                 members: self.members.clone(),
             }),

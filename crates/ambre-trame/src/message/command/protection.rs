@@ -6,7 +6,7 @@ use ambre_core::id::{Id, Protection, Sheet, User};
 /// One write to the protections of a sheet (`trame-cell-editing`). A
 /// protection guards against a mistake: an official client respects it, and
 /// the Blind Relay cannot check it.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Eq)]
 pub enum ProtectionWrite {
     /// Protect `range` of `sheet_id`. The user the session carries becomes its
     /// author (`TRAME-FEAT-024`).
@@ -92,6 +92,8 @@ impl std::fmt::Debug for ProtectionWrite {
 /// The protections of a sheet, and whom they may name.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SheetProtections {
+    /// The user the session carries, whom no box of the panel names.
+    pub me: Option<Id<User>>,
     /// Every protection of the sheet, in the order of their ids.
     pub entries: Vec<ProtectionEntry>,
     /// The members of the document, none until the relay listed them.
@@ -118,7 +120,7 @@ pub struct DocumentMember {
 }
 
 /// What a protection lets this user do.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ProtectionHold {
     /// The author of the protection or an owner of the document: this user
     /// writes in the range, and changes or removes the protection.

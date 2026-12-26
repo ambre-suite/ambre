@@ -67,6 +67,7 @@ fn a_lone_cell_and_a_range_show_one_order_of_sections() {
             SORT_FILTER,
             VALIDATION,
             COND_FORMATS,
+            PROTECTIONS,
             COMMENTS,
             SHEET,
             PRINT
@@ -317,7 +318,7 @@ fn the_sheet_menu_opens_on_the_clipboard_then_reaches_the_panel() {
             .chain([cmd::BOLD, cmd::ITALIC, cmd::MERGE, cmd::UNMERGE])
             .chain(COMMENT_COMMANDS)
             // The "+" row, or the section it opens (`TRAME-UI-234`).
-            .chain([cmd::DATA_VALIDATION, cmd::COND_FORMAT])
+            .chain([cmd::DATA_VALIDATION, cmd::COND_FORMAT, cmd::PROTECT])
     };
     let of_shape = |shape: SelectionShape| -> Vec<StaticKey<Commands>> {
         base()
