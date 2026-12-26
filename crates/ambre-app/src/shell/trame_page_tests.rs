@@ -21,7 +21,7 @@ use ambre_trame::chrome as trame_chrome;
 use ambre_trame::message::{DisplayCell, SheetTab, TrameCommand, TrameEvent};
 use ambre_trame::{CellPos, TrameState};
 use leptos::prelude::*;
-use wasm_bindgen::JsCast as _;
+use wasm_bindgen::JsCast;
 
 use super::page::{
     Listeners, Shown, all, clear_body, document, el, fill, labelled, mount, pipe, send_key,
