@@ -298,6 +298,8 @@ async fn a_newcomer_reads_all_that_a_returned_member_wrote_alone() {
         assert!(std::time::Instant::now() < deadline, "no trim");
         tokio::time::sleep(std::time::Duration::from_millis(200)).await;
     }
+    // The trim can come before the last words left, and no page says so.
+    tokio::time::sleep(std::time::Duration::from_secs(3)).await;
     bob_page.browser.goto("about:blank").await;
 
     follow(&carol_page, &link).await;
