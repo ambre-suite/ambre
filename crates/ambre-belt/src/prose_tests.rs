@@ -5,6 +5,10 @@ use serde_json::{Value, json};
 use crate::page::{BOOT, Page, STEP, drag};
 use crate::relay::Relay;
 
+#[cfg(test)]
+#[path = "prose_leave_tests.rs"]
+mod leave;
+
 /// The WebDriver codes of the keys these tests press.
 const ENTER: &str = "\u{E007}";
 const BACKSPACE: &str = "\u{E003}";
