@@ -1624,7 +1624,7 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
     let reach_of = |id| ambre_chrome::commands::Reach::Property(id).marker();
     // `CHROME-329`, `CHROME-416`, `CHROME-417`: the borders row holds the
     // grid, then the list of the colour, then the list of the style. The grid
-    // opens eight presets.
+    // opens ten presets.
     let borders = container
         .query_selector(&format!(
             ".ambre-ctx-section[data-section=\"{}\"] [data-reach=\"{}\"]",
@@ -1662,8 +1662,8 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
             .query_selector_all(".ambre-borders-popover [role=\"menuitem\"]")
             .unwrap()
             .length(),
-        8,
-        "a grid of eight"
+        10,
+        "a grid of ten"
     );
     grid_button.click();
     leptos::task::tick().await;

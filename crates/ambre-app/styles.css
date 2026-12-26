@@ -10108,6 +10108,12 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     color: var(--text);
 }
 
+/* In a narrow panel the grid slides left until it ends inside the panel: 288px
+   holds the label column, the grid of five and a margin. */
+.ambre-ctx-section-body .ambre-borders-popover {
+    left: min(0px, calc(var(--ctx-panel-w) - 288px));
+}
+
 .ambre-borders-popover .row {
     display: flex;
     gap: var(--space-3);
@@ -10216,7 +10222,7 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
 
 .ambre-borders-popover .grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     gap: var(--space-2);
 }
 
