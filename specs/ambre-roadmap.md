@@ -113,9 +113,7 @@ Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 ### Foundations: security and zero knowledge
 
-| Story | Milestone | Touches |
-| :--- | :--- | :--- |
-| `[ ]` A user deletes their account | MVP | nothing removes an account, its sealed material or its rows, while the law gives a right to erasure. A user confirms the deletion, and the deletion waits until they transfer or delete each document and each space they own and share, by a ruling of the owner of 2026-12-25. The story rules what becomes of their messages and of their signing key, which a peer needs to verify their past edits. Done when a row binding each reads `verified` |
+Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 ### Foundations: platform and architecture
 
@@ -137,9 +135,7 @@ Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 ### Trame
 
-| Story | Milestone | Touches |
-| :--- | :--- | :--- |
-| `[ ]` A moved formula keeps its references | MVP | a cut and a paste write the formula as a copy does, so its references shift and the formulas that read the moved cells read the cells left empty. The numbers go wrong with no warning. A cut and a paste move the cells as Excel does: a moved formula keeps what it reads outside the block, and every formula that reads a moved cell follows it. A formula that reads a cell the block overwrites shows `#REF!`. One undo puts all back. Done when a row binding each reads `verified` |
+Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 ### Toile
 
