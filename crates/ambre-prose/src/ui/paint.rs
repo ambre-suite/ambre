@@ -277,14 +277,14 @@ impl ProseUiState {
                 && old.run.data().style() == Some(&style)
                 && old.run.data().marks() == marks
             {
-                shapes.insert(*id, super::state::MarkerShape { at: *at, ..old });
+                shapes.insert(*id, super::marker_shape::MarkerShape { at: *at, ..old });
                 continue;
             }
             let layout = shape_draft(font_cx, layout_cx, (text, &marks), &style);
             let shaped = ShapedRun::marked(text, layout, &style, &marks);
             shapes.insert(
                 *id,
-                super::state::MarkerShape {
+                super::marker_shape::MarkerShape {
                     text: text.clone(),
                     run: shaped,
                     at: *at,

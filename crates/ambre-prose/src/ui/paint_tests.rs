@@ -360,6 +360,54 @@ fn a_remote_caret_is_painted_after_every_glyph_of_its_page() {
     assert!(at > last_glyphs);
 }
 
+/// `PROSE-UI-593`: of the matches of a search, the current one alone wears an
+/// outline, and the outline moves with each step.
+#[test]
+fn the_current_match_alone_is_outlined() {
+    let mut state = ProseState::with_peer(ambre_core::PeerId::new(1)).expect("a document is built");
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
+    append(&mut state, BlockInit::Paragraph, "needle, needle");
+    let mut ui = view_of(&mut state);
+    let accent = palette().accent;
+    let mut outline = |ui: &mut ProseUiState, command| {
+        for event in state.handle_command(command).display {
+            ui.apply_event(&event);
+        }
+        let surface = paint(ui);
+        // The fill of the lines: the outline stays inside it, for the page
+        // clips what passes the last line.
+        let fill = palette().accent.multiply_alpha(0.3);
+        let line = surface.ops().iter().find_map(|op| match op {
+            DrawOp::FillRect { rect, color } if *color == fill => Some(*rect),
+            _ => None,
+        });
+        for op in surface.ops() {
+            if let DrawOp::StrokeLine {
+                line: side, color, ..
+            } = op
+                && *color == accent
+            {
+                let fill = line.expect("a match is filled");
+                assert!(side.p0.y > fill.y0 && side.p0.y < fill.y1, "{side:?}");
+            }
+        }
+        let sides = surface.ops().iter().filter_map(|op| match op {
+            DrawOp::StrokeLine { line, color, .. } if *color == accent => Some(line.p0.x),
+            _ => None,
+        });
+        sides.collect::<Vec<_>>()
+    };
+    let text = ambre_bus::app::find::FindText::new("needle".to_owned());
+    let query = text.map(|text| {
+        ambre_bus::app::find::FindQuery::new(text, crate::message::FindOptions::default())
+    });
+    let first = outline(&mut ui, ProseCommand::FindStart { query });
+    let second = outline(&mut ui, ProseCommand::FindNext);
+    assert_eq!((first.len(), second.len()), (4, 4), "one box");
+    assert!(second[0] > first[1], "{first:?} then {second:?}");
+    assert!(outline(&mut ui, ProseCommand::FindClose).is_empty());
+}
+
 #[test]
 fn every_colour_comes_from_the_palette_or_a_peer() {
     let (_, shaped) = laid_out(4, 30);
@@ -387,6 +435,7 @@ fn every_colour_comes_from_the_palette_or_a_peer() {
         HighlightKind::Insertion,
         HighlightKind::Deletion,
         HighlightKind::Find,
+        HighlightKind::FindCurrent,
     ];
     let marks = kinds
         .iter()

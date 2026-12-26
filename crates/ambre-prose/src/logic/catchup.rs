@@ -9,14 +9,14 @@
 //! structural command moves its positions through them and draws nothing
 //! ahead: the view waits for [`ProseEvent::Synced`] before it edits again.
 
-use ambre_core::index::{Delta, Pos, Span};
+use ambre_core::index::{Delta, Span};
 use std::collections::VecDeque;
 
 use crate::message::DocChar;
 
 use crate::logic::document::rebase;
-use crate::logic::outcome::ProseOutcome;
-use crate::message::{ProseCommand, ProseEvent, TextEdit};
+use crate::logic::outcome::{ProseOutcome, tree_id};
+use crate::message::{BlockId, ProseCommand, ProseEvent, TextEdit, TextStep};
 
 use super::ProseState;
 
@@ -69,7 +69,7 @@ pub(super) struct CatchUp {
     acked: ambre_core::Seq<crate::message::TextAck>,
     /// The runs of the changes the view has not said it applied, each with
     /// its number. Each counts positions after every text command taken.
-    queue: VecDeque<(ambre_core::Seq<crate::message::TextChangeSeq>, TextEdit)>,
+    queue: VecDeque<(ambre_core::Seq<crate::message::TextChangeSeq>, TextStep)>,
     /// What the view drew for the command in dispatch.
     pub(super) predicting: Prediction,
 }
@@ -84,7 +84,7 @@ impl CatchUp {
         for (seq, other) in self.queue.drain(..) {
             match edit {
                 Some(held) if seq > seen => {
-                    let (after, parts) = rebase::transform(&held, &other);
+                    let (after, parts) = rebase::transform_step(&held, &other);
                     edit = after;
                     queue.extend(parts.into_iter().map(|part| (seq, part)));
                 }
@@ -96,7 +96,7 @@ impl CatchUp {
     }
 
     /// The changes the view had not seen, in the order they applied.
-    fn unseen(&self) -> Vec<TextEdit> {
+    fn unseen(&self) -> Vec<TextStep> {
         self.queue
             .iter()
             .filter(|(seq, _)| *seq > self.seen)
@@ -104,42 +104,31 @@ impl CatchUp {
             .collect()
     }
 
-    /// A position the view sent, moved through what it had not seen.
-    fn position(&self, pos: Pos<DocChar>, block: crate::message::BlockId) -> Pos<DocChar> {
-        rebase::through_all(pos, block, &self.unseen())
-    }
-
-    /// The end of a range the view sent: an insertion at it stays outside.
-    fn end(&self, pos: Pos<DocChar>, block: crate::message::BlockId) -> Pos<DocChar> {
-        rebase::end_through_all(pos, block, &self.unseen())
+    /// A place the view sent, moved through what it had not seen.
+    fn position(&self, place: rebase::Place) -> rebase::Place {
+        rebase::through_all(place, &self.unseen())
     }
 
     /// A range the view sent, both ends moved through what it had not seen.
-    fn range(&self, block: crate::message::BlockId, range: Span<DocChar>) -> Span<DocChar> {
+    fn range(&self, block: BlockId, range: Span<DocChar>) -> (BlockId, Span<DocChar>) {
         let (start, end) = (range.start.min(range.end), range.start.max(range.end));
-        Span::<DocChar>::new(self.position(start, block), self.end(end, block))
+        rebase::range_through_all(block, Span::<DocChar>::new(start, end), &self.unseen())
     }
 
     /// A selection the view sent, both ends moved through what it had not
     /// seen. The view sends the head first, so the tail is an end: text
-    /// typed there stays outside.
+    /// typed there stays outside. A caret is one place, and stays one.
     fn selection(
         &self,
-        anchor: (crate::message::BlockId, Pos<DocChar>),
-        focus: (crate::message::BlockId, Pos<DocChar>),
-    ) -> (
-        (crate::message::BlockId, Pos<DocChar>),
-        (crate::message::BlockId, Pos<DocChar>),
-    ) {
-        if anchor.0 == focus.0 {
-            let span = self.range(anchor.0, Span::<DocChar>::new(anchor.1, focus.1));
-            ((anchor.0, span.start), (focus.0, span.end))
+        anchor: rebase::Place,
+        focus: rebase::Place,
+    ) -> (rebase::Place, rebase::Place) {
+        let (head, tail) = if anchor.0 == focus.0 && focus.1 < anchor.1 {
+            (focus, anchor)
         } else {
-            (
-                (anchor.0, self.position(anchor.1, anchor.0)),
-                (focus.0, self.end(focus.1, focus.0)),
-            )
-        }
+            (anchor, focus)
+        };
+        rebase::ends_through_all(head, tail, &self.unseen())
     }
 
     /// Stamp a change of the text: whether the view drew it, its number, and
@@ -147,29 +136,29 @@ impl CatchUp {
     pub(super) fn stamp(
         &mut self,
         source: ChangeSource,
-        edits: Vec<TextEdit>,
+        edits: Vec<TextStep>,
     ) -> (
         crate::message::ChangeOrigin,
         ambre_core::Seq<crate::message::TextChangeSeq>,
         ambre_core::Seq<crate::message::TextAck>,
-        Vec<TextEdit>,
+        Vec<TextStep>,
     ) {
         let prediction = match source {
             ChangeSource::Command => std::mem::take(&mut self.predicting),
             ChangeSource::Import => Prediction::None,
         };
         use crate::message::ChangeOrigin;
-        let edits = rebase::joined(edits);
+        let steps = |edits: Vec<TextEdit>| edits.into_iter().map(TextStep::Edit).collect();
         let (origin, edits) = match prediction {
             Prediction::None => (ChangeOrigin::Remote, edits),
             Prediction::Barrier => (ChangeOrigin::Local, edits),
-            Prediction::Text(drawn) if rebase::joined(drawn.clone()) == edits => {
+            Prediction::Text(drawn) if steps(rebase::joined(drawn.clone())) == edits => {
                 (ChangeOrigin::Local, edits)
             }
             // The document did not do what the view drew: take the drawing
             // back, then show what it did.
             Prediction::Text(drawn) => {
-                let mut runs = rebase::inverse(&drawn);
+                let mut runs: Vec<TextStep> = steps(rebase::inverse(&drawn));
                 runs.extend(edits);
                 (ChangeOrigin::Remote, runs)
             }
@@ -202,12 +191,12 @@ impl ProseState {
             }
             | ProseCommand::IgnoreSpelling { block_id, range }
             | ProseCommand::AddToDictionary { block_id, range } => {
-                *range = sync.range(*block_id, *range);
+                (*block_id, *range) = sync.range(*block_id, *range);
             }
             ProseCommand::InsertFootnote { block_id, pos, .. }
             | ProseCommand::InsertCrossRef { block_id, pos, .. }
             | ProseCommand::FollowCrossRef { block_id, pos } => {
-                *pos = sync.position(*pos, *block_id);
+                (*block_id, *pos) = sync.position((*block_id, *pos));
             }
             ProseCommand::InsertHeaderField { target, pos, .. } => {
                 let bands = self.bands();
@@ -215,7 +204,7 @@ impl ProseState {
                     crate::message::HfTarget::Regular => bands.header,
                     crate::message::HfTarget::FirstPage => bands.header_first,
                 };
-                *pos = block.map_or(*pos, |block| sync.position(*pos, block));
+                *pos = block.map_or(*pos, |block| sync.position((block, *pos)).1);
             }
             ProseCommand::InsertFooterField { target, pos, .. } => {
                 let bands = self.bands();
@@ -223,7 +212,7 @@ impl ProseState {
                     crate::message::HfTarget::Regular => bands.footer,
                     crate::message::HfTarget::FirstPage => bands.footer_first,
                 };
-                *pos = block.map_or(*pos, |block| sync.position(*pos, block));
+                *pos = block.map_or(*pos, |block| sync.position((block, *pos)).1);
             }
             ProseCommand::ClearSelectionMarks { anchor, focus }
             | ProseCommand::ClearSourceProperty { anchor, focus, .. }
@@ -233,6 +222,7 @@ impl ProseState {
             | ProseCommand::SetSelectionParagraph { anchor, focus, .. }
             | ProseCommand::SetSelectionDropCap { anchor, focus, .. }
             | ProseCommand::SetSelectionKind { anchor, focus, .. }
+            | ProseCommand::ToggleSelectionHeading { anchor, focus, .. }
             | ProseCommand::SetSelectionList { anchor, focus, .. }
             | ProseCommand::SetSelectionStyle { anchor, focus, .. }
             | ProseCommand::CreateStyleFromSelection { anchor, focus, .. }
@@ -248,13 +238,11 @@ impl ProseState {
                 (*anchor, *focus) = sync.selection(*anchor, *focus);
             }
             ProseCommand::Paste { at, over: None, .. } => {
-                at.1 = sync.position(at.1, at.0);
+                *at = sync.position(*at);
             }
-            ProseCommand::UpdateCursor { pos } => {
-                pos.offset = sync.position(pos.offset, pos.block_id);
-                if let Some((block, offset)) = &mut pos.anchor {
-                    *offset = sync.position(*offset, *block);
-                }
+            ProseCommand::UpdateCursor { pos, .. } => {
+                (pos.block_id, pos.offset) = sync.position((pos.block_id, pos.offset));
+                pos.anchor = pos.anchor.map(|anchor| sync.position(anchor));
             }
             // `catch_up` answers for the place these name.
             ProseCommand::Sync { .. }
@@ -346,6 +334,22 @@ impl ProseState {
         }
     }
 
+    /// The end of a moved selection, or its start when the end now stands
+    /// before it. A peer took the text between them, so nothing is left to
+    /// delete there.
+    fn end_past(&self, start: rebase::Place, end: rebase::Place) -> rebase::Place {
+        let first = if start.0 == end.0 {
+            start.1 <= end.1
+        } else {
+            let mut order = self.document_order().into_iter();
+            let ends = [start.0, end.0];
+            order
+                .find_map(|id| ends.into_iter().find(|block| tree_id(*block) == id))
+                .is_none_or(|block| block == start.0)
+        };
+        if first { end } else { start }
+    }
+
     /// Bring a command up to the text the Logic thread holds. `Err` carries
     /// the whole answer when there is nothing left to dispatch.
     pub(super) fn catch_up(
@@ -384,7 +388,7 @@ impl ProseState {
                 sync.predicting =
                     Prediction::Text(if n.is_zero() { Vec::new() } else { vec![edit] });
                 ProseCommand::InsertText {
-                    block_id,
+                    block_id: edit.block_id,
                     pos: edit.at,
                     text,
                 }
@@ -407,7 +411,7 @@ impl ProseState {
                 };
                 sync.predicting = Prediction::Text(vec![edit]);
                 ProseCommand::DeleteText {
-                    block_id,
+                    block_id: edit.block_id,
                     range: Span::<DocChar>::from_len(edit.at, edit.delta.magnitude()),
                 }
             }
@@ -419,9 +423,10 @@ impl ProseState {
                 let predicted = match (put, taken) {
                     (Some(put), Some(taken))
                         if taken.delta == typed.delta
+                            && taken.block_id == put.block_id
                             && put.at == taken.at + taken.delta.magnitude() =>
                     {
-                        typeset.at = taken.at;
+                        (typeset.block_id, typeset.at) = (taken.block_id, taken.at);
                         // As the document reports it: one run gone, and the
                         // other in its place.
                         vec![
@@ -444,24 +449,19 @@ impl ProseState {
             }
             ProseCommand::SplitBlock { block_id, pos } => {
                 sync.predicting = Prediction::Barrier;
-                ProseCommand::SplitBlock {
-                    block_id,
-                    pos: sync.position(pos, block_id),
-                }
+                let (block_id, pos) = sync.position((block_id, pos));
+                ProseCommand::SplitBlock { block_id, pos }
             }
             ProseCommand::DeleteRange { anchor, focus } => {
                 sync.predicting = Prediction::Barrier;
-                // The view sends the start first. Within one block the order
-                // is read off the offsets.
-                let (start, end) = if anchor.0 == focus.0 && focus.1 < anchor.1 {
-                    (focus, anchor)
+                let asked = (anchor, focus);
+                let (anchor, focus) = sync.selection(anchor, focus);
+                let focus = if (anchor, focus) == asked {
+                    focus
                 } else {
-                    (anchor, focus)
+                    self.end_past(anchor, focus)
                 };
-                ProseCommand::DeleteRange {
-                    anchor: (start.0, sync.position(start.1, start.0)),
-                    focus: (end.0, sync.end(end.1, end.0)),
-                }
+                ProseCommand::DeleteRange { anchor, focus }
             }
             ProseCommand::InsertBlock { .. } => {
                 sync.predicting = Prediction::Barrier;
@@ -471,15 +471,12 @@ impl ProseState {
                 // The answer names the range as the view sent it, so the view
                 // knows its question.
                 let moved = sync.range(block_id, range);
-                return Err(self.suggest_spelling(block_id, moved, range));
+                return Err(self.suggest_spelling(moved, (block_id, range)));
             }
             ProseCommand::ReadMarks { anchor, focus } => {
                 // The answer names the selection as the view sent it, so the
                 // view can tell it from a later one (`PROSE-UI-057`).
-                let moved = (
-                    (anchor.0, sync.position(anchor.1, anchor.0)),
-                    (focus.0, sync.position(focus.1, focus.0)),
-                );
+                let moved = (sync.position(anchor), sync.position(focus));
                 let mut outcome = self.read_marks(moved.0, moved.1);
                 for event in &mut outcome.display {
                     if let ProseEvent::SelectionMarks {

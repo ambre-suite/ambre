@@ -83,6 +83,9 @@ pub enum ToileEvent {
     PastedText(ambre_bus::Token<TextPaste>, Body),
     /// The notes a split made, the one it split first (`TOILE-360`).
     NoteSplit(Vec<Id<Element>>),
+    /// The elements a duplicate or a paste of this user just made, a group or a
+    /// frame for all it holds (`TOILE-UI-548`).
+    Copied(Vec<Id<Element>>),
     /// A group or an ungroup of this user. What stood for `from` on the board
     /// is now `into`: a group for its members, or the members for their group
     /// (`TOILE-UI-546`).
@@ -254,6 +257,7 @@ impl fmt::Debug for ToileEvent {
                 .field("correlate", correlate)
                 .finish(),
             Self::NoteSplit(notes) => tuple!("NoteSplit", notes),
+            Self::Copied(ids) => tuple!("Copied", ids),
             Self::Regrouped { from, into } => f
                 .debug_struct("Regrouped")
                 .field("from", from)

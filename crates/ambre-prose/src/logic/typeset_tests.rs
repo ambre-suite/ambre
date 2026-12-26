@@ -103,7 +103,7 @@ fn a_form_typed_while_suggesting_is_suggested() {
     });
     state.handle_command(typeset(block, 3, " !", "\u{202f}!"));
     assert_eq!(state.text_of(&block).as_deref(), Some("oui \u{202f}!"));
-    let kinds: Vec<_> = state.suggestions().iter().map(|s| s.kind).collect();
+    let kinds: Vec<_> = state.suggestions().iter().map(|s| s.change()).collect();
     assert_eq!(kinds.len(), 2, "{kinds:?}");
     state.handle_command(ProseCommand::Undo);
     assert_eq!(state.text_of(&block).as_deref(), Some("oui !"));

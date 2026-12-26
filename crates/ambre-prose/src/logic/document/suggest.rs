@@ -183,6 +183,56 @@ pub(crate) fn anchors(
         .collect())
 }
 
+/// Give `span` of `body` the marks of the character at `like`, and no other.
+///
+/// The marks that belong to one carrier character or to one suggestion stay
+/// where they are (`PROSE-FEAT-486`).
+pub(crate) fn format_like(
+    body: &LoroText,
+    span: Span<DocChar>,
+    like: Pos<DocChar>,
+) -> Result<(), document::WriteError> {
+    let marks_at = |at: usize| -> Result<Vec<(String, loro::LoroValue)>, document::WriteError> {
+        let delta = body.slice_delta(at, at + 1, loro::cursor::PosType::Unicode)?;
+        Ok(delta
+            .into_iter()
+            .filter_map(|run| match run {
+                loro::TextDelta::Insert { attributes, .. } => attributes,
+                _ => None,
+            })
+            .flatten()
+            .filter(|(key, _)| {
+                !matches!(
+                    MarkRoot::of(&MarkKey::new(key.clone())),
+                    Some(
+                        MarkRoot::Insertion
+                            | MarkRoot::Deletion
+                            | MarkRoot::Footnote
+                            | MarkRoot::CrossRef
+                            | MarkRoot::Field
+                    )
+                )
+            })
+            .collect())
+    };
+    let wanted = marks_at(like.to_usize())?;
+    let held = marks_at(span.start.to_usize())?;
+    for (key, _) in &held {
+        if !wanted.iter().any(|(other, _)| other == key) {
+            body.unmark(span.to_usize_range(), key)?;
+        }
+    }
+    for (key, value) in wanted {
+        if !held
+            .iter()
+            .any(|(other, had)| *other == key && *had == value)
+        {
+            body.mark(span.to_usize_range(), &key, value)?;
+        }
+    }
+    Ok(())
+}
+
 /// Every span of every suggestion in `blocks`, in the order given, adjacent
 /// runs of one suggestion joined.
 #[must_use]
@@ -243,6 +293,7 @@ pub fn pending(document: &LoroDoc, roots: &Roots, binder: &Binder<'_>) -> Vec<Su
     let mut out: Vec<Suggestion> = Vec::new();
     for (id, kind, block, start, end) in spans(document, &text_blocks(document, roots)) {
         let span = SuggestionSpan {
+            kind,
             block_id: block_id(block),
             start,
             end,
@@ -259,7 +310,6 @@ pub fn pending(document: &LoroDoc, roots: &Roots, binder: &Binder<'_>) -> Vec<Su
         };
         out.push(Suggestion {
             suggestion_id: id,
-            kind,
             author: document::read_string(&entry, document::AnnotKey::Author).and_then(|name| {
                 ambre_core::Validated::<ambre_core::DisplayName>::parse(&name).ok()
             }),

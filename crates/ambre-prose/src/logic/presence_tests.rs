@@ -22,6 +22,7 @@ fn a_caret_is_never_written_to_the_document() {
             offset: Pos::<DocChar>::new(3),
             anchor: None,
         },
+        told: crate::message::CaretAudience::Peers,
     });
     assert!(outcome.update.is_none());
     assert!(outcome.ephemeral.is_some());
@@ -53,6 +54,7 @@ fn a_caret_resolves_to_the_same_place_on_both_peers() {
                 offset: Pos::<DocChar>::new(5),
                 anchor: None,
             },
+            told: crate::message::CaretAudience::Peers,
         })
         .ephemeral
         .expect("a frame");
@@ -89,6 +91,7 @@ fn a_peer_named_like_another_reads_its_own_handle() {
                 offset: Pos::<DocChar>::ZERO,
                 anchor: None,
             },
+            told: crate::message::CaretAudience::Peers,
         })
         .ephemeral
         .expect("a frame");
@@ -139,6 +142,7 @@ fn a_sample_naming_a_block_this_peer_does_not_hold_is_dropped() {
                 offset: Pos::<DocChar>::ZERO,
                 anchor: None,
             },
+            told: crate::message::CaretAudience::Peers,
         })
         .ephemeral
         .expect("a frame");
@@ -172,7 +176,10 @@ fn a_caret_shows_once_the_block_it_names_arrives() {
         anchor: None,
     };
     let sample = alice
-        .handle_command(ProseCommand::UpdateCursor { pos })
+        .handle_command(ProseCommand::UpdateCursor {
+            pos,
+            told: crate::message::CaretAudience::Peers,
+        })
         .ephemeral
         .expect("a sample");
     bob.apply_ephemeral(a_user(1), &sample);
@@ -206,7 +213,10 @@ fn an_announced_session_draws_no_caret() {
         offset: Pos::<DocChar>::ZERO,
         anchor: None,
     };
-    alice.handle_command(ProseCommand::UpdateCursor { pos });
+    alice.handle_command(ProseCommand::UpdateCursor {
+        pos,
+        told: crate::message::CaretAudience::Peers,
+    });
     let hello = alice.announce().expect("a sample");
     bob.apply_ephemeral(a_user(1), &hello);
     assert_eq!(bob.presence_of(a_user(1)), Some(pos));

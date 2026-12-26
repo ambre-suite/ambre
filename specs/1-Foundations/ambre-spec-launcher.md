@@ -149,6 +149,7 @@ The route changed. Either the booted engine can draw what was asked for, or the 
 | `CHROME-672` | `POST` | An open in place MUST raise the loading screen with the change of the address, before a press can reach the page. | this spec section 2, the loading screen | `ambre_app::chrome_status::tests::the_loading_screen_rises_with_the_address`; `ambre_belt::opening::tests::a_slow_open_of_a_page_loses_no_letter_and_writes_none` -- in the browser, the screen stands at the first task after the change of address | none | verified |
 | `CHROME-673` | `FRAME` | The loading screen MUST NOT leave before the view shows the first content of its document. | this spec section 2, the loading screen; `CHROME-104` | `ambre_logic::replay::tests::a_long_replay_lands_in_slices_and_yields_between_them` -- the word that the document is ready follows the last slice; `ambre_app::switchboard::tests::the_header_follows_the_routed_document_alone`; `ambre_trame::ui::view::driver::view_tests::the_grid_shows_its_document_once_its_window_came`; `ambre_belt::opening::tests::a_slow_open_of_a_sheet_loses_no_letter_and_writes_none` | none | verified |
 | `CHROME-674` | `POST` | As the loading screen leaves, the text field of the page MUST hold the focus, unless a control of the page holds it. | this spec section 2, the loading screen; `CHROME-102` | `ambre_belt::opening::tests::a_slow_open_of_a_page_loses_no_letter_and_writes_none`; `ambre_belt::opening::tests::a_slow_open_of_a_sheet_loses_no_letter_and_writes_none` -- a press fell on the screen, and the field holds the focus as the screen leaves | none | verified |
+| `CHROME-703` | `FRAME` | The text field of a document that opens MUST NOT ask for an on-screen keyboard before a press in the page, a document created here aside. | this spec section 2, the loading screen; `CHROME-674` | `ambre_app::host::prose::view::tests::a_press_in_the_page_focuses_the_pipe` -- wasm tier, the field asks for no keyboard until a tap; `ambre_belt::opening::tests::an_opened_page_takes_its_first_letters_at_its_start` -- browser tier | none | verified |
 | `CHROME-675` | `FRAME` | Until the loading screen leaves, a press, a key or a text MUST NOT reach a document that existed before the open. | this spec section 2, the loading screen | `ambre_app::input_gate::tests::an_open_document_drops_what_is_typed_under_its_loading_screen`; `ambre_app::host::frame::tests::a_page_that_opens_hands_no_input_to_its_view` -- wasm tier; `ambre_belt::opening::tests::a_slow_open_of_a_page_loses_no_letter_and_writes_none`; `ambre_belt::opening::tests::a_slow_open_of_a_sheet_loses_no_letter_and_writes_none` -- the open is held slow, and the document reads as before | none | verified |
 | `CHROME-676` | `POST` | Letters typed while a document just created here opens in place MUST land at its start, in order. | this spec section 2, the loading screen; `CHROME-675` | `ambre_app::input_gate::tests::a_new_document_keeps_its_first_letters_in_order`; `ambre_belt::opening::tests::a_new_document_keeps_the_letters_typed_while_it_opens` -- the open is held until the last letter | none | verified |
 | `CHROME-677` | `FAIL` | Given a new document that fails to open, or that the user leaves before it opens, the letters typed for it MUST be dropped, and a notice MUST say so. | this spec section 2, the loading screen; `CHROME-104` | `ambre_app::input_gate::tests::a_failed_open_tells_of_the_letters_it_drops`; `ambre_app::host::frame::tests::a_page_that_opens_hands_no_input_to_its_view` -- wasm tier, the notice | none | verified |
@@ -291,7 +292,7 @@ The first listing of the session failed, and the person asks it again.
   is not: it arrives decrypted from the Sync thread (`CHROME-044`). The launcher opens one
   unauthenticated same-origin read of the sign-in configuration, keeps the sign-in's own state and
   owns the local store. Each is an exception `UI-THREAD-004` names.
-* **Verification.** 191 `verified`, 1 `human-review`, 1 `unimplemented`. What holds is what a pure
+* **Verification.** 192 `verified`, 1 `human-review`, 1 `unimplemented`. What holds is what a pure
   function or one mounted control carries, and what a scan of the source refuses. Creation is held
   by the gate that keeps the named command off the page. A composed name is held by its type, which
   converts to no `String` (`CHROME-080`).
@@ -673,7 +674,8 @@ disagree (`CHROME-039`).
 
 **The loading screen.** A page looks ready once it is, and never before. The screen rises with the
 address, so no press lands on the document that leaves (`CHROME-672`). It leaves once the view shows
-its first content, with the focus in the text field (`CHROME-673`, `CHROME-674`).
+its first content, with the focus in the text field (`CHROME-673`, `CHROME-674`). A phone keeps its
+keyboard down until a press (`CHROME-703`).
 
 What is typed under the screen is dropped (`CHROME-675`). The user has not seen the document yet. A
 letter played into it later would overwrite a cell, or land in a paragraph, they never looked at. A

@@ -898,7 +898,13 @@ fn moved(
             edits,
             removed,
             ..
-        } => Some((*origin, edits.clone(), removed.clone())),
+        } => {
+            let edits = edits.iter().filter_map(|step| match step {
+                crate::message::TextStep::Edit(edit) => Some(*edit),
+                crate::message::TextStep::Move(_) => None,
+            });
+            Some((*origin, edits.collect(), removed.clone()))
+        }
         _ => None,
     })
 }

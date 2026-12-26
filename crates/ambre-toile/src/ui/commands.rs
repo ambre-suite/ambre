@@ -269,6 +269,7 @@ pub fn bind_routed_keys(keymap: &mut ambre_commands::Keymap) {
 /// (`CHROME-307`).
 pub const FILE_MENU: ambre_commands::FileMenu = ambre_commands::FileMenu {
     import: menu_bar::IMPORT_FILE,
+    find: FIND,
     exports: &[
         export_row(
             menu_bar::EXPORT_PNG,

@@ -86,6 +86,7 @@ impl Sent {
             // They may turn a block into a paragraph, a heading or an item.
             ProseCommand::SetHeadingLevel { .. }
             | ProseCommand::SetSelectionKind { .. }
+            | ProseCommand::ToggleSelectionHeading { .. }
             | ProseCommand::SetSelectionList { .. }
             | ProseCommand::SetSelectionStyle { .. }
             | ProseCommand::CopyFormat { .. }
@@ -203,6 +204,7 @@ impl ProseUiState {
             }
         }
         self.inflight.push_back(edit);
-        self.carry_told(&[edit]);
+        self.end_start();
+        self.carry_told(&[edit.into()]);
     }
 }

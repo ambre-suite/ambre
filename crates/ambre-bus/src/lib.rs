@@ -109,7 +109,7 @@ pub use event::{
 };
 pub use logic::{LogicCommand, StoreOutcome, StoreRoom};
 pub use lossy::{LossyOutcome, is_lossy_class};
-pub use outbox::{Lane, Outbox, SendOutcome};
+pub use outbox::{Lane, Outbox, SendOutcome, WriteRight};
 pub use plane::{ChannelPlane, NoChannels, PlaneOf};
 pub use port::{Feed, Port};
 pub use rest::{

@@ -270,6 +270,7 @@ keyboard chord invokes. That id resolves to one command of the plane
 | the font, size, colour and highlight controls of the panel | `MarkSelection`, with the `ff`, `fs`, `fg` or `bg` key |
 | the alignment, line spacing and indent controls of the panel | `SetSelectionParagraph`, naming the one property |
 | the paragraph style list, the heading, quote, body and list chips | `SetSelectionKind`, on every paragraph, heading and list item the selection covers |
+| the chord of a heading level | `ToggleSelectionHeading`, on the same blocks (`PROSE-UI-588`) |
 | the two indent steps of the panel | `IndentSelection`: a list item changes level, another block moves 36 pt of left indent (`PROSE-UI-267`) |
 | the comment of the creation bar | opens the comment field under the bar, over a selection alone; Enter sends `AddComment` over the part of the selection in its first block |
 | the body font and the heading font, with no selection | `SetDefaultFont`, naming the font; the Body font entry of the heading picker sends no family, which deletes the key |

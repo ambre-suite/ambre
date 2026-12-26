@@ -21,6 +21,8 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-029` | `OBS` | A heading whose stored level is outside one to six MUST be numbered as the nearest level inside it. | this spec section 3 | `ambre_prose::logic::document::numbering::tests::a_level_outside_the_range_is_numbered_at_the_nearest_one` -- it stores a zero and a nine the way an import does, and reads the numbers back | none | verified |
 | `PROSE-FEAT-091` | `INV` | The stored level MUST stay the level the document carries: no numbering pass and no export MUST rewrite it to the level it was read as. | this spec section 3 | `ambre_prose::logic::document::numbering::tests::a_level_outside_the_range_is_numbered_at_the_nearest_one` -- it reads the stored levels back after the pass; `::numbering_leaves_the_document_untouched`; `ambre_prose::logic::interop::apply::tests::the_walk_keeps_a_stored_level_outside_the_range` -- the export reads the stored level; `ambre_convert::engine::prose::md_write::tests::a_level_beyond_six_is_spelled_six_and_reported` | none | verified |
 | `PROSE-FEAT-031` | `INV` | A level MUST reach a block only through a typed command; it MUST NOT be written as an untyped attribute. | this spec section 3 | type-level -- a level reaches a block through `BlockInit::Heading` and `ProseCommand::SetHeadingLevel` alone, and neither carries an untyped attribute name | none | verified |
+| `PROSE-UI-587` | `OBS` | `Ctrl+Alt+1` to `Ctrl+Alt+6` MUST run the command of their level, read from the key and not from its character. | this spec section 4; `CHROME-387` | `ambre_prose::ui::commands::tests::each_heading_chord_resolves_to_its_level` -- no other command holds one of the six; `ambre_app::platform::browser::tests::ctrl_alt_and_a_digit_set_a_heading_and_altgr_types_its_sign` -- wasm tier, a real key event per level, on an English and a French keyboard, and held down | none | verified |
+| `PROSE-UI-589` | `OBS` | The style lists, the palette and the list of shortcuts MUST show the chord of each heading level they offer. | this spec section 4; `CHROME-371` | `ambre_app::shell::prose_entries::the_heading_chords_set_a_level_and_give_the_body_back` -- wasm tier, the rows of the style list of the bar, and the command run from the palette; `ambre_prose::ui::commands::tests::each_heading_chord_resolves_to_its_level` -- the table the palette and the list of shortcuts read, and the chord of each kind | none | verified |
 
 ### 1.2 Turn a paragraph into a heading, or change its level
 
@@ -29,6 +31,8 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-094` | `PRE` | The level a command carries MUST be one to six; a level outside that range reaches the document through an import alone. | this spec section 3 | type-level -- `BlockInit::Heading` and `ProseCommand::SetHeadingLevel` carry a `HeadingLevel`, an enum of the six levels, so no command can name another | none | verified |
 | `PROSE-FEAT-092` | `POST` | After the command, the block MUST be a heading of the level asked for, or a paragraph when the level is taken away. | this spec section 4 | `ambre_prose::logic::blocks::tests::a_level_makes_a_heading_and_taking_it_away_makes_a_paragraph` -- it drives the gesture both ways and reads the type back | none | verified |
 | `PROSE-FEAT-093` | `FRAME` | Setting a level MUST NOT touch the block's text, its place in document order, or the level of any other block. | derived | `ambre_prose::logic::blocks::tests::setting_a_level_leaves_every_other_block_as_it_was` -- it reads the neighbour text, type and document order back | none | verified |
+| `PROSE-UI-588` | `POST` | A heading command MUST give its level to every paragraph the selection touches, or the body when each one has that level already. One undo MUST take it back. | this spec section 4; `PROSE-UI-189` | `ambre_prose::ui::input_tests::a_heading_command_sets_its_level_then_gives_the_body_back`; `ambre_prose::logic::selection::tests::suggestion_mode_refuses_a_heading_command_as_it_does_the_style_list`; `ambre_app::shell::prose_entries::the_heading_chords_set_a_level_and_give_the_body_back` -- wasm tier, from the keys, for each level | none | verified |
+| `PROSE-UI-591` | `FRAME` | A character typed with AltGr on the key of a digit MUST NOT set a level. | this spec section 4; `PROSE-UI-539` | `ambre_app::platform::browser::tests::ctrl_alt_and_a_digit_set_a_heading_and_altgr_types_its_sign` -- wasm tier, the browser keeps the key, so the character is typed | none | verified |
 
 ### 1.3 List the headings
 
@@ -43,7 +47,7 @@ status values are normative in `ambre-spec-template.md`.
   has its own row there.
 * **Boundary.** none of its own: a heading is a block like any other, and `ZK-001` seals every
   payload before it leaves the client.
-* **Verification.** 11 `verified`. The numbering is a pure read over the block tree, so a test
+* **Verification.** 15 `verified`. The numbering is a pure read over the block tree, so a test
   builds a document and reads the numbers back. `PROSE-FEAT-031` and `PROSE-FEAT-094` are
   compiler-held: an untyped attribute write is a variant that is not there, and a command names
   one of six levels. The Markdown export reads the stored level.
@@ -151,7 +155,14 @@ the number (`features/ambre-spec-prose-cross-references.md`). None of the three 
 | Trigger | Behaviour |
 |---|---|
 | the style control of the format bar | turns the paragraph into a heading of the chosen level, or back into a paragraph (`PROSE-UI-189`) |
+| `Ctrl+Alt+1` to `Ctrl+Alt+6` | sets the level on each paragraph selected, or gives the body back (`PROSE-UI-588`) |
 | the slash command | inserts a heading of the chosen level (`PROSE-UI-093`, `PROSE-FEAT-092`) |
+
+**The chord of a level is the one of Google Docs**, `Cmd+Option` with the digit on a Mac. Google Docs
+gives the body back on `Ctrl+Alt+0`. Here that chord fits the window (`CHROME-387`), so the chord of
+the level itself gives the body back (`PROSE-UI-588`). The Logic thread reads the levels, not the
+view: a second press can leave before the view hears of the first. Suggestion mode refuses the
+command, as it refuses the style list (`PROSE-FEAT-300`).
 
 The appearance of each level -- its size, its spacing, its weight -- is the built-in settings of
 the block type. The cascade resolves them

@@ -105,9 +105,9 @@ fn a_trembling_finger_moves_nothing() {
         let mut wired = at_zoom(1.0, 0);
         let (x, y) = wired.rig.screen(25.0, 0.0);
         let now = Instant::<PageLoad>::new(0.0);
-        wired.rig.view.touch_down(pointer(x, y), now);
-        wired.rig.view.touch_move(pointer(x + travel, y), now);
-        wired.rig.view.touch_up(pointer(x + travel, y), now);
+        let _ = wired.rig.view.touch_down(pointer(x, y), now);
+        let _ = wired.rig.view.touch_move(pointer(x + travel, y), now);
+        let _ = wired.rig.view.touch_up(pointer(x + travel, y), now);
         assert_eq!(wired.pump(), moves, "after {travel} pixels");
         assert_eq!(wired.rig.view.selection.len(), 1);
     }

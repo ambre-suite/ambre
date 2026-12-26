@@ -1,6 +1,6 @@
 use super::*;
 use crate::logic::gestures;
-use crate::message::{BlockId, ProseEvent, Suggestion};
+use crate::message::{BlockId, ProseEvent, Suggestion, SuggestionChange};
 use ambre_core::id::{self, User};
 use proptest::prelude::*;
 
@@ -125,7 +125,7 @@ fn typed_text_becomes_a_suggested_insertion_by_its_author() {
     type_at(&mut state, ids[0], Pos::<DocChar>::new(5), " world");
     assert_eq!(text(&state, ids[0]), "Hello world");
     let s = only(&state);
-    assert_eq!(s.kind, SuggestionKind::Insertion);
+    assert_eq!(s.change(), SuggestionChange::Insertion);
     assert_eq!(s.user_id, ALICE);
     assert_eq!(s.author.clone().unwrap().as_str(), "user 1");
     assert_eq!(spans(&s), vec![(5, 11)]);
@@ -225,7 +225,7 @@ fn a_delete_removes_its_own_suggestion_and_marks_the_rest() {
     delete(&mut state, ids[0], (3, 7));
     assert_eq!(text(&state, ids[0]), "Hello");
     let s = only(&state);
-    assert_eq!(s.kind, SuggestionKind::Deletion);
+    assert_eq!(s.change(), SuggestionChange::Deletion);
     assert_eq!(spans(&s), vec![(3, 5)]);
 }
 
@@ -253,10 +253,10 @@ fn deleting_another_peers_insertion_marks_it_rather_than_removing_it() {
     bob.apply_remote(&typed.update.expect("a delta"));
     delete(&mut bob, ids[0], (1, 3));
     assert_eq!(text(&bob, ids[0]), "aXYb");
-    let kinds: Vec<SuggestionKind> = bob.suggestions().iter().map(|s| s.kind).collect();
+    let kinds: Vec<SuggestionChange> = bob.suggestions().iter().map(|s| s.change()).collect();
     assert_eq!(
         kinds,
-        vec![SuggestionKind::Insertion, SuggestionKind::Deletion]
+        vec![SuggestionChange::Insertion, SuggestionChange::Deletion]
     );
     for s in bob.suggestions() {
         assert_eq!(spans(&s), vec![(1, 3)]);
@@ -408,14 +408,14 @@ fn a_span_under_both_marks_goes_when_either_side_removes_it() {
         bob.apply_remote(&typed.update.expect("a delta"));
         delete(&mut bob, ids[0], (1, 3));
         let kind = if resolve_insertion {
-            SuggestionKind::Insertion
+            SuggestionChange::Insertion
         } else {
-            SuggestionKind::Deletion
+            SuggestionChange::Deletion
         };
         let id = bob
             .suggestions()
             .into_iter()
-            .find(|s| s.kind == kind)
+            .find(|s| s.change() == kind)
             .expect("the suggestion")
             .suggestion_id;
         bob.handle_command(if accept {

@@ -272,10 +272,8 @@ impl ProseState {
 
     /// What the paragraph style control names a block, or `None` for a
     /// block it does not name: a code block, a table.
-    pub(super) fn paragraph_kind_of(
-        &self,
-        block: &BlockId,
-    ) -> Option<crate::message::ParagraphKind> {
+    #[must_use]
+    pub fn paragraph_kind_of(&self, block: &BlockId) -> Option<crate::message::ParagraphKind> {
         use crate::message::ParagraphKind;
         Some(match self.block_type_of(block)? {
             BlockType::Heading => ParagraphKind::Heading(self.heading_level_of(block).map_or(

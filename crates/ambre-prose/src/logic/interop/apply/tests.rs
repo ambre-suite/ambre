@@ -7,7 +7,7 @@ use crate::logic::interop::{
 };
 use crate::logic::outcome::{ProseOutcome, tree_id};
 use crate::logic::text::MarkedRun;
-use crate::message::{AnchorState, BlockId, ProseCommand, ProseEvent, SuggestionKind};
+use crate::message::{AnchorState, BlockId, ProseCommand, ProseEvent, SuggestionChange};
 use crate::message::{
     BlockInit, BlockType, ConversionReport, DocChar, ExportFormat, HeadingLevel, ImportFormat,
     InteropError, LiftedBlock, MarkdownFlavor, ProseConstruct, ProseImport, UnsupportedFeature,
@@ -337,6 +337,50 @@ fn an_export_is_idempotent_and_writes_nothing() {
     assert_eq!(state.doc.oplog_vv(), before);
 }
 
+/// `PROSE-IO-192`: a file holds one change per kind. A suggested replacement
+/// walks out as a deletion and an insertion of one author, each over its run.
+#[test]
+fn a_suggested_replacement_walks_out_as_a_deletion_and_an_insertion() {
+    let mut state = document();
+    state.set_user_id(Id::from_bytes([1; 16]));
+    append(&mut state, BlockInit::Paragraph, "a work");
+    state.handle_command(ProseCommand::EnableTrackChanges {
+        mode: crate::message::EditMode::Suggesting,
+    });
+    let query = ambre_bus::app::find::FindText::new("work".to_owned()).map(|text| {
+        ambre_bus::app::find::FindQuery::new(text, crate::message::FindOptions::default())
+    });
+    state.handle_command(ProseCommand::FindStart { query });
+    state.handle_command(ProseCommand::ReplaceOne {
+        replacement: "play".to_owned(),
+    });
+    let ir = state.walk();
+    let Some(IrBlock::Paragraph { runs, .. }) = ir.blocks.last() else {
+        panic!("a paragraph: {:?}", ir.blocks);
+    };
+    let change = |at: Option<Pos<_>>| at.map(|at: Pos<_>| ir.suggestions[at.to_usize()].kind);
+    let read: Vec<_> = runs
+        .iter()
+        .map(|run| {
+            (
+                run.text.as_str(),
+                change(run.deletion),
+                change(run.insertion),
+            )
+        })
+        .collect();
+    use crate::message::SuggestionKind::{Deletion, Insertion};
+    assert_eq!(
+        read,
+        [
+            ("a ", None, None),
+            ("work", Some(Deletion), None),
+            ("play", None, Some(Insertion)),
+        ]
+    );
+    assert_eq!(ir.suggestions.len(), 2);
+}
+
 /// `PROSE-FEAT-091`: the walk carries the stored level
 /// as it is, even one no heading style has.
 #[test]
@@ -508,15 +552,15 @@ mod word {
             "the thread anchors on `world`"
         );
         let suggestions = suggest::pending(&state.doc, &state.roots, &state.binder());
-        let kinds: Vec<(SuggestionKind, Option<&str>)> = suggestions
+        let kinds: Vec<(SuggestionChange, Option<&str>)> = suggestions
             .iter()
-            .map(|s| (s.kind, s.author.as_ref().map(|a| a.as_str())))
+            .map(|s| (s.change(), s.author.as_ref().map(|a| a.as_str())))
             .collect();
         assert_eq!(
             kinds,
             [
-                (SuggestionKind::Insertion, Some("Bob")),
-                (SuggestionKind::Deletion, Some("Eve")),
+                (SuggestionChange::Insertion, Some("Bob")),
+                (SuggestionChange::Deletion, Some("Eve")),
             ]
         );
         assert!(suggestions.iter().all(|s| s.user_id == ALICE));

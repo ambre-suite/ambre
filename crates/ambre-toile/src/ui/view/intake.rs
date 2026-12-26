@@ -109,7 +109,7 @@ impl ToileView {
             // The panel's counter and step origin are published here.
             ToileEvent::FindResults(fr) => {
                 #[cfg(target_arch = "wasm32")]
-                self.find_result.set(Some(fr.clone()));
+                self.find.found(&fr);
                 self.find_hits = fr.hits;
                 self.find_focus = fr.focus.clone();
                 if let Some(focus) = fr.focus {
@@ -216,6 +216,7 @@ impl ToileView {
                 self.drop_lost_caption_editor(&gone);
             }
             ToileEvent::NoteSplit(notes) => self.claim_split(notes),
+            ToileEvent::Copied(copies) => self.claim_copies(copies),
             ToileEvent::Regrouped { from, into } => self.claim_regrouped(&from, into),
             // Every element id on the board, for select-all (`TOILE-UI-033`).
             ToileEvent::BoardIds(ids) => {

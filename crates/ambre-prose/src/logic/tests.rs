@@ -568,6 +568,7 @@ fn a_write_reports_the_history_and_a_no_op_reports_none() {
                 offset: Pos::<DocChar>::new(1),
                 anchor: None,
             },
+            told: crate::message::CaretAudience::Peers,
         },
         ProseCommand::DeleteText {
             block_id: block,

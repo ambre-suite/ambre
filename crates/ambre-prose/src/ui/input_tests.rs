@@ -208,6 +208,34 @@ fn a_new_document_takes_its_first_letter_with_no_press() {
     assert_eq!(rig.caret().offset, Pos::<DocChar>::new(1));
 }
 
+/// `PROSE-UI-566`, `PROSE-UI-590`: a document that holds text opens with the caret at its
+/// start, where the first letter lands. The window stays at the top, and a
+/// caret already placed, by a link for one, keeps its place.
+#[test]
+fn an_opened_document_takes_its_first_letter_at_its_start() {
+    let mut rig = Rig::new(&["the end of a long page"; 90]);
+    let first = rig.logic.root_blocks()[0];
+    rig.logic.handle_command(ProseCommand::InsertText {
+        block_id: first,
+        pos: Pos::<DocChar>::ZERO,
+        text: "Title".to_owned(),
+    });
+    rig.lay();
+    let scroll = rig.ui.viewport.scroll_y;
+    assert!(!rig.type_text("a"), "no caret takes no letter");
+    rig.ui.start_caret();
+    rig.lay();
+    assert_eq!(rig.ui.viewport.scroll_y, scroll);
+    assert!(rig.type_text("a"));
+    rig.deliver();
+    assert_eq!(rig.logic.text_of(&first).as_deref(), Some("aTitle"));
+
+    let last = *rig.blocks().last().expect("ninety paragraphs");
+    rig.ui.set_caret((last, Pos::<DocChar>::new(3)));
+    rig.ui.start_caret();
+    assert_eq!(rig.caret().block_id, last);
+}
+
 /// `PROSE-UI-004`: a dropped command is not echoed.
 #[test]
 fn a_dropped_insertion_leaves_no_echo() {
@@ -612,7 +640,8 @@ fn a_control_pressed_during_a_wait_keeps_its_turn() {
 }
 
 /// `PROSE-UI-143`, `PROSE-UI-027`: a change elsewhere and an event carrying
-/// no change keep the draft; deleting its block drops it.
+/// no change keep the draft; deleting its block drops it there. The letter goes
+/// on in the paragraph the caret goes to.
 #[test]
 fn the_draft_is_dropped_only_with_its_block() {
     let mut rig = Rig::new(&["one", "two"]);
@@ -644,7 +673,10 @@ fn the_draft_is_dropped_only_with_its_block() {
         &mut other,
         ProseCommand::DeleteBlock { block_id: second },
     );
-    assert!(rig.ui.draft.is_empty());
+    assert!(!rig.ui.draft.touches(second));
+    rig.deliver();
+    rig.lay();
+    assert_eq!(rig.ui.shown_text(first).as_deref(), Some("xone!"));
 }
 
 /// `PROSE-UI-143`, `PROSE-UI-178`: deleting a table takes its cells with it,
@@ -1415,25 +1447,26 @@ fn a_point_resolves_to_the_offset_drawn_there_under_zoom_and_scroll() {
     }
 }
 
-/// `PROSE-UI-184`: an insertion the document refuses, because its block was
-/// deleted meanwhile, leaves the view on the text the document holds.
+/// `PROSE-UI-184`: an insertion the document refuses leaves the view on the
+/// text the document holds. No key asks for one, so the test names a block
+/// that is not there.
 #[test]
 fn a_refused_insertion_leaves_the_view_on_the_documents_text() {
     let mut rig = Rig::new(&["one", "two"]);
     let (first, second) = (rig.blocks()[0], rig.blocks()[1]);
-    let mut other = a_collaborator(&rig);
     rig.ui.set_caret((second, Pos::<DocChar>::new(3)));
     rig.type_text("!");
-    receive(
-        &mut rig,
-        &mut other,
-        ProseCommand::DeleteBlock { block_id: second },
-    );
+    for command in &mut rig.outbox {
+        if let ProseCommand::InsertText { block_id, .. } = command {
+            block_id.peer = ambre_core::PeerId::new(77);
+        }
+    }
     rig.deliver();
     rig.lay();
     assert!(rig.ui.inflight.is_empty());
     assert!(rig.ui.draft.is_empty());
-    assert_eq!(rig.caret().block_id, first);
+    assert_eq!(rig.ui.shown_text(second).as_deref(), Some("two"));
+    rig.ui.set_caret((first, Pos::<DocChar>::new(3)));
     rig.type_text("s");
     rig.deliver();
     assert_eq!(rig.logic.text_of(&first).as_deref(), Some("ones"));
@@ -5016,6 +5049,47 @@ fn an_alignment_aligns_the_caret_paragraph_and_each_paragraph_of_a_selection() {
             assert_eq!(rig.logic.paragraph_style_of(&block).align, Some(align));
         }
         assert_eq!(rig.logic.paragraph_style_of(&third).align, None, "{id:?}");
+    }
+}
+
+/// `PROSE-UI-588`: a heading command sets its level on every paragraph the
+/// selection touches, and on no other. It gives the body back only when each
+/// one is of that level already. One undo takes each step back.
+#[test]
+fn a_heading_command_sets_its_level_then_gives_the_body_back() {
+    use crate::message::ParagraphKind::{Body, Heading};
+    use crate::ui::commands::HEADING_LEVELS;
+    let kinds = |rig: &Rig| -> Vec<_> {
+        let blocks = rig.blocks();
+        blocks
+            .iter()
+            .map(|b| rig.logic.paragraph_kind_of(b))
+            .collect()
+    };
+    for (id, level) in HEADING_LEVELS {
+        let mut rig = Rig::new(&["first", "second", "third"]);
+        assert_eq!(rig.format(id), None, "{id:?} with no caret");
+        let (first, second) = (rig.blocks()[0], rig.blocks()[1]);
+        caret_at(&mut rig, first, 2);
+        assert!(rig.format(id).is_some(), "{id:?} at a caret");
+        let one = vec![Some(Heading(level)), Some(Body), Some(Body)];
+        assert_eq!(kinds(&rig), one, "{id:?}");
+
+        // One paragraph of the two has the level: both take it.
+        rig.ui.cursor = Some(CursorPosition {
+            block_id: second,
+            offset: Pos::<DocChar>::new(3),
+            anchor: Some((first, Pos::<DocChar>::new(1))),
+        });
+        assert!(rig.format(id).is_some(), "{id:?} over a selection");
+        let both = vec![Some(Heading(level)), Some(Heading(level)), Some(Body)];
+        assert_eq!(kinds(&rig), both, "{id:?}");
+        assert!(rig.format(id).is_some(), "{id:?} again");
+        assert_eq!(kinds(&rig), vec![Some(Body); 3], "{id:?} again");
+        rig.logic.handle_command(ProseCommand::Undo);
+        assert_eq!(kinds(&rig), both, "one undo");
+        rig.logic.handle_command(ProseCommand::Undo);
+        assert_eq!(kinds(&rig), one, "a second undo");
     }
 }
 

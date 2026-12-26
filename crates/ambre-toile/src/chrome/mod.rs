@@ -71,7 +71,7 @@ pub use crate::message::AddressError;
 pub use crate::ui::embed::{EmbedTarget, PlacedEmbed};
 pub use crate::ui::interop::{DroppedFile, IMPORT_ACCEPT, accepts as accepts_file};
 pub use crate::ui::link::{LinkEdit, ShellNav};
-pub use find::{FindPanel, FindPanelState, FindRequest};
+pub use find::BoardFind;
 
 // The pins, the pick, the badge and the panel's filter are pure and host-tested
 // in `ui::comments` (like `ui::find`); the launcher names them through

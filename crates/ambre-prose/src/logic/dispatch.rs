@@ -391,6 +391,11 @@ impl ProseState {
                 focus,
                 kind,
             } => self.set_selection_kind(anchor, focus, kind),
+            ProseCommand::ToggleSelectionHeading {
+                anchor,
+                focus,
+                level,
+            } => self.toggle_selection_heading(anchor, focus, level),
             ProseCommand::SetSelectionList {
                 anchor,
                 focus,
@@ -465,7 +470,7 @@ impl ProseState {
             ProseCommand::ReplaceOne { replacement } => self.replace_one(&replacement),
             ProseCommand::ReplaceAll { replacement } => self.replace_all(&replacement),
             ProseCommand::SuggestSpelling { block_id, range } => {
-                self.suggest_spelling(block_id, range, range)
+                self.suggest_spelling((block_id, range), (block_id, range))
             }
             ProseCommand::CorrectSpelling {
                 block_id,
@@ -527,7 +532,7 @@ impl ProseState {
             }
             ProseCommand::EnableTrackChanges { mode } => self.enable_track_changes(mode),
             ProseCommand::Suggestion(verdict) => self.decide_suggestions(verdict),
-            ProseCommand::UpdateCursor { pos } => self.update_cursor(&pos),
+            ProseCommand::UpdateCursor { pos, told } => self.update_cursor(&pos, told),
             ProseCommand::Undo => self.apply_history(HistoryStep::Undo),
             ProseCommand::Redo => self.apply_history(HistoryStep::Redo),
             // The native header needs the identity the registry holds. So the

@@ -13,6 +13,7 @@ pub(crate) type Relays = (
 
 /// The slots the mount fills with the `!Send` handles it creates, for the
 /// launcher to read back once the mount returns.
+#[cfg_attr(test, derive(Clone))]
 pub(crate) struct ShellSlots {
     pub(crate) store: Slot<CommandStates>,
     pub(crate) toile_store: Slot<CommandStates>,
@@ -95,7 +96,15 @@ pub(crate) struct ShellWiring {
 /// (which owns the `<canvas>`) plus the landing overlay shown on `/`. All
 /// reactive state is created here (the mount owner) and published via the slots
 /// so the imperative engine wiring in `main` can read it back.
+///
+/// The page keeps its shell for its whole life.
 pub(crate) fn mount_shell(wiring: ShellWiring) {
+    std::mem::forget(mounted_shell(wiring));
+}
+
+/// The shell [`mount_shell`] leaves on the body, unmounted when dropped.
+/// `None` on a page with no body.
+pub(crate) fn mounted_shell(wiring: ShellWiring) -> Option<impl std::any::Any> {
     let ShellWiring {
         to_logic,
         clipboard_paste,
@@ -159,7 +168,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
         look: grid_look,
         active_sheet,
         filter_active,
-        find_result,
+        find: find_trame,
         view_cmd: trame_view_cmd,
         cover: _,
         followed: trame_followed,
@@ -184,10 +193,11 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
         set_link: toile_set_link,
         followed_link: toile_followed_link,
         present_mode: present_toile,
-        find_result: find_result_toile,
+        find: find_toile,
         cover: shell_cover,
     } = toile;
-    leptos::mount::mount_to_body(move || {
+    let body = web_sys::window()?.document()?.body()?;
+    let handle = leptos::mount::mount_to(body, move || {
         // The store stays here (in the mount owner, NOT in the view): it is `Rc`
         // and the switchboard drives it. The shell sees only its toggle
         // signals (Send), so the `<Router>` subtree stays Send.
@@ -227,8 +237,6 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
         *current_doc_slot.borrow_mut() = Some(current_doc);
         let filter_popover = RwSignal::new(None::<trame_chrome::FilterPopoverState>);
         let filter_values = RwSignal::new(Vec::<String>::new());
-        let find_state = RwSignal::new(None::<trame_chrome::FindReplaceState>);
-        let find_state_toile = RwSignal::new(toile_chrome::FindPanelState::Closed);
         // The multi-column sort dialog (`trame-sort`), which Trame's relay
         // opens on the Logic thread's reply.
         let sort_dialog = RwSignal::new(None::<trame_chrome::SortDialogState>);
@@ -283,7 +291,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
         let toile_dialogs = toile_chrome::ToileDialogs::new();
         let handler = if booted == ambre_bus::DocType::Toile {
             AppHandler::Toile(toile_chrome::ToileHandler {
-                find: find_state_toile,
+                find: find_toile,
                 tool: toile_active_tool,
                 menu_cmd: toile_menu_cmd,
                 dropped: toile_dropped_file,
@@ -292,17 +300,12 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
                 scope: toile_ctx_scope,
             })
         } else if booted == ambre_bus::DocType::Prose {
-            AppHandler::Prose(ambre_prose::chrome::ProseHandler {
-                format: prose_signals.format,
-                at_caret: prose_signals.at_caret,
-                intent: prose_signals.intent,
-                page_setup: prose_signals.page_setup,
-                style_ask: prose_signals.style_ask,
-                headings_list: prose_signals.headings_list,
-                now: || ambre_core::Instant::<ambre_core::Authored>::new(js_sys::Date::now() as u64),
+            AppHandler::Prose(ambre_prose::chrome::ProseHandler::new(
+                prose_signals,
+                || ambre_core::Instant::<ambre_core::Authored>::new(js_sys::Date::now() as u64),
                 // The session's zone, by its IANA name, as the browser
                 // resolves it. A name the browser does not give reads as UTC.
-                zone: || {
+                || {
                     let format = js_sys::Intl::DateTimeFormat::new(
                         &js_sys::Array::new(),
                         &js_sys::Object::new(),
@@ -313,7 +316,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
                         .and_then(|name| ambre_prose::message::TimeZone::named(name).ok())
                         .unwrap_or_default()
                 },
-            })
+            ))
         } else if booted == ambre_bus::DocType::Murmure {
             AppHandler::Murmure(ambre_murmure::chrome::MurmureHandler {
                 relay: murmure_relay,
@@ -321,7 +324,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
             })
         } else {
             AppHandler::Trame(trame_chrome::TrameHandler {
-                find: find_state,
+                find: find_trame,
                 filter_popover,
                 filter_values,
                 style: style_state,
@@ -392,10 +395,6 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
             current_doc,
             filter_popover,
             filter_values,
-            find_state,
-            find_result,
-            find_state_toile,
-            find_result_toile,
             booted,
             prose_figures,
             prose_zoom,
@@ -465,4 +464,5 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
             </Router>
         }
     });
+    Some(handle)
 }

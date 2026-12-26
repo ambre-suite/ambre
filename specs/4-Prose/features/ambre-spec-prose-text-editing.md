@@ -57,7 +57,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-037` | `POST` | What survives of the last paragraph MUST be appended to the first. | this spec section 3 | `ambre_prose::logic::text::tests::a_deletion_across_a_boundary_joins_the_two_paragraphs`; `::the_endpoints_arrive_in_either_order`; `ambre_belt::prose::tests::enter_splits_a_paragraph_and_backspace_joins_it_back` -- browser tier: `Backspace` at the start of the second paragraph, then the count reads one paragraph and the export the joined text | none | verified |
+| `PROSE-037` | `POST` | What survives of the last paragraph MUST be appended to the first, unless the edge of a cell parts the two (`PROSE-FEAT-490`). | this spec section 3 | `ambre_prose::logic::text::tests::a_deletion_across_a_boundary_joins_the_two_paragraphs`; `::the_endpoints_arrive_in_either_order`; `ambre_belt::prose::tests::enter_splits_a_paragraph_and_backspace_joins_it_back` -- browser tier: `Backspace` at the start of the second paragraph, then the count reads one paragraph and the export the joined text | none | verified |
 | `PROSE-101` | `POST` | Every paragraph the deletion emptied MUST be removed, except the first of the range, which `PROSE-041` keeps. A block that carries no body was emptied by nothing and MUST stay, a picture aside (`PROSE-UI-530`). | this spec section 3 | `ambre_prose::logic::text::tests::a_deletion_removes_every_paragraph_it_emptied`; `::a_deletion_that_empties_the_first_paragraph_keeps_it`; `::a_deletion_crossing_a_table_leaves_the_table_standing` | none | verified |
 | `PROSE-041` | `FRAME` | The deletion MUST NOT change the identity of the first paragraph or its paragraph style, whichever of the two the caret started in. | this spec section 3 | `ambre_prose::logic::text::tests::the_join_keeps_the_first_paragraphs_identity_and_style`; `::a_deletion_that_empties_the_first_paragraph_keeps_it` | none | verified |
 
@@ -72,7 +72,10 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-042` | `FRAME` | The split MUST NOT change the text the two paragraphs carry between them, marks included, or the identity of the source paragraph. | this spec section 3 | `ambre_prose::logic::text::tests::a_split_leaves_the_text_the_two_paragraphs_carry_between_them`; `::a_split_carries_the_marks_of_the_text_it_moves`; `ambre_prose::logic::convergence_tests::a_split_and_a_concurrent_insertion_both_survive` | none | verified |
 | `PROSE-UI-214` | `POST` | A press in the paragraph a split opens MUST land in it once the document has named it, before a layout carries it. | this spec section 3 | `ambre_prose::ui::paint::tests::a_press_in_the_paragraph_a_split_opens_lands_in_it` | none | verified |
 | `PROSE-UI-565` | `POST` | A press before the first layout MUST leave the keyboard focus in the text field, though it hits nothing. | this spec section 3; `CHROME-102` | `ambre_app::host::prose::view::tests::a_press_in_the_page_focuses_the_pipe` -- wasm tier, the press is consumed, so the browser never moves the focus to the canvas | none | verified |
-| `PROSE-UI-566` | `POST` | The page of a document just created here MUST show with the caret at the start of its text, so the first letter needs no press. | this spec section 3; `CHROME-676` | `ambre_prose::ui::input_tests::a_new_document_takes_its_first_letter_with_no_press`; `ambre_belt::opening::tests::a_new_document_keeps_the_letters_typed_while_it_opens` -- in the browser, no press comes before the letters | none | verified |
+| `PROSE-UI-566` | `POST` | A document that opens MUST show with the caret at the start of its text, unless the opening placed one elsewhere. | this spec section 3; `CHROME-676` | `ambre_prose::ui::input_tests::a_new_document_takes_its_first_letter_with_no_press`; `::an_opened_document_takes_its_first_letter_at_its_start`; `ambre_belt::opening::tests::a_new_document_keeps_the_letters_typed_while_it_opens`; `ambre_belt::opening::tests::an_opened_page_takes_its_first_letters_at_its_start` -- browser tier, no press comes before the letters, and a reload reads them | none | verified |
+| `PROSE-UI-585` | `FRAME` | A document the user can only read MUST open with no caret. | this spec section 3; `BUS-050` | `ambre_bus::outbox::tests::a_reader_writes_nothing_and_still_reads` -- the page asks for the right, and no notice follows; `ambre_belt::reader::tests::a_reader_writes_only_while_the_owner_lets_them` -- browser tier | none | verified |
+| `PROSE-UI-586` | `FRAME` | A peer MUST NOT see the caret an opening placed before its user moves it, presses or types. | this spec section 3; `PROSE-174` | `ambre_prose::ui::input_tests::caret_told::the_caret_of_an_opening_reaches_no_peer_before_the_user_takes_it_up`; `::a_picture_file_lands_after_the_paragraph_of_the_opening` -- the Logic thread knows it | none | verified |
+| `PROSE-UI-590` | `FRAME` | The caret an opening places MUST NOT scroll the page. | this spec section 3; `PROSE-UI-566` | `ambre_prose::ui::input_tests::an_opened_document_takes_its_first_letter_at_its_start` -- the scroll reads the same before and after | none | verified |
 | `PROSE-UI-216` | `POST` | A press in a table cell MUST land in that cell's text, at the offset under the pointer, whether the run drawn there is laid or provisional. | this spec section 3 | `ambre_prose::ui::paint::tests::a_press_in_a_cell_lands_in_its_text`; `::a_press_in_a_stale_cell_draft_lands_where_it_was_drawn` -- a draft replayed since the frame | none | verified |
 
 ### 1.6 Compose with an input method
@@ -92,6 +95,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-143` | `POST` | The draft MUST be dropped only when the block it is anchored in, or a block holding it, is deleted. | this spec section 3 | `ambre_prose::ui::input_tests::the_draft_is_dropped_only_with_its_block`; `::deleting_a_table_drops_the_draft_in_its_cell` | none | verified |
 | `PROSE-UI-178` | `POST` | When that block is deleted, the caret MUST collapse to the nearest confirmed position. | this spec section 3 | `ambre_prose::ui::input_tests::the_caret_of_a_deleted_block_collapses_beside_it`; `::deleting_a_table_drops_the_draft_in_its_cell`; `::a_caret_in_a_cell_deletes_and_never_goes_missing` -- cells emptied put it in the first one, and a row a peer deletes puts it beside the table | none | verified |
 | `PROSE-UI-182` | `POST` | An edit sent before the view took a concurrent change MUST land where it was typed, and the view and the document MUST end on one text. | this spec section 3 | `ambre_prose::ui::input_tests::typing_in_flight_and_a_remote_deletion_land_on_one_text`; `::a_remote_insertion_before_the_draft_shifts_it`; `::a_word_typed_after_an_undone_deletion_stays_whole` -- an undo tells the view what it put back; `ambre_prose::ui::input_tests::race::the_view_the_document_and_the_peer_end_on_one_text`; `::every_letter_typed_over_a_selection_is_kept` -- a peer types, deletes and adds a note meanwhile; `::letters_typed_over_a_selection_a_peer_types_in_are_all_kept`; `::letters_typed_over_a_selection_a_peer_deletes_are_all_kept`; `::a_paste_crosses_a_deletion_of_a_peer_and_lands_whole`; `ambre_prose::logic::document::rebase::tests::both_orders_land_on_one_text` | none | verified |
+| `PROSE-UI-584` | `POST` | When a peer parts a paragraph, joins two or deletes one, a caret, a selection and an edit on its way MUST follow the text they stand in. With that text gone, they MUST go where `PROSE-UI-178` puts the caret, and a letter typed there MUST be kept. | this spec section 3 | `ambre_prose::ui::input_tests::race::a_letter_typed_after_a_peer_parts_the_paragraph_stays_with_its_text`; `::a_letter_typed_after_a_peer_joins_two_paragraphs_stays_with_its_text`; `::a_selection_follows_its_text_through_a_part_and_a_join`; `::a_selection_left_with_no_text_takes_none`; `::a_letter_typed_in_a_paragraph_a_peer_deletes_is_kept`; `::the_caret_follows_its_text_through_the_undo_of_a_peer`; `::the_caret_finds_its_text_after_many_changes_at_once`; `::the_view_the_document_and_the_peer_end_on_one_text`; `ambre_prose::logic::document::rebase::tests::an_edit_and_a_moved_text_land_on_one_document`; `::a_caret_and_the_end_of_a_range_part_at_the_cut` | none | verified |
 | `PROSE-UI-183` | `FRAME` | Input that follows a split or a deletion across blocks MUST wait until the document has taken it, and MUST then land in the text it left. | this spec section 3 | `ambre_prose::ui::input_tests::typing_right_after_enter_lands_in_the_new_paragraph`; `ambre_belt::prose::tests::enter_splits_a_paragraph_and_backspace_joins_it_back` -- browser tier: `Enter` and three keys sent in one action, then the Markdown export reads the keys at the start of the new paragraph | none | verified |
 | `PROSE-UI-502` | `FRAME` | Input that follows a command which adds or removes a block, an undo or a redo MUST wait for its answer, whichever control sent it. | this spec section 3; `PROSE-UI-183` | `ambre_prose::ui::input_tests::a_letter_typed_right_after_an_undo_lands_where_it_puts_the_caret`; `::a_letter_typed_right_after_a_table_is_deleted_is_kept`; `::a_letter_typed_right_after_a_cell_is_emptied_is_kept`; `::a_control_pressed_during_a_wait_keeps_its_turn`; `::a_command_that_moves_no_block_leaves_during_a_wait`; `ambre_prose::ui::input_tests::refresh::every_command_that_changes_the_blocks_holds_the_inputs_after_it`; `ambre_app::host::prose::view::tests::a_letter_after_a_command_of_a_control_waits_for_it` -- wasm tier: each command, then a letter before the next frame | none | verified |
 | `PROSE-UI-198` | `FAIL` | Input held past its bound MAY lose a key or a pointer input, and MUST NOT lose text: a run typed or committed MUST join the text held before it. | this spec section 3 | `ambre_prose::ui::input_tests::held_text_is_never_dropped` | none | verified |
@@ -104,7 +108,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** none: the draft is view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path. Every mutation leaves as a command (`PROSE-UI-002`,
   `features/ambre-spec-prose-engine.md section 1`).
-* **Verification.** 51 `verified`. `PROSE-101` reads two tests, because the paragraph the caret
+* **Verification.** 55 `verified`. `PROSE-101` reads two tests, because the paragraph the caret
   started in is the one a deletion does not remove.
 
 ---
@@ -117,7 +121,7 @@ Two peers in one paragraph. No test resolves yet: the last column names the row 
 |---|---|---|---|---|
 | types `hello` fast | -- | the five characters, one command each | the text under the caret at once, before the round trip | none -- `PROSE-UI-134` |
 | is mid-word when Bob's change arrives | inserts a word earlier in the same paragraph | both edits, in arrival order | Alice's pending letters, shifted past Bob's word, still under her caret | none -- `PROSE-UI-028` |
-| is mid-word | deletes the paragraph she is typing in | Bob's deletion | Alice's draft dropped, her caret at the nearest surviving position | none -- `PROSE-UI-143` |
+| is mid-word | deletes the paragraph she is typing in | Bob's deletion, and the letters not yet sent | her caret and those letters at the nearest surviving position | none -- `PROSE-UI-584` |
 | is composing with an input method | inserts a word earlier | Bob's word alone, until the composition ends | Alice's preview unbroken; the committed text lands where her caret now is | none -- `PROSE-UI-029`, `PROSE-UI-142` |
 | selects a sentence and types over it | -- | the deletion, then the insertion, in that order | the sentence replaced | none -- `PROSE-UI-030` |
 | types a word while Bob's deletion is on its way | deletes the words before Alice's caret | both edits | Alice's word where she typed it, on both screens | none -- `PROSE-UI-182` |
@@ -178,9 +182,9 @@ the answer, and never shrinks before it. A press in a cell lands in the text dra
 The draft holds what was typed during one round trip, so it needs no cap. A Logic thread that
 never answers has failed, and the fatal path takes the view down with it (`ARCH-009`).
 
-**Where a new document starts.** A page shows no caret until a press places one, and a letter with no
-caret goes nowhere. A document just created is empty, and its user means to write. So its page
-shows with the caret at the start (`PROSE-UI-566`).
+**Where a document starts.** A letter with no caret goes nowhere. So a page opens with the caret at
+the start, as in Google Docs (`PROSE-UI-566`). The owner ruled it on 2026-12-26. A reader gets none,
+since they cannot type (`PROSE-UI-585`). Peers see it once its user takes it up (`PROSE-UI-586`).
 
 **The composition.** The input method's text in progress is not the draft: it was never sent.
 The view keeps it apart, as one string, and shapes it apart. It draws it underlined at the
@@ -200,7 +204,7 @@ carries. Anything else erases keystrokes the user is still typing.
 | carries no delta -- a media download, presence, any content-free event | untouched (`PROSE-UI-027`) |
 | confirms the local edit | each entry taken as drawn is kept until a layout carries it (`PROSE-UI-005`); one not taken as drawn leaves the draft, and the Logic thread redraws it |
 | touches other blocks, or this one from another peer | reanchored over the applied shift (`PROSE-UI-028`) |
-| deleted the anchored block | dropped, the caret collapses to the confirmed position (`PROSE-UI-143`) |
+| parted, joined or deleted the anchored block | moved with the text; else dropped, the caret at the confirmed position (`PROSE-UI-143`, `PROSE-UI-584`) |
 
 **Catching up.** The view draws an edit before the Logic thread takes it, so the two can cross.
 The Logic thread numbers each change the view did not draw and keeps it until the view says it
@@ -208,6 +212,10 @@ applied it. An insertion or a deletion is transformed through the changes its se
 and each of those through it. The view transforms what it receives through its own edits still in
 flight, so both sides end on one text (`PROSE-UI-182`). At one position, the Logic thread's
 insertion goes first.
+
+A part and a join reach the document as text deleted here and inserted there. The Logic thread
+tells the view a move instead, so a place in that text goes to the other block (`PROSE-UI-584`). A
+letter the document took before it heard of the part stays in the first paragraph.
 
 A deletion grows by what a peer typed inside it. One a peer emptied is still answered, since the
 view counts the answers. The answers of a pass leave with its layout (`ARCH-151`).

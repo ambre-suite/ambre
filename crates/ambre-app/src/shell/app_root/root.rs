@@ -78,10 +78,6 @@ pub(crate) fn AppRoot() -> impl IntoView {
         current_doc,
         filter_popover,
         filter_values,
-        find_state,
-        find_result,
-        find_state_toile,
-        find_result_toile,
         booted,
         prose_figures,
         prose_zoom,
@@ -460,6 +456,8 @@ pub(crate) fn AppRoot() -> impl IntoView {
         }),
     });
 
+    let find = commands.find();
+
     // A panel's intent becomes its application's command in that application's
     // crate (`ARCH-018`). The shell only sends it to the routed document.
     let trame = {
@@ -502,25 +500,9 @@ pub(crate) fn AppRoot() -> impl IntoView {
         let trame = trame.clone();
         move |req| trame(TrameIntent::Sort(req))
     });
-    let on_find = Callback::new({
-        let trame = trame.clone();
-        move |q| trame(TrameIntent::Find(q))
-    });
-    let on_find_toile = Callback::new({
-        let toile = toile.clone();
-        move |q| toile(ToileIntent::Find(q))
-    });
     let on_present_intent = Callback::new({
         let toile = toile.clone();
         move |intent| toile(ToileIntent::Present(intent))
-    });
-    let on_replace = Callback::new({
-        let trame = trame.clone();
-        move |r| trame(TrameIntent::Replace(r))
-    });
-    let on_replace_all = Callback::new({
-        let trame = trame.clone();
-        move |r| trame(TrameIntent::ReplaceAll(r))
     });
     let on_sheet_activate = Callback::new({
         let trame = trame.clone();
@@ -920,6 +902,9 @@ pub(crate) fn AppRoot() -> impl IntoView {
             // docked to either side covers none of it (`CHROME-153`). A board
             // that presents shows none.
             <CanvasOverlay slot>
+                // The find panel, one for the three document applications
+                // (`FIND-016`). A Murmure page has none.
+                {find.map(|port| view! { <ambre_chrome::FindPanel port=port /> })}
                 {if boot_is_toile {
                     let phone_surfaces = phone_surfaces.clone();
                     view! {
@@ -1209,25 +1194,6 @@ pub(crate) fn AppRoot() -> impl IntoView {
             shell=palette_shell(booted)
             on_shell=on_shell_row
         />
-        // Find panel, pinned top-right. Trame ships `trame-find-replace`;
-        // Toile ships a find-only panel (`toile-find`). The booted app kind
-        // is fixed per page load, so exactly one is mounted.
-        {(!boot_is_toile).then(|| view! {
-            <trame_chrome::FindReplace
-                state=find_state
-                result=find_result
-                on_find=on_find
-                on_replace=on_replace
-                on_replace_all=on_replace_all
-            />
-        })}
-        {boot_is_toile.then(|| view! {
-            <toile_chrome::FindPanel
-                state=find_state_toile
-                result=find_result_toile
-                on_find=on_find_toile
-            />
-        })}
         // Toile presenter overlay panel (toile-presentation): speaker notes +
         // navigation, shown while presentation mode is active. Visibility is
         // driven by the `present_toile` signal (mirrored from PresentModeChanged);
