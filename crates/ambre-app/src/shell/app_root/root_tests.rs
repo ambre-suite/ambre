@@ -741,6 +741,8 @@ async fn the_header_links_home_and_names_the_open_document() {
     leptos::task::tick().await;
     let name = query(".ambre-doc-name").expect("the name of the open document");
     let name: &web_sys::HtmlInputElement = name.dyn_ref().expect("a field");
+    // The field takes its text in the task after the one that draws it.
+    leptos::task::tick().await;
     assert_eq!(name.value(), "Plan");
 
     // A plain click moves the address bar home, which the frame loop reads.

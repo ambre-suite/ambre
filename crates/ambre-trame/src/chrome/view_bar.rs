@@ -20,6 +20,7 @@ pub fn FilterViewBar(
     /// Where the bar sends Leave and the entry of its menu.
     on_data: Callback<TrameCommand>,
 ) -> impl IntoView {
+    let access = ambre_chrome::PageAccess::here();
     let menu = RwSignal::new(Openness::Closed);
     let send = move |command: Option<TrameCommand>| {
         menu.set(Openness::Closed);
@@ -33,7 +34,10 @@ pub fn FilterViewBar(
             OpenView::Saved { name, .. } => name,
             OpenView::Temporary => ambre_commands::tr!("Temporary view").to_owned(),
         };
-        let action = views.with_untracked(ViewList::bar_action);
+        // A reader leaves the view, and saves or deletes none (`CHROME-696`).
+        let action = views
+            .with_untracked(ViewList::bar_action)
+            .filter(|_| access.writing() == ambre_chrome::Writing::Allowed);
         let entry = action.map(|action| {
             let words = match action {
                 BarAction::Delete => ambre_commands::tr!("Delete the view"),
@@ -84,7 +88,7 @@ pub fn FilterViewBar(
             >
                 <leptos_icons::Icon icon=icondata::LuFunnel />
                 <span class="ambre-trame-view-name">{name}</span>
-                <span class="ambre-trame-view-anchor">
+                {entry.map(|entry| view! { <span class="ambre-trame-view-anchor">
                     <IconButton
                         look=IconLook::Ghost
                         icon=icondata::LuChevronDown
@@ -100,7 +104,7 @@ pub fn FilterViewBar(
                         })
                     />
                     {entry}
-                </span>
+                </span> })}
                 <button
                     type="button"
                     class="ambre-trame-view-leave"

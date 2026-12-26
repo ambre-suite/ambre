@@ -115,6 +115,12 @@ ambre_chrome::stroke_glyph!(
     r#"<path d="M3 6h4 M3 12h8 M3 18h12 M18 4v16 M15 17l3 3 3-3" />"#
 );
 
+/// What a page of this application offers its user (`CHROME-696`).
+#[must_use]
+pub fn page_access() -> ambre_chrome::PageAccess {
+    ambre_chrome::PageAccess::new(crate::ui::commands::READS)
+}
+
 /// The glyph a command of the sheet declares, resolved to its asset.
 #[must_use]
 pub fn icon_of(command: &ambre_chrome::commands::Command) -> Option<icondata::Icon> {

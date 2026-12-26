@@ -628,7 +628,7 @@ fn target_is_editable(event: &web_sys::KeyboardEvent) -> bool {
     }
     // A press of a control takes the focus off the pipe. The view still hears
     // the next character, and may open an editor on it. So the pipe says here
-    // too whether that character is text (`CHROME-696`).
+    // too whether that character is text (`CHROME-702`).
     if typing.is_none() && is_bare_character(event) && pipe_takes_text() {
         return true;
     }

@@ -294,6 +294,7 @@ pub fn CommandPalette(
         }
     });
 
+    let access = crate::PageAccess::here();
     let rows = Memo::new(move |_| {
         let entries = entries.map(|e| e.get()).unwrap_or_default();
         let counted = |id| counted.and_then(|title| title.run(id));
@@ -306,6 +307,11 @@ pub fn CommandPalette(
             &crate::language(),
         )
         .into_iter()
+        // The rows a reader gets change no document (`CHROME-696`).
+        .filter(|row| match row {
+            PaletteRow::Command(c) => access.offers(c.id),
+            _ => true,
+        })
         .map(|row| match row {
             PaletteRow::Entry(e) => Drawn {
                 chosen: Chosen::Entry(e.key),

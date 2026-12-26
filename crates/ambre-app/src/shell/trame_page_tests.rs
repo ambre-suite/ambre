@@ -575,6 +575,16 @@ impl Page {
             .await;
     }
 
+    /// Tell the page that the role of its user is now `role`.
+    pub(super) async fn give_role(&mut self, role: ambre_bus::Role) {
+        let event = UiEvent::DocumentRole {
+            document_id: self.id,
+            role,
+        };
+        self.commands.hear_roles(&event, &mut Default::default());
+        self.settle().await;
+    }
+
     /// Let what waits for a frame or a file of the browser happen.
     pub(super) async fn settle_later(&mut self) {
         for _ in 0..10 {

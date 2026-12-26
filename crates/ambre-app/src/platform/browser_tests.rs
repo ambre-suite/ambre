@@ -514,7 +514,7 @@ fn a_pipe_that_is_not_typing_gives_its_keys_to_the_keymap() {
     pipe.element().remove();
 }
 
-/// `CHROME-696`: after a press of a control, the pipe of the page still says
+/// `CHROME-702`: after a press of a control, the pipe of the page still says
 /// whether a character is text. A chord is a command from there.
 #[wasm_bindgen_test]
 fn a_character_off_the_pipe_is_text_when_the_pipe_takes_text() {

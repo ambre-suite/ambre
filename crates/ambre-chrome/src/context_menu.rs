@@ -257,6 +257,7 @@ pub fn ContextMenu(
     #[prop(optional_no_strip)]
     count: Option<Signal<String>>,
 ) -> impl IntoView {
+    let access = crate::PageAccess::here();
     let menu_ref = NodeRef::<html::Ul>::new();
     let focused = RwSignal::new(0usize);
     let menu_at = RwSignal::new(Point::default());
@@ -383,7 +384,10 @@ pub fn ContextMenu(
         // Only `Item` rows are focusable. Build the parallel command + typeahead
         // vectors over them, skipping separators, so keyboard nav and the roving
         // `data-idx` index the items, not the raw rows.
-        let rows = entries.get();
+        let rows = readable(entries.get(), access);
+        if rows.is_empty() {
+            return None;
+        }
         let cmds: Vec<StaticKey<Commands>> = rows
             .iter()
             .filter_map(|e| match e {
@@ -538,6 +542,21 @@ pub fn ContextMenu(
             </ul>
         })
     }
+}
+
+/// The rows of `entries` the page offers now (`CHROME-696`). A reader gets
+/// each command that changes no document. A separator, a note and a disabled
+/// row stay out: the few rows left need none.
+fn readable(entries: Vec<MenuEntry>, access: crate::PageAccess) -> Vec<MenuEntry> {
+    if access.writing() == crate::Writing::Allowed {
+        return entries;
+    }
+    entries
+        .into_iter()
+        .filter(|entry| {
+            matches!(entry, MenuEntry::Item(item) if !item.disabled && access.offers(item.command))
+        })
+        .collect()
 }
 
 /// Place a menu of extent `size` opened at click point `at`, in a viewport

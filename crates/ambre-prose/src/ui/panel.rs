@@ -667,6 +667,38 @@ pub fn orientation_of(format: &PageFormat) -> crate::logic::document::Orientatio
     }
 }
 
+/// The page in words, for a reader who gets no control: its paper, its
+/// orientation and its margins (`CHROME-698`). Four margins of one length
+/// read once. Others read in the order top, bottom, left, right.
+#[must_use]
+pub fn page_words(format: &PageFormat, measure: ambre_client_core::MeasureSystem) -> String {
+    use crate::logic::document::Orientation;
+    let paper = Paper::of(format).label();
+    let orientation = match orientation_of(format) {
+        Orientation::Portrait => ambre_commands::tr!("portrait"),
+        Orientation::Landscape => ambre_commands::tr!("landscape"),
+    };
+    let all = [
+        format.margin_top,
+        format.margin_bottom,
+        format.margin_left,
+        format.margin_right,
+    ]
+    .map(|margin| super::ruler::length_text(margin.in_unit::<ambre_core::Pt>(), measure));
+    let one = all.iter().all(|margin| Some(margin) == all.first());
+    let margins = if one {
+        all.into_iter().next().unwrap_or_default()
+    } else {
+        all.join(" / ")
+    };
+    ambre_commands::trf!(
+        "{paper}, {orientation}, margins of {margins}",
+        paper = paper,
+        orientation = orientation,
+        margins = margins
+    )
+}
+
 /// The page with `paper`, in the orientation the page has now. `None` for
 /// [`Paper::Other`], which names no dimensions.
 #[must_use]
