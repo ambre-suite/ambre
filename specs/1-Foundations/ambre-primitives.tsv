@@ -6899,3 +6899,13 @@ ambre-trame | src/ui/protections.rs | crate::ui::protections | breach(reason) | 
 ambre-trame | src/ui/protections.rs | crate::ui::protections | refusal(reason) | param | &str	free-text	the reason the author of a protection typed
 ambre-trame | src/ui/protections.rs | crate::ui::protections | sentence() | ret | &str	free-text	the reason the author of a protection typed, without its last stop
 ambre-trame | src/ui/protections.rs | crate::ui::protections | sentence(reason) | param | &str	free-text	the reason the author of a protection typed
+ambre-trame | src/ui/protection_form_state.rs | crate::ui::protection_form_state | Draft.cells | field | String	free-text	the cells a user types in a field
+ambre-trame | src/ui/protection_form_state.rs | crate::ui::protection_form_state | Draft.reason | field | String	free-text	the reason the author of a protection typed
+ambre-trame | src/ui/protection_form_state.rs | crate::ui::protection_form_state | Line.cells | field | String	free-text	the A1 reference a line of the panel shows
+ambre-trame | src/ui/protection_form_state.rs | crate::ui::protection_form_state | Line.reason | field | String	free-text	the reason the author of a protection typed
+ambre-trame | src/ui/protection_form_state.rs | crate::ui::protection_form_state | Line.writers | field | Vec<String>	free-text	the display names a line of the panel shows
+ambre-trame | src/ui/protection_form_state.rs | crate::ui::protection_form_state | Msg::CellsTyped.0 | field | String	free-text	the cells a user types in a field
+ambre-trame | src/ui/protection_form_state.rs | crate::ui::protection_form_state | Msg::ReasonTyped.0 | field | String	free-text	the reason the author of a protection typed
+ambre-trame | src/ui/protection_form_state.rs | crate::ui::protection_form_state | State::writers() | ret | Vec<String>	free-text	the display names a line of the panel shows
+ambre-trame | src/ui/typed_range.rs | crate::ui::typed_range | corner(text) | param | &str	free-text	the cells a user types in a field
+ambre-trame | src/ui/typed_range.rs | crate::ui::typed_range | typed_range(text) | param | &str	free-text	the cells a user types in a field
