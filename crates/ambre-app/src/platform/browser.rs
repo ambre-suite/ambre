@@ -670,7 +670,7 @@ pub(crate) fn install_command_keys(keymap: Keymap, commands: shell::CommandPath)
 }
 
 /// The listeners [`install_command_keys`] leaves on the document.
-pub(crate) fn command_keys(keymap: Keymap, commands: shell::CommandPath) -> Option<ChordListeners> {
+fn command_keys(keymap: Keymap, commands: shell::CommandPath) -> Option<ChordListeners> {
     let palette = commands.palette_open;
     listen_chords(keymap, palette, move |id, target, event| {
         if commands.key(id, target) {

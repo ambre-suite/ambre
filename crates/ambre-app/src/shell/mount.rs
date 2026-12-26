@@ -104,7 +104,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
 
 /// The shell [`mount_shell`] leaves on the body, unmounted when dropped.
 /// `None` on a page with no body.
-pub(crate) fn mounted_shell(wiring: ShellWiring) -> Option<impl std::any::Any> {
+fn mounted_shell(wiring: ShellWiring) -> Option<impl std::any::Any> {
     let ShellWiring {
         to_logic,
         clipboard_paste,
