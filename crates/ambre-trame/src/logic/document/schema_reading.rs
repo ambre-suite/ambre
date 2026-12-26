@@ -477,11 +477,15 @@ fn sheet_reading(
                 .cond_formats_of(sheet, index)
                 .into_iter()
                 .find(|rule| rule.id.as_str() == key)?;
+            let (_, record) = reader
+                .cond_format_records(sheet)
+                .into_iter()
+                .find(|(id, _)| id.as_str() == key)?;
             Some(format!(
                 "{}:{} at priority {} draws {:?} on {:?}",
                 cell(rule.rect.top_left),
                 cell(rule.rect.bottom_right),
-                rule.priority.get(),
+                record.priority,
                 rule.style,
                 rule.rule
             ))

@@ -80,6 +80,69 @@ fn a_form_written_as_an_odt_by_the_module_reads_back_through_it() {
     assert_eq!(back, ir);
 }
 
+/// The lines of a code block come back as one block from each
+/// of the four text formats. Its empty lines and its leading spaces are kept.
+#[test]
+fn the_lines_of_a_code_block_survive_every_text_format() {
+    use ambre_prose_form::{MarkdownFlavor, TimeZone};
+    // The second one ends on an empty line.
+    for text in ["fn main() {\n    let a = 1 < 2 && b;\n\n\tend();\n}", "a\n"] {
+        let code = IrBlock::CodeBlock {
+            lang: None,
+            text: text.to_owned(),
+        };
+        let ir = ProseIr {
+            blocks: vec![code.clone()],
+            ..ProseIr::default()
+        };
+        let form = || ambre_prose_form::encode(&ir).expect("the form encodes");
+        let writes = [
+            Conversion::WriteDocx {
+                form: form(),
+                zone: TimeZone::UTC,
+            },
+            Conversion::WriteOdt {
+                form: form(),
+                zone: TimeZone::UTC,
+            },
+            Conversion::WriteMarkdown {
+                form: form(),
+                flavor: MarkdownFlavor::Gfm,
+            },
+            Conversion::WriteHtml { form: form() },
+        ];
+        for write in writes {
+            let Ok(Converted::Written { file, .. }) = round_trip(&write) else {
+                panic!("a write answers a file");
+            };
+            let source = || String::from_utf8(file.as_bytes().to_vec()).expect("a text");
+            let read = match &write {
+                Conversion::WriteDocx { .. } => Conversion::ReadDocx {
+                    data: file.clone(),
+                    zone: TimeZone::UTC,
+                },
+                Conversion::WriteOdt { .. } => Conversion::ReadOdt {
+                    data: file.clone(),
+                    zone: TimeZone::UTC,
+                },
+                Conversion::WriteMarkdown { .. } => Conversion::ReadMarkdown { text: source() },
+                _ => Conversion::ReadHtmlDocument { html: source() },
+            };
+            let Ok(Converted::Form(bytes)) = round_trip(&read) else {
+                panic!("a read answers a form");
+            };
+            let (back, _): (ProseIr, FormReport) =
+                ambre_prose_form::decode(&bytes).expect("the form decodes");
+            assert_eq!(
+                back.blocks,
+                std::slice::from_ref(&code),
+                "{:?}",
+                write.family()
+            );
+        }
+    }
+}
+
 /// A file that is no package answers the reader's refusal as its kind.
 #[test]
 fn noise_is_refused_as_no_package() {

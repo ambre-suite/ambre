@@ -166,7 +166,7 @@ async fn wait_name_box(page: &Page, cell: &str) {
             &format!("the name box on {cell}"),
             &format!(
                 "const n = document.querySelector('.name-box'); \
-                 return !!n && n.textContent === {};",
+                 return !!n && n.value === {};",
                 Value::String(cell.to_owned())
             ),
             STEP,
@@ -936,7 +936,7 @@ async fn press_row_at(page: &Page, y: f64) -> String {
     let name = page
         .browser
         .script(
-            "return document.querySelector('.name-box').textContent;",
+            "return document.querySelector('.name-box').value;",
             json!([]),
         )
         .await;

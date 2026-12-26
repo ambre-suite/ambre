@@ -115,6 +115,8 @@ impl TrameState {
         {
             display.push(self.filter_view_list(&self.active_sheet));
         }
+        // A structural edit moves the cells of a name (`TRAME-403`).
+        display.push(self.names_event());
     }
 
     /// Execute one command and return its raw outcome, before the central
@@ -320,6 +322,8 @@ impl TrameState {
                 to: &to,
             }),
             TrameCommand::DeleteName { name } => self.delete_name(&name),
+            TrameCommand::CountNameUses { name } => self.count_name_uses(name),
+            TrameCommand::GoTo(to) => self.go_to(&to),
             TrameCommand::ActivateSheet { sheet_id } => self.activate_sheet(&sheet_id),
             TrameCommand::CreateSheet { name } => self.create_sheet(&name),
             TrameCommand::RenameSheet { sheet_id, name } => self.rename_sheet(&sheet_id, &name),
@@ -434,16 +438,20 @@ impl TrameState {
                 range,
                 rule,
                 style,
-                priority,
-            } => self.add_cond_format(&sheet_id, range, &rule, style, priority),
+            } => self.add_cond_format(&sheet_id, range, &rule, style),
             TrameCommand::UpdateCondFormat {
                 sheet_id,
                 id,
                 range,
                 rule,
                 style,
-                priority,
-            } => self.update_cond_format(&sheet_id, &id, range, &rule, style, priority),
+            } => self.update_cond_format(&sheet_id, &id, range, &rule, style),
+            TrameCommand::MoveCondFormat {
+                sheet_id,
+                id,
+                side,
+                other,
+            } => self.move_cond_format(&sheet_id, &id, side, &other),
             TrameCommand::RemoveCondFormat { sheet_id, id } => {
                 self.remove_cond_format(&sheet_id, &id)
             }

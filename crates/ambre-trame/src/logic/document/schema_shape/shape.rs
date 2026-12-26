@@ -331,8 +331,12 @@ pub(in crate::logic::document) fn workbook_of_every_key() -> TrameState {
             bg: Some(Rgb::from_bits(0xff_ee_dd)),
             bold: ambre_core::Weight::Bold,
         },
-        priority: ambre_core::Rank::new(2),
     });
+    // The frozen texts hold a rank the engine gives no first rule.
+    for (id, mut record) in state.cond_format_records(&state.active_sheet) {
+        record.priority = 2;
+        state.insert_cond_format(&id, &record);
+    }
     state.handle_command(TrameCommand::DefineName {
         name: crate::logic::test_support::name("N"),
         reference: "A1".to_owned(),

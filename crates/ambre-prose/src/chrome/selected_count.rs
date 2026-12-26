@@ -1,6 +1,7 @@
-//! Where the chrome shows the count of a selection: the head of the panel, for
-//! a reader too, and the head of the menu a phone shows as a sheet
-//! (`features/ambre-spec-prose-word-count.md section 2`).
+//! The heads that show the count of a selection
+//! (`features/ambre-spec-prose-word-count.md section 2`). One is the head of
+//! the panel, for a reader too. The other heads the menu a phone shows as a
+//! sheet.
 
 use ambre_chrome::{PageAccess, PanelContent, PanelSection};
 use leptos::prelude::*;

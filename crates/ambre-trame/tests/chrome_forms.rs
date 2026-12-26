@@ -337,3 +337,113 @@ async fn a_protection_is_made_from_the_selection() {
     assert!(root.query_selector("input").unwrap().is_none());
     root.remove();
 }
+
+/// An empty box at the foot of the page.
+fn foot() -> web_sys::Element {
+    let doc = web_sys::window().unwrap().document().unwrap();
+    let root = doc.create_element("div").unwrap();
+    doc.body().unwrap().append_child(&root).unwrap();
+    root
+}
+
+/// `TRAME-UI-313`, `TRAME-UI-314`: the button takes the selection, a name no
+/// formula reads is told in words, and the save sends one definition.
+#[wasm_bindgen_test]
+async fn a_name_is_made_from_the_selection() {
+    use ambre_bus::{CellPos, CellRect};
+    use ambre_core::Id;
+    use ambre_trame::message::TrameCommand;
+    let owner = Owner::new();
+    owner.set();
+    let at = |row, col| CellPos::new(Pos::<Row>::new(row), Pos::<Col>::new(col));
+    let data = ambre_trame::chrome::DataSignals::new();
+    let sent = RwSignal::new(Vec::<TrameCommand>::new());
+    let root = foot();
+    StoredValue::new_local(mount_to(root.clone().unchecked_into(), move || {
+        ambre_trame::chrome::names_section(
+            data,
+            Callback::new(move |c| sent.update(|all| all.push(c))),
+        )
+    }));
+    data.rules.update(|r| {
+        r.sheet_id = Some(Id::from_text("s0".to_owned()));
+        r.selection = Some(CellRect::spanning(at(1, 2), at(7, 2)));
+    });
+    settle().await;
+    find::<web_sys::HtmlElement>(&root, ".ambre-trame-protect-add").click();
+    settle().await;
+    let cells: web_sys::HtmlInputElement = find(&root, "input[aria-label=\"Cells\"]");
+    assert_eq!(cells.value(), "C2:C8");
+    let name: web_sys::HtmlInputElement = find(&root, "input[aria-label=\"Name\"]");
+    for (typed, refused) in [("two words", true), ("TOTAL", false)] {
+        name.set_value(typed);
+        dispatch(&name, "input");
+        find::<web_sys::HtmlElement>(&root, "button[aria-label=\"Save the name\"]").click();
+        settle().await;
+        let told = root.query_selector("[role=\"alert\"]").unwrap();
+        assert_eq!(told.is_some(), refused, "{typed}");
+    }
+    sent.with_untracked(|all| {
+        let [TrameCommand::DefineName { name, reference }] = all.as_slice() else {
+            panic!("one definition leaves");
+        };
+        assert_eq!((name.as_str(), reference.as_str()), ("TOTAL", "C2:C8"));
+    });
+    assert!(root.query_selector("input").unwrap().is_none());
+    root.remove();
+}
+
+/// `TRAME-UI-312`: `Enter` goes to the cell typed and leaves the box, and a
+/// text that is no cell and no name stays, marked.
+#[wasm_bindgen_test]
+async fn the_name_box_goes_to_cells_and_marks_a_text_it_cannot_read() {
+    use ambre_core::{Id, id::Sheet};
+    use ambre_trame::message::{GoTo, TrameCommand};
+    let owner = Owner::new();
+    owner.set();
+    let sent = RwSignal::new(Vec::<TrameCommand>::new());
+    let left = RwSignal::new(false);
+    let root = foot();
+    StoredValue::new_local(mount_to(root.clone().unchecked_into(), move || {
+        view! {
+            <ambre_trame::chrome::NameBox
+                cell_ref=RwSignal::new("B2".to_owned())
+                names=RwSignal::new(ambre_trame::ui::names::NameList::default())
+                sheet=RwSignal::new(Id::<Sheet>::from_text("s0".to_owned()))
+                on_command=Callback::new(move |c| sent.update(|all| all.push(c)))
+                on_leave=Callback::new(move |()| left.set(true))
+            />
+        }
+    }));
+    settle().await;
+    let field: web_sys::HtmlInputElement = find(&root, "input.name-box");
+    assert_eq!(field.value(), "B2");
+    let enter = async |text: &str| {
+        field.set_value(text);
+        dispatch(&field, "input");
+        let init = web_sys::KeyboardEventInit::new();
+        init.set_key("Enter");
+        init.set_bubbles(true);
+        let press =
+            web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init).unwrap();
+        field.dispatch_event(&press).unwrap();
+        settle().await;
+    };
+    enter("two words").await;
+    assert_eq!(field.value(), "two words");
+    assert_eq!(field.get_attribute("aria-invalid").as_deref(), Some("true"));
+    assert!(!left.get_untracked() && sent.with_untracked(Vec::is_empty));
+    enter("d10").await;
+    assert_eq!(
+        field.get_attribute("aria-invalid").as_deref(),
+        Some("false")
+    );
+    assert!(left.get_untracked());
+    sent.with_untracked(|all| {
+        assert!(matches!(
+            all.as_slice(),
+            [TrameCommand::GoTo(GoTo::Cells(_))]
+        ));
+    });
+    root.remove();
+}

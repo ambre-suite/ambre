@@ -955,8 +955,16 @@ pub(crate) fn AppRoot() -> impl IntoView {
             <Toolbar slot>""</Toolbar>
             <FormulaBar slot>
                 {boot_is_trame.then(|| view! {
-                    <trame_chrome::FormulaBar
+                    <trame_chrome::NameBox
                         cell_ref=formula_ref
+                        names=trame_relay.data.names
+                        sheet=active_sheet
+                        on_command=on_view_data
+                        on_leave=Callback::new(move |()| {
+                            formula_action.set(Some(ambre_trame::render::FormulaAction::Leave));
+                        })
+                    />
+                    <trame_chrome::FormulaBar
                         content=formula_text
                         on_action=Callback::new(move |action| formula_action.set(Some(action)))
                         locale=trame_locale

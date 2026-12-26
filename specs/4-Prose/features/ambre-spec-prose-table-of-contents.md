@@ -23,6 +23,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-113` | `INV` | The document MUST hold no entry: the block carries the deepest level it shows and whether it numbers them, and nothing else. | this spec section 3; this spec section 5 | `ambre_prose::logic::derived::tests::the_block_holds_its_two_settings_and_no_entry` | none | verified |
 | `PROSE-FEAT-061` | `OBS` | A heading deeper than the configured level MUST NOT appear in the table of contents. | this spec section 3 | `ambre_prose::logic::derived::tests::a_heading_deeper_than_the_depth_is_left_out` | none | verified |
 | `PROSE-FEAT-062` | `OBS` | A heading number MUST appear in front of an entry only while the table of contents is configured as numbered. | this spec section 3 | `ambre_prose::logic::derived::tests::a_heading_number_shows_only_while_numbered` | none | verified |
+| `PROSE-UI-680` | `OBS` | Each entry MUST stand on a line of its own, set in by its level, with its page at the right edge of the text after a row of dots. | this spec section 3 | `ambre_prose::logic::derived::tests::each_entry_is_set_in_and_dots_lead_to_its_page`; `ambre_prose::logic::derived::tests::a_right_to_left_entry_keeps_a_space_before_its_page` | none | verified |
 | `PROSE-UI-639` | `OBS` | While the caret is in a table of contents, the panel MUST show its section in place of those of a paragraph. | this spec section 4; `CHROME-208` | `ambre_app::shell::prose_contents::the_panel_of_a_table_of_contents_sets_its_levels_and_its_numbers` -- wasm tier | none | verified |
 | `PROSE-UI-641` | `OBS` | A table that lists no heading MUST tell a user who writes what fills it. | this spec section 4 | `ambre_app::shell::prose_contents::an_empty_table_of_contents_says_what_fills_it` -- wasm tier, a reader reads nothing | none | verified |
 | `PROSE-FEAT-114` | `CONC` | Two peers whose settings have converged MUST list the same entries, at the same depth, numbered the same way. | this spec section 2; this spec section 5 | `ambre_prose::logic::derived::tests::two_converged_peers_list_the_same_entries` | none | verified |
@@ -60,7 +61,7 @@ status values are normative in `ambre-spec-template.md`.
   page count is the deferred pass of `features/ambre-spec-prose-pagination.md`, `PROSE-019`.
 * **Boundary.** none of its own: the block carries two settings and no text, and `ZK-001` seals
   every payload before it leaves the client.
-* **Verification.** 22 `verified`, nothing else: the build, the settings and the
+* **Verification.** 23 `verified`, nothing else: the build, the settings and the
   page numbers are host tests in `crates/ambre-prose`, over a layout the host measures.
   `PROSE-UI-082` and `-083` are host tests of the view.
 
@@ -126,6 +127,11 @@ pub enum TocNumbering { #[default] Plain, Numbered }
 4. when the block is numbered, prefix the heading number the headings feature derives
    (`features/ambre-spec-prose-headings.md`, `PROSE-FEAT-030`); otherwise leave it out
    (`PROSE-FEAT-062`).
+
+**The line.** An entry is set in by four no-break spaces for each level under the first. A tab leads
+to its page, on a right stop at the edge of the text with a dotted leader (`PROSE-UI-680`). A tab or
+a line end of a heading reads as a space. A table that holds a right-to-left heading keeps a space
+and draws no dots, because a tab stop is counted from the left.
 
 The build runs on each layout, and nothing it produces is written back (`PROSE-FEAT-003`). The
 engine answers `TocUpdated` for each block, and the view shows the last one it received.

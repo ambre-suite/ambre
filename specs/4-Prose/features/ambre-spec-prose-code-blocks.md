@@ -24,8 +24,12 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-653` | `INV` | A language the list lacks MUST be shown, offered and stored as it was written. | this spec section 3 | `ambre_prose::message::code::tests::a_tag_the_list_lacks_is_kept_as_written`; `ambre_app::shell::prose_code::a_reader_reads_the_language_and_changes_none` -- wasm tier | none | verified |
 | `PROSE-UI-679` | `OBS` | The text of a code block MUST be laid out in the monospace face, unless its style or a mark names another, and the Font field MUST name the face. | this spec section 3; `PROSE-FEAT-311` | `ambre_prose::logic::layout::pass::tests::a_code_block_is_laid_out_in_the_monospace_face`; `ambre_app::shell::prose_code::the_panel_of_a_code_block_opens_the_same_list` -- wasm tier | none | verified |
 | `PROSE-UI-656` | `INV` | The layout MUST keep the same room over a code block with a language and with none. | this spec section 3 | `ambre_prose::logic::layout::pass::tests::a_code_block_keeps_the_room_of_its_name` | none | verified |
+| `PROSE-UI-681` | `OBS` | A code block of the page MUST stand on a ground of its own, on screen and in a PDF, on each page that shows a part of it. | this spec section 3 | `ambre_prose::ui::paint_code::tests::a_code_block_stands_on_a_ground_of_its_own`; `ambre_prose::ui::paint_code::tests::a_code_cut_by_a_page_keeps_its_ground_on_both` | none | verified |
+| `PROSE-UI-683` | `OBS` | The style lists MUST name a code block Code, and the panel at a caret in one MUST offer no paragraph style and no list. | this spec section 4 | `ambre_prose::ui::panel::tests::the_style_lists_name_a_code_block_code`; `ambre_app::shell::prose_code::the_panel_of_a_code_block_opens_the_same_list` -- wasm tier | none | verified |
+| `PROSE-FEAT-515` | `INV` | The spelling check MUST NOT read the words of a code block. | this spec section 3; `PROSE-FEAT-333` | `ambre_prose::logic::spelling::check::tests::the_words_of_a_code_block_are_not_checked` | none | verified |
 | `PROSE-UI-677` | `OBS` | The list MUST offer Plain text first, then the languages in the order of the alphabet, and keep those a search finds. | this spec section 4 | `ambre_prose::message::code::tests::the_list_is_in_the_order_of_the_alphabet_and_reads_back`; `ambre_app::shell::prose_code::a_press_on_the_name_of_a_code_block_picks_its_language` -- wasm tier | none | verified |
 | `PROSE-IO-194` | `IO` | A Markdown file and an HTML file MUST carry the language of a code block. | this spec section 3 | `ambre_convert::engine::prose::md_write::tests::blocks_and_marks_write_as_markdown`; `ambre_convert::engine::prose::html_write::tests::a_written_form_reads_back_as_itself` | none | verified |
+| `PROSE-IO-195` | `IO` | The lines of a code block MUST come back as one block with the same lines from a Word, an OpenDocument, a Markdown and an HTML file. | this spec section 3 | `ambre_convert::engine::office_tests::the_lines_of_a_code_block_survive_every_text_format` | none | verified |
 
 ### 1.2 Set the language
 
@@ -47,7 +51,7 @@ status values are normative in `ambre-spec-template.md`.
   budget of `ambre-spec-budgets.md section 1`.
 * **Boundary.** none: the language is an attribute of the block, sealed with the document
   (`ZK-001`).
-* **Verification.** 13 `verified`. The controls and the keys run on the wasm tier, from the press or
+* **Verification.** 17 `verified`. The controls and the keys run on the wasm tier, from the press or
   the key to the document. The list, the room and the split run on the host.
 
 ---
@@ -108,6 +112,13 @@ pub struct ShownName {
 pages of an author and of a reader then break at the same lines (`PROSE-UI-656`). At the top of a
 page the name stands in the margin.
 
+**The ground.** A fill a shade under the paper takes in the room of the name and the text
+(`PROSE-UI-681`). It goes 12 pixels past the text on each side, and 10 under the last line.
+It keeps 6 pixels from what stands beside it. A code cut by the end of a page has its ground on both
+pages.
+
+**The check.** The spelling check skips a code block (`PROSE-FEAT-515`).
+
 **Steps, for Enter in a code block:**
 
 1. with the caret on an empty last line, the block is split at its end. The empty line goes, and a
@@ -121,6 +132,9 @@ page the name stands in the margin.
 | HTML | the class of the code (`PROSE-IO-194`) |
 | Word | none, and the report says so (`features/ambre-spec-prose-import-export.md section 3`) |
 | PDF | none: the room stays empty |
+
+Every text format carries the lines of the code, its empty lines and its tabs included
+(`PROSE-IO-195`).
 
 **Code:** `crates/ambre-prose/src/message/code.rs` holds the languages.
 `crates/ambre-prose/src/ui/code_block.rs` holds the names in view and Enter.
@@ -156,6 +170,9 @@ On a phone the list is a sheet at the bottom of the screen.
 
 * **The code takes no colour from its language.** The owner put it in V1 on 2026-12-26, as the
   `The code of a block is coloured by its language` Story (`ambre-roadmap.md`).
-* **The spelling check reads the code.** It underlines a word of the code as it does a word of the
-  text. The owner has not ruled on it.
-* **A code block in a cell shows no name.** The panel does not name its language either.
+* **A code block in a cell shows no name and no ground.** The panel does not name its language
+  either.
+* **A code in a Word or an OpenDocument file has no ground.** The file carries the text and its
+  style.
+* **A selection inside a code still offers the list of styles.** It reads Code, and a pick changes
+  nothing.

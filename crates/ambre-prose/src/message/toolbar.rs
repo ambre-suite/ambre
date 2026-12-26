@@ -98,6 +98,9 @@ pub struct SelectionValues {
     /// `None` for a block the paragraph style control does not name: a code
     /// block, a table cell's own structure.
     pub kind: ambre_commands::Reading<Option<ParagraphKind>>,
+    /// Whether the selected blocks are code blocks, which no style list
+    /// offers and each one names (`PROSE-UI-683`).
+    pub text_kind: ambre_commands::Reading<crate::logic::layout::measure::TextKind>,
     /// The named style of the document the selected blocks carry, `None`
     /// for a block under a built-in one (`PROSE-UI-397`).
     pub named: ambre_commands::Reading<Option<super::block::StyleId>>,
@@ -168,6 +171,7 @@ impl Default for SelectionValues {
             space_before: Uniform(PrintLength::<Pt>::ZERO),
             space_after: Uniform(PrintLength::<Pt>::ZERO),
             lone_lines: Uniform(super::LoneLines::Guarded),
+            text_kind: Uniform(crate::logic::layout::measure::TextKind::Prose),
             kind: Uniform(Some(ParagraphKind::Body)),
             named: Uniform(None),
             styles: Vec::new(),

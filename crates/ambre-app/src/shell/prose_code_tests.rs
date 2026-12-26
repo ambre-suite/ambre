@@ -16,6 +16,8 @@ const ROWS: &str = ".ambre-code-list [role='option']";
 const FIELD: &str = ".ambre-ctx-panel .ambre-code-list-trigger";
 const FACE: &str = ".ambre-ctx-panel [data-reach='property:prose.text.font']";
 
+const STYLE: &str = ".ambre-ctx-panel [data-reach='property:prose.paragraph.kind']";
+
 /// A paragraph, then a code block marked `lang`. Answers the code block.
 async fn code_page(lang: Option<&str>) -> (Page, BlockId) {
     let lang = lang.map(|tag| ambre_core::Validated::<CodeLang>::parse(tag).unwrap());
@@ -74,8 +76,9 @@ async fn a_press_on_the_name_of_a_code_block_picks_its_language() {
     assert_eq!(shown(&page, NAME), "Plain text");
 }
 
-/// `PROSE-UI-676`: the section of the panel opens the same list. Escape closes
-/// it and marks nothing.
+/// `PROSE-UI-676`, `PROSE-UI-683`: the section of the panel opens the same
+/// list. Escape closes it and marks nothing. The panel offers a code no style
+/// and no list.
 #[wasm_bindgen_test]
 async fn the_panel_of_a_code_block_opens_the_same_list() {
     let (mut page, block) = code_page(Some("rs")).await;
@@ -86,6 +89,7 @@ async fn the_panel_of_a_code_block_opens_the_same_list() {
         shown(&page, FACE).contains("Monospace"),
         "the face it draws in"
     );
+    assert_eq!(page.count(STYLE), 0, "a code takes no style and no list");
     page.press_on(FIELD).await;
     page.press_key_in(SEARCH, "Escape", NONE).await;
     assert_eq!((page.count(LIST), marks(&page)), (0, 0));

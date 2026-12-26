@@ -12,7 +12,10 @@ pub use interop::{
     PageSetupPatch, PaperSize, PdfExport, PrintFit, PrintRange, TitleRow, TrameExport, TrameImport,
     TrameInterop, WorkbookImport,
 };
-pub use names::{DefinedName, InvalidDefinedName, SheetName, SheetNameKey, SheetNameRefusal};
+pub use names::{
+    DefinedName, Formulas, GoTo, InvalidDefinedName, NameEntry, NamePlace, SheetName, SheetNameKey,
+    SheetNameRefusal,
+};
 
 /// How the bus classes a command: mutation, traffic and converter family.
 mod classify;

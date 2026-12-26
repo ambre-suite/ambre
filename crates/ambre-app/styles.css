@@ -2325,13 +2325,23 @@ button.ambre-code-name:focus-visible {
     box-sizing: border-box;
     width: 78px;
     flex-shrink: 0;
-    color: var(--text-dim);
+    padding: 0 var(--space-4) 0 0;
+    border: 0;
     border-right: 1px solid var(--border);
-    padding-right: var(--space-4);
-    user-select: none;
-    white-space: nowrap;
+    background: transparent;
+    color: var(--text-dim);
+    font: inherit;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+.ambre-formulabar .name-box:focus-visible {
+    outline: none;
+    color: var(--text);
+}
+
+.ambre-formulabar .name-box[aria-invalid="true"] {
+    color: var(--danger);
 }
 
 /* The `fx` mark: italic and faint. The mockup sets it in its page serif,
@@ -5016,6 +5026,31 @@ button.ambre-code-name:focus-visible {
 .ambre-btn-secondary.ambre-trame-protect-add {
     padding: var(--space-2) var(--space-4);
     font-size: var(--font-small);
+}
+
+/* A name of the panel: the press that goes to its cells (`TRAME-UI-313`). */
+.ambre-trame-name-go {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.ambre-trame-name-go > small {
+    color: var(--text-dim);
+}
+
+.ambre-trame-name-ask {
+    display: flex;
+    grid-column: 1 / -1;
+    gap: var(--space-3);
 }
 
 .ambre-trame-protect-note,

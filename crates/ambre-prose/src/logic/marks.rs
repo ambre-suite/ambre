@@ -8,6 +8,7 @@
 //! registry.
 
 use crate::message::{DocChar, MarkKey};
+use ambre_core::Flag as _;
 use ambre_core::Opaque;
 use ambre_core::index::{Len, Pos, Span};
 use std::collections::BTreeMap;
@@ -17,6 +18,7 @@ use loro::LoroValue;
 use crate::logic::document;
 use crate::logic::document::mark::{self, MarkRoot};
 use crate::logic::document::style::{BlockContext, ResolvedStyle, StoredMarkValues, resolve};
+use crate::logic::layout::measure::TextKind;
 use crate::logic::outcome::{ProseOutcome, tree_id};
 use crate::message::SelectionValues;
 use crate::message::{ActiveMarks, BlockId, BlockType, ProseEvent, ProseRefusal, TriState};
@@ -118,6 +120,9 @@ impl ProseState {
             )
             .lone_lines;
             fold.take_drop_cap(self.drop_cap_of(&block));
+            fold.take_text_kind(TextKind::from_bool(
+                self.block_type_of(&block) == Some(BlockType::CodeBlock),
+            ));
             let mut paragraph = self.paragraph_style_of(&block);
             if let Some(band) = bands.band_of(&tree_id(block)) {
                 paragraph.align = Some(band.align);
@@ -468,6 +473,7 @@ struct ValueFold {
     space_after: Fold<PrintLength<Pt>>,
     lone_lines: Fold<crate::message::LoneLines>,
     kind: Fold<Option<crate::message::ParagraphKind>>,
+    text_kind: Fold<TextKind>,
     named: Fold<Option<crate::message::StyleId>>,
     list_marker: Fold<Option<crate::message::ListMarker>>,
     drop_cap: Fold<Option<crate::message::DropCap>>,
@@ -492,6 +498,7 @@ impl ValueFold {
                 Fold::Unseen => empty.kind,
                 other => other.reading(None),
             },
+            text_kind: self.text_kind.reading(TextKind::Prose),
             named: self.named.reading(None),
             styles: Vec::new(),
             looks: Vec::new(),
@@ -586,6 +593,12 @@ impl MarkFold {
     fn take_drop_cap(&mut self, cap: Option<crate::message::DropCap>) {
         let v = &mut self.values;
         v.drop_cap = std::mem::take(&mut v.drop_cap).with(cap);
+    }
+
+    /// Take in whether one block of the selection is a code (`PROSE-UI-683`).
+    fn take_text_kind(&mut self, kind: TextKind) {
+        let v = &mut self.values;
+        v.text_kind = std::mem::take(&mut v.text_kind).with(kind);
     }
 
     pub(super) fn take(&mut self, marks: &BTreeMap<MarkKey, Opaque<StoredMarkValues>>) {

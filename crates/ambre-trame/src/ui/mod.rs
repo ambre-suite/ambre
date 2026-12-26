@@ -18,6 +18,8 @@ pub mod cell_list;
 pub mod commands;
 /// What the comments section of the context panel shows and asks.
 pub mod comments;
+/// The form state of the conditional formats of the context panel.
+pub mod cond_format_form_state;
 /// What the context panel shows of the data rules and the filter views.
 pub mod data_forms;
 /// What the context panel shows of the data rules, pure for the host tier.
@@ -28,6 +30,12 @@ pub mod filter_form_state;
 pub mod grid;
 /// What the chrome says about the locale a reader sees and types in.
 pub mod locale;
+/// The state of the name box of the formula bar.
+pub mod name_box_form_state;
+/// The form state of the names section of the context panel.
+pub mod name_form_state;
+/// What the view knows of the defined names.
+pub mod names;
 /// What the context panel of the sheet shows.
 pub mod panel;
 /// The form state of the protection section of the context panel.

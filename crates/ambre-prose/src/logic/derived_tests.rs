@@ -159,6 +159,47 @@ fn a_heading_no_layout_places_draws_no_page_number() {
     assert_eq!(crate::logic::document::toc::lines(&built), "Lost");
 }
 
+/// `PROSE-UI-680`: each entry is one line, set in by its level. Its page ends
+/// at the right edge of the text, behind a row of dots.
+#[test]
+fn each_entry_is_set_in_and_dots_lead_to_its_page() {
+    use crate::message::TabLeader;
+    let mut state = fresh();
+    let toc = insert_toc(&mut state, 6, TocNumbering::Plain);
+    heading(&mut state, 1, "Alpha");
+    heading(&mut state, 2, "Two\tparts\nhere");
+    let built = settled(&mut state, toc);
+    let lines = crate::logic::document::toc::lines(&built);
+    assert_eq!(lines, "Alpha\t1\n\u{a0}\u{a0}\u{a0}\u{a0}Two parts here\t1");
+    let shaped = state.shaped_layout();
+    let run = shaped.blocks.get(&tree_id(toc)).expect("a drawn table");
+    let marks = run.data().tab_leaders();
+    assert_eq!(marks.len(), 2, "a row of dots for each entry");
+    assert!(marks.iter().all(|mark| mark.leader == TabLeader::Dotted));
+    let width = shaped.layout.content_width.get();
+    let ends = |text: &str| {
+        let end = ambre_core::char_len(text).as_axis::<crate::logic::layout::run::RunChar>();
+        run.data().caret_box(end.as_end()).x0
+    };
+    for end in [ends("Alpha\t1"), ends(&lines)] {
+        assert!((end - f64::from(width)).abs() < 1.5, "{end}, not {width}");
+    }
+}
+
+/// `PROSE-UI-680`: a right-to-left heading takes no tab, which the page would
+/// draw as a missing glyph.
+#[test]
+fn a_right_to_left_entry_keeps_a_space_before_its_page() {
+    let mut state = fresh();
+    let toc = insert_toc(&mut state, 6, TocNumbering::Plain);
+    heading(&mut state, 1, "\u{5d0}\u{5d1}");
+    let built = settled(&mut state, toc);
+    assert_eq!(
+        crate::logic::document::toc::lines(&built),
+        "\u{5d0}\u{5d1} 1"
+    );
+}
+
 #[test]
 fn the_block_holds_its_two_settings_and_no_entry() {
     let mut state = fresh();
