@@ -159,10 +159,13 @@ impl CatchUp {
             ChangeSource::Import => Prediction::None,
         };
         use crate::message::ChangeOrigin;
+        let edits = rebase::joined(edits);
         let (origin, edits) = match prediction {
             Prediction::None => (ChangeOrigin::Remote, edits),
             Prediction::Barrier => (ChangeOrigin::Local, edits),
-            Prediction::Text(drawn) if drawn == edits => (ChangeOrigin::Local, edits),
+            Prediction::Text(drawn) if rebase::joined(drawn.clone()) == edits => {
+                (ChangeOrigin::Local, edits)
+            }
             // The document did not do what the view drew: take the drawing
             // back, then show what it did.
             Prediction::Text(drawn) => {
@@ -388,7 +391,7 @@ impl ProseState {
                     delta: Delta::<DocChar>::from_len(n),
                 };
                 let Some(edit) = sync.rebase(drawn) else {
-                    return Err(ProseOutcome::nothing());
+                    return Err(self.nothing_left());
                 };
                 sync.predicting =
                     Prediction::Text(if n.is_zero() { Vec::new() } else { vec![edit] });
@@ -412,7 +415,7 @@ impl ProseState {
                 };
                 // Everything it was to delete is gone already.
                 let Some(edit) = sync.rebase(drawn) else {
-                    return Err(ProseOutcome::nothing());
+                    return Err(self.nothing_left());
                 };
                 sync.predicting = Prediction::Text(vec![edit]);
                 ProseCommand::DeleteText {
@@ -507,13 +510,10 @@ impl ProseState {
     }
 
     /// What is left of a text command that wrote nothing: the view drew it,
-    /// so it takes the drawing back.
+    /// so it takes the drawing back. One it drew nothing for is
+    /// acknowledged all the same, since the view counts the answers.
     pub(super) fn settle(&mut self, outcome: &mut ProseOutcome) {
-        let prediction = std::mem::take(&mut self.catchup.predicting);
-        if let Prediction::Text(drawn) = prediction
-            && !drawn.is_empty()
-        {
-            self.catchup.predicting = Prediction::Text(drawn);
+        if matches!(self.catchup.predicting, Prediction::Text(_)) {
             let (origin, seq, acked, edits) = self.catchup.stamp(ChangeSource::Command, Vec::new());
             outcome.display.push(ProseEvent::TextChanged {
                 origin,
@@ -523,6 +523,14 @@ impl ProseState {
                 removed: Vec::new(),
             });
         }
+    }
+
+    /// The answer to a text command a concurrent change left nothing of.
+    fn nothing_left(&mut self) -> ProseOutcome {
+        self.catchup.predicting = Prediction::Text(Vec::new());
+        let mut outcome = ProseOutcome::nothing();
+        self.settle(&mut outcome);
+        outcome
     }
 }
 

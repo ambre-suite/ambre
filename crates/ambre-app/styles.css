@@ -5495,6 +5495,14 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     font-size: var(--font-small);
 }
 
+/* What the panel of a reader says in place of its controls. */
+.ambre-read-only {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--text-dim);
+    font-size: var(--font-small);
+}
+
 /* A stepper: one field, the number and its unit between two steps. */
 .ambre-stepper {
     box-sizing: border-box;

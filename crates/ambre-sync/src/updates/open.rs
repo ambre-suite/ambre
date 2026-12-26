@@ -4,6 +4,15 @@
 use super::*;
 
 impl SyncState {
+    /// Whether this device ever walked the log of `log_document`, in this
+    /// session or an earlier one (`SYNC-381`).
+    pub(super) fn log_walk(&self, log_document: Id<Document>) -> crate::LogWalk {
+        <crate::LogWalk as ambre_core::flag::Flag>::from_bool(
+            self.log_footings.contains_key(&log_document)
+                || self.kept_logs.contains_key(&log_document),
+        )
+    }
+
     /// Replay every open that arrived before the session was ready. Called once
     /// the session keys land (`SessionReady` / `AccountCreated`), after the WS is
     /// (re)opened, so each queued document fetches its real key and hydrates.
@@ -76,9 +85,7 @@ impl SyncState {
             // A footing outlives the close of its document, so a reopen in
             // the same session stands on it (audit `W200`).
             let held = self.log_footings.get(&log_document).copied();
-            let walked = <crate::LogWalk as ambre_core::flag::Flag>::from_bool(
-                held.is_some() || self.kept_logs.contains_key(&log_document),
-            );
+            let walked = self.log_walk(log_document);
             crate::spawn(Self::open_from_relay(
                 RelayOpen {
                     api_base,

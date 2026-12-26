@@ -409,3 +409,20 @@ fn the_head_names_the_cells_or_the_table_and_counts_them() {
         "4 rows, 1 column"
     );
 }
+
+/// `CHROME-698`: a reader reads the page as one line. Four equal margins
+/// read once, and others read in order.
+#[test]
+fn the_page_of_a_reader_reads_as_one_line() {
+    ambre_commands::show_locale(ambre_commands::Locale::En);
+    let metric = ambre_client_core::MeasureSystem::Metric;
+    let mut page = PageFormat::default();
+    let one = page_words(&page, metric);
+    assert!(one.starts_with("A4, portrait, margins of "), "{one}");
+    assert!(!one.contains('/'), "{one}");
+    page.margin_top = page.margin_top + page.margin_top;
+    std::mem::swap(&mut page.width, &mut page.height);
+    let four = page_words(&page, metric);
+    assert!(four.starts_with("A4, landscape, margins of "), "{four}");
+    assert_eq!(four.matches(" / ").count(), 3, "{four}");
+}

@@ -149,6 +149,9 @@ pub(crate) fn transform(c: &TextEdit, o: &TextEdit) -> (Option<TextEdit>, Vec<Te
 
 /// Two lists of edits made from one text: the view's `cs`, and the Logic
 /// thread's `os`. Answers `cs` rewritten after `os`, and `os` after `cs`.
+///
+/// Each edit of `cs` keeps its place in the list, since the Logic thread
+/// acknowledges them by count. One with nothing left to do covers no text.
 #[must_use]
 pub(crate) fn transform_all(cs: &[TextEdit], os: &[TextEdit]) -> (Vec<TextEdit>, Vec<TextEdit>) {
     let mut cs = cs.to_vec();
@@ -157,7 +160,7 @@ pub(crate) fn transform_all(cs: &[TextEdit], os: &[TextEdit]) -> (Vec<TextEdit>,
         let mut current = vec![*o];
         let mut next_cs = Vec::with_capacity(cs.len());
         for c in cs {
-            let mut c_now = Some(c);
+            let mut c_now = (!len(&c).is_zero()).then_some(c);
             let mut next = Vec::with_capacity(current.len());
             for part in current {
                 match c_now {
@@ -170,12 +173,39 @@ pub(crate) fn transform_all(cs: &[TextEdit], os: &[TextEdit]) -> (Vec<TextEdit>,
                 }
             }
             current = next;
-            next_cs.extend(c_now);
+            next_cs.push(c_now.unwrap_or(insertion(c.block_id, c.at, Len::ZERO)));
         }
         cs = next_cs;
         out.extend(current);
     }
     (cs, out)
+}
+
+/// `edits` with each run that goes on from the one before it joined to it.
+///
+/// The document reports one deletion as several when several people wrote the
+/// text, and the view drew it as one.
+#[must_use]
+pub(crate) fn joined(edits: Vec<TextEdit>) -> Vec<TextEdit> {
+    let mut out: Vec<TextEdit> = Vec::with_capacity(edits.len());
+    for edit in edits {
+        // A deletion goes on where it stands, an insertion from its end.
+        let goes_on = out.last_mut().filter(|last| {
+            let from = if last.delta.is_negative() {
+                last.at
+            } else {
+                last.at + len(last)
+            };
+            last.block_id == edit.block_id
+                && last.delta.is_negative() == edit.delta.is_negative()
+                && edit.at == from
+        });
+        match goes_on {
+            Some(last) => last.delta = last.delta + edit.delta,
+            None => out.push(edit),
+        }
+    }
+    out
 }
 
 /// The edits that undo `edits`, last first. What a deletion took comes back

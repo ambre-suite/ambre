@@ -44,9 +44,9 @@ fn at_ms(ms: f64) -> Instant<PageLoad> {
 #[test]
 fn a_long_press_on_a_cell_asks_for_the_page_menu() {
     let (mut ui, in_cell, _) = table_under_a_paragraph();
-    ui.touch_start(in_cell, at_ms(0.0));
+    ui.touch_down(in_cell, at_ms(0.0));
     assert_eq!(
-        ui.touch_end(at_ms(600.0)),
+        ui.touch_up(at_ms(600.0)),
         Some(in_cell),
         "the tap still lands"
     );
@@ -58,10 +58,10 @@ fn a_long_press_on_a_cell_asks_for_the_page_menu() {
 #[test]
 fn a_short_tap_or_a_press_outside_a_table_asks_for_no_menu() {
     let (mut ui, in_cell, in_paragraph) = table_under_a_paragraph();
-    ui.touch_start(in_cell, at_ms(0.0));
-    assert_eq!(ui.touch_end(at_ms(100.0)), Some(in_cell));
+    ui.touch_down(in_cell, at_ms(0.0));
+    assert_eq!(ui.touch_up(at_ms(100.0)), Some(in_cell));
     assert_eq!(ui.menu_at, None, "a short tap");
-    ui.touch_start(in_paragraph, at_ms(1000.0));
-    assert_eq!(ui.touch_end(at_ms(1600.0)), Some(in_paragraph));
+    ui.touch_down(in_paragraph, at_ms(1000.0));
+    assert_eq!(ui.touch_up(at_ms(1600.0)), Some(in_paragraph));
     assert_eq!(ui.menu_at, None, "a long press on a paragraph");
 }

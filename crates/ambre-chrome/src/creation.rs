@@ -55,46 +55,51 @@ pub fn CreationBar(
     #[prop(optional)] rule_before: Option<StaticKey<Commands>>,
 ) -> impl IntoView {
     let entries = creation_entries(table);
+    let access = crate::PageAccess::here();
     let node = NodeRef::<html::Div>::new();
     crate::cover::watch_fixed(node, Surface::CreationBar, cover);
-    let buttons = entries
-        .iter()
-        .map(|&command| {
-            let id = command.id;
-            let rule = (rule_before == Some(id)).then(|| view! { <span class="sep"></span> });
-            let slot = slots
-                .iter()
-                .find(|s| s.command == id)
-                .map(|s| s.view.clone());
-            // A bar with no current mode sets no `aria-pressed` at all, as
-            // the mockup marks no button of Trame.
-            let pressed = armed.map(|armed| {
-                Signal::derive(move || crate::Pressed::from_bool(armed.get() == Some(id)))
-            });
-            let button = match slot {
-                Some(view) => view.run(),
-                None => view! {
-                    <crate::CommandButton
-                        command=command
-                        icon=resolve(command)
-                        on_command=on_command
-                        pressed=pressed
-                        size=crate::ControlSize::Large
-                        look=crate::IconLook::Ghost
-                    />
-                }
-                .into_any(),
-            };
-            view! { {rule} {button} }
-        })
-        .collect_view();
-    (!entries.is_empty()).then(|| {
+    // The bar follows the role of the user (`CHROME-699`).
+    move || {
+        let buttons = entries
+            .iter()
+            .filter(|command| access.offers(command.id))
+            .map(|&command| {
+                let id = command.id;
+                let rule = (rule_before == Some(id)).then(|| view! { <span class="sep"></span> });
+                let slot = slots
+                    .iter()
+                    .find(|s| s.command == id)
+                    .map(|s| s.view.clone());
+                // A bar with no current mode sets no `aria-pressed` at all, as
+                // the mockup marks no button of Trame.
+                let pressed = armed.map(|armed| {
+                    Signal::derive(move || crate::Pressed::from_bool(armed.get() == Some(id)))
+                });
+                let button = match slot {
+                    Some(view) => view.run(),
+                    None => view! {
+                        <crate::CommandButton
+                            command=command
+                            icon=resolve(command)
+                            on_command=on_command
+                            pressed=pressed
+                            size=crate::ControlSize::Large
+                            look=crate::IconLook::Ghost
+                        />
+                    }
+                    .into_any(),
+                };
+                view! { {rule} {button} }
+            })
+            .collect::<Vec<_>>();
+        (!buttons.is_empty()).then(|| {
         view! {
             <div class="ambre-creation-bar" role="toolbar" aria-label=ambre_commands::tr!("Creation bar") node_ref=node>
                 {buttons}
             </div>
         }
     })
+    }
 }
 
 /// The unit tests of this module.

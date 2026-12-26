@@ -1572,6 +1572,46 @@ fn a_space_delta_of_an_unnamed_signer_stops_the_snapshot() {
     assert_eq!(covered, ambre_core::Seq::<ambre_core::Relay>::new(1));
 }
 
+/// `AUTHOR-047`: the relay sends a client its own deltas back, and the first
+/// ones of a new space return before the directory is read. The document
+/// holds them, so they are no gap, and the snapshot covers them.
+#[test]
+fn an_own_delta_that_returns_unnamed_is_no_gap() {
+    let (mut state, _ui, sync) = harness();
+    let space_id = Id::<Space>::mint();
+    let document_id = space_id.document_id();
+    state.handle_logic_command(LogicCommand::CreateSpace {
+        space_id,
+        name: Validated::<Name>::parse("Acme").unwrap(),
+        mark: acme_mark(),
+        now: NOW,
+    });
+    state.grant_identity(document_id);
+    ready(&mut state, document_id, Role::Owner);
+    let sent: Vec<_> = drain(&sync)
+        .into_iter()
+        .filter_map(|command| match command {
+            SyncCommand::SendUpdate { payload, .. } => Some(payload),
+            _ => None,
+        })
+        .collect();
+    assert!(!sent.is_empty(), "the creation sends the space");
+    let last = sent.len() as u64;
+    for (seq, payload) in (1..).zip(sent) {
+        state.handle_logic_event(LogicEvent::RemoteUpdate {
+            document_id,
+            delta: ambre_bus::SignedDelta {
+                user: None,
+                ..crate::remote_delta(seq, payload)
+            },
+        });
+    }
+    let (_, covered) = state
+        .route(|m| m.space_snapshot(document_id))
+        .expect("an open space");
+    assert_eq!(covered, ambre_core::Seq::<ambre_core::Relay>::new(last));
+}
+
 /// `AUTHOR-037`: a delta reaches a space before the space opens. Its PeerID carries an
 /// entry another session registered, so the open leaves it out. The catalogue stays
 /// as the registering session wrote it. The same delta under that session lands.
@@ -2283,4 +2323,119 @@ fn an_entry_the_relay_leaves_out_with_no_signed_removal_stays() {
     let mut expected = [hidden, kept];
     expected.sort_by_key(|id| *id.as_bytes());
     assert_eq!(listed, expected);
+}
+
+/// `AUTHOR-047`, end to end over the trim of the relay. Bob, an admin, added
+/// a category, then left. Alice had added one after his. She reloaded under a
+/// directory that no longer names him, so she lacks both. Her snapshot,
+/// which she confirms alone, must cover neither: she reads both again once
+/// her directory names Bob, and so does another member.
+#[test]
+fn the_catalogue_entries_an_admin_lacks_outlive_the_trim_of_the_relay() {
+    let space_id = Id::<Space>::mint();
+    let document_id = space_id.document_id();
+    let owner =
+        identified_space(SpaceState::create(space_id, &fit_name("Acme"), NOW).expect("create"));
+    let created = owner.export_all().expect("export");
+    let mut relay = crate::KeptDeltas::default();
+    relay.push(crate::remote_delta(1, created.clone()).peer, created);
+    let mut writers = Vec::new();
+    for name in ["Of Bob", "Of Alice"] {
+        let held: Vec<_> = relay.past(ambre_core::Seq::<ambre_core::Relay>::ZERO, None);
+        let payloads: Vec<_> = held
+            .iter()
+            .map(|delta| ambre_core::LoroPayloadRef::Delta(&delta.payload))
+            .collect();
+        let mut writer = identified_space(SpaceState::open(space_id, &payloads).expect("open"));
+        let entry = writer
+            .put_category(
+                Id::<Category>::mint(),
+                &fit_name(name),
+                ambre_bus::Rank::FIRST,
+            )
+            .expect("category");
+        let peer = crate::remote_delta(1, entry.clone()).peer;
+        relay.push(peer, entry);
+        writers.push(peer);
+    }
+    let [bob, alice] = writers[..] else {
+        panic!("two writers");
+    };
+    let names =
+        |start: Option<&ambre_core::Payload<ambre_core::SnapshotBytes>>, covered, deltas| {
+            let (mut state, ui, _sync) = harness();
+            state.handle_logic_command(LogicCommand::OpenSpace { space_id });
+            if let Some(payload) = start {
+                state.handle_logic_event(LogicEvent::RemoteSnapshot {
+                    document_id,
+                    covered_seq: covered,
+                    payload: payload.clone(),
+                });
+            }
+            state.handle_logic_event(LogicEvent::RemoteUpdateBatch {
+                document_id,
+                deltas,
+            });
+            ready(&mut state, document_id, Role::Editor);
+            let shown = drain(&ui).into_iter().rev().find_map(|event| match event {
+                UiEvent::Space {
+                    event: SpaceEvent::Catalogue { categories, .. },
+                    ..
+                } => Some(categories),
+                _ => None,
+            });
+            let mut names: Vec<String> = shown
+                .unwrap_or_default()
+                .iter()
+                .map(|category| category.name.as_str().to_owned())
+                .collect();
+            names.sort_unstable();
+            (state, names)
+        };
+    let zero = ambre_core::Seq::<ambre_core::Relay>::ZERO;
+    let (mut reloaded, lacking) = names(None, zero, relay.past(zero, Some(bob)));
+    assert!(lacking.is_empty(), "both entries are lacking: {lacking:?}");
+    let (snapshot, covered) = reloaded
+        .route(|m| m.space_snapshot(document_id))
+        .expect("an open space");
+    relay.trim_self(covered, alice);
+
+    let (_, own) = names(Some(&snapshot), covered, relay.past(covered, None));
+    let (_, other) = names(None, zero, relay.past(zero, None));
+    assert_eq!(
+        (own, other),
+        (
+            vec!["Of Alice".to_owned(), "Of Bob".to_owned()],
+            vec!["Of Alice".to_owned(), "Of Bob".to_owned()]
+        ),
+        "Alice's next open, then another member's"
+    );
+}
+
+/// `AUTHOR-050`: the open of a space holds back the snapshot its author
+/// confirmed alone. It is ready once this thread answers. A space with no verdict never opens.
+#[test]
+fn a_held_snapshot_of_an_opening_space_is_answered() {
+    let (mut bob, _ui, sync) = harness();
+    let alice = identified_space(
+        SpaceState::create(Id::<Space>::mint(), &fit_name("Acme"), NOW).expect("create"),
+    );
+    let document_id = alice.space_id().document_id();
+    bob.handle_logic_command(LogicCommand::OpenSpace {
+        space_id: alice.space_id(),
+    });
+    drain(&sync);
+    bob.handle_logic_event(LogicEvent::PendingSnapshot {
+        document_id,
+        snapshot_id: Id::<ambre_core::id::Snapshot>::mint(),
+        covered_seq: ambre_core::Seq::<ambre_core::Relay>::new(1),
+        payload: alice.snapshot().expect("snapshot"),
+        purpose: ambre_bus::SnapshotPurpose::Open,
+    });
+    let sent = drain(&sync);
+    assert!(
+        matches!(sent.as_slice(), [SyncCommand::SnapshotVerdict { document_id: d, .. }]
+            if *d == document_id),
+        "{sent:?}"
+    );
 }

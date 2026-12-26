@@ -26,7 +26,12 @@ sandbox of a frame are `just primitives`.
 
 **One composed name** (`CHROME-080`). The placeholder of an unnamed document
 is spelled in `composed.rs` alone, whose type converts to no `String`. So no
-Rust line outside that file spells it above its tests."""
+Rust line outside that file spells it above its tests.
+
+**A form decides on the host** (`CHROME-693`). A `*_form_state.rs` holds the
+`State`, the `Msg` and the `update` of one form. It names no toolkit and no
+browser type, and no declaration above it asks for the browser, so its tests
+run on the host. An `enum Msg` sits in such a file alone."""
 
 from __future__ import annotations
 
@@ -123,6 +128,22 @@ WORKER_LINES = 60
 COMPOSED_NAME = "crates/ambre-chrome/src/composed.rs"
 PLACEHOLDER = re.compile(r'"Untitled(?:"| - )')
 
+# The file of a form's decisions, the three items it declares, and what it may
+# not name: the toolkit, its reactive types and the browser bindings. A glob of
+# `super` brings such a type in under its bare name, so the types are listed.
+FORM_FILE = re.compile(r"_form_state\.rs$")
+FORM_MESSAGE = re.compile(r"\benum\s+Msg\b")
+FORM_ITEMS = {
+    "struct State": re.compile(r"\bstruct\s+State\b"),
+    "enum Msg": FORM_MESSAGE,
+    "fn update": re.compile(r"\bfn\s+update\s*\(\s*&mut\s+self\b"),
+}
+FORM_BANS = re.compile(
+    r"\b(?:leptos\w*|reactive_graph|reactive_stores|tachys|web_sys|js_sys|wasm_bindgen\w*|ambre_chrome"
+    r"|(?:Rw|Arc|ArcRw|Read|Write)?Signal|(?:Arc)?Memo|(?:Render)?Effect|StoredValue|Callback|NodeRef)\b"
+)
+WASM_CFG = re.compile(r'#\[cfg\(target_arch\s*=\s*"wasm32"\)\]')
+
 
 
 def read(rel: str) -> str:
@@ -161,24 +182,24 @@ TEST_CFG = re.compile(r"#\[cfg\((?:test|all\(test\b[^\]]*)\)\]")
 
 
 @functools.lru_cache(maxsize=None)
-def path_declarations(stamp: tuple[tuple[Path, int], ...]) -> dict[str, tuple[Path, bool]]:
+def path_declarations(stamp: tuple[tuple[Path, int], ...]) -> dict[str, tuple[Path, str]]:
     """Each file a `#[path]` declaration of a directory names: the file that
-    declares it, and whether the declaration sits under a test `cfg`. The
+    declares it, and the attributes above the declaration. The
     stamp lists the `.rs` files of the directory with their mtime, so an edit
     reads the directory again."""
-    declared: dict[str, tuple[Path, bool]] = {}
+    declared: dict[str, tuple[Path, str]] = {}
     for sibling, _ in stamp:
         for found in PATH_DECL.finditer(sibling.read_text()):
             attrs = found.group(1)
             named = PATH_ATTR.search(attrs)
             if named:
-                declared.setdefault(named.group(1), (sibling, bool(TEST_CFG.search(attrs))))
+                declared.setdefault(named.group(1), (sibling, attrs))
     return declared
 
 
-def path_declaring(path: Path) -> tuple[Path, bool] | None:
+def path_declaring(path: Path) -> tuple[Path, str] | None:
     """The sibling file whose `#[path]` declaration names this file, and
-    whether that declaration sits under a test `cfg`. A `#[path]` in a file
+    the attributes above that declaration. A `#[path]` in a file
     outside an inline module is read from the directory of that file."""
     stamp = tuple((f, f.stat().st_mtime_ns) for f in sorted(path.parent.glob("*.rs")))
     found = path_declarations(stamp).get(path.name)
@@ -190,13 +211,19 @@ def declared_for_tests(path: Path) -> bool:
     under `#[cfg(test)]` or `#[cfg(all(test, ...))]`. Such a file is test code
     from its first line. A declaration through `#[path]` counts, so a sibling
     `x_tests.rs` of `x.rs` is test code."""
+    return declared_under(path, TEST_CFG)
+
+
+def declared_under(path: Path, cfg: re.Pattern[str]) -> bool:
+    """Whether an attribute that `cfg` matches sits above the declaration of
+    the module this file holds, or of a module above it."""
     while True:
         if path.name in ("lib.rs", "main.rs"):
             return False
         by_path = path_declaring(path)
         if by_path is not None:
-            declaring, for_tests = by_path
-            if for_tests:
+            declaring, attrs = by_path
+            if cfg.search(attrs):
                 return True
             path = declaring
             continue
@@ -210,7 +237,7 @@ def declared_for_tests(path: Path) -> bool:
         if declaring is None:
             return False
         decl = re.compile(
-            r"#\[cfg\((?:test|all\(test\b[^\]]*)\)\]\s*(?:#\[[^\]]*\]\s*)*(?:pub(?:\([a-z]+\))?\s+)?mod\s+"
+            cfg.pattern + r"\s*(?:#\[[^\]]*\]\s*)*(?:pub(?:\([a-z]+\))?\s+)?mod\s+"
             + re.escape(name)
             + r"\s*;"
         )
@@ -416,6 +443,32 @@ def check_composed_names(errors: list[str]) -> int:
     return len(files)
 
 
+def check_forms(errors: list[str]) -> int:
+    """`CHROME-693`: the decisions of a form are plain Rust the host compiles."""
+    held = 0
+    for path in rust_files():
+        lines = above_tests(path)
+        text = "\n".join(line for _, line in lines)
+        rel = path.relative_to(ROOT).as_posix()
+        if not FORM_FILE.search(path.name):
+            if FORM_MESSAGE.search(text):
+                errors.append(f"{rel}: an `enum Msg` outside a `*_form_state.rs`, the file of a form's decisions")
+            continue
+        if not lines:
+            continue
+        held += 1
+        for item, shape in FORM_ITEMS.items():
+            if not shape.search(text):
+                errors.append(f"{rel}: a form file with no `{item}`")
+        if declared_under(path, WASM_CFG):
+            errors.append(f"{rel}: a form file declared for the browser alone, so no host test reads it")
+        for number, line in lines:
+            found = FORM_BANS.search(line)
+            if found:
+                errors.append(f"{rel}:{number}: a form's decisions name `{found.group(0)}`")
+    return held
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     args = parser.parse_args()
@@ -425,6 +478,7 @@ def main() -> int:
     widths = check_widths(errors)
     access = check_accessibility(errors)
     composed = check_composed_names(errors)
+    forms = check_forms(errors)
     instances = check_instances(errors)
     worker = check_service_worker(errors)
     print(
@@ -432,6 +486,7 @@ def main() -> int:
         f"{widths} files read for a width spelled twice, "
         f"{access} UI files read for a panel modal or a hidden pipe, "
         f"{composed} Rust files read for a name composed outside its type, "
+        f"{forms} forms read for a toolkit type, "
         f"{instances} page read for a fourth artefact or a shared worker, "
         f"{worker} service worker read for a fetch, a key or a wasm"
     )
@@ -442,7 +497,8 @@ def main() -> int:
         print(
             "\nERROR: a boundary was crossed. No shader leaves the shared "
             "subset, the chrome's widths live in one stylesheet, only the "
-            "shared dialog is a modal, the pipe stays reachable, one file composes a document's name, the page loads its "
+            "shared dialog is a modal, the pipe stays reachable, one file composes a document's name, a form "
+            "decides on the host, the page loads its "
             "instances and shares no worker, and the service worker stays a shim. The crate boundaries and the code "
             "rules rustc and cargo read are `just primitives`.",
             file=sys.stderr,

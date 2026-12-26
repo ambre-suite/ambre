@@ -158,7 +158,8 @@ The resolution is `ambre_client_core::locale::resolve`, which every consumer of 
 | `PDF (.pdf)...`, in the Export submenu, or `Export to PDF (.pdf)` in the palette | the options dialog asks the language of the file (`PROSE-IO-130`, `CHROME-303`) |
 | Export, in the options dialog | the Logic thread waits on the PDF module, then walks the pages, one slice per pass (`PROSE-IO-033`) |
 | the answer | the view hands the bytes to the browser; the document does not change (`PDF-015`) |
-| the report | the pictures whose bytes did not come back |
+
+The report of the export names the pictures whose bytes did not come back (`PROSE-IO-008`).
 
 ## 5. REJECTED ALTERNATIVES
 

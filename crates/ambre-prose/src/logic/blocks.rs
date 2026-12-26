@@ -13,7 +13,9 @@ use crate::message::CodeLang;
 use crate::logic::document;
 use crate::logic::document::StoredLevel;
 use crate::logic::outcome::{ProseOutcome, tree_id};
-use crate::message::{BlockId, BlockInit, BlockType, HeadingLevel, ParagraphStyle, StyleId};
+use crate::message::{
+    BlockId, BlockInit, BlockType, HeadingLevel, ListStyle, ParagraphStyle, StyleId, TodoMark,
+};
 
 use super::ProseState;
 
@@ -568,11 +570,16 @@ impl ProseState {
         for stop in document::read_tab_stops(&tree, source) {
             document::write_tab_stop(&target_node, None, Some(stop))?;
         }
-        // The attributes the split must carry. Without them the second half
-        // of a heading has no level, and that of a code block no language.
+        // The attributes the split must carry: the level of a heading, the
+        // language of a code block and the marker of a list item.
         let level = self.heading_level_of(&crate::logic::outcome::block_id(*source));
         let lang = self.stored_lang(source);
-        if level.is_some() || lang.is_some() {
+        // An item whose style numbers it stores no marker of its own. The
+        // copy of the style above is then enough.
+        let marker = document::sheet::has_own_list_kind(&tree, source)
+            .then(|| document::list_style_of(&tree, source))
+            .flatten();
+        if level.is_some() || lang.is_some() || marker.is_some() {
             let attrs = document::attrs_at(&target_node).ok_or(document::WriteError::Refused(
                 document::RefusalCause::AttrMapRefused,
             ))?;
@@ -581,6 +588,14 @@ impl ProseState {
             }
             if let Some(lang) = lang {
                 attrs.insert(document::AttrKey::Lang, lang.as_str())?;
+            }
+            match marker {
+                // What the new item names is still to do (`PROSE-FEAT-488`).
+                Some(ListStyle::Todo(_)) => {
+                    Self::write_list_style(&attrs, ListStyle::Todo(TodoMark::Open))?;
+                }
+                Some(style) => Self::write_list_style(&attrs, style)?,
+                None => {}
             }
         }
         Ok(())

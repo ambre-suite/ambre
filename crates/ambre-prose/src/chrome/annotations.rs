@@ -97,6 +97,7 @@ fn thread_card(comment_id: Id<Comment>, signals: ProseSignals) -> impl IntoView 
                     }).collect_view()
                 })}
             </button>
+            <ambre_chrome::WriterOnly>
             <div class="ambre-prose-thread-actions">
                 <input
                     type="text"
@@ -134,6 +135,7 @@ fn thread_card(comment_id: Id<Comment>, signals: ProseSignals) -> impl IntoView 
                     {ambre_commands::tr!("Resolve")}
                 </button>
             </div>
+            </ambre_chrome::WriterOnly>
         </div>
     }
 }

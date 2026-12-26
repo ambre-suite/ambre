@@ -51,6 +51,10 @@
 | slash word | the label of a Prose slash menu item, after a slash | | `1-Foundations/ambre-spec-commands.md` |
 | chip | the key cap a surface shows where a chord sits | | `1-Foundations/ambre-spec-commands.md` |
 | chrome | the interface around a document | | `1-Foundations/ambre-spec-chrome.md` |
+| form | a chrome screen that decides what the input of the user becomes | | `1-Foundations/ambre-spec-chrome.md` |
+| form state | the plain value one form decides from, in its `State` | | `1-Foundations/ambre-spec-chrome.md` |
+| form message | what happened to a form, a variant of its `Msg` | | `1-Foundations/ambre-spec-chrome.md` |
+| ask | what a form wants done outside, which its view carries out (`Ask`) | | `1-Foundations/ambre-spec-chrome.md` |
 | home region | the one region of the shell where a command lives | | `1-Foundations/ambre-spec-shell.md` |
 | context panel | the region showing the document, or what applies to the selection | | `1-Foundations/ambre-spec-shell.md` |
 | context bar | the floating bar of frequent panel actions over a selection | mini-bar, near-selection bar | `1-Foundations/ambre-spec-shell.md` |

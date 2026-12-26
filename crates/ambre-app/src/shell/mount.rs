@@ -343,6 +343,7 @@ pub(crate) fn mounted_shell(wiring: ShellWiring) -> Option<impl std::any::Any> {
         let commands = CommandPath {
             handler,
             current_doc,
+            access: app_root::page_access(booted),
             to_logic: to_logic.clone(),
             canvas: StoredValue::new_local(None),
             clipboard_paste,

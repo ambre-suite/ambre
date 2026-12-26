@@ -89,7 +89,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-035` | `POST` | An edit that inserts or removes a footnote reference MUST force a full recomputation: the incremental path MUST NOT leave an ordinal or a page reservation stale. | this spec section 2 | `ambre_prose::logic::layout::footnote_pages::a_call_added_or_removed_lays_out_what_a_full_recomputation_would` | none | verified |
 | `PROSE-127` | `POST` | A reflow after text typed alone MUST produce the layout a full recomputation would, the text typed in a note or in a block that calls one included. | this spec section 2 | `ambre_prose::logic::layout::footnote_pages::text_typed_anywhere_lays_out_what_a_full_recomputation_would` | none | verified |
 | `PROSE-128` | `POST` | A block re-shaped from the line before an edit, the lines around it kept, MUST break, draw and place its caret as the same block shaped whole. | this spec section 2 | `ambre_prose::logic::layout::measure::tests::a_run_shaped_from_the_edit_on_matches_one_shaped_whole`; `ambre_prose::logic::layout::measure::tests::a_new_width_shapes_the_run_whole`; `ambre_prose::logic::layout::measure::tests::an_edit_near_the_start_shapes_a_few_lines_and_keeps_the_rest`; `ambre_prose::logic::layout::measure::tests::a_mark_changed_past_the_edit_is_shaped_again` | none | verified |
-| `PROSE-082` | `POST` | A change to the page box, to either band, to a document default, or a whole-document import MUST force a full recomputation. | this spec section 2 | `ambre_prose::logic::layout::reflow::tests::a_page_box_change_forces_a_full_recomputation`; `ambre_prose::logic::layout::reflow::tests::a_document_default_change_forces_a_full_recomputation`; `ambre_prose::logic::tests::a_snapshot_import_lays_the_document_out_again` | none | verified |
+| `PROSE-082` | `POST` | A change to the page box, to either band, to a document default, or a whole-document import MUST force a full recomputation. | this spec section 2 | `ambre_prose::logic::layout::reflow::tests::a_page_box_change_forces_a_full_recomputation`; `ambre_prose::logic::layout::reflow::tests::a_document_default_change_forces_a_full_recomputation`; `ambre_prose::logic::tests::a_snapshot_import_lays_the_document_out_again`; `ambre_app::shell::prose_entries::an_orientation_picked_in_the_panel_lays_the_document_out_again` | none | verified |
 | `PROSE-083` | `FRAME` | A partial reflow MUST NOT re-shape a block whose text and whose resolved style are both unchanged. | this spec section 2 | `ambre_prose::logic::layout::reflow::tests::a_reflow_does_not_shape_a_block_it_was_not_told_about` -- it counts the runs shaped, so a reflow that re-shaped an untouched block fails it | none | verified |
 | `PROSE-123` | `POST` | A layout taken after an edit MUST re-shape the blocks the edit wrote, whether the edit is local or arrived from another peer, and whoever named them. | this spec section 2 | `ambre_prose::ui::tests::a_block_not_edited_hands_the_view_the_run_it_was_measured_into`; `ambre_prose::ui::tests::an_edit_from_another_peer_reshapes_the_block_it_wrote` | none | verified |
 | `PROSE-125` | `FRAME` | A layout handed to the view MUST NOT carry a block, a run or a table of a page outside the pages the view asked for. | this spec section 2 | `ambre_prose::ui::tests::a_layout_carries_the_pages_asked_for_alone` | none | verified |
@@ -440,14 +440,14 @@ Pagination has no gesture of its own. What reaches the user is the page column
 (`features/ambre-spec-prose-viewport.md`) and what is painted on it
 (`features/ambre-spec-prose-page-rendering.md`).
 
-| Trigger | Effect |
+| Event | Effect |
 |---|---|
-| any edit that changes a block's height | a partial reflow from that block, and a new layout to the UI thread |
-| a page format or margin change | a full recomputation |
-| a header or footer enabled, disabled or edited | a full recomputation: the band height changes every page |
-| a document default changed -- family, size, line height | a full recomputation |
+| any edit that changes a block's height | a partial reflow from that block, and a new layout to the UI thread (`PROSE-080`, `PROSE-081`) |
+| a page format or margin change | a full recomputation (`PROSE-082`) |
+| a header or footer enabled, disabled or edited | a full recomputation: the band height changes every page (`PROSE-082`) |
+| a document default changed -- family, size, line height | a full recomputation (`PROSE-082`) |
 | a footnote inserted or deleted | a full recomputation, because the ordinals are global (`PROSE-035`) |
-| a remote snapshot imported | a full recomputation |
+| a remote snapshot imported | a full recomputation (`PROSE-082`) |
 | a heading's page number moving | one deferred table-of-contents pass, off the keystroke path (`PROSE-019`) |
 
 The layout carries the first page it dirtied, so the UI thread repaints from there rather than

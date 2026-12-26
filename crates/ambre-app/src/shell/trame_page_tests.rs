@@ -57,6 +57,8 @@ pub(super) struct Page {
     id: Id<Document>,
     /// The address the test page had before.
     address: String,
+    /// Dropped with the page.
+    _listeners: Listeners,
     /// The commands the document took, in order.
     pub(super) sent: Vec<TrameCommand>,
     /// What the page asked of the relay, in order. Nothing answers.
@@ -73,7 +75,49 @@ impl Drop for Page {
     }
 }
 
-fn document() -> web_sys::Document {
+/// The listeners a page puts on the document, the window and the body. The
+/// shell keeps them for the life of the browser page. A test that mounts a
+/// shell takes them back, or the next test hears its keys.
+pub(super) struct Listeners;
+
+impl Listeners {
+    /// Record each listener added from now on. A panicked test drops nothing,
+    /// so what it recorded is taken back first.
+    pub(super) fn record() -> Self {
+        Self::take_back();
+        let record = js_sys::Function::new_no_args(
+            "const real = EventTarget.prototype.addEventListener;
+             const kept = [];
+             window.ambreListeners = { real, kept };
+             EventTarget.prototype.addEventListener = function (...given) {
+               const shared = [document, window, document.body].includes(this);
+               if (shared) kept.push([this, given]);
+               return real.apply(this, given);
+             };",
+        );
+        record.call0(&wasm_bindgen::JsValue::NULL).unwrap();
+        Self
+    }
+
+    fn take_back() {
+        let take_back = js_sys::Function::new_no_args(
+            "const held = window.ambreListeners;
+             if (!held) return;
+             EventTarget.prototype.addEventListener = held.real;
+             for (const [on, given] of held.kept) on.removeEventListener(...given);
+             delete window.ambreListeners;",
+        );
+        let _ = take_back.call0(&wasm_bindgen::JsValue::NULL);
+    }
+}
+
+impl Drop for Listeners {
+    fn drop(&mut self) {
+        Self::take_back();
+    }
+}
+
+pub(super) fn document() -> web_sys::Document {
     web_sys::window().and_then(|w| w.document()).unwrap()
 }
 
@@ -89,18 +133,18 @@ fn clear_body() {
     }
 }
 
-fn set_address(path: &str) {
+pub(super) fn set_address(path: &str) {
     let history = web_sys::window().unwrap().history().unwrap();
     history
         .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(path))
         .unwrap();
 }
 
-fn slots() -> Bounded<ChannelSlots> {
+pub(super) fn slots() -> Bounded<ChannelSlots> {
     Bounded::<ChannelSlots>::of::<256>()
 }
 
-fn toile_signals(
+pub(super) fn toile_signals(
     cover: RwSignal<ambre_client_core::cover::Cover>,
 ) -> ambre_toile::ui::ToileSignals {
     use ambre_toile::chrome as toile;
@@ -145,7 +189,7 @@ fn toile_signals(
     }
 }
 
-fn trame_signals(
+pub(super) fn trame_signals(
     cover: RwSignal<ambre_client_core::cover::Cover>,
 ) -> ambre_trame::ui::TrameSignals {
     ambre_trame::ui::TrameSignals {
@@ -168,7 +212,7 @@ fn trame_signals(
     }
 }
 
-fn read<T: Clone>(slot: &Slot<T>) -> T {
+pub(super) fn read<T: Clone>(slot: &Slot<T>) -> T {
     slot.borrow().clone().expect("the mount filled the slot")
 }
 
@@ -181,6 +225,7 @@ impl Page {
     /// The page of a sheet that holds `cells`, each a row, a column and a text.
     pub(super) async fn with(cells: &[(u32, u32, &str)]) -> Self {
         clear_body();
+        let listeners = Listeners::record();
         let mut state = TrameState::new();
         state.set_user_id(Id::<User>::mint());
         state.set_display_name(Validated::<DisplayName>::parse("Ada").unwrap());
@@ -338,6 +383,7 @@ impl Page {
             cache: ambre_canvas::TextCache::new(),
             id,
             address,
+            _listeners: listeners,
             sent: Vec::new(),
             asked: Vec::new(),
             trame,
@@ -542,6 +588,16 @@ impl Page {
             .await;
     }
 
+    /// Tell the page that the role of its user is now `role`.
+    pub(super) async fn give_role(&mut self, role: ambre_bus::Role) {
+        let event = UiEvent::DocumentRole {
+            document_id: self.id,
+            role,
+        };
+        self.commands.hear_roles(&event, &mut Default::default());
+        self.settle().await;
+    }
+
     /// Let what waits for a frame or a file of the browser happen.
     pub(super) async fn settle_later(&mut self) {
         for _ in 0..10 {
@@ -738,7 +794,7 @@ impl Page {
 }
 
 /// Let `ms` milliseconds of the page pass.
-async fn wait(ms: i32) {
+pub(super) async fn wait(ms: i32) {
     let promise = js_sys::Promise::new(&mut |resolve, _| {
         let window = web_sys::window().unwrap();
         let _ = window.set_timeout_with_callback_and_timeout_and_arguments_0(&resolve, ms);

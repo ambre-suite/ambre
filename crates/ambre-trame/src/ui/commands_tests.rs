@@ -562,3 +562,40 @@ fn a_row_menu_never_offers_to_filter() {
     );
     assert!(cols.contains(&MenuRow::Command(FILTER_COLUMN)));
 }
+
+/// `CHROME-701`: a reader keeps each export and the palette. They get no
+/// import, no command of the creation bar that inserts, and no undo.
+#[test]
+fn the_page_of_a_reader_keeps_what_changes_no_document() {
+    for &id in READS {
+        assert!(
+            ambre_commands::find(COMMANDS, id).is_some(),
+            "{id:?} is in no table"
+        );
+    }
+    for row in FILE_MENU.exports {
+        assert!(READS.contains(&row.command), "{:?}", row.command);
+    }
+    assert!(READS.contains(&PALETTE));
+    for id in [
+        FILE_MENU.import,
+        UNDO,
+        REDO,
+        shared::CUT,
+        shared::PASTE,
+        ADD_SHEET,
+    ] {
+        assert!(!READS.contains(&id), "{id:?}");
+    }
+}
+
+/// `CHROME-701`: each command of a reader that reaches the engine at once
+/// changes no document.
+#[test]
+fn no_command_of_a_reader_writes_the_workbook() {
+    let writers: Vec<_> = READS
+        .iter()
+        .filter(|&&id| command_to_app(id).is_some_and(|command| command.is_mutating()))
+        .collect();
+    assert!(writers.is_empty(), "{writers:?}");
+}

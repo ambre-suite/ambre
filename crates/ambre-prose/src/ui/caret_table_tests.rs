@@ -2,7 +2,7 @@
 //! (`features/ambre-spec-prose-selection.md section 2`, moving through a
 //! table).
 
-use ambre_commands::{Key, ModifierKeys, SelectionMode};
+use ambre_commands::{Key, ModifierKeys};
 use ambre_core::index::{Len, Pos};
 use ambre_core::{Px, View};
 use loro::TreeID;
@@ -122,8 +122,15 @@ impl Page {
     }
 
     fn go(&mut self, direction: Direction) -> (BlockId, Pos<DocChar>) {
-        self.ui.move_cursor(direction, SelectionMode::Move);
+        let (key, mods) = key_of(direction);
+        self.press_key(key, mods);
         self.at()
+    }
+
+    /// Press `key` with `mods`, as the host reads it.
+    fn press_key(&mut self, key: Key, mods: ambre_core::Flags<ModifierKeys>) {
+        let read = ProseKey::from_key(key, mods).expect("the page reads the key");
+        self.input(&ProseInput::Key { key: read, mods });
     }
 
     fn at(&self) -> (BlockId, Pos<DocChar>) {
@@ -158,8 +165,7 @@ impl Page {
     }
 
     fn press_tab(&mut self, mods: ambre_core::Flags<ModifierKeys>) {
-        let read = ProseKey::from_key(Key::Tab, mods).expect("the page reads Tab");
-        self.input(&ProseInput::Key { key: read, mods });
+        self.press_key(Key::Tab, mods);
     }
 
     fn input(&mut self, input: &ProseInput) {
@@ -199,6 +205,25 @@ impl Page {
             Some(self.table),
         )
         .len()
+    }
+}
+
+/// The key that moves the caret `direction`, with what is held with it.
+fn key_of(direction: Direction) -> (Key, ambre_core::Flags<ModifierKeys>) {
+    let (none, primary) = (ModifierKeys::NONE, ModifierKeys::PRIMARY);
+    match direction {
+        Direction::Left => (Key::ArrowLeft, none),
+        Direction::Right => (Key::ArrowRight, none),
+        Direction::WordLeft => (Key::ArrowLeft, primary),
+        Direction::WordRight => (Key::ArrowRight, primary),
+        Direction::Up => (Key::ArrowUp, none),
+        Direction::Down => (Key::ArrowDown, none),
+        Direction::PageUp => (Key::PageUp, none),
+        Direction::PageDown => (Key::PageDown, none),
+        Direction::LineStart => (Key::Home, none),
+        Direction::LineEnd => (Key::End, none),
+        Direction::DocStart => (Key::Home, primary),
+        Direction::DocEnd => (Key::End, primary),
     }
 }
 
@@ -375,13 +400,13 @@ fn shift_down_into_a_table_extends_in_reading_order() {
     let a = page.cell(0, 0);
     page.write(a, "cell");
     page.put(above, 2);
-    page.ui.move_cursor(Direction::Down, SelectionMode::Extend);
+    page.press_key(Key::ArrowDown, ModifierKeys::SHIFT);
     let (start, end) = page.ui.selection().expect("a selection");
     assert_eq!(start, (above, Pos::<DocChar>::new(2)));
     assert_eq!(end.0, a);
     // Backwards, the same two ends read in the same order.
     page.put(a, 2);
-    page.ui.move_cursor(Direction::Up, SelectionMode::Extend);
+    page.press_key(Key::ArrowUp, ModifierKeys::SHIFT);
     let (start, end) = page.ui.selection().expect("a selection");
     assert_eq!((start.0, end), (above, (a, Pos::<DocChar>::new(2))));
 }

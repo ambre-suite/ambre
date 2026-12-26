@@ -116,18 +116,15 @@ pub(crate) fn open_start(
     confirmers: &Confirmers,
 ) -> OpenStart {
     let trusted = |named: Named, confirmation: Option<&SignedConfirmation>| {
-        if Some(&named.author) == own_key {
-            return Some(Trusted {
-                named,
-                trust: Trust::Own,
-            });
-        }
-        confirmation
+        let own = Some(&named.author) == own_key;
+        let confirmed = confirmation
             .filter(|c| confirmation_admitted(&named, c, confirmers))
-            .map(|c| Trusted {
-                named,
-                trust: Trust::Confirmed(*c),
-            })
+            .map(|c| Trust::Confirmed(*c));
+        // A confirmation proves more than authorship: its head lets a fold
+        // past a lifted cap stand (`SYNC-317`, `SYNC-400`).
+        confirmed
+            .or(own.then_some(Trust::Own))
+            .map(|trust| Trusted { named, trust })
     };
     let latest = Named {
         snapshot_id: meta.snapshot_id,
@@ -311,6 +308,32 @@ mod tests {
         assert_eq!(held.held, Some(forged));
         // Another member's signature over this very blob: trusted whole.
         assert_eq!(plan(Some(signed(doc, &forged, &bytes, &bob))), Some(forged));
+    }
+
+    /// `SYNC-400`: this user's own snapshot starts under the confirmation of
+    /// another member when one stands, since its head proves a fold past a
+    /// lifted cap. With none admitted, authorship alone still starts it.
+    #[test]
+    fn an_own_snapshot_starts_under_its_confirmation_when_one_stands() {
+        let doc = Id::<Document>::mint();
+        let (alice, bob) = (key(3), key(2));
+        let confirmers = members(&[&bob, &alice]);
+        let own = named(&alice, 9);
+        let bytes = blob(b"own");
+        let trust = |confirmation| {
+            open_start(
+                &meta(&own, confirmation, None),
+                Some(&public(&alice)),
+                &confirmers,
+            )
+            .start
+            .map(|start| start.trust)
+        };
+        let confirmed = signed(doc, &own, &bytes, &bob);
+        assert_eq!(trust(Some(confirmed)), Some(Trust::Confirmed(confirmed)));
+        assert_eq!(trust(None), Some(Trust::Own));
+        let stranger = signed(doc, &own, &bytes, &key(9));
+        assert_eq!(trust(Some(stranger)), Some(Trust::Own));
     }
 
     /// `AUTHOR-031`, audit `W101`: Bob confirms the blob he checked. The

@@ -516,7 +516,7 @@ fn a_pipe_that_is_not_typing_gives_its_keys_to_the_keymap() {
 }
 
 /// Takes the pipes earlier tests left off the page. A character off the pipe
-/// reads the one pipe of the page (`CHROME-696`).
+/// reads the one pipe of the page (`CHROME-702`).
 fn drop_left_pipes(document: &web_sys::Document) {
     let selector = format!("[{}]", ambre_canvas::TYPING_ATTR.as_str());
     while let Some(pipe) = document.query_selector(&selector).expect("a selector") {
@@ -524,7 +524,7 @@ fn drop_left_pipes(document: &web_sys::Document) {
     }
 }
 
-/// `CHROME-696`: after a press of a control, the pipe of the page still says
+/// `CHROME-702`: after a press of a control, the pipe of the page still says
 /// whether a character is text. A chord is a command from there.
 #[wasm_bindgen_test]
 fn a_character_off_the_pipe_is_text_when_the_pipe_takes_text() {

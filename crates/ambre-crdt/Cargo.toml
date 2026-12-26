@@ -12,6 +12,9 @@ description = "The map handles of a Loro document, typed by the keys of one sche
 # application writes its own copy of the handle.
 ambre-core = { path = "../ambre-core" }
 loro = { workspace = true }
+# The content of an operation has no equality of its own. Its JSON has one, and
+# the comparison of two histories reads it.
+serde_json = { workspace = true }
 
 [lints]
 workspace = true

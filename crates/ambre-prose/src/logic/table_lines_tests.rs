@@ -213,3 +213,34 @@ fn clearing_cells_leaves_one_empty_paragraph_and_keeps_the_rest() {
         .map(|f| f.rgb());
     assert_eq!(fill, Some(Rgb::from_bits(0xfb_e7d2)));
 }
+
+/// `PROSE-FEAT-489`: a deleted row or column puts the caret in the cell that
+/// took its place, else in the last one. A table deleted with its last line
+/// takes no caret.
+#[test]
+fn a_deleted_line_puts_the_caret_in_the_cell_that_took_its_place() {
+    let cases = [
+        ((0, 1), (0, 1), LineAxis::Rows, Some("11")),
+        ((2, 0), (2, 0), LineAxis::Rows, Some("10")),
+        ((1, 0), (1, 1), LineAxis::Cols, Some("12")),
+        ((1, 2), (1, 2), LineAxis::Cols, Some("11")),
+        ((0, 0), (2, 0), LineAxis::Rows, None),
+    ];
+    for (start, end, axis, lands) in cases {
+        let (mut state, table) = labelled(3, 3);
+        let outcome = state.handle_command(ProseCommand::DeleteTableLines {
+            table_id: block_id(table),
+            start: pos(start),
+            end: pos(end),
+            axis,
+        });
+        let caret = outcome.display.iter().find_map(|event| match event {
+            ProseEvent::CaretPlaced { block, offset } => {
+                assert_eq!(*offset, Pos::<DocChar>::ZERO);
+                state.text_of(block)
+            }
+            _ => None,
+        });
+        assert_eq!(caret.as_deref(), lands, "{start:?} {end:?} {axis:?}");
+    }
+}

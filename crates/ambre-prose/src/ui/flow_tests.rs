@@ -6,7 +6,7 @@ use ambre_draw::{Color, HitTest};
 use crate::logic::ProseState;
 use crate::message::{Page, ProseCommand};
 use crate::ui::cache::RunKey;
-use crate::ui::state::ProseUiState;
+use crate::ui::state::{ProseUiState, SendResult};
 use crate::ui::tests::{follow, laid_out};
 
 /// A view `width` wide on a document of `paragraphs` paragraphs of
@@ -310,6 +310,20 @@ fn a_line_cut_by_a_slice_edge_resolves_from_either_side() {
     let below = ui.hit_test(at(1.5)).expect("a hit below the edge");
     assert_eq!(above, below);
     assert_eq!(above.0, crate::logic::outcome::block_id(block.block_id));
+    // A real press on either side puts the caret where the line reads.
+    for (dy, at) in [(-1.5, at(-1.5)), (1.5, at(1.5))] {
+        let press = crate::ui::input::ProseInput::Press {
+            at,
+            mods: ambre_commands::ModifierKeys::NONE,
+            now: ambre_core::Instant::new(dy * 10_000.0 + 20_000.0),
+        };
+        let _ = ui.handle_input(&press, &mut |_| SendResult::Sent);
+        let _ = ui.handle_input(&crate::ui::input::ProseInput::Release, &mut |_| {
+            SendResult::Sent
+        });
+        let caret = ui.cursor.expect("a caret");
+        assert_eq!((caret.block_id, caret.offset), below, "{dy}");
+    }
 }
 
 /// `PROSE-UI-363`: while a flow is shown, an edit lays out the flow

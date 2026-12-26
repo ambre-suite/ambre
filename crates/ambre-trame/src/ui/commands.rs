@@ -171,6 +171,25 @@ commands! {
     PASTE_PLAIN = shared::PASTE_PLAIN, words!("Paste as plain text"), Some(StaticKey::<Icons>::new("content-paste")), shared::PASTE_PLAIN_CHORDS, CLIPBOARD, ContextMenu;
 }
 
+/// The commands that change no document: the page of a reader keeps these
+/// alone (`CHROME-696`, `CHROME-701`).
+pub const READS: &[StaticKey<Commands>] = &[
+    COPY,
+    FIND,
+    EXPORT_CSV,
+    EXPORT_XLSX,
+    EXPORT_ODS,
+    EXPORT_PDF,
+    EXPORT_PDF_SELECTION,
+    SAVE_FILE,
+    SAVE_SEALED_FILE,
+    FIT_WINDOW,
+    ZOOM_TO_SELECTION,
+    PALETTE,
+    OPEN_LINK,
+    FILTER_VIEW_LEAVE,
+];
+
 /// The file entries of the Ambre menu (`CHROME-298`, `CHROME-300`). The
 /// first three rows of Export are the formats of the mockup, then each other
 /// format Trame writes. The `.ambre` saves and the import of one format stay
