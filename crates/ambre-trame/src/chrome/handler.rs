@@ -10,7 +10,9 @@
 
 use crate::message::{StylePatch, TrameCommand};
 use ambre_chrome::commands::{ClipboardWrite, PasteForm};
-use ambre_chrome::{CommandHandler, FileAccept, FilePick, KeyRoute, ShellAction};
+use ambre_chrome::{
+    CommandHandler, FileAccept, FilePick, FindAsk, FindMode, FindPort, KeyRoute, ShellAction,
+};
 use ambre_core::index::Pos;
 use ambre_core::{Commands, StaticKey};
 use ambre_core::{Css, Point, Px, View};
@@ -22,7 +24,6 @@ use super::commands::{
     REPLACE, SAVE_SEALED_FILE, SORT_RANGE_ASC, SORT_RANGE_DESC, SORT_RANGE_MULTI,
     ZOOM_TO_SELECTION, command_to_app,
 };
-use super::find_replace::{FindMode, FindReplaceState};
 use super::popovers::FilterPopoverState;
 use super::style::{Flip, StyleState};
 
@@ -30,8 +31,8 @@ use super::style::{Flip, StyleState};
 /// the handler is too.
 #[derive(Clone, Copy)]
 pub struct TrameHandler {
-    /// The find and replace panel, and the mode it opens in.
-    pub find: RwSignal<Option<FindReplaceState>>,
+    /// The find and replace panel.
+    pub find: FindPort,
     /// The filter popover, anchored under the active column.
     pub filter_popover: RwSignal<Option<FilterPopoverState>>,
     /// The popover's distinct values, refilled by the Logic thread's reply.
@@ -78,11 +79,6 @@ impl TrameHandler {
             .unwrap_or(TrameCommand::RequestCellList)
     }
 
-    /// Open find and replace in `mode`, the panel that emits the search itself.
-    fn open_find(&self, mode: FindMode) {
-        self.find.set(Some(FindReplaceState { mode }));
-    }
-
     /// Flip bold or italic against the tracked style (`trame-cell-styles`).
     fn toggle_style(&self, style: StyleToggle) -> TrameCommand {
         let mut patch = StylePatch::default();
@@ -119,11 +115,11 @@ impl CommandHandler for TrameHandler {
             PALETTE => ShellAction::OpenPalette,
             SAVE_SEALED_FILE => ShellAction::OpenSealedSave,
             FIND => {
-                self.open_find(FindMode::Find);
+                self.find.open(FindMode::Find, None);
                 return Vec::new();
             }
             REPLACE => {
-                self.open_find(FindMode::Replace);
+                self.find.open(FindMode::Replace, None);
                 return Vec::new();
             }
             // The panel shows the comments of the active cell, and its field
@@ -265,6 +261,14 @@ impl CommandHandler for TrameHandler {
         // One path, so no chord ends where its entry runs (`TRAME-UI-290`).
         // The keymap binds no clipboard chord: the browser services them.
         KeyRoute::Run(self.on_command(id))
+    }
+
+    fn find(&self) -> Option<FindPort> {
+        Some(self.find)
+    }
+
+    fn on_find(&self, ask: FindAsk) -> Option<TrameCommand> {
+        Some(super::find::command(ask))
     }
 
     fn sealed_save(

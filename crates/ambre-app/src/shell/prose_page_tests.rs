@@ -12,7 +12,7 @@ use std::rc::Rc;
 
 use ambre_bus::Embed;
 use ambre_bus::conduit::{self, Receiver};
-use ambre_canvas::{InputEvent, PointerButton, TextInput};
+use ambre_canvas::{InputEvent, PointerButton};
 use ambre_chrome::commands::{Keymap, ModifierKeys};
 use ambre_core::id::{Document, Id, User};
 use ambre_core::index::Pos;
@@ -26,7 +26,10 @@ use ambre_prose::message::{BlockId, BlockInit, DocChar, ProseCommand, ProseEvent
 use leptos::prelude::*;
 use leptos::wasm_bindgen::JsCast;
 
-use super::trame_page::{Listeners, document, read, set_address, slots, wait};
+use super::page::{
+    Listeners, Shown, all, clear_body, document, el, fill, labelled, mount, pipe, send_key,
+    set_address, slots, texts, trame_signals, wait,
+};
 use crate::host::{AppView, FrameHost};
 
 /// The faces the tests of the page lay text out with. The runner serves the
@@ -45,6 +48,7 @@ pub(super) struct Page {
     to_logic: Receiver<LogicCommand>,
     to_view: conduit::Sender<UiEvent>,
     mirror: crate::chrome_mirror::ChromeMirror,
+    commands: super::CommandPath,
     pub(super) id: Id<Document>,
     /// The address the test page had before.
     address: String,
@@ -60,17 +64,6 @@ impl Drop for Page {
     fn drop(&mut self) {
         clear_body();
         set_address(&self.address);
-    }
-}
-
-/// Take what an earlier page left in the body, a panicked test's included. The
-/// page mounts after its mark.
-fn clear_body() {
-    while let Some(mark) = document().query_selector("[data-prose-page]").unwrap() {
-        while let Some(after) = mark.next_sibling() {
-            after.parent_node().unwrap().remove_child(&after).unwrap();
-        }
-        mark.remove();
     }
 }
 
@@ -113,8 +106,7 @@ impl Page {
         fill(&mut author);
         let opened = state.import_snapshot(&author.export_snapshot()).unwrap();
         let id = Id::<Document>::mint();
-        let location = web_sys::window().unwrap().location();
-        let address = location.pathname().unwrap() + &location.search().unwrap();
+        let address = super::page::address();
         set_address(&format!("/prose/{id}"));
 
         let (ui_tx, to_logic) = conduit::local::<LogicCommand>(slots());
@@ -126,72 +118,22 @@ impl Page {
         let prose = ProseSignals::new();
         let figures = RwSignal::new(None);
         let zoom = RwSignal::new(Scale::ONE);
-        let shell = super::ShellSlots {
-            store: Rc::default(),
-            toile_store: Rc::default(),
-            anchor: Rc::default(),
-            toasts: Rc::default(),
-            user: Rc::default(),
-            docs: Rc::default(),
-            members: Rc::default(),
-            devmode: Rc::default(),
-            current_doc: Rc::default(),
-            relays: Rc::default(),
-            style: Rc::default(),
-            chrome_status: Rc::default(),
-            commands: Rc::default(),
-        };
-        let [store, toile_store] = [&shell.store, &shell.toile_store].map(Rc::clone);
-        let (toasts, relays) = (Rc::clone(&shell.toasts), Rc::clone(&shell.relays));
-        let (status, style) = (Rc::clone(&shell.chrome_status), Rc::clone(&shell.style));
-        let commands = Rc::clone(&shell.commands);
-        let body = document().body().unwrap();
-        let mark = document().create_element("i").unwrap();
-        mark.set_attribute("data-prose-page", "").unwrap();
-        body.append_child(&mark).unwrap();
-        super::mount_shell(super::ShellWiring {
-            to_logic: outbox.clone(),
-            clipboard_paste: paste_tx,
-            raf: ambre_canvas::RafControl::new(),
-            theme_ctl: theme.clone(),
-            account_settings: RwSignal::new(None),
-            boot_doc: Some(id),
-            booted: ambre_bus::DocType::Prose,
-            slots: shell,
-            prose_figures: figures,
-            prose_zoom: zoom,
-            prose_signals: prose,
-            tofu_prompt: RwSignal::new(None),
-            tofu_confirm: RwSignal::new(None),
-            opened_file: RwSignal::new(None),
-            keys: crate::account::KeysSignals::new(),
-            invite_role: RwSignal::new(ambre_bus::Role::Editor),
-            invite_link: RwSignal::new(None),
-            me: RwSignal::new(None),
-            avatars: ambre_chrome::AvatarBook::new(),
-            peers: RwSignal::new(None),
-            gate: crate::keys_gate::KeysGate::new(),
-            home: crate::home::HomeState::new(),
-            presenter_slide: RwSignal::new(Default::default()),
-            presenter_notes: RwSignal::new(String::new()),
-            presenter_frame: RwSignal::new(None),
-            broadcasting_toile: RwSignal::new(ambre_toile::message::Broadcast::Private),
-            live_start_toile: RwSignal::new(ambre_toile::message::Broadcast::Private),
-            following_toile: RwSignal::new(None),
-            presenter_peer_toile: RwSignal::new(None),
-            perf_snap: RwSignal::new(Default::default()),
-            sheets: RwSignal::new(Vec::new()),
-            trame: super::trame_page::trame_signals(cover),
-            toile: super::trame_page::toile_signals(cover),
-        });
-        read(&status).update(|s| {
-            s.hydrating = crate::Hydration::Idle;
-            s.connected = ambre_core::LinkState::Connected;
-        });
-        let canvas = document()
-            .get_element_by_id(ambre_core::StaticKey::<ambre_core::Canvases>::CONTENT.as_str())
-            .expect("the shell mounts the canvas");
-        let pipe = TextInput::create(&document(), &canvas.parent_element().unwrap());
+        let shell = mount(
+            Shown {
+                id,
+                booted: ambre_bus::DocType::Prose,
+                sheets: RwSignal::new(Vec::new()),
+                trame: trame_signals(cover),
+                prose,
+                figures,
+                zoom,
+                cover,
+            },
+            &outbox,
+            paste_tx,
+            &theme,
+        );
+        let pipe = pipe();
         let notices = ambre_canvas::NoticePublisher::new();
         let view = crate::host::ProseView::new(
             id,
@@ -223,23 +165,16 @@ impl Page {
         crate::host::wire_pipe(&document(), &pipe, &host);
         let mut keymap = Keymap::new();
         ambre_prose::ui::commands::bind_keys(&mut keymap);
-        crate::platform::install_command_keys(keymap, read(&commands));
-        let (trame_panels, toile_panels, _) = read(&relays);
+        let commands = shell.commands();
+        crate::platform::install_command_keys(keymap, commands.clone());
         let mut page = Self {
             state,
             host,
             outbox,
             to_logic,
             to_view,
-            mirror: crate::chrome_mirror::ChromeMirror {
-                store: read(&store),
-                toile_store: read(&toile_store),
-                prose_signals: prose,
-                style_state: read(&style),
-                toasts: read(&toasts),
-                trame_panels,
-                toile_panels,
-            },
+            mirror: shell.mirror(prose),
+            commands,
             id,
             address,
             _listeners: listeners,
@@ -305,17 +240,17 @@ impl Page {
         took
     }
 
-    /// Run frames until the page is quiet.
+    /// Run frames until the page is quiet. An effect of the shell sends its
+    /// command at the end of a tick, so two frames in a row must take nothing.
     pub(super) async fn settle(&mut self) {
+        let mut quiet = 0;
         for _ in 0..12 {
-            let took = self.frame();
+            quiet = if self.frame() { 0 } else { quiet + 1 };
             leptos::task::tick().await;
-            if !took {
+            if quiet == 2 {
                 break;
             }
         }
-        self.frame();
-        leptos::task::tick().await;
     }
 
     /// Let what waits for a frame or a file of the browser happen.
@@ -373,33 +308,39 @@ impl Page {
         key: &str,
         mods: Flags<ModifierKeys>,
     ) -> bool {
-        let init = web_sys::KeyboardEventInit::new();
-        init.set_key(key);
-        if key.len() == 1 && key.as_bytes()[0].is_ascii_digit() {
-            init.set_code(&format!("Digit{key}"));
-        }
-        init.set_bubbles(true);
-        init.set_cancelable(true);
-        init.set_ctrl_key(mods.contains(ModifierKeys::PRIMARY));
-        init.set_shift_key(mods.contains(ModifierKeys::SHIFT));
-        init.set_alt_key(mods.contains(ModifierKeys::ALT));
-        let event =
-            web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init).unwrap();
-        target.dispatch_event(&event).unwrap();
+        let took = send_key(target, key, mods);
         self.settle().await;
-        event.default_prevented()
+        took
+    }
+
+    /// Press `key` in the field `selector` names.
+    pub(super) async fn press_key_in(
+        &mut self,
+        selector: &str,
+        key: &str,
+        mods: Flags<ModifierKeys>,
+    ) {
+        let _ = send_key(&el(selector), key, mods);
+        self.settle().await;
+    }
+
+    /// Type `text` in the field `selector` names.
+    pub(super) async fn type_in(&mut self, selector: &str, text: &str) {
+        fill(selector, text);
+        self.settle().await;
+    }
+
+    /// Write `text` at the caret.
+    pub(super) async fn write(&mut self, text: &str) {
+        let _ = self.host.borrow_mut().handle_input(&InputEvent::Text {
+            text: text.to_owned(),
+        });
+        self.settle().await;
     }
 
     /// Press the element `selector` names whose text starts with `label`.
     pub(super) async fn press_labelled(&mut self, selector: &str, label: &str) {
-        let found = self
-            .all(selector)
-            .into_iter()
-            .find(|el| text_of(el).starts_with(label));
-        let Some(el) = found else {
-            panic!("no {label:?} among {:?}", self.texts(selector));
-        };
-        el.click();
+        labelled(selector, label).click();
         self.settle().await;
     }
 
@@ -444,35 +385,59 @@ impl Page {
         self.press_labelled(".ambre-ctx-item", label).await;
     }
 
+    /// Tell the page that the role of its user is now `role`.
+    pub(super) async fn give_role(&mut self, role: ambre_bus::Role) {
+        let event = UiEvent::DocumentRole {
+            document_id: self.id,
+            role,
+        };
+        self.commands.hear_roles(&event, &mut Default::default());
+        self.settle().await;
+    }
+
     // -- What a user sees ----------------------------------------------------
 
-    /// Every element of the page `selector` names. What another test left in
-    /// the body stands before the mark of this page, and is no part of it.
+    /// Every element of the page `selector` names.
     pub(super) fn all(&self, selector: &str) -> Vec<web_sys::HtmlElement> {
-        let mark = document().query_selector("[data-prose-page]").unwrap();
-        let mark = mark.expect("the mark of the page");
-        let nodes = document().query_selector_all(selector).unwrap();
-        (0..nodes.length())
-            .filter_map(|i| nodes.item(i))
-            .filter(|node| {
-                mark.compare_document_position(node) & web_sys::Node::DOCUMENT_POSITION_FOLLOWING
-                    != 0
-            })
-            .filter_map(|n| n.dyn_into().ok())
-            .collect()
+        all(selector)
     }
 
     /// The one element `selector` names, or a panic naming it.
     pub(super) fn el(&self, selector: &str) -> web_sys::HtmlElement {
-        self.all(selector)
-            .into_iter()
-            .next()
-            .unwrap_or_else(|| panic!("no {selector}"))
+        el(selector)
+    }
+
+    /// How many elements `selector` names.
+    pub(super) fn count(&self, selector: &str) -> usize {
+        all(selector).len()
     }
 
     /// The trimmed text of each element `selector` names, in order.
     pub(super) fn texts(&self, selector: &str) -> Vec<String> {
-        self.all(selector).iter().map(text_of).collect()
+        texts(selector)
+    }
+
+    /// What the field `selector` names holds.
+    pub(super) fn value(&self, selector: &str) -> String {
+        use leptos::wasm_bindgen::JsCast as _;
+        let field: web_sys::HtmlInputElement = el(selector).unchecked_into();
+        field.value()
+    }
+
+    /// The text of the document, one line for each paragraph. The empty
+    /// paragraph a new document opens on is left out.
+    pub(super) fn text(&self) -> String {
+        let blocks = self.state.root_blocks();
+        let lines = blocks
+            .iter()
+            .skip(1)
+            .filter_map(|block| self.state.text_of(block));
+        lines.collect::<Vec<_>>().join("\n")
+    }
+
+    /// The selected text of one paragraph.
+    pub(super) fn selected(&self) -> Option<String> {
+        self.prose.selected_text.get_untracked()
     }
 
     /// Where the offset `at` of `block` is drawn on the canvas, half way down

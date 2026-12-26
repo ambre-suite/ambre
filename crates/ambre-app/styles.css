@@ -462,10 +462,11 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     color: var(--error);
 }
 
-/* Search for a command shows on a phone alone, where the field of the header
-   keeps its icon (`CHROME-297`). A width query only adds (`CHROME-031`), so
-   the entry starts hidden and the phone query restores it. */
-.ambre-menu-search {
+/* Two entries show on a phone alone. Search for a command stands in for the
+   field of the header (`CHROME-297`), and Find and replace for its chord
+   (`CHROME-704`). A width query only adds (`CHROME-031`), so they start
+   hidden and the phone query restores them. */
+.ambre-menu-phone {
     display: none;
 }
 
@@ -478,7 +479,7 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
 }
 
 @media (min-width: 600px) {
-    .ambre-brand .ambre-header-menu-list:has(.ambre-submenu) > .ambre-menu-item:not(.ambre-menu-search),
+    .ambre-brand .ambre-header-menu-list:has(.ambre-submenu) > .ambre-menu-item:not(.ambre-menu-phone),
     .ambre-brand .ambre-header-menu-list:has(.ambre-submenu) .ambre-menu-sub > .ambre-menu-item {
         display: flex;
     }
@@ -535,7 +536,7 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
         box-shadow: none;
     }
 
-    .ambre-menu-search {
+    .ambre-menu-phone {
         display: flex;
     }
 
@@ -10656,18 +10657,23 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     color: var(--on-accent);
 }
 
-/* ---------------------------------------------------------------------------
-   Find & Replace panel (trame-find-replace). A DOM chrome panel
-   pinned top-right over the canvas; opened by Ctrl+F (find) / Ctrl+H (replace)
-   or the toolbar search button, dismissed by Escape.
-   --------------------------------------------------------------------------- */
+/* The find panel of the three applications (`ambre-spec-find.md` section 4),
+   at the top right of the page. A phone gives it the whole width. */
 .ambre-find-panel {
-    min-width: 280px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-mid);
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 60;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    box-sizing: border-box;
     padding: var(--space-4);
+    background: var(--surface);
+    border: 0 solid var(--border);
+    border-bottom-width: 1px;
+    box-shadow: var(--shadow-mid);
     font-family: var(--font-sans);
     font-size: var(--font-ui);
     color: var(--text);
@@ -10675,99 +10681,107 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
 .ambre-find-row {
     display: flex;
     align-items: center;
-    gap: var(--space-3);
-    margin-bottom: var(--space-3);
+    gap: var(--space-2);
+}
+.ambre-find-field {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    height: 44px;
+    padding: 0 var(--space-4);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+.ambre-find-field:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
 }
 .ambre-find-input {
     flex: 1 1 auto;
     min-width: 0;
     appearance: none;
-    border: 1px solid var(--border);
-    background: var(--bg);
-    color: var(--text);
-    padding: var(--space-2) var(--space-4);
-    border-radius: var(--radius);
-    font-size: var(--font-ui);
+    padding: 0;
+    background: none;
+    border: 0;
+    outline: none;
+    color: inherit;
+    font: inherit;
 }
 .ambre-find-count {
-    flex: 0 0 auto;
-    min-width: 36px;
-    text-align: right;
+    flex: none;
+    padding-left: var(--space-3);
     color: var(--text-dim);
     font-variant-numeric: tabular-nums;
     font-size: var(--font-small);
 }
-.ambre-find-panel button {
+.ambre-find-button {
+    flex: none;
     appearance: none;
-    border: 1px solid var(--border);
+    height: 44px;
+    padding: 0 var(--space-4);
     background: transparent;
-    color: var(--text);
-    padding: var(--space-2) var(--space-4);
+    border: 1px solid var(--border);
     border-radius: var(--radius);
+    color: inherit;
+    font: inherit;
+    white-space: nowrap;
     cursor: pointer;
-    font-size: var(--font-small);
-    display: inline-flex;
-    align-items: center;
 }
-.ambre-find-panel button:hover {
+.ambre-find-button:hover {
     background: var(--surface-hover);
 }
-.ambre-find-replace-all {
-    flex: 0 0 auto;
-    white-space: nowrap;
+.ambre-find-button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+.ambre-find-option[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
 }
 .ambre-find-opts {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-4) var(--space-6);
-    margin-top: var(--space-1);
-    color: var(--text-dim);
-    font-size: var(--font-small);
-}
-.ambre-find-opts label {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    cursor: pointer;
+    gap: var(--space-3);
 }
 
-/* Title: alone on its own row, larger, separated from the content below; the
-   close cross is pulled flush to the dialog's right edge. */
-.ambre-find-title {
-    display: flex;
-    align-items: center;
-    margin-bottom: var(--space-7);
+@media (min-width: 600px) {
+    .ambre-find-panel {
+        top: var(--space-4);
+        left: auto;
+        right: var(--space-6);
+        width: 372px;
+        border-width: 1px;
+        border-radius: var(--radius-lg);
+    }
+    .ambre-find-field,
+    .ambre-find-button {
+        height: 32px;
+    }
+    /* The second line and the options stand under the query field, past the
+       arrow. */
+    .ambre-find-indent {
+        margin-left: 34px;
+    }
 }
-.ambre-find-heading {
-    flex: 1 1 auto;
-    font-weight: 600;
-    font-size: var(--font-subheading);
-}
-.ambre-find-toggle,
-.ambre-find-close {
-    border-color: transparent;
-    color: var(--text-dim);
-}
-.ambre-find-close {
-    margin-right: calc(-1 * var(--space-1));
-}
-/* The chevron sits in a fixed left gutter so it reads as the mode switch. */
-.ambre-find-toggle {
-    flex: 0 0 auto;
-    width: var(--control);
-    padding: var(--space-1) 0;
-    justify-content: center;
-}
-/* Enlarge the chevron glyph (leptos_icons sizes the SVG at 1em). */
-.ambre-find-toggle svg {
-    width: var(--icon-lg);
-    height: var(--icon-lg);
-}
-/* Indent the replace row and the option checkboxes past the chevron gutter
-   (toggle width 22px + row gap 6px) so they align vertically with the Find
-   input. */
-.ambre-find-indent {
-    margin-left: var(--space-14);
+
+/* On a phone the panel takes the top of the content, and the canvas starts
+   under it, so it hides no match. What floats over the canvas stands in the
+   same row, and moves with it. */
+@media (max-width: 599px) {
+    .ambre-body[data-focus="content"] > .ambre-content:has(> .ambre-find-panel) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr);
+    }
+    .ambre-content:has(> .ambre-find-panel) > * {
+        grid-area: 2 / 1;
+    }
+    .ambre-content > .ambre-find-panel {
+        grid-area: 1 / 1;
+        position: relative;
+    }
 }
 
 /* Multi-column sort dialog (`trame-sort`, "Sort range..."). The shared native

@@ -715,7 +715,7 @@ fn annotation_reading(reader: &ProseState, stored: &Stored) -> Option<String> {
         .into_iter()
         .find(|s| s.suggestion_id.uuid() == id)?;
     Some(match field {
-        document::AnnotKey::Kind => format!("a suggested {:?}", suggestion.kind),
+        document::AnnotKey::Kind => format!("a suggested {:?}", suggestion.change()),
         document::AnnotKey::Author => {
             format!("suggested by {:?}", author_text(suggestion.author.as_ref()))
         }

@@ -2190,7 +2190,7 @@ ambre-prose | src/ui/draft.rs | crate::ui::draft | DraftBuffer::touches() | ret 
 ambre-prose | src/ui/state.rs | crate::ui::state | ProseUiState.compose_shape | field | Option<(String,ShapedRun)>	free-text	the text in composition as last shaped, and its run; Debug prints whether it is there alone
 ambre-prose | src/ui/state.rs | crate::ui::state | ProseUiState.composing | field | String	free-text	the input method's text in composition, as the user types it; Debug prints its length alone
 ambre-prose | src/ui/state.rs | crate::ui::state | SendResult::accepted() | ret | bool	generic	whether the command is on its way to the Logic thread
-ambre-prose | src/ui/state.rs | crate::ui::state | MarkerShape.text | field | String	free-text	the marker text a list item draws, which a reader reads
+ambre-prose | src/ui/marker_shape.rs | crate::ui::marker_shape | MarkerShape.text | field | String	free-text	the marker text a list item draws, which a reader reads
 ambre-prose | src/ui/status.rs | crate::ui::status | StatusFigures.characters | field | String	free-text	the status bar's labelled character count, as the user reads it
 ambre-prose | src/ui/status.rs | crate::ui::status | StatusFigures.words | field | String	free-text	the status bar's labelled word count, as the user reads it
 ambre-prose | src/ui/status.rs | crate::ui::status | StatusFigures.page | field | String	free-text	the status bar's labelled page the reader is on, as the user reads it
@@ -2500,7 +2500,6 @@ ambre-sync | src/withheld.rs | crate::withheld | HeadWatch::writes_behind() | re
 ambre-toile | src/chrome/choosers.rs | crate::chrome::choosers | place_web_embed(typed) | param | RwSignal<String>	free-text	text the user is typing
 ambre-toile | src/chrome/choosers.rs | crate::chrome::choosers | set_web_link(typed) | param | RwSignal<String>	free-text	text the user is typing
 ambre-toile | src/chrome/comments.rs | crate::chrome::comments | clock_label() | ret | String	free-text	label, message or user text
-ambre-toile | src/chrome/find.rs | crate::chrome::find | FindPanelState::is_open() | ret | bool	generic	predicate or handled-flag result
 ambre-toile | src/chrome/handler.rs | crate::chrome::handler | ToileDialogs.embed_web_text | field | RwSignal<String>	free-text	text the user is typing
 ambre-toile | src/chrome/handler.rs | crate::chrome::handler | ToileDialogs.link_text | field | RwSignal<String>	free-text	text the user is typing
 ambre-toile | src/chrome/handler.rs | crate::chrome::handler | label() | ret | String	free-text	user-facing label of a media type
@@ -2810,8 +2809,6 @@ ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | roundrect_into(rad
 ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | roundrect_path(radius) | param | f64	generic	the corner radius, in the space of the kurbo rect it rounds: the board walk passes board units and the link badge passes screen pixels
 ambre-trame | src/chrome/commands.rs | crate::chrome::commands | new_doc_label() | ret | &'static str	free-text	free text: user content, label, message or display string
 ambre-trame | src/chrome/commands.rs | crate::chrome::commands | status_label() | ret | &'static str	free-text	free text: user content, label, message or display string
-ambre-trame | src/chrome/find_replace.rs | crate::chrome::find_replace | FindPosition::label() | ret | String	free-text	free text: user content, label, message or display string
-ambre-trame | src/chrome/find_replace.rs | crate::chrome::find_replace | ReplaceRequest.replacement | field | String	free-text	free text: user content, label, message or display string
 ambre-trame | src/chrome/formula_bar.rs | crate::chrome::formula_bar | FormulaBar(cell_ref) | param | RwSignal<String>	free-text	free text: user content, label, message or display string
 ambre-trame | src/chrome/formula_bar.rs | crate::chrome::formula_bar | FormulaBar(content) | param | RwSignal<String>	free-text	free text: user content, label, message or display string
 ambre-trame | src/chrome/handler.rs | crate::chrome::handler | TrameHandler.filter_values | field | RwSignal<Vec<String>>	free-text	free text: user content, label, message or display string
@@ -3233,9 +3230,9 @@ ambre-trame | src/message/command/names.rs | crate::message::command::names | In
 ambre-trame | src/message/command/names.rs | crate::message::command::names | SheetName.0 | field | Redacted<String>	newtype-inner	the newtype's own text, held redacted so Debug prints its length alone
 ambre-trame | src/message/command/names.rs | crate::message::command::names | SheetNameKey.0 | field | Redacted<String>	newtype-inner	the newtype's own text, held redacted so Debug prints its length alone
 ambre-convert | src/delimiter.rs | crate::delimiter | <DelimiterByte as Refuses>::Raw | assoc | u8	generic	the refused value the error echoes
-ambre-bus | src/app/find.rs | crate::app::find | FindText.0 | field | Redacted<String>	newtype-inner	the newtype's own text, held redacted so Debug prints its length alone
-ambre-bus | src/app/find.rs | crate::app::find | FindText::new(text) | param | String	newtype-inner	the text the constructor validates
-ambre-bus | src/app/find.rs | crate::app::find | FindText::as_str() | ret | &str	newtype-inner	the find text the newtype wraps
+ambre-core | src/search.rs | crate::search | FindText.0 | field | Redacted<String>	newtype-inner	the newtype's own text, held redacted so Debug prints its length alone
+ambre-core | src/search.rs | crate::search | FindText::new(text) | param | String	newtype-inner	the text the constructor validates
+ambre-core | src/search.rs | crate::search | FindText::as_str() | ret | &str	newtype-inner	the find text the newtype wraps
 ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | sheet_name() | ret | nom::IResult<&str,SheetName>	generic	parser, renderer, lexer or freeze tooling over text or bytes
 ambre-crypto | src/hash.rs | crate::hash | DEV_SEED_DOMAIN | const | &[u8]	generic	domain-separation tag, bytes fed to the hasher
 ambre-crypto | src/hash.rs | crate::hash | length_prefixed() | ret | [u8;HASH_LEN]	generic	private hashing construction; chain_hash and dev_seed wrap the result, file_digest returns it
@@ -6737,6 +6734,28 @@ ambre-bus | src/outbox.rs | crate::outbox | Queue::ask_write() | ret | bool	gene
 ambre-bus | src/port.rs | crate::port | Port<A,P>::ask_write() | ret | bool	generic	predicate: whether the role lets the page write
 ambre-chrome | src/toast.rs | crate::toast | Toasts::raise_once(message) | param | impl Into<String>	free-text	text, label or user content
 ambre-prose | src/logic/document/suggest.rs | crate::logic::document::suggest | anchors() | ret | Result<Vec<(String,loro::LoroValue)>,document::WriteError>	foreign-api	the mark keys and values as the Loro attribute map yields them
+ambre-chrome | src/find/panel.rs | crate::find::panel | toggle_words() | ret | &'static str	free-text	the words of a refinement button, which a person reads
+ambre-chrome | src/find/port.rs | crate::find::port | FindPort::open(text) | param | Option<String>	free-text	the selected text the query opens on
+ambre-chrome | src/find/state.rs | crate::find::state | FindAsk::Replace.with | field | String	free-text	the text the user puts in the place of a match; the empty text is valid, so FindText does not fit
+ambre-chrome | src/find/state.rs | crate::find::state | FindMsg::Open.1 | field | Option<String>	free-text	the selected text the query opens on
+ambre-chrome | src/find/state.rs | crate::find::state | FindMsg::Query.0 | field | String	free-text	the text of the query field as typed, the empty text included
+ambre-chrome | src/find/state.rs | crate::find::state | FindMsg::Replacement.0 | field | String	free-text	the text of the replacement field as typed
+ambre-chrome | src/find/state.rs | crate::find::state | FindPosition::label() | ret | String	free-text	the counter a person reads, such as 2 of 4
+ambre-chrome | src/find/state.rs | crate::find::state | FindState.query | field | String	free-text	the text of the query field as typed, the empty text included
+ambre-chrome | src/find/state.rs | crate::find::state | FindState.replacement | field | String	free-text	the text of the replacement field as typed
+ambre-chrome | src/find/state.rs | crate::find::state | FindState::can_replace() | ret | bool	generic	predicate result
+ambre-chrome | src/find/state.rs | crate::find::state | FindState::can_step() | ret | bool	generic	predicate result
+ambre-chrome | src/find/state.rs | crate::find::state | FindState::count() | ret | String	free-text	the counter a person reads, empty with no query
+ambre-chrome | src/find/state.rs | crate::find::state | FindState::is_on() | ret | bool	generic	predicate result
+ambre-chrome | src/find/state.rs | crate::find::state | FindState::may_replace() | ret | bool	generic	predicate result
+ambre-chrome | src/find/state.rs | crate::find::state | FindState::query() | ret | &str	free-text	the text of the query field as typed
+ambre-chrome | src/find/state.rs | crate::find::state | FindState::replacement() | ret | &str	free-text	the text of the replacement field as typed
+ambre-prose | src/chrome/handler.rs | crate::chrome::handler | ProseHandler.selected_text | field | RwSignal<Option<String>>	free-text	the selected text of the document, which the find panel opens on
+ambre-prose | src/chrome/signals.rs | crate::chrome::signals | ProseSignals.selected_text | field | RwSignal<Option<String>>	free-text	the selected text of the document, which the find panel opens on
+ambre-prose | src/logic/find.rs | crate::logic::find | ProseState::is_settled() | ret | bool	generic	predicate result
+ambre-prose | src/logic/find.rs | crate::logic::find | ProseState::rewrite(replacement) | param | &str	free-text	the text that takes the place of a match
+ambre-prose | src/logic/suggestions.rs | crate::logic::suggestions | ProseState::propose_replace(text) | param | &str	free-text	the text a suggestion proposes in the place of another
+ambre-prose | src/ui/toolbar.rs | crate::ui::toolbar | ProseUiState::selected_text() | ret | Option<String>	free-text	the selected text of the document
 ambre-app | src/call/seat.rs | crate::call::seat | leave_space(space) | param | &str	foreign-api	the text a belt passes through wasm-bindgen; the id parses it
 ambre-murmure | src/logic/delta/import.rs | crate::logic::delta::import | end_of() | ret | Option<i32>	foreign-api	the integer alias of Loro for a peer, a counter or a lamport clock, as the oplog hands it out
 ambre-murmure | src/logic/delta/import.rs | crate::logic::delta::import | snapshots_first(snapshot) | param | impl Fn(&T)->bool	generic	a predicate the caller passes: whether an arrival is a snapshot

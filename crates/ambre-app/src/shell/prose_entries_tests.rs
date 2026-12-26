@@ -3,8 +3,8 @@
 //! Each test starts from the real control, menu entry, key or wheel. It ends
 //! on what the document holds or on what the page shows.
 
+use super::page::wait;
 use super::prose_page::{Page, append};
-use super::trame_page::wait;
 use ambre_bus::interop::InteropRequest;
 use ambre_canvas::InputEvent;
 use ambre_chrome::commands::ModifierKeys;
@@ -476,7 +476,7 @@ async fn the_spelling_menu_shows_its_suggestions_and_sends_the_row_pressed() {
 #[wasm_bindgen_test]
 async fn the_import_entry_sends_the_file_picked() {
     let mut page = Page::with(&["Hello world"]).await;
-    let picker = super::trame_page::Picker::answering(b"# Title\n\nText\n");
+    let picker = super::page::Picker::answering(b"# Title\n\nText\n");
     page.choose_in_palette("Import a file...").await;
     page.settle_later().await;
     assert!(picker.accept().contains(".md"));

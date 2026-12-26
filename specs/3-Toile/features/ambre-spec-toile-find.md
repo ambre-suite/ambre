@@ -116,7 +116,8 @@ element's box, since the answer carries ids and no geometry. The reply moves the
 * `ui/find.rs` -- which hit the panel calls current (`TOILE-UI-113`, `TOILE-UI-114`);
 * `ui/view.rs` -- the highlight set and the recentre;
 * `ui/render.rs` -- the outline per hit;
-* `chrome/find.rs` -- the panel itself.
+* `chrome/find.rs` -- what the shared panel offers on a board, and the hit its next step resumes
+  from.
 
 ---
 
@@ -130,10 +131,9 @@ match looks like is Toile's own:
   selection accent and the rest in a softer tint (`TOILE-UI-112`). A hit outside the camera has no outline
   until the camera reaches it, which the recentre does for the current one (`TOILE-UI-115`,
   `features/ambre-spec-toile-viewport.md`).
-* **The panel holds no state of its own** beyond the query and the two toggles. The hits and the
-  current match come from the answer, so nothing on the UI thread can disagree with the board. It
-  reads out where the current match sits in the list (`TOILE-UI-113`). A match the list has dropped
-  reads as no rank rather than as the first (`TOILE-UI-114`).
+* **The panel is the shared one** (`ambre-spec-find.md section 4`), with two toggles and no
+  replacement. It reads out where the current match sits in the list (`TOILE-UI-113`). A match the list has
+  dropped reads as no rank rather than as the first (`TOILE-UI-114`).
 
 ---
 

@@ -229,11 +229,11 @@ impl ProseUiState {
             }
         }
         for suggestion in &self.suggestions {
-            let kind = match suggestion.kind {
-                crate::message::SuggestionKind::Insertion => HighlightKind::Insertion,
-                crate::message::SuggestionKind::Deletion => HighlightKind::Deletion,
-            };
             for span in &suggestion.spans {
+                let kind = match span.kind {
+                    crate::message::SuggestionKind::Insertion => HighlightKind::Insertion,
+                    crate::message::SuggestionKind::Deletion => HighlightKind::Deletion,
+                };
                 push(span.block_id, kind, span.start, span.end);
             }
         }
@@ -242,10 +242,15 @@ impl ProseUiState {
                 push(*block, HighlightKind::Misspelled, range.start, range.end);
             }
         }
+        let current = self.current_match();
         for found in &self.find_matches {
             push(
                 found.block_id,
-                HighlightKind::Find,
+                if Some(*found) == current {
+                    HighlightKind::FindCurrent
+                } else {
+                    HighlightKind::Find
+                },
                 found.range.start,
                 found.range.end,
             );

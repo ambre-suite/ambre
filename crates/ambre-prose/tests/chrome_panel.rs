@@ -966,7 +966,7 @@ fn face_text(button: &web_sys::Element) -> String {
 async fn the_caret_in_a_suggestion_shows_its_accept_and_reject_in_the_panel() {
     use ambre_core::id::Suggestion;
     use ambre_core::{Px, View};
-    use ambre_prose::message::SuggestionKind;
+    use ambre_prose::message::SuggestionChange;
     use ambre_prose::ui::annotate::{AnnotationIntent, HoveredSuggestion, ScreenRect};
     use ambre_prose::ui::commands::{ACCEPT_SUGGESTION, REJECT_SUGGESTION};
     let signals = ProseSignals::new();
@@ -986,7 +986,7 @@ async fn the_caret_in_a_suggestion_shows_its_accept_and_reject_in_the_panel() {
     let at = |x: f32| Px::<View>::new(x);
     signals.at_caret.set(Some(HoveredSuggestion {
         suggestion_id,
-        kind: SuggestionKind::Insertion,
+        change: SuggestionChange::Insertion,
         rect: ScreenRect {
             x0: at(10.0),
             y0: at(10.0),
@@ -1069,7 +1069,7 @@ async fn a_caret_shows_the_text_sections_then_a_folded_page() {
 async fn the_suggestion_section_comes_first_with_two_text_actions() {
     use ambre_core::id::Suggestion;
     use ambre_core::{Px, View};
-    use ambre_prose::message::SuggestionKind;
+    use ambre_prose::message::SuggestionChange;
     use ambre_prose::ui::annotate::{HoveredSuggestion, ScreenRect};
     use ambre_prose::ui::commands::{ACCEPT_SUGGESTION, REJECT_SUGGESTION};
     let signals = ProseSignals::new();
@@ -1077,7 +1077,7 @@ async fn the_suggestion_section_comes_first_with_two_text_actions() {
     let at = |x: f32| Px::<View>::new(x);
     signals.at_caret.set(Some(HoveredSuggestion {
         suggestion_id: Id::<Suggestion>::mint(),
-        kind: SuggestionKind::Insertion,
+        change: SuggestionChange::Insertion,
         rect: ScreenRect {
             x0: at(10.0),
             y0: at(10.0),
@@ -1167,16 +1167,11 @@ async fn page_setup_shows_the_page_over_the_caret_and_writes_nothing() {
     signals.caret.set(caret);
     let root = mount_prose_panel(signals);
     leptos::task::tick().await;
-    let handler = chrome::ProseHandler {
-        format: signals.format,
-        at_caret: signals.at_caret,
-        intent: signals.intent,
-        page_setup: signals.page_setup,
-        style_ask: signals.style_ask,
-        headings_list: signals.headings_list,
-        now: || Instant::<Authored>::new(0),
-        zone: ambre_prose::message::TimeZone::default,
-    };
+    let handler = chrome::ProseHandler::new(
+        signals,
+        || Instant::<Authored>::new(0),
+        ambre_prose::message::TimeZone::default,
+    );
     assert!(
         handler.on_command(PAGE_SETUP).is_empty(),
         "no dialog, no command"
@@ -1366,16 +1361,11 @@ async fn the_suggestion_mode_leaves_the_panel_for_the_chip_the_chord_and_the_pal
     bar.remove();
 
     // The chord and the palette take the chip's path.
-    let handler = chrome::ProseHandler {
-        format: signals.format,
-        at_caret: signals.at_caret,
-        intent: signals.intent,
-        page_setup: signals.page_setup,
-        style_ask: signals.style_ask,
-        headings_list: signals.headings_list,
-        now: || Instant::<Authored>::new(0),
-        zone: ambre_prose::message::TimeZone::default,
-    };
+    let handler = chrome::ProseHandler::new(
+        signals,
+        || Instant::<Authored>::new(0),
+        ambre_prose::message::TimeZone::default,
+    );
     assert!(matches!(
         handler.on_key(SUGGEST_CHANGES, KeyTarget::Canvas),
         KeyRoute::Run(actions) if actions.is_empty()
@@ -1401,16 +1391,11 @@ fn the_alignment_chords_take_the_key_from_the_browser() {
     use ambre_chrome::{CommandHandler, KeyRoute, KeyTarget};
     use ambre_prose::ui::commands::ALIGNMENTS;
     let signals = ProseSignals::new();
-    let handler = chrome::ProseHandler {
-        format: signals.format,
-        at_caret: signals.at_caret,
-        intent: signals.intent,
-        page_setup: signals.page_setup,
-        style_ask: signals.style_ask,
-        headings_list: signals.headings_list,
-        now: || Instant::<Authored>::new(0),
-        zone: ambre_prose::message::TimeZone::default,
-    };
+    let handler = chrome::ProseHandler::new(
+        signals,
+        || Instant::<Authored>::new(0),
+        ambre_prose::message::TimeZone::default,
+    );
     for (id, _) in ALIGNMENTS {
         assert!(
             matches!(handler.on_key(id, KeyTarget::TextField), KeyRoute::Run(actions) if actions.is_empty()),
@@ -2029,16 +2014,11 @@ fn the_comment_of_the_creation_bar_reaches_the_view() {
     use ambre_chrome::CommandHandler;
     use ambre_prose::ui::commands::COMMENT;
     let signals = ProseSignals::new();
-    let handler = chrome::ProseHandler {
-        format: signals.format,
-        at_caret: signals.at_caret,
-        intent: signals.intent,
-        page_setup: signals.page_setup,
-        style_ask: signals.style_ask,
-        headings_list: signals.headings_list,
-        now: || Instant::<Authored>::new(0),
-        zone: ambre_prose::message::TimeZone::default,
-    };
+    let handler = chrome::ProseHandler::new(
+        signals,
+        || Instant::<Authored>::new(0),
+        ambre_prose::message::TimeZone::default,
+    );
     assert!(handler.on_command(COMMENT).is_empty());
     assert_eq!(signals.format.get_untracked(), Some(COMMENT));
 }
@@ -2052,16 +2032,11 @@ fn import_and_its_chord_open_one_picker_and_the_bytes_name_the_reader() {
     use ambre_prose::message::{ImportFormat, ProseCommand};
     use ambre_prose::ui::commands::IMPORT;
     let signals = ProseSignals::new();
-    let handler = chrome::ProseHandler {
-        format: signals.format,
-        at_caret: signals.at_caret,
-        intent: signals.intent,
-        page_setup: signals.page_setup,
-        style_ask: signals.style_ask,
-        headings_list: signals.headings_list,
-        now: || Instant::<Authored>::new(0),
-        zone: ambre_prose::message::TimeZone::default,
-    };
+    let handler = chrome::ProseHandler::new(
+        signals,
+        || Instant::<Authored>::new(0),
+        ambre_prose::message::TimeZone::default,
+    );
     let picked = |actions: Vec<ShellAction<ProseCommand>>| {
         let pick = match actions.as_slice() {
             [ShellAction::PickFile(pick)] => Some(pick),
