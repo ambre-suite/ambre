@@ -176,19 +176,19 @@ fn a_long_press_on_a_misspelled_word_opens_its_spelling_menu() {
     let ms = Instant::<ambre_core::PageLoad>::new;
     let (mut ui, a, range) = underlined_view();
     let plain = middle(&ui, a, 12, 16);
-    ui.touch_start(plain, ms(0.0));
-    assert_eq!(ui.touch_end(ms(600.0)), Some(plain));
+    ui.touch_down(plain, ms(0.0));
+    assert_eq!(ui.touch_up(ms(600.0)), Some(plain));
     assert_eq!(
         (ui.menu_at, ui.spelling_ask.clone()),
         (None, None),
         "plain text"
     );
     let at = middle(&ui, a, 2, 6);
-    ui.touch_start(at, ms(1000.0));
-    assert_eq!(ui.touch_end(ms(1100.0)), Some(at));
+    ui.touch_down(at, ms(1000.0));
+    assert_eq!(ui.touch_up(ms(1100.0)), Some(at));
     assert_eq!(ui.menu_at, None, "a short tap opens nothing");
-    ui.touch_start(at, ms(2000.0));
-    assert_eq!(ui.touch_end(ms(2600.0)), Some(at), "the tap still lands");
+    ui.touch_down(at, ms(2000.0));
+    assert_eq!(ui.touch_up(ms(2600.0)), Some(at), "the tap still lands");
     assert_eq!(ui.menu_at, Some(at));
     assert_eq!(
         ui.spelling_ask,

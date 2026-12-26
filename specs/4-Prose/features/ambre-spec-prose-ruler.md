@@ -22,9 +22,9 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-064` | `OBS` | The handles MUST show the indents of the block the caret is in, whichever block that is. | this spec section 3 | `ambre_prose::ui::ruler::tests::the_handles_show_the_caret_blocks_laid_out_indents` | none | verified |
+| `PROSE-UI-064` | `OBS` | The handles MUST show the indents of the block the caret is in, whichever block that is. | this spec section 3 | `ambre_prose::ui::ruler::tests::the_handles_show_the_caret_blocks_laid_out_indents`; `ambre_app::shell::prose_entries::the_ruler_follows_the_caret_a_zoom_key_and_the_wheel` | none | verified |
 | `PROSE-UI-075` | `OBS` | The values the handles show MUST be the ones the page is laid out with, not the block's own stored keys. | this spec section 3; this spec section 5 | `ambre_prose::ui::ruler::tests::the_handles_show_the_caret_blocks_laid_out_indents` | none | verified |
-| `PROSE-UI-065` | `OBS` | The scale MUST stay aligned with the page's content width, at any zoom and at any horizontal offset of the page column. | this spec section 3 | `ambre_prose::ui::ruler::tests::the_scale_follows_the_column_at_any_zoom` -- the canvas coordinates; `ambre_prose::chrome_panel::the_ruler_element_sits_on_the_column_it_was_given` -- the element and its handles moved onto the page by the canvas origin, in a headless document | none | verified |
+| `PROSE-UI-065` | `OBS` | The scale MUST stay aligned with the page's content width, at any zoom and at any horizontal offset of the page column. | this spec section 3 | `ambre_prose::ui::ruler::tests::the_scale_follows_the_column_at_any_zoom` -- the canvas coordinates; `ambre_prose::chrome_panel::the_ruler_element_sits_on_the_column_it_was_given` -- the element and its handles moved onto the page by the canvas origin, in a headless document; `ambre_app::shell::prose_entries::the_ruler_follows_the_caret_a_zoom_key_and_the_wheel` | none | verified |
 | `PROSE-UI-257` | `OBS` | Each key MUST be drawn from the theme tokens, its edge in a pale accent at rest and in the accent under the pointer and while it is dragged. | this spec section 4; this spec section 3, the values of the ruler | `ambre_canvas::theme::stylesheet_tests::the_ruler_markers_read_the_tokens_with_a_hover_and_a_drag_state` -- the rules of the shell sheet: the face and the edge at rest, under the pointer and in a drag; `ambre_prose::tests::chrome_ui::a_ruler_drag_hands_back_one_release` -- wasm tier: the key carries no glyph of a font, and shows its drag state from the press to the release | none | verified |
 | `PROSE-UI-375` | `OBS` | The scale MUST read in the measure system of the document locale: centimetres, or inches in a region that measures in US units. | this spec section 3; `PROSE-UI-293` | `ambre_prose::ui::ruler::tests::the_scale_reads_in_the_unit_of_the_document_locale` | none | verified |
 | `PROSE-UI-376` | `OBS` | The scale MUST carry a figure each unit and a tick each half unit, zero on the left margin, the figures counting outward into both margins. | this spec section 3, the values of the ruler | `ambre_prose::ui::ruler::tests::the_scale_carries_a_figure_each_unit_and_a_tick_each_half` | none | verified |
@@ -41,7 +41,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-455` | `OBS` | Over the edge of a margin, the pointer MUST read as a two-headed arrow along its band, and the edge MUST light. | this spec section 4 | `ambre_canvas::theme::stylesheet_tests::the_ruler_keeps_the_arrow_and_lights_what_it_moves`; `ambre_app::shell::prose_phone::each_part_of_the_ruler_shows_its_pointer` -- wasm tier, `ew-resize` and `ns-resize` | none | verified |
 | `PROSE-UI-456` | `OBS` | A key that sits on the edge of a margin MUST take a press over its own shape; the edge takes the press above and below the keys. | this spec section 3, the margins | `ambre_app::shell::prose_phone::a_press_on_each_key_grabs_that_key` -- wasm tier, the keys of a flush paragraph on the left edge | none | verified |
 | `PROSE-UI-457` | `OBS` | On a desktop, a vertical ruler MUST show at the left of the canvas with the horizontal one, zero on the top margin, and the page MUST start right of it. | this spec section 3, the vertical ruler | `ambre_prose::ui::ruler::tests::the_vertical_scale_counts_from_the_top_margin`; `ambre_canvas::theme::stylesheet_tests::the_page_starts_below_the_ruler_band` -- and right of the vertical one; `ambre_app::shell::prose_phone::a_phone_page_shows_no_ruler` -- wasm tier | none | verified |
-| `PROSE-UI-458` | `OBS` | The vertical ruler MUST measure the page that fills most of the canvas, and follow it as the column scrolls. | this spec section 3, the vertical ruler | `ambre_prose::ui::ruler::tests::the_vertical_ruler_follows_the_page_in_view` | none | verified |
+| `PROSE-UI-458` | `OBS` | The vertical ruler MUST measure the page that fills most of the canvas, and follow it as the column scrolls. | this spec section 3, the vertical ruler | `ambre_prose::ui::ruler::tests::the_vertical_ruler_follows_the_page_in_view`; `ambre_app::shell::prose_entries::the_ruler_follows_the_caret_a_zoom_key_and_the_wheel` | none | verified |
 | `PROSE-UI-459` | `OBS` | A page laid out as a flow MUST show no vertical ruler, and the edges of its margins MUST take no press. | this spec section 3, the vertical ruler; `PROSE-UI-354` | `ambre_prose::ui::ruler::tests::a_flow_shows_no_vertical_ruler` | none | verified |
 
 ### 1.2 Drag a handle
@@ -300,12 +300,15 @@ it names cites the reason the table gives. The section below holds the values of
 | a drag of a stop | the stop moves on release, or goes when dragged off the band (`PROSE-UI-387`, `PROSE-UI-388`) |
 | a press on the selector | the next stop takes the next alignment: left, centred, right, decimal (`PROSE-UI-389`) |
 | the ruler toggle of the status bar | the ruler hides or shows for this user on each of their devices, and nothing is written into the document (`PROSE-UI-284`, `PROSE-UI-307`) |
-| a caret move to another block | the keys and the stops jump to that block's values |
-| a zoom, or a horizontal scroll | the scale and the handles move with the page column |
-| the pointer over a handle | the pointer stays the arrow, and the handle takes the hover colour (`PROSE-UI-453`) |
-| the pointer over the edge of a margin | a two-headed arrow along the band, and the edge lights (`PROSE-UI-455`) |
+| a caret move to another block | the keys and the stops jump to that block's values (`PROSE-UI-064`, `PROSE-UI-378`) |
+| a zoom, or a horizontal scroll | the scale and the handles move with the page column (`PROSE-UI-065`) |
 | a drag of the edge of a margin | a guide crosses the page and a badge names the margin; the release writes the page format once (`PROSE-UI-460`, `PROSE-UI-461`) |
 | a scroll down the column | the vertical ruler follows the sheet that fills most of the canvas (`PROSE-UI-458`) |
+
+| Element | Under the pointer |
+|---|---|
+| a handle | the pointer stays the arrow, and the handle takes the hover colour (`PROSE-UI-453`) |
+| the edge of a margin | a two-headed arrow along the band, and the edge lights (`PROSE-UI-455`) |
 
 **The look.** The band lies on the ground beside the page, and its paper is the sheet: the two
 margins shaded, the column in the surface. A key is a pointed shape whose tip is its value, with the

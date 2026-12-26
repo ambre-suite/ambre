@@ -36,6 +36,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
+| `PROSE-UI-582` | `POST` | The menu of a table of contents MUST set its depth and whether it numbers its entries. | this spec section 4 | not built | unbuilt -- lands with the `A user sets the depth of a table of contents` Story (`ambre-roadmap.md` V1) | unimplemented |
 | `PROSE-FEAT-117` | `POST` | After the command, the block MUST carry the depth and the numbering asked for. | this spec section 3 | `ambre_prose::logic::derived::tests::a_settings_change_lands_on_the_block` | none | verified |
 | `PROSE-FEAT-291` | `POST` | The next layout MUST list the block's entries by the depth and the numbering it carries. | this spec section 3 | `ambre_prose::logic::derived::tests::the_next_layout_lists_by_the_settings_just_written` | none | verified |
 | `PROSE-FEAT-292` | `POST` | A depth MUST be one to six when it is written, and a stored depth outside that range MUST be read as the nearer of the two. | this spec section 3 | `ambre_prose::logic::derived::tests::a_stored_depth_outside_one_to_six_reads_as_the_nearer_end` -- it stores a zero and a two hundred and reads the settings back; type-level -- `InsertToc` and `UpdateTocConfig` carry a `HeadingLevel`, so no command writes another depth | none | verified |
@@ -54,9 +55,9 @@ status values are normative in `ambre-spec-template.md`.
   page count is the deferred pass of `features/ambre-spec-prose-pagination.md`, `PROSE-019`.
 * **Boundary.** none of its own: the block carries two settings and no text, and `ZK-001` seals
   every payload before it leaves the client.
-* **Verification.** 16 `verified`, nothing else: the build, the settings and the page numbers are
-  host tests in `crates/ambre-prose`, over a layout the host measures. `PROSE-UI-082` and `-083` are
-  host tests of the view.
+* **Verification.** 16 `verified`, 1 `unimplemented`, nothing else: the build, the settings and the
+  page numbers are host tests in `crates/ambre-prose`, over a layout the host measures.
+  `PROSE-UI-082` and `-083` are host tests of the view.
 
 ---
 
@@ -157,8 +158,8 @@ the commands; `logic/layout/reflow.rs` holds the settling; `ui/mod.rs` follows a
 | Trigger | Behaviour |
 |---|---|
 | the slash command, or the insert menu | a table of contents at the caret (`PROSE-UI-093`) |
-| the level control of its own menu | shows fewer or more levels |
-| the numbering switch | shows or hides the heading numbers |
+| the level control of its own menu | shows fewer or more levels (`PROSE-UI-582`) |
+| the numbering switch | shows or hides the heading numbers (`PROSE-UI-582`) |
 | a press with the platform's modifier on an entry | moves the view to that heading (`PROSE-UI-082`) |
 | a tap on an entry, on a touch screen | places the caret and shows a chip whose Go action follows (`PROSE-UI-365`) |
 

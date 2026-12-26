@@ -72,7 +72,6 @@ node (`PROSE-134`): Loro raises no deleted node.
 | the redo chord, or the menu entry | puts it back (`UNDO-011`, `PROSE-UI-045`) |
 | an undo that brings back a table, a row or a cell | puts the caret in its first text (`PROSE-UI-045`) |
 | an undo with nothing left to take back | does nothing (`UNDO-003`) |
-| any local edit after an undo | not ruled on: whether the redo history is dropped is undecided |
 | a remote change | never enters this author's history (`UNDO-007`) |
 
 ---
