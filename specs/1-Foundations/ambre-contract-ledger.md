@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**7760 rows: 7366 shipped, of which 19 loose. 394 unbuilt.**
+**7765 rows: 7371 shipped, of which 19 loose. 394 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2777 | 883 | 1290 | 1604 | 793 | 7347 |
+| `verified` | 2782 | 883 | 1290 | 1604 | 793 | 7352 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 19 |  |  |  |  | 19 |
 | `unimplemented` | 155 | 44 | 29 | 16 | 150 | 394 |
@@ -67,7 +67,7 @@
 | `ambre-spec-message-bus.md` | 53 | 52 | 52 |  | 1 |
 | `ambre-spec-newtypes.md` | 1 | 1 | 1 |  |  |
 | `ambre-spec-object-store.md` | 28 | 27 | 27 |  | 1 |
-| `ambre-spec-op-authorship.md` | 50 | 50 | 50 |  |  |
+| `ambre-spec-op-authorship.md` | 51 | 51 | 51 |  |  |
 | `ambre-spec-organizations.md` | 16 | 14 | 14 |  | 2 |
 | `ambre-spec-pdf-export.md` | 21 | 21 | 21 |  |  |
 | `ambre-spec-presence.md` | 18 | 17 | 17 |  | 1 |
@@ -77,7 +77,7 @@
 | `ambre-spec-residency.md` | 51 | 51 | 51 |  |  |
 | `ambre-spec-schema-version.md` | 20 | 20 | 20 |  |  |
 | `ambre-spec-sealed-envelope.md` | 32 | 32 | 32 |  |  |
-| `ambre-spec-sequencer.md` | 102 | 102 | 102 |  |  |
+| `ambre-spec-sequencer.md` | 106 | 106 | 106 |  |  |
 | `ambre-spec-server.md` | 228 | 221 | 220 | 1 | 7 |
 | `ambre-spec-session.md` | 86 | 86 | 86 |  |  |
 | `ambre-spec-shell.md` | 354 | 351 | 348 | 3 | 3 |
@@ -281,7 +281,7 @@
 | `ambre-spec-murmure-unread.md` | MURMURE-113..120,154..156,460,470..471,477,495,499,587,864 |
 | `ambre-spec-newtypes.md` | NEWTYPE-001 |
 | `ambre-spec-object-store.md` | SRV-002,004,052..059,078..079,121,138..141,158,265,271,292,313..315,334,394,414,451 |
-| `ambre-spec-op-authorship.md` | AUTHOR-001..050 |
+| `ambre-spec-op-authorship.md` | AUTHOR-001..050,052 |
 | `ambre-spec-organizations.md` | SRV-060..067,071,076..077,229,231,233,305,419 |
 | `ambre-spec-pdf-export.md` | PDF-001..021 |
 | `ambre-spec-presence.md` | PRESENCE-001..018 |
@@ -327,7 +327,7 @@
 | `ambre-spec-residency.md` | RESID-001..051 |
 | `ambre-spec-schema-version.md` | SCHEMA-001..020 |
 | `ambre-spec-sealed-envelope.md` | SYNC-001,003..005,008..009,018..023,072,088..091,112..114,125,135,138,144,203,216,257..259,287,297,364 |
-| `ambre-spec-sequencer.md` | SRV-006,032..041,075,080..086,113..120,126..135,147..155,169,184,194..215,259,262..264,274,276..277,284,288..290,300,307,335..336,347,349,353,359,363..364,370,374..375,412..413,415,423..426,433 |
+| `ambre-spec-sequencer.md` | SRV-006,032..041,075,080..086,113..120,126..135,147..155,169,184,194..215,259,262..264,274,276..277,284,288..290,300,307,335..336,347,349,353,359,363..364,370,374..375,412..413,415,423..426,433,493..494,496..497 |
 | `ambre-spec-server.md` | SRV-001,005,007..008,011..021,068..070,093..096,100..101,103..112,122..125,136..137,142..146,156..157,159..160,165,167..168,170..171,173..182,187..193,216..228,230,238..257,260..261,266,268,270,272..273,275,280..283,285..287,297..299,302,304,306,308..312,316..318,339,346,348,351..352,354..358,360..362,365..369,371..373,376..393,395..406,416..418,427,429..432,434..448,450,452..464,487,489..492,495 |
 | `ambre-spec-session.md` | SRV-003,009,022..031,074,090..092,163,172,232,234..236,267,278..279,291,293..296,303,319..333,337..338,340..345,407..411,420..422,428,449,465..486 |
 | `ambre-spec-shell.md` | CHROME-148..198,207..269,285..346,353..366,368..375,377..386,389..391,397..464,470..485,489..501,503..505,572..576,582..583,586,596..600,602..605,618,628..629,634,654,688,696..701,704,706..709,713..721 |

@@ -1,27 +1,25 @@
-//! An update the relay forwards is ingested once, applied when its parent
-//! snapshot is known and quarantined otherwise, the causal quarantine of
-//! `ambre-spec-delta-order.md`. A delta whose signer no
+//! An update the relay forwards is ingested once. It is applied when its parent
+//! snapshot is known or no number is missing below it, and quarantined
+//! otherwise (`ambre-spec-delta-order.md`). A delta whose signer no
 //! writer names waits sealed for the next listing (`SYNC-211`).
 
 use super::*;
 
 impl SyncState {
-    /// Ingest one server-sequenced [`Update`]. If its parent snapshot is known,
-    /// it is decrypted and delivered immediately. Otherwise it is held in
-    /// quarantine until the parent snapshot arrives, then released in `clock`
-    /// order by [`release_quarantine`].
+    /// Ingest one server-sequenced [`Update`]. It is decrypted and delivered
+    /// at once when its parent snapshot is known, or when no number is missing
+    /// below it (`SYNC-083`). Otherwise it is held in quarantine until one of
+    /// the two comes. An update that fills a hole releases what waited on it.
     pub(crate) fn receive_update(&mut self, seq: Seq<Relay>, update: Update) {
         let document_id = update.public_data.document_id;
-        if let Some(opened) = self.ingest_update(seq, update) {
-            self.deliver_remote(document_id, Some(opened), |delta| {
-                LogicEvent::RemoteUpdate { document_id, delta }
-            });
-        }
+        let mut opened: Vec<_> = self.ingest_update(seq, update).into_iter().collect();
+        opened.extend(self.release_reached(document_id));
+        self.deliver_each(document_id, opened);
     }
 
     /// Bookkeeping + decrypt for one server-sequenced [`Update`], WITHOUT
     /// delivering it to Logic. Returns the decrypted result when the update is
-    /// ready, that is when its parent snapshot is known. `None` when it was held
+    /// ready to deliver (`SYNC-083`). `None` when it was held
     /// in quarantine, or the doc is not open. Split out of [`receive_update`] so a
     /// batched replay ([`WsServerMsg::MissingUpdates`]) can collect many decrypted
     /// payloads and deliver them as one [`LogicEvent::RemoteUpdateBatch`].
@@ -61,6 +59,7 @@ impl SyncState {
             return None;
         }
         doc_state.last_seq = seq;
+        doc_state.numbers.arrive(seq);
         // A peer's head past the log this client read asks for the log
         // again (`SYNC-207`). Our own head names nothing new.
         if !authored_by_us {
@@ -82,7 +81,10 @@ impl SyncState {
         let doc_state = self.documents.get_mut(&document_id)?;
 
         let snapshot_id = update.public_data.snapshot_id;
-        if doc_state.known_snapshots.contains(&snapshot_id) {
+        // Each delta is signed on its own, and the relay numbers them all. So
+        // one whose parent this client never sees waits only for a number
+        // that is missing below it (`SYNC-083`).
+        if doc_state.known_snapshots.contains(&snapshot_id) || doc_state.numbers.through() >= seq {
             // A walk owed holds every delta, whoever signed it (`SYNC-232`).
             if !matches!(doc_state.gate, crate::channels::LogGate::Open)
                 || !doc_state.writers.admits(&update.public_data.pub_key)
@@ -114,35 +116,51 @@ impl SyncState {
             "[Sync] quarantined update doc={document_id} seq={} snapshot={snapshot_id:?}",
             seq.get(),
         );
+        self.ask_missing_history(document_id);
         self.enforce_quarantine_bounds(document_id);
         None
     }
 
+    /// Asks the relay for the history a held update waits on, once per hole
+    /// (`SYNC-031`). A closed socket asks nothing: the next one asks for every
+    /// document as it opens.
+    fn ask_missing_history(&mut self, document_id: Id<Document>) {
+        if !self.ws_connected() {
+            return;
+        }
+        let hole = self
+            .documents
+            .get_mut(&document_id)
+            .and_then(|doc| doc.numbers.ask());
+        if let Some(after_seq) = hole {
+            self.ws_send(&WsClientMsg::RequestMissing {
+                document_id,
+                after_seq,
+            });
+        }
+    }
+
+    /// Hands Logic each opened update as one event.
+    fn deliver_each(
+        &mut self,
+        document_id: Id<Document>,
+        opened: Vec<Result<SignedDelta, pipeline::PipelineError>>,
+    ) {
+        for opened in opened {
+            self.deliver_remote(document_id, Some(opened), |delta| {
+                LogicEvent::RemoteUpdate { document_id, delta }
+            });
+        }
+    }
+
     /// Keep a document's quarantine within [`QUARANTINE_LIMIT`] and
-    /// [`QUARANTINE_BYTES`]. Request the missing history at the soft
-    /// threshold, and drop the oldest update (by `clock`) past either hard
+    /// [`QUARANTINE_BYTES`]: drop the oldest update (by `clock`) past either
     /// cap, raising a `SyncWarning` (`SYNC-276`).
     pub(crate) fn enforce_quarantine_bounds(&mut self, document_id: Id<Document>) {
         let Some(doc_state) = self.documents.get_mut(&document_id) else {
             return;
         };
 
-        let ask = doc_state.quarantine_len() >= QUARANTINE_ALERT
-            && doc_state.gap_requested == GapRequest::Unasked;
-        let after_seq = doc_state.last_seq;
-        if ask && self.ws_connected() {
-            if let Some(doc_state) = self.documents.get_mut(&document_id) {
-                doc_state.gap_requested = GapRequest::Asked;
-            }
-            self.ws_send(&WsClientMsg::RequestMissing {
-                document_id,
-                after_seq,
-            });
-        }
-
-        let Some(doc_state) = self.documents.get_mut(&document_id) else {
-            return;
-        };
         let mut dropped = false;
         // One large update may take several old ones out (audit `W206`).
         while doc_state.quarantine_overflows() {
@@ -212,16 +230,39 @@ impl SyncState {
                 .unwrap_or_default()
         };
         ambre_core::order::sort_by_seq(&mut pending, |(_, u)| u.public_data.clock);
-        if let Some(doc_state) = self.documents.get_mut(&document_id)
-            && doc_state.quarantine_len() < QUARANTINE_ALERT
-        {
-            // The gap closed: a later one asks again (`SYNC-031`).
-            doc_state.gap_requested = GapRequest::Unasked;
-        }
+        let opened = self.open_released(document_id, pending);
+        self.deliver_each(document_id, opened);
+    }
 
+    /// Takes every held update with no number missing below it out of the
+    /// quarantine, and opens each one in the order of the relay (`SYNC-083`).
+    pub(crate) fn release_reached(
+        &mut self,
+        document_id: Id<Document>,
+    ) -> Vec<Result<SignedDelta, pipeline::PipelineError>> {
+        let Some(doc_state) = self.documents.get_mut(&document_id) else {
+            return Vec::new();
+        };
+        let through = doc_state.numbers.through();
+        let mut reached = Vec::new();
+        doc_state.quarantine.retain(|_, held| {
+            reached.extend(held.extract_if(.., |(seq, _)| *seq <= through));
+            !held.is_empty()
+        });
+        ambre_core::order::sort_by_seq(&mut reached, |(seq, _)| *seq);
+        self.open_released(document_id, reached)
+    }
+
+    /// Opens `pending`, taken out of the quarantine, in its order. An update
+    /// whose signer no writer names waits for the next listing.
+    fn open_released(
+        &mut self,
+        document_id: Id<Document>,
+        pending: Vec<(Seq<Relay>, Update)>,
+    ) -> Vec<Result<SignedDelta, pipeline::PipelineError>> {
         let (results, unvouched): (Vec<Result<SignedDelta, pipeline::PipelineError>>, Vec<_>) = {
             let Some(doc_state) = self.documents.get(&document_id) else {
-                return;
+                return Vec::new();
             };
             let open = matches!(doc_state.gate, crate::channels::LogGate::Open);
             let (admitted, unvouched): (Vec<_>, Vec<_>) = pending
@@ -234,11 +275,7 @@ impl SyncState {
             (results, unvouched)
         };
         self.hold_unvouched(document_id, unvouched);
-        for opened in results {
-            self.deliver_remote(document_id, Some(opened), |delta| {
-                LogicEvent::RemoteUpdate { document_id, delta }
-            });
-        }
+        results
     }
 
     /// Holds `updates`, whose signer no writer of the latest walk names,

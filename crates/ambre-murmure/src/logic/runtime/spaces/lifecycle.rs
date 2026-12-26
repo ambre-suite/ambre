@@ -1,7 +1,8 @@
 //! The open, the close and the remote apply of a space, and its channel creation.
 
 use super::super::*;
-use crate::logic::delta::{Kept, Signer};
+use crate::MurmureError;
+use crate::logic::delta::{Kept, Refusal, Signer};
 use crate::message::{PublicChannelDraft, SpaceEvent};
 use crate::{ChannelState, Roster, SpaceState};
 use ambre_bus::{Authored, Instant, MemberInfo, SealedChannelKey, SignedDelta};
@@ -166,7 +167,8 @@ impl<D> Runtime<D> {
             return false;
         };
         match SpaceState::open_kept(space_id, &opening.payloads) {
-            Ok(state) => {
+            Ok((state, waiting)) => {
+                self.leave_out(document_id, &waiting);
                 let roster = Roster::new(self.my_user_id);
                 self.spaces.insert(
                     space_id,
@@ -268,11 +270,16 @@ impl<D> Runtime<D> {
         let Some(space) = self.spaces.get_mut(&space_id) else {
             return false;
         };
+        let mut waiting = Vec::new();
         for delta in deltas {
             if let Err(error) = space.state.apply_signed(&delta.payload, signer(delta)) {
                 tracing::warn!("Logic: delta for space {space_id} refused: {error}");
+                if matches!(error, MurmureError::Refused(Refusal::Waiting)) {
+                    waiting.push(delta.seq);
+                }
             }
         }
+        self.leave_out(document_id, &waiting);
         self.show_catalogue(space_id);
         self.mark_listed_channels(space_id);
         self.reopen_listed(space_id);

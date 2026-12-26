@@ -147,6 +147,45 @@ async fn threshold_of(state: &AppState, document_id: &Id<Document>) -> Count<db:
     }
 }
 
+/// Whether no request for a snapshot of the document stands, so this one is
+/// the caller's to send.
+async fn claimed(state: &AppState, document_id: &Id<Document>) -> bool {
+    match redis_ops::claim_snapshot_ask(&state.redis, document_id, ASK_TTL).await {
+        Ok(claimed) => claimed,
+        Err(e) => {
+            tracing::warn!("snapshot ask claim failed: {e}");
+            false
+        }
+    }
+}
+
+/// Asks a client that resumed a document for a snapshot, when the one an open
+/// is served stands on a member who is gone (`SRV-494`). Such an open may
+/// refuse it, and the relay may have dropped the deltas it folds in.
+///
+/// The client asked for the deltas past `after_seq`, so it kept a copy up to
+/// there. One that opened without the served snapshot is not asked. One ask
+/// stands per document for [`ASK_TTL`], and each document waits for the next
+/// member who resumes it, so a removal costs no burst.
+pub async fn ask_to_replace(
+    state: &AppState,
+    document_id: Id<Document>,
+    user: Id<ambre_core::id::User>,
+    after_seq: ambre_core::Seq<ambre_core::Relay>,
+    client: &mpsc::Sender<crate::payload::StoredPayload>,
+) {
+    match db::outlives_its_member(&state.db, &document_id, &user, after_seq).await {
+        Ok(true) if claimed(state, &document_id).await => {
+            let ask = crate::payload::StoredPayload::server_msg(
+                &ambre_protocol::ws::WsServerMsg::SnapshotRequired { document_id },
+            );
+            let _ = client.send(ask).await;
+        }
+        Ok(_) => {}
+        Err(e) => tracing::warn!("standing snapshot read failed: {e}"),
+    }
+}
+
 /// Whether the writer of delta `seq` is the one to ask for a snapshot: the
 /// history passed the threshold, and no request already stands.
 pub async fn should_ask(
@@ -167,13 +206,7 @@ pub async fn should_ask(
     if !past_threshold(seq, horizon, threshold_of(state, document_id).await) {
         return false;
     }
-    match redis_ops::claim_snapshot_ask(&state.redis, document_id, ASK_TTL).await {
-        Ok(claimed) => claimed,
-        Err(e) => {
-            tracing::warn!("snapshot ask claim failed: {e}");
-            false
-        }
-    }
+    claimed(state, document_id).await
 }
 
 /// Asks the writer of delta `seq` for a snapshot when it is due, off the write
@@ -502,6 +535,49 @@ mod db_tests {
         .await
         .unwrap();
         assert_eq!(got, Some(SnapshotStatus::Confirmed));
+    }
+
+    /// `SRV-493`: a snapshot that folds fewer deltas than an older one an open
+    /// is served stays pending, whoever confirms it. The next one that folds
+    /// as many takes its place.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn a_snapshot_that_folds_less_is_never_served(pool: sqlx::PgPool) {
+        let (state, doc) = setup(pool).await;
+        let vouch = async |id: &Id<Snapshot>, by: [u8; 32]| {
+            let by = ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array(by);
+            db::confirm_snapshot(&state.db, &doc, id, &crate::db::vouched_by(&by))
+                .await
+                .unwrap()
+        };
+        let served = async || {
+            let served = db::get_latest_snapshot(&state.db, &doc).await.unwrap();
+            served.map(|row| row.id)
+        };
+        let empty = snapshot(&state, &doc, &ALICE, 0).await;
+        assert_eq!(
+            vouch(&empty, ALICE).await,
+            Some(SnapshotStatus::SelfConfirmed)
+        );
+        let late = snapshot(&state, &doc, &ALICE, 3).await;
+        let whole = snapshot(&state, &doc, &ALICE, 6).await;
+        assert_eq!(vouch(&whole, BOB).await, Some(SnapshotStatus::Confirmed));
+        for covered in [0, 5] {
+            let less = snapshot(&state, &doc, &CAROL, covered).await;
+            for by in [CAROL, BOB] {
+                assert_eq!(vouch(&less, by).await, Some(SnapshotStatus::Pending));
+            }
+            assert_eq!(served().await, Some(whole));
+        }
+        // An older one whose confirmation comes late still counts, unserved.
+        assert_eq!(vouch(&late, BOB).await, Some(SnapshotStatus::Confirmed));
+        assert_eq!(served().await, Some(whole));
+        let next = snapshot(&state, &doc, &CAROL, 6).await;
+        assert_eq!(
+            vouch(&next, CAROL).await,
+            Some(SnapshotStatus::SelfConfirmed)
+        );
+        assert_eq!(served().await, Some(next));
     }
 
     /// `SRV-131`: the keep pass never drops the reference nor the latest

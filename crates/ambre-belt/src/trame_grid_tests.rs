@@ -1158,3 +1158,62 @@ async fn a_merged_block_pressed_alone_splits_from_each_place() {
         wait_name_box(&page, "B2").await;
     }
 }
+
+/// The deltas after which the relay of
+/// [`a_newcomer_reads_what_a_member_wrote_alone_past_the_threshold`] asks for
+/// a snapshot.
+const COMPACT_AFTER: usize = 20;
+
+/// Types `value` in the cells of column `col`, one commit per cell, past the
+/// threshold of the relay.
+async fn fill_column(page: &Page, col: usize, value: &str) {
+    go_to(page, col, 0).await;
+    for _ in 0..COMPACT_AFTER * 2 {
+        type_text(page, value).await;
+        press(page, &[ENTER]).await;
+        // One delta per cell: two commits in one pass travel as one.
+        tokio::time::sleep(std::time::Duration::from_millis(150)).await;
+    }
+    // The snapshot of a pass leaves after the last key, with no sign of it.
+    tokio::time::sleep(std::time::Duration::from_secs(8)).await;
+}
+
+/// `SYNC-083`, `SRV-496`: nobody is removed. Alice fills a column alone past
+/// the threshold, then Bob does, so the relay keeps the snapshot of one of
+/// them pending. Bob reloads his page, then Carol opens the workbook for the
+/// first time. Both read the two columns to their last cell.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_newcomer_reads_what_a_member_wrote_alone_past_the_threshold() {
+    let relay = std::sync::Arc::new(crate::relay::Relay::compacting(COMPACT_AFTER as u64).await);
+    let alice = Page::home(relay).await;
+    alice
+        .sign_in(&format!("belt-{}", uuid::Uuid::new_v4()))
+        .await;
+    alice.open_new("trame").await;
+    let bob = invite_second(&alice).await;
+    open_board_of(&bob, &alice).await;
+    let carol = invite_second(&alice).await;
+    let link = alice.invite_link().await;
+
+    let last = COMPACT_AFTER * 2 - 1;
+    let (first, second) = (format!("A{}, 1", last + 1), format!("B{}, 2", last + 1));
+    fill_column(&alice, 0, "1").await;
+    wait_cell(&bob, 0, last, &first).await;
+    alice.browser.goto("about:blank").await;
+    fill_column(&bob, 1, "2").await;
+    bob.reopen().await;
+    wait_cell(&bob, 0, last, &first).await;
+    wait_cell(&bob, 1, last, &second).await;
+    bob.browser.goto("about:blank").await;
+
+    carol.browser.goto(&format!("{}{link}", carol.origin)).await;
+    carol.wait_canvas().await;
+    for row in [0, COMPACT_AFTER, last] {
+        wait_cell(&carol, 0, row, &format!("A{}, 1", row + 1)).await;
+        wait_cell(&carol, 1, row, &format!("B{}, 2", row + 1)).await;
+    }
+}

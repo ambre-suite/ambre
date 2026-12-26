@@ -6667,8 +6667,8 @@ msgid "Solid"
 msgstr "Plein"
 
 #: crates/ambre-app/src/switchboard.rs
-msgid "Some changes were made by a different version of Ambre and cannot be shown here."
-msgstr "Certaines modifications viennent d'une autre version d'Ambre et ne peuvent pas s'afficher ici."
+msgid "Some changes of this document are missing here. Reload the page. If this message comes back, update Ambre on every device."
+msgstr "Des modifications de ce document manquent ici. Rechargez la page. Si ce message revient, mettez Ambre à jour sur tous les appareils."
 
 #: crates/ambre-toile/src/chrome/notify.rs
 msgid "Some formatting in this board was written by a newer client and could not be read."

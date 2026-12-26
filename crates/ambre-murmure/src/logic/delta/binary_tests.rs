@@ -370,7 +370,7 @@ fn a_delta_waiting_on_a_missing_operation_is_refused() {
     );
     assert_eq!(
         check_binary(&doc, Binary::Meta, &payload, signer(MALLORY)),
-        Err(Refusal::Malformed)
+        Err(Refusal::Waiting)
     );
 }
 

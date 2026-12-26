@@ -426,8 +426,19 @@ pub(crate) async fn handle_routed_update(
             }
         };
 
-    store_numbered(state, conn, update, seq, sequencing, outbound_tx).await;
-    wake_devices(state, conn, &doc_id, posting);
+    let delivery = store_numbered(state, conn, update, seq, sequencing, outbound_tx).await;
+    if delivery == Delivery::Sent {
+        wake_devices(state, conn, &doc_id, posting);
+    }
+}
+
+/// Whether the subscribers of a document were sent a numbered delta.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(in crate::ws::handler) enum Delivery {
+    /// The delta is stored, and it was sent.
+    Sent,
+    /// The author was told of a refusal, and nobody else heard of the delta.
+    Refused,
 }
 
 /// Stores delta `seq`, then sends it to the subscribers of its document.
@@ -439,14 +450,18 @@ pub(crate) async fn handle_routed_update(
 /// broadcast, and its author hears that the document is not found. A delete
 /// that begins after the last read is left to the sweeps (`SRV-057`,
 /// `SRV-273`).
+///
+/// A delta whose row is refused past every retry is broadcast to nobody, and
+/// its author hears that the relay failed (`SRV-497`). The echo of a delta is
+/// its acknowledgement, and the author alone can send the operation again.
 pub(in crate::ws::handler) async fn store_numbered(
     state: &Arc<AppState>,
-    conn: &WsConnectionState,
+    conn: &mut WsConnectionState,
     update: ambre_protocol::Update,
     seq: ambre_core::Seq<ambre_core::Relay>,
     sequencing: crate::metrics::Sequencing,
     outbound_tx: &mpsc::Sender<StoredPayload>,
-) {
+) -> Delivery {
     let doc_id = update.public_data.document_id;
     let clock = update.public_data.clock;
     let s3_key = crate::s3::format_s3_delta_key(&state.config.s3_env_prefix, &doc_id, seq);
@@ -461,13 +476,13 @@ pub(in crate::ws::handler) async fn store_numbered(
         Ok(wire) => wire,
         Err(e) => {
             tracing::error!("postcard encode Update failed seq={seq}: {e}");
-            return;
+            return Delivery::Refused;
         }
     };
 
     if read_fence(state, &doc_id).await == redis_ops::DocumentFence::Gone {
         refuse_fenced(&update, outbound_tx).await;
-        return;
+        return Delivery::Refused;
     }
 
     // The index write is retried. A refused statement is most often the pool or
@@ -499,18 +514,14 @@ pub(in crate::ws::handler) async fn store_numbered(
         Ok(Stored::Written) => {}
         Ok(Stored::Fenced) => {
             refuse_fenced(&update, outbound_tx).await;
-            return;
+            return Delivery::Refused;
         }
         Err(e) => {
-            // The delta index (Postgres) is the ONLY thing `handle_request_missing`
-            // reads to replay this seq. The clock was already consumed atomically in
-            // Redis, so we cannot cleanly reject and let the client retry. A retry at
-            // the same clock would fail CLOCK_MISMATCH. If we merely logged, a large
-            // delta's object would exist but no index row would ever reference it.
-            // That is an orphaned, unreplayable object: live subscribers get it
-            // while a reconnecting client misses it forever. Dead-letter the full
-            // wire so an operator can rebuild the index row (H1) instead of losing
-            // it.
+            // A replay reads the index alone, so a delta with no row is one no
+            // later open ever sees. The clock is spent. The author sends the
+            // delta again at it, and the refusal of that clock moves it to a
+            // new one (`SYNC-159`, `SYNC-147`). The whole frame is kept for an
+            // operator too, since the author may never come back (H1).
             tracing::error!("insert_update failed seq={seq}: {e}");
             tracing::debug!("insert_update failed doc={doc_id} seq={seq}");
             crate::metrics::failed(crate::metrics::Failure::IndexWrite);
@@ -520,6 +531,13 @@ pub(in crate::ws::handler) async fn store_numbered(
                 tracing::error!("dead-letter push failed seq={seq}: {dl}");
                 crate::metrics::failed(crate::metrics::Failure::DeadLetter);
             }
+            crate::metrics::RELAY
+                .deltas
+                .inc(crate::metrics::Delta::Refused);
+            let answer = delta_refusal(&update, RefusalCode::InternalError);
+            conn.clock_fences.raise_for(&answer);
+            let _ = outbound_tx.send(StoredPayload::server_msg(&answer)).await;
+            return Delivery::Refused;
         }
     }
 
@@ -545,6 +563,7 @@ pub(in crate::ws::handler) async fn store_numbered(
     // The writer has the document open and holds every delta it covers, so it
     // is the one asked once the history passes the threshold (`SRV-038`).
     crate::compaction::ask_when_due(state, doc_id, seq, outbound_tx);
+    Delivery::Sent
 }
 
 /// Reads the tombstone of `doc_id` on the write path. A store that does not
