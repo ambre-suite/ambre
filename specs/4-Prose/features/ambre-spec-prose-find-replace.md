@@ -146,6 +146,9 @@ fn match_offsets(hay: &str, query: &FindQuery<FindOptions>) -> Vec<Span<DocChar>
   a plain space for a no-break one. The space a French mark brings may be left out of the query. A
   curly quote or a no-break space in the query finds itself alone, so a person can tell the two apart
   (`PROSE-FEAT-469`). A replacement writes its text as typed.
+* **Where the walk goes after a replacement** -- to the first match past the text just written
+  (`FIND-011`). When none is left, it wraps to the first of the document. The new text may hold the
+  query: it is replaced again only once the walk comes round to it.
 * **When the search runs again** -- at the pause that recounts the words, never on a keystroke
   (`PROSE-FEAT-448`). The engine answers a list only when a match moved. The walk stays on the match
   of the same rank in the same block. When that block holds none, the index is kept as far as the
@@ -203,8 +206,6 @@ replace-all -- are `ambre-spec-find.md section 5`. Prose's own:
 The shared gaps -- the live shared session, the stale highlight, the undebounced walk, the undefined
 whole-word and case fold -- are in `ambre-spec-find.md section 6`. Prose's own:
 
-* **Replace-one has no stated interaction with the current index.** After a replacement the replaced
-  text may itself match the query, and nothing says whether the walk can loop on it.
 * **Nothing rules on a selection that seeds the query across a block boundary.** Section 4 opens
   the search with the selection as the initial query, and `PROSE-FEAT-034` says a query spanning a
   block boundary never matches. Selecting two paragraphs and pressing the find chord opens a

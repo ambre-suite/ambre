@@ -329,6 +329,31 @@ fn replace_one_replaces_exactly_the_current_range() {
     assert_eq!(state.find_query(), query("cat").as_ref());
 }
 
+/// `FIND-011`: a replacement that holds the query is not replaced again.
+#[test]
+fn replace_one_walks_past_the_text_it_wrote() {
+    let (mut state, ids) = document(&["cat cat", "cat"]);
+    state.handle_command(ProseCommand::FindStart {
+        query: query("cat"),
+    });
+    let mut replace = || {
+        let outcome = state.handle_command(ProseCommand::ReplaceOne {
+            replacement: "cat, cat".to_owned(),
+        });
+        let (matches, current) = results(&outcome);
+        let at = current.and_then(Pos::to_index).expect("a current match");
+        matches[at]
+    };
+    let second = replace();
+    assert_eq!((second.block_id, second.range.start.get()), (ids[0], 9));
+    let third = replace();
+    assert_eq!((third.block_id, third.range.start.get()), (ids[1], 0));
+    // Past the last match, the walk wraps to the first.
+    let first = replace();
+    assert_eq!((first.block_id, first.range.start.get()), (ids[0], 0));
+    assert_eq!(texts(&state, &ids), vec!["cat, cat cat, cat", "cat, cat"]);
+}
+
 #[test]
 fn replace_all_replaces_every_match_and_nothing_else() {
     let (mut state, ids) = document(&["a-cat-b-cat", "cat!", "none"]);
