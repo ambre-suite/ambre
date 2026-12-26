@@ -366,21 +366,33 @@ fn the_notes_of_a_slide_reach_its_notes_page() {
     );
 }
 
-/// `TOILE-IO-222`: a flow shape leaves as one drawn outline on its box, and
-/// its label leaves as the text of that shape.
+/// `TOILE-IO-222`: a flow shape leaves as the preset of its outline, set to
+/// the slant and the lid the board draws. Its label leaves as the text of
+/// that shape.
 #[test]
-fn a_flow_shape_leaves_as_its_outline_with_its_label() {
+fn a_flow_shape_leaves_as_its_preset_with_its_label() {
     let frame = Rect::new(0.0, 0.0, 960.0, 540.0);
-    for (shape, name) in [
-        (FlowShape::Diamond, "Diamond"),
-        (FlowShape::Parallelogram, "Parallelogram"),
-        (FlowShape::Cylinder, "Cylinder"),
-        (FlowShape::Hexagon, "Hexagon"),
+    let rect = Rect::new(100.0, 100.0, 300.0, 250.0);
+    // The slide draws one board unit a point.
+    for (shape, name, geometry) in [
+        (FlowShape::Diamond, "Diamond", Geometry::Diamond),
+        (
+            FlowShape::Parallelogram,
+            "Parallelogram",
+            Geometry::Parallelogram { lean: pt(36.0) },
+        ),
+        (
+            FlowShape::Cylinder,
+            "Cylinder",
+            Geometry::Cylinder { lid: pt(12.0) },
+        ),
+        (
+            FlowShape::Hexagon,
+            "Hexagon",
+            Geometry::Hexagon { lean: pt(36.0) },
+        ),
     ] {
-        let mut el = element(
-            ElementKind::Shape(ShapeKind::Flow(shape)),
-            Rect::new(100.0, 100.0, 200.0, 150.0),
-        );
+        let mut el = element(ElementKind::Shape(ShapeKind::Flow(shape)), rect);
         el.element.text = Some("Approved?".into());
         let export = export_pptx(&[source(frame, vec![el])]);
         let Some(Item::Shape(written)) = export.deck.slides.first().and_then(|s| s.items.first())
@@ -388,14 +400,8 @@ fn a_flow_shape_leaves_as_its_outline_with_its_label() {
             panic!("one shape");
         };
         assert_eq!(written.name, name);
-        assert_eq!((written.at.width, written.at.height), (pt(100.0), pt(50.0)));
         let text = written.text.as_ref().expect("the label");
         assert_eq!(text.text.text(), "Approved?");
-        let Geometry::Freeform(steps) = &written.geometry else {
-            panic!("a drawn outline");
-        };
-        let count = |wanted: fn(&PathSegment) -> bool| steps.iter().filter(|s| wanted(s)).count();
-        assert_eq!(count(|s| matches!(s, PathSegment::MoveTo(_))), 1);
-        assert_eq!(count(|s| matches!(s, PathSegment::Close)), 1);
+        assert_eq!(written.geometry, geometry);
     }
 }

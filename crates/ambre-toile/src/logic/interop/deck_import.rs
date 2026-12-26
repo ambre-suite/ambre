@@ -43,7 +43,7 @@ use super::{
 };
 use crate::logic::command::{ImportSlot, InitContent, MediaRef, ToileCommand};
 use crate::logic::document::values::{
-    Anchor, ElementKind, ElementStyle, EndCaps, PathType, ShapeKind,
+    Anchor, ElementKind, ElementStyle, EndCaps, FlowShape, PathType, ShapeKind,
 };
 use crate::message::{Cap as EndCap, FontSizeChoice, ToileConstruct};
 use crate::ui::walk::TextHost;
@@ -221,9 +221,28 @@ impl<'a> DeckMap<'a> {
                 Geometry::RoundRect { radius } => (ShapeKind::Rect, Some(radius.get())),
                 Geometry::Ellipse => (ShapeKind::Ellipse, None),
                 Geometry::Triangle => (ShapeKind::Triangle, None),
+                Geometry::Diamond => (ShapeKind::Flow(FlowShape::Diamond), None),
+                Geometry::Parallelogram { .. } => (ShapeKind::Flow(FlowShape::Parallelogram), None),
+                Geometry::Hexagon { .. } => (ShapeKind::Flow(FlowShape::Hexagon), None),
+                Geometry::Cylinder { .. } => (ShapeKind::Flow(FlowShape::Cylinder), None),
                 Geometry::Line => (ShapeKind::Line, None),
                 Geometry::Freeform(_) => (ShapeKind::Path, None),
             };
+            // The board draws one slant and one lid. A file that sets another
+            // lands on the nearest shape, and the report says so.
+            let set = match &shape.geometry {
+                Geometry::Parallelogram { lean } | Geometry::Hexagon { lean } => {
+                    Some((*lean, FlowShape::lean(rect)))
+                }
+                Geometry::Cylinder { lid } => Some((*lid, FlowShape::half_lid(rect))),
+                _ => None,
+            };
+            if set.is_some_and(|(file, ours)| (f64::from(file.get()) - ours.get()).abs() > 0.5) {
+                self.batch.report.record(
+                    ToileConstruct::Deck(ambre_pptx::report::DeckConstruct::PresetShape),
+                    Outcome::Approximated,
+                );
+            }
             let content = match &shape.geometry {
                 Geometry::Freeform(steps) => InitContent::Path(self.path(steps, origin)),
                 _ => InitContent::None,

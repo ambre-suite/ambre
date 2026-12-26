@@ -667,3 +667,53 @@ fn every_deck_fixture_lands_the_same_deck_after_an_export_and_an_import() {
         assert_eq!(after.len(), before.len(), "{name}");
     }
 }
+
+/// `TOILE-IO-222`, `TOILE-IO-223`: from the files of two writers, a flow
+/// chart lands as eight labelled shapes and an arrow between two of them. An
+/// export and a second import land the same slide.
+#[test]
+fn a_flow_chart_lands_as_its_shapes_and_survives_an_export() {
+    use crate::logic::document::values::FlowShape::{Cylinder, Diamond, Hexagon, Parallelogram};
+    use crate::logic::document::values::{ElementKind, ShapeKind};
+    for name in ["flow.pptx", "flow_libreoffice.pptx"] {
+        let (mut first, report) = imported(name);
+        let before = stored_deck(&first);
+        let [slide] = before.as_slice() else {
+            panic!("{name}: one slide");
+        };
+        let kinds: Vec<ElementKind> = slide.items.iter().map(|i| i.kind).collect();
+        let row = [Diamond, Parallelogram, Cylinder, Hexagon]
+            .map(|shape| ElementKind::Shape(ShapeKind::Flow(shape)));
+        assert_eq!(kinds, [row, row].concat(), "{name}");
+        assert_eq!(
+            slide.items[0].text.as_ref().map(|t| t.text()),
+            Some("Decision")
+        );
+        assert_eq!(slide.connectors.len(), 1, "{name}");
+        // A diamond has no slant to change, and the lid of `Store` is within
+        // half a point of the one the board draws.
+        assert_eq!(
+            report
+                .count(
+                    ToileConstruct::Deck(DeckConstruct::PresetShape),
+                    Outcome::Approximated
+                )
+                .get(),
+            5,
+            "{name}"
+        );
+        let (file, _) = exported_pptx(&mut first);
+        let (second, again) = imported_bytes(file);
+        assert_eq!(stored_deck(&second), before, "{name}");
+        assert_eq!(
+            again
+                .count(
+                    ToileConstruct::Deck(DeckConstruct::PresetShape),
+                    Outcome::Approximated
+                )
+                .get(),
+            0,
+            "{name}: the file of an export sets the slant the board draws"
+        );
+    }
+}

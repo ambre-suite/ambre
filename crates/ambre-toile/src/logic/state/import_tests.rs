@@ -451,8 +451,8 @@ fn a_figma_board_lands_with_its_frames_and_connectors_in_one_undo() {
         report
             .count(ToileConstruct::Element, Outcome::Carried)
             .get(),
-        14,
-        "the twelve nodes and the frames of the two pages"
+        13,
+        "the eleven nodes and the frames of the two pages"
     );
     for page in ["Page 1", "Page 2"] {
         assert!(

@@ -3,18 +3,31 @@
 //! boolean operations share.
 
 use super::FlowShape;
+use ambre_core::{Board, Px};
 use kurbo::{BezPath, Point, Rect, Vec2};
 
 /// The tallest half lid of a cylinder, so a tall one keeps a flat lid.
-const LID_MAX: ambre_core::Px<ambre_core::Board> = ambre_core::Px::<ambre_core::Board>::new(12.0);
+const LID_MAX: Px<Board> = Px::<Board>::new(12.0);
 
 impl FlowShape {
-    /// The outline of the shape inscribed in `b`, as one closed path. A side
-    /// leans by 18 % of the width.
+    /// The width a slanted side of a parallelogram or of a hexagon crosses in
+    /// `b`: 18 % of it.
+    #[must_use]
+    pub fn lean(b: Rect) -> Px<Board> {
+        Px::<Board>::new(b.width() * 0.18)
+    }
+
+    /// Half the height of the lid of the cylinder in `b`.
+    #[must_use]
+    pub fn half_lid(b: Rect) -> Px<Board> {
+        Px::<Board>::new((b.height() * 0.13).min(LID_MAX.get()))
+    }
+
+    /// The outline of the shape inscribed in `b`, as one closed path.
     #[must_use]
     pub fn outline(self, b: Rect) -> BezPath {
         let c = b.center();
-        let lean = b.width() * 0.18;
+        let lean = Self::lean(b).get();
         let corners: &[(f64, f64)] = match self {
             Self::Diamond => &[(c.x, b.y0), (b.x1, c.y), (c.x, b.y1), (b.x0, c.y)],
             Self::Parallelogram => &[
@@ -32,7 +45,7 @@ impl FlowShape {
                 (b.x0, c.y),
             ],
             Self::Cylinder => {
-                let lid = half_lid(b);
+                let lid = Vec2::new(0.0, Self::half_lid(b).get());
                 let mut p = BezPath::with_capacity(7);
                 p.move_to((b.x0, b.y0 + lid.y));
                 half_ellipse(&mut p, Point::new(b.x1, b.y0 + lid.y), -lid);
@@ -61,17 +74,12 @@ impl FlowShape {
     pub fn drawing(self, b: Rect) -> BezPath {
         let mut p = self.outline(b);
         if self == Self::Cylinder {
-            let lid = half_lid(b);
+            let lid = Vec2::new(0.0, Self::half_lid(b).get());
             p.move_to((b.x1, b.y0 + lid.y));
             half_ellipse(&mut p, Point::new(b.x0, b.y0 + lid.y), lid);
         }
         p
     }
-}
-
-/// From the middle of the lid of the cylinder in `b` down to its front edge.
-fn half_lid(b: Rect) -> Vec2 {
-    Vec2::new(0.0, (b.height() * 0.13).min(LID_MAX.get()))
 }
 
 /// Half an ellipse from the current point to `end`, on the side of `bulge`.

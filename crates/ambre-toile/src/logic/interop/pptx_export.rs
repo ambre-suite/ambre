@@ -361,16 +361,17 @@ fn map_element(el: &PptxElement, fit: &Fit, report: &mut ToileReport) -> Option<
         ElementKind::Shape(ShapeKind::Triangle) => {
             Item::Shape(labelled("Triangle", Geometry::Triangle))
         }
-        // The outline alone: a reader may fill a second subpath as a hole.
+        // The preset of each, set to the slant and the lid the board draws.
         ElementKind::Shape(ShapeKind::Flow(shape)) => {
-            let name = match shape {
-                FlowShape::Diamond => "Diamond",
-                FlowShape::Parallelogram => "Parallelogram",
-                FlowShape::Cylinder => "Cylinder",
-                FlowShape::Hexagon => "Hexagon",
+            let lean = fit.length(FlowShape::lean(e.rect));
+            let lid = fit.length(FlowShape::half_lid(e.rect));
+            let (name, geometry) = match shape {
+                FlowShape::Diamond => ("Diamond", Geometry::Diamond),
+                FlowShape::Parallelogram => ("Parallelogram", Geometry::Parallelogram { lean }),
+                FlowShape::Cylinder => ("Cylinder", Geometry::Cylinder { lid }),
+                FlowShape::Hexagon => ("Hexagon", Geometry::Hexagon { lean }),
             };
-            let outline = segments(&shape.outline(e.rect), fit);
-            Item::Shape(labelled(name, Geometry::Freeform(outline)))
+            Item::Shape(labelled(name, geometry))
         }
         // A line has no inside to fill.
         ElementKind::Shape(ShapeKind::Line) => Item::Shape(Shape {
