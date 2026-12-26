@@ -6486,10 +6486,6 @@ msgstr "les octets désignent une clé que cet appareil n'a pas"
 msgid "The camera did not open: the call goes on with its audio"
 msgstr "La caméra ne s'est pas ouverte : l'appel continue avec le son"
 
-#: crates/ambre-trame/src/message/event/refusal.rs
-msgid "the cell changed while its editor opened: your edit was not written"
-msgstr "la cellule a changé pendant l'ouverture de son éditeur : votre saisie n'a pas été écrite"
-
 #: crates/ambre-trame/src/chrome/data_panel.rs
 msgid "The cell's own colour"
 msgstr "La couleur de la cellule"
