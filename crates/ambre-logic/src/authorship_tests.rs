@@ -705,6 +705,99 @@ fn a_built_snapshot_names_the_last_delta_held_without_a_gap() {
     assert_eq!(covered, Some(ambre_core::Seq::<ambre_core::Relay>::new(1)));
 }
 
+/// `AUTHOR-052`: the second delta waits on an operation nobody sent, so the
+/// document lacks what it carries. A snapshot built here covers the first
+/// delta alone, and a snapshot past it is left unchecked. The document closes
+/// at the first one, so a reopen asks for the second again.
+#[test]
+fn nothing_covers_a_pending_delta() {
+    let mut rig = rig_with_ready();
+    let ours = written_by(ALICE, "ours");
+    receive(&mut rig, ours.clone(), 1);
+    let waits = on_foreign_scaffold(ambre_core::PeerId::new(0x5CAF));
+    receive(&mut rig, waits, 2);
+    let first = ambre_core::Seq::<ambre_core::Relay>::new(1);
+    rig.state.handle_logic_event(LogicEvent::SnapshotNeeded {
+        document_id: rig.document_id,
+    });
+    let covered = rig.sync.try_iter().find_map(|cmd| match cmd {
+        SyncCommand::SendSnapshot { covered_seq, .. } => Some(covered_seq),
+        _ => None,
+    });
+    assert_eq!(covered, Some(first));
+    assert_eq!(
+        verdict(&mut rig, snapshot_of(&[ours]), 2),
+        SnapshotVerdict::Unchecked
+    );
+    rig.state.handle_logic_command(LogicCommand::CloseDocument {
+        document_id: rig.document_id,
+    });
+    let released = rig.sync.try_iter().find_map(|cmd| match cmd {
+        SyncCommand::ReleaseDocument { applied_seq, .. } => Some(applied_seq),
+        _ => None,
+    });
+    assert_eq!(released, Some(first));
+}
+
+/// `AUTHOR-025`, `AUTHOR-052`: the relay hides the snapshot that folds
+/// Alice's first cell, and renumbers what is left, so no number is missing.
+/// Her second cell waits on the first, so the user is told, and no snapshot
+/// covers it.
+#[test]
+fn a_relay_that_hides_a_snapshot_and_renumbers_is_caught() {
+    let mut author = TrameState::new();
+    assert!(author.adopt_session(ALICE, crate::test_entry(ALICE)));
+    let mut cell = |row: u32| {
+        author
+            .handle_command(TrameCommand::SetCellText {
+                row: Pos::<Row>::new(row),
+                col: Pos::<Col>::new(0),
+                text: "word".to_owned(),
+            })
+            .update
+            .expect("an edit writes a delta")
+    };
+    let _hidden = cell(0);
+    let mut rig = rig_with_ready();
+    let mut delta = signed(cell(1), ALICE);
+    delta.seq = ambre_core::Seq::<ambre_core::Relay>::new(1);
+    rig.state.handle_logic_event(LogicEvent::RemoteUpdateBatch {
+        document_id: rig.document_id,
+        deltas: vec![delta],
+    });
+    assert!(told_unreadable(&rig));
+    rig.state.handle_logic_event(LogicEvent::SnapshotNeeded {
+        document_id: rig.document_id,
+    });
+    let covered = rig.sync.try_iter().find_map(|cmd| match cmd {
+        SyncCommand::SendSnapshot { covered_seq, .. } => Some(covered_seq),
+        _ => None,
+    });
+    assert_eq!(covered.unwrap_or_default().get(), 0);
+}
+
+/// `AUTHOR-025`: a number is missing below a delta that waits. Once a page of
+/// the relay passes that number, the operation comes no more, and the
+/// document is reported. A page nothing waits in reports nothing.
+#[test]
+fn a_page_past_a_hole_reports_a_delta_that_still_waits() {
+    let page = |rig: &mut Rig, payload, seq| {
+        let mut delta = signed(payload, ALICE);
+        delta.seq = ambre_core::Seq::<ambre_core::Relay>::new(seq);
+        rig.state.handle_logic_event(LogicEvent::RemoteUpdateBatch {
+            document_id: rig.document_id,
+            deltas: vec![delta],
+        });
+    };
+    let mut clean = rig_with_ready();
+    page(&mut clean, written_by(ALICE, "ours"), 3);
+    assert!(!told_unreadable(&clean), "a hole nothing depends on");
+    let mut rig = rig_with_ready();
+    let waits = on_foreign_scaffold(ambre_core::PeerId::new(0x5CAF));
+    page(&mut rig, waits, 3);
+    assert!(told_unreadable(&rig));
+}
+
 /// One open document still waiting for its session identity, with the
 /// receiver of its local persistence.
 fn unidentified(doc_type: DocType) -> (Rig, Receiver<(Id<Document>, PersistWrite)>) {

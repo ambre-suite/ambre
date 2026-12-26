@@ -178,6 +178,68 @@ async fn the_words_of_a_removed_member_outlive_a_reload_of_the_remover() {
     assert_eq!(text.trim(), words, "{text}");
 }
 
+/// `SYNC-083`, `SRV-496`: Alice removes Bob, invites him back and goes away.
+/// Bob writes alone past the threshold, on top of a snapshot no open is served.
+/// Carol then opens the document for the first time, and reads the words of
+/// both.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_newcomer_reads_what_a_readmitted_member_wrote_alone() {
+    let relay = Arc::new(Relay::compacting(COMPACT_AFTER).await);
+    let alice = Page::home(Arc::clone(&relay)).await;
+    alice
+        .sign_in(&format!("belt-{}", uuid::Uuid::new_v4()))
+        .await;
+    alice.open_new("prose").await;
+    write(&alice, "Hello").await;
+    wait_counted(&alice, "5 characters").await;
+    let name = format!("belt-{}", uuid::Uuid::new_v4());
+    let bob = Page::home(Arc::clone(&relay)).await;
+    bob.sign_in(&name).await;
+    alice.share_with(&name).await;
+    open_document_of(&bob, &alice).await;
+    wait_counted(&bob, "5 characters").await;
+
+    click_shown(&alice, ".ambre-header-end .ambre-primary-button").await;
+    click_shown(&alice, ".ambre-share-revoke").await;
+    alice
+        .browser
+        .wait_for(
+            "Bob gone from the members",
+            "return !document.querySelector('.ambre-share-revoke');",
+            STEP,
+        )
+        .await;
+    invite_back(&alice, &name).await;
+    // The link is the one Bob's page shows already, so it would load nothing.
+    bob.browser.goto("about:blank").await;
+    open_document_of(&bob, &alice).await;
+    wait_counted(&bob, "5 characters").await;
+    let carol = invite_second(&alice).await;
+    let link = alice.invite_link().await;
+    alice.browser.goto("about:blank").await;
+
+    click_page(&bob).await;
+    press(&bob, &[END]).await;
+    for at in 0..COMPACT_AFTER * 2 {
+        type_text(&bob, "b").await;
+        wait_counted(&bob, &format!("{} characters", 6 + at)).await;
+    }
+    // No sign tells that a pass dropped nothing.
+    tokio::time::sleep(std::time::Duration::from_secs(8)).await;
+    bob.browser.goto("about:blank").await;
+
+    carol.browser.goto(&format!("{}{link}", carol.origin)).await;
+    carol.wait_canvas().await;
+    wait_counted(&carol, &format!("{} characters", 5 + COMPACT_AFTER * 2)).await;
+    let text = wait_markdown(&carol, &["Hello"]).await;
+    let words = format!("Hello{}", "b".repeat(COMPACT_AFTER as usize * 2));
+    assert_eq!(text.trim(), words, "{text}");
+}
+
 /// Loads the page again, then waits until the share dialog shows `role` on the
 /// row of the member `name`: the relay holds it then.
 async fn wait_role(page: &Page, name: &str, role: &str) {
@@ -276,5 +338,62 @@ async fn a_document_opens_on_a_new_device_once_a_successor_took_over() {
     wait_counted(&device, &whole).await;
     let text = wait_markdown(&device, &["Hello"]).await;
     let words = format!("Hello{}", "b".repeat(COMPACT_AFTER as usize));
+    assert_eq!(text.trim(), words, "{text}");
+}
+
+/// `SYNC-083`, `SRV-496`: nobody is removed. Alice writes alone past the
+/// threshold, then Bob does, so the relay keeps the snapshot of one of them
+/// pending. Bob reloads his page, then Carol opens the document for the first
+/// time. Both read every word.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_newcomer_reads_what_a_member_wrote_alone_past_the_threshold() {
+    let relay = Arc::new(Relay::compacting(COMPACT_AFTER).await);
+    let alice = Page::home(relay).await;
+    alice
+        .sign_in(&format!("belt-{}", uuid::Uuid::new_v4()))
+        .await;
+    alice.open_new("prose").await;
+    write(&alice, "Hello").await;
+    wait_counted(&alice, "5 characters").await;
+    let bob = invite_second(&alice).await;
+    open_document_of(&bob, &alice).await;
+    wait_counted(&bob, "5 characters").await;
+    let carol = invite_second(&alice).await;
+    let link = alice.invite_link().await;
+
+    click_page(&alice).await;
+    press(&alice, &[END]).await;
+    for at in 0..COMPACT_AFTER * 2 {
+        type_text(&alice, "a").await;
+        wait_counted(&alice, &format!("{} characters", 6 + at)).await;
+    }
+    let shared = 5 + COMPACT_AFTER * 2;
+    wait_counted(&bob, &format!("{shared} characters")).await;
+    // The snapshot of a pass leaves after the last key, with no sign of it.
+    tokio::time::sleep(std::time::Duration::from_secs(8)).await;
+    alice.browser.goto("about:blank").await;
+
+    click_page(&bob).await;
+    chord(&bob, &[CONTROL], END).await;
+    for at in 0..COMPACT_AFTER * 2 {
+        type_text(&bob, "b").await;
+        wait_counted(&bob, &format!("{} characters", shared + 1 + at)).await;
+    }
+    tokio::time::sleep(std::time::Duration::from_secs(8)).await;
+    let whole = format!("{} characters", shared + COMPACT_AFTER * 2);
+    bob.reopen().await;
+    wait_counted(&bob, &whole).await;
+    bob.browser.goto("about:blank").await;
+
+    carol.browser.goto(&format!("{}{link}", carol.origin)).await;
+    carol.wait_canvas().await;
+    wait_counted(&carol, &whole).await;
+    let text = wait_markdown(&carol, &["Hello"]).await;
+    let run = COMPACT_AFTER as usize * 2;
+    let words = format!("Hello{}{}", "a".repeat(run), "b".repeat(run));
     assert_eq!(text.trim(), words, "{text}");
 }

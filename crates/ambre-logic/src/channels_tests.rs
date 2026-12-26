@@ -4859,6 +4859,70 @@ fn a_delta_of_an_unnamed_signer_stops_the_snapshot_and_the_confirmation() {
     }
 }
 
+/// `AUTHOR-052`: a delta of `meta` waits on an operation nobody sent. Bob's
+/// snapshot of `meta` stops below it, he confirms none past it, and he is told
+/// once that something is missing.
+#[test]
+fn a_meta_delta_that_waits_stops_the_snapshot_and_the_confirmation() {
+    let mut m = members();
+    let document_id = m.alice.meta_id().document_id();
+    let whole = m.alice.snapshot(document_id).expect("alice");
+    m.bob
+        .route(|r| r.record_channel_seq(document_id, Seq::<Relay>::new(1), None));
+    for seq in [2, 3] {
+        m.bob.handle_logic_event(LogicEvent::RemoteUpdate {
+            document_id,
+            delta: crate::waiting_delta(seq, whole.as_bytes()),
+        });
+    }
+    assert_eq!(crate::unreadable(drain(&m.bob_ui)), [document_id]);
+    let (_, covered) = m
+        .bob
+        .route(|r| r.channel_snapshot(document_id))
+        .expect("held");
+    assert_eq!(covered, Seq::<Relay>::new(1), "the snapshot stops below it");
+    let past = Seq::<Relay>::new(3);
+    assert_eq!(
+        channel_verdict(
+            &mut m.bob,
+            &m.bob_sync,
+            document_id,
+            past,
+            whole.into_bytes()
+        ),
+        SnapshotVerdict::Unchecked
+    );
+}
+
+/// `AUTHOR-052`: a delta that waits reaches `meta` while its channel opens.
+/// The snapshot of the open channel covers the served one and no more, and
+/// the user is told once.
+#[test]
+fn a_meta_delta_that_waits_as_the_channel_opens_stops_the_snapshot() {
+    let (mut state, ui, _sync) = harness();
+    let (channel_id, stored) = stored_channel();
+    let meta = stored.meta_id().document_id();
+    state.handle_logic_command(LogicCommand::OpenChannel { channel_id });
+    state.handle_logic_event(LogicEvent::ChannelDocuments {
+        channel_id,
+        documents: listing(&stored),
+    });
+    let whole = stored.snapshot(meta).expect("the meta");
+    for seq in [2, 3] {
+        state.handle_logic_event(LogicEvent::RemoteUpdate {
+            document_id: meta,
+            delta: crate::waiting_delta(seq, whole.as_bytes()),
+        });
+    }
+    serve(&mut state, &stored, meta);
+    serve(&mut state, &stored, stored.active_id().document_id());
+    let (_, covered) = state
+        .route(|m| m.channel_snapshot(meta))
+        .expect("an open channel");
+    assert_eq!(covered, Seq::<Relay>::new(1));
+    assert_eq!(crate::unreadable(drain(&ui)), [meta]);
+}
+
 /// Bob seals a snapshot while a message of his own has no number yet. Carol,
 /// who holds the same deltas, confirms it. A mismatch would report him to the
 /// relay as the author of a false snapshot, for a message he only just wrote.

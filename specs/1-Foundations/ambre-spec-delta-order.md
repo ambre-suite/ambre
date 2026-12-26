@@ -29,7 +29,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SYNC`, s
 
 ### 1.2 Receive an update
 
-A sealed delta arrives from the relay. Either its base is one this client holds, or it waits.
+A sealed delta arrives from the relay. It waits only when a number is missing below it.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
@@ -40,7 +40,7 @@ A sealed delta arrives from the relay. Either its base is one this client holds,
 | `SYNC-084` | `POST` | A quarantine overflow MUST emit exactly one warning. | this spec section 3 | `ambre_sync::updates::tests::quarantine_overflow_drops_oldest_and_warns` -- its warning count, one at the hard cap, so a warning per further arrival fails | none | verified |
 | `SYNC-032` | `FRAME` | Receiving an update MUST NOT open one it quarantines. | `ZK-001`; this spec section 3 | `ambre_sync::updates::tests::a_quarantined_update_is_not_opened_on_arrival` -- an update sealed under a key this client lacks is held, and its arrival raises no failure to open | none | verified |
 | `SYNC-101` | `FRAME` | A remote change MUST NOT be re-broadcast. | this spec section 3 | type-level -- Toile's and Prose's remote paths answer display events and no outcome, so neither has a field a delta could leave by; Prose `ambre_prose::logic::convergence_tests::a_remote_change_is_never_re_broadcast`; Toile `ambre_toile::logic::convergence_tests::a_remote_change_is_never_re_broadcast`; Trame `ambre_trame::logic::tests::group3::a_remote_change_is_never_re_broadcast` -- in each, the next local delta carries none of the remote peer's operations | none | verified |
-| `SYNC-083` | `FAIL` | An update whose parent snapshot is unknown MUST be quarantined, never applied. | this spec section 3 | `ambre_sync::updates::tests::update_with_unknown_snapshot_quarantined` -- the update is held and the Logic thread is handed nothing | none | verified |
+| `SYNC-083` | `FAIL` | Given an update whose parent snapshot is unknown and a number missing below it, the client MUST quarantine it until that number comes, or until the relay answers without it. With no number missing below it, the client MUST deliver it at once. | this spec section 3; `ambre-spec-sequencer.md`, `SRV-126` | `ambre_sync::updates::tests::update_with_unknown_snapshot_quarantined` -- the update is held and the Logic thread is handed nothing; `::an_open_reads_the_deltas_parented_on_a_snapshot_it_is_never_served` -- a newcomer reads the replay and the live deltas after it; `::a_number_the_relay_never_stored_holds_nothing_past_its_answer` -- an answer that stops below the held updates releases none; `ambre_belt::prose::tests::leave::a_newcomer_reads_what_a_readmitted_member_wrote_alone`; `ambre_belt::prose::tests::leave::a_newcomer_reads_what_a_member_wrote_alone_past_the_threshold`; `ambre_belt::trame_grid::tests::a_newcomer_reads_what_a_member_wrote_alone_past_the_threshold` | none | verified |
 
 ### 1.3 Open a document
 
@@ -52,7 +52,7 @@ The client asks for a document it may hold nothing of, part of, or all of.
 | `SYNC-029` | `POST` | A document MUST be reported ready once per open, after its first replay has landed. | this spec section 3 | `ambre_sync::updates::tests::open_document_ready_deferred_to_initial_replay`; `::open_document_ready_immediate_without_replay`; `::document_ready_carries_the_role_on_both_paths` | none | verified |
 | `SYNC-027` | `POST` | A history replay MUST reach the Logic thread as one batch, never as one event per delta. | this spec section 3 | `ambre_sync::updates::tests::a_history_replay_reaches_logic_as_one_batch` -- a replay of five deltas yields exactly one batch event carrying the five payloads in order, and no single-delta event | none | verified |
 | `SYNC-131` | `POST` | The Logic thread MUST import a history replay in slices that each fit the frame budget, and yield between them. | this spec section 3; `ambre-spec-budgets.md section 2` | `ambre_logic::replay::tests::a_long_replay_lands_in_slices_and_yields_between_them` -- each pass imports at most a slice, the loop comes back unasked, and the end of the replay waits for the last slice | none | verified |
-| `SYNC-031` | `POST` | The quarantine MUST ask the relay for the missing history once per gap, not once per arrival. | this spec section 3 | `ambre_sync::updates::tests::the_quarantine_asks_once_per_gap` -- arrivals held behind one gap send a single history request for it; `ambre_sync::updates::tests::a_gap_still_past_the_threshold_asks_once` -- a gap that stays at the threshold once one snapshot lands asks no second time | none | verified |
+| `SYNC-031` | `POST` | The quarantine MUST ask the relay for the missing history once per gap, not once per arrival. | this spec section 3 | `ambre_sync::updates::tests::the_quarantine_asks_once_per_gap` -- arrivals held behind one missing number send a single request from that number on, and a hole that holds nothing back sends none; `ambre_sync::numbers::tests::each_hole_is_asked_for_once` | none | verified |
 | `SYNC-085` | `FRAME` | Opening a document MUST NOT emit an update. | this spec section 3; derived | `ambre_sync::updates::tests::an_open_sends_no_update` -- with a snapshot to read or without one, the open sends a history request and no update | none | verified |
 
 ### 1.4 Reconnect
@@ -85,8 +85,8 @@ relay. A delta each sends before it sees the other's echo takes a clock the othe
 * **Boundary.** nothing here opens a socket or holds a key of its own. Every message it orders is
   already sealed (`ambre-spec-sealed-envelope.md`). The parent snapshot, the clock and the sequence
   number it reads are the routing metadata `ZK-007` allows.
-* **Verification.** 24 `verified`. What holds is the quarantine itself. An update ahead of its
-  snapshot waits, and one whose base is known is delivered. The release runs in clock order, and the
+* **Verification.** 24 `verified`. What holds is the quarantine itself. An update past a
+  missing number waits, and one whose base is known is delivered. The release runs in clock order, and the
   overflow drops the lowest clock and warns once. The clock recovery, the batched replay and the
   pull after a reconnect are driven over the mock transport, whose open event the host tier fires.
 
@@ -134,15 +134,31 @@ document identity alone, so the earliest deltas are releasable across a reload a
 1. raise this client's clock past the update when the author key is its own. A reload then does not
    re-emit a clock the relay has already consumed (`SYNC-025`);
 2. record the sequence number as the new cursor;
-3. deliver the update when its parent is known (`SYNC-006`);
+3. deliver the update when its parent is known, or when no number is missing below it (`SYNC-083`);
 4. otherwise hold it under its parent, sealed (`SYNC-032`), and enforce the bounds.
 
 **The bounds, and what each one does.**
 
 | Reached | Action |
 |---|---|
-| nine hundred held updates | ask the relay for everything after the cursor, so the missing parent can arrive (`SYNC-031`) |
+| the first update held behind a hole | ask the relay for everything from the missing number on (`SYNC-031`) |
 | one thousand held updates | drop the update with the lowest clock, and warn (`SYNC-007`) |
+
+**Why the numbers decide.** A writer may name a parent no newcomer sees. The relay keeps a snapshot
+pending and serves it to no open (`ambre-spec-sequencer.md`, `SRV-126`), or a newer one replaces it.
+A newcomer then holds every delta, and would wait on that parent for ever. Each delta is signed on
+its own, and the relay numbers them all in one order. So nothing is missing below a delta when no
+number is.
+
+**A hole.** A number is missing in two cases. Two relays sent two deltas in the other order, or the
+relay spent the number on a delta it could not store. So a hole counts until the relay answers. A
+page of the replay names every delta the relay holds up to its last one. What a page skips never
+comes, and nothing waits for it any more.
+
+**A relay that renumbers.** The numbers are its own, and nothing signs them. A relay may hide a
+snapshot, then close the holes. The deltas it serves then depend on operations nobody holds. The
+CRDT keeps such a delta pending, and the user is told (`ambre-spec-op-authorship.md`, `AUTHOR-025`,
+`AUTHOR-052`).
 
 **A release.** When a parent becomes known, everything held under it is sorted by clock and opened
 in that order, then delivered. Nothing cascades: a release makes one parent known, never two.
@@ -180,6 +196,7 @@ That is a document that exists on this client alone, or an open with no connecti
 | Decision | Rejected alternative | Why not |
 | :--- | :--- | :--- |
 | An update names its parent snapshot, and a missing parent means waiting | trusting convergence and importing on arrival | it is correct for the CRDT and wrong for the document: Loro converges whatever the order, so nothing in it would report the error, and a delta imported into a document that never held its base produces a state no peer will ever have -- silently. Naming the parent turns that into a wait |
+| A missing number means waiting | an unknown parent alone means waiting | it was the rule, and it hid the end of a text for ever: the parent of a delta may be a snapshot no open is ever served |
 | The quarantine is bounded, and drops the oldest | an unbounded quarantine | a parent that never arrives -- a purged snapshot, a revoked member, a relay bug -- grows the heap without limit inside a worker that also holds every key |
 | The quarantine is bounded, and drops the oldest | a per-document timeout | it trades a bound for a clock: the heap is still unbounded until the timer fires, and the worker gains a deadline to get right. A count drops the lowest clock, which is the change least likely to still matter |
 | The genesis parent is derived, never uploaded | a first snapshot uploaded at creation | it pays a round trip and an object for every document that is never shared, and a parent minted per client is the same field with none of the agreement. Deriving costs nothing and every client reaches the same value with no coordination |
@@ -200,8 +217,9 @@ That is a document that exists on this client alone, or an open with no connecti
   nothing is checked (`ambre-spec-sealed-envelope.md`).
 * **A release does not cascade.** Two snapshots waiting on each other stay held until each arrives
   on its own. That is correct, and no test holds it.
-* **Nothing bounds how long a document may hold a gap.** A parent that never arrives leaves the
-  document permanently behind, with a bounded quarantine and no report beyond the overflow warning.
+* **A number the relay lost stops the compaction by this client.** Logic covers nothing past a
+  missing number (`SRV-083`), and a lost number never comes. So this client sends no snapshot past
+  it, until it opens from the snapshot of another. The cost is deltas kept longer.
 
 ---
 

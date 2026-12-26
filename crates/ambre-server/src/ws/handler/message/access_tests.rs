@@ -392,6 +392,86 @@ async fn a_replay_after_a_removal_is_answered_with_nothing(pool: sqlx::PgPool) {
     assert!(!removed.doc_subscriptions.contains(&doc_id));
 }
 
+/// `SRV-494`: the author or the confirmer of the served snapshot is a member
+/// no more. A writer who resumes the document at or past it is asked for the
+/// next one, once. A client that holds less is not asked, nor
+/// is a viewer, nor anyone while both are members.
+#[sqlx::test]
+#[cfg_attr(
+    not(feature = "db"),
+    ignore = "needs postgres+redis; run with --features db"
+)]
+async fn a_client_that_resumes_replaces_the_snapshot_of_a_past_member(pool: sqlx::PgPool) {
+    use ambre_core::Role;
+    let state = state_on(pool.clone()).await;
+    let owner = create_test_user(&pool, "owner@ambre.app").await;
+    let editor = create_test_user(&pool, "editor@ambre.app").await;
+    let gone = [9u8; 32];
+    for (author_stays, confirmer, role, after, asked) in [
+        (true, None, Role::Editor, 6, false),
+        (true, Some(true), Role::Editor, 6, false),
+        (false, None, Role::Editor, 6, true),
+        (false, Some(true), Role::Editor, 7, true),
+        (true, Some(false), Role::Editor, 6, true),
+        (false, None, Role::Editor, 5, false),
+        (false, None, Role::Viewer, 6, false),
+    ] {
+        let doc_id = create_test_document(&pool, owner, "toile").await;
+        db::add_document_member(
+            &pool,
+            &doc_id,
+            &db::NewMember {
+                user_id: &editor,
+                role,
+                doc_key_enc: &ambre_core::Encoded::new([5u8; 32].to_vec()),
+                invited_by: &owner,
+            },
+            &[],
+        )
+        .await
+        .unwrap();
+        let key: Vec<u8> = sqlx::query_scalar("SELECT signing_pubkey FROM users WHERE id = $1")
+            .bind(uuid::Uuid::from_bytes(*editor.as_bytes()))
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        let key_of = |stays: bool| if stays { key.clone() } else { gone.to_vec() };
+        sqlx::query(
+            "INSERT INTO snapshots (document_id, author_pubkey, s3_key, covered_seq, status, \
+             confirmer_pubkey, confirm_signature) VALUES ($1, $2, 'k', 6, $3, $4, $5)",
+        )
+        .bind(uuid::Uuid::from_bytes(*doc_id.as_bytes()))
+        .bind(key_of(author_stays))
+        .bind(if confirmer.is_some() {
+            "confirmed"
+        } else {
+            "self"
+        })
+        .bind(confirmer.map(key_of))
+        .bind(confirmer.map(|_| vec![0u8; 64]))
+        .execute(&pool)
+        .await
+        .unwrap();
+        let resume = async || {
+            let (tx, mut rx) = mpsc::channel::<StoredPayload>(8);
+            let own = FixedBytes::<PublicKey>::from_slice(&key).unwrap();
+            let mut conn = conn_of(editor, own, doc_id, MEMBERSHIP_RECHECK_TTL);
+            let after =
+                ambre_protocol::messages::Seq::<ambre_protocol::messages::Relay>::new(after);
+            handle_request_missing(&state, &mut conn, doc_id, after, &tx).await;
+            let sent = replies(&mut rx);
+            assert!(matches!(
+                sent.first(),
+                Some(WsServerMsg::MissingUpdates { .. })
+            ));
+            matches!(sent.get(1), Some(WsServerMsg::SnapshotRequired { .. }))
+        };
+        let case = format!("{author_stays} {confirmer:?} {role:?} {after}");
+        assert_eq!(resume().await, asked, "{case}");
+        assert!(!resume().await, "{case}: one ask stands");
+    }
+}
+
 /// `SRV-089`: a presence sample is recorded, and takes no sequence number,
 /// no clock and no place in the pending list or the delta index.
 #[sqlx::test]
