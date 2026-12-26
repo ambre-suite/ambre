@@ -6762,7 +6762,6 @@ ambre-murmure | src/logic/delta/vouching.rs | crate::logic::delta::vouching | af
 ambre-murmure | src/logic/delta/vouching.rs | crate::logic::delta::vouching | part(size) | param | usize	local	a count of operations of one change, inside one check
 ambre-murmure | src/logic/delta/vouching.rs | crate::logic::delta::vouching | entry_of(peer) | param | PeerID	foreign-api	the integer alias of Loro for a peer, a counter or a lamport clock, as the oplog hands it out
 ambre-server | src/compaction.rs | crate::compaction | Cadence::of(deltas) | param | Option<u64>	foreign-api	the number an environment variable holds, before the cadence takes it
-ambre-prose | src/logic/gestures.rs | crate::logic::gestures | ProseState::free_cell(index) | param | usize	generic	a row or a column by the axis beside it, typed Pos<Row> or Pos<Col> as the cell is built
 ambre-prose | src/logic/gestures.rs | crate::logic::gestures | on_the_bar() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-trame | src/logic/gestures.rs | crate::logic::gestures | TrameState::enter_text(text) | param | impl Into<String>	free-text	cell text / query / user message
 ambre-trame | src/logic/gestures.rs | crate::logic::gestures | TrameState::paste_plain(text) | param | impl AsRef<str>	free-text	cell text / query / user message

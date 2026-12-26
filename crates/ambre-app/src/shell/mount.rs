@@ -96,15 +96,7 @@ pub(crate) struct ShellWiring {
 /// (which owns the `<canvas>`) plus the landing overlay shown on `/`. All
 /// reactive state is created here (the mount owner) and published via the slots
 /// so the imperative engine wiring in `main` can read it back.
-///
-/// The page keeps its shell for its whole life.
 pub(crate) fn mount_shell(wiring: ShellWiring) {
-    std::mem::forget(mounted_shell(wiring));
-}
-
-/// The shell [`mount_shell`] leaves on the body, unmounted when dropped.
-/// `None` on a page with no body.
-fn mounted_shell(wiring: ShellWiring) -> Option<impl std::any::Any> {
     let ShellWiring {
         to_logic,
         clipboard_paste,
@@ -196,8 +188,7 @@ fn mounted_shell(wiring: ShellWiring) -> Option<impl std::any::Any> {
         find: find_toile,
         cover: shell_cover,
     } = toile;
-    let body = web_sys::window()?.document()?.body()?;
-    let handle = leptos::mount::mount_to(body, move || {
+    leptos::mount::mount_to_body(move || {
         // The store stays here (in the mount owner, NOT in the view): it is `Rc`
         // and the switchboard drives it. The shell sees only its toggle
         // signals (Send), so the `<Router>` subtree stays Send.
@@ -464,5 +455,4 @@ fn mounted_shell(wiring: ShellWiring) -> Option<impl std::any::Any> {
             </Router>
         }
     });
-    Some(handle)
 }

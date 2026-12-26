@@ -4,7 +4,7 @@
 //! The page acts on a selection, and a test names one block. Each function
 //! here turns the block into the selection that covers it.
 
-use ambre_bus::app::grid::{CellPos, Col, Row};
+use ambre_bus::app::grid::{CellPos, CellRect, Col, Row};
 use ambre_core::index::{Pos, Span};
 use ambre_core::{AltText, ContentHash, Validated};
 #[cfg(test)]
@@ -77,7 +77,7 @@ impl ProseState {
     /// Add one row under `after`, or above the first with `None`.
     pub fn add_table_row(&mut self, table: BlockId, after: Option<BlockId>) -> ProseOutcome {
         let row = after.map_or(Pos::ZERO, |row| self.row_index(row));
-        let at = self.free_cell(table, LineAxis::Rows, row.to_usize());
+        let at = self.cell_of_row(table, row);
         self.handle_command(ProseCommand::InsertTableLines {
             table_id: table,
             start: at,
@@ -93,7 +93,7 @@ impl ProseState {
     pub fn remove_table_row(&mut self, row: BlockId) -> ProseOutcome {
         let tree = document::blocks(&self.doc);
         let table = Self::table_of(&tree, &tree_id(row)).map_or(row, block_id);
-        let at = self.free_cell(table, LineAxis::Rows, self.row_index(row).to_usize());
+        let at = self.cell_of_row(table, self.row_index(row));
         self.handle_command(ProseCommand::DeleteTableLines {
             table_id: table,
             start: at,
@@ -106,10 +106,10 @@ impl ProseState {
     /// the right of the one before it.
     pub fn add_table_col(&mut self, table: BlockId, at: Pos<Col>) -> ProseOutcome {
         let (col, side) = match at.to_usize().checked_sub(1) {
-            Some(before) => (before, LineSide::Right),
-            None => (0, LineSide::Left),
+            Some(before) => (Pos::<Col>::from_usize(before), LineSide::Right),
+            None => (Pos::ZERO, LineSide::Left),
         };
-        let cell = self.free_cell(table, LineAxis::Cols, col);
+        let cell = self.cell_of_col(table, col);
         self.handle_command(ProseCommand::InsertTableLines {
             table_id: table,
             start: cell,
@@ -120,7 +120,7 @@ impl ProseState {
 
     /// Delete the column at the index `at`.
     pub fn remove_table_col(&mut self, table: BlockId, at: Pos<Col>) -> ProseOutcome {
-        let cell = self.free_cell(table, LineAxis::Cols, at.to_usize());
+        let cell = self.cell_of_col(table, at);
         self.handle_command(ProseCommand::DeleteTableLines {
             table_id: table,
             start: cell,
@@ -198,34 +198,43 @@ impl ProseState {
             .map_or(Pos::ZERO, Pos::<Row>::from_usize)
     }
 
-    /// A cell of the line `index` whose selection spans that line alone, or
-    /// its first cell when a region covers each of them.
-    fn free_cell(&self, table: BlockId, axis: LineAxis, index: usize) -> CellPos {
+    /// A cell of `row` whose selection spans that row alone, or its first cell
+    /// when a region covers each of them.
+    fn cell_of_row(&self, table: BlockId, row: Pos<Row>) -> CellPos {
+        let cols = document::col_widths(&document::blocks(&self.doc), &tree_id(table)).len();
+        let cells = (0..cols).map(|col| CellPos::new(row, Pos::<Col>::from_usize(col)));
+        self.first_alone(table, cells, |rect| {
+            rect.top_left.row == rect.bottom_right.row
+        })
+        .unwrap_or(CellPos::new(row, Pos::ZERO))
+    }
+
+    /// A cell of `col` whose selection spans that column alone, or its first
+    /// cell when a region covers each of them.
+    fn cell_of_col(&self, table: BlockId, col: Pos<Col>) -> CellPos {
+        let rows = Grid::read(&document::blocks(&self.doc), &tree_id(table))
+            .map_or(0, |grid| grid.rows.len());
+        let cells = (0..rows).map(|row| CellPos::new(Pos::<Row>::from_usize(row), col));
+        self.first_alone(table, cells, |rect| {
+            rect.top_left.col == rect.bottom_right.col
+        })
+        .unwrap_or(CellPos::new(Pos::ZERO, col))
+    }
+
+    /// The first of `cells` whose selection is `alone` on its line.
+    fn first_alone(
+        &self,
+        table: BlockId,
+        mut cells: impl Iterator<Item = CellPos>,
+        alone: impl Fn(&CellRect) -> bool,
+    ) -> Option<CellPos> {
         let tree = document::blocks(&self.doc);
         let id = tree_id(table);
-        let at = |other: usize| match axis {
-            LineAxis::Rows => {
-                CellPos::new(Pos::<Row>::from_usize(index), Pos::<Col>::from_usize(other))
-            }
-            LineAxis::Cols => {
-                CellPos::new(Pos::<Row>::from_usize(other), Pos::<Col>::from_usize(index))
-            }
-        };
-        let others = match axis {
-            LineAxis::Rows => document::col_widths(&tree, &id).len(),
-            LineAxis::Cols => Grid::read(&tree, &id).map_or(0, |grid| grid.rows.len()),
-        };
-        (0..others)
-            .map(at)
-            .find(|cell| {
-                matches!(
-                    CellSelection::read(&tree, &id, *cell, *cell),
-                    Some(Ok(selection)) if match axis {
-                        LineAxis::Rows => selection.rect.top_left.row == selection.rect.bottom_right.row,
-                        LineAxis::Cols => selection.rect.top_left.col == selection.rect.bottom_right.col,
-                    }
-                )
-            })
-            .unwrap_or_else(|| at(0))
+        cells.find(|cell| {
+            matches!(
+                CellSelection::read(&tree, &id, *cell, *cell),
+                Some(Ok(selection)) if alone(&selection.rect)
+            )
+        })
     }
 }
