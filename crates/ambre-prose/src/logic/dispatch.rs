@@ -4,10 +4,12 @@
 
 use super::state::ProseState;
 use super::{bands, catchup, conversion, suggestions};
-use crate::logic::document::mark;
 use crate::logic::outcome::{ProseOutcome, tree_id};
 use crate::message::ProseImport;
-use crate::message::{ProseCommand, ProseEvent, ProseRefusal, TableBorders};
+use crate::message::{
+    FindCommand, ProseCommand, ProseEvent, ProseRefusal, SpellingCommand, StyleCommand,
+    TableBorders,
+};
 use ambre_bus::interop::InteropRequest;
 use ambre_core::{HistoryStep, StepDirection};
 
@@ -148,22 +150,6 @@ impl ProseState {
             }
             ProseCommand::Typeset(typeset) => self.typeset(&typeset),
             ProseCommand::SplitBlock { block_id, pos } => self.split_block(&tree_id(block_id), pos),
-            ProseCommand::ApplyMark {
-                block_id,
-                range,
-                key,
-                value,
-            } => self.apply_mark(
-                &tree_id(block_id),
-                range,
-                &key,
-                value.as_ref().map(mark::MarkValue::as_str),
-            ),
-            ProseCommand::RemoveMark {
-                block_id,
-                range,
-                key,
-            } => self.remove_mark(&tree_id(block_id), range, &key),
             ProseCommand::InsertBlock {
                 parent_id,
                 after_id,
@@ -211,20 +197,6 @@ impl ProseState {
                 rows,
                 cols,
             } => self.insert_table(parent_id.map(tree_id), after_id.map(tree_id), rows, cols),
-            ProseCommand::InsertTableRow {
-                table_id,
-                after_row,
-            } => self.insert_table_row(&tree_id(table_id), after_row.map(tree_id)),
-            ProseCommand::DeleteTableRow { row_id } => self.delete_table_row(&tree_id(row_id)),
-            ProseCommand::InsertTableCol {
-                table_id,
-                at_col,
-                width,
-            } => self.insert_table_col(&tree_id(table_id), at_col, width),
-            ProseCommand::DeleteTableCol {
-                table_id,
-                col_index,
-            } => self.delete_table_col(&tree_id(table_id), col_index),
             ProseCommand::ResizeTableCol {
                 table_id,
                 col_index,
@@ -296,13 +268,6 @@ impl ProseState {
                 preset,
                 pen,
             }) => self.draw_table_borders(&tree_id(table_id), start, end, preset, pen),
-            ProseCommand::SetCellStyle {
-                cell_id,
-                bg,
-                valign,
-                border,
-                padding,
-            } => self.set_cell_style(&tree_id(cell_id), bg, valign, border, padding),
             ProseCommand::StepTableCell { cell_id, direction } => {
                 self.step_table_cell(&tree_id(cell_id), direction)
             }
@@ -322,19 +287,6 @@ impl ProseState {
                 max_level,
                 numbered,
             } => self.update_toc_config(&tree_id(block_id), max_level, numbered),
-            ProseCommand::InsertImage {
-                parent_id,
-                after_id,
-                content_hash,
-                alt,
-                size,
-            } => self.insert_image(
-                parent_id.map(tree_id),
-                after_id.map(tree_id),
-                &content_hash,
-                &alt,
-                size,
-            ),
             ProseCommand::InsertImageFile {
                 parent_id,
                 after_id,
@@ -359,7 +311,7 @@ impl ProseState {
             ProseCommand::RetryImageLoad { block_id } => self.retry_image_load(&tree_id(block_id)),
             ProseCommand::CountWords => self.count_words(),
             ProseCommand::ReadMarks { anchor, focus } => self.read_marks(anchor, focus),
-            ProseCommand::ListStyles => self.list_styles(),
+            ProseCommand::Style(StyleCommand::ListStyles) => self.list_styles(),
             ProseCommand::ReadBlockKind { block_id } => {
                 ProseOutcome::display_only(vec![ProseEvent::BlockKind {
                     block_id,
@@ -471,13 +423,13 @@ impl ProseState {
                 focus,
                 style,
             } => self.set_selection_style(anchor, focus, &style),
-            ProseCommand::CreateStyleFromSelection {
+            ProseCommand::Style(StyleCommand::CreateStyleFromSelection {
                 anchor,
                 focus,
                 name,
                 kind,
-            } => self.create_style_from_selection(anchor, focus, &name, kind),
-            ProseCommand::EditStyle { style, edit } => {
+            }) => self.create_style_from_selection(anchor, focus, &name, kind),
+            ProseCommand::Style(StyleCommand::EditStyle { style, edit }) => {
                 let outcome = self.edit_style(&style, &edit);
                 self.with_style_values(outcome, &style)
             }
@@ -486,35 +438,35 @@ impl ProseState {
                 focus,
                 step,
             } => self.copy_format(anchor, focus, step),
-            ProseCommand::UpdateStyleToMatch { anchor, focus } => {
+            ProseCommand::Style(StyleCommand::UpdateStyleToMatch { anchor, focus }) => {
                 self.update_style_to_match(anchor, focus)
             }
-            ProseCommand::RenameStyle { style, name } => {
+            ProseCommand::Style(StyleCommand::RenameStyle { style, name }) => {
                 let outcome = self.rename_style(&style, &name);
                 self.with_style_values(outcome, &style)
             }
-            ProseCommand::ReadStyle { style } => {
+            ProseCommand::Style(StyleCommand::ReadStyle { style }) => {
                 let out = self.read_style(&style);
                 self.shown_style = super::styles::shown_in(&out);
                 out
             }
-            ProseCommand::StopReadingStyle => {
+            ProseCommand::Style(StyleCommand::StopReadingStyle) => {
                 self.shown_style = None;
                 ProseOutcome::nothing()
             }
-            ProseCommand::ClearSourceProperty {
+            ProseCommand::Style(StyleCommand::ClearSourceProperty {
                 anchor,
                 focus,
                 property,
-            } => self.clear_source_property(anchor, focus, &property),
-            ProseCommand::DeleteStyle { style } => {
+            }) => self.clear_source_property(anchor, focus, &property),
+            ProseCommand::Style(StyleCommand::DeleteStyle { style }) => {
                 // The edit view of a style closes as it deletes it.
                 if self.shown_style.as_ref().is_some_and(|s| s.style == style) {
                     self.shown_style = None;
                 }
                 self.delete_style(&style)
             }
-            ProseCommand::RestoreStyle { style } => self.restore_style(&style),
+            ProseCommand::Style(StyleCommand::RestoreStyle { style }) => self.restore_style(&style),
             ProseCommand::IndentSelection {
                 anchor,
                 focus,
@@ -522,27 +474,33 @@ impl ProseState {
             } => self.indent_selection(anchor, focus, step),
             ProseCommand::SetDefaultFont { font } => self.set_default_font(font),
             ProseCommand::SeedNewDocument => self.seed_new_document(),
-            ProseCommand::FindStart { query } => self.find_start(query),
-            ProseCommand::FindNext => self.find_step(StepDirection::Forward),
-            ProseCommand::FindPrev => self.find_step(StepDirection::Backward),
-            ProseCommand::FindClose => self.find_close(),
-            ProseCommand::ReplaceOne { replacement } => self.replace_one(&replacement),
-            ProseCommand::ReplaceAll { replacement } => self.replace_all(&replacement),
-            ProseCommand::SuggestSpelling { block_id, range } => {
+            ProseCommand::Find(FindCommand::FindStart { query }) => self.find_start(query),
+            ProseCommand::Find(FindCommand::FindNext) => self.find_step(StepDirection::Forward),
+            ProseCommand::Find(FindCommand::FindPrev) => self.find_step(StepDirection::Backward),
+            ProseCommand::Find(FindCommand::FindClose) => self.find_close(),
+            ProseCommand::Find(FindCommand::ReplaceOne { replacement }) => {
+                self.replace_one(&replacement)
+            }
+            ProseCommand::Find(FindCommand::ReplaceAll { replacement }) => {
+                self.replace_all(&replacement)
+            }
+            ProseCommand::Spelling(SpellingCommand::SuggestSpelling { block_id, range }) => {
                 self.suggest_spelling((block_id, range), (block_id, range))
             }
-            ProseCommand::CorrectSpelling {
+            ProseCommand::Spelling(SpellingCommand::CorrectSpelling {
                 block_id,
                 range,
                 replacement,
-            } => self.correct_spelling(block_id, range, &replacement),
-            ProseCommand::IgnoreSpelling { block_id, range } => {
+            }) => self.correct_spelling(block_id, range, &replacement),
+            ProseCommand::Spelling(SpellingCommand::IgnoreSpelling { block_id, range }) => {
                 self.ignore_spelling(block_id, range)
             }
             // The Logic dispatcher writes the word into the reader's
             // settings before the document sees the command, so the document
             // itself does nothing (`PROSE-FEAT-108`).
-            ProseCommand::AddToDictionary { .. } => ProseOutcome::nothing(),
+            ProseCommand::Spelling(SpellingCommand::AddToDictionary { .. }) => {
+                ProseOutcome::nothing()
+            }
             ProseCommand::InsertFootnote {
                 block_id,
                 pos,

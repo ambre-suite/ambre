@@ -699,8 +699,8 @@ pub(super) fn board_of_every_key() -> ToileState {
         base: String::new(),
         text: "edge".to_owned(),
     });
-    st.handle_command(ToileCommand::React {
-        target: rect.clone(),
+    st.handle_command(ToileCommand::ReactAll {
+        targets: vec![rect.clone()],
         reaction: Some(Reaction {
             kind: ReactionKind::Emoji(ambre_bus::Emoji::from("+1")),
             ts: Instant::<Authored>::new(1),

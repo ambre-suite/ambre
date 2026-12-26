@@ -3,7 +3,7 @@
 // logic-module items are reached with `super::super::` paths.
 
 use super::*;
-use ambre_core::id::{Id, Sheet};
+use crate::logic::gestures;
 use ambre_core::index::{Len, Pos};
 
 /// A multi-cell batch (Ctrl+Enter fill / Delete over a range) is a SINGLE
@@ -54,7 +54,7 @@ fn batch_write_is_one_undo_item() {
 
 /// A cell edit that also rewrites the active filter's hidden set commits the
 /// `LoroDoc` twice (the cell write + the filter recompute). Yet the edit must
-/// stay a single undo item (`trame-cell-editing`). `SetCellText` opens a group
+/// stay a single undo item (`trame-cell-editing`). A cell edit opens a group
 /// that `CommitEdit` seals on cell exit, so both commits collapse into one
 /// step. A single `Undo` restores the pre-edit value and the prior hidden set.
 #[test]
@@ -62,23 +62,18 @@ fn filtered_column_edit_is_one_undo_item() {
     let mut state = TrameState::new();
     seed_col_a(&mut state, &["1", "2", "3"]);
     // Hide every row whose column-A value is < 3 -> rows 0 and 1 hidden.
-    state.handle_command(TrameCommand::ApplyFilter {
-        sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
-        col: Pos::<Col>::new(0),
-        kind: FilterKind::Condition {
+    state.filter_column(
+        Pos::<Col>::new(0),
+        FilterKind::Condition {
             op: FilterOp::Gte,
             value: "3".to_owned(),
         },
-    });
+    );
     let undo_before = state.undo_depth();
 
     // Edit a filtered cell so the hidden set is recomputed (a second commit),
     // then exit the editor.
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "9".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "9".to_owned());
     state.handle_command(TrameCommand::CommitEdit);
 
     assert_eq!(
@@ -103,11 +98,7 @@ fn filtered_column_edit_is_one_undo_item() {
 fn mutating_command_reports_undo_state() {
     let mut state = TrameState::new();
 
-    let evts = state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "x".to_owned(),
-    });
+    let evts = state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "x".to_owned());
     assert!(
         matches!(
             evts.display.last(),
@@ -155,11 +146,7 @@ fn undo_with_empty_stack_is_a_noop() {
 #[test]
 fn a_command_that_changes_nothing_reports_no_undo_state() {
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "x".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "x".to_owned());
     for no_op in [
         TrameCommand::Redo,
         TrameCommand::SetActiveCell {
@@ -170,11 +157,7 @@ fn a_command_that_changes_nothing_reports_no_undo_state() {
             extra: vec![],
             kind: crate::SelectionKind::Cells,
         },
-        TrameCommand::SetCellText {
-            row: Pos::<Row>::new(0),
-            col: Pos::<Col>::new(0),
-            text: "x".to_owned(),
-        },
+        gestures::write(Pos::<Row>::new(0), Pos::<Col>::new(0), "x"),
     ] {
         let label = format!("{no_op:?}");
         let evts = state.handle_command(no_op);
@@ -201,16 +184,8 @@ fn undo_local_only_not_remote() {
     // Shared base so both peers address the same row/column uids: materialize
     // A1 and B1 with placeholders before either peer diverges.
     let mut base = TrameState::new();
-    base.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "base_a".to_owned(),
-    });
-    base.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(1),
-        text: "base_b".to_owned(),
-    });
+    base.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "base_a".to_owned());
+    base.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(1), "base_b".to_owned());
     let base_snap = base.export_snapshot();
 
     let mut a = TrameState::new();
@@ -221,16 +196,8 @@ fn undo_local_only_not_remote() {
         .expect("a snapshot this build wrote reads back at the current schema");
 
     // A edits A1; B edits B1 locally.
-    a.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "alice".to_owned(),
-    });
-    b.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(1),
-        text: "bob".to_owned(),
-    });
+    a.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "alice".to_owned());
+    b.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(1), "bob".to_owned());
 
     // B receives A's edit (the remote op enters B's doc but not its undo stack).
     // A full snapshot carries A's history from the shared base, so importing it
@@ -254,27 +221,17 @@ fn undo_local_only_not_remote() {
     );
 }
 
-/// Undoing an `InsertRow` must rebuild the `SheetIndex`, so positions resolve
+/// Undoing a row insert must rebuild the `SheetIndex`, so positions resolve
 /// against the restored row order. The row that had shifted down returns to its
 /// original position, and the inserted blank row is gone.
 #[test]
 fn undo_insert_row_rebuilds_sheet_index() {
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "top".to_owned(),
-    });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(1),
-        col: Pos::<Col>::new(0),
-        text: "mid".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "top".to_owned());
+    state.enter_text(Pos::<Row>::new(1), Pos::<Col>::new(0), "mid".to_owned());
 
     // Insert a blank row at 1: "mid" shifts down to row 2.
-    state.handle_command(TrameCommand::InsertRow {
-        at: Pos::<Row>::new(1),
-    });
+    state.insert_line(Pos::<Row>::new(1));
     assert_eq!(read_cell(&mut state, 2, 0), "mid", "mid shifted down");
 
     // Undo: the index must rebuild so "mid" resolves back at row 1 and the
@@ -293,11 +250,7 @@ fn undo_insert_row_rebuilds_sheet_index() {
 #[test]
 fn undo_stack_cleared_on_doc_close() {
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "hello".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "hello".to_owned());
     assert!((state.undo_depth() > 0), "edit is undoable in-session");
 
     // Close + reopen: persist a snapshot, restore into a fresh state.
@@ -323,20 +276,10 @@ fn undo_stack_cleared_on_doc_close() {
 #[test]
 fn insert_row_shifts_cells_down() {
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "top".to_owned(),
-    });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(1),
-        col: Pos::<Col>::new(0),
-        text: "mid".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "top".to_owned());
+    state.enter_text(Pos::<Row>::new(1), Pos::<Col>::new(0), "mid".to_owned());
 
-    let evts = state.handle_command(TrameCommand::InsertRow {
-        at: Pos::<Row>::new(1),
-    });
+    let evts = state.insert_line(Pos::<Row>::new(1));
     assert!(matches!(evts.display[0], TrameEvent::DataReset));
 
     assert_eq!(read_cell(&mut state, 0, 0), "top", "row above stays put");
@@ -354,17 +297,9 @@ fn insert_row_shifts_cells_down() {
 #[test]
 fn a_spent_uid_counter_refuses_new_lines_and_overwrites_nothing() {
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "top".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "top".to_owned());
     state.uid_counter = Some(ambre_core::IdCounter::new(u32::MAX));
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(1),
-        col: Pos::<Col>::new(0),
-        text: "last".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(1), Pos::<Col>::new(0), "last".to_owned());
     assert_eq!(state.uid_counter, None);
     let refused = |out: &TrameOutcome| {
         out.display.iter().any(|e| {
@@ -376,15 +311,9 @@ fn a_spent_uid_counter_refuses_new_lines_and_overwrites_nothing() {
             )
         })
     };
-    let late = state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(2),
-        col: Pos::<Col>::new(0),
-        text: "late".to_owned(),
-    });
+    let late = state.enter_text(Pos::<Row>::new(2), Pos::<Col>::new(0), "late".to_owned());
     assert!(refused(&late), "the write past the last uid says so");
-    let insert = state.handle_command(TrameCommand::InsertRow {
-        at: Pos::<Row>::new(0),
-    });
+    let insert = state.insert_line(Pos::<Row>::new(0));
     assert!(refused(&insert), "the insert past the last uid says so");
     assert_eq!(read_cell(&mut state, 0, 0), "top");
     assert_eq!(read_cell(&mut state, 1, 0), "last");
@@ -416,20 +345,12 @@ fn says_ids_exhausted(out: &TrameOutcome) -> bool {
 #[test]
 fn a_cell_short_of_uids_pushes_no_line_and_keeps_the_undo_stack() {
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "top".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "top".to_owned());
     let last = Some(ambre_core::IdCounter::new(u32::MAX));
     state.uid_counter = last;
     let undo_before = state.undo_depth();
     let vv_before = state.doc.oplog_vv();
-    let out = state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(1),
-        col: Pos::<Col>::new(1),
-        text: "both".to_owned(),
-    });
+    let out = state.enter_text(Pos::<Row>::new(1), Pos::<Col>::new(1), "both".to_owned());
     assert!(says_ids_exhausted(&out));
     assert_eq!(state.index.row_len(), Len::<Row>::new(1));
     assert_eq!(state.index.col_len(), Len::<Col>::new(1));
@@ -437,11 +358,7 @@ fn a_cell_short_of_uids_pushes_no_line_and_keeps_the_undo_stack() {
     state.doc.commit();
     assert_eq!(state.doc.oplog_vv(), vv_before, "nothing left pending");
     assert_eq!(state.undo_depth(), undo_before);
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(1),
-        col: Pos::<Col>::new(0),
-        text: "one".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(1), Pos::<Col>::new(0), "one".to_owned());
     assert_eq!(
         read_cell(&mut state, 1, 0),
         "one",
@@ -471,12 +388,10 @@ fn a_spent_uid_counter_answers_each_line_write_with_its_notice() {
         height: ambre_core::Px::<ambre_core::Doc>::new(40.0),
     });
     assert!(says_ids_exhausted(&row), "resize row");
-    let merge = state.handle_command(TrameCommand::MergeCells {
-        rect: crate::CellRect::spanning(
-            CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(1)),
-            CellPos::new(Pos::<Row>::new(2), Pos::<Col>::new(2)),
-        ),
-    });
+    let merge = state.merge_rect(crate::CellRect::spanning(
+        CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(1)),
+        CellPos::new(Pos::<Row>::new(2), Pos::<Col>::new(2)),
+    ));
     assert!(says_ids_exhausted(&merge), "merge");
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(4),
@@ -545,25 +460,11 @@ fn a_batch_names_the_cap_after_the_counter_is_spent() {
 #[test]
 fn delete_row_shifts_cells_up_and_purges() {
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "keep".to_owned(),
-    });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(1),
-        col: Pos::<Col>::new(0),
-        text: "gone".to_owned(),
-    });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(2),
-        col: Pos::<Col>::new(0),
-        text: "last".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "keep".to_owned());
+    state.enter_text(Pos::<Row>::new(1), Pos::<Col>::new(0), "gone".to_owned());
+    state.enter_text(Pos::<Row>::new(2), Pos::<Col>::new(0), "last".to_owned());
 
-    state.handle_command(TrameCommand::DeleteRow {
-        at: Pos::<Row>::new(1),
-    });
+    state.delete_line(Pos::<Row>::new(1));
 
     assert_eq!(read_cell(&mut state, 0, 0), "keep");
     assert_eq!(
@@ -585,27 +486,15 @@ fn delete_row_shifts_cells_up_and_purges() {
 #[test]
 fn insert_and_delete_column_shift_cells() {
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "a".to_owned(),
-    });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(1),
-        text: "b".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "a".to_owned());
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(1), "b".to_owned());
 
-    state.handle_command(TrameCommand::InsertColumn {
-        at: Pos::<Col>::new(1),
-    });
+    state.insert_line(Pos::<Col>::new(1));
     assert_eq!(read_cell(&mut state, 0, 0), "a");
     assert_eq!(read_cell(&mut state, 0, 1), "", "inserted blank column");
     assert_eq!(read_cell(&mut state, 0, 2), "b", "old col 1 shifted right");
 
-    state.handle_command(TrameCommand::DeleteColumn {
-        at: Pos::<Col>::new(1),
-    });
+    state.delete_line(Pos::<Col>::new(1));
     assert_eq!(read_cell(&mut state, 0, 0), "a");
     assert_eq!(read_cell(&mut state, 0, 1), "b", "shift back after delete");
 }
@@ -617,19 +506,15 @@ fn insert_and_delete_column_shift_cells() {
 fn move_row_carries_cells_and_formula_follows_data() {
     let mut state = TrameState::new();
     for (r, t) in ["a", "b", "c"].iter().enumerate() {
-        state.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(r as u32),
-            col: Pos::<Col>::new(0),
-            text: (*t).to_owned(),
-        });
+        state.enter_text(
+            Pos::<Row>::new(r as u32),
+            Pos::<Col>::new(0),
+            (*t).to_owned(),
+        );
     }
     // B1 references A1 ("a"). After moving row 0 down to position 2 the value
     // "a" lives at A3, and the formula must resolve to it at its new home.
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(1),
-        text: "=A1".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(1), "=A1".to_owned());
     assert_eq!(read_cell(&mut state, 0, 1), "a", "formula before move");
 
     state.handle_command(TrameCommand::MoveRow {
@@ -652,11 +537,11 @@ fn move_row_carries_cells_and_formula_follows_data() {
 fn move_column_carries_cells() {
     let mut state = TrameState::new();
     for (c, t) in ["x", "y", "z"].iter().enumerate() {
-        state.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(0),
-            col: Pos::<Col>::new(c as u32),
-            text: (*t).to_owned(),
-        });
+        state.enter_text(
+            Pos::<Row>::new(0),
+            Pos::<Col>::new(c as u32),
+            (*t).to_owned(),
+        );
     }
     state.handle_command(TrameCommand::MoveColumn {
         from: Pos::<Col>::new(2),
@@ -673,16 +558,8 @@ fn move_column_carries_cells() {
 #[test]
 fn a_reference_to_a_deleted_row_reads_ref() {
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(1),
-        col: Pos::<Col>::new(0),
-        text: "=7".to_owned(),
-    });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(1),
-        text: "=A2".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(1), Pos::<Col>::new(0), "=7".to_owned());
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(1), "=A2".to_owned());
     assert_eq!(
         read_cell(&mut state, 0, 1),
         "7",
@@ -690,15 +567,9 @@ fn a_reference_to_a_deleted_row_reads_ref() {
     );
 
     // Something sits below the source, ready to slide into its position.
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(2),
-        col: Pos::<Col>::new(0),
-        text: "9".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(2), Pos::<Col>::new(0), "9".to_owned());
     // Delete row 1 (the source A2): B1 breaks, it does not read the 9.
-    state.handle_command(TrameCommand::DeleteRow {
-        at: Pos::<Row>::new(1),
-    });
+    state.delete_line(Pos::<Row>::new(1));
     assert_eq!(read_cell(&mut state, 0, 1), "#REF!", "deleted source");
     assert_eq!(read_raw(&mut state, 0, 1), "=#REF!", "the bar shows it");
 }
@@ -708,14 +579,8 @@ fn a_reference_to_a_deleted_row_reads_ref() {
 #[test]
 fn insert_beyond_used_range_is_noop() {
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "x".to_owned(),
-    });
-    let evts = state.handle_command(TrameCommand::InsertRow {
-        at: Pos::<Row>::new(50),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "x".to_owned());
+    let evts = state.insert_line(Pos::<Row>::new(50));
     assert!(evts.display.is_empty(), "no DataReset");
     assert!(evts.update.is_none(), "no CRDT delta");
     assert_eq!(read_cell(&mut state, 0, 0), "x");
@@ -726,19 +591,13 @@ fn insert_beyond_used_range_is_noop() {
 #[test]
 fn merge_marks_master_span_and_blanks_covered() {
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "title".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "title".to_owned());
 
     // Merge A1:B2 (2 cols x 2 rows), master = A1.
-    let evts = state.handle_command(TrameCommand::MergeCells {
-        rect: crate::CellRect::spanning(
-            crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
-            crate::CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(1)),
-        ),
-    });
+    let evts = state.merge_rect(crate::CellRect::spanning(
+        crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
+        crate::CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(1)),
+    ));
     assert!(
         evts.display
             .iter()
@@ -776,18 +635,12 @@ fn merge_marks_master_span_and_blanks_covered() {
 #[test]
 fn merge_rejected_when_covered_cell_non_empty() {
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(1),
-        text: "busy".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(1), "busy".to_owned());
 
-    let evts = state.handle_command(TrameCommand::MergeCells {
-        rect: crate::CellRect::spanning(
-            crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
-            crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(1)),
-        ),
-    });
+    let evts = state.merge_rect(crate::CellRect::spanning(
+        crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
+        crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(1)),
+    ));
     assert!(
         matches!(&evts.display[0], TrameEvent::MergeRejected { .. }),
         "non-empty covered cell rejects the merge"
@@ -801,19 +654,14 @@ fn merge_rejected_when_covered_cell_non_empty() {
 #[test]
 fn unmerge_restores_covered_cells() {
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::MergeCells {
-        rect: crate::CellRect::spanning(
-            crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
-            crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(2)),
-        ),
-    });
+    state.merge_rect(crate::CellRect::spanning(
+        crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
+        crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(2)),
+    ));
     assert_eq!(read_display(&mut state, 0, 0).merge_span, Some(span(1, 3)));
 
     // Unmerge by pointing at any cell inside the range.
-    state.handle_command(TrameCommand::UnmergeCells {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(2),
-    });
+    state.unmerge_at(Pos::<Row>::new(0), Pos::<Col>::new(2));
     assert_eq!(read_display(&mut state, 0, 0).merge_span, None);
     assert_eq!(
         read_display(&mut state, 0, 1).is_merged,
@@ -828,16 +676,8 @@ fn unmerge_restores_covered_cells() {
 #[test]
 fn insert_intents_land_relative_to_active_cell() {
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "r0".to_owned(),
-    });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(1),
-        col: Pos::<Col>::new(0),
-        text: "r1".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "r0".to_owned());
+    state.enter_text(Pos::<Row>::new(1), Pos::<Col>::new(0), "r1".to_owned());
 
     // Active cell = row 1; "insert above" pushes r1 down to row 2.
     state.handle_command(TrameCommand::SetActiveCell {
@@ -867,11 +707,7 @@ fn insert_intents_land_relative_to_active_cell() {
 fn delete_selected_rows_drops_the_whole_span() {
     let mut state = TrameState::new();
     for (r, t) in [(0, "keep"), (1, "a"), (2, "b"), (3, "c"), (4, "tail")] {
-        state.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(r),
-            col: Pos::<Col>::new(0),
-            text: t.to_owned(),
-        });
+        state.enter_text(Pos::<Row>::new(r), Pos::<Col>::new(0), t.to_owned());
     }
     // Select rows 1..=3 (active corner row 3, anchor row 1).
     state.handle_command(TrameCommand::SetActiveCell {
@@ -896,11 +732,7 @@ fn delete_selected_rows_drops_the_whole_span() {
 fn five_selected_rows() -> TrameState {
     let mut state = TrameState::new();
     for r in 0..6 {
-        state.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(r),
-            col: Pos::<Col>::new(0),
-            text: format!("r{r}"),
-        });
+        state.enter_text(Pos::<Row>::new(r), Pos::<Col>::new(0), format!("r{r}"));
     }
     state.handle_command(TrameCommand::CommitEdit);
     state.handle_command(TrameCommand::SetActiveCell {
@@ -940,18 +772,15 @@ fn delete_selected_rows_reaches_peers_whole() {
     assert_eq!(read_cell(&mut b, 1, 0), "");
 }
 
-/// A deleted row leaves none of its formatting behind (`TRAME-082`): its
-/// height and its filter mark go with it, as a deleted column's width does.
+/// A deleted row leaves none of its formatting behind once it is swept
+/// (`TRAME-082`). Its height and its filter mark go with it, as a deleted
+/// column's width does.
 #[test]
 fn deleted_line_leaves_no_formatting() {
     use crate::logic::document::schema::{SheetContainer, SheetRoot};
     let mut state = TrameState::new();
     for r in 0..3 {
-        state.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(r),
-            col: Pos::<Col>::new(0),
-            text: format!("{r}"),
-        });
+        state.enter_text(Pos::<Row>::new(r), Pos::<Col>::new(0), format!("{r}"));
     }
     state.handle_command(TrameCommand::ResizeRow {
         version: ambre_core::Seq::nth(1),
@@ -965,11 +794,10 @@ fn deleted_line_leaves_no_formatting() {
         col: Pos::<Col>::new(0),
         width: ambre_core::Px::<ambre_core::Doc>::new(150.0),
     });
-    state.handle_command(TrameCommand::ApplyFilter {
-        sheet_id: default_sheet(),
-        col: Pos::<Col>::new(0),
-        kind: FilterKind::Values(vec!["0".to_owned(), "2".to_owned()]),
-    });
+    state.filter_column(
+        Pos::<Col>::new(0),
+        FilterKind::Values(vec!["0".to_owned(), "2".to_owned()]),
+    );
     let len = |state: &TrameState, root: SheetRoot| {
         state
             .doc
@@ -978,18 +806,20 @@ fn deleted_line_leaves_no_formatting() {
     };
     assert_eq!(len(&state, SheetRoot::RowHeights), 1);
     assert_eq!(len(&state, SheetRoot::FilterHidden), 1, "row 1 is hidden");
-    state.handle_command(TrameCommand::DeleteRow {
-        at: Pos::<Row>::new(1),
-    });
-    assert_eq!(len(&state, SheetRoot::RowHeights), 0);
-    assert_eq!(len(&state, SheetRoot::FilterHidden), 0);
-    state.handle_command(TrameCommand::ClearFilter {
-        sheet_id: default_sheet(),
-    });
-    state.handle_command(TrameCommand::DeleteColumn {
-        at: Pos::<Col>::new(0),
-    });
-    assert_eq!(len(&state, SheetRoot::ColWidths), 0);
+    state.delete_line(Pos::<Row>::new(1));
+    state.delete_line(Pos::<Col>::new(0));
+    let mut later = TrameState::new();
+    later
+        .import_snapshot(&state.export_snapshot())
+        .expect("a snapshot this build wrote reads back");
+    crate::logic::test_support::sweep(&mut later);
+    for root in [
+        SheetRoot::RowHeights,
+        SheetRoot::FilterHidden,
+        SheetRoot::ColWidths,
+    ] {
+        assert_eq!(len(&later, root), 0, "{root:?}");
+    }
 }
 
 /// `MergeSelection` merges the tracked selection; `UnmergeActive` splits the
@@ -997,11 +827,7 @@ fn deleted_line_leaves_no_formatting() {
 #[test]
 fn merge_and_unmerge_intents_use_the_selection() {
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "title".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "title".to_owned());
     // Select A1:B2.
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(1),

@@ -75,8 +75,8 @@ status values are normative in `ambre-spec-template.md`.
 `ambre-spec-toile-schema.md section 3`. An entry joins a tag and an id, so one list addresses both
 element kinds and connectors; the encoding is that document's section 2.
 
-**Command** (`ambre-bus`): `Reorder { node, to }`, one undo item. `ReorderAll { nodes, to }` moves
-each node in turn by the same steps, and commits once, so the whole selection is one undo item
+**Command** (`ambre-bus`): `ReorderAll { nodes, to }` moves each node in turn, and commits once. So
+the whole selection is one undo item
 (`CHROME-173`). The target is absolute or relative:
 
 ```rust

@@ -1,10 +1,11 @@
-//! The writes of a move, read whole from before it and then applied.
+//! The writes of a move or of a rename, read whole from before it and then
+//! applied.
 
 use loro::{LoroMap, LoroValue};
 
 /// When a write of a move goes, against the others.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Step {
+pub(in crate::logic) enum Step {
     /// A value over the one its key holds.
     Put,
     /// A key that goes.
@@ -16,11 +17,11 @@ pub(super) enum Step {
 
 /// The writes of one move. Each one goes to its map, under its key.
 #[derive(Default)]
-pub(super) struct Writes(Vec<(Step, LoroMap, String, LoroValue)>);
+pub(in crate::logic) struct Writes(Vec<(Step, LoroMap, String, LoroValue)>);
 
 impl Writes {
     #[inline(never)]
-    pub(super) fn add(&mut self, step: Step, map: &LoroMap, key: &str, value: LoroValue) {
+    pub(in crate::logic) fn add(&mut self, step: Step, map: &LoroMap, key: &str, value: LoroValue) {
         self.0.push((step, map.clone(), key.to_owned(), value));
     }
 
@@ -30,7 +31,7 @@ impl Writes {
     }
 
     /// Write them all, uncommitted, in the order of [`Step`].
-    pub(super) fn apply(&self) {
+    pub(in crate::logic) fn apply(&self) {
         for step in [Step::Put, Step::Clear, Step::Land] {
             for (_, map, key, value) in self.0.iter().filter(|write| write.0 == step) {
                 let _ = match step {

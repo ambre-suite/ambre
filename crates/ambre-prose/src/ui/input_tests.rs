@@ -2,6 +2,7 @@
 //! Logic thread's answers fed back (`features/ambre-spec-prose-text-editing.md`,
 //! `features/ambre-spec-prose-selection.md`).
 
+use crate::logic::gestures;
 use crate::logic::layout::run::{Affinity, RunChar};
 use crate::message::DocChar;
 use ambre_bus::PasteSource;
@@ -12,7 +13,10 @@ use ambre_core::{Doc, Px, View};
 use ambre_draw::HitTest;
 
 use crate::logic::ProseState;
-use crate::message::{BlockId, BlockInit, CursorPosition, ProseCommand, ProseEvent, TriState};
+use crate::message::{
+    BlockId, BlockInit, CursorPosition, ProseCommand, ProseEvent, SpellingCommand, StyleCommand,
+    TriState,
+};
 use crate::ui::input::{ProseInput, ProseKey};
 use crate::ui::state::{ProseUiState, SendResult};
 use crate::ui::tests::{append, down, view_at};
@@ -337,12 +341,12 @@ fn two_deletes_before_the_layout_never_split_a_grapheme() {
 fn typing_leaves_the_structure_the_settings_and_the_marks_alone() {
     let mut rig = Rig::new(&["abcdefgh"]);
     let block = rig.blocks()[0];
-    rig.logic.handle_command(ProseCommand::ApplyMark {
-        block_id: block,
-        range: Span::<DocChar>::from_usize_range(0..3),
-        key: "b".into(),
-        value: None,
-    });
+    rig.logic.handle_command(gestures::mark(
+        block,
+        Span::<DocChar>::from_usize_range(0..3),
+        "b".into(),
+        None,
+    ));
     rig.lay();
     let blocks = rig.logic.root_blocks();
     let style = rig.logic.paragraph_style_of(&block);
@@ -1485,12 +1489,12 @@ const TARGET: &str = "https://example.org/";
 fn linked() -> (Rig, BlockId) {
     let mut rig = Rig::new(&["go to link and back"]);
     let block = rig.blocks()[0];
-    rig.outbox.push(ProseCommand::ApplyMark {
-        block_id: block,
-        range: Span::<DocChar>::from_usize_range(6..10),
-        key: "a".into(),
-        value: Some(crate::logic::document::mark::test_value(TARGET)),
-    });
+    rig.outbox.push(gestures::mark(
+        block,
+        Span::<DocChar>::from_usize_range(6..10),
+        "a".into(),
+        Some(crate::logic::document::mark::test_value(TARGET)),
+    ));
     rig.deliver();
     rig.lay();
     (rig, block)
@@ -1537,7 +1541,7 @@ fn a_plain_press_inside_a_link_places_the_caret_and_opens_nothing() {
     assert!(
         rig.sent
             .iter()
-            .all(|c| !matches!(c, ProseCommand::ApplyMark { .. }))
+            .all(|c| !matches!(c, ProseCommand::MarkSelection { .. }))
     );
 }
 
@@ -1747,14 +1751,14 @@ fn a_tap_on_a_contents_entry_places_the_caret_and_its_go_chip_follows() {
 fn a_target_that_could_run_code_is_held_back() {
     let mut rig = Rig::new(&["go to link and back"]);
     let block = rig.blocks()[0];
-    rig.outbox.push(ProseCommand::ApplyMark {
-        block_id: block,
-        range: Span::<DocChar>::from_usize_range(6..10),
-        key: "a".into(),
-        value: Some(crate::logic::document::mark::test_value(
+    rig.outbox.push(gestures::mark(
+        block,
+        Span::<DocChar>::from_usize_range(6..10),
+        "a".into(),
+        Some(crate::logic::document::mark::test_value(
             "javascript:alert(1)",
         )),
-    });
+    ));
     rig.deliver();
     rig.lay();
     let before = rig.ui.cursor;
@@ -2054,12 +2058,12 @@ impl Rig {
 }
 
 fn marked(rig: &mut Rig, block: BlockId, range: (u32, u32), key: &str) {
-    let outcome = rig.logic.handle_command(ProseCommand::ApplyMark {
-        block_id: block,
-        range: Span::<DocChar>::new(Pos::<DocChar>::new(range.0), Pos::<DocChar>::new(range.1)),
-        key: key.into(),
-        value: None,
-    });
+    let outcome = rig.logic.handle_command(gestures::mark(
+        block,
+        Span::<DocChar>::new(Pos::<DocChar>::new(range.0), Pos::<DocChar>::new(range.1)),
+        key.into(),
+        None,
+    ));
     assert!(outcome.update.is_some(), "the mark is written");
     rig.lay();
 }
@@ -2257,11 +2261,13 @@ fn the_styles_listed_with_nothing_in_focus_follow_the_document() {
     peer.import_snapshot(&rig.logic.export_snapshot())
         .expect("the seed imports");
     let at = (peer.root_blocks()[0], Pos::<DocChar>::ZERO);
-    let style = |name: &str| ProseCommand::CreateStyleFromSelection {
-        anchor: at,
-        focus: at,
-        name: ambre_core::Opaque::new(name.to_owned()),
-        kind: crate::logic::document::sheet::StyleKind::Paragraph,
+    let style = |name: &str| {
+        ProseCommand::Style(StyleCommand::CreateStyleFromSelection {
+            anchor: at,
+            focus: at,
+            name: ambre_core::Opaque::new(name.to_owned()),
+            kind: crate::logic::document::sheet::StyleKind::Paragraph,
+        })
     };
     // One frame of the host, then the names the section lists.
     let listed = |rig: &mut Rig| -> Vec<(crate::message::StyleId, String)> {
@@ -2291,16 +2297,20 @@ fn the_styles_listed_with_nothing_in_focus_follow_the_document() {
     assert_eq!(names(rows), ["Lead"]);
     from_peer(&mut rig, &mut peer, "Note");
     assert_eq!(names(listed(&mut rig)).len(), 2, "the style of the peer");
-    rig.outbox.push(ProseCommand::RenameStyle {
-        style: lead.clone(),
-        name: ambre_core::Opaque::new("Opening".to_owned()),
-    });
+    rig.outbox
+        .push(ProseCommand::Style(StyleCommand::RenameStyle {
+            style: lead.clone(),
+            name: ambre_core::Opaque::new("Opening".to_owned()),
+        }));
     rig.deliver();
     assert!(names(listed(&mut rig)).contains(&"Opening".to_owned()));
     rig.outbox.push(ProseCommand::Undo);
     rig.deliver();
     assert!(names(listed(&mut rig)).contains(&"Lead".to_owned()));
-    rig.outbox.push(ProseCommand::DeleteStyle { style: lead });
+    rig.outbox
+        .push(ProseCommand::Style(StyleCommand::DeleteStyle {
+            style: lead,
+        }));
     rig.deliver();
     assert_eq!(names(listed(&mut rig)), ["Note"]);
 }
@@ -3221,13 +3231,13 @@ fn between_pictures(text: &str) -> Rig {
     // A new document opens on a paragraph of its own.
     let (gone, only) = (rig.logic.root_blocks()[0], rig.blocks()[0]);
     for (after, digit) in [(gone, "a"), (only, "b")] {
-        rig.logic.handle_command(ProseCommand::InsertImage {
-            parent_id: None,
-            after_id: Some(after),
-            content_hash: ambre_core::Validated::parse(digit.repeat(64)).expect("a hash"),
-            alt: ambre_core::Validated::default(),
-            size: ambre_core::Size::new(Px::<Doc>::new(60.0), Px::<Doc>::new(40.0)),
-        });
+        rig.logic.insert_picture(
+            None,
+            Some(after),
+            &ambre_core::Validated::parse(digit.repeat(64)).expect("a hash"),
+            &ambre_core::Validated::default(),
+            ambre_core::Size::new(Px::<Doc>::new(60.0), Px::<Doc>::new(40.0)),
+        );
     }
     rig.logic
         .handle_command(ProseCommand::DeleteBlock { block_id: gone });
@@ -4040,13 +4050,13 @@ fn a_press_on_a_failed_picture_asks_for_it_again() {
     let address =
         ambre_core::Validated::<ambre_core::ContentHash>::parse("b".repeat(64)).expect("a hash");
     let first = rig.blocks()[0];
-    rig.logic.handle_command(ProseCommand::InsertImage {
-        parent_id: None,
-        after_id: Some(first),
-        content_hash: address.clone(),
-        alt: ambre_core::Validated::default(),
-        size: ambre_core::Size::new(Px::<Doc>::new(200.0), Px::<Doc>::new(100.0)),
-    });
+    rig.logic.insert_picture(
+        None,
+        Some(first),
+        &address,
+        &ambre_core::Validated::default(),
+        ambre_core::Size::new(Px::<Doc>::new(200.0), Px::<Doc>::new(100.0)),
+    );
     rig.lay();
     let picture = rig.blocks()[1];
     // The middle of the box: the block's top, then half its height.
@@ -4193,13 +4203,13 @@ fn picture_rig() -> (Rig, BlockId, PictureBox) {
     let address =
         ambre_core::Validated::<ambre_core::ContentHash>::parse("c".repeat(64)).expect("a hash");
     let first = rig.blocks()[0];
-    rig.logic.handle_command(ProseCommand::InsertImage {
-        parent_id: None,
-        after_id: Some(first),
-        content_hash: address,
-        alt: ambre_core::Validated::default(),
-        size: ambre_core::Size::new(Px::<Doc>::new(200.0), Px::<Doc>::new(100.0)),
-    });
+    rig.logic.insert_picture(
+        None,
+        Some(first),
+        &address,
+        &ambre_core::Validated::default(),
+        ambre_core::Size::new(Px::<Doc>::new(200.0), Px::<Doc>::new(100.0)),
+    );
     rig.lay();
     let picture = rig.blocks()[1];
     let frame = rig.ui.picture_box(picture).expect("the picture is drawn");
@@ -5469,10 +5479,10 @@ fn the_menu_key_in_a_misspelled_word_opens_its_spelling_menu() {
     assert_eq!((named.block_id, named.range), (block, range));
     assert_eq!(
         rig.sent.last(),
-        Some(&ProseCommand::SuggestSpelling {
+        Some(&ProseCommand::Spelling(SpellingCommand::SuggestSpelling {
             block_id: block,
             range,
-        })
+        }))
     );
 }
 
@@ -5518,10 +5528,10 @@ fn f7_selects_the_next_misspelled_word_and_opens_its_menu() {
         let range = Span::<DocChar>::new(Pos::new(start), Pos::new(end));
         assert_eq!(
             rig.sent.last(),
-            Some(&ProseCommand::SuggestSpelling {
+            Some(&ProseCommand::Spelling(SpellingCommand::SuggestSpelling {
                 block_id: block,
                 range,
-            })
+            }))
         );
     }
     let (cursor, sent) = (rig.ui.cursor, rig.sent.len());

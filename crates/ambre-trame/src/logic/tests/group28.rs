@@ -29,11 +29,7 @@ const ROUNDED: [(&str, u8, &str); 14] = [
 /// A sheet whose A1 holds `text` in `format` with `places` decimals.
 fn formatted(text: &str, format: CellFormat, places: u8) -> TrameState {
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::ZERO,
-        col: Pos::<Col>::ZERO,
-        text: text.to_owned(),
-    });
+    state.enter_text(Pos::<Row>::ZERO, Pos::<Col>::ZERO, text.to_owned());
     state.handle_command(TrameCommand::SetCellStyle {
         patch: StylePatch {
             format: Some(format),

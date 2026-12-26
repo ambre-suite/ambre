@@ -359,10 +359,9 @@ pub enum ProseCommand {
     // -- Inline marks (`features/ambre-spec-prose-inline-styles.md`) --
     /// `value` is the mark's payload, a `MarkValue` checked by the value grammar of the registry
     /// of `ambre-spec-prose-schema.md section 3` (`PROSE-008`), which interop parses and emits
-    /// unchanged. `None` is the value of a key whose presence alone is meaningful. The handler
-    /// checks the value again under `key`.
-    ApplyMark     { block_id: BlockId, range: Span<DocChar>, key: MarkKey, value: Option<MarkValue> },
-    RemoveMark    { block_id: BlockId, range: Span<DocChar>, key: MarkKey },
+    /// unchanged. `None` removes the mark. The handler checks the value again under `key`.
+    MarkSelection { anchor: (BlockId, Pos<DocChar>), focus: (BlockId, Pos<DocChar>), key: MarkKey,
+                    value: Option<MarkValue> },
     /// Reading the styles of a selection for the format bar. It writes nothing; the answer is
     /// `SelectionMarks` (`features/ambre-spec-prose-toolbar.md`).
     ReadMarks     { anchor: (BlockId, Pos<DocChar>), focus: (BlockId, Pos<DocChar>) },
@@ -400,17 +399,15 @@ pub enum ProseCommand {
     /// A table of `rows` by `cols`, one empty paragraph per cell.
     InsertTable      { parent_id: Option<BlockId>, after_id: Option<BlockId>, rows: Len<Row>,
                        cols: Len<Col> },
-    InsertTableRow   { table_id: BlockId, after_row: Option<BlockId> },
-    DeleteTableRow   { row_id: BlockId },
-    /// `at_col` is the index the new column takes; `None` width takes the document default
-    /// (`PROSE-FEAT-232`).
-    InsertTableCol   { table_id: BlockId, at_col: Pos<Col>, width: Option<PrintLength<Pt>> },
-    DeleteTableCol   { table_id: BlockId, col_index: Pos<Col> },
+    /// One line for each line the selection spans. A new column takes the document default
+    /// width (`PROSE-FEAT-232`).
+    InsertTableLines { table_id: BlockId, start: CellPos, end: CellPos, side: LineSide },
+    DeleteTableLines { table_id: BlockId, start: CellPos, end: CellPos, axis: LineAxis },
     ResizeTableCol   { table_id: BlockId, col_index: Pos<Col>, width: PrintLength<Pt> },
     MergeTableCells  { table_id: BlockId, start: CellPos, end: CellPos },
     UnmergeTableCell { cell_id: BlockId },
-    SetCellStyle     { cell_id: BlockId, bg: Option<Rgb>, valign: Option<VAlign>,
-                       border: Option<CellBorder>, padding: Option<PrintLength<Pt>> },
+    FormatTableCells { table_id: BlockId, start: CellPos, end: CellPos, format: CellFormat },
+    DrawTableBorders(TableBorders),
     /// Tab and Shift-Tab; past the last cell, a row is appended (`PROSE-FEAT-251`).
     StepTableCell    { cell_id: BlockId, direction: StepDirection },
 
@@ -428,8 +425,9 @@ pub enum ProseCommand {
     CountWords,
 
     // -- Styles (`features/ambre-spec-prose-style-management.md`) --
-    /// The view sends it with nothing in focus; it writes nothing (`PROSE-STYLE-084`).
-    ListStyles,
+    /// `ListStyles`, which the view sends with nothing in focus and which writes nothing
+    /// (`PROSE-STYLE-084`), and every command on a named style.
+    Style(StyleCommand),
     /// Reading the kind of a block, for a Tab the layout may answer late (`PROSE-UI-503`).
     ReadBlockKind { block_id: BlockId },
 
@@ -457,12 +455,8 @@ pub enum ProseCommand {
     StampModified         { now: Instant<Authored> },
 
     // -- Find and replace (`features/ambre-spec-prose-find-replace.md`) --
-    FindStart  { query: FindQuery<FindOptions> },
-    FindNext,
-    FindPrev,
-    FindClose,
-    ReplaceOne { replacement: String },
-    ReplaceAll { replacement: String },
+    /// `FindStart`, `FindNext`, `FindPrev`, `FindClose`, `ReplaceOne` and `ReplaceAll`.
+    Find(FindCommand),
 
     // -- Footnotes --
     InsertFootnote  { block_id: BlockId, pos: Pos<DocChar>, note_text: String },
@@ -514,8 +508,6 @@ pub enum ProseCommand {
     Interop(InteropRequest<ProseImport, ExportFormat>),
 
     // -- Pictures (`features/ambre-spec-prose-images.md`) --
-    InsertImage      { parent_id: Option<BlockId>, after_id: Option<BlockId>,
-                       content_hash: Validated<ContentHash>, alt: String, size: DisplaySize },
     /// Stored through the media flow first; the block is written once the address answers
     /// (`PROSE-FEAT-316`). No place named takes the caret's block.
     InsertImageFile  { parent_id: Option<BlockId>, after_id: Option<BlockId>,

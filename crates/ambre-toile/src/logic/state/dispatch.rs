@@ -116,7 +116,6 @@ impl ToileState {
             ToileCommand::SetText { id, base, text } => self.set_text(&id, &base, &text),
             ToileCommand::FormatText { ids, edit } => self.format_text(&ids, &edit),
             ToileCommand::LockElements { ids, lock } => self.lock_elements(&ids, lock),
-            ToileCommand::Reorder { node, to } => self.reorder(&[node], to),
             ToileCommand::ReorderAll { nodes, to } => self.reorder(&nodes, to),
             ToileCommand::GroupElements { ids } => self.group_elements(&ids),
             ToileCommand::UngroupElements { groups } => self.ungroup_elements(&groups),
@@ -142,9 +141,6 @@ impl ToileState {
                 self.edit_notes(&frame, &base, &delta)
             }
             ToileCommand::SetAutoLayout { frame, layout } => self.set_auto_layout(&frame, layout),
-            ToileCommand::React { target, reaction } => {
-                self.react(std::slice::from_ref(&target), reaction)
-            }
             ToileCommand::ReactAll { targets, reaction } => self.react(&targets, reaction),
             ToileCommand::CreateComment { anchor, body, ts } => {
                 self.create_comment(&anchor, &body, ts)

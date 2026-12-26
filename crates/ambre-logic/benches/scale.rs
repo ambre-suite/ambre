@@ -104,11 +104,7 @@ fn bench_trame_recompute(c: &mut Criterion) {
             // A different value each round: an identical write is a no-op, and a
             // no-op measures the equality check rather than the recompute.
             round += 1;
-            state.handle_command(TrameCommand::SetCellText {
-                row: Pos::<Row>::new(0),
-                col: Pos::<Col>::new(0),
-                text: round.to_string(),
-            })
+            state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), round.to_string())
         });
     });
     group.finish();

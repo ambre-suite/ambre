@@ -7,7 +7,9 @@ use crate::logic::interop::{
 };
 use crate::logic::outcome::{ProseOutcome, tree_id};
 use crate::logic::text::MarkedRun;
-use crate::message::{AnchorState, BlockId, ProseCommand, ProseEvent, SuggestionChange};
+use crate::message::{
+    AnchorState, BlockId, FindCommand, ProseCommand, ProseEvent, SuggestionChange,
+};
 use crate::message::{
     BlockInit, BlockType, ConversionReport, DocChar, ExportFormat, HeadingLevel, ImportFormat,
     InteropError, LiftedBlock, MarkdownFlavor, ProseConstruct, ProseImport, UnsupportedFeature,
@@ -173,13 +175,10 @@ fn a_styled_cell_is_reported_on_export() {
         .into_iter()
         .find(|id| document::block_type_of(&tree, id) == Some(BlockType::TableCell))
         .expect("the sample holds a table");
-    state.handle_command(ProseCommand::SetCellStyle {
-        cell_id: crate::logic::outcome::block_id(cell),
-        bg: Some(ambre_core::Rgb::from_bits(0x00ff_8800)),
-        valign: None,
-        border: None,
-        padding: None,
-    });
+    state.format_cell(
+        crate::logic::outcome::block_id(cell),
+        crate::message::CellFormat::Fill(Some(ambre_core::Rgb::from_bits(0x00ff_8800))),
+    );
     let (_, report) = export(&mut state, MarkdownFlavor::Gfm);
     assert_eq!(
         report
@@ -353,10 +352,10 @@ fn a_suggested_replacement_walks_out_as_a_deletion_and_an_insertion() {
     let query = ambre_bus::app::find::FindText::new("work".to_owned()).map(|text| {
         ambre_bus::app::find::FindQuery::new(text, crate::message::FindOptions::default())
     });
-    state.handle_command(ProseCommand::FindStart { query });
-    state.handle_command(ProseCommand::ReplaceOne {
+    state.handle_command(ProseCommand::Find(FindCommand::FindStart { query }));
+    state.handle_command(ProseCommand::Find(FindCommand::ReplaceOne {
         replacement: "play".to_owned(),
-    });
+    }));
     let ir = state.walk();
     let Some(IrBlock::Paragraph { runs, .. }) = ir.blocks.last() else {
         panic!("a paragraph: {:?}", ir.blocks);

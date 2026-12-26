@@ -46,7 +46,9 @@ impl Application {
     fn of_command(owner: &str) -> Option<Self> {
         match owner {
             "MurmureCommand" | "SpaceCommand" => Some(Self::Murmure),
-            "ProseCommand" => Some(Self::Prose),
+            "ProseCommand" | "FindCommand" | "SpellingCommand" | "StyleCommand" => {
+                Some(Self::Prose)
+            }
             "ToileCommand" => Some(Self::Toile),
             "TrameCommand" => Some(Self::Trame),
             _ => None,

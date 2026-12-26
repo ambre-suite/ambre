@@ -4,7 +4,9 @@
 
 use ambre_core::index::Delta;
 
-use crate::message::{DocChar, ProseCommand, TextEdit, Typeset};
+use crate::message::{
+    DocChar, FindCommand, ProseCommand, SpellingCommand, StyleCommand, TextEdit, Typeset,
+};
 use crate::ui::state::ProseUiState;
 
 /// A command sent, as the view keeps track of it.
@@ -67,10 +69,6 @@ impl Sent {
             | ProseCommand::InsertTable { .. }
             | ProseCommand::PickTable { .. }
             | ProseCommand::DeleteTable { .. }
-            | ProseCommand::InsertTableRow { .. }
-            | ProseCommand::DeleteTableRow { .. }
-            | ProseCommand::InsertTableCol { .. }
-            | ProseCommand::DeleteTableCol { .. }
             | ProseCommand::InsertTableLines { .. }
             | ProseCommand::DeleteTableLines { .. }
             | ProseCommand::MergeTableCells { .. }
@@ -78,7 +76,6 @@ impl Sent {
             | ProseCommand::ClearTableCells { .. }
             | ProseCommand::StepTableCell { .. }
             | ProseCommand::InsertToc { .. }
-            | ProseCommand::InsertImage { .. }
             | ProseCommand::Paste { .. }
             | ProseCommand::InsertFootnote { .. }
             | ProseCommand::DeleteFootnote { .. }
@@ -104,12 +101,10 @@ impl Sent {
             // (`PROSE-UI-570`).
             ProseCommand::SetListStyle { .. } => Self::Question,
             // They write marks, styles or attributes over blocks that stay.
-            ProseCommand::ApplyMark { .. }
-            | ProseCommand::RemoveMark { .. }
-            | ProseCommand::FormatSelection { .. }
+            ProseCommand::FormatSelection { .. }
             | ProseCommand::ClearSelectionMarks { .. }
             | ProseCommand::MarkSelection { .. }
-            | ProseCommand::ClearSourceProperty { .. }
+            | ProseCommand::Style(StyleCommand::ClearSourceProperty { .. })
             | ProseCommand::SetCodeLang { .. }
             | ProseCommand::SetParagraphStyle { .. }
             | ProseCommand::SetTabStop { .. }
@@ -126,7 +121,6 @@ impl Sent {
             | ProseCommand::IndentList { .. }
             // They size or draw a table, and keep each cell.
             | ProseCommand::ResizeTableCol { .. }
-            | ProseCommand::SetCellStyle { .. }
             | ProseCommand::DrawTableBorders(_)
             | ProseCommand::FormatTableCells { .. }
             | ProseCommand::SizeTableCols { .. }
@@ -135,12 +129,7 @@ impl Sent {
             | ProseCommand::SetTablePlace { .. }
             | ProseCommand::RepeatHeaderRows { .. }
             // They write the style sheet or a setting of the document.
-            | ProseCommand::CreateStyleFromSelection { .. }
-            | ProseCommand::EditStyle { .. }
-            | ProseCommand::UpdateStyleToMatch { .. }
-            | ProseCommand::RenameStyle { .. }
-            | ProseCommand::DeleteStyle { .. }
-            | ProseCommand::RestoreStyle { .. }
+            | ProseCommand::Style(StyleCommand::CreateStyleFromSelection { .. } | StyleCommand::EditStyle { .. } | StyleCommand::UpdateStyleToMatch { .. } | StyleCommand::RenameStyle { .. } | StyleCommand::DeleteStyle { .. } | StyleCommand::RestoreStyle { .. })
             | ProseCommand::SetDefaultFont { .. }
             | ProseCommand::SeedNewDocument
             | ProseCommand::SetDifferentFirstPage { .. }
@@ -150,9 +139,8 @@ impl Sent {
             | ProseCommand::EnableTrackChanges { .. }
             // They change text inside a block. The catch-up moves the typing
             // sent meanwhile through that change (`PROSE-UI-182`).
-            | ProseCommand::ReplaceOne { .. }
-            | ProseCommand::ReplaceAll { .. }
-            | ProseCommand::CorrectSpelling { .. }
+            | ProseCommand::Find(FindCommand::ReplaceOne { .. } | FindCommand::ReplaceAll { .. })
+            | ProseCommand::Spelling(SpellingCommand::CorrectSpelling { .. })
             | ProseCommand::EditFootnote { .. }
             | ProseCommand::InsertCrossRef { .. }
             | ProseCommand::Suggestion(_)
@@ -178,18 +166,11 @@ impl Sent {
             | ProseCommand::SetDocumentName { .. }
             | ProseCommand::CountWords
             | ProseCommand::ReadMarks { .. }
-            | ProseCommand::ListStyles
-            | ProseCommand::ReadStyle { .. }
-            | ProseCommand::StopReadingStyle
+            | ProseCommand::Style(StyleCommand::ListStyles | StyleCommand::ReadStyle { .. } | StyleCommand::StopReadingStyle)
             | ProseCommand::CopyRange { .. }
             | ProseCommand::CopyPicture(..)
-            | ProseCommand::FindStart { .. }
-            | ProseCommand::FindNext
-            | ProseCommand::FindPrev
-            | ProseCommand::FindClose
-            | ProseCommand::SuggestSpelling { .. }
-            | ProseCommand::IgnoreSpelling { .. }
-            | ProseCommand::AddToDictionary { .. }
+            | ProseCommand::Find(FindCommand::FindStart { .. } | FindCommand::FindNext | FindCommand::FindPrev | FindCommand::FindClose)
+            | ProseCommand::Spelling(SpellingCommand::SuggestSpelling { .. } | SpellingCommand::IgnoreSpelling { .. } | SpellingCommand::AddToDictionary { .. })
             | ProseCommand::FollowCrossRef { .. }
             | ProseCommand::UpdateCursor { .. } => return None,
         })

@@ -249,8 +249,8 @@ fn slide() -> Slide {
     join(&mut st, &nested, &[&deep]);
     join(&mut st, &frame, &[&first, &nested, &group]);
     // The arrow between two members goes below the shapes it does not join.
-    st.handle_command(ToileCommand::Reorder {
-        node: NodeId::Element(deep.clone()),
+    st.handle_command(ToileCommand::ReorderAll {
+        nodes: vec![NodeId::Element(deep.clone())],
         to: ZTarget::Front,
     });
     let content: Vec<_> = st

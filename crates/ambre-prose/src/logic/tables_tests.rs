@@ -2,7 +2,7 @@ use super::*;
 use crate::logic::outcome::{block_id, tree_id};
 use crate::message::DocChar;
 use crate::message::ProseCommand;
-use crate::message::{CellBorder, MergeMode, ProseEvent, VAlign};
+use crate::message::{CellFormat, MergeMode, ProseEvent, VAlign};
 use ambre_core::crdt::CrdtName as _;
 use ambre_core::{Rgb, StepDirection};
 use loro::LoroValue;
@@ -137,26 +137,16 @@ fn a_new_table_holds_one_cell_per_column_in_every_row() {
 #[test]
 fn every_table_command_leaves_every_row_one_cell_per_column() {
     let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 2, 2);
-    let first_row = state.grid_of(&table).expect("a table").rows[0];
-    for command in [
-        ProseCommand::InsertTableRow {
-            table_id: block_id(table),
-            after_row: Some(block_id(first_row)),
-        },
-        ProseCommand::InsertTableCol {
-            table_id: block_id(table),
-            at_col: Pos::<Col>::new(1),
-            width: None,
-        },
-        ProseCommand::DeleteTableCol {
-            table_id: block_id(table),
-            col_index: Pos::<Col>::new(0),
-        },
-        ProseCommand::DeleteTableRow {
-            row_id: block_id(first_row),
-        },
-    ] {
-        state.handle_command(command);
+    let first_row = block_id(state.grid_of(&table).expect("a table").rows[0]);
+    let id = block_id(table);
+    let commands: [&dyn Fn(&mut ProseState) -> ProseOutcome; 4] = [
+        &|state| state.add_table_row(id, Some(first_row)),
+        &|state| state.add_table_col(id, Pos::<Col>::new(1)),
+        &|state| state.remove_table_col(id, Pos::<Col>::new(0)),
+        &|state| state.remove_table_row(first_row),
+    ];
+    for command in commands {
+        assert!(command(&mut state).update.is_some());
         let widths = state.column_widths(&table).len();
         assert!(row_lengths(&state, table).iter().all(|len| *len == widths));
     }
@@ -238,16 +228,12 @@ fn a_column_insert_splices_one_width_beside_the_cells() {
     });
     let first = cell_at(&state, table, 0, 0);
     type_in(&mut state, first, "kept");
-    state.handle_command(ProseCommand::InsertTableCol {
-        table_id: block_id(table),
-        at_col: Pos::<Col>::new(1),
-        width: Some(PrintLength::<Pt>::new(50.0)),
-    });
+    state.add_table_col(block_id(table), Pos::<Col>::new(1));
     assert_eq!(
         state.column_widths(&table),
         vec![
             document::DEFAULT_COLUMN_WIDTH,
-            PrintLength::<Pt>::new(50.0),
+            document::DEFAULT_COLUMN_WIDTH,
             PrintLength::<Pt>::new(100.0)
         ]
     );
@@ -258,11 +244,7 @@ fn a_column_insert_splices_one_width_beside_the_cells() {
 #[test]
 fn a_column_insert_carrying_no_width_takes_the_default() {
     let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 1, 1);
-    state.handle_command(ProseCommand::InsertTableCol {
-        table_id: block_id(table),
-        at_col: Pos::<Col>::new(0),
-        width: None,
-    });
+    state.add_table_col(block_id(table), Pos::<Col>::new(0));
     assert_eq!(
         state.column_widths(&table),
         vec![document::DEFAULT_COLUMN_WIDTH; 2]
@@ -272,11 +254,7 @@ fn a_column_insert_carrying_no_width_takes_the_default() {
 #[test]
 fn a_column_insert_past_the_grid_is_refused_and_reported() {
     let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 2, 2);
-    let outcome = state.handle_command(ProseCommand::InsertTableCol {
-        table_id: block_id(table),
-        at_col: Pos::<Col>::new(3),
-        width: None,
-    });
+    let outcome = state.add_table_col(block_id(table), Pos::<Col>::new(3));
     assert_eq!(refusal(&outcome), Some(ProseRefusal::OutsideTheGrid));
     assert!(outcome.update.is_none());
     assert_eq!(row_lengths(&state, table), vec![2, 2]);
@@ -284,25 +262,18 @@ fn a_column_insert_past_the_grid_is_refused_and_reported() {
 
 #[test]
 fn an_insert_leaves_widths_texts_and_corners_alone() {
-    let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 3, 3);
+    let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 4, 3);
     merge(&mut state, table, (0, 0), (2, 1));
     let corner = cell_at(&state, table, 2, 2);
     type_in(&mut state, corner, "text");
     let regions = state.regions_of(&table);
     let widths = state.column_widths(&table);
     let second_row = state.grid_of(&table).expect("a table").rows[1];
-    state.handle_command(ProseCommand::InsertTableRow {
-        table_id: block_id(table),
-        after_row: Some(block_id(second_row)),
-    });
+    state.add_table_row(block_id(table), Some(block_id(second_row)));
     assert_eq!(state.regions_of(&table), regions);
     assert_eq!(state.column_widths(&table), widths);
     assert_eq!(texts(&state, table)[3][2], "text");
-    state.handle_command(ProseCommand::InsertTableCol {
-        table_id: block_id(table),
-        at_col: Pos::<Col>::new(1),
-        width: Some(PrintLength::<Pt>::new(10.0)),
-    });
+    state.add_table_col(block_id(table), Pos::<Col>::new(1));
     assert_eq!(state.regions_of(&table), regions);
     assert_eq!(texts(&state, table)[3][3], "text");
     // The region grew by what fell between its corners (`PROSE-FEAT-230`
@@ -321,10 +292,7 @@ fn a_column_delete_removes_one_width_beside_the_cells() {
         col_index: Pos::<Col>::new(2),
         width: PrintLength::<Pt>::new(30.0),
     });
-    state.handle_command(ProseCommand::DeleteTableCol {
-        table_id: block_id(table),
-        col_index: Pos::<Col>::new(1),
-    });
+    state.remove_table_col(block_id(table), Pos::<Col>::new(1));
     assert_eq!(
         state.column_widths(&table),
         vec![document::DEFAULT_COLUMN_WIDTH, PrintLength::<Pt>::new(30.0)]
@@ -337,9 +305,7 @@ fn deleting_a_corner_drops_the_region_and_frees_its_cells() {
     let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 3, 3);
     merge(&mut state, table, (0, 1), (1, 2));
     let first_row = state.grid_of(&table).expect("a table").rows[0];
-    state.handle_command(ProseCommand::DeleteTableRow {
-        row_id: block_id(first_row),
-    });
+    state.remove_table_row(block_id(first_row));
     assert!(state.regions_of(&table).is_empty());
     assert!(state.merged_rects(&table).is_empty());
     // Every cell is a stop of its own again.
@@ -358,26 +324,18 @@ fn deleting_a_corner_drops_the_region_and_frees_its_cells() {
 fn a_column_delete_drops_a_region_cornered_in_it() {
     let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 2, 3);
     merge(&mut state, table, (0, 0), (1, 1));
-    state.handle_command(ProseCommand::DeleteTableCol {
-        table_id: block_id(table),
-        col_index: Pos::<Col>::new(1),
-    });
+    state.remove_table_col(block_id(table), Pos::<Col>::new(1));
     assert!(state.regions_of(&table).is_empty());
 }
 
 #[test]
 fn a_region_a_delete_crosses_keeps_its_corners_and_narrows() {
-    let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 3, 3);
+    let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 4, 4);
     merge(&mut state, table, (0, 0), (2, 2));
     let regions = state.regions_of(&table);
     let middle = state.grid_of(&table).expect("a table").rows[1];
-    state.handle_command(ProseCommand::DeleteTableRow {
-        row_id: block_id(middle),
-    });
-    state.handle_command(ProseCommand::DeleteTableCol {
-        table_id: block_id(table),
-        col_index: Pos::<Col>::new(1),
-    });
+    state.remove_table_row(block_id(middle));
+    state.remove_table_col(block_id(table), Pos::<Col>::new(1));
     assert_eq!(state.regions_of(&table), regions);
     let (_, rect) = state.merged_rects(&table)[0];
     assert_eq!(rect.bottom_right, pos((1, 1)));
@@ -386,10 +344,7 @@ fn a_region_a_delete_crosses_keeps_its_corners_and_narrows() {
 #[test]
 fn deleting_the_last_column_deletes_the_table() {
     let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 2, 1);
-    state.handle_command(ProseCommand::DeleteTableCol {
-        table_id: block_id(table),
-        col_index: Pos::<Col>::new(0),
-    });
+    state.remove_table_col(block_id(table), Pos::<Col>::new(0));
     assert!(state.grid_of(&table).is_none());
     assert_eq!(state.root_blocks().len(), 1);
 }
@@ -398,9 +353,7 @@ fn deleting_the_last_column_deletes_the_table() {
 fn deleting_the_last_row_deletes_the_table() {
     let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 1, 2);
     let row = state.grid_of(&table).expect("a table").rows[0];
-    state.handle_command(ProseCommand::DeleteTableRow {
-        row_id: block_id(row),
-    });
+    state.remove_table_row(block_id(row));
     assert!(state.grid_of(&table).is_none());
 }
 
@@ -415,13 +368,8 @@ fn a_delete_leaves_surviving_widths_and_texts_alone() {
     let kept = cell_at(&state, table, 1, 2);
     type_in(&mut state, kept, "kept");
     let first_row = state.grid_of(&table).expect("a table").rows[0];
-    state.handle_command(ProseCommand::DeleteTableRow {
-        row_id: block_id(first_row),
-    });
-    state.handle_command(ProseCommand::DeleteTableCol {
-        table_id: block_id(table),
-        col_index: Pos::<Col>::new(1),
-    });
+    state.remove_table_row(block_id(first_row));
+    state.remove_table_col(block_id(table), Pos::<Col>::new(1));
     assert_eq!(
         state.column_widths(&table),
         vec![PrintLength::<Pt>::new(20.0), document::DEFAULT_COLUMN_WIDTH]
@@ -678,16 +626,25 @@ fn a_cell_style_lands_on_the_named_cell_alone() {
     type_in(&mut state, styled, "text");
     let widths = state.column_widths(&table);
     let regions = state.regions_of(&table);
-    state.handle_command(ProseCommand::SetCellStyle {
-        cell_id: block_id(styled),
-        bg: Some(Rgb::from_bits(0x00ff_8800)),
-        valign: Some(VAlign::Middle),
-        border: Some(CellBorder {
-            width: PrintLength::<Pt>::new(1.5),
-            color: Rgb::from_bits(0x0012_3456),
-        }),
-        padding: Some(PrintLength::<Pt>::new(4.0)),
-    });
+    for format in [
+        CellFormat::Fill(Some(Rgb::from_bits(0x00ff_8800))),
+        CellFormat::VAlign(VAlign::Middle),
+        CellFormat::Padding(PrintLength::<Pt>::new(4.0)),
+    ] {
+        state.format_cell(block_id(styled), format);
+    }
+    state.handle_command(ProseCommand::DrawTableBorders(
+        crate::message::TableBorders {
+            table_id: block_id(table),
+            start: pos((0, 0)),
+            end: pos((0, 0)),
+            preset: ambre_core::BorderPreset::Left,
+            pen: ambre_core::BorderPen {
+                line: ambre_core::BorderLine::Dashed,
+                colour: Some(Rgb::from_bits(0x0012_3456)),
+            },
+        },
+    ));
     let tree = document::blocks(state.document());
     let attrs = document::attrs_read(&tree, &styled).expect("the cell carries its style");
     assert_eq!(
@@ -711,26 +668,19 @@ fn a_cell_style_lands_on_the_named_cell_alone() {
 #[test]
 fn a_bad_width_or_padding_is_refused() {
     let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 1, 1);
-    let cell = cell_at(&state, table, 0, 0);
-    let style = |padding| ProseCommand::SetCellStyle {
-        cell_id: block_id(cell),
-        bg: None,
-        valign: None,
-        border: None,
-        padding,
+    let style = |padding| ProseCommand::FormatTableCells {
+        table_id: block_id(table),
+        start: pos((0, 0)),
+        end: pos((0, 0)),
+        format: CellFormat::Padding(padding),
     };
     let commands = [
-        style(Some(PrintLength::<Pt>::new(-1.0))),
-        style(Some(PrintLength::<Pt>::new(f32::NAN))),
+        style(PrintLength::<Pt>::new(-1.0)),
+        style(PrintLength::<Pt>::new(f32::NAN)),
         ProseCommand::ResizeTableCol {
             table_id: block_id(table),
             col_index: Pos::<Col>::new(0),
             width: PrintLength::<Pt>::new(f32::INFINITY),
-        },
-        ProseCommand::InsertTableCol {
-            table_id: block_id(table),
-            at_col: Pos::<Col>::new(0),
-            width: Some(PrintLength::<Pt>::new(0.0)),
         },
     ];
     for command in commands {

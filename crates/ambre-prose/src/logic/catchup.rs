@@ -16,7 +16,9 @@ use crate::message::DocChar;
 
 use crate::logic::document::rebase;
 use crate::logic::outcome::{ProseOutcome, tree_id};
-use crate::message::{BlockId, ProseCommand, ProseEvent, TextEdit, TextStep};
+use crate::message::{
+    BlockId, ProseCommand, ProseEvent, SpellingCommand, StyleCommand, TextEdit, TextStep,
+};
 
 use super::ProseState;
 
@@ -183,20 +185,14 @@ impl ProseState {
     fn move_places(&self, command: &mut ProseCommand) {
         let sync = &self.catchup;
         match command {
-            ProseCommand::ApplyMark {
+            ProseCommand::AddComment {
                 block_id, range, ..
             }
-            | ProseCommand::RemoveMark {
+            | ProseCommand::Spelling(SpellingCommand::CorrectSpelling {
                 block_id, range, ..
-            }
-            | ProseCommand::AddComment {
-                block_id, range, ..
-            }
-            | ProseCommand::CorrectSpelling {
-                block_id, range, ..
-            }
-            | ProseCommand::IgnoreSpelling { block_id, range }
-            | ProseCommand::AddToDictionary { block_id, range } => {
+            })
+            | ProseCommand::Spelling(SpellingCommand::IgnoreSpelling { block_id, range })
+            | ProseCommand::Spelling(SpellingCommand::AddToDictionary { block_id, range }) => {
                 (*block_id, *range) = sync.range(*block_id, *range);
             }
             ProseCommand::InsertFootnote { block_id, pos, .. }
@@ -221,7 +217,7 @@ impl ProseState {
                 *pos = block.map_or(*pos, |block| sync.position((block, *pos)).1);
             }
             ProseCommand::ClearSelectionMarks { anchor, focus }
-            | ProseCommand::ClearSourceProperty { anchor, focus, .. }
+            | ProseCommand::Style(StyleCommand::ClearSourceProperty { anchor, focus, .. })
             | ProseCommand::CopyRange { anchor, focus, .. }
             | ProseCommand::FormatSelection { anchor, focus, .. }
             | ProseCommand::MarkSelection { anchor, focus, .. }
@@ -231,9 +227,9 @@ impl ProseState {
             | ProseCommand::ToggleSelectionHeading { anchor, focus, .. }
             | ProseCommand::SetSelectionList { anchor, focus, .. }
             | ProseCommand::SetSelectionStyle { anchor, focus, .. }
-            | ProseCommand::CreateStyleFromSelection { anchor, focus, .. }
+            | ProseCommand::Style(StyleCommand::CreateStyleFromSelection { anchor, focus, .. })
             | ProseCommand::CopyFormat { anchor, focus, .. }
-            | ProseCommand::UpdateStyleToMatch { anchor, focus }
+            | ProseCommand::Style(StyleCommand::UpdateStyleToMatch { anchor, focus })
             | ProseCommand::IndentSelection { anchor, focus, .. }
             // A paste over a selection takes the place of the deletion of it.
             | ProseCommand::Paste {
@@ -258,7 +254,7 @@ impl ProseState {
             | ProseCommand::SplitBlock { .. }
             | ProseCommand::Typeset(..)
             | ProseCommand::ReadMarks { .. }
-            | ProseCommand::SuggestSpelling { .. } => {}
+            | ProseCommand::Spelling(SpellingCommand::SuggestSpelling { .. }) => {}
             // These name no place in a text.
             ProseCommand::InsertBlock { .. }
             | ProseCommand::DeleteBlock { .. }
@@ -272,14 +268,9 @@ impl ProseState {
             | ProseCommand::SetParagraphStyle { .. }
             | ProseCommand::SetTabStop { .. }
             | ProseCommand::InsertTable { .. }
-            | ProseCommand::InsertTableRow { .. }
-            | ProseCommand::DeleteTableRow { .. }
-            | ProseCommand::InsertTableCol { .. }
-            | ProseCommand::DeleteTableCol { .. }
             | ProseCommand::ResizeTableCol { .. }
             | ProseCommand::MergeTableCells { .. }
             | ProseCommand::UnmergeTableCell { .. }
-            | ProseCommand::SetCellStyle { .. }
             | ProseCommand::DrawTableBorders(..)
             | ProseCommand::FormatTableCells { .. }
             | ProseCommand::InsertTableLines { .. }
@@ -295,7 +286,6 @@ impl ProseState {
             | ProseCommand::StepTableCell { .. }
             | ProseCommand::InsertToc { .. }
             | ProseCommand::UpdateTocConfig { .. }
-            | ProseCommand::InsertImage { .. }
             | ProseCommand::InsertImageFile { .. }
             | ProseCommand::InsertPictures { .. }
             | ProseCommand::ResizeImage { .. }
@@ -307,7 +297,7 @@ impl ProseState {
             | ProseCommand::ShowBlock { .. }
             | ProseCommand::FlowWidth { .. }
             | ProseCommand::CountWords
-            | ProseCommand::ListStyles
+            | ProseCommand::Style(StyleCommand::EditStyle { .. } | StyleCommand::RenameStyle { .. } | StyleCommand::DeleteStyle { .. } | StyleCommand::StopReadingStyle | StyleCommand::RestoreStyle { .. } | StyleCommand::ReadStyle { .. } | StyleCommand::ListStyles)
             | ProseCommand::ReadBlockKind { .. }
             | ProseCommand::CopyPicture(..)
             | ProseCommand::SetHeaderEnabled { .. }
@@ -319,20 +309,9 @@ impl ProseState {
             | ProseCommand::StampModified { .. }
             | ProseCommand::SetDocumentLocale { .. }
             | ProseCommand::SetPageFormat { .. }
-            | ProseCommand::EditStyle { .. }
-            | ProseCommand::RenameStyle { .. }
-            | ProseCommand::DeleteStyle { .. }
-            | ProseCommand::StopReadingStyle
-            | ProseCommand::RestoreStyle { .. }
-            | ProseCommand::ReadStyle { .. }
             | ProseCommand::SetDefaultFont { .. }
             | ProseCommand::SeedNewDocument
-            | ProseCommand::FindStart { .. }
-            | ProseCommand::FindNext
-            | ProseCommand::FindPrev
-            | ProseCommand::FindClose
-            | ProseCommand::ReplaceOne { .. }
-            | ProseCommand::ReplaceAll { .. }
+            | ProseCommand::Find(_)
             | ProseCommand::EditFootnote { .. }
             | ProseCommand::DeleteFootnote { .. }
             | ProseCommand::ReplyToComment { .. }
@@ -482,7 +461,7 @@ impl ProseState {
                 sync.predicting = Prediction::Barrier;
                 command
             }
-            ProseCommand::SuggestSpelling { block_id, range } => {
+            ProseCommand::Spelling(SpellingCommand::SuggestSpelling { block_id, range }) => {
                 // The answer names the range as the view sent it, so the view
                 // knows its question.
                 let moved = sync.range(block_id, range);

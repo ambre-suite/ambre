@@ -2,22 +2,24 @@ use ambre_core::{BorderPreset, CellHAlign};
 
 use super::{BORDER_GRID, BORDER_LINES, h_align_face, preset_words};
 
-/// The grid of borders holds eight presets, in the order of the mockup:
-/// all, inner, outer, clear, then top, bottom, left and right (`CHROME-416`).
+/// The grid of borders holds ten presets: those of the whole range,
+/// then those of one side and the clear (`CHROME-416`).
 #[test]
-fn the_grid_of_borders_holds_eight_presets_in_order() {
+fn the_grid_of_borders_holds_ten_presets_in_order() {
     use BorderPreset as B;
     assert_eq!(
         BORDER_GRID,
         [
             B::All,
             B::Inner,
+            B::InnerHorizontal,
+            B::InnerVertical,
             B::Outline,
-            B::None,
             B::Top,
             B::Bottom,
             B::Left,
-            B::Right
+            B::Right,
+            B::None
         ]
     );
 }

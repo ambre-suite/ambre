@@ -189,11 +189,11 @@ pub struct TrameState {
     ///
     /// [`finish_cell_writes`]: Self::finish_cell_writes
     pub(super) write_refusals: Vec<WriteRefusal>,
-    /// The first warning a `Warn` validation raised since the last
+    /// The loudest notice a validation raised since the last
     /// [`finish_cell_writes`], which adds it to the reply (`TRAME-FEAT-082`).
     ///
     /// [`finish_cell_writes`]: Self::finish_cell_writes
-    pub(super) write_warning: Option<TrameEvent>,
+    pub(super) write_warning: Option<(CellPos, super::validations::Notice)>,
     /// The Excel import being applied one slice at a time, if one runs
     /// (`TRAME-IO-013`).
     pub(super) xlsx_job: Option<Box<xlsx::XlsxJob>>,

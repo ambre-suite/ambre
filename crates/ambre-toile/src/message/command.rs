@@ -156,10 +156,6 @@ pub enum ToileCommand {
 
     // -- Z-order (over the unified NodeId layer list,
     // `toile-elements`) --
-    Reorder {
-        node: NodeId,
-        to: ZTarget,
-    },
     /// Move each node in turn, in the order given, as one undo item
     /// (`CHROME-173`). A z-order entry on a selection of many sends this.
     ReorderAll {
@@ -289,17 +285,12 @@ pub enum ToileCommand {
     },
 
     // -- Reactions / votes (`toile-reactions`) --
-    /// Place, change or remove the local user's reaction on a target (element or
-    /// frame). Shared, persisted CRDT: a sub-map keyed by target + canonical
-    /// `Id<User>`, so one user has exactly one entry per target (a re-vote is LWW on
-    /// their own key). `reaction: None` removes the user's own entry. Counts are
-    /// derived on read, never stored. One commit = one undo item.
-    React {
-        target: Id<Element>,
-        reaction: Option<Reaction>,
-    },
-    /// The same reaction on each of `targets`, as one undo item
-    /// (`CHROME-173`). A reaction entry on a selection of many sends this.
+    /// Place, change or remove the local user's reaction on each of `targets`.
+    /// Shared, persisted CRDT: a sub-map keyed by target + canonical `Id<User>`,
+    /// so one user has exactly one entry per target (a re-vote is LWW on their
+    /// own key). `reaction: None` removes the user's own entry. Counts are
+    /// derived on read, never stored. The whole selection is one undo item
+    /// (`CHROME-173`).
     ReactAll {
         targets: Vec<Id<Element>>,
         reaction: Option<Reaction>,
@@ -569,7 +560,6 @@ impl ambre_bus::Mutation for ToileCommand {
             | Self::SetText { .. }
             | Self::FormatText { .. }
             | Self::LockElements { .. }
-            | Self::Reorder { .. }
             | Self::ReorderAll { .. }
             | Self::GroupElements { .. }
             | Self::UngroupElements { .. }
@@ -591,7 +581,6 @@ impl ambre_bus::Mutation for ToileCommand {
             | Self::FollowPresenter(..)
             | Self::EditNotes { .. }
             | Self::SetAutoLayout { .. }
-            | Self::React { .. }
             | Self::ReactAll { .. }
             | Self::CreateComment { .. }
             | Self::ReplyComment { .. }

@@ -23,8 +23,8 @@
 use super::*;
 use crate::logic::document::mark::{MarkRoot, validate_value};
 use crate::logic::document::sheet::StyleKind;
+use crate::logic::gestures;
 use crate::logic::tables::tests::{cell_at, pos};
-use crate::message::SuggestionVerdict;
 use crate::message::{
     Align, AspectLock, BandState, CellFormat, ColSize, CrossRefKind, DefaultFont, DisplaySize,
     DropCapEdit, DropCapPlace, EditMode, FindOptions, FirstPage, FormatStep, HeaderField,
@@ -33,6 +33,7 @@ use crate::message::{
     SourceProperty, StyleEdit, StyleId, StyleShown, TabAlignment, TabLeader, TabStop, TablePlace,
     TocNumbering, TodoMark,
 };
+use crate::message::{FindCommand, SuggestionVerdict};
 use ambre_bus::app::find::{FindQuery, FindText};
 use ambre_bus::app::grid::{Col, Row};
 use ambre_bus::interop::InteropRequest;
@@ -127,10 +128,7 @@ struct Ids {
     code: BlockId,
     picture: BlockId,
     table: BlockId,
-    /// The rows of the table, first to last.
-    rows: Vec<BlockId>,
-    /// The cell in the middle of the table, and its paragraph.
-    cell: BlockId,
+    /// The paragraph of the cell in the middle of the table.
     in_cell: BlockId,
     /// The last cell of the table.
     corner: BlockId,
@@ -197,13 +195,13 @@ fn document() -> (ProseState, Ids) {
     append(&mut st, item(ListStyle::Todo(TodoMark::Open)), "to do");
     let lang = Validated::<crate::message::CodeLang>::parse("rust").ok();
     let code = append(&mut st, BlockInit::CodeBlock { lang }, "let word = 1;");
-    st.handle_command(ProseCommand::InsertImage {
-        parent_id: None,
-        after_id: Some(code),
-        content_hash: hash_of("a"),
-        alt: Validated::new("A lighthouse."),
-        size: DisplaySize::new(Px::<Doc>::new(160.0), Px::<Doc>::new(120.0)),
-    });
+    st.insert_picture(
+        None,
+        Some(code),
+        &hash_of("a"),
+        &Validated::new("A lighthouse."),
+        DisplaySize::new(Px::<Doc>::new(160.0), Px::<Doc>::new(120.0)),
+    );
     let picture = *st.root_blocks().last().expect("the picture");
     st.handle_command(ProseCommand::InsertTable {
         parent_id: None,
@@ -217,7 +215,6 @@ fn document() -> (ProseState, Ids) {
         |st: &ProseState, row, col| crate::logic::outcome::block_id(cell_at(st, grid, row, col));
     let (merged, cell, corner) = (cell_of(&st, 0, 0), cell_of(&st, 1, 1), cell_of(&st, 2, 2));
     let in_cell = children(&st, cell)[0];
-    let rows = children(&st, table);
     st.handle_command(ProseCommand::InsertText {
         block_id: in_cell,
         pos: at(0),
@@ -242,12 +239,12 @@ fn document() -> (ProseState, Ids) {
             target: HfTarget::Regular,
             pos: at(0),
         },
-        ProseCommand::ApplyMark {
-            block_id: first,
-            range: span(22, 25),
-            key: MarkRoot::Link.key(),
-            value: validate_value(&MarkRoot::Link.key(), Some("https://example.org/")).ok(),
-        },
+        gestures::mark(
+            first,
+            span(22, 25),
+            MarkRoot::Link.key(),
+            validate_value(&MarkRoot::Link.key(), Some("https://example.org/")).ok(),
+        ),
         ProseCommand::AddComment {
             block_id: first,
             range: span(4, 8),
@@ -280,12 +277,12 @@ fn document() -> (ProseState, Ids) {
         ProseCommand::EnableTrackChanges {
             mode: EditMode::Editing,
         },
-        ProseCommand::CreateStyleFromSelection {
+        ProseCommand::Style(StyleCommand::CreateStyleFromSelection {
             anchor: (listed, at(0)),
             focus: (listed, at(6)),
             name: Opaque::new("Lead".to_owned()),
             kind: StyleKind::Paragraph,
-        },
+        }),
     ] {
         let named = format!("{command:?}");
         let out = st.handle_command(command);
@@ -300,10 +297,10 @@ fn document() -> (ProseState, Ids) {
         key: MarkRoot::Bold.key(),
         value: None,
     };
-    st.handle_command(ProseCommand::EditStyle {
+    st.handle_command(ProseCommand::Style(StyleCommand::EditStyle {
         style: style.clone(),
         edit: look,
-    });
+    }));
     let thread = st.comments().remove(0);
     let ids = Ids {
         toc,
@@ -315,8 +312,6 @@ fn document() -> (ProseState, Ids) {
         code,
         picture,
         table,
-        rows,
-        cell,
         in_cell,
         corner,
         merged,
@@ -436,11 +431,13 @@ impl Member {
             payload: ambre_core::LoroPayload::Delta(Payload::new(Vec::new())),
         });
         member.answer();
-        member.run(ProseCommand::FindStart { query: query() });
+        member.run(ProseCommand::Find(FindCommand::FindStart {
+            query: query(),
+        }));
         if let Some(style) = style {
-            member.run(ProseCommand::ReadStyle {
+            member.run(ProseCommand::Style(StyleCommand::ReadStyle {
                 style: style.clone(),
-            });
+            }));
         }
         member.settle();
         member
@@ -576,7 +573,7 @@ impl Member {
             if fresh.rig.ui.find_current == ui.find_current {
                 break;
             }
-            fresh.run(ProseCommand::FindNext);
+            fresh.run(ProseCommand::Find(FindCommand::FindNext));
         }
         fresh.rig.ui.viewport = ui.viewport;
         fresh.rig.ui.caret_affinity = ui.caret_affinity;
@@ -816,6 +813,11 @@ macro_rules! over {
     ($ids:ident, $name:ident $(, $field:ident: $value:expr)*) => {
         ProseCommand::$name { anchor: $ids.held.0, focus: $ids.held.1, $($field: $value,)* }
     };
+    ($ids:ident, in $family:ident $command:ident, $name:ident $(, $field:ident: $value:expr)*) => {
+        ProseCommand::$family($command::$name {
+            anchor: $ids.held.0, focus: $ids.held.1, $($field: $value,)*
+        })
+    };
 }
 
 writes! { ids;
@@ -823,12 +825,6 @@ writes! { ids;
     DeleteText => ProseKey::Backspace,
     DeleteRange => ProseKey::Backspace,
     SplitBlock => ProseKey::Enter,
-    ApplyMark => ProseCommand::ApplyMark {
-        block_id: ids.first, range: span(0, 8), key: MarkRoot::Bold.key(), value: None,
-    },
-    RemoveMark => ProseCommand::RemoveMark {
-        block_id: ids.first, range: span(22, 25), key: MarkRoot::Link.key(),
-    },
     InsertBlock => ProseCommand::InsertBlock {
         parent_id: None,
         after_id: Some(ids.title),
@@ -880,16 +876,6 @@ writes! { ids;
         rows: Len::<Row>::new(2),
         cols: Len::<Col>::new(2),
     },
-    InsertTableRow => ProseCommand::InsertTableRow {
-        table_id: ids.table, after_row: Some(ids.rows[0]),
-    },
-    DeleteTableRow => ProseCommand::DeleteTableRow { row_id: ids.rows[2] },
-    InsertTableCol => ProseCommand::InsertTableCol {
-        table_id: ids.table, at_col: Pos::<Col>::new(1), width: None,
-    },
-    DeleteTableCol => ProseCommand::DeleteTableCol {
-        table_id: ids.table, col_index: Pos::<Col>::new(2),
-    },
     ResizeTableCol => ProseCommand::ResizeTableCol {
         table_id: ids.table, col_index: Pos::<Col>::new(1), width: points(90.0),
     },
@@ -897,13 +883,6 @@ writes! { ids;
         table_id: ids.table, start: pos((1, 1)), end: pos((1, 2)), mode: MergeMode::All,
     },
     UnmergeTableCell => ProseCommand::UnmergeTableCell { cell_id: ids.merged },
-    SetCellStyle => ProseCommand::SetCellStyle {
-        cell_id: ids.cell,
-        bg: Some(ambre_core::Rgb::from_bits(0x00ff_8800)),
-        valign: None,
-        border: None,
-        padding: Some(points(6.0)),
-    },
     DrawTableBorders => ProseCommand::DrawTableBorders(crate::message::TableBorders {
         table_id: ids.table,
         start: pos((1, 1)),
@@ -967,13 +946,6 @@ writes! { ids;
     },
     UpdateTocConfig => ProseCommand::UpdateTocConfig {
         block_id: ids.toc, max_level: HeadingLevel::H1, numbered: TocNumbering::Plain,
-    },
-    InsertImage => ProseCommand::InsertImage {
-        parent_id: None,
-        after_id: Some(ids.title),
-        content_hash: hash_of("b"),
-        alt: Validated::new("A pier."),
-        size: DisplaySize::new(Px::<Doc>::new(200.0), Px::<Doc>::new(300.0)),
     },
     ResizeImage => ProseCommand::ResizeImage {
         block_id: ids.picture,
@@ -1041,35 +1013,35 @@ writes! { ids;
         style: ListStyle::Bullet,
         marker: ListMarker { before: None, after: None }),
     SetSelectionStyle => over!(ids, SetSelectionStyle, style: ids.style.clone()),
-    CreateStyleFromSelection => over!(ids, CreateStyleFromSelection,
+    CreateStyleFromSelection => over!(ids, in Style StyleCommand, CreateStyleFromSelection,
         name: Opaque::new("Aside".to_owned()), kind: StyleKind::Paragraph),
-    EditStyle => ProseCommand::EditStyle {
+    EditStyle => ProseCommand::Style(StyleCommand::EditStyle {
         style: ids.style.clone(),
         edit: StyleEdit::SetMark {
             key: MarkRoot::FontSize.key(), value: mark(MarkRoot::FontSize, "18"),
         },
-    },
+    }),
     CopyFormat => over!(ids, CopyFormat, step: FormatStep::Lay),
-    UpdateStyleToMatch => over!(ids, UpdateStyleToMatch),
-    RenameStyle => ProseCommand::RenameStyle {
+    UpdateStyleToMatch => over!(ids, in Style StyleCommand, UpdateStyleToMatch),
+    RenameStyle => ProseCommand::Style(StyleCommand::RenameStyle {
         style: ids.style.clone(), name: Opaque::new("Lede".to_owned()),
-    },
-    DeleteStyle => ProseCommand::DeleteStyle { style: ids.style.clone() },
-    RestoreStyle => ProseCommand::RestoreStyle { style: ids.style.clone() },
-    ClearSourceProperty => over!(ids, ClearSourceProperty,
+    }),
+    DeleteStyle => ProseCommand::Style(StyleCommand::DeleteStyle { style: ids.style.clone() }),
+    RestoreStyle => ProseCommand::Style(StyleCommand::RestoreStyle { style: ids.style.clone() }),
+    ClearSourceProperty => over!(ids, in Style StyleCommand, ClearSourceProperty,
         property: SourceProperty::Mark(MarkRoot::Underline.key())),
     IndentSelection => over!(ids, IndentSelection, step: IndentStep::In),
     SetDefaultFont => ProseCommand::SetDefaultFont {
         font: DefaultFont::Body(ambre_core::FontFamily::Serif),
     },
-    ReplaceOne => ProseCommand::ReplaceOne { replacement: "term".to_owned() },
-    ReplaceAll => ProseCommand::ReplaceAll { replacement: "term".to_owned() },
-    CorrectSpelling => ProseCommand::CorrectSpelling {
+    ReplaceOne => ProseCommand::Find(FindCommand::ReplaceOne { replacement: "term".to_owned() }),
+    ReplaceAll => ProseCommand::Find(FindCommand::ReplaceAll { replacement: "term".to_owned() }),
+    CorrectSpelling => ProseCommand::Spelling(SpellingCommand::CorrectSpelling {
         block_id: ids.first,
         range: span(13, 16),
         replacement: Validated::<ambre_convert::spelling::SpellWord>::parse("the")
             .expect("a word"),
-    },
+    }),
     InsertFootnote => ProseCommand::InsertFootnote {
         block_id: ids.first, pos: at(3), note_text: "another".to_owned(),
     },
@@ -1151,9 +1123,9 @@ fn ground(write: Case, ids: &Ids) -> Vec<ProseCommand> {
         Case::InsertHeaderField => vec![ProseCommand::SetHeaderEnabled {
             shown: BandState::On,
         }],
-        Case::RestoreStyle => vec![ProseCommand::DeleteStyle {
+        Case::RestoreStyle => vec![ProseCommand::Style(StyleCommand::DeleteStyle {
             style: ids.style.clone(),
-        }],
+        })],
         Case::ReopenComment => vec![ProseCommand::ResolveComment {
             comment_id: ids.thread,
         }],
@@ -1170,8 +1142,6 @@ fn kind_of(command: &ProseCommand) -> Kind {
         C::DeleteText { .. } => Case::DeleteText,
         C::DeleteRange { .. } => Case::DeleteRange,
         C::SplitBlock { .. } => Case::SplitBlock,
-        C::ApplyMark { .. } => Case::ApplyMark,
-        C::RemoveMark { .. } => Case::RemoveMark,
         C::InsertBlock { .. } => Case::InsertBlock,
         C::DeleteBlock { .. } => Case::DeleteBlock,
         C::MoveBlock { .. } => Case::MoveBlock,
@@ -1185,14 +1155,9 @@ fn kind_of(command: &ProseCommand) -> Kind {
         C::SetParagraphStyle { .. } => Case::SetParagraphStyle,
         C::SetTabStop { .. } => Case::SetTabStop,
         C::InsertTable { .. } => Case::InsertTable,
-        C::InsertTableRow { .. } => Case::InsertTableRow,
-        C::DeleteTableRow { .. } => Case::DeleteTableRow,
-        C::InsertTableCol { .. } => Case::InsertTableCol,
-        C::DeleteTableCol { .. } => Case::DeleteTableCol,
         C::ResizeTableCol { .. } => Case::ResizeTableCol,
         C::MergeTableCells { .. } => Case::MergeTableCells,
         C::UnmergeTableCell { .. } => Case::UnmergeTableCell,
-        C::SetCellStyle { .. } => Case::SetCellStyle,
         C::DrawTableBorders(_) => Case::DrawTableBorders,
         C::FormatTableCells { .. } => Case::FormatTableCells,
         C::InsertTableLines { .. } => Case::InsertTableLines,
@@ -1208,7 +1173,6 @@ fn kind_of(command: &ProseCommand) -> Kind {
         C::StepTableCell { .. } => Case::StepTableCell,
         C::InsertToc { .. } => Case::InsertToc,
         C::UpdateTocConfig { .. } => Case::UpdateTocConfig,
-        C::InsertImage { .. } => Case::InsertImage,
         C::ResizeImage { .. } => Case::ResizeImage,
         C::SetImageAlign { .. } => Case::SetImageAlign,
         C::SetImageAlt { .. } => Case::SetImageAlt,
@@ -1233,19 +1197,19 @@ fn kind_of(command: &ProseCommand) -> Kind {
         C::ToggleSelectionHeading { .. } => Case::ToggleSelectionHeading,
         C::SetSelectionList { .. } => Case::SetSelectionList,
         C::SetSelectionStyle { .. } => Case::SetSelectionStyle,
-        C::CreateStyleFromSelection { .. } => Case::CreateStyleFromSelection,
-        C::EditStyle { .. } => Case::EditStyle,
+        C::Style(StyleCommand::CreateStyleFromSelection { .. }) => Case::CreateStyleFromSelection,
+        C::Style(StyleCommand::EditStyle { .. }) => Case::EditStyle,
         C::CopyFormat { step: FormatStep::Lay, .. } => Case::CopyFormat,
-        C::UpdateStyleToMatch { .. } => Case::UpdateStyleToMatch,
-        C::RenameStyle { .. } => Case::RenameStyle,
-        C::DeleteStyle { .. } => Case::DeleteStyle,
-        C::RestoreStyle { .. } => Case::RestoreStyle,
-        C::ClearSourceProperty { .. } => Case::ClearSourceProperty,
+        C::Style(StyleCommand::UpdateStyleToMatch { .. }) => Case::UpdateStyleToMatch,
+        C::Style(StyleCommand::RenameStyle { .. }) => Case::RenameStyle,
+        C::Style(StyleCommand::DeleteStyle { .. }) => Case::DeleteStyle,
+        C::Style(StyleCommand::RestoreStyle { .. }) => Case::RestoreStyle,
+        C::Style(StyleCommand::ClearSourceProperty { .. }) => Case::ClearSourceProperty,
         C::IndentSelection { .. } => Case::IndentSelection,
         C::SetDefaultFont { .. } => Case::SetDefaultFont,
-        C::ReplaceOne { .. } => Case::ReplaceOne,
-        C::ReplaceAll { .. } => Case::ReplaceAll,
-        C::CorrectSpelling { .. } => Case::CorrectSpelling,
+        C::Find(FindCommand::ReplaceOne { .. }) => Case::ReplaceOne,
+        C::Find(FindCommand::ReplaceAll { .. }) => Case::ReplaceAll,
+        C::Spelling(SpellingCommand::CorrectSpelling { .. }) => Case::CorrectSpelling,
         C::InsertFootnote { .. } => Case::InsertFootnote,
         C::EditFootnote { .. } => Case::EditFootnote,
         C::DeleteFootnote { .. } => Case::DeleteFootnote,
@@ -1267,7 +1231,7 @@ fn kind_of(command: &ProseCommand) -> Kind {
         // The four formats land through one path, from one intermediate form.
         C::Interop(InteropRequest::Import(_)) => Case::Import,
         // The command waits for the Sync worker to store the bytes, then
-        // lands as the block `InsertImage` writes.
+        // writes the picture block.
         C::InsertImageFile { .. }
         | C::InsertPictures { .. }
         // The create path runs it before any page opens the document.
@@ -1285,16 +1249,16 @@ fn kind_of(command: &ProseCommand) -> Kind {
         | C::ReadMarks { .. }
         | C::CopyFormat { step: FormatStep::Take, .. }
         | C::ReadBlockKind { .. }
-        | C::ListStyles
-        | C::StopReadingStyle
-        | C::ReadStyle { .. }
-        | C::FindStart { .. }
-        | C::FindNext
-        | C::FindPrev
-        | C::FindClose
-        | C::SuggestSpelling { .. }
-        | C::IgnoreSpelling { .. }
-        | C::AddToDictionary { .. }
+        | C::Style(StyleCommand::ListStyles)
+        | C::Style(StyleCommand::StopReadingStyle)
+        | C::Style(StyleCommand::ReadStyle { .. })
+        | C::Find(FindCommand::FindStart { .. })
+        | C::Find(FindCommand::FindNext)
+        | C::Find(FindCommand::FindPrev)
+        | C::Find(FindCommand::FindClose)
+        | C::Spelling(SpellingCommand::SuggestSpelling { .. })
+        | C::Spelling(SpellingCommand::IgnoreSpelling { .. })
+        | C::Spelling(SpellingCommand::AddToDictionary { .. })
         | C::FollowCrossRef { .. }
         | C::UpdateCursor { .. }
         | C::Interop(InteropRequest::Export(_)) => return Kind::Reads,
