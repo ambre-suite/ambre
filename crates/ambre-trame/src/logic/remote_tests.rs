@@ -818,3 +818,45 @@ fn a_merge_that_loses_its_corner_line_repaints_its_block() {
     let held = run(&program);
     assert!(held.is_ok(), "{held:?}");
 }
+
+/// A peer inserts a row between a formula and the cell it reads, on the sheet
+/// in view or on another one. The formula stays in place, and its displayed
+/// text names the next row. The batch names its cell (`TRAME-284`).
+#[test]
+fn a_formula_whose_displayed_reference_moved_repaints() {
+    let peer = |edit| Step::Author { who: 0, edit };
+    let write = |row, text: &str| {
+        peer(Edit::Write {
+            row,
+            col: 0,
+            text: text.to_owned(),
+        })
+    };
+    let deliver = || Step::Deliver { who: 0, n: 1 };
+    let same = [
+        write(8, "7"),
+        deliver(),
+        write(0, "=A9*2"),
+        deliver(),
+        peer(Edit::InsertRow { at: 5 }),
+        deliver(),
+    ];
+    let other = [
+        write(8, "7"),
+        deliver(),
+        Step::Switch,
+        Step::Local {
+            edit: Edit::Write {
+                row: 0,
+                col: 0,
+                text: "=Sheet1!A9*2".to_owned(),
+            },
+        },
+        peer(Edit::InsertRow { at: 5 }),
+        deliver(),
+    ];
+    for program in [&same, &other] {
+        let held = run(program);
+        assert!(held.is_ok(), "{held:?}");
+    }
+}
