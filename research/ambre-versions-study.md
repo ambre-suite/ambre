@@ -87,5 +87,54 @@ One shared root `versions` in the three applications, owned by a new foundation 
 Order: the shared root and the list, the read-only view, the restore in Trame, then Toile, then Prose, whose
 hidden blocks make it the hardest.
 
-**To prove first, before any contract row:** the difference writer of Prose over a block already swept, the undo
-of a restore, and the memory of two large documents in the browser.
+## 5. The three proofs
+
+Three scratch programs answer what section 4 left open. None of their code is in the repository.
+
+**The difference writer of Prose holds.** It ran on the real `ProseState`, over blocks edited, hidden, moved,
+added and set in bold. The restored document equals the version, letters, marks, fields and order.
+
+| Case | Result |
+|---|---|
+| a block hidden, not swept | it shows again under its own identity, and a cursor set in it before still resolves |
+| a block already swept | it returns with its content under a new identity. Its old cursors point into an empty body, so a comment on it is lost |
+| two users restore the same swept block at once | both devices converge, and the block stands twice |
+| the size | 1 000 paragraphs, half of them changed: one delta of 7 KB, against 235 KB for the plain `revert_to` on another document |
+
+The double block needs a rule. A block a restore creates carries the identity it replaces, and every reader
+keeps one block per such identity. The schema already does so for the paragraph each peer grows in an empty
+document. The writer must also map a cross reference or a note that names a swept block. The program did not
+cover those two.
+
+**The undo of a restore holds.** One undo gives back the exact state before the restore, and one redo the
+version again. The older steps of the stack still undo. Words another user typed after the restore survive the
+undo. Words typed in a block the restore had hidden come back with it.
+
+**The memory is the real cost.** Loro ran in Chromium, in a release wasm build with the default allocator. The
+figures are the size of the linear memory, which never shrinks.
+
+| Document | Snapshot | Open alone | With an old version open | Time to open the version |
+|---|---|---|---|---|
+| 600 paragraphs, 12 000 edits | 0.9 MB | 4 MB | 18 MB | 0.15 s |
+| 3 000 paragraphs, 60 000 edits | 4.5 MB | 16 MB | 86 MB | 0.48 s |
+| 6 000 paragraphs, 240 000 edits | 11.8 MB | 38 MB | 259 MB | 1.9 s |
+
+A checkout expands the whole history, so its cost follows the count of edits and not the text. Closing the
+version and opening another adds nothing: the freed memory serves again. But the converter thread shares the
+heap of the page (`ARCH-001`). The peak then stays until a reload, for a feature a user opens once a month.
+
+Two answers, to choose before the code:
+
+1. **A module with its own memory**, as the converter modules have. It opens the version, answers with the
+   state alone, about 2 MB on the second document, and is dropped with its memory. It costs a second copy of
+   Loro to download, on the first use alone. This page recommends it.
+2. **The shared heap**, with a ceiling on the count of edits past which a phone refuses to open a version.
+
+Not measured: a real phone, the size of that module, and the layout of the old state in the view.
+
+## 6. Two additions of the review
+
+* **The history is never cut** becomes a contract row for the three applications. A test refuses a shallow
+  snapshot in their export and in their import, and a gate finds the call in their code.
+* **The Share dialog says that a new member can read the older versions**, and offers to share a copy without
+  history. The duplicate exists already. The owner rules on the words.
