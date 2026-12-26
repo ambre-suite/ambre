@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**7449 rows: 7064 shipped, of which 18 loose. 385 unbuilt.**
+**7450 rows: 7065 shipped, of which 18 loose. 385 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2713 | 853 | 1196 | 1493 | 791 | 7046 |
+| `verified` | 2713 | 853 | 1196 | 1493 | 792 | 7047 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 18 |  |  |  |  | 18 |
 | `unimplemented` | 135 | 47 | 32 | 21 | 150 | 385 |
@@ -201,7 +201,7 @@
 | `ambre-spec-murmure-pins.md` | 10 | 1 | 1 |  | 9 |
 | `ambre-spec-murmure-reactions.md` | 8 | 8 | 8 |  |  |
 | `ambre-spec-murmure-search.md` | 21 | 10 | 10 |  | 11 |
-| `ambre-spec-murmure-segments.md` | 33 | 33 | 33 |  |  |
+| `ambre-spec-murmure-segments.md` | 34 | 34 | 34 |  |  |
 | `ambre-spec-murmure-sidebar.md` | 26 | 18 | 18 |  | 8 |
 | `ambre-spec-murmure-spaces.md` | 61 | 56 | 56 |  | 5 |
 | `ambre-spec-murmure-threads.md` | 46 | 40 | 40 |  | 6 |
@@ -270,7 +270,7 @@
 | `ambre-spec-murmure-reactions.md` | MURMURE-091..097,884 |
 | `ambre-spec-murmure-schema.md` | MURMURE-001..020,157,437,566,582,770 |
 | `ambre-spec-murmure-search.md` | MURMURE-147..151,313..316,318..322,336..337,478,496,736,946,948 |
-| `ambre-spec-murmure-segments.md` | MURMURE-062..077,153,222,238..239,263,435..436,481..483,876,878,881..883,886..887 |
+| `ambre-spec-murmure-segments.md` | MURMURE-062..077,153,222,238..239,263,435..436,481..483,876,878,881..883,886..887,952 |
 | `ambre-spec-murmure-sidebar.md` | MURMURE-275..289,298,720..725,917..920 |
 | `ambre-spec-murmure-spaces.md` | MURMURE-031..045,234..237,247..250,254,258,301..304,317,466,479..480,487,583..585,635,671..673,764..769,771..774,776,841..842,847..848,870,877,879,892..893 |
 | `ambre-spec-murmure-threads.md` | MURMURE-105..112,260..261,290..295,415,484..485,497,532..533,538..539,545..548,588,732..735,737..741,806..807,858,891,914..916,941 |
