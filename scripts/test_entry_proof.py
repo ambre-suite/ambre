@@ -89,7 +89,8 @@ class Case(unittest.TestCase):
             "crates/ambre-belt/src/trame_tests.rs",
             '#[test]\nfn a_script_acts() { page.script("b.click()"); }\n'
             "#[test]\nfn a_driver_acts() { press(page); }\n"
-            "fn press(page: &Page) { page.browser.perform(json!([])); }\n",
+            "fn press(page: &Page) { page.browser.perform(json!([])); }\n"
+            '#[test]\nfn a_dropped_file_acts() { page.browser.cdp("Input.dispatchDragEvent", at); }\n',
         )
         self.code = ep.TestCode(self.root / "crates")
 
@@ -115,6 +116,7 @@ class Proofs(Case):
         for cited in ("ambre_trame::chrome_ui::a_click_acts",
                       "ambre_trame::chrome_ui::a_page_helper_acts",
                       "ambre_belt::trame::tests::a_driver_acts",
+                      "ambre_belt::trame::tests::a_dropped_file_acts",
                       "ambre_trame::chrome_ui::a_finger_acts",
                       "ambre_trame::view::tests::a_gated_chord_acts"):
             with self.subTest(cited):

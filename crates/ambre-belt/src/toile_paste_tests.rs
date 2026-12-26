@@ -64,8 +64,9 @@ async fn a_page_and_a_range_of_a_sheet_each_land_as_one_note() {
     select_all_until(&second, "2 elements selected").await;
 }
 
-/// `TOILE-356`: a screenshot, or a picture file with its name, pasted on a
-/// board lands as a picture, and one undo takes it back.
+/// `TOILE-356`: a picture the clipboard of the system holds lands with the
+/// paste chord. A picture file with its name lands too, and one undo takes
+/// each back.
 #[tokio::test(flavor = "multi_thread")]
 #[cfg_attr(
     not(feature = "browser"),
@@ -80,6 +81,30 @@ async fn a_screenshot_lands_as_a_picture() {
         page.command("Undo").await;
         select_all_until(&page, "Nothing selected").await;
     }
+
+    page.browser.permit("clipboard-write").await;
+    let wrote = page
+        .browser
+        .script_async(
+            "const [bytes, done] = arguments; \
+             const png = new Blob([new Uint8Array(bytes)], { type: 'image/png' }); \
+             navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]) \
+               .then(() => done('ok'), e => done(e.name));",
+            json!([square_png([255, 0, 255])]),
+        )
+        .await;
+    assert_eq!(wrote, json!("ok"));
+    // The click gives the board the keys the scripted palette took.
+    press(&page, canvas_centre(&page).await, 0).await;
+    page.browser
+        .perform(json!([{ "type": "key", "id": "keyboard", "actions": [
+            { "type": "keyDown", "value": "\u{E009}" },
+            { "type": "keyDown", "value": "v" },
+            { "type": "keyUp", "value": "v" },
+            { "type": "keyUp", "value": "\u{E009}" },
+        ]}]))
+        .await;
+    select_all_until(&page, "Image").await;
 }
 
 /// `TOILE-UI-532`, `TOILE-360`: right after the paste of two lines, the

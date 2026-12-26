@@ -161,7 +161,8 @@ ROOTS = (
     (VIEW_TOUCH, re.compile(r"\.touch_down\(")),
     (PAGE_EVENT, re.compile(r"\.dispatch_event\(|\.click\(\)")),
 )
-DRIVER = re.compile(r"\.perform\(")
+# An action of WebDriver, or a file of the disk Chrome drags over the page.
+DRIVER = re.compile(r"\.perform\(|\"Input\.dispatchDragEvent\"")
 BINDING = re.compile(r"\bwasmBindings\b")
 BELT = "ambre_belt"
 
@@ -187,7 +188,7 @@ def in_order(source: str, code: str) -> tuple[str, ...]:
     `source` and `code` are one body with the same offsets, as written and blanked.
     """
     text = COMMENT.sub(lambda m: m[1] or " " * len(m[0]), source)
-    found = [(m.start(), DRIVER_EVENT) for m in DRIVER.finditer(code)]
+    found = [(m.start(), DRIVER_EVENT) for m in DRIVER.finditer(text)]
     found += [(m.start(), BINDING_CALL) for m in BINDING.finditer(text)]
     found += [(m.start(), m[1]) for m in CALL.finditer(code)]
     return tuple(step for _, step in sorted(found))
