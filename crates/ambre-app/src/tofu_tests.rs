@@ -369,3 +369,29 @@ async fn the_confirming_action_hands_the_prompt_to_the_relay() {
     assert_eq!(m.prompt.get_untracked(), None);
     m.root.remove();
 }
+
+/// `CHROME-691`: the copy action writes the whole fingerprint to the
+/// clipboard, and decides nothing.
+#[wasm_bindgen_test]
+async fn the_copy_action_writes_the_fingerprint_and_decides_nothing() {
+    let prompt = fetched(5);
+    let m = mount(prompt.clone()).await;
+    let clipboard = web_sys::window().unwrap().navigator().clipboard();
+    // The write itself needs a user activation, which no script gives.
+    let stub = js_sys::Function::new_with_args(
+        "clipboard",
+        "clipboard.writeText = (text) => { clipboard.copied = text; return Promise.resolve(); };",
+    );
+    stub.call1(&wasm_bindgen::JsValue::NULL, &clipboard)
+        .unwrap();
+    find(&m, ".ambre-tofu-copy").click();
+    let copied = js_sys::Reflect::get(&clipboard, &"copied".into()).unwrap();
+    js_sys::Reflect::delete_property(&clipboard, &"writeText".into()).unwrap();
+    assert_eq!(
+        copied.as_string().as_deref(),
+        Some(prompt.fingerprint.as_str())
+    );
+    assert!(m.dialog.open(), "the prompt still waits");
+    assert_eq!(m.confirmed.get_untracked(), None);
+    m.root.remove();
+}

@@ -4768,10 +4768,13 @@ fn each_insert_of_the_creation_bar_lands_after_the_caret_block() {
         (INSERT_SEPARATOR, BlockType::HRule),
     ] {
         let mut rig = Rig::new(&["first", "last"]);
-        assert_eq!(rig.format(id), None, "{id:?} with no caret");
+        rig.input(ProseInput::Format(id));
+        assert!(rig.sent.is_empty(), "{id:?} with no caret");
         let first = rig.blocks()[0];
         caret_at(&mut rig, first, 2);
-        assert!(rig.format(id).is_some(), "{id:?}");
+        rig.input(ProseInput::Format(id));
+        rig.deliver();
+        rig.lay();
         let blocks = rig.blocks();
         assert_eq!(blocks.len(), 3, "{id:?}");
         assert_eq!(blocks.first(), Some(&first));
