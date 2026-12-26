@@ -990,7 +990,13 @@ fn a_listed_meta_walks_under_the_word_of_its_open_space() {
         DocType::Murmure,
         crate::Existence::OnRelay,
     );
-    space.word.removed.insert(Id::<User>::mint());
+    space.word.removed.insert(
+        Id::<User>::mint(),
+        crate::membership_log::MemberKeys {
+            key: ambre_core::FixedBytes::from_array([7; 32]),
+            keys: ambre_core::FixedBytes::from_array([7; 32]),
+        },
+    );
     let word = space.word.clone();
     state.documents.insert(document_id, space);
     assert_eq!(state.log_rule(meta).space, None);
@@ -1867,7 +1873,13 @@ fn a_space_listing_with_a_new_word_walks_its_channel_logs_again() {
     assert!(!walks(&state), "the word held walks nothing");
 
     let mut word = membership_log::SpaceWord::default();
-    word.removed.insert(Id::<User>::mint());
+    word.removed.insert(
+        Id::<User>::mint(),
+        crate::membership_log::MemberKeys {
+            key: ambre_core::FixedBytes::from_array([7; 32]),
+            keys: ambre_core::FixedBytes::from_array([7; 32]),
+        },
+    );
     state.handle_sync_event(listing(2, word));
     assert!(walks(&state), "a new word walks the channel log again");
 }

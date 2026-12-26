@@ -140,7 +140,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SYNC`, s
 | `SYNC-124` | `FAIL` | Given a wrapped key whose identifier differs from the one its invite names, the client MUST refuse the key. | this spec section 3; `SYNC-115` | `ambre_sync::updates::tests::a_key_the_invitation_does_not_name_is_refused` -- a verified invite naming another key leaves the copy unheld | none | verified |
 | `SYNC-106` | `POST` | An entry signed by the member it adds MUST count as valid only under a rule of the application that owns the document. | this spec section 3 | `ambre_sync::membership_log::tests::a_self_join_counts_only_under_the_applications_rule` -- the same self-join verifies under an accepting rule and is dropped under the default one; `ambre_sync::sharing::tests::the_member_list_admits_a_self_join_only_in_a_marked_log` -- at the member list, only the log of a catalogued channel's `meta` admits it; `ambre_sync::membership_log::tests::a_public_channel_admits_a_self_join_up_to_editor` -- the public channel rule admits no self-join above editor; `ambre_sync::channels::tests::a_listing_marks_the_meta_of_a_listed_channel_alone` -- a listing marks the log of meta alone, and forgets it once no catalogue lists the channel; `ambre_sync::channels::tests::a_self_join_extends_the_log_the_join_head_names` -- the self-join takes the place and the link the join head names, with the role the relay grants, and an empty log takes none | none | verified |
 | `SYNC-190` | `POST` | The log of a public channel MUST admit the self-join of a member of its space from the moment the relay holds the channel, on the client that created it too. | this spec section 3; `SYNC-106` | `ambre_sync::channels::tests::a_created_public_channel_admits_a_self_join_at_once` -- a created public channel marks its log at once, a refused creation and a private channel mark none | none | verified |
-| `SYNC-227` | `FAIL` | Given a self-join of a channel log whose member the space log does not hold present under the same signing and exchange keys, the client MUST count it invalid. | audit `N24`; this spec section 3; `SYNC-106` | `ambre_sync::membership_log::tests::a_self_join_counts_only_for_a_present_member_of_the_space_under_its_keys` -- a self-join under a key of the relay, under a swapped exchange key, for a member the space never held, for a member it removed, and with no space word at hand each end the chain, so no call admits the member and no rotation wraps for it; `ambre_sync::sharing::tests::the_member_list_admits_a_self_join_only_in_a_marked_log` -- at the member list, the public-channel rule with no space word verifies no self-join | none | verified |
+| `SYNC-227` | `FAIL` | Given a self-join of a channel log, the chain MUST end there unless the log of the space held that member, now or before, under the same signing and exchange keys. While the space does not hold them, they MUST have no standing in the channel: no wrap, no confirmation, no link in force. | audit `N24`, and the ruling of the owner of 2026-12-26 in this spec section 3; `SYNC-106`; `SYNC-403` | `ambre_sync::membership_log::tests::a_self_join_counts_only_for_a_member_of_the_space_under_its_keys` -- a key of the relay, a swapped exchange key, a member the space never held and no space word at hand each end the chain; `::a_member_gone_from_the_space_keeps_their_words_and_no_standing` -- the entries after the join count, with a signed departure and with none, and a return gives the standing back; `::a_member_gone_from_the_space_brings_no_stranger_in`; `ambre_belt::murmure::tests::cold_open::a_channel_opens_for_everyone_after_a_member_leaves_its_space` -- the real relay in Chrome, the member who stays, a newcomer and the one who comes back each read every message; `ambre_sync::sharing::tests::the_member_list_admits_a_self_join_only_in_a_marked_log` | none | verified |
 | `SYNC-107` | `FRAME` | Recording an entry MUST NOT change an earlier entry of the log. | this spec section 3 | `ambre_server::routes::tests::handler_tests::the_register_keeps_each_signed_entry_beside_the_rows` -- a third entry leaves the first two byte for byte, and a stale position is refused | none | verified |
 | `SYNC-266` | `FAIL` | Given a members answer whose log does not walk from the anchor the open accepted, a settle, a revoke, an invite or a role change MUST write nothing. | this spec section 3; `SYNC-104`, `SYNC-198`; audit `N32` | type-level -- `entry_after` and `rotate_entries_for` take an `AnchoredLog`, which `Footing::walk` alone builds, and only the checks of an open, a creation this client signed or a sealed catalogue anchor build a `Footing`; `ambre_sync::sharing::tests::a_settle_posts_nothing_on_a_log_the_relay_rooted` -- a log the relay rooted on a copy it wrapped, signing its own exchange key, gets no post; `ambre_sync::sharing::tests::a_revoke_posts_nothing_on_a_log_the_relay_rooted` -- the same answer gets no removal, and the user reads a refusal; `ambre_sync::sharing::tests::an_invite_posts_nothing_on_a_log_the_relay_rooted` -- the same answer gets no share; `ambre_sync::sharing::tests::a_role_change_patches_nothing_on_a_log_the_relay_rooted` -- the same answer gets no role change | none | verified |
 | `SYNC-267` | `FAIL` | Given a members answer whose log does not pass through the latest head this client walked or signed, a path that writes members or keys MUST write nothing. | this spec section 3; `SYNC-266`; audit `N33` | `ambre_sync::sharing::tests::a_settle_posts_nothing_on_a_log_cut_before_a_head_it_walked` -- the genuine log cut before a revoke this client walked, with the row of the revoked member, gets no post; `ambre_sync::sharing::tests::a_write_stands_on_the_head_this_client_signed` -- a revoke leaves the head after its own entry, a settle then refuses the log cut before it and accepts the log that holds it; `ambre_sync::sharing::tests::a_footing_moves_forward_on_its_own_log_alone` -- an earlier head and a log on another anchor move nothing | none | verified |
@@ -218,6 +218,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SYNC`, s
 | `SYNC-402` | `FAIL` | Given a listed snapshot with no signature that proves it, a removal MUST leave its name out and post all the same. | this spec section 3; `SYNC-401`; `AUTHOR-031` | `ambre_sync::sharing::tests::every_removal_names_the_standing_snapshots_it_can_prove` -- a swapped digest, document or horizon, a signature by another member for another author, one by a stranger, a document the removal does not cap and a row that does not read each leave no name, and a relay that lists nothing holds no removal back | none | verified |
 | `SYNC-403` | `POST` | A removal from a space MUST sign, in one request, the removal of the member from each channel of the space that the relay lists to its author. It MUST cap the member in the documents open on the author's client that hold a write of theirs, leave every other one uncapped, and open none. | this spec section 3; `ambre-spec-server.md`, `SRV-491`, `SRV-492`; `SYNC-401`; `ambre-spec-op-authorship.md`, `AUTHOR-047` | `ambre_sync::sharing::tests::every_exit_from_a_space_signs_for_each_channel` -- a leave, the deletion of an account and a removal by an owner each cap an open channel, leave a closed one uncapped and name the standing snapshots of both; `::an_exit_from_a_space_reads_again_and_refuses_a_cut_log`; `ambre_sync::updates::tests::an_exit_from_a_space_reads_the_open_documents_whose_replay_is_done` | none | verified |
 | `SYNC-404` | `FAIL` | Given a user in more channels of a space than one request signs for, a leave MUST sign nothing and say how many channels to leave first. A removal by an owner MUST go through all the same. | this spec section 3; `SYNC-403`; `ambre-spec-server.md`, `SRV-491` | `ambre_sync::sharing::tests::too_many_channels_hold_back_a_leave_and_no_removal` -- at the bound and three past it; `::a_departure_at_the_bound_fits_one_request` -- 256 channels of 16 caps and 8 names each | none | verified |
+| `SYNC-407` | `FAIL` | Given a member another member removed from a channel log, a later self-join MUST lift no cap and give no right to write while the space does not hold them. An invite by a member the space no longer holds MUST do no more. | this spec section 3; `SYNC-227`, `SYNC-301` | `ambre_sync::membership_log::tests::a_late_self_join_lifts_no_cap_another_member_signed` -- the cap stands for both, falls once the space holds the member again, and falls with their own join where they had signed it themselves | none | verified |
 
 * **Budget.** the key exchange costs one elliptic-curve operation per member at open, charged to
   the crypto rows of `ambre-spec-budgets.md section 1`. The directory and the role are read off an
@@ -225,7 +226,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SYNC`, s
 * **Boundary.** the wrapped key crosses the relay and the relay can open none of them: `SYNC-010`
   seals each copy for one exchange key. What it learns is who is a member of what, which is the
   membership metadata `ambre-spec-zero-knowledge.md` accepts.
-* **Verification.** 165 `verified`, 1 `unimplemented`. Every pure transform holds, out of the
+* **Verification.** 166 `verified`, 1 `unimplemented`. Every pure transform holds, out of the
   browser: the wrap, the weak key, the pin, the invitee, the role and the log walk. What is loose is
   the branches that only run against a live relay.
 ---
@@ -373,7 +374,7 @@ client check what the relay serves.
   nothing (`SYNC-109`).
 - An entry the member signs for themselves is valid only under a rule of the owning application
   (`SYNC-106`). Murmure accepts a self-join to a public channel of a space, checked against the
-  sealed catalogue of that space. The member must be present in the log of that space, under the
+  sealed catalogue of that space. The log of that space must hold the member, now or before, under the
   signing key and the digest of keys the self-join names (`SYNC-227`). A client that holds no walk of
   the space log counts no self-join.
 
@@ -801,6 +802,23 @@ dated from before their departure. An honest relay refuses them.
 One request signs for at most `SPACE_REMOVALS_MAX` channels. At that bound, with every entry full, it
 weighs 320 KB, for the 2 MB the relay reads. A member of more channels leaves some of them first
 (`SYNC-404`).
+
+**A member gone from the space leaves a log that opens.** They may have joined a channel alone. To
+end the chain at that join would close the channel to everyone who opens it cold. So the join
+passes, and the member has no standing (`SYNC-227`). What they wrote stays readable. The space
+holds them again, and their join gives a standing again.
+
+No clock orders the log of a channel and the log of its space. A relay that helps a removed member
+can append a self-join signed after the removal. Where an owner had removed them from the channel,
+that join counts as a viewer's (`SYNC-407`). A stranger only such members invited gets no standing
+either. A guest invited by a member who then leaves the space loses theirs the same way.
+
+This has two costs, both after an owner removed the member from the channel and they joined it again
+alone. Once they leave the space, words they wrote past the old cap no longer replay. An invite they
+signed since then ends the chain.
+
+An owner of the space may remove a member from it and not own a channel. The log of that channel
+then holds no removal, so no cap bounds the member there.
 
 **A channel caps each document on its own.** Each document of a channel numbers the clocks of an
 author on its own, and the `meta` log vouches for all of them. A revoke or a departure on that log

@@ -2575,20 +2575,21 @@ mod tests {
         }
     }
 
+    fn keys_of(member: &Member) -> crate::membership_log::MemberKeys {
+        crate::membership_log::MemberKeys {
+            key: member.person.public(),
+            keys: crate::sharing::test_member_keys(&member.exchange()),
+        }
+    }
+
     /// The space holds `member` present.
     fn stays(word: &mut SpaceWord, member: &Member) {
-        word.present.insert(
-            member.id(),
-            crate::membership_log::MemberKeys {
-                key: member.person.public(),
-                keys: crate::sharing::test_member_keys(&member.exchange()),
-            },
-        );
+        word.present.insert(member.id(), keys_of(member));
     }
 
     /// The space removed `member`.
     fn removed(word: &mut SpaceWord, member: &Member) {
-        word.removed.insert(member.id());
+        word.removed.insert(member.id(), keys_of(member));
     }
 
     /// Holds `SYNC-222`. Bob leaves a public channel and

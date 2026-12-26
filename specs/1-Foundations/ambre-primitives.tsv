@@ -2440,6 +2440,7 @@ ambre-sync | src/membership_log/walk.rs | crate::membership_log::walk | Log::all
 ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::binds() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/walk.rs | crate::membership_log::walk | Log::creates() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/walk.rs | crate::membership_log::walk | Log::walk(self_join) | param | SelfJoinRule	generic	a predicate rule over one entry, whose bool answers a question
+ambre-sync | src/membership_log/walk.rs | crate::membership_log::walk | Log::walk_with(self_join) | param | SelfJoinRule	generic	a predicate rule over one entry, whose bool answers a question
 ambre-sync | src/membership_log/log.rs | crate::membership_log::log | LogRule.self_join | field | SelfJoinRule	generic	a predicate rule over one entry, whose bool answers a question
 ambre-sync | src/membership_log/log.rs | crate::membership_log::log | SelfJoinRule | alias | fn(&MembershipEntry)->bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | WriterSpan::covers() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
@@ -5746,6 +5747,7 @@ ambre-protocol | src/snapshot_confirm.rs | crate::snapshot_confirm | CONFIRM_HEA
 ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | Readmitted::under_every_cap() | ret | bool	generic	predicate result
 ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | Writers::folds_past_cap_under() | ret | bool	generic	predicate result
 ambre-sync | src/membership_log/walk.rs | crate::membership_log::walk | continues() | ret | bool	generic	predicate result
+ambre-sync | src/membership_log/walk.rs | crate::membership_log::walk | Log::unproven_return() | ret | bool	generic	predicate: whether only members gone from the space add this member back
 ambre-chrome | src/tip.rs | crate::tip | untipped_icons() | ret | Vec<String>	foreign-api	the accessible names the DOM holds for icon controls whose tooltip breaks the rule, which a test prints
 ambre-client-core | src/settings.rs | crate::settings | BOOT_HINT_VERSION | const | &str	generic	the version word that opens a boot hint text, which BootHint::decode matches back: part of the codec of the hint
 ambre-client-core | src/settings.rs | crate::settings | BootHintText.0 | field | String	newtype-inner	the stored text of the boot hint the newtype wraps
