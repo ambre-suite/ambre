@@ -1424,6 +1424,28 @@ fn select_all_spans_the_document_and_keeps_the_window() {
     assert_eq!(rig.ui.viewport.scroll_y, scroll);
 }
 
+/// `PROSE-UI-684`: in a document longer than the pages the
+/// layout carries, select all and Ctrl with End reach the end of the last
+/// paragraph. A bold over the whole text leaves no line out.
+#[test]
+fn the_end_of_a_long_document_is_the_end_of_its_last_paragraph() {
+    let long = words(80);
+    let paragraphs: Vec<&str> = vec![long.as_str(); 400];
+    let mut rig = Rig::new(&paragraphs);
+    let blocks = rig.logic.root_blocks();
+    let last = *blocks.last().expect("a block");
+    let end = Pos::<DocChar>::new(u32::try_from(long.chars().count()).expect("a length"));
+    assert!(rig.ui.run_of(last).is_none(), "its page is not carried");
+    rig.ui.set_caret((blocks[1], Pos::<DocChar>::ZERO));
+    rig.key(ProseKey::SelectAll, false, true);
+    let caret = rig.caret();
+    assert_eq!((caret.block_id, caret.offset), (last, end));
+    rig.ui.set_caret((blocks[1], Pos::<DocChar>::ZERO));
+    rig.key(ProseKey::End, false, true);
+    let caret = rig.caret();
+    assert_eq!((caret.block_id, caret.offset), (last, end));
+}
+
 // -- Hit-testing --------------------------------------------------------------
 
 /// `PROSE-UI-008`, `PROSE-UI-031`, `UI-THREAD-001`: a point drawn at an offset

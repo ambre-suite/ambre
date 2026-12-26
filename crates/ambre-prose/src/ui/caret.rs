@@ -116,9 +116,11 @@ impl ProseUiState {
         if let Some(run) = self.provisional_run(block) {
             return run.data().len().as_axis::<DocChar>();
         }
-        let laid = self
-            .stored_run(block)
-            .map_or(Len::<RunChar>::ZERO, ParleyRunData::len);
+        // The layout names the length of the last text, whatever pages it
+        // carries (`PROSE-UI-684`).
+        let ends = self.shaped.ends().filter(|e| e.last == tree_id(block));
+        let unseen = ends.map_or(Len::<RunChar>::ZERO, |ends| ends.last_len);
+        let laid = self.stored_run(block).map_or(unseen, ParleyRunData::len);
         let end = laid.as_end().as_axis::<DocChar>() + self.draft.delta(block);
         end.len_from(Pos::<DocChar>::ZERO)
     }
