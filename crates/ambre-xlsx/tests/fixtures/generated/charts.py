@@ -6,21 +6,27 @@
   kind, alone and stacked. The last three hold the settings, a second axis, and the
   things Ambre reports as lost.
 - `charts.ods` is LibreOffice's OpenDocument export of `charts.xlsx`, where
-  each chart is a document of its own, `Object 1` to `Object 17`. The script
-  takes out the preview pictures, which no reader opens and which pass the cap
-  of a fixture.
+  each chart is a document of its own, `Object 1` to `Object 17`.
+- `charts_resaved.xlsx` and `charts_resaved.ods` are LibreOffice's saves of
+  the files the codec writes for `charts.xlsx`. A chart LibreOffice does not
+  link to its cells comes back from there with no range.
 
-LibreOffice stamps the date of the run into its file, so a new run changes
+The script takes the preview pictures out of an OpenDocument file. No reader
+opens them, and they pass the cap of a fixture.
+
+LibreOffice stamps the date of the run into its files, so a new run changes
 the bytes and nothing the readers read.
 
-Needs XlsxWriter 3.3.5 and `soffice` (LibreOffice 24.2 wrote the committed
-file). Run from the repository root:
+Needs XlsxWriter 3.3.5, cargo and `soffice` (LibreOffice 24.2 wrote the
+committed files). Run from the repository root:
 `python3 crates/ambre-xlsx/tests/fixtures/generated/charts.py`.
 """
 
 import datetime
+import os
 import re
 import subprocess
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -65,6 +71,11 @@ def without_previews(path):
             new.writestr(entry, data)
 
 
+def save_as(kind, folder, path):
+    subprocess.run(["soffice", "--headless", "--convert-to", kind, "--outdir", folder, path],
+                   check=True, stdout=subprocess.DEVNULL)
+
+
 def main():
     book = xlsxwriter.Workbook(WORKBOOK)
     book.set_properties({"created": datetime.datetime(2026, 1, 1)})
@@ -98,9 +109,15 @@ def main():
     for i, one in enumerate([*charts, settings, combined, lost]):
         sheet.insert_chart(10 + (i // 4) * 16, (i % 4) * 8, one)
     book.close()
-    subprocess.run(["soffice", "--headless", "--convert-to", "ods", "--outdir", HERE, WORKBOOK],
-                   check=True, stdout=subprocess.DEVNULL)
-    without_previews(HERE / "charts.ods")
+    save_as("ods", HERE, WORKBOOK)
+    with tempfile.TemporaryDirectory() as work:
+        subprocess.run(["cargo", "test", "-q", "-p", "ambre-xlsx", "--test", "fixtures",
+                        "the_charts_write_where_asked"],
+                       check=True, env={**os.environ, "AMBRE_CHART_SAMPLES": work})
+        for kind in ("xlsx", "ods"):
+            save_as(kind, HERE, Path(work) / f"charts_resaved.{kind}")
+    for name in ("charts.ods", "charts_resaved.ods"):
+        without_previews(HERE / name)
 
 
 if __name__ == "__main__":

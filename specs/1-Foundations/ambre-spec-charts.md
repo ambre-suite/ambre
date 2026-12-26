@@ -56,7 +56,7 @@ prefix is `CHART`.
 | `CHART-051` | `OBS` | A series of a scatter past 300 dots MUST draw each one smaller and with no ring. | this spec section 3, the painter | `ambre_chart::paint::tests::a_dense_scatter_draws_small_dots` | none | verified |
 | `CHART-052` | `OBS` | Horizontal bars MUST stand in the order the chart stores: from the top, or from the foot as Excel draws them. | this spec section 3, the files | `ambre_chart::paint::tests::bars_from_the_foot_turn_the_labels_and_the_series_over`; `ambre_chart_codec::drawingml::tests::the_bars_of_a_file_keep_their_order` | none | verified |
 | `CHART-053` | `OBS` | A written workbook that holds a chart MUST hold a theme whose six accents are the six colours of Ambre. | this spec section 3, the files; `CHART-021` | `ambre_chart_codec::theme::tests::the_accents_of_the_theme_are_the_colours_of_a_chart`; `ambre_xlsx::drawing::tests::a_workbook_with_a_chart_holds_its_theme` | none | verified |
-| `CHART-054` | `OBS` | A chart written into an `.ods` file MUST follow the cells it cites, not a copy of their values. | this spec section 3, the files | `ambre_chart_codec::odf::tests::a_chart_that_cites_cells_follows_them_and_keeps_a_typed_name` | none | verified |
+| `CHART-054` | `OBS` | A chart written into an `.ods` file MUST follow the cells it cites, not a copy of their values. | this spec section 3, the files | `ambre_chart_codec::odf::tests::a_chart_that_cites_cells_follows_them_and_keeps_a_typed_name`; `ambre_xlsx::fixtures::libreoffice_links_the_charts_the_codec_writes_to_their_cells` | none | verified |
 
 ### 1.2 Reduce a long series
 
