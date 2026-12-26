@@ -1,0 +1,178 @@
+//! The objects the view holds, and the one the user selected.
+
+use ambre_chart::{Laid, Shaper};
+use ambre_core::id::{Floating, Id};
+use ambre_core::{Doc, Px, Size, Surface, Validated};
+use ambre_draw::{FontContext, LayoutContext, ParleyBrush};
+
+use super::FloatingDrag;
+use crate::message::{FloatingBody, FloatingPlace, FloatingSheet, FloatingView};
+use crate::render::ChartFigures;
+
+/// One object, and its drawing once a paint needed it.
+struct Held {
+    view: FloatingView,
+    laid: Option<Laid>,
+}
+
+/// The objects of the active sheet, from the back to the front.
+#[derive(Default)]
+pub struct FloatingViews {
+    held: Vec<Held>,
+    selected: Option<Id<Floating>>,
+    pub(super) drag: Option<FloatingDrag>,
+    /// Where a gesture left an object, until the Logic thread answers.
+    dropped: Option<(Id<Floating>, FloatingPlace)>,
+    layout_cx: LayoutContext<ParleyBrush>,
+}
+
+impl FloatingViews {
+    /// Take an answer of the Logic thread. It names every object, and carries
+    /// the ones that changed. A new one of this user is selected.
+    pub fn take(&mut self, sheet: FloatingSheet) {
+        let mut known = std::mem::take(&mut self.held);
+        let mut changed = sheet.changed;
+        let mut held = |id: &Id<Floating>| {
+            if let Some(at) = changed.iter().position(|view| view.id == *id) {
+                let view = changed.swap_remove(at);
+                return Some(Held { view, laid: None });
+            }
+            let at = known.iter().position(|held| held.view.id == *id)?;
+            Some(known.swap_remove(at))
+        };
+        self.held = sheet.order.iter().filter_map(&mut held).collect();
+        self.dropped = None;
+        if sheet.made.is_some() {
+            self.selected = sheet.made;
+        }
+        let stands = |id: &Id<Floating>| self.held.iter().any(|held| held.view.id == *id);
+        if self.selected.as_ref().is_some_and(|id| !stands(id)) {
+            self.selected = None;
+        }
+        if self.drag.as_ref().is_some_and(|drag| !stands(drag.id())) {
+            self.drag = None;
+        }
+    }
+
+    /// The view left the sheet.
+    pub fn clear(&mut self) {
+        self.held.clear();
+        self.selected = None;
+        self.drag = None;
+        self.dropped = None;
+    }
+
+    /// The objects, from the back to the front.
+    pub fn all(&self) -> impl DoubleEndedIterator<Item = &FloatingView> {
+        self.held.iter().map(|held| &held.view)
+    }
+
+    /// The object the user selected.
+    #[must_use]
+    pub fn selected(&self) -> Option<&FloatingView> {
+        let id = self.selected.as_ref()?;
+        self.all().find(|view| view.id == *id)
+    }
+
+    pub fn select(&mut self, id: Option<Id<Floating>>) {
+        self.selected = id;
+    }
+
+    /// The object past the selected one, back to the first after the last.
+    /// The first one when none is selected.
+    #[must_use]
+    pub fn beside(&self, step: ambre_core::StepDirection) -> Option<Id<Floating>> {
+        let mut before = None;
+        let mut ids = self.held.iter().map(|held| &held.view.id);
+        let Some(selected) = &self.selected else {
+            return ids.next().cloned();
+        };
+        for id in ids.by_ref() {
+            if id == selected {
+                break;
+            }
+            before = Some(id);
+        }
+        let end = match step {
+            ambre_core::StepDirection::Forward => ids
+                .next()
+                .or_else(|| self.held.first().map(|held| &held.view.id)),
+            ambre_core::StepDirection::Backward => {
+                before.or_else(|| self.held.last().map(|held| &held.view.id))
+            }
+        };
+        end.cloned()
+    }
+
+    /// The gesture under way.
+    #[must_use]
+    pub const fn drag(&self) -> Option<&FloatingDrag> {
+        self.drag.as_ref()
+    }
+
+    pub fn hold(&mut self, drag: Option<FloatingDrag>) {
+        self.drag = drag;
+    }
+
+    /// Stand the object `id` at `place` until the Logic thread answers.
+    pub fn drop_at(&mut self, id: Id<Floating>, place: FloatingPlace) {
+        self.dropped = Some((id, place));
+    }
+
+    /// A write was refused: the object goes back where it stood.
+    pub fn recall(&mut self) {
+        self.dropped = None;
+    }
+
+    /// Where `view` stands: where a gesture left it, or where the document
+    /// says.
+    #[must_use]
+    pub fn place<'a>(&'a self, view: &'a FloatingView) -> &'a FloatingPlace {
+        match &self.dropped {
+            Some((id, place)) if *id == view.id => place,
+            _ => &view.place,
+        }
+    }
+
+    /// The drawing of the object `id`, once [`Self::lay`] made it.
+    #[must_use]
+    pub fn laid(&self, id: &Id<Floating>) -> Option<&Laid> {
+        let held = self.held.iter().find(|held| held.view.id == *id)?;
+        held.laid.as_ref()
+    }
+
+    /// Draw the object `id` for a box of `size`, unless it is drawn so.
+    pub fn lay(&mut self, id: &Id<Floating>, size: Size<Px<Doc>>, font_cx: &mut FontContext) {
+        let Some(held) = self.held.iter_mut().find(|held| held.view.id == *id) else {
+            return;
+        };
+        let side = |side: Px<Doc>| Px::<Surface>::new(f64::from(side.get()));
+        let size = Size::new(side(size.width), side(size.height));
+        if held.laid.as_ref().is_some_and(|laid| laid.size() == size) {
+            return;
+        }
+        let mut shaper = Shaper {
+            font_cx,
+            layout_cx: &mut self.layout_cx,
+        };
+        let mut notice =
+            |words: &str| Laid::notice(Validated::new(words.to_owned()), size, &mut shaper);
+        held.laid = Some(match &held.view.body {
+            FloatingBody::Chart(chart) if chart.source.is_none() => {
+                notice(ambre_commands::tr!("The cells of this chart are gone"))
+            }
+            FloatingBody::Chart(chart) if chart.drawing.highest.is_none() => {
+                notice(ambre_commands::tr!("No number in these cells yet"))
+            }
+            FloatingBody::Chart(chart) => Laid::of(
+                &chart.drawing,
+                size,
+                &ChartFigures::new(&chart.styles),
+                &mut shaper,
+            ),
+            FloatingBody::Later => notice(ambre_commands::tr!(
+                "A newer version of Ambre draws this object"
+            )),
+        });
+    }
+}

@@ -614,11 +614,20 @@ impl TrameView {
     /// A finger went down on the grid. It stops any motion left
     /// (`KINETIC-006`).
     pub fn touch_down(&mut self, at: Point<Px<View>>, now: Instant<PageLoad>) {
+        // A finger on the selected chart takes it, and any other one scrolls
+        // the sheet (`TRAME-UI-322`).
+        if self.hold_floating(at).is_yes() {
+            return;
+        }
         self.scroll.press(at, now);
     }
 
     /// A finger moved: past the tap slop the grid follows it, cell by cell.
     pub fn touch_move(&mut self, at: Point<Px<View>>, now: Instant<PageLoad>) {
+        if self.state.floating.drag().is_some() {
+            let _ = self.handle_input(&InputEvent::PointerMove { at });
+            return;
+        }
         let outcome = self.scroll.pan(&mut self.state, at, now);
         self.note_scroll(outcome);
     }
@@ -626,6 +635,10 @@ impl TrameView {
     /// A finger lifted. A pan released with speed keeps moving; a tap is a
     /// click where it landed.
     pub fn touch_up(&mut self, now: Instant<PageLoad>) {
+        if self.state.floating.drag().is_some() {
+            self.drop_floating(None);
+            return;
+        }
         if let Release::Tap { at } = self.scroll.release(now) {
             for ev in [
                 InputEvent::PointerDown {
@@ -649,6 +662,8 @@ impl TrameView {
     /// The browser cancelled the finger: no click and no flick
     /// (`KINETIC-010`).
     pub fn touch_cancel(&mut self) {
+        self.state.floating.hold(None);
+        self.data_dirty = true;
         self.scroll.cancel();
     }
 

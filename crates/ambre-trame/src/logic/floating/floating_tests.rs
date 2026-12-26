@@ -501,7 +501,10 @@ fn an_object_moves_copies_and_stacks() {
     );
     assert_eq!(views(&mut state)[1].place, place(2, 5));
     let outcome = write(&mut state, FloatingWrite::Remove { id: copy.clone() });
-    assert_eq!(told(&outcome).expect("it went").order, [under.clone()]);
+    assert_eq!(
+        told(&outcome).expect("it went").order,
+        std::slice::from_ref(&under)
+    );
     let outcome = state.handle_command(TrameCommand::Undo);
     assert_eq!(told(&outcome).expect("it is back").order, [under, copy]);
 }

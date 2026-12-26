@@ -416,8 +416,11 @@ pub fn draw_overlay<S: DrawSurface>(
     // -- 1d. Whole-axis selection band (`trame-selection`). A virtual column/row
     //        selection has no on-screen rectangle bounding it, so fill the whole
     //        band over the grid area and tint its headers opaquely.
+    // A selected chart takes the selection: the cells keep theirs for when the
+    // user comes back, and show none (`TRAME-UI-321`).
+    let of_cells = state.floating.selected().is_none();
     let sel = &state.selection;
-    if sel.kind != grid::SelKind::Cells {
+    if of_cells && sel.kind != grid::SelKind::Cells {
         let (band_x0, band_x1, band_y0, band_y1, hx0, hx1, hy0, hy1) = match sel.kind {
             grid::SelKind::Cols => {
                 let (c1, c2) = (
@@ -474,7 +477,7 @@ pub fn draw_overlay<S: DrawSurface>(
     // the active border (no fill); any multi-cell or disjoint selection fills
     // each rectangle with a translucent tint and outlines it. Skipped for a
     // whole-axis band (drawn above): its `bounds()` collapses to row/col 0.
-    if sel.kind == grid::SelKind::Cells && sel.is_multi() {
+    if of_cells && sel.kind == grid::SelKind::Cells && sel.is_multi() {
         for rect in state.selection_rects() {
             if let Some(rect) = state.range_pixel_rect(rect) {
                 surface.fill_rect(rect, palette.selection.with_alpha(0.16));
@@ -493,7 +496,8 @@ pub fn draw_overlay<S: DrawSurface>(
     // active cell would then read as a spurious second selection following the
     // cursor. When the active cell sits in a merged block the border wraps the
     // whole block, so the merge reads as one selected cell.
-    if sel.kind == grid::SelKind::Cells
+    if of_cells
+        && sel.kind == grid::SelKind::Cells
         && !sel.is_multi()
         && let Some(cell) = state
             .active_merge_rect()
@@ -564,7 +568,7 @@ pub fn draw_overlay<S: DrawSurface>(
             still,
         );
     }
-    if let Some(r) = state.fill_handle_rect() {
+    if of_cells && let Some(r) = state.fill_handle_rect() {
         surface.fill_rect(r, palette.selection);
         surface.stroke_rect(
             r,
@@ -572,6 +576,8 @@ pub fn draw_overlay<S: DrawSurface>(
             ambre_core::Px::<ambre_core::Surface>::new(1.0),
         );
     }
+
+    super::floating::draw_floating_selection(surface, state, palette);
 
     // -- 2d. Header resize guide (`trame-resize`): a full-height/width line at the
     //        prospective boundary while a header border is dragged.

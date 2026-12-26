@@ -296,7 +296,7 @@ const TYPOGRAPHIC_APOSTROPHE: char = '\u{2019}';
 
 /// The forms one locale writes numbers and dates in: a record of the CLDR
 /// table, or the neutral forms.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct NumberForms(Option<&'static LocaleData>);
 
 /// The digits of one number, split at the decimal mark: the shape both

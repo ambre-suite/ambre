@@ -42,6 +42,8 @@ mod clipboard;
 mod dispatch;
 /// The input while a cell is in edit, and the pointer inside the inline editor.
 mod editing;
+/// What a pointer and a key do to a chart over the cells.
+mod floating;
 /// The formula bar as the view sees it for one frame.
 mod formula_bar;
 /// The document binding, and the update and paint of a frame.

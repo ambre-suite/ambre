@@ -22,17 +22,17 @@ use crate::logic::gestures;
 use crate::logic::test_support::name;
 use crate::message::{
     BorderEdit, CellThread, CondFormatKind, CondFormatPriority, CondStyle, CsvImport, FillMode,
-    FilterKind, FilterOp, FindOptions, FreezeIntent, HeaderRow, LineSize, MergeLines,
-    PageOrientation, PageSetupPatch, SheetName, SheetTab, SheetVisibility, SortKey, SortOrder,
-    StylePatch, TabStrip, TrameImport, ValidationForm, ValidationKind, ValidationOnInvalid,
-    ViewCriterion, WorkbookImport,
+    FilterKind, FilterOp, FindOptions, FloatingPlace, FloatingWrite, FreezeIntent, HeaderRow,
+    LineSize, MergeLines, PageOrientation, PageSetupPatch, SheetName, SheetTab, SheetVisibility,
+    SortKey, SortOrder, StylePatch, TabStrip, TrameImport, ValidationForm, ValidationKind,
+    ValidationOnInvalid, ViewCriterion, WorkbookImport,
 };
 use crate::ui::data_forms::ViewList;
 use crate::ui::data_tools::SelectionRules;
 use crate::{Col, TrameOutcome, TrameState};
 use ambre_bus::app::find::{FindQuery, FindText};
 use ambre_core::id::{CondFormat, FilterView, Sheet, Thread, User};
-use ambre_core::{Authored, ConverterFamily, DeltaBytes, Doc, Payload, Px, Rank};
+use ambre_core::{Authored, ConverterFamily, DeltaBytes, Doc, Payload, Point, Px, Rank, Size};
 use std::cell::RefCell;
 
 /// What the shell mirrors off the answers, as `chrome::relay` does.
@@ -812,6 +812,17 @@ writes! { ids;
         to: name("Sum"),
     },
     DeleteName => TrameCommand::DeleteName { name: name("Total") },
+    AddChart => TrameCommand::Floating {
+        sheet_id: ids.data.clone(),
+        write: FloatingWrite::AddChart {
+            range: CellRect::spanning(at(0, 0), at(2, 2)),
+            place: FloatingPlace {
+                cell: at(1, 1),
+                inset: Point::new(Px::<Doc>::ZERO, Px::<Doc>::ZERO),
+                size: Size::new(Px::<Doc>::new(300.0), Px::<Doc>::new(200.0)),
+            },
+        },
+    },
     CreateSheet => TrameCommand::CreateSheet {
         name: SheetName::new("New").expect("a sheet name"),
     },
@@ -999,9 +1010,8 @@ fn kind_of(cmd: &TrameCommand) -> Kind {
         | C::EndCellEdit { .. }
         | C::CommitEdit
         // No build stores a protection yet.
-        | C::Protection(_)
-        // The view holds the objects, and draws none yet.
-        | C::Floating { .. } => return Kind::Idle,
+        | C::Protection(_) => return Kind::Idle,
+        C::Floating { .. } => Case::AddChart,
         C::Interop(Export(_))
         | C::ScrollViewport { .. }
         | C::Shows { .. } | C::SetActiveCell { .. }

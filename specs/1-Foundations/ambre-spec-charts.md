@@ -43,8 +43,8 @@ prefix is `CHART`.
 | `CHART-024` | `OBS` | A label that does not fit its place MUST be left out, never cut. | this spec section 3, the painter | `ambre_chart::paint::tests::a_text_that_does_not_fit_is_left_out` | none | verified |
 | `CHART-025` | `OBS` | The screen and the PDF MUST draw a chart through one painter. | this spec section 3; `1-Foundations/ambre-spec-pdf-export.md section 3` | not built | unbuilt -- lands with the `Charts in a sheet` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `CHART-026` | `OBS` | A chart in a PDF, a print or a saved picture MUST take the light colours. | this spec section 3, ruled by the owner on 2026-12-26 | not built | unbuilt -- lands with the `Charts in a sheet` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `CHART-027` | `OBS` | A screen reader MUST hear the kind, the title, the count of series and points, the highest and the lowest value. | this spec section 3, the text | not built | unbuilt -- lands with the `Charts in a sheet` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `CHART-028` | `OBS` | The description a user writes MUST replace the text Ambre builds. | this spec section 3, the text | not built | unbuilt -- lands with the `Charts in a sheet` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHART-027` | `OBS` | A screen reader MUST hear the kind, the title, the count of series and points, the highest and the lowest value. | this spec section 3, the text | `ambre_trame::ui::view::view_tests::floating::a_chart_is_spoken_and_the_user_may_say_it_better` | none | verified |
+| `CHART-028` | `OBS` | The description a user writes MUST replace the text Ambre builds. | this spec section 3, the text | `ambre_trame::ui::view::view_tests::floating::a_chart_is_spoken_and_the_user_may_say_it_better` | none | verified |
 | `CHART-029` | `IO` | A chart of a kind Ambre draws MUST come back from an Excel or OpenDocument file with the settings of the table in section 3. | this spec section 3, the files | not built | unbuilt -- lands with the `Charts in a sheet` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `CHART-030` | `IO` | A chart of a board MUST come back from a PowerPoint or OpenDocument file with its values and the settings of the table in section 3. | this spec section 3, the files | not built | unbuilt -- lands with the `Charts on the board` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `CHART-031` | `IO` | An imported 3D chart MUST draw as its flat kind. | this spec section 3, ruled by the owner on 2026-12-26 | not built | unbuilt -- lands with the `Charts in a sheet` Story (`ambre-roadmap.md` MVP) | unimplemented |
@@ -94,8 +94,8 @@ the UI thread receives what it can draw.
   10 000 points, and the paint of one chart.
 * **Boundary.** none of its own. A chart is document content, so `ZK-001` seals its definition before
   it leaves the client. The relay learns neither its title nor its range.
-* **Verification.** 40 `verified`, 14 `unimplemented`. The model, the reductions and the painter are
-  built, and no application shows a chart yet.
+* **Verification.** 42 `verified`, 12 `unimplemented`. The model, the reductions and the painter are
+  built, and a sheet shows its charts (`2-Trame/features/ambre-spec-trame-sheet-charts.md`).
 
 ---
 

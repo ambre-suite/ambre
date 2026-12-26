@@ -5,10 +5,15 @@
 //! the same order and the same commands.
 
 use ambre_chart::{ChartChoices, ChartSetting, ChartText, Drawing, SeriesLook, SeriesSetting};
+use ambre_client_core::NumberForms;
 use ambre_core::id::{ChartLine, Floating, Id, Sheet};
 use ambre_core::{Doc, Point, Px, Size, Validated};
 
 use super::{CellPos, CellRect, CellStyle};
+
+/// The smallest and the largest side of an object. A peer writes the size, so
+/// a read brings it back inside.
+pub const FLOATING_SIDES: std::ops::RangeInclusive<f32> = 24.0..=4_096.0;
 
 /// Where an object stands: its corner, held by a cell, and its size.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -179,8 +184,10 @@ pub struct FigureStyles {
     pub across: CellStyle,
     pub main: CellStyle,
     pub second: CellStyle,
+    /// The decimal mark and the groups of the workbook.
+    pub forms: NumberForms,
     /// The symbol of a currency that names no code of its own.
-    pub currency: String,
+    pub currency: &'static str,
 }
 
 /// A chart as the view draws it and the panel lists it.

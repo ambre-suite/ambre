@@ -69,12 +69,7 @@ impl TrameState {
         if empty && self.floating.order.is_empty() {
             return;
         }
-        let another = self
-            .floating
-            .at
-            .as_ref()
-            .is_none_or(|(_, sheet)| *sheet != self.active_sheet);
-        if let Some(sheet) = self.floating_sheet(reached, another) {
+        if let Some(sheet) = self.floating_sheet(reached) {
             display.push(TrameEvent::Floating(Box::new(sheet)));
         }
     }
@@ -93,7 +88,12 @@ impl TrameState {
     }
 
     /// The objects as they stand, `None` when the view holds them already.
-    fn floating_sheet(&mut self, reached: Reached, another: bool) -> Option<FloatingSheet> {
+    fn floating_sheet(&mut self, reached: Reached) -> Option<FloatingSheet> {
+        let another = self
+            .floating
+            .at
+            .as_ref()
+            .is_none_or(|(_, sheet)| *sheet != self.active_sheet);
         let indices = self.engine_indices();
         self.engine.compute_all_dirty(&indices);
         let mut held = std::mem::take(&mut self.floating.held);

@@ -1,13 +1,13 @@
 //! A chart laid out at one size: every shape and every text at its place.
 
-use crate::look::ShownSeries;
+use crate::look::{ChartText, ShownSeries};
 use ambre_core::index::Pos;
-use ambre_core::{Px, Size, Surface};
+use ambre_core::{Px, Size, Surface, Validated};
 use ambre_draw::{BezPath, DrawSurface, Line, Point, Rect};
 
 use super::inks::{ChartInks, Ink};
 use super::shapes::Shaped;
-use super::text::{Shaper, Written};
+use super::text::{Role, Shaper, Written};
 use super::words::ChartWords;
 use super::{axes, disc, plot, surround};
 use crate::reduce::{Drawing, Mark};
@@ -54,16 +54,13 @@ pub struct Laid {
     pub(super) targets: Vec<Target>,
 }
 
+/// The space a notice leaves at each side of its box.
+const NOTICE_PAD: f64 = 12.0;
+
 impl Laid {
-    /// Lay `drawing` out in a box of `size`.
-    #[must_use]
-    pub fn of(
-        drawing: &Drawing,
-        size: Size<Px<Surface>>,
-        words: &impl ChartWords,
-        shaper: &mut Shaper<'_>,
-    ) -> Self {
-        let mut laid = Self {
+    /// A box of `size` with nothing in it.
+    const fn empty(size: Size<Px<Surface>>) -> Self {
+        Self {
             size,
             plot: Rect::ZERO,
             grid: Vec::new(),
@@ -72,7 +69,18 @@ impl Laid {
             base: None,
             texts: Vec::new(),
             targets: Vec::new(),
-        };
+        }
+    }
+
+    /// Lay `drawing` out in a box of `size`.
+    #[must_use]
+    pub fn of(
+        drawing: &Drawing,
+        size: Size<Px<Surface>>,
+        words: &impl ChartWords,
+        shaper: &mut Shaper<'_>,
+    ) -> Self {
+        let mut laid = Self::empty(size);
         let room = surround::lay(&mut laid, drawing, words, shaper);
         if drawing.look.kind.is_round() {
             disc::lay(&mut laid, drawing, room, words, shaper);
@@ -80,6 +88,28 @@ impl Laid {
             plot::lay(&mut laid, drawing, &axes, words, shaper);
         }
         laid
+    }
+
+    /// A box of `size` that holds `text` in its middle and no chart: why
+    /// there is nothing to draw.
+    #[must_use]
+    pub fn notice(
+        text: Validated<ChartText>,
+        size: Size<Px<Surface>>,
+        shaper: &mut Shaper<'_>,
+    ) -> Self {
+        let mut laid = Self::empty(size);
+        let bounds = laid.bounds();
+        let width = (bounds.width() - 2.0 * NOTICE_PAD).max(1.0);
+        let text = shaper.write(text, Role::Name, width, Ink::Muted);
+        laid.texts.push(text.centred(bounds.center()));
+        laid
+    }
+
+    /// The box this chart was laid out in.
+    #[must_use]
+    pub const fn size(&self) -> Size<Px<Surface>> {
+        self.size
     }
 
     /// Draw the chart with its top left corner at the origin of `surface`.

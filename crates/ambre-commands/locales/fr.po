@@ -7650,7 +7650,7 @@ msgstr "cette session n'a plus d'identifiant de feuille libre ; rouvrez le docu
 
 #: crates/ambre-trame/src/message/event/refusal.rs
 msgid "this sheet holds no more charts: delete one first"
-msgstr "cette feuille ne tient plus de graphique : supprimez-en un d'abord"
+msgstr "cette feuille ne tient plus de graphique : supprimez-en un d’abord"
 
 #: crates/ambre-trame/src/message/event/refusal.rs
 msgid "this sheet keeps no more filter views: delete one first"
@@ -9155,3 +9155,91 @@ msgid "{count} formula uses {name}, and will show an error."
 msgid_plural "{count} formulas use {name}, and will show an error."
 msgstr[0] "{count} formule utilise {name} et affichera une erreur."
 msgstr[1] "{count} formules utilisent {name} et afficheront une erreur."
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Insert a chart"
+msgstr "Insérer un graphique"
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Select the next chart"
+msgstr "Sélectionner le graphique suivant"
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Bring the chart to front"
+msgstr "Mettre le graphique au premier plan"
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Send the chart to back"
+msgstr "Mettre le graphique à l’arrière-plan"
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Duplicate the chart"
+msgstr "Dupliquer le graphique"
+
+#: crates/ambre-trame/src/ui/commands.rs
+msgid "Delete the chart"
+msgstr "Supprimer le graphique"
+
+#: crates/ambre-trame/src/render/chart.rs
+msgid "Others"
+msgstr "Autres"
+
+#: crates/ambre-trame/src/ui/floating/views.rs
+msgid "The cells of this chart are gone"
+msgstr "Les cellules de ce graphique ont disparu"
+
+#: crates/ambre-trame/src/ui/floating/views.rs
+msgid "No number in these cells yet"
+msgstr "Aucun nombre dans ces cellules pour l’instant"
+
+#: crates/ambre-trame/src/ui/floating/spoken.rs
+msgid "A newer version of Ambre draws this object"
+msgstr "Une version plus récente d’Ambre dessine cet objet"
+
+#: crates/ambre-trame/src/ui/floating/spoken.rs
+msgid "Bars"
+msgstr "Barres"
+
+#: crates/ambre-trame/src/ui/floating/spoken.rs
+msgid "Lines"
+msgstr "Courbes"
+
+#: crates/ambre-trame/src/ui/floating/spoken.rs
+msgid "Area"
+msgstr "Aires"
+
+#: crates/ambre-trame/src/ui/floating/spoken.rs
+msgid "Pie"
+msgstr "Secteurs"
+
+#: crates/ambre-trame/src/ui/floating/spoken.rs
+msgid "Doughnut"
+msgstr "Anneau"
+
+#: crates/ambre-trame/src/ui/floating/spoken.rs
+msgid "Scatter"
+msgstr "Nuage de points"
+
+#: crates/ambre-trame/src/ui/floating/spoken.rs
+msgid "Combined"
+msgstr "Combiné"
+
+#: crates/ambre-trame/src/ui/floating/spoken.rs
+msgid "Chart, {kind}: {title}."
+msgstr "Graphique, {kind} : {title}."
+
+#: crates/ambre-trame/src/ui/floating/spoken.rs
+msgid "Chart, {kind}."
+msgstr "Graphique, {kind}."
+
+#: crates/ambre-trame/src/ui/floating/spoken.rs
+msgid "Series: {series}. Points: {points}."
+msgstr "Séries : {series}. Points : {points}."
+
+#: crates/ambre-trame/src/ui/floating/spoken.rs
+msgid "Highest: {of}: {value}."
+msgstr "Maximum : {of} : {value}."
+
+#: crates/ambre-trame/src/ui/floating/spoken.rs
+msgid "Lowest: {of}: {value}."
+msgstr "Minimum : {of} : {value}."

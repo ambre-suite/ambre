@@ -25,7 +25,6 @@ SpaceCommand::CreatePrivateChannel	story	A user creates a private channel
 SpaceCommand::DeleteChannel	story	A user leaves or deletes a space and a channel
 ToileCommand::SeedNewDocument	engine	the Logic thread writes the defaults of a board this client creates
 ToileCommand::SetDocumentLocale	engine	the Logic thread sends it when the client creates a document, with the language of the user
-TrameCommand::Floating	story	Charts in a sheet
 TrameCommand::OpenTemporaryView	story	A reader filters for their eyes alone
 TrameCommand::RenameFilterView	story	A reader filters for their eyes alone
 TrameCommand::SetDocumentLocale	engine	the Logic thread sends it when the client creates a document, with the language of the user
@@ -90,7 +89,11 @@ trame ChartKind::*	story	Charts in a sheet
 trame ChartSetting::*	story	Charts in a sheet
 trame EmptyCells::*	story	Charts in a sheet
 trame FileAcross::*	story	Charts in a sheet
-trame FloatingWrite::*	story	Charts in a sheet
+trame FloatingWrite::Describe	story	Charts in a sheet
+trame FloatingWrite::Order	story	Charts in a sheet
+trame FloatingWrite::Series	story	Charts in a sheet
+trame FloatingWrite::Set	story	Charts in a sheet
+trame FloatingWrite::Source	story	Charts in a sheet
 trame GridLines::*	story	Charts in a sheet
 trame LegendPlace::*	story	Charts in a sheet
 trame LineNames::*	story	Charts in a sheet
@@ -101,7 +104,6 @@ trame SeriesSetting::*	story	Charts in a sheet
 trame SeriesShape::*	story	Charts in a sheet
 trame SeriesShown::*	story	Charts in a sheet
 trame Smoothing::*	story	Charts in a sheet
-trame StackEnd::*	story	Charts in a sheet
 trame Stacking::*	story	Charts in a sheet
 trame ValueLabels::*	story	Charts in a sheet
 MurmureEvent::Interop	story	Chat import

@@ -67,6 +67,11 @@ impl TrameView {
                 None => CopyOutcome::Nothing,
             };
         }
+        // The cells behind a selected chart stay as they are: a cut would
+        // empty cells the user does not see selected (`TRAME-UI-321`).
+        if self.state.floating.selected().is_some() {
+            return CopyOutcome::Nothing;
+        }
         // Copy is authoritative (Logic reads the full doc), so we cannot decide
         // emptiness from the viewport cache without reintroducing the limit. Only
         // the trivial case, a single active cell that is empty in cache, lets the

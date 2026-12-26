@@ -6,7 +6,7 @@
 // module through the `use super::*` glob.
 
 use super::*;
-use ambre_client_core::{Grouping, NumberForms};
+use ambre_client_core::NumberForms;
 use ambre_core::CellEdges;
 use ambre_core::Flag as _;
 use ambre_core::id::{Id, Sheet};
@@ -378,24 +378,8 @@ impl TrameState {
         style: &CellStyle,
         forms: &NumberForms,
     ) -> String {
-        match style.format {
-            CellFormat::Text => text,
-            CellFormat::General => forms.localize(&text, Grouping::Ungrouped),
-            _ => match crate::logic::formula::types::finite_number(&text) {
-                Some(v) => {
-                    // Only a currency with no kept code reads the register,
-                    // so a viewport of numbers pays nothing for it.
-                    let currency = match (&style.format, &style.currency) {
-                        (CellFormat::Currency, Some(code)) => {
-                            ambre_client_core::currency_symbol_of(code)
-                        }
-                        (CellFormat::Currency, None) => self.document_locale().currency_symbol(),
-                        _ => "",
-                    };
-                    format_number(v, style, forms, currency)
-                }
-                None => text,
-            },
-        }
+        shown_text(text, style, forms, || {
+            self.document_locale().currency_symbol()
+        })
     }
 }

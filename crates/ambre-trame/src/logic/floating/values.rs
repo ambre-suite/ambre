@@ -194,7 +194,8 @@ impl TrameState {
             across: style(formats.across.as_ref(), label),
             main: style(formats.main.as_ref(), of_axis(AxisSide::Main)),
             second: style(formats.second.as_ref(), of_axis(AxisSide::Second)),
-            currency: self.document_locale().currency_symbol().to_owned(),
+            forms: self.shown_forms(),
+            currency: self.document_locale().currency_symbol(),
         }
     }
 

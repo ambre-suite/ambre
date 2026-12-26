@@ -347,6 +347,8 @@ impl TrameView {
             &*self.clock,
             &mut self.draw_stats,
         );
+        self.state.lay_floating(font_cx);
+        renderer::draw_floating(surface, &self.state, self.theme, strip);
     }
 
     pub fn paint_overlay<S: DrawSurface>(
@@ -518,6 +520,9 @@ impl TrameView {
     /// the active cell on the sign of a formula (`CHROME-255`). Open link
     /// follows the link of the active cell. Any other id does nothing.
     pub fn run_view_command(&mut self, id: ambre_core::StaticKey<ambre_core::Commands>) {
+        if self.run_chart_command(id).is_yes() {
+            return;
+        }
         if id == crate::ui::commands::ZOOM_TO_SELECTION {
             self.zoom_to_selection();
         } else if id == crate::ui::commands::INSERT_FUNCTION {
@@ -646,6 +651,9 @@ impl TrameView {
         // An open edit session owns text, IME and the editing keys.
         if self.editor.is_some() {
             return self.handle_input_editing(ev);
+        }
+        if let Some(consumed) = self.handle_floating(ev) {
+            return consumed;
         }
         self.handle_input_nav(ev)
     }

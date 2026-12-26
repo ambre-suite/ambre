@@ -8,18 +8,19 @@ use crate::logic::following::FollowingRange;
 use crate::logic::hash::HashMap;
 use crate::logic::metrics::{COL_SIZES, ROW_SIZES};
 use crate::logic::{Doc, Px, TrameState};
-use crate::message::{CellPos, CellRect, Col, FloatingPlace, Row};
-
-/// The smallest and the largest side of an object. A peer writes the size, so
-/// a read brings it back inside.
-const SIDES: std::ops::RangeInclusive<f32> = 24.0..=4_096.0;
+use crate::message::{CellPos, CellRect, Col, FLOATING_SIDES, FloatingPlace, Row};
 
 /// The size of an object that stores none a reader can use.
 const DEFAULT_SIZE: Size<Px<Doc>> = Size::new(Px::new(480.0), Px::new(290.0));
 
-/// `size` within [`SIDES`].
+/// `size` within [`FLOATING_SIDES`].
 pub(super) fn sound_size(size: Option<Size<Px<Doc>>>) -> Size<Px<Doc>> {
-    let side = |side: Px<Doc>| Px::<Doc>::new(side.get().clamp(*SIDES.start(), *SIDES.end()));
+    let side = |side: Px<Doc>| {
+        Px::<Doc>::new(
+            side.get()
+                .clamp(*FLOATING_SIDES.start(), *FLOATING_SIDES.end()),
+        )
+    };
     size.filter(|size| size.width.is_finite() && size.height.is_finite())
         .map_or(DEFAULT_SIZE, |size| {
             Size::new(side(size.width), side(size.height))
@@ -30,7 +31,7 @@ pub(super) fn sound_size(size: Option<Size<Px<Doc>>>) -> Size<Px<Doc>> {
 fn sound_inset(inset: Point<Px<Doc>>) -> Point<Px<Doc>> {
     let along = |by: Px<Doc>| {
         if by.is_finite() {
-            Px::<Doc>::new(by.get().clamp(0.0, *SIDES.end()))
+            Px::<Doc>::new(by.get().clamp(0.0, *FLOATING_SIDES.end()))
         } else {
             Px::<Doc>::ZERO
         }

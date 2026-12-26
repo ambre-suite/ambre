@@ -66,9 +66,9 @@ pub use features::{
 };
 pub use find::{CaseMatch, FindOptions, MatchExtent, SearchScope, SheetScope};
 pub use floating::{
-    ChartHeads, ChartSource, ChartView, CornerTie, FigureStyles, FloatingBody, FloatingPlace,
-    FloatingSheet, FloatingView, FloatingWrite, LineNames, SeriesChange, SeriesIn, SeriesShown,
-    SeriesView, SourceView, StackEnd,
+    ChartHeads, ChartSource, ChartView, CornerTie, FLOATING_SIDES, FigureStyles, FloatingBody,
+    FloatingPlace, FloatingSheet, FloatingView, FloatingWrite, LineNames, SeriesChange, SeriesIn,
+    SeriesShown, SeriesView, SourceView, StackEnd,
 };
 pub use style::{
     BorderEdit, BorderLine, BorderPen, BorderPreset, Borders, CELL_FONT_SIZE_MAX,

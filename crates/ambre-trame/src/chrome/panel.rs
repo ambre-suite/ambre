@@ -29,7 +29,7 @@ use leptos::prelude::*;
 use super::color::{theme_bg_default, theme_fg_default};
 use super::popovers::{ColorPopover, FontPopover, WrapList};
 use super::style::{Flip, StyleState};
-use crate::message::{BorderEdit, CellHAlign};
+use crate::message::CellHAlign;
 use crate::ui::commands as registry;
 use crate::ui::panel;
 use crate::ui::panel::{ActiveSheet, PanelSelection};
@@ -39,6 +39,7 @@ use ambre_chrome::cell::{
 };
 
 use super::panel_axis::{axis_group, size_group};
+use super::panel_cell::{CellAction, cell_action};
 use super::panel_link::link_field;
 
 /// What the sheet's panel reads and where its controls write.
@@ -749,48 +750,6 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
 /// The horizontal alignments a sheet cell offers. Auto shows as the side it
 /// draws on, and a sheet cell does not justify.
 const SHEET_H_ALIGNS: [CellHAlign; 3] = [CellHAlign::Left, CellHAlign::Centre, CellHAlign::Right];
-
-/// What the sheet does with one neutral edit of a shared cell control
-/// (`CHROME-648`): one style patch, or one command of its registry.
-#[derive(Debug, Clone, PartialEq)]
-pub enum CellAction {
-    /// A style patch that names the one property its control names
-    /// (`CHROME-649`).
-    Style(StylePatch),
-    /// A command of the sheet: the merges live in its merge map, not in a
-    /// cell style.
-    Command(StaticKey<Commands>),
-}
-
-/// The one action the sheet takes for `edit` (`CHROME-648`, `CHROME-649`).
-#[must_use]
-pub fn cell_action(edit: CellEdit) -> CellAction {
-    let style = CellAction::Style;
-    match edit {
-        CellEdit::Fill(bg) => style(StylePatch {
-            bg: Some(bg),
-            ..Default::default()
-        }),
-        CellEdit::Borders { preset, pen } => style(StylePatch {
-            border: Some(BorderEdit { preset, pen }),
-            ..Default::default()
-        }),
-        CellEdit::HAlign(h_align) => style(StylePatch {
-            h_align: Some(h_align),
-            ..Default::default()
-        }),
-        CellEdit::VAlign(v_align) => style(StylePatch {
-            v_align: Some(v_align),
-            ..Default::default()
-        }),
-        CellEdit::Merge(gesture) => CellAction::Command(match gesture {
-            MergeGesture::Merge => registry::MERGE,
-            MergeGesture::Across => registry::MERGE_ACROSS,
-            MergeGesture::Down => registry::MERGE_DOWN,
-            MergeGesture::Unmerge => registry::UNMERGE,
-        }),
-    }
-}
 
 /// The options of the merge split, each with the gesture it hands, in the
 /// order of [`panel::MERGE_VARIANTS`].

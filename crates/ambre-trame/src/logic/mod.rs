@@ -116,7 +116,7 @@ mod number_format;
 /// The typed result of a command, for the UI and the Sync worker.
 mod outcome;
 /// The style merge of a patch, and the render of a number per its format.
-mod packing;
+pub(crate) mod packing;
 /// The page setup a sheet stores.
 mod page_setup;
 /// The PDF export of a sheet.
@@ -250,7 +250,7 @@ pub(super) use helpers::{clear_loro_map, compare_cell_values, expr_to_name_targe
 pub use outcome::TrameOutcome;
 #[cfg(test)]
 pub(super) use packing::col_to_alpha;
-pub(super) use packing::{apply_patch_to_style, format_number, promote_general};
+pub(super) use packing::{apply_patch_to_style, promote_general, shown_text};
 pub use print::PrintPace;
 use scaffold::{scaffold_identity, write_scaffold};
 pub use state::TrameState;

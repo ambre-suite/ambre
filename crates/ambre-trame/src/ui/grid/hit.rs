@@ -23,6 +23,8 @@ pub enum CtxScope {
     Row,
     /// Right-click on the top-left corner: whole-sheet ops only.
     Corner,
+    /// Right-click on a chart over the cells: the chart alone.
+    Chart,
 }
 
 /// What the shell opens the context menu with: the scope, and the point a

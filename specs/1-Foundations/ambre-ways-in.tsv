@@ -122,6 +122,8 @@ crates/ambre-trame/src/chrome/range_bar.rs	button	Range bar
 crates/ambre-trame/src/chrome/status.rs	button	Status bar
 crates/ambre-trame/src/chrome/style.rs	nothing	the state of a command
 crates/ambre-trame/src/ui/commands.rs#CELL_	menu	Cell menu
+crates/ambre-trame/src/ui/commands.rs#CHART_COMMANDS	nothing	the commands the view runs on a chart
+crates/ambre-trame/src/ui/commands.rs#CHART_MENU	menu	Chart menu
 crates/ambre-trame/src/ui/commands.rs#CLIPBOARD_GROUP	menu	Cell menu
 crates/ambre-trame/src/ui/commands.rs#COLUMN_	menu	Column menu
 crates/ambre-trame/src/ui/commands.rs#CORNER_	menu	Corner menu
@@ -193,6 +195,7 @@ toile.note.split	button	Context panel	crates/ambre-toile/src/ui/panel.rs#further
 
 # A menu that a region holds, after `in` and the region.
 in ContextMenu	menu	Cell menu
+in ContextMenu	menu	Chart menu
 in ContextMenu	menu	Column menu
 in ContextMenu	menu	Corner menu
 in ContextMenu	menu	Row menu

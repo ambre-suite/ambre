@@ -164,6 +164,11 @@ impl CommandHandler for TrameHandler {
                 self.view_cmd.set(Some(id));
                 return Vec::new();
             }
+            // The view holds the charts and the selected one.
+            id if crate::ui::commands::CHART_COMMANDS.contains(&id) => {
+                self.view_cmd.set(Some(id));
+                return Vec::new();
+            }
             // A band selection has no extent the canvas knows, so the sort
             // dialog opens on the Logic thread's `SortRange` reply.
             SORT_RANGE_MULTI => ShellAction::Send(TrameCommand::RequestSortRange),

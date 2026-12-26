@@ -3182,7 +3182,8 @@ fn route(wired: &mut Wired, id: ambre_core::StaticKey<ambre_core::Commands>) -> 
     use crate::ui::commands::{
         BOLD, GROUPING, INSERT_FUNCTION, ITALIC, OPEN_LINK, ZOOM_TO_SELECTION,
     };
-    if id == ZOOM_TO_SELECTION || id == INSERT_FUNCTION || id == OPEN_LINK {
+    let of_view = [ZOOM_TO_SELECTION, INSERT_FUNCTION, OPEN_LINK].contains(&id);
+    if of_view || crate::ui::commands::CHART_COMMANDS.contains(&id) {
         wired.rig.view.run_view_command(id);
         return Some(wired.pump());
     }
@@ -3904,3 +3905,8 @@ fn a_header_under_the_pointer_takes_its_tint() {
         assert_eq!(drawn, tints, "{what}");
     }
 }
+
+/// What each press and each key does to a chart over the cells.
+#[cfg(test)]
+#[path = "floating_tests.rs"]
+mod floating;
