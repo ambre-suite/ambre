@@ -55,6 +55,8 @@ pub(crate) struct HomeState {
     pub(crate) creating: RwSignal<Option<DocType>>,
     /// The signed-in devices the settings list (`CHROME-679`).
     pub(crate) devices: crate::devices::Devices,
+    /// The deletion of the account, as its dialog runs it (`CHROME-681`).
+    pub(crate) deletion: crate::deletion::Deletion,
     /// The trash of the user, and what the page asked of a document.
     pub(crate) trash: RwSignal<Trash>,
     /// Opens a document in place, once the shell mounted its router: the
@@ -73,6 +75,7 @@ impl HomeState {
             gone: RwSignal::new(None),
             creating: RwSignal::new(None),
             devices: crate::devices::Devices::new(),
+            deletion: crate::deletion::Deletion::new(),
             trash: RwSignal::new(Trash::default()),
             opener: StoredValue::new(None),
         }

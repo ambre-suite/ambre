@@ -3,19 +3,28 @@
 
 use super::*;
 use ambre_core::id::Session;
-use ambre_core::{DeletionStanding, Instant, MasterKeySalt, StoredAsI64 as _, UnixSec};
+use ambre_core::{DeletionStanding, Flag as _, Instant, MasterKeySalt, StoredAsI64 as _, UnixSec};
+
+ambre_core::define_flag! {
+    /// Whether a private conversation outlives the leave of its reader.
+    pub enum Company {
+        /// Others are in it, or it is a public channel, a space or a document.
+        Kept,
+        /// The account is the last one in a private channel or a direct
+        /// message.
+        Alone,
+    }
+}
 
 /// One document, space or channel the account holds a row on.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Holding {
+pub struct Held {
     pub document: Id<Document>,
     pub doc_type: ambre_core::DocType,
     /// The channel the document is the `meta` of.
     pub channel: Option<Id<Channel>>,
-    /// Whether the user accepted the row. A pending one is a direct message
-    /// that still asks them.
-    pub consent: super::Consent,
     pub standing: DeletionStanding,
+    pub company: Company,
 }
 
 /// Every row `user` holds that a deletion decides on (`SRV-474`), in
@@ -23,18 +32,20 @@ pub struct Holding {
 ///
 /// A channel of a space the user holds follows that space, by its delete or by
 /// the leave. A row on any other document of a channel grants nothing
-/// (`SRV-103`), so it decides nothing.
+/// (`SRV-103`), so it decides nothing. A row an operator left on a deleted
+/// account counts as no member (`SRV-485`).
 pub async fn holdings(
     conn: &mut sqlx::PgConnection,
     user: &Id<User>,
-) -> Result<Vec<Holding>, AppError> {
+) -> Result<Vec<Held>, AppError> {
     let rows = sqlx::query(
         "SELECT m.document_id, d.doc_type, m.role, m.pending, c.id AS channel, c.is_public, \
            d.trashed_at IS NOT NULL AS trashed, \
-           EXISTS (SELECT 1 FROM document_members o \
-             WHERE o.document_id = d.id AND o.user_id <> $1) AS others, \
-           EXISTS (SELECT 1 FROM document_members o \
-             WHERE o.document_id = d.id AND o.user_id <> $1 AND o.role = 'owner') AS other_owner \
+           EXISTS (SELECT 1 FROM document_members o JOIN users u ON u.id = o.user_id \
+             WHERE o.document_id = d.id AND o.user_id <> $1 AND u.deleted_at IS NULL) AS others, \
+           EXISTS (SELECT 1 FROM document_members o JOIN users u ON u.id = o.user_id \
+             WHERE o.document_id = d.id AND o.user_id <> $1 AND u.deleted_at IS NULL \
+               AND o.role = 'owner') AS other_owner \
          FROM document_members m JOIN documents d ON d.id = m.document_id \
          LEFT JOIN channel_documents k ON k.document_id = d.id \
          LEFT JOIN channels c ON c.id = k.channel_id \
@@ -56,7 +67,9 @@ pub async fn holdings(
             let sole_owner =
                 decode_role(row.try_get("role")?)? == ambre_core::Role::Owner && !other_owner;
             let trashed: bool = row.try_get("trashed")?;
+            let pending: bool = row.try_get("pending")?;
             let standing = match channel {
+                Some(_) if pending => DeletionStanding::Decline,
                 None if !others || (trashed && sole_owner) => DeletionStanding::Goes,
                 None if sole_owner => DeletionStanding::Settle,
                 // A private channel goes with the last member who leaves it,
@@ -66,16 +79,12 @@ pub async fn holdings(
                 }
                 _ => DeletionStanding::Leave,
             };
-            Ok(Holding {
+            Ok(Held {
                 document: uuid_row_to_id(row.try_get("document_id")?),
                 doc_type: decode_doc_type(row.try_get("doc_type")?)?,
                 channel: channel.map(uuid_row_to_id),
-                consent: if row.try_get("pending")? {
-                    super::Consent::Pending
-                } else {
-                    super::Consent::Accepted
-                },
                 standing,
+                company: Company::from_bool(channel.is_some() && !others && public == Some(false)),
             })
         })
         .collect()
@@ -104,6 +113,27 @@ pub async fn sole_owned_orgs(
         .collect())
 }
 
+/// Who asks for the deletion of an account, and what stands for the proof.
+#[derive(Clone, Copy, Debug)]
+pub enum Asked<'a> {
+    /// The owner of the account, whose key signed this seal of their seed.
+    Owner(&'a FixedBytes<MasterKeySalt>),
+    /// The operator of the instance, for a user whose passphrase is lost. The
+    /// relay cannot sign a departure, so the rows on the documents of others
+    /// stay (`SRV-485`).
+    Operator(SharedDocuments),
+}
+
+/// What an operator's deletion does with a document the user alone owns and
+/// others use.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SharedDocuments {
+    /// One such document refuses the deletion.
+    Refuse,
+    /// It is deleted for every member.
+    Delete,
+}
+
 /// What the deletion of an account took.
 #[derive(Debug)]
 pub struct DeletedAccount {
@@ -129,11 +159,11 @@ pub struct DeletedAccount {
 ///
 /// * [`AppError::AccountDeleted`] for an account deleted already.
 /// * [`AppError::Conflict`] while something is left to settle or to leave, or
-///   when `sealed_under` is no longer the seal of the account.
+///   when the seal the owner signed is no longer the seal of the account.
 pub async fn delete_account(
     pool: &PgPool,
     user: &Id<User>,
-    sealed_under: &FixedBytes<MasterKeySalt>,
+    asked: Asked<'_>,
     sweep_due: Instant<UnixSec>,
 ) -> Result<DeletedAccount, AppError> {
     let uid = id_to_uuid(*user);
@@ -162,21 +192,40 @@ pub async fn delete_account(
     let Some(salt) = salt else {
         return Err(AppError::AccountDeleted);
     };
-    if salt.as_deref() != Some(sealed_under.as_slice()) {
+    if let Asked::Owner(sealed_under) = asked
+        && salt.as_deref() != Some(sealed_under.as_slice())
+    {
         return Err(AppError::Conflict {
             detail: "the passphrase of the account changed since the deletion was signed".into(),
         });
     }
     let held = holdings(&mut tx, user).await?;
-    let settled = held
-        .iter()
-        .all(|h| h.standing == DeletionStanding::Goes && locked.contains(&id_to_uuid(h.document)));
+    let (mut documents, mut channels, mut settled) = (Vec::new(), Vec::new(), true);
+    for holding in &held {
+        let erased = match (holding.standing, asked) {
+            (DeletionStanding::Goes, _) => true,
+            (DeletionStanding::Settle, Asked::Operator(SharedDocuments::Delete)) => true,
+            // The last member of a private conversation takes it along.
+            (DeletionStanding::Leave | DeletionStanding::Decline, Asked::Operator(_)) => {
+                holding.company == Company::Alone
+            }
+            (_, _) => {
+                settled = false;
+                false
+            }
+        };
+        settled &= locked.contains(&id_to_uuid(holding.document));
+        match holding.channel {
+            _ if !erased => {}
+            Some(channel) => channels.push(channel),
+            None => documents.push(holding.document),
+        }
+    }
     if !settled || !sole_owned_orgs(&mut tx, user).await?.is_empty() {
         return Err(AppError::Conflict {
             detail: "a document, a space or an organization of the account is not settled".into(),
         });
     }
-    let documents: Vec<Id<Document>> = held.iter().map(|h| h.document).collect();
     for document in &documents {
         super::channel_membership::delete_space_channels_in(
             &mut tx,
@@ -184,6 +233,9 @@ pub async fn delete_account(
             sweep_due,
         )
         .await?;
+    }
+    for channel in channels {
+        super::channel_membership::delete_channel_in(&mut tx, channel, sweep_due).await?;
     }
     super::documents::begin_deletions_in(&mut tx, &documents, sweep_due).await?;
     move_ownership(&mut tx, user).await?;
@@ -198,10 +250,6 @@ pub async fn delete_account(
         "DELETE FROM direct_message_creations WHERE user_id = $1",
         "DELETE FROM read_cursors WHERE user_id = $1",
         "DELETE FROM organization_members WHERE user_id = $1",
-        // The rows of the documents marked above stay for the notice of their
-        // erasure, and go with them. What is left grants nothing.
-        "DELETE FROM document_members m WHERE m.user_id = $1 AND NOT EXISTS \
-         (SELECT 1 FROM document_deletions x WHERE x.document_id = m.document_id)",
         // The address is a stand-in no provider verifies, as a reclaim writes.
         "UPDATE users SET deleted_at = now(), email = 'deleted-' || id::text || '@invalid.local', \
          email_verified = false, display_name = 'Deleted account', \
@@ -210,6 +258,18 @@ pub async fn delete_account(
          WHERE id = $1",
     ] {
         sqlx::query(delete).bind(uid).execute(&mut *tx).await?;
+    }
+    // The rows of the documents marked above stay for the notice of their
+    // erasure, and go with them. What is left grants nothing. An owner of a
+    // document that stays signs the removal of a row an operator left.
+    if matches!(asked, Asked::Owner(_)) {
+        sqlx::query(
+            "DELETE FROM document_members m WHERE m.user_id = $1 AND NOT EXISTS \
+             (SELECT 1 FROM document_deletions x WHERE x.document_id = m.document_id)",
+        )
+        .bind(uid)
+        .execute(&mut *tx)
+        .await?;
     }
     sqlx::query("INSERT INTO account_erasures (user_id, sweep_due) VALUES ($1, $2)")
         .bind(uid)
@@ -235,6 +295,7 @@ async fn move_ownership(
     sqlx::query(
         "UPDATE documents d SET owner_id = n.owner FROM ( \
            SELECT o.id, (SELECT m.user_id FROM document_members m \
+             JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL \
              WHERE m.role = 'owner' AND m.user_id <> $1 \
                AND m.document_id IN (o.id, meta.document_id, c.space_id) \
              ORDER BY m.document_id IS NOT DISTINCT FROM c.space_id, m.created_at, m.user_id \

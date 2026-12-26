@@ -189,12 +189,38 @@ pub(super) fn reseal_refused(failure: KeyWriteFailure) -> LogicEvent {
 
 /// Why a write of sealed keys did not land: a recovery's re-seal, or the
 /// first store of a signed-in account.
-pub(super) enum KeyWriteFailure {
+pub(crate) enum KeyWriteFailure {
     /// The worker refused the step itself: foreign words, or a seal that
     /// failed.
     Auth(AuthFailure),
     /// A request to the relay failed.
     Http(http::HttpError),
+}
+
+/// Reads the sealed seed of the session's account and opens it under
+/// `passphrase`. Answers the seed, and the salt that names its seal.
+pub(crate) async fn open_account(
+    transport: &impl http::Transport,
+    auth: &http::AuthContext,
+    api: &crate::http::Url<crate::http::ApiRoot>,
+    passphrase: &ambre_core::Confidential<ambre_core::Passphrase>,
+) -> Result<
+    (
+        MasterSeed,
+        ambre_core::FixedBytes<ambre_core::MasterKeySalt>,
+    ),
+    KeyWriteFailure,
+> {
+    let stored: http::MasterKeyResponse =
+        http::get_json_auth_via(transport, &api.route("/keys/master"), auth)
+            .await
+            .map_err(KeyWriteFailure::Http)?;
+    let seed = open_stored_seed(&stored, passphrase).map_err(KeyWriteFailure::Auth)?;
+    // The open above read the salt, so the stored material holds one.
+    let Some(salt) = stored.master_key_salt else {
+        return Err(KeyWriteFailure::Auth(AuthFailure::CorruptAccount));
+    };
+    Ok((seed, salt))
 }
 
 /// Open the Master Seed the relay stores under `passphrase`. The unlock reads
@@ -245,7 +271,7 @@ pub(super) fn open_stored_seed(
 /// stores it. The setup and the recovery seal through this one path, and the
 /// seed never leaves the worker in the clear (`SYNC-248`). Each step fails only
 /// on a broken platform or a bug.
-pub(super) fn seal_seed(
+pub(crate) fn seal_seed(
     master_seed: &MasterSeed,
     passphrase: &ambre_crypto::strength::ChosenPassphrase,
 ) -> Result<SealedSeed, AuthFailure> {
@@ -345,15 +371,7 @@ pub(super) async fn reseal_changed_passphrase(
     current: &ambre_core::Confidential<ambre_core::Passphrase>,
     new: &ambre_crypto::strength::ChosenPassphrase,
 ) -> Result<(), KeyWriteFailure> {
-    let stored: http::MasterKeyResponse =
-        http::get_json_auth_via(transport, &api.route("/keys/master"), auth)
-            .await
-            .map_err(KeyWriteFailure::Http)?;
-    let master_seed = open_stored_seed(&stored, current).map_err(KeyWriteFailure::Auth)?;
-    // The open above read the salt, so the stored material holds one.
-    let Some(replaces) = stored.master_key_salt else {
-        return Err(KeyWriteFailure::Auth(AuthFailure::CorruptAccount));
-    };
+    let (master_seed, replaces) = open_account(transport, auth, api, current).await?;
     let sealed = seal_seed(&master_seed, new).map_err(KeyWriteFailure::Auth)?;
     send_rotation(
         transport,

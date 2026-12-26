@@ -31,6 +31,9 @@ mod converter;
 /// The content policy of the page.
 #[cfg(test)]
 mod csp;
+/// The deletion of an account that shares documents.
+#[cfg(test)]
+mod deletion;
 /// The WebDriver client the belt drives a browser with.
 #[cfg(test)]
 mod driver;

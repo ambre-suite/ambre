@@ -8,7 +8,7 @@ use axum::response::IntoResponse;
 use std::sync::Arc;
 
 use ambre_core::id::{Id, Session};
-use ambre_core::{Encoded, Instant, Relayed, SealedDevice};
+use ambre_core::{Encoded, SealedDevice};
 
 use crate::auth::AuthSession;
 use crate::db::{self, Caller};
@@ -22,20 +22,6 @@ fn own(auth: &AuthSession) -> Result<Id<Session>, AppError> {
     auth.session.ok_or(AppError::Unauthorized)
 }
 
-/// One session of the list.
-#[derive(serde::Serialize)]
-pub struct SessionJson {
-    #[serde(with = "ambre_core::serde_id::text")]
-    pub id: Id<Session>,
-    /// Absent until the device names itself.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub name: Option<Encoded<SealedDevice>>,
-    /// Absent for a session older than the list.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub signed_in_at: Option<Instant<Relayed>>,
-    pub last_used_at: Instant<Relayed>,
-}
-
 /// `GET /sessions`: the open sessions of the caller, the one that asks first
 /// (`SRV-465`).
 pub async fn list_sessions(
@@ -44,18 +30,9 @@ pub async fn list_sessions(
 ) -> Result<impl IntoResponse, AppError> {
     let current = own(&auth)?;
     crate::sessions::require_live(&state, &auth.user_id, Some(&current)).await?;
-    let sessions: Vec<SessionJson> =
-        db::list_sessions(&state.db, &auth.user_id, &current, state.config.refresh_ttl)
-            .await?
-            .into_iter()
-            .map(|row| SessionJson {
-                id: row.id,
-                name: row.name,
-                signed_in_at: row.signed_in_at,
-                last_used_at: row.last_used_at,
-            })
-            .collect();
-    Ok(axum::Json(sessions))
+    let sessions =
+        db::list_sessions(&state.db, &auth.user_id, &current, state.config.refresh_ttl).await?;
+    super::wire(&sessions)
 }
 
 /// The body of `PUT /sessions/current/name`.

@@ -165,13 +165,7 @@ pub(crate) async fn space_with_channel(
 /// link of an earlier invite is put away first, so the one read is the
 /// link of this invite.
 pub(crate) async fn invite_into_space(page: &Page, invitee: &str) -> String {
-    page.browser
-        .script(
-            "document.querySelector('.murmure-invite-link-close')?.click(); \
-             window.__beltInviteLink = null; return true;",
-            json!([]),
-        )
-        .await;
+    put_link_away(page).await;
     prompt(
         page,
         ".murmure-space",
@@ -180,6 +174,36 @@ pub(crate) async fn invite_into_space(page: &Page, invitee: &str) -> String {
     )
     .await;
     confirm_key(page).await;
+    invited(page, invitee).await
+}
+
+/// Invites `invitee`, whose key this person confirmed before, into the open
+/// space: no question comes.
+pub(crate) async fn invite_known_into_space(page: &Page, invitee: &str) -> String {
+    put_link_away(page).await;
+    prompt(
+        page,
+        ".murmure-space",
+        "murmure-space-invite",
+        &format!("{invitee}@dev.local"),
+    )
+    .await;
+    invited(page, invitee).await
+}
+
+/// Puts the link of an earlier invite away.
+async fn put_link_away(page: &Page) {
+    page.browser
+        .script(
+            "document.querySelector('.murmure-invite-link-close')?.click(); \
+             window.__beltInviteLink = null; return true;",
+            json!([]),
+        )
+        .await;
+}
+
+/// Waits for the end of the invite of `invitee`, and answers its link.
+async fn invited(page: &Page, invitee: &str) -> String {
     page.wait_toast(&format!("Invited {invitee}")).await;
     page.browser
         .wait_for(

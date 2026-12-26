@@ -46,6 +46,7 @@ mod trash;
 mod tests;
 
 pub use account::{delete_account, deletion_plan, departure_head};
+pub(crate) use answers::wire;
 pub use answers::{DocumentRows, Done};
 pub use auth::{auth_config, dev_login, oidc_callback, oidc_login, refresh};
 pub use avatar::{avatar_upload_url, confirm_avatar, read_avatar, remove_avatar};

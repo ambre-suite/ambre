@@ -101,7 +101,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SRV`, sh
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `SRV-474` | `POST` | The relay MUST tell a user, for each document and each space they hold, whether it goes with the account, waits for a transfer or a delete, or is left to its other owner. | this spec section 3, the deletion of an account | `ambre_server::account::tests::the_plan_says_what_the_deletion_asks_of_each_document` -- database tier: one document alone, one shared, one with two owners, one of another user, one in the trash and one space with a channel | none | verified |
+| `SRV-474` | `POST` | The relay MUST tell a user, for each document and each space they hold, whether it goes with the account, waits for a transfer or a delete, or is left to its other owner. | this spec section 3, the deletion of an account | `ambre_server::account::tests::the_plan_says_what_the_deletion_asks_of_each_document` -- database tier: one document alone, one shared, one with two owners, one of another user, one in the trash and one space with a channel; `::a_delete_settles_a_shared_space_and_a_shared_channel`; `ambre_protocol::account_deletion::tests::a_plan_crosses_the_codec_unchanged` | none | verified |
 | `SRV-475` | `FAIL` | Given a document or a space that is not settled, or an organization with no other owner, the relay MUST refuse the deletion of the account and write nothing. | this spec section 3, the deletion of an account; `SRV-474` | `ambre_server::account::tests::a_deletion_waits_until_everything_shared_is_settled`; `::two_owners_who_go_at_once_leave_one_to_settle` -- database tier: a refusal before the transfer, before the departure and before the organization is settled, then the deletion | none | verified |
 | `SRV-476` | `FAIL` | The relay MUST refuse a deletion that the signing key of the account did not sign over its current sealed seed. | this spec section 3, the deletion of an account; `SRV-278` | `ambre_protocol::account_deletion::tests::the_transcript_names_the_account_and_the_seal`; `ambre_server::account::tests::a_deletion_without_the_proof_of_the_account_is_refused` -- database tier: the proof of another key, and a proof over another seal | none | verified |
 | `SRV-477` | `FRAME` | The deletion of an account MUST NOT change its public keys, which a member who stays reads to check a past edit and to open a copy that account wrapped. | this spec section 3, the deletion of an account; `SRV-030` | `ambre_server::account::tests::a_deleted_account_keeps_its_public_keys_alone` -- database tier: the four keys stay byte for byte, and the member list still names the key that wrapped a copy | none | verified |
@@ -112,6 +112,8 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SRV`, sh
 | `SRV-482` | `POST` | A document that a deleted account created and that stays MUST count against the storage cap of an owner of it, or of its space. | this spec section 3, the deletion of an account; `SRV-377`; `SRV-430` | `ambre_server::account::tests::what_a_deleted_account_created_moves_to_an_owner_who_stays` -- database tier: a document, a space and the documents of its channel move, and a direct message does not | none | verified |
 | `SRV-483` | `POST` | A member MUST be able to leave a document that waits in the trash. | this spec section 3, the deletion of an account; `SRV-145`; `ambre-spec-server.md`, `SRV-454` | `ambre_server::account::tests::a_member_leaves_a_document_in_the_trash` -- database tier: the member reads the end of the log and leaves, and the trash refuses them any other act | none | verified |
 | `SRV-484` | `POST` | A sign-in under the identity and the address of a deleted account MUST open a new account that holds nothing. | this spec section 3, the deletion of an account; `SRV-028`; `SRV-344` | `ambre_server::account::tests::the_same_address_signs_up_again_to_an_empty_account` -- database tier: the second account has another identifier and no sealed seed | none | verified |
+| `SRV-485` | `POST` | The operator of an instance MUST be able to delete an account by its address or its identifier, with no passphrase. A first run MUST change nothing, and the second MUST repeat the identifier the first one printed. | this spec section 3, the deletion by the operator; `SRV-475` | `ambre_server::operator::tests::an_operator_deletes_an_account_in_two_runs`; `::a_row_an_operator_left_counts_as_no_owner` -- database tier: a shared document refuses the second run until a word takes it, and an owner who stays removes the row the deletion left | none | verified |
+| `SRV-486` | `FAIL` | Given words that name no command of the operator, the relay MUST print the usage and MUST NOT start. | this spec section 3, the deletion by the operator | `ambre_server::operator::tests::a_mistyped_command_prints_the_usage` | none | verified |
 
 ### 1.6 A session survives a page reload
 
@@ -138,7 +140,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SRV`, sh
   and sees none of the three secrets behind them (`ZK-003`, `SRV-091`). What it mints is its own
   token, and `SRV-012` refuses it every other cryptographic act. The socket takes its token in its
   first frame, so no address carries one (`SRV-031`).
-* **Verification.** 84 `verified`. What holds is what a request test can drive: the token gate, the
+* **Verification.** 86 `verified`. What holds is what a request test can drive: the token gate, the
   address namespace, the one-shot key write and the refresh race. A provider exchange runs against a
   stub that signs its own identity tokens. A real provider never runs under a test.
 ---
@@ -352,7 +354,20 @@ The transaction locks the documents before the account, in the order of an invit
 refuses a new row for a deleted account by a trigger on each table that names one (`SRV-480`). So an
 invitation either lands first and stops the deletion, or finds no such account.
 
-**What stays of a deleted account.** The row keeps its identifier, the date and the four public
+**The deletion by the operator.** A user who lost the passphrase, or never set up their keys, cannot
+sign the deletion. The operator of the instance runs it instead, by a command in the container of the
+relay (`SRV-485`). `deploy/README.md` gives the steps. The same transaction erases the account, with
+three differences:
+
+* It checks no proof. The operator already holds the database, so a proof would protect nothing.
+* It asks for a word before it deletes what others use. The operator reads no name, so they ask the
+  members first.
+* It signs no departure, since the relay holds no key of the account. The row of the account stays
+  on each document of others, grants nothing and counts as no owner. An owner of the document then
+  removes it, which rotates the key.
+
+**What stays of a deleted account.** The row keeps no name, no address, no provider identity, no
+picture and no sealed seed. It keeps its identifier, the date and the four public
 keys (`ZK-073`). Members check each past edit under those keys, and a copy of a key the account
 wrapped opens under them (`SRV-477`). The signed entries of each log stay too. A new sign-in under
 the same address opens another account, which holds nothing (`SRV-484`).
@@ -362,6 +377,10 @@ the same address opens another account, which holds nothing (`SRV-484`).
 * It does not unsay what the user wrote in a document of others. Those edits and messages stay.
 * It does not take back a key. A departure owes a rotation, and the next member who writes posts it
   (`SRV-122`). This limit belongs to every departure, not to the deletion.
+* It does not send the edits that wait on another tab or another device. They are lost, and the last
+  question says so.
+* It does not free a direct message at once. Its bytes count against no account. They go when the
+  last other member leaves it or deletes their account (`MURMURE-245`).
 * It does not reach a device that is offline. That device learns of the deletion at its next
   renewal, which answers `ACCOUNT_DELETED` (`SRV-479`).
 * It does not erase the backups of the operator, which keep the row for as long as they last.

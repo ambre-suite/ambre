@@ -467,3 +467,25 @@ async fn an_upgrade_adds_deltas_and_sessions() {
         vec![row(b"session")]
     );
 }
+
+/// `RESID-051`: the erase of a deleted account empties the database of its
+/// user, even while another tab holds it open, and leaves every other one.
+#[wasm_bindgen_test]
+async fn the_store_of_a_deleted_account_is_erased() {
+    let (gone, kept) = (
+        FixedBytes::<RowTag>::from_array([0xd1; 16]),
+        FixedBytes::<RowTag>::from_array([0xd2; 16]),
+    );
+    let doc = FixedBytes::<RowTag>::from_array([0xd3; 16]);
+    let mut stores = Vec::new();
+    for user in [&gone, &kept] {
+        let store = PersistenceStore::open(user).await.unwrap().unwrap();
+        let commit = store.save_snapshot_committed(&doc, row(b"sealed")).await;
+        assert_eq!(commit, Ok(Commit::Landed));
+        stores.push(store);
+    }
+    PersistenceStore::erase(&gone).await;
+    assert!(stores[0].load_snapshot(&doc).await.unwrap().is_none());
+    assert!(stores[1].load_snapshot(&doc).await.unwrap().is_some());
+    PersistenceStore::erase(&kept).await;
+}

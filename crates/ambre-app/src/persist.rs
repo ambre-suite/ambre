@@ -238,6 +238,7 @@ impl PersistLink {
                     return;
                 }
             };
+            crate::platform::keep_word(LAST_STORE_KEY, &user_tag.to_hex());
             // The opens wait for the pins earlier sessions of the user
             // proved, so they are read before anything else (`SYNC-240`).
             read_kept(&store, user_tag, user, &kept, &to_logic, &vault).await;
@@ -252,6 +253,29 @@ impl PersistLink {
             }
         });
     }
+}
+
+/// localStorage key of the tag of the user whose database opened last. The
+/// tag names no account (`RESID-037`).
+const LAST_STORE_KEY: ambre_core::StaticKey<ambre_core::StorageKeys> =
+    ambre_core::StaticKey::new("ambre.store.last");
+
+/// Erases the database this device opened last, whose account is deleted.
+/// No key is left at that point, so the tag is read from the device
+/// (`RESID-051`).
+pub(crate) async fn erase_last_store() {
+    let tag = crate::platform::stored_word(LAST_STORE_KEY)
+        .and_then(|tag| FixedBytes::<RowTag>::from_hex(&tag).ok());
+    if let Some(tag) = tag {
+        PersistenceStore::erase(&tag).await;
+    }
+}
+
+/// Erases it again on the page that boots next, once the tab that held the
+/// database is gone, then forgets it.
+pub(crate) async fn finish_erase() {
+    erase_last_store().await;
+    crate::platform::forget_word(LAST_STORE_KEY);
 }
 
 /// Reads the kept logs, the kept pins and the settings document of `user`,

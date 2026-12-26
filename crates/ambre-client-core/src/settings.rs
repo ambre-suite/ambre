@@ -353,6 +353,36 @@ impl SettingValue for TypedPunctuation {
     }
 }
 
+/// Whether a deletion of the account began and did not end (`SETTINGS-083`).
+/// Any device of the account then offers to finish it.
+#[derive(
+    Clone, Copy, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize,
+)]
+pub enum AccountEnd {
+    /// The user keeps the account, the default.
+    #[default]
+    Kept,
+    /// The user confirmed the deletion, and it left some documents.
+    Begun,
+}
+
+impl SettingValue for AccountEnd {
+    fn to_word(&self) -> SettingWord {
+        SettingWord::new(match self {
+            Self::Kept => "kept",
+            Self::Begun => "begun",
+        })
+    }
+
+    fn from_word(word: &SettingWord) -> Option<Self> {
+        match word.as_str() {
+            "kept" => Some(Self::Kept),
+            "begun" => Some(Self::Begun),
+            _ => None,
+        }
+    }
+}
+
 impl SettingValue for RulerShown {
     fn to_word(&self) -> SettingWord {
         SettingWord::new(match self {
@@ -501,9 +531,9 @@ pub enum PanelApplication {
 /// (`SETTINGS-020`): a test pins the list.
 pub mod catalogue {
     use super::{
-        DocumentLocale, FormattingMarks, NumberConvention, PanelApplication, PanelFold, PanelSide,
-        RulerShown, Setting, SettingEntry, SettingsSection, SidebarFold, SnapToGrid, StaticKey,
-        ThemeChoice, TypedPunctuation,
+        AccountEnd, DocumentLocale, FormattingMarks, NumberConvention, PanelApplication, PanelFold,
+        PanelSide, RulerShown, Setting, SettingEntry, SettingsSection, SidebarFold, SnapToGrid,
+        StaticKey, ThemeChoice, TypedPunctuation,
     };
 
     /// The theme (`SETTINGS-023`).
@@ -543,6 +573,9 @@ pub mod catalogue {
     /// The punctuation a user types in Prose (`SETTINGS-081`).
     pub const PROSE_PUNCTUATION: Setting<TypedPunctuation> =
         Setting::new(SettingsSection::Prose, StaticKey::new("punctuation"));
+    /// A deletion of the account that did not end (`SETTINGS-083`).
+    pub const ACCOUNT_END: Setting<AccountEnd> =
+        Setting::new(SettingsSection::Shell, StaticKey::new("account.end"));
 
     /// The fold of the Murmure sidebar (the Murmure layout spec, the fold of the sidebar).
     pub const SIDEBAR_FOLD: Setting<SidebarFold> =
@@ -562,7 +595,7 @@ pub mod catalogue {
     }
 
     /// Every setting of the catalogue, by place.
-    pub const ALL: [SettingEntry; 13] = [
+    pub const ALL: [SettingEntry; 14] = [
         THEME.entry(),
         PANEL_SIDE.entry(),
         PANEL_FOLD_PROSE.entry(),
@@ -576,6 +609,7 @@ pub mod catalogue {
         TOILE_SNAP.entry(),
         PROSE_MARKS.entry(),
         PROSE_PUNCTUATION.entry(),
+        ACCOUNT_END.entry(),
     ];
 }
 
@@ -615,6 +649,8 @@ pub struct UserSettings {
     pub prose_marks: FormattingMarks,
     /// The punctuation a user types in Prose (`SETTINGS-081`).
     pub prose_punctuation: TypedPunctuation,
+    /// A deletion of the account that did not end (`SETTINGS-083`).
+    pub account_end: AccountEnd,
 }
 
 impl UserSettings {
@@ -674,6 +710,8 @@ pub enum SettingChange {
     ProseMarks(FormattingMarks),
     /// The punctuation a user types in Prose.
     ProsePunctuation(TypedPunctuation),
+    /// A deletion of the account that begins, or that the user gives up.
+    AccountEnd(AccountEnd),
 }
 
 /// The two settings a page reads before the unlock, kept in the clear on the
@@ -748,7 +786,7 @@ mod tests {
 
     /// The frozen register of `SETTINGS-020`. A key renamed, moved or
     /// dropped fails here: a new meaning takes a new key, appended.
-    const FROZEN: [(&str, &str); 13] = [
+    const FROZEN: [(&str, &str); 14] = [
         ("shell", "theme"),
         ("shell", "panel.side"),
         ("shell", "panel.fold.prose"),
@@ -762,6 +800,7 @@ mod tests {
         ("toile", "snap"),
         ("prose", "marks"),
         ("prose", "punctuation"),
+        ("shell", "account.end"),
     ];
 
     #[test]
