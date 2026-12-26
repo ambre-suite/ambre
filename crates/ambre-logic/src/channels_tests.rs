@@ -1,4 +1,5 @@
 use super::*;
+use ambre_bus::sync_warning::SyncWarningCode;
 use ambre_bus::{
     ActivityKind, Authored, ContentHash, FoldAnswer, Instant, LeaseAnswer, MediaType, Octets,
     RestCommand, RestEvent,
@@ -4127,6 +4128,43 @@ fn messages_refused_before_the_close_is_known_wait_for_the_successor() {
     assert!(texts(&state, old).is_empty());
     command(&mut state, channel_id, MurmureCommand::Tick { now: at(5) });
     assert!(sent_to(&sync, successor).is_empty(), "they leave once");
+}
+
+/// The lock refused a message, and its author closes the channel or leaves it
+/// before the successor takes that message. The author is told once. A channel
+/// that owes nothing tells nothing.
+#[test]
+fn a_channel_that_closes_on_a_refused_message_says_it_was_not_sent() {
+    for (refuse, leaves) in [(true, false), (true, true), (false, false)] {
+        let (mut state, ui, sync) = harness();
+        let (channel_id, old) = small_channel(&mut state, 100);
+        command(&mut state, channel_id, send("one", Vec::new()));
+        let deltas = sent_to(&sync, old);
+        if refuse {
+            state.handle_logic_event(LogicEvent::DeltasLocked {
+                document_id: old.document_id(),
+                deltas,
+            });
+        }
+        drain(&ui);
+        if leaves {
+            state.route(|m| m.end_channel(channel_id));
+        } else {
+            state.handle_logic_command(LogicCommand::CloseChannel { channel_id });
+        }
+        let told = drain(&ui)
+            .iter()
+            .filter(|event| {
+                matches!(event, UiEvent::SyncWarning { document_id, code: SyncWarningCode::MessageNotSent }
+                    if *document_id == old.document_id())
+            })
+            .count();
+        assert_eq!(
+            told,
+            usize::from(refuse),
+            "refused {refuse}, leaves {leaves}"
+        );
+    }
 }
 
 /// The deltas of one channel's active segment that left for the Sync

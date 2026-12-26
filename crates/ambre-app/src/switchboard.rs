@@ -1166,6 +1166,11 @@ fn sync_warning_notice(code: SyncWarningCode) -> Notice {
         SyncWarningCode::UpdateRefused => {
             ambre_chrome::commands::tr!("A change could not be sent: its document is not open.")
         }
+        SyncWarningCode::MessageNotSent => {
+            ambre_chrome::commands::tr!(
+                "A message or a change of yours was not sent: its channel closed too soon. Open the channel and send it again."
+            )
+        }
         SyncWarningCode::EditRefused => {
             ambre_chrome::commands::tr!(
                 "The server refused a change. Reopen the document before editing it again."

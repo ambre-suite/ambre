@@ -582,19 +582,33 @@ impl<D> Runtime<D> {
     }
 
     /// Forget the replays a channel still owed, when it leaves memory before
-    /// its next tick.
+    /// its next tick, and tell the user (`MURMURE-955`).
     pub(crate) fn drop_replays(&mut self, channel_id: Id<Channel>) {
         let owed = self.owed_replays.remove(&channel_id).into_iter().flatten();
+        let owed = owed.map(|replay| replay.segment.document_id());
         let capped = self
             .capped_replays
             .remove(&channel_id)
             .into_iter()
-            .flatten();
-        let locked = self.locked_deltas.remove(&channel_id);
-        let lost = owed.chain(capped).count() + locked.map_or(0, |held| held.len());
-        if lost > 0 {
-            tracing::warn!("Logic: {lost} refused changes of {channel_id} closed unreplayed");
-        }
+            .flatten()
+            .map(|replay| replay.segment.document_id());
+        let locked = self.locked_deltas.remove(&channel_id).into_iter().flatten();
+        let lost: Vec<Id<Document>> = locked
+            .map(|(document_id, _)| document_id)
+            .chain(owed)
+            .chain(capped)
+            .collect();
+        let Some(&document_id) = lost.first() else {
+            return;
+        };
+        tracing::warn!(
+            "Logic: {} refused changes of {channel_id} closed unreplayed",
+            lost.len()
+        );
+        self.emit(UiEvent::SyncWarning {
+            document_id,
+            code: ambre_bus::sync_warning::SyncWarningCode::MessageNotSent,
+        });
     }
 
     /// The relay linked `amendments` to the locked `segment` (`SRV-201`).

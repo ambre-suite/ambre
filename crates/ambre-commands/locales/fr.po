@@ -6121,6 +6121,10 @@ msgid "Solid"
 msgstr "Plein"
 
 #: crates/ambre-app/src/switchboard.rs
+msgid "A message or a change of yours was not sent: its channel closed too soon. Open the channel and send it again."
+msgstr "Un de vos messages ou une de vos modifications n'est pas parti : son canal s'est fermé trop tôt. Ouvrez le canal et renvoyez-le."
+
+#: crates/ambre-app/src/switchboard.rs
 msgid "Some changes of this document are missing here. Reload the page. If this message comes back, update Ambre on every device."
 msgstr "Des modifications de ce document manquent ici. Rechargez la page. Si ce message revient, mettez Ambre à jour sur tous les appareils."
 
