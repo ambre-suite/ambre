@@ -45,6 +45,14 @@ impl TrameUiState {
         };
     }
 
+    /// Bring `rect` into view, its top-left corner last so it wins over the
+    /// far one in a small window. `None` when the view stays.
+    pub fn scroll_to_rect(&mut self, rect: CellRect) -> Option<TrameCommand> {
+        let far = self.scroll_to_include(rect.bottom_right);
+        let near = self.scroll_to_include(rect.top_left);
+        (far || near).then(|| self.scroll_viewport_cmd())
+    }
+
     /// Resolve `at` to its merge master when inside a merged block, else
     /// return it unchanged. The single chokepoint that keeps the active cell on a
     /// master rather than a covered sub-cell.

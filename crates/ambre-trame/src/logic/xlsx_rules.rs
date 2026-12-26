@@ -7,7 +7,7 @@
 // what it could not keep. A list from a reference names its sheet by its
 // display name in the file and by its id in Trame (`TRAME-IO-126`).
 
-use super::validations::{ListPlace, Validation};
+use super::validations::Validation;
 use super::xlsx_export::excel_ref;
 use super::{CellPos, CellRect, TrameState};
 use crate::message::SheetName;
@@ -23,6 +23,10 @@ use ambre_core::{Instant, SheetDateTime};
 use ambre_xlsx::cellref::CellRange;
 use ambre_xlsx::report::XlsxConstruct;
 use ambre_xlsx::rules::{CompareOp, Comparison, DataValidation, ErrorStyle, ValidationRule};
+
+/// The sheet and the range the reference of an Excel list names, or `None`
+/// for a text that names no cell of this workbook.
+type SourcePlace<'a> = &'a dyn Fn(&str) -> Option<(Id<Sheet>, CellRect)>;
 
 impl TrameState {
     /// Write up to `room` of the validations of a running import, then of
@@ -85,7 +89,7 @@ pub(super) fn sheet_rules(
 /// (`TRAME-IO-126`).
 pub(super) fn sheet_validations(
     rules: &[DataValidation],
-    place: ListPlace<'_>,
+    place: SourcePlace<'_>,
     report: &mut TrameReport,
 ) -> Vec<Validation> {
     let mut placed = Vec::new();
@@ -192,7 +196,7 @@ pub(super) fn excel_validation(
 /// a `between` whose upper operand is the lower, or a length no text has.
 /// `None` too for a list source `place` cannot read, or one past
 /// `LIST_RANGE_MAX_CELLS`.
-fn kind_of(rule: &ValidationRule, place: ListPlace<'_>) -> Option<ValidationKind> {
+fn kind_of(rule: &ValidationRule, place: SourcePlace<'_>) -> Option<ValidationKind> {
     Some(match rule {
         ValidationRule::ListRef(reference) => {
             let (sheet, range) = place(reference)?;

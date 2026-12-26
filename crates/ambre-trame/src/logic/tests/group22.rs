@@ -11,7 +11,6 @@ use crate::message::{
 };
 use ambre_bus::CellRect;
 use ambre_core::Flag as _;
-use ambre_core::Rank;
 
 fn set(state: &mut TrameState, row: u32, col: u32, text: &str) -> TrameOutcome {
     state.enter_text(Pos::<Row>::new(row), Pos::<Col>::new(col), text.to_owned())
@@ -50,7 +49,6 @@ fn greater(state: &mut TrameState, range: CellRect, value: &str) -> TrameOutcome
             bg: None,
             bold: crate::message::Weight::Bold,
         },
-        priority: Rank::new(0),
     })
 }
 

@@ -205,6 +205,19 @@ pub(crate) fn attribute_of(excel: &str) -> String {
     to_open(excel).map_or_else(|| format!("msoxl:={excel}"), |open| format!("of:={open}"))
 }
 
+/// The Excel spelling of the cells `cited` names, an address with no bracket
+/// as a chart cites one: `Data.B2:Data.B7`.
+pub(crate) fn excel_range(cited: &str) -> Option<String> {
+    reference_to_excel(cited).filter(|range| range != "#REF!")
+}
+
+/// The reverse of [`excel_range`].
+pub(crate) fn cited_range(excel: &str) -> Option<String> {
+    let open = to_open(excel)?;
+    let inner = open.strip_prefix('[')?.strip_suffix(']')?;
+    (!inner.contains('[')).then(|| inner.to_owned())
+}
+
 /// The Excel text of the OpenFormula text `open`.
 fn from_open(open: &str) -> Option<String> {
     let mut out = String::with_capacity(open.len());

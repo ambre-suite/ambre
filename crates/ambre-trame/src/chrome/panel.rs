@@ -635,25 +635,13 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                         icondata::LuPrinter,
                         print_section,
                     ),
-                    k if k == panel::VALIDATION => PanelSection::new(
-                        k,
-                        ambre_commands::tr!("Data validation"),
-                        icondata::LuListChecks,
-                        move || super::data_panel::validation_section(data, on_data),
-                    ),
-                    k if k == panel::COND_FORMATS => PanelSection::new(
-                        k,
-                        ambre_commands::tr!("Conditional formatting"),
-                        icondata::LuPaintbrush,
-                        move || super::data_panel::cond_formats_section(data, theme, on_data),
-                    ),
                     k if k == panel::COMMENTS => PanelSection::new(
                         k,
                         ambre_commands::tr!("Comments"),
                         icondata::LuMessageSquare,
                         move || super::comments::comments_section(threads, selection, on_comment),
                     ),
-                    _ => return None,
+                    k => super::data_panel::data_section(k, data, theme, on_data)?,
                 };
                 Some(if panel::FOLDED_FIRST.contains(&key) {
                     section.folded_first()
@@ -674,8 +662,10 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
             )
         });
         data.opened.with(|opened| {
-            data.rules
-                .with(|rules| crate::ui::data_tools::sections(rules, thread, opened))
+            data.rules.with(|rules| {
+                data.names
+                    .with(|names| crate::ui::data_tools::sections(rules, names, thread, opened))
+            })
         })
     });
     let sections = Signal::derive(move || {

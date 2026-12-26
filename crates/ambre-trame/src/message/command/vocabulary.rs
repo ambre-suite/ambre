@@ -2,12 +2,12 @@
 
 use super::super::*;
 use super::interop::{FreezeIntent, MergeLines, PageSetupPatch, TrameInterop};
-use super::names::{DefinedName, SheetName};
+use super::names::{DefinedName, GoTo, SheetName};
 use super::protection::ProtectionWrite;
 use ambre_core::id::Id;
 use ambre_core::id::{CondFormat, FilterView, Sheet, Thread};
 use ambre_core::index::Pos;
-use ambre_core::{Authored, Instant, Rank, ThreadState, Validated};
+use ambre_core::{Authored, Instant, ThreadState, Validated};
 
 /// Commands sent from the UI Thread to the Trame logic for an open document.
 #[derive(Clone)]
@@ -432,6 +432,15 @@ pub enum TrameCommand {
     /// name does not exist.
     DeleteName { name: Validated<DefinedName> },
 
+    /// Count the formulas that use a name, which a delete breaks. Answered by
+    /// [`TrameEvent::NameUses`](super::super::TrameEvent::NameUses).
+    CountNameUses { name: Validated<DefinedName> },
+
+    /// Select the cells the user names and bring them into view, on another
+    /// sheet if they stand there. Answered by
+    /// [`TrameEvent::SelectRange`](super::super::TrameEvent::SelectRange).
+    GoTo(GoTo),
+
     /// Switch the sheet the UI is looking at to `sheet_id`. The Logic thread rebuilds its
     /// active-sheet derived caches (index, merges, formatting, formula engine). It then
     /// replies with a [`DataReset`], so the UI re-fetches the new sheet's viewport
@@ -579,8 +588,8 @@ pub enum TrameCommand {
     /// Add a conditional-formatting rule to `sheet_id` over `range`
     /// (`trame-cell-styles`). Stored in `cond_formats_{sheet}`
     /// (LoroList), evaluated per-cell after each recompute into a
-    /// `DisplayCell.style` override (never mutates `styles_{sheet}`). `priority`
-    /// orders evaluation (smaller = higher); the first matching rule wins.
+    /// `DisplayCell.style` override (never mutates `styles_{sheet}`). The first
+    /// matching rule wins, and a new one comes last (`TRAME-421`).
     /// Replies with
     /// [`TrameEvent::CondFormatsUpdated`](super::super::TrameEvent::CondFormatsUpdated).
     AddCondFormat {
@@ -588,19 +597,26 @@ pub enum TrameCommand {
         range: CellRect,
         rule: CondFormatKind,
         style: CondStyle,
-        priority: Rank<CondFormatPriority>,
     },
 
-    /// Replace the rule identified by `id` on `sheet_id` (`trame-cell-styles`).
-    /// A no-op if no
-    /// rule with that id exists.
+    /// Write the rule `id` of `sheet_id` as this one, at the place it holds in
+    /// the order (`trame-cell-styles`). A rule another user removed meanwhile
+    /// comes back, last (`TRAME-422`).
     UpdateCondFormat {
         sheet_id: Id<Sheet>,
         id: Id<CondFormat>,
         range: CellRect,
         rule: CondFormatKind,
         style: CondStyle,
-        priority: Rank<CondFormatPriority>,
+    },
+
+    /// Draw the rule `id` of `sheet_id` just before or just after `other`
+    /// (`TRAME-423`). A no-op if either is gone.
+    MoveCondFormat {
+        sheet_id: Id<Sheet>,
+        id: Id<CondFormat>,
+        side: RuleSide,
+        other: Id<CondFormat>,
     },
 
     /// Remove the conditional-formatting rule `id` from `sheet_id`
@@ -623,8 +639,8 @@ pub enum TrameCommand {
         range: CellRect,
     },
 
-    /// Set or remove the protection of a range (`trame-cell-editing`,
-    /// Post-MVP). No build stores one yet.
+    /// Add, change or remove the protection of a range
+    /// (`trame-cell-editing`).
     Protection(ProtectionWrite),
 
     /// Open a thread on the active cell, seeded with a first reply holding

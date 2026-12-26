@@ -716,7 +716,7 @@ fn a_day_is_stamped_once() {
     );
 }
 
-/// `PROSE-UI-685`: a band shows the words of a reference, as it shows the
+/// `PROSE-UI-686`: a band shows the words of a reference, as it shows the
 /// value of a field.
 #[test]
 fn a_band_shows_the_words_of_a_reference() {

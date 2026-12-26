@@ -280,6 +280,7 @@ impl TrameState {
         // A load names the locale to the view (`LOCALE-021`).
         events.push(self.locale_state_event());
         self.report_selection(&mut events);
+        self.tell_names(&mut events);
         self.tell_lines_moved(&mut events);
         events
     }
@@ -357,6 +358,7 @@ impl TrameState {
         // A peer's write stays applied whatever local rule it breaks, and
         // the reader is told (`TRAME-FEAT-022`, `TRAME-FEAT-050`).
         events.extend(self.remote_validation_warning(&written));
+        events.extend(self.remote_protection_warning(&written));
         // A peer's rule change reaches the panel (`TRAME-FEAT-093`).
         if rules_moved {
             events.push(self.data_rules_event());
@@ -379,6 +381,7 @@ impl TrameState {
             events.push(TrameEvent::DataReset);
         }
         self.report_selection(&mut events);
+        self.tell_names(&mut events);
         self.tell_lines_moved(&mut events);
         events
     }

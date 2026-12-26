@@ -66,6 +66,8 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::DefineName { .. }
             | Self::RenameName { .. }
             | Self::DeleteName { .. }
+            | Self::CountNameUses { .. }
+            | Self::GoTo(_)
             | Self::ActivateSheet { .. }
             | Self::CreateSheet { .. }
             | Self::RenameSheet { .. }
@@ -87,6 +89,7 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::RequestCellList
             | Self::AddCondFormat { .. }
             | Self::UpdateCondFormat { .. }
+            | Self::MoveCondFormat { .. }
             | Self::RemoveCondFormat { .. }
             | Self::WriteValidation { .. }
             | Self::RemoveValidation { .. }
@@ -148,6 +151,8 @@ impl TrameCommand {
                 | Self::SetActiveCell { .. }
                 | Self::Shows { .. }
                 | Self::ActivateSheet { .. }
+                | Self::GoTo(_)
+                | Self::CountNameUses { .. }
                 | Self::ActivateFilterView { .. }
                 | Self::OpenTemporaryView { .. }
                 | Self::LeaveFilterView { .. }

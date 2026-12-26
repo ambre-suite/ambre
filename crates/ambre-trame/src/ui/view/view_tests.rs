@@ -3243,6 +3243,8 @@ fn each_command_keeps_the_rules_of_its_home() {
         // the active sheet the handler holds (`TRAME-UI-234`).
         DATA_VALIDATION,
         COND_FORMAT,
+        PROTECT,
+        NAME_CELLS,
         FILTER_VIEW_SAVE,
         FILTER_VIEW_LEAVE,
     ];

@@ -81,7 +81,7 @@ impl Bounds for Percent {
 /// `String` operands are either a literal value or a cell reference, resolved at
 /// evaluation. MVP+ kinds (value/text/formula/presets) land in Phase 2; the
 /// gradient / data-bar / top-bottom kinds are Phase 3.
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub enum CondFormatKind {
     GreaterThan(String),
     LessThan(String),
@@ -114,6 +114,7 @@ pub enum CondFormatKind {
     TopN(Count<Ranks>),
     BottomN(Count<Ranks>),
     TopNPercent(Bounded<Percent>),
+    BottomNPercent(Bounded<Percent>),
 }
 
 // An operand the author typed prints its length alone.
@@ -160,6 +161,7 @@ impl std::fmt::Debug for CondFormatKind {
             Self::TopN(count) => f.debug_tuple("TopN").field(count).finish(),
             Self::BottomN(count) => f.debug_tuple("BottomN").field(count).finish(),
             Self::TopNPercent(share) => f.debug_tuple("TopNPercent").field(share).finish(),
+            Self::BottomNPercent(share) => f.debug_tuple("BottomNPercent").field(share).finish(),
         }
     }
 }
@@ -469,8 +471,17 @@ impl std::fmt::Debug for ValidationEntry {
     }
 }
 
+/// On which side of another conditional format one goes (`TRAME-423`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RuleSide {
+    /// It draws first.
+    Before,
+    /// The other one draws first.
+    After,
+}
+
 /// One conditional format, as the panel lists it (`trame-cell-styles`).
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct CondFormatEntry {
     pub id: Id<ambre_core::id::CondFormat>,
     /// The range the rule covers.

@@ -31,6 +31,7 @@ const MEMBERS: &[&str] = &[
     "ambre-sync",
     "ambre-logic",
     "ambre-canvas",
+    "ambre-chart",
     "ambre-sfu",
     "ambre-call",
     "ambre-server",
@@ -258,6 +259,29 @@ fn a_thread_reaching_the_rendering_through_any_crate_is_refused() {
         pkg("ambre-trame", &[]),
     ]);
     assert_eq!(citing(&found, "ARCH-070"), Vec::<String>::new());
+}
+
+// The charts reach the CRDT through a crate they link. A test table links
+// nothing into them (`CHART-001`).
+#[test]
+fn the_charts_reaching_a_crdt_or_an_application_are_refused() {
+    let found = refusals(&[
+        pkg(
+            "ambre-chart",
+            &[("ambre-draw", None, &[]), ("ambre-trame", Some("dev"), &[])],
+        ),
+        pkg("ambre-draw", &[("loro", None, &[])]),
+        pkg("ambre-trame", &[]),
+        pkg("loro", &[]),
+    ]);
+    let chart = citing(&found, "CHART-001");
+    assert_eq!(chart.len(), 1, "{found:#?}");
+    assert!(chart[0].contains("loro through ambre-draw"), "{chart:#?}");
+    let found = refusals(&[
+        pkg("ambre-chart", &[("ambre-toile", None, &[])]),
+        pkg("ambre-toile", &[]),
+    ]);
+    assert_eq!(citing(&found, "CHART-001").len(), 1, "{found:#?}");
 }
 
 // The renderer reaches the bus from a test table of its own, and through a

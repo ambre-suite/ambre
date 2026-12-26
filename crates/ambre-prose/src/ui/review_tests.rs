@@ -24,6 +24,7 @@ fn thread() -> CommentThread {
         anchor_end: Pos::<DocChar>::new(3),
         orphaned: AnchorState::Anchored,
         resolved: ThreadState::Open,
+        resolver: None,
         replies: vec![
             message(ReplyOwner::Another, "Say where."),
             message(ReplyOwner::Me, "Always red?"),

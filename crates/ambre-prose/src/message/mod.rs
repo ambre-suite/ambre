@@ -57,14 +57,14 @@ mod typeset;
 
 pub use annotation::{
     AnchorState, CommentReply, CommentThread, CrossRefKind, CrossRefTarget, FootnoteEntry,
-    LinkSpan, ReplyOwner, ResolvedCrossRef, Suggestion, SuggestionChange, SuggestionSpan,
+    LinkSpan, ReplyOwner, ResolvedCrossRef, Resolver, Suggestion, SuggestionChange, SuggestionSpan,
 };
 pub use axes::{DocChar, Page, TextAck, TextChangeSeq};
 pub use band::{BandSet, BandState, DateFieldFormat, EditMode, FirstPage, HeaderField, HfTarget};
 pub use block::{BlockId, BlockInit, BlockType, ListStyle, StyleId, TypedMarker, stored_code_lang};
 pub use code::{CodeName, Language};
 pub use command::ProseCommand;
-pub use count::{Graphemes, Paragraphs, WordCount, Words};
+pub use count::{Graphemes, Paragraphs, SelectionCount, WordCount, Words};
 pub use event::{BlockSeat, ChangeOrigin, ProseEvent, SharedLayout, TextEdit, TextMove, TextStep};
 pub use find::{FindCommand, FindMatch, FindOptions, FindRefusal, FindReveal, PatternKind};
 pub use interop::{

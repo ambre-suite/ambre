@@ -39,7 +39,7 @@ fn at(offset: usize) -> Pos<RunChar> {
     Pos::<RunChar>::from_usize(offset)
 }
 
-/// `PROSE-UI-685`: the glyphs are those of the text shown, and the run still
+/// `PROSE-UI-686`: the glyphs are those of the text shown, and the run still
 /// holds the text of the document.
 #[test]
 fn a_reference_is_shaped_as_the_text_it_shows() {
@@ -59,7 +59,7 @@ fn a_reference_is_shaped_as_the_text_it_shows() {
     }
 }
 
-/// `PROSE-UI-685`: a long reference wraps between its words, as text does.
+/// `PROSE-UI-686`: a long reference wraps between its words, as text does.
 #[test]
 fn a_long_reference_wraps_as_text_does() {
     let text = "See \u{fffc}.";
@@ -118,7 +118,7 @@ fn a_caret_leaves_a_line_a_reference_wraps_on() {
     assert_eq!((up, data.line_of(up, side)), (at(4), first));
 }
 
-/// `PROSE-UI-685`: text typed right after a reference is no part of it,
+/// `PROSE-UI-686`: text typed right after a reference is no part of it,
 /// though the mark of the view grew over that text.
 #[test]
 fn text_typed_after_a_reference_is_text() {
@@ -129,7 +129,7 @@ fn text_typed_after_a_reference_is_text() {
     assert_eq!(run.data().grapheme_after(at(5)), Some(at(6)));
 }
 
-/// `PROSE-UI-685`: a paragraph with references shaped again after an edit
+/// `PROSE-UI-686`: a paragraph with references shaped again after an edit
 /// stands as one shaped whole. The edit is a key, or a reference that shows
 /// another text.
 #[test]

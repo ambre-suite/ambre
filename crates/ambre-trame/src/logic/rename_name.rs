@@ -10,7 +10,8 @@ use super::cut::{Mark, Step, Writes};
 use super::*;
 use crate::logic::formula::rename::Renaming;
 use crate::logic::formula::render;
-use crate::message::TrameRefusal;
+use crate::message::{Formulas, TrameRefusal};
+use ambre_core::{Count, Validated};
 
 impl TrameState {
     /// Give the name of `by` its new spelling, wherever the workbook uses it.
@@ -49,6 +50,35 @@ impl TrameState {
         }
     }
 
+    /// Say how many formulas use `name`, on every sheet, those of the rules
+    /// among them.
+    pub(super) fn count_name_uses(&self, name: Validated<DefinedName>) -> TrameOutcome {
+        // A formula that uses the name is one a rename would rewrite.
+        let by = Renaming {
+            from: &name,
+            to: &name,
+        };
+        let mut uses = Writes::default();
+        let mut in_cells = Count::<Formulas>::ZERO;
+        for sheet in &self.sheets_by_idx {
+            self.rename_in_rules(by, sheet, &mut uses);
+            // A rename reads the cells of a removed line too. Nobody sees them.
+            let built = (*sheet != self.active_sheet).then(|| self.build_sheet_index(sheet));
+            let index = built.as_ref().unwrap_or(&self.index);
+            let map = self.sheet_map(SheetRoot::Cells, sheet);
+            map.for_each(|key, value| {
+                if let loro::ValueOrContainer::Value(LoroValue::String(text)) = value
+                    && index.place(key).is_some()
+                    && renamed(by, &text).is_some()
+                {
+                    in_cells = in_cells.incremented();
+                }
+            });
+        }
+        let formulas = in_cells.plus(uses.count());
+        TrameOutcome::display_only(vec![TrameEvent::NameUses { name, formulas }])
+    }
+
     /// Read what each formula of `sheet` becomes. A cell of a removed line is
     /// read too, since an undo may bring the line back.
     fn rename_in_cells(&self, by: Renaming<'_>, sheet: &Id<Sheet>, writes: &mut Writes) {
@@ -62,35 +92,33 @@ impl TrameState {
         });
     }
 
-    /// Read what the formulas of the data rules and of the conditional formats
-    /// of `sheet` become.
+    /// Read what the formulas of the conditional formats of `sheet` become. No
+    /// other rule stores one.
     fn rename_in_rules(&self, by: Renaming<'_>, sheet: &Id<Sheet>, writes: &mut Writes) {
-        for root in [SheetRoot::Validations, SheetRoot::CondFormats] {
-            let map = self.sheet_map(root, sheet);
-            map.for_each(|key, value| {
-                let loro::ValueOrContainer::Value(value) = value else {
-                    return;
-                };
-                let Some(mut mark) = Mark::read(root, &value) else {
-                    return;
-                };
-                let mut changed = false;
-                for operand in mark.operands() {
-                    if let Some(after) = renamed(by, operand) {
-                        *operand = after;
-                        changed = true;
-                    }
+        let map = self.sheet_map(SheetRoot::CondFormats, sheet);
+        map.for_each(|key, value| {
+            let loro::ValueOrContainer::Value(value) = value else {
+                return;
+            };
+            let Some(mut mark) = Mark::read(SheetRoot::CondFormats, &value) else {
+                return;
+            };
+            let mut changed = false;
+            for operand in mark.operands() {
+                if let Some(after) = renamed(by, operand) {
+                    *operand = after;
+                    changed = true;
                 }
-                if changed && let Some(value) = mark.stored() {
-                    writes.add(Step::Put, &map, key, value);
-                }
-            });
-        }
+            }
+            if changed && let Some(value) = mark.stored() {
+                writes.add(Step::Put, &map, key, value);
+            }
+        });
     }
 }
 
 /// An outcome that answers `why` and writes nothing.
-fn refused(why: TrameRefusal) -> TrameOutcome {
+pub(super) fn refused(why: TrameRefusal) -> TrameOutcome {
     TrameOutcome::display_only(vec![TrameEvent::Error { refusal: why }])
 }
 

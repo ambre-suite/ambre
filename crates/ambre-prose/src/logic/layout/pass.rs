@@ -438,7 +438,7 @@ pub(super) struct Walk<'a> {
     pub(super) previous: &'a HashMap<TreeID, &'a MeasuredBlock>,
     pub(super) toc_pages: &'a HashMap<TreeID, Ordinal<Page>>,
     pub(super) roots: &'a Roots,
-    /// What each cross reference is drawn as (`PROSE-UI-685`).
+    /// What each cross reference is drawn as (`PROSE-UI-686`).
     pub(super) refs: &'a RefTexts,
     pub(super) notes: &'a NotePlan,
     pub(super) keep: Option<&'a Keep<'a>>,

@@ -47,6 +47,11 @@ pub(super) enum WriteRefusal {
     /// A `Reject` validation refused the value at the cell
     /// (`TRAME-FEAT-081`).
     Invalid { at: CellPos, message: String },
+    /// The cell lies in a range closed to this user (`TRAME-FEAT-048`).
+    Protected {
+        at: CellPos,
+        by: super::protections::Protected,
+    },
 }
 
 /// Per-document state for a Trame (spreadsheet) document.
@@ -183,6 +188,8 @@ pub struct TrameState {
     /// Resolved named ranges: defined name -> target cell/range. Rebuilt from the
     /// `named_ranges` CRDT map by [`Self::rebuild_named`] on every reseed.
     pub(super) named: HashMap<Validated<DefinedName>, NameTarget>,
+    /// Whether the view holds the names as they stand.
+    pub(super) names_told: super::name_list::NamesTold,
     /// The cell writes refused since the last [`finish_cell_writes`], which
     /// reports them to the user (`TRAME-211`, `TRAME-UI-164`). Every write path
     /// ends there, so none of them can refuse in silence.
@@ -246,6 +253,11 @@ pub struct TrameState {
     /// The user the session belongs to, from `SessionReady`. A comment reply
     /// carries it (`TRAME-FEAT-053`); `None` writes no comment.
     pub(super) my_user_id: Option<Id<User>>,
+    /// The role of this user on the document, which the Sync worker resolved.
+    /// Viewer until then (`TRAME-FEAT-104`).
+    pub(super) own_role: ambre_core::Role,
+    /// The members of the document, none until the relay listed them.
+    pub(super) members: std::sync::Arc<[crate::message::DocumentMember]>,
     /// The display name of the session, from the same `SessionReady`. A reply
     /// shows it, and nothing decides on it.
     pub(super) my_name: Option<ambre_core::Validated<ambre_core::DisplayName>>,
@@ -452,6 +464,7 @@ impl TrameState {
             engine_sheet_by_id: HashMap::default(),
             sheet_id_to_name: HashMap::default(),
             named: HashMap::default(),
+            names_told: super::name_list::NamesTold::Current,
             write_refusals: Vec::new(),
             write_warning: None,
             xlsx_job: None,
@@ -470,6 +483,8 @@ impl TrameState {
             sheet_counter: Some(ambre_core::IdCounter::ZERO),
             thread_counter: Some(ambre_core::IdCounter::ZERO),
             my_user_id: None,
+            own_role: ambre_core::Role::Viewer,
+            members: std::sync::Arc::default(),
             my_name: None,
             container_writers: ambre_crdt::authored::ContainerWriters::default(),
             comments_sent: None,

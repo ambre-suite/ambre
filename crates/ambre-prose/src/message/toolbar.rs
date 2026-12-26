@@ -89,6 +89,9 @@ pub struct SelectionValues {
     pub line_height: ambre_commands::Reading<Option<LineHeight>>,
     pub indent_left: ambre_commands::Reading<PrintLength<Pt>>,
     pub indent_first: ambre_commands::Reading<PrintLength<Pt>>,
+    /// The space above and under each paragraph (`PROSE-UI-668`).
+    pub space_before: ambre_commands::Reading<PrintLength<Pt>>,
+    pub space_after: ambre_commands::Reading<PrintLength<Pt>>,
     /// Whether a break may leave one line of the paragraphs alone on a page
     /// (`PROSE-164`).
     pub lone_lines: ambre_commands::Reading<super::LoneLines>,
@@ -165,6 +168,8 @@ impl Default for SelectionValues {
             line_height: Uniform(None),
             indent_left: Uniform(PrintLength::<Pt>::ZERO),
             indent_first: Uniform(PrintLength::<Pt>::ZERO),
+            space_before: Uniform(PrintLength::<Pt>::ZERO),
+            space_after: Uniform(PrintLength::<Pt>::ZERO),
             lone_lines: Uniform(super::LoneLines::Guarded),
             text_kind: Uniform(crate::logic::layout::measure::TextKind::Prose),
             kind: Uniform(Some(ParagraphKind::Body)),

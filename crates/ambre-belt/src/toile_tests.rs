@@ -36,6 +36,7 @@ pub(crate) async fn draw_rect(page: &Page, a: (f64, f64), b: (f64, f64)) {
             STEP,
         )
         .await;
+    wait_bare(page, (ox + a.0, oy + a.1)).await;
     page.browser
         .perform(json!([drag((ox + a.0, oy + a.1), (ox + b.0, oy + b.1), 8)]))
         .await;
@@ -53,6 +54,20 @@ pub(crate) async fn draw_rect(page: &Page, a: (f64, f64), b: (f64, f64)) {
     }
     // The new shape is the selection, with Select armed (`TOILE-UI-555`).
     page.wait_announced("Rectangle").await;
+}
+
+/// Wait until the page shows its canvas at `at`, a point of the window. The bar
+/// of the selection a user just dropped leaves on a later frame, and a press
+/// before it lands on the bar.
+async fn wait_bare(page: &Page, at: (f64, f64)) {
+    let (x, y) = at;
+    page.browser
+        .wait_for(
+            "the bare board where the drag starts",
+            &format!("return document.elementFromPoint({x}, {y})?.id === 'ambre-canvas';"),
+            STEP,
+        )
+        .await;
 }
 
 /// The middle of the top edge of the rectangle drawn from `a` to `b`, in

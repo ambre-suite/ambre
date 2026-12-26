@@ -6,7 +6,9 @@
 
 use super::sheets::is_formula;
 use super::*;
+use crate::logic::following::FollowingRange;
 use crate::logic::formula::ACTIVE_SHEET;
+use crate::logic::formula::identity;
 use crate::logic::formula::text::CellText;
 use crate::logic::formula::types::{Anchors, CellRef, RangeDep, SheetQualifier};
 use ambre_core::Validated;
@@ -17,7 +19,7 @@ use ambre_core::index::Pos;
 /// the id of a live sheet (`TRAME-062`). Only
 /// [`TrameState::name_target`] builds one, from the text a `DefineName`
 /// carries.
-pub(super) struct StoredNameTarget(Expr);
+pub(super) struct StoredNameTarget(FollowingRange);
 
 impl TrameState {
     /// Reset the positional formula engine and re-feed it from the active
@@ -158,21 +160,20 @@ impl TrameState {
         }
     }
 
-    /// Rebuild [`Self::named`] from the `named_ranges` CRDT map: parse each stored
-    /// A1-syntax reference into a concrete cell/range target, resolving any
-    /// sheet qualifier against [`Self::engine_sheet_by_name`]. A reference that
-    /// fails to parse is dropped (the formula using it surfaces `#PARSE!`).
+    /// Rebuild [`Self::named`] from the `named_ranges` CRDT map: parse each
+    /// stored reference and place its lines where they stand now. A line that
+    /// is gone leaves the name broken, and a formula that reads it shows
+    /// `#REF!`. A reference that fails to parse is dropped, and the formula
+    /// shows `#NAME?`.
     pub(super) fn rebuild_named(&mut self) {
-        self.named.clear();
         let LoroValue::Map(names) = self.doc.get_map(Root::NamedRanges.as_str()).get_value() else {
+            self.named.clear();
             return;
         };
         // Names cannot reference other names: resolve sheet qualifiers only.
         let no_names: HashMap<Validated<DefinedName>, NameTarget> = HashMap::default();
-        // Resolved on first need. Reading the order list registers its root
-        // container in the snapshot, and a workbook with no legacy definition
-        // must not pay for it.
-        let mut legacy_sheet: Option<Pos<EngineSheet>> = None;
+        let lines = self.sheet_lines();
+        let mut read = HashMap::default();
         for (name, reference) in names.iter() {
             // A key without a name's shape is one no formula can write.
             let (Ok(name), LoroValue::String(reference)) =
@@ -185,33 +186,29 @@ impl TrameState {
                 engine_sheet_by_id: &self.engine_sheet_by_id,
                 named: &no_names,
             };
-            // `define_name` stores a qualified reference. An older build stored
-            // some unqualified. Such a definition binds to the first sheet of the
-            // strip, which every reader agrees on. It never binds to the sheet a
-            // reader is looking at (`TRAME-062`).
-            let target = parse_formula(reference)
-                .and_then(|ast| {
-                    let default_sheet = match (&ast, legacy_sheet) {
-                        (Expr::SheetRef { .. }, _) => ACTIVE_SHEET,
-                        (_, Some(sheet)) => sheet,
-                        (_, None) => {
-                            let sheet = self
-                                .sheet_order_ids()
-                                .first()
-                                .and_then(|id| self.engine_sheet_by_id.get(id))
-                                .copied()
-                                .unwrap_or(ACTIVE_SHEET);
-                            legacy_sheet = Some(sheet);
-                            sheet
-                        }
-                    };
-                    resolve_refs(ast, default_sheet, &ctx)
-                })
-                .ok()
-                .and_then(expr_to_name_target);
+            // Every definition is qualified: one that is not would read another
+            // sheet for each reader, so it reads as no definition (`TRAME-062`).
+            let target = FollowingRange::read(reference).reference().and_then(|ast| {
+                if matches!(ast, Expr::CellRef(_) | Expr::Range(_)) {
+                    return None;
+                }
+                let placed = identity::unbind(ast, &|q| lines.of(&self.active_sheet, q));
+                expr_to_name_target(resolve_refs(placed, ACTIVE_SHEET, &ctx).ok()?)
+            });
             if let Some(target) = target {
-                self.named.insert(name, target);
+                read.insert(name, target);
             }
+        }
+        drop(lines);
+        self.named = read;
+        self.names_told = super::name_list::NamesTold::Stale;
+    }
+
+    /// Place each name again after a structural edit or a remote batch moved
+    /// the lines it holds (`TRAME-403`). Names no layout moves cost nothing.
+    pub(super) fn place_names(&mut self) {
+        if !self.named.is_empty() {
+            self.rebuild_named();
         }
     }
 
@@ -264,11 +261,10 @@ impl TrameState {
         name: &Validated<DefinedName>,
         target: &StoredNameTarget,
     ) -> TrameOutcome {
-        let stored = &target.0;
         let _ = self
             .doc
             .get_map(Root::NamedRanges.as_str())
-            .insert(name.as_str(), render::render(stored).as_str());
+            .insert(name.as_str(), target.0.as_str());
         self.doc.commit();
         self.reseed_engine();
         let update = self.flush_delta();
@@ -279,14 +275,18 @@ impl TrameState {
         }
     }
 
-    /// The reference a name's definition stores, written out as its text. It
-    /// is `None` when `reference` is not a cell or range reference on a live
-    /// sheet. The qualifier is always a
-    /// stable sheet id. An unqualified reference takes the sheet the user is on
-    /// when defining it, so every reader resolves one target (`TRAME-062`). A
-    /// display name becomes its id, so a rename leaves the name resolving
-    /// (`TRAME-067`). A name names its cells whatever the formula that reads
-    /// it, so its definition drops each `$` (`TRAME-373`).
+    /// The reference a name's definition stores, written out as its text. It is
+    /// `None` when `reference` is not a cell or range reference on a live
+    /// sheet.
+    ///
+    /// The qualifier is always a stable sheet id. An unqualified reference
+    /// takes the sheet the user is on when defining it, so every reader
+    /// resolves one target (`TRAME-062`). A display name becomes its id, so a
+    /// rename leaves the name resolving (`TRAME-067`).
+    ///
+    /// Each position is stored as the line now at it, so the name follows its
+    /// cells (`TRAME-403`). A name names its cells whatever the formula that
+    /// reads it, so its definition drops each `$` (`TRAME-373`).
     fn canonical_name_reference(&self, reference: &str) -> Option<StoredNameTarget> {
         let body = reference.trim().trim_start_matches('=');
         let qualified = match without_anchors(parse_formula(body).ok()?) {
@@ -319,7 +319,9 @@ impl TrameState {
         resolve_refs(qualified.clone(), ACTIVE_SHEET, &ctx)
             .ok()
             .and_then(expr_to_name_target)?;
-        Some(StoredNameTarget(qualified))
+        let lines = self.sheet_lines();
+        let bound = identity::bind(qualified, &|q| lines.of(&self.active_sheet, q));
+        Some(StoredNameTarget(FollowingRange::of(&bound)))
     }
 
     /// Remove a named range and reseed. A no-op if the name is undefined.
@@ -359,3 +361,7 @@ fn without_anchors(expr: Expr) -> Expr {
         other => other,
     }
 }
+
+#[cfg(test)]
+#[path = "named_tests.rs"]
+mod tests;

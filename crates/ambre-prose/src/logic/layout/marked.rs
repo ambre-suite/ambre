@@ -42,7 +42,7 @@ pub struct MarkedSpan {
     /// The number of the footnote the span calls. The call is the first
     /// character of the span (`PROSE-UI-649`).
     pub call: Option<ambre_core::Ordinal<crate::message::FootnoteCall>>,
-    /// What each cross reference of the span is drawn as (`PROSE-UI-685`).
+    /// What each cross reference of the span is drawn as (`PROSE-UI-686`).
     pub reference: Option<ShownRef>,
 }
 

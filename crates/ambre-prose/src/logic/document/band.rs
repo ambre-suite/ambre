@@ -122,7 +122,7 @@ pub(crate) fn resolve(
             continue;
         };
         // A reference shows its text as a field shows its value
-        // (`PROSE-UI-685`).
+        // (`PROSE-UI-686`).
         let reference = attributes
             .as_ref()
             .and_then(|attributes| attributes.get(MarkRoot::CrossRef.as_str()))

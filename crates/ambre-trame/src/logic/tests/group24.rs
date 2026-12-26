@@ -211,7 +211,6 @@ fn a_rule_change_is_one_undo_item() {
         range: CellRect::spanning(at(1, 1), at(2, 1)),
         rule: crate::message::CondFormatKind::IsEmpty,
         style: crate::ui::data_tools::STYLE_PRESETS[0].style,
-        priority: ambre_core::Rank::new(0),
     });
     let count = |state: &mut TrameState| {
         let out = state.handle_command(TrameCommand::RequestDataRules {

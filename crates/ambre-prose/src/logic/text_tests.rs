@@ -424,7 +424,7 @@ fn a_split_code_block_carries_its_language() {
     );
 }
 
-/// `PROSE-FEAT-507`, `PROSE-FEAT-504`: a split on the empty last line of the code ends it. A
+/// `PROSE-FEAT-505`, `PROSE-FEAT-504`: a split on the empty last line of the code ends it. A
 /// paragraph follows, the empty line goes, and one undo brings both back.
 #[test]
 fn a_split_on_the_empty_last_line_of_code_gives_a_paragraph() {

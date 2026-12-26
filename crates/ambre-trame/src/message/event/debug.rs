@@ -66,6 +66,8 @@ impl std::fmt::Debug for TrameEvent {
             Self::DataReset => f.write_str("DataReset"),
             Self::CellsChanged { version, range } => fields!("CellsChanged", version, range),
             Self::SelectRange { rect } => fields!("SelectRange", rect),
+            Self::Names(names) => f.debug_tuple("Names").field(names).finish(),
+            Self::NameUses { name, formulas } => fields!("NameUses", name, formulas),
             Self::MergeRejected { at } => fields!("MergeRejected", at),
             Self::SheetComments(threads) => f.debug_tuple("SheetComments").field(threads).finish(),
             Self::MergeConflictDetected {
@@ -143,6 +145,7 @@ impl std::fmt::Debug for TrameEvent {
                 selection,
                 validation,
                 cond_formats,
+                protections,
                 list_arrow,
             } => fields!(
                 "DataRules",
@@ -150,6 +153,7 @@ impl std::fmt::Debug for TrameEvent {
                 selection,
                 validation,
                 cond_formats,
+                protections,
                 list_arrow
             ),
             // A value of the list is cell content: its count alone prints.
@@ -192,25 +196,32 @@ impl std::fmt::Debug for TrameEvent {
                 version,
                 row,
                 col,
+                range,
+                left,
+                author,
                 description,
-            } => at_cell!(
-                "ProtectionDenied",
-                version,
-                row,
-                col,
-                "description",
-                description
-            ),
+            } => f
+                .debug_struct("ProtectionDenied")
+                .field("version", version)
+                .field("row", row)
+                .field("col", col)
+                .field("range", range)
+                .field("left", left)
+                .field("author", &author.is_some())
+                .field("description", &RedactedChars::of(description))
+                .finish(),
             Self::Interop(event) => f.debug_tuple("Interop").field(event).finish(),
             Self::ProtectionViolationWarning {
                 row,
                 col,
+                range,
                 from_user_id,
                 description,
             } => f
                 .debug_struct("ProtectionViolationWarning")
                 .field("row", row)
                 .field("col", col)
+                .field("range", range)
                 .field("from_user_id", from_user_id)
                 .field("description", &RedactedChars::of(description))
                 .finish(),

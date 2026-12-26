@@ -68,7 +68,7 @@ fn refer(state: &mut ProseState, block: BlockId, pos: u32, target: BlockId, kind
     });
 }
 
-/// `PROSE-UI-685`: the page paints the words of the target in the body, a
+/// `PROSE-UI-686`: the page paints the words of the target in the body, a
 /// table and a note, and never the sign of a missing glyph. It follows the
 /// target at the next pause.
 #[test]
@@ -108,7 +108,7 @@ fn a_reference_is_painted_as_the_words_it_shows() {
     }
 }
 
-/// `PROSE-UI-685`: the page a reference paints follows its
+/// `PROSE-UI-686`: the page a reference paints follows its
 /// target at the next pause, on the pages and in the flow of a narrow view.
 #[test]
 fn a_painted_page_number_follows_its_target() {
@@ -133,7 +133,7 @@ fn a_painted_page_number_follows_its_target() {
     }
 }
 
-/// `PROSE-UI-685`: a document that opens has no page yet. A reference to one
+/// `PROSE-UI-686`: a document that opens has no page yet. A reference to one
 /// waits, and the first pause of the view gives it its page.
 #[test]
 fn a_page_reference_of_an_opened_document_takes_its_page_at_the_first_pause() {

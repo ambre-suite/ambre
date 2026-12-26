@@ -25,6 +25,10 @@ pub const LINE_SPACING: StaticKey<Properties> = StaticKey::new("prose.paragraph.
 pub const INDENT_LEFT: StaticKey<Properties> = StaticKey::new("prose.paragraph.indent_left");
 /// The first-line indent of the paragraphs of the selection.
 pub const INDENT_FIRST: StaticKey<Properties> = StaticKey::new("prose.paragraph.indent_first");
+/// The space above the paragraphs of the selection.
+pub const SPACE_BEFORE: StaticKey<Properties> = StaticKey::new("prose.paragraph.space_before");
+/// The space under the paragraphs of the selection.
+pub const SPACE_AFTER: StaticKey<Properties> = StaticKey::new("prose.paragraph.space_after");
 /// Whether a break may leave one line of the paragraphs of the selection
 /// alone on a page (`PROSE-UI-410`).
 pub const LONE_LINES: StaticKey<Properties> = StaticKey::new("prose.paragraph.lone_lines");
@@ -111,6 +115,8 @@ properties! {
     LINE_SPACING: LINE_SPACING, words!("Line spacing");
     INDENT_LEFT: INDENT_LEFT, words!("Left indent");
     INDENT_FIRST: INDENT_FIRST, words!("First-line indent");
+    SPACE_BEFORE: SPACE_BEFORE, words!("Space before");
+    SPACE_AFTER: SPACE_AFTER, words!("Space after");
     LONE_LINES: LONE_LINES, words!("Widows and orphans");
     DROP_CAP: DROP_CAP, words!("Drop cap");
     DROP_CAP_LINES: DROP_CAP_LINES, words!("Drop cap lines");

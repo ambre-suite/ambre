@@ -38,6 +38,8 @@ mod panel_focus;
 mod panel_format_source;
 /// The lengths the context panel's fields take, in centimetres or inches.
 mod panel_lengths;
+/// The row of the lists and of the indent steps of the context panel.
+mod panel_lists;
 /// The marker menus of the lists row of the context panel.
 mod panel_markers;
 /// The Page section of the context panel.

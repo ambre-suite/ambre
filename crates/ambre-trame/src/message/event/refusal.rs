@@ -13,6 +13,8 @@ pub enum TrameRefusal {
     NameUnreadable,
     /// Another range already holds the name a rename asks for (`TRAME-400`).
     NameTaken,
+    /// The cells of the name are gone, so there is nowhere to go.
+    NameBroken,
     /// A definition that is not a cell or range reference (`TRAME-069`).
     NotAReference,
     /// Another sheet already holds the name (`TRAME-078`).
@@ -81,6 +83,7 @@ impl std::fmt::Display for TrameRefusal {
             Self::NameTaken => {
                 f.write_str(ambre_commands::tr!("another range already has that name"))
             }
+            Self::NameBroken => f.write_str(ambre_commands::tr!("the cells of this name are gone")),
             Self::NotAReference => f.write_str(ambre_commands::tr!(
                 "the definition is not a cell or range reference"
             )),

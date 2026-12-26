@@ -30,6 +30,9 @@ impl TrameState {
             Ok(cmd) => cmd,
             Err(refusal) => return refusal,
         };
+        if let Some(refusal) = self.shut_out(&cmd) {
+            return refusal;
+        }
         let before = self.before_own_edit();
         let mut outcome = self.run_command(cmd);
         self.after_own_edit(before, &mut outcome.display);
@@ -112,6 +115,8 @@ impl TrameState {
         {
             display.push(self.filter_view_list(&self.active_sheet));
         }
+        // A structural edit moves the cells of a name (`TRAME-403`).
+        display.push(self.names_event());
     }
 
     /// Execute one command and return its raw outcome, before the central
@@ -317,6 +322,8 @@ impl TrameState {
                 to: &to,
             }),
             TrameCommand::DeleteName { name } => self.delete_name(&name),
+            TrameCommand::CountNameUses { name } => self.count_name_uses(name),
+            TrameCommand::GoTo(to) => self.go_to(&to),
             TrameCommand::ActivateSheet { sheet_id } => self.activate_sheet(&sheet_id),
             TrameCommand::CreateSheet { name } => self.create_sheet(&name),
             TrameCommand::RenameSheet { sheet_id, name } => self.rename_sheet(&sheet_id, &name),
@@ -431,16 +438,20 @@ impl TrameState {
                 range,
                 rule,
                 style,
-                priority,
-            } => self.add_cond_format(&sheet_id, range, &rule, style, priority),
+            } => self.add_cond_format(&sheet_id, range, &rule, style),
             TrameCommand::UpdateCondFormat {
                 sheet_id,
                 id,
                 range,
                 rule,
                 style,
-                priority,
-            } => self.update_cond_format(&sheet_id, &id, range, &rule, style, priority),
+            } => self.update_cond_format(&sheet_id, &id, range, &rule, style),
+            TrameCommand::MoveCondFormat {
+                sheet_id,
+                id,
+                side,
+                other,
+            } => self.move_cond_format(&sheet_id, &id, side, &other),
             TrameCommand::RemoveCondFormat { sheet_id, id } => {
                 self.remove_cond_format(&sheet_id, &id)
             }
@@ -464,8 +475,7 @@ impl TrameState {
             TrameCommand::RequestFilterViews { sheet_id } => {
                 TrameOutcome::display_only(vec![self.filter_view_list(&sheet_id)])
             }
-            // No engine holds a protected range yet.
-            TrameCommand::Protection(_) => TrameOutcome::display_only(vec![]),
+            TrameCommand::Protection(write) => self.write_protection(write),
         }
     }
 

@@ -1931,6 +1931,77 @@ fn a_role_changed_during_the_session_reaches_the_view() {
     }
 }
 
+/// An owner of the document writes in a range another user
+/// protected, from the moment Sync resolves the role. An editor does not. The
+/// members the relay lists reach the panel.
+#[test]
+fn a_protection_reads_the_role_and_the_members() {
+    use ambre_trame::message::{ProtectionTerms, ProtectionWrite};
+    use ambre_trame::{CellPos, CellRect, TrameCommand, TrameEvent};
+    let ana = Id::<User>::from_bytes([9; 16]);
+    for (role, writes) in [(Role::Owner, true), (Role::Editor, false)] {
+        let (mut state, ui_rx, _sync) = harness();
+        let mut author = TrameState::with_peer(ambre_core::PeerId::new(9));
+        author.set_user_id(ana);
+        author.handle_command(TrameCommand::Protection(ProtectionWrite::Add {
+            sheet_id: Id::from_text("s0".to_owned()),
+            range: CellRect::cell(CellPos::ORIGIN),
+            terms: ProtectionTerms {
+                allowed: Vec::new(),
+                description: String::new(),
+            },
+        }));
+        let mut trame = TrameState::new();
+        trame.set_user_id(Id::mint());
+        trame
+            .import_snapshot(&author.export_snapshot())
+            .expect("the workbook reads");
+        let document_id = Id::<Document>::mint();
+        let doc = LiveDoc::new(DocState::Trame(Box::new(trame)));
+        state.docs.insert(document_id, doc);
+        state.grant_identity(document_id);
+        state.handle_logic_event(LogicEvent::DocumentReady { document_id, role });
+        state.handle_logic_event(LogicEvent::MembersChanged {
+            document_id,
+            members: vec![ambre_bus::MemberInfo {
+                user_id: ana,
+                display_name: ambre_core::Validated::<ambre_core::DisplayName>::parse("Ana")
+                    .expect("a name"),
+                email: "ana@example.org".into(),
+                role: Role::Editor,
+                standing: ambre_bus::MemberStanding::Verified,
+                consent: ambre_bus::Consent::Accepted,
+                avatar: None,
+            }],
+        });
+        assert!(ui_rx.try_iter().any(|event| matches!(
+            event,
+            UiEvent::Viewport {
+                event: AppEvent::Trame(TrameEvent::DataRules { protections, .. }),
+                ..
+            } if protections.members.iter().any(|m| m.user_id == ana)
+        )));
+        state.handle_logic_command(LogicCommand::App {
+            document_id,
+            command: AppCommand::Trame(ambre_trame::logic::gestures::write(
+                CellPos::ORIGIN.row,
+                CellPos::ORIGIN.col,
+                "x",
+            )),
+        });
+        let refused = ui_rx.try_iter().any(|event| {
+            matches!(
+                event,
+                UiEvent::Viewport {
+                    event: AppEvent::Trame(TrameEvent::ProtectionDenied { .. }),
+                    ..
+                }
+            )
+        });
+        assert_eq!(refused, !writes, "{role:?}");
+    }
+}
+
 /// A viewer sets no alignment of a picture and removes none. Each command is
 /// dropped before the engine, and an editor's goes out.
 #[test]

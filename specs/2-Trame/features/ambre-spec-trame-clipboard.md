@@ -137,7 +137,7 @@ and whole rows do the same.
 | a value, a formula, a link | moves. A blank of the block empties the cell it lands on |
 | the format of a cell | the target takes that of each cell with a text. The source keeps its own |
 | a merge | moves when it lies whole in the block, and goes when the paste covers it whole. An edge that cuts one refuses the move (`TRAME-387`) |
-| a data rule, a conditional format | moves when it lies whole in the block, and otherwise stays (`TRAME-388`). A conditional format at the target stays too, and a data rule the paste covers whole goes when a rule lands. A wider one that opens on the same cell stays |
+| a data rule, a conditional format | moves when it lies whole in the block, and otherwise stays (`TRAME-388`). A conditional format at the target stays too, and a data rule the paste covers whole goes when a rule lands. A wider one stays, and of the two the first in key order rules the cells of both |
 | a defined name, a list range, an operand | follows as a formula does (`TRAME-388`) |
 | a comment thread | follows on its own sheet (`TRAME-389`) |
 | a filter, a saved view, a size, a hidden line, a frozen pane | stays: each belongs to its lines, not to the cells |

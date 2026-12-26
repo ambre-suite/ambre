@@ -102,7 +102,18 @@ pub struct CommentThread {
     pub anchor_end: Pos<DocChar>,
     pub orphaned: AnchorState,
     pub resolved: ambre_core::ThreadState,
+    /// Who resolved the thread, when the document can name them.
+    pub resolver: Option<Resolver>,
     pub replies: Vec<CommentReply>,
+}
+
+/// Who resolved a thread (`PROSE-FEAT-506`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Resolver {
+    /// The user of this page.
+    Me,
+    /// Another member, by the name their messages carry.
+    Another(ambre_core::Validated<ambre_core::DisplayName>),
 }
 
 /// One marked span of a suggestion, in its block's own offsets.

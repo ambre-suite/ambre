@@ -11,8 +11,9 @@ use crate::TrameState;
 use crate::message::{FilterKind, RuleKind, SheetVisibility, ValidationForm, ValidationOnInvalid};
 use crate::ui::commands::{self as cmd, SheetFilter};
 use crate::ui::comments::CommentIntent;
+use crate::ui::cond_format_form_state::{Msg, Operand, State};
 use crate::ui::data_forms::ViewList;
-use crate::ui::data_tools::{Condition, SelectionRules};
+use crate::ui::data_tools::SelectionRules;
 use crate::ui::grid::{CtxScope, MenuLink};
 use ambre_core::{Commands, StaticKey, ThreadState};
 
@@ -26,6 +27,14 @@ struct Desk {
     threads: Vec<crate::message::CellThread>,
     shown: Vec<crate::message::SheetTab>,
     hidden: Vec<crate::message::SheetTab>,
+}
+
+/// The section of the conditional formats, over what `desk` last heard.
+fn formats(desk: &Desk) -> State {
+    let mut form = State::default();
+    let (sheet, listed) = (&desk.rules.sheet_id, &desk.rules.cond_formats);
+    form.update(Msg::Listed(sheet.clone(), listed.clone()));
+    form
 }
 
 impl Desk {
@@ -289,21 +298,17 @@ fn a_data_rule_is_removed_after_the_workbook_is_opened_again() {
     desk.run(TrameCommand::RequestDataRules {
         scope: desk.rules.scope,
     });
-    let style = crate::message::CondStyle {
-        fg: None,
-        bg: None,
-        bold: crate::message::Weight::Bold,
-    };
-    let add = desk
-        .rules
-        .add_format(Condition::GreaterThan, &["3".to_owned()], style);
+    let mut form = formats(&desk);
+    form.update(Msg::AddPressed(desk.rules.selection.expect("a selection")));
+    form.update(Msg::ValueTyped(Operand::First, "3".to_owned()));
+    let add = form.update(Msg::SavePressed);
     desk.run(add.expect("the form is whole"));
     let mut later = desk.reopened();
     later.run(TrameCommand::RequestDataRules {
         scope: later.rules.scope,
     });
     let id = later.rules.cond_formats[0].id.clone();
-    let remove = later.rules.remove_format(id);
+    let remove = formats(&later).update(Msg::RemovePressed(id));
     later.run(remove.expect("the section shows the format"));
     assert_eq!(later.reopened().stored("cond_formats"), 0);
 

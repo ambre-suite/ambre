@@ -401,7 +401,7 @@ impl ParleyRunData {
     }
 
     /// The text the glyphs were shaped from: a cross reference reads as what
-    /// it shows (`PROSE-UI-685`).
+    /// it shows (`PROSE-UI-686`).
     #[must_use]
     pub fn drawn_text(&self) -> &str {
         &self.text

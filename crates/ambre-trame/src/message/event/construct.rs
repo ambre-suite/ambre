@@ -1,6 +1,8 @@
 //! The constructs a workbook conversion report counts, and the words each
 //! one takes in a report (`INTEROP-003`).
 
+use super::chart_words::{foreign_words, part_words};
+
 /// A construct a workbook conversion carries or loses, as its report names it
 /// (`INTEROP-003`).
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
@@ -128,6 +130,11 @@ const fn excel_words(c: ambre_xlsx::report::XlsxConstruct) -> ambre_commands::Ti
             ambre_commands::words!("1904 date system")
         }
         ambre_xlsx::report::XlsxConstruct::Chart => ambre_commands::words!("chart"),
+        ambre_xlsx::report::XlsxConstruct::SolidChart => {
+            ambre_commands::words!("chart in three dimensions")
+        }
+        ambre_xlsx::report::XlsxConstruct::ForeignChart(kind) => foreign_words(kind),
+        ambre_xlsx::report::XlsxConstruct::ChartPart(part) => part_words(part),
         ambre_xlsx::report::XlsxConstruct::Chartsheet => {
             ambre_commands::words!("chart sheet")
         }

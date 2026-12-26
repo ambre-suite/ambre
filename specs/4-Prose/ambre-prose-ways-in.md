@@ -181,6 +181,8 @@ The palette lists none of these values.
 | Right margin | Context panel |
 | Row height | Context panel |
 | Show numbers | Context menu, Context panel |
+| Space after | Context panel |
+| Space before | Context panel |
 | Table width | Context panel |
 | Text colour | Context panel |
 | Top margin | Context panel |

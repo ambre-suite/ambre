@@ -32,6 +32,8 @@ mod checkbox;
 mod code_block;
 /// The page column and the camera over it.
 pub mod column;
+/// The drag of a column edge.
+pub mod column_edge;
 /// The command registry: one command per affordance of the shell.
 pub mod commands;
 /// The draft the view draws before the document carries it.

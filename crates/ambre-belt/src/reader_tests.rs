@@ -243,7 +243,7 @@ async fn the_controls_that_write_follow_the_role_in_prose_and_toile() {
                 ".ambre-creation-bar",
                 ".ambre-ruler-edge",
                 ".ambre-mode-chip",
-                ".ambre-ctx-panel [data-reach]",
+                ".ambre-ctx-sections [data-reach]",
             ],
             "A4, portrait, margins of",
         ),
@@ -251,7 +251,7 @@ async fn the_controls_that_write_follow_the_role_in_prose_and_toile() {
             "toile",
             &[
                 ".ambre-creation-bar [aria-label^='Rectangle']",
-                ".ambre-ctx-panel [data-reach]",
+                ".ambre-ctx-sections [data-reach]",
             ],
             "You can read this document.",
         ),
