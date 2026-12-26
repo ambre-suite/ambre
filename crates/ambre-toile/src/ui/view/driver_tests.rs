@@ -5640,3 +5640,11 @@ mod locked;
 /// A press that trembles.
 #[path = "driver_tremble_tests.rs"]
 mod tremble;
+
+/// An embed under the pointer and the keyboard.
+#[path = "driver_embeds_tests.rs"]
+mod embeds;
+
+/// The pencil and the pen.
+#[path = "driver_draw_tests.rs"]
+mod draw;
