@@ -103,7 +103,9 @@ builds the command by hand stays green while the key of that command does nothin
 * A held row cites a rule. The gate reads the tests of that rule, and follows the helpers they call
   in the test code of their crate. One test must reach an event root.
   A root is `handle_input` with an input of the host, `touch_down` for a finger, `dispatch_event` or
-  `click` on an element, or an action of WebDriver.
+  `click` on an element, or an action of WebDriver. In the browser tier only WebDriver counts: a
+  click by script also presses a hidden or covered element.
+* The gate warns of a cited rule that no entry proves when another rule proves the row.
 * An act no user starts, such as a remote edit or an answer of the engine, stands in a table whose
   first header is `Event`. A drawing or a value stands in a reference table that `REFERENCE` names.
   Such a row cites its rule and owes no event. The gate refuses it when its first cell names a key,

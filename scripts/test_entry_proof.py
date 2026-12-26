@@ -104,9 +104,8 @@ class Proofs(Case):
     def test_a_helper_chain_to_an_input_proves(self) -> None:
         self.assertEqual(self.proof("`ambre_trame::view::tests::a_chord_acts`"), ep.PROVED)
 
-    def test_a_click_a_finger_a_script_and_a_driver_prove(self) -> None:
+    def test_a_click_a_finger_and_a_driver_prove(self) -> None:
         for cited in ("ambre_trame::chrome_ui::a_click_acts",
-                      "ambre_belt::trame::tests::a_script_acts",
                       "ambre_belt::trame::tests::a_driver_acts",
                       "ambre_trame::chrome_ui::a_finger_acts",
                       "ambre_trame::view::tests::a_gated_chord_acts"):
@@ -125,10 +124,20 @@ class Proofs(Case):
                       "ambre_trame::view::tests::a_shared_name_acts",
                       "ambre_trame::view::tests::a_gone_test",
                       "ambre_trame::chrome_ui::production_acts",
+                      "ambre_belt::trame::tests::a_script_acts",
                       "ambre_toile::view::tests::a_chord_acts",
                       "ambre_app::host::prose::tests::a_chord_acts"):
             with self.subTest(cited):
                 self.assertEqual(self.proof(f"`{cited}`"), ep.COMMAND_ONLY)
+
+    def test_a_proved_row_names_the_rules_no_entry_proves(self) -> None:
+        rules = [rule("TRAME-001", "`ambre_trame::view::tests::a_chord_acts`", "verified"),
+                 rule("TRAME-002", "`ambre_trame::view::tests::a_command_acts`", "verified"),
+                 rule("TRAME-003", "not built", "unimplemented")]
+        cells = "`Enter` | acts (`TRAME-001`, `TRAME-002`, `TRAME-003`)"
+        text = CONTRACT.format(rows="\n".join(rules)) + surface("Trigger", cells)
+        (row,) = ep.surface_rows("2-Trame/features/a.md", text)
+        self.assertEqual(ep.unproved(row, ep.rules_of([text]), self.code), ["TRAME-002"])
 
     def test_a_type_level_rule_proves_no_entry(self) -> None:
         self.assertEqual(self.proof("type-level -- the type holds it"), ep.COMMAND_ONLY)

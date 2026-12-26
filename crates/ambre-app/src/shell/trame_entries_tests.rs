@@ -18,7 +18,7 @@ const NONE: ambre_core::Flags<ModifierKeys> = ModifierKeys::NONE;
 const PRIMARY: ambre_core::Flags<ModifierKeys> = ModifierKeys::PRIMARY;
 const COLUMN: &[(u32, u32, &str)] = &[(0, 0, "3"), (1, 0, "1"), (2, 0, "2")];
 
-/// `TRAME-UI-085`: the entries of each menu, in order.
+/// `TRAME-UI-085` and `TRAME-UI-090`: the entries of each menu, in order.
 #[wasm_bindgen_test]
 async fn each_scope_opens_its_own_entries() {
     let mut page = Page::open().await;
@@ -345,7 +345,7 @@ async fn each_style_control_writes_its_own_attribute() {
     assert_eq!(page.cell(0, 0).expect("a styled cell").bg, None);
 }
 
-/// `TRAME-099`: each preset of the list of borders draws the edges it names.
+/// `TRAME-099` and `TRAME-190`: each preset of the list of borders draws the edges it names.
 #[wasm_bindgen_test]
 async fn each_border_preset_draws_the_edges_it_names() {
     // The four edges of the top-left and of the bottom-right cell of a block
@@ -387,7 +387,7 @@ fn edges(page: &mut Page, at: u32) -> String {
         .collect()
 }
 
-/// `TRAME-157`, `TRAME-105`, `TRAME-104`, `TRAME-331`, `TRAME-332` and
+/// `TRAME-157`, `TRAME-105`, `TRAME-104`, `TRAME-331` to `TRAME-333` and
 /// `TRAME-336`: the number controls of the panel, from the press to the text
 /// of the cell.
 #[wasm_bindgen_test]
@@ -670,7 +670,7 @@ async fn the_formula_bar_edits_from_its_own_keys() {
     );
 }
 
-/// `TRAME-165`, `TRAME-073`, `TRAME-344`, `TRAME-345` and `TRAME-163`: the tabs
+/// `TRAME-165`, `TRAME-073`, `TRAME-344`, `TRAME-345`, `TRAME-347` and `TRAME-163`: the tabs
 /// of the strip.
 #[wasm_bindgen_test]
 async fn the_tabs_open_move_hide_and_go() {
@@ -697,6 +697,8 @@ async fn the_tabs_open_move_hide_and_go() {
         "and the page says why"
     );
     page.tab_menu("Sheet1", "Show Sheet3").await;
+    assert_eq!(tabs(&page), ["Sheet3", "Sheet1"], "back at its place");
+    assert_eq!(page.texts(".tab.active"), ["Sheet3"]);
     page.tab_menu("Sheet1", "Delete").await;
     let toasts = page.all(".ambre-toast").len();
     page.tab_menu("Sheet3", "Delete").await;
