@@ -118,6 +118,7 @@ ambre-app | src/shell/commands.rs | crate::shell::commands | CommandPath::refuse
 ambre-app | src/shell/commands.rs | crate::shell::commands | read_only_words() | ret | &'static str	free-text	the words of a notice, which a person reads
 ambre-app | src/switchboard.rs | crate::switchboard | Switchboard::follows_members() | ret | bool	generic	predicate result: whether a member listing is the last one asked for its document
 ambre-app | src/trash.rs | crate::trash | Ask::changes_rows() | ret | bool	generic	predicate result: whether a press takes a row off the trash
+ambre-app | src/trash.rs | crate::trash | Trash::overtaken() | ret | bool	generic	predicate result: whether a listing of the trash may miss a press on a row
 ambre-app | src/trash.rs | crate::trash | Trash::refusal() | ret | &'static str	free-text	a display label: the words of the trash or of a copy, which a person reads
 ambre-app | src/wiring.rs | crate::wiring | Wiring.filter_values | field | RwSignal<Vec<String>>	free-text	filter values text
 ambre-app | src/wiring.rs | crate::wiring | Wiring.formula_ref | field | RwSignal<String>	free-text	formula bar label
