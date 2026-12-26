@@ -451,8 +451,10 @@ It leaves one word in the storage of the tab, and the boot reads it once to say 
 **The deletion of the account.** The settings dialog opens it, in a dialog of its own. The relay says
 what the account holds, and the page asks again after each step, so it never works the list out
 (`CHROME-681`). A transfer makes another member an owner. A document this device never opened has no
-log to sign on, so its line asks the user to open it once. A document goes to the trash with one
-press. A space or a private channel has no trash, so its delete asks a question first.
+log to sign on, so its line asks the user to open it once.
+
+The two controls of a line settle it with no other page. A document goes to the trash with one press.
+A space or a private channel has no trash, so its delete asks a question first.
 
 The last question says what is erased and what stays, then asks for the passphrase. It names the
 operator of the instance for a lost one. The first departure marks the account in its settings, so
