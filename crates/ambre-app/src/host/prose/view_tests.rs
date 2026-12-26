@@ -91,6 +91,7 @@ fn a_press_in_the_page_focuses_the_pipe() {
         "{}",
         focused.tag_name()
     );
+    cell.remove();
 }
 
 /// `ZOOM-003`, `ZOOM-004`, `PROSE-UI-128`: a wheel held with `Ctrl` over
@@ -246,6 +247,7 @@ fn a_busy_page_takes_no_input() {
     assert!(matches!(view.outbox.flush(), SendOutcome::Sent));
     assert!(view.handle_input(&wheel).is_yes());
     assert!(view.dirty, "the drained page takes input again");
+    cell.remove();
 }
 
 /// `PROSE-FEAT-040`: the page's count reaches the status bar slot every
