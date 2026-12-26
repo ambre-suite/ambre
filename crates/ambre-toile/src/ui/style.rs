@@ -18,9 +18,12 @@
 // and writes the one field the user changed (`CHROME-687`).
 // ============================================================================
 
-use crate::message::{DisplayElement, DisplayNode, DisplayViewport, ElementStyle};
+use crate::message::{
+    DisplayElement, DisplayNode, DisplayViewport, ElementStyle, LookEdit, TextEdit,
+};
 use ambre_core::id::{Connector, Element, Id};
 
+use super::panel::PanelEdit;
 use super::text_shown::{StyleFold, TextShown};
 use super::walk::TextHost;
 
@@ -125,9 +128,9 @@ impl std::ops::BitOrAssign for Mix {
 pub struct StyleModel {
     pub base: ElementStyle,
     pub mixed: MixedFlags,
-    /// What the selection holds, which picks the sections of the context
-    /// panel: a shape's or a connector's.
-    pub kind: Styled,
+    /// What the controls write to, which picks the sections of the context
+    /// panel: a shape's, a text's or a connector's.
+    pub on: Styled,
     /// The box and the rotation of a lone shape the user can move, which the
     /// position section edits (`CHROME-247`). `None` for a selection of
     /// several, a group, a locked element and an arrow.
@@ -149,14 +152,32 @@ pub struct StyleModel {
     pub text: Option<TextShown>,
 }
 
+impl StyleModel {
+    /// A write of the one field `edit` of the look, to what this model shows
+    /// (`TOILE-UI-539`).
+    #[must_use]
+    pub fn look(&self, edit: LookEdit) -> PanelEdit {
+        PanelEdit::Look(self.on.clone(), vec![edit])
+    }
+
+    /// As [`look`](Self::look), for the look of the text.
+    #[must_use]
+    pub fn text_look(&self, edit: TextEdit) -> PanelEdit {
+        PanelEdit::Text(self.on.clone(), edit)
+    }
+}
+
 /// What the panel styles. In a selection of both kinds it styles the elements
-/// alone (`TOILE-UI-525`).
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+/// alone (`TOILE-UI-525`). A write names it, so a selection that changes after
+/// the press takes nothing (`TOILE-UI-539`).
+#[derive(Clone, PartialEq, Eq, Debug)]
 pub enum Styled {
     /// One or more elements.
-    Elements,
+    Elements(Vec<Id<Element>>),
+    /// The letters selected in the text of one element under edit.
+    Letters(Id<Element>),
     /// One or more arrows, and no element.
-    Arrow,
+    Arrows(Vec<Id<Connector>>),
 }
 
 /// The inspector's model for selected arrows: the style they share, read off
@@ -173,7 +194,7 @@ pub fn arrow_style_scope(ids: &[Id<Connector>], display: &DisplayViewport) -> Op
     Some(StyleModel {
         base: fold.base?,
         mixed: fold.mixed,
-        kind: Styled::Arrow,
+        on: Styled::Arrows(ids.to_vec()),
         placement: None,
         lone: None,
         kinds: Vec::new(),
@@ -217,7 +238,7 @@ pub fn style_scope_for(
     Some(StyleModel {
         base,
         mixed,
-        kind: Styled::Elements,
+        on: Styled::Elements(selection.to_vec()),
         placement: placement_of(selection, selected),
         lone: lone_of(selection, selected),
         kinds: found().map(|e| e.kind).collect(),

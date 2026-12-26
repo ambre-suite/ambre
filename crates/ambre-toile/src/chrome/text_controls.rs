@@ -13,7 +13,7 @@ use ambre_core::{Properties, StaticKey};
 use leptos::prelude::*;
 
 use crate::message::TextEdit;
-use crate::ui::panel;
+use crate::ui::panel::{self, PanelEdit};
 use crate::ui::style::StyleModel;
 use crate::ui::text_press::{Held, availability, changes, held, press};
 
@@ -30,6 +30,19 @@ pub(super) const MARKS: [StaticKey<Properties>; 4] = [
 pub(super) struct TextControls {
     pub(super) model: RwSignal<Option<StyleModel>>,
     pub(super) write: Callback<TextEdit>,
+}
+
+/// The sink of the text controls: one write each, to the text `model` shows
+/// at the press (`TOILE-UI-539`).
+pub(super) fn writes(
+    model: RwSignal<Option<StyleModel>>,
+    edits: RwSignal<Vec<PanelEdit>>,
+) -> Callback<TextEdit> {
+    Callback::new(move |edit| {
+        if let Some(edit) = model.with_untracked(|m| m.as_ref().map(|m| m.text_look(edit))) {
+            edits.update(|e| e.push(edit));
+        }
+    })
 }
 
 /// The glyph of the button of `id`.

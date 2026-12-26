@@ -164,17 +164,47 @@ pub struct Placement {
 }
 
 /// One write of the panel or of the selection bar: the field the user changed,
-/// and nothing else the surface showed (`CHROME-687`). The writes wait in one
-/// queue, so none that leaves before the next frame replaces another.
+/// and nothing else the surface showed (`CHROME-687`). It names what the
+/// surface showed then (`TOILE-UI-539`). The writes wait in one queue, so none
+/// that leaves before the next frame replaces another.
 #[derive(Debug, Clone, PartialEq)]
 pub enum PanelEdit {
-    /// The fields of the look of the selection changed in one gesture.
-    Look(Vec<LookEdit>),
-    /// One change of the look of the text, which the view sends to the text
-    /// under edit or to the whole texts selected (`TOILE-UI-514`).
-    Text(TextEdit),
+    /// The fields of the look changed in one gesture.
+    Look(Styled, Vec<LookEdit>),
+    /// One change of the look of the letters under edit or of the whole texts
+    /// selected (`TOILE-UI-514`).
+    Text(Styled, TextEdit),
     /// One field of the place of the shape the panel shows (`CHROME-248`).
     Place(Id<Element>, PlaceField),
+}
+
+impl PanelEdit {
+    /// Add this write to those that wait for one command. It joins a look of
+    /// the same elements, and replaces a text edit of the same field there. A
+    /// write to other elements stays apart (`TOILE-UI-539`).
+    pub fn wait_in(self, waiting: &mut Vec<Self>) {
+        match self {
+            Self::Look(on, edits) => {
+                let held = waiting.iter_mut().find_map(|w| match w {
+                    Self::Look(to, held) if *to == on => Some(held),
+                    _ => None,
+                });
+                match held {
+                    Some(held) => edits.into_iter().for_each(|e| e.wait_in(held)),
+                    None => waiting.push(Self::Look(on, edits)),
+                }
+            }
+            Self::Text(on, edit) => {
+                let field = std::mem::discriminant(&edit);
+                waiting.retain(|w| {
+                    !matches!(w, Self::Text(to, held)
+                        if *to == on && std::mem::discriminant(held) == field)
+                });
+                waiting.push(Self::Text(on, edit));
+            }
+            place @ Self::Place(..) => waiting.push(place),
+        }
+    }
 }
 
 /// The title of a property no table describes.
@@ -289,18 +319,13 @@ impl PanelKind {
     /// The kind of the selection the style model describes.
     #[must_use]
     pub fn of(model: Option<&StyleModel>) -> Self {
-        if model
-            .and_then(|m| m.text)
-            .is_some_and(|text| text.letters.is_some())
-        {
-            return Self::Text;
-        }
-        match model.map(|m| (m.kind, m.placement.is_some(), m.lone.is_some())) {
+        match model.map(|m| (&m.on, m.placement.is_some(), m.lone.is_some())) {
             None => Self::Board,
-            Some((Styled::Elements, true, _)) => Self::Placed,
-            Some((Styled::Elements, false, true)) => Self::Shape,
-            Some((Styled::Elements, false, false)) => Self::Several,
-            Some((Styled::Arrow, _, _)) => Self::Connector,
+            Some((Styled::Letters(_), _, _)) => Self::Text,
+            Some((Styled::Elements(_), true, _)) => Self::Placed,
+            Some((Styled::Elements(_), false, true)) => Self::Shape,
+            Some((Styled::Elements(_), false, false)) => Self::Several,
+            Some((Styled::Arrows(_), _, _)) => Self::Connector,
         }
     }
 

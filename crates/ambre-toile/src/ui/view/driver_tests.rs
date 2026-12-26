@@ -1909,16 +1909,19 @@ fn a_style_reaches_every_selected_arrow() {
     let shown = rig.view.panel_model().expect("arrows carry a style");
     assert_eq!(shown.mixed.stroke_w, crate::ui::style::Mix::Mixed);
     rig.sent();
-    rig.view
-        .apply_panel_edit(PanelEdit::Look(vec![LookEdit::Fill(None)]));
+    write_look(&mut rig, LookEdit::Fill(None));
     assert!(matches!(
         rig.sent().as_slice(),
         [ToileCommand::RestyleConnectors { ids, .. }] if ids == &[cid("c"), cid("d")]
     ));
     rig.shift_click(50.0, 50.0);
+    rig.answer(ToileEvent::SelectionData {
+        elements: vec![sticky("a", A)],
+        framed: Vec::new(),
+        missing: Vec::new(),
+    });
     rig.sent();
-    rig.view
-        .apply_panel_edit(PanelEdit::Look(vec![LookEdit::Fill(None)]));
+    write_look(&mut rig, LookEdit::Fill(None));
     assert!(matches!(
         rig.sent().as_slice(),
         [ToileCommand::RestyleElements { ids, .. }] if ids == &[eid("a")]
@@ -3462,7 +3465,7 @@ fn a_panel_restyle_names_every_member_and_keeps_the_selection() {
         .expect("a resolved selection has a model");
     assert!(model.mixed.stroke_w.is_mixed(), "the stroke width is mixed");
     let edits = vec![LookEdit::Fill(Some(Rgba::from_bits(0x1122_33ff)))];
-    rig.view.apply_panel_edit(PanelEdit::Look(edits.clone()));
+    write_look(&mut rig, edits[0]);
     match rig.sent().as_slice() {
         [ToileCommand::RestyleElements { ids, edits: sent }] => {
             assert_eq!(ids, &[eid("a"), eid("b")], "the locked member is named");
@@ -4116,7 +4119,7 @@ fn a_panel_restyle_keeps_the_selection_and_the_zoom() {
     let zoom = wired.rig.view.cam.zoom;
     let selection = wired.rig.view.selection.clone();
     let fill = LookEdit::Fill(Some(Rgba::from_bits(0x1122_33ff)));
-    wired.rig.view.apply_panel_edit(PanelEdit::Look(vec![fill]));
+    write_look(&mut wired.rig, fill);
     assert!(wired.pump(), "the restyle wrote nothing");
     assert_eq!(wired.rig.view.cam.zoom, zoom, "the restyle moved the zoom");
     assert_eq!(
@@ -5263,12 +5266,13 @@ fn a_panel_write_keeps_the_field_a_peer_just_wrote() {
     // The answer to this delta never reaches the view: its panel is stale.
     w.state.apply_remote_snapshot(&peer.export_snapshot());
     let shown = w.rig.view.panel_model().expect("the panel shows the shape");
-    assert_eq!(shown.placement.expect("placed").frame.width(), 100.0);
+    let placed = shown.placement.as_ref().expect("placed");
+    assert_eq!(placed.frame.width(), 100.0);
     assert_eq!(shown.base.stroke_w, Px::new(1.0));
     for edit in [
         PanelEdit::Place(id.clone(), PlaceField::Height(Px::new(130.0))),
-        PanelEdit::Look(vec![LookEdit::Fill(None)]),
-        PanelEdit::Text(TextEdit::Weight(ambre_core::Weight::Bold)),
+        shown.look(LookEdit::Fill(None)),
+        shown.text_look(TextEdit::Weight(ambre_core::Weight::Bold)),
     ] {
         w.rig.view.apply_panel_edit(edit);
     }
@@ -5302,14 +5306,14 @@ fn two_look_edits_written_before_an_answer_compose() {
     want.iter_mut()
         .for_each(|s| edits.iter().for_each(|e| e.apply_to(s)));
     for edit in edits {
-        w.rig.view.apply_panel_edit(PanelEdit::Look(vec![edit]));
+        write_look(&mut w.rig, edit);
     }
     assert!(w.pump());
     let got: Vec<_> = ids.iter().map(|id| w.state.style_of(id)).collect();
     assert_eq!(got, want);
     assert_eq!(w.rig.view.selection, ids);
 
-    w.state.handle_command(ToileCommand::CreateConnector {
+    let drawn = w.state.handle_command(ToileCommand::CreateConnector {
         from: ids[0].clone(),
         from_anch: crate::message::Anchor::Right,
         to: ids[1].clone(),
@@ -5320,11 +5324,14 @@ fn two_look_edits_written_before_an_answer_compose() {
             end: crate::message::Cap::Arrow,
         },
     });
+    for ev in drawn.display {
+        w.rig.answer(ev);
+    }
     let arrow = w.state.connector_ids().pop().expect("an arrow");
     w.rig.view.selection.clear();
     w.rig.view.arrows = vec![arrow];
     for edit in [LookEdit::Stroke(ink), LookEdit::StrokeWidth(Px::new(4.0))] {
-        w.rig.view.apply_panel_edit(PanelEdit::Look(vec![edit]));
+        write_look(&mut w.rig, edit);
     }
     assert!(w.pump());
     let nodes = w.state.debug_viewport().nodes;
@@ -5348,12 +5355,45 @@ fn an_edit_of_a_mixed_field_leaves_the_other_mixed_fields() {
         edits: vec![LookEdit::Fill(fill), LookEdit::StrokeWidth(Px::new(9.0))],
     });
     let first = w.state.style_of(&ids[0]).fill;
-    w.rig
-        .view
-        .apply_panel_edit(PanelEdit::Look(vec![LookEdit::StrokeWidth(Px::new(2.0))]));
+    write_look(&mut w.rig, LookEdit::StrokeWidth(Px::new(2.0)));
     assert!(w.pump());
     let got = [&ids[0], &ids[1]].map(|id| w.state.style_of(id));
     assert_eq!(got[0].stroke_w, Px::new(2.0));
     assert_eq!(got[1].stroke_w, Px::new(2.0));
     assert_eq!((got[0].fill, got[1].fill), (first, fill));
+}
+
+/// Write one field of the look from the panel, as it shows the selection now.
+fn write_look(rig: &mut Rig, edit: LookEdit) {
+    let shown = rig.view.panel_model().expect("the panel shows a look");
+    rig.view.apply_panel_edit(shown.look(edit));
+}
+
+/// `TOILE-UI-539`: a colour and a bold made on one shape land on it, though
+/// another is selected before they leave. The other shape stays as it was.
+/// With nothing selected they land too.
+#[test]
+fn a_held_write_goes_to_the_shape_it_was_made_on() {
+    use crate::message::TextEdit;
+    let fill = Some(Rgba::from_bits(0x1122_33ff));
+    let bold = TextEdit::Weight(ambre_core::Weight::Bold);
+    for next in [1, 2] {
+        let mut w = Wired::selecting(2);
+        let ids = w.rig.view.selection.clone();
+        w.rig.view.selection.truncate(1);
+        let shown = w.rig.view.panel_model().expect("one shape");
+        let held = [
+            shown.look(LookEdit::Fill(fill)),
+            shown.text_look(bold.clone()),
+        ];
+        w.rig.view.selection = ids.iter().skip(next).cloned().collect();
+        let other = w.state.style_of(&ids[1]);
+        for edit in held {
+            w.rig.view.apply_panel_edit(edit);
+        }
+        assert!(w.pump());
+        let style = w.state.style_of(&ids[0]);
+        assert_eq!((style.fill, style.font.weight.is_bold()), (fill, true));
+        assert_eq!(w.state.style_of(&ids[1]), other, "{next}");
+    }
 }

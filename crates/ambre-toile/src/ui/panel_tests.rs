@@ -236,7 +236,7 @@ fn a_lone_frame_shows_its_notes_first() {
     let lone = |kind| StyleModel {
         base: crate::message::ElementStyle::default(),
         mixed: Default::default(),
-        kind: crate::ui::style::Styled::Elements,
+        on: crate::ui::style::Styled::Elements(Vec::new()),
         placement: None,
         lone: Some(Lone {
             kind,
@@ -253,4 +253,35 @@ fn a_lone_frame_shows_its_notes_first() {
     let note = lone(ElementKind::Sticky);
     assert!(!PanelKind::sections_for(Some(&note)).contains(&NOTES));
     assert!(!PanelKind::sections_for(None).contains(&NOTES));
+}
+
+/// `TOILE-UI-539`: the writes that wait join by what they name.
+/// A second value of a field replaces the first there. A write to another
+/// element, or to its text, stays apart.
+#[test]
+fn held_writes_join_by_the_elements_they_name() {
+    let on = |id: &str| Styled::Elements(vec![Id::from_text(id.to_owned())]);
+    let opacity = |v| LookEdit::Opacity(ambre_core::Bounded::clamped(v));
+    let ink = |bits| TextEdit::Ink(Some(ambre_core::Rgba::from_bits(bits)));
+    let mut waiting = Vec::new();
+    for edit in [
+        PanelEdit::Look(on("a"), vec![opacity(0.2)]),
+        PanelEdit::Text(on("a"), ink(1)),
+        PanelEdit::Look(on("b"), vec![opacity(0.9)]),
+        PanelEdit::Look(on("a"), vec![LookEdit::Fill(None)]),
+        PanelEdit::Look(on("a"), vec![opacity(0.5)]),
+        PanelEdit::Text(on("b"), ink(3)),
+        PanelEdit::Text(on("a"), ink(2)),
+    ] {
+        edit.wait_in(&mut waiting);
+    }
+    assert_eq!(
+        waiting,
+        [
+            PanelEdit::Look(on("a"), vec![LookEdit::Fill(None), opacity(0.5)]),
+            PanelEdit::Look(on("b"), vec![opacity(0.9)]),
+            PanelEdit::Text(on("b"), ink(3)),
+            PanelEdit::Text(on("a"), ink(2)),
+        ]
+    );
 }

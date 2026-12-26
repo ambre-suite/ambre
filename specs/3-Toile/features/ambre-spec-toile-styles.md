@@ -55,6 +55,7 @@ format's rule (`TOILE-018`), and the tear a per-attribute layout suffers is
 | `TOILE-UI-174` | `POST` | A restyle MUST NOT overwrite an attribute the surface does not show. | this spec section 6 | `ambre_toile::logic::state::elements::inner_tests::a_restyle_preserves_the_fields_no_surface_shows` -- it restyles two members seeded with differing corner, shadow, font, ink, alignment and place, and reads each back keeping its own | none | verified |
 | `TOILE-UI-175` | `POST` | A restyle over a whole selection MUST undo as one step. | this spec section 3 | `ambre_toile::logic::convergence_tests::a_restyle_over_a_selection_is_one_undo_item` | none | verified |
 | `TOILE-UI-176` | `FRAME` | A restyle MUST NOT change what is selected. | this spec section 3 | `ambre_toile::ui::view::driver::view_tests::a_panel_restyle_names_every_member_and_keeps_the_selection` | none | verified |
+| `TOILE-UI-539` | `POST` | An edit of the panel or of the bar MUST go to what the surface showed at the press, though the selection changed since. | this spec section 3; `CHROME-687`; `CHROME-688` | `ambre_toile::ui::view::driver::view_tests::a_held_write_goes_to_the_shape_it_was_made_on` -- another shape selected, then none; `ambre_toile::ui::view::driver::view_tests::text::a_look_of_letters_ends_with_their_editor`; `ambre_toile::ui::panel::tests::held_writes_join_by_the_elements_they_name`; `ambre_toile::chrome_text::a_held_look_names_the_shape_it_was_made_on` -- wasm tier, a swatch and a drag in the colour wheel; `ambre_belt::toile::tests::a_colour_stays_on_the_shape_selected_at_the_press` -- browser tier, two real presses in one sequence | none | verified |
 | `TOILE-UI-182` | `FRAME` | A restyle MUST NOT drop the locked members before it is sent: the refusal belongs to the write (`TOILE-033`). | this spec section 5 | `ambre_toile::ui::view::driver::view_tests::a_panel_restyle_names_every_member_and_keeps_the_selection` -- a locked member is named in the command the view builds | none | verified |
 
 ### 1.3 Change one field from the floating bar
@@ -75,7 +76,7 @@ format's rule (`TOILE-018`), and the tear a per-attribute layout suffers is
 * **Boundary.** none: both surfaces are chrome on the UI thread, where `UI-THREAD-004` bans a network,
   crypto or persistence path. The value they emit enters the document and leaves as bytes the Sync
   worker seals (`ZK-001`).
-* **Verification.** 35 `verified`, 1 `unimplemented`. What holds is the read: the base value, the
+* **Verification.** 36 `verified`, 1 `unimplemented`. What holds is the read: the base value, the
   flags, the anchor, the one-field mapping, and a selection read whole (`TOILE-UI-070`). The write
   holds: each surface writes one field, a restyle undoes as one step, and two bar edits compose. A
   style carries its own layout version (`TOILE-UI-071`). The lock itself is `TOILE-033`.
@@ -135,8 +136,8 @@ Both surfaces only show the base. Each control writes the field the user changed
 
 1. resolve the selected identities against what is painted, and stop when none resolve;
 2. fold their styles into a base and a set of difference flags (`TOILE-UI-066`);
-3. in the panel, let a burst wait, the last edit of each field;
-4. send the changed fields over every selected identity;
+3. in the panel, let a burst wait, the last edit of each field, with the identities it was made on;
+4. send the changed fields over those identities (`TOILE-UI-539`);
 5. the locked members are refused by the engine, not filtered by the surface (`TOILE-UI-182`).
 
 **Per-kind defaults.** Birth seeds a per-kind style rather than a bare default. Everything is white with no

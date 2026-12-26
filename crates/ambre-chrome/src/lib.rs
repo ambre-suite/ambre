@@ -61,6 +61,9 @@ pub mod glyph;
 mod handler;
 /// The pieces of the shared header.
 mod header;
+/// The one call a debouncer holds, on its timer and on the next press.
+#[cfg(target_arch = "wasm32")]
+mod held_call;
 /// The scan of the shell stylesheet for a control a hover alone reveals.
 #[cfg(test)]
 mod hover_scan;

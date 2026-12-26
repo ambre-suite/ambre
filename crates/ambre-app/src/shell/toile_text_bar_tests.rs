@@ -31,7 +31,9 @@ fn text(letters: Option<Len<Char>>) -> StyleModel {
         }),
         base: ElementStyle::default(),
         mixed: Default::default(),
-        kind: Styled::Elements,
+        on: letters.map_or(Styled::Elements(Vec::new()), |_| {
+            Styled::Letters(ambre_core::id::Id::from_text("e".to_owned()))
+        }),
         placement: None,
         lone: None,
         kinds: Vec::new(),

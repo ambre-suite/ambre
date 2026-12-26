@@ -83,7 +83,7 @@ pub fn SelectionToolbar(
     let kind = Memo::new(move |_| model.with(|m| panel::PanelKind::of(m.as_ref())));
     let controls = TextControls {
         model,
-        write: Callback::new(move |edit| edits.update(|e| e.push(PanelEdit::Text(edit)))),
+        write: super::text_controls::writes(model, edits),
     };
     // A colour of the bar: its picker, seeded from what `read` finds.
     let colour = move |id: StaticKey<ambre_core::Properties>,
@@ -91,7 +91,7 @@ pub fn SelectionToolbar(
                        default: Rgba,
                        reset_label: &'static str,
                        read: fn(&StyleModel) -> Option<Rgba>,
-                       edit: fn(Option<Rgba>) -> PanelEdit| {
+                       edit: fn(&StyleModel, Option<Rgba>) -> PanelEdit| {
         let current = RwSignal::new(None::<Rgba>);
         Effect::new(move |_| current.set(model.with(|m| m.as_ref().and_then(read))));
         view! {
@@ -104,7 +104,9 @@ pub fn SelectionToolbar(
                     reset_label=reset_label
                     on_pick=Callback::new(move |c: Option<Rgba>| {
                         current.set(c);
-                        edits.update(|e| e.push(edit(c)));
+                        if let Some(edit) = model.with_untracked(|m| m.as_ref().map(|m| edit(m, c))) {
+                            edits.update(|e| e.push(edit));
+                        }
                     })
                 />
             </span>
@@ -162,7 +164,7 @@ pub fn SelectionToolbar(
                                 Rgba::from_bits(0xffff_ffff),
                                 ambre_commands::tr!("No fill"),
                                 |m| m.base.fill.filter(|_| !m.mixed.fill.is_mixed()),
-                                |c| PanelEdit::Look(vec![LookEdit::Fill(c)]),
+                                |m, c| m.look(LookEdit::Fill(c)),
                             )),
                             mixed_hint(b.mixed.fill.is_mixed()),
                             Some(colour(
@@ -171,7 +173,7 @@ pub fn SelectionToolbar(
                                 Rgba::from_bits(0x3333_33ff),
                                 ambre_commands::tr!("No stroke"),
                                 |m| m.base.stroke,
-                                |c| PanelEdit::Look(vec![LookEdit::Stroke(c)]),
+                                |m, c| m.look(LookEdit::Stroke(c)),
                             )),
                             mixed_hint(b.mixed.stroke.is_mixed()),
                             kind.get().opens_text().then(|| cmd_button(menu::EDIT_TEXT)).flatten(),
@@ -230,7 +232,7 @@ fn text_entries(
         Rgba,
         &'static str,
         fn(&StyleModel) -> Option<Rgba>,
-        fn(Option<Rgba>) -> PanelEdit,
+        fn(&StyleModel, Option<Rgba>) -> PanelEdit,
     ) -> AnyView,
     sheet: RwSignal<PhoneSheet>,
 ) -> Vec<AnyView> {
@@ -251,7 +253,7 @@ fn text_entries(
         Rgba::from_bits(0x1a1a_1aff),
         ambre_commands::tr!("Default"),
         |m| m.base.text_color.filter(|_| !m.mixed.text_color.is_mixed()),
-        |ink| PanelEdit::Text(TextEdit::Ink(ink)),
+        |m, ink| m.text_look(TextEdit::Ink(ink)),
     );
     let mut entries = controls.buttons(&[panel::BOLD, panel::ITALIC, panel::UNDERLINE]);
     entries.push(group(

@@ -579,6 +579,60 @@ async fn panel_fields_written_in_one_turn_all_reach_the_board() {
     }
 }
 
+/// `TOILE-UI-539`: a press on a swatch, then at once a press on another
+/// rectangle. The first takes the colour, and the second stays as it was.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_colour_stays_on_the_shape_selected_at_the_press() {
+    /// The swatch of the panel the script reads.
+    const SWATCH: &str = "const s = document.querySelector('.toile-swatches .ambre-swatch');";
+    let page = Page::new_document("toile").await;
+    draw_rect(&page, (120.0, 160.0), (220.0, 220.0)).await;
+    draw_rect(&page, (120.0, 340.0), (220.0, 400.0)).await;
+    let pressed = format!("{SWATCH} return s && s.getAttribute('aria-pressed');");
+    deselect(&page).await;
+    click(&page, (140.0, 180.0)).await;
+    page.wait_announced("Rectangle").await;
+    let at = page
+        .browser
+        .wait_for(
+            "a swatch",
+            &format!(
+                "{SWATCH} if (!s) return null; const r = s.getBoundingClientRect(); \
+                 return [r.x + r.width / 2, r.y + r.height / 2];"
+            ),
+            STEP,
+        )
+        .await;
+    let coord = |i: usize| at[i].as_f64().expect("a coordinate");
+    let (ox, oy) = page.canvas_origin().await;
+    // One sequence, so no answer of the driver comes between the two.
+    let mut presses = drag((coord(0), coord(1)), (coord(0), coord(1)), 0);
+    let mut next = drag((ox + 140.0, oy + 360.0), (ox + 140.0, oy + 360.0), 0);
+    let more = next["actions"].as_array_mut().expect("the second press");
+    presses["actions"]
+        .as_array_mut()
+        .expect("the first press")
+        .append(more);
+    page.browser.perform(json!([presses])).await;
+    for (y, wanted) in [(360.0, "false"), (180.0, "true")] {
+        let deadline = std::time::Instant::now() + STEP;
+        loop {
+            deselect(&page).await;
+            click(&page, (140.0, y)).await;
+            page.wait_announced("Rectangle").await;
+            let read = page.browser.script(&pressed, json!([])).await;
+            if read == json!(wanted) {
+                break;
+            }
+            assert!(std::time::Instant::now() < deadline, "{y}: {read}");
+        }
+    }
+}
+
 /// Pastes until the board says `text` once all is selected. The page writes
 /// the clipboard after the copy, and a paste before that lands nothing.
 async fn paste_until(page: &Page, text: &str) {

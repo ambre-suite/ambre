@@ -246,7 +246,7 @@ impl InlineEditor {
         Some(StyleModel {
             base: fold.base?,
             mixed: fold.mixed,
-            kind: Styled::Elements,
+            on: Styled::Letters(shown.id.clone()),
             placement: None,
             lone: Some(Lone {
                 kind: shown.kind,

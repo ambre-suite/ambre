@@ -14,7 +14,7 @@ fn model() -> StyleModel {
         }),
         base: ElementStyle::default(),
         mixed: Default::default(),
-        kind: Styled::Elements,
+        on: Styled::Elements(Vec::new()),
         placement: None,
         lone: None,
         kinds: Vec::new(),

@@ -233,25 +233,28 @@ impl ToileView {
 
     /// Send one write of the panel as its one command, so one write is one
     /// undo step. The command names the field alone: the Logic thread lays it
-    /// over the state it holds (`CHROME-687`). A look goes to the selected
-    /// elements, locked ones included: the refusal belongs to the write
-    /// (`TOILE-UI-182`). With no element it goes to the selected arrows. The
-    /// selection stays as it was (`TOILE-UI-176`, `TOILE-UI-181`).
+    /// over the state it holds (`CHROME-687`). A look goes to the elements or
+    /// the arrows the write names, and never to the selection of now
+    /// (`TOILE-UI-539`). A locked element is named too: the refusal belongs to
+    /// the write (`TOILE-UI-182`). The selection stays as it was
+    /// (`TOILE-UI-176`, `TOILE-UI-181`).
     #[cfg(any(test, target_arch = "wasm32"))]
     pub(super) fn apply_panel_edit(&mut self, edit: crate::ui::panel::PanelEdit) {
         use crate::ui::panel::PanelEdit;
+        use crate::ui::style::Styled;
         let command = match edit {
-            PanelEdit::Text(edit) => return self.apply_text_edit(edit),
+            PanelEdit::Text(on, edit) => return self.apply_text_edit(on, edit),
             PanelEdit::Place(id, field) => ToileCommand::PlaceElement { id, field },
-            PanelEdit::Look(edits) if !self.selection.is_empty() => ToileCommand::RestyleElements {
-                ids: self.selection.clone(),
+            PanelEdit::Look(Styled::Elements(ids), edits) => {
+                ToileCommand::RestyleElements { ids, edits }
+            }
+            PanelEdit::Look(Styled::Letters(id), edits) => ToileCommand::RestyleElements {
+                ids: vec![id],
                 edits,
             },
-            PanelEdit::Look(edits) if !self.arrows.is_empty() => ToileCommand::RestyleConnectors {
-                ids: self.arrows.clone(),
-                edits,
-            },
-            PanelEdit::Look(_) => return,
+            PanelEdit::Look(Styled::Arrows(ids), edits) => {
+                ToileCommand::RestyleConnectors { ids, edits }
+            }
         };
         self.send_edit(command);
         self.needs_full = true;
@@ -362,27 +365,31 @@ impl ToileView {
 
 impl ToileView {
     /// Send one change of the look of a text (`TOILE-UI-514`). Under edit it
-    /// goes to the letters or the paragraphs selected. With no editor it goes
-    /// to each whole text selected. The place in height is a field of the
-    /// element, so it is one command under edit too.
+    /// goes to the letters or the paragraphs selected, else to each whole text
+    /// `on` names. The place in height is a field of the element, so it is one
+    /// command under edit too. Letters whose editor closed since take
+    /// nothing, and neither does the whole text around them.
     #[cfg(any(test, target_arch = "wasm32"))]
-    fn apply_text_edit(&mut self, edit: crate::message::TextEdit) {
-        let edited = self
-            .editor
-            .as_ref()
-            .filter(|editor| editor.dressed().is_some())
-            .and_then(|editor| editor.target().element().cloned());
-        let ids = match edited {
-            Some(_) if !matches!(edit, crate::message::TextEdit::Place(_)) => {
-                return self.format_edit(edit);
+    fn apply_text_edit(&mut self, on: super::style::Styled, edit: crate::message::TextEdit) {
+        use super::style::Styled;
+        let ids = match on {
+            Styled::Letters(id) if matches!(edit, crate::message::TextEdit::Place(_)) => vec![id],
+            Styled::Letters(id) => {
+                let open = self
+                    .editor
+                    .as_ref()
+                    .filter(|editor| editor.dressed().is_some())
+                    .and_then(|editor| editor.target().element());
+                if open == Some(&id) {
+                    self.format_edit(edit);
+                }
+                return;
             }
-            Some(id) => vec![id],
-            None => self.selection.clone(),
+            Styled::Elements(ids) => ids,
+            Styled::Arrows(_) => return,
         };
-        if !ids.is_empty() {
-            self.send_edit(ToileCommand::FormatText { ids, edit });
-            self.needs_full = true;
-        }
+        self.send_edit(ToileCommand::FormatText { ids, edit });
+        self.needs_full = true;
     }
 
     /// A canvas screen point in the viewport a `position: fixed` DOM overlay is

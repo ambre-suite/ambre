@@ -79,30 +79,34 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
 
     // The fields a drag or a burst of presses changed, which wait for one
     // command. They hold what the user changed and nothing the panel showed
-    // (`CHROME-687`).
-    let waiting = StoredValue::new(Vec::<LookEdit>::new());
+    // (`CHROME-687`), and name the elements it showed (`TOILE-UI-539`).
+    let waiting = StoredValue::new(Vec::<PanelEdit>::new());
     let debouncer = Debouncer::new();
-    let commit = move |edit: LookEdit| {
+    let hold = move |edit: PanelEdit| {
         waiting.update_value(|w| edit.wait_in(w));
         debouncer.call(RESTYLE_DEBOUNCE, move || {
             let burst = waiting.try_update_value(std::mem::take);
-            send(PanelEdit::Look(burst.unwrap_or_default()));
+            edits.update(|e| e.extend(burst.unwrap_or_default()));
         });
+    };
+    let commit = move |edit: LookEdit| {
+        if let Some(edit) = model.with_untracked(|m| m.as_ref().map(|m| m.look(edit))) {
+            hold(edit);
+        }
     };
 
     // A text control writes one change, at once: two presses in a row are two
     // changes.
-    let write = Callback::new(move |edit: TextEdit| send(PanelEdit::Text(edit)));
+    let write = super::super::text_controls::writes(model, edits);
     let controls = TextControls { model, write };
     // A drag in the colour picker over whole texts is one command. Under edit
     // the letters follow it.
-    let ink_wait = Debouncer::new();
     let on_ink = Callback::new(move |ink: Option<Rgba>| {
         let edit = TextEdit::Ink(ink);
         if kind.get_untracked() == PanelKind::Text {
             write.run(edit);
-        } else {
-            ink_wait.call(RESTYLE_DEBOUNCE, move || write.run(edit));
+        } else if let Some(edit) = model.with_untracked(|m| m.as_ref().map(|m| m.text_look(edit))) {
+            hold(edit);
         }
     });
 

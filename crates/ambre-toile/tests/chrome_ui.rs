@@ -397,7 +397,7 @@ async fn the_board_swatches_keep_the_square_of_the_mockup() {
         RwSignal::new(Vec::new()),
     );
     let shape = mount_toile_panel_with(
-        Some(styled(ambre_toile::ui::style::Styled::Elements)),
+        Some(styled(ambre_toile::ui::style::Styled::Elements(Vec::new()))),
         CtxScope::default(),
         panel_deck(),
         RwSignal::new(Vec::new()),
@@ -2917,12 +2917,12 @@ async fn the_selection_bar_publishes_its_reach_and_clears_it_when_it_leaves() {
 
 // -- The context panel (`ambre-spec-shell.md` section 2) ---------------------
 
-/// A style model of `kind`, nothing mixed.
-fn styled(kind: ambre_toile::ui::style::Styled) -> StyleModel {
+/// A style model of what `on` names, nothing mixed.
+fn styled(on: ambre_toile::ui::style::Styled) -> StyleModel {
     StyleModel {
         base: ambre_toile::message::ElementStyle::default(),
         mixed: Default::default(),
-        kind,
+        on,
         placement: None,
         lone: None,
         kinds: Vec::new(),
@@ -2934,7 +2934,7 @@ fn styled(kind: ambre_toile::ui::style::Styled) -> StyleModel {
 /// A style model of one element the user cannot move, such as a locked
 /// shape: the panel shows a shape's sections and no position.
 fn styled_lone() -> StyleModel {
-    let mut model = styled(ambre_toile::ui::style::Styled::Elements);
+    let mut model = styled(ambre_toile::ui::style::Styled::Elements(Vec::new()));
     let rect = ambre_toile::message::ElementKind::Shape(ambre_toile::message::ShapeKind::Rect);
     model.lone = Some(ambre_toile::ui::panel::Lone {
         kind: rect,
@@ -3090,7 +3090,7 @@ async fn the_frames_section_lists_the_frames_and_selects_one() {
 async fn the_position_section_shows_a_lone_shape_and_writes_one_field() {
     use ambre_toile::message::PlaceField;
     use ambre_toile::ui::panel::{self, PanelEdit, Placement};
-    let mut model = styled(ambre_toile::ui::style::Styled::Elements);
+    let mut model = styled(ambre_toile::ui::style::Styled::Elements(Vec::new()));
     model.placement = Some(Placement {
         id: Id::<ambre_core::id::Element>::from_text("e".to_owned()),
         frame: kurbo::Rect::new(10.0, 20.0, 110.0, 70.0),
@@ -3147,7 +3147,7 @@ async fn a_burst_of_look_edits_names_each_changed_field() {
     use ambre_toile::message::LookEdit;
     use ambre_toile::ui::panel::{self, PanelEdit};
     let edits = RwSignal::new(Vec::new());
-    let model = styled(ambre_toile::ui::style::Styled::Elements);
+    let model = styled(ambre_toile::ui::style::Styled::Elements(Vec::new()));
     let root = mount_toile_panel_with(Some(model), CtxScope::default(), panel_deck(), edits);
     leptos::task::tick().await;
     root.query_selector(".toile-swatches .ambre-swatch")
@@ -3172,10 +3172,13 @@ async fn a_burst_of_look_edits_names_each_changed_field() {
     }
     assert_eq!(
         edits.get_untracked(),
-        [PanelEdit::Look(vec![
-            LookEdit::Fill(Some(panel::FILLS[0].1)),
-            LookEdit::Corner(ambre_core::Px::new(3.0)),
-        ])]
+        [PanelEdit::Look(
+            ambre_toile::ui::style::Styled::Elements(Vec::new()),
+            vec![
+                LookEdit::Fill(Some(panel::FILLS[0].1)),
+                LookEdit::Corner(ambre_core::Px::new(3.0)),
+            ]
+        )]
     );
     root.remove();
 }
@@ -3186,7 +3189,7 @@ async fn a_burst_of_look_edits_names_each_changed_field() {
 async fn the_position_section_lays_out_four_columns() {
     use ambre_toile::ui::panel::Placement;
     let sheet = with_shell_stylesheet();
-    let mut model = styled(ambre_toile::ui::style::Styled::Elements);
+    let mut model = styled(ambre_toile::ui::style::Styled::Elements(Vec::new()));
     model.placement = Some(Placement {
         id: Id::<ambre_core::id::Element>::from_text("e".to_owned()),
         frame: kurbo::Rect::new(240.0, 120.0, 460.0, 240.0),
@@ -3293,7 +3296,7 @@ fn place_of(markers: &[String], reach: ambre_chrome::commands::Reach) -> Option<
 fn mount_rectangle(count: u32) -> web_sys::Element {
     use ambre_toile::ui::panel::{Lone, Placement};
     let rect = ambre_toile::message::ElementKind::Shape(ambre_toile::message::ShapeKind::Rect);
-    let mut model = styled(ambre_toile::ui::style::Styled::Elements);
+    let mut model = styled(ambre_toile::ui::style::Styled::Elements(Vec::new()));
     model.base = ambre_toile::message::ElementStyle::for_kind(rect);
     model.kinds = (0..count).map(|_| rect).collect();
     // A rectangle draws its automatic label at 10.5 points.
@@ -3658,7 +3661,7 @@ async fn the_font_field_reads_the_face_and_the_size_it_draws() {
 #[wasm_bindgen_test]
 async fn the_frame_rows_show_as_text_actions_that_lead_with_their_icon() {
     let rect = ambre_toile::message::ElementKind::Shape(ambre_toile::message::ShapeKind::Rect);
-    let mut model = styled(ambre_toile::ui::style::Styled::Elements);
+    let mut model = styled(ambre_toile::ui::style::Styled::Elements(Vec::new()));
     model.kinds = vec![rect, rect];
     let root = mount_toile_panel_on(
         Some(model),
@@ -3992,7 +3995,7 @@ async fn the_board_panel_shows_the_board_then_what_applies_to_the_selection() {
     );
     board.remove();
 
-    let shape = mount_toile_panel(Some(styled(Styled::Elements)));
+    let shape = mount_toile_panel(Some(styled(Styled::Elements(Vec::new()))));
     leptos::task::tick().await;
     assert_eq!(subtitle(&shape), "3 elements");
     assert_eq!(ambre_chrome::repeated_title(&shape), None);
@@ -4000,8 +4003,8 @@ async fn the_board_panel_shows_the_board_then_what_applies_to_the_selection() {
 
     for (kind, model) in [
         (PanelKind::Shape, styled_lone()),
-        (PanelKind::Several, styled(Styled::Elements)),
-        (PanelKind::Connector, styled(Styled::Arrow)),
+        (PanelKind::Several, styled(Styled::Elements(Vec::new()))),
+        (PanelKind::Connector, styled(Styled::Arrows(Vec::new()))),
     ] {
         let root = mount_toile_panel(Some(model));
         leptos::task::tick().await;
@@ -4049,7 +4052,7 @@ async fn each_entry_of_the_board_bar_is_a_control_of_the_panel() {
     use ambre_toile::ui::style::Styled;
     for (kind, model) in [
         (PanelKind::Shape, styled_lone()),
-        (PanelKind::Several, styled(Styled::Elements)),
+        (PanelKind::Several, styled(Styled::Elements(Vec::new()))),
     ] {
         let root = mount_toile_panel(Some(model.clone()));
         leptos::task::tick().await;
@@ -4123,7 +4126,7 @@ async fn the_colour_triggers_of_the_board_bar_take_their_names_from_the_registry
         fill: None,
         mixed: Default::default(),
     }));
-    let model = RwSignal::new(Some(styled(Styled::Elements)));
+    let model = RwSignal::new(Some(styled(Styled::Elements(Vec::new()))));
     let toolbar = mount_in_container(move || {
         view! {
             <SelectionToolbar bar=bar model=model on_command=Callback::new(|_| {}) edits=RwSignal::new(Vec::new()) cover=RwSignal::new(ambre_client_core::cover::Cover::default()) />
@@ -4177,7 +4180,8 @@ async fn each_entry_of_the_board_menu_is_a_control_of_the_panel() {
         }
     }
     for scope in scopes {
-        let model = (scope.site == ClickSite::Selection).then(|| styled(Styled::Elements));
+        let model =
+            (scope.site == ClickSite::Selection).then(|| styled(Styled::Elements(Vec::new())));
         let root = mount_toile_panel_on(model, scope.clone());
         leptos::task::tick().await;
         let panel = ambre_chrome::reach_markers(&root);
@@ -4381,7 +4385,7 @@ async fn a_slide_row_shows_the_picture_of_its_frame() {
 /// the area held.
 #[wasm_bindgen_test]
 async fn the_notes_of_a_selected_frame_show_and_splice() {
-    let mut model = styled(ambre_toile::ui::style::Styled::Elements);
+    let mut model = styled(ambre_toile::ui::style::Styled::Elements(Vec::new()));
     model.lone = Some(ambre_toile::ui::panel::Lone {
         kind: ambre_toile::message::ElementKind::Frame,
         text: String::new(),
