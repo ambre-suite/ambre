@@ -1,7 +1,7 @@
 //! The sections of the context panel and the fields of each.
 
-use super::super::icon_of;
 use super::super::text_controls::{MARKS, TextControls};
+use super::super::{arrow, icon_of};
 use super::board::{css_of, grid_select, grounds};
 use crate::message::{ElementStyle, FontFamily, LookEdit, PlaceField, TextEdit};
 use crate::ui::commands as registry;
@@ -448,11 +448,40 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
         .into_any()
     };
 
+    // The kinds of line and the arrowheads. The ones the selected arrows
+    // share read pressed (`TOILE-UI-559`).
+    let wire_bar = move |label: &'static str, ids: &'static [StaticKey<Commands>]| {
+        let buttons: Vec<_> = ids
+            .iter()
+            .filter_map(|&id| {
+                let command = ambre_chrome::commands::find(registry::COMMANDS, id)?;
+                Some(view! {
+                    <ActionButton
+                        command=command
+                        icon_of=icon_of
+                        on_command=on_command
+                        face=ActionFace::Icon
+                        pressed=Some(arrow::pressed(model, id))
+                    />
+                })
+            })
+            .collect();
+        view! { <JoinedGroup label=label>{buttons}</JoinedGroup> }
+    };
     let connector = move || {
         view! {
+            <Field label=ambre_commands::tr!("Line")>
+                {wire_bar(ambre_commands::tr!("Line"), &arrow::LINES)}
+            </Field>
+            <Field label=ambre_commands::tr!("Arrowheads")>
+                {wire_bar(ambre_commands::tr!("Arrowheads"), &arrow::HEADS)}
+            </Field>
             {stroke_fields(base, commit)}
             {opacity_field(base, commit)}
-            <ActionFlow>{icon(menu::DELETE)}</ActionFlow>
+            <Field label=ambre_commands::tr!("Order")>
+                {icon_bar(ambre_commands::tr!("Order"), &[menu::BRING_FRONT, menu::SEND_BACK])}
+            </Field>
+            <ActionFlow>{labelled(menu::EDIT_TEXT)} {icon(menu::DELETE)}</ActionFlow>
         }
         .into_any()
     };

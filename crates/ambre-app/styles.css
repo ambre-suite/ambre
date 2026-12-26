@@ -930,8 +930,8 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     padding: 0 var(--space-4);
 }
 
-/* Shapes is split: the last shape used, then a narrow arrow that opens the
-   nine, three to a row (`CHROME-291`). */
+/* Shapes and Arrows are split: the last one used, then a narrow arrow that
+   opens the list, three to a row (`CHROME-291`, `TOILE-UI-558`). */
 .ambre-creation-bar .ambre-creation-menu[data-split] .ambre-icon-button[data-size]:not([aria-expanded]) {
     padding: 0;
     justify-content: center;
@@ -7135,6 +7135,17 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     /* Neutral highlight on the sunken ground, as the mockup's rows. */
     background: var(--surface-2);
     color: var(--text);
+}
+
+/* A row that shows a state, such as the kind of line an arrow holds
+   (TOILE-UI-560). */
+.ambre-ctx-item[aria-checked="true"] {
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+.ambre-ctx-item[aria-checked="true"]:is(:hover, :focus-visible) {
+    background: color-mix(in srgb, var(--accent) 12%, var(--accent-soft));
 }
 
 /* A spelling suggestion reads bold, apart from the verbs (`PROSE-UI-464`). */

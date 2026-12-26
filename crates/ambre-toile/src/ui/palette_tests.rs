@@ -1,4 +1,5 @@
 use super::*;
+
 // The chord types are the tests' business now: the module itself reads
 // every binding from the registry.
 use ambre_commands::{Key, KeyBinding, KeyChar, ModifierKeys};
@@ -15,7 +16,10 @@ fn tool_for_command_maps_every_tool_id() {
         tool_for_command(TOOL_ELLIPSE),
         Some(Tool::Shape(DrawnShape::Ellipse))
     );
-    assert_eq!(tool_for_command(TOOL_CONNECTOR), Some(Tool::Connector));
+    assert_eq!(
+        tool_for_command(TOOL_CONNECTOR),
+        Some(Tool::Connector(ArrowPick::LastUsed))
+    );
     assert_eq!(tool_for_command(TOOL_DRAW), Some(Tool::Draw));
     assert_eq!(
         tool_for_command(TOOL_STICKY),
@@ -61,6 +65,7 @@ fn the_bar_folds_the_pen_and_the_highlighter_under_draw_and_the_embeds_under_ins
         CreationMenu::ALL,
         [
             CreationMenu::Shapes,
+            CreationMenu::Arrows,
             CreationMenu::Insert,
             CreationMenu::Draw
         ]
@@ -131,7 +136,7 @@ fn tool_keys_round_trip_key_to_command_to_tool() {
         ('r', TOOL_SHAPE, Tool::Shape(DrawnShape::Rectangle)),
         ('o', TOOL_ELLIPSE, Tool::Shape(DrawnShape::Ellipse)),
         ('f', TOOL_FRAME, Tool::Frame),
-        ('a', TOOL_CONNECTOR, Tool::Connector),
+        ('a', TOOL_CONNECTOR, Tool::Connector(ArrowPick::LastUsed)),
         ('p', TOOL_DRAW, Tool::Draw),
         ('t', TOOL_TEXT, Tool::Text),
         ('n', TOOL_STICKY, Tool::Sticky(STICKY_DEFAULT_FILL)),
@@ -171,6 +176,9 @@ fn tool_chords_are_distinct() {
         TOOL_CYLINDER,
         TOOL_HEXAGON,
         TOOL_LINE,
+        TOOL_ARROW_STRAIGHT,
+        TOOL_ARROW_ELBOW,
+        TOOL_ARROW_CURVED,
     ];
     assert!(!ids.iter().any(|id| keyless.contains(id)));
     assert_eq!(ids.len() + keyless.len(), TOOL_COMMANDS.len());
@@ -195,7 +203,10 @@ fn cursor_reflects_the_active_tool() {
         "crosshair"
     );
     assert_eq!(cursor_css(Tool::Pen).0, "crosshair");
-    assert_eq!(cursor_css(Tool::Connector).0, "crosshair");
+    assert_eq!(
+        cursor_css(Tool::Connector(ArrowPick::LastUsed)).0,
+        "crosshair"
+    );
     assert_eq!(cursor_css(Tool::Draw).0, "crosshair");
 }
 

@@ -608,6 +608,107 @@ fn create_connector(st: &mut ToileState) -> Id<Connector> {
         .expect("a create leaves the connector in the paint order")
 }
 
+/// The kind and the ends of the line the board shows for arrow `id`.
+fn wire_shown(st: &ToileState, id: &Id<Connector>) -> (PathType, EndCaps) {
+    st.debug_viewport()
+        .nodes
+        .into_iter()
+        .find_map(|n| match n {
+            DisplayNode::Connector(c) if &c.id == id => Some((c.path_type, c.arrows)),
+            _ => None,
+        })
+        .expect("the board shows the arrow")
+}
+
+/// `TOILE-379`: each part of the line of an arrow is a field of its own. Two
+/// peers who change two of them at once keep both. An edit that changes
+/// nothing writes nothing, and one undo takes an edit back.
+#[test]
+fn two_peers_change_two_parts_of_one_line() {
+    use crate::message::{Cap, WireEdit};
+    let mut a = ToileState::new();
+    let id = create_connector(&mut a);
+    let mut b = ToileState::new();
+    b.apply_remote_snapshot(&a.export_snapshot());
+    let edit = |st: &mut ToileState, edit| {
+        st.handle_command(ToileCommand::EditWires {
+            ids: vec![id.clone()],
+            edit,
+        })
+        .update
+    };
+    let elbow = edit(&mut a, WireEdit::Route(PathType::Elbow)).expect("a write");
+    let start = edit(&mut b, WireEdit::Cap(End::From, Cap::Arrow)).expect("a write");
+    let end = edit(&mut b, WireEdit::Cap(End::To, Cap::Plain)).expect("a write");
+    let _ = a.apply_remote(&start);
+    let _ = a.apply_remote(&end);
+    let _ = b.apply_remote(&elbow);
+    let both = (
+        PathType::Elbow,
+        EndCaps {
+            start: Cap::Arrow,
+            end: Cap::Plain,
+        },
+    );
+    assert_eq!(wire_shown(&a, &id), both);
+    assert_eq!(wire_shown(&b, &id), both);
+    assert!(edit(&mut a, WireEdit::Route(PathType::Elbow)).is_none());
+    a.handle_command(ToileCommand::Undo);
+    assert_eq!(wire_shown(&a, &id).0, PathType::Straight);
+}
+
+/// `TOILE-382`: an edit of a line leaves the ends, the style, the caption and
+/// the paint order as they were.
+#[test]
+fn an_edit_of_a_line_touches_nothing_else() {
+    use crate::message::{Cap, WireEdit};
+    let mut st = ToileState::new();
+    let id = create_connector(&mut st);
+    st.handle_command(ToileCommand::SetConnectorLabel {
+        id: id.clone(),
+        base: String::new(),
+        text: "owns".into(),
+    });
+    let rest = |st: &ToileState| {
+        let ends = painted_ends(st);
+        (
+            ends,
+            conn_style(st, &id),
+            caption(st, &id),
+            st.layer_order().to_vec(),
+        )
+    };
+    let before = rest(&st);
+    for edit in [
+        WireEdit::Route(PathType::Curved),
+        WireEdit::Cap(End::From, Cap::Arrow),
+        WireEdit::Cap(End::To, Cap::Plain),
+    ] {
+        let ids = vec![id.clone()];
+        let out = st.handle_command(ToileCommand::EditWires { ids, edit });
+        assert!(out.update.is_some(), "{edit:?}");
+        assert_eq!(rest(&st), before, "{edit:?}");
+    }
+}
+
+/// `TOILE-380`: one missing arrow refuses the whole edit.
+#[test]
+fn an_edit_of_a_missing_arrow_writes_nothing() {
+    use crate::message::WireEdit;
+    let mut st = ToileState::new();
+    let id = create_connector(&mut st);
+    let out = st.handle_command(ToileCommand::EditWires {
+        ids: vec![id.clone(), Id::<Connector>::from_text("gone".into())],
+        edit: WireEdit::Route(PathType::Curved),
+    });
+    assert!(out.update.is_none());
+    assert!(matches!(
+        out.display.as_slice(),
+        [ToileEvent::Error(ToileError::NoSuchConnector(_))]
+    ));
+    assert_eq!(wire_shown(&st, &id).0, PathType::Straight);
+}
+
 /// Read a connector's caption back out of the derived viewport -- the same
 /// string the UI paints.
 fn caption(st: &ToileState, id: &Id<Connector>) -> String {
@@ -6704,6 +6805,16 @@ enum PeerOp {
         nth: usize,
         edit: LookEdit,
     },
+    /// The line of an arrow: its kind, or what one end draws (`TOILE-379`).
+    WireNth {
+        nth: usize,
+        edit: crate::message::WireEdit,
+    },
+    /// A shape drawn on the board (`TOILE-UI-554`).
+    DrawShapeAt {
+        shape: crate::message::DrawnShape,
+        x: f64,
+    },
     /// One field of the look of a text.
     FormatNth {
         nth: usize,
@@ -6828,6 +6939,21 @@ fn look_strategy() -> impl Strategy<Value = LookEdit> {
     })
 }
 
+/// An edit of the line of an arrow.
+fn wire_strategy() -> impl Strategy<Value = crate::message::WireEdit> {
+    use crate::message::{Cap, End, WireEdit};
+    prop_oneof![
+        proptest::sample::select(&[PathType::Straight, PathType::Elbow, PathType::Curved][..])
+            .prop_map(WireEdit::Route),
+        (any::<bool>(), any::<bool>()).prop_map(|(from, cap)| {
+            WireEdit::Cap(
+                if from { End::From } else { End::To },
+                <Cap as ambre_core::Flag>::from_bool(cap),
+            )
+        }),
+    ]
+}
+
 fn op_strategy() -> impl Strategy<Value = PeerOp> {
     prop_oneof![
         (
@@ -6849,6 +6975,18 @@ fn op_strategy() -> impl Strategy<Value = PeerOp> {
         }),
         (0usize..6, -3.0f64..3.0).prop_map(|(nth, radians)| PeerOp::RotateNth { nth, radians }),
         (0usize..6, look_strategy()).prop_map(|(nth, edit)| PeerOp::RestyleNth { nth, edit }),
+        (0usize..6, wire_strategy()).prop_map(|(nth, edit)| PeerOp::WireNth { nth, edit }),
+        (
+            proptest::sample::select(
+                &[
+                    crate::message::DrawnShape::Rounded,
+                    crate::message::DrawnShape::Line,
+                    crate::message::DrawnShape::Flow(crate::message::FlowShape::Diamond),
+                ][..]
+            ),
+            -200.0f64..200.0
+        )
+            .prop_map(|(shape, x)| PeerOp::DrawShapeAt { shape, x }),
         (0usize..6, any::<bool>()).prop_map(|(nth, bold)| PeerOp::FormatNth { nth, bold }),
         (0usize..6, 0u8..5, -80.0f64..80.0).prop_map(|(nth, field, v)| PeerOp::PlaceNth {
             nth,
@@ -6976,6 +7114,19 @@ fn apply_local(
                 }),
             }
         }
+        PeerOp::WireNth { nth: n, edit } => {
+            let arrows = st.connector_ids();
+            let ids = vec![arrows.get(n % arrows.len().max(1))?.clone()];
+            st.handle_command(ToileCommand::EditWires { ids, edit: *edit })
+        }
+        PeerOp::DrawShapeAt { shape, x } => st.handle_command(ToileCommand::DrawShape {
+            shape: *shape,
+            area: crate::message::DrawnArea {
+                rect: Rect::new(*x, 0.0, *x + 60.0, 40.0),
+                turn: ambre_core::Radians::ZERO,
+            },
+            correlate: None,
+        }),
         PeerOp::FormatNth { nth: n, bold } => {
             let weight = if *bold {
                 ambre_core::Weight::Bold

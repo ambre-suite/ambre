@@ -23,6 +23,7 @@ use super::prose_phone::HEIGHT;
 /// The model of one text, with `letters` when it is under edit.
 fn text(letters: Option<Len<Char>>) -> StyleModel {
     StyleModel {
+        wire: None,
         text: Some(TextShown {
             align: Reading::Uniform(TextAlign::Left),
             place: Reading::Uniform(CellVAlign::Top),

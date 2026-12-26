@@ -22,13 +22,14 @@ use ambre_draw::{
     Affine, BezPath, Brush, DocumentWalk, DrawSurface, FontContext, Point, PositionedLayoutItem,
     Rect, Stroke,
 };
+use kurbo::Shape as _;
 
 use crate::logic::animate::AnimatedElement;
 
 use super::grid;
 use super::tool::{
-    HANDLE_SIZE, Preview, is_group, resize_handle_points, rotate_handle_point, selection_bounds,
-    world_rect_to_screen,
+    HANDLE_SIZE, Preview, WireShown, is_group, resize_handle_points, rotate_handle_point,
+    selection_bounds, world_rect_to_screen,
 };
 use super::viewport::ViewportTransform;
 pub use super::walk::DecodedImage;
@@ -63,6 +64,9 @@ pub fn missing_media(
     }
     out
 }
+
+/// The radius of a dot an arrow can hold on to, on screen.
+const DOT_R: ambre_core::Px<ambre_core::View> = ambre_core::Px::<ambre_core::View>::new(5.0);
 
 /// Stroke width, in screen pixels, of the line traced over a selected arrow.
 /// Heavier than the arrow itself so the selection reads at any zoom.
@@ -453,11 +457,20 @@ fn paint_preview<S: DrawSurface>(
             surface.fill_path(&frame, &Brush::Solid(palette.selection.with_alpha(0.08)));
             surface.stroke_path(&frame, &brush, &px(1.5));
         }
-        Preview::Connector { from, to } => {
-            let mut p = BezPath::new();
-            p.move_to(*from);
-            p.line_to(*to);
-            surface.stroke_path(&p, &brush, &px(1.5));
+        Preview::Connector(WireShown { line, over }) => {
+            // The edge and the dots of the element that would take the end.
+            if let Some(dots) = over {
+                surface.stroke_path(&dots.edge, &brush, &px(1.5));
+                let radius = cam.to_board(DOT_R).get();
+                for dot in dots.at {
+                    let ring = kurbo::Circle::new(dot, radius).to_path(0.1);
+                    surface.fill_path(&ring, &Brush::Solid(palette.content_bg));
+                    surface.stroke_path(&ring, &brush, &px(1.5));
+                }
+                let lands = kurbo::Circle::new(dots.lands, radius).to_path(0.1);
+                surface.fill_path(&lands, &brush);
+            }
+            surface.stroke_path(line, &brush, &px(1.5));
         }
         Preview::Pen(path) => surface.stroke_path(path, &brush, &px(1.5)),
         Preview::Stroke(pts) => surface.stroke_path(&polyline_path(pts), &brush, &px(2.0)),

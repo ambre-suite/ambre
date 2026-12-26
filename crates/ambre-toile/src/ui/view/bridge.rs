@@ -28,23 +28,26 @@ impl ToileView {
             super::hit::frame_title_at(&self.display, screen, &self.cam, lock)
                 .or_else(|| super::hit::topmost_of(&self.display.nodes, world, self.pick(), lock))
         };
-        let target = match under(LockState::Unlocked) {
-            Some(hit) => Some(resolve_group_target(
-                hit,
-                &self.display,
-                self.group_scope.as_ref(),
-            )),
-            None => {
+        let unlocked = under(LockState::Unlocked)
+            .map(|hit| resolve_group_target(hit, &self.display, self.group_scope.as_ref()));
+        // An unlocked element takes the click, then an arrow. A locked element
+        // is a background, so it comes last (`TOILE-UI-560`).
+        let arrow = match unlocked {
+            Some(_) => None,
+            None => super::label::connector_at(&self.display.nodes, world, self.pick()),
+        };
+        let target = match (unlocked, &arrow) {
+            (Some(hit), _) => Some(hit),
+            (None, Some(_)) => None,
+            (None, None) => {
                 under(LockState::Locked).map(|hit| super::tool::locked_target(hit, &self.display))
             }
         };
-        // The context menu addresses elements only. A right-click off them
-        // drops the arrows, and offers no entry that would do nothing to them
-        // (`toile-connectors` section 6).
-        let held = target.as_ref().is_some_and(|t| self.selection.contains(t));
+        let held = target.as_ref().is_some_and(|t| self.selection.contains(t))
+            || arrow.as_ref().is_some_and(|a| self.arrows.contains(a));
         if !held {
             self.selection = target.into_iter().collect();
-            self.arrows.clear();
+            self.arrows = arrow.into_iter().collect();
         }
         self.overlay_dirty = true;
         self.publish_ctx_scope(keyed);
@@ -55,13 +58,7 @@ impl ToileView {
     /// the input path `cfg`-agnostic.
     #[cfg(target_arch = "wasm32")]
     fn publish_ctx_scope(&self, keyed: Option<ambre_core::Point<Px<View>>>) {
-        let mut scope = super::menu::ctx_scope_for(
-            &self.selection,
-            self.group_scope.as_ref(),
-            &self.selection_data,
-            &self.selection_framed,
-            &self.display,
-        );
+        let mut scope = self.menu_scope();
         scope.keyed = keyed;
         self.ctx_scope.set(scope);
         // The style inspector shares the same publish point
@@ -79,6 +76,26 @@ impl ToileView {
         }
         #[cfg(not(test))]
         let _ = keyed;
+    }
+
+    /// What the context menu, the panel and the bar read of the selection. A
+    /// selection of arrows alone names its lines.
+    #[cfg(any(test, target_arch = "wasm32"))]
+    pub(super) fn menu_scope(&self) -> super::menu::CtxScope {
+        let mut scope = super::menu::ctx_scope_for(
+            &self.selection,
+            self.group_scope.as_ref(),
+            &self.selection_data,
+            &self.selection_framed,
+            &self.display,
+        );
+        if self.selection.is_empty() {
+            scope.wire = super::arrow::WireLook::of(&self.arrows, &self.display);
+        }
+        if scope.wire.is_some() {
+            scope.site = super::menu::ClickSite::Selection;
+        }
+        scope
     }
 
     /// Open the context menu from a key, over the selection as it stands
@@ -147,9 +164,12 @@ impl ToileView {
     /// Announce the selection through the shared live region (`CHROME-023`).
     /// A lone element waits for its data, which carries its kind and text.
     pub(super) fn announce_selection(&self) {
-        if let Some(text) =
+        let text = if self.selection.is_empty() && !self.arrows.is_empty() {
+            super::a11y::arrows_announcement(&self.arrows, &self.display)
+        } else {
             super::a11y::selection_announcement(&self.selection, &self.selection_data)
-        {
+        };
+        if let Some(text) = text {
             self.text_input.announce(&text);
         }
     }
@@ -309,13 +329,7 @@ impl ToileView {
         if self.style_model.get_untracked() != model {
             self.style_model.set(model);
         }
-        let mut scope = super::menu::ctx_scope_for(
-            &self.selection,
-            self.group_scope.as_ref(),
-            &self.selection_data,
-            &self.selection_framed,
-            &self.display,
-        );
+        let mut scope = self.menu_scope();
         scope.keyed = self.ctx_scope.get_untracked().keyed;
         if self.ctx_scope.get_untracked() != scope {
             self.ctx_scope.set(scope);
@@ -366,8 +380,8 @@ impl ToileView {
         &self,
         canvas_origin: ambre_core::Point<ambre_core::Px<ambre_core::Css>>,
     ) -> Option<super::floatbar::FloatBar> {
-        if self.selection.is_empty()
-            || self.machine.is_active()
+        if self.machine.is_active()
+            || self.arrow_drag.is_some()
             || self.panning.is_some()
             || self
                 .editor
@@ -375,6 +389,14 @@ impl ToileView {
                 .is_some_and(|editor| editor.dressed().is_none())
         {
             return None;
+        }
+        if self.selection.is_empty() {
+            return super::floatbar::over_arrows(
+                &self.arrows,
+                &self.display,
+                &self.cam,
+                canvas_origin,
+            );
         }
         super::floatbar::build_floatbar(
             &self.selection,

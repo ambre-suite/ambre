@@ -255,6 +255,7 @@ impl InlineEditor {
             kinds: vec![shown.kind],
             drawn_size: ambre_core::FontSize::from_px(self.core.style().base_size),
             text: Some(text),
+            wire: None,
         })
     }
 

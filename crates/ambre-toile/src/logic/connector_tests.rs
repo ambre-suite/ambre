@@ -102,3 +102,47 @@ fn missing_endpoint_yields_none() {
     b.remove(&Id::<Element>::from_text("b".into()));
     assert!(ends(&conn(PathType::Straight), &b).is_none());
 }
+
+/// `TOILE-381`: an elbow leaves each end along its side. Two ends on one axis
+/// meet half-way, and two ends on crossed axes meet at one corner.
+#[test]
+fn an_elbow_leaves_each_end_along_its_side() {
+    let mut b = two_boxes();
+    b.insert(
+        Id::<Element>::from_text("b".into()),
+        rect(300.0, 250.0, 100.0, 100.0),
+    );
+    for (from_anch, to_anch, bends) in [
+        (
+            Anchor::Right,
+            Anchor::Left,
+            vec![(200.0, 50.0), (200.0, 300.0)],
+        ),
+        (
+            Anchor::Bottom,
+            Anchor::Top,
+            vec![(50.0, 175.0), (350.0, 175.0)],
+        ),
+        (Anchor::Right, Anchor::Top, vec![(350.0, 50.0)]),
+        (Anchor::Bottom, Anchor::Left, vec![(50.0, 300.0)]),
+    ] {
+        let c = Connector {
+            from_anch,
+            to_anch,
+            ..conn(PathType::Elbow)
+        };
+        let path = c.route(ends(&c, &b).unwrap());
+        let mut points: Vec<Point> = path
+            .elements()
+            .iter()
+            .filter_map(|e| e.end_point())
+            .collect();
+        points.dedup();
+        let bends: Vec<Point> = bends.into_iter().map(Point::from).collect();
+        assert_eq!(
+            points[1..points.len() - 1],
+            bends,
+            "{from_anch:?} {to_anch:?}"
+        );
+    }
+}

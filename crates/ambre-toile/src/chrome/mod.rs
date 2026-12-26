@@ -23,6 +23,8 @@ mod deck;
 /// The editing chrome, mounted only while the board is not presenting.
 mod editing;
 pub use editing::EditingSurfaces;
+/// What the panel and the bar share over the selected arrows.
+mod arrow;
 /// The Find panel, opened by Ctrl+F.
 mod find;
 /// The floating selection toolbar that follows the selection.

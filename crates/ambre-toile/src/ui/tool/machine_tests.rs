@@ -14,6 +14,7 @@ use super::super::select::SelectOutcome;
 use super::*;
 use crate::message::{DisplayElement, DisplayGeom, DisplayNode, ElementKind, ElementStyle};
 use crate::ui::tool::drawn::CLICK_SHAPE_SIZE;
+use crate::ui::tool::geometry::nearest_anchor;
 use ambre_core::StoredBoard;
 use ambre_draw::{Affine, Vec2};
 
@@ -1110,11 +1111,11 @@ fn connector_anchor_to_anchor_emits_create_connector() {
     let disp = viewport(vec![a, b]);
     let cam = cam();
     let mut m = ToolMachine::new();
-    m.set_tool(Tool::Connector);
+    m.set_tool(Tool::Connector(ArrowPick::LastUsed));
     // Press near the right edge of a (nearest anchor = Right), release inside b.
     let down = Point::new(95.0, 50.0);
     m.pointer_down(down, to_screen(&cam, down), &[], &disp, &cam, None);
-    assert!(matches!(m.preview(), Some(Preview::Connector { .. })));
+    assert!(matches!(m.wire_shown(&disp), Some(Preview::Connector(_))));
     match m.pointer_up(Point::new(350.0, 50.0), &disp) {
         ToolOutcome::Command(ToileCommand::CreateConnector {
             from, to, arrows, ..
@@ -1142,12 +1143,13 @@ fn a_connector_preview_starts_on_the_outline() {
     let disp = viewport(vec![a]);
     let cam = cam();
     let mut m = ToolMachine::new();
-    m.set_tool(Tool::Connector);
+    m.set_tool(Tool::Connector(ArrowPick::LastUsed));
     let down = Point::new(70.0, 60.0);
     m.pointer_down(down, to_screen(&cam, down), &[], &disp, &cam, None);
-    let Some(Preview::Connector { from, .. }) = m.preview() else {
+    let Some(Preview::Connector(shown)) = m.wire_shown(&disp) else {
         panic!("a drag from a shape previews an arrow");
     };
+    let from = crate::ui::arrow::endpoints(&shown.line).expect("a line").0;
     assert!(from.distance(Point::new(75.0, 50.0)) < 1e-6, "{from:?}");
 }
 
@@ -1157,7 +1159,7 @@ fn connector_release_on_empty_emits_nothing() {
     let disp = viewport(vec![a]);
     let cam = cam();
     let mut m = ToolMachine::new();
-    m.set_tool(Tool::Connector);
+    m.set_tool(Tool::Connector(ArrowPick::LastUsed));
     let down = Point::new(50.0, 50.0);
     m.pointer_down(down, to_screen(&cam, down), &[], &disp, &cam, None);
     assert!(matches!(
@@ -1197,7 +1199,7 @@ fn an_arrow_end_binds_the_outline_under_it_not_the_box() {
         let cam = cam();
         let bound = |release: Point| {
             let mut m = ToolMachine::new();
-            m.set_tool(Tool::Connector);
+            m.set_tool(Tool::Connector(ArrowPick::LastUsed));
             let down = Point::new(95.0, 50.0);
             m.pointer_down(down, to_screen(&cam, down), &[], &disp, &cam, None);
             match m.pointer_up(release, &disp) {

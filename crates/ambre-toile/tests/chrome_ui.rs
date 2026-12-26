@@ -3008,6 +3008,7 @@ async fn the_selection_bar_publishes_its_reach_and_clears_it_when_it_leaves() {
 /// A style model of what `on` names, nothing mixed.
 fn styled(on: ambre_toile::ui::style::Styled) -> StyleModel {
     StyleModel {
+        wire: None,
         base: ambre_toile::message::ElementStyle::default(),
         mixed: Default::default(),
         on,

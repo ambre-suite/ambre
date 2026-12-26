@@ -4,9 +4,10 @@ use super::super::embed::CLICK_SLOP;
 use super::super::hit::hit_topmost;
 use super::super::viewport::ViewportTransform;
 use super::drawn::{clicked_shape, dragged_shape, landing_box, pressed_shape};
+use super::geometry::element_bounds;
 use super::geometry::{draw_style, element_outline, map_select, pen_bezpath, stroke_point};
-use super::geometry::{element_bounds, nearest_anchor};
 use super::select::{GestureCursor, Handle, SelectTool};
+use super::wire::{Aim, ArrowPick, WireShown, aim, wire_shown};
 use crate::message::{
     Anchor, Body, CommentAnchor, DisplayViewport, DrawnArea, DrawnShape, ElementKind, EndCaps,
     FrameArea, InitContent, PathType, ShapeKind, StrokePoint, ToileCommand,
@@ -35,7 +36,9 @@ pub enum Tool {
     /// A frame, which the show plays as a slide. The next press draws it, and
     /// the tool goes back to Select (`TOILE-UI-549`).
     Frame,
-    Connector,
+    /// An arrow between two elements. The next drag draws it, and the tool goes
+    /// back to Select (`TOILE-UI-558`).
+    Connector(ArrowPick),
     Draw,
     Text,
     /// Drop a comment thread where it clicks, on an element or on empty board
@@ -90,8 +93,8 @@ pub enum Preview {
     Shape { shape: DrawnShape, area: DrawnArea },
     /// The box of the frame a drag draws, with its size beside it.
     Frame(Rect),
-    /// Connector rubber-band from the source anchor to the cursor.
-    Connector { from: Point, to: Point },
+    /// The arrow a drag draws, and the dots of the element under it.
+    Connector(WireShown),
     /// Vector pen: the committed nodes plus a live segment to the cursor.
     Pen(BezPath),
     /// In-flight freehand stroke (world-space samples).
@@ -172,6 +175,8 @@ pub struct ToolMachine {
     pen: Vec<PenNode>,
     /// True while a pen node's control handle is being dragged.
     pen_dragging: bool,
+    /// The kind of the next arrow: the one last picked (`TOILE-UI-558`).
+    arrow: PathType,
     /// The highlighter's live point while it is held down (`TOILE-UI-074`).
     /// Read by the presence sampler each frame; it never becomes an element.
     laser: Option<Point>,
@@ -269,6 +274,7 @@ impl ToolMachine {
             draft: None,
             pen: Vec::new(),
             pen_dragging: false,
+            arrow: PathType::default(),
             laser: None,
             cursor: Point::ZERO,
             pick: super::super::hit::pick_floor(&ViewportTransform::default()),
@@ -287,6 +293,9 @@ impl ToolMachine {
         if tool != self.tool {
             self.cancel();
             self.tool = tool;
+        }
+        if let Tool::Connector(ArrowPick::Kind(kind)) = tool {
+            self.arrow = kind;
         }
     }
 
@@ -416,10 +425,13 @@ impl ToolMachine {
                 self.laser = Some(world);
                 ToolOutcome::None
             }
-            Tool::Connector => {
-                if let Some(id) = hit_topmost(&display.nodes, world, self.pick) {
+            Tool::Connector(_) => {
+                if let Some(Aim {
+                    to: id,
+                    anchor: anch,
+                }) = aim(display, world, self.pick)
+                {
                     let b = element_bounds(display, &id).unwrap_or_default();
-                    let anch = nearest_anchor(b, world);
                     let origin = anch.point(b, element_outline(display, &id).as_ref());
                     self.draft = Some(Draft::Connector {
                         from: id,
@@ -523,22 +535,21 @@ impl ToolMachine {
                 }),
                 Draft::Connector {
                     from, from_anch, ..
-                } => match hit_topmost(&display.nodes, world, self.pick) {
-                    Some(to) if to != from => {
-                        let tb = element_bounds(display, &to).unwrap_or_default();
-                        let to_anch = nearest_anchor(tb, world);
-                        ToolOutcome::Command(ToileCommand::CreateConnector {
-                            from,
-                            from_anch,
-                            to,
-                            to_anch,
-                            path_type: PathType::Straight,
-                            arrows: EndCaps {
-                                start: crate::message::Cap::Plain,
-                                end: crate::message::Cap::Arrow,
-                            },
-                        })
-                    }
+                } => match aim(display, world, self.pick) {
+                    Some(Aim {
+                        to,
+                        anchor: to_anch,
+                    }) if to != from => ToolOutcome::Command(ToileCommand::CreateConnector {
+                        from,
+                        from_anch,
+                        to,
+                        to_anch,
+                        path_type: self.arrow,
+                        arrows: EndCaps {
+                            start: crate::message::Cap::Plain,
+                            end: crate::message::Cap::Arrow,
+                        },
+                    }),
                     _ => ToolOutcome::None,
                 },
                 Draft::Draw { mut points } => {
@@ -653,19 +664,14 @@ impl ToolMachine {
                     current,
                     step,
                 } => landing_box(*start, *current, *step, self.tremble).map(Preview::Frame),
-                Draft::Connector {
-                    origin, current, ..
-                } => Some(Preview::Connector {
-                    from: *origin,
-                    to: *current,
-                }),
                 Draft::Draw { points } => Some(Preview::Stroke(
                     points
                         .iter()
                         .map(|p| Point::new(p.x.widened().get(), p.y.widened().get()))
                         .collect(),
                 )),
-                Draft::Place { .. } | Draft::Comment { .. } => None,
+                // The arrow reads the board: [`Self::wire_shown`] has it.
+                Draft::Connector { .. } | Draft::Place { .. } | Draft::Comment { .. } => None,
             };
         }
         if !self.pen.is_empty() {
@@ -703,6 +709,28 @@ impl ToolMachine {
         display: &DisplayViewport,
     ) -> Vec<(Id<Element>, Rect, ambre_core::Radians)> {
         self.select.gesture_overrides(display)
+    }
+
+    /// The arrow in flight, over the element under the pointer.
+    pub fn wire_shown(&self, display: &DisplayViewport) -> Option<Preview> {
+        let Some(Draft::Connector {
+            from,
+            from_anch,
+            origin,
+            current,
+        }) = &self.draft
+        else {
+            return None;
+        };
+        let held = |toward| from_anch.leaves(*origin, toward);
+        Some(Preview::Connector(wire_shown(
+            display,
+            self.arrow,
+            held,
+            *current,
+            self.pick,
+            Some(from),
+        )))
     }
 
     /// The frames that would take what the drag holds, if it ended here

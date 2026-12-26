@@ -9,12 +9,89 @@
 // means. It is kept pure so the host tier can run it.
 // ============================================================================
 
-use crate::message::{DisplayNode, DisplayViewport, End, NodeId, ToileCommand, ZTarget};
+use crate::message::{
+    Cap, DisplayConnector, DisplayNode, DisplayViewport, End, NodeId, PathType, ToileCommand,
+    WireEdit, ZTarget,
+};
 use ambre_core::id::{Connector, Element, Id};
-use ambre_core::{Board, Px, View};
+use ambre_core::{Board, Flag as _, Px, View};
 use ambre_core::{Commands, StaticKey};
 use ambre_draw::{BezPath, Point};
 use kurbo::ParamCurve;
+
+/// Draw the selected arrows straight.
+pub const LINE_STRAIGHT: StaticKey<Commands> = StaticKey::new("toile.arrow.straight");
+/// Draw the selected arrows with square bends.
+pub const LINE_ELBOW: StaticKey<Commands> = StaticKey::new("toile.arrow.elbow");
+/// Draw the selected arrows as curves.
+pub const LINE_CURVED: StaticKey<Commands> = StaticKey::new("toile.arrow.curved");
+/// Add or take off the arrowhead where the selected arrows start.
+pub const HEAD_START: StaticKey<Commands> = StaticKey::new("toile.arrow.head_start");
+/// Add or take off the arrowhead where the selected arrows end.
+pub const HEAD_END: StaticKey<Commands> = StaticKey::new("toile.arrow.head_end");
+
+/// The three kinds of line, in the order each surface shows them.
+pub const LINES: [StaticKey<Commands>; 3] = [LINE_STRAIGHT, LINE_ELBOW, LINE_CURVED];
+/// The arrowhead of each end, the start first.
+pub const HEADS: [StaticKey<Commands>; 2] = [HEAD_START, HEAD_END];
+
+/// What the lines of the selected arrows share, which each control shows.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct WireLook {
+    /// The kind of line, `None` when two arrows differ.
+    pub route: Option<PathType>,
+    /// An arrowhead when every arrow draws one at its start.
+    pub start: Cap,
+    /// An arrowhead when every arrow draws one at its end.
+    pub end: Cap,
+}
+
+impl WireLook {
+    /// What the arrows `ids` share, or `None` when the display holds none.
+    #[must_use]
+    pub fn of(ids: &[Id<Connector>], display: &DisplayViewport) -> Option<Self> {
+        ids.iter()
+            .filter_map(|id| shown(display, id))
+            .map(|c| Self {
+                route: Some(c.path_type),
+                start: c.arrows.start,
+                end: c.arrows.end,
+            })
+            .reduce(|a, b| Self {
+                route: a.route.filter(|_| a.route == b.route),
+                start: Cap::from_bool(a.start.as_bool() && b.start.as_bool()),
+                end: Cap::from_bool(a.end.as_bool() && b.end.as_bool()),
+            })
+    }
+
+    /// What the command `id` writes on arrows of this look, or `None` when it
+    /// changes no line. A second press on an arrowhead takes it off.
+    #[must_use]
+    pub fn edit(self, id: StaticKey<Commands>) -> Option<WireEdit> {
+        let flip = |cap: Cap| Cap::from_bool(!cap.as_bool());
+        Some(match id {
+            LINE_STRAIGHT => WireEdit::Route(PathType::Straight),
+            LINE_ELBOW => WireEdit::Route(PathType::Elbow),
+            LINE_CURVED => WireEdit::Route(PathType::Curved),
+            HEAD_START => WireEdit::Cap(End::From, flip(self.start)),
+            HEAD_END => WireEdit::Cap(End::To, flip(self.end)),
+            _ => return None,
+        })
+    }
+
+    /// Whether the control of `id` reads pressed over these arrows.
+    #[must_use]
+    pub fn holds(self, id: StaticKey<Commands>) -> bool {
+        match id {
+            HEAD_START => self.start == Cap::Arrow,
+            HEAD_END => self.end == Cap::Arrow,
+            _ => match self.edit(id) {
+                Some(WireEdit::Route(route)) => self.route == Some(route),
+                _ => false,
+            },
+        }
+    }
+}
 
 /// Endpoint handle radius in screen pixels. The grab tolerance is this radius
 /// taken back into world units, so a handle stays equally easy to hit at every
@@ -42,7 +119,7 @@ pub fn handle_at(path: &BezPath, world: Point, tol: Px<Board>) -> Option<End> {
 }
 
 /// The command a re-aim release produces: the dragged endpoint moves to the
-/// element under the pointer, anchored on that element's nearest side. `None`
+/// element under the pointer, at the place it aims at. `None`
 /// when the release lands on empty board or on an element the display has
 /// dropped. A re-aim needs somewhere to land, and a dropped endpoint would
 /// dangle the arrow the user was repairing.
@@ -53,13 +130,12 @@ pub fn retarget_on_release(
     world: Point,
     pick: Px<Board>,
 ) -> Option<ToileCommand> {
-    let to = super::hit::hit_topmost(&display.nodes, world, pick)?;
-    let bounds = super::tool::element_bounds(display, &to)?;
+    let aim = super::tool::aim(display, world, pick)?;
     Some(ToileCommand::RetargetConnector {
         id: id.clone(),
         endpoint,
-        to,
-        anch: super::tool::nearest_anchor(bounds, world),
+        to: aim.to,
+        anch: aim.anchor,
     })
 }
 
@@ -124,8 +200,13 @@ pub fn with_arrows(cmd: ToileCommand, arrows: &[Id<Connector>]) -> ToileCommand 
 
 /// The routed path of one connector in the current display, if it is there.
 pub fn path_of<'a>(display: &'a DisplayViewport, id: &Id<Connector>) -> Option<&'a BezPath> {
+    shown(display, id).map(|c| &c.path)
+}
+
+/// One connector of the current display, if it is there.
+pub fn shown<'a>(display: &'a DisplayViewport, id: &Id<Connector>) -> Option<&'a DisplayConnector> {
     display.nodes.iter().find_map(|n| match n {
-        DisplayNode::Connector(c) if &c.id == id => Some(&c.path),
+        DisplayNode::Connector(c) if &c.id == id => Some(c),
         _ => None,
     })
 }

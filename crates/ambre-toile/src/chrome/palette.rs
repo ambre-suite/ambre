@@ -35,13 +35,14 @@ use leptos::html;
 use leptos::prelude::*;
 use wasm_bindgen::JsCast;
 
-use crate::message::DrawnShape;
+use crate::message::{DrawnShape, PathType};
 use crate::ui::Tool;
 use crate::ui::commands as registry;
 use crate::ui::palette::{
-    CreationMenu, STICKY_SWATCHES, TOOL_PEN, TOOL_STICKY, command_for_tool, shape_offered,
-    tool_for_command,
+    CreationMenu, STICKY_SWATCHES, TOOL_CONNECTOR, TOOL_PEN, TOOL_STICKY, arrow_offered,
+    command_for_tool, shape_offered, tool_for_command,
 };
+use crate::ui::tool::ArrowPick;
 
 use super::icons;
 
@@ -120,18 +121,26 @@ fn sticky_button(active: RwSignal<Tool>) -> impl IntoView {
     }
 }
 
+/// The last shape and the last arrow used, which the two split buttons show.
+#[derive(Clone, Copy)]
+struct LastUsed {
+    shape: RwSignal<DrawnShape>,
+    arrow: RwSignal<PathType>,
+}
+
 /// One menu of the bar: its button, and the list of its members above it
 /// (`CHROME-389`, `CHROME-390`). A press on the button opens or closes the
 /// list; a press on an item runs its command through `run` and closes it.
 /// Escape and a press outside close it too, and the keys of every menu drive
 /// it (`CHROME-026`).
 ///
-/// Shapes is split in two (`CHROME-291`): its button arms the last shape used,
-/// which it shows, and the arrow beside it opens the list.
+/// Shapes and Arrows are split in two (`CHROME-291`, `TOILE-UI-558`). The
+/// button shows the last one used and arms it. The arrow beside it opens the
+/// list.
 fn menu_button(
     menu: CreationMenu,
     active: RwSignal<Tool>,
-    last: RwSignal<DrawnShape>,
+    last: LastUsed,
     run: Callback<StaticKey<Commands>>,
 ) -> impl IntoView {
     let open = RwSignal::new(ambre_chrome::Openness::Closed);
@@ -171,27 +180,37 @@ fn menu_button(
         [command] => command.icon.and_then(icons::resolve),
         _ => None,
     };
+    // The Shapes and the Arrows buttons are split: a press arms the last one
+    // used, and the arrow beside it opens the list.
+    let split = matches!(menu, CreationMenu::Shapes | CreationMenu::Arrows);
     let icon = alone.unwrap_or(match menu {
         CreationMenu::Draw => icondata::LuPenTool,
         CreationMenu::Insert => icondata::LuPlus,
         CreationMenu::Shapes => icondata::LuShapes,
+        CreationMenu::Arrows => icondata::LuArrowUpRight,
     });
-    // The command of the shape the button of Shapes arms and shows.
-    let offered =
-        Memo::new(move |_| command_for_tool(Tool::Shape(shape_offered(active.get(), last.get()))));
+    // The command of the shape or of the arrow a split button shows.
+    let offered = Memo::new(move |_| {
+        command_for_tool(if menu == CreationMenu::Arrows {
+            Tool::Connector(ArrowPick::Kind(arrow_offered(
+                active.get(),
+                last.arrow.get(),
+            )))
+        } else {
+            Tool::Shape(shape_offered(active.get(), last.shape.get()))
+        })
+    });
     // Shapes and Draw are modes: each reads pressed while one of its tools is
     // armed. Insert arms nothing, so it sets no `aria-pressed`.
     let pressed = (menu != CreationMenu::Insert).then(|| {
         Signal::derive(move || ambre_chrome::Pressed::from_bool(menu.holds(active.get())))
     });
-    // The shape in hand, marked among the nine.
-    let armed = Memo::new(move |_| {
-        (menu == CreationMenu::Shapes)
-            .then(|| offered.get())
-            .flatten()
-    });
+    // The one in hand, marked in the list.
+    let armed = Memo::new(move |_| split.then(|| offered.get()).flatten());
     let items = commands
         .into_iter()
+        // The button of Arrows is the home of the tool its key arms.
+        .filter(|command| command.id != TOOL_CONNECTOR)
         .map(|command| {
             let id = command.id;
             let chord = command.chord();
@@ -225,10 +244,15 @@ fn menu_button(
         }
     };
     let toggle = Callback::new(move |()| open.update(|o| *o = o.toggled()));
-    let button = if menu == CreationMenu::Shapes {
+    let button = if split {
         view! {
             {move || offered.get().and_then(|id| ambre_commands::find(registry::COMMANDS, id)).map(|command| {
-                let tip = ambre_chrome::CommandTip::of(command);
+                // Arrows keeps the name and the key of its tool, whatever the kind.
+                let named = (menu == CreationMenu::Arrows)
+                    .then(|| ambre_commands::find(registry::COMMANDS, TOOL_CONNECTOR))
+                    .flatten();
+                let run_id = named.map_or(command.id, |named| named.id);
+                let tip = ambre_chrome::CommandTip::of(named.unwrap_or(command));
                 view! {
                     <ambre_chrome::IconButton
                         icon=command.icon.and_then(icons::resolve).unwrap_or(icon)
@@ -238,7 +262,7 @@ fn menu_button(
                         pressed=pressed
                         size=ambre_chrome::ControlSize::Large
                         look=ambre_chrome::IconLook::Ghost
-                        on_press=Callback::new(move |()| run.run(command.id))
+                        on_press=Callback::new(move |()| run.run(run_id))
                     />
                 }
             })}
@@ -271,7 +295,7 @@ fn menu_button(
     view! {
         <span
             class="ambre-creation-menu"
-            data-split=(menu == CreationMenu::Shapes).then_some("true")
+            data-split=split.then_some("true")
             node_ref=root_ref
         >
             {button}
@@ -323,12 +347,19 @@ pub fn ToolPalette(
 ) -> impl IntoView {
     let run = creation_run(active, on_command);
     let armed = Signal::derive(move || command_for_tool(active.get()));
-    // A key, the palette or the picker arms a shape: each one is the last used.
-    let last = RwSignal::new(DrawnShape::default());
+    // A key, the palette or the picker arms one: each is the last used.
+    let last = LastUsed {
+        shape: RwSignal::new(DrawnShape::default()),
+        arrow: RwSignal::new(PathType::default()),
+    };
     Effect::new(move |_| {
-        let shape = shape_offered(active.get(), last.get_untracked());
-        if shape != last.get_untracked() {
-            last.set(shape);
+        let shape = shape_offered(active.get(), last.shape.get_untracked());
+        if shape != last.shape.get_untracked() {
+            last.shape.set(shape);
+        }
+        let arrow = arrow_offered(active.get(), last.arrow.get_untracked());
+        if arrow != last.arrow.get_untracked() {
+            last.arrow.set(arrow);
         }
     });
     let sticky = ambre_chrome::CreationSlot {

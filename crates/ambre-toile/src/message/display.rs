@@ -2,7 +2,7 @@
 
 use super::{
     Body, CommentPin, ElementKind, ElementStyle, EndCaps, FlowShape, InputFocus, LinkTarget,
-    LockState, ReactionCounts, Viewport, WebAddress,
+    LockState, PathType, ReactionCounts, Viewport, WebAddress,
 };
 use ambre_core::id::{Connector, Document, Element, Id};
 use ambre_core::{Board, DocType, Px, Rgba, Validated};
@@ -218,6 +218,8 @@ pub struct DisplayConnector {
     pub id: Id<Connector>,
     /// Already routed against the current bounds (`toile-connectors`).
     pub path: BezPath,
+    /// How the line joins its two ends, which the controls show.
+    pub path_type: PathType,
     pub style: ElementStyle,
     pub arrows: EndCaps,
     /// The edge caption, empty when the arrow carries none. Read from the
@@ -231,6 +233,7 @@ impl fmt::Debug for DisplayConnector {
         f.debug_struct("DisplayConnector")
             .field("id", &self.id)
             .field("path", &self.path)
+            .field("path_type", &self.path_type)
             .field("style", &self.style)
             .field("arrows", &self.arrows)
             .field("label", &ambre_core::RedactedChars::of(&self.label))

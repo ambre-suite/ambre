@@ -222,6 +222,7 @@ impl ToileState {
             ToileCommand::DeleteNodes { nodes } => self.delete_nodes(nodes),
             ToileCommand::SetLink { id, link } => self.set_link(&id, link),
             ToileCommand::RestyleConnectors { ids, edits } => self.restyle_connectors(&ids, &edits),
+            ToileCommand::EditWires { ids, edit } => self.edit_wires(&ids, edit),
             ToileCommand::SetConnectorLabel { id, base, text } => {
                 self.set_connector_label(id, &base, &text)
             }

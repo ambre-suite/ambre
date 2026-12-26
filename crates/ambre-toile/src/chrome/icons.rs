@@ -68,6 +68,11 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
         "hexagon-outline" => icondata::LuHexagon,
         "line-outline" => icondata::LuSlash,
         "arrow-top-right" => icondata::LuArrowUpRight,
+        "arrow-straight" => icondata::LuMoveUpRight,
+        "arrow-elbow" => ELBOW,
+        "arrow-curved" => CURVED,
+        "arrow-head-start" => icondata::LuArrowLeft,
+        "arrow-head-end" => icondata::LuArrowRight,
         "pencil-outline" => icondata::LuPenLine,
         "image-outline" => icondata::LuImage,
         "note-outline" => NOTE,
@@ -110,6 +115,18 @@ ambre_chrome::stroke_glyph!(
     /// The parallelogram of a flow chart.
     pub(crate) PARALLELOGRAM,
     r#"<path d="M7 5h14l-4 14H3z" />"#
+);
+
+ambre_chrome::stroke_glyph!(
+    /// An arrow with square bends.
+    pub(crate) ELBOW,
+    r#"<path d="M4 19h8V6h8" /><path d="M16 2l4 4-4 4" />"#
+);
+
+ambre_chrome::stroke_glyph!(
+    /// A curved arrow.
+    pub(crate) CURVED,
+    r#"<path d="M4 19c12 0 4-13 16-13" /><path d="M16 2l4 4-4 4" />"#
 );
 
 ambre_chrome::stroke_glyph!(

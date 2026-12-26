@@ -234,6 +234,7 @@ fn no_selection_shows_the_board() {
 #[test]
 fn a_lone_frame_shows_its_notes_first() {
     let lone = |kind| StyleModel {
+        wire: None,
         base: crate::message::ElementStyle::default(),
         mixed: Default::default(),
         on: crate::ui::style::Styled::Elements(Vec::new()),

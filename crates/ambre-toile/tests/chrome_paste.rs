@@ -91,6 +91,7 @@ fn the_split_leads_the_quick_sheet() {
     Owner::new().set();
     let shown = RwSignal::new(Some(bar(Some(menu::SPLIT_LINES))));
     let mut model = ambre_toile::ui::style::StyleModel {
+        wire: None,
         base: ambre_toile::message::ElementStyle::default(),
         mixed: Default::default(),
         on: ambre_toile::ui::style::Styled::Elements(Vec::new()),

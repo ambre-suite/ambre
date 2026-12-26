@@ -172,6 +172,7 @@ fn a_typed_text_prints_its_length_alone() {
             DisplayConnector {
                 id: Id::<Connector>::mint_from(ambre_core::PeerId::new(1), IdCounter::new(4)),
                 path: BezPath::new(),
+                path_type: Default::default(),
                 style: ElementStyle::default(),
                 arrows: EndCaps {
                     start: Cap::Plain,

@@ -169,6 +169,7 @@ impl Drop for Rig {
 fn shape() -> StyleModel {
     let kind = ElementKind::Shape(ShapeKind::Rect);
     StyleModel {
+        wire: None,
         text: Some(TextShown {
             align: Reading::Uniform(TextAlign::Center),
             place: Reading::Uniform(CellVAlign::Middle),

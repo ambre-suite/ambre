@@ -17,7 +17,7 @@ use crate::logic::connector::Connector;
 use crate::logic::document::body_marks;
 use crate::logic::document::style_keys::{self, Styled};
 use crate::logic::interop::Limits;
-use crate::message::{Body, PlaceField};
+use crate::message::{Body, End, PlaceField, WireEdit};
 use ambre_core::id::{self, Element, Id};
 
 use crate::logic::document::values::{
@@ -427,6 +427,15 @@ pub(super) fn write_connector(
     // one text. A lazy seed on each peer would mint rival containers under the
     // same key, and LWW would drop one side's caption whole (`TOILE-047`).
     let _ = cm.insert_container(ConnectorKey::Label, LoroText::new());
+}
+
+/// Write one register of the line of an arrow, and no other.
+pub(super) fn write_wire(cm: &Fields<ConnectorKey>, edit: WireEdit) -> loro::LoroResult<()> {
+    match edit {
+        WireEdit::Route(route) => cm.insert(ConnectorKey::PathType, encode_path_type(route)),
+        WireEdit::Cap(End::From, cap) => cm.insert(ConnectorKey::ArrowStart, cap.as_bool()),
+        WireEdit::Cap(End::To, cap) => cm.insert(ConnectorKey::ArrowEnd, cap.as_bool()),
+    }
 }
 
 /// The caption text of a connector map, `None` when the connector predates

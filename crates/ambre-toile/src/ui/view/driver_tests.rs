@@ -25,6 +25,7 @@ use crate::message::{Anchor, ElementStyle, PresenceUpdate, PresentMode, ShapeKin
 use crate::message::{LookEdit, PlaceField};
 use crate::ui::kinetic::FingerRole;
 use crate::ui::panel::PanelEdit;
+use crate::ui::tool::ArrowPick;
 use ambre_bus::PasteSource;
 use ambre_bus::UiEvent;
 use ambre_bus::conduit::Receiver;
@@ -336,6 +337,7 @@ fn arrow(id: &str) -> DisplayConnector {
     DisplayConnector {
         id: Id::<Connector>::from_text(id.to_owned()),
         path,
+        path_type: Default::default(),
         style: Default::default(),
         arrows: crate::message::EndCaps {
             start: crate::message::Cap::Plain,
@@ -1655,7 +1657,7 @@ fn creates_a_connector(sent: &[ToileCommand]) -> bool {
 #[test]
 fn an_arrow_to_its_own_source_sends_nothing() {
     let mut rig = Rig::with_stickies(&[("a", A)]);
-    rig.view.set_tool(Tool::Connector);
+    rig.view.set_tool(Tool::Connector(ArrowPick::LastUsed));
     drag(&mut rig, (190.0, 60.0), (60.0, 60.0));
     assert!(!creates_a_connector(&rig.sent()));
 }
@@ -1665,7 +1667,7 @@ fn an_arrow_to_its_own_source_sends_nothing() {
 #[test]
 fn a_connector_drag_writes_only_its_create() {
     let mut rig = Rig::with_stickies(&[("a", A), ("b", B)]);
-    rig.view.set_tool(Tool::Connector);
+    rig.view.set_tool(Tool::Connector(ArrowPick::LastUsed));
     let from = rig.screen(190.0, 60.0);
     let to = rig.screen(320.0, 60.0);
     rig.press(from);
@@ -3533,7 +3535,7 @@ fn a_space_drag_pans_in_any_tool_and_starts_no_gesture() {
         Tool::Select,
         Tool::Draw,
         Tool::Shape(crate::message::DrawnShape::Rectangle),
-        Tool::Connector,
+        Tool::Connector(ArrowPick::LastUsed),
     ] {
         let mut rig = Rig::with_stickies(&[("a", A)]);
         rig.view.set_tool(tool);
@@ -5864,3 +5866,7 @@ fn a_held_write_goes_to_the_shape_it_was_made_on() {
         assert_eq!(w.state.style_of(&ids[1]), other, "{next}");
     }
 }
+
+/// The arrows, from the press to the board.
+#[path = "driver_arrows_tests.rs"]
+mod arrows;

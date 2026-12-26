@@ -29,6 +29,7 @@ use ambre_commands::{
 };
 use ambre_core::{Categories, Commands, Icons, StaticKey};
 
+use crate::ui::arrow;
 use crate::ui::find::FIND;
 use crate::ui::menu;
 use crate::ui::menu_bar;
@@ -139,6 +140,11 @@ describe! {
     REMOVE_FROM_FRAME: menu::REMOVE_FROM_FRAME, words!("Remove from frame"), Some(StaticKey::<Icons>::new("selection-drag")), &[], OBJECT, ContextPanel;
     EXPORT_FRAME_PNG: menu::EXPORT_FRAME_PNG, words!("Export frame as PNG"), Some(StaticKey::<Icons>::new("file-image-outline")), &[], OBJECT, ContextPanel;
     EDIT_TEXT: menu::EDIT_TEXT, words!("Text"), Some(StaticKey::<Icons>::new("format-text")), &[KeyBinding::new(ModifierKeys::NONE, Key::Enter)], OBJECT, ContextPanel => words!("Edits the text of the shape");
+    LINE_STRAIGHT: arrow::LINE_STRAIGHT, words!("Straight line"), Some(StaticKey::<Icons>::new("arrow-straight")), &[], OBJECT, ContextPanel;
+    LINE_ELBOW: arrow::LINE_ELBOW, words!("Elbow line"), Some(StaticKey::<Icons>::new("arrow-elbow")), &[], OBJECT, ContextPanel;
+    LINE_CURVED: arrow::LINE_CURVED, words!("Curved line"), Some(StaticKey::<Icons>::new("arrow-curved")), &[], OBJECT, ContextPanel;
+    HEAD_START: arrow::HEAD_START, words!("Arrowhead at the start"), Some(StaticKey::<Icons>::new("arrow-head-start")), &[], OBJECT, ContextPanel;
+    HEAD_END: arrow::HEAD_END, words!("Arrowhead at the end"), Some(StaticKey::<Icons>::new("arrow-head-end")), &[], OBJECT, ContextPanel;
     SPLIT_LINES: menu::SPLIT_LINES, words!("One note per line"), Some(StaticKey::<Icons>::new("note-split")), &[], OBJECT, ContextPanel => words!("Makes one note of each line");
     SELECT_ALL: menu::SELECT_ALL, words!("Select all"), Some(StaticKey::<Icons>::new("select-all")), &[KeyBinding::primary(KeyChar::A)], SELECTION, ContextPanel;
     REACT_THUMBSUP: menu::REACT_THUMBSUP, words!("React: thumbs up"), Some(StaticKey::<Icons>::new("thumb-up")), &[], REACTION, ContextPanel;
@@ -178,6 +184,9 @@ describe! {
     TOOL_LINE: palette::TOOL_LINE, words!("Line"), Some(StaticKey::<Icons>::new("line-outline")), &[], TOOL, CreationBar;
     TOOL_FRAME: palette::TOOL_FRAME, words!("Frame"), Some(StaticKey::<Icons>::new("image-frame")), &[letter(KeyChar::F)], TOOL, CreationBar => words!("Draw a slide of the presentation");
     TOOL_CONNECTOR: palette::TOOL_CONNECTOR, words!("Arrow"), Some(StaticKey::<Icons>::new("arrow-top-right")), &[letter(KeyChar::A)], TOOL, CreationBar => words!("Draw a line that links two elements");
+    TOOL_ARROW_STRAIGHT: palette::TOOL_ARROW_STRAIGHT, words!("Straight arrow"), Some(StaticKey::<Icons>::new("arrow-straight")), &[], TOOL, CreationBar;
+    TOOL_ARROW_ELBOW: palette::TOOL_ARROW_ELBOW, words!("Elbow arrow"), Some(StaticKey::<Icons>::new("arrow-elbow")), &[], TOOL, CreationBar => words!("An arrow with square bends");
+    TOOL_ARROW_CURVED: palette::TOOL_ARROW_CURVED, words!("Curved arrow"), Some(StaticKey::<Icons>::new("arrow-curved")), &[], TOOL, CreationBar;
     TOOL_DRAW: palette::TOOL_DRAW, words!("Pencil"), Some(StaticKey::<Icons>::new("pencil-outline")), &[letter(KeyChar::P)], TOOL, CreationBar => words!("Draw by hand");
     TOOL_TEXT: palette::TOOL_TEXT, words!("Text"), Some(StaticKey::<Icons>::new("format-text")), &[letter(KeyChar::T)], TOOL, CreationBar;
     TOOL_STICKY: palette::TOOL_STICKY, words!("Note"), Some(StaticKey::<Icons>::new("note-outline")), &[letter(KeyChar::N)], TOOL, CreationBar => words!("A sticky note on the board");

@@ -5,7 +5,7 @@ use super::{
     CommentAnchor, ElementKind, ElementStyle, End, EndCaps, FindOptions, ForeignPaste, InitContent,
     LinkTarget, LookEdit, NodeId, PathType, PlaceField, PresencePayload, PresentFocus, Reaction,
     Slide, SlideFormat, Sources, StatsRequestKind, StrokePoint, TextDelta, TextEdit, ThreadMessage,
-    ToileExport, ToileImport, ToileImportFormat, ToileInterop, Viewport, ZTarget,
+    ToileExport, ToileImport, ToileImportFormat, ToileInterop, Viewport, WireEdit, ZTarget,
 };
 use ambre_core::Rgba;
 use ambre_core::id::{Connector, Element, Frame, Id, Thread, User};
@@ -456,6 +456,12 @@ pub enum ToileCommand {
         ids: Vec<Id<Connector>>,
         edits: Vec<LookEdit>,
     },
+    /// Change how each arrow runs, or what one of its ends draws. One undo
+    /// item, and one register per arrow.
+    EditWires {
+        ids: Vec<Id<Connector>>,
+        edit: WireEdit,
+    },
     /// Write an arrow's caption. The whole caption travels as `text`, with
     /// `base`, the caption the editor opened on. The handler merges the change
     /// into the `label` char-CRDT, so two peers captioning one arrow converge
@@ -643,6 +649,7 @@ impl ambre_bus::Mutation for ToileCommand {
             | Self::Redo
             | Self::CreateConnector { .. }
             | Self::RetargetConnector { .. }
+            | Self::EditWires { .. }
             | Self::DeleteNodes { .. }
             | Self::SetLink { .. }
             | Self::RestyleConnectors { .. }

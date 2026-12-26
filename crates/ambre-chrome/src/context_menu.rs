@@ -20,6 +20,7 @@ use leptos::html;
 use leptos::prelude::*;
 use leptos_icons::Icon;
 
+use crate::menu::Checked;
 use crate::menu::MenuKey;
 use crate::shortcut::Kbd;
 use ambre_core::index::Pos;
@@ -81,6 +82,8 @@ pub struct MenuItem {
     shortcut: Option<Chip>,
     disabled: bool,
     weight: RowWeight,
+    /// The state of a row that shows one, `None` for a plain command.
+    checked: Option<Checked>,
 }
 
 /// How heavy a row's label reads. A spelling suggestion reads bold, so the
@@ -128,6 +131,12 @@ impl MenuItem {
         self.weight
     }
 
+    /// The state the row shows, if it shows one.
+    #[must_use]
+    pub const fn checked(&self) -> Option<Checked> {
+        self.checked
+    }
+
     /// The chip the row ends on, if it shows one: a chord, a two-step
     /// chord or a slash word (`CHROME-353`, `CHROME-574`).
     #[must_use]
@@ -148,6 +157,7 @@ impl MenuEntry {
             shortcut: None,
             disabled: false,
             weight: RowWeight::Regular,
+            checked: None,
         })
     }
 
@@ -167,6 +177,7 @@ impl MenuEntry {
             shortcut: None,
             disabled: false,
             weight: RowWeight::Strong,
+            checked: None,
         })
     }
 
@@ -223,6 +234,16 @@ impl MenuEntry {
     pub fn disabled(mut self) -> Self {
         if let Self::Item(item) = &mut self {
             item.disabled = true;
+        }
+        self
+    }
+
+    /// Show the state of what an `Item` sets, as `aria-checked` and a tint
+    /// (no-op on a separator).
+    #[must_use]
+    pub fn checked(mut self, checked: Checked) -> Self {
+        if let Self::Item(item) = &mut self {
+            item.checked = Some(checked);
         }
         self
     }
@@ -460,6 +481,7 @@ pub fn ContextMenu(
                     shortcut,
                     disabled: is_disabled,
                     weight,
+                    checked,
                 }) => {
                     let i = focus_idx;
                     focus_idx += 1;
@@ -468,7 +490,8 @@ pub fn ContextMenu(
                             class="ambre-ctx-item"
                             class:ambre-ctx-disabled=is_disabled
                             class:ambre-ctx-strong=weight == RowWeight::Strong
-                            role="menuitem"
+                            role=if checked.is_some() { "menuitemcheckbox" } else { "menuitem" }
+                            aria-checked=checked.map(Checked::aria)
                             aria-disabled=is_disabled.then_some("true")
                             tabindex="-1"
                             data-idx=i.to_string()

@@ -11,9 +11,10 @@
 // (`UI-THREAD-019`). This file decides which rows apply, never what they say.
 // ============================================================================
 
+use crate::ui::arrow;
 use crate::ui::commands as registry;
 use crate::ui::menu::{self, ClickSite, CtxScope, context_menu_ids};
-use ambre_chrome::{MenuEntry, MenuNote};
+use ambre_chrome::{Checked, MenuEntry, MenuNote};
 use ambre_core::{Commands, StaticKey};
 
 /// The menu entry for one command, labelled and iconed from the registry.
@@ -49,6 +50,11 @@ pub fn context_entries_for(scope: &CtxScope) -> Vec<MenuEntry> {
             }
             // One element forms no group (`TOILE-UI-441`).
             Some(id) if id == menu::GROUP && !scope.multi() => entry(id).map(MenuEntry::disabled),
+            // A row of the line of an arrow shows what the arrow holds.
+            Some(id) if arrow::LINES.contains(&id) || arrow::HEADS.contains(&id) => {
+                let on = scope.wire.is_some_and(|w| w.holds(id));
+                entry(id).map(|e| e.checked(<Checked as ambre_core::Flag>::from_bool(on)))
+            }
             Some(id) => entry(id),
             None => Some(MenuEntry::separator()),
         })

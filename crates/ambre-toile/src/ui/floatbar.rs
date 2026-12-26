@@ -19,8 +19,8 @@
 // selection into an anchored [`FloatBar`].
 // ============================================================================
 
-use crate::message::{DisplayElement, ElementKind, ElementStyle, Elements};
-use ambre_core::id::{Element, Id};
+use crate::message::{DisplayElement, DisplayViewport, ElementKind, ElementStyle, Elements};
+use ambre_core::id::{Connector, Element, Id};
 use ambre_core::{Commands, Count, Css, Px, Rgba, StaticKey, View};
 use ambre_draw::{Point, Rect};
 
@@ -88,8 +88,8 @@ pub fn top_center_anchor(
 /// `None` when nothing selectable resolves (the bar hides). Pure: reads only the
 /// `DisplayViewport`, the selection ids and the camera. The union of the selected
 /// elements' bounds anchors the bar. The per-element kind / lock state set the
-/// button flags, and the common fill seeds the quick-colour swatch. Connectors are
-/// not addressed by the bar, so only `DisplayElement`s contribute.
+/// button flags, and the common fill seeds the quick-colour swatch. A selection of
+/// arrows alone takes [`over_arrows`].
 pub fn build_floatbar(
     selection: &[Id<Element>],
     selected: &[DisplayElement],
@@ -140,6 +140,37 @@ pub fn build_floatbar(
         locks,
         fill,
         mixed,
+        lead: None,
+    })
+}
+
+/// The bar over a selection of arrows alone: above the box of their lines
+/// (`TOILE-UI-559`). `None` when the display holds none of them.
+pub fn over_arrows(
+    arrows: &[Id<Connector>],
+    display: &DisplayViewport,
+    cam: &ViewportTransform,
+    canvas_origin: ambre_core::Point<Px<Css>>,
+) -> Option<FloatBar> {
+    let shown = || {
+        arrows
+            .iter()
+            .filter_map(|id| super::arrow::shown(display, id))
+    };
+    let around = shown()
+        .map(|c| kurbo::Shape::bounding_box(&c.path))
+        .reduce(|a, b| a.union(b))?;
+    let mut fold = super::text_shown::StyleFold::default();
+    for c in shown() {
+        fold.add(std::borrow::Cow::Borrowed(&c.style));
+    }
+    Some(FloatBar {
+        at: top_center_anchor(around, cam, canvas_origin),
+        count: Count::<Elements>::ZERO,
+        groups: GroupHeld::NoGroup,
+        locks: LockMix::Empty,
+        fill: None,
+        mixed: fold.mixed,
         lead: None,
     })
 }

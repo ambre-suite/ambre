@@ -150,6 +150,8 @@ pub struct StyleModel {
     /// What the paragraphs of the selection show (`TOILE-UI-513`). `None`
     /// when no selected element holds a text.
     pub text: Option<TextShown>,
+    /// The lines of the selected arrows (`TOILE-UI-559`). `None` for elements.
+    pub wire: Option<super::arrow::WireLook>,
 }
 
 impl StyleModel {
@@ -200,6 +202,7 @@ pub fn arrow_style_scope(ids: &[Id<Connector>], display: &DisplayViewport) -> Op
         kinds: Vec::new(),
         drawn_size: None,
         text: None,
+        wire: super::arrow::WireLook::of(ids, display),
     })
 }
 
@@ -244,6 +247,7 @@ pub fn style_scope_for(
         kinds: found().map(|e| e.kind).collect(),
         drawn_size: drawn_size_of(selection, selected),
         text,
+        wire: None,
     })
 }
 

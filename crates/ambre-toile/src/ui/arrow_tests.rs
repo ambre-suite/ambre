@@ -32,6 +32,7 @@ fn arrow(id: &str, path: BezPath) -> DisplayNode {
     DisplayNode::Connector(DisplayConnector {
         id: Id::<Connector>::from_text(id.to_owned()),
         path,
+        path_type: Default::default(),
         style: ElementStyle::default(),
         arrows: EndCaps {
             start: crate::message::Cap::Plain,

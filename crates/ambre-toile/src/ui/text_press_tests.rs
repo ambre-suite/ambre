@@ -6,6 +6,7 @@ use ambre_core::{Bounded, FontWeight, OrderedStyle};
 
 fn model() -> StyleModel {
     StyleModel {
+        wire: None,
         text: Some(TextShown {
             align: Reading::Uniform(TextAlign::Center),
             place: Reading::Mixed,

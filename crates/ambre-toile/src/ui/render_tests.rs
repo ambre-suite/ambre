@@ -386,6 +386,7 @@ fn a_caption_plate_is_painted_over_the_element_bodies() {
             DisplayNode::Connector(DisplayConnector {
                 id: Id::<Connector>::from_text("c".into()),
                 path,
+                path_type: Default::default(),
                 style: ElementStyle::default(),
                 arrows: crate::message::EndCaps {
                     start: crate::message::Cap::Plain,
@@ -1160,6 +1161,7 @@ fn a_selected_arrow_gets_two_handles_and_no_box() {
         nodes: vec![DisplayNode::Connector(DisplayConnector {
             id: Id::<Connector>::from_text("c".into()),
             path,
+            path_type: Default::default(),
             style: ElementStyle::default(),
             arrows: crate::message::EndCaps {
                 start: crate::message::Cap::Plain,
@@ -1219,6 +1221,7 @@ fn arrows_selected_together_wear_no_handle() {
         DisplayNode::Connector(DisplayConnector {
             id: id(s),
             path,
+            path_type: Default::default(),
             style: ElementStyle::default(),
             arrows: crate::message::EndCaps {
                 start: crate::message::Cap::Plain,
@@ -1656,6 +1659,7 @@ fn arrow(id: &str, stroke: Rgba, from: (f64, f64), to: (f64, f64)) -> DisplayNod
     DisplayNode::Connector(DisplayConnector {
         id: Id::<Connector>::from_text(id.into()),
         path,
+        path_type: Default::default(),
         style: ElementStyle {
             stroke: Some(stroke),
             ..ElementStyle::default()
@@ -2211,7 +2215,10 @@ fn every_preview_tracks_the_geometry_it_will_commit() {
     stroked(&paint(&line), r, 1.5);
     let (from, to) = (Point::new(-30.0, 10.0), Point::new(90.0, 60.0));
     stroked(
-        &paint(&Preview::Connector { from, to }),
+        &paint(&Preview::Connector(WireShown {
+            line: polyline_path(&[from, to]),
+            over: None,
+        })),
         Rect::from_points(from, to),
         1.5,
     );
@@ -2221,6 +2228,51 @@ fn every_preview_tracks_the_geometry_it_will_commit() {
         Rect::new(5.0, 5.0, 85.0, 25.0),
         2.0,
     );
+}
+
+/// `TOILE-UI-557`: over a shape, the drag of an arrow strokes the edge of the
+/// shape and its five dots. It fills the place the end lands on.
+#[test]
+fn an_arrow_over_a_shape_shows_its_dots() {
+    let edge = Rect::new(0.0, 0.0, 80.0, 40.0);
+    let shown = Preview::Connector(WireShown {
+        line: polyline_path(&[Point::new(-50.0, 20.0), Point::new(0.0, 20.0)]),
+        over: Some(super::super::tool::Dots {
+            edge: rect_path(edge),
+            at: [
+                Point::new(40.0, 0.0),
+                Point::new(80.0, 20.0),
+                Point::new(40.0, 40.0),
+                Point::new(0.0, 20.0),
+                Point::new(40.0, 20.0),
+            ],
+            lands: Point::new(0.0, 20.0),
+        }),
+    });
+    let mut surface = RecordingSurface::new();
+    paint_overlay(
+        &mut surface,
+        &board(Vec::new()),
+        &cam(),
+        &LIGHT_PALETTE,
+        Marks {
+            selection: &[],
+            preview: Some(&shown),
+            find_hits: &[],
+            find_focus: None,
+            gesture: &HashMap::default(),
+            arrows: &[],
+        },
+        PresentMode::Editing,
+    );
+    let ops = surface.ops().to_vec();
+    let strokes = ops
+        .iter()
+        .filter(|op| matches!(op, DrawOp::StrokePath { .. }));
+    let fills = ops
+        .iter()
+        .filter(|op| matches!(op, DrawOp::FillPath { .. }));
+    assert_eq!((strokes.count(), fills.count()), (7, 6), "{ops:?}");
 }
 
 // The generated light palette, which every host test reads.
@@ -2259,6 +2311,7 @@ fn a_stroke_with_no_colour_reads_on_every_ground_in_both_themes() {
             let arrow = DisplayNode::Connector(DisplayConnector {
                 id: Id::<Connector>::from_text("c".into()),
                 path,
+                path_type: Default::default(),
                 style: ElementStyle {
                     stroke: None,
                     ..ElementStyle::default()
@@ -2560,6 +2613,7 @@ fn arrow_viewport(arrows: crate::message::EndCaps, w: f32) -> DisplayViewport {
         nodes: vec![DisplayNode::Connector(DisplayConnector {
             id: Id::<Connector>::from_text("c".into()),
             path,
+            path_type: Default::default(),
             style: ElementStyle {
                 stroke_w: Px::<ambre_core::StoredBoard>::new(w),
                 ..ElementStyle::default()

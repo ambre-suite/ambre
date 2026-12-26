@@ -172,7 +172,7 @@ fn each_tool_row_of_the_palette_arms_its_tool() {
         assert_eq!(command_for_tool(h.tool.get_untracked()), Some(command.id));
         assert_eq!(h.menu_cmd.get_untracked(), None, "the view runs no tool");
     }
-    assert_eq!(tools, 19, "the tools the registry declares");
+    assert_eq!(tools, 22, "the tools the registry declares");
 }
 
 /// `TOILE-UI-544`: Copy, Cut and Paste of a menu or of the palette take the

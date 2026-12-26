@@ -419,7 +419,8 @@ impl PanelKind {
         match self {
             Self::Shape | Self::Placed => BAR,
             Self::Several => BAR_SEVERAL,
-            Self::Board | Self::Connector | Self::Text => &[],
+            Self::Connector => BAR_ARROW,
+            Self::Board | Self::Text => &[],
         }
     }
 
@@ -430,7 +431,8 @@ impl PanelKind {
         match self {
             Self::Shape | Self::Placed => BAR_STYLE,
             Self::Several => BAR_STYLE - 1,
-            Self::Board | Self::Connector | Self::Text => 0,
+            Self::Connector => BAR_ARROW_STYLE,
+            Self::Board | Self::Text => 0,
         }
     }
 
@@ -466,6 +468,23 @@ pub const BAR_SEVERAL: &[Reach] = &[
     Reach::Command(menu::UNLOCK),
     Reach::Command(menu::DELETE),
 ];
+
+/// The context bar of the selected arrows: the kind of line, the arrowheads
+/// and the stroke, then the actions (`TOILE-UI-559`).
+pub const BAR_ARROW: &[Reach] = &[
+    Reach::Command(super::arrow::LINE_STRAIGHT),
+    Reach::Command(super::arrow::LINE_ELBOW),
+    Reach::Command(super::arrow::LINE_CURVED),
+    Reach::Command(super::arrow::HEAD_START),
+    Reach::Command(super::arrow::HEAD_END),
+    Reach::Property(STROKE),
+    Reach::Command(menu::EDIT_TEXT),
+    Reach::Command(menu::BRING_FRONT),
+    Reach::Command(menu::DELETE),
+];
+
+/// How many entries of [`BAR_ARROW`] style the arrows, before its separator.
+pub const BAR_ARROW_STYLE: usize = 6;
 
 /// How many entries of [`BAR`] style the selection, before its separator.
 pub const BAR_STYLE: usize = 3;

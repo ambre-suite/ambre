@@ -92,7 +92,7 @@ pub use event::{MediaResolution, SelectionStats, StatsRequestKind, ToileEvent};
 pub use foreign::ForeignPaste;
 pub use geometry::{
     Anchor, Cap, EndCaps, InputFocus, MAX_ZOOM, MIN_ZOOM, PathType, StrokePoint, Viewport,
-    ZOOM_RANGE,
+    WireEdit, ZOOM_RANGE,
 };
 pub use identity::NodeId;
 pub use interop::{

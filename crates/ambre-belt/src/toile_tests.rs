@@ -991,6 +991,9 @@ mod locked;
 #[path = "toile_slides_tests.rs"]
 mod slides;
 
+/// The arrow tool.
+#[path = "toile_arrows_tests.rs"]
+mod arrows;
 /// The shape tool.
 #[path = "toile_shapes_tests.rs"]
 mod shapes;

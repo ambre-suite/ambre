@@ -6,7 +6,7 @@
 
 use ambre_core::hash::HashMap;
 
-use kurbo::{BezPath, Point, Rect};
+use kurbo::{BezPath, Point, Rect, Vec2};
 
 use ambre_core::id::{self, Element, Id};
 
@@ -50,11 +50,11 @@ impl Connector {
 
     /// Route between the two points of [`ends`](Self::ends).
     pub fn route(&self, [a, b]: [Point; 2]) -> BezPath {
-        match self.path_type {
-            PathType::Straight => straight(a, b),
-            PathType::Elbow => elbow(a, self.from_anch, b, self.to_anch),
-            PathType::Curved => curved(a, self.from_anch, b, self.to_anch),
-        }
+        route_between(
+            self.path_type,
+            self.from_anch.leaves(a, b),
+            self.to_anch.leaves(b, a),
+        )
     }
 
     /// A box the routed path never leaves, without routing it: the endpoints,
@@ -65,7 +65,8 @@ impl Connector {
             // The elbow's two breaks sit on the endpoints' own coordinates.
             PathType::Straight | PathType::Elbow => ends,
             PathType::Curved => {
-                let [c1, c2] = control_points(a, self.from_anch, b, self.to_anch);
+                let [c1, c2] =
+                    control_points(self.from_anch.leaves(a, b), self.to_anch.leaves(b, a));
                 ends.union_pt(c1).union_pt(c2)
             }
         }
@@ -130,70 +131,96 @@ fn segment_meets(a: Point, b: Point, r: Rect) -> bool {
     true
 }
 
-fn straight(a: Point, b: Point) -> BezPath {
-    let mut p = BezPath::new();
-    p.move_to(a);
-    p.line_to(b);
-    p
+/// One end of a line: where it stands, and the way the line leaves it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Leaving {
+    /// The end, on the board.
+    pub at: Point,
+    /// The way out of the element, along one axis.
+    pub way: Vec2,
 }
 
-/// Orthogonal (elbow) routing: a single mid-axis break. Chooses a horizontal-
-/// then-vertical or vertical-then-horizontal dogleg from the source anchor's
-/// dominant axis, so the first segment leaves the element along its anchor.
-fn elbow(a: Point, from: Anchor, b: Point, _to: Anchor) -> BezPath {
-    let mut p = BezPath::new();
-    p.move_to(a);
-    let mid = if anchor_is_horizontal(from) {
-        // Leave horizontally: break at the source x's midpoint to the target.
-        let mx = (a.x + b.x) / 2.0;
-        [Point::new(mx, a.y), Point::new(mx, b.y)]
-    } else {
-        let my = (a.y + b.y) / 2.0;
-        [Point::new(a.x, my), Point::new(b.x, my)]
-    };
-    p.line_to(mid[0]);
-    p.line_to(mid[1]);
-    p.line_to(b);
-    p
+/// The line of kind `kind` between two ends. A preview calls it too, so the
+/// line a drag shows is the one the release writes.
+#[must_use]
+pub fn route_between(kind: PathType, from: Leaving, to: Leaving) -> BezPath {
+    let mut path = BezPath::new();
+    path.move_to(from.at);
+    match kind {
+        PathType::Straight => path.line_to(to.at),
+        PathType::Elbow => {
+            for bend in bends(from, to) {
+                path.line_to(bend);
+            }
+            path.line_to(to.at);
+        }
+        PathType::Curved => {
+            let [c1, c2] = control_points(from, to);
+            path.curve_to(c1, c2, to.at);
+        }
+    }
+    path
 }
 
-/// Cubic Bezier routing. Control points are pushed out along each anchor's
-/// outward normal by a third of the endpoint distance, giving a smooth S / C
-/// curve.
-fn curved(a: Point, from: Anchor, b: Point, to: Anchor) -> BezPath {
-    let [c1, c2] = control_points(a, from, b, to);
-    let mut p = BezPath::new();
-    p.move_to(a);
-    p.curve_to(c1, c2, b);
-    p
+/// The two bends of an elbow. The line leaves each end along its own axis. Two
+/// ends on one axis meet half-way, and two ends on crossed axes meet at one
+/// corner, which is then both bends.
+fn bends(from: Leaving, to: Leaving) -> [Point; 2] {
+    let (a, b) = (from.at, to.at);
+    match (from.way.y == 0.0, to.way.y == 0.0) {
+        (true, true) => {
+            let x = (a.x + b.x) / 2.0;
+            [Point::new(x, a.y), Point::new(x, b.y)]
+        }
+        (false, false) => {
+            let y = (a.y + b.y) / 2.0;
+            [Point::new(a.x, y), Point::new(b.x, y)]
+        }
+        (true, false) => [Point::new(b.x, a.y); 2],
+        (false, true) => [Point::new(a.x, b.y); 2],
+    }
 }
 
-/// The curve's two control points: each endpoint pushed out along its anchor's
-/// normal by a third of the endpoint distance. A cubic stays inside the hull of
-/// its endpoints and these.
-fn control_points(a: Point, from: Anchor, b: Point, to: Anchor) -> [Point; 2] {
-    let dist = (b - a).hypot();
-    let reach = (dist / 3.0).max(1.0);
-    [
-        a + anchor_normal(from) * reach,
-        b + anchor_normal(to) * reach,
-    ]
+/// The curve's two control points: each end pushed out along its way by a
+/// third of the distance between them. A cubic stays inside the hull of its
+/// ends and these.
+fn control_points(from: Leaving, to: Leaving) -> [Point; 2] {
+    let reach = ((to.at - from.at).hypot() / 3.0).max(1.0);
+    [from.at + from.way * reach, to.at + to.way * reach]
 }
 
-fn anchor_is_horizontal(a: Anchor) -> bool {
-    matches!(a, Anchor::Left | Anchor::Right)
-}
-
-/// Outward unit normal for an anchor. `Center` / `Free` have no natural normal.
-/// They fall back to no push (zero vector), which degrades `Curved` to a mild
-/// bow driven only by the opposite anchor.
-fn anchor_normal(a: Anchor) -> kurbo::Vec2 {
-    match a {
-        Anchor::Top => kurbo::Vec2::new(0.0, -1.0),
-        Anchor::Bottom => kurbo::Vec2::new(0.0, 1.0),
-        Anchor::Left => kurbo::Vec2::new(-1.0, 0.0),
-        Anchor::Right => kurbo::Vec2::new(1.0, 0.0),
-        Anchor::Center | Anchor::Free { .. } => kurbo::Vec2::ZERO,
+impl Anchor {
+    /// The end of a line at this anchor, which stands `at` and runs `toward`
+    /// the other end. A side points out of itself, and a free point out of the
+    /// side it is nearest. The centre has no side, so it takes the axis on
+    /// which the other end is farther.
+    #[must_use]
+    pub fn leaves(self, at: Point, toward: Point) -> Leaving {
+        let (up, down) = (Vec2::new(0.0, -1.0), Vec2::new(0.0, 1.0));
+        let (left, right) = (Vec2::new(-1.0, 0.0), Vec2::new(1.0, 0.0));
+        let way = match self {
+            Self::Top => up,
+            Self::Bottom => down,
+            Self::Left => left,
+            Self::Right => right,
+            Self::Center => {
+                let to = toward - at;
+                match (to.x.abs() >= to.y.abs(), to.x < 0.0, to.y < 0.0) {
+                    (true, true, _) => left,
+                    (true, false, _) => right,
+                    (false, _, true) => up,
+                    (false, _, false) => down,
+                }
+            }
+            Self::Free { u, v } => {
+                let (u, v) = (f64::from(u.get()), f64::from(v.get()));
+                [(u, left), (1.0 - u, right), (v, up), (1.0 - v, down)]
+                    .into_iter()
+                    .min_by(|(a, _), (b, _)| a.total_cmp(b))
+                    .map_or(right, |(_, way)| way)
+            }
+        };
+        Leaving { at, way }
     }
 }
 

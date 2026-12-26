@@ -452,7 +452,8 @@ highlighter (`CHROME-390`, `CHROME-389`). Each member keeps its home in the bar 
 menu is where the bar draws it. Draw reads pressed while one of its tools is armed (`CHROME-391`).
 Insert arms no tool, so it never reads pressed (`CHROME-439`).
 
-Shapes shows the last shape used, and its arrow opens the nine (`CHROME-291`). The picture opens the picker of
+Shapes shows the last shape used, and its arrow opens the nine (`CHROME-291`). Arrow is split the same
+way, over its three kinds of line (`TOILE-UI-558`). The picture opens the picker of
 pictures that Prose opens, and the picture lands as an import does (`CHROME-290`). Select and Hand draw
 the outlined arrow and the outlined hand that the mockup strokes (`CHROME-364`).
 

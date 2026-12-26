@@ -38,6 +38,23 @@ impl Outline {
         Self::of(self.shape, rect, rotation)
     }
 
+    /// The outline as a line on the board.
+    pub(crate) fn edge(&self) -> BezPath {
+        let mut edge = match self.shape {
+            ShapeKind::Ellipse => kurbo::Ellipse::from_rect(self.rect).to_path(0.1),
+            ShapeKind::Triangle => triangle(self.rect),
+            ShapeKind::Flow(flow) => flow.outline(self.rect),
+            ShapeKind::Rect | ShapeKind::Path | ShapeKind::Line => self.rect.to_path(0.1),
+        };
+        if self.rotation != Radians::ZERO {
+            edge.apply_affine(Affine::rotate_about(
+                self.rotation.get(),
+                self.rect.center(),
+            ));
+        }
+        edge
+    }
+
     /// `p` when the outline holds it. Otherwise the point where the line from
     /// `p` to the centre meets the outline. Each outline here is convex, so
     /// that line meets it once.

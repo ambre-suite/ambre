@@ -21,9 +21,9 @@ use ambre_core::Rgba;
 use ambre_core::{Commands, StaticKey};
 use std::borrow::Cow;
 
-use crate::message::{DrawnShape, FlowShape, STICKY_DEFAULT_FILL};
+use crate::message::{DrawnShape, FlowShape, PathType, STICKY_DEFAULT_FILL};
 
-use super::tool::{Handle, Tool};
+use super::tool::{ArrowPick, Handle, Tool};
 
 // -- Command identities --------------------------------------------------------
 // String-keyed ids (`ambre-commands`), one per tool. The identity is the string,
@@ -57,6 +57,12 @@ pub const TOOL_LINE: StaticKey<Commands> = StaticKey::<Commands>::new("toile.too
 pub const TOOL_FRAME: StaticKey<Commands> = StaticKey::<Commands>::new("toile.tool.frame");
 /// Connector (anchor to anchor).
 pub const TOOL_CONNECTOR: StaticKey<Commands> = StaticKey::<Commands>::new("toile.tool.connector");
+/// A straight arrow, which the next arrows are too.
+pub const TOOL_ARROW_STRAIGHT: StaticKey<Commands> = StaticKey::new("toile.tool.arrow_straight");
+/// An arrow with square bends.
+pub const TOOL_ARROW_ELBOW: StaticKey<Commands> = StaticKey::new("toile.tool.arrow_elbow");
+/// A curved arrow.
+pub const TOOL_ARROW_CURVED: StaticKey<Commands> = StaticKey::new("toile.tool.arrow_curved");
 /// Freehand draw.
 pub const TOOL_DRAW: StaticKey<Commands> = StaticKey::<Commands>::new("toile.tool.draw");
 /// Sticky note.
@@ -87,6 +93,9 @@ pub const TOOL_COMMANDS: &[StaticKey<Commands>] = &[
     TOOL_LINE,
     TOOL_FRAME,
     TOOL_CONNECTOR,
+    TOOL_ARROW_STRAIGHT,
+    TOOL_ARROW_ELBOW,
+    TOOL_ARROW_CURVED,
     TOOL_DRAW,
     TOOL_TEXT,
     TOOL_STICKY,
@@ -112,7 +121,10 @@ pub fn tool_for_command(id: StaticKey<Commands>) -> Option<Tool> {
         TOOL_HEXAGON => Some(Tool::Shape(DrawnShape::Flow(FlowShape::Hexagon))),
         TOOL_LINE => Some(Tool::Shape(DrawnShape::Line)),
         TOOL_FRAME => Some(Tool::Frame),
-        TOOL_CONNECTOR => Some(Tool::Connector),
+        TOOL_CONNECTOR => Some(Tool::Connector(ArrowPick::LastUsed)),
+        TOOL_ARROW_STRAIGHT => Some(Tool::Connector(ArrowPick::Kind(PathType::Straight))),
+        TOOL_ARROW_ELBOW => Some(Tool::Connector(ArrowPick::Kind(PathType::Elbow))),
+        TOOL_ARROW_CURVED => Some(Tool::Connector(ArrowPick::Kind(PathType::Curved))),
         TOOL_DRAW => Some(Tool::Draw),
         // The bare command / keyboard chord arms the default sticky yellow; the
         // palette's colour picker arms Sticky(colour) directly.
@@ -133,6 +145,7 @@ pub fn command_for_tool(tool: Tool) -> Option<StaticKey<Commands>> {
     TOOL_COMMANDS.iter().copied().find(|&id| {
         tool_for_command(id).is_some_and(|armed| match (armed, tool) {
             (Tool::Shape(armed), Tool::Shape(tool)) => armed == tool,
+            (Tool::Connector(armed), Tool::Connector(tool)) => armed == tool,
             _ => std::mem::discriminant(&armed) == std::mem::discriminant(&tool),
         })
     })
@@ -148,6 +161,9 @@ pub enum CreationMenu {
     /// The nine shapes, beside a button that arms the last one used
     /// (`CHROME-291`).
     Shapes,
+    /// The three kinds of arrow, beside a button that arms the last one used
+    /// (`TOILE-UI-558`).
+    Arrows,
     /// The slide, the picture and the two embeds (`CHROME-390`).
     Insert,
     /// The pen and the highlighter (`CHROME-389`).
@@ -156,7 +172,7 @@ pub enum CreationMenu {
 
 impl CreationMenu {
     /// Every menu of the bar, in the order the bar draws them.
-    pub const ALL: [Self; 3] = [Self::Shapes, Self::Insert, Self::Draw];
+    pub const ALL: [Self; 4] = [Self::Shapes, Self::Arrows, Self::Insert, Self::Draw];
 
     /// The commands the menu lists, in the order of the command table.
     #[must_use]
@@ -172,6 +188,12 @@ impl CreationMenu {
                 TOOL_CYLINDER,
                 TOOL_HEXAGON,
                 TOOL_LINE,
+            ],
+            Self::Arrows => &[
+                TOOL_CONNECTOR,
+                TOOL_ARROW_STRAIGHT,
+                TOOL_ARROW_ELBOW,
+                TOOL_ARROW_CURVED,
             ],
             Self::Insert => &[
                 crate::ui::menu_bar::NEW_SLIDE,
@@ -190,6 +212,7 @@ impl CreationMenu {
             Self::Draw => ambre_commands::words!("Draw"),
             Self::Insert => ambre_commands::words!("Insert"),
             Self::Shapes => ambre_commands::words!("Shapes"),
+            Self::Arrows => ambre_commands::words!("Kinds of arrow"),
         }
     }
 
@@ -214,6 +237,16 @@ impl CreationMenu {
 pub fn shape_offered(tool: Tool, last: DrawnShape) -> DrawnShape {
     match tool {
         Tool::Shape(shape) => shape,
+        _ => last,
+    }
+}
+
+/// The command of the arrow the button of Arrows shows: the kind `tool` draws,
+/// and `last` while no kind is armed (`TOILE-UI-558`).
+#[must_use]
+pub fn arrow_offered(tool: Tool, last: PathType) -> PathType {
+    match tool {
+        Tool::Connector(ArrowPick::Kind(kind)) => kind,
         _ => last,
     }
 }
@@ -284,7 +317,7 @@ pub fn cursor_css(tool: Tool) -> CanvasCursor {
         | Tool::Shape(_)
         | Tool::Frame
         | Tool::Pen
-        | Tool::Connector
+        | Tool::Connector(_)
         | Tool::Draw
         | Tool::Comment
         | Tool::Laser => "crosshair",

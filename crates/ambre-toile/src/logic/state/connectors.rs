@@ -17,11 +17,11 @@ use crate::logic::document::style_keys;
 use crate::logic::document::values::{Anchor, EndCaps, NodeId, PathType};
 
 use crate::logic::text_merge::merge_edits;
-use crate::message::LookEdit;
+use crate::message::{LookEdit, WireEdit};
 use crate::ui::label::LABEL_W;
 
 use super::codec::{
-    connector_label_or_seed, encode_anchor, map_str, read_connector, write_connector,
+    connector_label_or_seed, encode_anchor, map_str, read_connector, write_connector, write_wire,
 };
 use super::names::{ConnectorKey, FieldValues, Fields, Root, entry};
 use super::{ToileState, write_edits};
@@ -54,9 +54,12 @@ impl ToileState {
             }
         }
         match self.create_connector_inner(from, from_anch, to, to_anch, path_type, arrows) {
-            Ok(_) => {
+            Ok(id) => {
                 self.doc.commit();
-                self.emit_with_update(vec![self.viewport_event()])
+                self.emit_with_update(vec![
+                    ToileEvent::ConnectorCreated(id),
+                    self.viewport_event(),
+                ])
             }
             Err(e) => ToileOutcome::display_only(vec![ToileEvent::Error(e)]),
         }
@@ -148,6 +151,36 @@ impl ToileState {
                 edit.apply_to(&mut style);
             }
             let _ = style_keys::write(&cm, &style);
+        }
+        self.doc.commit();
+        self.emit_with_update(vec![self.viewport_event()])
+    }
+
+    /// Write `edit` on each arrow that does not hold it yet. A press that
+    /// changes nothing adds no undo step.
+    pub(super) fn edit_wires(&mut self, ids: &[Id<id::Connector>], edit: WireEdit) -> ToileOutcome {
+        let mut maps = Vec::with_capacity(ids.len());
+        for id in ids {
+            let held = self
+                .connector_map(id)
+                .and_then(|cm| read_connector(id.clone(), &cm).map(|conn| (cm, conn)));
+            let Some((cm, conn)) = held else {
+                return self.err_no_connector(id);
+            };
+            let same = match edit {
+                WireEdit::Route(route) => conn.path_type == route,
+                WireEdit::Cap(End::From, cap) => conn.arrows.start == cap,
+                WireEdit::Cap(End::To, cap) => conn.arrows.end == cap,
+            };
+            if !same {
+                maps.push(cm);
+            }
+        }
+        if maps.is_empty() {
+            return ToileOutcome::display_only(Vec::new());
+        }
+        for cm in maps {
+            let _ = write_wire(&cm, edit);
         }
         self.doc.commit();
         self.emit_with_update(vec![self.viewport_event()])

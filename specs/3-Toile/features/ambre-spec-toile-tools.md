@@ -149,7 +149,7 @@ create-then-restyle.
 | Sticky, Text | click | `CreateElement`, then the inline editor opens on the new id |
 | Shape | drag, or click | one `DrawShape`, then the board selects the new shape (`TOILE-UI-554`, `TOILE-UI-555`) |
 | Frame | drag a rectangle, or click | one `DrawFrame`, then the board selects the new frame (`TOILE-UI-549`, `TOILE-UI-550`) |
-| Connector | anchor to anchor | `CreateConnector`, an arrow cap at the end and a plain cap at the start (`TOILE-UI-456`); a release on empty board emits nothing |
+| Connector | anchor to anchor | `CreateConnector`, of the line kind armed, with an arrow cap at the end and a plain cap at the start (`TOILE-UI-456`), then the board selects the new arrow; a release on empty board emits nothing |
 | Draw | press, move, release | one `CommitStroke` carrying the raw samples |
 | Comment | click | none: the composer opens, and the thread is born with its first message (`features/ambre-spec-toile-comments.md`) |
 | Laser | press, move, release | none: the point rides the presence sample and is never board state (`features/ambre-spec-toile-presence.md`) |
@@ -214,9 +214,12 @@ abandoned creation tool stops placing elements on the next click (`TOILE-UI-009`
 
 **The palette.** One button per tool, each a registry command whose active state reflects the
 machine (`ambre-spec-chrome.md`). The sticky button opens a swatch popover that arms the tool in the
-picked colour and remembers it. A tool sub-option that is not a per-element style is a palette
+picked colour and remembers it.
+
+A tool sub-option that is not a per-element style is a palette
 signal, folded into the command the tool emits. The connector routing is one. The Shapes button arms
-the last shape used, and its arrow opens the nine (`CHROME-291`).
+the last shape used, and its arrow opens the nine (`CHROME-291`). The Arrow button does the same for
+the three kinds of line (`TOILE-UI-558`).
 
 **The chords.** One bare key per tool, bound in the launcher keymap and refused while the pointer
 is in a text field (`TOILE-UI-040`). Over one selected element that takes a text, the letter is text
@@ -271,9 +274,6 @@ under the box.
 
 * **The pen has no node editing.** A path is built across clicks and committed once. Dragging the
   nodes of a committed path is described and unbuilt, so a path is editable by its box alone.
-* **The connector routing has one shape.** Every connector is created straight, with an arrow at the
-  end (`TOILE-UI-456`). The routing modes and the other end caps the model carries are not reachable
-  from any gesture.
 * **The freehand refusal is unreachable.** Press and release each push a sample, so the guard that
   would drop a stroke of one point can never fire. A click with Draw armed commits a two-point
   stroke standing still.

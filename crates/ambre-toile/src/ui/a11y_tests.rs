@@ -111,3 +111,43 @@ fn an_element_is_announced_once_its_data_arrives_and_never_whole() {
     let said = selection_announcement(&[id], &[long]).unwrap();
     assert_eq!(said.len(), "Text, ".len() + TEXT_LIMIT.to_usize());
 }
+
+/// `TOILE-UI-562`: one selected arrow is read with its caption, and several by
+/// their count.
+#[test]
+fn selected_arrows_are_announced() {
+    let id = Id::<Connector>::from_text("c".into());
+    let mut display = DisplayViewport {
+        version: ambre_core::Seq::ZERO,
+        grid_unit: ambre_core::Px::new(20.0),
+        ground: crate::message::BoardGround::Theme,
+        viewport: Default::default(),
+        reactions: Default::default(),
+        pins: Vec::new(),
+        slides: Default::default(),
+        nodes: Vec::new(),
+    };
+    let one = std::slice::from_ref(&id);
+    assert_eq!(arrows_announcement(one, &display), None, "not on the board");
+    let arrow = |label: &str| {
+        crate::message::DisplayNode::Connector(crate::message::DisplayConnector {
+            id: id.clone(),
+            path: Default::default(),
+            path_type: Default::default(),
+            style: Default::default(),
+            arrows: crate::message::EndCaps {
+                start: crate::message::Cap::Plain,
+                end: crate::message::Cap::Arrow,
+            },
+            label: label.to_owned(),
+        })
+    };
+    display.nodes = vec![arrow("")];
+    assert_eq!(arrows_announcement(one, &display).as_deref(), Some("Arrow"));
+    display.nodes = vec![arrow("yes")];
+    let heard = arrows_announcement(one, &display);
+    assert_eq!(heard.as_deref(), Some("Arrow, yes"));
+    let two = [id.clone(), Id::<Connector>::from_text("d".into())];
+    let heard = arrows_announcement(&two, &display);
+    assert_eq!(heard.as_deref(), Some("2 arrows selected"));
+}

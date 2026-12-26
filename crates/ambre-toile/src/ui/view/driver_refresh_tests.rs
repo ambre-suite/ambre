@@ -701,6 +701,10 @@ writes! { ids;
             ..ElementStyle::default()
         }),
 },
+    EditWires => ToileCommand::EditWires {
+        ids: vec![ids.arrow.clone()],
+        edit: crate::message::WireEdit::Route(crate::message::PathType::Elbow),
+    },
     SetConnectorLabel => ToileCommand::SetConnectorLabel {
         id: ids.arrow.clone(),
         base: String::new(),
@@ -804,6 +808,7 @@ fn kind_of(cmd: &ToileCommand) -> Kind {
         C::DeleteNodes { .. } => Write::DeleteNodes,
         C::SetLink { .. } => Write::SetLink,
         C::RestyleConnectors { .. } => Write::RestyleConnectors,
+        C::EditWires { .. } => Write::EditWires,
         C::SetConnectorLabel { .. } => Write::SetConnectorLabel,
         C::CommitStroke { .. } => Write::CommitStroke,
         C::PasteForeign { .. } => Write::PasteForeign,

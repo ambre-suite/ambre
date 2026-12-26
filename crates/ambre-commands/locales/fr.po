@@ -8463,3 +8463,55 @@ msgstr "Le canal disparaît pour tous ses membres, avec ses messages et ses fich
 #: crates/ambre-app/src/shell/deletion_dialog.rs
 msgid "The space goes for every member, with its channels, its messages and its files. Nobody can restore it."
 msgstr "L’espace disparaît pour tous ses membres, avec ses canaux, ses messages et ses fichiers. Personne ne peut le rétablir."
+
+#: crates/ambre-toile/src/ui/commands.rs
+msgid "Straight line"
+msgstr "Ligne droite"
+
+#: crates/ambre-toile/src/ui/commands.rs
+msgid "Elbow line"
+msgstr "Ligne coudée"
+
+#: crates/ambre-toile/src/ui/commands.rs
+msgid "Curved line"
+msgstr "Ligne courbe"
+
+#: crates/ambre-toile/src/ui/commands.rs
+msgid "Arrowhead at the start"
+msgstr "Pointe au début"
+
+#: crates/ambre-toile/src/ui/commands.rs
+msgid "Arrowhead at the end"
+msgstr "Pointe à la fin"
+
+#: crates/ambre-toile/src/ui/commands.rs
+msgid "Straight arrow"
+msgstr "Flèche droite"
+
+#: crates/ambre-toile/src/ui/commands.rs
+msgid "Elbow arrow"
+msgstr "Flèche coudée"
+
+#: crates/ambre-toile/src/ui/commands.rs
+msgid "Curved arrow"
+msgstr "Flèche courbe"
+
+#: crates/ambre-toile/src/ui/commands.rs
+msgid "An arrow with square bends"
+msgstr "Une flèche aux angles droits"
+
+#: crates/ambre-toile/src/ui/palette.rs
+msgid "Kinds of arrow"
+msgstr "Types de flèche"
+
+#: crates/ambre-toile/src/chrome/style/sections.rs
+msgid "Arrowheads"
+msgstr "Pointes"
+
+#: crates/ambre-toile/src/ui/view/driver.rs
+msgid "Select an arrow first."
+msgstr "Sélectionnez d’abord une flèche."
+
+#: crates/ambre-toile/src/ui/a11y.rs
+msgid "{} arrows selected"
+msgstr "{} flèches sélectionnées"

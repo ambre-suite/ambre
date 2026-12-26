@@ -8,10 +8,12 @@
 // result into the shared live region.
 // ============================================================================
 
-use crate::message::{Body, DisplayElement, DisplayGeom, ElementKind, FlowShape, ShapeKind};
+use crate::message::{
+    Body, DisplayElement, DisplayGeom, DisplayViewport, ElementKind, FlowShape, ShapeKind,
+};
 use ambre_bus::DocType;
 use ambre_core::Validated;
-use ambre_core::id::{Element, Id};
+use ambre_core::id::{Connector, Element, Id};
 use ambre_core::index::Len;
 
 /// The longest text an announcement carries. A sticky holding a page of notes
@@ -31,6 +33,22 @@ pub fn selection_announcement(
         [id] => data.iter().find(|e| e.id == *id).map(element_announcement),
         many => Some(ambre_commands::trf!("{} elements selected", many.len())),
     }
+}
+
+/// The announcement for selected arrows alone (`TOILE-UI-562`), or `None` when
+/// the board shows none of them. One arrow is read with its caption.
+#[must_use]
+pub fn arrows_announcement(arrows: &[Id<Connector>], display: &DisplayViewport) -> Option<String> {
+    let [id] = arrows else {
+        return Some(ambre_commands::trf!("{} arrows selected", arrows.len()));
+    };
+    let arrow = super::arrow::shown(display, id)?;
+    let mut out = ambre_commands::tr!("Arrow").to_owned();
+    if !arrow.label.trim().is_empty() {
+        out.push_str(", ");
+        out.extend(arrow.label.trim().chars().take(TEXT_LIMIT.to_usize()));
+    }
+    Some(out)
 }
 
 /// One element: its kind, its text when it carries one, and its lock.

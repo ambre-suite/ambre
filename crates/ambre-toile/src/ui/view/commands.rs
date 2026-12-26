@@ -157,6 +157,22 @@ impl ToileView {
             }
             return;
         }
+        // A line is an arrow's alone, so the elements selected with it keep
+        // theirs (`TOILE-UI-559`).
+        if arrow::LINES.contains(&id) || arrow::HEADS.contains(&id) {
+            let edit = arrow::WireLook::of(&self.arrows, &self.display).and_then(|w| w.edit(id));
+            match edit {
+                Some(edit) => {
+                    self.send_edit(ToileCommand::EditWires {
+                        ids: self.arrows.clone(),
+                        edit,
+                    });
+                    self.needs_full = true;
+                }
+                None => self.notices.publish(ambre_commands::shown(&NO_ARROW)),
+            }
+            return;
+        }
         // A removal the selection's membership cannot honour says so, rather
         // than send a command Logic would answer with nothing (`TOILE-UI-153`).
         if id == super::menu::REMOVE_FROM_FRAME

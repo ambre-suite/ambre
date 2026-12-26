@@ -108,6 +108,13 @@ impl ToileView {
                     self.overlay_dirty = true;
                 }
             }
+            ToileEvent::ConnectorCreated(id) => {
+                if std::mem::take(&mut self.select_new_arrow) {
+                    self.selection.clear();
+                    self.arrows = vec![id];
+                    self.overlay_dirty = true;
+                }
+            }
             // The user works on the new slide next. So it is selected, and it
             // comes to the middle of the view at the zoom it has.
             ToileEvent::SlideAdded(id) => {

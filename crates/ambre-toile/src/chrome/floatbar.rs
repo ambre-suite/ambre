@@ -117,7 +117,8 @@ pub fn SelectionToolbar(
     // A command button routing through the shared sink, as the context menu
     // does. The tooltip, its chord and its description and the glyph are the
     // ones the command declares (`UI-THREAD-019`, `CHROME-186`).
-    let cmd_button = move |command: StaticKey<Commands>| {
+    let button_of = move |command: StaticKey<Commands>,
+                          pressed: Option<Signal<ambre_chrome::Pressed>>| {
         ambre_commands::find(registry::COMMANDS, command).map(|described| -> AnyView {
             // The one map of the board, which the panel and the menu read
             // too (`CHROME-450`).
@@ -128,11 +129,17 @@ pub fn SelectionToolbar(
                     icon=icon
                     size=ambre_chrome::ControlSize::Large
                     look=ambre_chrome::IconLook::Ghost
+                    pressed=pressed
                     on_command=on_command
                 />
             }
             .into_any()
         })
+    };
+    let cmd_button = move |command| button_of(command, None);
+    // A kind of line or an arrowhead, pressed when each arrow holds it.
+    let wire_button = move |&command: &StaticKey<Commands>| {
+        button_of(command, Some(super::arrow::pressed(model, command)))
     };
 
     // The command that follows a paste, with its label: an icon alone would
@@ -149,6 +156,18 @@ pub fn SelectionToolbar(
             }
             .into_any()
         })
+    };
+
+    // The stroke, which a shape and an arrow both have.
+    let stroke = move || {
+        colour(
+            panel::STROKE,
+            icondata::LuPenLine,
+            Rgba::from_bits(0x3333_33ff),
+            ambre_commands::tr!("No stroke"),
+            |m| m.base.stroke,
+            |m, c| m.look(LookEdit::Stroke(c)),
+        )
     };
 
     // A "Mixed" hint beside a colour that differs across the selection
@@ -171,6 +190,22 @@ pub fn SelectionToolbar(
                     let lead = b.lead.and_then(lead_button);
                     let entries = if text {
                         text_entries(controls, colour, sheet)
+                    } else if kind.get() == panel::PanelKind::Connector {
+                        super::arrow::LINES
+                            .iter()
+                            .map(wire_button)
+                            .chain([Some(separator())])
+                            .chain(super::arrow::HEADS.iter().map(wire_button))
+                            .chain([
+                                Some(stroke()),
+                                mixed_hint(b.mixed.stroke.is_mixed()),
+                                Some(separator()),
+                                cmd_button(menu::EDIT_TEXT),
+                                cmd_button(menu::BRING_FRONT),
+                                cmd_button(menu::DELETE),
+                            ])
+                            .flatten()
+                            .collect()
                     } else {
                         // Two elements or more open no text, as the panel does
                         // (`CHROME-433`, `CHROME-451`).
@@ -185,14 +220,7 @@ pub fn SelectionToolbar(
                                 |m, c| m.look(LookEdit::Fill(c)),
                             )),
                             mixed_hint(b.mixed.fill.is_mixed()),
-                            Some(colour(
-                                panel::STROKE,
-                                icondata::LuPenLine,
-                                Rgba::from_bits(0x3333_33ff),
-                                ambre_commands::tr!("No stroke"),
-                                |m| m.base.stroke,
-                                |m, c| m.look(LookEdit::Stroke(c)),
-                            )),
+                            Some(stroke()),
                             mixed_hint(b.mixed.stroke.is_mixed()),
                             kind.get().opens_text().then(|| cmd_button(menu::EDIT_TEXT)).flatten(),
                             Some(separator()),

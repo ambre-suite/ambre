@@ -211,6 +211,9 @@ pub struct CtxScope {
     /// The selection is one note of two lines or more -> One note per line
     /// applies.
     pub lines: NoteLines,
+    /// The lines of the selected arrows, when they are the whole selection
+    /// (`TOILE-UI-560`).
+    pub wire: Option<super::arrow::WireLook>,
 }
 
 impl CtxScope {
@@ -375,6 +378,7 @@ pub fn ctx_scope_for(
         keyed: None,
         frame,
         lines: NoteLines::from_bool(splittable(selection, selected).is_some()),
+        wire: None,
     }
 }
 
@@ -406,6 +410,17 @@ fn containing_frame(
 pub fn context_menu_ids(scope: &CtxScope) -> Vec<Option<StaticKey<Commands>>> {
     let mut ids: Vec<Option<StaticKey<Commands>>> = Vec::new();
 
+    // An arrow has no box, so its menu is its line, its caption, the paint
+    // order and the deletion (`TOILE-UI-560`).
+    if scope.wire.is_some() {
+        ids.extend(super::arrow::LINES.map(Some));
+        ids.push(None);
+        ids.extend(super::arrow::HEADS.map(Some));
+        ids.push(None);
+        ids.extend([Some(EDIT_TEXT), Some(BRING_FRONT), Some(SEND_BACK)]);
+        ids.extend([None, Some(DELETE)]);
+        return ids;
+    }
     if scope.site == ClickSite::Canvas {
         // Empty canvas: the clipboard alone, as the mockup draws it with
         // nothing selected. The entry builder shows cut and copy disabled

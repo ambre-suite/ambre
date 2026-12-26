@@ -13,6 +13,18 @@ ambre_core::define_flag! {
     }
 }
 
+/// A drag of one end of an arrow, which writes on its release
+/// (`toile-connectors`).
+pub(super) struct ReAim {
+    pub(super) id: Id<Connector>,
+    /// The end the pointer holds.
+    pub(super) end: End,
+    /// The end that stays.
+    pub(super) held: crate::logic::connector::Leaving,
+    /// The kind of its line, which the preview draws.
+    pub(super) kind: crate::message::PathType,
+}
+
 pub struct ToileView {
     pub(super) document_id: Id<Document>,
     pub(super) from_logic: Feed<ToileEvent>,
@@ -54,9 +66,11 @@ pub struct ToileView {
     /// [`selection`](Self::selection). An arrow has no box, so it takes part in
     /// a delete, a style and the paint order, never in a group or a transform.
     pub(super) arrows: Vec<Id<Connector>>,
-    /// An endpoint drag in flight: the arrow, the dragged end, and where the
-    /// pointer is. The write happens on release (`toile-connectors`).
-    pub(super) arrow_drag: Option<(Id<Connector>, End)>,
+    /// The end of an arrow the pointer drags.
+    pub(super) arrow_drag: Option<ReAim>,
+    /// The arrow just drawn is selected once the board names it, unless a
+    /// press came between (`TOILE-UI-558`).
+    pub(super) select_new_arrow: bool,
     /// Entered group scope (`toile-groups` / `toile-selection`):
     /// while `Some(g)`, a click selects a member inside `g` rather than the whole
     /// group. Entered by double-clicking a grouped element (peels one nesting level
@@ -348,6 +362,9 @@ pub struct ToileView {
     /// The next `SelectionData` answers a new selection, so it is announced.
     /// A refresh of the same selection is not (`selection_stale`).
     pub(super) announce_next_data: bool,
+    /// The arrows announced last, so a change of them alone is announced too
+    /// (`TOILE-UI-562`).
+    pub(super) announced_arrows: Vec<Id<Connector>>,
 
     /// The render-thread mirror of remote peer presence (`toile-presence`):
     /// cursors, selection ghosts, live strokes and laser trails, keyed by

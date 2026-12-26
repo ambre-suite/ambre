@@ -180,6 +180,10 @@ impl ToileView {
         // is mirrored into the band's signal by the shell; this view ignores it
         // unless a Fit / find-focus is pending. Cheap -- fires only when the
         // selection differs.
+        let arrows_changed = self.arrows != self.announced_arrows;
+        if arrows_changed {
+            self.announced_arrows.clone_from(&self.arrows);
+        }
         if self.selection != self.last_stats_sel {
             self.last_stats_sel = self.selection.clone();
             self.watch_notes();
@@ -211,6 +215,8 @@ impl ToileView {
                 self.announce_next_data = true;
             }
             self.selection_stale = false;
+        } else if arrows_changed && self.selection.is_empty() {
+            self.announce_selection();
         } else if std::mem::take(&mut self.board_count_stale) && self.selection.is_empty() {
             // The board changed while nothing is selected: its count may have
             // moved (`TOILE-UI-435`).

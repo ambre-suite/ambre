@@ -486,6 +486,7 @@ impl ToileState {
         Some(DisplayConnector {
             id: id.clone(),
             path,
+            path_type: conn.path_type,
             style: self.style_read(&cm),
             arrows: conn.arrows,
             // A connector minted before the caption field carries none.

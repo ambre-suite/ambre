@@ -183,6 +183,7 @@ which is why that map is a pure function.
 | several elements | the same, plus group and the six alignments |
 | three or more elements | the same, plus the two distributions |
 | a group | the same, plus ungroup |
+| an arrow, or several | the kind of the line, the head at each end, the caption, bring to front, send to back, and delete (`TOILE-UI-560`) |
 | a locked element | unlock, and copy and paste -- every entry that would move, remove or ungroup it is left out (`TOILE-UI-126`, `TOILE-UI-535`) |
 
 **From the keyboard.** The context-menu key and `Shift+F10` open the same menu over the selection as
@@ -206,7 +207,8 @@ background (`TOILE-UI-006`). A right-click reaches it where nothing unlocked lie
 
 From a member of a locked group, a right-click selects the group. A locked member of a group that is not
 locked is selected by itself, since the menu of the group would unlock nothing. A frame answers from its
-title too. An arrow carries no lock and has no menu, so it hides no locked element under it.
+title too. An arrow carries no lock. It takes the right-click before a locked element under it, since that
+element serves as its background (`TOILE-UI-560`).
 
 A screen reader hears the kind of the element, its text, and that it is locked. It hears the lock change
 too (`TOILE-UI-537`). A key reaches a locked element only while it is selected: the menu keys then open
