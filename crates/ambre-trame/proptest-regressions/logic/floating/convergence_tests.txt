@@ -1,0 +1,8 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 4d9a6baabe03b830aeb9d64ecbc94805ea6c9e0a681418db6beda593098e85b1 # shrinks to program = [Remove { chart: 0 }]
+cc c9ee9b43258a6c3d18168d33f36274c4c99623c073465a1ec1d5e4c7a4906225 # shrinks to program = [(false, Add(CellRect { top_left: CellPos { row: RowPos(3), col: ColPos(0) }, bottom_right: CellPos { row: RowPos(4), col: ColPos(0) } }, CellPos { row: RowPos(0), col: ColPos(0) })), (false, Text { at: CellPos { row: RowPos(5), col: ColPos(0) }, text: "7" })]

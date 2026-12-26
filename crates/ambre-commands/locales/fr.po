@@ -7641,6 +7641,10 @@ msgid "this session has no fresh sheet id; reopen the document to add a sheet"
 msgstr "cette session n'a plus d'identifiant de feuille libre ; rouvrez le document pour ajouter une feuille"
 
 #: crates/ambre-trame/src/message/event/refusal.rs
+msgid "this sheet holds no more charts: delete one first"
+msgstr "cette feuille ne tient plus de graphique : supprimez-en un d'abord"
+
+#: crates/ambre-trame/src/message/event/refusal.rs
 msgid "this sheet keeps no more filter views: delete one first"
 msgstr "cette feuille ne garde pas plus de vues filtrées : supprimez-en une d'abord"
 

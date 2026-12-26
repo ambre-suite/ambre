@@ -1413,3 +1413,47 @@ fn a_version_17_build_refuses_a_version_18_workbook() {
         }
     );
 }
+
+/// `TRAME-411`: no build of version 18 stores an object over the cells, so
+/// its workbook reads as it was, with nothing over it.
+#[test]
+fn a_version_18_workbook_reads_with_no_object() {
+    let mut old = TrameState::new();
+    old.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "4".to_owned());
+    let doc = LoroDoc::new();
+    doc.import(old.export_snapshot().as_bytes()).expect("reads");
+    doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+        .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 18_i64)
+        .expect("version 18");
+    doc.commit();
+    let mut reader = TrameState::new();
+    reader
+        .import_snapshot(&ambre_core::Payload::<ambre_core::SnapshotBytes>::new(
+            doc.export(ExportMode::Snapshot).expect("a snapshot"),
+        ))
+        .expect("version 19 migrates it");
+    let cell = crate::CellPos::new(Pos::new(0), Pos::new(0));
+    assert_eq!(
+        reader
+            .pack_cells(crate::CellRect::cell(cell))
+            .remove(0)
+            .text,
+        "4"
+    );
+    assert!(reader.floating_records(&reader.active_sheet).is_empty());
+}
+
+/// `TRAME-412`: a build of version 18 would leave every chart out of its next
+/// export without a word. It refuses the workbook whole.
+#[test]
+fn a_version_18_build_refuses_a_version_19_workbook() {
+    let bytes = TrameState::new().export_snapshot();
+    let version_18 = Version::<Schema>::new(18);
+    assert_eq!(
+        gate_through(&MIGRATIONS[..17], version_18, &bytes).expect_err("refused"),
+        SchemaError::DocumentTooNew {
+            document: SCHEMA_VERSION,
+            binary: version_18,
+        }
+    );
+}

@@ -18,11 +18,11 @@ prefix is `CHART`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `CHART-001` | `INV` | The definition of a chart, its scales and its painter MUST live in one crate that reaches no CRDT, no GPU and no application. | this spec section 3; section 5 | ci-gate -- `just primitives` reads the graph cargo resolves and refuses a crate the charts link that reaches one (`ambre_primitives::boundaries::tests::the_charts_reaching_a_crdt_or_an_application_are_refused`) | none | verified |
-| `CHART-002` | `INV` | A chart over a sheet MUST store the range it reads, and never a value of it. | this spec section 3; section 5 | not built | unbuilt -- lands with the `Charts in a sheet` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHART-002` | `INV` | A chart over a sheet MUST store the range it reads, and never a value of it. | this spec section 3; section 5 | `ambre_trame::logic::floating::tests::a_chart_stores_its_range_and_no_value` | none | verified |
 | `CHART-003` | `INV` | A chart on a board MUST store its own values. | this spec section 3, ruled by the owner on 2026-12-26 | not built | unbuilt -- lands with the `Charts on the board` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `CHART-004` | `INV` | Each setting of a chart MUST have its own key. | this spec section 3; `TOILE-018` | not built | unbuilt -- lands with the `Charts in a sheet` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `CHART-005` | `CONC` | Two peers that change two settings of one chart at once MUST both keep their change. | this spec section 3; section 2, row 1 | not built | unbuilt -- lands with the `Charts in a sheet` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `CHART-006` | `CONC` | A chart one peer deletes while another edits it MUST be gone on both. | this spec section 3; section 2, row 2 | not built | unbuilt -- lands with the `Charts in a sheet` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHART-004` | `INV` | Each setting of a chart MUST have its own key. | this spec section 3; `TOILE-018` | `ambre_trame::logic::floating::tests::each_setting_has_its_own_key` -- in the document of a sheet; `ambre_chart::setting::tests::each_setting_reads_back_from_its_own_key` -- every setting of a chart and of a series; `ambre_chart::setting::tests::a_default_stores_nothing`; `ambre_chart::setting::tests::a_value_no_build_writes_is_no_setting` | none | verified |
+| `CHART-005` | `CONC` | Two peers that change two settings of one chart at once MUST both keep their change. | this spec section 3; section 2, row 1 | `ambre_trame::logic::floating::tests::two_settings_at_once_are_both_kept`; `ambre_trame::logic::floating::convergence_tests::two_peers_draw_the_same_objects` | none | verified |
+| `CHART-006` | `CONC` | A chart one peer deletes while another edits it MUST be gone on both. | this spec section 3; section 2, row 2 | `ambre_trame::logic::floating::tests::a_chart_deleted_while_edited_is_gone_on_both` | none | verified |
 | `CHART-007` | `OBS` | A chart MUST draw as the kind it stores: columns, bars, lines, area, pie, doughnut, scatter or combined. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_chart::paint::tests::each_kind_draws_its_marks`; `ambre_chart::paint::tests::a_column_is_as_tall_as_its_value` | none | verified |
 | `CHART-008` | `OBS` | A stacked bar MUST start where the values of its sign before it end. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_chart::reduce::tests::a_stacked_column_starts_where_its_side_ends`; `ambre_chart::paint::tests::a_stack_draws_its_segments_end_to_end` | none | verified |
 | `CHART-009` | `OBS` | In a chart stacked to 100 %, each value MUST take its share of the sum of the sizes at its place. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_chart::reduce::tests::a_full_stack_draws_shares` | none | verified |
@@ -30,10 +30,10 @@ prefix is `CHART`.
 | `CHART-011` | `OBS` | The ticks of an axis with no step set MUST be multiples of 1, 2 or 5 times a power of ten. | this spec section 3, the scales | `ambre_chart::scale::tests::the_ticks_are_round_numbers`; `ambre_chart::scale::tests::properties::an_axis_always_holds` | none | verified |
 | `CHART-012` | `OBS` | The value axis of columns, bars and area MUST hold zero when the user set no bound. | this spec section 3, the scales | `ambre_chart::scale::tests::a_length_holds_zero_and_a_height_may_start_near_its_values` | none | verified |
 | `CHART-013` | `OBS` | A mark that passes a bound the user set MUST stop at the edge of the plot. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_chart::scale::tests::a_set_bound_is_the_end_of_the_axis`; `ambre_chart::paint::tests::a_mark_past_a_bound_stops_at_the_edge` | none | verified |
-| `CHART-014` | `OBS` | A text or an error among the numbers MUST be a missing point, never a zero. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_chart::reduce::tests::a_text_is_a_missing_point` | none | verified |
+| `CHART-014` | `OBS` | A text or an error among the numbers MUST be a missing point, never a zero. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_chart::reduce::tests::a_text_is_a_missing_point`; `ambre_trame::logic::floating::tests::a_text_among_the_numbers_is_named` -- the panel names the cell | none | verified |
 | `CHART-015` | `OBS` | An empty cell MUST draw as the chart says: a gap, a zero or a joined line, and a gap when it says nothing. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_chart::reduce::tests::an_empty_cell_draws_as_the_chart_says` | none | verified |
 | `CHART-016` | `OBS` | A negative value of a pie or a doughnut MUST be left out. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_chart::reduce::tests::a_pie_leaves_out_what_is_below_zero` | none | verified |
-| `CHART-017` | `OBS` | A hidden or filtered line of the range MUST NOT draw. | this spec section 3, the values | not built | unbuilt -- lands with the `Charts in a sheet` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHART-017` | `OBS` | A hidden or filtered line of the range MUST NOT draw. | this spec section 3, the values | `ambre_trame::logic::floating::tests::a_filtered_row_does_not_draw` | none | verified |
 | `CHART-018` | `OBS` | A smoothed line MUST pass through each value and stay between two neighbours. | this spec section 3, the painter | `ambre_chart::paint::tests::a_smooth_line_stays_between_its_points` | none | verified |
 | `CHART-019` | `OBS` | A date axis at true intervals MUST place each point at the distance of its date. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_chart::reduce::tests::a_date_places_its_point`; `ambre_chart::paint::tests::a_day_stands_at_its_distance` | none | verified |
 | `CHART-020` | `OBS` | A scatter MUST read the first line of its range as the X of every series that names no X of its own. | this spec section 3, the values | `ambre_chart::reduce::tests::a_scatter_reads_its_x` | none | verified |
@@ -81,7 +81,7 @@ the UI thread receives what it can draw.
 | `CHART-044` | `POST` | A range where the numbers of one series alone are percentages MUST propose a combined chart, that series on the second axis. | this spec section 3, the proposal | `ambre_chart::propose::tests::a_lone_percentage_proposes_a_second_axis` | none | verified |
 | `CHART-045` | `POST` | A range of more than twelve labels MUST propose bars. | this spec section 3, the proposal | `ambre_chart::propose::tests::the_number_of_labels_picks_columns_or_bars` | none | verified |
 | `CHART-046` | `POST` | Any other range MUST propose columns. | this spec section 3, the proposal | `ambre_chart::propose::tests::the_number_of_labels_picks_columns_or_bars` | none | verified |
-| `CHART-047` | `FRAME` | A proposal MUST NOT write a cell of the range. | this spec section 3, the proposal | not built | unbuilt -- lands with the `Charts in a sheet` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHART-047` | `FRAME` | A proposal MUST NOT write a cell of the range. | this spec section 3, the proposal | `ambre_trame::logic::floating::tests::a_chart_stores_its_range_and_no_value` -- the cells of the sheet before and after | none | verified |
 
 ### 1.4 Take a picture of a chart
 
@@ -94,7 +94,7 @@ the UI thread receives what it can draw.
   10 000 points, and the paint of one chart.
 * **Boundary.** none of its own. A chart is document content, so `ZK-001` seals its definition before
   it leaves the client. The relay learns neither its title nor its range.
-* **Verification.** 34 `verified`, 20 `unimplemented`. The model, the reductions and the painter are
+* **Verification.** 40 `verified`, 14 `unimplemented`. The model, the reductions and the painter are
   built, and no application shows a chart yet.
 
 ---
@@ -103,9 +103,9 @@ the UI thread receives what it can draw.
 
 | Alice does | Bob does | The document holds | Each user sees | Test |
 |---|---|---|---|---|
-| turns the columns into lines | writes a title at the same moment | both keys (`CHART-004`) | lines, with the title (`CHART-005`) | not built |
-| deletes the chart | moves the legend at the same moment | no chart | no chart (`CHART-006`). Undo on the side of Alice brings it back | not built |
-| changes a cell of the range | looks at the chart | the cell, and nothing in the chart (`CHART-002`) | the new value in the drawing | not built |
+| turns the columns into lines | writes a title at the same moment | both keys (`CHART-004`) | lines, with the title (`CHART-005`) | Trame `logic::floating::tests::two_settings_at_once_are_both_kept` |
+| deletes the chart | moves the legend at the same moment | no chart | no chart (`CHART-006`). Undo on the side of Alice brings it back | Trame `logic::floating::tests::a_chart_deleted_while_edited_is_gone_on_both` |
+| changes a cell of the range | looks at the chart | the cell, and nothing in the chart (`CHART-002`) | the new value in the drawing | Trame `logic::floating::tests::a_chart_stores_its_range_and_no_value` |
 
 ---
 
@@ -133,7 +133,8 @@ the UI thread receives what it can draw.
 
 **The range** follows its cells as a reference of a formula does (`TRAME-230`). A line inserted inside
 widens it, and a lost corner moves inward. With no line left, the chart asks for a range. It is the
-range type of the sheet, and this document adds no second one.
+range type of the sheet, and this document adds no second one. The chart draws up to the last line
+that holds a value. The blank end of a whole column so draws nothing.
 
 **The values.** The Logic thread reads the range when one of its cells changes. A text, an error and
 an empty cell are not numbers (`CHART-014`, `CHART-015`). The panel names the first cell left out. A

@@ -91,6 +91,7 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::WriteValidation { .. }
             | Self::RemoveValidation { .. }
             | Self::Protection(_)
+            | Self::Floating { .. }
             | Self::AddComment { .. }
             | Self::ReplyComment { .. }
             | Self::SetCommentState { .. }

@@ -24,6 +24,8 @@ pub mod data_forms;
 pub mod data_tools;
 /// The form state of the shared filter popover.
 pub mod filter_form_state;
+/// The charts and the pictures over the cells, as the view holds them.
+pub mod floating;
 /// The grid state of the UI thread: selection, scroll and viewport cache.
 pub mod grid;
 /// What the chrome says about the locale a reader sees and types in.

@@ -360,6 +360,10 @@ pub enum TrameEvent {
         list_arrow: ListArrow,
     },
 
+    /// The objects that float over the active sheet (`trame-schema`), sent
+    /// when one of them or a value one reads changed.
+    Floating(Box<super::super::FloatingSheet>),
+
     /// The values the list rule over the active cell offers, in its order,
     /// replying to [`RequestCellList`](super::super::TrameCommand::RequestCellList).
     CellList {

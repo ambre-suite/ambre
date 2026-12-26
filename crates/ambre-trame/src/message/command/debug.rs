@@ -233,6 +233,11 @@ impl std::fmt::Debug for TrameCommand {
             Self::RemoveValidation { sheet_id, range } => {
                 fields!("RemoveValidation", sheet_id, range)
             }
+            Self::Floating { sheet_id, write } => f
+                .debug_struct("Floating")
+                .field("sheet_id", sheet_id)
+                .field("write", write)
+                .finish(),
             Self::Protection(write) => f.debug_tuple("Protection").field(write).finish(),
             Self::AddComment { text, now } => f
                 .debug_struct("AddComment")

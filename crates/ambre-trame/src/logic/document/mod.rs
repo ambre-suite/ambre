@@ -19,6 +19,8 @@ pub mod columns;
 mod comment_keys;
 /// The grid sizes the Logic thread and the UI share.
 pub(crate) mod dimensions;
+/// The keys of the objects that float over a sheet.
+mod floating_keys;
 /// The `Line` trait that reads rows and columns the same way.
 mod line;
 /// The container names, the style layout and the persisted schema version.

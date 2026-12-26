@@ -47,8 +47,8 @@ mod migration;
 mod shape;
 
 pub(super) use shape::{
-    ANY, canonical_root, declared_keys, declared_sheet_prefixes, keys_are_schema_words, section_of,
-    workbook_of_every_key,
+    ANY, canonical_root, declared_keys, declared_sheet_prefixes, key_segment,
+    keys_are_schema_words, section_of, workbook_of_every_key,
 };
 
 use shape::STEPS;

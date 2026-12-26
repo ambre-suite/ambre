@@ -27,6 +27,7 @@ ToileCommand::SeedNewDocument	engine	the Logic thread writes the defaults of a b
 ToileCommand::SetDocumentLocale	engine	the Logic thread sends it when the client creates a document, with the language of the user
 TrameCommand::DefineName	story	A user names a range
 TrameCommand::DeleteName	story	A user names a range
+TrameCommand::Floating	story	Charts in a sheet
 TrameCommand::OpenTemporaryView	story	A reader filters for their eyes alone
 TrameCommand::RenameFilterView	story	A reader filters for their eyes alone
 TrameCommand::RenameName	story	A user names a range
@@ -84,6 +85,28 @@ trame CondFormatKind::DataBar	story	Data tools, second pass
 trame CondFormatKind::TopN	story	Data tools, second pass
 trame CondFormatKind::TopNPercent	story	Data tools, second pass
 trame FontFamily::Other	story	A user adds a font to a document
+trame AxisRole::*	story	Charts in a sheet
+trame AxisSetting::*	story	Charts in a sheet
+trame AxisSide::*	story	Charts in a sheet
+trame BarOrder::*	story	Charts in a sheet
+trame ChartKind::*	story	Charts in a sheet
+trame ChartSetting::*	story	Charts in a sheet
+trame EmptyCells::*	story	Charts in a sheet
+trame FileAcross::*	story	Charts in a sheet
+trame FloatingWrite::*	story	Charts in a sheet
+trame GridLines::*	story	Charts in a sheet
+trame LegendPlace::*	story	Charts in a sheet
+trame LineNames::*	story	Charts in a sheet
+trame MarkerDots::*	story	Charts in a sheet
+trame SeriesChange::*	story	Charts in a sheet
+trame SeriesIn::*	story	Charts in a sheet
+trame SeriesSetting::*	story	Charts in a sheet
+trame SeriesShape::*	story	Charts in a sheet
+trame SeriesShown::*	story	Charts in a sheet
+trame Smoothing::*	story	Charts in a sheet
+trame StackEnd::*	story	Charts in a sheet
+trame Stacking::*	story	Charts in a sheet
+trame ValueLabels::*	story	Charts in a sheet
 MurmureEvent::Interop	story	Chat import
 MurmureEvent::SnapshotDropped	story	Every choice of a command has a control
 TrameEvent::FilterViewSaved	engine	the list of the views leaves in the same answer, and the page draws that list

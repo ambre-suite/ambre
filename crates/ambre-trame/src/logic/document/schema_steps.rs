@@ -24,6 +24,17 @@ use crate::{Col, MergeSpan, Row};
 
 use super::schema::{DefaultsKey, Root, SheetContainer, SheetRoot, stamp};
 
+/// Version 18 to 19: each sheet may hold charts and pictures in
+/// `floating_{sheet}` (`ambre-spec-trame-schema.md section 7`).
+///
+/// No version-18 workbook holds one, so the step stamps the version alone. A
+/// peer of version 18 would delete a line a chart reads without a word to the
+/// chart. The raised version keeps such a peer from opening the workbook.
+pub(super) fn floating_v19(doc: &LoroDoc) -> Result<(), String> {
+    stamp(doc);
+    Ok(())
+}
+
 /// Version 17 to 18: a defined name, a validation and a conditional format
 /// keep the lines of their cells, each sheet may hold protected ranges in
 /// `protections_{sheet}`, and a rule may colour the lowest percent

@@ -5,7 +5,7 @@
 use super::layouts::{Held, Named};
 use super::order::OrderNow;
 use crate::logic::{TrameOutcome, TrameState};
-use crate::message::{ProtectionWrite, TrameCommand, TrameEvent, ViewCriterion};
+use crate::message::{FloatingWrite, ProtectionWrite, TrameCommand, TrameEvent, ViewCriterion};
 use ambre_bus::{CellPos, CellRect, Col, Row};
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::{Len, Pos};
@@ -137,6 +137,16 @@ impl Then<'_> {
                     sheet_id, range, ..
                 },
             ) if self.here(sheet_id) => self.rect(range),
+            C::Floating { sheet_id, write } if self.here(sheet_id) => match write {
+                FloatingWrite::AddChart { range, place } => {
+                    self.rect(range)?;
+                    self.cell(&mut place.cell)
+                }
+                FloatingWrite::Place { place, .. } => self.cell(&mut place.cell),
+                FloatingWrite::Source { source, .. } => self.rect(&mut source.range),
+                // The rest names the object and its series by their ids.
+                _ => Some(()),
+            },
             C::SaveFilterView {
                 sheet_id,
                 criterion: Some(criterion),
@@ -191,6 +201,7 @@ impl Then<'_> {
             | C::RemoveCondFormat { .. }
             | C::RemoveValidation { .. }
             | C::Protection(_)
+            | C::Floating { .. }
             | C::SaveFilterView { .. }
             | C::OpenTemporaryView { .. }
             | C::ActivateFilterView { .. }

@@ -48,6 +48,8 @@ pub enum TrameRefusal {
     NothingToFilter,
     /// The sheet holds as many filter views as it keeps.
     TooManyFilterViews,
+    /// The sheet holds as many charts and pictures as a sheet reads.
+    TooManyFloating,
     /// A data rule applies to the sheet on screen only.
     RuleOffScreen,
     /// The data rule is of a kind this build does not store yet.
@@ -144,6 +146,9 @@ impl std::fmt::Display for TrameRefusal {
             )),
             Self::RuleUnreadable => f.write_str(ambre_commands::tr!(
                 "a field of the rule cannot be read: check its values"
+            )),
+            Self::TooManyFloating => f.write_str(ambre_commands::tr!(
+                "this sheet holds no more charts: delete one first"
             )),
             Self::TooManyFilterViews => f.write_str(ambre_commands::tr!(
                 "this sheet keeps no more filter views: delete one first"

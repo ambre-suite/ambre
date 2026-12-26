@@ -114,6 +114,9 @@ pub struct TrameUiState {
     /// (`TRAME-UI-274`).
     pub(super) revealed: Option<CellPos>,
 
+    /// The charts and the pictures over the cells of the active sheet.
+    pub floating: crate::ui::floating::FloatingViews,
+
     /// The frozen pane of the active sheet, adopted from each viewport answer
     /// (`TRAME-UI-029`). Its rows are drawn under the column strip and its
     /// columns right of the row strip, whatever the scroll. The scroll origin
@@ -201,6 +204,7 @@ impl TrameUiState {
             filtered_col: None,
             view_open: crate::ui::data_tools::ViewOpen::Closed,
             list_arrow: crate::message::ListArrow::Hidden,
+            floating: crate::ui::floating::FloatingViews::default(),
             hidden_rows: Vec::new(),
             col_widths: HashMap::default(),
             row_heights: HashMap::default(),

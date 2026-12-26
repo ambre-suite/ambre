@@ -142,7 +142,12 @@ impl FollowingRange {
         match identity::reanchor(reference, edited, old, new, edit, Placement::Placed) {
             None => Carried::Same,
             Some(gone @ Expr::Literal(_)) => Carried::Gone(Self::of(&gone)),
-            Some(after) => Carried::To(Self::of(&after)),
+            // A write that changes nothing would still race the write of a peer
+            // who points the range elsewhere.
+            Some(after) => match Self::of(&after) {
+                after if after == *self => Carried::Same,
+                after => Carried::To(after),
+            },
         }
     }
 

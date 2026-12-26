@@ -220,6 +220,8 @@ pub struct TrameState {
     pub(super) live: HashSet<ambre_core::id::Id<ambre_core::id::User>>,
     /// Whether a session joined that has not heard from this one yet.
     pub(super) owe_greeting: sweep::Greeting,
+    /// What the view last heard of the objects of the active sheet.
+    pub(super) floating: floating::ToldFloating,
     /// The block of the last cut, until its paste moves it (`TRAME-391`).
     pub(super) cut: Option<cut::HeldCut>,
     /// The open edit session's cell, held by identity so a peer's structural
@@ -396,7 +398,8 @@ impl TrameState {
         // registration is document scaffolding, not a user edit, so no undo
         // takes it back.
         // The materialized lines are no edit of the user, and neither is a
-        // comment.
+        // comment. An object over the cells is a map of its own, so the
+        // history reaches nested maps.
         let history = ambre_crdt::history::UndoHistory::watch(
             &doc,
             &[
@@ -472,6 +475,7 @@ impl TrameState {
             sweep_record: HashMap::default(),
             live: HashSet::default(),
             owe_greeting: sweep::Greeting::Given,
+            floating: floating::ToldFloating::default(),
             cut: None,
             edit_anchor: None,
             shown_lines: None,

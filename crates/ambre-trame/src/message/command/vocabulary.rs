@@ -627,6 +627,14 @@ pub enum TrameCommand {
     /// (`trame-cell-editing`).
     Protection(ProtectionWrite),
 
+    /// Make, move, set or delete an object that floats over the cells
+    /// (`trame-schema`). Undoable.
+    Floating {
+        /// The sheet the user sees.
+        sheet_id: Id<Sheet>,
+        write: crate::message::FloatingWrite,
+    },
+
     /// Open a thread on the active cell, seeded with a first reply holding
     /// `text` (`TRAME-FEAT-058`). The engine stamps the author from the
     /// session; `now` is the writer's clock, shown and never ordered by.

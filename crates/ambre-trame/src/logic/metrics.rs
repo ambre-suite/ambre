@@ -19,7 +19,7 @@ use ambre_core::index::Pos;
 /// The size range of one axis, and the size of a line never resized.
 #[derive(Clone, Copy)]
 pub(super) struct AxisSizes {
-    default: Px<Doc>,
+    pub(super) default: Px<Doc>,
     min: Px<Doc>,
     max: Px<Doc>,
 }

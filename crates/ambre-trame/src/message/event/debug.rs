@@ -163,6 +163,13 @@ impl std::fmt::Debug for TrameEvent {
                 .field("col", col)
                 .field("values", &values.len())
                 .finish(),
+            // The titles, the labels and the figures are document content.
+            Self::Floating(sheet) => f
+                .debug_struct("Floating")
+                .field("order", &sheet.order)
+                .field("changed", &sheet.changed.len())
+                .field("made", &sheet.made)
+                .finish(),
             Self::FilterViews {
                 sheet_id,
                 views,

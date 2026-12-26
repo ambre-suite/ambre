@@ -74,6 +74,8 @@ mod find;
 /// Trame's half of the fixture loader surface (`ambre-spec-fixtures.md`).
 #[cfg(feature = "fixtures")]
 pub mod fixtures;
+/// The charts and the pictures that float over the cells.
+mod floating;
 /// The range that follows its cells.
 mod following;
 /// The walk that carries the rules of the sheets across an edit of the lines.

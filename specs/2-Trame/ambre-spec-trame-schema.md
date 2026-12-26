@@ -76,6 +76,12 @@ and status values are normative in `ambre-spec-template.md`.
 | `TRAME-372` | `IO` | A workbook of schema version 17 MUST NOT open in a build of version 16, which would show each anchored formula as an error and leave its ranges behind at the next line delete. | this spec section 7; `1-Foundations/ambre-spec-schema-version.md` (`SCHEMA-008`) | `ambre_trame::logic::document::schema::tests::a_version_16_build_refuses_a_workbook_of_anchored_formulas` -- the gate of a version-16 build, its registry of fifteen steps, refuses the snapshot, and the version-17 build reads it | none | verified |
 | `TRAME-404` | `IO` | A document of schema version 17 MUST read under version 18 with each name on the cells it covered. | this spec section 7; `1-Foundations/ambre-spec-schema-version.md` (`SCHEMA-018`); `TRAME-403` | `ambre_trame::logic::document::schema::tests::a_version_17_name_reads_its_cells_and_follows_them` -- a name with no sheet, and a text that names no cells; `ambre_trame::logic::document::schema_shape::each_migration_step_writes_what_its_version_froze` | none | verified |
 | `TRAME-405` | `IO` | A workbook of schema version 18 MUST NOT open in a build of version 17, which would write into a protected range without a word. | this spec section 7; `1-Foundations/ambre-spec-schema-version.md` (`SCHEMA-008`) | `ambre_trame::logic::document::schema::tests::a_version_17_build_refuses_a_version_18_workbook` -- the gate of a version-17 build, its registry of sixteen steps | none | verified |
+| `TRAME-411` | `IO` | A document of schema version 18 MUST read under version 19 with every cell in place and nothing over them. | this spec section 7; `1-Foundations/ambre-spec-schema-version.md` (`SCHEMA-018`) | `ambre_trame::logic::document::schema::tests::a_version_18_workbook_reads_with_no_object`; `ambre_trame::logic::document::schema_shape::each_migration_step_writes_what_its_version_froze` -- the step from 18 rewrites nothing | none | verified |
+| `TRAME-412` | `IO` | A workbook of schema version 19 MUST NOT open in a build of version 18, which would leave every chart out of its next export. | this spec section 7; `1-Foundations/ambre-spec-schema-version.md` (`SCHEMA-008`) | `ambre_trame::logic::document::schema::tests::a_version_18_build_refuses_a_version_19_workbook` -- the gate of a version-18 build, its registry of seventeen steps | none | verified |
+| `TRAME-413` | `INV` | The corner of an object over the cells MUST follow its cell. When the line of that cell goes, the corner stands on the line that takes its place. | this spec section 5, `floating_{sheet}`, ruled by the owner on 2026-12-26 | `ambre_trame::logic::floating::tests::the_corner_follows_its_cell` -- an insert above, a delete of the line, and its undo | none | verified |
+| `TRAME-414` | `INV` | The range of a chart MUST follow its cells through each edit of the lines and through a cut, as a reference of a formula does. | this spec section 5, `floating_{sheet}`; `TRAME-230`; `TRAME-391` | `ambre_trame::logic::floating::tests::the_range_follows_its_cells` -- an insert inside, a delete of the end, a delete of it all, and its undo; `ambre_trame::logic::floating::tests::a_cut_of_the_range_takes_the_chart_along` | none | verified |
+| `TRAME-415` | `CONC` | An object whose corner names a line a peer deleted at the same moment MUST stand on both screens at the point it was written at. | this spec section 5, `floating_{sheet}` | `ambre_trame::logic::floating::tests::a_corner_on_a_line_a_peer_deleted_keeps_its_point`; `ambre_trame::logic::floating::convergence_tests::two_peers_draw_the_same_objects` -- a proptest, 192 programs of two peers over the objects, the lines and the cells | none | verified |
+| `TRAME-416` | `INV` | An object of a kind this build does not know MUST keep every key it holds. | this spec section 5, `floating_{sheet}` | `ambre_trame::logic::floating::tests::a_kind_of_a_later_build_keeps_its_frame` -- it is moved, its payload stays, and no copy leaves its content behind | none | verified |
 | `TRAME-407` | `INV` | A validation and a conditional format MUST follow their cells through an insert, a delete and a move of a line, and keep their rectangle through a sort. One with no line left goes. | this spec section 3; `TRAME-227`; `TRAME-230` | `ambre_trame::logic::following::tests::a_rule_follows_its_cells` -- each edit of a row and of a column, to a peer, then undone; `::a_rule_keeps_its_rectangle_through_a_sort`; `::a_rule_over_a_whole_column_stays_whole` | none | verified |
 | `TRAME-409` | `IO` | A document of schema version 17 MUST read under version 18 with each validation and each conditional format on the cells it covered. | this spec section 7; `1-Foundations/ambre-spec-schema-version.md` (`SCHEMA-018`); `TRAME-407` | `ambre_trame::logic::document::schema::tests::a_version_17_rule_covers_its_cells_and_follows_them` -- a whole column, the source of a list, a rule whose first cell went, and bytes no build writes; `ambre_trame::logic::document::schema_shape::each_migration_step_writes_what_its_version_froze` | none | verified |
 | `TRAME-410` | `CONC` | A rule or a protection whose two end lines two users delete at once MUST stay on the lines left between them, on every peer. | this spec section 3; `TRAME-407` | `ambre_trame::logic::following::tests::two_ends_deleted_at_once_leave_the_rows_between` -- then one more edit on each peer | none | verified |
@@ -84,7 +90,7 @@ and status values are normative in `ambre-spec-template.md`.
   `ambre-spec-budgets.md section 4`, and both are recorded there as unbudgeted.
 * **Boundary.** none: `TRAME-010` keeps computed values out of the document, and the containers
   this table declares reach the relay as ciphertext alone (`ZK-001`).
-* **Verification.** 41 `verified` on 2026-12-26, counted from the rows above. What holds is the
+* **Verification.** 47 `verified` on 2026-12-26, counted from the rows above. What holds is the
   shape a merge reads back. The identity a cell keeps, and the single register a style lives in. The
   key set a build writes, which a CI gate holds append-only. A computed value is looked for in the
   whole document, beside the raw text too.
@@ -154,10 +160,28 @@ race: the last writer takes that whole unit.
 | `filter_views_{sheet}` | Map | the view's minted id | `Binary(postcard(FilterViewRecord))`: the name, the stable id of the column it tests, the condition | the whole view | `trame-shared-filter` | built |
 | `validations_{sheet}` | Map | the rule's minted id | `Binary(postcard(ValidationRecord))`: the range it covers, the predicate, what a failure does, the message | the whole rule | `trame-cell-editing` | built |
 | `protections_{sheet}` | Map | the protection's minted id | `Binary(postcard(ProtectionRecord))`: the range as a stored reference, the author, the users allowed beside them, the reason | the whole protection | `trame-cell-editing` | built |
+| `floating_{sheet}` | Map | the object's minted id | one map per object: the keys of the table below, and for a chart its settings (`1-Foundations/ambre-spec-charts.md` section 3) | the key of the object map | `trame-cell-rendering` | built |
 | `page_setup_{sheet}` | Map | `paper`, `orientation`, `margin_top_mm`, `margin_right_mm`, `margin_bottom_mm`, `margin_left_mm` | a word for the first two, millimetres (`f64`) for the margins | the key | `trame-pdf-export` | built |
 | `frozen_{sheet}` | Map | `rows`, `cols` | the count of leading lines frozen (`i64`) | the key | `trame-grid-viewport` | built |
 | `comments_{sheet}` | Map | thread id | one thread map: `anchor` (the cell key, String), `resolved` (`bool`), `replies` (List of reply maps: `author`, `user_id`, `created_at`, `text` as Text) | the key of the thread map; list order for the replies | `trame-cell-comments` | built |
 | `links_{sheet}` | Map | `"{row_element}:{col_element}"` | the address of the cell's link (String) | the cell | `trame-cell-links` | built |
+
+**The keys of one object** of `floating_{sheet}`. The first six are of every kind.
+
+| Key | Holds | When it is absent |
+|---|---|---|
+| `kind` | a word: `chart`, or `picture`, which is reserved | a frame, with nothing in it |
+| `anchor` | `Binary(postcard(Corner))`: the corner cell by its lines, the inset, and the point it stood at | the first cell |
+| `size` | `Binary(postcard)`: the width and the height | 480 by 290 px |
+| `stack` | its place from the back to the front (`f64`) | 0; equal ones stand by id |
+| `description` | the text a screen reader hears (String) | the text Ambre builds |
+| `tie` | `sizes` or `fixed`, as a file of Excel ties it to its cells | it moves with its corner |
+| `range` | of a chart, the range it reads, a `FollowingRange` that names its sheet | the chart asks for a range |
+| `series_in`, `series_names`, `place_names` | of a chart, the lines that are series, and what the ends hold | columns, and names on both ends |
+| `series_order` | of a chart, the uid of each line, in the order of the user | the order of the range |
+| `series` | of a chart, a Map keyed `"{line uid}/{setting}"` | each default |
+| `solid` | of a chart, `Binary(postcard(Solid))`, the 3D settings of its file | a flat chart |
+| `media` | of a picture, the address of its bytes: reserved, written by no build | -- |
 
 **Absence is a value.** No key in `cellstyle_{sheet}` means the grid default style; no key in
 `col_widths_{sheet}` means `COL_WIDTH`; an empty `filters_{sheet}` means no filter. No
@@ -185,6 +209,7 @@ container carries a "cleared" marker.
     * `frozen_{sheet}` -- the view the sheet carries
     * `comments_{sheet}` -- the threads anchored to its cells
     * `links_{sheet}` -- the address of each linked cell
+    * `floating_{sheet}` -- the charts and the pictures over the cells
 
 ---
 
@@ -234,6 +259,9 @@ Only where a schema decision needs a reason. 40 words each.
 * **A range that follows its cells.** A name, a protection, a validation, a conditional format and
   the source of a list store one form, `FollowingRange` (`logic/following.rs`): the reference of a
   formula, each corner named by its lines (`TRAME-407`, `TRAME-410`).
+* **`floating_{sheet}`.** Charts and pictures share a corner, a size and a stack. One key per setting, so
+  two changed at once both land. The corner names its lines (`TRAME-413`), and a point for the line a
+  peer deletes (`TRAME-415`).
 * **`media`.** The entry holds the content hash and the placement, never the pixels. The bytes travel
   the shared media flow of `architecture section 2.D`, so a peer resolves a hash without the document
   carrying it.
@@ -273,6 +301,9 @@ sort and a reorder. A delete of a bound line leaves it without a cell, under the
 | A shared `styles` dictionary, declared and deferred | building the `s` indirection now | a lookup paid before its benchmark: deduplication is a size optimization and the size is unmeasured |
 | One binary register for the whole filter definition | five flat keys, or a nested `active` sub-map | the fields race one by one and converge torn (`TRAME-FEAT-025`); one register holds column and kind together, so the winner is one writer's whole filter |
 | A container name as the primary key | a numeric container id | one more indirection, no new information: `merges_{sheet}` is already unique, stable, meaningful and verbatim in the code |
+| One family of objects over the cells, each with its kind | a family for charts and one for pictures | the stack would span two maps, and the picture would need a schema step of its own (`TRAME-416`) |
+| The corner of an object names its cell by its lines | a point on the sheet | a row inserted above the chart would leave it over other cells |
+| The corner past the used range keeps a number | the lines written up to the corner | a chart below the data would add empty rows to the sheet, and to each file it leaves in |
 | A comment anchored to the cell key | a positional `R{row}C{col}` anchor | every insert above the note re-points it, the same failure the row uid exists to answer |
 | A comment anchored to the cell key | a Trame-private orphan model | one gesture, two behaviours across the suite, and two rules to keep in step |
 
@@ -284,8 +315,9 @@ sort and a reorder. A delete of a bound line leaves it without a cell, under the
 |---|---|---|
 | Version | root `meta`, key `schema_version` (`u32`); absent means 0 | architecture section 2.D; `TRAME-025` |
 | Read | equal proceeds, older migrates, newer is refused whole (`SchemaError::DocumentTooNew`), read in a scratch document so a refusal writes nothing | architecture section 2.D; `ambre-spec-schema-version.md section 2` |
-| Migration | the registry lives in `ambre-trame` (`logic/schema.rs`), one row per bump; the foundation owns the protocol, never the semantics. Version 1 is the first layout. The row from 1 to 2 stamps the register and rewrites nothing, and so do the rows from 2 to 3, from 3 to 4, from 4 to 5, from 5 to 6, from 6 to 7, from 7 to 8, from 9 to 10, from 10 to 11, from 12 to 13, from 13 to 14, from 14 to 15, from 15 to 16 and from 16 to 17. The row from 17 to 18 binds each name, each validation and each conditional format to its lines | architecture section 2.D; `SCHEMA-010` |
+| Migration | the registry lives in `ambre-trame` (`logic/schema.rs`), one row per bump; the foundation owns the protocol, never the semantics. Version 1 is the first layout. The row from 1 to 2 stamps the register and rewrites nothing, and so do the rows from 2 to 3, from 3 to 4, from 4 to 5, from 5 to 6, from 6 to 7, from 7 to 8, from 9 to 10, from 10 to 11, from 12 to 13, from 13 to 14, from 14 to 15, from 15 to 16, from 16 to 17 and from 18 to 19. The row from 17 to 18 binds each name, each validation and each conditional format to its lines | architecture section 2.D; `SCHEMA-010` |
 | Bump | a key, a value type or the meaning of a value changes: `SCHEMA_VERSION` rises and one named fixture is frozen in the same commit | `SCHEMA-018`; `ambre-spec-schema-version.md` `SCHEMA-017`; `ambre-spec-fixtures.md section 2` |
+| Bump to version 19 | one per-sheet family, `floating_{sheet}`, the objects over the cells: charts now, and pictures under the reserved kind (`TRAME-416`). An absent map holds none, so the migration from 18 stamps the register and rewrites nothing (`TRAME-411`). A version-18 reader would leave each chart out of its next export without a word. So the version rises, and a build of version 18 refuses the workbook (`TRAME-412`). `formula_dag@v1-s18` is frozen in the commit that bumps | `CHART-002`; `SCHEMA-018` |
 | Bump to version 18 | four changes. One per-sheet family, `protections_{sheet}`, the protected ranges (`trame-cell-editing`). The value of a name, which held positions and now names its lines (`TRAME-403`): the migration from 17 writes the lines each name covers at that moment, in the order of the names, and leaves a text that names no cells as it is (`TRAME-404`). The range of a validation and of a conditional format, which was a first cell and an extent and is now a range that follows its cells (`TRAME-407`): the same step writes the range each one covers, and drops a rule whose first cell went, which version 17 shows nowhere (`TRAME-409`). Seven predicates of a conditional format, the colours by value and the ranks, which no command writes yet. A version-17 reader would write into a protected range without a word, and read each name as undefined. So the version rises, and a build of version 17 refuses the workbook (`TRAME-405`). `formula_dag@v1-s17` is frozen in the commit that bumps | `TRAME-FEAT-048`; `TRAME-403`; `SCHEMA-018` |
 | Bump to version 17 | one sign of the stored formula, the `$` before the line it anchors (`features/ambre-spec-trame-formula-engine.md section 3`). A version-16 build read no `$`, so no formula it stored holds one that computed, and the migration from 16 stamps the register and rewrites nothing (`TRAME-371`). A `=$A$1` typed under version 16 was kept as typed and showed an error: it computes under 17. A version-16 reader would show each anchored formula as an error, and skip it when a delete or a sort moves its range. So the version rises, and a build of version 16 refuses the workbook (`TRAME-372`). `formula_dag@v1-s16` is frozen in the commit that bumps | `TRAME-370`; `SCHEMA-018` |
 | Bump to version 16 | one per-sheet family, `filter_views_{sheet}`, the filter views the workbook keeps (`trame-shared-filter`). A view lived in one session before, and an absent map holds none, so the migration from 15 stamps the register and rewrites nothing (`TRAME-364`). A version-15 reader would drop each view on its next export, so the version rises, and a build of version 15 refuses the workbook (`TRAME-365`). `formula_dag@v1-s15` is frozen in the commit that bumps | `TRAME-FEAT-090`; `SCHEMA-018` |
