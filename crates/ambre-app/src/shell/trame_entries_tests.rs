@@ -839,3 +839,46 @@ async fn each_page_setup_row_of_the_palette_stores_its_field() {
     page.choose_in_palette("Page setup: portrait").await;
     assert_eq!(setup(&page).orientation, PageOrientation::Portrait);
 }
+
+/// `TRAME-UI-295`: a validation, a conditional format and a filter view are
+/// each set and taken back by the controls of the page.
+#[wasm_bindgen_test]
+async fn each_data_rule_leaves_by_the_button_of_its_section() {
+    const RULE_FIELD: &str = "[data-section=\"trame.validation\"] input.ambre-kit-text";
+    const REMOVE: &str = "[aria-label=\"Remove the rule\"]";
+    const LINE: &str = ".ambre-trame-rule";
+    const NAME: &str = "[aria-label=\"Name of the view\"]";
+    let mut page = Page::with(&[(0, 0, "head"), (1, 0, "a"), (2, 0, "b")]).await;
+    page.choose_at(cell(1, 0), "Data validation...").await;
+    page.settle_later().await;
+    page.type_in(RULE_FIELD, "a, b").await;
+    page.press_on("[aria-label=\"Save the rule\"]").await;
+    assert_eq!(page.all(REMOVE).len(), 1, "the rule is stored");
+    page.press_on(REMOVE).await;
+    assert!(page.all(REMOVE).is_empty(), "the rule is gone");
+
+    page.choose_at(cell(1, 0), "Conditional formatting...")
+        .await;
+    page.settle_later().await;
+    page.type_in(
+        "[data-section=\"trame.cond_formats\"] input.ambre-kit-text",
+        "3",
+    )
+    .await;
+    page.press_on("[aria-label=\"Add the format\"]").await;
+    assert_eq!(page.all(LINE).len(), 1, "the format is stored");
+    page.press_on("[aria-label=\"Remove the format\"]").await;
+    assert!(page.all(LINE).is_empty(), "the format is gone");
+
+    page.choose_at(cell(1, 0), "Filter the column").await;
+    page.press_labelled(".ambre-filter-popover .mode", "By values")
+        .await;
+    page.press_labelled(".ambre-filter-popover button", "Apply")
+        .await;
+    page.type_in(NAME, "Mine").await;
+    let field = page.el(NAME);
+    page.press_key_on(&field, "Enter", NONE).await;
+    assert_eq!(page.all(LINE).len(), 1, "the view is stored");
+    page.press_on("[aria-label=\"Delete the view\"]").await;
+    assert!(page.all(LINE).is_empty(), "the view is gone");
+}

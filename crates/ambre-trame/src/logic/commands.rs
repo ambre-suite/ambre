@@ -408,8 +408,8 @@ impl TrameState {
                 mode,
             } => self.fill_range(&sheet_id, src, dest, mode),
 
-            TrameCommand::FindNext { query } => match query {
-                Some(query) => self.find_next(&query.text, query.options),
+            TrameCommand::FindNext { query, direction } => match query {
+                Some(query) => self.find_step(&query.text, query.options, direction),
                 None => Self::find_nothing(),
             },
             TrameCommand::ReplaceAll { query, replacement } => match query {

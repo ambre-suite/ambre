@@ -24,6 +24,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-102` | `INV` | A format MUST NOT change what a cell holds. | this spec section 2 | type-level -- `format_display` takes `&self` and returns a `String`, and its one call site is the viewport packing loop, so no formatted text can reach `cells_{sheet}` | none | verified |
 | `TRAME-157` | `OBS` | A formatted cell MUST show the text its family renders for the value it holds. | this spec section 2 | `ambre_trame::logic::tests::group1::set_cell_style_round_trips_and_formats_numbers` -- it reads `314.2%` off the packed viewport for a cell holding `3.14159` under Percent with one decimal, one family of the nine and the only test that reaches `format_display` at all; `ambre_app::shell::trame_entries::the_number_controls_change_what_the_cell_shows` | none | verified |
 | `TRAME-103` | `OBS` | A value that is not a number MUST be shown unchanged, whatever format the cell carries. | this spec section 2 | `ambre_trame::logic::tests::group13::a_word_ignores_its_number_format` | none | verified |
+| `TRAME-395` | `OBS` | A shown number MUST be rounded half away from zero, on the decimal a reader sees and not on its binary value. | this spec section 2 | `ambre_trame::logic::tests::group28::a_number_rounds_a_half_away_from_zero`; `::each_family_and_a_computed_value_round_the_same_way`; `::the_csv_export_rounds_as_the_cell_does`; `ambre_trame::logic::print::tests::a_printed_number_rounds_as_the_cell_does`; `ambre_client_core::decimal::tests::a_long_number_loses_no_digit` | none | verified |
 | `TRAME-104` | `OBS` | A decimal count MUST be offered only for a family that renders decimal places, or for a number in General. | this spec section 3; `TRAME-332` | `ambre_trame::message::has_decimals_is_true_only_for_numeric_families` -- exhaustive over the ten families; `ambre_trame::ui::panel::tests::the_steps_and_the_grouping_take_a_number_in_general` -- every family against a word and a number, the predicate's one use being the `disabled` attribute of the two buttons, so it guards the control and never the write (section 5); `ambre_trame::tests::chrome_ui::the_grouping_toggle_takes_a_number_in_general` -- wasm tier, the step off on a word in General and on on a number; `ambre_app::shell::trame_entries::the_number_controls_change_what_the_cell_shows` | none | verified |
 | `TRAME-106` | `OBS` | A fraction MUST keep the sign of a value below one. | this spec section 2 | `ambre_trame::logic::packing::tests::fraction_format_keeps_the_sign_and_carries` -- the sign half. It calls the renderer directly, not through a packed cell | none | verified |
 | `TRAME-223` | `OBS` | A fraction MUST NOT print a whole as sixteenths. | this spec section 2 | `ambre_trame::logic::packing::tests::fraction_format_keeps_the_sign_and_carries` -- the carry half, on the same direct call | none | verified |
@@ -69,7 +70,7 @@ mark of the forms the reader sees it in, and the cell keeps the same value.
   displayed cell inside the frame phases of `ambre-spec-budgets.md section 2`.
 * **Boundary.** none of its own: a format is a document write, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 22 `verified`, 1 `unimplemented` on 2026-12-09, counted from the rows above.
+* **Verification.** 23 `verified`, 1 `unimplemented` on 2026-12-09, counted from the rows above.
   What holds is the pair at the root of the area. A type-level argument gives what a cell holds
   (`TRAME-102`), and one test that packs a formatted cell gives what it shows (`TRAME-157`). The
   decimal step, the grouping, the calendar, the custom pattern and the reach past the grid each have
@@ -111,6 +112,14 @@ pub enum CellFormat {
 | `Date`, `Time` | the calendar date `2026-09-29`, the time of day `14:05:09` (`TRAME-107`) | -- | -- |
 | `Text` | the text, verbatim | -- | -- |
 | `Custom` | the value through the pattern (`TRAME-109`), in the language below | -- | -- |
+
+**The rounding.** One function, `Decimal`, rounds each number a reader sees: a cell, a pattern, an
+aggregate, the CSV and the PDF (`TRAME-395`). `2.675` is stored a hair under itself, and two
+decimals still show `2.68`. A cut within fifteen digits reads fifteen digits, as Excel does. So
+`=1.1*1.15`, a hair under `1.265`, shows `1.27`.
+
+A cut past fifteen digits reads them all, so a long whole number loses none. A number that rounds
+to zero shows no sign.
 
 **The grouping.** A cell stores whether it groups, never a mark (`TRAME-330`). The mark comes
 from the forms the reader sees the cell in (`TRAME-329`, `LOCALE-015`). Those are the document's

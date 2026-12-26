@@ -604,6 +604,51 @@ fn the_palette_lists_the_other_members_of_the_space_after_the_channels() {
     assert_eq!(shown, ["Bob"]);
 }
 
+/// `MURMURE-452`: the words typed in the palette keep the members whose name
+/// matches, and a click on one hands back its key.
+#[wasm_bindgen_test]
+async fn typing_in_the_palette_finds_a_member() {
+    use wasm_bindgen::JsCast;
+
+    let (_owner, relay, _, [_, bob, _]) = a_space_with_members();
+    let root = document().create_element("div").unwrap();
+    document().body().unwrap().append_child(&root).unwrap();
+    let mount: web_sys::HtmlElement = root.clone().dyn_into().unwrap();
+    let open = RwSignal::new(ambre_chrome::Openness::Open);
+    let chosen = RwSignal::new(None);
+    let entries = relay.palette_entries();
+    let _handle = leptos::mount::mount_to(mount, move || {
+        view! {
+            <ambre_chrome::CommandPalette
+                open=open
+                table=COMMANDS
+                on_command=Callback::new(|_| {})
+                entries=entries
+                on_entry=Callback::new(move |key| chosen.set(Some(key)))
+            />
+        }
+    });
+    settle().await;
+    let field: web_sys::HtmlInputElement = root
+        .query_selector("input")
+        .unwrap()
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    field.set_value("bob");
+    field
+        .dispatch_event(&web_sys::Event::new("input").unwrap())
+        .unwrap();
+    settle().await;
+    let rows = root.query_selector_all(".ambre-palette-row").unwrap();
+    assert_eq!(rows.length(), 1, "the one member whose name matches");
+    let row: web_sys::HtmlElement = rows.item(0).unwrap().dyn_into().unwrap();
+    assert!(row.text_content().unwrap().contains("Bob"));
+    row.click();
+    assert_eq!(chosen.get_untracked(), Some(PaletteKey::Member(bob)));
+    root.remove();
+}
+
 /// A channel entry shows its channel, even beside a member whose id holds
 /// the same sixteen bytes. The entry's key says which of the two it names,
 /// and no key is fetched for the member.
@@ -1014,6 +1059,62 @@ fn the_menu_of_a_message_runs_its_actions_on_it() {
         [ShellAction::CopyText(text)] if text == "hello"
     ));
     assert_eq!(sent.get_untracked().len(), 1, "copy sends nothing");
+}
+
+/// `MURMURE-117`: a press on "Mark unread", in the menu of a message, sends
+/// the cursor of its channel back to it.
+#[wasm_bindgen_test]
+async fn a_press_on_mark_unread_sends_the_cursor_back() {
+    use wasm_bindgen::JsCast;
+
+    let (_owner, relay, direct) = shown_direct();
+    let (handler, sent) = handler(relay);
+    let (segment, message) = (Id::<Segment>::mint(), Id::<Message>::mint());
+    relay.target.set(Some(MessageTarget {
+        channel: direct,
+        at: MessageAt::Segment(segment),
+        message,
+        author: Id::<User>::mint(),
+        text: "hello".to_owned(),
+        mentions: Vec::new(),
+        styles: Vec::new(),
+        writer: Writer::Member,
+        deleted: ambre_murmure::message::Deletion::Live,
+        pressed: None,
+        canvas: ambre_core::StaticKey::<ambre_core::Canvases>::CONTENT,
+        from_thread: None,
+        call: None,
+    }));
+    let root = document().create_element("div").unwrap();
+    document().body().unwrap().append_child(&root).unwrap();
+    let mount: web_sys::HtmlElement = root.clone().dyn_into().unwrap();
+    let pos = RwSignal::new(Some(Point::default()));
+    let entries = relay.menu_entries();
+    let _handle = leptos::mount::mount_to(mount, move || {
+        let on_command = Callback::new(move |id| {
+            handler.on_command(id);
+        });
+        view! { <ambre_chrome::ContextMenu pos=pos entries=entries on_command=on_command /> }
+    });
+    settle().await;
+    let rows = root.query_selector_all("[role=menuitem]").unwrap();
+    let row = (0..rows.length())
+        .filter_map(|i| rows.item(i)?.dyn_into::<web_sys::HtmlElement>().ok())
+        .find(|row| {
+            row.text_content()
+                .is_some_and(|t| t.contains("Mark unread"))
+        })
+        .expect("the row of the menu");
+    row.click();
+    settle().await;
+    assert!(matches!(
+        sent.get_untracked()[..],
+        [LogicCommand::Channel {
+            channel_id,
+            command: MurmureCommand::MarkUnread { segment: s, message: m },
+        }] if channel_id == direct && s == segment && m == message
+    ));
+    root.remove();
 }
 
 /// The member's own message offers its edit. The action sends nothing and

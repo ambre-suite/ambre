@@ -24,6 +24,10 @@ mod composer_bar;
 mod deletion_dialog;
 /// The signed-in devices, a section of the settings dialog.
 mod devices_section;
+/// The browser-tier tests of the find panel of a sheet and of a board.
+#[cfg(test)]
+#[path = "find_panel_tests.rs"]
+mod find_panel;
 /// The rows the two header menus take from the command tables.
 mod header;
 /// The mount of the shell and the wiring it takes.

@@ -27,20 +27,20 @@ impl TrameUiState {
     /// the edge when it is larger than the pane (`TRAME-UI-274`).
     /// Returns true if the scroll position changed.
     pub(super) fn scroll_to_include(&mut self, at: CellPos) -> bool {
-        let mut changed = false;
+        let before = (self.top_row, self.left_col);
         // A frozen line is always on screen, whatever the scroll.
         if at.row >= self.frozen.rows.as_end() {
-            changed |= self.show_whole_row(at.row);
+            self.show_whole_row(at.row);
         }
         if at.col >= self.frozen.cols.as_end() {
-            changed |= self.show_whole_col(at.col);
+            self.show_whole_col(at.col);
         }
-        changed
+        (self.top_row, self.left_col) != before
     }
 
     /// Scroll the rows until `row` is whole on screen, counting the height of
-    /// each shown row between the two. Returns `true` when the scroll moved.
-    fn show_whole_row(&mut self, row: Pos<Row>) -> bool {
+    /// each shown row between the two.
+    fn show_whole_row(&mut self, row: Pos<Row>) {
         let mut top = row;
         if row > self.top_row {
             let room = self.grid_bottom() - self.header_h() - self.frozen_h();
@@ -58,12 +58,12 @@ impl TrameUiState {
             }
             top = self.next_visible_row(top);
         }
-        std::mem::replace(&mut self.top_row, top) != top
+        self.top_row = top;
     }
 
     /// Scroll the columns until `col` is whole on screen, counting the width
-    /// of each column between the two. Returns `true` when the scroll moved.
-    fn show_whole_col(&mut self, col: Pos<Col>) -> bool {
+    /// of each column between the two.
+    fn show_whole_col(&mut self, col: Pos<Col>) {
         let mut left = col;
         if col > self.left_col {
             let room = self.canvas_width - self.header_w() - self.frozen_w();
@@ -78,7 +78,7 @@ impl TrameUiState {
                 left = before;
             }
         }
-        std::mem::replace(&mut self.left_col, left) != left
+        self.left_col = left;
     }
 
     /// The rows one page moves the row `from` by. It is a screen of rows of the

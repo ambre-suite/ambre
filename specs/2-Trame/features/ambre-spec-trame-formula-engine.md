@@ -320,10 +320,10 @@ cell's displayed text (`features/ambre-spec-trame-engine.md`, `TRAME-UI-014`).
 | a function call | `SUM(A1:A3, 2)` | `features/ambre-spec-trame-function-library.md` (`TRAME-195`) |
 | an error | `#REF!`, `#DIV/0!` | the engine writes these back, so it must read them (`TRAME-032`) |
 
-**Operators**, tightest first: `^`, then `*` `/`, then `+` `-`, then `&`, then the comparisons
-`=` `<>` `<=` `>=` `<` `>`. Unary minus binds tighter than `^`. Only `^` groups to the right
-(`TRAME-036`, `TRAME-037`). A comparison reads two texts through one case fold, as Excel does, so
-`="abc"="ABC"` is `TRUE` (`TRAME-252`).
+**Operators**, tightest first: `^`, then `*` `/`, then `+` `-`, then `&`, then the comparisons `=`
+`<>` `<=` `>=` `<` `>`. Unary minus binds tighter than `^`, so `-2^2` is 4. Every binary operator
+groups to the left, `^` included (`TRAME-036`, `TRAME-037`). A comparison reads two texts through
+one case fold, as Excel does, so `="abc"="ABC"` is `TRUE` (`TRAME-252`).
 
 **Bounds.** The parser, the compiler and the drop of the tree all recurse. So a formula is refused
 before parsing past 8 192 characters, past 64 levels of parentheses or calls, or past 512

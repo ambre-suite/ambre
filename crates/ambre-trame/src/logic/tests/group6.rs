@@ -177,6 +177,7 @@ fn find_next_matches_and_wraps() {
         kind: crate::SelectionKind::Cells,
     });
     let out = state.handle_command(TrameCommand::FindNext {
+        direction: ambre_core::StepDirection::Forward,
         query: find_query("apple".to_owned(), crate::FindOptions::default()),
     });
     let (matches, active) = find_result(&out);
@@ -195,9 +196,35 @@ fn find_next_matches_and_wraps() {
         kind: crate::SelectionKind::Cells,
     });
     let out = state.handle_command(TrameCommand::FindNext {
+        direction: ambre_core::StepDirection::Forward,
         query: find_query("apple".to_owned(), crate::FindOptions::default()),
     });
     assert_eq!(find_result(&out).1, Some(0), "wraps to the first match");
+}
+
+/// `FIND-003`: a step back elects the match before the active cell, and wraps
+/// past the first match to the last.
+#[test]
+fn find_steps_back_and_wraps_past_the_first_match() {
+    let mut state = TrameState::new();
+    seed_find(&mut state);
+    // The matches are A1, A2 and A4.
+    for (from, elected) in [(3, 1), (1, 0), (0, 2), (2, 1)] {
+        state.handle_command(TrameCommand::SetActiveCell {
+            row: Pos::<Row>::new(from),
+            col: Pos::<Col>::new(0),
+            corner_row: Pos::<Row>::new(from),
+            corner_col: Pos::<Col>::new(0),
+            extra: vec![],
+            kind: crate::SelectionKind::Cells,
+        });
+        let out = state.handle_command(TrameCommand::FindNext {
+            query: find_query("apple".to_owned(), crate::FindOptions::default()),
+            direction: ambre_core::StepDirection::Backward,
+        });
+        assert_eq!(find_result(&out).1, Some(elected), "back from row {from}");
+        assert!(out.update.is_none(), "a search writes nothing");
+    }
 }
 
 /// The case and the extent narrow the match set.
@@ -216,6 +243,7 @@ fn find_next_honors_case_and_whole_cell() {
 
     // Case-sensitive "apple": only the exact-case A1 substring matches.
     let out = state.handle_command(TrameCommand::FindNext {
+        direction: ambre_core::StepDirection::Forward,
         query: find_query(
             "apple".to_owned(),
             crate::FindOptions {
@@ -229,6 +257,7 @@ fn find_next_honors_case_and_whole_cell() {
     // Whole-cell, case-insensitive "apple": A1 and A4 are exactly "apple"
     // (folded); "Apple pie" is not.
     let out = state.handle_command(TrameCommand::FindNext {
+        direction: ambre_core::StepDirection::Forward,
         query: find_query(
             "apple".to_owned(),
             crate::FindOptions {
@@ -260,6 +289,7 @@ fn a_search_reads_past_the_requested_window() {
         col_end: Pos::<Col>::new(10),
     });
     let out = state.handle_command(TrameCommand::FindNext {
+        direction: ambre_core::StepDirection::Forward,
         query: find_query("needle".to_owned(), crate::FindOptions::default()),
     });
     assert_eq!(find_result(&out), (vec![(0, 0), (900, 60)], Some(1)));

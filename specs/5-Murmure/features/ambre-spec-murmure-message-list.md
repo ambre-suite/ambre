@@ -309,14 +309,17 @@ both to each region, and `ambre_app::host::murmure` hands it the pane, the names
 
 | Trigger | Behaviour |
 |---|---|
-| the wheel, a finger or a key | the list scrolls, and coasts after a flick |
-| the pointer at rest on a message, or the focus on it | its main actions, in a bar over the message |
-| a right-click on a message | every action of the message, in the floating menu |
-| a long press on a message, on a touch screen | every action of the message, in the floating menu |
-| a mouse drag across the text | a selection, and the list scrolls when the drag reaches an edge |
-| the copy chord over a selection | the text on the clipboard, each message under its author and its time |
-| the new-messages separator | shown once, at the first unread message |
-| a band of unreadable messages | its cause and its remedy, read out to a screen reader as one row |
+| the wheel, a finger or a key | the list scrolls, and coasts after a flick (`MURMURE-417`, `MURMURE-504`) |
+| the pointer at rest on a message, or the focus on it | its main actions, in a bar over the message (`MURMURE-935`) |
+| a right-click on a message | every action of the message, in the floating menu (`MURMURE-422`) |
+| a long press on a message, on a touch screen | every action of the message, in the floating menu (`MURMURE-423`) |
+| a mouse drag across the text | a selection, and the list scrolls when the drag reaches an edge (`MURMURE-425`) |
+| the copy chord over a selection | the text on the clipboard, each message under its author and its time (`MURMURE-426`) |
+| a band of unreadable messages | its cause and its remedy, read out to a screen reader as one row (`MURMURE-513`) |
+
+| Element | Behaviour |
+|---|---|
+| the new-messages separator | shown once, at the first unread message (`MURMURE-184`) |
 
 ---
 

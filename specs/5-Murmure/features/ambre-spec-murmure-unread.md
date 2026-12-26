@@ -24,7 +24,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MURMURE-115` | `POST` | Showing the latest message of a channel MUST move the read cursor to it. | this spec section 3; `MURMURE-470` | `ambre_murmure::ui::list::messages::tests::a_drawn_latest_message_marks_the_channel_read_once` -- each new latest message drawn marks the channel read once; `ambre_murmure::ui::view::state::tests::the_selected_channel_shows_its_list_and_is_marked_read_once` -- the region sends mark read once its latest message paints, on a recording surface | none | verified |
+| `MURMURE-115` | `POST` | Showing the latest message of a channel MUST move the read cursor to it. | this spec section 3; `MURMURE-470` | `ambre_murmure::ui::list::messages::tests::a_drawn_latest_message_marks_the_channel_read_once` -- each new latest message drawn marks the channel read once; `ambre_murmure::ui::view::state::tests::the_selected_channel_shows_its_list_and_is_marked_read_once` -- the region sends mark read once its latest message paints, on a recording surface; `ambre_murmure::ui::view::state::tests::a_jump_marks_read_only_what_it_showed` -- End brings a new message on screen, and its paint marks it read | none | verified |
 | `MURMURE-470` | `POST` | Marking a channel read MUST move each of its read cursors to its latest message. | this spec section 3 | `ambre_logic::channels::tests::marking_a_channel_read_moves_its_live_segments_and_clears_its_mark`; `ambre_sync::updates::tests::a_read_reaches_the_last_update_delivered_and_no_further`; `ambre_murmure::logic::channel_tests::the_final_segments_are_listed_loaded_or_not` -- the command moves the live segments to the last update delivered and the finals to their last number | none | verified |
 | `MURMURE-116` | `FRAME` | Moving a read cursor MUST NOT move the cursor of another member. | this spec section 3 | `ambre_server::routes::read_cursors::tests::marking_everything_read_moves_the_callers_cursors_alone`; `ambre_server::routes::read_cursors::tests::a_listed_move_touches_the_listed_documents_alone` -- another member's cursors stay where they were | none | verified |
 | `MURMURE-587` | `POST` | A message another member sends in a channel the user does not show MUST count as unread on that channel's sidebar entry. | this spec section 3; `MURMURE-120` | `ambre_belt::murmure::tests::a_message_to_a_closed_channel_marks_it_unread` -- browser tier: the second user goes back from the channel, the first posts, and the entry counts one unread message that opening the channel shows | none | verified |
@@ -33,7 +33,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MURMURE-117` | `POST` | Marking a message unread MUST move the cursor to just before it. | this spec section 3 | `ambre_logic::channels::tests::marking_a_message_unread_moves_the_cursor_to_just_before_it`; `ambre_logic::channels::tests::a_message_with_no_exact_number_is_not_marked_unread` -- the cursor of its segment moves to one below its number, and the count takes it back | none | verified |
+| `MURMURE-117` | `POST` | Marking a message unread MUST move the cursor to just before it. | this spec section 3 | `ambre_logic::channels::tests::marking_a_message_unread_moves_the_cursor_to_just_before_it`; `ambre_logic::channels::tests::a_message_with_no_exact_number_is_not_marked_unread` -- the cursor of its segment moves to one below its number, and the count takes it back; `ambre_murmure::tests::chrome_relay::a_press_on_mark_unread_sends_the_cursor_back` -- wasm tier, a press on the row of the menu | none | verified |
 | `MURMURE-154` | `FRAME` | Marking a message unread MUST NOT move the cursor of another channel. | this spec section 3 | `ambre_logic::channels::tests::marking_a_message_unread_moves_no_cursor_of_another_channel`; `ambre_murmure::logic::channel_tests::the_segments_after_one_are_those_listed_later` -- the move names the documents of the message's own channel alone | none | verified |
 
 ### 1.4 Mark everything read
@@ -159,9 +159,9 @@ request a second. The requests that carry content keep the rest of the budget of
 
 | Trigger | Behaviour |
 |---|---|
-| a channel reaches its latest message on screen | its cursor moves, and its badge clears |
-| mark unread on a message | the channel shows unread from that message |
-| mark all read | every badge clears |
+| a channel reaches its latest message on screen | its cursor moves, and its badge clears (`MURMURE-115`) |
+| mark unread on a message | the channel shows unread from that message (`MURMURE-117`) |
+| mark all read | every badge clears (`MURMURE-118`, `MURMURE-181`) |
 
 ---
 

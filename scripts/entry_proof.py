@@ -106,6 +106,7 @@ SURFACE = re.compile(r"^\d+\.\s+SURFACE\b")
 # A test the runner collects, and one it skips on every run. A gate on a Cargo
 # feature a CI job turns on is no skip.
 TEST_ATTRIBUTE = re.compile(r"#\[(?:\w+::)*(?:test|wasm_bindgen_test)\b")
+WASM_TEST = re.compile(r"\bwasm_bindgen_test\b")
 IGNORED = re.compile(r"#\[ignore\b")
 
 FN = re.compile(r"\bfn\s+([a-z_]\w*)")
@@ -165,6 +166,17 @@ class Function:
     @cached_property
     def is_test(self) -> bool:
         return bool(TEST_ATTRIBUTE.search(self.attributes))
+
+
+def in_reach(helper: str, caller: str) -> bool:
+    """Whether the test code of one file can name a helper of another.
+
+    Cargo builds each file at the top of `tests/` as a crate of its own.
+    """
+    parts = Path(helper).parts
+    if parts[1] != "tests":
+        return True
+    return Path(caller).parts[1] == "tests" and len(parts) > 3
 
 
 def functions_of(path: str, source: str, belt: bool) -> Iterator[Function]:
@@ -246,7 +258,9 @@ class TestCode:
         for function in (f for fs in known.values() for f in fs):
             called = [helpers[n] for n in function.calls if helpers.get(n)]
             steps[function] = [
-                [f for f in found if f.path == function.path] or found for found in called
+                near for found in called
+                if (near := [f for f in found if f.path == function.path]
+                    or [f for f in found if in_reach(f.path, function.path)])
             ]
         tokens = {function: function.roots for function in steps}
         moved = True
@@ -269,13 +283,16 @@ class TestCode:
             return "resolves to no test"
         if any(IGNORED.search(f.attributes) for f in tests):
             return "is ignored by the runner"
-        if not all(starts_from_event(self.reach(crate)[f]) for f in tests):
+        if not all(starts_from_event(f, self.reach(crate)[f]) for f in tests):
             return "sends no event"
         return None
 
 
-def starts_from_event(tokens: frozenset[str]) -> bool:
-    return bool({VIEW_TOUCH, PAGE_EVENT, DRIVER_EVENT} & tokens) or {VIEW_CALL, VIEW_INPUT} <= tokens
+def starts_from_event(test: Function, tokens: frozenset[str]) -> bool:
+    """Whether a test reaches a root. A native test has no page to send an event to."""
+    if PAGE_EVENT in tokens and WASM_TEST.search(test.attributes):
+        return True
+    return bool({VIEW_TOUCH, DRIVER_EVENT} & tokens) or {VIEW_CALL, VIEW_INPUT} <= tokens
 
 
 class Row:

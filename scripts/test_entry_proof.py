@@ -57,6 +57,10 @@ fn no_test_acts() { rig.chord(Key::Enter); }
 fn a_finger_acts() { view.touch_down(at); }
 #[test]
 fn a_shared_name_acts() { rig.chord(Key::Enter); }
+#[test]
+fn a_page_helper_named_alike_acts() { Channel::create(at); }
+#[test]
+fn a_native_click_acts() { button.click(); }
 """
 OTHER = """
 #[test]
@@ -65,6 +69,9 @@ fn a_shared_name_acts() { state.apply(TrameCommand::Undo); }
 fn a_click_acts() { let bytes: [u8; 2] = [0; 2]; button.click(); }
 #[test]
 fn production_acts() { view.replay_event(); }
+#[wasm_bindgen_test]
+fn a_page_helper_acts() { create(root); }
+fn create(root: &Element) { root.dispatch_event(&event); }
 """
 PRODUCTION = "fn replay_event() { self.handle_input(&InputEvent::Key { key }); node.click(); }\n"
 
@@ -106,6 +113,7 @@ class Proofs(Case):
 
     def test_a_click_a_finger_and_a_driver_prove(self) -> None:
         for cited in ("ambre_trame::chrome_ui::a_click_acts",
+                      "ambre_trame::chrome_ui::a_page_helper_acts",
                       "ambre_belt::trame::tests::a_driver_acts",
                       "ambre_trame::chrome_ui::a_finger_acts",
                       "ambre_trame::view::tests::a_gated_chord_acts"):
@@ -124,6 +132,8 @@ class Proofs(Case):
                       "ambre_trame::view::tests::a_shared_name_acts",
                       "ambre_trame::view::tests::a_gone_test",
                       "ambre_trame::chrome_ui::production_acts",
+                      "ambre_trame::view::tests::a_page_helper_named_alike_acts",
+                      "ambre_trame::view::tests::a_native_click_acts",
                       "ambre_belt::trame::tests::a_script_acts",
                       "ambre_toile::view::tests::a_chord_acts",
                       "ambre_app::host::prose::tests::a_chord_acts"):

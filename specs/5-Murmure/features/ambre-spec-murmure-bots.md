@@ -98,9 +98,9 @@ is a macro of `ambre-spec-macros.md`, not a bot.
 
 | Trigger | Behaviour |
 |---|---|
-| `/` in the composer | the commands of the bots of the channel, completed on the client |
-| an action of a bot message | the action goes to the bot |
-| add a bot, in the channel menu | the machine dialog of `ambre-spec-machine-access.md` |
+| `/` in the composer | the commands of the bots of the channel, completed on the client (`MURMURE-389`, `MURMURE-390`) |
+| an action of a bot message | the action goes to the bot (`MURMURE-393`) |
+| add a bot, in the channel menu | the machine dialog of `ambre-spec-machine-access.md` (`MURMURE-388`) |
 
 ---
 

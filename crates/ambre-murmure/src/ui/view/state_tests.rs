@@ -2683,8 +2683,8 @@ fn the_files_of_a_draft_come_back_after_a_reload() {
     );
 }
 
-/// A press on a file of the draft takes it off, so the draft sends
-/// nothing of it.
+/// `MURMURE-945`: a press on a file of the draft takes it off, so the draft
+/// sends nothing of it.
 #[test]
 fn a_press_on_a_file_of_the_draft_takes_it_off() {
     let channel = Id::<Channel>::mint();
@@ -2727,28 +2727,42 @@ fn a_press_on_a_file_of_the_draft_takes_it_off() {
     assert_eq!(sent_files(&page), vec![Vec::new()]);
 }
 
-/// A clicked file is asked of the relay under its channel. Its answer
-/// goes to the page, which opens or saves it.
+/// `MURMURE-944`: a click on the file of a message asks the relay for it
+/// under its channel. Its answer goes to the page, which opens or saves it.
 #[test]
 fn a_file_clicked_is_fetched_and_handed_to_the_page() {
     let channel = Id::<Channel>::mint();
     let mut page = composing(channel);
     let file = Attachment {
         media_ref: Validated::<ContentHash>::parse(HASH).expect("an address"),
-        name: "a.png".to_owned(),
-        media_type: MediaType::new("image/png".to_owned()),
+        name: "a.txt".to_owned(),
+        media_type: MediaType::new("text/plain".to_owned()),
         size: Count::<Octets>::new(3),
     };
-    let pane = MurmurePane::Channel { channel, at: None };
+    let mut carrying = message(Id::<User>::mint(), Instant::<Authored>::new(1), "hello");
+    carrying.attachments = vec![file.clone()];
+    let segment = Id::<Segment>::mint();
+    let messages = vec![carrying];
+    send(&page, channel, MurmureEvent::Messages { segment, messages });
+    frame_with_fonts(&mut page.view);
+    let rows = spans(&page.view.last_painted().expect("painted").rows);
+    let &(_, _, bottom) = rows.last().expect("the row of the message");
+    let chip = (
+        f64::from(crate::ui::paint::TEXT_LEFT.get() + 2.0),
+        f64::from(bottom - crate::ui::paint::ROW_PAD.get() - 2.0),
+    );
     while page.commands.try_recv().is_ok() {}
-    page.view.fetch_file(pane, file.clone());
-    let Ok(LogicCommand::Channel {
-        channel_id,
-        command: MurmureCommand::FetchFile { id, media_ref },
-    }) = page.commands.try_recv()
-    else {
-        panic!("a fetch of the file");
-    };
+    mouse(&mut page.view, chip, chip);
+    frame_with_fonts(&mut page.view);
+    let fetch =
+        std::iter::from_fn(|| page.commands.try_recv().ok()).find_map(|command| match command {
+            LogicCommand::Channel {
+                channel_id,
+                command: MurmureCommand::FetchFile { id, media_ref },
+            } => Some((channel_id, id, media_ref)),
+            _ => None,
+        });
+    let (channel_id, id, media_ref) = fetch.expect("a fetch of the file");
     assert_eq!((channel_id, media_ref.as_str()), (channel, HASH));
     let evt = RestEvent::MediaDownloaded {
         document_id: Id::<Document>::mint(),
@@ -3256,6 +3270,31 @@ fn a_press_on_an_arrow_turns_the_page_and_a_press_on_a_pin_button_pins_it() {
         page.commands.try_recv().is_err(),
         "a press sends no command to the Logic thread"
     );
+}
+
+/// `MURMURE-865`: the tile of another participant shows its pin button as the
+/// pointer moves over it. The button leaves with the pointer.
+#[test]
+fn a_tile_shows_its_pin_button_while_the_pointer_is_over_it() {
+    let mut page = composing(Id::<Channel>::mint());
+    *page.call.borrow_mut() = Some(in_call(3, 0));
+    painted_videos(&mut page);
+    let placed = page.view.placed().expect("the call is placed");
+    let tile = placed.tiles.first().copied().expect("a tile");
+    let mut marks = |at: Point| {
+        let _ = page.view.handle_input(&InputEvent::PointerMove {
+            at: pointer(at.x, at.y),
+        });
+        let mut surface = RecordingSurface::new();
+        let (mut font_cx, mut cache) = (crate::ui::paint::tests::fonts(), TextCache::new());
+        page.view
+            .paint_marks(&mut surface, &mut font_cx, &mut cache);
+        surface.ops().len()
+    };
+    let away = marks(Point::new(1.0, 399.0));
+    // The button is one fill and one stroked glyph.
+    assert_eq!(marks(tile.frame.center()), away + 2);
+    assert_eq!(marks(Point::new(1.0, 399.0)), away);
 }
 
 /// `MURMURE-196`, `MURMURE-787`: the band paints its fill, then one
