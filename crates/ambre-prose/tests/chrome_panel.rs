@@ -1,4 +1,4 @@
-//! The Prose comment panel, mounted in headless Chrome
+//! The context panel and the toasts of Prose, mounted in headless Chrome
 //! (`features/ambre-spec-prose-comments.md section 4`).
 //!
 //! The chrome is wasm-only Leptos, so these tests run under
@@ -14,13 +14,9 @@
 
 use ambre_bus::UiEvent;
 use ambre_bus::{Authored, Instant};
-use ambre_core::id::{Comment, Document, Id, Reply, User};
-use ambre_core::index::Pos;
-use ambre_prose::chrome::{self, ProseCommentsPanel, ProseSignals};
-use ambre_prose::message::{CommentReply, CommentThread, ProseEvent};
-use ambre_prose::message::{DocChar, ProseError, ProseRefusal};
-use ambre_prose::ui::annotate::{LostReply, PanelThread};
-use ambre_prose::ui::state::ProseUiState;
+use ambre_core::id::{Comment, Document, Id};
+use ambre_prose::chrome::{self, ProseSignals};
+use ambre_prose::message::{ProseError, ProseEvent, ProseRefusal};
 use leptos::mount::mount_to;
 use leptos::prelude::*;
 use leptos::wasm_bindgen::JsCast;
@@ -44,156 +40,6 @@ where
     // next test and read disposed signals.
     StoredValue::new_local(mount_to(target, f));
     container
-}
-
-fn thread(id: Id<Comment>, replies: &[&str]) -> CommentThread {
-    CommentThread {
-        comment_id: id,
-        anchor_block: None,
-        anchor_start: Pos::<DocChar>::ZERO,
-        anchor_end: Pos::<DocChar>::new(3),
-        orphaned: ambre_prose::message::AnchorState::Anchored,
-        resolved: ambre_core::ThreadState::Open,
-        replies: replies
-            .iter()
-            .map(|text| CommentReply {
-                reply_id: Id::<Reply>::mint(),
-                author: ambre_core::Validated::<ambre_core::DisplayName>::parse("Bob").ok(),
-                user_id: Id::<User>::from_bytes([2; 16]),
-                created_at: Instant::<Authored>::new(0),
-                text: (*text).to_owned(),
-            })
-            .collect(),
-    }
-}
-
-fn input_of(root: &web_sys::Element, nth: u32) -> web_sys::HtmlInputElement {
-    root.query_selector_all(".ambre-prose-thread-input")
-        .unwrap()
-        .item(nth)
-        .expect("a reply field")
-        .dyn_into()
-        .unwrap()
-}
-
-/// `PROSE-UI-231`: half a reply typed in a field, then the thread moves down
-/// and a peer replies. The field is the same element, focused, with its text.
-#[wasm_bindgen_test]
-async fn a_reply_being_typed_survives_its_thread_moving() {
-    let signals = ProseSignals::new();
-    let (first, second) = (Id::<Comment>::mint(), Id::<Comment>::mint());
-    signals.threads.set(vec![
-        PanelThread {
-            thread: thread(first, &["Is this right?"]),
-            y: ambre_core::Px::<ambre_core::View>::new(100.0),
-        },
-        PanelThread {
-            thread: thread(second, &["Typo"]),
-            y: ambre_core::Px::<ambre_core::View>::new(300.0),
-        },
-    ]);
-    let root = mount_in_container(move || view! { <ProseCommentsPanel signals=signals /> });
-
-    let field = input_of(&root, 1);
-    field.focus().unwrap();
-    field.set_value("half a rep");
-    field
-        .dispatch_event(&web_sys::Event::new("input").unwrap())
-        .unwrap();
-
-    // A scroll moves both threads, and a peer's reply grows the first.
-    signals.threads.set(vec![
-        PanelThread {
-            thread: thread(first, &["Is this right?", "Yes"]),
-            y: ambre_core::Px::<ambre_core::View>::new(40.0),
-        },
-        PanelThread {
-            thread: thread(second, &["Typo"]),
-            y: ambre_core::Px::<ambre_core::View>::new(240.0),
-        },
-    ]);
-    // The effects that redraw the cards run on the next tick.
-    leptos::task::tick().await;
-
-    let after = input_of(&root, 1);
-    assert!(after.is_same_node(Some(&field)), "the card was not rebuilt");
-    assert_eq!(after.value(), "half a rep", "the draft is kept");
-    let focused = document().active_element().expect("an element has focus");
-    assert!(
-        focused.is_same_node(Some(&field)),
-        "the field keeps the focus"
-    );
-    let replies = root.query_selector_all(".ambre-prose-reply").unwrap();
-    assert_eq!(replies.length(), 3, "the peer's reply is shown in place");
-    let card: web_sys::HtmlElement = root
-        .query_selector_all(".ambre-prose-thread")
-        .unwrap()
-        .item(1)
-        .unwrap()
-        .dyn_into()
-        .unwrap();
-    assert_eq!(
-        card.style().get_property_value("top").unwrap(),
-        "240px",
-        "the card moved with its anchor"
-    );
-    root.remove();
-}
-
-/// `PROSE-UI-412`: each button of a card shows its label. A macro call left
-/// outside its braces reached the page as source text.
-#[wasm_bindgen_test]
-fn each_button_of_a_card_shows_its_label() {
-    let owner = Owner::new();
-    owner.set();
-    let signals = ProseSignals::new();
-    signals.threads.set(vec![PanelThread {
-        thread: thread(Id::<Comment>::mint(), &["Is this right?"]),
-        y: ambre_core::Px::<ambre_core::View>::new(100.0),
-    }]);
-    let root = mount_in_container(move || view! { <ProseCommentsPanel signals=signals /> });
-    for (class, label) in [
-        (".ambre-prose-thread-send", "Send"),
-        (".ambre-prose-thread-resolve", "Resolve"),
-    ] {
-        let button = root.query_selector(class).unwrap().expect(class);
-        assert_eq!(button.text_content().as_deref(), Some(label));
-    }
-    root.remove();
-}
-
-/// `PROSE-UI-232`: a peer deletes the thread whose field holds text. The
-/// draft goes, and the user is told the reply was not posted.
-#[wasm_bindgen_test]
-fn a_thread_deleted_under_a_draft_is_told() {
-    let owner = Owner::new();
-    owner.set();
-    let signals = ProseSignals::new();
-    let (kept, gone) = (Id::<Comment>::mint(), Id::<Comment>::mint());
-    signals.drafts.update(|drafts| {
-        drafts.insert(kept, "still here".to_owned());
-        drafts.insert(gone, "half a reply".to_owned());
-    });
-    let mut view = ProseUiState::default();
-    view.apply_event(&ProseEvent::CommentsUpdated {
-        threads: vec![thread(kept, &["a"]), thread(gone, &["b"])],
-    });
-    assert!(signals.drop_lost_drafts(&view).is_empty());
-
-    view.apply_event(&ProseEvent::CommentsUpdated {
-        threads: vec![thread(kept, &["a"])],
-    });
-    let lost = signals.drop_lost_drafts(&view);
-    assert_eq!(lost, [LostReply::Deleted]);
-    assert!(
-        lost[0].notice().contains("not posted"),
-        "{}",
-        lost[0].notice()
-    );
-    signals.drafts.with_untracked(|drafts| {
-        assert_eq!(drafts.get(&kept).map(String::as_str), Some("still here"));
-        assert!(!drafts.contains_key(&gone), "the lost draft is dropped");
-    });
 }
 
 /// `PROSE-UI-232`: a reply sent as a peer deleted its thread is refused, and
@@ -2117,7 +1963,7 @@ fn the_page_menu_lists_the_rows_of_the_mockup_and_ends_on_its_note() {
         .filter_map(|e| match e {
             MenuEntry::Item(item) => Some(Some(item.command())),
             MenuEntry::Separator => Some(None),
-            MenuEntry::Note(_) => None,
+            MenuEntry::Note(_) | MenuEntry::Row(_) => None,
         })
         .collect();
     assert_eq!(
@@ -2281,4 +2127,90 @@ async fn a_caret_reads_the_indents_in_the_unit_of_the_ruler() {
         assert_eq!(unit(), word, "{measure:?}");
     }
     root.remove();
+}
+
+/// The controls that leave the panel on its right side. A section grows with
+/// a row too wide for it, so the edge is the one of the list that scrolls.
+fn past_the_edge(list: &web_sys::Element) -> Vec<String> {
+    let edge = list.get_bounding_client_rect().left() + f64::from(list.client_width());
+    let held = list
+        .query_selector_all(".ambre-ctx-section-body *")
+        .unwrap();
+    (0..held.length())
+        .filter_map(|at| held.item(at)?.dyn_into::<web_sys::Element>().ok())
+        .filter_map(|held| {
+            let past = held.get_bounding_client_rect().right() - edge;
+            let label = held.get_attribute("aria-label")?;
+            (past > 0.5).then(|| format!("{label:?} by {past:.0} px"))
+        })
+        .collect()
+}
+
+/// `CHROME-720`: no row of the panel leaves it sideways, at the default
+/// width and at the narrowest, in each language.
+#[wasm_bindgen_test]
+async fn no_row_of_the_panel_leaves_it_sideways() {
+    use ambre_chrome::commands::Locale;
+    use ambre_chrome::{ContextPanel, DockSide, Fold, PanelPrefs, PanelWidth};
+    const STYLES: &str = include_str!("../../ambre-app/styles.css");
+    const TOKENS: &str = include_str!("../../ambre-canvas/src/theme.css");
+    let mut seen = Vec::new();
+    use ambre_prose::ui::panel::TextSelected;
+    for (locale, width, held) in Locale::ALL.into_iter().flat_map(|locale| {
+        [
+            (locale, PanelWidth::DEFAULT, TextSelected::Held),
+            (locale, PanelWidth::MIN, TextSelected::Held),
+            (locale, PanelWidth::MIN, TextSelected::default()),
+        ]
+    }) {
+        ambre_chrome::set_language(locale);
+        let frame: web_sys::HtmlIFrameElement = document()
+            .create_element("iframe")
+            .unwrap()
+            .dyn_into()
+            .unwrap();
+        frame
+            .set_attribute("style", "width:1280px;height:900px;border:0")
+            .unwrap();
+        document().body().unwrap().append_child(&frame).unwrap();
+        let inner = frame.content_document().unwrap();
+        for css in [TOKENS, STYLES] {
+            let sheet = inner.create_element("style").unwrap();
+            sheet.set_text_content(Some(css));
+            inner.head().unwrap().append_child(&sheet).unwrap();
+        }
+        let signals = ProseSignals::new();
+        signals.toolbar.update(|bar| bar.held = held);
+        let handle = mount_to(inner.body().unwrap(), move || {
+            let content = chrome::prose_panel(signals);
+            let prefs = PanelPrefs::new(DockSide::Right, width, Fold::Open);
+            view! {
+                <div class="ambre-body" style="display:flex;height:900px">
+                    <ContextPanel prefs=prefs title=content.title sections=content.sections cover=RwSignal::new(ambre_client_core::cover::Cover::default()) />
+                </div>
+            }
+        });
+        leptos::task::tick().await;
+        let heads = inner
+            .query_selector_all(".ambre-ctx-section[data-folded=\"true\"] .ambre-ctx-section-head")
+            .unwrap();
+        for at in 0..heads.length() {
+            let head: web_sys::HtmlElement = heads.item(at).unwrap().dyn_into().unwrap();
+            head.click();
+        }
+        leptos::task::tick().await;
+        let list = inner
+            .query_selector(".ambre-ctx-sections")
+            .unwrap()
+            .unwrap();
+        assert!(list.client_width() > 200, "the panel is laid out");
+        let past = past_the_edge(&list);
+        if !past.is_empty() {
+            seen.push(format!("{locale:?} {}: {past:?}", list.client_width()));
+        }
+        drop(handle);
+        frame.remove();
+    }
+    ambre_chrome::set_language(Locale::En);
+    assert!(seen.is_empty(), "{}", seen.join("\n"));
 }

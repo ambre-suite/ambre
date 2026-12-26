@@ -3,12 +3,14 @@
 use super::super::embed::CLICK_SLOP;
 use super::super::hit::hit_topmost;
 use super::super::viewport::ViewportTransform;
-use super::geometry::{anchor_point, draw_style, map_select, pen_bezpath, stroke_point};
-use super::geometry::{element_bounds, nearest_anchor};
+use super::drawn::{clicked_shape, dragged_shape, landing_box, pressed_shape};
+use super::geometry::element_bounds;
+use super::geometry::{draw_style, element_outline, map_select, pen_bezpath, stroke_point};
 use super::select::{GestureCursor, Handle, SelectTool};
+use super::wire::{Aim, ArrowPick, WireShown, aim, wire_shown};
 use crate::message::{
-    Anchor, Body, CommentAnchor, DisplayViewport, ElementKind, EndCaps, InitContent, PathType,
-    ShapeKind, StrokePoint, ToileCommand,
+    Anchor, Body, CommentAnchor, DisplayViewport, DrawnArea, DrawnShape, ElementKind, EndCaps,
+    FrameArea, InitContent, PathType, ShapeKind, StrokePoint, ToileCommand,
 };
 use ambre_core::id::{Element, Id};
 use ambre_core::{Board, Px, Rgba, View};
@@ -28,8 +30,15 @@ pub enum Tool {
     /// `CreateElement.fill`, toile-tools). `aria-pressed` compares by
     /// discriminant, so any `Sticky(_)` reads active regardless of colour.
     Sticky(Rgba),
-    Shape(ShapeKind),
-    Connector,
+    /// A shape. The next press draws it, and the tool goes back to Select
+    /// (`TOILE-UI-555`).
+    Shape(DrawnShape),
+    /// A frame, which the show plays as a slide. The next press draws it, and
+    /// the tool goes back to Select (`TOILE-UI-549`).
+    Frame,
+    /// An arrow between two elements. The next drag draws it, and the tool goes
+    /// back to Select (`TOILE-UI-558`).
+    Connector(ArrowPick),
     Draw,
     Text,
     /// Drop a comment thread where it clicks, on an element or on empty board
@@ -57,7 +66,6 @@ pub enum Tool {
 // A sticky note is square (Miro-style): same height as before, narrower width.
 const STICKY_SIZE: Size = Size::new(120.0, 120.0);
 const TEXT_SIZE: Size = Size::new(200.0, 40.0);
-const CLICK_SHAPE_SIZE: Size = Size::new(120.0, 80.0);
 
 /// What a pointer / keyboard event produced across all tools. Overlay previews
 /// (marquee, rubber-band, pen path, live stroke) are queried separately via
@@ -82,15 +90,21 @@ pub enum Preview {
     /// Select rubber-band on empty canvas (world space).
     Marquee(Rect),
     /// Shape drag-rect, previewed as the shape it will become.
-    Shape { kind: ShapeKind, rect: Rect },
-    /// Connector rubber-band from the source anchor to the cursor.
-    Connector { from: Point, to: Point },
+    Shape { shape: DrawnShape, area: DrawnArea },
+    /// The box of the frame a drag draws, with its size beside it.
+    Frame(Rect),
+    /// The arrow a drag draws, and the dots of the element under it.
+    Connector(WireShown),
     /// Vector pen: the committed nodes plus a live segment to the cursor.
     Pen(BezPath),
     /// In-flight freehand stroke (world-space samples).
     Stroke(Vec<Point>),
-    /// The frames that take what is dragged over them, each outlined.
-    Frames(Vec<Id<Element>>),
+    /// The frames that take what is dragged over them, each outlined, and the
+    /// bars that show the place it takes in a laid-out frame (`TOILE-UI-586`).
+    Frames {
+        taking: Vec<Id<Element>>,
+        bars: Vec<kurbo::Line>,
+    },
 }
 
 /// One vertex of the vector pen path: an on-curve point and its optional outgoing
@@ -111,13 +125,6 @@ impl PenNode {
     }
 }
 
-/// The box a shape drag spans, or `None` while the drag is shorter than
-/// `tremble` on either axis: the release then places a default box.
-fn dragged_box(start: Point, current: Point, tremble: Px<Board>) -> Option<Rect> {
-    let rect = Rect::from_points(start, current).abs();
-    (rect.width() >= tremble.get() && rect.height() >= tremble.get()).then_some(rect)
-}
-
 /// In-flight gesture for the single-commit creation tools (Pen builds across
 /// clicks and lives outside this enum).
 #[derive(Clone, Debug)]
@@ -125,7 +132,13 @@ enum Draft {
     /// Shape drag-rect (rect / ellipse / triangle / line). `step` is the
     /// grid step the shape lands on, read at the press; `None` lands free.
     Shape {
-        kind: ShapeKind,
+        shape: DrawnShape,
+        start: Point,
+        current: Point,
+        step: Option<Px<Board>>,
+    },
+    /// Frame drag. `step` is the grid step the frame lands on.
+    Frame {
         start: Point,
         current: Point,
         step: Option<Px<Board>>,
@@ -166,6 +179,8 @@ pub struct ToolMachine {
     pen: Vec<PenNode>,
     /// True while a pen node's control handle is being dragged.
     pen_dragging: bool,
+    /// The kind of the next arrow: the one last picked (`TOILE-UI-558`).
+    arrow: PathType,
     /// The highlighter's live point while it is held down (`TOILE-UI-074`).
     /// Read by the presence sampler each frame; it never becomes an element.
     laser: Option<Point>,
@@ -263,6 +278,7 @@ impl ToolMachine {
             draft: None,
             pen: Vec::new(),
             pen_dragging: false,
+            arrow: PathType::default(),
             laser: None,
             cursor: Point::ZERO,
             pick: super::super::hit::pick_floor(&ViewportTransform::default()),
@@ -281,6 +297,9 @@ impl ToolMachine {
         if tool != self.tool {
             self.cancel();
             self.tool = tool;
+        }
+        if let Tool::Connector(ArrowPick::Kind(kind)) = tool {
+            self.arrow = kind;
         }
     }
 
@@ -358,15 +377,23 @@ impl ToolMachine {
                     .pointer_down(world, screen, selection, display, cam, scope),
             ),
             Tool::Hand => ToolOutcome::None,
-            Tool::Shape(kind) => {
+            Tool::Shape(shape) => {
                 // A drawn shape lands on the grid as a resize does
                 // (`TOILE-UI-466`).
                 let step = self.snap_step(display, cam);
                 self.draft = Some(Draft::Shape {
-                    kind,
+                    shape,
                     start: world,
                     current: world,
                     step,
+                });
+                ToolOutcome::None
+            }
+            Tool::Frame => {
+                self.draft = Some(Draft::Frame {
+                    start: world,
+                    current: world,
+                    step: self.snap_step(display, cam),
                 });
                 ToolOutcome::None
             }
@@ -402,14 +429,18 @@ impl ToolMachine {
                 self.laser = Some(world);
                 ToolOutcome::None
             }
-            Tool::Connector => {
-                if let Some(id) = hit_topmost(&display.nodes, world, self.pick) {
+            Tool::Connector(_) => {
+                if let Some(Aim {
+                    to: id,
+                    anchor: anch,
+                }) = aim(display, world, self.pick)
+                {
                     let b = element_bounds(display, &id).unwrap_or_default();
-                    let anch = nearest_anchor(b, world);
+                    let origin = anch.point(b, element_outline(display, &id).as_ref());
                     self.draft = Some(Draft::Connector {
                         from: id,
                         from_anch: anch,
-                        origin: anchor_point(b, anch),
+                        origin,
                         current: world,
                     });
                 }
@@ -433,7 +464,11 @@ impl ToolMachine {
         }
         self.cursor = world;
         match self.draft.as_mut() {
-            Some(Draft::Shape { current, .. }) | Some(Draft::Connector { current, .. }) => {
+            Some(
+                Draft::Shape { current, .. }
+                | Draft::Frame { current, .. }
+                | Draft::Connector { current, .. },
+            ) => {
                 *current = world;
                 ToolOutcome::None
             }
@@ -475,41 +510,50 @@ impl ToolMachine {
         if let Some(draft) = self.draft.take() {
             return match draft {
                 Draft::Shape {
-                    kind,
+                    shape,
                     start,
                     current,
                     step,
                 } => {
-                    let rect = dragged_box(start, current, self.tremble)
-                        .unwrap_or_else(|| Rect::from_origin_size(start, CLICK_SHAPE_SIZE));
-                    let rect = step.map_or(rect, |step| super::super::grid::snap_rect(rect, step));
-                    ToolOutcome::Command(ToileCommand::CreateElement {
-                        kind: ElementKind::Shape(kind),
-                        at: Point::new(rect.x0, rect.y0),
-                        size: rect.size(),
-                        content: InitContent::None,
-                        fill: None,
+                    let area = dragged_shape(shape, start, current, step, self.tremble)
+                        .unwrap_or_else(|| clicked_shape(shape, start, step));
+                    ToolOutcome::Command(ToileCommand::DrawShape {
+                        shape,
+                        area,
                         correlate: None,
                     })
                 }
+                Draft::Frame {
+                    start,
+                    current,
+                    step,
+                } => ToolOutcome::Command(ToileCommand::DrawFrame {
+                    area: landing_box(start, current, step, self.tremble).map_or(
+                        FrameArea::Click {
+                            centre: start,
+                            step,
+                        },
+                        FrameArea::Drawn,
+                    ),
+                    correlate: None,
+                }),
                 Draft::Connector {
                     from, from_anch, ..
-                } => match hit_topmost(&display.nodes, world, self.pick) {
-                    Some(to) if to != from => {
-                        let tb = element_bounds(display, &to).unwrap_or_default();
-                        let to_anch = nearest_anchor(tb, world);
-                        ToolOutcome::Command(ToileCommand::CreateConnector {
-                            from,
-                            from_anch,
-                            to,
-                            to_anch,
-                            path_type: PathType::Straight,
-                            arrows: EndCaps {
-                                start: crate::message::Cap::Plain,
-                                end: crate::message::Cap::Arrow,
-                            },
-                        })
-                    }
+                } => match aim(display, world, self.pick) {
+                    Some(Aim {
+                        to,
+                        anchor: to_anch,
+                    }) if to != from => ToolOutcome::Command(ToileCommand::CreateConnector {
+                        from,
+                        from_anch,
+                        to,
+                        to_anch,
+                        path_type: self.arrow,
+                        arrows: EndCaps {
+                            start: crate::message::Cap::Plain,
+                            end: crate::message::Cap::Arrow,
+                        },
+                    }),
                     _ => ToolOutcome::None,
                 },
                 Draft::Draw { mut points } => {
@@ -608,33 +652,30 @@ impl ToolMachine {
         if let Some(d) = &self.draft {
             return match d {
                 Draft::Shape {
-                    kind,
+                    shape,
                     start,
                     current,
                     step,
                 } => Some(Preview::Shape {
-                    kind: *kind,
-                    // A press shows nothing yet; a drag shows where the
-                    // shape lands.
-                    rect: match (dragged_box(*start, *current, self.tremble), step) {
-                        (Some(rect), Some(step)) => super::super::grid::snap_rect(rect, *step),
-                        (Some(rect), None) => rect,
-                        (None, _) => Rect::from_points(*start, *current).abs(),
-                    },
+                    shape: *shape,
+                    area: dragged_shape(*shape, *start, *current, *step, self.tremble)
+                        .unwrap_or_else(|| pressed_shape(*shape, *start, *current)),
                 }),
-                Draft::Connector {
-                    origin, current, ..
-                } => Some(Preview::Connector {
-                    from: *origin,
-                    to: *current,
-                }),
+                // A press shows nothing: the size of a clicked frame is the
+                // engine's to say.
+                Draft::Frame {
+                    start,
+                    current,
+                    step,
+                } => landing_box(*start, *current, *step, self.tremble).map(Preview::Frame),
                 Draft::Draw { points } => Some(Preview::Stroke(
                     points
                         .iter()
                         .map(|p| Point::new(p.x.widened().get(), p.y.widened().get()))
                         .collect(),
                 )),
-                Draft::Place { .. } | Draft::Comment { .. } => None,
+                // The arrow reads the board: [`Self::wire_shown`] has it.
+                Draft::Connector { .. } | Draft::Place { .. } | Draft::Comment { .. } => None,
             };
         }
         if !self.pen.is_empty() {
@@ -674,11 +715,34 @@ impl ToolMachine {
         self.select.gesture_overrides(display)
     }
 
+    /// The arrow in flight, over the element under the pointer.
+    pub fn wire_shown(&self, display: &DisplayViewport) -> Option<Preview> {
+        let Some(Draft::Connector {
+            from,
+            from_anch,
+            origin,
+            current,
+        }) = &self.draft
+        else {
+            return None;
+        };
+        let held = |toward| from_anch.leaves(*origin, toward);
+        Some(Preview::Connector(wire_shown(
+            display,
+            self.arrow,
+            held,
+            *current,
+            self.pick,
+            Some(from),
+        )))
+    }
+
     /// The frames that would take what the drag holds, if it ended here
     /// (`TOILE-UI-518`). `None` when no frame would.
     pub fn receiving_frames(&self, display: &DisplayViewport) -> Option<Preview> {
-        let frames = self.select.receiving_frames(display);
-        (!frames.is_empty()).then_some(Preview::Frames(frames))
+        self.select
+            .landing(display)
+            .map(|(taking, bars)| Preview::Frames { taking, bars })
     }
 
     /// The cursor the in-flight Select drag calls for; `None`

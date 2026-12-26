@@ -51,7 +51,7 @@ use ambre_core::{Board, Px, StoredBoard, index::Pos};
 use ambre_core::{Count, Elements, Rgba};
 use kurbo::{BezPath, PathEl, Point, Rect, Shape, Size};
 
-use super::raster::decode_media;
+use super::raster::{picture_blob, png_of};
 use super::{
     ImportBatch, ImportDepth, ImportElement, ImportError, ImportGroup, ImportGroupRank, ImportRef,
     Limits,
@@ -230,8 +230,8 @@ fn import_path(
 }
 
 /// Map an `<image>` to an `Image` element plus a plaintext [`MediaBlob`].
-/// Only raster PNG/JPEG are decoded; nested SVG / GIF / WebP are noted and
-/// skipped in Phase 0.
+/// A nested SVG, a GIF and a WebP picture that did not decode are noted and
+/// skipped.
 fn import_image(
     image: &SvgImage,
     limits: &Limits,
@@ -241,24 +241,19 @@ fn import_image(
 
     // The blob's slot is its rank in the batch's media, pushed below.
     let media = MediaRef::Pending(Pos::<ImportSlot>::from_usize(batch.media.len()));
-    // A WebP picture arrives decoded, and is written as PNG for the board. A
-    // JPEG picture arrives with its thumbnail decoded by the module, since
-    // Main links no JPEG decoder (`TOILE-IO-131`).
-    super::raster::within_decode_budget(&batch.media)?;
+    // Each picture arrives with its thumbnail decoded by the module, since
+    // Main links no picture decoder (`TOILE-IO-131`). A WebP picture arrives
+    // whole, and is written as PNG for the board.
     let blob = match &image.picture {
-        SvgPicture::Png(d) => decode_media(d, limits, media.clone())?,
-        SvgPicture::WebpPixels(pixels) => {
-            let png = super::raster::png_of(pixels)?;
-            decode_media(&png, limits, media.clone())?
+        SvgPicture::Stored(stored) => {
+            picture_blob(&stored.data, &stored.thumb, limits, media.clone())?
         }
-        SvgPicture::Jpeg(jpeg) => super::raster::jpeg_blob(
-            jpeg.data.clone(),
-            jpeg.size,
-            &jpeg.thumb,
-            limits,
-            media.clone(),
-        )?,
+        SvgPicture::WebpPixels(webp) => {
+            let png = png_of(&webp.pixels)?;
+            picture_blob(&png, &webp.thumb, limits, media.clone())?
+        }
         SvgPicture::JpegRefused(refusal) => return Err(ImportError::Jpeg(*refusal)),
+        SvgPicture::PngRefused(refusal) => return Err(ImportError::Png(*refusal)),
         SvgPicture::Gif | SvgPicture::Webp => {
             batch
                 .report

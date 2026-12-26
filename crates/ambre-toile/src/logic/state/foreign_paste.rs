@@ -17,15 +17,13 @@ use ambre_core::id::{Element, Id};
 use ambre_core::index::{Len, Pos, Span};
 use ambre_core::{Board, Body, Char, Count, Elements, FontSize, Px, StopCause, char_len};
 use kurbo::{Point, Size};
-use loro::LoroValue;
 
-use super::codec::{bin_of, body_text_or_seed, kind_of, store_size, stored_rect};
+use super::codec::{body_text_or_seed, kind_of, store_size};
 use super::file_jobs::{ToileFileJob, stopped};
-use super::names::ElementKey;
 use super::{ToileState, write_edits};
 use crate::logic::body_merge::merge_body;
 use crate::logic::command::{InitContent, ToileError, ToileEvent, ToileOutcome};
-use crate::logic::document::body_marks;
+use crate::logic::document::{body_marks, style_keys};
 use crate::message::{ElementCreation, ElementKind, ForeignPaste, ParagraphLook};
 
 /// The most letters one pasted note takes (`ambre-spec-budgets.md`
@@ -305,8 +303,8 @@ impl ToileState {
             cell = Size::new(cell.width.max(size.width), cell.height.max(size.height));
         }
         let columns = (count as f64).sqrt().ceil();
-        let corner = stored_rect(&em).origin();
-        let style = bin_of(&em, ElementKey::Style);
+        let corner = self.drawn_box(id, &em).origin();
+        let style = self.style_read(&em);
 
         let mut notes = vec![id.clone()];
         for (rank, (line, size)) in (0_u32..).zip(lines) {
@@ -334,8 +332,8 @@ impl ToileState {
             ) else {
                 continue;
             };
-            if let Some((em, style)) = self.element_map(&note).zip(style.as_ref()) {
-                let _ = em.insert(ElementKey::Style, LoroValue::Binary(style.clone().into()));
+            if let Some(em) = self.element_map(&note) {
+                let _ = style_keys::write(&em, &style);
             }
             notes.push(note);
         }

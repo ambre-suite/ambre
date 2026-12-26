@@ -1,6 +1,7 @@
 //! What a drag, a wheel and a key do to the board, driven through the view.
 
 use super::*;
+use crate::message::DrawnShape;
 use crate::ui::grid::SnapToGrid;
 
 /// The commands that write to the board.
@@ -16,8 +17,8 @@ fn writes(rig: &mut Rig) -> Vec<ToileCommand> {
 fn a_gesture_sends_its_one_command_on_release() {
     type Is = fn(&ToileCommand) -> bool;
     let gestures: [(Tool, (f64, f64), Is); 3] = [
-        (Tool::Shape(ShapeKind::Rect), (400.0, 300.0), |c| {
-            matches!(c, ToileCommand::CreateElement { .. })
+        (Tool::Shape(DrawnShape::Rectangle), (400.0, 300.0), |c| {
+            matches!(c, ToileCommand::DrawShape { .. })
         }),
         (Tool::Select, (50.0, 50.0), |c| {
             matches!(c, ToileCommand::MoveElements { .. })
@@ -44,6 +45,36 @@ fn a_gesture_sends_its_one_command_on_release() {
         let sent = writes(&mut rig);
         assert!(matches!(&sent[..], [one] if is(one)), "{from:?}: {sent:?}");
     }
+}
+
+/// `TOILE-UI-008`: a drag of the rotate handle of a group sends nothing on its
+/// way, and one rotation of the group on its release.
+#[test]
+fn a_drag_of_the_handle_of_a_group_sends_one_rotation() {
+    let mut group = sticky("g", A);
+    group.kind = ElementKind::Group;
+    group.geom = crate::message::DisplayGeom::Group;
+    let mut rig = Rig::new();
+    rig.show(vec![DisplayNode::Element(group)]);
+    rig.view.selection = vec![eid("g")];
+    rig.frame();
+    rig.sent();
+    let knob = crate::ui::tool::rotate_handle_point(crate::ui::tool::world_rect_to_screen(
+        A,
+        &rig.view.cam,
+    ));
+    rig.press((knob.x, knob.y));
+    rig.input(InputEvent::PointerMove {
+        at: pointer(knob.x + 60.0, knob.y + 20.0),
+    });
+    assert!(writes(&mut rig).is_empty(), "the drag wrote");
+    rig.release((knob.x + 60.0, knob.y + 20.0));
+    let sent = writes(&mut rig);
+    assert!(
+        matches!(&sent[..], [ToileCommand::RotateElement { id, radians }]
+            if *id == eid("g") && radians.get() > 0.0),
+        "{sent:?}"
+    );
 }
 
 /// `TOILE-UI-026`: the Hand, `Space` and the middle button each move the board
@@ -125,7 +156,7 @@ fn the_mouse_wheel_zooms_about_the_pointer() {
 #[test]
 fn what_a_tool_places_lands_on_the_grid() {
     let note = Tool::Sticky(Rgba::from_bits(0xFEF0_8AFF));
-    for tool in [Tool::Shape(ShapeKind::Rect), note, Tool::Text] {
+    for tool in [Tool::Shape(DrawnShape::Rectangle), note, Tool::Text] {
         for snap in [SnapToGrid::On, SnapToGrid::Off] {
             let mut rig = Rig::new();
             rig.view.set_snap(snap);
@@ -137,8 +168,10 @@ fn what_a_tool_places_lands_on_the_grid() {
             let step = rig.view.snap_step().map(|step| step.get());
             assert_eq!(step.is_some(), snap == SnapToGrid::On);
             let sent = writes(&mut rig);
-            let [ToileCommand::CreateElement { at, .. }] = &sent[..] else {
-                panic!("{tool:?}: {sent:?}");
+            let at = match &sent[..] {
+                [ToileCommand::CreateElement { at, .. }] => *at,
+                [ToileCommand::DrawShape { area, .. }] => area.rect.origin(),
+                _ => panic!("{tool:?}: {sent:?}"),
             };
             let corner = (at.x, at.y);
             match step {
@@ -155,7 +188,7 @@ fn what_a_tool_places_lands_on_the_grid() {
 #[test]
 fn escape_drops_a_placement_and_gives_select_back() {
     let mut rig = Rig::new();
-    rig.view.set_tool(Tool::Shape(ShapeKind::Rect));
+    rig.view.set_tool(Tool::Shape(DrawnShape::Rectangle));
     let at = rig.screen(0.0, 0.0);
     rig.press(at);
     rig.input(InputEvent::PointerMove {

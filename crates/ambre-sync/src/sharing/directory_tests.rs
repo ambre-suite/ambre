@@ -1187,6 +1187,7 @@ async fn fetch_invitee_key_unknown_user_emits_404() {
 fn revoke_params(my_xk: &StaticSecret) -> RevokeParams {
     let document_id = Id::<Document>::mint();
     RevokeParams {
+        open: OpenCopies::default(),
         id: ambre_bus::next_request(),
         document_id,
         user_id: Id::<User>::mint(),
@@ -2252,6 +2253,7 @@ async fn leaving_posts_the_removal_alone_and_chooses_no_key() {
     ]);
     let (etx, erx, sink, lrx) = channels();
     let params = LeaveParams {
+        open: OpenCopies::default(),
         id: ambre_bus::next_request(),
         document_id: logged.document_id,
         author: same(&bob.author),
@@ -2305,6 +2307,7 @@ async fn a_refused_leave_keeps_the_relay_refusal() {
     ]);
     let (etx, _erx, sink, lrx) = channels();
     let params = LeaveParams {
+        open: OpenCopies::default(),
         id: ambre_bus::next_request(),
         document_id: Id::<Document>::mint(),
         author: author(),
@@ -4062,6 +4065,7 @@ async fn every_removal_names_the_standing_snapshots_it_can_prove() {
                 }
                 Way::LeavesTheDocument => {
                     let params = LeaveParams {
+                        open: OpenCopies::default(),
                         id: ambre_bus::next_request(),
                         document_id: meta,
                         author: same(&bob.author),
@@ -4111,6 +4115,364 @@ async fn every_removal_names_the_standing_snapshots_it_can_prove() {
     }
 }
 
+/// How a member leaves a space.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum SpaceExit {
+    /// Their own press on Leave.
+    Leaves,
+    /// The deletion of their account, which reads no cap.
+    DeletesTheAccount,
+    /// An owner removes them.
+    Removed,
+}
+
+/// The channels a members answer lists for the removal of a member from their
+/// space, `total` of them.
+fn space_channels(
+    listed: &[(
+        &Logged,
+        Vec<ambre_protocol::snapshot_confirm::ListedSnapshot>,
+    )],
+    total: usize,
+) -> serde_json::Value {
+    let listed: Vec<_> = listed
+        .iter()
+        .map(|(channel, standing)| {
+            serde_json::json!({
+                "head": {
+                    "meta_id": channel.document_id.to_string(), "role": "editor",
+                    "length": channel.log.len(), "last": channel.log.last(),
+                },
+                "standing": standing,
+            })
+        })
+        .collect();
+    serde_json::json!({ "listed": listed, "total": total })
+}
+
+/// Bob ends his membership of `space` by `way`, against the scripted answers.
+async fn exit_space(
+    way: SpaceExit,
+    http: &FakeHttp,
+    space: &Logged,
+    (owner, bob): (&Peer, &Peer),
+    open: OpenCopies,
+) -> Option<ApiFailure> {
+    let (etx, _erx, sink, lrx) = channels();
+    let api_base = crate::http::Url::<crate::http::RelayHost>::new("api.test".to_owned());
+    match way {
+        SpaceExit::Removed => {
+            let mut params = revoke_params(&owner.xk);
+            params.document_id = space.document_id;
+            params.footing = space.footing();
+            params.user_id = bob.author.user_id;
+            params.previous = space.doc_key.clone();
+            params.author = same(&owner.author);
+            params.open = open;
+            revoke_task(http, params, &etx, &sink).await;
+        }
+        SpaceExit::Leaves => {
+            let params = LeaveParams {
+                id: ambre_bus::next_request(),
+                document_id: space.document_id,
+                author: same(&bob.author),
+                url_scheme: crate::http::UrlScheme::Https,
+                api_base,
+                own: OwnKeys::test(&bob.xk),
+                cap: Seq::<DeltaAuthor>::new(3),
+                footing: Some(space.footing()),
+                rule: LogRule::document(),
+                open,
+            };
+            leave_task(http, params, &etx, &sink).await;
+        }
+        SpaceExit::DeletesTheAccount => {
+            let left = leave_document(
+                http,
+                space.document_id,
+                &bob.author,
+                Written {
+                    open,
+                    ..Written::default()
+                },
+                &crate::http::Url::<crate::http::ApiRoot>::of(
+                    crate::http::UrlScheme::Https,
+                    &api_base,
+                ),
+                &OwnKeys::test(&bob.xk),
+                None,
+            )
+            .await;
+            return left.err().map(|e| crate::http::Reported::failure(&e));
+        }
+    }
+    lrx.try_iter().find_map(|event| match event {
+        LogicEvent::ApiError { failure, .. } => Some(failure),
+        _ => None,
+    })
+}
+
+/// The body of the last write `http` took.
+fn last_write(http: &FakeHttp) -> serde_json::Value {
+    match http.calls().last() {
+        Some(Call::Post(_, body) | Call::Delete(_, body)) => body.clone(),
+        other => panic!("no write: {other:?}"),
+    }
+}
+
+/// Holds `SYNC-403`. Bob leaves a space, deletes his account, or an owner
+/// removes him. One request carries the entry of the space and one for each
+/// channel listed. Each names the snapshots of his that stand there. It caps
+/// him in the documents open here. Every other one stays uncapped, so no
+/// word of his is lost in a channel nobody opened.
+#[tokio::test]
+async fn every_exit_from_a_space_signs_for_each_channel() {
+    let (owner, bob) = (Peer::new(1), Peer::new(2));
+    let mut logs: Vec<Logged> = (0..3).map(|_| Logged::new(&owner)).collect();
+    for log in &mut logs {
+        log.invite(&owner, &bob, Role::Editor);
+    }
+    let [space, opened, closed] = &logs[..] else {
+        panic!("three logs");
+    };
+    let segment = Id::<Document>::from_bytes([0xd0; 16]);
+    let unread = Id::<Document>::from_bytes([0xd1; 16]);
+    let hidden = Id::<Document>::from_bytes([0xd2; 16]);
+    let clock = Seq::<DeltaAuthor>::new;
+    let bob_key = bob.author.public();
+    let wrote = |at| Applied::from([(bob_key, clock(at))]);
+    for way in [
+        SpaceExit::Leaves,
+        SpaceExit::DeletesTheAccount,
+        SpaceExit::Removed,
+    ] {
+        let mut answer = space.answer();
+        answer["channels"] = space_channels(
+            &[
+                (opened, vec![listed(segment, &bob, &owner, 4)]),
+                (closed, vec![listed(hidden, &bob, &bob, 5)]),
+            ],
+            2,
+        );
+        let http = FakeHttp::new(vec![
+            Ok(answer),
+            Ok(serde_json::json!({ "status": "revoked" })),
+        ]);
+        let open = OpenCopies {
+            documents: vec![
+                (opened.document_id, opened.document_id, wrote(2)),
+                (segment, opened.document_id, wrote(7)),
+                (unread, opened.document_id, wrote(0)),
+            ],
+            footings: HashMap::new(),
+        };
+        assert_eq!(
+            exit_space(way, &http, space, (&owner, &bob), open).await,
+            None,
+            "{way:?}"
+        );
+
+        let body = last_write(&http);
+        assert_eq!(posted_entry(&body).document, space.document_id, "{way:?}");
+        let sent = body["channels"].as_array().expect("the channels");
+        assert_eq!(sent.len(), 2, "{way:?}");
+        let head = ambre_protocol::LogHead::EMPTY;
+        for (channel, posted) in [opened, closed].into_iter().zip(sent) {
+            assert_eq!(
+                posted["meta_id"],
+                channel.document_id.to_string(),
+                "{way:?}"
+            );
+            let log = channel.walk(&[posted["entry"].as_str().unwrap()]);
+            assert_eq!(log.present_key(bob.author.user_id), None, "{way:?}");
+            let admits = |document, at| {
+                membership_log::Writers::of_in(&log, document).admits_delta(
+                    &bob_key,
+                    clock(at),
+                    head,
+                )
+            };
+            let stands = |document, byte| {
+                membership_log::Writers::of_in(&log, document)
+                    .names_standing(&bob_key, &FixedBytes::from_array([byte; 32]))
+            };
+            if channel.document_id == opened.document_id {
+                assert!(admits(channel.document_id, 2) && !admits(channel.document_id, 3));
+                assert!(admits(segment, 7) && !admits(segment, 8), "{way:?}");
+                assert!(stands(segment, 4), "{way:?}");
+            } else {
+                assert!(admits(channel.document_id, 90), "{way:?}");
+                assert!(stands(hidden, 5), "{way:?}");
+            }
+            // A document not open here, or whose words by Bob are unknown,
+            // takes no cap.
+            assert!(admits(hidden, 90) && admits(unread, 90), "{way:?}");
+        }
+    }
+}
+
+/// Holds `SYNC-403`: a log that moved is read again whole, and a channel log
+/// cut before a head this session walked signs nothing.
+#[tokio::test]
+async fn an_exit_from_a_space_reads_again_and_refuses_a_cut_log() {
+    let (owner, bob, carol) = (Peer::new(1), Peer::new(2), Peer::new(3));
+    let mut space = Logged::new(&owner);
+    let mut channel = Logged::new(&owner);
+    space.invite(&owner, &bob, Role::Editor);
+    channel.invite(&owner, &bob, Role::Editor);
+    let answer = |channel: &Logged| {
+        let mut answer = space.answer();
+        answer["channels"] = space_channels(&[(channel, Vec::new())], 1);
+        answer
+    };
+    let short = answer(&channel);
+    channel.invite(&owner, &carol, Role::Editor);
+    let whole = answer(&channel);
+    for way in [
+        SpaceExit::Leaves,
+        SpaceExit::DeletesTheAccount,
+        SpaceExit::Removed,
+    ] {
+        let moved = || {
+            Err(http::HttpError::refused(
+                http::Method::Delete,
+                &crate::http::Target::relay("https://api.test/share"),
+                ambre_core::HttpStatus::new(409),
+                Some(RefusalCode::LogMoved),
+            ))
+        };
+        let done = Ok(serde_json::json!({ "status": "revoked" }));
+        let http = FakeHttp::new(vec![Ok(short.clone()), moved(), Ok(whole.clone()), done]);
+        let peers = (&owner, &bob);
+        let failed = exit_space(way, &http, &space, peers, OpenCopies::default()).await;
+        assert_eq!(failed, None, "{way:?}");
+        let body = last_write(&http);
+        let log = channel.walk(&[body["channels"][0]["entry"].as_str().unwrap()]);
+        assert_eq!(log.present_key(bob.author.user_id), None, "{way:?}");
+
+        let http = FakeHttp::new(vec![Ok(short.clone())]);
+        let open = OpenCopies {
+            documents: Vec::new(),
+            footings: HashMap::from([(channel.document_id, channel.footing())]),
+        };
+        assert_eq!(
+            exit_space(way, &http, &space, peers, open).await,
+            Some(ApiFailure::Local(LocalFailure::LogDiverged)),
+            "{way:?}"
+        );
+        assert_eq!(http.calls().len(), 1, "{way:?}: nothing was posted");
+    }
+}
+
+/// Holds `SYNC-404`: a member of more channels than one request signs for
+/// leaves nothing, and learns how many channels to leave first. An owner
+/// removes them all the same.
+#[tokio::test]
+async fn too_many_channels_hold_back_a_leave_and_no_removal() {
+    let (owner, bob) = (Peer::new(1), Peer::new(2));
+    let mut space = Logged::new(&owner);
+    space.invite(&owner, &bob, Role::Editor);
+    let mut channel = Logged::new(&owner);
+    channel.invite(&owner, &bob, Role::Editor);
+    let most = usize::try_from(ambre_protocol::SPACE_REMOVALS_MAX.get()).unwrap();
+    for (total, over) in [(most, None), (most + 3, Some(3))] {
+        for way in [
+            SpaceExit::Leaves,
+            SpaceExit::DeletesTheAccount,
+            SpaceExit::Removed,
+        ] {
+            let mut answer = space.answer();
+            answer["channels"] = space_channels(&[(&channel, Vec::new())], total);
+            let done = Ok(serde_json::json!({ "status": "revoked" }));
+            let http = FakeHttp::new(vec![Ok(answer), done]);
+            let peers = (&owner, &bob);
+            let failed = exit_space(way, &http, &space, peers, OpenCopies::default()).await;
+            let held = over.filter(|_| way != SpaceExit::Removed);
+            assert_eq!(
+                failed,
+                held.map(|over| ApiFailure::Local(LocalFailure::TooManySpaceChannels(
+                    ambre_core::Count::new(over)
+                ))),
+                "{way:?} of {total}"
+            );
+            let calls = if held.is_some() { 1 } else { 2 };
+            assert_eq!(http.calls().len(), calls, "{way:?} of {total}");
+        }
+    }
+}
+
+/// Holds `SYNC-404` in bytes. Every channel of a departure at the bound caps
+/// and names as much as one entry holds, and the relay reads the whole body.
+#[tokio::test]
+async fn a_departure_at_the_bound_fits_one_request() {
+    let (owner, bob) = (Peer::new(1), Peer::new(2));
+    let mut space = Logged::new(&owner);
+    space.invite(&owner, &bob, Role::Editor);
+    let most = ambre_protocol::SPACE_REMOVALS_MAX.get();
+    let mut logs = Vec::new();
+    let mut open = OpenCopies::default();
+    for n in 0..most {
+        let mut channel = Logged::new(&owner);
+        channel.invite(&owner, &bob, Role::Editor);
+        let documents: Vec<Id<Document>> = (0..ambre_protocol::DOCUMENT_CAPS_MAX.get())
+            .map(|_| Id::<Document>::mint())
+            .collect();
+        open.documents.extend(documents.iter().map(|document| {
+            let clocks = Applied::from([(bob.author.public(), Seq::new(u64::from(n) + 1_000))]);
+            (*document, channel.document_id, clocks)
+        }));
+        let names = (0..ambre_protocol::STANDING_SNAPSHOTS_MAX.get())
+            .map(|blob| listed(documents[0], &bob, &bob, u8::try_from(blob).unwrap()))
+            .collect();
+        logs.push((channel, names));
+    }
+    let listed: Vec<_> = logs
+        .iter()
+        .map(|(log, names): &(Logged, Vec<_>)| (log, names.clone()))
+        .collect();
+    let mut answer = space.answer();
+    answer["channels"] = space_channels(&listed, listed.len());
+    let done = Ok(serde_json::json!({ "status": "revoked" }));
+    let http = FakeHttp::new(vec![Ok(answer), done]);
+    let failed = exit_space(SpaceExit::Leaves, &http, &space, (&owner, &bob), open).await;
+    assert_eq!(failed, None);
+    let body = last_write(&http);
+    assert_eq!(
+        body["channels"].as_array().map(Vec::len),
+        Some(listed.len())
+    );
+    let bytes = body.to_string().len();
+    let read = usize::try_from(ambre_protocol::REQUEST_BODY_MAX.get()).unwrap();
+    assert!(bytes < read / 4, "{bytes} bytes");
+}
+
+/// A leave the relay refuses for the size of its body reports that refusal, so
+/// the user reads it (`SYNC-404`).
+#[tokio::test]
+async fn a_departure_past_the_body_bound_says_so() {
+    let (owner, bob) = (Peer::new(1), Peer::new(2));
+    let mut space = Logged::new(&owner);
+    space.invite(&owner, &bob, Role::Editor);
+    let refused = ApiFailure::refused(ambre_core::RefusalCode::PayloadTooLarge);
+    let too_large = http::HttpError::refused(
+        http::Method::Delete,
+        &crate::http::Target::relay("https://api.test/share"),
+        ambre_core::HttpStatus::new(413),
+        Some(ambre_core::RefusalCode::PayloadTooLarge),
+    );
+    let http = FakeHttp::new(vec![Ok(space.answer()), Err(too_large)]);
+    let peers = (&owner, &bob);
+    let failed = exit_space(
+        SpaceExit::Leaves,
+        &http,
+        &space,
+        peers,
+        OpenCopies::default(),
+    )
+    .await;
+    assert_eq!(failed, Some(refused));
+}
+
 /// Holds `SYNC-132` at a leave: the member signs their own removal.
 #[tokio::test]
 async fn a_member_who_leaves_signs_their_own_removal() {
@@ -4119,6 +4481,7 @@ async fn a_member_who_leaves_signs_their_own_removal() {
     let mut logged = Logged::new(&owner);
     logged.invite(&owner, &bob, Role::Editor);
     let params = LeaveParams {
+        open: OpenCopies::default(),
         id: ambre_bus::next_request(),
         document_id: logged.document_id,
         author: same(&bob.author),
@@ -4164,6 +4527,7 @@ async fn a_departure_signs_nothing_on_a_log_cut_before_its_footing() {
     let cut = logged.answer();
     logged.invite(&owner, &carol, Role::Editor);
     let params = LeaveParams {
+        open: OpenCopies::default(),
         id: ambre_bus::next_request(),
         document_id: logged.document_id,
         author: same(&bob.author),
@@ -4316,6 +4680,7 @@ async fn a_log_that_keeps_moving_ends_after_the_tries() {
     assert_eq!(http.calls().len(), 1 + 2 * ROTATION_TRIES);
 
     let params = LeaveParams {
+        open: OpenCopies::default(),
         id: ambre_bus::next_request(),
         document_id: logged.document_id,
         author: same(&bob.author),
@@ -4727,6 +5092,7 @@ async fn a_revoke_posts_nothing_on_a_log_the_relay_rooted() {
     genuine.invite(&me, &alice, Role::Editor);
     genuine.invite(&me, &carol, Role::Editor);
     let params = RevokeParams {
+        open: OpenCopies::default(),
         id: ambre_bus::next_request(),
         document_id: genuine.document_id,
         user_id: carol.author.user_id,
@@ -4814,6 +5180,7 @@ async fn a_write_stands_on_the_head_this_client_signed() {
     genuine.invite(&me, &alice, Role::Editor);
     genuine.invite(&me, &eve, Role::Editor);
     let params = RevokeParams {
+        open: OpenCopies::default(),
         id: ambre_bus::next_request(),
         document_id: genuine.document_id,
         user_id: eve.author.user_id,

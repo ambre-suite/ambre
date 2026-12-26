@@ -327,3 +327,26 @@ fn two_ends_deleted_at_once_leave_the_rows_between() {
         assert_eq!(ranges(state), [after.clone(), after]);
     }
 }
+
+/// `TRAME-411`: two users who each put a rule on one cell at once keep both,
+/// and one delete takes both away, so no hidden rule comes back.
+#[test]
+fn a_delete_takes_every_validation_of_its_cells() {
+    let mut ana = grid(1);
+    let mut bob = TrameState::with_peer(ambre_core::PeerId::new(2));
+    bob.apply_remote_snapshot(&ana.export_snapshot());
+    let rule = || ValidationKind::List(vec!["a".to_owned()]);
+    list(&mut ana, rect(1, 1, 3, 1), rule());
+    list(&mut bob, rect(1, 1, 1, 1), rule());
+    let (by_ana, by_bob) = (ana.export_snapshot(), bob.export_snapshot());
+    ana.apply_remote_snapshot(&by_bob);
+    bob.apply_remote_snapshot(&by_ana);
+    assert_eq!(ana.validations().len(), 2);
+    let shown = ana.validations().remove(0);
+    ana.handle_command(TrameCommand::RemoveValidation {
+        sheet_id: ana.active_sheet.clone(),
+        range: shown.rect,
+    });
+    bob.apply_remote_snapshot(&ana.export_snapshot());
+    assert!(ana.validations().is_empty() && bob.validations().is_empty());
+}

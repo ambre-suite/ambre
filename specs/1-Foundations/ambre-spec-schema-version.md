@@ -23,7 +23,7 @@ prefix is `SCHEMA`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `SCHEMA-001` | `INV` | A styled unit's whole style MUST be one binary register keyed by that unit's identity; a register per attribute is forbidden. | this spec section 2; `features/ambre-spec-trame-cell-styles.md` | `ambre_trame::logic::convergence_tests::concurrent_whole_cell_style_edits_do_not_blend_across_containers`; `::subset_style_edit_does_not_tear_a_whole_cell_rewrite`; `ambre_toile::logic::convergence_tests::concurrent_whole_element_restyles_do_not_blend_across_registers` -- two peers restyle one element concurrently and exchange whole histories, and the converged style must be one peer's, so a field arriving from the other peer is red | none | verified |
+| `SCHEMA-001` | `INV` | The whole style of a cell of Trame MUST be one binary register keyed by the identity of the cell; a register per attribute is forbidden. | this spec section 2; `features/ambre-spec-trame-cell-styles.md` | `ambre_trame::logic::convergence_tests::concurrent_whole_cell_style_edits_do_not_blend_across_containers`; `::subset_style_edit_does_not_tear_a_whole_cell_rewrite` | none | verified |
 | `SCHEMA-002` | `INV` | A shared formatting control MUST emit one changed field. | this spec section 2; `ambre-spec-chrome.md` | crate-graph -- `ambre-chrome` depends on no application crate, so a shared control has no whole-style type to name and can only report the scalar it edits; ci-gate -- `crates/ambre-primitives`, run by `just primitives` in the CI `lint` job, reads the graph `cargo metadata` resolves and refuses a crate the chrome reaches, by a test table or through a crate it links, that an application's style type could come from (`ambre_primitives::boundaries::tests::the_chrome_reaching_an_application_through_another_crate_is_refused`) | none | verified |
 | `SCHEMA-011` | `INV` | A view MUST fold that field into a whole-register write. | this spec section 2; `ambre-spec-chrome.md` | `ambre_trame::logic::document::schema_shape::the_shape_a_build_writes_is_the_shape_frozen_for_its_version`; `ambre_toile::logic::state::schema_shape::the_shape_a_build_writes_is_the_shape_frozen_for_its_version` -- a field written into a register of its own is a key the shape did not carry, so the frozen text gains a line and the belt turns red; ci-gate -- `scripts/schema_freeze.py`, run by `just schema-freeze` in the CI `lint` job, which holds the published section append-only from the first release tag on, so the red cannot be cleared by rewriting it | none | verified |
 | `SCHEMA-004` | `INV` | Every document MUST carry its schema version in a root register, written when the document is created. | this spec section 2 | `ambre_prose::logic::document::schema::tests::a_new_document_carries_the_current_version`; `ambre_toile::logic::document::schema::tests::a_new_board_carries_the_current_version`; `ambre_trame::logic::document::schema::tests::a_new_workbook_carries_the_current_version` -- written inside the scaffolding commit of each engine's `from_doc`, so no document reaches persistence without it | none | verified |
@@ -50,7 +50,7 @@ container, which is the only moment a wrong reading can still be caught.
 | `SCHEMA-008` | `FAIL` | A document newer than the binary MUST be refused whole. | this spec section 2 | `ambre_prose::logic::document::schema::tests::a_document_a_newer_client_wrote_is_refused_whole`; `ambre_toile::logic::document::schema::tests::a_board_from_a_newer_client_is_refused_whole`; `ambre_trame::logic::document::schema::tests::a_workbook_from_a_newer_client_is_refused_whole`; `ambre_core::schema::tests::the_walk_refuses_to_run_backwards` -- the back door: a chain asked to run downhill refuses rather than guessing; `ambre_toile::logic::state::schema_tests::a_board_from_a_newer_client_is_refused_and_changes_nothing`; `ambre_trame::logic::document::schema::tests::a_workbook_from_a_newer_client_is_refused_and_changes_nothing` -- the whole snapshot is left as it was | none | verified |
 | `SCHEMA-013` | `FAIL` | A schema version register this build cannot read MUST be refused, never read as absent. | this spec section 2 | `ambre_prose::logic::document::schema::tests::a_register_this_build_cannot_read_is_refused`; `ambre_toile::logic::document::schema::tests::a_register_holding_something_other_than_a_version_is_refused`; `ambre_trame::logic::document::schema::tests::a_register_holding_something_other_than_a_version_is_refused` -- the back door `SCHEMA-005` opens, where absent means 0 means migrate means open, so a register holding a string, or an integer outside `u32`, read as absent would open a document this build does not understand | none | verified |
 | `SCHEMA-014` | `FAIL` | A payload the CRDT engine refuses MUST be refused before its schema version is read. | this spec section 2 | `ambre_prose::logic::document::schema::tests::bytes_the_crdt_engine_refuses_never_reach_the_version_check`; `ambre_trame::logic::document::schema::tests::bytes_the_crdt_engine_refuses_never_reach_the_version_check`; `ambre_toile::logic::document::schema::tests::bytes_the_crdt_engine_refuses_never_reach_the_version_check` -- each hands the gate bytes no engine reads and requires the engine's own refusal, not a version verdict; structural -- the import into the scratch document is the first statement of `gate`, and the version is read off that same scratch, so the order is carried by the data flow rather than by a convention | none | verified |
-| `SCHEMA-003` | `FAIL` | A record a binary cannot decode MUST reach the user as an error, never as a default or an absence. | this spec section 2; derived | `ambre_toile::logic::state::schema_tests::a_register_that_cannot_be_decoded_reaches_the_user`; `ambre_trame::logic::document::schema::tests::a_register_that_cannot_be_decoded_reaches_the_user`; `::a_board_this_build_wrote_raises_no_notice`; `::a_workbook_this_build_wrote_raises_no_notice` -- the last pair holds the notice back on every ordinary open | none | verified |
+| `SCHEMA-003` | `FAIL` | A record a binary cannot decode MUST reach the user as an error, never as a default or an absence. | this spec section 2; derived | `ambre_toile::logic::state::schema_tests::a_register_that_cannot_be_decoded_reaches_the_user`; `ambre_toile::logic::document::style_keys::tests::a_value_no_build_writes_is_reported_and_moves_no_other_field`; `ambre_trame::logic::document::schema::tests::a_register_that_cannot_be_decoded_reaches_the_user`; `::a_board_this_build_wrote_raises_no_notice`; `::a_workbook_this_build_wrote_raises_no_notice` -- the last pair holds the notice back on every ordinary open | none | verified |
 
 * **Budget.** none of its own, and one cost worth naming. A full-state read imports the payload
   twice: once into a scratch document to read the register, once into the live one. Leg 3 of
@@ -72,13 +72,17 @@ integer. The names are `ambre_core::crdt::FoundationRoot::Meta` / `ambre_core::s
 the applications cannot drift apart on spelling, and each declares the container in its own schema
 document.
 
-**Why the whole style is one register.** A style spread over one register per attribute lets two
-concurrent edits **tear**. A fill change racing a stroke change converges to a style neither author
-wrote. One register per unit makes every concurrent restyle resolve by last-writer-wins on a single
+**Why the whole style of a cell is one register.** A style spread over one register per attribute lets
+two concurrent edits **tear**. A fill change racing a border change converges to a style neither author
+wrote. One register per cell makes every concurrent restyle resolve by last-writer-wins on a single
 value, so every peer reaches one whole style.
 
+**Why Toile does the opposite.** One register drops one of two changes made at the same moment. The owner
+ruled on 2026-12-26 that a board keeps both, so each field of a style is a register of its own there
+(`TOILE-018`). The mixture is accepted.
+
 **Where each application keeps it.** Trame stores it per sheet, keyed by the cell's stable
-row and column identity; Toile stores it as the element's own register. Rich text is the stated
+row and column identity. Toile stores it as keys of the element. Rich text is the stated
 exception: a run is a sequence, not a register. Prose therefore carries no style register, and no
 rule below speaks of one.
 
@@ -204,7 +208,7 @@ Every application is at version 1 and every registry is empty: no build before v
 so no document needs a step. The first layout change after the release adds the first row. Until
 then each gate is tested through a registry its test defines.
 `crates/ambre-trame/src/logic/styles.rs` and
-`crates/ambre-toile/src/logic/state/derive.rs` for the two style registers and for the decode notice
+`crates/ambre-toile/src/logic/state/derive.rs` for the two styles and for the decode notice
 of `SCHEMA-003`. Prose appears in neither pair: it stores no style register, so it holds no record
 a decode can fail on.
 
@@ -227,7 +231,7 @@ The user never sees the version. What they meet is what it protects them from.
 
 | Decision | Rejected alternative | Why not |
 | :--- | :--- | :--- |
-| One register for the whole style of a unit | one register per attribute, so that concurrent edits to different attributes both survive | the fan-out lets two concurrent edits converge to a style neither author wrote, and the tear is invisible until someone reads the result. One value per unit makes the race resolve as last writer wins over a whole style, which is a result someone did write |
+| One register for the whole style of a cell | one register per attribute, so that concurrent edits to different attributes both survive | the fan-out lets two concurrent edits converge to a style neither author wrote, and the tear is invisible until someone reads the result. One value per unit makes the race resolve as last writer wins over a whole style, which is a result someone did write |
 | The version lives in the document, not in the carrier | a version field on each persistence carrier | a version held by the container file protects the file alone, and the same document also arrives through a relay snapshot and a local store. State that travels with the document is checked on every path by construction |
 | Absent means version 0 | refusing a document that carries no version | it means rewriting every existing document to adopt the register, which is a migration whose only purpose is to enable migrations |
 | A newer document is refused whole | reading a newer document on a best-effort basis and dropping what is unknown | a best-effort read of a schema the binary does not know is the silent-loss case the register exists to remove. Refusing costs the user an update; reading costs them the document |
@@ -244,10 +248,10 @@ The user never sees the version. What they meet is what it protects them from.
 
 ## 5. NOT BUILT, AND NOT YET RULED
 
-* **Nothing refuses a per-attribute register in a third application.** The two that store a style
-  register are held by their shape belts, and `SCHEMA-015` now obliges a new crate to carry one.
-  What the belt reads is a layout, so it would still take a reader to see a register per attribute
-  in the lines it gained.
+* **Nothing refuses a per-attribute register in a third application.** The shape belts hold the
+  register of Trame and the keys of Toile, and `SCHEMA-015` obliges a new crate to carry one. What the
+  belt reads is a layout, so it would still take a reader to see a register per attribute in
+  the lines it gained.
 * **No rule covers what a migration may do to a document it cannot fully read.** Every registry
   is empty, so nothing has forced the question yet. A step
   that *can* fail reports the hop it broke on (`SchemaError::MigrationFailed`), and the caller

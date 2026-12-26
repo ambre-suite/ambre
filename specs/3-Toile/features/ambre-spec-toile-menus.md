@@ -74,7 +74,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-UI-143` | `POST` | A z-order entry MUST emit one move over the whole selection, so one undo takes it back (`CHROME-173`). | this spec section 2 | `ambre_toile::ui::menu::tests::reorder_is_one_command_for_the_selection` -- one move for two elements, both to the front | none | verified |
 | `TOILE-UI-144` | `POST` | Lock and unlock MUST emit the same command with the opposite flag. | this spec section 2 | `ambre_toile::ui::menu::tests::lock_unlock_resolve` -- both flags off the two ids | none | verified |
 | `TOILE-UI-145` | `POST` | A reaction entry MUST emit one reaction over the whole selection, carrying the glyph of the entry. | this spec section 2 | `ambre_toile::ui::menu::tests::react_emoji_resolves_to_one_command_for_the_selection` -- one command for every target, with the glyph | none | verified |
-| `TOILE-UI-146` | `POST` | The clear entry MUST emit one empty reaction over the whole selection. | this spec section 2 | `ambre_toile::ui::menu::tests::react_clear_resolves_to_none_reaction` -- the command carrying no reaction | none | verified |
+| `TOILE-UI-146` | `POST` | An emoji entry over no element MUST emit no command. | this spec section 2 | `ambre_toile::ui::menu::tests::an_emoji_over_nothing_emits_no_command` | none | verified |
 | `TOILE-UI-147` | `POST` | Paste and select-all MUST stay in the view: they MUST emit no board command. | this spec section 2 | `ambre_toile::ui::menu::tests::paste_and_select_all_are_ui_only` -- both resolving to nothing | none | verified |
 | `TOILE-UI-148` | `POST` | Add-to-frame MUST target the frame that geometrically contains the selection. | this spec section 2 | `ambre_toile::ui::menu::tests::add_to_frame_targets_container` -- the frame, the added ids and an empty removal list | none | verified |
 | `TOILE-UI-149` | `POST` | Remove-from-frame MUST take each selected element out of the frame that holds it, whatever frame contains its box. | this spec section 3 | `ambre_toile::ui::menu::tests::remove_from_frame_names_no_frame` -- the entry names the selection and no frame; `ambre_toile::logic::convergence_tests::remove_from_frames_targets_the_real_parent` -- a box inside one frame leaves the other frame that lists it | none | verified |
@@ -92,7 +92,7 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TOILE-UI-154` | `POST` | Undo and redo MUST reach the board. | this spec section 2 | `ambre_toile::ui::menu_bar::tests::undo_redo_map_to_edits` -- each id mapping to its board command | none | verified |
-| `TOILE-UI-543` | `POST` | A tool row of the command palette MUST arm its tool, as the button and the key of that tool do. | this spec section 3; `CHROME-008` | `ambre_toile::tests::chrome_keys::each_tool_row_of_the_palette_arms_its_tool` -- wasm tier, the eleven tools of the registry, each from another tool; `ambre_belt::toile::tests::paste::the_menu_pastes_what_the_clipboard_holds` -- the Note row, then a press and letters | none | verified |
+| `TOILE-UI-543` | `POST` | A tool row of the command palette MUST arm its tool, as the button and the key of that tool do. | this spec section 3; `CHROME-008` | `ambre_toile::tests::chrome_keys::each_tool_row_of_the_palette_arms_its_tool` -- wasm tier, the nineteen tools of the registry, each from another tool; `ambre_belt::toile::tests::paste::the_menu_pastes_what_the_clipboard_holds` -- the Note row, then a press and letters | none | verified |
 | `TOILE-UI-544` | `POST` | Copy, Cut and Paste, from a menu or the command palette, MUST take the path of their keys: Paste MUST land what the clipboard of the system holds. | this spec section 3; `UI-THREAD-024` | `ambre_toile::tests::chrome_keys::the_clipboard_rows_go_through_the_browser` -- wasm tier; `ambre_belt::toile::tests::paste::the_menu_pastes_what_the_clipboard_holds` -- a text written after the last copy of the board lands, then a note copied by the menu | none | verified |
 | `TOILE-UI-575` | `POST` | An entry of the board MUST do the same from each place that shows it: the context menu, the context panel, the selection bar and the command palette. | this spec section 3; `CHROME-008` | `ambre_app::shell::toile_entries::each_entry_acts_from_each_place_that_shows_it` -- wasm tier, a press at each place, the board read back, then one undo; `ambre_app::shell::toile_entries::a_group_and_a_lock_come_off_from_each_place_that_shows_it` -- the opposites; `ambre_app::shell::toile_entries::each_alignment_acts_from_each_place_that_shows_it` -- the six alignments and the two distributions; `ambre_app::shell::toile_entries::undo_and_redo_of_the_palette_walk_the_edits` -- the two entries of the palette | none | verified |
 | `TOILE-UI-155` | `POST` | The presentation entry MUST ask to enter presentation mode with focus. | this spec section 3 | `ambre_toile::ui::menu_bar::tests::present_entry_emits_enter_present` -- the command and the focus flag | none | verified |
@@ -180,11 +180,12 @@ which is why that map is a pure function.
 | Scope | Entries |
 |---|---|
 | empty board | cut and copy disabled, then paste (`CHROME-358`) |
-| one unlocked element | cut, copy, paste; duplicate, delete; bring to front, send to back, lock (`CHROME-216`); add to the frame whose box contains it, and remove from the frame that holds it, wherever it sits (`TOILE-UI-384`) |
-| several elements | the same, plus group and the six alignments (`TOILE-UI-575`) |
+| one unlocked element | cut, copy, paste; duplicate, delete; the link and the four emoji (`TOILE-UI-563`, `TOILE-UI-567`); bring to front, send to back, lock (`CHROME-216`); add to the frame whose box contains it, and remove from the frame that holds it, wherever it sits (`TOILE-UI-384`) |
+| several elements | the same without the link, plus group, the six alignments and the three combinations (`TOILE-FEAT-018`, `TOILE-UI-575`); an emoji reaches each element (`TOILE-UI-081`) |
 | three or more elements | the same, plus the two distributions (`TOILE-UI-575`) |
 | a group | the same, plus ungroup (`TOILE-UI-575`) |
-| a locked element | unlock, and copy and paste -- every entry that would move, remove or ungroup it is left out (`TOILE-UI-126`, `TOILE-UI-535`) |
+| an arrow, or several | the kind of the line, the head at each end, the caption, bring to front, send to back, and delete (`TOILE-UI-560`) |
+| a locked element | unlock, copy, paste and the four emoji -- every entry that would move, remove or ungroup it is left out (`TOILE-UI-126`, `TOILE-UI-535`) |
 
 **From the keyboard.** The context-menu key and `Shift+F10` open the same menu over the selection as
 it stands (`TOILE-UI-422`). A key names no point, so the selection keeps every element. The menu
@@ -207,28 +208,36 @@ background (`TOILE-UI-006`). A right-click reaches it where nothing unlocked lie
 
 From a member of a locked group, a right-click selects the group. A locked member of a group that is not
 locked is selected by itself, since the menu of the group would unlock nothing. A frame answers from its
-title too. An arrow carries no lock and has no menu, so it hides no locked element under it.
+title too. An arrow carries no lock. It takes the right-click before a locked element under it, since that
+element serves as its background (`TOILE-UI-560`).
 
 A screen reader hears the kind of the element, its text, and that it is locked. It hears the lock change
 too (`TOILE-UI-537`). A key reaches a locked element only while it is selected: the menu keys then open
 its menu.
 
 **The home of each other command.** The board lays out no menu bar (`CHROME-160`). Each command the
-context menu does not carry lives in its home region (`ambre-spec-shell.md section 2`), and the
-command palette lists every one of them (`CHROME-008`).
+context menu does not carry has a home region (`ambre-spec-shell.md section 2`), and the command
+palette lists every one of them (`CHROME-008`). The owner keeps some of them out of the region their
+home names, so the palette and a chord alone reach those (`CHROME-307`, `CHROME-309`). The palette
+names no region for them (`CHROME-157`).
 
-| Command | Home region |
-|---|---|
-| undo, redo, find, the command palette, the start of the presentation | the Ambre menu (`TOILE-UI-124`, `TOILE-UI-436`) |
-| importing a file, the two saves to an `.ambre` file, the five exports | the Ambre menu, the saves before the exports (`TOILE-UI-418`, `features/ambre-spec-toile-import-export.md section 4`) |
-| the five zoom actions, the grid and the snap of this user | the status bar (`TOILE-UI-123`, `TOILE-UI-428`, `TOILE-UI-434`) |
-| the pointer mode | the avatar menu: a preference of the person, kept on the device |
-| group and ungroup, the z-order, the lock, the alignments, the distributions, the links, the comments, the deck | the context panel (`TOILE-UI-125`, `TOILE-UI-355`, `TOILE-UI-417`) |
-| embedding a web page or a document | the creation bar, in the menu of Insert (`CHROME-390`) |
-| cut, copy and paste | the context menu (`TOILE-UI-364`) |
+| Command | Home region | What the region shows |
+|---|---|---|
+| importing a file, the five exports, the start of the presentation | the Ambre menu (`TOILE-UI-436`, `features/ambre-spec-toile-import-export.md section 4`) | each one |
+| find | the Ambre menu | its row, with its chord (`CHROME-704`) |
+| the command palette | the Ambre menu | its row on a phone alone (`CHROME-297`); the search field of the header opens it on a wider window (`CHROME-239`) |
+| the starts of the show from the selected frame and with the presenter view, and Present live | the Ambre menu | none (`CHROME-307`); the menu of Present holds them on a wide window (`TOILE-UI-494`), and the palette everywhere (`TOILE-UI-583`) |
+| undo, redo | the Ambre menu (`TOILE-UI-124`) | none (`CHROME-307`) |
+| the two saves to an `.ambre` file | the Ambre menu (`TOILE-UI-418`) | none (`CHROME-307`) |
+| the five zoom actions, the grid and the snap of this user | the status bar (`TOILE-UI-123`, `TOILE-UI-428`, `TOILE-UI-434`) | the grid, the snap and three zoom actions; zoom in and zoom out show nowhere |
+| the pointer mode | the avatar menu: a preference of the person, lost on a reload (`features/ambre-spec-toile-viewport.md`) | none (`CHROME-309`) |
+| group and ungroup, the z-order, the lock, the alignments, the distributions, the links, the comments, the deck | the context panel (`TOILE-UI-125`, `TOILE-UI-355`, `TOILE-UI-417`) | each one but the deck (`TOILE-UI-575`) |
+| a new slide, a picture, embedding a web page or a document | the creation bar, in the menu of Insert (`CHROME-390`) | each one |
+| cut, copy and paste | the context menu (`TOILE-UI-364`) | each one (`TOILE-UI-544`) |
 
-The Ambre menu disables an undo or a redo with nothing to take back, from the state the Logic thread
-reports (`UNDO-006`). Its rows never move with the selection (`TOILE-UI-050`).
+The palette offers an undo and a redo on an empty history (`ambre-spec-chrome.md section 5`), and
+the press then changes nothing (`UNDO-003`). The rows of the Ambre menu never move with the
+selection (`TOILE-UI-050`).
 
 **The zoom entries.** Zoom out, zoom in, 100 %, fit, and fit the selection sit in the palette, and
 the chords of `ambre-spec-zoom.md` reach them. The zoom chip of the status bar shows the

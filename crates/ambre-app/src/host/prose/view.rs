@@ -239,7 +239,6 @@ impl ProseView {
         }
         // An accepted or rejected suggestion takes its popover along.
         self.publish_hover();
-        self.drop_lost_drafts();
         self.take_asked();
         self.take_bar_jump();
         self.sync_headings();
@@ -344,14 +343,6 @@ impl ProseView {
         }
         self.publish_hover();
         self.dirty = true;
-    }
-
-    /// Drop each reply draft whose thread a peer took out of the panel, and
-    /// tell the user of each that held text (`PROSE-UI-232`).
-    fn drop_lost_drafts(&self) {
-        for lost in self.annotations.drop_lost_drafts(&self.state) {
-            self.notices.publish(lost.notice());
-        }
     }
 
     /// Act on the formatting id a control or a chord invoked. One that waits
@@ -623,15 +614,11 @@ impl ProseView {
         }
     }
 
-    /// Publish the threads the panel lists, lined up with their anchors.
-    fn publish_threads(&self) {
-        let threads = self.state.panel_threads();
-        if self
-            .annotations
-            .threads
-            .with_untracked(|shown| *shown != threads)
-        {
-            self.annotations.threads.set(threads);
+    /// Hand the review its threads and its changes, and tell the user of each
+    /// reply a peer kept from being posted (`PROSE-UI-232`).
+    fn publish_review(&self) {
+        for lost in self.annotations.publish_review(&self.state) {
+            self.notices.publish(lost.notice());
         }
     }
 
@@ -673,7 +660,7 @@ impl ProseView {
         // A drag held near an edge scrolls the page (`PROSE-UI-038`), and a
         // flick keeps it moving (`PROSE-UI-217`).
         if self.state.tick_autoscroll(now) | self.state.tick_fling(now) {
-            self.state.hovered = None;
+            self.state.leave_hover();
             self.publish_hover();
             self.publish_toolbar();
             self.dirty = true;
@@ -686,7 +673,7 @@ impl ProseView {
         self.announce_caret_block();
         let dirty = std::mem::take(&mut self.dirty);
         if dirty {
-            self.publish_threads();
+            self.publish_review();
         }
         RepaintPlan {
             content: if dirty {

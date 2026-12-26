@@ -1,7 +1,8 @@
 //! The deletion of the account (`ambre-spec-session.md` section 3).
 //!
 //! The relay cannot sign a departure, so this worker leaves each document the
-//! account shares with another owner, one at a time. The relay then erases
+//! account shares with another owner, one at a time. The departure of a space
+//! signs for its channels. The relay then erases
 //! the account in one transaction. A run that stops begins again from the
 //! plan of the relay, so it leaves only what is left.
 
@@ -17,7 +18,7 @@ use crate::auth::{KeyWriteFailure, open_account};
 use crate::channels::{LeaveRoute, depart};
 use crate::event::SyncEvent;
 use crate::http::{self, ApiRoot, AuthContext, HttpError, Method, Transport, Url};
-use crate::sharing::Author;
+use crate::sharing::{Author, OwnKeys, ShareHttp, Written, leave_document};
 use crate::state::SyncState;
 
 /// The session a deletion runs in.
@@ -26,14 +27,71 @@ struct Account<'a, T> {
     auth: &'a AuthContext,
     api: &'a Url<ApiRoot>,
     author: &'a Author,
+    /// Opens the account's own copy of a key, which seals the first entry of
+    /// the log the departure walks.
+    own: &'a OwnKeys,
+}
+
+/// The requests of a departure, over the transport of the deletion.
+struct Via<'a, T>(&'a T, &'a AuthContext);
+
+impl<T: Transport> ShareHttp for Via<'_, T> {
+    async fn get_json<R: serde::de::DeserializeOwned>(
+        &self,
+        url: &Url<http::Route>,
+    ) -> Result<R, HttpError> {
+        http::get_json_auth_via(self.0, url, self.1).await
+    }
+    async fn post_json<B: serde::Serialize, R: serde::de::DeserializeOwned>(
+        &self,
+        url: &Url<http::Route>,
+        body: &B,
+    ) -> Result<R, HttpError> {
+        http::send_json_auth_read_via(self.0, Method::Post, url, body, self.1).await
+    }
+    async fn delete<B: serde::Serialize>(
+        &self,
+        url: &Url<http::Route>,
+        body: &B,
+    ) -> Result<(), HttpError> {
+        http::send_json_auth_via(self.0, Method::Delete, url, body, self.1).await
+    }
+    async fn patch<B: serde::Serialize>(
+        &self,
+        url: &Url<http::Route>,
+        body: &B,
+    ) -> Result<(), HttpError> {
+        http::send_json_auth_via(self.0, Method::Patch, url, body, self.1).await
+    }
 }
 
 impl<T: Transport> Account<'_, T> {
     /// Leaves one document, by a removal the user signs at the end of its
     /// log. A direct message they never answered is declined.
+    ///
+    /// The departure names the snapshots of the user that stand
+    /// (`SYNC-401`), and one of a space signs for its channels
+    /// (`SYNC-403`). The trash refuses the read that lists them: a document
+    /// there is left with no name.
     async fn depart(&self, holding: &Holding) -> Result<(), HttpError> {
         let me = self.author.user_id;
         let document = holding.id;
+        if holding.standing != DeletionStanding::Decline {
+            let left = leave_document(
+                &Via(self.transport, self.auth),
+                document,
+                self.author,
+                Written::default(),
+                self.api,
+                self.own,
+                None,
+            )
+            .await;
+            match left.map_err(HttpError::from) {
+                Err(e) if e.is(ambre_core::RefusalCode::InTrash) => {}
+                ended => return ended,
+            }
+        }
         let (read, write, method, elsewhere) = match (holding.standing, holding.channel) {
             (DeletionStanding::Decline, Some(channel)) => {
                 let route = format!("/channels/{channel}/decline");
@@ -125,13 +183,18 @@ impl SyncState {
             let deleted = RestEvent::DocumentDeleted { document_id };
             return self.send_bare(id, Method::Delete, route, deleted);
         }
-        let (Some(tx), Some(author)) = (self.event_tx.clone(), self.author()) else {
+        let (Some(tx), Some(author), Some(exchange_key)) = (
+            self.event_tx.clone(),
+            self.author(),
+            self.exchange_key.clone(),
+        ) else {
             let stopped = DeletionStep::Stopped(AuthFailure::SessionEnded);
             return self.reply(id, RestEvent::Deletion(stopped));
         };
         let auth = self.auth_context();
         let api = Url::<ApiRoot>::of(self.url_scheme, &self.api_base);
         let logic_tx = self.logic_tx.clone();
+        let own = self.own_keys_with(exchange_key);
         crate::spawn(async move {
             let tell = |step| tell(&logic_tx, id, step);
             let account = Account {
@@ -139,6 +202,7 @@ impl SyncState {
                 auth: &auth,
                 api: &api,
                 author: &author,
+                own: &own,
             };
             let step = match account.answer(ask, &tell).await {
                 Ok(Some(plan)) => DeletionStep::Plan(plan),

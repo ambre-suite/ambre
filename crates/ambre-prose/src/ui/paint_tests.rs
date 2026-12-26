@@ -14,7 +14,7 @@ use ambre_draw::{Color, DocumentWalk};
 use super::{PagePalette, PageView, PageWalk};
 use crate::logic::ProseState;
 use crate::logic::outcome::{block_id, tree_id};
-use crate::message::{BlockId, BlockInit, CursorPosition, ProseCommand, RemoteCursor};
+use crate::message::{BlockId, BlockInit, CursorPosition, FindCommand, ProseCommand, RemoteCursor};
 use crate::ui::cache::{Builds, RunCache, RunKey};
 use crate::ui::state::ProseUiState;
 use crate::ui::tests::{append, down, laid_out};
@@ -401,11 +401,14 @@ fn the_current_match_alone_is_outlined() {
     let query = text.map(|text| {
         ambre_bus::app::find::FindQuery::new(text, crate::message::FindOptions::default())
     });
-    let first = outline(&mut ui, ProseCommand::FindStart { query });
-    let second = outline(&mut ui, ProseCommand::FindNext);
+    let first = outline(
+        &mut ui,
+        ProseCommand::Find(FindCommand::FindStart { query }),
+    );
+    let second = outline(&mut ui, ProseCommand::Find(FindCommand::FindNext));
     assert_eq!((first.len(), second.len()), (4, 4), "one box");
     assert!(second[0] > first[1], "{first:?} then {second:?}");
-    assert!(outline(&mut ui, ProseCommand::FindClose).is_empty());
+    assert!(outline(&mut ui, ProseCommand::Find(FindCommand::FindClose)).is_empty());
 }
 
 #[test]
@@ -2361,6 +2364,46 @@ fn a_note_in_a_row_after_a_cut_one_lands_on_its_rows_page() {
     let note = laid.notes.first().expect("the call reserves its note");
     assert!(laid.page_start < row_page, "the first row runs on");
     assert_eq!(note.page, row_page, "the note sits on its row's page");
+}
+
+/// The number each call of `block` is drawn as.
+fn call_numbers(ui: &ProseUiState, block: BlockId) -> Vec<String> {
+    ui.run_of(block)
+        .expect("a run")
+        .call_numbers()
+        .map(|number| number.text.to_owned())
+        .collect()
+}
+
+/// `PROSE-UI-649`: a call is drawn as the number of its note, in the body
+/// and in a table. A call added ahead of it renumbers it.
+#[test]
+fn a_call_is_drawn_as_the_number_of_its_note() {
+    use crate::logic::tables::tests::{cell_at, document_with_table, first_block_of, type_in};
+    let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 1, 1);
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
+    let cell = cell_at(&state, table, 0, 0);
+    type_in(&mut state, cell, "called");
+    let in_cell = block_id(first_block_of(&state, cell));
+    let body = append(&mut state, BlockInit::Paragraph, "Body text");
+    let note = |state: &mut ProseState, block_id, pos| {
+        state.handle_command(ProseCommand::InsertFootnote {
+            block_id,
+            pos: Pos::<DocChar>::new(pos),
+            note_text: "n".to_owned(),
+        });
+    };
+    note(&mut state, body, 4);
+    let mut ui = view_of(&mut state);
+    let glyphs_before = paint(&mut ui).count(glyphs);
+    assert_eq!(call_numbers(&ui, body), ["1"]);
+    note(&mut state, in_cell, 6);
+    let mut ui = view_of(&mut state);
+    assert_eq!(call_numbers(&ui, body), ["2"]);
+    assert_eq!(call_numbers(&ui, in_cell), ["1"]);
+    // A second call draws its number, the number of its note and its text.
+    let drawn = paint(&mut ui).count(glyphs).get() - glyphs_before.get();
+    assert!(drawn >= 3, "the page draws the new number: {drawn}");
 }
 
 /// `PROSE-UI-408`: a caret in a table cell is a caret in the document, so

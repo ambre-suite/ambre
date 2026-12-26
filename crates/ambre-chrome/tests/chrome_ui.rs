@@ -218,6 +218,50 @@ fn app_shell_owns_the_named_canvas_cell() {
     root.remove();
 }
 
+/// `CHROME-716`: when the keyboard scrolls the top of the page out of sight,
+/// the header comes down by as much, and goes back with it. The page plays
+/// the visual viewport of the phone, which no test browser has.
+#[wasm_bindgen_test]
+async fn the_header_comes_down_with_the_visible_part_of_the_page() {
+    let viewport = web_sys::window().unwrap().visual_viewport().unwrap();
+    let scroll_to = |top: f64| {
+        let seen = js_sys::Object::new();
+        js_sys::Reflect::set(&seen, &"value".into(), &top.into()).unwrap();
+        js_sys::Reflect::set(&seen, &"configurable".into(), &true.into()).unwrap();
+        js_sys::Object::define_property(&viewport, &"offsetTop".into(), &seen);
+        viewport
+            .dispatch_event(&web_sys::Event::new("scroll").unwrap())
+            .unwrap();
+    };
+    let root = mount_in_container(|| {
+        view! {
+            <AppShell>
+                <Header slot>"H"</Header>
+                <Toolbar slot>"T"</Toolbar>
+            </AppShell>
+        }
+    });
+    let header: web_sys::HtmlElement = root
+        .query_selector(".ambre-header")
+        .unwrap()
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    let state = || {
+        let top = header.style().get_property_value("top").unwrap();
+        (top, header.class_list().contains("ambre-header-lowered"))
+    };
+    assert_eq!(state(), (String::new(), false), "no keyboard");
+    scroll_to(120.0);
+    leptos::task::tick().await;
+    assert_eq!(state(), ("120px".to_owned(), true));
+    scroll_to(0.0);
+    leptos::task::tick().await;
+    assert_eq!(state(), (String::new(), false), "the keyboard is gone");
+    js_sys::Reflect::delete_property(&viewport, &"offsetTop".into()).unwrap();
+    root.remove();
+}
+
 // -- Shared status-bar chips (status.rs) -------------------------------------
 
 /// The readout follows the factor after a change, not only at mount
@@ -510,6 +554,40 @@ async fn a_burst_runs_once_with_its_last_value() {
 
     sleep(100).await;
     assert_eq!(*runs.borrow(), vec![4], "one run, with the last value");
+}
+
+/// `CHROME-689`: a press anywhere runs the held call before the element under
+/// it hears the press. The timer then runs nothing more.
+#[wasm_bindgen_test]
+async fn a_press_runs_the_held_call_first() {
+    let owner = Owner::new();
+    owner.set();
+    let order = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let debouncer = ambre_chrome::Debouncer::new();
+    for value in ["old", "last"] {
+        let order = order.clone();
+        debouncer.call(std::time::Duration::from_millis(30), move || {
+            order.borrow_mut().push(value);
+        });
+    }
+    let document = web_sys::window().unwrap().document().unwrap();
+    let canvas = document.create_element("div").unwrap();
+    document.body().unwrap().append_child(&canvas).unwrap();
+    let heard = order.clone();
+    let hear = leptos::wasm_bindgen::prelude::Closure::<dyn FnMut()>::new(move || {
+        heard.borrow_mut().push("press")
+    });
+    canvas
+        .add_event_listener_with_callback("pointerdown", hear.as_ref().unchecked_ref())
+        .unwrap();
+    let init = web_sys::PointerEventInit::new();
+    init.set_bubbles(true);
+    let press = web_sys::PointerEvent::new_with_event_init_dict("pointerdown", &init).unwrap();
+    canvas.dispatch_event(&press).unwrap();
+    assert_eq!(*order.borrow(), ["last", "press"]);
+    sleep(100).await;
+    assert_eq!(order.borrow().len(), 2, "the call runs once");
+    canvas.remove();
 }
 
 // -- Shared text-format controls (format.rs) ---------------------------------
@@ -1140,6 +1218,35 @@ fn palette_row_shows_home_region_and_chord() {
         .unwrap_or_default();
     assert!(chip.contains('K'), "the chip reads the chord: {chip:?}");
 
+    root.remove();
+}
+
+/// `CHROME-157`: a command its home does not show carries no region, and keeps
+/// its chord. The rows around it keep theirs.
+#[wasm_bindgen_test]
+fn a_command_its_home_does_not_show_names_no_region() {
+    const UNTAGGED: &[StaticKey<Commands>] = &[PALETTE_TABLE[0].id];
+    let owner = Owner::new();
+    owner.set();
+    let open = RwSignal::new(Openness::Open);
+    let root = mount_in_container(move || {
+        view! {
+            <ambre_chrome::CommandPalette
+                open=open
+                table=PALETTE_TABLE
+                on_command=Callback::new(move |_| {})
+                untagged=UNTAGGED
+            />
+        }
+    });
+    let count = |what: &str| root.query_selector_all(what).unwrap().length();
+    let first = ".ambre-palette-row:first-child";
+    assert_eq!(count(&format!("{first} .ambre-palette-home")), 0);
+    assert_eq!(count(&format!("{first} .ambre-palette-kbd")), 1);
+    assert_eq!(
+        count(".ambre-palette-home"),
+        count(".ambre-palette-row") - 1
+    );
     root.remove();
 }
 

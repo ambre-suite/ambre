@@ -22,10 +22,11 @@ use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::Closure;
 
 use super::find::BoardFind;
+use crate::message::Broadcast;
 use crate::ui::Tool;
 use crate::ui::interop::{DroppedFile, IMPORT_ACCEPT, accepts, media_type};
 use crate::ui::menu;
-use crate::ui::menu_bar::{PRESENT, PRESENT_FROM, PRESENT_VIEW};
+use crate::ui::menu_bar::{NEW_SLIDE, PRESENT, PRESENT_FROM, PRESENT_LIVE, PRESENT_VIEW};
 use crate::ui::palette::tool_for_command;
 
 use super::{
@@ -93,6 +94,8 @@ pub struct ToileHandler {
     /// The scope of the selection the view publishes. The PNG export reads
     /// whether it is one lone frame (`TOILE-IO-201`).
     pub scope: RwSignal<crate::ui::menu::CtxScope>,
+    /// Whether the next show starts live (`TOILE-UI-494`).
+    pub live_start: RwSignal<Broadcast>,
 }
 
 impl CommandHandler for ToileHandler {
@@ -114,6 +117,10 @@ impl CommandHandler for ToileHandler {
             menu::PASTE => return vec![ShellAction::Paste(PasteForm::Rich)],
             PALETTE => return vec![ShellAction::OpenPalette],
             SAVE_SEALED_FILE => return vec![ShellAction::OpenSealedSave],
+            PRESENT_LIVE => {
+                let next = super::presenter::other(self.live_start.get_untracked());
+                return vec![ShellAction::Send(ToileCommand::SetLiveStart(next))];
+            }
             FIND => self.find.port.open(ambre_chrome::FindMode::Find, None),
             // The file dialog is the board's (`TOILE-IO-020`): the board learns
             // of the file only once its bytes are read.
@@ -133,7 +140,12 @@ impl CommandHandler for ToileHandler {
                 return vec![ShellAction::RefreshDocuments];
             }
             LINK_SET => {
-                dialogs.link_text.set(String::new());
+                // The dialog opens on the address the element has.
+                let held = self.scope.with_untracked(|s| match &s.marks.link {
+                    Some(crate::message::LinkTarget::Url(url)) => url.as_str().to_owned(),
+                    _ => String::new(),
+                });
+                dialogs.link_text.set(held);
                 dialogs.link_error.set(None);
                 dialogs.link_open.set(Openness::Open);
                 // Both lists are read again. A frame may have been added since
@@ -196,6 +208,9 @@ impl CommandHandler for ToileHandler {
             // F5 starts the presentation, as the entry of the Ambre menu does,
             // and keeps the browser from reloading the page (`TOILE-UI-437`).
             PRESENT | PRESENT_FROM | PRESENT_VIEW => return KeyRoute::Run(self.on_command(id)),
+            // Taken in a text field too, as a slide is added from the title of
+            // another. Firefox mutes the tab on a Ctrl+M the page leaves it.
+            NEW_SLIDE => return KeyRoute::Run(self.on_command(id)),
             FIND => self.find.port.open(ambre_chrome::FindMode::Find, None),
             // `ToileView::handle_key` decodes every other chord on the canvas.
             _ => {}

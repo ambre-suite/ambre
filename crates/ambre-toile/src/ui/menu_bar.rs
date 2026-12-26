@@ -68,6 +68,10 @@ pub const PRESENT_FROM: StaticKey<Commands> = StaticKey::<Commands>::new("toile.
 /// Start the show with the presenter view in a window of its own
 /// (`TOILE-UI-487`). The view resolves it.
 pub const PRESENT_VIEW: StaticKey<Commands> = StaticKey::<Commands>::new("toile.present.view");
+/// Turn whether the next show starts live, as the switch in the menu of
+/// Present does (`TOILE-UI-583`). A phone draws no such menu. The page
+/// resolves it, since it alone holds the choice.
+pub const PRESENT_LIVE: StaticKey<Commands> = StaticKey::<Commands>::new("toile.present.live");
 /// Open the deck panel: the surface that adds a frame to the presentation,
 /// reorders it and removes it (`TOILE-FEAT-026`). A UI-only intent, like
 /// [`COMMENTS`]: the panel is chrome, and the board keeps no open flag.
@@ -88,6 +92,9 @@ pub const EMBED_DOC: StaticKey<Commands> = StaticKey::<Commands>::new("toile.fil
 /// (`CHROME-290`). A UI-only intent, like [`IMPORT_FILE`]: the board learns of
 /// the picture only once its bytes are read, and places it as an import.
 pub const INSERT_PICTURE: StaticKey<Commands> = StaticKey::<Commands>::new("toile.insert.picture");
+/// Add a slide after the current one (`TOILE-UI-551`). The view resolves the
+/// current slide from the selection, so this id emits no command of its own.
+pub const NEW_SLIDE: StaticKey<Commands> = StaticKey::<Commands>::new("toile.insert.slide");
 /// Put a link on the selected element (`TOILE-066`). A UI-only intent: the
 /// shell owns the chooser, because two of the three targets are things only it
 /// can offer. Those are an address it validates like an embed's, and the
@@ -154,6 +161,7 @@ pub const MENU_BAR_COMMANDS: &[StaticKey<Commands>] = &[
     EMBED_WEB,
     EMBED_DOC,
     INSERT_PICTURE,
+    NEW_SLIDE,
     LINK_SET,
     LINK_CLEAR,
     EXPORT_SVG,

@@ -85,6 +85,10 @@ pub struct Runtime<D> {
     /// amendments. They leave at the channel's next tick, which stamps them.
     /// Removed with the channel.
     pub(super) owed_replays: HashMap<Id<Channel>, Vec<crate::Replay>>,
+    /// The deltas a segment's lock refused before this client could write to
+    /// the successor (`MURMURE-953`). They are moved at the channel's next
+    /// tick that can. Removed with the channel.
+    pub(super) locked_deltas: HashMap<Id<Channel>, super::segments::Refused>,
     /// The edits and deletes the storage cap refused, written again at the
     /// channel's next send (`MURMURE-868`). Removed with the channel.
     pub(super) capped_replays: HashMap<Id<Channel>, Vec<crate::Replay>>,
@@ -210,6 +214,7 @@ impl<D> Runtime<D> {
             closing_segments: HashMap::new(),
             close_successors: HashMap::new(),
             owed_replays: HashMap::new(),
+            locked_deltas: HashMap::new(),
             capped_replays: HashMap::new(),
             channel_watchers: HashMap::new(),
             call_asks: HashMap::new(),
@@ -274,6 +279,7 @@ impl<D> Runtime<D> {
         self.closing_segments.clear();
         self.close_successors.clear();
         self.owed_replays.clear();
+        self.locked_deltas.clear();
         self.capped_replays.clear();
         self.channel_watchers.clear();
         self.channel_members.clear();

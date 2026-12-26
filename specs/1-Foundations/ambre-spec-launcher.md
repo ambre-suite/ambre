@@ -180,6 +180,7 @@ user reads the name back first.
 | `CHROME-657` | `POST` | A delete MUST leave with one press, and a toast MUST offer Undo once the relay took it. | this spec section 2, the trash; `ambre-spec-server.md`, `SRV-453` | `ambre_app::trash::tests::a_delete_offers_its_undo_once_the_relay_took_it` -- a refused delete offers none; `ambre_app::home::screen::tests::trash::one_press_deletes_and_the_row_leaves_at_once` -- wasm tier, the press sends the delete and opens no dialog; `ambre_app::home::screen::tests::trash::the_toasts_undo_a_delete_and_open_a_copy` -- wasm tier, Undo sends the restore | none | verified |
 | `CHROME-658` | `POST` | A row of the trash MUST leave it with the press that restores or erases its document. | this spec section 2, the trash; `CHROME-660` | `ambre_app::trash::tests::the_rows_of_the_trash_follow_a_press_at_once`; `ambre_app::home::screen::tests::trash::the_trash_lists_its_documents_and_a_restore_takes_the_row_off` -- wasm tier, the row is gone before any answer | none | verified |
 | `CHROME-669` | `FAIL` | Given a refusal of the relay, the row of that document MUST come back to the trash. | this spec section 2, the trash; `CHROME-658` | `ambre_app::trash::tests::the_rows_of_the_trash_follow_a_press_at_once` -- a refused act reads the trash again | none | verified |
+| `CHROME-710` | `FAIL` | Given a listing sent before a press on a row of the trash, its answer MUST NOT bring that row back. | this spec section 2, the trash; `CHROME-658` | `ambre_app::trash::tests::a_listing_sent_before_a_press_brings_no_row_back` -- the answer of the press reads the trash again, in both orders | none | verified |
 | `CHROME-670` | `FRAME` | A delete MUST NOT take another document off the list. | this spec section 2, the trash; `CHROME-657` | `ambre_app::home::screen::tests::trash::one_press_deletes_and_the_row_leaves_at_once` -- wasm tier, the two other rows stay | none | verified |
 | `CHROME-684` | `POST` | A restore, an erasure or an emptying asked in the trash MUST end at once the toast that undoes the delete of that document. | this spec section 2, the trash; `CHROME-657` | `ambre_app::home::screen::tests::trash::the_toasts_undo_a_delete_and_open_a_copy` -- wasm tier, each act ends its own toast and no other; `ambre_belt::trash::tests::a_deleted_document_waits_in_the_trash_and_comes_back` -- browser tier, the press on Restore | none | verified |
 | `CHROME-685` | `FAIL` | Given a document in the trash, its page MUST take no key of it, and refuse a command with the words of the card. | this spec section 2, the trash; `CHROME-662`; `ambre-spec-residency.md`, `RESID-046` | `ambre_app::trash::tests::the_page_of_a_deleted_document_tells_an_owner_from_a_member` -- the words, before and after the listing; `ambre_belt::trash::tests::the_owner_restores_from_the_page_of_the_document` -- browser tier, two chords and the letters between them, then the restored text | none | verified |
@@ -292,7 +293,7 @@ The first listing of the session failed, and the person asks it again.
   is not: it arrives decrypted from the Sync thread (`CHROME-044`). The launcher opens one
   unauthenticated same-origin read of the sign-in configuration, keeps the sign-in's own state and
   owns the local store. Each is an exception `UI-THREAD-004` names.
-* **Verification.** 192 `verified`, 1 `human-review`, 1 `unimplemented`. What holds is what a pure
+* **Verification.** 193 `verified`, 1 `human-review`, 1 `unimplemented`. What holds is what a pure
   function or one mounted control carries, and what a scan of the source refuses. Creation is held
   by the gate that keeps the named command off the page. A composed name is held by its type, which
   converts to no `String` (`CHROME-080`).
@@ -567,6 +568,10 @@ of the card (`CHROME-685`). The palette still opens, since it lists the rows of 
 
 A restore or an erasure asked in the trash takes the toast of that delete away (`CHROME-684`). Its
 Undo would act on a document that already left.
+
+Two requests can cross on the way. The relay can read the trash before an erasure and answer after
+it, so its list still holds the document. The page drops such a list, and reads the trash again once
+the erasure answered (`CHROME-710`).
 
 **The copy.** Duplicate makes a document of the user alone, from any document the user can read
 (`CHROME-663`). The page stays where it is, since a copy of large pictures takes a while, and the toast

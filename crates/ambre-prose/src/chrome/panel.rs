@@ -15,6 +15,7 @@ use ambre_chrome::{
     FontSizeSelect, JoinedGroup, Labelled, LengthField, PanelContent, PanelSection, Pressed,
     Segmented, SelectField,
 };
+use ambre_core::Flag as _;
 use ambre_core::{Mm, PrintLength, Pt, Rgba};
 use leptos::prelude::*;
 
@@ -27,7 +28,7 @@ use crate::message::{Align, ParagraphStyle, TriState};
 use crate::message::{DefaultFont, IndentStep, ParagraphKind, SelectionValues};
 use crate::ui::annotate::review_intent;
 use crate::ui::panel::{
-    self, CaretSuggestion, PageSetup, PanelKind, Paper, TextSelected, TextValue,
+    self, CaretSuggestion, LostNotes, PageSetup, PanelKind, Paper, TextSelected, TextValue,
 };
 use crate::ui::toolbar::state_of;
 
@@ -72,6 +73,10 @@ fn label_of(id: ambre_core::StaticKey<ambre_core::Properties>) -> String {
 /// The title and the sections of the page's context panel.
 pub fn prose_panel(signals: ProseSignals) -> PanelContent {
     let band = Memo::new(move |_| signals.band.get().map(|band| (band.side, band.target)));
+    let note = Memo::new(move |_| signals.notes.with(|notes| notes.focus.map(|f| f.ordinal)));
+    let lost = Memo::new(move |_| {
+        LostNotes::from_bool(signals.notes.with(|notes| !notes.lost.is_empty()))
+    });
     let kind = Memo::new(move |_| {
         let selected: TextSelected = signals.toolbar.with(|bar| bar.held);
         PanelKind::of(
@@ -81,6 +86,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
             signals.table_focus.get(),
         )
         .in_band(signals.page_setup.get(), band.get())
+        .in_note(signals.page_setup.get(), note.get())
     });
     // Page setup... moves the keyboard focus to the first control of the
     // page section, once the panel draws it (`PROSE-UI-324`).
@@ -596,7 +602,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
     let general_section = move || super::panel_style_edit::general_section(signals);
     let sections = Signal::derive(move || {
         super::panel_style_edit::edit_sections(editing.get())
-            .unwrap_or_else(|| panel::sections(kind.get(), at_caret.get()))
+            .unwrap_or_else(|| panel::sections(kind.get(), at_caret.get(), lost.get()))
             .into_iter()
             .filter_map(|key| {
                 Some(match key {
@@ -610,6 +616,12 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                         let title = ambre_commands::tr!("Header and footer");
                         PanelSection::new(k, title, icondata::LuPanelTop, move || {
                             super::bands::band_section(signals)
+                        })
+                    }
+                    k if k == panel::LOST_NOTES => {
+                        let title = ambre_commands::tr!("Notes with no number");
+                        PanelSection::new(k, title, icondata::LuAsterisk, move || {
+                            super::notes::lost_section(signals)
                         })
                     }
                     k if k == panel::TEXT => PanelSection::new(
@@ -692,7 +704,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
     let written = PanelContent {
         title: Signal::derive(move || match editing.get() {
             Some(_) => ambre_commands::tr!("Edit style").to_owned(),
-            None => kind.get().title().to_owned(),
+            None => kind.get().title().into_owned(),
         }),
         subtitle: Signal::derive(move || match editing.get() {
             Some(style) => super::panel_style_edit::name_of(signals, &style),
@@ -703,6 +715,8 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
             ),
         }),
         sections,
+        aside: None,
     };
-    ambre_chrome::PageAccess::here().panel(written, read)
+    let shown = ambre_chrome::PageAccess::here().panel(written, read);
+    super::review::over(signals, shown)
 }

@@ -45,6 +45,8 @@ pub mod cover;
 mod creation;
 /// An entry of the creation bar that opens a menu of commands.
 mod creation_menu;
+/// A day as a person reads it.
+mod day;
 /// A debouncer that coalesces a burst of edits into one action.
 mod debounce;
 /// The native `<dialog>` modal, which suspends the frame loop.
@@ -67,6 +69,9 @@ pub mod glyph;
 mod handler;
 /// The pieces of the shared header.
 mod header;
+/// The one call a debouncer holds, on its timer and on the next press.
+#[cfg(target_arch = "wasm32")]
+mod held_call;
 /// The scan of the shell stylesheet for a control a hover alone reveals.
 #[cfg(test)]
 mod hover_scan;
@@ -118,7 +123,7 @@ pub use color::{
 };
 pub use command::{Availability, CommandStates, Toggle, keybinding_from_event};
 pub use composed::ComposedName;
-pub use context_menu::{ContextMenu, MenuEntry, MenuItem, MenuNote, RowWeight};
+pub use context_menu::{ContextMenu, ItemRow, MenuEntry, MenuItem, MenuNote, RowWeight};
 pub use context_panel::{
     ContextPanel, DockSide, Fold, PanelContent, PanelPrefs, PanelSection, PanelWidth, PhoneSheet,
     SectionHead, show_panel, show_section,
@@ -129,6 +134,7 @@ pub use controls::{
 };
 pub use creation::{CreationBar, CreationSlot, creation_entries};
 pub use creation_menu::CreationMenu;
+pub use day::day_of;
 pub use debounce::{DRAG_DEBOUNCE, Debouncer};
 pub use dialog::{Dialog, Dismissal, ModalHold};
 pub use find::{
@@ -145,8 +151,8 @@ pub use format::{
 pub use gallery::Gallery;
 pub use handler::{CommandHandler, FileAccept, FilePick, KeyRoute, KeyTarget, ShellAction};
 pub use header::{
-    CommandSearch, HeaderMenu, MenuRequest, PrimaryButton, SEARCH_LABEL, Selection, show_export,
-    take_export_request,
+    CommandSearch, HeaderMenu, HistoryButtons, HistoryReach, MenuRequest, PrimaryButton,
+    SEARCH_LABEL, Selection, show_export, take_export_request,
 };
 pub use kit::{
     Choice, ColourField, ColourLayout, CommandButton, Field, FieldLength, FontField, Labelled,

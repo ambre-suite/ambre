@@ -75,7 +75,8 @@ impl OdpReader<'_, '_> {
         if context.owner == Owner::Own
             && let Some(id) = item_id(shape)
         {
-            out.ids.push((id.to_owned(), at));
+            // A glue point of this format names its edge, so no table is kept.
+            out.ids.push((id.to_owned(), at, &[]));
         }
         Ok(())
     }
@@ -420,8 +421,8 @@ impl OdpReader<'_, '_> {
             let item = out
                 .ids
                 .iter()
-                .find(|(held, _)| held == id)
-                .map(|(_, at)| *at)?;
+                .find(|(held, ..)| held == id)
+                .map(|(_, at, _)| *at)?;
             let placement = match out.items.get(item.to_usize()) {
                 Some(Item::Shape(shape)) => shape.at,
                 _ => return None,

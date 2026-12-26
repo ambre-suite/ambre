@@ -28,23 +28,26 @@ impl ToileView {
             super::hit::frame_title_at(&self.display, screen, &self.cam, lock)
                 .or_else(|| super::hit::topmost_of(&self.display.nodes, world, self.pick(), lock))
         };
-        let target = match under(LockState::Unlocked) {
-            Some(hit) => Some(resolve_group_target(
-                hit,
-                &self.display,
-                self.group_scope.as_ref(),
-            )),
-            None => {
+        let unlocked = under(LockState::Unlocked)
+            .map(|hit| resolve_group_target(hit, &self.display, self.group_scope.as_ref()));
+        // An unlocked element takes the click, then an arrow. A locked element
+        // is a background, so it comes last (`TOILE-UI-560`).
+        let arrow = match unlocked {
+            Some(_) => None,
+            None => super::label::connector_at(&self.display.nodes, world, self.pick()),
+        };
+        let target = match (unlocked, &arrow) {
+            (Some(hit), _) => Some(hit),
+            (None, Some(_)) => None,
+            (None, None) => {
                 under(LockState::Locked).map(|hit| super::tool::locked_target(hit, &self.display))
             }
         };
-        // The context menu addresses elements only. A right-click off them
-        // drops the arrows, and offers no entry that would do nothing to them
-        // (`toile-connectors` section 6).
-        let held = target.as_ref().is_some_and(|t| self.selection.contains(t));
+        let held = target.as_ref().is_some_and(|t| self.selection.contains(t))
+            || arrow.as_ref().is_some_and(|a| self.arrows.contains(a));
         if !held {
             self.selection = target.into_iter().collect();
-            self.arrows.clear();
+            self.arrows = arrow.into_iter().collect();
         }
         self.overlay_dirty = true;
         self.publish_ctx_scope(keyed);
@@ -55,13 +58,7 @@ impl ToileView {
     /// the input path `cfg`-agnostic.
     #[cfg(target_arch = "wasm32")]
     fn publish_ctx_scope(&self, keyed: Option<ambre_core::Point<Px<View>>>) {
-        let mut scope = super::menu::ctx_scope_for(
-            &self.selection,
-            self.group_scope.as_ref(),
-            &self.selection_data,
-            &self.selection_framed,
-            &self.display,
-        );
+        let mut scope = self.menu_scope();
         scope.keyed = keyed;
         self.ctx_scope.set(scope);
         // The style inspector shares the same publish point
@@ -79,6 +76,33 @@ impl ToileView {
         }
         #[cfg(not(test))]
         let _ = keyed;
+    }
+
+    /// What the context menu, the panel and the bar read of the selection. A
+    /// selection of arrows alone names its lines.
+    #[cfg(any(test, target_arch = "wasm32"))]
+    pub(super) fn menu_scope(&self) -> super::menu::CtxScope {
+        let mut scope = super::menu::ctx_scope_for(
+            &self.selection,
+            self.group_scope.as_ref(),
+            &self.selection_data,
+            &self.selection_framed,
+            &self.display,
+        );
+        scope.marks = self.marks();
+        if self.selection.is_empty() {
+            scope.wire = super::arrow::WireLook::of(&self.arrows, &self.display);
+        }
+        if scope.wire.is_some() {
+            scope.site = super::menu::ClickSite::Selection;
+        }
+        scope
+    }
+
+    /// The link and the reactions of the selected elements (`TOILE-UI-563`).
+    #[cfg(any(test, target_arch = "wasm32"))]
+    fn marks(&self) -> crate::ui::marks::Marks {
+        crate::ui::marks::Marks::of(&self.selection, &self.selection_data, &self.selection_own)
     }
 
     /// Open the context menu from a key, over the selection as it stands
@@ -147,9 +171,12 @@ impl ToileView {
     /// Announce the selection through the shared live region (`CHROME-023`).
     /// A lone element waits for its data, which carries its kind and text.
     pub(super) fn announce_selection(&self) {
-        if let Some(text) =
+        let text = if self.selection.is_empty() && !self.arrows.is_empty() {
+            super::a11y::arrows_announcement(&self.arrows, &self.display)
+        } else {
             super::a11y::selection_announcement(&self.selection, &self.selection_data)
-        {
+        };
+        if let Some(text) = text {
             self.text_input.announce(&text);
         }
     }
@@ -187,37 +214,18 @@ impl ToileView {
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) fn drain_menu_cmd(&mut self) {}
 
-    /// Drain a whole-style edit the inspector emitted and apply it to the live
-    /// selection as one `RestyleElements` (`toile-styles` /
-    /// `toile-styles`). The DOM inspector cannot name the selection, so
-    /// the view attaches it here. Wasm-only; a host no-op keeps `update`
-    /// cfg-agnostic.
+    /// Drain the writes of the panel and of the selection bar, in the order
+    /// the user made them. The DOM cannot name the selection, so the view
+    /// attaches it here. Wasm-only; a host no-op keeps `update` cfg-agnostic.
     #[cfg(target_arch = "wasm32")]
-    pub(super) fn drain_restyle(&mut self) {
-        let Some(style) = self.restyle.get_untracked() else {
-            return;
-        };
-        self.restyle.set(None);
-        self.apply_restyle(style);
-    }
-    #[cfg(not(target_arch = "wasm32"))]
-    pub(super) fn drain_restyle(&mut self) {}
-
-    /// Drain a write of the position section and send its one command, so
-    /// one write is one undo step (`CHROME-248`). Wasm-only.
-    #[cfg(target_arch = "wasm32")]
-    pub(super) fn drain_place(&mut self) {
-        let Some(edit) = self.place.get_untracked() else {
-            return;
-        };
-        self.place.set(None);
-        if let Some(command) = edit.command() {
-            self.send_edit(command);
-            self.needs_full = true;
+    pub(super) fn drain_panel_edits(&mut self) {
+        let edits = self.panel_edits.try_update_untracked(std::mem::take);
+        for edit in edits.unwrap_or_default() {
+            self.apply_panel_edit(edit);
         }
     }
     #[cfg(not(target_arch = "wasm32"))]
-    pub(super) fn drain_place(&mut self) {}
+    pub(super) fn drain_panel_edits(&mut self) {}
 
     /// Send a write of the board section as its one command. Then publish
     /// the look of the board on change, for the panel and the status bar.
@@ -272,30 +280,33 @@ impl ToileView {
         super::grid::snap_step(self.grid, self.snap, self.cam.zoom, self.display.grid_unit)
     }
 
-    /// Write one style on the selected arrows, through their own command
-    /// (`toile-connectors`).
+    /// Send one write of the panel as its one command, so one write is one
+    /// undo step. The command names the field alone: the Logic thread lays it
+    /// over the state it holds (`CHROME-688`). A look goes to the elements or
+    /// the arrows the write names, and never to the selection of now
+    /// (`TOILE-UI-540`). A locked element is named too: the refusal belongs to
+    /// the write (`TOILE-UI-182`). The selection stays as it was
+    /// (`TOILE-UI-176`, `TOILE-UI-181`).
     #[cfg(any(test, target_arch = "wasm32"))]
-    fn restyle_arrows(&mut self, style: crate::message::ElementStyle) {
-        if !self.arrows.is_empty() {
-            let ids = self.arrows.clone();
-            self.send_edit(ToileCommand::RestyleConnectors { ids, style });
-            self.needs_full = true;
-        }
-    }
-
-    /// Apply a whole style from the inspector to the live selection, locked
-    /// members included: the refusal belongs to the write (`TOILE-UI-182`).
-    /// The selection itself is left as it was (`TOILE-UI-176`).
-    #[cfg(any(test, target_arch = "wasm32"))]
-    pub(super) fn apply_restyle(&mut self, style: crate::message::ElementStyle) {
-        if self.selection.is_empty() {
-            self.restyle_arrows(style);
-            return;
-        }
-        self.send_edit(ToileCommand::RestyleElements {
-            ids: self.selection.clone(),
-            style,
-        });
+    pub(super) fn apply_panel_edit(&mut self, edit: crate::ui::panel::PanelEdit) {
+        use crate::ui::panel::PanelEdit;
+        use crate::ui::style::Styled;
+        let command = match edit {
+            PanelEdit::Text(on, edit) => return self.apply_text_edit(on, edit),
+            PanelEdit::Place(id, field) => ToileCommand::PlaceElement { id, field },
+            PanelEdit::Layout(id, edit) => ToileCommand::EditLayout { frame: id, edit },
+            PanelEdit::Look(Styled::Elements(ids), edits) => {
+                ToileCommand::RestyleElements { ids, edits }
+            }
+            PanelEdit::Look(Styled::Letters(id), edits) => ToileCommand::RestyleElements {
+                ids: vec![id],
+                edits,
+            },
+            PanelEdit::Look(Styled::Arrows(ids), edits) => {
+                ToileCommand::RestyleConnectors { ids, edits }
+            }
+        };
+        self.send_edit(command);
         self.needs_full = true;
     }
 
@@ -326,13 +337,7 @@ impl ToileView {
         if self.style_model.get_untracked() != model {
             self.style_model.set(model);
         }
-        let mut scope = super::menu::ctx_scope_for(
-            &self.selection,
-            self.group_scope.as_ref(),
-            &self.selection_data,
-            &self.selection_framed,
-            &self.display,
-        );
+        let mut scope = self.menu_scope();
         scope.keyed = self.ctx_scope.get_untracked().keyed;
         if self.ctx_scope.get_untracked() != scope {
             self.ctx_scope.set(scope);
@@ -343,15 +348,18 @@ impl ToileView {
 
     /// What the panel and the bar show: the text under edit, the selected
     /// elements, else the selected arrows. With both, the panel speaks of the
-    /// elements (`TOILE-UI-525`). One register holds a whole style, and a
-    /// note's would take the line of an arrow away.
+    /// elements (`TOILE-UI-525`): a note has no border, and its panel
+    /// says nothing of the line of an arrow.
     #[cfg(any(test, target_arch = "wasm32"))]
     pub(super) fn panel_model(&self) -> Option<super::style::StyleModel> {
         self.edited_model().or_else(|| {
             if self.selection.is_empty() {
                 super::style::arrow_style_scope(&self.arrows, &self.display)
             } else {
-                super::style::style_scope_for(&self.selection, &self.selection_data)
+                let mut model =
+                    super::style::style_scope_for(&self.selection, &self.selection_data)?;
+                model.marks = self.marks();
+                Some(model)
             }
         })
     }
@@ -383,8 +391,8 @@ impl ToileView {
         &self,
         canvas_origin: ambre_core::Point<ambre_core::Px<ambre_core::Css>>,
     ) -> Option<super::floatbar::FloatBar> {
-        if self.selection.is_empty()
-            || self.machine.is_active()
+        if self.machine.is_active()
+            || self.arrow_drag.is_some()
             || self.panning.is_some()
             || self
                 .editor
@@ -392,6 +400,14 @@ impl ToileView {
                 .is_some_and(|editor| editor.dressed().is_none())
         {
             return None;
+        }
+        if self.selection.is_empty() {
+            return super::floatbar::over_arrows(
+                &self.arrows,
+                &self.display,
+                &self.cam,
+                canvas_origin,
+            );
         }
         super::floatbar::build_floatbar(
             &self.selection,
@@ -404,78 +420,35 @@ impl ToileView {
             ..bar
         })
     }
-
-    /// Drain a single-field style edit the floating bar emitted (`toile-styles`)
-    /// and apply it to the live selection as one whole-register `RestyleElements`
-    /// (`toile-styles`). The base is the selection's freshly-derived common style
-    /// so the untouched attributes are preserved. Only the emitted field is
-    /// overwritten, so back-to-back bar edits never clobber one another. The view
-    /// attaches the ids the DOM bar cannot name. Wasm-only; a host no-op keeps
-    /// `update` cfg-agnostic.
-    #[cfg(target_arch = "wasm32")]
-    pub(super) fn drain_quick_style(&mut self) {
-        let Some(edit) = self.quick_style.get_untracked() else {
-            return;
-        };
-        self.quick_style.set(None);
-        self.apply_quick_style(edit);
-    }
-    #[cfg(not(target_arch = "wasm32"))]
-    pub(super) fn drain_quick_style(&mut self) {}
-
-    /// Apply one bar edit to the live selection. The base is the selection's
-    /// style as it stands now, so two quick edits compose (`TOILE-UI-179`).
-    /// The selection itself is left as it was (`TOILE-UI-181`).
-    #[cfg(any(test, target_arch = "wasm32"))]
-    pub(super) fn apply_quick_style(&mut self, edit: super::floatbar::StyleEdit) {
-        if let super::floatbar::StyleEdit::Text(edit) = edit {
-            return self.apply_text_edit(edit);
-        }
-        if self.selection.is_empty() {
-            if let Some(model) = super::style::arrow_style_scope(&self.arrows, &self.display) {
-                let mut style = model.base;
-                edit.apply_to(&mut style);
-                self.restyle_arrows(style);
-            }
-            return;
-        }
-        let mut style = super::style::style_scope_for(&self.selection, &self.selection_data)
-            .map(|m| m.base)
-            .unwrap_or_default();
-        // Overwrite only the one field the bar changed, on the freshly-derived
-        // common style -- host-tested in `ui::floatbar` (no-clobber property).
-        edit.apply_to(&mut style);
-        self.send_edit(ToileCommand::RestyleElements {
-            ids: self.selection.clone(),
-            style,
-        });
-        self.needs_full = true;
-    }
 }
 
 impl ToileView {
     /// Send one change of the look of a text (`TOILE-UI-514`). Under edit it
-    /// goes to the letters or the paragraphs selected. With no editor it goes
-    /// to each whole text selected. The place in height is a field of the
-    /// element, so it is one command under edit too.
+    /// goes to the letters or the paragraphs selected, else to each whole text
+    /// `on` names. The place in height is a field of the element, so it is one
+    /// command under edit too. Letters whose editor closed since take
+    /// nothing, and neither does the whole text around them.
     #[cfg(any(test, target_arch = "wasm32"))]
-    fn apply_text_edit(&mut self, edit: crate::message::TextEdit) {
-        let edited = self
-            .editor
-            .as_ref()
-            .filter(|editor| editor.dressed().is_some())
-            .and_then(|editor| editor.target().element().cloned());
-        let ids = match edited {
-            Some(_) if !matches!(edit, crate::message::TextEdit::Place(_)) => {
-                return self.format_edit(edit);
+    fn apply_text_edit(&mut self, on: super::style::Styled, edit: crate::message::TextEdit) {
+        use super::style::Styled;
+        let ids = match on {
+            Styled::Letters(id) if matches!(edit, crate::message::TextEdit::Place(_)) => vec![id],
+            Styled::Letters(id) => {
+                let open = self
+                    .editor
+                    .as_ref()
+                    .filter(|editor| editor.dressed().is_some())
+                    .and_then(|editor| editor.target().element());
+                if open == Some(&id) {
+                    self.format_edit(edit);
+                }
+                return;
             }
-            Some(id) => vec![id],
-            None => self.selection.clone(),
+            Styled::Elements(ids) => ids,
+            Styled::Arrows(_) => return,
         };
-        if !ids.is_empty() {
-            self.send_edit(ToileCommand::FormatText { ids, edit });
-            self.needs_full = true;
-        }
+        self.send_edit(ToileCommand::FormatText { ids, edit });
+        self.needs_full = true;
     }
 
     /// A canvas screen point in the viewport a `position: fixed` DOM overlay is

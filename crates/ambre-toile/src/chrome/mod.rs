@@ -14,6 +14,8 @@
 /// The three choosers: a web embed, a document embed and a link.
 mod choosers;
 pub use choosers::{DocChoice, ToileChoosers};
+/// The three combinations of shapes.
+mod combine;
 /// The inbound event mirror that keeps the Undo and Redo affordances current.
 mod commands;
 /// The comments panel and the drop composer.
@@ -22,7 +24,11 @@ mod comments;
 mod deck;
 /// The editing chrome, mounted only while the board is not presenting.
 mod editing;
+/// The Layout section of the panel.
+mod layout;
 pub use editing::EditingSurfaces;
+/// What the panel and the bar share over the selected arrows.
+mod arrow;
 /// The Find panel, opened by Ctrl+F.
 mod find;
 /// The floating selection toolbar that follows the selection.
@@ -79,6 +85,9 @@ pub use find::BoardFind;
 pub use crate::ui::comments::{CommentDraft, CommentIntent, CommentSignals, ThreadFilter};
 pub use floatbar::{SelectionToolbar, quick_entries, quick_focus};
 pub use menu::context_entries_for;
+/// The emoji of the user on the selection, and its link.
+mod marks;
+pub use marks::quick_reactions;
 /// The asset of each glyph a command of the board declares.
 mod icons;
 /// The entry points the launcher calls on Toile.
@@ -86,7 +95,7 @@ mod launcher;
 pub use launcher::{DOC_TYPE, bind_keys, icon_of, new_doc_label, page_access};
 
 pub use palette::{ToolPalette, creation_run};
-pub use presenter::{FollowAgain, FollowChip, PresentSplit, PresenterPanel};
+pub use presenter::{FollowAgain, FollowChip, PresentSplit, PresenterPanel, live_title};
 pub use presenter_view::{PresenterRemote, PresenterScreen, PresenterView};
 pub use status::StatusBar;
 
@@ -107,7 +116,7 @@ pub use crate::ui::status::SelStats;
 // The floating selection toolbar's model + single-field style payload are pure
 // and host-tested in `ui::floatbar` (like `ui::status` / `ui::style`); the
 // launcher names them through `toile_chrome`.
-pub use crate::ui::floatbar::{FloatBar, StyleEdit};
+pub use crate::ui::floatbar::FloatBar;
 
 // The tool palette's command surface is pure and host-tested in
 // `ui::palette`, like `ui::find` / `ui::menu`. The launcher consumes it

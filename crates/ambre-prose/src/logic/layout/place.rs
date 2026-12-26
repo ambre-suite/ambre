@@ -7,6 +7,7 @@
 
 use crate::logic::layout::measure::{Block, BlockLine, TextMetrics};
 use crate::logic::layout::run::{RunChar, ShapedRun, TableShape};
+use crate::message::DocChar;
 use crate::message::{BlockType, FootnoteCall, KeepTogether, KeepWithNext, LoneLines, Page};
 use ambre_core::id::{Footnote, Id};
 use ambre_core::index::{Len, Pos, Span};
@@ -24,6 +25,9 @@ const MIN_LINES_AT_BREAK: Len<BlockLine> = Len::<BlockLine>::new(2);
 /// where no note gives one of its own.
 pub const NOTE_SEPARATOR: Px<Doc> = Px::<Doc>::new(8.0);
 
+/// Where a call sits: its block, and its place in the text of that block.
+pub type CallSpot = (TreeID, Pos<DocChar>);
+
 /// One footnote a block calls, as pass 0 numbered and measured it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct NoteCall {
@@ -33,6 +37,8 @@ pub struct NoteCall {
     /// Counted before placement, from the calls in document order
     /// (`PROSE-117`).
     pub ordinal: Ordinal<FootnoteCall>,
+    /// The text the call sits in, a cell's in a table, and its place there.
+    pub at: CallSpot,
     /// The line of the block the call sits on: a table's row, a text's line.
     pub line: Pos<BlockLine>,
     /// The note's shaped text, or its number when that is taller, and the
@@ -51,6 +57,8 @@ pub struct FootnoteLayout {
     /// The block holding the note's text, the caret's address in it.
     pub block_id: TreeID,
     pub ordinal: Ordinal<FootnoteCall>,
+    /// The text its call sits in, a cell's in a table, and its place there.
+    pub at: CallSpot,
     pub page: Pos<Page>,
     pub height: Px<Doc>,
     /// The top of the note from the top of `page`, in a flow, which draws it
@@ -336,6 +344,7 @@ impl Cursor {
             footnote_id: note.footnote_id,
             block_id: note.block_id,
             ordinal: note.ordinal,
+            at: note.at,
             page: self.page,
             height: note.height,
             flow_top: None,

@@ -137,6 +137,49 @@ fn a_thread_marks_its_range_and_no_character_outside_it() {
     assert_eq!(texts(&state, id), vec!["Why brave?".to_owned()]);
 }
 
+/// `PROSE-FEAT-502`: each comment command answers the threads as the document
+/// holds them once it ran, so its author sees what they just did.
+#[test]
+fn each_command_answers_the_threads_it_leaves() {
+    let (mut alice, block) = document(ambre_core::PeerId::new(1), ALICE, "the quick fox");
+    let now = Instant::<Authored>::new(10);
+    let range = index::Span::<DocChar>::new(Pos::<DocChar>::ZERO, Pos::<DocChar>::new(3));
+    let mut run = |command: &dyn Fn(Option<CommentThread>) -> ProseCommand| {
+        let command = command(alice.comments().pop());
+        let outcome = alice.handle_command(command.clone());
+        let answered = outcome.display.iter().find_map(|event| match event {
+            ProseEvent::CommentsUpdated { threads } => Some(threads.clone()),
+            _ => None,
+        });
+        assert_eq!(answered, Some(alice.comments()), "{command:?}");
+    };
+    run(&|_| ProseCommand::AddComment {
+        block_id: block,
+        range,
+        text: "why".to_owned(),
+        now,
+    });
+    run(&|thread| ProseCommand::ReplyToComment {
+        comment_id: thread.expect("a thread").comment_id,
+        text: "because".to_owned(),
+        now,
+    });
+    run(&|thread| {
+        let thread = thread.expect("a thread");
+        ProseCommand::EditCommentReply {
+            comment_id: thread.comment_id,
+            reply_id: thread.replies[1].reply_id,
+            new_text: "it is quick".to_owned(),
+        }
+    });
+    run(&|thread| ProseCommand::ResolveComment {
+        comment_id: thread.expect("a thread").comment_id,
+    });
+    run(&|thread| ProseCommand::DeleteComment {
+        comment_id: thread.expect("a thread").comment_id,
+    });
+}
+
 /// Opening a thread leaves the text and every other thread as they were
 /// (`PROSE-FEAT-189`).
 #[test]

@@ -10,7 +10,7 @@ pub(super) fn expect_ok(request: &Outgoing, resp: &Incoming) -> Result<(), HttpE
     if resp.status.is_success() {
         return Ok(());
     }
-    let code = if matches!(resp.status.get(), 401 | 403 | 409 | 507) {
+    let code = if matches!(resp.status.get(), 401 | 403 | 409 | 423 | 507) {
         crate::json::read_whole::<RefusalBody>(serde_json::Deserializer::from_slice(
             resp.body.as_bytes(),
         ))

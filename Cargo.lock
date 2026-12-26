@@ -695,6 +695,7 @@ dependencies = [
  "ambre-pptx",
  "base64 0.22.1",
  "criterion",
+ "fdeflate",
  "i_overlay",
  "icondata",
  "image",

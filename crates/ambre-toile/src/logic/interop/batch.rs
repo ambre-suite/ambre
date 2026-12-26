@@ -224,6 +224,8 @@ pub enum ImportError {
     Decode(String),
     #[error("failed to decode image: {0}")]
     Jpeg(ambre_convert::jpeg::JpegRefusal),
+    #[error("failed to decode image: {0}")]
+    Png(ambre_convert::raster::RasterRefusal),
     #[error("import exceeds the element limit ({limit})")]
     TooManyElements {
         limit: ambre_core::Count<ambre_core::Elements>,
@@ -261,10 +263,11 @@ impl ImportError {
                 InteropError::ParseFailed(FileRefusal::OtherDocument)
             }
             Self::Jpeg(ambre_convert::jpeg::JpegRefusal::PastBound { .. })
+            | Self::Png(ambre_convert::raster::RasterRefusal::PastBound { .. })
             | Self::TooManyElements { .. }
             | Self::TooDeep { .. }
             | Self::ImageTooLarge { .. } => InteropError::Stopped(StopCause::PastBound),
-            Self::Jpeg(_) => InteropError::ParseFailed(FileRefusal::Malformed),
+            Self::Jpeg(_) | Self::Png(_) => InteropError::ParseFailed(FileRefusal::Malformed),
             Self::Empty => InteropError::Stopped(StopCause::NothingToConvert),
         }
     }

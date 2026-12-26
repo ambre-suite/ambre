@@ -122,8 +122,8 @@ writers race for.
 
 1. Refuse a new name that exists, or that the grammar would not read (`TRAME-400`).
 2. Move the definition to the new key as it is stored.
-3. Rewrite each formula that uses the name: the cells of every sheet, those of a removed line
-   among them, and the operands of the rules (`TRAME-398`).
+3. Rewrite each formula that uses the name (`TRAME-398`): the cells of every sheet and the operands
+   of the rules. The cells of a removed line are among them.
 4. Commit once, reseed the engine, and send the delta.
 
 **Code.** `logic/rename_name.rs` -- `rename_name`; `logic/named.rs` -- `rebuild_named`,

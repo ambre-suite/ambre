@@ -98,10 +98,8 @@ pub(super) fn toile_signals(
         board: RwSignal::new(Default::default()),
         sel_stats: RwSignal::new(None),
         style_model: RwSignal::new(None),
-        restyle: RwSignal::new(None),
-        place: RwSignal::new(None),
+        panel_edits: RwSignal::new(Vec::new()),
         float_bar: RwSignal::new(None),
-        quick_style: RwSignal::new(None),
         comments: toile::CommentSignals {
             panel: RwSignal::new(ambre_toile::ui::PanelState::Closed),
             list: RwSignal::new(Vec::new()),
@@ -183,6 +181,11 @@ impl Mounted {
         read(&self.0.commands)
     }
 
+    /// The documents of the user, which the choosers offer.
+    pub(super) fn docs(&self) -> RwSignal<Vec<crate::landing::DocItem>> {
+        read(&self.0.docs)
+    }
+
     pub(super) fn anchor(
         &self,
     ) -> RwSignal<Option<ambre_core::Point<ambre_core::Px<ambre_core::View>>>> {
@@ -260,7 +263,7 @@ pub(super) fn mount(
         presenter_notes: RwSignal::new(String::new()),
         presenter_frame: RwSignal::new(None),
         broadcasting_toile: RwSignal::new(ambre_toile::message::Broadcast::Private),
-        live_start_toile: RwSignal::new(ambre_toile::message::Broadcast::Private),
+        live_start_toile: RwSignal::new(ambre_toile::message::Broadcast::Broadcasting),
         following_toile: RwSignal::new(None),
         presenter_peer_toile: RwSignal::new(None),
         perf_snap: RwSignal::new(Default::default()),
@@ -421,4 +424,43 @@ impl Drop for Picker {
         );
         let _ = close.call0(&wasm_bindgen::JsValue::NULL);
     }
+}
+
+/// A picture of four pixels by four.
+pub(super) const SQUARE: &[u8] = &[
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+    0x00, 0x00, 0x00, 0x04, 0x00, 0x00, 0x00, 0x04, 0x08, 0x02, 0x00, 0x00, 0x00, 0x26, 0x93, 0x09,
+    0x29, 0x00, 0x00, 0x00, 0x10, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0x50, 0x48, 0x58, 0x00,
+    0x47, 0x0c, 0xc4, 0x71, 0x00, 0xcc, 0x43, 0x12, 0x01, 0xb0, 0xb4, 0x9c, 0xd7, 0x00, 0x00, 0x00,
+    0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
+];
+
+/// A transfer of files, each with its name, its media type and its bytes.
+pub(super) fn files(of: &[(&str, &str, &[u8])]) -> web_sys::DataTransfer {
+    let data = web_sys::DataTransfer::new().unwrap();
+    for (name, media_type, bytes) in of {
+        let parts = js_sys::Array::of1(&js_sys::Uint8Array::from(*bytes));
+        let options = web_sys::FilePropertyBag::new();
+        options.set_type(media_type);
+        let file =
+            web_sys::File::new_with_u8_array_sequence_and_options(&parts, name, &options).unwrap();
+        data.items().add_with_file(&file).unwrap();
+    }
+    data
+}
+
+/// Raise the drag event `kind` on the canvas, the pointer `below` its top.
+/// Answers whether the page took it.
+pub(super) fn drag_at(kind: &str, below: f32, data: &web_sys::DataTransfer) -> bool {
+    let canvas = el(".ambre-canvas");
+    let rect = canvas.get_bounding_client_rect();
+    let init = web_sys::DragEventInit::new();
+    init.set_data_transfer(Some(data));
+    init.set_bubbles(true);
+    init.set_cancelable(true);
+    init.set_client_x(rect.left() as i32 + 300);
+    init.set_client_y((rect.top() as f32 + below) as i32);
+    let ev = web_sys::DragEvent::new_with_event_init_dict(kind, &init).unwrap();
+    canvas.dispatch_event(&ev).unwrap();
+    ev.default_prevented()
 }

@@ -110,6 +110,15 @@ impl ToileState {
             .first()
             .and_then(frame_of)
             .filter(|f| members.iter().all(|m| frame_of(m).as_ref() == Some(f)));
+        // What the members share is where they are drawn, not where a rule
+        // left their stored box.
+        let slot = shared_frame.as_ref().and_then(|f| {
+            let list = self.children_of(f);
+            list.iter().position(|id| members.contains(id))
+        });
+        for member in &members {
+            self.store_as_drawn(member);
+        }
         // Write the group and its member list before the first detach. A board
         // that refuses the group's map or list then refuses the group with the
         // members where they were.
@@ -168,7 +177,9 @@ impl ToileState {
             .insert(insert_at, NodeId::Element(id.clone()).encode().as_str());
         if let Some(f) = shared_frame {
             if let Some(list) = self.children_list(&f)
-                && list.push(id.as_str()).is_ok()
+                && list
+                    .insert(slot.unwrap_or(list.len()).min(list.len()), id.as_str())
+                    .is_ok()
             {
                 self.link_parent(&id, &f);
             }
@@ -255,6 +266,7 @@ impl ToileState {
     /// and the caches. Answers the frame that took the children, if one did,
     /// so the caller can clamp them above it once the group's node is gone.
     fn unbind_group(&mut self, group: &Id<Element>) -> Option<Id<Element>> {
+        self.store_as_drawn(group);
         let children = self.children_of(group);
         // The group's own parent takes the children (`TOILE-157`): its
         // enclosing group, else the frame that holds it. Peers that saw
@@ -271,14 +283,18 @@ impl ToileState {
         // dangling entry, desyncing the parent cache from a full rebuild. Then
         // append the surviving children to its parent (the board, when it
         // had none).
+        let slot = parent
+            .as_ref()
+            .and_then(|p| self.children_of(p).iter().position(|id| id == group));
         for holder in self.parents_of(group).to_vec() {
             self.remove_child(&holder, group);
         }
         if let Some(p) = &parent
             && let Some(list) = self.children_list(p)
         {
-            for c in &children {
-                if list.push(c.as_str()).is_ok() {
+            for (i, c) in children.iter().enumerate() {
+                let at = slot.map_or(list.len(), |slot| slot + i).min(list.len());
+                if list.insert(at, c.as_str()).is_ok() {
                     self.link_parent(c, p);
                 }
             }

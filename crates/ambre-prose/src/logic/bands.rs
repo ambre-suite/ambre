@@ -419,8 +419,9 @@ impl ProseState {
 
     /// Commit a band write and tell the view the bands as they now stand.
     fn commit_bands(&mut self) -> ProseOutcome {
-        let bands = self.bands();
-        self.commit_with(vec![ProseEvent::BandsUpdated { bands }])
+        self.commit_then(|state| ProseEvent::BandsUpdated {
+            bands: state.bands(),
+        })
     }
 }
 

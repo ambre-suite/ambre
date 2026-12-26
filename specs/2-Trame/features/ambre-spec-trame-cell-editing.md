@@ -125,6 +125,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-FEAT-083` | `POST` | A `DateRange` validation MUST admit a value whose date serial lies between its bounds, each end admitted, and refuse every other value. | this spec section 3 | `ambre_trame::logic::tests::group19::a_date_rule_admits_the_dates_between_its_bounds` -- a typed date in range, one past each end, an open end, and a text | none | verified |
 | `TRAME-FEAT-084` | `POST` | A `ListRange` validation MUST admit a value equal, the case folded, to the value a cell of its range shows, and refuse every other value. | this spec section 3 | `ambre_trame::logic::tests::group19::a_list_from_a_range_admits_what_the_range_shows` -- a text, a number, a formula result, and a value the range lacks | none | verified |
 | `TRAME-FEAT-086` | `FAIL` | A `ListRange` validation over more than `LIST_RANGE_MAX_CELLS` cells, or over a sheet no tab carries, MUST be refused as not supported. | this spec section 3 | `ambre_trame::logic::tests::group19::a_list_range_too_large_or_off_the_workbook_is_refused` -- a whole column, and an unknown sheet id | none | verified |
+| `TRAME-411` | `POST` | A delete of the validation shown MUST remove every validation that meets its range, those two users wrote at once among them. | this spec section 3; `TRAME-407` | `ambre_trame::logic::following::tests::a_delete_takes_every_validation_of_its_cells` | none | verified |
 | `TRAME-FEAT-022` | `POST` | A remote delta violating a local validation or protection MUST be applied. | this spec section 3; section 5 | `ambre_trame::logic::tests::group18::a_peer_write_against_a_rule_lands_and_warns` -- the peer's value stays applied; `ambre_trame::logic::protections::tests::a_peer_write_under_a_protection_lands_and_warns` | none | verified |
 | `TRAME-FEAT-050` | `POST` | A remote delta applied against a local validation or protection MUST surface a warning. | this spec section 5 | `ambre_trame::logic::tests::group18::a_peer_write_against_a_rule_lands_and_warns` -- the receiving peer is warned; `ambre_trame::logic::protections::tests::a_peer_write_under_a_protection_lands_and_warns` -- a write of an owner warns nobody; `ambre_trame::ui::protections::tests::a_breach_names_the_range_and_the_reason` | none | verified |
 | `TRAME-FEAT-049` | `FRAME` | Taking in a remote delta MUST NOT refuse it, whatever local rule it breaks. | this spec section 3; section 5 | `ambre_trame::logic::tests::group18::a_peer_write_against_a_rule_lands_and_warns` -- the delta merges whole, whatever rule it breaks | none | verified |
@@ -191,7 +192,7 @@ status values are normative in `ambre-spec-template.md`.
   them reads **none exists**.
 * **Boundary.** none: the draft lives on the UI thread, where `UI-THREAD-004` bans a network,
   crypto or persistence path. The committed text reaches the relay sealed (`ZK-001`).
-* **Verification.** 91 `verified`, 5 `unimplemented`. What holds is the commit path into the
+* **Verification.** 92 `verified`, 5 `unimplemented`. What holds is the commit path into the
   document, and where it lands once a peer moves or deletes the lines under it. A native test drives
   `TrameView` key by key, through the commit, the cancel, the fill and the formula bar. The
   validation gate and the protections hold through a write, a commit and a merged delta.

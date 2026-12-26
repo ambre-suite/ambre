@@ -28,7 +28,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 |---|---|---|---|---|---|---|
 | `MURMURE-172` | `POST` | The palette MUST list first the channels and direct messages whose name matches what the user types. | this spec section 3 | `ambre_murmure::tests::chrome_relay::the_palette_lists_the_channels_first_in_sidebar_order` -- the entries in sidebar order, before every command, and a query that keeps two of three | none | verified |
 | `MURMURE-173` | `POST` | Choosing a channel in the palette MUST open it and close the palette. | this spec section 3 | `ambre_murmure::tests::chrome_relay::choosing_a_channel_in_the_palette_opens_it` -- the channel shows and opens; `ambre_chrome::chrome_ui::palette_entry_comes_first_and_hands_back_its_key` -- the palette closes | none | verified |
-| `MURMURE-174` | `FRAME` | The palette MUST NOT send what the user types outside the client. | this spec section 3; `ZK-007` | type-level -- the query is a signal of the palette alone, and its two sinks take a command id and the key of an entry, never the query | none | verified |
+| `MURMURE-174` | `FRAME` | The palette MUST NOT send what the user types outside the client. | this spec section 3; `ZK-007` | type-level -- the query is a signal of the palette alone, and its two sinks take a command id and the key of an entry, never the query, and Murmure hands it no find row (`CHROME-718`) | none | verified |
 
 ### 1.3 Jump to the first unread
 

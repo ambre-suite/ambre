@@ -7,7 +7,9 @@ use crate::logic::interop::{
 };
 use crate::logic::outcome::{ProseOutcome, tree_id};
 use crate::logic::text::MarkedRun;
-use crate::message::{AnchorState, BlockId, ProseCommand, ProseEvent, SuggestionChange};
+use crate::message::{
+    AnchorState, BlockId, FindCommand, ProseCommand, ProseEvent, SuggestionChange,
+};
 use crate::message::{
     BlockInit, BlockType, ConversionReport, DocChar, ExportFormat, HeadingLevel, ImportFormat,
     InteropError, LiftedBlock, MarkdownFlavor, ProseConstruct, ProseImport, UnsupportedFeature,
@@ -350,10 +352,10 @@ fn a_suggested_replacement_walks_out_as_a_deletion_and_an_insertion() {
     let query = ambre_bus::app::find::FindText::new("work".to_owned()).map(|text| {
         ambre_bus::app::find::FindQuery::new(text, crate::message::FindOptions::default())
     });
-    state.handle_command(ProseCommand::FindStart { query });
-    state.handle_command(ProseCommand::ReplaceOne {
+    state.handle_command(ProseCommand::Find(FindCommand::FindStart { query }));
+    state.handle_command(ProseCommand::Find(FindCommand::ReplaceOne {
         replacement: "play".to_owned(),
-    });
+    }));
     let ir = state.walk();
     let Some(IrBlock::Paragraph { runs, .. }) = ir.blocks.last() else {
         panic!("a paragraph: {:?}", ir.blocks);

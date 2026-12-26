@@ -678,6 +678,19 @@ pub async fn list_document_members(
             }),
         None => Vec::new(),
     };
+    let leaving = members.iter().find(|m| Some(m.user_id) == asked.standing);
+    let channels = match leaving {
+        Some(member) => {
+            space_channels(
+                &state,
+                &doc_id,
+                (member.user_id, &member.signing_pubkey),
+                &s.user_id,
+            )
+            .await?
+        }
+        None => None,
+    };
     let json: Vec<_> = members
         .into_iter()
         .map(|m| {
@@ -712,7 +725,65 @@ pub async fn list_document_members(
         rotation_owed,
         log,
         standing,
+        channels,
     }))
+}
+
+/// The channels of the space `space` that `signer` may sign the removal of
+/// `member` from (`SRV-492`). `None` when there is none, as for a document
+/// that is no space.
+async fn space_channels(
+    state: &AppState,
+    space: &Id<Document>,
+    (member, key): (Id<User>, &ambre_core::FixedBytes<ambre_core::PublicKey>),
+    signer: &Id<User>,
+) -> Result<Option<SpaceChannelsJson>, AppError> {
+    let ends = db::channel_departures(&state.db, space, &member, signer).await?;
+    if ends.is_empty() {
+        return Ok(None);
+    }
+    let total = ambre_core::Count::<ambre_core::SpaceRemovals>::of(ends.len());
+    let bound = usize::try_from(ambre_protocol::SPACE_REMOVALS_MAX.get()).unwrap_or(usize::MAX);
+    let mut listed = Vec::with_capacity(ends.len().min(bound));
+    for end in ends.into_iter().take(bound) {
+        // A list the relay fails to read costs the names, never the removal.
+        let meta = end.meta.document_id();
+        let standing = db::standing_snapshots(&state.db, &meta, key)
+            .await
+            .unwrap_or_else(|e| {
+                tracing::warn!(error = %e, "standing snapshots: not listed");
+                Vec::new()
+            });
+        listed.push(SpaceChannelJson {
+            head: super::channels::JoinHeadJson {
+                meta_id: end.meta,
+                role: end.role,
+                length: end.length,
+                last: Some(end.last),
+            },
+            standing,
+        });
+    }
+    Ok(Some(SpaceChannelsJson { listed, total }))
+}
+
+/// One channel a removal from its space may sign for (`SRV-492`).
+#[derive(serde::Serialize)]
+pub struct SpaceChannelJson {
+    /// The end of its log, and the role of the member in it.
+    pub head: super::channels::JoinHeadJson,
+    /// The standing snapshots of the member in the channel (`SRV-490`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub standing: Vec<ambre_protocol::snapshot_confirm::ListedSnapshot>,
+}
+
+/// The channels a removal from a space may sign for (`SRV-492`).
+#[derive(serde::Serialize)]
+pub struct SpaceChannelsJson {
+    /// At most [`ambre_protocol::SPACE_REMOVALS_MAX`] of them.
+    pub listed: Vec<SpaceChannelJson>,
+    /// How many there are.
+    pub total: ambre_core::Count<ambre_core::SpaceRemovals>,
 }
 
 /// The members of a document, with what a client checks them against.
@@ -726,6 +797,10 @@ pub struct MembersResponse {
     /// The standing snapshots of the member the caller asked for (`SRV-490`).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub standing: Vec<ambre_protocol::snapshot_confirm::ListedSnapshot>,
+    /// The channels of the space the caller may sign the removal of that
+    /// member from (`SRV-492`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub channels: Option<SpaceChannelsJson>,
 }
 
 /// Request body for changing a member's role.

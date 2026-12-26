@@ -2,8 +2,8 @@
 
 use super::{
     Body, Broadcast, ClipboardPayload, CommentSummary, CommentThread, DeckView, DisplayElement,
-    DisplayViewport, ElementCreation, FindResults, PresenceUpdate, PresentMode, SlideChange,
-    TextPaste, ToileConstruct, ToileError,
+    DisplayViewport, ElementCreation, FindResults, OwnReactions, PresenceUpdate, PresentMode,
+    SlideChange, TextPaste, ToileConstruct, ToileError,
 };
 use ambre_core::Count;
 use ambre_core::Elements;
@@ -24,8 +24,9 @@ pub enum StatsRequestKind {
     Fit,
     /// A find step asked for the focus element's bounds.
     FindFocus,
-    /// A comment thread asked for its anchor element's bounds.
-    CommentFocus,
+    /// The camera comes to one element, at the zoom it has: the anchor of a
+    /// comment thread, or a slide just added.
+    Recentre,
     /// The status bar asked for the count of the whole board, which it shows
     /// while nothing is selected (`TOILE-UI-107`). The ids are empty.
     BoardCount,
@@ -75,6 +76,10 @@ pub enum ToileEvent {
         id: Id<Element>,
         correlate: Option<ambre_bus::token::Token<ElementCreation>>,
     },
+    /// The slide an `AddSlide` made, for the view that asked to show it.
+    SlideAdded(Id<Element>),
+    /// The arrow this user just drew, which the view selects.
+    ConnectorCreated(Id<Connector>),
     /// Result of `CopyElements`: the UI stashes it and may mirror it to the OS
     /// clipboard for cross-tab paste (`toile-clipboard`). It echoes the ticket.
     Clipboard(Option<ambre_bus::CopyTicket>, ClipboardPayload),
@@ -109,6 +114,8 @@ pub enum ToileEvent {
         /// The requested ids the board no longer holds, a peer's deletion
         /// included. The view drops them from its selection (`TOILE-UI-385`).
         missing: Vec<Id<Element>>,
+        /// What the user put on all of them.
+        own: OwnReactions,
     },
     /// Every element id on the board, for select-all (`TOILE-UI-033`).
     BoardIds(Vec<Id<Element>>),
@@ -160,7 +167,7 @@ pub enum ToileEvent {
     /// state.
     FollowingChanged(Option<Id<User>>),
     /// A target's reaction set changed (`toile-reactions`): the UI
-    /// re-reads the derived count for this target. Emitted on a local `ReactAll`; the
+    /// re-reads the derived count for this target. Emitted on a local `ToggleReaction`; the
     /// derived count is never carried in the CRDT, only recomputed on read.
     ReactionsUpdated(Id<Element>),
     /// A thread changed (`toile-comments`): created, replied to, edited or
@@ -256,6 +263,8 @@ impl fmt::Debug for ToileEvent {
                 .field("id", id)
                 .field("correlate", correlate)
                 .finish(),
+            Self::SlideAdded(id) => f.debug_tuple("SlideAdded").field(id).finish(),
+            Self::ConnectorCreated(id) => f.debug_tuple("ConnectorCreated").field(id).finish(),
             Self::NoteSplit(notes) => tuple!("NoteSplit", notes),
             Self::Copied(ids) => tuple!("Copied", ids),
             Self::Regrouped { from, into } => f
@@ -279,11 +288,13 @@ impl fmt::Debug for ToileEvent {
                 elements,
                 framed,
                 missing,
+                own,
             } => f
                 .debug_struct("SelectionData")
                 .field("elements", elements)
                 .field("framed", framed)
                 .field("missing", missing)
+                .field("own", own)
                 .finish(),
             Self::BoardIds(ids) => tuple!("BoardIds", ids),
             Self::FindResults(results) => tuple!("FindResults", results),

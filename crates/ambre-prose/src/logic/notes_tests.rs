@@ -63,6 +63,49 @@ fn add(state: &mut ProseState, block: BlockId, pos: Pos<DocChar>, text: &str) ->
         .expect("a new note")
 }
 
+/// Type `text` at the start of note `id`, as the page does.
+fn retype(state: &mut ProseState, id: &Id<Footnote>, text: &str) -> ProseOutcome {
+    let block = note::block(state.document(), state.roots(), id).expect("the note's block");
+    state.handle_command(ProseCommand::InsertText {
+        block_id: block_id(block),
+        pos: Pos::<DocChar>::ZERO,
+        text: text.to_owned(),
+    })
+}
+
+/// `PROSE-FEAT-499`: the caret goes to the end of the note just added, so
+/// the next letters are its text.
+#[test]
+fn an_added_note_takes_the_caret() {
+    let (mut state, ids) = document(ambre_core::PeerId::new(1), &["Hello"]);
+    let outcome = state.handle_command(ProseCommand::InsertFootnote {
+        block_id: ids[0],
+        pos: Pos::<DocChar>::new(5),
+        note_text: String::new(),
+    });
+    let id = state.footnotes()[0].footnote_id;
+    let block = note::block(state.document(), state.roots(), &id).map(block_id);
+    let placed = outcome.display.iter().find_map(|event| match event {
+        ProseEvent::CaretPlaced { block, offset } => Some((*block, *offset)),
+        _ => None,
+    });
+    assert_eq!(placed, block.map(|block| (block, Pos::<DocChar>::ZERO)));
+}
+
+/// `PROSE-FEAT-500`: one undo of a deletion brings back the note, its text
+/// and its call, and a second one takes the note away again.
+#[test]
+fn an_undo_brings_a_deleted_note_back_with_its_call() {
+    let (mut state, ids) = document(ambre_core::PeerId::new(1), &["Hello"]);
+    let id = add(&mut state, ids[0], Pos::<DocChar>::new(5), "A note.");
+    state.handle_command(ProseCommand::DeleteFootnote { footnote_id: id });
+    assert!(state.footnotes().is_empty());
+    state.handle_command(ProseCommand::Undo);
+    assert_eq!(numbers(&state), [("A note.".to_owned(), Some(1))]);
+    state.handle_command(ProseCommand::Undo);
+    assert!(state.footnotes().is_empty());
+}
+
 fn numbers(state: &ProseState) -> Vec<(String, Option<u32>)> {
     state
         .footnotes()
@@ -164,10 +207,7 @@ fn a_note_keeps_its_identity_through_a_move_an_edit_and_a_remote_change() {
         new_parent: None,
         after_id: Some(ids[1]),
     });
-    alice.handle_command(ProseCommand::EditFootnote {
-        footnote_id: id,
-        new_text: "edited".to_owned(),
-    });
+    retype(&mut alice, &id, "edited");
     let from_bob = bob.handle_command(ProseCommand::InsertText {
         block_id: ids[1],
         pos: Pos::<DocChar>::ZERO,
@@ -181,7 +221,7 @@ fn a_note_keeps_its_identity_through_a_move_an_edit_and_a_remote_change() {
         vec![FootnoteEntry {
             footnote_id: id,
             ordinal: Some(Ordinal::<FootnoteCall>::FIRST),
-            text: "edited".to_owned(),
+            text: "editednote".to_owned(),
         }]
     );
 }
@@ -263,10 +303,7 @@ fn a_note_deleted_while_a_peer_edits_it_leaves_no_call() {
     bob.import_snapshot(&alice.export_snapshot())
         .expect("bob opens");
     let deleted = alice.handle_command(ProseCommand::DeleteFootnote { footnote_id: id });
-    let edited = bob.handle_command(ProseCommand::EditFootnote {
-        footnote_id: id,
-        new_text: "changed".to_owned(),
-    });
+    let edited = retype(&mut bob, &id, "changed");
     alice.apply_remote(&edited.update.expect("the edit travels"));
     bob.apply_remote(&deleted.update.expect("the deletion travels"));
     for peer in [&alice, &bob] {

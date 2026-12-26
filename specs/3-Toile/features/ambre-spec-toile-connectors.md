@@ -21,14 +21,17 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `TOILE-006` | `INV` | A connector MUST store what it joins and never where it runs: its geometry is recomputed on read. | this spec section 3 | `ambre_toile::logic::connector::tests::straight_endpoints_are_the_anchors` -- the straight case; `ambre_toile::logic::connector::tests::every_path_type_routes` -- every path kind; structural -- the format stores endpoints and a path kind, no geometry (`ambre-spec-toile-schema.md section 3`) | none | verified |
 | `TOILE-164` | `INV` | Moving an element MUST NOT write a change to the connectors that touch it: a drag costs one register write, whatever hangs off it. | this spec section 3 | structural -- no path from a move reaches the connector map, and the routing runs inside the read-only derivation | none | verified |
+| `TOILE-370` | `OBS` | Each end of an arrow MUST meet the outline of its element: where a side slants, curves or is turned, the end lies on that side and not on the box around it. The preview of a drag MUST start there too. | this spec section 3 | `ambre_toile::message::outline::tests::an_end_lands_on_a_slanted_side`; `::an_end_lands_on_a_turned_side` -- seven shapes, eleven turns, four sides; `::a_free_point_off_the_outline_comes_back_to_it`; `::an_end_the_shape_already_holds_stays_where_it_was`; `ambre_toile::logic::convergence_tests::an_arrow_ends_on_the_outline_after_every_edit` -- a resize, a turn, an undo, a redo and a move; `ambre_toile::logic::convergence_tests::two_peers_converge` -- the outlines each peer holds equal a rebuild; `ambre_toile::ui::tool::machine::tests::a_connector_preview_starts_on_the_outline` | none | verified |
 | `TOILE-166` | `OBS` | A connector whose endpoint element is not held MUST NOT be painted. | this spec section 2 | `ambre_toile::logic::connector::tests::missing_endpoint_yields_none` -- the routing answers nothing; structural -- the derivation drops the connector on that same `None` | none | verified |
 | `TOILE-007` | `CONC` | A connector whose endpoint element is deleted by another peer MUST keep its own data: dangling is not destruction. | this spec section 2 | `ambre_toile::logic::convergence_tests::an_arrow_whose_end_a_peer_deleted_keeps_its_record` -- a delete concurrent with the create, the record read back whole on both peers | none | verified |
 | `TOILE-044` | `OBS` | A dangling connector MUST be announced, so a surface can offer a repair. | this spec section 3 | `ambre_toile::logic::convergence_tests::retarget_to_missing_element_reports_dangling` -- the re-aim path; `ambre_toile::logic::convergence_tests::an_arrow_stranded_by_a_peer_is_announced` -- the endpoint that left; `ambre_belt::toile::tests::an_arrow_a_peer_strands_is_announced_on_both` -- browser tier: two users in two browsers, the second one's Sync worker paused while it draws the arrow the first one strands. Both pages raise the notice | none | verified |
 | `TOILE-165` | `OBS` | A connector that goes dangling because its endpoint left MUST be announced too, not only one re-aimed at a missing element. | this spec section 3 | `ambre_toile::logic::convergence_tests::an_arrow_stranded_by_a_peer_is_announced` -- a concurrent delete announcing the arrow on both peers, and the later delta that strands nothing announcing nothing | none | verified |
 | `TOILE-043` | `INV` | A connector MUST sit in the one paint order with the elements, so it can be placed behind one. | this spec section 3; `features/ambre-spec-toile-z-order.md` | `ambre_toile::logic::convergence_tests::an_arrow_goes_behind_an_element` -- the engine end; `ambre_toile::ui::arrow::tests::an_arrow_answers_delete_and_the_z_order` -- the four entries that send it; `ambre_toile::ui::view::driver::view_tests::gestures::the_keys_act_on_a_selected_arrow` -- the four keys of the order over an arrow | none | verified |
 | `TOILE-045` | `INV` | A connector MUST be culled with the viewport, like an element. | this spec section 3 | `ambre_toile::logic::convergence_tests::an_arrow_off_screen_is_culled`; `ambre_toile::logic::connector::tests::the_hull_holds_the_routed_path` | none | verified |
-| `TOILE-046` | `INV` | A connector MUST carry its own style, so an arrow can be coloured and thickened. | this spec section 3 | `ambre_toile::logic::convergence_tests::an_arrow_carries_its_own_style` -- it restyles one arrow of two and reads the second keeping the default: the register is per connector, not shared | none | verified |
-| `TOILE-167` | `INV` | Every path kind and every anchor the format stores MUST be reachable: a shape the document can hold is one a user can make. | this spec section 3 | not built | unbuilt -- lands with the `Every connector shape a user can make` Story (`ambre-roadmap.md` E6). Section 6 lists the shapes no gesture makes | unimplemented |
+| `TOILE-046` | `INV` | A connector MUST carry its own style, so an arrow can be coloured and thickened. | this spec section 3 | `ambre_toile::logic::convergence_tests::an_arrow_carries_its_own_style` -- it restyles one arrow of two and reads the second keeping the default: the style is per connector, not shared | none | verified |
+| `TOILE-167` | `INV` | Every path kind and every anchor the format stores MUST be reachable: a shape the document can hold is one a user can make. | this spec section 3 | `ambre_toile::ui::view::driver::view_tests::arrows::the_next_arrow_takes_the_kind_last_picked`; `ambre_toile::ui::view::driver::view_tests::arrows::the_controls_of_a_line_change_it_and_change_it_back` -- the three kinds and the four pairs of ends; `ambre_toile::ui::tool::wire::tests::an_end_near_a_dot_lands_on_the_dot` -- the four sides and the centre; `ambre_toile::ui::tool::wire::tests::an_end_near_the_edge_lands_on_that_point` -- the free anchor | none | verified |
+| `TOILE-381` | `OBS` | An elbow MUST leave each end along the side that holds it, with two bends when the ends share an axis and one when they do not. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_toile::logic::connector::tests::an_elbow_leaves_each_end_along_its_side` | none | verified |
+| `TOILE-379` | `CONC` | The path kind and the cap of each end MUST merge apart, so two peers who change two of them keep both. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_toile::logic::convergence_tests::two_peers_change_two_parts_of_one_line` -- the merge, a write that changes nothing and one undo; `ambre_toile::logic::convergence_tests::two_peers_converge` -- the same edits among all others | none | verified |
 | `TOILE-047` | `CONC` | A caption on a connector MUST converge character by character, like a note body. | this spec section 3 | `ambre_toile::logic::convergence_tests::concurrent_captions_converge` -- it holds two peers editing opposite ends of one caption and reads both surviving the merge | none | verified |
 | `TOILE-263` | `CONC` | Leaving a caption editor MUST keep a peer's edit to the same caption that arrived while it was open. | this spec section 3; `TOILE-047` | `ambre_toile::logic::convergence_tests::an_open_caption_editor_keeps_a_peers_edit` -- a peer's edit lands between the open and the close, and both writers' words survive on both replicas; structural -- the close sends the caption the editor opened on as the base (`ambre_toile::ui::edit::InlineEditor::opened`) | none | verified |
 | `TOILE-UI-346` | `OBS` | A caption MUST be painted on the arrow it belongs to, over a plate, so it stays readable where it crosses the line. | this spec section 4 | `ambre_toile::ui::render::tests::a_caption_plate_is_painted_over_the_element_bodies` -- one plate in the board colour, after the card it crosses | none | verified |
@@ -44,8 +47,10 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `TOILE-UI-211` | `POST` | A drag from one element released over another MUST send one connector between the two. | this spec section 4 | `ambre_toile::ui::tool::machine::tests::connector_anchor_to_anchor_emits_create_connector` -- it reads both endpoints and the caps of the emitted command; `ambre_toile::ui::view::driver::view_tests::a_connector_drag_writes_only_its_create` -- through the view | none | verified |
 | `TOILE-UI-456` | `POST` | A connector drawn with the tool MUST be created with an arrow cap at its end and a plain cap at its start, and the board MUST draw the head the cap marks. | `features/ambre-spec-toile-tools.md section 2`; `features/ambre-spec-toile-board-rendering.md section 3`, the head of an arrow | `ambre_toile::ui::tool::machine::tests::connector_anchor_to_anchor_emits_create_connector` -- the caps of the emitted command; `ambre_toile::ui::render::tests::an_arrow_paints_a_head_at_the_end_its_caps_mark` -- the head those caps paint, at the end alone | none | verified |
-| `TOILE-UI-212` | `POST` | The anchor at each end MUST be the side of the element nearest the pointer, so an arrow leaves where the user aimed it. | this spec section 4 | `ambre_toile::ui::tool::machine::tests::nearest_anchor_picks_closest_edge` -- it reads all four sides | none | verified |
-| `TOILE-UI-213` | `FAIL` | Given a release over empty board, nothing MUST be sent: an arrow needs two elements. | this spec section 4 | `ambre_toile::ui::tool::machine::tests::connector_release_on_empty_emits_nothing` | none | verified |
+| `TOILE-UI-212` | `POST` | An end that lands near no dot and no edge MUST take the side of the element nearest the pointer. | this spec section 4 | `ambre_toile::ui::tool::machine::tests::nearest_anchor_picks_closest_edge` -- it reads all four sides | none | verified |
+| `TOILE-UI-557` | `POST` | An end MUST land on the dot in reach of the pointer, else on the point of the edge in reach. The drag MUST show the dots and the line its release writes. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_toile::ui::tool::wire::tests::an_end_near_a_dot_lands_on_the_dot`; `::an_end_near_the_edge_lands_on_that_point`; `::an_end_well_inside_lands_on_the_nearest_side`; `::an_end_near_a_slanted_edge_lands_on_the_outline`; `::the_reach_of_a_dot_holds_on_screen`; `ambre_toile::ui::render::tests::an_arrow_over_a_shape_shows_its_dots`; `ambre_toile::ui::view::driver::view_tests::arrows::a_drag_shows_the_line_its_release_writes`; `ambre_toile::ui::view::driver::view_tests::arrows::a_handle_dropped_on_the_edge_holds_that_point` | none | verified |
+| `TOILE-UI-558` | `POST` | The arrow just drawn MUST be the selection, with the Select tool armed. The next arrow MUST take the kind last picked. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_toile::ui::view::driver::view_tests::arrows::an_arrow_just_drawn_is_selected_and_the_tool_goes_back` -- the drag, then `Delete`; `ambre_toile::ui::view::driver::view_tests::arrows::a_press_after_the_drawing_keeps_its_selection`; `ambre_toile::ui::view::driver::view_tests::arrows::the_next_arrow_takes_the_kind_last_picked`; `ambre_toile::tests::chrome_arrows::the_arrow_button_opens_the_three_kinds_and_keeps_the_last` -- wasm tier; `ambre_belt::toile::tests::arrows::an_arrow_is_drawn_bent_turned_and_captioned` -- browser tier | none | verified |
+| `TOILE-UI-213` | `FAIL` | Given a release over empty board, nothing MUST be sent: an arrow needs two elements. | this spec section 4 | `ambre_toile::ui::tool::machine::tests::connector_release_on_empty_emits_nothing`; `ambre_app::shell::toile_entries::an_arrow_needs_a_second_element` -- wasm tier, a drag to the empty board, then to a second rectangle | none | verified |
 | `TOILE-UI-433` | `POST` | Each end of a drag MUST bind the element whose outline is under the pointer, not one whose box alone is: an ellipse, drawn or imported, binds where it paints. | this spec section 4; `features/ambre-spec-toile-selection.md` | `ambre_toile::ui::tool::machine::tests::an_arrow_end_binds_the_outline_under_it_not_the_box` -- a drawn ellipse and the path of an imported one, each over a shape that reaches into the corner of its box: inside the outline binds the ellipse, the corner binds the shape behind | none | verified |
 | `TOILE-UI-214` | `FAIL` | Given a release over the element the drag started on, nothing MUST be sent: an arrow to itself is not a diagram. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::an_arrow_to_its_own_source_sends_nothing` | none | verified |
 | `TOILE-UI-215` | `FRAME` | A connector drag MUST NOT move, resize or select the element it started on: the preview is local and the release is the only write. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::a_connector_drag_writes_only_its_create` -- nothing during the drag, one create on release, the source unselected and unmoved | none | verified |
@@ -82,16 +87,27 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TOILE-UI-350` | `POST` | A click on an arrow with nothing else under the pointer MUST select it. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::a_click_on_a_bare_arrow_selects_it`; `ambre_toile::ui::view::driver::view_tests::a_click_takes_an_arrow_or_an_element_never_both` -- a prior element selection does not stop it | none | verified |
+| `TOILE-UI-562` | `POST` | A screen reader MUST hear the selected arrow and its caption, or the count of several. | this spec section 4; `CHROME-023` | `ambre_toile::ui::a11y::tests::selected_arrows_are_announced`; `ambre_belt::toile::tests::arrows::an_arrow_is_drawn_bent_turned_and_captioned` -- browser tier | none | verified |
 | `TOILE-UI-359` | `POST` | A click that lands on an element MUST NOT take the arrow under it: what the user sees on top is what the click takes. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::a_click_on_an_element_over_an_arrow_takes_the_element` | none | verified |
 | `TOILE-UI-352` | `POST` | Dragging an endpoint handle onto a shape MUST re-aim that end at it, on the side the pointer aimed at. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::an_endpoint_dragged_onto_a_shape_re_aims_that_end`; `ambre_toile::ui::arrow::tests::a_press_grabs_the_nearer_end` | none | verified |
-| `TOILE-352` | `POST` | A restyle MUST write its style on every selected arrow, as one undo item. | this spec section 4 | `ambre_toile::logic::convergence_tests::a_restyle_of_many_arrows_is_one_undo_item`; `ambre_toile::ui::view::driver::view_tests::a_style_reaches_every_selected_arrow` | none | verified |
+| `TOILE-352` | `POST` | A restyle MUST write its changed fields on every selected arrow, as one undo item. | this spec section 4 | `ambre_toile::logic::convergence_tests::a_restyle_of_many_arrows_is_one_undo_item`; `ambre_toile::ui::view::driver::view_tests::a_style_reaches_every_selected_arrow` | none | verified |
 | `TOILE-UI-372` | `POST` | Releasing an endpoint handle over empty board MUST leave the arrow as it was. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::an_endpoint_released_over_empty_board_leaves_the_arrow`; `ambre_toile::ui::arrow::tests::a_release_over_empty_board_re_aims_nothing` -- a release away from every element answers no re-aim | none | verified |
 | `TOILE-UI-353` | `POST` | With arrows selected, delete MUST delete them. | this spec section 4 | `ambre_toile::ui::arrow::tests::an_arrow_answers_delete_and_the_z_order` -- the delete entry the arrow answers | none | verified |
 | `TOILE-UI-373` | `POST` | With arrows selected, each of the four z-order entries MUST reorder them. | this spec section 4 | `ambre_toile::ui::arrow::tests::an_arrow_answers_delete_and_the_z_order` -- the four entries it reads back | none | verified |
-| `TOILE-UI-374` | `FRAME` | Every board entry other than delete and the four z-order entries MUST do nothing to a selected arrow. | this spec section 4 | `ambre_toile::ui::arrow::tests::an_arrow_answers_delete_and_the_z_order` -- the silence on grouping and copying | none | verified |
+| `TOILE-UI-374` | `FRAME` | Every board entry other than delete, the four z-order entries, the entries of its line and its caption MUST do nothing to a selected arrow. | this spec section 4 | `ambre_toile::ui::arrow::tests::an_arrow_answers_delete_and_the_z_order` -- the silence on grouping and copying | none | verified |
 | `TOILE-UI-354` | `FRAME` | A plain click on an arrow MUST empty the element selection, and MUST NOT put the arrow in a group, a transform or the clipboard: an arrow has no box. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::a_click_takes_an_arrow_or_an_element_never_both` -- a click each way | none | verified |
 
-### 1.6 Delete a shape an arrow touches
+### 1.6 Change the line of an arrow
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `TOILE-UI-559` | `POST` | With arrows alone selected, the bar and the panel MUST offer the three kinds and the arrowhead of each end, and mark what every arrow holds. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_toile::ui::view::driver::view_tests::arrows::the_controls_of_a_line_change_it_and_change_it_back`; `ambre_toile::ui::view::driver::view_tests::arrows::a_line_entry_with_no_arrow_says_so`; `ambre_toile::ui::view::driver::view_tests::arrows::a_bar_stands_above_the_selected_arrow`; `ambre_toile::tests::chrome_arrows::the_bar_of_an_arrow_marks_its_line_and_runs_its_entries` -- wasm tier; `ambre_toile::tests::chrome_arrows::the_quick_sheet_of_an_arrow_opens_on_its_kinds` -- wasm tier | none | verified |
+| `TOILE-UI-560` | `POST` | A right-click on an arrow MUST select it and open the menu of its line. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_toile::ui::view::driver::view_tests::arrows::a_right_click_on_an_arrow_opens_the_menu_of_its_line`; `ambre_toile::ui::view::driver::view_tests::arrows::a_right_click_on_an_arrow_over_a_locked_background_selects_the_arrow`; `ambre_toile::tests::chrome_arrows::the_menu_of_an_arrow_marks_its_line` -- wasm tier | none | verified |
+| `TOILE-UI-561` | `POST` | `Enter` and the Text entry MUST open the caption of an arrow selected alone. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_toile::ui::view::driver::view_tests::arrows::enter_and_the_text_entry_open_the_caption` | none | verified |
+| `TOILE-380` | `FAIL` | Given an arrow the board does not hold, an edit of a line MUST answer an error and write nothing. | this spec section 3 | `ambre_toile::logic::convergence_tests::an_edit_of_a_missing_arrow_writes_nothing` | none | verified |
+| `TOILE-382` | `FRAME` | An edit of a line MUST NOT touch the two ends, the style, the caption or the paint order. | this spec section 3 | `ambre_toile::logic::convergence_tests::an_edit_of_a_line_touches_nothing_else` | none | verified |
+
+### 1.7 Delete a shape an arrow touches
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
@@ -99,7 +115,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-175` | `FRAME` | A delete MUST NOT touch a connector neither of whose ends it removes. | this spec section 3 | `ambre_toile::logic::convergence_tests::deleting_an_endpoint_makes_the_connector_dangle` -- it deletes an unrelated element first and reads the connector surviving it | none | verified |
 | `TOILE-176` | `POST` | A delete MUST take the connector out of the paint order as well as out of the map: an entry MUST NOT name a connector that is gone. | this spec section 3 | `ambre_toile::logic::convergence_tests::delete_drops_owned_connectors` -- it reads an order holding one element node and nothing else | none | verified |
 
-### 1.7 Restyle an arrow
+### 1.8 Restyle an arrow
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
@@ -110,11 +126,10 @@ status values are normative in `ambre-spec-template.md`.
   routes only the arrows whose hull meets it (`TOILE-045`).
 * **Boundary.** none of its own: a connector lives in the Logic thread's document and leaves as bytes
   the Sync worker seals (`ZK-001`).
-* **Verification.** 54 `verified`, 1 `unimplemented`. The view tests drive the draw, the re-aim, the
+* **Verification.** 66 `verified`. The view tests drive the draw, the re-aim, the
   caption editor and the arrow selection end to end. Two tests found defects, now fixed: a create
   took an endpoint the board lacks, and a click on an arrow kept the element selection. The browser
-  tier reads the notice of a stranded arrow on both peers (`TOILE-044`). Four shapes have no sender
-  (`TOILE-167`).
+  tier reads the notice of a stranded arrow on both peers (`TOILE-044`).
 
 ---
 
@@ -145,8 +160,8 @@ element's box. A path kind decides how the arrow joins the two anchors:
 #[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
 pub enum Anchor { Top, Bottom, Left, Right, Center, Free { u: Bounded<UnitFraction>, v: Bounded<UnitFraction> } }
 
-#[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
-pub enum PathType { Straight, Elbow, Curved }
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+pub enum PathType { #[default] Straight, Elbow, Curved }
 
 /// What one end draws; `define_flag!`, so it writes the byte of a `bool`.
 pub enum Cap { Plain, Arrow }
@@ -157,18 +172,22 @@ pub struct EndCaps { pub start: Cap, pub end: Cap }
 ```
 
 **Commands** (`ambre-bus`), one undo item each: `CreateConnector` with both endpoints, both anchors,
-the path kind and the end caps; `RetargetConnector` moving one endpoint; `RestyleConnectors`. An
-arrow is deleted by `DeleteNodes`, which takes elements too (`TOILE-351`).
+the path kind and the end caps; `RetargetConnector` moving one endpoint; `RestyleConnectors`.
+`EditWires` writes the path kind or one cap on each arrow named (`TOILE-379`). An arrow is deleted
+by `DeleteNodes`, which takes elements too (`TOILE-351`).
 
 **Steps, when the board paints a connector:**
 
 1. read the two endpoint ids from the connector map;
-2. resolve each anchor against the endpoint element's current box, taken from the bounds cache;
+2. resolve each anchor against the endpoint element's current box, taken from the bounds cache. When
+   that point is outside the element's outline, take the point where the line from it to the centre
+   meets the outline (`TOILE-370`);
 3. stop and paint nothing when either endpoint is absent (`TOILE-166`);
 4. dispatch on the path kind:
    * a line;
-   * an orthogonal path that leaves along the source anchor's side and ignores the target's;
-   * a cubic whose control points leave along both sides;
+   * an orthogonal path that leaves along both sides (`TOILE-381`);
+   * a cubic whose control points leave along both sides. A free point takes its nearest side, and
+     the centre the axis on which the other end is farther;
 5. hand the outline out with the two end caps.
 
 Nothing in that sequence writes, which is the whole point. An element drag re-routes every connector
@@ -213,7 +232,9 @@ moving an endpoint re-routes the arrow and carries the caption with it, at no wr
 
 **Code:**
 
-* `crates/ambre-toile/src/logic/connector.rs` -- the anchor resolution and the three path kinds;
+* `crates/ambre-toile/src/message/outline.rs` -- the anchor resolution, on the outline;
+* `logic/connector.rs` -- the three path kinds;
+* `ui/tool/wire.rs` -- where an end lands, and what a drag shows;
 * `ui/label.rs` -- the caption's anchor, its box, and which arrow a click lands on;
 * `logic/state/connectors.rs` -- create, retarget, delete, and the "which connectors touch these
   elements" query the delete uses;
@@ -226,20 +247,21 @@ moving an endpoint re-routes the arrow and carries the caption with it, at no wr
 
 | Trigger | Sends |
 |---|---|
-| the connector tool, dragged from one element to another | `CreateConnector` between the two nearest anchors, always straight (`TOILE-UI-211`, `TOILE-UI-212`). Each end takes the element whose outline is under the pointer (`TOILE-UI-433`) |
+| the connector tool, dragged from one element to another | `CreateConnector` of the kind last picked, between the places the two ends landed on (`TOILE-UI-211`, `TOILE-UI-557`, `TOILE-UI-558`). Each end takes the element whose outline is under the pointer (`TOILE-UI-433`) |
 | the connector tool, released over empty board | nothing: an arrow needs two elements (`TOILE-UI-213`) |
 | the connector tool, released over the element the drag started on | nothing: an arrow to itself is not a diagram (`TOILE-UI-214`) |
 | a double-click on an arrow's line or its caption, with no element under the pointer | nothing yet: the caption editor opens in place on the arrow (`TOILE-UI-344`) |
 | leaving that editor -- `Escape`, or a click away | `SetConnectorLabel`, and nothing at all when the caption comes back as it opened (`TOILE-UI-345`) |
 | a click on an arrow, with no element under the pointer | nothing: the arrow is selected, and the element selection is emptied (`TOILE-UI-350`, `TOILE-UI-354`). `Shift` keeps it (`TOILE-UI-523`) |
-| an endpoint handle of an arrow selected alone, dragged onto a shape | `RetargetConnector` at that shape's nearest side; nothing on a release over empty board (`TOILE-UI-352`) |
+| an endpoint handle of an arrow selected alone, dragged onto a shape | `RetargetConnector` at the place under the pointer (`TOILE-UI-557`); nothing on a release over empty board (`TOILE-UI-352`) |
+| a kind of line or an arrowhead, from the bar, the panel or the menu | `EditWires` over the selected arrows (`TOILE-UI-559`) |
 | `Delete` with an arrow selected | `DeleteNodes`, with the selected elements (`TOILE-351`) |
 | a z-order entry with an arrow selected | `ReorderAll` over the shared paint order (`TOILE-043`) |
-| a colour or a width from the style inspector, with arrows alone selected | `RestyleConnectors`, the register of each written whole (`TOILE-046`, `TOILE-352`) |
+| a colour or a width from the style inspector, with arrows alone selected | `RestyleConnectors`, the changed field laid over the style of each (`TOILE-046`, `TOILE-352`) |
 
-**What the drawer sees.** A preview line from the source anchor to the pointer while the drag is in
-flight, local and uncommitted (`features/ambre-spec-toile-tools.md`). The anchor picked at each end
-is the nearest side of the element under the pointer.
+**What the drawer sees.** The line the release would write, local and uncommitted. The element under
+the pointer shows its edge, its four sides and its centre as dots. A dot reaches 14 pixels on screen,
+and the edge between two dots 9 pixels. The filled dot is where the end lands.
 
 **What the captioner sees.** The words centred on the arrow, over a plate in the board colour so
 they stay readable where they cross the line (`TOILE-UI-346`). An arrow with no caption paints
@@ -252,9 +274,8 @@ on each end (`TOILE-UI-351`). The view grabs the handle at a screen distance tak
 so it is equally easy to hit at any zoom. The drag paints the same rubber band the connector tool
 draws. An arrow loses its endpoint, leaves the frame, and takes the selection with it.
 
-**What no surface offers.** A context menu on an arrow. A right-click off the selected elements drops
-the arrows, rather than offering entries that would do nothing to them. An arrow's selection also
-never reaches the peers, because presence carries element ids -- section 6.
+**What no surface offers.** An arrow's selection never reaches the peers, because presence carries
+element ids -- section 6.
 
 ---
 
@@ -266,7 +287,7 @@ never reaches the peers, because presence carries element ids -- section 6.
 | A deleted endpoint leaves the connector in place | clearing the reference | it turns one user's delete into another user's data loss. Data is never destroyed by a merge: the local delete cleans up as an intentional batch, a concurrent one cannot, so the connector survives referencing a missing id and is simply skipped -- the same stance a merged-away cell takes in `features/ambre-spec-trame-cell-merges.md` |
 | Connectors live in the shared paint order | a connector layer painted after every element | an arrow behind a shape is an ordinary diagram, and a separate always-on-top pass makes it impossible |
 | An anchor is a side, not a point | a stored offset from the element origin | a side survives a resize and a rotation of the element, and a stored point does not. The free anchor exists for the case a user places deliberately |
-| End caps are two flags on the connector, not a style attribute | folding the caps into the style register | the direction of an arrow is what it means, so it belongs to the connector rather than to its style, and it survives a restyle |
+| End caps are two flags on the connector, not a style attribute | folding the caps into the style | the direction of an arrow is what it means, so it belongs to the connector rather than to its style, and it survives a restyle |
 
 ---
 
@@ -277,23 +298,16 @@ never reaches the peers, because presence carries element ids -- section 6.
   selected nothing. The ghost the others paint is an element box, and an arrow has none.
 * **A mixed selection styles its elements alone** (`TOILE-UI-525`). A user who wants one colour on a
   shape and its arrow makes two selections. A style written by field would lift that.
-* **No context menu addresses an arrow.** The menu takes its scope from the element selection. A
-  right-click with an arrow selected would therefore offer group, lock, react and frame entries
-  that do nothing to it. Rather than offer them, the right-click drops the arrow. Delete, the
-  z-order and the style inspector reach it from the keyboard and the palette instead.
 * **The notice names no arrow** (`TOILE-044`). The shell says an arrow lost an end, and the board
   paints nothing the user can point at (`TOILE-166`). The repair is the re-aim, and reaching it
   means finding an arrow that is not drawn. No rule says how a surface offers that.
-* **Two path kinds and two anchors have no sender** (`TOILE-167`). The tool writes
-  `PathType::Straight` on every create and picks among the four sides.
-  * The elbow, the curve, the centre anchor and the free anchor are therefore shapes no gesture
-    produces. The format stores them, the codec round-trips them, and the router handles them. The
-    unit test that exercises all three kinds asserts only that each returns an outline.
+* **The rounded corner of a rectangle is read as square.** An end on a corner lands on the box. A vector
+  path and a line end an arrow on their box too.
 * **The endpoint check is local** (`TOILE-168`). The handler refuses an endpoint its own board does
   not hold. A delta from a peer is merged, not handled. A peer running older code can still land an
   arrow to an element that is not there. The board then carries it as dangling.
 * **A caption has no style and one size.** The view paints it in the theme's text ink at a fixed
-  world size in the default family. The arrow's style register now exists (`TOILE-046`), and the
+  world size in the default family. The arrow now has a style (`TOILE-046`), and the
   caption does not read it: colouring an arrow colours the line, never its words.
 * **A caption's box takes a constant, not a fit.** The wrap width and the click box are a constant,
   chosen before the font context exists (the editor opens outside the paint pass). A caption longer

@@ -1,21 +1,17 @@
 use super::{AnnotationIntent, Offered, review_intent};
 use crate::logic::layout::run::RunChar;
 use crate::message::DocChar;
-use crate::message::ProseCommand;
+use crate::message::{ProseCommand, SpellingCommand};
 use ambre_core::id::{self, Comment, Id, User};
 use ambre_core::index::{Pos, Span};
 use ambre_core::{Doc, Point, Px, View};
-
-fn px(value: f32) -> Px<View> {
-    Px::<View>::new(value)
-}
 
 use crate::logic::outcome::block_id;
 use crate::message::{
     BlockId, CommentThread, ProseEvent, Suggestion, SuggestionKind, SuggestionSpan,
 };
 use crate::ui::state::ProseUiState;
-use crate::ui::tests::{down, laid_out};
+use crate::ui::tests::laid_out;
 use ambre_core::{Authored, Instant};
 
 fn view(paragraphs: usize) -> ProseUiState {
@@ -145,7 +141,10 @@ fn a_secondary_press_on_a_misspelled_word_names_it_and_asks_for_its_suggestions(
     let at = middle(&ui, a, 2, 6);
     assert_eq!(
         ui.secondary_press_spelling(at),
-        Some(ProseCommand::SuggestSpelling { block_id: a, range })
+        Some(ProseCommand::Spelling(SpellingCommand::SuggestSpelling {
+            block_id: a,
+            range
+        }))
     );
     let open = ui.spelling.clone().expect("the menu names the word");
     assert_eq!(open.suggestions, Offered::Waiting);
@@ -192,7 +191,10 @@ fn a_long_press_on_a_misspelled_word_opens_its_spelling_menu() {
     assert_eq!(ui.menu_at, Some(at));
     assert_eq!(
         ui.spelling_ask,
-        Some(ProseCommand::SuggestSpelling { block_id: a, range })
+        Some(ProseCommand::Spelling(SpellingCommand::SuggestSpelling {
+            block_id: a,
+            range
+        }))
     );
     let open = ui.spelling.clone().expect("the menu names the word");
     assert_eq!(open.suggestions, Offered::Waiting);
@@ -221,11 +223,11 @@ fn each_row_of_the_spelling_group_sends_its_command() {
             AnnotationIntent::Spelling(SpellingPick::Suggestion(Pos::from_usize(1))),
             now
         ),
-        Some(ProseCommand::CorrectSpelling {
+        Some(ProseCommand::Spelling(SpellingCommand::CorrectSpelling {
             block_id: a,
             range,
             replacement: word("two"),
-        })
+        }))
     );
     assert_eq!(ui.spelling, None, "a pick ends the menu's word");
     assert_eq!(
@@ -236,7 +238,10 @@ fn each_row_of_the_spelling_group_sends_its_command() {
     ui.secondary_press_spelling(at);
     assert_eq!(
         ui.take_intent(AnnotationIntent::Spelling(SpellingPick::IgnoreAll), now),
-        Some(ProseCommand::IgnoreSpelling { block_id: a, range })
+        Some(ProseCommand::Spelling(SpellingCommand::IgnoreSpelling {
+            block_id: a,
+            range
+        }))
     );
     ui.secondary_press_spelling(at);
     assert_eq!(
@@ -244,7 +249,10 @@ fn each_row_of_the_spelling_group_sends_its_command() {
             AnnotationIntent::Spelling(SpellingPick::AddToDictionary),
             now
         ),
-        Some(ProseCommand::AddToDictionary { block_id: a, range })
+        Some(ProseCommand::Spelling(SpellingCommand::AddToDictionary {
+            block_id: a,
+            range
+        }))
     );
     ui.secondary_press_spelling(at);
     assert_eq!(
@@ -257,72 +265,35 @@ fn each_row_of_the_spelling_group_sends_its_command() {
     );
 }
 
+/// `PROSE-UI-660`: the review lists every thread in the order of the text,
+/// two of one line by their place in it. A thread with no text comes last.
 #[test]
-fn each_open_thread_is_lined_up_with_its_anchor() {
+fn the_review_lists_every_thread_in_the_order_of_the_text() {
+    use crate::message::AnchorState;
+    use ambre_core::ThreadState;
     let mut ui = view(3);
     let (a, c) = (text_block(&ui, 0), text_block(&ui, 2));
-    let thread = |block, resolved| CommentThread {
+    let thread = |block, start, resolved| CommentThread {
         comment_id: Id::<Comment>::mint(),
-        anchor_block: Some(block),
-        anchor_start: Pos::<DocChar>::new(4),
-        anchor_end: Pos::<DocChar>::new(9),
-        orphaned: crate::message::AnchorState::Anchored,
+        anchor_block: block,
+        anchor_start: Pos::<DocChar>::new(start),
+        anchor_end: Pos::<DocChar>::new(start + 3),
+        orphaned: AnchorState::Anchored,
         resolved,
         replies: Vec::new(),
     };
-    let (first, last, done) = (
-        thread(a, ambre_core::ThreadState::Open),
-        thread(c, ambre_core::ThreadState::Open),
-        thread(a, ambre_core::ThreadState::Resolved),
-    );
+    let nowhere = thread(None, 0, ThreadState::Open);
+    let low = thread(Some(c), 0, ThreadState::Open);
+    let second = thread(Some(a), 4, ThreadState::Open);
+    let first = thread(Some(a), 0, ThreadState::Resolved);
     ui.apply_event(&ProseEvent::CommentsUpdated {
-        threads: vec![first.clone(), done, last.clone()],
+        threads: [&nowhere, &low, &second, &first].map(Clone::clone).into(),
     });
-    let anchors = ui.thread_anchors();
-    let ids: Vec<_> = anchors.iter().map(|anchor| anchor.comment_id).collect();
-    assert_eq!(ids, vec![first.comment_id, last.comment_id]);
-    let y = middle(&ui, a, 4, 9).y;
-    assert!(anchors[0].y <= y && y - anchors[0].y < Px::<View>::new(40.0));
-    assert!(anchors[1].y > anchors[0].y);
-    // Scrolling moves the anchors with the text.
-    ui.scroll_by(down(100.0));
-    let moved = ui.thread_anchors();
-    assert!(((anchors[0].y - moved[0].y).get() - 100.0 * ui.viewport.scale()).abs() < 0.5);
+    assert_eq!(ui.review_threads(), [&first, &second, &low, &nowhere]);
 }
 
-#[test]
-fn two_anchors_on_one_line_are_stacked_and_the_first_stays() {
-    assert_eq!(
-        super::stack(&[px(10.0), px(10.0), px(200.0)], px(64.0)),
-        vec![px(10.0), px(74.0), px(200.0)]
-    );
-}
-
-#[test]
-fn the_panel_lists_open_threads_top_to_bottom() {
-    let mut ui = view(3);
-    let (a, c) = (text_block(&ui, 0), text_block(&ui, 2));
-    let thread = |block| CommentThread {
-        comment_id: Id::<Comment>::mint(),
-        anchor_block: Some(block),
-        anchor_start: Pos::<DocChar>::ZERO,
-        anchor_end: Pos::<DocChar>::new(3),
-        orphaned: crate::message::AnchorState::Anchored,
-        resolved: ambre_core::ThreadState::Open,
-        replies: Vec::new(),
-    };
-    let (low, high) = (thread(c), thread(a));
-    ui.apply_event(&ProseEvent::CommentsUpdated {
-        threads: vec![low.clone(), high.clone()],
-    });
-    let listed: Vec<_> = ui
-        .panel_threads()
-        .into_iter()
-        .map(|entry| entry.thread.comment_id)
-        .collect();
-    assert_eq!(listed, vec![high.comment_id, low.comment_id]);
-}
-
+/// `PROSE-UI-659`: a press on a thread scrolls to its words, and each other
+/// intent becomes one command.
 #[test]
 fn each_intent_becomes_its_command_and_a_focus_scrolls() {
     use super::AnnotationIntent;
@@ -399,68 +370,6 @@ fn each_intent_becomes_its_command_and_a_focus_scrolls() {
                 suggestion_id: suggestion
             }
         ))
-    );
-}
-
-#[test]
-fn a_draft_outlives_a_move_and_its_thread_leaving_is_told() {
-    use super::LostReply;
-    let mut ui = view(3);
-    let a = text_block(&ui, 0);
-    let thread = || CommentThread {
-        comment_id: Id::<Comment>::mint(),
-        anchor_block: Some(a),
-        anchor_start: Pos::<DocChar>::new(4),
-        anchor_end: Pos::<DocChar>::new(9),
-        orphaned: crate::message::AnchorState::Anchored,
-        resolved: ambre_core::ThreadState::Open,
-        replies: Vec::new(),
-    };
-    let (moved, gone, closed, cut, blank) = (thread(), thread(), thread(), thread(), thread());
-    let drafts: std::collections::HashMap<_, _> = [
-        (moved.comment_id, "half a reply".to_owned()),
-        (gone.comment_id, "lost".to_owned()),
-        (closed.comment_id, "lost".to_owned()),
-        (cut.comment_id, "lost".to_owned()),
-        (blank.comment_id, " ".to_owned()),
-    ]
-    .into();
-    let all = vec![
-        moved.clone(),
-        gone.clone(),
-        closed.clone(),
-        cut.clone(),
-        blank.clone(),
-    ];
-    ui.apply_event(&ProseEvent::CommentsUpdated {
-        threads: all.clone(),
-    });
-    assert!(ui.lost_drafts(&drafts).is_empty(), "every thread is open");
-
-    // A scroll and a peer's text above move the thread: its draft stays.
-    ui.scroll_by(down(120.0));
-    let mut shifted = all.clone();
-    shifted[0].anchor_start = Pos::<DocChar>::new(7);
-    ui.apply_event(&ProseEvent::CommentsUpdated { threads: shifted });
-    assert!(ui.lost_drafts(&drafts).is_empty(), "a move keeps the draft");
-
-    // A peer deletes one, resolves one and cuts the text of another.
-    let mut after = vec![moved.clone(), closed, cut];
-    after[1].resolved = ambre_core::ThreadState::Resolved;
-    after[2].orphaned = crate::message::AnchorState::Orphaned;
-    ui.apply_event(&ProseEvent::CommentsUpdated { threads: after });
-    let mut lost = ui.lost_drafts(&drafts);
-    lost.sort_by_key(|(id, _)| *id.as_bytes());
-    let mut expected = vec![
-        (gone.comment_id, Some(LostReply::Deleted)),
-        (all[2].comment_id, Some(LostReply::Resolved)),
-        (all[3].comment_id, Some(LostReply::Orphaned)),
-        (blank.comment_id, None),
-    ];
-    expected.sort_by_key(|(id, _)| *id.as_bytes());
-    assert_eq!(
-        lost, expected,
-        "each departure is told, an empty field is not"
     );
 }
 

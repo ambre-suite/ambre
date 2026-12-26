@@ -23,7 +23,7 @@ use ambre_core::ThreadState;
 use crate::logic::document::mark::MarkRoot;
 use crate::logic::outcome::block_id;
 use crate::message::MarkKey;
-use crate::message::{AnchorState, CommentReply, CommentThread};
+use crate::message::{AnchorState, CommentReply, CommentThread, ReplyOwner};
 use ambre_bus::{Authored, Instant};
 use ambre_core::Flag as _;
 
@@ -132,6 +132,7 @@ fn read_reply(map: &Fields<ReplyKey>, binder: &Binder<'_>) -> Option<CommentRepl
         author: document::read_string(map, ReplyKey::Author)
             .and_then(|name| ambre_core::Validated::<ambre_core::DisplayName>::parse(&name).ok()),
         user_id,
+        owner: ReplyOwner::from_bool(binder.own() == Some(user_id)),
         created_at: Instant::<Authored>::from_i64(
             document::read_i64(map, ReplyKey::Created).unwrap_or(0),
         ),

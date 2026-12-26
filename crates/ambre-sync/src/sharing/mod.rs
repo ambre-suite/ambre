@@ -31,8 +31,8 @@ pub(crate) use invite::{
 pub(crate) use listing::{CallLogParams, call_log_task, call_roster_task};
 pub(crate) use listing::{ListMembersParams, list_members_task};
 pub(crate) use revoke::{
-    Applied, ChannelLeaveParams, LeaveParams, RevokeParams, leave_channel_task, leave_task,
-    revoke_task,
+    Applied, ChannelLeaveParams, LeaveParams, RevokeParams, Written, leave_channel_task,
+    leave_document, leave_task, revoke_task,
 };
 pub(crate) use revoke::{ROTATION_TRIES, RotationTries};
 use rotation::link_to;
@@ -61,6 +61,7 @@ pub(super) use directory::{
     mldsa_hex, presence_directory, test_member_keys, test_post_quantum, test_signing,
     walk_served_under, wrap_anchored_b64, xwing_hex,
 };
+pub(crate) use space::OpenCopies;
 /// The invite of a member, and the fetch of the keys an invite or a member needs.
 mod invite;
 /// The readings of who is in a document or a call: its members, its call log and its roster.
@@ -71,6 +72,8 @@ mod revoke;
 mod rotation;
 /// The tasks of a Murmure channel: a segment close, its amendments and a thread.
 mod segments;
+/// The channels a removal from their space signs for.
+mod space;
 /// The unit tests of the wraps, the walks and the directory.
 #[cfg(test)]
 #[path = "directory_tests.rs"]

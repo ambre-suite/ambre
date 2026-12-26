@@ -30,6 +30,7 @@ pub async fn revoke_and_rotate(
         &mut tx,
         Id::<Space>::from_document(*document_id),
         *user_id,
+        entries,
         sweep_due,
     )
     .await?;

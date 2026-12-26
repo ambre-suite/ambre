@@ -1759,7 +1759,7 @@ fn a_channel_log_heeds_the_word_of_its_space() {
     append(&mut space, &bob, &bob, MembershipAct::Revoke, Role::Editor);
     let word = SpaceWord::of(&walk(&space));
     assert!(word.writers.contains(&alice.public()));
-    assert_eq!(word.removed, HashSet::from([bob.id]));
+    assert!(word.removed.keys().eq([&bob.id]));
     let unanchored = Log::walk(DOC, None, &space, no_self_join);
     assert_eq!(
         SpaceWord::of(&unanchored),
@@ -1830,12 +1830,12 @@ fn a_space_word_follows_its_latest_entries_and_adds_no_member() {
 }
 
 /// Holds `SYNC-227` (audit `N24`). A channel self-join counts only for a
-/// present member of the space, under the signing key and the exchange
+/// member the space holds or held, under the signing key and the exchange
 /// key the space log binds. The relay can append a self-join under a key
 /// of its own. That self-join stops the walk: no rotation wraps for it,
 /// no call admits it, and the entries after it verify nothing.
 #[test]
-fn a_self_join_counts_only_for_a_present_member_of_the_space_under_its_keys() {
+fn a_self_join_counts_only_for_a_member_of_the_space_under_its_keys() {
     let (alice, bob, carol, dave, mallory) = (
         Person::new(1),
         Person::new(2),
@@ -1939,10 +1939,10 @@ fn a_self_join_counts_only_for_a_present_member_of_the_space_under_its_keys() {
             Some(word.clone()),
             mallory.id,
         ),
-        // Bob, whom the space removed, under his own keys.
+        // Bob, whom the space removed, under the keys of the relay.
         (
-            "a removed member",
-            channel(&bob, own(&bob), &bob),
+            "a removed member under other keys",
+            channel(&bob, own(&mallory), &mallory),
             Some(word.clone()),
             bob.id,
         ),
@@ -1975,6 +1975,304 @@ fn a_self_join_counts_only_for_a_present_member_of_the_space_under_its_keys() {
         );
         assert!(view.heads().holds(view.next()), "{case}");
     }
+}
+
+/// The space of the tests below. Alice created it with Carol, Dave and Bob,
+/// who only reads it. Bob is out of it unless `back`.
+fn space_bob_left(back: bool) -> LogRule {
+    let [alice, bob, carol, dave] = [1, 2, 3, 4].map(Person::new);
+    let mut space = Vec::new();
+    append(
+        &mut space,
+        &alice,
+        &alice,
+        MembershipAct::Create,
+        Role::Owner,
+    );
+    for (member, role) in [
+        (&carol, Role::Editor),
+        (&dave, Role::Editor),
+        (&bob, Role::Viewer),
+    ] {
+        append(&mut space, &alice, member, MembershipAct::Invite, role);
+    }
+    append(
+        &mut space,
+        &alice,
+        &bob,
+        MembershipAct::Revoke,
+        Role::Viewer,
+    );
+    if back {
+        append(
+            &mut space,
+            &alice,
+            &bob,
+            MembershipAct::Invite,
+            Role::Viewer,
+        );
+    }
+    LogRule {
+        self_join: public_channel_self_join,
+        space: Some(SpaceWord::of(&walk(&space))),
+    }
+}
+
+/// Holds `SYNC-227` for a member who joined a channel alone and is out of
+/// its space. The entries after their join still count, so the channel opens
+/// for a newcomer, and the words they wrote stay readable. They hold no
+/// standing: no wrap, no place among the members, no confirmation. They
+/// take it again when the space holds them again.
+#[test]
+fn a_member_gone_from_the_space_keeps_their_words_and_no_standing() {
+    let [bob, carol, dave] = [2, 3, 4].map(Person::new);
+    for signed in [true, false] {
+        let mut channel = Vec::new();
+        append(
+            &mut channel,
+            &carol,
+            &carol,
+            MembershipAct::Create,
+            Role::Owner,
+        );
+        append(
+            &mut channel,
+            &bob,
+            &bob,
+            MembershipAct::SelfJoin,
+            Role::Editor,
+        );
+        if signed {
+            append(
+                &mut channel,
+                &bob,
+                &bob,
+                MembershipAct::Revoke,
+                Role::Editor,
+            );
+        }
+        append(
+            &mut channel,
+            &carol,
+            &dave,
+            MembershipAct::Invite,
+            Role::Editor,
+        );
+        let view = Log::walk_under(DOC, anchor(&channel), &channel, &space_bob_left(false));
+        assert_eq!(
+            view.standing(dave.id).0,
+            MemberStanding::Verified,
+            "{signed}"
+        );
+        assert_eq!(view.standing(bob.id).0, MemberStanding::Revoked, "{signed}");
+        assert_eq!(view.present_key(bob.id), None, "{signed}");
+        assert_eq!(view.present_keys_digest(bob.id), None, "{signed}");
+        assert!(Writers::of(&view).admits(&bob.public()), "{signed}");
+        let confirmers = Confirmers::of(&view);
+        assert!(!confirmers.admits(&bob.public(), &carol.public(), None));
+
+        let back = Log::walk_under(DOC, anchor(&channel), &channel, &space_bob_left(true));
+        let standing = if signed {
+            MemberStanding::Revoked
+        } else {
+            MemberStanding::Verified
+        };
+        assert_eq!(back.standing(bob.id).0, standing, "{signed}");
+    }
+}
+
+/// Holds `SYNC-407`, for a self-join signed after a departure, which a relay
+/// can append. Carol removed Bob from the channel under a cap, and the space
+/// holds him no more. His self-join lifts no cap, gives no right to write
+/// where he had none, and his next departure still counts. An invite of him
+/// by Dave does no more once Dave is out of the space too. A cap Bob signed
+/// himself falls with his own join.
+#[test]
+fn a_late_self_join_lifts_no_cap_another_member_signed() {
+    let [bob, carol, dave] = [2, 3, 4].map(Person::new);
+    let clock = Seq::<DeltaAuthor>::new;
+    let channel = |by: &Person, role: Role| {
+        let mut log = Vec::new();
+        append(&mut log, &carol, &carol, MembershipAct::Create, Role::Owner);
+        append(&mut log, &carol, &dave, MembershipAct::Invite, Role::Editor);
+        append(&mut log, &bob, &bob, MembershipAct::SelfJoin, role);
+        let next = LogHead {
+            position: place_after(log.len()),
+            previous: log.last().and_then(digest),
+        };
+        let out = draft(&bob, MembershipAct::Revoke, role);
+        log.push(sign_capped(out, Some(clock(5)), next, by.id, &by.key).unwrap());
+        log
+    };
+    let cap = |log: &[MembershipEntry], rule: &LogRule| {
+        let view = Log::walk_under(DOC, anchor(log), log, rule);
+        Writers::of(&view).cap(&bob.public())
+    };
+    let gone = space_bob_left(false);
+
+    let mut late = channel(&carol, Role::Editor);
+    append(&mut late, &bob, &bob, MembershipAct::SelfJoin, Role::Editor);
+    assert_eq!(cap(&late, &gone), Some(clock(5)));
+    assert_eq!(
+        cap(&late, &space_bob_left(true)),
+        None,
+        "the space holds him"
+    );
+    append(&mut late, &bob, &bob, MembershipAct::Revoke, Role::Editor);
+    append(
+        &mut late,
+        &carol,
+        &dave,
+        MembershipAct::ChangeRole,
+        Role::Viewer,
+    );
+    let view = Log::walk_under(DOC, anchor(&late), &late, &gone);
+    assert_eq!(view.standing(dave.id).1, Some(Role::Viewer));
+    assert_eq!(cap(&late, &gone), Some(clock(5)));
+
+    let mut reader = channel(&carol, Role::Viewer);
+    append(
+        &mut reader,
+        &bob,
+        &bob,
+        MembershipAct::SelfJoin,
+        Role::Editor,
+    );
+    let view = Log::walk_under(DOC, anchor(&reader), &reader, &gone);
+    assert!(!Writers::of(&view).admits(&bob.public()));
+
+    let mut invited = channel(&carol, Role::Editor);
+    append(
+        &mut invited,
+        &dave,
+        &bob,
+        MembershipAct::Invite,
+        Role::Editor,
+    );
+    assert_eq!(cap(&invited, &gone), None, "the space holds Dave");
+    let mut both = gone.clone();
+    let word = both.space.as_mut().unwrap();
+    let keys = word.present.remove(&dave.id).unwrap();
+    word.removed.insert(dave.id, keys);
+    append(
+        &mut invited,
+        &bob,
+        &bob,
+        MembershipAct::Revoke,
+        Role::Editor,
+    );
+    append(
+        &mut invited,
+        &bob,
+        &bob,
+        MembershipAct::SelfJoin,
+        Role::Editor,
+    );
+    assert_eq!(cap(&invited, &both), Some(clock(5)));
+    let mut held = both.clone();
+    let word = held.space.as_mut().unwrap();
+    let keys = word.removed.remove(&bob.id).unwrap();
+    word.present.insert(bob.id, keys);
+    assert_eq!(cap(&invited[..5], &held), None, "the space holds Bob");
+
+    // Carol invited him back, so his next join is his own to make.
+    let mut forgiven = channel(&carol, Role::Editor);
+    append(
+        &mut forgiven,
+        &carol,
+        &bob,
+        MembershipAct::Invite,
+        Role::Viewer,
+    );
+    append(
+        &mut forgiven,
+        &bob,
+        &bob,
+        MembershipAct::Revoke,
+        Role::Viewer,
+    );
+    append(
+        &mut forgiven,
+        &bob,
+        &bob,
+        MembershipAct::SelfJoin,
+        Role::Editor,
+    );
+    assert_eq!(cap(&forgiven, &gone), None);
+
+    let mut own = channel(&bob, Role::Editor);
+    assert_eq!(cap(&own, &gone), Some(clock(5)));
+    append(&mut own, &bob, &bob, MembershipAct::SelfJoin, Role::Editor);
+    assert_eq!(cap(&own, &gone), None);
+}
+
+/// Holds `SYNC-227` for who a member gone from the space invites. An account
+/// the space never held gets no standing and writes nothing, nor does the
+/// one it invites next. A member the space holds keeps theirs, and so does a
+/// guest a present member invited.
+#[test]
+fn a_member_gone_from_the_space_brings_no_stranger_in() {
+    let [bob, carol, dave, mallory, second, guest] = [2, 3, 4, 9, 10, 11].map(Person::new);
+    let mut channel = Vec::new();
+    append(
+        &mut channel,
+        &carol,
+        &carol,
+        MembershipAct::Create,
+        Role::Owner,
+    );
+    append(
+        &mut channel,
+        &bob,
+        &bob,
+        MembershipAct::SelfJoin,
+        Role::Editor,
+    );
+    for (by, member) in [
+        (&bob, &mallory),
+        (&mallory, &second),
+        (&bob, &dave),
+        (&carol, &guest),
+    ] {
+        append(
+            &mut channel,
+            by,
+            member,
+            MembershipAct::Invite,
+            Role::Editor,
+        );
+    }
+    let view = Log::walk_under(DOC, anchor(&channel), &channel, &space_bob_left(false));
+    let writers = Writers::of(&view);
+    for (member, stands) in [
+        (&mallory, false),
+        (&second, false),
+        (&dave, true),
+        (&guest, true),
+    ] {
+        assert_eq!(view.present_key(member.id).is_some(), stands);
+        assert_eq!(writers.admits(&member.public()), stands);
+    }
+    assert!(!view.link_signers().signs(&mallory.public(), view.next()));
+    append(
+        &mut channel,
+        &carol,
+        &mallory,
+        MembershipAct::Revoke,
+        Role::Editor,
+    );
+    append(
+        &mut channel,
+        &carol,
+        &mallory,
+        MembershipAct::Invite,
+        Role::Editor,
+    );
+    let view = Log::walk_under(DOC, anchor(&channel), &channel, &space_bob_left(false));
+    assert!(
+        view.present_key(mallory.id).is_some(),
+        "Carol answers for them"
+    );
 }
 
 /// Holds `SYNC-325`: a revoke keeps the pair the log last bound to its

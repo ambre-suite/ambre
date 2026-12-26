@@ -646,6 +646,7 @@ impl<D> Runtime<D> {
                 if let Some(successor) = channel.successor_to_retry(now) {
                     self.ask(open_in_channel(meta_id, successor.document_id()));
                 }
+                self.move_locked(channel_id);
                 self.drive_finalization(channel_id, now);
                 self.drive_fold(channel_id, now);
                 // A close a rotation owes waits for no send (the Murmure

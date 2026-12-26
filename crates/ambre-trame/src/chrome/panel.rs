@@ -733,6 +733,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
             selection.with(|s| s.subtitle(&name))
         }),
         sections,
+        aside: None,
     };
     ambre_chrome::PageAccess::here().panel(written, read)
 }

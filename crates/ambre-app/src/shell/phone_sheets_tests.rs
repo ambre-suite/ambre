@@ -113,6 +113,7 @@ pub(super) async fn page(kind: DocType, width: u32, quick: Option<Vec<QuickEntry
             icondata::MdiViewDashboardOutline,
             || view! { <p>"Fill"</p> }.into_any(),
         )]),
+        aside: None,
     };
     let on_command = Callback::new(move |id| ran.set(Some(id)));
     let handle = super::test_mount::mount_owned(inner.body().unwrap(), move || {
@@ -503,14 +504,19 @@ async fn a_selection_raises_the_quick_sheet_and_show_all_opens_the_panel() {
         lead: None,
     }));
     let model = RwSignal::new(Some(ambre_toile::ui::style::StyleModel {
+        wire: None,
         base: ambre_toile::message::ElementStyle::default(),
         mixed: ambre_toile::ui::style::MixedFlags::default(),
-        kind: ambre_toile::ui::style::Styled::Elements,
+        on: ambre_toile::ui::style::Styled::Elements(Vec::new()),
         placement: None,
         lone: None,
         kinds: Vec::new(),
         drawn_size: None,
         text: None,
+        marks: Default::default(),
+        layout: None,
+        combines: Default::default(),
+        locks: Default::default(),
     }));
     let toile_entries = ambre_toile::chrome::quick_entries(bar, model);
     let cases = [
@@ -702,7 +708,7 @@ async fn a_phone_shows_no_floating_context_bar() {
                     bar=bar
                     model=model
                     on_command=on_command
-                    on_style=Callback::new(|_| {})
+                    edits=RwSignal::new(Vec::new())
                     cover=cover
                 />
             }

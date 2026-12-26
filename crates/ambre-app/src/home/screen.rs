@@ -513,7 +513,7 @@ fn purpose(kind: DocType) -> &'static str {
             "Write a text, alone or together, with comments and suggestions."
         ),
         DocType::Trame => {
-            ambre_chrome::commands::tr!("Calculate in a sheet, with formulas, filters and charts.")
+            ambre_chrome::commands::tr!("Calculate in a sheet, with formulas and filters.")
         }
         DocType::Toile => {
             ambre_chrome::commands::tr!("Draw on an infinite board, then present it as slides.")

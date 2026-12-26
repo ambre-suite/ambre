@@ -25,14 +25,30 @@ pub enum ShapeKind {
     Rect,
     Ellipse,
     Triangle,
+    /// A closed shape of a flow chart.
+    Flow(FlowShape),
     Line,
     Path,
 }
 
+/// The closed shapes a flow chart adds to the rectangle, the ellipse and the
+/// triangle. Each carries a label and draws the outline its name gives.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub enum FlowShape {
+    /// A decision.
+    Diamond,
+    /// An input or an output.
+    Parallelogram,
+    /// A store of data.
+    Cylinder,
+    /// A preparation.
+    Hexagon,
+}
+
 /// Vector boolean rule for [`ToileCommand::BooleanOp`](super::ToileCommand::BooleanOp)
 /// (`toile-vector-paths`), run over the selected shape / path elements.
-/// `Subtract` treats the first element as the subject and removes the union of
-/// the rest; the others fold left to right over all selected elements.
+/// `Subtract` cuts the bottom element in paint order by the union of the
+/// others; the other rules hold all of them alike.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub enum BoolOp {
     Union,
@@ -63,7 +79,9 @@ impl ElementKind {
             self,
             ElementKind::Sticky
                 | ElementKind::Text
-                | ElementKind::Shape(ShapeKind::Rect | ShapeKind::Ellipse | ShapeKind::Triangle)
+                | ElementKind::Shape(
+                    ShapeKind::Rect | ShapeKind::Ellipse | ShapeKind::Triangle | ShapeKind::Flow(_)
+                )
         )
     }
 
@@ -91,6 +109,10 @@ impl ShapeKind {
             ShapeKind::Rect => "rect",
             ShapeKind::Ellipse => "ellipse",
             ShapeKind::Triangle => "triangle",
+            ShapeKind::Flow(FlowShape::Diamond) => "diamond",
+            ShapeKind::Flow(FlowShape::Parallelogram) => "parallelogram",
+            ShapeKind::Flow(FlowShape::Cylinder) => "cylinder",
+            ShapeKind::Flow(FlowShape::Hexagon) => "hexagon",
             ShapeKind::Line => "line",
             ShapeKind::Path => "path",
         }
@@ -101,6 +123,10 @@ impl ShapeKind {
             "rect" => Some(ShapeKind::Rect),
             "ellipse" => Some(ShapeKind::Ellipse),
             "triangle" => Some(ShapeKind::Triangle),
+            "diamond" => Some(ShapeKind::Flow(FlowShape::Diamond)),
+            "parallelogram" => Some(ShapeKind::Flow(FlowShape::Parallelogram)),
+            "cylinder" => Some(ShapeKind::Flow(FlowShape::Cylinder)),
+            "hexagon" => Some(ShapeKind::Flow(FlowShape::Hexagon)),
             "line" => Some(ShapeKind::Line),
             "path" => Some(ShapeKind::Path),
             _ => None,

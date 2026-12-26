@@ -38,13 +38,16 @@ machine it belongs to and is not restated. The comment tool drops a thread where
 | `TOILE-UI-306` | `OBS` | No board content MUST hide a pin, whatever the z-order puts on top. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::the_overlays_stack_peers_then_badges_then_pins` -- the board in its own pass, and the pins after every other overlay op | none | verified |
 | `TOILE-UI-024` | `INV` | A pin MUST show its author and an unread mark, and a cluster of pins its count, without opening the thread or the panel. | this spec section 4; `research/ambre-toile-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | not built | unbuilt -- lands with the `Toile takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 | `TOILE-UI-023` | `INV` | The panel MUST hold no answer of its own: everything it shows is read back from the board. | this spec section 4 | `ambre_toile::logic::convergence_tests::the_board_carries_no_body_and_a_read_carries_them_all` -- the read the panel lives on; `chrome_ui::the_comment_panel_shows_what_the_board_answered` -- the mounted panel replaces its rows whole on each answer, and a click leaves as an intent | none | verified |
+| `TOILE-UI-565` | `OBS` | The panel MUST offer to correct the messages of the user, and no other. | this spec section 4, ruled by the owner on 2026-12-26; `TOILE-FEAT-096` | `ambre_toile::logic::convergence_tests::a_reader_knows_their_own_messages` -- the read names the author on the device that reads; `ambre_toile::tests::chrome_marks::a_user_corrects_their_own_comment` -- one Edit button for two messages; `ambre_belt::toile::tests::marks::a_comment_is_corrected_from_the_panel` | none | verified |
+| `TOILE-UI-569` | `OBS` | A corrected message MUST read `edited` beside its time. | this spec section 4, ruled by the owner on 2026-12-26; `TOILE-FEAT-126` | `ambre_toile::tests::chrome_marks::a_user_corrects_their_own_comment`; `ambre_belt::toile::tests::marks::a_comment_is_corrected_from_the_panel` | none | verified |
+| `TOILE-UI-579` | `INV` | An open panel MUST keep its controls when a thread opens in it, so a press under way is not lost. | this spec section 4; `TOILE-UI-082` | `ambre_toile::tests::chrome_marks::a_thread_that_opens_keeps_the_controls_of_the_panel`; `ambre_belt::toile::tests::marks::a_comment_is_corrected_from_the_panel` | none | verified |
 
 ### 1.2 Drop a comment on the board
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TOILE-FEAT-070` | `POST` | Dropping a comment MUST leave a thread that is open, anchored where it was dropped, and carrying its first message. | this spec section 3 | `ambre_toile::logic::convergence_tests::a_fresh_thread_is_open_anchored_and_carries_its_first_message` -- it reads the three clauses (the open flag, the anchor and the first body) off a freshly dropped thread | none | verified |
-| `TOILE-UI-307` | `POST` | Dropping a comment MUST open its composer, so the user types where they clicked. | this spec section 4 | `ambre_toile::ui::tool::machine::tests::the_comment_tool_drops_a_thread_where_it_clicks` -- the drop writes nothing and hands the view an anchor; `chrome_ui::a_dropped_comment_opens_its_composer_where_it_clicked` -- the mounted composer opens at the click with its field focused | none | verified |
+| `TOILE-FEAT-070` | `POST` | Dropping a comment MUST leave a thread that is open, anchored where it was dropped, and carrying its first message. | this spec section 3 | `ambre_toile::logic::convergence_tests::a_fresh_thread_is_open_anchored_and_carries_its_first_message` -- it reads the three clauses (the open flag, the anchor and the first body) off a freshly dropped thread; `ambre_app::shell::toile_entries::a_comment_is_dropped_opened_resolved_and_found_again` -- wasm tier, the thread the post leaves | none | verified |
+| `TOILE-UI-307` | `POST` | Dropping a comment MUST open its composer, so the user types where they clicked. | this spec section 4 | `ambre_toile::ui::tool::machine::tests::the_comment_tool_drops_a_thread_where_it_clicks` -- the drop writes nothing and hands the view an anchor; `chrome_ui::a_dropped_comment_opens_its_composer_where_it_clicked` -- the mounted composer opens at the click with its field focused; `ambre_app::shell::toile_entries::a_comment_is_dropped_opened_resolved_and_found_again` -- wasm tier, the composer the press opens takes the text | none | verified |
 | `TOILE-FEAT-017` | `FRAME` | A comment MUST NOT enter the history: undo on the board MUST NOT retract a message a teammate has read. | this spec section 3; `features/ambre-spec-toile-undo.md section 1` | `ambre_toile::logic::convergence_tests::undo_reverts_the_drawing_and_never_the_comment` -- it undoes after a message and reads the drawing reverted and the message still there | none | verified |
 
 ### 1.3 Write in a thread
@@ -53,15 +56,18 @@ machine it belongs to and is not restated. The comment tool drops a thread where
 |---|---|---|---|---|---|---|
 | `TOILE-FEAT-071` | `POST` | A reply MUST land at the end of the thread, after every message already in it. | this spec section 3 | `ambre_toile::logic::convergence_tests::a_reply_lands_at_the_end_of_the_thread` -- it reads three bodies back in the order they were written, so a reply inserted before an earlier one fails it | none | verified |
 | `TOILE-FEAT-072` | `POST` | Correcting a message MUST change that message and leave the rest of the thread as it reads. | this spec section 3 | `ambre_toile::logic::convergence_tests::correcting_a_message_leaves_its_neighbours_as_they_read` -- it corrects the middle of three messages and reads all three back | none | verified |
+| `TOILE-FEAT-126` | `POST` | Correcting a message MUST mark it, and it alone, with the time of its last correction. An edit that changes nothing MUST mark nothing. | this spec section 3 | `ambre_toile::logic::convergence_tests::correcting_a_message_marks_it_as_edited` -- two corrections, an empty one, and the marks a peer reads; `ambre_toile::logic::convergence_tests::two_peers_converge` -- corrections among the other writes of two peers | none | verified |
 | `TOILE-FEAT-096` | `FAIL` | Correcting a message written by someone else MUST be refused, and MUST leave the message as it reads. | this spec section 3 | `ambre_toile::logic::convergence_tests::editing_another_authors_message_is_refused` -- it drives the edit from a second session and reads the body back unchanged | none | verified |
 | `TOILE-FEAT-097` | `FAIL` | A reply to a thread the document no longer holds MUST be refused, and MUST change nothing. | this spec section 3 | `ambre_toile::logic::convergence_tests::replying_to_a_missing_thread_is_a_rejected_no_op` -- it replies to an unknown thread and reads no update on the outcome | none | verified |
 | `TOILE-FEAT-073` | `FRAME` | Writing in a thread MUST NOT move its pin nor reopen it. | this spec section 3 | `ambre_toile::logic::convergence_tests::a_reply_moves_neither_the_pin_nor_the_resolved_flag` -- it replies to a resolved thread and reads the anchor and the resolved flag back unchanged | none | verified |
+| `TOILE-UI-566` | `POST` | Saving a correction MUST send the change of that message alone, wherever a reply moved it meanwhile. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_toile::ui::comment_edit_form_state::tests::a_save_corrects_the_message_where_it_stands_now`; `ambre_toile::ui::comment_edit_form_state::tests::random::any_run_of_messages_corrects_the_users_own_messages_alone`; `ambre_toile::tests::chrome_marks::a_user_corrects_their_own_comment` -- Enter in the field sends it; `ambre_belt::toile::tests::marks::a_comment_is_corrected_from_the_panel` | none | verified |
+| `TOILE-UI-570` | `FRAME` | A correction that is empty, unchanged or given up MUST NOT write. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_toile::ui::comment_edit_form_state::tests::an_empty_or_unchanged_text_writes_nothing`; `ambre_toile::ui::comment_edit_form_state::tests::another_thread_gives_the_correction_up`; `ambre_toile::tests::chrome_marks::a_user_corrects_their_own_comment` -- Escape gives up | none | verified |
 
 ### 1.4 Resolve a thread
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TOILE-FEAT-015` | `POST` | Resolving a thread MUST mark it resolved. | this spec section 3 | `ambre_toile::logic::convergence_tests::concurrent_resolves_converge_and_keep_the_messages` -- the resolved flag it reads back | none | verified |
+| `TOILE-FEAT-015` | `POST` | Resolving a thread MUST mark it resolved. | this spec section 3 | `ambre_toile::logic::convergence_tests::concurrent_resolves_converge_and_keep_the_messages` -- the resolved flag it reads back; `ambre_app::shell::toile_entries::a_comment_is_dropped_opened_resolved_and_found_again` -- wasm tier, the toggle, both ways | none | verified |
 | `TOILE-FEAT-105` | `POST` | Resolving a thread already resolved MUST change nothing. | this spec section 3 | `ambre_toile::logic::convergence_tests::concurrent_resolves_converge_and_keep_the_messages` -- the assertion that resolves an already resolved thread and reads no change | none | verified |
 | `TOILE-FEAT-074` | `FRAME` | Resolving a thread MUST NOT touch its messages: a settled point stays readable. | this spec section 3; section 5 | `ambre_toile::logic::convergence_tests::a_resolve_keeps_every_message_body` -- it reads both bodies back after the resolve, so a resolve that blanked the message it kept fails it | none | verified |
 
@@ -69,8 +75,8 @@ machine it belongs to and is not restated. The comment tool drops a thread where
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TOILE-UI-082` | `POST` | Clicking a pin MUST open that pin's thread. | this spec section 4; `features/ambre-spec-toile-selection.md section 3` | `ambre_toile::ui::comments::tests::a_click_on_a_pin_names_its_thread_and_a_miss_names_none` -- it names the thread a press on the marker resolves to, and none for a press beside it | none | verified |
-| `TOILE-UI-309` | `POST` | Clicking a thread in the board-wide list MUST bring the camera to that thread's anchor. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::a_thread_brings_the_camera_to_its_anchor` -- a point anchor at once, an element anchor once its box lands | none | verified |
+| `TOILE-UI-082` | `POST` | Clicking a pin MUST open that pin's thread. | this spec section 4; `features/ambre-spec-toile-selection.md section 3` | `ambre_toile::ui::comments::tests::a_click_on_a_pin_names_its_thread_and_a_miss_names_none` -- it names the thread a press on the marker resolves to, and none for a press beside it; `ambre_app::shell::toile_entries::a_comment_is_dropped_opened_resolved_and_found_again` -- wasm tier, a press on the pin | none | verified |
+| `TOILE-UI-309` | `POST` | Clicking a thread in the board-wide list MUST bring the camera to that thread's anchor. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::a_thread_brings_the_camera_to_its_anchor` -- a point anchor at once, an element anchor once its box lands; `ambre_app::shell::toile_entries::a_comment_is_dropped_opened_resolved_and_found_again` -- wasm tier, a press on the row, then on the pin in the middle of the view | none | verified |
 | `TOILE-UI-310` | `POST` | The panel MUST re-read a thread whenever the board says that thread changed. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::a_changed_thread_is_read_again_while_the_panel_shows_it` -- the list always, the thread when shown, nothing when closed, and one read of the list for a catch-up of 500 threads; `ambre_toile::ui::view::driver::view_tests::refresh::every_write_shows_with_nothing_selected` -- a comment, a reply, an edit and a resolution by a peer reach the open panel | none | verified |
 | `TOILE-UI-308` | `FRAME` | Clicking a pin MUST NOT select the element under it. | this spec section 4; `features/ambre-spec-toile-selection.md section 3` | `ambre_toile::ui::comments::tests::a_pin_takes_the_press_before_the_board_does` -- it resolves a press on a pin over an element to the thread, and a press beside it, on another button, or under a creation tool to the board; `::a_click_on_a_pin_names_its_thread_and_a_miss_names_none` -- the pick under it | none | verified |
 | `TOILE-UI-411` | `POST` | Where pins overlap, a click MUST open the thread of the pin painted last. | this spec section 4 | `ambre_toile::ui::comments::tests::overlapping_pins_pick_the_topmost` -- two pins at one point, and a press on their centre names the later one | none | verified |
@@ -82,7 +88,7 @@ machine it belongs to and is not restated. The comment tool drops a thread where
 * **Boundary.** none of its own: a thread is written to the document, and `ZK-001` seals every
   payload before it leaves the client. A message body is document content, so the relay reads none
   of it.
-* **Verification.** 33 `verified`, 2 `unimplemented`. What holds is everything a thread owes: the
+* **Verification.** 39 `verified`, 2 `unimplemented`. What holds is everything a thread owes: the
   drop, the reply order, the correction, the resolve, the seeding at birth, the dangling anchor. The
   pins and the badge are host-tested, and so is the pass order of the overlay. The view's recentre
   and re-read are host-tested through the board view. The panel and the composer are mounted in a
@@ -123,7 +129,7 @@ pub enum CommentAnchor {
 ```
 
 **Commands** (`ambre-bus`): `CreateComment { anchor, body, ts }`, `ReplyComment
-{ thread, body, ts }`, `EditComment { thread, message, delta }` and `ResolveThread
+{ thread, body, ts }`, `EditComment { thread, message, delta, ts }` and `ResolveThread
 { thread, resolved }`. None enters the history (`TOILE-FEAT-017`). `ReadComments { thread }` is the
 panel's read: `Some(thread)` for one thread whole, `None` for the board-wide list. It writes
 nothing.
@@ -159,6 +165,11 @@ when no other user wrote inside it (`TOILE-FEAT-115`, `ambre-spec-op-authorship.
 A message that fails reads as no one's, and no position of the thread counts it. A reaction counts
 only when its last write resolves to the user its key names (`TOILE-FEAT-116`).
 
+**The edited mark.** A correction writes its own time on the message, beside the body and in the same
+commit (`TOILE-FEAT-126`). The time shows the reader when, and an absent one says never. The mark
+counts as a write inside the message, so another user who forges it hides the message
+(`TOILE-FEAT-115`).
+
 **Why the timestamp orders nothing.** A clock belongs to the machine that wrote it, and a board is
 open on machines nobody controls. The list order is the order the CRDT converges on, and the
 timestamp is shown to the reader and used for nothing else (`TOILE-FEAT-012`).
@@ -180,6 +191,7 @@ What the board offers, stated so the rows above have a section to cite:
 | a click on a pin | opens that thread in the panel (`TOILE-UI-082`) |
 | Comments, in the Board section of the context panel | opens the panel on the whole board, filterable by open or resolved (`TOILE-UI-576`) |
 | a click on a thread in the board-wide list | recentres the camera on that thread's anchor (`TOILE-UI-309`) |
+| Edit beside a message of the user | turns the body into a field; Enter or Save sends the correction, Escape or Cancel gives it up (`TOILE-UI-565`, `TOILE-UI-566`) |
 | the resolve toggle of an open thread | resolves it, or reopens it (`TOILE-FEAT-015`) |
 
 **The pins.** A pin paints in screen space above all content, so it keeps one size through the zoom
@@ -194,6 +206,11 @@ click, and the note under it stays unselected (`TOILE-UI-082`, `TOILE-UI-308`,
 the list and the open thread are what a `ReadComments` answered. It re-reads a thread when the
 board says the thread changed (`TOILE-UI-310`). Every action it offers leaves as one intent the
 canvas view carries out, because the panel names no camera and holds no command queue.
+
+**A correction** starts at the Edit button of a message of the user. `Shift+Enter` makes a new
+line. A reply that arrives while the user types keeps the field and its text. The save reads the
+message as the thread holds it then, so a correction from another device is replaced by the last
+one saved.
 
 **The composer** is the field the comment tool opens at the click (`TOILE-UI-307`). A thread is born
 with its first message, so nothing is written until the user posts. Abandoning the composer leaves

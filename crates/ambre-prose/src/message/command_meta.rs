@@ -2,6 +2,9 @@
 //! prints no user text, whether it mutates the document, and its name.
 
 use super::command::ProseCommand;
+use super::find::FindCommand;
+use super::spelling::SpellingCommand;
+use super::style::StyleCommand;
 use ambre_core::{CommandNames, StaticKey};
 use std::fmt;
 
@@ -32,6 +35,9 @@ impl fmt::Debug for ProseCommand {
             } => texts!("InsertText", block_id, pos; text),
             Self::DeleteText { block_id, range } => fields!("DeleteText", block_id, range),
             Self::Typeset(typeset) => typeset.fmt(f),
+            Self::Find(command) => command.fmt(f),
+            Self::Spelling(command) => command.fmt(f),
+            Self::Style(command) => command.fmt(f),
             Self::DeleteRange { anchor, focus } => fields!("DeleteRange", anchor, focus),
             Self::SplitBlock { block_id, pos } => fields!("SplitBlock", block_id, pos),
             Self::InsertBlock {
@@ -165,7 +171,6 @@ impl fmt::Debug for ProseCommand {
             Self::ShowBlock { block_id } => fields!("ShowBlock", block_id),
             Self::FlowWidth { width, anchor } => fields!("FlowWidth", width, anchor),
             Self::CountWords => f.write_str("CountWords"),
-            Self::ListStyles => f.write_str("ListStyles"),
             Self::ReadBlockKind { block_id } => fields!("ReadBlockKind", block_id),
             Self::ReadMarks { anchor, focus } => fields!("ReadMarks", anchor, focus),
             Self::CopyPicture(ticket, block) => f
@@ -255,31 +260,11 @@ impl fmt::Debug for ProseCommand {
                 focus,
                 style,
             } => fields!("SetSelectionStyle", anchor, focus, style),
-            Self::CreateStyleFromSelection {
-                anchor,
-                focus,
-                name,
-                kind,
-            } => fields!("CreateStyleFromSelection", anchor, focus, name, kind),
-            Self::EditStyle { style, edit } => fields!("EditStyle", style, edit),
             Self::CopyFormat {
                 anchor,
                 focus,
                 step,
             } => fields!("CopyFormat", anchor, focus, step),
-            Self::UpdateStyleToMatch { anchor, focus } => {
-                fields!("UpdateStyleToMatch", anchor, focus)
-            }
-            Self::RenameStyle { style, name } => fields!("RenameStyle", style, name),
-            Self::DeleteStyle { style } => fields!("DeleteStyle", style),
-            Self::RestoreStyle { style } => fields!("RestoreStyle", style),
-            Self::StopReadingStyle => fields!("StopReadingStyle"),
-            Self::ReadStyle { style } => fields!("ReadStyle", style),
-            Self::ClearSourceProperty {
-                anchor,
-                focus,
-                property,
-            } => fields!("ClearSourceProperty", anchor, focus, property),
             Self::IndentSelection {
                 anchor,
                 focus,
@@ -287,33 +272,11 @@ impl fmt::Debug for ProseCommand {
             } => fields!("IndentSelection", anchor, focus, step),
             Self::SetDefaultFont { font } => fields!("SetDefaultFont", font),
             Self::SeedNewDocument => f.write_str("SeedNewDocument"),
-            Self::FindStart { query } => fields!("FindStart", query),
-            Self::FindNext => f.write_str("FindNext"),
-            Self::FindPrev => f.write_str("FindPrev"),
-            Self::FindClose => f.write_str("FindClose"),
-            Self::ReplaceOne { replacement } => texts!("ReplaceOne"; replacement),
-            Self::ReplaceAll { replacement } => texts!("ReplaceAll"; replacement),
-            Self::SuggestSpelling { block_id, range } => {
-                fields!("SuggestSpelling", block_id, range)
-            }
-            Self::CorrectSpelling {
-                block_id,
-                range,
-                replacement,
-            } => fields!("CorrectSpelling", block_id, range, replacement),
-            Self::IgnoreSpelling { block_id, range } => fields!("IgnoreSpelling", block_id, range),
-            Self::AddToDictionary { block_id, range } => {
-                fields!("AddToDictionary", block_id, range)
-            }
             Self::InsertFootnote {
                 block_id,
                 pos,
                 note_text,
             } => texts!("InsertFootnote", block_id, pos; note_text),
-            Self::EditFootnote {
-                footnote_id,
-                new_text,
-            } => texts!("EditFootnote", footnote_id; new_text),
             Self::DeleteFootnote { footnote_id } => fields!("DeleteFootnote", footnote_id),
             Self::AddComment {
                 block_id,
@@ -367,10 +330,10 @@ impl ambre_bus::Mutation for ProseCommand {
     /// command does not build until it is classed.
     fn traffic(&self) -> ambre_bus::Traffic {
         match self {
-            Self::ReadMarks { .. }
-            | Self::ListStyles
-            | Self::CountWords
-            | Self::UpdateCursor { .. } => ambre_bus::Traffic::Lossy,
+            Self::ReadMarks { .. } | Self::CountWords | Self::UpdateCursor { .. } => {
+                ambre_bus::Traffic::Lossy
+            }
+            Self::Style(command) => command.traffic(),
             Self::Sync { .. }
             | Self::ReadBlockKind { .. }
             | Self::InsertText { .. }
@@ -441,31 +404,11 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::ToggleSelectionHeading { .. }
             | Self::SetSelectionList { .. }
             | Self::SetSelectionStyle { .. }
-            | Self::CreateStyleFromSelection { .. }
-            | Self::EditStyle { .. }
             | Self::CopyFormat { .. }
-            | Self::UpdateStyleToMatch { .. }
-            | Self::RenameStyle { .. }
-            | Self::DeleteStyle { .. }
-            | Self::RestoreStyle { .. }
-            | Self::ClearSourceProperty { .. }
-            | Self::ReadStyle { .. }
-            | Self::StopReadingStyle
             | Self::IndentSelection { .. }
             | Self::SetDefaultFont { .. }
             | Self::SeedNewDocument
-            | Self::FindStart { .. }
-            | Self::FindNext
-            | Self::FindPrev
-            | Self::FindClose
-            | Self::ReplaceOne { .. }
-            | Self::ReplaceAll { .. }
-            | Self::SuggestSpelling { .. }
-            | Self::CorrectSpelling { .. }
-            | Self::IgnoreSpelling { .. }
-            | Self::AddToDictionary { .. }
             | Self::InsertFootnote { .. }
-            | Self::EditFootnote { .. }
             | Self::DeleteFootnote { .. }
             | Self::AddComment { .. }
             | Self::ReplyToComment { .. }
@@ -476,6 +419,8 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::EditCommentReply { .. }
             | Self::EnableTrackChanges { .. }
             | Self::Suggestion(_)
+            | Self::Find(_)
+            | Self::Spelling(_)
             | Self::InsertCrossRef { .. }
             | Self::FollowCrossRef { .. }
             | Self::Undo
@@ -507,19 +452,25 @@ impl ProseCommand {
                     step: super::FormatStep::Take,
                     ..
                 }
-                | Self::ListStyles
                 | Self::ReadBlockKind { .. }
+                | Self::Find(
+                    FindCommand::FindStart { .. }
+                        | FindCommand::FindNext
+                        | FindCommand::FindPrev
+                        | FindCommand::FindClose
+                )
+                | Self::Spelling(
+                    SpellingCommand::SuggestSpelling { .. }
+                        | SpellingCommand::IgnoreSpelling { .. }
+                        | SpellingCommand::AddToDictionary { .. }
+                )
+                | Self::Style(
+                    StyleCommand::ListStyles
+                        | StyleCommand::ReadStyle { .. }
+                        | StyleCommand::StopReadingStyle
+                )
                 | Self::CopyRange { .. }
                 | Self::CopyPicture(..)
-                | Self::ReadStyle { .. }
-                | Self::StopReadingStyle
-                | Self::FindStart { .. }
-                | Self::FindNext
-                | Self::FindPrev
-                | Self::FindClose
-                | Self::SuggestSpelling { .. }
-                | Self::IgnoreSpelling { .. }
-                | Self::AddToDictionary { .. }
                 | Self::FollowCrossRef { .. }
                 | Self::RetryImageLoad { .. }
         ) && match self {
@@ -542,9 +493,9 @@ impl ProseCommand {
 
     /// What a refusal calls this command when it tells the author
     /// (`PROSE-105`). The match is exhaustive, so a command added to the enum
-    /// does not compile until it has a name a reader understands. Only this
-    /// method and [`Self::REPLY_TO_COMMENT_NAME`] build a command name, so a
-    /// refusal names only a command that exists.
+    /// does not compile until it has a name a reader understands. A command
+    /// name is built here, in the `name` of each family of commands and in the
+    /// constants above. So a refusal names only a command that exists.
     #[must_use]
     pub fn name(&self) -> StaticKey<CommandNames> {
         StaticKey::new(match self {
@@ -594,10 +545,7 @@ impl ProseCommand {
             Self::SetImageCaption { .. } => "setting the picture's caption",
             Self::RetryImageLoad { .. } => "asking for the picture again",
             Self::CountWords => "counting the words",
-            Self::ListStyles => "listing the styles",
             Self::ReadBlockKind { .. } => "reading a paragraph",
-            Self::ReadStyle { .. } => "reading the style",
-            Self::ClearSourceProperty { .. } => "clearing the property",
             Self::ShowPages { .. } => "showing the pages",
             Self::ShowBlock { .. } => "showing the block",
             Self::FlowWidth { .. } => "reflowing the view",
@@ -623,29 +571,11 @@ impl ProseCommand {
             }
             Self::SetSelectionList { .. } => "setting the list marker",
             Self::SetSelectionStyle { .. } => "setting a style of the document",
-            Self::CreateStyleFromSelection { .. } => "making a style of the selection",
-            Self::EditStyle { .. } => "editing the style",
             Self::CopyFormat { .. } => "copying the formatting",
-            Self::UpdateStyleToMatch { .. } => "updating the style to match the selection",
-            Self::RenameStyle { .. } => "renaming the style",
-            Self::DeleteStyle { .. } => "deleting the style",
-            Self::RestoreStyle { .. } => "restoring the style",
-            Self::StopReadingStyle => "closing the style",
             Self::IndentSelection { .. } => "indenting the paragraphs",
             Self::SetDefaultFont { .. } => "setting the default font",
             Self::SeedNewDocument => "setting the defaults of a new document",
-            Self::FindStart { .. } => "searching",
-            Self::FindNext => "going to the next match",
-            Self::FindPrev => "going to the previous match",
-            Self::FindClose => "closing the search",
-            Self::ReplaceOne { .. } => "replacing the match",
-            Self::ReplaceAll { .. } => "replacing every match",
-            Self::SuggestSpelling { .. } => "asking for spelling suggestions",
-            Self::CorrectSpelling { .. } => "correcting the spelling",
-            Self::IgnoreSpelling { .. } => "ignoring the word",
-            Self::AddToDictionary { .. } => "adding the word to the dictionary",
             Self::InsertFootnote { .. } => "inserting a footnote",
-            Self::EditFootnote { .. } => "editing the footnote",
             Self::DeleteFootnote { .. } => "deleting the footnote",
             Self::AddComment { .. } => "adding a comment",
             Self::ReplyToComment { .. } => return Self::REPLY_TO_COMMENT_NAME,
@@ -656,6 +586,9 @@ impl ProseCommand {
             Self::EditCommentReply { .. } => "editing the reply",
             Self::EnableTrackChanges { .. } => "switching suggestion mode",
             Self::Suggestion(verdict) => verdict.doing(),
+            Self::Find(command) => return command.name(),
+            Self::Spelling(command) => return command.name(),
+            Self::Style(command) => return command.name(),
             Self::InsertCrossRef { .. } => "inserting a cross reference",
             Self::FollowCrossRef { .. } => "following the cross reference",
             Self::UpdateCursor { .. } => "moving the cursor",

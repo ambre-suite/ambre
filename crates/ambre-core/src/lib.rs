@@ -298,7 +298,7 @@ pub use static_key::{
 };
 pub use status::{
     ApiFailure, DeletionStanding, HttpStatus, LocalFailure, RefusalCode, RotationStatus,
-    SnapshotStatus, StatusWord, UnreadableCause, WriteStatus,
+    SnapshotStatus, SpaceRemovals, StatusWord, UnreadableCause, WriteStatus,
 };
 pub use text_offset::{
     Byte, Char, RedactedChars, Utf16, byte_span_to_chars, byte_to_char, char_len,

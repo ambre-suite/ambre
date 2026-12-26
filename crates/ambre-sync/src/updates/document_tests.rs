@@ -3770,6 +3770,7 @@ fn a_delta_the_cap_refused_waits_with_every_later_one_until_room() {
 
     let listing = |stored: u64| SyncEvent::DocumentList {
         id: ambre_core::Seq::<ambre_bus::Request>::new(1),
+        asked: ambre_core::Seq::ZERO,
         documents: Vec::new(),
         limits: ambre_bus::InstanceLimits {
             cap: Some(ambre_bus::StorageUse {
@@ -3791,6 +3792,35 @@ fn a_delta_the_cap_refused_waits_with_every_later_one_until_room() {
             (3, key.id(), b"c".to_vec())
         ]
     );
+}
+
+/// `SYNC-405`: a listing a later one overtook answers nothing. It was read
+/// before a delete the later one follows, so it would bring the document back,
+/// whichever answers first.
+#[test]
+fn a_listing_of_documents_a_later_one_overtook_answers_nothing() {
+    for order in [[1, 2], [2, 1]] {
+        let (mut state, rx, ..) = setup();
+        let _ = drain(&rx);
+        let asked = [state.documents_asked.issue(), state.documents_asked.issue()];
+        for n in order {
+            state.handle_sync_event(SyncEvent::DocumentList {
+                id: ambre_core::Seq::<ambre_bus::Request>::new(n),
+                asked: asked[usize::try_from(n).expect("small") - 1],
+                documents: Vec::new(),
+                limits: ambre_bus::InstanceLimits::default(),
+            });
+        }
+        let told = drain(&rx);
+        assert!(
+            matches!(
+                told.as_slice(),
+                [LogicEvent::Rest { id: Some(id), evt: RestEvent::DocumentList { .. } }]
+                    if *id == ambre_core::Seq::<ambre_bus::Request>::new(2)
+            ),
+            "{order:?}: {told:?}"
+        );
+    }
 }
 
 /// A channel document hands what the cap refused to the Logic thread,
@@ -3826,6 +3856,7 @@ fn a_channel_takes_back_what_the_cap_refused_and_the_hold_ends() {
     state.handle_command(SyncCommand::DropCapped { document_id: doc });
     state.handle_sync_event(SyncEvent::DocumentList {
         id: ambre_core::Seq::<ambre_bus::Request>::new(1),
+        asked: ambre_core::Seq::ZERO,
         documents: Vec::new(),
         limits: ambre_bus::InstanceLimits {
             cap: Some(ambre_bus::StorageUse {
@@ -3891,6 +3922,7 @@ fn an_upload_the_cap_refused_waits_and_leaves_again_on_room() {
 
     state.handle_sync_event(SyncEvent::DocumentList {
         id: ambre_core::Seq::<ambre_bus::Request>::new(1),
+        asked: ambre_core::Seq::ZERO,
         documents: Vec::new(),
         limits: ambre_bus::InstanceLimits {
             cap: Some(ambre_bus::StorageUse {
@@ -6814,6 +6846,56 @@ fn a_departure_caps_the_leaver_at_the_last_clock_it_wrote() {
     )));
 }
 
+/// Holds `SYNC-403`: a departure and a revoke read the clocks of every open
+/// document. A document whose replay still runs is left out, for its clocks
+/// are short of what the relay holds.
+#[test]
+fn an_exit_from_a_space_reads_the_open_documents_whose_replay_is_done() {
+    let (mut state, _rx, doc, key, sk, _snap) = setup();
+    let author = || crate::sharing::Author {
+        user_id: Id::<User>::from_bytes([1; 16]),
+        signing_key: sk.clone(),
+        member_keys: crate::sharing::test_member_keys(&ambre_core::FixedBytes::from_array([0; 32])),
+    };
+    let own = author().public();
+    let at = Seq::<DeltaAuthor>::new;
+    let member = ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array([9; 32]);
+    let meta = Id::<Meta>::mint();
+    state.channel_metas.insert(doc, meta);
+    state.documents[&doc].note_applied(&member, at(6));
+    state.documents.get_mut(&doc).unwrap().local_clock = at(4);
+    let space = Id::<Document>::mint();
+    let request = Seq::<Request>::new(1);
+    let xk = x25519_dalek::StaticSecret::from([7; 32]);
+    let read = |state: &SyncState| {
+        let leave = state.leave_params((request, space), at(1), author(), xk.clone());
+        let entry =
+            crate::sharing::creation(space, &key, &crate::sharing::OwnKeys::test(&xk), &author())
+                .unwrap()
+                .entry;
+        let footing = crate::key_vouch::Footing::created(space, &entry, &own).unwrap();
+        let revoke = state.revoke_params(
+            (request, space, Id::<User>::mint()),
+            (key.clone(), author(), footing),
+        );
+        (leave.open.documents, revoke.open.documents)
+    };
+    let (left, removed) = read(&state);
+    let log = meta.document_id();
+    assert_eq!(left, [(doc, log, HashMap::from([(own, at(4))]))]);
+    assert_eq!(removed.len(), 1);
+    assert_eq!((removed[0].0, removed[0].1), (doc, log));
+    assert_eq!(removed[0].2.get(&member), Some(&at(6)));
+
+    state
+        .documents
+        .get_mut(&doc)
+        .unwrap()
+        .awaiting_initial_hydration = InitialReplay::Awaiting;
+    let (left, removed) = read(&state);
+    assert!(left.is_empty() && removed.is_empty(), "the replay runs");
+}
+
 /// Audit `N16`, at the delta. A space document checks its writers
 /// against its own log, as any document does. A viewer of the space who
 /// writes a catalogue entry, forwarded by the relay, reaches no document;
@@ -7996,6 +8078,7 @@ async fn a_snapshot_the_cap_refused_leaves_again_on_room() {
     assert_eq!(state.documents[&doc].capped_uploads.len(), 1);
     state.handle_sync_event(SyncEvent::DocumentList {
         id: ambre_core::Seq::<ambre_bus::Request>::new(1),
+        asked: ambre_core::Seq::ZERO,
         documents: Vec::new(),
         limits: ambre_bus::InstanceLimits {
             cap: Some(ambre_bus::StorageUse {

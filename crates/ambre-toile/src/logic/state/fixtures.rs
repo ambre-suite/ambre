@@ -34,7 +34,9 @@ use loro::LoroValue;
 use kurbo::{Point, Size};
 
 use crate::logic::command::{ClipboardPayload, InitContent, ToileCommand, ToileEvent, ZTarget};
-use crate::logic::document::values::{Anchor, ElementKind, EndCaps, NodeId, PathType, ShapeKind};
+use crate::logic::document::values::{
+    Anchor, ElementKind, EndCaps, FlowShape, NodeId, PathType, ShapeKind,
+};
 use crate::message::{Body, ListKind, TextEdit};
 
 use super::ToileState;
@@ -295,7 +297,10 @@ impl FixtureGen for ToileFixture {
         //
         // 6: the text element carries a look of each family, and stands at
         // the middle of its box (`TOILE-327`, `TOILE-329`).
-        Version::<Generator>::new(6)
+        //
+        // 7: the board holds one of each closed shape (`TOILE-309`). An
+        // artifact frozen before holds six shapes of three kinds.
+        Version::<Generator>::new(7)
     }
 
     fn build(&self) -> ambre_core::Payload<ambre_core::PlaintextContainer> {
@@ -311,7 +316,7 @@ impl FixtureGen for ToileFixture {
     }
 }
 
-/// A frame, six shapes, two stickies and a text node, then one restack and one
+/// A frame, each closed shape, two stickies and a text node, then one restack and one
 /// lock.
 ///
 /// The restack is the point. It separates the paint order from the creation
@@ -325,12 +330,20 @@ fn build_shapes_and_frame(state: &mut ToileState) {
         Size::new(640.0, 400.0),
         InitContent::None,
     );
-    let shapes = [ShapeKind::Rect, ShapeKind::Ellipse, ShapeKind::Triangle];
-    let ids: Vec<Id<Element>> = (0..6)
+    let shapes = [
+        ShapeKind::Rect,
+        ShapeKind::Ellipse,
+        ShapeKind::Triangle,
+        ShapeKind::Flow(FlowShape::Diamond),
+        ShapeKind::Flow(FlowShape::Parallelogram),
+        ShapeKind::Flow(FlowShape::Cylinder),
+        ShapeKind::Flow(FlowShape::Hexagon),
+    ];
+    let ids: Vec<Id<Element>> = (0..shapes.len())
         .map(|i| {
             create(
                 state,
-                ElementKind::Shape(shapes[i % shapes.len()]),
+                ElementKind::Shape(shapes[i]),
                 Point::new(f64::from(i as u32) * 90.0, 60.0),
                 Size::new(70.0, 50.0),
                 InitContent::None,

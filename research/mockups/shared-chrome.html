@@ -522,6 +522,8 @@ select.field{appearance:auto;width:100%;font:inherit}
 .os{height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-size:12.5px;font-weight:600;flex:none}
 .os .notch{width:110px;height:26px;border-radius:14px;background:#1a1814}
 .ptop{height:48px;display:flex;align-items:center;gap:8px;padding:0 10px;border-bottom:1px solid var(--line);position:relative;flex:none}
+/* Undo and Redo, on a phone alone (owner, 2026-12-26): 44 px targets, off with nothing to undo, never moved */
+.phist{display:flex;flex:none;margin:0 -8px}.phist .icobtn{width:44px;height:44px}.phist .icobtn:disabled{opacity:.45}
 .ptop .docname{flex:1;overflow:hidden;text-overflow:ellipsis}
 .pcontent{flex:1;position:relative;overflow:hidden;background:var(--sunken)}
 .pcontent .page{width:330px;height:470px;padding:34px 30px;font-size:11pt;line-height:1.5}
@@ -929,6 +931,7 @@ const P={
  disth:"M4 3v18 M20 3v18 M10 8h4v8h-4z",distv:"M3 4h18 M3 20h18 M8 10h8v4H8z",
  tal:"M21 6H3 M15 12H3 M17 18H3",tac:"M21 6H3 M17 12H7 M19 18H5",tar:"M21 6H3 M21 12H9 M21 18H7",taj:"M3 6h18 M3 12h18 M3 18h18",
  sup:"M4 19l8-8 M12 19l-8-8 M20 12h-4c0-1.5.4-2 1.5-2.5S20 8.3 20 7a2.1 2.1 0 0 0-3.6-1.3",sub:"M4 5l8 8 M12 5l-8 8 M20 19h-4c0-1.5.4-2 1.5-2.5S20 15.3 20 14a2.1 2.1 0 0 0-3.6-1.3",
+ undo:"M9 14 4 9l5-5 M4 9h10.5a5.5 5.5 0 0 1 0 11H11",redo:"M15 14l5-5-5-5 M20 9H9.5a5.5 5.5 0 0 0 0 11H13",
  euro:"M4 10h12 M4 14h9 M19 6a7.7 7.7 0 0 0-5.2-2A7.9 7.9 0 0 0 6 12c0 4.4 3.5 8 7.8 8 2 0 3.8-.8 5.2-2",pctc:"M19 5 5 19 M6.5 4a2.5 2.5 0 1 0 .01 0 M17.5 15a2.5 2.5 0 1 0 .01 0",
  decl:"M13 21l-3-3 3-3 M20 18H10 M3 11h.01 M8.5 3A2.5 2.5 0 0 1 11 5.5v3a2.5 2.5 0 0 1-5 0v-3A2.5 2.5 0 0 1 8.5 3z",grp:"M2.5 9l2-2v10 M10.25 7a1.75 1.75 0 0 0-1.75 1.75v6.5a1.75 1.75 0 0 0 3.5 0v-6.5A1.75 1.75 0 0 0 10.25 7z M15.25 7a1.75 1.75 0 0 0-1.75 1.75v6.5a1.75 1.75 0 0 0 3.5 0v-6.5A1.75 1.75 0 0 0 15.25 7z M20.25 7a1.75 1.75 0 0 0-1.75 1.75v6.5a1.75 1.75 0 0 0 3.5 0v-6.5A1.75 1.75 0 0 0 20.25 7z",decm:"M10 18h10 M17 21l3-3-3-3 M3 11h.01 M8.5 3A2.5 2.5 0 0 1 11 5.5v3a2.5 2.5 0 0 1-5 0v-3A2.5 2.5 0 0 1 8.5 3z M17.5 3A2.5 2.5 0 0 1 20 5.5v3a2.5 2.5 0 0 1-5 0v-3A2.5 2.5 0 0 1 17.5 3z",
  portrait:"M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M9.5 8h5 M9.5 12h5 M9.5 16h3",landscape:"M5 6h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z M7 10h10 M7 14h6",
@@ -1002,6 +1005,7 @@ def("Context panel","doc",[["validate","check","Data validation…","","Limits w
  ["fvleave","funnelx","Leave the filter view","","Shows the rows again, under the shared filter if there is one"],
  ["fvdelete","trash","Delete the view","","Removes it from the workbook for every member; undo brings it back"],["fvdup","dup","Duplicate the view"],
  ["fvmenu","chev","View options","","Rename, duplicate or delete the view"],["fvclose","x","Close the view","","Shows the sheet as the others see it; nothing changes for them"],["vrange","grid","Pick a range","","Selects the cells the list reads its values from"]]);
+def("Ambre menu","file",[["undo","undo","Undo","Ctrl+Z"],["redo","redo","Redo","Ctrl+Y"]]);
 def("Context panel","doc",[["margins","sliders","Page margins"],["pageformat","square","Page format"],["docprops","sliders","Document properties","","Format, margins, default styles"]]);
 def("Creation bar","modes",[["ptext","type","Write text","","The default mode: the keyboard writes into the page"],["pimage","image","Insert a picture","/image"],["ptable","table","Insert a table","/table"],
  ["psep","sep","Insert a separator","/separator","A line between two sections"],["addcomment","comment","Add a comment","","Pins a comment where you click"],
@@ -1515,6 +1519,7 @@ function fileMenu(pos){
     ${S.app==="toile"?`<button class="it">${ic("play")}Start presentation<span class="kbd">F5</span></button>`:""}
     <button class="it">${ic("history")}Version history</button>
     <button class="it">${ic("rename")}Rename<span class="kbd">F2</span></button><hr>
+    <button class="it">${ic("search")}${S.app==="toile"?"Find…":"Find and replace…"}<span class="kbd">Ctrl+F</span></button>
     ${S.dev==="phone"?`<button class="it" data-act="palette">${ic("search")}Search for a command</button>`:""}
     <button class="it">${ic("keyboard")}Keyboard shortcuts<span class="kbd">Ctrl+/</span></button>
     <button class="it">${ic("help")}Help</button></div>`;
@@ -1816,6 +1821,7 @@ function phone(){
       <span class="docname">${limOpen()?"":S.docName[S.app]}</span>
       ${S.lim==="soon"?`<span class="sync soon">3 days</span>`:limRefused()?`<span class="sync bad">Not saved</span>`:""}
       ${S.sel||proseEditing||limOpen()?"":`${iconBtn("docprops","icobtn",'data-act="sheet-doc"')}`}
+      ${limOpen()?"":`<span class="phist">${iconBtn("undo","icobtn")}${iconBtn("redo","icobtn","disabled")}</span>`}
       ${S.app==="toile"&&!S.sel&&!limOpen()?iconBtn("present","icobtn",'data-pr-go="phone"'):""}
       <span class="anchor"><button class="me" data-menu="account" aria-expanded="${S.menu==="account"}" ${tipAttrs("account")} ${roleAttr("me","Avatar menu")}><span class="av">AM</span></button>${S.menu==="account"?accountMenu("top:calc(100% + 6px);right:0"):""}</span>
     </div>
@@ -1840,7 +1846,7 @@ function paletteHTML(){
   const list=paletteList();
   return `<div class="scrim" data-act="closepal"><div class="palette" role="dialog" aria-label="Command palette">
     <input id="palq" placeholder="Search for a command or a setting…" value="${S.q.replace(/"/g,"&quot;")}" autocomplete="off">
-    <ul>${list.length?list.map((c,k)=>`<li class="${k===S.hl?"hl":""}" style="--rc:var(--role-${c.role})">${ic(c.icon)}${c.name}${c.chord?`<span class="kbd" style="margin-left:auto">${c.chord}</span>`:""}<span class="tag" style="color:var(--role-${c.role});${c.chord?"margin-left:8px":""}">${c.home}</span></li>`).join(""):`<li style="color:var(--faint)">No command matches “${S.q}”.</li>`}</ul>
+    <ul>${list.length?list.map((c,k)=>`<li class="${k===S.hl?"hl":""}" style="--rc:var(--role-${c.role})">${ic(c.icon)}${c.name}${c.chord?`<span class="kbd" style="margin-left:auto">${c.chord}</span>`:""}<span class="tag" style="color:var(--role-${c.role});${c.chord?"margin-left:8px":""}">${c.home}</span></li>`).join(""):`${q?"":`<li style="color:var(--faint)">No command matches “${S.q}”.</li>`}`}${q&&!q.startsWith(">")?`<li class="${list.length?"":"hl"}">${ic("search")}Find “${S.q.trim().replace(/[<&]/g,"")}” in the document</li>`:""}</ul>
     <div class="foot"><span><span class="kbd">↑</span> <span class="kbd">↓</span> navigate</span><span><span class="kbd">Enter</span> run</span><span><span class="kbd">Esc</span> close</span><span style="margin-left:auto">The tag says where the command lives outside the palette.</span></div>
   </div></div>`;
 }

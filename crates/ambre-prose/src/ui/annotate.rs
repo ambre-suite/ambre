@@ -6,16 +6,16 @@
 //! read the canvas positions from here and never from the paint pass.
 
 use ambre_core::index::{Pos, Span};
-use std::collections::HashMap;
 
-use ambre_core::id::{Comment, Id, Suggestion};
+use ambre_core::id::{Comment, Id, Reply, Suggestion};
 use ambre_core::{Commands, Doc, Point, Px, StaticKey, View};
 
-use crate::logic::layout::run::RunChar;
+use crate::logic::layout::run::{Affinity, RunChar};
 use crate::logic::outcome::tree_id;
 use crate::message::DocChar;
 use crate::message::{
-    BlockId, CommentThread, LinkSpan, Page, ProseCommand, SuggestionChange, SuggestionVerdict,
+    BlockId, CommentThread, FindCommand, LinkSpan, Page, ProseCommand, SpellingCommand,
+    SuggestionChange, SuggestionVerdict,
 };
 use crate::ui::answered_span;
 use crate::ui::column::DocPos;
@@ -103,26 +103,6 @@ pub(crate) struct GoTo {
     chip: GoChip,
 }
 
-/// Where a comment thread's anchor starts, for the panel to line it up with.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct ThreadAnchor {
-    pub comment_id: Id<Comment>,
-    /// The anchor's top on the canvas.
-    pub y: Px<View>,
-}
-
-/// The least room a thread takes in the panel, so two anchors on one line
-/// stack rather than overlap.
-pub const THREAD_ROOM: Px<View> = Px::<View>::new(64.0);
-
-/// One thread as the panel shows it: the thread, and the height it sits at.
-#[derive(Clone, Debug, PartialEq)]
-pub struct PanelThread {
-    pub thread: CommentThread,
-    /// The card's top, level with the canvas.
-    pub y: Px<View>,
-}
-
 /// What the comment panel or the suggestion popover asks the view to do. A
 /// reply's text is the user's, so `Debug` prints its length alone.
 #[derive(Clone, PartialEq, Eq)]
@@ -138,6 +118,26 @@ pub enum AnnotationIntent {
     Resolve {
         comment_id: Id<Comment>,
     },
+    Reopen {
+        comment_id: Id<Comment>,
+    },
+    /// Delete a thread and leave its text.
+    DeleteThread {
+        comment_id: Id<Comment>,
+    },
+    /// Delete a message of the user.
+    DeleteReply {
+        comment_id: Id<Comment>,
+        reply_id: Id<Reply>,
+    },
+    /// Rewrite a message of the user.
+    EditReply {
+        comment_id: Id<Comment>,
+        reply_id: Id<Reply>,
+        text: String,
+    },
+    /// Accept or reject every suggestion (`PROSE-UI-664`).
+    DecideAll(SuggestionVerdict),
     Accept {
         suggestion_id: Id<Suggestion>,
     },
@@ -153,6 +153,10 @@ pub enum AnnotationIntent {
     /// Turn suggestion mode on when it is off, and off when it is on
     /// (`PROSE-UI-274`). The view knows the mode, so the chrome names none.
     ToggleSuggesting,
+    /// Delete a note no number reaches (`PROSE-UI-633`).
+    DeleteNote {
+        footnote_id: Id<ambre_core::id::Footnote>,
+    },
     /// Close the search, and leave its current match selected
     /// (`PROSE-UI-592`).
     CloseFind,
@@ -169,6 +173,10 @@ impl std::fmt::Debug for AnnotationIntent {
                 .debug_struct("Focus")
                 .field("comment_id", comment_id)
                 .finish(),
+            Self::DeleteNote { footnote_id } => f
+                .debug_struct("DeleteNote")
+                .field("footnote_id", footnote_id)
+                .finish(),
             Self::Reply { comment_id, text } => f
                 .debug_struct("Reply")
                 .field("comment_id", comment_id)
@@ -178,6 +186,19 @@ impl std::fmt::Debug for AnnotationIntent {
                 .debug_struct("Resolve")
                 .field("comment_id", comment_id)
                 .finish(),
+            Self::Reopen { comment_id } => f.debug_tuple("Reopen").field(comment_id).finish(),
+            Self::DeleteThread { comment_id } => {
+                f.debug_tuple("DeleteThread").field(comment_id).finish()
+            }
+            Self::DeleteReply { reply_id, .. } => {
+                f.debug_tuple("DeleteReply").field(reply_id).finish()
+            }
+            Self::EditReply { reply_id, text, .. } => f
+                .debug_struct("EditReply")
+                .field("reply_id", reply_id)
+                .field("text", &ambre_core::RedactedChars::of(text))
+                .finish(),
+            Self::DecideAll(verdict) => f.debug_tuple("DecideAll").field(verdict).finish(),
             Self::Accept { suggestion_id } => f
                 .debug_struct("Accept")
                 .field("suggestion_id", suggestion_id)
@@ -232,20 +253,6 @@ impl LostReply {
             }
         }
     }
-}
-
-/// Push each height down until it keeps `room` from the one above it. The
-/// heights come in anchor order, so the first thread never moves.
-#[must_use]
-pub fn stack(heights: &[Px<View>], room: Px<View>) -> Vec<Px<View>> {
-    let mut out = Vec::with_capacity(heights.len());
-    let mut floor = Px::<View>::new(f32::NEG_INFINITY);
-    for &y in heights {
-        let placed = y.max(floor);
-        out.push(placed);
-        floor = placed + room;
-    }
-    out
 }
 
 /// The intent a review command hands the view. The suggestion-mode command
@@ -551,62 +558,34 @@ impl ProseUiState {
         }
     }
 
-    /// Track the pointer: the suggestion under it becomes the hovered one.
+    /// Track the pointer: the suggestion under it becomes the hovered one,
+    /// and a footnote call under it shows its note (`PROSE-UI-626`).
     /// Answers whether that changed.
     pub fn hover(&mut self, at: Point<Px<View>>) -> bool {
         let now = self.suggestion_at(at);
-        let changed = now != self.hovered;
+        let tip = self.hovered_note(at);
+        let changed = now != self.hovered || tip != self.note.tip;
         self.hovered = now;
+        self.note.tip = tip;
         changed
     }
 
-    /// The threads the panel lists, each at its anchor's height and stacked
-    /// so none hides another (`PROSE-UI-050`). Top to bottom.
+    /// Every thread, in the order of the text (`PROSE-UI-660`). A thread
+    /// whose block the document no longer lays out comes last.
     #[must_use]
-    pub fn panel_threads(&self) -> Vec<PanelThread> {
-        let mut anchors = self.thread_anchors();
-        anchors.sort_by(|a, b| a.y.get().total_cmp(&b.y.get()));
-        let heights: Vec<Px<View>> = anchors.iter().map(|anchor| anchor.y).collect();
-        anchors
-            .iter()
-            .zip(stack(&heights, THREAD_ROOM))
-            .filter_map(|(anchor, y)| {
-                let thread = self
-                    .comments
-                    .iter()
-                    .find(|thread| thread.comment_id == anchor.comment_id)?;
-                Some(PanelThread {
-                    thread: thread.clone(),
-                    y,
-                })
-            })
-            .collect()
-    }
-
-    /// The reply drafts whose thread left the panel, each with how it left
-    /// when the draft held text, so a notice is owed (`PROSE-UI-232`). A draft whose thread is still open
-    /// stays, wherever the thread moved (`PROSE-UI-231`).
-    #[must_use]
-    pub fn lost_drafts(
-        &self,
-        drafts: &HashMap<Id<Comment>, String>,
-    ) -> Vec<(Id<Comment>, Option<LostReply>)> {
-        drafts
-            .iter()
-            .filter_map(|(id, text)| {
-                let why = match self.comments.iter().find(|t| t.comment_id == *id) {
-                    None => LostReply::Deleted,
-                    Some(thread) if thread.resolved == ambre_core::ThreadState::Resolved => {
-                        LostReply::Resolved
-                    }
-                    Some(thread) if thread.orphaned == crate::message::AnchorState::Orphaned => {
-                        LostReply::Orphaned
-                    }
-                    Some(_) => return None,
-                };
-                Some((*id, (!text.trim().is_empty()).then_some(why)))
-            })
-            .collect()
+    pub fn review_threads(&self) -> Vec<&CommentThread> {
+        let top = |thread: &CommentThread| {
+            let span = thread
+                .anchor_block
+                .and_then(|block| self.flow_span(block, thread.anchor_start, Affinity::Downstream));
+            span.map_or(f32::INFINITY, |(top, _)| top.get())
+        };
+        let mut threads: Vec<_> = self.comments.iter().collect();
+        threads.sort_by(|a, b| {
+            let place = top(a).total_cmp(&top(b));
+            place.then_with(|| a.anchor_start.cmp(&b.anchor_start))
+        });
+        threads
     }
 
     /// Act on what the chrome asked. Answers the command to send, if any; a
@@ -619,8 +598,8 @@ impl ProseUiState {
         Some(match intent {
             AnnotationIntent::Focus { comment_id } => {
                 let thread = self.comments.iter().find(|t| t.comment_id == comment_id)?;
-                let block = thread.anchor_block?;
-                self.reveal_block(block);
+                let (block, start) = (thread.anchor_block?, thread.anchor_start);
+                self.reveal_text(block, start);
                 return None;
             }
             AnnotationIntent::Reply { comment_id, text } => {
@@ -634,6 +613,30 @@ impl ProseUiState {
                 }
             }
             AnnotationIntent::Resolve { comment_id } => ProseCommand::ResolveComment { comment_id },
+            AnnotationIntent::Reopen { comment_id } => ProseCommand::ReopenComment { comment_id },
+            AnnotationIntent::DeleteThread { comment_id } => {
+                ProseCommand::DeleteComment { comment_id }
+            }
+            AnnotationIntent::DeleteReply {
+                comment_id,
+                reply_id,
+            } => ProseCommand::DeleteReply {
+                comment_id,
+                reply_id,
+            },
+            AnnotationIntent::EditReply {
+                comment_id,
+                reply_id,
+                text,
+            } => ProseCommand::EditCommentReply {
+                comment_id,
+                reply_id,
+                new_text: text,
+            },
+            AnnotationIntent::DecideAll(verdict) => {
+                self.hovered = None;
+                ProseCommand::Suggestion(verdict)
+            }
             // A thread anchors in one block: over a selection of several,
             // it takes the part in the first (`PROSE-UI-262`).
             AnnotationIntent::Comment { text } => {
@@ -661,9 +664,12 @@ impl ProseUiState {
                 self.hovered = None;
                 ProseCommand::Suggestion(SuggestionVerdict::Reject { suggestion_id })
             }
+            AnnotationIntent::DeleteNote { footnote_id } => {
+                ProseCommand::DeleteFootnote { footnote_id }
+            }
             AnnotationIntent::CloseFind => {
                 self.select_match();
-                ProseCommand::FindClose
+                ProseCommand::Find(FindCommand::FindClose)
             }
             AnnotationIntent::Spelling(pick) => {
                 let SpellingMenu {
@@ -676,17 +682,17 @@ impl ProseUiState {
                         let Offered::Ready(found) = suggestions else {
                             return None;
                         };
-                        ProseCommand::CorrectSpelling {
+                        ProseCommand::Spelling(SpellingCommand::CorrectSpelling {
                             block_id,
                             range,
                             replacement: found.get(at.to_index()?)?.clone(),
-                        }
+                        })
                     }
                     crate::ui::commands::SpellingPick::IgnoreAll => {
-                        ProseCommand::IgnoreSpelling { block_id, range }
+                        ProseCommand::Spelling(SpellingCommand::IgnoreSpelling { block_id, range })
                     }
                     crate::ui::commands::SpellingPick::AddToDictionary => {
-                        ProseCommand::AddToDictionary { block_id, range }
+                        ProseCommand::Spelling(SpellingCommand::AddToDictionary { block_id, range })
                     }
                 }
             }
@@ -709,32 +715,6 @@ impl ProseUiState {
                 mode: self.edit_mode.toggled(),
             },
         })
-    }
-
-    /// Where each open, anchored thread starts on the canvas, in the order
-    /// the Logic thread listed them. A thread whose block is not laid out
-    /// is left out.
-    #[must_use]
-    pub fn thread_anchors(&self) -> Vec<ThreadAnchor> {
-        self.comments
-            .iter()
-            .filter(|thread| {
-                thread.orphaned == crate::message::AnchorState::Anchored
-                    && thread.resolved == ambre_core::ThreadState::Open
-            })
-            .filter_map(|thread| {
-                let block = thread.anchor_block?;
-                let caret = self
-                    .run_of(block)?
-                    .caret_box(thread.anchor_start.as_axis::<RunChar>());
-                let top = Px::<Doc>::new(caret.y0 as f32);
-                let at = self.run_to_screen(block, Point::new(Px::<Doc>::ZERO, top))?;
-                Some(ThreadAnchor {
-                    comment_id: thread.comment_id,
-                    y: at.y,
-                })
-            })
-            .collect()
     }
 }
 

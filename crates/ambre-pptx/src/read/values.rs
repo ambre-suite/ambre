@@ -6,35 +6,26 @@ use ambre_core::{Payload, PrintLength, Pt};
 use super::package::length;
 use super::style::Palette;
 use super::xml::{Element, Ns};
-use crate::model::{Geometry, Line, PictureFormat, Site};
+use crate::model::{Line, PictureFormat, Site};
 use crate::opc::PartBytes;
 
-/// The edge a connection site of a preset sits on. Its index counts the
-/// sites of the preset counterclockwise from the top, as ECMA-376 lists
-/// them. A diagonal site takes the nearest edge in that order.
-pub(super) fn site_of(geometry: Option<&Geometry>, index: u8) -> Site {
-    let edges: &[Site] = match geometry {
-        Some(Geometry::Ellipse) => &[
-            Site::Top,
-            Site::Left,
-            Site::Left,
-            Site::Bottom,
-            Site::Bottom,
-            Site::Right,
-            Site::Right,
-            Site::Top,
-        ],
-        Some(Geometry::Triangle) => &[
-            Site::Top,
-            Site::Left,
-            Site::Left,
-            Site::Bottom,
-            Site::Right,
-            Site::Right,
-        ],
-        _ => &[Site::Top, Site::Left, Site::Bottom, Site::Right],
-    };
-    edges.get(usize::from(index)).copied().unwrap_or(Site::Top)
+/// The edge each connection site of the outline of `props` sits on, in the
+/// order ECMA-376 lists the sites of its preset. A site on a corner takes
+/// one of its two edges.
+pub(super) fn sites_of(props: Option<&Element>) -> &'static [Site] {
+    use Site::{Bottom, Left, Right, Top};
+    let preset = props
+        .and_then(|p| p.child(Ns::A, "prstGeom"))
+        .and_then(|p| p.attr("prst"));
+    match preset {
+        Some("ellipse") => &[Top, Left, Left, Bottom, Bottom, Right, Right, Top],
+        Some("triangle") => &[Top, Left, Left, Bottom, Right, Right],
+        Some("parallelogram") => &[Top, Top, Right, Bottom, Bottom, Left],
+        Some("flowChartInputOutput") => &[Top, Top, Left, Bottom, Bottom, Right],
+        Some("hexagon") => &[Right, Bottom, Bottom, Left, Top, Top],
+        Some("can" | "flowChartMagneticDisk") => &[Top, Top, Left, Bottom, Right],
+        _ => &[Top, Left, Bottom, Right],
+    }
 }
 
 /// Whether the slide holds `name` inside an alternate content block: a
