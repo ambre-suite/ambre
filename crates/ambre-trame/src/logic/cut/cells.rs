@@ -132,6 +132,9 @@ impl TrameState {
             } else {
                 keys.extend(map.keys().filter_map(|key| CellKey::read(&key)));
             }
+            // The reach comes out of a hash set. In key order, one move writes
+            // the same operations on every run.
+            keys.sort_unstable();
             let reader = Reader::cell(sheet, sheet);
             for key in keys {
                 // A cell of either rectangle is the move's own to write.
