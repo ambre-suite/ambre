@@ -9,6 +9,7 @@ use super::paths::{
 use crate::logic::animate::AnimatedElement;
 use crate::message::{
     DisplayConnector, DisplayElement, DisplayGeom, DisplayNode, DisplayViewport, ElementStyle,
+    FlowShape,
 };
 use ambre_canvas::{Palette, TextCache};
 use ambre_core::Flag as _;
@@ -444,18 +445,27 @@ pub(super) fn text_rotation(
     }
 }
 
-/// The style an element paints with this frame: its own, or the base overlaid
-/// with the animation override's opacity / fill. Only those visual attributes
-/// interpolate; the rest of the register is held.
-fn anim_style(base: &ElementStyle, a: Option<&AnimatedElement>) -> ElementStyle {
-    match a {
-        None => base.clone(),
-        Some(a) => ElementStyle {
-            opacity: a.opacity,
-            fill: a.fill,
-            ..base.clone()
-        },
+/// The style an element paints with mid-transition: the base overlaid with
+/// the override's opacity / fill. Only those visual attributes interpolate;
+/// the rest of the register is held.
+fn anim_style(base: &ElementStyle, a: &AnimatedElement) -> ElementStyle {
+    ElementStyle {
+        opacity: a.opacity,
+        fill: a.fill,
+        ..base.clone()
     }
+}
+
+/// Paint a shape of a flow chart. Never inlined: its outline would take the
+/// registers of the walk, and every other element would pay for it.
+#[inline(never)]
+fn paint_flow_shape(
+    surface: &mut dyn DrawSurface,
+    shape: FlowShape,
+    bounds: Rect,
+    style: &ElementStyle,
+) {
+    fill_and_stroke(surface, &shape.drawing(bounds), style);
 }
 
 /// Paint one element in board units. Rotation is applied by pushing the
@@ -475,22 +485,21 @@ fn paint_element(
 ) {
     let transform = anim.map(anim_transform).unwrap_or(e.transform);
     let bounds = anim.map(|a| a.bounds).unwrap_or(e.bounds);
-    let style = anim_style(&e.style, anim);
+    let moving = anim.map(|a| anim_style(&e.style, a));
+    let style = moving.as_ref().unwrap_or(&e.style);
     surface.push_transform(transform);
     match &e.geom {
         // A rectangle rounds the corners its style stores (`TOILE-UI-454`).
         DisplayGeom::Rect(_) => fill_and_stroke(
             surface,
             &roundrect_path(bounds, f64::from(style.corner.get())),
-            &style,
+            style,
         ),
-        DisplayGeom::Frame(_) => fill_and_stroke(surface, &rect_path(bounds), &style),
-        DisplayGeom::Ellipse(_) => fill_and_stroke(surface, &ellipse_path(bounds), &style),
-        DisplayGeom::Triangle(_) => fill_and_stroke(surface, &triangle_path(bounds), &style),
-        DisplayGeom::Flow(shape, _) => {
-            fill_and_stroke(surface, &shape.drawing(bounds), &style);
-        }
-        DisplayGeom::Path(p) => fill_and_stroke(surface, p, &style),
+        DisplayGeom::Frame(_) => fill_and_stroke(surface, &rect_path(bounds), style),
+        DisplayGeom::Ellipse(_) => fill_and_stroke(surface, &ellipse_path(bounds), style),
+        DisplayGeom::Triangle(_) => fill_and_stroke(surface, &triangle_path(bounds), style),
+        DisplayGeom::Flow(shape, _) => paint_flow_shape(surface, *shape, bounds, style),
+        DisplayGeom::Path(p) => fill_and_stroke(surface, p, style),
         DisplayGeom::Stroke(pts) => {
             // A stroke has no fill; paint the smoothed polyline outline only,
             // in the ink of the ground unless a colour was picked
@@ -532,13 +541,13 @@ fn paint_element(
                     bounds,
                 );
             } else {
-                fill_and_stroke(surface, &rect_path(bounds), &style);
+                fill_and_stroke(surface, &rect_path(bounds), style);
             }
         }
         // Embeds (iframe) and doc-embeds paint a placeholder box; their content
         // is composited outside the canvas walk.
         DisplayGeom::Embed(_) | DisplayGeom::DocEmbed { .. } => {
-            fill_and_stroke(surface, &rect_path(bounds), &style);
+            fill_and_stroke(surface, &rect_path(bounds), style);
         }
         // A sticky note paints a small drop shadow, then its coloured card here;
         // the body string is drawn on top in the body pass. A free `Text`
@@ -559,7 +568,7 @@ fn paint_element(
                 surface.fill_path(&path, &shade);
             }
             roundrect_into(&mut path, bounds, corner);
-            fill_and_stroke(surface, &path, &style);
+            fill_and_stroke(surface, &path, style);
         }
         DisplayGeom::Text(_) => {}
         DisplayGeom::Group => {} // paints nothing
