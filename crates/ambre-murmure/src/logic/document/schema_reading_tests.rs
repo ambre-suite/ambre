@@ -44,7 +44,7 @@ use crate::logic::channel::{
 };
 use crate::logic::document::schema::{
     AmendmentKey, AttachmentKey, CategoryKey, ChannelKey, DocumentKind, EntryKey, HeaderKey, Mark,
-    MessageKey, Root, SCHEMA_VERSION, SegmentKey, SegmentState, SpaceKey,
+    MessageKey, PinKey, Root, SCHEMA_VERSION, SegmentKey, SegmentState, SpaceKey,
 };
 use crate::logic::document::schema_shape::{
     ANY, AUTHOR, ID, KEYED_BY_ID, MEMBER, amended, channel_of_every_key, declared_keys,
@@ -343,6 +343,7 @@ fn root_reading(
             ChannelKey::Type => Some(format!("{:?}", reader.channel.channel_type()?)),
         },
         (Root::Segments, DocumentKind::Meta) => segment_reading(reader, stored),
+        (Root::Pinned, DocumentKind::Meta) => pin_reading(reader, stored),
         (Root::Messages, DocumentKind::Segment | DocumentKind::Thread) => {
             message_reading(reader, stored)
         }
@@ -454,6 +455,23 @@ fn segment_reading(reader: &Reader<'_>, stored: &Stored) -> Option<String> {
                 .then(|| format!("entry {entry} marks the amendments of its segment folded"))
         }
         _ => None,
+    }
+}
+
+/// The reading of one field of a pin, through the list the view is given.
+fn pin_reading(reader: &Reader<'_>, stored: &Stored) -> Option<String> {
+    let pins = reader.channel.pins();
+    let rank = pins
+        .iter()
+        .position(|pin| stored.key(0) == Some(pin.message.to_string().as_str()))?;
+    let pin = &pins[rank];
+    let n = rank + 1;
+    match PinKey::parse(stored.key(1)?)? {
+        PinKey::Segment if stored.string()? == pin.segment.to_string() => (pin.segment
+            == amended(reader.channel).0)
+            .then(|| format!("pin {n} names the segment of its message")),
+        PinKey::Segment => None,
+        PinKey::PinnedAt => Some(format!("pin {n} made at {} ms", pin.pinned_at.get())),
     }
 }
 

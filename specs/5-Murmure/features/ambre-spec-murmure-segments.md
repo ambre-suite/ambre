@@ -82,7 +82,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MURMURE-876` | `FAIL` | Given a signed delta on a channel `meta` that writes beyond what this spec section 3 lets a member write there, every client MUST refuse it whole before import. | this spec section 3; `MURMURE-679`; `MURMURE-010` | `ambre_murmure::logic::delta::binary::tests::a_hostile_meta_delta_is_refused_whole` -- a rewritten header, a raised version, a deleted entry, a state moved back or past the close, a lost active segment, an entry placed ahead, renamed amendments, a fold of other amendments or of a segment not final, and a foreign root each leave the document as it was; `ambre_murmure::logic::delta::binary::tests::the_writes_of_an_honest_member_pass`; `ambre_murmure::logic::delta::binary::tests::amendments_after_a_fold_pass`; `ambre_murmure::logic::delta::binary::tests::two_concurrent_closes_pass_in_either_order` -- two closes at once each pass where the other landed | none | verified |
+| `MURMURE-876` | `FAIL` | Given a signed delta on a channel `meta` that writes beyond what this spec section 3 lets a member write there, every client MUST refuse it whole before import. | this spec section 3; `MURMURE-679`; `MURMURE-010` | `ambre_murmure::logic::delta::binary::tests::a_hostile_meta_delta_is_refused_whole` -- a rewritten header, a raised version, a deleted entry, a state moved back or past the close, a lost active segment, an entry placed ahead, renamed amendments, a fold of other amendments or of a segment not final, a malformed pin, and a foreign root each leave the document as it was; `ambre_murmure::logic::delta::binary::tests::the_writes_of_an_honest_member_pass`; `ambre_murmure::logic::delta::binary::tests::amendments_after_a_fold_pass`; `ambre_murmure::logic::delta::binary::tests::two_concurrent_closes_pass_in_either_order` -- two closes at once each pass where the other landed | none | verified |
 | `MURMURE-878` | `FAIL` | Given a signed delta on a channel `meta` or a space document that waits on an operation the document lacks, the client MUST refuse it. | this spec section 3; `MURMURE-876` | `ambre_murmure::logic::delta::binary::tests::a_delta_waiting_on_a_missing_operation_is_refused` | none | verified |
 
 * **Budget.** the grace period, the lease and the erasure delay are rows
@@ -128,7 +128,9 @@ a signed delta into a copy of `meta` first, and reads what it wrote there (`MURM
    keeps one, so a close lists its successor.
 5. An entry takes its amendments once, and again only after a fold erased them. Its fold names
    its own amendments, once the entry is final.
-6. Every other container is refused.
+6. The `pinned` map takes a whole pin under the identifier of its message, and its delete. A value
+   with a field missing or past its own is refused.
+7. Every other container is refused.
 
 A delta that waits on an operation the copy lacks names nothing yet, and is refused
 (`MURMURE-878`). A `meta` is small, so the copy costs little.

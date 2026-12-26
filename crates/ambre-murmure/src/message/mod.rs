@@ -52,6 +52,6 @@ pub use space::{
     SpaceCommand, SpaceEvent, is_keyword, name_in, same_name, shown_name_in,
 };
 pub use view::{
-    CallEnd, CallView, ChannelMatches, Deletion, MessageView, Notice, Reaction, Replies, Revision,
-    SearchMatch, Segments, ThreadHead,
+    CallEnd, CallView, ChannelMatches, Deletion, MessageView, Notice, Pin, Pins, Reaction, Replies,
+    Revision, SearchMatch, Segments, ThreadHead,
 };

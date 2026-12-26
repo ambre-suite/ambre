@@ -16,7 +16,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MURMURE-338` | `INV` | A pin MUST be one entry of the `pinned` map of the channel, keyed by its message. | this spec section 3; `ambre-spec-murmure-schema.md section 3` | not built | unbuilt -- lands with the `Pinned messages` Story (`ambre-roadmap.md` E5) | unimplemented |
+| `MURMURE-338` | `INV` | A pin MUST be one entry of the `pinned` map of the channel, keyed by its message. | this spec section 3; `ambre-spec-murmure-schema.md section 3` | `ambre_murmure::logic::pin_tests::two_members_pinning_one_message_hold_one_pin` -- two concurrent pins of one message leave one entry, the same on both sides | none | verified |
 | `MURMURE-339` | `OBS` | The pinned list MUST show at most the pin cap of the budget register, newest first. | this spec section 3; `ambre-spec-budgets.md section 6` | not built | unbuilt -- lands with the `Pinned messages` Story (`ambre-roadmap.md` E5) | unimplemented |
 
 ### 1.2 Pin a message
@@ -46,7 +46,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
   section 6` bounds the list.
 * **Boundary.** the pins live in the sealed `meta` document (`ZK-001`). The relay never learns
   which message is pinned.
-* **Verification.** 10 `unimplemented`: no pin exists in the code.
+* **Verification.** 1 `verified`, 9 `unimplemented`. The engine is built, and no press reaches it yet.
 
 ---
 
@@ -55,7 +55,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | Alice does | Bob does | The channel holds | Each user sees | Test |
 |---|---|---|---|---|
 | pins the decision of the week | -- | one pin | the message in the pinned list (`MURMURE-340`) | none |
-| pins a message | pins the same message at once | one entry, keyed by the message | one pin, not two (`MURMURE-338`) | none |
+| pins a message | pins the same message at once | one entry, keyed by the message | one pin, not two (`MURMURE-338`) | `two_members_pinning_one_message_hold_one_pin` |
 | pins the fiftieth message | pins another at the same moment | fifty-one entries | the fifty newest pins (`MURMURE-339`) | none |
 | deletes a pinned message | opens the pinned list | the pin, and the deleted message | no line for it (`MURMURE-346`) | none |
 
@@ -75,7 +75,12 @@ one pin (`MURMURE-338`). A list would hold it twice, and two unpins would race f
 
 **A member who can write pins.** A reader cannot, since the relay refuses the write (`SRV-008`).
 
-**Code.** not built.
+**What the list leaves out.** A pin whose segment `meta` no longer lists, and a pin whose message is
+deleted or absent. The pins of a segment not loaded stay listed. A pin left out frees its place
+under the cap.
+
+**Code.** `ChannelState::pin`, `unpin` and `pins` are in
+`crates/ambre-murmure/src/logic/channel/pinning.rs`. No command reaches them yet.
 
 ---
 
@@ -94,13 +99,15 @@ one pin (`MURMURE-338`). A list would hold it twice, and two unpins would race f
 | Decision | Rejected alternative | Why not |
 | :--- | :--- | :--- |
 | A map keyed by the message | a list of pins | two members pinning one message at once would pin it twice |
+| An entry is one plain value, written whole | a container per entry | two concurrent pins would mix the segment of one with the time of the other |
 | A pin is shared | a pin per member | that is a bookmark, which `features/ambre-spec-murmure-sidebar.md` holds |
 
 ---
 
 ## 6. NOT BUILT, AND NOT YET RULED
 
-* **Nothing is built.** No pin exists.
+* **No command and no view.** The engine holds the pins, and nothing sends one or shows one.
+* **A reply is not pinned.** Its pin would name its thread too, which changes the entry.
 
 ---
 

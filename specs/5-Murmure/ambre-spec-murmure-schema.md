@@ -133,7 +133,7 @@ names the unit two concurrent writers race for. Every document also carries the 
 | `space` | `emoji` | Map | a `CustomEmojiId` | `{name: String, media_ref, media_type: MediaType}` | the entry | emoji | design |
 | `meta` | `channel` | Map | `type`, `layout`, `name`, `topic` | `ChannelType`, `ChannelLayout`, String, String | the key | channels | built |
 | `meta` | `segments` | List | position | `{document_id: Id<Document>, from_ts: Instant<Authored>, to_ts: Instant<Authored>, msg_count: u32, state: SegmentState, amendments: Id<Document>, folded: Id<Document>}` | the field | segments | built |
-| `meta` | `pinned` | Map | an `Id<Message>` | `{segment: Id<Segment>, pinned_at: Instant<Authored>}` | the entry | pins | design |
+| `meta` | `pinned` | Map | an `Id<Message>` | `{segment: Id<Segment>, pinned_at: Instant<Authored>}`, one plain value | the entry | pins | built |
 | `meta` | `tags` | Map | a `TagId`, for a forum | `{name: String}` | the entry | forums | design |
 | `meta` | `commands` | Map | a command name | `{bot: PublicKey, description: String}` | the entry | bots | design |
 | segment | `header` | Map | `folded`, `folded_seq` | `Id<Document>`, `u64`, on a fold snapshot | the key | segments | built |
@@ -247,7 +247,7 @@ nothing in.
 |---|---|
 | Version | `meta.schema_version` on every document, the foundation's register (`SCHEMA-004`) |
 | Read | a version past the compiled one is refused whole (`MURMURE-019`) |
-| Migration | the walk of `ambre-spec-schema-version.md`, per document kind. A step writes nothing (`MURMURE-566`). Version 1 is the first layout. Version 2 adds the `thread_receipts` root, and its step from 1 writes nothing: a version 1 root reads its one `thread_receipt` as a set of one. Version 3 adds the mark of a space (`MURMURE-770`), and its step from 2 writes nothing. Version 4 derives the `id` of a message from its map and adds `copy_of` (`MURMURE-002`, `MURMURE-538`); its step from 3 writes nothing, since no channel of an earlier version is held before the MVP |
+| Migration | the walk of `ambre-spec-schema-version.md`, per document kind. A step writes nothing (`MURMURE-566`). Version 1 is the first layout. Version 2 adds the `thread_receipts` root, and its step from 1 writes nothing: a version 1 root reads its one `thread_receipt` as a set of one. Version 3 adds the mark of a space (`MURMURE-770`), and its step from 2 writes nothing. Version 4 derives the `id` of a message from its map and adds `copy_of` (`MURMURE-002`, `MURMURE-538`); its step from 3 writes nothing, since no channel of an earlier version is held before the MVP. Version 5 adds the `pinned` map of a `meta` (`MURMURE-338`), and its step from 4 writes nothing: a channel with no map reads as one with no pin |
 | Bump | `MURMURE-020` |
 | Freeze | the key set and the value types of each version, frozen as in the other applications and read by `scripts/schema_freeze.py` (`MURMURE-437`) |
 | Unknown field | a map key no build knows is ignored on read, so a key a newer client wrote is dropped rather than refused |

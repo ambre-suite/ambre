@@ -6616,3 +6616,6 @@ ambre-murmure | src/ui/message_link.rs | crate::ui::message_link | MESSAGE_FIELD
 ambre-murmure | src/ui/message_link.rs | crate::ui::message_link | MessageLink::address() | ret | String	generic	the codec of a message link: the text of a typed MessageLink, whose fragment read parses back
 ambre-murmure | src/ui/message_link.rs | crate::ui::message_link | MessageLink::read(fragment) | param | &str	generic	the codec of a message link: the raw text of a fragment, parsed into a MessageLink at once
 ambre-murmure | src/ui/paint/cards.rs | crate::ui::paint::cards | SummaryParts.last_words | field | Option<String>	free-text	the last reply line of a thread summary, a display label
+ambre-murmure | src/logic/channel/pinning.rs | crate::logic::channel::pinning | read_pin(key) | param | &str	foreign-api	a pinned map key as Loro hands it back, parsed into an Id<Message> at once
+ambre-murmure | src/logic/document/schema/admission.rs | crate::logic::document::schema::admission | pins_v5() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-murmure | src/logic/document/schema/containers.rs | crate::logic::document::schema::containers | <PinKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling

@@ -7,9 +7,10 @@ use crate::logic::document::schema::{self, DocumentKind, Root, SegmentKey, Segme
 use crate::{Refusal, Signer};
 use ambre_bus::{Authored, Instant};
 use ambre_core::crdt::{CrdtName as _, FoundationRoot};
-use ambre_core::id::{Channel, Id, Segment, Space, User};
+use ambre_core::id::{Channel, Id, Message, Segment, Space, User};
 use ambre_core::{DeltaBytes, Payload, PeerId};
-use loro::{ExportMode, LoroDoc, LoroMap};
+use loro::{ExportMode, LoroDoc, LoroMap, LoroValue};
+use std::collections::HashMap;
 
 const NOW: Instant<Authored> = Instant::<Authored>::new(1_700_000_000_000);
 const ALICE: PeerId = PeerId::new(1);
@@ -45,6 +46,7 @@ fn meta() -> (LoroDoc, [Id<Segment>; 3]) {
     entry(&doc, 0)
         .insert(SegmentKey::Amendments, "amendments")
         .expect("amendments");
+    pin(&doc, &PINNED.to_string(), &[]);
     doc.commit();
     (doc, ids)
 }
@@ -55,6 +57,30 @@ fn entry(doc: &LoroDoc, at: usize) -> schema::Fields<SegmentKey> {
         .get(at)
         .and_then(schema::fields_of::<SegmentKey>)
         .expect("an entry")
+}
+
+/// The message the `meta` of the tests pins.
+const PINNED: Id<Message> = Id::<Message>::from_bytes([0xab; 16]);
+
+/// Write a pin of `doc` under `key`, with the fields of `other` over the ones
+/// a whole pin holds.
+fn pin(doc: &LoroDoc, key: &str, other: &[(&str, LoroValue)]) {
+    let mut fields: HashMap<String, LoroValue> = [
+        (
+            "segment".to_owned(),
+            Id::<Segment>::mint().to_string().into(),
+        ),
+        ("pinned_at".to_owned(), 1_700_000_000_000_i64.into()),
+    ]
+    .into();
+    fields.extend(
+        other
+            .iter()
+            .map(|(key, value)| ((*key).to_owned(), value.clone())),
+    );
+    schema::root_map(doc, Root::Pinned)
+        .insert(key, fields)
+        .expect("a pin");
 }
 
 /// One write a test drives, and the words that name it.
@@ -87,6 +113,31 @@ fn written_by(doc: &LoroDoc, peer: PeerId, write: impl FnOnce(&LoroDoc)) -> Payl
 fn a_hostile_meta_delta_is_refused_whole() {
     let (doc, _) = meta();
     let hostile: Vec<Case> = vec![
+        ("a pin under no message", Box::new(|d| pin(d, "plans", &[]))),
+        (
+            "a pin under a second spelling of its message",
+            Box::new(|d| pin(d, &PINNED.to_string().to_uppercase(), &[])),
+        ),
+        (
+            "a pin with a field past its own",
+            Box::new(|d| pin(d, &PINNED.to_string(), &[("note", "x".into())])),
+        ),
+        (
+            "a pin of no segment",
+            Box::new(|d| pin(d, &PINNED.to_string(), &[("segment", "x".into())])),
+        ),
+        (
+            "a pin before all time",
+            Box::new(|d| pin(d, &PINNED.to_string(), &[("pinned_at", (-1_i64).into())])),
+        ),
+        (
+            "a pin that is a container",
+            Box::new(|d| {
+                schema::root_map(d, Root::Pinned)
+                    .insert_container(&PINNED.to_string(), LoroMap::new())
+                    .expect("a write");
+            }),
+        ),
         (
             "a header rewritten",
             Box::new(|d| {
@@ -232,6 +283,18 @@ fn the_writes_of_an_honest_member_pass() {
                 entry(d, 0)
                     .insert(SegmentKey::Folded, "amendments")
                     .expect("a write");
+            }),
+        ),
+        (
+            "a pin",
+            Box::new(|d| pin(d, &Id::<Message>::mint().to_string(), &[])),
+        ),
+        (
+            "an unpin",
+            Box::new(|d| {
+                schema::root_map(d, Root::Pinned)
+                    .delete(&PINNED.to_string())
+                    .expect("a delete");
             }),
         ),
         (

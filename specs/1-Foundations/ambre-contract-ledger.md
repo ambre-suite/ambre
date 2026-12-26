@@ -21,14 +21,14 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**7267 rows: 6889 shipped, of which 18 loose. 378 unbuilt.**
+**7267 rows: 6890 shipped, of which 18 loose. 377 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2645 | 823 | 1165 | 1455 | 783 | 6871 |
+| `verified` | 2645 | 823 | 1165 | 1455 | 784 | 6872 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 18 |  |  |  |  | 18 |
-| `unimplemented` | 134 | 47 | 32 | 16 | 149 | 378 |
+| `unimplemented` | 134 | 47 | 32 | 16 | 148 | 377 |
 
 ## THE SHIPPED SIDE, PER DOCUMENT
 
@@ -198,6 +198,7 @@
 | `ambre-spec-murmure-messages.md` | 37 | 37 | 37 |  |  |
 | `ambre-spec-murmure-notifications.md` | 10 | 10 | 10 |  |  |
 | `ambre-spec-murmure-phone-measures.md` | 9 | 9 | 9 |  |  |
+| `ambre-spec-murmure-pins.md` | 10 | 1 | 1 |  | 9 |
 | `ambre-spec-murmure-reactions.md` | 8 | 8 | 8 |  |  |
 | `ambre-spec-murmure-search.md` | 19 | 8 | 8 |  | 11 |
 | `ambre-spec-murmure-segments.md` | 33 | 33 | 33 |  |  |

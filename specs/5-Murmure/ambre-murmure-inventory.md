@@ -33,6 +33,7 @@
 | `murmure-members` | A member sees who else belongs to the space, who is online, and writes to any of them in one gesture. | partial | 26 |  |
 | `murmure-message-links` | A member copies a link to one message and pastes it anywhere. | partial | 9 |  |
 | `murmure-message-list` | The conversation of a channel, newest at the bottom. | partial | 56 |  |
+| `murmure-pins` | A member pins a message for every member of the channel: a decision, a link, the rules of the room. | partial | 10 |  |
 | `murmure-search` | A member finds a message by its words, in the channels they have loaded. | partial | 19 |  |
 | `murmure-sidebar` | Each member arranges the channel list for themselves: groups and order of their own, channels muted or hidden, and messages bookmarked. | partial | 26 |  |
 | `murmure-spaces` | A team gathers in a space. | partial | 61 |  |
@@ -43,6 +44,5 @@
 | `murmure-import` | A team moving from Slack or Discord brings its history along. | design-only | 11 |  |
 | `murmure-link-previews` | A link in a message shows a preview: the title and image of a web page, or the name of an Ambre document. | design-only | 8 |  |
 | `murmure-moderation` | A moderator removes the message of another member. | design-only | 10 |  |
-| `murmure-pins` | A member pins a message for every member of the channel: a decision, a link, the rules of the room. | design-only | 10 |  |
 
-**29 features: 10 implemented, 13 partial, 6 design-only. 907 contract rows, 0 loose.**
+**29 features: 10 implemented, 14 partial, 5 design-only. 907 contract rows, 0 loose.**

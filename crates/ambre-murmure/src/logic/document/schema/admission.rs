@@ -22,7 +22,10 @@ use loro::{LoroDoc, LoroValue, ValueOrContainer};
 /// was ever written without one, so the walk finds no step from 0 and
 /// refuses it. Version 1 is the first layout. Version 2 adds the fresh
 /// link receipts of a thread. Version 3 adds the mark of a space, two keys
-/// of its `space` map (`MURMURE-770`).
+/// of its `space` map (`MURMURE-770`). Version 4 derives the identifier of a
+/// message.
+///
+/// Version 5 adds the pins of a channel (`MURMURE-338`).
 ///
 /// A step writes no operation (`MURMURE-566`). Each member signs its own
 /// writes, and the check refuses a change under any other identity, so a
@@ -43,6 +46,11 @@ pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[
         from: Version::new(3),
         to: Version::new(4),
         apply: derived_ids_v4,
+    },
+    SchemaMigration {
+        from: Version::new(4),
+        to: Version::new(5),
+        apply: pins_v5,
     },
 ];
 
@@ -72,6 +80,15 @@ fn space_mark_v3(_doc: &LoroDoc) -> Result<(), String> {
 /// is held before the MVP, so no identifier is derived again. A copy of an
 /// earlier version names no reply, and an edit of its reply leaves it as is.
 fn derived_ids_v4(_doc: &LoroDoc) -> Result<(), String> {
+    Ok(())
+}
+
+/// Version 4 to 5: a `meta` document may hold the `pinned` root
+/// (`MURMURE-338`).
+///
+/// The step writes nothing (`MURMURE-566`). An older channel holds no such
+/// root, and reads as one with no pin.
+fn pins_v5(_doc: &LoroDoc) -> Result<(), String> {
     Ok(())
 }
 

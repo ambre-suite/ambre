@@ -31,7 +31,7 @@ mod identity;
 
 pub use containers::HeaderKey;
 pub(crate) use containers::{
-    AmendmentKey, AttachmentKey, CategoryKey, ChannelKey, EntryKey, Mark, MessageKey, Root,
+    AmendmentKey, AttachmentKey, CategoryKey, ChannelKey, EntryKey, Mark, MessageKey, PinKey, Root,
     SegmentKey, SpaceKey,
 };
 pub use containers::{ChannelType, DocumentKind, SCHEMA_VERSION};
