@@ -20,6 +20,7 @@
 use super::*;
 use crate::logic::ToileState;
 use crate::logic::command::ToileOutcome;
+use crate::message::LookEdit;
 use crate::message::{
     Align, AlignOp, AutoLayout, BoardEdit, BoardGround, BoolOp, Cap, Direction, End, EndCaps,
     InitContent, LockState, NodeId, Padding, PathType, Reaction, ReactionKind, Sizing, Sources,
@@ -537,17 +538,21 @@ writes! { ids;
         id: ids.left.clone(),
         new: Rect::new(-320.0, -210.0, -190.0, -100.0),
     },
+    PlaceElement => ToileCommand::PlaceElement {
+        id: ids.left.clone(),
+        field: crate::message::PlaceField::Width(ambre_core::Px::new(150.0)),
+    },
     RotateElement => ToileCommand::RotateElement {
         id: ids.left.clone(),
         radians: ambre_core::Radians::new(0.5),
     },
     RestyleElements => ToileCommand::RestyleElements {
         ids: vec![ids.left.clone()],
-        style: ElementStyle {
+        edits: LookEdit::all_of(&ElementStyle {
             fill: Some(Rgba::from_bits(0x1122_33ff)),
             ..ElementStyle::default()
-        },
-    },
+        }),
+},
     FormatText => ToileCommand::FormatText {
         ids: vec![ids.left.clone()],
         edit: crate::message::TextEdit::Weight(ambre_core::Weight::Bold),
@@ -681,11 +686,11 @@ writes! { ids;
     },
     RestyleConnectors => ToileCommand::RestyleConnectors {
         ids: vec![ids.arrow.clone()],
-        style: ElementStyle {
+        edits: LookEdit::all_of(&ElementStyle {
             stroke: Some(Rgba::from_bits(0x1122_33ff)),
             ..ElementStyle::default()
-        },
-    },
+        }),
+},
     SetConnectorLabel => ToileCommand::SetConnectorLabel {
         id: ids.arrow.clone(),
         base: String::new(),
@@ -743,6 +748,7 @@ fn kind_of(cmd: &ToileCommand) -> Kind {
         C::MoveElements { .. } => Write::MoveElements,
         C::AlignElements { .. } => Write::AlignElements,
         C::ResizeElement { .. } => Write::ResizeElement,
+        C::PlaceElement { .. } => Write::PlaceElement,
         C::RotateElement { .. } => Write::RotateElement,
         C::RestyleElements { .. } => Write::RestyleElements,
         C::FormatText { .. } => Write::FormatText,

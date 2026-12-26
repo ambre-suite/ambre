@@ -42,15 +42,10 @@ impl ToileView {
         // (`toile-menus`).
         self.drain_menu_cmd();
 
-        // Apply any style edit the inspector emitted this frame
+        // Apply the writes of the panel and of the selection bar
         // (`toile-styles`).
-        self.drain_restyle();
-        self.drain_place();
+        self.drain_panel_edits();
         self.trade_board();
-
-        // Apply any quick-colour pick the floating bar emitted
-        // (`toile-styles`).
-        self.drain_quick_style();
 
         // Apply the comment panel's / composer's intent this frame
         // (`toile-comments`).

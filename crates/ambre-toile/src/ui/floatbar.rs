@@ -19,9 +19,9 @@
 // selection into an anchored [`FloatBar`].
 // ============================================================================
 
-use crate::message::{DisplayElement, ElementKind, ElementStyle, Elements, TextEdit};
+use crate::message::{DisplayElement, ElementKind, ElementStyle, Elements};
 use ambre_core::id::{Element, Id};
-use ambre_core::{Count, Css, Px, Rgba, StoredBoard, View};
+use ambre_core::{Count, Css, Px, Rgba, View};
 use ambre_draw::{Point, Rect};
 
 use super::menu::{GroupHeld, LockMix};
@@ -59,52 +59,6 @@ impl FloatBar {
     /// At least two elements selected -> Group applies.
     pub fn multi(&self) -> bool {
         self.count >= Count::<Elements>::new(2)
-    }
-}
-
-/// A single-field style edit the floating bar emits back (`toile-styles`). Unlike the
-/// inspector's `restyle`, which carries a whole `ElementStyle` built on an accumulating
-/// working copy, each bar control emits exactly ONE changed field. The view re-derives
-/// the selection's common style LIVE at apply time and sets only that field. Successive
-/// quick edits then never clobber one another (a stale working copy hazard). The view
-/// folds the result into a whole-register `RestyleElements` over the live selection
-/// (`TOILE-018`), attaching the ids the DOM bar cannot name.
-///
-/// Colours are `Option<Rgba>` (`None` == unset / no fill).
-#[derive(Clone, PartialEq, Debug)]
-pub enum StyleEdit {
-    /// Fill colour (`None` == no fill).
-    Fill(Option<Rgba>),
-    /// Stroke colour (`None` == no stroke). The panel alone emits it.
-    Stroke(Option<Rgba>),
-    /// Stroke width in world px, floored at zero. The panel alone emits it.
-    StrokeWidth(Px<StoredBoard>),
-    /// Opacity. The panel alone emits it.
-    Opacity(ambre_core::Bounded<ambre_core::Opacity>),
-    /// One change of the look of the text, which the view sends to the text
-    /// under edit or to the whole texts selected (`TOILE-UI-514`).
-    Text(TextEdit),
-    /// The corner radius of a rectangle or a sticky, floored at zero. The
-    /// panel alone emits it (`CHROME-335`).
-    Corner(Px<StoredBoard>),
-}
-
-impl StyleEdit {
-    /// Overwrite exactly the one field this edit carries, leaving every other
-    /// attribute of `style` untouched. The view calls this on the selection's
-    /// freshly-derived common style so back-to-back bar edits never clobber one
-    /// another. The inspector applies it to its working copy for the same reason
-    /// (`TOILE-UI-172`). Kept in the always-compiled `ui` module so it is
-    /// host-tested: both callers are wasm-only.
-    pub fn apply_to(self, style: &mut ElementStyle) {
-        match self {
-            StyleEdit::Fill(c) => style.fill = c,
-            StyleEdit::Stroke(c) => style.stroke = c,
-            StyleEdit::StrokeWidth(w) => style.stroke_w = w.max(Px::<StoredBoard>::ZERO),
-            StyleEdit::Opacity(o) => style.opacity = o,
-            StyleEdit::Text(edit) => edit.on_element(style),
-            StyleEdit::Corner(r) => style.corner = r.max(Px::<StoredBoard>::ZERO),
-        }
     }
 }
 

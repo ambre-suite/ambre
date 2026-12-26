@@ -45,6 +45,8 @@ mod link;
 mod markers;
 /// Where an arrow meets the outline of an element.
 mod outline;
+/// The one field a control of the panel changes.
+mod panel_edit;
 /// The frame that takes a dropped element.
 mod placement;
 /// The ephemeral presence of a user.
@@ -95,6 +97,7 @@ pub use layout::{Align, AlignOp, AutoLayout, Direction, Padding, Sizing};
 pub use link::{AddressError, LinkTarget, WebAddress, link_url};
 pub use markers::list_markers;
 pub use outline::Outline;
+pub use panel_edit::{LookEdit, PlaceField};
 pub use placement::{Placed, Side};
 pub use presence::{PresencePayload, PresenceUpdate};
 pub use present::{

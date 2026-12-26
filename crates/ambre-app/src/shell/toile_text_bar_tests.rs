@@ -62,7 +62,7 @@ async fn board(width: u32) -> (Page, RwSignal<Cover>, super::test_mount::Mounted
                 bar=bar
                 model=model
                 on_command=Callback::new(|_| {})
-                on_style=Callback::new(|_| {})
+                edits=RwSignal::new(Vec::new())
                 cover=cover
                 sheet=sheet
             />

@@ -13,9 +13,9 @@
 
 use ambre_commands::{Property, Reach, words};
 use ambre_core::id::{Element, Id};
-use ambre_core::{Board, Count, PanelSections, Properties, Px, Radians, StaticKey};
+use ambre_core::{Count, PanelSections, Properties, Radians, StaticKey};
 
-use crate::message::{ElementKind, Elements, FlowShape, ShapeKind, ToileCommand};
+use crate::message::{ElementKind, Elements, FlowShape, LookEdit, PlaceField, ShapeKind, TextEdit};
 
 use super::menu;
 use super::style::{StyleModel, Styled};
@@ -163,54 +163,18 @@ pub struct Placement {
     pub rotation: Radians,
 }
 
-/// One field of the position section, with the value the user wrote.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum PlaceField {
-    /// The left edge.
-    X(Px<Board>),
-    /// The top edge.
-    Y(Px<Board>),
-    /// The width, from the left edge.
-    Width(Px<Board>),
-    /// The height, from the top edge.
-    Height(Px<Board>),
-    /// The rotation.
-    Rotation(Radians),
-}
-
-/// A write of the position section: the shape as the panel showed it, and
-/// the one field the user changed.
+/// One write of the panel or of the selection bar: the field the user changed,
+/// and nothing else the surface showed (`CHROME-687`). The writes wait in one
+/// queue, so none that leaves before the next frame replaces another.
 #[derive(Debug, Clone, PartialEq)]
-pub struct PlaceEdit {
-    /// The shape before the write.
-    pub placement: Placement,
-    /// The field the user changed.
-    pub field: PlaceField,
-}
-
-impl PlaceEdit {
-    /// The one command the write sends, so one write is one undo step
-    /// (`CHROME-248`). A place moves the box and keeps its size; a size keeps
-    /// the top-left corner. `None` for a size of zero or less, which would
-    /// flip the box, and for an angle that is no number.
-    #[must_use]
-    pub fn command(&self) -> Option<ToileCommand> {
-        let r = self.placement.frame;
-        let id = self.placement.id.clone();
-        let new = match self.field {
-            PlaceField::X(x) => r.with_origin((x.get(), r.y0)),
-            PlaceField::Y(y) => r.with_origin((r.x0, y.get())),
-            PlaceField::Width(w) if w.get() > 0.0 => r.with_size((w.get(), r.height())),
-            PlaceField::Height(h) if h.get() > 0.0 => r.with_size((r.width(), h.get())),
-            PlaceField::Width(_) | PlaceField::Height(_) => return None,
-            PlaceField::Rotation(radians) => {
-                return radians
-                    .is_finite()
-                    .then_some(ToileCommand::RotateElement { id, radians });
-            }
-        };
-        Some(ToileCommand::ResizeElement { id, new })
-    }
+pub enum PanelEdit {
+    /// The fields of the look of the selection changed in one gesture.
+    Look(Vec<LookEdit>),
+    /// One change of the look of the text, which the view sends to the text
+    /// under edit or to the whole texts selected (`TOILE-UI-514`).
+    Text(TextEdit),
+    /// One field of the place of the shape the panel shows (`CHROME-248`).
+    Place(Id<Element>, PlaceField),
 }
 
 /// The title of a property no table describes.

@@ -144,7 +144,8 @@ kind is that document's field table.
 | `MoveElements { ids, delta }` | a translation over a whole selection, each group and each frame with all it holds |
 | `ResizeElement { id, new }` | the new rectangle, normalized so a negative drag is still a rectangle |
 | `RotateElement { id, radians }` | an absolute angle about the box centre |
-| `RestyleElements { ids, style }` | one whole style register per element (`TOILE-018`) |
+| `PlaceElement { id, field }` | one field of the place, over the box the board holds; the others stay (`CHROME-687`) |
+| `RestyleElements { ids, edits }` | the changed fields, laid over the one style register of each element (`TOILE-018`) |
 | `SetText { id, base, text }` | the whole body of a note or a text element, or the label of a shape, and the body it was edited from, merged into its text (`TOILE-030`, `TOILE-UI-381`) |
 | `LockElements { ids, locked }` | the advisory lock, set or cleared |
 | `AlignElements { ids, op }` | one of eight one-shot batches over the selection: six alignments and two distributions (`TOILE-037`) |

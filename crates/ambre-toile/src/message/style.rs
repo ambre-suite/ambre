@@ -383,19 +383,4 @@ impl ElementStyle {
         }
         self
     }
-
-    /// Merge a whole-register restyle value over one element's own style
-    /// (`TOILE-UI-174`). The fields a restyle shows come from `sent`. The
-    /// corner radius and the shadow come from `self`, and so does the look of
-    /// the text, which `FormatText` alone writes. A new fill over two texts
-    /// then leaves each one its font and its alignment.
-    pub fn merged_over(&self, sent: &Self) -> Self {
-        Self {
-            fill: sent.fill,
-            stroke: sent.stroke,
-            stroke_w: sent.stroke_w,
-            opacity: sent.opacity,
-            ..self.clone()
-        }
-    }
 }

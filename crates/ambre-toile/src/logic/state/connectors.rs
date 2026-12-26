@@ -13,9 +13,10 @@ use crate::logic::command::{End, ToileError, ToileEvent, ToileOutcome};
 use crate::logic::connector::Connector;
 use ambre_core::id::{self, Element, Id};
 
-use crate::logic::document::values::{Anchor, ElementStyle, EndCaps, NodeId, PathType};
+use crate::logic::document::values::{Anchor, EndCaps, NodeId, PathType};
 
 use crate::logic::text_merge::merge_edits;
+use crate::message::LookEdit;
 use crate::ui::label::LABEL_W;
 
 use super::codec::{
@@ -125,13 +126,13 @@ impl ToileState {
         self.emit_with_update(events)
     }
 
-    /// Overwrite an arrow's style register, whole. A connector carries no lock
-    /// flag -- locking is an element affordance -- so the write is
-    /// unconditional once the arrow resolves.
+    /// Lay `edits` over the style each arrow holds (`CHROME-687`). A connector
+    /// carries no lock flag -- locking is an element affordance -- so the
+    /// write is unconditional once the arrow resolves.
     pub(super) fn restyle_connectors(
         &mut self,
         ids: &[Id<id::Connector>],
-        style: &ElementStyle,
+        edits: &[LookEdit],
     ) -> ToileOutcome {
         let mut maps = Vec::with_capacity(ids.len());
         for id in ids {
@@ -141,6 +142,10 @@ impl ToileState {
             maps.push(cm);
         }
         for cm in maps {
+            let mut style = self.style_read(bin_of(&cm, ConnectorKey::Style).as_deref());
+            for edit in edits {
+                edit.apply_to(&mut style);
+            }
             let _ = cm.insert(
                 ConnectorKey::Style,
                 LoroValue::Binary(style.to_bytes().into()),

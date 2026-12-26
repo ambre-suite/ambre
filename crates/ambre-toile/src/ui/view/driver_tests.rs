@@ -22,7 +22,9 @@ use crate::message::StatsRequestKind;
 use crate::message::ToileEvent;
 use crate::message::Viewport;
 use crate::message::{Anchor, ElementStyle, PresenceUpdate, PresentMode, ShapeKind};
+use crate::message::{LookEdit, PlaceField};
 use crate::ui::kinetic::FingerRole;
+use crate::ui::panel::PanelEdit;
 use ambre_bus::PasteSource;
 use ambre_bus::UiEvent;
 use ambre_bus::conduit::Receiver;
@@ -1907,14 +1909,16 @@ fn a_style_reaches_every_selected_arrow() {
     let shown = rig.view.panel_model().expect("arrows carry a style");
     assert_eq!(shown.mixed.stroke_w, crate::ui::style::Mix::Mixed);
     rig.sent();
-    rig.view.apply_restyle(ElementStyle::default());
+    rig.view
+        .apply_panel_edit(PanelEdit::Look(vec![LookEdit::Fill(None)]));
     assert!(matches!(
         rig.sent().as_slice(),
         [ToileCommand::RestyleConnectors { ids, .. }] if ids == &[cid("c"), cid("d")]
     ));
     rig.shift_click(50.0, 50.0);
     rig.sent();
-    rig.view.apply_restyle(ElementStyle::default());
+    rig.view
+        .apply_panel_edit(PanelEdit::Look(vec![LookEdit::Fill(None)]));
     assert!(matches!(
         rig.sent().as_slice(),
         [ToileCommand::RestyleElements { ids, .. }] if ids == &[eid("a")]
@@ -3428,9 +3432,9 @@ fn the_bar_hides_during_a_move() {
     );
 }
 
-/// `TOILE-UI-176`, `TOILE-UI-182`, `TOILE-UI-173`: a panel restyle sends one
-/// whole style to every selected id, the locked one included. Each member
-/// gets the same value, a field it held mixed too, and the selection stays.
+/// `TOILE-UI-176`, `TOILE-UI-182`: a panel restyle sends the one field it
+/// changed to every selected id, the locked one included. It names no field
+/// the members hold mixed, and the selection stays.
 #[test]
 fn a_panel_restyle_names_every_member_and_keeps_the_selection() {
     let mut rig = Rig::new();
@@ -3457,64 +3461,16 @@ fn a_panel_restyle_names_every_member_and_keeps_the_selection() {
     let model = crate::ui::style::style_scope_for(&rig.view.selection, &rig.view.selection_data)
         .expect("a resolved selection has a model");
     assert!(model.mixed.stroke_w.is_mixed(), "the stroke width is mixed");
-    let mut style = model.base;
-    crate::ui::floatbar::StyleEdit::Fill(Some(Rgba::from_bits(0x1122_33ff))).apply_to(&mut style);
-    rig.view.apply_restyle(style.clone());
+    let edits = vec![LookEdit::Fill(Some(Rgba::from_bits(0x1122_33ff)))];
+    rig.view.apply_panel_edit(PanelEdit::Look(edits.clone()));
     match rig.sent().as_slice() {
-        [ToileCommand::RestyleElements { ids, style: sent }] => {
+        [ToileCommand::RestyleElements { ids, edits: sent }] => {
             assert_eq!(ids, &[eid("a"), eid("b")], "the locked member is named");
-            assert_eq!(sent, &style, "one whole value for every member");
+            assert_eq!(sent, &edits, "the changed field alone");
         }
         other => panic!("one restyle expected, got {other:?}"),
     }
     assert_eq!(rig.view.selection, [eid("a"), eid("b")]);
-}
-
-/// `TOILE-UI-179`, `TOILE-UI-181`: each bar edit starts from the style the
-/// selection has now, so a second edit keeps the first. Neither changes
-/// what is selected.
-#[test]
-fn two_bar_edits_compose_and_keep_the_selection() {
-    use crate::ui::floatbar::StyleEdit;
-    let mut rig = Rig::with_stickies(&[("a", A)]);
-    rig.view.selection = vec![eid("a")];
-    rig.answer(ToileEvent::SelectionData {
-        elements: vec![sticky("a", A)],
-        framed: Vec::new(),
-        missing: Vec::new(),
-    });
-    rig.sent();
-    rig.view
-        .apply_quick_style(StyleEdit::Fill(Some(Rgba::from_bits(0x1122_33ff))));
-    let first = match rig.sent().as_slice() {
-        [ToileCommand::RestyleElements { style, .. }] => style.clone(),
-        other => panic!("one restyle expected, got {other:?}"),
-    };
-    // The Logic thread echoes the written style back with the selection.
-    rig.answer(ToileEvent::SelectionData {
-        elements: vec![DisplayElement {
-            style: first,
-            ..sticky("a", A)
-        }],
-        framed: Vec::new(),
-        missing: Vec::new(),
-    });
-    rig.sent();
-    rig.view
-        .apply_quick_style(StyleEdit::Stroke(Some(Rgba::from_bits(0x4455_66ff))));
-    match rig.sent().as_slice() {
-        [ToileCommand::RestyleElements { ids, style }] => {
-            assert_eq!(ids, &[eid("a")]);
-            assert_eq!(
-                style.fill,
-                Some(Rgba::from_bits(0x1122_33ff)),
-                "the first edit is kept"
-            );
-            assert_eq!(style.stroke, Some(Rgba::from_bits(0x4455_66ff)));
-        }
-        other => panic!("one restyle expected, got {other:?}"),
-    }
-    assert_eq!(rig.view.selection, [eid("a")]);
 }
 
 // -- Comments, reactions and presence (`toile-comments`, `toile-reactions`,
@@ -4088,13 +4044,18 @@ impl Wired {
     /// A board of three rectangles, all shown, the first `selected` of them
     /// selected, settled.
     fn selecting(selected: usize) -> Self {
+        Self::selecting_kind(selected, ElementKind::Shape(ShapeKind::Rect))
+    }
+
+    /// The same board, its three elements of `kind`.
+    fn selecting_kind(selected: usize, kind: ElementKind) -> Self {
         use crate::logic::{InitContent, ToileState};
         let mut state = ToileState::new();
         state.set_user_id(Id::<User>::mint());
         let mut ids = Vec::new();
         for (x, y) in [(0.0, 0.0), (200.0, 50.0), (450.0, 20.0)] {
             let out = state.handle_command(ToileCommand::CreateElement {
-                kind: ElementKind::Shape(ShapeKind::Rect),
+                kind,
                 at: kurbo::Point::new(x, y),
                 size: kurbo::Size::new(100.0, 80.0),
                 content: InitContent::None,
@@ -4151,18 +4112,11 @@ impl Wired {
 /// state. Sent from a zoom of 150 %, it keeps the selection and the zoom.
 #[test]
 fn a_panel_restyle_keeps_the_selection_and_the_zoom() {
-    use crate::ui::floatbar::StyleEdit;
     let mut wired = Wired::selecting(3);
     let zoom = wired.rig.view.cam.zoom;
     let selection = wired.rig.view.selection.clone();
-    let mut style = crate::ui::style::style_scope_for(
-        &wired.rig.view.selection,
-        &wired.rig.view.selection_data,
-    )
-    .map(|model| model.base)
-    .unwrap_or_default();
-    StyleEdit::Fill(Some(Rgba::from_bits(0x1122_33ff))).apply_to(&mut style);
-    wired.rig.view.apply_restyle(style);
+    let fill = LookEdit::Fill(Some(Rgba::from_bits(0x1122_33ff)));
+    wired.rig.view.apply_panel_edit(PanelEdit::Look(vec![fill]));
     assert!(wired.pump(), "the restyle wrote nothing");
     assert_eq!(wired.rig.view.cam.zoom, zoom, "the restyle moved the zoom");
     assert_eq!(
@@ -5221,3 +5175,185 @@ mod refresh;
 /// The formatting of a text under edit.
 #[path = "driver_text_tests.rs"]
 mod text;
+
+/// The stored box of the element `id`, before its rotation.
+fn stored_box(st: &crate::logic::ToileState, id: &Id<Element>) -> kurbo::Rect {
+    let nodes = st.debug_viewport().nodes;
+    let found = nodes.into_iter().find_map(|n| match n {
+        DisplayNode::Element(e) if e.id == *id => Some(e.bounds),
+        _ => None,
+    });
+    found.expect("the element is painted")
+}
+
+/// `CHROME-687`, `CHROME-248`: two fields of the place written before Logic
+/// answers the first both land, whatever the pair. Each is one undo step, and
+/// a size keeps the top-left corner.
+#[test]
+fn two_place_fields_written_before_an_answer_both_land() {
+    let v = Px::<ambre_core::Board>::new;
+    for kind in [ElementKind::Shape(ShapeKind::Rect), ElementKind::Frame] {
+        for (one, two, first, both) in [
+            (
+                PlaceField::Width(v(170.0)),
+                PlaceField::Height(v(130.0)),
+                (0.0, 0.0, 170.0, 80.0),
+                (0.0, 0.0, 170.0, 130.0),
+            ),
+            (
+                PlaceField::X(v(7.0)),
+                PlaceField::Y(v(-9.0)),
+                (7.0, 0.0, 107.0, 80.0),
+                (7.0, -9.0, 107.0, 71.0),
+            ),
+            (
+                PlaceField::Y(v(5.0)),
+                PlaceField::Width(v(30.0)),
+                (0.0, 5.0, 100.0, 85.0),
+                (0.0, 5.0, 30.0, 85.0),
+            ),
+        ] {
+            let mut w = Wired::selecting_kind(1, kind);
+            let shown = w.rig.view.panel_model().and_then(|m| m.placement);
+            let id = shown.expect("a lone shape shows its place").id;
+            let before = stored_box(&w.state, &id);
+            w.rig
+                .view
+                .apply_panel_edit(PanelEdit::Place(id.clone(), one));
+            w.rig
+                .view
+                .apply_panel_edit(PanelEdit::Place(id.clone(), two));
+            assert!(w.pump(), "{one:?} and {two:?} wrote nothing");
+            let rect = |(x0, y0, x1, y1)| kurbo::Rect::new(x0, y0, x1, y1);
+            assert_eq!(stored_box(&w.state, &id), rect(both), "{one:?}, {two:?}");
+            w.state.handle_command(ToileCommand::Undo);
+            assert_eq!(stored_box(&w.state, &id), rect(first), "one step");
+            w.state.handle_command(ToileCommand::Undo);
+            assert_eq!(stored_box(&w.state, &id), before, "the second step");
+        }
+    }
+}
+
+/// `CHROME-687`: a field written over a stale panel leaves what a peer wrote
+/// to another field. So do the place, the look and the text.
+#[test]
+fn a_panel_write_keeps_the_field_a_peer_just_wrote() {
+    use crate::message::TextEdit;
+    let mut w = Wired::selecting(1);
+    let id = w.rig.view.selection[0].clone();
+    let ids = vec![id.clone()];
+    let mut peer = crate::logic::ToileState::new();
+    peer.apply_remote_snapshot(&w.state.export_snapshot());
+    for cmd in [
+        ToileCommand::PlaceElement {
+            id: id.clone(),
+            field: PlaceField::Width(Px::new(170.0)),
+        },
+        ToileCommand::RestyleElements {
+            ids: ids.clone(),
+            edits: vec![LookEdit::StrokeWidth(Px::new(5.0))],
+        },
+        ToileCommand::FormatText {
+            ids,
+            edit: TextEdit::Slant(ambre_core::Slant::Italic),
+        },
+    ] {
+        assert!(peer.handle_command(cmd).update.is_some());
+    }
+    // The answer to this delta never reaches the view: its panel is stale.
+    w.state.apply_remote_snapshot(&peer.export_snapshot());
+    let shown = w.rig.view.panel_model().expect("the panel shows the shape");
+    assert_eq!(shown.placement.expect("placed").frame.width(), 100.0);
+    assert_eq!(shown.base.stroke_w, Px::new(1.0));
+    for edit in [
+        PanelEdit::Place(id.clone(), PlaceField::Height(Px::new(130.0))),
+        PanelEdit::Look(vec![LookEdit::Fill(None)]),
+        PanelEdit::Text(TextEdit::Weight(ambre_core::Weight::Bold)),
+    ] {
+        w.rig.view.apply_panel_edit(edit);
+    }
+    assert!(w.pump());
+    assert_eq!(
+        stored_box(&w.state, &id).size(),
+        kurbo::Size::new(170.0, 130.0)
+    );
+    let style = w.state.style_of(&id);
+    assert_eq!((style.fill, style.stroke_w), (None, Px::new(5.0)));
+    assert_eq!(style.font.italic, ambre_core::Slant::Italic);
+    assert!(style.font.weight.is_bold());
+}
+
+/// `CHROME-687`, `TOILE-UI-179`, `TOILE-UI-181`: look edits sent before any
+/// answer compose, on elements and on arrows. The corners of a shape are
+/// written too, and the selection stays.
+#[test]
+fn two_look_edits_written_before_an_answer_compose() {
+    let ink = Some(Rgba::from_bits(0x4455_66ff));
+    let edits = [
+        LookEdit::Fill(None),
+        LookEdit::Stroke(ink),
+        LookEdit::StrokeWidth(Px::new(4.0)),
+        LookEdit::Opacity(ambre_core::Bounded::clamped(0.5)),
+        LookEdit::Corner(Px::new(3.0)),
+    ];
+    let mut w = Wired::selecting(2);
+    let ids = w.rig.view.selection.clone();
+    let mut want: Vec<_> = ids.iter().map(|id| w.state.style_of(id)).collect();
+    want.iter_mut()
+        .for_each(|s| edits.iter().for_each(|e| e.apply_to(s)));
+    for edit in edits {
+        w.rig.view.apply_panel_edit(PanelEdit::Look(vec![edit]));
+    }
+    assert!(w.pump());
+    let got: Vec<_> = ids.iter().map(|id| w.state.style_of(id)).collect();
+    assert_eq!(got, want);
+    assert_eq!(w.rig.view.selection, ids);
+
+    w.state.handle_command(ToileCommand::CreateConnector {
+        from: ids[0].clone(),
+        from_anch: crate::message::Anchor::Right,
+        to: ids[1].clone(),
+        to_anch: crate::message::Anchor::Left,
+        path_type: crate::message::PathType::Straight,
+        arrows: crate::message::EndCaps {
+            start: crate::message::Cap::Plain,
+            end: crate::message::Cap::Arrow,
+        },
+    });
+    let arrow = w.state.connector_ids().pop().expect("an arrow");
+    w.rig.view.selection.clear();
+    w.rig.view.arrows = vec![arrow];
+    for edit in [LookEdit::Stroke(ink), LookEdit::StrokeWidth(Px::new(4.0))] {
+        w.rig.view.apply_panel_edit(PanelEdit::Look(vec![edit]));
+    }
+    assert!(w.pump());
+    let nodes = w.state.debug_viewport().nodes;
+    let style = nodes.into_iter().find_map(|n| match n {
+        DisplayNode::Connector(c) => Some(c.style),
+        DisplayNode::Element(_) => None,
+    });
+    let style = style.expect("the arrow is painted");
+    assert_eq!((style.stroke, style.stroke_w), (ink, Px::new(4.0)));
+}
+
+/// `TOILE-UI-173`: two elements differ in their fill and in their stroke
+/// width. An edit of the width makes it one value, and each keeps its fill.
+#[test]
+fn an_edit_of_a_mixed_field_leaves_the_other_mixed_fields() {
+    let mut w = Wired::selecting(2);
+    let ids = w.rig.view.selection.clone();
+    let fill = Some(Rgba::from_bits(0x1122_33ff));
+    w.state.handle_command(ToileCommand::RestyleElements {
+        ids: vec![ids[1].clone()],
+        edits: vec![LookEdit::Fill(fill), LookEdit::StrokeWidth(Px::new(9.0))],
+    });
+    let first = w.state.style_of(&ids[0]).fill;
+    w.rig
+        .view
+        .apply_panel_edit(PanelEdit::Look(vec![LookEdit::StrokeWidth(Px::new(2.0))]));
+    assert!(w.pump());
+    let got = [&ids[0], &ids[1]].map(|id| w.state.style_of(id));
+    assert_eq!(got[0].stroke_w, Px::new(2.0));
+    assert_eq!(got[1].stroke_w, Px::new(2.0));
+    assert_eq!((got[0].fill, got[1].fill), (first, fill));
+}

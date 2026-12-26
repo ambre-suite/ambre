@@ -31,11 +31,12 @@ impl fmt::Debug for ToileCommand {
             Self::MoveElements { ids, delta } => fields!("MoveElements", ids, delta),
             Self::AlignElements { ids, op } => fields!("AlignElements", ids, op),
             Self::ResizeElement { id, new } => fields!("ResizeElement", id, new),
+            Self::PlaceElement { id, field } => fields!("PlaceElement", id, field),
             Self::RotateElement { id, radians } => fields!("RotateElement", id, radians),
             Self::RequestMedia { hashes, resolution } => {
                 fields!("RequestMedia", hashes, resolution)
             }
-            Self::RestyleElements { ids, style } => fields!("RestyleElements", ids, style),
+            Self::RestyleElements { ids, edits } => fields!("RestyleElements", ids, edits),
             Self::DeleteElements { ids } => fields!("DeleteElements", ids),
             Self::CutElements { ids } => fields!("CutElements", ids),
             Self::SetText { id, base, text } => fields!("SetText", id, base, text),
@@ -131,7 +132,7 @@ impl fmt::Debug for ToileCommand {
             } => fields!("RetargetConnector", id, endpoint, to, anch),
             Self::DeleteNodes { nodes } => fields!("DeleteNodes", nodes),
             Self::SetLink { id, link } => fields!("SetLink", id, link),
-            Self::RestyleConnectors { ids, style } => fields!("RestyleConnectors", ids, style),
+            Self::RestyleConnectors { ids, edits } => fields!("RestyleConnectors", ids, edits),
             Self::SetConnectorLabel { id, base, text } => f
                 .debug_struct("SetConnectorLabel")
                 .field("id", id)

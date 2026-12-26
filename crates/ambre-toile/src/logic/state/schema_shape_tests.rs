@@ -32,6 +32,7 @@
 //! `LoroText` reads as `text` and a register as `string`, so a body demoted
 //! from a text container moves a line.
 
+use crate::message::LookEdit;
 use ambre_core::Px;
 use ambre_core::Rgba;
 use ambre_core::Validated;
@@ -616,7 +617,7 @@ pub(super) fn board_of_every_key() -> ToileState {
     });
     st.handle_command(ToileCommand::RestyleElements {
         ids: vec![rect.clone()],
-        style: ElementStyle::default(),
+        edits: LookEdit::all_of(&ElementStyle::default()),
     });
     // A rectangle is born with rounded corners (`TOILE-UI-439`), and a
     // restyle keeps them. The board stores the square default it held when

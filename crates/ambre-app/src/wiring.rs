@@ -144,21 +144,15 @@ pub(super) struct Wiring {
     /// `ElementStyle` + mixed-field mask, published by the canvas view. The DOM
     /// inspector reads it to render values and mixed-state. `None` hides it.
     pub(super) toile_style_model: RwSignal<Option<toile_chrome::StyleModel>>,
-    /// Whole-style edit the inspector emits back (`toile-styles`): the
-    /// canvas view drains it into one `RestyleElements` over the live selection.
-    pub(super) toile_restyle: RwSignal<Option<ambre_toile::message::ElementStyle>>,
-    /// A write of the Toile position section.
-    pub(super) toile_place: RwSignal<Option<ambre_toile::ui::panel::PlaceEdit>>,
+    /// The writes of the Toile panel and of its selection bar, one field each
+    /// (`CHROME-687`). The canvas view turns each into one command.
+    pub(super) toile_panel_edits: RwSignal<Vec<ambre_toile::ui::panel::PanelEdit>>,
     /// The snap of the board and the grid of this user, published by the view.
     pub(super) toile_board: RwSignal<ambre_toile::ui::grid::BoardLook>,
     /// Floating selection toolbar placement + flags (`toile-styles`),
     /// republished every frame by the canvas view so the bar tracks pan/zoom;
     /// `None` hides it.
     pub(super) toile_float_bar: RwSignal<Option<toile_chrome::FloatBar>>,
-    /// Single-field style edit the floating bar emits back (`toile-styles`).
-    /// The canvas view applies it on top of the live common style as one
-    /// `RestyleElements` over the selection.
-    pub(super) toile_quick_style: RwSignal<Option<toile_chrome::StyleEdit>>,
     /// What the floating surfaces of the shell cover of the canvas, as each
     /// one measures itself (`CHROME-171`). The board's view reads it when a
     /// fit lands (`ZOOM-011`).

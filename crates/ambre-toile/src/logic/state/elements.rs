@@ -17,14 +17,14 @@ use crate::logic::document::values::{
     ElementKind, ElementStyle, LinkTarget, NodeId, ShapeKind, StrokePoint,
 };
 use crate::logic::index::ElementBounds;
-use crate::message::Body;
+use crate::message::{Body, LookEdit, PlaceField};
 use ambre_bus::Token;
 use ambre_core::id::{Connector, Element, Id};
 
 use super::ToileState;
 use super::codec::{
-    bin_of, content_matches, expanded_aabb, locked, seed_body, store_corner, store_size,
-    stroke_aabb,
+    FieldWrite, bin_of, content_matches, expanded_aabb, locked, seed_body, store_corner,
+    store_place, store_size, stroke_aabb,
 };
 use super::codec::{has_type, kind_of};
 use super::names::{ElementKey, Fields, Root};
@@ -322,17 +322,41 @@ impl ToileState {
     }
 
     pub(super) fn resize_element(&mut self, id: &Id<Element>, new: Rect) -> ToileOutcome {
+        let r = new.abs();
+        self.reshape(id, |em| {
+            store_corner(em, r.origin());
+            store_size(em, r.size());
+            FieldWrite::Written
+        })
+    }
+
+    /// Write one field of the place of an element and no other
+    /// (`CHROME-687`), so a peer's write to another field stands. A size
+    /// keeps the top-left corner (`CHROME-248`).
+    pub(super) fn place_element(&mut self, id: &Id<Element>, field: PlaceField) -> ToileOutcome {
+        match field {
+            PlaceField::Rotation(radians) if radians.is_finite() => {
+                self.rotate_element(id, radians)
+            }
+            _ => self.reshape(id, |em| store_place(em, field)),
+        }
+    }
+
+    /// Change the stored box of the unlocked element `id` by `write`, as one
+    /// commit. A `write` that refuses its value leaves the board as it was.
+    fn reshape(
+        &mut self,
+        id: &Id<Element>,
+        write: impl FnOnce(&Fields<ElementKey>) -> FieldWrite,
+    ) -> ToileOutcome {
         let Some(em) = self.element_map(id) else {
             return self.err_no_element(id);
         };
         // A group's box is derived from its members, so a resize has nothing
         // to write (`TOILE-150`, `TOILE-155`).
-        if locked(&em) || has_type(&em, ElementKind::Group) {
+        if locked(&em) || has_type(&em, ElementKind::Group) || write(&em) == FieldWrite::Refused {
             return ToileOutcome::display_only(Vec::new());
         }
-        let r = new.abs();
-        store_corner(&em, r.origin());
-        store_size(&em, r.size());
         self.update_bounds(id, &em);
         self.recompute_groups();
         self.doc.commit();
@@ -373,7 +397,7 @@ impl ToileState {
     pub(super) fn restyle_elements(
         &mut self,
         ids: &[Id<Element>],
-        style: ElementStyle,
+        edits: &[LookEdit],
     ) -> ToileOutcome {
         // An id the board does not hold answers an error, not a silent skip
         // (`TOILE-194`).
@@ -382,24 +406,19 @@ impl ToileState {
                 return self.err_no_element(id);
             }
         }
-        if !self.restyle_merge_inner(ids, &style) {
+        if !self.restyle_merge_inner(ids, edits) {
             return ToileOutcome::display_only(Vec::new());
         }
         self.doc.commit();
         self.emit_with_update(vec![self.viewport_event()])
     }
 
-    /// Overwrite the shown style fields of every unlocked element in `ids`,
+    /// Lay `edits` over the style of every unlocked element in `ids`,
     /// **without** committing. Returns whether anything changed. The caller owns
     /// the `doc.commit()`. The surface's whole-selection restyle uses this; the
     /// import path uses [`restyle_inner`](Self::restyle_inner), which overwrites
-    /// whole. Each element keeps its own corner radius, shadow and non-bold
-    /// weight (`TOILE-UI-174`).
-    pub(super) fn restyle_merge_inner(
-        &mut self,
-        ids: &[Id<Element>],
-        style: &ElementStyle,
-    ) -> bool {
+    /// whole. Each element keeps every field no edit names (`TOILE-UI-174`).
+    pub(super) fn restyle_merge_inner(&mut self, ids: &[Id<Element>], edits: &[LookEdit]) -> bool {
         let mut touched = false;
         for id in ids {
             let Some(em) = self.element_map(id) else {
@@ -408,11 +427,13 @@ impl ToileState {
             if locked(&em) {
                 continue;
             }
-            let existing = self.style_read(bin_of(&em, ElementKey::Style).as_deref());
-            let merged = existing.merged_over(style);
+            let mut style = self.style_read(bin_of(&em, ElementKey::Style).as_deref());
+            for edit in edits {
+                edit.apply_to(&mut style);
+            }
             let _ = em.insert(
                 ElementKey::Style,
-                LoroValue::Binary(merged.to_bytes().into()),
+                LoroValue::Binary(style.to_bytes().into()),
             );
             touched = true;
         }

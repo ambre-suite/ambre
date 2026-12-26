@@ -16,7 +16,7 @@ use crate::logic::command::{ClipBytes, ClipValue, InitContent, MediaRef};
 use crate::logic::connector::Connector;
 use crate::logic::document::body_marks;
 use crate::logic::interop::Limits;
-use crate::message::Body;
+use crate::message::{Body, PlaceField};
 use ambre_core::id::{self, Element, Id};
 
 use crate::logic::document::values::{
@@ -305,6 +305,35 @@ pub(super) fn store_corner(em: &Fields<ElementKey>, at: Point) {
 pub(super) fn store_size(em: &Fields<ElementKey>, size: Size) {
     let _ = em.insert(ElementKey::W, on_board(Px::<Board>::new(size.width)).get());
     let _ = em.insert(ElementKey::H, on_board(Px::<Board>::new(size.height)).get());
+}
+
+/// Whether a write of one field reached the element map.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum FieldWrite {
+    /// The map holds the new value.
+    Written,
+    /// The value is none the field takes, so the map is as it was.
+    Refused,
+}
+
+/// Write one field of an element's box, held inside the bound of
+/// [`store_corner`]. It refuses a value that is no number, and a size of zero
+/// or less, which would flip the box.
+pub(super) fn store_place(em: &Fields<ElementKey>, field: PlaceField) -> FieldWrite {
+    let (key, value) = match field {
+        PlaceField::X(x) => (ElementKey::X, x),
+        PlaceField::Y(y) => (ElementKey::Y, y),
+        PlaceField::Width(w) if w.get() > 0.0 => (ElementKey::W, w),
+        PlaceField::Height(h) if h.get() > 0.0 => (ElementKey::H, h),
+        PlaceField::Width(_) | PlaceField::Height(_) | PlaceField::Rotation(_) => {
+            return FieldWrite::Refused;
+        }
+    };
+    if !value.get().is_finite() {
+        return FieldWrite::Refused;
+    }
+    let _ = em.insert(key, on_board(value).get());
+    FieldWrite::Written
 }
 
 /// One coordinate or size of a stored box, as the geometry reads it. A peer

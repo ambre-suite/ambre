@@ -110,7 +110,8 @@ impl ToileState {
             ToileCommand::AlignElements { ids, op } => self.align_elements(&ids, op),
             ToileCommand::ResizeElement { id, new } => self.resize_element(&id, new),
             ToileCommand::RotateElement { id, radians } => self.rotate_element(&id, radians),
-            ToileCommand::RestyleElements { ids, style } => self.restyle_elements(&ids, style),
+            ToileCommand::PlaceElement { id, field } => self.place_element(&id, field),
+            ToileCommand::RestyleElements { ids, edits } => self.restyle_elements(&ids, &edits),
             ToileCommand::DeleteElements { ids } => self.delete_elements(&ids),
             ToileCommand::CutElements { ids } => self.cut_elements(&ids),
             ToileCommand::SetText { id, base, text } => self.set_text(&id, &base, &text),
@@ -214,7 +215,7 @@ impl ToileState {
             } => self.retarget_connector(id, endpoint, to, anch),
             ToileCommand::DeleteNodes { nodes } => self.delete_nodes(nodes),
             ToileCommand::SetLink { id, link } => self.set_link(&id, link),
-            ToileCommand::RestyleConnectors { ids, style } => self.restyle_connectors(&ids, &style),
+            ToileCommand::RestyleConnectors { ids, edits } => self.restyle_connectors(&ids, &edits),
             ToileCommand::SetConnectorLabel { id, base, text } => {
                 self.set_connector_label(id, &base, &text)
             }

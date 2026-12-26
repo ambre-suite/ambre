@@ -16,14 +16,11 @@
 // Each entry is a control the context panel shows for a shape, and `ui::panel::PanelKind::bar`
 // declares the list (`CHROME-208`, `CHROME-338`). The command buttons are `ui::menu`
 // `StaticKey<Commands>`s routed through the shared `on_command` path. The two colours
-// reuse the shared picker. They emit a single-field
-// `StyleEdit` the view folds into a whole-register `RestyleElements` over the live
-// selection.
+// reuse the shared picker. Each control writes the one field it changed, as the panel
+// does (`CHROME-687`).
 //
 // The style controls seed from the published inspector `StyleModel` (the same
-// common-style model the side inspector reads), so the bar mirrors the selection. Each
-// control emits ONE changed field (`StyleEdit`); the view re-derives the base live,
-// avoiding the inspector's accumulating-working-copy staleness.
+// common-style model the side inspector reads), so the bar mirrors the selection.
 //
 // Every control does `on:mousedown prevent_default` to keep DOM focus on the canvas text
 // pipe, the palette / inspector hazard. A click then never clears the selection the bar
@@ -37,10 +34,10 @@ use ambre_chrome::{ColorPopover, PhoneSheet};
 use leptos::prelude::*;
 
 use super::text_controls::TextControls;
-use crate::message::TextEdit;
-use crate::ui::floatbar::{FloatBar, StyleEdit};
+use crate::message::{LookEdit, TextEdit};
+use crate::ui::floatbar::FloatBar;
 use crate::ui::menu;
-use crate::ui::panel;
+use crate::ui::panel::{self, PanelEdit};
 use crate::ui::style::StyleModel;
 
 /// The name a colour trigger shows in its tooltip: the label the property
@@ -56,14 +53,14 @@ fn property_title(id: StaticKey<ambre_core::Properties>) -> String {
 /// flags (`None` hides it). `model` is the selection's common style: it seeds
 /// the text colour, and is the same model the context panel reads.
 /// `on_command` is the shared command sink (duplicate / delete / lock,
-/// resolved by the view against its selection). `on_style` receives a
-/// single-field `StyleEdit` the view turns into a live-based `RestyleElements`.
+/// resolved by the view against its selection). `edits` takes the
+/// one field each control changed (`CHROME-687`).
 #[component]
 pub fn SelectionToolbar(
     bar: RwSignal<Option<FloatBar>>,
     model: RwSignal<Option<StyleModel>>,
     on_command: Callback<StaticKey<Commands>>,
-    on_style: Callback<StyleEdit>,
+    edits: RwSignal<Vec<PanelEdit>>,
     /// Where the bar, the board's context bar, publishes how far it reaches
     /// above the selection (`CHROME-170`, `ZOOM-011`).
     cover: RwSignal<ambre_client_core::cover::Cover>,
@@ -86,7 +83,7 @@ pub fn SelectionToolbar(
     let kind = Memo::new(move |_| model.with(|m| panel::PanelKind::of(m.as_ref())));
     let controls = TextControls {
         model,
-        write: Callback::new(move |edit| on_style.run(StyleEdit::Text(edit))),
+        write: Callback::new(move |edit| edits.update(|e| e.push(PanelEdit::Text(edit)))),
     };
     // A colour of the bar: its picker, seeded from what `read` finds.
     let colour = move |id: StaticKey<ambre_core::Properties>,
@@ -94,7 +91,7 @@ pub fn SelectionToolbar(
                        default: Rgba,
                        reset_label: &'static str,
                        read: fn(&StyleModel) -> Option<Rgba>,
-                       edit: fn(Option<Rgba>) -> StyleEdit| {
+                       edit: fn(Option<Rgba>) -> PanelEdit| {
         let current = RwSignal::new(None::<Rgba>);
         Effect::new(move |_| current.set(model.with(|m| m.as_ref().and_then(read))));
         view! {
@@ -107,7 +104,7 @@ pub fn SelectionToolbar(
                     reset_label=reset_label
                     on_pick=Callback::new(move |c: Option<Rgba>| {
                         current.set(c);
-                        on_style.run(edit(c));
+                        edits.update(|e| e.push(edit(c)));
                     })
                 />
             </span>
@@ -165,7 +162,7 @@ pub fn SelectionToolbar(
                                 Rgba::from_bits(0xffff_ffff),
                                 ambre_commands::tr!("No fill"),
                                 |m| m.base.fill.filter(|_| !m.mixed.fill.is_mixed()),
-                                StyleEdit::Fill,
+                                |c| PanelEdit::Look(vec![LookEdit::Fill(c)]),
                             )),
                             mixed_hint(b.mixed.fill.is_mixed()),
                             Some(colour(
@@ -174,7 +171,7 @@ pub fn SelectionToolbar(
                                 Rgba::from_bits(0x3333_33ff),
                                 ambre_commands::tr!("No stroke"),
                                 |m| m.base.stroke,
-                                StyleEdit::Stroke,
+                                |c| PanelEdit::Look(vec![LookEdit::Stroke(c)]),
                             )),
                             mixed_hint(b.mixed.stroke.is_mixed()),
                             kind.get().opens_text().then(|| cmd_button(menu::EDIT_TEXT)).flatten(),
@@ -233,7 +230,7 @@ fn text_entries(
         Rgba,
         &'static str,
         fn(&StyleModel) -> Option<Rgba>,
-        fn(Option<Rgba>) -> StyleEdit,
+        fn(Option<Rgba>) -> PanelEdit,
     ) -> AnyView,
     sheet: RwSignal<PhoneSheet>,
 ) -> Vec<AnyView> {
@@ -254,7 +251,7 @@ fn text_entries(
         Rgba::from_bits(0x1a1a_1aff),
         ambre_commands::tr!("Default"),
         |m| m.base.text_color.filter(|_| !m.mixed.text_color.is_mixed()),
-        |ink| StyleEdit::Text(TextEdit::Ink(ink)),
+        |ink| PanelEdit::Text(TextEdit::Ink(ink)),
     );
     let mut entries = controls.buttons(&[panel::BOLD, panel::ITALIC, panel::UNDERLINE]);
     entries.push(group(

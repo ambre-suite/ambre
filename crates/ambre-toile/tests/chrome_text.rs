@@ -18,9 +18,10 @@ use ambre_core::{
 };
 use ambre_toile::chrome::{DeckSignals, SelectionToolbar, ToilePanelSignals, toile_panel};
 use ambre_toile::message::{ElementKind, ElementStyle, ListKind, ShapeKind, TextEdit};
-use ambre_toile::ui::floatbar::{FloatBar, StyleEdit};
+use ambre_toile::ui::floatbar::FloatBar;
 use ambre_toile::ui::menu::{GroupHeld, LockMix};
 use ambre_toile::ui::panel;
+use ambre_toile::ui::panel::PanelEdit;
 use ambre_toile::ui::style::{Mix, StyleModel, Styled};
 use ambre_toile::ui::text_shown::TextShown;
 use leptos::mount::mount_to;
@@ -34,37 +35,34 @@ wasm_bindgen_test_configure!(run_in_browser);
 struct Rig {
     root: web_sys::Element,
     model: RwSignal<Option<StyleModel>>,
-    sent: RwSignal<Vec<TextEdit>>,
+    edits: RwSignal<Vec<PanelEdit>>,
 }
 
 impl Rig {
     /// Mount what `f` builds on the model and on the sink of the writes.
     async fn mount<N: IntoView + 'static>(
         model: StyleModel,
-        f: impl FnOnce(RwSignal<Option<StyleModel>>, Callback<TextEdit>) -> N + 'static,
+        f: impl FnOnce(RwSignal<Option<StyleModel>>, RwSignal<Vec<PanelEdit>>) -> N + 'static,
     ) -> Self {
         Owner::new().set();
         let document = web_sys::window().unwrap().document().unwrap();
         let root = document.create_element("div").unwrap();
         document.body().unwrap().append_child(&root).unwrap();
         let model = RwSignal::new(Some(model));
-        let sent = RwSignal::new(Vec::new());
-        let write = Callback::new(move |edit| sent.update(|all| all.push(edit)));
+        let edits = RwSignal::new(Vec::new());
         let target: web_sys::HtmlElement = root.clone().dyn_into().unwrap();
-        StoredValue::new_local(mount_to(target, move || f(model, write)));
+        StoredValue::new_local(mount_to(target, move || f(model, edits)));
         leptos::task::tick().await;
-        Self { root, model, sent }
+        Self { root, model, edits }
     }
 
     async fn panel(model: StyleModel) -> Self {
-        Self::mount(model, |model, on_text| {
+        Self::mount(model, |model, edits| {
             let content = toile_panel(ToilePanelSignals {
                 model,
                 scope: RwSignal::default(),
                 on_command: Callback::new(|_| {}),
-                restyle: RwSignal::new(None),
-                on_text,
-                place: RwSignal::new(None),
+                edits,
                 board: RwSignal::default(),
                 deck: DeckSignals {
                     panel: RwSignal::new(ambre_toile::ui::PanelState::Closed),
@@ -94,7 +92,7 @@ impl Rig {
     }
 
     async fn bar(model: StyleModel) -> Self {
-        Self::mount(model, |model, on_text| {
+        Self::mount(model, |model, edits| {
             let bar = RwSignal::new(Some(FloatBar {
                 at: ambre_core::Point::new(ambre_core::Px::new(200.0), ambre_core::Px::new(100.0)),
                 count: Count::new(1),
@@ -103,17 +101,12 @@ impl Rig {
                 fill: None,
                 mixed: Default::default(),
             }));
-            let on_style = Callback::new(move |edit| {
-                if let StyleEdit::Text(edit) = edit {
-                    on_text.run(edit);
-                }
-            });
             view! {
                 <SelectionToolbar
                     bar=bar
                     model=model
                     on_command=Callback::new(|_| {})
-                    on_style=on_style
+                    edits=edits
                     cover=RwSignal::default()
                 />
             }
@@ -150,7 +143,11 @@ impl Rig {
     }
 
     fn sent(&self) -> Vec<TextEdit> {
-        self.sent.get_untracked()
+        let texts = self.edits.get_untracked().into_iter().map(|e| match e {
+            PanelEdit::Text(edit) => edit,
+            other => panic!("a text control wrote {other:?}"),
+        });
+        texts.collect()
     }
 
     /// Change what the controls show, and let them follow.

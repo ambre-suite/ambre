@@ -3,9 +3,9 @@
 use super::{
     AlignOp, Anchor, AutoLayout, BoardEdit, Body, BoolOp, Broadcast, ClipboardPayload,
     CommentAnchor, ElementKind, ElementStyle, End, EndCaps, FindOptions, InitContent, LinkTarget,
-    NodeId, PathType, PresencePayload, PresentFocus, Reaction, Slide, SlideFormat, Sources,
-    StatsRequestKind, StrokePoint, TextDelta, TextEdit, ThreadMessage, ToileExport, ToileImport,
-    ToileImportFormat, ToileInterop, Viewport, ZTarget,
+    LookEdit, NodeId, PathType, PlaceField, PresencePayload, PresentFocus, Reaction, Slide,
+    SlideFormat, Sources, StatsRequestKind, StrokePoint, TextDelta, TextEdit, ThreadMessage,
+    ToileExport, ToileImport, ToileImportFormat, ToileInterop, Viewport, ZTarget,
 };
 use ambre_core::Rgba;
 use ambre_core::id::{Connector, Element, Frame, Id, Thread, User};
@@ -119,9 +119,18 @@ pub enum ToileCommand {
         hashes: Vec<ambre_core::Validated<ambre_core::ContentHash>>,
         resolution: super::MediaResolution,
     },
+    /// Write one field of the place of an element, over the box the board
+    /// holds (`CHROME-687`). The other fields stay as they are, a peer's
+    /// write to one of them included. One undo item.
+    PlaceElement {
+        id: Id<Element>,
+        field: PlaceField,
+    },
+    /// Lay each edit over the style each element holds (`CHROME-687`). One
+    /// undo item for the whole list.
     RestyleElements {
         ids: Vec<Id<Element>>,
-        style: ElementStyle,
+        edits: Vec<LookEdit>,
     },
     DeleteElements {
         ids: Vec<Id<Element>>,
@@ -427,12 +436,11 @@ pub enum ToileCommand {
         id: Id<Element>,
         link: Option<LinkTarget>,
     },
-    /// Overwrite the style register of each arrow, whole, like
-    /// `RestyleElements` does for an element (`toile-connectors`). One undo
-    /// item.
+    /// Lay each edit over the style each arrow holds, as `RestyleElements`
+    /// does for an element (`toile-connectors`). One undo item.
     RestyleConnectors {
         ids: Vec<Id<Connector>>,
-        style: ElementStyle,
+        edits: Vec<LookEdit>,
     },
     /// Write an arrow's caption. The whole caption travels as `text`, with
     /// `base`, the caption the editor opened on. The handler merges the change
@@ -560,6 +568,7 @@ impl ambre_bus::Mutation for ToileCommand {
             | Self::MoveElements { .. }
             | Self::AlignElements { .. }
             | Self::ResizeElement { .. }
+            | Self::PlaceElement { .. }
             | Self::RotateElement { .. }
             | Self::RestyleElements { .. }
             | Self::DeleteElements { .. }

@@ -1,4 +1,5 @@
 use super::*;
+use crate::message::LookEdit;
 
 /// `TOILE-282`: a free anchor reads back as it was written, and a fraction off the
 /// side reads as the middle rather than outside the box.
@@ -120,10 +121,10 @@ fn a_shape_tag_this_build_cannot_read_outlives_every_edit() {
         },
         ToileCommand::RestyleElements {
             ids: ids.clone(),
-            style: ElementStyle {
+            edits: LookEdit::all_of(&ElementStyle {
                 fill: Some(ambre_core::Rgba::from_bits(0x1122_33FF)),
                 ..ElementStyle::default()
-            },
+            }),
         },
         ToileCommand::SetText {
             id: id.clone(),

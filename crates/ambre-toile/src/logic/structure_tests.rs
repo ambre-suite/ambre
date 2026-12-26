@@ -2,6 +2,7 @@
 //! covers the birth of an element, the lock, groups and frame membership. It
 //! also covers the paint order, the culling camera and the ids.
 
+use crate::message::LookEdit;
 use ambre_core::hash::HashSet;
 use ambre_core::index::Pos;
 use ambre_core::{Px, Rgba, StoredBoard};
@@ -310,7 +311,7 @@ fn a_locked_element_refuses_every_command_but_the_lock() {
         },
         ToileCommand::RestyleElements {
             ids: vec![note.clone()],
-            style: red,
+            edits: LookEdit::all_of(&red),
         },
         ToileCommand::SetText {
             id: note.clone(),

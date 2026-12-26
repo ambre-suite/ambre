@@ -107,7 +107,7 @@ pub use crate::ui::status::SelStats;
 // The floating selection toolbar's model + single-field style payload are pure
 // and host-tested in `ui::floatbar` (like `ui::status` / `ui::style`); the
 // launcher names them through `toile_chrome`.
-pub use crate::ui::floatbar::{FloatBar, StyleEdit};
+pub use crate::ui::floatbar::FloatBar;
 
 // The tool palette's command surface is pure and host-tested in
 // `ui::palette`, like `ui::find` / `ui::menu`. The launcher consumes it

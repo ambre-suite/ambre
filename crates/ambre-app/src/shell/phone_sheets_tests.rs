@@ -700,7 +700,7 @@ async fn a_phone_shows_no_floating_context_bar() {
                     bar=bar
                     model=model
                     on_command=on_command
-                    on_style=Callback::new(|_| {})
+                    edits=RwSignal::new(Vec::new())
                     cover=cover
                 />
             }

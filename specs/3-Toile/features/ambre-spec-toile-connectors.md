@@ -85,7 +85,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-UI-350` | `POST` | A click on an arrow with nothing else under the pointer MUST select it. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::a_click_on_a_bare_arrow_selects_it`; `ambre_toile::ui::view::driver::view_tests::a_click_takes_an_arrow_or_an_element_never_both` -- a prior element selection does not stop it | none | verified |
 | `TOILE-UI-359` | `POST` | A click that lands on an element MUST NOT take the arrow under it: what the user sees on top is what the click takes. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::a_click_on_an_element_over_an_arrow_takes_the_element` | none | verified |
 | `TOILE-UI-352` | `POST` | Dragging an endpoint handle onto a shape MUST re-aim that end at it, on the side the pointer aimed at. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::an_endpoint_dragged_onto_a_shape_re_aims_that_end`; `ambre_toile::ui::arrow::tests::a_press_grabs_the_nearer_end` | none | verified |
-| `TOILE-352` | `POST` | A restyle MUST write its style on every selected arrow, as one undo item. | this spec section 4 | `ambre_toile::logic::convergence_tests::a_restyle_of_many_arrows_is_one_undo_item`; `ambre_toile::ui::view::driver::view_tests::a_style_reaches_every_selected_arrow` | none | verified |
+| `TOILE-352` | `POST` | A restyle MUST write its changed fields on every selected arrow, as one undo item. | this spec section 4 | `ambre_toile::logic::convergence_tests::a_restyle_of_many_arrows_is_one_undo_item`; `ambre_toile::ui::view::driver::view_tests::a_style_reaches_every_selected_arrow` | none | verified |
 | `TOILE-UI-372` | `POST` | Releasing an endpoint handle over empty board MUST leave the arrow as it was. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::an_endpoint_released_over_empty_board_leaves_the_arrow`; `ambre_toile::ui::arrow::tests::a_release_over_empty_board_re_aims_nothing` -- a release away from every element answers no re-aim | none | verified |
 | `TOILE-UI-353` | `POST` | With arrows selected, delete MUST delete them. | this spec section 4 | `ambre_toile::ui::arrow::tests::an_arrow_answers_delete_and_the_z_order` -- the delete entry the arrow answers | none | verified |
 | `TOILE-UI-373` | `POST` | With arrows selected, each of the four z-order entries MUST reorder them. | this spec section 4 | `ambre_toile::ui::arrow::tests::an_arrow_answers_delete_and_the_z_order` -- the four entries it reads back | none | verified |
@@ -239,7 +239,7 @@ moving an endpoint re-routes the arrow and carries the caption with it, at no wr
 | an endpoint handle of an arrow selected alone, dragged onto a shape | `RetargetConnector` at that shape's nearest side; nothing on a release over empty board (`TOILE-UI-352`) |
 | `Delete` with an arrow selected | `DeleteNodes`, with the selected elements (`TOILE-351`) |
 | a z-order entry with an arrow selected | `ReorderAll` over the shared paint order (`TOILE-043`) |
-| a colour or a width from the style inspector, with arrows alone selected | `RestyleConnectors`, the register of each written whole (`TOILE-046`, `TOILE-352`) |
+| a colour or a width from the style inspector, with arrows alone selected | `RestyleConnectors`, the changed field laid over the style of each (`TOILE-046`, `TOILE-352`) |
 
 **What the drawer sees.** A preview line from the source anchor to the pointer while the drag is in
 flight, local and uncommitted (`features/ambre-spec-toile-tools.md`). The anchor picked at each end

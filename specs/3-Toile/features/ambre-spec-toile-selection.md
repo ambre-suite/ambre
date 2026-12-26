@@ -219,7 +219,7 @@ ghost outline, never as this box (`features/ambre-spec-toile-presence.md section
 | A single selection rotates its box, a multi-selection does not | rotating the union box by the first member's angle | a multi-selection has no shared angle, so one member's angle tilts the box against the others |
 | A marquee takes arrows with and without `Shift` | arrows under `Shift` alone | the same drag from an empty selection would take two different sets, and nothing on screen says why |
 | An arrow is judged by its half-way point | any crossing of its line | a marquee over two shapes crosses every arrow that leaves them, and a delete would take arrows of the rest of the board |
-| The panel styles the elements of a mixed selection | one style written on the arrows too | the register is written whole. A note has no line, so its style would make each arrow vanish |
+| The panel styles the elements of a mixed selection | one style written on the arrows too | a note has no line, so a border set to none for the notes would make each arrow vanish |
 | `Shift` never takes out what a marquee covers | a marquee that toggles each element | a second sweep over a crowded place would drop half of what the first one took |
 | Selection stays out of the document | a selection register, synchronized | selection is per user and per moment. Persisting it puts a cursor in the history and makes two users fight over one field |
 

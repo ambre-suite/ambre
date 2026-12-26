@@ -1,4 +1,5 @@
 use super::*;
+use crate::message::TextEdit;
 use crate::message::{
     DisplayElement, DisplayGeom, DisplayNode, DisplayViewport, ElementStyle, FontFamily,
     FontSizeChoice, FontSpec, ShapeKind, Viewport,
@@ -281,11 +282,9 @@ fn common_fill_survives_when_shared() {
     assert_eq!(bar.fill, Some(Rgba::from_bits(0x1122_33ff)));
 }
 
-// A `StyleEdit` overwrites exactly its own field and nothing else. That is the
-// no-clobber property the floating bar relies on: each control emits one field,
-// applied on the live common style.
+// A `TextEdit` overwrites exactly its own field of the style and nothing else.
 #[test]
-fn style_edit_touches_only_its_field() {
+fn text_edit_touches_only_its_field() {
     let base = ElementStyle {
         fill: Some(Rgba::from_bits(0x1122_33ff)),
         text_color: Some(Rgba::from_bits(0x4455_66ff)),
@@ -303,7 +302,7 @@ fn style_edit_touches_only_its_field() {
     // Toggling underline leaves every other attribute (incl. the other three
     // decorations, the fill and the text colour) exactly as it was.
     let mut s = base.clone();
-    StyleEdit::Text(TextEdit::Underline(ambre_core::Underline::Underlined)).apply_to(&mut s);
+    TextEdit::Underline(ambre_core::Underline::Underlined).on_element(&mut s);
     assert_eq!(s.font.underline, ambre_core::Underline::Underlined);
     assert_eq!(s.fill, base.fill);
     assert_eq!(s.text_color, base.text_color);
@@ -311,13 +310,6 @@ fn style_edit_touches_only_its_field() {
     assert_eq!(s.font.italic, base.font.italic);
     assert_eq!(s.font.strikethrough, base.font.strikethrough);
     assert_eq!(s.font.size, base.font.size);
-
-    // Fill edit preserves the whole text style.
-    let mut s = base.clone();
-    StyleEdit::Fill(None).apply_to(&mut s);
-    assert_eq!(s.fill, None);
-    assert_eq!(s.font, base.font);
-    assert_eq!(s.text_color, base.text_color);
 }
 
 // Bold / size map onto the underlying representation (weight 700/400, an
@@ -332,12 +324,12 @@ fn style_edit_field_mappings() {
         },
         ..ElementStyle::default()
     };
-    StyleEdit::Text(TextEdit::Weight(ambre_core::Weight::Regular)).apply_to(&mut s);
+    TextEdit::Weight(ambre_core::Weight::Regular).on_element(&mut s);
     assert_eq!(
         s.font.weight,
         ambre_core::Bounded::<ambre_core::FontWeight>::REGULAR
     );
-    StyleEdit::Text(TextEdit::Weight(ambre_core::Weight::Bold)).apply_to(&mut s);
+    TextEdit::Weight(ambre_core::Weight::Bold).on_element(&mut s);
     assert_eq!(
         s.font.weight,
         ambre_core::Bounded::<ambre_core::FontWeight>::BOLD
@@ -350,85 +342,20 @@ fn style_edit_field_mappings() {
     );
     assert_eq!(s.font.size, eighteen);
     // Automatic is a meaning the control has.
-    StyleEdit::Text(TextEdit::Size(None)).apply_to(&mut s);
+    TextEdit::Size(None).on_element(&mut s);
     assert_eq!(s.font.size, FontSizeChoice::AUTO, "Auto lands as automatic");
     assert_eq!(FontSizeChoice::try_from(0.0_f32), Ok(FontSizeChoice::AUTO));
-    StyleEdit::Text(TextEdit::Family(Some(FontFamily::Serif))).apply_to(&mut s);
+    TextEdit::Family(Some(FontFamily::Serif)).on_element(&mut s);
     assert_eq!(s.font.family, Some(FontFamily::Serif));
-    StyleEdit::Text(TextEdit::Family(None)).apply_to(&mut s);
+    TextEdit::Family(None).on_element(&mut s);
     assert_eq!(s.font.family, None, "the reset names no family");
     assert_eq!(
         s.font.face(),
         &FontFamily::Sans,
         "and draws the default face"
     );
-    StyleEdit::Text(TextEdit::Family(Some(FontFamily::Sans))).apply_to(&mut s);
+    TextEdit::Family(Some(FontFamily::Sans)).on_element(&mut s);
     assert_eq!(s.font.family, Some(FontFamily::Sans));
-}
-
-/// `TOILE-UI-172`: a panel edit writes its own field and keeps every other
-/// one as the selection had it. That includes a family the picker cannot
-/// name and a weight that is neither bold nor regular.
-#[test]
-fn a_panel_edit_keeps_every_field_it_did_not_edit() {
-    let base = ElementStyle {
-        fill: Some(Rgba::from_bits(0x1122_33ff)),
-        stroke: Some(Rgba::from_bits(0x4455_66ff)),
-        stroke_w: Px::<StoredBoard>::new(3.0),
-        opacity: ambre_core::Bounded::<ambre_core::Opacity>::new(0.5).unwrap(),
-        corner: Px::<StoredBoard>::new(7.0),
-        text_color: Some(Rgba::from_bits(0x7788_99ff)),
-        font: FontSpec {
-            family: Some(FontFamily::Other("Comic Sans MS".to_owned())),
-            size: FontSizeChoice::from_whole_points(Some(18)),
-            weight: ambre_core::Bounded::<ambre_core::FontWeight>::new(600).unwrap(),
-            italic: ambre_core::Slant::Italic,
-            ..Default::default()
-        },
-        ..ElementStyle::default()
-    };
-    let edits = [
-        (
-            StyleEdit::Fill(None),
-            ElementStyle {
-                fill: None,
-                ..base.clone()
-            },
-        ),
-        (
-            StyleEdit::Stroke(Some(Rgba::from_bits(0x0000_0100))),
-            ElementStyle {
-                stroke: Some(Rgba::from_bits(0x0000_0100)),
-                ..base.clone()
-            },
-        ),
-        (
-            StyleEdit::StrokeWidth(Px::<StoredBoard>::new(-2.0)),
-            ElementStyle {
-                stroke_w: Px::<StoredBoard>::ZERO,
-                ..base.clone()
-            },
-        ),
-        (
-            StyleEdit::Opacity(ambre_core::Bounded::<ambre_core::Opacity>::clamped(2.0)),
-            ElementStyle {
-                opacity: ambre_core::Bounded::<ambre_core::Opacity>::OPAQUE,
-                ..base.clone()
-            },
-        ),
-        (
-            StyleEdit::Text(TextEdit::Ink(None)),
-            ElementStyle {
-                text_color: None,
-                ..base.clone()
-            },
-        ),
-    ];
-    for (edit, expected) in edits {
-        let mut s = base.clone();
-        edit.clone().apply_to(&mut s);
-        assert_eq!(s, expected, "{edit:?} touched another field");
-    }
 }
 
 /// `TOILE-UI-164`: the bar folds every field it edits. A field that
@@ -481,17 +408,4 @@ fn bar_reports_every_edited_field_mixed() {
     // The shared fill is not mixed, and it reaches the swatch.
     assert!(!bar.mixed.fill.is_mixed());
     assert_eq!(bar.fill, shared_fill);
-}
-
-/// `CHROME-335`: a corner edit writes the radius alone, floored at zero.
-#[test]
-fn a_corner_edit_writes_the_radius_alone() {
-    let before = ElementStyle::default();
-    let mut style = before.clone();
-    StyleEdit::Corner(Px::<StoredBoard>::new(10.0)).apply_to(&mut style);
-    assert_eq!(style.corner, Px::<StoredBoard>::new(10.0));
-    style.corner = before.corner;
-    assert_eq!(style, before, "no other field moved");
-    StyleEdit::Corner(Px::<StoredBoard>::new(-3.0)).apply_to(&mut style);
-    assert_eq!(style.corner, Px::<StoredBoard>::ZERO);
 }

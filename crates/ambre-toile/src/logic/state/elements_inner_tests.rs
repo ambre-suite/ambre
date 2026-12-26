@@ -2,6 +2,7 @@
 //! a restyle and a group must share ONE `doc.commit()` and collapse to ONE
 //! undo item, the invariant `apply_import` relies on.
 
+use crate::message::LookEdit;
 use ambre_core::index::Pos;
 use ambre_core::{Px, Rgba, StoredBoard};
 use kurbo::{Point, Size};
@@ -553,10 +554,10 @@ fn a_restyle_preserves_the_fields_no_surface_shows() {
     // Restyle both with a shared fill change.
     st.handle_command(ToileCommand::RestyleElements {
         ids: vec![a.clone(), b.clone()],
-        style: ElementStyle {
+        edits: LookEdit::all_of(&ElementStyle {
             fill: Some(Rgba::from_bits(0x0000_ffff)),
             ..ElementStyle::default()
-        },
+        }),
     });
 
     // The hidden fields survive; the shown fill changes on both.

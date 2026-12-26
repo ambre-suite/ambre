@@ -3,13 +3,12 @@
 use super::super::icon_of;
 use super::super::text_controls::{MARKS, TextControls};
 use super::board::{css_of, grid_select, grounds};
-use crate::message::{ElementStyle, FontFamily, TextEdit};
+use crate::message::{ElementStyle, FontFamily, LookEdit, PlaceField, TextEdit};
 use crate::ui::commands as registry;
 use crate::ui::deck::{DeckIntent, DeckSignals};
-use crate::ui::floatbar::StyleEdit;
 use crate::ui::menu;
 use crate::ui::menu::CtxScope;
-use crate::ui::panel::{self, PanelKind, PlaceEdit, PlaceField};
+use crate::ui::panel::{self, PanelEdit, PanelKind};
 use crate::ui::style::{Mix, StyleModel};
 use ambre_chrome::commands::Reading;
 use ambre_chrome::{
@@ -41,14 +40,9 @@ pub struct ToilePanelSignals {
     pub scope: RwSignal<CtxScope>,
     /// The shared command sink.
     pub on_command: Callback<StaticKey<Commands>>,
-    /// The whole-style edit the view turns into `RestyleElements`.
-    pub restyle: RwSignal<Option<ElementStyle>>,
-    /// One change of the look of a text, which the view turns into one
-    /// `FormatText`, or gives to the text under edit (`TOILE-UI-514`).
-    pub on_text: Callback<TextEdit>,
-    /// The write of the position section the view turns into its one
-    /// command (`CHROME-248`).
-    pub place: RwSignal<Option<PlaceEdit>>,
+    /// The writes of the controls, one field each, which the view turns into
+    /// one command apiece (`CHROME-687`).
+    pub edits: RwSignal<Vec<PanelEdit>>,
     /// The snap and the ground of the board, which the board section shows,
     /// and the write the view turns into its command.
     pub board: RwSignal<crate::ui::grid::BoardLook>,
@@ -74,36 +68,31 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
         model,
         scope,
         on_command,
-        restyle,
-        on_text,
-        place,
+        edits,
         board: look,
         deck,
         stats,
     } = signals;
     let kind = Memo::new(move |_| model.with(|m| PanelKind::of(m.as_ref())));
 
-    // The working copy of the whole style register, re-seeded whenever the view
-    // publishes a new common style.
-    let working = RwSignal::new(ElementStyle::default());
-    Effect::new(move |_| {
-        if let Some(m) = model.get() {
-            working.set(m.base);
-        }
-    });
+    let send = move |edit: PanelEdit| edits.update(|e| e.push(edit));
+
+    // The fields a drag or a burst of presses changed, which wait for one
+    // command. They hold what the user changed and nothing the panel showed
+    // (`CHROME-687`).
+    let waiting = StoredValue::new(Vec::<LookEdit>::new());
     let debouncer = Debouncer::new();
-    let commit = move |edit: StyleEdit| {
-        working.update(|s| edit.apply_to(s));
-        let style = working.get_untracked();
-        debouncer.call(RESTYLE_DEBOUNCE, move || restyle.set(Some(style)));
+    let commit = move |edit: LookEdit| {
+        waiting.update_value(|w| edit.wait_in(w));
+        debouncer.call(RESTYLE_DEBOUNCE, move || {
+            let burst = waiting.try_update_value(std::mem::take);
+            send(PanelEdit::Look(burst.unwrap_or_default()));
+        });
     };
 
     // A text control writes one change, at once: two presses in a row are two
-    // changes, and none waits in the working copy.
-    let write = Callback::new(move |edit: TextEdit| {
-        working.update(|s| edit.on_element(s));
-        on_text.run(edit);
-    });
+    // changes.
+    let write = Callback::new(move |edit: TextEdit| send(PanelEdit::Text(edit)));
     let controls = TextControls { model, write };
     // A drag in the colour picker over whole texts is one command. Under edit
     // the letters follow it.
@@ -173,11 +162,8 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
         };
         let write = move |make: fn(Px<Board>) -> PlaceField| {
             Callback::new(move |v: Px<Board>| {
-                if let Some(placement) = placed() {
-                    place.set(Some(PlaceEdit {
-                        placement,
-                        field: make(v),
-                    }));
+                if let Some(p) = placed() {
+                    send(PanelEdit::Place(p.id, make(v)));
                 }
             })
         };
@@ -232,8 +218,8 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
                         property=prop(panel::ROTATION)
                         value=rotation
                         on_write=Callback::new(move |r: Radians| {
-                            if let Some(placement) = placed() {
-                                place.set(Some(PlaceEdit { placement, field: PlaceField::Rotation(r) }));
+                            if let Some(p) = placed() {
+                                send(PanelEdit::Place(p.id, PlaceField::Rotation(r)));
                             }
                         })
                     />
@@ -317,7 +303,7 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
                     <LengthField
                         property=prop(panel::CORNERS)
                         value=corner
-                        on_write=Callback::new(move |r| commit(StyleEdit::Corner(r)))
+                        on_write=Callback::new(move |r| commit(LookEdit::Corner(r)))
                     />
                 </span>
             </Field>
@@ -579,7 +565,7 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
 /// (`CHROME-335`). The full picker is the Fill entry of the context bar.
 fn fills(
     current: Signal<Option<Rgba>>,
-    commit: impl Fn(StyleEdit) + Copy + Send + Sync + 'static,
+    commit: impl Fn(LookEdit) + Copy + Send + Sync + 'static,
 ) -> AnyView {
     let swatches = panel::FILLS
         .iter()
@@ -594,7 +580,7 @@ fn fills(
                     aria-pressed=move || Pressed::from_bool(current.get() == Some(c)).aria()
                     style:background-color=css_of(c)
                     on:mousedown=|ev| ev.prevent_default()
-                    on:click=move |_| commit(StyleEdit::Fill(Some(c)))
+                    on:click=move |_| commit(LookEdit::Fill(Some(c)))
                 ></button>
             }
         })
@@ -619,7 +605,7 @@ fn stroke_fields(
     + Send
     + Sync
     + 'static,
-    commit: impl Fn(StyleEdit) + Copy + Send + Sync + 'static,
+    commit: impl Fn(LookEdit) + Copy + Send + Sync + 'static,
 ) -> impl IntoView {
     let stroke = Signal::derive(move || {
         base().map_or(Reading::Uniform(None), |(b, m)| reading(b.stroke, m.stroke))
@@ -636,7 +622,7 @@ fn stroke_fields(
                     <LengthField
                         property=prop(panel::STROKE_WIDTH)
                         value=width
-                        on_write=Callback::new(move |w| commit(StyleEdit::StrokeWidth(w)))
+                        on_write=Callback::new(move |w| commit(LookEdit::StrokeWidth(w)))
                     />
                 </span>
                 <ColourField
@@ -645,7 +631,7 @@ fn stroke_fields(
                     value=stroke
                     default=Signal::derive(|| Rgba::from_bits(0x3333_33ff))
                     reset_label=ambre_commands::tr!("No stroke")
-                    on_write=Callback::new(move |c| commit(StyleEdit::Stroke(c)))
+                    on_write=Callback::new(move |c| commit(LookEdit::Stroke(c)))
                     face=ambre_chrome::ColourFace::Dot
                 />
             </div>
@@ -661,7 +647,7 @@ fn opacity_field(
     + Send
     + Sync
     + 'static,
-    commit: impl Fn(StyleEdit) + Copy + Send + Sync + 'static,
+    commit: impl Fn(LookEdit) + Copy + Send + Sync + 'static,
 ) -> impl IntoView {
     let opacity = Signal::derive(move || {
         base().map_or(
@@ -676,7 +662,7 @@ fn opacity_field(
                 <LengthField
                     property=prop(panel::OPACITY)
                     value=opacity
-                    on_write=Callback::new(move |o: Bounded<ambre_core::Opacity>| commit(StyleEdit::Opacity(o)))
+                    on_write=Callback::new(move |o: Bounded<ambre_core::Opacity>| commit(LookEdit::Opacity(o)))
                 />
             </span>
         </Field>

@@ -303,7 +303,7 @@ fn model(rig: &Rig) -> crate::ui::style::StyleModel {
 /// Press a text control of the panel or of the bar.
 fn press(rig: &mut Rig, edit: TextEdit) {
     rig.view
-        .apply_quick_style(crate::ui::floatbar::StyleEdit::Text(edit));
+        .apply_panel_edit(crate::ui::panel::PanelEdit::Text(edit));
 }
 
 /// `TOILE-UI-513`: with a text under edit the panel shows its text section

@@ -6,6 +6,7 @@
 //! derived caches (`bounds` / `layers`). The whiteboard has no computed values
 //! to compare, only state and derived structures.
 
+use crate::message::{LookEdit, PlaceField};
 use ambre_core::index::{Len, Pos};
 use ambre_core::{Board, Px, Rgba, StoredBoard};
 use ambre_core::{Char, Count, Elements, StepDirection};
@@ -647,7 +648,7 @@ fn an_arrow_carries_its_own_style() {
 
     let out = st.handle_command(ToileCommand::RestyleConnectors {
         ids: vec![one.clone()],
-        style: red.clone(),
+        edits: LookEdit::all_of(&red),
     });
     assert!(out.update.is_some(), "a restyle broadcasts a delta");
     let got = conn_style(&st, &one);
@@ -670,7 +671,7 @@ fn a_restyle_of_many_arrows_is_one_undo_item() {
     };
     st.handle_command(ToileCommand::RestyleConnectors {
         ids: arrows.to_vec(),
-        style: red,
+        edits: LookEdit::all_of(&red),
     });
     assert!(arrows.iter().all(|c| conn_style(&st, c).stroke == stroke));
     st.handle_command(ToileCommand::Undo);
@@ -734,7 +735,7 @@ fn restyling_a_missing_arrow_is_refused() {
     let mut st = ToileState::new();
     let out = st.handle_command(ToileCommand::RestyleConnectors {
         ids: vec![Id::<Connector>::from_text("nope".into())],
-        style: ElementStyle::default(),
+        edits: LookEdit::all_of(&ElementStyle::default()),
     });
     assert!(out.update.is_none(), "a refused restyle writes nothing");
     assert!(
@@ -2261,7 +2262,7 @@ fn a_restyle_over_a_selection_is_one_undo_item() {
     };
     st.handle_command(ToileCommand::RestyleElements {
         ids: vec![a.clone(), b.clone()],
-        style: style.clone(),
+        edits: LookEdit::all_of(&style),
     });
     assert_eq!((st.style_of(&a), st.style_of(&b)), (style.clone(), style));
     st.handle_command(ToileCommand::Undo);
@@ -2817,7 +2818,7 @@ fn frame_snapshot_captures_declared_children_props() {
     };
     st.handle_command(ToileCommand::RestyleElements {
         ids: vec![a.clone()],
-        style,
+        edits: LookEdit::all_of(&style),
     });
     st.handle_command(ToileCommand::RotateElement {
         id: a.clone(),
@@ -3667,6 +3668,79 @@ fn an_arrow_ends_on_the_outline_after_every_edit() {
     });
     near(&st, (91.0, 90.0), (350.0, 50.0), "turn back and move");
     assert_eq!(st.debug_caches(), rebuilt_caches(&st));
+}
+
+/// `CHROME-248`: a write of one place field changes it alone. A
+/// size of zero or less, a value that is no number, a locked element and a
+/// group each write nothing.
+#[test]
+fn a_place_write_changes_its_field_alone() {
+    let v = Px::<ambre_core::Board>::new;
+    let mut st = ToileState::new();
+    let id = create_rect(&mut st, Point::new(10.0, 20.0), Size::new(100.0, 50.0));
+    let place = |st: &mut ToileState, id: &Id<Element>, field| {
+        let out = st.handle_command(ToileCommand::PlaceElement {
+            id: id.clone(),
+            field,
+        });
+        (out.update.is_some(), st.bounds_of(id).expect("a box"))
+    };
+    for (field, x0, y0, x1, y1) in [
+        (PlaceField::X(v(-5.0)), -5.0, 20.0, 95.0, 70.0),
+        (PlaceField::Y(v(0.0)), -5.0, 0.0, 95.0, 50.0),
+        (PlaceField::Width(v(40.0)), -5.0, 0.0, 35.0, 50.0),
+        (PlaceField::Height(v(5.0)), -5.0, 0.0, 35.0, 5.0),
+    ] {
+        let want = (true, Rect::new(x0, y0, x1, y1));
+        assert_eq!(place(&mut st, &id, field), want, "{field:?}");
+    }
+    let held = st.bounds_of(&id).expect("a box");
+    for field in [
+        PlaceField::Width(v(0.0)),
+        PlaceField::Height(v(-3.0)),
+        PlaceField::X(v(f64::NAN)),
+        PlaceField::Width(v(f64::INFINITY)),
+        PlaceField::Rotation(ambre_core::Radians::new(f64::NAN)),
+    ] {
+        assert_eq!(place(&mut st, &id, field), (false, held), "{field:?}");
+    }
+    let turn = PlaceField::Rotation(ambre_core::Radians::new(std::f64::consts::PI));
+    assert!(place(&mut st, &id, turn).0);
+    let other = create_rect(&mut st, Point::ZERO, Size::new(10.0, 10.0));
+    st.handle_command(ToileCommand::LockElements {
+        ids: vec![other.clone()],
+        lock: crate::message::LockState::Locked,
+    });
+    assert!(!place(&mut st, &other, PlaceField::X(v(3.0))).0);
+    let third = create_rect(&mut st, Point::ZERO, Size::new(10.0, 10.0));
+    let grouped = st.handle_command(ToileCommand::GroupElements {
+        ids: vec![id, third],
+    });
+    assert!(!place(&mut st, &created_id(&grouped), PlaceField::X(v(3.0))).0);
+}
+
+/// `CHROME-687`: two peers who set the width and the height of one element at
+/// the same time both keep their write.
+#[test]
+fn concurrent_writes_of_two_place_fields_both_stand() {
+    let mut a = ToileState::with_peer(ambre_core::PeerId::new(1));
+    let id = create_rect(&mut a, Point::ZERO, Size::new(100.0, 80.0));
+    let mut b = ToileState::with_peer(ambre_core::PeerId::new(2));
+    b.apply_remote_snapshot(&a.export_snapshot());
+    for (st, field) in [
+        (&mut a, PlaceField::Width(Px::new(170.0))),
+        (&mut b, PlaceField::Height(Px::new(130.0))),
+    ] {
+        st.handle_command(ToileCommand::PlaceElement {
+            id: id.clone(),
+            field,
+        });
+    }
+    let (sa, sb) = (a.export_snapshot(), b.export_snapshot());
+    a.apply_remote_snapshot(&sb);
+    b.apply_remote_snapshot(&sa);
+    let want = Some(Rect::new(0.0, 0.0, 170.0, 130.0));
+    assert_eq!((a.bounds_of(&id), b.bounds_of(&id)), (want, want));
 }
 
 /// `TOILE-045`, `TOILE-207`: an arrow is culled like an element. One far
@@ -6558,6 +6632,10 @@ enum PeerOp {
         nth: usize,
         fill: Rgba,
     },
+    PlaceNth {
+        nth: usize,
+        field: PlaceField,
+    },
     DeleteNth {
         nth: usize,
     },
@@ -6671,6 +6749,16 @@ fn op_strategy() -> impl Strategy<Value = PeerOp> {
             nth,
             fill: Rgba::from_bits(fill)
         }),
+        (0usize..6, 0u8..5, -80.0f64..80.0).prop_map(|(nth, field, v)| PeerOp::PlaceNth {
+            nth,
+            field: match field {
+                0 => PlaceField::X(Px::new(v)),
+                1 => PlaceField::Y(Px::new(v)),
+                2 => PlaceField::Width(Px::new(v)),
+                3 => PlaceField::Height(Px::new(v)),
+                _ => PlaceField::Rotation(ambre_core::Radians::new(v)),
+            },
+        }),
         (0usize..6).prop_map(|nth| PeerOp::DeleteNth { nth }),
         (0usize..6).prop_map(|nth| PeerOp::ReorderNthToBack { nth }),
         (0usize..6, 0usize..6).prop_map(|(i, j)| PeerOp::GroupNth { i, j }),
@@ -6773,14 +6861,14 @@ fn apply_local(
         }
         PeerOp::RestyleNth { nth: n, fill } => {
             let id = nth(*n)?;
-            let style = ElementStyle {
-                fill: Some(*fill),
-                ..ElementStyle::default()
-            };
             st.handle_command(ToileCommand::RestyleElements {
                 ids: vec![id],
-                style,
+                edits: vec![LookEdit::Fill(Some(*fill))],
             })
+        }
+        PeerOp::PlaceNth { nth: n, field } => {
+            let id = nth(*n)?;
+            st.handle_command(ToileCommand::PlaceElement { id, field: *field })
         }
         PeerOp::DeleteNth { nth: n } => {
             let id = nth(*n)?;
@@ -7615,7 +7703,7 @@ fn a_restyle_naming_a_missing_element_answers_an_error() {
     let mut st = ToileState::new();
     let out = st.handle_command(ToileCommand::RestyleElements {
         ids: vec![Id::<Element>::from_text("ghost".to_owned())],
-        style: ElementStyle::default(),
+        edits: LookEdit::all_of(&ElementStyle::default()),
     });
     assert!(matches!(
         out.display.as_slice(),
@@ -7645,25 +7733,25 @@ fn concurrent_whole_element_restyles_do_not_blend_across_registers() {
     // Two whole-style writes that differ in every field a blend could mix.
     a.handle_command(ToileCommand::RestyleElements {
         ids: vec![id.clone()],
-        style: ElementStyle {
+        edits: LookEdit::all_of(&ElementStyle {
             fill: Some(Rgba::from_bits(0xFF00_00FF)),
             stroke: None,
             stroke_w: Px::<StoredBoard>::new(4.0),
             opacity: ambre_core::Bounded::<ambre_core::Opacity>::new(0.5).unwrap(),
             text_color: Some(Rgba::from_bits(0x00FF_00FF)),
             ..ElementStyle::default()
-        },
+        }),
     });
     b.handle_command(ToileCommand::RestyleElements {
         ids: vec![id.clone()],
-        style: ElementStyle {
+        edits: LookEdit::all_of(&ElementStyle {
             fill: None,
             stroke: Some(Rgba::from_bits(0x0000_FFFF)),
             stroke_w: Px::<StoredBoard>::new(1.5),
             opacity: ambre_core::Bounded::<ambre_core::Opacity>::new(0.25).unwrap(),
             text_color: None,
             ..ElementStyle::default()
-        },
+        }),
     });
     let a_intent = a.style_of(&id);
     let b_intent = b.style_of(&id);

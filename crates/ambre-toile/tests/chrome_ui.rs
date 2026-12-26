@@ -41,7 +41,7 @@ use ambre_draw::Rect;
 use ambre_toile::chrome::{
     CommentComposer, CommentDraft, CommentIntent, CommentsPanel, DeckIntent, DeckMove, DeckPanel,
     EditingSurfaces, FloatBar, PresenterIntent, PresenterPanel, REDO, SelStats, SelectionToolbar,
-    StatusBar, StyleEdit, StyleModel, ToileIntent, ToileRelay, ToolPalette, UNDO,
+    StatusBar, StyleModel, ToileIntent, ToileRelay, ToolPalette, UNDO,
 };
 use ambre_toile::message::TextDelta;
 use ambre_toile::message::{
@@ -161,7 +161,7 @@ async fn the_grid_toggle_and_the_board_section_show_their_state_and_act() {
         None,
         CtxScope::default(),
         panel_deck(),
-        RwSignal::new(None),
+        RwSignal::new(Vec::new()),
         board,
         Callback::new(move |id| ran.set(Some(id))),
     );
@@ -292,7 +292,7 @@ async fn the_grid_row_names_the_unit_the_board_holds_now() {
         None,
         CtxScope::default(),
         panel_deck(),
-        RwSignal::new(None),
+        RwSignal::new(Vec::new()),
         board,
         Callback::new(|_| {}),
     );
@@ -329,7 +329,7 @@ async fn the_grid_list_previews_the_grid_on_its_button() {
         None,
         CtxScope::default(),
         panel_deck(),
-        RwSignal::new(None),
+        RwSignal::new(Vec::new()),
         board,
         Callback::new(|_| {}),
     );
@@ -390,13 +390,17 @@ async fn the_grid_list_previews_the_grid_on_its_button() {
 #[wasm_bindgen_test]
 async fn the_board_swatches_keep_the_square_of_the_mockup() {
     let sheet = with_shell_stylesheet();
-    let board =
-        mount_toile_panel_with(None, CtxScope::default(), panel_deck(), RwSignal::new(None));
+    let board = mount_toile_panel_with(
+        None,
+        CtxScope::default(),
+        panel_deck(),
+        RwSignal::new(Vec::new()),
+    );
     let shape = mount_toile_panel_with(
         Some(styled(ambre_toile::ui::style::Styled::Elements)),
         CtxScope::default(),
         panel_deck(),
-        RwSignal::new(None),
+        RwSignal::new(Vec::new()),
     );
     settle().await;
     for (root, count) in [(&board, 3), (&shape, 4)] {
@@ -1685,9 +1689,8 @@ fn selection_toolbar_delete_fires_command() {
     let fired = RwSignal::new(None::<StaticKey<Commands>>);
     let on_command = Callback::new(move |id: StaticKey<Commands>| fired.set(Some(id)));
     let model = RwSignal::new(None::<StyleModel>);
-    let on_style = Callback::new(move |_e: StyleEdit| {});
     let root = mount_in_container(move || {
-        view! { <SelectionToolbar bar=bar model=model on_command=on_command on_style=on_style cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
+        view! { <SelectionToolbar bar=bar model=model on_command=on_command edits=RwSignal::new(Vec::new()) cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
     });
 
     assert!(click_by_aria(&root, "Delete"));
@@ -1771,9 +1774,8 @@ fn the_button_bars_announce_the_registry_labels() {
         mixed: Default::default(),
     }));
     let model = RwSignal::new(None::<StyleModel>);
-    let on_style = Callback::new(move |_e: StyleEdit| {});
     let toolbar = mount_in_container(move || {
-        view! { <SelectionToolbar bar=bar model=model on_command=on_command on_style=on_style cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
+        view! { <SelectionToolbar bar=bar model=model on_command=on_command edits=RwSignal::new(Vec::new()) cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
     });
     assert_registry_labels(
         &toolbar,
@@ -1841,9 +1843,8 @@ async fn each_icon_of_the_button_bars_names_itself_and_its_chord_in_a_tooltip() 
         mixed: Default::default(),
     }));
     let model = RwSignal::new(None::<StyleModel>);
-    let on_style = Callback::new(move |_e: StyleEdit| {});
     let toolbar = mount_in_container(move || {
-        view! { <SelectionToolbar bar=bar model=model on_command=on_command on_style=on_style cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
+        view! { <SelectionToolbar bar=bar model=model on_command=on_command edits=RwSignal::new(Vec::new()) cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
     });
     leptos::task::tick().await;
     assert_eq!(
@@ -2884,10 +2885,9 @@ async fn the_selection_bar_publishes_its_reach_and_clears_it_when_it_leaves() {
     let model = RwSignal::new(None::<StyleModel>);
     let cover = RwSignal::new(Cover::default());
     let on_command = Callback::new(move |_id: StaticKey<Commands>| {});
-    let on_style = Callback::new(move |_e: StyleEdit| {});
     let root = mount_in_container(move || {
         view! {
-            <SelectionToolbar bar=bar model=model on_command=on_command on_style=on_style cover=cover />
+            <SelectionToolbar bar=bar model=model on_command=on_command edits=RwSignal::new(Vec::new()) cover=cover />
         }
     });
     settle().await;
@@ -2962,7 +2962,7 @@ fn mount_toile_panel(model: Option<StyleModel>) -> web_sys::Element {
 
 /// Mount the board's context panel on `model` and `scope`.
 fn mount_toile_panel_on(model: Option<StyleModel>, scope: CtxScope) -> web_sys::Element {
-    mount_toile_panel_with(model, scope, panel_deck(), RwSignal::new(None))
+    mount_toile_panel_with(model, scope, panel_deck(), RwSignal::new(Vec::new()))
 }
 
 /// Deck signals holding no frame.
@@ -2981,18 +2981,18 @@ fn panel_deck() -> ambre_toile::chrome::DeckSignals {
 }
 
 /// Mount the board's context panel on `model` and `scope`, over `deck` and
-/// the position sink `place`.
+/// the queue of its writes `edits`.
 fn mount_toile_panel_with(
     model: Option<StyleModel>,
     scope: CtxScope,
     deck: ambre_toile::chrome::DeckSignals,
-    place: RwSignal<Option<ambre_toile::ui::panel::PlaceEdit>>,
+    edits: RwSignal<Vec<ambre_toile::ui::panel::PanelEdit>>,
 ) -> web_sys::Element {
     mount_toile_panel_full(
         model,
         scope,
         deck,
-        place,
+        edits,
         RwSignal::new(ambre_toile::ui::grid::BoardLook::default()),
         Callback::new(|_| {}),
     )
@@ -3003,7 +3003,7 @@ fn mount_toile_panel_full(
     model: Option<StyleModel>,
     scope: CtxScope,
     deck: ambre_toile::chrome::DeckSignals,
-    place: RwSignal<Option<ambre_toile::ui::panel::PlaceEdit>>,
+    edits: RwSignal<Vec<ambre_toile::ui::panel::PanelEdit>>,
     board: RwSignal<ambre_toile::ui::grid::BoardLook>,
     on_command: Callback<StaticKey<Commands>>,
 ) -> web_sys::Element {
@@ -3018,9 +3018,7 @@ fn mount_toile_panel_full(
             model,
             scope,
             on_command,
-            restyle: RwSignal::new(None),
-            on_text: Callback::new(|_| {}),
-            place,
+            edits,
             board,
             deck,
             stats: RwSignal::new(Some(ambre_toile::ui::status::SelStats::from_reply(
@@ -3053,7 +3051,7 @@ async fn the_frames_section_lists_the_frames_and_selects_one() {
         off_deck: vec![deck_frame("f2", "")],
         ..Default::default()
     });
-    let root = mount_toile_panel_with(None, CtxScope::default(), deck, RwSignal::new(None));
+    let root = mount_toile_panel_with(None, CtxScope::default(), deck, RwSignal::new(Vec::new()));
     leptos::task::tick().await;
     let rows = root.query_selector_all(".ambre-kit-frame").unwrap();
     assert_eq!(rows.length(), 2);
@@ -3086,18 +3084,20 @@ async fn the_frames_section_lists_the_frames_and_selects_one() {
 }
 
 /// `CHROME-247`: a lone movable shape shows its position as five length
-/// fields, and a typed value writes an edit of that field alone.
+/// fields. `CHROME-687`: two values typed before an answer each write their own
+/// field alone, and neither replaces the other.
 #[wasm_bindgen_test]
 async fn the_position_section_shows_a_lone_shape_and_writes_one_field() {
-    use ambre_toile::ui::panel::{self, PlaceField, Placement};
+    use ambre_toile::message::PlaceField;
+    use ambre_toile::ui::panel::{self, PanelEdit, Placement};
     let mut model = styled(ambre_toile::ui::style::Styled::Elements);
     model.placement = Some(Placement {
         id: Id::<ambre_core::id::Element>::from_text("e".to_owned()),
         frame: kurbo::Rect::new(10.0, 20.0, 110.0, 70.0),
         rotation: ambre_core::Radians::ZERO,
     });
-    let place = RwSignal::new(None);
-    let root = mount_toile_panel_with(Some(model), CtxScope::default(), panel_deck(), place);
+    let edits = RwSignal::new(Vec::new());
+    let root = mount_toile_panel_with(Some(model), CtxScope::default(), panel_deck(), edits);
     leptos::task::tick().await;
     let markers = ambre_chrome::reach_markers(&root);
     for id in [
@@ -3110,24 +3110,73 @@ async fn the_position_section_shows_a_lone_shape_and_writes_one_field() {
         let reach = ambre_chrome::commands::Reach::Property(id);
         assert!(markers.iter().any(|m| reach.matches_marker(m)), "{id:?}");
     }
-    let marker = ambre_chrome::commands::Reach::Property(panel::WIDTH).marker();
-    let width = root
-        .query_selector(&format!("[data-reach=\"{marker}\"] input"))
-        .unwrap()
-        .expect("the width field");
-    let width = leptos::wasm_bindgen::JsCast::dyn_into::<web_sys::HtmlInputElement>(width).unwrap();
-    assert_eq!(width.value(), "100");
-    width.set_value("40");
-    width
-        .dispatch_event(&web_sys::Event::new("change").unwrap())
-        .unwrap();
+    // A write answers nothing here, so the panel stays stale between the two.
+    let write = |id, value: &str| {
+        let marker = ambre_chrome::commands::Reach::Property(id).marker();
+        let field = root
+            .query_selector(&format!("[data-reach=\"{marker}\"] input"))
+            .unwrap()
+            .expect("the field")
+            .dyn_into::<web_sys::HtmlInputElement>()
+            .unwrap();
+        let shown = field.value();
+        field.set_value(value);
+        let change = web_sys::Event::new("change").unwrap();
+        field.dispatch_event(&change).unwrap();
+        shown
+    };
+    assert_eq!(write(panel::WIDTH, "170"), "100");
+    assert_eq!(write(panel::HEIGHT, "130"), "50");
     leptos::task::tick().await;
-    let sent = place.get_untracked().expect("one write");
+    let id = Id::<ambre_core::id::Element>::from_text("e".to_owned());
     assert_eq!(
-        sent.field,
-        PlaceField::Width(ambre_core::Px::<ambre_core::Board>::new(40.0))
+        edits.get_untracked(),
+        [
+            PanelEdit::Place(id.clone(), PlaceField::Width(ambre_core::Px::new(170.0))),
+            PanelEdit::Place(id, PlaceField::Height(ambre_core::Px::new(130.0))),
+        ]
     );
 
+    root.remove();
+}
+
+/// `CHROME-687`: a swatch is pressed, then a value typed in the corners at
+/// once. They leave as one write that names the two fields.
+#[wasm_bindgen_test]
+async fn a_burst_of_look_edits_names_each_changed_field() {
+    use ambre_toile::message::LookEdit;
+    use ambre_toile::ui::panel::{self, PanelEdit};
+    let edits = RwSignal::new(Vec::new());
+    let model = styled(ambre_toile::ui::style::Styled::Elements);
+    let root = mount_toile_panel_with(Some(model), CtxScope::default(), panel_deck(), edits);
+    leptos::task::tick().await;
+    root.query_selector(".toile-swatches .ambre-swatch")
+        .unwrap()
+        .expect("a fill swatch")
+        .dyn_into::<web_sys::HtmlElement>()
+        .unwrap()
+        .click();
+    let marker = ambre_chrome::commands::Reach::Property(panel::CORNERS).marker();
+    let corners = root
+        .query_selector(&format!("[data-reach=\"{marker}\"] input"))
+        .unwrap()
+        .expect("the corners field")
+        .dyn_into::<web_sys::HtmlInputElement>()
+        .unwrap();
+    corners.set_value("3");
+    let change = web_sys::Event::new("change").unwrap();
+    corners.dispatch_event(&change).unwrap();
+    let start = js_sys::Date::now();
+    while edits.with_untracked(Vec::is_empty) && js_sys::Date::now() - start < 5_000.0 {
+        settle().await;
+    }
+    assert_eq!(
+        edits.get_untracked(),
+        [PanelEdit::Look(vec![
+            LookEdit::Fill(Some(panel::FILLS[0].1)),
+            LookEdit::Corner(ambre_core::Px::new(3.0)),
+        ])]
+    );
     root.remove();
 }
 
@@ -3147,7 +3196,7 @@ async fn the_position_section_lays_out_four_columns() {
         Some(model),
         CtxScope::default(),
         panel_deck(),
-        RwSignal::new(None),
+        RwSignal::new(Vec::new()),
     );
     leptos::task::tick().await;
     // The section starts folded (`CHROME-429`): a press on its head opens it.
@@ -3663,7 +3712,7 @@ async fn a_board_command_shows_one_icon_in_the_panel_the_bar_and_the_menu() {
     let model = RwSignal::new(Some(styled_lone()));
     let toolbar = mount_in_container(move || {
         view! {
-            <SelectionToolbar bar=bar model=model on_command=Callback::new(|_| {}) on_style=Callback::new(|_| {}) cover=RwSignal::new(ambre_client_core::cover::Cover::default()) />
+            <SelectionToolbar bar=bar model=model on_command=Callback::new(|_| {}) edits=RwSignal::new(Vec::new()) cover=RwSignal::new(ambre_client_core::cover::Cover::default()) />
         }
     });
     leptos::task::tick().await;
@@ -4031,7 +4080,7 @@ fn each_bar_entry_shows_alone(kind: ambre_toile::ui::panel::PanelKind, model: St
     let model = RwSignal::new(Some(model));
     let toolbar = mount_in_container(move || {
         view! {
-            <SelectionToolbar bar=bar model=model on_command=Callback::new(|_| {}) on_style=Callback::new(|_| {}) cover=RwSignal::new(ambre_client_core::cover::Cover::default()) />
+            <SelectionToolbar bar=bar model=model on_command=Callback::new(|_| {}) edits=RwSignal::new(Vec::new()) cover=RwSignal::new(ambre_client_core::cover::Cover::default()) />
         }
     });
     let shown = ambre_chrome::reach_markers(&toolbar);
@@ -4077,7 +4126,7 @@ async fn the_colour_triggers_of_the_board_bar_take_their_names_from_the_registry
     let model = RwSignal::new(Some(styled(Styled::Elements)));
     let toolbar = mount_in_container(move || {
         view! {
-            <SelectionToolbar bar=bar model=model on_command=Callback::new(|_| {}) on_style=Callback::new(|_| {}) cover=RwSignal::new(ambre_client_core::cover::Cover::default()) />
+            <SelectionToolbar bar=bar model=model on_command=Callback::new(|_| {}) edits=RwSignal::new(Vec::new()) cover=RwSignal::new(ambre_client_core::cover::Cover::default()) />
         }
     });
     leptos::task::tick().await;
@@ -4204,7 +4253,7 @@ async fn the_slides_section_lists_the_show_and_moves_a_slide() {
         off_deck: frames.clone(),
         show: frames,
     });
-    let root = mount_toile_panel_with(None, CtxScope::default(), deck, RwSignal::new(None));
+    let root = mount_toile_panel_with(None, CtxScope::default(), deck, RwSignal::new(Vec::new()));
     leptos::task::tick().await;
     let rows = root.query_selector_all(".toile-slide-row").unwrap();
     assert_eq!(rows.length(), 3, "one row per slide of the show");
@@ -4279,7 +4328,7 @@ async fn a_slide_row_shows_the_picture_of_its_frame() {
         off_deck: frames.clone(),
         show: frames,
     });
-    let root = mount_toile_panel_with(None, CtxScope::default(), deck, RwSignal::new(None));
+    let root = mount_toile_panel_with(None, CtxScope::default(), deck, RwSignal::new(Vec::new()));
     leptos::task::tick().await;
     let src = |root: &web_sys::Element| {
         root.query_selector_all(".toile-slide-thumb img")
@@ -4343,7 +4392,12 @@ async fn the_notes_of_a_selected_frame_show_and_splice() {
         frame: frame.clone(),
         text: "Say why".to_owned(),
     }));
-    let root = mount_toile_panel_with(Some(model), CtxScope::default(), deck, RwSignal::new(None));
+    let root = mount_toile_panel_with(
+        Some(model),
+        CtxScope::default(),
+        deck,
+        RwSignal::new(Vec::new()),
+    );
     leptos::task::tick().await;
     let area: web_sys::HtmlTextAreaElement = root
         .query_selector(".toile-notes")

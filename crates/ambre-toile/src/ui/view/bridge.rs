@@ -165,37 +165,18 @@ impl ToileView {
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) fn drain_menu_cmd(&mut self) {}
 
-    /// Drain a whole-style edit the inspector emitted and apply it to the live
-    /// selection as one `RestyleElements` (`toile-styles` /
-    /// `toile-styles`). The DOM inspector cannot name the selection, so
-    /// the view attaches it here. Wasm-only; a host no-op keeps `update`
-    /// cfg-agnostic.
+    /// Drain the writes of the panel and of the selection bar, in the order
+    /// the user made them. The DOM cannot name the selection, so the view
+    /// attaches it here. Wasm-only; a host no-op keeps `update` cfg-agnostic.
     #[cfg(target_arch = "wasm32")]
-    pub(super) fn drain_restyle(&mut self) {
-        let Some(style) = self.restyle.get_untracked() else {
-            return;
-        };
-        self.restyle.set(None);
-        self.apply_restyle(style);
-    }
-    #[cfg(not(target_arch = "wasm32"))]
-    pub(super) fn drain_restyle(&mut self) {}
-
-    /// Drain a write of the position section and send its one command, so
-    /// one write is one undo step (`CHROME-248`). Wasm-only.
-    #[cfg(target_arch = "wasm32")]
-    pub(super) fn drain_place(&mut self) {
-        let Some(edit) = self.place.get_untracked() else {
-            return;
-        };
-        self.place.set(None);
-        if let Some(command) = edit.command() {
-            self.send_edit(command);
-            self.needs_full = true;
+    pub(super) fn drain_panel_edits(&mut self) {
+        let edits = self.panel_edits.try_update_untracked(std::mem::take);
+        for edit in edits.unwrap_or_default() {
+            self.apply_panel_edit(edit);
         }
     }
     #[cfg(not(target_arch = "wasm32"))]
-    pub(super) fn drain_place(&mut self) {}
+    pub(super) fn drain_panel_edits(&mut self) {}
 
     /// Send a write of the board section as its one command. Then publish
     /// the look of the board on change, for the panel and the status bar.
@@ -250,30 +231,29 @@ impl ToileView {
         super::grid::snap_step(self.grid, self.snap, self.cam.zoom, self.display.grid_unit)
     }
 
-    /// Write one style on the selected arrows, through their own command
-    /// (`toile-connectors`).
+    /// Send one write of the panel as its one command, so one write is one
+    /// undo step. The command names the field alone: the Logic thread lays it
+    /// over the state it holds (`CHROME-687`). A look goes to the selected
+    /// elements, locked ones included: the refusal belongs to the write
+    /// (`TOILE-UI-182`). With no element it goes to the selected arrows. The
+    /// selection stays as it was (`TOILE-UI-176`, `TOILE-UI-181`).
     #[cfg(any(test, target_arch = "wasm32"))]
-    fn restyle_arrows(&mut self, style: crate::message::ElementStyle) {
-        if !self.arrows.is_empty() {
-            let ids = self.arrows.clone();
-            self.send_edit(ToileCommand::RestyleConnectors { ids, style });
-            self.needs_full = true;
-        }
-    }
-
-    /// Apply a whole style from the inspector to the live selection, locked
-    /// members included: the refusal belongs to the write (`TOILE-UI-182`).
-    /// The selection itself is left as it was (`TOILE-UI-176`).
-    #[cfg(any(test, target_arch = "wasm32"))]
-    pub(super) fn apply_restyle(&mut self, style: crate::message::ElementStyle) {
-        if self.selection.is_empty() {
-            self.restyle_arrows(style);
-            return;
-        }
-        self.send_edit(ToileCommand::RestyleElements {
-            ids: self.selection.clone(),
-            style,
-        });
+    pub(super) fn apply_panel_edit(&mut self, edit: crate::ui::panel::PanelEdit) {
+        use crate::ui::panel::PanelEdit;
+        let command = match edit {
+            PanelEdit::Text(edit) => return self.apply_text_edit(edit),
+            PanelEdit::Place(id, field) => ToileCommand::PlaceElement { id, field },
+            PanelEdit::Look(edits) if !self.selection.is_empty() => ToileCommand::RestyleElements {
+                ids: self.selection.clone(),
+                edits,
+            },
+            PanelEdit::Look(edits) if !self.arrows.is_empty() => ToileCommand::RestyleConnectors {
+                ids: self.arrows.clone(),
+                edits,
+            },
+            PanelEdit::Look(_) => return,
+        };
+        self.send_edit(command);
         self.needs_full = true;
     }
 
@@ -377,53 +357,6 @@ impl ToileView {
             &self.cam,
             canvas_origin,
         )
-    }
-
-    /// Drain a single-field style edit the floating bar emitted (`toile-styles`)
-    /// and apply it to the live selection as one whole-register `RestyleElements`
-    /// (`toile-styles`). The base is the selection's freshly-derived common style
-    /// so the untouched attributes are preserved. Only the emitted field is
-    /// overwritten, so back-to-back bar edits never clobber one another. The view
-    /// attaches the ids the DOM bar cannot name. Wasm-only; a host no-op keeps
-    /// `update` cfg-agnostic.
-    #[cfg(target_arch = "wasm32")]
-    pub(super) fn drain_quick_style(&mut self) {
-        let Some(edit) = self.quick_style.get_untracked() else {
-            return;
-        };
-        self.quick_style.set(None);
-        self.apply_quick_style(edit);
-    }
-    #[cfg(not(target_arch = "wasm32"))]
-    pub(super) fn drain_quick_style(&mut self) {}
-
-    /// Apply one bar edit to the live selection. The base is the selection's
-    /// style as it stands now, so two quick edits compose (`TOILE-UI-179`).
-    /// The selection itself is left as it was (`TOILE-UI-181`).
-    #[cfg(any(test, target_arch = "wasm32"))]
-    pub(super) fn apply_quick_style(&mut self, edit: super::floatbar::StyleEdit) {
-        if let super::floatbar::StyleEdit::Text(edit) = edit {
-            return self.apply_text_edit(edit);
-        }
-        if self.selection.is_empty() {
-            if let Some(model) = super::style::arrow_style_scope(&self.arrows, &self.display) {
-                let mut style = model.base;
-                edit.apply_to(&mut style);
-                self.restyle_arrows(style);
-            }
-            return;
-        }
-        let mut style = super::style::style_scope_for(&self.selection, &self.selection_data)
-            .map(|m| m.base)
-            .unwrap_or_default();
-        // Overwrite only the one field the bar changed, on the freshly-derived
-        // common style -- host-tested in `ui::floatbar` (no-clobber property).
-        edit.apply_to(&mut style);
-        self.send_edit(ToileCommand::RestyleElements {
-            ids: self.selection.clone(),
-            style,
-        });
-        self.needs_full = true;
     }
 }
 

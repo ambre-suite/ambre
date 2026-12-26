@@ -80,7 +80,7 @@ use ambre_core::{Instant, PageLoad};
 // are leptos signals, so the handles and their access traits are wasm-only.
 use ambre_bus::PasteSource;
 #[cfg(target_arch = "wasm32")]
-use leptos::prelude::{GetUntracked, RwSignal, Set, Update};
+use leptos::prelude::{GetUntracked, RwSignal, Set, Update, UpdateUntracked};
 pub use state::ToileView;
 #[cfg(target_arch = "wasm32")]
 pub use wiring::ToileSignals;

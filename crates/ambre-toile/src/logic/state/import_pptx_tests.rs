@@ -2,6 +2,7 @@
 //! Office engine the host links in place, the media round trip answered as
 //! Sync answers it.
 
+use crate::message::LookEdit;
 use ambre_bus::RestEvent;
 use ambre_bus::interop::{InteropAnswer, InteropRequest, Outcome};
 use ambre_core::id::{Document, Element, Id};
@@ -584,7 +585,7 @@ fn the_looks_of_a_text_leave_in_a_deck_and_come_back() {
         style.fill = Some(ambre_core::Rgba::from_bits(0xFBE7_D2FF));
         first.handle_command(ToileCommand::RestyleElements {
             ids: vec![id.clone()],
-            style,
+            edits: LookEdit::all_of(&style),
         });
         for edit in [
             TextEdit::Ink(Some(ambre_core::Rgba::from_bits(0x1122_33FF))),

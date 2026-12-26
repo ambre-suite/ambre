@@ -241,17 +241,10 @@ pub struct ToileView {
     /// wasm-only.
     #[cfg(target_arch = "wasm32")]
     pub(super) style_model: RwSignal<Option<super::style::StyleModel>>,
-    /// A whole `ElementStyle` the inspector emits back
-    /// (`toile-styles`). `update` drains it and turns it into one
-    /// `RestyleElements` over the live selection. The command carries the whole
-    /// register (`toile-styles`), and the view attaches the ids the DOM lacks.
-    /// Wasm-only.
+    /// The writes of the panel and of the selection bar, one field each, in
+    /// the order the user made them (`CHROME-687`). Wasm-only.
     #[cfg(target_arch = "wasm32")]
-    pub(super) restyle: RwSignal<Option<crate::message::ElementStyle>>,
-    /// A write of the position section, which `update` turns into its one
-    /// command (`CHROME-248`). Wasm-only.
-    #[cfg(target_arch = "wasm32")]
-    pub(super) place: RwSignal<Option<super::panel::PlaceEdit>>,
+    pub(super) panel_edits: RwSignal<Vec<super::panel::PanelEdit>>,
     /// The content-anchored floating selection toolbar's placement + flags
     /// (`toile-styles`), republished every frame so the bar follows the
     /// selection as the board pans and zooms (transform-synced). `None` hides
@@ -259,13 +252,6 @@ pub struct ToileView {
     /// or an open inline editor. Leptos signal, so wasm-only.
     #[cfg(target_arch = "wasm32")]
     pub(super) float_bar: RwSignal<Option<super::floatbar::FloatBar>>,
-    /// A single-field style edit the floating bar emits back
-    /// (`toile-styles`). `update` drains it and folds it into one
-    /// `RestyleElements` over the live selection, the same seam as `restyle`.
-    /// The changed field rides on top of the freshly-derived common style.
-    /// Wasm-only.
-    #[cfg(target_arch = "wasm32")]
-    pub(super) quick_style: RwSignal<Option<super::floatbar::StyleEdit>>,
     /// The comment panel's signals (`toile-comments`): the view publishes the
     /// list and the open thread it read back from Logic, and drains the panel's
     /// intents. The panel holds nothing of its own (`TOILE-UI-023`). Wasm-only.
