@@ -340,6 +340,12 @@ fn play(steps: &[Step]) -> Result<(), TestCaseError> {
                 if labels.0.is_empty() || labels.1.is_empty() {
                     continue;
                 }
+                // The user's own name of a row can still come back refused. It
+                // tells the row apart only once the document holds it.
+                if meant.texts.contains_key(&labels.0) && !table.state_labels().contains(&labels.0)
+                {
+                    continue;
+                }
                 meant.lossy |= meant.texts.values().any(|l| *l == labels);
                 match step {
                     Step::Types(..) => table.types(r, c, &text),

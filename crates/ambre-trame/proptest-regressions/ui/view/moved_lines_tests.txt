@@ -6,3 +6,4 @@
 # everyone who runs the test benefits from these saved cases.
 cc 31c15ab54565f879eff692853f3e9df3dd296519f15b81826144aa3e6661a339 # shrinks to (from, to) = (3, 2), steps = [PeerMovesRow(3, 1), PeerDeletesRow(1)]
 cc 4dc36ac1be8ba64ce3c4820232158f33496f1cfecbba0eaf4a85d078b02057ae
+cc 59fd1be076a68d7b522803e4e6dd2fe8af3311bb07ca46e9314c22a4cd087304 # shrinks to steps = [PeerDeletesRow(5), Adds, ViewHears, Opens(5, 1)]
