@@ -120,6 +120,8 @@ pub(crate) use highlight::answered_span;
 pub use highlight::{Highlight, HighlightKind};
 /// The local caret, the peers' carets and the selections a frame paints.
 mod paint_caret;
+/// The ground of the code blocks.
+mod paint_code;
 /// The dashed outline of the margins of a sheet, while the ruler shows.
 mod paint_margins;
 /// The formatting marks over the text, while their user shows them.

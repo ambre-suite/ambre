@@ -3,7 +3,7 @@
 //! (`features/ambre-spec-prose-table-of-contents.md section 4`). The
 //! panel holds the control of each setting (`CHROME-208`).
 
-use ambre_commands::{Command, Home};
+use ambre_commands::{Command, Home, Key, KeyBinding, ModifierKeys};
 use ambre_core::{Commands, Icons, StaticKey};
 
 /// Go to the levels of the table of contents, in the panel.
@@ -78,11 +78,17 @@ pub(super) const PICTURE_CAPTION_ENTRY: Command = entry(
     StaticKey::<Icons>::new("picture-caption"),
 );
 /// The entry of [`PICTURE_DELETE`].
-pub(super) const PICTURE_DELETE_ENTRY: Command = entry(
-    PICTURE_DELETE,
-    ambre_commands::words!("Delete picture"),
-    StaticKey::<Icons>::new("table-remove"),
-);
+///
+/// The view answers the key itself while a picture is selected, so the shell
+/// binds none. The row shows it as the clipboard rows show theirs.
+pub(super) const PICTURE_DELETE_ENTRY: Command = Command {
+    keybindings: &[KeyBinding::new(ModifierKeys::NONE, Key::Delete)],
+    ..entry(
+        PICTURE_DELETE,
+        ambre_commands::words!("Delete picture"),
+        StaticKey::<Icons>::new("table-remove"),
+    )
+};
 
 /// The entries of the context menu over the selected picture, after the
 /// clipboard (`PROSE-UI-645`).

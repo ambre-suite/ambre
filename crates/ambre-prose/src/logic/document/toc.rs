@@ -122,25 +122,51 @@ pub fn heading_pages(tree: &LoroTree, blocks: &[BlockLayout]) -> HashMap<TreeID,
     pages
 }
 
-/// The text a table of contents is measured on: one line per entry, the
-/// heading number, the heading's text and the page.
+/// What sets an entry in, once for each level under the first. The spaces do
+/// not break, so an entry never starts on an empty line.
+const LEVEL_INDENT: &str = "\u{a0}\u{a0}\u{a0}\u{a0}";
+
+/// The text a table of contents is measured on: one line per entry, set in by
+/// its level. A line holds the heading number, the heading's text and the page.
+///
+/// A tab leads to the page, and the layout ends it at the right edge
+/// (`PROSE-UI-680`). Right-to-left text takes no tab stop, so a space stands
+/// there instead. A line end or a tab of a heading reads as a space: an entry
+/// is one line.
 ///
 /// It is what the block paints, so its height is the block's height. And a
 /// page number that grows a digit may wrap a line (`PROSE-019`).
 #[must_use]
 pub fn lines(toc: &TableOfContents) -> String {
     let mut out = String::new();
+    let right_to_left = |entry: &TocEntry| {
+        entry
+            .text
+            .chars()
+            .any(crate::logic::layout::measure::right_to_left)
+    };
+    let to_page = if toc.entries.iter().any(right_to_left) {
+        ' '
+    } else {
+        '\t'
+    };
     for (index, entry) in toc.entries.iter().enumerate() {
         if index > 0 {
             out.push('\n');
+        }
+        for _ in 1..entry.level.get() {
+            out.push_str(LEVEL_INDENT);
         }
         if let Some(number) = &entry.heading_number {
             out.push_str(&number.to_string());
             out.push(' ');
         }
-        out.push_str(&entry.text);
+        out.extend(entry.text.chars().map(|c| match c {
+            '\n' | '\t' => ' ',
+            other => other,
+        }));
         if let Some(page) = entry.page {
-            out.push(' ');
+            out.push(to_page);
             out.push_str(&page.to_string());
         }
     }

@@ -27,6 +27,7 @@ use crate::ui::walk::{
 };
 pub use crate::ui::walk::{DARK_GROUND_SHEET, Ground, PAPER, PagePalette, Paper, ThemeInks};
 
+use super::paint_code::{code_ground, fill_code};
 #[cfg(test)]
 pub(crate) use super::paint_margins::margin_ink;
 use super::paint_margins::{margin_box, paint_margins};
@@ -71,13 +72,13 @@ enum RemoteCarets {
 
 /// The content box of a page, on the surface: where its runs are placed.
 #[derive(Clone, Copy, Debug)]
-struct ContentBox {
+pub(super) struct ContentBox {
     /// The left edge of the content, from the sheet's.
-    left: Px<Surface>,
+    pub(super) left: Px<Surface>,
     /// The top of the body, under the header band.
-    body_top: Px<Surface>,
+    pub(super) body_top: Px<Surface>,
     /// The width the text wraps at.
-    width: Px<Surface>,
+    pub(super) width: Px<Surface>,
 }
 
 /// The caret of the paragraph a split opens, before the document names its
@@ -393,6 +394,7 @@ impl ProseUiState {
         // hides them (`PROSE-UI-283`).
         for page in &frame.pages {
             surface.push_transform(Affine::translate((0.0, page.top.get())));
+            fill_code(surface, page);
             fill_cells(surface, page);
             tint_cells(surface, page, palette.accent.multiply_alpha(0.2));
             surface.pop_transform();
@@ -597,6 +599,9 @@ impl ProseUiState {
             };
             let id = block_id(block.block_id);
             let placed = place(content, &run, fragment);
+            if self.shaped.codes.contains_key(&block.block_id) {
+                items.push(PageItem::CodeGround(code_ground(content, &run, fragment)));
+            }
             // A list item draws its marker in the step before its text, on
             // its first line alone.
             if fragment.run_top.get() <= 0.0
@@ -785,4 +790,4 @@ impl ProseUiState {
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "paint_tests.rs"]
-mod tests;
+pub(in crate::ui) mod tests;

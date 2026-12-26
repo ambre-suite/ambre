@@ -56,7 +56,7 @@
 | Cut | Context menu |  | Ctrl+X, Shift+Del | yes |
 | Delete column | Context menu | Context panel |  | yes |
 | Delete footnote | Context menu | Context panel |  | yes |
-| Delete picture | Context menu |  |  | yes |
+| Delete picture | Context menu |  | Del | yes |
 | Delete row | Context menu | Cell bar, Context panel |  | yes |
 | Delete style |  | Context panel |  | yes |
 | Delete table | Context menu | Context panel |  | yes |

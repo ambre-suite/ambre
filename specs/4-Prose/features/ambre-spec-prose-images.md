@@ -40,6 +40,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-492` | `OBS` | A picture MUST stand at the left edge, in the middle or at the right edge of the text, as its alignment names. | this spec section 3 | `ambre_prose::logic::document::picture::tests::a_box_stands_where_its_alignment_puts_it_in_its_column` -- narrower than the column, as wide, and wider; `ambre_prose::ui::input_tests::a_picture_is_drawn_and_pressed_where_its_alignment_puts_it` -- the box drawn, the press and the handles; `ambre_prose::ui::paint::tests::a_picture_moved_to_the_next_page_keeps_its_place_across`; `ambre_prose::ui::input_tests::a_peer_alignment_moves_the_picture_with_nothing_in_focus` | none | verified |
 | `PROSE-UI-644` | `OBS` | With a picture selected, the panel MUST show its section in place of those of the text. | this spec section 4; `CHROME-208` | `ambre_app::shell::prose_picture::the_fields_of_a_picture_write_its_two_texts` -- wasm tier; `ambre_app::shell::prose_picture::a_reader_is_offered_no_field_of_a_picture` -- wasm tier, a reader reads no field | none | verified |
 | `PROSE-UI-493` | `OBS` | The placeholder, the broken mark and the caption of a picture MUST follow its alignment. | this spec section 3 | `ambre_prose::ui::paint::tests::a_placeholder_a_broken_mark_and_a_caption_follow_the_alignment` | none | verified |
+| `PROSE-UI-682` | `OBS` | The caption of a picture MUST be drawn at nine elevenths of the size of the text. | this spec section 3 | `ambre_prose::ui::paint::tests::a_placeholder_a_broken_mark_and_a_caption_follow_the_alignment` | none | verified |
 | `PROSE-UI-496` | `OBS` | A press on the left half of a picture MUST set the caret before it, and a press on the right half after it. | this spec section 4 | `ambre_prose::ui::input_tests::a_press_on_a_picture_sets_the_caret_on_the_side_pressed` -- a picture at the left edge and one at the right | none | verified |
 | `PROSE-UI-495` | `OBS` | With a picture selected, the alignment control MUST show where the picture stands. | this spec section 4 | `ambre_prose::ui::input_tests::an_alignment_command_acts_on_the_selected_picture`; `ambre_prose::tests::chrome_panel::the_alignment_control_reads_and_writes_the_selected_picture` -- wasm tier; `ambre_prose::ui::input_tests::a_peer_alignment_moves_the_picture_with_nothing_in_focus` -- the state behind the control follows a peer and an undo | none | verified |
 | `PROSE-UI-498` | `OBS` | With a picture selected, the alignment control MUST NOT offer Justify. | this spec section 4 | `ambre_prose::tests::chrome_panel::the_alignment_control_reads_and_writes_the_selected_picture` -- wasm tier | none | verified |
@@ -198,7 +199,7 @@ status values are normative in `ambre-spec-template.md`.
   seals every blob, and the document holds an address, not pixels. Before a blob leaves, the Logic
   thread strips its location, device and dates (`PROSE-FEAT-326`). The seal hides them from the
   relay, and the stripping keeps them from every member and every exported file.
-* **Verification.** 104 `verified`: on the host, pure functions, `ProseState` with
+* **Verification.** 105 `verified`: on the host, pure functions, `ProseState` with
   the Sync worker's answers driven by hand, and the recording surface. The alignment control is on
   the wasm tier.
 
@@ -256,7 +257,7 @@ pub enum ImageAlign {
 An alignment is a position and nothing else: no text runs beside a picture. One function,
 `laid_left`, places the box in its column, so the page, the PDF and the handles agree. A picture as
 wide as the text, or scaled down to it, fills the text under every alignment. The caption takes the
-alignment of its picture.
+alignment of its picture, and nine elevenths of the size of the text (`PROSE-UI-682`).
 
 `Left` draws as `Block` and stays its own value, so a document that holds it comes back as it was
 written. Word and OpenDocument write no difference between the two, so an import reads `Block`. An

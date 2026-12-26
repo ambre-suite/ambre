@@ -242,15 +242,8 @@ impl PanelKind {
             Self::Band(..) => &[BAND, PAGE, TEXT],
             Self::Contents => &[CONTENTS, PAGE_AT_CARET],
             Self::Picture => &[PICTURE, PAGE_AT_CARET],
-            Self::Code => &[
-                CODE_BLOCK,
-                PARAGRAPH_STYLE,
-                TEXT,
-                PARAGRAPH,
-                ACTIONS,
-                SOURCE,
-                PAGE_AT_CARET,
-            ],
+            // A code block takes no paragraph style (`PROSE-UI-683`).
+            Self::Code => &[CODE_BLOCK, TEXT, PARAGRAPH, ACTIONS, SOURCE, PAGE_AT_CARET],
             Self::Note(_) => &[TEXT, PARAGRAPH],
         }
     }
@@ -670,6 +663,24 @@ pub fn bar_style_words(
             }
         }
     }
+}
+
+/// The words a style list reads over `values`: Code in a code block
+/// (`PROSE-UI-683`), else what [`bar_style_words`] names.
+#[must_use]
+pub fn style_words(values: &crate::message::SelectionValues) -> ambre_commands::TitleWords {
+    if in_code(values) {
+        ambre_commands::words!("Code")
+    } else {
+        bar_style_words(values.kind)
+    }
+}
+
+/// Whether every block of the selection is a code block.
+#[must_use]
+pub fn in_code(values: &crate::message::SelectionValues) -> bool {
+    values.text_kind
+        == ambre_commands::Reading::Uniform(crate::logic::layout::measure::TextKind::Code)
 }
 
 /// The list markers the paragraph section offers.
