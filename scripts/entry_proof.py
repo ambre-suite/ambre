@@ -66,7 +66,7 @@ APPLICATIONS = {
     "5-Murmure": "murmure",
 }
 # The applications whose every row is held, and not the changed rows alone.
-CAUGHT_UP: tuple[str, ...] = ()
+CAUGHT_UP: tuple[str, ...] = ("2-Trame",)
 
 # The rows edited between the last landing and this gate, by the digest of their
 # text. Each belongs to an application another change was writing that day. An
@@ -111,13 +111,16 @@ CALL = re.compile(r"(?<![\w!])([a-z_]\w*)\s*(?:::<[^()]*?>\s*)?\(")
 
 # The event roots. The native root is two tokens: a view is handed an input,
 # and the input is one a host sends. A helper often holds only one of them.
+# A finger reaches the view through a call of its own, which names it whole.
 VIEW_CALL = "view call"
 VIEW_INPUT = "view input"
+VIEW_TOUCH = "view touch"
 PAGE_EVENT = "page event"
 DRIVER_EVENT = "driver event"
 ROOTS = (
     (VIEW_CALL, re.compile(r"\.handle_input\(")),
     (VIEW_INPUT, re.compile(r"\b(?:InputEvent|ProseInput)::[A-Z]")),
+    (VIEW_TOUCH, re.compile(r"\.touch_down\(")),
     (PAGE_EVENT, re.compile(r"\.dispatch_event\(|\.click\(\)")),
 )
 DRIVER = re.compile(r"\.perform\(")
@@ -266,7 +269,7 @@ class TestCode:
 
 
 def starts_from_event(tokens: frozenset[str]) -> bool:
-    return bool({PAGE_EVENT, DRIVER_EVENT} & tokens) or {VIEW_CALL, VIEW_INPUT} <= tokens
+    return bool({VIEW_TOUCH, PAGE_EVENT, DRIVER_EVENT} & tokens) or {VIEW_CALL, VIEW_INPUT} <= tokens
 
 
 class Row:

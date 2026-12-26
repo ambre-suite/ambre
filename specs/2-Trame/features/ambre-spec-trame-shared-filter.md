@@ -43,7 +43,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-FEAT-034` | `PRE` | The rows MUST be tested on their computed value, never on their text. | this spec section 3 | `ambre_trame::logic::tests::group13::a_filter_reads_the_computed_value` | none | verified |
 | `TRAME-FEAT-032` | `POST` | A filter MUST hold one condition per column, and show a row only when the row meets every condition. | this spec section 3; `research/ambre-trame-open-choices-study.md` section 2 | not built | unbuilt -- lands with the `Trame takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 | `TRAME-256` | `POST` | A condition MUST compare text whatever its case. | this spec section 3 | `ambre_trame::logic::tests::group5::a_condition_compares_text_whatever_its_case` -- equality, the order and the substring tests | none | verified |
-| `TRAME-FEAT-045` | `POST` | Applying a filter MUST hide every row that fails the test and no other. | this spec section 3 | `ambre_trame::logic::tests::group4::shared_filter_by_values_hides_nonmatching`; `::shared_filter_condition_greater_than` -- both assert the hidden mark row by row, one per filter kind | none | verified |
+| `TRAME-FEAT-045` | `POST` | Applying a filter MUST hide every row that fails the test and no other. | this spec section 3 | `ambre_trame::logic::tests::group4::shared_filter_by_values_hides_nonmatching`; `::shared_filter_condition_greater_than` -- both assert the hidden mark row by row, one per filter kind; `ambre_app::shell::trame_entries::the_filter_entries_hide_rows_and_show_them_again` | none | verified |
 | `TRAME-FEAT-033` | `POST` | Applying a filter MUST report the number of rows it shows out of the rows of its range. | this spec section 4; `research/ambre-trame-open-choices-study.md` section 2 | not built | unbuilt -- lands with the `Trame takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 | `TRAME-FEAT-007` | `POST` | An undo MUST remove a filter in one step, like any other change to the sheet. | this spec section 2, row 6 | `ambre_trame::logic::tests::group5::shared_filter_is_undoable`; `ambre_trame::logic::tests::group2::filtered_column_edit_is_one_undo_item` | none | verified |
 | `TRAME-FEAT-035` | `FRAME` | Applying a filter MUST NOT change any cell value. | this spec section 5 | `ambre_trame::logic::tests::group13::a_filter_and_its_clear_keep_every_cell` -- the whole cells map compared; `ambre_trame::logic::tests::group5::shared_filter_does_not_affect_sum` | none | verified |
@@ -56,7 +56,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-FEAT-038` | `POST` | Clearing MUST remove both the definition and the hidden rows. | this spec section 3 | `ambre_trame::logic::tests::group5::clear_filter_unhides_and_noops_when_absent` -- the `unhides` half | none | verified |
+| `TRAME-FEAT-038` | `POST` | Clearing MUST remove both the definition and the hidden rows. | this spec section 3 | `ambre_trame::logic::tests::group5::clear_filter_unhides_and_noops_when_absent` -- the `unhides` half; `ambre_app::shell::trame_entries::the_filter_entries_hide_rows_and_show_them_again` | none | verified |
 | `TRAME-FEAT-039` | `FRAME` | Clearing MUST NOT change any cell value. | this spec section 5 | `ambre_trame::logic::tests::group13::a_filter_and_its_clear_keep_every_cell` | none | verified |
 | `TRAME-FEAT-040` | `FAIL` | Clearing with no filter active MUST reach no collaborator. | this spec section 4 | `ambre_trame::logic::tests::group5::clear_filter_unhides_and_noops_when_absent` -- the `noops_when_absent` half; `::shared_filter_noop_guards` | none | verified |
 
@@ -240,10 +240,10 @@ Everything the user touches. The menu carrying the two entries is
 
 | Trigger | Sends | Behaviour |
 |---|---|---|
-| the button on the range's first row | opens the popover | a click selects the button's column first, so the popover and the menu path are one path with two entry points |
-| context menu, "Filter by column" | opens the popover | over the active column. The entry reads "Clear filter" while a filter is active |
-| context menu, "Clear filter" | `ClearActiveFilter` | with no filter active it is a no-op, and nothing reaches the other users |
-| the popover, on apply | `ApplyFilterToActiveColumn { kind }` | the Logic thread resolves the column against the active cell it tracks |
+| the button on the range's first row | opens the popover | a click selects the button's column first, so the popover and the menu path are one path with two entry points (`TRAME-FEAT-045`) |
+| context menu, "Filter the column" | opens the popover | over the active column. The entry reads "Remove filter" while a filter is active (`TRAME-FEAT-045`) |
+| context menu, "Remove filter" | `ClearActiveFilter` | with no filter active it is a no-op, and nothing reaches the other users (`TRAME-FEAT-038`) |
+| the popover, on apply | `ApplyFilterToActiveColumn { kind }` | the Logic thread resolves the column against the active cell it tracks (`TRAME-FEAT-045`) |
 
 **The popover** offers the two kinds:
 

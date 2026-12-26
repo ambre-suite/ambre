@@ -59,14 +59,14 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-073` | `POST` | Reordering the tabs MUST put the sheet at the slot it was dropped on. | this spec section 4 | `ambre_trame::logic::tests::group3::move_sheet_reorders_tabs` | none | verified |
+| `TRAME-073` | `POST` | Reordering the tabs MUST put the sheet at the slot it was dropped on. | this spec section 4 | `ambre_trame::logic::tests::group3::move_sheet_reorders_tabs`; `ambre_app::shell::trame_entries::the_tabs_open_move_hide_and_go` | none | verified |
 | `TRAME-162` | `FRAME` | Reordering the tabs MUST NOT change a cell, a style or a formula. | this spec section 4 | `ambre_trame::logic::tests::group11::a_tab_reorder_changes_no_content` | none | verified |
 
 ### 1.6 Delete a sheet
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-163` | `FAIL` | Deleting the last remaining sheet MUST be refused, with a message and no write. | this spec section 4 | `ambre_trame::logic::tests::group3::delete_last_sheet_rejected` -- it asserts both the error event and the absence of an update | none | verified |
+| `TRAME-163` | `FAIL` | Deleting the last remaining sheet MUST be refused, with a message and no write. | this spec section 4 | `ambre_trame::logic::tests::group3::delete_last_sheet_rejected` -- it asserts both the error event and the absence of an update; `ambre_app::shell::trame_entries::the_tabs_open_move_hide_and_go` | none | verified |
 | `TRAME-075` | `POST` | Deleting the sheet a user is reading MUST leave that user on another one. | this spec section 2, row 3 | `ambre_trame::logic::tests::group3::delete_active_sheet_falls_back`; `ambre_trame::logic::tests::group9::a_peer_delete_of_the_sheet_being_read_leaves_the_reader_on_another` | none | verified |
 | `TRAME-076` | `POST` | Deleting a sheet MUST leave none of its data in the document. | this spec section 6 | `ambre_trame::logic::tests::group3::deleted_sheet_leaves_no_data` | none | verified |
 | `TRAME-164` | `FRAME` | Deleting a sheet MUST NOT touch another sheet's data. | this spec section 5 | `ambre_trame::logic::tests::group11::a_sheet_delete_leaves_the_other_sheets` | none | verified |
@@ -75,14 +75,14 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-165` | `FRAME` | Switching tabs MUST NOT change the document, and MUST reach no collaborator. | this spec section 3 | `ambre_trame::logic::tests::group11::a_tab_switch_writes_nothing` | none | verified |
+| `TRAME-165` | `FRAME` | Switching tabs MUST NOT change the document, and MUST reach no collaborator. | this spec section 3 | `ambre_trame::logic::tests::group11::a_tab_switch_writes_nothing`; `ambre_app::shell::trame_entries::the_tabs_open_move_hide_and_go` | none | verified |
 
 ### 1.8 Hide a sheet
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-344` | `POST` | Hiding a sheet MUST take its tab out of the strip, and keep its cells and the formulas that read them. | this spec section 4 | `ambre_trame::logic::sheets::tests::a_hidden_sheet_leaves_the_strip_and_keeps_its_formulas` -- a formula of a shown sheet reads the hidden cell before and after a change | none | verified |
-| `TRAME-345` | `FAIL` | Hiding the last shown sheet MUST be refused, with a message and no write. | this spec section 4 | `ambre_trame::logic::sheets::tests::hiding_the_last_shown_sheet_is_refused` -- the only sheet, and the last shown beside a hidden one: the error event, no update, no op | none | verified |
+| `TRAME-344` | `POST` | Hiding a sheet MUST take its tab out of the strip, and keep its cells and the formulas that read them. | this spec section 4 | `ambre_trame::logic::sheets::tests::a_hidden_sheet_leaves_the_strip_and_keeps_its_formulas` -- a formula of a shown sheet reads the hidden cell before and after a change; `ambre_app::shell::trame_entries::the_tabs_open_move_hide_and_go` | none | verified |
+| `TRAME-345` | `FAIL` | Hiding the last shown sheet MUST be refused, with a message and no write. | this spec section 4 | `ambre_trame::logic::sheets::tests::hiding_the_last_shown_sheet_is_refused` -- the only sheet, and the last shown beside a hidden one: the error event, no update, no op; `ambre_app::shell::trame_entries::the_tabs_open_move_hide_and_go` | none | verified |
 | `TRAME-346` | `POST` | Hiding the sheet a user is reading MUST leave that user on a shown sheet. | this spec section 2, row 6 | `ambre_trame::logic::sheets::tests::hiding_the_sheet_being_read_leaves_the_reader_on_a_shown_one` -- the reader's own hide, a peer's hide, and a delete that skips a hidden tab | none | verified |
 | `TRAME-349` | `FRAME` | Hiding a sheet MUST NOT change a cell, a style, a formula or the tab order. | this spec section 4 | `ambre_trame::logic::sheets::tests::a_hide_or_a_show_changes_no_content_nor_order` | none | verified |
 
@@ -180,7 +180,7 @@ not painted on the canvas.
 
 | Part | Behaviour |
 |---|---|
-| a tab | the sheet's name, on a rounded label with no separator. The active one reads on the sunken ground, in bold, over a line of the accent (`TRAME-UI-207`), and a click activates its sheet |
+| a tab | the sheet's name, on a rounded label with no separator. The active one reads on the sunken ground, in bold, over a line of the accent (`TRAME-UI-207`), and a click activates its sheet (`TRAME-165`) |
 | the `+` button | a 22 px icon button. It adds a sheet at the end of the strip, and leaves the reader on the sheet they were on (`TRAME-159`) |
 | a double-click on a tab | renames it in place. A name the rule refuses keeps the editor open, its reason on the field (`TRAME-234`) |
 | a drag of a tab | reorders the strip, dropping at the slot under the pointer (`TRAME-073`) |

@@ -54,6 +54,8 @@ fn an_ignored_chord_acts() { rig.chord(Key::Enter); }
 fn a_gated_chord_acts() { rig.chord(Key::Enter); }
 fn no_test_acts() { rig.chord(Key::Enter); }
 #[test]
+fn a_finger_acts() { view.touch_down(at); }
+#[test]
 fn a_shared_name_acts() { rig.chord(Key::Enter); }
 """
 OTHER = """
@@ -102,10 +104,11 @@ class Proofs(Case):
     def test_a_helper_chain_to_an_input_proves(self) -> None:
         self.assertEqual(self.proof("`ambre_trame::view::tests::a_chord_acts`"), ep.PROVED)
 
-    def test_a_click_a_script_and_a_driver_prove(self) -> None:
+    def test_a_click_a_finger_a_script_and_a_driver_prove(self) -> None:
         for cited in ("ambre_trame::chrome_ui::a_click_acts",
                       "ambre_belt::trame::tests::a_script_acts",
                       "ambre_belt::trame::tests::a_driver_acts",
+                      "ambre_trame::chrome_ui::a_finger_acts",
                       "ambre_trame::view::tests::a_gated_chord_acts"):
             with self.subTest(cited):
                 self.assertEqual(self.proof(f"`{cited}`"), ep.PROVED)

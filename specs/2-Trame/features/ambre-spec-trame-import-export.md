@@ -165,7 +165,7 @@ gesture: the rows above hold Trame's half, and the rows below hold the codec's.
 * **Boundary.** a local file, in both directions, and nothing else. Every conversion stays in the
   Main instance, no plaintext file reaches the server, no round trip and no third-party bridge
   (`TRAME-IO-001`, `TRAME-IO-033`, `TRAME-IO-002`, `TRAME-IO-030`).
-* **Verification.** 99 `verified`, 5 `unimplemented`. The rows hold the round trip of the two
+* **Verification.** 100 `verified`, 5 `unimplemented`. The rows hold the round trip of the two
   gestures and their frame conditions. An import is one undo item, an empty file writes nothing, and
   an export or a save changes nothing. Every refusal answers, and the browser tier reads a file
   picked on a full queue land once it drains. A gate and `deny.toml` keep every conversion in the
@@ -187,6 +187,7 @@ rows of sections 1.6 to 1.9 hold an `.ods` file through the same map. `TRAME-IO-
 | `TRAME-IO-069` | `FAIL` | A malformed or hostile OpenDocument file, or a package of another kind, MUST fail as a typed error, never as a panic. | this spec section 3; `TRAME-IO-061` | `ambre_xlsx::model_props::random_bytes_never_panic_the_ods_reader`; `::a_corrupted_ods_never_panics_the_reader`; `::a_hostile_content_part_never_panics_the_ods_reader`; `ambre_xlsx::fixtures::a_file_of_the_other_format_or_kind_is_refused_with_its_reason`; `ambre_opc::package::tests::an_opendocument_package_of_another_type_or_none_is_refused` | none | verified |
 | `TRAME-IO-070` | `FRAME` | One workbook MUST always write one sequence of OpenDocument bytes. | this spec section 3; `TRAME-IO-059` | `ambre_xlsx::fixtures::one_workbook_writes_one_sequence_of_ods_bytes` | none | verified |
 | `TRAME-IO-071` | `POST` | A user MUST be able to import an OpenDocument spreadsheet and to export the workbook as one. | this spec section 4 | `ambre_trame::logic::xlsx_tests::the_file_menu_offers_the_opendocument_import_and_export` -- the menu entry resolves to the export, through the Office module, as a command that writes nothing | none | verified |
+| `TRAME-IO-131` | `POST` | Each import entry MUST open a picker of its own format, and each export entry MUST ask for its own format. | this spec section 4; `CHROME-298`; `CHROME-300` | `ambre_app::shell::trame_entries::each_import_entry_opens_its_picker_and_sends_the_file`; `ambre_app::shell::trame_entries::each_export_entry_asks_for_its_format` -- from the Export submenu and from the palette | none | verified |
 | `TRAME-IO-120` | `POST` | The report of an OpenDocument export MUST name each data validation as dropped: the writer has no place for one. | this spec section 3; `TRAME-IO-068` | `ambre_xlsx::validations::an_ods_write_reports_each_data_validation_dropped` | none | verified |
 | `TRAME-IO-121` | `POST` | The report of an OpenDocument export MUST name each conditional format as dropped: the writer has no place for one. | this spec section 3; `TRAME-IO-068` | `ambre_xlsx::conditional::an_ods_write_reports_each_conditional_format_dropped` | none | verified |
 
@@ -445,14 +446,16 @@ report (`INTEROP-003`):
 
 | Trigger | What happens |
 |---|---|
-| the toolbar Import button | a file picker opens, accepting `.csv`; the chosen file is read on the main thread and sent as bytes |
-| the toolbar Export button | the Logic thread reads the active sheet, the converter thread writes the bytes, and the Logic thread answers with them |
-| the menu entry Import Excel workbook | a file picker opens, accepting `.xlsx` and `.xlsm`; each sheet of the file lands as a new sheet |
-| the menu entry Export Excel workbook | the whole workbook leaves as one `.xlsx` file, named after its first sheet |
-| the menu entry Import OpenDocument spreadsheet | a file picker opens, accepting `.ods`; each sheet of the file lands as a new sheet, as from Excel |
-| the menu entry Export OpenDocument spreadsheet | the whole workbook leaves as one `.ods` file, named after its first sheet |
-| the toolbar Save button | the whole workbook leaves as a native `.ambre` file, on the same answer path, and the button's own label says the file is not encrypted (`ambre-spec-docfile.md`, `DOCFILE-001`, `DOCFILE-009`) |
-| the answer | the UI thread wraps the bytes in a browser download; no canvas state changes |
+| Import CSV, in the palette | a file picker opens, accepting `.csv`; the chosen file is read on the main thread and sent as bytes (`TRAME-IO-131`) |
+| Comma-separated values, in the Export submenu, or Export CSV in the palette | the Logic thread reads the active sheet, the converter thread writes the bytes, and the Logic thread answers with them (`TRAME-IO-131`) |
+| Import Excel workbook, in the palette | a file picker opens, accepting `.xlsx` and `.xlsm`; each sheet of the file lands as a new sheet (`TRAME-IO-131`) |
+| Microsoft Excel, in the Export submenu, or Export Excel workbook in the palette | the whole workbook leaves as one `.xlsx` file, named after its first sheet (`TRAME-IO-131`) |
+| Import OpenDocument spreadsheet, in the palette | a file picker opens, accepting `.ods`; each sheet of the file lands as a new sheet, as from Excel (`TRAME-IO-131`) |
+| OpenDocument, in the Export submenu, or Export OpenDocument spreadsheet in the palette | the whole workbook leaves as one `.ods` file, named after its first sheet (`TRAME-IO-131`) |
+| Save to a file, in the palette | the whole workbook leaves as a native `.ambre` file, on the same answer path, and the label of the entry says the file is not encrypted (`ambre-spec-docfile.md`, `DOCFILE-001`, `DOCFILE-009`) (`TRAME-IO-131`) |
+
+Import..., in the Ambre menu, opens one picker for every format (`CHROME-298`). The UI thread wraps
+the bytes of an answer in a browser download, and no canvas state changes.
 
 The picker is transient: it is never attached to the page, and it lives until the user picks a file
 or drops it.

@@ -357,17 +357,17 @@ error rather than a silent drop (`TRAME-UI-006`).
 
 | `TrameEvent` | Canvas effect |
 |---|---|
-| `ViewportData` | cache the payload, set the funnel of its filter, mark the frame dirty |
-| `DataReset`, `CondFormatsUpdated` | re-request the viewport |
+| `ViewportData` | cache the payload, set the funnel of its filter, mark the frame dirty (`TRAME-UI-005`, `TRAME-UI-024`) |
+| `DataReset`, `CondFormatsUpdated` | re-request the viewport (`TRAME-167`) |
 | `CellsChanged` | re-request the cells of the window the range covers, unless a later request for the whole window already carries them (`TRAME-UI-184`). The one-slot queue keeps a pending window request over a ranged one, and joins two ranged ones |
-| `SheetList` | refresh the tab strip |
-| `SelectRange` | set the selection, park the input, announce it |
-| `FilterApplied`, `FilterCleared` | set or clear the funnel badge on the column |
-| `FindResult` | set the highlight set and navigate to the first match |
-| `Error` | log it and announce it |
-| `Interop(ExportReady { .. })` | trigger the browser download |
-| `Clipboard` | build the transport blob and mark it pending for the host |
-| every chrome-only variant: `StyleApplied`, `UndoState`, `MergeRejected`, `MergeConflictDetected`, `SelectionStats`, `ColumnValues`, `ReplaceDone`, `PasteRejected`, `SortComplete`, every other `Interop` answer, validation and protection | an explicit no-op on the canvas -- the chrome relay owns them |
+| `SheetList` | refresh the tab strip (`TRAME-079`) |
+| `SelectRange` | set the selection, park the input, announce it (`CHROME-023`) |
+| `FilterApplied`, `FilterCleared` | set or clear the funnel badge on the column (`TRAME-FEAT-043`, `TRAME-UI-251`) |
+| `FindResult` | set the highlight set and navigate to the first match (`FIND-004`) |
+| `Error` | log it and announce it (`TRAME-UI-120`) |
+| `Interop(ExportReady { .. })` | trigger the browser download (`TRAME-IO-004`) |
+| `Clipboard` | build the transport blob and mark it pending for the host (`TRAME-UI-059`) |
+| every chrome-only variant: `StyleApplied`, `UndoState`, `MergeRejected`, `MergeConflictDetected`, `SelectionStats`, `ColumnValues`, `ReplaceDone`, `PasteRejected`, `SortComplete`, every other `Interop` answer, validation and protection | an explicit no-op on the canvas -- the chrome relay owns them (`TRAME-UI-006`) |
 
 Each viewport answer carries a version, and the UI drops one older than the last it took
 (`features/ambre-spec-trame-grid-viewport.md`, `TRAME-UI-005`).

@@ -69,6 +69,14 @@ pub(crate) mod toile_snap;
 #[cfg(test)]
 #[path = "toile_text_bar_tests.rs"]
 mod toile_text_bar;
+/// The browser-tier tests of each entry of a sheet, from its press.
+#[cfg(test)]
+#[path = "trame_entries_tests.rs"]
+mod trame_entries;
+/// A sheet as its page mounts it, for the tests of its entries.
+#[cfg(test)]
+#[path = "trame_page_tests.rs"]
+mod trame_page;
 
 use app_root::AppRoot;
 pub(crate) use app_root::{AccountMenu, AccountWiring};

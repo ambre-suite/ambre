@@ -33,6 +33,7 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `TRAME-UI-064` | `POST` | A cut MUST clear its source only once the paste lands. | this spec section 4 | `ambre_trame::ui::view::view_tests::a_cut_clears_its_source_behind_the_paste` -- the copy writes nothing, and the paste goes out before the clear | none | verified |
 | `TRAME-UI-125` | `FRAME` | A cut MUST NOT clear its source when the paste did not reach the document. | this spec section 5; derived | `ambre_trame::ui::view::view_tests::a_refused_paste_leaves_the_cut_source`; `ambre_trame::ui::view::view_tests::moved_lines::a_refused_paste_of_a_cut_keeps_its_source` -- a paste a peer's insert refuses; `ambre_trame::ui::view::view_tests::a_refused_source_clear_keeps_the_cut_range` | none | verified |
+| `TRAME-UI-301` | `POST` | With no session open, Escape MUST drop the outline of the copied range and cancel a pending cut. | this spec section 4 | `ambre_trame::ui::view::view_tests::entries::escape_drops_the_outline_and_the_pending_cut` | none | verified |
 | `TRAME-UI-277` | `FRAME` | A cut pasted on another sheet MUST NOT clear a cell of that sheet. | this spec section 5; derived | `ambre_trame::ui::view::view_tests::a_cut_pasted_on_another_sheet_clears_nothing_there` | none | verified |
 | `TRAME-UI-288` | `FRAME` | A cut MUST NOT clear a line it did not take, when a peer moves the lines before its paste. | this spec section 5; `features/ambre-spec-trame-selection.md` (`TRAME-UI-286`) | `ambre_trame::ui::view::view_tests::moved_lines::a_cut_clears_the_block_it_took` -- a row inserted above the block moves the clear, and one inserted inside ends the cut | none | verified |
 
@@ -43,7 +44,8 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-061` | `POST` | A pasted formula MUST have its relative references shifted by the paste offset. | this spec section 3 | `ambre_trame::logic::tests::group5::paste_reindexes_relative_formula`; `ambre_belt::trame_grid::tests::a_copied_range_pastes_with_its_formula_shifted` -- in the browser, `Ctrl+C` then `Ctrl+V` | none | verified |
 | `TRAME-UI-063` | `POST` | A paste MUST be one undo item, whatever the size of the range. | this spec section 3 | `ambre_trame::logic::tests::group10::a_paste_is_one_undo_item` | none | verified |
 | `TRAME-UI-065` | `POST` | A paste MUST prefer this tab's own copy while the clipboard still carries its ownership token. | this spec section 3 | `ambre_trame::ui::view::view_tests::a_paste_takes_the_highest_rung_it_can_serve` -- the kept copy answers on the token; `ambre_app::host::pipe::tests::a_paste_event_and_the_paste_button_end_in_one_call` -- the token read back decides it, in the browser tier | none | verified |
-| `TRAME-UI-174` | `POST` | A plain paste MUST land the plain-text mirror as literal cells, whatever typed payload the clipboard or this tab's own copy holds. | this spec section 4; `PROSE-UI-227` | `ambre_trame::ui::view::view_tests::a_plain_paste_lands_the_text_alone` -- the kept copy and the typed payload stay unread on this tab's token; `ambre_trame::ui::commands::tests::the_cell_menu_lists_the_rows_of_the_mockup` -- the cell menu offers the entry; `::the_keymap_binds_no_clipboard_chord` -- the chord reaches the browser `paste` event | none | verified |
+| `TRAME-UI-174` | `POST` | A plain paste MUST land the plain-text mirror as literal cells, whatever typed payload the clipboard or this tab's own copy holds. | this spec section 4; `PROSE-UI-227` | `ambre_trame::ui::view::view_tests::a_plain_paste_lands_the_text_alone` -- the kept copy and the typed payload stay unread on this tab's token; `ambre_trame::ui::commands::tests::the_cell_menu_lists_the_rows_of_the_mockup` -- the cell menu offers the entry; `::the_keymap_binds_no_clipboard_chord` -- the chord reaches the browser `paste` event; `ambre_app::shell::trame_entries::the_plain_paste_chord_lands_the_text` | none | verified |
+| `TRAME-UI-303` | `POST` | A clipboard chord MUST stay with the browser, and the copy, cut and paste events it raises MUST act on the selected cells. | this spec section 4; `ambre-spec-commands.md`, `UI-THREAD-011` | `ambre_app::shell::trame_entries::the_clipboard_chords_ride_the_events_of_the_browser` -- the six chords, then a copy, a cut and a paste | none | verified |
 | `TRAME-UI-062` | `FRAME` | A paste that skips blanks MUST NOT touch the destination of a blank source cell. | this spec section 3; `research/ambre-trame-open-choices-study.md` section 2 | not built | unbuilt -- lands with the `Trame takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced. A plain paste clears that destination | unimplemented |
 
 * **Budget.** none: a copy serialises the selection once, and
@@ -51,7 +53,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** the OS clipboard carries the selection out of the application, in plaintext, by the
   user's own gesture. `ambre-spec-clipboard.md` fixes what it may hold and the window it may be
   written in. Nothing here reaches the relay or holds a key.
-* **Verification.** 11 `verified`, 1 `unimplemented`. What holds is the rules that live in the Logic
+* **Verification.** 13 `verified`, 1 `unimplemented`. What holds is the rules that live in the Logic
   thread, and two peers that paste and cut over each other's edits converge. Above the seam, a
   native test drives the view. The kept copy answers on the token, and a cut clears its source only
   behind its paste. The token itself is browser state, held in the browser tier.
@@ -107,11 +109,11 @@ puts in the transport, never how the seam works.
 
 | Gesture | Effect |
 |---|---|
-| `Ctrl+C`, `Ctrl+X`, `Ctrl+V` | ride the native clipboard events; they are not decoded as key chords |
-| `Ctrl+Insert`, `Shift+Insert`, `Shift+Delete` | the legacy set, mapped to the same three intents (`ambre-spec-commands.md`, `UI-THREAD-011`) |
-| the context menu | `Cut`, `Copy`, `Paste` and `Paste as plain text`, cell scope only (`features/ambre-spec-trame-context-menu.md section 3`) |
+| `Ctrl+C`, `Ctrl+X`, `Ctrl+V` | ride the native clipboard events; they are not decoded as key chords (`TRAME-UI-303`) |
+| `Ctrl+Insert`, `Shift+Insert`, `Shift+Delete` | the legacy set, mapped to the same three intents (`ambre-spec-commands.md`, `UI-THREAD-011`) (`TRAME-UI-303`) |
+| the context menu | `Cut`, `Copy`, `Paste` and `Paste as plain text`, cell scope only (`features/ambre-spec-trame-context-menu.md section 3`) (`TRAME-UI-085`) |
 | `Ctrl+Shift+V`, or its menu entry | the plain-text mirror alone, as literal cells (`TRAME-UI-174`) |
-| `Escape` | drops the marching ants and cancels a pending cut |
+| `Escape` | drops the marching ants and cancels a pending cut (`TRAME-UI-301`) |
 
 **Inside an edit session** the selection of the text wins: a copy returns the selected substring and
 a cut deletes it. The grid range is only consulted in navigation mode.
@@ -120,9 +122,9 @@ a cut deletes it. The grid range is only consulted in navigation mode.
 
 | What | Drawn as |
 |---|---|
-| the copied range | an animated dashed outline, until Escape or the next copy |
-| the pasted range | selected as a whole, anchor at the landing cell |
-| a refused paste | a toast, raised from `PasteRejected`, which nothing constructs (section 6) |
+| the copied range | an animated dashed outline, until Escape or the next copy (`TRAME-UI-301`) |
+| the pasted range | selected as a whole, anchor at the landing cell (`TRAME-UI-065`) |
+| a refused paste | a toast, raised from `PasteRejected`, which nothing constructs (section 6) (`TRAME-UI-125`) |
 
 ---
 

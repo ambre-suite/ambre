@@ -110,13 +110,14 @@ and the name is the unit two concurrent writers race for.
 
 | Question | Answer |
 |---|---|
-| How a name is written | a bareword inside a formula: `=SUM(TOTAL)` |
-| When the grammar tries it | last: after a function call, a qualified reference, an error literal and a plain reference |
+| How a name is written | a bareword inside a formula: `=SUM(TOTAL)` (`TRAME-064`) |
+| When the grammar tries it | last: after a function call, a qualified reference, an error literal and a plain reference (`TRAME-155`) |
 | What a name may be called | an ASCII letter or underscore, then ASCII letters, digits and underscores: a `Validated<DefinedName>`. `DefineName` also refuses a word the grammar reads first (`TRAME-155`) |
-| What `TRUEVALUE` is | a name. A bareword merely starting with `TRUE` is not the boolean |
-| Where a name may be used | any formula in the workbook. There is no per-sheet scope |
-| How a user defines one | no way. No name manager, no dialog, no menu entry sends either command |
-| What the formula bar shows | the name, never the coordinates: the expansion happens after the text is stored |
+| What `TRUEVALUE` is | a name. A bareword merely starting with `TRUE` is not the boolean (`TRAME-393`) |
+| Where a name may be used | any formula in the workbook. There is no per-sheet scope (`TRAME-062`) |
+| What the formula bar shows | the name, never the coordinates: the expansion happens after the text is stored (`TRAME-032`) |
+
+A user has no way to define a name: no name manager, dialog or menu entry sends either command.
 
 ---
 
