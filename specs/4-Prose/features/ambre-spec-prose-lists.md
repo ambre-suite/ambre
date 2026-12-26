@@ -87,7 +87,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-570` | `POST` | A press on the box of a checklist item MUST tick it, or clear it when it is ticked, as one undo step. | this spec section 4 | `ambre_prose::ui::checkbox::tests::a_press_on_the_box_ticks_and_clears_its_item`; `::a_bullet_that_looks_like_a_box_is_not_ticked`; `ambre_belt::prose::tests::a_press_on_a_checklist_box_ticks_and_clears_it` | none | verified |
+| `PROSE-UI-570` | `POST` | A press on the box of a checklist item MUST tick it, or clear it when it is ticked, as one undo step. | this spec section 4 | `ambre_prose::ui::checkbox::tests::a_press_on_the_box_ticks_and_clears_its_item`; `::two_presses_before_an_answer_tick_the_item_and_clear_it`; `::a_bullet_that_looks_like_a_box_is_not_ticked`; `ambre_belt::prose::tests::a_press_on_a_checklist_box_ticks_and_clears_it` | none | verified |
 | `PROSE-UI-574` | `FRAME` | A press on a box MUST NOT move the caret or change another item. | this spec section 4 | `ambre_prose::ui::checkbox::tests::a_press_on_the_box_ticks_and_clears_its_item` | none | verified |
 | `PROSE-UI-573` | `FAIL` | A press on a box by a viewer MUST leave the document as it was. | this spec section 4 | `ambre_logic::dispatch::tests::a_viewer_ticks_no_box` | none | verified |
 
