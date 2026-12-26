@@ -238,7 +238,7 @@ The other stories of this area have shipped; `ambre-roadmap-journal.md` holds th
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` Murmure has its sounds | MVP | the ring of a received call is the one sound of the suite. A direct message, a mention, the wait of a caller, a member who joins or leaves a call, the microphone cut or opened, and the end or the loss of a call are all silent. Each gets a short sound the page synthesizes. The user sets a volume and a switch for the messages and for the calls. A burst sounds once, several open tabs sound once, and a muted channel or do not disturb sounds nothing. The owner picks each sound by ear on a page of variants before the code. Done when a row binding each reads `verified` |
+| `[ ]` Murmure has its sounds | MVP | the ring of a received call is the one sound of the suite. A direct message, a mention, the wait of a caller, a member who joins or leaves a call, the microphone cut or opened, and the end or the loss of a call are all silent. Each gets a short sound the page synthesizes. The user sets a volume and a switch for the messages and for the calls. A burst sounds once, several open tabs sound once, and a muted channel or do not disturb sounds nothing. The owner picked them by ear on 2026-12-26: felted wood for all ten, as `research/mockups/murmure-sounds.js` defines them. Done when a row binding each reads `verified` |
 | `[ ]` A ring reaches every page of the suite | MVP | the ring alert sits in the Murmure shell, so a Prose, Trame or Toile page rings nothing. Done when any open page of the user rings for a call of a direct message, and rows read `verified` |
 
 ---
