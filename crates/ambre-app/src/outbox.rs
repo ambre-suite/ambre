@@ -24,8 +24,11 @@
 
 use ambre_bus::conduit::Sender;
 use ambre_bus::{
-    ChannelPlane, Embed, Lane, LossyOutcome, Outbox, PlaneOf, Port, SendOutcome, is_lossy_class,
+    ChannelPlane, Embed, Lane, LossyOutcome, Mutation, Outbox, PlaneOf, Port, SendOutcome,
+    is_lossy_class,
 };
+use ambre_core::Role;
+use ambre_core::id::{Document, Id};
 use ambre_logic::app::{AppCommand, LogicCommand};
 use ambre_murmure::message::Murmure;
 use leptos::prelude::{LocalStorage, StoredValue, UpdateValue, WithValue};
@@ -89,7 +92,9 @@ impl ShellOutbox {
     /// The view holds through the launcher's lane, so a close the launcher
     /// sends never overtakes an edit the view holds (`BUS-037`). Once the
     /// page drops the lane, the port carries nothing.
-    pub(crate) fn port<A: 'static, P: ChannelPlane + PlaneOf<P> + 'static>(&self) -> Port<A, P>
+    pub(crate) fn port<A: Mutation + 'static, P: ChannelPlane + PlaneOf<P> + 'static>(
+        &self,
+    ) -> Port<A, P>
     where
         AppCommand: Embed<A>,
         Murmure: PlaneOf<P>,
@@ -148,6 +153,22 @@ impl ShellOutbox {
     pub(crate) fn is_busy(&self) -> bool {
         self.hold
             .try_with_value(|hold| hold.outbox.is_busy())
+            .unwrap_or(false)
+    }
+
+    /// Take the role of the user on a document, and answer whether the right
+    /// to write changed (`BUS-050`).
+    pub(crate) fn set_role(&self, document_id: Id<Document>, role: Role) -> bool {
+        self.hold
+            .try_with_value(|hold| hold.lane.set_role(document_id, role))
+            .unwrap_or(false)
+    }
+
+    /// Whether the user tried to write a document they may only read since
+    /// the last call.
+    pub(crate) fn take_read_only_attempt(&self) -> bool {
+        self.hold
+            .try_with_value(|hold| hold.lane.take_read_only_attempt())
             .unwrap_or(false)
     }
 

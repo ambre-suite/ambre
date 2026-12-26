@@ -181,9 +181,187 @@ impl CatchUp {
 }
 
 impl ProseState {
+    /// Move the places of a command the view draws nothing for, through what
+    /// it had not seen (`PROSE-UI-185`). Text typed at the end of a range
+    /// stays outside it.
+    ///
+    /// The match is exhaustive, so a new command does not build until it is
+    /// classed. One that names a place in a text moves it here or in
+    /// [`Self::catch_up`].
+    fn move_places(&self, command: &mut ProseCommand) {
+        let sync = &self.catchup;
+        match command {
+            ProseCommand::ApplyMark {
+                block_id, range, ..
+            }
+            | ProseCommand::RemoveMark {
+                block_id, range, ..
+            }
+            | ProseCommand::AddComment {
+                block_id, range, ..
+            }
+            | ProseCommand::CorrectSpelling {
+                block_id, range, ..
+            }
+            | ProseCommand::IgnoreSpelling { block_id, range }
+            | ProseCommand::AddToDictionary { block_id, range } => {
+                *range = sync.range(*block_id, *range);
+            }
+            ProseCommand::InsertFootnote { block_id, pos, .. }
+            | ProseCommand::InsertCrossRef { block_id, pos, .. }
+            | ProseCommand::FollowCrossRef { block_id, pos } => {
+                *pos = sync.position(*pos, *block_id);
+            }
+            ProseCommand::InsertHeaderField { target, pos, .. } => {
+                let bands = self.bands();
+                let block = match target {
+                    crate::message::HfTarget::Regular => bands.header,
+                    crate::message::HfTarget::FirstPage => bands.header_first,
+                };
+                *pos = block.map_or(*pos, |block| sync.position(*pos, block));
+            }
+            ProseCommand::InsertFooterField { target, pos, .. } => {
+                let bands = self.bands();
+                let block = match target {
+                    crate::message::HfTarget::Regular => bands.footer,
+                    crate::message::HfTarget::FirstPage => bands.footer_first,
+                };
+                *pos = block.map_or(*pos, |block| sync.position(*pos, block));
+            }
+            ProseCommand::ClearSelectionMarks { anchor, focus }
+            | ProseCommand::ClearSourceProperty { anchor, focus, .. }
+            | ProseCommand::CopyRange { anchor, focus, .. }
+            | ProseCommand::FormatSelection { anchor, focus, .. }
+            | ProseCommand::MarkSelection { anchor, focus, .. }
+            | ProseCommand::SetSelectionParagraph { anchor, focus, .. }
+            | ProseCommand::SetSelectionDropCap { anchor, focus, .. }
+            | ProseCommand::SetSelectionKind { anchor, focus, .. }
+            | ProseCommand::SetSelectionList { anchor, focus, .. }
+            | ProseCommand::SetSelectionStyle { anchor, focus, .. }
+            | ProseCommand::CreateStyleFromSelection { anchor, focus, .. }
+            | ProseCommand::CopyFormat { anchor, focus, .. }
+            | ProseCommand::UpdateStyleToMatch { anchor, focus }
+            | ProseCommand::IndentSelection { anchor, focus, .. }
+            // A paste over a selection takes the place of the deletion of it.
+            | ProseCommand::Paste {
+                at: anchor,
+                over: Some(focus),
+                ..
+            } => {
+                (*anchor, *focus) = sync.selection(*anchor, *focus);
+            }
+            ProseCommand::Paste { at, over: None, .. } => {
+                at.1 = sync.position(at.1, at.0);
+            }
+            ProseCommand::UpdateCursor { pos } => {
+                pos.offset = sync.position(pos.offset, pos.block_id);
+                if let Some((block, offset)) = &mut pos.anchor {
+                    *offset = sync.position(*offset, *block);
+                }
+            }
+            // `catch_up` answers for the place these name.
+            ProseCommand::Sync { .. }
+            | ProseCommand::InsertText { .. }
+            | ProseCommand::DeleteText { .. }
+            | ProseCommand::DeleteRange { .. }
+            | ProseCommand::SplitBlock { .. }
+            | ProseCommand::Typeset(..)
+            | ProseCommand::ReadMarks { .. }
+            | ProseCommand::SuggestSpelling { .. } => {}
+            // These name no place in a text.
+            ProseCommand::InsertBlock { .. }
+            | ProseCommand::DeleteBlock { .. }
+            | ProseCommand::MoveBlock { .. }
+            | ProseCommand::SetHeadingLevel { .. }
+            | ProseCommand::SetCodeLang { .. }
+            | ProseCommand::SetListStyle { .. }
+            | ProseCommand::StartTypedList { .. }
+            | ProseCommand::IndentList { .. }
+            | ProseCommand::UnindentList { .. }
+            | ProseCommand::SetParagraphStyle { .. }
+            | ProseCommand::SetTabStop { .. }
+            | ProseCommand::InsertTable { .. }
+            | ProseCommand::InsertTableRow { .. }
+            | ProseCommand::DeleteTableRow { .. }
+            | ProseCommand::InsertTableCol { .. }
+            | ProseCommand::DeleteTableCol { .. }
+            | ProseCommand::ResizeTableCol { .. }
+            | ProseCommand::MergeTableCells { .. }
+            | ProseCommand::UnmergeTableCell { .. }
+            | ProseCommand::SetCellStyle { .. }
+            | ProseCommand::DrawTableBorders(..)
+            | ProseCommand::FormatTableCells { .. }
+            | ProseCommand::InsertTableLines { .. }
+            | ProseCommand::DeleteTableLines { .. }
+            | ProseCommand::PickTable { .. }
+            | ProseCommand::DeleteTable { .. }
+            | ProseCommand::ClearTableCells { .. }
+            | ProseCommand::SizeTableCols { .. }
+            | ProseCommand::ResizeTableRows { .. }
+            | ProseCommand::SetTableWidth { .. }
+            | ProseCommand::SetTablePlace { .. }
+            | ProseCommand::RepeatHeaderRows { .. }
+            | ProseCommand::StepTableCell { .. }
+            | ProseCommand::InsertToc { .. }
+            | ProseCommand::UpdateTocConfig { .. }
+            | ProseCommand::InsertImage { .. }
+            | ProseCommand::InsertImageFile { .. }
+            | ProseCommand::ResizeImage { .. }
+            | ProseCommand::SetImageAlign { .. }
+            | ProseCommand::SetImageAlt { .. }
+            | ProseCommand::SetImageCaption { .. }
+            | ProseCommand::RetryImageLoad { .. }
+            | ProseCommand::ShowPages { .. }
+            | ProseCommand::ShowBlock { .. }
+            | ProseCommand::FlowWidth { .. }
+            | ProseCommand::CountWords
+            | ProseCommand::ListStyles
+            | ProseCommand::ReadBlockKind { .. }
+            | ProseCommand::CopyPicture(..)
+            | ProseCommand::SetHeaderEnabled { .. }
+            | ProseCommand::SetFooterEnabled { .. }
+            | ProseCommand::SetDifferentFirstPage { .. }
+            | ProseCommand::SetBandAlign { .. }
+            | ProseCommand::StampModified { .. }
+            | ProseCommand::SetDocumentLocale { .. }
+            | ProseCommand::SetPageFormat { .. }
+            | ProseCommand::EditStyle { .. }
+            | ProseCommand::RenameStyle { .. }
+            | ProseCommand::DeleteStyle { .. }
+            | ProseCommand::StopReadingStyle
+            | ProseCommand::RestoreStyle { .. }
+            | ProseCommand::ReadStyle { .. }
+            | ProseCommand::SetDefaultFont { .. }
+            | ProseCommand::SeedNewDocument
+            | ProseCommand::FindStart { .. }
+            | ProseCommand::FindNext
+            | ProseCommand::FindPrev
+            | ProseCommand::FindClose
+            | ProseCommand::ReplaceOne { .. }
+            | ProseCommand::ReplaceAll { .. }
+            | ProseCommand::EditFootnote { .. }
+            | ProseCommand::DeleteFootnote { .. }
+            | ProseCommand::ReplyToComment { .. }
+            | ProseCommand::ResolveComment { .. }
+            | ProseCommand::ReopenComment { .. }
+            | ProseCommand::DeleteComment { .. }
+            | ProseCommand::DeleteReply { .. }
+            | ProseCommand::EditCommentReply { .. }
+            | ProseCommand::EnableTrackChanges { .. }
+            | ProseCommand::Suggestion(..)
+            | ProseCommand::Undo
+            | ProseCommand::Redo
+            | ProseCommand::Interop(..) => {}
+        }
+    }
+
     /// Bring a command up to the text the Logic thread holds. `Err` carries
     /// the whole answer when there is nothing left to dispatch.
-    pub(super) fn catch_up(&mut self, command: ProseCommand) -> Result<ProseCommand, ProseOutcome> {
+    pub(super) fn catch_up(
+        &mut self,
+        mut command: ProseCommand,
+    ) -> Result<ProseCommand, ProseOutcome> {
+        self.move_places(&mut command);
         let sync = &mut self.catchup;
         sync.predicting = Prediction::None;
         Ok(match command {
@@ -298,187 +476,11 @@ impl ProseState {
                 sync.predicting = Prediction::Barrier;
                 command
             }
-            // A paste over a selection takes the place of the deletion the
-            // view sent before it, so its range moves as that deletion did.
-            // A paste at a caret passes as it came.
-            ProseCommand::Paste {
-                at,
-                over: Some(over),
-                text,
-                html,
-                payload,
-            } => {
-                let (start, end) = if at.0 == over.0 && over.1 < at.1 {
-                    (over, at)
-                } else {
-                    (at, over)
-                };
-                ProseCommand::Paste {
-                    at: (start.0, sync.position(start.1, start.0)),
-                    over: Some((end.0, sync.end(end.1, end.0))),
-                    text,
-                    html,
-                    payload,
-                }
-            }
-            // A range the view does not draw: its ends move through what the
-            // view had not seen. Text typed at its end stays outside it
-            // (`PROSE-UI-185`).
-            ProseCommand::ApplyMark {
-                block_id,
-                range,
-                key,
-                value,
-            } => ProseCommand::ApplyMark {
-                block_id,
-                range: sync.range(block_id, range),
-                key,
-                value,
-            },
-            ProseCommand::RemoveMark {
-                block_id,
-                range,
-                key,
-            } => ProseCommand::RemoveMark {
-                block_id,
-                range: sync.range(block_id, range),
-                key,
-            },
-            ProseCommand::ClearInlineMarks { block_id, range } => ProseCommand::ClearInlineMarks {
-                block_id,
-                range: sync.range(block_id, range),
-            },
-            ProseCommand::FormatSelection {
-                anchor,
-                focus,
-                key,
-                action,
-            } => {
-                let (anchor, focus) = sync.selection(anchor, focus);
-                ProseCommand::FormatSelection {
-                    anchor,
-                    focus,
-                    key,
-                    action,
-                }
-            }
-            ProseCommand::MarkSelection {
-                anchor,
-                focus,
-                key,
-                value,
-            } => {
-                let (anchor, focus) = sync.selection(anchor, focus);
-                ProseCommand::MarkSelection {
-                    anchor,
-                    focus,
-                    key,
-                    value,
-                }
-            }
-            ProseCommand::SetSelectionParagraph {
-                anchor,
-                focus,
-                style,
-            } => {
-                let (anchor, focus) = sync.selection(anchor, focus);
-                ProseCommand::SetSelectionParagraph {
-                    anchor,
-                    focus,
-                    style,
-                }
-            }
-            ProseCommand::SetSelectionDropCap {
-                anchor,
-                focus,
-                edit,
-            } => {
-                let (anchor, focus) = sync.selection(anchor, focus);
-                ProseCommand::SetSelectionDropCap {
-                    anchor,
-                    focus,
-                    edit,
-                }
-            }
-            ProseCommand::SetSelectionKind {
-                anchor,
-                focus,
-                kind,
-            } => {
-                let (anchor, focus) = sync.selection(anchor, focus);
-                ProseCommand::SetSelectionKind {
-                    anchor,
-                    focus,
-                    kind,
-                }
-            }
-            ProseCommand::SetSelectionList {
-                anchor,
-                focus,
-                style,
-                marker,
-            } => {
-                let (anchor, focus) = sync.selection(anchor, focus);
-                ProseCommand::SetSelectionList {
-                    anchor,
-                    focus,
-                    style,
-                    marker,
-                }
-            }
-            ProseCommand::SetSelectionStyle {
-                anchor,
-                focus,
-                style,
-            } => {
-                let (anchor, focus) = sync.selection(anchor, focus);
-                ProseCommand::SetSelectionStyle {
-                    anchor,
-                    focus,
-                    style,
-                }
-            }
-            ProseCommand::CreateStyleFromSelection {
-                anchor,
-                focus,
-                name,
-                kind,
-            } => {
-                let (anchor, focus) = sync.selection(anchor, focus);
-                ProseCommand::CreateStyleFromSelection {
-                    anchor,
-                    focus,
-                    name,
-                    kind,
-                }
-            }
-            ProseCommand::CopyFormat {
-                anchor,
-                focus,
-                step,
-            } => {
-                let (anchor, focus) = sync.selection(anchor, focus);
-                ProseCommand::CopyFormat {
-                    anchor,
-                    focus,
-                    step,
-                }
-            }
-            ProseCommand::UpdateStyleToMatch { anchor, focus } => {
-                let (anchor, focus) = sync.selection(anchor, focus);
-                ProseCommand::UpdateStyleToMatch { anchor, focus }
-            }
-            ProseCommand::IndentSelection {
-                anchor,
-                focus,
-                step,
-            } => {
-                let (anchor, focus) = sync.selection(anchor, focus);
-                ProseCommand::IndentSelection {
-                    anchor,
-                    focus,
-                    step,
-                }
+            ProseCommand::SuggestSpelling { block_id, range } => {
+                // The answer names the range as the view sent it, so the view
+                // knows its question.
+                let moved = sync.range(block_id, range);
+                return Err(self.suggest_spelling(block_id, moved, range));
             }
             ProseCommand::ReadMarks { anchor, focus } => {
                 // The answer names the selection as the view sent it, so the

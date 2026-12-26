@@ -44,16 +44,17 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-119` | `FRAME` | Choosing an entry MUST NOT change the selection the menu was opened on. | derived | `ambre_trame::ui::view::view_tests::a_menu_entry_leaves_the_selection_alone` -- each entry runs on a Logic state and its answers reach the view | none | verified |
 | `TRAME-UI-089` | `FAIL` | A command the document refuses MUST leave the document untouched and answer with the reason. | this spec section 3 | `ambre_trame::logic::tests::group2::merge_rejected_when_covered_cell_non_empty` -- it asserts the rejection reply, that no document update is emitted, and that the merge span is unchanged | none | verified |
 | `TRAME-UI-120` | `FAIL` | A refusal MUST reach the user as a message, never as silence. | this spec section 3 | `ambre_trame::tests::chrome_ui::a_refusal_reaches_the_user_as_a_toast` | none | verified |
+| `TRAME-UI-295` | `POST` | Each act of the pairs of section 3 MUST come off by its control, after the workbook is loaded again. | this spec section 3, the pairs | `ambre_trame::ui::view::view_tests::opposites::a_freeze_and_a_filter_come_off_after_the_workbook_is_opened_again`; `ambre_trame::ui::view::view_tests::opposites::an_inserted_line_is_deleted_after_the_workbook_is_opened_again`; `ambre_trame::ui::view::view_tests::opposites::merged_cells_come_apart_after_the_workbook_is_opened_again`; `ambre_trame::ui::view::view_tests::opposites::a_sheet_is_shown_and_deleted_after_the_workbook_is_opened_again`; `ambre_trame::ui::view::view_tests::opposites::a_data_rule_is_removed_after_the_workbook_is_opened_again`; `ambre_trame::ui::view::view_tests::opposites::a_comment_opens_again_and_leaves_after_the_workbook_is_opened_again` -- each acts through the entry of its menu, tab or panel, opens the workbook from its stored bytes with nothing selected, and takes the act back; `ambre_app::shell::trame_entries::each_data_rule_leaves_by_the_button_of_its_section` -- wasm tier, on a whole page, each rule and view set and removed by a press | none | verified |
 
 * **Budget.** none: the menu is built from a static entry set on the UI thread, and
   `ambre-spec-budgets.md` budgets no menu operation.
 * **Boundary.** none: the menu is view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path. What an entry commits leaves as a `TrameCommand`.
-* **Verification.** 14 `verified`. The entry sets are read back in wasm, and the merge refusal
-  holds in the Logic thread. The pointer half is driven through the view on the host tier: the
-  scope a right-click resolves and what it does to the selection. The menu keys are driven there
-  too, and the browser tier holds a menu key against the entry it reaches. The toast a refusal
-  raises is read back in wasm.
+* **Verification.** 15 `verified`. The entry sets are read back in wasm, and the merge refusal holds
+  in the Logic thread. The pointer half is driven through the view on the host tier: the scope a
+  right-click resolves and what it does to the selection. The menu keys are driven there too, and
+  the browser tier holds a menu key against the entry it reaches. The toast a refusal raises is read
+  back in wasm.
 
 ---
 
@@ -151,6 +152,19 @@ the focus back to the grid (`CHROME-027`).
 | filter by column, clear filter | `features/ambre-spec-trame-shared-filter.md section 4` (`TRAME-UI-087`) |
 | insert and delete rows and columns | `features/ambre-spec-trame-rows-and-columns.md section 4` (`TRAME-UI-087`) |
 | the sorts, and the sort dialog | `features/ambre-spec-trame-sort.md section 4` (`TRAME-UI-087`) |
+
+**The pairs.** Each act has a control that takes it back in a later session. An undo is not one.
+
+| Act | What takes it back |
+|---|---|
+| freeze the panes | unfreeze (`TRAME-UI-295`, `TRAME-UI-029`) |
+| set a filter, save a view of it | clear the filter, delete the view (`TRAME-UI-295`, `TRAME-FEAT-038`, `TRAME-UI-244`) |
+| insert a row or a column | delete it (`TRAME-UI-295`, `TRAME-087`, `TRAME-081`) |
+| merge cells | unmerge them (`TRAME-UI-295`, `TRAME-UI-293`) |
+| create or hide a sheet | delete or show it (`TRAME-UI-295`, `TRAME-347`) |
+| add a validation or a conditional format | remove the rule (`TRAME-UI-295`) |
+| write or resolve a comment | delete it, or open it again (`TRAME-UI-295`, `TRAME-FEAT-064`) |
+
 
 ---
 

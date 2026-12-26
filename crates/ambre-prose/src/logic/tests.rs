@@ -101,7 +101,9 @@ fn a_mark_value_the_grammar_refuses_is_not_a_range_failure() {
 #[test]
 fn a_command_that_changes_nothing_exports_no_delta() {
     let mut state = ProseState::new().expect("a document is built");
-    let outcome = state.handle_command(ProseCommand::Noop);
+    let outcome = state.handle_command(ProseCommand::Sync {
+        seen: ambre_core::Seq::new(1),
+    });
     assert!(outcome.update.is_none());
     assert!(outcome.display.is_empty());
 }
@@ -121,7 +123,9 @@ fn a_second_export_from_the_same_vector_yields_the_same_bytes() {
     // The cursor advanced, so the same range is no longer pending. A peer
     // that replays `first` reaches the same document, which is what the
     // rule protects: the extra call did not truncate the stream.
-    let second = state.handle_command(ProseCommand::Noop);
+    let second = state.handle_command(ProseCommand::Sync {
+        seen: ambre_core::Seq::new(1),
+    });
     assert!(second.update.is_none());
     let mut replay = ProseState::new().expect("a document is built");
     replay.apply_remote(&first);

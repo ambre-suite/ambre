@@ -401,9 +401,6 @@ impl TrameState {
                 payload,
             } => self.paste_cut(ticket, target, payload),
             TrameCommand::PasteText { text } => self.paste_text(&text),
-            TrameCommand::PasteClipboardAtActive { payload } => {
-                self.paste_range(self.active, payload)
-            }
             TrameCommand::FillRange {
                 sheet_id,
                 src,

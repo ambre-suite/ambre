@@ -155,9 +155,6 @@ impl std::fmt::Debug for TrameCommand {
                 .debug_struct("PasteText")
                 .field("text", &RedactedChars::of(text))
                 .finish(),
-            Self::PasteClipboardAtActive { payload } => {
-                fields!("PasteClipboardAtActive", payload)
-            }
             Self::FillRange {
                 sheet_id,
                 src,

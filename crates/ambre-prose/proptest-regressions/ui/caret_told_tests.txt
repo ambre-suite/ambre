@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc dc5a81e7f71c8f278f8a3be2c445b0791e6842acbe2de82a37bd75c52e3a8fff # shrinks to steps = [(Key(Down, false), false), (Key(Right, false), false), (Key(Backspace, false), false), (Key(Home, true), true), (Type("a"), false), (Bob(1), false), (Key(Delete, false), false), (Type("a"), false)]

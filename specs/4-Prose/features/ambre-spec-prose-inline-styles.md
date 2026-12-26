@@ -232,13 +232,12 @@ what is stored and writes only the keys that differ (`PROSE-FEAT-025`). The comm
 and the storage stays granular, which is what lets two authors change two properties of one
 paragraph at once (`PROSE-FEAT-176`).
 
-**The five commands** (`ambre_prose::message`, declared in `features/ambre-spec-prose-engine.md section 3`):
+**The four commands** (`ambre_prose::message`, declared in `features/ambre-spec-prose-engine.md section 3`):
 
 | Shape | Carries |
 |---|---|
 | `ApplyMark { block_id, range, key, value }` | one key of the registry, and its value checked by the grammar (`PROSE-FEAT-178`) |
 | `RemoveMark { block_id, range, key }` | one key, over a range (`PROSE-FEAT-180`) |
-| `ClearInlineMarks { block_id, range }` | nothing but the range (`PROSE-FEAT-024`) |
 | `SetParagraphStyle { block_id, style }` | the whole set, diffed by the handler (`PROSE-FEAT-025`) |
 | `CopyFormat { anchor, focus, step }` | the selection a format is taken from, or laid on (`PROSE-FEAT-461`) |
 

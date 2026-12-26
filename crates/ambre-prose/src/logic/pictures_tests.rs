@@ -801,3 +801,31 @@ fn a_picture_from_a_file_is_stored_without_its_metadata() {
         assert!(!contains(data.as_bytes(), left_out), "{left_out:?} left");
     }
 }
+
+/// `PROSE-FEAT-485`: a picture chosen before the user placed a caret lands
+/// last. The announce of the session places none.
+#[test]
+fn a_picture_with_no_caret_lands_last() {
+    let mut state = ProseState::with_peer(ambre_core::PeerId::new(1)).expect("a document");
+    let first = state.root_blocks()[0];
+    state.handle_command(ProseCommand::InsertBlock {
+        parent_id: None,
+        after_id: Some(first),
+        init: crate::message::BlockInit::Paragraph,
+        style_id: None,
+    });
+    let _ = state.announce();
+    let _ = state.handle_command(ProseCommand::InsertImageFile {
+        parent_id: None,
+        after_id: None,
+        data: Payload::new(png(3, 3)),
+        alt: ambre_core::Validated::default(),
+    });
+    let [(id, _)] = &uploads(&mut state)[..] else {
+        panic!("one upload");
+    };
+    let _ = state.handle_media_event(*id, uploaded(&hash_of('f')));
+    let roots = state.root_blocks();
+    assert_eq!(roots.len(), 3);
+    assert_eq!(state.block_type_of(&roots[2]), Some(BlockType::Image));
+}

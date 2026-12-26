@@ -24,9 +24,42 @@ use ambre_core::Payload;
 
 use crate::logic::document;
 use crate::logic::outcome::{ProseOutcome, tree_id};
-use crate::message::{BlockId, CursorPosition, PresencePayload, ProseEvent, RemoteCursor};
+use crate::message::{
+    BlockId, CursorPosition, PresencePayload, ProseEvent, RemoteCursor, SampledCaret,
+};
 
 use super::ProseState;
+
+/// The caret of one peer: what its last sample named, and where that stands
+/// in the document this replica holds.
+pub(super) struct PeerCaret {
+    block: BlockId,
+    cursor: Cursor,
+    anchor: Option<(BlockId, Cursor)>,
+    /// Cosmetic, and written by this replica alone (`PRESENCE-017`).
+    label: Option<ambre_core::Validated<ambre_core::DisplayName>>,
+    /// `None` while this replica holds no such place (`PROSE-057`).
+    at: Option<CursorPosition>,
+}
+
+impl PeerCaret {
+    /// The caret `sample` names, not placed yet. `None` when a cursor does
+    /// not decode.
+    fn sampled(sample: &SampledCaret) -> Option<Self> {
+        let decode = |bytes: &Payload<EncodedCursor>| Cursor::decode(bytes.as_bytes()).ok();
+        let anchor = match &sample.anchor {
+            Some((block, bytes)) => Some((*block, decode(bytes)?)),
+            None => None,
+        };
+        Some(Self {
+            block: sample.block_id,
+            cursor: decode(&sample.cursor)?,
+            anchor,
+            label: None,
+            at: None,
+        })
+    }
+}
 
 impl ProseState {
     /// Build the wire frame for the local caret, and return it as the outcome's
@@ -42,46 +75,44 @@ impl ProseState {
             return ProseOutcome::nothing();
         };
         // A picture chosen from a file lands after the block the caret sits
-        // in (`PROSE-FEAT-316`).
+        // in (`PROSE-FEAT-485`).
         self.caret = Some(tree_id(pos.block_id));
         let anchor = pos.anchor.and_then(|(block_id, offset)| {
             self.cursor_at(&tree_id(block_id), offset)
                 .map(|cursor| (block_id, Payload::new(cursor.encode())))
         });
-        let payload = PresencePayload {
+        self.last_frame = self.frame(Some(SampledCaret {
             block_id: pos.block_id,
             cursor: Payload::new(cursor.encode()),
             anchor,
+        }));
+        ProseOutcome::sample(self.last_frame.clone())
+    }
+
+    /// A presence sample as it travels, under the name this session shows.
+    fn frame(
+        &self,
+        caret: Option<SampledCaret>,
+    ) -> Option<ambre_core::Payload<ambre_core::EphemeralBytes>> {
+        let payload = PresencePayload {
+            caret,
             display_name: self.my_name.clone(),
         };
         match postcard::to_allocvec(&payload) {
-            Ok(bytes) => {
-                let bytes = ambre_core::Payload::<ambre_core::EphemeralBytes>::new(bytes);
-                self.last_frame = Some(bytes.clone());
-                ProseOutcome::ephemeral_only(bytes)
-            }
+            Ok(bytes) => Some(ambre_core::Payload::new(bytes)),
             Err(e) => {
                 tracing::warn!("Prose: the presence sample could not be encoded: {e}");
-                ProseOutcome::nothing()
+                None
             }
         }
     }
 
     /// The sample that tells the other sessions this one is open: the last one
-    /// sent, or a caret at the start of the first block. Sent once the document
-    /// is ready, so a session that never moves its caret still counts as
-    /// running (`PROSE-121`).
+    /// sent, or one with no caret (`PROSE-130`). Sent once the document is
+    /// ready, so a session that never moves its caret still counts as running
+    /// (`PROSE-121`).
     pub fn announce(&mut self) -> Option<ambre_core::Payload<ambre_core::EphemeralBytes>> {
-        if let Some(frame) = &self.last_frame {
-            return Some(frame.clone());
-        }
-        let first = *self.root_blocks().first()?;
-        self.update_cursor(&CursorPosition {
-            block_id: first,
-            offset: Pos::<DocChar>::ZERO,
-            anchor: None,
-        })
-        .ephemeral
+        self.last_frame.clone().or_else(|| self.frame(None))
     }
 
     /// The answer owed to a session that joined since this one last spoke:
@@ -115,9 +146,9 @@ impl ProseState {
     /// The author is the Sync-resolved `from_user_id`, never read from the
     /// payload. Nothing here touches the document, its history or the export
     /// cursor (`PROSE-058`). A frame naming a block this peer has not received,
-    /// or one already tombstoned, resolves to nothing. The caret is then
-    /// dropped rather than raised (`PROSE-057`), and it reappears when the
-    /// delta lands.
+    /// or one already tombstoned, draws no caret and raises nothing
+    /// (`PROSE-057`). The caret shows once the delta lands
+    /// ([`Self::follow_peers`]).
     pub fn apply_ephemeral(
         &mut self,
         from_user_id: Id<User>,
@@ -131,17 +162,37 @@ impl ProseState {
             }
         };
         self.note_live(from_user_id);
-        let Some(position) = self.resolve(&frame) else {
-            // Dropped, not raised: the peer keeps the caret it last had until a
-            // frame this document can resolve arrives.
+        let Some(mut caret) = frame.caret.as_ref().and_then(PeerCaret::sampled) else {
+            // A session that runs and shows no caret.
             self.presence.remove(&from_user_id);
             return vec![self.live_presence_event()];
         };
         // The sender writes its name, so the label ends on the handle of the
         // user Sync resolved, which no sender writes (`PRESENCE-017`).
-        let label = ambre_core::attributed_label(&from_user_id, frame.display_name.as_ref());
-        self.presence.insert(from_user_id, (position, Some(label)));
+        caret.label = Some(ambre_core::attributed_label(
+            &from_user_id,
+            frame.display_name.as_ref(),
+        ));
+        caret.at = self.resolve(&mut caret);
+        self.presence.insert(from_user_id, caret);
         vec![self.live_presence_event()]
+    }
+
+    /// Place each peer's caret again after the document changed, and answer
+    /// the live set when one moved (`PROSE-175`). A peer sends no sample for
+    /// the text it types, and a sample may arrive before the block it names.
+    pub(super) fn follow_peers(&mut self, events: &mut Vec<ProseEvent>) {
+        let mut peers = std::mem::take(&mut self.presence);
+        let mut moved = false;
+        for caret in peers.values_mut() {
+            let at = self.resolve(caret);
+            moved |= at != caret.at;
+            caret.at = at;
+        }
+        self.presence = peers;
+        if moved {
+            events.push(self.live_presence_event());
+        }
     }
 
     /// The users with a session open on this document, as far as this peer
@@ -165,7 +216,7 @@ impl ProseState {
     /// own reads.
     #[must_use]
     pub fn presence_of(&self, user_id: Id<User>) -> Option<CursorPosition> {
-        self.presence.get(&user_id).map(|(position, _)| *position)
+        self.presence.get(&user_id)?.at
     }
 
     /// The whole live peer set, which the view adopts whole: a departure is the
@@ -174,10 +225,12 @@ impl ProseState {
         let mut cursors: Vec<RemoteCursor> = self
             .presence
             .iter()
-            .map(|(user_id, (position, display_name))| RemoteCursor {
-                user_id: *user_id,
-                display_name: display_name.clone(),
-                position: *position,
+            .filter_map(|(user_id, caret)| {
+                Some(RemoteCursor {
+                    user_id: *user_id,
+                    display_name: caret.label.clone(),
+                    position: caret.at?,
+                })
             })
             .collect();
         // By user, so two peers hand the overlay the same list in one order.
@@ -185,56 +238,62 @@ impl ProseState {
         ProseEvent::RemoteCursors { cursors }
     }
 
-    /// The absolute position a frame names on this replica, or `None` when this
-    /// replica cannot resolve it (`PROSE-057`).
-    fn resolve(&self, frame: &PresencePayload) -> Option<CursorPosition> {
-        let offset = self.resolve_one(frame.block_id, &frame.cursor)?;
-        let anchor = match &frame.anchor {
-            Some((block, bytes)) => Some((*block, self.resolve_one(*block, bytes)?)),
+    /// Where a peer's caret stands on this replica, or `None` when its block
+    /// has not arrived or is deleted (`PROSE-057`).
+    fn resolve(&self, caret: &mut PeerCaret) -> Option<CursorPosition> {
+        let offset = self.follow(caret.block, &mut caret.cursor)?;
+        let anchor = match &mut caret.anchor {
+            Some((block, cursor)) => Some((*block, self.follow(*block, cursor)?)),
             None => None,
         };
         Some(CursorPosition {
-            block_id: frame.block_id,
+            block_id: caret.block,
             offset,
             anchor,
         })
     }
 
-    /// One encoded cursor, resolved against this replica's own document.
-    fn resolve_one(
-        &self,
-        block: BlockId,
-        encoded: &Payload<EncodedCursor>,
-    ) -> Option<Pos<DocChar>> {
-        // A block this peer has not received, or one already tombstoned, is not
-        // a place a caret can sit.
-        self.place_of(block, &Cursor::decode(encoded.as_bytes()).ok()?)
-    }
-
-    /// Where `cursor` stands now in the text of the live block `block`.
-    pub(super) fn place_of(&self, block: BlockId, cursor: &Cursor) -> Option<Pos<DocChar>> {
+    /// Where `cursor` stands now, as [`Self::place_of`] reads it. A cursor
+    /// whose character was deleted is replaced by one on a live character.
+    /// The walk of the history that finds its place then runs once.
+    fn follow(&self, block: BlockId, cursor: &mut Cursor) -> Option<Pos<DocChar>> {
         self.body_of(&tree_id(block))?;
         let resolved = self.doc.get_cursor_pos(cursor).ok()?;
+        if let Some(update) = resolved.update {
+            *cursor = update;
+        }
         u32::try_from(resolved.current.pos)
             .ok()
             .map(Pos::<DocChar>::new)
     }
 
+    /// Where `cursor` stands now in the text of the live block `block`.
+    pub(super) fn place_of(&self, block: BlockId, cursor: &Cursor) -> Option<Pos<DocChar>> {
+        self.follow(block, &mut cursor.clone())
+    }
+
     /// The encoded cursor for a local offset in a live block.
     pub(super) fn cursor_at(&self, block_id: &TreeID, offset: Pos<DocChar>) -> Option<Cursor> {
         let body = self.body_of(block_id)?;
-        let offset = offset.to_usize();
-        if offset > body.len_unicode() {
+        let (offset, len) = (offset.to_usize(), body.len_unicode());
+        if offset > len {
             return None;
         }
-        // A caret at the end of an empty body has no operation to ride, and
-        // Loro answers `None`. It is still a place the view draws, so the frame
-        // carries a cursor pinned to the container instead.
-        body.get_cursor(offset, Side::Left).or_else(|| {
+        // Text typed at the caret goes before it. So the cursor rides the
+        // character that follows, or the end of the text.
+        let side = if offset == len {
+            Side::Right
+        } else {
+            Side::Left
+        };
+        // Loro answers `None` for a place with no operation to ride. It is
+        // still a place the view draws, so the frame carries a cursor pinned
+        // to the container instead.
+        body.get_cursor(offset, side).or_else(|| {
             Some(Cursor::new(
                 None,
                 document::get_block_text(&self.doc, block_id).id(),
-                Side::Left,
+                side,
                 offset,
             ))
         })

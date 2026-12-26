@@ -90,6 +90,8 @@ pub(super) fn send_session(
             // The registry records nothing, so a later frame offers it again.
             tracing::warn!("Toile: the outbox is full, embed session command deferred");
         }
+        // An embed session writes no document.
+        SendOutcome::ReadOnly => {}
         SendOutcome::Disconnected => {
             tracing::error!("Toile: UI->Logic channel disconnected");
         }

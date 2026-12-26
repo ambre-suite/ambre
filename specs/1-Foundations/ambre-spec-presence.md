@@ -247,8 +247,9 @@ must not draw a cursor sliding through thirty-nine pages they never visited.
   leave on the client's own timeout, ten seconds after their last sample, and blink back on the
   next one.
 * **Nothing bounds the sample rate.** No document says how often a move broadcasts, and the
-  per-frame budget above is the paint cost alone. Toile sends at most one sample per rendered frame, which is
-  a coalescing rule and not a rate.
+  per-frame budget above is the paint cost alone. Toile and Prose each send at most one sample per
+  rendered frame, which is a coalescing rule and not a rate. Prose sends none for typed text
+  (`PROSE-177`).
 * **Nothing rules on a viewer against an editor.** Every peer paints the same overlay whatever their
   role (`ambre-spec-membership.md`).
 * **The label's source is a session, not a directory.** Toile stamps the name its own `SessionReady`

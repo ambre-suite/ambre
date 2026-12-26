@@ -833,6 +833,7 @@ impl LogicState {
             LogicEvent::DocumentRole { document_id, role } => {
                 if let Some(doc) = self.docs.get_mut(&document_id) {
                     doc.role = role;
+                    self.send_to_ui(UiEvent::DocumentRole { document_id, role });
                 }
             }
 

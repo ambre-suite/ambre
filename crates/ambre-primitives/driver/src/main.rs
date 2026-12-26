@@ -22,7 +22,7 @@
 //! | `unwrap` | `ARCH-073` | a newtype unwrapped and handed to a workspace callee |
 //! | `refuse` | `ARCH-037`, `ARCH-045` to `ARCH-049`, the private field, the crate boundaries, the code rules of `names.rs`, `views/`, `wire.rs` and `chrome.rs` | a refusal the code alone settles |
 //! | `decl` | `ARCH-006` | a type, an alias or a trait of the protocol, the worker or the relay |
-//! | `fact` | `ARCH-007`, `ARCH-010`, `ARCH-014`, `ARCH-015`, `BUS-035`, `BUS-036`, `UI-THREAD-003`, `UI-THREAD-059`, `CHROME-037` | a fact of the launcher's wiring, of a view, of a shell signal or of a client build the judge counts or joins over every unit |
+//! | `fact` | `ARCH-007`, `ARCH-010`, `ARCH-014`, `ARCH-015`, `ARCH-148`, `BUS-035`, `BUS-036`, `UI-THREAD-003`, `UI-THREAD-059`, `CHROME-037` | a fact of the launcher's wiring, of a view, of a shell signal, of a command or of a client build the judge counts or joins over every unit |
 //! | `file` | `ARCH-033` | a file the compile read |
 
 #![feature(rustc_private)]
@@ -43,6 +43,7 @@ extern crate rustc_target;
 mod bounds;
 mod checks;
 mod chrome;
+mod commands;
 mod literals;
 mod logic;
 mod names;
@@ -325,6 +326,9 @@ impl<'tcx> LateLintPass<'tcx> for Gate {
         if !self.test {
             self.declaration(tcx, item, def);
         }
+        if let hir::ItemKind::Enum(..) = item.kind {
+            self.command_variants(tcx, def);
+        }
         match item.kind {
             hir::ItemKind::Struct(..) | hir::ItemKind::Enum(..) => {
                 self.passphrase_fields(tcx, def);
@@ -454,6 +458,7 @@ impl<'tcx> LateLintPass<'tcx> for Gate {
         self.expr_rules(cx, expr);
         self.event_arms(cx, expr);
         self.chrome_expr(cx, expr);
+        self.command_built(cx, expr);
         match expr.kind {
             hir::ExprKind::MethodCall(seg, _, args, _) => {
                 let callee = cx.typeck_results().type_dependent_def_id(expr.hir_id);

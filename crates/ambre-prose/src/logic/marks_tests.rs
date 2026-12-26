@@ -218,9 +218,9 @@ fn clearing_the_formatting_leaves_an_anchor_in_place() {
         value: None,
     });
     anchor(&mut state, &block, 0..5);
-    state.handle_command(ProseCommand::ClearInlineMarks {
-        block_id: block,
-        range: Span::<DocChar>::from_usize_range(0..5),
+    state.handle_command(ProseCommand::ClearSelectionMarks {
+        anchor: (block, Pos::<DocChar>::ZERO),
+        focus: (block, Pos::<DocChar>::new(5)),
     });
     assert!(carries_mark(&state, &block, "cm"));
     assert!(!carries_mark(&state, &block, "\"b\""));
@@ -499,9 +499,9 @@ fn clearing_strips_the_formatting_and_spares_the_anchors() {
     }
 
     anchor(&mut state, &block, 0..5);
-    state.handle_command(ProseCommand::ClearInlineMarks {
-        block_id: block,
-        range: Span::<DocChar>::from_usize_range(0..5),
+    state.handle_command(ProseCommand::ClearSelectionMarks {
+        anchor: (block, Pos::<DocChar>::ZERO),
+        focus: (block, Pos::<DocChar>::new(5)),
     });
 
     assert_eq!(state.text_of(&block).unwrap_or_default(), "hello");

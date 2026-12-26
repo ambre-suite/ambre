@@ -125,6 +125,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-780` | `POST` | A press on the join of the channel header MUST bring the member into the call of the channel. | this spec section 3, the channel header; `MURMURE-594` | `ambre_murmure::ui::call_controls::tests::a_live_call_offers_a_join_that_counts_its_members`; structural -- the join runs the start of its channel, the verb of the call button; `ambre_sync::call_link::tests::a_start_seated_in_the_live_call_of_its_channel_joins_it` -- the relay seats that start in the live call; `ambre_belt::murmure::tests::a_member_changes_its_microphone_during_a_call_with_no_gap` -- browser tier, a press on the join opens the microphone for the call | none | verified |
 | `MURMURE-783` | `POST` | A press on the search control MUST open the search box of the command bar, and a second press MUST close it. | this spec section 3, the channel header; `MURMURE-213` | `ambre_app::shell::murmure_regions::the_search_control_opens_the_box_and_closes_it` -- wasm tier: two presses open the box and close it, and the control reads its expanded state | none | verified |
 | `MURMURE-794` | `FRAME` | A press on the join or the search control of the channel header MUST NOT move a read cursor. | this spec section 3, the channel header; `MURMURE-413` | `ambre_app::shell::murmure_regions::the_search_control_opens_the_box_and_closes_it` -- wasm tier: the search sends nothing; structural -- the join opens the call client of the page, as the call button does, and that client moves no read cursor | none | verified |
+| `MURMURE-943` | `POST` | Each act of the pairs of section 4 MUST come off by its control, after the page is loaded again. | this spec section 4, the pairs | `ambre_murmure::ui::view::state::tests::opposites::a_message_sent_is_deleted_after_the_channel_is_opened_again`; `ambre_murmure::ui::view::state::tests::opposites::a_reaction_comes_off_after_the_channel_is_opened_again` -- each acts through the keys and the menu of the message, opens the channel from its two documents, and takes the act back; `ambre_belt::murmure::tests::opposites::a_mute_and_an_unread_mark_are_taken_back_after_a_reload` -- in the browser tier, each act holds over a reload, then ends | none | verified |
 
 ### 1.10 Read the thread pane
 
@@ -165,7 +166,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 * **Budget.** none of its own: the chrome regions are DOM, and the message list holds the frame
   budget of `ambre-spec-budgets.md section 2`.
 * **Boundary.** none: the width of a window never leaves the client.
-* **Verification.** 73 `verified`, 8 `unimplemented`. The regions, the back control, the rows of the
+* **Verification.** 74 `verified`, 8 `unimplemented`. The regions, the back control, the rows of the
   shell, the sidebar entries and the list of the shown channel are built. The split view is not.
 
 ---
@@ -393,6 +394,16 @@ from (`ambre-spec-murmure-members.md`). Back from it shows that channel.
 The sidebar and the header of each pane are DOM chrome. Every list of messages is canvas content,
 in a cell of its own (`MURMURE-421`).
 
+**The pairs.** Each act has a control that takes it back in a later session. An undo is not one.
+
+| Act | What takes it back |
+|---|---|
+| send a message | delete it from its menu (`MURMURE-943`) |
+| react to a message | a press on the chip (`MURMURE-943`, `MURMURE-096`) |
+| mute a channel | the same control (`MURMURE-943`) |
+| mark a message unread | open the channel (`MURMURE-943`, `MURMURE-117`) |
+
+
 ---
 
 ## 5. REJECTED ALTERNATIVES
@@ -426,3 +437,12 @@ in a cell of its own (`MURMURE-421`).
   channel or a message lands with the `A link to a message` Story (`ambre-roadmap.md` E5).
 * **The personal order of the sidebar is not here.** Groups, order, mute, hide and bookmarks are
   `features/ambre-spec-murmure-sidebar.md`.
+* **No control shows a hidden channel again once another one is open.** It lands with the
+  `A hidden channel and a thread are one press away` Story (`ambre-roadmap.md`).
+* **No control deletes a channel or a space.** It lands with the
+  `A user leaves or deletes a space and a channel` Story (`ambre-roadmap.md`).
+* **No control removes an invited member.** It lands with the
+  `An owner manages the members of a space` Story (`ambre-roadmap.md`).
+* **A public channel one member left opens for no member who loads the page again.** The leave owes no
+  rotation (`MURMURE-059`), and the client refuses a key older than a departure (`SYNC-222`). No rule
+  says which of the two gives way.

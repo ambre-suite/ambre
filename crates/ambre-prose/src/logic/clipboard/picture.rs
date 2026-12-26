@@ -525,7 +525,7 @@ impl ProseState {
     }
 
     /// The root block that holds `id`.
-    pub(super) fn root_of(&self, id: TreeID) -> TreeID {
+    pub(in crate::logic) fn root_of(&self, id: TreeID) -> TreeID {
         let tree = document::blocks(&self.doc);
         let mut root = id;
         while let Some(TreeParentId::Node(parent)) = tree.parent(root) {

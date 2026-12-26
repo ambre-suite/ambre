@@ -46,7 +46,7 @@
 | `zoom` | A user zooms with the same keys, the same wheel and the same pinch in every editor, and reads the factor from one chip. | implemented | 13 |  |
 | `accessibility` | What a screen reader and a keyboard reach. | partial | 17 |  |
 | `adaptive-layout` | How the interface changes with the width of the window. | partial | 9 |  |
-| `architecture` | How the client is split, and why. | partial | 149 | 9 |
+| `architecture` | How the client is split, and why. | partial | 150 | 9 |
 | `call-media` | The audio and video of a call, encrypted end to end. | partial | 188 |  |
 | `chrome` | Everything around the document: the frame the canvas sits in, the menus, the modals and the toasts. | partial | 82 |  |
 | `clipboard` | Copy, cut and paste, the same way in every editor. | partial | 33 |  |
@@ -56,7 +56,7 @@
 | `interop` | A user brings a file in, or takes a document out, and reads the conversion report: what the file kept and what it lost. | partial | 29 | 2 |
 | `launcher` | The home screen at the root of the site: sign in, then every document you can open, whatever kind it is. | partial | 191 | 1 |
 | `membership` | Sharing a document hands one person the key to it, sealed for that person alone. | partial | 156 |  |
-| `message-bus` | The contract the three threads talk over. | partial | 49 |  |
+| `message-bus` | The contract the three threads talk over. | partial | 52 |  |
 | `object-store` | Everything too large for a wire message lives in object storage, sealed. | partial | 28 |  |
 | `organizations` | A company that loses an employee must not lose that employee's documents. | partial | 16 |  |
 | `presence` | Where the other collaborators are, right now: a position in each peer's colour, their name beside it, and what they hold selected. | partial | 18 |  |
@@ -69,4 +69,4 @@
 | `machine-access` | A program reads or writes a sheet, a board, a text or a conversation only as a sealed client. | design-only | 34 |  |
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 
-**53 features: 29 implemented, 22 partial, 2 design-only. 2819 contract rows, 18 loose.**
+**53 features: 29 implemented, 22 partial, 2 design-only. 2823 contract rows, 18 loose.**

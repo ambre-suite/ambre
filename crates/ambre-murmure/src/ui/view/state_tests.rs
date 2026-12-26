@@ -6438,3 +6438,7 @@ fn a_cancelled_at_channel_gives_its_draft_back() {
 /// The bar of the main actions of a message.
 #[path = "bar_tests.rs"]
 mod bar;
+
+/// The pairs of opposite actions of a channel, each taken back.
+#[path = "opposites_tests.rs"]
+mod opposites;
