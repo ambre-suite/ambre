@@ -223,9 +223,10 @@ pub(super) const BOUNDS: &[Bound] = &[
             let app_crate = APPLICATIONS
                 .iter()
                 .any(|app| r.krate == format!("ambre_{}", app.to_lowercase()));
-            // The table of an application, its file entries and the commands
-            // its palette tags with no region are declarations the shell
-            // reads whole, never one command id (`CHROME-296`, `ARCH-155`).
+            // The table of an application and its file entries are
+            // declarations the shell reads whole, never one command id
+            // (`CHROME-296`). So is the list of the commands the palette tags
+            // with no region (`ARCH-155`).
             let command_id = app_crate
                 && matches!(r.kind, DefKind::Const)
                 && !matches!(r.name.as_str(), "COMMANDS" | "FILE_MENU" | "UNTAGGED")

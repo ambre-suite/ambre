@@ -228,9 +228,9 @@ names no region for them (`CHROME-157`).
 | the two saves to an `.ambre` file | the Ambre menu (`TOILE-UI-418`) | none (`CHROME-307`) |
 | the five zoom actions, the grid and the snap of this user | the status bar (`TOILE-UI-123`, `TOILE-UI-428`, `TOILE-UI-434`) | the grid, the snap and three zoom actions; zoom in and zoom out show nowhere |
 | the pointer mode | the avatar menu: a preference of the person, lost on a reload (`features/ambre-spec-toile-viewport.md`) | none (`CHROME-309`) |
-| group and ungroup, the z-order, the lock, the alignments, the distributions, the links, the comments, the deck | the context panel (`TOILE-UI-125`, `TOILE-UI-355`, `TOILE-UI-417`) | each one but the links and the deck |
+| group and ungroup, the z-order, the lock, the alignments, the distributions, the links, the comments, the deck | the context panel (`TOILE-UI-125`, `TOILE-UI-355`, `TOILE-UI-417`) | each one but the links and the deck (`TOILE-UI-575`) |
 | embedding a web page or a document | the creation bar, in the menu of Insert (`CHROME-390`) | each one |
-| cut, copy and paste | the context menu (`TOILE-UI-364`) | each one |
+| cut, copy and paste | the context menu (`TOILE-UI-364`) | each one (`TOILE-UI-544`) |
 
 The palette offers an undo and a redo on an empty history (`ambre-spec-chrome.md section 5`), and
 the press then changes nothing (`UNDO-003`). The rows of the Ambre menu never move with the
