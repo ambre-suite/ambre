@@ -488,6 +488,149 @@ fn the_caret_finds_its_text_after_many_changes_at_once() {
     assert_eq!(race.texts(), ["onetwoenzd"]);
 }
 
+fn held_by(logic: &ProseState, cell: loro::TreeID) -> Vec<BlockId> {
+    let tree = crate::logic::document::blocks(logic.document());
+    let held = crate::logic::document::children_of(&tree, Some(cell));
+    held.into_iter().map(block_id).collect()
+}
+
+/// The text of each paragraph, one list per cell, row by row.
+fn cells(race: &Race) -> Vec<Vec<String>> {
+    let logic = &race.rig.logic;
+    let table = crate::logic::tables::tests::the_table(logic);
+    let places = [(0, 0), (0, 1), (1, 0), (1, 1)].into_iter();
+    places
+        .map(|(row, col)| {
+            let held = held_by(logic, cell_at(logic, table, row, col)).into_iter();
+            held.filter_map(|block| logic.text_of(&block)).collect()
+        })
+        .collect()
+}
+
+/// `PROSE-FEAT-490`: a deletion whose selection crosses the edge of a cell
+/// takes the text selected and no more. Each cell keeps a paragraph, and the
+/// text the selection left in one stays there.
+#[test]
+fn a_deletion_across_the_edge_of_a_cell_empties_no_cell_of_its_paragraph() {
+    let one = |text: &str| vec![text.to_owned()];
+    // Out of the first cell to the paragraph before the table, from its start
+    // and from its end.
+    for (typed, left) in [(0, "cell"), (4, "")] {
+        for key in [ProseKey::Backspace, ProseKey::Delete] {
+            let mut race = Race::in_a_table();
+            for _ in 0..typed {
+                race.rig.key(ProseKey::Right, false, false);
+            }
+            race.select(ProseKey::Left, typed + 1);
+            race.rig.key(key, false, false);
+            race.settle();
+            assert_eq!(race.quarrel(), None, "{typed}, {key:?}");
+            assert_eq!(
+                cells(&race),
+                [one(left), one("cell"), one("cell"), one("cell")]
+            );
+            assert_eq!(race.texts()[0], "Hello");
+            // The next letter lands where the selection started.
+            race.rig.type_text("z");
+            race.settle();
+            assert_eq!(race.quarrel(), None);
+            assert_eq!(race.texts()[0], "Helloz");
+        }
+    }
+    // From the last cell to the paragraph after the table, typed over.
+    let mut race = Race::in_a_table();
+    for _ in 0..3 {
+        race.rig.key(ProseKey::Tab, false, false);
+        race.settle();
+    }
+    race.rig.key(ProseKey::End, false, false);
+    race.select(ProseKey::Right, 2);
+    race.rig.type_text("z");
+    race.settle();
+    assert_eq!(race.quarrel(), None);
+    assert_eq!(
+        cells(&race),
+        [one("cell"), one("cell"), one("cell"), one("cellz")]
+    );
+    assert_eq!(race.texts().last().map(String::as_str), Some("wo"));
+}
+
+/// `PROSE-FEAT-490`: a document whose cell holds no paragraph takes letters
+/// in that cell again once it opens. Two peers that open it at once agree.
+#[test]
+fn a_cell_that_lost_its_paragraph_takes_letters_again_at_the_opening() {
+    let race = Race::in_a_table();
+    let table = crate::logic::tables::tests::the_table(&race.rig.logic);
+    let cell = cell_at(&race.rig.logic, table, 0, 0);
+    let inside = held_by(&race.rig.logic, cell)[0];
+    let doc = race.rig.logic.document();
+    let tree = crate::logic::document::blocks(doc);
+    crate::logic::document::hide_block(doc, &tree, &tree_id(inside)).expect("it is hidden");
+    doc.commit();
+    assert!(held_by(&race.rig.logic, cell).is_empty());
+    let snapshot = race.rig.logic.export_snapshot();
+    let [mut one, mut two] = [21, 22].map(|peer| {
+        let mut state = ProseState::with_peer(ambre_core::PeerId::new(peer)).expect("a state");
+        state
+            .import_snapshot(&snapshot)
+            .expect("the document opens");
+        state
+    });
+    for state in [&one, &two] {
+        assert_eq!(held_by(state, cell).len(), 1);
+    }
+    let (first, second) = (one.export_snapshot(), two.export_snapshot());
+    one.apply_remote_snapshot(&second);
+    two.apply_remote_snapshot(&first);
+    let held = held_by(&one, cell);
+    assert_eq!(held.len(), 1, "one paragraph, whoever grew it");
+    assert_eq!(held_by(&two, cell), held);
+
+    // The arrow enters the cell from the paragraph before the table.
+    one.load_faces(&crate::logic::layout::fonts::shipped_faces());
+    let mut rig = Rig::new(&[]);
+    rig.logic = one;
+    rig.ui = ProseUiState::default();
+    rig.ui
+        .resize(Px::<View>::new(1200.0), Px::<View>::new(900.0));
+    rig.lay();
+    let hello = rig.blocks()[0];
+    let mut race = Race::over(rig, (hello, 5));
+    race.rig.key(ProseKey::Right, false, false);
+    race.rig.type_text("z");
+    race.settle();
+    assert_eq!(cells(&race)[0], ["z"]);
+}
+
+/// `PROSE-FEAT-490`: two people each delete one of the two paragraphs of a
+/// cell. Both documents then hold the same single paragraph there.
+#[test]
+fn a_cell_two_people_empty_between_them_keeps_one_paragraph() {
+    let mut race = Race::in_a_table();
+    race.rig.key(ProseKey::Enter, false, false);
+    race.settle();
+    let table = crate::logic::tables::tests::the_table(&race.rig.logic);
+    let cell = cell_at(&race.rig.logic, table, 0, 0);
+    let mine = &mut race.rig.logic;
+    let mut bob = ProseState::with_peer(ambre_core::PeerId::new(9)).expect("a document is built");
+    bob.import_snapshot(&mine.export_snapshot())
+        .expect("the snapshot is read");
+    let [first, second] = held_by(mine, cell)[..] else {
+        panic!("Enter parts the paragraph of the cell");
+    };
+    let sent = mine.handle_command(ProseCommand::DeleteBlock { block_id: first });
+    let answered = bob.handle_command(ProseCommand::DeleteBlock { block_id: second });
+    bob.apply_remote(&sent.update.expect("a change"));
+    mine.apply_remote(&answered.update.expect("a change"));
+    // Each repair travels with the next export of its author.
+    let (one, two) = (mine.export_snapshot(), bob.export_snapshot());
+    bob.apply_remote_snapshot(&one);
+    mine.apply_remote_snapshot(&two);
+    let held = held_by(mine, cell);
+    assert_eq!(held.len(), 1);
+    assert_eq!(held_by(&bob, cell), held);
+}
+
 /// One step of the race.
 #[derive(Clone, Debug)]
 enum Step {

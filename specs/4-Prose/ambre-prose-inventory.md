@@ -31,7 +31,7 @@
 | `prose-selection` | Where the caret is, where it goes, and what a drag selects. | implemented | 50 |  |
 | `prose-spell-check` | Misspelled words underlined as the document is written, with suggestions, checked on the reader's own machine. | implemented | 30 |  |
 | `prose-style-management` | A user makes a style from the text in front of them, edits it, renames it and deletes it. | implemented | 84 |  |
-| `prose-table-configuration` | How a writer sets up a table: its size, its cells and borders, its rows and columns, its header and its place. | implemented | 82 |  |
+| `prose-table-configuration` | How a writer sets up a table: its size, its cells and borders, its rows and columns, its header and its place. | implemented | 83 |  |
 | `prose-tabs` | A tab moves the text after it to the next stop of its line. | implemented | 27 |  |
 | `prose-text-editing` | Typing, deleting, splitting and joining paragraphs. | implemented | 52 |  |
 | `prose-typographic-punctuation` | A keyboard types straight quotes and plain spaces. | implemented | 14 |  |
@@ -50,4 +50,4 @@
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**34 features: 23 implemented, 10 partial, 1 design-only. 1461 contract rows, 0 loose.**
+**34 features: 23 implemented, 10 partial, 1 design-only. 1462 contract rows, 0 loose.**

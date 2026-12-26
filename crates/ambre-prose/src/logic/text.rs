@@ -206,11 +206,23 @@ impl ProseState {
         .end;
         // What survives of the last paragraph, before anything is written
         // (`PROSE-037`), with the marks it carries (`PROSE-042`).
+        // The edge of a cell is no paragraph boundary: what survives there
+        // stays on its side of it (`PROSE-FEAT-490`).
+        let tree = document::blocks(&self.doc);
+        let cell_of = |id: &TreeID| Self::nearest(&tree, id, BlockType::TableCell);
+        let joins = cell_of(&head) == cell_of(&tail);
         let surviving = marked_runs(&tail_body, Span::<DocChar>::new(tail_off, tail_len));
         head_body
             .delete(head_off.to_usize(), head_len.len_from(head_off).to_usize())
             .map_err(Self::err_write)?;
-        write_runs(&head_body, head_off, &surviving).map_err(Self::err_write)?;
+        if joins {
+            write_runs(&head_body, head_off, &surviving).map_err(Self::err_write)?;
+        } else {
+            tail_body
+                .delete(0, tail_off.to_usize())
+                .map_err(Self::err_write)?;
+        }
+        let stays = (!joins && tail_off < tail_len).then_some(tail);
         // Every block the deletion emptied goes (`PROSE-101`). The head is the
         // exception the frame condition names: it keeps its identity and its
         // paragraph style whether or not it is left empty (`PROSE-041`). An
@@ -225,12 +237,11 @@ impl ProseState {
         // structure, and dropping it takes rows the reader never selected.
         // Nor does a block whose subtree reaches past the selection go, because
         // deleting it would take the blocks beyond the focus with it.
-        let tree = document::blocks(&self.doc);
         let beyond = order.get(anchor_at.max(focus_at) + 1..).unwrap_or_default();
         let emptied: Vec<TreeID> = covered
             .iter()
             .copied()
-            .filter(|id| *id != head)
+            .filter(|id| *id != head && Some(*id) != stays)
             .filter(|id| !document::is_ancestor_of(&tree, id, &head))
             .filter(|id| {
                 document::block_type_of(&tree, id)
@@ -242,7 +253,23 @@ impl ProseState {
                     .any(|later| document::is_ancestor_of(&tree, id, later))
             })
             .collect();
+        let gone: ambre_core::hash::HashSet<TreeID> = emptied.iter().copied().collect();
+        let mut kept: Option<TreeID> = None;
         for id in emptied {
+            // A cell the deletion takes whole keeps its first paragraph, with
+            // no text in it: a caret stands in nothing else.
+            if let Some(cell) = cell_of(&id)
+                && kept != Some(cell)
+                && document::children_of(&tree, Some(cell))
+                    .iter()
+                    .all(|child| gone.contains(child))
+                && let Some(body) = self.body_of(&id)
+            {
+                body.delete(0, body.len_unicode())
+                    .map_err(Self::err_write)?;
+                kept = Some(cell);
+                continue;
+            }
             if let Err(e) = document::hide_block(&self.doc, &tree, &id) {
                 tracing::warn!("Prose: the tree refused to hide an emptied block: {e}");
             }

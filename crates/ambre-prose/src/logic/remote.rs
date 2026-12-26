@@ -55,7 +55,9 @@ impl ProseState {
             payload: payload.to_payload(),
         }];
         events.extend(self.validate_tables());
-        events.extend(self.regrow_root());
+        if self.may_need_repair() {
+            events.extend(self.regrow_root());
+        }
         // The repair is a write of this peer's own, so it needs a commit. The
         // next local command flushes it to the other peers.
         self.doc.commit();
@@ -98,7 +100,9 @@ impl ProseState {
         }
         self.absorb_imported();
         events.extend(self.validate_tables());
-        events.extend(self.regrow_root());
+        if self.may_need_repair() {
+            events.extend(self.regrow_root());
+        }
         self.doc.commit();
         events.extend(self.text_changed(catchup::ChangeSource::Import, Some(&before)));
         self.follow_peers(&mut events);
