@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""What `vendor_naga.py` refuses, and what it lets through.
+"""What `vendored_crates.py` refuses, and what it lets through.
 
 Each test builds a small crate tarball and a vendored copy of it with one
 patch, plants one breach, and asserts the fault, so a gate that reads
@@ -16,13 +16,14 @@ import sys
 import tarfile
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
-from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import vendor_naga as vn  # noqa: E402  -- the module under test
+import vendored_crates as vc  # noqa: E402  -- the module under test
 
+RELEASE = "naga-28.0.0"
 PUBLISHED = {
     "Cargo.toml": b'[package]\nname = "naga"\n',
     "src/lib.rs": b"pub mod proc;\n",
@@ -37,44 +38,46 @@ def tarball(files: dict[str, bytes]) -> bytes:
     out = io.BytesIO()
     with tarfile.open(fileobj=out, mode="w:gz") as archive:
         for name, data in files.items():
-            info = tarfile.TarInfo(f"{vn.CRATE}/{name}")
+            info = tarfile.TarInfo(f"{RELEASE}/{name}")
             info.size = len(data)
             archive.addfile(info, io.BytesIO(data))
     return out.getvalue()
 
 
-class VendorNagaTest(unittest.TestCase):
+class VendoredCrateTest(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
         root = Path(self.tmp.name)
-        self.crate = root / f"{vn.CRATE}.crate"
+        self.crate = root / f"{RELEASE}.crate"
         self.crate.write_bytes(tarball(PUBLISHED))
         self.vendor = root / "naga"
-        for name, data in vn.crate_files(self.crate.read_bytes()).items():
+        for name, data in vc.crate_files(self.crate.read_bytes()).items():
             target = self.vendor / name
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(data)
         (self.vendor / "src/proc/mod.rs").write_bytes(b"fn one() {}\nfn patched() {}\nfn three() {}\n")
         (self.vendor / "PATCH.md").write_text("# Patched copy\n")
-        (self.vendor / vn.PATCH).write_text(vn.write_patch(self.vendor, self.crate))
-        self.digest = vn.tree_digest(vn.crate_files(self.crate.read_bytes()))
-        sha = hashlib.sha256(self.crate.read_bytes()).hexdigest()
-        self.pin = mock.patch.object(vn, "CRATE_SHA256", sha)
-        self.pin.start()
+        (self.vendor / vc.PATCH).write_text(vc.write_patch(self.vendor, self.crate))
+        data = self.crate.read_bytes()
+        self.pins = vc.Crate(
+            name="naga",
+            version="28.0.0",
+            sha256=hashlib.sha256(data).hexdigest(),
+            pristine=vc.tree_digest(vc.crate_files(data)),
+        )
 
     def tearDown(self) -> None:
-        self.pin.stop()
         self.tmp.cleanup()
 
     def faults(self, tarball_path: Path | None = None) -> list[str]:
-        return vn.check(self.vendor, self.digest, tarball_path)
+        return vc.check(self.vendor, self.pins, tarball_path)
 
     def test_the_copy_with_its_patch_passes(self) -> None:
         self.assertEqual(self.faults(), [])
         self.assertEqual(self.faults(self.crate), [])
 
     def test_the_patch_holds_the_change_alone(self) -> None:
-        patch = (self.vendor / vn.PATCH).read_text()
+        patch = (self.vendor / vc.PATCH).read_text()
         self.assertIn("-fn two() {}", patch)
         self.assertIn("+fn patched() {}", patch)
         self.assertNotIn("CHANGELOG", patch)
@@ -96,7 +99,7 @@ class VendorNagaTest(unittest.TestCase):
         self.assertTrue(any("a file the copy leaves out" in f for f in self.faults()))
 
     def test_a_missing_patch_fails(self) -> None:
-        (self.vendor / vn.PATCH).unlink()
+        (self.vendor / vc.PATCH).unlink()
         self.assertTrue(any("is missing" in f for f in self.faults()))
 
     def test_a_patch_that_does_not_reverse_fails(self) -> None:
@@ -104,17 +107,25 @@ class VendorNagaTest(unittest.TestCase):
         self.assertTrue(any("does not reverse" in f for f in self.faults()))
 
     def test_a_tarball_off_its_checksum_fails(self) -> None:
-        with mock.patch.object(vn, "CRATE_SHA256", "00" * 32):
-            self.assertTrue(any("its checksum" in f for f in self.faults(self.crate)))
+        forged = replace(self.pins, sha256="00" * 32)
+        self.assertTrue(any("its checksum" in f for f in vc.check(self.vendor, forged, self.crate)))
 
     def test_a_forged_digest_fails_against_the_tarball(self) -> None:
-        faults = vn.check(self.vendor, "11" * 32, self.crate)
+        forged = replace(self.pins, pristine="11" * 32)
+        faults = vc.check(self.vendor, forged, self.crate)
         self.assertTrue(any("do not hash to" in f for f in faults))
+
+    def test_a_patched_copy_outside_the_table_fails(self) -> None:
+        root = self.vendor.parent
+        self.assertEqual(vc.unlisted(root, (self.pins,)), [])
+        self.assertTrue(any("does not name" in f for f in vc.unlisted(root, ())))
 
 
 class RepositoryTest(unittest.TestCase):
-    def test_the_vendored_naga_matches_its_pins(self) -> None:
-        self.assertEqual(vn.check(vn.VENDOR, vn.PRISTINE_DIGEST, None), [])
+    def test_each_vendored_crate_matches_its_pins(self) -> None:
+        self.assertEqual(vc.unlisted(vc.VENDOR, vc.CRATES), [])
+        for crate in vc.CRATES:
+            self.assertEqual(vc.check(vc.VENDOR / crate.name, crate, None), [], crate.name)
 
 
 if __name__ == "__main__":

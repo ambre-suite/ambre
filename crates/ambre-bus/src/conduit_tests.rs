@@ -361,3 +361,21 @@ fn an_unbounded_channel_never_fills() {
     drop(rx);
     assert_eq!(tx.send(1), Err(Disconnected(1)));
 }
+
+/// A message with no `Debug`: a derived form on an error would not compile here.
+struct Silent;
+
+#[test]
+fn a_refused_send_names_its_reason_and_never_its_message() {
+    assert_eq!(format!("{:?}", TrySendError::Full(Silent)), "Full");
+    assert_eq!(
+        format!("{:?}", TrySendError::Disconnected(Silent)),
+        "Disconnected"
+    );
+    assert_eq!(
+        format!("{:?}", SendError::Disconnected(Silent)),
+        "Disconnected"
+    );
+    assert_eq!(format!("{:?}", SendError::Unbound(Silent)), "Unbound");
+    assert_eq!(format!("{:?}", Disconnected::new(Silent)), "Disconnected");
+}
