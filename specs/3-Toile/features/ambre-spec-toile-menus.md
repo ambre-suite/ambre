@@ -181,7 +181,7 @@ which is why that map is a pure function.
 | several elements | the same, plus group and the six alignments |
 | three or more elements | the same, plus the two distributions |
 | a group | the same, plus ungroup |
-| a locked element | unlock, and copy and paste -- every entry that would move, remove or ungroup it is left out (`TOILE-UI-126`) |
+| a locked element | unlock, and copy and paste -- every entry that would move, remove or ungroup it is left out (`TOILE-UI-126`, `TOILE-UI-535`) |
 
 **From the keyboard.** The context-menu key and `Shift+F10` open the same menu over the selection as
 it stands (`TOILE-UI-422`). A key names no point, so the selection keeps every element. The menu
