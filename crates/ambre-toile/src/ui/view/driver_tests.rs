@@ -5446,7 +5446,7 @@ fn the_start_from_the_selected_frame_names_the_selection() {
     assert!(
         rig.sent()
             .iter()
-            .any(|c| matches!(c, ToileCommand::EnterPresent { .. }))
+            .any(|c| matches!(c, ToileCommand::EnterPresent))
     );
     rig.view.selection = vec![eid("a")];
     rig.view
@@ -5496,7 +5496,7 @@ fn the_presenter_view_answers_s_and_its_start() {
     assert!(rig.view.presenter_view_asked.is_open());
     assert!(matches!(
         rig.sent().as_slice(),
-        [ToileCommand::EnterPresent { .. }]
+        [ToileCommand::EnterPresent]
     ));
 }
 
