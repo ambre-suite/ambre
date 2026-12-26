@@ -59,7 +59,7 @@ pub(crate) async fn draw_rect(page: &Page, a: (f64, f64), b: (f64, f64)) {
 /// Wait until the page shows its canvas at `at`, a point of the window. The bar
 /// of the selection a user just dropped leaves on a later frame, and a press
 /// before it lands on the bar.
-async fn wait_bare(page: &Page, at: (f64, f64)) {
+pub(crate) async fn wait_bare(page: &Page, at: (f64, f64)) {
     let (x, y) = at;
     page.browser
         .wait_for(
