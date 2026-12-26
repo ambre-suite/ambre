@@ -237,9 +237,6 @@ impl ToileView {
         self.text_input.focus();
     }
 
-    /// The single selected Sticky / Text element, if the selection is exactly one
-    /// such element (the target of type-to-edit, `toile-text-editing`). `None` for
-    /// an empty, multi, or non-text selection.
     /// Run the command a chord of the panel names, as a press of its row
     /// does (`CHROME-345`).
     #[cfg(any(test, target_arch = "wasm32"))]
@@ -260,13 +257,28 @@ impl ToileView {
         true
     }
 
+    /// The single selected Sticky / Text element, if the selection is exactly one
+    /// such element (the target of type-to-edit, `toile-text-editing`). `None` for
+    /// an empty, multi, or non-text selection.
+    ///
+    /// A locked element is none: it refuses the write, so its editor would
+    /// lose what the user types (`TOILE-UI-542`).
     pub(super) fn single_editable_selection(&self) -> Option<Id<Element>> {
         let [id] = self.selection.as_slice() else {
             return None;
         };
         self.find_element(id)
-            .filter(|e| e.kind.carries_body())
+            .filter(|e| e.kind.carries_body() && !e.locked.is_locked())
             .map(|_| id.clone())
+    }
+
+    /// The element a character key opens for typing (`TOILE-UI-060`). None
+    /// while a select-all is about to replace the selection.
+    pub(super) fn types_into(&self) -> Option<Id<Element>> {
+        if self.awaits_select_all() {
+            return None;
+        }
+        self.single_editable_selection()
     }
 
     /// Open the inline editor on a note, a text or a shape with an area

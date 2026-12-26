@@ -503,7 +503,10 @@ impl ToileView {
         if self.defer_input(ev).is_yes() {
             return Consumed::Yes;
         }
-        if self.behind_close(ev).is_yes() {
+        if let Some(consumed) = self.behind_close(ev) {
+            return consumed;
+        }
+        if self.behind_select_all(ev).is_yes() {
             return Consumed::Yes;
         }
         // The chrome arms a tool and runs a palette command at once, and the

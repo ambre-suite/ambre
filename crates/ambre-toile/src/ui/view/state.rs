@@ -432,9 +432,10 @@ pub struct ToileView {
     /// The creation sent and not yet shown: its draft stays on screen and
     /// the board input waits behind it (`TOILE-UI-464`, `TOILE-UI-465`).
     pub(super) landing: Option<super::landing::Landing>,
-    /// The input a landed creation released, handed to the board in order
-    /// once the frame's drain ends (`TOILE-UI-465`).
-    pub(super) replay: std::collections::VecDeque<InputEvent>,
+    /// The input a landed creation released (`TOILE-UI-465`), or that waits
+    /// for the answer to a select-all (`TOILE-UI-541`). The board takes it in
+    /// order once the drain of the frame ends.
+    pub(super) replay: std::collections::VecDeque<super::landing::Held>,
 
     /// Decoded image pixels keyed by media hash, passed to the content walk so
     /// `Image` elements paint real pixels (`toile-media`). Each holds the

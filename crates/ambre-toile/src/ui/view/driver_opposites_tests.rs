@@ -72,12 +72,6 @@ impl Wired {
         );
     }
 
-    fn settle(&mut self) {
-        self.pump();
-        self.rig.frame();
-        self.pump();
-    }
-
     /// Run the entry `id`, which the user finds where `reach` says.
     fn run(&mut self, id: StaticKey<Commands>, reach: Reach) {
         let view = &self.rig.view;
@@ -95,19 +89,6 @@ impl Wired {
         assert!(offered, "{id:?} is not offered in the {reach:?}");
         self.rig.view.apply_menu_command(id);
         self.settle();
-    }
-
-    fn elements(&self) -> Vec<DisplayElement> {
-        self.rig
-            .view
-            .display
-            .nodes
-            .iter()
-            .filter_map(|node| match node {
-                DisplayNode::Element(element) => Some(element.clone()),
-                DisplayNode::Connector(_) => None,
-            })
-            .collect()
     }
 
     fn holds(&self, done: fn(&[DisplayElement], &DisplayViewport) -> bool) -> bool {
