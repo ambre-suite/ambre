@@ -250,6 +250,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         snapshot_custody,
         oidc_registrations,
         dev_mode: dev,
+        compaction: compaction::Cadence::of(
+            dev,
+            std::env::var("DEV_COMPACT_AFTER")
+                .ok()
+                .and_then(|text| text.parse().ok()),
+        ),
         trust_proxy_headers,
         access_ttl: TimeSpan::<Sec>::new(env_ttl("ACCESS_TTL_SECS", 900)),
         refresh_ttl: TimeSpan::<Sec>::new(env_ttl("REFRESH_TTL_SECS", 30 * 24 * 3600)),
@@ -646,7 +652,7 @@ fn parse_cors_origins(allowed: &str) -> Vec<HeaderValue> {
 /// PostgreSQL. Snapshots with most recent `created_at` are kept. A pass that
 /// panics is lost alone, and the next period runs the next one (`SRV-101`).
 async fn snapshot_compaction_task(state: state::AppState) {
-    compaction::every(compaction::PASS_PERIOD, || async {
+    compaction::every(state.config.compaction.period, || async {
         supervise::contained("snapshot compaction", compact_once(&state)).await;
     })
     .await;
