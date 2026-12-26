@@ -194,7 +194,8 @@ fn the_band_is_framed_and_the_body_is_veiled() {
         (frame.focus.label(), frame.focus.hint()),
         ("Header", "Header")
     );
-    let (at, tall) = frame.hint.expect("an empty band shows its hint");
+    let crate::ui::note::LineHint { at, tall, .. } =
+        frame.hint.expect("an empty band shows its hint");
     assert!(at.x > frame.at.x && at.y > frame.at.y);
     assert!(at.y + tall < end + Px::<View>::new(1.0));
     rig.type_text("a");

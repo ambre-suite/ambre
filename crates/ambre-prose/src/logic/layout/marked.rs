@@ -37,6 +37,9 @@ pub struct MarkedSpan {
     /// Whether the span is code. It draws nothing: text typed after it keeps
     /// its characters (`PROSE-FEAT-480`).
     pub kind: TextKind,
+    /// The number of the footnote the span calls. The call is the first
+    /// character of the span (`PROSE-UI-638`).
+    pub call: Option<ambre_core::Ordinal<crate::message::FootnoteCall>>,
 }
 
 ambre_core::define_flag! {
@@ -72,6 +75,7 @@ impl MarkedSpan {
             || self.ink.is_some()
             || self.highlight.is_some()
             || self.kind.as_bool()
+            || self.call.is_some()
     }
 }
 
@@ -141,6 +145,8 @@ pub fn marked_text(
             ink: text_of(MarkRoot::Ink).and_then(|raw| mark::parse_color(&raw).ok()),
             highlight: text_of(MarkRoot::Highlight).and_then(|raw| mark::parse_color(&raw).ok()),
             kind: TextKind::from_bool(on(MarkRoot::Code.as_str())),
+            // The plan of the notes knows the number, not the text.
+            call: None,
         };
         out.push_str(&insert);
         if span.is_marked() {

@@ -12,11 +12,11 @@ use ambre_core::Point;
 use leptos::prelude::*;
 
 use super::ProseSignals;
-use super::overlay::{Shape, overlay, overlay_box};
+use super::overlay::{Shape, hint_box, overlay, overlay_box};
 use crate::message::FootnoteEntry;
 use crate::ui::annotate::AnnotationIntent;
 use crate::ui::commands::{COPY, DELETE_FOOTNOTE, FOOTNOTE_CALL};
-use crate::ui::note::{NoteHint, NoteTip};
+use crate::ui::note::NoteTip;
 
 /// One text button of the footnotes.
 fn text_button(label: &'static str, reach: Reach, on_press: Callback<()>) -> AnyView {
@@ -45,9 +45,9 @@ pub fn ProseNoteTip(signals: ProseSignals) -> impl IntoView {
             let at = Point::new(call.x0, canvas.1 - call.y0);
             overlay_box("ambre-prose-note-tip", at, Shape::Above, text.into_any())
         });
-        let hint = hint.map(|NoteHint { at, tall }| {
+        let hint = hint.map(|hint| {
             let words = ambre_commands::tr!("Write the note").into_any();
-            overlay_box("ambre-prose-band-hint", at, Shape::Line(tall), words)
+            hint_box(hint, words)
         });
         let shown: Vec<_> = tip.into_iter().chain(hint).collect();
         (!shown.is_empty()).then(|| overlay(signals, canvas, shown))

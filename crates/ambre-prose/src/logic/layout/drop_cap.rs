@@ -102,7 +102,11 @@ impl ParleyRunData {
 pub fn letter_end(text: &str) -> Option<Pos<Byte>> {
     let mut graphemes = text.grapheme_indices(true);
     let (_, first) = graphemes.next()?;
-    if first.chars().all(char::is_whitespace) {
+    // A footnote call is no letter.
+    if first
+        .chars()
+        .all(|c| c.is_whitespace() || c == crate::logic::document::CARRIER)
+    {
         return None;
     }
     let end = if first.chars().all(is_quote) {

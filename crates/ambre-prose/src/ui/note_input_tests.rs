@@ -103,6 +103,27 @@ fn the_command_adds_a_note_and_the_text_typed_next_goes_in_it() {
     assert!(rig.caret_on_screen());
 }
 
+/// `PROSE-UI-639`: the page scrolls until the note that takes the caret
+/// stands above the creation bar, and not at the edge of the window.
+#[test]
+fn a_new_note_stands_above_the_creation_bar() {
+    let mut rig = Rig::new(&[BODY]);
+    let body = rig.blocks()[0];
+    rig.ui.set_caret((body, Pos::<DocChar>::new(3)));
+    rig.input(ProseInput::Format(FOOTNOTE));
+    rig.settle();
+    rig.settle();
+    let hint = rig.ui.notes_shown().hint.expect("the hint of the note");
+    let bar = Px::<View>::new(14.0 + 48.0);
+    assert!(
+        hint.at.y + hint.tall < rig.ui.viewport.height - bar,
+        "the line ends at {:?} of {:?}",
+        hint.at.y + hint.tall,
+        rig.ui.viewport.height
+    );
+    assert!(hint.at.y > Px::<View>::ZERO);
+}
+
 /// `PROSE-UI-621`: over a selection the call follows the selected text, and
 /// the command deletes none of it.
 #[test]
@@ -219,7 +240,11 @@ fn an_empty_note_shows_its_hint_until_a_letter() {
     let mut rig = Rig::new(&[BODY]);
     let body = rig.blocks()[0];
     rig.add_note(body, 3, "");
-    assert!(rig.ui.notes_shown().hint.is_some());
+    let hint = rig.ui.notes_shown().hint.expect("the hint");
+    let run = rig.ui.run_of(rig.caret().block_id).expect("a run");
+    let size = run.style().expect("a style").font_size.get();
+    let scale = rig.ui.viewport.scale();
+    assert!((hint.size.get() - size * scale).abs() < 0.01, "{hint:?}");
     rig.ui.set_access(ReadsOnly::Reads);
     assert_eq!(rig.ui.notes_shown().hint, None);
     rig.ui.set_access(ReadsOnly::Writes);

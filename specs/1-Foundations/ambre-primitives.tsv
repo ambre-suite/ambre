@@ -2009,7 +2009,7 @@ ambre-prose | src/logic/layout/measure.rs | crate::logic::layout::measure | shap
 ambre-prose | src/logic/layout/measure.rs | crate::logic::layout::measure | shape_paragraph((text,marks)) | param | (&str,&[MarkedSpan])	free-text	a paragraph's text with its marked spans, broken to a width as pagination breaks it
 ambre-prose | src/logic/layout/measure.rs | crate::logic::layout::measure | drawn_text() | ret | std::borrow::Cow<'a,str>	free-text	the text a block draws, its capitals applied over the text as typed
 ambre-prose | src/logic/layout/measure.rs | crate::logic::layout::measure | drawn_text(text) | param | &'a str	free-text	the text of a block as typed, before its capitals are applied
-ambre-prose | src/logic/layout/paragraph_build.rs | crate::logic::layout::paragraph_build | build_once((text,marks)) | param | (&str,&[MarkedSpan])	free-text	a stretch of a block's text with its marked spans, its tabs read as spaces, handed to the parley builder
+ambre-prose | src/logic/layout/paragraph_build.rs | crate::logic::layout::paragraph_build | build_once((text,marks,rooms)) | param | (&str,&[MarkedSpan],&[CallRoom])	free-text	a stretch of a block's text with its marked spans, its tabs read as spaces, handed to the parley builder
 ambre-prose | src/logic/layout/paragraph_build.rs | crate::logic::layout::paragraph_build | PIECE_OVER | const | f32	math	a scalar multiplier: the share of the piece after a hyphen that may stand past the line
 ambre-prose | src/logic/layout/paragraph_build.rs | crate::logic::layout::paragraph_build | Piece.hard | field | bool	local	whether a cluster is a hard line break, read by the line walk of word_lines alone
 ambre-prose | src/logic/layout/paragraph_build.rs | crate::logic::layout::paragraph_build | Piece.hyphen | field | bool	local	whether a cluster is a hyphen a line may break after, read by the line walk of word_lines alone
@@ -2018,7 +2018,7 @@ ambre-prose | src/logic/layout/paragraph_build.rs | crate::logic::layout::paragr
 ambre-prose | src/logic/layout/paragraph_build.rs | crate::logic::layout::paragraph_build | SPACE_SHRINK | const | f32	math	a scalar multiplier: the share of its spaces a justified line may give back to keep a word
 ambre-prose | src/logic/layout/paragraph_build.rs | crate::logic::layout::paragraph_build | WORD_OVER | const | f32	math	a scalar multiplier: the share of a word that may stand past the end of the line
 ambre-prose | src/logic/layout/paragraph_build.rs | crate::logic::layout::paragraph_build | WORD_SLACK | const | f32	math	a scalar multiplier: the room past the end of the line a word may take, over the font size
-ambre-prose | src/logic/layout/paragraph_build.rs | crate::logic::layout::paragraph_build | build_pass((text,marks)) | param | (&str,&[MarkedSpan])	free-text	a stretch of a block's text with its marked spans, handed to the parley builder once per pass
+ambre-prose | src/logic/layout/paragraph_build.rs | crate::logic::layout::paragraph_build | build_pass((text,marks,rooms)) | param | (&str,&[MarkedSpan],&[CallRoom])	free-text	a stretch of a block's text with its marked spans, handed to the parley builder once per pass
 ambre-prose | src/logic/layout/band_heights.rs | crate::logic::layout::band_heights | <BandHeights as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
 ambre-prose | src/logic/layout/pass.rs | crate::logic::layout::pass | Keep<'_>::keeps() | ret | bool	generic	whether a full walk keeps the run of a block it just measured: a predicate, selecting no mode
 ambre-prose | src/logic/layout/note_plan.rs | crate::logic::layout::note_plan | NotePlan::touches() | ret | bool	generic	whether an edit to a block may change the note plan: a note, or a block holding a call
@@ -6870,3 +6870,14 @@ ambre-primitives | src/ways.rs | crate::ways | home_shows(shown) | param | &Show
 ambre-primitives | src/ways.rs | crate::ways | region() | ret | &'static str	free-text	the name of a region, which a person reads
 ambre-primitives | src/ways.rs | crate::ways | region(home) | param | &str	generic	the name of a variant, matched against the records of the driver
 ambre-prose | src/chrome/overlay.rs | crate::chrome::overlay | hex() | ret | String	foreign-api	a CSS colour
+ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | CallNumber.text | field | &'a str	free-text	the digits of a footnote number, as the shaper reads them
+ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | JOINER | const | char	foreign-api	the character the parley shaper reads in the place of a footnote call
+ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | PlacedNumber.text | field | String	free-text	the digits of a footnote number, as the shaper reads them
+ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | RISE | const | f32	math	a scalar multiplier: how far the number of a call stands over its baseline, over the font size
+ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | joined() | ret | std::borrow::Cow<'a,str>	free-text	the text of a run as the shaper reads it, with a joiner in the place of each call
+ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | joined(drawn) | param | std::borrow::Cow<'a,str>	free-text	the text of a run as the shaper reads it, its tabs read as spaces
+ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | number(text) | param | &str	free-text	a block's text, whose offsets the calls are counted on
+ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | numbered(text) | param | &'a str	free-text	a block's text with its marked spans, read for its calls
+ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | rooms((text,marks)) | param | (&str,&[MarkedSpan])	free-text	a block's text with its marked spans, read for its calls
+ambre-prose | src/logic/layout/calls.rs | crate::logic::layout::calls | shape() | ret | (Layout<ParleyBrush>,String)	free-text	the digits of a footnote number, as the shaper reads them
+ambre-prose | src/ui/walk_run.rs | crate::ui::walk_run | draw_apart((layout,text)) | param | (&parley::Layout<ambre_draw::ParleyBrush>,&str)	free-text	a text shaped apart from its run, handed to the surface with its layout

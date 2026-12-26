@@ -31,6 +31,7 @@ pub(super) fn draw_run(
     let data: &ParleyRunData = run.data();
     draw_leaders(surface, data, placed.origin, color);
     draw_letter(surface, data, placed, color);
+    draw_numbers(surface, data, placed, color, insertions);
     // The glyph runs of a line follow each other in the order of its items,
     // so one walk of the items reaches them all. Parley walks a line from
     // its start to reach any item. A reach per glyph run then costs the
@@ -108,8 +109,52 @@ fn draw_letter(surface: &mut dyn DrawSurface, data: &ParleyRunData, placed: &Pla
         return;
     }
     let origin = placed.origin + (f64::from(letter.x.get()), f64::from(letter.y.get()));
-    let text = LayoutText::from_byte(letter.text, ambre_core::index::Pos::ZERO);
-    for line in letter.layout.lines() {
+    draw_apart(surface, (letter.layout, letter.text), origin, color);
+}
+
+/// Draw the number of each footnote call on the lines the page shows
+/// (`PROSE-UI-638`). A number moves right with the text a composition makes
+/// room for.
+fn draw_numbers(
+    surface: &mut dyn DrawSurface,
+    data: &ParleyRunData,
+    placed: &Placed,
+    color: Color,
+    insertions: &[Insertion],
+) {
+    let mut numbers = data.call_numbers().peekable();
+    if numbers.peek().is_none() {
+        return;
+    }
+    let tops = data.line_tops();
+    for number in numbers {
+        let line = number.line.to_usize();
+        let (Some(top), Some(bottom)) = (tops.get(line), tops.get(line + 1)) else {
+            continue;
+        };
+        if !placed.shows_line(*top, *bottom) {
+            continue;
+        }
+        let x = f64::from(number.x.get());
+        let room: f64 = insertions
+            .iter()
+            .filter(|cut| cut.line == number.line && cut.x.get() <= x)
+            .map(|cut| cut.width.get())
+            .sum();
+        let origin = placed.origin + (x + room, f64::from(number.y.get()));
+        draw_apart(surface, (number.layout, number.text), origin, color);
+    }
+}
+
+/// Draw the glyphs of a text shaped apart from its run, from `origin`.
+fn draw_apart(
+    surface: &mut dyn DrawSurface,
+    (layout, text): (&parley::Layout<ambre_draw::ParleyBrush>, &str),
+    origin: Point,
+    color: Color,
+) {
+    let text = LayoutText::from_byte(text, Pos::ZERO);
+    for line in layout.lines() {
         for item in line.items() {
             if let PositionedLayoutItem::GlyphRun(glyphs) = item {
                 let (brush, _) = ink(&glyphs, color);
@@ -241,6 +286,7 @@ pub(super) fn draw_once(
     let data = run.data();
     draw_leaders(surface, data, placed.origin, color);
     draw_letter(surface, data, placed, color);
+    draw_numbers(surface, data, placed, color, &[]);
     let tops = data.line_tops();
     let edges = tops.iter().zip(tops.iter().skip(1));
     for (index, (top, bottom)) in edges.enumerate() {

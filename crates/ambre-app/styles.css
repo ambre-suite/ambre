@@ -1538,6 +1538,10 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
 }
 
 /* A note with no number, in the panel (`PROSE-UI-633`). */
+.ambre-prose-lost-note {
+    grid-column: 1 / -1;
+}
+
 .ambre-prose-lost-note > p {
     margin: 0 0 var(--space-3);
     overflow-wrap: anywhere;

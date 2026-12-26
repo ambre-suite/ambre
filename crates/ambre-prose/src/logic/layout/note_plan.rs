@@ -226,6 +226,16 @@ impl NotePlan {
         self.calls.get(block).map_or(&[], Vec::as_slice)
     }
 
+    /// Each call of `block` with the number of its note.
+    pub(super) fn numbers_of(
+        &self,
+        block: &TreeID,
+    ) -> impl Iterator<Item = (Pos<DocChar>, Ordinal<FootnoteCall>)> {
+        self.calls_of(block)
+            .iter()
+            .filter_map(|(at, id)| Some((*at, self.notes.get(id)?.0)))
+    }
+
     /// One call at `at`, placed on `line`.
     pub(super) fn call(
         &self,

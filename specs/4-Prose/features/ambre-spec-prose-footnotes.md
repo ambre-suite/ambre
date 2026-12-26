@@ -28,7 +28,10 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-625` | `OBS` | While the caret is in a note, the panel MUST name the note by its number. | this spec section 4 | `ambre_app::shell::prose_note::the_entry_of_the_creation_bar_adds_a_note` -- wasm tier | none | verified |
 | `PROSE-UI-626` | `OBS` | The pointer over a call MUST show the text of its note over the call. | this spec section 4 | `ambre_prose::ui::input_tests::notes::the_pointer_over_a_call_shows_its_note`; `ambre_app::shell::prose_note::the_number_shows_its_note_and_a_press_goes_there_and_back` -- wasm tier | none | verified |
 | `PROSE-UI-628` | `OBS` | While the caret is in a note, its call MUST stand out in the text. | this spec section 4 | `ambre_prose::ui::input_tests::notes::the_call_of_the_note_in_hand_is_lit` | none | verified |
-| `PROSE-UI-629` | `OBS` | An empty note that holds the caret MUST show a hint until its first character. | this spec section 4 | `ambre_prose::ui::input_tests::notes::an_empty_note_shows_its_hint_until_a_letter`; `ambre_app::shell::prose_note::an_empty_note_says_what_to_write` -- wasm tier | none | verified |
+| `PROSE-UI-629` | `OBS` | An empty note that holds the caret MUST show a hint in the size of its text, until its first character. | this spec section 4 | `ambre_prose::ui::input_tests::notes::an_empty_note_shows_its_hint_until_a_letter`; `ambre_app::shell::prose_note::an_empty_note_says_what_to_write` -- wasm tier | none | verified |
+| `PROSE-UI-638` | `OBS` | A call MUST be drawn as the number of its note, raised over its line. | this spec section 4; `PROSE-FEAT-013` | `ambre_prose::ui::paint::tests::a_call_is_drawn_as_the_number_of_its_note`; `ambre_prose::logic::layout::calls::tests::a_call_is_as_wide_as_its_number_and_leaves_the_line_as_tall`; `::the_call_draws_no_glyph_of_its_own`; `::each_call_draws_its_own_number`; `::text_typed_after_a_call_keeps_its_letters` | none | verified |
+| `PROSE-UI-639` | `OBS` | The line of a note that takes the caret MUST stand above the creation bar once the view brings it into the window. | this spec section 4; `PROSE-UI-621` | `ambre_prose::ui::input_tests::notes::a_new_note_stands_above_the_creation_bar` | none | verified |
+| `PROSE-UI-640` | `OBS` | A call MUST stay on the line of the word before it. | this spec section 4; `PROSE-UI-638` | `ambre_prose::logic::layout::calls::tests::a_call_stays_on_the_line_of_the_word_before_it` | none | verified |
 | `PROSE-UI-633` | `OBS` | The panel MUST list each note no call reaches, with a control that copies it and one that deletes it. | this spec section 4; `PROSE-FEAT-098`; `PROSE-FEAT-069` | `ambre_prose::ui::input_tests::notes::a_note_whose_number_is_deleted_is_listed`; `ambre_app::shell::prose_note::the_panel_lists_a_note_with_no_number` -- wasm tier | none | verified |
 | `PROSE-UI-636` | `OBS` | The page of a reader MUST show the note over its call and both jumps, and offer no control that writes a note. | this spec section 4; `CHROME-696` | `ambre_app::shell::prose_note::a_reader_reads_the_notes_and_deletes_none` -- wasm tier | none | verified |
 
@@ -78,7 +81,7 @@ status values are normative in `ambre-spec-template.md`.
   `ambre-spec-budgets.md section 1`.
 * **Boundary.** none of its own: a note is text in the document, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 35 `verified`. The `PROSE-FEAT` rows are `verified` by unit tests on the engine
+* **Verification.** 38 `verified`. The `PROSE-FEAT` rows are `verified` by unit tests on the engine
   in `crates/ambre-prose/src/logic/notes.rs`. The `PROSE-UI` rows start from the press, the key or
   the menu entry, on the view and in a browser. The two concurrent rows run two peers over one
   document and exchange their updates (`PROSE-FEAT-097`, `PROSE-FEAT-070`). Where a note is drawn is
@@ -170,7 +173,11 @@ The layout in force says where each call and each note sits, so a letter typed b
 neither jump. The list the view holds of the notes waits for a pause in typing.
 
 A call is drawn as its computed number and behaves as one character to the caret: it is selected
-whole and deleted whole.
+whole and deleted whole. The shaper raises no glyph, so the number is shaped apart, at 0.65 of the
+size of the text. The call leaves it that width in the line, and lets no line break before it
+(`PROSE-UI-638`, `PROSE-UI-640`). The creation bar lies over the foot of the window, where a note
+often stands. The page therefore scrolls until the line of the note is above that bar
+(`PROSE-UI-639`).
 
 While the caret is in a note, its call takes the accent (`PROSE-UI-628`), the panel reads
 Footnote and its number (`PROSE-UI-625`), and Escape leads back. An empty note shows Write the note

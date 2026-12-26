@@ -1,7 +1,6 @@
 //! The measure of a table: the width of its columns, the style of its cells,
 //! and the blocks each cell holds (`features/ambre-spec-prose-tables.md`).
 
-use super::note_plan::NotePlan;
 use super::pass::{Place, Walk, walk};
 use crate::logic::document;
 use crate::logic::layout::measure::{BlockLine, Measurer, TextMetrics};
@@ -11,7 +10,7 @@ use crate::logic::tables::{Grid, surviving_regions};
 use ambre_bus::app::grid::{CellPos, Col, Row};
 use ambre_core::index::{IdxVec, Len, Pos, Span};
 use ambre_core::{Doc, PrintLength, Pt, Px};
-use loro::{LoroDoc, LoroTree, LoroValue, TreeID};
+use loro::{LoroTree, LoroValue, TreeID};
 use std::collections::{HashMap, HashSet};
 
 /// The calls the blocks of a table's cells hold, each on its cell's row. A
@@ -52,12 +51,11 @@ pub(super) fn table_calls(scope: &Walk<'_>, table: &TreeID) -> Vec<NoteCall> {
 /// text and adds to the cell's height on both sides (`PROSE-UI-180`).
 pub(super) fn table_metrics(
     measurer: &mut Measurer,
-    document: &LoroDoc,
-    tree: &LoroTree,
-    defaults: &document::DocDefaults,
+    outer: &Walk<'_>,
     table: &TreeID,
     content_width: Px<Doc>,
 ) -> (TextMetrics, TableShape) {
+    let tree = outer.tree;
     let Some(grid) = Grid::read(tree, table) else {
         let empty = TextMetrics {
             text_height: Px::<Doc>::ZERO,
@@ -117,7 +115,7 @@ pub(super) fn table_metrics(
                 .as_ref()
                 .map_or(Px::<Doc>::ZERO, CellBorderPx::narrowing);
             let text_width = (width - style.padding * 2.0 - narrowing).max(Px::<Doc>::ZERO);
-            let stacked = cell_blocks(measurer, document, tree, defaults, cell, text_width);
+            let stacked = cell_blocks(measurer, outer, cell, text_width);
             let mut top = Px::<Doc>::ZERO;
             let mut blocks = Vec::new();
             let mut cell_cuts = Vec::new();
@@ -388,9 +386,7 @@ pub(crate) fn cell_style(tree: &LoroTree, cell: &TreeID) -> CellStyle {
 /// One cell: the blocks it holds, measured at its width.
 fn cell_blocks(
     measurer: &mut Measurer,
-    document: &LoroDoc,
-    tree: &LoroTree,
-    defaults: &document::DocDefaults,
+    outer: &Walk<'_>,
     cell: &TreeID,
     width: Px<Doc>,
 ) -> Vec<MeasuredBlock> {
@@ -398,24 +394,26 @@ fn cell_blocks(
     let empty = HashMap::new();
     let no_pages = HashMap::new();
     let scope = Walk {
-        document,
-        tree,
-        defaults,
+        document: outer.document,
+        tree: outer.tree,
+        defaults: outer.defaults,
         content_width: width,
         cached: &empty,
         previous: &empty,
         toc_pages: &no_pages,
-        notes: &NotePlan::default(),
+        // Its calls are drawn as their numbers, and the table places the
+        // notes (`PROSE-FEAT-369`).
+        notes: outer.notes,
         keep: None,
         consumed: std::cell::Cell::new(Px::<Doc>::ZERO),
         place: Place::Cell,
     };
     // The cell is checked once, and the walk below it reads each block in one
     // lookup (`PROSE-140`).
-    let Some(cell) = document::live(tree, cell) else {
+    let Some(cell) = document::live(outer.tree, cell) else {
         return stacked;
     };
-    for child in document::live_children(tree, Some(cell)) {
+    for child in document::live_children(outer.tree, Some(cell)) {
         walk(measurer, &scope, child, &mut stacked);
     }
     stacked

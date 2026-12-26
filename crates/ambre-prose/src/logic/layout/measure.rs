@@ -301,7 +301,7 @@ impl Measurer {
                         )
                     });
                 data.shaped_in(style, marks, width);
-                ShapedRun::from_data(data)
+                ShapedRun::from_data(data.with_numbers(&mut self.font_cx, &mut self.layout_cx))
             });
         let lines = offsets
             .iter()
@@ -374,6 +374,7 @@ impl Measurer {
             },
         )?;
         self.shaped = self.shaped.incremented();
+        let data = data.with_numbers(&mut self.font_cx, &mut self.layout_cx);
         Some(ShapedRun::from_data(data))
     }
 
@@ -514,7 +515,7 @@ pub fn reshape_paragraph(
         &mut |part, spans, style| shape_paragraph(font_cx, layout_cx, (part, spans), style, width),
     );
     match windowed {
-        Some(data) => ShapedRun::from_data(data),
+        Some(data) => ShapedRun::from_data(data.with_numbers(font_cx, layout_cx)),
         None => shape_block(font_cx, layout_cx, (text, marks), style, width),
     }
 }
@@ -528,16 +529,13 @@ pub fn shape_block(
     style: &EffectiveStyle,
     width: Px<Doc>,
 ) -> ShapedRun {
-    match drop_cap::shape_with_cap(font_cx, layout_cx, (text, marks), style, width) {
-        Some(mut data) => {
-            data.shaped_as(style, marks);
-            ShapedRun::from_data(data)
-        }
-        None => {
+    let mut data = drop_cap::shape_with_cap(font_cx, layout_cx, (text, marks), style, width)
+        .unwrap_or_else(|| {
             let layout = shape_paragraph(font_cx, layout_cx, (text, marks), style, width);
-            ShapedRun::marked(text, layout, style, marks)
-        }
-    }
+            ParleyRunData::new(text, layout, style.indent_left)
+        });
+    data.shaped_as(style, marks);
+    ShapedRun::from_data(data.with_numbers(font_cx, layout_cx))
 }
 
 /// Shape a draft the way the block it is typed into was shaped

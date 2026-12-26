@@ -6,6 +6,7 @@ use ambre_core::{Point, Px, View};
 use leptos::prelude::*;
 
 use super::ProseSignals;
+use crate::ui::note::LineHint;
 use crate::ui::paint::{DARK_GROUND_SHEET, PAPER};
 
 /// What an element of the overlay takes from its place.
@@ -13,8 +14,9 @@ use crate::ui::paint::{DARK_GROUND_SHEET, PAPER};
 pub(super) enum Shape {
     /// A box of this width and this height, from its top left corner.
     Box((Px<View>, Px<View>)),
-    /// Words on one line of this height, from its top left corner.
-    Line(Px<View>),
+    /// Words on one line of this height, in this size, from its top left
+    /// corner.
+    Line(Px<View>, Px<View>),
     /// A box that rises from its bottom left corner. The place then counts
     /// from the bottom of the canvas.
     Above,
@@ -40,10 +42,10 @@ pub(super) fn overlay_box(
 ) -> AnyView {
     let size = match shape {
         Shape::Box(size) => Some(size),
-        Shape::Line(_) | Shape::Above => None,
+        Shape::Line(..) | Shape::Above => None,
     };
     let line = match shape {
-        Shape::Line(tall) => Some(tall),
+        Shape::Line(tall, size) => Some((tall, size)),
         Shape::Box(_) | Shape::Above => None,
     };
     let above = shape == Shape::Above;
@@ -55,13 +57,19 @@ pub(super) fn overlay_box(
             style:bottom=above.then(|| px(at.y))
             style:width=size.map(|(width, _)| px(width))
             style:height=size.map(|(_, height)| px(height))
-            style:line-height=line.map(px)
-            style:font-size=line.map(|tall| px(tall * 0.75))
+            style:line-height=line.map(|(tall, _)| px(tall))
+            style:font-size=line.map(|(_, size)| px(size))
         >
             {children}
         </div>
     }
     .into_any()
+}
+
+/// The hint of an empty line, set in the size of the text typed there.
+pub(super) fn hint_box(hint: LineHint, words: AnyView) -> AnyView {
+    let shape = Shape::Line(hint.tall, hint.size);
+    overlay_box("ambre-prose-band-hint", hint.at, shape, words)
 }
 
 /// The elements `shown` over the canvas, which clips them. The pointer

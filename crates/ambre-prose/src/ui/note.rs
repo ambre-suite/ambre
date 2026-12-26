@@ -49,14 +49,20 @@ pub struct NoteTip {
     pub text: String,
 }
 
-/// Where the hint of an empty note starts, and how tall its line is
-/// (`PROSE-UI-629`).
+/// The room the creation bar takes at the foot of the window, where a note
+/// stands. It is the height of the bar and the gap on both sides of it.
+const BAR_ROOM: Px<View> = Px::<View>::new(76.0);
+
+/// The hint of an empty note or an empty band, set as the text it stands
+/// for (`PROSE-UI-629`, `PROSE-UI-606`).
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct NoteHint {
+pub struct LineHint {
     /// The top left corner of the line.
     pub at: Point<Px<View>>,
     /// The height of the line.
     pub tall: Px<View>,
+    /// The size of the text typed there.
+    pub size: Px<View>,
 }
 
 ambre_core::define_flag! {
@@ -104,7 +110,7 @@ pub struct NotesShown {
     /// The text of a note over its call.
     pub tip: Option<NoteTip>,
     /// The hint of an empty note.
-    pub hint: Option<NoteHint>,
+    pub hint: Option<LineHint>,
     /// The notes no call reaches.
     pub lost: Vec<FootnoteEntry>,
     /// The width and the height of the canvas, which clips the tip and the
@@ -412,7 +418,7 @@ impl ProseUiState {
 
     /// Where an empty note that holds the caret of a writer shows its hint
     /// (`PROSE-UI-629`).
-    fn note_hint(&self) -> Option<NoteHint> {
+    fn note_hint(&self) -> Option<LineHint> {
         let block = self.cursor?.block_id;
         let page = self.note_page(block)?;
         let empty = self.block_len(block).is_zero() && self.composing.is_empty();
@@ -429,9 +435,35 @@ impl ProseUiState {
             self.shaped.layout.margin_left + run.indent() + Px::<Doc>::new(caret.x0 as f32),
             slot.top + Px::<Doc>::new(caret.y0 as f32),
         );
-        Some(NoteHint {
+        Some(self.line_hint(run, at))
+    }
+
+    /// The hint an empty `run` shows, its line starting at `at`.
+    pub(super) fn line_hint(
+        &self,
+        run: &crate::logic::layout::run::ParleyRunData,
+        at: Point<Px<View>>,
+    ) -> LineHint {
+        let caret = run.caret_box_at(Pos::<RunChar>::ZERO, self.caret_affinity);
+        let tall = (caret.y1 - caret.y0) as f32;
+        let size = run.style().map_or(tall, |style| style.font_size.get());
+        let scaled = |length: f32| Px::<View>::new(length * self.viewport.scale());
+        LineHint {
             at,
-            tall: Px::<View>::new((caret.y1 - caret.y0) as f32 * self.viewport.scale()),
-        })
+            tall: scaled(tall),
+            size: scaled(size),
+        }
+    }
+
+    /// What the window shows of a note the caret enters: the line of the
+    /// caret, over the creation bar (`PROSE-UI-639`).
+    pub(super) fn note_reveal_span(&self) -> Option<(Px<Doc>, Px<Doc>)> {
+        self.note_focus()?;
+        let (top, bottom) = self.caret_span()?;
+        let room = Px::<Doc>::new(BAR_ROOM.get() / self.viewport.scale());
+        Some((
+            top,
+            (bottom + room).min(top + self.viewport.visible_height()),
+        ))
     }
 }

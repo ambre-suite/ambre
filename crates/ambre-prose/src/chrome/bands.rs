@@ -10,7 +10,7 @@ use ambre_commands::{Reach, Reading};
 use ambre_core::{Commands, StaticKey};
 use leptos::prelude::*;
 
-use super::overlay::{Shape, overlay, overlay_box};
+use super::overlay::{Shape, hint_box, overlay, overlay_box};
 use super::{ProseSignals, icon_of};
 use crate::message::{Align, BandState, DateFieldFormat, EditMode, FirstPage, HeaderField};
 use crate::ui::band::{BandPick, BandSide};
@@ -62,9 +62,9 @@ pub fn ProseBandFrame(signals: ProseSignals) -> impl IntoView {
             let shape = Shape::Box(size);
             overlay_box("ambre-prose-band-veil", at, shape, ().into_any())
         });
-        let hint = frame.hint.map(|(at, tall)| {
+        let hint = frame.hint.map(|hint| {
             let words = frame.focus.hint().into_any();
-            overlay_box("ambre-prose-band-hint", at, Shape::Line(tall), words)
+            hint_box(hint, words)
         });
         let label = view! {
             <span class="ambre-prose-band-label" role="status">{frame.focus.label()}</span>
