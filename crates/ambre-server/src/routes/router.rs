@@ -261,6 +261,9 @@ pub fn api_router(
             axum::routing::get(crate::ws::call_upgrade),
         )
         .route("/call-rosters/{call}", axum::routing::get(call_roster))
+        .layer(axum::extract::DefaultBodyLimit::max(
+            usize::try_from(ambre_protocol::REQUEST_BODY_MAX.get()).unwrap_or(usize::MAX),
+        ))
         .layer({
             let state = state.clone();
             axum::middleware::from_fn(
