@@ -56,6 +56,8 @@ pub(super) struct Page {
     /// The commands the document took, in order.
     sent: Vec<ToileCommand>,
     pub(super) toile: ambre_toile::ui::ToileSignals,
+    /// The documents of the user.
+    pub(super) docs: RwSignal<Vec<crate::landing::DocItem>>,
 }
 
 impl Drop for Page {
@@ -159,6 +161,7 @@ impl Page {
             shown: None,
             sent: Vec::new(),
             toile,
+            docs: shell.docs(),
         };
         let whole = page.state.whole_state();
         page.answer(whole);
@@ -184,6 +187,23 @@ impl Page {
             };
             self.mirror.mirror(&event);
             assert!(self.to_view.try_send(event).is_ok(), "the view hears it");
+        }
+    }
+
+    /// Hand the page what the document answers. Each picture it stores gets
+    /// its address at once, as the relay gives it.
+    fn serve(&mut self, outcome: ambre_toile::ToileOutcome) {
+        self.answer(outcome.display);
+        for request in outcome.requests {
+            let ambre_toile::ToileRequest::UploadMedia { id, .. } = request else {
+                continue;
+            };
+            let stored = ambre_bus::RestEvent::MediaUploaded {
+                document_id: self.id,
+                content_hash: Validated::parse("a".repeat(64)).unwrap(),
+            };
+            let outcome = self.state.handle_service_event(id, stored);
+            self.serve(outcome);
         }
     }
 
@@ -219,7 +239,7 @@ impl Page {
             took = true;
             self.sent.push(command.clone());
             let outcome = self.state.handle_command(command);
-            self.answer(outcome.display);
+            self.serve(outcome);
         }
         took
     }

@@ -5465,6 +5465,8 @@ fn reduced_motion_cuts_to_the_next_slide() {
     for (motion, glides) in [(Motion::Full, true), (Motion::Reduced, false)] {
         let mut rig = showing(0, 2);
         rig.view.motion = motion;
+        rig.key(Key::ArrowRight, ModifierKeys::NONE);
+        assert!(matches!(rig.sent()[..], [ToileCommand::NextSlide]));
         rig.answer(ToileEvent::SlideChanged(Box::new(
             crate::message::SlideChange {
                 position: crate::message::SlidePosition::new(
