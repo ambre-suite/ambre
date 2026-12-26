@@ -207,8 +207,14 @@ pub(super) fn cell_section(signals: ProseSignals) -> AnyView {
         <Field label=ambre_commands::tr!("Borders")>
             <span class="ambre-kit-control" data-reach=Reach::Property(CELL_BORDERS).marker()>
                 <BorderGrid line=signals.pen_line colour=signals.pen_colour on_edit=on_edit />
-                <BorderColour colour=signals.pen_colour />
-                <BorderLineList line=signals.pen_line />
+                <BorderColour
+                    colour=signals.pen_colour
+                    on_pick=Callback::new(move |c| signals.pen_colour.set(c))
+                />
+                <BorderLineList
+                    line=signals.pen_line
+                    on_pick=Callback::new(move |l| signals.pen_line.set(l))
+                />
             </span>
         </Field>
         <Field label=ambre_commands::tr!("Alignment")>
