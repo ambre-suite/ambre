@@ -928,6 +928,73 @@ async fn a_shared_document_opens_for_everyone_after_a_member_left_it() {
     wait_counted(&bob, "9 characters").await;
 }
 
+/// The deltas after which the relay of
+/// [`the_words_of_a_removed_member_outlive_a_reload_of_the_remover`] asks for
+/// a snapshot. The first words of both users stay under it.
+const COMPACT_AFTER: u64 = 20;
+
+/// `SYNC-398`: Bob writes in a shared document and goes away. Alice writes
+/// alone until the relay asks for her snapshot, and trims what it holds of
+/// hers. She reloads, so her page opens from that snapshot, and removes Bob
+/// from the share dialog. Carol then opens the document for the first time,
+/// and reads the words of both.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn the_words_of_a_removed_member_outlive_a_reload_of_the_remover() {
+    let relay = Arc::new(Relay::compacting(COMPACT_AFTER).await);
+    let alice = Page::home(relay).await;
+    alice
+        .sign_in(&format!("belt-{}", uuid::Uuid::new_v4()))
+        .await;
+    alice.open_new("prose").await;
+    write(&alice, "Hello").await;
+    wait_counted(&alice, "5 characters").await;
+    let bob = invite_second(&alice).await;
+    open_document_of(&bob, &alice).await;
+    wait_counted(&bob, "5 characters").await;
+    click_page(&bob).await;
+    press(&bob, &[END]).await;
+    type_text(&bob, " Bob").await;
+    wait_counted(&alice, "9 characters").await;
+    bob.browser.goto("about:blank").await;
+
+    let before = alice.relay().trims();
+    click_page(&alice).await;
+    press(&alice, &[END]).await;
+    for at in 0..COMPACT_AFTER {
+        type_text(&alice, "a").await;
+        wait_counted(&alice, &format!("{} characters", 10 + at)).await;
+    }
+    let deadline = std::time::Instant::now() + STEP;
+    while alice.relay().trims() == before {
+        assert!(std::time::Instant::now() < deadline, "no trim");
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    }
+    let whole = format!("{} characters", 9 + COMPACT_AFTER);
+    alice.reopen().await;
+    wait_counted(&alice, &whole).await;
+
+    click_shown(&alice, ".ambre-header-end .ambre-primary-button").await;
+    click_shown(&alice, ".ambre-share-revoke").await;
+    alice
+        .browser
+        .wait_for(
+            "Bob gone from the members",
+            "return !document.querySelector('.ambre-share-revoke');",
+            STEP,
+        )
+        .await;
+    let carol = invite_second(&alice).await;
+    open_document_of(&carol, &alice).await;
+    wait_counted(&carol, &whole).await;
+    let text = wait_markdown(&carol, &["Hello Bob"]).await;
+    let words = format!("Hello Bob{}", "a".repeat(COMPACT_AFTER as usize));
+    assert_eq!(text.trim(), words, "{text}");
+}
+
 /// `SYNC-238`: an invitee opens the document from its link, then reloads
 /// the page. The invitee opens it again from the document list, with no
 /// link, and the open passes on the pin the first open kept. The same

@@ -180,8 +180,9 @@ use document::CappedUpload;
 #[cfg(test)]
 use document::{APPLIED_WINDOW, MAX_EPHEMERAL_REMOTE_AUTHORS};
 use document::{
-    Existence, FallbackStart, GapRequest, HeldSnapshot, InitialReplay, LazyCreate, PendingCheck,
-    QUARANTINE_ALERT, QUARANTINE_LIMIT, StartBlob, SyncDocumentState, Unvouched, trim_held,
+    Existence, FallbackStart, GapRequest, HeldSnapshot, InitialReplay, LazyCreate, OpenedCheck,
+    PendingCheck, QUARANTINE_ALERT, QUARANTINE_LIMIT, StartBlob, SyncDocumentState, Unvouched,
+    trim_held,
 };
 use event::{Reauth, SyncEvent};
 #[cfg(test)]
