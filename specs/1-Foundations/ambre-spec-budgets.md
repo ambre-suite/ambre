@@ -634,7 +634,8 @@
 * **The three ceilings rise once, by a ruling of the owner of 2026-12-25.** Main goes from
   12 750 000 to 13 050 000 raw bytes, and Sync from 1 575 000 to 1 600 000. The first download
   goes from 4 000 000 to 4 080 000 brotli bytes. One raise covers every story left before the release,
-  so none asks for its own.
+  so none asks for its own. The owner ruled again on 2026-12-26: a ceiling stops no story of the
+  release. The first download then went to 4 130 000.
 
   Main read 12 745 606 before them, 4 394 under its ceiling. Each branch had
   its cuts first. The copy of a document compiles its walk once, and the headings list lays out
