@@ -19,7 +19,7 @@
 | `call-proofs` | The harnesses that measure a call on hardware no CI job runs. | implemented | 20 |  |
 | `cell-controls` | One set of controls formats a cell of Trame and of a Prose table. | implemented | 17 |  |
 | `commands` | Everything the user can ask for has one name. | implemented | 20 |  |
-| `delta-order` | A change made on one screen appears on another with the changes it was built on, or it waits. | implemented | 24 |  |
+| `delta-order` | A change made on one screen appears on another with the changes it was built on, or it waits. | implemented | 25 |  |
 | `design-tokens` | The interface is drawn twice, once by the browser and once by the graphics card. | implemented | 13 |  |
 | `docfile` | The file a user saves a document into, and opens back. | implemented | 24 |  |
 | `duplicate` | A member who starts from an existing document asks for a copy of it. | implemented | 12 |  |
@@ -69,4 +69,4 @@
 | `machine-access` | A program reads or writes a sheet, a board, a text or a conversation only as a sealed client. | design-only | 34 |  |
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 
-**53 features: 29 implemented, 22 partial, 2 design-only. 2877 contract rows, 18 loose.**
+**53 features: 29 implemented, 22 partial, 2 design-only. 2878 contract rows, 18 loose.**
