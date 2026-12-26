@@ -375,8 +375,8 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(256))]
 
     /// `PROSE-UI-182`: whatever the user presses and whatever the peer does
-    /// meanwhile, the document refuses no key, and the view, the document and
-    /// the peer end on one text.
+    /// meanwhile, the document refuses no key. The view, the document and the
+    /// peer end on one text.
     #[test]
     fn the_view_the_document_and_the_peer_end_on_one_text(
         table in any::<bool>(),
