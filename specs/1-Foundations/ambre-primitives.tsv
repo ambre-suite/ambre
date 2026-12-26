@@ -6797,5 +6797,38 @@ ambre-primitives | src/choices.rs | crate::choices | refusal() | ret | Option<St
 ambre-primitives | src/choices.rs | crate::choices | refusal(open) | param | &BTreeSet<&str>	generic	the names of the open stories, matched against the exceptions file
 ambre-primitives | src/choices.rs | crate::choices | values(excused) | param | &BTreeSet<&str>	generic	the paths of the excused commands, matched against the records of the driver
 ambre-primitives | src/choices.rs | crate::choices | values(problems) | param | &mut Vec<String>	free-text	error messages printed to the terminal
+ambre-primitives | src/choices.rs | crate::choices | Application::of_path(path) | param | &str	generic	the path of a file the driver wrote, parsed at once
+ambre-primitives | src/choices.rs | crate::choices | Application::of_word(word) | param | &str	generic	the word the driver or an id writes for an application, parsed at once
 ambre-primitives | src/commands.rs | crate::commands | of_command() | ret | bool	generic	predicate result: whether a line names a variant of a command type
 ambre-primitives | src/commands.rs | crate::commands | of_command(name) | param | &str	generic	the name a line of the exceptions file excuses
+ambre-primitives | src/ways.rs | crate::ways | Feature.keys | field | Vec<String>	free-text	the chords of a feature as the page writes them, which a person reads
+ambre-primitives | src/ways.rs | crate::ways | Feature.shown | field | Shown<'a>	free-text	the names of the menus and bars, which a person reads
+ambre-primitives | src/ways.rs | crate::ways | Feature.title | field | &'a str	free-text	the English title of a command, which a person reads
+ambre-primitives | src/ways.rs | crate::ways | Feature<'_>::ways() | ret | Vec<String>	free-text	the ways in to a feature as the page writes them, which a person reads
+ambre-primitives | src/ways.rs | crate::ways | HEADER | const | &str	generic	the header line the parser matches back against the file: part of the codec of the map
+ambre-primitives | src/ways.rs | crate::ways | Judgement.pages | field | BTreeMap<String,String>	generic	the path of each page below the root, and the Markdown a person reads
+ambre-primitives | src/ways.rs | crate::ways | Judgement.problems | field | Vec<String>	free-text	error messages printed to the terminal
+ambre-primitives | src/ways.rs | crate::ways | Line.code | field | Option<&'a str>	generic	the file and function of a control, matched against the source text
+ambre-primitives | src/ways.rs | crate::ways | Line.name | field | &'a str	free-text	the name of a menu or a bar, which a person reads
+ambre-primitives | src/ways.rs | crate::ways | Line.start | field | &'a str	generic	the start of a place or a command id, matched against the records of the driver
+ambre-primitives | src/ways.rs | crate::ways | MAP | const | &str	generic	the path of the map, below the root; the gate links no ambre-core, so no family holds it
+ambre-primitives | src/ways.rs | crate::ways | MARK | const | &str	generic	the mark the driver writes between two parts of a fact: part of the codec of a record
+ambre-primitives | src/ways.rs | crate::ways | PALETTE_TABLE | const | &str	generic	the name of a constant, matched against the records of the driver
+ambre-primitives | src/ways.rs | crate::ways | Row.0 | field | &'a[&'a str]	free-text	the cells of one row of a page, which a person reads
+ambre-primitives | src/ways.rs | crate::ways | Shown | alias | BTreeSet<(Kind,&'a str)>	free-text	the names of the menus and bars, which a person reads
+ambre-primitives | src/ways.rs | crate::ways | entries() | ret | impl Iterator<Item=(&'a str,&'a str,&'a str,Vec<&'a str>)>	generic	the parts of a fact, as the driver wrote them
+ambre-primitives | src/ways.rs | crate::ways | entries(fact) | param | &'static str	generic	the name of a fact, matched against the records of the driver
+ambre-primitives | src/ways.rs | crate::ways | features(shown) | param | &BTreeMap<(Application,&'a str),Shown<'a>>	generic	a command id, matched against the records of the driver
+ambre-primitives | src/ways.rs | crate::ways | hand_defects() | ret | Vec<String>	free-text	error messages printed to the terminal
+ambre-primitives | src/ways.rs | crate::ways | hand_defects(read) | param | &dyn Fn(&str)->Option<String>	generic	reads a workspace file by its path below the root; the gate links no ambre-core
+ambre-primitives | src/ways.rs | crate::ways | judge(read) | param | &dyn Fn(&str)->Option<String>	generic	reads a workspace file by its path below the root; the gate links no ambre-core
+ambre-primitives | src/ways.rs | crate::ways | keys() | ret | String	free-text	a chord as the page writes it, which a person reads
+ambre-primitives | src/ways.rs | crate::ways | keys(chord) | param | &str	generic	a chord as the driver wrote it, parsed at once
+ambre-primitives | src/ways.rs | crate::ways | named() | ret | String	free-text	the names of the menus and bars, which a person reads
+ambre-primitives | src/ways.rs | crate::ways | named(shown) | param | &Shown<'_>	free-text	the names of the menus and bars, which a person reads
+ambre-primitives | src/ways.rs | crate::ways | page() | ret | String	free-text	the Markdown of a page, which a person reads
+ambre-primitives | src/ways.rs | crate::ways | page_path() | ret | String	generic	the path of a page, below the root; the gate links no ambre-core, so no family holds it
+ambre-primitives | src/ways.rs | crate::ways | parse(problems) | param | &mut Vec<String>	free-text	error messages printed to the terminal
+ambre-primitives | src/ways.rs | crate::ways | parse(text) | param | &'a str	generic	the text of the map, parsed at once
+ambre-primitives | src/ways.rs | crate::ways | places() | ret | BTreeMap<(Application,&'a str),Shown<'a>>	generic	a command id, matched against the records of the driver
+ambre-primitives | src/ways.rs | crate::ways | places(problems) | param | &mut Vec<String>	free-text	error messages printed to the terminal

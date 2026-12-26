@@ -1,20 +1,7 @@
 //! The values a command carries, the events, and what builds or reads each
 //! (`ARCH-153`).
 
-use crate::harness::{Build, Workspace, of};
-
-/// The facts of `records` named `name`, without their place.
-fn facts(records: &[String], name: &str) -> Vec<String> {
-    let mut found: Vec<String> = of(records, "fact")
-        .into_iter()
-        .filter_map(|line| {
-            let mut fields = line.split('\t');
-            (fields.next() == Some(name)).then(|| fields.next().unwrap_or_default().to_owned())
-        })
-        .collect();
-    found.sort();
-    found
-}
+use crate::harness::{Build, Workspace, facts};
 
 /// A crate of Toile: its message module, an engine, and `ui` as its view.
 fn toile(name: &str, message: &str, logic: &str, ui: &str) -> Vec<String> {

@@ -48,7 +48,9 @@
 //!   * `commands` reads the shipped Wasm build of the crates that declare or
 //!     send an application command, and refuses a variant no view sends
 //!     (`ARCH-148`, `commands.rs`). It refuses a value no view builds and an
-//!     event no view reads too (`ARCH-153`, `choices.rs`). It judges nothing else.
+//!     event no view reads too (`ARCH-153`, `choices.rs`). It holds the
+//!     page of the ways in of each application (`ARCH-154`, `ways.rs`), and
+//!     `--write` writes it. It judges nothing else.
 //!
 //! `--records <dir>` judges the records of an earlier run and compiles
 //! nothing, for a run by hand.
@@ -77,6 +79,7 @@ mod scope;
 mod units;
 mod unwraps;
 mod views;
+mod ways;
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -99,7 +102,16 @@ enum Mode {
     Rekey,
     Unwrap(Strictness),
     /// The senders of each application command (`ARCH-148`).
-    Commands,
+    Commands(Pages),
+}
+
+/// What `commands` does with the pages of the ways in (`ARCH-154`).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Pages {
+    /// Refuses a page that differs.
+    Hold,
+    /// Writes each page first.
+    Write,
 }
 
 /// What `check` reports.
@@ -153,7 +165,7 @@ impl Verdict {
 }
 
 const USAGE: &str = "usage: ambre-primitives [check [--unwrap-strict] [--changed] | --prune | \
-                     --rekey | unwrap [--strict] | commands] [--records <dir>]";
+                     --rekey | unwrap [--strict] | commands [--write]] [--records <dir>]";
 
 /// The mode and the records directory the arguments name.
 fn arguments(args: &[String]) -> Result<(Mode, Option<PathBuf>), String> {
@@ -177,7 +189,8 @@ fn arguments(args: &[String]) -> Result<(Mode, Option<PathBuf>), String> {
         }
         ["--prune"] => Mode::Prune,
         ["--rekey"] => Mode::Rekey,
-        ["commands"] => Mode::Commands,
+        ["commands"] => Mode::Commands(Pages::Hold),
+        ["commands", "--write"] => Mode::Commands(Pages::Write),
         ["unwrap"] => Mode::Unwrap(Strictness::Report),
         ["unwrap", "--strict"] => Mode::Unwrap(Strictness::Strict),
         _ => return Err(format!("unknown arguments {args:?}")),
@@ -203,7 +216,7 @@ fn main() -> ExitCode {
                 return ExitCode::FAILURE;
             }
         },
-        Mode::Commands => match changes::only(&root, commands::CRATES) {
+        Mode::Commands(_) => match changes::only(&root, commands::CRATES) {
             Ok(scope) => scope,
             Err(why) => {
                 eprintln!("primitives: {why}");
@@ -213,7 +226,7 @@ fn main() -> ExitCode {
         _ => Scope::Workspace,
     };
     if let Scope::Crates { read, .. } = &scope
-        && mode != Mode::Commands
+        && !matches!(mode, Mode::Commands(_))
     {
         if read.is_empty() {
             println!(
@@ -236,7 +249,7 @@ fn main() -> ExitCode {
         None => match run::compile(
             &root,
             &scope,
-            if mode == Mode::Commands {
+            if let Mode::Commands(_) = mode {
                 commands::shipped
             } else {
                 |_| true
@@ -260,7 +273,7 @@ fn main() -> ExitCode {
         return ExitCode::FAILURE;
     }
     let verdict = match mode {
-        Mode::Commands => senders(&records, &root),
+        Mode::Commands(pages) => senders(&records, &root, pages),
         Mode::Unwrap(strictness) => unwraps(&records, &root, strictness, &scope),
         Mode::Prune => prune(&records, &root),
         Mode::Rekey => rekey(&records, &root),
@@ -344,13 +357,22 @@ fn unwraps(records: &Records, root: &Path, strictness: Strictness, scope: &Scope
 }
 
 /// The command gate: each variant no view sends and no line excuses.
-fn senders(records: &Records, root: &Path) -> Verdict {
+fn senders(records: &Records, root: &Path, pages: Pages) -> Verdict {
     let read = |path: &str| std::fs::read_to_string(root.join(path)).ok();
-    let problems = commands::judge(
+    let mut problems = commands::judge(
         records,
         read(commands::COMMANDS).as_deref(),
         read(commands::ROADMAP).as_deref(),
     );
+    if pages == Pages::Write {
+        for (path, page) in ways::judge(records, &read).pages {
+            match std::fs::write(root.join(&path), page) {
+                Ok(()) => println!("written {path}"),
+                Err(why) => problems.push(format!("cannot write {path}: {why}")),
+            }
+        }
+    }
+    problems.extend(ways::judge(records, &read).problems);
     for problem in &problems {
         eprintln!("commands: {problem}");
     }

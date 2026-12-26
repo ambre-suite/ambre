@@ -146,6 +146,21 @@ What this half does not see, and a reviewer holds:
   alarms alone.
 * The events between the Logic thread and the Sync worker.
 
+**It writes the page of the ways in to each application** (`ARCH-154`), `ambre-toile-ways-in.md` for
+Toile. The page names each command with its menu, its button, its keys and its palette entry. The
+commands with one way in come first. `just ways-in-write` writes the four pages:
+* the names, the keys and the palette entries come from the command tables, as the compiler
+  evaluates them;
+* the driver records each place of the page code that names a command. A line of
+  `ambre-ways-in.tsv` says what the user sees there. The gate refuses a place with no line, and a
+  line with no place;
+* a control that names no command has a line with its code, as the `+` of the sheet tabs. The gate
+  refuses the line once its function is gone, or once the code names the command.
+
+What the page does not see, and a reviewer holds:
+* **Whether a control shows on a given screen or selection.** The map says that code draws it.
+* A gesture on the page itself, and a control of no command.
+
 Test code is what a test build compiles: `cfg(test)`, a test macro, an integration test, a bench
 and an example. A module name and a feature such as `test-helpers` mark none: a release build
 can compile either. A site is a field, a parameter, a return, a constant, a static, an alias or an

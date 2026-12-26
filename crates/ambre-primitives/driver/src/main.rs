@@ -53,6 +53,7 @@ mod sites;
 mod types;
 mod unwrap;
 mod views;
+mod ways;
 mod wire;
 mod wiring;
 
@@ -331,6 +332,9 @@ impl<'tcx> LateLintPass<'tcx> for Gate {
             self.command_variants(tcx, def);
             self.choices(tcx, def);
         }
+        if let hir::ItemKind::Const(..) = item.kind {
+            self.way_table(tcx, def);
+        }
         match item.kind {
             hir::ItemKind::Struct(..) | hir::ItemKind::Enum(..) => {
                 self.passphrase_fields(tcx, def);
@@ -462,6 +466,7 @@ impl<'tcx> LateLintPass<'tcx> for Gate {
         self.chrome_expr(cx, expr);
         self.command_built(cx, expr);
         self.choice_built(cx, expr);
+        self.way_shown(cx, expr);
         match expr.kind {
             hir::ExprKind::MethodCall(seg, _, args, _) => {
                 let callee = cx.typeck_results().type_dependent_def_id(expr.hir_id);

@@ -25,4 +25,5 @@ mod sites;
 #[cfg(test)]
 mod unwrap;
 #[cfg(test)]
+mod ways;
 mod wiring;

@@ -31,7 +31,7 @@ use crate::records::Records;
 
 /// The application whose views send a command.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-enum Application {
+pub enum Application {
     Murmure,
     Prose,
     Toile,
@@ -39,7 +39,8 @@ enum Application {
 }
 
 impl Application {
-    const ALL: [Self; 4] = [Self::Murmure, Self::Prose, Self::Toile, Self::Trame];
+    /// The four applications, in the order of their names.
+    pub const ALL: [Self; 4] = [Self::Murmure, Self::Prose, Self::Toile, Self::Trame];
 
     /// The application of a command type.
     fn of_command(owner: &str) -> Option<Self> {
@@ -50,6 +51,17 @@ impl Application {
             "TrameCommand" => Some(Self::Trame),
             _ => None,
         }
+    }
+
+    /// The application a word names, as the driver and an id write it.
+    pub fn of_word(word: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|app| app.to_string() == word)
+    }
+
+    /// The application whose crate holds a file.
+    pub fn of_path(path: &str) -> Option<Self> {
+        let (name, _) = path.strip_prefix("crates/ambre-")?.split_once('/')?;
+        Self::of_word(name)
     }
 }
 
@@ -78,8 +90,7 @@ enum Page {
 
 impl Page {
     fn parse(word: &str) -> Self {
-        let app = |app: &Application| app.to_string() == word;
-        match Application::ALL.into_iter().find(app) {
+        match Application::of_word(word) {
             Some(app) => Self::Of(app),
             None if word == "shared" => Self::Shared,
             None => Self::NoView,
