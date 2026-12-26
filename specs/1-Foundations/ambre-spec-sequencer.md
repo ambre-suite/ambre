@@ -393,9 +393,8 @@ refuses one that does not verify (`SRV-284`). It keeps another member's signatur
 with the snapshot, since a cold open trusts nothing else (`AUTHOR-030`). It keeps and serves the
 log head a confirmer signed too (`AUTHOR-038`).
 
-The relay keeps no
-digest. A cold open computes it again from the blob it downloads, so a digest of another blob
-fails there (audit `W101`).
+The relay keeps the digest signed, to list what a removal names (`SRV-490`). A cold open computes it
+again from the blob it downloads, so a digest of another blob fails there (audit `W101`).
 
 Only a confirmed snapshot is retained, and moves the trim (`SRV-127`). A mismatch report drops
 the pending snapshot and keeps every delta (`SRV-133`, `SRV-135`). The next snapshot comes from

@@ -78,6 +78,9 @@ mod folding_tests;
 /// The tests of the mentions of a message.
 #[cfg(test)]
 mod mention_tests;
+/// The tests of the pins of a channel.
+#[cfg(test)]
+mod pin_tests;
 /// The tests of the reactions of a message.
 #[cfg(test)]
 mod reaction_tests;

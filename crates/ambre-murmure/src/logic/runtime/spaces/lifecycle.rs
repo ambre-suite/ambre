@@ -34,6 +34,9 @@ pub(crate) struct Opening {
     pub(in crate::logic::runtime) payloads: Vec<Kept>,
     /// The last member rows Sync handed on, applied once the space is open.
     pub(super) members: Option<Vec<MemberInfo>>,
+    /// What the view asked of the space meanwhile, in order. It runs once the
+    /// space is open (`MURMURE-951`).
+    pub(super) commands: Vec<crate::message::SpaceCommand>,
 }
 
 /// What a new channel comes with: a public one its catalogue entry, a
@@ -184,6 +187,9 @@ impl<D> Runtime<D> {
                 self.space_live(space_id);
                 if let Some(members) = opening.members {
                     self.set_space_rows(space_id, members);
+                }
+                for held in opening.commands {
+                    self.handle_space_command(space_id, held);
                 }
             }
             Err(error) => {

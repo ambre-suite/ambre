@@ -2254,6 +2254,7 @@ ambre-server | src/compaction.rs | crate::compaction | past_threshold() | ret | 
 ambre-server | src/compaction.rs | crate::compaction | should_ask() | ret | bool	generic	predicate result
 ambre-server | src/compaction.rs | crate::compaction | Cadence::is_checked() | ret | bool	generic	predicate result
 ambre-server | src/db/channel_membership.rs | crate::db::channel_membership | add_channel_member_if_absent() | ret | Result<bool,AppError>	generic	predicate result
+ambre-server | src/db/content.rs | crate::db::content | decode_digest(stored) | param | Option<Vec<u8>>	generic	generic codec/parser/bytes API
 ambre-server | src/db/channels.rs | crate::db::channels | decode_kind(word) | param | &str	generic	generic codec/parser/bytes API
 ambre-server | src/db/segment_leases.rs | crate::db::segment_leases | finalizable() | ret | bool	generic	predicate result
 ambre-server | src/db/channels.rs | crate::db::channels | segment_locked() | ret | Result<bool,AppError>	generic	predicate result
@@ -6166,6 +6167,7 @@ ambre-sync | src/log.rs | crate::log::console | performance_clear_marks(name) | 
 ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | ConfirmerKeys::bound_by() | ret | bool	generic	predicate result: whether one key bound another along the chain
 ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | ConfirmerKeys::climbs() | ret | bool	generic	predicate result: whether the chain of bindings meets a key
 ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | ConfirmerKeys::climbs(found) | param | impl Fn(&FixedBytes<PublicKey>)->bool	generic	a predicate closure over a key
+ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | Writers::names_standing() | ret | bool	generic	predicate result: whether a removal names the snapshot as standing
 ambre-sync | src/rekey.rs | crate::rekey | Rekey::admits_clock() | ret | bool	generic	predicate result: whether a clock refusal may set the clock
 ambre-core | src/public_key.rs | crate::public_key | <MemberKeysDigest as FixedRole>::Array | assoc | [u8;32]	newtype-inner	the storage of a FixedBytes newtype, which states its width
 ambre-protocol | src/membership.rs | crate::membership | MEMBER_KEYS_DOMAIN | const | &[u8]	generic	the domain separation label of a key derivation or digest, a fixed byte string
@@ -6216,6 +6218,7 @@ ambre-crypto | src/call/wrap.rs | crate::call::wrap | PairHalf.secret | field | 
 ambre-crypto | src/call/wrap.rs | crate::call::wrap | PairKey.0 | field | Secret<[u8;32]>	newtype-inner	the 32-byte pair key, held in the wiping wrapper
 ambre-app | src/host/web_embed.rs | crate::host::web_embed | CHOICE_PREFIX | const | &str	local	the prefix of the device-store key of an embed choice
 ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::binds_only() | ret | bool	generic	predicate result: whether the log binds one member alone
+ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::holds_key() | ret | bool	generic	predicate result: whether the key is that of a present member
 ambre-app | src/call_stage.rs | crate::call_stage | EAR_WINDOW | const | u32	foreign-api	the fftSize of the analyser of each received audio slot, a power of two that set_fft_size alone reads
 ambre-app | src/call_stage.rs | crate::call_stage | Ear.track | field | String	foreign-api	the identifier the browser draws per MediaStreamTrack, compared with MediaStreamTrack::id alone
 ambre-app | src/call/share.rs | crate::call::share | down_by() | ret | f64	foreign-api	the scaleResolutionDownBy of an RTCRtpEncodingParameters, a factor the browser reads as a double
@@ -6850,3 +6853,6 @@ ambre-primitives | src/ways.rs | crate::ways | parse(problems) | param | &mut Ve
 ambre-primitives | src/ways.rs | crate::ways | parse(text) | param | &'a str	generic	the text of the map, parsed at once
 ambre-primitives | src/ways.rs | crate::ways | places() | ret | BTreeMap<(Application,&'a str),Shown<'a>>	generic	a command id, matched against the records of the driver
 ambre-primitives | src/ways.rs | crate::ways | places(problems) | param | &mut Vec<String>	free-text	error messages printed to the terminal
+ambre-murmure | src/logic/channel/pinning.rs | crate::logic::channel::pinning | read_pin(key) | param | &str	foreign-api	a pinned map key as Loro hands it back, parsed into an Id<Message> at once
+ambre-murmure | src/logic/document/schema/admission.rs | crate::logic::document::schema::admission | pins_v5() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-murmure | src/logic/document/schema/containers.rs | crate::logic::document::schema::containers | <PinKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling

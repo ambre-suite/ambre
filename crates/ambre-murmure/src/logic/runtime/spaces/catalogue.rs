@@ -12,6 +12,11 @@ use ambre_core::id::{Channel, Document, Id, Meta, Space};
 impl<D> Runtime<D> {
     /// Run one command on an open space (`BUS-027`).
     pub fn handle_space_command(&mut self, space_id: Id<Space>, command: SpaceCommand) {
+        // The view shows the channels of a space before its document is here,
+        // after a reload. The command waits for the open (`MURMURE-951`).
+        if let Some(opening) = self.space_opening.get_mut(&space_id) {
+            return opening.commands.push(command);
+        }
         let Some(space) = self.spaces.get(&space_id) else {
             tracing::warn!("Logic: command for space {space_id}, which is not open; dropped");
             return;

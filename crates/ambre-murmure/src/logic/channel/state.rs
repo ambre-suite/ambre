@@ -2,7 +2,7 @@
 
 use super::closing::{SEGMENT_MESSAGES, SEGMENT_SNAPSHOT_SIZE};
 use super::records::{live_segments, push_segment_entry};
-use super::{amending, closing, finalizing, folding, sweeping, threading};
+use super::{amending, closing, finalizing, folding, pinning, sweeping, threading};
 use crate::logic::delta::{self, Arrival, Rules};
 use crate::logic::document::schema::{self, ChannelKey, ChannelType, DocumentKind, SegmentState};
 use crate::logic::error::MurmureError;
@@ -249,6 +249,8 @@ pub struct ChannelState {
     /// walk that looked for the threads its roots name. An unchanged segment
     /// names no new thread, so a delta that changed nothing walks nothing.
     pub(super) threads_scanned: HashMap<Id<Segment>, threading::Scanned>,
+    /// Where the pinned messages lie in their segments (`MURMURE-339`).
+    pub(super) pin_places: pinning::PinPlaces,
     /// The root a reply on a copy looks for, down the older segments.
     pub(super) seek: Option<threading::Seek>,
     /// The band of the closing segment the channel opened without, until
@@ -434,6 +436,7 @@ impl ChannelState {
             threads: HashMap::new(),
             threads_pending: HashMap::new(),
             threads_scanned: HashMap::new(),
+            pin_places: pinning::PinPlaces::default(),
             seek: None,
             closing_band: None,
             arrived: None,

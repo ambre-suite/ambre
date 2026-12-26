@@ -107,6 +107,7 @@ fn shaped_entry(
         cap: None,
         document_caps: Vec::new(),
         elsewhere: ambre_protocol::Elsewhere::Uncapped,
+        standing: Vec::new(),
         signature: ambre_core::FixedBytes::<ambre_protocol::Signature>::from_array([0; 64]),
     };
     shape(&mut entry);
@@ -1212,6 +1213,7 @@ fn invite_entry(
         cap: None,
         document_caps: Vec::new(),
         elsewhere: ambre_protocol::Elsewhere::Uncapped,
+        standing: Vec::new(),
         signature: ambre_core::FixedBytes::<ambre_protocol::Signature>::from_array([0; 64]),
     };
     entry.signature = ambre_core::FixedBytes::<ambre_protocol::Signature>::from_array(
@@ -2038,6 +2040,7 @@ fn authored_entry(
         cap: None,
         document_caps: Vec::new(),
         elsewhere: ambre_protocol::Elsewhere::Uncapped,
+        standing: Vec::new(),
         signature: ambre_core::FixedBytes::<ambre_protocol::Signature>::from_array([0; 64]),
     };
     entry.signature = ambre_core::FixedBytes::<ambre_protocol::Signature>::from_array(
@@ -2422,6 +2425,52 @@ async fn a_listed_channel_carries_the_last_number_of_its_meta(pool: sqlx::PgPool
         lasts[&private.id],
         ambre_core::Seq::<ambre_core::Relay>::new(0),
         "nothing held"
+    );
+}
+
+/// `SRV-490`: the `meta` of a channel answers for each document of the
+/// channel. Any other document answers for itself alone.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn a_meta_lists_the_standing_snapshots_of_each_document_of_its_channel(pool: sqlx::PgPool) {
+    let state = crate::test_helpers::test_app_state(pool).await;
+    let alice = user(&state, "alice@test.dev").await;
+    let space = space(&state, alice, &[]).await;
+    let channel = public_channel(&state, alice, space).await;
+    let other = public_channel(&state, alice, space).await;
+    let (meta, segment) = (channel.meta.document_id(), channel.segment.document_id());
+    for document in [meta, segment, other.meta.document_id()] {
+        sqlx::query(
+            "INSERT INTO snapshots (document_id, author_pubkey, s3_key, covered_seq, status, \
+             author_blob, author_signature) VALUES ($1, $2, 'k', 4, 'self', $3, $4)",
+        )
+        .bind(uuid_of_doc(document))
+        .bind([1u8; 32].as_slice())
+        .bind([2u8; 32].as_slice())
+        .bind([3u8; 64].as_slice())
+        .execute(&state.db)
+        .await
+        .expect("snapshot");
+    }
+    let listed = async |document: Id<Document>| {
+        crate::db::standing_snapshots(
+            &state.db,
+            &document,
+            &ambre_core::FixedBytes::from_array([1; 32]),
+        )
+        .await
+        .expect("listed")
+        .into_iter()
+        .map(|l| l.document_id)
+        .collect::<std::collections::HashSet<_>>()
+    };
+    assert_eq!(
+        listed(meta).await,
+        std::collections::HashSet::from([meta, segment])
+    );
+    assert_eq!(
+        listed(segment).await,
+        std::collections::HashSet::from([segment])
     );
 }
 
@@ -3727,9 +3776,13 @@ async fn read_access(
     who: Id<User>,
     meta: Id<Document>,
 ) -> (StatusCode, StatusCode) {
-    let members =
-        crate::routes::list_document_members(State(state.clone()), session(who), PathId::new(meta))
-            .await;
+    let members = crate::routes::list_document_members(
+        State(state.clone()),
+        session(who),
+        PathId::new(meta),
+        axum::extract::Query(crate::routes::documents::MembersQuery { standing: None }),
+    )
+    .await;
     let links =
         crate::routes::share::list_key_links(State(state.clone()), session(who), PathId::new(meta))
             .await;
@@ -4457,7 +4510,7 @@ async fn a_removal_caps_only_documents_of_its_channel(pool: sqlx::PgPool) {
         .await
         .expect("thread");
     let position = log_length(&state, meta).await;
-    let departure = |capped: &[Id<Document>]| {
+    let departure = |capped: &[Id<Document>], named: &[Id<Document>]| {
         let text = signed_entry(meta, position, bob, MembershipAct::Revoke, Role::Editor);
         let mut entry = ambre_protocol::MembershipEntry::decode(&text).expect("decode");
         entry.document_caps = capped
@@ -4468,6 +4521,16 @@ async fn a_removal_caps_only_documents_of_its_channel(pool: sqlx::PgPool) {
             })
             .collect();
         entry.document_caps.sort_by_key(|c| *c.document.as_bytes());
+        entry.standing = named
+            .iter()
+            .map(|document| ambre_protocol::StandingSnapshot {
+                document: *document,
+                blob: ambre_core::FixedBytes::from_array([7; 32]),
+            })
+            .collect();
+        entry
+            .standing
+            .sort_by(ambre_protocol::StandingSnapshot::order);
         let signed = entry.signed_bytes().expect("signed bytes");
         entry.signature = ambre_core::FixedBytes::<ambre_protocol::Signature>::from_array(
             signing_key_of(bob).sign(signed.as_bytes()).to_bytes(),
@@ -4487,11 +4550,16 @@ async fn a_removal_caps_only_documents_of_its_channel(pool: sqlx::PgPool) {
     };
 
     let stray = Id::<Document>::mint();
-    assert_eq!(
-        status(leave(departure(&[thread_doc, stray])).await),
-        StatusCode::BAD_REQUEST,
-        "a cap outside the channel"
-    );
+    for (capped, named) in [
+        (&[thread_doc, stray][..], &[][..]),
+        (&[thread_doc][..], &[meta, stray][..]),
+    ] {
+        assert_eq!(
+            status(leave(departure(capped, named)).await),
+            StatusCode::BAD_REQUEST,
+            "a cap or a snapshot outside the channel"
+        );
+    }
     assert_eq!(
         log_length(&state, meta).await,
         position,
@@ -4500,7 +4568,10 @@ async fn a_removal_caps_only_documents_of_its_channel(pool: sqlx::PgPool) {
     assert_eq!(role_on(&state, meta, bob).await, Some(Role::Editor));
 
     let grouped = [thread_doc, channel.segment.document_id()];
-    assert_eq!(status(leave(departure(&grouped)).await), StatusCode::OK);
+    assert_eq!(
+        status(leave(departure(&grouped, &[meta, thread_doc])).await),
+        StatusCode::OK
+    );
     assert_eq!(log_length(&state, meta).await, position + 1);
 }
 
