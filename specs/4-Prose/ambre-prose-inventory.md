@@ -46,8 +46,8 @@
 | `prose-word-count` | How many words, characters, paragraphs and pages the document holds, refreshed as it is written. | implemented | 16 |  |
 | `prose-page-rendering` | What a page looks like on the canvas. | partial | 53 |  |
 | `prose-slash-command` | Type a slash at the start of an empty line and a short list appears: a heading, a list, a table, a page break. | partial | 21 |  |
-| `prose-toolbar` | Select a few words and a small bar appears above them. | partial | 106 |  |
+| `prose-toolbar` | Select a few words and a small bar appears above them. | partial | 107 |  |
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**34 features: 29 implemented, 4 partial, 1 design-only. 1446 contract rows, 0 loose.**
+**34 features: 29 implemented, 4 partial, 1 design-only. 1447 contract rows, 0 loose.**

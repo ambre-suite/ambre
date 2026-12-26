@@ -112,6 +112,10 @@ pub use scroll::WINDOW_SLACK;
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]
 mod input_tests;
+/// The pairs of opposite actions of a document, each taken back.
+#[cfg(test)]
+#[cfg(not(target_arch = "wasm32"))]
+mod opposites_tests;
 /// The view tests, and the helpers other test modules build pages with.
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]

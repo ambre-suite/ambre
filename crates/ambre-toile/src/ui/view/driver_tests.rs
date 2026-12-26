@@ -5405,3 +5405,7 @@ mod refresh;
 /// The formatting of a text under edit.
 #[path = "driver_text_tests.rs"]
 mod text;
+
+/// Each act of a user beside the control that takes it back.
+#[path = "driver_opposites_tests.rs"]
+mod opposites;
