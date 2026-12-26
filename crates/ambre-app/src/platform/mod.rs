@@ -23,8 +23,6 @@ mod file_open;
 mod message_files;
 pub(crate) use message_files::{files_of, hand_files, install_murmure_file_drop};
 
-#[cfg(test)]
-pub(crate) use browser::{ChordListeners, command_keys};
 pub(super) use browser::{
     SyncInbox, boot_hint, boot_theme, browser_language, device_choice, fetch_dev_mode,
     forget_boot_hint, forget_volumes, forget_word, inject_theme, install_board_file_drop,

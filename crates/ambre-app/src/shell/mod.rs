@@ -110,7 +110,5 @@ use app_root::AppRoot;
 pub(crate) use app_root::{AccountMenu, AccountWiring};
 pub(crate) use commands::{AppHandler, CommandPath, read_only_words, spends};
 pub(crate) use header::{SHORTCUTS_CHORD, ShortcutsDialog};
-#[cfg(test)]
-pub(crate) use mount::mounted_shell;
 pub(crate) use mount::{DocPeers, LimitsContext, Relays, ShellSlots, ShellWiring, mount_shell};
 pub(crate) use share::InviteLink;
