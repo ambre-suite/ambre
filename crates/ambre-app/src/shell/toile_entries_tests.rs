@@ -530,3 +530,51 @@ async fn bold_of_the_panel_reaches_each_selected_text() {
     page.press_key("z", ModifierKeys::PRIMARY).await;
     assert_eq!(bold(&page), 0, "one undo");
 }
+
+/// `CHROME-704`: a press on the entry of the Ambre menu opens the find panel
+/// of a board, which replaces nothing.
+#[wasm_bindgen_test]
+async fn the_ambre_menu_opens_the_find_panel_of_a_board() {
+    let mut page = Page::open().await;
+    page.press_on(".ambre-brand .ambre-header-menu-button")
+        .await;
+    assert_eq!(texts(".ambre-menu-find"), ["Find...Ctrl+F"]);
+    page.press_on(".ambre-menu-find").await;
+    assert_eq!(texts(".ambre-find-panel").len(), 1);
+}
+
+/// `CHROME-718`, `CHROME-719`: the find row of the palette comes last, under
+/// the commands that match. A press on it opens the panel on the typed text.
+#[wasm_bindgen_test]
+async fn the_palette_finds_a_typed_text_on_the_board() {
+    let mut page = Page::open().await;
+    page.double_press(middle(1)).await;
+    page.type_in(".ambre-input", "present day").await;
+    page.press_key("Escape", ModifierKeys::NONE).await;
+    page.press_key("k", ModifierKeys::PRIMARY).await;
+    page.type_in(".ambre-palette-query", "present").await;
+    let rows = texts(".ambre-palette-row");
+    assert!(rows.len() > 1, "{rows:?}");
+    let row = "Find \u{201c}present\u{201d} in the document";
+    assert_eq!(rows.last().map(String::as_str), Some(row));
+    page.press_labelled(".ambre-palette-row", row).await;
+    assert_eq!(texts(".ambre-find-count"), ["1 of 1"]);
+}
+
+/// `TOILE-UI-583`: the palette row of the Live switch says the choice it
+/// holds, and a press turns it. The next show then starts on that choice.
+#[wasm_bindgen_test]
+async fn present_live_of_the_palette_sets_the_next_show() {
+    let mut page = Page::open().await;
+    page.put_frame((-300.0, -100.0), (180.0, 160.0)).await;
+    page.choose_in_palette("Start presentation").await;
+    assert_eq!(texts(".ambre-presenter-broadcast"), ["Live"]);
+    page.press_on(".ambre-presenter-exit").await;
+    page.choose_in_palette("Present live: on").await;
+    page.press_key("k", ModifierKeys::PRIMARY).await;
+    let rows = texts(".ambre-palette-row");
+    assert!(rows.iter().any(|r| r.starts_with("Present live: off")));
+    page.press_labelled(".ambre-palette-row", "Start presentation")
+        .await;
+    assert_eq!(texts(".ambre-presenter-broadcast"), ["Private"]);
+}

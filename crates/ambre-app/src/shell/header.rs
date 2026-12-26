@@ -484,7 +484,7 @@ pub(crate) fn FileRows(
     }
 }
 
-/// The row that opens the find panel, on a phone alone (`CHROME-704`).
+/// The row that opens the find panel, with its chord (`CHROME-704`).
 fn find_row(
     menu: &'static FileMenu,
     booted: DocType,
@@ -493,15 +493,18 @@ fn find_row(
     let command = ambre_chrome::commands::find(super::app_root::palette_table(booted), menu.find);
     command.map(|command| {
         let id = command.id;
+        let chord = command.chord();
         view! {
             <button
                 role="menuitem"
-                class="ambre-menu-item ambre-menu-find ambre-menu-phone"
+                class="ambre-menu-item ambre-menu-find"
                 data-reach=ambre_chrome::commands::Reach::Command(id).marker()
+                aria-keyshortcuts=chord.map(|c| c.to_string())
                 on:click=move |_| on_command.run(id)
             >
                 <Icon icon=icondata::LuTextSearch />
                 <span>{ambre_chrome::commands::shown(&command.title)}</span>
+                {chord.map(|c| view! { <ambre_chrome::Kbd binding=c /> })}
             </button>
         }
     })

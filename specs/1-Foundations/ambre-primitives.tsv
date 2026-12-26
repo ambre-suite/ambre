@@ -1018,6 +1018,7 @@ ambre-chrome | src/palette.rs | crate::palette | matches() | ret | bool	generic	
 ambre-chrome | src/palette.rs | crate::palette | matches(label) | param | &str	free-text	text, label or user content
 ambre-chrome | src/palette.rs | crate::palette | matches(query) | param | &str	free-text	text, label or user content
 ambre-chrome | src/palette.rs | crate::palette | rows(query) | param | &str	free-text	text, label or user content
+ambre-chrome | src/palette.rs | crate::palette | sought(query) | param | &str	free-text	text, label or user content
 ambre-chrome | src/passphrase.rs | crate::passphrase | PassphraseRefusal::message() | ret | &'static str	free-text	PassphraseRefusal message text
 ambre-chrome | src/passphrase.rs | crate::passphrase | prompt_line() | ret | &'static str	free-text	the line a person reads under the passphrase fields
 ambre-chrome | src/status.rs | crate::status | StatusLabel(label) | param | String	free-text	text, label or user content

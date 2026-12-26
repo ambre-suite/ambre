@@ -69,12 +69,16 @@ fn a_changed_query_is_searched_from_the_first_match() {
     );
 }
 
-/// `FIND-018`: a sheet searches at the step alone, from its active cell.
+/// `FIND-018`: a sheet searches at the step alone, from its active cell. A
+/// panel that opens on a text searches it at once (`CHROME-719`).
 #[test]
 fn a_sheet_searches_at_the_step() {
     let mut state = opened(&SHEET, "apple");
     assert_eq!(state.update(FindMsg::Query("pear".to_owned())), None);
     assert_eq!(state.update(FindMsg::Turn(FindToggle::WholeCell)), None);
+    let seeded = state.update(FindMsg::Open(FindMode::Find, Some("fig".to_owned())));
+    let search = FindAsk::Search(Some(terms(&state)), FindWalk::Fresh);
+    assert_eq!(seeded, Some(search), "a text handed whole");
     for direction in [StepDirection::Forward, StepDirection::Backward] {
         assert_eq!(
             state.update(FindMsg::Step(direction)),

@@ -563,7 +563,11 @@ pub(crate) fn AppRoot() -> impl IntoView {
     // sheet from the cell/header scope (`trame-context-menu`). Both return
     // `ambre_chrome::MenuEntry` rows, so one `<ContextMenu>` renders either.
     // The inserts of a sheet count the lines selected (`UI-THREAD-036`).
-    let counted_title = Callback::new(move |id| selection_ref.with(|now| now.counted_title(id)));
+    // The Live switch of a board says its choice in its title.
+    let counted_title = Callback::new(move |id| {
+        toile_chrome::live_title(id, live_start_toile)
+            .or_else(|| selection_ref.with(|now| now.counted_title(id)))
+    });
     let ctx_entries = Memo::new(move |_| {
         if boot_is_toile {
             toile_chrome::context_entries_for(&toile_ctx_scope.get())
@@ -1226,6 +1230,9 @@ pub(crate) fn AppRoot() -> impl IntoView {
             on_entry=on_palette_entry
             shell=palette_shell(booted)
             on_shell=on_shell_row
+            on_find=find.map(|port| Callback::new(move |text: ambre_core::search::FindText| {
+                port.open(ambre_chrome::FindMode::Find, Some(text.as_str().to_owned()));
+            }))
         />
         // Toile presenter overlay panel (toile-presentation): speaker notes +
         // navigation, shown while presentation mode is active. Visibility is

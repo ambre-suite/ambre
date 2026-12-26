@@ -68,7 +68,7 @@
 | Export to Word (.docx) | Ambre menu |  |  | yes |
 | Export to Word with comments and suggestions (.docx) | Ambre menu |  |  | yes |
 | Export... | Ambre menu |  |  | yes |
-| Find and replace | Ambre menu on a phone |  | Ctrl+F | yes |
+| Find and replace... | Ambre menu |  | Ctrl+F | yes |
 | Fit to window | Zoom menu |  | Ctrl+Alt+0, Ctrl+Shift+0 | yes |
 | Footer | Creation bar | Creation bar |  | yes |
 | Formatting marks |  |  | Ctrl+Shift+8 | yes |

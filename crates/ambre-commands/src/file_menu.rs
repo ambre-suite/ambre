@@ -31,8 +31,8 @@ pub struct FileMenu {
     /// The one picker of Import..., which takes every format the application
     /// reads (`CHROME-298`).
     pub import: StaticKey<Commands>,
-    /// The command that opens the find panel, which the menu lists on a phone
-    /// alone: a phone has no chord (`CHROME-704`).
+    /// The command that opens the find panel, which the menu lists with its
+    /// chord (`CHROME-704`).
     pub find: StaticKey<Commands>,
     /// The rows of the Export submenu, in order (`CHROME-300`, `CHROME-301`).
     pub exports: &'static [ExportRow],

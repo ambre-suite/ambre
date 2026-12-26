@@ -182,6 +182,19 @@ fn a_query_that_starts_with_a_chevron_lists_the_commands_alone() {
     assert_eq!(shown(&entries, " > export"), ["t.interop.export"]);
 }
 
+/// The find row takes the typed text, trimmed (`CHROME-718`). A blank query
+/// has none, and neither has one that asks for commands alone (`CHROME-094`).
+#[test]
+fn a_blank_query_and_a_chevron_seek_no_text() {
+    assert_eq!(
+        sought(" the budget "),
+        FindText::new("the budget".to_owned())
+    );
+    for query in ["", "  ", ">", " > export"] {
+        assert_eq!(sought(query), None, "{query:?}");
+    }
+}
+
 /// Each home region names its own word to the stylesheet, so no two
 /// regions share the colour of a tag (`CHROME-282`).
 #[test]

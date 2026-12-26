@@ -89,7 +89,6 @@ const fn export_row(
 /// (`ARCH-155`).
 pub const UNTAGGED: &[StaticKey<Commands>] = &[
     PALETTE,
-    FIND,
     REPLACE,
     UNDO,
     REDO,

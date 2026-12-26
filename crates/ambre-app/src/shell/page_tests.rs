@@ -260,7 +260,7 @@ pub(super) fn mount(
         presenter_notes: RwSignal::new(String::new()),
         presenter_frame: RwSignal::new(None),
         broadcasting_toile: RwSignal::new(ambre_toile::message::Broadcast::Private),
-        live_start_toile: RwSignal::new(ambre_toile::message::Broadcast::Private),
+        live_start_toile: RwSignal::new(ambre_toile::message::Broadcast::Broadcasting),
         following_toile: RwSignal::new(None),
         presenter_peer_toile: RwSignal::new(None),
         perf_snap: RwSignal::new(Default::default()),

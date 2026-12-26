@@ -634,7 +634,7 @@ async fn the_header_links_home_and_names_the_open_document() {
     assert!(names[2].starts_with("Import..."), "{}", names[2]);
     assert_eq!(names[4], "Page setup...");
     assert!(names[5].starts_with("Print"), "{}", names[5]);
-    assert_eq!(names[9], "Find and replace");
+    assert_eq!(names[9], "Find and replace...Ctrl+F");
     assert!(names[11].starts_with("Keyboard shortcuts"), "{}", names[11]);
     assert!(
         entries
@@ -2037,7 +2037,7 @@ async fn header_shown_at(width: u32) -> (bool, bool, bool, bool) {
             != "none"
     };
     let search = shown(".ambre-menu-search");
-    assert_eq!(shown(".ambre-menu-find"), search, "one rule for both");
+    assert!(shown(".ambre-menu-find"), "at every width (`CHROME-704`)");
     let label = shown(".ambre-command-search-label");
     // The way home is one row of the menu, as tall as the next: no rule
     // of the home screen lays it out.

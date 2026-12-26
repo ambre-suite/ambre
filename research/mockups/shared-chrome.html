@@ -1519,6 +1519,7 @@ function fileMenu(pos){
     ${S.app==="toile"?`<button class="it">${ic("play")}Start presentation<span class="kbd">F5</span></button>`:""}
     <button class="it">${ic("history")}Version history</button>
     <button class="it">${ic("rename")}Rename<span class="kbd">F2</span></button><hr>
+    <button class="it">${ic("search")}${S.app==="toile"?"Find…":"Find and replace…"}<span class="kbd">Ctrl+F</span></button>
     ${S.dev==="phone"?`<button class="it" data-act="palette">${ic("search")}Search for a command</button>`:""}
     <button class="it">${ic("keyboard")}Keyboard shortcuts<span class="kbd">Ctrl+/</span></button>
     <button class="it">${ic("help")}Help</button></div>`;
@@ -1845,7 +1846,7 @@ function paletteHTML(){
   const list=paletteList();
   return `<div class="scrim" data-act="closepal"><div class="palette" role="dialog" aria-label="Command palette">
     <input id="palq" placeholder="Search for a command or a setting…" value="${S.q.replace(/"/g,"&quot;")}" autocomplete="off">
-    <ul>${list.length?list.map((c,k)=>`<li class="${k===S.hl?"hl":""}" style="--rc:var(--role-${c.role})">${ic(c.icon)}${c.name}${c.chord?`<span class="kbd" style="margin-left:auto">${c.chord}</span>`:""}<span class="tag" style="color:var(--role-${c.role});${c.chord?"margin-left:8px":""}">${c.home}</span></li>`).join(""):`<li style="color:var(--faint)">No command matches “${S.q}”.</li>`}</ul>
+    <ul>${list.length?list.map((c,k)=>`<li class="${k===S.hl?"hl":""}" style="--rc:var(--role-${c.role})">${ic(c.icon)}${c.name}${c.chord?`<span class="kbd" style="margin-left:auto">${c.chord}</span>`:""}<span class="tag" style="color:var(--role-${c.role});${c.chord?"margin-left:8px":""}">${c.home}</span></li>`).join(""):`${q?"":`<li style="color:var(--faint)">No command matches “${S.q}”.</li>`}`}${q&&!q.startsWith(">")?`<li class="${list.length?"":"hl"}">${ic("search")}Find “${S.q.trim().replace(/[<&]/g,"")}” in the document</li>`:""}</ul>
     <div class="foot"><span><span class="kbd">↑</span> <span class="kbd">↓</span> navigate</span><span><span class="kbd">Enter</span> run</span><span><span class="kbd">Esc</span> close</span><span style="margin-left:auto">The tag says where the command lives outside the palette.</span></div>
   </div></div>`;
 }

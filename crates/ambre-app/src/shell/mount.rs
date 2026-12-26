@@ -290,6 +290,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
                 toasts,
                 dialogs: toile_dialogs,
                 scope: toile_ctx_scope,
+                live_start: live_start_toile,
             })
         } else if booted == ambre_bus::DocType::Prose {
             AppHandler::Prose(ambre_prose::chrome::ProseHandler::new(

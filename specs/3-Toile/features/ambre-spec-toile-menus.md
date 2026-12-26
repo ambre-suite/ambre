@@ -222,8 +222,9 @@ names no region for them (`CHROME-157`).
 | Command | Home region | What the region shows |
 |---|---|---|
 | importing a file, the five exports, the start of the presentation | the Ambre menu (`TOILE-UI-436`, `features/ambre-spec-toile-import-export.md section 4`) | each one |
-| find | the Ambre menu | its row on a phone alone (`CHROME-704`) |
+| find | the Ambre menu | its row, with its chord (`CHROME-704`) |
 | the command palette | the Ambre menu | its row on a phone alone (`CHROME-297`); the search field of the header opens it on a wider window (`CHROME-239`) |
+| the starts of the show from the selected frame and with the presenter view, and Present live | the Ambre menu | none (`CHROME-307`); the menu of Present holds them on a wide window (`TOILE-UI-494`), and the palette everywhere (`TOILE-UI-583`) |
 | undo, redo | the Ambre menu (`TOILE-UI-124`) | none (`CHROME-307`) |
 | the two saves to an `.ambre` file | the Ambre menu (`TOILE-UI-418`) | none (`CHROME-307`) |
 | the five zoom actions, the grid and the snap of this user | the status bar (`TOILE-UI-123`, `TOILE-UI-428`, `TOILE-UI-434`) | the grid, the snap and three zoom actions; zoom in and zoom out show nowhere |

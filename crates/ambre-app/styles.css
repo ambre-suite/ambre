@@ -462,10 +462,9 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     color: var(--error);
 }
 
-/* Two entries show on a phone alone. Search for a command stands in for the
-   field of the header (`CHROME-297`), and Find and replace for its chord
-   (`CHROME-704`). A width query only adds (`CHROME-031`), so they start
-   hidden and the phone query restores them. */
+/* Search for a command shows on a phone alone: it stands in for the field of
+   the header (`CHROME-297`). A width query only adds (`CHROME-031`), so it
+   starts hidden and the phone query restores it. */
 .ambre-menu-phone {
     display: none;
 }

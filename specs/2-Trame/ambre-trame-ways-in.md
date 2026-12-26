@@ -47,7 +47,7 @@ None.
 | Export PDF | Ambre menu |  |  | yes |
 | Export selection as PDF | Ambre menu |  |  | yes |
 | Filter the column | Column menu | Context panel | Ctrl+Shift+L | yes |
-| Find and replace | Ambre menu on a phone |  | Ctrl+F | yes |
+| Find and replace... | Ambre menu |  | Ctrl+F | yes |
 | Fit to window |  | Status bar | Ctrl+Alt+0, Ctrl+Shift+0 | yes |
 | Freeze up to this column | Cell menu | Context panel |  | yes |
 | Freeze up to this row | Cell menu | Context panel |  | yes |

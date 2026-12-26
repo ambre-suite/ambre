@@ -55,7 +55,7 @@ crates/ambre-prose/src/ui/commands/ids.rs#formats_selection	nothing	whether a co
 crates/ambre-prose/src/ui/commands/spelling.rs	menu	Context menu
 crates/ambre-prose/src/ui/commands/spelling.rs#of	nothing	the pick a command names
 crates/ambre-prose/src/ui/commands/table.rs#FILE_MENU	menu	Ambre menu
-crates/ambre-prose/src/ui/commands/table.rs#FILE_MENU.find	menu	Ambre menu on a phone
+crates/ambre-prose/src/ui/commands/table.rs#FILE_MENU.find	menu	Ambre menu
 crates/ambre-prose/src/ui/commands/table.rs#FILE_MENU.palette_only	nothing	the commands the menu leaves to the palette
 crates/ambre-prose/src/ui/commands/table.rs#UNTAGGED	gap	the commands the palette tags with no home
 crates/ambre-prose/src/ui/commands/table.rs#bind_keys	nothing	the keys of the page
@@ -79,7 +79,7 @@ crates/ambre-toile/src/chrome/status.rs	button	Status bar
 crates/ambre-toile/src/chrome/style/	button	Context panel
 crates/ambre-toile/src/chrome/text_controls.rs	button	Context panel
 crates/ambre-toile/src/ui/commands.rs#FILE_MENU	menu	Ambre menu
-crates/ambre-toile/src/ui/commands.rs#FILE_MENU.find	menu	Ambre menu on a phone
+crates/ambre-toile/src/ui/commands.rs#FILE_MENU.find	menu	Ambre menu
 crates/ambre-toile/src/ui/commands.rs#FILE_MENU.palette_only	nothing	the commands the menu leaves to the palette
 crates/ambre-toile/src/ui/commands.rs#KEYMAP_ROUTED	nothing	the keys of the board
 crates/ambre-toile/src/ui/commands.rs#READS	nothing	the commands a reader keeps
@@ -110,7 +110,7 @@ crates/ambre-trame/src/ui/commands.rs#COLUMN_	menu	Column menu
 crates/ambre-trame/src/ui/commands.rs#CORNER_	menu	Corner menu
 crates/ambre-trame/src/ui/commands.rs#DATA_GROUP	menu	Cell menu
 crates/ambre-trame/src/ui/commands.rs#FILE_MENU	menu	Ambre menu
-crates/ambre-trame/src/ui/commands.rs#FILE_MENU.find	menu	Ambre menu on a phone
+crates/ambre-trame/src/ui/commands.rs#FILE_MENU.find	menu	Ambre menu
 crates/ambre-trame/src/ui/commands.rs#FILE_MENU.palette_only	nothing	the commands the menu leaves to the palette
 crates/ambre-trame/src/ui/commands.rs#READS	nothing	the commands a reader keeps
 crates/ambre-trame/src/ui/commands.rs#ROW_	menu	Row menu
