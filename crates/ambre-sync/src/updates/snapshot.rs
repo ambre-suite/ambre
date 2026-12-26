@@ -450,6 +450,16 @@ impl SyncState {
             doc_key.clone().into_key(),
             signing_key.clone(),
         )?;
+        // An open refuses each snapshot a readmitted writer signed
+        // (`SYNC-301`). A state that holds a write the walk refuses vouches
+        // for nothing either, as in a check (`AUTHOR-038`).
+        let own_word = if doc_state.writers.admits_snapshot(&author_pubkey)
+            && !doc_state.applied_past_cap(&doc_state.writers)
+        {
+            OwnWord::Given
+        } else {
+            OwnWord::Withheld
+        };
         // The Logic thread names the last delta it holds with no gap below it,
         // not the high-water `last_seq`. A snapshot claims every delta up to
         // its horizon, and a checker holds it to that claim (`AUTHOR-016`).
@@ -457,6 +467,7 @@ impl SyncState {
             document_id,
             author_pubkey,
             draft,
+            own_word,
         })
     }
 }
@@ -531,6 +542,17 @@ pub(crate) struct SnapshotUpload {
     pub author_pubkey: FixedBytes<ambre_core::PublicKey>,
     /// The snapshot, measured, to seal under the identifier the relay mints.
     pub draft: pipeline::SnapshotDraft,
+    /// Whether its author confirms it once stored.
+    pub own_word: OwnWord,
+}
+
+/// Whether an author confirms the snapshot it uploads (`AUTHOR-051`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum OwnWord {
+    Given,
+    /// No open reads the snapshot on this word, so it stays pending. The relay
+    /// would drop the author's deltas under it, and nothing would hold them.
+    Withheld,
 }
 
 /// Uploads a sealed snapshot, then confirms it as its author (`AUTHOR-021`).
@@ -548,6 +570,7 @@ pub(crate) async fn upload_snapshot(
         document_id,
         author_pubkey,
         draft,
+        own_word,
     } = upload;
     let minted: http::SnapshotUploadIdResponse = http::post_json_auth_via(
         transport,
@@ -599,6 +622,10 @@ pub(crate) async fn upload_snapshot(
         ));
     }
     let snapshot_id = created.snapshot_id;
+    if own_word == OwnWord::Withheld {
+        crate::log::info!("Sync: snapshot {snapshot_id:?} waits for another member");
+        return Ok(snapshot_id);
+    }
     // The author's own confirmation makes it `self` (`AUTHOR-021`).
     let confirmation = Vouch::Confirm(draft.confirm(snapshot_id, &blob));
     if let Err(e) = send_vouch(

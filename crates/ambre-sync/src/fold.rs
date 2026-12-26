@@ -220,6 +220,7 @@ mod tests {
                 sk.clone(),
             )
             .expect("seal"),
+            own_word: crate::updates::OwnWord::Given,
         }
     }
 
