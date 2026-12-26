@@ -31,6 +31,7 @@
 | `murmure-layout` | Murmure shows the channels, the conversation and a thread side by side on a desktop, and one of them at a time on a phone. | partial | 82 |  |
 | `murmure-members` | A member sees who else belongs to the space, who is online, and writes to any of them in one gesture. | partial | 26 |  |
 | `murmure-mentions` | A member names another in a message with `@`. | partial | 25 |  |
+| `murmure-message-links` | A member copies a link to one message and pastes it anywhere. | partial | 9 |  |
 | `murmure-message-list` | The conversation of a channel, newest at the bottom. | partial | 56 |  |
 | `murmure-search` | A member finds a message by its words, in the channels they have loaded. | partial | 21 |  |
 | `murmure-sidebar` | Each member arranges the channel list for themselves: groups and order of their own, channels muted or hidden, and messages bookmarked. | partial | 26 |  |
@@ -41,8 +42,7 @@
 | `murmure-forums` | A forum is a channel of posts. | design-only | 11 |  |
 | `murmure-import` | A team moving from Slack or Discord brings its history along. | design-only | 11 |  |
 | `murmure-link-previews` | A link in a message shows a preview: the title and image of a web page, or the name of an Ambre document. | design-only | 8 |  |
-| `murmure-message-links` | A member copies a link to one message and pastes it anywhere. | design-only | 8 |  |
 | `murmure-moderation` | A moderator removes the message of another member. | design-only | 10 |  |
 | `murmure-pins` | A member pins a message for every member of the channel: a decision, a link, the rules of the room. | design-only | 10 |  |
 
-**29 features: 9 implemented, 13 partial, 7 design-only. 912 contract rows, 0 loose.**
+**29 features: 9 implemented, 14 partial, 6 design-only. 913 contract rows, 0 loose.**
