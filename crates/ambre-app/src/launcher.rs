@@ -1097,7 +1097,10 @@ pub fn main() {
                     switchboard::Effect::OpenCreated {
                         doc_type,
                         document_id,
-                    } => creating::created(doc_type, document_id),
+                    } => {
+                        creating::created(doc_type, document_id);
+                        route_binding.expect_new(doc_type, document_id);
+                    }
                     switchboard::Effect::ForgetCreate => creating::failed(),
                     switchboard::Effect::ShowMembers(list) => {
                         members.set(list.to_vec());

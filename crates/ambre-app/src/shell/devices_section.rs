@@ -9,7 +9,7 @@ use ambre_core::{Flag as _, Instant, Relayed, StaticKey};
 use leptos::prelude::*;
 use wasm_bindgen::JsValue;
 
-use super::parts;
+use super::parts::{self, Look, Voice};
 use crate::devices::{Asked, Devices, List, Listed};
 use crate::outbox::ShellOutbox;
 
@@ -126,15 +126,17 @@ fn faces(devices: Devices, list: &List, read: impl Fn() + 'static) -> Vec<AnyVie
     let sessions = match &list.listed {
         Listed::Reading => {
             let wait = tr!("Reading the list of devices...");
-            return vec![parts::line(Some("status"), wait)];
+            return vec![parts::line(Some(Voice::Status), wait)];
         }
         Listed::Unread => {
             let failed = tr!("The list of devices could not be read. Check the connection.");
             return vec![
-                parts::line(Some("alert"), failed),
-                parts::button(
+                parts::line(Some(Voice::Alert), failed),
+                parts::named_button(
                     "ambre-btn-secondary ambre-settings-sessions-again",
                     tr!("Try again"),
+                    None::<String>,
+                    false,
                     read,
                 ),
             ];
@@ -154,7 +156,7 @@ fn faces(devices: Devices, list: &List, read: impl Fn() + 'static) -> Vec<AnyVie
                         session: Some(session.clone()),
                     };
                     parts::named_button(
-                        parts::QUIET,
+                        Look::Quiet.class(),
                         tr!(ctxt = "session", "End"),
                         Some(trf!("End the session of {device}", device = label)),
                         idle,
@@ -234,8 +236,8 @@ pub(super) fn EndConfirm(to_logic: StoredValue<ShellOutbox, LocalStorage>) -> im
         faces.push(parts::line(None, effect));
         faces.push(parts::line(None, limits));
         faces.push(parts::actions(vec![
-            parts::button(parts::QUIET, tr!("Cancel"), move || devices.question(None)),
-            parts::button(parts::DANGER, confirming, move || {
+            parts::button(Look::Quiet, tr!("Cancel"), move || devices.question(None)),
+            parts::button(Look::Danger, confirming, move || {
                 to_logic.with_value(|outbox| devices.end(outbox));
             }),
         ]));

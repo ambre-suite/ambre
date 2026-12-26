@@ -669,7 +669,9 @@ start (`CHROME-676`).
 A board gives a letter no place, so it keeps none. If the open fails, a notice
 says the letters are gone (`CHROME-677`).
 
-A creation of another kind loads the page again, and the letters typed during that load are not held.
+**Known limit.** A creation of another kind loads the page again (`CHROME-083`). The letters typed
+between the press and the start of the new page are lost, with no notice. They cannot cross the load
+in the session storage, which would hold them in clear text.
 
 **An open that fails.** The loading screen comes down, and a notice says the document could not
 open (`CHROME-104`). One cause changes the notice: a key no member signed. The relay chose that key,

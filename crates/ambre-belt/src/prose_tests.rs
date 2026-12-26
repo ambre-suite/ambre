@@ -55,7 +55,7 @@ async fn press(page: &Page, keys: &[&str]) {
 }
 
 /// Presses `key` while `held` stays down, such as `Ctrl+Shift+Z`.
-async fn chord(page: &Page, held: &[&str], key: &str) {
+pub(crate) async fn chord(page: &Page, held: &[&str], key: &str) {
     let down = held
         .iter()
         .map(|k| json!({ "type": "keyDown", "value": k }));
@@ -210,7 +210,7 @@ async fn a_native_prose_file_opens_from_the_home_screen() {
 /// how each asynchronous clipboard write ends, and the HTML the next paste
 /// event carries. Each listener runs in the capture phase of the window,
 /// before the page's own, and changes nothing the browser does.
-const RECORD_CLIPBOARD: &str = "window.beltClip = { token: null, writes: [], html: null }; \
+pub(crate) const RECORD_CLIPBOARD: &str = "window.beltClip = { token: null, writes: [], html: null }; \
     addEventListener('copy', e => { \
       const data = e.clipboardData; const set = data.setData.bind(data); \
       data.setData = (kind, value) => { \

@@ -1976,6 +1976,99 @@ fn a_copied_picture_takes_its_file_after_its_document_closed() {
     assert!(whole >= first[0] + 500, "{whole} holds no file");
 }
 
+/// `toile-clipboard`: a board answers the copy of a picture at once, then again
+/// with its file, even once the board closed. A file that does not come
+/// answers nothing more.
+#[test]
+fn a_picture_copied_on_a_board_takes_its_file_after_the_board_closed() {
+    use ambre_toile::message::{ToileCommand, ToileEvent};
+    let (mut state, ui, sync) = harness();
+    let address =
+        ambre_core::Validated::<ambre_core::ContentHash>::parse("c".repeat(64)).expect("a hash");
+    let mut png = Vec::new();
+    image::RgbaImage::new(4, 3)
+        .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+        .expect("a png");
+    let mut board = ambre_toile::ToileState::new();
+    let import = board.handle_command(ToileCommand::import(
+        ambre_toile::message::ToileImportFormat::Image("image/png".into()),
+        ambre_core::Payload::new(png.clone()),
+        kurbo::Point::ZERO,
+    ));
+    let [ambre_toile::ToileRequest::UploadMedia { id, .. }] = import.requests[..] else {
+        panic!("the import stores its picture first");
+    };
+    let document_id = Id::<Document>::mint();
+    board.handle_service_event(
+        id,
+        RestEvent::MediaUploaded {
+            document_id,
+            content_hash: address.clone(),
+        },
+    );
+    let ids: Vec<_> = board
+        .layer_order()
+        .iter()
+        .filter_map(|node| match node {
+            ambre_toile::message::NodeId::Element(id) => Some(id.clone()),
+            ambre_toile::message::NodeId::Connector(_) => None,
+        })
+        .collect();
+    state
+        .docs
+        .insert(document_id, LiveDoc::new(DocState::Toile(Box::new(board))));
+    state.grant_identity(document_id);
+    let copies = |ui: &Receiver<UiEvent>| -> Vec<Option<Vec<u8>>> {
+        ui.try_iter()
+            .filter_map(|event| match event {
+                UiEvent::Viewport {
+                    event: AppEvent::Toile(ToileEvent::Clipboard(_, payload)),
+                    ..
+                } => Some(match &payload.pictures[0].file {
+                    ambre_toile::message::ClipFile::Whole(file) => Some(file.as_bytes().to_vec()),
+                    _ => None,
+                }),
+                _ => None,
+            })
+            .collect()
+    };
+    let mut asked = Vec::new();
+    for _ in 0..2 {
+        state.handle_logic_command(LogicCommand::App {
+            document_id,
+            command: AppCommand::Toile(ToileCommand::CopyElements {
+                ids: ids.clone(),
+                ticket: Some(ambre_bus::CopyTicket::FIRST),
+            }),
+        });
+        asked.extend(sync.try_iter().filter_map(|command| match command {
+            SyncCommand::Rest {
+                id,
+                cmd: RestCommand::DownloadMedia { content_hash, .. },
+            } if content_hash == address => Some(id),
+            _ => None,
+        }));
+    }
+    assert_eq!(copies(&ui), [None, None], "the first answers");
+    assert_eq!(asked.len(), 2);
+    state.handle_logic_command(LogicCommand::CloseDocument { document_id });
+    state.handle_logic_event(LogicEvent::ApiError {
+        id: Some(asked[0]),
+        request: ambre_bus::ApiRequest::DownloadMedia,
+        failure: ambre_bus::ApiFailure::Local(ambre_core::LocalFailure::DocumentNotOpen),
+    });
+    assert!(copies(&ui).is_empty(), "the first answer stands");
+    state.handle_logic_event(LogicEvent::Rest {
+        id: Some(asked[1]),
+        evt: RestEvent::MediaDownloaded {
+            document_id,
+            content_hash: address,
+            data: ambre_core::Payload::new(png.clone()),
+        },
+    });
+    assert_eq!(copies(&ui), [Some(png)]);
+}
+
 /// A copied passage asks for one file at a time. One that does
 /// not come holds nothing back, and the clipboard then takes the others.
 #[test]

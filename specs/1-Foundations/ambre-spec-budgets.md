@@ -650,6 +650,23 @@
 | the trash and the copy of a document, before their screens | +50 000 | -1 600 |
 | the sessions of a user, before their screen | not measured alone | +14 000 |
 
+* **Four copies leave Main, 2026-12-26.** The open branches, merged for the measure, read 13 189 966
+  raw bytes, 139 966 over the ceiling. Each cut below keeps the behaviour, and each figure is a
+  `wasm-release` build through wasm-bindgen on top of the row before. Brotli lost 39 704 in all,
+  since repeated code compresses well.
+
+| Cut | Main raw |
+|---|---|
+| the error of a refused send prints its reason alone (`BUS-049`) | -132 728 |
+| the wake loop of `Effect` compiled once, not 105 times (`vendor/reactive_graph/PATCH.md`) | -67 612 |
+| the wake loop of `RenderEffect` compiled once, not 119 times (the same file) | -56 768 |
+| the CFF evaluator compiled once, not 8 times (`vendor/read-fonts/PATCH.md`) | -91 006 |
+
+* **`just size` with the four cuts** read Main at 12 589 320 raw bytes and Sync at 1 577 502.
+  The first download read 3 987 891 brotli bytes. That build holds the board and grid stories of the day,
+  and not the trash.
+* **A lead left for its own bench.** A `hashbrown` whose table growth is not inlined takes 49 574
+  bytes more off Main. Each growth of a table then hashes through an indirect call.
 * **The cuts of the Main back under its first ceiling Story (`ambre-roadmap.md`), 2026-12-23.**
   `twiggy` read a build that keeps the name section. It found no dead code and no duplicated
   table. The views of leptos weigh about 2.7 MB of code, and `.rodata` 1.28 MB. Loro and the
@@ -1505,6 +1522,7 @@
 | `quarantine`, per document | ~2 MB max | Capped at 1000 updates of ~2 KB average |
 | deltas held for a writer, per document | ~2 MB max | Capped at 1000 updates, as the quarantine (`SYNC-211`) |
 | Trame lines one write adds past the used range | 10 000 lines | `MATERIALIZE_ROWS` and `MATERIALIZE_COLS` in `ambre_trame::logic::schema`. Each line costs one list element in the document of every peer, so a mistyped row number past the cap is refused rather than stored for ever (`TRAME-089`). The owner kept the cap on 2026-12-10 |
+| Trame orders of the lines kept for a view that lags, per document | 3 orders, 16 bytes a line: < 5 MB on a sheet of 100 000 rows | `KEPT_ORDERS` in `ambre_trame::logic::shown_lines`: the order on screen and the newest ones. A view up to date keeps none. Past the cap the middle one is dropped, and a position on it is refused until the view catches up (`TRAME-UI-284`) |
 | edits held while a channel log walks again, per document | ~2 MB max | Capped at 1000 edits, as the quarantine. Past it the walk drops them all (`SYNC-234`) |
 | snapshots deferred while a channel log walks again, per document | ~64 KB max | Capped at 1000 identifiers, as the quarantine. The blob is fetched again after the walk (`SYNC-234`) |
 | Links in the row of a kept log, per document | 32 links, 12 KiB | `KEPT_LINKS_LIMIT` in `ambre-sync`: the links nearest the kept key along its walk, so the row stops growing with each rotation (`SYNC-313`). The store reads every row at each session, and each read clones it. `ambre_sync::members::tests::the_row_of_a_kept_log_keeps_the_nearest_links_its_key_walks` holds the count and the bytes. On 2026-11-24, by that test, 32 links under empty log heads read 8 691 B; a head adds at most 41 B a link |
@@ -1555,8 +1573,10 @@
 | Trame formula text, per value | 32 767 characters | `TEXT_MAX_CHARS` in `ambre-trame`, the bound of a spreadsheet cell. A formula that would pass it reads `#VALUE!` and allocates nothing past it, whatever builds the text (`TRAME-313`). At four bytes a character, a value holds 128 KiB at most |
 | Trame evaluation on the call stack | 32 cells in progress | `SETTLE_DEPTH` in `ambre-trame`. Past it, a cell settles the cells it reads with a stack on the heap, so a chain of ranges of any length holds this depth of the Logic thread's call stack (`TRAME-314`). A test evaluates ten thousand cells on a stack of 1 MiB |
 | Prose pictures stored by one paste | 256 distinct files | `PASTED_PICTURES_MAX` in `ambre-prose`. Any page writes the bytes a paste reads, and each file is one request to the relay. A picture past it is left out and counted (`PROSE-UI-528`). A first estimate |
-| Prose copied picture files, per copy | 16 MiB together | `COPIED_FILES_MAX` in `ambre-prose`: the stored files a copy carries to another document (`PROSE-UI-526`). The first file past it stays out of the copy, and so does each one after it. Half of the row below, so another tab always reads the copy whole. A first estimate: the base64 encode on the UI thread was not measured |
+| Prose copied picture files, per copy | 16 MiB together | `COPIED_FILES_MAX` in `ambre-client-core`: the stored files a copy carries to another document (`PROSE-UI-526`). The first file past it stays out of the copy, and so does each one after it. Half of the row below, so another tab always reads the copy whole. A first estimate: the base64 encode on the UI thread was not measured |
 | Prose picture files of one pasted page | 32 MiB together | `PASTED_FILES_MAX` in `ambre-convert`: the files a pasted HTML holds, decoded on the converter thread (`PROSE-UI-543`). The file that passes it is left out and counted. The host cuts a lone picture, and drops a Word RTF, past the bound of the private type. A first estimate |
+| Toile copied picture files, per copy | 16 MiB together | `COPIED_FILES_MAX` in `ambre-client-core`: the stored files a copy carries to another board (`TOILE-335`). The first file past it stays out, and so does each one after it. The Prose row above gives the reason |
+| Toile pictures stored by one paste | 256 distinct files | `PASTED_PICTURES_MAX` in `ambre-toile`. Any page writes the bytes a paste reads, and each file is one request to the relay. A picture past it is not carried, and its element shows a placeholder. A first estimate |
 | Clipboard private payload, per paste | 32 MiB decoded | `CLIPBOARD_MAX_BYTES` in `ambre-app`. Any page can write the private type, and the UI thread decodes its base64 before the Logic thread reads it. A text that would decode past the bound reads as no payload, off its length before any decode, and the paste falls to the next rung (`UI-THREAD-081`). A board paste is held to the element count of one import as well (`UI-THREAD-082`). A first estimate |
 | Toile stored path outline, read | 256 KiB of text; 16 384 segments; no arc | `OUTLINE_MAX_BYTES` and `OUTLINE_MAX_SEGMENTS` in `ambre-toile`. A peer writes the outline, and each peer reads it on its Logic thread. An outline past either bound, or one that holds an arc, reads as no outline, and each point is held inside the world bound (`TOILE-316`). A pen stroke of a few thousand samples writes some tens of kilobytes. A first estimate: no outline was measured against it |
 | Toile stored stroke, read | 32 768 samples, each inside the world bound | `STROKE_MAX_SAMPLES` in `ambre-toile`. A peer writes the samples, and each derivation smooths each visible stroke. A pen stroke of a minute at 240 samples a second holds 14 400 (`TOILE-319`) |

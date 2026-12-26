@@ -30,8 +30,9 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-UI-228` | `INV` | A selection MUST NOT reach any container: it is per user and per moment. | this spec section 4; `ambre-spec-toile-schema.md section 2` | structural -- the id list is a field on the view and the schema declares no container for it | none | verified |
 | `TOILE-UI-385` | `INV` | A selection MUST drop an element the board no longer holds, a peer's deletion included. | this spec section 2 | `ambre_toile::logic::convergence_tests::selection_data_names_the_ids_a_peer_deleted` -- a peer's delete applied, the selection's data names the lost id and only it; `ambre_toile::ui::tool::machine::tests::a_selection_drops_the_ids_the_board_lost` -- the view's reduction drops those ids and keeps the others in order; `ambre_toile::ui::view::driver::view_tests::a_peer_deletion_reaches_the_selection_through_update` -- that answer, drained by the frame, reaches the view's selection | none | verified |
 | `TOILE-UI-035` | `INV` | A connector MUST be pickable: a click on an arrow, on its line or on its caption, MUST be able to name it. | this spec section 2; `features/ambre-spec-toile-connectors.md section 3` | `ambre_toile::ui::label::tests::a_click_on_the_line_picks_the_arrow`; `ambre_toile::ui::label::tests::a_click_on_the_caption_picks_the_arrow`; `ambre_toile::ui::label::tests::the_top_most_arrow_wins` | none | verified |
-| `TOILE-UI-349` | `INV` | A picked connector MUST be selectable, so an arrow can be deleted, re-aimed, restyled and reordered like anything else on the board. | this spec section 2; `features/ambre-spec-toile-connectors.md section 4` | `ambre_toile::ui::arrow::tests::an_arrow_answers_delete_and_the_z_order`; `ambre_toile::ui::arrow::tests::a_release_over_a_shape_re_aims_that_end` -- together, what a selected arrow answers; structural -- the selection is its own field beside the element selection, exclusive with it (`TOILE-UI-354`), and an arrow has no box, so it joins no marquee, group or transform | none | verified |
+| `TOILE-UI-349` | `INV` | A picked connector MUST be selectable, so an arrow can be deleted, re-aimed, restyled and reordered like anything else on the board. | this spec section 2; `features/ambre-spec-toile-connectors.md section 4` | `ambre_toile::ui::arrow::tests::an_arrow_answers_delete_and_the_z_order`; `ambre_toile::ui::arrow::tests::a_release_over_a_shape_re_aims_that_end` -- together, what a selected arrow answers; structural -- the selected arrows are a list of their own beside the selected elements (`TOILE-UI-354`), and an arrow has no box, so it joins no marquee, group or transform | none | verified |
 | `TOILE-UI-386` | `INV` | A selected arrow MUST stay selected wherever the camera moves, and leave the selection only when the board loses it. | this spec section 2 | `ambre_toile::ui::view::driver::view_tests::a_selected_arrow_outlives_the_frame_and_leaves_with_the_board` | none | verified |
+| `TOILE-UI-525` | `INV` | On a selection that holds elements and arrows, a delete and each z-order entry MUST act on both as one undo item. Every other command acts on the elements alone. | this spec section 3; `TOILE-351`; section 5 | `ambre_toile::ui::view::driver::view_tests::a_mixed_selection_deletes_and_reorders_as_one` -- the one command each sends | none | verified |
 | `TOILE-UI-034` | `OBS` | The selection box and its handles MUST follow a single element's rotation. | this spec section 3 | `ambre_toile::ui::render::tests::overlay_rotates_box_and_handles_for_a_rotated_element`; `ambre_toile::ui::tool::machine::tests::hover_handle_follows_the_element_rotation` | none | verified |
 | `TOILE-UI-229` | `OBS` | A single selection MUST wear an accent outline that follows the shape, its rounded corners included, and four hollow corner squares, a group excepted (`TOILE-UI-391`). | this spec section 3, what a selection looks like | `ambre_toile::ui::render::tests::overlay_draws_box_and_handles_for_single_selection` -- one outline outside the shape and four hollow squares; `ambre_toile::ui::render::tests::the_outline_follows_the_rounded_corners_of_the_shape` -- one arc per rounded corner | none | verified |
 | `TOILE-UI-442` | `OBS` | A single shape MUST wear a rotate handle, and a drag of it under `Shift` MUST snap the angle to 15 degrees. | this spec section 3; `TOILE-UI-229`; `research/ambre-toile-open-choices-study.md` section 2 | not built | unbuilt -- lands with the `Toile takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
@@ -54,6 +55,7 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TOILE-UI-031` | `POST` | A marquee MUST take every element it covers. | this spec section 2 | `ambre_toile::ui::hit::tests::marquee_selects_covered_elements`; `ambre_toile::ui::view::driver::view_tests::a_marquee_takes_what_it_covers` -- a marquee drawn through the board view selects the note it covers and not the other | none | verified |
+| `TOILE-UI-524` | `POST` | A marquee MUST take every arrow whose half-way point it holds. | this spec section 2; `TOILE-UI-031` | `ambre_toile::ui::view::driver::view_tests::a_marquee_takes_the_arrows_it_covers` -- the whole arrow, then one end of it alone | none | verified |
 | `TOILE-UI-235` | `POST` | A marquee MUST mark the elements it would select while it is dragged, and replace the selection on release. | this spec section 3; `research/ambre-toile-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | not built | unbuilt -- lands with the `Toile takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 | `TOILE-UI-236` | `POST` | A marquee MUST return the same target a click on the same element would return. | this spec section 2; section 4 | `ambre_toile::ui::tool::machine::tests::marquee_resolves_a_member_to_its_group` -- a marquee over a member resolves to the top-most group, the target a click returns | none | verified |
 | `TOILE-UI-237` | `POST` | A rotated element MUST be judged by the shape the user sees, not by the upright box around it. | this spec section 2 | `ambre_toile::ui::hit::tests::marquee_judges_a_rotated_element_by_its_rotated_box` -- a marquee over the unrotated tip of a rotated long rect misses, and one over the rotated shape takes it | none | verified |
@@ -76,6 +78,16 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-UI-242` | `FRAME` | Select-all MUST NOT alter the group scope the user has entered. | this spec section 3 | structural -- the walk writes the id list and the redraw flag, and no other field | none | verified |
 | `TOILE-UI-396` | `POST` | A select-all answer MUST NOT overwrite a selection change the user makes after asking for it. | this spec section 3 | `ambre_toile::ui::view::driver::view_tests::a_selection_change_before_the_select_all_answer_wins` -- an `Escape`, then a click on the empty board, each before the answer: the selection stays empty | none | verified |
 
+### 1.6 Add to a selection
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `TOILE-UI-521` | `POST` | A click under `Shift` MUST add its target to the selection, or take it out when it is in, a group as one. A drag that starts so MUST move the selection, its target included. | this spec section 3; `TOILE-UI-007` | `ambre_toile::ui::view::driver::view_tests::a_shift_click_adds_an_element_and_takes_it_out`; `ambre_toile::ui::tool::machine::tests::a_shift_click_on_a_member_takes_the_group_as_one`; `ambre_belt::toile::tests::two_elements_dropped_in_a_frame_leave_with_it` -- by the real keys and presses, both ways, in Chrome and Firefox | none | verified |
+| `TOILE-UI-522` | `POST` | A marquee under `Shift` MUST add what it covers to the selection. | this spec section 3; `TOILE-UI-031` | `ambre_toile::ui::view::driver::view_tests::a_shift_marquee_adds_what_it_covers` | none | verified |
+| `TOILE-UI-527` | `FRAME` | A marquee or a click on empty board under `Shift` MUST NOT take anything out of the selection. | this spec section 3 | `ambre_toile::ui::view::driver::view_tests::a_shift_marquee_adds_what_it_covers` -- a marquee over an element already selected, then a click on nothing | none | verified |
+| `TOILE-UI-523` | `POST` | A click under `Shift` on an arrow with no element over it MUST add the arrow to the selection, or take it out when it is in. | this spec section 3; `TOILE-UI-350` | `ambre_toile::ui::view::driver::view_tests::a_shift_click_adds_an_arrow_and_takes_it_out` | none | verified |
+| `TOILE-UI-526` | `FRAME` | `Shift` MUST NOT open an editor or enter an embed on a click, and MUST NOT change a move, a resize or a drawing. | this spec section 3 | `ambre_toile::ui::view::driver::view_tests::shift_opens_nothing_and_changes_no_other_gesture` -- a resize and a drawing, each with and without the key; `ambre_toile::ui::view::driver::view_tests::a_shift_click_adds_an_element_and_takes_it_out` -- a move on both axes; `ambre_toile::ui::view::driver::view_tests::a_shift_click_selects_an_embed_and_enters_nothing` | none | verified |
+
 * **Budget.** the content hit-test and input dispatch under 0.2 ms, one row of
   `ambre-spec-budgets.md section 2`. It is a walk over the culled set, which the spatial index
   already bounds (`TOILE-005`), and no bench measures it. A stroke costs the distance to every
@@ -83,10 +95,10 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** none: a selection is view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path. It leaves the client only as presence, sealed like any other
   frame (`ZK-005`).
-* **Verification.** 33 `verified`, 2 `unimplemented`. What holds is the geometry and select-all with
-  the pick's exclusions. A locked element wears no box, and a deleted one leaves the selection. A
-  click, a marquee, a double-click into a scope and `Escape` are driven through the view. A hairline
-  answers one screen reach at every zoom, and a multi-selection is painted.
+* **Verification.** 40 `verified`, 2 `unimplemented`. What holds is the geometry, what `Shift` adds,
+  and select-all with the pick's exclusions. A locked element wears no box, and a deleted one leaves
+  the selection. A click, a marquee, a scope and `Escape` are driven through the view. A hairline
+  answers one screen reach at every zoom.
 
 ---
 
@@ -94,8 +106,8 @@ status values are normative in `ambre-spec-template.md`.
 
 **Containers.** None. A selection writes nothing; the commands it feeds do.
 
-**View state.** A list of element ids, plus the group scope the user has entered -- one optional id,
-never synced.
+**View state.** A list of element ids and a list of arrow ids, plus the group scope the user has
+entered -- one optional id, never synced. An arrow has no box, so it stays out of the first list.
 
 **Picking, in steps:**
 
@@ -121,6 +133,10 @@ sub-group. A hit outside the scope falls back to the top-most group.
 **The marquee, in steps:** take every element whose bounds the rectangle fully contains. For one
 that straddles the border, keep it when the rectangle holds its centre or when its geometry contains
 that centre. Skip a locked element and a group (`TOILE-UI-031`, `TOILE-UI-238`).
+
+An arrow is taken when the rectangle holds the point half-way along it (`TOILE-UI-524`). That point
+is the centre of a line, and the place of its caption. A marquee over one end takes the shape there
+and leaves the arrow.
 
 The containment test reads the rotated box, the shape the user sees, not the unrotated bounds
 (`TOILE-UI-237`). The marquee resolves each hit the way a click does: up the group chain to the
@@ -154,10 +170,23 @@ square (`TOILE-UI-034`). A multi-selection keeps an upright union box.
 | a click on an element | selects the resolved target, replacing the selection, unless that element is already in it (`TOILE-UI-232`) |
 | a click on empty board | clears the selection, on the release rather than the press (`TOILE-UI-233`) |
 | a drag from empty board | draws a marquee and takes what it covers on release (`TOILE-UI-031`) |
+| `Shift` with a click on an element or an arrow | adds it, or takes it out on the release (`TOILE-UI-521`, `TOILE-UI-523`) |
+| `Shift` with a drag from empty board | draws a marquee and adds what it covers (`TOILE-UI-522`) |
 | a double-click on a group | enters its scope, one level per press (`TOILE-UI-032`) |
 | `Escape` | leaves the scope and clears the selection, both in one press (`TOILE-UI-239`) |
 | `Ctrl/Cmd+A` | selects the board, lock and groups excluded (`TOILE-UI-033`, `TOILE-UI-241`) |
 | a right-click | keeps a selection it lands in, and collapses to the hit otherwise (`features/ambre-spec-toile-menus.md`) |
+
+**What `Shift` does.** It extends the selection, and it changes no other gesture (`TOILE-UI-526`). A
+press on a handle of a single selection still resizes. An element is added on the press, so the same
+drag moves it with the rest. It is taken out on the release, and only when the pointer did not move.
+The same drag from a selected element would else lose the element it holds.
+
+`Ctrl` adds nothing: on the board it follows a link (`TOILE-112`).
+
+**What a mixed selection answers.** A delete and the z-order entries take the elements and the arrows
+together (`TOILE-UI-525`). A move needs nothing of an arrow, which follows its two ends. The style
+panel shows and writes the elements. With arrows alone, it writes them all (`TOILE-352`).
 
 **What a selection looks like.** A single shape wears four hollow corner squares and a 2 px accent
 outline. The outline sits 4 px outside the shape and follows its rounded corners
@@ -188,6 +217,10 @@ ghost outline, never as this box (`features/ambre-spec-toile-presence.md section
 | A locked element is skipped by the pick, not greyed | keeping it pickable and refusing the transform later | locking exists to let a user draw over a background, so refusing the click is the whole feature. A visible difference would be noise on a board built of colour |
 | A straddling element is judged by its centre | an exact intersection | it costs a tessellation per candidate per frame of the drag. The centre test is one point, and it is wrong only for a shape whose centre lies outside itself |
 | A single selection rotates its box, a multi-selection does not | rotating the union box by the first member's angle | a multi-selection has no shared angle, so one member's angle tilts the box against the others |
+| A marquee takes arrows with and without `Shift` | arrows under `Shift` alone | the same drag from an empty selection would take two different sets, and nothing on screen says why |
+| An arrow is judged by its half-way point | any crossing of its line | a marquee over two shapes crosses every arrow that leaves them, and a delete would take arrows of the rest of the board |
+| The panel styles the elements of a mixed selection | one style written on the arrows too | the register is written whole. A note has no line, so its style would make each arrow vanish |
+| `Shift` never takes out what a marquee covers | a marquee that toggles each element | a second sweep over a crowded place would drop half of what the first one took |
 | Selection stays out of the document | a selection register, synchronized | selection is per user and per moment. Persisting it puts a cursor in the history and makes two users fight over one field |
 
 ---
@@ -197,9 +230,9 @@ ghost outline, never as this box (`features/ambre-spec-toile-presence.md section
 * **A double-click never leaves a scope** (`TOILE-UI-032`). It enters one level, and only `Escape`
   goes back out, taking the selection with it in the same press (`TOILE-UI-239`). A user cannot step
   out one level and keep what they had.
-* **Nothing adds to a selection.** There is no modifier that extends it: a click replaces, and a
-  marquee replaces. A user cannot select two elements far apart without a marquee that covers what
-  lies between them.
+* **A finger adds nothing to a selection.** The modifier is a key (`TOILE-UI-521`), and a phone has
+  none.
+* **Select-all takes no arrow** (`TOILE-UI-241`), while a marquee over the whole board takes them.
 * **The group scope has no visible state.** It is a field on the view, and nothing on screen says
   which level a click will reach.
 * **A scope on a deleted group lingers.** A peer that deletes or ungroups the entered group leaves the

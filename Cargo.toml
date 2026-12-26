@@ -523,9 +523,16 @@ opt-level = 3
 # numeric built-in, about 228 KB of the Main instance. The vendored copy compiles
 # that body once per arity (`vendor/naga/PATCH.md`). Drop it once naga ships the
 # same change.
+#
+# reactive_graph compiled the wake loop of an effect once per effect type, 224
+# times in Main, and read-fonts the CFF evaluator once per sink, 8 times. Each
+# vendored copy compiles its body once (`vendor/reactive_graph/PATCH.md`,
+# `vendor/read-fonts/PATCH.md`). Drop each once upstream ships the same change.
 [patch.crates-io]
 str0m-rust-crypto = { path = "vendor/str0m-rust-crypto" }
 str0m = { path = "vendor/str0m" }
 wasm_thread = { path = "vendor/wasm_thread" }
 leptos_macro = { path = "vendor/leptos_macro" }
 naga = { path = "vendor/naga" }
+reactive_graph = { path = "vendor/reactive_graph" }
+read-fonts = { path = "vendor/read-fonts" }

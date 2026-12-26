@@ -116,6 +116,8 @@ mod repaint;
 mod scaffold;
 /// The sheet lifecycle: create, rename, reorder, delete and activate.
 mod sheets;
+/// The lines the view shows, while a peer's change is on its way to it.
+mod shown_lines;
 /// The sort of a range or a sheet.
 mod sort;
 /// The per-document state the Logic thread drives.

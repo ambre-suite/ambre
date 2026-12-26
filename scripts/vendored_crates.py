@@ -1,19 +1,16 @@
 #!/usr/bin/env python3
-"""The vendored naga is the published crate plus one patch, byte for byte.
+"""Each vendored crate that carries an `ambre.patch` is the published crate plus that patch.
 
-`vendor/naga` holds naga 28.0.0 from crates.io with the change of
-`vendor/naga/ambre.patch` applied (`vendor/naga/PATCH.md`). A copy that
-drifts from that pair ships code no review read. So this gate removes the
-patch from a copy of the vendored tree and hashes the result. It fails unless
-the hash is the one of the published crate.
+`CRATES` names them. A copy that drifts from its pair ships code no review
+read. So this gate removes the patch from a copy of the vendored tree and
+hashes the result. It fails unless the hash is the one of the published crate.
 
 The published crate leaves the registry once the workspace patches it, so CI
 holds no copy of the tarball. The gate reads two pinned figures instead:
 
-* `CRATE_SHA256`, the checksum of the `.crate` tarball that `Cargo.lock`
-  recorded before the patch;
-* `PRISTINE_DIGEST`, the digest of the files the copy keeps, read from that
-  tarball.
+* `sha256`, the checksum of the `.crate` tarball that `Cargo.lock` recorded
+  before the patch;
+* `pristine`, the digest of the files the copy keeps, read from that tarball.
 
 When the tarball sits in the cargo cache, the gate also checks both figures
 against it, so a forged pin fails on any machine that holds the crate.
@@ -21,16 +18,17 @@ against it, so a forged pin fails on any machine that holds the crate.
 Commands:
 
 * `check` (the default) fails on each of these:
-  * a file under `vendor/naga` that is neither a kept file of the crate nor
-    one of `EXTRAS`;
+  * a directory of `vendor/` with an `ambre.patch` that `CRATES` leaves out;
+  * a file of a copy that is neither a kept file of the crate nor one of
+    `EXTRAS`;
   * a patch that does not reverse cleanly over the vendored tree;
-  * a tree, patch removed, whose digest is not `PRISTINE_DIGEST`;
-  * a cached tarball whose checksum is not `CRATE_SHA256`, or whose kept
-    files do not hash to `PRISTINE_DIGEST`.
-* `write-patch` writes `ambre.patch` again from the cached tarball and the
-  vendored tree. It needs the tarball in the cargo cache.
+  * a tree, patch removed, whose digest is not `pristine`;
+  * a cached tarball whose checksum is not `sha256`, or whose kept files do
+    not hash to `pristine`.
+* `write-patch <name>` writes the `ambre.patch` of one crate again from the
+  cached tarball and the vendored tree. It needs the tarball in the cargo cache.
 
-Run: `just vendor-naga`.
+Run: `just vendored-crates`.
 """
 
 from __future__ import annotations
@@ -42,15 +40,14 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-VENDOR = ROOT / "vendor" / "naga"
+VENDOR = ROOT / "vendor"
 PATCH = "ambre.patch"
 # The files of the copy that the published crate does not hold.
 EXTRAS = frozenset({"PATCH.md", PATCH})
-CRATE = "naga-28.0.0"
-CRATE_SHA256 = "618f667225063219ddfc61251087db8a9aec3c3f0950c916b614e403486f1135"
 # The files of the published crate that the copy leaves out: cargo metadata,
 # the change log, the lock file and the repository files.
 DROPPED = frozenset(
@@ -64,7 +61,43 @@ DROPPED = frozenset(
         "Cargo.toml.orig",
     }
 )
-PRISTINE_DIGEST = "d6e1da30044b1047bc33ab04559adf7e2cce5255649fa4c5a798f4dd21a2ac56"
+
+
+@dataclass(frozen=True)
+class Crate:
+    """One published crate that the workspace vendors with a patch."""
+
+    name: str
+    version: str
+    sha256: str
+    pristine: str
+
+    @property
+    def release(self) -> str:
+        """The directory name inside the tarball, and the stem of its file."""
+        return f"{self.name}-{self.version}"
+
+
+CRATES = (
+    Crate(
+        name="naga",
+        version="28.0.0",
+        sha256="618f667225063219ddfc61251087db8a9aec3c3f0950c916b614e403486f1135",
+        pristine="d6e1da30044b1047bc33ab04559adf7e2cce5255649fa4c5a798f4dd21a2ac56",
+    ),
+    Crate(
+        name="reactive_graph",
+        version="0.2.16",
+        sha256="3bcec36a2d1b9a53a4129b3270b19e3df6f6b88c2e7c97ed9404dc9307f137d7",
+        pristine="0557aa50a37198b78184593e11f13236f1755ca610fc2babaa130efc83930da0",
+    ),
+    Crate(
+        name="read-fonts",
+        version="0.39.2",
+        sha256="c4ed38b89c2c77ff968c524145ad65fb010f38af5c7a224b53b81d47ac2daa81",
+        pristine="8edceaff907cf4fc27b73caf0276ade4c9e1b66a365502260d98fda5ac098e8d",
+    ),
+)
 
 
 def tree_digest(files: dict[str, bytes]) -> str:
@@ -103,10 +136,10 @@ def crate_files(tarball: bytes) -> dict[str, bytes]:
     return files
 
 
-def cached_crate() -> Path | None:
-    """The tarball of the crate in the cargo cache, if any."""
+def cached_crate(crate: Crate) -> Path | None:
+    """The tarball of `crate` in the cargo cache, if any."""
     home = Path(os.environ.get("CARGO_HOME", Path.home() / ".cargo"))
-    found = sorted(home.glob(f"registry/cache/*/{CRATE}.crate"))
+    found = sorted(home.glob(f"registry/cache/*/{crate.release}.crate"))
     return found[0] if found else None
 
 
@@ -137,15 +170,15 @@ def unpatched(vendor: Path) -> tuple[dict[str, bytes] | None, list[str]]:
         return read_tree(work), []
 
 
-def check(vendor: Path, pristine_digest: str, tarball: Path | None) -> list[str]:
+def check(vendor: Path, crate: Crate, tarball: Path | None) -> list[str]:
     """Each fault of the vendored tree against the published crate."""
     faults: list[str] = []
     if tarball is not None:
         data = tarball.read_bytes()
-        if hashlib.sha256(data).hexdigest() != CRATE_SHA256:
-            faults.append(f"{tarball}: its checksum is not {CRATE_SHA256}")
-        elif tree_digest(crate_files(data)) != pristine_digest:
-            faults.append(f"{tarball}: its kept files do not hash to {pristine_digest}")
+        if hashlib.sha256(data).hexdigest() != crate.sha256:
+            faults.append(f"{tarball}: its checksum is not {crate.sha256}")
+        elif tree_digest(crate_files(data)) != crate.pristine:
+            faults.append(f"{tarball}: its kept files do not hash to {crate.pristine}")
     tree, refused = unpatched(vendor)
     faults += refused
     if tree is None:
@@ -153,9 +186,9 @@ def check(vendor: Path, pristine_digest: str, tarball: Path | None) -> list[str]
     for name in sorted(tree):
         if name in DROPPED:
             faults.append(f"{vendor}/{name}: a file the copy leaves out")
-    if tree_digest(tree) != pristine_digest:
+    if tree_digest(tree) != crate.pristine:
         faults.append(
-            f"{vendor} with {PATCH} reversed is not {CRATE} as published:"
+            f"{vendor} with {PATCH} reversed is not {crate.release} as published:"
             " a byte differs, or a file is added or missing"
         )
     return faults
@@ -177,35 +210,59 @@ def write_patch(vendor: Path, tarball: Path) -> str:
             ["diff", "-ruN", "a", "b"], cwd=work, capture_output=True, text=True, check=False
         )
     # A label line carries the time of the file after a tab: drop it, so two
-    # runs write one patch.
-    lines = [
-        line.split("\t", 1)[0] if line.startswith(("--- ", "+++ ")) else line
-        for line in run.stdout.splitlines(keepends=True)
-    ]
+    # runs write one patch. A file the copy adds is a creation, so its reverse
+    # removes the file and leaves no empty one.
+    published = {f"--- a/{name}" for name in crate_files(tarball.read_bytes())}
+    lines: list[str] = []
+    for line in run.stdout.splitlines(keepends=True):
+        if line.startswith(("--- a/", "+++ b/")) and "\t" in line:
+            label = line.split("\t", 1)[0]
+            created = label.startswith("---") and label not in published
+            line = "--- /dev/null" if created else label
+        lines.append(line)
     return "".join(line if line.endswith("\n") else line + "\n" for line in lines)
+
+
+def unlisted(root: Path, crates: tuple[Crate, ...]) -> list[str]:
+    """Each directory of `root` that carries a patch and that `crates` leaves out."""
+    known = {crate.name for crate in crates}
+    return [
+        f"{path.parent}: a patched copy that CRATES does not name"
+        for path in sorted(root.glob(f"*/{PATCH}"))
+        if path.parent.name not in known
+    ]
 
 
 def main(argv: list[str]) -> int:
     command = argv[1] if len(argv) > 1 else "check"
-    tarball = cached_crate()
     if command == "write-patch":
-        if tarball is None:
-            print(f"vendor-naga: no {CRATE}.crate in the cargo cache", file=sys.stderr)
-            return 1
-        (VENDOR / PATCH).write_text(write_patch(VENDOR, tarball))
-        print(f"vendor-naga: wrote {VENDOR / PATCH}")
+        chosen = [crate for crate in CRATES if crate.name in argv[2:]]
+        if not chosen:
+            print("vendored-crates: name a crate of CRATES", file=sys.stderr)
+            return 2
+        for crate in chosen:
+            tarball = cached_crate(crate)
+            if tarball is None:
+                print(f"vendored-crates: no {crate.release}.crate in the cargo cache", file=sys.stderr)
+                return 1
+            target = VENDOR / crate.name / PATCH
+            target.write_text(write_patch(VENDOR / crate.name, tarball))
+            print(f"vendored-crates: wrote {target}")
         return 0
     if command != "check":
-        print(f"vendor-naga: unknown command {command}", file=sys.stderr)
+        print(f"vendored-crates: unknown command {command}", file=sys.stderr)
         return 2
-    faults = check(VENDOR, PRISTINE_DIGEST, tarball)
+    faults = unlisted(VENDOR, CRATES)
+    for crate in CRATES:
+        tarball = cached_crate(crate)
+        found = check(VENDOR / crate.name, crate, tarball)
+        faults += found
+        if not found:
+            source = "the cached tarball and the pins" if tarball else "the pins"
+            print(f"vendored-crates: vendor/{crate.name} is {crate.release} plus {PATCH}, read against {source}")
     for fault in faults:
         print(f"ERROR {fault}")
-    if faults:
-        return 1
-    source = "the cached tarball and the pins" if tarball else "the pins"
-    print(f"vendor-naga: vendor/naga is {CRATE} plus {PATCH}, read against {source}")
-    return 0
+    return 1 if faults else 0
 
 
 if __name__ == "__main__":

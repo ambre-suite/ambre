@@ -370,7 +370,7 @@ impl ToileView {
                 find_hits: &self.find_hits,
                 find_focus: self.find_focus.as_ref(),
                 gesture: &self.gesture_overrides,
-                arrow: self.arrow.as_ref(),
+                arrows: &self.arrows,
             },
             self.present,
         );
@@ -493,6 +493,9 @@ impl ToileView {
         // A creation the board does not show yet holds the input behind it,
         // so a press reads a board that holds the new element (`TOILE-UI-465`).
         if self.defer_input(ev).is_yes() {
+            return Consumed::Yes;
+        }
+        if self.behind_close(ev).is_yes() {
             return Consumed::Yes;
         }
         // The chrome arms a tool and runs a palette command at once, and the

@@ -27,7 +27,7 @@ mod export;
 /// The restore, the creation and the seed of a document.
 mod lifecycle;
 /// The media of a Prose document, and the files each engine offloads.
-mod media;
+pub(crate) mod media;
 /// The outcome of a command, fanned out to the UI thread, Sync and the store.
 mod outcome;
 /// The slices of the loop: an import or a conversion still under way.

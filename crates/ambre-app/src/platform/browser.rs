@@ -430,7 +430,7 @@ pub(crate) fn relay_pressure(inbox: &SyncInbox, worker: &web_sys::Worker) {
     };
     match postcard::to_allocvec(&cmd) {
         Ok(bytes) => post_to_worker(worker, &Payload::<WorkerPost>::new(bytes)),
-        Err(e) => tracing::error!("[UI->Sync] failed to encode {cmd:?}: {e}"),
+        Err(e) => tracing::error!("[UI->Sync] failed to encode a pressure command: {e}"),
     }
 }
 

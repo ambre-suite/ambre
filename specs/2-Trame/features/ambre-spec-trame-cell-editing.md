@@ -36,6 +36,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-202` | `OBS` | Between the name box and the content, the formula bar MUST show the mark `fx` in italics, in the face of the bar. The shared chrome mockup sets it in its page serif, which the chrome never names (`CHROME-201`). | this spec section 4, the look of the bar | `ambre_trame::tests::chrome_ui::the_formula_bar_takes_the_row_of_the_mockup` -- wasm tier, the text, the slant and the order of the three | none | verified |
 | `TRAME-UI-203` | `OBS` | The name box and the content of the formula bar MUST take the platform's monospace face at 13 pixels. The mockup sets 12.5 pixels of JetBrains Mono, but the chrome loads no web face and its type scale holds no half step. | this spec section 4, the look of the bar | `ambre_trame::tests::chrome_ui::the_formula_bar_takes_the_row_of_the_mockup` -- wasm tier, the computed face and size of both | none | verified |
 | `TRAME-UI-208` | `OBS` | On a phone, the formula bar MUST show while a cell is edited. | this spec section 4; `ambre-spec-adaptive-layout.md`; `research/ambre-trame-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | not built | unbuilt -- lands with the `Trame takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
+| `TRAME-UI-284` | `INV` | The orders of the lines kept for a view that lags MUST stay within their row of the budget register. A position on an order let go MUST be refused. | this spec section 3, the lines a command names; `ambre-spec-budgets.md section 6` | `ambre_trame::logic::shown_lines::tests::a_sleeping_view_keeps_three_orders` -- fifty inserts of a peer with no answer of the view; `::a_layout_let_go_is_refused_until_the_view_catches_up` -- and a view up to date keeps none | none | verified |
 
 ### 1.2 Open an edit session and type
 
@@ -55,7 +56,7 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TRAME-UI-051` | `PRE` | A commit started from the grid MUST read the buffer only after the paint flush applied the queued edits. | this spec section 3 | `ambre_trame::ui::view::view_tests::a_grid_commit_reads_the_buffer_after_the_flush` -- at key time nothing is committed, and the commit after the paint carries both queued insertions | none | verified |
-| `TRAME-UI-160` | `POST` | A commit MUST send the buffer's raw text to the cell the session opened on. | this spec section 2; section 3 | `ambre_trame::logic::tests::group9::a_commit_lands_on_its_cell_after_a_peer_inserts_a_row_above`; `::a_commit_past_the_used_range_follows_an_insert_above`; `ambre_trame::ui::grid::tests::session::a_commit_names_the_session_and_no_position`; `::only_its_own_session_moves_the_editor`; `ambre_belt::trame_grid::tests::a_typed_value_commits_with_enter_and_with_tab` -- in the browser, the value typed reads back in its cell | none | verified |
+| `TRAME-UI-160` | `POST` | A commit MUST send the buffer's raw text to the cell the session opened on. | this spec section 2; section 3 | `ambre_trame::logic::tests::group9::a_commit_lands_on_its_cell_after_a_peer_inserts_a_row_above`; `::a_commit_past_the_used_range_follows_an_insert_above`; `ambre_trame::ui::grid::tests::session::a_commit_names_the_session_and_no_position`; `ambre_trame::ui::view::view_tests::moved_lines::the_screen_follows_its_lines_before_an_answer` -- the editor shows the cell it writes; `ambre_belt::trame_grid::tests::a_typed_value_commits_with_enter_and_with_tab` -- in the browser, the value typed reads back in its cell; `ambre_belt::trame_grid::tests::a_text_follows_its_row_when_a_peer_moves_or_deletes_it` -- in two browsers, a peer inserts a row above the open editor | none | verified |
 | `TRAME-UI-054` | `POST` | A commit of empty text MUST clear the cell. | this spec section 3 | `ambre_trame::logic::tests::group1::edited_text_overrides_generated_label` -- it writes a value, then commits an empty `SetCellText`, and reads the cell back blank | none | verified |
 | `TRAME-UI-052` | `POST` | A commit MUST close the undo group, so one edit is one undo item. | this spec section 3 | `ambre_trame::logic::tests::group1::undo_then_redo_round_trips_a_cell_edit`; `group2::filtered_column_edit_is_one_undo_item`; `ambre_belt::trame_grid::tests::undo_takes_back_one_edit_and_redo_brings_it_back` -- in the browser, `Ctrl+Z` takes back the second commit alone | none | verified |
 | `TRAME-UI-161` | `POST` | A commit by `Enter` MUST move the selection down. | this spec section 4 | `ambre_trame::ui::view::view_tests::enter_moves_down_and_tab_moves_right`; `ambre_belt::trame_grid::tests::a_typed_value_commits_with_enter_and_with_tab` -- in the browser, the live region names the cell below | none | verified |
@@ -66,10 +67,10 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-279` | `FRAME` | A commit of the formula bar MUST leave before a command of the chrome sent after it, a tab switch included. | this spec section 4, the formula bar; `TRAME-UI-278` | `ambre_belt::trame_grid::tests::a_commit_of_the_bar_lands_before_a_tab_switch` -- in the browser, the frames held from the typing to the switch, then both sheets read back | none | verified |
 | `TRAME-UI-280` | `FRAME` | A key an input method takes in the formula bar MUST ask for no commit and no cancel. | this spec section 4, the formula bar; `TRAME-UI-056` | `ambre_trame::tests::chrome_ui::a_composition_in_the_bar_keeps_its_keys` -- wasm tier, `Enter`, `Tab` and `Escape` during a composition, then after it | none | verified |
 | `TRAME-UI-253` | `FRAME` | A text typed right after a view command of the chrome MUST follow it, and the command MUST follow a waiting commit. | this spec section 4, a command of the chrome; `CHROME-255`; `TOILE-UI-395` | `ambre_trame::tests::chrome_ui::a_text_typed_right_after_insert_function_follows_the_sign` -- wasm tier, the function and the text with no frame between them; `ambre_trame::tests::chrome_ui::insert_function_lets_a_waiting_commit_land_first` -- wasm tier, the committed text lands, then the formula | none | verified |
-| `TRAME-UI-162` | `FRAME` | A commit MUST NOT write to any cell other than the one the session opened on. | this spec section 2; section 3 | `ambre_trame::logic::tests::group9::a_commit_lands_on_its_cell_after_a_peer_inserts_a_row_above`; `::a_peer_delete_of_the_row_or_column_closes_the_session_with_no_write` | none | verified |
+| `TRAME-UI-162` | `FRAME` | A commit MUST NOT write to any cell other than the one the session opened on. | this spec section 2; section 3 | `ambre_trame::logic::tests::group9::a_commit_lands_on_its_cell_after_a_peer_inserts_a_row_above`; `::a_commit_past_the_used_range_stays_below_a_sort` -- the last row lands in the middle, and the text takes no filled row; `::a_peer_delete_of_the_row_or_column_closes_the_session_with_no_write` | none | verified |
 | `TRAME-UI-281` | `FRAME` | A fill of the selection MUST write on the sheet its session opened on alone, whichever tab shows when it arrives. | this spec section 3, the pin; `TRAME-UI-162` | `ambre_trame::ui::view::view_tests::stale_seed::a_fill_lands_on_its_sheet_after_a_tab_switch` -- a tab press leaves before the fill, then both sheets are read, and one undo takes the fill back | none | verified |
-| `TRAME-UI-176` | `FAIL` | Given a sheet, row or column a peer deletes while a session is open on it, the session MUST close with no write and tell the user the cell is gone. | this spec section 2; `features/ambre-spec-trame-sheets.md` (`TRAME-075`) | `ambre_trame::logic::tests::group9::a_peer_delete_of_the_row_or_column_closes_the_session_with_no_write`; `::a_peer_delete_of_the_sheet_being_read_leaves_the_reader_on_another`; `::an_ended_session_writes_nothing`; `::a_commit_after_a_tab_switch_lands_on_the_session_sheet`; `ambre_trame::tests::chrome_ui::a_lost_edit_reaches_the_user` | none | verified |
-| `TRAME-UI-252` | `FAIL` | A session that opened on a text its cell no longer held MUST write nothing. A refused commit of a typed text MUST say so. | this spec section 3, the text an editor opens on | `ambre_trame::ui::view::view_tests::stale_seed::a_commit_from_an_editor_opened_on_an_old_text_writes_nothing` -- an undo, a row deletion, a sort, a sheet switch and a peer's insert, each with `F2`, a double-click and the bar; `::a_fill_from_an_old_text_writes_nothing`; `::a_refused_edit_says_so_when_it_loses_a_text`; `::an_editor_opened_on_an_old_text_takes_the_text_the_cell_holds`; `::a_waiting_commit_never_joins_a_text_the_user_did_not_see`; `::a_typed_text_replaces_a_cell_the_view_shows_late` | none | verified |
+| `TRAME-UI-176` | `FAIL` | Given a sheet, row or column a peer deletes while a session is open on it, the commit MUST write nothing. The typed text MUST stay in the editor, and the user MUST read that the cell is gone. | this spec section 2; `features/ambre-spec-trame-sheets.md` (`TRAME-075`) | `ambre_trame::logic::tests::group9::a_peer_delete_of_the_row_or_column_closes_the_session_with_no_write`; `::a_peer_delete_of_the_sheet_being_read_leaves_the_reader_on_another`; `::an_ended_session_writes_nothing`; `::a_commit_after_a_tab_switch_lands_on_the_session_sheet`; `ambre_trame::tests::chrome_ui::a_lost_edit_reaches_the_user`; `ambre_trame::ui::view::view_tests::moved_lines::a_text_whose_row_is_gone_stays_in_the_editor` -- before and after the commit leaves, `Enter` pressed again, then `Escape`; `::enter_then_escape_close_an_editor_whose_cell_is_gone`; `::a_text_whose_sheet_is_gone_stays_in_the_editor`; `ambre_belt::trame_grid::tests::a_text_follows_its_row_when_a_peer_moves_or_deletes_it` | none | verified |
+| `TRAME-UI-252` | `FAIL` | A session that opened on a text its cell no longer held MUST write nothing. A refused commit of a typed text MUST say so. | this spec section 3, the text an editor opens on | `ambre_trame::ui::view::view_tests::stale_seed::a_commit_from_an_editor_opened_on_an_old_text_writes_nothing` -- an undo, a row deletion, a sort, a sheet switch and a peer's write, each with `F2`, a double-click and the bar; `::a_fill_from_an_old_text_writes_nothing`; `::a_refused_edit_says_so_when_it_loses_a_text`; `::an_editor_opened_on_an_old_text_takes_the_text_the_cell_holds`; `::a_waiting_commit_never_joins_a_text_the_user_did_not_see`; `::a_typed_text_replaces_a_cell_the_view_shows_late` | none | verified |
 | `TRAME-UI-163` | `FAIL` | A commit the queue cannot carry MUST NOT leave the cell reading as written. | this spec section 3 | `ambre_bus::outbox::tests::a_full_channel_holds_the_command_instead_of_dropping_it`; `::the_hold_bound_refuses_rather_than_grows` -- the outbox; `ambre_trame::ui::view::view_tests::a_refused_commit_leaves_the_stored_value` -- a commit the Logic thread never receives leaves the cell on its stored value | none | verified |
 | `TRAME-UI-164` | `FAIL` | A write the document cannot store MUST say so. | this spec section 3; section 5 | `ambre_trame::logic::tests::group3::write_beyond_the_cap_is_refused_and_said` | none | verified |
 
@@ -162,12 +163,21 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-248` | `POST` | The values MUST open with the focus on the value the cell holds. The arrows move it, and `Enter` or a press writes the value to the cell as one write and closes the list. `Escape` and a press outside MUST close it with no write, and an empty answer MUST open nothing. The list is a menu of radio items, as the other menus of the chrome are. | this spec section 4; `CHROME-026` | `ambre_trame::ui::cell_list::tests::a_pick_writes_the_value_to_its_cell`; `ambre_trame::ui::cell_list::tests::an_empty_or_unasked_answer_opens_nothing`; `ambre_trame::tests::chrome_ui::the_dropdown_of_a_list_cell_picks_with_the_keyboard` -- wasm tier, the keys, the pick and a press outside | none | verified |
 | `TRAME-UI-250` | `FRAME` | Opening the values, moving in them, and closing them with no pick MUST write no cell and move no selection. | this spec section 4 | `ambre_trame::ui::view::view_tests::the_arrow_of_a_list_cell_opens_its_values` -- the view sends no write as it opens; `ambre_trame::ui::cell_list::tests::an_empty_or_unasked_answer_opens_nothing`; `ambre_trame::tests::chrome_ui::the_dropdown_of_a_list_cell_picks_with_the_keyboard` -- wasm tier, `Escape` and a press outside send nothing | none | verified |
 
+### 1.14 Send a command while a collaborator moves the lines
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `TRAME-UI-282` | `POST` | A command that names cells, rows or columns MUST act on the lines its author saw when it left, wherever a peer moved them since. | this spec section 3, the lines a command names | `ambre_trame::ui::view::view_tests::moved_lines::a_write_lands_on_the_line_its_author_saw` -- a property: own and remote inserts, deletes, moves and sorts, own undo and redo, texts, pastes and clears, with each message held back at will; `::each_write_lands_on_its_row_after_an_insert_above`; `::a_write_follows_its_row_through_a_sort_and_a_scattered_block_is_refused`; `ambre_trame::logic::shown_lines::tests::a_long_sort_tells_the_lines_of_the_selection`; `::a_fill_of_the_sheet_left_behind_lands_on_its_rows`; `ambre_trame::ui::view::view_tests::moved_lines::the_screen_follows_its_lines_before_an_answer` | none | verified |
+| `TRAME-UI-285` | `FRAME` | A command MUST NOT write on, move or delete a line its author did not name. | this spec section 3, the lines a command names; `TRAME-UI-282` | `ambre_trame::ui::view::view_tests::moved_lines::a_write_lands_on_the_line_its_author_saw`; `::a_row_named_below_the_data_stays_below_a_sort`; `::a_delete_of_a_gone_row_takes_no_other` | none | verified |
+| `TRAME-UI-283` | `FAIL` | Given a line a peer deleted, or a block whose lines are no longer one run, the command MUST write nothing and say so. After a refused insert, delete, move, sort or paste, the positions its author sent since MUST be refused too. | this spec section 3, the lines a command names | `ambre_trame::ui::view::view_tests::moved_lines::a_delete_of_a_gone_row_takes_no_other`; `::a_write_follows_its_row_through_a_sort_and_a_scattered_block_is_refused`; `::a_text_typed_on_a_refused_new_row_comes_back`; `::a_refused_paste_of_a_cut_keeps_its_source` | none | verified |
+
+
 * **Budget.** four rows of `ambre-spec-budgets.md section 1` -- the keystroke to a draft, the
   keystroke to CRDT confirmation, `SetCellText` to the viewport, the autocompletion. Every one of
   them reads **none exists**.
 * **Boundary.** none: the draft lives on the UI thread, where `UI-THREAD-004` bans a network,
   crypto or persistence path. The committed text reaches the relay sealed (`ZK-001`).
-* **Verification.** 70 `verified`, 8 `unimplemented`. What holds is the commit path into the
+* **Verification.** 74 `verified`, 8 `unimplemented`. What holds is the commit path into the
   document, and where it lands once a peer moves or deletes the lines under it. A native test drives
   `TrameView` key by key, through the commit, the cancel, the fill and the formula bar. The
   validation gate holds through a write, a commit and a merged delta. Three unbuilt rows are the
@@ -184,8 +194,11 @@ status values are normative in `ambre-spec-template.md`.
 | types into `B2` | sorts the range | the text on its own row, wherever the sort moved it | both see the value follow its row (`TRAME-004`) | the same property, whose op set carries `SetText` and `Sort` |
 | is editing `B2`, uncommitted | writes `9` into `B2` | `9`, until A commits | A keeps typing over a value that already changed underneath, and nothing says so | none, and no rule covers it -- section 6 |
 | is editing `B4`, uncommitted | inserts a row above it | A's text on `B5`, where the insert moved the cell | A's editor follows the cell down, and `B4` keeps what was `B3` (`TRAME-UI-162`) | `ambre_trame::logic::tests::group9::a_commit_lands_on_its_cell_after_a_peer_inserts_a_row_above` |
-| is editing a cell of `Sheet2`, uncommitted | deletes `Sheet2` | the workbook without it | A lands on another tab, and the editor closes with a notice and no write (`TRAME-UI-176`) | `ambre_trame::logic::tests::group9::a_peer_delete_of_the_sheet_being_read_leaves_the_reader_on_another` |
-| presses `F2` on `A2` | inserts a row above it, not yet on A's screen | the workbook of B | A's editor takes the text of the cell now at `A2`, or its commit is refused (`TRAME-UI-252`) | `ambre_trame::ui::view::view_tests::stale_seed::an_editor_opened_on_an_old_text_takes_the_text_the_cell_holds` |
+| is editing a cell of `Sheet2`, uncommitted | deletes `Sheet2` | the workbook without it | A lands on another tab, with a notice, no write, and the text still in the editor (`TRAME-UI-176`) | `ambre_trame::logic::tests::group9::a_peer_delete_of_the_sheet_being_read_leaves_the_reader_on_another` |
+| presses `F2` on `A2` | writes into `A2`, not yet on A's screen | the workbook of B | A's editor takes the text `A2` holds, or its commit is refused (`TRAME-UI-252`) | `ambre_trame::ui::view::view_tests::stale_seed::an_editor_opened_on_an_old_text_takes_the_text_the_cell_holds` |
+| types into `B4` | inserts a row above it, not yet on A's screen | A's text on `B5`, the row A chose | A's screen moves the row down, and the text is on it (`TRAME-UI-282`) | `ambre_trame::ui::view::view_tests::moved_lines::each_write_lands_on_its_row_after_an_insert_above` |
+| names a row in `A6`, below five rows | sorts the five rows, not yet on A's screen | the five rows sorted, A's name in `A6` | A's name stays below the data, and takes the place of no other (`TRAME-UI-285`) | `ambre_trame::ui::view::view_tests::moved_lines::a_row_named_below_the_data_stays_below_a_sort` |
+| deletes row 4 | deleted it first, not yet on A's screen | one row less, never two | A reads that nothing was written (`TRAME-UI-283`) | `ambre_trame::ui::view::view_tests::moved_lines::a_delete_of_a_gone_row_takes_no_other` |
 
 ---
 
@@ -203,8 +216,9 @@ never enter it (`TRAME-010`).
 | `TrameCommand::CommitCellEdit { session, text }` | UI to Logic | the raw text, for the pinned cell. An empty `text` clears it; there is no `ClearCell` |
 | `TrameCommand::FillCellEdit { session, cells, text }` | UI to Logic | the raw text, for each selected cell of the sheet the session opened on. One undo item. It closes the session |
 | `TrameCommand::EndCellEdit { session }` | UI to Logic | nothing. It releases the pin after an Escape |
-| `TrameEvent::EditTargetMoved { session, row, col }` | Logic to UI | where a peer's structural edit carried the pinned cell |
-| `TrameEvent::EditTargetGone { session }` | Logic to UI | that a peer deleted the pinned cell's sheet, row or column, and the pin is gone |
+| `TrameEvent::EditTargetGone { session, text }` | Logic to UI | that no cell takes the session's text any more. `text` gives back the one its commit had sent |
+| `TrameEvent::LinesMoved { from, to, rows, cols }` | Logic to UI | where the lines of the sheet went, as runs, and the two layouts the change stands between. It comes before every other event of the change |
+| `TrameCommand::Shows { layout }` | UI to Logic | the layout the view shows from here on. `None` at its first frame |
 | `TrameEvent::EditSeedStale { session, text }` | Logic to UI | the text the cell holds, when the editor opened on another one |
 | `TrameCommand::SetCellText { row, col, text }` | UI to Logic | the raw text for a position, resolved on arrival. The clear path and the file paths send it |
 | `TrameCommand::SetCellsBatch { cells }` | UI to Logic | one text per cell, written as a single undo item |
@@ -238,13 +252,42 @@ pub struct CellEditor {
 6. The selection moves in the committed direction: down for Enter, right for Tab, nowhere for a
    click outside.
 
-**The pin.** Each axis is pinned to its line id. A cell past the used range is pinned to the last
-line and its distance from it, so a peer's append moves nothing. Every merge locates the pin
-again: a new position moves the editor and the active cell, a lost line drops the pin. A commit
-that arrives after a tab switch is written on the session's own sheet, and so is a fill
-(`TRAME-UI-281`). The cells of a fill stay positions: the selection the user saw.
+**The pin.** Each axis is pinned to its line id. A cell past the used range is pinned to its distance
+from the end of the lines the axis had. The pin keeps those lines, and the end is right after the
+lowest of them, wherever a peer moved it. So a sort leaves the cell below the data
+(`TRAME-UI-285`), and a peer's append moves nothing. Every merge locates the pin again, and a lost
+line drops it.
+
+The text then stays in the editor, whose session holds no cell.
+So `Enter` writes nowhere and closes nothing, until `Escape` (`TRAME-UI-176`). A commit that
+arrives after a tab switch is written on the session's own sheet, and so is a fill
+(`TRAME-UI-281`).
 
 The session tokens count up on the view, so an event about a closed session matches no editor.
+
+**The lines a command names.** A command names positions, and a peer's change can move the lines
+while the command is on its way. The two threads therefore agree on a layout of the lines:
+
+1. A merge that moves a line of the active sheet makes a new layout. Logic keeps the order the
+   view still shows, and sends `LinesMoved` ahead of every other event.
+2. The view moves its cells, its sizes, its selection and its editor by the runs. Then it sends
+   `Shows`, and its selection. A new line shows no cell until the usual answer.
+3. Until `Shows` arrives, Logic reads each position on the order the view showed. It then writes
+   on the same line, by its id, wherever it is now (`TRAME-UI-282`).
+4. A gone line, or a block whose lines are no longer one run, refuses the whole command
+   (`TRAME-UI-283`). A selection over a whole axis is one run whatever a peer does.
+
+Each channel keeps its order, so `Shows` needs no stamp on the commands. A view that is up to date
+costs nothing: no order is kept and no position is read again.
+
+An own insert that crosses a peer's change reads two ways: its author counts the new row in, and
+the kept order does not. Logic then tells a layout with no run. It refuses each position until
+the view confirms that layout. A refused insert, delete, move, sort or paste does the same.
+
+A sort by a peer can cut the axis into one run per row. Past a bound, the event tells the lines
+of the selection alone, and the view drops the other cells until the answer. The orders kept are
+bounded too (`TRAME-UI-284`): the one on screen and the newest ones. A sleeping tab that confirms
+a layout let go has its positions refused until it confirms the last one.
 
 **The text an editor opens on.** `F2`, a double-click and the bar open on the text the grid holds,
 which is old while a change is on its way. `BeginCellEdit` carries that text as `seen`, and Logic
@@ -481,7 +524,9 @@ mockup (`TRAME-UI-203`). The owner ruled the four on 2026-12-10.
 | The inline editor is a transparent DOM textarea over the cell | a canvas-only editor | it would have to reimplement composition. Over the DOM, IME, the OS text menu and the native clipboard events come for free, and the canvas paints only the cell behind it |
 | A grid commit is deferred to the paint flush | applying each edit synchronously | it needs a font context on the input path. The shared core applies queued edits when a font context is live, which is paint time; reading the buffer at key time would miss the last keystroke |
 | The raw text is the document, the value is derived | storing the computed value beside the text | two peers on different locales, and any future function set, must read one source. A computed value in the CRDT would be a second one |
-| A session pins its cell in the Logic thread | the UI sending the line ids with the commit | the UI holds positions, not ids, and a pin taken on the UI side would trail the merges by one frame. Paste and fill stay positional on purpose: they write the selection the user sees |
+| A session pins its cell in the Logic thread | the UI sending the line ids with the commit | the UI holds positions, not ids, and a pin taken on the UI side would trail the merges by one frame. A paste or a fill names the selection the user sees, read on the lines the view shows |
+| The view moves its lines from the event and confirms | a layout stamp on every command | the channels keep their order, so one confirmation says as much as a stamp on each |
+| The view moves the cells it holds | a fetch of the whole window after each peer insert | it doubles the bytes of the answer to an insert in the middle of the window |
 | A refusal answers, and never stays silent | dropping the write with no reply | a write that vanishes teaches the user that the application is unreliable; a message naming the rule teaches the rule |
 | A remote delta is applied even when it violates a local rule | refusing the remote delta | it breaks convergence, leaving two peers on two documents, which costs more than a value out of range. So a rule is an input aid, never an integrity barrier, and the configuration surface must say so |
 | Protection is enforced by the client, not by the server | a server-side check | it would need the plaintext. The relay is blind and holds ciphertext, so it cannot read a range, let alone judge a write against one. A modified client can therefore bypass a protection, and the invitation surface must say so |
@@ -496,6 +541,13 @@ mockup (`TRAME-UI-203`). The owner ruled the four on 2026-12-10.
 * **An edit over a value that changed underneath.** The open buffer is local, so a remote write to
   the same cell lands in the cache while the user types. The commit overwrites it. Nothing warns
   the user and no rule says what should happen: the two-peer table's last row is the case.
+* **A reference typed in a formula keeps its letters.** A text typed as `=A5` while a peer inserts a
+  row above lands on its own row, and still reads `A5`. Rewriting it needs the parse of a text its
+  author is still looking at. No rule says which one Trame wants.
+* **Two views of one workbook share one layout.** The last confirmation speaks for both. For the
+  length of one message, a position of the other view is read on the wrong order.
+* **A command that names another sheet is not moved.** The start cell of a CSV import and a range
+  of the rules panel on another tab stay positions.
 * **`Ctrl+Enter` shifts no formula.** Each selected cell takes the text as typed, so `=A1` over three
   rows reads `A1` three times. Excel shifts each relative axis by the offset from the active cell, as
   a fill does (`TRAME-367`). No rule says which one Trame wants.

@@ -175,13 +175,9 @@ msgstr "Une modification n'a pas pu être envoyée : son document n'est pas ouv
 msgid "A co-editor is presenting"
 msgstr "Un coéditeur présente"
 
-#: crates/ambre-trame/src/ui/view/lifecycle.rs
-msgid "A collaborator deleted the cell you were editing. Nothing was written."
-msgstr "Un collaborateur a supprimé la cellule que vous modifiiez. Rien n'a été écrit."
-
 #: crates/ambre-trame/src/chrome/commands.rs
-msgid "A collaborator deleted the cell you were editing. Your edit was not written."
-msgstr "Un collaborateur a supprimé la cellule que vous modifiiez. Votre modification n'a pas été écrite."
+msgid "A collaborator deleted the cell you were editing. Your text is still in the editor: copy it, or press Escape."
+msgstr "Un collaborateur a supprimé la cellule que vous modifiiez. Votre texte est encore dans l'éditeur : copiez-le, ou appuyez sur Échap."
 
 #: crates/ambre-prose/src/ui/annotate.rs
 msgid "A collaborator deleted the text of the thread you were replying to. Your reply was not posted."
@@ -346,6 +342,14 @@ msgstr "un classeur doit garder au moins une feuille"
 #: crates/ambre-trame/src/message/event/refusal.rs
 msgid "a workbook must keep at least one sheet shown"
 msgstr "un classeur doit garder au moins une feuille affichée"
+
+#: crates/ambre-trame/src/message/event/refusal.rs
+msgid "a collaborator changed those rows or columns first: nothing was written"
+msgstr "un collaborateur a d'abord modifié ces lignes ou ces colonnes : rien n'a été écrit"
+
+#: crates/ambre-trame/src/message/event/refusal.rs
+msgid "the cell changed while its editor opened: your edit was not written"
+msgstr "la cellule a changé pendant l'ouverture de son éditeur : votre saisie n'a pas été écrite"
 
 #: crates/ambre-trame/src/ui/commands.rs
 msgid "A3"
@@ -6481,10 +6485,6 @@ msgstr "les octets désignent une clé que cet appareil n'a pas"
 #: crates/ambre-murmure/src/ui/call_controls.rs
 msgid "The camera did not open: the call goes on with its audio"
 msgstr "La caméra ne s'est pas ouverte : l'appel continue avec le son"
-
-#: crates/ambre-trame/src/message/event/refusal.rs
-msgid "the cell changed while its editor opened: your edit was not written"
-msgstr "la cellule a changé pendant l'ouverture de son éditeur : votre saisie n'a pas été écrite"
 
 #: crates/ambre-trame/src/chrome/data_panel.rs
 msgid "The cell's own colour"

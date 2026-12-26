@@ -14,7 +14,7 @@
 // (`0` = the selection's left column), matching the `SortRangeMulti` contract.
 // ============================================================================
 
-use crate::message::{HeaderRow, SortKey, SortOrder};
+use crate::message::{HeaderRow, LineMoves, SortKey, SortOrder};
 use ambre_bus::{Col, Row};
 use ambre_core::index::{Len, Pos};
 use leptos::prelude::*;
@@ -33,6 +33,17 @@ pub struct SortDialogState {
     pub c1: Pos<Col>,
     pub r2: Pos<Row>,
     pub c2: Pos<Col>,
+}
+
+impl SortDialogState {
+    /// The range on the lines a peer moved. `None` when it is no longer one
+    /// block, or when its columns are not the ones the dialog lists.
+    pub(super) fn followed(self, rows: &LineMoves<Row>, cols: &LineMoves<Col>) -> Option<Self> {
+        let lines = self.c1.through(self.c2);
+        let (r1, r2) = rows.block(self.r1.through(self.r2), crate::LAST_ROW)?;
+        let (c1, c2) = cols.block(lines, crate::LAST_COL)?;
+        (c2.len_from(c1) == self.c2.len_from(self.c1)).then_some(Self { r1, c1, r2, c2 })
+    }
 }
 
 /// A multi-column sort request. The launcher forwards it as the parameterless

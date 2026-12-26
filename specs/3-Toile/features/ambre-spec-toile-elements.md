@@ -21,7 +21,7 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TOILE-186` | `INV` | Every cache the board derives -- the paint order, the bounds and the spatial index -- MUST equal what a rebuild from the document alone produces. The one exception is the box of a group in a membership cycle (`TOILE-276`). | this spec section 3 | proptest -- `ambre_toile::logic::convergence_tests::caches_match_a_full_rebuild` draws a random operation sequence and compares the three caches against a rebuild | none | verified |
-| `TOILE-033` | `INV` | A locked element MUST NOT be changed by any command but the lock itself. | this spec section 3 | `ambre_toile::logic::convergence_tests::locked_element_ignores_move` -- the move alone (`TOILE-012`); `ambre_toile::logic::structure_tests::a_locked_element_refuses_every_command_but_the_lock` -- the resize, the rotate, the restyle, the body overwrite, the delete and the reorder, each writing nothing, a group holding the locked element kept whole by a delete, then the unlock that lets the delete through; `ambre_toile::logic::convergence_tests::two_peers_converge` -- the lock drawn among the operations two peers interleave | none | verified |
+| `TOILE-033` | `INV` | A command aimed at a locked element MUST NOT change it, but for the lock itself. A container that moves carries its locked members (`TOILE-344`). | this spec section 3; section 5 | `ambre_toile::logic::state::membership::tests::a_container_carries_its_locked_members` -- a locked member still under its own drag and carried by its group and by its frame, a locked group and a locked frame that no drag moves; `ambre_toile::logic::convergence_tests::locked_element_ignores_move` -- the move alone (`TOILE-012`); `ambre_toile::logic::structure_tests::a_locked_element_refuses_every_command_but_the_lock` -- the resize, the rotate, the restyle, the body overwrite, the delete and the reorder, each writing nothing, a group holding the locked element kept whole by a delete, then the unlock that lets the delete through; `ambre_toile::logic::convergence_tests::two_peers_converge` -- the lock drawn among the operations two peers interleave | none | verified |
 | `TOILE-274` | `INV` | Each stored coordinate and size MUST be read, and written, held on its own inside the world bound, and one that is not finite MUST read as zero, as a rotation that is not finite does. | this spec section 3; `TOILE-186` | `ambre_toile::logic::state::caches::peer_geometry_tests::a_peer_nan_coordinate_panics_no_index` -- a NaN, an infinity and a huge size on one element of eight, through a delta and a reopen: no panic, each box finite, eight leaves indexed, and a move after it; `::a_drag_past_the_world_bound_holds_at_the_bound` -- a drag past the bound stores the bound, the stored corner equals the corner read, and a nudge back loses nothing | none | verified |
 | `TOILE-316` | `INV` | A stored path outline MUST be read within the outline bound: a text past its bytes, an arc, or a count of segments past its bound MUST read as no outline, and each point MUST be held inside the world bound. | this spec section 3; `TOILE-274`; `ambre-spec-budgets.md section 6` | `ambre_toile::logic::state::codec::tests::a_stored_outline_is_read_within_its_bound` -- an arc of two huge radii in both cases, a text one past the byte bound and a count one past the segment bound read as none, a cubic of huge points reads inside the world bound, and an honest outline reads back whole | none | verified |
 | `TOILE-319` | `INV` | Every stored stroke sample and stored style length MUST be read inside its bound: the world bound for a sample, the style bound for a length, and the sample bound for the count of a stroke. | this spec section 3; `TOILE-274`; `ambre-spec-budgets.md section 6` | `ambre_toile::logic::state::derive::tests::a_peer_stroke_and_style_are_read_within_their_bounds` -- samples not finite or past the world bound and one past the count bound, then a stroke width not finite and a corner past the bound | none | verified |
@@ -52,7 +52,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-032` | `POST` | A move MUST translate the element's rotation-expanded box, so culling and connector routing stay exact. | this spec section 3; `TOILE-005` | `ambre_toile::logic::convergence_tests::move_translates_bounds` | none | verified |
 | `TOILE-192` | `POST` | A resize MUST record the dragged rectangle normalized, so a negative drag is still a rectangle. | this spec section 3 | `ambre_toile::logic::convergence_tests::resize_updates_bounds` | none | verified |
 | `TOILE-193` | `POST` | A rotate MUST grow the recorded box to the corners the angle sweeps. | this spec section 3 | `ambre_toile::logic::convergence_tests::rotate_expands_the_aabb` -- it reads the four bounds against the sweep | none | verified |
-| `TOILE-012` | `FRAME` | A move MUST NOT touch a locked element. | this spec section 3 | `ambre_toile::logic::convergence_tests::locked_element_ignores_move` | none | verified |
+| `TOILE-012` | `FRAME` | A move MUST NOT touch a locked element it names, nor what a locked container it names holds. | this spec section 3 | `ambre_toile::logic::convergence_tests::locked_element_ignores_move`; `ambre_toile::logic::state::membership::tests::a_container_carries_its_locked_members` -- a locked container | none | verified |
 | `TOILE-036` | `FAIL` | A resize, a rotate or a body overwrite naming an element the board does not hold MUST answer an error and MUST leave the document unchanged. | this spec section 3 | `ambre_toile::logic::structure_tests::a_write_to_a_missing_element_is_refused` -- a resize, a rotate and a body overwrite on a missing id, each answering the error with the document unchanged | none | verified |
 | `TOILE-194` | `FAIL` | A move or a restyle naming an element the board does not hold MUST answer an error too. | this spec section 3 | `ambre_toile::logic::convergence_tests::a_move_naming_a_missing_element_answers_an_error`; `::a_restyle_naming_a_missing_element_answers_an_error` -- each names a ghost id and reads a `NoSuchElement` error back | none | verified |
 
@@ -70,6 +70,7 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `TOILE-034` | `POST` | Deleting an element MUST drop its paint-order entry, its bounds and its index entry in the commit that removes it. | this spec section 3 | `ambre_toile::logic::convergence_tests::delete_drops_owned_connectors` -- it reads the population and the paint order once the removal lands | none | verified |
 | `TOILE-198` | `POST` | Deleting an element MUST remove every connector that touched it at either endpoint. | this spec section 3 | `ambre_toile::logic::convergence_tests::delete_drops_owned_connectors` -- it deletes one of two joined elements and leaves the board with the other alone | none | verified |
+| `TOILE-351` | `POST` | Elements and arrows deleted by one gesture MUST leave as one undo item, each element by the rules of this table. | this spec section 3; `TOILE-UI-525` | `ambre_toile::logic::convergence_tests::elements_and_arrows_delete_as_one_undo_item` -- a locked element kept, and an unknown arrow that refuses the whole; proptest -- `ambre_toile::logic::convergence_tests::two_peers_converge`, which draws the pair | none | verified |
 | `TOILE-199` | `POST` | Deleting a group MUST take its members with it. | this spec section 3 | `ambre_toile::logic::convergence_tests::deleting_a_group_cascades_to_members` | none | verified |
 | `TOILE-271` | `POST` | Deleting an element MUST drop its id from every membership list that names it, a frame's as well as a group's. | this spec section 3; `TOILE-149` | `ambre_toile::logic::convergence_tests::a_delete_takes_the_id_off_its_frame_list` -- the frame's list read back on the deleter and on the peer the delta reached; `::a_pruned_group_leaves_its_frame_list` -- a group the delete emptied leaves the frame that held it; `::a_delete_concurrent_with_a_reorder_leaves_no_frame_member_behind` -- the history `TOILE-017` found, each peer's caches equal to a rebuild; `ambre_toile::logic::state::groups::cache_tests::a_stored_frame_list_naming_a_deleted_element_still_edits` -- a board an older build stored with the stale entry loads, and a remove or a frame delete keeps the caches equal to a rebuild | none | verified |
 | `TOILE-200` | `FRAME` | A delete MUST NOT remove an element that is neither named nor a member of one that is. | this spec section 3 | structural -- the handler expands the named ids to their subtrees once and walks that set alone | none | verified |
@@ -99,12 +100,12 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-280` | `POST` | A horizontal distribution MUST order the boxes by their place on the axis, never by selection order. | this spec section 4 | `ambre_toile::logic::align::tests::distributing_reads_screen_order_not_selection_order` -- a selection fed right to left pins the leftmost and the rightmost box | none | verified |
 
 * **Budget.** a command that writes one register and re-derives the visible set under 1 ms, the
-  transform-command row of `ambre-spec-budgets.md section 1`. No bench measures it. A move over a
-  selection is one register pair per leaf, so the figure is per element and the drag rate is the
+  transform-command row of `ambre-spec-budgets.md section 1`. No bench measures it. A move
+  writes one register pair per element carried, so the figure is per element. The drag rate is the
   multiplier (`features/ambre-spec-toile-tools.md`).
 * **Boundary.** none of its own: an element lives in the Logic thread's document and leaves as bytes
   the Sync worker seals (`ZK-001`). No lifecycle command opens a socket or holds a key.
-* **Verification.** 47 `verified`. Align and distribute holds through nine tests over the pure
+* **Verification.** 48 `verified`. Align and distribute holds through nine tests over the pure
   geometry and five over the handler. A place in the 2-peer property strategy lets `TOILE-037` claim
   convergence rather than assert it. The lock is driven through every command it binds. A birth is
   held on its box, its seed and its style.
@@ -140,7 +141,7 @@ kind is that document's field table.
 | Shape | Carries |
 |---|---|
 | `CreateElement { kind, at, size, content, fill }` | the kind, the birth rectangle, the type-specific seed, and an optional fill override |
-| `MoveElements { ids, delta }` | a translation over a whole selection, groups expanded to their leaves |
+| `MoveElements { ids, delta }` | a translation over a whole selection, each group and each frame with all it holds |
 | `ResizeElement { id, new }` | the new rectangle, normalized so a negative drag is still a rectangle |
 | `RotateElement { id, radians }` | an absolute angle about the box centre |
 | `RestyleElements { ids, style }` | one whole style register per element (`TOILE-018`) |
@@ -248,8 +249,20 @@ bound holds each field on its own, so the far edge of a box can reach twice the 
 **What a lock looks like.** A locked element shows no handles and cannot be picked, so it stops
 absorbing clicks over a background someone drew on
 (`features/ambre-spec-toile-selection.md`). The flag binds every command but the lock itself
-(`TOILE-033`). A delete skips a locked element, and keeps whole any group that holds one. A reorder of
-either writes nothing.
+(`TOILE-033`).
+
+**A lock inside a container.** The lock fixes an element where it lies in its container, so the
+container takes it along (`TOILE-033`):
+
+* a group or a frame that is dragged, nudged or aligned moves its locked members with it;
+* a copy and a duplicate take them, still locked;
+* a cut copies them, and leaves on the board a locked member of a frame, or a whole group that holds
+  one (`TOILE-330`);
+* a delete skips a locked element, and keeps whole any group that holds one. A frame goes alone, so
+  its locked members stay on the board;
+* a frame resized carries no member, locked or not (`TOILE-347`), and a group is never resized
+  (`TOILE-155`);
+* a reorder of a locked element, or of a group that holds one, writes nothing.
 
 **Align and distribute** (`TOILE-037`) is one command, `AlignElements { ids, op }`, over eight
 operations. Six put every selected box on an edge or a centre line of the selection's **union box**.
@@ -258,7 +271,8 @@ always the selection itself, never the viewport and never a frame, so the select
 moves.
 
 The boxes are the derived rotation-expanded ones the picker already uses, so a rotated element
-aligns by what the user sees. A group is one box and carries its subtree, the way a drag does. A
+aligns by what the user sees. A group or a frame is one box and carries what it holds, the way a
+drag does. An element selected beside its container follows it, and is no box of its own. A
 locked element is dropped before the union is measured (`TOILE-234`). It cannot move, and a locked
 full-page background setting the reference edge would swallow the whole operation. Every translation
 lands under one `doc.commit()`, so a peer sees a whole alignment or none of it.
@@ -281,6 +295,7 @@ selection toolbar carries style, not geometry.
 | A locked element is dropped before the union is measured | keeping it in the union as an immovable guide | a guide is a feature nobody asked for here, and the failure mode is severe: a locked background covering the board makes every alignment snap the selection to a corner of the page |
 | A create is one commit, and an import is one commit for the whole batch | a commit inside every write | it makes an import of 400 elements 400 undo items. A user placing a note wants one undo and a user importing a file wants one undo, and both need the same handler, so the write and the commit are separate steps |
 | The lock refuses the write rather than hiding the element | a visual lock state, with the refusal on the transform | greying the element out would make a board built of colour unreadable, and locking exists so a user can draw over a background and keep clicking through it |
+| A container that moves carries its locked members | leaving them in place, which the earlier design did for a group | a group dragged away from its locked background tore apart, and the user had to unlock each part, move, and lock again. The lock guards against a gesture aimed at the element, and this one is aimed at the container |
 | The bounds cache holds the rotated box | indexing the unrotated rectangle | it loses a rotated element at the edge of the screen. The index answers "what might be visible", and a rotated element sticks out of its own rectangle; over-approximating there costs one exact test per candidate and never drops a hit |
 | A rejected command answers an error and writes nothing | a best-effort write over the ids that resolved | a partial write on a bad id is the one failure a convergent document cannot recover from, because the other peers receive it |
 

@@ -255,7 +255,7 @@ impl ToileView {
     /// the frames section the context panel shows with nothing selected.
     #[cfg(any(target_arch = "wasm32", test))]
     pub(super) fn reread_frames_shown(&mut self, deck: PanelState, context: PanelState) {
-        let section = context.is_open() && self.selection.is_empty() && self.arrow.is_none();
+        let section = context.is_open() && self.selection.is_empty() && self.arrows.is_empty();
         if deck.is_open() || section {
             self.send_edit(ToileCommand::ReadDeck);
         }
@@ -465,7 +465,7 @@ impl ToileView {
             // The frames section selects the frame, as a click on its title
             // does (`CHROME-251`).
             DeckIntent::Select(frame) => {
-                self.arrow = None;
+                self.arrows.clear();
                 self.selection = vec![frame.into()];
                 self.overlay_dirty = true;
                 return;

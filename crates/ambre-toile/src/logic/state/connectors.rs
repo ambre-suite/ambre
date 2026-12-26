@@ -128,18 +128,24 @@ impl ToileState {
     /// Overwrite an arrow's style register, whole. A connector carries no lock
     /// flag -- locking is an element affordance -- so the write is
     /// unconditional once the arrow resolves.
-    pub(super) fn restyle_connector(
+    pub(super) fn restyle_connectors(
         &mut self,
-        id: Id<id::Connector>,
-        style: ElementStyle,
+        ids: &[Id<id::Connector>],
+        style: &ElementStyle,
     ) -> ToileOutcome {
-        let Some(cm) = self.connector_map(&id) else {
-            return self.err_no_connector(&id);
-        };
-        let _ = cm.insert(
-            ConnectorKey::Style,
-            LoroValue::Binary(style.to_bytes().into()),
-        );
+        let mut maps = Vec::with_capacity(ids.len());
+        for id in ids {
+            let Some(cm) = self.connector_map(id) else {
+                return self.err_no_connector(id);
+            };
+            maps.push(cm);
+        }
+        for cm in maps {
+            let _ = cm.insert(
+                ConnectorKey::Style,
+                LoroValue::Binary(style.to_bytes().into()),
+            );
+        }
         self.doc.commit();
         self.emit_with_update(vec![self.viewport_event()])
     }
@@ -167,16 +173,13 @@ impl ToileState {
         self.emit_with_update(vec![self.viewport_event()])
     }
 
-    pub(super) fn delete_connector(&mut self, id: Id<id::Connector>) -> ToileOutcome {
+    /// Take arrows out of the document and the paint order, uncommitted.
+    pub(super) fn drop_connectors(&self, ids: &[Id<id::Connector>]) {
         let conns = self.doc.get_map(Root::Connectors.as_str());
-        if conns.get(id.as_str()).is_none() {
-            return self.err_no_connector(&id);
+        for id in ids {
+            let _ = conns.delete(id.as_str());
         }
-        let _ = conns.delete(id.as_str());
-        self.strip_layers(|node| !matches!(node, NodeId::Connector(c) if c == &id));
-        self.doc.commit();
-        self.rematerialize_layers();
-        self.emit_with_update(vec![self.viewport_event()])
+        self.strip_layers(|node| !matches!(node, NodeId::Connector(c) if ids.contains(c)));
     }
 
     /// The stored record of one arrow, read straight from the document.

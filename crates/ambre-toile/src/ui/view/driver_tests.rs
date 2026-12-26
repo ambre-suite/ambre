@@ -16,6 +16,7 @@ use crate::message::DisplayNode;
 use crate::message::DisplayViewport;
 use crate::message::ElementKind;
 use crate::message::LinkTarget;
+use crate::message::NodeId;
 use crate::message::PresencePayload;
 use crate::message::StatsRequestKind;
 use crate::message::ToileEvent;
@@ -199,12 +200,34 @@ impl Rig {
         (p.x, p.y)
     }
 
-    fn press(&mut self, (x, y): (f64, f64)) {
+    fn press(&mut self, at: (f64, f64)) {
+        self.press_with(at, ModifierKeys::NONE);
+    }
+
+    fn press_with(&mut self, (x, y): (f64, f64), mods: Flags<ModifierKeys>) {
         self.input(InputEvent::PointerDown {
             at: pointer(x, y),
             button: PointerButton::Primary,
-            mods: ModifierKeys::NONE,
+            mods,
         });
+    }
+
+    /// A click at a world point with `Shift` held.
+    fn shift_click(&mut self, x: f64, y: f64) {
+        let at = self.screen(x, y);
+        self.press_with(at, ModifierKeys::SHIFT);
+        self.release(at);
+    }
+
+    /// A drag between two world points with `Shift` held.
+    fn shift_drag(&mut self, from: (f64, f64), to: (f64, f64)) {
+        let from = self.screen(from.0, from.1);
+        let to = self.screen(to.0, to.1);
+        self.press_with(from, ModifierKeys::SHIFT);
+        self.input(InputEvent::PointerMove {
+            at: pointer(to.0, to.1),
+        });
+        self.release(to);
     }
 
     fn release(&mut self, (x, y): (f64, f64)) {
@@ -300,6 +323,7 @@ fn sticky(id: &str, bounds: Rect) -> DisplayElement {
         geom: crate::message::DisplayGeom::Text("hi".into()),
         link: None,
         group: None,
+        frame: None,
     }
 }
 
@@ -476,6 +500,101 @@ fn a_caption_editor_on_an_arrow_a_peer_deleted_closes_without_a_write_and_says_s
     assert_eq!(rig.notices.take().len(), 1, "the user is told once");
 }
 
+/// A frame `id` over `bounds`, and `inner` as a member of it.
+fn framed_board(bounds: Rect, inner: Rect) -> Vec<DisplayNode> {
+    let frame = |id: &str, bounds| {
+        let mut frame = sticky(id, bounds);
+        frame.kind = ElementKind::Frame;
+        frame.geom = crate::message::DisplayGeom::Frame("Plan".to_owned());
+        frame
+    };
+    let mut member = sticky("member", inner);
+    member.frame = Some(eid("f"));
+    // A locked member travels with its frame, as in the engine.
+    member.locked = crate::message::LockState::Locked;
+    vec![
+        DisplayNode::Element(frame("f", bounds)),
+        DisplayNode::Element(member),
+        DisplayNode::Element(frame("g", bounds + kurbo::Vec2::new(300.0, 0.0))),
+        DisplayNode::Element(sticky("s", Rect::new(0.0, 0.0, 40.0, 40.0))),
+    ]
+}
+
+/// `TOILE-UI-518`, `TOILE-UI-519`: a dragged element outlines the frame that
+/// would take it, and that one alone. `Escape` ends the drag, drops the
+/// outline and writes nothing.
+#[test]
+fn a_drag_outlines_the_frame_that_takes_it_and_escape_drops_it() {
+    let mut rig = Rig::new();
+    rig.show(framed_board(
+        Rect::new(100.0, 0.0, 300.0, 200.0),
+        Rect::new(110.0, 10.0, 130.0, 30.0),
+    ));
+    rig.sent();
+    let outlined = |rig: &Rig| match &rig.view.preview {
+        Some(Preview::Frames(frames)) => frames.clone(),
+        _ => Vec::new(),
+    };
+    let on = rig.screen(20.0, 20.0);
+    rig.press(on);
+    assert!(outlined(&rig).is_empty(), "a press drops nothing");
+    for (x, takes) in [(95.0, None), (105.0, Some("f")), (420.0, Some("g"))] {
+        let (x, y) = rig.screen(x, 20.0);
+        rig.input(InputEvent::PointerMove { at: pointer(x, y) });
+        assert_eq!(
+            outlined(&rig),
+            takes.map(eid).into_iter().collect::<Vec<_>>()
+        );
+    }
+    rig.key(Key::Escape, ModifierKeys::NONE);
+    assert!(rig.view.preview.is_none());
+    assert!(rig.view.gesture_overrides.is_empty());
+    let off = rig.screen(420.0, 20.0);
+    rig.release(off);
+    assert!(
+        !rig.sent()
+            .iter()
+            .any(|c| matches!(c, ToileCommand::MoveElements { .. })),
+        "an abandoned drag writes nothing"
+    );
+
+    // An element moved inside its own frame changes frame nowhere.
+    let mut board = framed_board(
+        Rect::new(100.0, 0.0, 300.0, 200.0),
+        Rect::new(110.0, 10.0, 130.0, 30.0),
+    );
+    let mut held = sticky("held", Rect::new(140.0, 40.0, 160.0, 60.0));
+    held.frame = Some(eid("f"));
+    board.push(DisplayNode::Element(held));
+    rig.show(board);
+    let on = rig.screen(150.0, 50.0);
+    rig.press(on);
+    let (x, y) = rig.screen(190.0, 90.0);
+    rig.input(InputEvent::PointerMove { at: pointer(x, y) });
+    assert!(rig.view.gesture_overrides.contains_key(&eid("held")));
+    assert!(outlined(&rig).is_empty(), "its frame holds it already");
+}
+
+/// `TOILE-UI-520`: a dragged frame paints all it holds at its new place, and
+/// takes no part of itself.
+#[test]
+fn a_dragged_frame_paints_its_members_with_it() {
+    let mut rig = Rig::new();
+    let inner = Rect::new(110.0, 10.0, 130.0, 30.0);
+    rig.show(framed_board(Rect::new(100.0, 0.0, 300.0, 200.0), inner));
+    let from = rig.screen(200.0, 150.0);
+    rig.press(from);
+    let (x, y) = rig.screen(200.0, 190.0);
+    rig.input(InputEvent::PointerMove { at: pointer(x, y) });
+    let moved = &rig.view.gesture_overrides;
+    assert_eq!(moved.len(), 2);
+    assert_eq!(
+        moved[&eid("member")].bounds,
+        inner + kurbo::Vec2::new(0.0, 40.0)
+    );
+    assert!(rig.view.preview.is_none());
+}
+
 /// `TOILE-UI-390`: a title editor fetches its frame on its own, so a pan that
 /// culls the frame keeps it open and writes no rename. The board's word that
 /// the frame is gone closes it with no write and one notice.
@@ -546,27 +665,27 @@ fn a_selected_arrow_outlives_the_frame_and_leaves_with_the_board() {
     rig.show(vec![DisplayNode::Connector(arrow("c"))]);
     rig.click(200.0, 300.0);
     assert_eq!(
-        rig.view.arrow,
-        Some(Id::<Connector>::from_text("c".to_owned()))
+        rig.view.arrows,
+        [Id::<Connector>::from_text("c".to_owned())]
     );
     rig.view
         .open_label_editor(Id::<Connector>::from_text("c".to_owned()));
     rig.show(Vec::new());
     rig.paint();
     assert_eq!(
-        rig.view.arrow,
-        Some(Id::<Connector>::from_text("c".to_owned())),
+        rig.view.arrows,
+        [Id::<Connector>::from_text("c".to_owned())],
         "culled, not deleted"
     );
     assert!(rig.view.editor.is_some(), "the caption editor stays open");
     rig.answer(ToileEvent::ArrowsGone(vec![Id::<Connector>::from_text(
         "d".to_owned(),
     )]));
-    assert!(rig.view.arrow.is_some() && rig.view.editor.is_some());
+    assert!(!rig.view.arrows.is_empty() && rig.view.editor.is_some());
     rig.answer(ToileEvent::ArrowsGone(vec![Id::<Connector>::from_text(
         "c".to_owned(),
     )]));
-    assert_eq!(rig.view.arrow, None, "the board lost it");
+    assert!(rig.view.arrows.is_empty(), "the board lost it");
     assert!(rig.view.editor.is_none());
 }
 
@@ -826,6 +945,7 @@ fn clip(origin: Rect) -> ambre_bus::ClipboardBlob {
         connectors: Vec::new(),
         membership: Vec::new(),
         origin,
+        pictures: Vec::new(),
     };
     ambre_bus::ClipboardBlob {
         text: "mirror".to_owned(),
@@ -863,6 +983,23 @@ fn a_cut_whose_copy_went_nowhere_deletes_nothing() {
         ambre_bus::CopyOutcome::Nothing
     );
     assert_eq!(view.selection, [eid("a")], "the cut kept the selection");
+}
+
+/// `TOILE-330`: a cut copies the selection, then sends the command that also
+/// removes what the copy took, the members of a frame included.
+#[test]
+fn a_cut_copies_then_removes_what_it_copied() {
+    let mut rig = Rig::with_stickies(&[("a", A)]);
+    rig.view.selection = vec![eid("a")];
+    rig.view.clipboard_write(ClipboardWrite::Cut);
+    assert!(matches!(
+        rig.sent().as_slice(),
+        [
+            ToileCommand::CopyElements { ids: copied, .. },
+            ToileCommand::CutElements { ids: cut },
+        ] if copied == cut && *cut == [eid("a")]
+    ));
+    assert!(rig.view.selection.is_empty());
 }
 
 /// Covers `UI-THREAD-010` and `UI-THREAD-044`: a copy of a selection that
@@ -909,6 +1046,7 @@ fn the_board_keeps_the_answer_to_its_last_copy_alone() {
         connectors: Vec::new(),
         membership: Vec::new(),
         origin: A,
+        pictures: Vec::new(),
     };
     rig.answer(ToileEvent::Clipboard(Some(first), empty()));
     assert_eq!(rig.view.poll_clipboard(), None, "the second is under way");
@@ -982,6 +1120,7 @@ fn a_paste_takes_the_highest_rung_it_can_serve() {
         connectors: Vec::new(),
         membership: Vec::new(),
         origin: kept,
+        pictures: Vec::new(),
     };
     rig.answer(ToileEvent::Clipboard(Some(ticket), payload));
     rig.sent();
@@ -1502,7 +1641,7 @@ fn an_untouched_caption_editor_sends_nothing() {
 fn a_click_on_a_bare_arrow_selects_it() {
     let mut rig = with_arrow(&[]);
     rig.click(200.0, 300.0);
-    assert_eq!(rig.view.arrow, Some(cid("c")));
+    assert_eq!(rig.view.arrows, [cid("c")]);
 }
 
 /// `TOILE-UI-359`: a click on an element lying over an arrow takes the
@@ -1512,7 +1651,7 @@ fn a_click_on_an_element_over_an_arrow_takes_the_element() {
     let mut rig = with_arrow(&[("s", Rect::new(150.0, 250.0, 250.0, 350.0))]);
     rig.click(200.0, 300.0);
     assert_eq!(rig.view.selection, [eid("s")]);
-    assert_eq!(rig.view.arrow, None);
+    assert!(rig.view.arrows.is_empty());
 }
 
 /// `TOILE-UI-352`: dragging the far handle of the selected arrow onto a
@@ -1544,25 +1683,242 @@ fn an_endpoint_released_over_empty_board_leaves_the_arrow() {
             .any(|c| matches!(c, ToileCommand::RetargetConnector { .. })),
         "a release over nothing re-aims nothing"
     );
-    assert_eq!(rig.view.arrow, Some(cid("c")));
+    assert_eq!(rig.view.arrows, [cid("c")]);
 }
 
 /// `TOILE-UI-354`: selecting an arrow empties the element selection, an
 /// element click drops the arrow, and a marquee over both takes the
 /// element alone.
 #[test]
-fn an_arrow_and_an_element_are_never_selected_together() {
+fn a_click_takes_an_arrow_or_an_element_never_both() {
     let mut rig = with_arrow(&[("a", A)]);
     rig.click(50.0, 50.0);
     assert_eq!(rig.view.selection, [eid("a")]);
     rig.click(300.0, 300.0);
-    assert_eq!(rig.view.arrow, Some(cid("c")));
+    assert_eq!(rig.view.arrows, [cid("c")]);
     assert!(rig.view.selection.is_empty(), "the arrow empties it");
     rig.click(50.0, 50.0);
-    assert_eq!(rig.view.arrow, None, "the element click drops the arrow");
-    rig.marquee((-20.0, -20.0), (600.0, 400.0));
-    assert_eq!(rig.view.selection, [eid("a")], "a marquee takes no arrow");
-    assert_eq!(rig.view.arrow, None);
+    assert!(
+        rig.view.arrows.is_empty(),
+        "the element click drops the arrow"
+    );
+    // A click on empty board clears the arrow.
+    rig.click(300.0, 300.0);
+    rig.click(-300.0, -300.0);
+    assert!(rig.view.arrows.is_empty());
+}
+
+/// The deletes and the moves in the paint order the view sent.
+fn node_writes(sent: Vec<ToileCommand>) -> Vec<Vec<NodeId>> {
+    sent.into_iter()
+        .filter_map(|c| match c {
+            ToileCommand::DeleteNodes { nodes } | ToileCommand::ReorderAll { nodes, .. } => {
+                Some(nodes)
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+/// `TOILE-UI-521`: `Shift` with a click adds an element, and takes it out the
+/// second time. A press that moves drags the whole selection instead.
+#[test]
+fn a_shift_click_adds_an_element_and_takes_it_out() {
+    let mut rig = Rig::with_stickies(&[("a", A), ("b", B)]);
+    rig.click(50.0, 50.0);
+    rig.shift_click(350.0, 50.0);
+    assert_eq!(rig.view.selection, [eid("a"), eid("b")]);
+    rig.sent();
+    rig.shift_drag((350.0, 50.0), (380.0, 90.0));
+    assert!(
+        matches!(
+            rig.sent().as_slice(),
+            [.., ToileCommand::MoveElements { ids, .. }] if ids == &[eid("a"), eid("b")]
+        ),
+        "a drag under Shift moves, on both axes"
+    );
+    assert_eq!(rig.view.selection, [eid("a"), eid("b")]);
+    rig.shift_click(50.0, 50.0);
+    assert_eq!(rig.view.selection, [eid("b")]);
+    // One element more, dragged in the same gesture.
+    rig.sent();
+    rig.shift_drag((50.0, 50.0), (60.0, 60.0));
+    assert!(matches!(
+        rig.sent().as_slice(),
+        [.., ToileCommand::MoveElements { ids, .. }] if ids == &[eid("b"), eid("a")]
+    ));
+}
+
+/// `TOILE-UI-522`: `Shift` with a marquee adds what it covers and takes
+/// nothing out, and a click on empty board under `Shift` clears nothing.
+#[test]
+fn a_shift_marquee_adds_what_it_covers() {
+    let mut rig = Rig::with_stickies(&[("a", A), ("b", B)]);
+    rig.click(50.0, 50.0);
+    rig.shift_drag((900.0, 700.0), (290.0, -20.0));
+    assert_eq!(rig.view.selection, [eid("a"), eid("b")]);
+    rig.shift_drag((-20.0, -20.0), (290.0, 300.0));
+    assert_eq!(rig.view.selection, [eid("a"), eid("b")], "it adds only");
+    rig.shift_click(-300.0, -300.0);
+    assert_eq!(rig.view.selection, [eid("a"), eid("b")]);
+    rig.marquee((900.0, 700.0), (290.0, -20.0));
+    assert_eq!(rig.view.selection, [eid("b")], "without Shift it replaces");
+}
+
+/// `TOILE-UI-523`: `Shift` with a click adds an arrow beside the selected
+/// elements and takes it out. Its end handles leave with the first neighbour.
+#[test]
+fn a_shift_click_adds_an_arrow_and_takes_it_out() {
+    let mut rig = with_arrow(&[("a", A)]);
+    rig.click(50.0, 50.0);
+    rig.shift_click(300.0, 300.0);
+    assert_eq!(rig.view.selection, [eid("a")]);
+    assert_eq!(rig.view.arrows, [cid("c")]);
+    // A plain click on a selected element keeps the whole selection.
+    rig.click(50.0, 50.0);
+    assert_eq!(rig.view.arrows, [cid("c")]);
+    assert!(rig.view.editor.is_none(), "it is not the sole selection");
+    rig.shift_click(300.0, 300.0);
+    assert!(rig.view.arrows.is_empty());
+    assert_eq!(rig.view.selection, [eid("a")]);
+}
+
+/// `TOILE-UI-524`: a marquee takes the arrows whose half-way point it holds,
+/// and `Shift` adds them to what was selected.
+#[test]
+fn a_marquee_takes_the_arrows_it_covers() {
+    let mut rig = with_arrow(&[("a", A)]);
+    rig.marquee((-20.0, -20.0), (900.0, 700.0));
+    assert_eq!(rig.view.selection, [eid("a")]);
+    assert_eq!(rig.view.arrows, [cid("c")]);
+    rig.marquee((-20.0, -20.0), (210.0, 210.0));
+    assert!(rig.view.arrows.is_empty(), "one end is not the arrow");
+    rig.shift_drag((900.0, 700.0), (190.0, 250.0));
+    assert_eq!(rig.view.selection, [eid("a")]);
+    assert_eq!(rig.view.arrows, [cid("c")]);
+}
+
+/// `TOILE-UI-525`: a delete and a move in the paint order take the elements
+/// and the arrows in one command.
+#[test]
+fn a_mixed_selection_deletes_and_reorders_as_one() {
+    let both = [NodeId::Element(eid("a")), NodeId::Connector(cid("c"))];
+    let mut rig = with_arrow(&[("a", A)]);
+    rig.marquee((-20.0, -20.0), (900.0, 700.0));
+    rig.sent();
+    rig.view.apply_menu_command(super::super::menu::SEND_BACK);
+    assert_eq!(node_writes(rig.sent()), [both.to_vec()]);
+    rig.key(Key::Delete, ModifierKeys::NONE);
+    assert_eq!(node_writes(rig.sent()), [both.to_vec()]);
+    assert!(rig.view.selection.is_empty() && rig.view.arrows.is_empty());
+
+    rig.marquee((-20.0, -20.0), (900.0, 700.0));
+    rig.sent();
+    rig.view.apply_menu_command(super::super::menu::DELETE);
+    assert_eq!(node_writes(rig.sent()), [both.to_vec()]);
+    assert!(rig.view.selection.is_empty() && rig.view.arrows.is_empty());
+}
+
+/// `TOILE-UI-526`: a click under `Shift` on the selected note opens no
+/// editor, and a drawing or a resize under `Shift` is the plain one.
+#[test]
+fn shift_opens_nothing_and_changes_no_other_gesture() {
+    let mut rig = Rig::with_stickies(&[("a", A)]);
+    rig.click(50.0, 50.0);
+    rig.shift_click(50.0, 50.0);
+    assert!(rig.view.editor.is_none() && rig.view.selection.is_empty());
+
+    let geometry = |sent: Vec<ToileCommand>| {
+        let boxes: Vec<Rect> = sent
+            .into_iter()
+            .filter_map(|c| match c {
+                ToileCommand::ResizeElement { new, .. } => Some(new),
+                ToileCommand::CreateElement { at, size, .. } => {
+                    Some(Rect::from_origin_size(at, size))
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(boxes.len(), 1);
+        boxes
+    };
+    let corner = (A.x1, A.y1);
+    let to = (A.x1 + 40.0, A.y1 + 10.0);
+    let mut seen = Vec::new();
+    for shift in [false, true] {
+        let mut rig = Rig::with_stickies(&[("a", A)]);
+        rig.click(50.0, 50.0);
+        rig.sent();
+        if shift {
+            rig.shift_drag(corner, to);
+        } else {
+            drag(&mut rig, corner, to);
+        }
+        let resized = geometry(rig.sent());
+        rig.view
+            .set_tool(Tool::Shape(crate::message::ShapeKind::Rect));
+        if shift {
+            rig.shift_drag((400.0, 200.0), (460.0, 220.0));
+        } else {
+            drag(&mut rig, (400.0, 200.0), (460.0, 220.0));
+        }
+        seen.push((resized, geometry(rig.sent())));
+    }
+    assert_eq!(seen[0], seen[1]);
+}
+
+/// `TOILE-UI-526`: a click under `Shift` selects an embed and leaves the focus
+/// on the board, where a plain click enters it.
+#[test]
+fn a_shift_click_selects_an_embed_and_enters_nothing() {
+    let embed = DisplayElement {
+        kind: ElementKind::DocEmbed,
+        geom: crate::message::DisplayGeom::DocEmbed {
+            document_id: Id::<Document>::mint(),
+            doc_type: ambre_core::DocType::Trame,
+            focused: crate::message::InputFocus::Board,
+        },
+        ..sticky("d", A)
+    };
+    let mut rig = Rig::new();
+    rig.show(vec![DisplayNode::Element(embed)]);
+    rig.shift_click(50.0, 50.0);
+    assert_eq!(rig.view.selection, [eid("d")]);
+    assert!(rig.view.embed_focus.current().is_none());
+    rig.click(50.0, 50.0);
+    assert_eq!(rig.view.embed_focus.current(), Some(&eid("d")));
+}
+
+/// `TOILE-352`: the style of the panel goes to every selected arrow in one
+/// command, and to the elements alone when the selection holds both.
+#[test]
+fn a_style_reaches_every_selected_arrow() {
+    let mut rig = Rig::new();
+    let mut second = arrow("d");
+    second.path = kurbo::Affine::translate((0.0, 100.0)) * second.path;
+    second.style.stroke_w = Px::new(9.0);
+    rig.show(vec![
+        DisplayNode::Connector(arrow("c")),
+        DisplayNode::Connector(second),
+        DisplayNode::Element(sticky("a", A)),
+    ]);
+    rig.marquee((-20.0, 250.0), (900.0, 700.0));
+    assert_eq!(rig.view.arrows, [cid("c"), cid("d")]);
+    let shown = rig.view.panel_model().expect("arrows carry a style");
+    assert_eq!(shown.mixed.stroke_w, crate::ui::style::Mix::Mixed);
+    rig.sent();
+    rig.view.apply_restyle(ElementStyle::default());
+    assert!(matches!(
+        rig.sent().as_slice(),
+        [ToileCommand::RestyleConnectors { ids, .. }] if ids == &[cid("c"), cid("d")]
+    ));
+    rig.shift_click(50.0, 50.0);
+    rig.sent();
+    rig.view.apply_restyle(ElementStyle::default());
+    assert!(matches!(
+        rig.sent().as_slice(),
+        [ToileCommand::RestyleElements { ids, .. }] if ids == &[eid("a")]
+    ));
 }
 
 /// The live stroke each presence sample sent since the last call carried.
@@ -2551,6 +2907,7 @@ fn group_node(id: &str, bounds: Rect, parent: Option<&str>) -> DisplayNode {
     DisplayNode::Element(DisplayElement {
         geom: crate::message::DisplayGeom::Group,
         group: parent.map(eid),
+        frame: None,
         ..shape(id, bounds)
     })
 }
@@ -2563,6 +2920,7 @@ fn a_double_click_enters_one_nesting_level() {
     let mut rig = Rig::new();
     let leaf = DisplayElement {
         group: Some(eid("inner")),
+        frame: None,
         ..shape("a", A)
     };
     rig.show(vec![
@@ -4388,6 +4746,25 @@ fn a_refused_show_tells_the_user_a_frame_is_missing() {
     assert_eq!(rig.notices.take().len(), 1, "the user is told once");
 }
 
+/// `TOILE-353`: a paste that kept a picture small tells the user, with the
+/// step that mends it.
+#[test]
+fn a_picture_that_kept_its_thumbnail_is_told() {
+    let mut rig = Rig::new();
+    for (error, words) in [
+        (crate::ToileError::PictureNotCopied, "Copy it again"),
+        (
+            crate::ToileError::PictureTooLarge,
+            "Insert it from its file",
+        ),
+        (crate::ToileError::PictureNotStored, "Paste it again"),
+    ] {
+        rig.answer(ToileEvent::Error(error));
+        let notices = format!("{:?}", rig.notices.take());
+        assert!(notices.contains(words), "{notices}");
+    }
+}
+
 /// `TOILE-UI-470`: on the show the content pass paints the letterbox, then
 /// the slide clipped to the frame on screen, fitted edge to edge.
 #[test]
@@ -4540,6 +4917,65 @@ fn letters_typed_before_the_editor_opens_land_in_the_new_note() {
         Tool::Select,
         "no letter armed a tool"
     );
+}
+
+/// `TOILE-UI-528`: a Logic thread slower than the wait of the board still
+/// gets the letters into the note. The board takes a press meanwhile.
+#[test]
+fn a_late_answer_loses_no_letter_of_a_new_note() {
+    let mut rig = Rig::new();
+    rig.sent();
+    rig.view
+        .set_tool(Tool::Sticky(ambre_core::Rgba::from_bits(0xFFEE_AAFF)));
+    rig.click(160.0, 140.0);
+    let token = created_token(&mut rig).expect("the press places a note");
+    for ms in [1_000.0, 1_001.0 + super::super::landing::LANDING_WAIT.get()] {
+        rig.view
+            .plan_repaint(Instant::<PageLoad>::new(ms), ambre_canvas::HudTick::Idle);
+    }
+    let letter = InputEvent::Key {
+        key: Key::Char(KeyChar::R),
+        mods: ModifierKeys::NONE,
+    };
+    assert_eq!(rig.view.handle_input(&letter), Consumed::No);
+    rig.type_text("r");
+    rig.answer(ToileEvent::ElementCreated {
+        id: eid("t"),
+        correlate: Some(token),
+    });
+    rig.show(vec![DisplayNode::Element(sticky(
+        "t",
+        Rect::new(100.0, 100.0, 300.0, 300.0),
+    ))]);
+    rig.key(Key::Escape, ModifierKeys::NONE);
+    rig.paint();
+    assert!(rig.sent().iter().any(|cmd| matches!(
+        cmd,
+        ToileCommand::SetText { text, .. } if text.text() == "hir"
+    )));
+}
+
+/// `TOILE-UI-533`: a second `Escape` in the frame of the first deselects the
+/// note, as it does a frame later. The click that follows selects it, and
+/// opens no editor over the text just written.
+#[test]
+fn a_key_behind_the_escape_of_an_editor_reaches_the_board() {
+    let mut rig = Rig::with_stickies(&[("a", A)]);
+    rig.click(50.0, 50.0);
+    rig.key(Key::Enter, ModifierKeys::NONE);
+    rig.type_text("!");
+    rig.key(Key::Escape, ModifierKeys::NONE);
+    rig.key(Key::Escape, ModifierKeys::NONE);
+    rig.paint();
+    rig.frame();
+    assert!(rig.view.selection.is_empty(), "the second one deselects");
+    rig.click(50.0, 50.0);
+    assert!(rig.view.editor.is_none(), "one click selects");
+    assert_eq!(rig.view.selection, vec![eid("a")]);
+    assert!(rig.sent().iter().any(|cmd| matches!(
+        cmd,
+        ToileCommand::SetText { text, .. } if text.text() == "hi!"
+    )));
 }
 
 /// `TOILE-UI-528`: `Enter` and a double-click open the editor of a note that

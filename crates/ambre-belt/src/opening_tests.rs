@@ -159,6 +159,26 @@ async fn a_new_document_keeps_the_letters_typed_while_it_opens() {
         )
         .await;
     until(&page, "the home", "!!document.querySelector('.ambre-home')").await;
+    // One letter comes in the task right after the address changes, before
+    // any frame reads the new address.
+    page.browser
+        .script(
+            "const push = history.pushState.bind(history); \
+             history.pushState = (...args) => { \
+               push(...args); \
+               if (!location.pathname.startsWith('/prose/')) return; \
+               const turn = new MessageChannel(); \
+               turn.port1.onmessage = () => { \
+                 const pipe = document.querySelector('.ambre-input'); \
+                 pipe.value = 'A'; \
+                 pipe.dispatchEvent(new InputEvent('input', \
+                   { data: 'A', inputType: 'insertText', bubbles: true })); \
+               }; \
+               turn.port2.postMessage(0); \
+             };",
+            json!([]),
+        )
+        .await;
     relay.pause();
     until(
         &page,
@@ -181,6 +201,6 @@ async fn a_new_document_keeps_the_letters_typed_while_it_opens() {
     assert!(loading(&page).await, "the open is held");
     relay.resume();
     page.wait_canvas().await;
-    // "Hell", then "p me": the key that erased kept its place in the order.
-    until(&page, "the letters", &reads("prose", "Hellp me")).await;
+    // The key that erased kept its place in the order.
+    until(&page, "the letters", &reads("prose", "AHellp me")).await;
 }

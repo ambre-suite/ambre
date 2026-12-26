@@ -182,16 +182,6 @@ impl CellEditor {
         }
     }
 
-    /// Carry the editor to `at` when `session` is its own, where a peer moved
-    /// its cell. Returns whether it moved.
-    pub fn follow(&mut self, session: ambre_bus::Token<EditSession>, at: CellPos) -> bool {
-        if session != self.session {
-            return false;
-        }
-        self.at = at;
-        true
-    }
-
     /// The currently selected substring, or empty when nothing is selected.
     /// Font-free (safe inside a clipboard `copy` / `cut` event). Trame wants a
     /// plain `String`; the core returns an `Option`.

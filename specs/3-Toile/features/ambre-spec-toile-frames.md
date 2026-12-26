@@ -5,8 +5,8 @@
 > A frame is a titled region of the board. It holds the elements a user puts in it, paints behind
 > them, and doubles as a slide when the board is presented.
 
-A frame is an ordinary element with a membership list. That is why moving one, resizing one and
-deleting one need no code of their own.
+A frame is an ordinary element with a membership list. That is why resizing one and deleting
+one need no code of their own.
 
 ---
 
@@ -20,6 +20,7 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TOILE-011` | `INV` | A frame's children MUST paint after the frame: a child's place in the paint order MUST be later than its frame's. | this spec section 3 | `ambre_toile::logic::convergence_tests::frame_children_paint_after_their_frame` -- it creates both children before the frame so the clamp has to fire, and reads the paint order back. The two membership tests this row also cited never read that order. `ambre_toile::logic::state::groups::tests::the_frame_clamp_ends_on_a_duplicate_entry` -- the clamp ends on a paint order holding a duplicate entry; `ambre_toile::logic::convergence_tests::an_ungroup_into_a_frame_lifts_the_children_above_it` -- a framed group ungrouped: its children paint above the frame on both peers, and one undo restores the order | none | verified |
+| `TOILE-348` | `INV` | What a frame takes MUST keep its own paint order as it rises above the frame, with what it holds and with the arrows that end on it. | this spec section 3; `TOILE-011` | `ambre_toile::logic::state::membership::tests::a_taken_group_rises_with_its_order_and_its_arrows` -- a group of two joined to a shape outside, all drawn before the frame | none | verified |
 | `TOILE-049` | `INV` | An element MUST belong to at most one group or frame: joining a frame MUST detach it from its group. | this spec section 3 | `ambre_toile::logic::convergence_tests::set_frame_children_detaches_from_a_group` -- both memberships are read back; `ambre_toile::logic::state::groups::cache_tests::a_member_listed_twice_leaves_its_group_for_a_frame` -- a member two concurrent adds listed twice leaves its group whole | none | verified |
 | `TOILE-272` | `INV` | A frame MUST NOT count as its member an element the board no longer holds, even when its list still names it. | this spec section 3; `TOILE-120` | `ambre_toile::logic::convergence_tests::a_frame_entry_for_a_deleted_element_names_no_member` -- a frame add concurrent with the delete, read on both peers and on a fresh load of the stored bytes, each with caches equal to a rebuild | none | verified |
 | `TOILE-051` | `CONC` | A frame's speaker-notes container MUST exist from its birth, so two peers editing it first MUST converge. | this spec section 3; `TOILE-029` | `ambre_toile::logic::convergence_tests::concurrent_notes_edits_converge` | none | verified |
@@ -27,6 +28,12 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-252` | `CONC` | Two users naming one frame at once MUST converge on one writer's whole name. | this spec section 3; `TOILE-018` | `ambre_toile::logic::convergence_tests::concurrent_names_converge_on_one_whole_name` -- two peers naming one frame, converging on one of the two names entire | none | verified |
 | `TOILE-253` | `OBS` | A frame MUST show its title on the board, outside its own box so nothing inside it is covered. A frame nobody named MUST show a placeholder in its place. | this spec section 4 | `ambre_toile::ui::render::tests::a_named_frame_reserves_a_title_band_above_itself` -- the band above the frame's own top edge, starting at its corner, widening with the title; `ambre_toile::ui::render::tests::an_unnamed_frame_reads_as_a_placeholder` -- the placeholder standing in, and never empty; `ambre_toile::ui::tool::machine::tests::an_unnamed_frame_can_still_be_pressed_by_its_band` -- the placeholder band takes a press; `ambre_toile::ui::render::tests::a_frame_title_is_drawn_above_the_frame_in_its_ink` -- the glyphs shaped with the shipped face, drawn above the frame's top edge in screen space, a title in the title ink and the placeholder in the secondary ink | none | verified |
 | `TOILE-255` | `OBS` | A presentation MUST NOT paint a frame's title: a slide shows the board's content, not its structure. | this spec section 4; `TOILE-UI-083` | type-level -- the title pass has one call site, inside the content pass's `if !present`, so a slide cannot reach it | none | verified |
+| `TOILE-340` | `INV` | A drop MUST put a frame in another one only when its whole box fits. | this spec section 3; section 5 | `ambre_toile::logic::state::membership::tests::a_frame_nests_only_whole` -- a frame across the edge, then inside; `ambre_toile::message::placement::tests::a_frame_takes_a_frame_whole_and_no_backdrop` -- a frame within, and one across the edge | none | verified |
+| `TOILE-350` | `INV` | A drop MUST NOT put in a frame an element that covers it and reaches past it. | this spec section 3; section 5 | `ambre_toile::logic::state::membership::tests::a_frame_nests_only_whole` -- a backdrop larger than the frame, dropped over it; `ambre_toile::message::placement::tests::a_frame_takes_a_frame_whole_and_no_backdrop` -- a background of the very size of the frame is taken, and so is a banner wider than it | none | verified |
+| `TOILE-345` | `CONC` | When two peers drop one element into two frames at once, every peer MUST read the same one of the two as its frame, and the next drop MUST leave the element in one list at most. | this spec section 3; `TOILE-266` | `ambre_toile::logic::state::membership::tests::two_drops_into_two_frames_read_as_one_holder` -- both lists name the element on both peers, one frame alone carries it, and one drop outside empties both lists; proptest -- `ambre_toile::logic::convergence_tests::two_peers_converge`, where each move and each create settles | none | verified |
+| `TOILE-346` | `CONC` | An element dropped into a frame a peer deletes at the same time MUST stay on the board, where it was dropped. | this spec section 3; `TOILE-271` | `ambre_toile::logic::state::membership::tests::a_drop_into_a_frame_a_peer_deletes_keeps_the_element` -- both peers, their caches equal to a fresh load | none | verified |
+| `TOILE-UI-518` | `OBS` | A drag MUST outline each frame that its release would put a dragged element in, and no other frame. | this spec section 4; `TOILE-339` | `ambre_toile::ui::view::driver::view_tests::a_drag_outlines_the_frame_that_takes_it_and_escape_drops_it` -- over the board, then a frame, then another; `ambre_toile::ui::render::tests::a_receiving_frame_wears_the_outline_of_a_selected_shape` | none | verified |
+| `TOILE-UI-520` | `OBS` | A dragged frame or group MUST paint its members at their new place during the drag. | this spec section 4; `TOILE-UI-270` | `ambre_toile::ui::view::driver::view_tests::a_dragged_frame_paints_its_members_with_it` -- a locked member painted at the offset of its frame, and the frame offered to itself by no outline | none | verified |
 
 ### 1.2 Add a selection to a frame
 
@@ -65,15 +72,34 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-262` | `FRAME` | An edit that types nothing over a frame nobody named MUST rename nothing: the placeholder is never written. | this spec section 4 | `ambre_toile::ui::edit::tests::an_untouched_placeholder_commits_nothing` | none | verified |
 | `TOILE-UI-390` | `FAIL` | Given a pan that carries a frame off screen while its title is edited, the editor MUST NOT close: scrolling is not leaving. | this spec section 4; `features/ambre-spec-toile-text-editing.md` (`TOILE-UI-210`) | `ambre_toile::ui::view::driver::view_tests::a_title_editor_outlives_a_pan_and_leaves_with_the_board` -- the editor fetches its frame, a pan writes no rename, and the board's word that the frame is gone closes it with no write and one notice | none | verified |
 
+### 1.6 Drop an element on a frame
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `TOILE-339` | `POST` | A move that ends with the centre of an element inside a frame MUST make it a member of that frame, the top-most one where several overlap. A move that ends outside its frame MUST take it out. | this spec section 3 | `ambre_toile::logic::state::membership::tests::a_drop_joins_the_frame_under_it_and_leaves_the_one_behind` -- into a frame, within it, over to a second one, onto a third that overlaps it, then onto empty board; `ambre_toile::logic::state::membership::tests::each_dropped_element_is_judged_on_its_own` -- two elements of one drag, then an alignment; `ambre_toile::message::placement::tests::a_frame_takes_an_element_by_its_centre` -- the edge itself, one unit past it, and a turned frame; `ambre_belt::toile::tests::two_elements_dropped_in_a_frame_leave_with_it` -- by the real keys and presses, both ways, in Chrome and Firefox | none | verified |
+| `TOILE-341` | `POST` | An element drawn, pasted, duplicated or born of a boolean operation MUST join the frame it lands in, by the rule of a drop. | this spec section 3; `TOILE-339` | `ambre_toile::logic::state::membership::tests::what_is_born_over_a_frame_joins_it` -- a shape, a stroke, a duplicate, the result of a union, then a copied frame whose member stays its own | none | verified |
+| `TOILE-342` | `POST` | A drop MUST be one undo item: the place, the membership and the paint order go back together. | this spec section 3 | `ambre_toile::logic::state::membership::tests::a_drop_undoes_as_one` -- a drag from one frame to another, the three read back after one undo and one redo | none | verified |
+| `TOILE-343` | `FRAME` | A drop MUST NOT take an element out of its group: a group joins a frame as one, by the centre of its box. | this spec section 3 | `ambre_toile::logic::state::membership::tests::a_group_joins_as_one` -- a group dropped in a frame, then one member dragged far outside it | none | verified |
+| `TOILE-347` | `FRAME` | A frame drawn, moved or resized over an element MUST NOT take it, and a frame resized away from a member MUST keep it. | this spec section 3; section 6 | `ambre_toile::logic::state::membership::tests::a_frame_that_covers_an_element_takes_nothing` | none | verified |
+| `TOILE-UI-519` | `FAIL` | `Escape` during a drag MUST drop the outline and leave every membership as it was. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::a_drag_outlines_the_frame_that_takes_it_and_escape_drops_it` -- no command leaves after the key, nor on the release that follows | none | verified |
+
+### 1.7 Move a frame
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `TOILE-344` | `POST` | A moved frame MUST carry its members, however deep the frames and the groups inside it go, a locked member included, and each of them once. | this spec section 3; `TOILE-033` | `ambre_toile::logic::state::membership::tests::a_container_carries_its_locked_members` -- a drag, a drag that names the members too, and an alignment; `ambre_toile::logic::state::membership::tests::a_frame_nests_only_whole` -- a frame in a frame; `ambre_toile::logic::state::membership::tests::a_drop_ends_on_two_frames_that_hold_each_other` -- a cycle two peers wrote | none | verified |
+| `TOILE-349` | `FRAME` | A moved frame MUST NOT move an element it does not hold, though the element lies in its box. | this spec section 3; `TOILE-345` | `ambre_toile::logic::state::membership::tests::a_frame_that_covers_an_element_takes_nothing` -- a bystander in the box of a dragged frame; `ambre_toile::logic::state::membership::tests::two_drops_into_two_frames_read_as_one_holder` -- an element on the list of a frame that does not hold it | none | verified |
+
 * **Budget.** the membership change under 1 ms, the transform-command row of
-  `ambre-spec-budgets.md section 1`. The clamp re-materializes the whole paint order per moved
-  child, so the figure is per child out of order and no bench measures it.
+  `ambre-spec-budgets.md section 1`. The clamp reads the paint order once per frame that takes
+  something, and no bench measures it.
 * **Boundary.** none of its own: a frame and its membership live in the Logic thread's document and
   leave as bytes the Sync worker seals (`ZK-001`).
-* **Verification.** 25 `verified`. What holds is membership as data, the title beside it, and what a
-  press or a double-click on it does. An element joins one frame, detaches from its group and paints
-  after it in one undo item, and the notes and the name converge. The membership gesture is driven
-  through what it refuses and skips, and the title's glyphs are read back.
+* **Verification.** 40 `verified`. What holds is membership as data and what a drop makes of it. So
+  do the title, and what a press or a double-click on it does. An element joins one frame, detaches
+  from its group and paints after it in one undo item, and the notes and the name converge. The
+  membership gesture is driven through what it refuses and skips, and the title's glyphs are read
+  back.
 
 ---
 
@@ -82,6 +108,8 @@ status values are normative in `ambre-spec-template.md`.
 | Alice does | Bob does | The document holds | Each user sees | Test |
 |---|---|---|---|---|
 | adds a shape to a frame | adds the same shape to another frame | the shape in one of the two frames, never in both | the shape in the frame that won, and no duplicate | `logic::convergence_tests::set_frame_children_detaches_from_a_group` |
+| drags a shape into a frame | drags the same shape into another frame | the shape on both lists | the shape in one frame, the same on both screens, until the next drop (`TOILE-345`) | `logic::state::membership::tests::two_drops_into_two_frames_read_as_one_holder` |
+| drags a shape into a frame | deletes that frame | the shape where Alice dropped it, in no frame | the shape alone on the board (`TOILE-346`) | `logic::state::membership::tests::a_drop_into_a_frame_a_peer_deletes_keeps_the_element` |
 | adds a shape to a frame | brings that shape to the back | the membership, and a paint order the clamp corrected | the shape above its frame on both screens (`TOILE-011`) | `logic::convergence_tests::frame_children_paint_after_their_frame` |
 | adds the first shape to an empty frame | adds another shape to the same frame at the same moment | one member list holding both shapes, each once | both shapes in the frame, above it, on both screens (`TOILE-298`) | `logic::convergence_tests::concurrent_first_children_of_one_frame_converge` |
 | edits the frame's speaker notes | edits the same notes at the same moment | both sentences, character by character | one merged text, with neither sentence lost | `logic::convergence_tests::concurrent_notes_edits_converge` |
@@ -118,8 +146,42 @@ resizing, rotating, reordering and deleting a frame use the ordinary element com
    (`TOILE-049`);
 5. stop and write nothing when neither list changed (`TOILE-102`);
 6. prune a group the move emptied;
-7. clamp every child that sits below the frame in the paint order to just above it (`TOILE-011`);
+7. clamp to just above the frame what sits below it in the paint order (`TOILE-011`). Each child
+   rises with all it holds and with the arrows that end on it (`TOILE-348`);
 8. commit once, so the membership and the clamp undo together (`TOILE-048`).
+
+**Which frame takes an element.** One pure rule answers, over the unturned boxes and their angles. The
+engine writes by it and the view previews by it, so a drag never promises what its release does not
+do (`TOILE-UI-518`).
+
+* An element is taken by its centre, the edge of the frame included (`TOILE-339`).
+* A frame is taken only whole (`TOILE-340`).
+* An element that covers the frame and reaches past it is a backdrop, and stays under it
+  (`TOILE-350`).
+* The top-most frame wins. A nested frame paints above the one that holds it (`TOILE-011`), so the
+  inner one takes the drop.
+
+**Steps, when a gesture places elements.** A drag, a nudge by an arrow key and an alignment run them.
+Each birth does too: a drawing, a paste, a duplicate, a boolean result (`TOILE-341`). An import
+does not, since its file states the membership.
+
+1. keep the elements the gesture moves by themselves. A locked one does not move, and one that
+   another of them carries follows its container (`TOILE-344`);
+2. move them with all they hold, then recompute the group boxes;
+3. leave a member of a group to its group (`TOILE-343`);
+4. ask the rule for the frame under each one. A frame the gesture carries is not a candidate, and
+   each element is judged on its own;
+5. take the element off every other frame's list, and add it to that frame's, unless it is there
+   already;
+6. commit once, with the move (`TOILE-342`).
+
+A lock on a frame holds its box, its style and its place in the order. It still takes and gives members, as it
+does through the menu: a template locks its frames so that a user can work inside them.
+
+**One element, one frame.** Two drops at once leave the element on two lists (`TOILE-345`). The
+reader takes the enclosing group first, then the frame with the smallest id, so every peer names one
+holder. That frame alone carries the element, in a move and in a copy. No peer repairs the lists:
+the next drop writes one.
 
 **A list entry can outlive its element.** A delete takes the id off every list that names it
 (`TOILE-271`). A frame add concurrent with that delete still leaves the entry in the merged list.
@@ -152,7 +214,9 @@ is the format's (`TOILE-029`), and the frame is the place the code applies it (`
 
 **Code:**
 
-* `crates/ambre-toile/src/logic/state/frames.rs` -- the membership handler and the clamp;
+* `crates/ambre-toile/src/message/placement.rs` -- the rule that names the frame taking an element;
+* `crates/ambre-toile/src/logic/state/membership.rs` -- what a move carries, and what a drop writes;
+* `logic/state/frames.rs` -- the membership handler and the clamp;
 * `logic/state/groups.rs` -- the tree helpers both frames and groups share;
 * `logic/state/elements.rs` -- the birth seed of the two containers;
 * `logic/state/derive.rs` -- the frame's paint node, and the snapshot the presentation pass takes of
@@ -165,6 +229,7 @@ is the format's (`TOILE-029`), and the frame is the place the code applies it (`
 | Trigger | Sends |
 |---|---|
 | the frame tool, dragged on the board | `CreateElement` with the frame kind (`features/ambre-spec-toile-tools.md`) |
+| a drag, a nudge or an alignment that ends over a frame | the command of that gesture, which also writes the membership (`TOILE-339`) |
 | a press on a frame's title | nothing: the selection is the view's own (`TOILE-254`, `TOILE-256`) |
 | a double-click on a frame's title | `RenameFrame`, once the edit closes (`TOILE-261`, `TOILE-262`) |
 | a pan that carries the frame off screen, its title under edit | nothing: the editor stays open on the frame it fetched (`TOILE-UI-390`) |
@@ -185,8 +250,15 @@ numbers a frame by its place in the deck, and a second numbering here would call
 different things. It is never written to the document, and an edit that types nothing over it
 renames nothing (`TOILE-262`).
 
-**What no surface offers.** Dropping an element into a frame by dragging it there. The context
-menu adds and removes (`TOILE-UI-149`), and membership is never implied by position.
+**What a drag shows.** The frame that would take the dragged element wears the outline of a selected
+shape, without its handles (`TOILE-UI-518`). A frame that holds the element already shows nothing,
+since the release would change nothing. The outline goes with the drag: on its release, on `Escape`
+(`TOILE-UI-519`), and when the element moves away. A dragged frame paints all it holds at its new
+place (`TOILE-UI-520`).
+
+**The menu stays.** "Add to frame" and "Remove from frame" write the membership without a move
+(`TOILE-UI-149`). An element removed that way still lies in the frame's box, and the next move that
+ends there puts it back.
 
 ---
 
@@ -195,7 +267,12 @@ menu adds and removes (`TOILE-UI-149`), and membership is never implied by posit
 | Decision | Rejected alternative | Why not |
 | :--- | :--- | :--- |
 | A frame is an element | a parallel container map, with a duplicated lifecycle and a per-frame stack | as an element, move, resize, rotate, delete and reorder apply for free and there is one paint order rather than one per frame; only the frame-specific content needs handlers |
-| Membership is declared, never spatial | membership by containment, recomputed on every move | a user drags a shape across a frame constantly, so every drag would change the document, and two overlapping frames would leave the membership ambiguous |
+| Membership is a stored list, written once by the drop | membership by containment, computed by each reader | an element the user removed from a frame would be back at the next read, and a resize of the frame would change what a slide holds. The list is what a peer, a copy and a presentation read |
+| Membership is a stored list, written once by the drop | the context menu alone, which the earlier design carried | nobody found the entry, and a frame moved without what lay on it |
+| The centre of an element decides | its whole box | a note half over the edge would stay out while the user sees it in. The centre is what a marquee judges by as well |
+| The centre of an element decides | the place of the pointer | a paste, a nudge and an alignment have none, and one selection would join as a block |
+| A frame joins only whole | the centre, as every other element | two slides side by side touch and overlap, and one would swallow the other |
+| A drag writes the place and the membership in one command | a second command for the membership | an undo would take back half the gesture, and a peer could see the element between the two |
 | A frame's name is one register | a character-wise text, like the speaker notes | a title is short and written by one person at a time. Two writers would interleave into a third title nobody typed, where a register converges on one of the two whole |
 | The ordering rule is enforced, not assumed | trusting the writers | a concurrent reorder can put a child under its frame, and the frame would then paint over its own contents. Clamping is cheap and makes the nesting a property rather than a convention |
 | The ordering rule is enforced, not assumed | painting the frame in a pass of its own | a frame painted in its own pass is always in front or always behind, so the paint order stops saying anything about two frames overlapping, and the author loses a control they had |
@@ -208,9 +285,9 @@ menu adds and removes (`TOILE-UI-149`), and membership is never implied by posit
 
 ## 6. NOT BUILT, AND NOT YET RULED
 
-* **Nothing puts an element into a frame by dragging it.** The only trigger is a context-menu entry
-  that requires the selection to already sit inside the frame's box. A frame is therefore a region
-  a user fills only by drawing inside it first.
+* **A frame drawn around elements takes none of them** (`TOILE-347`). Taking them would make a drawing
+  or a resize change the membership of elements the user did not touch. Some boards do it on a
+  drawing, and the owner has not ruled.
 * **The title's click target is an estimate.** The band's width is measured at six tenths of an em
   per character. The exact advance is known only once the text is shaped, and the target has to
   exist on a host with no font at all. A title of wide glyphs therefore reaches past its own band,
@@ -223,8 +300,7 @@ menu adds and removes (`TOILE-UI-149`), and membership is never implied by posit
   opens, from the camera of that moment, while the painted band is screen space. Zooming mid-edit
   grows or shrinks the text being typed, and the committed title returns to the band's own size.
 * **A resized frame does not carry its members.** The members keep their world positions, so shrinking
-  a frame leaves them outside it and nothing says whether they are still members. They are.
-* **Nesting a frame in a frame is neither allowed nor refused.** The handler refuses only the frame
-  joining itself, so a frame may be added to another frame's membership, and the clamp then orders
-  them. What that means for the presentation deck is not ruled
+  a frame leaves them outside it. They stay its members (`TOILE-347`).
+* **A slide in a slide.** A frame joins another one (`TOILE-340`). What that means for the
+  presentation deck is not ruled
   (`features/ambre-spec-toile-presentation.md`).

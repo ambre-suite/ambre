@@ -12,7 +12,7 @@ use ambre_core::{
 use ambre_murmure::chrome::MurmureRelay;
 use leptos::prelude::*;
 
-use super::parts;
+use super::parts::{self, Look, Voice};
 use crate::deletion::{Deletion, Flow, Progress, Settled, Stage, Transfer};
 use crate::doc_list::DocItem;
 use crate::outbox::ShellOutbox;
@@ -28,7 +28,7 @@ pub(super) fn AccountSection(
     view! {
         <section class="ambre-settings-sessions ambre-settings-account" aria-label=tr!("Account")>
             <h3>{tr!("Account")}</h3>
-            {parts::button(parts::QUIET, tr!("Delete my account..."), move || {
+            {parts::button(Look::Quiet, tr!("Delete my account..."), move || {
                 open.set(Openness::Closed);
                 to_logic.with_value(|outbox| deletion.act(|flow| flow.begin(outbox)));
             })}
@@ -122,19 +122,19 @@ pub(crate) fn DeletionDialog(
         Stage::Closed => ().into_any(),
         Stage::Reading => vec![
             title(tr!("Delete my account")),
-            parts::line(Some("status"), tr!("Reading what your account holds...")),
+            parts::line(Some(Voice::Status), tr!("Reading what your account holds...")),
             parts::actions(vec![run.cancel()]),
         ]
         .into_any(),
         Stage::Unread => vec![
             title(tr!("Delete my account")),
             parts::line(
-                Some("alert"),
+                Some(Voice::Alert),
                 tr!("What your account holds could not be read. Check the connection."),
             ),
             parts::actions(vec![
                 run.cancel(),
-                run.button(parts::QUIET, tr!("Try again"), Flow::begin),
+                run.button(Look::Quiet, tr!("Try again"), Flow::begin),
             ]),
         ]
         .into_any(),
@@ -144,7 +144,7 @@ pub(crate) fn DeletionDialog(
         Stage::Confirm => confirm_face(run).into_any(),
         Stage::Running(progress) => vec![
             title(tr!("Deleting your account")),
-            parts::line(Some("status"), progress.map_or_else(String::new, leaving)),
+            parts::line(Some(Voice::Status), progress.map_or_else(String::new, leaving)),
             parts::line(
                 None,
                 tr!("Keep this page open. If it closes, your next sign-in offers to finish the deletion."),
@@ -165,7 +165,7 @@ pub(crate) fn DeletionDialog(
             passphrase_form(
                 run,
                 tr!("Finish the deletion"),
-                run.button(parts::QUIET, tr!("Keep my account"), Flow::keep),
+                run.button(Look::Quiet, tr!("Keep my account"), Flow::keep),
             ),
         ]
         .into_any(),
@@ -225,7 +225,7 @@ impl Run {
     /// A button that runs `step`.
     fn button(
         self,
-        look: &'static str,
+        look: Look,
         label: impl Into<String>,
         step: impl Fn(&mut Flow, &ShellOutbox) + 'static,
     ) -> AnyView {
@@ -234,7 +234,7 @@ impl Run {
 
     /// The button that closes the dialog.
     fn cancel(self) -> AnyView {
-        self.button(parts::QUIET, tr!("Cancel"), |flow, _| flow.close())
+        self.button(Look::Quiet, tr!("Cancel"), |flow, _| flow.close())
     }
 }
 
@@ -248,7 +248,7 @@ fn refusal(cause: &ambre_bus::AuthFailure) -> AnyView {
     } else {
         failure::auth(cause)
     };
-    parts::styled_line("ambre-delete-refusal", Some("alert"), text)
+    parts::styled_line("ambre-delete-refusal", Some(Voice::Alert), text)
 }
 
 /// The row of one holding, with `end` at its end.
@@ -381,15 +381,24 @@ fn plan_face(run: Run, flow: &Flow, names: Names, me: RwSignal<Option<Id<User>>>
     face
 }
 
-/// A line under the row of a holding, which `parts` answers. A `group` takes
-/// its text as its name.
-fn under(
-    class: &'static str,
-    role: Option<&'static str>,
-    text: &'static str,
-    parts: Vec<AnyView>,
-) -> AnyView {
-    let name = (role == Some("group")).then_some(text);
+/// What a line under the row of a holding is to a screen reader.
+#[derive(Clone, Copy)]
+enum Under {
+    /// Text the reader meets in its order.
+    Plain,
+    /// A wait, read aloud when it appears.
+    Wait,
+    /// A group of choices, which takes the text as its name.
+    Choices,
+}
+
+/// A line under the row of a holding, which `parts` answers.
+fn under(class: &'static str, kind: Under, text: &'static str, parts: Vec<AnyView>) -> AnyView {
+    let (role, name) = match kind {
+        Under::Plain => (None, None),
+        Under::Wait => (Some(Voice::Status.role()), None),
+        Under::Choices => (Some("group"), Some(text)),
+    };
     view! { <li class=class role=role aria-label=name><span>{text}</span>{parts}</li> }.into_any()
 }
 
@@ -406,18 +415,14 @@ fn erase_question(run: Run, holding: Holding) -> AnyView {
         )
     };
     let buttons = vec![
-        run.button(parts::QUIET, tr!("Cancel"), |flow, _| flow.spare()),
-        run.button(
-            parts::DANGER,
-            tr!("Delete for ever"),
-            move |flow, outbox| {
-                flow.erase(outbox, &holding);
-            },
-        ),
+        run.button(Look::Quiet, tr!("Cancel"), |flow, _| flow.spare()),
+        run.button(Look::Danger, tr!("Delete for ever"), move |flow, outbox| {
+            flow.erase(outbox, &holding);
+        }),
     ];
     under(
         "ambre-delete-heirs ambre-delete-doubt",
-        None,
+        Under::Plain,
         effect,
         buttons,
     )
@@ -430,7 +435,7 @@ fn owner_choice(run: Run, me: Option<Id<User>>, transfer: &Transfer) -> AnyView 
     let Some(members) = &transfer.members else {
         return under(
             CLASS,
-            Some("status"),
+            Under::Wait,
             tr!("Reading the members..."),
             Vec::new(),
         );
@@ -439,16 +444,16 @@ fn owner_choice(run: Run, me: Option<Id<User>>, transfer: &Transfer) -> AnyView 
         .into_iter()
         .map(|member| {
             let name = member.display_name.as_str().to_owned();
-            run.button(parts::QUIET, name.clone(), move |flow, outbox| {
+            run.button(Look::Quiet, name.clone(), move |flow, outbox| {
                 flow.transfer_to(outbox, document, member.user_id, name.clone());
             })
         })
         .collect();
     if heirs.is_empty() {
         let none = tr!("No other member can own it. Delete it instead.");
-        return under(CLASS, None, none, heirs);
+        return under(CLASS, Under::Plain, none, heirs);
     }
-    under(CLASS, Some("group"), tr!("New owner"), heirs)
+    under(CLASS, Under::Choices, tr!("New owner"), heirs)
 }
 
 /// The last question: what is erased, what stays, and the passphrase.
@@ -476,7 +481,7 @@ fn confirm_face(run: Run) -> Vec<AnyView> {
         passphrase_form(
             run,
             tr!("Delete my account"),
-            run.button(parts::QUIET, tr!("Back"), |flow, _| flow.back()),
+            run.button(Look::Quiet, tr!("Back"), |flow, _| flow.back()),
         ),
     ]
 }
