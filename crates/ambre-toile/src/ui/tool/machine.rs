@@ -115,8 +115,7 @@ impl PenNode {
 /// `tremble` on either axis: the release then places a default box.
 fn dragged_box(start: Point, current: Point, tremble: Px<Board>) -> Option<Rect> {
     let rect = Rect::from_points(start, current).abs();
-    (rect.width() >= f64::from(tremble.get()) && rect.height() >= f64::from(tremble.get()))
-        .then_some(rect)
+    (rect.width() >= tremble.get() && rect.height() >= tremble.get()).then_some(rect)
 }
 
 /// In-flight gesture for the single-commit creation tools (Pen builds across
@@ -200,7 +199,7 @@ impl ToolMachine {
     /// tremble of its press.
     pub fn is_click(&self, world: Point) -> bool {
         self.still
-            .is_some_and(|at| world.distance(at) <= f64::from(self.tremble.get()))
+            .is_some_and(|at| world.distance(at) <= self.tremble.get())
     }
 
     /// Where a gesture stands with the pointer at `world`: at the press while
@@ -585,7 +584,7 @@ impl ToolMachine {
         // The finishing double-click lands a duplicate press on the last node,
         // within a tremble of it. Drop the trailing near-duplicates so the path is not degenerate.
         while let [.., before, last] = nodes.as_slice()
-            && last.pt.distance(before.pt) <= f64::from(self.tremble.get())
+            && last.pt.distance(before.pt) <= self.tremble.get()
         {
             nodes.pop();
         }

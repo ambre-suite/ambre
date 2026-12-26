@@ -294,6 +294,7 @@ impl ToileState {
                 correlate: None,
             })
             .collect();
+        display.push(ToileEvent::Copied(roots));
         display.push(self.viewport_event());
         display.push(self.undo_state_event());
         self.emit_with_update(display)

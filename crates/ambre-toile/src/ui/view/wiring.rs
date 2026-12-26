@@ -183,6 +183,7 @@ impl ToileView {
             edit_dirty: false,
             edit_pointer_down: false,
             click_edit_candidate: None,
+            copied_over: None,
             last_pointer: Point::new(canvas_width.get() / 2.0, canvas_height.get() / 2.0),
             panning: None,
             kinetic: Default::default(),
