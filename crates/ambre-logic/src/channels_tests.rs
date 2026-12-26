@@ -885,6 +885,13 @@ fn threaded_channel() -> (Id<Channel>, ChannelState, Id<Segment>, Id<Document>) 
         .expect("export")
         .expect("in");
     stored.mark_final(old).expect("mark");
+    // A message of the live segment: an open that shows none loads `old`.
+    let draft = MessageDraft {
+        text: "after".to_owned(),
+        mentions: Vec::new(),
+        styles: Vec::new(),
+    };
+    stored.send(&draft, Id::<User>::mint(), NOW).expect("send");
     (channel_id, stored, old, thread)
 }
 
@@ -3653,6 +3660,40 @@ fn unloaded_final(
     );
     assert_eq!(sent(sync), [Sent::Open(closed.document_id())]);
     (channel_id, closed, active)
+}
+
+/// A rotation leaves the channel on a new segment with no message. A client
+/// that opens it cold has no row to reach, so the segment before opens by
+/// itself, once. A channel with a message opens it for no one.
+#[test]
+fn a_channel_that_opens_on_no_message_opens_the_segment_before() {
+    for speaks in [false, true] {
+        let (mut first, _first_ui, first_sync) = harness();
+        let (channel_id, last, _) = unloaded_final(&mut first, &first_sync);
+        if speaks {
+            command(&mut first, channel_id, send("hi", Vec::new()));
+        }
+        let stored = first
+            .rt_mut()
+            .channels_mut()
+            .remove(&channel_id)
+            .expect("channel");
+        let (mut state, _ui, sync) = harness();
+        state.handle_logic_command(LogicCommand::OpenChannel { channel_id });
+        state.handle_logic_event(LogicEvent::ChannelDocuments {
+            channel_id,
+            documents: listing(&stored),
+        });
+        serve(&mut state, &stored, stored.meta_id().document_id());
+        drain(&sync);
+        serve(&mut state, &stored, stored.active_id().document_id());
+        assert!(state.rt().channels().contains_key(&channel_id));
+        let opened = sent(&sync)
+            .into_iter()
+            .filter(|s| *s == Sent::Open(last.document_id()))
+            .count();
+        assert_eq!(opened, usize::from(!speaks), "a message: {speaks}");
+    }
 }
 
 /// A channel whose closing segment is listed, opening in a second
