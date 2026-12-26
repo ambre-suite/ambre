@@ -139,7 +139,7 @@ impl ChannelState {
         session.export(doc).map(Some)
     }
 
-    /// The pins of the channel, newest first, at most [`PIN_CAP`]
+    /// The pins of the channel, newest first, at most `PIN_CAP`
     /// (`MURMURE-339`). Two concurrent pins at the cap leave one entry too
     /// many, and every member then reads the same newest ones.
     pub fn pins(&mut self) -> Vec<Pin> {
