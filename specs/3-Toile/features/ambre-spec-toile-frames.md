@@ -256,7 +256,7 @@ is the format's (`TOILE-029`), and the frame is the place the code applies it (`
 | a pan that carries the frame off screen, its title under edit | nothing: the editor stays open on the frame it fetched (`TOILE-UI-390`) |
 | "Add to frame", in the context menu over a selection inside a frame | `SetFrameChildren` adding the selection (`TOILE-099`, `features/ambre-spec-toile-menus.md`) |
 | "Remove from frame", in the same menu | `RemoveFromFrames` naming the selection (`TOILE-UI-149`), offered when a frame holds part of it (`TOILE-UI-384`) |
-| typing in a deck row's name field | `RenameFrame` for that frame (`features/ambre-spec-toile-presentation.md section 4`) |
+| typing in a deck row's name field | `RenameFrame` for that frame (`TOILE-247`, `features/ambre-spec-toile-presentation.md section 4`) |
 
 **What a frame looks like.** A rectangle painted from its own style, before its members,
 so it reads as a background rather than a box drawn over them. Its title sits above its top-left

@@ -182,6 +182,9 @@ pub fn import_deck(read: &ImportedDeck, thumbs: &[Option<Pixels>], format: FileF
 | a PowerPoint file dropped on the board | the Office module reads it, and the deck lands at the drop point (`TOILE-IO-165`) |
 | the Ambre menu's import entry | the picker offers `.pptx` and `.odp`, and the deck lands in the middle of the viewport (`TOILE-IO-225`, `TOILE-IO-167`, `TOILE-IO-180`) |
 | an OpenDocument presentation dropped on the board | the Office module reads it as the deck its PowerPoint twin reads (`TOILE-IO-177`) |
+
+| Event | Behaviour |
+|---|---|
 | the first import of a session | waits for the Office module, which the Sync worker fetches once (`ARCH-081`) |
 | an import that landed | the shared notice says how many elements arrived, and what was dropped (`TOILE-IO-022`) |
 

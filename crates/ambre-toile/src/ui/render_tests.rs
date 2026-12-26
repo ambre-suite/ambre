@@ -856,6 +856,39 @@ fn overlay_draws_box_and_handles_for_single_selection() {
     );
 }
 
+/// `TOILE-UI-584`: a frame paints its fill first, then its outline, each in the
+/// colour its style stores.
+#[test]
+fn a_frame_paints_its_fill_then_its_outline() {
+    let DisplayNode::Element(mut frame) = elem(
+        "f",
+        DisplayGeom::Frame("Plan".into()),
+        Rect::new(0.0, 0.0, 50.0, 50.0),
+    ) else {
+        panic!("elem builds an element")
+    };
+    frame.style.fill = Some(ambre_core::Rgba::from_bits(0xFFEE_DDFF));
+    frame.style.stroke = Some(ambre_core::Rgba::from_bits(0x1122_33FF));
+    let (fill, stroke) = (frame.style.fill, frame.style.stroke);
+    let surface = paint(&board(vec![DisplayNode::Element(frame)]));
+    let painted: Vec<_> = surface
+        .ops()
+        .iter()
+        .filter_map(|op| match op {
+            DrawOp::FillPath { color } => *color,
+            DrawOp::StrokePath { color, .. } => *color,
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        painted,
+        [fill, stroke].map(|c| style_color(
+            c.unwrap(),
+            ambre_core::Bounded::<ambre_core::Opacity>::OPAQUE
+        ))
+    );
+}
+
 /// `TOILE-UI-518`: a frame that takes a dragged element wears the outline of a
 /// selected shape, and no handle.
 #[test]

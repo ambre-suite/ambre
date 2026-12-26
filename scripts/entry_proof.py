@@ -92,7 +92,6 @@ SHARED = frozenset({
 # edit moves the digest, so the row is then held. A digest that names no row
 # fails, so the list only shrinks.
 AWAITED = frozenset({
-    "a00441a3c59a",  # ambre-spec-toile-clipboard: the browser cut event
     "cebd3ea142fd",  # ambre-spec-toile-connectors: `Delete` with an arrow selected
     "ae7dfa38be2a",  # ambre-spec-toile-connectors: a z-order entry with an arrow selected
 })
@@ -100,8 +99,8 @@ AWAITED = frozenset({
 # The first header cell of a table that states no act of the user.
 REFERENCE = frozenset({
     "`TrameEvent`", "Drawn", "Element", "Event", "Family", "Figure of the line",
-    "Form", "Kind", "Option", "Preset", "Property", "Question", "Setting",
-    "State", "The cell", "Value", "What",
+    "Form", "Kind", "Option", "Pass", "Preset", "Property", "Question",
+    "Setting", "State", "The cell", "Value", "What",
 })
 # The words of a first cell that name an act of the user.
 ACT = re.compile(

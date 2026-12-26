@@ -464,6 +464,11 @@ impl FrameHost {
         self.view.set_document(document_id);
     }
 
+    /// The page left the active document and shows none.
+    pub fn leave_document(&mut self) {
+        self.view.leave_document();
+    }
+
     /// The shell sent the open of the active document.
     pub fn document_opened(&mut self) {
         self.view.document_opened();
