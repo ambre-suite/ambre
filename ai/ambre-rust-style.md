@@ -33,6 +33,8 @@ Read this section at session start. Each line points to the section below that d
   * Make what a sibling file reads `pub(super)`, never `pub(crate)` ([Module layout](#module-layout)).
   * Run `just primitives-rekey` after a move ([Module layout](#module-layout)).
   * Split along responsibilities, never a file per `fn` ([Module layout](#module-layout)).
+* Give a screen that decides a `State`, a `Msg` and one `update`, in a file that names no Leptos type ([Forms](#forms)).
+* Keep a screen that only shows values and runs commands in plain Leptos ([Forms](#forms)).
 * Borrow before you clone, and never allocate on a hot path ([Performance](#performance)).
 * Write no `unsafe`, as the Security pillar of the Core of `README.md` states ([Unsafe code and panics](#unsafe-code-and-panics)).
 * Never panic outside tests: no `unwrap`, `expect`, `panic!` or out-of-bounds index ([Unsafe code and panics](#unsafe-code-and-panics)).
@@ -354,6 +356,41 @@ has no line, so the gate fails until the change types it.
     Read it before you open a file of the crate.
   * Split along responsibilities, so a usual change touches one or two files. Never a file per
     `fn`, and never a split that makes one algorithm a walk across files.
+
+## Forms
+
+* **A screen that decides is a form.** It holds input the user has not sent yet, and a rule says
+  what that input becomes. A filter popover, a sort dialog and a picker with a search are forms. A
+  screen that shows values and runs commands is none, and it stays plain Leptos.
+* **A form has one state, and a panel has none.** The state belongs to the smallest screen that
+  decides. Two forms in one panel are two files.
+* **The rules live in `<name>_form_state.rs`** (`CHROME-693`), in a module the host compiles, such as `ui/`.
+  The view stays beside the other views. The file declares four items:
+
+  | Item | Holds |
+  | :--- | :--- |
+  | `struct State` | what the user can change, and what the outside last said |
+  | `enum Msg` | what happened: `Typed`, `RuleSaved`, `ApplyPressed`. Never what to do: no `SetText` |
+  | `enum Ask` | what the view must do outside: send a command, close |
+  | `fn update(&mut self, msg: Msg) -> Vec<Ask>` | every decision, in one `match` over `Msg` |
+
+  A form that never acts outside has no `Ask`, and its `update` returns nothing.
+* **`update` sends nothing.** It changes the state and returns the asks. The view runs them.
+* **A message names a row by its id, never by its position.** A peer moves a position between the
+  press and the update.
+* **An event from outside compares before it overwrites.** A field the user may be filling changes
+  only when the outside value differs from the last one the state heard.
+* **The view holds the state in one signal**, a plain `RwSignal<State>`. One closure sends a message:
+  it calls `update`, then runs each ask.
+* **A value that builds a part of the page goes through a memo.** Without it, each message builds
+  that part again, and the field in it loses its focus. `ambre_chrome::Show` holds such a memo. A
+  text, an attribute or a `prop:` needs none.
+* **Focus, scroll and the size of a node stay in a Leptos effect of the view.** They are no
+  decisions.
+* **A shared control takes a `Signal` and says what was picked** through a `Callback`. It never takes
+  an `RwSignal` that it writes: the form is the one writer of its state.
+* **Test each rule on the host, then random messages.** A `proptest` run sends any sequence of
+  messages and checks what must always hold.
 
 ## Performance
 
