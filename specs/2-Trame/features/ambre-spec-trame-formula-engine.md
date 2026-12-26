@@ -25,6 +25,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-208` | `INV` | Every operator MUST propagate an operand error rather than coerce it. | this spec section 4 | `ambre_trame::logic::formula::vm::tests::every_operator_propagates_an_operand_error` -- it covers eleven operator shapes; `::unary_not_propagates_an_operand_error` -- the prefix form | none | verified |
 | `TRAME-013` | `INV` | No text typed into a cell MUST make the engine panic. | this spec section 3 | `ambre_trame::logic::formula::prop_tests::parser_never_panics_on_arbitrary_text`; `::parser_never_panics_on_formula_noise`; `::compile_emits_balanced_bytecode`; `::vm_is_total_and_deterministic` -- four proptests; `ambre_trame::logic::formula::parser::tests::a_formula_past_a_bound_is_refused_before_it_recurses`; `::the_worst_admitted_formula_fits_a_small_stack`; `::a_brace_or_a_quote_in_a_sheet_name_hides_no_nesting_from_the_bound` -- a brace or a double quote in a quoted name, and a brace that never closes, before a nesting past the bound; cargo-fuzz -- `fuzz/fuzz_targets/formula.rs`, run by the CI `fuzz` job | none | verified |
 | `TRAME-393` | `INV` | A bareword MUST read as a boolean only when the whole word is `TRUE` or `FALSE`. | this spec section 4; `ambre-spec-trame-named-ranges.md section 4` | `ambre_trame::logic::formula::parser::tests::bool_literal_matches_only_a_whole_word` | none | verified |
+| `TRAME-397` | `INV` | A number of a formula MUST read with an exponent, `1E21` or `1.5E-3`, and `E21` MUST stay a cell. | this spec section 4 | `ambre_trame::logic::formula::parser::tests::literal_number_with_an_exponent`; `::an_exponent_never_takes_a_cell_of_column_e`; `::a_literal_far_from_one_is_written_with_an_exponent` -- written back so past `1E+21` and under `1E-9`; `ambre_trame::logic::xlsx_tests::a_number_with_an_exponent_survives_each_format` -- a workbook in each format; `ambre_trame::logic::formula::prop_tests::render_parse_render_is_a_fixpoint` -- over any finite number | none | verified |
 | `TRAME-021` | `INV` | A formula result MUST NOT depend on what the reader is looking at. | this spec section 5 | `ambre_trame::logic::tests::group5::shared_filter_does_not_affect_sum`; `ambre_trame::logic::tests::group3::masked_cell_excluded_across_sheets_regardless_of_active_tab` | none | verified |
 | `TRAME-034` | `INV` | A reference to another sheet MUST survive that sheet being renamed. | this spec section 3 | `ambre_trame::logic::formula::render::tests::canonicalize_name_to_id`; `::display_id_to_name`; `ambre_trame::logic::formula::parser::tests::id_qualified_cell_resolves_index`; `::sheet_qualified_resolves_index` | none | verified |
 | `TRAME-228` | `INV` | A stored formula MUST name each reference by the row and column identities it was typed against, never by a position. | this spec section 5 | `ambre_trame::logic::formula::identity::tests::a_stored_formula_names_lines_and_reads_back_as_typed`; `::a_position_past_the_used_range_stays_a_position`; `::a_stored_reference_reparses_to_itself`; `ambre_trame::logic::tests::group8::a_stored_formula_names_its_lines` | none | verified |
@@ -50,7 +51,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-048` | `INV` | A whole-column or whole-row range MUST cover the used part of its axis. | this spec section 6 | `ambre_trame::logic::tests::group8::a_whole_column_range_reads_the_used_rows` -- a row written past the old end and a row inserted above are summed; `ambre_trame::logic::tests::group8::a_whole_row_range_reads_the_used_columns`; `ambre_trame::logic::tests::group8::a_column_edit_carries_a_whole_column_range`; `ambre_trame::logic::formula::identity::tests::whole_lines_store_their_lines_and_read_back_as_typed`; `ambre_trame::logic::formula::shift::tests::whole_lines_shift_along_their_own_axis` | none | verified |
 | `TRAME-033` | `OBS` | A formula shown back to its author MUST carry the parentheses the author typed. | this spec section 4; `research/ambre-trame-open-choices-study.md` section 2 | not built | unbuilt -- lands with the `Trame takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 | `TRAME-045` | `OBS` | Every evaluation failure MUST show a named error, never a blank and never a number. | this spec section 4 | `ambre_trame::logic::formula::vm::tests::division_by_zero`; `ambre_trame::logic::formula::engine::tests::division_by_zero_displayed`; `ambre_trame::logic::formula::types::values::tests::cell_value_display` | none | verified |
-| `TRAME-032` | `IO` | A formula the engine writes back MUST read as the same formula. | this spec section 3 | `ambre_trame::logic::formula::prop_tests::render_parse_render_is_a_fixpoint` -- a proptest over every node but `SheetRef` and `Name`; `ambre_trame::logic::formula::parser::tests::error_literal_reparses`; `ambre_trame::logic::formula::shift::tests::ref_error_text_is_reparseable` | none | verified |
+| `TRAME-032` | `IO` | A formula the engine writes back MUST read as the same formula. | this spec section 3 | `ambre_trame::logic::formula::prop_tests::render_parse_render_is_a_fixpoint` -- a proptest over every node but `SheetRef` and `Name`; `ambre_trame::logic::formula::parser::tests::error_literal_reparses`; `::a_literal_far_from_one_is_written_with_an_exponent`; `ambre_trame::logic::formula::shift::tests::ref_error_text_is_reparseable` | none | verified |
 
 ### 1.2 Type into a cell
 
@@ -104,7 +105,7 @@ status values are normative in `ambre-spec-template.md`.
   **None of the four has a mechanism**: no recipe runs a Trame benchmark.
 * **Boundary.** none of its own. `TRAME-010` keeps computed values out of the document, so only
   the raw source travels, and `ZK-001` seals it before it leaves the client.
-* **Verification.** 57 `verified`, 1 `unimplemented`. What holds is the graph and its recompute, the
+* **Verification.** 58 `verified`, 1 `unimplemented`. What holds is the graph and its recompute, the
   best-covered engine of the workspace, and the stored form a structural edit carries. A range
   buffer is sized by a grant that only the caps make, so a range over them allocates nothing.
 
@@ -311,7 +312,7 @@ cell's displayed text (`features/ambre-spec-trame-engine.md`, `TRAME-UI-014`).
 
 | Form | Example | Note |
 |---|---|---|
-| number, text, boolean | `12.5`, `"ok"`, `TRUE` | a bareword starting with `TRUE` stays a name (`TRAME-393`) |
+| number, text, boolean | `12.5`, `1.5E-3`, `"ok"`, `TRUE` | a bareword starting with `TRUE` stays a name (`TRAME-393`); `1E21` is a number and `E21` a cell (`TRAME-397`) |
 | cell, range | `A1`, `A1:B10` | row numbers are 1-based; `A0` is not a reference (`TRAME-005`, `TRAME-216`) |
 | whole columns, whole rows | `A:C`, `2:5` | the used part of the other axis (`TRAME-048`) |
 | anchored | `$A$1`, `$A1`, `A$1`, `$A$1:B2`, `$A:C`, `2:$5` | a `$` holds its axis under a paste and a fill (`TRAME-367`) |

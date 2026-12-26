@@ -22,7 +22,7 @@
 | `prose-find-replace` | Searching the document, walking the matches, and replacing one or all of them. | implemented | 18 |  |
 | `prose-footnotes` | A note at the foot of the page, called from a mark in the text. | implemented | 16 |  |
 | `prose-formatting-marks` | A mark drawn over each character the text holds and shows nothing of. | implemented | 15 |  |
-| `prose-headings` | Six levels of section title. | implemented | 14 |  |
+| `prose-headings` | Six levels of section title. | implemented | 15 |  |
 | `prose-inline-styles` | Bold, italic, colour, size, links: formatting applied to a range of text, and the paragraph settings underneath it. | implemented | 51 |  |
 | `prose-lists` | Bulleted, numbered and checkbox lists, nested to any depth. | implemented | 40 |  |
 | `prose-pagination` | A document becomes a sequence of measured pages. | implemented | 70 |  |
@@ -33,7 +33,7 @@
 | `prose-style-management` | A user makes a style from the text in front of them, edits it, renames it and deletes it. | implemented | 84 |  |
 | `prose-table-configuration` | How a writer sets up a table: its size, its cells and borders, its rows and columns, its header and its place. | implemented | 83 |  |
 | `prose-tabs` | A tab moves the text after it to the next stop of its line. | implemented | 27 |  |
-| `prose-text-editing` | Typing, deleting, splitting and joining paragraphs. | implemented | 54 |  |
+| `prose-text-editing` | Typing, deleting, splitting and joining paragraphs. | implemented | 55 |  |
 | `prose-typographic-punctuation` | A keyboard types straight quotes and plain spaces. | implemented | 14 |  |
 | `prose-undo` | Prose's half of the shared undo model (`ambre-spec-undo.md`): where the caret lands, and what one item is in running text. | implemented | 6 |  |
 | `prose-viewport` | A document is a centred column of pages the reader scrolls through and zooms. | implemented | 54 |  |
@@ -50,4 +50,4 @@
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**34 features: 23 implemented, 10 partial, 1 design-only. 1467 contract rows, 0 loose.**
+**34 features: 23 implemented, 10 partial, 1 design-only. 1469 contract rows, 0 loose.**

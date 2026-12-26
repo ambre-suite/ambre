@@ -170,7 +170,11 @@ impl ChannelState {
         }
         if self.is_swept(document_id) {
             let update = delta::read(payload)?;
-            self.sweep_arrival(document_id, || Arrival::Signed { update, signer });
+            self.sweep_arrival(document_id, || Arrival::Signed {
+                seq,
+                update,
+                signer,
+            });
             return Ok(Vec::new());
         }
         if self.is_amendments(document_id) {
@@ -188,7 +192,11 @@ impl ChannelState {
         };
         if let Some(arrivals) = arriving {
             sequence.note_range(seq, range);
-            arrivals.push(Arrival::Signed { update, signer });
+            arrivals.push(Arrival::Signed {
+                seq,
+                update,
+                signer,
+            });
             return Ok(Vec::new());
         }
         let rules = if self.is_thread(document_id) {

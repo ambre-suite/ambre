@@ -93,12 +93,17 @@ impl SyncState {
                 )
                 // The digest of the blob this client checks, which its
                 // confirmation names (audit `W101`).
-                .map(|(payload, author)| (payload, author, pipeline::blob_digest(&blob)))
+                .map(|opened| (opened, pipeline::blob_digest(&blob)))
                 .map_err(Some),
             None => Err(None),
         };
         match opened {
-            Ok((payload, author, digest)) => {
+            Ok((opened, digest)) => {
+                let OpenedCheck {
+                    payload,
+                    author,
+                    own_clock,
+                } = opened;
                 doc_state.checks.insert(
                     snapshot_id,
                     PendingCheck {
@@ -106,6 +111,7 @@ impl SyncState {
                         covered_seq,
                         blob: digest,
                         payload: None,
+                        own_clock,
                     },
                 );
                 self.send_to_logic(LogicEvent::PendingSnapshot {
@@ -186,6 +192,11 @@ impl SyncState {
         match purpose {
             SnapshotPurpose::Open if passes => {
                 if let Some(payload) = check.payload {
+                    // The deltas of its author that the relay trimmed reach
+                    // the document in this snapshot alone (`SYNC-300`).
+                    if let Some(clock) = check.own_clock {
+                        doc_state.note_applied(&check.author, clock);
+                    }
                     doc_state.current_snapshot_id = snapshot_id;
                     self.send_to_logic(LogicEvent::RemoteSnapshot {
                         document_id,
@@ -299,7 +310,11 @@ impl SyncState {
             covered_seq: held.covered_seq,
         };
         match doc_state.open_signed_snapshot(&held.blob, served) {
-            Ok((payload, author)) => {
+            Ok(OpenedCheck {
+                payload,
+                author,
+                own_clock,
+            }) => {
                 doc_state.checks.insert(
                     held.snapshot_id,
                     PendingCheck {
@@ -307,6 +322,7 @@ impl SyncState {
                         covered_seq: held.covered_seq,
                         blob: pipeline::blob_digest(&held.blob),
                         payload: Some(payload.clone()),
+                        own_clock,
                     },
                 );
                 self.send_to_logic(LogicEvent::PendingSnapshot {
@@ -422,7 +438,9 @@ impl SyncState {
             // ambre-spec-sealed-envelope.md). An empty proof seals a standalone snapshot,
             // which the compaction model accepts for the genesis-parented MVP.
             parent_snapshot_proof: None,
-            parent_snapshot_update_clocks: Vec::new(),
+            // What the state folds, so an open can hold each writer to its cap
+            // and a later removal names the true one (`SYNC-398`).
+            parent_snapshot_update_clocks: doc_state.folded_clocks(&author_pubkey),
         };
         // The full sealed `Snapshot`, serialized as the S3 blob (the inverse of
         // `decode_snapshot_blob` + `open_snapshot`).

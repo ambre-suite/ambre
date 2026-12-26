@@ -85,7 +85,7 @@ this document alone.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `CALL-016` | `POST` | A join MUST hand the joiner the current sender key of each participant, wrapped to the joiner alone. | this spec section 3, the join steps | `ambre_sync::call::tests::each_member_opens_exactly_what_it_should` -- the key model: each participant opens every chunk of the others; `ambre_crypto::call::tests::a_wrap_opens_for_its_recipient_and_binding_alone` | none | verified |
+| `CALL-016` | `POST` | A join MUST hand the joiner the current sender key of each participant, wrapped to the joiner alone. | this spec section 3, the join steps | `ambre_sync::call::tests::each_member_opens_exactly_what_it_should` -- the key model: each participant opens every chunk of the others; `ambre_crypto::call::tests::a_wrap_opens_for_its_recipient_and_binding_alone`; `ambre_belt::murmure::tests::a_call_from_the_header_of_a_direct_message_mutes_and_hangs_up` -- browser tier: a member joins from the call message, and each of the two decodes the other | none | verified |
 | `CALL-017` | `POST` | A join MUST move each participant to the next generation of its sender key before the wrap. | this spec section 3, the join steps | `ambre_sync::call::tests::each_member_opens_exactly_what_it_should` -- a joiner opens nothing sealed before its join, under any key it holds or a ratchet of one | none | verified |
 | `CALL-018` | `FRAME` | A join MUST NOT show a sender key to the relay or to the SFU. | `ZK-002`; this spec section 3 | type-level -- a join hands the relay a `SignedJoin`, which holds no key, and wraps that open under the pair key of their recipient alone. No wire type names a `SenderKey` (`ZK-002`); `ambre_crypto::call::tests::a_wrap_opens_for_its_recipient_and_binding_alone` | none | verified |
 | `CALL-019` | `FAIL` | Given a joiner absent from the membership log of the channel, a client MUST wrap no key for it. | this spec section 3, the join steps; `ambre-spec-membership.md` | `ambre_sync::call::tests::a_joiner_outside_the_channel_gets_no_wrap`; `::each_member_opens_exactly_what_it_should` -- an outsider and a removed member are refused, and open nothing; `ambre_sync::call_client::tests::a_joiner_outside_the_channel_gets_no_key_through_the_client` -- through the client and a model of the call socket | none | verified |
@@ -156,7 +156,7 @@ A participant leaves, or the channel removes a member who is in the call.
 | `CALL-027` | `POST` | A leave MUST move each remaining participant to a fresh sender key within the delay of `ambre-spec-budgets.md section 1`. | this spec section 3, the leave steps | `ambre_sync::call::tests::a_leave_switches_each_remaining_sender_within_the_delay` -- the switch at 5 s, the target of the budget row; `::each_member_opens_exactly_what_it_should` -- a member who left opens nothing after the switch; `ambre_sync::call_client::tests::a_leave_switches_the_remaining_clients_and_the_leaver_opens_nothing_after` -- through the client and a model of the call socket | none | verified |
 | `CALL-118` | `FAIL` | Given a tick that finds the switch to a fresh sender key not yet due, the client MUST ask another tick. | audit `N22`; this spec section 3, the leave steps; `CALL-027` | `ambre_sync::call_client::tests::a_tick_before_the_switch_asks_another` -- a tick the wall clock reads before the switch hands no key and asks another, and the switch then shuts the removed participant out | none | verified |
 | `CALL-028` | `POST` | A removal entry in the membership log of the channel MUST move each remaining participant to a fresh sender key. | this spec section 3, the leave steps; `SYNC-132` | `ambre_sync::call::tests::each_member_opens_exactly_what_it_should` -- a revoke entry of the owner, read from the walked log, switches every remaining sender | none | verified |
-| `CALL-029` | `POST` | Leaving a call MUST erase every sender key of that call from the call worker. | this spec section 3, the leave steps | `ambre_call::tests::the_end_of_a_call_erases_every_key_of_it`; `ambre_sync::call_link::tests::a_join_command_seats_the_call_it_names_and_hands_the_keys_on_its_port` -- a leave hands the call worker the end of the call; `ambre_belt::murmure::tests::three_clients_decode_each_others_sealed_audio_through_the_sfu` -- browser tier: the call worker of a member who leaves tells the page it erased its keys | none | verified |
+| `CALL-029` | `POST` | Leaving a call MUST erase every sender key of that call from the call worker. | this spec section 3, the leave steps | `ambre_call::tests::the_end_of_a_call_erases_every_key_of_it`; `ambre_sync::call_link::tests::a_join_command_seats_the_call_it_names_and_hands_the_keys_on_its_port` -- a leave hands the call worker the end of the call; `ambre_belt::murmure::tests::three_clients_decode_each_others_sealed_audio_through_the_sfu` -- browser tier: the call worker of a member who leaves tells the page it erased its keys; `ambre_belt::murmure::tests::a_call_from_the_header_of_a_direct_message_mutes_and_hangs_up` -- browser tier: the same after a press on the hang-up of the header | none | verified |
 | `CALL-030` | `FRAME` | A leave MUST NOT send a fresh sender key to the participant who left. | this spec section 3, the leave steps | `ambre_sync::call::tests::each_member_opens_exactly_what_it_should` -- no wrap reaches a member out of the call, and a member who left keeps every key and opens nothing after the switch | none | verified |
 | `CALL-158` | `FRAME` | A removal MUST depart every session of the removed member before the client wraps a fresh sender key. | this spec section 3, the leave steps; `CALL-028`, `CALL-030` | `ambre_sync::call::tests::a_removal_departs_every_session_of_the_member_before_a_fresh_key` -- Eve sits in the call from two sessions, and the one fresh key reaches Roger alone; `proverif` -- `crates/ambre-crypto/proofs/call_sender_keys.pv`, phase 1 wraps one fresh key to the members of the log alone, and the query on `chunk_after` holds | none | verified |
 | `CALL-159` | `FAIL` | Given a key that a participant who joined after a removal the receiver heeded drew under a membership log behind that removal, the receiver MUST drop its chunks once the switch delay of `ambre-spec-budgets.md section 1` passed after the removal. | this spec section 3, the chunk steps; `CALL-157`, `CALL-138` | `proverif` -- `crates/ambre-crypto/proofs/call_sender_keys.pv`, the correspondence on `AcceptedLate` with a late joiner under the rolled back log, and the witness on `g_late` that a late joiner under the current log reaches; `ambre_sync::call::tests::a_joiner_under_a_rolled_back_log_has_its_key_closed_at_the_removal` -- the joiner wraps its key to Eve, the receiver hands its close inside the delay and refuses it past the delay, and a joiner under the current log opens with no close; `ambre_sync::call::tests::a_rolled_back_joiner_opens_again_once_it_heeds_the_removal` -- the fresh key of the joiner names the current log, opens past the delay and reaches no session of Eve; `ambre_crypto::call::tests::a_wrap_opens_for_its_recipient_and_binding_alone` -- the wrap carries the place; `ambre_crypto::call_model_labels::a_wrap_opens_under_the_wrap_label_of_the_model` -- the place closes the plaintext of the wrap | none | verified |
@@ -1171,25 +1171,30 @@ call socket, the admission and the messages of the socket of the SFU.
 
 | Trigger | Behaviour |
 |---|---|
-| join, from a call message | the joiner's keys and the peer connection come up; the gesture is `ambre-spec-murmure-calls.md`'s |
-| a participant joins or leaves | the remaining participants switch their sender keys |
-| a removal entry in the membership log | the same switch, for every call of that channel |
-| a chunk arrives | it opens and plays, or it is dropped |
-| the call ends | the call worker erases its keys |
-| mute, then unmute | the sender sends silence, then the microphone again, at one rate and one size |
-| a refused microphone | no start and no join leave the client |
-| another microphone, during a call | the sender sends the new microphone with no gap, under the same keys |
-| another speaker | every audio slot of the call plays on it |
-| a device that goes away | the call goes on with the default device |
-| a volume for a participant | the element of each slot that carries it plays at that volume |
-| a slot that changes sender | the element takes the volume of the new sender |
-| a gain set by hand | the automatic gain turns off, and the sender sends the sound at that gain, at one rate and one size |
-| the camera button, during a call | the video sender takes the camera, or gives it up, under the same session and transform |
-| a received video | the render runtime draws it on the canvas at each paint |
-| the share button, during a call | the screen sender takes a screen or a window the member picks, or gives it up |
-| a refused or a cancelled capture of the screen | the call goes on with no share |
-| the browser ends the screen track | the share stops |
-| a share of another participant reaches a sharer | its own share stops |
+| mute, then unmute | the sender sends silence, then the microphone again, at one rate and one size (`CALL-074`, `CALL-075`) |
+| another microphone, during a call | the sender sends the new microphone with no gap, under the same keys (`CALL-078`, `CALL-079`) |
+| another speaker | every audio slot of the call plays on it (`CALL-082`) |
+| a volume for a participant | the element of each slot that carries it plays at that volume (`CALL-086`, `CALL-087`) |
+| a gain set by hand | the automatic gain turns off, and the sender sends the sound at that gain, at one rate and one size (`CALL-089`, `CALL-091`) |
+| the camera button, during a call | the video sender takes the camera, or gives it up, under the same session and transform (`CALL-100`) |
+| the share button, during a call | the screen sender takes a screen or a window the member picks, or gives it up (`CALL-112`, `CALL-103`) |
+| join, from a call message | the joiner's keys and the peer connection come up; the gesture is `ambre-spec-murmure-calls.md`'s (`CALL-016`) |
+| hang up | the call worker erases its keys (`CALL-029`) |
+
+These rows start from an answer, a peer or the browser, and from no act of the user.
+
+| Event | Behaviour |
+|---|---|
+| a participant joins or leaves | the remaining participants switch their sender keys (`CALL-017`, `CALL-027`, `CALL-188`) |
+| a removal entry in the membership log | the same switch, for every call of that channel (`CALL-028`) |
+| a chunk arrives | it opens and plays, or it is dropped (`CALL-022`, `CALL-024`) |
+| a refused microphone | no start and no join leave the client (`CALL-076`) |
+| a device that goes away | the call goes on with the default device (`CALL-081`, `CALL-083`) |
+| a slot that changes sender | the element takes the volume of the new sender (`CALL-088`) |
+| a received video | the render runtime draws it on the canvas at each paint (`CALL-015`) |
+| a refused or a cancelled capture of the screen | the call goes on with no share (`CALL-109`) |
+| the browser ends the screen track | the share stops (`CALL-108`) |
+| a share of another participant reaches a sharer | its own share stops (`CALL-107`) |
 
 
 ---

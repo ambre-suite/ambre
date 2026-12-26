@@ -1,6 +1,6 @@
 use serde_json::json;
 
-use crate::page::{Page, STEP, drag};
+use crate::page::{Page, STEP, drag, key};
 use crate::prose::tests::{click_page, press, type_text, wait_counted};
 use crate::toile::tests::{draw_rect, edge_colors, open_board_of, top_edge};
 
@@ -172,4 +172,130 @@ async fn a_shape_a_reader_drags_goes_back() {
         );
         tokio::time::sleep(std::time::Duration::from_millis(100)).await;
     }
+}
+
+/// Waits for the number of controls of `page` that write to be zero for a
+/// reader, and one or more of each for an editor.
+async fn wait_controls(page: &Page, writers: &[&str], shown: bool) {
+    let deadline = tokio::time::Instant::now() + STEP;
+    loop {
+        let counts = page
+            .browser
+            .script(
+                "return arguments[0].map(s => document.querySelectorAll(s).length);",
+                json!([writers]),
+            )
+            .await;
+        let holds = counts
+            .as_array()
+            .is_some_and(|all| all.iter().all(|n| (n.as_u64() > Some(0)) == shown));
+        if holds {
+            return;
+        }
+        assert!(
+            tokio::time::Instant::now() < deadline,
+            "{writers:?} shown {shown}: {counts}, over {}",
+            panel_text(page).await
+        );
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    }
+}
+
+/// Shows the ruler of a page of Prose, which starts hidden.
+async fn show_ruler(page: &Page, kind: &str) {
+    if kind == "prose" {
+        page.browser
+            .script(
+                "document.querySelector('.ambre-statusbar [aria-label=\"Ruler\"]').click();",
+                json!([]),
+            )
+            .await;
+        wait_controls(page, &[".ambre-prose-ruler .ambre-ruler-ticks"], true).await;
+    }
+}
+
+/// The text of the context panel of `page`.
+async fn panel_text(page: &Page) -> String {
+    page.browser
+        .script(
+            "return document.querySelector('.ambre-ctx-panel').textContent;",
+            json!([]),
+        )
+        .await
+        .as_str()
+        .unwrap_or_default()
+        .to_owned()
+}
+
+/// `CHROME-696`, `CHROME-698`, `CHROME-699`: the page and the board of a
+/// reader draw no control that writes, and the panel says why. The controls
+/// come with the right to write, with no reload.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn the_controls_that_write_follow_the_role_in_prose_and_toile() {
+    let cases: [(&str, &[&str], &str); 2] = [
+        (
+            "prose",
+            &[
+                ".ambre-creation-bar",
+                ".ambre-ruler-edge",
+                ".ambre-mode-chip",
+                ".ambre-ctx-panel [data-reach]",
+            ],
+            "A4, portrait, margins of",
+        ),
+        (
+            "toile",
+            &[
+                ".ambre-creation-bar [aria-label^='Rectangle']",
+                ".ambre-ctx-panel [data-reach]",
+            ],
+            "You can read this document.",
+        ),
+    ];
+    for (kind, writers, says) in cases {
+        let ada = Page::new_document(kind).await;
+        show_ruler(&ada, kind).await;
+        wait_controls(&ada, writers, true).await;
+        let (bob, name) = member(&ada, "viewer").await;
+        open_board_of(&bob, &ada).await;
+        show_ruler(&bob, kind).await;
+        wait_controls(&bob, writers, false).await;
+        let panel = panel_text(&bob).await;
+        assert!(panel.contains("read only"), "{panel}");
+        assert!(panel.contains(says), "{panel}");
+
+        ada.give_role(&name, "editor").await;
+        wait_controls(&bob, writers, true).await;
+        assert!(!panel_text(&bob).await.contains("read only"));
+    }
+}
+
+/// `CHROME-700`: `F2` opens no field on the name of a document for a reader,
+/// and the page says why.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_reader_cannot_rename_from_the_key() {
+    let ada = Page::new_document("prose").await;
+    let (bob, _) = member(&ada, "viewer").await;
+    open_board_of(&bob, &ada).await;
+    wait_controls(&bob, &[".ambre-creation-bar"], false).await;
+    click_page(&bob).await;
+    bob.browser.perform(json!([key("\u{E032}")])).await;
+    bob.wait_toast(READ_ONLY).await;
+    let field = bob
+        .browser
+        .script(
+            "return [document.activeElement.className, document.querySelector('.ambre-doc-name').readOnly];",
+            json!([]),
+        )
+        .await;
+    assert_ne!(field[0], "ambre-doc-name");
+    assert_eq!(field[1], true);
 }

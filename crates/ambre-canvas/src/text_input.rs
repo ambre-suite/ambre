@@ -301,7 +301,7 @@ impl TextInput {
 
     /// Give the pipe the focus as a document opens, where nobody asked to
     /// write yet. A key lands here, and a phone leaves its on-screen keyboard
-    /// down until the next [`focus`](Self::focus) (`CHROME-688`).
+    /// down until the next [`focus`](Self::focus) (`CHROME-703`).
     pub fn focus_quietly(&self) {
         if let Some(dom) = &self.dom {
             let _ = dom.textarea.set_attribute("inputmode", "none");

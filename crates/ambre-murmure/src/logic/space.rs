@@ -499,8 +499,7 @@ impl SpaceState {
             .is_none_or(|registry| ambre_crdt::session::peer_unclaimed(&registry, peer, nonce))
     }
 
-    /// The document itself, for the shape belt.
-    #[cfg(test)]
+    /// The document itself.
     pub(crate) fn doc(&self) -> &LoroDoc {
         &self.doc
     }

@@ -5,7 +5,9 @@
 //! On the host target the whole file is empty.
 #![cfg(target_arch = "wasm32")]
 
+use ambre_chrome::commands::ClipboardWrite;
 use ambre_chrome::{CommandHandler, KeyRoute, KeyTarget, Toasts};
+use ambre_core::PasteForm;
 use ambre_toile::chrome::{FindPanelState, ToileDialogs, ToileHandler};
 use ambre_toile::ui::Tool;
 use ambre_toile::ui::menu_bar::{ZOOM_FIT, ZOOM_TO_SELECTION};
@@ -115,4 +117,53 @@ fn each_export_row_with_an_ellipsis_asks_its_options_first() {
             Some(ambre_toile::ui::menu::EXPORT_FRAME_PNG)
         );
     }
+}
+
+/// `TOILE-UI-543`: the row of each tool in the command palette arms that
+/// tool.
+#[wasm_bindgen_test]
+fn each_tool_row_of_the_palette_arms_its_tool() {
+    use ambre_toile::ui::commands::COMMANDS;
+    use ambre_toile::ui::palette::{command_for_tool, tool_for_command};
+    let mut tools = 0;
+    for command in COMMANDS {
+        let Some(tool) = tool_for_command(command.id) else {
+            continue;
+        };
+        tools += 1;
+        // Another tool first, so the row of Select has something to change.
+        let h = handler();
+        h.tool.set(if tool == Tool::Select {
+            Tool::Hand
+        } else {
+            Tool::Select
+        });
+        assert!(h.on_command(command.id).is_empty());
+        assert_eq!(command_for_tool(h.tool.get_untracked()), Some(command.id));
+        assert_eq!(h.menu_cmd.get_untracked(), None, "the view runs no tool");
+    }
+    assert_eq!(tools, 11, "the tools the registry declares");
+}
+
+/// `TOILE-UI-544`: Copy, Cut and Paste of a menu or of the palette take the
+/// path of their keys, through the browser. Paste then lands what the
+/// clipboard holds, whichever application wrote it.
+#[wasm_bindgen_test]
+fn the_clipboard_rows_go_through_the_browser() {
+    use ambre_chrome::ShellAction;
+    use ambre_toile::ui::menu::{COPY, CUT, PASTE};
+    let h = handler();
+    assert!(matches!(
+        h.on_command(COPY)[..],
+        [ShellAction::Copy(ClipboardWrite::Copy)]
+    ));
+    assert!(matches!(
+        h.on_command(CUT)[..],
+        [ShellAction::Copy(ClipboardWrite::Cut)]
+    ));
+    assert!(matches!(
+        h.on_command(PASTE)[..],
+        [ShellAction::Paste(PasteForm::Rich)]
+    ));
+    assert_eq!(h.menu_cmd.get_untracked(), None);
 }

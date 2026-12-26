@@ -31,6 +31,7 @@ other six documents of the DOM side.
 | `CHROME-053` | `INV` | The stored key MUST survive a browser that already holds documents: adding it MUST NOT disturb them. | this spec section 3 | `ambre_logic::persistence::store::wasm_tests::an_upgrade_adds_trusted_keys_and_keeps_snapshots`; `::a_pin_roundtrips_under_its_contact_and_absent_is_none` -- wasm tier, a real browser database holding a snapshot is opened at the next version | none | verified |
 | `CHROME-054` | `OBS` | The prompt MUST state, in plain words, that without out-of-band comparison the protection reduces to trusting the server. | this spec section 3; `ambre-spec-server.md` | `ambre_app::tofu::tests::the_prompt_states_its_limit_and_offers_refusal_first` -- the prompt mounted for a new and a changed key, the sentence read off the page | none | verified |
 | `CHROME-077` | `OBS` | The prompt MUST offer the refusing action first. | this spec section 3, the prompt is a modal | `ambre_app::tofu::tests::the_prompt_states_its_limit_and_offers_refusal_first` -- the refusing action is the first of the two, for a new and a changed key | none | verified |
+| `CHROME-691` | `OBS` | The copy action MUST write the whole fingerprint to the clipboard and leave the prompt open. | this spec section 3 | `ambre_app::tofu::tests::the_copy_action_writes_the_fingerprint_and_decides_nothing` -- wasm tier, a click hands the clipboard the fingerprint, and the prompt still waits | none | verified |
 
 ### 1.2 Invite someone
 
@@ -39,10 +40,11 @@ shares nothing.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `CHROME-073` | `POST` | The first phase MUST answer with the recipient's fingerprint. | this spec section 3, the invitation in two phases | `ambre_sync::sharing::tests::fetch_invitee_key_emits_key_and_matching_fingerprint` -- the first phase driven over a scripted relay answers with the fetched key and its fingerprint, and posts nothing | none | verified |
+| `CHROME-073` | `POST` | The first phase MUST answer with the recipient's fingerprint. | this spec section 3, the invitation in two phases | `ambre_sync::sharing::tests::fetch_invitee_key_emits_key_and_matching_fingerprint` -- the first phase driven over a scripted relay answers with the fetched key and its fingerprint, and posts nothing; `ambre_app::shell::share::tests::the_share_dialog_asks_for_the_members_then_for_the_key_of_an_invitee` -- wasm tier, an address submitted in the dialog asks for its key, and sends no invitation | none | verified |
 | `CHROME-046` | `FRAME` | A document key MUST NOT be wrapped to a recipient before the trust decision is taken. | this spec section 3; `ambre-spec-zero-knowledge.md` | type-level -- the first phase's parameters carry no document key and no exchange key, so there is nothing in scope to wrap with, the wrap living in the second phase alone | none | verified |
 | `CHROME-050` | `FAIL` | A key never seen before MUST interrupt: the invitation MUST NOT proceed until the user confirms. | this spec section 3 | `ambre_app::tofu::tests::a_new_or_changed_key_asks_and_only_the_pinned_key_invites` -- a key with no pin becomes a prompt, not an invitation; ci-gate -- the rustc driver of `crates/ambre-primitives`, run by `just primitives` in the CI `lint` job, reads each path once it resolves, so an alias, a re-export and a macro name what they reach. It refuses the invitation variant named on the UI thread outside `tofu.rs`, the file that holds the decision (`ambre_primitives::driver::chrome::an_invitation_or_a_named_create_under_a_re_export_is_refused_on_the_ui_thread`) | none | verified |
 | `CHROME-051` | `FAIL` | A key that differs from the stored one MUST block the invitation. | this spec section 3 | `ambre_app::tofu::tests::a_new_or_changed_key_asks_and_only_the_pinned_key_invites` -- a substituted key is classified as changed and becomes a prompt; `ambre_app::switchboard::tests::a_pinned_invitee_key_invites_at_the_instant_read` -- only the pinned key reaches the invitation | none | verified |
+| `CHROME-694` | `POST` | An invitation to a recipient whose key this browser confirmed MUST go out with no prompt. | this spec section 3 | `ambre_belt::prose::tests::the_share_dialog_copies_the_invite_link_on_a_click` -- browser tier, a second document shared with the same person lists them among its members with no confirmation; `ambre_app::switchboard::tests::a_pinned_invitee_key_invites_at_the_instant_read` | none | verified |
 | `CHROME-141` | `FAIL` | Given a recipient whose pinned key comes back with another signing key, the invitation MUST block as for a changed key. | this spec section 3; `CHROME-051`; `ambre-spec-membership.md`, `SYNC-282` | `ambre_app::switchboard::tests::a_pinned_exchange_key_beside_another_signing_key_asks_as_a_change` -- the pinned exchange key served beside another signing key asks as a change for an invitation, a channel invite and a direct message, and the pinned pair goes out unasked; `ambre_logic::store_rows::tests::a_pin_reads_back_only_as_both_keys` -- a pin reads back as the two keys alone, and a row of the exchange key alone reads as no pin | none | verified |
 | `CHROME-138` | `FAIL` | Given an invitation to an address no provider proved, the prompt MUST say that the address is unproven before any key is wrapped. | this spec section 3; `ambre-spec-session.md` (`SRV-029`) | `ambre_sync::sharing::tests::fetch_invitee_key_carries_the_proof_of_the_address` -- the first phase carries the relay's flag, and a missing flag reads as unproven; `ambre_app::switchboard::tests::an_invitee_key_asks_for_a_first_contact_and_for_a_change` -- the flag reaches the prompt; `ambre_app::tofu::tests::an_unproven_address_is_named_before_the_invitation_wraps` -- browser tier: the modal warns of an unproven address and its confirming action names it, and a proven one shows no warning | none | verified |
 
@@ -53,7 +55,7 @@ wraps.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `CHROME-052` | `POST` | The confirmed key MUST be durable in the store before the invitation is dispatched. | this spec section 3; `ambre-spec-residency.md`, `RESID-038` | `ambre_app::tofu::tests::a_confirmation_pins_before_it_dispatches` -- a pin that yields before it ends still lands ahead of the dispatch; `ambre_app::local_store::tests::no_row_key_names_a_document_a_user_or_a_contact` -- the pin answers once its row committed | none | verified |
+| `CHROME-052` | `POST` | The confirmed key MUST be durable in the store before the invitation is dispatched. | this spec section 3; `ambre-spec-residency.md`, `RESID-038` | `ambre_app::tofu::tests::a_confirmation_pins_before_it_dispatches` -- a pin that yields before it ends still lands ahead of the dispatch; `ambre_app::local_store::tests::no_row_key_names_a_document_a_user_or_a_contact` -- the pin answers once its row committed; `ambre_app::tofu::tests::the_confirming_action_hands_the_prompt_to_the_relay` -- wasm tier, a click on the action hands the relay the prompt | none | verified |
 | `CHROME-074` | `POST` | The confirmed key MUST be stored under the recipient's own identity. | this spec section 3; this spec section 6 | `ambre_sync::sharing::tests::fetch_invitee_key_refuses_a_malformed_id` -- a malformed identifier fails the first phase, so no pin is filed under an invented one | none | verified |
 | `CHROME-078` | `FRAME` | Confirming a key MUST NOT change any other recipient's pin. | derived | `ambre_logic::persistence::store::wasm_tests::a_repin_leaves_every_other_pin_as_it_was` -- wasm tier, two pins, one confirmed again, the other read back unchanged | none | verified |
 | `CHROME-047` | `FAIL` | The wrap MUST be refused unless the key still equals the one the user confirmed. | this spec section 3; `ambre-spec-server.md` | `ambre_sync::sharing::tests::invite_pin_mismatch_refuses_and_never_wraps` -- the second phase served a substituted key answers a conflict, and posts no share; `ambre_app::switchboard::tests::a_pinned_invitee_key_invites_at_the_instant_read` -- the invitation carries the confirmed key the wrap is held to | none | verified |
@@ -73,7 +75,7 @@ Escape, the backdrop and the refusing action are three routes to one outcome.
 * **Boundary.** this is the boundary. The confirmed key is stored on the client and never sent, and
   the fingerprint is public by construction. The invitation carries the expected key so the wrapping
   thread can refuse. The keys never leave the Sync thread (`ambre-spec-zero-knowledge.md`).
-* **Verification.** 23 `verified`. The two phases run over a scripted relay. The classification and
+* **Verification.** 25 `verified`. The two phases run over a scripted relay. The classification and
   the confirmation are pure, and the prompt is mounted in the browser tier. A scan holds who hashes
   a key and who builds an invitation.
 
@@ -189,15 +191,20 @@ and writes the pin.
 
 | Trigger | Behaviour |
 |---|---|
-| an invitee is named in the share dialog | their key is fetched, and nothing is shared yet |
-| the recipient is unknown to this browser | a modal shows their name and their fingerprint, and the invitation waits |
-| the fingerprint's copy action | the string is on the clipboard, for a message or a call |
-| the confirming action | the key is remembered and the invitation goes out |
-| Escape, the backdrop, or the refusing action | nothing is remembered and nothing is sent |
-| the same recipient is invited again | no interruption |
-| the key differs from the remembered one | a modal states the divergence as an alert, refusing by default |
-| the key changes between the two phases | the invitation fails with a conflict, and no key is wrapped |
-| any modal here is open | the content surface is frozen behind it |
+| an invitee is named in the share dialog | their key is fetched, and nothing is shared yet (`CHROME-073`) |
+| the fingerprint's copy action | the string is on the clipboard, for a message or a call (`CHROME-691`) |
+| the confirming action | the key is remembered and the invitation goes out (`CHROME-052`) |
+| Escape, the backdrop, or the refusing action | nothing is remembered and nothing is sent (`CHROME-055`, `CHROME-075`, `CHROME-076`) |
+| invite a recipient this browser confirmed | the invitation goes out, and no prompt holds it (`CHROME-694`, `CHROME-050`) |
+
+These rows start from an answer, a peer or the browser, and from no act of the user.
+
+| Event | Behaviour |
+|---|---|
+| the recipient is unknown to this browser | a modal shows their name and their fingerprint, and the invitation waits (`CHROME-050`) |
+| the key differs from the remembered one | a modal states the divergence as an alert, refusing by default (`CHROME-051`, `CHROME-054`, `CHROME-077`) |
+| the key changes between the two phases | the invitation fails with a conflict, and no key is wrapped (`SYNC-036`) |
+| any modal here is open | the content surface is frozen behind it (`CHROME-011`) |
 
 ---
 

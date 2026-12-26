@@ -397,8 +397,8 @@ pub(crate) struct Log {
     pub(super) departed: Option<Seq<LogPlaces>>,
     /// The latest departure of each member who left on their own.
     pub(super) leaves: HashMap<Id<User>, Seq<LogPlaces>>,
-    /// The latest departure of a leaver the space does not hold present. It
-    /// is [`Self::departed`] while no word of a space governs the log.
+    /// The latest departure of a leaver the space never held: a guest. It is
+    /// [`Self::departed`] while no word of a space governs the log.
     pub(super) departed_outside: Option<Seq<LogPlaces>>,
     /// The latest revoke a writer signed of another member, with the key it
     /// installed (`SYNC-224`, `SYNC-225`).
@@ -546,11 +546,10 @@ impl Log {
     /// catalogue says `pin` of the channel key (`SYNC-222`).
     ///
     /// A member of the space who leaves a public channel still reads its key
-    /// in the catalogue, so their departure owes none. A leaver the
-    /// space does not hold reads no catalogue: a guest, or a member who left
-    /// the space too. Their departure counts, so a relay that withholds the
-    /// new pin brings back no key they hold. With no pinned key, each
-    /// departure counts.
+    /// in the catalogue, so their departure owes none. A member who left the
+    /// space too owes the rotation of the space, which re-keys each channel
+    /// and ends with a new pin. A guest reads no catalogue, so their
+    /// departure counts. With no pinned key, each departure counts.
     pub(crate) fn owing_departure(
         &self,
         pin: Option<crate::key_vouch::CataloguePin>,

@@ -538,6 +538,29 @@ fn a_pipe_that_is_not_typing_gives_its_keys_to_the_keymap() {
     assert!(!reads(), "a board with no editor open");
     pipe.set_typing(ambre_canvas::Typing::Text);
     assert!(reads(), "a board with an editor open");
+    pipe.element().remove();
+}
+
+/// `CHROME-702`: after a press of a control, the pipe of the page still says
+/// whether a character is text. A chord is a command from there.
+#[wasm_bindgen_test]
+fn a_character_off_the_pipe_is_text_when_the_pipe_takes_text() {
+    let document = web_sys::window()
+        .and_then(|w| w.document())
+        .expect("a document");
+    let body = document.body().expect("a body");
+    let button = document.create_element("button").expect("a button");
+    body.append_child(&button).expect("attached");
+    assert!(!reads_editable(&button, "n", false), "a page with no pipe");
+
+    let pipe = ambre_canvas::TextInput::create(&document, &body);
+    assert!(reads_editable(&button, "n", false));
+    assert!(!reads_editable(&button, "n", true), "a chord");
+    assert!(!reads_editable(&button, "Delete", false), "no character");
+    pipe.set_typing(ambre_canvas::Typing::Commands);
+    assert!(!reads_editable(&button, "n", false), "a tool key");
+    pipe.element().remove();
+    button.remove();
 }
 
 /// Whether `target_is_editable` reads `el` as a text field, for a key
@@ -591,4 +614,5 @@ fn a_modifier_chord_on_a_typing_pipe_is_the_pages() {
         "Ctrl+B in a chrome field"
     );
     field.remove();
+    pipe.element().remove();
 }

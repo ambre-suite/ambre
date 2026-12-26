@@ -51,10 +51,11 @@ other six documents of the DOM side.
 | `CHROME-511` | `OBS` | The navigation of the home MUST offer two views of the list: every document, and the documents shared with the user. | this spec section 2, the navigation | `ambre_app::home::screen::tests::the_navigation_offers_every_document_and_the_shared_ones` -- wasm tier, Documents and Shared with me with their counts before the trash, and a press on the second lists its view | none | verified |
 | `CHROME-513` | `OBS` | In the view of the documents shared with the user, a row MUST show the role of the user: editor or viewer. | this spec section 2, the navigation; `ambre-spec-server.md`, `SRV-243` | `ambre_app::home::screen::tests::the_navigation_offers_every_document_and_the_shared_ones` -- wasm tier, each row of Shared with me reads Editor or Viewer | none | verified |
 | `CHROME-538` | `OBS` | A row of a document the user does not own MUST name its owner: Shared by, then the owner's display name. | this spec section 2, a row; `ambre-spec-session.md`, `SRV-234` | `ambre_app::home::screen::tests::a_shared_row_names_its_owner_asked_once_per_owner` -- wasm tier, the row and its accessible name read Shared by and the name once the member list answers; `ambre_app::doc_list::tests::each_owner_is_asked_once_and_named_from_the_members` -- the owner member of the list names the owner | none | verified |
-| `CHROME-524` | `OBS` | The navigation MUST list the spaces of the user under Murmure, and a press on a space MUST open Murmure on that space. | this spec section 2, the navigation; `5-Murmure/features/ambre-spec-murmure-spaces.md`, `MURMURE-031` | `ambre_app::home::screen::tests::a_space_links_to_murmure_and_shows_one_dot_from_the_activity_answer` -- wasm tier, each space of the user is a link to the Murmure page of that space; `ambre_app::route::tests::a_murmure_path_names_the_space_it_shows` -- that path chooses the space; `ambre_murmure::ui::sidebar::entries::tests::the_sidebar_shows_one_space_and_every_direct_message` -- the sidebar shows a chosen space of the user | none | verified |
+| `CHROME-524` | `OBS` | The navigation MUST list the spaces of the user under Murmure, and a press on a space MUST open Murmure on that space. | this spec section 2, the navigation; `5-Murmure/features/ambre-spec-murmure-spaces.md`, `MURMURE-031` | `ambre_app::home::screen::tests::a_space_links_to_murmure_and_shows_one_dot_from_the_activity_answer` -- wasm tier, each space of the user is a link to the Murmure page of that space; `ambre_app::route::tests::a_murmure_path_names_the_space_it_shows` -- that path chooses the space; `ambre_murmure::ui::sidebar::entries::tests::the_sidebar_shows_one_space_and_every_direct_message` -- the sidebar shows a chosen space of the user; `ambre_app::home::screen::tests::a_click_opens_the_document_and_the_browser_keeps_a_modified_one` -- wasm tier, a click on a space reaches the browser | none | verified |
 | `CHROME-541` | `OBS` | Once the home loads, a space MUST show one dot while a segment of one of its channels is past the user's read cursor. | this spec section 2, Murmure; `ambre-spec-server.md`, `SRV-109` | `ambre_app::home::screen::tests::a_space_links_to_murmure_and_shows_one_dot_from_the_activity_answer` -- wasm tier, no dot before the answer, then one dot on the space of the channel the answer marks and none on the other | none | verified |
 | `CHROME-544` | `OBS` | Once the home loads, a space MUST show its dot while a thread the user follows is past the user's read cursor. | this spec section 2, Murmure; `CHROME-541`; `5-Murmure/features/ambre-spec-murmure-threads.md`, `MURMURE-291` | not built | unbuilt -- lands with the `Followed threads` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `CHROME-514` | `OBS` | The name of a row MUST be a link to the path of its document. | this spec section 2, a row; `CHROME-040` | `ambre_app::home::screen::tests::a_row_is_a_link_that_reads_its_whole_row` -- wasm tier, the name is a link whose address is the path of its document | none | verified |
+| `CHROME-514` | `OBS` | The name of a row MUST be a link to the path of its document. | this spec section 2, a row; `CHROME-040` | `ambre_app::home::screen::tests::a_row_is_a_link_that_reads_its_whole_row` -- wasm tier, the name is a link whose address is the path of its document; `ambre_app::home::screen::tests::a_click_opens_the_document_and_the_browser_keeps_a_modified_one` -- wasm tier, a `Ctrl` click on the name reaches the browser | none | verified |
+| `CHROME-690` | `OBS` | A plain click on the name of a row MUST open its document in the page, and a click with a modifier key MUST stay with the browser. | this spec section 2, a row; `CHROME-514` | `ambre_app::home::screen::tests::a_click_opens_the_document_and_the_browser_keeps_a_modified_one` -- wasm tier, a click moves the address to the document and the browser follows no link, and a `Ctrl` click moves nothing and reaches the browser | none | verified |
 | `CHROME-515` | `OBS` | The accessible name of a row MUST read its name, its generic kind label and its last write, then the owner, the members, the role and the expiry it shows. | this spec section 2, a row; `ambre-spec-accessibility.md` | `ambre_app::home::screen::tests::a_row_is_a_link_that_reads_its_whole_row` -- wasm tier, the link reads the name, the kind label, the last write and the members; `ambre_app::home::screen::tests::a_shared_row_names_its_owner_asked_once_per_owner` -- and the owner | none | verified |
 | `CHROME-537` | `OBS` | A kind tile MUST NOT take the accent colour. | this spec section 2, a row; `ambre-spec-design-tokens.md` | `ambre_app::home::screen::tests::the_rows_read_at_four_and_a_half_to_one_and_no_tile_takes_the_accent` -- wasm tier, the shell stylesheet in a frame, in both themes: no tile takes the accent as its ink, its ground or its border | none | verified |
 | `CHROME-536` | `OBS` | The text of a row and of a band heading MUST hold a contrast of 4.5:1 against its background, in both themes. | this spec section 2, a row; `ambre-spec-accessibility.md` | `ambre_app::home::screen::tests::the_rows_read_at_four_and_a_half_to_one_and_no_tile_takes_the_accent` -- wasm tier, the shell stylesheet in a frame, in both themes: the name, the placeholder, the band heading, the sharing, the owner and the last write each read at 4.5:1 or more on the ground of the list and of a lit row | none | verified |
@@ -90,6 +91,7 @@ other six documents of the DOM side.
 | `CHROME-546` | `OBS` | The provider sign-in panel MUST say that a first sign-in creates the account. | this spec section 2, the screens before the home; `ambre-spec-session.md`, `SRV-319` | `ambre_app::before_home::tests::the_provider_panel_says_a_first_sign_in_creates_the_account` -- wasm tier, the provider panel reads the line on the account creation | none | verified |
 | `CHROME-547` | `OBS` | The sign-in panel MUST say that the relay reads no document and never receives the passphrase. | this spec section 2, the screens before the home; `ambre-spec-zero-knowledge.md`, `ZK-001`, `ZK-012` | `ambre_app::before_home::tests::the_provider_panel_says_a_first_sign_in_creates_the_account` -- wasm tier, the provider panel reads that the server can read no document and never receives the passphrase | none | verified |
 | `CHROME-548` | `OBS` | The development sign-in panel MUST say that a name alone signs in, with no secret. | this spec section 2, the screens before the home; `ambre-spec-zero-knowledge.md`, `ZK-045` | `ambre_app::before_home::tests::the_development_panel_says_a_name_alone_signs_in` -- wasm tier, the development panel carries the band | none | verified |
+| `CHROME-692` | `OBS` | A name entered in the development sign-in panel MUST open the list of that name with no page reload. | this spec section 2, the screens before the home; `CHROME-548` | `ambre_belt::opening::tests::a_name_typed_in_the_development_panel_signs_in_with_no_reload` -- browser tier, a press on the field, a typed name and Enter show the list, and a mark set on the page before is still there | none | verified |
 | `CHROME-549` | `OBS` | The setup face MUST name its step and the step that follows: the passphrase, then the recovery words. | this spec section 2, the screens before the home; `CHROME-098`; `CHROME-099` | `ambre_app::keys_gate::view::tests::the_setup_names_its_step_and_the_next` -- wasm tier, the setup reads step 1 of 2 and the recovery words next, the unlock no step; `ambre_app::account::tests::the_words_show_numbered_with_print_and_no_copy` -- wasm tier, the words read step 2 of 2 | none | verified |
 | `CHROME-627` | `OBS` | The step line of the setup MUST set its count, as `Step 1 of 2.`, in bold, ahead of the words that follow. | this spec section 2, the screens before the home; `CHROME-549` | `ambre_app::keys_gate::view::tests::the_step_line_sets_its_count_in_bold` -- wasm tier, the setup face sets `Step 1 of 2.` in a bold element, then the words that follow | none | verified |
 | `CHROME-594` | `OBS` | The setup face, the recovery form and the passphrase form MUST each offer the passphrase the Sync worker draws, in both new fields and shown. | this spec section 2, the screens before the home; `ambre-spec-zero-knowledge.md`, `ZK-062`; `CHROME-098`; `CHROME-128`; `CHROME-145` | `ambre_app::keys_gate::view::tests::the_setup_offers_the_drawn_words_and_takes_typed_ones` -- wasm tier, the unlock shows no offer, and on the setup a press asks the worker for one offer, whose words fill both fields with Show pressed; `ambre_app::account::tests::the_change_and_the_recovery_offer_the_drawn_words_and_take_typed_ones` -- wasm tier, the same on the passphrase form and the recovery form; `ambre_app::switchboard::tests::an_offered_passphrase_reaches_the_form_alone` | none | verified |
@@ -290,7 +292,7 @@ The first listing of the session failed, and the person asks it again.
   is not: it arrives decrypted from the Sync thread (`CHROME-044`). The launcher opens one
   unauthenticated same-origin read of the sign-in configuration, keeps the sign-in's own state and
   owns the local store. Each is an exception `UI-THREAD-004` names.
-* **Verification.** 190 `verified`, 1 `human-review`, 1 `unimplemented`. What holds is what a pure
+* **Verification.** 192 `verified`, 1 `human-review`, 1 `unimplemented`. What holds is what a pure
   function or one mounted control carries, and what a scan of the source refuses. Creation is held
   by the gate that keeps the named command off the page. A composed name is held by its type, which
   converts to no `String` (`CHROME-080`).
@@ -754,57 +756,62 @@ holds the kinds, their monograms, their generic labels and the creatable list. T
 
 | Trigger | Behaviour |
 |---|---|
-| the site is opened at its root | the overlay covers a frozen content surface, and the sign-in panel or the list appears |
-| the server has not answered yet | a neutral placeholder, and no sign-in control that might be the wrong one |
-| a name is entered in the development panel | the session is established on the live threads, with no page reload |
+| a name is entered in the development panel | the session is established on the live threads, with no page reload (`CHROME-692`) |
 | the identity provider button | the browser leaves for the provider and comes back signed in (`CHROME-095`, `CHROME-096`) |
-| a return this tab did not start | it is dropped, its address cleared, and the sign-in panel shows again (`CHROME-101`) |
-| a return that carries an error, or one this tab did not start | the sign-in panel says that the sign-in did not finish (`CHROME-560`) |
-| a kept session the relay refuses at boot | the sign-in panel says that the session on this device ended (`CHROME-561`) |
-| a session the user ended on another device | the page locks, and the sign-in panel says who ended it and what stays (`CHROME-678`) |
-| an account deleted here or on another device | the page locks, and the sign-in panel says that the account is deleted (`CHROME-683`) |
-| a relay out of reach at boot | the home says that it cannot reach the relay and tries again (`CHROME-562`) |
-| a sign-in the relay refuses or does not answer | the panel names the failure, and its control shows idle (`CHROME-589`) |
-| a provider account holds its keys | a passphrase field opens them, then the list appears (`CHROME-097`) |
 | the recovery link of the unlock face | the recovery form; once it succeeds, the list of the account shows (`CHROME-133`, `CHROME-134`) |
-| a provider account owes its keys, or the relay refuses it for that later | the setup: a passphrase, then the recovery words, shown once (`CHROME-098`, `CHROME-099`) |
 | the recovery words are confirmed | the words leave the page and the view, and no reload shows them again (`CHROME-099`). The list of the new account shows (`CHROME-132`) |
 | the recovery form is submitted | the words reach the Sync worker, and a refusal shows its own words: a mistyped word, a wrong count or a bad checksum (`CHROME-128`, `CHROME-130`) |
-| a setup passphrase the worker refuses as weak | the line under the fields says why, and a screen reader announces it (`CHROME-131`) |
 | the sign-out control | the session ends, and the sign-in panel shows over nothing of it (`CHROME-107`, `CHROME-108`) |
 | the sign-out of a keys gate face | the session ends, and the sign-in panel shows (`CHROME-142`) |
 | the passphrase entry of the avatar menu | the passphrase form; once the change lands, the form closes with a notice, and a refusal reads on the form (`CHROME-145`) |
-| the list is empty | each kind, with the line that says what it makes, the open of a file and the line on encryption (`CHROME-519`) |
-| the listing has not arrived | placeholder rows; the creation row already works (`CHROME-520`) |
-| the first listing failed | a notice names the failure, with Retry (`CHROME-587`) |
 | Retry on a listing that failed | the listing is asked again, under placeholder rows (`CHROME-590`) |
-| a listing failed once a list arrived | the list stays, and a toast names the failure (`CHROME-593`) |
-| a create failed or got no answer | its control shows idle, and a toast names the failure (`CHROME-592`) |
-| the listing dropped an entry it could not read | the other documents; the console names the dropped one (`CHROME-588`) |
-| the list is shown | the documents, most recently written first, under the heading of their band (`CHROME-118`, `CHROME-119`) |
 | a query is typed in the search field | the list keeps the documents whose name contains it, in their order and bands, and the count is announced (`CHROME-120`, `CHROME-123`) |
 | a query answers nothing | a message says that no name contains it, and that the search reads the names alone (`CHROME-124`, `CHROME-521`) |
 | `Ctrl+K` on the home | the focus moves to the search field (`CHROME-509`) |
 | Escape in the search field | the query empties, and every document is listed again (`CHROME-125`) |
-| a row is clicked | the document opens, in place or after a reload depending on its kind |
+| a row is clicked | the document opens, in place or after a reload depending on its kind (`CHROME-690`, `CHROME-039`, `CHROME-083`) |
 | a row is clicked with `Ctrl`, or with the middle button | the browser opens the document in a new tab (`CHROME-514`) |
 | Shared with me in the navigation | the documents another member owns, with the role of the user (`CHROME-512`, `CHROME-513`) |
-| a row of a document another member owns | Shared by and the owner's name, asked once per owner in the session (`CHROME-538`, `CHROME-539`) |
 | a space under Murmure | Murmure opens on that space (`CHROME-524`) |
+| New document in the Ambre menu | one entry per creatable kind, each under its generic label (`CHROME-508`) |
+| a kind is picked | a document of that kind opens immediately, unnamed (`CHROME-510`, `CHROME-037`) |
+| the open-a-file control is used | a picker accepts an `.ambre` file, and the document it carries opens -- in the application the file's own header names, not in the one the picker was clicked from. The rule and its refusals belong to `ambre-spec-docfile.md section 4`; what this screen owns is holding the gesture, because at the moment of picking no document is open and no engine is booted (`CHROME-510`, `DOCFILE-021`) |
+| the More control of a row, a right click, a long press, `Shift+F10` | the row menu: Open, Open in a new tab, Rename, Delete or Leave, as the role allows (`CHROME-516`, `CHROME-518`, `CHROME-540`) |
+| a row is renamed | the name turns into a field in place; the new name is sent, encrypted by the Sync thread, and the row updates (`SYNC-178`) |
+| a row's delete is chosen | the row leaves the list with one press, and a toast offers Undo once the relay took it (`CHROME-657`, `CHROME-670`) |
+| a row's leave is chosen | a modal names the document and asks; confirming sends the signed departure, and the row leaves once it is written (`CHROME-540`) |
+| a document is open and renamed from its header | the same path as the row's rename (`CHROME-263`) |
+| the home on a phone | a tab bar on the bottom edge, a creation button over it, rows of two lines (`CHROME-525`, `CHROME-526`, `CHROME-527`) |
+| an account deleted here or on another device | the page locks, and the sign-in panel says that the account is deleted (`CHROME-683`) |
+
+These rows start from an answer, a peer or the browser, and from no act of the user.
+
+| Event | Behaviour |
+|---|---|
+| the site is opened at its root | the overlay covers a frozen content surface, and the sign-in panel or the list appears (`CHROME-042`) |
+| the server has not answered yet | a neutral placeholder, and no sign-in control that might be the wrong one (`CHROME-045`, `CHROME-563`) |
+| a return this tab did not start | it is dropped, its address cleared, and the sign-in panel shows again (`CHROME-101`) |
+| a return that carries an error, or one this tab did not start | the sign-in panel says that the sign-in did not finish (`CHROME-560`) |
+| a kept session the relay refuses at boot | the sign-in panel says that the session on this device ended (`CHROME-561`) |
+| a session the user ended on another device | the page locks, and the sign-in panel says who ended it and what stays (`CHROME-678`) |
+| a relay out of reach at boot | the home says that it cannot reach the relay and tries again (`CHROME-562`) |
+| a sign-in the relay refuses or does not answer | the panel names the failure, and its control shows idle (`CHROME-589`) |
+| a provider account holds its keys | a passphrase field opens them, then the list appears (`CHROME-097`) |
+| a provider account owes its keys, or the relay refuses it for that later | the setup: a passphrase, then the recovery words, shown once (`CHROME-098`, `CHROME-099`) |
+| a setup passphrase the worker refuses as weak | the line under the fields says why, and a screen reader announces it (`CHROME-131`) |
+| the list is empty | each kind, with the line that says what it makes, the open of a file and the line on encryption (`CHROME-519`) |
+| the listing has not arrived | placeholder rows; the creation row already works (`CHROME-520`) |
+| the first listing failed | a notice names the failure, with Retry (`CHROME-587`) |
+| a listing failed once a list arrived | the list stays, and a toast names the failure (`CHROME-593`) |
+| a create failed or got no answer | its control shows idle, and a toast names the failure (`CHROME-592`) |
+| the listing dropped an entry it could not read | the other documents; the console names the dropped one (`CHROME-588`) |
+| the list is shown | the documents, most recently written first, under the heading of their band (`CHROME-118`, `CHROME-119`) |
+| a row of a document another member owns | Shared by and the owner's name, asked once per owner in the session (`CHROME-538`, `CHROME-539`) |
 | the home loads | a space whose channels hold something past the read cursor shows one dot, with no count (`CHROME-541`, `CHROME-542`) |
 | the creation row is shown | one control per creatable kind, each under its generic label, then the open of a file (`CHROME-510`) |
-| New document in the Ambre menu | one entry per creatable kind, each under its generic label (`CHROME-508`) |
-| a kind is picked | a document of that kind opens immediately, unnamed |
-| the open-a-file control is used | a picker accepts an `.ambre` file, and the document it carries opens -- in the application the file's own header names, not in the one the picker was clicked from. The rule and its refusals belong to `ambre-spec-docfile.md section 4`; what this screen owns is holding the gesture, because at the moment of picking no document is open and no engine is booted |
-| the More control of a row, a right click, a long press, `Shift+F10` | the row menu: Open, Open in a new tab, Rename, Delete or Leave, as the role allows (`CHROME-516`, `CHROME-518`, `CHROME-540`) |
-| a row is renamed | the name turns into a field in place; the new name is sent, encrypted by the Sync thread, and the row updates |
-| a row's delete is chosen | a modal names the document and asks; confirming removes the row at once |
-| a row's leave is chosen | a modal names the document and asks; confirming sends the signed departure, and the row leaves once it is written (`CHROME-540`) |
 | the link goes down | the header shows the offline state; a row with no copy on this device needs the network; Rename, Delete and Leave wait (`CHROME-528` to `CHROME-530`) |
 | the browser reports no network | the header shows the offline state; Rename, Delete and Leave wait (`CHROME-577`, `CHROME-578`) |
-| a document is open and renamed from its header | the same path as the row's rename |
-| the home on a phone | a tab bar on the bottom edge, a creation button over it, rows of two lines (`CHROME-525` to `CHROME-527`) |
-| the tab is looked at | the document's name and its generic kind label, or the product name on the home screen |
+| the tab shows a page | the document's name and its generic kind label, or the product name on the home screen (`CHROME-043`) |
 
 ---
 

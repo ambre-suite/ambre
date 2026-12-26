@@ -207,7 +207,7 @@ fn a_new_document_takes_its_first_letter_with_no_press() {
     assert_eq!(rig.caret().offset, Pos::<DocChar>::new(1));
 }
 
-/// `PROSE-UI-566`: a document that holds text opens with the caret at its
+/// `PROSE-UI-566`, `PROSE-UI-590`: a document that holds text opens with the caret at its
 /// start, where the first letter lands. The window stays at the top, and a
 /// caret already placed, by a link for one, keeps its place.
 #[test]
@@ -4808,10 +4808,13 @@ fn each_insert_of_the_creation_bar_lands_after_the_caret_block() {
         (INSERT_SEPARATOR, BlockType::HRule),
     ] {
         let mut rig = Rig::new(&["first", "last"]);
-        assert_eq!(rig.format(id), None, "{id:?} with no caret");
+        rig.input(ProseInput::Format(id));
+        assert!(rig.sent.is_empty(), "{id:?} with no caret");
         let first = rig.blocks()[0];
         caret_at(&mut rig, first, 2);
-        assert!(rig.format(id).is_some(), "{id:?}");
+        rig.input(ProseInput::Format(id));
+        rig.deliver();
+        rig.lay();
         let blocks = rig.blocks();
         assert_eq!(blocks.len(), 3, "{id:?}");
         assert_eq!(blocks.first(), Some(&first));

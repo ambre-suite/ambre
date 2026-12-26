@@ -597,12 +597,9 @@ fn page_with_a_selection(
     let document = web_sys::window()
         .and_then(|w| w.document())
         .expect("a page");
+    // Out of the body, where the pipe would outlive the test and read the
+    // keys of another.
     let cell = document.create_element("div").expect("a cell");
-    document
-        .body()
-        .expect("a body")
-        .append_child(&cell)
-        .expect("attached");
     let slots = ambre_core::Bounded::<ambre_bus::conduit::ChannelSlots>::of::<8>();
     let (to_logic, commands) = ambre_bus::conduit::local(slots);
     let (answers, from_logic) = ambre_bus::conduit::local(slots);

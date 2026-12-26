@@ -24,7 +24,7 @@ use ambre_core::crdt::CrdtName as _;
 
 const NOW: Instant<Authored> = Instant::<Authored>::new(1_700_000_000_000);
 
-fn draft(text: &str) -> MessageDraft {
+pub(in crate::logic) fn draft(text: &str) -> MessageDraft {
     MessageDraft {
         text: text.to_owned(),
         mentions: Vec::new(),
@@ -34,7 +34,7 @@ fn draft(text: &str) -> MessageDraft {
 
 /// A registry entry naming `user`. The signature is Sync's to check, so the
 /// engine reads only the user.
-fn entry(user: Id<User>) -> Payload<PeerEntryBytes> {
+pub(in crate::logic) fn entry(user: Id<User>) -> Payload<PeerEntryBytes> {
     Payload::<PeerEntryBytes>::from(&PeerEntry {
         user,
         nonce: crate::logic::delta::TEST_NONCE,
@@ -43,9 +43,9 @@ fn entry(user: Id<User>) -> Payload<PeerEntryBytes> {
 }
 
 /// One member of a channel, with the user its sessions write for.
-struct Member {
-    state: ChannelState,
-    user: Id<User>,
+pub(in crate::logic) struct Member {
+    pub(in crate::logic) state: ChannelState,
+    pub(in crate::logic) user: Id<User>,
 }
 
 impl Member {
@@ -63,16 +63,16 @@ impl Member {
     }
 
     /// The active segment of the channel.
-    fn segment(&self) -> Id<Document> {
+    pub(in crate::logic) fn segment(&self) -> Id<Document> {
         self.state.active_id().document_id()
     }
 
-    fn doc(&self) -> &LoroDoc {
+    pub(in crate::logic) fn doc(&self) -> &LoroDoc {
         self.state.doc(self.segment()).expect("segment")
     }
 
     /// Who signs what this member writes in the active segment.
-    fn signer(&self) -> Signer {
+    pub(in crate::logic) fn signer(&self) -> Signer {
         Signer {
             nonce: crate::logic::delta::TEST_NONCE,
             peer: self.state.peer(self.segment()).expect("a session"),
@@ -114,7 +114,10 @@ impl Member {
 }
 
 /// Message `at` of the segment `doc`, to write into it.
-fn message_at(doc: &LoroDoc, at: usize) -> crate::logic::document::schema::Fields<MessageKey> {
+pub(in crate::logic) fn message_at(
+    doc: &LoroDoc,
+    at: usize,
+) -> crate::logic::document::schema::Fields<MessageKey> {
     let Some(message) = doc
         .get_list(Root::Messages.as_str())
         .get(at)
@@ -133,7 +136,7 @@ fn written(doc: &LoroDoc) -> (loro::VersionVector, LoroValue) {
 }
 
 /// A channel just created by a member of its own.
-fn founder(channel_type: ChannelType) -> Member {
+pub(in crate::logic) fn founder(channel_type: ChannelType) -> Member {
     let mut founder = Member {
         state: ChannelState::create(Id::<Channel>::mint(), channel_type, None, NOW)
             .expect("create"),
@@ -144,7 +147,7 @@ fn founder(channel_type: ChannelType) -> Member {
 }
 
 /// A second member, opened from the documents `of` holds now.
-fn join(of: &Member) -> Member {
+pub(in crate::logic) fn join(of: &Member) -> Member {
     let state = &of.state;
     let segments = HashMap::from([(
         state.active_id(),
@@ -1076,6 +1079,7 @@ fn a_delta_loro_refuses_is_left_out_of_an_opening_document() {
     crate::logic::delta::import_arrivals(
         &doc,
         vec![crate::logic::delta::Arrival::Signed {
+            seq: ambre_core::Seq::<ambre_core::Relay>::new(1),
             update,
             signer: alice.signer(),
         }],

@@ -76,11 +76,12 @@ editor and not restated here.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TOILE-UI-060` | `POST` | Typing a printable character with one text-bearing element selected and no editor open MUST enter its editor. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::a_typed_character_opens_the_editor_and_replaces_the_body` | none | verified |
+| `TOILE-UI-060` | `POST` | Typing a printable character with one text-bearing element selected and no editor open MUST enter its editor. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::a_typed_character_opens_the_editor_and_replaces_the_body`; `ambre_toile::ui::view::driver::view_tests::a_tool_letter_is_text_over_one_selected_note` -- the pipe says a letter is text before the keymap reads it; `ambre_toile::ui::view::driver::view_tests::a_letter_behind_the_escape_of_an_editor_replaces_the_body`; `ambre_belt::toile::tests::the_letters_behind_a_new_text_of_a_board_all_land` -- `north road` typed over a selected text, `n`, `r`, `o` and `a` included | none | verified |
 | `TOILE-UI-202` | `POST` | The character that opened the editor MUST replace the body, not extend it: one gesture means one thing across the suite. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::a_typed_character_opens_the_editor_and_replaces_the_body` -- the close writes the one character, not the body extended | none | verified |
 | `TOILE-UI-203` | `FRAME` | The character that opened the editor MUST NOT be swallowed: it is the first one typed into it. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::a_typed_character_opens_the_editor_and_replaces_the_body` -- the key is returned unconsumed, and the character reaches the body | none | verified |
 | `TOILE-UI-204` | `FAIL` | Given the space bar, entry MUST be refused: space pans the board (`features/ambre-spec-toile-viewport.md`). | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::the_space_bar_opens_no_editor` | none | verified |
 | `TOILE-UI-205` | `FAIL` | Given a selection that is not exactly one text-bearing element, typing MUST NOT open an editor: the key stays a shortcut. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::a_key_over_anything_but_one_note_opens_no_editor` -- no selection, two notes, and a shape | none | verified |
+| `TOILE-UI-542` | `FAIL` | Given a locked element selected, a character, `Enter` or the Text entry MUST NOT open its editor: the board would refuse what the user types. | this spec section 3; `TOILE-033` | `ambre_toile::ui::view::driver::view_tests::locked::a_locked_element_opens_no_editor` | none | verified |
 
 ### 1.5 Leave the editor
 
@@ -119,7 +120,7 @@ editor and not restated here.
   No figure has a bench.
 * **Boundary.** none: the editor is view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path. The committed body leaves sealed (`ZK-001`).
-* **Verification.** 64 `verified`, 1 `unimplemented`. View tests drive every entry and every
+* **Verification.** 65 `verified`, 1 `unimplemented`. View tests drive every entry and every
   refusal. A close is read back as one body write, and one undo restores the body. Paint tests show
   the body under edit replaces the committed one in place. A text with looks is drawn under edit
   where the board draws it (`TOILE-UI-501`).
@@ -249,6 +250,7 @@ text, then the typed one. Past 256 edit steps a side becomes one run between its
 | the same press, released after a move | moves the element, and opens nothing (`TOILE-UI-199`) |
 | a printable character, one text-bearing element selected, no editor | opens the editor and replaces the body (`TOILE-UI-060`, `TOILE-UI-202`) |
 | the same character, with nothing or several things selected | stays a shortcut (`TOILE-UI-205`) |
+| a character, `Enter` or the Text entry, over a locked element | opens nothing (`TOILE-UI-542`) |
 | the space bar, in the same situation | pans instead: space is excluded from entry (`features/ambre-spec-toile-viewport.md`) |
 | `Ctrl+B`, `Ctrl+I`, `Ctrl+U` with an editor open | switch the look of the letters selected, or of the next one typed (`TOILE-UI-065`) |
 | `Ctrl+Shift+X` with an editor open | switches the strikethrough (`TOILE-UI-065`) |

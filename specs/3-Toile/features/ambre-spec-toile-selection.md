@@ -77,6 +77,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-UI-241` | `POST` | Select-all MUST obey the exclusions a pick obeys: no locked element, no group node. | this spec section 3 | `ambre_toile::logic::convergence_tests::board_ids_excludes_locked_and_group_nodes` -- the board's id list carries the unlocked members and neither a locked element nor a group node; `ambre_toile::logic::state::groups::tests::a_locked_group_locks_its_members_on_every_peer` -- nor a member of a locked group | none | verified |
 | `TOILE-UI-242` | `FRAME` | Select-all MUST NOT alter the group scope the user has entered. | this spec section 3 | structural -- the walk writes the id list and the redraw flag, and no other field | none | verified |
 | `TOILE-UI-396` | `POST` | A select-all answer MUST NOT overwrite a selection change the user makes after asking for it. | this spec section 3 | `ambre_toile::ui::view::driver::view_tests::a_selection_change_before_the_select_all_answer_wins` -- an `Escape`, then a click on the empty board, each before the answer: the selection stays empty | none | verified |
+| `TOILE-UI-541` | `POST` | A key, a copy or a cut right behind a select-all MUST act on the whole board, and never on the selection it replaces. | this spec section 3; `TOILE-UI-033` | `ambre_toile::ui::view::driver::view_tests::an_act_right_behind_a_select_all_takes_the_whole_board` -- seven acts sent before the answer, each against a real Logic state, end as the same acts sent after it; `ambre_toile::ui::view::driver::view_tests::a_select_all_left_behind_by_a_switch_holds_no_key` | none | verified |
 
 ### 1.6 Add to a selection
 
@@ -95,7 +96,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** none: a selection is view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path. It leaves the client only as presence, sealed like any other
   frame (`ZK-005`).
-* **Verification.** 40 `verified`, 2 `unimplemented`. What holds is the geometry, what `Shift` adds,
+* **Verification.** 41 `verified`, 2 `unimplemented`. What holds is the geometry, what `Shift` adds,
   and select-all with the pick's exclusions. A locked element wears no box, and a deleted one leaves
   the selection. A click, a marquee, a scope and `Escape` are driven through the view. A hairline
   answers one screen reach at every zoom.
@@ -175,7 +176,7 @@ square (`TOILE-UI-034`). A multi-selection keeps an upright union box.
 | `Shift` with a drag from empty board | draws a marquee and adds what it covers (`TOILE-UI-522`) |
 | a double-click on a group | enters its scope, one level per press (`TOILE-UI-032`) |
 | `Escape` | leaves the scope and clears the selection, both in one press (`TOILE-UI-239`) |
-| `Ctrl/Cmd+A` | selects the board, lock and groups excluded (`TOILE-UI-033`, `TOILE-UI-241`) |
+| `Ctrl/Cmd+A` | selects the board, lock and groups excluded (`TOILE-UI-033`, `TOILE-UI-241`); a key or a copy right behind it waits for the answer (`TOILE-UI-541`) |
 | a right-click | keeps a selection it lands in, and collapses to the hit otherwise (`features/ambre-spec-toile-menus.md`) |
 
 **What `Shift` does.** It extends the selection, and it changes no other gesture (`TOILE-UI-526`). A

@@ -304,6 +304,7 @@ impl SyncState {
                 departed,
             } => {
                 let log_document = self.log_document(document_id);
+                let own_key = self.author_pub_key();
                 // A listed name is checked against this walk (`SYNC-135`).
                 self.walked_writers.insert(log_document, writers.clone());
                 let release = self.opening.remove(&document_id).flatten();
@@ -351,8 +352,10 @@ impl SyncState {
                     snapshot_id,
                     covered_seq,
                 };
-                let opened =
-                    snapshot_payload.map(|start| doc_state.open_start_blob(&start, served));
+                let mut held_snapshot = held_snapshot;
+                let opened = snapshot_payload
+                    .as_ref()
+                    .map(|start| doc_state.open_start_blob(start, served));
                 match opened {
                     Some(Ok(payload)) => {
                         doc_state.current_snapshot_id = snapshot_id;
@@ -393,6 +396,18 @@ impl SyncState {
                                 document_id,
                                 payload,
                                 covered_seq: served.covered_seq,
+                            });
+                        }
+                        // The relay may have trimmed this user's own deltas
+                        // under their own snapshot (`SRV-130`). It is checked
+                        // after the replay rather than lost (`SYNC-400`).
+                        if let Some(start) = snapshot_payload
+                            && Some(start.author) == own_key
+                        {
+                            held_snapshot.get_or_insert(HeldSnapshot {
+                                snapshot_id,
+                                covered_seq,
+                                blob: start.blob,
                             });
                         }
                         self.send_to_logic(LogicEvent::SyncWarning {
@@ -933,9 +948,7 @@ impl SyncState {
                 crate::log::warning!(
                     "Sync: the owed rotation of {document_id:?} failed: {message}"
                 );
-                if let Some(doc_state) = self.documents.get_mut(&document_id) {
-                    doc_state.rekey.payment_failed();
-                }
+                self.settle_failed(document_id);
             }
             SyncEvent::DocumentMembersReady {
                 id,

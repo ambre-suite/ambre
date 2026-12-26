@@ -252,3 +252,42 @@ async fn a_new_document_keeps_the_letters_typed_while_it_opens() {
     // The key that erased kept its place in the order.
     until(&page, "the letters", &reads("prose", "AHellp me")).await;
 }
+
+/// `CHROME-692`: a name typed in the development panel, then Enter, opens
+/// the list of that name on the page that is already there.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_name_typed_in_the_development_panel_signs_in_with_no_reload() {
+    let page = Page::home(std::sync::Arc::new(crate::relay::Relay::start().await)).await;
+    let field = "document.querySelector('.ambre-signin-input')";
+    page.browser
+        .wait_for("the sign-in field", &format!("return !!{field};"), BOOT)
+        .await;
+    // A reload would drop the mark. The field starts on a name of its own.
+    let at = page
+        .browser
+        .script(
+            &format!(
+                "window.beltMark = true; {field}.value = ''; \
+                 {field}.dispatchEvent(new Event('input', {{ bubbles: true }})); \
+                 const r = {field}.getBoundingClientRect(); \
+                 return [r.left + r.width / 2, r.top + r.height / 2];"
+            ),
+            json!([]),
+        )
+        .await;
+    let at = (at[0].as_f64().expect("x"), at[1].as_f64().expect("y"));
+    page.browser.perform(json!([drag(at, at, 0)])).await;
+    let name = format!("belt-{}", uuid::Uuid::new_v4());
+    page.type_keys(&name).await;
+    page.browser.perform(json!([key("\u{E007}")])).await;
+    until(
+        &page,
+        "the list, on the same page",
+        "window.beltMark === true && !!document.querySelector('.ambre-home')",
+    )
+    .await;
+}

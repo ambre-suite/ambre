@@ -44,6 +44,9 @@ pub fn SheetTabs(
     on_visibility: Callback<(Id<Sheet>, SheetVisibility)>,
     on_reorder: Callback<ReorderSheet>,
 ) -> impl IntoView {
+    // A reader goes from sheet to sheet and changes none (`CHROME-696`).
+    let access = ambre_chrome::PageAccess::here();
+    let writes = move || access.writing() == ambre_chrome::Writing::Allowed;
     // Id of the tab being renamed in place, or `None`.
     let renaming = RwSignal::new(None::<Id<Sheet>>);
     // Open per-tab context menu: `(sheet_id, client_x, client_y)`, or `None`.
@@ -64,6 +67,9 @@ pub fn SheetTabs(
     // Begin an in-place rename of `id`, closing any open menu first.
     let start_rename = move |id: Id<Sheet>| {
         menu.set(None);
+        if !untrack(writes) {
+            return;
+        }
         renaming.set(Some(id));
     };
 
@@ -121,11 +127,14 @@ pub fn SheetTabs(
                                         class:active=is_active.clone()
                                         class:dragging=is_dragging.clone()
                                         class:drop-before=is_drop
-                                        draggable="true"
+                                        draggable=move || if writes() { "true" } else { "false" }
                                         on:click=move |_| on_activate.run(click_id.clone())
                                         on:dblclick=move |_| start_rename(dbl_id.clone())
                                         on:contextmenu=move |ev: web_sys::MouseEvent| {
                                             ev.prevent_default();
+                                            if !untrack(writes) {
+                                                return;
+                                            }
                                             menu.set(Some((
                                                 ctx_id.clone(),
                                                 ev.client_x() as f64,
@@ -307,6 +316,7 @@ pub fn SheetTabs(
 
     view! {
         {tabs}
+        <ambre_chrome::WriterOnly>
         <button
             class="tab-add"
             title=ambre_commands::tr!("Add sheet")
@@ -315,6 +325,7 @@ pub fn SheetTabs(
         >
             <leptos_icons::Icon icon=icondata::LuPlus />
         </button>
+        </ambre_chrome::WriterOnly>
         {context_menu}
     }
 }

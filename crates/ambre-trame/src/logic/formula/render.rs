@@ -187,15 +187,25 @@ fn render_node(expr: &Expr) -> String {
     }
 }
 
+/// The magnitudes a literal writes in plain digits. Past either end the zeros
+/// would hide the figures, so it takes an exponent, `1E+21`.
+const PLAIN_DIGITS: std::ops::Range<f64> = 1e-9..1e21;
+
+/// A number as the grammar reads it back (`TRAME-032`, `TRAME-397`).
+fn render_number(n: f64) -> String {
+    if n == 0.0 || PLAIN_DIGITS.contains(&n.abs()) {
+        return format!("{n}");
+    }
+    let written = format!("{n:E}");
+    match written.split_once('E') {
+        Some((figures, power)) if !power.starts_with('-') => format!("{figures}E+{power}"),
+        _ => written,
+    }
+}
+
 fn render_literal(v: &CellValue) -> String {
     match v {
-        CellValue::Number(n) => {
-            if *n == n.trunc() && n.is_finite() {
-                format!("{n:.0}")
-            } else {
-                format!("{n}")
-            }
-        }
+        CellValue::Number(n) => render_number(*n),
         // Escape embedded quotes by doubling, per the parser's string rules.
         CellValue::Text(s) => format!("\"{}\"", s.replace('"', "\"\"")),
         CellValue::Boolean(b) => if *b { "TRUE" } else { "FALSE" }.to_string(),

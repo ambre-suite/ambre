@@ -19,6 +19,8 @@ mod fields;
 pub mod history;
 /// The relay's numbers of a document's deltas against their versions.
 pub mod ledger;
+/// Whether two documents hold the same operations of one session.
+pub mod operations;
 /// What a document shows now, written anew into another.
 pub mod replant;
 /// Whether the session that hid a part of a document still runs.

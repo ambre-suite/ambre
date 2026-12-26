@@ -185,19 +185,16 @@ impl LogicState {
         self.route(|m| m.apply_space_remote(document_id, payloads))
     }
 
-    /// Check a snapshot of a channel document, and answer the verdict to
-    /// Sync. A document no open channel holds is not answered.
+    /// Check a snapshot of a document this thread does not hold itself. A
+    /// document Murmure holds neither is unchecked (`AUTHOR-050`).
     pub(crate) fn murmure_check_snapshot(
         &mut self,
         document_id: Id<Document>,
-        snapshot_id: Id<Snapshot>,
         covered: Seq<Relay>,
         payload: &ambre_core::Payload<ambre_core::SnapshotBytes>,
         purpose: SnapshotPurpose,
-    ) {
-        self.route(|m| {
-            m.check_channel_snapshot(document_id, snapshot_id, covered, payload, purpose)
-        });
+    ) -> ambre_bus::SnapshotVerdict {
+        self.route(|m| m.check_murmure_snapshot(document_id, covered, payload, purpose))
     }
 
     /// Note a snapshot the relay served for a channel or a space document.
@@ -221,8 +218,8 @@ impl LogicState {
 
     /// Note a delta for a channel or a space document as missing here, since
     /// the directory does not name its signer (`AUTHOR-047`).
-    pub(crate) fn murmure_withheld(&mut self, document_id: Id<Document>, seq: Seq<Relay>) {
-        self.route(|m| m.withhold_delta(document_id, seq));
+    pub(crate) fn murmure_withheld(&mut self, document_id: Id<Document>, delta: &SignedDelta) {
+        self.route(|m| m.withhold_delta(document_id, delta));
     }
 
     // -- Inbound: UI Thread -> Logic --------------------------------------------

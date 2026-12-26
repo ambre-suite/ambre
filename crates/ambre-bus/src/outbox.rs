@@ -135,6 +135,12 @@ impl<S: Mutation + 'static, Q: ChannelPlane + 'static> Lane<S, Q> {
         }
     }
 
+    /// Whether the last role the lane took lets the user only read
+    /// `document_id`.
+    pub fn reads_only(&self, document_id: Id<Document>) -> bool {
+        self.shared.read_only.borrow().contains(&document_id)
+    }
+
     /// Whether a write was refused on its role since the last call. The shell
     /// asks once per turn, so a burst of letters gives one notice.
     pub fn take_read_only_attempt(&self) -> bool {

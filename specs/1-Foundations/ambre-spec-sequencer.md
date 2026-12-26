@@ -89,7 +89,7 @@ sequence has already moved.
 | `SRV-200` | `POST` | A report that drops the final snapshot of a segment MUST clear its finalization in the same transaction, and keep its lock and its horizon. | this spec section 3; `SRV-114`; `5-Murmure/features/ambre-spec-murmure-segments.md` | `ambre_server::routes::channels::tests::a_dropped_final_snapshot_is_finalized_again` -- database tier, another snapshot's drop changes nothing, the final one's grants a lease at the same horizon at once, and the new commit holds | none | verified |
 | `SRV-135` | `FRAME` | Dropping a snapshot MUST NOT drop a delta. | this spec section 3 | `ambre_server::routes::tests::a_signed_report_drops_a_pending_snapshot_alone` -- the three deltas the snapshot covered all stay | none | verified |
 | `SRV-264` | `POST` | A compaction pass MUST keep at most the two most recent snapshots of a document, besides the ones `SRV-131` holds. | this spec section 3; `ambre-spec-budgets.md section 6`; `SRV-083` | `ambre_server::compaction::db_tests::a_pass_keeps_the_deltas_past_the_older_kept_snapshot` -- five snapshots confirmed at the threshold over 2 750 deltas leave the two latest snapshots and the 750 deltas past the older one, under the bound of the budget row, on the database tier, behind the feature the test recipe carries (`ambre-spec-testing.md section 5`) | none | verified |
-| `SRV-277` | `POST` | The compaction pass MUST run once each pass period of `ambre-spec-budgets.md section 6`, start to start: the snapshot threshold over the design delta rate. | this spec section 3; `ambre-spec-budgets.md section 6`; `SRV-264` | `ambre_server::compaction::tests::the_pass_period_lets_one_threshold_in_at_the_design_rate` -- at the design rate, a document adds one threshold of deltas between two passes, and no more; `::the_loop_runs_one_pass_each_period` -- on a paused clock, the loop runs no pass before the first period, then one pass each period over three periods | none | verified |
+| `SRV-277` | `POST` | The compaction pass MUST run once each pass period of `ambre-spec-budgets.md section 6`, start to start: the snapshot threshold over the design delta rate. | this spec section 3; `ambre-spec-budgets.md section 6`; `SRV-264` | `ambre_server::compaction::tests::the_pass_period_lets_one_threshold_in_at_the_design_rate` -- at the design rate, a document adds one threshold of deltas between two passes, and no more; `::the_loop_runs_one_pass_each_period` -- on a paused clock, the loop runs no pass before the first period, then one pass each period over three periods; `::a_deployment_keeps_its_cadence_whatever_the_variable_says` -- the variable of a test counts in development mode alone | none | verified |
 
 ### 1.5 A client asks for what it missed
 
@@ -414,7 +414,8 @@ ones past its latest snapshot: the delta rows kept row of `ambre-spec-budgets.md
 **When the pass runs.** Each instance runs one pass each pass period, start to start (`SRV-277`).
 The period is the time a document at the design delta rate takes to cross the snapshot threshold.
 So a document at that rate adds one threshold of deltas between two passes. The pass period row of
-`ambre-spec-budgets.md section 6` gives the figure.
+`ambre-spec-budgets.md section 6` gives the figure. A test sets `DEV_COMPACT_AFTER` to lower both,
+which a relay reads in development mode alone.
 
 **A dropped snapshot** is announced on the document's topic, with its author and its reporter. A final
 snapshot takes its finalization with it, and the segment keeps its lock and its horizon

@@ -7,11 +7,12 @@
 //! reads this copy and never writes it (`MURMURE-153`).
 
 use ambre_bus::SnapshotVerdict;
-use ambre_core::id::{Document, Id};
+use ambre_core::id::{Document, Id, Segment};
 use ambre_core::{LoroPayloadRef, Payload, Relay, Seq, SnapshotBytes};
 use loro::{Container, LoroDoc, LoroValue, VersionVector};
 
 use super::{ChannelState, folding};
+use crate::logic::delta::{self, Checked, Rules};
 use crate::logic::error::MurmureError;
 use crate::logic::sequence::{self, Sequence};
 
@@ -83,6 +84,44 @@ impl ChannelState {
         } else {
             SnapshotVerdict::Mismatch
         })
+    }
+}
+
+impl ChannelState {
+    /// Check the snapshot the open of `document_id` held back, while its
+    /// bytes still arrive (`MURMURE-950`). It is an older segment, a thread,
+    /// an amendments document, or one read for a removal.
+    ///
+    /// `None` when none of that identifier is arriving.
+    pub(crate) fn check_arriving(
+        &self,
+        document_id: Id<Document>,
+        covered: Seq<Relay>,
+        snapshot: &Payload<SnapshotBytes>,
+    ) -> Option<SnapshotVerdict> {
+        let (rules, arrivals) = self
+            .swept(document_id)
+            .or_else(|| {
+                let pending = self.amendments_pending.get(&document_id)?;
+                let segment = self.doc(pending.segment.document_id())?;
+                Some((Rules::Amendments { segment }, &pending.arrivals))
+            })
+            .or_else(|| {
+                let pending = self.threads_pending.get(&document_id)?;
+                Some((Rules::Thread, &pending.arrivals))
+            })
+            .or_else(|| {
+                let segment = Id::<Segment>::from_document(document_id);
+                Some((Rules::Segment, self.pending.get(&segment)?))
+            })?;
+        let kept = arrivals.iter().map(Into::into);
+        Some(delta::vouch(
+            document_id,
+            Checked::Json(rules),
+            kept,
+            covered,
+            snapshot,
+        ))
     }
 }
 

@@ -55,6 +55,8 @@ pub(super) struct Page {
     _listeners: Listeners,
     /// The commands the document took, in order.
     pub(super) sent: Vec<TrameCommand>,
+    /// What the page asked of the relay, in order. Nothing answers.
+    pub(super) asked: Vec<ambre_bus::RestCommand>,
     pub(super) trame: ambre_trame::ui::TrameSignals,
 }
 
@@ -370,6 +372,7 @@ impl Page {
             address,
             _listeners: listeners,
             sent: Vec::new(),
+            asked: Vec::new(),
             trame,
         };
         let whole = page.state.whole_state();
@@ -427,8 +430,13 @@ impl Page {
         self.outbox.flush();
         let mut took = false;
         while let Ok(command) = self.to_logic.try_recv() {
-            let LogicCommand::App { command, .. } = command else {
-                continue;
+            let command = match command {
+                LogicCommand::App { command, .. } => command,
+                LogicCommand::Rest { cmd, .. } => {
+                    self.asked.push(cmd);
+                    continue;
+                }
+                _ => continue,
             };
             let Ok(command) = Embed::<TrameCommand>::project(command) else {
                 panic!("a command of a sheet");
@@ -565,6 +573,16 @@ impl Page {
         self.settle().await;
         self.press_labelled(".ambre-tab-menu [role=menuitem]", label)
             .await;
+    }
+
+    /// Tell the page that the role of its user is now `role`.
+    pub(super) async fn give_role(&mut self, role: ambre_bus::Role) {
+        let event = UiEvent::DocumentRole {
+            document_id: self.id,
+            role,
+        };
+        self.commands.hear_roles(&event, &mut Default::default());
+        self.settle().await;
     }
 
     /// Let what waits for a frame or a file of the browser happen.
@@ -741,6 +759,11 @@ impl Page {
                 )
             })
             .collect()
+    }
+
+    /// The document the page shows.
+    pub(super) fn document_id(&self) -> Id<Document> {
+        self.id
     }
 
     /// The range the name box names.
