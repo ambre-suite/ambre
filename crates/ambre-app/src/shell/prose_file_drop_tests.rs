@@ -77,7 +77,7 @@ fn store(page: &mut Page) -> usize {
     asked.len()
 }
 
-/// `PROSE-UI-601`: the pictures dropped between two paragraphs land there,
+/// `PROSE-UI-599`, `PROSE-UI-601`: the pictures dropped between two paragraphs land there,
 /// in the order of the files, and the caret stays. A picture asks nothing.
 #[wasm_bindgen_test]
 async fn pictures_dropped_on_the_page_land_under_the_pointer() {
