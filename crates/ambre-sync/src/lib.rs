@@ -137,6 +137,8 @@ mod settings;
 mod sharing;
 /// The sink of the events the worker hands the Logic thread, and the step a failure asks for.
 mod sink;
+/// The fetch of an announced snapshot, one per document.
+mod snapshot_fetch;
 /// Which snapshot a cold open trusts whole.
 mod snapshot_trust;
 /// The rotation of a space's public channels once the space key rotates.

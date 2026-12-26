@@ -10,15 +10,20 @@ use ambre_core::{Sec, TimeSpan};
 mod handlers;
 /// Whether an update adds a message, and the devices a new message wakes.
 mod push_wake;
+/// The answers to a wire message the relay refuses.
+mod refusals;
 pub(super) use handlers::{
     ClockFences, announce_departure, contiguous_prefix, handle_ephemeral, handle_routed_update,
-    handle_subscribe, handle_unsubscribe, refuse,
+    handle_subscribe, handle_unsubscribe,
 };
 #[cfg(test)]
 pub(super) use handlers::{
-    ObjectPut, refusal, store_index_row, store_numbered, subscribe_refusal, update_refusal,
+    ObjectPut, store_index_row, store_numbered, subscribe_refusal, update_refusal,
 };
 pub(super) use push_wake::{Posting, handle_update};
+#[cfg(test)]
+pub(super) use refusals::refusal;
+pub(super) use refusals::refuse;
 /// Who the relay serves on a live socket.
 // Who the relay serves on a live socket: the subscription set, the membership
 // recheck, and the presence path kept apart from the history. Each test reads
