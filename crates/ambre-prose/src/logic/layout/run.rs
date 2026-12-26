@@ -6,7 +6,7 @@
 //! that paints (`PROSE-UI-006`, `PROSE-UI-114`). A run holds no GPU handle
 //! and nothing bound to a thread, so it crosses by move (`PROSE-UI-113`).
 
-pub use super::pass::NAME_ROOM;
+pub use super::pass::{CODE_FOOT, CODE_SIDE, NAME_ROOM};
 pub use super::shaped::BandRun;
 pub use super::shaped::{
     CellShape, LayoutVersion, PictureShape, ShapedLayout, TableShape, TextEnds,

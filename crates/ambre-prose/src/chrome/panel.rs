@@ -24,6 +24,7 @@ use super::panel_lengths::{Centimetres, Inches, Points};
 use super::panel_markers::{MarkerMenu, marker_menu};
 use super::panel_style_edit::Inheritable;
 use crate::logic::document::Orientation;
+use crate::logic::layout::measure::TextKind;
 use crate::message::{Align, ParagraphStyle, TriState};
 use crate::message::{DefaultFont, IndentStep, ParagraphKind, SelectionValues};
 use crate::ui::annotate::review_intent;
@@ -414,35 +415,53 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
             super::panel_align::alignment_field(signals, editing, values, Callback::new(text_write))
         };
         // The bulleted and the numbered list each carry the arrow of their
-        // marker menu.
-        let lists = panel::LISTS
-            .into_iter()
-            .map(|(style, label)| {
-                let menu = match style {
-                    crate::message::ListStyle::Bullet => {
-                        Some(marker_menu(MarkerMenu::Bullets, values, text_write))
-                    }
-                    crate::message::ListStyle::Ordered(_) => {
-                        Some(marker_menu(MarkerMenu::Numbers, values, text_write))
-                    }
-                    crate::message::ListStyle::Todo(_) => None,
-                };
-                view! { {list(style, label)}{menu} }
+        // marker menu. A code block is no list, so it shows none of them
+        // (`PROSE-UI-683`).
+        let in_code = Memo::new(move |_| values.with(panel::text_kind) == TextKind::Code);
+        let lists = move || {
+            (!in_code.get()).then(|| {
+                let lists = panel::LISTS
+                    .into_iter()
+                    .map(|(style, label)| {
+                        let menu = match style {
+                            crate::message::ListStyle::Bullet => {
+                                Some(marker_menu(MarkerMenu::Bullets, values, text_write))
+                            }
+                            crate::message::ListStyle::Ordered(_) => {
+                                Some(marker_menu(MarkerMenu::Numbers, values, text_write))
+                            }
+                            crate::message::ListStyle::Todo(_) => None,
+                        };
+                        view! { {list(style, label)}{menu} }
+                    })
+                    .collect_view();
+                view! { <JoinedGroup label=ambre_commands::tr!("Lists")>{lists}</JoinedGroup> }
             })
-            .collect_view();
+        };
+        // The lists, then the indent steps, as two joined groups in one row
+        // (`PROSE-UI-349`). A narrow panel puts the steps on a second line. The
+        // steps alone name the row in a code.
+        let lists_row = move || {
+            let label = if in_code.get() {
+                ambre_commands::tr!("Indent steps")
+            } else {
+                ambre_commands::tr!("Lists")
+            };
+            view! {
+                <Field label=label>
+                    <div class="ambre-joined-row">
+                        {lists}
+                        <JoinedGroup label=ambre_commands::tr!("Indent steps")>
+                            {step(panel::INDENT_OUT, icondata::LuIndentDecrease, IndentStep::Out)}
+                            {step(panel::INDENT_IN, icondata::LuIndentIncrease, IndentStep::In)}
+                        </JoinedGroup>
+                    </div>
+                </Field>
+            }
+        };
         view! {
             {alignment}
-            // The lists, then the indent steps, as two joined groups in one row
-            // (`PROSE-UI-349`). A narrow panel puts the steps on a second line.
-            <Field label=ambre_commands::tr!("Lists")>
-                <div class="ambre-joined-row">
-                    <JoinedGroup label=ambre_commands::tr!("Lists")>{lists}</JoinedGroup>
-                    <JoinedGroup label=ambre_commands::tr!("Indent steps")>
-                        {step(panel::INDENT_OUT, icondata::LuIndentDecrease, IndentStep::Out)}
-                        {step(panel::INDENT_IN, icondata::LuIndentIncrease, IndentStep::In)}
-                    </JoinedGroup>
-                </div>
-            </Field>
+            {lists_row}
             <Field label=ambre_commands::tr!("Line spacing") from=from(Inheritable::LineSpacing)>
                 <SelectField
                     property=prop(panel::LINE_SPACING)

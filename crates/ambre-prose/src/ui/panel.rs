@@ -18,6 +18,7 @@ use ambre_core::index::Pos;
 use ambre_core::{Commands, Count, Ordinal, PanelSections, StaticKey};
 use std::borrow::Cow;
 
+use crate::logic::layout::measure::TextKind;
 use crate::logic::layout::run::Flow;
 use crate::message::{FootnoteCall, HfTarget, Words};
 use crate::ui::band::BandSide;
@@ -242,15 +243,8 @@ impl PanelKind {
             Self::Band(..) => &[BAND, PAGE, TEXT],
             Self::Contents => &[CONTENTS, PAGE_AT_CARET],
             Self::Picture => &[PICTURE, PAGE_AT_CARET],
-            Self::Code => &[
-                CODE_BLOCK,
-                PARAGRAPH_STYLE,
-                TEXT,
-                PARAGRAPH,
-                ACTIONS,
-                SOURCE,
-                PAGE_AT_CARET,
-            ],
+            // A code block takes no paragraph style (`PROSE-UI-683`).
+            Self::Code => &[CODE_BLOCK, TEXT, PARAGRAPH, ACTIONS, SOURCE, PAGE_AT_CARET],
             Self::Note(_) => &[TEXT, PARAGRAPH],
         }
     }
@@ -669,6 +663,26 @@ pub fn bar_style_words(
                 _ => words("Paragraph style", "Style de paragraphe"),
             }
         }
+    }
+}
+
+/// The words a style list reads over `values`: Code in a code block
+/// (`PROSE-UI-683`), else what [`bar_style_words`] names.
+#[must_use]
+pub fn style_words(values: &crate::message::SelectionValues) -> ambre_commands::TitleWords {
+    if text_kind(values) == TextKind::Code {
+        ambre_commands::words!("Code")
+    } else {
+        bar_style_words(values.kind)
+    }
+}
+
+/// Code when every block of the selection is a code block.
+#[must_use]
+pub fn text_kind(values: &crate::message::SelectionValues) -> TextKind {
+    match values.text_kind {
+        ambre_commands::Reading::Uniform(kind) => kind,
+        ambre_commands::Reading::Mixed => TextKind::Prose,
     }
 }
 

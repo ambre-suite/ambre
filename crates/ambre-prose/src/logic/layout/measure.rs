@@ -12,7 +12,7 @@ use parley::{FontContext, Layout, LayoutContext, LineHeight};
 use super::drop_cap;
 use super::edit_window::reshape_window;
 pub use super::effective::EffectiveStyle;
-pub use super::marked::{MarkedSpan, marked_text};
+pub use super::marked::{MarkedSpan, TextKind, marked_text};
 use super::paragraph_build::build;
 use crate::logic::document;
 use crate::logic::layout::fonts;
@@ -600,7 +600,7 @@ fn run_metrics(run: &ParleyRunData) -> TextMetrics {
 
 /// Whether a character belongs to a right-to-left script. Such text is
 /// reordered across the whole paragraph, so it is never shaped in part.
-pub(super) fn right_to_left(c: char) -> bool {
+pub(crate) fn right_to_left(c: char) -> bool {
     matches!(
         u32::from(c),
         0x0590..=0x08FF | 0xFB1D..=0xFDFF | 0xFE70..=0xFEFF | 0x1_0800..=0x1_0FFF | 0x1_E800..=0x1_EFFF

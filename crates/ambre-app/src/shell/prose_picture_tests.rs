@@ -147,6 +147,12 @@ async fn the_menu_of_a_picture_reaches_its_texts_and_deletes_it() {
         menu.contains("Copy") && !menu.contains("Bold"),
         "the menu of a picture: {menu}"
     );
+    let rows = page.texts(".ambre-ctx-item");
+    let delete = rows.iter().find(|row| row.starts_with("Delete picture"));
+    assert!(
+        delete.is_some_and(|row| row.ends_with("Del") || row.ends_with("Delete")),
+        "the delete shows its key: {rows:?}"
+    );
     for (entry, field) in [("Alternative text", ALT), ("Caption", CAPTION)] {
         page.press_key("ContextMenu", NONE).await;
         page.press_labelled(".ambre-ctx-item", entry).await;

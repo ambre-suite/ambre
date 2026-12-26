@@ -121,10 +121,13 @@ impl ProseUiState {
                     continue;
                 };
                 let top = layout.body_top() + piece.fragment.top;
-                let point = |y: Px<Doc>| {
-                    self.column
-                        .doc_to_screen(&self.viewport, page, layout.margin_left, y)
-                };
+                // The name stands over the first letter of the code.
+                let left = layout.margin_left
+                    + piece
+                        .run
+                        .as_ref()
+                        .map_or(Px::<Doc>::ZERO, |run| run.data().indent());
+                let point = |y: Px<Doc>| self.column.doc_to_screen(&self.viewport, page, left, y);
                 let (at, end) = (point(top - NAME_ROOM), point(top));
                 names.shown.push(ShownName {
                     block: block_id(block.block_id),
