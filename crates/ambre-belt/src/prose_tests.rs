@@ -875,6 +875,59 @@ async fn a_paragraph_one_peer_types_reaches_the_other() {
     assert_eq!(text.trim(), "Hello Bob", "{text}");
 }
 
+/// Clicks the control `selector` once it shows.
+async fn click_shown(page: &Page, selector: &str) {
+    let shown = Value::String(selector.to_owned());
+    page.browser
+        .wait_for(
+            &format!("the control {shown}"),
+            &format!(
+                "const b = document.querySelector({shown}); \
+                 if (!b || !b.checkVisibility()) return false; b.click(); return true;"
+            ),
+            STEP,
+        )
+        .await;
+}
+
+/// `SYNC-128`: Bob leaves a shared document from the share
+/// dialog. Alice reloads while the rotation is owed, and the document
+/// opens. Her next words pay it. She reloads again under the new key, then
+/// invites Bob back, who reads what she wrote while he was away.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_shared_document_opens_for_everyone_after_a_member_left_it() {
+    let alice = Page::new_document("prose").await;
+    write(&alice, "Hello").await;
+    wait_counted(&alice, "5 characters").await;
+    let name = format!("belt-{}", uuid::Uuid::new_v4());
+    let bob = Page::home(alice.relay()).await;
+    bob.sign_in(&name).await;
+    alice.share_with(&name).await;
+    open_document_of(&bob, &alice).await;
+    wait_counted(&bob, "5 characters").await;
+
+    click_shown(&bob, ".ambre-header-end .ambre-primary-button").await;
+    click_shown(&bob, ".ambre-share-leave").await;
+    click_shown(&bob, ".ambre-share-leave-confirm").await;
+    alice.reopen().await;
+    wait_counted(&alice, "5 characters").await;
+
+    click_page(&alice).await;
+    press(&alice, &[END]).await;
+    type_text(&alice, " Bob").await;
+    wait_counted(&alice, "9 characters").await;
+    alice.reopen().await;
+    wait_counted(&alice, "9 characters").await;
+
+    alice.share_again_with(&name).await;
+    open_document_of(&bob, &alice).await;
+    wait_counted(&bob, "9 characters").await;
+}
+
 /// `SYNC-238`: an invitee opens the document from its link, then reloads
 /// the page. The invitee opens it again from the document list, with no
 /// link, and the open passes on the pin the first open kept. The same

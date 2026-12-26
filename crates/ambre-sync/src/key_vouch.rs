@@ -1713,6 +1713,84 @@ mod tests {
         );
     }
 
+    /// Holds `SYNC-222` through a whole leave and return, where no catalogue
+    /// pins the key. That is a shared document, a private channel, a direct
+    /// message or a space. The key in force stands while the debt is owed,
+    /// and the key a writer paid with stands once it is settled. Bob, invited
+    /// back before or after the payment, opens too.
+    #[test]
+    fn a_leave_and_a_return_open_for_everyone_with_no_catalogue() {
+        let carol = Member::new(0x23);
+        for back_before_payment in [true, false] {
+            let mut doc = Shared::new();
+            let invite = doc.entry(&carol, MembershipAct::Invite, Role::Editor);
+            doc.entries.push(invite);
+            let leave = doc.entry_by(
+                &doc.bob,
+                &doc.bob,
+                MembershipAct::Revoke,
+                Role::Editor,
+                None,
+            );
+            doc.entries.push(leave);
+            let checks =
+                |doc: &Shared, who: &Member, key: &DocumentKey, links: &[KeyLink], debt| {
+                    let log = doc.log();
+                    let kept = crate::chain::signed_by_writers(links.to_vec(), &log.link_signers());
+                    let rows = [&doc.alice, &doc.bob, &carol].map(|m| row(m, key, &doc.alice.xk));
+                    KeyVouch::of(
+                        &log,
+                        &LogRule::document(),
+                        &who.exchange(),
+                        &rows,
+                        &Roots {
+                            pin: Some(doc.alice_pin()),
+                            signer: Some(who.person.public()),
+                            ..Roots::default()
+                        },
+                        debt,
+                    )
+                    .check(doc.document_id, key, &kept)
+                };
+            let k1 = fresh_key();
+            let pay = |doc: &Shared| {
+                committing_link(
+                    doc.document_id,
+                    &doc.k0,
+                    &k1,
+                    doc.log().next(),
+                    &doc.alice.person.key,
+                )
+                .unwrap()
+            };
+            let link = if back_before_payment {
+                let back = doc.entry(&doc.bob, MembershipAct::Invite, Role::Editor);
+                doc.entries.push(back);
+                for who in [&carol, &doc.bob] {
+                    assert_eq!(checks(&doc, who, &doc.k0, &[], RotationDebt::Owed), Ok(()));
+                }
+                pay(&doc)
+            } else {
+                assert_eq!(
+                    checks(&doc, &carol, &doc.k0, &[], RotationDebt::Owed),
+                    Ok(())
+                );
+                let link = pay(&doc);
+                let back = doc.entry_naming(&doc.bob, MembershipAct::Invite, Role::Editor, k1.id());
+                doc.entries.push(back);
+                link
+            };
+            for who in [&carol, &doc.bob] {
+                let links = std::slice::from_ref(&link);
+                assert_eq!(
+                    checks(&doc, who, &k1, links, RotationDebt::Settled),
+                    Ok(()),
+                    "back before the payment: {back_before_payment}"
+                );
+            }
+        }
+    }
+
     /// Holds `SYNC-223`. Bob, an editor, leaves after Alice rotated to
     /// `k1`. A payment the relay answers settled serves `k1` again, with a
     /// log cut before the departure. The cut log passes `k1`. The departure

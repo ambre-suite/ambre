@@ -132,6 +132,27 @@ impl Page {
     /// the member list shows them. The invite link the dialog shows is kept
     /// for [`Page::invite_link`].
     pub async fn share_with(&self, name: &str) {
+        self.submit_invite(name).await;
+        self.browser
+            .wait_for(
+                "the key confirmation",
+                "const b = document.querySelector('.ambre-tofu-confirm'); \
+                 if (!b) return false; b.click(); return true;",
+                STEP,
+            )
+            .await;
+        self.wait_shared_with(name).await;
+    }
+
+    /// Invites `name` again, whose key this page confirmed before, so no
+    /// confirmation shows. Waits as [`Page::share_with`] does.
+    pub async fn share_again_with(&self, name: &str) {
+        self.submit_invite(name).await;
+        self.wait_shared_with(name).await;
+    }
+
+    /// Opens the share dialog and submits `name` in its invite field.
+    async fn submit_invite(&self, name: &str) {
         let name = Value::String(name.to_owned());
         self.browser
             .wait_for(
@@ -149,14 +170,12 @@ impl Page {
                 STEP,
             )
             .await;
-        self.browser
-            .wait_for(
-                "the key confirmation",
-                "const b = document.querySelector('.ambre-tofu-confirm'); \
-                 if (!b) return false; b.click(); return true;",
-                STEP,
-            )
-            .await;
+    }
+
+    /// Waits until the member list of the share dialog shows `name`, keeps
+    /// the invite link and closes the dialog.
+    async fn wait_shared_with(&self, name: &str) {
+        let name = Value::String(name.to_owned());
         self.browser
             .wait_for(
                 &format!("{name} among the members"),
