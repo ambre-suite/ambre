@@ -25,6 +25,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-064` | `INV` | While that setting is off, the first page's own blocks MUST be kept. | this spec section 3 | `ambre_prose::logic::bands::tests::one_setting_governs_both_first_page_bands_and_touches_nothing_else` | none | verified |
 | `PROSE-UI-133` | `OBS` | While that setting is off, no page MUST draw the first page's own blocks: the first page MUST draw the same two bands as every other page. | this spec section 3 | `ambre_prose::logic::bands::tests::the_first_page_draws_its_own_bands_only_while_the_setting_is_on` | none | verified |
 | `PROSE-FEAT-065` | `INV` | A field MUST store no rendered value in the document: it MUST store what to show, never what it shows today. | this spec section 3 | `ambre_prose::logic::bands::tests::the_date_field_stores_a_format_and_no_date`; `::a_field_lands_in_the_target_block_as_one_marked_character` | none | verified |
+| `PROSE-FEAT-487` | `INV` | The title field MUST show the name the user gave the document, and the document MUST hold no copy of that name. | this spec section 3; `PROSE-FEAT-065`; `ZK-001` | not built | unbuilt -- lands with the `A user writes a header, a footer and a page number` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `PROSE-FEAT-162` | `INV` | The date field MUST store a format, never a locale. | this spec section 3 | `ambre_prose::logic::bands::tests::the_date_field_stores_a_format_and_no_date` | none | verified |
 | `PROSE-FEAT-282` | `INV` | The date field MUST be rendered in the document's language. | this spec section 3 | `ambre_prose::logic::bands::tests::the_date_is_drawn_in_the_document_language`; `ambre_prose::logic::document::band::tests::the_date_follows_the_document_language`; `::a_language_without_names_draws_the_calendar_form` | none | verified |
 | `PROSE-FEAT-066` | `INV` | The date field MUST be resolved from the document's own last-modified stamp, never from the reader's clock. | this spec section 3 | `ambre_prose::logic::bands::tests::two_readers_resolve_one_date_from_the_stamp_and_never_their_clock`; `::a_stamp_dates_this_peers_writes_and_never_undoes`; `ambre_prose::logic::document::band::tests::a_stamp_reads_as_its_utc_calendar_date` | none | verified |
@@ -70,7 +71,7 @@ status values are normative in `ambre-spec-template.md`.
   the pagination rows of `ambre-spec-budgets.md section 1`.
 * **Boundary.** none of its own: a header is a block like any other, and `ZK-001` seals every
   payload before it leaves the client.
-* **Verification.** 27 `verified`, nothing else.
+* **Verification.** 27 `verified`, 1 `unimplemented`.
   `PROSE-FEAT-160` is compiler-held the day the command enum exists, because a nested content
   command is a variant that is not there. `PROSE-FEAT-065`, `PROSE-FEAT-066` and `PROSE-FEAT-164`
   are the three a two-peer test reaches without a page. Two peers whose clocks differ must render
@@ -126,6 +127,10 @@ draws without its marks.
 (`ambre-spec-prose-schema.md section 3`): the page number, the page count, the last-modified date
 and the document title. The mark's key is the field, and adjacent typing never joins it, so a field
 is one atom to the caret (`PROSE-FEAT-163`).
+
+The title is the name of the document. The home already holds it: the relay stores it sealed, and
+the Sync worker opens it. The page hands that name to the engine as state of the session, at the
+open and at each rename. The layout, the PDF and the Word file read it there (`PROSE-FEAT-487`).
 
 ```rust
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -214,6 +219,7 @@ whole, deleted whole, and never edited in place (`PROSE-FEAT-163`).
 | The metadata holds the identity, never the text | copying the header's text into the metadata | it is a second copy of a paragraph and it merges as one blob. Holding the identity keeps the text where text lives, leaves the metadata a configuration a reader takes in at a glance, and lets a header be restyled the way any block is |
 | A field stores what to show, never what it shows | writing the resolved text into the document | it desynchronizes on the first edit and puts a page number in the merge path. Every field's value changes with the layout, the locale or the clock, so a stored value is stale the moment anything moves and two peers store two of them (`PROSE-FEAT-065`) |
 | The date comes from the document's stamp | resolving from the reader's clock | it renders a different date per peer and makes the displayed document diverge. A wall clock is per reader and untrusted, while the last-modified stamp is in the document, so both peers resolve the same value (`PROSE-FEAT-066`) |
+| The title comes from the name of the document | a copy of the name in the metadata | a rename writes the name and not the document, so the copy is stale at once. Two peers would merge two names, and a rename would need the right to write the document |
 | The date field stores a format, not a locale | storing the rendered string per locale | it is the stored-value defect one layer down. The format is the author's intent -- short, long, or the calendar form -- and the locale is the document's, so keeping them apart lets one document re-localize with no rewrite |
 | One setting for both first-page blocks | a setting on each side | it doubles the states and makes the common gesture two gestures, producing the two nobody asks for: a first-page header with the ordinary footer, and the reverse. One flag is the checkbox every word processor shows, and one thing to converge (`PROSE-FEAT-063`) |
 | The first page's blocks are kept while the setting is off | deleting the two blocks when the setting goes off | it loses the first page's text on a switch that reads as a preference, and the author cannot undo it by turning the setting back on. Kept, the switch is lossless in both directions (`PROSE-FEAT-064`) |
@@ -250,7 +256,9 @@ whole, deleted whole, and never edited in place (`PROSE-FEAT-163`).
 * **A field of the body is not ruled on.** The four fields are described in a band. Nothing
   says whether a page number may be placed in the body text. Its resolution there would be the
   same, and its behaviour under editing would not.
-* **The title field reads a metadata key nothing writes.** The document title is a metadata key
-  (`ambre-spec-prose-schema.md section 3`), and no command in the corpus sets it.
+* **The title field shows nothing yet.** It reads a metadata key no command sets. `PROSE-FEAT-487`
+  replaces that key by the name of the document.
+* **A peer reads a new name late.** The relay tells no one of a rename. A peer sees the new name at
+  the next list of the documents, so its title field can lag behind.
 * **Nothing rules on a band taller than its cap.** Pagination clips it (`PROSE-016`); no rule says
   what the author sees when their header is clipped.
