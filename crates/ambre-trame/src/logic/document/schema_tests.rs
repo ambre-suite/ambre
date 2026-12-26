@@ -1414,7 +1414,7 @@ fn a_version_17_build_refuses_a_version_18_workbook() {
     );
 }
 
-/// `TRAME-417`: no build of version 18 stores an object over the cells, so
+/// `TRAME-415`: no build of version 18 stores an object over the cells, so
 /// its workbook reads as it was, with nothing over it.
 #[test]
 fn a_version_18_workbook_reads_with_no_object() {
@@ -1443,7 +1443,7 @@ fn a_version_18_workbook_reads_with_no_object() {
     assert!(reader.floating_records(&reader.active_sheet).is_empty());
 }
 
-/// `TRAME-418`: a build of version 18 would leave every chart out of its next
+/// `TRAME-416`: a build of version 18 would leave every chart out of its next
 /// export without a word. It refuses the workbook whole.
 #[test]
 fn a_version_18_build_refuses_a_version_19_workbook() {
