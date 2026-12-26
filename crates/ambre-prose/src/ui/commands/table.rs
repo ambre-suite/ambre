@@ -3,6 +3,7 @@
 //! (`UI-THREAD-019`).
 
 use super::cells::*;
+use super::headings::*;
 use super::ids::*;
 use super::titles::*;
 use ambre_commands::{Command, ExportGlyph, Home, KeyBinding, KeyChar, Keymap};
@@ -330,6 +331,12 @@ pub const COMMANDS: &[Command] = &[
         home: Home::ContextPanel,
         description: None,
     },
+    HEADING_1_ENTRY,
+    HEADING_2_ENTRY,
+    HEADING_3_ENTRY,
+    HEADING_4_ENTRY,
+    HEADING_5_ENTRY,
+    HEADING_6_ENTRY,
     Command {
         id: ALIGN_LEFT,
         title: ALIGN_LEFT_TITLE,
@@ -713,6 +720,7 @@ pub fn bind_keys(keymap: &mut Keymap) {
         .map(|(id, _)| id)
         .into_iter()
         .chain(ALIGNMENTS.map(|(id, _)| id))
+        .chain(HEADING_LEVELS.map(|(id, _)| id))
         .chain([
             PALETTE,
             SUGGEST_CHANGES,

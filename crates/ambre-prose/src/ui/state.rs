@@ -33,7 +33,7 @@ use crate::logic::layout::run::{ShapedLayout, ShapedRun};
 use crate::message::{
     BandSet, BlockId, ChangeOrigin, CommentThread, CursorPosition, FindMatch, FootnoteEntry,
     LinkSpan, Page, ProseCommand, ProseEvent, RemoteCursor, ResolvedCrossRef, Suggestion,
-    TableOfContents, TextEdit, WordCount,
+    TableOfContents, TextEdit, TextStep, WordCount,
 };
 use crate::ui::Highlight;
 use crate::ui::cache::RunCache;
@@ -218,9 +218,8 @@ pub struct ProseUiState {
     /// (`PROSE-UI-148`).
     pub hovered: Option<crate::ui::annotate::HoveredSuggestion>,
     pub cursor: Option<CursorPosition>,
-    /// The caret the Logic thread and the peers hold, from the last sample
-    /// and the text since (`PROSE-174`).
-    pub(crate) caret_told: Option<CursorPosition>,
+    /// What the Logic thread and the peers know of the caret (`PROSE-174`).
+    pub(crate) caret_told: crate::ui::presence::Told,
     /// Whether the next selection made with the pointer takes the format
     /// copied (`PROSE-UI-533`).
     pub(crate) format_copy: crate::ui::format_copy::FormatCopy,
@@ -709,7 +708,8 @@ impl ProseUiState {
     /// (`PROSE-UI-028`, `PROSE-UI-152`).
     /// A deleted block drops the draft anchored in it (`PROSE-UI-143`), and
     /// the caret collapses beside it (`PROSE-UI-178`).
-    fn take_text_change(&mut self, origin: ChangeOrigin, edits: &[TextEdit], removed: &[BlockId]) {
+    fn take_text_change(&mut self, origin: ChangeOrigin, edits: &[TextStep], removed: &[BlockId]) {
+        let start = self.at_start();
         if origin == ChangeOrigin::Remote {
             let (inflight, edits) = rebase::transform_all(self.inflight.make_contiguous(), edits);
             self.inflight = inflight.into();
@@ -720,14 +720,21 @@ impl ProseUiState {
             self.carry_told(&edits);
             // The slash moves with the text around it.
             if let Some(menu) = &mut self.slash {
-                menu.origin.1 = rebase::through_all(menu.origin.1, menu.origin.0, &edits);
+                menu.origin = rebase::through_all(menu.origin, &edits);
             }
+            // What a peer puts at the end of a selection stays outside it.
+            let ends = self.selection().map(|(head, tail)| {
+                let (start, end) = rebase::ends_through_all(head, tail, &edits);
+                [(head, start), (tail, end)]
+            });
+            let through = |place: rebase::Place| {
+                let end = ends.iter().flatten().find(|(from, _)| *from == place);
+                end.map_or_else(|| rebase::through_all(place, &edits), |(_, to)| *to)
+            };
             if let Some(cursor) = &mut self.cursor {
-                cursor.offset = rebase::through_all(cursor.offset, cursor.block_id, &edits);
-                if self.dragging.is_none()
-                    && let Some((block, offset)) = &mut cursor.anchor
-                {
-                    *offset = rebase::through_all(*offset, *block, &edits);
+                (cursor.block_id, cursor.offset) = through((cursor.block_id, cursor.offset));
+                if self.dragging.is_none() {
+                    cursor.anchor = cursor.anchor.map(through);
                 }
             }
         }
@@ -755,6 +762,7 @@ impl ProseUiState {
                 self.dragging = None;
             }
         }
+        self.follow_start(start);
     }
 
     /// Advance the recount clock by one frame, and answer the recount when

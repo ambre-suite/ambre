@@ -141,6 +141,54 @@ async fn a_slow_open_of_a_sheet_loses_no_letter_and_writes_none() {
     a_slow_open("trame", (120.0, 60.0)).await;
 }
 
+/// `CHROME-703`: a document that holds text opens with the
+/// caret at its start. The letters typed as soon as it shows land there with
+/// no press before them, and a reload reads them. The text field holds the
+/// focus, and asks for no on-screen keyboard before a press.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn an_opened_page_takes_its_first_letters_at_its_start() {
+    let page = Page::new_document("prose").await;
+    page.press_and_type((300.0, 200.0), "kept").await;
+    until(&page, "the first text", &reads("prose", "kept")).await;
+    let quiet = "document.activeElement?.className === 'ambre-input' \
+                 && document.activeElement.getAttribute('inputmode') === 'none'";
+
+    // The page loads anew: from its address, then from the home in place.
+    page.reopen().await;
+    until(&page, "the field with no keyboard", quiet).await;
+    page.type_keys("one ").await;
+    until(&page, "the letters", &reads("prose", "one kept")).await;
+    page.reopen().await;
+    page.wait_announced("Paragraph, one kept").await;
+
+    let address = address(&page).await;
+    let _ = open_in_place(&page, "/").await;
+    until(&page, "the home", "!!document.querySelector('.ambre-home')").await;
+    let _ = open_in_place(&page, &address).await;
+    page.wait_canvas().await;
+    until(
+        &page,
+        "the page",
+        &format!("!document.querySelector('.ambre-doc-loading') && {quiet}"),
+    )
+    .await;
+    page.type_keys("two ").await;
+    until(&page, "the letters", &reads("prose", "two one kept")).await;
+    page.reopen().await;
+    page.wait_announced("Paragraph, two one kept").await;
+    page.press_and_type((300.0, 200.0), "s").await;
+    until(
+        &page,
+        "a field that asks for a keyboard",
+        &format!("!({quiet})"),
+    )
+    .await;
+}
+
 /// `CHROME-676`: the letters typed while a new document opens
 /// land at its start, in order, with no press before them. Its open is held until they are all typed.
 #[tokio::test(flavor = "multi_thread")]

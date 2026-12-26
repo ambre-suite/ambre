@@ -375,6 +375,9 @@ impl Page {
     ) -> bool {
         let init = web_sys::KeyboardEventInit::new();
         init.set_key(key);
+        if key.len() == 1 && key.as_bytes()[0].is_ascii_digit() {
+            init.set_code(&format!("Digit{key}"));
+        }
         init.set_bubbles(true);
         init.set_cancelable(true);
         init.set_ctrl_key(mods.contains(ModifierKeys::PRIMARY));

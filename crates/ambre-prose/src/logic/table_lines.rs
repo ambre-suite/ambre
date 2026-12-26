@@ -162,13 +162,15 @@ impl ProseState {
     }
 
     /// Where the caret lands once `block` is gone. It is the start of the
-    /// first text block after it, else the end of the last one before it.
+    /// first text block after it, else the end of the last one before it. The
+    /// text of a note or a band stands beside nothing.
     fn landing_beside(&self, tree: &LoroTree, block: &TreeID) -> Option<(TreeID, Pos<DocChar>)> {
         let parent = match tree.parent(*block) {
             Some(TreeParentId::Node(parent)) => Some(parent),
             _ => None,
         };
-        let siblings = document::children_of(tree, parent);
+        let mut siblings = document::children_of(tree, parent);
+        siblings.retain(|id| !document::is_aside(tree, id));
         let at = siblings.iter().position(|sibling| sibling == block)?;
         let has_body =
             |id: &TreeID| document::block_type_of(tree, id).is_some_and(|t| t.has_body());

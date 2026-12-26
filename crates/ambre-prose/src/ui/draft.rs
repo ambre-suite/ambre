@@ -168,7 +168,7 @@ impl DraftBuffer {
             let Some(edit) = self.edits.iter_mut().find(|edit| edit.seq == seq) else {
                 continue;
             };
-            edit.at = sent.at;
+            (edit.block, edit.at) = (sent.block_id, sent.at);
             if let Change::Delete(len) = &mut edit.change {
                 *len = sent.delta.magnitude();
             }
