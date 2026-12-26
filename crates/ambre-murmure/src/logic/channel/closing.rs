@@ -359,8 +359,10 @@ impl ChannelState {
             return Ok(event);
         }
         let document_id = segment.document_id();
+        let mut left = Vec::new();
         let doc = schema::admit_with(DocumentKind::Segment, self.channel_id, document_id, |doc| {
-            delta::import_arrivals(doc, arrivals, document_id, delta::Rules::Segment)
+            left = delta::import_arrivals(doc, arrivals, document_id, delta::Rules::Segment)?;
+            Ok(())
         })?;
         if let Some(sequence) = self.sequences.get_mut(&document_id) {
             sequence.resolve(&doc);
@@ -371,6 +373,7 @@ impl ChannelState {
             held.session = Some(Session::adopt(&held.doc, peer, entry)?);
         }
         self.follow(held);
+        self.note_cut(document_id, &left);
         Ok(MurmureEvent::Messages { segment, messages })
     }
 }

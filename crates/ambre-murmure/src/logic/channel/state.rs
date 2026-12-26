@@ -3,7 +3,7 @@
 use super::closing::{SEGMENT_MESSAGES, SEGMENT_SNAPSHOT_SIZE};
 use super::records::{listed_from, live_segments, push_segment_entry};
 use super::{amending, closing, finalizing, folding, pinning, sweeping, threading};
-use crate::logic::delta::{self, Arrival, Rules};
+use crate::logic::delta::{self, Arrival, LeftOut, Refusal, Rules};
 use crate::logic::document::schema::{self, ChannelKey, ChannelType, DocumentKind, SegmentState};
 use crate::logic::error::MurmureError;
 use crate::logic::sequence::Sequence;
@@ -209,6 +209,13 @@ pub(crate) enum Matching {
     Resolve,
 }
 
+/// Whether the user knows that a document is cut (`MURMURE-957`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum CutNotice {
+    Owed,
+    Told,
+}
+
 /// An open channel: its documents, each apart (`MURMURE-021`).
 #[derive(Debug)]
 pub struct ChannelState {
@@ -280,6 +287,9 @@ pub struct ChannelState {
     /// The last message a remote delta brought to a segment, until the
     /// caller takes it (`MURMURE-507`).
     pub(super) arrived: Option<(Id<Segment>, Id<Message>)>,
+    /// The documents with a delta left out because it waits on an operation
+    /// they lack, and whether the user was told (`MURMURE-957`).
+    pub(super) cut: HashMap<Id<Document>, CutNotice>,
     /// The read of the threads a removal names, while it runs
     /// (`SYNC-321`).
     pub(super) sweep: Option<sweeping::Sweep>,
@@ -468,6 +478,7 @@ impl ChannelState {
             seek: None,
             closing_band: None,
             arrived: None,
+            cut: HashMap::new(),
             sweep: None,
         }
     }
@@ -526,13 +537,15 @@ impl ChannelState {
     ) -> Result<Self, MurmureError> {
         let (meta_id, meta_doc) = meta;
         let live = live_segments(&meta_doc, channel_id)?;
+        let mut left = Vec::new();
         let mut admit_live = |segment: Id<Segment>| -> Result<Held, MurmureError> {
             let id = segment.document_id();
             let arrivals = segments
                 .remove(&id)
                 .ok_or(MurmureError::SegmentMissing(id))?;
             let doc = schema::admit_with(DocumentKind::Segment, channel_id, id, |doc| {
-                delta::import_arrivals(doc, arrivals, id, Rules::Segment)
+                left.push((id, delta::import_arrivals(doc, arrivals, id, Rules::Segment)?));
+                Ok(())
             })?;
             Ok(Held::served(id, doc))
         };
@@ -563,6 +576,9 @@ impl ChannelState {
         let mut state = Self::assemble(channel_id, meta, active, closing);
         state.closing_band =
             unread.and_then(|(segment, cause)| state.band(segment.document_id(), cause));
+        for (document_id, left) in left {
+            state.note_cut(document_id, &left);
+        }
         for (document_id, mut sequence) in sequences {
             // Only a held segment keeps its numbers: `meta` has no message,
             // and a segment no longer live was not admitted.
@@ -573,6 +589,25 @@ impl ChannelState {
             state.sequences.insert(document_id, sequence);
         }
         Ok(state)
+    }
+
+    /// Note that `document_id` is cut when one delta of `left` waits on an
+    /// operation the document lacks. Such a delta is never read here, unless
+    /// the relay sends it again.
+    pub(crate) fn note_cut(&mut self, document_id: Id<Document>, left: &[LeftOut]) {
+        if left.iter().any(|(_, refusal)| *refusal == Refusal::Waiting) {
+            self.cut.entry(document_id).or_insert(CutNotice::Owed);
+        }
+    }
+
+    /// The cut documents the user was not told of yet. Each one is told once
+    /// while the channel is open, so a member who sends such deltas on purpose
+    /// repeats no notice.
+    pub(crate) fn take_cut(&mut self) -> Vec<Id<Document>> {
+        let owed = self.cut.iter_mut();
+        owed.filter(|(_, notice)| std::mem::replace(*notice, CutNotice::Told) == CutNotice::Owed)
+            .map(|(document_id, _)| *document_id)
+            .collect()
     }
 
     /// Who may read the channel, as its `meta` document states it. `None`

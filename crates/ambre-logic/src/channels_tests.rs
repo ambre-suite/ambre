@@ -5122,6 +5122,96 @@ fn a_meta_delta_that_waits_as_the_channel_opens_stops_the_snapshot() {
     assert_eq!(crate::unreadable(drain(&ui)), [meta]);
 }
 
+/// `AUTHOR-052`: the same, once `meta` is in and while the segment of the
+/// channel is still on its way.
+#[test]
+fn a_meta_delta_that_waits_while_the_segment_arrives_stops_the_snapshot() {
+    let (mut state, ui, _sync) = harness();
+    let (channel_id, stored) = stored_channel();
+    let meta = stored.meta_id().document_id();
+    state.handle_logic_command(LogicCommand::OpenChannel { channel_id });
+    state.handle_logic_event(LogicEvent::ChannelDocuments {
+        channel_id,
+        documents: listing(&stored),
+    });
+    serve(&mut state, &stored, meta);
+    let whole = stored.snapshot(meta).expect("the meta");
+    state.handle_logic_event(LogicEvent::RemoteUpdate {
+        document_id: meta,
+        delta: crate::waiting_delta(2, whole.as_bytes()),
+    });
+    serve(&mut state, &stored, stored.active_id().document_id());
+    let (_, covered) = state
+        .route(|m| m.channel_snapshot(meta))
+        .expect("an open channel");
+    assert_eq!(covered, Seq::<Relay>::new(1));
+    assert_eq!(crate::unreadable(drain(&ui)), [meta]);
+}
+
+/// Messages of one author in the active segment of `alice`, as the relay
+/// numbers them from 2 on. The first one never reaches it.
+fn messages_past_a_lost_one(alice: &mut ChannelState, author: Id<User>) -> Vec<LogicEvent> {
+    let document_id = alice.active_id().document_id();
+    let sent = ["lost", "two", "three"].map(|text| {
+        let draft = MessageDraft {
+            text: text.to_owned(),
+            mentions: Vec::new(),
+            styles: Vec::new(),
+        };
+        alice.send(&draft, author, NOW).expect("send").delta
+    });
+    let peer = alice.peer(document_id).expect("a session");
+    (2..)
+        .zip(sent.into_iter().skip(1))
+        .map(|(seq, delta)| LogicEvent::RemoteUpdate {
+            document_id,
+            delta: ambre_bus::SignedDelta {
+                peer,
+                user: Some(author),
+                ..crate::remote_delta(seq, delta)
+            },
+        })
+        .collect()
+}
+
+/// `MURMURE-957`: two messages of Alice wait on one the relay never sent.
+/// Bob cannot read them, and he is told once, whether they reach an open
+/// channel or one that opens.
+#[test]
+fn a_message_that_waits_on_a_missing_one_is_told_once() {
+    let mut m = members();
+    let active = m.active.document_id();
+    for event in messages_past_a_lost_one(&mut m.alice, m.author) {
+        m.bob.handle_logic_event(event);
+    }
+    assert_eq!(crate::unreadable(drain(&m.bob_ui)), [active]);
+
+    let (mut state, ui, _sync) = harness();
+    let (channel_id, mut stored) = stored_channel();
+    let active = stored.active_id().document_id();
+    state.handle_logic_command(LogicCommand::OpenChannel { channel_id });
+    state.handle_logic_event(LogicEvent::ChannelDocuments {
+        channel_id,
+        documents: listing(&stored),
+    });
+    serve(&mut state, &stored, stored.meta_id().document_id());
+    state.handle_logic_event(LogicEvent::RemoteSnapshot {
+        document_id: active,
+        covered_seq: Seq::<Relay>::new(1),
+        payload: stored.snapshot(active).expect("snapshot"),
+    });
+    for event in messages_past_a_lost_one(&mut stored, Id::<User>::mint()) {
+        state.handle_logic_event(event);
+    }
+    assert_eq!(crate::unreadable(drain(&ui)), [], "nothing before the open");
+    state.handle_logic_event(LogicEvent::DocumentReady {
+        document_id: active,
+        role: ambre_bus::Role::Editor,
+    });
+    assert!(state.rt().channels().contains_key(&channel_id), "it opens");
+    assert_eq!(crate::unreadable(drain(&ui)), [active]);
+}
+
 /// Bob seals a snapshot while a message of his own has no number yet. Carol,
 /// who holds the same deltas, confirms it. A mismatch would report him to the
 /// relay as the author of a false snapshot, for a message he only just wrote.

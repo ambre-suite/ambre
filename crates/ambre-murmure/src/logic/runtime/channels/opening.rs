@@ -282,6 +282,7 @@ impl<D> Runtime<D> {
                         };
                         let founding = channel.take_founding();
                         self.emit(UiEvent::Channel { channel_id, event });
+                        self.tell_cut(channel_id);
                         if let Some(payload) = founding {
                             self.ask(SyncCommand::SendUpdate {
                                 document_id,
@@ -420,6 +421,7 @@ impl<D> Runtime<D> {
                     .founds_active()
                     .then(|| state.active_id().document_id());
                 self.channels.insert(channel_id, *state);
+                self.tell_cut(channel_id);
                 self.reseal_stale_name(channel_id);
                 self.show_channel_members(channel_id);
                 self.settle_reopen(channel_id);

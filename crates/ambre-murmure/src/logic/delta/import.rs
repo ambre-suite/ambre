@@ -228,6 +228,9 @@ pub(crate) fn verdict(
 /// and changes nothing (`MURMURE-030`). So is a checked one Loro refuses: one
 /// member's delta never makes the document unopenable (`MURMURE-680`).
 ///
+/// Returns the deltas the check left out, so the reader is told of one that
+/// waits on an operation `doc` lacks (`MURMURE-957`).
+///
 /// # Errors
 /// [`MurmureError::Schema`] for Loro bytes the engine refuses.
 pub(crate) fn import_arrivals(
@@ -235,17 +238,23 @@ pub(crate) fn import_arrivals(
     arrivals: Vec<Arrival>,
     document_id: Id<Document>,
     rules: Rules<'_>,
-) -> Result<(), MurmureError> {
+) -> Result<Vec<LeftOut>, MurmureError> {
+    let mut left = Vec::new();
     let snapshot = |a: &Arrival| matches!(a, Arrival::Bytes(LoroPayload::Snapshot(_)));
     for arrival in snapshots_first(arrivals, snapshot) {
         match arrival {
             Arrival::Bytes(bytes) => {
                 crate::logic::document::schema::import_bytes(doc, bytes.borrowed(), document_id)?
             }
-            Arrival::Signed { update, signer, .. } => {
+            Arrival::Signed {
+                seq,
+                update,
+                signer,
+            } => {
                 let verdict = verdict(doc, document_id, rules, &update, signer);
                 if let Err(refusal) = verdict {
                     tracing::warn!("[Murmure] a delta for {document_id} refused: {refusal}");
+                    left.push((seq, refusal));
                     continue;
                 }
                 // Loro decodes the whole update before it applies any of it,
@@ -256,7 +265,7 @@ pub(crate) fn import_arrivals(
             }
         }
     }
-    Ok(())
+    Ok(left)
 }
 
 /// Whether every operation of a binary update was written under `peer`

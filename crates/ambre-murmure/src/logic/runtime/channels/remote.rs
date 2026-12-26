@@ -217,6 +217,18 @@ impl<D> Runtime<D> {
         }
     }
 
+    /// Tell the user of each document of an open channel that is cut and not
+    /// told yet (`MURMURE-957`).
+    pub(super) fn tell_cut(&mut self, channel_id: Id<Channel>) {
+        let channel = self.channels.get_mut(&channel_id);
+        for document_id in channel.map(ChannelState::take_cut).unwrap_or_default() {
+            self.emit(UiEvent::SyncWarning {
+                document_id,
+                code: ambre_bus::sync_warning::SyncWarningCode::DocumentUnreadable,
+            });
+        }
+    }
+
     /// The open document of `document_id`, in a channel or as a space.
     fn held_doc(&self, document_id: Id<Document>) -> Option<&loro::LoroDoc> {
         let space = self.spaces.get(&Id::<Space>::from_document(document_id));
@@ -357,10 +369,13 @@ impl<D> Runtime<D> {
             return false;
         }
         // A segment counts such a delta as refused: another member holds what
-        // it waits on, and one member alone would hold its close open.
-        let meta = open
-            .and_then(|id| self.channels.get(&id))
-            .is_some_and(|channel| channel.meta_id().document_id() == document_id);
+        // it waits on, and one member alone would hold its close open. The
+        // user is told (`MURMURE-957`).
+        let opening = self.opening.values().flatten();
+        let meta = opening
+            .map(OpeningChannel::meta_id)
+            .chain(self.channels.values().map(ChannelState::meta_id))
+            .any(|id| id.document_id() == document_id);
         let mut waiting = Vec::new();
         let mut events = Vec::new();
         let mut outdated = false;
@@ -383,7 +398,7 @@ impl<D> Runtime<D> {
                 Ok(produced) => events.extend(produced),
                 Err(error) => {
                     outdated |= matches!(&error, MurmureError::Refused(r) if r.asks_update());
-                    if meta && matches!(&error, MurmureError::Refused(Refusal::Waiting)) {
+                    if matches!(&error, MurmureError::Refused(Refusal::Waiting)) {
                         waiting.push((delta.seq, Refusal::Waiting));
                     }
                     // The refusal names the rule, never a byte of the
@@ -395,7 +410,14 @@ impl<D> Runtime<D> {
                 }
             }
         }
-        self.leave_out(document_id, &waiting);
+        if meta {
+            self.leave_out(document_id, &waiting);
+        } else if let Some(channel_id) = open {
+            if let Some(channel) = self.channels.get_mut(&channel_id) {
+                channel.note_cut(document_id, &waiting);
+            }
+            self.tell_cut(channel_id);
+        }
         if outdated {
             self.emit(UiEvent::UpdateRequired);
         }
