@@ -6506,6 +6506,7 @@ ambre-trame | src/ui/grid/viewport.rs | crate::ui::grid::viewport | TrameUiState
 ambre-trame | src/ui/grid/viewport.rs | crate::ui::grid::viewport | TrameUiState::show_whole() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/ui/view/session.rs | crate::ui::view::session | TrameView::keep_lost_edit(text) | param | Option<String>	free-text	the texts no cell took, which their author reads again in the editor
 ambre-trame | src/ui/view/state.rs | crate::ui::view::state | TrameView.lost_edits | field | Vec<(ambre_bus::Token<crate::EditSession>,String)>	free-text	the texts no cell took, which their author reads again in the editor
+ambre-trame | src/logic/remote/batch.rs | crate::logic::remote::batch | moved_cells::joined_last() | ret | bool	generic	predicate: whether a batch added lines past the last one alone
 ambre-trame | src/logic/cells.rs | crate::logic::cells | TrameState::fed_text() | ret | Option<(document::CellKey,String)>	generic	the stored text of a formula, which the document holds as a string, with its key
 ambre-trame | src/logic/cells.rs | crate::logic::cells | text_at() | ret | Option<String>	generic	the stored text of a cell, which the document holds as a string
 ambre-trame | src/logic/cut/marks.rs | crate::logic::cut::marks | Mark::Merge.0 | field | String	foreign-api	the key of the last cell of a merge, as the Loro map of the merges stores it for a value
