@@ -1,4 +1,5 @@
 use crate::logic::ProseState;
+use crate::logic::gestures;
 use crate::message::DocChar;
 use crate::message::{Align, ParagraphStyle, ProseCommand, ProseEvent};
 use ambre_core::Flag as _;
@@ -136,19 +137,19 @@ fn a_bold_or_italic_mark_reaches_the_glyphs() {
     state.load_faces(&crate::logic::layout::fonts::shipped_faces());
     let plain = laid_width(&mut state, block);
     for key in ["b", "i"] {
-        state.handle_command(ProseCommand::ApplyMark {
-            block_id: block,
-            range: Span::<DocChar>::from_usize_range(0..4),
-            key: key.into(),
-            value: None,
-        });
+        state.handle_command(gestures::mark(
+            block,
+            Span::<DocChar>::from_usize_range(0..4),
+            key.into(),
+            None,
+        ));
         let marked = laid_width(&mut state, block);
         assert!((marked - plain).abs() > 0.5, "{key} changes the glyphs");
-        state.handle_command(ProseCommand::RemoveMark {
-            block_id: block,
-            range: Span::<DocChar>::from_usize_range(0..4),
-            key: key.into(),
-        });
+        state.handle_command(gestures::unmark(
+            block,
+            Span::<DocChar>::from_usize_range(0..4),
+            key.into(),
+        ));
         let back = laid_width(&mut state, block);
         assert!((back - plain).abs() < 0.01, "removing {key} restores them");
     }
@@ -162,22 +163,22 @@ fn a_size_or_font_mark_reaches_the_glyphs() {
     state.load_faces(&crate::logic::layout::fonts::shipped_faces());
     let plain = laid_width(&mut state, block);
     for (key, value) in [("fs", "24"), ("ff", "Serif"), ("ff", "Monospace")] {
-        state.handle_command(ProseCommand::ApplyMark {
-            block_id: block,
-            range: Span::<DocChar>::from_usize_range(0..4),
-            key: key.into(),
-            value: Some(crate::logic::document::mark::test_value(value)),
-        });
+        state.handle_command(gestures::mark(
+            block,
+            Span::<DocChar>::from_usize_range(0..4),
+            key.into(),
+            Some(crate::logic::document::mark::test_value(value)),
+        ));
         let marked = laid_width(&mut state, block);
         assert!(
             (marked - plain).abs() > 0.5,
             "{key} {value} changes the glyphs"
         );
-        state.handle_command(ProseCommand::RemoveMark {
-            block_id: block,
-            range: Span::<DocChar>::from_usize_range(0..4),
-            key: key.into(),
-        });
+        state.handle_command(gestures::unmark(
+            block,
+            Span::<DocChar>::from_usize_range(0..4),
+            key.into(),
+        ));
         let back = laid_width(&mut state, block);
         assert!((back - plain).abs() < 0.01, "removing {key} restores them");
     }
@@ -186,12 +187,12 @@ fn a_size_or_font_mark_reaches_the_glyphs() {
 #[test]
 fn a_size_reaches_the_document_in_its_canonical_spelling() {
     let (mut state, block) = document_with_text("hello");
-    state.handle_command(ProseCommand::ApplyMark {
-        block_id: block,
-        range: Span::<DocChar>::from_usize_range(0..5),
-        key: "fs".into(),
-        value: Some(crate::logic::document::mark::test_value("11.0")),
-    });
+    state.handle_command(gestures::mark(
+        block,
+        Span::<DocChar>::from_usize_range(0..5),
+        "fs".into(),
+        Some(crate::logic::document::mark::test_value("11.0")),
+    ));
     let rendered = format!("{:?}", state.marks_of(&block));
     assert!(rendered.contains("\"11\""), "{rendered}");
 }
@@ -199,24 +200,24 @@ fn a_size_reaches_the_document_in_its_canonical_spelling() {
 #[test]
 fn a_key_the_registry_does_not_declare_is_refused() {
     let (mut state, block) = document_with_text("hello");
-    let outcome = state.handle_command(ProseCommand::ApplyMark {
-        block_id: block,
-        range: Span::<DocChar>::from_usize_range(0..5),
-        key: "no-such-key".into(),
-        value: None,
-    });
+    let outcome = state.handle_command(gestures::mark(
+        block,
+        Span::<DocChar>::from_usize_range(0..5),
+        "no-such-key".into(),
+        None,
+    ));
     assert!(outcome.update.is_none());
 }
 
 #[test]
 fn clearing_the_formatting_leaves_an_anchor_in_place() {
     let (mut state, block) = document_with_text("hello");
-    state.handle_command(ProseCommand::ApplyMark {
-        block_id: block,
-        range: Span::<DocChar>::from_usize_range(0..5),
-        key: "b".into(),
-        value: None,
-    });
+    state.handle_command(gestures::mark(
+        block,
+        Span::<DocChar>::from_usize_range(0..5),
+        "b".into(),
+        None,
+    ));
     anchor(&mut state, &block, 0..5);
     state.handle_command(ProseCommand::ClearSelectionMarks {
         anchor: (block, Pos::<DocChar>::ZERO),
@@ -229,12 +230,12 @@ fn clearing_the_formatting_leaves_an_anchor_in_place() {
 #[test]
 fn an_empty_range_is_refused() {
     let (mut state, block) = document_with_text("hello");
-    let outcome = state.handle_command(ProseCommand::ApplyMark {
-        block_id: block,
-        range: Span::<DocChar>::from_usize_range(2..2),
-        key: "b".into(),
-        value: None,
-    });
+    let outcome = state.handle_command(gestures::mark(
+        block,
+        Span::<DocChar>::from_usize_range(2..2),
+        "b".into(),
+        None,
+    ));
     assert!(outcome.update.is_none());
 }
 
@@ -278,12 +279,12 @@ fn runs(
 #[test]
 fn a_mark_covers_the_range_and_no_character_outside_it() {
     let (mut state, block) = document_with_text("one two");
-    state.handle_command(ProseCommand::ApplyMark {
-        block_id: block,
-        range: Span::<DocChar>::from_usize_range(0..3),
-        key: "b".into(),
-        value: None,
-    });
+    state.handle_command(gestures::mark(
+        block,
+        Span::<DocChar>::from_usize_range(0..3),
+        "b".into(),
+        None,
+    ));
     let bolded: String = runs(&state, &block)
         .into_iter()
         .filter(|(_, style)| style.bold.as_bool())
@@ -297,13 +298,12 @@ fn a_mark_covers_the_range_and_no_character_outside_it() {
 #[test]
 fn a_colour_reaches_the_document_in_one_spelling() {
     let (mut state, block) = document_with_text("hello");
-    state.handle_command(ProseCommand::ApplyMark {
-        block_id: block,
-        range: Span::<DocChar>::from_usize_range(0..5),
-        key: "fg".into(),
-        // The opaque eight-digit spelling of the same colour.
-        value: Some(crate::logic::document::mark::test_value("#3366CCFF")),
-    });
+    state.handle_command(gestures::mark(
+        block,
+        Span::<DocChar>::from_usize_range(0..5),
+        "fg".into(),
+        Some(crate::logic::document::mark::test_value("#3366CCFF")),
+    ));
     let rendered = format!("{:?}", state.marks_of(&block));
     assert!(rendered.contains("#3366cc\""), "{rendered}");
 }
@@ -337,16 +337,15 @@ fn a_value_the_grammar_refuses_never_reaches_the_document() {
         ("fs", Some("0.5")),
         ("fs", Some("2000")),
         ("fs", Some("eleven")),
-        // A flag key takes no value, and a keyed one requires one.
+        // A flag key takes no value.
         ("b", Some("true")),
-        ("ff", None),
     ] {
-        let outcome = state.handle_command(ProseCommand::ApplyMark {
-            block_id: block,
-            range: Span::<DocChar>::from_usize_range(0..5),
-            key: key.into(),
-            value: value.map(crate::logic::document::mark::test_value),
-        });
+        let outcome = state.handle_command(gestures::mark(
+            block,
+            Span::<DocChar>::from_usize_range(0..5),
+            key.into(),
+            value.map(crate::logic::document::mark::test_value),
+        ));
         assert!(refused(&outcome), "{key} took {value:?}");
         assert!(outcome.update.is_none(), "{key} took {value:?}");
     }
@@ -361,29 +360,29 @@ fn a_style_command_never_writes_an_anchor_it_does_not_own() {
     let before = state.export_snapshot();
     let thread = format!("cm:{}", ambre_core::Uuid::new().to_hyphenated());
     for key in ["cm", thread.as_str(), "si", "sd", "fn", "ref", "f:pn"] {
-        let outcome = state.handle_command(ProseCommand::ApplyMark {
-            block_id: block,
-            range: Span::<DocChar>::from_usize_range(0..5),
-            key: key.into(),
-            value: Some(crate::logic::document::mark::test_value("x")),
-        });
+        let outcome = state.handle_command(gestures::mark(
+            block,
+            Span::<DocChar>::from_usize_range(0..5),
+            key.into(),
+            Some(crate::logic::document::mark::test_value("x")),
+        ));
         assert!(
             matches!(
                 refusal(&outcome),
-                Some(crate::message::ProseRefusal::AnchorKey(_))
+                Some(crate::message::ProseRefusal::UnknownMark(_))
             ),
             "{key} was written"
         );
     }
     assert_eq!(state.export_snapshot(), before);
-    let link = state.handle_command(ProseCommand::ApplyMark {
-        block_id: block,
-        range: Span::<DocChar>::from_usize_range(0..5),
-        key: "a".into(),
-        value: Some(crate::logic::document::mark::test_value(
+    let link = state.handle_command(gestures::mark(
+        block,
+        Span::<DocChar>::from_usize_range(0..5),
+        "a".into(),
+        Some(crate::logic::document::mark::test_value(
             "https://example.org",
         )),
-    });
+    ));
     assert!(link.update.is_some(), "the link is a style command's");
 }
 
@@ -398,14 +397,14 @@ fn a_style_command_never_removes_an_anchor_it_does_not_own() {
         note_text: "A note.".to_owned(),
     });
     let before = state.export_snapshot();
-    let outcome = state.handle_command(ProseCommand::RemoveMark {
-        block_id: block,
-        range: Span::<DocChar>::from_usize_range(0..6),
-        key: "fn".into(),
-    });
+    let outcome = state.handle_command(gestures::unmark(
+        block,
+        Span::<DocChar>::from_usize_range(0..6),
+        "fn".into(),
+    ));
     assert!(matches!(
         refusal(&outcome),
-        Some(crate::message::ProseRefusal::AnchorKey(_))
+        Some(crate::message::ProseRefusal::UnknownMark(_))
     ));
     assert_eq!(state.export_snapshot(), before);
 }
@@ -415,12 +414,12 @@ fn a_style_command_never_removes_an_anchor_it_does_not_own() {
 #[test]
 fn applying_a_mark_leaves_the_text_and_the_other_keys_alone() {
     let (mut state, block) = document_with_text("hello");
-    state.handle_command(ProseCommand::ApplyMark {
-        block_id: block,
-        range: Span::<DocChar>::from_usize_range(0..5),
-        key: "b".into(),
-        value: None,
-    });
+    state.handle_command(gestures::mark(
+        block,
+        Span::<DocChar>::from_usize_range(0..5),
+        "b".into(),
+        None,
+    ));
     state.handle_command(ProseCommand::SetParagraphStyle {
         block_id: block,
         style: ParagraphStyle {
@@ -429,12 +428,12 @@ fn applying_a_mark_leaves_the_text_and_the_other_keys_alone() {
         },
     });
 
-    state.handle_command(ProseCommand::ApplyMark {
-        block_id: block,
-        range: Span::<DocChar>::from_usize_range(0..5),
-        key: "i".into(),
-        value: None,
-    });
+    state.handle_command(gestures::mark(
+        block,
+        Span::<DocChar>::from_usize_range(0..5),
+        "i".into(),
+        None,
+    ));
 
     assert_eq!(state.text_of(&block).unwrap_or_default(), "hello");
     let (_, style) = runs(&state, &block).remove(0);
@@ -449,19 +448,19 @@ fn applying_a_mark_leaves_the_text_and_the_other_keys_alone() {
 fn removing_one_key_clears_the_range_and_keeps_the_rest() {
     let (mut state, block) = document_with_text("one two");
     for key in ["b", "i"] {
-        state.handle_command(ProseCommand::ApplyMark {
-            block_id: block,
-            range: Span::<DocChar>::from_usize_range(0..7),
-            key: key.into(),
-            value: None,
-        });
+        state.handle_command(gestures::mark(
+            block,
+            Span::<DocChar>::from_usize_range(0..7),
+            key.into(),
+            None,
+        ));
     }
 
-    state.handle_command(ProseCommand::RemoveMark {
-        block_id: block,
-        range: Span::<DocChar>::from_usize_range(0..3),
-        key: "b".into(),
-    });
+    state.handle_command(gestures::unmark(
+        block,
+        Span::<DocChar>::from_usize_range(0..3),
+        "b".into(),
+    ));
 
     assert_eq!(state.text_of(&block).unwrap_or_default(), "one two");
     let resolved = runs(&state, &block);
@@ -490,12 +489,12 @@ fn clearing_strips_the_formatting_and_spares_the_anchors() {
         ("fg", Some("#3366cc")),
         ("a", Some("https://example.org")),
     ] {
-        state.handle_command(ProseCommand::ApplyMark {
-            block_id: block,
-            range: Span::<DocChar>::from_usize_range(0..5),
-            key: key.into(),
-            value: value.map(crate::logic::document::mark::test_value),
-        });
+        state.handle_command(gestures::mark(
+            block,
+            Span::<DocChar>::from_usize_range(0..5),
+            key.into(),
+            value.map(crate::logic::document::mark::test_value),
+        ));
     }
 
     anchor(&mut state, &block, 0..5);
@@ -520,12 +519,12 @@ fn clearing_strips_the_formatting_and_spares_the_anchors() {
 #[test]
 fn setting_a_paragraph_writes_only_what_differs() {
     let (mut state, block) = document_with_text("hello");
-    state.handle_command(ProseCommand::ApplyMark {
-        block_id: block,
-        range: Span::<DocChar>::from_usize_range(0..5),
-        key: "b".into(),
-        value: None,
-    });
+    state.handle_command(gestures::mark(
+        block,
+        Span::<DocChar>::from_usize_range(0..5),
+        "b".into(),
+        None,
+    ));
     let wanted = ParagraphStyle {
         align: Some(Align::Center),
         space_before: Some(PrintLength::<Pt>::new(4.0)),
@@ -573,12 +572,12 @@ fn setting_a_paragraph_writes_only_what_differs() {
 fn typing_at_a_span_edge_follows_the_registry() {
     for (key, value, continues) in [("b", None, true), ("a", Some("https://example.org"), false)] {
         let (mut state, block) = document_with_text("one");
-        state.handle_command(ProseCommand::ApplyMark {
-            block_id: block,
-            range: Span::<DocChar>::from_usize_range(0..3),
-            key: key.into(),
-            value: value.map(crate::logic::document::mark::test_value),
-        });
+        state.handle_command(gestures::mark(
+            block,
+            Span::<DocChar>::from_usize_range(0..3),
+            key.into(),
+            value.map(crate::logic::document::mark::test_value),
+        ));
         state.handle_command(ProseCommand::InsertText {
             block_id: block,
             pos: Pos::<DocChar>::new(3),

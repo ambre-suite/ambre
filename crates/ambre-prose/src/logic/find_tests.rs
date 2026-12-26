@@ -6,6 +6,7 @@ fn pairs(spans: Vec<Span<crate::message::DocChar>>) -> Vec<(u32, u32)> {
 }
 
 use super::*;
+use crate::logic::gestures;
 use crate::message::DocChar;
 use crate::message::{BlockId, BlockInit, ProseCommand};
 
@@ -362,13 +363,12 @@ fn a_replacement_of_one_character_keeps_its_link_and_its_thread() {
         let (mut state, ids) = document(&["a x b"]);
         state.set_user_id(ambre_core::id::Id::from_bytes([1; 16]));
         let range = Span::<DocChar>::from_usize_range(2..3);
-        state.handle_command(ProseCommand::ApplyMark {
-            block_id: ids[0],
+        state.handle_command(gestures::mark(
+            ids[0],
             range,
-            key: "a".into(),
-            value: crate::message::mark::validate_value(&"a".into(), Some("https://example.org"))
-                .ok(),
-        });
+            "a".into(),
+            crate::message::mark::validate_value(&"a".into(), Some("https://example.org")).ok(),
+        ));
         state.handle_command(ProseCommand::AddComment {
             block_id: ids[0],
             range,
@@ -406,14 +406,14 @@ fn a_replacement_keeps_the_marks_of_the_words_it_replaces() {
         state.set_user_id(ambre_core::id::Id::from_bytes([1; 16]));
         let range = Span::<DocChar>::from_usize_range(2..5);
         for (key, value) in [("b", None), ("a", Some("https://example.org"))] {
-            state.handle_command(ProseCommand::ApplyMark {
-                block_id: ids[0],
+            state.handle_command(gestures::mark(
+                ids[0],
                 range,
-                key: key.into(),
-                value: value.map(|link| {
+                key.into(),
+                value.map(|link| {
                     crate::message::mark::validate_value(&key.into(), Some(link)).expect("a link")
                 }),
-            });
+            ));
         }
         state.handle_command(ProseCommand::AddComment {
             block_id: ids[0],

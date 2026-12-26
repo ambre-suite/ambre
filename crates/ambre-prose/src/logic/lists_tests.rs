@@ -1,4 +1,5 @@
 use super::*;
+use crate::logic::gestures;
 use crate::message::DocChar;
 use crate::message::{BlockId, BlockInit, OrderedStyle, ProseCommand, ProseEvent};
 use ambre_core::index::Pos;
@@ -289,12 +290,12 @@ fn a_typed_list_keeps_the_text_the_settings_and_the_other_blocks() {
     let (mut state, block) = paragraph_of("- bold");
     let neighbour = item(&mut state, DECIMAL);
     let spot = |at| (block, Pos::<DocChar>::new(at));
-    state.handle_command(ProseCommand::ApplyMark {
-        block_id: block,
-        range: ambre_core::index::Span::<DocChar>::from_usize_range(2..6),
-        key: "b".into(),
-        value: None,
-    });
+    state.handle_command(gestures::mark(
+        block,
+        ambre_core::index::Span::<DocChar>::from_usize_range(2..6),
+        "b".into(),
+        None,
+    ));
     state.handle_command(ProseCommand::SetParagraphStyle {
         block_id: block,
         style: ParagraphStyle {

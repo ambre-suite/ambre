@@ -195,8 +195,8 @@ fn a_showcase_page_embeds_no_board_state() {
         body: "zx-comment-body".to_owned(),
         ts: ambre_core::Instant::<ambre_bus::Authored>::new(0),
     });
-    st.handle_command(ToileCommand::React {
-        target: text,
+    st.handle_command(ToileCommand::ReactAll {
+        targets: vec![text],
         reaction: Some(crate::logic::command::Reaction {
             kind: crate::logic::command::ReactionKind::Emoji(ambre_bus::Emoji::from("zx-reaction")),
             ts: ambre_core::Instant::<ambre_bus::Authored>::new(0),

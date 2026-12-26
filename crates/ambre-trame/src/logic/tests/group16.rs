@@ -6,6 +6,7 @@
 // show one grid.
 
 use super::*;
+use crate::logic::test_support::sweep;
 use crate::logic::{SheetContainer, SheetRoot};
 use ambre_core::authorship::PeerEntry;
 use ambre_core::id::User;
@@ -13,11 +14,7 @@ use ambre_core::{FixedBytes, PeerId};
 
 /// Write `text` at grid `(row, col)`, as one edit.
 fn put(state: &mut TrameState, row: u32, col: u32, text: &str) {
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(row),
-        col: Pos::<Col>::new(col),
-        text: text.to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(row), Pos::<Col>::new(col), text.to_owned());
     state.handle_command(TrameCommand::CommitEdit);
 }
 
@@ -93,19 +90,6 @@ fn registers(state: &TrameState) -> usize {
     entries(state, SheetRoot::LineHidden)
 }
 
-/// Run a whole sweep, one slice per call, and count the slices that wrote:
-/// the slices of the lines, then the one of their generations.
-fn sweep(state: &mut TrameState) -> usize {
-    state.start_sweep();
-    let mut slices = 0;
-    while state.has_pending_work() {
-        if state.resume().update.is_some() {
-            slices += 1;
-        }
-    }
-    slices
-}
-
 /// `TRAME-302`: a block delete writes one register, and no cell, style,
 /// generation or list entry. Its undo deletes the register alone.
 #[test]
@@ -142,9 +126,7 @@ fn a_hidden_block_converges_under_a_write_an_insert_and_two_undos() {
     let mut b = peer_of(&a);
     delete_rows(&mut a, 2, 5);
     put(&mut b, 3, 0, "99");
-    b.handle_command(TrameCommand::InsertRow {
-        at: Pos::<Row>::new(4),
-    });
+    b.insert_line(Pos::<Row>::new(4));
     put(&mut b, 4, 0, "new");
     exchange(&mut [&mut a, &mut b]);
     let merged = converged(&mut a, &mut b);

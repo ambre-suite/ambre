@@ -135,11 +135,7 @@ fn a_workbook_from_a_newer_client_is_refused_whole() {
 fn a_version_4_build_refuses_a_workbook_that_hides_lines() {
     let mut st = TrameState::new();
     for row in 0..4u32 {
-        st.handle_command(crate::message::TrameCommand::SetCellText {
-            row: Pos::<Row>::new(row),
-            col: Pos::<Col>::new(0),
-            text: row.to_string(),
-        });
+        st.enter_text(Pos::<Row>::new(row), Pos::<Col>::new(0), row.to_string());
     }
     st.handle_command(crate::message::TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(2),
@@ -193,11 +189,7 @@ fn first_cell(state: &mut TrameState) -> crate::DisplayCell {
 fn a_version_7_build_refuses_a_workbook_that_clips() {
     use crate::message::{StylePatch, TrameCommand, Wrapping};
     let mut st = TrameState::new();
-    st.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "a label".to_owned(),
-    });
+    st.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "a label".to_owned());
     st.handle_command(TrameCommand::SetCellStyle {
         patch: StylePatch {
             wrap: Some(Wrapping::Clip),
@@ -225,11 +217,7 @@ fn a_version_7_build_refuses_a_workbook_that_clips() {
 fn a_version_9_build_refuses_a_workbook_that_groups() {
     use crate::message::{CellFormat, Grouping, StylePatch, TrameCommand};
     let mut st = TrameState::new();
-    st.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "1234.5".to_owned(),
-    });
+    st.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "1234.5".to_owned());
     st.handle_command(TrameCommand::SetCellStyle {
         patch: StylePatch {
             format: Some(CellFormat::Number),
@@ -259,11 +247,7 @@ fn a_version_9_build_refuses_a_workbook_that_groups() {
 fn a_version_10_build_refuses_a_workbook_that_keeps_a_currency() {
     use crate::message::{CellFormat, StylePatch, TrameCommand};
     let mut st = TrameState::new();
-    st.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "1234.5".to_owned(),
-    });
+    st.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "1234.5".to_owned());
     st.handle_command(TrameCommand::SetCellStyle {
         patch: StylePatch {
             format: Some(CellFormat::Currency),
@@ -661,11 +645,7 @@ fn a_version_5_workbook_reads_on_the_default_page_setup() {
 #[test]
 fn a_workbook_from_a_newer_client_is_refused_and_changes_nothing() {
     let mut st = TrameState::new();
-    st.handle_command(crate::message::TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "kept".to_owned(),
-    });
+    st.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "kept".to_owned());
     let before = st.export_snapshot();
 
     let err = st
@@ -1018,19 +998,17 @@ fn a_version_14_workbook_reads_with_no_validation() {
 /// reads the same bytes with the rule.
 #[test]
 fn a_version_14_build_refuses_a_workbook_that_holds_a_validation() {
-    use crate::message::{TrameCommand, ValidationKind, ValidationOnInvalid};
+    use crate::message::{ValidationKind, ValidationOnInvalid};
     let mut st = TrameState::new();
-    let sheet_id = st.active_sheet.clone();
-    st.handle_command(TrameCommand::AddValidation {
-        sheet_id,
-        range: crate::CellRect::spanning(
+    st.validate(
+        crate::CellRect::spanning(
             crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
             crate::CellPos::new(Pos::<Row>::new(9), Pos::<Col>::new(0)),
         ),
-        kind: ValidationKind::List(vec!["a".to_owned()]),
-        on_invalid: ValidationOnInvalid::Reject,
-        message: String::new(),
-    });
+        ValidationKind::List(vec!["a".to_owned()]),
+        ValidationOnInvalid::Reject,
+        String::new(),
+    );
     let bytes = st.export_snapshot();
     let version_14 = Version::<Schema>::new(14);
     assert_eq!(
@@ -1127,11 +1105,7 @@ fn a_version_15_build_refuses_a_workbook_that_holds_a_saved_view() {
     use crate::message::{FilterKind, FilterOp, TrameCommand, TrameEvent, ViewCriterion};
     let mut st = TrameState::new();
     let sheet_id = st.active_sheet.clone();
-    st.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "2".to_owned(),
-    });
+    st.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "2".to_owned());
     st.handle_command(TrameCommand::SaveFilterView {
         name: "big".to_owned(),
         sheet_id: sheet_id.clone(),
@@ -1215,11 +1189,7 @@ fn a_version_16_workbook_reads_its_formulas_as_they_were() {
 fn a_version_16_build_refuses_a_workbook_of_anchored_formulas() {
     let mut st = TrameState::new();
     for (col, text) in [(0, "2"), (1, "=$A$1*3")] {
-        st.handle_command(crate::message::TrameCommand::SetCellText {
-            row: Pos::<Row>::new(0),
-            col: Pos::<Col>::new(col),
-            text: text.to_owned(),
-        });
+        st.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(col), text.to_owned());
     }
     let bytes = st.export_snapshot();
     let version_16 = Version::<Schema>::new(16);

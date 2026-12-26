@@ -17,7 +17,7 @@ use crate::logic::formula::types::SheetQualifier;
 use crate::logic::validations::{StoredRule, ValidationRecord};
 
 /// What an entry of a sheet lays over a rectangle of cells.
-enum Mark {
+pub(in crate::logic) enum Mark {
     /// A merge, by the key of its last cell.
     Merge(String),
     Rule(ValidationRecord),
@@ -32,7 +32,7 @@ fn extent(rows: Len<Row>, cols: Len<Col>) -> MergeSpan {
 
 impl Mark {
     /// The mark `value` stores in the map `root`.
-    fn read(root: SheetRoot, value: &LoroValue) -> Option<Self> {
+    pub(in crate::logic) fn read(root: SheetRoot, value: &LoroValue) -> Option<Self> {
         match (root, value) {
             (SheetRoot::Merges, LoroValue::String(end)) => Some(Self::Merge(end.to_string())),
             (SheetRoot::Validations, LoroValue::Binary(bytes)) => {
@@ -46,7 +46,7 @@ impl Mark {
     }
 
     /// Its value as its map stores it.
-    fn stored(self) -> Option<LoroValue> {
+    pub(in crate::logic) fn stored(self) -> Option<LoroValue> {
         let bytes = match self {
             Self::Merge(end) => return Some(end.into()),
             Self::Rule(record) => postcard::to_allocvec(&record),
@@ -70,7 +70,7 @@ impl Mark {
     }
 
     /// The formulas and the literals it reads.
-    fn operands(&mut self) -> Vec<&mut String> {
+    pub(in crate::logic) fn operands(&mut self) -> Vec<&mut String> {
         match self {
             Self::Rule(ValidationRecord {
                 rule: StoredRule::ListRange { source },

@@ -1,5 +1,6 @@
 use crate::logic::ProseState;
 use crate::logic::document::mark::MarkRoot;
+use crate::logic::gestures;
 use crate::logic::outcome::{ProseOutcome, block_id, tree_id};
 use crate::logic::selection::tests::{two_paragraphs, values};
 use crate::logic::styles::tests::made_style;
@@ -27,12 +28,14 @@ fn copy(state: &mut ProseState, anchor: Spot, focus: Spot, step: FormatStep) -> 
 }
 
 fn mark(state: &mut ProseState, from: Spot, to: Spot, key: MarkRoot, raw: Option<&str>) {
-    let out = state.handle_command(ProseCommand::ApplyMark {
-        block_id: from.0,
-        range: Span::<DocChar>::new(from.1, to.1),
-        key: key.key(),
-        value: crate::logic::document::mark::validate_value(&key.key(), raw).ok(),
-    });
+    let out = state.handle_command(gestures::mark(
+        from.0,
+        Span::<DocChar>::new(from.1, to.1),
+        key.key(),
+        raw.and_then(|raw| {
+            crate::logic::document::mark::validate_value(&key.key(), Some(raw)).ok()
+        }),
+    ));
     assert!(out.update.is_some(), "the mark is written");
 }
 

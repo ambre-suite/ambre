@@ -604,13 +604,13 @@ fn print_slice_of(printed: Printed) {
     let _ = state.layout_event();
     let pictured = printed.pictured(&state.root_blocks());
     for after in &pictured {
-        let _ = state.handle_command(ProseCommand::InsertImage {
-            parent_id: None,
-            after_id: Some(*after),
-            content_hash: picture_address(),
-            alt: ambre_core::Validated::new("a picture"),
-            size: printed.picture_size(),
-        });
+        let _ = state.insert_picture(
+            None,
+            Some(*after),
+            &picture_address(),
+            &ambre_core::Validated::new("a picture"),
+            printed.picture_size(),
+        );
     }
     let _ = state.take_media_requests();
     let pdf = match ambre_convert::Converter::load(
@@ -737,13 +737,13 @@ fn pdf_write_of(pictures: ExportPictures) {
     };
     let roots = state.root_blocks();
     for (at, after) in (0..count).zip(roots.iter().step_by(2)) {
-        let _ = state.handle_command(ProseCommand::InsertImage {
-            parent_id: None,
-            after_id: Some(*after),
-            content_hash: export_address(at),
-            alt: ambre_core::Validated::new("a picture"),
-            size: ambre_core::Size::new(ambre_core::Px::new(320.0), ambre_core::Px::new(240.0)),
-        });
+        let _ = state.insert_picture(
+            None,
+            Some(*after),
+            &export_address(at),
+            &ambre_core::Validated::new("a picture"),
+            ambre_core::Size::new(ambre_core::Px::new(320.0), ambre_core::Px::new(240.0)),
+        );
     }
     let _ = state.take_media_requests();
     let files: std::collections::HashMap<_, _> = (0..count)
@@ -888,19 +888,18 @@ fn picture_page() -> (
     ambre_prose::logic::ProseState,
     ambre_core::Seq<ambre_bus::rest::Request>,
 ) {
-    use ambre_prose::message::ProseCommand;
     let Some(mut state) = ambre_prose::logic::ProseState::with_peer(ambre_core::PeerId::new(1))
     else {
         panic!("a fresh document builds");
     };
     let first = state.root_blocks().first().copied();
-    let _ = state.handle_command(ProseCommand::InsertImage {
-        parent_id: None,
-        after_id: first,
-        content_hash: picture_address(),
-        alt: ambre_core::Validated::new("a photograph"),
-        size: ambre_core::Size::new(ambre_core::Px::new(640.0), ambre_core::Px::new(480.0)),
-    });
+    let _ = state.insert_picture(
+        None,
+        first,
+        &picture_address(),
+        &ambre_core::Validated::new("a photograph"),
+        ambre_core::Size::new(ambre_core::Px::new(640.0), ambre_core::Px::new(480.0)),
+    );
     let _ = state.take_media_requests();
     let _ = state.layout_event();
     let Some(id) = state

@@ -24,6 +24,7 @@
 // They must agree on each value, each edge and each range a formula reads.
 // ============================================================================
 
+use crate::logic::gestures;
 use crate::logic::hash::HashMap;
 use std::collections::VecDeque;
 
@@ -193,18 +194,10 @@ fn commands(st: &mut TrameState, edit: &Edit) -> Vec<TrameCommand> {
             vec![write(row, col, &text)]
         }
         Edit::WriteOther { row, text } => on_other_sheet(st, vec![write(row, 0, &text)]),
-        Edit::InsertRow { at } => vec![TrameCommand::InsertRow {
-            at: Pos::<Row>::new(at),
-        }],
-        Edit::DeleteRow { at } => vec![TrameCommand::DeleteRow {
-            at: Pos::<Row>::new(at),
-        }],
-        Edit::InsertColumn { at } => vec![TrameCommand::InsertColumn {
-            at: Pos::<Col>::new(at),
-        }],
-        Edit::DeleteColumn { at } => vec![TrameCommand::DeleteColumn {
-            at: Pos::<Col>::new(at),
-        }],
+        Edit::InsertRow { at } => gestures::insert(Pos::<Row>::new(at)).into(),
+        Edit::DeleteRow { at } => gestures::delete(Pos::<Row>::new(at)).into(),
+        Edit::InsertColumn { at } => gestures::insert(Pos::<Col>::new(at)).into(),
+        Edit::DeleteColumn { at } => gestures::delete(Pos::<Col>::new(at)).into(),
         Edit::MoveRow { from, to } => vec![TrameCommand::MoveRow {
             from: Pos::<Row>::new(from),
             to: Pos::<Row>::new(to),
@@ -213,26 +206,22 @@ fn commands(st: &mut TrameState, edit: &Edit) -> Vec<TrameCommand> {
             from: Pos::<Col>::new(from),
             to: Pos::<Col>::new(to),
         }],
-        Edit::InsertRowOther { at } => on_other_sheet(
-            st,
-            vec![TrameCommand::InsertRow {
-                at: Pos::<Row>::new(at),
-            }],
-        ),
-        Edit::Sort { order } => vec![TrameCommand::SortRange {
-            sheet_id: super::default_sheet(),
-            rect: CellRect::spanning(at(0, 0), at(ROWS - 1, COLS - 1)),
-            sort_col: Len::<Col>::new(0),
+        Edit::InsertRowOther { at } => {
+            on_other_sheet(st, gestures::insert(Pos::<Row>::new(at)).into())
+        }
+        Edit::Sort { order } => gestures::sort(
+            CellRect::spanning(at(0, 0), at(ROWS - 1, COLS - 1)),
+            Len::<Col>::new(0),
             order,
-            header: HeaderRow::Absent,
-        }],
-        Edit::Merge { row, col } => vec![TrameCommand::MergeCells {
-            rect: CellRect::spanning(at(row, col), at(row + 1, col + 1)),
-        }],
-        Edit::Unmerge { row, col } => vec![TrameCommand::UnmergeCells {
-            row: Pos::<Row>::new(row),
-            col: Pos::<Col>::new(col),
-        }],
+            HeaderRow::Absent,
+        )
+        .into(),
+        Edit::Merge { row, col } => {
+            gestures::merge(CellRect::spanning(at(row, col), at(row + 1, col + 1))).into()
+        }
+        Edit::Unmerge { row, col } => {
+            gestures::unmerge(Pos::<Row>::new(row), Pos::<Col>::new(col)).into()
+        }
         Edit::Rename { reference } => vec![TrameCommand::DefineName {
             name: crate::logic::test_support::name("TOTAL"),
             reference: reference.to_owned(),
@@ -529,9 +518,7 @@ fn a_remote_row_delete_carries_the_engine_without_a_reseed() {
     receiver.apply_remote_batch(&setup);
     let reseeds = receiver.reseeds;
     let delta = author
-        .handle_command(TrameCommand::DeleteRow {
-            at: Pos::<Row>::new(1),
-        })
+        .delete_line(Pos::<Row>::new(1))
         .update
         .expect("a delete sends a delta");
     receiver.apply_remote_batch(&[delta]);
@@ -607,9 +594,7 @@ fn a_line_left_on_another_element_reseeds_the_engine() {
     assert_eq!(shown(&receiver, row, 2).as_deref(), Some("42"));
     // The first author never saw the second element, and deletes the line.
     let delete = a
-        .handle_command(TrameCommand::DeleteRow {
-            at: Pos::<Row>::new(row),
-        })
+        .delete_line(Pos::<Row>::new(row))
         .update
         .expect("a delete sends a delta");
     let reseeds = receiver.reseeds;
@@ -657,9 +642,7 @@ fn an_undone_remote_delete_brings_back_a_value_written_on_the_gone_row() {
     let mut receiver = opened(RECEIVER, &base, RemotePath::Carry);
     let last = author.index.row_len().get() - 1;
     let delete = author
-        .handle_command(TrameCommand::DeleteRow {
-            at: Pos::<Row>::new(last),
-        })
+        .delete_line(Pos::<Row>::new(last))
         .update
         .expect("a delete sends a delta");
     receiver.handle_command(write(last, 2, "5"));

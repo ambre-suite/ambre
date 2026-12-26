@@ -1,4 +1,5 @@
 use super::*;
+use crate::logic::gestures;
 use crate::logic::outcome::ProseOutcome;
 use crate::logic::outcome::block_id;
 use crate::message::DocChar;
@@ -387,12 +388,12 @@ fn a_reloaded_note_keeps_its_text_and_its_marks() {
     let id = add(&mut author, ids[0], Pos::<DocChar>::new(4), "a note");
     let block =
         block_id(note::block(author.document(), author.roots(), &id).expect("the note's block"));
-    author.handle_command(ProseCommand::ApplyMark {
-        block_id: block,
-        range: Span::<DocChar>::from_usize_range(0..1),
-        key: "b".into(),
-        value: None,
-    });
+    author.handle_command(gestures::mark(
+        block,
+        Span::<DocChar>::from_usize_range(0..1),
+        "b".into(),
+        None,
+    ));
     let marked = note::body(author.document(), author.roots(), &id).map(|t| t.get_richtext_value());
 
     let mut reader = ProseState::with_peer(ambre_core::PeerId::new(2)).expect("a reader");

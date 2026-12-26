@@ -1068,6 +1068,7 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | `[x]` Avatars | MVP | a picture per user, drawn in every application, held in the clear by the relay and served only to the users who share a document with its owner. Done when `PROFILE-001` and `PROFILE-003` to `PROFILE-009` read `verified` |
 | `[x]` A deleted document waits in a trash | MVP | a delete erases the document for every member, with its name typed as the only guard. A deleted document leaves the list, waits in the trash of its owner for a delay of the budget register, and comes back whole on a restore. The relay erases it once the delay ends or the owner empties the trash. Done when a row binding each reads `verified` |
 | `[x]` A document is duplicated | MVP | a user who starts from an existing document rebuilds it by hand. The menu of a row makes a copy under a new document key, with its pictures sealed again, no member but its author, and no history of the first one. It covers Prose, Trame and Toile. Done when a row binding each reads `verified` |
+| `[x]` The commands no page sends leave the engine | MVP | an audit of 2026-12-26 found commands of one line, one mark or one cell that no page sends: a sibling over the selection serves the page. Their arms ship in Main and serve tests alone. The tests of each move to the sibling `ambre-commands.tsv` names, and the variant goes. Done when no line of that file names this story |
 
 ### Build, CI and verification
 

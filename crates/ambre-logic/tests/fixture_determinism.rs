@@ -58,21 +58,9 @@ fn doc_id() -> Id<Document> {
 /// merge. Enough that a lost op shows up in the bytes.
 fn build_trame(seed: u64, doc_id: Id<Document>) -> Vec<u8> {
     let mut state = TrameState::with_peer(ambre_core::PeerId::new(seed));
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "21".to_owned(),
-    });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(1),
-        col: Pos::<Col>::new(0),
-        text: "=A1*2".to_owned(),
-    });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(2),
-        col: Pos::<Col>::new(0),
-        text: "=A2+A1".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "21".to_owned());
+    state.enter_text(Pos::<Row>::new(1), Pos::<Col>::new(0), "=A1*2".to_owned());
+    state.enter_text(Pos::<Row>::new(2), Pos::<Col>::new(0), "=A2+A1".to_owned());
     state.handle_command(TrameCommand::SetCellsBatch {
         cells: (0..8)
             .map(|i| {
@@ -162,11 +150,7 @@ fn an_unpinned_peer_is_not_deterministic() {
     // the seam's justification needs revisiting -- not a silent free pass.
     let bare = |()| {
         let mut state = TrameState::new();
-        state.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(0),
-            col: Pos::<Col>::new(0),
-            text: "21".to_owned(),
-        });
+        state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "21".to_owned());
         state
             .export_ambre_plaintext(doc_id())
             .expect("the document reads")
@@ -250,16 +234,16 @@ fn a_two_peer_merge_is_deterministic() {
     let merged = |()| {
         let mut alice = TrameState::with_peer(ambre_core::PeerId::new(SEED));
         let mut bob = TrameState::with_peer(ambre_core::PeerId::new(SEED ^ 0xFFFF_FFFF));
-        alice.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(0),
-            col: Pos::<Col>::new(0),
-            text: "from alice".to_owned(),
-        });
-        bob.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(5),
-            col: Pos::<Col>::new(2),
-            text: "from bob".to_owned(),
-        });
+        alice.enter_text(
+            Pos::<Row>::new(0),
+            Pos::<Col>::new(0),
+            "from alice".to_owned(),
+        );
+        bob.enter_text(
+            Pos::<Row>::new(5),
+            Pos::<Col>::new(2),
+            "from bob".to_owned(),
+        );
         // Both directions, so the merged history carries both peers' ops.
         alice.apply_remote_snapshot(&bob.export_snapshot());
         bob.apply_remote_snapshot(&alice.export_snapshot());
@@ -381,11 +365,7 @@ fn the_round_trip_is_stable_on_every_doc_state_variant() {
     // to the enum for this belt to be writable at all (B5).
     // `ToileState::import_snapshot` had to exist for the Toile arm.
     let mut trame = TrameState::with_peer(ambre_core::PeerId::new(SEED));
-    trame.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "21".to_owned(),
-    });
+    trame.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "21".to_owned());
     assert_round_trip(&DocState::Trame(Box::new(trame)), DocType::Trame);
 
     let mut toile = ToileState::with_peer(ambre_core::PeerId::new(SEED));

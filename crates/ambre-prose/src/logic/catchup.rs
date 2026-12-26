@@ -183,13 +183,7 @@ impl ProseState {
     fn move_places(&self, command: &mut ProseCommand) {
         let sync = &self.catchup;
         match command {
-            ProseCommand::ApplyMark {
-                block_id, range, ..
-            }
-            | ProseCommand::RemoveMark {
-                block_id, range, ..
-            }
-            | ProseCommand::AddComment {
+            ProseCommand::AddComment {
                 block_id, range, ..
             }
             | ProseCommand::CorrectSpelling {
@@ -272,14 +266,9 @@ impl ProseState {
             | ProseCommand::SetParagraphStyle { .. }
             | ProseCommand::SetTabStop { .. }
             | ProseCommand::InsertTable { .. }
-            | ProseCommand::InsertTableRow { .. }
-            | ProseCommand::DeleteTableRow { .. }
-            | ProseCommand::InsertTableCol { .. }
-            | ProseCommand::DeleteTableCol { .. }
             | ProseCommand::ResizeTableCol { .. }
             | ProseCommand::MergeTableCells { .. }
             | ProseCommand::UnmergeTableCell { .. }
-            | ProseCommand::SetCellStyle { .. }
             | ProseCommand::DrawTableBorders(..)
             | ProseCommand::FormatTableCells { .. }
             | ProseCommand::InsertTableLines { .. }
@@ -295,7 +284,6 @@ impl ProseState {
             | ProseCommand::StepTableCell { .. }
             | ProseCommand::InsertToc { .. }
             | ProseCommand::UpdateTocConfig { .. }
-            | ProseCommand::InsertImage { .. }
             | ProseCommand::InsertImageFile { .. }
             | ProseCommand::InsertPictures { .. }
             | ProseCommand::ResizeImage { .. }

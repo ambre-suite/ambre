@@ -1,6 +1,7 @@
 use ambre_core::index::Pos;
 
 use super::*;
+use crate::logic::gestures;
 use crate::message::BlockId;
 
 const A: BlockId = BlockId::new(ambre_core::PeerId::new(1), ambre_core::OpCounter::new(0));
@@ -94,17 +95,8 @@ fn at_places(block: BlockId, start: u32, end: u32) -> Vec<ProseCommand> {
             typed: "->".to_owned(),
             form: "\u{2192}",
         }),
-        ProseCommand::ApplyMark {
-            block_id: block,
-            range,
-            key: bold(),
-            value: None,
-        },
-        ProseCommand::RemoveMark {
-            block_id: block,
-            range,
-            key: bold(),
-        },
+        gestures::mark(block, range, bold(), None),
+        gestures::unmark(block, range, bold()),
         ProseCommand::UpdateCursor {
             pos: m::CursorPosition {
                 block_id: block,
