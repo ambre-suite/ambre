@@ -1,21 +1,47 @@
 //! The pins of a channel: the `pinned` map of its `meta`, one entry per
 //! message (`features/ambre-spec-murmure-pins.md section 3`).
 
-use super::records::segment_entries;
+use super::amending;
+use super::records::{identity_of, read_message, segment_entries};
 use crate::ChannelState;
-use crate::logic::document::schema::{self, PinKey, Root};
+use crate::logic::document::schema::{self, Fields, PinKey, Root};
 use crate::logic::error::MurmureError;
 use crate::message::{Deletion, Pin, Pins};
-use ambre_bus::{Authored, Instant};
+use ambre_bus::{Authored, Instant, Messages};
 use ambre_core::Count;
 use ambre_core::crdt::CrdtName as _;
 use ambre_core::id::{Id, Message, Segment};
 use ambre_core::{DeltaBytes, Payload};
-use loro::{LoroMapValue, LoroValue, ValueOrContainer};
+use loro::{Container, ContainerID, LoroMapValue, LoroValue, ValueOrContainer};
 use std::collections::{HashMap, HashSet};
 
 /// The pins a channel lists: the pin row of `ambre-spec-budgets.md section 6`.
 pub(crate) const PIN_CAP: Count<Pins> = Count::<Pins>::new(50);
+
+/// A message and the segment its pin names.
+type Place = (Id<Segment>, Id<Message>);
+
+/// Where the pinned messages lie in their segments, so a list of pins reads
+/// its messages alone and never a whole segment.
+///
+/// It needs no upkeep. An identifier derives from the operation that creates
+/// its map (`MURMURE-002`), and every client refuses another one
+/// (`MURMURE-678`). So the map of a message never changes.
+#[derive(Debug, Default)]
+pub(super) struct PinPlaces {
+    /// The map of each message a walk found.
+    maps: HashMap<Place, ContainerID>,
+    /// The size of the segment at the last walk that missed a message.
+    missed: HashMap<Place, Count<Messages>>,
+}
+
+impl PinPlaces {
+    /// Drop each place no pin of `pinned` names.
+    fn forget_past(&mut self, pinned: &HashSet<Place>) {
+        self.maps.retain(|place, _| pinned.contains(place));
+        self.missed.retain(|place, _| pinned.contains(place));
+    }
+}
 
 /// The value of one entry. It is one plain value, written whole, so two
 /// members who pin one message at once race for the entry and mix no field.
@@ -70,13 +96,14 @@ impl ChannelState {
         message: Id<Message>,
         now: Instant<Authored>,
     ) -> Result<Option<Payload<DeltaBytes>>, MurmureError> {
-        let held = self.messages(segment)?;
-        let view = held
-            .iter()
-            .find(|view| view.id == message)
-            .ok_or(MurmureError::NoMessage(message))?;
-        if view.deleted == Deletion::Deleted {
-            return Err(MurmureError::Deleted(message));
+        if !self.holds(segment.document_id()) {
+            return Err(MurmureError::NotHeld(segment.document_id()));
+        }
+        self.locate(&HashSet::from([(segment, message)]));
+        match self.read_place(segment, message) {
+            Some(Deletion::Live) => {}
+            Some(Deletion::Deleted) => return Err(MurmureError::Deleted(message)),
+            None => return Err(MurmureError::NoMessage(message)),
         }
         let live = self.live_pins();
         if live.iter().any(|pin| pin.message == message) {
@@ -115,7 +142,7 @@ impl ChannelState {
     /// The pins of the channel, newest first, at most [`PIN_CAP`]
     /// (`MURMURE-339`). Two concurrent pins at the cap leave one entry too
     /// many, and every member then reads the same newest ones.
-    pub fn pins(&self) -> Vec<Pin> {
+    pub fn pins(&mut self) -> Vec<Pin> {
         let mut pins = self.live_pins();
         pins.truncate(usize::try_from(PIN_CAP.get()).unwrap_or(usize::MAX));
         pins
@@ -125,7 +152,7 @@ impl ChannelState {
     /// whose segment `meta` lists no more, and one whose message is deleted or
     /// absent from its segment (`MURMURE-346`). A segment not loaded says
     /// nothing of its messages, so its pins stay.
-    fn live_pins(&self) -> Vec<Pin> {
+    fn live_pins(&mut self) -> Vec<Pin> {
         let listed: HashSet<Id<Segment>> = segment_entries(&self.meta.doc)
             .into_iter()
             .map(|(segment, _)| segment)
@@ -139,20 +166,69 @@ impl ChannelState {
                 pins.push(pin);
             }
         });
-        let mut shown: HashMap<Id<Segment>, Option<HashSet<Id<Message>>>> = HashMap::new();
+        let wanted: HashSet<Place> = pins.iter().map(|pin| (pin.segment, pin.message)).collect();
+        self.pin_places.forget_past(&wanted);
+        self.locate(&wanted);
         pins.retain(|pin| {
-            shown
-                .entry(pin.segment)
-                .or_insert_with(|| {
-                    let messages = self.messages(pin.segment).ok()?;
-                    let live = messages.iter().filter(|m| m.deleted == Deletion::Live);
-                    Some(live.map(|m| m.id).collect())
-                })
-                .as_ref()
-                .is_none_or(|live| live.contains(&pin.message))
+            !self.holds(pin.segment.document_id())
+                || self.read_place(pin.segment, pin.message) == Some(Deletion::Live)
         });
         // The identifier orders two pins of one instant alike on every client.
         pins.sort_by_key(|pin| std::cmp::Reverse((pin.pinned_at, *pin.message.as_bytes())));
         pins
+    }
+
+    /// Find the map of each message of `wanted` whose place is not known, in
+    /// one walk of each held segment. A segment that did not grow since the
+    /// last walk holds no message that walk missed.
+    fn locate(&mut self, wanted: &HashSet<Place>) {
+        let mut asked: HashMap<Id<Segment>, HashSet<Id<Message>>> = HashMap::new();
+        for (segment, message) in wanted {
+            if !self.pin_places.maps.contains_key(&(*segment, *message)) {
+                asked.entry(*segment).or_default().insert(*message);
+            }
+        }
+        for (segment, mut sought) in asked {
+            let Some(doc) = self.doc(segment.document_id()) else {
+                continue;
+            };
+            let list = schema::root_list(doc, Root::Messages);
+            let held = Count::<Messages>::of(list.len());
+            sought
+                .retain(|message| self.pin_places.missed.get(&(segment, *message)) != Some(&held));
+            if sought.is_empty() {
+                continue;
+            }
+            let mut found = Vec::new();
+            list.for_each(|item| {
+                if let ValueOrContainer::Container(Container::Map(map)) = item
+                    && let place = loro::ContainerTrait::id(&map)
+                    && let Some((message, _)) = identity_of(&Fields::new(map))
+                    && sought.remove(&message)
+                {
+                    found.push(((segment, message), place));
+                }
+            });
+            self.pin_places.maps.extend(found);
+            let missed = sought.into_iter().map(|message| ((segment, message), held));
+            self.pin_places.missed.extend(missed);
+        }
+    }
+
+    /// Whether the message at a located place still shows, as the messages of
+    /// its segment read it, an amendment included. `None` for a place no walk
+    /// found, or a message the view cannot read.
+    fn read_place(&self, segment: Id<Segment>, message: Id<Message>) -> Option<Deletion> {
+        let map = self.pin_places.maps.get(&(segment, message))?;
+        let item = self
+            .doc(segment.document_id())?
+            .get_container(map.clone())?;
+        let view = read_message(ValueOrContainer::Container(item), self.channel_id)?;
+        Some(match self.amendments.get(&segment) {
+            Some(held) if view.deleted == Deletion::Live => {
+                amending::deletion_of(&held.doc, message)
+            }
+            _ => view.deleted,
+        })
     }
 }

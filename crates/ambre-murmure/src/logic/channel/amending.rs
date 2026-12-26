@@ -530,6 +530,15 @@ pub(super) fn overlay(amendments: &LoroDoc, messages: &mut [MessageView], channe
     }
 }
 
+/// What `amendments` say of the delete of `message` (`MURMURE-073`).
+pub(super) fn deletion_of(amendments: &LoroDoc, message: Id<Message>) -> Deletion {
+    let deleted = crate::logic::document::schema::root_map(amendments, Root::Amendments)
+        .get(&message.to_string())
+        .and_then(crate::logic::document::schema::fields_of)
+        .is_some_and(|entry| schema::flag(&entry, AmendmentKey::Deleted));
+    Deletion::from_bool(deleted)
+}
+
 /// Read each thread `amendments` records over the root that names none, a
 /// deleted one included (`MURMURE-484`). Its count waits for the thread.
 fn overlay_named_threads(amendments: &LoroDoc, messages: &mut [MessageView]) {

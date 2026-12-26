@@ -43,7 +43,7 @@ impl Member {
             .expect("a new pin writes")
     }
 
-    fn pinned(&self) -> Vec<Id<Message>> {
+    fn pinned(&mut self) -> Vec<Id<Message>> {
         self.state.pins().iter().map(|pin| pin.message).collect()
     }
 
@@ -122,6 +122,34 @@ fn two_members_pinning_one_message_hold_one_pin() {
     assert_eq!(alice.state.pins(), bob.state.pins());
     let segment = alice.state.active_id();
     assert_eq!(alice.state.pin(segment, message, at(12)), Ok(None));
+}
+
+/// A pin may land before the message it names, since the relay orders one
+/// document alone. It shows once the message is there.
+#[test]
+fn a_pin_shows_once_its_message_arrives() {
+    let mut alice = alice();
+    let mut bob = joined(&alice);
+    let draft = MessageDraft {
+        text: "the decision".to_owned(),
+        mentions: Vec::new(),
+        styles: Vec::new(),
+    };
+    let sent = alice.state.send(&draft, alice.user, at(0)).expect("send");
+    let segment = alice.state.active_id();
+    let message = alice.state.messages(segment).expect("held")[0].id;
+    let pinned = alice.pin(message, 5);
+    bob.receive(&alice, &pinned, 1);
+    assert_eq!(bob.pinned(), []);
+    let signer = Signer {
+        nonce: crate::logic::delta::TEST_NONCE,
+        peer: alice.state.peer(sent.document).expect("a session"),
+        user: Some(alice.user),
+    };
+    bob.state
+        .apply_signed(sent.document, Seq::<Relay>::new(1), &sent.delta, signer)
+        .expect("a message");
+    assert_eq!(bob.pinned(), [message]);
 }
 
 /// A pin leaves every segment as it was, and moves the `meta`
@@ -261,7 +289,7 @@ fn a_pin_of_a_segment_not_loaded_stays_listed() {
     let bytes = empty.snapshot(empty.active_id().document_id());
     let segments: HashMap<_, _> = [(newer, bytes.expect("a segment"))].into();
     let snapshot = alice.state.snapshot(meta.document_id()).expect("a meta");
-    let opened = ChannelState::open(alice.state.channel_id(), meta, &snapshot, &segments)
+    let mut opened = ChannelState::open(alice.state.channel_id(), meta, &snapshot, &segments)
         .expect("the channel opens on its live segment alone");
     let pin = Pin {
         segment: older,

@@ -169,7 +169,7 @@ pub(super) fn content_of(map: &Fields<MessageKey>) -> Option<LoroText> {
 }
 
 /// One message, or `None` when a field is absent or unreadable.
-fn read_message(item: ValueOrContainer, channel: Id<Channel>) -> Option<MessageView> {
+pub(super) fn read_message(item: ValueOrContainer, channel: Id<Channel>) -> Option<MessageView> {
     let map = crate::logic::document::schema::fields_of(item)?;
     let (id, author) = identity_of(&map)?;
     let ts = Instant::<Authored>::new(schema::unsigned(&map, MessageKey::Ts)?);

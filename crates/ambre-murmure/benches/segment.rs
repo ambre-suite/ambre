@@ -20,6 +20,11 @@
 
 use std::hint::black_box;
 
+use ambre_bus::{Authored, Instant};
+use ambre_core::id::{Channel, Id, User};
+use ambre_core::{Payload, PeerEntryBytes, PeerId};
+use ambre_murmure::message::MessageDraft;
+use ambre_murmure::{ChannelState, ChannelType};
 use criterion::{BatchSize, Criterion, criterion_group, criterion_main};
 use loro::{ExportMode, JsonSchema, LoroDoc};
 
@@ -30,7 +35,7 @@ const SIZES: [usize; 3] = [500, 2000, 5000];
 #[path = "common/segment.rs"]
 mod corpus;
 
-use corpus::{Segment, build};
+use corpus::{Segment, body, build};
 
 /// Report the byte sizes once per corpus: the deltas the relay stores, and the
 /// two snapshots a compaction could write in their place.
@@ -197,12 +202,58 @@ fn bench_fork_check(c: &mut Criterion) {
     group.finish();
 }
 
+/// The pins of a channel, spread over its active segment: the list a view
+/// shows, and one more pin (`MURMURE-339`).
+fn bench_pins(c: &mut Criterion) {
+    let mut group = c.benchmark_group("segment_pins");
+    group.sample_size(20);
+    for count in SIZES {
+        let now = Instant::<Authored>::new(1_700_000_000_000);
+        let me = Id::<User>::mint();
+        let mut state = ChannelState::create(Id::<Channel>::mint(), ChannelType::Public, None, now)
+            .expect("a channel");
+        let segment = state.active_id();
+        for (peer, id) in (1..).zip([segment.document_id(), state.meta_id().document_id()]) {
+            let entry = Payload::<PeerEntryBytes>::new(vec![0; 8]);
+            state
+                .adopt_session(id, PeerId::new(peer), entry)
+                .expect("a session");
+        }
+        for i in 0..count {
+            let draft = MessageDraft {
+                text: body(i),
+                mentions: Vec::new(),
+                styles: Vec::new(),
+            };
+            state.send(&draft, me, now).expect("a message");
+        }
+        let messages = state.messages(segment).expect("held");
+        let (last, rest) = messages.split_last().expect("a message");
+        // One place stays free, for the pin the second bench adds.
+        for view in rest.iter().step_by(rest.len() / 49).take(49) {
+            state.pin(segment, view.id, now).expect("a pin");
+        }
+        assert_eq!(state.pins().len(), 49, "the pins the bench reads");
+        group.bench_function(format!("list/{count}"), |b| {
+            b.iter(|| black_box(state.pins()));
+        });
+        group.bench_function(format!("pin_and_unpin/{count}"), |b| {
+            b.iter(|| {
+                black_box(state.pin(segment, last.id, now).expect("a pin"));
+                black_box(state.unpin(last.id).expect("an unpin"));
+            });
+        });
+    }
+    group.finish();
+}
+
 criterion_group!(
     benches,
     bench_replay,
     bench_replay_batch,
     bench_snapshot,
     bench_fork_check,
-    bench_json_check
+    bench_json_check,
+    bench_pins
 );
 criterion_main!(benches);

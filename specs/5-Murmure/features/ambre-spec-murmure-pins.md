@@ -43,7 +43,8 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-347` | `FRAME` | Showing the pins MUST NOT move a read cursor. | this spec section 3 | not built | unbuilt -- lands with the `Pinned messages` Story (`ambre-roadmap.md` E5) | unimplemented |
 
 * **Budget.** a pin is one small entry of `meta`, and the pin cap of `ambre-spec-budgets.md
-  section 6` bounds the list.
+  section 6` bounds the list. A list reads the pinned messages alone: the client keeps
+  where each one lies, which never changes (`MURMURE-002`).
 * **Boundary.** the pins live in the sealed `meta` document (`ZK-001`). The relay never learns
   which message is pinned.
 * **Verification.** 1 `verified`, 9 `unimplemented`. The engine is built, and no press reaches it yet.
