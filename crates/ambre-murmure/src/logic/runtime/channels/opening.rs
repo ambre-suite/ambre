@@ -387,6 +387,8 @@ impl<D> Runtime<D> {
                     channel_id,
                     event: MurmureEvent::Named { name: state.name() },
                 });
+                // No event below finds the channel in the table yet.
+                self.tell_order(&state);
                 // A closing segment the channel opened without shows as a
                 // band, and its session ends.
                 if let Some(event) = state.take_closing_band() {

@@ -26,6 +26,10 @@ pub enum MurmureEvent {
         segment: Id<Segment>,
         messages: Vec<MessageView>,
     },
+    /// The segments of the channel, oldest first, as `meta` lists them
+    /// (`MURMURE-958`). It comes before the first event that needs it, and
+    /// again when the order changed.
+    SegmentOrder { segments: Vec<Id<Segment>> },
     /// These replies of the thread of `root` are new or changed, keyed as
     /// [`MurmureEvent::Messages`] keys its own. `messages` keeps the order
     /// of the thread document (`MURMURE-105`). `first_unread` is the first

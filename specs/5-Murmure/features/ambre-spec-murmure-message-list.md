@@ -48,6 +48,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 |---|---|---|---|---|---|---|
 | `MURMURE-191` | `POST` | Reaching the oldest loaded message MUST ask the engine for the previous segment. | this spec section 3; `MURMURE-023` | `ambre_murmure::ui::list::messages::tests::each_row_has_a_key_and_the_oldest_segment_leads` -- the oldest segment is the first the list holds; `ambre_murmure::ui::paint::painter::tests::a_list_resting_on_a_row_paints_from_it` -- the paint says when the oldest row shows; `ambre_murmure::ui::view::state::tests::the_oldest_row_asks_for_the_segment_before_and_its_rows_move_nothing` -- the view asks once per segment | none | verified |
 | `MURMURE-192` | `FRAME` | Loading older messages MUST NOT move the messages on screen. | this spec section 3 | `ambre_murmure::ui::view::state::tests::the_oldest_row_asks_for_the_segment_before_and_its_rows_move_nothing` -- the rows of the older segment land above, and the rows on screen paint where they were | none | verified |
+| `MURMURE-958` | `OBS` | The list MUST place the segments of a channel in the order its `meta` lists them, and never by a time. | this spec section 3; `MURMURE-182`, `MURMURE-066` | `ambre_murmure::ui::list::messages::tests::a_late_clock_moves_no_segment` -- a segment whose first message reads ten minutes ahead stays above the next one, and one `meta` names later moves to its place; `ambre_logic::channels::tests::a_channel_that_opens_on_no_message_opens_the_segment_before` -- an opening tells the order once, before its first messages | none | verified |
 
 
 ### 1.4 Move through the messages
@@ -120,7 +121,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
   memory rows of section 6 hold the loaded segments.
 * **Boundary.** none: the list paints what the engine decrypted, and holds no key. A band shows
   only what `meta` already tells every member: the span of a segment.
-* **Verification.** 55 `verified`, 1 `unimplemented`. The host tier holds the order, the groups, the
+* **Verification.** 56 `verified`, 1 `unimplemented`. The host tier holds the order, the groups, the
   words and the paint of the rows and the bands. It holds the scroll, the jumps, the focus and the
   thread's list too, the actions of a message and the selection. The browser tier holds each canvas,
   the finger, the local time and the live region. It holds the menu's listener, the dialog of a
@@ -148,6 +149,9 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 
 **CRDT containers.** none of its own: the list reads the messages of the loaded segments through
 the engine.
+
+**The order.** `meta` alone orders the segments (`MURMURE-958`). The engine tells the list before
+the messages it places, and again when it changes. The time of a message is the clock of its author.
 
 **Virtualized in one dimension.** The list keeps the height of each message it measured, and paints
 the messages that cross the viewport plus a margin. The scroll anchor is a message, not a pixel

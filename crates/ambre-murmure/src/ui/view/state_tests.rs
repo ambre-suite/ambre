@@ -1163,12 +1163,23 @@ fn wheel(page: &mut Page, dy: f64, delta_mode: u32, now: Instant<PageLoad>) -> b
 /// `count` messages of one author, written from `from` on, in one new
 /// segment of `channel`.
 fn segment(page: &Page, channel: Id<Channel>, from: u64, count: u64) -> Vec<MessageView> {
+    fill(page, channel, Id::<Segment>::mint(), from, count)
+}
+
+/// [`segment`], under the identifier `segment`.
+fn fill(
+    page: &Page,
+    channel: Id<Channel>,
+    segment: Id<Segment>,
+    from: u64,
+    count: u64,
+) -> Vec<MessageView> {
     let ada = Id::<User>::mint();
     let messages: Vec<_> = (from..from + count)
         .map(|ts| message(ada, Instant::<Authored>::new(ts), "hello"))
         .collect();
     let ev = MurmureEvent::Messages {
-        segment: Id::<Segment>::mint(),
+        segment,
         messages: messages.clone(),
     };
     send(page, channel, ev);
@@ -1262,7 +1273,10 @@ fn the_oldest_row_asks_for_the_segment_before_and_its_rows_move_nothing() {
     assert_eq!(older(&page), [], "asked once for this segment");
     let rested = page.view.resting_on().expect("resting at the top");
 
-    segment(&page, channel, 0, 50);
+    let before = Id::<Segment>::mint();
+    let segments = [before].into_iter().chain(oldest).collect();
+    send(&page, channel, MurmureEvent::SegmentOrder { segments });
+    fill(&page, channel, before, 0, 50);
     assert!(frame(&mut page.view));
     assert_eq!(
         page.view.resting_on(),
@@ -1851,6 +1865,8 @@ fn banded(cause: Unreadable) -> (Page, Id<Channel>, Id<Segment>) {
     let segment = Id::<Segment>::mint();
     send(&page, channel, MurmureEvent::Messages { segment, messages });
     let older = Id::<Segment>::mint();
+    let segments = vec![older, segment];
+    send(&page, channel, MurmureEvent::SegmentOrder { segments });
     let band = MurmureEvent::Unreadable {
         segment: older,
         cause,

@@ -8,6 +8,8 @@
 use super::{
     Effect, StoreWrite, UiEvent, calls, channels, removals, spaces, threads, unopened, vouching,
 };
+use crate::ChannelState;
+use crate::message::MurmureEvent;
 use ambre_bus::{Request, RestCommand, Role, Seq, SyncCommand};
 use ambre_core::id::{Call, Channel, Document, Id, Segment, Space, User};
 use ambre_crdt::ledger::SeqLedger;
@@ -315,10 +317,30 @@ impl<D> Runtime<D> {
         self.unvouched.borrow_mut().clear();
     }
 
-    /// Owe the view `event`.
+    /// Owe the view `event`. The order of the segments goes before the
+    /// messages it places (`MURMURE-958`).
     pub(super) fn emit(&self, event: UiEvent<D>) {
+        if let UiEvent::Channel {
+            channel_id,
+            event: MurmureEvent::Messages { .. } | MurmureEvent::Unreadable { .. },
+        } = &event
+            && let Some(channel) = self.channels.get(channel_id)
+        {
+            self.tell_order(channel);
+        }
         let event = self.name_first_reply(self.vouch_threads(event));
         self.owe(Effect::Ui(event));
+    }
+
+    /// Owe the view the order of the segments of `channel`, when it does not
+    /// know it yet (`MURMURE-958`).
+    pub(super) fn tell_order(&self, channel: &ChannelState) {
+        if let Some(segments) = channel.order_to_tell() {
+            self.owe(Effect::Ui(UiEvent::Channel {
+                channel_id: channel.channel_id(),
+                event: MurmureEvent::SegmentOrder { segments },
+            }));
+        }
     }
 
     /// Owe the Sync worker `command`.

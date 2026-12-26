@@ -1,7 +1,7 @@
 //! The state of an open channel: its documents, its sends and its matches.
 
 use super::closing::{SEGMENT_MESSAGES, SEGMENT_SNAPSHOT_SIZE};
-use super::records::{listed_from, live_segments, push_segment_entry};
+use super::records::{listed_from, live_segments, push_segment_entry, segment_entries};
 use super::{amending, closing, finalizing, folding, pinning, sweeping, threading};
 use crate::logic::delta::{self, Arrival, LeftOut, Refusal, Rules};
 use crate::logic::document::schema::{self, ChannelKey, ChannelType, DocumentKind, SegmentState};
@@ -13,7 +13,8 @@ use ambre_bus::{ActivitySummary, Authored, Instant, Messages};
 use ambre_core::Count;
 use ambre_core::id::{Channel, Document, Id, Message, Meta, Segment};
 use ambre_core::{DeltaBytes, Payload, PeerEntryBytes, SnapshotBytes};
-use loro::{ExportMode, LoroDoc};
+use loro::{ExportMode, Frontiers, LoroDoc};
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 
 ambre_core::define_flag! {
@@ -290,6 +291,9 @@ pub struct ChannelState {
     /// The documents with a delta left out because it waits on an operation
     /// they lack, and whether the user was told (`MURMURE-957`).
     pub(super) cut: HashMap<Id<Document>, CutNotice>,
+    /// The order of the segments the view last heard, and the version of
+    /// `meta` it was read at (`MURMURE-958`).
+    pub(super) told_order: RefCell<(Frontiers, Vec<Id<Segment>>)>,
     /// The read of the threads a removal names, while it runs
     /// (`SYNC-321`).
     pub(super) sweep: Option<sweeping::Sweep>,
@@ -479,6 +483,7 @@ impl ChannelState {
             closing_band: None,
             arrived: None,
             cut: HashMap::new(),
+            told_order: RefCell::default(),
             sweep: None,
         }
     }
@@ -613,6 +618,25 @@ impl ChannelState {
             (was == CutNotice::Owed).then_some(*document_id)
         })
         .collect()
+    }
+
+    /// The segments, oldest first, when the view does not know their order
+    /// yet (`MURMURE-958`). `meta` alone orders them: a time in a message is
+    /// the clock of its author. One segment needs no order.
+    pub(crate) fn order_to_tell(&self) -> Option<Vec<Id<Segment>>> {
+        let mut told = self.told_order.borrow_mut();
+        let version = self.meta.doc.oplog_frontiers();
+        if told.0 == version {
+            return None;
+        }
+        told.0 = version;
+        let entries = segment_entries(&self.meta.doc);
+        let order: Vec<Id<Segment>> = entries.into_iter().map(|(id, _)| id).collect();
+        if order.len() < 2 || order == told.1 {
+            return None;
+        }
+        told.1.clone_from(&order);
+        Some(order)
     }
 
     /// Who may read the channel, as its `meta` document states it. `None`

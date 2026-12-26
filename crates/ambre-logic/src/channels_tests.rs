@@ -3681,7 +3681,7 @@ fn a_channel_that_opens_on_no_message_opens_the_segment_before() {
             .channels_mut()
             .remove(&channel_id)
             .expect("channel");
-        let (mut state, _ui, sync) = harness();
+        let (mut state, ui, sync) = harness();
         state.handle_logic_command(LogicCommand::OpenChannel { channel_id });
         state.handle_logic_event(LogicEvent::ChannelDocuments {
             channel_id,
@@ -3691,6 +3691,20 @@ fn a_channel_that_opens_on_no_message_opens_the_segment_before() {
         drain(&sync);
         serve(&mut state, &stored, stored.active_id().document_id());
         assert!(state.rt().channels().contains_key(&channel_id));
+        // The view hears the order of the segments once, before the first
+        // message it places.
+        let told: Vec<Option<Vec<Id<Segment>>>> = drain(&ui)
+            .into_iter()
+            .filter_map(|event| match event {
+                UiEvent::Channel { event, .. } => match event {
+                    MurmureEvent::SegmentOrder { segments } => Some(Some(segments)),
+                    MurmureEvent::Messages { .. } => Some(None),
+                    _ => None,
+                },
+                _ => None,
+            })
+            .collect();
+        assert_eq!(told, [Some(vec![last, stored.active_id()]), None]);
         let opened = sent(&sync)
             .into_iter()
             .filter(|s| *s == Sent::Open(last.document_id()))
@@ -4062,8 +4076,10 @@ fn a_message_refused_by_the_lock_leaves_for_the_active_segment() {
             moved.as_slice(),
             [
                 (_, MurmureEvent::Withdrawn { messages: gone }),
+                (_, MurmureEvent::SegmentOrder { segments }),
                 (_, MurmureEvent::Messages { segment, messages }),
             ] if *segment == successor
+                && *segments == [old, successor]
                 && messages[0].text == "one"
                 && gone.len() == 1
                 && gone[0] != messages[0].id
