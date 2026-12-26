@@ -129,7 +129,7 @@ pub async fn erase_overdue(state: &AppState) {
 /// Sends `notice` to every connection of each member of `document`, on the
 /// topic of the member: a page of the home watches no document. Best effort,
 /// as every broadcast is: the next request of a member reads the register.
-async fn tell_members(state: &AppState, document: &Id<Document>, notice: &WsServerMsg) {
+pub(crate) async fn tell_members(state: &AppState, document: &Id<Document>, notice: &WsServerMsg) {
     let members = match crate::db::members_of(&state.db, document).await {
         Ok(members) => members,
         Err(e) => {

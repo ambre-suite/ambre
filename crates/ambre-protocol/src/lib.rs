@@ -15,6 +15,8 @@
 // `clippy.toml` do (`ARCH-028`).
 #![cfg_attr(not(test), deny(clippy::arithmetic_side_effects))]
 
+/// The deletion of an account and its proof.
+pub mod account_deletion;
 /// The bounds of an avatar picture.
 pub mod avatar;
 /// The payload a removal of a catalogue entry signs.

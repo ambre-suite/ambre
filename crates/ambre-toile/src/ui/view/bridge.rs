@@ -18,14 +18,17 @@ impl ToileView {
                 let target = resolve_group_target(hit, &self.display, self.group_scope.as_ref());
                 if !self.selection.contains(&target) {
                     self.selection = vec![target];
+                    self.arrows.clear();
                 }
             }
-            None => self.selection.clear(),
+            // The context menu addresses elements only. A right-click off them
+            // drops the arrows, and offers no entry that would do nothing to
+            // them (`toile-connectors` section 6).
+            None => {
+                self.selection.clear();
+                self.arrows.clear();
+            }
         }
-        // The context menu addresses elements only, so a right-click drops the
-        // arrow rather than offering entries that would do nothing to it
-        // (`toile-connectors` section 6).
-        self.arrow = None;
         self.overlay_dirty = true;
         self.publish_ctx_scope(None);
     }
@@ -250,18 +253,24 @@ impl ToileView {
         super::grid::snap_step(self.grid, self.snap, self.cam.zoom, self.display.grid_unit)
     }
 
+    /// Write one style on the selected arrows, through their own command
+    /// (`toile-connectors`).
+    #[cfg(any(test, target_arch = "wasm32"))]
+    fn restyle_arrows(&mut self, style: crate::message::ElementStyle) {
+        if !self.arrows.is_empty() {
+            let ids = self.arrows.clone();
+            self.send_edit(ToileCommand::RestyleConnectors { ids, style });
+            self.needs_full = true;
+        }
+    }
+
     /// Apply a whole style from the inspector to the live selection, locked
     /// members included: the refusal belongs to the write (`TOILE-UI-182`).
     /// The selection itself is left as it was (`TOILE-UI-176`).
     #[cfg(any(test, target_arch = "wasm32"))]
     pub(super) fn apply_restyle(&mut self, style: crate::message::ElementStyle) {
         if self.selection.is_empty() {
-            // An arrow takes the same edit through its own command
-            // (`toile-connectors`).
-            if let Some(id) = self.arrow.clone() {
-                self.send_edit(ToileCommand::RestyleConnector { id, style });
-                self.needs_full = true;
-            }
+            self.restyle_arrows(style);
             return;
         }
         self.send_edit(ToileCommand::RestyleElements {
@@ -313,15 +322,18 @@ impl ToileView {
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) fn publish_float_bar(&self) {}
 
-    /// What the panel and the bar show: the text under edit, the arrow or the
-    /// elements selected.
+    /// What the panel and the bar show: the text under edit, the selected
+    /// elements, else the selected arrows. With both, the panel speaks of the
+    /// elements (`TOILE-UI-525`). One register holds a whole style, and a
+    /// note's would take the line of an arrow away.
     #[cfg(any(test, target_arch = "wasm32"))]
     pub(super) fn panel_model(&self) -> Option<super::style::StyleModel> {
-        self.edited_model().or_else(|| match self.arrow.as_ref() {
-            Some(c) if self.selection.is_empty() => {
-                super::style::arrow_style_scope(c, &self.display)
+        self.edited_model().or_else(|| {
+            if self.selection.is_empty() {
+                super::style::arrow_style_scope(&self.arrows, &self.display)
+            } else {
+                super::style::style_scope_for(&self.selection, &self.selection_data)
             }
-            _ => super::style::style_scope_for(&self.selection, &self.selection_data),
         })
     }
 
@@ -397,13 +409,10 @@ impl ToileView {
             return self.apply_text_edit(edit);
         }
         if self.selection.is_empty() {
-            if let Some(id) = self.arrow.clone()
-                && let Some(model) = super::style::arrow_style_scope(&id, &self.display)
-            {
+            if let Some(model) = super::style::arrow_style_scope(&self.arrows, &self.display) {
                 let mut style = model.base;
                 edit.apply_to(&mut style);
-                self.send_edit(ToileCommand::RestyleConnector { id, style });
-                self.needs_full = true;
+                self.restyle_arrows(style);
             }
             return;
         }

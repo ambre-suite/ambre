@@ -75,6 +75,7 @@ fn mockup_note(family: FontFamily) -> DisplayNode {
         geom: DisplayGeom::Sticky(WORDS.into()),
         link: None,
         group: None,
+        frame: None,
     })
 }
 

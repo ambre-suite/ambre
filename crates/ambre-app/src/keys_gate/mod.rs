@@ -7,6 +7,6 @@ mod faces;
 #[cfg(target_arch = "wasm32")]
 mod view;
 
-pub(crate) use faces::{Arrival, KeysFace};
+pub(crate) use faces::{Arrival, Exit, KeysFace};
 #[cfg(target_arch = "wasm32")]
 pub(crate) use view::{GateRefusal, KeysGate, SetupStep, keys_gate_view, step};

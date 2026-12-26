@@ -9,6 +9,7 @@
 //! The word names no account. Any tab of the origin may post it. At worst, it signs the user out
 //! of a tab of their own.
 
+use crate::keys_gate::Exit;
 use std::cell::RefCell;
 use wasm_bindgen::JsCast as _;
 use wasm_bindgen::closure::Closure;
@@ -16,9 +17,6 @@ use wasm_bindgen::closure::Closure;
 /// The name of the channel. One origin holds one Ambre, so one name serves.
 const CHANNEL: ambre_core::StaticKey<ambre_core::StorageKeys> =
     ambre_core::StaticKey::new("ambre.session");
-
-/// The word a tab posts when its session ends.
-const SIGNED_OUT: &str = "signed-out";
 
 /// The channel this tab listens on, and the listener it keeps alive.
 struct Listening {
@@ -33,29 +31,30 @@ thread_local! {
     static LISTENING: RefCell<Option<Listening>> = const { RefCell::new(None) };
 }
 
-/// Tells each other tab of the origin that the session ended. A browser
-/// with no channel tells none, and the tab still leaves its own session.
-pub(crate) fn announce_sign_out() {
+/// Tells each other tab of the origin that the session ended by `exit`. A
+/// browser with no channel tells none, and the tab still leaves its own
+/// session.
+pub(crate) fn announce_exit(exit: Exit) {
     if let Ok(channel) = web_sys::BroadcastChannel::new(CHANNEL.as_str()) {
-        let _ = channel.post_message(&wasm_bindgen::JsValue::from_str(SIGNED_OUT));
+        let _ = channel.post_message(&wasm_bindgen::JsValue::from_str(exit.word()));
         channel.close();
     }
 }
 
-/// Runs `leave` once when another tab of the origin announces a sign-out.
+/// Runs `leave` once when another tab of the origin announces its exit.
 /// A tab listens from the moment its session is ready. A channel never
 /// delivers a tab its own post, so the tab that signs out never hears it.
-pub(crate) fn on_sign_out(leave: impl FnOnce() + 'static) {
+pub(crate) fn on_exit(leave: impl FnOnce(Exit) + 'static) {
     let Ok(channel) = web_sys::BroadcastChannel::new(CHANNEL.as_str()) else {
         return;
     };
     let mut leave = Some(leave);
     let listener =
         Closure::<dyn FnMut(web_sys::MessageEvent)>::new(move |event: web_sys::MessageEvent| {
-            if event.data().as_string().as_deref() == Some(SIGNED_OUT)
+            if let Some(exit) = event.data().as_string().and_then(|word| Exit::of(&word))
                 && let Some(leave) = leave.take()
             {
-                leave();
+                leave(exit);
             }
         });
     channel.set_onmessage(Some(listener.as_ref().unchecked_ref()));

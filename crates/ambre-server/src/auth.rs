@@ -4,7 +4,7 @@ use axum::extract::FromRequestParts;
 use axum::http::header::AUTHORIZATION;
 use axum::http::request::Parts;
 
-use ambre_core::id::{Id, User};
+use ambre_core::id::{Id, Session, User};
 use ambre_protocol::ws::{AccessToken, Credential};
 
 use crate::error::AppError;
@@ -25,6 +25,9 @@ pub struct AuthSession {
     /// and binds every authored `Update` to this session identity (see the WS
     /// `handle_update` author-key check).
     pub signing_pubkey: ambre_core::FixedBytes<ambre_core::PublicKey>,
+    /// The session of the token, `None` on a token minted before the relay
+    /// kept sessions.
+    pub session: Option<Id<Session>>,
 }
 
 /// Extracts the bearer token from the `Authorization` header, if present.
@@ -50,6 +53,8 @@ pub struct AccountSession {
     pub user_id: Id<User>,
     /// `None` until the account registers its keys.
     pub signing_pubkey: Option<ambre_core::FixedBytes<ambre_core::PublicKey>>,
+    /// The session of the token, as [`AuthSession`] holds it.
+    pub session: Option<Id<Session>>,
 }
 
 /// Verify an access token and resolve the account it names.
@@ -66,6 +71,7 @@ pub fn authenticate_account(
     Ok(AccountSession {
         user_id: claims.sub,
         signing_pubkey: claims.spk,
+        session: claims.sid,
     })
 }
 
@@ -100,6 +106,7 @@ impl TryFrom<AccountSession> for AuthSession {
         Ok(AuthSession {
             user_id: account.user_id,
             signing_pubkey: account.signing_pubkey.ok_or(AppError::SetupRequired)?,
+            session: account.session,
         })
     }
 }
@@ -141,23 +148,25 @@ pub struct TokenPair {
     pub access_expires_in: TimeSpan<Sec>,
 }
 
-/// Mint an access JWT and create a revocable refresh token in Redis for the
-/// given identity. Called by every login path (dev / OIDC / setup) and by the
-/// refresh endpoint.
+/// Mint an access JWT and create a revocable refresh token in Redis for
+/// `session`. Called by [`crate::sessions`] alone, which opened the session or
+/// read it live.
 ///
 /// `signing_pubkey` is `None` for an account that has not registered its keys.
 /// The session then carries no key, and only the setup routes accept it. A
 /// placeholder key is never minted in its place (`SRV-027`).
-pub async fn issue_session(
+pub(crate) async fn mint_pair(
     state: &AppState,
     user_id: Id<User>,
     signing_pubkey: Option<ambre_core::FixedBytes<ambre_core::PublicKey>>,
+    session: Id<Session>,
 ) -> Result<TokenPair, AppError> {
     let now = crate::s3::unix_now();
     let access_ttl = access_lifetime(state.config.access_ttl);
     let claims = Claims {
         sub: user_id,
         spk: signing_pubkey,
+        sid: Some(session),
         iat: now,
         exp: now.plus(access_ttl),
     };
@@ -175,6 +184,7 @@ pub async fn issue_session(
         &RefreshData {
             user_id,
             signing_pubkey,
+            session: Some(session),
         },
         state.config.refresh_ttl,
     )
@@ -209,7 +219,9 @@ mod tests {
         let state = crate::test_helpers::test_app_state(pool.clone()).await;
         let user = crate::test_helpers::create_test_user(&pool, "local@ambre.app").await;
         let key = ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array([3u8; 32]);
-        let pair = issue_session(&state, user, Some(key)).await.unwrap();
+        let pair = crate::sessions::open(&state, user, Some(key))
+            .await
+            .unwrap();
         pool.close().await;
         state.redis.clone().close().await.unwrap();
 

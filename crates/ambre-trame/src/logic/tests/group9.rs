@@ -8,9 +8,6 @@ use super::*;
 use crate::logic::test_support::session;
 use ambre_core::index::Pos;
 
-const COL_1: Pos<Col> = Pos::<Col>::new(1);
-const ROW_4: Pos<Row> = Pos::<Row>::new(4);
-
 /// Every non-empty cell of the active sheet in rows and columns `0..8`, as
 /// `(row, col, raw)`.
 fn cells(state: &mut TrameState) -> Vec<(u32, u32, String)> {
@@ -85,20 +82,12 @@ fn a_commit_lands_on_its_cell_after_a_peer_inserts_a_row_above() {
         seen: None,
     });
 
-    let events = relay(
+    relay(
         &mut b,
         &mut a,
         TrameCommand::InsertRow {
             at: Pos::<Row>::new(1),
         },
-    );
-    assert!(
-        events.iter().any(|e| matches!(
-            e,
-            TrameEvent::EditTargetMoved { session: s, row: ROW_4, col: COL_1 }
-                if *s == session(1)
-        )),
-        "the editor is told its cell moved down one row: {events:?}"
     );
     let before = cells(&mut a);
     commit(&mut a, session(1), "typed");
@@ -149,6 +138,36 @@ fn a_commit_past_the_used_range_follows_an_insert_above() {
     );
 }
 
+/// The sort puts the last row in the middle. The row below the data stays below
+/// them, so the text takes no row a user filled.
+#[test]
+fn a_commit_past_the_used_range_stays_below_a_sort() {
+    let (mut a, mut b) = two_peers();
+    a.handle_command(TrameCommand::BeginCellEdit {
+        session: session(2),
+        row: Pos::<Row>::new(4),
+        col: Pos::<Col>::new(1),
+        seen: None,
+    });
+
+    let end = CellPos::new(Pos::<Row>::new(3), Pos::<Col>::new(1));
+    relay(
+        &mut b,
+        &mut a,
+        TrameCommand::SortRange {
+            sheet_id: default_sheet(),
+            rect: crate::CellRect::spanning(CellPos::new(Pos::ZERO, Pos::ZERO), end),
+            sort_col: ambre_core::index::Len::<Col>::new(1),
+            order: SortOrder::Descending,
+            header: HeaderRow::Absent,
+        },
+    );
+    commit(&mut a, session(2), "new");
+
+    let column: Vec<_> = cells(&mut a).into_iter().map(|(_, _, raw)| raw).collect();
+    assert_eq!(column, ["b4", "b3", "b2", "b1", "new"]);
+}
+
 #[test]
 fn a_peer_delete_of_the_row_or_column_closes_the_session_with_no_write() {
     for delete in [
@@ -170,7 +189,7 @@ fn a_peer_delete_of_the_row_or_column_closes_the_session_with_no_write() {
         let events = relay(&mut b, &mut a, delete);
         assert!(
             events.iter().any(
-                |e| matches!(e, TrameEvent::EditTargetGone { session: s } if *s == session(3))
+                |e| matches!(e, TrameEvent::EditTargetGone { session: s, .. } if *s == session(3))
             ),
             "the session is told its cell is gone: {events:?}"
         );
@@ -273,9 +292,9 @@ fn a_peer_delete_of_the_sheet_being_read_leaves_the_reader_on_another() {
         "the reader lands on the tab before it"
     );
     assert!(
-        events
-            .iter()
-            .any(|e| matches!(e, TrameEvent::EditTargetGone { session: s } if *s == session(5))),
+        events.iter().any(
+            |e| matches!(e, TrameEvent::EditTargetGone { session: s, .. } if *s == session(5))
+        ),
         "the open session on the deleted sheet closes: {events:?}"
     );
     let out = commit(&mut a, session(5), "ghost");

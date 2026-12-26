@@ -6,7 +6,9 @@ use ambre_core::{Board, Px, StoredBoard};
 use ambre_draw::{Affine, BezPath, Point, Rect};
 
 use super::{EDGE_GRAB, HANDLE_PICK, Handle, PenNode, ROTATE_OFFSET, SelectOutcome, ToolOutcome};
-use crate::message::{Anchor, DisplayGeom, DisplayNode, DisplayViewport, StrokePoint};
+use crate::message::{
+    Anchor, DisplayElement, DisplayGeom, DisplayNode, DisplayViewport, Placed, StrokePoint,
+};
 use crate::ui::hit::hit_topmost;
 use crate::ui::viewport::ViewportTransform;
 
@@ -366,6 +368,69 @@ pub fn element_rotation(display: &DisplayViewport, id: &Id<Element>) -> ambre_co
         }
     }
     ambre_core::Radians::ZERO
+}
+
+/// What a drag of a selection moves, and the elements it drops.
+pub(super) struct Carried<'a> {
+    /// Every moved element: the unlocked selection and all it holds, a locked
+    /// member included.
+    pub(super) moved: ambre_core::hash::HashSet<&'a Id<Element>>,
+    /// The selected elements no other one carries, group members left out: the
+    /// ones a release can put in a frame.
+    pub(super) dropped: Vec<&'a DisplayElement>,
+}
+
+/// What a drag of `ids` carries on the displayed board: the rule of the engine
+/// on a move, read off the display (`toile-frames`). One pass over the nodes,
+/// since each step of a drag asks.
+pub(super) fn carried_by<'a>(ids: &[Id<Element>], display: &'a DisplayViewport) -> Carried<'a> {
+    use ambre_core::hash::{HashMap, HashSet};
+    let ids: HashSet<&Id<Element>> = ids.iter().collect();
+    let mut roots = Vec::new();
+    let mut members: HashMap<&Id<Element>, Vec<&Id<Element>>> = HashMap::default();
+    for node in &display.nodes {
+        let DisplayNode::Element(e) = node else {
+            continue;
+        };
+        if ids.contains(&e.id) && e.locked == crate::message::LockState::Unlocked {
+            roots.push(e);
+        }
+        if let Some(holder) = e.group.as_ref().or(e.frame.as_ref()) {
+            members.entry(holder).or_default().push(&e.id);
+        }
+    }
+    // A peer can write a container into itself, so each is entered once. The
+    // walk holds its own stack, as the nesting has no bound (`TOILE-306`).
+    let mut under: HashSet<&Id<Element>> = HashSet::default();
+    let mut pending: Vec<&Id<Element>> = roots.iter().map(|e| &e.id).collect();
+    while let Some(holder) = pending.pop() {
+        pending.extend(
+            members
+                .remove(holder)
+                .into_iter()
+                .flatten()
+                .filter(|id| under.insert(id)),
+        );
+    }
+    let dropped = roots
+        .iter()
+        .filter(|e| e.group.is_none() && !under.contains(&e.id))
+        .copied()
+        .collect();
+    under.extend(roots.iter().map(|e| &e.id));
+    Carried {
+        moved: under,
+        dropped,
+    }
+}
+
+/// Where a displayed element lies once moved by `delta`.
+pub(super) fn placed_at(e: &DisplayElement, delta: kurbo::Vec2) -> Placed {
+    let c = e.transform.as_coeffs();
+    Placed {
+        bounds: e.bounds + delta,
+        turn: ambre_core::Radians::new(c[1].atan2(c[0])),
+    }
 }
 
 /// What a double-click with the select tool opens an editor on.

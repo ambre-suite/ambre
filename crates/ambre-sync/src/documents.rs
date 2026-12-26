@@ -301,7 +301,7 @@ impl SyncState {
     /// erases it when it is a space (`SRV-453`).
     pub(crate) fn handle_delete_document(&mut self, id: Seq<Request>, document_id: Id<Document>) {
         self.doc_metadata.remove(&document_id);
-        self.change_shelf(
+        self.send_bare(
             id,
             http::Method::Delete,
             format!("/documents/{document_id}").into(),
@@ -318,13 +318,13 @@ impl SyncState {
             TrashAct::Erase(doc) => (http::Method::Delete, format!("/trash/{doc}").into()),
             TrashAct::Empty => (http::Method::Delete, "/trash".into()),
         };
-        self.change_shelf(id, method, route, RestEvent::TrashChanged);
+        self.send_bare(id, method, route, RestEvent::TrashChanged);
     }
 
     /// Sends `method` to `route`, a write with nothing to say beside its
     /// address, and answers `done` once the relay took it. With no relay, as
     /// on the host, the answer is immediate.
-    fn change_shelf(
+    pub(crate) fn send_bare(
         &self,
         id: Seq<Request>,
         method: http::Method,

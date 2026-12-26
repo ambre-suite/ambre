@@ -1532,11 +1532,22 @@ fn a_member_removed_from_the_open_document_is_told() {
 fn the_session_exits_and_the_warnings_each_reach_the_wiring() {
     let mut switchboard = Switchboard::new(Page::Document);
 
-    let ev = rest(RestEvent::LoggedOut);
-    assert!(matches!(
-        switchboard.service(&ev, on(None), &nobody()).as_slice(),
-        [Effect::LeaveSession]
-    ));
+    // The user signed out here, or ended this session on another device
+    // (`SYNC-384`).
+    for (ended, why) in [
+        (RestEvent::LoggedOut, crate::keys_gate::Exit::SignedOut),
+        (
+            RestEvent::SessionEnded,
+            crate::keys_gate::Exit::EndedElsewhere,
+        ),
+    ] {
+        assert!(matches!(
+            switchboard
+                .service(&rest(ended), on(None), &nobody())
+                .as_slice(),
+            [Effect::LeaveSession(exit)] if *exit == why
+        ));
+    }
 
     let ev = rest(RestEvent::ProviderAddress {
         url: Opaque::<ProviderUrls>::new("https://id.test.local/auth"),
@@ -1873,6 +1884,37 @@ fn the_boot_says_why_it_opened_no_session() {
         assert_eq!(before.refused(cause), Arrival::Failed(cause), "{before:?}");
     }
     assert_eq!(Arrival::Unreachable.refused(cause), Arrival::Unreachable);
+}
+
+/// `CHROME-678`: the boot after an end from another device says so. A plain
+/// sign-out shows the plain panel, and a boot with a cause of its own keeps
+/// that cause.
+#[test]
+fn the_boot_after_an_end_from_another_device_says_so() {
+    use crate::keys_gate::{Arrival, Exit};
+    for (arrived, exit, shown) in [
+        (
+            Arrival::SignedOut,
+            Some(Exit::EndedElsewhere),
+            Arrival::EndedElsewhere,
+        ),
+        (
+            Arrival::SignedOut,
+            Some(Exit::SignedOut),
+            Arrival::SignedOut,
+        ),
+        (Arrival::SignedOut, None, Arrival::SignedOut),
+        (
+            Arrival::Unreachable,
+            Some(Exit::EndedElsewhere),
+            Arrival::Unreachable,
+        ),
+    ] {
+        assert_eq!(arrived.after(exit), shown, "{arrived:?} {exit:?}");
+    }
+    for exit in [Exit::SignedOut, Exit::EndedElsewhere] {
+        assert_eq!(Exit::of(exit.word()), Some(exit));
+    }
 }
 
 /// `CHROME-136`: a refused passphrase raises an error toast in the words

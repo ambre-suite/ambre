@@ -68,7 +68,13 @@ pub async fn subscribe(
         .admit(&req.endpoint)
         .ok_or(PUSH_OFF)?
         .map_err(|e| AppError::BadRequest(e.to_string()))?;
-    let id = db::subscribe_device(&state.db, &auth.user_id, endpoint.as_str()).await?;
+    let id = db::subscribe_device(
+        &state.db,
+        &auth.user_id,
+        auth.session.as_ref(),
+        endpoint.as_str(),
+    )
+    .await?;
     Ok(axum::Json(SubscribeResponse { id }))
 }
 

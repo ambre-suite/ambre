@@ -19,12 +19,12 @@ use crate::logic::document::values::{
 use crate::logic::index::ElementBounds;
 use crate::message::Body;
 use ambre_bus::Token;
-use ambre_core::id::{Element, Id};
+use ambre_core::id::{Connector, Element, Id};
 
 use super::ToileState;
 use super::codec::{
     bin_of, content_matches, expanded_aabb, locked, seed_body, store_corner, store_size,
-    stored_rect, stroke_aabb,
+    stroke_aabb,
 };
 use super::codec::{has_type, kind_of};
 use super::names::{ElementKey, Fields, Root};
@@ -88,6 +88,7 @@ impl ToileState {
             Ok(id) => id,
             Err(e) => return ToileOutcome::display_only(vec![ToileEvent::Error(e)]),
         };
+        self.settle_in_frames(std::slice::from_ref(&id), &HashSet::default());
         self.doc.commit();
         self.emit_with_update(vec![
             ToileEvent::ElementCreated { id, correlate },
@@ -262,28 +263,17 @@ impl ToileState {
                 return self.err_no_element(id);
             }
         }
-        // A group transforms as one: expand every selected group to its leaf
-        // descendants so translating a group moves its whole subtree.
-        let mut leaves = HashSet::default();
-        for id in ids {
-            self.collect_leaves(id, &mut leaves);
+        // A group and a frame move as one, with all they hold.
+        let roots = self.moving_roots(ids);
+        let mut moved = HashSet::default();
+        for id in &roots {
+            self.carry(id, delta, &mut moved);
         }
-        let mut touched = false;
-        for id in &leaves {
-            let Some(em) = self.element_map(id) else {
-                continue;
-            };
-            if locked(&em) {
-                continue; // locked blocks edit locally (advisory)
-            }
-            store_corner(&em, stored_rect(&em).origin() + delta);
-            self.update_bounds(id, &em);
-            touched = true;
-        }
-        if !touched {
+        if moved.is_empty() {
             return ToileOutcome::display_only(Vec::new());
         }
         self.recompute_groups();
+        self.settle_in_frames(&roots, &moved);
         self.doc.commit();
         self.emit_with_update(vec![self.viewport_event()])
     }
@@ -293,54 +283,34 @@ impl ToileState {
     ///
     /// The boxes are the derived, rotation-expanded ones the picker and the
     /// selection box already use. A rotated element then aligns by what the user
-    /// sees rather than by an edge hidden under its own tilt. A group is one box
-    /// and its whole subtree takes the group's translation, which is what
+    /// sees rather than by an edge hidden under its own tilt. A group or a frame
+    /// is one box, and all it holds takes its translation, which is what
     /// `move_elements` does for a drag. A locked element is dropped before the
     /// union is measured. It cannot move, and letting it set the reference edge
     /// would let a locked background swallow the whole operation (`TOILE-234`).
     pub(super) fn align_elements(&mut self, ids: &[Id<Element>], op: AlignOp) -> ToileOutcome {
-        // Selection order, deduplicated: an id repeated in the selection would
-        // otherwise weigh twice in a distribution.
-        let mut seen = HashSet::default();
-        let mut movable = Vec::new();
-        for id in ids {
-            if !seen.insert(id.clone()) {
-                continue;
-            }
-            let Some(bounds) = self.bounds.get(id).copied() else {
-                continue; // an id nobody minted, or a stale selection
-            };
-            if self.element_map(id).is_some_and(|em| locked(&em)) {
-                continue;
-            }
-            movable.push((id.clone(), bounds));
-        }
-        let boxes: Vec<Rect> = movable.iter().map(|(_, b)| *b).collect();
+        // Selection order. An id repeated in the selection, or one another
+        // carries, would otherwise weigh twice in a distribution.
+        let mut roots = self.moving_roots(ids);
+        roots.retain(|id| self.bounds.contains_key(id));
+        let boxes: Vec<Rect> = roots
+            .iter()
+            .filter_map(|id| self.bounds.get(id).copied())
+            .collect();
         let deltas = align_deltas(&boxes, op);
 
-        let mut touched = false;
-        for ((id, _), delta) in movable.iter().zip(deltas) {
-            if delta == Vec2::ZERO {
-                continue;
-            }
-            let mut leaves = HashSet::default();
-            self.collect_leaves(id, &mut leaves);
-            for leaf in &leaves {
-                let Some(em) = self.element_map(leaf) else {
-                    continue;
-                };
-                if locked(&em) {
-                    continue; // a locked leaf inside a moving group stays put
-                }
-                store_corner(&em, stored_rect(&em).origin() + delta);
-                self.update_bounds(leaf, &em);
-                touched = true;
+        let mut moved = HashSet::default();
+        for (id, delta) in roots.iter().zip(deltas) {
+            if delta != Vec2::ZERO {
+                self.carry(id, delta, &mut moved);
             }
         }
-        if !touched {
+        if moved.is_empty() {
             return ToileOutcome::display_only(Vec::new());
         }
         self.recompute_groups();
+        roots.retain(|id| moved.contains(id));
+        self.settle_in_frames(&roots, &moved);
         self.doc.commit();
         self.emit_with_update(vec![self.viewport_event()])
     }
@@ -485,11 +455,32 @@ impl ToileState {
     }
 
     pub(super) fn delete_elements(&mut self, ids: &[Id<Element>]) -> ToileOutcome {
+        self.delete_all(ids, &[])
+    }
+
+    /// Delete elements and arrows in one commit (`TOILE-351`).
+    pub(super) fn delete_nodes(&mut self, nodes: Vec<NodeId>) -> ToileOutcome {
+        let (mut elements, mut arrows) = (Vec::new(), Vec::new());
+        for node in nodes {
+            match node {
+                NodeId::Element(id) => elements.push(id),
+                NodeId::Connector(id) => arrows.push(id),
+            }
+        }
+        self.delete_all(&elements, &arrows)
+    }
+
+    fn delete_all(&mut self, ids: &[Id<Element>], arrows: &[Id<Connector>]) -> ToileOutcome {
         // An id the board does not hold answers an error, not a silent skip
         // (`TOILE-201`).
         for id in ids {
             if self.element_map(id).is_none() {
                 return self.err_no_element(id);
+            }
+        }
+        for id in arrows {
+            if self.connector_map(id).is_none() {
+                return self.err_no_connector(id);
             }
         }
         // A locked element refuses the delete as it refuses every other write
@@ -501,7 +492,11 @@ impl ToileState {
             .cloned()
             .collect();
         let deck_before = self.slide_order();
-        if ids.is_empty() || !self.delete_from_doc(&ids) {
+        if !arrows.is_empty() {
+            self.drop_connectors(arrows);
+        }
+        let deleted = !ids.is_empty() && self.delete_from_doc(&ids);
+        if !deleted && arrows.is_empty() {
             return ToileOutcome::display_only(Vec::new());
         }
         self.doc.commit();
@@ -514,7 +509,7 @@ impl ToileState {
     }
 
     /// Whether `id` or any element of its subtree is locked.
-    fn holds_a_lock(&self, id: &Id<Element>) -> bool {
+    pub(super) fn holds_a_lock(&self, id: &Id<Element>) -> bool {
         let mut subtree = HashSet::default();
         self.collect_subtree(id, &mut subtree);
         subtree
@@ -669,12 +664,13 @@ impl ToileState {
             .doc
             .get_movable_list(Root::Layers.as_str())
             .push(NodeId::Element(id.clone()).encode().as_str());
-        self.doc.commit();
 
         self.bounds.insert(id.clone(), rect);
         self.index
             .insert(ElementBounds::from_rect(id.clone(), rect));
         self.layers.push(NodeId::Element(id.clone()));
+        self.settle_in_frames(std::slice::from_ref(&id), &HashSet::default());
+        self.doc.commit();
         self.emit_with_update(vec![
             ToileEvent::ElementCreated {
                 id,

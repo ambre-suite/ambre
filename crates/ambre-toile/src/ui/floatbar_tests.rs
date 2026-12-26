@@ -41,6 +41,7 @@ fn elem(
         },
         link: None,
         group: None,
+        frame: None,
     })
 }
 
@@ -56,6 +57,7 @@ fn styled_elem(id: &str, style: ElementStyle) -> DisplayNode {
         geom: DisplayGeom::Rect(String::new().into()),
         link: None,
         group: None,
+        frame: None,
     })
 }
 

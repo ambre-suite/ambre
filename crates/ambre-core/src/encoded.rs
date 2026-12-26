@@ -66,6 +66,11 @@ const WRAPPED_DOC_KEY_LENGTHS: &[usize] = &[
 /// writes (`ZK-047`). MVP has not shipped, so no account holds the layout
 /// before the version byte, and none is read.
 const WRAPPED_MASTER_KEY_LENGTHS: &[usize] = &[VERSION_LEN + NONCE_LEN + KEY_LEN + TAG_LEN];
+/// The bytes a device name seals: its browser, then its system.
+const DEVICE_NAME_LEN: usize = 2;
+/// The length of a sealed device name, the same for every device, so the
+/// length tells the relay nothing (`ZK-072`).
+const SEALED_DEVICE_LENGTHS: &[usize] = &[VERSION_LEN + NONCE_LEN + DEVICE_NAME_LEN + TAG_LEN];
 /// The longest name a sealed name holds, in characters.
 const SEALED_NAME_MAX_CHARS: usize = crate::NAME_MAX_CHARS;
 /// The most bytes a sealed name holds: its overhead and the longest name.
@@ -78,6 +83,7 @@ mod sealed {
     pub trait Sealed {}
     impl Sealed for super::WrappedDocKey {}
     impl Sealed for super::SealedName {}
+    impl Sealed for super::SealedDevice {}
     impl Sealed for super::WrappedMasterKey {}
     impl Sealed for super::EscrowedKey {}
     impl Sealed for super::SealedShare {}
@@ -280,6 +286,30 @@ impl FixedRole for MasterKeySalt {
     const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("MasterKeySalt");
     const DEBUG: DebugForm = DebugForm::Length;
     type Array = [u8; MASTER_KEY_SALT_LEN];
+}
+
+/// The role of the name of a device, its browser and its system, sealed by
+/// the device under a key its account alone derives (`ZK-072`).
+/// `Encoded<SealedDevice>`.
+pub enum SealedDevice {}
+
+impl EncodedKind for SealedDevice {
+    const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("SealedDevice");
+    const LENGTHS: Option<&'static [usize]> = Some(SEALED_DEVICE_LENGTHS);
+}
+
+impl Encoded<SealedDevice> {
+    /// The name a device sealed as one row, on its way to the relay.
+    #[must_use]
+    pub fn from_row(row: crate::Payload<crate::SealedRowBytes>) -> Self {
+        Self::new(row.into_bytes())
+    }
+
+    /// The row a device opens the name from.
+    #[must_use]
+    pub fn into_row(self) -> crate::Payload<crate::SealedRowBytes> {
+        crate::Payload::new(self.into_bytes())
+    }
 }
 
 /// The role of a member's master seed sealed to their organization, for a

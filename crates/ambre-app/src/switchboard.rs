@@ -446,7 +446,7 @@ pub(crate) enum Effect<'e> {
     },
     /// The worker ended the session: once the drafts are written, the page
     /// boots home afresh (`CHROME-108`).
-    LeaveSession,
+    LeaveSession(crate::keys_gate::Exit),
     /// Subscribe the browser to the push of a closed tab under the relay's
     /// key, once the user allowed notifications (`PUSH-003`).
     SubscribePush(&'e ambre_core::Opaque<ambre_core::PushKeys>),
@@ -876,7 +876,14 @@ impl Switchboard {
             // it (`CHROME-107`). The relays deleted the drafts
             // (`ambre-spec-murmure-composer.md`). Once that write has landed, the page boots
             // home afresh and holds nothing of the session (`CHROME-108`).
-            RestEvent::LoggedOut => effects.push(Effect::LeaveSession),
+            // A session the user ended on another device leaves the same way
+            // (`SYNC-384`).
+            RestEvent::LoggedOut => {
+                effects.push(Effect::LeaveSession(crate::keys_gate::Exit::SignedOut));
+            }
+            RestEvent::SessionEnded => {
+                effects.push(Effect::LeaveSession(crate::keys_gate::Exit::EndedElsewhere));
+            }
             // A relay with push off names no key, and the page asks the
             // browser for no subscription (`PUSH-021`).
             RestEvent::PushKey { key: Some(key) } => effects.push(Effect::SubscribePush(key)),

@@ -32,6 +32,7 @@ pub(super) fn doc_embed(
         },
         link: None,
         group: None,
+        frame: None,
     }
 }
 

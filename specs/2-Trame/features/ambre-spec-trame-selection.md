@@ -59,6 +59,14 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-220` | `FRAME` | Following a link MUST leave the selection and the document as they were. | this spec section 4, following a link | `ambre_trame::ui::view::view_tests::a_press_with_the_modifier_on_a_link_hands_its_address_over_and_moves_nothing` -- the selection is unchanged, and no command leaves for the Logic thread | none | verified |
 | `TRAME-UI-219` | `FAIL` | Given a cell whose shown text is no web address, a press with the primary modifier MUST add the cell to the selection, as on any cell. | this spec section 4, following a link | `ambre_trame::ui::view::view_tests::a_press_with_the_modifier_on_a_cell_that_is_no_link_adds_it` -- another scheme, a bare host and an address with a blank each join the selection, and nothing reaches the shell | none | verified |
 
+### 1.6 Keep a selection while a collaborator moves the lines
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `TRAME-UI-286` | `POST` | A selection MUST stay on the lines the user selected, wherever a peer moves them. So MUST the active cell, an open editor and a dialog opened over the selection. | this spec section 4, a peer moves the lines | `ambre_trame::ui::view::view_tests::moved_lines::the_selection_and_the_editor_follow_their_lines` -- in the view and in the Logic thread; `::a_band_follows_its_line`; `::a_selection_covers_no_line_its_user_did_not_select` -- a property, the active cell keeps its row; `ambre_trame::tests::chrome_ui::the_sort_dialog_and_the_filter_popover_follow_their_lines` -- wasm tier; `ambre_belt::trame_grid::tests::a_text_follows_its_row_when_a_peer_moves_or_deletes_it` -- in two browsers | none | verified |
+| `TRAME-UI-289` | `FRAME` | A selection MUST NOT take in a line that was outside it. | this spec section 4, a peer moves the lines | `ambre_trame::ui::view::view_tests::moved_lines::a_selection_covers_no_line_its_user_did_not_select` -- a property over the inserts, deletes and moves of a peer | none | verified |
+| `TRAME-UI-287` | `FAIL` | Given a selection whose lines a peer all deleted, it MUST fall on another selected block, or else on the nearest cell. | this spec section 4, a peer moves the lines | `ambre_trame::ui::view::view_tests::moved_lines::a_selection_whose_lines_are_gone_falls_beside_them` | none | verified |
+
 * **Budget.** none: the selection is view state, and `ambre-spec-budgets.md` budgets
   no selection operation. Painting it sits in the frame phases of
   `ambre-spec-budgets.md section 2`.
@@ -66,7 +74,7 @@ status values are normative in `ambre-spec-template.md`.
   ephemeral, which `ZK-005` seals with the `DocumentKey`. The relay is left `document_id`,
   `pub_key` and `counter` alone. The local selection stops at the Logic thread, which holds it in
   memory to resolve the parameterless intents (`TRAME-UI-032`).
-* **Verification.** 18 `verified`, 1 `unimplemented`. What holds is the intent path, plus three
+* **Verification.** 21 `verified`, 1 `unimplemented`. What holds is the intent path, plus three
   rules declared elsewhere and cited here. A merged block selects whole, a hidden row is stepped
   over, and hit-testing inverts the drawn geometry. A disjoint selection and a whole-axis band both
   reach the Logic thread whole, and no selection leaves the peer. What is loose is the `CellAnchor`
@@ -85,7 +93,8 @@ selection, and what the local user then holds.
 | selects the block A1:A2 | unmerges it | no merge | both freed cells still selected, though the span that defined them is gone | `ambre_trame::ui::grid::tests::group1::select_rect_keeps_unmerged_cells_selected` |
 | fills five rows from a 2x1 merged block | -- | one merge per tile | her selection at full extent, its active cell on the source master | `ambre_trame::ui::grid::tests::group2::snap_keeps_multi_block_fill_selection` |
 | selects A1:A9 | filters that column | the filter | the same rectangle, and arrows that step over the hidden rows | `ambre_trame::ui::grid::tests::group2::filtered_rows_collapse_geometry_and_nav` |
-| selects row 5 | inserts a row above row 1 | the new row | row 5 still selected, now holding what was row 4 | none -- see section 6 |
+| selects row 5 | inserts a row above row 1 | the new row | the same row still selected, now row 6 (`TRAME-UI-286`) | `ambre_trame::ui::view::view_tests::moved_lines::a_band_follows_its_line` |
+| selects A3 | deletes row 3 | one row less | the cell now at A3 selected (`TRAME-UI-287`) | `ambre_trame::ui::view::view_tests::moved_lines::a_selection_whose_lines_are_gone_falls_beside_them` |
 
 ---
 
@@ -132,8 +141,24 @@ rectangle is a *cell rect* (`CellRect`): a block of cells, both corners included
 5. report the whole selection to the Logic thread, and scroll the target into view if it left the
    screen (`features/ambre-spec-trame-grid-viewport.md section 2`).
 
+**A peer moves the lines.** The Logic thread tells the view where each line went, before any other
+event of the change (`TRAME-UI-282`). The view then moves each rectangle of the selection:
+
+1. The two ends follow their lines. A line inserted between them joins the rectangle, and a
+   deleted one leaves it. A deleted end shrinks the rectangle to its next line.
+2. When a move or a sort brings an outside line between them, the rectangle collapses to the
+   active cell. A command would otherwise act on a line nobody selected (`TRAME-UI-289`).
+3. The active cell keeps its line. When that line is no longer at a corner of the rectangle, the
+   rectangle collapses to it too.
+4. A rectangle with no line left gives way to the last other one, or to the nearest cell.
+5. A band over a whole axis stays whole.
+
+The find matches, the comment marks and the block on the clipboard follow in the same frame. So do
+a fill, a move or a resize being dragged, and one whose lines are gone ends.
+
 **Code:**
 
+* `crates/ambre-trame/src/ui/grid/follow.rs` -- what the grid holds, on the lines a peer moved;
 * `crates/ambre-trame/src/ui/grid/selection.rs` -- `Selection`, `SelKind`, the rectangles and the
   deduplicated cell set;
 * `ui/grid/cursor.rs` -- `select`, `select_extend`, `select_disjoint`, `move_cursor`, `move_to`, the
@@ -271,10 +296,8 @@ enumeration is read (`TRAME-UI-031`).
 
 ## 6. NOT BUILT, AND NOT YET RULED
 
-* **A remote structural change moves the data, not the selection.** The selection is a pair of
-  absolute indices. An insert above it, a delete, a reorder or a sort therefore leaves it where it
-  was, now covering different cells. No rule says whether it should follow the data, and section 2
-  row 5 carries no verification.
+* **A long sort can outrun a new selection.** The event of a sort past its bound tells the lines of
+  the selection the Logic thread knows. A selection made in that same instant stays at its position.
 * **`End` stops at the edge of what has been fetched.** The scan reads the local cell cache, which
   holds the requested window alone. On a large sheet the key therefore lands short of the real last
   cell. The Logic thread knows the used range and is not asked.

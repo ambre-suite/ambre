@@ -5,55 +5,64 @@
 // fields/helpers of the parent module through the `use super::*` glob.
 
 use super::*;
+use crate::logic::formula::text::CellText;
 use crate::message::TrameRefusal;
 use ambre_core::id::{Id, Sheet};
-use ambre_core::index::{Len, Pos};
+use ambre_core::index::{IdxVec, Len, Pos};
 
 /// One axis of the cell an edit session opened on.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 enum Pin<L: Line> {
     /// A materialized line, followed wherever a peer moves it.
     At(Uid),
-    /// A line past the used range, `offset` lines after the last materialized
-    /// one, or at `offset` itself when the axis had none. A line a peer appends
-    /// past `last` moves nothing, so the position holds.
-    Past { last: Option<Uid>, offset: Len<L> },
+    /// A line past the used range, `offset` lines after the end of `known`, the
+    /// lines the axis had. It keeps them all: a sort can move any one of them
+    /// to the end, or the last one away from it.
+    Past {
+        known: IdxVec<L, Uid>,
+        offset: Len<L>,
+    },
 }
 
 impl<L: Line> Pin<L> {
-    /// Pin grid position `pos` of `index`.
-    fn new(index: &SheetIndex, pos: Pos<L>) -> Self {
-        if let Some(id) = L::uid(index, pos) {
-            return Self::At(id);
-        }
-        match L::len(index).last() {
+    /// Pin position `pos` of `order`, the lines of one axis.
+    fn of(order: &IdxVec<L, Uid>, pos: Pos<L>) -> Self {
+        match order.get(pos) {
+            Some(id) => Self::At(*id),
             None => Self::Past {
-                last: None,
-                offset: pos.len_from(Pos::ZERO),
-            },
-            Some(last) => Self::Past {
-                last: L::uid(index, last),
-                offset: pos.len_from(last),
+                known: order.clone(),
+                offset: pos.len_from(order.len().as_end()),
             },
         }
     }
 
     /// The line's position now, or `None` when a peer deleted it.
-    ///
-    /// A `Past` line whose `last` was deleted keeps its distance from the end
-    /// of the used range. That is exact unless a peer also appended lines.
-    fn locate(self, index: &SheetIndex) -> Option<Pos<L>> {
+    fn locate(&self, index: &SheetIndex) -> Option<Pos<L>> {
         match self {
-            Self::At(id) => L::pos(index, &id),
-            Self::Past { last: None, offset } => Some(Pos::ZERO + offset),
-            Self::Past {
-                last: Some(id),
-                offset,
-            } => match L::pos(index, &id) {
-                Some(p) => Some(p + offset),
-                None => (L::len(index).as_end() + offset).prev(),
-            },
+            Self::At(id) => L::pos(index, id),
+            Self::Past { known, offset } => Some(end_of(known, index) + *offset),
         }
+    }
+}
+
+/// The position right after the lines of `known` on `index`, wherever a peer
+/// moved them. No line of `known` stands there or below, so a text written
+/// there takes none of them (`TRAME-UI-162`). A line a peer appends after them
+/// all moves nothing.
+pub(super) fn end_of<L: Line>(known: &IdxVec<L, Uid>, index: &SheetIndex) -> Pos<L> {
+    let now = |uid: &Uid| L::pos(index, uid);
+    let end = L::len(index).last();
+    // The last line is still the last one, unless a peer moved it or added some.
+    if let Some(last) = known.iter().last().and_then(now)
+        && Some(last) == end
+    {
+        return last.next();
+    }
+    match known.iter().filter_map(now).max() {
+        Some(last) => last.next(),
+        None if known.is_empty() => Pos::ZERO,
+        // All of them are gone, so the ones there now are lines nobody saw.
+        None => L::len(index).as_end(),
     }
 }
 
@@ -66,8 +75,9 @@ pub(super) struct EditAnchor {
     sheet: Id<Sheet>,
     row: Pin<Row>,
     col: Pin<Col>,
-    /// The position the UI last heard of, so a move is reported once.
-    at: CellPos,
+    /// The lines of the sheet as the user last saw them, once they left it. A
+    /// fill sent right after a tab press names its cells on them.
+    left: Option<super::shown_lines::LineOrder>,
     /// The text the editor opened on, when the cell held another one. The
     /// session then commits nothing (`TRAME-UI-252`).
     stale: Option<String>,
@@ -92,9 +102,9 @@ impl TrameState {
         self.edit_anchor = Some(EditAnchor {
             session,
             sheet: self.active_sheet.clone(),
-            row: Pin::new(&self.index, at.row),
-            col: Pin::new(&self.index, at.col),
-            at,
+            row: Pin::of(self.index.rows().lines(), at.row),
+            col: Pin::of(self.index.cols().lines(), at.col),
+            left: None,
             stale,
         });
         TrameOutcome::display_only(told.into_iter().collect())
@@ -144,13 +154,17 @@ impl TrameState {
     pub(super) fn commit_cell_edit(
         &mut self,
         session: ambre_bus::Token<crate::EditSession>,
-        text: &super::locale::Typed,
+        text: &str,
     ) -> TrameOutcome {
         let Some(anchor) = self.edit_anchor.take_if(|a| a.session == session) else {
-            // Dropped when its cell went, and the UI was told then.
-            return TrameOutcome::display_only(vec![]);
+            // Dropped when its cell went. The text goes back to its author.
+            return self.give_text_back(session, text.to_owned());
         };
-        self.on_its_sheet(&anchor, |state| state.write_at_anchor(&anchor, text))
+        let typed = self.typed_source(CellText::<SourceForm>::new(text.to_owned()));
+        self.on_its_sheet(&anchor, text, |state| {
+            let at = state.locate_anchor(&anchor)?;
+            Some(state.write_typed(at, &typed))
+        })
     }
 
     /// Commit edit session `session` into each of `cells`, on the sheet it
@@ -163,46 +177,85 @@ impl TrameState {
         text: &str,
     ) -> TrameOutcome {
         let Some(anchor) = self.edit_anchor.take_if(|a| a.session == session) else {
-            return TrameOutcome::display_only(vec![]);
+            return self.give_text_back(session, text.to_owned());
         };
-        let batch = cells.iter().map(|&at| (at, text.to_owned())).collect();
-        self.on_its_sheet(&anchor, |state| state.write_cells(batch))
+        let away = anchor.sheet != self.active_sheet;
+        self.on_its_sheet(&anchor, text, |state| {
+            let left = anchor.left.as_ref().map(|order| order.on(&state.index));
+            let place = |&at: &CellPos| match &left {
+                Some(left) if away => left.cell(at),
+                _ => Some(at),
+            };
+            let cells: Vec<CellPos> = cells.iter().map(place).collect::<Option<_>>()?;
+            let batch = cells.into_iter().map(|at| (at, text.to_owned()));
+            Some(state.write_cells(batch.collect()))
+        })
     }
 
-    /// Run `write` with the sheet of `anchor` active, or report it gone.
+    /// Whether `session` is open on a sheet the reader left.
+    pub(super) fn fills_another_sheet(
+        &self,
+        session: ambre_bus::Token<crate::EditSession>,
+    ) -> bool {
+        self.edit_anchor
+            .as_ref()
+            .is_some_and(|a| a.session == session && a.sheet != self.active_sheet)
+    }
+
+    /// Keep the lines the user sees with the open session, before they leave
+    /// its sheet.
+    pub(super) fn leave_edit_sheet(&mut self) {
+        let seen = self.order_on_screen();
+        if let Some(anchor) = self
+            .edit_anchor
+            .as_mut()
+            .filter(|a| a.sheet == self.active_sheet)
+        {
+            anchor.left = seen;
+        }
+    }
+
+    /// Close edit session `session` and give its text back: its cell is gone,
+    /// and no write takes the text (`TRAME-UI-176`). The grid drew the text
+    /// ahead, so it reads its window again.
+    pub(super) fn give_text_back(
+        &mut self,
+        session: ambre_bus::Token<crate::EditSession>,
+        text: String,
+    ) -> TrameOutcome {
+        self.edit_anchor.take_if(|a| a.session == session);
+        TrameOutcome::display_only(vec![
+            TrameEvent::DataReset,
+            TrameEvent::EditTargetGone {
+                session,
+                text: (!text.is_empty()).then_some(text),
+            },
+        ])
+    }
+
+    /// Run `write` with the sheet of `anchor` active. When the sheet is gone,
+    /// or `write` finds no cell, `text` goes back to its author.
     fn on_its_sheet(
         &mut self,
         anchor: &EditAnchor,
-        write: impl FnOnce(&mut Self) -> TrameOutcome,
+        text: &str,
+        write: impl FnOnce(&mut Self) -> Option<TrameOutcome>,
     ) -> TrameOutcome {
+        let gone = |state: &mut Self| state.give_text_back(anchor.session, text.to_owned());
         if anchor.sheet == self.active_sheet {
-            return write(self);
+            return write(self).unwrap_or_else(|| gone(self));
         }
         if !self.all_sheet_ids().contains(&anchor.sheet) {
-            let session = anchor.session;
-            return TrameOutcome::display_only(vec![TrameEvent::EditTargetGone { session }]);
+            return gone(self);
         }
         // The reader switched tabs before the commit arrived. The text still
         // lands on the session's own sheet, then the reader's tab comes back.
         let reading = std::mem::replace(&mut self.active_sheet, anchor.sheet.clone());
         self.reseed_active_sheet();
-        let mut out = write(self);
+        let mut out = write(self).unwrap_or_else(|| gone(self));
         self.active_sheet = reading;
         out.display.extend(self.reseed_active_sheet());
         out
-    }
-
-    /// Write `text` to the anchored cell of the active sheet, or report it gone.
-    fn write_at_anchor(
-        &mut self,
-        anchor: &EditAnchor,
-        typed: &super::locale::Typed,
-    ) -> TrameOutcome {
-        let Some(at) = self.locate_anchor(anchor) else {
-            let session = anchor.session;
-            return TrameOutcome::display_only(vec![TrameEvent::EditTargetGone { session }]);
-        };
-        self.write_typed(at, typed)
     }
 
     /// Where the anchored cell stands now on the active sheet, or `None` when a
@@ -213,36 +266,25 @@ impl TrameState {
         Some(CellPos::new(row, col))
     }
 
-    /// Follow the open session's cell after a merge: report where a peer moved
-    /// it, or drop the session when a peer deleted it (`TRAME-UI-176`).
-    pub(super) fn follow_edit_anchor(&mut self) -> Option<TrameEvent> {
+    /// Drop the open session after a merge that deleted its cell, and say so
+    /// (`TRAME-UI-176`). The editor itself follows the lines of the sheet
+    /// (`TRAME-UI-282`).
+    pub(super) fn drop_gone_edit(&mut self) -> Option<TrameEvent> {
         let anchor = self.edit_anchor.as_ref()?;
-        let session = anchor.session;
-        let located = if anchor.sheet == self.active_sheet {
-            self.locate_anchor(anchor)
-        } else if self.all_sheet_ids().contains(&anchor.sheet) {
-            // The reader is on another tab: the cell is not on screen to
-            // follow, and the commit locates it on its own sheet.
-            return None;
+        let here = anchor.sheet == self.active_sheet;
+        let stands = if here {
+            self.locate_anchor(anchor).is_some()
         } else {
-            None
+            // The commit locates the cell on its own sheet.
+            self.all_sheet_ids().contains(&anchor.sheet)
         };
-        match located {
-            None => {
-                self.edit_anchor = None;
-                Some(TrameEvent::EditTargetGone { session })
+        let session = anchor.session;
+        (!stands).then(|| {
+            self.edit_anchor = None;
+            TrameEvent::EditTargetGone {
+                session,
+                text: None,
             }
-            Some(at) if at != anchor.at => {
-                if let Some(anchor) = self.edit_anchor.as_mut() {
-                    anchor.at = at;
-                }
-                Some(TrameEvent::EditTargetMoved {
-                    session,
-                    row: at.row,
-                    col: at.col,
-                })
-            }
-            Some(_) => None,
-        }
+        })
     }
 }

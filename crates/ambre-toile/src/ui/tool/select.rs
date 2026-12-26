@@ -1,14 +1,16 @@
 //! The Select tool: move, resize, rotate and marquee over the selection.
 
+use ambre_commands::ModifierKeys;
 use ambre_core::id::{Element, Id};
-use ambre_core::{Board, Px};
+use ambre_core::{Board, Flags, Px};
 use ambre_draw::{Point, Rect};
 
+use super::geometry::{carried_by, placed_at};
 use super::{
     element_bounds, element_rotation, resize_rect_rotated, resolve_group_target, selection_bounds,
     selection_handle_at, unrotate_point, world_rect_to_screen,
 };
-use crate::message::{DisplayViewport, ToileCommand};
+use crate::message::{DisplayNode, DisplayViewport, ElementKind, Side, ToileCommand};
 use crate::ui::hit::{hit_topmost, marquee_hits};
 use crate::ui::viewport::ViewportTransform;
 
@@ -51,6 +53,26 @@ pub enum Handle {
     Rotate,
 }
 
+/// Whether a press adds to the selection or replaces it (`toile-selection`).
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum PressMode {
+    #[default]
+    Replace,
+    /// `Shift` is held: a click adds what it hits or takes it out, and a
+    /// marquee adds what it covers.
+    Add,
+}
+
+impl PressMode {
+    pub fn of(mods: Flags<ModifierKeys>) -> Self {
+        if mods.contains(ModifierKeys::SHIFT) {
+            Self::Add
+        } else {
+            Self::Replace
+        }
+    }
+}
+
 /// What a single pointer event produced. Not `PartialEq`: the `Command` variant
 /// wraps `ToileCommand`, which is deliberately not comparable (it carries opaque
 /// payloads). Callers `match` on it.
@@ -76,6 +98,9 @@ pub(super) enum Drag {
         /// The top-left corner of the moved box at press, and the grid step
         /// it lands on, `None` when the move lands free (`TOILE-UI-025`).
         snap: Option<(Point, Px<Board>)>,
+        /// The selected element a click under `Shift` takes out of the
+        /// selection. A drag moves it with the rest (`TOILE-UI-521`).
+        dropped: Option<Id<Element>>,
     },
     Resize {
         id: Id<Element>,
@@ -113,6 +138,9 @@ pub(super) enum Drag {
         /// The group scope at press time, so release resolves each hit the way a
         /// click would (`TOILE-UI-236`).
         scope: Option<Id<Element>>,
+        /// What the marquee adds to: the selection at press under `Shift`,
+        /// else nothing (`TOILE-UI-522`).
+        base: Vec<Id<Element>>,
     },
 }
 
@@ -124,6 +152,8 @@ pub struct SelectTool {
     pub grid: super::grid::GridShown,
     /// Whether this user keeps the snap on, which a snap needs too.
     pub snap: super::grid::SnapToGrid,
+    /// What the next press does to the selection.
+    pub mode: PressMode,
 }
 
 impl Drag {
@@ -234,11 +264,14 @@ impl SelectTool {
             Some(hit) => {
                 let id = resolve_group_target(hit, display, scope);
                 let changed = !selection.contains(&id);
-                let ids = if changed {
-                    vec![id]
-                } else {
-                    selection.to_vec()
-                };
+                let mut ids = selection.to_vec();
+                let mut dropped = None;
+                match (self.mode, changed) {
+                    (PressMode::Replace, true) => ids = vec![id],
+                    (PressMode::Replace, false) => {}
+                    (PressMode::Add, true) => ids.push(id),
+                    (PressMode::Add, false) => dropped = Some(id),
+                }
                 let snap = step
                     .and_then(|step| selection_bounds(&ids, display).map(|b| (b.origin(), step)));
                 self.drag = Some(Drag::Move {
@@ -246,6 +279,7 @@ impl SelectTool {
                     start: world,
                     last: world,
                     snap,
+                    dropped,
                 });
                 if changed {
                     SelectOutcome::SelectionChanged(ids)
@@ -258,6 +292,10 @@ impl SelectTool {
                     start: world,
                     current: world,
                     scope: scope.cloned(),
+                    base: match self.mode {
+                        PressMode::Add => selection.to_vec(),
+                        PressMode::Replace => Vec::new(),
+                    },
                 });
                 SelectOutcome::None
             }
@@ -296,13 +334,17 @@ impl SelectTool {
         };
         match drag {
             Drag::Move {
-                ids,
+                mut ids,
                 start,
                 last,
                 snap,
+                dropped,
             } => {
                 let delta = Drag::delta(start, last, snap);
-                if delta.hypot2() <= f64::EPSILON {
+                if let Some(out) = dropped.filter(|_| last == start) {
+                    ids.retain(|id| *id != out);
+                    SelectOutcome::SelectionChanged(ids)
+                } else if delta.hypot2() <= f64::EPSILON {
                     SelectOutcome::None
                 } else {
                     SelectOutcome::Command(ToileCommand::MoveElements { ids, delta })
@@ -342,11 +384,12 @@ impl SelectTool {
                 start,
                 current,
                 scope,
+                base,
             } => {
                 let rect = Rect::from_points(start, current);
                 // Each covered element resolves to the target a click would
                 // return: the top-most group, or itself (`TOILE-UI-236`).
-                let mut targets = Vec::new();
+                let mut targets = base;
                 for hit in marquee_hits(&display.nodes, rect) {
                     let target = resolve_group_target(hit, display, scope.as_ref());
                     if !targets.contains(&target) {
@@ -409,7 +452,7 @@ impl SelectTool {
     /// Per-element live transform for the in-flight gesture: `(id, bounds,
     /// rotation)` in world space. The view can paint the real object being resized
     /// / rotated / moved before the command commits on release. Empty when no
-    /// gesture (or a marquee) is in flight.
+    /// gesture (or a marquee) is in flight, and in the order of the display.
     pub fn gesture_overrides(
         &self,
         display: &DisplayViewport,
@@ -446,16 +489,66 @@ impl SelectTool {
                 start,
                 last,
                 snap,
+                ..
             }) => {
                 let delta = Drag::delta(*start, *last, *snap);
-                ids.iter()
-                    .filter_map(|id| {
-                        element_bounds(display, id)
-                            .map(|b| (id.clone(), b + delta, element_rotation(display, id)))
+                let moved = carried_by(ids, display).moved;
+                display
+                    .nodes
+                    .iter()
+                    .filter_map(|n| match n {
+                        DisplayNode::Element(e) if moved.contains(&e.id) => {
+                            let at = placed_at(e, delta);
+                            Some((e.id.clone(), at.bounds, at.turn))
+                        }
+                        _ => None,
                     })
                     .collect()
             }
             _ => Vec::new(),
         }
+    }
+
+    /// The frames a release here would put a dragged element in, each once.
+    /// The engine reads the same rule on the release (`TOILE-UI-518`). A frame
+    /// that already holds the element is left out: nothing would change.
+    pub fn receiving_frames(&self, display: &DisplayViewport) -> Vec<Id<Element>> {
+        let Some(Drag::Move {
+            ids,
+            start,
+            last,
+            snap,
+            ..
+        }) = self.drag.as_ref()
+        else {
+            return Vec::new();
+        };
+        // A press that has not moved drops nothing.
+        if last == start {
+            return Vec::new();
+        }
+        let delta = Drag::delta(*start, *last, *snap);
+        let carried = carried_by(ids, display);
+        let mut out = Vec::new();
+        for e in carried.dropped {
+            let item = placed_at(e, delta);
+            let taker = display.nodes.iter().rev().find_map(|n| match n {
+                DisplayNode::Element(f)
+                    if f.kind == ElementKind::Frame
+                        && !carried.moved.contains(&f.id)
+                        && placed_at(f, kurbo::Vec2::ZERO).takes(&item, e.kind) == Side::Inside =>
+                {
+                    Some(&f.id)
+                }
+                _ => None,
+            });
+            if let Some(frame) = taker
+                && e.frame.as_ref() != Some(frame)
+                && !out.contains(frame)
+            {
+                out.push(frame.clone());
+            }
+        }
+        out
     }
 }

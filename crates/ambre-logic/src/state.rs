@@ -60,8 +60,7 @@ pub(super) struct LogicState {
         HashMap<Seq<Request>, (Id<Channel>, ambre_core::Validated<ambre_bus::ContentHash>)>,
     /// The copies with a file on its way, each with its document.
     /// They outlive it: a paste may come once it closed.
-    pub(super) copying:
-        HashMap<Seq<Request>, (Id<Document>, ambre_prose::logic::clipboard::PictureCopy)>,
+    pub(super) copying: HashMap<Seq<Request>, (Id<Document>, crate::data::media::Copying)>,
     /// Canonical per-user identifier, captured from `LogicEvent::SessionReady`
     /// `None` until the session is authenticated. Seeded into every open
     /// `DocState` on arrival, and into any document opened afterwards. An app

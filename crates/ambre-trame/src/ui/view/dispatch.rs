@@ -87,12 +87,22 @@ impl TrameView {
                 tracing::warn!("[UI] Trame rejected: {words}");
                 self.text_input.announce(&words);
             }
-            // A peer moved or deleted the cell an open session writes to
-            // (`TRAME-UI-160`, `TRAME-UI-176`).
-            TrameEvent::EditTargetMoved { session, row, col } => {
-                self.follow_moved_edit(session, CellPos::new(row, col));
-            }
-            TrameEvent::EditTargetGone { session } => self.drop_lost_edit(session),
+            // A peer moved the lines of the sheet: every later event names the
+            // new ones (`TRAME-UI-282`).
+            TrameEvent::LinesMoved {
+                from,
+                to,
+                rows,
+                cols,
+            } => self.follow_lines(&crate::ui::grid::LinesMoved {
+                from,
+                to,
+                rows,
+                cols,
+            }),
+            // A peer deleted the cell an open session writes to
+            // (`TRAME-UI-176`).
+            TrameEvent::EditTargetGone { session, text } => self.keep_lost_edit(session, text),
             // The editor opened on an old text (`TRAME-UI-252`). The paint
             // flush settles it, once the buffer holds what was typed.
             TrameEvent::EditSeedStale { session, text } => {

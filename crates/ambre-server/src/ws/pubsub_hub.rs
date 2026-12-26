@@ -24,7 +24,7 @@ use std::collections::HashMap;
 use std::collections::hash_map::Entry;
 use std::time::Duration;
 
-use ambre_core::id::{Call, Channel, Document, Id, User};
+use ambre_core::id::{Call, Channel, Document, Id, Session, User};
 use futures_util::StreamExt;
 use rustis::commands::PubSubCommands;
 use tokio::sync::{mpsc, oneshot};
@@ -52,6 +52,12 @@ impl Topic {
     /// connection subscribes to its own for the whole session.
     pub fn user(user_id: &Id<User>) -> Self {
         Self(format!("user:{{{user_id}}}"))
+    }
+
+    /// The end of a session. Each socket of the session subscribes to it, and
+    /// closes on any message there (`SRV-467`).
+    pub fn session(session_id: &Id<Session>) -> Self {
+        Self(format!("session:{{{session_id}}}"))
     }
 
     /// The activity of a channel's threads. Every socket watching a document

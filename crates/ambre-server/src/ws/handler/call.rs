@@ -67,6 +67,9 @@ struct Seat {
 pub(crate) struct Holder {
     pub(crate) user: Id<User>,
     pub(crate) channel: Id<Channel>,
+    /// The session of the token the seat holds. The seat ends with it
+    /// (`SRV-467`).
+    pub(crate) session: Option<Id<ambre_core::id::Session>>,
     /// When the access token the seat holds expires. The seat ends there, unless a
     /// [`CallClientMsg::Refresh`] brought a later token of the same member (`SRV-449`).
     pub(crate) expires: ambre_core::Instant<ambre_core::UnixSec>,
@@ -175,6 +178,12 @@ pub(crate) async fn answer_join(
     let Ok(left) = auth::token_left(state, &token, now) else {
         return Ok(CallAnswer::Refused(CallRefusal::Unauthorized));
     };
+    match crate::sessions::require_live(state, &session.user_id, session.session.as_ref()).await {
+        Err(AppError::SessionEnded) => {
+            return Ok(CallAnswer::Refused(CallRefusal::Unauthorized));
+        }
+        live => live?,
+    }
     if !db::is_channel_member(&state.db, &channel, &session.user_id).await? {
         return Ok(CallAnswer::Refused(CallRefusal::NotMember));
     }
@@ -215,6 +224,7 @@ pub(crate) async fn answer_join(
         holder: Holder {
             user: session.user_id,
             channel,
+            session: session.session,
             expires: now.plus(left),
         },
     })
@@ -263,17 +273,21 @@ fn admission_expiry(
     }
 }
 
-/// The expiry `token`, a fresh access token, gives the seat of `holder`. It is `None` when
-/// the token does not verify, names another member, or expires no later than the one held.
+/// What `token`, a fresh access token, makes of `holder`: a later expiry, and the session
+/// the token names. It is `None` when the token does not verify, names another member, or expires no later than the one held.
 fn refreshed(
     state: &AppState,
     holder: &Holder,
     token: &ambre_core::Credential<ambre_protocol::ws::AccessToken>,
-) -> Option<ambre_core::Instant<ambre_core::UnixSec>> {
+) -> Option<Holder> {
     let session = auth::authenticate_token(state, token).ok()?;
     let now = crate::s3::unix_now();
     let expires = now.plus(auth::token_left(state, token, now).ok()?);
-    (session.user_id == holder.user && expires.get() > holder.expires.get()).then_some(expires)
+    (session.user_id == holder.user && expires.get() > holder.expires.get()).then_some(Holder {
+        session: session.session,
+        expires,
+        ..*holder
+    })
 }
 
 /// A frame of the call socket, encoded.
@@ -415,6 +429,12 @@ async fn serve_seat(
     {
         return SeatExit::Closed;
     }
+    let user = seat.holder.user;
+    let Ok(mut watch) = SessionWatch::open(state, user, seat.holder.session, &connection).await
+    else {
+        state.pubsub.unsubscribe(topic, connection).await;
+        return SeatExit::Closed;
+    };
     let serve = async {
         let roster = match redis_ops::seated(&state.redis, &seat.call, seat.sender).await {
             Ok(roster) => roster,
@@ -464,7 +484,16 @@ async fn serve_seat(
                     let _ = sink.send(Message::Close(None)).await;
                     return SeatExit::Closed;
                 }
+                () = watch.ended() => {
+                    tracing::debug!("a call seat ended with its session");
+                    let _ = sink.send(Message::Close(None)).await;
+                    return SeatExit::Closed;
+                }
                 _ = hold.tick() => {
+                    if watch.ended_unheard(state).await {
+                        let _ = sink.send(Message::Close(None)).await;
+                        return SeatExit::Closed;
+                    }
                     if heard.elapsed() > ttl.to_duration() {
                         return SeatExit::Closed;
                     }
@@ -556,10 +585,20 @@ async fn serve_seat(
                             return SeatExit::Left;
                         }
                         Ok(CallClientMsg::Refresh { token }) => {
-                            if let Some(expires) = refreshed(state, &holder, &token) {
-                                holder.expires = expires;
+                            if let Some(fresh) = refreshed(state, &holder, &token) {
+                                // A token of another session moves the watch to it.
+                                if fresh.session != watch.session() {
+                                    let Ok(next) =
+                                        SessionWatch::open(state, user, fresh.session, &connection)
+                                            .await
+                                    else {
+                                        continue;
+                                    };
+                                    std::mem::replace(&mut watch, next).close(state).await;
+                                }
+                                holder = fresh;
                                 if let Some(at) = tokio::time::Instant::now()
-                                    .checked_add(expires.since(crate::s3::unix_now()).to_duration())
+                                    .checked_add(holder.expires.since(crate::s3::unix_now()).to_duration())
                                 {
                                     expiry.as_mut().reset(at);
                                 }
@@ -596,6 +635,7 @@ async fn serve_seat(
     let exit = crate::supervise::contained("call socket", serve)
         .await
         .unwrap_or(SeatExit::Closed);
+    watch.close(state).await;
     state.pubsub.unsubscribe(topic, connection).await;
     exit
 }

@@ -33,6 +33,14 @@ pub enum AppError {
     #[error("Session expired")]
     SessionExpired,
 
+    /// The user ended this session from another one (`SRV-466`).
+    #[error("Session ended")]
+    SessionEnded,
+
+    /// The account of this session is deleted (`SRV-479`).
+    #[error("Account deleted")]
+    AccountDeleted,
+
     #[error("Forbidden: insufficient role")]
     Forbidden,
 
@@ -94,7 +102,7 @@ pub enum AppError {
     UnknownProvider(String),
 
     #[error("Database error: {0}")]
-    Database(#[from] sqlx::Error),
+    Database(sqlx::Error),
 
     #[error("Redis error: {0}")]
     Redis(FaultText),
@@ -110,6 +118,21 @@ pub enum AppError {
 
     #[error("OIDC error: {0}")]
     Oidc(String),
+}
+
+/// A write that names a deleted account finds no such user (`SRV-480`). The
+/// register refuses it by a constraint, whichever table it reaches, so the one
+/// conversion reads it for every query.
+impl From<sqlx::Error> for AppError {
+    fn from(e: sqlx::Error) -> Self {
+        let refused = e.as_database_error().and_then(|db| db.constraint());
+        if let Some("account_is_deleted" | "users_deleted_holds_nothing") = refused {
+            return Self::NotFound {
+                resource: Resource::User,
+            };
+        }
+        Self::Database(e)
+    }
 }
 
 impl AppError {
@@ -132,6 +155,8 @@ impl AppError {
     pub(crate) fn code(&self) -> RefusalCode {
         match self {
             AppError::Unauthorized | AppError::SessionExpired => RefusalCode::Unauthorized,
+            AppError::SessionEnded => RefusalCode::SessionEnded,
+            AppError::AccountDeleted => RefusalCode::AccountDeleted,
             AppError::Forbidden => RefusalCode::Forbidden,
             AppError::SetupRequired => RefusalCode::SetupRequired,
             AppError::NotFound { .. } => RefusalCode::NotFound,
@@ -180,6 +205,7 @@ pub enum Resource {
     Organization,
     OrganizationMember,
     OrgMasterKey,
+    Session,
     Channel,
     Space,
     Segment,
@@ -198,6 +224,7 @@ impl Resource {
             Self::Organization => "organization",
             Self::OrganizationMember => "organization member",
             Self::OrgMasterKey => "org master key",
+            Self::Session => "session",
             Self::Channel => "channel",
             Self::Space => "space",
             Self::Segment => "segment",

@@ -354,6 +354,12 @@ pub(super) mod handler_tests {
 
     /// The shipped `/api` router, nested exactly as `main` nests it, so a test
     /// sees the paths a handler and the limiter see in production.
+    /// A new account: a session names one the relay holds.
+    async fn some_user(state: &AppState) -> Id<User> {
+        let email = format!("{}@ambre.app", uuid::Uuid::new_v4());
+        crate::test_helpers::create_test_user(&state.db, &email).await
+    }
+
     fn shipped_router(state: Arc<AppState>) -> Router {
         Router::new()
             .nest("/api", routes::api_router(Arc::clone(&state)))
@@ -2324,7 +2330,7 @@ pub(super) mod handler_tests {
         let (app_one, app_other) = (shipped_router(one.clone()), shipped_router(other));
         let user_id = crate::test_helpers::create_test_user(&pool, "both@ambre.app").await;
         let key = ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array([3u8; 32]);
-        let minted = crate::auth::issue_session(&one, user_id, Some(key))
+        let minted = crate::sessions::open(&one, user_id, Some(key))
             .await
             .unwrap();
         let refresh = |app: &Router, token: &str| {
@@ -2397,10 +2403,10 @@ pub(super) mod handler_tests {
     async fn a_sign_out_revokes_no_token_of_another_caller(pool: sqlx::PgPool) {
         let state = test_app_state(pool).await;
         let app = build_test_router(state.clone());
-        let mine = crate::auth::issue_session(&state, Id::<User>::mint(), None)
+        let mine = crate::sessions::open(&state, some_user(&state).await, None)
             .await
             .unwrap();
-        let theirs = crate::auth::issue_session(&state, Id::<User>::mint(), None)
+        let theirs = crate::sessions::open(&state, some_user(&state).await, None)
             .await
             .unwrap();
         let sign_out = |refresh: &str| {
@@ -2448,7 +2454,7 @@ pub(super) mod handler_tests {
                 }),
                 ..(*base).clone()
             };
-            let tokens = crate::auth::issue_session(&state, Id::<User>::mint(), None)
+            let tokens = crate::sessions::open(&state, some_user(&state).await, None)
                 .await
                 .unwrap();
             let claims = state.jwt.verify(&tokens.access_token).unwrap();
@@ -3111,12 +3117,8 @@ pub(super) mod handler_tests {
         .await
         .unwrap();
         // Two keyless pairs: one stores the keys, the other renews after it.
-        let storer = crate::auth::issue_session(&state, user.id, None)
-            .await
-            .unwrap();
-        let stale = crate::auth::issue_session(&state, user.id, None)
-            .await
-            .unwrap();
+        let storer = crate::sessions::open(&state, user.id, None).await.unwrap();
+        let stale = crate::sessions::open(&state, user.id, None).await.unwrap();
         let storer = format!("Bearer {}", storer.access_token.secret().expose());
         assert_eq!(
             put_master_keys(&app, &storer, user.id).await,
@@ -3566,9 +3568,7 @@ pub(super) mod handler_tests {
         .unwrap();
         assert!(user.master_key_enc.is_none());
         assert!(user.signing_pubkey.is_none() && user.exchange_pubkey.is_none());
-        let tokens = crate::auth::issue_session(&state, user.id, None)
-            .await
-            .unwrap();
+        let tokens = crate::sessions::open(&state, user.id, None).await.unwrap();
         let setup = format!("Bearer {}", tokens.access_token.secret().expose());
 
         let refused = status_and_code(&app, get_with("/api/documents", &setup)).await;
@@ -3764,9 +3764,7 @@ pub(super) mod handler_tests {
         )
         .await
         .unwrap();
-        let tokens = crate::auth::issue_session(&state, user.id, None)
-            .await
-            .unwrap();
+        let tokens = crate::sessions::open(&state, user.id, None).await.unwrap();
         assert_eq!(
             first_close_code(state, tokens.access_token.secret().expose()).await,
             Some(Bounded::<CloseCode>::SETUP_REQUIRED)
@@ -4252,6 +4250,7 @@ pub(super) mod handler_tests {
             spk: Some(ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array(
                 [3u8; 32],
             )),
+            sid: None,
             iat: now,
             exp: now.plus(TimeSpan::<Sec>::new(2)),
         };

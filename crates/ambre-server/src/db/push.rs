@@ -4,7 +4,7 @@
 
 use super::*;
 
-use ambre_core::id::PushSubscription;
+use ambre_core::id::{PushSubscription, Session};
 use ambre_core::{Count, Members, NotifyLevel};
 
 /// The subscriptions one account keeps: one per browser of the user
@@ -14,22 +14,39 @@ pub const SUBSCRIPTIONS_PER_ACCOUNT: i64 = 16;
 
 /// Stores the subscription of a device under `user`, and answers its id
 /// (`PUSH-003`). An endpoint another account held moves to `user`: the
-/// browser signed in again. The oldest rows past
+/// browser signed in again. The row goes with its `session`, and an ended one
+/// stores nothing (`PUSH-029`). The oldest rows past
 /// [`SUBSCRIPTIONS_PER_ACCOUNT`] go, in the same transaction.
 pub async fn subscribe_device(
     pool: &PgPool,
     user: &Id<User>,
+    session: Option<&Id<Session>>,
     endpoint: &str,
 ) -> Result<Id<PushSubscription>, AppError> {
     let mut tx = pool.begin().await?;
+    // The lock holds an end of the session until the row that goes with it is
+    // written.
+    if let Some(session) = session {
+        let live: Option<i32> = sqlx::query_scalar(
+            "SELECT 1 FROM sessions WHERE id = $1 AND user_id = $2 FOR KEY SHARE",
+        )
+        .bind(id_to_uuid(*session))
+        .bind(id_to_uuid(*user))
+        .fetch_optional(&mut *tx)
+        .await?;
+        live.ok_or(AppError::SessionEnded)?;
+    }
     let id: uuid::Uuid = sqlx::query_scalar(
-        "INSERT INTO push_subscriptions (id, user_id, endpoint) VALUES ($1, $2, $3) \
-         ON CONFLICT (endpoint) DO UPDATE SET user_id = EXCLUDED.user_id, created_at = now() \
+        "INSERT INTO push_subscriptions (id, user_id, endpoint, session_id) \
+         VALUES ($1, $2, $3, $4) \
+         ON CONFLICT (endpoint) DO UPDATE SET user_id = EXCLUDED.user_id, \
+           session_id = EXCLUDED.session_id, created_at = now() \
          RETURNING id",
     )
     .bind(uuid::Uuid::now_v7())
     .bind(id_to_uuid(*user))
     .bind(endpoint)
+    .bind(session.map(|id| id_to_uuid(*id)))
     .fetch_one(&mut *tx)
     .await?;
     sqlx::query(

@@ -19,6 +19,7 @@ fn elem(geom: DisplayGeom, bounds: Rect, transform: Affine) -> DisplayElement {
         geom,
         link: None,
         group: None,
+        frame: None,
     }
 }
 

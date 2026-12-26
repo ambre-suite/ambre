@@ -27,6 +27,7 @@
 //! `AtomicWaker`: one atomic swap, no lock.
 
 use std::collections::VecDeque;
+use std::fmt;
 use std::future::poll_fn;
 use std::iter;
 use std::marker::PhantomData;
@@ -108,7 +109,7 @@ impl Waiter {
 }
 
 /// A [`Sender::try_send`] that did not deliver: the value comes back.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(PartialEq, Eq)]
 pub enum TrySendError<T> {
     /// The queue is at capacity.
     Full(T),
@@ -117,13 +118,40 @@ pub enum TrySendError<T> {
 }
 
 /// A [`WorkerSender::send`] that did not deliver: the value comes back.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(PartialEq, Eq)]
 pub enum SendError<T> {
     /// The receiver is gone.
     Disconnected(T),
     /// The queue is full, and the calling thread is not the one bound to the
     /// channel's bell, so nothing would ever wake it.
     Unbound(T),
+}
+
+// Each `Debug` below names the variant alone. A derived one would link the
+// `Debug` of every message into the instance, and print the lost message.
+
+impl<T> fmt::Debug for TrySendError<T> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Full(_) => "Full",
+            Self::Disconnected(_) => "Disconnected",
+        })
+    }
+}
+
+impl<T> fmt::Debug for SendError<T> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Disconnected(_) => "Disconnected",
+            Self::Unbound(_) => "Unbound",
+        })
+    }
+}
+
+impl<T> fmt::Debug for Disconnected<T> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Disconnected")
+    }
 }
 
 /// Why a [`Receiver::try_recv`] returned nothing.
@@ -142,7 +170,7 @@ pub struct RecvError;
 
 /// A [`UnboundedSender::send`] that did not deliver, because the receiver is
 /// gone: the value comes back.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(PartialEq, Eq)]
 pub struct Disconnected<T>(T);
 
 impl<T> Disconnected<T> {

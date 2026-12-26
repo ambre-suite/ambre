@@ -28,10 +28,10 @@ fn conn_of(user_id: Id<User>) -> WsConnectionState {
 async fn a_socket_naming_its_own_device_holds_it_online(pool: sqlx::PgPool) {
     let alice = crate::test_helpers::create_test_user(&pool, "alice@ambre.app").await;
     let bob = crate::test_helpers::create_test_user(&pool, "bob@ambre.app").await;
-    let own = db::subscribe_device(&pool, &alice, "https://fcm.googleapis.com/fcm/send/a")
+    let own = db::subscribe_device(&pool, &alice, None, "https://fcm.googleapis.com/fcm/send/a")
         .await
         .unwrap();
-    let foreign = db::subscribe_device(&pool, &bob, "https://fcm.googleapis.com/fcm/send/b")
+    let foreign = db::subscribe_device(&pool, &bob, None, "https://fcm.googleapis.com/fcm/send/b")
         .await
         .unwrap();
     let state = crate::test_helpers::test_app_state(pool).await;

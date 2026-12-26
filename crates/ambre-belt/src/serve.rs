@@ -291,7 +291,17 @@ pub(crate) async fn join_socket(page: WebSocket, relay: String, peer: String, pa
             let msg = match msg {
                 Up::Text(t) => Message::Text(t.as_str().into()),
                 Up::Binary(b) => Message::Binary(b),
-                Up::Close(_) => break,
+                // The code of the relay says why it closes: a refused
+                // session renews its token, any other reconnects.
+                Up::Close(Some(frame)) => {
+                    let frame = axum::extract::ws::CloseFrame {
+                        code: frame.code.into(),
+                        reason: frame.reason.as_str().into(),
+                    };
+                    let _ = page_tx.send(Message::Close(Some(frame))).await;
+                    break;
+                }
+                Up::Close(None) => break,
                 _ => continue,
             };
             if page_tx.send(msg).await.is_err() {

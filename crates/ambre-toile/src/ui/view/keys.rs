@@ -1,5 +1,6 @@
 //! The keyboard input of the board.
 
+use super::super::arrow;
 use super::*;
 
 impl ToileView {
@@ -171,7 +172,7 @@ impl ToileView {
                 self.select_all_pending = false;
                 // An arrow deselects on the same Escape, and an in-flight re-aim
                 // is abandoned without a write (`toile-connectors`).
-                self.arrow = None;
+                self.arrows.clear();
                 self.arrow_drag = None;
                 // Leave any entered group scope (`toile-groups`):
                 // the next click selects whole groups again.
@@ -180,12 +181,13 @@ impl ToileView {
                 Consumed::Yes
             }
             Key::Delete | Key::Backspace => {
-                if !self.selection.is_empty() {
-                    let ids = std::mem::take(&mut self.selection);
-                    self.send_edit(ToileCommand::DeleteElements { ids });
-                    self.needs_full = true;
-                } else if let Some(id) = self.arrow.take() {
-                    self.send_edit(ToileCommand::DeleteConnector { id });
+                let arrows = std::mem::take(&mut self.arrows);
+                let ids = std::mem::take(&mut self.selection);
+                if !ids.is_empty() || !arrows.is_empty() {
+                    self.send_edit(arrow::with_arrows(
+                        ToileCommand::DeleteElements { ids },
+                        &arrows,
+                    ));
                     self.needs_full = true;
                 }
                 Consumed::Yes

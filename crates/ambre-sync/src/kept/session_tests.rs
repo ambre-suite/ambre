@@ -215,7 +215,7 @@ async fn a_refused_or_unreadable_record_is_erased_and_resumes_nothing() {
     let refused = Scripted::new([Ok((401, serde_json::json!({"error": "UNAUTHORIZED"})))]);
     let (waited, pause) = recorder();
     let resumed = resume_via(&refused, &api(), &vault, pause).await;
-    assert!(matches!(resumed, Resumed::Refused));
+    assert!(matches!(resumed, Resumed::Refused(_)));
     // The page reads that the session on this device ended (`CHROME-561`).
     assert!(matches!(
         resumed.unresumed(),
@@ -243,6 +243,18 @@ async fn a_refused_or_unreadable_record_is_erased_and_resumes_nothing() {
         Some(RestEvent::NoKeptSession)
     ));
     assert!(silent.sent.borrow().is_empty(), "no record sends nothing");
+}
+
+/// `SYNC-384`: a device that was off while the user ended its session learns
+/// it at its next boot, by the code of the refusal. Its record is erased.
+#[tokio::test]
+async fn a_boot_after_the_end_of_its_session_says_who_ended_it() {
+    let (vault, shared) = vault_with(Id::<User>::mint(), "refresh-1");
+    let ended = Scripted::new([Ok((401, serde_json::json!({"error": "SESSION_ENDED"})))]);
+    let (_, pause) = recorder();
+    let resumed = resume_via(&ended, &api(), &vault, pause).await;
+    assert!(matches!(resumed.unresumed(), Some(RestEvent::SessionEnded)));
+    assert!(shared.vault.borrow().kept().is_none(), "the record stayed");
 }
 
 /// `SRV-331`: a rate limit, any other refusal, a fault of the relay and a

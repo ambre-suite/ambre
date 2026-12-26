@@ -3086,7 +3086,6 @@ ambre-trame | src/ui/grid/geometry.rs | crate::ui::grid::geometry | TrameUiState
 ambre-trame | src/ui/grid/cell.rs | crate::ui::grid::cell | CellData.text | field | String	free-text	free text: user content, label, message or display string
 ambre-trame | src/ui/grid/cell.rs | crate::ui::grid::cell | CellData::content(text) | param | &'a str	free-text	free text: user content, label, message or display string
 ambre-trame | src/ui/grid/cell.rs | crate::ui::grid::cell | CellEditor::commit_command(text) | param | String	free-text	free text: user content, label, message or display string
-ambre-trame | src/ui/grid/cell.rs | crate::ui::grid::cell | CellEditor::follow() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/ui/grid/cell.rs | crate::ui::grid::cell | CellEditor::new(text) | param | String	free-text	free text: user content, label, message or display string
 ambre-trame | src/ui/grid/cell.rs | crate::ui::grid::cell | CellEditor::selected_text() | ret | String	free-text	free text: user content, label, message or display string
 ambre-trame | src/ui/grid/selection.rs | crate::ui::grid::selection | Selection::band_contains() | ret | bool	generic	predicate result
@@ -6159,7 +6158,6 @@ ambre-murmure | src/logic/delta/placing.rs | crate::logic::delta::placing | appe
 ambre-murmure | src/logic/delta/placing.rs | crate::logic::delta::placing | appended(placed) | param | &dyn Fn(&VersionVector)->usize	foreign-api	a count of loro list items a loro version vector holds
 ambre-protocol | src/thread_erasure.rs | crate::thread_erasure | ERASURES_MAX_PER_REQUEST | const | usize	foreign-api	the batch size `slice::chunks` takes, and the bound the relay compares a list length with
 ambre-protocol | src/thread_erasure.rs | crate::thread_erasure | ERASURES_MAX_PER_CHANNEL | const | usize	math	a count of erasures, the bound of a budget row
-ambre-app | src/tab_signal.rs | crate::tab_signal | SIGNED_OUT | const | &str	local	the one word a tab posts on the session channel
 ambre-core | src/authorship.rs | crate::authorship | <RowTag as FixedRole>::Array | assoc | [u8;16]	newtype-inner	the storage of FixedBytes<RowTag>, which states its width
 ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | STORE_TAG_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
 ambre-crypto | src/keys/seed.rs | crate::keys::seed | StoreTagKey.0 | field | Secret<[u8;32]>	newtype-inner	newtype field, constructor or accessor
@@ -6465,6 +6463,11 @@ ambre-server | src/secrets/vapid.rs | crate::secrets::vapid | VapidText.0 | fiel
 ambre-server | src/secrets/vapid.rs | crate::secrets::vapid | VapidText::new(text) | param | String	newtype-inner	the VAPID_PRIVATE_KEY text the newtype wraps
 ambre-server | src/ws/pubsub_hub.rs | crate::ws::pubsub_hub | ConnectionId::as_str() | ret | &str	newtype-inner	the key text, as a store command takes it
 ambre-app | src/host/prose/view_table.rs | crate::host::prose::view::table | ProseView::take_table_command() | ret | bool	generic	predicate result: whether the command moved the view and needs no other step
+ambre-app | src/keys_gate/faces.rs | crate::keys_gate::faces | Exit::of(word) | param | &str	foreign-api	the word as sessionStorage or the channel of the tabs gives it back
+ambre-app | src/keys_gate/faces.rs | crate::keys_gate::faces | Exit::word() | ret | &'static str	foreign-api	the word sessionStorage and the channel of the tabs carry
+ambre-app | src/shell/devices_section.rs | crate::shell::devices_section | day() | ret | Option<String>	free-text	a day in the words of the interface language, which a person reads
+ambre-app | src/shell/devices_section.rs | crate::shell::devices_section | device_label() | ret | String	free-text	the name of a device, which a person reads
+ambre-app | src/shell/devices_section.rs | crate::shell::devices_section | times() | ret | String	free-text	the days of a sign-in and of a last use, which a person reads
 ambre-odt | src/read/values.rs | crate::read::values | COLON | const | &str	foreign-api	the escape ODF spells a colon of a style name with
 ambre-odt | src/read/values.rs | crate::read::values | model_id() | ret | String	foreign-api	the Word style id the model names a style by
 ambre-odt | src/read/values.rs | crate::read::values | model_id(name) | param | &str	foreign-api	the style:name of a style, as the file spells it
@@ -6561,9 +6564,48 @@ ambre-logic | src/duplicate.rs | crate::duplicate | LogicState::is_making() | re
 ambre-server | src/db/trash.rs | crate::db::trash | begin_erasure::OWNED | const | &str	free-text	SQL query
 ambre-server | src/trash.rs | crate::trash | ERASED_AT_ONCE | const | usize	foreign-api	the number of futures for_each_concurrent runs at once
 ambre-toile | src/logic/state/duplicate.rs | crate::logic::state::duplicate | <Copied<'_> as Rules>::key() | ret | Option<String>	foreign-api	the map key LoroMap::insert takes
+ambre-core | src/encoded.rs | crate::encoded | <SealedDevice as EncodedKind>::LENGTHS | const | Option<&'static[usize]>	generic	length constants: the length a read holds a sealed device name to
+ambre-core | src/encoded.rs | crate::encoded | DEVICE_NAME_LEN | const | usize	generic	length constant
+ambre-core | src/encoded.rs | crate::encoded | SEALED_DEVICE_LENGTHS | const | &[usize]	generic	length constants
+ambre-core | src/status.rs | crate::status | <DeletionStanding as serde::Deserialize>::deserialize::<<DeletionStanding as Deserialize<'de>>::Word as serde::de::Visitor>::visit_str(word) | param | &str	trait	the serde Visitor signature, which takes the word as &str, written by closed_words!
+ambre-core | src/status.rs | crate::status | <DeletionStanding as std::str::FromStr>::from_str(word) | param | &str	newtype-inner	the FromStr of the fieldless enum, its own spelling, written by closed_words!
+ambre-core | src/status.rs | crate::status | DeletionStanding::WORDS | const | &'static[&'static str]	generic	the spelling table of the closed set, the codec closed_words! writes
+ambre-core | src/status.rs | crate::status | DeletionStanding::as_str() | ret | &'static str	newtype-inner	the word of the fieldless enum, its own spelling, written by closed_words!
+ambre-protocol | src/account_deletion.rs | crate::account_deletion | DELETION_DOMAIN | const | &[u8]	generic	domain-separation tag of the deletion transcript
+ambre-server | src/db/account.rs | crate::db::account | account_deleted() | ret | Result<bool,AppError>	generic	predicate result: whether the account is deleted
+ambre-server | src/db/account.rs | crate::db::account | sole_owned_orgs() | ret | Result<Vec<(Id<Org>,String)>,AppError>	free-text	the row's name text, as OrganizationRow holds it: a legacy row may hold a name OrgName refuses (SRV-233)
+ambre-server | src/db/sessions.rs | crate::db::sessions | SESSIONS_LISTED | const | i64	foreign-api	the LIMIT of the list, bound as the int8 of the query
+ambre-server | src/db/sessions.rs | crate::db::sessions | end_session() | ret | Result<Caller<bool>,AppError>	generic	predicate result: whether there was a session to end
+ambre-server | src/db/sessions.rs | crate::db::sessions | lock_sessions() | ret | Result<bool,AppError>	generic	predicate result: whether the session of the caller is among the locked rows
+ambre-server | src/db/sessions.rs | crate::db::sessions | name_session() | ret | Result<bool,AppError>	generic	predicate result: whether the session named is live
+ambre-server | src/db/sessions.rs | crate::db::sessions | session_is_live() | ret | Result<bool,AppError>	generic	predicate result: whether the session is live
+ambre-server | src/db/sessions.rs | crate::db::sessions | use_session() | ret | Result<bool,AppError>	generic	predicate result: whether the session used is live
+ambre-server | src/redis_keys.rs | crate::redis_keys | UnnamedEndedKey.0 | field | String	newtype-inner	the key text of the mark that refuses the refresh records with no session
+ambre-server | src/redis_keys.rs | crate::redis_keys | UnnamedEndedKey::as_str() | ret | &str	newtype-inner	the key text, as a store command takes it
+ambre-server | src/redis_ops/tokens.rs | crate::redis_ops::tokens | unnamed_sessions_ended() | ret | Result<bool,AppError>	generic	predicate result: whether the mark stands
+ambre-server | src/routes/account.rs | crate::routes::account | OwnedOrgJson.name | field | String	free-text	the row's name text, echoed whole: a legacy row may hold a name OrgName refuses (SRV-233)
+ambre-server | src/ws/handler/ended.rs | crate::ws::handler::ended | SessionWatch::ended_unheard() | ret | bool	generic	predicate result: whether the register says the session ended
+ambre-sync | src/sessions.rs | crate::sessions | device_of(agent) | param | &str	foreign-api	the userAgent text of the browser, which has no rule
+ambre-sync | src/sessions.rs | crate::sessions | device_of::BROWSERS | const | [(&str,Browser);8]	foreign-api	the marks a browser writes in its userAgent text
+ambre-sync | src/sessions.rs | crate::sessions | device_of::SYSTEMS | const | [(&str,System);7]	foreign-api	the marks a system leaves in the userAgent text
+ambre-sync | src/sessions.rs | crate::sessions | device_of::first(agent) | param | &str	foreign-api	the userAgent text of the browser, which has no rule
+ambre-sync | src/sessions.rs | crate::sessions | device_of::first(marks) | param | &[(&str,T)]	foreign-api	the marks looked for in the userAgent text
 ambre-trame | src/logic/auto_height.rs | crate::logic::auto_height | TrameState::measuring() | ret | bool	generic	predicate: whether a shown row waits for its height
+ambre-trame | src/logic/edit_anchor.rs | crate::logic::edit_anchor | TrameState::commit_cell_edit(text) | param | &str	free-text	the raw text a person typed in a cell
+ambre-trame | src/logic/edit_anchor.rs | crate::logic::edit_anchor | TrameState::fills_another_sheet() | ret | bool	generic	predicate result: whether the session is open on a sheet the reader left
+ambre-trame | src/logic/edit_anchor.rs | crate::logic::edit_anchor | TrameState::give_text_back(text) | param | String	free-text	the texts no cell took, which their author reads again in the editor
+ambre-trame | src/logic/edit_anchor.rs | crate::logic::edit_anchor | TrameState::on_its_sheet(text) | param | &str	free-text	the raw text a person typed in a cell
 ambre-trame | src/logic/formula/functions/builtins_b.rs | crate::logic::formula::functions::builtins_b | counts_on() | ret | bool	generic	predicate: whether the calendar counts that far
 ambre-trame | src/logic/formula/functions/builtins_b.rs | crate::logic::formula::functions::builtins_b | counts_on(n) | param | f64	math	the argument of a date function as the sheet computed it, before it is a year, a month or a day
 ambre-trame | src/logic/number_format.rs | crate::logic::number_format | NO_DATE | const | &str	free-text	the marks a date format shows for a number no calendar names
+ambre-trame | src/logic/shown_lines/commands.rs | crate::logic::shown_lines::commands | Then<'_>::here() | ret | bool	generic	predicate result: whether a command names the sheet on screen
+ambre-trame | src/logic/shown_lines/commands.rs | crate::logic::shown_lines::commands | others_count_on() | ret | bool	generic	predicate result: whether what its author sent after a command counts on it
+ambre-trame | src/logic/shown_lines/order.rs | crate::logic::shown_lines::order | LineOrder::outlives() | ret | bool	generic	predicate result: whether an own edit left each position of the order on its line
+ambre-trame | src/logic/shown_lines/runs.rs | crate::logic::shown_lines::runs | grown_at_end() | ret | bool	generic	predicate result: whether lines were added past the end alone
+ambre-trame | src/logic/shown_lines/runs.rs | crate::logic::shown_lines::runs | holds_still() | ret | bool	generic	predicate result: whether each line stayed where it was
+ambre-trame | src/message/event/moves.rs | crate::message::event::moves | LineMoves<L>::takes_in() | ret | bool	generic	predicate result: whether a line from outside a block now stands inside it
+ambre-trame | src/message/event/vocabulary.rs | crate::message::event::vocabulary | TrameEvent::EditTargetGone.text | field | Option<String>	free-text	the texts no cell took, which their author reads again in the editor
 ambre-trame | src/ui/grid/viewport.rs | crate::ui::grid::viewport | TrameUiState::adopt_height() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/ui/grid/viewport.rs | crate::ui::grid::viewport | TrameUiState::show_whole() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/ui/view/session.rs | crate::ui::view::session | TrameView::keep_lost_edit(text) | param | Option<String>	free-text	the texts no cell took, which their author reads again in the editor
+ambre-trame | src/ui/view/state.rs | crate::ui::view::state | TrameView.lost_edits | field | Vec<(ambre_bus::Token<crate::EditSession>,String)>	free-text	the texts no cell took, which their author reads again in the editor
