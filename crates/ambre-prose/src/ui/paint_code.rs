@@ -2,16 +2,12 @@
 //! (`features/ambre-spec-prose-code-blocks.md section 3`).
 
 use ambre_core::Px;
-use ambre_draw::{Color, DrawSurface, Rect};
+use ambre_draw::{DrawSurface, Rect};
 
 use super::hit::Fragment;
 use super::paint::ContentBox;
-use super::walk::{PageItem, PagePaint};
+use super::walk::{CODE_GROUND, PageItem, PagePaint};
 use crate::logic::layout::run::{CODE_FOOT, CODE_SIDE, NAME_ROOM, ShapedRun};
-
-/// The ground of a code block, a shade under the sheet, on screen and in print
-/// (`PROSE-UI-681`).
-pub const CODE_GROUND: Color = Color::from_rgba8(0xf1, 0xec, 0xe3, 0xff);
 
 /// The ground of the part of a code block a page shows (`PROSE-UI-681`). It
 /// takes in the room of the name over the first line and the foot under the

@@ -18,6 +18,7 @@ use ambre_core::index::Pos;
 use ambre_core::{Commands, Count, Ordinal, PanelSections, StaticKey};
 use std::borrow::Cow;
 
+use crate::logic::layout::measure::TextKind;
 use crate::logic::layout::run::Flow;
 use crate::message::{FootnoteCall, HfTarget, Words};
 use crate::ui::band::BandSide;
@@ -669,18 +670,20 @@ pub fn bar_style_words(
 /// (`PROSE-UI-683`), else what [`bar_style_words`] names.
 #[must_use]
 pub fn style_words(values: &crate::message::SelectionValues) -> ambre_commands::TitleWords {
-    if in_code(values) {
+    if text_kind(values) == TextKind::Code {
         ambre_commands::words!("Code")
     } else {
         bar_style_words(values.kind)
     }
 }
 
-/// Whether every block of the selection is a code block.
+/// Code when every block of the selection is a code block.
 #[must_use]
-pub fn in_code(values: &crate::message::SelectionValues) -> bool {
-    values.text_kind
-        == ambre_commands::Reading::Uniform(crate::logic::layout::measure::TextKind::Code)
+pub fn text_kind(values: &crate::message::SelectionValues) -> TextKind {
+    match values.text_kind {
+        ambre_commands::Reading::Uniform(kind) => kind,
+        ambre_commands::Reading::Mixed => TextKind::Prose,
+    }
 }
 
 /// The list markers the paragraph section offers.

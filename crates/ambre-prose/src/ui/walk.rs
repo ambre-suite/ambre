@@ -66,6 +66,10 @@ pub const PAPER: Paper = Paper {
     rule: Color::from_rgba8(0xa0, 0xa0, 0xa0, 0xff),
 };
 
+/// The ground of a code block, a shade under the sheet, on screen and in print
+/// (`PROSE-UI-681`).
+pub const CODE_GROUND: Color = Color::from_rgba8(0xf1, 0xec, 0xe3, 0xff);
+
 /// The sheet a page shows on the dark ground: the cream the chrome mockup
 /// draws there, a shade under [`PAPER`]. The screen alone shows it: a print
 /// and an export read [`PAPER`] whatever the theme (`PROSE-UI-302`).
@@ -408,7 +412,7 @@ impl PageWalk<'_> {
         match item {
             PageItem::CodeGround(ground) => {
                 if view.underlays == Underlays::Walked {
-                    surface.fill_rect(*ground, super::paint_code::CODE_GROUND);
+                    surface.fill_rect(*ground, CODE_GROUND);
                 }
             }
             PageItem::Picture(picture) => draw_picture(surface, palette, view.pictures, picture),

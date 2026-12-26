@@ -455,10 +455,6 @@ pub const CODE_FOOT: Px<Doc> = Px::<Doc>::new(10.0);
 /// the foot of a frame that may end above it.
 const CODE_GAP: Px<Doc> = Px::<Doc>::new(6.0);
 
-/// How large the caption of a picture is against the text (`PROSE-UI-682`):
-/// 9 points under a text of 11.
-const CAPTION_SCALE: f32 = 9.0 / 11.0;
-
 /// The stop of the page numbers of a table of contents (`PROSE-UI-680`). They
 /// end at `edge`, the right edge of the text, and dots lead to them. It
 /// stands half a pixel short, so a rounding never wraps a number.
@@ -737,9 +733,10 @@ fn picture_shape(
     let shaped = |measurer: &mut Measurer, text: &str, style: &EffectiveStyle, width: Px<Doc>| {
         (!text.is_empty() && width > Px::ZERO).then(|| measurer.measure_run(text, style, width).1)
     };
+    // 9 points under a text of 11 (`PROSE-UI-682`).
     let caption_style = EffectiveStyle {
         align: align.of_text(),
-        font_size: style.font_size * CAPTION_SCALE,
+        font_size: style.font_size * (9.0 / 11.0),
         ..style.clone()
     };
     crate::logic::layout::run::PictureShape {

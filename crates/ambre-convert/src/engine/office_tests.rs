@@ -133,7 +133,12 @@ fn the_lines_of_a_code_block_survive_every_text_format() {
             };
             let (back, _): (ProseIr, FormReport) =
                 ambre_prose_form::decode(&bytes).expect("the form decodes");
-            assert_eq!(back.blocks, [code.clone()], "{:?}", write.family());
+            assert_eq!(
+                back.blocks,
+                std::slice::from_ref(&code),
+                "{:?}",
+                write.family()
+            );
         }
     }
 }

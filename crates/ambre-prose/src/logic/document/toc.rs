@@ -122,10 +122,6 @@ pub fn heading_pages(tree: &LoroTree, blocks: &[BlockLayout]) -> HashMap<TreeID,
     pages
 }
 
-/// What sets an entry in, once for each level under the first. The spaces do
-/// not break, so an entry never starts on an empty line.
-const LEVEL_INDENT: &str = "\u{a0}\u{a0}\u{a0}\u{a0}";
-
 /// The text a table of contents is measured on: one line per entry, set in by
 /// its level. A line holds the heading number, the heading's text and the page.
 ///
@@ -155,7 +151,8 @@ pub fn lines(toc: &TableOfContents) -> String {
             out.push('\n');
         }
         for _ in 1..entry.level.get() {
-            out.push_str(LEVEL_INDENT);
+            // They do not break, so an entry never starts on an empty line.
+            out.push_str("\u{a0}\u{a0}\u{a0}\u{a0}");
         }
         if let Some(number) = &entry.heading_number {
             out.push_str(&number.to_string());

@@ -24,6 +24,7 @@ use super::panel_lengths::{Centimetres, Inches};
 use super::panel_markers::{MarkerMenu, marker_menu};
 use super::panel_style_edit::Inheritable;
 use crate::logic::document::Orientation;
+use crate::logic::layout::measure::TextKind;
 use crate::message::{Align, ParagraphStyle, TriState};
 use crate::message::{DefaultFont, IndentStep, ParagraphKind, SelectionValues};
 use crate::ui::annotate::review_intent;
@@ -397,7 +398,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
         // The bulleted and the numbered list each carry the arrow of their
         // marker menu. A code block is no list, so it shows none of them
         // (`PROSE-UI-683`).
-        let in_code = Memo::new(move |_| values.with(panel::in_code));
+        let in_code = Memo::new(move |_| values.with(panel::text_kind) == TextKind::Code);
         let lists = move || {
             (!in_code.get()).then(|| {
                 let lists = panel::LISTS
