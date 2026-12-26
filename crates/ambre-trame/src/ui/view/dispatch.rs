@@ -165,10 +165,10 @@ impl TrameView {
             // without moving the cursor. The panel's counter is published here.
             TrameEvent::FindResult { matches, active } => {
                 #[cfg(target_arch = "wasm32")]
-                self.find_result.set(Some(crate::chrome::FindPosition::new(
+                self.find.found(
                     active,
                     Len::<ambre_bus::app::find::Match>::of(matches.len()),
-                )));
+                );
                 self.state.find_matches = matches.clone();
                 self.needs_full = true;
                 if let Some(i) = active

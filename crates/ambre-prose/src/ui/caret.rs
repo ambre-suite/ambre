@@ -506,15 +506,34 @@ impl ProseUiState {
         }
     }
 
+    /// The match the search stands on.
+    pub(crate) fn current_match(&self) -> Option<crate::message::FindMatch> {
+        self.find_current
+            .and_then(|at| self.find_matches.get(at.to_index()?))
+            .copied()
+    }
+
+    /// Select the match the search stands on, as the panel closes. With no
+    /// match, the selection stays (`PROSE-UI-584`).
+    pub(crate) fn select_match(&mut self) {
+        let Some(hit) = self.current_match() else {
+            return;
+        };
+        self.whole = crate::ui::input::clipboard::Whole::No;
+        self.cursor = Some(CursorPosition {
+            block_id: hit.block_id,
+            offset: hit.range.end,
+            anchor: Some((hit.block_id, hit.range.start)),
+        });
+        self.caret_affinity = Affinity::Downstream;
+        self.x_goal = None;
+    }
+
     /// Bring the current match of the search into the window (`FIND-004`).
     /// A match already in it moves nothing. A match in a block the layout in
     /// force does not carry is asked for, and shown once a layout carries it.
     pub(crate) fn reveal_current_match(&mut self) {
-        let Some(hit) = self
-            .find_current
-            .and_then(|at| self.find_matches.get(at.to_index()?))
-            .copied()
-        else {
+        let Some(hit) = self.current_match() else {
             return;
         };
         match self.flow_span(hit.block_id, hit.range.start, Affinity::Downstream) {

@@ -60,6 +60,8 @@ pub(super) fn passes_while_suggesting(command: &ProseCommand) -> bool {
             ProseCommand::InsertText { .. }
                 | ProseCommand::DeleteText { .. }
                 | ProseCommand::DeleteRange { .. }
+                | ProseCommand::ReplaceOne { .. }
+                | ProseCommand::ReplaceAll { .. }
                 | ProseCommand::Typeset(_)
                 | ProseCommand::StepTableCell { .. }
                 | ProseCommand::StampModified { .. }
@@ -248,6 +250,68 @@ impl ProseState {
         }
         self.after_delete(&plan, id);
         Ok(())
+    }
+
+    /// Propose `text` in the place of `range` of one block, uncommitted, and
+    /// answer where the new text ends. One suggestion holds both halves, so
+    /// one verdict settles them (`PROSE-FEAT-490`).
+    ///
+    /// The new text goes after the old one, formatted as its first character.
+    /// What this user had suggested inside the range goes at once, as a
+    /// deletion takes it.
+    pub(super) fn propose_replace(
+        &mut self,
+        block: &TreeID,
+        range: Span<DocChar>,
+        text: &str,
+    ) -> Result<Pos<DocChar>, ProseOutcome> {
+        let plan: Vec<(Span<DocChar>, Treatment)> = self
+            .pieces((*block, range.start), (*block, range.end))?
+            .iter()
+            .flat_map(|(block, start, end)| suggest::runs(&self.doc, block, *start, *end))
+            .map(|run| {
+                let treatment = self.treatment(&run, self.my_user_id);
+                (Span::<DocChar>::new(run.start, run.end), treatment)
+            })
+            .collect();
+        let body = document::get_block_text(&self.doc, block);
+        let length = ambre_core::char_len(text).as_axis::<DocChar>();
+        let marks = plan.iter().any(|(_, t)| *t == Treatment::Mark);
+        if marks || !length.is_zero() {
+            let id = self.write_entry().map_err(Self::err_write)?;
+            let key = |kind| suggest::mark_key(kind, &id);
+            if !length.is_zero() {
+                let written = Span::<DocChar>::from_len(range.end, length);
+                body.insert(range.end.to_usize(), text)
+                    .map_err(Self::err_write)?;
+                suggest::strip_inherited(&body, written).map_err(Self::err_write)?;
+                suggest::format_like(&body, written, range.start).map_err(Self::err_write)?;
+                body.mark(
+                    written.to_usize_range(),
+                    key(SuggestionKind::Insertion).as_str(),
+                    id.to_hyphenated(),
+                )
+                .map_err(Self::err_write)?;
+            }
+            for (span, _) in plan.iter().filter(|(_, t)| *t == Treatment::Mark) {
+                body.mark(
+                    span.to_usize_range(),
+                    key(SuggestionKind::Deletion).as_str(),
+                    id.to_hyphenated(),
+                )
+                .map_err(Self::err_write)?;
+            }
+        }
+        let mut end = range.end + length;
+        for (span, _) in plan.iter().rev().filter(|(_, t)| *t == Treatment::Remove) {
+            let gone = span.to_usize_range();
+            body.delete(gone.start, gone.len())
+                .map_err(Self::err_write)?;
+            end = end.saturating_sub(span.len());
+        }
+        // The next typed text is a suggestion of its own.
+        self.burst = None;
+        Ok(end)
     }
 
     /// Accept or reject one suggestion, or every one.

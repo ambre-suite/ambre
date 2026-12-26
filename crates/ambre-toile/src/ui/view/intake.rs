@@ -109,7 +109,7 @@ impl ToileView {
             // The panel's counter and step origin are published here.
             ToileEvent::FindResults(fr) => {
                 #[cfg(target_arch = "wasm32")]
-                self.find_result.set(Some(fr.clone()));
+                self.find.found(&fr);
                 self.find_hits = fr.hits;
                 self.find_focus = fr.focus.clone();
                 if let Some(focus) = fr.focus {

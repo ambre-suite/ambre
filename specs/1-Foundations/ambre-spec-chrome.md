@@ -232,8 +232,8 @@ its last close lands. That event then describes a state already gone, and the co
 (`CHROME-106`).
 
 **The application's own chrome.** An application builds its specific components on this toolkit, in
-its own crate. Those are a formula bar, a filter popover, a find panel, a selection toolbar and a
-style inspector. The rule is one line, shared upstream and specific in the application crate. The crate
+its own crate. Those are a formula bar, a filter popover, a selection toolbar and a style
+inspector. The rule is one line, shared upstream and specific in the application crate. The crate
 graph holds it (`CHROME-002`).
 
 **Code:** `crates/ambre-chrome/src/app_shell.rs` holds the grid, and
@@ -324,7 +324,7 @@ without a blur, and it is lighter than the scrim of a dialog.
 ## 5. NOT BUILT, AND NOT YET RULED
 
 * **Four floating shells exist and `CHROME-004` names one.** The shared menu has the placement
-  arithmetic and the keyboard model. Trame's filter popover, Trame's find panel and Toile's
+  arithmetic and the keyboard model. Trame's filter popover, the find panel and Toile's
   selection toolbar each have their own, and reuse only the value controls. The three keyboard
   models are not the same model.
 * **Closing a menu does not restore focus.** The roving tabindex moves the DOM focus into the menu

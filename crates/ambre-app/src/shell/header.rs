@@ -453,12 +453,13 @@ pub(crate) fn FileRows(
             <span>{said(&words!("Duplicate"))}</span>
         </button>
         <hr class="ambre-menu-sep" />
+        {find_row(menu, booted, on_command)}
         {palette.map(|command| {
             let id = command.id;
             view! {
                 <button
                     role="menuitem"
-                    class="ambre-menu-item ambre-menu-search"
+                    class="ambre-menu-item ambre-menu-search ambre-menu-phone"
                     data-reach=ambre_chrome::commands::Reach::Command(id).marker()
                     on:click=move |_| on_command.run(id)
                 >
@@ -487,6 +488,29 @@ pub(crate) fn FileRows(
             <span>{said(&words!("Help"))}</span>
         </button>
     }
+}
+
+/// The row that opens the find panel, on a phone alone (`CHROME-702`).
+fn find_row(
+    menu: &'static FileMenu,
+    booted: DocType,
+    on_command: Callback<StaticKey<Commands>>,
+) -> impl IntoView {
+    let command = ambre_chrome::commands::find(super::app_root::palette_table(booted), menu.find);
+    command.map(|command| {
+        let id = command.id;
+        view! {
+            <button
+                role="menuitem"
+                class="ambre-menu-item ambre-menu-find ambre-menu-phone"
+                data-reach=ambre_chrome::commands::Reach::Command(id).marker()
+                on:click=move |_| on_command.run(id)
+            >
+                <Icon icon=icondata::LuTextSearch />
+                <span>{ambre_chrome::commands::shown(&command.title)}</span>
+            </button>
+        }
+    })
 }
 
 /// The commands on the view that the Ambre menu of `booted` lists right

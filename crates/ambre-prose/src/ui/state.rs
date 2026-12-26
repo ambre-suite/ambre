@@ -596,6 +596,7 @@ impl ProseUiState {
             }
             ProseEvent::FindUpdated { current } => {
                 self.find_current = *current;
+                self.index_highlights();
                 self.reveal_current_match();
             }
             ProseEvent::Misspelled { block_id, ranges } => {
@@ -659,6 +660,7 @@ impl ProseUiState {
             | ProseEvent::DocumentRefused { .. }
             | ProseEvent::Interop(_)
             | ProseEvent::UndoState { .. }
+            | ProseEvent::ReplaceDone { .. }
             | ProseEvent::Error(_)
             // The chrome mirrors the values of a style, as the edit view
             // alone reads them.

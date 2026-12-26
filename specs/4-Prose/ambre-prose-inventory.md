@@ -20,7 +20,7 @@
 | `prose-cross-references` | A pointer from one place in the document to another: "see page 4", "see section 2.1", or a label the author chose. | implemented | 17 |  |
 | `prose-drop-caps` | A drop cap draws the first letter of a paragraph across its first lines, as a book opens a chapter. | implemented | 26 |  |
 | `prose-engine` | An author types a word and every collaborator reads it. | implemented | 50 |  |
-| `prose-find-replace` | Searching the document, walking the matches, and replacing one or all of them. | implemented | 18 |  |
+| `prose-find-replace` | Searching the document, walking the matches, and replacing one or all of them. | implemented | 24 |  |
 | `prose-footnotes` | A note at the foot of the page, called from a mark in the text. | implemented | 16 |  |
 | `prose-formatting-marks` | A mark drawn over each character the text holds and shows nothing of. | implemented | 15 |  |
 | `prose-headings` | Six levels of section title. | implemented | 11 |  |
@@ -43,11 +43,11 @@
 | `prose-viewport` | A document is a centred column of pages the reader scrolls through and zooms. | implemented | 54 |  |
 | `prose-word-count` | How many words, characters, paragraphs and pages the document holds, refreshed as it is written. | implemented | 16 |  |
 | `prose-headers-footers` | A band at the top of every page and a band at the bottom, each holding ordinary text. | partial | 28 |  |
-| `prose-import-export` | A user opens a document that came from Word, from a web page or from a Markdown file. | partial | 146 |  |
+| `prose-import-export` | A user opens a document that came from Word, from a web page or from a Markdown file. | partial | 147 |  |
 | `prose-page-rendering` | What a page looks like on the canvas. | partial | 53 |  |
 | `prose-slash-command` | Type a slash at the start of an empty line and a short list appears: a heading, a list, a table, a page break. | partial | 21 |  |
 | `prose-toolbar` | Select a few words and a small bar appears above them. | partial | 107 |  |
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**34 features: 27 implemented, 6 partial, 1 design-only. 1450 contract rows, 0 loose.**
+**34 features: 27 implemented, 6 partial, 1 design-only. 1457 contract rows, 0 loose.**

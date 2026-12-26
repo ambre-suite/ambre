@@ -48,7 +48,7 @@ pub struct ToileSignals {
     /// The presentation mode the view publishes.
     pub present_mode: RwSignal<crate::message::PresentMode>,
     /// The find counters.
-    pub find_result: RwSignal<Option<crate::message::FindResults>>,
+    pub find: crate::chrome::BoardFind,
     /// What the shell's floating surfaces cover, as each one measures
     /// itself. The view reads it when a fit lands (`ZOOM-011`).
     pub cover: RwSignal<ambre_client_core::cover::Cover>,
@@ -123,7 +123,7 @@ impl ToileView {
             set_link,
             followed_link,
             present_mode,
-            find_result,
+            find,
             cover,
         } = signals;
         let (canvas_width, canvas_height) = (canvas.width, canvas.height);
@@ -248,7 +248,7 @@ impl ToileView {
             #[cfg(target_arch = "wasm32")]
             present_mode,
             #[cfg(target_arch = "wasm32")]
-            find_result,
+            find,
             #[cfg(target_arch = "wasm32")]
             cover,
             pending_comment_focus: None,

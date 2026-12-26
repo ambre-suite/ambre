@@ -41,10 +41,10 @@ fn text_block(ui: &ProseUiState, nth: usize) -> BlockId {
 fn suggestion(block: BlockId, kind: SuggestionKind, start: u32, end: u32) -> Suggestion {
     Suggestion {
         suggestion_id: Id::<id::Suggestion>::mint(),
-        kind,
         author: ambre_core::Validated::<ambre_core::DisplayName>::parse("Ann").ok(),
         user_id: Id::<User>::from_bytes([3; 16]),
         spans: vec![SuggestionSpan {
+            kind,
             block_id: block,
             start: Pos::<DocChar>::new(start),
             end: Pos::<DocChar>::new(end),

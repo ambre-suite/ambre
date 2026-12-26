@@ -785,7 +785,7 @@ async fn each_import_entry_opens_its_picker_and_sends_the_file() {
         ("Import a file...", b"n,m\n1,2\n".as_slice(), ".csv"),
     ] {
         let mut page = Page::open().await;
-        let picker = super::trame_page::Picker::answering(bytes);
+        let picker = super::page::Picker::answering(bytes);
         page.choose_in_palette(entry).await;
         page.settle_later().await;
         let accept = picker.accept();

@@ -209,6 +209,18 @@ pub trait CommandHandler {
     /// went to a text field, which keeps a chord the field needs.
     fn on_key(&self, id: StaticKey<Commands>, target: KeyTarget) -> KeyRoute<Self::Command>;
 
+    /// The find panel of the application, `None` where it has none
+    /// (`ambre-spec-find.md` section 4).
+    fn find(&self) -> Option<crate::FindPort> {
+        None
+    }
+
+    /// The command an ask of the find panel becomes. `None` when the
+    /// application acts on it another way.
+    fn on_find(&self, _ask: crate::FindAsk) -> Option<Self::Command> {
+        None
+    }
+
     /// The command a sealed save ends in, once the prompt holds a passphrase.
     /// `None` for an application with no sealed file.
     fn sealed_save(

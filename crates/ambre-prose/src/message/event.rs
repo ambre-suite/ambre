@@ -205,6 +205,12 @@ pub enum ProseEvent {
         matches: Vec<FindMatch>,
         current: Option<Pos<ambre_bus::app::find::Match>>,
     },
+    /// A replace-all wrote, or suggested, `replaced` replacements in one undo
+    /// item (`FIND-013`).
+    ReplaceDone {
+        replaced: ambre_core::index::Len<ambre_bus::app::find::Match>,
+        mode: super::EditMode,
+    },
     /// The misspelled words of one block, as the last check found them, in
     /// code points of its text. An empty list clears the block's underline
     /// (`PROSE-FEAT-333`). It goes to this reader alone (`PROSE-FEAT-106`).
@@ -307,6 +313,7 @@ impl fmt::Debug for ProseEvent {
                 current,
             } => fields!("FindResults", reveal, matches, current),
             Self::FindUpdated { current } => fields!("FindUpdated", current),
+            Self::ReplaceDone { replaced, mode } => fields!("ReplaceDone", replaced, mode),
             Self::Misspelled { block_id, ranges } => fields!("Misspelled", block_id, ranges),
             Self::SpellingSuggestions {
                 block_id,

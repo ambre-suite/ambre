@@ -196,6 +196,7 @@ pub const READS: &[StaticKey<Commands>] = &[
 /// in the palette (`CHROME-307`).
 pub const FILE_MENU: ambre_commands::FileMenu = ambre_commands::FileMenu {
     import: IMPORT,
+    find: FIND,
     exports: &[
         export_row(
             EXPORT_XLSX,

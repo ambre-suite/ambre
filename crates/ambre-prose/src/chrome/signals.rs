@@ -110,6 +110,12 @@ pub struct ProseSignals {
     /// panel asked for, until the view drains it into one command
     /// (`PROSE-UI-098`).
     pub text_write: RwSignal<Option<crate::ui::panel::TextWrite>>,
+    /// The find panel of the page.
+    pub find: ambre_chrome::FindPort,
+    /// The selected text of one paragraph, which the find panel opens on.
+    /// `None` with nothing selected, or a selection across paragraphs
+    /// (`PROSE-UI-586`).
+    pub selected_text: RwSignal<Option<String>>,
     /// The selection the view holds, which a pick copies into its write
     /// (`PROSE-UI-281`). `None` with no text selected.
     pub selection: RwSignal<Option<crate::ui::panel::PickedSelection>>,
@@ -189,10 +195,24 @@ impl Default for ProseSignals {
 }
 
 impl ProseSignals {
+    /// Show in the find panel where `event` left the search of `state`.
+    pub fn show_find(self, state: &ProseUiState, event: &crate::message::ProseEvent) {
+        use crate::message::ProseEvent;
+        if matches!(
+            event,
+            ProseEvent::FindResults { .. } | ProseEvent::FindUpdated { .. }
+        ) {
+            let total = ambre_core::index::Len::of(state.find_matches.len());
+            self.find.found(state.find_current, total);
+        }
+    }
+
     #[must_use]
     pub fn new() -> Self {
         Self {
             canvas_origin: RwSignal::new(Point::default()),
+            find: super::find::find_port(),
+            selected_text: RwSignal::new(None),
             threads: RwSignal::new(Vec::new()),
             drafts: RwSignal::new(HashMap::new()),
             hovered: RwSignal::new(None),

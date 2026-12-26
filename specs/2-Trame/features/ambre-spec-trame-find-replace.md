@@ -60,8 +60,8 @@ The shared scenario -- a search writes nothing, and a replace-all is one undo it
 
 * **Containers** -- none. A search writes nothing; a replace writes `cells_{sheet}`, declared in
   `ambre-spec-trame-schema.md section 3`.
-* **Code** -- `logic/find.rs` for the scan, the match and the rewrite; `chrome/find_replace.rs` for
-  the panel.
+* **Code** -- `logic/find.rs` for the scan, the match and the rewrite; `chrome/find.rs` for
+  what the panel offers and the command each of its asks becomes.
 
 **Commands and events** (`ambre-bus`, the shared shape is `ambre-spec-find.md section 3`):
 
@@ -111,9 +111,8 @@ The shared chords and the reveal are `ambre-spec-find.md section 4`. Trame's own
 | `scope` | replace only | `Formulas` admits formula cells, matched on their source text (`TRAME-UI-079`) |
 | `sheets` | replace-all only | `All` widens the walk from the active sheet to the workbook (`TRAME-UI-083`) |
 
-* **Rendering** -- the panel is a DOM component pinned to the top-right of the grid. It is the same
-  chrome pattern as the filter popover and the format bar. It shows the position of the active match in the
-  total. The matches themselves are local view state and reach no collaborator.
+* **Rendering** -- the panel is the shared one (`ambre-spec-find.md section 4`). The matches
+  themselves are local view state and reach no collaborator.
 
 ---
 
@@ -138,7 +137,5 @@ The shared gaps -- the live shared session, the stale highlight, the undebounced
   the scan does not read it, so `Ctrl+F` matches a formula cell on its result. There is no way to
   look for the text a user typed. Nothing rules whether the find panel should offer the toggle the
   replace panel already has.
-* **No test drives the panel.** The rules are held in the Logic thread and none of them covers the
-  fields above it. The option toggles, the mode switch and the `Escape` clear are asserted nowhere.
 * **A replace inside a filtered sheet.** The scan walks the used range, so it rewrites rows the
   filter hides. No rule says whether a hidden row is in scope.

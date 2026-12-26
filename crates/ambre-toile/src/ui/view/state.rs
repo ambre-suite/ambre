@@ -312,7 +312,7 @@ pub struct ToileView {
     #[cfg(target_arch = "wasm32")]
     pub(super) present_mode: RwSignal<crate::message::PresentMode>,
     #[cfg(target_arch = "wasm32")]
-    pub(super) find_result: RwSignal<Option<crate::message::FindResults>>,
+    pub(super) find: crate::chrome::BoardFind,
     /// What the floating surfaces cover, as the chrome last measured it. Read
     /// when a fit lands, never written here (`ZOOM-011`). Wasm-only.
     #[cfg(target_arch = "wasm32")]

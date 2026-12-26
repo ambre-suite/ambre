@@ -6,7 +6,7 @@
 //! (`PROSE-FEAT-035`). Every offset is a count of code points, the unit a
 //! block's text is indexed in (`PROSE-045`).
 
-use crate::message::{DocChar, FindRefusal, FindReveal};
+use crate::message::{DocChar, FindRefusal, FindReveal, SuggestionKind};
 use ambre_bus::app::find::{FindQuery, Match};
 use ambre_core::StepDirection;
 use ambre_core::index::Delta;
@@ -116,12 +116,27 @@ impl ProseState {
                 let text = document::get_block_text(&self.doc, &id).to_string();
                 match_offsets(&text, query)
                     .into_iter()
+                    .filter(move |range| !self.is_settled(&id, *range))
                     .map(move |range| FindMatch {
                         block_id: block_id(id),
                         range,
                     })
             })
             .collect()
+    }
+
+    /// Whether this session suggests, and the text of `range` is suggested
+    /// for deletion already: a replacement has nothing left to propose there
+    /// (`PROSE-FEAT-491`).
+    fn is_settled(&self, block: &TreeID, range: Span<DocChar>) -> bool {
+        self.is_suggesting()
+            && suggest::runs(&self.doc, block, range.start, range.end)
+                .iter()
+                .all(|run| {
+                    run.marks
+                        .iter()
+                        .any(|(kind, _)| *kind == SuggestionKind::Deletion)
+                })
     }
 
     /// Open a search. It reads the document and writes nothing
@@ -195,11 +210,10 @@ impl ProseState {
         }
         // The write moves no match of an earlier block.
         let before = fresh.iter().position(|m| m.block_id == hit.block_id);
-        if let Err(outcome) = self.replace_range(&tree_id(hit.block_id), hit.range, replacement) {
-            return outcome;
-        }
-        let written = ambre_core::char_len(replacement).as_axis::<DocChar>();
-        let end = hit.range.start + written;
+        let end = match self.rewrite(&hit, replacement) {
+            Ok(end) => end,
+            Err(outcome) => return outcome,
+        };
         let next = |matches: &[FindMatch]| {
             let passed = matches
                 .iter()
@@ -227,14 +241,33 @@ impl ProseState {
             return ProseOutcome::display_only(self.refresh_matches(|_| None));
         }
         for hit in matches.iter().rev() {
-            if let Err(outcome) = self.replace_range(&tree_id(hit.block_id), hit.range, replacement)
-            {
+            if let Err(outcome) = self.rewrite(hit, replacement) {
                 return outcome;
             }
         }
         let mut outcome = self.commit_with(Vec::new());
         outcome.display.extend(self.refresh_matches(|_| None));
+        outcome.display.push(ProseEvent::ReplaceDone {
+            replaced: Len::<Match>::of(matches.len()),
+            mode: self.edit_mode,
+        });
         outcome
+    }
+
+    /// Rewrite one match, uncommitted, and answer where the new text ends.
+    /// While suggesting, the new text is a suggestion (`PROSE-FEAT-490`).
+    fn rewrite(
+        &mut self,
+        hit: &FindMatch,
+        replacement: &str,
+    ) -> Result<Pos<DocChar>, ProseOutcome> {
+        let block = tree_id(hit.block_id);
+        if self.is_suggesting() {
+            return self.propose_replace(&block, hit.range, replacement);
+        }
+        self.replace_range(&block, hit.range, replacement)?;
+        let written = ambre_core::char_len(replacement).as_axis::<DocChar>();
+        Ok(hit.range.start + written)
     }
 
     /// Put the replacement in the place of one range of one block,

@@ -55,6 +55,8 @@ trait EmbeddedHandler {
         id: StaticKey<Commands>,
         target: ambre_chrome::KeyTarget,
     ) -> KeyRoute<AppCommand>;
+    fn find(&self) -> Option<ambre_chrome::FindPort>;
+    fn on_find(&self, ask: ambre_chrome::FindAsk) -> Option<AppCommand>;
     fn sealed_save(
         &self,
         passphrase: ambre_core::Confidential<ambre_core::Passphrase>,
@@ -80,6 +82,14 @@ where
         target: ambre_chrome::KeyTarget,
     ) -> KeyRoute<AppCommand> {
         CommandHandler::on_key(self, id, target).map(AppCommand::embed)
+    }
+
+    fn find(&self) -> Option<ambre_chrome::FindPort> {
+        CommandHandler::find(self)
+    }
+
+    fn on_find(&self, ask: ambre_chrome::FindAsk) -> Option<AppCommand> {
+        CommandHandler::on_find(self, ask).map(AppCommand::embed)
     }
 
     fn sealed_save(
@@ -272,6 +282,21 @@ impl CommandPath {
     pub(crate) fn refuse_seal(&self, weakness: ambre_core::PassphraseWeakness) {
         self.seal_open.set(ambre_chrome::Openness::Open);
         self.seal_refusal.set(Some(weakness));
+    }
+
+    /// The find panel of the page, its asks sent as commands of the
+    /// application as they come.
+    pub(crate) fn find(&self) -> Option<ambre_chrome::FindPort> {
+        let port = self.handler.get().find()?;
+        let path = self.clone();
+        Effect::new(move |_| {
+            for ask in port.take() {
+                if let Some(command) = path.handler.get().on_find(ask) {
+                    path.send(command);
+                }
+            }
+        });
+        Some(port)
     }
 
     /// End the sealed save with the passphrase the prompt collected.

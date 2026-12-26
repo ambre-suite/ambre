@@ -580,3 +580,123 @@ fn a_pause_searches_again_and_keeps_the_walk_on_its_match() {
     let out = state.handle_command(ProseCommand::CountWords);
     assert_eq!(results(&out), (Vec::new(), None));
 }
+
+/// A suggesting document of the given paragraphs, by one known user.
+fn suggesting(paragraphs: &[&str]) -> (ProseState, Vec<BlockId>) {
+    let (mut state, ids) = document(paragraphs);
+    state.set_user_id(ambre_core::id::Id::from_bytes([1; 16]));
+    state.handle_command(ProseCommand::EnableTrackChanges {
+        mode: crate::message::EditMode::Suggesting,
+    });
+    (state, ids)
+}
+
+/// `PROSE-FEAT-490` and `PROSE-FEAT-491`: while suggesting, a replacement is
+/// one suggestion that holds the old text and the new one. The match leaves
+/// the search, and one verdict settles both halves.
+#[test]
+fn a_replacement_while_suggesting_is_one_suggestion() {
+    for (accept, settled) in [(true, "a play, work"), (false, "a work, work")] {
+        let (mut state, ids) = suggesting(&["a work, work"]);
+        state.find_start(query("work"));
+        let outcome = state.handle_command(ProseCommand::ReplaceOne {
+            replacement: "play".to_owned(),
+        });
+        assert_eq!(texts(&state, &ids), ["a workplay, work"]);
+        let (matches, current) = results(&outcome);
+        assert_eq!((matches.len(), current), (1, Some(Pos::<Match>::ZERO)));
+        let pending = state.suggestions();
+        assert_eq!(pending.len(), 1);
+        assert_eq!(
+            pending[0].change(),
+            crate::message::SuggestionChange::Replacement
+        );
+        let suggestion_id = pending[0].suggestion_id;
+        let verdict = if accept {
+            crate::message::SuggestionVerdict::Accept { suggestion_id }
+        } else {
+            crate::message::SuggestionVerdict::Reject { suggestion_id }
+        };
+        state.handle_command(ProseCommand::Suggestion(verdict));
+        assert_eq!(texts(&state, &ids), [settled]);
+        assert!(state.suggestions().is_empty());
+    }
+}
+
+/// `PROSE-FEAT-490`, `PROSE-FEAT-491` and `FIND-013`: a replace-all while
+/// suggesting makes one suggestion per match, in one undo item. A second one
+/// proposes nothing more.
+#[test]
+fn a_replace_all_while_suggesting_proposes_each_match_once() {
+    let (mut state, ids) = suggesting(&["work work", "a work"]);
+    state.find_start(query("work"));
+    let all = |state: &mut ProseState| {
+        state.handle_command(ProseCommand::ReplaceAll {
+            replacement: "play".to_owned(),
+        })
+    };
+    let outcome = all(&mut state);
+    assert!(outcome.display.contains(&ProseEvent::ReplaceDone {
+        replaced: Len::<Match>::new(3),
+        mode: crate::message::EditMode::Suggesting,
+    }));
+    assert!(results(&outcome).0.is_empty());
+    assert_eq!(texts(&state, &ids), ["workplay workplay", "a workplay"]);
+    assert_eq!(state.suggestions().len(), 3);
+    assert!(all(&mut state).update.is_none());
+    state.handle_command(ProseCommand::Undo);
+    assert_eq!(texts(&state, &ids), ["work work", "a work"]);
+    assert!(state.suggestions().is_empty());
+}
+
+/// `PROSE-FEAT-486`, while suggesting: the new text takes the marks of the
+/// first character it replaces, and those of the last one stay behind.
+#[test]
+fn a_suggested_replacement_takes_the_marks_of_its_first_character() {
+    let (mut state, ids) = suggesting(&["work"]);
+    let id = tree_id(ids[0]);
+    let body = document::get_block_text(&state.doc, &id);
+    body.mark(0..1, "a", "https://a.example").expect("a link");
+    body.mark(1..4, "b", true).expect("a bold end");
+    state.find_start(query("work"));
+    state.handle_command(ProseCommand::ReplaceOne {
+        replacement: "play".to_owned(),
+    });
+    let body = document::get_block_text(&state.doc, &id);
+    let keys: Vec<String> = body
+        .slice_delta(4, 8, loro::cursor::PosType::Unicode)
+        .expect("the new text")
+        .into_iter()
+        .filter_map(|run| match run {
+            loro::TextDelta::Insert { attributes, .. } => attributes,
+            _ => None,
+        })
+        .flatten()
+        .filter(|(key, value)| !key.starts_with("si:") && *value != loro::LoroValue::Null)
+        .map(|(key, _)| key)
+        .collect();
+    assert_eq!(keys, ["a"]);
+}
+
+/// `PROSE-FEAT-490`: a replacement of a text its own author had suggested
+/// takes that text out at once, as a deletion does.
+#[test]
+fn a_replacement_of_ones_own_suggestion_leaves_the_new_text_alone() {
+    let (mut state, ids) = suggesting(&["a "]);
+    state.handle_command(ProseCommand::InsertText {
+        block_id: ids[0],
+        pos: Pos::<DocChar>::new(2),
+        text: "work".to_owned(),
+    });
+    state.find_start(query("work"));
+    state.handle_command(ProseCommand::ReplaceOne {
+        replacement: "play".to_owned(),
+    });
+    assert_eq!(texts(&state, &ids), ["a play"]);
+    let pending = state.suggestions();
+    assert_eq!(pending.len(), 1);
+    assert_eq!(
+        pending[0].change(),
+        crate::message::SuggestionChange::Insertion
+    );
+}

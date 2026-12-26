@@ -14,6 +14,7 @@ use ambre_core::{Commands, Icons, StaticKey};
 /// in the palette (`CHROME-307`).
 pub const FILE_MENU: ambre_commands::FileMenu = ambre_commands::FileMenu {
     import: IMPORT,
+    find: FIND,
     exports: &[
         export_row(
             EXPORT_PDF,
@@ -557,6 +558,26 @@ pub const COMMANDS: &[Command] = &[
         description: None,
     },
     Command {
+        id: FIND,
+        title: FIND_TITLE,
+        icon: Some(StaticKey::<Icons>::new("search")),
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[KeyBinding::primary(KeyChar::F)],
+        category: FIND_REPLACE,
+        home: Home::AmbreMenu,
+        description: None,
+    },
+    Command {
+        id: REPLACE,
+        title: REPLACE_TITLE,
+        icon: None,
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[KeyBinding::primary(KeyChar::H)],
+        category: FIND_REPLACE,
+        home: Home::AmbreMenu,
+        description: None,
+    },
+    Command {
         id: UNDO,
         title: UNDO_TITLE,
         icon: Some(StaticKey::<Icons>::new("undo")),
@@ -716,6 +737,8 @@ pub fn bind_keys(keymap: &mut Keymap) {
         .chain([
             PALETTE,
             SUGGEST_CHANGES,
+            FIND,
+            REPLACE,
             FORMATTING_MARKS,
             COPY_FORMAT,
             PASTE_FORMAT,

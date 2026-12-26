@@ -26,9 +26,22 @@ use crate::ui::commands::{
     SAVE_FILE, UNDO, format_step, formats_selection, mark_key, paragraph_align,
 };
 
+/// The rows the find panel opens with under the command `id`.
+fn find_mode(id: StaticKey<Commands>) -> Option<ambre_chrome::FindMode> {
+    match id {
+        crate::ui::commands::FIND => Some(ambre_chrome::FindMode::Find),
+        crate::ui::commands::REPLACE => Some(ambre_chrome::FindMode::Replace),
+        _ => None,
+    }
+}
+
 /// The signal Prose's chords act through. `Copy`, so the handler is too.
 #[derive(Clone, Copy)]
 pub struct ProseHandler {
+    /// The find panel of the page.
+    pub find: ambre_chrome::FindPort,
+    /// The selected text the find panel opens on (`PROSE-UI-586`).
+    pub selected_text: RwSignal<Option<String>>,
     /// The formatting or insert id the view drains, shared with the format
     /// bar and the creation bar.
     pub format: RwSignal<Option<StaticKey<Commands>>>,
@@ -51,6 +64,30 @@ pub struct ProseHandler {
     /// wall time under its rules, and a Word export writes one under them.
     /// The reader and the writer never guess it from the machine.
     pub zone: fn() -> crate::message::TimeZone,
+}
+
+impl ProseHandler {
+    /// The handler that acts through `signals`, on the clock `now` and in the
+    /// time zone `zone`.
+    #[must_use]
+    pub fn new(
+        signals: super::ProseSignals,
+        now: fn() -> ambre_core::Instant<ambre_core::Authored>,
+        zone: fn() -> crate::message::TimeZone,
+    ) -> Self {
+        Self {
+            find: signals.find,
+            selected_text: signals.selected_text,
+            format: signals.format,
+            at_caret: signals.at_caret,
+            intent: signals.intent,
+            page_setup: signals.page_setup,
+            style_ask: signals.style_ask,
+            headings_list: signals.headings_list,
+            now,
+            zone,
+        }
+    }
 }
 
 impl CommandHandler for ProseHandler {
@@ -122,6 +159,10 @@ impl CommandHandler for ProseHandler {
         if crate::ui::commands::STYLE_COMMANDS.contains(&id) {
             self.style_ask.set(Some(id));
             ambre_chrome::show_panel();
+            return Vec::new();
+        }
+        if let Some(mode) = find_mode(id) {
+            self.find.open(mode, self.selected_text.get_untracked());
             return Vec::new();
         }
         // The palette opens the headings list, or goes back into an open one,
@@ -231,6 +272,12 @@ impl CommandHandler for ProseHandler {
         if id == PALETTE {
             return KeyRoute::Run(vec![ShellAction::OpenPalette]);
         }
+        // Both find chords open the panel from a field too: the browser would
+        // open its own search on `Ctrl+F` (`FIND-020`).
+        if let Some(mode) = find_mode(id) {
+            self.find.open(mode, self.selected_text.get_untracked());
+            return KeyRoute::Run(Vec::new());
+        }
         // The second step of Link lands where the control leaves its id.
         // It lands there from a field too, so the palette field the first
         // step focused types no K (`CHROME-575`).
@@ -275,6 +322,17 @@ impl CommandHandler for ProseHandler {
             self.format.set(Some(id));
         }
         KeyRoute::Run(Vec::new())
+    }
+
+    fn find(&self) -> Option<ambre_chrome::FindPort> {
+        Some(self.find)
+    }
+
+    fn on_find(&self, ask: ambre_chrome::FindAsk) -> Option<ProseCommand> {
+        if ask == ambre_chrome::FindAsk::Close {
+            self.intent.set(Some(AnnotationIntent::CloseFind));
+        }
+        super::find::command(ask)
     }
 
     fn sealed_save(

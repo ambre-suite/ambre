@@ -1240,6 +1240,7 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | `[x]` The headings of a document open a navigation list | MVP | a reader of a long document has the scroll and the search alone. A list shows the headings by level, marks the one the reader is in, follows each edit of the team, and a press goes to its heading, on a desktop and on a phone. The owner reviews a mockup first. Done when a row binding each reads `verified` |
 | `[x]` A picture lands at the caret and a peer sees it move | MVP | the page never tells the engine where the caret is. An inserted picture lands after the first paragraph, and a peer sees every caret at the start of the document. The page sends the caret as it moves. Done when a row binding each reads `verified` |
 | `[x]` A checklist box and a table cell answer the user | MVP | a press on a checklist box ticks nothing, and `Tab` in a cell types a tab. A press ticks and clears the box. `Tab` goes to the next cell and adds a row after the last one, and `Shift+Tab` goes back. Done when a row binding each reads `verified` |
+| `[x]` A user finds and replaces in a document | MVP | the engine finds and replaces, and the page has no panel and no key for it. `Ctrl+F` and `Ctrl+H` open the panel the other applications share, with next, previous, replace and replace all. Done when a row binding each reads `verified` |
 
 ### Murmure
 
