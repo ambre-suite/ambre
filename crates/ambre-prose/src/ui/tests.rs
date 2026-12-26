@@ -4,7 +4,7 @@ use crate::logic::layout::pass::PageLayout;
 use crate::logic::layout::run::{RunChar, ShapedLayout};
 use crate::logic::outcome::block_id;
 use crate::message::DocChar;
-use crate::message::{BlockId, BlockInit, Page, ProseCommand, TocEntry};
+use crate::message::{BlockId, BlockInit, FindCommand, Page, ProseCommand, TocEntry};
 use crate::ui::state::ProseUiState;
 use ambre_core::index::{Len, Pos};
 use ambre_core::{Doc, Px, View};
@@ -206,21 +206,21 @@ fn each_step_of_a_search_brings_its_match_into_view() {
 
     step(
         &mut ui,
-        ProseCommand::FindStart {
+        ProseCommand::Find(FindCommand::FindStart {
             query: ambre_bus::app::find::FindText::new("needle".to_owned()).map(|text| {
                 ambre_bus::app::find::FindQuery::new(text, crate::message::FindOptions::default())
             }),
-        },
+        }),
     );
     assert_eq!(
         ui.viewport.scroll_y,
         Px::<Doc>::new(0.0),
         "the first match is in view"
     );
-    step(&mut ui, ProseCommand::FindNext);
+    step(&mut ui, ProseCommand::Find(FindCommand::FindNext));
     assert!(ui.viewport.scroll_y > Px::<Doc>::new(0.0));
     assert!(in_view(&ui), "the last match is brought into view");
-    step(&mut ui, ProseCommand::FindNext);
+    step(&mut ui, ProseCommand::Find(FindCommand::FindNext));
     assert!(in_view(&ui), "the wrap brings the first one back");
 }
 
@@ -241,7 +241,7 @@ fn a_list_read_again_scrolls_nothing() {
         ambre_bus::app::find::FindQuery::new(text, crate::message::FindOptions::default())
     });
     for event in state
-        .handle_command(ProseCommand::FindStart { query })
+        .handle_command(ProseCommand::Find(FindCommand::FindStart { query }))
         .display
     {
         ui.apply_event(&event);

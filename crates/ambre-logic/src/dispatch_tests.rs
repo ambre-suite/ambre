@@ -5110,10 +5110,12 @@ fn add_to_dictionary_writes_the_word_into_the_settings_and_clears_every_document
     let (document_id, block) = opened[0];
     state.handle_logic_command(LogicCommand::App {
         document_id,
-        command: AppCommand::Prose(ProseCommand::AddToDictionary {
-            block_id: block,
-            range: ambre_core::index::Span::<DocChar>::from_usize_range(0..7),
-        }),
+        command: AppCommand::Prose(ProseCommand::Spelling(
+            ambre_prose::message::SpellingCommand::AddToDictionary {
+                block_id: block,
+                range: ambre_core::index::Span::<DocChar>::from_usize_range(0..7),
+            },
+        )),
     });
     thread.serve();
     state.take_converted();

@@ -13,7 +13,10 @@ use ambre_core::{Doc, Px, View};
 use ambre_draw::HitTest;
 
 use crate::logic::ProseState;
-use crate::message::{BlockId, BlockInit, CursorPosition, ProseCommand, ProseEvent, TriState};
+use crate::message::{
+    BlockId, BlockInit, CursorPosition, ProseCommand, ProseEvent, SpellingCommand, StyleCommand,
+    TriState,
+};
 use crate::ui::input::{ProseInput, ProseKey};
 use crate::ui::state::{ProseUiState, SendResult};
 use crate::ui::tests::{append, down, view_at};
@@ -2258,11 +2261,13 @@ fn the_styles_listed_with_nothing_in_focus_follow_the_document() {
     peer.import_snapshot(&rig.logic.export_snapshot())
         .expect("the seed imports");
     let at = (peer.root_blocks()[0], Pos::<DocChar>::ZERO);
-    let style = |name: &str| ProseCommand::CreateStyleFromSelection {
-        anchor: at,
-        focus: at,
-        name: ambre_core::Opaque::new(name.to_owned()),
-        kind: crate::logic::document::sheet::StyleKind::Paragraph,
+    let style = |name: &str| {
+        ProseCommand::Style(StyleCommand::CreateStyleFromSelection {
+            anchor: at,
+            focus: at,
+            name: ambre_core::Opaque::new(name.to_owned()),
+            kind: crate::logic::document::sheet::StyleKind::Paragraph,
+        })
     };
     // One frame of the host, then the names the section lists.
     let listed = |rig: &mut Rig| -> Vec<(crate::message::StyleId, String)> {
@@ -2292,16 +2297,20 @@ fn the_styles_listed_with_nothing_in_focus_follow_the_document() {
     assert_eq!(names(rows), ["Lead"]);
     from_peer(&mut rig, &mut peer, "Note");
     assert_eq!(names(listed(&mut rig)).len(), 2, "the style of the peer");
-    rig.outbox.push(ProseCommand::RenameStyle {
-        style: lead.clone(),
-        name: ambre_core::Opaque::new("Opening".to_owned()),
-    });
+    rig.outbox
+        .push(ProseCommand::Style(StyleCommand::RenameStyle {
+            style: lead.clone(),
+            name: ambre_core::Opaque::new("Opening".to_owned()),
+        }));
     rig.deliver();
     assert!(names(listed(&mut rig)).contains(&"Opening".to_owned()));
     rig.outbox.push(ProseCommand::Undo);
     rig.deliver();
     assert!(names(listed(&mut rig)).contains(&"Lead".to_owned()));
-    rig.outbox.push(ProseCommand::DeleteStyle { style: lead });
+    rig.outbox
+        .push(ProseCommand::Style(StyleCommand::DeleteStyle {
+            style: lead,
+        }));
     rig.deliver();
     assert_eq!(names(listed(&mut rig)), ["Note"]);
 }
@@ -5470,10 +5479,10 @@ fn the_menu_key_in_a_misspelled_word_opens_its_spelling_menu() {
     assert_eq!((named.block_id, named.range), (block, range));
     assert_eq!(
         rig.sent.last(),
-        Some(&ProseCommand::SuggestSpelling {
+        Some(&ProseCommand::Spelling(SpellingCommand::SuggestSpelling {
             block_id: block,
             range,
-        })
+        }))
     );
 }
 
@@ -5519,10 +5528,10 @@ fn f7_selects_the_next_misspelled_word_and_opens_its_menu() {
         let range = Span::<DocChar>::new(Pos::new(start), Pos::new(end));
         assert_eq!(
             rig.sent.last(),
-            Some(&ProseCommand::SuggestSpelling {
+            Some(&ProseCommand::Spelling(SpellingCommand::SuggestSpelling {
                 block_id: block,
                 range,
-            })
+            }))
         );
     }
     let (cursor, sent) = (rig.ui.cursor, rig.sent.len());

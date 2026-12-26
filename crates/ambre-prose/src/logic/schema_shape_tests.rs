@@ -36,7 +36,7 @@ use crate::logic::outcome::tree_id;
 use crate::message::HeadingLevel;
 use crate::message::{
     Align, BlockInit, CellFormat, LineHeight, LineSpacingMultiple, ListStyle, OrderedStyle,
-    ParagraphStyle, ProseCommand, VAlign,
+    ParagraphStyle, ProseCommand, StyleCommand, VAlign,
 };
 use ambre_core::{Authored, Instant, PrintLength, Pt};
 
@@ -570,17 +570,19 @@ fn write_the_styles(state: &mut ProseState, root: crate::message::BlockId) {
         StyleEdit::SetNumbering(Some(ListStyle::Ordered(OrderedStyle::LowerRoman))),
     ];
     for edit in edits {
-        state.handle_command(ProseCommand::EditStyle {
+        state.handle_command(ProseCommand::Style(StyleCommand::EditStyle {
             style: heading.clone(),
             edit,
-        });
+        }));
     }
-    state.handle_command(ProseCommand::CreateStyleFromSelection {
-        anchor: (root, Pos::<DocChar>::ZERO),
-        focus: (root, Pos::<DocChar>::new(3)),
-        name: ambre_core::Opaque::new("Lead".to_owned()),
-        kind: crate::logic::document::sheet::StyleKind::Character,
-    });
+    state.handle_command(ProseCommand::Style(
+        StyleCommand::CreateStyleFromSelection {
+            anchor: (root, Pos::<DocChar>::ZERO),
+            focus: (root, Pos::<DocChar>::new(3)),
+            name: ambre_core::Opaque::new("Lead".to_owned()),
+            kind: crate::logic::document::sheet::StyleKind::Character,
+        },
+    ));
     let sheet = crate::logic::document::sheet::read_sheet(&state.doc, &state.roots);
     let made = sheet
         .iter()
@@ -588,7 +590,9 @@ fn write_the_styles(state: &mut ProseState, root: crate::message::BlockId) {
     let Some(lead) = made.map(|(id, _)| id.clone()) else {
         panic!("the scenario could not make a style");
     };
-    state.handle_command(ProseCommand::DeleteStyle { style: lead });
+    state.handle_command(ProseCommand::Style(StyleCommand::DeleteStyle {
+        style: lead,
+    }));
 }
 
 /// Both sides shown, the first page's own bands on, one band aligned, a

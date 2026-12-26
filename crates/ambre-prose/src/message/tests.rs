@@ -183,15 +183,15 @@ fn an_authored_text_prints_its_length_alone() {
         ),
         format!(
             "{:?}",
-            ProseCommand::ReplaceOne {
+            ProseCommand::Find(FindCommand::ReplaceOne {
                 replacement: secret.clone(),
-            }
+            })
         ),
         format!(
             "{:?}",
-            ProseCommand::ReplaceAll {
+            ProseCommand::Find(FindCommand::ReplaceAll {
                 replacement: secret.clone(),
-            }
+            })
         ),
         format!(
             "{:?}",

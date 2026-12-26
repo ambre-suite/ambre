@@ -12,7 +12,9 @@ use ambre_client_core::dictionary::SpellWord;
 use ambre_core::Validated;
 use ambre_core::index::Len;
 use ambre_prose::logic::gestures;
-use ambre_prose::message::{BlockId, BlockInit, BlockType, DropCapPosition, ProseCommand};
+use ambre_prose::message::{
+    BlockId, BlockInit, BlockType, DropCapPosition, ProseCommand, SpellingCommand,
+};
 use leptos::prelude::*;
 use wasm_bindgen_test::wasm_bindgen_test;
 
@@ -539,13 +541,17 @@ async fn the_spelling_menu_shows_its_suggestions_and_sends_the_row_pressed() {
         page.press_labelled(".ambre-ctx-item", row).await;
     }
     let picks = page.sent.iter().filter_map(|command| match command {
-        ProseCommand::CorrectSpelling {
+        ProseCommand::Spelling(SpellingCommand::CorrectSpelling {
             range: at,
             replacement,
             ..
-        } => Some((replacement.as_str().to_owned(), *at)),
-        ProseCommand::IgnoreSpelling { range: at, .. } => Some(("ignore".to_owned(), *at)),
-        ProseCommand::AddToDictionary { range: at, .. } => Some(("add".to_owned(), *at)),
+        }) => Some((replacement.as_str().to_owned(), *at)),
+        ProseCommand::Spelling(SpellingCommand::IgnoreSpelling { range: at, .. }) => {
+            Some(("ignore".to_owned(), *at))
+        }
+        ProseCommand::Spelling(SpellingCommand::AddToDictionary { range: at, .. }) => {
+            Some(("add".to_owned(), *at))
+        }
         _ => None,
     });
     let expected = ["the", "ignore", "add"].map(|pick| (pick.to_owned(), range));

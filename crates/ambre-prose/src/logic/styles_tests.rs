@@ -8,7 +8,7 @@ use crate::logic::outcome::{ProseOutcome, tree_id};
 use crate::logic::selection::tests::{two_paragraphs, values};
 use crate::message::{
     Align, BlockId, DocChar, MarkAction, ParagraphField, ParagraphStyle, ProseCommand, ProseEvent,
-    ProseRefusal, StyleEdit, StyleId, StyleRefusal,
+    ProseRefusal, StyleCommand, StyleEdit, StyleId, StyleRefusal,
 };
 use ambre_core::index::{Pos, Span};
 use ambre_core::{Opaque, PrintLength, Pt};
@@ -56,19 +56,21 @@ fn create(
     name: &str,
     kind: StyleKind,
 ) -> ProseOutcome {
-    state.handle_command(ProseCommand::CreateStyleFromSelection {
-        anchor,
-        focus,
-        name: Opaque::new(name.to_owned()),
-        kind,
-    })
+    state.handle_command(ProseCommand::Style(
+        StyleCommand::CreateStyleFromSelection {
+            anchor,
+            focus,
+            name: Opaque::new(name.to_owned()),
+            kind,
+        },
+    ))
 }
 
 fn edit(state: &mut ProseState, style: &StyleId, edit: StyleEdit) -> ProseOutcome {
-    state.handle_command(ProseCommand::EditStyle {
+    state.handle_command(ProseCommand::Style(StyleCommand::EditStyle {
         style: style.clone(),
         edit,
-    })
+    }))
 }
 
 /// A paragraph style made of two centred paragraphs, both named on it.
@@ -248,9 +250,9 @@ fn an_edit_writes_one_field_and_a_reset_takes_it_back() {
 fn an_edit_of_a_built_in_writes_into_one_override() {
     let mut state = ProseState::new().expect("a document is built");
     let heading = StyleId::new("heading-1".to_owned());
-    let refused = state.handle_command(ProseCommand::DeleteStyle {
+    let refused = state.handle_command(ProseCommand::Style(StyleCommand::DeleteStyle {
         style: heading.clone(),
-    });
+    }));
     assert_eq!(style_refusal(&refused), Some(StyleRefusal::BuiltIn));
     edit(&mut state, &heading, StyleEdit::SetParagraph(centred()));
     edit(&mut state, &heading, StyleEdit::SetParagraph(spaced(6.0)));
@@ -260,14 +262,14 @@ fn an_edit_of_a_built_in_writes_into_one_override() {
     let paragraph = read.paragraph_of(&heading);
     assert_eq!(paragraph.align, Some(Align::Center));
     assert_eq!(paragraph.space_after, Some(PrintLength::<Pt>::new(6.0)));
-    let rename = state.handle_command(ProseCommand::RenameStyle {
+    let rename = state.handle_command(ProseCommand::Style(StyleCommand::RenameStyle {
         style: StyleId::new("o:heading-1".to_owned()),
         name: Opaque::new("Title".to_owned()),
-    });
+    }));
     assert_eq!(style_refusal(&rename), Some(StyleRefusal::BuiltIn));
-    state.handle_command(ProseCommand::DeleteStyle {
+    state.handle_command(ProseCommand::Style(StyleCommand::DeleteStyle {
         style: heading.clone(),
-    });
+    }));
     assert_eq!(
         sheet(&state).paragraph_of(&heading),
         ParagraphStyle::default()
@@ -337,10 +339,10 @@ fn a_parent_must_be_of_the_same_kind_and_close_no_cycle() {
 fn a_rename_keeps_the_id_every_block_names() {
     let (mut state, first, second, anchor, focus) = fresh();
     let id = made_style(&mut state, anchor, focus, "Centred");
-    let out = state.handle_command(ProseCommand::RenameStyle {
+    let out = state.handle_command(ProseCommand::Style(StyleCommand::RenameStyle {
         style: id.clone(),
         name: Opaque::new("Middle".to_owned()),
-    });
+    }));
     assert!(out.update.is_some());
     let read = sheet(&state);
     let style = read.get(&id).expect("the style is stored");
@@ -348,19 +350,19 @@ fn a_rename_keeps_the_id_every_block_names() {
     for block in [first, second] {
         assert_eq!(state.style_of(&block), Some(id.clone()));
     }
-    let same = state.handle_command(ProseCommand::RenameStyle {
+    let same = state.handle_command(ProseCommand::Style(StyleCommand::RenameStyle {
         style: id.clone(),
         name: Opaque::new("middle".to_owned()),
-    });
+    }));
     assert_eq!(
         style_refusal(&same),
         None,
         "a style may take its own name in other capitals"
     );
-    let empty = state.handle_command(ProseCommand::RenameStyle {
+    let empty = state.handle_command(ProseCommand::Style(StyleCommand::RenameStyle {
         style: id,
         name: Opaque::new(String::new()),
-    });
+    }));
     assert_eq!(style_refusal(&empty), Some(StyleRefusal::EmptyName));
 }
 
@@ -374,7 +376,9 @@ fn a_deleted_style_leaves_the_list_and_the_cascade_reads_through_it() {
     let id = made_style(&mut state, anchor, focus, "Centred");
     let listed = |state: &mut ProseState| values(state, anchor, focus).styles.len();
     assert_eq!(listed(&mut state), 1);
-    let out = state.handle_command(ProseCommand::DeleteStyle { style: id.clone() });
+    let out = state.handle_command(ProseCommand::Style(StyleCommand::DeleteStyle {
+        style: id.clone(),
+    }));
     assert!(out.update.is_some());
     let read = sheet(&state);
     assert!(read.get(&id).is_some_and(NamedStyle::is_deleted), "kept");
@@ -383,7 +387,9 @@ fn a_deleted_style_leaves_the_list_and_the_cascade_reads_through_it() {
         assert_eq!(state.style_of(&block), Some(id.clone()), "no block written");
     }
     assert_eq!(listed(&mut state), 0);
-    let again = state.handle_command(ProseCommand::DeleteStyle { style: id.clone() });
+    let again = state.handle_command(ProseCommand::Style(StyleCommand::DeleteStyle {
+        style: id.clone(),
+    }));
     assert_eq!(style_refusal(&again), Some(StyleRefusal::NoSuchStyle));
     let pick = state.handle_command(ProseCommand::SetSelectionStyle {
         anchor,
@@ -403,7 +409,10 @@ fn a_deleted_style_leaves_the_list_and_the_cascade_reads_through_it() {
 fn an_update_to_match_moves_the_settings_into_the_style() {
     let (mut state, first, second, anchor, focus) = fresh();
     let id = made_style(&mut state, anchor, focus, "Centred");
-    let none = state.handle_command(ProseCommand::UpdateStyleToMatch { anchor, focus });
+    let none = state.handle_command(ProseCommand::Style(StyleCommand::UpdateStyleToMatch {
+        anchor,
+        focus,
+    }));
     assert_eq!(style_refusal(&none), Some(StyleRefusal::NothingToMatch));
     let matchable = |state: &mut ProseState| values(state, anchor, focus).matchable;
     assert_eq!(matchable(&mut state), ambre_core::Availability::Disabled);
@@ -413,7 +422,10 @@ fn an_update_to_match_moves_the_settings_into_the_style() {
         style: spaced(9.0),
     });
     assert_eq!(matchable(&mut state), ambre_core::Availability::Enabled);
-    let out = state.handle_command(ProseCommand::UpdateStyleToMatch { anchor, focus });
+    let out = state.handle_command(ProseCommand::Style(StyleCommand::UpdateStyleToMatch {
+        anchor,
+        focus,
+    }));
     assert!(out.update.is_some());
     assert_eq!(
         sheet(&state).paragraph_of(&id).space_after,
@@ -487,7 +499,9 @@ fn a_split_at_the_end_opens_a_paragraph_of_the_next_style() {
         focus: at(first, 0),
         style: lead.clone(),
     });
-    state.handle_command(ProseCommand::DeleteStyle { style: text });
+    state.handle_command(ProseCommand::Style(StyleCommand::DeleteStyle {
+        style: text,
+    }));
     let end = state.text_of(&first).map_or(0, |text| text.chars().count());
     let gone = split(&mut state, u32::try_from(end).expect("a short text"));
     assert_eq!(state.style_of(&gone), Some(lead));
@@ -533,11 +547,13 @@ fn an_edit_a_rename_and_a_deletion_write_no_block() {
     let other = sheet(&state).get(&two).cloned();
     edit(&mut state, &one, StyleEdit::SetParagraph(spaced(20.0)));
     assert_eq!(sheet(&state).get(&two).cloned(), other, "no other style");
-    state.handle_command(ProseCommand::RenameStyle {
+    state.handle_command(ProseCommand::Style(StyleCommand::RenameStyle {
         style: one.clone(),
         name: Opaque::new("First".to_owned()),
-    });
-    state.handle_command(ProseCommand::DeleteStyle { style: one });
+    }));
+    state.handle_command(ProseCommand::Style(StyleCommand::DeleteStyle {
+        style: one,
+    }));
     assert_eq!(blocks_held(&state), before);
 }
 
@@ -708,9 +724,9 @@ fn a_range_takes_a_live_character_style() {
             .all(|run| run.marks.iter().any(|(key, _)| key.as_str() == "cs"))
     );
     assert!(apply(&mut state, &body()).update.is_none());
-    state.handle_command(ProseCommand::DeleteStyle {
+    state.handle_command(ProseCommand::Style(StyleCommand::DeleteStyle {
         style: strong.clone(),
-    });
+    }));
     assert!(
         apply(&mut state, &strong).update.is_none(),
         "a deleted style"
@@ -735,9 +751,11 @@ fn a_style_reads_its_values_and_an_edit_sends_them_again() {
         })
     };
     edit(&mut state, &lead, StyleEdit::SetParagraph(centred()));
-    let (style, marks) = read(&state.handle_command(ProseCommand::ReadStyle {
-        style: lead.clone(),
-    }))
+    let (style, marks) = read(&state.handle_command(ProseCommand::Style(
+        StyleCommand::ReadStyle {
+            style: lead.clone(),
+        },
+    )))
     .expect("the values of the style");
     assert_eq!(style, lead);
     assert_eq!(
@@ -750,8 +768,8 @@ fn a_style_reads_its_values_and_an_edit_sends_them_again() {
     );
     let after = edit(&mut state, &lead, StyleEdit::SetParagraph(spaced(6.0)));
     assert!(read(&after).is_some(), "an edit sends the values again");
-    let unknown = state.handle_command(ProseCommand::ReadStyle {
+    let unknown = state.handle_command(ProseCommand::Style(StyleCommand::ReadStyle {
         style: StyleId::new("u:none".to_owned()),
-    });
+    }));
     assert_eq!(style_refusal(&unknown), Some(StyleRefusal::NoSuchStyle));
 }

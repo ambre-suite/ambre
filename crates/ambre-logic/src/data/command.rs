@@ -30,8 +30,9 @@ impl LogicState {
         }
         // A word added to the personal dictionary goes to the reader's
         // settings, never to the document (`SETTINGS-071`).
-        if let AppCommand::Prose(ambre_prose::ProseCommand::AddToDictionary { block_id, range }) =
-            &command
+        if let AppCommand::Prose(ambre_prose::ProseCommand::Spelling(
+            ambre_prose::message::SpellingCommand::AddToDictionary { block_id, range },
+        )) = &command
         {
             self.add_to_dictionary(document_id, *block_id, *range);
             return;
