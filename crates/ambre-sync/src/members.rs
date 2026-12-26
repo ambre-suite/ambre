@@ -659,6 +659,7 @@ impl SyncState {
                 rule: self.log_rule(document_id),
                 log_document: self.log_document(document_id),
                 footing: self.footing(document_id),
+                catalogue: self.catalogue_pin(document_id),
             };
             let http = sharing::GlooHttp { auth };
             crate::spawn(async move {

@@ -17,6 +17,9 @@ pub(crate) struct SettleParams {
     pub footing: Footing,
     /// The rule the log walks under (`SYNC-106`).
     pub rule: LogRule,
+    /// The channel key the catalogue pins, which says what departure the new
+    /// key was checked against (`SYNC-223`).
+    pub catalogue: Option<crate::key_vouch::CataloguePin>,
 }
 
 /// Inputs for [`role_change_task`].
@@ -254,7 +257,7 @@ pub(crate) async fn settle_task<H: ShareHttp>(
                     document_id,
                     new_doc_key,
                     link,
-                    departed: log.log().departed_at(),
+                    departed: log.log().owing_departure(p.catalogue),
                 });
                 advanced(event_tx, document_id, log.footing());
                 return;
