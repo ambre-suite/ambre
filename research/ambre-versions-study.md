@@ -97,11 +97,11 @@ added and set in bold. The restored document equals the version, letters, marks,
 | Case | Result |
 |---|---|
 | a block hidden, not swept | it shows again under its own identity, and a cursor set in it before still resolves |
-| a block already swept | it returns with its content under a new identity. Its old cursors point into an empty body, so a comment on it is lost |
+| a block already swept | it returns with its content under a new identity. Its old cursors point into an empty body, so a comment on it is lost: a limit of the feature |
 | two users restore the same swept block at once | both devices converge, and the block stands twice |
 | the size | 1 000 paragraphs, half of them changed: one delta of 7 KB, against 235 KB for the plain `revert_to` on another document |
 
-The double block needs a rule. A block a restore creates carries the identity it replaces, and every reader
+The double block needs a rule, accepted in review. A block a restore creates carries the identity it replaces, and every reader
 keeps one block per such identity. The schema already does so for the paragraph each peer grows in an empty
 document. The writer must also map a cross reference or a note that names a swept block. The program did not
 cover those two.
@@ -123,14 +123,33 @@ A checkout expands the whole history, so its cost follows the count of edits and
 version and opening another adds nothing: the freed memory serves again. But the converter thread shares the
 heap of the page (`ARCH-001`). The peak then stays until a reload, for a feature a user opens once a month.
 
-Two answers, to choose before the code:
+**The ruling (2026-12-26): a module with its own memory**, loaded on the first use and dropped after the
+answer. The shared heap with a ceiling is rejected: it would refuse the long documents, which need versions
+most. The same program measured such a module. It opens the snapshot, goes to the version and answers its
+state alone, without the history.
 
-1. **A module with its own memory**, as the converter modules have. It opens the version, answers with the
-   state alone, about 2 MB on the second document, and is dropped with its memory. It costs a second copy of
-   Loro to download, on the first use alone. This page recommends it.
-2. **The shared heap**, with a ceiling on the count of edits past which a phone refuses to open a version.
+| Document | Memory of the module, then freed | Its answer | The page before, with the answer open | Time |
+|---|---|---|---|---|
+| 600 paragraphs, 12 000 edits | 17 MB | 0.4 MB | 4 MB, 5 MB | 0.14 s |
+| 3 000 paragraphs, 60 000 edits | 84 MB | 1.9 MB | 16 MB, 22 MB | 0.52 s |
+| 6 000 paragraphs, 240 000 edits | 269 MB | 4.4 MB | 38 MB, 49 MB | 2.0 s |
 
-Not measured: a real phone, the size of that module, and the layout of the old state in the view.
+* **Size.** 411 KB in brotli when built for size, 525 KB when built for speed, under the limit of 700 KB. The
+  module holds Loro and one function, before any `wasm-opt` pass.
+* **What the view reads.** The CRDT never leaves the Logic thread (`PROSE-001`), and the view reads pages, cells
+  or items that Logic lays out. So something must hold the old state while the user reads it. A second
+  application state over the answer costs the page 6 MB on the second document, and goes with the view. The
+  other way puts the whole logic of each application in the module, which would then pass the limit.
+* **Offline.** A module fetched once stays in the cache under its hashed name, so it opens offline from then on.
+  A first use offline shows "Connect once to open old versions". Keeping it with the offline files would cost
+  every user 411 KB for a rare action.
+* **The copy of a document stays where it is.** It opens the present state and runs no checkout. On the second
+  document an open costs 16 MB, not 70. Moving it would save little.
+
+The peak of the module still exists while it runs. A phone that refuses 269 MB must read a clear message, and
+the document must stay open.
+
+Not measured: a real phone, and the layout of the old state in the view.
 
 ## 6. Two additions of the review
 
