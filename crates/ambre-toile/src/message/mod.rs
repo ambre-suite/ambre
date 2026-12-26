@@ -29,6 +29,8 @@ mod element;
 mod error;
 /// The events of the engine, `ToileEvent`.
 mod event;
+/// The outline of each shape of a flow chart.
+mod flow_shape;
 /// The stroke sample, the connector anchoring and the camera.
 mod geometry;
 /// The minted id of a node.

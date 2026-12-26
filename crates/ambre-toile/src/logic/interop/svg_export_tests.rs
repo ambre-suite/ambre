@@ -295,7 +295,7 @@ fn a_flow_shape_leaves_as_the_path_the_board_paints() {
             kind: ElementKind::Shape(ShapeKind::Flow(shape)),
             ..rect_el()
         };
-        let painted = crate::ui::walk::flow_path(shape, el.rect).to_svg();
+        let painted = shape.drawing(el.rect).to_svg();
         let svg = export_svg(&[el]).document;
         assert!(
             svg.contains(&format!("<path d=\"{painted}\" fill=\"#3366cc\"")),

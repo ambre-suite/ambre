@@ -35,8 +35,7 @@ use super::tool::{
 use super::viewport::ViewportTransform;
 pub use super::walk::DecodedImage;
 use super::walk::{
-    BoardView, BoardWalk, ellipse_path, flow_path, polyline_path, rect_path, roundrect_path,
-    triangle_path,
+    BoardView, BoardWalk, ellipse_path, polyline_path, rect_path, roundrect_path, triangle_path,
 };
 pub(crate) use super::walk::{paint_label_plate, rotate_about};
 
@@ -452,7 +451,7 @@ fn paint_preview<S: DrawSurface>(
             ShapeKind::Ellipse => surface.stroke_path(&ellipse_path(*rect), &brush, &px(1.5)),
             ShapeKind::Triangle => surface.stroke_path(&triangle_path(*rect), &brush, &px(1.5)),
             ShapeKind::Flow(shape) => {
-                surface.stroke_path(&flow_path(*shape, *rect), &brush, &px(1.5));
+                surface.stroke_path(&shape.drawing(*rect), &brush, &px(1.5));
             }
             ShapeKind::Line => {
                 let mut p = BezPath::new();

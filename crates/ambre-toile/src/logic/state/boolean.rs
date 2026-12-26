@@ -152,7 +152,7 @@ fn element_world_path(em: &Fields<ElementKey>) -> Option<BezPath> {
         ShapeKind::Rect => bounds.to_path(FLATTEN_TOL.get().get()),
         ShapeKind::Ellipse => Ellipse::from_rect(bounds).to_path(FLATTEN_TOL.get().get()),
         ShapeKind::Triangle => crate::ui::hit::triangle_path(bounds),
-        ShapeKind::Flow(shape) => crate::ui::walk::flow_outline(shape, bounds),
+        ShapeKind::Flow(shape) => shape.outline(bounds),
         ShapeKind::Line => {
             let mut p = BezPath::new();
             p.move_to((bounds.x0, bounds.y0));

@@ -1,7 +1,6 @@
 //! The paths the board strokes and fills for each shape.
 
 use super::*;
-use crate::message::FlowShape;
 use ambre_core::{Board, Px};
 use kurbo::{PathSeg, Vec2};
 
@@ -46,87 +45,6 @@ pub(crate) fn ellipse_path(b: Rect) -> BezPath {
     p.curve_to((c.x + kx, c.y - ry), (c.x + rx, c.y - ky), (c.x + rx, c.y));
     p.close_path();
     p
-}
-
-/// How far a slanted side of a flow shape leans, as a share of the width.
-const FLOW_SLANT: f64 = 0.18;
-
-/// Half the height of the lid of a cylinder, as a share of its height.
-const LID_SHARE: f64 = 0.13;
-
-/// The tallest half lid, so a tall cylinder keeps a flat lid.
-const LID_MAX: Px<Board> = Px::<Board>::new(12.0);
-
-/// Half the height of the lid of the cylinder drawn in `b`.
-fn half_lid(b: Rect) -> f64 {
-    (b.height() * LID_SHARE).min(LID_MAX.get())
-}
-
-/// The outline of a flow shape inscribed in `b`, as one closed path. The pick
-/// and the boolean operations read it.
-pub(crate) fn flow_outline(shape: FlowShape, b: Rect) -> BezPath {
-    let c = b.center();
-    let lean = b.width() * FLOW_SLANT;
-    let corners: &[(f64, f64)] = match shape {
-        FlowShape::Diamond => &[(c.x, b.y0), (b.x1, c.y), (c.x, b.y1), (b.x0, c.y)],
-        FlowShape::Parallelogram => &[
-            (b.x0 + lean, b.y0),
-            (b.x1, b.y0),
-            (b.x1 - lean, b.y1),
-            (b.x0, b.y1),
-        ],
-        FlowShape::Hexagon => &[
-            (b.x0 + lean, b.y0),
-            (b.x1 - lean, b.y0),
-            (b.x1, c.y),
-            (b.x1 - lean, b.y1),
-            (b.x0 + lean, b.y1),
-            (b.x0, c.y),
-        ],
-        FlowShape::Cylinder => {
-            let lid = half_lid(b);
-            let mut p = BezPath::with_capacity(7);
-            p.move_to((b.x0, b.y0 + lid));
-            half_ellipse(&mut p, (b.x0, b.x1), b.y0 + lid, -lid);
-            p.line_to((b.x1, b.y1 - lid));
-            half_ellipse(&mut p, (b.x1, b.x0), b.y1 - lid, lid);
-            p.close_path();
-            return p;
-        }
-    };
-    let mut p = BezPath::with_capacity(corners.len() + 1);
-    for (at, corner) in corners.iter().enumerate() {
-        if at == 0 {
-            p.move_to(*corner);
-        } else {
-            p.line_to(*corner);
-        }
-    }
-    p.close_path();
-    p
-}
-
-/// What the board paints for a flow shape: its outline, and the front edge of
-/// the lid of a cylinder. The edge turns the way the outline does, so a
-/// non-zero fill leaves no hole under it.
-pub(crate) fn flow_path(shape: FlowShape, b: Rect) -> BezPath {
-    let mut p = flow_outline(shape, b);
-    if shape == FlowShape::Cylinder {
-        let lid = half_lid(b);
-        p.move_to((b.x1, b.y0 + lid));
-        half_ellipse(&mut p, (b.x1, b.x0), b.y0 + lid, lid);
-    }
-    p
-}
-
-/// Half an ellipse from `x.0` to `x.1` at the height `y`, bulging by `ry`: two
-/// cubics, for the reason [`ellipse_path`] gives.
-fn half_ellipse(p: &mut BezPath, x: (f64, f64), y: f64, ry: f64) {
-    let c = x.0.midpoint(x.1);
-    let kx = (x.1 - c) * KAPPA;
-    let ky = ry * KAPPA;
-    p.curve_to((x.0, y + ky), (c - kx, y + ry), (c, y + ry));
-    p.curve_to((c + kx, y + ry), (x.1, y + ky), (x.1, y));
 }
 
 /// A rounded rectangle inscribed in `b`, as a path. Used for the

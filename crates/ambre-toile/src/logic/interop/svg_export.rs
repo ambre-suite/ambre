@@ -182,7 +182,7 @@ fn element_shape(el: &ExportElement) -> Option<String> {
         }
         ElementKind::Shape(ShapeKind::Flow(shape)) => Some(format!(
             "<path d=\"{}\"{}/>",
-            crate::ui::walk::flow_path(shape, r).to_svg(),
+            shape.drawing(r).to_svg(),
             paint_attrs(el)
         )),
         ElementKind::Shape(ShapeKind::Path) => {

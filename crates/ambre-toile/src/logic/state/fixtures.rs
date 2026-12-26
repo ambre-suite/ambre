@@ -297,7 +297,10 @@ impl FixtureGen for ToileFixture {
         //
         // 6: the text element carries a look of each family, and stands at
         // the middle of its box (`TOILE-327`, `TOILE-329`).
-        Version::<Generator>::new(6)
+        //
+        // 7: the board holds one of each closed shape (`TOILE-309`). An
+        // artifact frozen before holds six shapes of three kinds.
+        Version::<Generator>::new(7)
     }
 
     fn build(&self) -> ambre_core::Payload<ambre_core::PlaintextContainer> {

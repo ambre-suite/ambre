@@ -362,10 +362,16 @@ fn map_element(el: &PptxElement, fit: &Fit, report: &mut ToileReport) -> Option<
             Item::Shape(labelled("Triangle", Geometry::Triangle))
         }
         // The outline alone: a reader may fill a second subpath as a hole.
-        ElementKind::Shape(ShapeKind::Flow(shape)) => Item::Shape(labelled(
-            shape_name(shape),
-            Geometry::Freeform(segments(&crate::ui::walk::flow_outline(shape, e.rect), fit)),
-        )),
+        ElementKind::Shape(ShapeKind::Flow(shape)) => {
+            let name = match shape {
+                FlowShape::Diamond => "Diamond",
+                FlowShape::Parallelogram => "Parallelogram",
+                FlowShape::Cylinder => "Cylinder",
+                FlowShape::Hexagon => "Hexagon",
+            };
+            let outline = segments(&shape.outline(e.rect), fit);
+            Item::Shape(labelled(name, Geometry::Freeform(outline)))
+        }
         // A line has no inside to fill.
         ElementKind::Shape(ShapeKind::Line) => Item::Shape(Shape {
             fill: None,
@@ -480,16 +486,6 @@ fn segments(path: &BezPath, fit: &Fit) -> Vec<PathSegment> {
             PathEl::ClosePath => PathSegment::Close,
         })
         .collect()
-}
-
-/// The name a flow shape carries in the file.
-fn shape_name(shape: FlowShape) -> &'static str {
-    match shape {
-        FlowShape::Diamond => "Diamond",
-        FlowShape::Parallelogram => "Parallelogram",
-        FlowShape::Cylinder => "Cylinder",
-        FlowShape::Hexagon => "Hexagon",
-    }
 }
 
 /// The body `body` in the face, the size, the ink and the emphasis of

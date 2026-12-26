@@ -677,8 +677,8 @@ ambre-toile | src/message/link.rs | crate::message::link | LinkTarget::to_bytes(
 ambre-toile | src/message/identity.rs | crate::message::identity | NodeId::decode(s) | param | &str	generic	enum<->stored string codec at the CRDT boundary: the text a layers entry holds, parsed into a NodeId
 ambre-toile | src/message/identity.rs | crate::message::identity | NodeId::encode() | ret | String	generic	enum<->stored string codec at the CRDT boundary: the text a layers entry holds for a NodeId
 ambre-toile | src/message/present.rs | crate::message::present | PresentMode::is_presenting() | ret | bool	generic	named flag, setter of a flag, or predicate
-ambre-toile | src/message/element.rs | crate::message::element | ShapeKind::from_tag(s) | param | &str	newtype-inner	closed-set enum tag codec
-ambre-toile | src/message/element.rs | crate::message::element | ShapeKind::tag() | ret | &'static str	newtype-inner	closed-set enum tag codec
+ambre-toile | src/message/element.rs | crate::message::element | ShapeKind::from_tag(s) | param | &str	generic	the codec of an enum that carries data: the shape tag the store holds and the reader matches back
+ambre-toile | src/message/element.rs | crate::message::element | ShapeKind::tag() | ret | &'static str	generic	the codec of an enum that carries data: the shape tag the store holds and the reader matches back
 ambre-toile | src/message/present.rs | crate::message::present | SlideChange.notes | field | String	free-text	user text
 ambre-toile | src/message/args.rs | crate::message::args | TextDelta.insert | field | String	free-text	inserted text of the splice
 ambre-toile | src/message/command.rs | crate::message::command | ToileCommand::CreateComment.body | field | String	free-text	user text
@@ -4511,6 +4511,7 @@ ambre-toile | src/logic/document/body_marks.rs | crate::logic::document::body_ma
 ambre-toile | src/logic/document/body_marks.rs | crate::logic::document::body_marks | list_item(code) | param | i64	generic	the i64 a Loro mark holds, decoded into a list item
 ambre-toile | src/logic/document/body_marks.rs | crate::logic::document::body_marks | take(key) | param | &str	foreign-api	the name of a mark as Loro hands it
 ambre-toile | src/logic/document/schema.rs | crate::logic::document::schema | body_looks_v4() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-toile | src/logic/document/schema.rs | crate::logic::document::schema | flow_shapes_v5() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-toile | src/logic/interop/pptx_export.rs | crate::logic::interop::pptx_export | Fit.scale | field | f64	math	a scalar multiplier: the factor from world units to points on a slide
 ambre-toile | src/logic/interop/pptx_export.rs | crate::logic::interop::pptx_export | PptxConnector.caption | field | String	free-text	the caption on a connector, as the user typed it
 ambre-toile | src/logic/interop/pptx_export.rs | crate::logic::interop::pptx_export | PptxSlideSource.name | field | String	free-text	the title of a frame, as the user typed it

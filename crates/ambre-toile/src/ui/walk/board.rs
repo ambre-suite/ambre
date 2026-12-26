@@ -4,7 +4,7 @@ use super::super::label::{LABEL_FONT_SIZE, label_rect};
 use super::body::paint_text;
 use super::ink::{SHAPE_LABEL_SIZE, shape_ink, sticky_ink};
 use super::paths::{
-    arrow_head, ellipse_path, flow_path, polyline_path, rect_path, roundrect_into, roundrect_path,
+    arrow_head, ellipse_path, polyline_path, rect_path, roundrect_into, roundrect_path,
 };
 use crate::logic::animate::AnimatedElement;
 use crate::message::{
@@ -488,7 +488,7 @@ fn paint_element(
         DisplayGeom::Ellipse(_) => fill_and_stroke(surface, &ellipse_path(bounds), &style),
         DisplayGeom::Triangle(_) => fill_and_stroke(surface, &triangle_path(bounds), &style),
         DisplayGeom::Flow(shape, _) => {
-            fill_and_stroke(surface, &flow_path(*shape, bounds), &style);
+            fill_and_stroke(surface, &shape.drawing(bounds), &style);
         }
         DisplayGeom::Path(p) => fill_and_stroke(surface, p, &style),
         DisplayGeom::Stroke(pts) => {
