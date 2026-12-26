@@ -246,9 +246,11 @@ bound holds each field on its own, so the far edge of a box can reach twice the 
 | Lock and Unlock, in the object menu or the context menu | `LockElements` (`features/ambre-spec-toile-menus.md`) |
 | the eight align and distribute entries, in the object menu or the context menu | `AlignElements` (`features/ambre-spec-toile-menus.md`) |
 
-**What a lock looks like.** A locked element shows no handles and cannot be picked, so it stops
+**What a lock looks like.** A locked element shows no handles and no click picks it, so it stops
 absorbing clicks over a background someone drew on
-(`features/ambre-spec-toile-selection.md`). The flag binds every command but the lock itself
+(`features/ambre-spec-toile-selection.md`). A right-click still reaches it, to unlock it
+(`TOILE-UI-535`). A locked group holds its members out of reach with it. A locked frame holds itself
+alone, and its content stays free. The flag binds every command but the lock itself
 (`TOILE-033`).
 
 **A lock inside a container.** The lock fixes an element where it lies in its container, so the
@@ -303,9 +305,6 @@ selection toolbar carries style, not geometry.
 
 ## 6. NOT BUILT, AND NOT YET RULED
 
-* **Select-all takes locked elements** (`TOILE-UI-033`). It walks what is displayed rather than
-  what is pickable. The delete that follows spares them, but the selection still names elements no
-  command will change.
 * **A refusal says nothing to anyone** (`TOILE-033`). Every handler that honours the lock returns an
   empty change list, not an error. No notice, no cursor, no log, and the same silence for the user
   who attempted the write as for the peers who did not.

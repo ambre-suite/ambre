@@ -44,6 +44,9 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `TOILE-UI-048` | `POST` | A right-click whose target is already selected MUST keep the whole selection. | this spec section 3 | `ambre_toile::ui::view::driver::view_tests::a_right_click_inside_the_selection_keeps_it` | none | verified |
 | `TOILE-UI-127` | `POST` | A right-click on an element outside the selection MUST collapse the selection to that element. | this spec section 3 | `ambre_toile::ui::view::driver::view_tests::a_right_click_outside_the_selection_collapses_it` | none | verified |
+| `TOILE-UI-535` | `POST` | A right-click with nothing unlocked under it MUST select alone the outermost locked element there, with Unlock in its menu. | this spec section 3; `TOILE-UI-006` | `ambre_toile::ui::view::driver::view_tests::locked::a_right_click_alone_reaches_a_locked_element` -- a click, a marquee and a drag leave it; `ambre_toile::ui::view::driver::view_tests::locked::an_unlocked_element_wins_over_a_locked_one`; `ambre_toile::ui::view::driver::view_tests::locked::a_right_click_selects_what_holds_the_lock` -- a locked group, then a locked member; `ambre_toile::ui::view::driver::view_tests::locked::the_title_of_a_locked_frame_answers_a_right_click`; `ambre_belt::toile::tests::locked::a_locked_element_is_unlocked_after_the_board_opens_again` -- browser tier: a rectangle, a group and a frame, each locked and unlocked from the menu, with the board opened again between | none | verified |
+| `TOILE-UI-536` | `POST` | A finger held still on the board, off the unlocked elements, MUST open the context menu a right-click opens there. | this spec section 3; `KINETIC-014` | `ambre_toile::ui::view::driver::view_tests::locked::a_finger_held_on_a_locked_element_opens_its_menu` -- once, and never after a pan; `ambre_belt::toile::tests::locked::a_finger_held_on_a_locked_element_unlocks_it` -- browser tier | none | verified |
+| `TOILE-UI-537` | `POST` | A lock or an unlock of the lone selected element MUST be announced to a screen reader. | this spec section 3; `CHROME-023` | `ambre_belt::toile::tests::locked::a_locked_element_is_unlocked_after_the_board_opens_again` -- browser tier: the live region says the element is locked, then no longer says it | none | verified |
 | `TOILE-UI-128` | `POST` | A right-click that hits nothing MUST clear the selection, even when the point lies inside the selection box. | this spec section 3 | `ambre_toile::ui::view::driver::view_tests::a_right_click_on_nothing_clears_the_selection` -- it right-clicks the gap between two selected notes | none | verified |
 | `TOILE-UI-129` | `POST` | An empty selection MUST publish the empty-canvas scope. | this spec section 2 | `ambre_toile::ui::menu::tests::empty_selection_is_empty_canvas_scope` -- it reads the scope as the default and not over a selection | none | verified |
 | `TOILE-UI-130` | `POST` | The scope MUST carry the number of selected elements. | this spec section 2 | `ambre_toile::ui::menu::tests::single_unlocked_element_scope` -- a count of one; `ambre_toile::ui::menu::tests::multi_selection_enables_group` -- a count of two | none | verified |
@@ -108,7 +111,7 @@ status values are normative in `ambre-spec-template.md`.
   by the feature that owns the command.
 * **Boundary.** none: a menu is view state on the UI thread, where `UI-THREAD-004` bans a network,
   crypto or persistence path. What an entry commits leaves as a command.
-* **Verification.** 61 `verified`, 1 `unimplemented`. What holds is the entry set, the omission of
+* **Verification.** 64 `verified`, 1 `unimplemented`. What holds is the entry set, the omission of
   what does not apply and the home of each other command. A scope reads the whole selection
   (`TOILE-UI-134`). The host view drives the right-click and each zoom entry, and presses a shown
   chord on a twin board. An unknown id is refused, and an entry that changes nothing says why, while
@@ -193,6 +196,18 @@ target is the enclosing group and not the node under the cursor. A click whose t
 keeps the whole set, so the menu acts on it (`TOILE-UI-048`). A click on an element outside it collapses to
 that element (`TOILE-UI-127`). A click that hits nothing clears the selection, including one that lands in the
 gap between two selected elements (`TOILE-UI-128`).
+
+**The way back from a lock.** A click and a marquee skip a locked element, so it serves as a
+background (`TOILE-UI-006`). A right-click reaches it where nothing unlocked lies, and selects it alone
+(`TOILE-UI-535`). A finger held still does the same (`TOILE-UI-536`).
+
+From a member of a locked group, a right-click selects the group. A locked member of a group that is not
+locked is selected by itself, since the menu of the group would unlock nothing. A frame answers from its
+title too. An arrow carries no lock and has no menu, so it hides no locked element under it.
+
+A screen reader hears the kind of the element, its text, and that it is locked. It hears the lock change
+too (`TOILE-UI-537`). A key reaches a locked element only while it is selected: the menu keys then open
+its menu.
 
 **The home of each other command.** The board lays out no menu bar (`CHROME-160`). Each command the
 context menu does not carry lives in its home region (`ambre-spec-shell.md section 2`), and the

@@ -10,7 +10,7 @@
 // Pure geometry -- host-tested, no `cfg(wasm32)`, no GPU.
 // ============================================================================
 
-use crate::message::{DisplayElement, DisplayGeom, DisplayNode};
+use crate::message::{DisplayElement, DisplayGeom, DisplayNode, LockState};
 use ambre_core::id::{Element, Id};
 use ambre_draw::{BezPath, Point, Rect};
 use kurbo::{ParamCurveNearest, Shape};
@@ -40,11 +40,14 @@ pub fn pick_floor(cam: &ViewportTransform) -> Px<Board> {
 
 /// Exact hit-test of one element against a world-space point. `pick` is the
 /// floor of a stroke's reach, in world units (see [`pick_floor`]). `false`
-/// for a `Group` (it paints nothing; selection resolves through membership,).
+/// for a `Group` (it paints nothing; selection resolves through membership,),
+/// and for a locked element.
 pub fn exact_hit(elem: &DisplayElement, world_pt: Point, pick: Px<Board>) -> bool {
-    if elem.locked == crate::message::LockState::Locked {
-        return false;
-    }
+    elem.locked == LockState::Unlocked && covers(elem, world_pt, pick)
+}
+
+/// Whether the geometry of `elem` holds the point, locked or not.
+fn covers(elem: &DisplayElement, world_pt: Point, pick: Px<Board>) -> bool {
     // Undo the element's rotation: geometry below is in the unrotated frame.
     let local = elem.transform.inverse() * world_pt;
     match &elem.geom {
@@ -65,8 +68,8 @@ pub fn exact_hit(elem: &DisplayElement, world_pt: Point, pick: Px<Board>) -> boo
     }
 }
 
-/// The frame whose title band holds the screen point `screen_pt`, top-most
-/// first (`TOILE-254`).
+/// The frame of lock state `lock` whose title band holds the screen point
+/// `screen_pt`, top-most first (`TOILE-254`).
 ///
 /// A frame's title sits outside its box, so the ordinary hit test cannot see
 /// it: this is what makes a title clickable. Screen space, because that is
@@ -75,11 +78,12 @@ pub fn frame_title_at(
     vp: &crate::message::DisplayViewport,
     screen_pt: Point,
     cam: &ViewportTransform,
+    lock: LockState,
 ) -> Option<Id<Element>> {
     // Reverse paint order: the band drawn last is the one on top, so it takes
     // the press where two overlap.
     super::render::frame_bands(vp, cam)
-        .filter(|(_, band, _)| band.contains(screen_pt))
+        .filter(|(e, band, _)| e.locked == lock && band.contains(screen_pt))
         .last()
         .map(|(e, _, _)| e.id.clone())
 }
@@ -163,6 +167,17 @@ fn point_segment_distance(p: Point, a: Point, b: Point) -> Px<Board> {
 /// element that passes `exact_hit` wins (first hit walking front-to-back).
 /// `pick` is the pointer's reach in world units (see [`pick_floor`]).
 pub fn hit_topmost(nodes: &[DisplayNode], world_pt: Point, pick: Px<Board>) -> Option<Id<Element>> {
+    topmost_of(nodes, world_pt, pick, LockState::Unlocked)
+}
+
+/// The top-most element of lock state `lock` under `world_pt`. A right-click
+/// alone asks for a locked one (`TOILE-UI-006`).
+pub(crate) fn topmost_of(
+    nodes: &[DisplayNode],
+    world_pt: Point,
+    pick: Px<Board>,
+    lock: LockState,
+) -> Option<Id<Element>> {
     nodes
         .iter()
         .rev()
@@ -170,7 +185,7 @@ pub fn hit_topmost(nodes: &[DisplayNode], world_pt: Point, pick: Px<Board>) -> O
             DisplayNode::Element(e) => Some(e),
             DisplayNode::Connector(_) => None,
         })
-        .find(|e| exact_hit(e, world_pt, pick))
+        .find(|e| e.locked == lock && covers(e, world_pt, pick))
         .map(|e| e.id.clone())
 }
 
@@ -212,9 +227,7 @@ pub fn marquee_hits(nodes: &[DisplayNode], rect: Rect) -> Vec<Id<Element>> {
             DisplayNode::Element(e) => Some(e),
             DisplayNode::Connector(_) => None,
         })
-        .filter(|e| {
-            e.locked == crate::message::LockState::Unlocked && !matches!(e.geom, DisplayGeom::Group)
-        })
+        .filter(|e| e.locked == LockState::Unlocked && !matches!(e.geom, DisplayGeom::Group))
         .filter(|e| {
             let b = rotated_aabb(e);
             if rect.union(b) == rect {

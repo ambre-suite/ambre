@@ -308,6 +308,26 @@ impl ToileState {
             .cloned()
     }
 
+    /// Every element inside the groups `locked`, at any depth. A locked group
+    /// holds its members in place, so no pick reaches one of them
+    /// (`TOILE-UI-006`). A frame's lock holds the frame alone.
+    ///
+    /// One walk down from the locked groups, never one climb per element: a
+    /// peer writes the nesting, and nothing bounds its depth (`TOILE-306`).
+    pub(super) fn held_by(&self, mut locked: Vec<Id<Element>>) -> HashSet<Id<Element>> {
+        let mut held = HashSet::default();
+        while let Some(group) = locked.pop() {
+            for member in self.children_of(&group) {
+                if self.enclosing_group(&member).as_ref() == Some(&group)
+                    && held.insert(member.clone())
+                {
+                    locked.push(member);
+                }
+            }
+        }
+        held
+    }
+
     /// Remove every entry of `child` from the `children` list of `parent`,
     /// a group or a frame. Two concurrent adds leave one id on a list twice.
     /// The cache forgets the link even when `parent` is gone, as a
