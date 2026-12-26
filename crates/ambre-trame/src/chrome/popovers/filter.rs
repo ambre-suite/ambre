@@ -2,12 +2,13 @@
 // The shared autofilter popover: the view of `ui::filter_form_state`.
 
 use super::*;
-use ambre_chrome::{For, Show};
+use crate::message::ViewCriterion;
+use ambre_chrome::{For, PageAccess, Show, Writing};
 use ambre_core::{Commands, StaticKey};
 
 pub use crate::ui::commands::SheetFilter;
 pub use crate::ui::filter_form_state::FilterPopoverState;
-use crate::ui::filter_form_state::{Ask, FilterMode, Msg, State};
+use crate::ui::filter_form_state::{Ask, Audience, FilterMode, Msg, State};
 
 /// The condition operators offered by the popover, paired with their labels.
 /// The `<select>` index maps back to the [`FilterOp`] of a pick.
@@ -28,7 +29,8 @@ const FILTER_OPS: &[(FilterOp, &str)] = &[
 /// The shared filter popover (`trame-shared-filter`), anchored under the active
 /// column header. It offers a "by values" mode (a checkbox list of the column's
 /// distinct visible values) and a minimal "by condition" mode (operator + value).
-/// Applying fires `on_apply` with the chosen [`FilterKind`]; "Clear filter"
+/// "For everyone" fires `on_apply` with the chosen [`FilterKind`], and "Only for
+/// me" fires `on_own`. A reader sees the second alone (`TRAME-UI-320`). "Clear filter"
 /// routes through `on_command`, the shared command path. `values` is fed by the
 /// launcher from [`crate::message::TrameEvent::ColumnValues`].
 #[component]
@@ -36,6 +38,7 @@ pub fn FilterPopover(
     state: RwSignal<Option<FilterPopoverState>>,
     values: RwSignal<Vec<String>>,
     on_apply: Callback<FilterKind>,
+    on_own: Callback<ViewCriterion>,
     on_command: Callback<StaticKey<Commands>>,
 ) -> impl IntoView {
     // The first page already shows a popover open at the mount.
@@ -44,7 +47,15 @@ pub fn FilterPopover(
         let asks = form.try_update(|form| form.update(msg));
         for ask in asks.into_iter().flatten() {
             match ask {
-                Ask::Apply(kind) => on_apply.run(kind),
+                Ask::Apply(Audience::Everyone, kind) => on_apply.run(kind),
+                Ask::Apply(Audience::Me, kind) => {
+                    if let Some(place) = state.get_untracked() {
+                        on_own.run(ViewCriterion {
+                            col: place.col,
+                            kind,
+                        });
+                    }
+                }
                 Ask::Clear => on_command.run(CLEAR_FILTER),
                 Ask::Close => state.set(None),
             }
@@ -55,6 +66,8 @@ pub fn FilterPopover(
 
     // The list builds rows, so a letter typed in the condition must not run it.
     let listed = Memo::new(move |_| form.with(|form| form.listed().to_vec()));
+    let access = PageAccess::here();
+    let writes = move || access.writing() == Writing::Allowed;
     let mode_is = move |mode| form.with(|form| form.mode() == mode);
 
     view! {
@@ -143,12 +156,22 @@ pub fn FilterPopover(
                 </Show>
 
                 <div class="ambre-filter-actions">
-                    <button class="primary" on:click=move |_| send(Msg::ApplyPressed)>
-                        {ambre_commands::tr!("Apply")}
+                    {move || writes().then(|| view! {
+                        <button class="primary" on:click=move |_| send(Msg::ApplyPressed(Audience::Everyone))>
+                            {ambre_commands::tr!("For everyone")}
+                        </button>
+                    })}
+                    <button
+                        class:primary=move || !writes()
+                        on:click=move |_| send(Msg::ApplyPressed(Audience::Me))
+                    >
+                        {ambre_commands::tr!("Only for me")}
                     </button>
-                    <button on:click=move |_| send(Msg::ClearPressed)>
-                        {ambre_commands::tr!("Clear filter")}
-                    </button>
+                    {move || writes().then(|| view! {
+                        <button on:click=move |_| send(Msg::ClearPressed)>
+                            {ambre_commands::tr!("Clear filter")}
+                        </button>
+                    })}
                     <button on:click=move |_| send(Msg::CancelPressed)>
                         {ambre_commands::tr!("Cancel")}
                     </button>

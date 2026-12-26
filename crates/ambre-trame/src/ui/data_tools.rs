@@ -372,7 +372,7 @@ pub fn filter_view_commands(filter: cmd::SheetFilter, view: ViewOpen) -> Vec<Sta
 }
 
 /// Whether the user has a filter view open on the active sheet.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub enum ViewOpen {
     /// The sheet shows the filter everyone shares.
     #[default]

@@ -887,10 +887,6 @@ msgstr "Apparence"
 msgid "Applies to"
 msgstr "S'applique à"
 
-#: crates/ambre-trame/src/chrome/popovers/filter.rs
-msgid "Apply"
-msgstr "Appliquer"
-
 #: crates/ambre-commands/src/interop.rs
 msgid "approximated"
 msgstr "approché"
@@ -6835,10 +6831,6 @@ msgstr "Liste de tâches"
 msgid "Teal"
 msgstr "Sarcelle"
 
-#: crates/ambre-trame/src/chrome/view_bar.rs
-msgid "Temporary view"
-msgstr "Vue temporaire"
-
 #: crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/chrome/text_bar.rs crates/ambre-prose/src/ui/slash.rs crates/ambre-toile/src/chrome/style/sections.rs crates/ambre-toile/src/ui/a11y.rs crates/ambre-toile/src/ui/commands.rs crates/ambre-toile/src/ui/panel.rs crates/ambre-trame/src/chrome/data_panel.rs crates/ambre-trame/src/chrome/popovers/style.rs
 msgid "Text"
 msgstr "Texte"
@@ -9067,3 +9059,39 @@ msgstr "Choisissez un remplissage, une couleur de texte ou le gras."
 #: crates/ambre-trame/src/chrome/cond_format_panel.rs
 msgid "Save the format"
 msgstr "Enregistrer la mise en forme"
+
+#: crates/ambre-trame/src/chrome/popovers/filter.rs
+msgid "For everyone"
+msgstr "Pour tout le monde"
+
+#: crates/ambre-trame/src/chrome/popovers/filter.rs
+msgid "Only for me"
+msgstr "Pour moi seulement"
+
+#: crates/ambre-trame/src/chrome/view_bar.rs
+msgid "Save for everyone"
+msgstr "Enregistrer pour tout le monde"
+
+#: crates/ambre-trame/src/chrome/view_bar.rs
+msgid "Nobody else sees this filter."
+msgstr "Personne d’autre ne voit ce filtre."
+
+#: crates/ambre-trame/src/chrome/views_panel.rs
+msgid "Rename the view"
+msgstr "Renommer la vue"
+
+#: crates/ambre-trame/src/chrome/views_panel.rs
+msgid "New name of the view"
+msgstr "Nouveau nom de la vue"
+
+#: crates/ambre-trame/src/chrome/views_panel.rs
+msgid "Save the name of the view"
+msgstr "Enregistrer le nom de la vue"
+
+#: crates/ambre-trame/src/chrome/views_panel.rs
+msgid "Give the view a name."
+msgstr "Donnez un nom à la vue."
+
+#: crates/ambre-trame/src/chrome/views_panel.rs
+msgid "Somebody deleted this view."
+msgstr "Quelqu’un a supprimé cette vue."

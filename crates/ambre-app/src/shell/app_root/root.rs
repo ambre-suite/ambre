@@ -518,6 +518,17 @@ pub(crate) fn AppRoot() -> impl IntoView {
         let trame = trame.clone();
         move |kind| trame(TrameIntent::Filter(kind))
     });
+    // "Only for me" opens a view of the sheet the popover stands on,
+    // and writes nothing.
+    let on_filter_own = Callback::new({
+        let trame = trame.clone();
+        move |criterion| {
+            trame(TrameIntent::FilterOwn(
+                active_sheet.get_untracked(),
+                criterion,
+            ))
+        }
+    });
     // A pick in the dropdown of a list cell writes its value on the shared
     // command path (`trame-cell-editing`).
     let on_cell_pick = Callback::new({
@@ -1199,14 +1210,16 @@ pub(crate) fn AppRoot() -> impl IntoView {
         <ContextMenu pos=ctx_menu entries=ctx_entries on_command=on_command title=ctx_title count=ctx_count />
 
         // Shared filter popover (`trame-shared-filter`), under the active column.
-        <WriterOnly>
-            <trame_chrome::FilterPopover
-                state=filter_popover
-                values=filter_values
-                on_apply=on_filter_apply
-                on_command=on_command
-            />
+        // A reader filters for themselves alone.
+        <trame_chrome::FilterPopover
+            state=filter_popover
+            values=filter_values
+            on_apply=on_filter_apply
+            on_own=on_filter_own
+            on_command=on_command
+        />
 
+        <WriterOnly>
             // The dropdown of a list cell (`trame-cell-editing`), under the cell
             // on a desktop and a sheet on a phone. A pick writes its value.
             <trame_chrome::CellListPopover list=trame_relay.data.list on_data=on_cell_pick />

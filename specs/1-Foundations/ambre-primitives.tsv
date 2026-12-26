@@ -7042,3 +7042,10 @@ ambre-trame | src/ui/cond_format_form_state.rs | crate::ui::cond_format_form_sta
 ambre-trame | src/ui/cond_format_form_state.rs | crate::ui::cond_format_form_state | Draft.values | field | [String;2]	free-text	a text the user types in the form
 ambre-trame | src/ui/cond_format_form_state.rs | crate::ui::cond_format_form_state | Msg::CellsTyped.0 | field | String	free-text	the cells as a user reads or types them, such as C2:C8
 ambre-trame | src/ui/cond_format_form_state.rs | crate::ui::cond_format_form_state | Msg::ValueTyped.1 | field | String	free-text	a text the user types in the form
+ambre-trame | src/chrome/views_panel.rs | crate::chrome::views_panel | line_view(name) | param | String	free-text	the name of a view, as a user types it
+ambre-trame | src/ui/view_form_state.rs | crate::ui::view_form_state | Draft.name | field | String	free-text	the name of a view, as a user types it
+ambre-trame | src/ui/view_form_state.rs | crate::ui::view_form_state | Msg::NameTyped.0 | field | String	free-text	the name of a view, as a user types it
+ambre-trame | src/ui/view_form_state.rs | crate::ui::view_form_state | Msg::NewNameTyped.0 | field | String	free-text	the name of a view, as a user types it
+ambre-trame | src/ui/view_form_state.rs | crate::ui::view_form_state | Row::Line.name | field | String	free-text	the name of a view, as a user types it
+ambre-trame | src/ui/view_form_state.rs | crate::ui::view_form_state | State.new_name | field | String	free-text	the name of a view, as a user types it
+ambre-trame | src/ui/view_form_state.rs | crate::ui::view_form_state | State::new_name() | ret | &str	free-text	the name of a view, as a user types it

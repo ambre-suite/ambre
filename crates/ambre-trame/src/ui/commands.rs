@@ -189,6 +189,8 @@ pub const READS: &[StaticKey<Commands>] = &[
     ZOOM_TO_SELECTION,
     PALETTE,
     OPEN_LINK,
+    // It opens the popover, which offers a reader a view of their own.
+    FILTER_COLUMN,
     FILTER_VIEW_LEAVE,
 ];
 

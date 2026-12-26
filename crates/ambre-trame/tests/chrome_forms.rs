@@ -77,6 +77,7 @@ impl Filter {
                     state=state
                     values=values
                     on_apply=Callback::new(move |kind| applied.set(Some(kind)))
+                    on_own=Callback::new(|_| {})
                     on_command=Callback::new(|_| {})
                 />
             }
@@ -185,7 +186,7 @@ async fn a_reopened_filter_applies_the_condition_it_shows() {
     filter.open(3, &["c"]).await;
     assert_eq!(filter.operand().value(), "");
     assert_eq!(filter.operator(), "0");
-    filter.press("Apply").await;
+    filter.press("For everyone").await;
     let applied = filter.applied.get_untracked().expect("a filter");
     assert!(
         applied

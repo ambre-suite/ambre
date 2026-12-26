@@ -123,7 +123,7 @@ pub fn format_line(entry: &CondFormatEntry, language: &ambre_commands::Locale) -
 
 /// The filter views of the active sheet, as the Logic thread last listed
 /// them.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct ViewList {
     /// The sheet the list is of.
     pub sheet_id: Option<Id<Sheet>>,

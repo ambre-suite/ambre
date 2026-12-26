@@ -10439,6 +10439,13 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     white-space: nowrap;
 }
 
+.ambre-trame-view-note {
+    overflow: hidden;
+    color: var(--text-dim);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .ambre-trame-view-anchor {
     position: relative;
     display: inline-flex;
@@ -10475,6 +10482,7 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     background: var(--surface-hover);
 }
 
+.ambre-trame-view-save,
 .ambre-trame-view-leave {
     margin-left: auto;
     padding: 0 var(--space-3);
@@ -10483,6 +10491,10 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     border-radius: var(--radius-sm);
     color: var(--accent);
     font-weight: 600;
+}
+
+.ambre-trame-view-save + .ambre-trame-view-leave {
+    margin-left: 0;
 }
 
 /* ---------------------------------------------------------------------------
@@ -11143,6 +11155,7 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
 
 .ambre-filter-actions {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
     gap: var(--space-3);
     margin-top: var(--space-4);

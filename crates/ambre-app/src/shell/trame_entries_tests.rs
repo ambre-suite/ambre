@@ -242,7 +242,7 @@ async fn the_filter_entries_hide_rows_and_show_them_again() {
         .unwrap_or_else(|| panic!("{boxes:?}"));
     page.all(".ambre-filter-value input")[at].click();
     page.settle().await;
-    page.press_labelled(".ambre-filter-popover button", "Apply")
+    page.press_labelled(".ambre-filter-popover button", "For everyone")
         .await;
     assert_eq!(hidden(&mut page), [false, false, true, false]);
     // The button of the header row opens the same popover.
@@ -929,7 +929,7 @@ async fn each_data_rule_leaves_by_the_button_of_its_section() {
     page.choose_at(cell(1, 0), "Filter the column").await;
     page.press_labelled(".ambre-filter-popover .mode", "By values")
         .await;
-    page.press_labelled(".ambre-filter-popover button", "Apply")
+    page.press_labelled(".ambre-filter-popover button", "For everyone")
         .await;
     page.type_in(NAME, "Mine").await;
     let field = page.el(NAME);
@@ -937,4 +937,44 @@ async fn each_data_rule_leaves_by_the_button_of_its_section() {
     assert_eq!(page.all(LINE).len(), 1, "the view is stored");
     page.press_on("[aria-label=\"Delete the view\"]").await;
     assert!(page.all(LINE).is_empty(), "the view is gone");
+}
+
+/// `TRAME-UI-320`, `TRAME-UI-244`, `TRAME-UI-321`: a filter for this user
+/// alone writes nothing until it is saved for everyone, and the saved view
+/// takes another name. A reader gets the first gesture alone.
+#[wasm_bindgen_test]
+async fn a_user_filters_for_their_eyes_alone() {
+    const FILTER: &str = ".ambre-filter-popover";
+    const BAR: &str = ".ambre-trame-view-bar";
+    let mut page = Page::with(&[(0, 0, "head"), (1, 0, "a"), (2, 0, "b")]).await;
+    page.choose_at(cell(1, 0), "Filter the column").await;
+    page.writes();
+    page.press_labelled(".ambre-filter-popover button", "Only for me")
+        .await;
+    assert!(page.all(FILTER).is_empty(), "the popover closed");
+    assert_eq!(page.all(BAR).len(), 1, "the bar names the view");
+    let sent = page.writes();
+    assert!(sent.iter().all(|c| !c.is_mutating()), "{sent:?}");
+
+    page.press_on(".ambre-trame-view-save").await;
+    page.press_on(".ambre-trame-view-leave").await;
+    assert!(page.all(BAR).is_empty(), "the view is left");
+    page.press_on("[aria-label=\"Rename the view\"]").await;
+    let field = "[aria-label=\"New name of the view\"]";
+    page.type_in(field, "Late only").await;
+    let input = page.el(field);
+    page.press_key_on(&input, "Enter", NONE).await;
+    assert_eq!(
+        page.texts(".ambre-trame-views .ambre-trame-rule > span"),
+        ["Late only"]
+    );
+
+    page.give_role(ambre_bus::Role::Viewer).await;
+    page.choose_in_palette("Filter the column").await;
+    let offered = page.texts(".ambre-filter-actions button");
+    assert_eq!(offered, ["Only for me", "Cancel"]);
+    page.press_labelled(".ambre-filter-popover button", "Only for me")
+        .await;
+    assert_eq!(page.all(BAR).len(), 1, "a reader has a view");
+    assert!(page.all(".ambre-trame-view-save").is_empty());
 }
