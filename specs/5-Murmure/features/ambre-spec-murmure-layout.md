@@ -125,7 +125,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-780` | `POST` | A press on the join of the channel header MUST bring the member into the call of the channel. | this spec section 3, the channel header; `MURMURE-594` | `ambre_murmure::ui::call_controls::tests::a_live_call_offers_a_join_that_counts_its_members`; structural -- the join runs the start of its channel, the verb of the call button; `ambre_sync::call_link::tests::a_start_seated_in_the_live_call_of_its_channel_joins_it` -- the relay seats that start in the live call | none | verified |
 | `MURMURE-783` | `POST` | A press on the search control MUST open the search box of the command bar, and a second press MUST close it. | this spec section 3, the channel header; `MURMURE-213` | `ambre_app::shell::murmure_regions::the_search_control_opens_the_box_and_closes_it` -- wasm tier: two presses open the box and close it, and the control reads its expanded state | none | verified |
 | `MURMURE-794` | `FRAME` | A press on the join or the search control of the channel header MUST NOT move a read cursor. | this spec section 3, the channel header; `MURMURE-413` | `ambre_app::shell::murmure_regions::the_search_control_opens_the_box_and_closes_it` -- wasm tier: the search sends nothing; structural -- the join opens the call client of the page, as the call button does, and that client moves no read cursor | none | verified |
-| `MURMURE-943` | `POST` | Each act of the pairs of section 4 MUST come off by its control, after the page is loaded again. | this spec section 4, the pairs | `ambre_murmure::ui::view::state::tests::opposites::a_message_sent_is_deleted_after_the_channel_is_opened_again`; `ambre_murmure::ui::view::state::tests::opposites::a_reaction_comes_off_after_the_channel_is_opened_again` -- each acts through the keys and the menu of the message, opens the channel from its two documents, and takes the act back; `ambre_belt::murmure::tests::opposites::a_mute_and_an_unread_mark_are_taken_back_after_a_reload` -- in the browser tier, each act holds over a reload, then ends | none | verified |
+| `MURMURE-943` | `POST` | Each act of the pairs of section 4 MUST come off by its control, after the page is loaded again. | this spec section 4, the pairs | `ambre_murmure::ui::view::state::tests::opposites::a_message_sent_is_deleted_after_the_channel_is_opened_again`; `ambre_murmure::ui::view::state::tests::opposites::a_reaction_comes_off_after_the_channel_is_opened_again` -- each acts through the keys and the menu of the message, opens the channel from its two documents, and takes the act back; `ambre_belt::murmure::tests::a_public_channel_opens_for_everyone_after_a_member_left_it`; `ambre_belt::murmure::tests::opposites::a_mute_and_an_unread_mark_are_taken_back_after_a_reload` -- in the browser tier, each act holds over a reload, then ends | none | verified |
 
 ### 1.10 Read the thread pane
 
@@ -402,6 +402,7 @@ in a cell of its own (`MURMURE-421`).
 | react to a message | a press on the chip |
 | mute a channel | the same control |
 | mark a message unread | open the channel |
+| leave a public channel | join it again from the sidebar |
 
 
 ---
@@ -443,6 +444,6 @@ in a cell of its own (`MURMURE-421`).
   `A user leaves or deletes a space and a channel` Story (`ambre-roadmap.md`).
 * **No control removes an invited member.** It lands with the
   `An owner manages the members of a space` Story (`ambre-roadmap.md`).
-* **A public channel one member left opens for no member who loads the page again.** The leave owes no
-  rotation (`MURMURE-059`), and the client refuses a key older than a departure (`SYNC-222`). No rule
-  says which of the two gives way.
+* **The messages of a member who left disappear for whoever loads the page again.** The replay names
+  its signers from the present members alone, so it refuses what the leaver signed. No row states
+  what a channel keeps of a member who left.
