@@ -380,7 +380,7 @@ fn the_notes_of_a_split_join_their_frame() {
         correlate: Some(Token::FIRST),
     }));
     let note = created(&st.handle_command(typed("one\ntwo\nthree")));
-    assert_eq!(st.membership_of(&frame), [note.clone()]);
+    assert_eq!(st.membership_of(&frame), std::slice::from_ref(&note));
     let out = split(&mut st, &note);
     assert_eq!(st.membership_of(&frame), notes_of(&out));
     st.handle_command(ToileCommand::Undo);
