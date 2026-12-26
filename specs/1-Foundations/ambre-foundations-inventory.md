@@ -55,7 +55,7 @@
 | `frame` | One frame, from the browser's tick to the pixels on the screen. | partial | 25 | 2 |
 | `interop` | A user brings a file in, or takes a document out, and reads the conversion report: what the file kept and what it lost. | partial | 29 | 2 |
 | `launcher` | The home screen at the root of the site: sign in, then every document you can open, whatever kind it is. | partial | 184 | 1 |
-| `membership` | Sharing a document hands one person the key to it, sealed for that person alone. | partial | 154 |  |
+| `membership` | Sharing a document hands one person the key to it, sealed for that person alone. | partial | 157 |  |
 | `message-bus` | The contract the three threads talk over. | partial | 49 |  |
 | `object-store` | Everything too large for a wire message lives in object storage, sealed. | partial | 28 |  |
 | `organizations` | A company that loses an employee must not lose that employee's documents. | partial | 16 |  |
@@ -69,4 +69,4 @@
 | `machine-access` | A program reads or writes a sheet, a board, a text or a conversation only as a sealed client. | design-only | 34 |  |
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 
-**53 features: 30 implemented, 21 partial, 2 design-only. 2803 contract rows, 18 loose.**
+**53 features: 30 implemented, 21 partial, 2 design-only. 2806 contract rows, 18 loose.**
