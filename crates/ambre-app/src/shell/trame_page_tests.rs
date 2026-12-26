@@ -624,9 +624,12 @@ impl Page {
 
     // -- What a user sees ----------------------------------------------------
 
-    /// Every element of the page `selector` names.
+    /// Every element of the page `selector` names. The search starts after the
+    /// mark of the page, so what an earlier test left in the body is no match.
     pub(super) fn all(&self, selector: &str) -> Vec<web_sys::HtmlElement> {
-        let nodes = document().query_selector_all(selector).unwrap();
+        let own =
+            format!("[data-trame-page] ~ :is({selector}), [data-trame-page] ~ * :is({selector})");
+        let nodes = document().query_selector_all(&own).unwrap();
         (0..nodes.length())
             .filter_map(|i| nodes.item(i))
             .filter_map(|n| n.dyn_into().ok())
