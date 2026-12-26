@@ -700,9 +700,10 @@ fn the_caret_of_a_deleted_block_collapses_beside_it() {
     );
 }
 
-/// `PROSE-UI-491`, `PROSE-UI-178`: with the caret in a table cell, Backspace
-/// and Delete take the grapheme beside it. Cells emptied keep the caret in the
-/// first one, and a row deleted under it puts it beside the table.
+/// `PROSE-UI-491`, `PROSE-UI-178`, `PROSE-FEAT-489`: with the caret in a table
+/// cell, Backspace and Delete take the grapheme beside it. Cells emptied keep
+/// the caret in the first one. A row its reader deletes puts it in the next
+/// row, and one a peer deletes puts it beside the table.
 #[test]
 fn a_caret_in_a_cell_deletes_and_never_goes_missing() {
     use crate::logic::outcome::block_id;
@@ -712,7 +713,7 @@ fn a_caret_in_a_cell_deletes_and_never_goes_missing() {
     rig.outbox.push(ProseCommand::InsertTable {
         parent_id: None,
         after_id: Some(first),
-        rows: Len::<ambre_bus::app::grid::Row>::new(2),
+        rows: Len::<ambre_bus::app::grid::Row>::new(3),
         cols: Len::<ambre_bus::app::grid::Col>::new(1),
     });
     rig.deliver();
@@ -741,13 +742,19 @@ fn a_caret_in_a_cell_deletes_and_never_goes_missing() {
     let emptied = block_id(first_block_of(&rig.logic, cell));
     assert_ne!(emptied, inside);
     assert_eq!(rig.caret().block_id, emptied);
-    rig.outbox.push(ProseCommand::DeleteTableLines {
+    let next = block_id(first_block_of(&rig.logic, cell_at(&rig.logic, table, 1, 0)));
+    let delete_first_row = || ProseCommand::DeleteTableLines {
         table_id: block_id(table),
         start: pos((0, 0)),
         end: pos((0, 0)),
         axis: crate::message::LineAxis::Rows,
-    });
+    };
+    rig.outbox.push(delete_first_row());
     rig.deliver();
+    rig.lay();
+    assert_eq!(rig.caret().block_id, next, "the row that took its place");
+    let mut other = a_collaborator(&rig);
+    receive(&mut rig, &mut other, delete_first_row());
     assert_eq!(rig.caret().block_id, first, "the text before the table");
 }
 

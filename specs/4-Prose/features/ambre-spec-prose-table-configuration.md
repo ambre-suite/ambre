@@ -130,6 +130,7 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
+| `PROSE-FEAT-489` | `POST` | After Delete row or Delete column, the caret MUST land in the cell that took the place of the first one deleted, else in the last row or column. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::a_deleted_line_puts_the_caret_in_the_cell_that_took_its_place`; `ambre_prose::ui::input_tests::a_caret_in_a_cell_deletes_and_never_goes_missing` | none | verified |
 | `PROSE-FEAT-416` | `POST` | Repeat header rows MUST mark as header rows every row from the first of the table to the last the selection spans. | this spec section 3, the header rows | `ambre_prose::logic::table_frame::tests::repeat_header_rows_marks_the_top_rows_through_the_selection` | none | verified |
 | `PROSE-FEAT-417` | `POST` | The same command over a header row MUST mark no header row. | this spec section 3, the header rows | `ambre_prose::logic::table_frame::tests::repeat_header_rows_marks_the_top_rows_through_the_selection` | none | verified |
 | `PROSE-FEAT-418` | `FRAME` | Marking the header rows MUST NOT change the text, the format or the grid of a cell. | this spec section 3, the header rows | `ambre_prose::logic::table_frame::tests::repeat_header_rows_marks_the_top_rows_through_the_selection` | none | verified |
@@ -172,7 +173,7 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
   `ambre-spec-budgets.md section 1`. The bounds of section 3 keep a picked table inside it.
 * **Boundary.** none of its own: each change is a block attribute, sealed by `ZK-001` before it
   leaves the client.
-* **Verification.** 81 `verified`. Every gesture of section 3 is built as a command, and the view
+* **Verification.** 82 `verified`. Every gesture of section 3 is built as a command, and the view
   tints the selection of cells. The panel, the bar, the menu and the size picker show the table,
   and Word and OpenDocument carry it. The keys of section 4 walk and type in a cell.
   The table model under it is held by `features/ambre-spec-prose-tables.md`.
