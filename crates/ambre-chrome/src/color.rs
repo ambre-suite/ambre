@@ -343,7 +343,7 @@ fn remember(rgb: Rgb) {
 pub fn ColorPopover<C: PickedColour>(
     #[prop(into)] title: String,
     icon: icondata::Icon,
-    current: RwSignal<Option<C>>,
+    #[prop(into)] current: Signal<Option<C>>,
     default: Signal<C>,
     reset_label: &'static str,
     on_pick: Callback<Option<C>>,

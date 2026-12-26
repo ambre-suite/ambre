@@ -23,9 +23,11 @@ use crate::{
 #[component]
 pub fn BorderGrid(
     /// The line of the pen.
-    line: RwSignal<BorderLine>,
+    #[prop(into)]
+    line: Signal<BorderLine>,
     /// The colour of the pen, `None` for the grid line colour.
-    colour: RwSignal<Option<Rgb>>,
+    #[prop(into)]
+    colour: Signal<Option<Rgb>>,
     /// Where each preset goes.
     on_edit: Callback<CellEdit>,
 ) -> impl IntoView {
@@ -100,7 +102,10 @@ pub fn BorderGrid(
 #[component]
 pub fn BorderColour(
     /// The colour of the pen, `None` for the grid line colour.
-    colour: RwSignal<Option<Rgb>>,
+    #[prop(into)]
+    colour: Signal<Option<Rgb>>,
+    /// Where a picked colour goes.
+    on_pick: Callback<Option<Rgb>>,
 ) -> impl IntoView {
     view! {
         <ColorPopover
@@ -110,7 +115,7 @@ pub fn BorderColour(
             current=colour
             default=Signal::derive(|| Rgb::from_bits(0x60_6060))
             reset_label=ambre_commands::tr!("Automatic")
-            on_pick=Callback::new(move |c| colour.set(c))
+            on_pick=on_pick
             face=ColourFace::Strip
         />
     }
@@ -127,7 +132,10 @@ const LINE_LIST_CLASS: ambre_core::StaticKey<ambre_core::CssClasses> =
 #[component]
 pub fn BorderLineList(
     /// The line of the pen.
-    line: RwSignal<BorderLine>,
+    #[prop(into)]
+    line: Signal<BorderLine>,
+    /// Where a picked line goes.
+    on_pick: Callback<BorderLine>,
 ) -> impl IntoView {
     let open = RwSignal::new(Openness::Closed);
     let root_ref = NodeRef::<html::Span>::new();
@@ -168,7 +176,7 @@ pub fn BorderLineList(
                                     role="menuitem"
                                     aria-label=label
                                     on:click=move |_| {
-                                        line.set(choice);
+                                        on_pick.run(choice);
                                         open.set(Openness::Closed);
                                     }
                                 >
