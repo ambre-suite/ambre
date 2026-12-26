@@ -184,7 +184,6 @@ The other stories of this area have shipped; `ambre-roadmap-journal.md` holds th
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` The space of a paragraph and the width of a column | MVP | no field sets the space before and after a paragraph. A field sets the width of a column, and no gesture does. The panel holds both spaces, and a drag of a column edge sets its width. Done when a row binding each reads `verified` |
 | `[ ]` A user corrects a comment of a document | MVP | the author of a message corrects it in the review of Prose, and nothing says that it was edited. The thread view of Trame and of Toile offers no edit. The author corrects their comment or their reply from the thread in the three applications, and it says that it was edited. Done when a row binding each reads `verified` |
 | `[ ]` Picture menu | MVP | the alternative-text and caption commands reach the Prose engine, and nothing on the page sends them. A picture menu with the alternative text and the caption. Done when each gesture has a row that reads `verified` |
 | `[ ]` A file dropped on a document is imported | MVP | a dropped file is left to the browser, and only the Ambre menu imports it. A picture lands where the pointer lets it go. A document asks the same questions as the menu. The owner ruled it on 2026-12-26. Done when a row binding each reads `verified` |

@@ -69,6 +69,7 @@ pub(super) enum Inheritable {
     Colour,
     Align,
     LineSpacing,
+    Space,
     Indents,
 }
 
@@ -101,6 +102,7 @@ impl Inheritable {
             Self::Colour => marks(&[MarkRoot::Ink, MarkRoot::Highlight]),
             Self::Align => fields(&[F::Align]),
             Self::LineSpacing => fields(&[F::LineHeight]),
+            Self::Space => fields(&[F::SpaceBefore, F::SpaceAfter]),
             Self::Indents => fields(&[F::IndentLeft, F::IndentFirst, F::IndentRight]),
         }
     }

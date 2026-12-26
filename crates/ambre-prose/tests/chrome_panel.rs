@@ -2013,8 +2013,8 @@ fn the_page_menu_lists_the_rows_of_the_mockup_and_ends_on_its_note() {
     ));
 }
 
-/// `PROSE-UI-349`: the lists and the indent steps are two joined groups on
-/// one line, and the superscript and the subscript one joined group.
+/// `PROSE-UI-349`: the lists and the indent steps are two joined groups in
+/// one row, and the superscript and the subscript one joined group.
 #[wasm_bindgen_test]
 async fn the_lists_the_steps_and_the_scripts_join_their_icons() {
     use ambre_prose::ui::panel;
