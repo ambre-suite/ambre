@@ -154,7 +154,8 @@ On a phone the list is a sheet at the bottom of the screen.
 
 ## 6. NOT BUILT, AND NOT YET RULED
 
-* **The code takes no colour from its language.** The owner has not ruled on it.
+* **The code takes no colour from its language.** The owner put it in V1 on 2026-12-26
+  (`ambre-roadmap.md` V1, the `The code of a block is coloured by its language` Story).
 * **The spelling check reads the code.** It underlines a word of the code as it does a word of the
   text. The owner has not ruled on it.
 * **A code block in a cell shows no name.** The panel does not name its language either.
