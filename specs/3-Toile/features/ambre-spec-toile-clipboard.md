@@ -214,7 +214,7 @@ names is dropped (`TOILE-337`).
 |---|---|
 | the browser copy event, with a selection | sends `CopyElements`, defers, and mirrors the answer to the clipboard next frame |
 | the browser cut event | the same, then `CutElements` on the same selection |
-| the browser paste event | sends `PasteElements` at the pointer's world position, or `PasteForeign` when the clipboard holds no board |
+| the browser paste event | sends `PasteElements` at the pointer's world position, or `PasteForeign` when the clipboard holds no board (`TOILE-UI-548`, `TOILE-355`) |
 | One note per line, in the context menu, the arrange section and the bar after a paste | sends `SplitNote` for the selected note (`TOILE-UI-531`) |
 | `Ctrl+Shift+V`, or its menu entry | `TOILE-260`, on the `Paste as plain text in Toile` Story (`ambre-roadmap.md` E6) |
 | `Ctrl+D` | sends `DuplicateElements` with a small diagonal nudge, and selects the copies (`TOILE-UI-545`, `TOILE-UI-548`) |
@@ -240,9 +240,9 @@ holds decides, and the rest is left (`TOILE-355`):
 
 | Order | The clipboard holds | The board gets |
 |---|---|---|
-| 1 | the private bytes of a board | the copied elements |
-| 2 | HTML with letters | one note, with the runs and the lists |
-| 3 | a plain text | one note |
+| 1 | the private bytes of a board | the copied elements (`TOILE-UI-548`) |
+| 2 | HTML with letters | one note, with the runs and the lists (`TOILE-355`) |
+| 3 | a plain text | one note (`TOILE-355`) |
 | 4 | a picture, with no text beside it but its own name | a picture, as a dropped file (`TOILE-356`) |
 
 A sheet and a word processor put a picture of the copied content beside its text. The text wins,

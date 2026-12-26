@@ -783,8 +783,8 @@ msgid "Amber"
 msgstr "Ambre"
 
 #: crates/ambre-toile/src/chrome/handler.rs
-msgid "Ambre cannot bring a {} file onto a board"
-msgstr "Ambre ne peut pas placer un fichier {} sur un tableau"
+msgid "The board cannot read {}"
+msgstr "Le tableau ne peut pas lire {}"
 
 #: crates/ambre-app/src/platform/file_open.rs
 msgid "Ambre cannot open a {} yet"

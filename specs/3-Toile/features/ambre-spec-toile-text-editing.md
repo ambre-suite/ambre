@@ -45,7 +45,7 @@ editor and not restated here.
 | `TOILE-UI-506` | `OBS` | Each item of a list MUST be drawn with its marker left of its first line. A number MUST be counted when it is drawn and never stored. | this spec section 3; `TOILE-327` | `ambre_toile::ui::walk::body::tests::an_item_is_drawn_with_its_marker_beside_it`; `::an_empty_item_has_its_marker`; `ambre_toile::message::markers::tests::a_count_goes_on_past_the_items_inside_it`; `::a_plain_paragraph_or_another_marker_starts_the_count_again`; `::a_bullet_changes_with_its_level_and_an_item_may_start_deep` -- the count and the bullet of each level; `ambre_toile::logic::state::bodies::tests::a_whole_text_becomes_a_list_and_goes_in_and_out` -- the write, and the level at both ends | none | verified |
 | `TOILE-UI-513` | `OBS` | The controls of a text MUST read the letters and the paragraphs they act on: those selected under edit, else the whole text of each element selected. A field that differs among them MUST read as mixed. Under edit the panel MUST show its text section alone, with the count of the letters selected. | this spec section 3; `TOILE-UI-066` | `ambre_toile::ui::text_shown::tests::a_look_of_some_letters_reads_mixed_and_of_all_reads_on`; `::paragraphs_read_as_they_are_drawn`; `ambre_toile::ui::edit_body::tests::the_controls_read_the_letters_selected`; `ambre_toile::ui::view::driver::view_tests::text::the_controls_follow_the_letters_under_edit`; `ambre_toile::tests::chrome_text::under_edit_the_panel_shows_the_text_section_alone` -- wasm tier | none | verified |
 | `TOILE-UI-515` | `OBS` | The text section of the panel MUST set the alignment, the place in height, the kind of list and the level. The two buttons of the level MUST be out of reach where no paragraph is in a list. | this spec section 4 | `ambre_toile::tests::chrome_text::the_text_section_sets_the_alignment_the_place_and_the_lists`; `::the_levels_wait_for_a_list`; `::an_element_with_no_text_shows_no_paragraph_row` -- wasm tier, each press against the edit it sends, and the rows after the next model; `ambre_toile::ui::text_press::tests::a_seat_reads_its_alignment_and_a_level_waits_for_a_list` | none | verified |
-| `TOILE-UI-572` | `OBS` | The arrow beside Numbers MUST open the five ways to count a list: numbers, small and capital letters, small and capital roman numerals. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_toile::ui::text_press::tests::each_style_of_number_has_its_seat` -- each seat holds its own style, and Numbers takes any of them off; `ambre_toile::tests::chrome_text::the_arrow_beside_the_numbers_opens_the_ways_to_count` -- a press, then Escape | none | verified |
+| `TOILE-UI-580` | `OBS` | The arrow beside Numbers MUST open the five ways to count a list: numbers, small and capital letters, small and capital roman numerals. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_toile::ui::text_press::tests::each_style_of_number_has_its_seat` -- each seat holds its own style, and Numbers takes any of them off; `ambre_toile::tests::chrome_text::the_arrow_beside_the_numbers_opens_the_ways_to_count` -- a press, then Escape | none | verified |
 | `TOILE-UI-516` | `OBS` | Over a text under edit, the context bar MUST hold the four marks, the colour and the two lists, in place of the entries of the element. | this spec section 4; `CHROME-338` | `ambre_toile::ui::view::driver::view_tests::text::the_bar_stands_over_a_text_under_edit` -- the same anchor; `ambre_toile::tests::chrome_text::the_bar_over_a_text_under_edit_formats_the_letters`; `ambre_app::shell::toile_text_bar::a_wider_window_keeps_the_bar_over_the_text` -- wasm tier | none | verified |
 | `TOILE-UI-517` | `OBS` | On a phone, the bar of a text under edit MUST rest on the on-screen keyboard and take the place of the quick sheet. It MUST hold the key of the sheet of the panel and the key that hides the keyboard. | this spec section 4; `CHROME-474`; `CHROME-489` | `ambre_app::shell::toile_text_bar::on_a_phone_the_text_bar_rests_on_the_keyboard`; `::the_two_keys_of_the_phone_bar_reach_the_sheet_and_the_keyboard` -- wasm tier, a frame of 370 px under the shell stylesheet | none | verified |
 | `TOILE-UI-401` | `CONC` | A change both sides made the same way MUST land once in the merged body. | this spec section 3; `TOILE-UI-381` | `ambre_toile::logic::text_merge::tests::the_same_change_on_both_sides_lands_once` -- an insertion both sides typed appears once beside the one only the editor typed | none | verified |
@@ -88,7 +88,7 @@ editor and not restated here.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TOILE-UI-062` | `POST` | Leaving the editor MUST commit the body as one whole-body write. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::a_double_click_keeps_the_body_and_a_close_writes_it_once` -- two keystrokes, then `Escape` and a frame, leave as one `SetText` carrying the opened body as its base | none | verified |
+| `TOILE-UI-062` | `POST` | Leaving the editor MUST commit the body as one whole-body write. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::a_double_click_keeps_the_body_and_a_close_writes_it_once` -- two keystrokes, then `Escape` and a frame, leave as one `SetText` carrying the opened body as its base; `ambre_toile::ui::view::driver::view_tests::gestures::a_click_beside_the_editor_writes_and_closes` -- the way out by a click | none | verified |
 | `TOILE-UI-383` | `POST` | Leaving the editor MUST commit within the body commit budget, merge included. | this spec section 3; `ambre-spec-budgets.md section 1` | `callgrind` -- the `body_commit` operation of `crates/ambre-toile/benches/instructions.rs`, under its ceiling in the CI `instructions` job | none | verified |
 | `TOILE-UI-206` | `POST` | Leaving the editor MUST keep its element selected, so the next gesture acts on what was just typed into. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::a_close_writes_the_body_once_and_keeps_the_element_selected` | none | verified |
 | `TOILE-UI-064` | `POST` | A body edit MUST be one undo item, however many keystrokes it took. | this spec section 3; `TOILE-014` | `ambre_toile::ui::view::driver::view_tests::a_close_writes_the_body_once_and_keeps_the_element_selected` -- three keystrokes leave as one write; `ambre_toile::logic::convergence_tests::a_body_write_is_one_undo_item` -- one undo restores the body | none | verified |
@@ -252,7 +252,7 @@ text, then the typed one. Past 256 edit steps a side becomes one run between its
 | a printable character, one text-bearing element selected, no editor | opens the editor and replaces the body (`TOILE-UI-060`, `TOILE-UI-202`) |
 | the same character, with nothing or several things selected | stays a shortcut (`TOILE-UI-205`) |
 | a character, `Enter` or the Text entry, over a locked element | opens nothing (`TOILE-UI-542`) |
-| the space bar, in the same situation | pans instead: space is excluded from entry (`features/ambre-spec-toile-viewport.md`) |
+| the space bar, in the same situation | pans instead: space is excluded from entry (`TOILE-UI-204`, `features/ambre-spec-toile-viewport.md`) |
 | `Ctrl+B`, `Ctrl+I`, `Ctrl+U` with an editor open | switch the look of the letters selected, or of the next one typed (`TOILE-UI-065`) |
 | `Ctrl+Shift+X` with an editor open | switches the strikethrough (`TOILE-UI-065`) |
 | a control of the text section or of the bar, with an editor open | sets the look of the letters or the paragraphs selected (`TOILE-UI-514`) |
@@ -261,14 +261,14 @@ text, then the typed one. Past 256 edit steps a side becomes one run between its
 | `Tab` and `Shift+Tab` in an item | move it one level in or out. Outside a list the key is the page's (`TOILE-UI-507`) |
 | `Enter` in an empty item, `Backspace` at the start of an item | takes the item one level out (`TOILE-UI-507`) |
 | `Escape` | commits and closes; the element stays selected (`TOILE-UI-062`, `TOILE-UI-206`) |
-| a click outside the element | commits and closes the same way |
+| a click outside the element | commits and closes the same way (`TOILE-UI-062`) |
 | a peer deletes the element under edit | closes with no write, and a warning notice says the edit was not saved (`TOILE-UI-387`) |
 | a peer deletes the arrow whose caption is under edit | closes with no write and the same notice (`TOILE-UI-388`) |
 | the board refuses the closing write because its target is gone | the same notice, once (`TOILE-UI-389`) |
 | a pan that carries the element off screen | keeps the editor open (`TOILE-UI-210`), a frame's title included (`TOILE-UI-390`) |
-| the arrow beside Numbers, in the text section | opens the five ways to count; a pick sets one for the list (`TOILE-UI-572`) |
+| the arrow beside Numbers, in the text section | opens the five ways to count; a pick sets one for the list (`TOILE-UI-580`) |
 | copy, cut and paste with an editor open | act on the letters and their looks, not the elements (`TOILE-UI-509`, `TOILE-UI-510`) |
-| a double-click on a connector | opens the same editor on its caption (`TOILE-UI-035`) |
+| a double-click on a connector | opens the same editor on its caption (`TOILE-UI-344`) |
 
 **What the user sees.** A caret blinks on a one-second cycle, so the field reads as editable
 (`TOILE-UI-192`). The selection band and the glyphs are painted over the element in the overlay
@@ -278,7 +278,7 @@ card, under edit as committed. A pointer is unrotated the same way, so a click l
 hit (`TOILE-UI-190`).
 
 **Where the controls sit.** The text section of the panel holds every control of a text
-(`TOILE-UI-515`, `TOILE-UI-572`). Under edit the bar holds the ones used most, over the element
+(`TOILE-UI-515`, `TOILE-UI-580`). Under edit the bar holds the ones used most, over the element
 (`TOILE-UI-516`). On a phone that bar rests on the keyboard. Its `Aa` key opens the sheet of the
 panel, which takes the place of the keyboard (`TOILE-UI-517`). The editor stays open meanwhile, so
 the letters stay selected.

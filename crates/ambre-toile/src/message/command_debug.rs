@@ -69,7 +69,7 @@ impl fmt::Debug for ToileCommand {
             Self::NextSlide => f.write_str("NextSlide"),
             Self::PrevSlide => f.write_str("PrevSlide"),
             Self::GotoSlide(slide) => tuple!("GotoSlide", slide),
-            Self::EnterPresent { focus } => fields!("EnterPresent", focus),
+            Self::EnterPresent => fields!("EnterPresent"),
             Self::EnterPresentAt(frame) => tuple!("EnterPresentAt", frame),
             Self::ExitPresent => f.write_str("ExitPresent"),
             Self::SetPresentBroadcast(broadcast) => tuple!("SetPresentBroadcast", broadcast),

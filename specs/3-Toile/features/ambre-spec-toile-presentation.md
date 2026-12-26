@@ -199,11 +199,11 @@ The order names frames by their minted id, never by position, so reordering slid
 frame never break the deck. A root container is created by no peer, so two peers ordering the deck
 at the same moment write into one list (`TOILE-029`).
 
-**Playback is a field, not a container.** The active index and the focus flag live on the engine's
-own state and reach no peer (`TOILE-FEAT-001`).
+**Playback is a field, not a container.** The active index lives on the engine's own state and
+reaches no peer (`TOILE-FEAT-001`).
 
 **Commands** (`ambre-bus`): `SetSlideOrder { order }` writes the deck. `NextSlide`, `PrevSlide` and
-`GotoSlide(index)` move this viewer; `EnterPresent { focus }` and `ExitPresent` toggle the mode.
+`GotoSlide(index)` move this viewer; `EnterPresent` and `ExitPresent` toggle the mode.
 `SetPresentBroadcast(on)` and `FollowPresenter(who)` set the two roles; `EditNotes { frame, base, delta }`
 splices one frame's notes. `base` is the note the splice was measured against. Logic merges it into
 a note a peer moved meanwhile, and answers `NotesChanged` when the result differs from the panel's.

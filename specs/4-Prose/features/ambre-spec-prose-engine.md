@@ -894,7 +894,7 @@ must swallow the event. The Prose view is an arm of the frame host's application
 
 | Event | What the view does |
 |---|---|
-| the confirmed change | clears the draft echo it covers (`features/ambre-spec-prose-text-editing.md`) (`PROSE-UI-005`) |
+| the engine confirms a change | clears the draft echo it covers (`features/ambre-spec-prose-text-editing.md`) (`PROSE-UI-005`) |
 | the layout | rebuilds the page column and marks the frame dirty (`features/ambre-spec-prose-viewport.md`) (`PROSE-UI-131`) |
 | the shaped runs | fills the run cache for the blocks named (`features/ambre-spec-prose-page-rendering.md`) (`PROSE-UI-019`) |
 | the peer set | replaces the remote cursors and repaints the overlay (`1-Foundations/ambre-spec-presence.md`) (`PROSE-UI-118`) |

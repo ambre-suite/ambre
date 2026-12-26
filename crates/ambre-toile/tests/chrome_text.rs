@@ -314,7 +314,7 @@ async fn the_text_section_sets_the_alignment_the_place_and_the_lists() {
     assert_eq!(rig.pressed(panel::NUMBERS).as_deref(), Some("false"));
 }
 
-/// `TOILE-UI-572`: the arrow beside Numbers opens the five ways to count, the
+/// `TOILE-UI-580`: the arrow beside Numbers opens the five ways to count, the
 /// one of the list checked. A pick writes it and closes them. Escape closes
 /// them and writes nothing.
 #[wasm_bindgen_test]

@@ -19,8 +19,8 @@ use crate::logic::align::AlignOp;
 use crate::logic::autolayout::{Align, AutoLayout, CrossAlign, Direction, Sizing};
 use crate::logic::command::{
     BoolOp, Broadcast, CommentAnchor, DisplayGeom, DisplayNode, End, InitContent, PresencePayload,
-    PresentFocus, PresentMode, ReactionKind, Slide, Sources, StatsRequestKind, TextDelta,
-    ThreadMessage, ToileCommand, ToileError, ToileEvent, ZTarget,
+    PresentMode, ReactionKind, Slide, Sources, StatsRequestKind, TextDelta, ThreadMessage,
+    ToileCommand, ToileError, ToileEvent, ZTarget,
 };
 use crate::logic::document::values::{
     Anchor, ElementKind, ElementStyle, EndCaps, FlowShape, LinkTarget, NodeId, PathType, ShapeKind,
@@ -3899,14 +3899,10 @@ fn an_arrow_off_screen_is_culled() {
 // Presentation: slide sequence CRDT + playback (`toile-presentation`)
 // -----------------------------------------------------------------------------
 
-/// The playback as `(mode, slide, focus)`, with the slide as a bare rank.
-fn played(st: &ToileState) -> (PresentMode, u32, bool) {
+/// The playback as `(mode, slide)`, with the slide as a bare rank.
+fn played(st: &ToileState) -> (PresentMode, u32) {
     let (mode, playback) = st.playback();
-    (
-        mode,
-        playback.active.get(),
-        playback.focus == PresentFocus::Focus,
-    )
+    (mode, playback.active.get())
 }
 
 fn slide_changed(out: &crate::logic::command::ToileOutcome) -> Option<u32> {
@@ -4160,9 +4156,7 @@ fn enter_present_starts_from_empty_snapshot() {
         order: vec![a.clone()],
     });
 
-    let change = slide_change(&st.handle_command(ToileCommand::EnterPresent {
-        focus: PresentFocus::Focus,
-    }));
+    let change = slide_change(&st.handle_command(ToileCommand::EnterPresent));
     assert_eq!(change.position.index().get(), 0);
     assert!(change.from.elements.is_empty(), "no source frame on entry");
     let a = Id::<Element>::from(a);
@@ -4177,9 +4171,7 @@ fn present_mode_toggle_is_local() {
     st.handle_command(ToileCommand::SetSlideOrder { order: vec![a] });
     st.handle_command(ToileCommand::NextSlide); // cursor is not at 0
 
-    let out = st.handle_command(ToileCommand::EnterPresent {
-        focus: PresentFocus::Focus,
-    });
+    let out = st.handle_command(ToileCommand::EnterPresent);
     assert!(
         out.update.is_none(),
         "present mode is local, never a CRDT delta"
@@ -4195,7 +4187,7 @@ fn present_mode_toggle_is_local() {
         Some(0),
         "EnterPresent resets to slide 0"
     );
-    assert_eq!(played(&st), (PresentMode::Presenting, 0, true));
+    assert_eq!(played(&st), (PresentMode::Presenting, 0));
 
     let out = st.handle_command(ToileCommand::ExitPresent);
     assert!(out.update.is_none());
@@ -4217,9 +4209,7 @@ fn present_mode_toggle_is_local() {
 fn leaving_the_presentation_stops_the_broadcast() {
     let mut st = ToileState::new();
     deck_of_three(&mut st);
-    st.handle_command(ToileCommand::EnterPresent {
-        focus: PresentFocus::Focus,
-    });
+    st.handle_command(ToileCommand::EnterPresent);
     st.handle_command(ToileCommand::SetPresentBroadcast(Broadcast::Broadcasting));
     assert!(st.broadcast().is_on());
 
@@ -4292,17 +4282,15 @@ fn playback_is_not_synced() {
 
     // A enters present mode and steps forward; neither produces a delta to relay.
     assert!(
-        a.handle_command(ToileCommand::EnterPresent {
-            focus: PresentFocus::WithChrome
-        })
-        .update
-        .is_none()
+        a.handle_command(ToileCommand::EnterPresent)
+            .update
+            .is_none()
     );
     assert!(a.handle_command(ToileCommand::NextSlide).update.is_none());
-    assert_eq!(played(&a), (PresentMode::Presenting, 1, false));
+    assert_eq!(played(&a), (PresentMode::Presenting, 1));
     assert_eq!(
         played(&b),
-        (PresentMode::Editing, 0, false),
+        (PresentMode::Editing, 0),
         "B's playback is untouched by A's presentation"
     );
 }
@@ -4440,9 +4428,7 @@ fn a_peers_note_edit_reaches_the_slide_on_screen() {
     });
     let mut b = ToileState::new();
     b.apply_remote_snapshot(&a.export_snapshot());
-    b.handle_command(ToileCommand::EnterPresent {
-        focus: PresentFocus::Focus,
-    });
+    b.handle_command(ToileCommand::EnterPresent);
 
     let delta = a
         .handle_command(ToileCommand::EditNotes {
@@ -4765,7 +4751,7 @@ fn follow_state_is_not_synced() {
     );
     assert_eq!(
         played(&b),
-        (PresentMode::Editing, 0, false),
+        (PresentMode::Editing, 0),
         "B's playback is untouched by A's follow / broadcast toggles"
     );
 }
@@ -8702,9 +8688,7 @@ fn a_board_with_no_order_presents_its_frames_in_reading_order() {
     let rect = |f: &Id<Frame>| st.element_rect(&Id::<Element>::from(f.clone()));
     let (first_rect, right_rect, below_rect) = (rect(&first), rect(&right), rect(&below));
 
-    let out = st.handle_command(ToileCommand::EnterPresent {
-        focus: PresentFocus::Focus,
-    });
+    let out = st.handle_command(ToileCommand::EnterPresent);
     assert!(out.update.is_none(), "presenting a board writes nothing");
     let change = slide_change(&out);
     assert_eq!(change.position.count().get(), 3, "every frame is a slide");
@@ -8727,9 +8711,7 @@ fn a_written_order_wins_over_the_reading_order() {
     st.handle_command(ToileCommand::SetSlideOrder {
         order: vec![b.clone()],
     });
-    let change = slide_change(&st.handle_command(ToileCommand::EnterPresent {
-        focus: PresentFocus::Focus,
-    }));
+    let change = slide_change(&st.handle_command(ToileCommand::EnterPresent));
     assert_eq!(change.position.count().get(), 1);
     assert_eq!(change.frame, Some(b));
     let _ = a;
@@ -8740,9 +8722,7 @@ fn a_written_order_wins_over_the_reading_order() {
 #[test]
 fn a_board_with_no_frame_refuses_the_show() {
     let mut st = ToileState::new();
-    let out = st.handle_command(ToileCommand::EnterPresent {
-        focus: PresentFocus::Focus,
-    });
+    let out = st.handle_command(ToileCommand::EnterPresent);
     assert!(
         out.display
             .iter()
@@ -8766,9 +8746,7 @@ fn a_board_with_no_frame_refuses_the_show() {
 fn entering_the_show_starts_the_broadcast() {
     let mut st = ToileState::new();
     deck_of_three(&mut st);
-    let out = st.handle_command(ToileCommand::EnterPresent {
-        focus: PresentFocus::Focus,
-    });
+    let out = st.handle_command(ToileCommand::EnterPresent);
     assert!(st.broadcast().is_on(), "the show is live");
     assert!(out.display.iter().any(|e| matches!(
         e,
@@ -8815,9 +8793,7 @@ fn a_show_set_private_before_it_starts_with_no_broadcast() {
         "nothing is broadcast before the show"
     );
     assert!(!st.broadcast().is_on());
-    let out = st.handle_command(ToileCommand::EnterPresent {
-        focus: PresentFocus::Focus,
-    });
+    let out = st.handle_command(ToileCommand::EnterPresent);
     assert!(!st.broadcast().is_on(), "the show is private");
     assert!(
         !out.display
@@ -8830,9 +8806,7 @@ fn a_show_set_private_before_it_starts_with_no_broadcast() {
     assert!(out.ephemeral.is_none(), "nor any next one");
     st.handle_command(ToileCommand::ExitPresent);
     st.handle_command(ToileCommand::SetLiveStart(Broadcast::Broadcasting));
-    let out = st.handle_command(ToileCommand::EnterPresent {
-        focus: PresentFocus::Focus,
-    });
+    let out = st.handle_command(ToileCommand::EnterPresent);
     assert!(st.broadcast().is_on(), "the next show is live again");
     assert_eq!(broadcast_slide(&out), Some(0));
 }

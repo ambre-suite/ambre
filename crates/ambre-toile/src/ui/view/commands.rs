@@ -41,17 +41,13 @@ impl ToileView {
             // show has begun (`TOILE-UI-487`).
             mb::PRESENT_VIEW => {
                 self.open_presenter_view();
-                self.send_edit(ToileCommand::EnterPresent {
-                    focus: crate::message::PresentFocus::Focus,
-                });
+                self.send_edit(ToileCommand::EnterPresent);
                 return;
             }
             mb::PRESENT_FROM => {
                 let cmd = match self.selection.first() {
                     Some(id) => ToileCommand::EnterPresentAt(id.clone()),
-                    None => ToileCommand::EnterPresent {
-                        focus: crate::message::PresentFocus::Focus,
-                    },
+                    None => ToileCommand::EnterPresent,
                 };
                 self.send_edit(cmd);
                 return;

@@ -5427,7 +5427,7 @@ fn the_start_from_the_selected_frame_names_the_selection() {
     assert!(
         rig.sent()
             .iter()
-            .any(|c| matches!(c, ToileCommand::EnterPresent { .. }))
+            .any(|c| matches!(c, ToileCommand::EnterPresent))
     );
     rig.view.selection = vec![eid("a")];
     rig.view
@@ -5477,7 +5477,7 @@ fn the_presenter_view_answers_s_and_its_start() {
     assert!(rig.view.presenter_view_asked.is_open());
     assert!(matches!(
         rig.sent().as_slice(),
-        [ToileCommand::EnterPresent { .. }]
+        [ToileCommand::EnterPresent]
     ));
 }
 
@@ -5889,3 +5889,14 @@ fn a_held_write_goes_to_the_shape_it_was_made_on() {
 /// The arrows, from the press to the board.
 #[path = "driver_arrows_tests.rs"]
 mod arrows;
+/// An embed under the pointer and the keyboard.
+#[path = "driver_embeds_tests.rs"]
+mod embeds;
+
+/// The pencil and the pen.
+#[path = "driver_draw_tests.rs"]
+mod draw;
+
+/// The gestures, the wheel and the pans.
+#[path = "driver_gestures_tests.rs"]
+mod gestures;

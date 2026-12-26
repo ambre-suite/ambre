@@ -26,8 +26,8 @@ use crate::logic::interop::{DeckPages, PageSize, PdfPage, PdfPagePlan};
 use crate::ui::viewport::{FIT_PAD, ViewportTransform};
 
 use crate::logic::command::{
-    Broadcast, DeckFrame, DeckView, PlaybackState, PresencePayload, PresentFocus, PresentMode,
-    Slide, SlideChange, SlidePosition, TextDelta, ToileError, ToileEvent, ToileOutcome,
+    Broadcast, DeckFrame, DeckView, PlaybackState, PresencePayload, PresentMode, Slide,
+    SlideChange, SlidePosition, TextDelta, ToileError, ToileEvent, ToileOutcome,
 };
 use crate::logic::document::values::{ElementKind, NodeId};
 use crate::logic::text_merge::{Merge, merge_edits};
@@ -222,8 +222,8 @@ impl ToileState {
     /// starts the broadcast, which the Live switch stops (`TOILE-FEAT-119`).
     /// A show the Present menu set private before it starts with none
     /// (`TOILE-UI-494`).
-    pub(super) fn enter_present(&mut self, focus: PresentFocus) -> ToileOutcome {
-        self.enter_present_on(focus, Pos::<Slide>::ZERO)
+    pub(super) fn enter_present(&mut self) -> ToileOutcome {
+        self.enter_present_on(Pos::<Slide>::ZERO)
     }
 
     /// Enter the show on the slide of the frame `frame` names, or on the
@@ -233,11 +233,11 @@ impl ToileState {
             .frame(frame)
             .and_then(|f| self.show_order().iter().position(|s| *s == f))
             .map_or(Pos::<Slide>::ZERO, Pos::<Slide>::from_usize);
-        self.enter_present_on(PresentFocus::Focus, start)
+        self.enter_present_on(start)
     }
 
     /// Enter the show on `start`, a slide inside the deck.
-    fn enter_present_on(&mut self, focus: PresentFocus, start: Pos<Slide>) -> ToileOutcome {
+    fn enter_present_on(&mut self, start: Pos<Slide>) -> ToileOutcome {
         if self.slide_len().is_zero() {
             return ToileOutcome::display_only(vec![ToileEvent::Error(
                 ToileError::NoFrameToPresent,
@@ -246,7 +246,6 @@ impl ToileState {
         let was = self.broadcasting;
         self.broadcasting = self.live_start;
         self.present = PresentMode::Presenting;
-        self.playback.focus = focus;
         let start = start.within(self.slide_len());
         self.playback.active = start;
         // No source frame on entry: `from` is empty so the slide fades in.

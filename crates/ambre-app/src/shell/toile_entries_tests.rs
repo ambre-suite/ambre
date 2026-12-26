@@ -1,0 +1,364 @@
+//! What each entry of a board does, from the press to the board.
+//!
+//! Each test starts from the real control, menu entry or key. It ends on what
+//! the board shows, or on the file it asks for.
+
+use super::page::{Picker, texts};
+use super::toile_page::Page;
+use ambre_bus::interop::InteropRequest;
+use ambre_chrome::commands::ModifierKeys;
+use ambre_draw::Rect;
+use ambre_toile::message::{DisplayGeom, LinkTarget, ToileCommand, ToileExport};
+use leptos::prelude::*;
+use wasm_bindgen_test::wasm_bindgen_test;
+
+/// A place that shows an entry of the board.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Place {
+    Menu,
+    Panel,
+    Bar,
+    Palette,
+}
+use Place::{Bar, Menu, Palette, Panel};
+
+/// Press the entry `label` at `place`, over the selected rectangles `picked`.
+async fn run(page: &mut Page, place: Place, picked: &[usize], label: &str) {
+    match place {
+        Menu => page.choose_over(picked[0], label).await,
+        Panel => {
+            let button = format!(".ambre-action[aria-label='{label}']");
+            page.press_on(&button).await;
+        }
+        Bar => {
+            let button = format!(".ambre-selbar [aria-label='{label}']");
+            page.press_on(&button).await;
+        }
+        Palette => page.choose_in_palette(label).await,
+    }
+}
+
+/// `TOILE-UI-572`: each entry that changes a selection does so from each place
+/// that shows it. One undo gives the board back.
+#[wasm_bindgen_test]
+async fn each_entry_acts_from_each_place_that_shows_it() {
+    let everywhere: &[Place] = &[Menu, Panel, Bar, Palette];
+    let no_bar: &[Place] = &[Menu, Panel, Palette];
+    let no_menu: &[Place] = &[Panel, Palette];
+    let cases: [(&[usize], &str, &str, &[Place]); 8] = [
+        (&[0, 1], "Duplicate", "abcAB", everywhere),
+        (&[0, 1], "Delete", "c", everywhere),
+        (&[0], "Bring to front", "bca", everywhere),
+        (&[2], "Send to back", "cab", no_bar),
+        (&[0], "Bring forward", "bac", no_menu),
+        (&[2], "Send backward", "acb", no_menu),
+        (&[0, 1], "Group", "a+b+c", no_bar),
+        (&[0, 1], "Lock", "a*b*c", everywhere),
+    ];
+    let mut page = Page::open().await;
+    for (picked, label, after, places) in cases {
+        for &place in places {
+            page.select_shapes(picked).await;
+            run(&mut page, place, picked, label).await;
+            assert_eq!(page.board(), after, "{label} in {place:?}");
+            page.press_key("z", ModifierKeys::PRIMARY).await;
+            assert_eq!(page.board(), "abc", "one undo of {label} in {place:?}");
+        }
+    }
+}
+
+/// `TOILE-UI-572`: Ungroup and Unlock give the board back, from each place
+/// that shows them.
+#[wasm_bindgen_test]
+async fn a_group_and_a_lock_come_off_from_each_place_that_shows_it() {
+    let cases: [(&str, &str, &str, &[Place]); 2] = [
+        ("Group", "a+b+c", "Ungroup", &[Menu, Panel, Palette]),
+        ("Lock", "a*b*c", "Unlock", &[Menu, Panel, Bar, Palette]),
+    ];
+    let mut page = Page::open().await;
+    for (act, held, back, places) in cases {
+        for &place in places {
+            page.select_shapes(&[0, 1]).await;
+            run(&mut page, Palette, &[0, 1], act).await;
+            assert_eq!(page.board(), held);
+            run(&mut page, place, &[0, 1], back).await;
+            assert_eq!(page.board(), "abc", "{back} in {place:?}");
+        }
+    }
+}
+
+/// `TOILE-UI-572`: each alignment puts one edge or the centre of the three
+/// rectangles on one line, and each distribution leaves equal gaps.
+#[wasm_bindgen_test]
+async fn each_alignment_acts_from_each_place_that_shows_it() {
+    type Line = fn(Rect) -> f64;
+    let cases: [(&str, Line); 6] = [
+        ("Align left", |r| r.x0),
+        ("Align horizontal centres", |r| r.center().x),
+        ("Align right", |r| r.x1),
+        ("Align top", |r| r.y0),
+        ("Align vertical centres", |r| r.center().y),
+        ("Align bottom", |r| r.y1),
+    ];
+    let mut page = Page::open().await;
+    let boxes = |page: &Page| -> Vec<Rect> { page.elements().iter().map(|e| e.bounds).collect() };
+    let start = boxes(&page);
+    for place in [Menu, Panel, Palette] {
+        for (label, line) in cases {
+            page.select_shapes(&[0, 1, 2]).await;
+            run(&mut page, place, &[0], label).await;
+            let lines: Vec<f64> = boxes(&page).into_iter().map(line).collect();
+            assert_eq!(lines, [lines[0]; 3], "{label} in {place:?}");
+            page.press_key("z", ModifierKeys::PRIMARY).await;
+            assert_eq!(boxes(&page), start, "one undo of {label}");
+        }
+        for (label, span) in [
+            (
+                "Distribute horizontally",
+                (|r| (r.x0, r.x1)) as fn(Rect) -> (f64, f64),
+            ),
+            ("Distribute vertically", |r| (r.y0, r.y1)),
+        ] {
+            page.select_shapes(&[0, 1, 2]).await;
+            run(&mut page, place, &[0], label).await;
+            let mut spans: Vec<_> = boxes(&page).into_iter().map(span).collect();
+            spans.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let gaps = [spans[1].0 - spans[0].1, spans[2].0 - spans[1].1];
+            assert!((gaps[0] - gaps[1]).abs() < 1e-9, "{label}: {gaps:?}");
+            assert_ne!(boxes(&page), start, "{label} in {place:?}");
+            page.press_key("z", ModifierKeys::PRIMARY).await;
+        }
+    }
+}
+
+/// `TOILE-UI-081`, `TOILE-UI-300`, `TOILE-FEAT-067`: an emoji of the palette
+/// lands on each selected element, and the same entry takes it off each.
+#[wasm_bindgen_test]
+async fn a_reaction_lands_on_the_selection_and_comes_off() {
+    let mut page = Page::open().await;
+    let on = |page: &Page| page.shown.as_ref().map_or(0, |shown| shown.reactions.len());
+    for emoji in [
+        "React: thumbs up",
+        "React: heart",
+        "React: check",
+        "React: celebrate",
+    ] {
+        page.select_shapes(&[0, 1]).await;
+        page.choose_in_palette(emoji).await;
+        assert_eq!(on(&page), 2, "{emoji}");
+        page.choose_in_palette(emoji).await;
+        assert_eq!(on(&page), 0, "{emoji} a second time");
+    }
+}
+
+/// `TOILE-UI-572`: Undo and Redo of the palette walk the edits of the board.
+#[wasm_bindgen_test]
+async fn undo_and_redo_of_the_palette_walk_the_edits() {
+    let mut page = Page::open().await;
+    page.select_shapes(&[0]).await;
+    page.choose_in_palette("Delete").await;
+    assert_eq!(page.board(), "bc");
+    page.choose_in_palette("Undo").await;
+    assert_eq!(page.board(), "abc");
+    page.choose_in_palette("Redo").await;
+    assert_eq!(page.board(), "bc");
+}
+
+/// The one file the page asked for since the last call.
+fn asked(page: &mut Page) -> ToileExport {
+    let acts = page.acts();
+    let [ToileCommand::Interop(InteropRequest::Export(export))] = acts.as_slice() else {
+        panic!("one export, not {acts:?}");
+    };
+    export.clone()
+}
+
+/// `TOILE-IO-021`, `TOILE-IO-018`, `TOILE-IO-126`, `TOILE-IO-192`,
+/// `TOILE-IO-029`: each entry of the Export menu asks for its own file, and the
+/// board stays as it is. An entry with options asks them first.
+#[wasm_bindgen_test]
+async fn each_export_entry_asks_for_its_file() {
+    let mut page = Page::open().await;
+    for (row, palette, kind) in [
+        ("SVG image", "Export as SVG", "Svg"),
+        ("PowerPoint", "Export deck as PowerPoint", "Pptx"),
+        ("Showcase page", "Export a showcase page", "Showcase"),
+        ("PNG image", "Export board as PNG", "Png(Board)"),
+        ("PDF", "Export deck as PDF", "Pdf"),
+    ] {
+        for from_menu in [true, false] {
+            if from_menu {
+                page.press_on(".ambre-brand .ambre-header-menu-button")
+                    .await;
+                page.press_on(".ambre-menu-export").await;
+                page.press_labelled(".ambre-export-row", row).await;
+            } else {
+                page.choose_in_palette(palette).await;
+            }
+            if kind.starts_with('P') && kind != "Pptx" {
+                assert!(page.acts().is_empty(), "{row} asks its options first");
+                page.press_on("dialog[open] .ambre-options-export").await;
+            }
+            assert_eq!(format!("{:?}", asked(&mut page)), kind);
+        }
+    }
+    assert_eq!(page.board(), "abc");
+}
+
+/// `TOILE-IO-085`: the save entry of the palette asks for the native file. The
+/// answer reaches the user, and the board stays.
+#[wasm_bindgen_test]
+async fn the_save_entry_asks_for_the_native_file() {
+    let mut page = Page::open().await;
+    page.choose_in_palette("Save to a file").await;
+    assert_eq!(format!("{:?}", asked(&mut page)), "Ambre");
+    page.choose_in_palette("Export as SVG").await;
+    let told = texts(".ambre-toast-message");
+    assert!(told.iter().any(|t| t == "Exported board.svg"), "{told:?}");
+    assert_eq!(page.board(), "abc");
+}
+
+/// `TOILE-IO-098`: the import entry opens the picker on the formats the board
+/// reads, and the file it answers reaches the board.
+#[wasm_bindgen_test]
+async fn the_import_entry_sends_the_file_of_its_picker() {
+    let picture = b"<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'><rect width='9' height='9'/></svg>";
+    for from_menu in [true, false] {
+        let mut page = Page::open().await;
+        let picker = Picker::named("shape.svg", picture);
+        if from_menu {
+            page.press_on(".ambre-brand .ambre-header-menu-button")
+                .await;
+            page.press_on(".ambre-menu-import").await;
+        } else {
+            page.choose_in_palette("Import a file...").await;
+        }
+        page.settle_later().await;
+        assert!(picker.accept().contains(".svg"), "{}", picker.accept());
+        let acts = page.acts();
+        assert!(
+            matches!(&acts[..], [ToileCommand::Interop(InteropRequest::Import(file))]
+                if file.data.as_bytes() == picture),
+            "{acts:?}"
+        );
+    }
+}
+
+/// `TOILE-UI-157`, `TOILE-UI-158`: the zoom entries of the status bar and of
+/// the palette move the camera, and write nothing.
+#[wasm_bindgen_test]
+async fn the_zoom_entries_move_the_camera() {
+    let mut page = Page::open().await;
+    let zoom = |page: &Page| page.toile.zoom.get_untracked().get();
+    page.press_on(".statusbar-zoom-btn").await;
+    page.press_labelled(".statusbar-zoom-item", "200%").await;
+    assert_eq!(zoom(&page), 2.0);
+    page.choose_in_palette("Zoom out").await;
+    assert!(zoom(&page) < 2.0);
+    page.choose_in_palette("Zoom in").await;
+    assert_eq!(zoom(&page), 2.0);
+    page.choose_in_palette("Zoom to 100%").await;
+    assert_eq!(zoom(&page), 1.0);
+    page.press_on(".statusbar-zoom-btn").await;
+    page.press_labelled(".statusbar-zoom-item", "Fit to window")
+        .await;
+    let fit = zoom(&page);
+    assert_ne!(fit, 1.0);
+    page.select_shapes(&[]).await;
+    page.choose_in_palette("Zoom to 100%").await;
+    page.select_shapes(&[0]).await;
+    page.choose_in_palette("Zoom to selection").await;
+    assert!(zoom(&page) > fit, "one rectangle fills more");
+    assert!(page.acts().is_empty(), "a zoom writes nothing");
+}
+
+/// `TOILE-UI-107`, `TOILE-UI-053`, `TOILE-UI-106`: the band counts the board,
+/// then the selection a press makes, with its box.
+#[wasm_bindgen_test]
+async fn the_band_follows_the_selection() {
+    let mut page = Page::open().await;
+    page.select_shapes(&[]).await;
+    assert_eq!(texts(".statusbar-stats .stat"), ["3 items"]);
+    page.select_shapes(&[0, 1]).await;
+    let [count, bounds] = &texts(".statusbar-stats .stat")[..] else {
+        panic!("a count and a box");
+    };
+    assert_eq!(count, "2 selected");
+    assert!(
+        bounds.contains("-275") && bounds.contains("300"),
+        "{bounds}"
+    );
+}
+
+/// `TOILE-087`: the dialog of the creation bar and of the palette places the
+/// page it was given.
+#[wasm_bindgen_test]
+async fn the_web_dialog_places_its_page() {
+    for from_bar in [true, false] {
+        let mut page = Page::open().await;
+        if from_bar {
+            page.press_labelled(".ambre-menu-item", "Embed a web page...")
+                .await;
+        } else {
+            page.choose_in_palette("Embed a web page...").await;
+        }
+        page.type_in("dialog[open] input[type=url]", "example.com")
+            .await;
+        page.press_labelled("dialog[open] button", "Embed").await;
+        let placed = page.elements().into_iter().any(|e| match e.geom {
+            DisplayGeom::Embed(Some(address)) => address.as_str() == "https://example.com",
+            _ => false,
+        });
+        assert!(placed, "from the bar: {from_bar}");
+    }
+}
+
+/// `TOILE-066`: the link dialog links the selected element, and the remove
+/// entry takes the link off. Each is one undo.
+#[wasm_bindgen_test]
+async fn the_link_entries_set_and_clear_a_link() {
+    let mut page = Page::open().await;
+    let link = |page: &Page| page.elements()[0].link.clone();
+    page.select_shapes(&[0]).await;
+    page.choose_in_palette("Link...").await;
+    page.type_in("dialog[open] input[type=url]", "example.com")
+        .await;
+    page.press_labelled("dialog[open] button", "Link").await;
+    assert!(
+        matches!(link(&page), Some(LinkTarget::Url(_))),
+        "{:?}",
+        link(&page)
+    );
+    page.choose_in_palette("Remove link").await;
+    assert!(link(&page).is_none());
+    page.press_key("z", ModifierKeys::PRIMARY).await;
+    assert!(link(&page).is_some(), "one undo of the removal");
+    page.press_key("z", ModifierKeys::PRIMARY).await;
+    assert!(link(&page).is_none(), "one undo of the link");
+}
+
+/// `TOILE-IO-098`: a file of a type no converter reads is refused by name, and
+/// nothing reaches the board.
+#[wasm_bindgen_test]
+async fn a_file_of_a_type_the_board_cannot_read_is_refused_by_name() {
+    let mut page = Page::open().await;
+    let _picker = Picker::named("song.mp3", b"ID3");
+    page.choose_in_palette("Import a file...").await;
+    page.settle_later().await;
+    let told = texts(".ambre-toast-message");
+    assert_eq!(told, ["The board cannot read song.mp3"]);
+    assert!(page.acts().is_empty());
+}
+
+/// `TOILE-IO-225`: the picker offers a presentation and a JSON export, and the
+/// board takes each from a browser that names no type for it.
+#[wasm_bindgen_test]
+async fn a_file_the_browser_names_no_type_for_is_read_by_its_extension() {
+    for name in ["deck.pptx", "deck.ODP", "board.json", "shape.svg"] {
+        let mut page = Page::open().await;
+        let _picker = Picker::named(name, b"content");
+        page.choose_in_palette("Import a file...").await;
+        page.settle_later().await;
+        assert_eq!(page.acts().len(), 1, "{name}");
+    }
+}

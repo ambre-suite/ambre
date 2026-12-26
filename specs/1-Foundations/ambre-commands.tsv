@@ -1,8 +1,11 @@
-# The command exceptions (ARCH-148, ambre-spec-testing.md section 2).
+# The command exceptions (ARCH-148, ARCH-153, ambre-spec-testing.md section 2).
 # One line per variant of an application command that no view, no chrome and no launcher code builds.
 # The cause `engine` says the Logic side alone sends it, and the reason says why. The cause `story` says its
 # control is still to build, and the reason is the name of the open story of ambre-roadmap.md that builds it.
 # A fourth field names the command a view sends in its place, when one serves the page.
+# A second list follows the commands: a value a command carries that no control of its application builds, and an
+# event no view reads. A value is named after its application, `Type::*` names every value of a type. The cause
+# `apart` says the type serves another application, whose view builds the value.
 command	cause	reason	sibling
 MurmureCommand::EndCall	engine	the Logic thread writes the end of a call once the relay counted the leave as the last
 MurmureCommand::Interop	story	Chat import
@@ -66,3 +69,67 @@ TrameCommand::SortRange	story	The commands no page sends leave the engine	TrameC
 TrameCommand::SortRangeMulti	story	The commands no page sends leave the engine	TrameCommand::SortSelectionMulti
 TrameCommand::UnmergeCells	story	The commands no page sends leave the engine	TrameCommand::UnmergeActive
 TrameCommand::UpdateCondFormat	story	A user edits a conditional format
+prose BlockInit::Heading	engine	an import and a paste write a heading; the page turns a paragraph into one	ProseCommand::SetHeadingLevel
+prose BorderPreset::InnerHorizontal	story	Every choice of a command has a control
+prose BorderPreset::InnerVertical	story	Every choice of a command has a control
+prose FontFamily::Other	story	A user adds a font to a document
+prose ImageAlign::Left	engine	an import writes it; the page aligns a picture as it aligns a paragraph
+prose KeepTogether::*	story	Every choice of a command has a control
+prose KeepWithNext::*	story	Every choice of a command has a control
+prose LineHeight::AtLeast	story	Every choice of a command has a control
+prose LineHeight::Exact	story	Every choice of a command has a control
+prose MarkdownFlavor::CommonMark	story	The commands no page sends leave the engine
+prose ParagraphField::KeepTogether	story	Every choice of a command has a control
+prose ParagraphField::KeepWithNext	story	Every choice of a command has a control
+prose ParagraphField::LoneLines	story	Every choice of a command has a control
+prose ParagraphField::SpaceAfter	story	The space of a paragraph and the width of a column
+prose ParagraphField::SpaceBefore	story	The space of a paragraph and the width of a column
+prose PatternKind::Regex	story	Every choice of a command has a control
+prose StyleEdit::ResetParagraph	story	Every choice of a command has a control
+prose SuggestionVerdict::AcceptAll	story	A reviewer finishes a review
+prose SuggestionVerdict::RejectAll	story	A reviewer finishes a review
+prose TabLeader::Dashed	story	Every choice of a command has a control
+prose TabLeader::Dotted	story	Every choice of a command has a control
+prose TabLeader::Line	story	Every choice of a command has a control
+prose TocNumbering::Numbered	story	A user sets the depth of a table of contents
+toile Anchor::Free	story	Every connector shape a user can make
+toile ClipFile::*	engine	the engine writes the clip a copy hands to the page, and the paste sends it back whole
+toile ClipValue::*	engine	the engine writes the clip a copy hands to the page, and the paste sends it back whole
+toile ConnectorKey::*	engine	the engine writes the clip a copy hands to the page, and the paste sends it back whole
+toile ElementKey::*	engine	the engine writes the clip a copy hands to the page, and the paste sends it back whole
+toile DocType::Settings	engine	the account alone holds a settings document, and no board links to it
+toile ElementKind::Drawing	engine	a stroke has a command of its own	ToileCommand::CommitStroke
+toile ElementKind::Frame	story	A new slide in one gesture
+toile ElementKind::Group	engine	a group has a command of its own	ToileCommand::GroupElements
+toile ElementKind::Image	engine	the Logic thread places a picture once its file is stored
+toile FontFamily::Other	story	A user adds a font to a document
+toile InitContent::Image	engine	the Logic thread places a picture once its file is stored
+toile MediaRef::*	engine	the Logic thread knows where the file of a picture stands
+toile OrderedStyle::LowerAlpha	story	Every choice of a command has a control
+toile OrderedStyle::LowerRoman	story	Every choice of a command has a control
+toile OrderedStyle::UpperAlpha	story	Every choice of a command has a control
+toile OrderedStyle::UpperRoman	story	Every choice of a command has a control
+toile PathType::Curved	story	Every connector shape a user can make
+toile PathType::Elbow	story	Every connector shape a user can make
+toile ReactionKind::Vote	story	The facilitation layer
+toile ShapeKind::Line	story	The shapes, the comments and the links a board promises
+toile ShapeKind::Triangle	story	The shapes, the comments and the links a board promises
+toile ZTarget::Index	story	The commands no page sends leave the engine
+trame BorderPreset::InnerHorizontal	story	Every choice of a command has a control
+trame BorderPreset::InnerVertical	story	Every choice of a command has a control
+trame CellFormat::Custom	story	A user types a number format
+trame CellHAlign::Justify	apart	a cell justifies no text, and Prose alone aligns a paragraph so
+trame CondFormatKind::BottomN	story	Data tools, second pass
+trame CondFormatKind::ColorScale2	story	Data tools, second pass
+trame CondFormatKind::ColorScale3	story	Data tools, second pass
+trame CondFormatKind::DataBar	story	Data tools, second pass
+trame CondFormatKind::TopN	story	Data tools, second pass
+trame CondFormatKind::TopNPercent	story	Data tools, second pass
+trame FontFamily::Other	story	A user adds a font to a document
+trame ValidationOnInvalid::Info	story	Every choice of a command has a control
+MurmureEvent::Interop	story	Chat import
+MurmureEvent::SnapshotDropped	story	Every choice of a command has a control
+ProseEvent::DocumentRefused	story	Every choice of a command has a control
+ProseEvent::MergeConflictDetected	story	Every choice of a command has a control
+TrameEvent::FilterViewSaved	engine	the list of the views leaves in the same answer, and the page draws that list
+UiEvent::Activity	story	Every choice of a command has a control

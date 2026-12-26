@@ -78,18 +78,16 @@ impl ToileView {
                 // The chords the arrange rows of the panel name: Shift moves
                 // to the end of the order, and the bare bracket one step
                 // (`CHROME-345`, `CHROME-582`).
-                Key::Char(c) if c == KeyChar::new(']') && !self.selection.is_empty() => {
-                    self.run_chord(if shift {
-                        super::menu::BRING_FRONT
-                    } else {
-                        super::menu::FORWARD
-                    });
-                }
-                Key::Char(c) if c == KeyChar::new('[') && !self.selection.is_empty() => {
-                    self.run_chord(if shift {
-                        super::menu::SEND_BACK
-                    } else {
-                        super::menu::BACKWARD
+                // An arrow moves in the order as an element does (`TOILE-043`).
+                Key::Char(c)
+                    if (c == KeyChar::new('[') || c == KeyChar::new(']'))
+                        && !(self.selection.is_empty() && self.arrows.is_empty()) =>
+                {
+                    self.run_chord(match (c == KeyChar::new(']'), shift) {
+                        (true, true) => super::menu::BRING_FRONT,
+                        (true, false) => super::menu::FORWARD,
+                        (false, true) => super::menu::SEND_BACK,
+                        (false, false) => super::menu::BACKWARD,
                     });
                 }
                 Key::Char(KeyChar::L) if shift && !self.selection.is_empty() => {

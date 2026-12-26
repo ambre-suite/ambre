@@ -150,7 +150,7 @@ impl ToileState {
             ToileCommand::NextSlide => self.next_slide(),
             ToileCommand::PrevSlide => self.prev_slide(),
             ToileCommand::GotoSlide(idx) => self.goto_slide(idx),
-            ToileCommand::EnterPresent { focus } => self.enter_present(focus),
+            ToileCommand::EnterPresent => self.enter_present(),
             ToileCommand::EnterPresentAt(frame) => self.enter_present_at(&frame),
             ToileCommand::ExitPresent => self.exit_present(),
             ToileCommand::SetPresentBroadcast(on) => self.set_present_broadcast(on),

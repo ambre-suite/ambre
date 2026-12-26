@@ -99,7 +99,7 @@ pub const BULLETS: StaticKey<Properties> = StaticKey::new("toile.text.bullets");
 /// Whether the paragraphs of a text take a number.
 pub const NUMBERS: StaticKey<Properties> = StaticKey::new("toile.text.numbers");
 /// Which numbers or letters count the paragraphs of a list
-/// (`TOILE-UI-572`).
+/// (`TOILE-UI-580`).
 pub const NUMBERING: StaticKey<Properties> = StaticKey::new("toile.text.numbering");
 /// One level out, for the items of a list.
 pub const LEVEL_OUT: StaticKey<Properties> = StaticKey::new("toile.text.level_out");

@@ -3323,9 +3323,7 @@ async fn the_position_section_lays_out_four_columns() {
     .unwrap()
     .click();
     settle().await;
-    let columns = root
-        .query_selector_all(".toile-place .toile-mini")
-        .unwrap();
+    let columns = root.query_selector_all(".toile-place .toile-mini").unwrap();
     assert_eq!(columns.length(), 4);
     let el = |i| {
         columns

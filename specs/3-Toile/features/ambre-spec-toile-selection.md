@@ -177,7 +177,7 @@ square (`TOILE-UI-034`). A multi-selection keeps an upright union box.
 | a double-click on a group | enters its scope, one level per press (`TOILE-UI-032`) |
 | `Escape` | leaves the scope and clears the selection, both in one press (`TOILE-UI-239`) |
 | `Ctrl/Cmd+A` | selects the board, lock and groups excluded (`TOILE-UI-033`, `TOILE-UI-241`); a key or a copy right behind it waits for the answer (`TOILE-UI-541`) |
-| a right-click | keeps a selection it lands in, and collapses to the hit otherwise (`features/ambre-spec-toile-menus.md`) |
+| a right-click | keeps a selection it lands in, and collapses to the hit otherwise (`TOILE-UI-048`, `TOILE-UI-127`, `features/ambre-spec-toile-menus.md`) |
 
 **What `Shift` does.** It extends the selection, and it changes no other gesture (`TOILE-UI-526`). A
 press on a handle of a single selection still resizes. An element is added on the press, so the same

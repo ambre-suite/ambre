@@ -46,7 +46,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TOILE-UI-008` | `POST` | A gesture MUST emit exactly one command, on release. | this spec section 2 | `ambre_toile::ui::tool::machine::tests::resize_preview_then_release_emits_exactly_one_command` -- the one command a move-then-release makes; `ambre_toile::ui::tool::machine::tests::click_selects_then_drag_emits_move` -- the move; `ambre_toile::ui::tool::machine::tests::drag_corner_handle_emits_resize` -- the resize; `ambre_toile::ui::tool::machine::tests::drag_rotate_handle_emits_rotate` -- the rotate | none | verified |
+| `TOILE-UI-008` | `POST` | A gesture MUST emit exactly one command, on release. | this spec section 2 | `ambre_toile::ui::tool::machine::tests::resize_preview_then_release_emits_exactly_one_command` -- the one command a move-then-release makes; `ambre_toile::ui::tool::machine::tests::click_selects_then_drag_emits_move` -- the move; `ambre_toile::ui::tool::machine::tests::drag_corner_handle_emits_resize` -- the resize; `ambre_toile::ui::tool::machine::tests::drag_rotate_handle_emits_rotate` -- the rotate; `ambre_toile::ui::view::driver::view_tests::gestures::a_gesture_sends_its_one_command_on_release` -- a drawing, a move and a resize through the view | none | verified |
 | `TOILE-UI-037` | `POST` | A creation tool MUST place what the gesture described. | this spec section 2 | `ambre_toile::ui::tool::machine::tests::shape_drag_emits_create_at_drag_rect` -- the drag rectangle; `ambre_toile::ui::tool::machine::tests::pen_clicks_then_double_click_emits_path` -- the path; `ambre_toile::ui::tool::machine::tests::draw_stream_emits_commit_stroke` -- the stroke; `ambre_toile::ui::tool::machine::tests::connector_anchor_to_anchor_emits_create_connector` -- the two anchors | none | verified |
 | `TOILE-UI-249` | `POST` | A press that does not drag MUST fall back to the tool's default size. | this spec section 2 | `ambre_toile::ui::tool::machine::tests::shape_click_uses_default_size` -- the shape; `ambre_toile::ui::tool::machine::tests::sticky_click_creates_sticky_with_empty_text_and_picked_fill` -- the note, and the picked colour riding the tool with it | none | verified |
 | `TOILE-UI-250` | `FRAME` | A gesture MUST NOT write while the pointer is down: no command, no history entry, no round trip. | this spec section 2; section 4 | `ambre_toile::ui::tool::machine::tests::resize_preview_then_release_emits_exactly_one_command` -- it reads the intermediate move producing nothing while the live override is already there | none | verified |
@@ -78,8 +78,8 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TOILE-UI-009` | `POST` | `Escape` MUST cancel an in-flight gesture without emitting a command. | this spec section 2 | `ambre_toile::ui::tool::machine::tests::escape_reverts_an_armed_creation_tool_to_select` -- it presses with a note armed, escapes, and reads the machine idle and the next click placing nothing | none | verified |
-| `TOILE-UI-257` | `POST` | `Escape` on a creation tool MUST re-arm Select. | this spec section 2 | `ambre_toile::ui::tool::machine::tests::escape_reverts_an_armed_creation_tool_to_select` -- the revert | none | verified |
+| `TOILE-UI-009` | `POST` | `Escape` MUST cancel an in-flight gesture without emitting a command. | this spec section 2 | `ambre_toile::ui::tool::machine::tests::escape_reverts_an_armed_creation_tool_to_select` -- it presses with a note armed, escapes, and reads the machine idle and the next click placing nothing; `ambre_toile::ui::view::driver::view_tests::gestures::escape_drops_a_placement_and_gives_select_back` -- through the view | none | verified |
+| `TOILE-UI-257` | `POST` | `Escape` on a creation tool MUST re-arm Select. | this spec section 2 | `ambre_toile::ui::tool::machine::tests::escape_reverts_an_armed_creation_tool_to_select` -- the revert; `ambre_toile::ui::view::driver::view_tests::gestures::escape_drops_a_placement_and_gives_select_back` -- through the view | none | verified |
 | `TOILE-UI-370` | `POST` | `Escape` MUST report exactly the tool change it made, so the palette follows. | this spec section 2 | `ambre_toile::ui::tool::machine::tests::escape_reverts_an_armed_creation_tool_to_select` -- the report; `ambre_toile::ui::tool::machine::tests::escape_on_the_select_tool_reports_no_tool_change` -- the tool that was already Select | none | verified |
 | `TOILE-UI-258` | `FRAME` | `Escape` MUST NOT touch the document. | this spec section 2 | type-level -- the cancel returns whether the tool changed and holds no document handle | none | verified |
 
@@ -237,15 +237,15 @@ rotated one a drawn cursor at the exact angle, because a native resize cursor ca
 
 | Shortcut | Effect |
 |---|---|
-| `Escape` | leaves a focused embed; otherwise one press does the rest at once: it cancels the gesture, re-arms Select, clears the selection and leaves the group scope |
+| `Escape` | leaves a focused embed; otherwise one press does the rest at once: it cancels the gesture, re-arms Select, clears the selection and leaves the group scope (`TOILE-UI-009`, `TOILE-UI-257`, `TOILE-UI-239`) |
 | `Space` held, with a drag | pans, in any tool, and the release gives the board back to it (`TOILE-UI-041`, `TOILE-UI-256`) |
-| `Delete`, `Backspace` | deletes the selection |
+| `Delete`, `Backspace` | deletes the selection (`TOILE-UI-545`) |
 | arrow keys, with `Shift` or `Ctrl` | nudges the selection by one world unit, or ten; with the snap on, by one grid line, ten lines, or one unit (`TOILE-UI-426`) |
-| `Ctrl/Cmd+Z`, `Ctrl/Cmd+Shift+Z`, `Ctrl/Cmd+Y` | undo and redo (`features/ambre-spec-toile-undo.md`) |
-| `Ctrl/Cmd+D` | duplicates the selection at a small diagonal offset |
-| `Ctrl/Cmd+G`, `Ctrl/Cmd+Shift+G` | groups and ungroups (`features/ambre-spec-toile-groups.md`) |
-| `Ctrl/Cmd+A` | selects the board (`features/ambre-spec-toile-selection.md`) |
-| a printable character, on a single note or text element | enters the inline editor and replaces the body (`features/ambre-spec-toile-text-editing.md`) |
+| `Ctrl/Cmd+Z`, `Ctrl/Cmd+Shift+Z`, `Ctrl/Cmd+Y` | undo and redo (`TOILE-UI-545`, `features/ambre-spec-toile-undo.md`) |
+| `Ctrl/Cmd+D` | duplicates the selection at a small diagonal offset (`TOILE-UI-545`) |
+| `Ctrl/Cmd+G`, `Ctrl/Cmd+Shift+G` | groups and ungroups (`TOILE-UI-545`, `features/ambre-spec-toile-groups.md`) |
+| `Ctrl/Cmd+A` | selects the board (`TOILE-UI-545`, `features/ambre-spec-toile-selection.md`) |
+| a printable character, on a single note or text element | enters the inline editor and replaces the body (`TOILE-UI-060`, `TOILE-UI-202`, `features/ambre-spec-toile-text-editing.md`) |
 
 **After a placement.** A note or a text element opens its editor as soon as its id comes back. The
 board returns to Select, ready to type into (`TOILE-UI-038`). A drawn shape or frame is selected, and

@@ -145,7 +145,7 @@ impl TextControls {
     }
 
     /// The arrow beside Numbers, which opens the five ways to count
-    /// (`TOILE-UI-572`). A pick closes the list.
+    /// (`TOILE-UI-580`). A pick closes the list.
     fn numbering(self) -> AnyView {
         let open = RwSignal::new(Openness::Closed);
         let root = NodeRef::<html::Span>::new();

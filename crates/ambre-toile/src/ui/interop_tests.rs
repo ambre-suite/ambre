@@ -33,3 +33,23 @@ fn the_picker_offers_only_what_the_gate_accepts() {
         }
     }
 }
+
+/// `TOILE-IO-225`: each extension the picker offers leads to a type the board
+/// reads, when the browser gives none. A type the browser gives wins.
+#[test]
+fn an_extension_the_picker_offers_names_its_type() {
+    let untyped = || ambre_core::MediaType::from("");
+    for extension in IMPORT_ACCEPT.split(',').filter(|e| e.starts_with('.')) {
+        for name in [
+            format!("a{extension}"),
+            format!("a.b{}", extension.to_uppercase()),
+        ] {
+            assert!(accepts(&media_type(untyped(), &name)), "{name}");
+        }
+    }
+    for name in ["a.mp3", "svg", ""] {
+        assert!(!accepts(&media_type(untyped(), name)), "{name}");
+    }
+    let given = ambre_core::MediaType::from("text/plain");
+    assert_eq!(media_type(given.clone(), "a.svg"), given);
+}

@@ -1,6 +1,6 @@
 //! The shell around a document as its page mounts it, and what a user does to
-//! the elements of the page. The page of a sheet and the page of a text
-//! document stand on it.
+//! the elements of the page. The pages of a sheet, of a text document and of a
+//! board stand on it.
 
 use std::rc::Rc;
 
@@ -85,7 +85,7 @@ pub(super) fn slots() -> Bounded<ChannelSlots> {
     Bounded::<ChannelSlots>::of::<256>()
 }
 
-fn toile_signals(
+pub(super) fn toile_signals(
     cover: RwSignal<ambre_client_core::cover::Cover>,
 ) -> ambre_toile::ui::ToileSignals {
     use ambre_toile::chrome as toile;
@@ -168,9 +168,9 @@ pub(super) struct Shown {
     pub(super) sheets: RwSignal<Vec<SheetTab>>,
     pub(super) trame: ambre_trame::ui::TrameSignals,
     pub(super) prose: crate::host::ProseSignals,
+    pub(super) toile: ambre_toile::ui::ToileSignals,
     pub(super) figures: RwSignal<Option<ambre_prose::ui::state::StatusFigures>>,
     pub(super) zoom: RwSignal<Scale<ambre_core::Doc, ambre_core::View>>,
-    pub(super) cover: RwSignal<ambre_client_core::cover::Cover>,
 }
 
 /// What a mounted shell hands the page around it.
@@ -264,7 +264,7 @@ pub(super) fn mount(
         perf_snap: RwSignal::new(Default::default()),
         sheets: shown.sheets,
         trame: shown.trame,
-        toile: toile_signals(shown.cover),
+        toile: shown.toile,
     });
     read(&shell.0.chrome_status).update(|s| {
         s.hydrating = crate::Hydration::Idle;
@@ -379,21 +379,27 @@ pub(super) struct Picker;
 
 impl Picker {
     pub(super) fn answering(bytes: &[u8]) -> Self {
+        Self::named("picked", bytes)
+    }
+
+    /// The same, for a page that reads the name of the file.
+    pub(super) fn named(name: &str, bytes: &[u8]) -> Self {
         let open = js_sys::Function::new_with_args(
-            "bytes",
+            "bytes, name",
             "const real = HTMLInputElement.prototype.click;
              window.ambrePicker = { real, accept: '' };
              HTMLInputElement.prototype.click = function () {
                if (this.type !== 'file') return real.call(this);
                window.ambrePicker.accept = this.accept;
                const data = new DataTransfer();
-               data.items.add(new File([bytes], 'picked'));
+               data.items.add(new File([bytes], name));
                this.files = data.files;
                this.dispatchEvent(new Event('change'));
              };",
         );
         let bytes = js_sys::Uint8Array::from(bytes);
-        open.call1(&wasm_bindgen::JsValue::NULL, &bytes).unwrap();
+        open.call2(&wasm_bindgen::JsValue::NULL, &bytes, &name.into())
+            .unwrap();
         Self
     }
 

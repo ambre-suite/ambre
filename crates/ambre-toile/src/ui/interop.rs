@@ -33,6 +33,24 @@ pub fn accepts(mime: &ambre_core::MediaType) -> bool {
         || mime == ODP_TYPE
 }
 
+/// The type of a file: the one the browser gives it, or the one of its
+/// extension when the browser gives none (`TOILE-IO-225`). A browser reads most
+/// types off the system, which may know no presentation.
+pub fn media_type(given: ambre_core::MediaType, name: &str) -> ambre_core::MediaType {
+    if !given.as_str().is_empty() {
+        return given;
+    }
+    let extension = name.rsplit_once('.').map(|(_, end)| end);
+    let known = extension.map(str::to_ascii_lowercase).unwrap_or_default();
+    ambre_core::MediaType::from(match known.as_str() {
+        "svg" => "image/svg+xml",
+        "json" => "application/json",
+        "pptx" => PPTX_TYPE,
+        "odp" => ODP_TYPE,
+        _ => return given,
+    })
+}
+
 /// A file the shell read for the board (`TOILE-IO-020`). `at` is the drop point
 /// in logical pixels, or `None` when the picker started the import and there is
 /// no point to speak of.

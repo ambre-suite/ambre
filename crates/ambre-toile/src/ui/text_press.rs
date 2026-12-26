@@ -130,7 +130,7 @@ pub fn held(model: &StyleModel, change: &TextEdit) -> Held {
 }
 
 /// How far the text of `model` holds the seat `change` of a row. A seat of the
-/// numbers holds its own style alone (`TOILE-UI-572`).
+/// numbers holds its own style alone (`TOILE-UI-580`).
 #[must_use]
 pub fn seated(model: &StyleModel, change: &TextEdit) -> Held {
     match change {

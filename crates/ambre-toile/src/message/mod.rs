@@ -112,8 +112,8 @@ pub use panel_edit::{LookEdit, PlaceField};
 pub use placement::{Placed, Side};
 pub use presence::{PresencePayload, PresenceUpdate};
 pub use present::{
-    Broadcast, DeckFrame, DeckView, FrameSnapshot, PageTheme, PlaybackState, PresentFocus,
-    PresentMode, Slide, SlideChange, SlidePictureSize, SlidePosition, SnapElement,
+    Broadcast, DeckFrame, DeckView, FrameSnapshot, PageTheme, PlaybackState, PresentMode, Slide,
+    SlideChange, SlidePictureSize, SlidePosition, SnapElement,
 };
 pub use reactions::{
     OwnReactions, Reaction, ReactionCounts, ReactionKind, Reactions, VoteTotal, VoteWeight, Votes,

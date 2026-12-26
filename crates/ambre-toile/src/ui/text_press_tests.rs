@@ -77,7 +77,7 @@ fn a_list_of_any_number_style_holds_the_button_of_the_numbers() {
     assert_eq!(held(&model, &changes(panel::BULLETS)[0]), Held::Nowhere);
 }
 
-/// `TOILE-UI-572`: each style of number has its seat, which holds that style
+/// `TOILE-UI-580`: each style of number has its seat, which holds that style
 /// alone. A press on Numbers takes any of them off.
 #[test]
 fn each_style_of_number_has_its_seat() {
