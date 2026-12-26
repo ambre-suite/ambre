@@ -221,8 +221,8 @@ impl LogicState {
 
     /// Note a delta for a channel or a space document as missing here, since
     /// the directory does not name its signer (`AUTHOR-047`).
-    pub(crate) fn murmure_withheld(&mut self, document_id: Id<Document>, seq: Seq<Relay>) {
-        self.route(|m| m.withhold_delta(document_id, seq));
+    pub(crate) fn murmure_withheld(&mut self, document_id: Id<Document>, delta: &SignedDelta) {
+        self.route(|m| m.withhold_delta(document_id, delta));
     }
 
     // -- Inbound: UI Thread -> Logic --------------------------------------------

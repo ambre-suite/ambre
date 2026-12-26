@@ -13,7 +13,9 @@ pub(crate) use authorship::{
 };
 use authorship::{names_thread, thread_in};
 pub(crate) use binary::{Binary, check_binary};
-pub(crate) use import::{Arrival, Kept, Rules, binary_by, import_arrivals, import_kept, verdict};
+pub(crate) use import::{
+    Arrival, Kept, Rules, binary_by, end_of, import_arrivals, import_kept, verdict,
+};
 
 /// The check of each operation against the rules of its signer.
 mod authorship;

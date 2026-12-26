@@ -143,7 +143,7 @@ impl LogicState {
                 doc.relay_saw(LoroPayloadRef::Delta(payload));
             }
         } else if delta.user.is_none() {
-            self.murmure_withheld(document_id, delta.seq);
+            self.murmure_withheld(document_id, delta);
         } else {
             self.murmure_seq(document_id, delta.seq, payload);
         }
