@@ -43,7 +43,6 @@ SpaceCommand::AddCategory	story	A channel has a topic and a category
 SpaceCommand::CreatePrivateChannel	story	A user creates a private channel
 SpaceCommand::DeleteChannel	story	A user leaves or deletes a space and a channel
 ToileCommand::BooleanOp	story	Boolean operations reach a surface
-ToileCommand::EditComment	story	The shapes, the comments and the links a board promises
 ToileCommand::Reorder	story	The commands no page sends leave the engine	ToileCommand::ReorderAll
 ToileCommand::SeedNewDocument	engine	the Logic thread writes the defaults of a board this client creates
 ToileCommand::SetAutoLayout	story	Auto-layout reaches a frame

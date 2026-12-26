@@ -210,6 +210,9 @@ pub struct CtxScope {
     /// The lines of the selected arrows, when they are the whole selection
     /// (`TOILE-UI-560`).
     pub wire: Option<super::arrow::WireLook>,
+    /// The link and the reactions of the selected elements, which their rows
+    /// show (`TOILE-UI-563`).
+    pub marks: super::marks::Marks,
 }
 
 impl CtxScope {
@@ -375,6 +378,7 @@ pub fn ctx_scope_for(
         frame,
         lines: NoteLines::from_bool(splittable(selection, selected).is_some()),
         wire: None,
+        marks: super::marks::Marks::default(),
     }
 }
 
@@ -439,6 +443,14 @@ pub fn context_menu_ids(scope: &CtxScope) -> Vec<Option<StaticKey<Commands>>> {
         ids.push(None);
         ids.extend([Some(DUPLICATE), Some(DELETE)]);
     }
+
+    // The link of one unlocked element, then the reactions (`TOILE-UI-563`). A
+    // reaction is no change of the element, so a locked one takes it.
+    ids.push(None);
+    if !multi && !any_locked {
+        ids.push(Some(super::menu_bar::LINK_SET));
+    }
+    ids.extend(REACTION_EMOJI.iter().map(|(id, _)| Some(*id)));
 
     // The arrangement, in the order of the mockup: the order, the grouping
     // and the lock. A locked selection omits the order (`TOILE-UI-126`), and

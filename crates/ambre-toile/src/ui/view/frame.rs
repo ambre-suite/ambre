@@ -199,6 +199,7 @@ impl ToileView {
                 self.board_count_stale = false;
                 self.selection_data.clear();
                 self.selection_framed.clear();
+                self.selection_own = Default::default();
                 self.announce_selection();
                 self.reread_frames();
             } else {

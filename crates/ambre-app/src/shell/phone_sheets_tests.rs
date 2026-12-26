@@ -512,6 +512,8 @@ async fn a_selection_raises_the_quick_sheet_and_show_all_opens_the_panel() {
         kinds: Vec::new(),
         drawn_size: None,
         text: None,
+        marks: Default::default(),
+        locks: Default::default(),
     }));
     let toile_entries = ambre_toile::chrome::quick_entries(bar, model);
     let cases = [

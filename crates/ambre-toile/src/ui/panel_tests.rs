@@ -90,20 +90,23 @@ fn the_head_counts_a_selection_of_several_over_its_kinds() {
     );
 }
 
-/// `CHROME-428`, `CHROME-430`, `CHROME-432`: a lone shape reads
-/// Appearance, Text, Arrange and Position; two elements or more read
-/// Appearance, Text, Align and Arrange, and no position.
+/// `CHROME-428`, `CHROME-430`, `CHROME-432`, `TOILE-UI-563`: a lone shape reads
+/// Appearance, Link, Reactions, Text, Arrange and Position. Two elements or
+/// more read no link and no position.
 #[test]
 fn the_kind_of_the_selection_orders_the_sections() {
     assert_eq!(
         PanelKind::Placed.sections(),
-        &[SHAPE, TEXT, ARRANGE, POSITION]
+        &[SHAPE, LINK, REACTIONS, TEXT, ARRANGE, POSITION]
     );
     assert_eq!(
         PanelKind::Several.sections(),
-        &[SHAPE, TEXT, ALIGN, ARRANGE]
+        &[SHAPE, REACTIONS, TEXT, ALIGN, ARRANGE]
     );
-    assert_eq!(PanelKind::Shape.sections(), &[SHAPE, TEXT, ARRANGE]);
+    assert_eq!(
+        PanelKind::Shape.sections(),
+        &[SHAPE, LINK, REACTIONS, TEXT, ARRANGE]
+    );
     for kind in PanelKind::ALL {
         let has = |k| kind.sections().contains(&k);
         assert_eq!(has(ALIGN), kind == PanelKind::Several, "{kind:?}");
@@ -111,8 +114,56 @@ fn the_kind_of_the_selection_orders_the_sections() {
             assert!(!has(POSITION));
         }
     }
-    assert!(PanelKind::Placed.opens_text() && PanelKind::Shape.opens_text());
-    assert!(!PanelKind::Several.opens_text(), "CHROME-433");
+}
+
+/// The model of one element whose lock state is `locks`, or of two elements.
+fn elements_model(kinds: &[ElementKind], locks: menu::LockMix) -> StyleModel {
+    StyleModel {
+        wire: None,
+        base: crate::message::ElementStyle::default(),
+        mixed: Default::default(),
+        on: crate::ui::style::Styled::Elements(Vec::new()),
+        placement: None,
+        lone: match kinds {
+            &[kind] => Some(Lone {
+                kind,
+                text: String::new(),
+            }),
+            _ => None,
+        },
+        kinds: kinds.to_vec(),
+        drawn_size: None,
+        text: None,
+        marks: Default::default(),
+        locks,
+    }
+}
+
+/// `TOILE-UI-564`, `CHROME-433`: one unlocked element offers its text and its
+/// link in the bar. A locked one offers neither and still takes a reaction,
+/// and two elements offer neither.
+#[test]
+fn a_locked_element_offers_neither_its_text_nor_its_link() {
+    use crate::ui::menu::LockMix;
+    let note = ElementKind::Sticky;
+    let offers =
+        |model: &StyleModel, reach| PanelKind::bar_of(Some(model), model.locks).contains(&reach);
+    let text = Reach::Command(menu::EDIT_TEXT);
+    let link = Reach::Command(super::super::menu_bar::LINK_SET);
+    for (kinds, locks, opens) in [
+        (&[note][..], LockMix::Unlocked, true),
+        (&[note][..], LockMix::Locked, false),
+        (&[note, note][..], LockMix::Unlocked, false),
+    ] {
+        let model = elements_model(kinds, locks);
+        assert_eq!(PanelKind::opens(Some(&model)), opens, "{model:?}");
+        assert_eq!(offers(&model, text), opens, "{model:?}");
+        assert_eq!(offers(&model, link), opens, "{model:?}");
+        assert!(offers(&model, Reach::Property(REACT)), "{model:?}");
+        let locked = locks == LockMix::Locked;
+        assert_eq!(offers(&model, Reach::Command(menu::UNLOCK)), locked);
+        assert_eq!(offers(&model, Reach::Command(menu::LOCK)), !locked);
+    }
 }
 
 /// `CHROME-438`, `CHROME-431`: the stacking orders and the three Align
@@ -146,8 +197,9 @@ fn the_arrange_and_align_rows_hold_the_commands_of_the_mockup() {
     }
 }
 
-/// `CHROME-338`: the bar reads the fill, the stroke and the text, then
-/// duplicate, bring to front, the lock and delete.
+/// `CHROME-338`, `TOILE-UI-563`: the bar reads the fill, the stroke, the text,
+/// the link and the reactions. Duplicate, bring to front, the lock and delete
+/// follow.
 #[test]
 fn the_bar_reads_the_entries_of_the_mockup() {
     assert_eq!(
@@ -156,6 +208,8 @@ fn the_bar_reads_the_entries_of_the_mockup() {
             Reach::Property(FILL),
             Reach::Property(STROKE),
             Reach::Command(menu::EDIT_TEXT),
+            Reach::Command(super::super::menu_bar::LINK_SET),
+            Reach::Property(REACT),
             Reach::Command(menu::DUPLICATE),
             Reach::Command(menu::BRING_FRONT),
             Reach::Command(menu::LOCK),
@@ -164,22 +218,24 @@ fn the_bar_reads_the_entries_of_the_mockup() {
         ]
     );
     assert_eq!(PanelKind::Shape.bar(), PanelKind::Placed.bar());
-    assert_eq!(BAR_STYLE, 3, "the separator follows the text");
+    assert_eq!(BAR_STYLE, 5, "the separator follows the reactions");
     assert_eq!(PanelKind::Placed.bar_style(), BAR_STYLE);
 }
 
-/// `CHROME-451`: the bar of two elements or more drops the text, which
-/// the panel opens for one element alone, and keeps the rest in order.
+/// `CHROME-451`: the bar of two elements or more drops the text and the link,
+/// and keeps the rest in order. The panel sets both for one element alone.
 #[test]
 fn the_bar_of_several_drops_the_text() {
     let several = PanelKind::Several.bar();
-    assert!(!several.contains(&Reach::Command(menu::EDIT_TEXT)));
-    let rest: Vec<_> = BAR
-        .iter()
-        .filter(|r| **r != Reach::Command(menu::EDIT_TEXT))
-        .collect();
+    let lone = [menu::EDIT_TEXT, super::super::menu_bar::LINK_SET].map(Reach::Command);
+    assert!(lone.iter().all(|entry| !several.contains(entry)));
+    let rest: Vec<_> = BAR.iter().filter(|r| !lone.contains(r)).collect();
     assert_eq!(several.iter().collect::<Vec<_>>(), rest);
-    assert_eq!(PanelKind::Several.bar_style(), 2, "fill and stroke");
+    assert_eq!(
+        PanelKind::Several.bar_style(),
+        3,
+        "fill, stroke and reactions"
+    );
 }
 
 /// `CHROME-341`: the further rows are what the menu reaches beyond the
@@ -246,6 +302,8 @@ fn a_lone_frame_shows_its_notes_first() {
         kinds: vec![kind],
         drawn_size: None,
         text: None,
+        marks: Default::default(),
+        locks: Default::default(),
     };
     let frame = lone(ElementKind::Frame);
     let sections = PanelKind::sections_for(Some(&frame));

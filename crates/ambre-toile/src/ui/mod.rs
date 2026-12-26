@@ -19,6 +19,8 @@ pub mod a11y;
 pub mod arrow;
 /// The command registry: one command per affordance.
 pub mod commands;
+/// The form state of the correction of a comment.
+pub mod comment_edit_form_state;
 /// The comment pins and the pure model of the comments panel.
 pub mod comments;
 /// The pure model of the deck panel.
@@ -45,6 +47,8 @@ pub mod kinetic;
 pub mod label;
 /// Following a link on an element.
 pub mod link;
+/// The link and the reactions of the selection.
+pub mod marks;
 /// The commands and the selection scope of the context menu.
 pub mod menu;
 /// The board commands that no context-menu entry carries.

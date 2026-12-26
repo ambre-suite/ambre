@@ -39,6 +39,7 @@ fn select(rig: &mut Rig, element: DisplayElement) {
         elements: vec![element],
         framed: Vec::new(),
         missing: Vec::new(),
+        own: Default::default(),
     });
 }
 
@@ -404,6 +405,7 @@ fn a_control_dresses_each_whole_text_selected() {
         elements: vec![sticky("a", A), sticky("b", B)],
         framed: Vec::new(),
         missing: Vec::new(),
+        own: Default::default(),
     });
     rig.sent();
     press(&mut rig, TextEdit::Weight(Weight::Bold));

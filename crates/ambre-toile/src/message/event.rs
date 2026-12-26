@@ -2,8 +2,8 @@
 
 use super::{
     Body, Broadcast, ClipboardPayload, CommentSummary, CommentThread, DeckView, DisplayElement,
-    DisplayViewport, ElementCreation, FindResults, PresenceUpdate, PresentMode, SlideChange,
-    TextPaste, ToileConstruct, ToileError,
+    DisplayViewport, ElementCreation, FindResults, OwnReactions, PresenceUpdate, PresentMode,
+    SlideChange, TextPaste, ToileConstruct, ToileError,
 };
 use ambre_core::Count;
 use ambre_core::Elements;
@@ -114,6 +114,8 @@ pub enum ToileEvent {
         /// The requested ids the board no longer holds, a peer's deletion
         /// included. The view drops them from its selection (`TOILE-UI-385`).
         missing: Vec<Id<Element>>,
+        /// What the user put on all of them.
+        own: OwnReactions,
     },
     /// Every element id on the board, for select-all (`TOILE-UI-033`).
     BoardIds(Vec<Id<Element>>),
@@ -286,11 +288,13 @@ impl fmt::Debug for ToileEvent {
                 elements,
                 framed,
                 missing,
+                own,
             } => f
                 .debug_struct("SelectionData")
                 .field("elements", elements)
                 .field("framed", framed)
                 .field("missing", missing)
+                .field("own", own)
                 .finish(),
             Self::BoardIds(ids) => tuple!("BoardIds", ids),
             Self::FindResults(results) => tuple!("FindResults", results),

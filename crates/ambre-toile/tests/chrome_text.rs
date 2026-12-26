@@ -186,6 +186,8 @@ fn shape() -> StyleModel {
         }),
         kinds: vec![kind],
         drawn_size: None,
+        marks: Default::default(),
+        locks: Default::default(),
     }
 }
 

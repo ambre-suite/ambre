@@ -32,6 +32,10 @@ pub const FRAMES: StaticKey<PanelSections> = StaticKey::new("toile.frames");
 pub const POSITION: StaticKey<PanelSections> = StaticKey::new("toile.position");
 /// The fill, the stroke and the opacity of the selected shapes.
 pub const SHAPE: StaticKey<PanelSections> = StaticKey::new("toile.shape");
+/// The link of the one selected element (`TOILE-UI-563`).
+pub const LINK: StaticKey<PanelSections> = StaticKey::new("toile.link");
+/// The reactions of the user on the selected elements (`TOILE-UI-563`).
+pub const REACTIONS: StaticKey<PanelSections> = StaticKey::new("toile.reactions");
 /// The text of the selected shapes.
 pub const TEXT: StaticKey<PanelSections> = StaticKey::new("toile.text");
 /// The alignment and the distribution of two elements or more (`CHROME-430`).
@@ -50,6 +54,8 @@ pub const STROKE: StaticKey<Properties> = StaticKey::new("toile.style.stroke");
 pub const STROKE_WIDTH: StaticKey<Properties> = StaticKey::new("toile.style.stroke_width");
 /// The opacity of an element.
 pub const OPACITY: StaticKey<Properties> = StaticKey::new("toile.style.opacity");
+/// The emoji the user has on an element.
+pub const REACT: StaticKey<Properties> = StaticKey::new("toile.react");
 /// The colour of a text.
 pub const TEXT_COLOUR: StaticKey<Properties> = StaticKey::new("toile.style.text_colour");
 /// The font family of a text.
@@ -129,6 +135,7 @@ properties! {
     STROKE: STROKE, words!("Stroke");
     STROKE_WIDTH: STROKE_WIDTH, words!("Stroke width");
     OPACITY: OPACITY, words!("Opacity");
+    REACT: REACT, words!("React");
     TEXT_COLOUR: TEXT_COLOUR, words!("Text colour");
     FONT: FONT, words!("Font");
     SIZE: SIZE, words!("Size");
@@ -386,9 +393,9 @@ impl PanelKind {
     pub fn sections(self) -> &'static [StaticKey<PanelSections>] {
         match self {
             Self::Board => &[SLIDES, BOARD, FRAMES],
-            Self::Shape => &[SHAPE, TEXT, ARRANGE],
-            Self::Placed => &[SHAPE, TEXT, ARRANGE, POSITION],
-            Self::Several => &[SHAPE, TEXT, ALIGN, ARRANGE],
+            Self::Shape => &[SHAPE, LINK, REACTIONS, TEXT, ARRANGE],
+            Self::Placed => &[SHAPE, LINK, REACTIONS, TEXT, ARRANGE, POSITION],
+            Self::Several => &[SHAPE, REACTIONS, TEXT, ALIGN, ARRANGE],
             Self::Connector => &[CONNECTOR],
             Self::Text => &[TEXT],
         }
@@ -430,17 +437,39 @@ impl PanelKind {
     pub fn bar_style(self) -> usize {
         match self {
             Self::Shape | Self::Placed => BAR_STYLE,
-            Self::Several => BAR_STYLE - 1,
+            Self::Several => BAR_STYLE - 2,
             Self::Connector => BAR_ARROW_STYLE,
             Self::Board | Self::Text => 0,
         }
     }
 
-    /// Whether the text section ends on the row that opens the text
-    /// (`CHROME-340`, `CHROME-433`).
+    /// Whether the selection `model` describes offers to open its text and to
+    /// set its link (`CHROME-340`, `CHROME-433`). It is one element, and no
+    /// lock holds it (`TOILE-UI-564`).
     #[must_use]
-    pub fn opens_text(self) -> bool {
-        matches!(self, Self::Shape | Self::Placed)
+    pub fn opens(model: Option<&StyleModel>) -> bool {
+        matches!(Self::of(model), Self::Shape | Self::Placed)
+            && model.is_some_and(|m| !m.locks.any_locked())
+    }
+
+    /// The entries of [`Self::bar`] that apply to the selection `model`
+    /// describes. `locks` picks the lock or the unlock, and a locked element
+    /// drops its text and its link (`TOILE-UI-564`).
+    #[must_use]
+    pub fn bar_of(model: Option<&StyleModel>, locks: menu::LockMix) -> Vec<Reach> {
+        let opens = Self::opens(model);
+        Self::of(model)
+            .bar()
+            .iter()
+            .copied()
+            .filter(|reach| match *reach {
+                Reach::Command(menu::LOCK) => locks.any_unlocked(),
+                Reach::Command(menu::UNLOCK) => locks.any_locked(),
+                Reach::Command(menu::EDIT_TEXT) => opens || Self::of(model) == Self::Connector,
+                Reach::Command(super::menu_bar::LINK_SET) => opens,
+                _ => true,
+            })
+            .collect()
     }
 }
 
@@ -450,6 +479,8 @@ pub const BAR: &[Reach] = &[
     Reach::Property(FILL),
     Reach::Property(STROKE),
     Reach::Command(menu::EDIT_TEXT),
+    Reach::Command(super::menu_bar::LINK_SET),
+    Reach::Property(REACT),
     Reach::Command(menu::DUPLICATE),
     Reach::Command(menu::BRING_FRONT),
     Reach::Command(menu::LOCK),
@@ -457,11 +488,12 @@ pub const BAR: &[Reach] = &[
     Reach::Command(menu::DELETE),
 ];
 
-/// The context bar of two elements or more: [`BAR`] with no text
-/// (`CHROME-451`).
+/// The context bar of two elements or more: [`BAR`] with no text and no link
+/// (`CHROME-451`, `TOILE-UI-563`).
 pub const BAR_SEVERAL: &[Reach] = &[
     Reach::Property(FILL),
     Reach::Property(STROKE),
+    Reach::Property(REACT),
     Reach::Command(menu::DUPLICATE),
     Reach::Command(menu::BRING_FRONT),
     Reach::Command(menu::LOCK),
@@ -487,7 +519,7 @@ pub const BAR_ARROW: &[Reach] = &[
 pub const BAR_ARROW_STYLE: usize = 6;
 
 /// How many entries of [`BAR`] style the selection, before its separator.
-pub const BAR_STYLE: usize = 3;
+pub const BAR_STYLE: usize = 5;
 
 /// The bar of four stacking orders that opens the arrange section, as icons
 /// (`CHROME-438`).
@@ -515,14 +547,17 @@ pub const ALIGNED: [&[StaticKey<ambre_core::Commands>]; 3] = [
     &[menu::DISTRIBUTE_H, menu::DISTRIBUTE_V],
 ];
 
-/// Whether the panel shows `id` in a row of its own, in the arrange or the
-/// Align section (`CHROME-337`, `CHROME-431`).
+/// Whether the panel shows `id` in a row of its own. The arrange and the
+/// Align sections do (`CHROME-337`, `CHROME-431`), and so do the link and the
+/// reactions (`TOILE-UI-563`).
 #[must_use]
 pub fn shown_on_its_own(id: &StaticKey<ambre_core::Commands>) -> bool {
     ORDER.contains(id)
         || ELEMENT.contains(id)
         || ACTIONS.contains(id)
         || ALIGNED.iter().any(|bar| bar.contains(id))
+        || *id == super::menu_bar::LINK_SET
+        || menu::REACTION_EMOJI.iter().any(|(emoji, _)| emoji == id)
 }
 
 /// The further rows of the arrange section, in the order of the menu

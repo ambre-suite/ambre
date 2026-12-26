@@ -39,6 +39,8 @@ fn text(letters: Option<Len<Char>>) -> StyleModel {
         lone: None,
         kinds: Vec::new(),
         drawn_size: None,
+        marks: Default::default(),
+        locks: Default::default(),
     }
 }
 

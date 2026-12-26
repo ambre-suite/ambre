@@ -72,7 +72,9 @@ pub(crate) fn phone_surfaces(p: PhoneSurfaces) -> ViewFn {
         DocType::Trame => (on_command, None, selection),
         DocType::Murmure | DocType::Settings => return ViewFn::from(|| ()),
     };
+    let head = (kind == DocType::Toile).then(|| toile_chrome::quick_reactions(board, on_command));
     ViewFn::from(move || {
+        let head = head.clone();
         view! {
             <ambre_chrome::PhoneInsert
                 focus=focus
@@ -89,6 +91,7 @@ pub(crate) fn phone_surfaces(p: PhoneSurfaces) -> ViewFn {
                     content=content
                     entries=entries
                     on_command=on_command
+                    head=head.clone()
                 /></ambre_chrome::WriterOnly>
             })}
         }

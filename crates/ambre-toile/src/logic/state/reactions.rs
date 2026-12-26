@@ -38,7 +38,7 @@ use loro::LoroValue;
 
 use crate::ToileError;
 use crate::logic::command::{Reaction, ReactionCounts, ReactionKind, ToileEvent, ToileOutcome};
-use crate::message::Reactions;
+use crate::message::{OwnReactions, Reactions};
 use ambre_core::id::{Element, Id};
 use ambre_core::{Authored, Instant};
 
@@ -233,6 +233,19 @@ impl ToileState {
             }
         }
         by_target
+    }
+
+    /// What the local user has on every one of `targets` (`TOILE-UI-563`).
+    pub(super) fn own_reactions(&self, targets: &[Id<Element>]) -> OwnReactions {
+        let any = ReactionKind::Emoji(ambre_bus::Emoji::from_static(""));
+        let mut held = targets.iter().map(|t| match self.my_entry(t, &any)? {
+            ReactionKind::Emoji(emoji) => Some(emoji),
+            ReactionKind::Vote(_) => None,
+        });
+        let first = held.next().flatten();
+        OwnReactions {
+            emoji: first.filter(|first| held.all(|emoji| emoji.as_ref() == Some(first))),
+        }
     }
 
     /// What the local user has on `target` under the key of `kind`, if any:

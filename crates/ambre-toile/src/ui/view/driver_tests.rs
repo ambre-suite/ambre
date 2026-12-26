@@ -456,6 +456,7 @@ fn an_editor_on_an_element_a_peer_deleted_closes_without_a_write_and_says_so() {
         elements: vec![sticky("a", A)],
         framed: Vec::new(),
         missing: Vec::new(),
+        own: Default::default(),
     });
     rig.type_text("!");
     rig.paint();
@@ -469,6 +470,7 @@ fn an_editor_on_an_element_a_peer_deleted_closes_without_a_write_and_says_so() {
         elements: Vec::new(),
         framed: Vec::new(),
         missing: vec![eid("a")],
+        own: Default::default(),
     });
     rig.paint();
     assert!(rig.view.editor.is_none());
@@ -622,6 +624,7 @@ fn a_title_editor_outlives_a_pan_and_leaves_with_the_board() {
         elements: vec![frame],
         framed: Vec::new(),
         missing: Vec::new(),
+        own: Default::default(),
     });
     assert!(
         rig.view.selection_data.is_empty(),
@@ -649,6 +652,7 @@ fn a_title_editor_outlives_a_pan_and_leaves_with_the_board() {
         elements: Vec::new(),
         framed: Vec::new(),
         missing: vec![eid("f")],
+        own: Default::default(),
     });
     rig.paint();
     assert!(rig.view.editor.is_none(), "the board lost it");
@@ -730,6 +734,7 @@ fn a_peer_deletion_reaches_the_selection_through_update() {
         elements: Vec::new(),
         framed: Vec::new(),
         missing: vec![eid("b")],
+        own: Default::default(),
     });
     assert_eq!(rig.view.selection, [eid("a")]);
 }
@@ -849,6 +854,7 @@ fn selected_in(frame_bounds: Rect, framed: &[&str]) -> Rig {
         elements: vec![sticky("a", A)],
         framed: framed.iter().map(|id| eid(id)).collect(),
         missing: Vec::new(),
+        own: Default::default(),
     });
     rig.sent();
     rig
@@ -2059,6 +2065,7 @@ fn a_style_reaches_every_selected_arrow() {
         elements: vec![sticky("a", A)],
         framed: Vec::new(),
         missing: Vec::new(),
+        own: Default::default(),
     });
     rig.sent();
     write_look(&mut rig, LookEdit::Fill(None));
@@ -3422,6 +3429,7 @@ fn chord_board(selection: &[&str]) -> Rig {
             .collect(),
         framed: Vec::new(),
         missing: Vec::new(),
+        own: Default::default(),
     });
     rig.sent();
     rig
@@ -3594,6 +3602,7 @@ fn the_bar_hides_during_a_move() {
         elements: vec![sticky("a", A)],
         framed: Vec::new(),
         missing: Vec::new(),
+        own: Default::default(),
     });
     assert!(
         rig.view
@@ -3645,6 +3654,7 @@ fn a_panel_restyle_names_every_member_and_keeps_the_selection() {
         elements: vec![a, b],
         framed: Vec::new(),
         missing: Vec::new(),
+        own: Default::default(),
     });
     rig.sent();
     let model = crate::ui::style::style_scope_for(&rig.view.selection, &rig.view.selection_data)

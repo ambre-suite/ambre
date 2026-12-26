@@ -256,6 +256,8 @@ impl InlineEditor {
             drawn_size: ambre_core::FontSize::from_px(self.core.style().base_size),
             text: Some(text),
             wire: None,
+            marks: super::marks::Marks::default(),
+            locks: super::menu::LockMix::default(),
         })
     }
 

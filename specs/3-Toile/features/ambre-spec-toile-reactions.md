@@ -60,13 +60,15 @@ is `features/ambre-spec-toile-menus.md` and is not restated here.
 | `TOILE-FEAT-023` | `POST` | An undo MUST NOT retract a reaction: a reaction MUST leave no undo item, as a comment leaves none. | this spec section 3, why a reaction leaves no undo item; `TOILE-014` | `ambre_toile::logic::convergence_tests::react_broadcasts_delta_and_leaves_no_undo_item` -- the undo after a reaction takes back the sticky before it, and the redo brings the sticky back with its reaction; `ambre_toile::ui::view::view_tests::each_command_keeps_the_rules_of_its_home` -- an undo after each reaction entry of the menu leaves the reactions as they stand | none | verified |
 | `TOILE-FEAT-066` | `FRAME` | Taking back a vote or an emoji MUST NOT touch any other entry on that target. | this spec section 3 | `ambre_toile::logic::convergence_tests::react_add_change_remove_updates_counts` -- the vote comes off and the heart of the same user stays; `ambre_toile::logic::convergence_tests::a_vote_and_an_emoji_cast_at_once_both_stand` -- one member takes back their vote, and the vote of the other stays | none | verified |
 
-### 1.4 Pick an emoji from the menu
+### 1.4 Pick an emoji
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TOILE-UI-081` | `POST` | One reaction gesture MUST apply to every element of the selection. | this spec section 4 | `ambre_toile::ui::menu::tests::react_emoji_resolves_to_one_command_for_the_selection` -- it resolves one entry against two selected elements and reads one command for both, carrying the picker's glyph; `ambre_toile::ui::view::driver::view_tests::opposites::one_reaction_reaches_every_pressed_element` -- it presses two shapes, runs the entry and reads a badge on each | none | verified |
 | `TOILE-UI-300` | `POST` | The entry of an emoji the user has on the selection MUST take back this user's own emoji, and only their own. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::opposites::an_act_on_a_selection_comes_off_after_the_board_is_opened_again` -- the per-user half is held by `TOILE-FEAT-065` | none | verified |
 | `TOILE-UI-301` | `FRAME` | The picker MUST NOT place an emoji it does not show: it has four entries. | this spec section 4; section 5 | structural -- the arm matches the four fixed command ids and looks their glyph up in the same table the menu renders from | none | verified |
+| `TOILE-UI-563` | `POST` | A selection of elements MUST offer the four emoji in its bar, its menu, its panel and the quick sheet of a phone. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_toile::ui::panel::tests::the_kind_of_the_selection_orders_the_sections`; `ambre_toile::ui::panel::tests::the_bar_reads_the_entries_of_the_mockup`; `ambre_toile::ui::view::driver::view_tests::opposites::one_reaction_reaches_every_pressed_element`; `ambre_toile::tests::chrome_marks::the_bar_opens_the_emoji_and_the_link`; `ambre_toile::tests::chrome_marks::the_menu_edits_the_link_and_lists_the_emoji_in_one_row` -- the keys reach each emoji of the row; `ambre_toile::tests::chrome_marks::the_panel_shows_the_link_and_the_emoji`; `ambre_toile::tests::chrome_marks::the_quick_sheet_shows_the_emoji_above_its_entries` -- none over an arrow; `ambre_belt::toile::tests::marks::the_bar_links_and_reacts_and_the_board_keeps_both` | none | verified |
+| `TOILE-UI-571` | `POST` | An emoji entry MUST read pressed exactly when the user has that emoji on each element of the selection. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_toile::ui::marks::tests::an_entry_reads_pressed_when_the_selection_holds_it`; `ambre_toile::ui::view::driver::view_tests::opposites::a_reaction_reads_pressed_when_every_pressed_element_holds_it` -- it presses two shapes, reacts on one, then on both; `ambre_toile::tests::chrome_marks::the_bar_opens_the_emoji_and_the_link`; `ambre_toile::tests::chrome_marks::the_menu_edits_the_link_and_lists_the_emoji_in_one_row`; `ambre_toile::tests::chrome_marks::the_panel_shows_the_link_and_the_emoji`; `ambre_toile::tests::chrome_marks::the_quick_sheet_shows_the_emoji_above_its_entries`; `ambre_belt::toile::tests::marks::the_bar_links_and_reacts_and_the_board_keeps_both` | none | verified |
 
 ### 1.5 Paint the badge row
 
@@ -83,7 +85,7 @@ is `features/ambre-spec-toile-menus.md` and is not restated here.
   pass per element. It costs what the board has reacted to and not what it holds.
 * **Boundary.** none of its own: a reaction is written to the document, and `ZK-001` seals every
   payload before it leaves the client. The emoji is document data like any other.
-* **Verification.** 31 `verified`, 6 `unimplemented`. What holds is the convergence: two devices,
+* **Verification.** 33 `verified`, 6 `unimplemented`. What holds is the convergence: two devices,
   two users, a deleted target and a target out of view. Both refusals answer an error a test reads.
   The painting holds too: the chip count, its size through the zoom, the emoji order, the vote chip
   and the row's place above the peers. What stays open is the vote surface and the facilitation
@@ -186,8 +188,9 @@ caller outside its test (section 6).
 
 | Trigger | Behaviour |
 |---|---|
-| one of the four emoji entries | places that emoji on every selected element (`TOILE-UI-081`) |
+| one of the four emoji, in the bar, the menu, the panel or the quick sheet | places that emoji on every selected element (`TOILE-UI-081`, `TOILE-UI-563`) |
 | the same entry again | takes this user's own emoji back from every selected element (`TOILE-UI-300`) |
+| the emoji the user has on every selected element | reads pressed (`TOILE-UI-571`) |
 | any change to a count | repaints the badge row of that element (`TOILE-FEAT-067`) |
 
 **The badges.** One chip per emoji, the glyph then its count, laid left to right under the element's

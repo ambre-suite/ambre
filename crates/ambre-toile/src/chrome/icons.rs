@@ -34,6 +34,8 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
         "arrange-send-to-back" => icondata::LuSendToBack,
         "lock" => icondata::LuLock,
         "lock-open-variant" => icondata::LuLockOpen,
+        "link-variant" => icondata::LuLink,
+        "link-variant-off" => icondata::LuUnlink,
         "align-horizontal-left" => icondata::LuAlignStartVertical,
         "align-horizontal-center" => icondata::LuAlignCenterVertical,
         "align-horizontal-right" => icondata::LuAlignEndVertical,

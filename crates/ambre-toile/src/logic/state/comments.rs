@@ -51,6 +51,7 @@ use crate::logic::command::{
 
 use super::ToileState;
 use super::names::{FieldValues, Fields, MessageKey, Root, ThreadKey, entry};
+use crate::message::WrittenBy;
 use ambre_core::crdt::CrdtName as _;
 use ambre_core::{Authored, Instant};
 
@@ -270,7 +271,7 @@ impl ToileState {
         let messages = self
             .bound_messages(id)
             .iter()
-            .filter_map(|map| read_message(&map.map().get_deep_value()))
+            .filter_map(|map| read_message(&map.map().get_deep_value(), self.my_user_id))
             .collect();
         Some(CommentThread {
             id: id.clone(),
@@ -342,7 +343,9 @@ impl ToileState {
                 let resolved =
                     matches!(fields.get(ThreadKey::Resolved), Some(LoroValue::Bool(true)));
                 let messages = match fields.get(ThreadKey::Messages) {
-                    Some(LoroValue::List(items)) => items.iter().filter_map(read_message).count(),
+                    Some(LoroValue::List(items)) => {
+                        items.iter().filter_map(|m| read_message(m, None)).count()
+                    }
                     _ => 0,
                 };
                 let thread = CommentThread {
@@ -497,8 +500,9 @@ fn body_text(map: &Fields<MessageKey>) -> Option<LoroText> {
 }
 
 /// Decode one message of the thread's deep value. The reader drops a message
-/// whose author does not parse, rather than show it under a wrong name.
-fn read_message(value: &LoroValue) -> Option<CommentMessage> {
+/// whose author does not parse, rather than show it under a wrong name. `me` is
+/// the local user, whose own messages take a correction.
+fn read_message(value: &LoroValue, me: Option<Id<User>>) -> Option<CommentMessage> {
     let LoroValue::Map(fields) = value else {
         return None;
     };
@@ -520,6 +524,7 @@ fn read_message(value: &LoroValue) -> Option<CommentMessage> {
         _ => None,
     };
     Some(CommentMessage {
+        by: <WrittenBy as ambre_core::Flag>::from_bool(me == Some(author)),
         author,
         ts,
         edited,

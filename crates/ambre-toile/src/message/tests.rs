@@ -73,6 +73,7 @@ fn a_typed_text_prints_its_length_alone() {
     let ts = Instant::<Authored>::default();
     let message = CommentMessage {
         author: Id::<User>::mint(),
+        by: WrittenBy::Me,
         ts,
         edited: None,
         body: secret.clone(),

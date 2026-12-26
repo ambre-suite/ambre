@@ -133,7 +133,12 @@ impl CommandHandler for ToileHandler {
                 return vec![ShellAction::RefreshDocuments];
             }
             LINK_SET => {
-                dialogs.link_text.set(String::new());
+                // The dialog opens on the address the element has.
+                let held = self.scope.with_untracked(|s| match &s.marks.link {
+                    Some(crate::message::LinkTarget::Url(url)) => url.as_str().to_owned(),
+                    _ => String::new(),
+                });
+                dialogs.link_text.set(held);
                 dialogs.link_error.set(None);
                 dialogs.link_open.set(Openness::Open);
                 // Both lists are read again. A frame may have been added since

@@ -152,6 +152,11 @@ pub struct StyleModel {
     pub text: Option<TextShown>,
     /// The lines of the selected arrows (`TOILE-UI-559`). `None` for elements.
     pub wire: Option<super::arrow::WireLook>,
+    /// The link and the reactions of the selected elements (`TOILE-UI-563`).
+    pub marks: super::marks::Marks,
+    /// The lock states the selection holds. A locked element opens no text and
+    /// takes no link (`TOILE-UI-564`).
+    pub locks: super::menu::LockMix,
 }
 
 impl StyleModel {
@@ -203,6 +208,8 @@ pub fn arrow_style_scope(ids: &[Id<Connector>], display: &DisplayViewport) -> Op
         drawn_size: None,
         text: None,
         wire: super::arrow::WireLook::of(ids, display),
+        marks: super::marks::Marks::default(),
+        locks: super::menu::LockMix::Empty,
     })
 }
 
@@ -248,6 +255,8 @@ pub fn style_scope_for(
         drawn_size: drawn_size_of(selection, selected),
         text,
         wire: None,
+        marks: super::marks::Marks::default(),
+        locks: found().fold(super::menu::LockMix::Empty, |mix, e| mix.with(e.locked)),
     })
 }
 

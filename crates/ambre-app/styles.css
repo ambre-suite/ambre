@@ -6066,6 +6066,22 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
         width: var(--icon);
         height: var(--icon);
     }
+
+    /* The emoji of the board, above the entries (`TOILE-UI-563`). */
+    .ambre-quick-sheet > .toile-emojis {
+        gap: var(--space-3);
+        padding: 0 var(--space-7) var(--space-5);
+    }
+
+    .ambre-quick-sheet .toile-emoji {
+        width: 42px;
+        height: 42px;
+        background: var(--surface-2);
+    }
+
+    .ambre-quick-sheet .toile-emoji[aria-pressed="true"] {
+        background: var(--accent-soft);
+    }
 }
 
 /* Content: the wgpu canvas cell. */
@@ -7152,6 +7168,29 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
 /* A spelling suggestion reads bold, apart from the verbs (`PROSE-UI-464`). */
 .ambre-ctx-strong .ambre-ctx-label {
     font-weight: 600;
+}
+
+/* Several commands side by side after one caption: the emoji of a reaction
+   (TOILE-UI-563). */
+.ambre-ctx-row,
+.ambre-ctx-row > ul {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    list-style: none;
+}
+
+.ambre-ctx-row {
+    padding: 0 var(--space-5);
+}
+
+.ambre-ctx-row > ul {
+    padding: 0;
+}
+
+.ambre-ctx-row .ambre-ctx-item {
+    padding: var(--space-2) var(--space-3);
 }
 
 .ambre-ctx-disabled,
@@ -11292,6 +11331,79 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
 .ambre-comments-body {
     margin: var(--space-1) 0 0;
     white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+/* A corrected message says so beside its time (TOILE-FEAT-126). */
+.ambre-comments-edited {
+    margin-left: var(--space-2);
+    color: var(--text-dim);
+    font-size: var(--font-xs);
+}
+.ambre-comments-edited::before {
+    content: "\00b7\00a0";
+}
+.ambre-comments-panel .ambre-comments-edit {
+    float: right;
+    border-color: transparent;
+    padding: 0 var(--space-2);
+    color: var(--text-dim);
+}
+.ambre-comments-field {
+    box-sizing: border-box;
+    width: 100%;
+    margin-top: var(--space-2);
+    resize: vertical;
+    background: var(--surface-2);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    color: var(--text);
+    padding: var(--space-2) var(--space-3);
+    font: inherit;
+}
+.ambre-comments-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-3);
+    margin-top: var(--space-2);
+}
+.ambre-comments-panel .ambre-comments-save {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+}
+
+/* The emoji a user reacts with (TOILE-UI-563). */
+.toile-emojis {
+    display: flex;
+    gap: var(--space-2);
+}
+.toile-emoji {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    background: transparent;
+    font-size: var(--font-heading);
+    line-height: 1;
+    cursor: pointer;
+}
+.toile-emoji:hover {
+    background: var(--surface-hover);
+}
+.toile-emoji[aria-pressed="true"] {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+}
+.ambre-color-popover.toile-emoji-popover {
+    width: auto;
+}
+.toile-link-target {
+    margin: 0;
+    color: var(--text-dim);
     overflow-wrap: anywhere;
 }
 .ambre-comments-reply {

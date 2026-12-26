@@ -1,7 +1,7 @@
 //! The sections of the context panel and the fields of each.
 
 use super::super::text_controls::{MARKS, TextControls};
-use super::super::{arrow, icon_of};
+use super::super::{arrow, icon_of, marks};
 use super::board::{css_of, grid_select, grounds};
 use crate::message::{ElementStyle, FontFamily, LookEdit, PlaceField, TextEdit};
 use crate::ui::commands as registry;
@@ -74,6 +74,9 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
         stats,
     } = signals;
     let kind = Memo::new(move |_| model.with(|m| PanelKind::of(m.as_ref())));
+
+    // A locked element opens no text (`TOILE-UI-564`).
+    let opens = Memo::new(move |_| model.with(|m| PanelKind::opens(m.as_ref())));
 
     let send = move |edit: PanelEdit| edits.update(|e| e.push(edit));
 
@@ -383,7 +386,7 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
             // element alone (`CHROME-208`, `CHROME-340`, `CHROME-433`).
             // The panel names it `Edit the text`, the bar `Text`, as the
             // mockup does (`CHROME-499`).
-            {move || kind.get().opens_text().then(|| view! {
+            {move || opens.get().then(|| view! {
                 <ActionFlow>
                     {ambre_chrome::commands::find(registry::COMMANDS, menu::EDIT_TEXT).map(|c| view! {
                         <ActionButton
@@ -534,6 +537,18 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
                         ambre_commands::tr!("Appearance"),
                         icondata::LuShapes,
                         shape,
+                    ),
+                    k if k == panel::LINK => PanelSection::new(
+                        k,
+                        ambre_commands::tr!("Link"),
+                        icondata::LuLink,
+                        move || marks::link_section(model, deck, on_command),
+                    ),
+                    k if k == panel::REACTIONS => PanelSection::new(
+                        k,
+                        ambre_commands::tr!("Reactions"),
+                        icondata::LuSmile,
+                        move || marks::emoji(model, on_command),
                     ),
                     k if k == panel::TEXT => {
                         PanelSection::new(k, ambre_commands::tr!("Text"), icondata::LuType, text)

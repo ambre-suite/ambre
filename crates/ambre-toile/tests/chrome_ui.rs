@@ -1053,6 +1053,11 @@ fn context_menu_of_a_lone_shape_lists_the_rows_of_the_mockup() {
             "Paste",
             "Duplicate",
             "Delete",
+            "Link...",
+            "\u{1F44D}",
+            "\u{2764}\u{FE0F}",
+            "\u{2705}",
+            "\u{1F389}",
             "Bring to front",
             "Send to back",
             "Group",
@@ -1072,6 +1077,10 @@ fn context_menu_of_a_lone_shape_lists_the_rows_of_the_mockup() {
     );
     for i in 0..items.length() {
         let item: web_sys::Element = items.item(i).unwrap().dyn_into().unwrap();
+        // An emoji is its own picture.
+        if item.closest(".ambre-ctx-row").unwrap().is_some() {
+            continue;
+        }
         assert!(
             item.query_selector(".ambre-ctx-icon svg")
                 .unwrap()
@@ -1095,6 +1104,11 @@ fn context_menu_of_a_lone_shape_lists_the_rows_of_the_mockup() {
         menu::PASTE,
         menu::DUPLICATE,
         menu::DELETE,
+        ambre_toile::ui::menu_bar::LINK_SET,
+        menu::REACT_THUMBSUP,
+        menu::REACT_HEART,
+        menu::REACT_CHECK,
+        menu::REACT_PARTY,
         menu::BRING_FRONT,
         menu::SEND_BACK,
         menu::GROUP,
@@ -2591,6 +2605,7 @@ async fn the_comment_panel_shows_what_the_board_answered() {
         resolved: ambre_core::ThreadState::Open,
         messages: vec![CommentMessage {
             author: Id::<User>::mint(),
+            by: ambre_toile::message::WrittenBy::Another,
             ts: Instant::<Authored>::new(0),
             edited: None,
             body: "read back".to_owned(),
@@ -3017,6 +3032,8 @@ fn styled(on: ambre_toile::ui::style::Styled) -> StyleModel {
         kinds: Vec::new(),
         drawn_size: None,
         text: None,
+        marks: Default::default(),
+        locks: Default::default(),
     }
 }
 
@@ -3471,24 +3488,38 @@ fn face_of(root: &web_sys::Element, id: StaticKey<Commands>) -> String {
 }
 
 /// `CHROME-428`, `CHROME-250`, `CHROME-429`: a lone shape reads
-/// Appearance, Text, Arrange and Position, the last two folded on their
-/// first showing. `CHROME-438`, `CHROME-426`, `CHROME-427`: the arrange
+/// Appearance, Link, Reactions, Text, Arrange and Position, the last two
+/// folded on their first showing. `CHROME-438`, `CHROME-426`, `CHROME-427`: the arrange
 /// section opens on the four stacking icons, then the lock and delete as
 /// icons, then Duplicate as a text action.
 #[wasm_bindgen_test]
-async fn a_lone_shape_reads_the_four_sections_and_folds_the_last_two() {
+async fn a_lone_shape_reads_its_sections_and_folds_the_last_two() {
     use ambre_chrome::commands::Reach;
     use ambre_toile::ui::panel;
     let root = mount_rectangle(1);
     leptos::task::tick().await;
-    let keys: Vec<&str> = [panel::SHAPE, panel::TEXT, panel::ARRANGE, panel::POSITION]
-        .iter()
-        .map(|k| k.as_str())
-        .collect();
+    let keys: Vec<&str> = [
+        panel::SHAPE,
+        panel::LINK,
+        panel::REACTIONS,
+        panel::TEXT,
+        panel::ARRANGE,
+        panel::POSITION,
+    ]
+    .iter()
+    .map(|k| k.as_str())
+    .collect();
     assert_eq!(section_keys(&root), keys);
     assert_eq!(
         section_heads(&root),
-        ["Appearance", "Text", "Arrange", "Position"]
+        [
+            "Appearance",
+            "Link",
+            "Reactions",
+            "Text",
+            "Arrange",
+            "Position"
+        ]
     );
     assert!(!is_folded(&root, panel::SHAPE) && !is_folded(&root, panel::TEXT));
     assert!(is_folded(&root, panel::ARRANGE), "CHROME-250");
@@ -3550,11 +3581,17 @@ async fn two_shapes_align_and_drop_the_position_and_the_text_row() {
     };
     assert_eq!(text(".ambre-ctx-title"), "2 elements");
     assert_eq!(text(".ambre-ctx-subtitle"), "Rectangle, Rectangle");
-    let keys: Vec<&str> = [panel::SHAPE, panel::TEXT, panel::ALIGN, panel::ARRANGE]
-        .iter()
-        .map(|k| k.as_str())
-        .collect();
-    assert_eq!(section_keys(&root), keys, "no position");
+    let keys: Vec<&str> = [
+        panel::SHAPE,
+        panel::REACTIONS,
+        panel::TEXT,
+        panel::ALIGN,
+        panel::ARRANGE,
+    ]
+    .iter()
+    .map(|k| k.as_str())
+    .collect();
+    assert_eq!(section_keys(&root), keys, "no link and no position");
     assert!(!is_folded(&root, panel::ALIGN));
 
     let txt = markers_in(&root, &section(panel::TEXT));
@@ -4138,7 +4175,8 @@ async fn the_board_panel_shows_the_board_then_what_applies_to_the_selection() {
 /// same kind. The bar shows its declared list alone.
 #[wasm_bindgen_test]
 async fn each_entry_of_the_board_bar_is_a_control_of_the_panel() {
-    use ambre_toile::ui::panel::PanelKind;
+    use ambre_commands::Reach;
+    use ambre_toile::ui::panel::{self, PanelKind};
     use ambre_toile::ui::style::Styled;
     for (kind, model) in [
         (PanelKind::Shape, styled_lone()),
@@ -4148,6 +4186,11 @@ async fn each_entry_of_the_board_bar_is_a_control_of_the_panel() {
         leptos::task::tick().await;
         let panel = ambre_chrome::reach_markers(&root);
         for entry in kind.bar() {
+            // The panel shows the four emoji that the bar folds in one button.
+            let entry = match entry {
+                Reach::Property(id) if *id == panel::REACT => &Reach::Command(menu::REACT_HEART),
+                other => other,
+            };
             assert!(
                 panel.iter().any(|m| entry.matches_marker(m)),
                 "{kind:?}: {entry:?} is in the panel: {panel:?}"
@@ -4272,8 +4315,14 @@ async fn each_entry_of_the_board_menu_is_a_control_of_the_panel() {
         }
     }
     for scope in scopes {
-        let model =
-            (scope.site == ClickSite::Selection).then(|| styled(Styled::Elements(Vec::new())));
+        let model = (scope.site == ClickSite::Selection).then(|| StyleModel {
+            locks: scope.locks,
+            ..if scope.count == Count::<Elements>::new(1) {
+                styled_lone()
+            } else {
+                styled(Styled::Elements(Vec::new()))
+            }
+        });
         let root = mount_toile_panel_on(model, scope.clone());
         leptos::task::tick().await;
         let panel = ambre_chrome::reach_markers(&root);

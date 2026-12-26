@@ -539,6 +539,7 @@ impl ToileState {
             elements,
             framed,
             missing,
+            own: self.own_reactions(ids),
         }])
     }
 

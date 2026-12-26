@@ -129,9 +129,9 @@ fn an_entry_that_does_not_apply_is_left_out() {
 
 /// `CHROME-216`: over a lone unlocked element, the menu lists the rows of
 /// the mockup in its groups. The clipboard comes first, then duplicate and
-/// delete, then the order, the group and the lock. Group joins two
-/// elements or more, so the entry builder disables it for a lone shape.
-/// No reaction and no single step shows.
+/// delete, then the link and the reactions, then the order, the group and the
+/// lock. Group joins two elements or more, so the entry builder disables it
+/// for a lone shape. No single step shows.
 #[test]
 fn a_lone_shape_menu_lists_the_rows_of_the_mockup() {
     let dv = viewport(vec![elem(
@@ -150,6 +150,12 @@ fn a_lone_shape_menu_lists_the_rows_of_the_mockup() {
             None,
             Some(DUPLICATE),
             Some(DELETE),
+            None,
+            Some(crate::ui::menu_bar::LINK_SET),
+            Some(REACT_THUMBSUP),
+            Some(REACT_HEART),
+            Some(REACT_CHECK),
+            Some(REACT_PARTY),
             None,
             Some(BRING_FRONT),
             Some(SEND_BACK),
@@ -179,7 +185,7 @@ fn a_lone_shape_menu_lists_the_rows_of_the_mockup() {
     let scope = ctx_scope_for(&[eid("a"), eid("b")], None, &els(&dv), &[], &dv);
     let ids: Vec<Option<StaticKey<Commands>>> = context_menu_ids(&scope);
     assert_eq!(
-        ids.get(7..11),
+        ids.get(12..16),
         Some(&[Some(BRING_FRONT), Some(SEND_BACK), Some(GROUP), Some(LOCK)][..]),
         "a pair keeps group between the order and the lock"
     );
@@ -784,6 +790,30 @@ fn a_locked_selection_omits_move_and_remove_entries() {
             assert!(ids.contains(&kept), "{kept:?} must stay when locked");
         }
         assert_eq!(ids.contains(&LOCK), selection.len() == 2);
+    }
+}
+
+/// `TOILE-UI-564`, `TOILE-UI-567`: the menu offers the link over one unlocked
+/// element alone. Each selection keeps the reactions, locked or not.
+#[test]
+fn the_menu_links_one_unlocked_element() {
+    use crate::message::LockState::{Locked, Unlocked};
+    let at = r(0.0, 0.0, 10.0, 10.0);
+    let dv = viewport(vec![
+        elem("held", ElementKind::Sticky, at, Locked),
+        elem("free", ElementKind::Sticky, at, Unlocked),
+        elem("other", ElementKind::Sticky, at, Unlocked),
+    ]);
+    for (selection, linked) in [
+        (vec![eid("free")], true),
+        (vec![eid("held")], false),
+        (vec![eid("free"), eid("other")], false),
+    ] {
+        let scope = ctx_scope_for(&selection, None, &els(&dv), &[], &dv);
+        let ids: Vec<_> = context_menu_ids(&scope).into_iter().flatten().collect();
+        let link = ids.contains(&crate::ui::menu_bar::LINK_SET);
+        assert_eq!(link, linked, "{selection:?}");
+        assert!(ids.contains(&REACT_HEART), "{selection:?} takes a reaction");
     }
 }
 

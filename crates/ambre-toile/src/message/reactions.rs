@@ -17,6 +17,14 @@ pub struct Reaction {
     pub ts: Instant<Authored>,
 }
 
+/// What the local user has on every element of a selection
+/// (`TOILE-UI-563`). An emoji on some of them alone counts as none.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct OwnReactions {
+    /// The emoji they hold on each element.
+    pub emoji: Option<ambre_bus::Emoji>,
+}
+
 /// The two reaction flavours (`toile-reactions`): a free-form emoji or
 /// a signed vote weight (for example `+1` / `-1` / a weighted ballot).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

@@ -81,6 +81,9 @@ pub use find::BoardFind;
 pub use crate::ui::comments::{CommentDraft, CommentIntent, CommentSignals, ThreadFilter};
 pub use floatbar::{SelectionToolbar, quick_entries, quick_focus};
 pub use menu::context_entries_for;
+/// The emoji of the user on the selection, and its link.
+mod marks;
+pub use marks::quick_reactions;
 /// The asset of each glyph a command of the board declares.
 mod icons;
 /// The entry points the launcher calls on Toile.

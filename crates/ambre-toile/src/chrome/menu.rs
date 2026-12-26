@@ -14,6 +14,7 @@
 use crate::ui::arrow;
 use crate::ui::commands as registry;
 use crate::ui::menu::{self, ClickSite, CtxScope, context_menu_ids};
+use crate::ui::{menu_bar, panel};
 use ambre_chrome::{Checked, MenuEntry, MenuNote};
 use ambre_core::{Commands, StaticKey};
 
@@ -31,6 +32,11 @@ fn entry(id: StaticKey<Commands>) -> Option<MenuEntry> {
     })
 }
 
+/// What the link command reads over an element that has a link.
+pub(super) fn link_title() -> ambre_core::Validated<ambre_commands::CommandTitle> {
+    ambre_commands::words!("Edit link...").pick(&ambre_chrome::language())
+}
+
 /// The Toile right-click context-menu entries (`toile-menus`), iconed and
 /// separated. Inapplicable rows are omitted per `scope`, the Trame pattern: on
 /// empty canvas only Paste + Select-All. Over a selection it is the full command
@@ -42,9 +48,28 @@ fn entry(id: StaticKey<Commands>) -> Option<MenuEntry> {
 /// only the clipboard applies (`CHROME-355`).
 pub fn context_entries_for(scope: &CtxScope) -> Vec<MenuEntry> {
     let empty = scope.site == ClickSite::Canvas;
-    context_menu_ids(scope)
-        .into_iter()
+    let reaction = |id| menu::REACTION_EMOJI.iter().find(|(emoji, _)| *emoji == id);
+    let held = |id| <Checked as ambre_core::Flag>::from_bool(scope.marks.holds(id));
+    let ids = context_menu_ids(scope);
+    // The four emoji share one row, after its caption (`TOILE-UI-563`).
+    let faces: Vec<MenuEntry> = ids
+        .iter()
+        .filter_map(|id| reaction((*id)?))
+        .filter_map(|(id, emoji)| Some(entry(*id)?.glyph(emoji.as_str()).checked(held(*id))))
+        .collect();
+    let mut faces = (!faces.is_empty()).then(|| {
+        MenuEntry::row(
+            ambre_commands::shown(&panel::property(panel::REACT).title),
+            faces,
+        )
+    });
+    ids.into_iter()
         .filter_map(|id| match id {
+            Some(id) if reaction(id).is_some() => faces.take(),
+            // An element that has a link offers to edit it.
+            Some(id) if id == menu_bar::LINK_SET && scope.marks.link.is_some() => {
+                entry(id).map(|e| e.counted(&|_| Some(link_title())))
+            }
             Some(id) if empty && (id == menu::CUT || id == menu::COPY) => {
                 entry(id).map(MenuEntry::disabled)
             }

@@ -8535,3 +8535,35 @@ msgstr "Sélectionnez d’abord une flèche."
 #: crates/ambre-toile/src/ui/a11y.rs
 msgid "{} arrows selected"
 msgstr "{} flèches sélectionnées"
+
+#: x
+msgid "React"
+msgstr "Réagir"
+
+#: x
+msgid "Reactions"
+msgstr "Réactions"
+
+#: x
+msgid "Edit link..."
+msgstr "Modifier le lien..."
+
+#: x
+msgid "A frame on this board"
+msgstr "Un cadre de ce tableau"
+
+#: x
+msgid "Another document"
+msgstr "Un autre document"
+
+#: x
+msgid "Edit"
+msgstr "Modifier"
+
+#: x
+msgid "Edit your comment"
+msgstr "Modifier votre commentaire"
+
+#: x
+msgid "edited"
+msgstr "modifié"

@@ -57,6 +57,9 @@ pub struct ToileView {
     /// The selected ids a frame holds, from the same reply. The menu offers
     /// removal from a frame by this, whatever the boxes (`TOILE-UI-384`).
     pub(super) selection_framed: Vec<Id<Element>>,
+    /// What the user put on every selected element, from the same reply
+    /// (`TOILE-UI-563`).
+    pub(super) selection_own: crate::message::OwnReactions,
     /// A select-all waits for Logic's answer to `RequestBoardIds`, which names
     /// every element on the board, off-screen included (`TOILE-UI-033`). The
     /// list is asked for at each select-all: one read at the open would miss

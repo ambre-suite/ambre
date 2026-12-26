@@ -80,7 +80,9 @@ pub use clipboard::{
     ClipValue, ClipboardPayload, ConnectorKey, ElementKey, ThreadMessage,
 };
 pub use command::{ElementCreation, LockState, TextPaste, ToileCommand};
-pub use comments::{CommentAnchor, CommentMessage, CommentPin, CommentSummary, CommentThread};
+pub use comments::{
+    CommentAnchor, CommentMessage, CommentPin, CommentSummary, CommentThread, WrittenBy,
+};
 pub use display::{
     BoardEdit, BoardGround, DisplayConnector, DisplayElement, DisplayGeom, DisplayNode,
     DisplayViewport,
@@ -111,7 +113,7 @@ pub use present::{
     PresentMode, Slide, SlideChange, SlidePictureSize, SlidePosition, SnapElement,
 };
 pub use reactions::{
-    Reaction, ReactionCounts, ReactionKind, Reactions, VoteTotal, VoteWeight, Votes,
+    OwnReactions, Reaction, ReactionCounts, ReactionKind, Reactions, VoteTotal, VoteWeight, Votes,
 };
 pub(crate) use run_css::{InkProperty, escape, run_css};
 pub use slide::{FIRST_SLIDE, FrameArea, SlideFormat, slide_beside};

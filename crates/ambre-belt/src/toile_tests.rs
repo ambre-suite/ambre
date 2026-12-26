@@ -994,6 +994,11 @@ mod slides;
 /// The arrow tool.
 #[path = "toile_arrows_tests.rs"]
 mod arrows;
+
 /// The shape tool.
 #[path = "toile_shapes_tests.rs"]
 mod shapes;
+
+/// The link, the reaction and the corrected comment of a board.
+#[path = "toile_marks_tests.rs"]
+mod marks;

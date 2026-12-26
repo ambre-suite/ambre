@@ -154,7 +154,7 @@ fn an_act_on_a_selection_comes_off_after_the_board_is_opened_again() {
     }
 }
 
-/// `TOILE-UI-081`: one reaction on two pressed shapes puts the emoji on both.
+/// `TOILE-UI-081`, `TOILE-UI-563`: one reaction on two pressed shapes puts the emoji on both.
 #[test]
 fn one_reaction_reaches_every_pressed_element() {
     let mut wired = Wired::selecting(0);
@@ -172,6 +172,41 @@ fn one_reaction_reaches_every_pressed_element() {
             "{id:?} took no reaction"
         );
     }
+}
+
+/// `TOILE-UI-571`: an emoji reads pressed in the menu and in the panel when
+/// each pressed shape holds it from this user. The entry pressed again takes
+/// it back.
+#[test]
+fn a_reaction_reads_pressed_when_every_pressed_element_holds_it() {
+    let mut wired = Wired::selecting(0);
+    wired.state.set_user_id(Id::<User>::mint());
+    let pressed = |wired: &Wired| {
+        let view = &wired.rig.view;
+        let menu = view.menu_scope().marks.holds(menu::REACT_HEART);
+        let panel = view.panel_model().expect("a selection").marks;
+        assert_eq!(
+            panel.holds(menu::REACT_HEART),
+            menu,
+            "the panel and the menu"
+        );
+        menu
+    };
+    wired.pick_shape();
+    wired.settle();
+    assert!(!pressed(&wired), "no reaction yet");
+    wired.run(menu::REACT_HEART, Reach::Menu);
+    wired.settle();
+    assert!(pressed(&wired), "the one shape holds it");
+    wired.rig.shift_click(OTHER.0, OTHER.1);
+    wired.settle();
+    assert!(!pressed(&wired), "the second shape does not");
+    wired.run(menu::REACT_HEART, Reach::Menu);
+    wired.settle();
+    assert!(pressed(&wired), "both hold it");
+    wired.run(menu::REACT_HEART, Reach::Menu);
+    wired.settle();
+    assert!(!pressed(&wired), "the second press takes it back");
 }
 
 /// `TOILE-UI-538`: a shape drawn with the tool leaves by the entry that

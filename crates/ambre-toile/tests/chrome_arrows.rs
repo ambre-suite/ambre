@@ -62,6 +62,8 @@ fn model() -> StyleModel {
         drawn_size: None,
         text: None,
         wire: Some(LOOK),
+        marks: Default::default(),
+        locks: Default::default(),
     }
 }
 

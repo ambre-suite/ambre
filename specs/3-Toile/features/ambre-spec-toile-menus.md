@@ -179,12 +179,12 @@ which is why that map is a pure function.
 | Scope | Entries |
 |---|---|
 | empty board | cut and copy disabled, then paste (`CHROME-358`) |
-| one unlocked element | cut, copy, paste; duplicate, delete; bring to front, send to back, lock (`CHROME-216`); add to the frame whose box contains it, and remove from the frame that holds it, wherever it sits (`TOILE-UI-384`) |
-| several elements | the same, plus group and the six alignments |
+| one unlocked element | cut, copy, paste; duplicate, delete; the link and the four emoji (`TOILE-UI-563`, `TOILE-UI-567`); bring to front, send to back, lock (`CHROME-216`); add to the frame whose box contains it, and remove from the frame that holds it, wherever it sits (`TOILE-UI-384`) |
+| several elements | the same without the link, plus group and the six alignments; an emoji reaches each element (`TOILE-UI-081`) |
 | three or more elements | the same, plus the two distributions |
 | a group | the same, plus ungroup |
 | an arrow, or several | the kind of the line, the head at each end, the caption, bring to front, send to back, and delete (`TOILE-UI-560`) |
-| a locked element | unlock, and copy and paste -- every entry that would move, remove or ungroup it is left out (`TOILE-UI-126`, `TOILE-UI-535`) |
+| a locked element | unlock, copy, paste and the four emoji -- every entry that would move, remove or ungroup it is left out (`TOILE-UI-126`, `TOILE-UI-535`) |
 
 **From the keyboard.** The context-menu key and `Shift+F10` open the same menu over the selection as
 it stands (`TOILE-UI-422`). A key names no point, so the selection keeps every element. The menu

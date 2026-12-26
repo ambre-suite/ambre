@@ -26,6 +26,15 @@ pub enum CommentAnchor {
     Point(kurbo::Point),
 }
 
+ambre_core::define_flag! {
+    /// Who wrote a message, as the reader of the board sees it. Only its
+    /// author corrects a message (`TOILE-UI-565`).
+    pub enum WrittenBy {
+        Another,
+        Me,
+    }
+}
+
 /// One message of a thread, read from the CRDT (`toile-comments`). The
 /// `author` is the canonical `Id<User>`, never a `PeerID` (`TOILE-FEAT-014`). The
 /// reader sees the `ts`, and nothing orders by it (`TOILE-FEAT-012`).
@@ -33,6 +42,8 @@ pub enum CommentAnchor {
 #[derive(Clone, PartialEq, Eq)]
 pub struct CommentMessage {
     pub author: Id<User>,
+    /// Whether the local user wrote it.
+    pub by: WrittenBy,
     pub ts: Instant<Authored>,
     /// When the author last corrected the message, `None` before a first
     /// correction (`TOILE-FEAT-126`). Shown, and nothing orders by it.
@@ -44,6 +55,7 @@ impl fmt::Debug for CommentMessage {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("CommentMessage")
             .field("author", &self.author)
+            .field("by", &self.by)
             .field("ts", &self.ts)
             .field("edited", &self.edited)
             .field("body", &ambre_core::RedactedChars::of(&self.body))

@@ -177,6 +177,18 @@ impl ToileView {
                     ts: wall_clock(),
                 });
             }
+            CommentIntent::Edit {
+                thread,
+                message,
+                delta,
+            } => {
+                self.send_edit(ToileCommand::EditComment {
+                    thread,
+                    message,
+                    delta,
+                    ts: wall_clock(),
+                });
+            }
             CommentIntent::Resolve { thread, state } => {
                 self.send_edit(ToileCommand::ResolveThread { thread, state });
             }

@@ -6242,6 +6242,42 @@ fn corrections(st: &ToileState, thread: &Id<Thread>) -> Vec<Option<Instant<Autho
         .unwrap_or_default()
 }
 
+/// The thread as the document holds it. Whose message is whose depends on the
+/// user who reads, so two peers compare without it.
+fn stored_thread(st: &ToileState, thread: &Id<Thread>) -> Option<crate::message::CommentThread> {
+    let mut read = st.comment_thread(thread)?;
+    for message in &mut read.messages {
+        message.by = crate::message::WrittenBy::Another;
+    }
+    Some(read)
+}
+
+/// `TOILE-UI-565`: each user reads their own messages as theirs, and the
+/// messages of another user as another's.
+#[test]
+fn a_reader_knows_their_own_messages() {
+    use crate::message::WrittenBy::{Another, Me};
+    let (mut a, mut b) = (ToileState::new(), ToileState::new());
+    a.set_user_id(Id::<User>::mint());
+    b.set_user_id(Id::<User>::mint());
+    let at = Instant::<Authored>::new(1);
+    let t = comment_on(&mut a, CommentAnchor::Point(Point::ZERO), "first", at);
+    b.apply_remote_snapshot(&a.export_snapshot());
+    introduce(&mut b, &mut a);
+    let reply = b.handle_command(ToileCommand::ReplyComment {
+        thread: t.clone(),
+        body: "second".to_owned(),
+        ts: Instant::<Authored>::new(2),
+    });
+    a.apply_remote(&reply.update.expect("the reply is a write"));
+    let by = |st: &ToileState| -> Vec<_> {
+        let thread = st.comment_thread(&t).expect("the thread");
+        thread.messages.into_iter().map(|m| m.by).collect()
+    };
+    assert_eq!(by(&a), [Me, Another]);
+    assert_eq!(by(&b), [Another, Me]);
+}
+
 /// `TOILE-FEAT-126`: a correction marks its message alone, and a later one
 /// moves the mark. An edit that changes nothing marks nothing. A peer reads
 /// the same marks.
@@ -6353,8 +6389,8 @@ fn concurrent_resolves_converge_and_keep_the_messages() {
     b.apply_remote(&da);
     a.apply_remote(&db);
 
-    let ra = a.comment_thread(&t).expect("A still holds the thread");
-    let rb = b.comment_thread(&t).expect("B still holds the thread");
+    let ra = stored_thread(&a, &t).expect("A still holds the thread");
+    let rb = stored_thread(&b, &t).expect("B still holds the thread");
     assert_eq!(ra, rb, "concurrent resolves diverged");
     assert_eq!(
         ra.resolved,
@@ -7874,7 +7910,7 @@ proptest! {
 
         // Identical threads, with the time each message was corrected at.
         let threads = |st: &ToileState| -> Vec<_> {
-            st.comment_thread_ids().iter().map(|id| st.comment_thread(id)).collect()
+            st.comment_thread_ids().iter().map(|id| stored_thread(st, id)).collect()
         };
         prop_assert_eq!(threads(&a), threads(&b), "the comments diverged");
 

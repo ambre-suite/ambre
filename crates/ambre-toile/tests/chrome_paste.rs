@@ -100,6 +100,8 @@ fn the_split_leads_the_quick_sheet() {
         kinds: Vec::new(),
         drawn_size: None,
         text: None,
+        marks: Default::default(),
+        locks: Default::default(),
     };
     model.kinds.push(ambre_toile::message::ElementKind::Sticky);
     let entries = quick_entries(shown, RwSignal::new(Some(model)));

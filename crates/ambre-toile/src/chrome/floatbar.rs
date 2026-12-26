@@ -7,7 +7,7 @@
 // the resolved bar at that anchor.
 //
 // It is the board's context bar (`ambre-spec-shell.md` section 2). It reads the fill, the
-// stroke and the text, a separator, then duplicate, bring to front, the lock and delete. Two
+// stroke, the text, the link and the reactions, a separator, then duplicate, bring to front, the lock and delete. Two
 // elements or more drop the text.
 //
 // Over a text under edit it is the formatting bar (`TOILE-UI-516`). On a phone that bar
@@ -37,6 +37,7 @@ use super::text_controls::TextControls;
 use crate::message::{LookEdit, TextEdit};
 use crate::ui::floatbar::FloatBar;
 use crate::ui::menu;
+use crate::ui::menu_bar::LINK_SET;
 use crate::ui::panel::{self, PanelEdit};
 use crate::ui::style::StyleModel;
 
@@ -81,6 +82,8 @@ pub fn SelectionToolbar(
     // A new kind of selection alone makes a new bar. A press that changes a
     // look then keeps the button under the pointer, and an open picker.
     let kind = Memo::new(move |_| model.with(|m| panel::PanelKind::of(m.as_ref())));
+    // A locked element opens no text and takes no link (`TOILE-UI-564`).
+    let opens = Memo::new(move |_| model.with(|m| panel::PanelKind::opens(m.as_ref())));
     let controls = TextControls {
         model,
         write: super::text_controls::writes(model, edits),
@@ -137,6 +140,8 @@ pub fn SelectionToolbar(
         })
     };
     let cmd_button = move |command| button_of(command, None);
+    let linked_button =
+        move |command| button_of(command, Some(super::marks::pressed(model, command)));
     // A kind of line or an arrowhead, pressed when each arrow holds it.
     let wire_button = move |&command: &StaticKey<Commands>| {
         button_of(command, Some(super::arrow::pressed(model, command)))
@@ -207,8 +212,8 @@ pub fn SelectionToolbar(
                             .flatten()
                             .collect()
                     } else {
-                        // Two elements or more open no text, as the panel does
-                        // (`CHROME-433`, `CHROME-451`).
+                        // Two elements or more open no text and take no link, as
+                        // the panel does (`CHROME-433`, `CHROME-451`).
                         [
                             lead.is_some().then(separator),
                             Some(colour(
@@ -222,7 +227,9 @@ pub fn SelectionToolbar(
                             mixed_hint(b.mixed.fill.is_mixed()),
                             Some(stroke()),
                             mixed_hint(b.mixed.stroke.is_mixed()),
-                            kind.get().opens_text().then(|| cmd_button(menu::EDIT_TEXT)).flatten(),
+                            opens.get().then(|| cmd_button(menu::EDIT_TEXT)).flatten(),
+                            opens.get().then(|| linked_button(LINK_SET)).flatten(),
+                            Some(super::marks::react_button(model, on_command)),
                             Some(separator()),
                             cmd_button(menu::DUPLICATE),
                             cmd_button(menu::BRING_FRONT),
@@ -366,8 +373,8 @@ pub fn quick_focus(
 }
 
 /// The entries of the quick sheet of a phone: the context bar of the
-/// selection, in its order (`CHROME-474`). Lock and unlock show as the
-/// selection holds them.
+/// selection, in its order (`CHROME-474`). The emoji stand above them
+/// ([`quick_reactions`](super::quick_reactions)).
 pub fn quick_entries(
     bar: RwSignal<Option<FloatBar>>,
     model: RwSignal<Option<StyleModel>>,
@@ -376,19 +383,15 @@ pub fn quick_entries(
         let Some((locks, lead)) = bar.with(|b| b.as_ref().map(|b| (b.locks, b.lead))) else {
             return Vec::new();
         };
-        let entries = model.with(|m| panel::PanelKind::of(m.as_ref())).bar();
+        let entries = model.with(|m| panel::PanelKind::bar_of(m.as_ref(), locks));
         let mut shown = Vec::new();
         shown.extend(lead.and_then(|id| quick_entry(Reach::Command(id))));
-        for &reach in entries {
-            let applies = match reach {
-                Reach::Command(id) if id == menu::LOCK => locks.any_unlocked(),
-                Reach::Command(id) if id == menu::UNLOCK => locks.any_locked(),
-                _ => true,
-            };
-            if applies {
-                shown.extend(quick_entry(reach));
-            }
-        }
+        shown.extend(
+            entries
+                .into_iter()
+                .filter(|reach| *reach != Reach::Property(panel::REACT))
+                .filter_map(quick_entry),
+        );
         shown
     })
 }

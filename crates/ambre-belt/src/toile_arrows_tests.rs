@@ -74,7 +74,7 @@ async fn click_until(page: &Page, at: (f64, f64), text: &str) {
 }
 
 /// Waits until the control `label` of `region` reads `pressed`.
-async fn wait_pressed(page: &Page, region: &str, label: &str, pressed: &str) {
+pub(super) async fn wait_pressed(page: &Page, region: &str, label: &str, pressed: &str) {
     page.browser
         .wait_for(
             &format!("{label} pressed {pressed}"),

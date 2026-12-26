@@ -89,6 +89,7 @@ impl ToileView {
             &self.selection_framed,
             &self.display,
         );
+        scope.marks = self.marks();
         if self.selection.is_empty() {
             scope.wire = super::arrow::WireLook::of(&self.arrows, &self.display);
         }
@@ -96,6 +97,12 @@ impl ToileView {
             scope.site = super::menu::ClickSite::Selection;
         }
         scope
+    }
+
+    /// The link and the reactions of the selected elements (`TOILE-UI-563`).
+    #[cfg(any(test, target_arch = "wasm32"))]
+    fn marks(&self) -> crate::ui::marks::Marks {
+        crate::ui::marks::Marks::of(&self.selection, &self.selection_data, &self.selection_own)
     }
 
     /// Open the context menu from a key, over the selection as it stands
@@ -348,7 +355,10 @@ impl ToileView {
             if self.selection.is_empty() {
                 super::style::arrow_style_scope(&self.arrows, &self.display)
             } else {
-                super::style::style_scope_for(&self.selection, &self.selection_data)
+                let mut model =
+                    super::style::style_scope_for(&self.selection, &self.selection_data)?;
+                model.marks = self.marks();
+                Some(model)
             }
         })
     }
