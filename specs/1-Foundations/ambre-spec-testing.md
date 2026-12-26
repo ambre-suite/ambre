@@ -383,6 +383,17 @@ Eight `ambre-toile` PDF tests sat behind `--features pdf`. Both features are in 
 `just test-wasm` covers `ambre-trame`, `ambre-chrome`, `ambre-toile`, `ambre-logic`, `ambre-prose`,
 `ambre-murmure` and `ambre-app`.
 
+**Each test of `ambre-app` finds a clean page** (`ARCH-152`). One browser page runs the suite, in an
+order that follows the hash of the build. So an edit of one line moved the tests, and a listener or
+a field one test left failed another.
+
+* `crates/ambre-app/src/test_page.js` hears the line the harness writes before each test. There it
+  takes back the listeners of the window and the document, and the children the body gained.
+* It takes back the attributes, the address, the intervals and the storage too.
+* It does not dispose a signal owner, close a store or a worker, or cancel a timeout. A test whose
+  effect outlives it cleans that effect itself, as `mount_owned` does.
+* The suites of the other crates have no such guard.
+
 ---
 
 ## 5. THE THREE SEAMS
