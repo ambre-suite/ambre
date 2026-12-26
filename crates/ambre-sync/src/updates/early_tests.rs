@@ -221,3 +221,49 @@ fn a_reopen_keeps_the_frames_with_no_echo() {
     assert_eq!(held.rekey.sent_len(), 1);
     assert_eq!(held.local_clock, Seq::<DeltaAuthor>::new(1));
 }
+
+/// `SYNC-380`: what waits for a creation stays held until the relay holds the
+/// row, and leaves then, ahead of what the open queued.
+#[test]
+fn a_held_edit_leaves_once_the_relay_holds_the_row() {
+    let (mut state, _rx, doc, key, sk, _snap) = setup();
+    let (ws_tx, ws_rx) = ambre_bus::conduit::unbounded();
+    state.set_mock_ws(ws_tx);
+    state.signing_key = Some(sk);
+    let held = state.documents.get_mut(&doc).expect("an open document");
+    held.existence = crate::Existence::LocalOnly;
+    held.creating = LazyCreate::InFlight;
+    state.handle_send_update(doc, b"first".to_vec());
+    assert_eq!(state.documents[&doc].pending_updates.len(), 1);
+
+    state.flush_pre_session_updates(doc);
+    assert!(sent_bodies(&ws_rx, &key).is_empty(), "no row to write to");
+    assert_eq!(state.documents[&doc].pending_updates.len(), 1);
+
+    let held = state.documents.get_mut(&doc).expect("an open document");
+    held.existence = crate::Existence::OnRelay;
+    held.creating = LazyCreate::Idle;
+    state.flush_pre_session_updates(doc);
+    let sent = sent_bodies(&ws_rx, &key);
+    assert_eq!(sent.len(), 1);
+    assert_eq!(sent[0].1, b"first".to_vec());
+}
+
+/// `SYNC-381`: a log kept by an earlier session counts as walked, with no
+/// walk in this one.
+#[test]
+fn a_kept_log_reads_as_walked() {
+    let (mut state, _rx, doc, key, _sk, _snap) = setup();
+    assert_eq!(state.log_walk(doc), crate::LogWalk::Never);
+    state.kept_logs.insert(
+        doc,
+        ambre_bus::KeptLog {
+            anchor: ambre_core::FixedBytes::from_array([1; 32]),
+            head: crate::membership_log::LogHead::EMPTY,
+            key: key.id(),
+            links: Vec::new(),
+            writers: Vec::new(),
+        },
+    );
+    assert_eq!(state.log_walk(doc), crate::LogWalk::Walked);
+}
