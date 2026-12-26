@@ -396,7 +396,21 @@ pub async fn close_segment(
         return Ok(Id::<Segment>::from_document(uuid_row_to_id(active)));
     }
     if active != Some(closing) {
-        return Err(conflict("the segment is not the active one"));
+        // The closer finalized it, then vanished before `meta` named the
+        // successor. Any later segment would make the active one a wrong
+        // answer, so only the segment closed last learns it (`SRV-498`).
+        let last: Option<uuid::Uuid> = sqlx::query_scalar(
+            "SELECT document_id FROM channel_documents \
+             WHERE channel_id = $1 AND closed_at IS NOT NULL \
+             ORDER BY closed_at DESC, document_id DESC LIMIT 1",
+        )
+        .bind(channel)
+        .fetch_optional(&mut *tx)
+        .await?;
+        return active
+            .filter(|_| last == Some(closing))
+            .map(|active| Id::<Segment>::from_document(uuid_row_to_id(active)))
+            .ok_or_else(|| conflict("the segment is not the active one"));
     }
     if closing_now.is_some() {
         return Err(conflict("another segment of the channel is still closing"));
@@ -1433,6 +1447,39 @@ mod tests {
         )
         .await;
         assert!(matches!(unknown, Err(AppError::NotFound { .. })));
+    }
+
+    /// `SRV-498`: the segment closed last is final, and a member who still
+    /// writes in it asks for its close. They learn its successor, and nothing
+    /// is registered. An older segment learns nothing.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn a_close_of_the_last_final_segment_answers_its_successor(pool: PgPool) {
+        let owner = user(&pool, "owner@test.dev").await;
+        let (id, _, first) = channel_of(&pool, owner).await;
+        let (second, third, late) = (
+            document(&pool, owner).await,
+            document(&pool, owner).await,
+            document(&pool, owner).await,
+        );
+        let finalize = async |of: Id<Document>| {
+            sqlx::query("UPDATE channel_documents SET state = 'final' WHERE document_id = $1")
+                .bind(id_to_uuid(of))
+                .execute(&pool)
+                .await
+                .expect("final");
+        };
+        for (closing, next) in [(first, second), (second, third)] {
+            close_segment(&pool, &id, segment(closing), segment(next))
+                .await
+                .expect("close");
+            finalize(closing).await;
+            let asked = close_segment(&pool, &id, segment(closing), segment(late)).await;
+            assert_eq!(asked.expect("answered"), segment(next));
+        }
+        let stale = close_segment(&pool, &id, segment(first), segment(late)).await;
+        assert!(matches!(stale, Err(AppError::Conflict { .. })), "{stale:?}");
+        assert_eq!(states(&pool, id).await.len(), 3, "nothing was registered");
     }
 
     /// The database holds one active and one closing segment per channel,

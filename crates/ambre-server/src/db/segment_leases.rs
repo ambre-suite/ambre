@@ -31,6 +31,8 @@ pub enum FinalizeLease {
     },
     /// No lease now: ask again after `retry_in`.
     Wait { retry_in: std::time::Duration },
+    /// The segment is final already (`SRV-499`).
+    Final,
 }
 
 /// Take the finalize lease of the closing segment `segment` of a channel
@@ -45,8 +47,8 @@ pub enum FinalizeLease {
 /// highest one the durable store holds (`SRV-290`).
 ///
 /// A live lease answers its time left. An expired one gives way to a new
-/// lease (`SRV-119`). A segment that is not closing, or not of the channel,
-/// is refused with a 409.
+/// lease (`SRV-119`). A final segment answers that it is (`SRV-499`). One that
+/// is active, or not of the channel, is refused with a 409.
 pub async fn take_finalize_lease(
     pool: &PgPool,
     channel_id: &Id<Channel>,
@@ -85,7 +87,10 @@ pub async fn take_finalize_lease(
         return Err(not_closing());
     };
     if !finalizable(state, final_snapshot) {
-        return Err(not_closing());
+        return match state {
+            ambre_core::SegmentState::Final => Ok(FinalizeLease::Final),
+            _ => Err(not_closing()),
+        };
     }
     let wait = |retry_in| FinalizeLease::Wait { retry_in };
     let horizon = match (horizon, grace_left) {

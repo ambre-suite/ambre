@@ -116,8 +116,9 @@ close that came later.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `SRV-194` | `POST` | A close by a writer of the channel MUST register the caller's successor as the active segment, and mark the old one `closing`. | this spec section 3; `5-Murmure/features/ambre-spec-murmure-segments.md` | `ambre_server::db::channels::tests::a_close_registers_the_successor_and_marks_the_segment_closing`; `ambre_server::routes::channels::tests::a_writer_closes_a_segment_and_a_late_close_learns_the_winner`; `::a_close_needs_a_writer_and_its_own_successor` -- database tier, a viewer, a successor of another member and a segment closed into itself are refused | none | verified |
-| `SRV-196` | `FAIL` | Given a close while a segment of the channel is still `closing`, or of a segment no longer active, the relay MUST refuse it. | this spec section 3 | `ambre_server::db::channels::tests::a_close_while_a_segment_is_closing_is_refused` -- database tier, both closes answer a conflict and nothing is registered | none | verified |
+| `SRV-196` | `FAIL` | Given a close while a segment of the channel is still `closing`, or of any other segment no longer active than the one of `SRV-498`, the relay MUST refuse it. | this spec section 3 | `ambre_server::db::channels::tests::a_close_while_a_segment_is_closing_is_refused` -- database tier, both closes answer a conflict and nothing is registered | none | verified |
 | `SRV-198` | `POST` | A close asked again with the successor it registered MUST be answered that successor, as the caller's own. | this spec section 3; `ambre-spec-sync.md`, `SYNC-164` | `ambre_server::db::channels::tests::a_close_asked_again_answers_its_own_successor` -- database tier, the second close answers the same successor and registers nothing | none | verified |
+| `SRV-498` | `POST` | A close asked of a final segment MUST be answered the active segment, when no segment of the channel closed after it. | this spec section 3; `SRV-196` | `ambre_server::db::channels::tests::a_close_of_the_last_final_segment_answers_its_successor` -- database tier, the answer names the successor and registers nothing, and an older final segment is refused | none | verified |
 | `SRV-197` | `FRAME` | A close MUST NOT change the segments of any other channel. | this spec section 3 | `ambre_server::db::channels::tests::a_close_registers_the_successor_and_marks_the_segment_closing` -- database tier, a second channel keeps its one active segment | none | verified |
 
 ### 1.7 Two closes race
@@ -141,6 +142,7 @@ snapshot, and the relay arbitrates who writes it.
 | `SRV-117` | `POST` | An accepted finalization MUST record the finalization time of the segment. | this spec section 3; `ZK-015` | `ambre_server::routes::channels::tests::a_commit_needs_the_live_lease_and_a_snapshot_of_the_horizon` -- database tier, the segment is `final` with its time, and a retry is answered alike | none | verified |
 | `SRV-118` | `POST` | The deltas of a final segment MUST be purged only once a member client other than its author confirms the finalization. | this spec section 3; `SRV-126` | `ambre_server::routes::channels::tests::a_final_segment_keeps_its_deltas_until_another_member_confirms` -- the author's confirmation leaves the final snapshot pending and the deltas in place, and another member's purges them | none | verified |
 | `SRV-119` | `POST` | A lease that expires MUST let another client take the lease of the same segment. | this spec section 3; `ambre-spec-budgets.md section 8` | `ambre_server::routes::channels::tests::an_expired_lease_goes_to_another_writer` -- database tier, the second writer takes a new lease at the horizon the lock fixed | none | verified |
+| `SRV-499` | `POST` | A lease asked of a segment that has its final snapshot MUST be answered that the segment is final, with no lease. | this spec section 3; `SRV-117` | `ambre_server::routes::channels::tests::a_commit_needs_the_live_lease_and_a_snapshot_of_the_horizon`; `ambre_server::routes::channels::tests::a_dropped_final_snapshot_is_finalized_again` -- database tier, and once a report drops the snapshot a lease is granted again | none | verified |
 | `SRV-120` | `FRAME` | Finalizing a segment MUST NOT touch a delta of any other document. | this spec section 3 | `ambre_server::routes::channels::tests::a_commit_needs_the_live_lease_and_a_snapshot_of_the_horizon` -- database tier, the deltas of the segment and of `meta` all stay, and `meta` is not finalized | none | verified |
 | `SRV-147` | `POST` | A rotation of a channel key MUST lock every segment of the channel sealed under the previous key. | this spec section 3; `SRV-114`, `SYNC-125` | `ambre_server::routes::channels::tests::a_rotation_locks_the_closing_segment_at_once` -- database tier, the register and the store hold the lock at the last delta number, and the lease waits out no grace; `::a_rotation_locks_the_active_segment_at_its_close` -- the active segment stays open until its close locks it; `ambre_server::redis_ops::lua_tests::a_rotation_locks_a_segment_with_a_delta_still_pending` -- the lock waits for no pending delta | none | verified |
 | `SRV-199` | `FAIL` | Given a lease asked before the grace period has passed since the segment closed and since its latest delta, the relay MUST refuse it. | this spec section 3; `ambre-spec-budgets.md section 8` | `ambre_server::routes::channels::tests::a_lease_waits_out_the_grace_then_goes_to_one_writer_at_a_time` -- database tier, a fresh close and a delta an hour old each answer a wait, and lock nothing | none | verified |
@@ -225,7 +227,7 @@ it to every writer that asks.
 * **Boundary.** the relay orders bytes it cannot read. What it learns is the routing set of
   `ZK-007`: which key wrote to which document, at which clock, and how large the delta was.
   `SRV-001` keeps the delta out of the logs.
-* **Verification.** 106 `verified`. The ordering, the storage and the replay hold. So does each step
+* **Verification.** 108 `verified`. The ordering, the storage and the replay hold. So does each step
   of a segment's life, from its close to its fold, and the thread of a root. The recovery paths are
   driven through real failures: a register that refuses inserts, a queue that refuses pushes, an
   index that cannot be read.
@@ -453,6 +455,12 @@ segment into it. One transaction marks the old segment `closing` and registers t
 `active` (`SRV-194`). The database holds one of each per channel, so of two racing closes one
 registers, and the other is answered the winner (`SRV-195`). A close while a segment is still
 `closing` is refused (`SRV-196`): only a finalization ends that state.
+
+**A closer who vanishes.** A client closes and finalizes over HTTP, then writes `meta` over its
+socket. When it leaves between the two, `meta` never names the successor nor the end. So the relay
+says again what it holds. A member who asks for the same close learns the successor (`SRV-498`),
+and one who asks for the lease learns that the segment is final (`SRV-499`). Only the segment closed
+last names its successor: a client that far behind would skip a segment.
 
 **A finalization.** A Murmure segment ends as one immutable snapshot
 (`5-Murmure/ambre-spec-murmure-schema.md`).

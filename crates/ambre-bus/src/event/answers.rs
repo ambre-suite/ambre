@@ -32,6 +32,9 @@ pub enum LeaseAnswer {
     /// No lease yet: ask again in `retry_in` milliseconds. The grace period
     /// runs, or another member holds the lease.
     Deferred { retry_in: TimeSpan<Ms> },
+    /// The segment is final already, so `meta` only has to say it
+    /// (`SRV-499`).
+    Final,
 }
 
 /// The relay's answer to a fold lease request (`SRV-204`).

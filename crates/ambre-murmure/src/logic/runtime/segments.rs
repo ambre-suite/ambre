@@ -176,6 +176,8 @@ impl<D> Runtime<D> {
                 expires_in,
             } => channel.lease_granted(segment, lease, horizon, expires_in),
             LeaseAnswer::Deferred { retry_in } => channel.lease_deferred(segment, retry_in),
+            // The member who finalized it left before `meta` said so.
+            LeaseAnswer::Final => self.segment_finalized(channel_id, segment),
         }
     }
 

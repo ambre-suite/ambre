@@ -3520,6 +3520,60 @@ fn finalizes(
         .collect()
 }
 
+/// `MURMURE-959`: the member who finalized the segment left before `meta` said
+/// so. The next one who asks for the lease learns it, and `meta` marks the
+/// segment, so the channel can close another one.
+#[test]
+fn a_segment_final_at_the_relay_is_marked_by_the_next_member_who_asks() {
+    let (mut state, ui, sync) = harness();
+    let (channel_id, closing) = closed_channel(&mut state, &sync);
+    command(&mut state, channel_id, MurmureCommand::Tick { now: NOW });
+    assert_eq!(finalizes(&sync), [(closing, None)], "the lease is asked");
+    let shown = |ui: &Receiver<UiEvent>| {
+        let told = channel_events(ui);
+        let count = |is: fn(&MurmureEvent) -> bool| told.iter().filter(|(_, e)| is(e)).count();
+        (
+            count(|e| matches!(e, MurmureEvent::SegmentOrder { .. })),
+            count(|e| matches!(e, MurmureEvent::Messages { .. })),
+        )
+    };
+    let peer = crate::test_peer();
+    let channel = state.rt_mut().channels_mut().get_mut(&channel_id);
+    let channel = channel.expect("open");
+    channel
+        .adopt_session(
+            channel.active_id().document_id(),
+            peer,
+            ambre_core::Payload::<ambre_core::PeerEntryBytes>::new(
+                peer.get().to_le_bytes().to_vec(),
+            ),
+        )
+        .expect("adopt");
+    command(&mut state, channel_id, send("before", Vec::new()));
+    shown(&ui);
+    drain(&sync);
+    let meta = state.rt().channels()[&channel_id].meta_id().document_id();
+    for sent_to in [vec![meta], vec![]] {
+        state.handle_logic_event(LogicEvent::FinalizeLeaseAnswered {
+            channel_id,
+            segment: closing,
+            answer: LeaseAnswer::Final,
+        });
+        let updated: Vec<Id<Document>> = drain(&sync)
+            .into_iter()
+            .filter_map(|c| match c {
+                SyncCommand::SendUpdate { document_id, .. } => Some(document_id),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(updated, sent_to, "meta says it once");
+    }
+    assert_eq!(state.rt().channels()[&channel_id].closing_id(), None);
+    // `meta` moved and its order did not, so the view hears nothing of it.
+    command(&mut state, channel_id, send("after", Vec::new()));
+    assert_eq!(shown(&ui), (0, 1));
+}
+
 /// The finalization of the Murmure segments spec, in Logic. The tick
 /// past the close asks for the lease, and the relay's deferral is waited
 /// out. The snapshot leaves once the deltas up to the horizon are in,

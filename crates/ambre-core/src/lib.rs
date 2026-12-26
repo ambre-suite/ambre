@@ -234,7 +234,7 @@ pub use media::{
 pub use member_count::Members;
 pub use mode::{
     AddressStanding, AfterDrop, Availability, CaseMatch, Creation, DocumentScope, Draft,
-    EmailProof, FinalizeEnd, Grouping, HistoryStep, LinkState, PasteForm, RotationDebt,
+    EmailProof, Finality, FinalizeEnd, Grouping, HistoryStep, LinkState, PasteForm, RotationDebt,
     StepDirection, ThreadState, Toggle, Visibility, WordMatch,
 };
 pub use name::{

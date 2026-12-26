@@ -451,15 +451,6 @@ async fn a_newcomer_opens_a_channel_whose_founder_left() {
     read_upward(&carol_page, &["Ada one", "Bob one"].map(str::to_owned)).await;
 }
 
-/// How many times a page of this test asked to close a segment.
-fn closes() -> usize {
-    let asked = crate::serve::asked();
-    asked
-        .iter()
-        .filter(|path| path.ends_with("/segments"))
-        .count()
-}
-
 /// `MURMURE-956`: a member leaves the space, so the segment owes a close. Ada
 /// closes it with her socket cut, then goes away: the relay registers a
 /// successor and never gets a byte of it. Bob writes. He founds the successor
@@ -486,6 +477,12 @@ async fn a_successor_its_creator_left_empty_is_founded_by_the_next_member() {
     let link = invite_into_space(&ada_page, &dave).await;
     follow(&dave_page, &link).await;
     open(&dave_page, "general").await;
+    // The client that rotates a key is the one that closes, and the first to
+    // see the departure rotates. So Ada is alone when Dave leaves.
+    ada_page.link.cut_at("/segments");
+    for page in [&bob_page, &carol_page] {
+        page.browser.goto("about:blank").await;
+    }
     dave_page
         .browser
         .script(
@@ -501,14 +498,9 @@ async fn a_successor_its_creator_left_empty_is_founded_by_the_next_member() {
             STEP,
         )
         .await;
-    // The rotation it owes, which no screen shows.
-    tokio::time::sleep(std::time::Duration::from_secs(5)).await;
-
-    let before = closes();
-    ada_page.link.cut();
-    send(&ada_page, CHANNEL, "never sent").await;
+    // Ada rotates the key, then closes the segment. No screen shows it.
     let deadline = std::time::Instant::now() + STEP;
-    while closes() == before {
+    while !ada_page.link.is_cut() {
         assert!(std::time::Instant::now() < deadline, "Ada asked no close");
         tokio::time::sleep(std::time::Duration::from_millis(100)).await;
     }
@@ -516,12 +508,16 @@ async fn a_successor_its_creator_left_empty_is_founded_by_the_next_member() {
     tokio::time::sleep(std::time::Duration::from_secs(2)).await;
     ada_page.browser.goto("about:blank").await;
 
+    open_murmure(&bob_page).await;
+    open(&bob_page, "general").await;
+    read_arrival(&bob_page, "Ada one").await;
     send(&bob_page, CHANNEL, "Bob one").await;
     // Bob fetches the successor five times before he founds it.
     tokio::time::sleep(std::time::Duration::from_secs(30)).await;
     send(&bob_page, CHANNEL, "Bob two").await;
     tokio::time::sleep(std::time::Duration::from_secs(3)).await;
 
+    open_murmure(&carol_page).await;
     open(&carol_page, "general").await;
     let texts = ["Bob two", "Bob one", "Ada one"].map(str::to_owned);
     read_upward(&carol_page, &texts).await;

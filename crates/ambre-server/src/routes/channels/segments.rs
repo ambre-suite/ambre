@@ -26,6 +26,9 @@ pub struct FinalizeLeaseJson {
     pub lease: Option<GrantedLeaseJson>,
     /// Milliseconds before asking again, `0` with a lease.
     pub retry_in: TimeSpan<Ms>,
+    /// Whether the segment is final already, so nobody asks again
+    /// (`SRV-499`).
+    pub finality: ambre_core::Finality,
 }
 
 /// A granted finalize lease (`SRV-113`).
@@ -106,11 +109,18 @@ pub async fn take_finalize_lease(
                     expires_in: TimeSpan::<Ms>::from_duration(expires_in),
                 }),
                 retry_in: TimeSpan::<Ms>::new(0),
+                finality: ambre_core::Finality::Closing,
             }
         }
         db::FinalizeLease::Wait { retry_in } => FinalizeLeaseJson {
             lease: None,
             retry_in: TimeSpan::<Ms>::from_duration(retry_in),
+            finality: ambre_core::Finality::Closing,
+        },
+        db::FinalizeLease::Final => FinalizeLeaseJson {
+            lease: None,
+            retry_in: TimeSpan::<Ms>::new(0),
+            finality: ambre_core::Finality::Final,
         },
     }))
 }

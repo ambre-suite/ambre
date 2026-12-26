@@ -835,6 +835,9 @@ pub(crate) struct FinalizeLeaseResponse {
     pub lease: Option<GrantedLeaseResponse>,
     /// Milliseconds before asking again, `0` with a lease.
     pub retry_in: TimeSpan<Ms>,
+    /// Whether the segment is final already. An older relay names nothing.
+    #[serde(default)]
+    pub finality: ambre_core::Finality,
 }
 
 /// A granted finalize lease.

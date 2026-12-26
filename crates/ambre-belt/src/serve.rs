@@ -395,17 +395,45 @@ pub async fn spawn(root: PathBuf, relay: String, exchange: Exchange) -> String {
 /// The other requests of the page go through a cut link: a person who signs
 /// in under one has a session, and no socket.
 #[derive(Debug, Clone, Default)]
-pub struct Link(tokio::sync::watch::Sender<bool>);
+pub struct Link(tokio::sync::watch::Sender<Wire>);
+
+/// What a [`Link`] does with the sockets.
+#[derive(Debug, Clone, Copy, Default)]
+struct Wire {
+    cut: bool,
+    /// The end of the path whose request cuts the link.
+    at: Option<&'static str>,
+}
 
 impl Link {
     /// Drops the open sockets, and each socket the page opens from now on.
     pub fn cut(&self) {
-        self.0.send_replace(true);
+        self.0.send_modify(|wire| wire.cut = true);
+    }
+
+    /// Cuts the link at the first request whose path ends with `path`, before
+    /// the relay reads it. So the page gets the answer and says no more.
+    pub fn cut_at(&self, path: &'static str) {
+        self.0.send_modify(|wire| wire.at = Some(path));
+    }
+
+    /// Whether the sockets are dropped now.
+    pub fn is_cut(&self) -> bool {
+        self.0.borrow().cut
+    }
+
+    /// The page asks `path`.
+    fn asked(&self, path: &str) {
+        self.0.send_if_modified(|wire| {
+            let cuts = wire.at.is_some_and(|at| path.ends_with(at));
+            wire.cut |= cuts;
+            cuts
+        });
     }
 
     /// Lets the next socket of the page through.
     pub fn mend(&self) {
-        self.0.send_replace(false);
+        self.0.send_replace(Wire::default());
     }
 
     /// Runs `socket` until it ends or the link is cut.
@@ -413,7 +441,7 @@ impl Link {
         let mut cut = self.0.subscribe();
         tokio::select! {
             biased;
-            _ = cut.wait_for(|cut| *cut) => {}
+            _ = cut.wait_for(|wire| wire.cut) => {}
             () = socket => {}
         }
     }
@@ -431,7 +459,7 @@ pub async fn spawn_over(root: PathBuf, relay: String, exchange: Exchange, link: 
     let ws_relay = relay.clone();
     let ws_peer = peer.clone();
     let (call_relay, call_peer) = (relay.clone(), peer.clone());
-    let (ws_link, call_link) = (link.clone(), link.clone());
+    let (ws_link, call_link, link) = (link.clone(), link.clone(), link.clone());
     let app = axum::Router::new()
         .route(
             "/api/ws",
@@ -469,6 +497,7 @@ pub async fn spawn_over(root: PathBuf, relay: String, exchange: Exchange, link: 
             let rules = Arc::clone(&rules);
             let relay = relay.clone();
             let peer = peer.clone();
+            let link = link.clone();
             async move {
                 let path = req.uri().path().to_owned();
                 if path == PROVIDER_EXCHANGE && exchange == Exchange::StandIn {
@@ -476,6 +505,7 @@ pub async fn spawn_over(root: PathBuf, relay: String, exchange: Exchange, link: 
                     provider_exchange(relay, peer, req).await
                 } else if path.starts_with("/api/") {
                     record(&path);
+                    link.asked(&path);
                     forward(relay, peer, req).await
                 } else {
                     answer(root, rules, req.uri().clone()).await
