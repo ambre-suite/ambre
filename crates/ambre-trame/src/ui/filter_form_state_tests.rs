@@ -13,8 +13,7 @@ fn listed(values: &[&str]) -> Msg {
 
 /// A popover open on column B over three values.
 fn open() -> State {
-    let mut state = State::default();
-    state.update(Msg::Placed(place(1, 10.0)));
+    let mut state = State::placed(place(1, 10.0));
     state.update(listed(&["b", "a", "c"]));
     state
 }

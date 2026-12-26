@@ -11,9 +11,7 @@ fn range(left: u32, width: u32) -> Option<SortDialogState> {
 }
 
 fn open(width: u32) -> State {
-    let mut state = State::default();
-    state.update(Msg::Placed(range(3, width)));
-    state
+    State::placed(range(3, width))
 }
 
 fn key(col: u32, order: SortOrder) -> SortKey {
@@ -57,7 +55,7 @@ fn a_level_added_takes_the_first_column_no_level_names() {
     assert_eq!(cols, [Len::new(1), Len::new(0), Len::new(2)]);
 }
 
-/// Both bounds hold, whatever is pressed past them.
+/// `TRAME-UI-150`: both bounds hold, whatever is pressed past them.
 #[test]
 fn the_levels_stay_between_one_and_one_per_column() {
     let mut state = open(2);
@@ -95,7 +93,7 @@ fn a_column_named_twice_sorts_at_its_first_level_alone() {
     assert_eq!(sorted(&mut state).sort_keys, [key(0, SortOrder::Ascending)]);
 }
 
-/// A peer moves the lines of the range under an open dialog.
+/// `CHROME-695`: a peer moves the lines of the range under an open dialog.
 #[test]
 fn a_moved_range_keeps_the_levels_and_the_header() {
     let mut state = open(3);
@@ -130,47 +128,48 @@ mod properties {
     use super::*;
     use proptest::prelude::*;
 
-/// A message, its levels named by their rank among the ones ever added.
-fn any_msg() -> impl Strategy<Value = Msg> {
-    let id = (0usize..8).prop_map(|n| (0..n).fold(Seq::ZERO, |id, _| id.next()));
-    let order = prop_oneof![Just(SortOrder::Ascending), Just(SortOrder::Descending)];
-    prop_oneof![
-        proptest::option::of((0u32..5, 1u32..4))
-            .prop_map(|at| Msg::Placed(at.and_then(|(left, width)| range(left, width)))),
-        Just(Msg::HeaderToggled),
-        (id.clone(), 0u32..5).prop_map(|(id, col)| Msg::ColumnPicked(id, Len::new(col))),
-        (id.clone(), order).prop_map(|(id, order)| Msg::OrderPicked(id, order)),
-        3 => Just(Msg::AddPressed),
-        id.prop_map(Msg::RemovePressed),
-        Just(Msg::SortPressed),
-        Just(Msg::Dismissed),
-    ]
-}
+    /// A message, its levels named by their rank among the ones ever added.
+    fn any_msg() -> impl Strategy<Value = Msg> {
+        let id = (0usize..8).prop_map(|n| (0..n).fold(Seq::ZERO, |id, _| id.next()));
+        let order = prop_oneof![Just(SortOrder::Ascending), Just(SortOrder::Descending)];
+        prop_oneof![
+            proptest::option::of((0u32..5, 1u32..4))
+                .prop_map(|at| Msg::Placed(at.and_then(|(left, width)| range(left, width)))),
+            Just(Msg::HeaderToggled),
+            (id.clone(), 0u32..5).prop_map(|(id, col)| Msg::ColumnPicked(id, Len::new(col))),
+            (id.clone(), order).prop_map(|(id, order)| Msg::OrderPicked(id, order)),
+            Just(Msg::AddPressed),
+            Just(Msg::AddPressed),
+            id.prop_map(Msg::RemovePressed),
+            Just(Msg::SortPressed),
+            Just(Msg::Dismissed),
+        ]
+    }
 
-proptest! {
-    /// Whatever happened, the levels stay between one and one per column. Each
-    /// has its own number and a column of the range. The sort names each column
-    /// once.
-    #[test]
-    fn an_open_dialog_always_holds_a_sort_of_its_range(
-        msgs in proptest::collection::vec(any_msg(), 0..60),
-    ) {
-        let mut state = State::default();
-        for msg in msgs {
-            state.update(msg);
-            let Some(range) = state.range() else { continue };
-            let width = range.columns().count();
-            prop_assert!((1..=width).contains(&state.levels().len()));
-            for (at, level) in state.levels().iter().enumerate() {
-                prop_assert!(range.columns().any(|(offset, _)| offset == level.key.col));
-                prop_assert!(state.levels()[..at].iter().all(|other| other.id != level.id));
+    proptest! {
+        /// Whatever happened, the levels stay between one and one per column. Each
+        /// has its own number and a column of the range. The sort names each column
+        /// once.
+        #[test]
+        fn an_open_dialog_always_holds_a_sort_of_its_range(
+            msgs in proptest::collection::vec(any_msg(), 0..60),
+        ) {
+            let mut state = State::default();
+            for msg in msgs {
+                state.update(msg);
+                let Some(range) = state.range() else { continue };
+                let width = range.columns().count();
+                prop_assert!((1..=width).contains(&state.levels().len()));
+                for (at, level) in state.levels().iter().enumerate() {
+                    prop_assert!(range.columns().any(|(offset, _)| offset == level.key.col));
+                    prop_assert!(state.levels()[..at].iter().all(|other| other.id != level.id));
+                }
+                let request = sorted(&mut state.clone());
+                for (at, key) in request.sort_keys.iter().enumerate() {
+                    prop_assert!(request.sort_keys[..at].iter().all(|other| other.col != key.col));
+                }
+                prop_assert_eq!(request.sort_keys[0], state.levels()[0].key);
             }
-            let request = sorted(&mut state.clone());
-            for (at, key) in request.sort_keys.iter().enumerate() {
-                prop_assert!(request.sort_keys[..at].iter().all(|other| other.col != key.col));
-            }
-            prop_assert_eq!(request.sort_keys[0], state.levels()[0].key);
         }
     }
-}
 }

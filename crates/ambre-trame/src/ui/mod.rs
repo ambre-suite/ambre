@@ -32,6 +32,8 @@ pub mod locale;
 pub mod panel;
 /// The renderer of the grid on the screen, in a cells layer and an overlay.
 pub mod renderer;
+/// The form state of the multi-column sort dialog.
+pub mod sort_form_state;
 /// The view of a sheet, which the launcher's frame host drives.
 pub mod view;
 

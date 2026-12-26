@@ -100,6 +100,14 @@ impl Default for State {
 }
 
 impl State {
+    /// The state of a popover mounted at `place`.
+    #[must_use]
+    pub fn placed(place: Option<FilterPopoverState>) -> Self {
+        let mut state = Self::default();
+        state.update(Msg::Placed(place));
+        state
+    }
+
     pub fn update(&mut self, msg: Msg) -> Vec<Ask> {
         match msg {
             Msg::Placed(place) => {

@@ -38,7 +38,8 @@ pub fn FilterPopover(
     on_apply: Callback<FilterKind>,
     on_command: Callback<StaticKey<Commands>>,
 ) -> impl IntoView {
-    let form = RwSignal::new(State::default());
+    // The first page already shows a popover open at the mount.
+    let form = RwSignal::new(State::placed(state.get_untracked()));
     let send = move |msg: Msg| {
         let asks = form.try_update(|form| form.update(msg));
         for ask in asks.into_iter().flatten() {
