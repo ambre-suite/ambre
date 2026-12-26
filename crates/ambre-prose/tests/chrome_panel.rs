@@ -230,7 +230,7 @@ fn a_reply_refused_for_its_thread_reaches_the_user() {
     root.remove();
 }
 
-/// `PROSE-UI-592`, `PROSE-UI-593`: a document a newer version wrote says so on
+/// `PROSE-UI-596`, `PROSE-UI-597`: a document a newer version wrote says so on
 /// screen as an error. Text hidden under a merged cell warns once, however many
 /// cells hide some, and names the way back.
 #[wasm_bindgen_test]

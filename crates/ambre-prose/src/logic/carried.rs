@@ -30,14 +30,14 @@ pub(super) struct Turnover<'a> {
 
 /// A text block that stays, and what a change did right after it, in reading
 /// order.
-struct Neighbours {
-    block: TreeID,
+pub(super) struct Neighbours {
+    pub(super) block: TreeID,
     parent: TreeParentId,
     /// The text blocks the change brought right after it, beside it.
     brought: Vec<TreeID>,
     /// The blocks the change took right after it. A peer joins the paragraph
     /// after a table to its last cell, so their parent may be another.
-    taken: Vec<TreeID>,
+    pub(super) taken: Vec<TreeID>,
 }
 
 /// What a change did to the text since `before`, with each part and each join
@@ -111,7 +111,7 @@ pub(super) fn steps(
 
 /// The runs of one body, from the delta that takes them back. Where a run was
 /// deleted and another put in its place, the deletion comes first.
-fn forward(block_id: BlockId, back: &[TextDelta]) -> Vec<TextEdit> {
+pub(super) fn forward(block_id: BlockId, back: &[TextDelta]) -> Vec<TextEdit> {
     let mut at = Pos::<DocChar>::ZERO;
     let mut out: Vec<TextEdit> = Vec::new();
     for item in back {
@@ -152,22 +152,22 @@ fn forward(block_id: BlockId, back: &[TextDelta]) -> Vec<TextEdit> {
 /// The end of the paragraph before a deleted block, or the start of the one
 /// after it.
 #[derive(Clone, Copy)]
-enum Side {
+pub(super) enum Side {
     Start,
     End,
 }
 
 /// What stands around the blocks the change brought and took.
-struct Around {
+pub(super) struct Around {
     /// In reading order, the text blocks that stay beside one of them.
-    neighbours: Vec<Neighbours>,
+    pub(super) neighbours: Vec<Neighbours>,
     /// Where a place in each block the change took goes, when its text went
     /// nowhere. It is the paragraph that stays beside it in the same
     /// container, else beside that container.
-    beside: HashMap<TreeID, (TreeID, Side)>,
+    pub(super) beside: HashMap<TreeID, (TreeID, Side)>,
 }
 
-fn around(
+pub(super) fn around(
     doc: &LoroDoc,
     edited: &BTreeMap<TreeID, Vec<TextEdit>>,
     turnover: &Turnover<'_>,
@@ -253,13 +253,13 @@ fn around(
 }
 
 /// The bodies as they stood before the change.
-struct OldTexts<'a> {
+pub(super) struct OldTexts<'a> {
     doc: &'a LoroDoc,
-    back: HashMap<TreeID, &'a [TextDelta]>,
+    pub(super) back: HashMap<TreeID, &'a [TextDelta]>,
 }
 
 impl<'a> OldTexts<'a> {
-    fn new(doc: &'a LoroDoc, back: &'a DiffBatch) -> Self {
+    pub(super) fn new(doc: &'a LoroDoc, back: &'a DiffBatch) -> Self {
         let back = back
             .iter()
             .filter_map(|(container, diff)| match (container, diff) {
@@ -294,19 +294,19 @@ impl<'a> OldTexts<'a> {
 }
 
 /// A text as its characters, since the document counts them.
-struct Letters(Vec<char>);
+pub(super) struct Letters(pub(super) Vec<char>);
 
 impl Letters {
-    fn of(doc: &LoroDoc, block: &TreeID) -> Self {
+    pub(super) fn of(doc: &LoroDoc, block: &TreeID) -> Self {
         let text = document::get_block_text(doc, block).to_string();
         Self(text.chars().collect())
     }
 
-    fn len(&self) -> Len<DocChar> {
+    pub(super) fn len(&self) -> Len<DocChar> {
         Len::<DocChar>::of(self.0.len())
     }
 
-    fn from(&self, at: Pos<DocChar>) -> Self {
+    pub(super) fn from(&self, at: Pos<DocChar>) -> Self {
         Self(self.0.iter().skip(at.to_usize()).copied().collect())
     }
 
@@ -324,13 +324,13 @@ impl Letters {
 /// How much of one text stands in another: the characters the two share at
 /// their start, then at their end.
 #[derive(Clone, Copy)]
-struct Shared {
-    head: Len<DocChar>,
-    tail: Len<DocChar>,
+pub(super) struct Shared {
+    pub(super) head: Len<DocChar>,
+    pub(super) tail: Len<DocChar>,
 }
 
 impl Shared {
-    fn between(gone: &Letters, come: &Letters) -> Self {
+    pub(super) fn between(gone: &Letters, come: &Letters) -> Self {
         let (gone, come) = (&gone.0, &come.0);
         let head = gone.iter().zip(come).take_while(|(a, b)| a == b).count();
         let tail = gone

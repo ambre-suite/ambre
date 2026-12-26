@@ -229,6 +229,9 @@ pub struct ProseState {
     /// The cells last reported as hiding a text under a merge
     /// (`PROSE-FEAT-491`).
     pub(super) masked: Vec<TreeID>,
+    /// The paragraphs that took back a letter a peer hid, in a write the
+    /// relay has not received yet (`PROSE-UI-598`).
+    pub(super) kept: Vec<TreeID>,
     /// The roots the document holds, so a read opens none it lacks
     /// (`PROSE-142`).
     pub(super) roots: Roots,
@@ -406,6 +409,7 @@ impl ProseState {
             stamped_counter,
             touched,
             masked: Vec::new(),
+            kept: Vec::new(),
             roots,
             catchup: catchup::CatchUp::default(),
             shown_style: None,

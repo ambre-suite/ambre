@@ -110,6 +110,8 @@ mod touched;
 mod typeset;
 /// The form a typed character takes, by the language of the document.
 pub(crate) mod typography;
+/// The letters a peer hid without seeing them.
+mod unseen;
 /// The cross-reference commands.
 mod xrefs;
 use state::Greeting;

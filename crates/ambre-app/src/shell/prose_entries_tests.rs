@@ -275,7 +275,7 @@ async fn the_menu_of_a_cell_lists_the_table_whatever_is_selected_in_it() {
     assert_eq!(page.sent.iter().filter(unmerges).count(), 1);
 }
 
-/// `PROSE-UI-593`: a peer types in an empty cell as the user merges it. The
+/// `PROSE-UI-597`: a peer types in an empty cell as the user merges it. The
 /// page says that text is hidden, and the entry it names shows the text.
 #[wasm_bindgen_test]
 async fn a_text_hidden_under_a_merge_is_told_and_the_split_entry_shows_it() {

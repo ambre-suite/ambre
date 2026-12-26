@@ -95,15 +95,31 @@ impl Race {
         for command in std::mem::take(&mut self.rig.outbox) {
             let outcome = self.rig.logic.handle_view_command(command);
             if let Some(update) = &outcome.update {
-                self.bob.apply_remote(update);
+                self.bob_reads(update);
             }
             self.answer(outcome.display);
         }
         for update in std::mem::take(&mut self.mail) {
             let events = self.rig.logic.apply_remote(&update);
             self.answer(events);
+            self.send_kept();
         }
         self.answers.extend(self.rig.logic.layout_event());
+    }
+
+    /// The peer takes a change in, and sends what it put back of its own.
+    fn bob_reads(&mut self, update: &ambre_core::Payload<ambre_core::DeltaBytes>) {
+        self.bob.apply_remote(update);
+        self.mail.extend(self.bob.take_kept_text().update);
+    }
+
+    /// What an import put back leaves for the peer.
+    fn send_kept(&mut self) {
+        let outcome = self.rig.logic.take_kept_text();
+        if let Some(update) = &outcome.update {
+            self.bob_reads(update);
+        }
+        self.answer(outcome.display);
     }
 
     fn answer(&mut self, events: Vec<ProseEvent>) {
@@ -274,12 +290,26 @@ impl Race {
         });
     }
 
+    /// Each side reads the whole document of the other. The paragraph a side
+    /// grew in an emptied cell travels with its next export
+    /// (`PROSE-FEAT-490`).
+    fn swap_documents(&mut self) {
+        let theirs = self.bob.export_snapshot();
+        let events = self.rig.logic.apply_remote_snapshot(&theirs);
+        self.answer(events);
+        self.bob
+            .apply_remote_snapshot(&self.rig.logic.export_snapshot());
+        self.answers.extend(self.rig.logic.layout_event());
+        self.settle();
+    }
+
     /// The peer's changes reach the Logic side as one, as they do when the
     /// user comes back on the network.
     fn catch_up_at_once(&mut self) {
         let mail = std::mem::take(&mut self.mail);
         let events = self.rig.logic.apply_remote_batch(&mail);
         self.answer(events);
+        self.send_kept();
         self.answers.extend(self.rig.logic.layout_event());
         self.settle();
     }
@@ -342,6 +372,63 @@ fn a_letter_typed_after_a_peer_joins_two_paragraphs_stays_with_its_text() {
             assert_eq!(race.texts(), [expected], "{index}, {caret}, {late}");
         }
     }
+}
+
+/// `PROSE-UI-598`: a letter typed while the peer's join of its paragraph is
+/// on its way lands in the joined text, where it was typed. The next one goes
+/// on from it.
+#[test]
+fn a_letter_a_travelling_join_hides_comes_back_in_the_joined_text() {
+    for (caret, expected) in [(0, "Helloabtwo"), (1, "Hellotabwo"), (3, "Hellotwoab")] {
+        for at_once in [false, true] {
+            let mut race = Race::new(&["Hello", "two"], 1, caret);
+            race.bob_joins(1);
+            let mail = std::mem::take(&mut race.mail);
+            race.rig.type_text("a");
+            race.pass();
+            race.mail = mail;
+            if at_once {
+                race.catch_up_at_once();
+            } else {
+                race.settle();
+            }
+            // The peer reads the letter though the user types nothing more.
+            assert_eq!(race.quarrel(), None, "{caret}, {at_once}");
+            race.rig.type_text("b");
+            race.settle();
+            assert_eq!(race.quarrel(), None, "{caret}, {at_once}");
+            assert_eq!(race.texts(), [expected], "{caret}, {at_once}");
+            assert_eq!(text_blocks(&race.bob).len(), 1);
+        }
+    }
+}
+
+/// `PROSE-UI-598`: a letter in a paragraph the peer deleted goes where the
+/// caret goes, and one the peer had read is not written twice.
+#[test]
+fn a_letter_a_peer_did_not_see_is_kept_once() {
+    let mut race = Race::new(&["Hello", "two"], 1, 3);
+    race.rig.type_text("s");
+    race.settle();
+    // The peer read "s", and joins before it reads "u".
+    race.bob_joins(1);
+    race.rig.type_text("u");
+    race.settle();
+    assert_eq!(race.quarrel(), None);
+    assert_eq!(race.texts(), ["Hellotwosu"]);
+    // An undo takes the letter away, on both sides.
+    race.rig.key(ProseKey::Undo, false, true);
+    race.settle();
+    assert_eq!(race.quarrel(), None);
+    assert!(!race.texts().concat().contains('u'), "{:?}", race.texts());
+
+    let mut race = Race::new(&["Hello", "two"], 1, 3);
+    let block = race.rig.blocks()[1];
+    race.bob(ProseCommand::DeleteBlock { block_id: block });
+    race.rig.type_text("u");
+    race.settle();
+    assert_eq!(race.quarrel(), None);
+    assert_eq!(race.texts(), ["Hellou"]);
 }
 
 /// `PROSE-UI-584`: the two ends of a selection each follow their text, so
@@ -688,6 +775,7 @@ fn around() -> impl Strategy<Value = Step> {
             .prop_map(|(block, at, n)| Step::BobDeletes(block, at, n)),
         1 => (0_usize..3, 0_u32..8).prop_map(|(block, at)| Step::BobNotes(block, at)),
         1 => (0_usize..3, 0_u32..8).prop_map(|(block, at)| Step::BobSplits(block, at)),
+        1 => (0_usize..3).prop_map(Step::BobJoins),
         2 => Just(Step::Pass),
         2 => Just(Step::Hear),
     ]
@@ -782,6 +870,7 @@ proptest! {
             race.run(step);
         }
         race.settle();
+        race.swap_documents();
         prop_assert_eq!(race.quarrel(), None);
     }
 

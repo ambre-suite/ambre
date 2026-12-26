@@ -424,9 +424,14 @@ fn a_join_and_a_concurrent_edit_converge() {
         .update
         .expect("a delta");
     exchange(&mut alice, &mut bob, &from_alice, &from_bob);
+    // The letter Alice never saw comes back in the joined text, from Bob.
+    let kept = bob.take_kept_text().update.expect("the letter of Bob");
+    alice.apply_remote(&kept);
+    assert!(alice.take_kept_text().update.is_none(), "written once");
 
     assert_eq!(rendered(&alice), rendered(&bob));
     assert_eq!(alice.root_blocks(), vec![first]);
+    assert_eq!(alice.text_of(&first).as_deref(), Some("headtail!"));
 }
 
 /// Two peers appending to one list read the same ordinal on every item
