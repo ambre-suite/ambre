@@ -3,6 +3,7 @@
 //! a request carries names alone, and an answer carries none.
 
 use super::*;
+use crate::sharing::{ROTATION_TRIES, RotationTries};
 use ambre_bus::{AnswerOutcome, DirectAnswer, DirectRequest, Request, RestEvent, Seq};
 
 /// One row of `GET /api/channels/requests` (`SRV-440`). The `meta` it names
@@ -163,26 +164,61 @@ pub(super) async fn answer_direct_request(
         }
         Answering::Decline(decliner) => {
             let url = base.route(format!("/channels/{channel_id}/decline"));
-            async {
-                let head: http::JoinHeadResponse =
-                    http::get_json_auth_via(transport, &url, auth).await?;
-                let body = decline_removal(decliner, &head).map_err(http::HttpError::from)?;
-                http::send_json_auth_via(transport, http::Method::Post, &url, &body, auth).await
-            }
-            .await
+            let route = LeaveRoute {
+                read: &url,
+                write: (http::Method::Post, &url),
+                elsewhere: ambre_protocol::Elsewhere::Zero,
+            };
+            depart(transport, auth, &decliner.author, route).await
         }
     };
     outcome_of(&result)
 }
 
-/// The removal a decliner signs at the end of the log `head` names. It is a
-/// revoke of themself, with no key and no write to cap (`SRV-439`). The relay served
-/// them no key, so no document holds a write of theirs.
-pub(super) fn decline_removal(
-    decliner: &Decliner,
+/// Where the relay reads and takes the departure of a user who signs one with
+/// no document open.
+pub(crate) struct LeaveRoute<'a> {
+    /// The route that answers the end of the log.
+    pub(crate) read: &'a crate::http::Url<crate::http::Route>,
+    pub(crate) write: (http::Method, &'a crate::http::Url<crate::http::Route>),
+    pub(crate) elsewhere: ambre_protocol::Elsewhere,
+}
+
+/// Signs the removal of `author` at the end of a log and sends it. A log that
+/// moved since its read is read again.
+pub(crate) async fn depart(
+    transport: &impl http::Transport,
+    auth: &http::AuthContext,
+    author: &crate::sharing::Author,
+    route: LeaveRoute<'_>,
+) -> Result<(), http::HttpError> {
+    let (method, write) = route.write;
+    let mut tries = ambre_core::Count::<RotationTries>::ZERO;
+    loop {
+        // Bounded by `ROTATION_TRIES`: the loop gives up at that count.
+        tries = tries.incremented();
+        let head = http::get_json_auth_via(transport, route.read, auth).await?;
+        let body = decline_removal(author, &head, route.elsewhere)?;
+        match http::send_json_auth_via(transport, method, write, &body, auth).await {
+            Err(e) if e.is(ambre_core::RefusalCode::LogMoved) && tries < ROTATION_TRIES => {}
+            ended => return ended,
+        }
+    }
+}
+
+/// The removal `author` signs of themself at the end of the log `head` names,
+/// with no key and no cap in that document.
+///
+/// A decliner takes [`Elsewhere::Zero`](ambre_protocol::Elsewhere): the relay
+/// served them no key, so no document holds a write of theirs (`SRV-439`). A
+/// deletion of the account takes `Uncapped`. This client has not read what
+/// the user wrote there, and a cap would refuse their own history
+/// (`SYNC-390`).
+fn decline_removal(
+    author: &crate::sharing::Author,
     head: &http::JoinHeadResponse,
+    elsewhere: ambre_protocol::Elsewhere,
 ) -> Result<http::LeaveRequest, SyncError> {
-    let Decliner { author } = decliner;
     let previous = head
         .last
         .as_ref()
@@ -200,7 +236,7 @@ pub(super) fn decline_removal(
     };
     let entries = membership_log::sign_channel_capped(
         draft,
-        (None, ambre_protocol::Elsewhere::Zero),
+        (None, elsewhere),
         Vec::new(),
         membership_log::LogHead {
             position: head.length,

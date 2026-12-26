@@ -112,6 +112,8 @@ ambre-app | src/chrome_status.rs | crate::chrome_status | CapHold::toast() | ret
 ambre-app | src/chrome_status.rs | crate::chrome_status | ChromeStatus::dot_class() | ret | &'static str	generic	the codec of a struct that is no newtype: the CSS class of the status dot, derived from both fields, which the stylesheet matches
 ambre-app | src/chrome_status.rs | crate::chrome_status | ChromeStatus::label() | ret | &'static str	free-text	label
 ambre-app | src/chrome_status.rs | crate::chrome_status | ChromeStatus::open_failed() | ret | Option<&'static str>	free-text	notice text
+ambre-app | src/shell/commands.rs | crate::shell::commands | CommandPath::refuses() | ret | bool	generic	predicate result
+ambre-app | src/trash.rs | crate::trash | Trash::refusal() | ret | &'static str	free-text	a display label: the words of the trash or of a copy, which a person reads
 ambre-app | src/wiring.rs | crate::wiring | Wiring.filter_values | field | RwSignal<Vec<String>>	free-text	filter values text
 ambre-app | src/wiring.rs | crate::wiring | Wiring.formula_ref | field | RwSignal<String>	free-text	formula bar label
 ambre-app | src/wiring.rs | crate::wiring | Wiring.formula_text | field | RwSignal<String>	free-text	formula bar text
@@ -1043,6 +1045,7 @@ ambre-commands | src/keymap.rs | crate::keymap | Keymap::is_empty() | ret | bool
 ambre-convert | src/engine/prose/body_read.rs | crate::engine::prose::body_read | ink(raw) | param | &str	generic	the CSS colour the parser reads
 ambre-convert | src/engine/prose/body_read.rs | crate::engine::prose::body_read | push_letters(text) | param | &mut String	free-text	label, message or user text
 ambre-convert | src/engine/prose/body_read.rs | crate::engine::prose::body_read | run(letters) | param | &str	free-text	label, message or user text
+ambre-convert | src/engine/prose/body_read.rs | crate::engine::prose::body_read | plain(letters) | param | &str	free-text	letters of a pasted page, kept as written
 ambre-convert | src/request.rs | crate::request | Conversion::ReadHtmlBody.html | field | String	free-text	the pasted HTML the markup module reads
 ambre-core | src/activity.rs | crate::activity | ActivityAnchor.0 | field | Vec<u8>	newtype-inner	ActivityKind/ActivityAnchor codec
 ambre-core | src/activity.rs | crate::activity | ActivityAnchor::as_bytes() | ret | &[u8]	newtype-inner	ActivityKind/ActivityAnchor codec
@@ -3794,7 +3797,6 @@ ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | 
 ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | Read.text | field | &'a str	generic	the stored formula text the walk reads, before it is parsed
 ambre-trame | src/logic/remote/apply.rs | crate::logic::remote::apply | TrameState::carries() | ret | bool	generic	predicate: whether the engine may carry a remote batch
 ambre-trame | src/logic/commands.rs | crate::logic::commands | TrameState::edit_text() | ret | String	free-text	free text: user content, label, message or display string
-ambre-trame | src/logic/commands.rs | crate::logic::commands | TrameState::history_carries() | ret | bool	generic	predicate: whether the engine may carry an undo or a redo
 ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | TrameState::engine_holds_a_skip() | ret | bool	generic	predicate: whether the engine holds what no dependency names
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | SheetContainer::parse(name) | param | &str	foreign-api	a root container name as Loro reports it
 ambre-trame | src/logic/sheets.rs | crate::logic::sheets | is_formula() | ret | bool	generic	predicate: whether a stored cell value is a formula
@@ -6024,6 +6026,17 @@ ambre-toile | src/logic/state/reactions.rs | crate::logic::state::reactions | ow
 ambre-toile | src/logic/state/reactions.rs | crate::logic::state::reactions | owned(key) | param | &str	foreign-api	a reactions map key as Loro hands it back
 ambre-toile | src/logic/state/sharp.rs | crate::logic::state::sharp | ToileState::owes_full_decode() | ret | bool	generic	predicate: whether a decode ticket belongs to a full picture
 ambre-toile | src/logic/state/sharp.rs | crate::logic::state::sharp | ToileState::owes_full_fetch() | ret | bool	generic	predicate: whether a download ticket belongs to a full picture
+ambre-toile | src/logic/state/file_jobs.rs | crate::logic::state::file_jobs | ToileFileJob::ForeignNote.text | field | String	free-text	the plain text another application copied, which lands when its page does not read
+ambre-toile | src/logic/state/file_jobs.rs | crate::logic::state::file_jobs | ToileFileJob::ForeignPicture.html | field | String	free-text	the markup another application copied, which the markup module alone reads
+ambre-toile | src/message/foreign.rs | crate::message::foreign | ForeignPaste::Page.html | field | String	free-text	the markup another application copied, which the markup module alone reads
+ambre-toile | src/message/foreign.rs | crate::message::foreign | ForeignPaste::Page.text | field | String	free-text	the plain text another application copied
+ambre-toile | src/logic/state/foreign_paste.rs | crate::logic::state::foreign_paste | ToileState::ask_foreign_page(html) | param | String	free-text	the markup another application copied, which the markup module alone reads
+ambre-toile | src/logic/state/foreign_paste.rs | crate::logic::state::foreign_paste | ToileState::ask_foreign_page(text) | param | String	free-text	the plain text another application copied
+ambre-toile | src/logic/state/foreign_paste.rs | crate::logic::state::foreign_paste | ToileState::land_foreign_note(text) | param | &str	free-text	the plain text another application copied
+ambre-toile | src/logic/state/foreign_paste.rs | crate::logic::state::foreign_paste | ToileState::land_foreign_picture(html) | param | String	free-text	the markup another application copied, which the markup module alone reads
+ambre-toile | src/logic/state/foreign_paste.rs | crate::logic::state::foreign_paste | blank() | ret | bool	generic	predicate result: whether a reader sees nothing in a text
+ambre-toile | src/logic/state/foreign_paste.rs | crate::logic::state::foreign_paste | blank(text) | param | &str	free-text	any text a paste or a note holds
+ambre-toile | src/logic/state/foreign_paste.rs | crate::logic::state::foreign_paste | letters(text) | param | &str	free-text	the plain text another application copied
 ambre-core | src/encoded.rs | crate::encoded | KEM_CT_LEN | const | usize	math	the length of an X-Wing ciphertext, which sizes the wrap
 ambre-core | src/envelope.rs | crate::envelope | <WrapDigest as FixedRole>::Array | assoc | [u8;32]	newtype-inner	the storage of a FixedBytes newtype, which states its width
 ambre-core | src/public_key.rs | crate::public_key | <MlDsaPublicKey as FixedRole>::Array | assoc | [u8;1952]	newtype-inner	the storage of a FixedBytes newtype, which states its width
@@ -6567,10 +6580,6 @@ ambre-toile | src/logic/state/duplicate.rs | crate::logic::state::duplicate | <C
 ambre-core | src/encoded.rs | crate::encoded | <SealedDevice as EncodedKind>::LENGTHS | const | Option<&'static[usize]>	generic	length constants: the length a read holds a sealed device name to
 ambre-core | src/encoded.rs | crate::encoded | DEVICE_NAME_LEN | const | usize	generic	length constant
 ambre-core | src/encoded.rs | crate::encoded | SEALED_DEVICE_LENGTHS | const | &[usize]	generic	length constants
-ambre-core | src/status.rs | crate::status | <DeletionStanding as serde::Deserialize>::deserialize::<<DeletionStanding as Deserialize<'de>>::Word as serde::de::Visitor>::visit_str(word) | param | &str	trait	the serde Visitor signature, which takes the word as &str, written by closed_words!
-ambre-core | src/status.rs | crate::status | <DeletionStanding as std::str::FromStr>::from_str(word) | param | &str	newtype-inner	the FromStr of the fieldless enum, its own spelling, written by closed_words!
-ambre-core | src/status.rs | crate::status | DeletionStanding::WORDS | const | &'static[&'static str]	generic	the spelling table of the closed set, the codec closed_words! writes
-ambre-core | src/status.rs | crate::status | DeletionStanding::as_str() | ret | &'static str	newtype-inner	the word of the fieldless enum, its own spelling, written by closed_words!
 ambre-protocol | src/account_deletion.rs | crate::account_deletion | DELETION_DOMAIN | const | &[u8]	generic	domain-separation tag of the deletion transcript
 ambre-server | src/db/account.rs | crate::db::account | account_deleted() | ret | Result<bool,AppError>	generic	predicate result: whether the account is deleted
 ambre-server | src/db/account.rs | crate::db::account | sole_owned_orgs() | ret | Result<Vec<(Id<Org>,String)>,AppError>	free-text	the row's name text, as OrganizationRow holds it: a legacy row may hold a name OrgName refuses (SRV-233)
@@ -6583,7 +6592,6 @@ ambre-server | src/db/sessions.rs | crate::db::sessions | use_session() | ret | 
 ambre-server | src/redis_keys.rs | crate::redis_keys | UnnamedEndedKey.0 | field | String	newtype-inner	the key text of the mark that refuses the refresh records with no session
 ambre-server | src/redis_keys.rs | crate::redis_keys | UnnamedEndedKey::as_str() | ret | &str	newtype-inner	the key text, as a store command takes it
 ambre-server | src/redis_ops/tokens.rs | crate::redis_ops::tokens | unnamed_sessions_ended() | ret | Result<bool,AppError>	generic	predicate result: whether the mark stands
-ambre-server | src/routes/account.rs | crate::routes::account | OwnedOrgJson.name | field | String	free-text	the row's name text, echoed whole: a legacy row may hold a name OrgName refuses (SRV-233)
 ambre-server | src/ws/handler/ended.rs | crate::ws::handler::ended | SessionWatch::ended_unheard() | ret | bool	generic	predicate result: whether the register says the session ended
 ambre-sync | src/sessions.rs | crate::sessions | device_of(agent) | param | &str	foreign-api	the userAgent text of the browser, which has no rule
 ambre-sync | src/sessions.rs | crate::sessions | device_of::BROWSERS | const | [(&str,Browser);8]	foreign-api	the marks a browser writes in its userAgent text
@@ -6607,8 +6615,63 @@ ambre-trame | src/message/event/moves.rs | crate::message::event::moves | LineMo
 ambre-trame | src/message/event/vocabulary.rs | crate::message::event::vocabulary | TrameEvent::EditTargetGone.text | field | Option<String>	free-text	the texts no cell took, which their author reads again in the editor
 ambre-trame | src/ui/grid/viewport.rs | crate::ui::grid::viewport | TrameUiState::adopt_height() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/ui/grid/viewport.rs | crate::ui::grid::viewport | TrameUiState::show_whole() | ret | bool	generic	predicate or did-it-change return
+ambre-app | src/deletion.rs | crate::deletion | Deletion::hear() | ret | bool	generic	predicate result: whether the dialog took the event
+ambre-app | src/deletion.rs | crate::deletion | Flow::hear() | ret | bool	generic	predicate result: whether the dialog took the event
+ambre-app | src/deletion.rs | crate::deletion | Flow::is_settled() | ret | bool	generic	predicate result
+ambre-app | src/deletion.rs | crate::deletion | Flow::is_settling() | ret | bool	generic	predicate result
+ambre-app | src/deletion.rs | crate::deletion | Flow::transfer_to(name) | param | String	free-text	the name of the next owner, which a person reads
+ambre-app | src/deletion.rs | crate::deletion | Settled::Owner.0 | field | String	free-text	the name of the next owner, which a person reads
+ambre-app | src/shell/deletion_dialog.rs | crate::shell::deletion_dialog | Names::row() | ret | (ComposedName,String)	free-text	the count of members in words, which a person reads
+ambre-app | src/shell/deletion_dialog.rs | crate::shell::deletion_dialog | leaving() | ret | String	free-text	how far the departures went, in words a person reads
+ambre-app | src/devices.rs | crate::devices | List::is_ending() | ret | bool	generic	predicate result
+ambre-app | src/shell/deletion_dialog.rs | crate::shell::deletion_dialog | Run::button(label) | param | impl Into<String>	free-text	a display label: the words of the account settings, which a person reads
+ambre-app | src/shell/deletion_dialog.rs | crate::shell::deletion_dialog | owner_choice::CLASS | const | &str	free-text	the class a part of the account settings takes for the stylesheet and the tests, as IconButton(class)
+ambre-app | src/shell/deletion_dialog.rs | crate::shell::deletion_dialog | part(text) | param | impl Into<String>	free-text	a display label: the words of the account settings, which a person reads
+ambre-app | src/shell/deletion_dialog.rs | crate::shell::deletion_dialog | passphrase_form(confirm) | param | &'static str	free-text	a display label: the words of the account settings, which a person reads
+ambre-app | src/shell/deletion_dialog.rs | crate::shell::deletion_dialog | rows(class) | param | &'static str	free-text	the class a part of the account settings takes for the stylesheet and the tests, as IconButton(class)
+ambre-app | src/shell/deletion_dialog.rs | crate::shell::deletion_dialog | title(text) | param | &'static str	free-text	a display label: the words of the account settings, which a person reads
+ambre-app | src/shell/deletion_dialog.rs | crate::shell::deletion_dialog | under(class) | param | &'static str	free-text	the class a part of the account settings takes for the stylesheet and the tests, as IconButton(class)
+ambre-app | src/shell/deletion_dialog.rs | crate::shell::deletion_dialog | under(text) | param | &'static str	free-text	a display label: the words of the account settings, which a person reads
+ambre-app | src/shell/parts.rs | crate::shell::parts | Look::class() | ret | &'static str	newtype-inner	the CSS class of each look of a button, a fieldless enum's own spelling the stylesheet reads
+ambre-app | src/shell/parts.rs | crate::shell::parts | Voice::role() | ret | &'static str	newtype-inner	the ARIA role of each voice of a line, a fieldless enum's own spelling the browser reads
+ambre-app | src/shell/parts.rs | crate::shell::parts | button(label) | param | impl Into<String>	free-text	a display label: the words of the account settings, which a person reads
+ambre-app | src/shell/parts.rs | crate::shell::parts | line(text) | param | impl Into<String>	free-text	a display label: the words of the account settings, which a person reads
+ambre-app | src/shell/parts.rs | crate::shell::parts | named_button(class) | param | &'static str	free-text	the class a part of the account settings takes for the stylesheet and the tests, as IconButton(class)
+ambre-app | src/shell/parts.rs | crate::shell::parts | named_button(idle) | param | bool	generic	yes/no fact: whether the button takes no press
+ambre-app | src/shell/parts.rs | crate::shell::parts | named_button(label) | param | impl Into<String>	free-text	a display label: the words of the account settings, which a person reads
+ambre-app | src/shell/parts.rs | crate::shell::parts | named_button::draw(class) | param | &'static str	free-text	the class a part of the account settings takes for the stylesheet and the tests, as IconButton(class)
+ambre-app | src/shell/parts.rs | crate::shell::parts | named_button::draw(idle) | param | bool	generic	yes/no fact: whether the button takes no press
+ambre-app | src/shell/parts.rs | crate::shell::parts | named_button::draw(label) | param | String	free-text	a display label: the words of the account settings, which a person reads
+ambre-app | src/shell/parts.rs | crate::shell::parts | row(detail) | param | String	free-text	a display label: the words of the account settings, which a person reads
+ambre-app | src/shell/parts.rs | crate::shell::parts | row_note(text) | param | impl Into<String>	free-text	a display label: the words of the account settings, which a person reads
+ambre-app | src/shell/parts.rs | crate::shell::parts | styled_line(class) | param | &'static str	free-text	the class a part of the account settings takes for the stylesheet and the tests, as IconButton(class)
+ambre-app | src/shell/parts.rs | crate::shell::parts | styled_line(text) | param | impl Into<String>	free-text	a display label: the words of the account settings, which a person reads
+ambre-protocol | src/account_deletion.rs | crate::account_deletion | DeletionPlan.organizations | field | Vec<String>	free-text	the row's name text: a legacy row may hold a name OrgName refuses (SRV-233)
+ambre-protocol | src/account_deletion.rs | crate::account_deletion | DeletionPlan::is_settled() | ret | bool	generic	predicate result
+ambre-server | src/operator.rs | crate::operator | Command::DeleteAccount.account | field | String	free-text	the address or the identifier the operator typed, read later
+ambre-server | src/operator.rs | crate::operator | Command::of() | ret | Result<Option<Self>,String>	free-text	the usage, which the operator reads
+ambre-server | src/operator.rs | crate::operator | Command::of(args) | param | impl Iterator<Item=String>	foreign-api	the words std::env::args gives
+ambre-server | src/operator.rs | crate::operator | USAGE | const | &str	free-text	the usage, which the operator reads
+ambre-server | src/operator.rs | crate::operator | find(named) | param | &str	free-text	the address or the identifier the operator typed
+ambre-server | src/operator.rs | crate::operator | plan() | ret | Result<String,AppError>	free-text	the report the operator reads
+ambre-server | src/operator.rs | crate::operator | run() | ret | Result<String,String>	free-text	the report or the refusal the operator reads
 ambre-trame | src/ui/view/session.rs | crate::ui::view::session | TrameView::keep_lost_edit(text) | param | Option<String>	free-text	the texts no cell took, which their author reads again in the editor
 ambre-trame | src/ui/view/state.rs | crate::ui::view::state | TrameView.lost_edits | field | Vec<(ambre_bus::Token<crate::EditSession>,String)>	free-text	the texts no cell took, which their author reads again in the editor
+ambre-trame | src/logic/remote/batch.rs | crate::logic::remote::batch | moved_cells::joined_last() | ret | bool	generic	predicate: whether a batch added lines past the last one alone
+ambre-trame | src/logic/cells.rs | crate::logic::cells | TrameState::fed_text() | ret | Option<(document::CellKey,String)>	generic	the stored text of a formula, which the document holds as a string, with its key
+ambre-trame | src/logic/cells.rs | crate::logic::cells | text_at() | ret | Option<String>	generic	the stored text of a cell, which the document holds as a string
+ambre-trame | src/logic/cut/marks.rs | crate::logic::cut::marks | Mark::Merge.0 | field | String	foreign-api	the key of the last cell of a merge, as the Loro map of the merges stores it for a value
+ambre-trame | src/logic/cut/marks.rs | crate::logic::cut::marks | Mark::block(key) | param | &str	foreign-api	a stored key as the walk of a Loro map hands it back
+ambre-trame | src/logic/cut/marks.rs | crate::logic::cut::marks | Mark::operands() | ret | Vec<&mut String>	free-text	the operands of a rule, as its author typed them
+ambre-trame | src/logic/cut/writes.rs | crate::logic::cut::writes | Writes.0 | field | Vec<(Step,LoroMap,String,LoroValue)>	foreign-api	the key and the value of each write to a Loro map: a cell, a rule id or a name
+ambre-trame | src/logic/cut/writes.rs | crate::logic::cut::writes | Writes::add(key) | param | &str	foreign-api	the key of a Loro map: a cell, a rule id or a name
+ambre-trame | src/logic/cut/cells.rs | crate::logic::cut::cells | TrameState::relocated() | ret | Option<String>	generic	the stored text of a formula, which the document holds as a string
+ambre-trame | src/logic/cut/cells.rs | crate::logic::cut::cells | TrameState::relocated(text) | param | &str	generic	the stored text of a formula, which the document holds as a string
+ambre-trame | src/logic/cut/held.rs | crate::logic::cut::held | HeldCut::answers() | ret | bool	generic	predicate: whether the held block is the one a ticket names
+ambre-trame | src/logic/cut/marks.rs | crate::logic::cut::marks | operands() | ret | Vec<&mut String>	free-text	the operands of a conditional format, as its author typed them
+ambre-trame | src/logic/formula/relocate.rs | crate::logic::formula::relocate | covers() | ret | bool	generic	predicate
+ambre-trame | src/logic/formula/relocate.rs | crate::logic::formula::relocate | holds() | ret | bool	generic	predicate
+ambre-trame | src/logic/history.rs | crate::logic::history | TrameState::history_carries() | ret | bool	generic	predicate: whether the engine may carry an undo, a redo or a move
 ambre-primitives | src/changes.rs | crate::changes | only() | ret | Result<Scope,String>	free-text	the error message printed to the terminal
 ambre-primitives | src/changes.rs | crate::changes | only(names) | param | &[&str]	generic	the names of the crates a run reads, matched against the cargo metadata
 ambre-primitives | src/commands.rs | crate::commands | COMMANDS | const | &str	generic	the path of the command exceptions file, below the root; the gate links no ambre-core, so no family holds it

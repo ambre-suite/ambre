@@ -42,6 +42,18 @@ pub enum ToileError {
     /// count is a count a stranger chose.
     #[error("the paste holds more items than a board takes at once")]
     PasteTooLarge,
+    /// A pasted text holds more letters than one note takes (`TOILE-358`).
+    #[error("the pasted text is longer than a note takes")]
+    NoteTooLong,
+    /// A note holds more lines than one split makes notes of (`TOILE-361`).
+    #[error("the note holds more lines than a split takes")]
+    TooManyNotes,
+    /// The clipboard held no text and no picture a board reads (`TOILE-359`).
+    #[error("the paste holds nothing a board reads")]
+    NothingToPaste,
+    /// A pasted picture passes the bound of the clipboard (`TOILE-359`).
+    #[error("the pasted picture is too large")]
+    PastedPictureTooLarge,
     /// A paste landed, and a picture of it shows its thumbnail for good: its
     /// copy held no file (`TOILE-353`).
     #[error("a pasted picture came without its file")]
@@ -76,6 +88,10 @@ impl fmt::Debug for ToileError {
             Self::WriteFailed => f.write_str("WriteFailed"),
             Self::IdsExhausted => f.write_str("IdsExhausted"),
             Self::PasteTooLarge => f.write_str("PasteTooLarge"),
+            Self::NoteTooLong => f.write_str("NoteTooLong"),
+            Self::TooManyNotes => f.write_str("TooManyNotes"),
+            Self::NothingToPaste => f.write_str("NothingToPaste"),
+            Self::PastedPictureTooLarge => f.write_str("PastedPictureTooLarge"),
             Self::PictureNotCopied => f.write_str("PictureNotCopied"),
             Self::PictureTooLarge => f.write_str("PictureTooLarge"),
             Self::PictureNotStored => f.write_str("PictureNotStored"),

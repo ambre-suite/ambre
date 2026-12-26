@@ -5,12 +5,12 @@
 use ambre_bus::{Browser, DeviceName, OpenSession, SessionAsk, SessionPlace, System};
 use ambre_chrome::Openness;
 use ambre_chrome::commands::{tr, trf};
-use ambre_core::{Instant, Relayed, StaticKey};
+use ambre_core::{Flag as _, Instant, Relayed, StaticKey};
 use leptos::prelude::*;
-use leptos_icons::Icon;
 use wasm_bindgen::JsValue;
 
-use crate::devices::{Devices, Listed};
+use super::parts::{self, Look, Voice};
+use crate::devices::{Asked, Devices, List, Listed};
 use crate::outbox::ShellOutbox;
 
 /// The name a person knows a device by (`CHROME-679`).
@@ -100,185 +100,153 @@ const fn device_icon(device: Option<DeviceName>) -> icondata::Icon {
     }
 }
 
-/// The question an end asks, kept while its dialog fades.
-#[derive(Clone, PartialEq, Eq)]
-struct Asked {
-    ask: SessionAsk,
-    /// The session named. `None` for all the others.
-    session: Option<OpenSession>,
-}
-
 /// The list of the signed-in devices, read again at each opening.
 #[component]
 pub(super) fn DevicesSection(
     open: RwSignal<Openness>,
     to_logic: StoredValue<ShellOutbox, LocalStorage>,
-    /// The question to ask, which [`EndConfirm`] answers.
-    asked: DeviceQuestion,
 ) -> impl IntoView {
     let devices = use_context::<Devices>().unwrap_or_else(Devices::new);
+    let read = move || to_logic.with_value(|outbox| devices.read(outbox));
     Effect::new(move |_| {
         if open.get() == Openness::Open {
-            to_logic.with_value(|outbox| devices.read(outbox));
+            read();
         }
     });
-    let ending = move || devices.ending.with(Option::is_some);
-    let row = move |session: OpenSession| {
-        let label = device_label(session.device);
-        let when = times(&session);
-        let end = match session.place {
-            SessionPlace::Here => {
-                view! { <span class="ambre-settings-session-here">{tr!("This device")}</span> }
-                    .into_any()
-            }
-            SessionPlace::Elsewhere => {
-                let question = Asked {
-                    ask: SessionAsk::End(session.id),
-                    session: Some(session.clone()),
-                };
-                view! {
-                    <button
-                        class="ambre-btn-secondary"
-                        aria-label=trf!("End the session of {device}", device = label)
-                        disabled=ending
-                        on:click=move |_| asked.0.set(Some(question.clone()))
-                    >
-                        {tr!(ctxt = "session", "End")}
-                    </button>
-                }
-                .into_any()
-            }
-        };
-        view! {
-            <li class="ambre-settings-session">
-                <Icon icon=device_icon(session.device) />
-                <span class="ambre-settings-session-text">
-                    <b>{label}</b>
-                    <small>{when}</small>
-                </span>
-                {end}
-            </li>
-        }
-    };
-    let list = move || match devices.listed.get() {
-        Listed::Reading => {
-            view! { <p role="status">{tr!("Reading the list of devices...")}</p> }.into_any()
-        }
-        Listed::Unread => view! {
-            <p role="alert">
-                {tr!("The list of devices could not be read. Check the connection.")}
-            </p>
-            <button
-                class="ambre-btn-secondary ambre-settings-sessions-again"
-                on:click=move |_| to_logic.with_value(|outbox| devices.read(outbox))
-            >
-                {tr!("Try again")}
-            </button>
-        }
-        .into_any(),
-        Listed::Read(sessions) => {
-            // The others are ended together even when none shows: a session
-            // older than the list is in no row (`SRV-471`).
-            let alone = sessions
-                .iter()
-                .all(|session| session.place == SessionPlace::Here);
-            view! {
-                <ul>{sessions.into_iter().map(row).collect_view()}</ul>
-                {alone.then(|| view! { <p>{tr!("No other device is in the list.")}</p> })}
-                <button
-                    class="ambre-btn-secondary ambre-settings-sessions-others"
-                    disabled=ending
-                    on:click=move |_| asked.0.set(Some(Asked {
-                        ask: SessionAsk::EndOthers,
-                        session: None,
-                    }))
-                >
-                    {tr!("End all other sessions")}
-                </button>
-            }
-            .into_any()
-        }
-    };
     view! {
         <section class="ambre-settings-sessions" aria-label=tr!("Signed-in devices")>
             <h3>{tr!("Signed-in devices")}</h3>
-            {list}
+            {move || devices.with(|list| faces(devices, list, read))}
         </section>
     }
 }
 
-/// The question the section asks and the dialog answers.
-#[derive(Clone, Copy)]
-pub(super) struct DeviceQuestion(RwSignal<Option<Asked>>);
-
-impl DeviceQuestion {
-    pub(super) fn new() -> Self {
-        Self(RwSignal::new(None))
+/// What the section shows of `list`.
+fn faces(devices: Devices, list: &List, read: impl Fn() + 'static) -> Vec<AnyView> {
+    let sessions = match &list.listed {
+        Listed::Reading => {
+            let wait = tr!("Reading the list of devices...");
+            return vec![parts::line(Some(Voice::Status), wait)];
+        }
+        Listed::Unread => {
+            let failed = tr!("The list of devices could not be read. Check the connection.");
+            return vec![
+                parts::line(Some(Voice::Alert), failed),
+                parts::named_button(
+                    "ambre-btn-secondary ambre-settings-sessions-again",
+                    tr!("Try again"),
+                    None::<String>,
+                    false,
+                    read,
+                ),
+            ];
+        }
+        Listed::Read(sessions) => sessions,
+    };
+    let idle = list.is_ending();
+    let rows: Vec<_> = sessions
+        .iter()
+        .map(|session| {
+            let label = device_label(session.device);
+            let end = match session.place {
+                SessionPlace::Here => parts::row_note(tr!("This device")),
+                SessionPlace::Elsewhere => {
+                    let question = Asked {
+                        ask: SessionAsk::End(session.id),
+                        session: Some(session.clone()),
+                    };
+                    parts::named_button(
+                        Look::Quiet.class(),
+                        tr!(ctxt = "session", "End"),
+                        Some(trf!("End the session of {device}", device = label)),
+                        idle,
+                        move || devices.question(Some(question.clone())),
+                    )
+                }
+            };
+            parts::row(device_icon(session.device), label, times(session), end)
+        })
+        .collect();
+    let mut faces = vec![view! { <ul>{rows}</ul> }.into_any()];
+    // The others are ended together even when none shows: a session older
+    // than the list is in no row (`SRV-471`).
+    if sessions
+        .iter()
+        .all(|session| session.place == SessionPlace::Here)
+    {
+        faces.push(parts::line(None, tr!("No other device is in the list.")));
     }
+    faces.push(parts::named_button(
+        "ambre-btn-secondary ambre-settings-sessions-others",
+        tr!("End all other sessions"),
+        None::<String>,
+        idle,
+        move || {
+            devices.question(Some(Asked {
+                ask: SessionAsk::EndOthers,
+                session: None,
+            }));
+        },
+    ));
+    faces
 }
 
 /// The question every end passes through (`CHROME-680`). It names the device
 /// and says plainly what an end does not do. Only the confirming action asks
 /// the relay; Cancel, Escape and the backdrop send nothing.
 #[component]
-pub(super) fn EndConfirm(
-    asked: DeviceQuestion,
-    to_logic: StoredValue<ShellOutbox, LocalStorage>,
-) -> impl IntoView {
+pub(super) fn EndConfirm(to_logic: StoredValue<ShellOutbox, LocalStorage>) -> impl IntoView {
     let devices = use_context::<Devices>().unwrap_or_else(Devices::new);
-    let asked = asked.0;
     let open = RwSignal::new(Openness::Closed);
     Effect::new(move |_| {
-        open.set(if asked.with(Option::is_some) {
-            Openness::Open
-        } else {
-            Openness::Closed
-        });
-    });
-    let confirm = move |_| {
-        if let Some(question) = asked.get_untracked() {
-            to_logic.with_value(|outbox| devices.end(outbox, question.ask));
+        let asks = Openness::from_bool(devices.with(|list| list.asked.is_some()));
+        if open.get_untracked() != asks {
+            open.set(asks);
         }
-        asked.set(None);
-    };
+    });
     let question = move || {
-        asked.get().map(|question| {
-            let (title, named, effect, confirming) = match question.session {
-                Some(session) => (
-                    tr!("End this session?"),
-                    Some(format!("{}. {}", device_label(session.device), times(&session))),
-                    tr!("The device is signed out within seconds and gets no more notifications."),
-                    tr!("End the session"),
+        let asked = devices.with(|list| list.asked.clone())?;
+        let (title, named, effect, confirming) = match asked.session {
+            Some(session) => (
+                tr!("End this session?"),
+                format!("{}. {}", device_label(session.device), times(&session)),
+                tr!("The device is signed out within seconds and gets no more notifications."),
+                tr!("End the session"),
+            ),
+            None => (
+                tr!("End all other sessions?"),
+                String::new(),
+                tr!(
+                    "Every other device is signed out within seconds, and this one stays signed in. A device signed in long ago that is not in the list is signed out too."
                 ),
-                None => (
-                    tr!("End all other sessions?"),
-                    None,
-                    tr!(
-                        "Every other device is signed out within seconds, and this one stays signed in. A device signed in long ago that is not in the list is signed out too."
-                    ),
-                    tr!("End all others"),
-                ),
-            };
-            view! {
-                <h3>{title}</h3>
-                {named.map(|device| view! { <p class="ambre-settings-session-named">{device}</p> })}
-                <p>{effect}</p>
-                <p>{tr!(
-                    "A device that is offline is signed out at its next connection. A request it was already allowed to make can still work for up to 15 minutes. Its copies of your documents stay on its disk, sealed. If it was stolen, also end its session with Google or your organization."
-                )}</p>
-                <div class="ambre-confirm-actions">
-                    <button class="ambre-btn-secondary" on:click=move |_| asked.set(None)>
-                        {tr!("Cancel")}
-                    </button>
-                    <button class="ambre-btn-danger" on:click=confirm>{confirming}</button>
-                </div>
-            }
-        })
+                tr!("End all others"),
+            ),
+        };
+        let limits = tr!(
+            "A device that is offline is signed out at its next connection. A request it was already allowed to make can still work for up to 15 minutes. Its copies of your documents stay on its disk, sealed. If it was stolen, also end its session with Google or your organization."
+        );
+        let mut faces = vec![view! { <h3>{title}</h3> }.into_any()];
+        if !named.is_empty() {
+            faces.push(parts::styled_line(
+                "ambre-settings-session-named",
+                None,
+                named,
+            ));
+        }
+        faces.push(parts::line(None, effect));
+        faces.push(parts::line(None, limits));
+        faces.push(parts::actions(vec![
+            parts::button(Look::Quiet, tr!("Cancel"), move || devices.question(None)),
+            parts::button(Look::Danger, confirming, move || {
+                to_logic.with_value(|outbox| devices.end(outbox));
+            }),
+        ]));
+        Some(faces)
     };
     view! {
         <ambre_chrome::Dialog
             open=open
-            on_close=Callback::new(move |()| asked.set(None))
+            on_close=Callback::new(move |()| devices.question(None))
             class={StaticKey::<ambre_core::CssClasses>::new("ambre-confirm-dialog ambre-end-session")}
         >
             {question}

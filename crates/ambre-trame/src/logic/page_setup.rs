@@ -145,10 +145,7 @@ fn read_orientation(value: Option<LoroValue>) -> Option<PageOrientation> {
 impl TrameState {
     /// The map that holds the page setup of `sheet`.
     fn page_setup_fields(&self, sheet: &Id<Sheet>) -> Fields<PageSetupKey> {
-        Fields::new(
-            self.doc
-                .get_map(SheetContainer::of(SheetRoot::PageSetup, sheet).as_str()),
-        )
+        Fields::new(self.sheet_map(SheetRoot::PageSetup, sheet))
     }
 
     /// The page setup `sheet` stores. An absent or unreadable field reads as

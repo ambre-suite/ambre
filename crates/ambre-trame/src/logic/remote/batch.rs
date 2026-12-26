@@ -6,34 +6,36 @@ use crate::logic::formula::ACTIVE_SHEET;
 use crate::logic::formula::text::{CellText, StoredForm};
 use crate::logic::hash::HashSet;
 use crate::logic::line_cells::{self, LineCells};
+use crate::logic::repaint::whole_sheet;
 use crate::logic::*;
 use ambre_core::index::{Axis as IndexAxis, Len};
 
-/// The cells a layout change moved. A row edit moves the rows from the first
-/// one it reached to the last row of the longer layout. It moves them across
-/// the columns either layout used. A column edit moves the columns the same
-/// way. A cell past both layouts is empty before and after.
+/// The cells a layout change moved. A line that joined past the last one moves
+/// no other, and its own cells repaint. Any other change moves the lines after
+/// it. A formula anywhere names them by position in its displayed text, so
+/// the whole sheet repaints.
 pub(super) fn moved_cells(change: &LayoutChange, index: &SheetIndex) -> Vec<CellRect> {
-    // The longer of the two layouts of one axis.
-    fn longest<L: IndexAxis>(now: Len<L>, axis: &AxisChange<L>) -> Len<L> {
-        now.max(now.saturating_sub(Len::<L>::of(axis.added.len())) + Len::<L>::of(axis.gone.len()))
+    fn joined_last<L: IndexAxis>(now: Len<L>, axis: &AxisChange<L>) -> bool {
+        axis.gone.is_empty()
+            && axis
+                .first
+                .is_none_or(|first| first.to_usize() + axis.added.len() >= now.to_usize())
     }
-    let (Some(last_row), Some(last_col)) = (
-        longest(index.row_len(), &change.rows).last(),
-        longest(index.col_len(), &change.cols).last(),
-    ) else {
+    let (rows, cols) = (index.row_len(), index.col_len());
+    if !joined_last(rows, &change.rows) || !joined_last(cols, &change.cols) {
+        return vec![whole_sheet()];
+    }
+    let (Some(last_row), Some(last_col)) = (rows.last(), cols.last()) else {
         return Vec::new();
     };
     let corner = CellPos::new(last_row, last_col);
     let from_row = change
         .rows
         .first
-        .filter(|row| *row <= last_row)
         .map(|row| CellRect::spanning(CellPos::new(row, Pos::<Col>::ZERO), corner));
     let from_col = change
         .cols
         .first
-        .filter(|col| *col <= last_col)
         .map(|col| CellRect::spanning(CellPos::new(Pos::<Row>::ZERO, col), corner));
     from_row.into_iter().chain(from_col).collect()
 }
@@ -209,9 +211,5 @@ pub(super) fn shown_text(
 
 /// The text the key `key` holds, or the empty text when it holds no string.
 pub(super) fn text_under(map: &loro::LoroMap, key: &CellKey) -> CellText<StoredForm> {
-    let text = match map.get(key.as_str()).map(|value| value.get_deep_value()) {
-        Some(LoroValue::String(text)) => text.to_string(),
-        _ => String::new(),
-    };
-    CellText::<StoredForm>::new(text)
+    CellText::<StoredForm>::new(super::super::cells::text_at(map, key).unwrap_or_default())
 }

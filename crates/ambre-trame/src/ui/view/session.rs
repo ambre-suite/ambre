@@ -125,6 +125,7 @@ impl TrameView {
             return false;
         }
         self.editor = Some(CellEditor::new(at, session, seed));
+        self.sync_pipe_typing();
         self.seed = seen.map(|seen| EditSeed {
             session,
             seen,
@@ -215,6 +216,15 @@ impl TrameView {
         None
     }
 
+    /// Tell the keyboard pipe whether a key on it is typed text. It is while an
+    /// editor is open. Otherwise `Alt+S` is the sort (`CHROME-457`).
+    pub(super) fn sync_pipe_typing(&self) {
+        let typing = ambre_canvas::Typing::text_if(self.editor.is_some());
+        if typing != self.text_input.typing() {
+            self.text_input.set_typing(typing);
+        }
+    }
+
     /// Say that the text of the editor has no cell.
     fn announce_lost_edit(&self) {
         self.text_input.announce(ambre_commands::tr!(
@@ -240,12 +250,10 @@ impl TrameView {
     }
 
     /// Carry the gestures under way along with the lines a peer moved. One whose
-    /// lines are gone or apart ends, and does nothing on its release. A cut
-    /// block then clears no cell at its paste.
+    /// lines are gone or apart ends, and does nothing on its release. A cut is
+    /// not among them: the Logic thread holds its block by the lines, and
+    /// pastes a copy once they are apart (`TRAME-386`).
     fn follow_gestures(&mut self, moved: &crate::ui::grid::LinesMoved) {
-        if self.state.clipboard_anchor.is_none() {
-            self.cut_pending = None;
-        }
         self.fill_drag = self
             .fill_drag
             .take()

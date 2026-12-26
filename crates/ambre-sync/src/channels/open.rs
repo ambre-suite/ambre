@@ -273,7 +273,10 @@ impl SyncState {
 
     /// The channel key the catalogue pins for the channel whose `meta` logs
     /// `document_id`, if a catalogue lists it (`SYNC-299`).
-    fn catalogue_pin(&self, document_id: Id<Document>) -> Option<crate::key_vouch::CataloguePin> {
+    pub(crate) fn catalogue_pin(
+        &self,
+        document_id: Id<Document>,
+    ) -> Option<crate::key_vouch::CataloguePin> {
         let meta = self.log_document(document_id);
         self.listing_metas
             .iter()

@@ -13,7 +13,10 @@
 //! 3. a key only a link names counts when no writer named another key at or
 //!    past the head the link signs (`SYNC-221`);
 //! 4. a key in force before the latest departure counts only while the
-//!    members answer says the rotation is owed (`SYNC-222`);
+//!    members answer says the rotation is owed (`SYNC-222`). A
+//!    present member of the space who leaves a public channel still reads its
+//!    key in the catalogue. Their leave counts for nothing once that key is
+//!    pinned;
 //! 5. a key counts only when it is the key the latest revoke installed, or
 //!    the chain leads back from it to that key (`SYNC-225`);
 //! 6. the links a writer signed walk back from the key to the latest key the
@@ -190,7 +193,7 @@ pub(crate) struct KeyVouch {
     /// when the log carries no anchor.
     named: Option<Vec<NamedKey>>,
     inviter: Inviter,
-    /// The place of the latest departure the log holds (`SYNC-222`).
+    /// The place of the latest departure that owes a rotation (`SYNC-222`).
     departed: Option<Seq<LogPlaces>>,
     /// The latest revoke the log holds, and the key it installed
     /// (`SYNC-225`).
@@ -254,7 +257,7 @@ impl KeyVouch {
         Self {
             named: log.named_at().map(<[NamedKey]>::to_vec),
             inviter,
-            departed: log.departed_at(),
+            departed: log.owing_departure(roots.catalogue),
             revoked: log.revoked_at(),
             debt,
             root,
@@ -418,6 +421,8 @@ impl KeyVouch {
         // A leaver holds every key in force before it left, and names no
         // key to leave a backdated link behind (`SYNC-222`). Only a debt
         // still owed lets such a key stand: a writer pays it before it seals.
+        // A departure the catalogue covers is not in `departed`. The pin
+        // then decides below (`SYNC-299`).
         if self.debt == RotationDebt::Settled
             && let Some(left) = self.departed
         {
@@ -731,7 +736,7 @@ impl AnchoredLog {
 mod tests {
     use super::*;
     use crate::membership_log::tests::Person;
-    use crate::membership_log::{Draft, LogHead, digest, no_self_join, sign};
+    use crate::membership_log::{Draft, LogHead, SpaceWord, digest, no_self_join, sign};
     use ambre_core::Role;
     use ambre_core::id::User;
     use ambre_protocol::{MembershipAct, MembershipEntry};
@@ -2408,6 +2413,212 @@ mod tests {
         assert_eq!(
             doc.bob_checks_listed(&at_k0, &doc.k0, &[], CataloguePin::Unreadable),
             Err(KeyRefusal::OffCatalogue)
+        );
+    }
+
+    /// A public channel of a space that Bob left, as Carol's client reads it.
+    struct Listed {
+        doc: Shared,
+        /// The rule of a listed channel, and the word of its space.
+        rule: LogRule,
+    }
+
+    impl Listed {
+        /// Alice created the channel, and Bob left it. `place` says what the
+        /// space holds of Bob.
+        fn left_by_bob(place: impl Fn(&mut SpaceWord, &Member)) -> Self {
+            let mut doc = Shared::new();
+            let carol = Member::new(0x23);
+            let invite = doc.entry(&carol, MembershipAct::Invite, Role::Editor);
+            doc.entries.push(invite);
+            let leave = doc.entry_by(
+                &doc.bob,
+                &doc.bob,
+                MembershipAct::Revoke,
+                Role::Editor,
+                None,
+            );
+            doc.entries.push(leave);
+            let mut word = SpaceWord::default();
+            word.writers.insert(doc.alice.person.public());
+            word.writing.insert(doc.alice.person.public());
+            stays(&mut word, &doc.alice);
+            stays(&mut word, &carol);
+            place(&mut word, &doc.bob);
+            let rule = LogRule {
+                self_join: crate::membership_log::public_channel_self_join,
+                space: Some(word),
+            };
+            Self { doc, rule }
+        }
+
+        fn walk(&self, entries: &[MembershipEntry]) -> Log {
+            let anchor = self.doc.entries.first().and_then(digest);
+            Log::walk_under(self.doc.document_id, anchor, entries, &self.rule)
+        }
+
+        /// What Carol, who stays, decides of `key` served with `links` and
+        /// `entries`, under a settled answer.
+        fn carol_checks(
+            &self,
+            entries: &[MembershipEntry],
+            key: &DocumentKey,
+            links: &[KeyLink],
+            catalogue: Option<CataloguePin>,
+        ) -> Result<(), KeyRefusal> {
+            let carol = Member::new(0x23);
+            let log = self.walk(entries);
+            let kept = crate::chain::signed_by_writers(links.to_vec(), &log.link_signers());
+            let rows = vec![
+                row(&self.doc.alice, key, &self.doc.alice.xk),
+                row(&carol, key, &self.doc.alice.xk),
+            ];
+            let roots = Roots {
+                pin: Some(self.doc.alice_pin()),
+                signer: Some(carol.person.public()),
+                catalogue,
+                ..Roots::default()
+            };
+            KeyVouch::of(
+                &log,
+                &self.rule,
+                &carol.exchange(),
+                &rows,
+                &roots,
+                RotationDebt::Settled,
+            )
+            .check(self.doc.document_id, key, &kept)
+        }
+    }
+
+    /// The space holds `member` present.
+    fn stays(word: &mut SpaceWord, member: &Member) {
+        word.present.insert(
+            member.id(),
+            crate::membership_log::MemberKeys {
+                key: member.person.public(),
+                keys: crate::sharing::test_member_keys(&member.exchange()),
+            },
+        );
+    }
+
+    /// The space removed `member`.
+    fn removed(word: &mut SpaceWord, member: &Member) {
+        word.removed.insert(member.id());
+    }
+
+    /// Holds `SYNC-222`. Bob leaves a public channel and
+    /// stays in its space, so he still reads the channel key in the
+    /// catalogue, and no rotation is owed. The key the catalogue pins opens
+    /// for Carol, and so does a key linked to it. With no pin, or a pin that
+    /// did not unseal, the departure refuses the key.
+    #[test]
+    fn a_leave_of_a_public_channel_keeps_the_key_its_catalogue_pins() {
+        let listed = Listed::left_by_bob(stays);
+        let doc = &listed.doc;
+        let pin = Some(CataloguePin::Key(doc.k0.id()));
+        assert_eq!(listed.carol_checks(&doc.entries, &doc.k0, &[], pin), Ok(()));
+
+        let k1 = fresh_key();
+        let before = listed.walk(&doc.entries[..4]).next();
+        let rotation =
+            committing_link(doc.document_id, &doc.k0, &k1, before, &doc.alice.person.key).unwrap();
+        let links = std::slice::from_ref(&rotation);
+        assert_eq!(listed.carol_checks(&doc.entries, &k1, links, pin), Ok(()));
+        for unproved in [None, Some(CataloguePin::Unreadable)] {
+            assert_eq!(
+                listed.carol_checks(&doc.entries, &doc.k0, &[], unproved),
+                Err(KeyRefusal::Departed),
+                "{unproved:?}"
+            );
+        }
+    }
+
+    /// Holds `SYNC-222` for a leaver the space does not hold, a guest: they
+    /// read no catalogue, so the pin says nothing of them. Their
+    /// departure refuses the pinned key, also behind the later leave of a
+    /// member of the space. A client that has not walked the space refuses.
+    #[test]
+    fn a_leaver_outside_the_space_still_owes_a_rotation() {
+        let mut listed = Listed::left_by_bob(|_, _| {});
+        let pin = Some(CataloguePin::Key(listed.doc.k0.id()));
+        assert_eq!(
+            listed.carol_checks(&listed.doc.entries, &listed.doc.k0, &[], pin),
+            Err(KeyRefusal::Departed)
+        );
+
+        let dave = Member::new(0x24);
+        let invite = listed.doc.entry(&dave, MembershipAct::Invite, Role::Editor);
+        listed.doc.entries.push(invite);
+        let leave = listed
+            .doc
+            .entry_by(&dave, &dave, MembershipAct::Revoke, Role::Editor, None);
+        listed.doc.entries.push(leave);
+        if let Some(word) = listed.rule.space.as_mut() {
+            stays(word, &dave);
+        }
+        assert_eq!(
+            listed.carol_checks(&listed.doc.entries, &listed.doc.k0, &[], pin),
+            Err(KeyRefusal::Departed)
+        );
+
+        let mut unwalked = Listed::left_by_bob(stays);
+        unwalked.rule.space = None;
+        let pin = Some(CataloguePin::Key(unwalked.doc.k0.id()));
+        assert_eq!(
+            unwalked.carol_checks(&unwalked.doc.entries, &unwalked.doc.k0, &[], pin),
+            Err(KeyRefusal::Departed)
+        );
+    }
+
+    /// Holds `SYNC-222` against a relay that replays an old state. Bob left
+    /// the channel, then the space, and an admin installed `k1`.
+    /// The relay serves `k0`, which Bob holds, or a key Bob
+    /// sealed on a backdated link. Each log comes whole and cut before the
+    /// departure, and each pin comes current and old. The pin of `k1` refuses each. Under the old pin, no key
+    /// passes that an open with no pin refuses: the exception adds nothing.
+    #[test]
+    fn a_replayed_log_gains_nothing_from_the_catalogue_exception() {
+        let listed = Listed::left_by_bob(removed);
+        let doc = &listed.doc;
+        let k1 = fresh_key();
+        let chosen = fresh_key();
+        let whole = doc.entries.as_slice();
+        let cut = &doc.entries[..4];
+        let seal = |next: &DocumentKey, entries, by: &Member| {
+            let head = listed.walk(entries).next();
+            committing_link(doc.document_id, &doc.k0, next, head, &by.person.key).unwrap()
+        };
+        let rotation = seal(&k1, whole, &doc.alice);
+        let backdated = seal(&chosen, cut, &doc.bob);
+        let current = Some(CataloguePin::Key(k1.id()));
+        let old = Some(CataloguePin::Key(doc.k0.id()));
+
+        for entries in [whole, cut] {
+            for links in [
+                vec![],
+                vec![rotation.clone()],
+                vec![backdated.clone()],
+                vec![rotation.clone(), backdated.clone()],
+            ] {
+                for key in [&doc.k0, &chosen] {
+                    let under = |pin| listed.carol_checks(entries, key, &links, pin);
+                    assert!(under(current).is_err(), "a retired key under the new pin");
+                    assert!(
+                        under(old).is_err() || under(None).is_ok(),
+                        "the exception let a key pass"
+                    );
+                }
+            }
+        }
+        assert_eq!(
+            listed.carol_checks(whole, &doc.k0, &[], old),
+            Err(KeyRefusal::Departed),
+            "the withheld pin brings k0 back"
+        );
+        assert_eq!(
+            listed.carol_checks(whole, &k1, std::slice::from_ref(&rotation), current),
+            Ok(())
         );
     }
 }

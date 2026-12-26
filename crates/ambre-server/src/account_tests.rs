@@ -2,6 +2,8 @@
 //! it waits for, what it takes, its races and what the members who stay read.
 
 use super::*;
+use ambre_core::DeletionStanding;
+use ambre_protocol::account_deletion::DeletionPlan;
 
 use std::sync::Arc;
 
@@ -59,21 +61,18 @@ impl Person {
         self.device.send(Method::POST, uri, body).await.0
     }
 
-    async fn plan(&self) -> Value {
+    async fn plan(&self) -> DeletionPlan {
         let uri = "/api/account/deletion";
-        let (status, plan) = self.device.send(Method::GET, uri, None).await;
-        assert_eq!(status, StatusCode::OK, "{plan}");
-        plan
+        let (status, plan) = self.device.send_raw(Method::GET, uri, None).await;
+        assert_eq!(status, StatusCode::OK);
+        postcard::from_bytes(&plan).unwrap()
     }
 
     /// The standing the plan gives `document`, or none.
-    async fn standing(&self, document: Id<Document>) -> Option<String> {
+    async fn standing(&self, document: Id<Document>) -> Option<DeletionStanding> {
         let plan = self.plan().await;
-        let listed = plan["documents"].as_array().unwrap().iter();
-        listed
-            .filter(|d| d["id"] == json!(document.to_string()))
-            .map(|d| d["standing"].as_str().unwrap().to_owned())
-            .next()
+        let listed = plan.documents.iter().find(|held| held.id == document);
+        listed.map(|held| held.standing)
     }
 }
 
@@ -184,22 +183,64 @@ async fn the_plan_says_what_the_deletion_asks_of_each_document(pool: sqlx::PgPoo
         .unwrap();
 
     for (document, standing) in [
-        (alone, Some("goes")),
-        (shared, Some("settle")),
-        (joint, Some("leave")),
-        (foreign, Some("leave")),
-        (trashed, Some("goes")),
-        (held.space, Some("settle")),
+        (alone, Some(DeletionStanding::Goes)),
+        (shared, Some(DeletionStanding::Settle)),
+        (joint, Some(DeletionStanding::Leave)),
+        (foreign, Some(DeletionStanding::Leave)),
+        (trashed, Some(DeletionStanding::Goes)),
+        (held.space, Some(DeletionStanding::Settle)),
         (held.meta, None),
         (held.segment, None),
     ] {
-        assert_eq!(alice.standing(document).await.as_deref(), standing);
+        assert_eq!(alice.standing(document).await, standing);
     }
     assert_eq!(
         bob.standing(alone).await,
         None,
         "another account's document"
     );
+}
+
+/// `SRV-474`: a shared space and a shared private channel wait, and the
+/// delete the dialog sends settles each one. A space goes with its channels,
+/// at once.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn a_delete_settles_a_shared_space_and_a_shared_channel(pool: sqlx::PgPool) {
+    let (state, _stub, alice, bob) = world(pool).await;
+    let own = space(&state, alice.id, Visibility::Private).await;
+    add(&state, own.space, bob.id, Role::Editor, alice.id)
+        .await
+        .unwrap();
+    // A private channel Alice alone owns, in a space that is not hers.
+    let of_bob = space(&state, bob.id, Visibility::Private).await;
+    let other = space(&state, alice.id, Visibility::Private).await;
+    let channel = db::channel_of_document(&state.db, &other.meta)
+        .await
+        .unwrap()
+        .unwrap();
+    sqlx::query("UPDATE channels SET space_id = $1 WHERE id = $2")
+        .bind(db::id_to_uuid(of_bob.space))
+        .bind(db::id_to_uuid(channel))
+        .execute(&state.db)
+        .await
+        .unwrap();
+    add(&state, other.meta, bob.id, Role::Editor, alice.id)
+        .await
+        .unwrap();
+
+    for (document, uri) in [
+        (own.space, format!("/api/documents/{}", own.space)),
+        (other.meta, format!("/api/channels/{channel}")),
+    ] {
+        assert_eq!(
+            alice.standing(document).await,
+            Some(DeletionStanding::Settle)
+        );
+        let (status, _) = alice.device.send(Method::DELETE, &uri, None).await;
+        assert!(status.is_success(), "{uri}: {status}");
+        assert_eq!(alice.standing(document).await, None);
+    }
 }
 
 /// `SRV-475`: while a document waits for its transfer, or for the departure
@@ -229,7 +270,7 @@ async fn a_deletion_waits_until_everything_shared_is_settled(pool: sqlx::PgPool)
         let q = sqlx::query(sql).bind(db::id_to_uuid(org));
         q.execute(&state.db).await.unwrap();
     }
-    assert_eq!(alice.plan().await["organizations"][0]["name"], "Acme");
+    assert_eq!(alice.plan().await.organizations, ["Acme"]);
     assert_eq!(alice.delete().await, StatusCode::CONFLICT, "one owner");
     assert!(!is_deleted(&state, alice.id).await);
     assert!(!deletion_marked(&state.db, alone).await);
@@ -403,7 +444,7 @@ async fn an_invitation_that_races_the_deletion_leaves_no_row(pool: sqlx::PgPool)
         let due = Instant::<UnixSec>::new(0);
         let (invited, deleted) = tokio::join!(
             add(&state, document, carol, Role::Editor, bob.id),
-            db::delete_account(&state.db, &carol, &salt, due),
+            db::delete_account(&state.db, &carol, db::Asked::Owner(&salt), due),
         );
         let row = db::member_role(&state.db, &document, &carol).await.unwrap();
         assert_eq!(row.is_some(), invited.is_ok(), "round {round}");
@@ -439,7 +480,7 @@ async fn two_owners_who_go_at_once_leave_one_to_settle(pool: sqlx::PgPool) {
         (bob, alice)
     };
     assert_eq!(gone.delete().await, StatusCode::OK);
-    assert_eq!(stays.standing(shared).await.as_deref(), Some("settle"));
+    assert_eq!(stays.standing(shared).await, Some(DeletionStanding::Settle));
     assert_eq!(stays.delete().await, StatusCode::CONFLICT);
 }
 
@@ -540,7 +581,10 @@ async fn a_member_leaves_a_document_in_the_trash(pool: sqlx::PgPool) {
         .await
         .unwrap();
     db::trash_document(&state.db, &document).await.unwrap();
-    assert_eq!(alice.standing(document).await.as_deref(), Some("leave"));
+    assert_eq!(
+        alice.standing(document).await,
+        Some(DeletionStanding::Leave)
+    );
 
     let head = format!("/api/documents/{document}/departure");
     let (status, answer) = alice.device.send(Method::GET, &head, None).await;

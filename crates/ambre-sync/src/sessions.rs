@@ -10,23 +10,14 @@ use ambre_bus::{
     SessionPlace, System,
 };
 use ambre_core::id::{Id, Session};
-use ambre_core::{Aad, Confidential, Encoded, Instant, Plaintext, Relayed, SealedDevice};
+use ambre_core::{Aad, Confidential, Encoded, Plaintext, SealedDevice};
 use ambre_crypto::aead::{open_row, seal_row};
 use ambre_crypto::keys::StoreKey;
+use ambre_protocol::sessions::SessionRow;
 
 use crate::event::SyncEvent;
 use crate::http::{self, AuthContext, HttpError};
 use crate::state::SyncState;
-
-/// One session of `GET /api/sessions`, which answers this one first.
-#[derive(serde::Deserialize)]
-struct SessionJson {
-    #[serde(with = "ambre_core::serde_id::text")]
-    id: Id<Session>,
-    name: Option<Encoded<SealedDevice>>,
-    signed_in_at: Option<Instant<Relayed>>,
-    last_used_at: Instant<Relayed>,
-}
 
 /// `PUT /api/sessions/current/name`.
 #[derive(serde::Serialize)]
@@ -137,8 +128,8 @@ async fn list_via(
     this: DeviceName,
 ) -> Result<Vec<OpenSession>, HttpError> {
     let api = auth.api_root();
-    let held: Vec<SessionJson> =
-        http::get_json_auth_via(transport, &api.route("/sessions"), auth).await?;
+    let answer = http::get_wire_auth_via(transport, &api.route("/sessions"), auth).await?;
+    let held: Vec<SessionRow> = answer.open()?;
     let mut sessions = Vec::with_capacity(held.len());
     for row in held {
         let mut device = row.name.and_then(|name| open(name, &row.id, key));

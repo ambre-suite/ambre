@@ -392,6 +392,15 @@ body {
     background: var(--bg);
 }
 
+/* Nothing on that page edits or shares the document (`CHROME-686`). Two
+   classes and `body` outrank the look of each control. */
+body:has(.ambre-doc-gone) .ambre-header-end > .ambre-primary-button,
+body:has(.ambre-doc-gone) .ambre-content > .ambre-creation-bar,
+body:has(.ambre-doc-gone) .ambre-content .ambre-icon-button.ambre-fab[data-look],
+body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
+    display: none;
+}
+
 .ambre-gone-card {
     display: grid;
     gap: var(--space-5);
@@ -5102,6 +5111,16 @@ body {
     color: var(--accent);
 }
 
+/* The labelled entry that leads the bar right after a paste
+   (`TOILE-UI-532`). */
+.ambre-selbar > .ambre-kit-command {
+    order: 0;
+    flex: none;
+    border-color: transparent;
+    background: var(--accent-soft);
+    white-space: nowrap;
+}
+
 /* A switch only some of the selected letters have shows the soft accent in
    stripes (`TOILE-UI-516`). */
 .toile-text-bar .ambre-icon-button[aria-pressed="mixed"],
@@ -8983,7 +9002,10 @@ body {
 .ambre-dialog.ambre-confirm-dialog {
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    max-width: 380px;
+    /* A box placed at `left: 50%` shrinks to the half on its right, so the
+       width is said (CHROME-687). */
+    width: max-content;
+    max-width: min(380px, calc(100vw - 2 * var(--space-6)));
     font-family: var(--font-sans);
 }
 
@@ -11607,7 +11629,9 @@ body {
     color: var(--success);
     font-size: var(--font-small);
     font-weight: 600;
-    white-space: nowrap;
+    max-width: 60%;
+    text-align: end;
+    overflow-wrap: anywhere;
 }
 
 .ambre-settings-sessions .ambre-btn-secondary {
@@ -11622,6 +11646,57 @@ body {
 
 .ambre-end-session .ambre-settings-session-named {
     color: var(--text);
+}
+
+/* The deletion of the account: its lists scroll, its buttons stay in sight
+   (CHROME-681). */
+.ambre-dialog.ambre-delete-account {
+    max-width: min(520px, calc(100vw - 2 * var(--space-6)));
+}
+
+.ambre-delete-lists {
+    align-items: stretch;
+    max-height: 50vh;
+    margin: 0 0 var(--space-6);
+    overflow-y: auto;
+}
+
+.ambre-delete-lists h4 {
+    margin: var(--space-3) 0 0;
+    font-size: var(--font-small);
+    font-weight: 600;
+}
+
+.ambre-delete-heirs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    padding: 0 var(--space-4) var(--space-3);
+    color: var(--text-dim);
+    font-size: var(--font-small);
+}
+
+.ambre-confirm-dialog .ambre-delete-refusal {
+    color: var(--danger);
+}
+
+.ambre-delete-passphrase label {
+    display: grid;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+    font-size: var(--font-small);
+    font-weight: 600;
+}
+
+.ambre-delete-passphrase input {
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-weight: 400;
 }
 
 /* The pill of a phone tints hang up darker on its green ground, as the

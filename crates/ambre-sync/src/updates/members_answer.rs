@@ -86,7 +86,7 @@ impl SyncState {
             // The caps of a revoke bind the document they name (`SYNC-311`).
             writers: membership_log::Writers::of_in(&log, checked),
             confirmers: membership_log::Confirmers::of(&log),
-            departed: log.departed_at(),
+            departed: log.owing_departure(roots.catalogue),
             link_signers: log.link_signers(),
             named_key: my_user_id.and_then(|me| log.wraps(me)),
             vouch: crate::key_vouch::KeyVouch::of(
@@ -310,7 +310,7 @@ pub(crate) struct OpenedMembers {
     /// The keys whose confirmation of a snapshot an open trusts
     /// (`AUTHOR-030`).
     pub confirmers: membership_log::Confirmers,
-    /// The place of the latest departure the log holds (`SYNC-223`).
+    /// The latest departure that owes a rotation (`SYNC-223`).
     pub departed: Option<Seq<ambre_protocol::LogPlaces>>,
     /// Who may sign a key link, head by head (`SYNC-204`).
     pub link_signers: membership_log::LinkSigners,

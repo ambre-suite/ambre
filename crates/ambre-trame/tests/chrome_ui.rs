@@ -740,6 +740,7 @@ fn cell_menu_has_clipboard_and_merge() {
         chrome::CtxScope::Cell,
         chrome::SheetFilter::Unfiltered,
         chrome::MenuLink::None,
+        ambre_trame::message::Merge::Single,
         &|_| None,
     );
     let cmds = item_commands(&entries);
@@ -784,6 +785,7 @@ fn column_menu_keeps_column_ops_drops_cell_and_row_ops() {
         chrome::CtxScope::Column,
         chrome::SheetFilter::Unfiltered,
         chrome::MenuLink::None,
+        ambre_trame::message::Merge::Single,
         &|_| None,
     );
     let cmds = item_commands(&entries);
@@ -817,6 +819,7 @@ fn row_menu_keeps_row_ops_drops_column_inserts() {
         chrome::CtxScope::Row,
         chrome::SheetFilter::Unfiltered,
         chrome::MenuLink::None,
+        ambre_trame::message::Merge::Single,
         &|_| None,
     );
     let cmds = item_commands(&entries);
@@ -839,6 +842,7 @@ fn corner_menu_has_sheet_sort_only() {
         chrome::CtxScope::Corner,
         chrome::SheetFilter::Unfiltered,
         chrome::MenuLink::None,
+        ambre_trame::message::Merge::Single,
         &|_| None,
     );
     let cmds = item_commands(&entries);
@@ -868,6 +872,7 @@ fn the_inserts_of_the_menu_name_the_lines_they_add() {
         chrome::CtxScope::Cell,
         chrome::SheetFilter::Unfiltered,
         chrome::MenuLink::None,
+        ambre_trame::message::Merge::Single,
         &|id| selection.counted_title(id),
     );
     let label = |command| {
@@ -892,6 +897,7 @@ fn filter_entry_toggles_with_filter_state() {
         chrome::CtxScope::Cell,
         chrome::SheetFilter::Unfiltered,
         chrome::MenuLink::None,
+        ambre_trame::message::Merge::Single,
         &|_| None,
     ));
     assert!(none.contains(&chrome::FILTER_COLUMN));
@@ -901,6 +907,7 @@ fn filter_entry_toggles_with_filter_state() {
         chrome::CtxScope::Cell,
         chrome::SheetFilter::Filtered,
         chrome::MenuLink::None,
+        ambre_trame::message::Merge::Single,
         &|_| None,
     ));
     assert!(active.contains(&chrome::CLEAR_FILTER));
@@ -2465,6 +2472,65 @@ fn the_chords_of_the_mockup_run_their_entries() {
     }
 }
 
+/// `TRAME-UI-290`, `TRAME-UI-294`: each chord of the table, read by the
+/// keymap as the page reads it, does what its entry does. No chord ends in
+/// nothing. In a text field `Ctrl+B` and `Ctrl+I` style no cell.
+#[wasm_bindgen_test]
+fn each_chord_of_the_keymap_does_what_its_entry_does() {
+    use ambre_chrome::commands::{Armed, Keymap, Runs};
+    use ambre_chrome::{CommandHandler, KeyRoute, KeyTarget, ShellAction};
+    use ambre_trame::message::TrameCommand;
+    let mut keymap = Keymap::default();
+    chrome::bind_keys(&mut keymap);
+    // What the handler hands the shell, and the panels it opened itself.
+    let run = |act: &dyn Fn(&chrome::TrameHandler) -> Vec<ShellAction<TrameCommand>>| {
+        let handler = chrome::TrameHandler {
+            find: RwSignal::new(None),
+            filter_popover: RwSignal::new(None),
+            filter_values: RwSignal::new(Vec::new()),
+            style: StyleState::new(),
+            anchor: RwSignal::new(None),
+            view_cmd: RwSignal::new(None),
+            sheets: RwSignal::new(Vec::new()),
+            data: chrome::DataSignals::new(),
+        };
+        let mut did: Vec<String> = act(&handler)
+            .iter()
+            .map(|action| match action {
+                ShellAction::Send(command) => format!("{command:?}"),
+                ShellAction::OpenPalette => "the palette".to_owned(),
+                ShellAction::PickFile(_) => "a picker".to_owned(),
+                _ => "another action".to_owned(),
+            })
+            .collect();
+        did.extend(handler.find.get_untracked().map(|_| "find".to_owned()));
+        did
+    };
+    let mut pressed = Vec::new();
+    for command in chrome::COMMANDS {
+        for &chord in command.keybindings {
+            let Runs::Chord(id) = keymap.read(Armed::Idle, chord).runs else {
+                continue;
+            };
+            let keyed = run(&|handler| match handler.on_key(id, KeyTarget::Canvas) {
+                KeyRoute::Run(actions) => actions,
+                KeyRoute::Yield => Vec::new(),
+            });
+            assert!(!keyed.is_empty(), "the chord of {id:?} does nothing");
+            assert_eq!(keyed, run(&|handler| handler.on_command(id)), "{id:?}");
+            pressed.push(id);
+        }
+    }
+    for id in [BOLD, ITALIC] {
+        assert!(pressed.contains(&id), "{id:?} has a chord");
+        let typed = run(&|handler| match handler.on_key(id, KeyTarget::TextField) {
+            KeyRoute::Run(actions) => actions,
+            KeyRoute::Yield => panic!("the browser takes {id:?}"),
+        });
+        assert!(typed.is_empty(), "{id:?} in a text field");
+    }
+}
+
 /// `CHROME-298`, `CHROME-299`, `CHROME-304`: Import... and its chord open one
 /// picker for every format Trame reads. The bytes of the file name the
 /// reader, whatever the name of the file.
@@ -3004,6 +3070,38 @@ async fn the_merge_arrow_is_off_on_a_lone_cell() {
     });
     leptos::task::tick().await;
     assert_eq!(halves(), [false, false], "a range merges");
+}
+
+/// `TRAME-UI-291`: over one merged cell the arrow of the merge is on and
+/// offers unmerge alone. The merge beside it is off.
+#[wasm_bindgen_test]
+async fn the_merge_arrow_offers_unmerge_over_one_merged_cell() {
+    let selection = RwSignal::new(ambre_trame::ui::panel::PanelSelection {
+        reference: ambre_core::Validated::new("B2"),
+        cells: ambre_core::Count::new(1),
+        ..Default::default()
+    });
+    let style = StyleState::new();
+    let container = mount_sheet_panel(selection, style);
+    style.merged.set(ambre_trame::message::Merge::Merged);
+    leptos::task::tick().await;
+    let split = container
+        .query_selector("[data-cell-part=\"merge\"]")
+        .unwrap()
+        .expect("the merge");
+    let main = split.query_selector("button").unwrap().expect("the icon");
+    assert!(main.has_attribute("disabled"));
+    let arrow = button(&split, "[aria-label=\"Merge options\"]");
+    assert!(!arrow.has_attribute("disabled"));
+    arrow.click();
+    leptos::task::tick().await;
+    let items = split.query_selector_all(".ambre-split-item").unwrap();
+    assert_eq!(items.length(), 1);
+    assert_eq!(
+        items.item(0).and_then(|i| i.text_content()).as_deref(),
+        Some("Unmerge")
+    );
+    container.remove();
 }
 
 /// `CHROME-399`, `CHROME-441`, `CHROME-443`, `CHROME-463`. In the cell

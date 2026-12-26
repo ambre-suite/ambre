@@ -31,10 +31,9 @@ impl Bench {
             move || {
                 provide_context(devices);
                 let to_logic = StoredValue::new_local(outbox);
-                let asked = DeviceQuestion::new();
                 view! {
-                    <DevicesSection open=RwSignal::new(Openness::Open) to_logic=to_logic asked=asked />
-                    <EndConfirm asked=asked to_logic=to_logic />
+                    <DevicesSection open=RwSignal::new(Openness::Open) to_logic=to_logic />
+                    <EndConfirm to_logic=to_logic />
                 }
             }
         });

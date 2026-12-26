@@ -132,7 +132,9 @@ impl Desk {
             Some(_) => SheetFilter::Filtered,
             None => SheetFilter::Unfiltered,
         };
-        cmd::context_layout(scope, filter, MenuLink::None).contains(&cmd::MenuRow::Command(id))
+        let merged = self.rig.view.active_merge();
+        cmd::context_layout(scope, filter, MenuLink::None, merged)
+            .contains(&cmd::MenuRow::Command(id))
     }
 
     /// Send what a panel or a tab asks of the sheet. The browser tests of the
@@ -222,6 +224,22 @@ fn an_inserted_line_is_deleted_after_the_workbook_is_opened_again() {
     assert_eq!(later.column(), ["", "", "", ""]);
     later.choose(CtxScope::Cell, cmd::DELETE_COLS);
     assert_eq!(later.reopened().column(), before);
+}
+
+/// `TRAME-UI-295`: merged cells come apart by the entry of the menu, in a
+/// later session. The user stands on the merged cell, and has selected nothing.
+#[test]
+fn merged_cells_come_apart_after_the_workbook_is_opened_again() {
+    let mut desk = Desk::new();
+    desk.key(Key::ArrowRight, ModifierKeys::SHIFT);
+    desk.choose(CtxScope::Cell, cmd::MERGE);
+    let mut later = desk.reopened();
+    assert_eq!(later.stored("merges"), 1);
+    assert!(!later.offers(CtxScope::Cell, cmd::MERGE));
+    later.choose(CtxScope::Cell, cmd::UNMERGE);
+    let last = later.reopened();
+    assert_eq!(last.stored("merges"), 0);
+    assert!(last.offers(CtxScope::Cell, cmd::MERGE));
 }
 
 /// `TRAME-UI-295`: a hidden sheet is shown again and an added sheet is

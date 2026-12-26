@@ -317,8 +317,10 @@ fn an_undone_line_delete_keeps_a_later_write_of_a_peer() {
 /// write the history holds:
 ///
 /// 1. a write that leaves a container as the value;
-/// 2. a write to a map nested in another container;
+/// 2. a write to a list nested in another container;
 /// 3. a write over a value that is a container.
+///
+/// A plain key of a nested map is a step, and an undo puts its value back.
 #[test]
 fn a_commit_over_a_container_ends_the_history() {
     let mut st = TrameState::with_peer(ambre_core::PeerId::new(1));
@@ -331,15 +333,28 @@ fn a_commit_over_a_container_ends_the_history() {
     let nested = root
         .insert_container("over", loro::LoroMap::new())
         .expect("a root map takes a container");
+    let list = nested
+        .insert_container("list", loro::LoroList::new())
+        .expect("a nested map takes a container");
+    nested
+        .insert("key", "0")
+        .expect("a nested map takes a value");
     st.doc.commit();
     assert_eq!(st.undo_depth(), 0, "a container written ends the history");
     holds_one(&mut st, "2");
+    list.push("1").expect("a nested list takes a value");
+    st.doc.commit();
+    assert_eq!(st.undo_depth(), 0, "a nested list written ends the history");
+    holds_one(&mut st, "3");
+    st.seal_history();
     nested
         .insert("key", "1")
         .expect("a nested map takes a value");
     st.doc.commit();
-    assert_eq!(st.undo_depth(), 0, "a nested map written ends the history");
-    holds_one(&mut st, "3");
+    assert_eq!(st.undo_depth(), 2, "a plain key of a nested map is a step");
+    st.handle_command(TrameCommand::Undo);
+    let key = nested.get("key").map(|v| v.get_deep_value());
+    assert_eq!(key, Some(LoroValue::from("0")), "the undo puts it back");
     root.insert("over", "1").expect("a root map takes a value");
     st.doc.commit();
     assert_eq!(

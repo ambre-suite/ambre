@@ -396,6 +396,16 @@ async fn the_panel_says_why_a_sign_in_did_not_finish_or_ended() {
     );
     assert!(elsewhere.contains("stay sealed on this device"));
 
+    // `CHROME-683`.
+    arrival.set(Arrival::AccountDeleted);
+    tick().await;
+    let deleted = container
+        .query_selector(".ambre-signin-ended")
+        .unwrap()
+        .and_then(|notice| notice.text_content())
+        .unwrap_or_default();
+    assert!(deleted.contains("Your account is deleted."), "{deleted}");
+
     arrival.set(Arrival::SignedOut);
     tick().await;
     assert!(!has(&container, ".ambre-notice"));

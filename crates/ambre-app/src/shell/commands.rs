@@ -9,7 +9,7 @@
 // Nothing here matches on an application's id.
 // ============================================================================
 
-use ambre_bus::Embed;
+use ambre_bus::{DocType, Embed};
 use ambre_chrome::{CommandHandler, KeyRoute, ShellAction};
 use ambre_core::{Commands, StaticKey};
 use ambre_draw::Consumed;
@@ -19,7 +19,8 @@ use ambre_toile::chrome::ToileHandler;
 use ambre_trame::chrome::TrameHandler;
 
 use super::super::*;
-use super::app_root::{exec_clipboard, read_clipboard};
+use super::app_root::{exec_clipboard, palette_command, read_clipboard};
+use ambre_chrome::{ToastKind, ToastVoice};
 
 /// The booted application's handler. The set is closed, as `AppView`'s is:
 /// naming the applications is the launcher's integration.
@@ -99,6 +100,16 @@ impl AppHandler {
         }
     }
 
+    /// The application the handler serves.
+    fn kind(&self) -> DocType {
+        match self {
+            Self::Trame(_) => DocType::Trame,
+            Self::Toile(_) => DocType::Toile,
+            Self::Prose(_) => DocType::Prose,
+            Self::Murmure(_) => DocType::Murmure,
+        }
+    }
+
     /// Murmure's handler, when a Murmure page is booted.
     pub(crate) fn murmure(&self) -> Option<MurmureHandler> {
         match self {
@@ -127,6 +138,11 @@ pub(crate) struct CommandPath {
     pub(crate) canvas: StoredValue<Option<crate::host::DocSwitcher>, LocalStorage>,
     pub(crate) clipboard_paste: ambre_bus::conduit::Sender<ClipboardPaste>,
     pub(crate) toasts: Toasts,
+    /// Whether the document waits in the trash, and the words of its card.
+    pub(crate) chrome_status: RwSignal<ChromeStatus>,
+    pub(crate) trash: RwSignal<crate::trash::Trash>,
+    /// The last refusal shown, which the next one replaces.
+    pub(crate) refusal: StoredValue<Option<ambre_chrome::RaisedToast>>,
     /// The command palette, a shell overlay.
     pub(crate) palette_open: RwSignal<ambre_chrome::Openness>,
     /// The passphrase prompt of a sealed save, a shell overlay.
@@ -152,8 +168,36 @@ pub(crate) fn spends(id: StaticKey<Commands>, event: &web_sys::KeyboardEvent) ->
 }
 
 impl CommandPath {
+    /// Refuse the command `id` on the page of a deleted document, with the
+    /// words of its card (`CHROME-685`). The palette still opens: it lists the
+    /// rows of the shell too. `true` when the command stops here.
+    fn refuses(&self, id: StaticKey<Commands>) -> bool {
+        let gone = self.chrome_status.with_untracked(|status| status.gone);
+        let (Some(state), Some(document_id)) = (gone, self.current_doc.get_untracked()) else {
+            return false;
+        };
+        if palette_command(self.handler.kind()).is_some_and(|palette| palette.id == id) {
+            return false;
+        }
+        let words = self
+            .trash
+            .with_untracked(|trash| trash.refusal(document_id, state));
+        // A key held down repeats: one toast stands for all of them.
+        if let Some(last) = self.refusal.get_value() {
+            last.dismiss();
+        }
+        let toast = self
+            .toasts
+            .raise(ToastKind::Warning, ToastVoice::Announced, words);
+        self.refusal.set_value(Some(toast));
+        true
+    }
+
     /// Run the command `id` from a toolbar, a menu or the palette.
     pub(crate) fn run(&self, id: StaticKey<Commands>) {
+        if self.refuses(id) {
+            return;
+        }
         for action in self.handler.get().on_command(id) {
             self.perform(action);
         }
@@ -162,6 +206,10 @@ impl CommandPath {
     /// Run the chord that resolved to `id`. `false` when the key yields to the
     /// focused field, whose default must then stand.
     pub(crate) fn key(&self, id: StaticKey<Commands>, target: ambre_chrome::KeyTarget) -> bool {
+        // A field of the chrome keeps its keys, which change no document.
+        if target != ambre_chrome::KeyTarget::TextField && self.refuses(id) {
+            return true;
+        }
         match self.handler.get().on_key(id, target) {
             KeyRoute::Yield => false,
             KeyRoute::Run(actions) => {

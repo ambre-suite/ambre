@@ -173,6 +173,12 @@ channel. A sealed kind would leave each of those checks to the client that sets 
 So the relay learns how many documents of each kind a user owns or joins. A kind names an
 application, and never a word of the document.
 
+**The key of a public channel after a leave.** A member who leaves a public channel and stays in the
+space still reads its key in the catalogue. So the client keeps that key, and trusts the catalogue
+for it, never a word of the relay (`SYNC-222`, `SYNC-299`). The relay holds no space key, so it can
+pin no key of its own. A leaver the space does not hold keeps the whole refusal: a relay that
+withholds the new catalogue entry brings no retired key back.
+
 **A web page on a board.** A frame tells its host the address of the client. So no frame loads
 before its user chose that host (`ZK-048`).
 

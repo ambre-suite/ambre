@@ -16,6 +16,7 @@ pub(crate) fn scopes() -> Vec<CtxScope> {
                 groups: GroupHeld::Group,
                 locks,
                 framed: FrameHeld::Framed,
+                lines: crate::ui::menu::NoteLines::Splits,
                 ..CtxScope::default()
             });
         }
@@ -73,4 +74,20 @@ fn the_board_formats_through_the_text_section() {
     ] {
         assert_eq!(property(id).id, id, "{id:?} is declared");
     }
+}
+
+/// `TOILE-UI-531`: the menu and the arrange section offer the split over a
+/// note of several lines, and over nothing else.
+#[test]
+fn a_note_of_several_lines_offers_its_split() {
+    use crate::ui::menu::{NoteLines, SPLIT_LINES};
+    let mut scope = CtxScope {
+        site: ClickSite::Selection,
+        count: Count::<Elements>::new(1),
+        locks: LockMix::Unlocked,
+        ..CtxScope::default()
+    };
+    assert!(!further_rows(&scope).contains(&SPLIT_LINES));
+    scope.lines = NoteLines::Splits;
+    assert_eq!(further_rows(&scope), [SPLIT_LINES]);
 }

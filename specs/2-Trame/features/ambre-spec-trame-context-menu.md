@@ -44,7 +44,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-119` | `FRAME` | Choosing an entry MUST NOT change the selection the menu was opened on. | derived | `ambre_trame::ui::view::view_tests::a_menu_entry_leaves_the_selection_alone` -- each entry runs on a Logic state and its answers reach the view | none | verified |
 | `TRAME-UI-089` | `FAIL` | A command the document refuses MUST leave the document untouched and answer with the reason. | this spec section 3 | `ambre_trame::logic::tests::group2::merge_rejected_when_covered_cell_non_empty` -- it asserts the rejection reply, that no document update is emitted, and that the merge span is unchanged | none | verified |
 | `TRAME-UI-120` | `FAIL` | A refusal MUST reach the user as a message, never as silence. | this spec section 3 | `ambre_trame::tests::chrome_ui::a_refusal_reaches_the_user_as_a_toast` | none | verified |
-| `TRAME-UI-295` | `POST` | Each act of the pairs of section 3 MUST come off by its control, after the workbook is loaded again. | this spec section 3, the pairs | `ambre_trame::ui::view::view_tests::opposites::a_freeze_and_a_filter_come_off_after_the_workbook_is_opened_again`; `ambre_trame::ui::view::view_tests::opposites::an_inserted_line_is_deleted_after_the_workbook_is_opened_again`; `ambre_trame::ui::view::view_tests::opposites::a_sheet_is_shown_and_deleted_after_the_workbook_is_opened_again`; `ambre_trame::ui::view::view_tests::opposites::a_data_rule_is_removed_after_the_workbook_is_opened_again`; `ambre_trame::ui::view::view_tests::opposites::a_comment_opens_again_and_leaves_after_the_workbook_is_opened_again` -- each acts through the entry of its menu, tab or panel, opens the workbook from its stored bytes with nothing selected, and takes the act back | none | verified |
+| `TRAME-UI-295` | `POST` | Each act of the pairs of section 3 MUST come off by its control, after the workbook is loaded again. | this spec section 3, the pairs | `ambre_trame::ui::view::view_tests::opposites::a_freeze_and_a_filter_come_off_after_the_workbook_is_opened_again`; `ambre_trame::ui::view::view_tests::opposites::an_inserted_line_is_deleted_after_the_workbook_is_opened_again`; `ambre_trame::ui::view::view_tests::opposites::merged_cells_come_apart_after_the_workbook_is_opened_again`; `ambre_trame::ui::view::view_tests::opposites::a_sheet_is_shown_and_deleted_after_the_workbook_is_opened_again`; `ambre_trame::ui::view::view_tests::opposites::a_data_rule_is_removed_after_the_workbook_is_opened_again`; `ambre_trame::ui::view::view_tests::opposites::a_comment_opens_again_and_leaves_after_the_workbook_is_opened_again` -- each acts through the entry of its menu, tab or panel, opens the workbook from its stored bytes with nothing selected, and takes the act back | none | verified |
 
 * **Budget.** none: the menu is built from a static entry set on the UI thread, and
   `ambre-spec-budgets.md` budgets no menu operation.
@@ -160,6 +160,7 @@ the focus back to the grid (`CHROME-027`).
 | freeze the panes | unfreeze |
 | set a filter, save a view of it | clear the filter, delete the view |
 | insert a row or a column | delete it |
+| merge cells | unmerge them |
 | create or hide a sheet | delete or show it |
 | add a validation or a conditional format | remove the rule |
 | write or resolve a comment | delete it, or open it again |
@@ -186,6 +187,3 @@ the focus back to the grid (`CHROME-027`).
 * **The sort dialog has no rule.** The multi-column dialog carries ordered levels, a per-level
   direction and a header toggle. No row states what an empty level list or a duplicated column must
   do.
-* **The menu of a merged cell offers no unmerge.** A press on the cell selects it alone, and the
-  entry stays greyed. It lands with the
-  `Bold, italic and unmerge answer where a user asks` Story (`ambre-roadmap.md`).

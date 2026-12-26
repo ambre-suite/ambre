@@ -707,8 +707,7 @@ impl TrameState {
                 if let Ok((_, uid)) = self.materialize(CellPos::new(Pos::<Row>::ZERO, col)) {
                     let width = super::metrics::COL_SIZES.clamp(width);
                     let _ = self
-                        .doc
-                        .get_map(SheetContainer::of(SheetRoot::ColWidths, &sheet.id).as_str())
+                        .sheet_map(SheetRoot::ColWidths, &sheet.id)
                         .insert(&uid.to_key_part(), f64::from(width.get()));
                 }
             }
@@ -722,8 +721,7 @@ impl TrameState {
                 if let Ok((uid, _)) = self.materialize(CellPos::new(row, Pos::<Col>::ZERO)) {
                     let height = super::metrics::ROW_SIZES.clamp(height);
                     let _ = self
-                        .doc
-                        .get_map(SheetContainer::of(SheetRoot::RowHeights, &sheet.id).as_str())
+                        .sheet_map(SheetRoot::RowHeights, &sheet.id)
                         .insert(&uid.to_key_part(), f64::from(height.get()));
                 }
             }
@@ -749,9 +747,7 @@ impl TrameState {
     fn write_imported_cells(&mut self, cells: &[ImportedCell]) {
         let sheet = self.active_sheet.clone();
         let indices = self.engine_indices();
-        let map = self
-            .doc
-            .get_map(SheetContainer::of(SheetRoot::Cells, &sheet).as_str());
+        let map = self.sheet_map(SheetRoot::Cells, &sheet);
         let mut written = Vec::with_capacity(cells.len());
         {
             let lines = self.sheet_lines();
@@ -787,8 +783,7 @@ impl TrameState {
         self.materialize(at).ok()?;
         let key = self.index.key_at(at)?;
         let _ = self
-            .doc
-            .get_map(SheetContainer::of(SheetRoot::CellStyle, &self.active_sheet).as_str())
+            .sheet_map(SheetRoot::CellStyle, &self.active_sheet)
             .insert(key.as_str(), style.as_bytes().to_vec());
         Some(())
     }

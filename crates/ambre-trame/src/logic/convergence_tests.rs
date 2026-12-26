@@ -130,6 +130,12 @@ enum Op {
         rows: u32,
         cols: u32,
     },
+    /// Cut a block and paste it: a move with its references (`TRAME-391`).
+    /// Two peers that cut one block to two places race for its readers.
+    Cut {
+        from: crate::CellRect,
+        to: CellPos,
+    },
     /// Define the one name the generator knows, `TOTAL`, over a reference.
     /// Two peers defining it at once race for one definition (`TRAME-068`).
     DefineName {
@@ -160,6 +166,7 @@ impl Op {
                 },
                 TrameCommand::MergeSelectionLines { lines },
             ],
+            Op::Cut { from, to } => crate::logic::test_support::move_commands(from, to, None),
             other => vec![other.into_command()],
         }
     }
@@ -167,7 +174,8 @@ impl Op {
     /// Translate to the `TrameCommand` the Logic dispatcher would receive.
     fn into_command(self) -> TrameCommand {
         match self {
-            // Two commands: `into_commands` sends them.
+            // Several commands: `into_commands` sends them.
+            Op::Cut { .. } => TrameCommand::CutRange(ambre_bus::CopyTicket::FIRST),
             Op::MergeLines { lines, .. } => TrameCommand::MergeSelectionLines { lines },
             Op::Undo => TrameCommand::Undo,
             Op::SetText { row, col, text } => TrameCommand::SetCellText {
@@ -372,6 +380,7 @@ fn op_strategy() -> impl Strategy<Value = Op> {
                 cols,
             }
         }),
+        2 => super::structural_tests::block_move().prop_map(|(from, to)| Op::Cut { from, to }),
         1 => prop_oneof![Just("A1:A3"), Just("B1:B4"), Just("C2")]
             .prop_map(|reference| Op::DefineName { reference }),
         1 => Just(Op::DeleteName),

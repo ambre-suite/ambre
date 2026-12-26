@@ -209,6 +209,7 @@ impl SyncState {
             signing_key,
             footing,
             rule: self.log_rule(document_id),
+            catalogue: self.catalogue_pin(document_id),
         };
         let http = crate::sharing::GlooHttp {
             auth: self.auth_context(),

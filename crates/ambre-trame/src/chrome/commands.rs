@@ -284,18 +284,19 @@ fn entry(row: registry::MenuRow, counted: ambre_commands::CountedTitle<'_>) -> O
 }
 
 /// The right-click context-menu entries Trame contributes, grouped, iconed and
-/// separated (`trame-context-menu`). `scope` and `filter` select the
-/// layout, `link` the entries of a cell's link, and `counted` the title that
-/// counts the selection (`TRAME-UI-271`); see
+/// separated (`trame-context-menu`). `scope` and `filter` select the layout,
+/// `link` the entries of a cell's link, and `merged` its merge entry.
+/// `counted` is the title that counts the selection (`TRAME-UI-271`). See
 /// [`registry::context_layout`]. A cell or a header is always
 /// selected, so the menu ends on the note of a selection (`CHROME-355`).
 pub fn context_entries_for(
     scope: CtxScope,
     filter: super::SheetFilter,
     link: crate::ui::grid::MenuLink,
+    merged: crate::message::Merge,
     counted: ambre_commands::CountedTitle<'_>,
 ) -> Vec<MenuEntry> {
-    registry::context_layout(scope, filter, link)
+    registry::context_layout(scope, filter, link, merged)
         .into_iter()
         .filter_map(|row| entry(row, counted))
         .chain([MenuEntry::note(ambre_chrome::MenuNote::AfterClipboard)])
@@ -310,6 +311,7 @@ pub fn context_entries() -> Vec<MenuEntry> {
         CtxScope::Cell,
         super::SheetFilter::Unfiltered,
         crate::ui::grid::MenuLink::None,
+        crate::message::Merge::Single,
         &|_| None,
     )
 }
