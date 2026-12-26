@@ -2745,6 +2745,9 @@ ambre-toile | src/ui/render.rs | crate::ui::render | FrameTitle::Named.0 | field
 ambre-toile | src/ui/render.rs | crate::ui::render | FrameTitle<'a>::PLACEHOLDER | const | &'static str	free-text	the words the band of an unnamed frame reads
 ambre-toile | src/ui/render.rs | crate::ui::render | FrameTitle<'a>::label() | ret | &'a str	free-text	the text a frame's band draws: a user title or the placeholder
 ambre-toile | src/ui/render.rs | crate::ui::render | frame_title_label(title) | param | &str	free-text	label, message or user text
+ambre-toile | src/ui/slide_badge.rs | crate::ui::slide_badge | frame_size_label() | ret | String	free-text	the size a drawn frame shows, as text to paint
+ambre-toile | src/ui/slide_badge.rs | crate::ui::slide_badge | label_layout(label) | param | &str	free-text	the short text a chip paints
+ambre-toile | src/ui/slide_badge.rs | crate::ui::slide_badge | paint_label(label) | param | &str	free-text	the short text a chip paints
 ambre-toile | src/ui/status.rs | crate::ui::status | bounds_label() | ret | Option<String>	free-text	label, message or user text
 ambre-toile | src/ui/status.rs | crate::ui::status | count_label() | ret | Option<String>	free-text	label, message or user text
 ambre-toile | src/ui/status.rs | crate::ui::status | fmt_world() | ret | String	free-text	label, message or user text
@@ -5749,6 +5752,7 @@ ambre-murmure | src/ui/sidebar/folds.rs | crate::ui::sidebar::folds | Kept<'_>::
 ambre-murmure | src/ui/sidebar/folds.rs | crate::ui::sidebar::folds | Narrowing::pressed() | ret | &'static str	newtype-inner	the fieldless enum's own aria-pressed value, which the DOM attribute takes
 ambre-murmure | src/ui/sidebar/entries.rs | crate::ui::sidebar::entries | PhoneTab::keeps() | ret | bool	generic	predicate result
 ambre-murmure | src/ui/sidebar/entries.rs | crate::ui::sidebar::entries | PhoneTab::label() | ret | &'static str	free-text	the name of a tab a person reads and hears, which no code matches back
+ambre-chrome | src/command.rs | crate::command | system_keeps() | ret | bool	generic	predicate result
 ambre-chrome | src/command.rs | crate::command | digit_of_code(code) | param | &str	generic	the codec of a Key: the DOM KeyboardEvent.code name, which the caller reads and this parses into the digit it names
 ambre-chrome | src/command.rs | crate::command | bracket_of_code(code) | param | &str	foreign-api	the physical key name of a KeyboardEvent, from the fixed vocabulary of the DOM
 ambre-core | src/call.rs | crate::call | FORWARDED | const | u32	generic	the one written figure of the call row of the budgets, which the forwarded count and the slots past it are built on

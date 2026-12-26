@@ -414,9 +414,6 @@ fn shape_outline(
     turn * cam.world_to_screen() * world
 }
 
-/// The fill of the frame a drag draws, a wash of the accent.
-const FRAME_WASH: f32 = 0.08;
-
 /// Paint an in-flight gesture preview. Marquee is a thin screen-space outline.
 /// The shape / connector / pen / stroke previews are drawn in world space under
 /// the camera transform with a zoom-compensated 1.5 px line. They track the
@@ -466,10 +463,8 @@ fn paint_preview<S: DrawSurface>(
         },
         Preview::Frame(rect) => {
             let frame = rect_path(*rect);
-            surface.fill_path(
-                &frame,
-                &Brush::Solid(palette.selection.with_alpha(FRAME_WASH)),
-            );
+            // A wash of the accent, light enough to read what the frame takes.
+            surface.fill_path(&frame, &Brush::Solid(palette.selection.with_alpha(0.08)));
             surface.stroke_path(&frame, &brush, &px(1.5));
         }
         Preview::Connector { from, to } => {

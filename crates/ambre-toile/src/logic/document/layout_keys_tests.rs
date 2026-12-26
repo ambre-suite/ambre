@@ -34,7 +34,7 @@ fn bare(direction: Direction) -> AutoLayout {
     }
 }
 
-/// `TOILE-FEAT-050`, `TOILE-230`: each value of each field reads back as it was
+/// `TOILE-FEAT-050`: each value of each field reads back as it was
 /// written, and a field at its default holds no key.
 #[test]
 fn each_value_reads_back_and_a_default_holds_no_key() {
