@@ -158,11 +158,7 @@ impl Author {
         match self {
             Self::Trame(state) => {
                 state
-                    .handle_command(TrameCommand::SetCellText {
-                        row: Pos::<Row>::new(i),
-                        col: Pos::<Col>::new(0),
-                        text: format!("{i}"),
-                    })
+                    .enter_text(Pos::<Row>::new(i), Pos::<Col>::new(0), format!("{i}"))
                     .update
             }
             Self::Toile(state) => {
@@ -270,7 +266,10 @@ fn trame_paste() -> Reading {
     let mut bench = Bench::open(DocType::Trame);
     let row = vec!["7"; 100].join("\t");
     let text = vec![row; 100].join("\n");
-    bench.command(AppCommand::Trame(TrameCommand::PasteText { text }));
+    bench.command(AppCommand::Trame(ambre_trame::logic::gestures::paste_text(
+        ambre_trame::CellPos::default(),
+        &text,
+    )));
     Reading {
         stimulus: "Trame, paste of 10 000 cells",
         events: bench.pass(),

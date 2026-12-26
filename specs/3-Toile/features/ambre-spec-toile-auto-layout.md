@@ -68,7 +68,7 @@ status values are normative in `ambre-spec-template.md`. The frame this feature 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TOILE-FEAT-137` | `POST` | A child dropped in a laid-out frame MUST take the place among the others that its middle has reached. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_toile::logic::state::layout_solve::tests::a_dragged_card_takes_the_place_it_is_dropped_at`; `ambre_toile::logic::autolayout::tests::a_drop_takes_the_place_the_pointer_shows`; `ambre_toile::ui::view::driver::tests::layout::a_dragged_card_lands_where_the_bar_stood` | none | verified |
-| `TOILE-UI-576` | `POST` | While a child is dragged over a laid-out frame, a bar MUST show the place it takes. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_toile::ui::view::driver::tests::layout::a_dragged_card_lands_where_the_bar_stood`; `ambre_toile::ui::view::driver::tests::layout::a_card_dropped_outside_leaves_the_frame`; `ambre_toile::logic::autolayout::tests::the_bar_marks_the_gap_of_the_place` | none | verified |
+| `TOILE-UI-582` | `POST` | While a child is dragged over a laid-out frame, a bar MUST show the place it takes. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_toile::ui::view::driver::tests::layout::a_dragged_card_lands_where_the_bar_stood`; `ambre_toile::ui::view::driver::tests::layout::a_card_dropped_outside_leaves_the_frame`; `ambre_toile::logic::autolayout::tests::the_bar_marks_the_gap_of_the_place` | none | verified |
 | `TOILE-UI-577` | `POST` | An arrow key MUST move a lone child of a laid-out frame one place in the order. | this spec section 4 | `ambre_toile::ui::view::driver::tests::layout::an_arrow_moves_a_card_one_place` -- each way, and both ends | none | verified |
 | `TOILE-FEAT-138` | `POST` | A resize of a frame that fits its content MUST fix the frame at the size the user gave. | this spec section 3 | `ambre_toile::logic::state::layout_solve::tests::a_resize_fixes_a_frame_that_fits` -- the width of a wrapping one leaves it fitting | none | verified |
 | `TOILE-FEAT-140` | `POST` | A resize of a child MUST change its own size by what the user dragged. | this spec section 3 | `ambre_toile::logic::state::layout_solve::tests::a_resize_of_a_card_changes_its_own_size` | none | verified |
@@ -80,7 +80,7 @@ status values are normative in `ambre-spec-template.md`. The frame this feature 
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TOILE-UI-575` | `OBS` | The panel of one unlocked frame MUST show each field of its rule, and a press MUST write that field alone. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_toile::tests::chrome_layout::a_press_on_a_direction_lays_the_frame_out`; `ambre_toile::tests::chrome_layout::each_row_of_the_rule_writes_its_field`; `ambre_toile::ui::view::driver::tests::layout::the_panel_model_names_the_rule_and_who_places`; `ambre_toile::ui::layout::tests::a_row_shows_the_one_seat_the_frame_holds`; `ambre_toile::ui::layout::tests::a_direction_alone_gives_a_rule`; `ambre_toile::ui::layout::tests::a_length_out_of_range_reads_as_none`; `ambre_toile::ui::layout::tests::the_alignment_waits_while_no_room_is_left`; `ambre_toile::ui::view::driver::tests::layout::the_panel_gives_a_frame_a_rule_and_takes_it_back` | none | verified |
+| `TOILE-UI-572` | `OBS` | The panel of one unlocked frame MUST show each field of its rule, and a press MUST write that field alone. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_toile::tests::chrome_layout::a_press_on_a_direction_lays_the_frame_out`; `ambre_toile::tests::chrome_layout::each_row_of_the_rule_writes_its_field`; `ambre_toile::ui::view::driver::tests::layout::the_panel_model_names_the_rule_and_who_places`; `ambre_toile::ui::layout::tests::a_row_shows_the_one_seat_the_frame_holds`; `ambre_toile::ui::layout::tests::a_direction_alone_gives_a_rule`; `ambre_toile::ui::layout::tests::a_length_out_of_range_reads_as_none`; `ambre_toile::ui::layout::tests::the_alignment_waits_while_no_room_is_left`; `ambre_toile::ui::view::driver::tests::layout::the_panel_gives_a_frame_a_rule_and_takes_it_back` | none | verified |
 
 * **Budget.** the solve under 1 ms at 200 children, a row of `ambre-spec-budgets.md section 1`. A
   board with no rule pays for one test.
@@ -184,13 +184,13 @@ boxes, and no box is written back (`TOILE-FEAT-030`).
 ## 4. SURFACE
 
 **The Layout section** stands in the panel of one unlocked frame, and in the sheet of a phone
-(`TOILE-UI-575`). Its first row is the direction: free places, a row, a column, or rows that wrap. A
+(`TOILE-UI-572`). Its first row is the direction: free places, a row, a column, or rows that wrap. A
 frame with a rule adds the size, the two alignments, the gap and the padding. A new rule has a gap and
 a padding of 16 and a fixed size. The alignment along the direction is greyed while the size leaves no
 room to share.
 
 **On the board**, a child dragged inside its frame changes its place in the order, and a bar shows
-where it lands (`TOILE-UI-576`). Dropped outside, it leaves the frame. An arrow key moves it one place
+where it lands (`TOILE-UI-582`). Dropped outside, it leaves the frame. An arrow key moves it one place
 (`TOILE-UI-577`). The panel shows its place and does not edit it (`TOILE-UI-578`).
 
 ---

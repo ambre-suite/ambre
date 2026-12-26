@@ -87,8 +87,8 @@ fn set_frame(
 }
 
 fn reorder(st: &mut ToileState, id: &Id<Element>, to: ZTarget) -> ToileOutcome {
-    st.handle_command(ToileCommand::Reorder {
-        node: NodeId::Element(id.clone()),
+    st.handle_command(ToileCommand::ReorderAll {
+        nodes: vec![NodeId::Element(id.clone())],
         to,
     })
 }
@@ -322,8 +322,8 @@ fn a_locked_element_refuses_every_command_but_the_lock() {
         ToileCommand::DeleteElements {
             ids: vec![note.clone()],
         },
-        ToileCommand::Reorder {
-            node: NodeId::Element(note.clone()),
+        ToileCommand::ReorderAll {
+            nodes: vec![NodeId::Element(note.clone())],
             to: ZTarget::Front,
         },
     ] {
@@ -428,8 +428,8 @@ fn a_locked_group_holds_each_member_it_has() {
         ToileCommand::CutElements {
             ids: named(&[&inner]),
         },
-        ToileCommand::Reorder {
-            node: NodeId::Element(note.clone()),
+        ToileCommand::ReorderAll {
+            nodes: vec![NodeId::Element(note.clone())],
             to: ZTarget::Front,
         },
         ToileCommand::UngroupElements {

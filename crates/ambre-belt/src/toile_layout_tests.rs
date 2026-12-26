@@ -38,7 +38,7 @@ async fn card_at(page: &Page, at: (f64, f64)) -> Shown {
     }
 }
 
-/// `TOILE-UI-575`, `TOILE-UI-577`, `TOILE-UI-578`: a press on In a row lines
+/// `TOILE-UI-572`, `TOILE-UI-577`, `TOILE-UI-578`: a press on In a row lines
 /// up the two cards of a frame, 16 apart. The panel then takes no edit of
 /// their place. The right arrow swaps them and the left one swaps them back. Free
 /// places leaves each card where it is and gives its place back to the user.

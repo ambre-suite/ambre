@@ -16,6 +16,11 @@
 //! exist. With `nothing` it names an entry that is no feature, a row that tells
 //! the user to wait, and the page leaves it out.
 //!
+//! The palette names the home of a command as the place to find it (`CHROME-008`).
+//! So a command its home does not show is refused, unless a `gap` line names the
+//! command and says why. A `gap` line whose command its home now shows is refused
+//! too. A line that starts with `in` and a region names a menu of that region.
+//!
 //! The pages are generated, so a page that differs is refused.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -55,6 +60,8 @@ enum Kind {
     Button,
     /// The code runs a command, or lists some for another end.
     Nothing,
+    /// The home of the command does not show it, for the reason the line gives.
+    Gap,
 }
 
 /// One line of the map.
@@ -69,6 +76,14 @@ struct Line<'a> {
     code: Option<&'a str>,
 }
 
+impl Line<'_> {
+    /// Whether the line starts with a place of the code, and not with the id of
+    /// a command or with a region.
+    fn names_a_place(&self) -> bool {
+        self.code.is_none() && self.kind != Kind::Gap && !self.start.starts_with(PART_OF)
+    }
+}
+
 /// A menu or a button that shows a feature, with its name.
 type Shown<'a> = BTreeSet<(Kind, &'a str)>;
 
@@ -79,6 +94,32 @@ struct Feature<'a> {
     shown: Shown<'a>,
     keys: Vec<String>,
     palette: Listing,
+}
+
+/// The word the map puts before a region to name one of its menus.
+const PART_OF: &str = "in ";
+
+/// The name of the region a table writes as `home`, as the palette tags it.
+fn region(home: &str) -> &'static str {
+    match home {
+        "StatusBar" => "Status bar",
+        "ContextPanel" => "Context panel",
+        "CreationBar" => "Creation bar",
+        "ContextMenu" => "Context menu",
+        "AmbreMenu" => "Ambre menu",
+        "AvatarMenu" => "Avatar menu",
+        _ => "",
+    }
+}
+
+/// Whether `home` shows a command: the region itself, or a menu of it.
+fn home_shows(home: &str, shown: &Shown<'_>, lines: &[Line<'_>]) -> bool {
+    shown.iter().any(|(_, name)| {
+        *name == region(home)
+            || lines
+                .iter()
+                .any(|l| l.start.strip_prefix(PART_OF) == Some(home) && l.name == *name)
+    })
 }
 
 /// Whether the command palette lists a feature.
@@ -141,9 +182,11 @@ pub fn judge(records: &Records, read: &dyn Fn(&str) -> Option<String>) -> Judgem
         ));
     }
     let mut said = BTreeSet::new();
+    let mut gaps = BTreeSet::new();
     let mut pages = BTreeMap::new();
     for app in Application::ALL {
         let features = features(records, app, &lines, &shown, &mut said);
+        problems.extend(home_defects(records, app, &lines, &shown, &mut gaps));
         if features.is_empty() {
             problems.push(format!(
                 "no compile gives a command table of {app}, so the gate fails closed"
@@ -160,6 +203,17 @@ pub fn judge(records: &Records, read: &dyn Fn(&str) -> Option<String>) -> Judgem
         pages.insert(page_path(app), page(app, &features, &values));
     }
     problems.extend(hand_defects(&lines, &said, read));
+    problems.extend(
+        lines
+            .iter()
+            .filter(|line| line.kind == Kind::Gap && !gaps.contains(&line.number))
+            .map(|line| {
+                format!(
+                    "{MAP}:{}: the home of {} shows it, or no palette lists it. Remove the line",
+                    line.number, line.start
+                )
+            }),
+    );
     for (path, page) in &pages {
         if read(path).as_ref() != Some(page) {
             problems.push(format!("{path} is stale. Run `just ways-in-write`"));
@@ -201,6 +255,41 @@ fn features<'a>(
         });
     }
     features
+}
+
+/// The commands the palette sends to a home that does not show them. `gaps`
+/// takes the number of each line that says why one is so.
+fn home_defects<'a>(
+    records: &'a Records,
+    app: Application,
+    lines: &[Line<'a>],
+    shown: &BTreeMap<(Application, &'a str), Shown<'a>>,
+    gaps: &mut BTreeSet<LineNo>,
+) -> Vec<String> {
+    let mut problems = Vec::new();
+    for (table, id, title, rest) in entries(records, "way-command", app) {
+        let home = rest.first().copied().unwrap_or_default();
+        let mut seen = shown.get(&(app, id)).cloned().unwrap_or_default();
+        let bar = |line: &&Line<'_>| line.start.strip_prefix("home ") == Some(home);
+        let own = lines.iter().filter(|line| line.code.is_some());
+        seen.extend(
+            own.filter(|l| l.start == id || bar(l))
+                .map(|l| (l.kind, l.name)),
+        );
+        if table != PALETTE_TABLE || home_shows(home, &seen, lines) {
+            continue;
+        }
+        match lines.iter().find(|l| l.kind == Kind::Gap && l.start == id) {
+            Some(line) => {
+                gaps.insert(line.number);
+            }
+            None => problems.push(format!(
+                "the palette of {app} says {title:?} ({id}) is in the {}, which does not show it",
+                region(home)
+            )),
+        }
+    }
+    problems
 }
 
 /// The defects of the lines that name the code of a control.
@@ -275,7 +364,7 @@ fn places<'a>(
         };
         let line = lines
             .iter()
-            .filter(|line| line.code.is_none() && place.starts_with(line.start))
+            .filter(|line| line.names_a_place() && place.starts_with(line.start))
             .max_by_key(|line| line.start.len());
         let Some(line) = line else {
             unknown.insert(place);
@@ -299,7 +388,7 @@ fn places<'a>(
     }));
     for line in lines
         .iter()
-        .filter(|line| line.code.is_none() && !used.contains(&line.number))
+        .filter(|line| line.names_a_place() && !used.contains(&line.number))
     {
         problems.push(format!(
             "{MAP}:{}: no code at {} names a command. Remove the line",
@@ -370,9 +459,10 @@ fn parse<'a>(text: &'a str, problems: &mut Vec<String>) -> Vec<Line<'a>> {
             "menu" => Kind::Menu,
             "button" => Kind::Button,
             "nothing" => Kind::Nothing,
+            "gap" => Kind::Gap,
             other => {
                 problems.push(format!(
-                    "{MAP}:{number}: {other:?} is none of `menu`, `button` and `nothing`"
+                    "{MAP}:{number}: {other:?} is none of `menu`, `button`, `nothing` and `gap`"
                 ));
                 continue;
             }
@@ -381,21 +471,26 @@ fn parse<'a>(text: &'a str, problems: &mut Vec<String>) -> Vec<Line<'a>> {
             problems.push(format!("{MAP}:{number}: the place or the name is empty"));
             continue;
         }
-        // Two bars may show one command, each by its own line.
-        let same = |line: &Line<'_>| {
-            line.start == start && (line.name == name || line.code.is_none() || code.is_none())
-        };
-        if found.iter().any(same) {
-            problems.push(format!("{MAP}:{number}: a second line for {start}"));
-            continue;
-        }
-        found.push(Line {
+        // Two bars may show one command, and a region may hold several menus,
+        // each by a line of its own. A place and a gap take one line.
+        let line = Line {
             number,
             start,
             kind,
             name,
             code,
-        });
+        };
+        let same = |other: &Line<'_>| {
+            other.start == start
+                && (other.name == name
+                    || other.names_a_place() && line.names_a_place()
+                    || other.kind == Kind::Gap && kind == Kind::Gap)
+        };
+        if found.iter().any(same) {
+            problems.push(format!("{MAP}:{number}: a second line for {start}"));
+            continue;
+        }
+        found.push(line);
     }
     found
 }

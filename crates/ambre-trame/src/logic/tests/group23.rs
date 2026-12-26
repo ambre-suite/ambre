@@ -164,13 +164,9 @@ fn a_save_without_a_criterion_keeps_what_the_sheet_shows() {
         }
     )));
 
-    state.handle_command(TrameCommand::ApplyFilter {
-        sheet_id: sheet(),
-        col: Pos::<Col>::new(0),
-        kind: above("3"),
-    });
+    state.filter_column(Pos::<Col>::new(0), above("3"));
     let shared = saved_id(&save(&mut state, "shared", None));
-    state.handle_command(TrameCommand::ClearFilter { sheet_id: sheet() });
+    state.unfilter();
     state.handle_command(TrameCommand::ActivateFilterView { view_id: shared });
     assert_eq!(hidden(&mut state), [true, true, true, false]);
 

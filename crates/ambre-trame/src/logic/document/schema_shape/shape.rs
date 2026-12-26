@@ -436,25 +436,13 @@ pub(in crate::logic::document) fn declared_string_consts(source: &str) -> Vec<St
 /// width, and the coverage assertion fails when it stops having it.
 pub(in crate::logic::document) fn workbook_of_every_key() -> TrameState {
     let mut state = TrameState::with_peer(ambre_core::PeerId::new(1));
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "hello".to_owned(),
-    });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(1),
-        col: Pos::<Col>::new(0),
-        // An anchored reference, so the reading belt freezes how a build
-        // reads one (`TRAME-370`).
-        text: "=$A$1&1+1".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "hello".to_owned());
+    // An anchored reference, so the reading belt freezes how a build reads one
+    // (`TRAME-370`).
+    state.enter_text(Pos::<Row>::new(1), Pos::<Col>::new(0), "=$A$1&1+1");
     // A text behind its quote prefix reads as the text, never as a formula
     // (`TRAME-IO-110`).
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(2),
-        col: Pos::<Col>::new(0),
-        text: "'=1+1".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(2), Pos::<Col>::new(0), "'=1+1".to_owned());
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(0),
         col: Pos::<Col>::new(0),
@@ -489,24 +477,21 @@ pub(in crate::logic::document) fn workbook_of_every_key() -> TrameState {
         row: Pos::<Row>::new(0),
         height: ambre_core::Px::<ambre_core::Doc>::new(33.0),
     });
-    state.handle_command(TrameCommand::MergeCells {
-        rect: crate::CellRect::spanning(
-            crate::CellPos::new(Pos::<Row>::new(3), Pos::<Col>::new(0)),
-            crate::CellPos::new(Pos::<Row>::new(4), Pos::<Col>::new(1)),
-        ),
-    });
+    state.merge_rect(crate::CellRect::spanning(
+        crate::CellPos::new(Pos::<Row>::new(3), Pos::<Col>::new(0)),
+        crate::CellPos::new(Pos::<Row>::new(4), Pos::<Col>::new(1)),
+    ));
     // A list rule over C1:C4, which rejects a value it does not hold
     // (`TRAME-FEAT-020`).
-    state.handle_command(TrameCommand::AddValidation {
-        sheet_id: default_sheet(),
-        range: crate::CellRect::spanning(
+    state.validate(
+        crate::CellRect::spanning(
             crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(2)),
             crate::CellPos::new(Pos::<Row>::new(3), Pos::<Col>::new(2)),
         ),
-        kind: crate::message::ValidationKind::List(vec!["a".to_owned(), "b".to_owned()]),
-        on_invalid: crate::message::ValidationOnInvalid::Reject,
-        message: "a or b".to_owned(),
-    });
+        crate::message::ValidationKind::List(vec!["a".to_owned(), "b".to_owned()]),
+        crate::message::ValidationOnInvalid::Reject,
+        "a or b".to_owned(),
+    );
     // A rule that fills D1:D3 where the cell reads past 5 (`TRAME-FEAT-018`).
     state.handle_command(TrameCommand::AddCondFormat {
         sheet_id: default_sheet(),
@@ -526,14 +511,13 @@ pub(in crate::logic::document) fn workbook_of_every_key() -> TrameState {
         name: crate::logic::test_support::name("N"),
         reference: "A1".to_owned(),
     });
-    state.handle_command(TrameCommand::ApplyFilter {
-        sheet_id: default_sheet(),
-        col: Pos::<Col>::new(0),
-        kind: FilterKind::Condition {
+    state.filter_column(
+        Pos::<Col>::new(0),
+        FilterKind::Condition {
             op: FilterOp::Eq,
             value: "hello".to_owned(),
         },
-    });
+    );
     // The shared filter, saved as a view of the workbook (`TRAME-FEAT-090`).
     state.handle_command(TrameCommand::SaveFilterView {
         name: "greetings".to_owned(),
@@ -567,11 +551,7 @@ pub(in crate::logic::document) fn workbook_of_every_key() -> TrameState {
         .insert(super::super::schema::DefaultsKey::VAlign.as_str(), 1_i64);
     state.doc.commit();
     // A block delete hides its two rows under one register (`TRAME-302`).
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(7),
-        col: Pos::<Col>::new(0),
-        text: "hidden".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(7), Pos::<Col>::new(0), "hidden".to_owned());
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(7),
         col: Pos::<Col>::new(0),
@@ -692,11 +672,11 @@ fn every_declared_key_appears_in_the_shape() {
 fn a_value_changing_leaves_the_shape_alone() {
     let first = workbook_of_every_key();
     let mut second = workbook_of_every_key();
-    second.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "a different cell entirely".to_owned(),
-    });
+    second.enter_text(
+        Pos::<Row>::new(0),
+        Pos::<Col>::new(0),
+        "a different cell entirely".to_owned(),
+    );
     assert_eq!(
         render(&shape_of(&first.doc)),
         render(&shape_of(&second.doc)),

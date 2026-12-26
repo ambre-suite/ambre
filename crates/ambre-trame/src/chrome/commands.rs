@@ -14,7 +14,7 @@
 // (`ambre-spec-commands.md`).
 // ============================================================================
 
-use crate::message::TrameEvent;
+use crate::message::{TrameEvent, ValidationTone};
 use ambre_bus::{DocType, Embed, UiEvent};
 use ambre_chrome::commands::Keymap;
 use ambre_chrome::{CommandStates, MenuEntry, Toasts};
@@ -208,13 +208,16 @@ pub fn notify_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
             ));
         }
         // Validation warning (`trame-cell-editing`): the edit was applied
-        // despite failing a Warn rule -- non-blocking, unlike ValidationError.
-        TrameEvent::ValidationWarning { message, .. } => {
-            toasts.warning(ambre_commands::trf!(
+        // despite failing a Warn or an Info rule -- non-blocking, unlike ValidationError.
+        TrameEvent::ValidationWarning { tone, message, .. } => match tone {
+            ValidationTone::Warning => toasts.warning(ambre_commands::trf!(
                 "Validation warning: {message}",
                 message = message
-            ));
-        }
+            )),
+            ValidationTone::Information => {
+                toasts.info(ambre_commands::trf!("Validation: {message}", message = message));
+            }
+        },
         // Range protection (`trame-cell-editing`, Post-MVP): a local edit was
         // blocked, or a remote delta violated a protection. Both inform the user;
         // neither rolls back.

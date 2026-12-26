@@ -34,6 +34,8 @@ pub mod panel;
 pub mod renderer;
 /// The form state of the multi-column sort dialog.
 pub mod sort_form_state;
+/// The form state of the validation section of the context panel.
+pub mod validation_form_state;
 /// The view of a sheet, which the launcher's frame host drives.
 pub mod view;
 

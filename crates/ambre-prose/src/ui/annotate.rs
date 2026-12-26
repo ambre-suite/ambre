@@ -15,7 +15,8 @@ use crate::logic::layout::run::RunChar;
 use crate::logic::outcome::tree_id;
 use crate::message::DocChar;
 use crate::message::{
-    BlockId, CommentThread, LinkSpan, Page, ProseCommand, SuggestionChange, SuggestionVerdict,
+    BlockId, CommentThread, FindCommand, LinkSpan, Page, ProseCommand, SpellingCommand,
+    SuggestionChange, SuggestionVerdict,
 };
 use crate::ui::answered_span;
 use crate::ui::column::DocPos;
@@ -663,7 +664,7 @@ impl ProseUiState {
             }
             AnnotationIntent::CloseFind => {
                 self.select_match();
-                ProseCommand::FindClose
+                ProseCommand::Find(FindCommand::FindClose)
             }
             AnnotationIntent::Spelling(pick) => {
                 let SpellingMenu {
@@ -676,17 +677,17 @@ impl ProseUiState {
                         let Offered::Ready(found) = suggestions else {
                             return None;
                         };
-                        ProseCommand::CorrectSpelling {
+                        ProseCommand::Spelling(SpellingCommand::CorrectSpelling {
                             block_id,
                             range,
                             replacement: found.get(at.to_index()?)?.clone(),
-                        }
+                        })
                     }
                     crate::ui::commands::SpellingPick::IgnoreAll => {
-                        ProseCommand::IgnoreSpelling { block_id, range }
+                        ProseCommand::Spelling(SpellingCommand::IgnoreSpelling { block_id, range })
                     }
                     crate::ui::commands::SpellingPick::AddToDictionary => {
-                        ProseCommand::AddToDictionary { block_id, range }
+                        ProseCommand::Spelling(SpellingCommand::AddToDictionary { block_id, range })
                     }
                 }
             }

@@ -1,6 +1,7 @@
 //! What the state keeps of the lines a view shows, and what it refuses then
 //! (`TRAME-UI-284`), and a fill whose sheet the reader left (`TRAME-UI-282`).
 
+use crate::logic::gestures;
 use crate::logic::test_support::session;
 use crate::logic::{TrameOutcome, TrameState};
 use crate::message::{LineLayout, SelectionKind, TrameCommand, TrameEvent, TrameRefusal};
@@ -29,8 +30,12 @@ fn followed(rows: u32) -> (TrameState, TrameState) {
     (state, peer)
 }
 
-fn merge(state: &mut TrameState, peer: &mut TrameState, cmd: TrameCommand) -> Vec<TrameEvent> {
-    let delta = peer.handle_command(cmd).update.expect("the peer wrote");
+fn merge(
+    state: &mut TrameState,
+    peer: &mut TrameState,
+    cmd: impl Into<gestures::Gesture>,
+) -> Vec<TrameEvent> {
+    let delta = peer.act(cmd).update.expect("the peer wrote");
     state.apply_remote(&delta)
 }
 
@@ -54,11 +59,7 @@ fn refused(out: &TrameOutcome) -> bool {
 }
 
 fn write(state: &mut TrameState, at: u32, text: &str) -> TrameOutcome {
-    state.handle_command(TrameCommand::SetCellText {
-        row: row(at),
-        col: COL_0,
-        text: text.to_owned(),
-    })
+    state.handle_command(gestures::write(row(at), COL_0, text))
 }
 
 fn text(state: &mut TrameState, at: u32) -> String {
@@ -86,11 +87,7 @@ fn text(state: &mut TrameState, at: u32) -> String {
 fn a_sleeping_view_keeps_three_orders() {
     let (mut state, mut peer) = followed(4);
     for _ in 0..50 {
-        merge(
-            &mut state,
-            &mut peer,
-            TrameCommand::InsertRow { at: row(0) },
-        );
+        merge(&mut state, &mut peer, gestures::insert(row(0)));
         let kept = state.shown_lines.as_ref().map(|s| s.kept.len());
         assert!(kept <= Some(3), "{kept:?} orders are kept");
     }
@@ -106,11 +103,7 @@ fn a_layout_let_go_is_refused_until_the_view_catches_up() {
     let layouts: Vec<_> = (0..6)
         .map(|_| {
             let at = row(0);
-            layout_of(&merge(
-                &mut state,
-                &mut peer,
-                TrameCommand::InsertRow { at },
-            ))
+            layout_of(&merge(&mut state, &mut peer, gestures::insert(at)))
         })
         .collect();
     let shows = |state: &mut TrameState, n: usize| {
@@ -140,17 +133,15 @@ fn a_long_sort_tells_the_lines_of_the_selection() {
         extra: Vec::new(),
         kind: SelectionKind::Cells,
     });
-    let sheet_id = state.active_sheet.clone();
     let events = merge(
         &mut state,
         &mut peer,
-        TrameCommand::SortRange {
-            sheet_id,
-            rect: CellRect::spanning(CellPos::new(row(0), COL_0), CellPos::new(row(2999), COL_0)),
-            sort_col: ambre_core::index::Len::<Col>::ZERO,
-            order: crate::message::SortOrder::Descending,
-            header: crate::message::HeaderRow::Absent,
-        },
+        gestures::sort(
+            CellRect::spanning(CellPos::new(row(0), COL_0), CellPos::new(row(2999), COL_0)),
+            ambre_core::index::Len::<Col>::ZERO,
+            crate::message::SortOrder::Descending,
+            crate::message::HeaderRow::Absent,
+        ),
     );
     let rows = events.iter().find_map(|e| match e {
         TrameEvent::LinesMoved { rows, .. } => Some(rows),
@@ -185,11 +176,7 @@ fn a_fill_of_the_sheet_left_behind_lands_on_its_rows() {
         seen: None,
     });
     state.handle_command(TrameCommand::ActivateSheet { sheet_id: other });
-    merge(
-        &mut state,
-        &mut peer,
-        TrameCommand::InsertRow { at: row(0) },
-    );
+    merge(&mut state, &mut peer, gestures::insert(row(0)));
     state.handle_command(TrameCommand::FillCellEdit {
         session: session(1),
         cells: vec![CellPos::new(row(1), COL_0), CellPos::new(row(2), COL_0)],

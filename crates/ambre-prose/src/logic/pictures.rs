@@ -135,27 +135,10 @@ fn images_of(ir: &mut crate::logic::interop::ProseIr) -> Vec<&mut ambre_prose_fo
 impl ProseState {
     // -- the commands ------------------------------------------------------
 
-    /// Write one picture block at a place in the tree (`PROSE-FEAT-210`).
-    /// The nesting table puts a picture at the root alone, so any other
-    /// parent is refused (`PROSE-FEAT-052`, `PROSE-FEAT-211`).
-    pub(super) fn insert_image(
-        &mut self,
-        parent_id: Option<TreeID>,
-        after_id: Option<TreeID>,
-        address: &Validated<ContentHash>,
-        alt: &Validated<AltText>,
-        size: DisplaySize,
-    ) -> ProseOutcome {
-        let Ok(size) = picture::clamp_display(size) else {
-            return ProseOutcome::refused(ProseRefusal::PictureWithoutArea);
-        };
-        match self.write_image(parent_id, after_id, address, alt, size) {
-            Ok(_) => self.commit_with(Vec::new()),
-            Err(refused) => refused,
-        }
-    }
-
-    /// Mint the block and write its record, without the commit.
+    /// Mint one picture block at a place in the tree and write its record,
+    /// without the commit (`PROSE-FEAT-210`). The nesting table puts a picture
+    /// at the root alone, so any other parent is refused (`PROSE-FEAT-052`,
+    /// `PROSE-FEAT-211`).
     pub(super) fn write_image(
         &mut self,
         parent_id: Option<TreeID>,

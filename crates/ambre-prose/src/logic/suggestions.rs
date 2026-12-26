@@ -14,7 +14,8 @@ use crate::logic::document;
 use crate::logic::document::suggest;
 use crate::logic::outcome::ProseOutcome;
 use crate::message::{
-    EditMode, ProseCommand, ProseEvent, ProseRefusal, SuggestionKind, SuggestionVerdict,
+    EditMode, FindCommand, ProseCommand, ProseEvent, ProseRefusal, SuggestionKind,
+    SuggestionVerdict,
 };
 
 use super::ProseState;
@@ -60,8 +61,9 @@ pub(super) fn passes_while_suggesting(command: &ProseCommand) -> bool {
             ProseCommand::InsertText { .. }
                 | ProseCommand::DeleteText { .. }
                 | ProseCommand::DeleteRange { .. }
-                | ProseCommand::ReplaceOne { .. }
-                | ProseCommand::ReplaceAll { .. }
+                | ProseCommand::Find(
+                    FindCommand::ReplaceOne { .. } | FindCommand::ReplaceAll { .. }
+                )
                 | ProseCommand::Typeset(_)
                 | ProseCommand::StepTableCell { .. }
                 | ProseCommand::StampModified { .. }

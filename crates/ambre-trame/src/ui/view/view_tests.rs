@@ -3,6 +3,7 @@
 //! pipe is detached, a frame paints into a recording surface, and the view
 //! reads a clock the test moves.
 
+use crate::logic::gestures;
 use ambre_canvas::{
     AnchorPublisher, BusyPublisher, FilterOpenPublisher, PerfPublisher, PointerButton, TextInput,
     ThemeControl,
@@ -919,8 +920,7 @@ fn writes(sent: &[TrameCommand]) -> bool {
     sent.iter().any(|c| {
         matches!(
             c,
-            TrameCommand::SetCellText { .. }
-                | TrameCommand::CommitCellEdit { .. }
+            TrameCommand::CommitCellEdit { .. }
                 | TrameCommand::FillCellEdit { .. }
                 | TrameCommand::SetCellsBatch { .. }
                 | TrameCommand::PasteRange { .. }
@@ -1158,11 +1158,7 @@ fn the_number_an_insert_names_is_the_number_it_adds() {
             (TrameCommand::InsertColRight, n_cols),
         ] {
             let mut logic = crate::logic::TrameState::new();
-            logic.handle_command(TrameCommand::SetCellText {
-                row: Pos::new(5),
-                col: Pos::new(5),
-                text: "last".to_owned(),
-            });
+            logic.enter_text(Pos::new(5), Pos::new(5), "last".to_owned());
             logic.handle_command(selection.report());
             logic.handle_command(command);
             let used = logic
@@ -2297,11 +2293,11 @@ fn a_menu_entry_leaves_the_selection_alone() {
     let mut logic = crate::TrameState::new();
     for row in 0..4 {
         for col in 0..3 {
-            logic.handle_command(TrameCommand::SetCellText {
-                row: Pos::<Row>::new(row),
-                col: Pos::<Col>::new(col),
-                text: format!("{}", 10 - row - col),
-            });
+            logic.enter_text(
+                Pos::<Row>::new(row),
+                Pos::<Col>::new(col),
+                format!("{}", 10 - row - col),
+            );
         }
     }
     rig.sent();
@@ -2366,11 +2362,11 @@ fn a_refused_stats_request_fills_the_band_on_a_later_frame() {
         Rig::with_queue(ambre_core::Bounded::<ambre_bus::conduit::ChannelSlots>::of::<1>());
     let mut logic = crate::TrameState::new();
     for row in 0..3 {
-        logic.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(row),
-            col: Pos::<Col>::new(0),
-            text: format!("{}", 10 * (row + 1)),
-        });
+        logic.enter_text(
+            Pos::<Row>::new(row),
+            Pos::<Col>::new(0),
+            format!("{}", 10 * (row + 1)),
+        );
     }
     // The opening frame sends two commands, one frame each.
     for _ in 0..2 {
@@ -2599,11 +2595,7 @@ fn a_refused_clear_leaves_the_cell() {
 fn a_write_the_gate_took_leaves_the_cell_as_it_was() {
     let mut rig = Rig::new();
     let mut logic = crate::TrameState::new();
-    logic.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "kept".to_owned(),
-    });
+    logic.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "kept".to_owned());
     rig.frame();
     let at = |row| CellPos::new(Pos::<Row>::new(row), Pos::<Col>::new(0));
     for command in rig.sent() {
@@ -3151,8 +3143,8 @@ impl Wired {
 
     /// Run one command the shell sends straight to the Logic thread, then
     /// what the view sends back. True when a command emitted a CRDT delta.
-    fn send(&mut self, cmd: TrameCommand) -> bool {
-        let out = self.state.handle_command(cmd);
+    fn send(&mut self, cmd: impl Into<gestures::Gesture>) -> bool {
+        let out = self.state.act(cmd);
         let wrote = out.update.is_some();
         for ev in out.display {
             self.rig.answer(ev);
@@ -3388,32 +3380,30 @@ fn a_paste_keeps_the_zoom_and_is_one_undo_item() {
 #[test]
 fn a_resolved_dialog_keeps_the_zoom_and_is_one_undo_item() {
     use crate::message::{FilterKind, FilterOp, HeaderRow, SortOrder};
-    let sheet = crate::logic::document::schema::default_sheet();
     let writes = [
-        TrameCommand::SortRange {
-            sheet_id: sheet.clone(),
-            rect: CellRect::spanning(
+        gestures::sort(
+            CellRect::spanning(
                 CellPos::new(ROW_0, COL_0),
                 CellPos::new(Pos::<Row>::new(2), COL_2),
             ),
-            sort_col: Len::<Col>::new(0),
-            order: SortOrder::Ascending,
-            header: HeaderRow::Absent,
-        },
-        TrameCommand::ApplyFilter {
-            sheet_id: sheet,
-            col: COL_0,
-            kind: FilterKind::Condition {
+            Len::<Col>::new(0),
+            SortOrder::Ascending,
+            HeaderRow::Absent,
+        ),
+        gestures::filter(
+            COL_0,
+            FilterKind::Condition {
                 op: FilterOp::Gt,
                 value: "4".to_owned(),
             },
-        },
+        ),
         TrameCommand::ReplaceAll {
             query: ambre_bus::app::find::FindText::new("9".to_owned()).map(|text| {
                 ambre_bus::app::find::FindQuery::new(text, crate::FindOptions::default())
             }),
             replacement: "nine".to_owned(),
-        },
+        }
+        .into(),
     ];
     for write in writes {
         let name = format!("{write:?}");

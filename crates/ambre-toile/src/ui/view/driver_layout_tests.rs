@@ -110,7 +110,7 @@ impl Laid {
 
 const ROW: [f64; 3] = [16.0, 92.0, 168.0];
 
-/// `TOILE-UI-575`: a press on a direction lays the content out, and a press on
+/// `TOILE-UI-572`: a press on a direction lays the content out, and a press on
 /// Free places leaves each card where the frame had put it.
 #[test]
 fn the_panel_gives_a_frame_a_rule_and_takes_it_back() {
@@ -128,7 +128,7 @@ fn the_panel_gives_a_frame_a_rule_and_takes_it_back() {
     assert_eq!(laid.at(&first).center(), kurbo::Point::new(300.0, 150.0));
 }
 
-/// `TOILE-UI-576`: a bar shows the place a dragged card takes, and the release
+/// `TOILE-UI-582`: a bar shows the place a dragged card takes, and the release
 /// puts it there. A drag back restores the order.
 #[test]
 fn a_dragged_card_lands_where_the_bar_stood() {
@@ -146,7 +146,7 @@ fn a_dragged_card_lands_where_the_bar_stood() {
     assert_eq!(laid.lefts(), ROW);
 }
 
-/// `TOILE-UI-576`: a card dropped outside leaves the frame, and the others
+/// `TOILE-UI-582`: a card dropped outside leaves the frame, and the others
 /// close the gap. Dropped back at the end, it comes last.
 #[test]
 fn a_card_dropped_outside_leaves_the_frame() {
@@ -179,7 +179,7 @@ fn an_arrow_moves_a_card_one_place() {
     }
 }
 
-/// `TOILE-UI-575`, `TOILE-UI-578`: the panel shows the Layout section for one
+/// `TOILE-UI-572`, `TOILE-UI-578`: the panel shows the Layout section for one
 /// unlocked frame, and says that the frame places a card.
 #[test]
 fn the_panel_model_names_the_rule_and_who_places() {

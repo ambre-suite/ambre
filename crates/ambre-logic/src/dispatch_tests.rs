@@ -6,6 +6,7 @@ use ambre_core::Seq;
 use ambre_core::index::Pos;
 use ambre_prose::message::DocChar;
 use ambre_toile::message::ToileCommand;
+use ambre_trame::logic::gestures;
 use ambre_trame::message::TrameCommand;
 
 /// A `LogicState` wired to two drainable receivers (UI-bound, Sync-bound).
@@ -503,7 +504,7 @@ fn a_prose_spell_check_runs_on_the_converter_thread_and_sync_sees_no_word() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn a_prose_picture_is_asked_for_with_its_document_and_answered_to_it() {
-    use ambre_prose::message::{PictureShown, ProseCommand, ProseEvent};
+    use ambre_prose::message::{PictureShown, ProseEvent};
     let (mut state, ui, sync) = harness();
     let mut thread = converter_thread(&mut state);
     let document_id = Id::<Document>::mint();
@@ -515,14 +516,28 @@ fn a_prose_picture_is_asked_for_with_its_document_and_answered_to_it() {
     };
     let address =
         ambre_core::Validated::<ambre_core::ContentHash>::parse("c".repeat(64)).expect("a hash");
+    match &mut state
+        .docs
+        .get_mut(&document_id)
+        .expect("a live document")
+        .state
+    {
+        DocState::Prose(prose) => prose.insert_picture(
+            None,
+            Some(block),
+            &address,
+            &ambre_core::Validated::default(),
+            ambre_core::Size::new(ambre_core::Px::new(4.0), ambre_core::Px::new(4.0)),
+        ),
+        other => panic!("the registry opened {other:?}"),
+    };
+    // The next edit of the page lays the picture out.
     state.handle_logic_command(LogicCommand::App {
         document_id,
-        command: AppCommand::Prose(ProseCommand::InsertImage {
-            parent_id: None,
-            after_id: Some(block),
-            content_hash: address.clone(),
-            alt: ambre_core::Validated::default(),
-            size: ambre_core::Size::new(ambre_core::Px::new(4.0), ambre_core::Px::new(4.0)),
+        command: AppCommand::Prose(ambre_prose::message::ProseCommand::InsertText {
+            block_id: block,
+            pos: Pos::<DocChar>::ZERO,
+            text: "typed".to_owned(),
         }),
     });
     state.answer_pass();
@@ -721,11 +736,11 @@ fn a_saved_file_opens_back_as_the_document_that_was_saved() {
     state.open_with_identity(document_id, DocType::Trame);
     state.handle_logic_command(LogicCommand::App {
         document_id,
-        command: AppCommand::Trame(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(3),
-            col: Pos::<Col>::new(1),
-            text: "kept".to_owned(),
-        }),
+        command: AppCommand::Trame(gestures::write(
+            Pos::<Row>::new(3),
+            Pos::<Col>::new(1),
+            "kept",
+        )),
     });
     let saved = exported_file_from(&state, document_id);
     let header = ambre_client_core::docfile::read_ambre_plaintext(&ambre_core::Payload::<
@@ -1348,11 +1363,11 @@ fn open_document_materialises_state_before_any_payload() {
 
 /// A mutating Trame command (writes a cell, hence a CRDT delta).
 fn set_cell(text: &str) -> AppCommand {
-    AppCommand::Trame(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: text.into(),
-    })
+    AppCommand::Trame(gestures::write(
+        Pos::<Row>::new(0),
+        Pos::<Col>::new(0),
+        text,
+    ))
 }
 
 /// Seed a live document already carrying `role`, skipping the open handshake.
@@ -1388,11 +1403,11 @@ fn only_an_editor_sweeps_the_lines_an_ended_session_hid() {
     // Another session hid two rows, and no user of it is live here.
     let mut other = TrameState::with_peer(ambre_core::PeerId::new(7));
     for row in 0..4u32 {
-        other.handle_command(TrameCommand::SetCellText {
-            row: ambre_core::index::Pos::new(row),
-            col: ambre_core::index::Pos::new(0),
-            text: row.to_string(),
-        });
+        other.enter_text(
+            ambre_core::index::Pos::new(row),
+            ambre_core::index::Pos::new(0),
+            row.to_string(),
+        );
     }
     other.handle_command(TrameCommand::SetActiveCell {
         row: ambre_core::index::Pos::new(2),
@@ -1931,14 +1946,14 @@ fn a_viewer_neither_aligns_nor_removes_a_picture() {
         let mut prose =
             ambre_prose::ProseState::with_peer(ambre_core::PeerId::new(7)).expect("a document");
         let block = prose.root_blocks()[0];
-        prose.handle_command(ProseCommand::InsertImage {
-            parent_id: None,
-            after_id: Some(block),
-            content_hash: ambre_core::Validated::<ambre_core::ContentHash>::parse("c".repeat(64))
+        prose.insert_picture(
+            None,
+            Some(block),
+            &ambre_core::Validated::<ambre_core::ContentHash>::parse("c".repeat(64))
                 .expect("a hash"),
-            alt: ambre_core::Validated::default(),
-            size: ambre_core::Size::new(ambre_core::Px::new(4.0), ambre_core::Px::new(4.0)),
-        });
+            &ambre_core::Validated::default(),
+            ambre_core::Size::new(ambre_core::Px::new(4.0), ambre_core::Px::new(4.0)),
+        );
         let block_id = prose.root_blocks()[1];
         let document_id = Id::<Document>::mint();
         let mut doc = LiveDoc::new(DocState::Prose(Box::new(prose)));
@@ -2012,14 +2027,13 @@ fn a_viewer_copies_text_and_a_picture() {
     let mut prose =
         ambre_prose::ProseState::with_peer(ambre_core::PeerId::new(7)).expect("a document");
     let text = prose.root_blocks()[0];
-    prose.handle_command(ProseCommand::InsertImage {
-        parent_id: None,
-        after_id: Some(text),
-        content_hash: ambre_core::Validated::<ambre_core::ContentHash>::parse("c".repeat(64))
-            .expect("a hash"),
-        alt: ambre_core::Validated::default(),
-        size: ambre_core::Size::new(ambre_core::Px::new(4.0), ambre_core::Px::new(4.0)),
-    });
+    prose.insert_picture(
+        None,
+        Some(text),
+        &ambre_core::Validated::<ambre_core::ContentHash>::parse("c".repeat(64)).expect("a hash"),
+        &ambre_core::Validated::default(),
+        ambre_core::Size::new(ambre_core::Px::new(4.0), ambre_core::Px::new(4.0)),
+    );
     let picture = prose.root_blocks()[1];
     let document_id = Id::<Document>::mint();
     let mut doc = LiveDoc::new(DocState::Prose(Box::new(prose)));
@@ -2070,13 +2084,13 @@ fn a_copied_picture_takes_its_file_after_its_document_closed() {
         ambre_prose::ProseState::with_peer(ambre_core::PeerId::new(7)).expect("a document");
     let address =
         ambre_core::Validated::<ambre_core::ContentHash>::parse("c".repeat(64)).expect("a hash");
-    prose.handle_command(ProseCommand::InsertImage {
-        parent_id: None,
-        after_id: Some(prose.root_blocks()[0]),
-        content_hash: address.clone(),
-        alt: ambre_core::Validated::default(),
-        size: ambre_core::Size::new(ambre_core::Px::new(4.0), ambre_core::Px::new(4.0)),
-    });
+    prose.insert_picture(
+        None,
+        Some(prose.root_blocks()[0]),
+        &address,
+        &ambre_core::Validated::default(),
+        ambre_core::Size::new(ambre_core::Px::new(4.0), ambre_core::Px::new(4.0)),
+    );
     let picture = prose.root_blocks()[1];
     let document_id = Id::<Document>::mint();
     state
@@ -2252,13 +2266,13 @@ fn a_copied_passage_fetches_its_files_one_by_one() {
         ambre_core::Validated::<ambre_core::ContentHash>::parse(digit.repeat(64)).expect("a hash")
     };
     for digit in ["c", "d"] {
-        prose.handle_command(ProseCommand::InsertImage {
-            parent_id: None,
-            after_id: Some(first),
-            content_hash: address(digit),
-            alt: ambre_core::Validated::default(),
-            size: ambre_core::Size::new(ambre_core::Px::new(4.0), ambre_core::Px::new(4.0)),
-        });
+        prose.insert_picture(
+            None,
+            Some(first),
+            &address(digit),
+            &ambre_core::Validated::default(),
+            ambre_core::Size::new(ambre_core::Px::new(4.0), ambre_core::Px::new(4.0)),
+        );
     }
     let after_id = prose.root_blocks().last().copied();
     prose.handle_command(ProseCommand::InsertBlock {
@@ -5127,10 +5141,12 @@ fn add_to_dictionary_writes_the_word_into_the_settings_and_clears_every_document
     let (document_id, block) = opened[0];
     state.handle_logic_command(LogicCommand::App {
         document_id,
-        command: AppCommand::Prose(ProseCommand::AddToDictionary {
-            block_id: block,
-            range: ambre_core::index::Span::<DocChar>::from_usize_range(0..7),
-        }),
+        command: AppCommand::Prose(ProseCommand::Spelling(
+            ambre_prose::message::SpellingCommand::AddToDictionary {
+                block_id: block,
+                range: ambre_core::index::Span::<DocChar>::from_usize_range(0..7),
+            },
+        )),
     });
     thread.serve();
     state.take_converted();

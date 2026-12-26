@@ -347,7 +347,7 @@ fn row_end(boxes: &[Rect], from: usize) -> usize {
 }
 
 /// The bar that marks the place `slot` among `boxes` in `frame`, across the
-/// direction (`TOILE-UI-576`). It has no thickness: the surface gives it one.
+/// direction (`TOILE-UI-582`). It has no thickness: the surface gives it one.
 pub fn slot_bar(frame: Rect, layout: &AutoLayout, boxes: &[Rect], slot: usize) -> Line {
     let content = content_box(frame, layout.padding);
     let vertical = layout.direction == Direction::Vertical;

@@ -75,8 +75,8 @@ status values are normative in `ambre-spec-template.md`.
 `ambre-spec-toile-schema.md section 3`. An entry joins a tag and an id, so one list addresses both
 element kinds and connectors; the encoding is that document's section 2.
 
-**Command** (`ambre-bus`): `Reorder { node, to }`, one undo item. `ReorderAll { nodes, to }` moves
-each node in turn by the same steps, and commits once, so the whole selection is one undo item
+**Command** (`ambre-bus`): `ReorderAll { nodes, to }` moves each node in turn, and commits once. So
+the whole selection is one undo item
 (`CHROME-173`). The target is absolute or relative:
 
 ```rust
@@ -120,10 +120,10 @@ than over its own contents. The rule and its cost are
 
 | Trigger | Sends |
 |---|---|
-| Bring to Front, Bring Forward, Send Backward, Send to Back, in the context panel | `ReorderAll` with the matching target, over the whole selection (`TOILE-UI-572`, `features/ambre-spec-toile-menus.md`) |
+| Bring to Front, Bring Forward, Send Backward, Send to Back, in the context panel | `ReorderAll` with the matching target, over the whole selection (`TOILE-UI-575`, `features/ambre-spec-toile-menus.md`) |
 | `Ctrl+]` and `Ctrl+[`, one step, and with `Shift` to the end | the same commands (`TOILE-UI-545`) |
-| Bring to Front and Send to Back, in the context menu | the same commands (`TOILE-UI-572`) |
-| Bring to Front, in the selection bar | the same command (`TOILE-UI-572`) |
+| Bring to Front and Send to Back, in the context menu | the same commands (`TOILE-UI-575`) |
+| Bring to Front, in the selection bar | the same command (`TOILE-UI-575`) |
 
 **What the user sees.** The overlap changes and nothing else: the order carries no visible state of
 its own, no layer list and no depth read-out. A selection of several elements is reordered one element

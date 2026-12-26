@@ -7,11 +7,7 @@ use crate::message::FillMode;
 use ambre_core::crdt::CrdtName as _;
 
 fn set(state: &mut TrameState, row: u32, col: u32, text: &str) {
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(row),
-        col: Pos::<Col>::new(col),
-        text: text.to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(row), Pos::<Col>::new(col), text.to_owned());
     // Seal the edit as its own undo item, as the UI's cell exit does.
     state.handle_command(TrameCommand::CommitEdit);
 }
@@ -133,25 +129,17 @@ fn a_structural_edit_moves_an_anchored_reference_with_its_cell() {
     let mut state = grid();
     set(&mut state, 3, 4, "=$B$2+SUM($A$2:A$4)");
     assert_eq!(read_cell(&mut state, 3, 4), "26");
-    state.handle_command(TrameCommand::InsertRow {
-        at: Pos::<Row>::new(0),
-    });
-    state.handle_command(TrameCommand::InsertColumn {
-        at: Pos::<Col>::new(0),
-    });
+    state.insert_line(Pos::<Row>::new(0));
+    state.insert_line(Pos::<Col>::new(0));
     assert_eq!(read_raw(&mut state, 4, 5), "=$C$3+SUM($B$3:B$5)");
     assert_eq!(read_cell(&mut state, 4, 5), "26");
     // The last row of the range goes, then the cell itself.
-    state.handle_command(TrameCommand::DeleteRow {
-        at: Pos::<Row>::new(3),
-    });
+    state.delete_line(Pos::<Row>::new(3));
     assert_eq!(read_raw(&mut state, 3, 5), "=$C$3+SUM($B$3:B$4)");
     assert_eq!(read_cell(&mut state, 3, 5), "19");
     state.handle_command(TrameCommand::Undo);
     assert_eq!(read_raw(&mut state, 4, 5), "=$C$3+SUM($B$3:B$5)");
-    state.handle_command(TrameCommand::DeleteRow {
-        at: Pos::<Row>::new(2),
-    });
+    state.delete_line(Pos::<Row>::new(2));
     assert_eq!(read_raw(&mut state, 3, 5), "=#REF!+SUM($B$3:B$4)");
 }
 
@@ -163,13 +151,12 @@ fn a_sort_moves_an_anchored_cell_and_keeps_an_anchored_range() {
     seed_col_a(&mut state, &["3", "1", "2"]);
     set(&mut state, 4, 1, "=SUM($A$1:A2)");
     set(&mut state, 4, 2, "=$A$1");
-    state.handle_command(TrameCommand::SortRange {
-        sheet_id: default_sheet(),
-        rect: rect(0, 0, 2, 0),
-        sort_col: ambre_core::index::Len::<Col>::new(0),
-        order: SortOrder::Ascending,
-        header: HeaderRow::Absent,
-    });
+    state.sort_rect(
+        rect(0, 0, 2, 0),
+        ambre_core::index::Len::<Col>::new(0),
+        SortOrder::Ascending,
+        HeaderRow::Absent,
+    );
     assert_eq!(read_raw(&mut state, 4, 1), "=SUM($A$1:A2)");
     assert_eq!(read_cell(&mut state, 4, 1), "3");
     assert_eq!(read_raw(&mut state, 4, 2), "=$A$3");
@@ -189,11 +176,7 @@ fn a_reload_and_a_peer_keep_the_anchors() {
     copy_paste(&mut peer, (0, 4), (1, 5));
     assert_eq!(read_raw(&mut peer, 1, 5), "=$A2*C$1");
 
-    let edit = author.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(4),
-        text: "=$A$1".to_owned(),
-    });
+    let edit = author.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(4), "=$A$1".to_owned());
     author.handle_command(TrameCommand::CommitEdit);
     peer.apply_remote(&edit.update.expect("the edit broadcasts"));
     assert_eq!(read_raw(&mut peer, 0, 4), "=$A$1");

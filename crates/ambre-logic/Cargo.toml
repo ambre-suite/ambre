@@ -120,6 +120,9 @@ serde = { workspace = true }
 # The Murmure runtime's state, which the dispatch tests read and plant.
 # Test builds alone.
 ambre-murmure = { path = "../ambre-murmure", features = ["testing"] }
+# The commands a gesture of the page sends. Test builds alone.
+ambre-prose = { path = "../ambre-prose", features = ["testing"] }
+ambre-trame = { path = "../ambre-trame", features = ["testing"] }
 # `Seq::nth` for a test that names a count. Test builds alone, held by
 # `ambre-core/tests/testing_feature.rs` (`ARCH-055`).
 ambre-core = { path = "../ambre-core", features = ["testing"] }

@@ -72,9 +72,9 @@
 | Export... | Ambre menu |  |  | yes |
 | Find and replace | Ambre menu on a phone |  | Ctrl+F | yes |
 | Fit to window | Zoom menu |  | Ctrl+Alt+0, Ctrl+Shift+0 | yes |
-| Footer |  | Creation bar |  | yes |
+| Footer | Creation bar | Creation bar |  | yes |
 | Formatting marks |  |  | Ctrl+Shift+8 | yes |
-| Header |  | Creation bar |  | yes |
+| Header | Creation bar | Creation bar |  | yes |
 | Heading 1 |  | Context panel, Text bar | Ctrl+Alt+1 | yes |
 | Heading 2 |  | Context panel, Text bar | Ctrl+Alt+2 | yes |
 | Heading 3 |  | Text bar | Ctrl+Alt+3 | yes |
@@ -103,7 +103,7 @@
 | Merge horizontally |  | Context panel |  | yes |
 | Merge vertically |  | Context panel |  | yes |
 | New style from selection |  | Context panel |  | yes |
-| Page number |  | Creation bar |  | yes |
+| Page number | Creation bar | Creation bar |  | yes |
 | Page setup... | Ambre menu |  |  | yes |
 | Paste | Context menu |  | Ctrl+V, Shift+Insert | yes |
 | Paste as plain text |  |  | Ctrl+Shift+V | yes |
@@ -137,22 +137,23 @@ The palette lists none of these values.
 | Value | Where |
 | :--- | :--- |
 | Alignment | Context panel |
+| Alignment | Context panel, Text bar on a phone |
 | Body font | Context panel |
 | Borders | Cell bar, Context panel |
 | Bottom margin | Context panel |
 | Column width | Context panel |
 | Decrease indent | Context panel |
-| Different first page | nowhere |
+| Different first page | Context panel |
 | Drop cap | Context panel |
 | Drop cap font | Context panel |
 | Drop cap lines | Context panel |
-| Field | nowhere |
+| Field | Context panel |
 | Fill | Cell bar, Context panel |
 | First-line indent | Context panel |
 | Font | Context panel |
 | Font size | Context panel |
-| Footer | nowhere |
-| Header | nowhere |
+| Footer | Context panel |
+| Header | Context panel |
 | Heading font | Context panel |
 | Highlight | Context panel |
 | Increase indent | Context panel |

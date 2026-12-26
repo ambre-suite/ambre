@@ -2,6 +2,7 @@
 //! (`features/ambre-spec-prose-typographic-punctuation.md`).
 
 use super::*;
+use crate::logic::gestures;
 
 /// A rig over one paragraph of a document in `tag`, the caret at its end.
 fn written_in(tag: &str, text: &str) -> (Rig, BlockId) {
@@ -151,12 +152,12 @@ fn a_language_with_no_rule_keeps_what_was_typed() {
 fn code_and_a_paste_keep_their_characters() {
     // A code mark over the text before the caret.
     let (mut rig, block) = written_in("fr", "let");
-    rig.logic.handle_command(ProseCommand::ApplyMark {
-        block_id: block,
-        range: Span::<DocChar>::from_usize_range(0..3),
-        key: "c".into(),
-        value: None,
-    });
+    rig.logic.handle_command(gestures::mark(
+        block,
+        Span::<DocChar>::from_usize_range(0..3),
+        "c".into(),
+        None,
+    ));
     rig.lay();
     type_slowly(&mut rig, block, TYPED);
     assert_eq!(rig.logic.text_of(&block), Some(format!("let{TYPED}")));

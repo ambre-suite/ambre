@@ -157,7 +157,7 @@ pub struct StyleModel {
     /// The lock states the selection holds. A locked element opens no text and
     /// takes no link (`TOILE-UI-564`).
     pub locks: super::menu::LockMix,
-    /// The one selected frame and its rule (`TOILE-UI-575`). `None` for any
+    /// The one selected frame and its rule (`TOILE-UI-572`). `None` for any
     /// other selection, and for a locked frame.
     pub layout: Option<super::layout::FrameLayout>,
     /// The selection holds two shapes to combine (`TOILE-UI-573`).

@@ -1,7 +1,7 @@
 use super::{AnnotationIntent, Offered, review_intent};
 use crate::logic::layout::run::RunChar;
 use crate::message::DocChar;
-use crate::message::ProseCommand;
+use crate::message::{ProseCommand, SpellingCommand};
 use ambre_core::id::{self, Comment, Id, User};
 use ambre_core::index::{Pos, Span};
 use ambre_core::{Doc, Point, Px, View};
@@ -145,7 +145,10 @@ fn a_secondary_press_on_a_misspelled_word_names_it_and_asks_for_its_suggestions(
     let at = middle(&ui, a, 2, 6);
     assert_eq!(
         ui.secondary_press_spelling(at),
-        Some(ProseCommand::SuggestSpelling { block_id: a, range })
+        Some(ProseCommand::Spelling(SpellingCommand::SuggestSpelling {
+            block_id: a,
+            range
+        }))
     );
     let open = ui.spelling.clone().expect("the menu names the word");
     assert_eq!(open.suggestions, Offered::Waiting);
@@ -192,7 +195,10 @@ fn a_long_press_on_a_misspelled_word_opens_its_spelling_menu() {
     assert_eq!(ui.menu_at, Some(at));
     assert_eq!(
         ui.spelling_ask,
-        Some(ProseCommand::SuggestSpelling { block_id: a, range })
+        Some(ProseCommand::Spelling(SpellingCommand::SuggestSpelling {
+            block_id: a,
+            range
+        }))
     );
     let open = ui.spelling.clone().expect("the menu names the word");
     assert_eq!(open.suggestions, Offered::Waiting);
@@ -221,11 +227,11 @@ fn each_row_of_the_spelling_group_sends_its_command() {
             AnnotationIntent::Spelling(SpellingPick::Suggestion(Pos::from_usize(1))),
             now
         ),
-        Some(ProseCommand::CorrectSpelling {
+        Some(ProseCommand::Spelling(SpellingCommand::CorrectSpelling {
             block_id: a,
             range,
             replacement: word("two"),
-        })
+        }))
     );
     assert_eq!(ui.spelling, None, "a pick ends the menu's word");
     assert_eq!(
@@ -236,7 +242,10 @@ fn each_row_of_the_spelling_group_sends_its_command() {
     ui.secondary_press_spelling(at);
     assert_eq!(
         ui.take_intent(AnnotationIntent::Spelling(SpellingPick::IgnoreAll), now),
-        Some(ProseCommand::IgnoreSpelling { block_id: a, range })
+        Some(ProseCommand::Spelling(SpellingCommand::IgnoreSpelling {
+            block_id: a,
+            range
+        }))
     );
     ui.secondary_press_spelling(at);
     assert_eq!(
@@ -244,7 +253,10 @@ fn each_row_of_the_spelling_group_sends_its_command() {
             AnnotationIntent::Spelling(SpellingPick::AddToDictionary),
             now
         ),
-        Some(ProseCommand::AddToDictionary { block_id: a, range })
+        Some(ProseCommand::Spelling(SpellingCommand::AddToDictionary {
+            block_id: a,
+            range
+        }))
     );
     ui.secondary_press_spelling(at);
     assert_eq!(

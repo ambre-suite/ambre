@@ -1,6 +1,7 @@
 //! The form a typed character takes, on the document.
 
 use super::*;
+use crate::logic::gestures;
 use crate::message::{BlockId, BlockInit, EditMode, ProseCommand};
 use ambre_core::index::Pos;
 
@@ -30,12 +31,12 @@ fn typeset(block: BlockId, at: u32, typed: &str, form: &'static str) -> ProseCom
 #[test]
 fn a_form_is_one_step_and_keeps_the_marks() {
     let (mut state, block) = paragraph("ab 'cd");
-    state.handle_command(ProseCommand::ApplyMark {
-        block_id: block,
-        range: Span::from_usize_range(3..4),
-        key: "b".into(),
-        value: None,
-    });
+    state.handle_command(gestures::mark(
+        block,
+        Span::from_usize_range(3..4),
+        "b".into(),
+        None,
+    ));
     let before = format!("{:?}", state.marks_of(&block));
     state.handle_command(typeset(block, 2, " '", "\u{a0}\u{2019}"));
     assert_eq!(state.text_of(&block).as_deref(), Some("ab\u{a0}\u{2019}cd"));
@@ -59,12 +60,12 @@ fn code_and_a_changed_text_keep_their_characters() {
         let outcome = state.handle_command(wrong);
         assert!(outcome.display.is_empty() && outcome.update.is_none());
     }
-    state.handle_command(ProseCommand::ApplyMark {
-        block_id: block,
-        range: Span::from_usize_range(0..2),
-        key: "c".into(),
-        value: None,
-    });
+    state.handle_command(gestures::mark(
+        block,
+        Span::from_usize_range(0..2),
+        "c".into(),
+        None,
+    ));
     assert!(format!("{:?}", state.marks_of(&block)).contains("\"c\""));
     let outcome = state.handle_command(typeset(block, 1, "'", "\u{2019}"));
     assert!(outcome.update.is_none());

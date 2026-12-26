@@ -11,7 +11,10 @@ use ambre_chrome::commands::ModifierKeys;
 use ambre_client_core::dictionary::SpellWord;
 use ambre_core::Validated;
 use ambre_core::index::Len;
-use ambre_prose::message::{BlockId, BlockInit, BlockType, DropCapPosition, ProseCommand};
+use ambre_prose::logic::gestures;
+use ambre_prose::message::{
+    BlockId, BlockInit, BlockType, DropCapPosition, ProseCommand, SpellingCommand,
+};
 use leptos::prelude::*;
 use wasm_bindgen_test::wasm_bindgen_test;
 
@@ -538,13 +541,17 @@ async fn the_spelling_menu_shows_its_suggestions_and_sends_the_row_pressed() {
         page.press_labelled(".ambre-ctx-item", row).await;
     }
     let picks = page.sent.iter().filter_map(|command| match command {
-        ProseCommand::CorrectSpelling {
+        ProseCommand::Spelling(SpellingCommand::CorrectSpelling {
             range: at,
             replacement,
             ..
-        } => Some((replacement.as_str().to_owned(), *at)),
-        ProseCommand::IgnoreSpelling { range: at, .. } => Some(("ignore".to_owned(), *at)),
-        ProseCommand::AddToDictionary { range: at, .. } => Some(("add".to_owned(), *at)),
+        }) => Some((replacement.as_str().to_owned(), *at)),
+        ProseCommand::Spelling(SpellingCommand::IgnoreSpelling { range: at, .. }) => {
+            Some(("ignore".to_owned(), *at))
+        }
+        ProseCommand::Spelling(SpellingCommand::AddToDictionary { range: at, .. }) => {
+            Some(("add".to_owned(), *at))
+        }
         _ => None,
     });
     let expected = ["the", "ignore", "add"].map(|pick| (pick.to_owned(), range));
@@ -602,16 +609,13 @@ async fn a_letter_typed_at_the_end_of_a_mark_follows_the_registry() {
 
     let mut page = Page::of(|state| {
         let block_id = append(state, BlockInit::Paragraph, "Hello");
-        let _ = state.handle_command(ProseCommand::ApplyMark {
+        let _ = state.handle_command(gestures::mark(
             block_id,
-            range: ambre_core::index::Span::from_usize_range(0..5),
-            key: "a".into(),
-            value: ambre_prose::message::mark::validate_value(
-                &"a".into(),
-                Some("https://example.com"),
-            )
-            .ok(),
-        });
+            ambre_core::index::Span::from_usize_range(0..5),
+            "a".into(),
+            ambre_prose::message::mark::validate_value(&"a".into(), Some("https://example.com"))
+                .ok(),
+        ));
     })
     .await;
     page.press_key("End", PRIMARY).await;

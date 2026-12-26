@@ -58,7 +58,7 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `TRAME-UI-051` | `PRE` | A commit started from the grid MUST read the buffer only after the paint flush applied the queued edits. | this spec section 3 | `ambre_trame::ui::view::view_tests::a_grid_commit_reads_the_buffer_after_the_flush` -- at key time nothing is committed, and the commit after the paint carries both queued insertions | none | verified |
 | `TRAME-UI-160` | `POST` | A commit MUST send the buffer's raw text to the cell the session opened on. | this spec section 2; section 3 | `ambre_trame::logic::tests::group9::a_commit_lands_on_its_cell_after_a_peer_inserts_a_row_above`; `::a_commit_past_the_used_range_follows_an_insert_above`; `ambre_trame::ui::grid::tests::session::a_commit_names_the_session_and_no_position`; `ambre_trame::ui::view::view_tests::moved_lines::the_screen_follows_its_lines_before_an_answer` -- the editor shows the cell it writes; `ambre_belt::trame_grid::tests::a_typed_value_commits_with_enter_and_with_tab` -- in the browser, the value typed reads back in its cell; `ambre_belt::trame_grid::tests::a_text_follows_its_row_when_a_peer_moves_or_deletes_it` -- in two browsers, a peer inserts a row above the open editor | none | verified |
-| `TRAME-UI-054` | `POST` | A commit of empty text MUST clear the cell. | this spec section 3 | `ambre_trame::logic::tests::group1::edited_text_overrides_generated_label` -- it writes a value, then commits an empty `SetCellText`, and reads the cell back blank | none | verified |
+| `TRAME-UI-054` | `POST` | A commit of empty text MUST clear the cell. | this spec section 3 | `ambre_trame::logic::tests::group1::edited_text_overrides_generated_label` -- it writes a value, then commits an empty text, and reads the cell back blank | none | verified |
 | `TRAME-UI-052` | `POST` | A commit MUST close the undo group, so one edit is one undo item. | this spec section 3 | `ambre_trame::logic::tests::group1::undo_then_redo_round_trips_a_cell_edit`; `group2::filtered_column_edit_is_one_undo_item`; `ambre_belt::trame_grid::tests::undo_takes_back_one_edit_and_redo_brings_it_back` -- in the browser, `Ctrl+Z` takes back the second commit alone | none | verified |
 | `TRAME-UI-161` | `POST` | A commit by `Enter` MUST move the selection down. | this spec section 4 | `ambre_trame::ui::view::view_tests::enter_moves_down_and_tab_moves_right`; `ambre_belt::trame_grid::tests::a_typed_value_commits_with_enter_and_with_tab` -- in the browser, the live region names the cell below; `ambre_app::shell::trame_entries::the_formula_bar_edits_from_its_own_keys` | none | verified |
 | `TRAME-UI-171` | `POST` | A commit by `Tab` MUST move the selection right. | this spec section 4 | `ambre_trame::ui::view::view_tests::enter_moves_down_and_tab_moves_right`; `ambre_belt::trame_grid::tests::a_typed_value_commits_with_enter_and_with_tab` -- in the browser, the live region names the cell to the right; `ambre_app::shell::trame_entries::the_formula_bar_edits_from_its_own_keys` | none | verified |
@@ -104,7 +104,8 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TRAME-FEAT-023` | `PRE` | The write MUST be judged against the user the session carries, never an identity read out of the payload. | this spec section 3 | not built | unbuilt -- lands with the `Range protection` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `TRAME-FEAT-021` | `POST` | A `Warn` validation MUST allow the mutation and surface a warning alongside it. | this spec section 3 | `ambre_trame::logic::tests::group18::a_warn_rule_writes_and_warns` -- the value lands with a warning, and an `Info` rule writes it and says nothing | none | verified |
+| `TRAME-FEAT-021` | `POST` | A `Warn` validation MUST allow the mutation and surface a warning alongside it. | this spec section 3 | `ambre_trame::logic::tests::group18::a_warn_rule_writes_and_warns` -- the value lands with a warning | none | verified |
+| `TRAME-FEAT-101` | `POST` | An `Info` validation MUST write the value and show the message of the rule as a plain notice. | this spec section 3 | `ambre_trame::logic::tests::group18::an_info_rule_writes_and_shows_its_message` -- the value lands, with the rule itself as the default words | none | verified |
 | `TRAME-FEAT-047` | `FRAME` | A blocked write MUST emit no CRDT delta. | this spec section 3 | `ambre_trame::logic::tests::group18::a_reject_rule_blocks_the_write_and_names_the_rule` -- no delta, through the cell write and the edit commit | none | verified |
 | `TRAME-FEAT-020` | `FAIL` | A `Reject` validation MUST block the local mutation and name the rule it broke. | this spec section 3; section 5 | `ambre_trame::logic::tests::group18::a_reject_rule_blocks_the_write_and_names_the_rule` -- the cell keeps its value and the error names the rule, the author's message or the rule itself; `ambre_trame::logic::tests::group18::each_validation_kind_admits_what_it_names` -- a list, a decimal and a whole range, a text length; `ambre_trame::logic::tests::group18::a_rule_is_stored_whole_and_replaced_by_an_overlap` -- a whole-column rule after a reload, and one rule replacing another | none | verified |
 | `TRAME-FEAT-048` | `FAIL` | A write by a user a protection does not allow MUST be blocked, and MUST answer with the protection's description. | this spec section 3 | not built | unbuilt -- lands with the `Range protection` Story (`ambre-roadmap.md` MVP) | unimplemented |
@@ -114,7 +115,7 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TRAME-FEAT-081` | `FAIL` | A paste, a fill and a replace-all MUST leave as it was each cell whose value a `Reject` validation refuses, write every other cell, and name the first rule broken. | this spec section 3 | `ambre_trame::logic::tests::group19::a_paste_a_fill_and_a_replace_pass_the_gate` -- the refused cells keep their value, the others land, and one error names the rule | none | verified |
-| `TRAME-FEAT-082` | `POST` | A paste, a fill and a replace-all MUST write each value a `Warn` validation refuses, and warn once. | this spec section 3 | `ambre_trame::logic::tests::group19::a_paste_a_fill_and_a_replace_pass_the_gate` -- the paste over a `Warn` rule lands whole, with one warning | none | verified |
+| `TRAME-FEAT-082` | `POST` | A paste, a fill and a replace-all MUST write each value a `Warn` or an `Info` validation refuses, and show the loudest notice alone. | this spec section 3 | `ambre_trame::logic::tests::group19::a_paste_a_fill_and_a_replace_pass_the_gate` -- the paste over a `Warn` rule lands whole, with one warning; `ambre_trame::logic::tests::group18::a_warning_comes_before_a_message_of_the_same_paste` | none | verified |
 | `TRAME-FEAT-083` | `POST` | A `DateRange` validation MUST admit a value whose date serial lies between its bounds, each end admitted, and refuse every other value. | this spec section 3 | `ambre_trame::logic::tests::group19::a_date_rule_admits_the_dates_between_its_bounds` -- a typed date in range, one past each end, an open end, and a text | none | verified |
 | `TRAME-FEAT-084` | `POST` | A `ListRange` validation MUST admit a value equal, the case folded, to the value a cell of its range shows, and refuse every other value. | this spec section 3 | `ambre_trame::logic::tests::group19::a_list_from_a_range_admits_what_the_range_shows` -- a text, a number, a formula result, and a value the range lacks | none | verified |
 | `TRAME-FEAT-086` | `FAIL` | A `ListRange` validation over more than `LIST_RANGE_MAX_CELLS` cells, or over a sheet no tab carries, MUST be refused as not supported. | this spec section 3 | `ambre_trame::logic::tests::group19::a_list_range_too_large_or_off_the_workbook_is_refused` -- a whole column, and an unknown sheet id | none | verified |
@@ -147,7 +148,10 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-233` | `OBS` | The context panel MUST show the validation section and the conditional formatting section only over a selection that holds such a rule, or once the "+" row opened it, between Sort and filter and Sheet. | this spec section 3; `CHROME-436` | `ambre_trame::ui::data_tools::tests::a_data_section_shows_over_a_rule_or_once_opened`; `ambre_trame::tests::chrome_ui::the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest` -- wasm tier, a rule, its form, then the "+" row | none | verified |
 | `TRAME-UI-234` | `OBS` | The "+" row MUST offer each data section and the comments the panel hides. The context menu of a cell MUST reach the two data sections after the merge, and Comment last. | this spec section 3; `CHROME-209`; `CHROME-436` | `ambre_trame::ui::data_tools::tests::the_plus_row_offers_the_hidden_data_sections`; `ambre_trame::ui::data_tools::tests::the_comments_show_over_a_thread_or_once_opened`; `ambre_trame::tests::chrome_ui::the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest` -- wasm tier, a rule, its form, then the "+" row | none | verified |
 | `TRAME-UI-235` | `OBS` | The list of kinds of validation MUST offer each kind the store keeps, and show the kind of the stored rule. | this spec section 3 | `ambre_trame::ui::data_tools::tests::the_list_of_kinds_covers_every_stored_rule` | none | verified |
-| `TRAME-UI-239` | `OBS` | Each control of a data section MUST send one command over the selection the Logic thread last answered, and none before its first answer. A stored rule MUST fill the form with texts that read back as the same rule. | this spec section 3 | `ambre_trame::ui::data_forms::tests::each_control_becomes_one_command_over_the_selection`; `ambre_trame::ui::data_forms::tests::a_stored_rule_fills_the_form`; `ambre_trame::tests::chrome_ui::the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest` -- wasm tier, a rule, its form, then the "+" row | none | verified |
+| `TRAME-UI-239` | `OBS` | Each control of a data section MUST send one command over the selection the Logic thread last answered, and none before its first answer. A stored rule MUST fill the form with texts that read back as the same rule. | this spec section 3 | `ambre_trame::ui::data_forms::tests::each_control_becomes_one_command_over_the_selection`; `ambre_trame::ui::data_forms::tests::a_stored_rule_fills_the_form`; `ambre_trame::ui::validation_form_state::tests::a_save_asks_for_each_value_the_user_gave`; `ambre_trame::ui::validation_form_state::tests::a_repeated_answer_keeps_the_typed_values_and_a_new_selection_drops_them`; `ambre_trame::tests::chrome_ui::the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest` -- wasm tier, a rule, its form, then the "+" row | none | verified |
+| `TRAME-UI-305` | `OBS` | The list of an invalid entry MUST offer to refuse it, to show a warning and to show a message. | this spec section 3; `TRAME-FEAT-020`; `TRAME-FEAT-021` | `ambre_trame::ui::validation_form_state::tests::the_list_offers_each_behaviour_of_an_invalid_entry` | none | verified |
+| `TRAME-UI-306` | `OBS` | The list of an invalid entry MUST show the behaviour the stored rule holds. | this spec section 3; `TRAME-UI-239` | `ambre_trame::ui::validation_form_state::tests::a_rule_that_shows_a_message_fills_the_form_and_saves_the_same` | none | verified |
+| `TRAME-UI-307` | `OBS` | The notice of an `Info` validation MUST show as an information, and the one of a `Warn` validation as a warning. | this spec section 3; `TRAME-FEAT-101` | `ambre_trame::tests::chrome_ui::a_rule_speaks_in_its_own_tone` -- wasm tier, the two toasts | none | verified |
 
 ### 1.12 Show the values of a list cell
 
@@ -174,11 +178,11 @@ status values are normative in `ambre-spec-template.md`.
 
 
 * **Budget.** four rows of `ambre-spec-budgets.md section 1` -- the keystroke to a draft, the
-  keystroke to CRDT confirmation, `SetCellText` to the viewport, the autocompletion. Every one of
+  keystroke to CRDT confirmation, a cell write to the viewport, the autocompletion. Every one of
   them reads **none exists**.
 * **Boundary.** none: the draft lives on the UI thread, where `UI-THREAD-004` bans a network,
   crypto or persistence path. The committed text reaches the relay sealed (`ZK-001`).
-* **Verification.** 75 `verified`, 8 `unimplemented`. What holds is the commit path into the
+* **Verification.** 79 `verified`, 8 `unimplemented`. What holds is the commit path into the
   document, and where it lands once a peer moves or deletes the lines under it. A native test drives
   `TrameView` key by key, through the commit, the cancel, the fill and the formula bar. The
   validation gate holds through a write, a commit and a merged delta. Three unbuilt rows are the
@@ -221,7 +225,6 @@ never enter it (`TRAME-010`).
 | `TrameEvent::LinesMoved { from, to, rows, cols }` | Logic to UI | where the lines of the sheet went, as runs, and the two layouts the change stands between. It comes before every other event of the change |
 | `TrameCommand::Shows { layout }` | UI to Logic | the layout the view shows from here on. `None` at its first frame |
 | `TrameEvent::EditSeedStale { session, text }` | Logic to UI | the text the cell holds, when the editor opened on another one |
-| `TrameCommand::SetCellText { row, col, text }` | UI to Logic | the raw text for a position, resolved on arrival. The clear path and the file paths send it |
 | `TrameCommand::SetCellsBatch { cells }` | UI to Logic | one text per cell, written as a single undo item |
 | `TrameCommand::CommitEdit` | UI to Logic | nothing. It closes the undo group the edit opened |
 
@@ -344,7 +347,7 @@ pub enum RangeBounds { Exclusive, Inclusive }            // `Exclusive` by defau
 pub enum ValidationOnInvalid {
     Reject,   // block the write (`TRAME-FEAT-020`)
     Warn,     // write, and warn (`TRAME-FEAT-021`)
-    Info,     // mark the cell, and nothing else
+    Info,     // write, and show the message as a plain notice (`TRAME-FEAT-101`)
 }
 ```
 
@@ -369,12 +372,13 @@ rule.
    (`TRAME-FEAT-023`);
 3. find the validation covering the cell, and test the value against it;
 4. refuse the write on a failing `Reject` rule, and emit no delta (`TRAME-FEAT-020`);
-5. write, and add a warning to the reply, on a failing `Warn` rule (`TRAME-FEAT-021`). An empty
-   text and a formula pass: the rule reads what the user types;
+5. write, and add a warning to the reply, on a failing `Warn` rule (`TRAME-FEAT-021`). A failing
+   `Info` rule adds a plain notice instead (`TRAME-FEAT-101`). An empty text and a formula pass:
+   the rule reads what the user types;
 6. on a paste, a fill or a replace-all, take each cell through steps 3 to 5 against the rules read
    once for the batch. A refused cell keeps its value and the rest land, in one undo item. One error
-   names the first rule broken, and one warning the first rule warned (`TRAME-FEAT-081`,
-   `TRAME-FEAT-082`);
+   names the first rule broken, and one notice shows the first warning, or the
+   first message when no rule warned (`TRAME-FEAT-081`, `TRAME-FEAT-082`);
 7. continue into the ordinary path: mutate, recompute, broadcast.
 
 **Steps, when a remote delta arrives:** the delta is applied first and tested afterwards. The
@@ -532,7 +536,7 @@ mockup (`TRAME-UI-203`). The owner ruled the four on 2026-12-10.
 | A remote delta is applied even when it violates a local rule | refusing the remote delta | it breaks convergence, leaving two peers on two documents, which costs more than a value out of range. So a rule is an input aid, never an integrity barrier, and the configuration surface must say so |
 | Protection is enforced by the client, not by the server | a server-side check | it would need the plaintext. The relay is blind and holds ciphertext, so it cannot read a range, let alone judge a write against one. A modified client can therefore bypass a protection, and the invitation surface must say so |
 | A protection names its owner by user, not by device key | storing the public key, which is what the earlier design carried | a device key rotates when a member is revoked, and every protection naming one would then refuse its own owner |
-| A filled selection is one batch command | `SetCellText` in a loop | a stream of one command per cell would be one undo item per cell, and an undo of "type this everywhere" must be one step |
+| A filled selection is one batch command | one command per cell, in a loop | a stream of one command per cell would be one undo item per cell, and an undo of "type this everywhere" must be one step |
 | Both completions are answered on the UI thread | asking the Logic thread for the candidate list on each keystroke | a completion appears between two keystrokes, and a round trip cannot promise that. The function catalogue is fixed at compile time and the neighbouring values are already in the current window |
 
 ---

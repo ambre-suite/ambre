@@ -102,7 +102,7 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|
 | bolds `B2` | fills `B2` red | one whole style, elected by LWW | one of the two styles on both screens, never bold *and* red (`TRAME-016`) | `ambre_trame::logic::convergence_tests::concurrent_whole_cell_style_edits_do_not_blend_across_containers` |
 | restyles `A1:C3` | restyles `B1:B5` | each cell one writer's | the overlap split cell by cell between them; every single cell internally whole | `ambre_trame::logic::convergence_tests::subset_style_edit_does_not_tear_a_whole_cell_rewrite` |
-| bolds `B2` | types `9` into `B2` | both: text and style are separate registers | the new value, in bold | the same property, whose op set carries `SetCellText` and `SetCellStyle` |
+| bolds `B2` | types `9` into `B2` | both: text and style are separate registers | the new value, in bold | the same property, whose op set carries a cell write and `SetCellStyle` |
 | bolds `B2` | deletes row 2 | no cell, and no style | the row gone on both screens, its styles purged (`TRAME-082`) | none -- the purge covers styles, the axis metrics it leaves are section 6 there |
 
 A selection is not the unit of convergence: `SetCellStyle` writes one register per cell. Two

@@ -249,8 +249,8 @@ bound holds each field on its own, so the far edge of a box can reach twice the 
 | `Delete` or `Backspace` | `DeleteElements` over the selection (`TOILE-UI-545`) |
 | an arrow key, alone or with `Shift` or `Ctrl` | `MoveElements` by one world unit, or ten, or along the grid while the user keeps the snap on (`TOILE-UI-426`) |
 | the style controls | `RestyleElements` (`features/ambre-spec-toile-styles.md`) |
-| Lock and Unlock, in the context panel or the context menu | `LockElements` (`TOILE-UI-572`, `features/ambre-spec-toile-menus.md`) |
-| the eight align and distribute entries, in the context panel or the context menu | `AlignElements` (`TOILE-UI-572`, `features/ambre-spec-toile-menus.md`) |
+| Lock and Unlock, in the context panel or the context menu | `LockElements` (`TOILE-UI-575`, `features/ambre-spec-toile-menus.md`) |
+| the eight align and distribute entries, in the context panel or the context menu | `AlignElements` (`TOILE-UI-575`, `features/ambre-spec-toile-menus.md`) |
 
 **What a lock looks like.** A locked element shows no handles and no click picks it, so it stops
 absorbing clicks over a background someone drew on

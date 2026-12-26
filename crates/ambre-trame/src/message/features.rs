@@ -33,7 +33,7 @@ pub enum FillMode {
 }
 
 /// One key of a multi-column sort
-/// ([`TrameCommand::SortRangeMulti`](super::TrameCommand::SortRangeMulti),
+/// ([`TrameCommand::SortSelectionMulti`](super::TrameCommand::SortSelectionMulti),
 /// `trame-sort`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SortKey {
@@ -384,8 +384,18 @@ pub enum ValidationOnInvalid {
     Reject,
     /// Allow the mutation but warn -> [`TrameEvent::ValidationWarning`](super::TrameEvent::ValidationWarning).
     Warn,
-    /// Visual indicator only.
+    /// Allow the mutation and show the message of the rule, as a plain notice.
     Info,
+}
+
+/// How loud a rule speaks of a value it let in (`trame-cell-editing`). The
+/// louder tone is the greater.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum ValidationTone {
+    /// The message of a [`ValidationOnInvalid::Info`] rule.
+    Information,
+    /// The message of a [`ValidationOnInvalid::Warn`] rule.
+    Warning,
 }
 
 /// The unit tests of the features module.

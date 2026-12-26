@@ -82,11 +82,11 @@ impl Page {
         state.set_user_id(Id::<User>::mint());
         state.set_display_name(Validated::<DisplayName>::parse("Ada").unwrap());
         for (row, col, text) in cells {
-            let _ = state.handle_command(TrameCommand::SetCellText {
-                row: Pos::<Row>::new(*row),
-                col: Pos::<Col>::new(*col),
-                text: (*text).to_owned(),
-            });
+            let _ = state.enter_text(
+                Pos::<Row>::new(*row),
+                Pos::<Col>::new(*col),
+                (*text).to_owned(),
+            );
         }
         let id = Id::<Document>::mint();
         let address = super::page::address();

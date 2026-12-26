@@ -106,11 +106,11 @@ fn a_freeze_writes_the_frozen_pane_alone() {
         name: crate::logic::test_support::sheet("Two"),
     });
     for (row, col) in [(0, 0), (4, 2)] {
-        state.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(row),
-            col: Pos::<Col>::new(col),
-            text: "kept".to_owned(),
-        });
+        state.enter_text(
+            Pos::<Row>::new(row),
+            Pos::<Col>::new(col),
+            "kept".to_owned(),
+        );
     }
     let pane_map = SheetContainer::of(SheetRoot::Frozen, &state.active_sheet.clone());
     let rest = |state: &TrameState| {
@@ -155,11 +155,11 @@ fn rows_and_columns_frozen_at_once_both_hold() {
 fn an_answer_far_from_the_top_carries_the_frozen_bands() {
     let mut state = TrameState::new();
     for (row, col) in [(0, 0), (0, 25), (50, 0), (50, 25), (1, 9), (30, 25)] {
-        state.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(row),
-            col: Pos::<Col>::new(col),
-            text: format!("r{row}c{col}"),
-        });
+        state.enter_text(
+            Pos::<Row>::new(row),
+            Pos::<Col>::new(col),
+            format!("r{row}c{col}"),
+        );
     }
     freeze(&mut state, 0, 0, FreezeIntent::RowsThroughActive);
     freeze(&mut state, 0, 0, FreezeIntent::ColsThroughActive);

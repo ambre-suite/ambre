@@ -284,14 +284,6 @@ impl SheetIndex {
         self.cols.pos(id).is_some()
     }
 
-    /// The index after the line `uid` of axis `L` is deleted, derived from
-    /// this one with no read of the document. `None` when only a read can tell
-    /// ([`AxisView::remove_line`]).
-    pub(crate) fn without_line<L: AxisOrder>(mut self, uid: &Uid) -> Option<SheetIndex> {
-        L::view_mut(&mut self).remove_line(uid)?;
-        Some(self)
-    }
-
     /// The index after the minted line `uid` of axis `L` is inserted before
     /// position `at`, derived from this one with no read of the document.
     /// `None` when only a read can tell ([`AxisView::insert_minted`]).

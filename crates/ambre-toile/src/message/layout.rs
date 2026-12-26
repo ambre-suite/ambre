@@ -95,7 +95,7 @@ pub struct AutoLayout {
 
 impl AutoLayout {
     /// The rule a frame takes with `direction`, before the user sets a field
-    /// (`TOILE-UI-575`).
+    /// (`TOILE-UI-572`).
     #[must_use]
     pub const fn new(direction: Direction) -> Self {
         Self {

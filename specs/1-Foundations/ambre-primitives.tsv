@@ -656,8 +656,8 @@ ambre-prose | src/message/command.rs | crate::message::command | ProseCommand::I
 ambre-prose | src/message/command.rs | crate::message::command | ProseCommand::InsertText.text | field | String	free-text	user content
 ambre-prose | src/message/command.rs | crate::message::command | ProseCommand::Paste.html | field | Option<String>	free-text	user content
 ambre-prose | src/message/command.rs | crate::message::command | ProseCommand::Paste.text | field | String	free-text	user content
-ambre-prose | src/message/command.rs | crate::message::command | ProseCommand::ReplaceAll.replacement | field | String	free-text	user content
-ambre-prose | src/message/command.rs | crate::message::command | ProseCommand::ReplaceOne.replacement | field | String	free-text	user content
+ambre-prose | src/message/find.rs | crate::message::find | FindCommand::ReplaceAll.replacement | field | String	free-text	user content
+ambre-prose | src/message/find.rs | crate::message::find | FindCommand::ReplaceOne.replacement | field | String	free-text	user content
 ambre-prose | src/message/command.rs | crate::message::command | ProseCommand::ReplyToComment.text | field | String	free-text	user content
 ambre-prose | src/message/command_meta.rs | crate::message::command_meta | ProseCommand::is_mutating() | ret | bool	generic	predicate
 ambre-prose | src/message/event.rs | crate::message::event | ProseEvent::Clipboard.html | field | String	free-text	user content
@@ -746,15 +746,12 @@ ambre-trame | src/message/clipboard.rs | crate::message::clipboard | ClipboardPa
 ambre-trame | src/message/clipboard.rs | crate::message::clipboard | ClipboardPayload::grid() | ret | IdxVec<Row,IdxVec<Col,String>>	free-text	cell text laid out as a grid
 ambre-trame | src/message/clipboard.rs | crate::message::clipboard | escape_html(text) | param | &str	free-text	cell text escaped into the HTML table
 ambre-trame | src/message/clipboard.rs | crate::message::clipboard | escape_html(out) | param | &mut String	generic	the HTML table being built
-ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::AddValidation.message | field | String	free-text	cell text / query / user message
 ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::BeginCellEdit.seen | field | Option<String>	free-text	the text the grid held as the editor opened
 ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::CommitCellEdit.text | field | String	free-text	cell text / query / user message
 ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::DefineName.reference | field | String	free-text	the A1 reference text the user typed; only the Trame engine parses it, against the live sheets, so no type holds its parse on the bus
-ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::PasteText.text | field | String	free-text	cell text / query / user message
 ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::ReplaceAll.replacement | field | String	free-text	cell text / query / user message
 ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::ReplaceOne.replacement | field | String	free-text	cell text / query / user message
 ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::SaveFilterView.name | field | String	free-text	user label of a filter view
-ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::SetCellText.text | field | String	free-text	cell text / query / user message
 ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::SetCellsBatch.cells | field | Vec<(CellPos,String)>	free-text	cell text / query / user message
 ambre-trame | src/message/command/protection.rs | crate::message::command::protection | ProtectionWrite::Set.description | field | String	free-text	cell text / query / user message
 ambre-trame | src/message/command/classify.rs | crate::message::command::classify | TrameCommand::is_mutating() | ret | bool	generic	predicate
@@ -2150,11 +2147,9 @@ ambre-prose | src/logic/ids.rs | crate::logic::ids | pack::VERSION | const | u12
 ambre-prose | src/logic/interop/apply/build.rs | crate::logic::interop::apply::build | accepts() | ret | bool	generic	whether an imported block type may sit under the parent the import plans for it
 ambre-prose | src/logic/interop/apply/build.rs | crate::logic::interop::apply::build | cell_styled() | ret | bool	generic	whether a table cell stores a look of its own, which an export reports as lost
 ambre-prose | src/logic/marks.rs | crate::logic::marks | KeySeen::with(carried) | param | bool	generic	whether the run folded in carries the key, a fact that selects no mode
-ambre-prose | src/logic/marks.rs | crate::logic::marks | ProseState::apply_mark(value) | param | Option<&str>	generic	the raw value a command carries; validate_value turns it into a MarkValue before the document is touched
 ambre-prose | src/logic/marks.rs | crate::logic::marks | ProseState::resolved_runs() | ret | Vec<(String,ResolvedStyle)>	free-text	one block's text run by run, each with the style the cascade resolves for it
 ambre-prose | src/logic/marks.rs | crate::logic::marks | RUN_MARKS | const | &str	foreign-api	a key of Loro's own rich-text delta
 ambre-prose | src/logic/marks.rs | crate::logic::marks | RUN_TEXT | const | &str	foreign-api	a key of Loro's own rich-text delta
-ambre-prose | src/logic/marks.rs | crate::logic::marks | refused_as(value) | param | Option<&str>	generic	the raw value validate_value refused, echoed in the refusal; a refused value is by definition no MarkValue
 ambre-prose | src/logic/marks.rs | crate::logic::marks | ProseState::used_colours::ROW | const | usize	generic	the most colours one row of the picker holds, compared against the length of each list
 ambre-prose | src/logic/marks.rs | crate::logic::marks | ProseState::used_markers::ROW | const | usize	generic	the most markers one row of a marker menu holds, compared against the length of each list
 ambre-prose | src/logic/state.rs | crate::logic::state | ProseState::adopt_session() | ret | bool	generic	whether the engine took the session identity; false leaves the document as it was
@@ -3023,7 +3018,6 @@ ambre-trame | src/logic/cells.rs | crate::logic::cells | TrameState::cell_text()
 ambre-trame | src/logic/cells.rs | crate::logic::cells | TrameState::write_cells(cells) | param | Vec<(CellPos,String)>	free-text	cell text / query / user message
 ambre-trame | src/logic/cells.rs | crate::logic::cells | shown_cells() | ret | (Vec<(CellPos,&'a String,&'a LoroValue)>,LineRead)	foreign-api	the stored keys and values of a Loro map, each placed on its grid cell
 ambre-trame | src/logic/cells.rs | crate::logic::cells | shown_cells(entries) | param | impl IntoIterator<Item=(&'a String,&'a LoroValue)>	foreign-api	the entries of a Loro map value, as the map hands them out
-ambre-trame | src/logic/clipboard.rs | crate::logic::clipboard | TrameState::paste_text(text) | param | &str	free-text	free text: user content, label, message or display string
 ambre-trame | src/logic/fill.rs | crate::logic::fill | Series::Linear.step | field | f64	math	a term inside a formula: the step of a fill series, 1 for a lone number, else the difference of two finite sources, infinite past the largest number
 ambre-trame | src/logic/fill.rs | crate::logic::fill | Term.0 | field | i64	newtype-inner	newtype inner field
 ambre-trame | src/logic/fill.rs | crate::logic::fill | TrameState::carries_style() | ret | bool	generic	predicate: whether a cell holds a style a fill carries
@@ -3074,8 +3068,10 @@ ambre-trame | src/logic/packing.rs | crate::logic::packing | format_number(curre
 ambre-trame | src/logic/named.rs | crate::logic::named | TrameState::canonical_name_reference(reference) | param | &str	generic	the A1 reference text a DefineName command carries, before it is parsed; DefineName.reference is free-text
 ambre-trame | src/logic/sheets.rs | crate::logic::sheets | TrameState::hold_default_sheet() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/logic/named.rs | crate::logic::named | TrameState::name_target(reference) | param | &str	generic	the A1 reference text a DefineName command carries, before it is parsed; DefineName.reference is free-text
+ambre-trame | src/logic/named.rs | crate::logic::named | TrameState::is_readable() | ret | bool	generic	predicate result: whether the grammar reads a word as a name
+ambre-trame | src/logic/rename_name.rs | crate::logic::rename_name | renamed() | ret | Option<String>	generic	renderer over the stored text of a formula
+ambre-trame | src/logic/rename_name.rs | crate::logic::rename_name | renamed(text) | param | &str	generic	the stored text of a formula, parsed at once
 ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | TrameState::after_line_removal(filter_dropped) | param | bool	generic	fact passed in (state predicate), not a mode selector
-ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | TrameState::purge_axis() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | may_qualify() | ret | bool	generic	predicate
 ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | may_qualify(body) | param | &str	generic	the stored formula text the walk reads
 ambre-trame | src/logic/styles.rs | crate::logic::styles | TrameState::cell_is_numeric() | ret | bool	generic	predicate or did-it-change return
@@ -3834,7 +3830,6 @@ ambre-trame | src/logic/formula/engine.rs | crate::logic::formula::engine | Form
 ambre-trame | src/logic/formula/identity.rs | crate::logic::formula::identity | NamedCell::placed_in() | ret | bool	generic	predicate
 ambre-trame | src/logic/formula/identity.rs | crate::logic::formula::identity | follows_on() | ret | bool	generic	predicate
 ambre-trame | src/logic/state.rs | crate::logic::state | TrameState.engine_skipped | field | bool	local	whether the last reseed left a stored cell out of the engine; only the impl of TrameState writes it, and it never leaves the Logic thread
-ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | Removal.filter_dropped | field | bool	local	whether the active filter went with the removed line; a private struct that lives inside one structural edit
 ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | TrameState::engine_needs_reseed() | ret | bool	generic	predicate
 ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | Read.key | field | &'a str	foreign-api	a stored cell key as Loro reports it, handed back to the map insert of the rewrite
 ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | Read.text | field | &'a str	generic	the stored formula text the walk reads, before it is parsed
@@ -6322,11 +6317,11 @@ ambre-chrome | src/cell/actions.rs | crate::cell::actions | CellFill(reset_label
 ambre-chrome | src/cell/actions.rs | crate::cell::actions | cell_parts() | ret | Vec<String>	foreign-api	the data-cell-part names the DOM holds, which a test compares
 ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | data_tools_v15() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/logic/validations.rs | crate::logic::validations | StoredRule::List.0 | field | Vec<String>	free-text	the values a list rule admits, as its author typed them, stored whole in the register
+ambre-trame | src/logic/validations.rs | crate::logic::validations | Notice.message | field | String	free-text	user-facing message an author writes for a rule, shown on a write it let in
 ambre-trame | src/logic/validations.rs | crate::logic::validations | TrameState::add_validation(message) | param | String	free-text	user-facing message an author writes for a rule, shown on a refusal
 ambre-trame | src/logic/validations.rs | crate::logic::validations | TrameState::delete_validations_over() | ret | bool	generic	predicate result
 ambre-trame | src/logic/validations.rs | crate::logic::validations | TrameState::refuse_write(message) | param | String	free-text	user-facing message
 ambre-trame | src/logic/validations.rs | crate::logic::validations | TrameState::validate_write(text) | param | &str	free-text	the text a user typed into a cell, judged before it is written
-ambre-trame | src/logic/validations.rs | crate::logic::validations | TrameState::warn_write(message) | param | String	free-text	user-facing message
 ambre-trame | src/logic/validations.rs | crate::logic::validations | VALIDATION_MAX_ENTRIES | const | usize	local	the most entries a walk of the validation map reads, the bound the take of the walk compares against
 ambre-trame | src/logic/validations.rs | crate::logic::validations | Validation.message | field | String	free-text	user-facing message an author writes for a rule, shown on a refusal
 ambre-trame | src/logic/validations.rs | crate::logic::validations | Validation::admits() | ret | bool	generic	predicate result
@@ -6334,7 +6329,6 @@ ambre-trame | src/logic/validations.rs | crate::logic::validations | Validation:
 ambre-trame | src/logic/validations.rs | crate::logic::validations | Validation::message_or_rule() | ret | String	free-text	user-facing message
 ambre-trame | src/logic/validations.rs | crate::logic::validations | ValidationRecord.message | field | String	free-text	user-facing message an author writes for a rule, shown on a refusal
 ambre-trame | src/logic/validations.rs | crate::logic::validations | Verdict::Reject.0 | field | String	free-text	user-facing message
-ambre-trame | src/logic/validations.rs | crate::logic::validations | Verdict::Warn.0 | field | String	free-text	user-facing message
 ambre-trame | src/logic/validations.rs | crate::logic::validations | read_validation(key) | param | &str	generic	the key of a Loro map entry, the cell key text the index places
 ambre-trame | src/logic/validations.rs | crate::logic::validations | within() | ret | bool	generic	predicate result
 ambre-trame | src/logic/validations.rs | crate::logic::validations | within(n) | param | f64	math	a number a cell holds, compared with the two limits of a range
@@ -6919,3 +6913,27 @@ ambre-primitives | src/ways.rs | crate::ways | places(problems) | param | &mut V
 ambre-murmure | src/logic/channel/pinning.rs | crate::logic::channel::pinning | read_pin(key) | param | &str	foreign-api	a pinned map key as Loro hands it back, parsed into an Id<Message> at once
 ambre-murmure | src/logic/document/schema/admission.rs | crate::logic::document::schema::admission | pins_v5() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-murmure | src/logic/document/schema/containers.rs | crate::logic::document::schema::containers | <PinKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-prose | src/logic/gestures.rs | crate::logic::gestures | on_the_bar() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-trame | src/logic/gestures.rs | crate::logic::gestures | TrameState::enter_text(text) | param | impl Into<String>	free-text	cell text / query / user message
+ambre-trame | src/logic/gestures.rs | crate::logic::gestures | TrameState::paste_plain(text) | param | impl AsRef<str>	free-text	cell text / query / user message
+ambre-trame | src/logic/gestures.rs | crate::logic::gestures | TrameState::validate(message) | param | String	free-text	cell text / query / user message
+ambre-trame | src/logic/gestures.rs | crate::logic::gestures | enter(text) | param | impl Into<String>	free-text	cell text / query / user message
+ambre-trame | src/logic/gestures.rs | crate::logic::gestures | paste_text(text) | param | &str	free-text	cell text / query / user message
+ambre-trame | src/logic/gestures.rs | crate::logic::gestures | write(text) | param | impl Into<String>	free-text	cell text / query / user message
+ambre-trame | src/message/clipboard.rs | crate::message::clipboard | ClipboardPayload::of_text(text) | param | &str	free-text	cell text / query / user message
+ambre-trame | src/chrome/data_panel.rs | crate::chrome::data_panel | typed_field(name) | param | String	free-text	the accessible name of a text field
+ambre-trame | src/chrome/data_panel.rs | crate::chrome::data_panel | typed_field(on_typed) | param | impl Fn(String)+'static	free-text	the text a person types into the field, as ValidationForm holds it
+ambre-trame | src/chrome/data_panel.rs | crate::chrome::data_panel | typed_field(shown) | param | fn(&ValidationForm)->String	free-text	the text a person types into the field, as ValidationForm holds it
+ambre-trame | src/ui/validation_form_state.rs | crate::ui::validation_form_state | Msg::FirstTyped.0 | field | String	free-text	the text a person types into the field, as ValidationForm holds it
+ambre-trame | src/ui/validation_form_state.rs | crate::ui::validation_form_state | Msg::SecondTyped.0 | field | String	free-text	the text a person types into the field, as ValidationForm holds it
+ambre-trame | src/ui/validation_form_state.rs | crate::ui::validation_form_state | Msg::MessageTyped.0 | field | String	free-text	the text a person types into the field, as ValidationForm holds it
+ambre-primitives | src/ways.rs | crate::ways | Line<'_>::names_a_place() | ret | bool	generic	predicate
+ambre-primitives | src/ways.rs | crate::ways | PART_OF | const | &str	generic	a word the parser matches against the file: part of the codec of the map
+ambre-primitives | src/ways.rs | crate::ways | home_defects() | ret | Vec<String>	free-text	error messages printed to the terminal
+ambre-primitives | src/ways.rs | crate::ways | home_defects(shown) | param | &BTreeMap<(Application,&'a str),Shown<'a>>	generic	a command id, matched against the records of the driver
+ambre-primitives | src/ways.rs | crate::ways | home_shows() | ret | bool	generic	predicate
+ambre-primitives | src/ways.rs | crate::ways | home_shows(home) | param | &str	generic	the name of a variant, matched against the records of the driver
+ambre-primitives | src/ways.rs | crate::ways | home_shows(shown) | param | &Shown<'_>	free-text	the names of the menus and bars, which a person reads
+ambre-primitives | src/ways.rs | crate::ways | region() | ret | &'static str	free-text	the name of a region, which a person reads
+ambre-primitives | src/ways.rs | crate::ways | region(home) | param | &str	generic	the name of a variant, matched against the records of the driver
+ambre-prose | src/chrome/bands.rs | crate::chrome::bands | hex() | ret | String	foreign-api	a CSS colour

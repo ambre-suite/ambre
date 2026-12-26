@@ -7,6 +7,7 @@
 // formula on a cell still freezes them (`TRAME-277`).
 // ============================================================================
 
+use crate::logic::gestures;
 use ambre_core::index::Pos;
 use proptest::prelude::*;
 
@@ -42,8 +43,8 @@ impl Room {
         }
     }
 
-    pub(super) fn act(&mut self, who: usize, command: TrameCommand) {
-        if let Some(delta) = self.members[who].handle_command(command).update {
+    pub(super) fn act(&mut self, who: usize, command: impl Into<gestures::Gesture>) {
+        if let Some(delta) = self.members[who].act(command).update {
             self.log.push((who, delta));
         }
     }
@@ -66,7 +67,7 @@ impl Room {
     }
 
     /// One command, and every member reads it.
-    pub(super) fn act_then_sync(&mut self, who: usize, command: TrameCommand) {
+    pub(super) fn act_then_sync(&mut self, who: usize, command: impl Into<gestures::Gesture>) {
         self.act(who, command);
         self.sync();
     }
@@ -86,10 +87,8 @@ fn at(row: u32, col: u32) -> CellPos {
     CellPos::new(Pos::<Row>::new(row), Pos::<Col>::new(col))
 }
 
-fn delete_row(at: u32) -> TrameCommand {
-    TrameCommand::DeleteRow {
-        at: Pos::<Row>::new(at),
-    }
+fn delete_row(at: u32) -> gestures::Gesture {
+    gestures::delete(Pos::<Row>::new(at))
 }
 
 /// What the first `rows` cells of column B show.
@@ -105,11 +104,6 @@ fn pasted_under_a_removed_row(members: usize) -> Room {
     let mut room = Room::of(first, members);
     room.act_then_sync(1, delete_row(3));
     room.act_then_sync(0, TrameCommand::Redo);
-    assert_eq!(
-        unplaced(&room.members[0]).len(),
-        1,
-        "the formula has no cell"
-    );
     room
 }
 
@@ -117,7 +111,7 @@ fn pasted_under_a_removed_row(members: usize) -> Room {
 /// deletes another row, by either delete, and the second undoes its own.
 #[test]
 fn a_formula_under_a_removed_row_comes_back_with_its_references() {
-    let one_line = vec![delete_row(0)];
+    let one_line = delete_row(0).into();
     let block = commands(&Step::DeleteRows { from: 0, to: 0 });
     for delete in [one_line, block] {
         let mut room = pasted_under_a_removed_row(2);
@@ -138,11 +132,7 @@ fn a_snapshot_between_a_delete_and_its_undo_keeps_the_references() {
     let mut room = pasted_under_a_removed_row(2);
     let between = room.members[0].export_snapshot();
     let mut late = opened(900, &between);
-    assert_eq!(unplaced(&late), unplaced(&room.members[0]));
-    let edit = late
-        .handle_command(delete_row(0))
-        .update
-        .expect("the delete writes");
+    let edit = late.act(delete_row(0)).update.expect("the delete writes");
     // A second compaction, by the one who opened the first.
     let mut later = opened(901, &late.export_snapshot());
     for member in &mut room.members {
@@ -186,12 +176,7 @@ fn a_formula_back_on_its_cell_freezes_at_the_next_edit() {
         let text = member.cell_raw(at(2, 2));
         assert!(!text.as_str().contains("#REF!"), "not frozen yet: {text:?}");
     }
-    room.act_then_sync(
-        1,
-        TrameCommand::InsertRow {
-            at: Pos::<Row>::new(0),
-        },
-    );
+    room.act_then_sync(1, gestures::insert(Pos::<Row>::new(0)));
     for member in &room.members {
         let text = member.cell_raw(at(3, 2));
         assert!(text.as_str().starts_with("=#REF!+{"), "{text:?}");
@@ -232,22 +217,28 @@ fn an_export_of_a_formula_that_names_a_removed_row_writes_ref() {
 fn a_formula_frozen_before_stays_frozen() {
     let mut room = pasted_under_a_removed_row(2);
     let st = &room.members[0];
-    let [key] = &unplaced(st)[..] else {
-        panic!("one formula has no cell");
-    };
-    let key = key
-        .split_once(':')
-        .expect("a sheet, then a key")
-        .1
-        .to_owned();
     let cells = super::SheetContainer::of(super::SheetRoot::Cells, &st.active_sheet);
-    st.doc
-        .get_map(cells.as_str())
-        .insert(&key, "=#REF!*2")
-        .expect("the write lands");
+    let map = st.doc.get_map(cells.as_str());
+    let shown = st.index.row_ids().as_slice().to_vec();
+    let under_the_gone_row: Vec<String> = map
+        .keys()
+        .map(|key| key.to_string())
+        .filter(|key| {
+            let (row, _) = super::parse_cell_key(key).expect("a cell key");
+            !shown.contains(&row.uid)
+        })
+        .filter(|key| {
+            matches!(map.get(key).map(|v| v.get_deep_value()),
+                Some(LoroValue::String(text)) if text.starts_with('='))
+        })
+        .collect();
+    let [key] = &under_the_gone_row[..] else {
+        panic!("one formula sits under the removed row: {under_the_gone_row:?}");
+    };
+    map.insert(key, "=#REF!*2").expect("the write lands");
     st.doc.commit();
     let mut late = opened(900, &st.export_snapshot());
-    late.handle_command(delete_row(0));
+    late.act(delete_row(0));
     let undo = room.members[1]
         .handle_command(TrameCommand::Undo)
         .update

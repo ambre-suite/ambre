@@ -55,16 +55,6 @@ pub enum MergeMode {
     Down,
 }
 
-/// One border, applied to the four edges of a cell at once.
-///
-/// The document stores `color` as the `"#rrggbb"` record the mark registry
-/// uses.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct CellBorder {
-    pub width: PrintLength<Pt>,
-    pub color: Rgb,
-}
-
 /// One edge of a table cell: its width, its line and its colour
 /// (`PROSE-FEAT-435`). The document stores the three in one value, so a
 /// concurrent write wins whole.

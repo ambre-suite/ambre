@@ -38,7 +38,7 @@ pub const SHAPE: StaticKey<PanelSections> = StaticKey::new("toile.shape");
 pub const LINK: StaticKey<PanelSections> = StaticKey::new("toile.link");
 /// The reactions of the user on the selected elements (`TOILE-UI-563`).
 pub const REACTIONS: StaticKey<PanelSections> = StaticKey::new("toile.reactions");
-/// The layout rule of a lone selected frame (`TOILE-UI-575`).
+/// The layout rule of a lone selected frame (`TOILE-UI-572`).
 pub const LAYOUT_RULE: StaticKey<PanelSections> = StaticKey::new("toile.layout");
 /// The three combinations of two shapes or more (`TOILE-FEAT-018`).
 pub const COMBINED: StaticKey<PanelSections> = StaticKey::new("toile.combined");
@@ -218,7 +218,7 @@ pub enum PanelEdit {
     /// One field of the place of the shape the panel shows (`CHROME-248`).
     Place(Id<Element>, PlaceField),
     /// One field of the layout rule of the frame the panel shows
-    /// (`TOILE-UI-575`).
+    /// (`TOILE-UI-572`).
     Layout(Id<Element>, LayoutEdit),
 }
 

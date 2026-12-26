@@ -7,6 +7,7 @@
 
 use super::*;
 use crate::TrameState;
+use crate::logic::gestures;
 use crate::message::{HeaderRow, SortOrder, TrameRefusal};
 use proptest::prelude::*;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -148,8 +149,8 @@ impl Table {
     }
 
     /// The peer runs `cmd`, and the state merges it.
-    fn peer_runs(&mut self, cmd: TrameCommand) {
-        if let Some(delta) = self.peer.handle_command(cmd).update {
+    fn peer_runs(&mut self, cmd: impl Into<gestures::Gesture>) {
+        if let Some(delta) = self.peer.act(cmd).update {
             let events = self.state.apply_remote(&delta);
             self.to_view.extend(events.into_iter().map(Note::Says));
         }
@@ -439,33 +440,32 @@ fn play(steps: &[Step]) -> Result<(), TestCaseError> {
                 table.view_sends(TrameCommand::Redo);
                 table.own_change();
             }
-            Step::PeerInsertsRow(r) => table.peer_runs(TrameCommand::InsertRow { at: row(r) }),
-            Step::PeerInsertsCol(c) => table.peer_runs(TrameCommand::InsertColumn { at: col(c) }),
+            Step::PeerInsertsRow(r) => table.peer_runs(gestures::insert(row(r))),
+            Step::PeerInsertsCol(c) => table.peer_runs(gestures::insert(col(c))),
             Step::PeerDeletesRow(r) => {
                 peer_deleted.insert(peer_label(&mut table.peer, r, 0));
                 meant.lossy = true;
-                table.peer_runs(TrameCommand::DeleteRow { at: row(r) });
+                table.peer_runs(gestures::delete(row(r)));
             }
             Step::PeerDeletesCol(c) => {
                 peer_deleted.insert(peer_label(&mut table.peer, 0, c));
                 meant.lossy = true;
-                table.peer_runs(TrameCommand::DeleteColumn { at: col(c) });
+                table.peer_runs(gestures::delete(col(c)));
             }
             Step::PeerMovesRow(from, to) if from != to => table.peer_runs(TrameCommand::MoveRow {
                 from: row(from),
                 to: row(to),
             }),
-            Step::PeerSorts(up) => table.peer_runs(TrameCommand::SortRange {
-                sheet_id: table.rig.view.state.active_sheet.clone(),
-                rect: rect(1, 0, ROWS - 1, 20),
-                sort_col: Len::<Col>::ZERO,
-                order: if up {
+            Step::PeerSorts(up) => table.peer_runs(gestures::sort(
+                rect(1, 0, ROWS - 1, 20),
+                Len::<Col>::ZERO,
+                if up {
                     SortOrder::Ascending
                 } else {
                     SortOrder::Descending
                 },
-                header: HeaderRow::Absent,
-            }),
+                HeaderRow::Absent,
+            )),
             Step::PeerHears => table.peer_hears(),
             Step::LogicRuns => {
                 table.logic_step();
@@ -542,7 +542,7 @@ proptest! {
 }
 
 /// The peer's half of a race: what it does before the view hears of it.
-fn after_peer(change: TrameCommand) -> Table {
+fn after_peer(change: gestures::Gesture) -> Table {
     let mut table = Table::new();
     table.peer_runs(change);
     table
@@ -593,7 +593,7 @@ fn each_write_lands_on_its_row_after_an_insert_above() {
         }),
     ];
     for (name, act) in acts {
-        let mut table = after_peer(TrameCommand::InsertRow { at: row(1) });
+        let mut table = after_peer(gestures::insert(row(1)));
         act(&mut table);
         table.settle();
         let texts = table.texts();
@@ -612,22 +612,23 @@ fn each_write_lands_on_its_row_after_an_insert_above() {
 /// refused whole (`TRAME-UI-283`).
 #[test]
 fn a_write_follows_its_row_through_a_sort_and_a_scattered_block_is_refused() {
-    let sort = |table: &Table| TrameCommand::SortRange {
-        sheet_id: table.rig.view.state.active_sheet.clone(),
-        rect: rect(1, 0, 5, 4),
-        sort_col: Len::<Col>::ZERO,
-        order: SortOrder::Descending,
-        header: HeaderRow::Absent,
+    let sort = || {
+        gestures::sort(
+            rect(1, 0, 5, 4),
+            Len::<Col>::ZERO,
+            SortOrder::Descending,
+            HeaderRow::Absent,
+        )
     };
     let mut table = Table::new();
-    table.peer_runs(sort(&table));
+    table.peer_runs(sort());
     table.types(2, 1, "new");
     table.settle();
     let wanted = vec![("r2".to_owned(), "c1".to_owned())];
     assert_eq!(table.texts().get("new"), Some(&wanted));
 
     let mut table = Table::new();
-    table.peer_runs(sort(&table));
+    table.peer_runs(sort());
     let held = table.texts();
     table.rig.view.state.select_rect(rect(2, 0, 3, 1));
     table.view_sends(table.rig.view.set_active_cmd());
@@ -642,7 +643,7 @@ fn a_write_follows_its_row_through_a_sort_and_a_scattered_block_is_refused() {
 /// deleted in its place, and the user reads why.
 #[test]
 fn a_delete_of_a_gone_row_takes_no_other() {
-    let mut table = after_peer(TrameCommand::DeleteRow { at: row(3) });
+    let mut table = after_peer(gestures::delete(row(3)));
     let held = table.texts();
     table.rig.view.select_cell(at(3, 1));
     table.view_sends(TrameCommand::DeleteSelectedRows);
@@ -655,7 +656,7 @@ fn a_delete_of_a_gone_row_takes_no_other() {
 /// they typed on it writes over no other row, and comes back in the editor.
 #[test]
 fn a_text_typed_on_a_refused_new_row_comes_back() {
-    let mut table = after_peer(TrameCommand::DeleteRow { at: row(3) });
+    let mut table = after_peer(gestures::delete(row(3)));
     let held = table.texts();
     table.rig.view.insert_row_at(row(3));
     table.rig.type_text("new");
@@ -677,7 +678,7 @@ fn a_text_whose_row_is_gone_stays_in_the_editor() {
         table.rig.view.select_cell(at(3, 2));
         table.rig.type_text("new");
         table.settle();
-        table.peer_runs(TrameCommand::DeleteRow { at: row(3) });
+        table.peer_runs(gestures::delete(row(3)));
         let held = table.texts();
         for _ in 0..3 {
             if sent {
@@ -706,7 +707,7 @@ fn enter_then_escape_close_an_editor_whose_cell_is_gone() {
     table.rig.view.select_cell(at(3, 2));
     table.rig.type_text("new");
     table.settle();
-    table.peer_runs(TrameCommand::DeleteRow { at: row(3) });
+    table.peer_runs(gestures::delete(row(3)));
     table.settle();
     for _ in 0..2 {
         table.rig.key(Key::Enter);
@@ -745,7 +746,7 @@ fn the_screen_follows_its_lines_before_an_answer() {
     table.rig.view.select_cell(at(3, 2));
     table.rig.type_text("new");
     table.settle();
-    table.peer_runs(TrameCommand::InsertRow { at: row(1) });
+    table.peer_runs(gestures::insert(row(1)));
     while !matches!(
         table.to_view.front(),
         Some(Note::Says(TrameEvent::LinesMoved { .. }))
@@ -800,15 +801,15 @@ fn the_selection_and_the_editor_follow_their_lines() {
     table.rig.view.state.select_rect(rect(2, 1, 3, 2));
     table.view_sends(table.rig.view.set_active_cmd());
     table.settle();
-    table.peer_runs(TrameCommand::InsertRow { at: row(1) });
-    table.peer_runs(TrameCommand::InsertColumn { at: col(1) });
+    table.peer_runs(gestures::insert(row(1)));
+    table.peer_runs(gestures::insert(col(1)));
     table.settle();
     assert_eq!(table.rig.view.state.selection.live_rect(), rect(3, 2, 4, 3));
     // A row inserted inside joins the block, and a deleted one leaves it.
-    table.peer_runs(TrameCommand::InsertRow { at: row(4) });
+    table.peer_runs(gestures::insert(row(4)));
     table.settle();
     assert_eq!(table.rig.view.state.selection.live_rect(), rect(3, 2, 5, 3));
-    table.peer_runs(TrameCommand::DeleteRow { at: row(3) });
+    table.peer_runs(gestures::delete(row(3)));
     table.settle();
     assert_eq!(table.rig.view.state.selection.live_rect(), rect(3, 2, 4, 3));
     let state = &table.state;
@@ -816,7 +817,7 @@ fn the_selection_and_the_editor_follow_their_lines() {
 
     table.rig.type_text("new");
     table.settle();
-    table.peer_runs(TrameCommand::InsertRow { at: row(0) });
+    table.peer_runs(gestures::insert(row(0)));
     table.settle();
     assert_eq!(table.rig.view.editor.as_ref().map(|e| e.at), Some(at(4, 2)));
     let live = table.rig.view.state.selection.live_rect();
@@ -831,8 +832,8 @@ fn a_band_follows_its_line() {
     table.rig.view.select_axis(AxisPos::Row(row(3)));
     table.view_sends(table.rig.view.set_active_cmd());
     table.settle();
-    table.peer_runs(TrameCommand::InsertRow { at: row(1) });
-    table.peer_runs(TrameCommand::InsertColumn { at: col(0) });
+    table.peer_runs(gestures::insert(row(1)));
+    table.peer_runs(gestures::insert(col(0)));
     table.settle();
     let selection = &table.rig.view.state.selection;
     assert_eq!(selection.kind, SelKind::Rows);
@@ -849,7 +850,7 @@ fn a_selection_whose_lines_are_gone_falls_beside_them() {
     let mut table = Table::new();
     table.rig.view.select_cell(at(3, 1));
     table.settle();
-    table.peer_runs(TrameCommand::DeleteRow { at: row(3) });
+    table.peer_runs(gestures::delete(row(3)));
     table.settle();
     assert_eq!(table.rig.view.state.active_cell(), at(3, 1));
 
@@ -857,7 +858,7 @@ fn a_selection_whose_lines_are_gone_falls_beside_them() {
     table.rig.view.select_cell(at(1, 1));
     table.rig.view.state.selection.add_disjoint(at(3, 1));
     table.settle();
-    table.peer_runs(TrameCommand::DeleteRow { at: row(3) });
+    table.peer_runs(gestures::delete(row(3)));
     table.settle();
     let selection = &table.rig.view.state.selection;
     assert_eq!(selection.live_rect(), rect(1, 1, 1, 1));
@@ -869,8 +870,8 @@ fn a_selection_whose_lines_are_gone_falls_beside_them() {
 #[test]
 fn a_cut_moves_the_block_it_took() {
     for (change, moved) in [
-        (TrameCommand::InsertRow { at: row(1) }, true),
-        (TrameCommand::InsertRow { at: row(3) }, false),
+        (gestures::insert(row(1)), true),
+        (gestures::insert(row(3)), false),
     ] {
         let mut table = Table::new();
         let blob = table.cuts(rect(2, 0, 3, 0));
@@ -898,7 +899,7 @@ fn a_refused_paste_of_a_cut_keeps_its_source() {
     let blob = table.cuts(rect(1, 0, 2, 0));
     table.rig.view.select_cell(at(4, 2));
     table.settle();
-    table.peer_runs(TrameCommand::InsertRow { at: row(5) });
+    table.peer_runs(gestures::insert(row(5)));
     let held = table.texts();
     table
         .rig
@@ -957,8 +958,8 @@ proptest! {
         let own = table.seen(from, 0).0;
         for step in steps {
             match step {
-                Step::PeerInsertsRow(r) => table.peer_runs(TrameCommand::InsertRow { at: row(r) }),
-                Step::PeerDeletesRow(r) => table.peer_runs(TrameCommand::DeleteRow { at: row(r) }),
+                Step::PeerInsertsRow(r) => table.peer_runs(gestures::insert(row(r))),
+                Step::PeerDeletesRow(r) => table.peer_runs(gestures::delete(row(r))),
                 Step::PeerMovesRow(a, b) if a != b => {
                     table.peer_runs(TrameCommand::MoveRow { from: row(a), to: row(b) });
                 }

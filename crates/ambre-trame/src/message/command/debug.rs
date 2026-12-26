@@ -44,12 +44,6 @@ impl std::fmt::Debug for TrameCommand {
                 extra,
                 kind
             ),
-            Self::SetCellText { row, col, text } => f
-                .debug_struct("SetCellText")
-                .field("row", row)
-                .field("col", col)
-                .field("text", &RedactedChars::of(text))
-                .finish(),
             Self::BeginCellEdit {
                 session,
                 row,
@@ -92,14 +86,8 @@ impl std::fmt::Debug for TrameCommand {
             Self::SetCellStyle { patch } => fields!("SetCellStyle", patch),
             // A `LinkUrl` prints its length alone.
             Self::SetCellLink { link } => fields!("SetCellLink", link),
-            Self::InsertRow { at } => fields!("InsertRow", at),
-            Self::DeleteRow { at } => fields!("DeleteRow", at),
-            Self::InsertColumn { at } => fields!("InsertColumn", at),
-            Self::DeleteColumn { at } => fields!("DeleteColumn", at),
             Self::MoveRow { from, to } => fields!("MoveRow", from, to),
             Self::MoveColumn { from, to } => fields!("MoveColumn", from, to),
-            Self::MergeCells { rect } => fields!("MergeCells", rect),
-            Self::UnmergeCells { row, col } => fields!("UnmergeCells", row, col),
             Self::ResizeCol {
                 version,
                 sheet_id,
@@ -151,10 +139,6 @@ impl std::fmt::Debug for TrameCommand {
                 target,
                 payload,
             } => fields!("PasteCut", ticket, target, payload),
-            Self::PasteText { text } => f
-                .debug_struct("PasteText")
-                .field("text", &RedactedChars::of(text))
-                .finish(),
             Self::FillRange {
                 sheet_id,
                 src,
@@ -180,6 +164,7 @@ impl std::fmt::Debug for TrameCommand {
                 .field("name", name)
                 .field("reference", &RedactedChars::of(reference))
                 .finish(),
+            Self::RenameName { from, to } => fields!("RenameName", from, to),
             Self::DeleteName { name } => fields!("DeleteName", name),
             Self::ActivateSheet { sheet_id } => fields!("ActivateSheet", sheet_id),
             Self::CreateSheet { name } => fields!("CreateSheet", name),
@@ -189,24 +174,11 @@ impl std::fmt::Debug for TrameCommand {
             Self::Freeze(intent) => f.debug_tuple("Freeze").field(intent).finish(),
             Self::SetReaderLocale { reader } => fields!("SetReaderLocale", reader),
             Self::MoveSheet { sheet_id, to_index } => fields!("MoveSheet", sheet_id, to_index),
-            Self::SortRange {
-                sheet_id,
-                rect,
-                sort_col,
-                order,
-                header,
-            } => fields!("SortRange", sheet_id, rect, sort_col, order, header),
             Self::DeleteSheet { sheet_id } => fields!("DeleteSheet", sheet_id),
             Self::SetSheetVisibility {
                 sheet_id,
                 visibility,
             } => fields!("SetSheetVisibility", sheet_id, visibility),
-            Self::ApplyFilter {
-                sheet_id,
-                col,
-                kind,
-            } => fields!("ApplyFilter", sheet_id, col, kind),
-            Self::ClearFilter { sheet_id } => fields!("ClearFilter", sheet_id),
             Self::Interop(command) => f.debug_tuple("Interop").field(command).finish(),
             Self::SaveFilterView {
                 name,
@@ -233,12 +205,6 @@ impl std::fmt::Debug for TrameCommand {
             Self::RequestFilterViews { sheet_id } => fields!("RequestFilterViews", sheet_id),
             Self::RequestDataRules { scope } => fields!("RequestDataRules", scope),
             Self::RequestCellList => f.write_str("RequestCellList"),
-            Self::SortRangeMulti {
-                sheet_id,
-                rect,
-                sort_keys,
-                header,
-            } => fields!("SortRangeMulti", sheet_id, rect, sort_keys, header),
             Self::AddCondFormat {
                 sheet_id,
                 range,
@@ -263,20 +229,6 @@ impl std::fmt::Debug for TrameCommand {
                 priority
             ),
             Self::RemoveCondFormat { sheet_id, id } => fields!("RemoveCondFormat", sheet_id, id),
-            Self::AddValidation {
-                sheet_id,
-                range,
-                kind,
-                on_invalid,
-                message,
-            } => f
-                .debug_struct("AddValidation")
-                .field("sheet_id", sheet_id)
-                .field("range", range)
-                .field("kind", kind)
-                .field("on_invalid", on_invalid)
-                .field("message", &RedactedChars::of(message))
-                .finish(),
             Self::WriteValidation { form } => fields!("WriteValidation", form),
             Self::RemoveValidation { sheet_id, range } => {
                 fields!("RemoveValidation", sheet_id, range)

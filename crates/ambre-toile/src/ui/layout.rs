@@ -1,4 +1,4 @@
-//! The Layout section of the panel (`TOILE-UI-575`): the frame it edits, the
+//! The Layout section of the panel (`TOILE-UI-572`): the frame it edits, the
 //! choices of each row, and which one the frame holds.
 
 use ambre_core::id::{Element, Id};

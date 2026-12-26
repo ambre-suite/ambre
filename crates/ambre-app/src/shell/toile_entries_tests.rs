@@ -38,7 +38,7 @@ async fn run(page: &mut Page, place: Place, picked: &[usize], label: &str) {
     }
 }
 
-/// `TOILE-UI-572`: each entry that changes a selection does so from each place
+/// `TOILE-UI-575`: each entry that changes a selection does so from each place
 /// that shows it. One undo gives the board back.
 #[wasm_bindgen_test]
 async fn each_entry_acts_from_each_place_that_shows_it() {
@@ -67,7 +67,7 @@ async fn each_entry_acts_from_each_place_that_shows_it() {
     }
 }
 
-/// `TOILE-UI-572`: Ungroup and Unlock give the board back, from each place
+/// `TOILE-UI-575`: Ungroup and Unlock give the board back, from each place
 /// that shows them.
 #[wasm_bindgen_test]
 async fn a_group_and_a_lock_come_off_from_each_place_that_shows_it() {
@@ -87,7 +87,7 @@ async fn a_group_and_a_lock_come_off_from_each_place_that_shows_it() {
     }
 }
 
-/// `TOILE-UI-572`: each alignment puts one edge or the centre of the three
+/// `TOILE-UI-575`: each alignment puts one edge or the centre of the three
 /// rectangles on one line, and each distribution leaves equal gaps.
 #[wasm_bindgen_test]
 async fn each_alignment_acts_from_each_place_that_shows_it() {
@@ -151,7 +151,7 @@ async fn a_reaction_lands_on_the_selection_and_comes_off() {
     }
 }
 
-/// `TOILE-UI-572`: Undo and Redo of the palette walk the edits of the board.
+/// `TOILE-UI-575`: Undo and Redo of the palette walk the edits of the board.
 #[wasm_bindgen_test]
 async fn undo_and_redo_of_the_palette_walk_the_edits() {
     let mut page = Page::open().await;
@@ -360,5 +360,25 @@ async fn a_file_the_browser_names_no_type_for_is_read_by_its_extension() {
         page.choose_in_palette("Import a file...").await;
         page.settle_later().await;
         assert_eq!(page.acts().len(), 1, "{name}");
+    }
+}
+
+/// `TOILE-UI-576`: the comments of the board open from its panel and from the
+/// palette, and opening them writes nothing.
+#[wasm_bindgen_test]
+async fn the_comments_open_from_the_panel_and_the_palette() {
+    for from_panel in [true, false] {
+        let mut page = Page::open().await;
+        page.select_shapes(&[]).await;
+        let open = |page: &Page| page.toile.comments.panel.get_untracked().is_open();
+        assert!(!open(&page));
+        if from_panel {
+            page.press_labelled(".ambre-ctx-section button", "Comments")
+                .await;
+        } else {
+            page.choose_in_palette("Comments").await;
+        }
+        assert!(open(&page), "from the panel: {from_panel}");
+        assert!(page.acts().is_empty());
     }
 }

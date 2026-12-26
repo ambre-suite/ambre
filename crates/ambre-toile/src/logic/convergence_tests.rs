@@ -977,8 +977,8 @@ fn reorder_to_back_moves_node() {
     let a = create_rect(&mut st, Point::ZERO, Size::new(10.0, 10.0));
     let b = create_rect(&mut st, Point::new(20.0, 0.0), Size::new(10.0, 10.0));
     // b starts on top; send it to the back.
-    st.handle_command(ToileCommand::Reorder {
-        node: NodeId::Element(b.clone()),
+    st.handle_command(ToileCommand::ReorderAll {
+        nodes: vec![NodeId::Element(b.clone())],
         to: ZTarget::Back,
     });
     assert_eq!(st.layer_order(), &[NodeId::Element(b), NodeId::Element(a)]);
@@ -7252,8 +7252,8 @@ fn apply_local(
         }
         PeerOp::ReorderNthToBack { nth: n } => {
             let id = nth(*n)?;
-            st.handle_command(ToileCommand::Reorder {
-                node: NodeId::Element(id),
+            st.handle_command(ToileCommand::ReorderAll {
+                nodes: vec![NodeId::Element(id)],
                 to: ZTarget::Back,
             })
         }
@@ -8325,8 +8325,8 @@ fn an_arrow_goes_behind_an_element() {
     let a = create_rect(&mut st, Point::ZERO, Size::new(10.0, 10.0));
     let b = create_rect(&mut st, Point::new(100.0, 0.0), Size::new(10.0, 10.0));
     let conn = connect(&mut st, a.clone(), b.clone());
-    st.handle_command(ToileCommand::Reorder {
-        node: NodeId::Connector(conn.clone()),
+    st.handle_command(ToileCommand::ReorderAll {
+        nodes: vec![NodeId::Connector(conn.clone())],
         to: ZTarget::Back,
     });
     assert_eq!(

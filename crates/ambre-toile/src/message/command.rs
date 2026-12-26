@@ -165,10 +165,6 @@ pub enum ToileCommand {
 
     // -- Z-order (over the unified NodeId layer list,
     // `toile-elements`) --
-    Reorder {
-        node: NodeId,
-        to: ZTarget,
-    },
     /// Move each node in turn, in the order given, as one undo item
     /// (`CHROME-173`). A z-order entry on a selection of many sends this.
     ReorderAll {
@@ -609,7 +605,6 @@ impl ambre_bus::Mutation for ToileCommand {
             | Self::SetText { .. }
             | Self::FormatText { .. }
             | Self::LockElements { .. }
-            | Self::Reorder { .. }
             | Self::ReorderAll { .. }
             | Self::GroupElements { .. }
             | Self::UngroupElements { .. }

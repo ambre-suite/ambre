@@ -1,4 +1,4 @@
-//! The Layout section of the panel (`TOILE-UI-575`): where a frame runs its
+//! The Layout section of the panel (`TOILE-UI-572`): where a frame runs its
 //! content, then the size, the two alignments, the gap and the padding.
 
 use ambre_chrome::commands::Reading;

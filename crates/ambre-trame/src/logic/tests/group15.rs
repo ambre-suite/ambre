@@ -23,11 +23,7 @@ fn set_reader(state: &mut TrameState, own: &str, convention: NumberConvention) {
 }
 
 fn type_at(state: &mut TrameState, row: u32, col: u32, text: &str) {
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(row),
-        col: Pos::<Col>::new(col),
-        text: text.to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(row), Pos::<Col>::new(col), text.to_owned());
 }
 
 fn style(state: &mut TrameState, row: u32, col: u32, format: crate::CellFormat) {
@@ -97,11 +93,7 @@ fn a_locale_set_on_one_peer_reformats_every_peer_and_moves_no_value() {
     let mut alice = TrameState::new();
     let mut bob = TrameState::new();
     for (col, text) in [(0, "1234.5"), (1, "=A1*2")] {
-        let typed = alice.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(0),
-            col: Pos::<Col>::new(col),
-            text: text.to_owned(),
-        });
+        let typed = alice.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(col), text.to_owned());
         deliver(&typed, &mut bob);
     }
     let before = alice.export_snapshot();

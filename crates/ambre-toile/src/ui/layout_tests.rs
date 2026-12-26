@@ -1,4 +1,4 @@
-//! The Layout section as plain values (`TOILE-UI-575`).
+//! The Layout section as plain values (`TOILE-UI-572`).
 
 use super::*;
 use crate::message::Padding;
@@ -18,7 +18,7 @@ fn frame(rule: Option<AutoLayout>) -> FrameLayout {
     }
 }
 
-/// `TOILE-UI-575`: each seat of each row writes one field, and then the row
+/// `TOILE-UI-572`: each seat of each row writes one field, and then the row
 /// shows that seat alone as picked.
 #[test]
 fn a_row_shows_the_one_seat_the_frame_holds() {
@@ -36,7 +36,7 @@ fn a_row_shows_the_one_seat_the_frame_holds() {
     assert!(frame(None).holds(LayoutEdit::Direction(None)));
 }
 
-/// `TOILE-UI-575`: a direction gives a frame with no rule a gap and a padding
+/// `TOILE-UI-572`: a direction gives a frame with no rule a gap and a padding
 /// of 16. The other fields give it none.
 #[test]
 fn a_direction_alone_gives_a_rule() {
@@ -51,7 +51,7 @@ fn a_direction_alone_gives_a_rule() {
     assert_eq!(LayoutEdit::Direction(None).over(born), None);
 }
 
-/// `TOILE-UI-575`: a negative length and one that is no number read as none.
+/// `TOILE-UI-572`: a negative length and one that is no number read as none.
 #[test]
 fn a_length_out_of_range_reads_as_none() {
     let rule = AutoLayout::new(Direction::Horizontal);
@@ -61,7 +61,7 @@ fn a_length_out_of_range_reads_as_none() {
     }
 }
 
-/// `TOILE-UI-575`: the alignment along the direction waits while the size
+/// `TOILE-UI-572`: the alignment along the direction waits while the size
 /// leaves no room to share.
 #[test]
 fn the_alignment_waits_while_no_room_is_left() {

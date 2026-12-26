@@ -1626,7 +1626,7 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
     let reach_of = |id| ambre_chrome::commands::Reach::Property(id).marker();
     // `CHROME-329`, `CHROME-416`, `CHROME-417`: the borders row holds the
     // grid, then the list of the colour, then the list of the style. The grid
-    // opens eight presets.
+    // opens ten presets.
     let borders = container
         .query_selector(&format!(
             ".ambre-ctx-section[data-section=\"{}\"] [data-reach=\"{}\"]",
@@ -1664,8 +1664,8 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
             .query_selector_all(".ambre-borders-popover [role=\"menuitem\"]")
             .unwrap()
             .length(),
-        8,
-        "a grid of eight"
+        10,
+        "a grid of ten"
     );
     grid_button.click();
     leptos::task::tick().await;
@@ -2043,6 +2043,40 @@ fn a_refusal_reaches_the_user_as_a_toast() {
     assert_eq!(text.len(), 2, "{text:?}");
     assert!(text[0].contains("cell B1 is not empty"), "{text:?}");
     assert!(text[1].contains("at least one sheet"), "{text:?}");
+    root.remove();
+}
+
+/// The message of an `Info` rule reaches the user as an information, and the
+/// one of a `Warn` rule as a warning (`TRAME-UI-307`).
+#[wasm_bindgen_test]
+fn a_rule_speaks_in_its_own_tone() {
+    use ambre_trame::message::ValidationTone;
+    let _owner = OwnerScope::new();
+    let toasts = ambre_chrome::Toasts::new();
+    for tone in [ValidationTone::Information, ValidationTone::Warning] {
+        chrome::notify_event(
+            &toasts,
+            &Event::Viewport {
+                document_id: Id::<Document>::mint(),
+                event: TrameEvent::ValidationWarning {
+                    tone,
+                    version: Default::default(),
+                    row: Pos::<Row>::new(0),
+                    col: Pos::<Col>::new(0),
+                    message: "a, b".to_owned(),
+                },
+            },
+        );
+    }
+    let root = mount_in_container(move || view! { <ambre_chrome::ToastHost toasts=toasts /> });
+    for (class, words) in [
+        (".ambre-toast.info", "Validation: a, b"),
+        (".ambre-toast.warning", "Validation warning: a, b"),
+    ] {
+        let toast = root.query_selector(class).unwrap().expect("the toast");
+        let text = toast.text_content().unwrap_or_default();
+        assert!(text.contains(words), "{text}");
+    }
     root.remove();
 }
 

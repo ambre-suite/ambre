@@ -14,11 +14,7 @@ use ambre_core::Flag as _;
 use ambre_core::Rank;
 
 fn set(state: &mut TrameState, row: u32, col: u32, text: &str) -> TrameOutcome {
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(row),
-        col: Pos::<Col>::new(col),
-        text: text.to_owned(),
-    })
+    state.enter_text(Pos::<Row>::new(row), Pos::<Col>::new(col), text.to_owned())
 }
 
 fn at(row: u32, col: u32) -> CellPos {
@@ -41,13 +37,7 @@ fn select(state: &mut TrameState, from: CellPos, to: CellPos) {
 }
 
 fn list_rule(state: &mut TrameState, range: CellRect, kind: ValidationKind) -> TrameOutcome {
-    state.handle_command(TrameCommand::AddValidation {
-        sheet_id: state.active_sheet.clone(),
-        range,
-        kind,
-        on_invalid: ValidationOnInvalid::Reject,
-        message: String::new(),
-    })
+    state.validate(range, kind, ValidationOnInvalid::Reject, String::new())
 }
 
 fn greater(state: &mut TrameState, range: CellRect, value: &str) -> TrameOutcome {

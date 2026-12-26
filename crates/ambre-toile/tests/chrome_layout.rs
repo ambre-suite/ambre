@@ -122,7 +122,7 @@ fn picked(seat: &web_sys::HtmlElement) -> bool {
     seat.get_attribute("aria-checked").as_deref() == Some("true")
 }
 
-/// `TOILE-UI-575`: a frame with free places offers the direction alone. A
+/// `TOILE-UI-572`: a frame with free places offers the direction alone. A
 /// press on a direction writes it, and Free places takes it back.
 #[wasm_bindgen_test]
 async fn a_press_on_a_direction_lays_the_frame_out() {
@@ -157,7 +157,7 @@ async fn a_press_on_a_direction_lays_the_frame_out() {
     root.remove();
 }
 
-/// `TOILE-UI-575`: each row of a laid-out frame writes its one field. The
+/// `TOILE-UI-572`: each row of a laid-out frame writes its one field. The
 /// alignment along the direction takes no press while no room is left.
 #[wasm_bindgen_test]
 async fn each_row_of_the_rule_writes_its_field() {

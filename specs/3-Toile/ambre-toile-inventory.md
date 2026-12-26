@@ -32,7 +32,7 @@
 | `toile-vector-paths` | A user clicks a sequence of points and gets a shape of their own making, straight or curved. | implemented | 16 |  |
 | `toile-z-order` | What overlaps what. | implemented | 16 |  |
 | `toile-clipboard` | A user copies a selection and pastes it, on this board or another, in this tab or another. | partial | 48 |  |
-| `toile-comments` | A user pins a remark on an element or on empty board, and a teammate answers it hours later. | partial | 40 |  |
+| `toile-comments` | A user pins a remark on an element or on empty board, and a teammate answers it hours later. | partial | 41 |  |
 | `toile-embeds` | A board holds more than shapes: a web page, and another Ambre document a user edits in place without leaving the board. | partial | 56 |  |
 | `toile-find` | A user types a word and the board takes them to it, wherever it is -- including far off screen. | partial | 16 |  |
 | `toile-freehand` | A user drags with the pen and a line follows the pointer. | partial | 15 |  |
@@ -47,4 +47,4 @@
 | `toile-text-editing` | A user double-clicks a note and types into it, where it sits, at the size it will keep. | partial | 67 |  |
 | `toile-viewport` | A user pans and zooms an endless plane. | partial | 51 |  |
 
-**31 features: 16 implemented, 15 partial, 0 design-only. 1291 contract rows, 0 loose.**
+**31 features: 16 implemented, 15 partial, 0 design-only. 1292 contract rows, 0 loose.**

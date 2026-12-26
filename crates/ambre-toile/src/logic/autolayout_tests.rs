@@ -367,7 +367,7 @@ fn a_drop_takes_the_place_the_pointer_shows() {
     assert_eq!(slot_at(Direction::Vertical, &[], Point::ZERO), 0);
 }
 
-/// `TOILE-UI-576`: the bar lies in the gap of the place, as long as its row.
+/// `TOILE-UI-582`: the bar lies in the gap of the place, as long as its row.
 #[test]
 fn the_bar_marks_the_gap_of_the_place() {
     let rows = two_rows();

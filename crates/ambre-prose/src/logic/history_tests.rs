@@ -64,9 +64,7 @@ fn an_undone_row_deletion_puts_the_caret_in_the_text_of_the_row() {
     let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 2, 2);
     let inside = first_block_of(&state, cell_at(&state, table, 1, 0));
     let row = state.grid_of(&table).expect("a table").rows[1];
-    state.handle_command(ProseCommand::DeleteTableRow {
-        row_id: block_id(row),
-    });
+    state.remove_table_row(block_id(row));
     let undone = state.handle_command(ProseCommand::Undo);
     assert_eq!(
         placed(&undone.display),

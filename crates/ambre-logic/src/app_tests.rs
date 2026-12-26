@@ -3,6 +3,7 @@ use ambre_bus::{Col, Instant, PageLoad, Row};
 use ambre_core::id::{Element, Id, Sheet};
 use ambre_core::index::Pos;
 use ambre_toile::message::{PresencePayload, Viewport as ToileViewport};
+use ambre_trame::logic::gestures;
 use ambre_trame::message::SelectionKind;
 
 /// Whether `T` can be encoded. The inherent constant applies when `T`
@@ -167,13 +168,9 @@ fn an_import_writes_and_an_export_reads_in_every_application() {
 #[test]
 fn writing_commands_are_mutating() {
     let cases: Vec<AppCommand> = vec![
-        AppCommand::Trame(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(0),
-            col: Pos::<Col>::new(0),
-            text: "x".into(),
-        }),
+        AppCommand::Trame(gestures::write(Pos::<Row>::new(0), Pos::<Col>::new(0), "x")),
         AppCommand::Trame(TrameCommand::InsertRowAbove),
-        AppCommand::Trame(TrameCommand::PasteText { text: "x".into() }),
+        AppCommand::Trame(TrameCommand::MergeSelection),
         AppCommand::Trame(TrameCommand::Undo),
         AppCommand::Toile(ToileCommand::DeleteElements { ids: Vec::new() }),
         AppCommand::Toile(ToileCommand::DuplicateElements {

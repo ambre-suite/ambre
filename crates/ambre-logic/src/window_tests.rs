@@ -7,7 +7,7 @@ use crate::app::AppCommand;
 use ambre_bus::{DocType, RestCommand};
 use ambre_core::index::Pos;
 use ambre_prose::message::{BlockId, DocChar, ProseCommand};
-use ambre_trame::message::TrameCommand;
+use ambre_trame::logic::gestures;
 use ambre_trame::{Col, Row};
 
 /// A state with one open Prose document, its opening sends drained.
@@ -280,11 +280,11 @@ fn a_held_delta_leaves_with_no_message() {
         .expect("queued");
     let cell = |row: u32| LogicCommand::App {
         document_id,
-        command: AppCommand::Trame(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(row),
-            col: Pos::<Col>::new(0),
-            text: "kept".to_owned(),
-        }),
+        command: AppCommand::Trame(gestures::write(
+            Pos::<Row>::new(row),
+            Pos::<Col>::new(0),
+            "kept",
+        )),
     };
 
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);

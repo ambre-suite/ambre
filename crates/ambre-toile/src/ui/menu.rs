@@ -697,7 +697,7 @@ fn align(selection: &[Id<Element>], op: AlignOp) -> Vec<ToileCommand> {
     }]
 }
 
-/// One `Reorder` command per selected element, targeting `to`.
+/// One `ReorderAll` command for the whole selection, targeting `to`.
 fn reorder_each(selection: &[Id<Element>], to: ZTarget) -> Vec<ToileCommand> {
     if selection.is_empty() {
         return Vec::new();

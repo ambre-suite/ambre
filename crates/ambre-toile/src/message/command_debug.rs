@@ -42,7 +42,6 @@ impl fmt::Debug for ToileCommand {
             Self::SetText { id, base, text } => fields!("SetText", id, base, text),
             Self::FormatText { ids, edit } => fields!("FormatText", ids, edit),
             Self::LockElements { ids, lock } => fields!("LockElements", ids, lock),
-            Self::Reorder { node, to } => fields!("Reorder", node, to),
             Self::ReorderAll { nodes, to } => fields!("ReorderAll", nodes, to),
             Self::GroupElements { ids } => fields!("GroupElements", ids),
             Self::UngroupElements { groups } => fields!("UngroupElements", groups),

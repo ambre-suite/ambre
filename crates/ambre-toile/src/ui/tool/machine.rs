@@ -100,7 +100,7 @@ pub enum Preview {
     /// In-flight freehand stroke (world-space samples).
     Stroke(Vec<Point>),
     /// The frames that take what is dragged over them, each outlined, and the
-    /// bars that show the place it takes in a laid-out frame (`TOILE-UI-576`).
+    /// bars that show the place it takes in a laid-out frame (`TOILE-UI-582`).
     Frames {
         taking: Vec<Id<Element>>,
         bars: Vec<kurbo::Line>,

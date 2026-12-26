@@ -81,13 +81,14 @@ machine it belongs to and is not restated. The comment tool drops a thread where
 | `TOILE-UI-308` | `FRAME` | Clicking a pin MUST NOT select the element under it. | this spec section 4; `features/ambre-spec-toile-selection.md section 3` | `ambre_toile::ui::comments::tests::a_pin_takes_the_press_before_the_board_does` -- it resolves a press on a pin over an element to the thread, and a press beside it, on another button, or under a creation tool to the board; `::a_click_on_a_pin_names_its_thread_and_a_miss_names_none` -- the pick under it | none | verified |
 | `TOILE-UI-411` | `POST` | Where pins overlap, a click MUST open the thread of the pin painted last. | this spec section 4 | `ambre_toile::ui::comments::tests::overlapping_pins_pick_the_topmost` -- two pins at one point, and a press on their centre names the later one | none | verified |
 | `TOILE-UI-412` | `POST` | The panel filter MUST hide exactly the threads whose state it does not name. | this spec section 4 | `ambre_toile::ui::comments::tests::the_filter_keeps_what_it_names` -- All keeps both states, Open keeps the open thread alone, and Resolved the resolved one alone | none | verified |
+| `TOILE-UI-576` | `POST` | The Board section of the context panel MUST hold an entry that opens the comments of the board. | this spec section 4; `CHROME-150` | `ambre_app::shell::toile_entries::the_comments_open_from_the_panel_and_the_palette` -- wasm tier, a press in the panel and a choice in the palette each open the list, and write nothing | none | verified |
 * **Budget.** none of its own yet. A pin is one more node the viewport carries, so it lands under the
   visible-set row of `ambre-spec-budgets.md section 1`. The panel reads a thread on demand, so no
   figure covers the board-wide list.
 * **Boundary.** none of its own: a thread is written to the document, and `ZK-001` seals every
   payload before it leaves the client. A message body is document content, so the relay reads none
   of it.
-* **Verification.** 38 `verified`, 2 `unimplemented`. What holds is everything a thread owes: the
+* **Verification.** 39 `verified`, 2 `unimplemented`. What holds is everything a thread owes: the
   drop, the reply order, the correction, the resolve, the seeding at birth, the dangling anchor. The
   pins and the badge are host-tested, and so is the pass order of the overlay. The view's recentre
   and re-read are host-tested through the board view. The panel and the composer are mounted in a
@@ -188,7 +189,7 @@ What the board offers, stated so the rows above have a section to cite:
 |---|---|
 | the comment tool, then a click on the board | drops a thread at that point or on the element under it (`TOILE-FEAT-070`), and opens the composer (`TOILE-UI-042`, `TOILE-UI-307`) |
 | a click on a pin | opens that thread in the panel (`TOILE-UI-082`) |
-| the comments entry of the view menu | opens the panel on the whole board, filterable by open or resolved |
+| Comments, in the Board section of the context panel | opens the panel on the whole board, filterable by open or resolved (`TOILE-UI-576`) |
 | a click on a thread in the board-wide list | recentres the camera on that thread's anchor (`TOILE-UI-309`) |
 | Edit beside a message of the user | turns the body into a field; Enter or Save sends the correction, Escape or Cancel gives it up (`TOILE-UI-565`, `TOILE-UI-566`) |
 | the resolve toggle of an open thread | resolves it, or reopens it (`TOILE-FEAT-015`) |

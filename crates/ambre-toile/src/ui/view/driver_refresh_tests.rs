@@ -578,10 +578,6 @@ writes! { ids;
         ids: vec![ids.left.clone()],
         lock: LockState::Locked,
     },
-    Reorder => ToileCommand::Reorder {
-        node: NodeId::Element(ids.left.clone()),
-        to: ZTarget::Front,
-    },
     ReorderAll => ToileCommand::ReorderAll {
         nodes: vec![NodeId::Element(ids.left.clone()), NodeId::Element(ids.note.clone())],
         to: ZTarget::Front,
@@ -776,7 +772,6 @@ fn kind_of(cmd: &ToileCommand) -> Kind {
         C::CutElements { .. } => Write::CutElements,
         C::SetText { .. } => Write::SetText,
         C::LockElements { .. } => Write::LockElements,
-        C::Reorder { .. } => Write::Reorder,
         C::ReorderAll { .. } => Write::ReorderAll,
         C::GroupElements { .. } => Write::GroupElements,
         C::UngroupElements { .. } => Write::UngroupElements,

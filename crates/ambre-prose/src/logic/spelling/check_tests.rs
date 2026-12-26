@@ -2,7 +2,7 @@
 //! as the converter thread serves them.
 
 use super::*;
-use crate::message::{BlockInit, ProseCommand};
+use crate::message::{BlockInit, ProseCommand, SpellingCommand};
 use crate::ui::tests::append;
 
 /// A document whose locale is `locale`, holding one paragraph per text.
@@ -135,10 +135,10 @@ fn a_check_writes_nothing_to_the_document() {
 fn a_suggestion_comes_back_at_most_five() {
     let (mut state, ids) = document(Some("en"), &["I recieve it."]);
     pass(&mut state);
-    let outcome = state.handle_command(ProseCommand::SuggestSpelling {
+    let outcome = state.handle_command(ProseCommand::Spelling(SpellingCommand::SuggestSpelling {
         block_id: ids[0],
         range: span(2, 9),
-    });
+    }));
     assert!(outcome.update.is_none());
     let events = pass(&mut state);
     let Some(ProseEvent::SpellingSuggestions { suggestions, .. }) = events
@@ -172,10 +172,10 @@ fn suggestions_asked_before_an_unseen_insertion_are_those_of_the_word() {
     pass(&mut state);
     let asked = span(2, 9);
     let mut events = state
-        .handle_view_command(ProseCommand::SuggestSpelling {
+        .handle_view_command(ProseCommand::Spelling(SpellingCommand::SuggestSpelling {
             block_id: ids[0],
             range: asked,
-        })
+        }))
         .display;
     events.extend(pass(&mut state));
     assert!(events.iter().any(|event| matches!(
@@ -192,18 +192,18 @@ fn a_correction_is_an_edit_of_the_word_alone() {
     let (mut state, ids) = document(Some("en"), &["I recieve it."]);
     pass(&mut state);
     let receive = Validated::<SpellWord>::parse("receive").expect("a word");
-    let refused = state.handle_command(ProseCommand::CorrectSpelling {
+    let refused = state.handle_command(ProseCommand::Spelling(SpellingCommand::CorrectSpelling {
         block_id: ids[0],
         range: span(0, 1),
         replacement: receive.clone(),
-    });
+    }));
     assert!(refused.update.is_none(), "no error sits there");
     assert_eq!(state.text_of(&ids[0]).as_deref(), Some("I recieve it."));
-    let outcome = state.handle_command(ProseCommand::CorrectSpelling {
+    let outcome = state.handle_command(ProseCommand::Spelling(SpellingCommand::CorrectSpelling {
         block_id: ids[0],
         range: span(2, 9),
         replacement: receive,
-    });
+    }));
     assert!(outcome.update.is_some(), "peers receive the edit");
     assert_eq!(state.text_of(&ids[0]).as_deref(), Some("I receive it."));
     state.layout_event();
@@ -218,10 +218,10 @@ fn an_ignored_word_is_underlined_nowhere_and_nothing_is_written() {
     let (mut state, ids) = document(Some("en"), &["Ambre is here.", "We like Ambre."]);
     pass(&mut state);
     let before = state.export_snapshot();
-    let outcome = state.handle_command(ProseCommand::IgnoreSpelling {
+    let outcome = state.handle_command(ProseCommand::Spelling(SpellingCommand::IgnoreSpelling {
         block_id: ids[0],
         range: span(0, 5),
-    });
+    }));
     assert!(outcome.update.is_none() && outcome.ephemeral.is_none());
     assert_eq!(underlined(&outcome.display, ids[0]), Some(Vec::new()));
     assert_eq!(underlined(&outcome.display, ids[1]), Some(Vec::new()));
