@@ -5,7 +5,12 @@ use ambre_draw::Affine;
 
 /// A hit under the camera at zoom 1.
 fn hit(e: &DisplayElement, p: Point) -> bool {
-    exact_hit(e, p, pick_floor(&ViewportTransform::default()))
+    exact_hit(
+        e,
+        p,
+        pick_floor(&ViewportTransform::default()),
+        crate::message::LockState::Unlocked,
+    )
 }
 
 fn elem(geom: DisplayGeom, bounds: Rect, transform: Affine) -> DisplayElement {
@@ -139,8 +144,14 @@ fn a_hairline_is_hit_within_the_same_screen_reach_at_every_zoom() {
         let pick = pick_floor(&cam);
         // `px` screen pixels off the line, in world units at this zoom.
         let off = |px: f64| Point::new(500.0, px / zoom);
-        assert!(exact_hit(&e, off(3.0), pick), "3 px off at zoom {zoom}");
-        assert!(!exact_hit(&e, off(6.0), pick), "6 px off at zoom {zoom}");
+        assert!(
+            exact_hit(&e, off(3.0), pick, crate::message::LockState::Unlocked),
+            "3 px off at zoom {zoom}"
+        );
+        assert!(
+            !exact_hit(&e, off(6.0), pick, crate::message::LockState::Unlocked),
+            "6 px off at zoom {zoom}"
+        );
     }
 }
 

@@ -32,7 +32,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-UI-355` | `OBS` | The six alignments and the two distributions MUST have the context panel as their home region. | this spec section 3 | `ambre_toile::ui::menu_bar::tests::the_align_entries_home_in_the_context_panel` -- it reads the home of the eight ids | none | verified |
 | `TOILE-UI-375` | `OBS` | Each alignment and distribution command MUST resolve against the selection rather than to a board command of its own. | this spec section 3 | `ambre_toile::ui::menu_bar::tests::the_align_entries_home_in_the_context_panel` -- none of the eight resolves through `menu_bar_edit`; `ambre_toile::ui::menu::tests::an_align_id_resolves_to_one_batch_over_the_selection` -- what each one becomes | none | verified |
 | `TOILE-UI-047` | `OBS` | A context-menu entry MUST be left out when it does not apply to the selection under the cursor, except cut and copy, which the empty board shows disabled (`CHROME-358`), and Group, which one element shows disabled (`TOILE-UI-441`). | this spec section 3 | `ambre_toile::ui::menu::tests::an_entry_that_does_not_apply_is_left_out` -- it reads the id list the DOM menu maps for one element and for the empty board; `ambre_toile::ui::menu::tests::an_unframed_element_inside_a_box_is_offered_add_only` -- an element no frame lists is offered add and never removal; `ambre_toile::tests::chrome_ui::context_menu_empty_canvas_shows_the_clipboard_alone`; `ambre_toile::tests::chrome_ui::context_menu_copy_row_fires_copy_command`; `ambre_toile::tests::chrome_ui::context_menu_locked_selection_offers_only_unlock` -- wasm tier: the mounted menu leaves out each row that does not apply | none | verified |
-| `TOILE-UI-126` | `OBS` | An entry that would move or remove a locked element MUST be left out when the selection is locked. | this spec section 3 | `ambre_toile::ui::menu::tests::a_locked_selection_omits_move_and_remove_entries` -- cut, delete, duplicate and the two z-order ids are absent from a locked scope; `::an_unlocked_selection_keeps_the_full_set` -- the same ids stay when nothing is locked | none | verified |
+| `TOILE-UI-126` | `OBS` | An entry that would move, remove or ungroup a locked element MUST be left out when the selection holds one. | this spec section 3 | `ambre_toile::ui::menu::tests::a_locked_selection_omits_move_and_remove_entries` -- cut, delete, duplicate, ungroup and the two z-order ids are absent from a locked scope and from one that mixes both; `::an_unlocked_selection_keeps_the_full_set` -- the same ids stay when nothing is locked | none | verified |
 | `TOILE-UI-052` | `OBS` | A shortcut shown beside an entry MUST be the one the keymap binds. | this spec section 3 | `ambre_toile::ui::view::driver::view_tests::a_shown_shortcut_does_what_its_entry_does` -- it presses the chord the registry announces for each board entry and picks the entry on a twin board, and reads the same commands and selection back | none | verified |
 | `TOILE-UI-417` | `OBS` | Set link and remove link MUST have the context panel as their home region. | this spec section 3 | `ambre_toile::ui::menu_bar::tests::the_link_entries_home_in_the_context_panel` -- the home of both ids, neither resolving to a board command of its own | none | verified |
 | `TOILE-UI-418` | `OBS` | The save to an `.ambre` file MUST have the Ambre menu as its home region, and resolve to the board's export of it. | this spec section 3; `ambre-spec-docfile.md section 4`; `CHROME-154` | `ambre_toile::ui::menu_bar::tests::the_ambre_menu_offers_the_native_file_and_resolves_it` -- the home of the two saves, and the plain one resolving to the native export | none | verified |
@@ -44,6 +44,9 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `TOILE-UI-048` | `POST` | A right-click whose target is already selected MUST keep the whole selection. | this spec section 3 | `ambre_toile::ui::view::driver::view_tests::a_right_click_inside_the_selection_keeps_it` | none | verified |
 | `TOILE-UI-127` | `POST` | A right-click on an element outside the selection MUST collapse the selection to that element. | this spec section 3 | `ambre_toile::ui::view::driver::view_tests::a_right_click_outside_the_selection_collapses_it` | none | verified |
+| `TOILE-UI-535` | `POST` | A right-click with nothing unlocked under it MUST select alone the outermost locked element there, with Unlock in its menu. | this spec section 3; `TOILE-UI-006` | `ambre_toile::ui::view::driver::view_tests::locked::a_right_click_alone_reaches_a_locked_element` -- a click, a marquee and a drag leave it; `ambre_toile::ui::view::driver::view_tests::locked::an_unlocked_element_wins_over_a_locked_one`; `ambre_toile::ui::view::driver::view_tests::locked::a_right_click_selects_what_holds_the_lock` -- a locked group, then a locked member; `ambre_toile::ui::view::driver::view_tests::locked::the_title_of_a_locked_frame_answers_a_right_click`; `ambre_belt::toile::tests::locked::a_locked_element_is_unlocked_after_the_board_opens_again` -- browser tier: a rectangle, a group and a frame, each locked and unlocked from the menu, with the board opened again between | none | verified |
+| `TOILE-UI-536` | `POST` | A finger held still on the board, off the unlocked elements, MUST open the context menu a right-click opens there. | this spec section 3; `KINETIC-014` | `ambre_toile::ui::view::driver::view_tests::locked::a_finger_held_on_a_locked_element_opens_its_menu` -- once, and never after a pan; `ambre_belt::toile::tests::locked::a_finger_held_on_a_locked_element_unlocks_it` -- browser tier | none | verified |
+| `TOILE-UI-537` | `POST` | A lock or an unlock of the lone selected element MUST be announced to a screen reader. | this spec section 3; `CHROME-023` | `ambre_belt::toile::tests::locked::a_locked_element_is_unlocked_after_the_board_opens_again` -- browser tier: the live region says the element is locked, then no longer says it | none | verified |
 | `TOILE-UI-128` | `POST` | A right-click that hits nothing MUST clear the selection, even when the point lies inside the selection box. | this spec section 3 | `ambre_toile::ui::view::driver::view_tests::a_right_click_on_nothing_clears_the_selection` -- it right-clicks the gap between two selected notes | none | verified |
 | `TOILE-UI-129` | `POST` | An empty selection MUST publish the empty-canvas scope. | this spec section 2 | `ambre_toile::ui::menu::tests::empty_selection_is_empty_canvas_scope` -- it reads the scope as the default and not over a selection | none | verified |
 | `TOILE-UI-130` | `POST` | The scope MUST carry the number of selected elements. | this spec section 2 | `ambre_toile::ui::menu::tests::single_unlocked_element_scope` -- a count of one; `ambre_toile::ui::menu::tests::multi_selection_enables_group` -- a count of two | none | verified |
@@ -82,6 +85,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-UI-153` | `FAIL` | With no enclosing frame, the two frame entries MUST tell the user why nothing happened. | this spec section 5 | `ambre_toile::ui::view::driver::view_tests::add_to_frame_with_no_frame_around_says_so_and_sends_nothing` -- one notice and no command, and a frame around the sticky gets the add with no notice; `ambre_toile::ui::view::driver::view_tests::remove_from_frame_outside_any_frame_says_so_and_sends_nothing` -- the same for an unframed selection | none | verified |
 | `TOILE-UI-415` | `POST` | Choosing Group in the context menu MUST report the group command id. | this spec section 2 | `ambre_toile::tests::chrome_ui::context_menu_multi_selection_offers_group` -- wasm tier: the mounted menu over two elements shows Group, and a click on it reports `menu::GROUP` | none | verified |
 | `TOILE-UI-441` | `FAIL` | Given one element selected, the context menu MUST NOT list Group, and its chord MUST send nothing. | this spec section 2; `TOILE-055`; `CHROME-216`; `research/ambre-toile-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | not built | unbuilt -- lands with the `Toile takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
+| `TOILE-UI-538` | `POST` | Each act of the pairs of section 3 MUST come off by its control, after the board is loaded again. | this spec section 3, the pairs | `ambre_toile::ui::view::driver::view_tests::opposites::an_act_on_a_selection_comes_off_after_the_board_is_opened_again`; `ambre_toile::ui::view::driver::view_tests::opposites::a_drawn_shape_is_deleted_after_the_board_is_opened_again`; `ambre_toile::ui::view::driver::view_tests::opposites::an_element_put_in_a_frame_leaves_it_after_the_board_is_opened_again`; `ambre_toile::ui::view::driver::view_tests::opposites::a_link_comes_off_after_the_board_is_opened_again` -- each presses the element, runs an entry offered there, opens the board from its stored bytes with nothing selected, and takes the act back; `ambre_toile::tests::chrome_ui::each_menu_entry_of_the_pairs_reports_its_command`; `ambre_toile::tests::chrome_ui::each_palette_entry_of_the_pairs_reports_its_command` -- wasm tier, a press on each entry | none | verified |
 
 ### 1.4 Choose a command of the Ambre menu or of the status bar
 
@@ -108,7 +112,7 @@ status values are normative in `ambre-spec-template.md`.
   by the feature that owns the command.
 * **Boundary.** none: a menu is view state on the UI thread, where `UI-THREAD-004` bans a network,
   crypto or persistence path. What an entry commits leaves as a command.
-* **Verification.** 61 `verified`, 1 `unimplemented`. What holds is the entry set, the omission of
+* **Verification.** 65 `verified`, 1 `unimplemented`. What holds is the entry set, the omission of
   what does not apply and the home of each other command. A scope reads the whole selection
   (`TOILE-UI-134`). The host view drives the right-click and each zoom entry, and presses a shown
   chord on a twin board. An unknown id is refused, and an entry that changes nothing says why, while
@@ -177,7 +181,7 @@ which is why that map is a pure function.
 | several elements | the same, plus group and the six alignments |
 | three or more elements | the same, plus the two distributions |
 | a group | the same, plus ungroup |
-| a locked element | unlock, and copy and paste -- every entry that would move or remove it is left out (`TOILE-UI-126`) |
+| a locked element | unlock, and copy and paste -- every entry that would move, remove or ungroup it is left out (`TOILE-UI-126`, `TOILE-UI-535`) |
 
 **From the keyboard.** The context-menu key and `Shift+F10` open the same menu over the selection as
 it stands (`TOILE-UI-422`). A key names no point, so the selection keeps every element. The menu
@@ -193,6 +197,18 @@ target is the enclosing group and not the node under the cursor. A click whose t
 keeps the whole set, so the menu acts on it (`TOILE-UI-048`). A click on an element outside it collapses to
 that element (`TOILE-UI-127`). A click that hits nothing clears the selection, including one that lands in the
 gap between two selected elements (`TOILE-UI-128`).
+
+**The way back from a lock.** A click and a marquee skip a locked element, so it serves as a
+background (`TOILE-UI-006`). A right-click reaches it where nothing unlocked lies, and selects it alone
+(`TOILE-UI-535`). A finger held still does the same (`TOILE-UI-536`).
+
+From a member of a locked group, a right-click selects the group. A locked member of a group that is not
+locked is selected by itself, since the menu of the group would unlock nothing. A frame answers from its
+title too. An arrow carries no lock and has no menu, so it hides no locked element under it.
+
+A screen reader hears the kind of the element, its text, and that it is locked. It hears the lock change
+too (`TOILE-UI-537`). A key reaches a locked element only while it is selected: the menu keys then open
+its menu.
 
 **The home of each other command.** The board lays out no menu bar (`CHROME-160`). Each command the
 context menu does not carry lives in its home region (`ambre-spec-shell.md section 2`), and the
@@ -221,6 +237,17 @@ the Logic thread for the extent first, because the UI holds the culled set alone
 **Where each entry is specified.** The command an entry names is owned by the feature that implements it. The
 clipboard, the groups, the z-order, the frames and the reactions are each specified in their own document.
 This one restates none of them.
+
+**The pairs.** Each act has a control that takes it back in a later session. An undo is not one.
+
+| Act | What takes it back |
+|---|---|
+| draw a shape | delete it (`TOILE-UI-538`) |
+| group elements | ungroup (`TOILE-UI-538`) |
+| put an element in a frame | remove it from the frame (`TOILE-UI-538`) |
+| react to an element | clear the reaction (`TOILE-UI-538`) |
+| set a link | clear the link (`TOILE-UI-538`) |
+
 
 ---
 

@@ -43,6 +43,66 @@ pub(super) fn ago(span: ambre_core::TimeSpan<ambre_core::Ms>) -> String {
     }
 }
 
+/// Where the parts of a thread summary lie across the list. The paint and
+/// the hit test read this one walk, so the two never drift.
+pub(super) struct SummaryParts {
+    /// The left of the count.
+    count: Px<View>,
+    /// The left of the last reply, and its words.
+    last: Px<View>,
+    last_words: Option<String>,
+    /// The right end of the summary.
+    pub(super) end: Px<View>,
+}
+
+/// The faces a summary shows: the latest repliers but `me`.
+fn summary_faces(
+    words: &ThreadWords,
+    me: Option<Id<User>>,
+) -> impl Iterator<Item = &crate::ui::list::Face> {
+    words
+        .faces
+        .iter()
+        .filter(move |f| Some(f.who) != me)
+        .take(3)
+}
+
+/// The room the last reply of a summary has from `x`.
+fn last_room(width: Px<View>, x: Px<View>) -> Px<View> {
+    (TEXT_LEFT + width - x).max(Px::<View>::new(1.0))
+}
+
+/// Lay out the thread summary of `row` in a list `width` wide.
+pub(super) fn summary_parts(
+    font_cx: &mut FontContext,
+    cache: &mut TextCache,
+    (row, words): (&RowWords, &ThreadWords),
+    width: Px<View>,
+    me: Option<Id<User>>,
+    days: Option<&Days<'_>>,
+) -> SummaryParts {
+    let count =
+        summary_faces(words, me).fold(TEXT_LEFT + SPACE_2, |x, _| x + THREAD_FACE + SPACE_4);
+    let (mut last, mut end) = (count, count);
+    if let Some(text) = &row.replies {
+        let bold = ambre_canvas::Weight::Bold;
+        end = count + text_width(shape(font_cx, cache, text, FONT_UI, width, bold));
+        last = end + SPACE_4;
+    }
+    let last_words = last_reply_words(words, days);
+    if let Some(text) = &last_words {
+        let regular = ambre_canvas::Weight::Regular;
+        let room = last_room(width, last);
+        end = last + text_width(shape(font_cx, cache, text, FONT_UI, room, regular));
+    }
+    SummaryParts {
+        count,
+        last,
+        last_words,
+        end,
+    }
+}
+
 /// Paint the thread summary of a root, its top at `top` (`MURMURE-742`). It
 /// shows the faces of the latest repliers but `me`, then the count in the
 /// accent, then the last reply.
@@ -66,10 +126,10 @@ pub(super) fn draw_thread<S: DrawSurface>(
         cache,
         ..
     } = pen;
+    let parts = summary_parts(font_cx, cache, (row, words), width, me, days);
     let mut x = TEXT_LEFT + SPACE_2;
     let face_top = top + THREAD_PAD;
-    let repliers = words.faces.iter().filter(|f| Some(f.who) != me).take(3);
-    for face in repliers {
+    for face in summary_faces(words, me) {
         let rect = view_rect(x, face_top, x + THREAD_FACE, face_top + THREAD_FACE);
         draw_face(
             surface,
@@ -91,22 +151,21 @@ pub(super) fn draw_thread<S: DrawSurface>(
             width,
             ambre_canvas::Weight::Bold,
         );
-        let (wide, tall) = (text_width(layout), text_height(layout));
+        let tall = text_height(layout);
         draw(
             surface,
             layout,
             count,
-            ambre_core::Point::new(x, middle - tall / 2.0),
+            ambre_core::Point::new(parts.count, middle - tall / 2.0),
             inks.accent,
         );
-        x += wide + SPACE_4;
     }
-    if let Some(last) = last_reply_words(words, days) {
-        let room = (TEXT_LEFT + width - x).max(Px::<View>::new(1.0));
+    if let Some(last) = &parts.last_words {
+        let room = last_room(width, parts.last);
         let layout = shape(
             font_cx,
             cache,
-            &last,
+            last,
             FONT_UI,
             room,
             ambre_canvas::Weight::Regular,
@@ -115,8 +174,8 @@ pub(super) fn draw_thread<S: DrawSurface>(
         draw(
             surface,
             layout,
-            &last,
-            ambre_core::Point::new(x, middle - tall / 2.0),
+            last,
+            ambre_core::Point::new(parts.last, middle - tall / 2.0),
             inks.faint,
         );
     }

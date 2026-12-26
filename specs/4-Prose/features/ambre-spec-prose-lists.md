@@ -23,6 +23,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-137` | `CONC` | Two peers whose block trees have converged MUST draw the same ordinal on every item of a list. | this spec section 5 | `ambre_prose::logic::convergence_tests::two_peers_appending_to_one_list_draw_the_same_ordinals` | none | verified |
 | `PROSE-FEAT-458` | `CONC` | A typed marker that starts a list and a concurrent insertion in the paragraph MUST converge on one block that holds the inserted text. | this spec section 3, the typed marker | `ambre_prose::logic::convergence_tests::a_typed_list_and_a_concurrent_edit_converge` -- text before, inside and after the marker; `ambre_prose::ui::input_tests::typed_list::a_remote_insertion_before_a_marker_in_flight_keeps_it_as_text` | none | verified |
 | `PROSE-UI-407` | `OBS` | The marker of a list item MUST be shaped again whenever its item is, so a face that arrives after the first paint reaches the number or the bullet as it reaches the text. | this spec section 3; `CANVAS-102` | `ambre_prose::ui::paint::tests::a_marker_is_shaped_again_with_its_item` -- a layout that leaves the item alone keeps its marker, one that shapes the item again shapes the marker again | none | verified |
+| `PROSE-UI-571` | `OBS` | The area that answers for a box MUST be 44 screen pixels wide before the text of the item, and up to 44 high inside the item, at every zoom. | this spec section 4 | `ambre_prose::ui::checkbox::tests::the_area_of_the_box_fits_a_finger_and_takes_no_other_press` -- a press on the text, on the paragraph above or past the area places a caret | none | verified |
 
 ### 1.2 Add an item
 
@@ -82,12 +83,20 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-457` | `POST` | A marker an input method composes MUST start a list once the composition commits it, and never before. | `PROSE-UI-142`; `PROSE-UI-029` | `ambre_prose::ui::input_tests::typed_list::a_composed_marker_starts_a_list_once_it_is_committed` | none | verified |
 | `PROSE-UI-504` | `POST` | Text typed or pasted right after a marker MUST land in the item, in the order it came. | `PROSE-UI-502` | `ambre_prose::ui::input_tests::typed_list::text_typed_right_after_a_marker_lands_in_the_item`; `::a_paste_right_after_a_marker_lands_in_the_item`; `::a_marker_typed_before_the_layout_of_its_paragraph_starts_a_list`; `ambre_belt::prose::tests::a_typed_marker_starts_a_list_and_one_undo_gives_it_back` -- browser tier: the marker and the text in one batch of keys | none | verified |
 
+### 1.8 Tick an item
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-UI-570` | `POST` | A press on the box of a checklist item MUST tick it, or clear it when it is ticked, as one undo step. | this spec section 4 | `ambre_prose::ui::checkbox::tests::a_press_on_the_box_ticks_and_clears_its_item`; `::a_bullet_that_looks_like_a_box_is_not_ticked`; `ambre_belt::prose::tests::a_press_on_a_checklist_box_ticks_and_clears_it` | none | verified |
+| `PROSE-UI-574` | `FRAME` | A press on a box MUST NOT move the caret or change another item. | this spec section 4 | `ambre_prose::ui::checkbox::tests::a_press_on_the_box_ticks_and_clears_its_item` | none | verified |
+| `PROSE-UI-573` | `FAIL` | A press on a box by a viewer MUST leave the document as it was. | this spec section 4 | `ambre_logic::dispatch::tests::a_viewer_ticks_no_box` | none | verified |
+
 * **Budget.** the ordinal and the heading numbering, one row of
   `ambre-spec-budgets.md section 1`. Both are read-time walks over the block tree, and
   pagination pays for them once per layout.
 * **Boundary.** none of its own: a list item is a block like any other, and `ZK-001` seals every
   payload before it leaves the client.
-* **Verification.** 35 `verified`, nothing else. A test reads the depth and the ordinal of the
+* **Verification.** 39 `verified`, nothing else. A test reads the depth and the ordinal of the
   two `INV` rows of the state from the tree, and the schema freeze names neither. Every other row
   is one gesture, one drawing or one import of one document. `PROSE-FEAT-137` is the row the four
   commands were designed to earn. Two peers appending at once hold it, and it fails the moment any
@@ -220,7 +229,15 @@ holds the marker text, the count the layout draws and the indent of each level.
 | Tab in an item | indents it, refused on the first item of a run (`PROSE-UI-368`) |
 | Shift with Tab in an item | outdents it, leaving the list at the top level (`PROSE-UI-369`) |
 | Enter on an item | a new sibling item of the same style, through the ordinary paragraph split |
-| a click on a checkbox | ticks or unticks that item |
+| a press on the box of a checklist item | ticks or clears that item, and moves no caret (`PROSE-UI-570`) |
+
+**The box.** Its area is what a finger needs in width, 44 pixels (`PROSE-UI-571`). Two items stack
+closer than that, so in height the area ends with the item. More would take the press meant for the
+next one.
+
+The view reads the state from the layout, never from the glyph. A bullet may be
+drawn as a box too, and it is not one. A checklist item in a table cell draws no marker, so it has no
+box to press.
 
 Whether Enter on an empty item outdents rather than adding another empty one is not ruled on:
 see section 6.

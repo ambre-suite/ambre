@@ -22,7 +22,7 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `TOILE-UI-005` | `INV` | A pick MUST test the element's exact geometry over the culled candidate set: the rotation undone first, a fill by its winding, a stroke by the distance to its outline. | this spec section 2 | `ambre_toile::ui::hit::tests::rect_inside_and_outside`; `ambre_toile::ui::hit::tests::rotated_rect_uses_local_frame`; `ambre_toile::ui::hit::tests::ellipse_corner_is_a_miss`; `ambre_toile::ui::hit::tests::triangle_fill`; `ambre_toile::ui::hit::tests::a_flow_shape_is_hit_inside_its_outline_alone`; `ambre_toile::ui::hit::tests::open_path_hits_near_the_stroke_only`; `ambre_toile::ui::hit::tests::stroke_proximity` | none | verified |
 | `TOILE-UI-223` | `INV` | Of the elements a point falls inside, the front-most MUST be the one picked. | this spec section 2 | `ambre_toile::ui::hit::tests::topmost_wins_front_to_back` | none | verified |
-| `TOILE-UI-006` | `INV` | A locked element MUST NOT be picked. | this spec section 2; `features/ambre-spec-toile-elements.md section 3` | `ambre_toile::ui::hit::tests::locked_never_hits` | none | verified |
+| `TOILE-UI-006` | `INV` | A click, a marquee and select-all MUST NOT pick a locked element, nor a member of a locked group. A right-click alone reaches one (`TOILE-UI-535`). | this spec section 2; `features/ambre-spec-toile-elements.md section 3` | `ambre_toile::ui::hit::tests::locked_never_hits`; `ambre_toile::ui::view::driver::view_tests::locked::a_right_click_alone_reaches_a_locked_element`; `ambre_toile::logic::state::groups::tests::a_locked_group_locks_its_members_on_every_peer` | none | verified |
 | `TOILE-UI-224` | `INV` | A group node MUST NOT be picked directly: it paints nothing, so a point inside it is a point on the space between its members. | this spec section 2; section 4 | `ambre_toile::ui::hit::tests::group_never_hits` | none | verified |
 | `TOILE-UI-225` | `INV` | A hairline MUST stay clickable at every zoom. | this spec section 2 | `ambre_toile::ui::hit::tests::a_hairline_is_hit_within_the_same_screen_reach_at_every_zoom`; `ambre_toile::ui::tool::machine::tests::a_tool_picks_a_hairline_under_the_reach_of_the_zoomed_camera` | none | verified |
 | `TOILE-UI-226` | `INV` | The whole edge of the selection box MUST be grabbable, even though only the corners draw a square. | this spec section 3 | `ambre_toile::ui::tool::machine::tests::edge_handle_at_picks_sides_corners_and_misses` | none | verified |
@@ -74,7 +74,7 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TOILE-UI-033` | `POST` | Select-all MUST cover the whole board, not the part the UI thread holds. | this spec section 3; section 4 | `ambre_toile::logic::convergence_tests::board_ids_returns_every_element` -- Logic answers every element id, off-screen included, and select-all selects that list; `::board_ids_covers_an_element_the_order_omits` -- the answer reads the element map, so an element the `layers` order omits is still in it; `ambre_toile::ui::view::driver::view_tests::each_select_all_asks_for_the_board_as_it_is_now` -- each select-all asks Logic again, so an element a peer adds since is in the next one | none | verified |
-| `TOILE-UI-241` | `POST` | Select-all MUST obey the exclusions a pick obeys: no locked element, no group node. | this spec section 3 | `ambre_toile::logic::convergence_tests::board_ids_excludes_locked_and_group_nodes` -- the board's id list carries the unlocked members and neither a locked element nor a group node | none | verified |
+| `TOILE-UI-241` | `POST` | Select-all MUST obey the exclusions a pick obeys: no locked element, no group node. | this spec section 3 | `ambre_toile::logic::convergence_tests::board_ids_excludes_locked_and_group_nodes` -- the board's id list carries the unlocked members and neither a locked element nor a group node; `ambre_toile::logic::state::groups::tests::a_locked_group_locks_its_members_on_every_peer` -- nor a member of a locked group | none | verified |
 | `TOILE-UI-242` | `FRAME` | Select-all MUST NOT alter the group scope the user has entered. | this spec section 3 | structural -- the walk writes the id list and the redraw flag, and no other field | none | verified |
 | `TOILE-UI-396` | `POST` | A select-all answer MUST NOT overwrite a selection change the user makes after asking for it. | this spec section 3 | `ambre_toile::ui::view::driver::view_tests::a_selection_change_before_the_select_all_answer_wins` -- an `Escape`, then a click on the empty board, each before the answer: the selection stays empty | none | verified |
 
@@ -114,8 +114,9 @@ entered -- one optional id, never synced. An arrow has no box, so it stays out o
 1. map the pointer to world through the camera inverse
    (`features/ambre-spec-toile-viewport.md`);
 2. walk the culled sequence front to back, which is the paint order reversed;
-3. skip a locked element and a group node, neither of which is a pick target
-   (`TOILE-UI-006`);
+3. skip a locked element, a member of a locked group and a group node, none of which is a pick target
+   (`TOILE-UI-006`). A right-click that finds nothing walks again for a locked element
+   (`TOILE-UI-535`);
 4. undo the element's rotation, then test the geometry in its unrotated frame. A rectangle
    contains, an ellipse tests its normalized radius, a triangle and a closed path test the winding.
    An open path and a freehand stroke test the distance to their outline against half the stroke
@@ -199,7 +200,7 @@ hollow square marks a corner and hides no fill under it. The owner kept the look
 A multi-selection stays upright and wears its union box alone (`TOILE-UI-230`). A selected group
 wears its box and keeps its rotate handle, because the panel offers no angle for a group. Its edge
 starts no resize: its box is the union of its members (`TOILE-UI-391`, `TOILE-UI-392`). A locked
-element is not picked, and wears no box on any surface, select-all included (`TOILE-UI-231`). The
+element is picked by a right-click alone, and wears no box on any surface (`TOILE-UI-231`). The
 hovered handle drives the cursor (`features/ambre-spec-toile-tools.md`).
 
 **What the user does not see.** A collaborator's selection: it travels as presence and paints as a
@@ -214,7 +215,7 @@ ghost outline, never as this box (`features/ambre-spec-toile-presence.md section
 | The index pre-filters and the UI thread refines | testing exact geometry in the Logic thread | it moves every path and every stroke across a queue per click. The spatial index answers in the order of the visible count and indexes rotation-expanded boxes, so it over-approximates on purpose, and refining on the UI thread keeps the exact geometry next to the code that drew it |
 | A group is not pickable and a click resolves upward | picking the group by its union bounds | it selects the group from empty space inside it. A group paints nothing, so a pick there is a pick on the space between its members, and resolving upward from a member is what makes a group behave as one object |
 | The scope is peeled one level per double-click | a double-click reaching the leaf element directly | nesting is arbitrary, and a rule that jumps to the innermost member makes a two-level group unusable for a user who wanted the sub-group |
-| A locked element is skipped by the pick, not greyed | keeping it pickable and refusing the transform later | locking exists to let a user draw over a background, so refusing the click is the whole feature. A visible difference would be noise on a board built of colour |
+| A locked element is skipped by the pick, not greyed | keeping it pickable and refusing the transform later | locking exists to let a user draw over a background, so refusing the click is the whole feature. The right-click stays, so the lock has a way back. A visible difference would be noise on a board built of colour |
 | A straddling element is judged by its centre | an exact intersection | it costs a tessellation per candidate per frame of the drag. The centre test is one point, and it is wrong only for a shape whose centre lies outside itself |
 | A single selection rotates its box, a multi-selection does not | rotating the union box by the first member's angle | a multi-selection has no shared angle, so one member's angle tilts the box against the others |
 | A marquee takes arrows with and without `Shift` | arrows under `Shift` alone | the same drag from an empty selection would take two different sets, and nothing on screen says why |

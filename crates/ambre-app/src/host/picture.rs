@@ -11,11 +11,10 @@ use wasm_bindgen::JsCast as _;
 
 use super::clipboard::{CLIPBOARD_MAX_BYTES, ClipboardFormat, base64_encode};
 
-/// The first picture file `data` holds, in a format the media flow stores.
-pub(super) fn file_of(data: &web_sys::DataTransfer) -> Option<web_sys::Blob> {
-    let files = data.files()?;
-    (0..files.length())
-        .filter_map(|at| files.get(at))
+/// The first of `files` in a picture format the media flow stores.
+pub(super) fn file_of(files: Vec<web_sys::File>) -> Option<web_sys::Blob> {
+    files
+        .into_iter()
         .find(|file| matches!(file.type_().as_str(), "image/png" | "image/jpeg"))
         .map(web_sys::Blob::from)
 }

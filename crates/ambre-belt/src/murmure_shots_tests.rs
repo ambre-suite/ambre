@@ -342,7 +342,7 @@ async fn shows(page: &Page, selector: &str, text: &str, within: Duration) -> boo
 }
 
 /// Opens the menu of the focused message and runs its action `label`.
-async fn menu_action(page: &Page, label: &str) {
+pub(crate) async fn menu_action(page: &Page, label: &str) {
     page.browser
         .perform(json!([{ "type": "key", "id": "keyboard", "actions": [
             { "type": "keyDown", "value": SHIFT },

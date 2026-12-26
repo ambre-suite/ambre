@@ -281,6 +281,9 @@ impl ProseUiState {
                 Sent::Text(edit, text) => self.draw_ahead(edit, text.as_deref()),
                 Sent::Barrier => {
                     barrier = true;
+                    // It moves text or the caret in a way the edits do not
+                    // tell, so the caret is told again (`PROSE-174`).
+                    self.caret_told = None;
                     self.kinds = KindsShown::Late;
                 }
                 Sent::Question => barrier = true,
@@ -345,7 +348,7 @@ impl ProseUiState {
     }
 
     /// Whether a structural command is still unanswered.
-    fn waiting(&self) -> bool {
+    pub(in crate::ui) fn waiting(&self) -> bool {
         self.syncs.contains(&SyncHold::Holds)
     }
 

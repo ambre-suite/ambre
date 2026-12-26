@@ -21,14 +21,14 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**7329 rows: 6951 shipped, of which 18 loose. 378 unbuilt.**
+**7389 rows: 7007 shipped, of which 18 loose. 382 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2662 | 836 | 1199 | 1455 | 781 | 6933 |
+| `verified` | 2675 | 851 | 1204 | 1471 | 788 | 6989 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 18 |  |  |  |  | 18 |
-| `unimplemented` | 134 | 47 | 32 | 16 | 149 | 378 |
+| `unimplemented` | 136 | 47 | 32 | 17 | 150 | 382 |
 
 ## THE SHIPPED SIDE, PER DOCUMENT
 
@@ -38,7 +38,7 @@
 | :--- | ---: | ---: | ---: | ---: | ---: |
 | `ambre-spec-accessibility.md` | 17 | 16 | 16 |  | 1 |
 | `ambre-spec-adaptive-layout.md` | 9 | 7 | 7 |  | 2 |
-| `ambre-spec-architecture.md` | 147 | 147 | 138 | 9 |  |
+| `ambre-spec-architecture.md` | 150 | 149 | 140 | 9 | 1 |
 | `ambre-spec-broadcast.md` | 32 | 32 | 32 |  |  |
 | `ambre-spec-call-media.md` | 188 | 187 | 187 |  | 1 |
 | `ambre-spec-call-proofs.md` | 20 | 20 | 20 |  |  |
@@ -51,7 +51,7 @@
 | `ambre-spec-docfile.md` | 24 | 24 | 24 |  |  |
 | `ambre-spec-drawing-surface.md` | 19 | 13 | 13 |  | 6 |
 | `ambre-spec-duplicate.md` | 12 | 12 | 12 |  |  |
-| `ambre-spec-find.md` | 15 | 10 | 10 |  | 5 |
+| `ambre-spec-find.md` | 21 | 15 | 15 |  | 6 |
 | `ambre-spec-fixtures.md` | 37 | 37 | 37 |  |  |
 | `ambre-spec-frame.md` | 25 | 24 | 22 | 2 | 1 |
 | `ambre-spec-high-density.md` | 12 | 12 | 12 |  |  |
@@ -63,10 +63,10 @@
 | `ambre-spec-locale.md` | 23 | 23 | 23 |  |  |
 | `ambre-spec-media.md` | 21 | 21 | 21 |  |  |
 | `ambre-spec-membership.md` | 156 | 155 | 155 |  | 1 |
-| `ambre-spec-message-bus.md` | 49 | 48 | 48 |  | 1 |
+| `ambre-spec-message-bus.md` | 52 | 51 | 51 |  | 1 |
 | `ambre-spec-newtypes.md` | 1 | 1 | 1 |  |  |
 | `ambre-spec-object-store.md` | 28 | 27 | 27 |  | 1 |
-| `ambre-spec-op-authorship.md` | 46 | 46 | 46 |  |  |
+| `ambre-spec-op-authorship.md` | 48 | 48 | 48 |  |  |
 | `ambre-spec-organizations.md` | 16 | 14 | 14 |  | 2 |
 | `ambre-spec-pdf-export.md` | 21 | 21 | 21 |  |  |
 | `ambre-spec-presence.md` | 18 | 17 | 17 |  | 1 |
@@ -86,31 +86,31 @@
 | `ambre-spec-ui.md` | 24 | 20 | 20 |  | 4 |
 | `ambre-spec-undo.md` | 30 | 30 | 30 |  |  |
 | `ambre-spec-user-settings.md` | 83 | 83 | 83 |  |  |
-| `ambre-spec-zero-knowledge.md` | 73 | 73 | 72 | 1 |  |
+| `ambre-spec-zero-knowledge.md` | 74 | 74 | 73 | 1 |  |
 | `ambre-spec-zoom.md` | 13 | 13 | 13 |  |  |
 | `ambre-spec-trame-schema.md` | 36 | 36 | 36 |  |  |
 | `ambre-spec-trame-autofill.md` | 17 | 17 | 17 |  |  |
 | `ambre-spec-trame-cell-comments.md` | 24 | 24 | 24 |  |  |
-| `ambre-spec-trame-cell-editing.md` | 82 | 74 | 74 |  | 8 |
+| `ambre-spec-trame-cell-editing.md` | 83 | 75 | 75 |  | 8 |
 | `ambre-spec-trame-cell-links.md` | 14 | 14 | 14 |  |  |
 | `ambre-spec-trame-cell-merges.md` | 48 | 46 | 46 |  | 2 |
 | `ambre-spec-trame-cell-rendering.md` | 21 | 16 | 16 |  | 5 |
-| `ambre-spec-trame-cell-styles.md` | 39 | 38 | 38 |  | 1 |
-| `ambre-spec-trame-clipboard.md` | 20 | 19 | 19 |  | 1 |
-| `ambre-spec-trame-context-menu.md` | 14 | 14 | 14 |  |  |
+| `ambre-spec-trame-cell-styles.md` | 40 | 39 | 39 |  | 1 |
+| `ambre-spec-trame-clipboard.md` | 22 | 21 | 21 |  | 1 |
+| `ambre-spec-trame-context-menu.md` | 15 | 15 | 15 |  |  |
 | `ambre-spec-trame-engine.md` | 30 | 27 | 27 |  | 3 |
 | `ambre-spec-trame-find-replace.md` | 6 | 6 | 6 |  |  |
-| `ambre-spec-trame-formula-engine.md` | 57 | 56 | 56 |  | 1 |
-| `ambre-spec-trame-function-library.md` | 41 | 35 | 35 |  | 6 |
+| `ambre-spec-trame-formula-engine.md` | 58 | 57 | 57 |  | 1 |
+| `ambre-spec-trame-function-library.md` | 44 | 38 | 38 |  | 6 |
 | `ambre-spec-trame-grid-viewport.md` | 25 | 23 | 23 |  | 2 |
-| `ambre-spec-trame-headers.md` | 13 | 12 | 12 |  | 1 |
-| `ambre-spec-trame-import-export.md` | 104 | 99 | 99 |  | 5 |
+| `ambre-spec-trame-headers.md` | 15 | 14 | 14 |  | 1 |
+| `ambre-spec-trame-import-export.md` | 105 | 100 | 100 |  | 5 |
 | `ambre-spec-trame-named-ranges.md` | 11 | 11 | 11 |  |  |
-| `ambre-spec-trame-number-formats.md` | 23 | 22 | 22 |  | 1 |
+| `ambre-spec-trame-number-formats.md` | 24 | 23 | 23 |  | 1 |
 | `ambre-spec-trame-pdf-export.md` | 22 | 22 | 22 |  |  |
-| `ambre-spec-trame-resize.md` | 24 | 24 | 24 |  |  |
+| `ambre-spec-trame-resize.md` | 25 | 25 | 25 |  |  |
 | `ambre-spec-trame-rows-and-columns.md` | 50 | 50 | 50 |  |  |
-| `ambre-spec-trame-selection.md` | 22 | 21 | 21 |  | 1 |
+| `ambre-spec-trame-selection.md` | 23 | 22 | 22 |  | 1 |
 | `ambre-spec-trame-shared-filter.md` | 50 | 46 | 46 |  | 4 |
 | `ambre-spec-trame-sheets.md` | 32 | 31 | 31 |  | 1 |
 | `ambre-spec-trame-sort.md` | 25 | 25 | 25 |  |  |
@@ -122,7 +122,7 @@
 | `ambre-spec-toile-clipboard.md` | 46 | 45 | 45 |  | 1 |
 | `ambre-spec-toile-comments.md` | 35 | 33 | 33 |  | 2 |
 | `ambre-spec-toile-connectors.md` | 56 | 55 | 55 |  | 1 |
-| `ambre-spec-toile-elements.md` | 48 | 48 | 48 |  |  |
+| `ambre-spec-toile-elements.md` | 49 | 49 | 49 |  |  |
 | `ambre-spec-toile-embeds.md` | 56 | 55 | 55 |  | 1 |
 | `ambre-spec-toile-engine.md` | 43 | 43 | 43 |  |  |
 | `ambre-spec-toile-find.md` | 16 | 15 | 15 |  | 1 |
@@ -132,7 +132,7 @@
 | `ambre-spec-toile-import-export.md` | 91 | 90 | 90 |  | 1 |
 | `ambre-spec-toile-links.md` | 19 | 17 | 17 |  | 2 |
 | `ambre-spec-toile-media.md` | 44 | 44 | 44 |  |  |
-| `ambre-spec-toile-menus.md` | 62 | 61 | 61 |  | 1 |
+| `ambre-spec-toile-menus.md` | 66 | 65 | 65 |  | 1 |
 | `ambre-spec-toile-pdf-export.md` | 21 | 21 | 21 |  |  |
 | `ambre-spec-toile-pptx-export.md` | 29 | 29 | 29 |  |  |
 | `ambre-spec-toile-pptx-import.md` | 42 | 42 | 42 |  |  |
@@ -153,16 +153,16 @@
 | `ambre-spec-prose-comments.md` | 40 | 40 | 40 |  |  |
 | `ambre-spec-prose-cross-references.md` | 17 | 17 | 17 |  |  |
 | `ambre-spec-prose-drop-caps.md` | 26 | 26 | 26 |  |  |
-| `ambre-spec-prose-engine.md` | 46 | 45 | 45 |  | 1 |
-| `ambre-spec-prose-find-replace.md` | 17 | 17 | 17 |  |  |
+| `ambre-spec-prose-engine.md` | 50 | 50 | 50 |  |  |
+| `ambre-spec-prose-find-replace.md` | 18 | 18 | 18 |  |  |
 | `ambre-spec-prose-footnotes.md` | 16 | 16 | 16 |  |  |
 | `ambre-spec-prose-formatting-marks.md` | 15 | 15 | 15 |  |  |
-| `ambre-spec-prose-headers-footers.md` | 27 | 27 | 27 |  |  |
+| `ambre-spec-prose-headers-footers.md` | 28 | 27 | 27 |  | 1 |
 | `ambre-spec-prose-headings.md` | 11 | 11 | 11 |  |  |
-| `ambre-spec-prose-images.md` | 91 | 91 | 91 |  |  |
-| `ambre-spec-prose-import-export.md` | 145 | 145 | 145 |  |  |
+| `ambre-spec-prose-images.md` | 92 | 92 | 92 |  |  |
+| `ambre-spec-prose-import-export.md` | 146 | 145 | 145 |  | 1 |
 | `ambre-spec-prose-inline-styles.md` | 51 | 51 | 51 |  |  |
-| `ambre-spec-prose-lists.md` | 35 | 35 | 35 |  |  |
+| `ambre-spec-prose-lists.md` | 39 | 39 | 39 |  |  |
 | `ambre-spec-prose-page-rendering.md` | 53 | 52 | 52 |  | 1 |
 | `ambre-spec-prose-pagination.md` | 70 | 70 | 70 |  |  |
 | `ambre-spec-prose-pdf-export.md` | 12 | 12 | 12 |  |  |
@@ -173,36 +173,37 @@
 | `ambre-spec-prose-style-management.md` | 84 | 84 | 84 |  |  |
 | `ambre-spec-prose-table-configuration.md` | 81 | 81 | 81 |  |  |
 | `ambre-spec-prose-table-of-contents.md` | 16 | 16 | 16 |  |  |
-| `ambre-spec-prose-tables.md` | 51 | 51 | 51 |  |  |
+| `ambre-spec-prose-tables.md` | 55 | 55 | 55 |  |  |
 | `ambre-spec-prose-tabs.md` | 27 | 27 | 27 |  |  |
 | `ambre-spec-prose-text-editing.md` | 50 | 50 | 50 |  |  |
-| `ambre-spec-prose-toolbar.md` | 106 | 105 | 105 |  | 1 |
+| `ambre-spec-prose-toolbar.md` | 107 | 106 | 106 |  | 1 |
 | `ambre-spec-prose-track-changes.md` | 48 | 46 | 46 |  | 2 |
 | `ambre-spec-prose-typographic-punctuation.md` | 14 | 14 | 14 |  |  |
 | `ambre-spec-prose-undo.md` | 6 | 6 | 6 |  |  |
 | `ambre-spec-prose-viewport.md` | 54 | 54 | 54 |  |  |
 | `ambre-spec-prose-word-count.md` | 16 | 16 | 16 |  |  |
 | `ambre-spec-murmure-schema.md` | 25 | 25 | 25 |  |  |
-| `ambre-spec-murmure-attachments.md` | 32 | 31 | 31 |  | 1 |
+| `ambre-spec-murmure-attachments.md` | 34 | 33 | 33 |  | 1 |
 | `ambre-spec-murmure-calls.md` | 147 | 139 | 139 |  | 8 |
 | `ambre-spec-murmure-channels.md` | 66 | 51 | 51 |  | 15 |
 | `ambre-spec-murmure-composer.md` | 64 | 64 | 64 |  |  |
 | `ambre-spec-murmure-emoji.md` | 14 | 5 | 5 |  | 9 |
 | `ambre-spec-murmure-engine.md` | 21 | 21 | 21 |  |  |
 | `ambre-spec-murmure-keyboard.md` | 21 | 21 | 21 |  |  |
-| `ambre-spec-murmure-layout.md` | 81 | 73 | 73 |  | 8 |
+| `ambre-spec-murmure-layout.md` | 82 | 74 | 74 |  | 8 |
 | `ambre-spec-murmure-members.md` | 26 | 21 | 21 |  | 5 |
-| `ambre-spec-murmure-mentions.md` | 24 | 24 | 24 |  |  |
+| `ambre-spec-murmure-mentions.md` | 25 | 24 | 24 |  | 1 |
+| `ambre-spec-murmure-message-links.md` | 9 | 1 | 1 |  | 8 |
 | `ambre-spec-murmure-message-list.md` | 56 | 55 | 55 |  | 1 |
 | `ambre-spec-murmure-messages.md` | 37 | 37 | 37 |  |  |
 | `ambre-spec-murmure-notifications.md` | 10 | 10 | 10 |  |  |
 | `ambre-spec-murmure-phone-measures.md` | 9 | 9 | 9 |  |  |
 | `ambre-spec-murmure-reactions.md` | 8 | 8 | 8 |  |  |
-| `ambre-spec-murmure-search.md` | 19 | 8 | 8 |  | 11 |
+| `ambre-spec-murmure-search.md` | 21 | 10 | 10 |  | 11 |
 | `ambre-spec-murmure-segments.md` | 33 | 33 | 33 |  |  |
 | `ambre-spec-murmure-sidebar.md` | 26 | 18 | 18 |  | 8 |
 | `ambre-spec-murmure-spaces.md` | 61 | 56 | 56 |  | 5 |
-| `ambre-spec-murmure-threads.md` | 45 | 39 | 39 |  | 6 |
+| `ambre-spec-murmure-threads.md` | 46 | 40 | 40 |  | 6 |
 | `ambre-spec-murmure-typing-presence.md` | 16 | 14 | 14 |  | 2 |
 | `ambre-spec-murmure-unread.md` | 19 | 19 | 19 |  |  |
 
@@ -216,7 +217,7 @@
 | :--- | :--- |
 | `ambre-spec-accessibility.md` | CHROME-006,022..029,065..070,652..653 |
 | `ambre-spec-adaptive-layout.md` | CHROME-030..034,056..058,117 |
-| `ambre-spec-architecture.md` | ARCH-001..147 |
+| `ambre-spec-architecture.md` | ARCH-001..150 |
 | `ambre-spec-broadcast.md` | SRV-010,042..051,072..073,087..089,097..099,102,161..162,164,166,183,185..186,237,258,269,301,350 |
 | `ambre-spec-call-media.md` | CALL-001..188 |
 | `ambre-spec-call-proofs.md` | PROOF-001..020 |
@@ -229,7 +230,7 @@
 | `ambre-spec-docfile.md` | DOCFILE-001..024 |
 | `ambre-spec-drawing-surface.md` | CANVAS-002,025..030,055..056,061..066,074,091..092,114 |
 | `ambre-spec-duplicate.md` | DUP-001..012 |
-| `ambre-spec-find.md` | FIND-001..015 |
+| `ambre-spec-find.md` | FIND-001..021 |
 | `ambre-spec-fixtures.md` | FIXTURE-001..037 |
 | `ambre-spec-frame.md` | CANVAS-001,003..005,008..016,057..060,070,072,075..076,093..096 |
 | `ambre-spec-high-density.md` | CANVAS-031..035,043..046,071,098..099 |
@@ -243,8 +244,8 @@
 | `ambre-spec-macros.md` | MACRO-001..054 |
 | `ambre-spec-media.md` | SYNC-049..055,074..077,139..140,145..146,174..176,228,288,365 |
 | `ambre-spec-membership.md` | SYNC-010,012,014..017,034..040,073,092..094,102..111,123..124,132,150..151,161,172..173,190,197,200,202,205..212,214..215,217..222,225..227,229..247,260,262..263,266..268,272..274,279,282,284,289..291,298..304,306..317,319..336,345..351,354..355,357..359,366..369,371..378,381,390..391 |
-| `ambre-spec-message-bus.md` | BUS-001..049 |
-| `ambre-spec-murmure-attachments.md` | MURMURE-128..136,240..242,577..578,626..628,636..637,857,859..861,880,926..933 |
+| `ambre-spec-message-bus.md` | BUS-001..052 |
+| `ambre-spec-murmure-attachments.md` | MURMURE-128..136,240..242,577..578,626..628,636..637,857,859..861,880,926..933,944..945 |
 | `ambre-spec-murmure-bots.md` | MURMURE-387..398 |
 | `ambre-spec-murmure-calls.md` | MURMURE-407..413,591..599,601..625,629..634,641..659,667..670,684..710,726..728,730..731,745..746,796..799,808..817,829..837,843,845..846,849..852,865..866,871..872,875,910..913,921..924 |
 | `ambre-spec-murmure-channels.md` | MURMURE-046..061,243..246,251..252,257,262,264,323..335,461..465,467..469,473..475,491,498,500..501,579,589,600,682,729,901..908 |
@@ -254,11 +255,11 @@
 | `ambre-spec-murmure-forums.md` | MURMURE-355..364,416 |
 | `ambre-spec-murmure-import.md` | MURMURE-365..373,438..439 |
 | `ambre-spec-murmure-keyboard.md` | MURMURE-170..181,213,522,527..529,540..543 |
-| `ambre-spec-murmure-layout.md` | MURMURE-158..169,382..386,428..429,486,488..490,492,549..550,580..581,711..719,752..763,775,777..786,794,803..805,818..828,839..840,844,855,869,873 |
+| `ambre-spec-murmure-layout.md` | MURMURE-158..169,382..386,428..429,486,488..490,492,549..550,580..581,711..719,752..763,775,777..786,794,803..805,818..828,839..840,844,855,869,873,943 |
 | `ambre-spec-murmure-link-previews.md` | MURMURE-399..406 |
 | `ambre-spec-murmure-members.md` | MURMURE-440..459,472,519..520,888,896..897 |
-| `ambre-spec-murmure-mentions.md` | MURMURE-098..104,152,229..233,551..560,900 |
-| `ambre-spec-murmure-message-links.md` | MURMURE-348..354,414 |
+| `ambre-spec-murmure-mentions.md` | MURMURE-098..104,152,229..233,551..560,900,947 |
+| `ambre-spec-murmure-message-links.md` | MURMURE-348..354,414,942 |
 | `ambre-spec-murmure-message-list.md` | MURMURE-182..192,205..209,218..221,417..427,504..506,509..513,590,742..744,747..751,889,934..940 |
 | `ambre-spec-murmure-messages.md` | MURMURE-078..090,223..228,253,255..256,565,567..568,586,678..681,683,885,890,894..895,898..899 |
 | `ambre-spec-murmure-moderation.md` | MURMURE-299..300,305..312 |
@@ -267,16 +268,16 @@
 | `ambre-spec-murmure-pins.md` | MURMURE-338..347 |
 | `ambre-spec-murmure-reactions.md` | MURMURE-091..097,884 |
 | `ambre-spec-murmure-schema.md` | MURMURE-001..020,157,437,566,582,770 |
-| `ambre-spec-murmure-search.md` | MURMURE-147..151,313..316,318..322,336..337,478,496,736 |
+| `ambre-spec-murmure-search.md` | MURMURE-147..151,313..316,318..322,336..337,478,496,736,946,948 |
 | `ambre-spec-murmure-segments.md` | MURMURE-062..077,153,222,238..239,263,435..436,481..483,876,878,881..883,886..887 |
 | `ambre-spec-murmure-sidebar.md` | MURMURE-275..289,298,720..725,917..920 |
 | `ambre-spec-murmure-spaces.md` | MURMURE-031..045,234..237,247..250,254,258,301..304,317,466,479..480,487,583..585,635,671..673,764..769,771..774,776,841..842,847..848,870,877,879,892..893 |
-| `ambre-spec-murmure-threads.md` | MURMURE-105..112,260..261,290..295,415,484..485,497,532..533,538..539,545..548,588,732..735,737..741,806..807,858,891,914..916 |
+| `ambre-spec-murmure-threads.md` | MURMURE-105..112,260..261,290..295,415,484..485,497,532..533,538..539,545..548,588,732..735,737..741,806..807,858,891,914..916,941 |
 | `ambre-spec-murmure-typing-presence.md` | MURMURE-121..127,296..297,515..518,521,536..537 |
 | `ambre-spec-murmure-unread.md` | MURMURE-113..120,154..156,460,470..471,477,495,499,587,864 |
 | `ambre-spec-newtypes.md` | NEWTYPE-001 |
 | `ambre-spec-object-store.md` | SRV-002,004,052..059,078..079,121,138..141,158,265,271,292,313..315,334,394,414,451 |
-| `ambre-spec-op-authorship.md` | AUTHOR-001..046 |
+| `ambre-spec-op-authorship.md` | AUTHOR-001..048 |
 | `ambre-spec-organizations.md` | SRV-060..067,071,076..077,229,231,233,305,419 |
 | `ambre-spec-pdf-export.md` | PDF-001..021 |
 | `ambre-spec-presence.md` | PRESENCE-001..018 |
@@ -286,16 +287,16 @@
 | `ambre-spec-prose-comments.md` | PROSE-FEAT-001,009,075..081,185..204,279,295..297,358; PROSE-UI-049..050,144,231..232,412 |
 | `ambre-spec-prose-cross-references.md` | PROSE-FEAT-014,072..074,128..135; PROSE-UI-048,084..086,364 |
 | `ambre-spec-prose-drop-caps.md` | PROSE-FEAT-380..391; PROSE-IO-173..178; PROSE-UI-445..452 |
-| `ambre-spec-prose-engine.md` | PROSE-001,003..004,023..026,043..048,050..063,098,104..106,126,129..132; PROSE-FEAT-005..006; PROSE-IO-042; PROSE-UI-001..002,010,015,149..150,490 |
-| `ambre-spec-prose-find-replace.md` | PROSE-FEAT-033..036,148,150..153,155..159,289,448,469 |
+| `ambre-spec-prose-engine.md` | PROSE-001,003..004,023..026,043..048,050..063,098,104..106,126,129..132,174..177; PROSE-FEAT-005..006; PROSE-IO-042; PROSE-UI-001..002,010,015,149..150,490 |
+| `ambre-spec-prose-find-replace.md` | PROSE-FEAT-033..036,148,150..153,155..159,289,448,469,486 |
 | `ambre-spec-prose-footnotes.md` | PROSE-FEAT-013,069..071,095..101,280,305..308 |
 | `ambre-spec-prose-formatting-marks.md` | PROSE-UI-430..444 |
-| `ambre-spec-prose-headers-footers.md` | PROSE-006; PROSE-FEAT-063..068,160..172,281..285; PROSE-UI-047,133 |
+| `ambre-spec-prose-headers-footers.md` | PROSE-006; PROSE-FEAT-063..068,160..172,281..285,487; PROSE-UI-047,133 |
 | `ambre-spec-prose-headings.md` | PROSE-FEAT-029..031,090..094,482..484 |
-| `ambre-spec-prose-images.md` | PROSE-155; PROSE-FEAT-052..059,205..226,286,314..332,449,459; PROSE-IO-007..008,040..041,105..110,187..190; PROSE-UI-046,145..146,241..246,492..498,505..510,517,520 |
-| `ambre-spec-prose-import-export.md` | PROSE-IO-001..006,009..014,016..028,043..102,111..129,132..172 |
+| `ambre-spec-prose-images.md` | PROSE-155; PROSE-FEAT-052..059,205..226,286,314..332,449,459,485; PROSE-IO-007..008,040..041,105..110,187..190; PROSE-UI-046,145..146,241..246,492..498,505..510,517,520 |
+| `ambre-spec-prose-import-export.md` | PROSE-IO-001..006,009..014,016..028,043..102,111..129,132..172,191 |
 | `ambre-spec-prose-inline-styles.md` | PROSE-FEAT-007..008,020..025,173..184,287..288,290,298..299,309..311,313,337..338,360..368,370..372,461..468 |
-| `ambre-spec-prose-lists.md` | PROSE-005; PROSE-FEAT-002,026..028,136..146,278,373..379,450..458; PROSE-UI-407,504 |
+| `ambre-spec-prose-lists.md` | PROSE-005; PROSE-FEAT-002,026..028,136..146,278,373..379,450..458; PROSE-UI-407,504,570..571,573..574 |
 | `ambre-spec-prose-page-rendering.md` | PROSE-UI-006,014,016..020,113..122,172..173,205,207,209..210,236,255,280,283,285..289,296,302..306,352..363,394,425..426 |
 | `ambre-spec-prose-pagination.md` | PROSE-010..019,033..036,064..084,099..100,107..115,117,123,125,127..128,136..143,147,154,158,164..171 |
 | `ambre-spec-prose-pdf-export.md` | PROSE-IO-029,031..033,035,037..039,103..104,130..131 |
@@ -307,10 +308,10 @@
 | `ambre-spec-prose-style-management.md` | PROSE-STYLE-001..084 |
 | `ambre-spec-prose-table-configuration.md` | PROSE-FEAT-394..446; PROSE-IO-179..186; PROSE-UI-472..489,500..501 |
 | `ambre-spec-prose-table-of-contents.md` | PROSE-FEAT-003,060..062,113..118,291..292,447; PROSE-UI-082..083,365 |
-| `ambre-spec-prose-tables.md` | PROSE-009,040,156,159; PROSE-FEAT-017,044..051,227..256,293..294,369; PROSE-UI-147,179..181,411 |
+| `ambre-spec-prose-tables.md` | PROSE-009,040,156,159; PROSE-FEAT-017,044..051,227..256,293..294,369; PROSE-UI-147,179..181,411,567..569,572 |
 | `ambre-spec-prose-tabs.md` | PROSE-FEAT-340..357; PROSE-UI-367..374,503 |
 | `ambre-spec-prose-text-editing.md` | PROSE-037..039,041..042,101,116,124,148; PROSE-UI-004..005,027..030,134..143,176..178,182..185,197..204,206,208,213..216,491,502,565..566 |
-| `ambre-spec-prose-toolbar.md` | PROSE-UI-053..057,096..104,188..192,252..254,258..267,271,277..279,281..282,290..295,300..301,309..328,330..331,333..345,347..351,366,391..393,395..398,406,408..410,533..540 |
+| `ambre-spec-prose-toolbar.md` | PROSE-UI-053..057,096..104,188..192,252..254,258..267,271,277..279,281..282,290..295,300..301,309..328,330..331,333..345,347..351,366,391..393,395..398,406,408..410,533..540,575 |
 | `ambre-spec-prose-track-changes.md` | PROSE-FEAT-004,010..011,082..089,257..277,300..304,359; PROSE-UI-051..052,148,272..276,329,332 |
 | `ambre-spec-prose-typographic-punctuation.md` | PROSE-FEAT-470..481; PROSE-UI-546..547 |
 | `ambre-spec-prose-undo.md` | PROSE-133..135; PROSE-UI-045,073..074 |
@@ -333,7 +334,7 @@
 | `ambre-spec-toile-clipboard.md` | TOILE-013,067..071,130..140,260,281,330..338,353..361,363..366; TOILE-UI-529..532,534 |
 | `ambre-spec-toile-comments.md` | TOILE-024..026,205; TOILE-FEAT-011..017,068..074,096..097,105,107,115,126; TOILE-UI-022..024,082,306..310,411..412 |
 | `ambre-spec-toile-connectors.md` | TOILE-006..007,042..047,164..176,232..233,238,263,282..285,352,370; TOILE-UI-211..215,344..348,350..354,359,363,371..374,400,433,452,456 |
-| `ambre-spec-toile-elements.md` | TOILE-012,022,031..037,186..204,234..235,239,242..243,271,274,277..280,309..313,315..316,319,351 |
+| `ambre-spec-toile-elements.md` | TOILE-012,022,031..037,186..204,234..235,239,242..243,271,274,277..280,309..313,315..316,319,351,367 |
 | `ambre-spec-toile-embeds.md` | TOILE-021,083..088,224..226,267,299..305,317..318; TOILE-UI-015..017,090..098,320..341,413..414 |
 | `ambre-spec-toile-engine.md` | TOILE-001..002,004..005,017,023,089..093,206..215,217..223,236,240,244..245,265,270,286,289,293; TOILE-UI-099..101,312..314 |
 | `ambre-spec-toile-find.md` | TOILE-079..080,082,142..145,314; TOILE-UI-111..118 |
@@ -343,7 +344,7 @@
 | `ambre-spec-toile-import-export.md` | TOILE-321..325; TOILE-IO-001..004,010..012,014..028,068..098,104,137..145,181..192,197,199..201,205..206,217..219,222..223 |
 | `ambre-spec-toile-links.md` | TOILE-062..066,109..115,288,295..296,308; TOILE-UI-404..406 |
 | `ambre-spec-toile-media.md` | TOILE-307; TOILE-IO-006..009,013,034..037,049..067,101..103,105,130..132,196,207..213 |
-| `ambre-spec-toile-menus.md` | TOILE-UI-018,047..052,121..160,355,364..366,375,384,395,415..418,422..423,441,462 |
+| `ambre-spec-toile-menus.md` | TOILE-UI-018,047..052,121..160,355,364..366,375,384,395,415..418,422..423,441,462,535..538 |
 | `ambre-spec-toile-pdf-export.md` | TOILE-IO-029..031,038..048,099..100,133..136,198 |
 | `ambre-spec-toile-pptx-export.md` | TOILE-IO-106..129,173,202,214..216 |
 | `ambre-spec-toile-pptx-import.md` | TOILE-IO-146..172,174..180,193..195,203..204,220..221,224 |
@@ -362,27 +363,27 @@
 | `ambre-spec-toile-z-order.md` | TOILE-057..061,119..129 |
 | `ambre-spec-trame-autofill.md` | TRAME-UI-067..074,133..134,180,257..262 |
 | `ambre-spec-trame-cell-comments.md` | TRAME-FEAT-051..069; TRAME-UI-221..225 |
-| `ambre-spec-trame-cell-editing.md` | TRAME-FEAT-020..024,047..050,081..086,093..096,100; TRAME-UI-010..011,015,050..058,091..092,155..171,176,183,200..203,208,214,233..235,239,246..250,252..256,276,278..285 |
+| `ambre-spec-trame-cell-editing.md` | TRAME-FEAT-020..024,047..050,081..086,093..096,100; TRAME-UI-010..011,015,050..058,091..092,155..171,176,183,200..203,208,214,233..235,239,246..250,252..256,276,278..285,297 |
 | `ambre-spec-trame-cell-links.md` | TRAME-FEAT-070..080; TRAME-UI-226..228 |
 | `ambre-spec-trame-cell-merges.md` | TRAME-019..020,027..031,125..128,130..133,135..138,140..150,315,318..323; TRAME-IO-016; TRAME-UI-009,111..116,291..293 |
 | `ambre-spec-trame-cell-rendering.md` | TRAME-UI-020..021,093..100,139..140,177,204,211,216,266..270 |
-| `ambre-spec-trame-cell-styles.md` | TRAME-092..101,186..193,239..240,259..260,316..317,326..327,357..358; TRAME-FEAT-017..019,028; TRAME-UI-236..237,240,242..243,290,294 |
-| `ambre-spec-trame-clipboard.md` | TRAME-384..391; TRAME-UI-059,061..065,124..125,174,186,277,288 |
-| `ambre-spec-trame-context-menu.md` | TRAME-UI-085..090,117..120,188..190,271 |
+| `ambre-spec-trame-cell-styles.md` | TRAME-092..101,186..193,239..240,259..260,316..317,326..327,357..358; TRAME-FEAT-017..019,028; TRAME-UI-236..237,240,242..243,290,294,302 |
+| `ambre-spec-trame-clipboard.md` | TRAME-384..391; TRAME-UI-059,061..065,124..125,174,186,277,288,301,303 |
+| `ambre-spec-trame-context-menu.md` | TRAME-UI-085..090,117..120,188..190,271,295 |
 | `ambre-spec-trame-engine.md` | TRAME-001..002,015,023..024,166..169,231,243,248,282..285,289,292..295,343; TRAME-FEAT-001; TRAME-UI-001..002,006,014,141..142,184 |
 | `ambre-spec-trame-find-replace.md` | TRAME-UI-077..080,083,138 |
-| `ambre-spec-trame-formula-engine.md` | TRAME-005..009,011..013,021,032..048,208..220,226..230,233,245,252,281,313..314,341..342,367..370,383 |
-| `ambre-spec-trame-function-library.md` | TRAME-014,049..061,194..207,244,246..247,249..251,253..254,258,359..361,380 |
+| `ambre-spec-trame-formula-engine.md` | TRAME-005..009,011..013,021,032..048,208..220,226..230,233,245,252,281,313..314,341..342,367..370,383,393 |
+| `ambre-spec-trame-function-library.md` | TRAME-014,049..061,194..207,244,246..247,249..251,253..254,258,359..361,380,392,394,396 |
 | `ambre-spec-trame-grid-viewport.md` | TRAME-UI-004..005,007,012..013,024..029,049,143..149,175,191..194,251 |
-| `ambre-spec-trame-headers.md` | TRAME-UI-043..048,121..123,187,198..199,209 |
-| `ambre-spec-trame-import-export.md` | TRAME-IO-001..015,017..019,025..030,033..071,080..082,088..098,101..107,109..128 |
+| `ambre-spec-trame-headers.md` | TRAME-UI-043..048,121..123,187,198..199,209,296,299 |
+| `ambre-spec-trame-import-export.md` | TRAME-IO-001..015,017..019,025..030,033..071,080..082,088..098,101..107,109..128,131 |
 | `ambre-spec-trame-named-ranges.md` | TRAME-062..069,155..156,373 |
-| `ambre-spec-trame-number-formats.md` | TRAME-102..110,157..158,223,237..238,329..333,336..338,379 |
+| `ambre-spec-trame-number-formats.md` | TRAME-102..110,157..158,223,237..238,329..333,336..338,379,395 |
 | `ambre-spec-trame-pdf-export.md` | TRAME-IO-021..023,031,072..079,083..087,099..100,108,129..130 |
-| `ambre-spec-trame-resize.md` | TRAME-UI-036..042,126..128,181,196..197,229..232,263..265,272..275 |
+| `ambre-spec-trame-resize.md` | TRAME-UI-036..042,126..128,181,196..197,229..232,263..265,272..275,300 |
 | `ambre-spec-trame-rows-and-columns.md` | TRAME-080..091,170..177,261..269,273..274,276..280,296..297,303..305,307..308,374..378,381..382 |
 | `ambre-spec-trame-schema.md` | TRAME-003,010,016,025,221..222,242,270..272,275,302,306,309..312,324..325,328,334..335,339..340,351..356,362..365,371..372 |
-| `ambre-spec-trame-selection.md` | TRAME-UI-019,030..035,129..132,182,210,212..213,217..220,286..287,289 |
+| `ambre-spec-trame-selection.md` | TRAME-UI-019,030..035,129..132,182,210,212..213,217..220,286..287,289,298 |
 | `ambre-spec-trame-shared-filter.md` | TRAME-256..257; TRAME-FEAT-002..009,014..016,025..027,029..046,087..092,097..099; TRAME-UI-008,154,173,238,241,244..245 |
 | `ambre-spec-trame-sheets.md` | TRAME-022,070..079,159..165,232,234..236,241,344..350; TRAME-UI-207,215 |
 | `ambre-spec-trame-sort.md` | TRAME-004,111..115,178..185,255; TRAME-FEAT-010..013; TRAME-UI-101..102,150..153 |
@@ -391,5 +392,5 @@
 | `ambre-spec-ui.md` | UI-THREAD-001..005,012..013,015..017,020..021,048..052,058..060,062..064,067 |
 | `ambre-spec-undo.md` | UNDO-001..030 |
 | `ambre-spec-user-settings.md` | SETTINGS-001..083 |
-| `ambre-spec-zero-knowledge.md` | ZK-001..073 |
+| `ambre-spec-zero-knowledge.md` | ZK-001..074 |
 | `ambre-spec-zoom.md` | ZOOM-001..013 |

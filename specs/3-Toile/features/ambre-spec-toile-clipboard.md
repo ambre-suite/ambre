@@ -69,7 +69,7 @@ status values are normative in `ambre-spec-template.md`. The transport half is
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TOILE-366` | `POST` | A text copied in another application MUST land as one note, centred on the point of the paste, in one undo step. | this spec section 4 | `ambre_toile::logic::state::foreign_paste::tests::a_text_lands_as_one_note_and_one_undo_takes_it_back`; `ambre_toile::logic::state::foreign_paste::tests::a_page_lands_the_body_the_editor_reads` -- a page gives the runs and the lists its paste in a text gives; `ambre_toile::logic::state::foreign_paste::tests::two_peers_read_one_paste_and_one_split`; `ambre_toile::ui::view::driver::view_tests::paste::a_pasted_text_leaves_with_its_point_and_its_note_is_selected` -- the point; `ambre_belt::toile::tests::paste::a_page_and_a_range_of_a_sheet_each_land_as_one_note` -- browser tier, a second user reads both notes | none | verified |
-| `TOILE-356` | `POST` | A picture with no text beside it MUST land as the same file dropped at that point does. | this spec section 4; `TOILE-IO-020` | `ambre_toile::logic::state::foreign_paste::tests::a_picture_alone_lands_as_a_dropped_one` -- the kind, the box and the upload of both; `ambre_belt::toile::tests::paste::a_screenshot_lands_as_a_picture` -- browser tier, and its undo | none | verified |
+| `TOILE-356` | `POST` | A picture with no text beside it MUST land as the same file dropped at that point does. | this spec section 4; `TOILE-IO-020` | `ambre_toile::logic::state::foreign_paste::tests::a_picture_alone_lands_as_a_dropped_one` -- the kind, the box and the upload of both; `ambre_belt::toile::tests::paste::a_screenshot_lands_as_a_picture` -- browser tier, alone and beside its name, and its undo | none | verified |
 | `TOILE-363` | `POST` | A pasted note MUST grow with its text, up to its widest and its tallest. | this spec section 4 | `ambre_toile::logic::state::foreign_paste::tests::a_note_grows_with_its_text` | none | verified |
 | `TOILE-UI-534` | `POST` | The note a paste lands MUST be selected. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::paste::a_pasted_text_leaves_with_its_point_and_its_note_is_selected` | none | verified |
 | `TOILE-365` | `FRAME` | A paste from another application MUST NOT change what is already on the board. | this spec section 4 | `ambre_toile::logic::state::foreign_paste::tests::a_paste_changes_no_other_element` | none | verified |
@@ -240,10 +240,13 @@ holds decides, and the rest is left (`TOILE-355`):
 | 1 | the private bytes of a board | the copied elements |
 | 2 | HTML with letters | one note, with the runs and the lists |
 | 3 | a plain text | one note |
-| 4 | a picture, with no text beside it | a picture, as a dropped file (`TOILE-356`) |
+| 4 | a picture, with no text beside it but its own name | a picture, as a dropped file (`TOILE-356`) |
 
 A sheet and a word processor put a picture of the copied content beside its text. The text wins,
 because the user can edit it and split it. A user who wants the picture copies it as a picture.
+
+A file manager may write the name of a copied file as text. That name is no text of the user, so the
+picture lands (`UI-THREAD-090`).
 The pictures inside a page that has a text are left out, and no remote one is fetched
 (`TOILE-357`). The note is a guess of its size from its letters, since the Logic thread holds no
 font (`TOILE-363`).
@@ -304,8 +307,12 @@ operating system therefore costs nothing inside the tab (`ambre-spec-clipboard.m
   the paint order from the whole document rather than inserting the pasted nodes. Pasting five
   elements onto a large board costs a full rebuild (`ambre-roadmap.md`, "Engine and render
   optimization").
-* **A picture inside a pasted page is left out.** A page with a text lands its text alone. Whether its
-  pictures should land beside the note is unruled.
+* **A picture inside a pasted page is left out.** A page with a text lands its text alone. Its
+  pictures stay out of the first release.
+* **No command joins the notes of a split.** A split makes ordinary notes and loses no letter, so its
+  way back is the undo alone.
+* **Of several copied files, one lands.** The first picture lands and the others are left. A file that
+  is no picture lands its name, where the file manager wrote it as text.
 * **A very large table lands one cell per line.** The markup module lays out no grid past the bound of a
   pasted table (`ambre-spec-budgets.md section 6`), so no row can be read as one line.
 * **The size of a pasted note is a guess.** A wide font can need more room than the note has.

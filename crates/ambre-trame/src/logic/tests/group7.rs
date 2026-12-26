@@ -612,6 +612,7 @@ fn find_matches_the_formatted_value() {
     let mut state = percent_sheet();
     let hits = |state: &mut TrameState, query: &str| {
         let out = state.handle_command(TrameCommand::FindNext {
+            direction: ambre_core::StepDirection::Forward,
             query: find_query(
                 query.to_owned(),
                 crate::FindOptions {

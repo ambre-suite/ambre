@@ -36,9 +36,6 @@ use ambre_core::{Authored, Instant, PrintLength, Pt, Rgb, Validated};
 /// code points into the body of the block the command names (`PROSE-045`).
 #[derive(Clone, PartialEq)]
 pub enum ProseCommand {
-    /// Changes nothing, and is the one command a test drives the empty outcome
-    /// with (`PROSE-047`).
-    Noop,
     /// The view has taken every text change up to `seen`, the number the
     /// last one it applied carried. The Logic thread answers with
     /// [`ProseEvent::Synced`](super::ProseEvent::Synced) once everything sent before has landed.
@@ -91,10 +88,6 @@ pub enum ProseCommand {
         range: Span<DocChar>,
         key: MarkKey,
     },
-    ClearInlineMarks {
-        block_id: BlockId,
-        range: Span<DocChar>,
-    },
 
     // -- Block structure --
     /// `init` carries the attributes the block type needs at creation, so no
@@ -112,10 +105,6 @@ pub enum ProseCommand {
         block_id: BlockId,
         new_parent: Option<BlockId>,
         after_id: Option<BlockId>,
-    },
-    SetBlockStyle {
-        block_id: BlockId,
-        style_id: StyleId,
     },
     /// `features/ambre-spec-prose-headings.md`. `None` takes the level away,
     /// and the block becomes a paragraph (`PROSE-FEAT-092`). One command for the two directions of one control:

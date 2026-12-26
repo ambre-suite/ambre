@@ -11,7 +11,7 @@
 
 The only mandatory read. Stated in user terms: no container, no type, no function. Grammar and
 status values are normative in `ambre-spec-template.md`. The shared rules are `ambre-spec-find.md`,
-`FIND-001` through `FIND-015`. The search writes nothing, covers the whole scope, wraps, reveals its
+`FIND-001` through `FIND-021`. The search writes nothing, covers the whole scope, wraps, reveals its
 match, and the replace-all is one undo item. Trame's own turn is what a cell match is.
 
 ### 1.1 What counts as a match
@@ -67,7 +67,7 @@ The shared scenario -- a search writes nothing, and a replace-all is one undo it
 
 | Shape | Direction | Carries |
 |---|---|---|
-| `TrameCommand::FindNext { query }` | UI to Logic | the query and its options, read for case and extent, or none for an emptied field; the origin is the tracked active cell |
+| `TrameCommand::FindNext { query, direction }` | UI to Logic | the query and its options, read for case and extent, or none for an emptied field, and the way to step; the origin is the tracked active cell |
 | `TrameEvent::FindResult { matches, active }` | Logic to UI | every hit in row-major order, and the index to move to |
 | `TrameCommand::ReplaceAll { query, replacement }` | UI to Logic | the query with the four options, and its replacement |
 | `TrameCommand::ReplaceOne { query, replacement }` | UI to Logic | the same, for the active match alone; the sheet scope is not read |

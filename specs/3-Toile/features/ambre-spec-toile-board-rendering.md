@@ -155,8 +155,8 @@ calls, with no GPU.
 |---|---|
 | a rectangle | its fill, then its outline, its corners rounded by the radius its style stores (`TOILE-UI-454`) |
 | a frame | its fill, then its outline |
-| an ellipse, a triangle, a path, a diamond, a parallelogram, a hexagon | the same, through a tessellated path |
-| a cylinder | the same, then the front edge of its lid |
+| an ellipse, a triangle, a path, a diamond, a parallelogram, a hexagon | the same, through a tessellated path (`TOILE-UI-539`) |
+| a cylinder | the same, then the front edge of its lid (`TOILE-UI-539`) |
 | a freehand stroke | the smoothed polyline stroked at its width, no fill; with no colour of its own, in the ink of the ground (`TOILE-UI-446`) |
 | a note | a soft shadow, then a coloured card; the body follows in the same walk, in a readable ink (`TOILE-UI-012`): the dark ink or white, whichever contrasts more with the card (`TOILE-UI-262`) |
 | a text element | no card: the body alone, in its own colour |

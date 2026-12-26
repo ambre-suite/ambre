@@ -28,6 +28,15 @@ pub enum ChangeOrigin {
     Local,
 }
 
+/// What a block is, and the table cell it sits in. Tab reads both.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct BlockSeat {
+    /// `None` when the document holds the block no more.
+    pub kind: Option<super::BlockType>,
+    /// `None` for a block outside a table.
+    pub cell: Option<BlockId>,
+}
+
 // =============================================================================
 // Events -- the content plane, Logic thread -> UI thread
 // =============================================================================
@@ -114,14 +123,10 @@ pub enum ProseEvent {
         /// holds, and every other event would pay its size.
         marks: Box<ActiveMarks>,
     },
-    /// The kind of a block, `None` when the document holds it no more. It
-    /// answers [`ProseCommand::ReadBlockKind`] (`PROSE-UI-503`).
+    /// What a block is and the cell it sits in. It answers [`ProseCommand::ReadBlockKind`] (`PROSE-UI-503`).
     ///
     /// [`ProseCommand::ReadBlockKind`]: super::ProseCommand::ReadBlockKind
-    BlockKind {
-        block_id: BlockId,
-        kind: Option<super::BlockType>,
-    },
+    BlockKind { block_id: BlockId, seat: BlockSeat },
     /// The live styles of the document and how each row draws its name. It
     /// answers [`ProseCommand::ListStyles`] (`PROSE-STYLE-084`).
     ///
@@ -267,7 +272,7 @@ impl fmt::Debug for ProseEvent {
                 focus,
                 marks,
             } => fields!("SelectionMarks", anchor, focus, marks),
-            Self::BlockKind { block_id, kind } => fields!("BlockKind", block_id, kind),
+            Self::BlockKind { block_id, seat } => fields!("BlockKind", block_id, seat),
             Self::StylesListed { styles, looks } => fields!("StylesListed", styles, looks),
             Self::StyleValues(shown) => f.debug_tuple("StyleValues").field(shown).finish(),
             Self::StyleLost(style) => f.debug_tuple("StyleLost").field(style).finish(),

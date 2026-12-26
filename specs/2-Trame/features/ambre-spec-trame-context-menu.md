@@ -20,10 +20,10 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-UI-085` | `OBS` | A menu MUST list the entries its scope allows, and no others. | this spec section 3; `research/ambre-trame-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | `ambre_trame::tests::chrome_ui::cell_menu_has_clipboard_and_merge`; `::column_menu_keeps_column_ops_drops_cell_and_row_ops`; `::row_menu_keeps_row_ops_drops_column_inserts`; `::corner_menu_has_sheet_sort_only` -- four scopes, four entry sets, one wasm test each, asserting presence and absence | none | verified |
+| `TRAME-UI-085` | `OBS` | A menu MUST list the entries its scope allows, and no others. | this spec section 3; `research/ambre-trame-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | `ambre_trame::tests::chrome_ui::cell_menu_has_clipboard_and_merge`; `::column_menu_keeps_column_ops_drops_cell_and_row_ops`; `::row_menu_keeps_row_ops_drops_column_inserts`; `::corner_menu_has_sheet_sort_only` -- four scopes, four entry sets, one wasm test each, asserting presence and absence; `ambre_app::shell::trame_entries::each_scope_opens_its_own_entries` | none | verified |
 | `TRAME-UI-271` | `OBS` | Over several rows or columns, each insert entry MUST name the number of lines it adds, in the menu, in the command palette and in the panel. | this spec section 3; `TRAME-374`; `UI-THREAD-036` | `ambre_trame::ui::view::view_tests::the_number_an_insert_names_is_the_number_it_adds` -- the view and the Logic thread count alike over a range, a disjoint selection, a band and the whole sheet; `ambre_trame::tests::chrome_ui::the_inserts_of_the_menu_name_the_lines_they_add`; `::the_panel_announces_the_registry_labels`; `ambre_chrome::palette::tests::a_counted_command_answers_under_both_its_names` | none | verified |
 | `TRAME-UI-086` | `INV` | A menu entry MUST carry no geometry of its own. | this spec section 2 | type-level -- an entry holds a parameterless `StaticKey<Commands>`, so there is no field a coordinate could travel in (`ambre-chrome/src/context_menu.rs`) | none | verified |
-| `TRAME-UI-090` | `OBS` | A filter entry MUST NOT offer to filter a row. | this spec section 3 | `ambre_trame::ui::commands::tests::a_row_menu_never_offers_to_filter` | none | verified |
+| `TRAME-UI-090` | `OBS` | A filter entry MUST NOT offer to filter a row. | this spec section 3 | `ambre_trame::ui::commands::tests::a_row_menu_never_offers_to_filter`; `ambre_app::shell::trame_entries::each_scope_opens_its_own_entries` | none | verified |
 
 ### 1.2 Open the menu
 
@@ -39,21 +39,22 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-UI-087` | `POST` | A menu entry MUST dispatch through the same command path as the toolbar and the keyboard. | this spec section 2 | type-level -- the menu emits a `StaticKey<Commands>`, and the only route from there is the shared `on_command` dispatch that the toolbar and the keymap also take | none | verified |
+| `TRAME-UI-087` | `POST` | A menu entry MUST dispatch through the same command path as the toolbar and the keyboard. | this spec section 2 | type-level -- the menu emits a `StaticKey<Commands>`, and the only route from there is the shared `on_command` dispatch that the toolbar and the keymap also take; `ambre_app::shell::trame_entries::an_entry_sends_one_command_from_each_way_in` | none | verified |
 | `TRAME-UI-190` | `FRAME` | A key that moves through an open menu or runs its entry MUST NOT reach the grid. | this spec section 3 | `ambre_app::host::tests::a_key_inside_an_open_menu_stays_there` -- the keyboard listener of the page leaves a key aimed at a menu entry to the menu; `ambre_belt::trame_grid::tests::the_menu_key_opens_the_grid_menu_and_runs_an_entry` -- browser tier: three arrows and Enter in the menu insert the row above `B2`, where arrows that reached the grid would insert it under `B2` | none | verified |
 | `TRAME-UI-119` | `FRAME` | Choosing an entry MUST NOT change the selection the menu was opened on. | derived | `ambre_trame::ui::view::view_tests::a_menu_entry_leaves_the_selection_alone` -- each entry runs on a Logic state and its answers reach the view | none | verified |
 | `TRAME-UI-089` | `FAIL` | A command the document refuses MUST leave the document untouched and answer with the reason. | this spec section 3 | `ambre_trame::logic::tests::group2::merge_rejected_when_covered_cell_non_empty` -- it asserts the rejection reply, that no document update is emitted, and that the merge span is unchanged | none | verified |
 | `TRAME-UI-120` | `FAIL` | A refusal MUST reach the user as a message, never as silence. | this spec section 3 | `ambre_trame::tests::chrome_ui::a_refusal_reaches_the_user_as_a_toast` | none | verified |
+| `TRAME-UI-295` | `POST` | Each act of the pairs of section 3 MUST come off by its control, after the workbook is loaded again. | this spec section 3, the pairs | `ambre_trame::ui::view::view_tests::opposites::a_freeze_and_a_filter_come_off_after_the_workbook_is_opened_again`; `ambre_trame::ui::view::view_tests::opposites::an_inserted_line_is_deleted_after_the_workbook_is_opened_again`; `ambre_trame::ui::view::view_tests::opposites::merged_cells_come_apart_after_the_workbook_is_opened_again`; `ambre_trame::ui::view::view_tests::opposites::a_sheet_is_shown_and_deleted_after_the_workbook_is_opened_again`; `ambre_trame::ui::view::view_tests::opposites::a_data_rule_is_removed_after_the_workbook_is_opened_again`; `ambre_trame::ui::view::view_tests::opposites::a_comment_opens_again_and_leaves_after_the_workbook_is_opened_again` -- each acts through the entry of its menu, tab or panel, opens the workbook from its stored bytes with nothing selected, and takes the act back; `ambre_app::shell::trame_entries::each_data_rule_leaves_by_the_button_of_its_section` -- wasm tier, on a whole page, each rule and view set and removed by a press | none | verified |
 
 * **Budget.** none: the menu is built from a static entry set on the UI thread, and
   `ambre-spec-budgets.md` budgets no menu operation.
 * **Boundary.** none: the menu is view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path. What an entry commits leaves as a `TrameCommand`.
-* **Verification.** 14 `verified`. The entry sets are read back in wasm, and the merge refusal
-  holds in the Logic thread. The pointer half is driven through the view on the host tier: the
-  scope a right-click resolves and what it does to the selection. The menu keys are driven there
-  too, and the browser tier holds a menu key against the entry it reaches. The toast a refusal
-  raises is read back in wasm.
+* **Verification.** 15 `verified`. The entry sets are read back in wasm, and the merge refusal holds
+  in the Logic thread. The pointer half is driven through the view on the host tier: the scope a
+  right-click resolves and what it does to the selection. The menu keys are driven there too, and
+  the browser tier holds a menu key against the entry it reaches. The toast a refusal raises is read
+  back in wasm.
 
 ---
 
@@ -105,10 +106,10 @@ the right-click scope resolution; `ambre-chrome` -- the menu component itself.
 
 | Scope | Entries |
 |---|---|
-| a cell | cut, copy, paste, paste as plain text; insert and delete rows and columns; sort, filter; merge and unmerge |
-| a column header | insert and delete columns; sort; filter |
-| a row header | insert and delete rows; sort; the filter entry only to clear one (`TRAME-UI-090`) |
-| the corner | sort the sheet by the active column, ascending or descending; clear the filter |
+| a cell | cut, copy, paste, paste as plain text; insert a row above or below, or a column to the left; delete the row or the column; sort; filter, or remove the filter; merge, or unmerge on a merged cell; the data tools; comment (`TRAME-UI-085`, `TRAME-UI-293`) |
+| a column header | insert and delete columns; the four sorts and the sort dialog; filter, or remove the filter; freeze and unfreeze (`TRAME-UI-085`) |
+| a row header | insert and delete rows; the four sorts and the sort dialog; the filter entry only to clear one (`TRAME-UI-090`); freeze and unfreeze (`TRAME-UI-085`) |
+| the corner | sort the sheet by the active column, ascending or descending; remove the filter of a filtered sheet (`TRAME-UI-085`) |
 
 **The inserts count.** Over three rows, the entries read `Insert 3 rows above` and `Insert 3 rows
 below` (`TRAME-UI-271`). One function of the selection gives the number to the entry and to the
@@ -131,9 +132,9 @@ stays, and its shape picks the scope:
 
 | Selection | Scope |
 |---|---|
-| cells | a cell |
-| whole columns, the whole sheet included | a column header |
-| whole rows | a row header |
+| cells | a cell (`TRAME-UI-117`) |
+| whole columns, the whole sheet included | a column header (`TRAME-UI-117`, `TRAME-UI-033`) |
+| whole rows | a row header (`TRAME-UI-117`, `TRAME-UI-033`) |
 
 The menu appears beside the selected range, past its right edge and at its top, held inside the grid
 area (`TRAME-UI-189`, `CHROME-357`). A plain `F10` stays the browser's, as on a Toile board
@@ -146,11 +147,24 @@ the focus back to the grid (`CHROME-027`).
 
 | Entries | Owner |
 |---|---|
-| cut, copy, paste, paste as plain text | `features/ambre-spec-trame-clipboard.md section 4` |
-| merge, unmerge | `features/ambre-spec-trame-cell-merges.md section 4` |
-| filter by column, clear filter | `features/ambre-spec-trame-shared-filter.md section 4` |
-| insert and delete rows and columns | `features/ambre-spec-trame-rows-and-columns.md section 4` |
-| the sorts, and the sort dialog | `features/ambre-spec-trame-sort.md section 4` |
+| cut, copy, paste, paste as plain text | `features/ambre-spec-trame-clipboard.md section 4` (`TRAME-UI-087`) |
+| merge, unmerge | `features/ambre-spec-trame-cell-merges.md section 4` (`TRAME-UI-087`) |
+| filter by column, clear filter | `features/ambre-spec-trame-shared-filter.md section 4` (`TRAME-UI-087`) |
+| insert and delete rows and columns | `features/ambre-spec-trame-rows-and-columns.md section 4` (`TRAME-UI-087`) |
+| the sorts, and the sort dialog | `features/ambre-spec-trame-sort.md section 4` (`TRAME-UI-087`) |
+
+**The pairs.** Each act has a control that takes it back in a later session. An undo is not one.
+
+| Act | What takes it back |
+|---|---|
+| freeze the panes | unfreeze (`TRAME-UI-295`, `TRAME-UI-029`) |
+| set a filter, save a view of it | clear the filter, delete the view (`TRAME-UI-295`, `TRAME-FEAT-038`, `TRAME-UI-244`) |
+| insert a row or a column | delete it (`TRAME-UI-295`, `TRAME-087`, `TRAME-081`) |
+| merge cells | unmerge them (`TRAME-UI-295`, `TRAME-UI-293`) |
+| create or hide a sheet | delete or show it (`TRAME-UI-295`, `TRAME-347`) |
+| add a validation or a conditional format | remove the rule (`TRAME-UI-295`) |
+| write or resolve a comment | delete it, or open it again (`TRAME-UI-295`, `TRAME-FEAT-064`) |
+
 
 ---
 

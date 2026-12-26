@@ -973,3 +973,7 @@ async fn the_letters_behind_a_new_text_of_a_board_all_land() {
 /// The paste of another application on a bare board.
 #[path = "toile_paste_tests.rs"]
 mod paste;
+
+/// A locked element, and its way back.
+#[path = "toile_locked_tests.rs"]
+mod locked;

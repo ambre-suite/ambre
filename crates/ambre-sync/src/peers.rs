@@ -40,8 +40,10 @@ impl SyncState {
             .filter(|(peer, entry)| {
                 // A user may hold several keys: any one of them that signed
                 // the entry vouches for it.
+                // A past member's words stay in the document (`AUTHOR-048`).
                 doc.signing_keys
                     .iter()
+                    .chain(doc.writers.members())
                     .any(|(key, user)| signs(entry, *peer, key, *user))
                     || own
                         .as_ref()

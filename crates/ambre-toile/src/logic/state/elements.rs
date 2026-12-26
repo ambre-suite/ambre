@@ -244,7 +244,7 @@ impl ToileState {
         let Some(em) = self.element_map(id) else {
             return self.err_no_element(id);
         };
-        if locked(&em) {
+        if self.lock_over(id).is_locked() {
             return ToileOutcome::display_only(Vec::new());
         }
         match link {
@@ -354,7 +354,7 @@ impl ToileState {
             return self.err_no_element(id);
         };
         let from = stored_rect(&em).origin();
-        if locked(&em)
+        if self.lock_over(id).is_locked()
             || has_type(&em, ElementKind::Group)
             || store_place(&em, field) == FieldWrite::Refused
         {
@@ -379,7 +379,10 @@ impl ToileState {
         };
         // A group's box is derived from its members, so a resize has nothing
         // to write (`TOILE-150`, `TOILE-155`).
-        if locked(&em) || has_type(&em, ElementKind::Group) || write(&em) == FieldWrite::Refused {
+        if self.lock_over(id).is_locked()
+            || has_type(&em, ElementKind::Group)
+            || write(&em) == FieldWrite::Refused
+        {
             return ToileOutcome::display_only(Vec::new());
         }
         self.update_bounds(id, &em);
@@ -405,7 +408,7 @@ impl ToileState {
         let Some(em) = self.element_map(id) else {
             return self.err_no_element(id);
         };
-        if locked(&em) {
+        if self.lock_over(id).is_locked() {
             return ToileOutcome::display_only(Vec::new());
         }
         let _ = em.insert(ElementKey::Rot, radians.get());
@@ -445,11 +448,12 @@ impl ToileState {
     /// whole. Each element keeps every field no edit names (`TOILE-UI-174`).
     pub(super) fn restyle_merge_inner(&mut self, ids: &[Id<Element>], edits: &[LookEdit]) -> bool {
         let mut touched = false;
+        let held = self.under_lock(ids);
         for id in ids {
             let Some(em) = self.element_map(id) else {
                 continue;
             };
-            if locked(&em) {
+            if held.contains(id) {
                 continue;
             }
             let mut style = self.style_read(bin_of(&em, ElementKey::Style).as_deref());
@@ -538,9 +542,10 @@ impl ToileState {
         // A locked element refuses the delete as it refuses every other write
         // (`TOILE-033`). A group with a locked member is kept whole, since its
         // cascade would remove that member.
+        let held = self.under_lock(ids);
         let ids: Vec<Id<Element>> = ids
             .iter()
-            .filter(|id| !self.holds_a_lock(id))
+            .filter(|id| !held.contains(*id) && !self.holds_a_lock(id))
             .cloned()
             .collect();
         let deck_before = self.slide_order();
@@ -657,7 +662,7 @@ impl ToileState {
         };
         // A locked element keeps its place in the order (`TOILE-033`).
         if let NodeId::Element(id) = node
-            && self.holds_a_lock(id)
+            && (self.lock_over(id).is_locked() || self.holds_a_lock(id))
         {
             return false;
         }

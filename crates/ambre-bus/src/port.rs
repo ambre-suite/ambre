@@ -32,7 +32,7 @@ pub struct Port<A, P: ChannelPlane = NoChannels> {
     lane: Rc<dyn Queue<A, P>>,
 }
 
-impl<A: 'static, P: ChannelPlane + PlaneOf<P> + 'static> Port<A, P> {
+impl<A: crate::Mutation + 'static, P: ChannelPlane + PlaneOf<P> + 'static> Port<A, P> {
     /// A port over a queue that carries `A` and `P` themselves, on a lane of
     /// its own, as a test rig's is.
     pub fn direct(to_logic: crate::conduit::Sender<LogicCommand<A, P>>) -> Self {
@@ -68,6 +68,14 @@ impl<A, P: ChannelPlane> Port<A, P> {
     /// Offer what the lane holds to the queue, oldest first.
     pub(crate) fn flush(&self) -> SendOutcome {
         self.lane.flush()
+    }
+
+    /// Whether the user may write `document_id`, as the lane knows it.
+    pub(crate) fn ask_write(
+        &self,
+        document_id: ambre_core::id::Id<ambre_core::id::Document>,
+    ) -> bool {
+        self.lane.ask_write(document_id)
     }
 
     /// How many commands the lane holds, whichever port sent them.

@@ -322,26 +322,6 @@ impl ProseState {
 
     // -- the two style registers -------------------------------------------
 
-    /// Name the style a block renders with.
-    ///
-    /// A built-in name is accepted and stored as the key alone: the nine
-    /// built-ins are compiled in, and `styles` holds the user's own styles
-    /// (`PROSE-093`).
-    pub(super) fn set_block_style(
-        &mut self,
-        id: &TreeID,
-        style_id: &crate::message::StyleId,
-    ) -> ProseOutcome {
-        let tree = document::blocks(&self.doc);
-        let Some(node) = document::node_of(&tree, id) else {
-            return Self::err_no_block(id);
-        };
-        if let Err(e) = node.insert(document::NodeKey::Style, style_id.as_str()) {
-            return Self::err_write(e);
-        }
-        self.commit_with(Vec::new())
-    }
-
     /// Set a heading's level, or take it away and leave a paragraph
     /// (`PROSE-FEAT-092`).
     ///

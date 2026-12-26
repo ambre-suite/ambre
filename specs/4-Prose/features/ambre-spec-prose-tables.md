@@ -96,6 +96,9 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `PROSE-FEAT-250` | `POST` | Traversal MUST land on a region's anchor and skip the cells it covers. | this spec section 4 | `ambre_prose::logic::tables::tests::traversal_lands_on_an_anchor_and_skips_what_it_covers` | none | verified |
 | `PROSE-FEAT-051` | `FRAME` | Moving the caret between cells MUST NOT change the document. | this spec section 3 | `ambre_prose::logic::tables::tests::stepping_between_cells_writes_nothing` | none | verified |
+| `PROSE-UI-567` | `POST` | Tab in a cell, outside a list item, MUST go to the next cell in reading order. | this spec section 4 | `ambre_prose::ui::caret_table_tests::tab_steps_through_the_cells_and_selects_their_text`; `ambre_belt::prose::tests::tab_walks_the_cells_of_a_table_and_adds_a_row` | none | verified |
+| `PROSE-UI-568` | `POST` | Shift with Tab in a cell, outside a list item, MUST go to the previous cell in reading order. | this spec section 4 | `ambre_prose::ui::caret_table_tests::tab_steps_through_the_cells_and_selects_their_text` -- across a row, and the first cell keeps the caret; `ambre_belt::prose::tests::tab_walks_the_cells_of_a_table_and_adds_a_row` | none | verified |
+| `PROSE-UI-569` | `POST` | A cell entered by a step MUST have its whole text selected. | this spec section 4 | `ambre_prose::ui::caret_table_tests::tab_steps_through_the_cells_and_selects_their_text` -- a cell of two paragraphs, and an empty one that takes a plain caret | none | verified |
 
 ### 1.9 Move the caret past the last cell
 
@@ -103,6 +106,7 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `PROSE-FEAT-251` | `POST` | Moving past the last cell MUST append a row and put the caret in its first cell. | this spec section 3 | `ambre_prose::logic::tables::tests::stepping_past_the_last_cell_appends_a_row_and_enters_it` | none | verified |
 | `PROSE-FEAT-252` | `FRAME` | Appending that row MUST NOT change the text of an existing cell, the column widths, or the merge map. | this spec section 3 | `ambre_prose::logic::tables::tests::stepping_past_the_last_cell_appends_a_row_and_enters_it` | none | verified |
+| `PROSE-UI-572` | `POST` | Tab in the last cell, outside a list item, MUST append a row that takes the keys typed right after it. | this spec section 4; `PROSE-FEAT-251`; `PROSE-UI-502` | `ambre_prose::ui::caret_table_tests::tab_past_the_last_cell_adds_a_row_and_the_next_keys_land_in_it` -- before any layout of the row; `ambre_belt::prose::tests::tab_walks_the_cells_of_a_table_and_adds_a_row` | none | verified |
 
 ### 1.10 Validate the table after a remote change
 
@@ -124,7 +128,7 @@ status values are normative in `ambre-spec-template.md`.
   measurement, and `features/ambre-spec-prose-pagination.md section 2` owns it.
 * **Boundary.** none of its own: a cell is a block like any other, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 51 `verified`: every command and the painter are built and tested in
+* **Verification.** 55 `verified`: every command and the painter are built and tested in
   `crates/ambre-prose`. `PROSE-FEAT-017`, `-050` and `-230` run on two peers that merge their
   deltas; the rest a single writer reaches. `PROSE-009` also holds by the schema: a stored span
   would be a key in its table, and it has none.
@@ -245,9 +249,9 @@ structure; that one owns the page.
 | Trigger | Behaviour |
 |---|---|
 | the slash command, or the insert menu | a table of the chosen size, at the caret |
-| Tab inside a table | the next cell in reading order, its content selected |
-| Shift with Tab | the previous cell, wrapping to the end of the row above |
-| Tab in the last cell | a new row, and the caret in its first cell |
+| Tab in a cell, outside a list item | the next cell in reading order, its content selected (`PROSE-UI-567`, `PROSE-UI-569`) |
+| Shift with Tab in a cell, outside a list item | the previous cell, wrapping to the end of the row above (`PROSE-UI-568`) |
+| Tab in the last cell | a new row, and the caret in its first cell (`PROSE-UI-572`) |
 | a drag on a column edge | resizes that column, on release |
 | the merge entry of the table menu | merges the selected cells, or reports why it refused |
 | the unmerge entry | splits the region the caret sits in |
@@ -255,8 +259,9 @@ structure; that one owns the page.
 
 The arrow keys walk the cells as they walk the text, as
 `features/ambre-spec-prose-selection.md section 2` rules. Tab keeps its document-level meaning
-outside a table. A merged region is one stop for the caret:
-traversal lands on the anchor and skips the cells it covers.
+outside a table, and in a list item of a cell, where it sets the level. A merged region is one stop
+for the caret: traversal lands on the anchor and skips the cells it covers. A viewer walks
+the cells with the arrows alone, since the command that steps may add a row.
 
 ---
 

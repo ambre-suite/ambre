@@ -74,8 +74,8 @@ plain link (`MURMURE-400`).
 
 | Trigger | Behaviour |
 |---|---|
-| a link in the composer | its preview, with a control to remove it |
-| a message with a preview | the title, the description and the image |
+| a link in the composer | its preview, with a control to remove it (`MURMURE-401`, `MURMURE-402`) |
+| a message with a preview | the title, the description and the image (`MURMURE-405`) |
 
 ---
 

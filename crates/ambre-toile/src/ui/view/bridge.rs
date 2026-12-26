@@ -2,35 +2,52 @@
 //! floating toolbar, the active tool and the zoom.
 
 use super::*;
+use crate::message::LockState;
 
 impl ToileView {
     // -- Context menu bridge (`toile-menus`) -------------------------
 
-    /// React to a right-click. Resolve the topmost hit to its group-selection
-    /// target (`toile-menus`) and, unless it is already part of the current
-    /// selection, select just it. An empty hit clears the selection (empty-canvas
-    /// menu). Then publish the selection scope for the DOM menu. Emits no command
-    /// and starts no gesture.
-    pub(super) fn handle_right_click(&mut self, screen: Point) {
+    /// React to a right-click at `screen`, or to a finger held there. Resolve
+    /// the topmost hit to its group-selection target (`toile-menus`) and,
+    /// unless it is already part of the current selection, select just it.
+    ///
+    /// Where nothing unlocked lies, a locked element is selected alone, so its
+    /// menu unlocks it (`TOILE-UI-535`). With nothing at all, the selection
+    /// clears (empty-canvas menu). Then publish the selection scope for the DOM
+    /// menu, which opens at `keyed` when a finger asked for it. Emits no
+    /// command and starts no gesture.
+    pub(super) fn handle_right_click(
+        &mut self,
+        screen: Point,
+        keyed: Option<ambre_core::Point<Px<View>>>,
+    ) {
+        self.select_all_pending = false;
         let world = self.cam.screen_to_world() * screen;
-        match self.element_at(world) {
-            Some(hit) => {
-                let target = resolve_group_target(hit, &self.display, self.group_scope.as_ref());
-                if !self.selection.contains(&target) {
-                    self.selection = vec![target];
-                    self.arrows.clear();
-                }
-            }
-            // The context menu addresses elements only. A right-click off them
-            // drops the arrows, and offers no entry that would do nothing to
-            // them (`toile-connectors` section 6).
+        // A frame's title sits outside its box, as for a click (`TOILE-254`).
+        let under = |lock| {
+            super::hit::frame_title_at(&self.display, screen, &self.cam, lock)
+                .or_else(|| super::hit::topmost_of(&self.display.nodes, world, self.pick(), lock))
+        };
+        let target = match under(LockState::Unlocked) {
+            Some(hit) => Some(resolve_group_target(
+                hit,
+                &self.display,
+                self.group_scope.as_ref(),
+            )),
             None => {
-                self.selection.clear();
-                self.arrows.clear();
+                under(LockState::Locked).map(|hit| super::tool::locked_target(hit, &self.display))
             }
+        };
+        // The context menu addresses elements only. A right-click off them
+        // drops the arrows, and offers no entry that would do nothing to them
+        // (`toile-connectors` section 6).
+        let held = target.as_ref().is_some_and(|t| self.selection.contains(t));
+        if !held {
+            self.selection = target.into_iter().collect();
+            self.arrows.clear();
         }
         self.overlay_dirty = true;
-        self.publish_ctx_scope(None);
+        self.publish_ctx_scope(keyed);
     }
 
     /// Publish the current selection scope to the DOM context menu

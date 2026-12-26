@@ -39,6 +39,8 @@ pub(crate) mod look;
 pub mod markers;
 /// The members and channels the `@` list offers.
 pub mod mention_list;
+/// The address of a message, and the link it reads back as.
+pub mod message_link;
 /// The words a failed step shows the user.
 pub mod notices;
 /// The drawing of the message list on a surface.

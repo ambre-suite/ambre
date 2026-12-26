@@ -15,7 +15,7 @@
 use ambre_core::Pt;
 use ambre_core::index::{Len, Pos};
 use ambre_core::{PrintLength, StoredAsI64};
-use loro::{LoroDoc, LoroTree, TreeID, TreeParentId};
+use loro::{LoroDoc, LoroTree, TreeID};
 
 use crate::logic::document::{self, AttrKey, RefusalCause, Region, WriteError};
 use crate::logic::outcome::ProseOutcome;
@@ -23,6 +23,7 @@ use crate::message::{BlockType, ProseRefusal, TableValue};
 use ambre_bus::app::grid::{CellPos, CellRect, Col, Row};
 
 use super::ProseState;
+use super::lists::parent_of;
 
 /// A table as it stands: its rows in order, and each row's cells in order.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -300,16 +301,16 @@ impl ProseState {
 impl ProseState {
     /// The table a row or a cell sits in.
     pub(super) fn table_of(tree: &LoroTree, block: &TreeID) -> Option<TreeID> {
+        Self::nearest(tree, block, BlockType::Table)
+    }
+
+    /// The closest block of type `kind` that holds `block`, or `block` itself.
+    pub(super) fn nearest(tree: &LoroTree, block: &TreeID, kind: BlockType) -> Option<TreeID> {
         let mut current = *block;
-        loop {
-            if document::block_type_of(tree, &current) == Some(BlockType::Table) {
-                return Some(current);
-            }
-            match tree.parent(current) {
-                Some(TreeParentId::Node(parent)) => current = parent,
-                _ => return None,
-            }
+        while document::block_type_of(tree, &current) != Some(kind) {
+            current = parent_of(tree, &current)?;
         }
+        Some(current)
     }
 
     /// Mint one cell at the end of a row, holding one empty paragraph.

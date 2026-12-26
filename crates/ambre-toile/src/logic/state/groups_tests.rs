@@ -3,6 +3,7 @@ use kurbo::{Point, Size};
 
 use crate::logic::command::{InitContent, ToileCommand, ToileEvent, ToileOutcome};
 use crate::logic::document::values::{ElementKind, NodeId, ShapeKind};
+use crate::message::{DisplayNode, LockState};
 use ambre_core::id::{Element, Id};
 
 use super::super::{Root, ToileState};
@@ -165,6 +166,7 @@ fn a_group_cycle_a_peer_writes_ends_a_move_and_an_alignment() {
         "both groups keep a box, so the alignment reaches them"
     );
 
+    assert!(st.under_lock(&leaves).is_empty(), "the climb ends");
     let before: Vec<_> = leaves.iter().map(|l| st.bounds.get(l).copied()).collect();
     st.handle_command(ToileCommand::MoveElements {
         ids: vec![g1.clone()],
@@ -232,4 +234,40 @@ fn twenty_thousand_nested_groups_open_and_move_on_a_small_stack() {
         (true, true, true),
         "(top box, leaf moved, top moved)"
     );
+}
+
+/// `TOILE-UI-006`, `TOILE-UI-241`: the members of a locked group read as locked
+/// on both peers, so no pick and no select-all takes one. One undo of the lock
+/// frees them.
+#[test]
+fn a_locked_group_locks_its_members_on_every_peer() {
+    let mut ada = ToileState::new();
+    let rect = ElementKind::Shape(ShapeKind::Rect);
+    let members: Vec<Id<Element>> = (0..2).map(|_| create(&mut ada, rect)).collect();
+    let free = create(&mut ada, rect);
+    let holder = group(&mut ada, members.clone());
+    ada.handle_command(ToileCommand::LockElements {
+        ids: vec![holder.clone()],
+        lock: LockState::Locked,
+    });
+    let mut bob = ToileState::new();
+    bob.apply_remote_snapshot(&ada.export_snapshot());
+    let locks = |st: &ToileState| {
+        let shown = st.derive_viewport();
+        [&members[0], &members[1], &holder, &free].map(|id| {
+            shown.nodes.iter().any(
+                |n| matches!(n, DisplayNode::Element(e) if e.id == *id && e.locked.is_locked()),
+            )
+        })
+    };
+    for st in [&mut ada, &mut bob] {
+        assert_eq!(locks(st), [true, true, true, false]);
+        let out = st.handle_command(ToileCommand::RequestBoardIds);
+        assert!(
+            matches!(&out.display[0], ToileEvent::BoardIds(ids) if *ids == [free.clone()]),
+            "select-all took a locked member"
+        );
+    }
+    ada.handle_command(ToileCommand::Undo);
+    assert_eq!(locks(&ada), [false; 4]);
 }

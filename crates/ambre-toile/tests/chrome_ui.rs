@@ -1141,6 +1141,46 @@ fn context_menu_multi_selection_offers_group() {
     root.remove();
 }
 
+/// `TOILE-UI-538`: the context menu holds each act of the pairs and its
+/// opposite. A press on an entry reports the command of that entry.
+#[wasm_bindgen_test]
+fn each_menu_entry_of_the_pairs_reports_its_command() {
+    let owner = Owner::new();
+    owner.set();
+    let picked = || CtxScope {
+        site: ClickSite::Selection,
+        count: Count::<Elements>::new(2),
+        locks: LockMix::Unlocked,
+        ..CtxScope::default()
+    };
+    let grouped = CtxScope {
+        groups: GroupHeld::Group,
+        ..picked()
+    };
+    let over_a_frame = CtxScope {
+        containing_frame: Some(ambre_core::Id::<ambre_core::id::Element>::from_text(
+            "frame".to_owned(),
+        )),
+        ..picked()
+    };
+    let framed = CtxScope {
+        framed: menu::FrameHeld::Framed,
+        ..picked()
+    };
+    for (scope, label, id) in [
+        (picked(), "Delete", menu::DELETE),
+        (picked(), "Group", menu::GROUP),
+        (grouped, "Ungroup", menu::UNGROUP),
+        (over_a_frame, "Add to frame", menu::ADD_TO_FRAME),
+        (framed, "Remove from frame", menu::REMOVE_FROM_FRAME),
+    ] {
+        let (root, fired) = mount_ctx_menu(scope);
+        assert!(click_ctx_item(&root, label), "{label} is in the menu");
+        assert_eq!(fired.get_untracked(), Some(id), "{label}");
+        root.remove();
+    }
+}
+
 /// `TOILE-UI-047`: a locked selection shows the Unlock row and no Lock row.
 #[wasm_bindgen_test]
 fn context_menu_locked_selection_offers_only_unlock() {
@@ -1596,6 +1636,25 @@ async fn the_note_swatches_open_above_the_creation_bar() {
 /// percentage.
 #[wasm_bindgen_test]
 async fn the_palette_reports_zoom_in() {
+    assert_eq!(chosen_in_the_palette("Zoom in").await, Some(ZOOM_IN));
+}
+
+/// `TOILE-UI-538`: a press on each palette entry that sets a reaction or a
+/// link, or takes it back, reports the command of that entry.
+#[wasm_bindgen_test]
+async fn each_palette_entry_of_the_pairs_reports_its_command() {
+    for (label, id) in [
+        ("React: heart", menu::REACT_HEART),
+        ("Clear my reaction", menu::REACT_CLEAR),
+        ("Link...", ambre_toile::ui::menu_bar::LINK_SET),
+        ("Remove link", ambre_toile::ui::menu_bar::LINK_CLEAR),
+    ] {
+        assert_eq!(chosen_in_the_palette(label).await, Some(id), "{label}");
+    }
+}
+
+/// The command a press on the palette row `label` reports.
+async fn chosen_in_the_palette(label: &str) -> Option<StaticKey<Commands>> {
     let owner = Owner::new();
     owner.set();
     let fired = RwSignal::new(None::<StaticKey<Commands>>);
@@ -1612,7 +1671,7 @@ async fn the_palette_reports_zoom_in() {
     });
     leptos::task::tick().await;
     let rows = root.query_selector_all(".ambre-palette-row").unwrap();
-    let zoom_in = (0..rows.length())
+    let row = (0..rows.length())
         .filter_map(|i| rows.item(i))
         .filter_map(|row| row.dyn_into::<web_sys::Element>().ok())
         .find(|row| {
@@ -1621,13 +1680,12 @@ async fn the_palette_reports_zoom_in() {
                 .flatten()
                 .and_then(|l| l.text_content())
                 .as_deref()
-                == Some("Zoom in")
+                == Some(label)
         })
-        .expect("a Zoom in row in the palette");
-    zoom_in.dyn_into::<web_sys::HtmlElement>().unwrap().click();
-    assert_eq!(fired.get_untracked(), Some(ZOOM_IN));
-
+        .expect("a row of that label in the palette");
+    row.dyn_into::<web_sys::HtmlElement>().unwrap().click();
     root.remove();
+    fired.get_untracked()
 }
 
 /// `mirror_event` projects the authoritative Undo/Redo availability from

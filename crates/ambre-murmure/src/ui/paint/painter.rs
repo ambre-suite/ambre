@@ -213,6 +213,9 @@ pub struct Painted {
     /// The `Join` button of a call card a click landed on: the index of its
     /// row and its call (`MURMURE-746`).
     pub join: Option<(Pos<ListRow>, Id<ambre_core::id::Call>)>,
+    /// The row whose thread summary a click landed on, or whose line naming
+    /// a thread (`MURMURE-941`).
+    pub thread: Option<Pos<ListRow>>,
     /// The files whose preview this paint drew, decoded or not. Only these
     /// are on screen, so only these play (`MURMURE-131`).
     pub pictures: Vec<Validated<ContentHash>>,
@@ -514,6 +517,9 @@ pub fn paint_list<S: DrawSurface>(
     let join = selecting
         .click
         .and_then(|at| hit.join(font_cx, cache, at, shown.me));
+    let thread = selecting
+        .click
+        .and_then(|at| hit.thread(font_cx, cache, at, shown.me, days.as_ref()));
     let mut played = Played::default();
     let mut line_shown = OnScreen::Hidden;
     let mut focus = None;
@@ -623,6 +629,7 @@ pub fn paint_list<S: DrawSurface>(
         chip,
         file,
         join,
+        thread,
         pictures: played.files,
         next_frame: played.next,
     }

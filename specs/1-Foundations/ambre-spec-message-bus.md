@@ -55,9 +55,12 @@ is what a full queue means.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `BUS-007` | `FAIL` | The Logic dispatcher MUST drop a mutating command when the caller's role on that document is not writable. | `ambre-spec-membership.md`, `SYNC-016` | `ambre_logic::dispatch::tests::viewer_edit_is_dropped_and_emits_no_update` -- no UI event and no outbound update; `::viewer_read_only_command_still_passes`; `::editor_edit_passes_through` -- the two sides the gate must not confuse | none | verified |
+| `BUS-007` | `FAIL` | The Logic dispatcher MUST drop a mutating command when the caller's role on that document is not writable. | `ambre-spec-membership.md`, `SYNC-016` | `ambre_logic::dispatch::tests::viewer_edit_is_dropped_and_emits_no_update` -- no outbound update, and the view is told (`BUS-051`); `::viewer_read_only_command_still_passes`; `::editor_edit_passes_through` -- the two sides the gate must not confuse | none | verified |
 | `BUS-005` | `FAIL` | A command for a document absent from the registry MUST be dropped, never synthesised. | this spec section 2 | `ambre_logic::dispatch::tests::a_command_for_an_unopened_document_is_dropped` -- no update reaches Sync and no event reaches the UI; `::app_command_on_unknown_doc_is_dropped` -- the same for a read-only command, and both read the registry still empty | none | verified |
 | `BUS-008` | `POST` | The role the relay reports MUST supersede the role a freshly opened document assumed. | this spec section 2 | `ambre_logic::dispatch::tests::document_ready_supersedes_the_optimistic_owner_role` -- it reads the optimistic `Owner` off the slot, feeds a `DocumentReady` carrying `Viewer`, and asserts a following edit no longer reaches Sync | none | verified |
+| `BUS-050` | `PRE` | The queue to the Logic thread MUST refuse a mutating command on a document the user can only read, before the view draws its effect. | this spec section 2, the role gate; `BUS-018` | `ambre_bus::outbox::tests::a_reader_writes_nothing_and_still_reads` -- a write is refused, a read passes, and a role given back opens the lane; `ambre_prose::ui::input_tests::a_reader_types_nothing_into_a_paragraph`; `ambre_trame::ui::view::view_tests::a_reader_types_nothing_into_a_cell`; `ambre_toile::ui::view::driver::view_tests::a_reader_moves_nothing_and_opens_no_editor` -- each from the real input; `ambre_chrome::toast_ui::a_notice_that_stands_is_not_raised_twice` | none | verified |
+| `BUS-051` | `POST` | A role that changes while the document is open MUST reach the view, and a view MUST take back what it drew of a write the gate dropped. | this spec section 2, the role gate; `SYNC-377` | `ambre_logic::dispatch::tests::a_role_changed_during_the_session_reaches_the_view`; `::viewer_edit_is_dropped_and_emits_no_update`; `ambre_prose::ui::input_tests::a_write_the_gate_took_is_taken_back`; `ambre_trame::ui::view::view_tests::a_write_the_gate_took_leaves_the_cell_as_it_was`; `ambre_toile::ui::view::driver::view_tests::a_move_the_gate_took_goes_back`; `ambre_app::switchboard::tests::a_role_that_changes_under_the_user_is_told` | none | verified |
+| `BUS-052` | `PRE` | The page MUST take the role of a document from the list of the documents until its open names one. | this spec section 2, the role gate; `BUS-008` | `ambre_app::switchboard::tests::a_reader_is_known_before_the_open_answers` -- the list names a reader, a later list does not undo the open, and a document lost takes no write | none | verified |
 | `BUS-010` | `FRAME` | A command handler MUST NOT send on a queue: it returns an outcome and the dispatcher fans it out. | this spec section 2 | ci-gate -- the rustc driver of `crates/ambre-primitives`, run by `just primitives` in the CI `lint` job, reads each path once it resolves. It refuses above its tests a queue of the conduit, a sender or an outbox, a `try_send` or a `send_to_` call in the `src/logic` directory of any engine, under any name (`ambre_primitives::driver::wiring::a_queue_under_a_neutral_name_is_refused_in_a_command_handler`) | none | verified |
 
 ### 1.4 A service request crosses the hops
@@ -107,7 +110,7 @@ is what a full queue means.
 * **Boundary.** none of its own. The bus carries plaintext and reaches no relay: every byte that
   leaves does so through the Sync worker, sealed. `ZK-002` is what forbids a key type here, and the
   worker hop itself is the accepted internal boundary of `ambre-spec-zero-knowledge.md`.
-* **Verification.** 48 `verified`, 1 `unimplemented`. Host tests drive the Logic dispatcher: a role,
+* **Verification.** 51 `verified`, 1 `unimplemented`. Host tests drive the Logic dispatcher: a role,
   a service round trip, the lossy gate, a full queue and a resend. Native views drive the input gate
   and the re-offer. A gate refuses a handler that sends on a queue, and the browser tier reads the
   busy notice. The native tier drives the view fan-out past its bound, and the Prose resend is not
@@ -197,6 +200,12 @@ dispatcher drops a mutating command when the role is not writable (`BUS-007`). A
 document assumes the owner role so edits route before the members answer arrives, and the real role
 supersedes it on `DocumentReady` (`BUS-008`). The gate is comfort, never security: the relay
 re-checks every write, and the client is the attacker's own machine.
+
+The page holds the same gate one step earlier. Every view writes through one lane, which knows the
+role of each document (`BUS-052`) and refuses a write of a reader (`BUS-050`). The view draws
+nothing, and one notice says why. A write already on the queue when the role changes meets the gate
+of the dispatcher, and an edit meets a full local store (`RESID-018`). In both cases the view takes
+back what it drew (`BUS-051`).
 
 **Two traffic classes.** They share the same bounded queues and differ in what a full queue
 means.

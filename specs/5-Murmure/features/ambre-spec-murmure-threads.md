@@ -48,6 +48,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-539` | `POST` | A delete of a reply also sent to the channel MUST delete its copy too. | this spec section 3; `MURMURE-109`; `MURMURE-087` | `ambre_logic::channels::tests::a_copy_follows_the_edit_and_the_delete_of_its_reply` -- the copy reads deleted and empty, and a reaction stayed on the reply | none | verified |
 | `MURMURE-533` | `POST` | The reply action on a reply also sent to the channel MUST open the thread it was sent in, at its root. | this spec section 3; `MURMURE-109` | `ambre_murmure::ui::view::state::tests::the_reply_on_a_copy_opens_its_thread` -- the copy under the pointer names the root its list holds; `ambre_murmure::ui::commands::registry::tests::the_reply_on_a_copy_opens_the_thread_it_came_from` -- that root's thread opens, never one of the copy's own | none | verified |
 | `MURMURE-545` | `POST` | The reply action on a copy whose root lies in no loaded segment MUST load the segments down to the root's, then open its thread at its root. | this spec section 3; `MURMURE-533`; `MURMURE-023` | `ambre_murmure::logic::thread_tests::the_reply_on_a_far_copy_loads_down_to_its_root` -- a probe reads the header, the segments load one at a time, and the root is found; `ambre_logic::channels::tests::the_reply_on_a_far_copy_loads_its_root_then_names_it` -- the probe is closed, the segment opens, and the view is told the root; `ambre_murmure::ui::commands::registry::tests::the_reply_on_a_copy_opens_the_thread_it_came_from` -- such a copy asks Logic to seek its root; `ambre_murmure::tests::chrome_relay::a_root_found_opens_its_thread_in_the_channel_shown` -- the found root opens its thread in the channel still shown | none | verified |
+| `MURMURE-941` | `POST` | A click or a tap on the thread summary of a root, or on the line a copy carries, MUST do what the reply action of that message does. | this spec section 3, the pane; `MURMURE-533`, `MURMURE-545`; `MURMURE-742` | `ambre_murmure::ui::view::state::tests::a_click_on_the_reply_count_opens_the_thread` -- a click on either line opens the thread at its root, and one beside the words or on the body opens nothing; `ambre_murmure::ui::view::state::tests::a_tap_on_the_reply_count_opens_the_thread` -- a finger does the same; `ambre_murmure::ui::view::state::tests::a_click_on_the_line_of_a_far_copy_seeks_its_root` -- a root not loaded is sought, and the pane stays | none | verified |
 | `MURMURE-546` | `FRAME` | Seeking the root of a copy MUST NOT load a segment older than the one its thread's header names. | this spec section 3; `MURMURE-545` | `ambre_murmure::logic::thread_tests::the_reply_on_a_far_copy_loads_down_to_its_root` -- the seek stops at the named segment, and a found root ends it; `::a_seek_ends_on_what_it_cannot_follow` -- a named segment without the root asks nothing older | none | verified |
 | `MURMURE-547` | `FAIL` | Given a thread whose header names no segment `meta` lists, or a segment on the way that fails, the seek MUST end with no thread opened. | this spec section 3; `MURMURE-545`; `MURMURE-221` | `ambre_murmure::logic::thread_tests::a_seek_ends_on_what_it_cannot_follow` -- an unlisted segment, a failed segment, a failed probe and a missing root each end it; `ambre_logic::channels::tests::the_reply_on_a_far_copy_loads_its_root_then_names_it` -- a probe that fails asks nothing more; `ambre_murmure::logic::thread_tests::a_failed_probe_of_another_thread_leaves_the_seek_waiting` -- only the failure of the seek's own probe ends it | none | verified |
 | `MURMURE-548` | `FAIL` | Given a seek that ends with no root, the client MUST tell the user once that the thread cannot open. | this spec section 3; `MURMURE-547` | `ambre_murmure::logic::thread_tests::a_seek_ends_on_what_it_cannot_follow` -- each end of a seek steps lost once, then nothing; `ambre_logic::channels::tests::the_reply_on_a_far_copy_loads_its_root_then_names_it` -- a failed probe tells the view once; `ambre_murmure::tests::chrome_relay::a_root_lost_tells_the_user_the_thread_cannot_open` -- one toast says so, and the pane stays | none | verified |
@@ -92,7 +93,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 * **Boundary.** a thread is a document of its channel, sealed like the others (`ZK-001`). The relay
   learns that a document is a thread of the channel, the identifier of its root, and when it
   changes (`ZK-015`, `SRV-162`).
-* **Verification.** 39 `verified`, 6 `unimplemented`. The engine tests hold the thread document, the
+* **Verification.** 40 `verified`, 6 `unimplemented`. The engine tests hold the thread document, the
   link, the count, the changes on a reply, a locked root and the mentions. The Logic tests hold the
   waits, the race, the watch and the read cursor. The Sync tests hold the signal, the light thread
   and the number a read reaches. The view's host tests hold the read a thread shown sends.
@@ -125,6 +126,10 @@ summary of the thread the pane already shows (`MURMURE-806`). A divider under it
 in the words of that summary, in place of the day of the first reply (`MURMURE-807`). The count is
 the one the root reads from its thread, else the replies the pane lists. A thread with no reply
 yet shows its root alone, so the member sees what they answer.
+
+**The way in.** The summary under a root and the line of a copy are controls. A press on one runs
+the reply action of its message, so a far root is sought first (`MURMURE-941`). The press lands on
+the words and the faces, never on the empty room to their right.
 
 **The first reply.** The client creates a thread document, and the relay registers it for the
 root (`SRV-213`). The reply waits until the document went up whole. The link then sets the
@@ -222,7 +227,8 @@ The pane holds the line while the thread stays open (`MURMURE-915`). Naming move
 |---|---|
 | reply on a message | the thread opens beside the channel, caret in its composer |
 | "also send to channel" in a thread composer | the reply, and its copy in the channel |
-| a reply count under a root | the thread opens |
+| a click or a tap on the reply count under a root | the thread opens (`MURMURE-941`) |
+| a click or a tap on the line of a reply also sent to the channel | its thread opens (`MURMURE-941`) |
 
 ---
 

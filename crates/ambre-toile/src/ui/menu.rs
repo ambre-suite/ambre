@@ -442,7 +442,8 @@ pub fn context_menu_ids(scope: &CtxScope) -> Vec<Option<StaticKey<Commands>>> {
     if multi || !group {
         ids.push(Some(GROUP));
     }
-    if group {
+    // The lock of a group holds its members in it (`TOILE-367`).
+    if group && !any_locked {
         ids.push(Some(UNGROUP));
     }
     if any_unlocked {

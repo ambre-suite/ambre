@@ -7746,6 +7746,18 @@ msgstr "vous n'êtes pas connecté"
 msgid "You become its owner. No one else joins until you invite them."
 msgstr "Vous en devenez propriétaire. Personne d'autre n'y entre avant votre invitation."
 
+#: crates/ambre-app/src/switchboard.rs
+msgid "You can change this document again."
+msgstr "Vous pouvez de nouveau modifier ce document."
+
+#: crates/ambre-app/src/switchboard.rs
+msgid "You can now only read this document. Check your last changes: some may not be saved."
+msgstr "Vous ne pouvez plus que lire ce document. Vérifiez vos dernières modifications : certaines ne sont peut-être pas enregistrées."
+
+#: crates/ambre-app/src/launcher.rs
+msgid "You can read this document, not change it."
+msgstr "Vous pouvez lire ce document, pas le modifier."
+
 #: crates/ambre-app/src/trash.rs
 msgid "You can restore it whole until {}. Then the server erases it."
 msgstr "Vous pouvez le restaurer en entier jusqu'au {}. Ensuite, le serveur l'efface."

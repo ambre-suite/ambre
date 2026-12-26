@@ -197,10 +197,16 @@ impl ToileView {
                 {
                     self.edit_frame = Some(elements.remove(at));
                 }
+                // The lock of the lone selected element is part of its words,
+                // so a change of it is heard (`TOILE-UI-537`).
+                let relocked = matches!(
+                    (&self.selection_data[..], &elements[..]),
+                    ([was], [now]) if was.id == now.id && was.locked != now.locked
+                );
                 self.selection_data = elements;
                 self.selection_framed = framed;
                 self.needs_full = true;
-                if std::mem::take(&mut self.announce_next_data) {
+                if std::mem::take(&mut self.announce_next_data) || relocked {
                     self.announce_selection();
                 }
             }

@@ -218,6 +218,9 @@ pub struct ProseUiState {
     /// (`PROSE-UI-148`).
     pub hovered: Option<crate::ui::annotate::HoveredSuggestion>,
     pub cursor: Option<CursorPosition>,
+    /// The caret the Logic thread and the peers hold, from the last sample
+    /// and the text since (`PROSE-174`).
+    pub(crate) caret_told: Option<CursorPosition>,
     /// Whether the next selection made with the pointer takes the format
     /// copied (`PROSE-UI-533`).
     pub(crate) format_copy: crate::ui::format_copy::FormatCopy,
@@ -330,7 +333,7 @@ pub struct ProseUiState {
     /// Whether the layout in force may show an old kind of a block.
     pub(crate) kinds: KindsShown,
     /// The kind the Logic thread told of a block, for the key that asked.
-    pub(crate) kind_told: Option<(BlockId, Option<crate::message::BlockType>)>,
+    pub(crate) kind_told: Option<(BlockId, crate::message::BlockSeat)>,
     /// The input held meanwhile, replayed in order once it is answered.
     pub(crate) queued: VecDeque<crate::ui::input::ProseInput>,
 }
@@ -456,6 +459,8 @@ pub fn send_edit(
             tracing::error!("Prose: the outbox is full, the edit is refused");
             SendResult::Dropped
         }
+        // The shell tells the user (`BUS-050`).
+        SendOutcome::ReadOnly => SendResult::Dropped,
         SendOutcome::Disconnected => SendResult::Disconnected,
     }
 }
@@ -531,14 +536,14 @@ impl ProseUiState {
                 }
             }
             ProseEvent::DocUpdated { .. } => self.changed = Changed::Changed,
-            ProseEvent::CellEntered { block, .. } => self.place_caret(*block, Pos::<DocChar>::ZERO),
+            ProseEvent::CellEntered { block, .. } => self.enter_cell(*block),
             ProseEvent::WordCountUpdated { count } => self.word_count = *count,
             ProseEvent::SelectionMarks {
                 anchor,
                 focus,
                 marks,
             } => self.take_marks(*anchor, *focus, marks),
-            ProseEvent::BlockKind { block_id, kind } => self.kind_told = Some((*block_id, *kind)),
+            ProseEvent::BlockKind { block_id, seat } => self.kind_told = Some((*block_id, *seat)),
             ProseEvent::StylesListed { styles, looks } => self.take_styles(styles, looks),
             ProseEvent::TocUpdated { block_id, toc } => {
                 match self.tocs.iter_mut().find(|(id, _)| id == block_id) {
@@ -716,6 +721,7 @@ impl ProseUiState {
             let (inflight, edits) = rebase::transform_all(self.inflight.make_contiguous(), edits);
             self.inflight = inflight.into();
             self.draft.shift(&edits);
+            self.carry_told(&edits);
             // The slash moves with the text around it.
             if let Some(menu) = &mut self.slash {
                 menu.origin.1 = rebase::through_all(menu.origin.1, menu.origin.0, &edits);

@@ -174,6 +174,9 @@ impl ToileView {
     /// Open the inline editor on a connector's caption (`toile-connectors`).
     /// No-op for an arrow that is not on screen.
     pub(super) fn open_label_editor(&mut self, id: Id<Connector>) {
+        if !self.outbox.ask_write(self.document_id) {
+            return;
+        }
         let Some(c) = self.find_connector(&id) else {
             return;
         };
@@ -194,6 +197,9 @@ impl ToileView {
     /// Open the inline editor on a frame's title (`TOILE-261`). No-op for a
     /// frame that has left the culled set.
     pub(super) fn open_frame_title_editor(&mut self, id: Id<Element>) {
+        if !self.outbox.ask_write(self.document_id) {
+            return;
+        }
         let Some(e) = self.find_element(&id) else {
             return;
         };
@@ -267,6 +273,9 @@ impl ToileView {
     /// (`toile-text-editing`, `TOILE-UI-184`). No-op for any other kind or an
     /// unknown id.
     pub(super) fn open_editor(&mut self, id: Id<Element>) {
+        if !self.outbox.ask_write(self.document_id) {
+            return;
+        }
         let editor = {
             let Some(e) = self.find_element(&id) else {
                 return;

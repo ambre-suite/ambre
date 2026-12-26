@@ -169,6 +169,11 @@ impl ToileView {
             self.queue_viewport();
         }
         self.step_edge_pan(now);
+        // A finger held still off the elements it grabs opens the context menu
+        // where it went down (`TOILE-UI-536`, `KINETIC-014`).
+        if let Some(at) = self.kinetic.held(now) {
+            self.handle_right_click(super::driver::on_screen(at), Some(at));
+        }
 
         // Keep the status-bar aggregates (`toile-status-bar`) in step with the
         // selection. On a change, ask Logic for the fresh count/bounds. The reply

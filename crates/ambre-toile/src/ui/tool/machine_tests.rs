@@ -331,7 +331,12 @@ fn an_unnamed_frame_can_still_be_pressed_by_its_band() {
         .expect("an unnamed frame still has a band")
         .1;
     assert_eq!(
-        super::super::super::hit::frame_title_at(&disp, band.center(), &cam),
+        super::super::super::hit::frame_title_at(
+            &disp,
+            band.center(),
+            &cam,
+            crate::message::LockState::Unlocked
+        ),
         Some(Id::<Element>::from_text("f".into()))
     );
 }

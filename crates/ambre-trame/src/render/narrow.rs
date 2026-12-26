@@ -7,7 +7,9 @@
 use super::cells::CutLine;
 use super::*;
 use crate::message::Overwide;
+use ambre_client_core::{Decimal, DecimalPlace};
 use ambre_core::Surface;
+use ambre_core::index::{Delta, Len};
 
 /// How far a line may pass its room and still count as one that fits. The
 /// shaped widths differ by a rounding error from one zoom to the next, and the
@@ -64,7 +66,7 @@ fn roundings(content: &CellContent<'_>) -> Vec<String> {
     };
     (0..=fraction.len())
         .map(|places| {
-            let fixed = format!("{value:.places$}");
+            let fixed = Decimal::new(value).fixed(Delta::ZERO, Len::<DecimalPlace>::of(places));
             let (whole, decimals) = fixed.split_once('.').unwrap_or((&fixed, ""));
             match (whole, decimals.trim_end_matches('0')) {
                 // A small negative number rounds to no negative zero.

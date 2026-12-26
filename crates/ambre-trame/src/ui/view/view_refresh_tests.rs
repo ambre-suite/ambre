@@ -812,7 +812,6 @@ writes! { ids;
         payload: copied(),
     },
     PasteText => TrameCommand::PasteText { text: "81\t82\n83\t84".to_owned() },
-    PasteClipboardAtActive => TrameCommand::PasteClipboardAtActive { payload: copied() },
     FillRange => TrameCommand::FillRange {
         sheet_id: ids.data.clone(),
         src: rect(0, 0, 0, 1),
@@ -1021,7 +1020,6 @@ fn kind_of(cmd: &TrameCommand) -> Kind {
         C::PasteRange { .. } => Case::PasteRange,
         C::PasteCut { .. } => Case::PasteCut,
         C::PasteText { .. } => Case::PasteText,
-        C::PasteClipboardAtActive { .. } => Case::PasteClipboardAtActive,
         C::FillRange { .. } => Case::FillRange,
         C::ReplaceAll { .. } => Case::ReplaceAll,
         C::ReplaceOne { .. } => Case::ReplaceOne,

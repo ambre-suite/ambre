@@ -11,7 +11,7 @@
 
 The only mandatory read. Stated in user terms: no container, no type, no function. Grammar and
 status values are normative in `ambre-spec-template.md`. The shared rules are `ambre-spec-find.md`,
-`FIND-001` through `FIND-015`: the search writes nothing, wraps, reveals its match, and a replace-all
+`FIND-001` through `FIND-021`: the search writes nothing, wraps, reveals its match, and a replace-all
 is one undo item. Prose's own turn is what a document match is, and how a replace-all stays correct.
 
 ### 1.1 The state
@@ -49,6 +49,7 @@ walk may not disturb is Prose's.
 |---|---|---|---|---|---|---|
 | `PROSE-FEAT-153` | `POST` | Replacing the current match MUST replace exactly the range the search reported for it, with the text the gesture carries. | this spec section 4 | `ambre_prose::logic::find::tests::replace_one_replaces_exactly_the_current_range` | none | verified |
 | `PROSE-FEAT-155` | `FRAME` | Replacing one match MUST NOT change the text of any other match, and MUST NOT change the query or its case and whole-word switches. | derived | `ambre_prose::logic::find::tests::replace_one_replaces_exactly_the_current_range` | none | verified |
+| `PROSE-FEAT-486` | `POST` | A replacement, of one match or of all, MUST take the formatting, the link and the thread of the first character it replaces. | this spec section 3 | `ambre_prose::logic::find::tests::a_replacement_keeps_the_marks_of_the_words_it_replaces` -- a bold, linked and commented word, replaced alone and with all; `::a_replacement_of_one_character_keeps_its_link_and_its_thread` -- a link and a thread on one character, and the text beside it takes neither | none | verified |
 
 ### 1.5 Replace every match
 
@@ -70,7 +71,7 @@ walk may not disturb is Prose's.
   `ambre-spec-budgets.md section 1`.
 * **Boundary.** none of its own. A search reads the document in the Logic thread and writes
   nothing. A replacement is an ordinary document write sealed by `ZK-001`.
-* **Verification.** 17 `verified`: host tests in `crates/ambre-prose`. The shared rules and their
+* **Verification.** 18 `verified`: host tests in `crates/ambre-prose`. The shared rules and their
   coverage are `ambre-spec-find.md`. Counted here is what a Prose match is and what each gesture may
   not disturb. Matching is a pure function of one string and one query, which gives `PROSE-FEAT-035`
   and `PROSE-FEAT-156` an oracle. A replace-all is checked against every reported range, and nothing
@@ -146,6 +147,14 @@ fn match_offsets(hay: &str, query: &FindQuery<FindOptions>) -> Vec<Span<DocChar>
   a plain space for a no-break one. The space a French mark brings may be left out of the query. A
   curly quote or a no-break space in the query finds itself alone, so a person can tell the two apart
   (`PROSE-FEAT-469`). A replacement writes its text as typed.
+* **Where the walk goes after a replacement** -- to the first match past the text just written
+  (`FIND-011`). When none is left, it wraps to the first of the document. The new text may hold the
+  query: it is replaced again only once the walk comes round to it.
+* **What a replacement looks like** -- the words it replaces. It is written inside them before they
+  are deleted, so it takes the marks around it (`PROSE-FEAT-486`). A link or a thread that ends on
+  the first character does not grow, so it is written again over the new text. The new text takes no
+  suggestion, as typed text takes none (`PROSE-FEAT-266`). A spelling correction is written the
+  same way.
 * **When the search runs again** -- at the pause that recounts the words, never on a keystroke
   (`PROSE-FEAT-448`). The engine answers a list only when a match moved. The walk stays on the match
   of the same rank in the same block. When that block holds none, the index is kept as far as the
@@ -203,8 +212,6 @@ replace-all -- are `ambre-spec-find.md section 5`. Prose's own:
 The shared gaps -- the live shared session, the stale highlight, the undebounced walk, the undefined
 whole-word and case fold -- are in `ambre-spec-find.md section 6`. Prose's own:
 
-* **Replace-one has no stated interaction with the current index.** After a replacement the replaced
-  text may itself match the query, and nothing says whether the walk can loop on it.
 * **Nothing rules on a selection that seeds the query across a block boundary.** Section 4 opens
   the search with the selection as the initial query, and `PROSE-FEAT-034` says a query spanning a
   block boundary never matches. Selecting two paragraphs and pressing the find chord opens a

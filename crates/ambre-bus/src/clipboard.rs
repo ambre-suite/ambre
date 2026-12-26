@@ -53,6 +53,8 @@ pub enum PasteIntake {
     /// The richest format the clipboard holds.
     #[default]
     Richest,
+    /// The richest format, but for a picture: the grid of a sheet holds none.
+    NoPicture,
     /// The text mirror, whatever else the clipboard holds: a text editor is
     /// open.
     TextAlone,

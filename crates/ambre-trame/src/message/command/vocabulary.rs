@@ -398,12 +398,6 @@ pub enum TrameCommand {
     /// source is external). Replies with a [`DataReset`](super::super::TrameEvent::DataReset).
     PasteText { text: String },
 
-    /// Paste a typed [`ClipboardPayload`] at the tracked active cell (`trame-clipboard`),
-    /// for the toolbar or menu Paste button, which has no view state. It gets the same
-    /// styled, formula-reindexed paste as a native Ctrl+V. The reindex offset is
-    /// `active - payload.src`.
-    PasteClipboardAtActive { payload: ClipboardPayload },
-
     /// Autofill the `src` rectangle into `dest` (`trame-autofill`). `dest` contains `src`
     /// and extends it along a single axis (the fill handle locks to one direction); the
     /// cells of `dest \ src` are the fill region.
@@ -424,10 +418,12 @@ pub enum TrameCommand {
         mode: FillMode,
     },
 
-    /// Find the next cell whose displayed value matches `query`, starting from the tracked
-    /// active cell and wrapping around the active sheet (`trame-find-replace`). Read-only:
-    /// the Logic thread scans the materialized extent, comparing each cell's *displayed*
-    /// value (formula results included). The scan reads only the case and the extent of
+    /// Find the match of `query` next to the tracked active cell, on its displayed value.
+    /// The step goes as `direction` says and wraps around the active sheet
+    /// (`trame-find-replace`).
+    ///
+    /// Read-only: the Logic thread scans the materialized extent, comparing each cell's
+    /// *displayed* value (formula results included). The scan reads only the case and the extent of
     /// `options`: it is case-folded unless [`CaseMatch::Sensitive`](super::super::CaseMatch), by
     /// exact equality for [`MatchExtent::WholeCell`](super::super::MatchExtent), else by substring.
     /// Produces a [`FindResult`](crate::message::TrameEvent::FindResult) with every match on the
@@ -436,6 +432,7 @@ pub enum TrameCommand {
     /// emptied field: the reply carries no match, which clears the highlight (`FIND-005`).
     FindNext {
         query: Option<ambre_bus::app::find::FindQuery<super::super::FindOptions>>,
+        direction: ambre_core::StepDirection,
     },
 
     /// Replace every match of `query` with `replacement` across the active sheet (or all

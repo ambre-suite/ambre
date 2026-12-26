@@ -556,13 +556,11 @@ impl ToileState {
             .filter_map(|key| {
                 let id = Id::<Element>::from_text(key.to_string());
                 let em = self.element_map(&id)?;
-                if codec::locked(&em) || codec::has_type(&em, ElementKind::Group) {
-                    None
-                } else {
-                    Some(id)
-                }
+                (!codec::has_type(&em, ElementKind::Group)).then_some(id)
             })
             .collect();
+        let held = self.under_lock(&ids);
+        ids.retain(|id| !held.contains(id));
         // By id, so every peer answers the same list (`TOILE-121`). The map's
         // own iteration order carries no such promise.
         ids.sort_unstable();
