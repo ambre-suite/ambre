@@ -2393,6 +2393,106 @@ fn a_mark_sent_before_a_remote_insertion_lands_on_its_text() {
     assert_eq!(bold, "world");
 }
 
+/// A collaborator writes `>> ` at the start of `block`. The Logic side takes
+/// it, and the view has not seen it yet.
+fn an_unseen_insertion(rig: &mut Rig, block: BlockId) {
+    let update = a_collaborator(rig)
+        .handle_command(ProseCommand::InsertText {
+            block_id: block,
+            pos: Pos::<DocChar>::ZERO,
+            text: ">> ".to_owned(),
+        })
+        .update
+        .expect("the change exported");
+    let _unseen = rig.logic.apply_remote(&update);
+}
+
+/// `PROSE-UI-185`: a comment on "world" stays on "world" when a collaborator
+/// typed before it.
+#[test]
+fn a_comment_sent_before_a_remote_insertion_lands_on_its_text() {
+    let mut rig = Rig::new(&["hello world"]);
+    let block = rig.blocks()[0];
+    rig.logic
+        .set_user_id(ambre_core::id::Id::from_bytes([1; 16]));
+    an_unseen_insertion(&mut rig, block);
+    rig.select(block, 6, 11);
+    let command = rig
+        .ui
+        .take_intent(
+            crate::ui::annotate::AnnotationIntent::Comment {
+                text: "which one?".to_owned(),
+            },
+            ambre_core::Instant::<ambre_core::Authored>::new(10),
+        )
+        .expect("a comment");
+    rig.logic.handle_view_command(command);
+    let threads = rig.logic.comments();
+    assert_eq!(
+        (threads[0].anchor_start, threads[0].anchor_end),
+        (Pos::<DocChar>::new(9), Pos::<DocChar>::new(14))
+    );
+}
+
+/// `PROSE-UI-185`: the clearing of the formatting clears the words selected
+/// and leaves the others, and a copy takes the words selected.
+#[test]
+fn a_clearing_and_a_copy_sent_before_a_remote_insertion_take_their_text() {
+    let mut rig = Rig::new(&["hello world"]);
+    let block = rig.blocks()[0];
+    rig.select(block, 0, 11);
+    let _ = rig.format(crate::ui::commands::BOLD);
+    an_unseen_insertion(&mut rig, block);
+    rig.select(block, 6, 11);
+    let (anchor, focus) = rig.ui.selection().expect("a selection");
+    let copied = rig.logic.handle_view_command(ProseCommand::CopyRange {
+        ticket: ambre_bus::CopyTicket::FIRST,
+        anchor,
+        focus,
+    });
+    assert!(copied.display.iter().any(
+        |event| matches!(event, ProseEvent::Clipboard { text, .. } if text.as_str() == "world")
+    ));
+    let _ = rig.format(crate::ui::commands::CLEAR_FORMATTING);
+    let bold: String = rig
+        .logic
+        .resolved_runs(&block)
+        .iter()
+        .filter(|(_, style)| style.bold.as_bool())
+        .map(|(text, _)| text.as_str())
+        .collect();
+    assert_eq!(bold, "hello ");
+}
+
+/// `PROSE-UI-185`: a footnote call and the field of a header go in where the
+/// user saw the caret.
+#[test]
+fn a_call_and_a_field_sent_before_a_remote_insertion_land_at_the_caret() {
+    let (mut rig, header, _) = banded();
+    let body = rig.blocks()[0];
+    for block in [body, header] {
+        an_unseen_insertion(&mut rig, block);
+    }
+    rig.logic.handle_view_command(ProseCommand::InsertFootnote {
+        block_id: body,
+        pos: Pos::<DocChar>::new(3),
+        note_text: "a note".to_owned(),
+    });
+    rig.logic
+        .handle_view_command(ProseCommand::InsertHeaderField {
+            field: crate::message::HeaderField::PageNumber,
+            target: crate::message::HfTarget::Regular,
+            pos: Pos::<DocChar>::new(3),
+        });
+    let carrier = crate::logic::document::CARRIER;
+    for (block, text) in [
+        (body, format!(">> the{carrier} body of the page")),
+        (header, format!(">> the{carrier} running head")),
+    ] {
+        assert_eq!(rig.logic.text_of(&block), Some(text));
+    }
+}
+
 /// Put the caret at a place, with no selection.
 fn caret_at(rig: &mut Rig, block: BlockId, offset: u32) {
     rig.ui.cursor = Some(CursorPosition {

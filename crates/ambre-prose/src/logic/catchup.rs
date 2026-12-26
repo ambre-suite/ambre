@@ -181,9 +181,59 @@ impl CatchUp {
 }
 
 impl ProseState {
+    /// Move the places of a command the view draws nothing for, through what
+    /// it had not seen (`PROSE-UI-185`). The commands that move the text it
+    /// draws are in [`Self::catch_up`].
+    fn move_places(&self, command: &mut ProseCommand) {
+        let sync = &self.catchup;
+        match command {
+            ProseCommand::AddComment {
+                block_id, range, ..
+            }
+            | ProseCommand::CorrectSpelling {
+                block_id, range, ..
+            }
+            | ProseCommand::IgnoreSpelling { block_id, range }
+            | ProseCommand::AddToDictionary { block_id, range } => {
+                *range = sync.range(*block_id, *range);
+            }
+            ProseCommand::InsertFootnote { block_id, pos, .. }
+            | ProseCommand::InsertCrossRef { block_id, pos, .. }
+            | ProseCommand::FollowCrossRef { block_id, pos } => {
+                *pos = sync.position(*pos, *block_id);
+            }
+            ProseCommand::InsertHeaderField { target, pos, .. } => {
+                let bands = self.bands();
+                let block = match target {
+                    crate::message::HfTarget::Regular => bands.header,
+                    crate::message::HfTarget::FirstPage => bands.header_first,
+                };
+                *pos = block.map_or(*pos, |block| sync.position(*pos, block));
+            }
+            ProseCommand::InsertFooterField { target, pos, .. } => {
+                let bands = self.bands();
+                let block = match target {
+                    crate::message::HfTarget::Regular => bands.footer,
+                    crate::message::HfTarget::FirstPage => bands.footer_first,
+                };
+                *pos = block.map_or(*pos, |block| sync.position(*pos, block));
+            }
+            ProseCommand::ClearSelectionMarks { anchor, focus }
+            | ProseCommand::ClearSourceProperty { anchor, focus, .. }
+            | ProseCommand::CopyRange { anchor, focus, .. } => {
+                (*anchor, *focus) = sync.selection(*anchor, *focus);
+            }
+            _ => {}
+        }
+    }
+
     /// Bring a command up to the text the Logic thread holds. `Err` carries
     /// the whole answer when there is nothing left to dispatch.
-    pub(super) fn catch_up(&mut self, command: ProseCommand) -> Result<ProseCommand, ProseOutcome> {
+    pub(super) fn catch_up(
+        &mut self,
+        mut command: ProseCommand,
+    ) -> Result<ProseCommand, ProseOutcome> {
+        self.move_places(&mut command);
         let sync = &mut self.catchup;
         sync.predicting = Prediction::None;
         Ok(match command {
