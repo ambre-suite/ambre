@@ -345,17 +345,3 @@ fn a_comment_opens_again_and_leaves_after_the_workbook_is_opened_again() {
     desk.comment(CommentIntent::Delete { thread });
     assert!(desk.reopened().threads.is_empty());
 }
-
-/// The pair this workbook still owes. The menu of a merged
-/// cell offers no unmerge, which the story "Bold, italic and unmerge answer
-/// where a user asks" adds. That story turns this case into one of the above.
-#[test]
-fn the_menu_of_a_merged_cell_still_owes_its_unmerge() {
-    let mut desk = Desk::new();
-    desk.key(Key::ArrowRight, ModifierKeys::NONE);
-    desk.key(Key::ArrowRight, ModifierKeys::SHIFT);
-    desk.choose(CtxScope::Cell, cmd::MERGE);
-    let later = desk.reopened();
-    assert_eq!(later.stored("merges"), 1);
-    assert!(!later.offers(CtxScope::Cell, cmd::UNMERGE));
-}
