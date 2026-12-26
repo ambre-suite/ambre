@@ -243,6 +243,38 @@ async fn the_merge_entry_joins_the_selected_cells_and_the_split_entry_parts_them
     assert_eq!(widened, [["a|b", "", ""], ["c", "", "d"]], "one cell again");
 }
 
+/// `PROSE-UI-479`: the menu over a cell lists the table entries with text
+/// selected in it, and right after a merge, whose cells are still selected.
+/// The entries of the text stay with a text.
+#[wasm_bindgen_test]
+async fn the_menu_of_a_cell_lists_the_table_whatever_is_selected_in_it() {
+    let (mut page, table) = table_page().await;
+    page.press_key("ArrowRight", ModifierKeys::SHIFT).await;
+    page.press_key("ContextMenu", NONE).await;
+    let shown = page.menu().join(" ");
+    for entry in [
+        "Cut",
+        "Bold",
+        "Insert a row below",
+        "Unmerge",
+        "Delete table",
+    ] {
+        assert!(shown.contains(entry), "no {entry} in {shown}");
+    }
+    page.press_labelled(".ambre-ctx-item", "Insert a row below")
+        .await;
+    assert_eq!(grid(&page, &table), [["a", "b"], ["", ""], ["c", "d"]]);
+
+    let (mut page, _) = table_page().await;
+    page.press_key("ArrowRight", ModifierKeys::SHIFT).await;
+    page.press_key("ArrowRight", ModifierKeys::SHIFT).await;
+    page.choose_in_menu("Merge cells").await;
+    page.sent.clear();
+    page.choose_in_menu("Unmerge").await;
+    let unmerges = |sent: &&ProseCommand| matches!(sent, ProseCommand::UnmergeTableCell { .. });
+    assert_eq!(page.sent.iter().filter(unmerges).count(), 1);
+}
+
 /// `PROSE-FEAT-119`, `PROSE-FEAT-124`, `PROSE-FEAT-126`: the status bar counts
 /// the words of the document opened. It counts those typed once, after the
 /// typing stops. The pages are those of the new layout.

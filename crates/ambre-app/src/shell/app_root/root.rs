@@ -565,14 +565,14 @@ pub(crate) fn AppRoot() -> impl IntoView {
             } else {
                 ambre_prose::chrome::MenuSelection::Caret
             };
-            // In a cell, the commands of the table follow the clipboard.
-            if prose_signals.table_focus.get() == ambre_prose::ui::panel::TableFocus::Outside {
-                prose_signals.spelling.with(|spelling| {
+            // In a cell, the commands of the table end the menu.
+            let focus = prose_signals.table_focus.get();
+            prose_signals.spelling.with(|spelling| match focus {
+                ambre_prose::ui::panel::TableFocus::Outside => {
                     ambre_prose::chrome::context_entries(selection, spelling.as_ref())
-                })
-            } else {
-                ambre_prose::chrome::cell_entries(selection)
-            }
+                }
+                _ => ambre_prose::chrome::cell_entries(selection, focus, spelling.as_ref()),
+            })
         } else if boot_is_murmure {
             murmure_relay.menu_entries().get()
         } else {
