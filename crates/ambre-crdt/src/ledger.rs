@@ -84,11 +84,11 @@ impl SeqLedger {
         }
     }
 
-    /// Whether a delta past the floor is noted as missing by
-    /// [`SeqLedger::withhold`].
+    /// The first delta past the floor noted as missing by
+    /// [`SeqLedger::withhold`], `None` when none is.
     #[must_use]
-    pub fn withholds(&self) -> bool {
-        !self.withheld.is_empty()
+    pub fn first_withheld(&self) -> Option<Seq<Relay>> {
+        self.withheld.first().copied()
     }
 
     /// The last seq a snapshot this client imported covers.
@@ -161,28 +161,28 @@ mod tests {
             let mut ledger = SeqLedger::default();
             ledger.record(seq(1), None);
             ledger.withhold(seq(1));
-            assert!(!ledger.withholds(), "recorded first");
+            assert_eq!(ledger.first_withheld(), None, "recorded first");
             ledger.withhold(seq(2));
             ledger.record(seq(3), None);
             assert_eq!(
-                (ledger.contiguous_end(), ledger.withholds()),
-                (seq(1), true)
+                (ledger.contiguous_end(), ledger.first_withheld()),
+                (seq(1), Some(seq(2)))
             );
             ledger
         };
         let mut recorded = gapped();
         recorded.record(seq(2), None);
         assert_eq!(
-            (recorded.contiguous_end(), recorded.withholds()),
-            (seq(3), false)
+            (recorded.contiguous_end(), recorded.first_withheld()),
+            (seq(3), None)
         );
         let mut covered = gapped();
         covered.raise_floor(seq(2));
         assert_eq!(
-            (covered.contiguous_end(), covered.withholds()),
-            (seq(3), false)
+            (covered.contiguous_end(), covered.first_withheld()),
+            (seq(3), None)
         );
         covered.withhold(seq(2));
-        assert!(!covered.withholds(), "a delta at the floor is covered");
+        assert_eq!(covered.first_withheld(), None, "covered at the floor");
     }
 }
