@@ -14,18 +14,12 @@ use ambre_core::index::Pos;
 fn fill_merged_source_tiles_and_remerges_blocks() {
     use crate::FillMode;
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "x".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "x".to_owned());
     // Merge A1:A2 (1 col x 2 rows), master = A1.
-    state.handle_command(TrameCommand::MergeCells {
-        rect: crate::CellRect::spanning(
-            crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
-            crate::CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(0)),
-        ),
-    });
+    state.merge_rect(crate::CellRect::spanning(
+        crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
+        crate::CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(0)),
+    ));
 
     // Drag the handle down: source is the whole merge, dest snapped to A6.
     state.handle_command(TrameCommand::FillRange {
@@ -66,18 +60,12 @@ fn fill_merged_source_tiles_and_remerges_blocks() {
 fn fill_merged_series_increments_per_block() {
     use crate::FillMode;
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "1".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "1".to_owned());
     // Merge A1:A2 (1 col x 2 rows), master = A1 holding the number 1.
-    state.handle_command(TrameCommand::MergeCells {
-        rect: crate::CellRect::spanning(
-            crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
-            crate::CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(0)),
-        ),
-    });
+    state.merge_rect(crate::CellRect::spanning(
+        crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
+        crate::CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(0)),
+    ));
 
     // Ctrl-drag down to A6: Series, so each block master grows by +1.
     state.handle_command(TrameCommand::FillRange {
@@ -109,28 +97,16 @@ fn fill_multi_merged_source_continues_pattern() {
     use crate::FillMode;
     let mut state = TrameState::new();
     // A1 = 1, A3 = 2; merge A1:A2 and A3:A4 into two 2x1 blocks.
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "1".to_owned(),
-    });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(2),
-        col: Pos::<Col>::new(0),
-        text: "2".to_owned(),
-    });
-    state.handle_command(TrameCommand::MergeCells {
-        rect: crate::CellRect::spanning(
-            crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
-            crate::CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(0)),
-        ),
-    });
-    state.handle_command(TrameCommand::MergeCells {
-        rect: crate::CellRect::spanning(
-            crate::CellPos::new(Pos::<Row>::new(2), Pos::<Col>::new(0)),
-            crate::CellPos::new(Pos::<Row>::new(3), Pos::<Col>::new(0)),
-        ),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "1".to_owned());
+    state.enter_text(Pos::<Row>::new(2), Pos::<Col>::new(0), "2".to_owned());
+    state.merge_rect(crate::CellRect::spanning(
+        crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
+        crate::CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(0)),
+    ));
+    state.merge_rect(crate::CellRect::spanning(
+        crate::CellPos::new(Pos::<Row>::new(2), Pos::<Col>::new(0)),
+        crate::CellPos::new(Pos::<Row>::new(3), Pos::<Col>::new(0)),
+    ));
 
     // Drag the two-block source (A1:A4) down to A8 -> two more blocks.
     state.handle_command(TrameCommand::FillRange {
@@ -275,11 +251,11 @@ fn find_next_honors_case_and_whole_cell() {
 fn a_search_reads_past_the_requested_window() {
     let mut state = TrameState::new();
     for (row, col) in [(0, 0), (900, 60)] {
-        state.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(row),
-            col: Pos::<Col>::new(col),
-            text: "needle".to_owned(),
-        });
+        state.enter_text(
+            Pos::<Row>::new(row),
+            Pos::<Col>::new(col),
+            "needle".to_owned(),
+        );
     }
     state.handle_command(TrameCommand::ScrollViewport {
         version: ambre_core::Seq::nth(1),
@@ -302,11 +278,7 @@ fn a_search_reads_past_the_requested_window() {
 fn a_replace_all_leaves_every_unmatched_text_alone() {
     let mut state = TrameState::new();
     seed_find(&mut state); // A1 "apple", A2 "Apple pie", A3 "banana", A4 "APPLE"
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(1),
-        text: "grape".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(1), "grape".to_owned());
     state.handle_command(TrameCommand::CreateSheet {
         name: crate::logic::test_support::sheet("Sheet2"),
     });
@@ -314,11 +286,7 @@ fn a_replace_all_leaves_every_unmatched_text_alone() {
     state.handle_command(TrameCommand::ActivateSheet {
         sheet_id: s2.clone(),
     });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "apple".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "apple".to_owned());
     state.handle_command(TrameCommand::ActivateSheet {
         sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
     });
@@ -366,16 +334,8 @@ fn replace_all_rewrites_and_undoes_as_one_group() {
 fn replace_all_gates_formula_cells() {
     let mut state = TrameState::new();
     // A1 = 2, A2 = "=A1" (displays "2"). Replace displayed "2" with "9".
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "2".to_owned(),
-    });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(1),
-        col: Pos::<Col>::new(0),
-        text: "=A1".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "2".to_owned());
+    state.enter_text(Pos::<Row>::new(1), Pos::<Col>::new(0), "=A1".to_owned());
 
     // Values scope: the literal A1 is rewritten, the formula A2 is left.
     let out = state.handle_command(TrameCommand::ReplaceAll {
@@ -457,11 +417,7 @@ fn replace_one_replaces_active_and_advances() {
 fn replace_all_spans_sheets() {
     let mut state = TrameState::new();
     // Sheet1!A1 = "foo".
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "foo".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "foo".to_owned());
     // Sheet2!A1 = "foo".
     state.handle_command(TrameCommand::CreateSheet {
         name: crate::logic::test_support::sheet("Sheet2"),
@@ -470,11 +426,7 @@ fn replace_all_spans_sheets() {
     state.handle_command(TrameCommand::ActivateSheet {
         sheet_id: s2.clone(),
     });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "foo".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "foo".to_owned());
     state.handle_command(TrameCommand::ActivateSheet {
         sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
     });
@@ -673,32 +625,12 @@ fn csv_import_random_bytes_never_panics() {
 fn csv_export_trims_empty_trailing_columns() {
     let mut state = TrameState::new();
     // Materialize out to column R (17) by writing then clearing a far cell.
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(17),
-        text: "x".to_owned(),
-    });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(17),
-        text: String::new(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(17), "x".to_owned());
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(17), String::new());
     // Real content only in columns A..C.
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "1".to_owned(),
-    });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(1),
-        text: "2".to_owned(),
-    });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(2),
-        text: "3".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "1".to_owned());
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(1), "2".to_owned());
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(2), "3".to_owned());
 
     let out = state.convert(TrameCommand::export(crate::message::TrameExport::Csv {
         sheet_id: None,
@@ -787,11 +719,7 @@ fn a_csv_import_and_export_owe_their_module_call_to_the_converter_thread() {
         panic!("one write is owed");
     };
     assert_eq!(state.file_work(*ticket), Some(FileWork::Write));
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "edited".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "edited".to_owned());
     let out = state
         .handle_file_converted(*ticket, tables.convert(write))
         .expect("the ticket is the workbook's");
@@ -806,11 +734,11 @@ fn a_csv_export_writes_no_field_a_desktop_spreadsheet_runs() {
     let mut state = TrameState::new();
     let cells = ["@SUM(1)", "+1+cmd|x!A0", "-2+3+cmd|x!A0", "-5", "plain"];
     for (row, text) in cells.iter().enumerate() {
-        state.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(u32::try_from(row).expect("a row")),
-            col: Pos::<Col>::new(0),
-            text: (*text).to_owned(),
-        });
+        state.enter_text(
+            Pos::<Row>::new(u32::try_from(row).expect("a row")),
+            Pos::<Col>::new(0),
+            (*text).to_owned(),
+        );
     }
     let out = state.convert(TrameCommand::export(crate::message::TrameExport::Csv {
         sheet_id: None,
@@ -833,11 +761,7 @@ fn a_csv_export_writes_no_field_a_desktop_spreadsheet_runs() {
 #[test]
 fn a_csv_export_past_the_cell_bound_is_refused() {
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "a".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "a".to_owned());
     let far = crate::CellRect::spanning(
         crate::CellPos::ORIGIN,
         crate::CellPos::new(Pos::<Row>::new(99_999), Pos::<Col>::new(999)),

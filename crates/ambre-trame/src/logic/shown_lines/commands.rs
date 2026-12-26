@@ -78,14 +78,8 @@ impl Then<'_> {
     fn place(&self, cmd: &mut TrameCommand) -> Option<()> {
         use TrameCommand as C;
         match cmd {
-            C::SetCellText { row, col, .. } | C::UnmergeCells { row, col } => {
-                self.row(row)?;
-                self.col(col)
-            }
             C::SetCellsBatch { cells } => cells.iter_mut().try_for_each(|(at, _)| self.cell(at)),
             C::FillCellEdit { cells, .. } => cells.iter_mut().try_for_each(|at| self.cell(at)),
-            C::InsertRow { at } | C::DeleteRow { at } => self.row(at),
-            C::InsertColumn { at } | C::DeleteColumn { at } => self.col(at),
             C::MoveRow { from, to } => {
                 let way = (*from).cmp(to);
                 self.row(from)?;
@@ -99,12 +93,7 @@ impl Then<'_> {
                 self.col(to)?;
                 ((*from).cmp(to) == way).then_some(())
             }
-            C::MergeCells { rect } => self.rect(rect),
-            C::ResizeCol { sheet_id, col, .. } | C::ApplyFilter { sheet_id, col, .. }
-                if self.here(sheet_id) =>
-            {
-                self.col(col)
-            }
+            C::ResizeCol { sheet_id, col, .. } if self.here(sheet_id) => self.col(col),
             C::ResizeRow { sheet_id, row, .. } | C::FitRow { sheet_id, row }
                 if self.here(sheet_id) =>
             {
@@ -133,18 +122,10 @@ impl Then<'_> {
                 self.rect(src)?;
                 self.rect(dest)
             }
-            C::SortRange { sheet_id, rect, .. } | C::SortRangeMulti { sheet_id, rect, .. }
-                if self.here(sheet_id) =>
-            {
-                self.rect(rect)
-            }
             C::AddCondFormat {
                 sheet_id, range, ..
             }
             | C::UpdateCondFormat {
-                sheet_id, range, ..
-            }
-            | C::AddValidation {
                 sheet_id, range, ..
             }
             | C::RemoveValidation { sheet_id, range }
@@ -183,7 +164,6 @@ impl Then<'_> {
             | C::SortSheetDesc
             | C::SortSelectionMulti { .. }
             | C::ApplyFilterToActiveColumn { .. }
-            | C::PasteText { .. }
             | C::ReplaceOne { .. }
             | C::Freeze(_)
             | C::WriteValidation { .. }
@@ -203,15 +183,10 @@ impl Then<'_> {
             | C::ResizeRow { .. }
             | C::FitRow { .. }
             | C::FillRange { .. }
-            | C::SortRange { .. }
-            | C::SortRangeMulti { .. }
-            | C::ApplyFilter { .. }
-            | C::ClearFilter { .. }
             | C::ClearActiveFilter
             | C::AddCondFormat { .. }
             | C::UpdateCondFormat { .. }
             | C::RemoveCondFormat { .. }
-            | C::AddValidation { .. }
             | C::RemoveValidation { .. }
             | C::Protection(_)
             | C::SaveFilterView { .. }
@@ -232,6 +207,7 @@ impl Then<'_> {
             | C::Undo
             | C::Redo
             | C::DefineName { .. }
+            | C::RenameName { .. }
             | C::DeleteName { .. }
             | C::ActivateSheet { .. }
             | C::CreateSheet { .. }
@@ -313,20 +289,14 @@ pub(super) const fn others_count_on(cmd: &TrameCommand) -> bool {
     use TrameCommand as C;
     matches!(
         cmd,
-        C::InsertRow { .. }
-            | C::InsertColumn { .. }
-            | C::InsertRowAbove
+        C::InsertRowAbove
             | C::InsertRowBelow
             | C::InsertColLeft
             | C::InsertColRight
-            | C::DeleteRow { .. }
-            | C::DeleteColumn { .. }
             | C::DeleteSelectedRows
             | C::DeleteSelectedCols
             | C::MoveRow { .. }
             | C::MoveColumn { .. }
-            | C::SortRange { .. }
-            | C::SortRangeMulti { .. }
             | C::SortSelectionAsc
             | C::SortSelectionDesc
             | C::SortSheetAsc
@@ -334,6 +304,5 @@ pub(super) const fn others_count_on(cmd: &TrameCommand) -> bool {
             | C::SortSelectionMulti { .. }
             | C::PasteRange { .. }
             | C::PasteCut { .. }
-            | C::PasteText { .. }
     )
 }

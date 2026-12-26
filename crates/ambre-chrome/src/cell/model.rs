@@ -39,17 +39,19 @@ pub enum CellEdit {
     Merge(MergeGesture),
 }
 
-/// The presets of the grid of borders, in its order: two rows of four
+/// The presets of the grid of borders, in its order: two rows of five
 /// (`CHROME-416`).
-pub const BORDER_GRID: [BorderPreset; 8] = [
+pub const BORDER_GRID: [BorderPreset; 10] = [
     BorderPreset::All,
     BorderPreset::Inner,
+    BorderPreset::InnerHorizontal,
+    BorderPreset::InnerVertical,
     BorderPreset::Outline,
-    BorderPreset::None,
     BorderPreset::Top,
     BorderPreset::Bottom,
     BorderPreset::Left,
     BorderPreset::Right,
+    BorderPreset::None,
 ];
 
 /// The lines the line list offers, in its order, each with its name.

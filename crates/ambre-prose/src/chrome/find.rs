@@ -7,7 +7,7 @@ use ambre_chrome::{
 };
 use ambre_core::{CaseMatch, StepDirection, WordMatch};
 
-use crate::message::{FindOptions, PatternKind, ProseCommand};
+use crate::message::{FindCommand, FindOptions, PatternKind, ProseCommand};
 
 const RULES: FindRules = FindRules {
     toggles: &[FindToggle::MatchCase, FindToggle::WholeWord],
@@ -34,18 +34,22 @@ fn query(terms: FindTerms) -> FindQuery<FindOptions> {
 /// it leaves the current match selected (`PROSE-UI-592`).
 pub(super) fn command(ask: FindAsk) -> Option<ProseCommand> {
     Some(match ask {
-        FindAsk::Search(terms, FindWalk::Fresh) => ProseCommand::FindStart {
+        FindAsk::Search(terms, FindWalk::Fresh) => ProseCommand::Find(FindCommand::FindStart {
             query: terms.map(query),
-        },
-        FindAsk::Search(_, FindWalk::Step(StepDirection::Forward)) => ProseCommand::FindNext,
-        FindAsk::Search(_, FindWalk::Step(StepDirection::Backward)) => ProseCommand::FindPrev,
+        }),
+        FindAsk::Search(_, FindWalk::Step(StepDirection::Forward)) => {
+            ProseCommand::Find(FindCommand::FindNext)
+        }
+        FindAsk::Search(_, FindWalk::Step(StepDirection::Backward)) => {
+            ProseCommand::Find(FindCommand::FindPrev)
+        }
         FindAsk::Replace {
             with: replacement,
             reach,
             ..
         } => match reach {
-            ReplaceReach::Current => ProseCommand::ReplaceOne { replacement },
-            ReplaceReach::Every => ProseCommand::ReplaceAll { replacement },
+            ReplaceReach::Current => ProseCommand::Find(FindCommand::ReplaceOne { replacement }),
+            ReplaceReach::Every => ProseCommand::Find(FindCommand::ReplaceAll { replacement }),
         },
         FindAsk::Close => return None,
     })

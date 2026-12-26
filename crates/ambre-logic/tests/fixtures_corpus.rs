@@ -32,7 +32,6 @@ use ambre_toile::ToileState;
 use ambre_toile::logic::command::{InitContent, ToileCommand};
 use ambre_toile::logic::document::values::{ElementKind, ShapeKind};
 use ambre_trame::TrameState;
-use ambre_trame::message::TrameCommand;
 use kurbo::{Point, Size};
 
 // -----------------------------------------------------------------------------
@@ -79,11 +78,7 @@ impl FixtureGen for TrameGen {
     fn build(&self) -> ambre_core::Payload<ambre_core::PlaintextContainer> {
         let mut state = TrameState::with_peer(ambre_core::PeerId::new(self.seed));
         for (row, text) in [(0, "21"), (1, "=A1*2"), (2, "plain")] {
-            state.handle_command(TrameCommand::SetCellText {
-                row: Pos::<Row>::new(row),
-                col: Pos::<Col>::new(0),
-                text: text.to_owned(),
-            });
+            state.enter_text(Pos::<Row>::new(row), Pos::<Col>::new(0), text.to_owned());
         }
         state
             .export_ambre_plaintext(seeded_document_id(ambre_core::FixtureSeed::new(self.seed)))
@@ -659,16 +654,8 @@ fn a_solo_document_reports_one_peer_and_a_merged_one_reports_two() {
 
     let mut alice = TrameState::with_peer(ambre_core::PeerId::new(1));
     let mut bob = TrameState::with_peer(ambre_core::PeerId::new(2));
-    alice.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "a".to_owned(),
-    });
-    bob.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(4),
-        col: Pos::<Col>::new(0),
-        text: "b".to_owned(),
-    });
+    alice.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "a".to_owned());
+    bob.enter_text(Pos::<Row>::new(4), Pos::<Col>::new(0), "b".to_owned());
     alice.apply_remote_snapshot(&bob.export_snapshot());
     let merged = DocState::Trame(Box::new(alice));
     assert_eq!(
@@ -710,11 +697,7 @@ fn the_canonical_dump_is_blind_to_the_route_a_document_took() {
             writes.reverse();
         }
         for (row, text) in writes {
-            state.handle_command(TrameCommand::SetCellText {
-                row: Pos::<Row>::new(row),
-                col: Pos::<Col>::new(0),
-                text: text.to_owned(),
-            });
+            state.enter_text(Pos::<Row>::new(row), Pos::<Col>::new(0), text.to_owned());
         }
         DocState::Trame(Box::new(state))
     };
@@ -731,11 +714,11 @@ fn the_canonical_dump_is_blind_to_the_route_a_document_took() {
     // And a real content difference still shows.
     let three = {
         let mut state = TrameState::with_peer(ambre_core::PeerId::new(11));
-        state.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(0),
-            col: Pos::<Col>::new(0),
-            text: "different".to_owned(),
-        });
+        state.enter_text(
+            Pos::<Row>::new(0),
+            Pos::<Col>::new(0),
+            "different".to_owned(),
+        );
         DocState::Trame(Box::new(state))
     };
     assert_ne!(canonical_dump(&one), canonical_dump(&three));

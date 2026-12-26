@@ -206,7 +206,7 @@ fn sheet(rows: u32, cols: u32, text: impl Fn(u32, u32) -> String) -> TrameState 
 /// over a covered cell that holds a value is refused, so the caller
 /// leaves the covered cells empty.
 fn merge(state: &mut TrameState, rect: CellRect) {
-    state.handle_command(TrameCommand::MergeCells { rect });
+    state.merge_rect(rect);
     assert!(
         state.merges.contains_key(&rect.top_left),
         "the covered cells are empty, so the merge lands"

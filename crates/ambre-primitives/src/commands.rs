@@ -47,6 +47,9 @@ const HEADER: &str = "command\tcause\treason\tsibling";
 /// a rename would otherwise empty the gate.
 const TYPES: &[&str] = &[
     "ProseCommand",
+    "FindCommand",
+    "SpellingCommand",
+    "StyleCommand",
     "TrameCommand",
     "ToileCommand",
     "MurmureCommand",

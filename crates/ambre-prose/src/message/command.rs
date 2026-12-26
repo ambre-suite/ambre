@@ -5,17 +5,16 @@ use super::annotation::CrossRefKind;
 use super::axes::{DocChar, Page, TextChangeSeq};
 use super::band::{BandState, EditMode, FirstPage, HeaderField, HfTarget};
 use super::block::{BlockId, BlockInit, ListStyle, StyleId, TypedMarker};
-use super::find::FindOptions;
+use super::find::FindCommand;
 use super::interop::ProseInterop;
 use super::mark::MarkValue;
 use super::paragraph::{Align, AspectLock, ParagraphStyle};
 use super::picture::{DisplaySize, DropPlace, ImageAlign};
 use super::presence::{CaretAudience, CursorPosition};
+use super::spelling::SpellingCommand;
+use super::style::StyleCommand;
 use super::suggestion::SuggestionVerdict;
-use super::table::{
-    CellBorder, CellFormat, ColSize, LineAxis, LineSide, MergeMode, TableBorders, TablePlace,
-    VAlign,
-};
+use super::table::{CellFormat, ColSize, LineAxis, LineSide, MergeMode, TableBorders, TablePlace};
 use super::toc::TocNumbering;
 use super::toolbar::{DefaultFont, IndentStep, MarkAction, ParagraphKind};
 use super::typeset::Typeset;
@@ -23,7 +22,7 @@ use super::{CodeLang, HeadingLevel, MarkKey};
 use ambre_bus::app::grid::{CellPos, Col, Row};
 use ambre_core::id::{Comment, Footnote, Id, Reply};
 use ambre_core::index::{Len, Pos, Span};
-use ambre_core::{Authored, Instant, PrintLength, Pt, Rgb, Validated};
+use ambre_core::{Authored, Instant, PrintLength, Pt, Validated};
 
 // =============================================================================
 // Commands -- the content plane, UI thread -> Logic thread
@@ -71,23 +70,6 @@ pub enum ProseCommand {
     Typeset(Typeset),
 
     // -- Inline marks (`features/ambre-spec-prose-inline-styles.md`) --
-    /// `value` is the mark's payload, checked by the grammar of the
-    /// registry of `ambre-spec-prose-schema.md section 3` (`PROSE-008`).
-    /// `None` is the value of a key whose presence alone is meaningful. The
-    /// Logic thread checks the value again under `key`, since a sender may
-    /// have checked it under another key.
-    ApplyMark {
-        block_id: BlockId,
-        range: Span<DocChar>,
-        key: MarkKey,
-        value: Option<MarkValue>,
-    },
-    RemoveMark {
-        block_id: BlockId,
-        range: Span<DocChar>,
-        key: MarkKey,
-    },
-
     // -- Block structure --
     /// `init` carries the attributes the block type needs at creation, so no
     /// handler invents a default a follow-up command must correct.
@@ -165,25 +147,6 @@ pub enum ProseCommand {
         rows: Len<Row>,
         cols: Len<Col>,
     },
-    /// A row of one cell per column. `None` puts it first.
-    InsertTableRow {
-        table_id: BlockId,
-        after_row: Option<BlockId>,
-    },
-    DeleteTableRow {
-        row_id: BlockId,
-    },
-    /// `at_col` is the index the new column takes, from zero to the column
-    /// count. `None` takes the document's default width (`PROSE-FEAT-232`).
-    InsertTableCol {
-        table_id: BlockId,
-        at_col: Pos<Col>,
-        width: Option<PrintLength<Pt>>,
-    },
-    DeleteTableCol {
-        table_id: BlockId,
-        col_index: Pos<Col>,
-    },
     ResizeTableCol {
         table_id: BlockId,
         col_index: Pos<Col>,
@@ -201,14 +164,6 @@ pub enum ProseCommand {
     },
     UnmergeTableCell {
         cell_id: BlockId,
-    },
-    /// Each `None` leaves that property alone.
-    SetCellStyle {
-        cell_id: BlockId,
-        bg: Option<Rgb>,
-        valign: Option<VAlign>,
-        border: Option<CellBorder>,
-        padding: Option<PrintLength<Pt>>,
     },
     /// A border preset over the rectangle between two cells, drawn with
     /// `pen` on each edge the shared resolver names (`PROSE-FEAT-399`).
@@ -313,15 +268,6 @@ pub enum ProseCommand {
     },
 
     // -- Pictures (`features/ambre-spec-prose-images.md`) --
-    /// A picture block holding an address the media flow already gave. The
-    /// parent is the document root alone (`PROSE-FEAT-211`).
-    InsertImage {
-        parent_id: Option<BlockId>,
-        after_id: Option<BlockId>,
-        content_hash: ambre_core::Validated<ambre_core::ContentHash>,
-        alt: ambre_core::Validated<ambre_core::AltText>,
-        size: DisplaySize,
-    },
     /// A picture from a file the reader chose, checked in the Logic thread.
     /// The media flow stores it before the block is written (`PROSE-FEAT-316`).
     InsertImageFile {
@@ -400,9 +346,6 @@ pub enum ProseCommand {
         anchor: (BlockId, Pos<DocChar>),
         focus: (BlockId, Pos<DocChar>),
     },
-    /// Read the styles the document holds, for the Styles section a page
-    /// shows with nothing in focus. It writes nothing (`PROSE-STYLE-084`).
-    ListStyles,
     /// Read the kind of `block_id`, which the layout may show late. It writes
     /// nothing (`PROSE-UI-503`).
     ReadBlockKind {
@@ -561,66 +504,14 @@ pub enum ProseCommand {
         focus: (BlockId, Pos<DocChar>),
         style: StyleId,
     },
-    /// Make a style of what the first block of a selection sets over its own
-    /// style. The selection then names it, in the same commit
-    /// (`features/ambre-spec-prose-style-management.md section 1.3`).
-    CreateStyleFromSelection {
-        anchor: (BlockId, Pos<DocChar>),
-        focus: (BlockId, Pos<DocChar>),
-        name: ambre_core::Opaque<crate::logic::document::sheet::StyleNames>,
-        kind: crate::logic::document::sheet::StyleKind,
-    },
-    /// Write one field of a style, or take one back. A built-in name edits
-    /// the style that takes its place (`PROSE-STYLE-053`).
-    EditStyle {
-        style: StyleId,
-        edit: super::StyleEdit,
-    },
     /// Take the format of a selection, or lay it on one (`PROSE-FEAT-461`).
     CopyFormat {
         anchor: (BlockId, Pos<DocChar>),
         focus: (BlockId, Pos<DocChar>),
         step: super::FormatStep,
     },
-    /// Move what the first block of a selection sets over its style into
-    /// that style. The blocks of the selection then lose it
-    /// (`features/ambre-spec-prose-style-management.md section 1.5`).
-    UpdateStyleToMatch {
-        anchor: (BlockId, Pos<DocChar>),
-        focus: (BlockId, Pos<DocChar>),
-    },
-    /// Write the name of a stored style, and nothing else (`PROSE-STYLE-061`).
-    RenameStyle {
-        style: StyleId,
-        name: ambre_core::Opaque<crate::logic::document::sheet::StyleNames>,
-    },
-    /// Mark a stored style deleted, and write no block (`PROSE-STYLE-065`).
-    DeleteStyle {
-        style: StyleId,
-    },
-    /// The edit view closed: a remote change no longer reads its style
-    /// again. It writes nothing and answers nothing.
-    StopReadingStyle,
-    /// Take the deletion marker off stored entry `style`, as the Undo of the
-    /// notice of a deletion does (`PROSE-STYLE-066`, `PROSE-STYLE-067`).
-    RestoreStyle {
-        style: StyleId,
-    },
-    /// Remove one property that the text or the paragraphs of a selection
-    /// set themselves. The clear of a direct row of the format source sends
-    /// it (`PROSE-STYLE-075`).
-    ClearSourceProperty {
-        anchor: (BlockId, Pos<DocChar>),
-        focus: (BlockId, Pos<DocChar>),
-        property: super::SourceProperty,
-    },
-    /// Read the values a style resolves to, as the edit view shows them. It
-    /// writes nothing; the answer is [`ProseEvent::StyleValues`].
-    ///
-    /// [`ProseEvent::StyleValues`]: super::ProseEvent::StyleValues
-    ReadStyle {
-        style: StyleId,
-    },
+    // -- Named styles (`features/ambre-spec-prose-style-management.md`) --
+    Style(StyleCommand),
     /// Move every block a selection covers one step in or out, in one
     /// commit (`PROSE-UI-267`). A list item changes level, and any other
     /// block moves its left indent one step.
@@ -642,56 +533,10 @@ pub enum ProseCommand {
     SeedNewDocument,
 
     // -- Find and replace (`features/ambre-spec-prose-find-replace.md`) --
-    /// Open a search, or replace the one open. It writes nothing
-    /// (`PROSE-FEAT-151`). `None` is the emptied field: it closes the open
-    /// search and the highlight clears (`FIND-005`).
-    FindStart {
-        query: Option<ambre_bus::app::find::FindQuery<FindOptions>>,
-    },
-    FindNext,
-    FindPrev,
-    /// End the session: the query, the matches and the index are dropped
-    /// (`PROSE-FEAT-158`).
-    FindClose,
-    /// Replace the current match with `replacement`.
-    ReplaceOne {
-        replacement: String,
-    },
-    /// Replace every match, as one write and one undo item (`FIND-013`).
-    ReplaceAll {
-        replacement: String,
-    },
+    Find(FindCommand),
 
     // -- Spell checking (`features/ambre-spec-prose-spell-check.md`) --
-    /// Ask for the corrections of the misspelled word at `range`. It writes
-    /// nothing, and the answer is [`ProseEvent::SpellingSuggestions`].
-    ///
-    /// [`ProseEvent::SpellingSuggestions`]: super::ProseEvent::SpellingSuggestions
-    SuggestSpelling {
-        block_id: BlockId,
-        range: Span<DocChar>,
-    },
-    /// Replace the misspelled word at `range` with `replacement`, as an
-    /// ordinary edit (`PROSE-FEAT-109`).
-    CorrectSpelling {
-        block_id: BlockId,
-        range: Span<DocChar>,
-        replacement: ambre_core::Validated<ambre_convert::spelling::SpellWord>,
-    },
-    /// Stop underlining the word at `range` for this reader, for the session.
-    /// It writes nothing (`PROSE-FEAT-108`).
-    IgnoreSpelling {
-        block_id: BlockId,
-        range: Span<DocChar>,
-    },
-    /// Add the misspelled word at `range` to the reader's personal
-    /// dictionary. The Logic thread writes it into the reader's settings,
-    /// and the document receives nothing (`PROSE-FEAT-043`,
-    /// `PROSE-FEAT-108`).
-    AddToDictionary {
-        block_id: BlockId,
-        range: Span<DocChar>,
-    },
+    Spelling(SpellingCommand),
 
     // -- Footnotes (`features/ambre-spec-prose-footnotes.md`) --
     /// A note, and one call to it at `pos` in `block_id` (`PROSE-FEAT-099`).

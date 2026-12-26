@@ -428,19 +428,6 @@ impl ProseState {
         Ok(table)
     }
 
-    /// A row of one cell per column, after `after_row` or first
-    /// (`PROSE-FEAT-227`).
-    pub(super) fn insert_table_row(
-        &mut self,
-        table: &TreeID,
-        after_row: Option<TreeID>,
-    ) -> ProseOutcome {
-        match self.add_row(table, after_row) {
-            Ok(_) => self.commit_with(Vec::new()),
-            Err(refused) => refused,
-        }
-    }
-
     /// The write half of a row insert, answering the new row.
     pub(super) fn add_row(
         &self,
@@ -477,16 +464,6 @@ impl ProseState {
                 .map_err(Self::err_write)?;
         }
         Ok(row)
-    }
-
-    /// Remove a row, after dropping every region cornered in it
-    /// (`PROSE-FEAT-049`). The last row takes the table with it
-    /// (`PROSE-FEAT-293`).
-    pub(super) fn delete_table_row(&mut self, row: &TreeID) -> ProseOutcome {
-        match self.drop_row(row) {
-            Ok(()) => self.commit_with(Vec::new()),
-            Err(refused) => refused,
-        }
     }
 
     /// The write half of a row delete. The caller commits.
@@ -526,20 +503,6 @@ impl ProseState {
             return Err(Self::err_write(e));
         }
         Ok(())
-    }
-
-    /// A cell in every row at `at_col`, and one width entry beside them, in
-    /// the same operation (`PROSE-FEAT-231`).
-    pub(super) fn insert_table_col(
-        &mut self,
-        table: &TreeID,
-        at_col: Pos<Col>,
-        width: Option<PrintLength<Pt>>,
-    ) -> ProseOutcome {
-        match self.add_col(table, at_col, width) {
-            Ok(()) => self.commit_with(Vec::new()),
-            Err(refused) => refused,
-        }
     }
 
     /// The write half of a column insert. The caller commits.
@@ -586,16 +549,6 @@ impl ProseState {
             return Err(Self::err_write(e));
         }
         Ok(())
-    }
-
-    /// Remove the cell at `col_index` in every row and the matching width
-    /// entry (`PROSE-FEAT-235`). The last column takes the table with it
-    /// (`PROSE-FEAT-045`).
-    pub(super) fn delete_table_col(&mut self, table: &TreeID, col: Pos<Col>) -> ProseOutcome {
-        match self.drop_col(table, col) {
-            Ok(()) => self.commit_with(Vec::new()),
-            Err(refused) => refused,
-        }
     }
 
     /// The write half of a column delete. The caller commits.

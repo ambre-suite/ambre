@@ -122,7 +122,7 @@ pub const EXPORT_FRAME_PNG: StaticKey<Commands> =
 
 // -- Reactions ----------------------------------------------------------
 // A minimal, fixed emoji set for the reaction affordance: each id sets the local
-// user's reaction on every selected element (one `React` per target, LWW on the
+// user's reaction on every selected element (one `ReactAll` for the selection, LWW on the
 // user's own key). `REACT_CLEAR` removes it. The picker is intentionally small
 // and hardcoded for the MVP; a full emoji browser is a later concern.
 pub const REACT_THUMBSUP: StaticKey<Commands> = StaticKey::<Commands>::new("toile.react.thumbsup");
@@ -613,7 +613,7 @@ pub fn resolve_menu_command(
             .into_iter()
             .collect(),
         // Reactions: set / clear the local user's reaction on each
-        // selected target. One `React` per element; the emoji glyph is looked up
+        // selected target. One `ReactAll` for them; the emoji glyph is looked up
         // from the fixed picker set.
         REACT_CLEAR => react_each(selection, None),
         REACT_THUMBSUP | REACT_HEART | REACT_CHECK | REACT_PARTY => {
@@ -657,7 +657,7 @@ fn align(selection: &[Id<Element>], op: AlignOp) -> Vec<ToileCommand> {
     }]
 }
 
-/// One `Reorder` command per selected element, targeting `to`.
+/// One `ReorderAll` command for the whole selection, targeting `to`.
 fn reorder_each(selection: &[Id<Element>], to: ZTarget) -> Vec<ToileCommand> {
     if selection.is_empty() {
         return Vec::new();

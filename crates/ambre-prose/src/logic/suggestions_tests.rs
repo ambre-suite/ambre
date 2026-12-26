@@ -1,4 +1,5 @@
 use super::*;
+use crate::logic::gestures;
 use crate::message::{BlockId, ProseEvent, Suggestion, SuggestionChange};
 use ambre_core::id::{self, User};
 use proptest::prelude::*;
@@ -530,12 +531,12 @@ fn a_structure_command_is_refused_while_suggesting() {
             block_id: ids[0],
             pos: Pos::<DocChar>::new(2),
         },
-        ProseCommand::ApplyMark {
-            block_id: ids[0],
-            range: Span::<DocChar>::from_usize_range(0..2),
-            key: "b".into(),
-            value: None,
-        },
+        gestures::mark(
+            ids[0],
+            Span::<DocChar>::from_usize_range(0..2),
+            "b".into(),
+            None,
+        ),
     ] {
         let outcome = state.handle_command(command);
         assert_eq!(refusal(&outcome), Some(ProseRefusal::NotWhileSuggesting));

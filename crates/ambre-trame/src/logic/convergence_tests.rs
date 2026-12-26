@@ -4,8 +4,8 @@
 // CRDT state: `ambre-spec-testing.md`.
 //
 // `proptest` generates interleaved sequences of the `TrameCommand`s that
-// mutate the document. They are `SetCellText`, row and column inserts and
-// deletes, `SortRange`, merge and `FillRange`. A paste, the batch clear of a
+// mutate the document. They are cell writes, row and column inserts and
+// deletes, sorts, merge and `FillRange`. A paste, the batch clear of a
 // cut, and a name defined or removed join them.
 //
 // Each op goes to one of two peers, then the full CRDT history is exchanged
@@ -24,6 +24,7 @@
 // it yields the union -- the CRDT convergence guarantee.
 // ============================================================================
 
+use crate::logic::gestures;
 use ambre_core::Rgb;
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::{Len, Pos};
@@ -141,60 +142,51 @@ enum Op {
     DefineName {
         reference: &'static str,
     },
+    /// Give the name another spelling, or take the first one back. The peers
+    /// race for the formulas that use it (`TRAME-399`).
+    RenameName {
+        from: &'static str,
+        to: &'static str,
+    },
     DeleteName,
 }
 
 impl Op {
     /// The `TrameCommand`s the Logic dispatcher would receive, in order. A
     /// merge by line selects its rectangle first, as the grid does.
-    fn into_commands(self) -> Vec<TrameCommand> {
-        match self {
+    fn into_gesture(self) -> gestures::Gesture {
+        let one = match self {
             Op::MergeLines {
                 row,
                 col,
                 row_end,
                 col_end,
                 lines,
-            } => vec![
-                TrameCommand::SetActiveCell {
-                    row: Pos::<Row>::new(row),
-                    col: Pos::<Col>::new(col),
-                    corner_row: Pos::<Row>::new(row_end),
-                    corner_col: Pos::<Col>::new(col_end),
-                    extra: vec![],
-                    kind: crate::SelectionKind::Cells,
-                },
-                TrameCommand::MergeSelectionLines { lines },
-            ],
-            Op::Cut { from, to } => crate::logic::test_support::move_commands(from, to, None),
-            other => vec![other.into_command()],
-        }
-    }
-
-    /// Translate to the `TrameCommand` the Logic dispatcher would receive.
-    fn into_command(self) -> TrameCommand {
-        match self {
-            // Several commands: `into_commands` sends them.
-            Op::Cut { .. } => TrameCommand::CutRange(ambre_bus::CopyTicket::FIRST),
-            Op::MergeLines { lines, .. } => TrameCommand::MergeSelectionLines { lines },
+            } => {
+                return vec![
+                    TrameCommand::SetActiveCell {
+                        row: Pos::<Row>::new(row),
+                        col: Pos::<Col>::new(col),
+                        corner_row: Pos::<Row>::new(row_end),
+                        corner_col: Pos::<Col>::new(col_end),
+                        extra: vec![],
+                        kind: crate::SelectionKind::Cells,
+                    },
+                    TrameCommand::MergeSelectionLines { lines },
+                ]
+                .into();
+            }
+            Op::Cut { from, to } => {
+                return crate::logic::test_support::move_commands(from, to, None).into();
+            }
             Op::Undo => TrameCommand::Undo,
-            Op::SetText { row, col, text } => TrameCommand::SetCellText {
-                row: Pos::<Row>::new(row),
-                col: Pos::<Col>::new(col),
-                text,
-            },
-            Op::InsertRow { at } => TrameCommand::InsertRow {
-                at: Pos::<Row>::new(at),
-            },
-            Op::DeleteRow { at } => TrameCommand::DeleteRow {
-                at: Pos::<Row>::new(at),
-            },
-            Op::InsertColumn { at } => TrameCommand::InsertColumn {
-                at: Pos::<Col>::new(at),
-            },
-            Op::DeleteColumn { at } => TrameCommand::DeleteColumn {
-                at: Pos::<Col>::new(at),
-            },
+            Op::SetText { row, col, text } => {
+                gestures::write(Pos::<Row>::new(row), Pos::<Col>::new(col), text)
+            }
+            Op::InsertRow { at } => return gestures::insert(Pos::<Row>::new(at)),
+            Op::DeleteRow { at } => return gestures::delete(Pos::<Row>::new(at)),
+            Op::InsertColumn { at } => return gestures::insert(Pos::<Col>::new(at)),
+            Op::DeleteColumn { at } => return gestures::delete(Pos::<Col>::new(at)),
             Op::MoveRow { from, to } => TrameCommand::MoveRow {
                 from: Pos::<Row>::new(from),
                 to: Pos::<Row>::new(to),
@@ -203,46 +195,45 @@ impl Op {
                 from: Pos::<Col>::new(from),
                 to: Pos::<Col>::new(to),
             },
-            Op::Sort { ascending } => TrameCommand::SortRange {
-                sheet_id: Id::<Sheet>::from_text(SHEET.to_owned()),
-                rect: crate::CellRect::spanning(
-                    crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
-                    crate::CellPos::new(Pos::<Row>::new(ROWS - 1), Pos::<Col>::new(COLS - 1)),
-                ),
-                sort_col: Len::<Col>::new(0),
-                order: if ascending {
-                    SortOrder::Ascending
-                } else {
-                    SortOrder::Descending
-                },
-                header: HeaderRow::Absent,
-            },
+            Op::Sort { ascending } => {
+                return gestures::sort(
+                    crate::CellRect::spanning(
+                        crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
+                        crate::CellPos::new(Pos::<Row>::new(ROWS - 1), Pos::<Col>::new(COLS - 1)),
+                    ),
+                    Len::<Col>::new(0),
+                    if ascending {
+                        SortOrder::Ascending
+                    } else {
+                        SortOrder::Descending
+                    },
+                    HeaderRow::Absent,
+                );
+            }
             Op::Merge {
                 row,
                 col,
                 row_end,
                 col_end,
-            } => TrameCommand::MergeCells {
-                rect: crate::CellRect::spanning(
+            } => {
+                return gestures::merge(crate::CellRect::spanning(
                     crate::CellPos::new(Pos::<Row>::new(row), Pos::<Col>::new(col)),
                     crate::CellPos::new(Pos::<Row>::new(row_end), Pos::<Col>::new(col_end)),
-                ),
-            },
-            Op::Unmerge { row, col } => TrameCommand::UnmergeCells {
-                row: Pos::<Row>::new(row),
-                col: Pos::<Col>::new(col),
-            },
-            Op::Filter { op, value } => TrameCommand::ApplyFilter {
-                sheet_id: Id::<Sheet>::from_text(SHEET.to_owned()),
-                col: Pos::<Col>::new(0),
-                kind: FilterKind::Condition {
-                    op,
-                    value: value.to_string(),
-                },
-            },
-            Op::ClearFilter => TrameCommand::ClearFilter {
-                sheet_id: Id::<Sheet>::from_text(SHEET.to_owned()),
-            },
+                ));
+            }
+            Op::Unmerge { row, col } => {
+                return gestures::unmerge(Pos::<Row>::new(row), Pos::<Col>::new(col));
+            }
+            Op::Filter { op, value } => {
+                return gestures::filter(
+                    Pos::<Col>::new(0),
+                    FilterKind::Condition {
+                        op,
+                        value: value.to_string(),
+                    },
+                );
+            }
+            Op::ClearFilter => TrameCommand::ClearActiveFilter,
             Op::Fill => TrameCommand::FillRange {
                 sheet_id: Id::<Sheet>::from_text(SHEET.to_owned()),
                 src: crate::CellRect::spanning(
@@ -299,10 +290,15 @@ impl Op {
                 name: crate::logic::test_support::name("TOTAL"),
                 reference: reference.to_owned(),
             },
+            Op::RenameName { from, to } => TrameCommand::RenameName {
+                from: crate::logic::test_support::name(from),
+                to: crate::logic::test_support::name(to),
+            },
             Op::DeleteName => TrameCommand::DeleteName {
                 name: crate::logic::test_support::name("TOTAL"),
             },
-        }
+        };
+        one.into()
     }
 }
 
@@ -383,6 +379,8 @@ fn op_strategy() -> impl Strategy<Value = Op> {
         2 => super::structural_tests::block_move().prop_map(|(from, to)| Op::Cut { from, to }),
         1 => prop_oneof![Just("A1:A3"), Just("B1:B4"), Just("C2")]
             .prop_map(|reference| Op::DefineName { reference }),
+        1 => prop_oneof![Just(("TOTAL", "GRAND")), Just(("GRAND", "TOTAL"))]
+            .prop_map(|(from, to)| Op::RenameName { from, to }),
         1 => Just(Op::DeleteName),
     ]
 }
@@ -497,11 +495,7 @@ proptest! {
         // materializes lazily -- identically on both once history is merged.
         let mut a = TrameState::new();
         for (r, text) in ["10", "5", "20", "1"].iter().enumerate() {
-            a.handle_command(TrameCommand::SetCellText {
-                row: Pos::<Row>::new(r as u32),
-                col: Pos::<Col>::new(0),
-                text: (*text).to_owned(),
-            });
+            a.enter_text(Pos::<Row>::new(r as u32), Pos::<Col>::new(0), (*text).to_owned());
         }
         let base = a.export_snapshot();
         let mut b = TrameState::new();
@@ -512,7 +506,7 @@ proptest! {
         // Route each generated op to its peer.
         for (peer, op) in program {
             let target = if peer { &mut b } else { &mut a };
-            for command in op.into_commands() {
+            for command in op.into_gesture() {
                 target.handle_command(command);
             }
         }
@@ -562,11 +556,7 @@ proptest! {
     fn merges_by_line_converge_with_edits_and_overlapping_merges(program in merge_program_strategy()) {
         let mut a = TrameState::new();
         for (r, text) in ["10", "5"].iter().enumerate() {
-            a.handle_command(TrameCommand::SetCellText {
-                row: Pos::<Row>::new(r as u32),
-                col: Pos::<Col>::new(0),
-                text: (*text).to_owned(),
-            });
+            a.enter_text(Pos::<Row>::new(r as u32), Pos::<Col>::new(0), (*text).to_owned());
         }
         let base = a.export_snapshot();
         let mut b = TrameState::new();
@@ -574,7 +564,7 @@ proptest! {
             .expect("a snapshot this build wrote reads back at the current schema");
         for (peer, op) in program {
             let target = if peer { &mut b } else { &mut a };
-            for command in op.into_commands() {
+            for command in op.into_gesture() {
                 target.handle_command(command);
             }
         }
@@ -762,11 +752,7 @@ fn other_style() -> StylePatch {
 fn concurrent_whole_cell_style_edits_do_not_blend_across_containers() {
     // Shared base: A1 styled, history known to both peers.
     let mut a = TrameState::new();
-    a.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "42".to_owned(),
-    });
+    a.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "42".to_owned());
     apply_style(&mut a, base_style());
     let base = a.export_snapshot();
     let mut b = TrameState::new();
@@ -818,11 +804,7 @@ fn concurrent_whole_cell_style_edits_do_not_blend_across_containers() {
 fn subset_style_edit_does_not_tear_a_whole_cell_rewrite() {
     // Shared base: plain A1 with a value, no style.
     let mut a = TrameState::new();
-    a.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "x".to_owned(),
-    });
+    a.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "x".to_owned());
     let base = a.export_snapshot();
     let mut b = TrameState::new();
     b.import_snapshot(&base)
@@ -833,11 +815,7 @@ fn subset_style_edit_does_not_tear_a_whole_cell_rewrite() {
     // register outright, the exact ordering that tore the cell under the old
     // schema. The patch carries no bold, so it never touches the bold container.
     for i in 0..5 {
-        a.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(10),
-            col: Pos::<Col>::new(0),
-            text: i.to_string(),
-        });
+        a.enter_text(Pos::<Row>::new(10), Pos::<Col>::new(0), i.to_string());
     }
     apply_style(
         &mut a,

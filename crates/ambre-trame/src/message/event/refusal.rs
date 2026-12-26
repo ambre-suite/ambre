@@ -11,6 +11,8 @@ use ambre_core::Count;
 pub enum TrameRefusal {
     /// A name no formula would read, such as `A1` or `TRUE` (`TRAME-155`).
     NameUnreadable,
+    /// Another range already holds the name a rename asks for (`TRAME-400`).
+    NameTaken,
     /// A definition that is not a cell or range reference (`TRAME-069`).
     NotAReference,
     /// Another sheet already holds the name (`TRAME-078`).
@@ -76,6 +78,9 @@ impl std::fmt::Display for TrameRefusal {
             Self::NameUnreadable => f.write_str(ambre_commands::tr!(
                 "that name cannot be used: a formula would not read it"
             )),
+            Self::NameTaken => {
+                f.write_str(ambre_commands::tr!("another range already has that name"))
+            }
             Self::NotAReference => f.write_str(ambre_commands::tr!(
                 "the definition is not a cell or range reference"
             )),

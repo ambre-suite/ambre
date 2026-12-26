@@ -520,6 +520,6 @@ everywhere (`features/ambre-spec-prose-page-rendering.md`).
   would change what a page is. `meta/line_numbers` and `meta/pageless` are containers the schema
   carries as deferred, and a section break would make the page box vary within one document. Two
   or three columns would make the phases below place blocks across a column set rather than down
-  one. The `A document holds sections` Story (`ambre-roadmap.md` V1) builds section breaks. The other
+  one. The `A document holds sections` Story (`ambre-roadmap.md`) builds section breaks. The other
   three are the `The later writing set` Story (`ambre-roadmap.md` POST-V1), and none of the four has
   a block type or an attribute in `ambre-spec-prose-schema.md section 3`.

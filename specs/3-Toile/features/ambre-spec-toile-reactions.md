@@ -131,9 +131,9 @@ pub struct ReactionCounts {
 }
 ```
 
-**Command** (`ambre-bus`): `React { target, reaction }`, where an absent reaction removes this user's
-own entry. `ReactAll { targets, reaction }` takes the same steps for each target. It refuses the
-whole command when one target is gone, and commits once.
+**Command** (`ambre-bus`): `ReactAll { targets, reaction }`, where an absent reaction removes this
+user's own entry on each target. It refuses the whole command when one target is gone, and commits
+once.
 
 **Why a reaction leaves no undo item.** A teammate reads a reaction at once, as a comment. An undo
 that withdraws it is a deletion nobody asked for. So the commit carries the origin the history

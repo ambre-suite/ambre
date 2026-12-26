@@ -1,5 +1,6 @@
 use crate::logic::ProseState;
 use crate::logic::document::mark::MarkRoot;
+use crate::logic::gestures;
 use crate::logic::outcome::ProseOutcome;
 use crate::message::{
     Align, BlockId, BlockType, ListStyle, ParagraphStyle, ProseCommand, ProseEvent,
@@ -795,12 +796,12 @@ fn a_heading_from_an_item_takes_its_items_out() {
 #[test]
 fn a_text_section_write_leaves_the_text_and_every_other_property() {
     let (mut state, blocks, anchor, focus) = document(&["hello", "world"]);
-    state.handle_command(ProseCommand::ApplyMark {
-        block_id: blocks[0],
-        range: ambre_core::index::Span::<DocChar>::from_usize_range(0..2),
-        key: MarkRoot::Bold.key(),
-        value: None,
-    });
+    state.handle_command(gestures::mark(
+        blocks[0],
+        ambre_core::index::Span::<DocChar>::from_usize_range(0..2),
+        MarkRoot::Bold.key(),
+        None,
+    ));
     state.handle_command(ProseCommand::SetHeadingLevel {
         block_id: blocks[1],
         level: Some(HeadingLevel::H3),

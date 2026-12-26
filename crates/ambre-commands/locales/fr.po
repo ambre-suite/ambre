@@ -411,6 +411,10 @@ msgstr "Au-dessus"
 msgid "Accept"
 msgstr "Accepter"
 
+#: crates/ambre-trame/src/ui/validation_form_state.rs
+msgid "Show a message"
+msgstr "Afficher un message"
+
 #: crates/ambre-murmure/src/ui/commands/call.rs
 msgid "Accept the call"
 msgstr "Accepter l'appel"
@@ -1045,8 +1049,8 @@ msgid "By values"
 msgstr "Par valeurs"
 
 #: crates/ambre-app/src/home/screen.rs
-msgid "Calculate in a sheet, with formulas, filters and charts."
-msgstr "Calculer dans une feuille, avec formules, filtres et graphiques."
+msgid "Calculate in a sheet, with formulas and filters."
+msgstr "Calculer dans une feuille, avec formules et filtres."
 
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
@@ -5323,7 +5327,7 @@ msgstr "Texte rouge"
 msgid "Redo"
 msgstr "Rétablir"
 
-#: crates/ambre-trame/src/chrome/data_panel.rs
+#: crates/ambre-trame/src/ui/validation_form_state.rs
 msgid "Refuse it"
 msgstr "La refuser"
 
@@ -5902,7 +5906,7 @@ msgctxt "emoji"
 msgid "shortcake"
 msgstr "gâteau aux fraises"
 
-#: crates/ambre-trame/src/chrome/data_panel.rs
+#: crates/ambre-trame/src/ui/validation_form_state.rs
 msgid "Show a warning"
 msgstr "Afficher un avertissement"
 
@@ -7595,6 +7599,10 @@ msgid "Validation rule"
 msgstr "Règle de validation"
 
 #: crates/ambre-trame/src/chrome/commands.rs
+msgid "Validation: {message}"
+msgstr "Validation : {message}"
+
+#: crates/ambre-trame/src/chrome/commands.rs
 msgid "Validation warning: {message}"
 msgstr "Avertissement de validation : {message}"
 
@@ -8514,3 +8522,7 @@ msgstr "Le canal disparaît pour tous ses membres, avec ses messages et ses fich
 #: crates/ambre-app/src/shell/deletion_dialog.rs
 msgid "The space goes for every member, with its channels, its messages and its files. Nobody can restore it."
 msgstr "L’espace disparaît pour tous ses membres, avec ses canaux, ses messages et ses fichiers. Personne ne peut le rétablir."
+
+#: crates/ambre-trame/src/message/event/refusal.rs
+msgid "another range already has that name"
+msgstr "une autre plage porte déjà ce nom"

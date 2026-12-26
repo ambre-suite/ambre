@@ -6,7 +6,7 @@ use ambre_core::{Point, Px, View};
 
 use super::annotate::{Offered, SpellingMenu, SpellingStep};
 use crate::logic::outcome::tree_id;
-use crate::message::{BlockId, DocChar, ProseCommand};
+use crate::message::{BlockId, DocChar, ProseCommand, SpellingCommand};
 use crate::ui::state::ProseUiState;
 
 impl ProseUiState {
@@ -47,7 +47,7 @@ impl ProseUiState {
             range,
             suggestions: Offered::Waiting,
         });
-        ProseCommand::SuggestSpelling { block_id, range }
+        ProseCommand::Spelling(SpellingCommand::SuggestSpelling { block_id, range })
     }
 
     /// The misspelled word the caret sits in. A caret alone sits in it inside

@@ -15,11 +15,7 @@ fn signed_in(peer: u64, user: Id<User>, name: &str) -> TrameState {
 }
 
 fn put(state: &mut TrameState, row: u32, text: &str) {
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(row),
-        col: Pos::<Col>::ZERO,
-        text: text.to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(row), Pos::<Col>::ZERO, text.to_owned());
     state.handle_command(TrameCommand::CommitEdit);
 }
 
