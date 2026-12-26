@@ -214,6 +214,15 @@ pub(super) fn shape_of(em: &Fields<ElementKey>) -> ShapeKind {
         .unwrap_or(ShapeKind::Rect)
 }
 
+/// The shape whose sides an element map draws. An element that is no shape
+/// draws the sides of its box.
+pub(super) fn drawn_as(em: &Fields<ElementKey>) -> ShapeKind {
+    match kind_of(em) {
+        ElementKind::Shape(shape) => shape,
+        _ => ShapeKind::Rect,
+    }
+}
+
 /// The longest outline text a path element is read from. A pen stroke of
 /// a few thousand samples writes some tens of kilobytes (`TOILE-316`,
 /// `ambre-spec-budgets.md section 6`).
@@ -325,6 +334,18 @@ pub(super) fn has_type(em: &Fields<ElementKey>, kind: ElementKind) -> bool {
 /// Whether an element read whole carries the type tag of `kind`.
 pub(super) fn value_has_type(fields: FieldValues<'_, ElementKey>, kind: ElementKind) -> bool {
     matches!(fields.get(ElementKey::Type), Some(LoroValue::String(t)) if t.as_str() == kind.type_tag())
+}
+
+/// [`drawn_as`], for an element map read whole.
+pub(super) fn value_drawn_as(fields: FieldValues<'_, ElementKey>) -> ShapeKind {
+    match fields.get(ElementKey::Shape) {
+        Some(LoroValue::String(tag))
+            if value_has_type(fields, ElementKind::Shape(ShapeKind::Rect)) =>
+        {
+            ShapeKind::from_tag(tag).unwrap_or(ShapeKind::Rect)
+        }
+        _ => ShapeKind::Rect,
+    }
 }
 
 pub(super) fn doc_type_from_tag(s: &str) -> Option<ambre_core::DocType> {

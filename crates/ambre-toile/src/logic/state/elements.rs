@@ -161,6 +161,12 @@ impl ToileState {
             Rect::new(at.x, at.y, at.x + size.width, at.y + size.height),
             ambre_core::Radians::ZERO,
         );
+        if let ElementKind::Shape(shape) = kind {
+            self.note_outline(
+                &id,
+                crate::message::Outline::of(shape, rect, ambre_core::Radians::ZERO),
+            );
+        }
         self.bounds.insert(id.clone(), rect);
         self.index
             .insert(ElementBounds::from_rect(id.clone(), rect));
@@ -572,6 +578,7 @@ impl ToileState {
         self.drop_slides(&del);
         for id in &expanded {
             self.bounds.remove(id);
+            self.outlines.remove(id);
             self.pictures.remove(id);
             self.index.remove(id);
         }

@@ -2,7 +2,7 @@
 
 use super::super::hit::hit_topmost;
 use super::super::viewport::ViewportTransform;
-use super::geometry::{anchor_point, draw_style, map_select, pen_bezpath, stroke_point};
+use super::geometry::{draw_style, element_outline, map_select, pen_bezpath, stroke_point};
 use super::geometry::{element_bounds, nearest_anchor};
 use super::select::{GestureCursor, Handle, SelectTool};
 use crate::message::{
@@ -371,10 +371,11 @@ impl ToolMachine {
                 if let Some(id) = hit_topmost(&display.nodes, world, self.pick) {
                     let b = element_bounds(display, &id).unwrap_or_default();
                     let anch = nearest_anchor(b, world);
+                    let origin = anch.point(b, element_outline(display, &id).as_ref());
                     self.draft = Some(Draft::Connector {
                         from: id,
                         from_anch: anch,
-                        origin: anchor_point(b, anch),
+                        origin,
                         current: world,
                     });
                 }

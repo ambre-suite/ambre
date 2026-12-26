@@ -432,7 +432,7 @@ pub(crate) fn rotate_about(center: Point, theta: ambre_core::Radians) -> Affine 
 /// angle when overridden, else the angle baked into its display transform.
 /// That transform is a pure rotation about the AABB center, so `atan2(b, a)`
 /// recovers it.
-pub(super) fn text_rotation(
+pub(crate) fn text_rotation(
     e: &DisplayElement,
     anim: Option<&AnimatedElement>,
 ) -> ambre_core::Radians {

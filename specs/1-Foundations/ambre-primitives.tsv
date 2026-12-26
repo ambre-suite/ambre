@@ -679,6 +679,7 @@ ambre-toile | src/message/identity.rs | crate::message::identity | NodeId::encod
 ambre-toile | src/message/present.rs | crate::message::present | PresentMode::is_presenting() | ret | bool	generic	named flag, setter of a flag, or predicate
 ambre-toile | src/message/element.rs | crate::message::element | ShapeKind::from_tag(s) | param | &str	generic	the codec of an enum that carries data: the shape tag the store holds and the reader matches back
 ambre-toile | src/message/element.rs | crate::message::element | ShapeKind::tag() | ret | &'static str	generic	the codec of an enum that carries data: the shape tag the store holds and the reader matches back
+ambre-toile | src/message/outline.rs | crate::message::outline | crossing() | ret | f64	math	a scalar multiplier: the share of a line that lies inside an outline, 0 to 1
 ambre-toile | src/message/present.rs | crate::message::present | SlideChange.notes | field | String	free-text	user text
 ambre-toile | src/message/args.rs | crate::message::args | TextDelta.insert | field | String	free-text	inserted text of the splice
 ambre-toile | src/message/command.rs | crate::message::command | ToileCommand::CreateComment.body | field | String	free-text	user text
@@ -5272,7 +5273,7 @@ ambre-pptx | src/read/placeholders.rs | crate::read::placeholders | Placeholders
 ambre-pptx | src/read/placeholders.rs | crate::read::placeholders | Placeholders.by_master_type | field | BTreeMap<String,Pos<TreeChildren>>	foreign-api	the type of a placeholder as a master matches it, as the file spells it, to the place of its shape
 ambre-pptx | src/read/placeholders.rs | crate::read::placeholders | Placeholders.by_type | field | BTreeMap<String,Pos<TreeChildren>>	foreign-api	the type of a placeholder as the file spells it, matched and never parsed, to the place of its shape
 ambre-pptx | src/read/slides.rs | crate::read::slides | Reader<'_>::notes() | ret | Result<String,PptxError>	free-text	the speaker notes of a slide, as the user typed them
-ambre-pptx | src/read/state.rs | crate::read::state | SlideOut.ids | field | Vec<(String,Pos<SlideItems>)>	foreign-api	the shape id a connector of the file names its end by, as the file spells it, matched and never parsed
+ambre-pptx | src/read/state.rs | crate::read::state | SlideOut.ids | field | Vec<(String,Pos<SlideItems>,&'static[Site])>	foreign-api	the shape id a connector of the file names its end by, as the file spells it, matched and never parsed
 ambre-pptx | src/read/state.rs | crate::read::state | SlideOut.title | field | Option<String>	free-text	the title of a slide, as the user typed it
 ambre-pptx | src/read/frame.rs | crate::read::frame | Transform.scale_x | field | f32	math	the scale factor of a group from its child space onto its box
 ambre-pptx | src/read/frame.rs | crate::read::frame | Transform.scale_y | field | f32	math	the scale factor of a group from its child space onto its box
@@ -5288,7 +5289,6 @@ ambre-pptx | src/read/values.rs | crate::read::values | paragraphs() | ret | Vec
 ambre-pptx | src/read/package.rs | crate::read::package | read(bytes) | param | &[u8]	foreign-api	the bytes of the file the user chose, handed to the zip reader
 ambre-pptx | src/read/values.rs | crate::read::values | shape_id() | ret | Option<String>	foreign-api	the shape id a connector of the file names its end by, as the file spells it
 ambre-pptx | src/read/values.rs | crate::read::values | shape_id(properties) | param | &str	foreign-api	an XML name, attribute value or text of a part, as the file spells it
-ambre-pptx | src/read/values.rs | crate::read::values | site_of(index) | param | u8	foreign-api	the index of a connection site as the file spells it, read once into a Site
 ambre-pptx | src/read/package.rs | crate::read::package | target(id) | param | &str	foreign-api	a relationship id as the file spells it, matched against the relationships part
 ambre-pptx | src/read/style.rs | crate::read::style | Role::of(name) | param | &str	generic	the spelling of a colour role, which this codec of an enum that carries data reads back
 ambre-pptx | src/read/style.rs | crate::read::style | RunStyle.typeface | field | Option<String>	free-text	the name of a font face, as the file spells it

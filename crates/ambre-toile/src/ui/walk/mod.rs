@@ -38,7 +38,7 @@ pub use board::{
 pub(crate) use board::{STICKY_FONT_FLOOR, anim_transform, sticky_font_size};
 pub(crate) use board::{
     TEXT_PAD, paint_label_plate, resolved_text_ink, rotate_about, sticky_or_style_font_size,
-    style_color,
+    style_color, text_rotation,
 };
 pub(crate) use body::{
     MarkerPen, PlacedMarker, body_alignment, body_drop, body_spans, paint_markers, placed_markers,

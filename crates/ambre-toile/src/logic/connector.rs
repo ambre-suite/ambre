@@ -6,12 +6,12 @@
 
 use ambre_core::hash::HashMap;
 
-use ambre_core::{Board, Px};
 use kurbo::{BezPath, Point, Rect};
 
 use ambre_core::id::{self, Element, Id};
 
 use crate::logic::document::values::{Anchor, EndCaps, PathType};
+use crate::message::Outline;
 
 /// A resolved connector, materialized from its CRDT `LoroMap` for routing.
 #[derive(Clone, Debug, PartialEq)]
@@ -25,54 +25,50 @@ pub struct Connector {
     pub arrows: EndCaps,
 }
 
-/// The world-space point where `anchor` sits on `r`'s AABB.
-pub fn anchor_point(r: &Rect, anchor: Anchor) -> Point {
-    match anchor {
-        Anchor::Top => Point::new(r.x0 + r.width() / 2.0, r.y0),
-        Anchor::Bottom => Point::new(r.x0 + r.width() / 2.0, r.y1),
-        Anchor::Left => Point::new(r.x0, r.y0 + r.height() / 2.0),
-        Anchor::Right => Point::new(r.x1, r.y0 + r.height() / 2.0),
-        Anchor::Center => Point::new(r.x0 + r.width() / 2.0, r.y0 + r.height() / 2.0),
-        Anchor::Free { u, v } => Point::new(
-            u.along(Px::<Board>::new(r.x0), Px::<Board>::new(r.x1))
-                .get(),
-            v.along(Px::<Board>::new(r.y0), Px::<Board>::new(r.y1))
-                .get(),
-        ),
-    }
+/// Where the elements of a board stand: the box of each, and the outline of
+/// each whose sides are not the sides of that box.
+#[derive(Clone, Copy)]
+pub struct Standing<'a> {
+    pub bounds: &'a HashMap<Id<Element>, Rect>,
+    pub outlines: &'a HashMap<Id<Element>, Outline>,
 }
 
 impl Connector {
-    /// Route against the current element bounds. `None` when an endpoint element
-    /// was deleted -- the connector is then dropped from the `DisplayViewport`
-    /// and, if the deletion was local, garbage-collected.
-    pub fn route(&self, bounds: &HashMap<Id<Element>, Rect>) -> Option<BezPath> {
-        let a = anchor_point(bounds.get(&self.from)?, self.from_anch);
-        let b = anchor_point(bounds.get(&self.to)?, self.to_anch);
-        Some(match self.path_type {
+    /// The two points this connector joins, each on the outline of its element
+    /// (`TOILE-368`). `None` when an endpoint element was deleted. The
+    /// connector is then dropped from the `DisplayViewport` and, if the
+    /// deletion was local, garbage-collected.
+    pub fn ends(&self, at: Standing<'_>) -> Option<[Point; 2]> {
+        let end = |id: &Id<Element>, anchor: Anchor| {
+            Some(anchor.point(*at.bounds.get(id)?, at.outlines.get(id)))
+        };
+        Some([
+            end(&self.from, self.from_anch)?,
+            end(&self.to, self.to_anch)?,
+        ])
+    }
+
+    /// Route between the two points of [`ends`](Self::ends).
+    pub fn route(&self, [a, b]: [Point; 2]) -> BezPath {
+        match self.path_type {
             PathType::Straight => straight(a, b),
             PathType::Elbow => elbow(a, self.from_anch, b, self.to_anch),
             PathType::Curved => curved(a, self.from_anch, b, self.to_anch),
-        })
+        }
     }
-}
 
-impl Connector {
     /// A box the routed path never leaves, without routing it: the endpoints,
-    /// and for a curve its two control points too. `None` when an endpoint
-    /// element was deleted, like [`route`](Self::route).
-    pub fn hull(&self, bounds: &HashMap<Id<Element>, Rect>) -> Option<Rect> {
-        let a = anchor_point(bounds.get(&self.from)?, self.from_anch);
-        let b = anchor_point(bounds.get(&self.to)?, self.to_anch);
+    /// and for a curve its two control points too.
+    pub fn hull(&self, [a, b]: [Point; 2]) -> Rect {
         let ends = Rect::from_points(a, b);
-        Some(match self.path_type {
+        match self.path_type {
             // The elbow's two breaks sit on the endpoints' own coordinates.
             PathType::Straight | PathType::Elbow => ends,
             PathType::Curved => {
                 let [c1, c2] = control_points(a, self.from_anch, b, self.to_anch);
                 ends.union_pt(c1).union_pt(c2)
             }
-        })
+        }
     }
 }
 

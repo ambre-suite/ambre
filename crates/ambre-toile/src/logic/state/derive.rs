@@ -130,8 +130,12 @@ impl ToileState {
         let meets = |id: &Id<Connector>| {
             wires.get(id).and_then(|w| {
                 let wide = frame.inflate(w.reach.get(), w.reach.get());
-                let hull = w.conn.hull(&self.bounds)?;
-                let path = hull.overlaps(wide).then(|| w.conn.route(&self.bounds))??;
+                let ends = w.conn.ends(self.standing())?;
+                let path = w
+                    .conn
+                    .hull(ends)
+                    .overlaps(wide)
+                    .then(|| w.conn.route(ends))?;
                 outline_meets(&path, wide).then_some(path)
             })
         };

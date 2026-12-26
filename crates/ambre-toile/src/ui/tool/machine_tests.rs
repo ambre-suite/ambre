@@ -1085,6 +1085,27 @@ fn connector_anchor_to_anchor_emits_create_connector() {
     }
 }
 
+/// `TOILE-368`: the preview of an arrow starts on the outline of the shape,
+/// where the arrow will, and not on its box.
+#[test]
+fn a_connector_preview_starts_on_the_outline() {
+    let mut a = rect_elem("a", Rect::new(0.0, 0.0, 100.0, 100.0));
+    if let DisplayNode::Element(e) = &mut a {
+        e.kind = ElementKind::Shape(ShapeKind::Triangle);
+        e.geom = DisplayGeom::Triangle(Default::default());
+    }
+    let disp = viewport(vec![a]);
+    let cam = cam();
+    let mut m = ToolMachine::new();
+    m.set_tool(Tool::Connector);
+    let down = Point::new(70.0, 60.0);
+    m.pointer_down(down, to_screen(&cam, down), &[], &disp, &cam, None);
+    let Some(Preview::Connector { from, .. }) = m.preview() else {
+        panic!("a drag from a shape previews an arrow");
+    };
+    assert!(from.distance(Point::new(75.0, 50.0)) < 1e-6, "{from:?}");
+}
+
 #[test]
 fn connector_release_on_empty_emits_nothing() {
     let a = rect_elem("a", Rect::new(0.0, 0.0, 100.0, 100.0));

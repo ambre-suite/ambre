@@ -17,6 +17,13 @@ fn two_boxes() -> HashMap<Id<Element>, Rect> {
     m
 }
 
+fn ends(c: &Connector, bounds: &HashMap<Id<Element>, Rect>) -> Option<[Point; 2]> {
+    c.ends(Standing {
+        bounds,
+        outlines: &HashMap::default(),
+    })
+}
+
 fn conn(path_type: PathType) -> Connector {
     Connector {
         id: Id::<id::Connector>::from_text("c".into()),
@@ -35,7 +42,8 @@ fn conn(path_type: PathType) -> Connector {
 #[test]
 fn straight_endpoints_are_the_anchors() {
     let b = two_boxes();
-    let path = conn(PathType::Straight).route(&b).unwrap();
+    let c = conn(PathType::Straight);
+    let path = c.route(ends(&c, &b).unwrap());
     // Starts at the right-center of A, ends at the left-center of B.
     let els: Vec<_> = path.elements().to_vec();
     assert!(matches!(els[0], kurbo::PathEl::MoveTo(p) if p == Point::new(100.0, 50.0)));
@@ -46,7 +54,8 @@ fn straight_endpoints_are_the_anchors() {
 fn every_path_type_routes() {
     let b = two_boxes();
     for pt in [PathType::Straight, PathType::Elbow, PathType::Curved] {
-        assert!(conn(pt).route(&b).is_some());
+        let c = conn(pt);
+        assert!(c.route(ends(&c, &b).unwrap()).segments().count() > 0);
     }
 }
 
@@ -75,8 +84,8 @@ fn the_hull_holds_the_routed_path() {
                     to_anch,
                     ..conn(pt)
                 };
-                let hull = c.hull(&b).unwrap().inflate(1e-9, 1e-9);
-                let outline = c.route(&b).unwrap().bounding_box();
+                let hull = c.hull(ends(&c, &b).unwrap()).inflate(1e-9, 1e-9);
+                let outline = c.route(ends(&c, &b).unwrap()).bounding_box();
                 assert_eq!(
                     hull.union(outline),
                     hull,
@@ -91,5 +100,5 @@ fn the_hull_holds_the_routed_path() {
 fn missing_endpoint_yields_none() {
     let mut b = two_boxes();
     b.remove(&Id::<Element>::from_text("b".into()));
-    assert!(conn(PathType::Straight).route(&b).is_none());
+    assert!(ends(&conn(PathType::Straight), &b).is_none());
 }

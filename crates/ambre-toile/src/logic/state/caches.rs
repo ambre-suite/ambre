@@ -17,12 +17,13 @@ use crate::logic::index::{ElementBounds, SpatialIndex};
 use ambre_core::id::{Connector, Element, Id, Thread};
 use ambre_core::{ContentHash, Validated};
 
+use crate::logic::connector::Standing;
 use crate::logic::document::values::NodeId;
-use crate::message::ToileEvent;
+use crate::message::{Outline, ToileEvent};
 
 use super::ToileState;
+use super::codec::{drawn_as, has_type, value_drawn_as, value_has_type};
 use super::codec::{expanded_aabb, map_placement, rotation_of, stored_rect};
-use super::codec::{has_type, value_has_type};
 use super::names::{ElementKey, FieldValues, Fields, Root, entry};
 use crate::logic::document::values::ElementKind;
 use ambre_core::crdt::CrdtName as _;
@@ -36,10 +37,37 @@ impl ToileState {
         id: &Id<Element>,
         em: &Fields<ElementKey>,
     ) -> Option<Rect> {
-        let rect = expanded_aabb(stored_rect(em), rotation_of(em));
+        let (stored, rot) = (stored_rect(em), rotation_of(em));
+        let rect = expanded_aabb(stored, rot);
         self.index
             .update(ElementBounds::from_rect(id.clone(), rect));
-        self.bounds.insert(id.clone(), rect)
+        let old = self.bounds.insert(id.clone(), rect);
+        // Only a birth writes the kind. An upright element the caches held
+        // with no outline has none after a move, so it reads no kind.
+        match self.outlines.get(id) {
+            Some(outline) => self.note_outline(id, outline.moved(stored, rot)),
+            None if old.is_none() || rot != ambre_core::Radians::ZERO => {
+                self.note_outline(id, Outline::of(drawn_as(em), stored, rot));
+            }
+            None => {}
+        }
+        old
+    }
+
+    /// Hold the outline an arrow ends on at `id`, or none.
+    pub(super) fn note_outline(&mut self, id: &Id<Element>, outline: Option<Outline>) {
+        match outline {
+            Some(outline) => self.outlines.insert(id.clone(), outline),
+            None => self.outlines.remove(id),
+        };
+    }
+
+    /// Where the elements stand, for the ends of an arrow.
+    pub(super) fn standing(&self) -> Standing<'_> {
+        Standing {
+            bounds: &self.bounds,
+            outlines: &self.outlines,
+        }
     }
 
     /// Note the stored file `id` draws, or forget `id` when it draws none.
@@ -56,6 +84,7 @@ impl ToileState {
     /// import; the incremental path (local commands) keeps them in step directly.
     pub(super) fn rebuild_caches(&mut self) {
         self.bounds.clear();
+        self.outlines.clear();
         self.pictures.clear();
         self.parents.clear();
         self.members.clear();
@@ -84,6 +113,7 @@ impl ToileState {
                     if let Some(hash) = value_picture(fields) {
                         self.pictures.insert(id.clone(), hash);
                     }
+                    self.note_outline(&id, Outline::of(value_drawn_as(fields), stored, rot));
                     let rect = expanded_aabb(stored, rot);
                     self.bounds.insert(id.clone(), rect);
                     leaves.push(ElementBounds::from_rect(id, rect));
@@ -164,6 +194,7 @@ impl ToileState {
     fn refresh_element(&mut self, id: &Id<Element>) {
         let Some(em) = self.element_map(id) else {
             self.bounds.remove(id);
+            self.outlines.remove(id);
             self.pictures.remove(id);
             self.index.remove(id);
             self.relink_members(id, Vec::new());

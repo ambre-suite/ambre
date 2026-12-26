@@ -48,8 +48,9 @@ impl ToileState {
         let mut leaves: Vec<Id<Element>> = self.index.ids().collect();
         leaves.sort();
         format!(
-            "bounds {:?}\npictures {:?}\nleaves {leaves:?}\nparents {:?}\nmembers {:?}\nlayers {:?}",
+            "bounds {:?}\noutlines {:?}\npictures {:?}\nleaves {leaves:?}\nparents {:?}\nmembers {:?}\nlayers {:?}",
             sorted(self.bounds.iter().map(|(k, r)| (k.clone(), *r))),
+            sorted(self.outlines.iter().map(|(k, o)| (k.clone(), *o))),
             sorted(self.pictures.iter().map(|(k, h)| (k.clone(), h.clone()))),
             lists(&self.parents),
             lists(&self.members),

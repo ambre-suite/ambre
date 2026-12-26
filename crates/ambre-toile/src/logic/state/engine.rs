@@ -34,6 +34,10 @@ pub struct ToileState {
     /// Rotation-expanded world AABB per element; feeds culling + connector
     /// routing. Derived, never authoritative.
     pub(super) bounds: HashMap<Id<Element>, Rect>,
+    /// The outline of each element whose sides are not the sides of its box,
+    /// and of no other. Derived, never authoritative: an arrow ends on it
+    /// (`TOILE-368`).
+    pub(super) outlines: HashMap<Id<Element>, crate::message::Outline>,
     /// The stored file each image element draws. Derived, never
     /// authoritative: an export lists its pictures off it and reads no
     /// other element (`TOILE-IO-099`).
@@ -352,6 +356,7 @@ impl ToileState {
             doc,
             index: SpatialIndex::default(),
             bounds: HashMap::default(),
+            outlines: HashMap::default(),
             pictures: HashMap::default(),
             layers: Vec::new(),
             parents: HashMap::default(),

@@ -43,6 +43,8 @@ mod layout;
 mod link;
 /// The marker of each item of the lists of a body.
 mod markers;
+/// Where an arrow meets the outline of an element.
+mod outline;
 /// The frame that takes a dropped element.
 mod placement;
 /// The ephemeral presence of a user.
@@ -92,6 +94,7 @@ pub use interop::{
 pub use layout::{Align, AlignOp, AutoLayout, Direction, Padding, Sizing};
 pub use link::{AddressError, LinkTarget, WebAddress, link_url};
 pub use markers::list_markers;
+pub use outline::Outline;
 pub use placement::{Placed, Side};
 pub use presence::{PresencePayload, PresenceUpdate};
 pub use present::{

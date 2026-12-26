@@ -21,6 +21,7 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `TOILE-006` | `INV` | A connector MUST store what it joins and never where it runs: its geometry is recomputed on read. | this spec section 3 | `ambre_toile::logic::connector::tests::straight_endpoints_are_the_anchors` -- the straight case; `ambre_toile::logic::connector::tests::every_path_type_routes` -- every path kind; structural -- the format stores endpoints and a path kind, no geometry (`ambre-spec-toile-schema.md section 3`) | none | verified |
 | `TOILE-164` | `INV` | Moving an element MUST NOT write a change to the connectors that touch it: a drag costs one register write, whatever hangs off it. | this spec section 3 | structural -- no path from a move reaches the connector map, and the routing runs inside the read-only derivation | none | verified |
+| `TOILE-368` | `OBS` | Each end of an arrow MUST meet the outline of its element: where a side slants, curves or is turned, the end lies on that side and not on the box around it. The preview of a drag MUST start there too. | this spec section 3 | `ambre_toile::message::outline::tests::an_end_lands_on_a_slanted_side`; `::an_end_lands_on_a_turned_side` -- seven shapes, eleven turns, four sides; `::a_free_point_off_the_outline_comes_back_to_it`; `::an_end_the_shape_already_holds_stays_where_it_was`; `ambre_toile::logic::convergence_tests::an_arrow_ends_on_the_outline_after_every_edit` -- a resize, a turn, an undo, a redo and a move; `ambre_toile::logic::convergence_tests::two_peers_converge` -- the outlines each peer holds equal a rebuild; `ambre_toile::ui::tool::machine::tests::a_connector_preview_starts_on_the_outline` | none | verified |
 | `TOILE-166` | `OBS` | A connector whose endpoint element is not held MUST NOT be painted. | this spec section 2 | `ambre_toile::logic::connector::tests::missing_endpoint_yields_none` -- the routing answers nothing; structural -- the derivation drops the connector on that same `None` | none | verified |
 | `TOILE-007` | `CONC` | A connector whose endpoint element is deleted by another peer MUST keep its own data: dangling is not destruction. | this spec section 2 | `ambre_toile::logic::convergence_tests::an_arrow_whose_end_a_peer_deleted_keeps_its_record` -- a delete concurrent with the create, the record read back whole on both peers | none | verified |
 | `TOILE-044` | `OBS` | A dangling connector MUST be announced, so a surface can offer a repair. | this spec section 3 | `ambre_toile::logic::convergence_tests::retarget_to_missing_element_reports_dangling` -- the re-aim path; `ambre_toile::logic::convergence_tests::an_arrow_stranded_by_a_peer_is_announced` -- the endpoint that left; `ambre_belt::toile::tests::an_arrow_a_peer_strands_is_announced_on_both` -- browser tier: two users in two browsers, the second one's Sync worker paused while it draws the arrow the first one strands. Both pages raise the notice | none | verified |
@@ -110,7 +111,7 @@ status values are normative in `ambre-spec-template.md`.
   routes only the arrows whose hull meets it (`TOILE-045`).
 * **Boundary.** none of its own: a connector lives in the Logic thread's document and leaves as bytes
   the Sync worker seals (`ZK-001`).
-* **Verification.** 54 `verified`, 1 `unimplemented`. The view tests drive the draw, the re-aim, the
+* **Verification.** 55 `verified`, 1 `unimplemented`. The view tests drive the draw, the re-aim, the
   caption editor and the arrow selection end to end. Two tests found defects, now fixed: a create
   took an endpoint the board lacks, and a click on an arrow kept the element selection. The browser
   tier reads the notice of a stranded arrow on both peers (`TOILE-044`). Four shapes have no sender
@@ -163,7 +164,9 @@ arrow is deleted by `DeleteNodes`, which takes elements too (`TOILE-351`).
 **Steps, when the board paints a connector:**
 
 1. read the two endpoint ids from the connector map;
-2. resolve each anchor against the endpoint element's current box, taken from the bounds cache;
+2. resolve each anchor against the endpoint element's current box, taken from the bounds cache. When
+   that point is outside the element's outline, take the point where the line from it to the centre
+   meets the outline (`TOILE-368`);
 3. stop and paint nothing when either endpoint is absent (`TOILE-166`);
 4. dispatch on the path kind:
    * a line;
@@ -213,7 +216,8 @@ moving an endpoint re-routes the arrow and carries the caption with it, at no wr
 
 **Code:**
 
-* `crates/ambre-toile/src/logic/connector.rs` -- the anchor resolution and the three path kinds;
+* `crates/ambre-toile/src/message/outline.rs` -- the anchor resolution, on the outline;
+* `logic/connector.rs` -- the three path kinds;
 * `ui/label.rs` -- the caption's anchor, its box, and which arrow a click lands on;
 * `logic/state/connectors.rs` -- create, retarget, delete, and the "which connectors touch these
   elements" query the delete uses;
@@ -284,6 +288,8 @@ never reaches the peers, because presence carries element ids -- section 6.
 * **The notice names no arrow** (`TOILE-044`). The shell says an arrow lost an end, and the board
   paints nothing the user can point at (`TOILE-166`). The repair is the re-aim, and reaching it
   means finding an arrow that is not drawn. No rule says how a surface offers that.
+* **The rounded corner of a rectangle is read as square.** Only a free anchor can name a corner, and
+  no gesture writes one. A vector path and a line end an arrow on their box.
 * **Two path kinds and two anchors have no sender** (`TOILE-167`). The tool writes
   `PathType::Straight` on every create and picks among the four sides.
   * The elbow, the curve, the centre anchor and the free anchor are therefore shapes no gesture

@@ -507,7 +507,7 @@ fn element_reading(reader: &ToileState, stored: &Stored) -> Option<String> {
 fn connector_reading(reader: &ToileState, stored: &Stored) -> Option<String> {
     let id = Id::<Connector>::from_text(stored.key(0)?.to_owned());
     let connector = reader.connector_of(&id)?;
-    let route = connector.route(&reader.bounds)?;
+    let route = connector.route(connector.ends(reader.standing())?);
     let shown = reader.display_connector(&id, route.clone())?;
     let ends = route.segments().map(|s| (s.start(), s.end()));
     let start = ends.clone().next()?.0;

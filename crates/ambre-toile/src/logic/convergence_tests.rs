@@ -3596,6 +3596,79 @@ fn painted_arrows(st: &ToileState) -> Vec<Id<Connector>> {
         .collect()
 }
 
+/// The two points the only painted arrow of the board joins.
+fn painted_ends(st: &ToileState) -> (Point, Point) {
+    use kurbo::ParamCurve as _;
+    let view = st.debug_viewport();
+    let path = view
+        .nodes
+        .iter()
+        .find_map(|n| match n {
+            DisplayNode::Connector(c) => Some(&c.path),
+            DisplayNode::Element(_) => None,
+        })
+        .expect("an arrow is painted");
+    let sides: Vec<_> = path.segments().collect();
+    (sides[0].start(), sides[sides.len() - 1].end())
+}
+
+/// `TOILE-368`: an arrow ends on the outline of a slanted shape at its birth,
+/// after a resize and after a turn. An undo, a redo, a turn back and a move
+/// of the shape keep it there.
+#[test]
+fn an_arrow_ends_on_the_outline_after_every_edit() {
+    let mut st = ToileState::new();
+    let shape = |st: &mut ToileState, x: f64, kind| {
+        created_id(&st.handle_command(ToileCommand::CreateElement {
+            kind: ElementKind::Shape(kind),
+            at: Point::new(x, 0.0),
+            size: Size::new(100.0, 100.0),
+            content: InitContent::None,
+            fill: None,
+            correlate: None,
+        }))
+    };
+    let from = shape(&mut st, 0.0, ShapeKind::Flow(FlowShape::Parallelogram));
+    let to = shape(&mut st, 300.0, ShapeKind::Triangle);
+    connect(&mut st, from.clone(), to.clone());
+    let near = |st: &ToileState, start: (f64, f64), end: (f64, f64), when: &str| {
+        let (a, b) = painted_ends(st);
+        assert!(a.distance(start.into()) < 1e-6, "{when}: starts at {a:?}");
+        assert!(b.distance(end.into()) < 1e-6, "{when}: ends at {b:?}");
+    };
+    near(&st, (91.0, 50.0), (325.0, 50.0), "birth");
+    st.handle_command(ToileCommand::ResizeElement {
+        id: to.clone(),
+        new: Rect::new(300.0, 0.0, 500.0, 100.0),
+    });
+    near(&st, (91.0, 50.0), (350.0, 50.0), "resize");
+    // On its side, its base faces left, 50 from its centre.
+    st.handle_command(ToileCommand::RotateElement {
+        id: to.clone(),
+        radians: ambre_core::Radians::new(std::f64::consts::FRAC_PI_2),
+    });
+    near(&st, (91.0, 50.0), (350.0, 50.0), "turn");
+    st.handle_command(ToileCommand::RotateElement {
+        id: from.clone(),
+        radians: ambre_core::Radians::new(std::f64::consts::FRAC_PI_2),
+    });
+    near(&st, (100.0, 50.0), (350.0, 50.0), "turn of the start");
+    st.handle_command(ToileCommand::Undo);
+    near(&st, (91.0, 50.0), (350.0, 50.0), "undo");
+    st.handle_command(ToileCommand::Redo);
+    near(&st, (100.0, 50.0), (350.0, 50.0), "redo");
+    st.handle_command(ToileCommand::RotateElement {
+        id: from.clone(),
+        radians: ambre_core::Radians::ZERO,
+    });
+    st.handle_command(ToileCommand::MoveElements {
+        ids: vec![from],
+        delta: Vec2::new(0.0, 40.0),
+    });
+    near(&st, (91.0, 90.0), (350.0, 50.0), "turn back and move");
+    assert_eq!(st.debug_caches(), rebuilt_caches(&st));
+}
+
 /// `TOILE-045`, `TOILE-207`: an arrow is culled like an element. One far
 /// away is not in the answer. One whose ends are both off screen but whose
 /// outline crosses the frame is, and so is a curve whose bulge alone reaches
