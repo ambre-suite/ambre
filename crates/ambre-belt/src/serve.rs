@@ -388,6 +388,39 @@ pub fn asked() -> Vec<String> {
 /// an address of its own. Under [`Exchange::StandIn`] the server answers the
 /// exchange of a provider return itself.
 pub async fn spawn(root: PathBuf, relay: String, exchange: Exchange) -> String {
+    spawn_over(root, relay, exchange, &Link::default()).await
+}
+
+/// The sockets between one page and its relay, which a test cuts and mends.
+/// The other requests of the page go through a cut link: a person who signs
+/// in under one has a session, and no socket.
+#[derive(Debug, Clone, Default)]
+pub struct Link(tokio::sync::watch::Sender<bool>);
+
+impl Link {
+    /// Drops the open sockets, and each socket the page opens from now on.
+    pub fn cut(&self) {
+        self.0.send_replace(true);
+    }
+
+    /// Lets the next socket of the page through.
+    pub fn mend(&self) {
+        self.0.send_replace(false);
+    }
+
+    /// Runs `socket` until it ends or the link is cut.
+    async fn carry(&self, socket: impl Future<Output = ()>) {
+        let mut cut = self.0.subscribe();
+        tokio::select! {
+            biased;
+            _ = cut.wait_for(|cut| *cut) => {}
+            () = socket => {}
+        }
+    }
+}
+
+/// [`spawn`], with the sockets of the page over `link`.
+pub async fn spawn_over(root: PathBuf, relay: String, exchange: Exchange, link: &Link) -> String {
     assert!(
         root.join("index.html").is_file(),
         "no build in {}: run `trunk build` first (just test-browser)",
@@ -398,14 +431,19 @@ pub async fn spawn(root: PathBuf, relay: String, exchange: Exchange) -> String {
     let ws_relay = relay.clone();
     let ws_peer = peer.clone();
     let (call_relay, call_peer) = (relay.clone(), peer.clone());
+    let (ws_link, call_link) = (link.clone(), link.clone());
     let app = axum::Router::new()
         .route(
             "/api/ws",
             axum::routing::get(move |ws: WebSocketUpgrade| {
                 let relay = ws_relay.clone();
                 let peer = ws_peer.clone();
+                let link = ws_link.clone();
                 async move {
-                    ws.on_upgrade(move |page| join_socket(page, relay, peer, "/api/ws".into()))
+                    ws.on_upgrade(move |page| async move {
+                        link.carry(join_socket(page, relay, peer, "/api/ws".into()))
+                            .await;
+                    })
                 }
             }),
         )
@@ -418,7 +456,12 @@ pub async fn spawn(root: PathBuf, relay: String, exchange: Exchange) -> String {
                 let path = uri.path().to_owned();
                 // A test reads that a page opened no call socket (`CALL-076`).
                 record(&path);
-                async move { ws.on_upgrade(move |page| join_socket(page, relay, peer, path)) }
+                let link = call_link.clone();
+                async move {
+                    ws.on_upgrade(move |page| async move {
+                        link.carry(join_socket(page, relay, peer, path)).await;
+                    })
+                }
             }),
         )
         .fallback(move |req: Request<Body>| {

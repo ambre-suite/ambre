@@ -31,7 +31,7 @@ pub(crate) struct OpenSpace {
 pub(crate) struct Opening {
     /// The payloads, in arrival order. A signed delta keeps its signer, so
     /// the open checks its PeerID (`AUTHOR-037`).
-    payloads: Vec<Kept>,
+    pub(in crate::logic::runtime) payloads: Vec<Kept>,
     /// The last member rows Sync handed on, applied once the space is open.
     pub(super) members: Option<Vec<MemberInfo>>,
 }
@@ -253,6 +253,7 @@ impl<D> Runtime<D> {
             opening
                 .payloads
                 .extend(deltas.iter().map(|delta| Kept::Signed {
+                    seq: delta.seq,
                     payload: delta.payload.clone(),
                     signer: signer(delta),
                 }));

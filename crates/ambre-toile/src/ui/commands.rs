@@ -207,6 +207,40 @@ pub fn chord(id: StaticKey<Commands>) -> Option<KeyBinding> {
     ambre_commands::find(COMMANDS, id).and_then(|c| c.chord())
 }
 
+/// The commands that change no document: the page of a reader keeps these
+/// alone (`CHROME-696`, `CHROME-701`).
+pub const READS: &[StaticKey<Commands>] = &[
+    menu::COPY,
+    menu::SELECT_ALL,
+    menu::EXPORT_FRAME_PNG,
+    menu_bar::COMMENTS,
+    menu_bar::ZOOM_IN,
+    menu_bar::ZOOM_OUT,
+    menu_bar::ZOOM_RESET,
+    menu_bar::ZOOM_FIT,
+    menu_bar::ZOOM_TO_SELECTION,
+    menu_bar::GRID,
+    menu_bar::SNAP,
+    menu_bar::POINTER_AUTO,
+    menu_bar::POINTER_MOUSE,
+    menu_bar::POINTER_TRACKPAD,
+    menu_bar::PRESENT,
+    menu_bar::PRESENT_FROM,
+    menu_bar::PRESENT_VIEW,
+    menu_bar::SAVE_FILE,
+    menu_bar::SAVE_SEALED_FILE,
+    menu_bar::EXPORT_SVG,
+    menu_bar::EXPORT_PNG,
+    menu_bar::EXPORT_PDF,
+    menu_bar::EXPORT_PPTX,
+    menu_bar::EXPORT_SHOWCASE,
+    palette::TOOL_SELECT,
+    palette::TOOL_HAND,
+    palette::TOOL_LASER,
+    FIND,
+    PALETTE,
+];
+
 /// The commands outside the tools whose chords the launcher keymap routes:
 /// Find, the palette and Start presentation (`TOILE-UI-437`). The board
 /// decodes its other chords on the canvas, so binding them here would decode

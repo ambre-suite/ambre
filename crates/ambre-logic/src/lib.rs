@@ -134,7 +134,9 @@ use live_doc::{
 pub use persist_write::{PersistWrite, SealedWrite};
 use state::{AnswerFor, Creation, LogicState, PendingSeal, SendClock};
 #[cfg(test)]
-use test_support::{identified, remote_delta, sent_by, test_entry, test_link, test_peer};
+use test_support::{
+    KeptDeltas, identified, remote_delta, sent_by, test_entry, test_link, test_peer,
+};
 
 /// The tests of one pass: what each document is owed at its end.
 #[cfg(test)]

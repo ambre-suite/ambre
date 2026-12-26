@@ -313,6 +313,20 @@ pub(super) struct PendingCheck {
     pub(super) blob: FixedBytes<ambre_core::SnapshotDigest>,
     /// The opened snapshot, kept on open only: a match adopts it.
     pub(super) payload: Option<ambre_core::Payload<ambre_core::SnapshotBytes>>,
+    /// The clock the author names for themselves, noted once a match adopts
+    /// the snapshot (`SYNC-300`).
+    pub(super) own_clock: Option<Seq<DeltaAuthor>>,
+}
+
+/// A snapshot opened to be checked against the deltas this client holds.
+#[derive(Debug)]
+pub(super) struct OpenedCheck {
+    pub(super) payload: ambre_core::Payload<ambre_core::SnapshotBytes>,
+    /// The signing key it verified under: the member who built it, which the
+    /// check needs (`AUTHOR-021`).
+    pub(super) author: FixedBytes<PublicKey>,
+    /// The clock the author names for themselves.
+    pub(super) own_clock: Option<Seq<DeltaAuthor>>,
 }
 
 /// A snapshot only its author confirmed, still sealed (`SRV-128`).
@@ -595,49 +609,68 @@ impl SyncDocumentState {
         start: &StartBlob,
         served: pipeline::ServedSnapshot,
     ) -> Result<ambre_core::Payload<ambre_core::SnapshotBytes>, pipeline::PipelineError> {
-        let (payload, signer) =
-            self.open_signed_snapshot_under(&start.blob, served, start.proof)?;
-        if signer != start.author {
+        let snapshot = self.decode_admitted(&start.blob, served)?;
+        if snapshot.public_data.pub_key != start.author {
             return Err(pipeline::PipelineError::WrongAuthor);
+        }
+        // A snapshot that folds a delta past the cap of its writer holds a
+        // write the log refuses, whoever signed it. It is refused whole, and
+        // the deltas replay one by one under the cap (`SYNC-300`). A cap a
+        // later grant lifted counts too, unless a confirmation by another
+        // member signs a head past that grant (`SYNC-316`, `SYNC-317`).
+        let folded = &snapshot.public_data.parent_snapshot_update_clocks;
+        if self.writers.folds_past_cap_under(folded, start.proof) {
+            return Err(pipeline::PipelineError::PastCap);
+        }
+        let payload = self.unseal(&snapshot)?;
+        // What the snapshot folds counts as applied, so a revoke caps a
+        // writer at the deltas the snapshot holds too (`SYNC-300`).
+        for (author, clock) in folded {
+            match start.proof {
+                Some(head) => self.applied.borrow_mut().note_signed(author, head, *clock),
+                None => self.note_applied(author, *clock),
+            }
         }
         Ok(payload)
     }
 
-    /// Opens a snapshot blob, and names the signing key it verified under: the
-    /// member who built it, which the snapshot check needs (`AUTHOR-021`).
-    /// A blob that seals another identifier or another horizon than
-    /// `served` names is refused before any decryption. So a relay cannot
-    /// serve one snapshot for another (`SYNC-257`), nor skip or replay the
-    /// deltas past it (`SYNC-259`).
+    /// Opens a snapshot this client checks against the deltas it holds,
+    /// rather than adopt on a signature.
+    ///
+    /// The clocks it names for other authors refuse nothing and count for
+    /// nothing here (`SYNC-399`). The check compares their operations with
+    /// deltas that each passed the cap of their writer.
     pub(super) fn open_signed_snapshot(
         &self,
         blob: &Payload<pipeline::FetchedBlob>,
         served: pipeline::ServedSnapshot,
-    ) -> Result<
-        (
-            ambre_core::Payload<ambre_core::SnapshotBytes>,
-            FixedBytes<PublicKey>,
-        ),
-        pipeline::PipelineError,
-    > {
-        self.open_signed_snapshot_under(blob, served, None)
+    ) -> Result<OpenedCheck, pipeline::PipelineError> {
+        let snapshot = self.decode_admitted(blob, served)?;
+        let payload = self.unseal(&snapshot)?;
+        let author = snapshot.public_data.pub_key;
+        let own_clock = snapshot
+            .public_data
+            .parent_snapshot_update_clocks
+            .iter()
+            .find(|(key, _)| *key == author)
+            .map(|(_, clock)| *clock);
+        Ok(OpenedCheck {
+            payload,
+            author,
+            own_clock,
+        })
     }
 
-    /// Opens a snapshot blob as [`Self::open_signed_snapshot`] does. A fold
-    /// past a lifted cap stands under `proof`, the log head a member other
-    /// than its author confirmed it at (`SYNC-317`).
-    fn open_signed_snapshot_under(
+    /// Decodes a snapshot blob whose signer the log lets write one. A blob
+    /// that seals another identifier or another horizon than `served` names
+    /// is refused before any decryption. So a relay cannot serve one snapshot
+    /// for another (`SYNC-257`), nor skip or replay the deltas past it
+    /// (`SYNC-259`).
+    fn decode_admitted(
         &self,
         blob: &Payload<pipeline::FetchedBlob>,
         served: pipeline::ServedSnapshot,
-        proof: Option<ambre_protocol::LogHead>,
-    ) -> Result<
-        (
-            ambre_core::Payload<ambre_core::SnapshotBytes>,
-            FixedBytes<PublicKey>,
-        ),
-        pipeline::PipelineError,
-    > {
+    ) -> Result<ambre_protocol::Snapshot, pipeline::PipelineError> {
         // No snapshot is adopted while the log walks again: its author may be
         // a writer the relay forged (`SYNC-234`).
         if !matches!(self.gate, channels::LogGate::Open) {
@@ -651,82 +684,18 @@ impl SyncDocumentState {
         if !self.writers.admits_snapshot(&snapshot.public_data.pub_key) {
             return Err(pipeline::PipelineError::NotAWriter);
         }
-        // A snapshot that folds a delta past the cap of its writer holds a
-        // write the log refuses, whoever signed it. It is refused whole, and
-        // the deltas replay one by one under the cap (`SYNC-300`). A cap a
-        // later grant lifted counts too, unless a confirmation by another
-        // member signs a head past that grant (`SYNC-316`, `SYNC-317`).
-        let folded = &snapshot.public_data.parent_snapshot_update_clocks;
-        if self.writers.folds_past_cap_under(folded, proof) {
-            return Err(pipeline::PipelineError::PastCap);
-        }
+        Ok(snapshot)
+    }
+
+    /// Opens `snapshot` under the key it names.
+    fn unseal(
+        &self,
+        snapshot: &ambre_protocol::Snapshot,
+    ) -> Result<ambre_core::Payload<ambre_core::SnapshotBytes>, pipeline::PipelineError> {
         let key = self
             .key_named(snapshot.public_data.key_id)
             .ok_or(pipeline::PipelineError::WrongKey)?;
-        let payload = pipeline::open_snapshot(&snapshot, &key)?;
-        // What the snapshot folds counts as applied, so a revoke caps a
-        // writer at the deltas the snapshot holds too (`SYNC-300`).
-        for (author, clock) in folded {
-            match proof {
-                Some(head) => self.applied.borrow_mut().note_signed(author, head, *clock),
-                None => self.note_applied(author, *clock),
-            }
-        }
-        Ok((payload, snapshot.public_data.pub_key))
-    }
-
-    /// Notes that a delta `author` signed at `clock` reached the document
-    /// folded in a snapshot (`SYNC-300`, `SYNC-316`).
-    pub(super) fn note_applied(&self, author: &FixedBytes<PublicKey>, clock: Seq<DeltaAuthor>) {
-        self.applied.borrow_mut().note_folded(author, clock);
-    }
-
-    /// The highest clock of `author`'s deltas this document applied, the
-    /// cap a revoke of that author names (`SYNC-300`). Zero for an author
-    /// none of whose deltas reached it. The revoke reads the whole map, so
-    /// only a test reads one author.
-    #[cfg(test)]
-    pub(crate) fn applied_clock(&self, author: &FixedBytes<PublicKey>) -> Seq<DeltaAuthor> {
-        self.applied
-            .borrow()
-            .clocks
-            .get(author)
-            .copied()
-            .unwrap_or(Seq::<DeltaAuthor>::new(0))
-    }
-
-    /// The last clock this client's key `own` wrote in this document. It is
-    /// the clock it sealed last, or a higher one an echo or a snapshot held.
-    /// A departure names it as its cap (`SYNC-306`).
-    pub(crate) fn own_last_clock(&self, own: &FixedBytes<PublicKey>) -> Seq<DeltaAuthor> {
-        let applied = self.applied.borrow().clocks.get(own).copied();
-        applied.map_or(self.local_clock, |clock| clock.max(self.local_clock))
-    }
-
-    /// What this document applied, which an eviction keeps for the reopen
-    /// (`SYNC-300`).
-    pub(crate) fn take_applied(&self) -> Applied {
-        self.applied.take()
-    }
-
-    /// The highest clock of each author's deltas this document applied, the
-    /// caps a revoke names (`SYNC-300`).
-    pub(crate) fn applied_clocks(&self) -> HashMap<FixedBytes<PublicKey>, Seq<DeltaAuthor>> {
-        self.applied.borrow().clocks.clone()
-    }
-
-    /// Notes what `applied` holds as applied: a reopen resumes from a local
-    /// copy that folds it (`SYNC-300`, `RESID-010`).
-    pub(crate) fn resume_applied(&self, applied: Applied) {
-        self.applied.borrow_mut().merge(applied);
-    }
-
-    /// Whether a delta this document applied lies past a cap `writers`
-    /// sets. A cap a later grant lifted still holds a delta signed under a
-    /// head before that grant. The state then holds a write the log refuses, and is read
-    /// again from the relay (`SYNC-300`, `SYNC-301`).
-    pub(crate) fn applied_past_cap(&self, writers: &membership_log::Writers) -> bool {
-        self.applied.borrow().past_cap(writers)
+        pipeline::open_snapshot(snapshot, &key)
     }
 
     /// Opens an update with the one key it names, and with no other

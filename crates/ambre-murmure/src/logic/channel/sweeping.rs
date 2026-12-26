@@ -183,6 +183,27 @@ impl ChannelState {
         true
     }
 
+    /// What came of the document the sweep reads, with the rules its deltas
+    /// obey. `None` when the sweep reads no such document.
+    pub(super) fn swept(&self, document_id: Id<Document>) -> Option<(Rules<'_>, &Vec<Arrival>)> {
+        let reading = self
+            .sweep
+            .as_ref()?
+            .reading
+            .as_ref()
+            .filter(|reading| reading.document_id == document_id)?;
+        let rules = match &reading.part {
+            Part::Segment { .. } => Rules::Segment,
+            Part::Amendments { segment } => Rules::Amendments {
+                segment: match segment {
+                    Some(segment) => segment,
+                    None => self.doc(reading.segment.document_id())?,
+                },
+            },
+        };
+        Some((rules, &reading.arrivals))
+    }
+
     /// The document the sweep reads has all its bytes: read the threads it
     /// names. The caller closes it.
     ///

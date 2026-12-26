@@ -470,7 +470,7 @@ pub(crate) fn HeaderTitle(
     // The chords of Print, Rename and Keyboard shortcuts answer while the
     // menu is closed (`CHROME-372`).
     if let Some(menu) = file_menu {
-        super::super::header::listen_to_file_chords(menu, on_command, shortcuts_open);
+        super::super::header::listen_to_file_chords(menu, on_command, shortcuts_open, toasts);
     }
     let disabled = disabled.unwrap_or_else(|| Signal::stored(Vec::new()));
     let navigate = leptos_router::hooks::use_navigate();
@@ -671,6 +671,8 @@ fn DocNameField(
                 .map_or_else(String::new, |n| n.as_str().trim().to_owned())
         })
     };
+    // A reader reads the name, and changes none (`CHROME-696`).
+    let access = ambre_chrome::PageAccess::here();
     let field = NodeRef::<leptos::html::Input>::new();
     let restore = move || {
         if let Some(input) = field.get_untracked() {
@@ -705,7 +707,7 @@ fn DocNameField(
             autocomplete="off"
             node_ref=field
             aria-label=ambre_chrome::commands::tr!("Document name")
-            readonly=on_rename.is_none()
+            prop:readOnly=move || on_rename.is_none() || access.writing() == ambre_chrome::Writing::ReadOnly
             placeholder=ambre_chrome::ComposedName::untitled_hint()
             prop:value=stored_text
             on:keydown=move |ev| match ev.key().as_str() {

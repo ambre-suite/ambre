@@ -158,11 +158,15 @@ impl Log {
         log.heads = ServedHeads::of(entries);
         if let Some(space) = &rule.space {
             // A present member of the space reads the key of a public channel
-            // in the catalogue, in the channel or not (`SYNC-222`).
+            // in the catalogue, in the channel or not. One the space removed
+            // owes their rotation there, and it re-keys each channel. Their
+            // leave of this one adds nothing (`SYNC-222`).
             log.departed_outside = log
                 .leaves
                 .iter()
-                .filter(|(member, _)| !space.present.contains_key(*member))
+                .filter(|(member, _)| {
+                    !space.present.contains_key(*member) && !space.removed.contains(*member)
+                })
                 .map(|(_, place)| *place)
                 .max();
             log.signers.extend(space.writers.iter().cloned());

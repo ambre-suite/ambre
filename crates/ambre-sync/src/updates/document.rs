@@ -103,11 +103,30 @@ impl SyncState {
     /// Edits can wait for the key a revoke installed. A key the chain does
     /// not lead back to that key is then refused, and the edits stay held
     /// (`SYNC-224`).
+    ///
+    /// The key of a `meta` is the key of its channel, so it installs in each
+    /// open document of the channel too (`SYNC-397`).
     pub(crate) fn install_key(
         &mut self,
         document_id: Id<Document>,
         new_key: crate::vouched::Vouched,
         links: impl IntoIterator<Item = ambre_protocol::KeyLink>,
+        departed: Option<Seq<ambre_protocol::LogPlaces>>,
+    ) {
+        let links: Vec<_> = links.into_iter().collect();
+        for sibling in self.open_channel_documents(document_id) {
+            self.install_key_in(sibling, new_key.clone(), links.clone(), departed);
+        }
+        self.install_key_in(document_id, new_key, links, departed);
+    }
+
+    /// Installs `new_key` in `document_id` alone, as [`Self::install_key`]
+    /// states.
+    fn install_key_in(
+        &mut self,
+        document_id: Id<Document>,
+        new_key: crate::vouched::Vouched,
+        links: Vec<ambre_protocol::KeyLink>,
         departed: Option<Seq<ambre_protocol::LogPlaces>>,
     ) {
         let Some(doc_state) = self.documents.get_mut(&document_id) else {
@@ -120,7 +139,6 @@ impl SyncState {
             );
             return;
         }
-        let links: Vec<_> = links.into_iter().collect();
         // While edits wait for the key a revoke installed, only a key that
         // leads back to it ends the wait. Any other one, the current key
         // served again included, the revoked member may hold (`SYNC-224`).
@@ -179,7 +197,24 @@ impl SyncState {
     }
 
     /// Pays the rotation a document owes, in a spawned task (`SYNC-128`).
+    ///
+    /// A document of a channel is sealed under the key of its `meta`, which
+    /// holds the debt. The payment of the `meta` then pays for it, whoever
+    /// asked first (`SYNC-396`).
     pub(crate) fn start_settle(&mut self, document_id: Id<Document>) {
+        let meta = self.log_document(document_id);
+        if meta != document_id {
+            match self.documents.get_mut(&meta) {
+                Some(doc_state) => {
+                    doc_state.rekey.found_debt();
+                    if doc_state.rekey.pay_now() {
+                        self.start_settle(meta);
+                    }
+                }
+                None => self.settle_failed(document_id),
+            }
+            return;
+        }
         // The payment links the key the walk of the log settled to the new
         // one. While the log walks, the debt stands (`SYNC-234`).
         let previous = self
@@ -196,9 +231,7 @@ impl SyncState {
             previous,
             self.footing(document_id),
         ) else {
-            if let Some(doc_state) = self.documents.get_mut(&document_id) {
-                doc_state.rekey.payment_failed();
-            }
+            self.settle_failed(document_id);
             return;
         };
         let params = crate::sharing::SettleParams {
@@ -217,6 +250,18 @@ impl SyncState {
         crate::spawn(async move {
             crate::sharing::settle_task(&http, params, &tx).await;
         });
+    }
+
+    /// The payment of the debt of `document_id` failed. The next edit tries
+    /// again, there or in a document of the channel whose `meta` it is.
+    pub(crate) fn settle_failed(&mut self, document_id: Id<Document>) {
+        let mut owing = self.open_channel_documents(document_id);
+        owing.push(document_id);
+        for document in owing {
+            if let Some(doc_state) = self.documents.get_mut(&document) {
+                doc_state.rekey.payment_failed();
+            }
+        }
     }
 
     /// Lazily materialize a local-only document server-side (first-modification

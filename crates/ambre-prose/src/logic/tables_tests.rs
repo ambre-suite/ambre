@@ -31,7 +31,12 @@ pub(crate) fn cell_at(state: &ProseState, table: TreeID, row: usize, col: usize)
 
 /// The first text block of a cell.
 pub(crate) fn first_block_of(state: &ProseState, cell: TreeID) -> TreeID {
-    first_text_block(&document::blocks(state.document()), &cell).expect("a cell holds a paragraph")
+    block_in(state, cell).expect("a cell holds a paragraph")
+}
+
+/// The first text block of a cell, `None` when the cell lost its last one.
+pub(crate) fn block_in(state: &ProseState, cell: TreeID) -> Option<TreeID> {
+    first_text_block(&document::blocks(state.document()), &cell)
 }
 
 /// A document holding one table of `rows` by `cols` after its paragraph.

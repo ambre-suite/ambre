@@ -249,7 +249,16 @@ impl<D> Runtime<D> {
             if channel.is_pending(document_id) {
                 match channel.older_ready(document_id) {
                     Ok(event) => {
+                        let empty = match &event {
+                            MurmureEvent::Messages { segment, messages } if messages.is_empty() => {
+                                Some(*segment)
+                            }
+                            _ => None,
+                        };
                         self.emit(UiEvent::Channel { channel_id, event });
+                        if let Some(segment) = empty {
+                            self.open_before(channel_id, segment);
+                        }
                         self.show_thread(channel_id, document_id);
                         self.emit_count(channel_id);
                         // An amendments document or a thread takes the
@@ -354,15 +363,20 @@ impl<D> Runtime<D> {
                 }
                 // The closing segment first, so the view draws the history in
                 // order.
+                let oldest = state.closing_id().unwrap_or_else(|| state.active_id());
+                let mut empty = true;
                 for segment in [state.closing_id(), Some(state.active_id())]
                     .into_iter()
                     .flatten()
                 {
                     match state.messages(segment) {
-                        Ok(messages) => self.emit(UiEvent::Channel {
-                            channel_id,
-                            event: MurmureEvent::Messages { segment, messages },
-                        }),
+                        Ok(messages) => {
+                            empty &= messages.is_empty();
+                            self.emit(UiEvent::Channel {
+                                channel_id,
+                                event: MurmureEvent::Messages { segment, messages },
+                            });
+                        }
                         Err(error) => tracing::warn!("Logic: segment {segment}: {error}"),
                     }
                 }
@@ -378,12 +392,30 @@ impl<D> Runtime<D> {
                 self.open_amendments(channel_id);
                 self.open_threads(channel_id);
                 self.emit_count(channel_id);
+                if empty {
+                    self.open_before(channel_id, oldest);
+                }
                 for held in self.held_for_open.remove(&channel_id).unwrap_or_default() {
                     self.handle_channel_command(channel_id, held);
                 }
                 self.release_removals(channel_id);
             }
             Err(error) => self.end_opening(channel_id, &error),
+        }
+    }
+
+    /// Open the final segment before `segment`, which shows no message.
+    ///
+    /// A key rotation starts a new segment (`MURMURE-262`), so a channel may
+    /// open on segments with no message. The view has no row to reach then,
+    /// and would show an empty channel (`MURMURE-191`).
+    fn open_before(&mut self, channel_id: Id<Channel>, segment: Id<ambre_core::id::Segment>) {
+        let Some(channel) = self.channels.get_mut(&channel_id) else {
+            return;
+        };
+        let meta = channel.meta_id();
+        if let Some(older) = channel.request_older(segment) {
+            self.ask(open_in_channel(meta, older.document_id()));
         }
     }
 

@@ -143,7 +143,7 @@ impl LogicState {
                 doc.relay_saw(LoroPayloadRef::Delta(payload));
             }
         } else if delta.user.is_none() {
-            self.murmure_withheld(document_id, delta.seq);
+            self.murmure_withheld(document_id, delta);
         } else {
             self.murmure_seq(document_id, delta.seq, payload);
         }
@@ -275,7 +275,7 @@ impl LogicState {
             }
         };
         for event in events {
-            self.send_to_ui(UiEvent::Viewport { document_id, event });
+            self.tell_view(document_id, UiEvent::Viewport { document_id, event });
         }
         if persist {
             // A delta joins the local log. A snapshot holds the whole document,
@@ -325,7 +325,7 @@ impl LogicState {
             }
         };
         for event in events {
-            self.send_to_ui(UiEvent::Viewport { document_id, event });
+            self.tell_view(document_id, UiEvent::Viewport { document_id, event });
         }
         if persist {
             self.owe_snapshot(document_id);
@@ -383,7 +383,7 @@ impl LogicState {
                 .collect(),
         };
         for event in events {
-            self.send_to_ui(UiEvent::Presence { document_id, event });
+            self.tell_view(document_id, UiEvent::Presence { document_id, event });
         }
         // A Prose or a Trame session answers each newcomer once, so a silent
         // one is known to it (`ambre-spec-prose-schema.md` section 2).
@@ -457,7 +457,7 @@ impl LogicState {
                 .collect(),
         };
         for event in events {
-            self.send_to_ui(UiEvent::Presence { document_id, event });
+            self.tell_view(document_id, UiEvent::Presence { document_id, event });
         }
         self.tell_peers(document_id);
     }
@@ -530,20 +530,27 @@ impl LogicState {
         payload: &ambre_core::Payload<ambre_core::SnapshotBytes>,
         purpose: SnapshotPurpose,
     ) {
-        let Some(doc) = self.docs.get_mut(&document_id) else {
-            self.murmure_check_snapshot(document_id, snapshot_id, covered, payload, purpose);
-            return;
+        // One verdict per question, whoever holds the document: the open that
+        // held the snapshot back is ready only once it lands (`AUTHOR-050`).
+        let verdict = match self.docs.get_mut(&document_id) {
+            Some(doc) => {
+                let verdict = snapshot_check::check_snapshot(
+                    doc.state.crdt(),
+                    &doc.ledger,
+                    &doc.waiting,
+                    payload,
+                    covered,
+                    purpose,
+                );
+                if purpose == SnapshotPurpose::Confirm
+                    && matches!(verdict, SnapshotVerdict::Match { .. })
+                {
+                    doc.ledger.fold_through(covered);
+                }
+                verdict
+            }
+            None => self.murmure_check_snapshot(document_id, covered, payload, purpose),
         };
-        let verdict = snapshot_check::check_snapshot(
-            doc.state.crdt(),
-            &doc.ledger,
-            payload,
-            covered,
-            purpose,
-        );
-        if purpose == SnapshotPurpose::Confirm && matches!(verdict, SnapshotVerdict::Match { .. }) {
-            doc.ledger.fold_through(covered);
-        }
         self.send_to_sync(SyncCommand::SnapshotVerdict {
             document_id,
             snapshot_id,

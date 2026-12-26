@@ -636,6 +636,11 @@ impl ProseUiState {
         if key == ProseKey::Escape && self.end_format_copy().is_yes() {
             return Consumed::Yes;
         }
+        // The whole text needs no caret to start from (`PROSE-UI-167`).
+        if key == ProseKey::SelectAll {
+            self.select_all();
+            return Consumed::Yes;
+        }
         if self.cursor.is_none() {
             return Consumed::No;
         }
@@ -659,14 +664,11 @@ impl ProseUiState {
                 self.escape();
                 return Consumed::Yes;
             }
-            ProseKey::SelectAll => {
-                self.select_all();
-                return Consumed::Yes;
-            }
             // Taken above, before the caret is asked for, and the menu key
             // before any input is held.
             ProseKey::Undo
             | ProseKey::Redo
+            | ProseKey::SelectAll
             | ProseKey::Menu
             | ProseKey::Spelling(_)
             | ProseKey::Zoom(_)

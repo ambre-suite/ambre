@@ -137,10 +137,10 @@ still holds there, outside code. Otherwise it writes nothing, and the view takes
 
 | Trigger | Behaviour |
 |---|---|
-| `"` or `'` typed | the quote or the apostrophe of the language of the document |
-| `;`, `!`, `?` or `:` typed in a French document | the mark after its no-break space |
-| Ctrl+Z right after | the characters as typed |
-| `As typed` picked in the settings dialog | each mark typed next stays as typed, on every device of the account |
+| `"` or `'` typed | the quote or the apostrophe of the language of the document (`PROSE-FEAT-474`, `PROSE-FEAT-476`) |
+| `;`, `!`, `?` or `:` typed in a French document | the mark after its no-break space (`PROSE-FEAT-475`) |
+| Ctrl+Z right after | the characters as typed (`PROSE-FEAT-479`) |
+| `As typed` picked in the settings dialog | each mark typed next stays as typed, on every device of the account (`PROSE-FEAT-473`) |
 
 ---
 

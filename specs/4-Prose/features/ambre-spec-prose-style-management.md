@@ -302,12 +302,12 @@ head. While it is open, the Logic thread reads the style again after each write,
 It sends the values when they moved (`PROSE-STYLE-079`). A style the document lost closes
 the view (`PROSE-STYLE-083`). It holds four groups:
 
-| Group | Fields |
+| Element | Fields |
 | :--- | :--- |
-| General | the name, the parent, the next style (a paragraph style alone) |
-| Text | the face, the size, bold, italic, underline, strike-through, the colour, the highlight |
-| Paragraph | the alignment, the indents, the space before and after, the line spacing, keep with next, keep together |
-| Numbering | none, a bullet or a numbering, from the libraries of the lists row (a paragraph style alone) |
+| General | the name, the parent, the next style (a paragraph style alone) (`PROSE-STYLE-051`) |
+| Text | the face, the size, bold, italic, underline, strike-through, the colour, the highlight (`PROSE-STYLE-051`) |
+| Paragraph | the alignment, the indents, the space before and after, the line spacing, keep with next, keep together (`PROSE-STYLE-051`) |
+| Numbering | none, a bullet or a numbering, from the libraries of the lists row (a paragraph style alone) (`PROSE-STYLE-051`) |
 
 A field the style sets reads in the ink, with a reset beside it. A field it does not set reads in
 the faint ink, with the name of the style that gives it (`PROSE-STYLE-017`).

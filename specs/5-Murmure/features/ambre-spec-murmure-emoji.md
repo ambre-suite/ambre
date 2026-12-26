@@ -28,6 +28,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 |---|---|---|---|---|---|---|
 | `MURMURE-139` | `POST` | An emoji picked from the composer MUST be inserted at the caret. | this spec section 3 | `ambre_murmure::ui::view::state::tests::a_picked_emoji_goes_in_at_the_caret` -- the chord asks for the picker, and a pick lands at the caret of its region alone; `ambre_murmure::tests::chrome_relay::a_pick_reacts_to_the_message_or_goes_to_the_composer` -- browser tier, the region takes the pick once | none | verified |
 | `MURMURE-140` | `POST` | An emoji picked from a message MUST be added as a reaction. | this spec section 3; `features/ambre-spec-murmure-reactions.md` | `ambre_murmure::tests::chrome_relay::a_pick_reacts_to_the_message_or_goes_to_the_composer` -- browser tier, the action opens the picker and a pick sends the reaction to the message; `ambre_murmure::ui::view::state::tests::a_click_on_a_chip_adds_or_takes_away_the_members_reaction` -- a chip adds the member's reaction, or takes it away | none | verified |
+| `MURMURE-949` | `POST` | `:` then the start of a name in the composer MUST offer the matching emoji in a list, and a pick MUST replace the text typed with the emoji. | this spec section 4 | not built | unbuilt -- lands with the `A colon and a name offer the emoji` Story (`ambre-roadmap.md` V1). The picker inserts the same emoji | unimplemented |
 | `MURMURE-141` | `FRAME` | The picker MUST NOT send a request outside the client. | this spec section 3; `ZK-007` | `ambre_murmure::tests::chrome_relay::a_pick_reacts_to_the_message_or_goes_to_the_composer` -- browser tier, no resource is fetched while the picker opens, searches and picks; `ambre_murmure::ui::emoji::tests::every_emoji_of_the_table_is_one_reaction_key` -- the table is compiled in | none | verified |
 
 ### 1.4 Add a custom emoji
@@ -49,8 +50,8 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 * **Budget.** the colour emoji font row of `ambre-spec-budgets.md section 6`.
 * **Boundary.** none: an emoji is text inside a sealed message, and the font ships with the
   client.
-* **Verification.** 5 `verified`, 9 `unimplemented`. The picker, the chips and the lazy face are
-  built; the custom emoji are not.
+* **Verification.** 5 `verified`, 10 `unimplemented`. The picker, the chips and the lazy face are
+  built; the custom emoji and the list `:` opens are not.
 
 ---
 
@@ -97,7 +98,7 @@ click).
 | Ctrl and `;` in the composer | the picker, then the emoji at the caret (`MURMURE-139`) |
 | "Add reaction" in the actions of a message | the picker, then the emoji as a reaction (`MURMURE-140`) |
 | a click on a reaction chip | the member's reaction added, or taken away (`MURMURE-092`, `MURMURE-096`) |
-| `:` followed by a name in the composer | the matching emoji, offered in a list |
+| `:` followed by a name in the composer | the matching emoji, offered in a list (`MURMURE-949`) |
 
 ---
 

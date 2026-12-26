@@ -392,7 +392,7 @@ impl ToileView {
         self.click_edit_candidate = (replaces && self.arrows.is_empty())
             .then(|| match self.selection.as_slice() {
                 [id] if *prev_selection == *self.selection && self.is_text_editable(id) => {
-                    Some((id.clone(), screen))
+                    Some(id.clone())
                 }
                 _ => None,
             })
@@ -546,8 +546,9 @@ impl ToileView {
             return Consumed::Yes;
         }
         let mut consumed = Consumed::No;
+        let world = self.cam.screen_to_world() * screen;
+        let clicked = self.machine.is_click(world);
         if self.machine.is_active() {
-            let world = self.cam.screen_to_world() * screen;
             let swept = self.machine.marquee();
             let out = self.machine.pointer_up(world, &self.display);
             self.apply_outcome(out);
@@ -563,10 +564,10 @@ impl ToileView {
         // not a move) enters inline edit. Checked after the gesture settles, so a
         // real move does not trigger it and the selection is still the armed
         // element.
-        if let Some((id, down)) = edit_candidate
+        if let Some(id) = edit_candidate
+            && clicked
             && self.editor.is_none()
             && self.selection.as_slice() == std::slice::from_ref(&id)
-            && (screen - down).hypot() <= f64::from(super::super::embed::CLICK_SLOP.get())
         {
             self.open_editor(id);
             self.needs_full = true;

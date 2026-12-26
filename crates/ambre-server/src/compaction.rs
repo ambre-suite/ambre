@@ -75,6 +75,56 @@ const CHECK_EVERY: Count<db::Deltas> = Count::<db::Deltas>::new(32);
 /// never answers is asked again on the next crossing past it.
 const ASK_TTL: TimeSpan<Sec> = TimeSpan::<Sec>::new(300);
 
+/// When the relay asks for a snapshot, and how often it trims what one covers.
+///
+/// A deployment runs [`Cadence::DEPLOYED`]. A relay in development mode may
+/// shrink it, so a test reaches a trim in a few messages (`SRV-277`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Cadence {
+    /// How often, in deltas, a write compares its document to the threshold.
+    checked_every: Count<db::Deltas>,
+    /// The threshold of a document.
+    threshold: Count<db::Deltas>,
+    /// The threshold of a Murmure segment.
+    segment_threshold: Count<db::Deltas>,
+    /// The period of the compaction pass.
+    pub period: TimeSpan<Sec>,
+}
+
+impl Cadence {
+    /// The cadence of every deployment (`ambre-spec-budgets.md section 6`).
+    pub const DEPLOYED: Self = Self {
+        checked_every: CHECK_EVERY,
+        threshold: SNAPSHOT_THRESHOLD,
+        segment_threshold: SEGMENT_SNAPSHOT_THRESHOLD,
+        period: PASS_PERIOD,
+    };
+
+    /// The cadence `DEV_COMPACT_AFTER` asks for: one snapshot each `deltas`
+    /// deltas, and one pass a second. A relay outside development mode keeps
+    /// [`Cadence::DEPLOYED`], and so does a count of zero.
+    #[must_use]
+    pub fn of(dev_mode: crate::state::DevMode, deltas: Option<u64>) -> Self {
+        match deltas {
+            Some(deltas) if deltas > 0 && dev_mode == crate::state::DevMode::On => {
+                let after = Count::<db::Deltas>::new(deltas);
+                Self {
+                    checked_every: after,
+                    threshold: after,
+                    segment_threshold: after,
+                    period: TimeSpan::<Sec>::new(1),
+                }
+            }
+            _ => Self::DEPLOYED,
+        }
+    }
+
+    /// Whether delta `seq` is one the write path compares to the threshold.
+    fn is_checked(&self, seq: ambre_core::Seq<ambre_core::Relay>) -> bool {
+        seq.get().is_multiple_of(self.checked_every.get())
+    }
+}
+
 /// Whether the history past `horizon` at delta `seq` reaches `threshold`.
 pub fn past_threshold(
     seq: ambre_core::Seq<ambre_core::Relay>,
@@ -84,20 +134,15 @@ pub fn past_threshold(
     seq.since(horizon) >= threshold
 }
 
-/// Whether delta `seq` is one the write path compares to the threshold: one
-/// in every `CHECK_EVERY`.
-fn is_checked(seq: ambre_core::Seq<ambre_core::Relay>) -> bool {
-    seq.get().is_multiple_of(CHECK_EVERY.get())
-}
-
 /// The threshold of a document: a Murmure segment's own, or the default.
 async fn threshold_of(state: &AppState, document_id: &Id<Document>) -> Count<db::Deltas> {
+    let cadence = state.config.compaction;
     match db::channel_document_kind(&state.db, document_id).await {
-        Ok(Some(ambre_core::ChannelDocumentKind::Segment)) => SEGMENT_SNAPSHOT_THRESHOLD,
-        Ok(_) => SNAPSHOT_THRESHOLD,
+        Ok(Some(ambre_core::ChannelDocumentKind::Segment)) => cadence.segment_threshold,
+        Ok(_) => cadence.threshold,
         Err(e) => {
             tracing::warn!("channel document kind read failed: {e}");
-            SNAPSHOT_THRESHOLD
+            cadence.threshold
         }
     }
 }
@@ -109,7 +154,7 @@ pub async fn should_ask(
     document_id: &Id<Document>,
     seq: ambre_core::Seq<ambre_core::Relay>,
 ) -> bool {
-    if !is_checked(seq) {
+    if !state.config.compaction.is_checked(seq) {
         return false;
     }
     let horizon = match db::served_horizon(&state.db, document_id).await {
@@ -139,7 +184,7 @@ pub fn ask_when_due(
     seq: ambre_core::Seq<ambre_core::Relay>,
     writer: &mpsc::Sender<crate::payload::StoredPayload>,
 ) {
-    if !is_checked(seq) {
+    if !state.config.compaction.is_checked(seq) {
         return;
     }
     let state = Arc::clone(state);
@@ -202,6 +247,19 @@ mod tests {
         assert!(added + rate > SNAPSHOT_THRESHOLD.get());
     }
 
+    /// `SRV-277`: a relay in development mode alone runs another cadence, so
+    /// no variable moves the one of a deployment.
+    #[test]
+    fn a_deployment_keeps_its_cadence_whatever_the_variable_says() {
+        use crate::state::DevMode;
+        assert_eq!(Cadence::of(DevMode::Off, Some(4)), Cadence::DEPLOYED);
+        assert_eq!(Cadence::of(DevMode::On, None), Cadence::DEPLOYED);
+        assert_eq!(Cadence::of(DevMode::On, Some(0)), Cadence::DEPLOYED);
+        let shrunk = Cadence::of(DevMode::On, Some(4));
+        assert!(shrunk.is_checked(ambre_core::Seq::<ambre_core::Relay>::new(8)));
+        assert_eq!(shrunk.threshold.get(), 4);
+    }
+
     /// `SRV-277`: the loop runs one pass each period, start to start, and the
     /// first one a period after it starts.
     #[tokio::test(start_paused = true)]
@@ -236,7 +294,9 @@ mod tests {
     fn a_segment_is_asked_before_its_250th_delta() {
         for horizon in 0..CHECK_EVERY.get() {
             let seen = (horizon + 1..)
-                .filter(|&seq| is_checked(ambre_core::Seq::<ambre_core::Relay>::new(seq)))
+                .filter(|&seq| {
+                    Cadence::DEPLOYED.is_checked(ambre_core::Seq::<ambre_core::Relay>::new(seq))
+                })
                 .find(|&seq| {
                     past_threshold(
                         ambre_core::Seq::<ambre_core::Relay>::new(seq),

@@ -9,8 +9,9 @@
 
 use std::collections::{HashMap, HashSet};
 
+use ambre_bus::SnapshotVerdict;
 use ambre_core::id::{Channel, Document, Id, Meta, Segment};
-use ambre_core::{DeltaBytes, LoroPayloadRef, Payload, Relay, Seq};
+use ambre_core::{DeltaBytes, LoroPayloadRef, Payload, Relay, Seq, SnapshotBytes};
 use loro::LoroDoc;
 
 use crate::logic::channel::{ChannelState, live_segments};
@@ -172,6 +173,7 @@ impl OpeningChannel {
             // An admitted `meta` reads its registry now (`AUTHOR-033`).
             let Some(meta) = &self.meta else {
                 self.meta_kept.push(Kept::Signed {
+                    seq,
                     payload: payload.clone(),
                     signer,
                 });
@@ -188,9 +190,38 @@ impl OpeningChannel {
         let update = delta::read(payload)?;
         sequence.note_range(seq, delta::range(&update));
         if let Some(held) = self.payloads.get_mut(&document_id) {
-            held.push(Arrival::Signed { update, signer });
+            held.push(Arrival::Signed {
+                seq,
+                update,
+                signer,
+            });
         }
         Ok(())
+    }
+
+    /// Check the snapshot the open of `document_id` held back, against the
+    /// deltas that came (`MURMURE-950`). Unchecked for a document this
+    /// opening does not expect, or one already admitted.
+    pub(crate) fn check_snapshot(
+        &self,
+        document_id: Id<Document>,
+        covered: Seq<Relay>,
+        snapshot: &Payload<SnapshotBytes>,
+    ) -> SnapshotVerdict {
+        if document_id == self.meta_id {
+            if self.meta.is_some() {
+                return SnapshotVerdict::Unchecked;
+            }
+            let kept = self.meta_kept.iter().map(Into::into);
+            let checked = delta::Checked::Binary(delta::Binary::Meta);
+            return delta::vouch(document_id, checked, kept, covered, snapshot);
+        }
+        let Some(arrivals) = self.payloads.get(&document_id) else {
+            return SnapshotVerdict::Unchecked;
+        };
+        let checked = delta::Checked::Json(delta::Rules::Segment);
+        let kept = arrivals.iter().map(Into::into);
+        delta::vouch(document_id, checked, kept, covered, snapshot)
     }
 
     /// `document_id` has all its bytes. `meta` names the live segments to

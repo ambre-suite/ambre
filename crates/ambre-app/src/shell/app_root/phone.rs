@@ -83,13 +83,13 @@ pub(crate) fn phone_surfaces(p: PhoneSurfaces) -> ViewFn {
                 pinch=pinch.clone()
             />
             {quick.map(|entries| view! {
-                <ambre_chrome::QuickSheet
+                <ambre_chrome::WriterOnly><ambre_chrome::QuickSheet
                     focus=quick_focus
                     panel=sheet
                     content=content
                     entries=entries
                     on_command=on_command
-                />
+                /></ambre_chrome::WriterOnly>
             })}
         }
     })

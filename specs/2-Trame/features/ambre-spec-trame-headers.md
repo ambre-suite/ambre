@@ -28,7 +28,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-045` | `OBS` | The header of the active column MUST be marked. | this spec section 3 | `ambre_trame::render::tests::col_headers_draw_bg_separator_and_active_tint` -- it asserts the active tint on the column strip | none | verified |
 | `TRAME-UI-187` | `OBS` | Every row and column header inside the selection bounds MUST be marked. | this spec section 5 | not built | unbuilt -- lands with the `Grid surface` Story (`ambre-roadmap.md` E6) | unimplemented |
 | `TRAME-UI-122` | `OBS` | The header of the active row MUST be marked. | this spec section 3 | `ambre_trame::render::tests::row_headers_draw_active_tint` -- one tint, over the active row alone | none | verified |
-| `TRAME-UI-046` | `OBS` | A header under the pointer MUST be marked as reachable, unless it already carries the active mark. | this spec section 3, the hover tint | `ambre_trame::render::tests::col_headers_draw_hover_tint`; `::row_headers_draw_hover_tint`; `::row_headers_draw_corner_hover_tint` -- the mark on both strips and the corner; `::col_headers_skip_hover_tint_on_active_column` -- the exception on the column strip alone | none | verified |
+| `TRAME-UI-046` | `OBS` | A header under the pointer MUST be marked as reachable, unless it already carries the active mark. | this spec section 3, the hover tint | `ambre_trame::render::tests::col_headers_draw_hover_tint`; `::row_headers_draw_hover_tint`; `::row_headers_draw_corner_hover_tint` -- the mark on both strips and the corner; `::col_headers_skip_hover_tint_on_active_column` -- the exception on the column strip alone; `ambre_trame::ui::view::view_tests::a_header_under_the_pointer_takes_its_tint` -- a pointer moved over each strip, the active column and a cell | none | verified |
 | `TRAME-UI-047` | `OBS` | A whole-axis selection MUST be visible in the strip, since no rectangle bounds it on screen. | this spec section 3 | `ambre_trame::ui::renderer::tests::a_whole_axis_selection_tints_its_strip` -- a column band and a row band | none | verified |
 | `TRAME-UI-198` | `OBS` | At zoom 1, the row-number strip MUST take the width of the number of its lowest row, 40 CSS pixels at least. | this spec section 3, the size of a strip | `ambre_trame::ui::grid::tests::viewport::the_row_strip_fits_its_lowest_number_and_keeps_its_floor` -- 40 px down to row 99 993, the six digits of row 100 000 at zoom 1 and 2, and the cells past the strip; `ambre_trame::render::tests::the_row_strip_digit_is_the_advance_of_the_header_face` -- each digit of the shipped face through its character map; `ambre_trame::ui::grid::tests::viewport::the_grid_lays_the_cells_and_strips_of_the_mockup` -- the width of the strip and the left edge of B2 | none | verified |
 | `TRAME-UI-199` | `OBS` | At zoom 1, the column-letter strip MUST take 26 CSS pixels. | this spec section 3, the size of a strip | `ambre_trame::ui::grid::tests::viewport::the_grid_lays_the_cells_and_strips_of_the_mockup` -- the height of the strip and the top edge of B2 | none | verified |
@@ -101,12 +101,15 @@ insert_hint: Option<HeaderHit>,    // the boundary whose insert affordance is sh
 | a column label | A to Z, then AA, from its position (`TRAME-UI-043`) |
 | a row label | its one-based number (`TRAME-UI-121`) |
 | the active column and the active row | a tinted header (`TRAME-UI-045`, `TRAME-UI-122`) |
-| a header under the pointer | a lighter tint, dropped when that header is the active one (`TRAME-UI-046`) |
 | a whole-axis selection | an opaque tint over the whole band, plus a fill over the grid body (`TRAME-UI-047`) |
-| a boundary under the pointer | a small plus, and a cursor naming the axis a drag would move (`TRAME-UI-048`, `TRAME-UI-296`) |
-| a live resize | a guide line at the prospective edge (`features/ambre-spec-trame-resize.md section 4`) (`TRAME-UI-181`) |
-| a live reorder | a guide line at the boundary the grabbed axis would land on (`TRAME-UI-299`) |
 | the first row of a filtered range | a button per column (`features/ambre-spec-trame-shared-filter.md section 4`) (`TRAME-FEAT-027`) |
+
+| Gesture | Drawn as |
+|---|---|
+| the pointer over a header | a lighter tint, dropped when that header is the active one (`TRAME-UI-046`) |
+| the pointer over a boundary | a small plus, and a cursor naming the axis a drag would move (`TRAME-UI-048`, `TRAME-UI-296`) |
+| a resize, while the pointer drags | a guide line at the prospective edge (`features/ambre-spec-trame-resize.md section 4`) (`TRAME-UI-181`) |
+| a reorder, while the pointer drags | a guide line at the boundary the grabbed axis would land on (`TRAME-UI-299`) |
 
 **The size of a strip.** At zoom 1 the row strip fits the number of the lowest row it shows. The
 number keeps 4 px of room on each side, and the strip takes 40 px at least (`TRAME-UI-198`). Five

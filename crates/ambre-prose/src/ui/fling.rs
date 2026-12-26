@@ -19,7 +19,7 @@ const LONG_PRESS: ambre_core::TimeSpan<ambre_core::FracMs> =
 
 impl ProseUiState {
     /// A finger went down. It stops any motion left (`PROSE-UI-218`).
-    pub fn touch_start(&mut self, at: Point<Px<View>>, now: Instant<PageLoad>) {
+    pub fn touch_down(&mut self, at: Point<Px<View>>, now: Instant<PageLoad>) {
         self.kinetic.press(at, now);
         self.touched_at = Some(now);
     }
@@ -43,7 +43,7 @@ impl ProseUiState {
     /// cell, and a phone raises it as a sheet (`PROSE-UI-481`). On a
     /// misspelled word the menu leads with its spelling group
     /// (`PROSE-UI-470`).
-    pub fn touch_end(&mut self, now: Instant<PageLoad>) -> Option<Point<Px<View>>> {
+    pub fn touch_up(&mut self, now: Instant<PageLoad>) -> Option<Point<Px<View>>> {
         let held = self
             .touched_at
             .take()

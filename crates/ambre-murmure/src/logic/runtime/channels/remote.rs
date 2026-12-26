@@ -2,11 +2,28 @@
 
 use super::*;
 use crate::Order;
+use crate::logic::delta;
 use crate::{ChannelState, MurmureError, Signer};
+use ambre_bus::SnapshotVerdict;
 use ambre_bus::{Relay, Seq, SignedDelta};
-use ambre_bus::{SnapshotVerdict, SyncCommand};
-use ambre_core::id::{Document, Id, Segment, Snapshot};
+use ambre_core::id::{Document, Id, Segment, Space};
 use ambre_crdt::ledger::SeqLedger;
+
+/// The verdict of a channel on a snapshot of a document it holds, against its
+/// own copy.
+fn checked_by(
+    channel: &ChannelState,
+    document_id: Id<Document>,
+    covered: Seq<Relay>,
+    payload: &ambre_core::Payload<ambre_core::SnapshotBytes>,
+) -> SnapshotVerdict {
+    channel
+        .check_snapshot(document_id, covered, payload)
+        .unwrap_or_else(|e| {
+            tracing::warn!("Logic: check of {document_id} failed: {e}");
+            SnapshotVerdict::Unchecked
+        })
+}
 
 impl<D> Runtime<D> {
     /// The snapshot of a channel document, for the relay's compaction, with
@@ -27,48 +44,88 @@ impl<D> Runtime<D> {
         Some((payload, covered))
     }
 
-    /// Check a snapshot of a channel document against the state this client
-    /// holds, and answer the verdict to Sync (the Murmure segments spec). A
-    /// document no open channel holds is not answered.
-    pub fn check_channel_snapshot(
+    /// Check a snapshot of a channel or a space document against what this
+    /// client holds (the Murmure segments spec). A document it opens is
+    /// checked against the deltas that came (`MURMURE-950`).
+    ///
+    /// Every path answers. The open of a document that held a snapshot back is
+    /// ready only once the verdict lands (`AUTHOR-050`). So one this client
+    /// cannot check is [`SnapshotVerdict::Unchecked`], never left out.
+    #[must_use]
+    pub fn check_murmure_snapshot(
         &mut self,
         document_id: Id<Document>,
-        snapshot_id: Id<Snapshot>,
         covered: Seq<Relay>,
         payload: &ambre_core::Payload<ambre_core::SnapshotBytes>,
         purpose: ambre_bus::SnapshotPurpose,
-    ) {
-        let Some(channel) = self.channels.values().find(|c| c.holds(document_id)) else {
-            return;
-        };
+    ) -> SnapshotVerdict {
         let ledger = self.channel_ledgers.get(&document_id);
         let floor = ledger.map_or(Seq::<Relay>::ZERO, SeqLedger::floor);
-        let end = ledger.map_or(Seq::<Relay>::ZERO, SeqLedger::contiguous_end);
-        let confirm = purpose == ambre_bus::SnapshotPurpose::Confirm;
+        if covered < floor {
+            return SnapshotVerdict::Unchecked;
+        }
+        match purpose {
+            ambre_bus::SnapshotPurpose::Open => {
+                self.check_opening_snapshot(document_id, covered, payload)
+            }
+            ambre_bus::SnapshotPurpose::Confirm => {
+                self.check_held_snapshot(document_id, covered, payload)
+            }
+        }
+    }
+
+    /// The verdict on a snapshot the open of `document_id` held back.
+    fn check_opening_snapshot(
+        &self,
+        document_id: Id<Document>,
+        covered: Seq<Relay>,
+        payload: &ambre_core::Payload<ambre_core::SnapshotBytes>,
+    ) -> SnapshotVerdict {
+        let space = Id::<Space>::from_document(document_id);
+        if let Some(opening) = self.space_opening.get(&space) {
+            let checked = delta::Checked::Binary(delta::Binary::Space);
+            let kept = opening.payloads.iter().map(Into::into);
+            return delta::vouch(document_id, checked, kept, covered, payload);
+        }
+        let opening = self.opening.values().flatten();
+        if let Some(opening) = opening.into_iter().find(|o| o.expects(document_id)) {
+            return opening.check_snapshot(document_id, covered, payload);
+        }
+        let Some(channel) = self.channels.values().find(|c| c.holds(document_id)) else {
+            return SnapshotVerdict::Unchecked;
+        };
+        channel
+            .check_arriving(document_id, covered, payload)
+            .unwrap_or_else(|| checked_by(channel, document_id, covered, payload))
+    }
+
+    /// The verdict on a snapshot another member uploaded while this client
+    /// holds the document. A match folds the deltas it covers.
+    fn check_held_snapshot(
+        &mut self,
+        document_id: Id<Document>,
+        covered: Seq<Relay>,
+        payload: &ambre_core::Payload<ambre_core::SnapshotBytes>,
+    ) -> SnapshotVerdict {
+        let Some(channel) = self.channels.values().find(|c| c.holds(document_id)) else {
+            return SnapshotVerdict::Unchecked;
+        };
+        let end = self
+            .channel_ledgers
+            .get(&document_id)
+            .map_or(Seq::<Relay>::ZERO, SeqLedger::contiguous_end);
         // A fold is checked against the amendments this copy folds in.
         let lacking = self.segment_lacking(channel, Id::<Segment>::from_document(document_id));
-        let verdict = if covered < floor || (confirm && (end < covered || lacking.is_some())) {
-            SnapshotVerdict::Unchecked
-        } else {
-            channel
-                .check_snapshot(document_id, covered, payload)
-                .unwrap_or_else(|e| {
-                    tracing::warn!("Logic: check of {document_id} failed: {e}");
-                    SnapshotVerdict::Unchecked
-                })
-        };
-        if confirm
-            && matches!(verdict, SnapshotVerdict::Match { .. })
+        if end < covered || lacking.is_some() {
+            return SnapshotVerdict::Unchecked;
+        }
+        let verdict = checked_by(channel, document_id, covered, payload);
+        if matches!(verdict, SnapshotVerdict::Match { .. })
             && let Some(ledger) = self.channel_ledgers.get_mut(&document_id)
         {
             ledger.fold_through(covered);
         }
-        self.ask(SyncCommand::SnapshotVerdict {
-            document_id,
-            snapshot_id,
-            purpose,
-            verdict,
-        });
+        verdict
     }
 
     /// Note the relay's number of a delta for a channel or a space document,
@@ -91,13 +148,35 @@ impl<D> Runtime<D> {
     /// directory of this client does not name its signer, and the directory
     /// of another client may. No snapshot, fold or confirmation then passes
     /// it, so the relay keeps it (`AUTHOR-047`).
-    pub fn withhold_delta(&mut self, document_id: Id<Document>, seq: Seq<Relay>) {
-        if self.holds_murmure(document_id) {
-            self.channel_ledgers
-                .entry(document_id)
-                .or_default()
-                .withhold(seq);
+    ///
+    /// A delta whose every operation the document holds is no gap, and is
+    /// noted as any other. The relay sends each session its own deltas back,
+    /// and the first one of a new space returns before its directory is read.
+    pub fn withhold_delta(&mut self, document_id: Id<Document>, delta: &SignedDelta) {
+        if !self.holds_murmure(document_id) {
+            return;
         }
+        let held = self.held_doc(document_id).is_some_and(|doc| {
+            crate::logic::delta::end_of(&delta.payload, delta.peer)
+                .is_some_and(|end| doc.oplog_vv().get(&delta.peer.get()).copied() >= Some(end))
+        });
+        if held {
+            return self.record_channel_seq(document_id, delta.seq, Some(&delta.payload));
+        }
+        self.channel_ledgers
+            .entry(document_id)
+            .or_default()
+            .withhold(delta.seq);
+    }
+
+    /// The open document of `document_id`, in a channel or as a space.
+    fn held_doc(&self, document_id: Id<Document>) -> Option<&loro::LoroDoc> {
+        let space = self.spaces.get(&Id::<Space>::from_document(document_id));
+        space.map(|space| space.state.doc()).or_else(|| {
+            self.channels
+                .values()
+                .find_map(|channel| channel.doc(document_id))
+        })
     }
 
     /// The document, `segment` or its amendments, that this client holds
@@ -239,7 +318,7 @@ impl<D> Runtime<D> {
             if delta.user.is_some() {
                 self.record_channel_seq(document_id, delta.seq, accepted.then_some(&delta.payload));
             } else {
-                self.withhold_delta(document_id, delta.seq);
+                self.withhold_delta(document_id, delta);
             }
             match verdict {
                 Ok(produced) => events.extend(produced),

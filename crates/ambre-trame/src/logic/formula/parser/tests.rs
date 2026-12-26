@@ -37,6 +37,54 @@ fn literal_number() {
     );
 }
 
+/// `TRAME-397`: a number takes an exponent, in either case and with either
+/// sign. The letter alone, or before a sign with no digit, is no exponent.
+#[test]
+fn literal_number_with_an_exponent() {
+    for (text, expected) in [
+        ("1e21", 1e21),
+        ("1E21", 1e21),
+        ("1E+21", 1e21),
+        ("1.5E-3", 0.0015),
+        ("0E5", 0.0),
+    ] {
+        assert!(
+            matches!(parse(text), Expr::Literal(CellValue::Number(n)) if n == expected),
+            "{text}"
+        );
+    }
+    for text in ["1E", "1E+", "1E5.5", "1E21A", "1 E21", "1E999"] {
+        assert!(parse_formula(text).is_err(), "{text}");
+    }
+}
+
+/// `TRAME-397`: `E21` is a cell, and `1E21` beside it is a number.
+#[test]
+fn an_exponent_never_takes_a_cell_of_column_e() {
+    assert!(matches!(parse("E21"), Expr::CellRef(_)));
+    for text in ["E21*1E+21", "1E+21*E21", "1*E21", "E1:E21"] {
+        assert_eq!(crate::logic::formula::render::render(&parse(text)), text);
+    }
+}
+
+/// `TRAME-032`, `TRAME-397`: a literal the plain digits would drown is
+/// written with an exponent, and reads back as the same number.
+#[test]
+fn a_literal_far_from_one_is_written_with_an_exponent() {
+    for (text, written) in [
+        ("1e21", "1E+21"),
+        ("1.5E300", "1.5E+300"),
+        ("2E-10", "2E-10"),
+        ("1E20", "100000000000000000000"),
+        ("1.5E-3", "0.0015"),
+        ("1E-400", "0"),
+    ] {
+        let shown = crate::logic::formula::render::render(&parse(text));
+        assert_eq!(shown, written, "{text}");
+        assert_eq!(crate::logic::formula::render::render(&parse(&shown)), shown);
+    }
+}
+
 #[test]
 fn literal_string() {
     assert!(matches!(parse(r#""hello""#), Expr::Literal(CellValue::Text(s)) if s == "hello"));

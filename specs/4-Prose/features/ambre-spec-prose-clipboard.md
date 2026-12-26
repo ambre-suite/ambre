@@ -39,7 +39,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-040` | `POST` | The copied payload MUST be built from the whole selection, never trimmed to what is on screen. | this spec section 3 | `ambre_prose::logic::clipboard::tests::a_copy_covers_the_whole_selection_and_writes_nothing` | none | verified |
+| `PROSE-UI-040` | `POST` | The copied payload MUST be built from the whole selection, never trimmed to what is on screen. | this spec section 3 | `ambre_prose::logic::clipboard::tests::a_copy_covers_the_whole_selection_and_writes_nothing`; `ambre_prose::ui::input_tests::entries::the_copy_of_a_selection_answers_its_whole_text` | none | verified |
 | `PROSE-UI-108` | `POST` | The payload MUST carry a plain-text mirror of the selection, readable by an application that knows nothing of Ambre. | this spec section 3 | `ambre_prose::logic::clipboard::tests::a_copy_covers_the_whole_selection_and_writes_nothing` | none | verified |
 | `PROSE-UI-222` | `POST` | A copy MUST also write an HTML half that keeps the block types, the lists, the links and the marks, with every character of the text escaped. | this spec section 3 | `ambre_prose::logic::clipboard::tests::the_html_half_alone_pastes_what_the_rich_half_does` | none | verified |
 | `PROSE-UI-235` | `FRAME` | The HTML half of a copy MUST NOT write a link target or a family name that fails the check an HTML paste makes of it, nor a colour or a size outside the canonical spelling of its typed mark: the run keeps its text, unmarked by that value. | this spec section 3; `PROSE-UI-234` | `ambre_prose::logic::clipboard::tests::a_peer_mark_value_reaches_the_html_half_only_when_safe` -- a peer writes a `javascript:` link, an overlong `https` link, an overlong family name, colours carrying a declaration and markup, and a size carrying a declaration straight into the document, and the half holds the text with no `href`, `url(` or `style`; `::a_peer_mark_value_is_written_canonical` -- a valid peer colour and size are written canonical | none | verified |
@@ -316,11 +316,11 @@ the paste),
 
 | Trigger | Behaviour |
 |---|---|
-| the copy chord, or the menu entry | asks for the payload and mirrors it |
-| the cut chord | the same, then deletes the selection |
+| the copy chord, or the menu entry | asks for the payload and mirrors it (`PROSE-UI-040`, `PROSE-UI-041`) |
+| the cut chord | the same, then deletes the selection (`PROSE-UI-044`) |
 | the copy or the cut chord, a picture selected | takes the picture (`PROSE-UI-511`, `PROSE-UI-518`) |
-| the paste chord | inserts the rich payload, the HTML, or the plain text |
-| a paste with no selection | inserts at the caret |
+| the paste chord | inserts the rich payload, the HTML, or the plain text (`PROSE-UI-013`, `PROSE-UI-042`) |
+| a paste with no selection | inserts at the caret (`PROSE-UI-013`) |
 | a paste over a selection | deletes it first, and one undo takes back both (`PROSE-UI-030`, `CHROME-184`) |
 | the paste-as-plain-text chord, or its menu entry | inserts the plain text alone, the kept copy ignored too (`PROSE-UI-227`) |
 | dropping text into the page | inserts at the drop point (`PROSE-UI-204`) |

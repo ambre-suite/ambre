@@ -21,7 +21,7 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `PROSE-FEAT-018` | `INV` | The document MUST hold none of the five figures. | this spec section 2; this spec section 4 | `ambre_prose::logic::derived::tests::the_document_holds_none_of_the_five_figures`; `ambre_prose::logic::document::count::tests::counting_writes_nothing_to_the_document` | none | verified |
-| `PROSE-FEAT-119` | `OBS` | The four text counts shown MUST be those of the document's text, once they have settled. | this spec section 2 | `ambre_prose::logic::derived::tests::the_counts_shown_are_those_of_the_text_once_settled` | none | verified |
+| `PROSE-FEAT-119` | `OBS` | The four text counts shown MUST be those of the document's text, once they have settled. | this spec section 2 | `ambre_prose::logic::derived::tests::the_counts_shown_are_those_of_the_text_once_settled`; `ambre_app::shell::prose_entries::the_status_bar_counts_the_document_opened_then_what_is_typed` | none | verified |
 | `PROSE-FEAT-038` | `OBS` | The page count shown MUST be the number of pages of the layout that is applied. | this spec section 2 | `ambre_prose::logic::derived::tests::the_page_count_is_the_one_of_the_layout_taken` | none | verified |
 | `PROSE-FEAT-336` | `OBS` | An empty document MUST count one page, before any layout and after one. | this spec section 2; `PROSE-FEAT-038` | `ambre_prose::logic::derived::tests::an_empty_document_counts_one_page` -- before the first layout, the layout of an empty document, and a recount | none | verified |
 | `PROSE-FEAT-039` | `INV` | The character count MUST be taken over grapheme clusters, never over bytes or code points. | this spec section 2; `PROSE-FEAT-006` | `ambre_prose::logic::document::count::tests::a_character_is_a_grapheme_cluster_and_not_a_code_point` | none | verified |
@@ -30,21 +30,21 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-122` | `OBS` | An empty document MUST answer zero for the four text counts. | this spec section 2 | `ambre_prose::logic::document::count::tests::an_empty_document_counts_zero_for_the_four_counts`; `::an_empty_paragraph_between_two_is_neither_a_paragraph_nor_a_break` | none | verified |
 | `PROSE-FEAT-312` | `OBS` | Each figure the status bar shows MUST carry its label, in the order it shows them, and a count past a thousand MUST read in groups of three digits. | this spec section 3; `ambre-spec-chrome.md` | `ambre_prose::ui::state::tests::the_status_bar_reads_the_words_the_characters_and_the_page` | none | verified |
 | `PROSE-FEAT-040` | `OBS` | The word count, the character count and the page the reader is on out of the page count MUST reach the reader through the status bar slot every application shares, and no other figure. | this spec section 3; `ambre-spec-chrome.md` | `ambre_app::host::prose::view::tests::the_page_count_reaches_the_shared_status_slot` -- a count the page state holds reaches the mounted shared slot as its three figures after one frame of the page view, and nothing else | none | verified |
-| `PROSE-FEAT-339` | `OBS` | The page the reader is on MUST be the page in view, and never past the page count. | this spec section 3; `PROSE-FEAT-038`; `PROSE-UI-427` | `ambre_prose::ui::state::tests::the_status_bar_reads_the_words_the_characters_and_the_page` -- a page past the count reads the last; `ambre_prose::ui::page_label::tests::the_page_in_view_holds_the_caret_or_takes_the_most_of_the_canvas` -- the page the host hands the status bar; `ambre_app::host::prose::view::tests::the_page_count_reaches_the_shared_status_slot` -- the page view at its top reads page 1 of 2 | none | verified |
+| `PROSE-FEAT-339` | `OBS` | The page the reader is on MUST be the page in view, and never past the page count. | this spec section 3; `PROSE-FEAT-038`; `PROSE-UI-427` | `ambre_prose::ui::state::tests::the_status_bar_reads_the_words_the_characters_and_the_page` -- a page past the count reads the last; `ambre_prose::ui::page_label::tests::the_page_in_view_holds_the_caret_or_takes_the_most_of_the_canvas` -- the page the host hands the status bar; `ambre_app::host::prose::view::tests::the_page_count_reaches_the_shared_status_slot` -- the page view at its top reads page 1 of 2; `ambre_app::shell::prose_entries::the_page_label_follows_the_caret_and_leaves_with_the_page_breaks` | none | verified |
 | `PROSE-FEAT-123` | `INV` | Prose MUST NOT carry a status bar of its own. | this spec section 3; `ambre-spec-chrome.md` | crate-graph -- `ambre-prose` names neither `leptos` nor a DOM binding, so it cannot build a bar | none | verified |
 
 ### 1.2 The text changes
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-124` | `POST` | A run of changes MUST cost one recount of the four text counts, taken after the changes stop, not one per change. | this spec section 2; this spec section 4 | `ambre_prose::ui::state::tests::a_run_of_changes_costs_one_recount_after_it_stops` | none | verified |
+| `PROSE-FEAT-124` | `POST` | A run of changes MUST cost one recount of the four text counts, taken after the changes stop, not one per change. | this spec section 2; this spec section 4 | `ambre_prose::ui::state::tests::a_run_of_changes_costs_one_recount_after_it_stops`; `ambre_app::shell::prose_entries::the_status_bar_counts_the_document_opened_then_what_is_typed` | none | verified |
 | `PROSE-FEAT-125` | `FRAME` | Recounting MUST NOT touch the document, and MUST NOT restamp the page count. | this spec section 2; derived | `ambre_prose::logic::derived::tests::a_recount_writes_nothing_and_keeps_the_page_count` | none | verified |
 
 ### 1.3 A layout arrives
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-126` | `POST` | The page count MUST become that layout's once that layout is taken. | this spec section 2 | `ambre_prose::logic::derived::tests::the_page_count_is_the_one_of_the_layout_taken` | none | verified |
+| `PROSE-FEAT-126` | `POST` | The page count MUST become that layout's once that layout is taken. | this spec section 2 | `ambre_prose::logic::derived::tests::the_page_count_is_the_one_of_the_layout_taken`; `ambre_app::shell::prose_entries::the_status_bar_counts_the_document_opened_then_what_is_typed` | none | verified |
 | `PROSE-FEAT-127` | `FRAME` | A new layout MUST NOT change any of the four text counts. | this spec section 2; derived | `ambre_prose::logic::derived::tests::a_new_layout_leaves_the_four_counts_alone` | none | verified |
 
 * **Budget.** the word count, a row of `ambre-spec-budgets.md section 1`. It is what the
@@ -115,11 +115,12 @@ holds the command and the page stamp; `ui/state.rs` holds the delay.
 
 | Trigger | Behaviour |
 |---|---|
-| typing, and any other change to the text | recomputes the four counts, half a second after the last one |
+| typing, and any other change to the text | recomputes the four counts, half a second after the last one (`PROSE-FEAT-119`, `PROSE-FEAT-124`) |
 | a scroll, a caret move | the page the reader is on follows the page in view: the page of the caret on the canvas, else the page that takes the most of it (`PROSE-FEAT-339`, `PROSE-UI-427`) |
-| a new layout | restamps the page count alone |
-| a selection | nothing: the count over a selection is not built |
-| opening the document | the counts of the whole document, once the first layout has arrived |
+| a new layout | restamps the page count alone (`PROSE-FEAT-126`, `PROSE-FEAT-127`) |
+| opening the document | the counts of the whole document, once the first layout has arrived (`PROSE-FEAT-119`) |
+
+A selection changes no figure: the count over a selection is not built.
 
 The status bar itself, its slots and its placement are the shared chrome's
 (`ambre-spec-chrome.md`).

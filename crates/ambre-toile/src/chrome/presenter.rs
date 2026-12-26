@@ -56,6 +56,8 @@ pub fn PresenterPanel(
     presenter_view: RwSignal<PanelState>,
     on_intent: Callback<PresenterIntent>,
 ) -> impl IntoView {
+    // A reader reads the notes, and writes none (`CHROME-696`).
+    let access = ambre_chrome::PageAccess::here();
     let notes_ref = NodeRef::<html::Textarea>::new();
     let bar_ref = NodeRef::<html::Div>::new();
     let shown = RwSignal::new(BarShown::Hidden);
@@ -261,6 +263,7 @@ pub fn PresenterPanel(
                             aria-label=ambre_commands::tr!("Speaker notes")
                             placeholder=ambre_commands::tr!("Speaker notes")
                             node_ref=notes_ref
+                            readonly=move || access.writing() == ambre_chrome::Writing::ReadOnly
                             on:input=move |ev| {
                                 let new = event_target_value(&ev);
                                 // Diff against the last known value, untracked so the

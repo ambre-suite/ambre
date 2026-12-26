@@ -2151,3 +2151,26 @@ fn a_reader_is_known_before_the_open_answers() {
         );
     }
 }
+
+/// `CHROME-699`: the page follows the last role of the document in view. The
+/// role of another document, or a document lost, says nothing of it.
+#[test]
+fn the_page_follows_the_role_of_the_document_in_view() {
+    let [shown, other] = [1, 2].map(|n| Id::<Document>::from_bytes([n; 16]));
+    let access = |role, came| super::Access {
+        document_id: shown,
+        role,
+        came,
+    };
+    let during = super::Came::DuringSession;
+    for (role, writing) in [
+        (Role::Viewer, ambre_chrome::Writing::ReadOnly),
+        (Role::Editor, ambre_chrome::Writing::Allowed),
+        (Role::Owner, ambre_chrome::Writing::Allowed),
+    ] {
+        assert_eq!(access(role, during).writing(Some(shown)), Some(writing));
+        assert_eq!(access(role, during).writing(Some(other)), None);
+    }
+    let lost = access(Role::Viewer, super::Came::WithLoss);
+    assert_eq!(lost.writing(Some(shown)), None);
+}

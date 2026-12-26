@@ -405,6 +405,9 @@ pub fn ContextPanel(
     lead: Signal<Option<String>>,
 ) -> impl IntoView {
     let PanelPrefs { side, width, fold } = prefs;
+    // A section is drawn again when the right to write changes. A reader and
+    // an editor can get two sections under one key (`CHROME-698`).
+    let access = crate::PageAccess::here();
     // The sections a person folded. A key outlives the section it names, so a
     // section that leaves and comes back keeps its fold.
     let folded = RwSignal::new(HashSet::<StaticKey<PanelSections>>::new());
@@ -624,9 +627,12 @@ pub fn ContextPanel(
                 {move || lead.get().map(|line| view! { <p class="ambre-ctx-lead">{line}</p> })}
                 <div class="ambre-ctx-sections">
                     <For
-                        each=move || sections.get()
-                        key=|section| section.key
-                        children=move |section| {
+                        each=move || {
+                            let writing = access.writing();
+                            sections.get().into_iter().map(move |section| (writing, section))
+                        }
+                        key=|(writing, section)| (*writing, section.key)
+                        children=move |(_, section)| {
                             let key = section.key;
                             let first = seen.try_update_value(|s| s.insert(key)).unwrap_or(false);
                             if first && section.opens == crate::Openness::Closed {

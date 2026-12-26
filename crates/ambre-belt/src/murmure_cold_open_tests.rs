@@ -1,0 +1,155 @@
+//! A cold open of a space and its channel. The relay dropped the deltas of an
+//! author under the snapshot that author confirmed alone (`SRV-130`).
+
+use super::*;
+
+/// The deltas after which the relay of these tests asks for a snapshot.
+const COMPACT_AFTER: u64 = 6;
+
+/// Waits until `relay` dropped deltas in more passes than the `before` it
+/// had made.
+async fn wait_trim(relay: &Relay, before: usize) {
+    let deadline = std::time::Instant::now() + STEP;
+    while relay.trims() == before {
+        assert!(
+            std::time::Instant::now() < deadline,
+            "no pass dropped a delta"
+        );
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    }
+    // A snapshot of the other document may still be on its way.
+    tokio::time::sleep(std::time::Duration::from_secs(4)).await;
+}
+
+/// Reads the list of `page` upward from its latest message, and checks that it
+/// holds `texts`, the latest first.
+async fn read_upward(page: &Page, texts: &[String]) {
+    let mut texts = texts.iter();
+    let latest = texts.next().expect("a message");
+    read_latest(page, CHANNEL, latest).await;
+    for text in texts {
+        press(page, &[UP]).await;
+        wait_heard(page, text).await;
+    }
+}
+
+/// `MURMURE-950`, `AUTHOR-050`: Ada and Bob talk in a channel, then Bob goes
+/// away. Ada passes the threshold alone in the space and in the channel. The
+/// relay drops what she sent, and keeps what Bob did. Carol then opens both
+/// for the first time, and reads everything.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_newcomer_reads_a_space_and_a_channel_the_relay_trimmed() {
+    let relay = Arc::new(Relay::compacting(COMPACT_AFTER).await);
+    let (ada, bob, carol) = (user(), user(), user());
+    let ada_page = murmure(Arc::clone(&relay), &ada).await;
+    let bob_page = murmure(Arc::clone(&relay), &bob).await;
+    // An invite names an account the relay knows.
+    let carol_page = murmure(Arc::clone(&relay), &carol).await;
+    space_with_channel(&ada_page, "Belt", "general", &bob, &bob_page).await;
+    send(&ada_page, CHANNEL, "Ada one").await;
+    open(&bob_page, "general").await;
+    send(&bob_page, CHANNEL, "Bob one").await;
+    read_latest(&ada_page, CHANNEL, "Bob one").await;
+    bob_page.browser.goto("about:blank").await;
+
+    let before = relay.trims();
+    let mut texts = vec!["Ada one".to_owned(), "Bob one".to_owned()];
+    for at in 0..COMPACT_AFTER {
+        let text = format!("Ada more {at}");
+        send(&ada_page, CHANNEL, &text).await;
+        texts.push(text);
+    }
+    for at in 0..COMPACT_AFTER {
+        let name = format!("room-{at}");
+        prompt(&ada_page, ".murmure-space", "murmure-new-channel", &name).await;
+        open(&ada_page, &name).await;
+    }
+    wait_trim(&relay, before).await;
+
+    let link = invite_into_space(&ada_page, &carol).await;
+    follow(&carol_page, &link).await;
+    open(&carol_page, "general").await;
+    texts.reverse();
+    read_upward(&carol_page, &texts).await;
+}
+
+/// The space the pages of this test listed last.
+fn listed_space() -> String {
+    crate::serve::asked()
+        .iter()
+        .rev()
+        .find_map(|path| {
+            path.strip_prefix("/api/spaces/")?
+                .strip_suffix("/channels")
+                .map(str::to_owned)
+        })
+        .expect("a page listed the channels of its space")
+}
+
+/// `MURMURE-950`, `AUTHOR-050`: Bob adds a channel, says a word in it and goes
+/// away. Dave leaves the space, so Ada rotates its key and sends a snapshot of
+/// it at once (`SYNC-048`). The relay drops what she sent below it. Carol opens
+/// the space for the first time, and Bob opens it again.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_space_opens_after_the_trim_its_rotation_brings() {
+    let relay = Arc::new(Relay::compacting(1_000).await);
+    let (ada, bob, carol, dave) = (user(), user(), user(), user());
+    let ada_page = murmure(Arc::clone(&relay), &ada).await;
+    let bob_page = murmure(Arc::clone(&relay), &bob).await;
+    let carol_page = murmure(Arc::clone(&relay), &carol).await;
+    let dave_page = murmure(Arc::clone(&relay), &dave).await;
+    space_with_channel(&ada_page, "Belt", "general", &bob, &bob_page).await;
+    send(&ada_page, CHANNEL, "Ada one").await;
+    open(&bob_page, "general").await;
+    prompt(&bob_page, ".murmure-space", "murmure-new-channel", "bobs").await;
+    open(&bob_page, "bobs").await;
+    send(&bob_page, CHANNEL, "Bob one").await;
+    open(&ada_page, "bobs").await;
+    read_latest(&ada_page, CHANNEL, "Bob one").await;
+    let link = invite_into_space(&ada_page, &dave).await;
+    follow(&dave_page, &link).await;
+    let space = listed_space();
+    bob_page.browser.goto("about:blank").await;
+
+    // The space is open there once its catalogue shows.
+    dave_page
+        .browser
+        .wait_for(
+            "the catalogue of the space",
+            "return document.body.innerText.includes('general');",
+            STEP,
+        )
+        .await;
+    let before = relay.trims();
+    let left = dave_page
+        .browser
+        .script(
+            "window.wasmBindings.leave_space(arguments[0]); return true;",
+            json!([space]),
+        )
+        .await;
+    assert_eq!(left, json!(true));
+    wait_trim(&relay, before).await;
+
+    let link = invite_into_space(&ada_page, &carol).await;
+    follow(&carol_page, &link).await;
+    open(&carol_page, "bobs").await;
+    read_latest(&carol_page, CHANNEL, "Bob one").await;
+    open(&carol_page, "general").await;
+    read_latest(&carol_page, CHANNEL, "Ada one").await;
+
+    bob_page
+        .browser
+        .goto(&format!("{}/murmure/{space}", bob_page.origin))
+        .await;
+    open(&bob_page, "general").await;
+    read_latest(&bob_page, CHANNEL, "Ada one").await;
+}

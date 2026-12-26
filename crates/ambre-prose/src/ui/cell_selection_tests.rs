@@ -1,7 +1,7 @@
 //! The selection of cells, read from the view a host drives.
 
 use ambre_bus::app::grid::{Col, Row};
-use ambre_commands::SelectionMode;
+use ambre_commands::ModifierKeys;
 use ambre_core::index::{Len, Pos};
 use ambre_core::{Px, View};
 
@@ -9,7 +9,8 @@ use super::*;
 use crate::logic::ProseState;
 use crate::logic::tables::tests::{cell_at, first_block_of, pos, the_table};
 use crate::message::{MergeMode, ProseCommand};
-use crate::ui::caret::Direction;
+use crate::ui::input::{ProseInput, ProseKey};
+use crate::ui::state::SendResult;
 
 /// A laid-out page holding one table of `rows` by `cols`.
 struct Page {
@@ -61,6 +62,23 @@ impl Page {
         });
     }
 
+    /// Press a key, and let the Logic side answer what it sent.
+    fn key(&mut self, key: ProseKey, mods: ambre_core::Flags<ModifierKeys>) {
+        let mut sent = Vec::new();
+        let _ = self
+            .ui
+            .handle_input(&ProseInput::Key { key, mods }, &mut |command| {
+                sent.push(command);
+                SendResult::Sent
+            });
+        for command in sent {
+            for event in &self.logic.handle_view_command(command).display {
+                self.ui.apply_event(event);
+            }
+        }
+        self.lay();
+    }
+
     fn rect(&self) -> Option<((u32, u32), (u32, u32))> {
         self.ui.cell_range().map(|range| {
             let corner = |at: CellPos| (at.row.get(), at.col.get());
@@ -104,7 +122,7 @@ fn a_selection_of_cells_grows_to_hold_each_region_it_touches() {
 fn shift_with_an_arrow_past_a_cell_grows_a_selection_of_cells() {
     let mut page = Page::new(2, 2);
     page.ui.set_caret((page.cell(0, 0), Pos::<DocChar>::ZERO));
-    page.ui.move_cursor(Direction::Right, SelectionMode::Extend);
+    page.key(ProseKey::Right, ModifierKeys::SHIFT);
     assert_eq!(page.rect(), Some(((0, 0), (0, 1))));
 }
 
@@ -129,7 +147,7 @@ fn select_row_column_and_table_take_in_every_cell_they_name() {
             cols: Count::new(4)
         }
     );
-    page.ui.move_cursor(Direction::Right, SelectionMode::Move);
+    page.key(ProseKey::Right, ModifierKeys::NONE);
     assert_eq!(page.rect(), None, "a caret move drops the pick");
 }
 
@@ -180,4 +198,45 @@ fn the_bar_of_the_cells_has_a_place_while_cells_are_held() {
     page.ui
         .pick_cells(crate::ui::cell_selection::CellPickKind::Rows);
     assert!(page.ui.cell_bar().is_some(), "a pick shows it too");
+}
+
+/// `PROSE-FEAT-427`: Backspace, and Delete, over a selection of cells empty
+/// them and keep the table and the cells around.
+#[test]
+fn backspace_and_delete_over_cells_empty_them() {
+    for key in [ProseKey::Backspace, ProseKey::Delete] {
+        let mut page = Page::new(2, 2);
+        for (row, col) in [(0, 0), (0, 1), (1, 0), (1, 1)] {
+            page.logic.handle_command(ProseCommand::InsertText {
+                block_id: page.cell(row, col),
+                pos: Pos::<DocChar>::ZERO,
+                text: "cell".to_owned(),
+            });
+        }
+        page.lay();
+        page.drag((0, 0), (0, 1));
+        page.key(key, ModifierKeys::NONE);
+        let text = |row, col| page.logic.text_of(&page.cell(row, col));
+        assert_eq!(
+            [text(0, 0), text(0, 1)],
+            [Some(String::new()), Some(String::new())]
+        );
+        assert_eq!(text(1, 0).as_deref(), Some("cell"), "a cell outside");
+        assert_eq!(text(1, 1).as_deref(), Some("cell"), "a cell outside");
+    }
+}
+
+/// `PROSE-FEAT-424`: Backspace, and Delete, over a selected table delete it
+/// and no other block.
+#[test]
+fn backspace_and_delete_over_a_selected_table_delete_it() {
+    for key in [ProseKey::Backspace, ProseKey::Delete] {
+        let mut page = Page::new(2, 2);
+        let (roots, table) = (page.logic.root_blocks(), block_id(page.table));
+        page.ui.set_caret((page.cell(0, 0), Pos::<DocChar>::ZERO));
+        page.ui.pick_cells(CellPickKind::Table);
+        page.key(key, ModifierKeys::NONE);
+        let kept: Vec<_> = roots.into_iter().filter(|block| *block != table).collect();
+        assert_eq!(page.logic.root_blocks(), kept);
+    }
 }

@@ -1280,6 +1280,14 @@ impl NamedRoles {
 }
 
 impl Access {
+    /// Whether the user can write the document in view. `None` for another
+    /// document, and for one they lost, whose page shows a card of its own.
+    pub(crate) fn writing(self, current: Option<Id<Document>>) -> Option<ambre_chrome::Writing> {
+        (self.came != Came::WithLoss && current == Some(self.document_id)).then(|| {
+            <ambre_chrome::Writing as ambre_core::Flag>::from_bool(self.role.can_write_document())
+        })
+    }
+
     /// What the user of the document in view reads when their right to write
     /// changes under them (`BUS-051`).
     pub(crate) fn notice(self, current: Option<Id<Document>>) -> Option<Notice> {
