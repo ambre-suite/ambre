@@ -6614,6 +6614,7 @@ ambre-primitives | src/changes.rs | crate::changes | only(names) | param | &[&st
 ambre-primitives | src/commands.rs | crate::commands | COMMANDS | const | &str	generic	the path of the command exceptions file, below the root; the gate links no ambre-core, so no family holds it
 ambre-primitives | src/commands.rs | crate::commands | CRATES | const | &[&str]	generic	the names of the crates a run reads, matched against the cargo metadata
 ambre-primitives | src/commands.rs | crate::commands | Cause::Story.0 | field | String	generic	the name of a story, matched back against a row of the roadmap
+ambre-primitives | src/commands.rs | crate::commands | Excuse.sibling | field | Option<String>	generic	the path of a command variant, matched back against the records of the driver
 ambre-primitives | src/commands.rs | crate::commands | HEADER | const | &str	generic	the header line the parser matches back against the file: part of the codec of the exceptions file
 ambre-primitives | src/commands.rs | crate::commands | ROADMAP | const | &str	generic	the path of the roadmap, below the root; the gate links no ambre-core, so no family holds it
 ambre-primitives | src/commands.rs | crate::commands | TYPES | const | &[&str]	generic	the names of the command types, matched against the records of the driver
@@ -6622,7 +6623,7 @@ ambre-primitives | src/commands.rs | crate::commands | judge(roadmap) | param | 
 ambre-primitives | src/commands.rs | crate::commands | judge(text) | param | Option<&str>	generic	the text of the exceptions file, parsed at once
 ambre-primitives | src/commands.rs | crate::commands | open_stories() | ret | BTreeSet<&str>	generic	the names of the open stories, matched against the exceptions file
 ambre-primitives | src/commands.rs | crate::commands | open_stories(roadmap) | param | &str	generic	the text of the roadmap, parsed at once
-ambre-primitives | src/commands.rs | crate::commands | parse() | ret | (BTreeMap<String,(LineNo,Cause)>,Vec<String>)	generic	the parsed lines by the Rust path of their command, and error messages printed to the terminal
+ambre-primitives | src/commands.rs | crate::commands | parse() | ret | (BTreeMap<String,Excuse>,Vec<String>)	generic	the parsed lines by the Rust path of their command, and error messages printed to the terminal
 ambre-primitives | src/commands.rs | crate::commands | parse(text) | param | &str	generic	the text of the exceptions file, parsed at once
 ambre-primitives | src/commands.rs | crate::commands | senders() | ret | BTreeMap<&str,Side>	generic	Rust source text the driver recorded: the path of a command variant
 ambre-primitives | src/commands.rs | crate::commands | shipped() | ret | bool	generic	predicate result: whether the gate runs a lint line

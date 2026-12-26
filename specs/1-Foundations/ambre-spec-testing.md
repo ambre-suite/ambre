@@ -101,6 +101,8 @@ threat (`ARCH-047`). Two examples:
   resolved;
 * a line of `ambre-commands.tsv` excuses a variant. Its cause is `engine`, sent by the Logic side
   alone, or `story`, the name of the open story that builds its control.
+* a fourth field names the sibling a view sends in place of the variant, and the gate checks that a
+  view builds it.
 
 Test code is what a test build compiles: `cfg(test)`, a test macro, an integration test, a bench
 and an example. A module name and a feature such as `test-helpers` mark none: a release build

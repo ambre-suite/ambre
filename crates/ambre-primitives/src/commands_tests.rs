@@ -72,6 +72,19 @@ fn a_story_line_needs_an_open_story() {
 }
 
 #[test]
+fn a_sibling_is_a_command_a_view_builds() {
+    let line =
+        |sibling: &str| format!("ToileCommand::Lock\tstory\tA user locks a shape\t{sibling}\n");
+    let sent = verdict(&[LOCK], &line("ToileCommand::Undo"));
+    assert_eq!(sent, Vec::<String>::new());
+    let unsent = ("command-built", "ToileCommand::Hide engine");
+    let hide = verdict(&[LOCK, unsent], &line("ToileCommand::Hide"));
+    one(&hide, "no view builds ToileCommand::Hide");
+    let unknown = verdict(&[LOCK], &line("ToileCommand::Paint"));
+    one(&unknown, "no view builds ToileCommand::Paint");
+}
+
+#[test]
 fn a_stale_line_is_refused() {
     let line = "ToileCommand::Lock\tengine\tthe replay sends it\n";
     one(&verdict(&[LOCK, BY_VIEW, BY_ENGINE], line), "stale");
@@ -82,6 +95,11 @@ fn a_stale_line_is_refused() {
 fn a_line_out_of_format_is_refused() {
     one(&verdict(&[], "ToileCommand::Lock\tengine\n"), "2 fields");
     one(&verdict(&[], "ToileCommand::Lock\tengine\t\n"), "empty");
+    one(&verdict(&[], "ToileCommand::Lock\tengine\ta\t\n"), "fourth");
+    one(
+        &verdict(&[], "ToileCommand::Lock\tengine\ta\tb\tc\n"),
+        "fourth",
+    );
     one(&verdict(&[], "ToileCommand::Lock\tlater\twhy\n"), "neither");
     let twice = "ToileCommand::Lock\tengine\ta\nToileCommand::Lock\tengine\tb\n";
     one(&verdict(&[LOCK, BY_ENGINE], twice), "a second line");

@@ -13,6 +13,10 @@
 //!   * `story`: the control is still to build. The line names an open story of
 //!     the roadmap, so the exception ends when the story ships.
 //!
+//! A fourth field names the sibling that serves the page in place of the
+//! variant, when one does. A view must build that sibling, so the line shows
+//! a dead command and not a feature the user lacks.
+//!
 //! A line whose variant a view builds is stale, and so is a line that names no
 //! variant. The file only shrinks on its own.
 //!
@@ -33,7 +37,7 @@ pub const COMMANDS: &str = "specs/1-Foundations/ambre-commands.tsv";
 pub const ROADMAP: &str = "specs/ambre-roadmap.md";
 
 /// The header line, the first line of the file that is not a comment.
-const HEADER: &str = "command\tcause\treason";
+const HEADER: &str = "command\tcause\treason\tsibling";
 
 /// The command types the driver reads. A type no unit declares fails closed:
 /// a rename would otherwise empty the gate.
@@ -68,6 +72,15 @@ enum Cause {
     Engine,
     /// The open story that builds its control.
     Story(String),
+}
+
+/// What one line of the file says of its variant.
+#[derive(Debug)]
+struct Excuse {
+    line: LineNo,
+    cause: Cause,
+    /// The variant a view sends in place of this one.
+    sibling: Option<String>,
 }
 
 /// Which side of the code builds a variant. A view counts over the engine,
@@ -111,7 +124,7 @@ pub fn judge(records: &Records, text: Option<&str>, roadmap: Option<&str>) -> Ve
         let side = built.get(command).copied();
         match (listed.get(*command), side) {
             (None, Some(Side::View)) => {}
-            (Some((line, _)), Some(Side::View)) => problems.push(format!(
+            (Some(Excuse { line, .. }), Some(Side::View)) => problems.push(format!(
                 "{COMMANDS}:{line}: a view builds {command}, so the line is stale. Remove it"
             )),
             (None, Some(Side::Engine) | None) => problems.push(format!(
@@ -122,11 +135,25 @@ pub fn judge(records: &Records, text: Option<&str>, roadmap: Option<&str>) -> Ve
                     None => "",
                 }
             )),
-            (Some((line, Cause::Engine)), None) => problems.push(format!(
+            (
+                Some(Excuse {
+                    line,
+                    cause: Cause::Engine,
+                    ..
+                }),
+                None,
+            ) => problems.push(format!(
                 "{COMMANDS}:{line}: no code of the Logic side builds {command}, so its cause is \
                  not `engine`"
             )),
-            (Some((line, Cause::Story(story))), _) if !open.contains(story.as_str()) => {
+            (
+                Some(Excuse {
+                    line,
+                    cause: Cause::Story(story),
+                    ..
+                }),
+                _,
+            ) if !open.contains(story.as_str()) => {
                 problems.push(format!(
                     "{COMMANDS}:{line}: {command} waits for {story:?}, and no open row of \
                      {ROADMAP} carries that name"
@@ -135,7 +162,15 @@ pub fn judge(records: &Records, text: Option<&str>, roadmap: Option<&str>) -> Ve
             (Some(_), _) => {}
         }
     }
-    for (command, (line, _)) in &listed {
+    for (command, Excuse { line, sibling, .. }) in &listed {
+        if let Some(sibling) = sibling
+            && built.get(sibling.as_str()) != Some(&Side::View)
+        {
+            problems.push(format!(
+                "{COMMANDS}:{line}: no view builds {sibling}, so nothing serves the page in \
+                 place of {command}"
+            ));
+        }
         if !declared.contains_key(command.as_str()) {
             problems.push(format!(
                 "{COMMANDS}:{line} names no variant: {command}. Remove it"
@@ -186,11 +221,11 @@ fn open_stories(roadmap: &str) -> BTreeSet<&str> {
 /// format breaks on five defects:
 ///
 /// * a header that differs;
-/// * a line of other than three fields;
+/// * a line of other than three fields and one more for a sibling;
 /// * a cause outside the closed set;
 /// * an empty reason;
 /// * a command that two lines carry.
-fn parse(text: &str) -> (BTreeMap<String, (LineNo, Cause)>, Vec<String>) {
+fn parse(text: &str) -> (BTreeMap<String, Excuse>, Vec<String>) {
     let mut listed = BTreeMap::new();
     let mut problems = Vec::new();
     let mut lines = text
@@ -203,12 +238,22 @@ fn parse(text: &str) -> (BTreeMap<String, (LineNo, Cause)>, Vec<String>) {
     }
     for (number, line) in lines {
         let fields: Vec<&str> = line.split('\t').map(str::trim).collect();
-        let [command, cause, reason] = fields.as_slice() else {
+        let [command, cause, reason, rest @ ..] = fields.as_slice() else {
             problems.push(format!(
-                "{COMMANDS}:{number}: {} fields, want 3: command, cause, reason",
+                "{COMMANDS}:{number}: {} fields, want {HEADER:?}",
                 fields.len()
             ));
             continue;
+        };
+        let sibling = match rest {
+            [] => None,
+            [sibling] if !sibling.is_empty() => Some((*sibling).to_owned()),
+            _ => {
+                problems.push(format!(
+                    "{COMMANDS}:{number}: the fourth field is the last, and names a sibling"
+                ));
+                continue;
+            }
         };
         if reason.is_empty() {
             problems.push(format!("{COMMANDS}:{number}: the reason is empty"));
@@ -225,7 +270,14 @@ fn parse(text: &str) -> (BTreeMap<String, (LineNo, Cause)>, Vec<String>) {
             }
         };
         if listed
-            .insert((*command).to_owned(), (number, cause))
+            .insert(
+                (*command).to_owned(),
+                Excuse {
+                    line: number,
+                    cause,
+                    sibling,
+                },
+            )
             .is_some()
         {
             problems.push(format!("{COMMANDS}:{number}: a second line for {command}"));
