@@ -60,7 +60,7 @@ pub struct BandText {
 
 /// An offset of the text of the block, as the text of one page counts it. A
 /// field is one character of the block, and shows none, one or several
-/// (`PROSE-UI-599`).
+/// (`PROSE-UI-618`).
 #[must_use]
 pub fn on_page(fields: &[BandField], laid: Pos<RunChar>) -> Pos<RunChar> {
     match fields.iter().rev().find(|field| field.at < laid) {

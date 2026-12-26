@@ -470,7 +470,7 @@ pub enum ProseCommand {
         target: HfTarget,
         pos: Pos<DocChar>,
     },
-    /// The page number at the end of a footer, shown (`PROSE-FEAT-494`).
+    /// The page number at the end of a footer, shown (`PROSE-FEAT-498`).
     InsertPageNumber {
         target: HfTarget,
     },

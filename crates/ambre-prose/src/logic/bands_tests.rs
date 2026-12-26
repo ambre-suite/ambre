@@ -650,7 +650,7 @@ fn a_band_taller_than_a_quarter_of_the_page_is_clipped_to_it() {
     assert_eq!(layout.page_count, Len::<crate::message::Page>::new(1));
 }
 
-/// `PROSE-FEAT-494`, `PROSE-FEAT-496`: the page number lands at the end of
+/// `PROSE-FEAT-498`, `PROSE-FEAT-496`: the page number lands at the end of
 /// the footer, which shows. It centres an empty footer, and leaves one that
 /// holds text as its author aligned it. One undo takes it back.
 #[test]

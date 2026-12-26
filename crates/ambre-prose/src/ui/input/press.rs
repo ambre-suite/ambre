@@ -165,7 +165,7 @@ impl ProseUiState {
             }
             Clicks::Double | Clicks::Triple if margin.is_some() => {
                 // A second press in the margin of a page puts the caret in
-                // its header or its footer (`PROSE-UI-601`).
+                // its header or its footer (`PROSE-UI-620`).
                 if let (Clicks::Double, Some((side, page))) = (clicks, margin) {
                     self.cursor = before.filter(|c| !self.is_band(c.block_id)).or(self.cursor);
                     self.enter_band(side, Some(page), send);

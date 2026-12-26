@@ -67,7 +67,7 @@ fn focus(rig: &Rig) -> Option<(BandSide, HfTarget)> {
     rig.ui.band_focus().map(|f| (f.side, f.target))
 }
 
-/// `PROSE-UI-601`: a double press in the margin of a page whose header is
+/// `PROSE-UI-620`: a double press in the margin of a page whose header is
 /// hidden shows the header and puts the caret in it. The margin at the
 /// bottom does the same with the footer. One press alone does neither.
 #[test]
@@ -92,7 +92,7 @@ fn a_double_press_in_a_margin_shows_the_band_and_enters_it() {
     }
 }
 
-/// `PROSE-UI-601`: on a shown band nothing is written, and the caret lands
+/// `PROSE-UI-620`: on a shown band nothing is written, and the caret lands
 /// at the end of its text.
 #[test]
 fn a_double_press_by_a_shown_band_writes_nothing() {
@@ -382,7 +382,7 @@ fn the_page_number_command_leaves_the_caret_after_the_number() {
     );
 }
 
-/// `PROSE-UI-599`: a field is one step of the arrow, whatever it shows, and
+/// `PROSE-UI-618`: a field is one step of the arrow, whatever it shows, and
 /// one Backspace takes it whole.
 #[test]
 fn a_field_is_one_step_and_one_backspace() {
@@ -408,7 +408,7 @@ fn a_field_is_one_step_and_one_backspace() {
     );
 }
 
-/// `PROSE-UI-600`: select all takes the band, and the ends of the document
+/// `PROSE-UI-619`: select all takes the band, and the ends of the document
 /// are the ends of the band.
 #[test]
 fn select_all_and_the_ends_stay_in_the_band() {

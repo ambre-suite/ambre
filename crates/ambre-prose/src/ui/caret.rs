@@ -232,7 +232,7 @@ impl ProseUiState {
                 (block, offset, up)
             }
             // The text of a header or a footer has its own two ends
-            // (`PROSE-UI-600`).
+            // (`PROSE-UI-619`).
             Direction::DocStart if self.is_band(block) => {
                 (block, Pos::<RunChar>::ZERO, Affinity::Downstream)
             }
@@ -618,7 +618,7 @@ impl ProseUiState {
     /// the moving end at the end of the last (`PROSE-UI-167`). The window
     /// stays where it is (`PROSE-UI-168`).
     pub fn select_all(&mut self) {
-        // A header or a footer holds its own text (`PROSE-UI-600`).
+        // A header or a footer holds its own text (`PROSE-UI-619`).
         if let Some(cursor) = self.cursor.filter(|cursor| self.is_band(cursor.block_id)) {
             self.select_around((cursor.block_id, cursor.offset), SelectUnit::Paragraph);
             return;

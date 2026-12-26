@@ -51,7 +51,7 @@ async fn enter(page: &mut Page, row: &str) {
     page.press_labelled(ROW, row).await;
 }
 
-/// `PROSE-UI-601`, `PROSE-UI-604`, `PROSE-UI-605`: a double press in the
+/// `PROSE-UI-620`, `PROSE-UI-604`, `PROSE-UI-605`: a double press in the
 /// margin writes a header, the frame names it, and Escape gives the caret
 /// back to the body.
 #[wasm_bindgen_test]

@@ -133,7 +133,7 @@ impl ProseState {
         self.commit_bands()
     }
 
-    /// Put the page number at the end of a footer, shown (`PROSE-FEAT-494`).
+    /// Put the page number at the end of a footer, shown (`PROSE-FEAT-498`).
     /// An empty footer is centred, and one that holds text keeps its
     /// alignment (`PROSE-FEAT-496`).
     pub(super) fn insert_page_number(&mut self, target: HfTarget) -> ProseOutcome {

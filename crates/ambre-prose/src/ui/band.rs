@@ -178,7 +178,7 @@ pub(crate) struct BandView {
 impl ProseUiState {
     /// The run that draws a band with a field on the page the caret is on.
     /// It shows the value of each field, where the document holds one
-    /// character (`PROSE-UI-599`).
+    /// character (`PROSE-UI-618`).
     pub(crate) fn page_run(&self, block: BlockId) -> Option<&BandRun> {
         self.shaped
             .band_pages
@@ -310,7 +310,7 @@ impl ProseUiState {
     }
 
     /// Put the caret at the end of the band of `side`, on `page` or on the
-    /// page in view. A hidden side shows first (`PROSE-UI-601`,
+    /// page in view. A hidden side shows first (`PROSE-UI-620`,
     /// `PROSE-UI-602`).
     pub(crate) fn enter_band(
         &mut self,
@@ -334,7 +334,7 @@ impl ProseUiState {
     }
 
     /// Put the page number in the footer of the page in view, and the caret
-    /// after it (`PROSE-FEAT-494`, `PROSE-UI-613`).
+    /// after it (`PROSE-FEAT-498`, `PROSE-UI-613`).
     pub(crate) fn number_pages(&mut self, send: &mut dyn FnMut(ProseCommand) -> SendResult) {
         let page = self.page_in_view();
         let target = self.band_target(page);
@@ -483,7 +483,7 @@ impl ProseUiState {
     }
 
     /// The side whose margin holds a point of a page, outside every text of
-    /// the page (`PROSE-UI-601`). `None` on a flow, which has no margin.
+    /// the page (`PROSE-UI-620`). `None` on a flow, which has no margin.
     pub(crate) fn margin_at(&self, at: Point<Px<View>>) -> Option<(BandSide, Pos<Page>)> {
         let layout = &self.shaped.layout;
         if layout.flow.is_some() {

@@ -160,7 +160,7 @@ pub const INSERT_HEADER: StaticKey<Commands> = StaticKey::<Commands>::new("prose
 /// The same in the footer (`PROSE-UI-602`).
 pub const INSERT_FOOTER: StaticKey<Commands> = StaticKey::<Commands>::new("prose.insert.footer");
 /// Put the page number in the footer, and the caret after it
-/// (`PROSE-FEAT-494`, `PROSE-UI-613`).
+/// (`PROSE-FEAT-498`, `PROSE-UI-613`).
 pub const INSERT_PAGE_NUMBER: StaticKey<Commands> =
     StaticKey::<Commands>::new("prose.insert.page_number");
 

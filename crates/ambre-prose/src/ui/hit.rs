@@ -347,7 +347,7 @@ impl ProseUiState {
         let id = block_id(slot.block);
         let at = run.offset_at(Point::new(x, y));
         // The page under the point draws the values of its own fields, and
-        // the place is read off them (`PROSE-UI-599`).
+        // the place is read off them (`PROSE-UI-618`).
         let offset = match band {
             Some(band) => HitOffset::Drawn(self.draft.to_doc(id, from_page(&band.fields, at))),
             None => HitOffset::of(self, id, at),
