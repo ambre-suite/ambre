@@ -1798,6 +1798,45 @@ fn a_press_in_a_header_or_a_footer_lands_in_its_text() {
     );
 }
 
+/// `PROSE-FEAT-171`: the chord of an alignment, with the caret in a header,
+/// aligns that header, and the panel reads it back. One undo takes it back.
+#[test]
+fn an_alignment_chord_aligns_the_band_that_holds_the_caret() {
+    use crate::message::Align;
+    let (mut rig, header, _) = banded();
+    let at = band_point(&rig, header, 4, 0);
+    assert!(rig.press(at, false, Instant::<PageLoad>::new(0.0)));
+    let mut keymap = ambre_commands::Keymap::new();
+    crate::ui::commands::bind_keys(&mut keymap);
+    let id = keymap
+        .resolve(ambre_commands::KeyBinding::primary_shift(
+            ambre_commands::KeyChar::R,
+        ))
+        .expect("the chord names a command");
+    assert!(rig.format(id).is_some());
+    let aligned = |rig: &Rig| {
+        let bands = crate::logic::document::read_bands(rig.logic.document(), rig.logic.roots());
+        (bands.header.align, bands.footer.align)
+    };
+    assert_eq!(aligned(&rig), (Align::Right, Align::Left));
+    assert_eq!(rig.logic.paragraph_style_of(&header).align, None);
+    let spot = (header, Pos::<DocChar>::new(4));
+    let read = rig.logic.handle_command(ProseCommand::ReadMarks {
+        anchor: spot,
+        focus: spot,
+    });
+    assert!(
+        read.display.iter().any(|event| matches!(
+            event,
+            ProseEvent::SelectionMarks { marks, .. }
+                if marks.values.align == ambre_commands::Reading::Uniform(Align::Right)
+        )),
+        "the panel shows the alignment of the band"
+    );
+    rig.logic.handle_command(ProseCommand::Undo);
+    assert_eq!(aligned(&rig), (Align::Left, Align::Left));
+}
+
 /// `PROSE-UI-033`: a band holds its own selection. A drag from it into the
 /// body, or a shift press across its edge, selects nothing across.
 #[test]

@@ -194,6 +194,15 @@ impl ProseState {
         if blocks.is_empty() {
             return Self::err_bad_range();
         }
+        // A band is aligned by its register, and the page reads no alignment
+        // from its paragraph (`PROSE-FEAT-171`). It holds its own selection,
+        // so it is the one block of the range.
+        if let ([(block, _)], Some(align)) = (blocks.as_slice(), style.align) {
+            let id = tree_id(*block);
+            if document::read_bands(&self.doc, &self.roots).holds(&id) {
+                return self.set_band_align(&id, align);
+            }
+        }
         let tree = document::blocks(&self.doc);
         let mut wrote = false;
         for (block, _) in blocks {

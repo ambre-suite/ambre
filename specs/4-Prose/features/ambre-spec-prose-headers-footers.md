@@ -61,7 +61,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-171` | `POST` | An alignment MUST be written into the configuration of the band the caret is in. | this spec section 3; this spec section 4 | `ambre_prose::logic::bands::tests::an_alignment_lands_on_the_band_named_and_on_no_other` | none | verified |
+| `PROSE-FEAT-171` | `POST` | An alignment MUST be written into the configuration of the band the caret is in. | this spec section 3; this spec section 4 | `ambre_prose::logic::bands::tests::an_alignment_lands_on_the_band_named_and_on_no_other`; `ambre_prose::ui::input_tests::an_alignment_chord_aligns_the_band_that_holds_the_caret` -- from the chord, and the panel reads the alignment back | none | verified |
 | `PROSE-FEAT-285` | `POST` | An alignment MUST apply to its band on every page that band is drawn on. | this spec section 3; this spec section 4 | `ambre_prose::logic::bands::tests::an_alignment_applies_on_every_page_its_band_is_drawn_on` | none | verified |
 | `PROSE-FEAT-172` | `FRAME` | An alignment MUST NOT change the block's text, the paragraph styles inside it, or the alignment of any other band. | this spec section 3 | `ambre_prose::logic::bands::tests::an_alignment_lands_on_the_band_named_and_on_no_other` | none | verified |
 
