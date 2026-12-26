@@ -45,7 +45,7 @@ FAMILY_CONVERTERS = {
     "pdf": ("krilla", "ambre-pdf"),
     "markup": ("pulldown-cmark", "html5ever"),
     "images": ("usvg", "roxmltree"),
-    "office": ("ambre-opc", "zip", "quick-xml", "jiff"),
+    "office": ("ambre-opc", "ambre-chart-codec", "zip", "quick-xml", "jiff"),
     "boards": (),
     # The spell checker: its engine is shared, its dictionary its own.
     "spell_en": (),

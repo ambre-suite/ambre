@@ -1,0 +1,23 @@
+[package]
+name = "ambre-chart-codec"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "The chart codecs: a chart part of Excel, PowerPoint or OpenDocument read into the file model of ambre-chart and written back, pure functions"
+
+# Linked by the converter module alone, through the codec of a workbook or of
+# a deck (`ARCH-078`).
+
+[dependencies]
+ambre-core = { path = "../ambre-core" }
+ambre-client-core = { path = "../ambre-client-core" }
+# The file model, without the painter.
+ambre-chart = { path = "../ambre-chart", default-features = false }
+# The XML tree, its bounds and the escaping writer.
+ambre-opc = { path = "../ambre-opc" }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+proptest = { workspace = true }
+
+[lints]
+workspace = true

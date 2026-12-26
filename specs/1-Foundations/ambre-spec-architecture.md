@@ -527,10 +527,12 @@ members.
 | `ambre-bus` | `ambre-client-core`, `ambre-core`, `ambre-protocol` | the four envelopes, generic over the document command and event they carry and over the channel plane, and the value types shared by nature: the grid, the find query, the channel types of the service plane (`ambre-spec-message-bus.md`) |
 | `ambre-draw` | geometry, colour and text layout, plus `ambre-client-core` and `ambre-core` | the drawing abstraction, with no graphics and no document dependency |
 | `ambre-commands` | `ambre-core` and `ambre-client-core` | the command identities, and the words of the shared failures and conversion reports in the interface language, which every application and the toolkit depend on |
+| `ambre-chart` | `ambre-client-core`, `ambre-core`, `ambre-draw` (optional) | the charts of a sheet and of a board: the definition, the scales, the reduction and the one painter. It reaches no CRDT, no graphics and no application (`CHART-001`) |
 | `ambre-canvas` | `ambre-draw` and `ambre-core` plus the graphics stack, and `ambre-commands` for the keys an input event carries | the content runtime of the UI thread. It names no application, and no protocol between the threads (`ARCH-071`): a view converts what it reads off the bus into a type of the canvas |
 | `ambre-chrome` | the page framework, plus `ambre-client-core`, `ambre-commands` and `ambre-core` | the interface toolkit. It names no application either |
 | `ambre-crdt` | `ambre-core` and the CRDT engine | the map handles typed by the keys of one schema, written once for every application. It joins the two crates no other shared crate may join, since `ambre-core` reaches the relay and the Sync worker (`ZK-004`, `SYNC-011`) |
 | `ambre-opc` | `ambre-client-core`, `ambre-core` | the package layer of the office formats: the zip archive and the bounds of a hostile package, under the OPC or the OpenDocument index |
+| `ambre-chart-codec` | `ambre-chart`, `ambre-client-core`, `ambre-core`, `ambre-opc` | the chart parts of the office files, read into the file model of `ambre-chart` and written back |
 | `ambre-docx` | `ambre-client-core`, `ambre-core`, `ambre-opc` (optional) | the Word model, and its codec behind the `codec` feature |
 | `ambre-odt` | `ambre-client-core` (optional), `ambre-core`, `ambre-docx`, `ambre-opc` (optional) | the OpenDocument text codec, which reads into the Word model |
 | `ambre-xlsx` | `ambre-client-core` (optional), `ambre-core`, `ambre-opc` (optional) | the spreadsheet model, and its Excel and OpenDocument codecs behind the `codec` feature |
