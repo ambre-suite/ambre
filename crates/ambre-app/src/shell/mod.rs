@@ -24,6 +24,8 @@ mod composer_bar;
 mod deletion_dialog;
 /// The signed-in devices, a section of the settings dialog.
 mod devices_section;
+/// The files dropped where no application takes them.
+pub(crate) mod file_drop;
 /// The browser-tier tests of the find panel of a sheet and of a board.
 #[cfg(test)]
 #[path = "find_panel_tests.rs"]
@@ -56,10 +58,16 @@ mod parts;
 #[cfg(test)]
 #[path = "phone_sheets_tests.rs"]
 mod phone_sheets;
+/// The browser-tier tests of the headers and footers of a text document.
+#[cfg(test)]
+#[path = "prose_band_tests.rs"]
+mod prose_band;
 /// The browser-tier tests of each entry of a text document, from its press.
 #[cfg(test)]
 #[path = "prose_entries_tests.rs"]
 mod prose_entries;
+/// The files dropped on the page of a text document.
+mod prose_file_drop;
 /// The browser-tier tests of the find panel of a text document.
 #[cfg(test)]
 #[path = "prose_find_tests.rs"]

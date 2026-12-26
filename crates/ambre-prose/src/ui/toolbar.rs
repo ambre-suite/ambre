@@ -319,7 +319,9 @@ impl ProseUiState {
         if let Some(item) = crate::ui::slash::inserted(id) {
             // A command of the creation bar lands after the block the caret
             // sits in, as the slash menu's item does (`CHROME-254`).
-            return Some(item.resolve(self.cursor.as_ref()?.block_id));
+            // A header, a footer and a note hold none (`PROSE-UI-610`).
+            let block = self.cursor.as_ref()?.block_id;
+            return (!self.is_band(block)).then(|| item.resolve(block));
         }
         if let Some(align) = crate::ui::commands::paragraph_align(id) {
             // The selected picture takes the alignment, and the paragraph of

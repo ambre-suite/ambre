@@ -16,7 +16,13 @@ crates/ambre-murmure/src/ui/commands/message.rs#message_actions	menu	Message men
 crates/ambre-murmure/src/ui/commands/registry.rs#SHOW_SPACE	menu	Space switcher
 crates/ambre-murmure/src/ui/view/focus.rs#last_own_edit	nothing	the Up arrow in an empty composer
 crates/ambre-murmure/src/ui/view/focus.rs#press_thread	nothing	a press on the summary of a thread
+crates/ambre-prose/src/chrome/bands.rs#band_section	button	Context panel
+crates/ambre-prose/src/chrome/bands.rs#band_switches	button	Context panel
+crates/ambre-prose/src/chrome/bands.rs#creation_off	nothing	the state of a button
+crates/ambre-prose/src/chrome/bands.rs#phone_controls	button	Text bar on a phone
+crates/ambre-prose/src/chrome/bands.rs#pick_button	button	Context panel
 crates/ambre-prose/src/chrome/cell_bar.rs	button	Cell bar
+crates/ambre-prose/src/chrome/file_drop.rs	nothing	the command a dropped file runs
 crates/ambre-prose/src/chrome/format_bar.rs	button	Text bar
 crates/ambre-prose/src/chrome/format_bar.rs#__component_prose_mode_chip	button	Status bar
 crates/ambre-prose/src/chrome/format_bar.rs#creation_mode	button	Creation bar
@@ -35,6 +41,7 @@ crates/ambre-prose/src/ui/commands/cells.rs#TABLE_CONTEXT_MENU	menu	Context menu
 crates/ambre-prose/src/ui/commands/cells.rs#TABLE_MENU	nothing	the list of every table command
 crates/ambre-prose/src/ui/commands/headings.rs	nothing	the chords of the levels
 crates/ambre-prose/src/ui/commands/ids.rs#ALIGNMENTS	button	Context panel
+crates/ambre-prose/src/ui/commands/ids.rs#BAND_MENU	menu	Creation bar
 crates/ambre-prose/src/ui/commands/ids.rs#BAR_MARKS	button	Text bar
 crates/ambre-prose/src/ui/commands/ids.rs#CONTEXT_MENU	menu	Context menu
 crates/ambre-prose/src/ui/commands/ids.rs#FORMAT_BAR	button	Context panel
@@ -50,6 +57,7 @@ crates/ambre-prose/src/ui/commands/table.rs#FILE_MENU	menu	Ambre menu
 crates/ambre-prose/src/ui/commands/table.rs#FILE_MENU.find	menu	Ambre menu on a phone
 crates/ambre-prose/src/ui/commands/table.rs#FILE_MENU.palette_only	nothing	the commands the menu leaves to the palette
 crates/ambre-prose/src/ui/commands/table.rs#bind_keys	nothing	the keys of the page
+crates/ambre-prose/src/ui/input/dispatch.rs#act	nothing	the code that runs a command
 crates/ambre-prose/src/ui/panel.rs	button	Context panel
 crates/ambre-prose/src/ui/panel.rs#CELL_BAR	button	Cell bar
 crates/ambre-prose/src/ui/panel.rs#bar	button	Text bar

@@ -20,9 +20,7 @@ ProseCommand::DeleteTableRow	story	The commands no page sends leave the engine	P
 ProseCommand::EditCommentReply	story	A user corrects a comment of a document
 ProseCommand::EditFootnote	story	A user adds a footnote
 ProseCommand::InsertCrossRef	story	A user inserts a cross reference
-ProseCommand::InsertFooterField	story	A user writes a header, a footer and a page number
 ProseCommand::InsertFootnote	story	A user adds a footnote
-ProseCommand::InsertHeaderField	story	A user writes a header, a footer and a page number
 ProseCommand::InsertImage	story	The commands no page sends leave the engine	ProseCommand::InsertImageFile
 ProseCommand::InsertTableCol	story	The commands no page sends leave the engine	ProseCommand::InsertTableLines
 ProseCommand::InsertTableRow	story	The commands no page sends leave the engine	ProseCommand::InsertTableLines
@@ -31,16 +29,11 @@ ProseCommand::RemoveMark	story	The commands no page sends leave the engine	Prose
 ProseCommand::ReopenComment	story	A reviewer finishes a review
 ProseCommand::ResizeTableCol	story	The space of a paragraph and the width of a column
 ProseCommand::SeedNewDocument	engine	the Logic thread writes the defaults of a document this client creates
-ProseCommand::SetBandAlign	story	A user writes a header, a footer and a page number
 ProseCommand::SetCellStyle	story	The commands no page sends leave the engine	ProseCommand::FormatTableCells
 ProseCommand::SetCodeLang	story	A code block names its language
-ProseCommand::SetDifferentFirstPage	story	A user writes a header, a footer and a page number
 ProseCommand::SetDocumentLocale	engine	the Logic thread sends it when the client creates a document, with the language of the user
-ProseCommand::SetFooterEnabled	story	A user writes a header, a footer and a page number
-ProseCommand::SetHeaderEnabled	story	A user writes a header, a footer and a page number
 ProseCommand::SetImageAlt	story	Picture menu
 ProseCommand::SetImageCaption	story	Picture menu
-ProseCommand::StampModified	story	A user writes a header, a footer and a page number
 ProseCommand::UpdateTocConfig	story	A user sets the depth of a table of contents
 SpaceCommand::AddCategory	story	A channel has a topic and a category
 SpaceCommand::CreatePrivateChannel	story	A user creates a private channel
@@ -96,6 +89,8 @@ prose TabLeader::Dashed	story	Every choice of a command has a control
 prose TabLeader::Dotted	story	Every choice of a command has a control
 prose TabLeader::Line	story	Every choice of a command has a control
 prose TocNumbering::Numbered	story	A user sets the depth of a table of contents
+prose DateFieldFormat::Iso	story	Every choice of a command has a control
+prose DateFieldFormat::Short	story	Every choice of a command has a control
 toile Anchor::Free	story	Every connector shape a user can make
 toile ClipFile::*	engine	the engine writes the clip a copy hands to the page, and the paste sends it back whole
 toile ClipValue::*	engine	the engine writes the clip a copy hands to the page, and the paste sends it back whole
@@ -133,7 +128,5 @@ trame FontFamily::Other	story	A user adds a font to a document
 trame ValidationOnInvalid::Info	story	Every choice of a command has a control
 MurmureEvent::Interop	story	Chat import
 MurmureEvent::SnapshotDropped	story	Every choice of a command has a control
-ProseEvent::DocumentRefused	story	Every choice of a command has a control
-ProseEvent::MergeConflictDetected	story	Every choice of a command has a control
 TrameEvent::FilterViewSaved	engine	the list of the views leaves in the same answer, and the page draws that list
 UiEvent::Activity	story	Every choice of a command has a control

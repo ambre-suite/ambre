@@ -62,6 +62,7 @@ impl ProseUiState {
             self.splitting = None;
         }
         self.settle_awaited_block();
+        self.settle_bands();
         self.settle_picture();
         // A request lost on a full channel is made again from here.
         self.asked_pages = None;

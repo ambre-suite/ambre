@@ -144,6 +144,9 @@ pub struct ProseSignals {
     pub table_picker: RwSignal<Option<ambre_core::Point<ambre_core::Px<ambre_core::View>>>>,
     /// A press of the size picker, until the view drains it.
     pub table_pick: RwSignal<Option<crate::ui::table_picker::TablePick>>,
+    /// The steps of a drag of files over the page, in order, until the view
+    /// drains them (`PROSE-UI-599`).
+    pub file_drag: RwSignal<Vec<crate::ui::file_drag::FileDrag>>,
     /// The size the open picker shows, which Enter takes. `None` while no
     /// picker is drawn (`PROSE-UI-501`).
     pub picker_size: RwSignal<
@@ -154,6 +157,25 @@ pub struct ProseSignals {
     >,
     /// Whether a table may land at the caret (`PROSE-UI-489`).
     pub table_room: RwSignal<crate::ui::table_picker::TableRoom>,
+    /// The band that holds the caret of a user who writes, `None` in the
+    /// body (`PROSE-UI-608`).
+    pub band: RwSignal<Option<crate::ui::band::BandFocus>>,
+    /// The frame around that band on the canvas (`PROSE-UI-605`).
+    pub band_frame: RwSignal<Option<crate::ui::band::BandFrame>>,
+    /// The bands of the document, whose settings the Page section shows
+    /// (`PROSE-UI-616`).
+    pub bands: RwSignal<crate::logic::document::Bands>,
+    /// A press of a control of the bands, until the view drains it.
+    pub band_pick: RwSignal<Option<crate::ui::band::BandPick>>,
+    /// The name the user gave the document, which the shell tells the view
+    /// (`PROSE-FEAT-487`).
+    pub name: RwSignal<Option<ambre_core::Validated<ambre_core::Name>>>,
+    /// The title of the file that became a document with no name, until the
+    /// shell gives it as the name (`PROSE-IO-191`).
+    pub file_title: RwSignal<Option<ambre_core::Validated<ambre_core::Name>>>,
+    /// Whether the user can write the document, which the shell tells the
+    /// view.
+    pub writing: RwSignal<ambre_chrome::Writing>,
     /// Where the bar over a selection of cells sits on the canvas. `None`
     /// hides it (`PROSE-UI-478`).
     pub cell_bar: RwSignal<Option<ambre_core::Point<ambre_core::Px<ambre_core::View>>>>,
@@ -252,9 +274,17 @@ impl ProseSignals {
             cell_bar: RwSignal::new(None),
             table_picker: RwSignal::new(None),
             table_pick: RwSignal::new(None),
+            file_drag: RwSignal::new(Vec::new()),
             picker_size: RwSignal::new(None),
             table_room: RwSignal::new(crate::ui::table_picker::TableRoom::Open),
             cell_reading: RwSignal::new(None),
+            band: RwSignal::new(None),
+            band_frame: RwSignal::new(None),
+            bands: RwSignal::new(crate::logic::document::Bands::default()),
+            band_pick: RwSignal::new(None),
+            name: RwSignal::new(None),
+            file_title: RwSignal::new(None),
+            writing: RwSignal::new(ambre_chrome::Writing::Allowed),
             table_write: RwSignal::new(None),
             pen_line: RwSignal::new(ambre_core::BorderLine::Solid),
             pen_colour: RwSignal::new(None),
@@ -340,6 +370,9 @@ impl ProseSignals {
             }
             Some(crate::message::ProseEvent::StyleValues(shown)) => {
                 self.style_values.set(Some(shown.as_ref().clone()));
+            }
+            Some(crate::message::ProseEvent::FileTitled { title }) => {
+                self.file_title.set(Some(title.clone()));
             }
             Some(crate::message::ProseEvent::StyleLost(style)) => {
                 let lost = StylePanel::Edit(style.clone());

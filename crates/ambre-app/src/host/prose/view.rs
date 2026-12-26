@@ -27,6 +27,9 @@ use super::palette::page_palette;
 /// The caret as the Logic thread, the peers and a screen reader hear of it.
 #[path = "view_caret.rs"]
 mod caret;
+/// The files dragged over the page.
+#[path = "view_files.rs"]
+mod files;
 /// The formatting marks: what the toggle shows, and what the palette flips.
 #[path = "view_marks.rs"]
 mod marks;
@@ -100,6 +103,8 @@ pub struct ProseView {
     /// The last pointer over the canvas, the point a `Ctrl` wheel zooms
     /// about (`ZOOM-003`).
     pub(super) pointer: Option<Point<Px<View>>>,
+    /// What the page told the Logic thread of this document.
+    pub(super) session: super::view_band::Session,
 }
 
 /// The width and the height of a canvas box, as the view pixels the page
@@ -182,6 +187,7 @@ impl ProseView {
             probe: KeyProbe::default(),
             timeline: super::super::probe::Timeline::new(),
             pointer: None,
+            session: super::view_band::Session::default(),
         }
     }
 
@@ -246,7 +252,8 @@ impl ProseView {
         // Logic thread answered it, unless an edit still waits in the outbox.
         if !self.fatal && !self.outbox.is_busy() {
             let (outbox, document_id) = (&mut self.outbox, self.document_id);
-            let mut send = |command| send_edit(outbox, document_id, command);
+            let session = &mut self.session;
+            let mut send = |command| session.send(outbox, document_id, command);
             self.dirty |= self.state.replay(&mut send).is_yes();
             self.busy_pub
                 .publish(BusyLevel::from_busy(self.outbox.is_busy()));
@@ -307,12 +314,14 @@ impl ProseView {
     pub(super) fn take_asked(&mut self) {
         self.take_intent();
         self.take_format();
+        self.take_band_pick();
         self.take_page();
         self.take_text_write();
         self.take_table_write();
         self.take_ruler();
         self.take_table_pick();
         self.take_slash_pick();
+        self.take_file_drag();
     }
 
     /// Act on what the panel or the popover asked for. An intent that waits
@@ -376,6 +385,7 @@ impl ProseView {
             return;
         }
         self.ask(&ProseInput::Format(id));
+        self.focus_for(id);
     }
 
     /// Act on the page format a control of the context panel asked for: one
@@ -647,12 +657,12 @@ impl ProseView {
         self.now = now;
         self.timeline.summarize(now);
         self.flush_outbox();
+        self.sync_session();
         // A recount is owed half a second after the text last changed
         // (`PROSE-FEAT-124`). A full channel drops it, and the next change
         // asks again.
-        if let Some(command) = self.state.tick(now) {
-            send_request(&self.outbox, self.document_id, command);
-        }
+        self.settle_text();
+        self.publish_bands();
         self.tell_caret();
         // The pages the canvas is about to show, asked for before a frame
         // needs them (`PROSE-UI-211`). The view records the request as asked
@@ -772,6 +782,7 @@ impl ProseView {
         self.state.resize(self.size.0, self.size.1);
         self.announced = None;
         self.shown = None;
+        self.session = super::view_band::Session::default();
         self.publish_hover();
         self.publish_toolbar();
         self.dirty = true;

@@ -229,7 +229,9 @@ impl FormatControl {
 }
 
 /// The format bar over a selection, centred on `anchor` in the viewport
-/// (`CHROME-105`). A press keeps the selection: the bar never takes the focus.
+/// (`CHROME-105`). Near an edge of the window it moves inward, and a window
+/// narrower than the bar wraps it, so each control stays whole (`CHROME-705`).
+/// A press keeps the selection: the bar never takes the focus.
 /// `children` follow the controls: a list or a colour, which a press button
 /// cannot hold (`CHROME-246`).
 ///
@@ -247,6 +249,8 @@ pub fn FormatBar(
         crate::cover::watch_above(node, move || Some(anchor.y), cover);
     }
     let left = format!("{}px", anchor.x.get());
+    // A percentage of the shift is of the width of the bar.
+    let shift = format!("translateX(clamp(8px - {left}, -50%, 100vw - {left} - 100% - 8px))");
     let top = format!(
         "{}px",
         (anchor.y - FORMAT_BAR_LIFT).max(Px::<Css>::ZERO).get()
@@ -297,7 +301,10 @@ pub fn FormatBar(
             style:position="fixed"
             style:left=left
             style:top=top
-            style:transform="translateX(-50%)"
+            style:width="max-content"
+            style:max-width="calc(100vw - 16px)"
+            style:flex-wrap="wrap"
+            style:transform=shift
             style:z-index="62"
             role="toolbar"
             aria-label=ambre_commands::tr!("Format")

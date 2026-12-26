@@ -221,7 +221,7 @@ pub(super) fn block_fields(tree: &LoroTree, id: &impl BlockRef) -> Option<Fields
 }
 
 /// Whether the block itself carries the hiding marker.
-fn carries_hiding(tree: &LoroTree, id: &TreeID) -> bool {
+pub(crate) fn carries_hiding(tree: &LoroTree, id: &TreeID) -> bool {
     #[cfg(test)]
     CHECKS.with(|checks| checks.set(checks.get() + 1));
     tree.get_meta(*id)
@@ -475,7 +475,6 @@ pub(crate) fn nesting_allows(tree: &LoroTree, parent: Option<TreeID>, child: Blo
 /// scaffolding. A caller that meets `None` holds a document it must not open.
 pub(crate) fn seed(doc: &LoroDoc) -> Option<TreeID> {
     let meta = meta(doc);
-    meta.insert(MetaKey::Title, "").ok()?;
     meta.insert(MetaKey::Pageless, false).ok()?;
     if !write_page_format(doc, Orientation::Portrait, A4_WIDTH, A4_HEIGHT) {
         return None;

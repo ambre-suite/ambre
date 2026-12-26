@@ -341,6 +341,7 @@ impl ProseState {
                 data,
                 alt,
             } => self.insert_image_file(parent_id.map(tree_id), after_id.map(tree_id), &data, alt),
+            ProseCommand::InsertPictures { place, files } => self.insert_pictures(place, files),
             ProseCommand::ResizeImage {
                 block_id,
                 size,
@@ -414,6 +415,13 @@ impl ProseState {
             }
             ProseCommand::SetBandAlign { block_id, align } => {
                 self.set_band_align(&tree_id(block_id), align)
+            }
+            ProseCommand::InsertPageNumber { target } => self.insert_page_number(target),
+            ProseCommand::SetDocumentName { name } => {
+                // The next layout draws it, for the name is part of what a
+                // layout is computed from.
+                self.document_name = name;
+                ProseOutcome::nothing()
             }
             ProseCommand::StampModified { now } => self.stamp_modified(now),
             ProseCommand::SetDocumentLocale { locale } => self.set_document_locale(&locale),

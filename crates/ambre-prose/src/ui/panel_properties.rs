@@ -58,6 +58,14 @@ pub const MARGIN_BOTTOM: StaticKey<Properties> = StaticKey::new("prose.page.marg
 pub const MARGIN_LEFT: StaticKey<Properties> = StaticKey::new("prose.page.margin_left");
 /// The right margin.
 pub const MARGIN_RIGHT: StaticKey<Properties> = StaticKey::new("prose.page.margin_right");
+/// Whether each page shows a header (`PROSE-UI-616`).
+pub const HEADER_SHOWN: StaticKey<Properties> = StaticKey::new("prose.page.header");
+/// Whether each page shows a footer.
+pub const FOOTER_SHOWN: StaticKey<Properties> = StaticKey::new("prose.page.footer");
+/// Whether the first page has bands of its own.
+pub const FIRST_PAGE: StaticKey<Properties> = StaticKey::new("prose.page.first_page");
+/// A field in the band that holds the caret (`PROSE-UI-612`).
+pub const BAND_FIELD: StaticKey<Properties> = StaticKey::new("prose.band.field");
 
 /// Describe one property per line: its id, its title function and its label.
 macro_rules! properties {
@@ -77,6 +85,10 @@ properties! {
     MARGIN_BOTTOM: MARGIN_BOTTOM, words!("Bottom margin");
     MARGIN_LEFT: MARGIN_LEFT, words!("Left margin");
     MARGIN_RIGHT: MARGIN_RIGHT, words!("Right margin");
+    HEADER_SHOWN: HEADER_SHOWN, words!("Header");
+    FOOTER_SHOWN: FOOTER_SHOWN, words!("Footer");
+    FIRST_PAGE: FIRST_PAGE, words!("Different first page");
+    BAND_FIELD: BAND_FIELD, words!("Field");
     FONT: FONT, words!("Font");
     SIZE: SIZE, words!("Font size");
     SCRIPT: SCRIPT, words!("Position");

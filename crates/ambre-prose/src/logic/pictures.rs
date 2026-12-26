@@ -20,29 +20,23 @@ use crate::logic::document::picture::{self, ImageRecord, Want};
 use crate::logic::document::{self, AttrKey};
 use crate::logic::outcome::{ProseOutcome, block_id};
 use crate::message::{
-    AspectLock, BlockType, DecodedPicture, DisplaySize, ImageAlign, MediaFailure, MediaRequest,
-    ProseCommand, ProseError, ProseRefusal, RefusedAction,
+    AspectLock, BlockType, DecodedPicture, DisplaySize, DropPlace, ImageAlign, MediaFailure,
+    MediaRequest, ProseRefusal,
 };
 use crate::message::{BlockId, ProseEvent};
 
-/// A picture chosen from a file, stored through the media flow, and written
-/// once its address comes back (`PROSE-FEAT-316`).
-pub(super) struct PendingInsert {
-    parent_id: Option<TreeID>,
-    after_id: Option<TreeID>,
-    alt: Validated<AltText>,
-    size: DisplaySize,
-    /// The decode the converter thread runs once the address came back. The
-    /// block shows the placeholder until then (`PROSE-FEAT-330`).
-    shown: ambre_convert::Conversion,
+/// A picture file this build reads: what is stored, what is decoded once its
+/// address came back, and the size its block takes.
+pub(super) struct ReadPicture {
+    pub(super) stored: Payload<MediaBytes>,
+    pub(super) shown: ambre_convert::Conversion,
+    pub(super) size: DisplaySize,
 }
 
 /// What a request in flight waits for.
 pub(super) enum InFlight {
     /// The bytes of an address the view shows.
     Shown(Validated<ContentHash>),
-    /// The address of a picture chosen from a file.
-    Insert(Box<PendingInsert>),
     /// The address of a picture of an import (`PROSE-FEAT-319`).
     Import,
     /// The bytes of a picture of an export (`PROSE-IO-007`).
@@ -162,7 +156,7 @@ impl ProseState {
     }
 
     /// Mint the block and write its record, without the commit.
-    fn write_image(
+    pub(super) fn write_image(
         &mut self,
         parent_id: Option<TreeID>,
         after_id: Option<TreeID>,
@@ -245,38 +239,31 @@ impl ProseState {
         if !document::nesting_allows(&tree, parent, BlockType::Image) {
             return Self::err_nesting();
         }
+        let place = after_id.map(|after| DropPlace::After(block_id(after)));
+        self.store_pictures(place, &[(data.clone(), alt)])
+    }
+
+    /// Check a picture file and read what its block needs. `Err` for a file
+    /// this build cannot read (`PROSE-FEAT-314`).
+    pub(super) fn read_picture(
+        data: &Payload<ambre_client_core::FileBytes>,
+    ) -> Result<ReadPicture, MediaFailure> {
         let data: Payload<MediaBytes> = data.clone().into_role();
-        let native = match picture::native_size(&data) {
-            Ok(native) => native,
-            Err(_) => return ProseOutcome::refused(ProseRefusal::PictureUnreadable),
-        };
+        let native = picture::native_size(&data)?;
         // The location, the device and the dates the file carries never
         // leave: only the stripped bytes are stored (`PROSE-FEAT-326`).
-        let Ok(stored) = picture::stripped(&data) else {
-            return ProseOutcome::refused(ProseRefusal::PictureUnreadable);
-        };
-        let Ok(shown) = picture::decode(stored.clone()) else {
-            return ProseOutcome::refused(ProseRefusal::PictureUnreadable);
-        };
-        let id = ambre_bus::next_request();
-        self.in_flight.insert(
-            id,
-            InFlight::Insert(Box::new(PendingInsert {
-                parent_id,
-                after_id,
-                alt,
-                size: picture::display_of_native(native),
-                shown,
-            })),
-        );
-        self.media_outbox
-            .push(MediaRequest::Upload { id, data: stored });
-        ProseOutcome::nothing()
+        let stored = picture::stripped(&data)?;
+        let shown = picture::decode(stored.clone())?;
+        Ok(ReadPicture {
+            stored,
+            shown,
+            size: picture::display_of_native(native),
+        })
     }
 
     /// The root block the caret sits in, or the last root block when the
     /// caret names none this document holds.
-    fn caret_root(&self, tree: &loro::LoroTree) -> Option<TreeID> {
+    pub(super) fn caret_root(&self, tree: &loro::LoroTree) -> Option<TreeID> {
         self.caret
             .filter(|id| document::node_of(tree, id).is_some())
             .map(|id| self.root_of(id))
@@ -428,13 +415,13 @@ impl ProseState {
         if let Some(landed) = self.paste_answered(id, Some(&evt)) {
             return Some(landed);
         }
+        if let Some(landed) = self.drop_answered(id, Some(&evt)) {
+            return Some(landed);
+        }
         let waiting = self.in_flight.remove(&id)?;
         Some(match (waiting, evt) {
             (InFlight::Shown(address), RestEvent::MediaDownloaded { data, .. }) => {
                 self.picture_arrived(&address, data)
-            }
-            (InFlight::Insert(pending), RestEvent::MediaUploaded { content_hash, .. }) => {
-                self.insert_uploaded(*pending, &content_hash)
             }
             (InFlight::Import, RestEvent::MediaUploaded { content_hash, .. }) => {
                 self.import_answered(id, Some(content_hash))
@@ -447,7 +434,6 @@ impl ProseState {
             (InFlight::Shown(address), _) => {
                 self.picture_failed(&address, MediaFailure::Unavailable)
             }
-            (InFlight::Insert(_), _) => Self::upload_refused(),
         })
     }
 
@@ -456,10 +442,12 @@ impl ProseState {
         if let Some(refused) = self.paste_answered(id, None) {
             return Some(refused);
         }
+        if let Some(refused) = self.drop_answered(id, None) {
+            return Some(refused);
+        }
         let waiting = self.in_flight.remove(&id)?;
         Some(match waiting {
             InFlight::Shown(address) => self.picture_failed(&address, MediaFailure::Unavailable),
-            InFlight::Insert(_) => Self::upload_refused(),
             InFlight::Import => self.import_answered(id, None),
             InFlight::Export => self.export_answered(id, None),
         })
@@ -732,37 +720,6 @@ impl ProseState {
         ProseOutcome::display_only(vec![self.picture_state(address)])
     }
 
-    /// Write the block of a picture chosen from a file, now that its address
-    /// came back, and show it from the decode already made.
-    fn insert_uploaded(
-        &mut self,
-        pending: PendingInsert,
-        address: &Validated<ContentHash>,
-    ) -> ProseOutcome {
-        let PendingInsert {
-            parent_id,
-            after_id,
-            alt,
-            size,
-            shown,
-        } = pending;
-        let mut outcome = self.insert_image(parent_id, after_id, address, &alt, size);
-        if outcome.update.is_some() {
-            self.ask_decode(address, shown);
-            outcome.display.push(self.picture_state(address));
-        }
-        outcome
-    }
-
-    /// The answer of an upload that stored nothing: the author is told, and
-    /// nothing is written (`PROSE-FEAT-318`).
-    fn upload_refused() -> ProseOutcome {
-        ProseOutcome::display_only(vec![ProseEvent::Error(ProseError::new(
-            RefusedAction::Command(ProseCommand::INSERT_IMAGE_NAME),
-            ProseRefusal::PictureNotStored,
-        ))])
-    }
-
     /// The live picture blocks addressing one address. Sorted, so two peers
     /// name them in one order.
     pub(super) fn blocks_showing(&self, address: &Validated<ContentHash>) -> Vec<BlockId> {
@@ -798,4 +755,4 @@ fn side(px: ambre_core::Px<ambre_core::Doc>) -> LoroValue {
 /// The unit tests of the `pictures` module.
 #[cfg(test)]
 #[path = "pictures_tests.rs"]
-mod tests;
+pub(crate) mod tests;

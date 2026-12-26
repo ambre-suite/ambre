@@ -1212,9 +1212,13 @@ mod word {
                 &state.doc,
                 &state.roots,
                 &footer,
-                Pos::<crate::message::Page>::from_usize(page),
-                ambre_core::index::Len::<crate::message::Page>::new(3),
+                crate::logic::document::band::BandPage {
+                    page: Pos::<crate::message::Page>::from_usize(page),
+                    count: ambre_core::index::Len::<crate::message::Page>::new(3),
+                    name: None,
+                },
             )
+            .text
         };
         assert_eq!(drawn(0), "page 1", "page one draws its number, never 334");
         assert_eq!(drawn(1), "page 2");
@@ -1239,9 +1243,9 @@ mod word {
             .band_pages
             .get(&(footer, Pos::<crate::message::Page>::ZERO))
             .expect("the first page draws its footer");
-        assert_eq!(first.data().text(), "page 1");
+        assert_eq!(first.run.data().text(), "page 1");
         assert_eq!(
-            first.data().style().map(|style| style.align),
+            first.run.data().style().map(|style| style.align),
             Some(crate::message::Align::Right)
         );
         // The Word export writes the footer back, its field a field.

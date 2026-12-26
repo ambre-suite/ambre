@@ -32,7 +32,7 @@ use ambre_core::{Payload, SnapshotBytes};
 /// Raising it is not a decision about this constant. It is a layout change to a
 /// persisted record, and that obliges a `MIGRATIONS` row which carries an
 /// existing document across it (`SCHEMA-018`, `SCHEMA-009`).
-pub const SCHEMA_VERSION: Version<Schema> = Version::new(8);
+pub const SCHEMA_VERSION: Version<Schema> = Version::new(9);
 
 /// Write the current version into a document's `meta` register.
 ///
@@ -121,6 +121,11 @@ pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[
         to: Version::new(8),
         apply: style_life_v8,
     },
+    SchemaMigration {
+        from: Version::new(8),
+        to: Version::new(9),
+        apply: no_title_v9,
+    },
 ];
 
 /// Version 1 to 2: `meta/defaults` may carry the heading font
@@ -204,6 +209,22 @@ fn table_look_v7(doc: &LoroDoc) -> Result<(), String> {
 /// `gn`, so it reads live. It holds no `nx`, `ls` or `lo`, so a split keeps
 /// the version 7 rule and its paragraphs take no list. So no block moves.
 fn style_life_v8(doc: &LoroDoc) -> Result<(), String> {
+    stamp(doc);
+    doc.commit();
+    Ok(())
+}
+
+/// Version 8 to 9: the document holds no title. The title is the name of the
+/// document, which the relay stores sealed and the page tells the engine
+/// (`PROSE-FEAT-487`).
+///
+/// The step deletes the key. No command ever set it, so each version 8
+/// document stores the empty text there, and no field changes.
+fn no_title_v9(doc: &LoroDoc) -> Result<(), String> {
+    let meta = doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str());
+    if meta.get("title").is_some() {
+        meta.delete("title").map_err(|e| e.to_string())?;
+    }
     stamp(doc);
     doc.commit();
     Ok(())

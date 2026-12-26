@@ -90,7 +90,7 @@ fn a_narrow_canvas_reads_the_text_reflowed_at_its_printed_size() {
 }
 
 /// The colours a test paints with.
-fn palette() -> crate::ui::paint::PagePalette {
+pub(crate) fn palette() -> crate::ui::paint::PagePalette {
     crate::ui::paint::PagePalette {
         sheet: Color::from_rgba8(255, 253, 249, 255),
         rule: Color::from_rgba8(200, 200, 200, 255),
