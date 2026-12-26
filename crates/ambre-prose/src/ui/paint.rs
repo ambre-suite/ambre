@@ -247,7 +247,8 @@ impl ProseUiState {
     ) {
         let mut kept = std::mem::take(&mut self.marker_shapes);
         let mut shapes = std::collections::HashMap::with_capacity(self.shaped.markers.len());
-        for (id, (text, at)) in &self.shaped.markers {
+        for (id, (text, crate::logic::layout::markers::ListMark { at, .. })) in &self.shaped.markers
+        {
             let Some(run) = self.shaped.blocks.get(id) else {
                 continue;
             };

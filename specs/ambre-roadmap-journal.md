@@ -1229,6 +1229,7 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | `[x]` Typed punctuation takes its typographic form | MVP | a straight quote stays straight, and a French text needs its no-break spaces typed by hand. The quotes, the apostrophe and the spaces before `:`, `;`, `!` and `?` take the form of the language of the document, as the text is typed. One undo gives the typed character back, and a code text is left alone. Done when a row binding each reads `verified` |
 | `[x]` The headings of a document open a navigation list | MVP | a reader of a long document has the scroll and the search alone. A list shows the headings by level, marks the one the reader is in, follows each edit of the team, and a press goes to its heading, on a desktop and on a phone. The owner reviews a mockup first. Done when a row binding each reads `verified` |
 | `[x]` A picture lands at the caret and a peer sees it move | MVP | the page never tells the engine where the caret is. An inserted picture lands after the first paragraph, and a peer sees every caret at the start of the document. The page sends the caret as it moves. Done when a row binding each reads `verified` |
+| `[x]` A checklist box and a table cell answer the user | MVP | a press on a checklist box ticks nothing, and `Tab` in a cell types a tab. A press ticks and clears the box. `Tab` goes to the next cell and adds a row after the last one, and `Shift+Tab` goes back. Done when a row binding each reads `verified` |
 
 ### Murmure
 

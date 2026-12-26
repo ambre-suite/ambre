@@ -5,12 +5,13 @@
 use ambre_core::index::Len;
 use ambre_core::{PrintLength, StoredAsI64};
 use ambre_core::{Pt, Rgb, StepDirection};
-use loro::{LoroTree, LoroValue, TreeID};
+use loro::{LoroTree, LoroValue, TreeID, TreeParentId};
 
 use crate::logic::document::{self, AttrKey, RefusalCause, WriteError};
-use crate::logic::outcome::{ProseOutcome, block_id};
+use crate::logic::outcome::{ProseOutcome, block_id, tree_id};
 use crate::message::{
-    BlockType, CellBorder, MergeMode, ProseEvent, ProseRefusal, TableValue, VAlign,
+    BlockId, BlockSeat, BlockType, CellBorder, MergeMode, ProseEvent, ProseRefusal, TableValue,
+    VAlign,
 };
 use ambre_bus::app::grid::{CellPos, CellRect, Col};
 
@@ -276,6 +277,11 @@ impl ProseState {
         if let Some(next) = next {
             return ProseOutcome::display_only(vec![Self::entered(&tree, next)]);
         }
+        // The step passes while suggesting, but a row changes the structure
+        // (`PROSE-FEAT-300`).
+        if self.is_suggesting() {
+            return ProseOutcome::refused(ProseRefusal::NotWhileSuggesting);
+        }
         let last_row = grid.rows.last().copied();
         let row = match self.add_row(&table, last_row) {
             Ok(row) => row,
@@ -287,6 +293,25 @@ impl ProseState {
         };
         let entered = Self::entered(&tree, first);
         self.commit_with(vec![entered])
+    }
+
+    /// The kind of a block and the cell that holds it, for a key that asks
+    /// (`PROSE-UI-503`).
+    pub(super) fn seat_of(&self, block: &BlockId) -> BlockSeat {
+        let tree = document::blocks(&self.doc);
+        let mut cell = Some(tree_id(*block));
+        while let Some(at) = cell
+            && document::block_type_of(&tree, &at) != Some(BlockType::TableCell)
+        {
+            cell = match tree.parent(at) {
+                Some(TreeParentId::Node(parent)) => Some(parent),
+                _ => None,
+            };
+        }
+        BlockSeat {
+            kind: self.block_type_of(block),
+            cell: cell.map(block_id),
+        }
     }
 
     /// The event that puts the caret at the start of a cell.

@@ -610,8 +610,8 @@ pub enum ProseEvent {
     FindUpdated        { current: Option<Pos<Match>> },
     /// The live styles and the look of each row (`PROSE-STYLE-084`).
     StylesListed { styles: Vec<StyleChoice>, looks: Vec<StyleLook> },
-    /// The kind of a block, answering `ReadBlockKind` (`PROSE-UI-503`).
-    BlockKind { block_id: BlockId, kind: Option<BlockType> },
+    /// The kind of a block and the cell that holds it, answering `ReadBlockKind` (`PROSE-UI-503`).
+    BlockKind { block_id: BlockId, seat: BlockSeat },
     /// The style of the open edit view left the document (`PROSE-STYLE-083`).
     StyleLost(StyleId),
     FootnotesUpdated   { notes: Vec<FootnoteEntry> },

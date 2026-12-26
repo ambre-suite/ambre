@@ -1852,6 +1852,44 @@ fn a_viewer_neither_aligns_nor_removes_a_picture() {
     }
 }
 
+/// The box a viewer presses sends the command of an editor,
+/// which is dropped before the engine.
+#[test]
+fn a_viewer_ticks_no_box() {
+    use ambre_prose::message::{BlockInit, ListStyle, ProseCommand, TodoMark};
+    for (role, writes) in [(Role::Viewer, false), (Role::Editor, true)] {
+        let (mut state, _ui, sync) = harness();
+        let mut prose =
+            ambre_prose::ProseState::with_peer(ambre_core::PeerId::new(7)).expect("a document");
+        prose.handle_command(ProseCommand::InsertBlock {
+            parent_id: None,
+            after_id: Some(prose.root_blocks()[0]),
+            init: BlockInit::ListItem {
+                style: ListStyle::Todo(TodoMark::Open),
+            },
+            style_id: None,
+        });
+        let block_id = prose.root_blocks()[1];
+        let document_id = Id::<Document>::mint();
+        let mut doc = LiveDoc::new(DocState::Prose(Box::new(prose)));
+        doc.role = role;
+        state.docs.insert(document_id, doc);
+        state.grant_identity(document_id);
+        state.handle_logic_command(LogicCommand::App {
+            document_id,
+            command: AppCommand::Prose(ProseCommand::SetListStyle {
+                block_id,
+                style: ListStyle::Todo(TodoMark::Done),
+            }),
+        });
+        state.answer_pass();
+        let sent = sync
+            .try_iter()
+            .any(|command| matches!(command, SyncCommand::SendUpdate { .. }));
+        assert_eq!(sent, writes, "{role:?}");
+    }
+}
+
 /// A viewer copies the text and a picture: the clipboard answers each, and
 /// nothing leaves for the server.
 #[test]

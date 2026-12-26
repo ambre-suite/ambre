@@ -22,6 +22,8 @@ pub mod caret;
 pub(crate) mod caret_table;
 /// The selection of cells: a rectangle of one table's grid.
 pub mod cell_selection;
+/// The box of a checklist item, and the press that ticks it.
+mod checkbox;
 /// The page column and the camera over it.
 pub mod column;
 /// The command registry: one command per affordance of the shell.

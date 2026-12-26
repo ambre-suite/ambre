@@ -28,7 +28,7 @@
 | `prose-images` | A picture in the document. | implemented | 92 |  |
 | `prose-import-export` | A user opens a document that came from Word, from a web page or from a Markdown file. | implemented | 145 |  |
 | `prose-inline-styles` | Bold, italic, colour, size, links: formatting applied to a range of text, and the paragraph settings underneath it. | implemented | 51 |  |
-| `prose-lists` | Bulleted, numbered and checkbox lists, nested to any depth. | implemented | 35 |  |
+| `prose-lists` | Bulleted, numbered and checkbox lists, nested to any depth. | implemented | 39 |  |
 | `prose-pagination` | A document becomes a sequence of measured pages. | implemented | 70 |  |
 | `prose-pdf-export` | Prose's half of the shared PDF export (`ambre-spec-pdf-export.md`): the pagination the file reuses, the links it carries, and the language it declares. | implemented | 12 |  |
 | `prose-ruler` | A graduated scale above the page, in centimetres or in inches, and a second one beside it. | implemented | 43 |  |
@@ -37,7 +37,7 @@
 | `prose-style-management` | A user makes a style from the text in front of them, edits it, renames it and deletes it. | implemented | 84 |  |
 | `prose-table-configuration` | How a writer sets up a table: its size, its cells and borders, its rows and columns, its header and its place. | implemented | 81 |  |
 | `prose-table-of-contents` | A list of the document's headings, with the page each one starts on. | implemented | 16 |  |
-| `prose-tables` | A grid of cells inside the document. | implemented | 51 |  |
+| `prose-tables` | A grid of cells inside the document. | implemented | 55 |  |
 | `prose-tabs` | A tab moves the text after it to the next stop of its line. | implemented | 27 |  |
 | `prose-text-editing` | Typing, deleting, splitting and joining paragraphs. | implemented | 50 |  |
 | `prose-typographic-punctuation` | A keyboard types straight quotes and plain spaces. | implemented | 14 |  |
@@ -50,4 +50,4 @@
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**34 features: 29 implemented, 4 partial, 1 design-only. 1438 contract rows, 0 loose.**
+**34 features: 29 implemented, 4 partial, 1 design-only. 1446 contract rows, 0 loose.**

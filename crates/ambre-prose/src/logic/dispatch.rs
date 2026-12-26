@@ -357,7 +357,7 @@ impl ProseState {
             ProseCommand::ReadBlockKind { block_id } => {
                 ProseOutcome::display_only(vec![ProseEvent::BlockKind {
                     block_id,
-                    kind: self.block_type_of(&block_id),
+                    seat: self.seat_of(&block_id),
                 }])
             }
             ProseCommand::CopyRange {

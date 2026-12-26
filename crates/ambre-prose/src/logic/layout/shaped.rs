@@ -58,9 +58,9 @@ pub struct ShapedLayout {
     pub pictures: HashMap<TreeID, Arc<PictureShape>>,
     /// The marker every list item of the window draws: a bullet or its
     /// number, which the view shapes in the item's style.
-    /// The text of each list item's marker, and where it starts from the
-    /// left edge of the item's text.
-    pub markers: HashMap<TreeID, (String, Px<Doc>)>,
+    /// The text of each list item's marker, with the style of the item and
+    /// where the marker starts from the left edge of its text.
+    pub markers: HashMap<TreeID, (String, super::markers::ListMark)>,
     /// Where each text block a cell of `tables` holds sits: its table, its
     /// cell and its place in the cell.
     cells: HashMap<TreeID, CellAt>,
@@ -191,7 +191,10 @@ impl ShapedLayout {
 
     /// The same layout, with the markers of the list items of its window.
     #[must_use]
-    pub fn with_markers(mut self, markers: HashMap<TreeID, (String, Px<Doc>)>) -> Self {
+    pub fn with_markers(
+        mut self,
+        markers: HashMap<TreeID, (String, super::markers::ListMark)>,
+    ) -> Self {
         self.markers = markers;
         self
     }

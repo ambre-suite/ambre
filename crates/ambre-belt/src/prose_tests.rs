@@ -9,6 +9,7 @@ use crate::relay::Relay;
 const ENTER: &str = "\u{E007}";
 const BACKSPACE: &str = "\u{E003}";
 const DELETE: &str = "\u{E017}";
+const TAB: &str = "\u{E004}";
 const ESCAPE: &str = "\u{E00C}";
 const SHIFT: &str = "\u{E008}";
 const CONTROL: &str = "\u{E009}";
@@ -1739,4 +1740,94 @@ async fn a_peer_sees_the_caret_of_a_user_move() {
         at.1 > typed.1 && at.0.abs_diff(start.0) <= 2
     })
     .await;
+}
+
+/// The middle of the leftmost mark the top of the page draws, on the canvas.
+async fn first_mark(page: &Page) -> (u32, u32) {
+    let shot = page.canvas_shot().await;
+    let inked = |x: u32, y: u32| shot.get_pixel(x, y).0.iter().all(|channel| *channel < 0x80);
+    let column = |x: u32| (90..200).filter(|y| inked(x, *y)).collect::<Vec<_>>();
+    let x0 = (90..600)
+        .find(|x| !column(*x).is_empty())
+        .expect("the page draws a mark");
+    let rows = column(x0);
+    (x0, (rows[0] + rows[rows.len() - 1]) / 2)
+}
+
+/// `PROSE-UI-570`: a press on the box of a checklist item ticks it, a second
+/// press clears it, and one undo takes a press back. The next letter lands
+/// where the caret was.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build and chromedriver; run just test-browser"
+)]
+async fn a_press_on_a_checklist_box_ticks_and_clears_it() {
+    let page = Page::new_document("prose").await;
+    click_page(&page).await;
+    pick_from_menu(&page, "Task list").await;
+    wait_markdown(&page, &["[ ]"]).await;
+    // The export took the focus. The item lands under the paragraph that
+    // keeps the caret, so a click and a chord put it in the item.
+    click_page(&page).await;
+    chord(&page, &[CONTROL], END).await;
+    type_text(&page, "milk").await;
+    wait_markdown(&page, &["[ ] milk"]).await;
+    let (x, y) = first_mark(&page).await;
+    let (ox, oy) = page.canvas_origin().await;
+    let at = (ox + f64::from(x) + 4.0, oy + f64::from(y));
+    let press_box = json!([drag(at, at, 0)]);
+    page.browser.perform(press_box.clone()).await;
+    wait_markdown(&page, &["[x] milk"]).await;
+    page.browser.perform(press_box.clone()).await;
+    wait_markdown(&page, &["[ ] milk"]).await;
+    page.browser.perform(press_box.clone()).await;
+    chord(&page, &[CONTROL], "z").await;
+    wait_markdown(&page, &["[ ] milk"]).await;
+    page.browser.perform(press_box).await;
+    type_text(&page, "y").await;
+    wait_markdown(&page, &["[x] milky"]).await;
+}
+
+/// `PROSE-UI-567`, `PROSE-UI-568`, `PROSE-UI-572`: Tab walks the cells of a
+/// table and Shift with Tab walks back, over the text it selects. Tab in the
+/// last cell adds a row, and the letters typed at once land in it.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build and chromedriver; run just test-browser"
+)]
+async fn tab_walks_the_cells_of_a_table_and_adds_a_row() {
+    let page = Page::new_document("prose").await;
+    click_page(&page).await;
+    pick_from_menu(&page, "Table").await;
+    press(&page, &[ENTER]).await;
+    page.wait_announced("Table cell, empty").await;
+    // The size the picker shows depends on where the pointer rests.
+    let table = |text: &str| -> Vec<String> {
+        let lines = text.lines().filter(|line| line.starts_with('|'));
+        lines.map(str::to_owned).collect()
+    };
+    let empty = table(&wait_markdown(&page, &["| ---"]).await);
+    let cols = empty[0].matches('|').count() - 1;
+    // One line of dashes stands between the head and the rows.
+    let cells = cols * (empty.len() - 1);
+    // The export took the focus: the keys carry the caret back to the first
+    // cell.
+    click_page(&page).await;
+    chord(&page, &[CONTROL], HOME).await;
+    press(&page, &[DOWN]).await;
+    let keys: Vec<&str> = ["x", TAB].repeat(cells);
+    press(&page, &keys).await;
+    type_text(&page, "y").await;
+    // Back to the last cell of the old rows, whose text the letter replaces.
+    chord(&page, &[SHIFT], TAB).await;
+    type_text(&page, "z").await;
+    let text = wait_markdown(&page, &["| z |"]).await;
+    let filled = table(&text);
+    assert_eq!(filled.len(), empty.len() + 1, "one more row: {text}");
+    assert_eq!(text.matches('x').count(), cells - 1, "{text}");
+    assert!(filled[filled.len() - 1].starts_with("| y"), "{text}");
+    assert!(filled[filled.len() - 2].ends_with("| z |"), "{text}");
+    assert!(!text.contains('\t'), "no tab in the text: {text}");
 }

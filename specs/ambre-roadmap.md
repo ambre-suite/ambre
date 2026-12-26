@@ -160,7 +160,6 @@ Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` A checklist box and a table cell answer the user | MVP | a press on a checklist box ticks nothing, and `Tab` in a cell types a tab. A press ticks and clears the box. `Tab` goes to the next cell and adds a row after the last one, and `Shift+Tab` goes back. Done when a row binding each reads `verified` |
 | `[ ]` A user finds and replaces in a document | MVP | the engine finds and replaces, and the page has no panel and no key for it. `Ctrl+F` and `Ctrl+H` open the panel the other applications share, with next, previous, replace and replace all. Done when a row binding each reads `verified` |
 | `[ ]` A user writes a header, a footer and a page number | MVP | the engine lays out and exports the two bands, and only an import creates one. A user adds a header and a footer, aligns them, inserts the page number, the page count, the date and the title, and gives the first page its own. Done when a row binding each reads `verified` |
 | `[ ]` A user adds a footnote | MVP | the engine numbers and lays out footnotes, and only an import creates one. A user adds and removes a footnote, and a press goes from the call to the note and back. Done when a row binding each reads `verified` |

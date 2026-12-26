@@ -333,7 +333,7 @@ pub struct ProseUiState {
     /// Whether the layout in force may show an old kind of a block.
     pub(crate) kinds: KindsShown,
     /// The kind the Logic thread told of a block, for the key that asked.
-    pub(crate) kind_told: Option<(BlockId, Option<crate::message::BlockType>)>,
+    pub(crate) kind_told: Option<(BlockId, crate::message::BlockSeat)>,
     /// The input held meanwhile, replayed in order once it is answered.
     pub(crate) queued: VecDeque<crate::ui::input::ProseInput>,
 }
@@ -534,14 +534,14 @@ impl ProseUiState {
                 }
             }
             ProseEvent::DocUpdated { .. } => self.changed = Changed::Changed,
-            ProseEvent::CellEntered { block, .. } => self.place_caret(*block, Pos::<DocChar>::ZERO),
+            ProseEvent::CellEntered { block, .. } => self.enter_cell(*block),
             ProseEvent::WordCountUpdated { count } => self.word_count = *count,
             ProseEvent::SelectionMarks {
                 anchor,
                 focus,
                 marks,
             } => self.take_marks(*anchor, *focus, marks),
-            ProseEvent::BlockKind { block_id, kind } => self.kind_told = Some((*block_id, *kind)),
+            ProseEvent::BlockKind { block_id, seat } => self.kind_told = Some((*block_id, *seat)),
             ProseEvent::StylesListed { styles, looks } => self.take_styles(styles, looks),
             ProseEvent::TocUpdated { block_id, toc } => {
                 match self.tocs.iter_mut().find(|(id, _)| id == block_id) {
