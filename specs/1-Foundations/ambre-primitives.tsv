@@ -6564,8 +6564,6 @@ ambre-logic | src/duplicate.rs | crate::duplicate | LogicState::is_making() | re
 ambre-server | src/db/trash.rs | crate::db::trash | begin_erasure::OWNED | const | &str	free-text	SQL query
 ambre-server | src/trash.rs | crate::trash | ERASED_AT_ONCE | const | usize	foreign-api	the number of futures for_each_concurrent runs at once
 ambre-toile | src/logic/state/duplicate.rs | crate::logic::state::duplicate | <Copied<'_> as Rules>::key() | ret | Option<String>	foreign-api	the map key LoroMap::insert takes
-ambre-toile | src/logic/state/duplicate.rs | crate::logic::state::duplicate | Copied<'_>::moved() | ret | Option<String>	foreign-api	the address of a picture as a register or a map key of Loro holds it
-ambre-toile | src/logic/state/duplicate.rs | crate::logic::state::duplicate | Copied<'_>::moved(address) | param | &str	foreign-api	the address of a picture as a register or a map key of Loro holds it, parsed at once
 ambre-core | src/encoded.rs | crate::encoded | <SealedDevice as EncodedKind>::LENGTHS | const | Option<&'static[usize]>	generic	length constants: the length a read holds a sealed device name to
 ambre-core | src/encoded.rs | crate::encoded | DEVICE_NAME_LEN | const | usize	generic	length constant
 ambre-core | src/encoded.rs | crate::encoded | SEALED_DEVICE_LENGTHS | const | &[usize]	generic	length constants
