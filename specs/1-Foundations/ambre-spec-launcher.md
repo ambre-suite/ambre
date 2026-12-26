@@ -780,6 +780,7 @@ holds the kinds, their monograms, their generic labels and the creatable list. T
 | a row's leave is chosen | a modal names the document and asks; confirming sends the signed departure, and the row leaves once it is written (`CHROME-540`) |
 | a document is open and renamed from its header | the same path as the row's rename (`CHROME-263`) |
 | the home on a phone | a tab bar on the bottom edge, a creation button over it, rows of two lines (`CHROME-525`, `CHROME-526`, `CHROME-527`) |
+| an account deleted here or on another device | the page locks, and the sign-in panel says that the account is deleted (`CHROME-683`) |
 
 These rows start from an answer, a peer or the browser, and from no act of the user.
 
@@ -791,7 +792,6 @@ These rows start from an answer, a peer or the browser, and from no act of the u
 | a return that carries an error, or one this tab did not start | the sign-in panel says that the sign-in did not finish (`CHROME-560`) |
 | a kept session the relay refuses at boot | the sign-in panel says that the session on this device ended (`CHROME-561`) |
 | a session the user ended on another device | the page locks, and the sign-in panel says who ended it and what stays (`CHROME-678`) |
-| an account deleted here or on another device | the page locks, and the sign-in panel says that the account is deleted (`CHROME-683`) |
 | a relay out of reach at boot | the home says that it cannot reach the relay and tries again (`CHROME-562`) |
 | a sign-in the relay refuses or does not answer | the panel names the failure, and its control shows idle (`CHROME-589`) |
 | a provider account holds its keys | a passphrase field opens them, then the list appears (`CHROME-097`) |
