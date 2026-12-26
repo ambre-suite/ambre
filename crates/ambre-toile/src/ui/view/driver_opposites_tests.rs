@@ -154,6 +154,26 @@ fn an_act_on_a_selection_comes_off_after_the_board_is_opened_again() {
     }
 }
 
+/// `TOILE-UI-081`: one reaction on two pressed shapes puts the emoji on both.
+#[test]
+fn one_reaction_reaches_every_pressed_element() {
+    let mut wired = Wired::selecting(0);
+    wired.state.set_user_id(Id::<User>::mint());
+    wired.pick_shape();
+    wired.rig.shift_click(OTHER.0, OTHER.1);
+    wired.settle();
+    let selected = wired.rig.view.selection.clone();
+    assert_eq!(selected.len(), 2, "the two presses select two shapes");
+    wired.run(menu::REACT_HEART, Reach::Palette);
+    let shown = &wired.rig.view.display.reactions;
+    for id in &selected {
+        assert!(
+            shown.iter().any(|(target, _)| target == id),
+            "{id:?} took no reaction"
+        );
+    }
+}
+
 /// `TOILE-UI-538`: a shape drawn with the tool leaves by the entry that
 /// deletes it, in a later session, on a press.
 #[test]

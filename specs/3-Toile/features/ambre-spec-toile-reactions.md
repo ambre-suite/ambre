@@ -64,7 +64,7 @@ is `features/ambre-spec-toile-menus.md` and is not restated here.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TOILE-UI-081` | `POST` | One reaction gesture MUST apply to every element of the selection. | this spec section 4 | `ambre_toile::ui::menu::tests::react_emoji_resolves_to_one_command_for_the_selection` -- it resolves one entry against two selected elements and reads one command for both, carrying the picker's glyph | none | verified |
+| `TOILE-UI-081` | `POST` | One reaction gesture MUST apply to every element of the selection. | this spec section 4 | `ambre_toile::ui::menu::tests::react_emoji_resolves_to_one_command_for_the_selection` -- it resolves one entry against two selected elements and reads one command for both, carrying the picker's glyph; `ambre_toile::ui::view::driver::view_tests::opposites::one_reaction_reaches_every_pressed_element` -- it presses two shapes, runs the entry and reads a badge on each | none | verified |
 | `TOILE-UI-300` | `POST` | The entry of an emoji the user has on the selection MUST take back this user's own emoji, and only their own. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::opposites::an_act_on_a_selection_comes_off_after_the_board_is_opened_again` -- the per-user half is held by `TOILE-FEAT-065` | none | verified |
 | `TOILE-UI-301` | `FRAME` | The picker MUST NOT place an emoji it does not show: it has four entries. | this spec section 4; section 5 | structural -- the arm matches the four fixed command ids and looks their glyph up in the same table the menu renders from | none | verified |
 
