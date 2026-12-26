@@ -6,10 +6,8 @@
 //! cursor rides the characters around it. So the view sends a sample only for
 //! a move its text does not tell (`PROSE-174`).
 
-use ambre_core::index::Pos;
-
 use crate::logic::document::rebase;
-use crate::message::{BlockId, DocChar, ProseCommand, TextEdit};
+use crate::message::{ProseCommand, TextStep};
 use crate::ui::state::{ProseUiState, SendResult};
 
 impl ProseUiState {
@@ -34,13 +32,15 @@ impl ProseUiState {
 
     /// Move the caret last told by edits of the text, as each peer does. A
     /// deletion that takes the character a peer's cursor rides forgets it.
-    /// Text typed there next may fall on either side of that cursor.
-    pub(super) fn carry_told(&mut self, edits: &[TextEdit]) {
-        for edit in edits {
+    /// Text typed there next may fall on either side of that cursor. Text that
+    /// went to another block took the character too: a peer's cursor stays
+    /// where it was.
+    pub(super) fn carry_told(&mut self, steps: &[TextStep]) {
+        for step in steps {
             self.caret_told = self.caret_told.and_then(|mut told| {
-                told.offset = carried(edit, told.block_id, told.offset)?;
-                if let Some((block, offset)) = &mut told.anchor {
-                    *offset = carried(edit, *block, *offset)?;
+                (told.block_id, told.offset) = carried(step, (told.block_id, told.offset))?;
+                if let Some(anchor) = told.anchor {
+                    told.anchor = Some(carried(step, anchor)?);
                 }
                 Some(told)
             });
@@ -48,11 +48,17 @@ impl ProseUiState {
     }
 }
 
-/// Where `edit` moves `offset` of `block`. `None` when it deletes the character
-/// there.
-fn carried(edit: &TextEdit, block: BlockId, offset: Pos<DocChar>) -> Option<Pos<DocChar>> {
-    let taken = edit.block_id == block
-        && edit.delta.is_negative()
-        && (edit.at..edit.at + edit.delta.magnitude()).contains(&offset);
-    (!taken).then(|| rebase::through_all(offset, block, std::slice::from_ref(edit)))
+/// Where `step` moves a place. `None` when it takes the character there out of
+/// its block.
+fn carried(step: &TextStep, place: rebase::Place) -> Option<rebase::Place> {
+    let (block, offset) = place;
+    let taken = match step {
+        TextStep::Edit(edit) => {
+            edit.block_id == block
+                && edit.delta.is_negative()
+                && (edit.at..edit.at + edit.delta.magnitude()).contains(&offset)
+        }
+        TextStep::Move(moved) => moved.from == block && offset >= moved.at,
+    };
+    (!taken).then(|| rebase::through_all(place, std::slice::from_ref(step)))
 }

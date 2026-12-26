@@ -1,3 +1,5 @@
+use ambre_core::index::Pos;
+
 use super::*;
 use crate::message::BlockId;
 
@@ -14,7 +16,7 @@ fn run(at: u32, delta: i64) -> TextEdit {
 #[test]
 fn a_change_the_view_did_not_draw_is_numbered_and_queued() {
     let mut sync = CatchUp::default();
-    let (origin, seq, _, _) = sync.stamp(ChangeSource::Import, vec![run(0, 3)]);
+    let (origin, seq, _, _) = sync.stamp(ChangeSource::Import, vec![run(0, 3).into()]);
     assert_eq!(origin, crate::message::ChangeOrigin::Remote);
     assert_eq!(seq, ambre_core::Seq::nth(1));
     assert_eq!(sync.rebase(run(2, 1)), Some(run(5, 1)));
@@ -23,7 +25,7 @@ fn a_change_the_view_did_not_draw_is_numbered_and_queued() {
 #[test]
 fn a_change_the_view_has_seen_moves_nothing() {
     let mut sync = CatchUp::default();
-    sync.stamp(ChangeSource::Import, vec![run(0, 3)]);
+    sync.stamp(ChangeSource::Import, vec![run(0, 3).into()]);
     sync.seen = ambre_core::Seq::nth(1);
     assert_eq!(sync.rebase(run(2, 1)), Some(run(2, 1)));
 }
@@ -37,7 +39,7 @@ fn a_drawing_the_document_did_not_follow_is_taken_back() {
     let (origin, seq, _, edits) = sync.stamp(ChangeSource::Command, Vec::new());
     assert_eq!(origin, crate::message::ChangeOrigin::Remote);
     assert_eq!(seq, ambre_core::Seq::nth(1));
-    assert_eq!(edits, vec![run(4, -2)]);
+    assert_eq!(edits, vec![run(4, -2).into()]);
 }
 
 /// Several people wrote the text one deletion takes, so the document reports
@@ -49,9 +51,12 @@ fn a_deletion_reported_in_several_runs_is_the_one_the_view_drew() {
         ..CatchUp::default()
     };
     let runs = vec![run(0, -1), run(0, -2), run(0, -2)];
-    let (origin, _, _, edits) = sync.stamp(ChangeSource::Command, runs);
+    let (origin, _, _, edits) = sync.stamp(
+        ChangeSource::Command,
+        rebase::joined(runs).into_iter().map(Into::into).collect(),
+    );
     assert_eq!(origin, crate::message::ChangeOrigin::Local);
-    assert_eq!(edits, vec![run(0, -5)]);
+    assert_eq!(edits, vec![run(0, -5).into()]);
 }
 
 /// A place in a text: a block, and an offset in it.
@@ -261,9 +266,11 @@ fn three_unseen(state: &mut ProseState, body: BlockId) {
         bands.header_first,
         bands.footer_first,
     ];
-    let edits = blocks.map(|block| TextEdit {
-        block_id: block.expect("the block exists"),
-        ..run(0, 3)
+    let edits = blocks.map(|block| {
+        TextStep::Edit(TextEdit {
+            block_id: block.expect("the block exists"),
+            ..run(0, 3)
+        })
     });
     state.catchup.stamp(ChangeSource::Import, edits.to_vec());
 }

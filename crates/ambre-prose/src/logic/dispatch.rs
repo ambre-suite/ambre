@@ -516,7 +516,7 @@ impl ProseState {
             ProseCommand::ReplaceOne { replacement } => self.replace_one(&replacement),
             ProseCommand::ReplaceAll { replacement } => self.replace_all(&replacement),
             ProseCommand::SuggestSpelling { block_id, range } => {
-                self.suggest_spelling(block_id, range, range)
+                self.suggest_spelling((block_id, range), (block_id, range))
             }
             ProseCommand::CorrectSpelling {
                 block_id,

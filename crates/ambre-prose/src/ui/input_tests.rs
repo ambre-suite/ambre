@@ -611,7 +611,8 @@ fn a_control_pressed_during_a_wait_keeps_its_turn() {
 }
 
 /// `PROSE-UI-143`, `PROSE-UI-027`: a change elsewhere and an event carrying
-/// no change keep the draft; deleting its block drops it.
+/// no change keep the draft; deleting its block drops it there. The letter goes
+/// on in the paragraph the caret goes to.
 #[test]
 fn the_draft_is_dropped_only_with_its_block() {
     let mut rig = Rig::new(&["one", "two"]);
@@ -643,7 +644,10 @@ fn the_draft_is_dropped_only_with_its_block() {
         &mut other,
         ProseCommand::DeleteBlock { block_id: second },
     );
-    assert!(rig.ui.draft.is_empty());
+    assert!(!rig.ui.draft.touches(second));
+    rig.deliver();
+    rig.lay();
+    assert_eq!(rig.ui.shown_text(first).as_deref(), Some("xone!"));
 }
 
 /// `PROSE-UI-143`, `PROSE-UI-178`: deleting a table takes its cells with it,
@@ -1414,25 +1418,26 @@ fn a_point_resolves_to_the_offset_drawn_there_under_zoom_and_scroll() {
     }
 }
 
-/// `PROSE-UI-184`: an insertion the document refuses, because its block was
-/// deleted meanwhile, leaves the view on the text the document holds.
+/// `PROSE-UI-184`: an insertion the document refuses leaves the view on the
+/// text the document holds. No key asks for one, so the test names a block
+/// that is not there.
 #[test]
 fn a_refused_insertion_leaves_the_view_on_the_documents_text() {
     let mut rig = Rig::new(&["one", "two"]);
     let (first, second) = (rig.blocks()[0], rig.blocks()[1]);
-    let mut other = a_collaborator(&rig);
     rig.ui.set_caret((second, Pos::<DocChar>::new(3)));
     rig.type_text("!");
-    receive(
-        &mut rig,
-        &mut other,
-        ProseCommand::DeleteBlock { block_id: second },
-    );
+    for command in &mut rig.outbox {
+        if let ProseCommand::InsertText { block_id, .. } = command {
+            block_id.peer = ambre_core::PeerId::new(77);
+        }
+    }
     rig.deliver();
     rig.lay();
     assert!(rig.ui.inflight.is_empty());
     assert!(rig.ui.draft.is_empty());
-    assert_eq!(rig.caret().block_id, first);
+    assert_eq!(rig.ui.shown_text(second).as_deref(), Some("two"));
+    rig.ui.set_caret((first, Pos::<DocChar>::new(3)));
     rig.type_text("s");
     rig.deliver();
     assert_eq!(rig.logic.text_of(&first).as_deref(), Some("ones"));

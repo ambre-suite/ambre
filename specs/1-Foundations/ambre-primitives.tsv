@@ -2080,6 +2080,7 @@ ambre-convert | src/engine/prose/html_read/picture.rs | crate::engine::prose::ht
 ambre-convert | src/engine/prose/html_read/picture.rs | crate::engine::prose::html_read::picture | Reader::ends_on_picture() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-convert | src/engine/prose/html_read/rtf.rs | crate::engine::prose::html_read::rtf | pictures(rtf) | param | &str	foreign-api	the RTF another program wrote, read once
 ambre-convert | src/engine/prose/html_read/rtf.rs | crate::engine::prose::html_read::rtf | ASIDE | const | [&str;3]	foreign-api	the control words of the RTF format whose groups a paste skips
+ambre-prose | src/logic/carried.rs | crate::logic::carried | Letters.0 | field | Vec<char>	free-text	the user text as characters, read to find which of them a peer moved
 ambre-prose | src/logic/clipboard/html_write.rs | crate::logic::clipboard::html_write | ELEMENTS | const | [(MarkRoot,&str);7]	generic	each flag mark with the HTML element name a copy writes for it, in nesting order
 ambre-prose | src/logic/clipboard/html_write.rs | crate::logic::clipboard::html_write | ListElement::close() | ret | &'static str	generic	the closing tag of a list element, spelled from the enum that carries its style
 ambre-prose | src/logic/clipboard/html_write.rs | crate::logic::clipboard::html_write | ListElement::open() | ret | &'static str	generic	the opening tag of a list element, spelled from the enum that carries its style

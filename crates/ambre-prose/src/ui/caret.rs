@@ -94,7 +94,9 @@ impl ProseUiState {
             Pos<crate::logic::layout::run::Flow>,
             &crate::logic::layout::place::BlockLayout,
         )| {
+            // A layout that still waits for its end may hold a block twice.
             (if after { *at > index } else { *at < index })
+                && b.block_id != tree_id(block)
                 && self.shaped.blocks.contains_key(&b.block_id)
         };
         let found = if after {

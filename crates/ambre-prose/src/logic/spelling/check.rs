@@ -405,21 +405,20 @@ impl ProseState {
     /// sent it. It writes nothing.
     pub(in crate::logic) fn suggest_spelling(
         &mut self,
-        block: BlockId,
-        range: Span<DocChar>,
-        asked: Span<DocChar>,
+        (block, range): (BlockId, Span<DocChar>),
+        asked: (BlockId, Span<DocChar>),
     ) -> ProseOutcome {
         let (Some(error), Some(dictionary)) =
             (self.error_at(block, range), self.spelling.dictionary)
         else {
             return ProseOutcome::display_only(vec![ProseEvent::SpellingSuggestions {
-                block_id: block,
-                range: asked,
+                block_id: asked.0,
+                range: asked.1,
                 suggestions: Vec::new(),
             }]);
         };
         let ticket = ambre_bus::next_request();
-        self.spelling.suggesting.insert(ticket, (block, asked));
+        self.spelling.suggesting.insert(ticket, asked);
         self.spelling.outbox.push((
             ticket,
             Conversion::SuggestSpelling(SpellSuggest {

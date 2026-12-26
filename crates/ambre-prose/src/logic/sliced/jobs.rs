@@ -433,7 +433,7 @@ impl ProseState {
                 },
             );
         }
-        if let Some(moved) = self.text_changed(super::super::catchup::ChangeSource::Command) {
+        if let Some(moved) = self.text_changed(super::super::catchup::ChangeSource::Command, None) {
             display.insert(usize::from(update.is_some()), moved);
         }
         ProseOutcome {

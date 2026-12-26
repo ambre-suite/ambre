@@ -92,6 +92,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-143` | `POST` | The draft MUST be dropped only when the block it is anchored in, or a block holding it, is deleted. | this spec section 3 | `ambre_prose::ui::input_tests::the_draft_is_dropped_only_with_its_block`; `::deleting_a_table_drops_the_draft_in_its_cell` | none | verified |
 | `PROSE-UI-178` | `POST` | When that block is deleted, the caret MUST collapse to the nearest confirmed position. | this spec section 3 | `ambre_prose::ui::input_tests::the_caret_of_a_deleted_block_collapses_beside_it`; `::deleting_a_table_drops_the_draft_in_its_cell`; `::a_caret_in_a_cell_deletes_and_never_goes_missing` -- cells emptied put it in the first one, and a row a peer deletes puts it beside the table | none | verified |
 | `PROSE-UI-182` | `POST` | An edit sent before the view took a concurrent change MUST land where it was typed, and the view and the document MUST end on one text. | this spec section 3 | `ambre_prose::ui::input_tests::typing_in_flight_and_a_remote_deletion_land_on_one_text`; `::a_remote_insertion_before_the_draft_shifts_it`; `::a_word_typed_after_an_undone_deletion_stays_whole` -- an undo tells the view what it put back; `ambre_prose::ui::input_tests::race::the_view_the_document_and_the_peer_end_on_one_text`; `::every_letter_typed_over_a_selection_is_kept` -- a peer types, deletes and adds a note meanwhile; `::letters_typed_over_a_selection_a_peer_types_in_are_all_kept`; `::letters_typed_over_a_selection_a_peer_deletes_are_all_kept`; `::a_paste_crosses_a_deletion_of_a_peer_and_lands_whole`; `ambre_prose::logic::document::rebase::tests::both_orders_land_on_one_text` | none | verified |
+| `PROSE-UI-584` | `POST` | When a peer parts a paragraph, joins two or deletes one, a caret, a selection and an edit on its way MUST follow the text they stand in. With that text gone, they MUST go where `PROSE-UI-178` puts the caret, and a letter typed there MUST be kept. | this spec section 3 | `ambre_prose::ui::input_tests::race::a_letter_typed_after_a_peer_parts_the_paragraph_stays_with_its_text`; `::a_letter_typed_after_a_peer_joins_two_paragraphs_stays_with_its_text`; `::a_selection_follows_its_text_through_a_part_and_a_join`; `::a_selection_left_with_no_text_takes_none`; `::a_letter_typed_in_a_paragraph_a_peer_deletes_is_kept`; `::the_caret_follows_its_text_through_the_undo_of_a_peer`; `::the_caret_finds_its_text_after_many_changes_at_once`; `::the_view_the_document_and_the_peer_end_on_one_text`; `ambre_prose::logic::document::rebase::tests::an_edit_and_a_moved_text_land_on_one_document`; `::a_caret_and_the_end_of_a_range_part_at_the_cut` | none | verified |
 | `PROSE-UI-183` | `FRAME` | Input that follows a split or a deletion across blocks MUST wait until the document has taken it, and MUST then land in the text it left. | this spec section 3 | `ambre_prose::ui::input_tests::typing_right_after_enter_lands_in_the_new_paragraph`; `ambre_belt::prose::tests::enter_splits_a_paragraph_and_backspace_joins_it_back` -- browser tier: `Enter` and three keys sent in one action, then the Markdown export reads the keys at the start of the new paragraph | none | verified |
 | `PROSE-UI-502` | `FRAME` | Input that follows a command which adds or removes a block, an undo or a redo MUST wait for its answer, whichever control sent it. | this spec section 3; `PROSE-UI-183` | `ambre_prose::ui::input_tests::a_letter_typed_right_after_an_undo_lands_where_it_puts_the_caret`; `::a_letter_typed_right_after_a_table_is_deleted_is_kept`; `::a_letter_typed_right_after_a_cell_is_emptied_is_kept`; `::a_control_pressed_during_a_wait_keeps_its_turn`; `::a_command_that_moves_no_block_leaves_during_a_wait`; `ambre_prose::ui::input_tests::refresh::every_command_that_changes_the_blocks_holds_the_inputs_after_it`; `ambre_app::host::prose::view::tests::a_letter_after_a_command_of_a_control_waits_for_it` -- wasm tier: each command, then a letter before the next frame | none | verified |
 | `PROSE-UI-198` | `FAIL` | Input held past its bound MAY lose a key or a pointer input, and MUST NOT lose text: a run typed or committed MUST join the text held before it. | this spec section 3 | `ambre_prose::ui::input_tests::held_text_is_never_dropped` | none | verified |
@@ -104,7 +105,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** none: the draft is view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path. Every mutation leaves as a command (`PROSE-UI-002`,
   `features/ambre-spec-prose-engine.md section 1`).
-* **Verification.** 51 `verified`. `PROSE-101` reads two tests, because the paragraph the caret
+* **Verification.** 52 `verified`. `PROSE-101` reads two tests, because the paragraph the caret
   started in is the one a deletion does not remove.
 
 ---
@@ -117,7 +118,7 @@ Two peers in one paragraph. No test resolves yet: the last column names the row 
 |---|---|---|---|---|
 | types `hello` fast | -- | the five characters, one command each | the text under the caret at once, before the round trip | none -- `PROSE-UI-134` |
 | is mid-word when Bob's change arrives | inserts a word earlier in the same paragraph | both edits, in arrival order | Alice's pending letters, shifted past Bob's word, still under her caret | none -- `PROSE-UI-028` |
-| is mid-word | deletes the paragraph she is typing in | Bob's deletion | Alice's draft dropped, her caret at the nearest surviving position | none -- `PROSE-UI-143` |
+| is mid-word | deletes the paragraph she is typing in | Bob's deletion, and the letters not yet sent | her caret and those letters at the nearest surviving position | none -- `PROSE-UI-584` |
 | is composing with an input method | inserts a word earlier | Bob's word alone, until the composition ends | Alice's preview unbroken; the committed text lands where her caret now is | none -- `PROSE-UI-029`, `PROSE-UI-142` |
 | selects a sentence and types over it | -- | the deletion, then the insertion, in that order | the sentence replaced | none -- `PROSE-UI-030` |
 | types a word while Bob's deletion is on its way | deletes the words before Alice's caret | both edits | Alice's word where she typed it, on both screens | none -- `PROSE-UI-182` |
@@ -200,7 +201,7 @@ carries. Anything else erases keystrokes the user is still typing.
 | carries no delta -- a media download, presence, any content-free event | untouched (`PROSE-UI-027`) |
 | confirms the local edit | each entry taken as drawn is kept until a layout carries it (`PROSE-UI-005`); one not taken as drawn leaves the draft, and the Logic thread redraws it |
 | touches other blocks, or this one from another peer | reanchored over the applied shift (`PROSE-UI-028`) |
-| deleted the anchored block | dropped, the caret collapses to the confirmed position (`PROSE-UI-143`) |
+| parted, joined or deleted the anchored block | moved with the text; else dropped, the caret at the confirmed position (`PROSE-UI-143`, `PROSE-UI-584`) |
 
 **Catching up.** The view draws an edit before the Logic thread takes it, so the two can cross.
 The Logic thread numbers each change the view did not draw and keeps it until the view says it
@@ -208,6 +209,10 @@ applied it. An insertion or a deletion is transformed through the changes its se
 and each of those through it. The view transforms what it receives through its own edits still in
 flight, so both sides end on one text (`PROSE-UI-182`). At one position, the Logic thread's
 insertion goes first.
+
+A part and a join reach the document as text deleted here and inserted there. The Logic thread
+tells the view a move instead, so a place in that text goes to the other block (`PROSE-UI-584`). A
+letter the document took before it heard of the part stays in the first paragraph.
 
 A deletion grows by what a peer typed inside it. One a peer emptied is still answered, since the
 view counts the answers. The answers of a pass leave with its layout (`ARCH-151`).

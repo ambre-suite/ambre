@@ -255,6 +255,239 @@ fn a_paste_crosses_a_deletion_of_a_peer_and_lands_whole() {
     assert_eq!(race.texts(), ["oP", "Q"]);
 }
 
+impl Race {
+    fn bob_splits(&mut self, block: BlockId, at: u32) {
+        self.bob(ProseCommand::SplitBlock {
+            block_id: block,
+            pos: Pos::<DocChar>::new(at),
+        });
+    }
+
+    /// The peer presses Backspace at the start of the paragraph `index`.
+    fn bob_joins(&mut self, index: usize) {
+        let blocks = text_blocks(&self.bob);
+        let (head, tail) = (blocks[index - 1], blocks[index]);
+        let end = self.bob.text_of(&head).unwrap_or_default().chars().count();
+        self.bob(ProseCommand::DeleteRange {
+            anchor: (head, Pos::<DocChar>::from_usize(end)),
+            focus: (tail, Pos::<DocChar>::ZERO),
+        });
+    }
+
+    /// The peer's changes reach the Logic side as one, as they do when the
+    /// user comes back on the network.
+    fn catch_up_at_once(&mut self) {
+        let mail = std::mem::take(&mut self.mail);
+        let events = self.rig.logic.apply_remote_batch(&mail);
+        self.answer(events);
+        self.answers.extend(self.rig.logic.layout_event());
+        self.settle();
+    }
+}
+
+/// `PROSE-UI-584`: a peer parts the paragraph before the caret, at the caret
+/// or after it. The next letter lands beside the text the caret stood in,
+/// sent before the change is heard or after.
+#[test]
+fn a_letter_typed_after_a_peer_parts_the_paragraph_stays_with_its_text() {
+    let cases = [
+        (2, 4, ["He", "llzo"]),
+        (2, 5, ["He", "lloz"]),
+        (2, 2, ["He", "zllo"]),
+        (3, 1, ["Hzel", "lo"]),
+        (0, 3, ["", "Helzlo"]),
+    ];
+    for (at, caret, expected) in cases {
+        for late in [false, true] {
+            let mut race = Race::new(&["Hello"], 0, caret);
+            let block = race.rig.blocks()[0];
+            if late {
+                race.type_unsent("z", |race| race.bob_splits(block, at));
+            } else {
+                race.bob_splits(block, at);
+                race.settle();
+                race.rig.type_text("z");
+            }
+            race.settle();
+            assert_eq!(race.quarrel(), None, "at {at}, caret {caret}, {late}");
+            assert_eq!(race.texts(), expected, "at {at}, caret {caret}, {late}");
+        }
+    }
+}
+
+/// `PROSE-UI-584`: a peer joins the paragraph of the caret to the one before
+/// it, and the letter stays beside its text. A caret at the end of the first
+/// one stays at the seam.
+#[test]
+fn a_letter_typed_after_a_peer_joins_two_paragraphs_stays_with_its_text() {
+    let cases = [
+        (1, 1, "Hellotzwo"),
+        (1, 0, "Helloztwo"),
+        (1, 3, "Hellotwoz"),
+        (0, 5, "Helloztwo"),
+        (0, 1, "Hzellotwo"),
+    ];
+    for (index, caret, expected) in cases {
+        for late in [false, true] {
+            let mut race = Race::new(&["Hello", "two"], index, caret);
+            if late {
+                race.type_unsent("z", |race| race.bob_joins(1));
+            } else {
+                race.bob_joins(1);
+                race.settle();
+                race.rig.type_text("z");
+            }
+            race.settle();
+            assert_eq!(race.quarrel(), None, "{index}, {caret}, {late}");
+            assert_eq!(race.texts(), [expected], "{index}, {caret}, {late}");
+        }
+    }
+}
+
+/// `PROSE-UI-584`: the two ends of a selection each follow their text, so
+/// the letter that replaces it takes no other character.
+#[test]
+fn a_selection_follows_its_text_through_a_part_and_a_join() {
+    // "ll" selected, and the peer parts before it, inside it and after it.
+    for (at, expected) in [
+        (1, vec!["H", "ezo"]),
+        (3, vec!["Hezo"]),
+        (4, vec!["Hez", "o"]),
+    ] {
+        let mut race = Race::new(&["Hello"], 0, 2);
+        let block = race.rig.blocks()[0];
+        race.select(ProseKey::Right, 2);
+        race.bob_splits(block, at);
+        race.settle();
+        race.rig.type_text("z");
+        race.settle();
+        assert_eq!(race.quarrel(), None, "at {at}");
+        assert_eq!(race.texts(), expected, "at {at}");
+    }
+    // "w" selected in the paragraph a peer joins to the first.
+    let mut race = Race::new(&["Hello", "two"], 1, 1);
+    race.select(ProseKey::Right, 1);
+    race.bob_joins(1);
+    race.settle();
+    race.rig.type_text("z");
+    race.settle();
+    assert_eq!(race.quarrel(), None);
+    assert_eq!(race.texts(), ["Hellotzo"]);
+}
+
+/// `PROSE-UI-584`: a peer joins the two paragraphs of a selection that holds
+/// their edge alone, then parts them elsewhere. No text is left between the
+/// two ends, so the next letter takes none away.
+#[test]
+fn a_selection_left_with_no_text_takes_none() {
+    for late in [false, true] {
+        let mut race = Race::new(&["Hello", "two"], 0, 5);
+        let block = race.rig.blocks()[0];
+        race.select(ProseKey::Right, 1);
+        let peer = |race: &mut Race| {
+            race.bob_joins(1);
+            race.bob_splits(block, 2);
+        };
+        if late {
+            race.type_unsent("z", peer);
+        } else {
+            peer(&mut race);
+            race.settle();
+            race.rig.type_text("z");
+        }
+        race.settle();
+        assert_eq!(race.quarrel(), None, "{late}");
+        assert_eq!(race.texts(), ["He", "lloztwo"], "{late}");
+    }
+}
+
+/// `PROSE-UI-584`: a peer deletes the paragraph the user types in. The letter
+/// on its way lands where the caret goes. It is the end of the paragraph
+/// before it, or the start of the one after the first.
+#[test]
+fn a_letter_typed_in_a_paragraph_a_peer_deletes_is_kept() {
+    for (index, expected) in [(1, ["onez", "end"]), (0, ["ztwo", "end"])] {
+        for late in [false, true] {
+            let mut race = Race::new(&["one", "two", "end"], index, 2);
+            let block = race.rig.blocks()[index];
+            // The empty paragraph a document opens on goes first, so that no
+            // paragraph stands before "one".
+            let blank = race.bob.root_blocks()[0];
+            race.bob(ProseCommand::DeleteBlock { block_id: blank });
+            race.settle();
+            let gone = ProseCommand::DeleteBlock { block_id: block };
+            if late {
+                race.type_unsent("z", |race| race.bob(gone.clone()));
+            } else {
+                race.bob(gone);
+                race.settle();
+                race.rig.type_text("z");
+            }
+            race.settle();
+            assert_eq!(race.quarrel(), None, "{index}, {late}");
+            let logic = &race.rig.logic;
+            let texts = logic.root_blocks().into_iter();
+            let texts: Vec<_> = texts.filter_map(|block| logic.text_of(&block)).collect();
+            assert_eq!(texts, expected, "{index}, {late}");
+        }
+    }
+}
+
+/// `PROSE-UI-584`: the undo of a peer that takes back a part or a join moves
+/// the caret with its text too.
+#[test]
+fn the_caret_follows_its_text_through_the_undo_of_a_peer() {
+    let mut race = Race::new(&["Hello"], 0, 4);
+    let block = race.rig.blocks()[0];
+    race.bob_splits(block, 2);
+    race.settle();
+    race.bob(ProseCommand::Undo);
+    race.settle();
+    race.rig.type_text("z");
+    race.settle();
+    assert_eq!(race.quarrel(), None);
+    assert_eq!(race.texts(), ["Hellzo"]);
+
+    let mut race = Race::new(&["Hello", "two"], 1, 1);
+    race.bob_joins(1);
+    race.settle();
+    race.bob(ProseCommand::Undo);
+    race.settle();
+    race.rig.type_text("z");
+    race.settle();
+    assert_eq!(race.quarrel(), None);
+    assert_eq!(race.texts(), ["Hello", "tzwo"]);
+}
+
+/// `PROSE-UI-584`: a peer parts a paragraph twice and types around it while
+/// the user is away. The changes come as one, and the caret finds its text.
+#[test]
+fn the_caret_finds_its_text_after_many_changes_at_once() {
+    let mut race = Race::new(&["Hello world", "end"], 0, 10);
+    let block = race.rig.blocks()[0];
+    race.bob_splits(block, 6);
+    let second = text_blocks(&race.bob)[1];
+    race.bob_types(second, 0, "my ");
+    race.bob_splits(second, 5);
+    race.bob_types(block, 0, "> ");
+    assert_eq!(race.bob.text_of(&block).as_deref(), Some("> Hello "));
+    race.catch_up_at_once();
+    race.rig.type_text("z");
+    race.settle();
+    assert_eq!(race.quarrel(), None);
+    assert_eq!(race.texts(), ["> Hello ", "my wo", "rlzd", "end"]);
+
+    // Two joins at once, the last paragraph being the caret's.
+    let mut race = Race::new(&["one", "two", "end"], 2, 2);
+    race.bob_joins(2);
+    race.bob_joins(1);
+    race.catch_up_at_once();
+    race.rig.type_text("z");
+    race.settle();
+    assert_eq!(race.quarrel(), None);
+    assert_eq!(race.texts(), ["onetwoenzd"]);
+}
+
 /// One step of the race.
 #[derive(Clone, Debug)]
 enum Step {
@@ -266,6 +499,7 @@ enum Step {
     BobTypes(usize, u32),
     BobDeletes(usize, u32, u32),
     BobSplits(usize, u32),
+    BobJoins(usize),
     BobNotes(usize, u32),
     Pass,
     Hear,
@@ -295,6 +529,7 @@ fn step() -> impl Strategy<Value = Step> {
         3 => (0_usize..6, 0_u32..8, 1_u32..6)
             .prop_map(|(block, at, n)| Step::BobDeletes(block, at, n)),
         1 => (0_usize..6, 0_u32..8).prop_map(|(block, at)| Step::BobSplits(block, at)),
+        1 => (0_usize..6).prop_map(Step::BobJoins),
         1 => (0_usize..6, 0_u32..8).prop_map(|(block, at)| Step::BobNotes(block, at)),
         4 => Just(Step::Pass),
         3 => Just(Step::Hear),
@@ -309,6 +544,7 @@ fn around() -> impl Strategy<Value = Step> {
         3 => (0_usize..3, 0_u32..8, 1_u32..6)
             .prop_map(|(block, at, n)| Step::BobDeletes(block, at, n)),
         1 => (0_usize..3, 0_u32..8).prop_map(|(block, at)| Step::BobNotes(block, at)),
+        1 => (0_usize..3, 0_u32..8).prop_map(|(block, at)| Step::BobSplits(block, at)),
         2 => Just(Step::Pass),
         2 => Just(Step::Hear),
     ]
@@ -360,6 +596,12 @@ impl Race {
                         block_id: block,
                         pos: Pos::<DocChar>::new((*at).min(len)),
                     });
+                }
+            }
+            Step::BobJoins(index) => {
+                let blocks = text_blocks(&self.bob).len();
+                if blocks > 1 {
+                    self.bob_joins(1 + index % (blocks - 1));
                 }
             }
             Step::BobNotes(index, at) => {
@@ -438,8 +680,13 @@ proptest! {
         }
         race.settle();
         prop_assert_eq!(race.quarrel(), None);
-        let kept: String = race.texts().concat().chars().filter(|c| c.is_uppercase()).collect();
-        prop_assert_eq!(kept, word);
+        let mut kept: Vec<char> = race.texts().concat().chars().filter(|c| c.is_uppercase()).collect();
+        // A letter the document took before it heard of a part stays in the
+        // first paragraph, while the letters before it went to the second.
+        if steps.iter().any(|step| matches!(step, Step::BobSplits(..))) {
+            kept.sort_unstable();
+        }
+        prop_assert_eq!(String::from_iter(kept), word);
     }
 }
 

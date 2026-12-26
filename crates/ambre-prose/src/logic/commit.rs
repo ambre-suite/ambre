@@ -151,7 +151,7 @@ impl ProseState {
         // The view drew none of it, and shifts its caret and its draft by it.
         // Left for the next edit, it would shift the caret away from the text
         // typed there (`PROSE-UI-182`).
-        if let Some(moved) = self.text_changed(catchup::ChangeSource::Command) {
+        if let Some(moved) = self.text_changed(catchup::ChangeSource::Command, None) {
             display.insert(usize::from(update.is_some()), moved);
             self.follow_peers(&mut display);
         }
@@ -165,8 +165,14 @@ impl ProseState {
     /// What the text did since the last answer, for the view that follows it
     /// (`PROSE-UI-028`). `None` when the change touched no text and deleted
     /// no block. `source` tells a command's change, which the view may have
-    /// drawn, from an import.
-    pub(super) fn text_changed(&mut self, source: catchup::ChangeSource) -> Option<ProseEvent> {
+    /// drawn, from an import. `before` is the version an import started from:
+    /// a paragraph a peer parted or joined is read against it
+    /// (`PROSE-UI-584`).
+    pub(super) fn text_changed(
+        &mut self,
+        source: catchup::ChangeSource,
+        before: Option<&loro::Frontiers>,
+    ) -> Option<ProseEvent> {
         let moves = self.touched.take_moves();
         let removed = self.gone(moves.removed);
         let edits: Vec<crate::message::TextEdit> = moves
@@ -178,7 +184,21 @@ impl ProseState {
                 delta,
             })
             .collect();
-        let (origin, seq, acked, edits) = self.catchup.stamp(source, edits);
+        let edits = crate::logic::document::rebase::joined(edits);
+        let steps = match before {
+            Some(before) => super::carried::steps(
+                &self.doc,
+                before,
+                edits,
+                &super::carried::Turnover {
+                    created: &moves.created,
+                    shown: &moves.shown,
+                    removed: &removed,
+                },
+            ),
+            None => edits.into_iter().map(Into::into).collect(),
+        };
+        let (origin, seq, acked, edits) = self.catchup.stamp(source, steps);
         if edits.is_empty() && removed.is_empty() {
             return None;
         }

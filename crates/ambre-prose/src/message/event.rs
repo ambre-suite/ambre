@@ -14,7 +14,7 @@ use super::presence::RemoteCursor;
 use super::refusal::ProseError;
 use super::toc::TableOfContents;
 use super::toolbar::ActiveMarks;
-use ambre_core::index::{Delta, Pos, Span};
+use ambre_core::index::{Delta, Len, Pos, Span};
 use std::any::Any;
 use std::fmt;
 use std::sync::Arc;
@@ -67,8 +67,8 @@ pub enum ProseEvent {
         /// How many insertions and deletions of text the Logic thread has
         /// taken from the view so far.
         acked: ambre_core::Seq<TextAck>,
-        /// One run after another, each in the text the previous one left.
-        edits: Vec<TextEdit>,
+        /// One step after another, each in the text the previous one left.
+        edits: Vec<TextStep>,
         /// The blocks the change deleted.
         removed: Vec<BlockId>,
     },
@@ -327,6 +327,35 @@ pub struct TextEdit {
     pub at: Pos<DocChar>,
     /// The code points inserted, positive, or deleted, negative.
     pub delta: Delta<DocChar>,
+}
+
+/// The end of one block's body that now stands in another block: a paragraph
+/// a peer parted, or joined to the one before it.
+///
+/// The document tells it as a deletion and an insertion. What the view and the
+/// catch-up hold there follows the text instead (`PROSE-UI-584`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TextMove {
+    pub from: BlockId,
+    /// Where the text started. It ran to the end of `from`.
+    pub at: Pos<DocChar>,
+    pub len: Len<DocChar>,
+    pub to: BlockId,
+    /// Where it starts now, in the text of `to` as it stood before.
+    pub to_at: Pos<DocChar>,
+}
+
+/// One step of what a change did to the text.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TextStep {
+    Edit(TextEdit),
+    Move(TextMove),
+}
+
+impl From<TextEdit> for TextStep {
+    fn from(edit: TextEdit) -> Self {
+        Self::Edit(edit)
+    }
 }
 
 /// A value handed from the Logic thread to the UI thread over the shared heap,
