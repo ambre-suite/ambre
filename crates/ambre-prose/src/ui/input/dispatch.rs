@@ -689,6 +689,9 @@ impl ProseUiState {
         if !self.take_selection(send) {
             return Consumed::Yes;
         }
+        if self.break_code(send).is_yes() {
+            return Consumed::Yes;
+        }
         self.form_at_break(send);
         let Some(cursor) = self.cursor else {
             return Consumed::Yes;

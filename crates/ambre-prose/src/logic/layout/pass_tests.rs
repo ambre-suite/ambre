@@ -277,3 +277,25 @@ fn tables_nested_in_cells_measure_on_a_small_stack() {
     });
     assert_eq!(measured, 1, "the outer table is one block of the flow");
 }
+
+/// `PROSE-UI-656`: a code block keeps the room of its name over its text, with
+/// a language and with none.
+#[test]
+fn a_code_block_keeps_the_room_of_its_name() {
+    let (document, ids) = document_of(&[BlockType::CodeBlock, BlockType::Paragraph]);
+    let mut measurer = crate::logic::layout::measure::shipped_measurer();
+    let roots = crate::logic::Roots::watch(&document);
+    let measured = measure_document(&mut measurer, &document, &roots, Px::<Doc>::new(400.0));
+    let code = measured
+        .iter()
+        .find(|b| b.block_id == ids[0])
+        .expect("the code");
+    assert_eq!(code.code, Some(crate::message::CodeName::Plain));
+    assert!(code.space_before >= NAME_ROOM);
+    let text = measured
+        .iter()
+        .find(|b| b.block_id == ids[1])
+        .expect("the text");
+    assert_eq!(text.code, None);
+    assert!(text.space_before < NAME_ROOM);
+}

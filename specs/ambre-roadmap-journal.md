@@ -1245,6 +1245,7 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | `[x]` A user writes a header, a footer and a page number | MVP | the engine lays out and exports the two bands, and only an import creates one. A user adds a header and a footer, aligns them, inserts the page number, the page count, the date and the title, and gives the first page its own. Done when a row binding each reads `verified` |
 | `[x]` A user sets the depth of a table of contents | MVP | the inserted table always holds three levels with no number. Its menu sets the depth and the numbers. Done when a row binding each reads `verified` |
 | `[x]` Picture menu | MVP | the alternative-text and caption commands reach the Prose engine, and nothing on the page sends them. A picture menu with the alternative text and the caption. Done when each gesture has a row that reads `verified` |
+| `[x]` A code block names its language | MVP | the engine stores the language of a code block (`SetCodeLang`), and no control sets it. A user picks it on the block, and an export carries it. Done when a row binding each reads `verified` |
 
 ### Murmure
 

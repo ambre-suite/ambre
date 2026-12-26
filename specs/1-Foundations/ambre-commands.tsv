@@ -30,7 +30,6 @@ ProseCommand::ReopenComment	story	A reviewer finishes a review
 ProseCommand::ResizeTableCol	story	The space of a paragraph and the width of a column
 ProseCommand::SeedNewDocument	engine	the Logic thread writes the defaults of a document this client creates
 ProseCommand::SetCellStyle	story	The commands no page sends leave the engine	ProseCommand::FormatTableCells
-ProseCommand::SetCodeLang	story	A code block names its language
 ProseCommand::SetDocumentLocale	engine	the Logic thread sends it when the client creates a document, with the language of the user
 SpaceCommand::AddCategory	story	A channel has a topic and a category
 SpaceCommand::CreatePrivateChannel	story	A user creates a private channel

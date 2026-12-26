@@ -318,7 +318,16 @@ impl ProseState {
             .then(|| self.next_style_of(id))
             .flatten();
         let body_after_heading = block_type == BlockType::Heading && pos == len;
-        let new_type = if body_after_heading || next.is_some() {
+        // A split on the empty last line of the code ends it. A paragraph
+        // follows, and the empty line goes (`PROSE-FEAT-502`).
+        let leaves_code = block_type == BlockType::CodeBlock
+            && pos == len
+            && body
+                .to_string()
+                .chars()
+                .next_back()
+                .is_none_or(|c| c == '\n');
+        let new_type = if body_after_heading || leaves_code || next.is_some() {
             BlockType::Paragraph
         } else {
             block_type
@@ -333,12 +342,18 @@ impl ProseState {
         }
         let styled = if let Some(next) = &next {
             self.write_next_style(&new_block, next)
-        } else if body_after_heading {
+        } else if body_after_heading || leaves_code {
             self.write_body_style(&new_block)
         } else {
             self.carry_style(id, &new_block)
         };
         if let Err(e) = styled {
+            return Self::err_write(e);
+        }
+        if leaves_code
+            && let Some(line) = len.to_usize().checked_sub(1)
+            && let Err(e) = body.delete(line, 1)
+        {
             return Self::err_write(e);
         }
         if pos < len {

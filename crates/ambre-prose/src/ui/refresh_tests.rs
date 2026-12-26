@@ -643,6 +643,20 @@ impl Member {
         entries.sort();
         let mut misspelled: Vec<_> = ui.misspelled.iter().collect();
         misspelled.sort_by_key(|(id, _)| format!("{id:?}"));
+        let mut names: Vec<_> = ui.shaped.codes.values().map(ToString::to_string).collect();
+        names.sort();
+        let mut pictures: Vec<_> = ui
+            .shaped
+            .pictures
+            .values()
+            .map(|shape| {
+                let text = |run: &Option<crate::logic::layout::run::ShapedRun>| {
+                    run.as_ref().map(|run| run.data().text().to_owned())
+                };
+                format!("{:?} {:?}", text(&shape.alt), text(&shape.caption))
+            })
+            .collect();
+        pictures.sort();
         let page = ui.page_in_view().unwrap_or(Pos::new(0));
         let layout = &ui.shaped.layout;
         vec![
@@ -677,6 +691,8 @@ impl Member {
                 format!("{:?} {refs:?}", ui.cross_refs),
             ),
             ("the contents entries", format!("{entries:?}")),
+            ("the names of the code", format!("{names:?}")),
+            ("the texts of the pictures", format!("{pictures:?}")),
             (
                 "the search",
                 format!("{:?} {:?}", ui.find_matches, ui.find_current),
@@ -855,7 +871,7 @@ writes! { ids;
     SetHeadingLevel => ProseCommand::SetHeadingLevel {
         block_id: ids.first, level: Some(HeadingLevel::H2),
     },
-    SetCodeLang => ProseCommand::SetCodeLang { block_id: ids.code, lang: None },
+    SetCodeLang => ProseCommand::SetCodeLang { block_id: ids.code, lang: Validated::parse("python").ok() },
     SetListStyle => ProseCommand::SetListStyle {
         block_id: ids.item, style: ListStyle::Ordered(OrderedStyle::LowerRoman),
     },
@@ -1392,9 +1408,7 @@ fn unseen(write: Case) -> Option<&'static str> {
     match write {
         Case::Redo => Some("the redo of each other case covers it"),
         Case::EnableTrackChanges => Some("the mode belongs to the session, so no peer sees it"),
-        Case::SetImageAlt => Some("the text goes to a screen reader and to the exports"),
         Case::RepeatHeaderRows => Some("the table fits on one page, so no row repeats"),
-        Case::SetCodeLang => Some("no surface shows the language yet"),
         Case::StampModified => Some("no surface shows the stamp"),
         _ => None,
     }

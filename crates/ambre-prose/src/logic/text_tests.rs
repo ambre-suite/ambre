@@ -422,3 +422,72 @@ fn a_split_code_block_carries_its_language() {
         Some("rust")
     );
 }
+
+/// `PROSE-FEAT-502`, `PROSE-FEAT-504`: a split on the empty last line of the code ends it. A
+/// paragraph follows, the empty line goes, and one undo brings both back.
+#[test]
+fn a_split_on_the_empty_last_line_of_code_gives_a_paragraph() {
+    let rust = Validated::<crate::message::CodeLang>::parse("rust").ok();
+    let mut state = ProseState::new().expect("a document is built");
+    let first = state.root_blocks()[0];
+    state.handle_command(ProseCommand::InsertBlock {
+        parent_id: None,
+        after_id: Some(first),
+        init: BlockInit::CodeBlock { lang: rust.clone() },
+        style_id: None,
+    });
+    let code = state.root_blocks()[1];
+    state.handle_command(ProseCommand::InsertText {
+        block_id: code,
+        pos: Pos::<DocChar>::ZERO,
+        text: "a\nb\n".to_owned(),
+    });
+    state.handle_command(ProseCommand::SplitBlock {
+        block_id: code,
+        pos: Pos::<DocChar>::new(4),
+    });
+    let blocks = state.root_blocks();
+    assert_eq!(blocks.len(), 3);
+    assert_eq!(state.text_of(&code).as_deref(), Some("a\nb"));
+    assert_eq!(
+        state.block_type_of(&blocks[2]),
+        Some(crate::message::BlockType::Paragraph)
+    );
+    assert_eq!(state.code_lang_of(&code), rust);
+    assert_eq!(state.text_of(&first).as_deref(), Some(""));
+    state.handle_command(ProseCommand::Undo);
+    assert_eq!(state.root_blocks().len(), 2);
+    assert_eq!(state.text_of(&code).as_deref(), Some("a\nb\n"));
+}
+
+/// `PROSE-FEAT-503`: the language of a code block changes neither its text nor
+/// the block beside it, of code too.
+#[test]
+fn the_language_of_a_code_block_changes_nothing_else() {
+    let mut state = ProseState::new().expect("a document is built");
+    let first = state.root_blocks()[0];
+    for text in ["below", "above"] {
+        state.handle_command(ProseCommand::InsertBlock {
+            parent_id: None,
+            after_id: Some(first),
+            init: BlockInit::CodeBlock { lang: None },
+            style_id: None,
+        });
+        let block_id = state.root_blocks()[1];
+        state.handle_command(ProseCommand::InsertText {
+            block_id,
+            pos: Pos::<DocChar>::ZERO,
+            text: text.to_owned(),
+        });
+    }
+    let (above, below) = (state.root_blocks()[1], state.root_blocks()[2]);
+    let lang = Validated::<crate::message::CodeLang>::parse("rust").ok();
+    state.handle_command(ProseCommand::SetCodeLang {
+        block_id: above,
+        lang: lang.clone(),
+    });
+    assert_eq!(state.code_lang_of(&above), lang);
+    assert_eq!(state.code_lang_of(&below), None);
+    assert_eq!(state.text_of(&above).as_deref(), Some("above"));
+    assert_eq!(state.text_of(&below).as_deref(), Some("below"));
+}

@@ -99,6 +99,7 @@ properties! {
     BAND_FIELD: BAND_FIELD, words!("Field");
     CONTENTS_DEPTH: CONTENTS_DEPTH, words!("Levels");
     CONTENTS_NUMBERS: CONTENTS_NUMBERS, words!("Show numbers");
+    CODE_LANGUAGE: super::code_block::CODE_LANGUAGE, words!("Code language");
     PICTURE_ALT: PICTURE_ALT, words!("Alternative text");
     PICTURE_CAPTION: PICTURE_CAPTION, words!("Caption");
     FONT: FONT, words!("Font");

@@ -23,6 +23,7 @@ crates/ambre-prose/src/chrome/bands.rs#phone_controls	button	Text bar on a phone
 crates/ambre-prose/src/chrome/bands.rs#pick_button	button	Context panel
 crates/ambre-prose/src/chrome/cell_bar.rs	button	Cell bar
 crates/ambre-prose/src/chrome/file_drop.rs	nothing	the command a dropped file runs
+crates/ambre-prose/src/chrome/code_names.rs#code_section	button	Context panel
 crates/ambre-prose/src/chrome/format_bar.rs	button	Text bar
 crates/ambre-prose/src/chrome/format_bar.rs#__component_prose_mode_chip	button	Status bar
 crates/ambre-prose/src/chrome/format_bar.rs#creation_mode	button	Creation bar

@@ -1363,6 +1363,10 @@ msgstr "bloc de code"
 msgid "code block language"
 msgstr "langage d'un bloc de code"
 
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgid "Code language"
+msgstr "Langage"
+
 #: crates/ambre-app/src/shell/app_root/root.rs
 msgid "Collaborative office suite, 100% Rust, E2EE encrypted."
 msgstr "Suite bureautique collaborative, 100 % Rust, chiffrée de bout en bout."
@@ -3542,6 +3546,10 @@ msgstr "Langue"
 msgid "Language of the browser ({language})"
 msgstr "Langue du navigateur ({language})"
 
+#: crates/ambre-prose/src/chrome/code_names.rs
+msgid "Language of the code: {text}"
+msgstr "Langage du code : {text}"
+
 #: crates/ambre-prose/src/ui/commands/pdf.rs
 msgid "Language of the file"
 msgstr "Langue du fichier"
@@ -4313,6 +4321,10 @@ msgstr "Aucun surlignage"
 msgid "no language"
 msgstr "aucune langue"
 
+#: crates/ambre-prose/src/chrome/code_names.rs
+msgid "No language has this name."
+msgstr "Aucun langage ne porte ce nom."
+
 #: crates/ambre-chrome/src/find/state.rs
 msgid "No match"
 msgstr "Aucun résultat"
@@ -5055,6 +5067,10 @@ msgstr "Placez le curseur dans le texte."
 msgid "Places"
 msgstr "Lieux"
 
+#: crates/ambre-prose/src/message/code.rs
+msgid "Plain text"
+msgstr "Texte brut"
+
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
 msgid "pleading face"
@@ -5699,6 +5715,10 @@ msgstr "Scellement de vos clés..."
 #: crates/ambre-murmure/src/ui/sidebar/entries.rs
 msgid "Search"
 msgstr "Rechercher"
+
+#: crates/ambre-prose/src/chrome/code_names.rs
+msgid "Search a language"
+msgstr "Chercher un langage"
 
 #: crates/ambre-chrome/src/palette.rs
 msgid "Search commands"

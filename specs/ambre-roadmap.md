@@ -177,7 +177,6 @@ The other stories of this area have shipped; `ambre-roadmap-journal.md` holds th
 | `[ ]` A line of the board offers its lists and its ends | MVP | a board gets lettered and roman lists by a paste alone, and an arrow takes its end from its tool alone. The panel offers each list, and a cap for each end. Done when a row binding each reads `verified` |
 | `[ ]` The page says what the engine refused or hid | MVP | Prose says nothing of a document a newer version wrote, nor of a text under a merged cell. No page shows the badge of a closed document, nor a member who reported a false snapshot. Done when a row binding each reads `verified` |
 | `[ ]` A user inserts a cross reference | MVP | the engine follows and exports cross references, and no surface inserts one. A picker offers the headings, the figures and the notes, and what the reference shows. Done when a row binding each reads `verified` |
-| `[ ]` A code block names its language | MVP | the engine stores the language of a code block (`SetCodeLang`), and no control sets it. A user picks it on the block, and an export carries it. Done when a row binding each reads `verified` |
 | `[ ]` A block moves by a handle | MVP | the engine moves a block to another place (`MoveBlock`), and a user cuts and pastes it. A handle drags the block, a key moves it, and one undo takes it back. Done when a row binding each reads `verified` |
 
 ### Murmure

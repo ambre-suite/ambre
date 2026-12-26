@@ -9,6 +9,8 @@ mod cell_bar;
 /// The files dropped on the page.
 mod file_drop;
 pub use bands::{ProseBandFrame, ProseBandFrameProps, band_entries, creation_off};
+/// The name over each code block, and the list of languages.
+mod code_names;
 /// The find panel of the page, and the command each of its asks becomes.
 mod find;
 /// The command handler: what each command id of the page means.
@@ -37,6 +39,9 @@ mod panel_markers;
 mod panel_page;
 /// The section of the selected picture in the context panel.
 mod panel_picture;
+pub use code_names::{
+    CodeList, ProseCodeList, ProseCodeListProps, ProseCodeNames, ProseCodeNamesProps,
+};
 /// The edit view of a style in the context panel.
 mod panel_style_edit;
 /// The Style and the Styles sections of the context panel.

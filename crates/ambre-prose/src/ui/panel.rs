@@ -26,6 +26,7 @@ use crate::ui::commands;
 /// The Format source section, which closes the panel and starts folded.
 const SOURCE: StaticKey<PanelSections> = crate::ui::format_source::FORMAT_SOURCE;
 
+pub use super::code_block::{CODE_BLOCK, CODE_LANGUAGE, CodeAsk, CodeFocus, CodeNames, ShownName};
 pub use super::panel_contents::{CONTENTS, ContentsEdit, ContentsFocus, EmptyContents};
 pub use super::panel_drop_cap::{DROP_CAP_FONTS, DROP_CAP_PLACES, drop_cap_write};
 pub use super::panel_picture::{PICTURE, PictureEdit, PictureWords};
@@ -81,11 +82,13 @@ pub enum PanelKind {
     Contents,
     /// A picture (`PROSE-UI-644`).
     Picture,
+    /// A caret in a code block (`PROSE-UI-649`).
+    Code,
 }
 
 impl PanelKind {
     /// Every kind, for a test that walks them all.
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::Page,
         Self::Caret,
         Self::Text,
@@ -95,6 +98,7 @@ impl PanelKind {
         Self::Band(BandSide::Header, HfTarget::Regular),
         Self::Contents,
         Self::Picture,
+        Self::Code,
     ];
 
     /// The kind the view state names. A selection wins over a caret, and
@@ -148,6 +152,7 @@ impl PanelKind {
             Self::Band(side, _) => side.title(),
             Self::Contents => ambre_commands::tr!("Table of contents"),
             Self::Picture => ambre_commands::tr!("Picture"),
+            Self::Code => ambre_commands::tr!("Code"),
         }
     }
 
@@ -177,7 +182,7 @@ impl PanelKind {
             Self::Picture => String::new(),
             Self::Band(_, HfTarget::Regular) => ambre_commands::tr!("every page").to_owned(),
             Self::Band(_, HfTarget::FirstPage) => ambre_commands::tr!("first page").to_owned(),
-            Self::Caret | Self::CaretInCell | Self::Contents => caret.map_or_else(
+            Self::Caret | Self::CaretInCell | Self::Contents | Self::Code => caret.map_or_else(
                 || ambre_commands::tr!("no selection").to_owned(),
                 |at| ambre_commands::trf!("no selection \u{b7} paragraph {}", at.to_usize() + 1),
             ),
@@ -218,6 +223,15 @@ impl PanelKind {
             Self::Band(..) => &[BAND, PAGE, TEXT],
             Self::Contents => &[CONTENTS, PAGE_AT_CARET],
             Self::Picture => &[PICTURE, PAGE_AT_CARET],
+            Self::Code => &[
+                CODE_BLOCK,
+                PARAGRAPH_STYLE,
+                TEXT,
+                PARAGRAPH,
+                ACTIONS,
+                SOURCE,
+                PAGE_AT_CARET,
+            ],
         }
     }
 
@@ -230,7 +244,7 @@ impl PanelKind {
     /// start folded (`PROSE-UI-472` to `PROSE-UI-474`).
     pub fn folds_first(self, section: StaticKey<PanelSections>) -> bool {
         let folded: &[StaticKey<PanelSections>] = match self {
-            Self::Page | Self::Caret | Self::Text => &[ACTIONS, SOURCE, PAGE_AT_CARET],
+            Self::Page | Self::Caret | Self::Text | Self::Code => &[ACTIONS, SOURCE, PAGE_AT_CARET],
             Self::CaretInCell => &[ACTIONS, ROWS_COLS, TABLE, PAGE_AT_CARET],
             Self::Band(..) => &[TEXT],
             Self::Contents | Self::Picture => &[PAGE_AT_CARET],
@@ -264,7 +278,8 @@ impl PanelKind {
             | Self::CaretInCell
             | Self::Band(..)
             | Self::Contents
-            | Self::Picture => &[],
+            | Self::Picture
+            | Self::Code => &[],
         }
     }
 }

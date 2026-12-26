@@ -240,6 +240,7 @@ pub(crate) fn measure_band(
             text_len: None,
             table: None,
             picture: None,
+            code: None,
             list: None,
         };
     };
@@ -437,6 +438,11 @@ pub(super) struct Walk<'a> {
     pub(super) place: Place,
 }
 
+/// The room over a code block, which holds the name of its language
+/// (`PROSE-UI-651`). It is there with no language too, so a name that appears
+/// moves no text.
+pub const NAME_ROOM: Px<Doc> = Px::<Doc>::new(22.0);
+
 /// Where a walk measures its blocks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Place {
@@ -614,11 +620,18 @@ fn measure_one(
         }
         _ => Px::<Doc>::ZERO,
     };
+    let code = (block_type == BlockType::CodeBlock && scope.place == Place::Flow)
+        .then(|| crate::message::CodeName::of(document::code_lang_of(tree, block)));
+    let space_before = if code.is_some() {
+        style.space_before.max(NAME_ROOM)
+    } else {
+        style.space_before
+    };
     MeasuredBlock {
         block_id: *id,
         block_type,
         height,
-        space_before: style.space_before,
+        space_before,
         space_after: style.space_after,
         keep_together: style.keep_together,
         keep_with_next: style.keep_with_next,
@@ -636,6 +649,7 @@ fn measure_one(
         run,
         table,
         picture,
+        code,
         list: super::markers::ListMark::of(tree, &defaults.styles, id).map(|mark| {
             super::markers::ListMark {
                 at: style.marker_at,

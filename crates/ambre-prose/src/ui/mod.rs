@@ -28,6 +28,8 @@ pub(crate) mod caret_table;
 pub mod cell_selection;
 /// The box of a checklist item, and the press that ticks it.
 mod checkbox;
+/// The name each code block shows, and Enter in one.
+mod code_block;
 /// The page column and the camera over it.
 pub mod column;
 /// The command registry: one command per affordance of the shell.

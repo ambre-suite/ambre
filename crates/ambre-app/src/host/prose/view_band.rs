@@ -91,6 +91,7 @@ impl ProseView {
         if self.fatal || self.outbox.is_busy() {
             return;
         }
+        self.take_code_ask();
         let Some(pick) = self.annotations.band_pick.get_untracked() else {
             return;
         };
@@ -98,6 +99,19 @@ impl ProseView {
         self.ask(&ProseInput::Band(pick));
         self.text_input.focus();
         self.dirty = true;
+    }
+
+    /// Act on the list of languages: one command, or the keys back to the page
+    /// (`PROSE-UI-649`).
+    fn take_code_ask(&mut self) {
+        let Some(ask) = self.annotations.code_ask.get_untracked() else {
+            return;
+        };
+        self.annotations.code_ask.set(None);
+        self.text_input.focus();
+        if let Some(command) = ask.command() {
+            self.ask(&ProseInput::Command(Box::new(command)));
+        }
     }
 
     /// The menu of the creation bar held the focus: a command that enters a
@@ -110,8 +124,9 @@ impl ProseView {
 
     /// Publish the band that holds the caret, its frame, and the settings of
     /// the bands (`PROSE-UI-605`, `PROSE-UI-608`, `PROSE-UI-616`). The texts of
-    /// the selected picture (`PROSE-UI-644`) and the empty tables of contents
-    /// (`PROSE-UI-641`) follow.
+    /// the selected picture (`PROSE-UI-644`), the names of the code blocks
+    /// (`PROSE-UI-651`) and the empty tables of contents (`PROSE-UI-641`)
+    /// follow.
     pub(super) fn publish_bands(&self) {
         let shown = &self.annotations;
         let focus = self.state.band_focus();
@@ -121,6 +136,10 @@ impl ProseView {
         let frame = self.state.band_frame();
         if shown.band_frame.get_untracked() != frame {
             shown.band_frame.set(frame);
+        }
+        let names = self.state.code_names();
+        if shown.code_names.with_untracked(|told| *told != names) {
+            shown.code_names.set(names);
         }
         let words = self.state.picture_words();
         if shown.picture_words.with_untracked(|told| *told != words) {

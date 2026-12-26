@@ -84,6 +84,12 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
         )
         .in_band(signals.page_setup.get(), band.get())
         .in_contents(signals.toolbar.with(|bar| bar.contents))
+        .in_code(
+            signals
+                .code_names
+                .with(|names| names.focus.clone())
+                .as_ref(),
+        )
         .on_picture(
             signals.page_setup.get(),
             signals.toolbar.with(|bar| bar.picture),
@@ -619,6 +625,12 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                             super::bands::band_section(signals)
                         })
                     }
+                    k if k == panel::CODE_BLOCK => PanelSection::new(
+                        k,
+                        ambre_commands::tr!("Code"),
+                        icondata::LuCode,
+                        move || super::code_names::code_section(signals),
+                    ),
                     k if k == panel::PICTURE => PanelSection::new(
                         k,
                         ambre_commands::tr!("Picture"),

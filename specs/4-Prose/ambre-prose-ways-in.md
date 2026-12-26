@@ -149,6 +149,7 @@ The palette lists none of these values.
 | Borders | Cell bar, Context panel |
 | Bottom margin | Context panel |
 | Caption | Context menu, Context panel |
+| Code language | Context panel |
 | Column width | Context panel |
 | Decrease indent | Context panel |
 | Different first page | Context panel |
