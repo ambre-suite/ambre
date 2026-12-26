@@ -1775,6 +1775,7 @@ fn the_readers_locale_reaches_each_document_and_writes_nothing() {
 
 #[test]
 fn viewer_edit_is_dropped_and_emits_no_update() {
+    use ambre_trame::message::TrameEvent;
     let (mut state, ui_rx, sync_rx) = harness();
     let doc_id = live_trame(&mut state, Role::Viewer);
 
@@ -1783,13 +1784,43 @@ fn viewer_edit_is_dropped_and_emits_no_update() {
         command: set_cell("nope"),
     });
 
-    // The engine is never reached: no display event, and above all no CRDT
-    // delta on its way to the server (architecture).
-    assert!(ui_rx.try_recv().is_err(), "viewer edit produced a UI event");
+    // The engine is never reached: above all, no CRDT delta is on its way to
+    // the server (architecture). The view hears the cells as they are, so it
+    // takes the text back (`BUS-051`).
+    let shown = ui_rx.try_iter().any(|event| {
+        matches!(
+            event,
+            UiEvent::Viewport {
+                event: AppEvent::Trame(TrameEvent::SheetList { .. }),
+                ..
+            }
+        )
+    });
+    assert!(shown, "the view keeps what it drew");
     assert!(
         sync_rx.try_recv().is_err(),
         "viewer edit produced an outbound update"
     );
+}
+
+/// `BUS-051`: the view hears of a role that changed while it shows the
+/// document, before any command it sends next.
+#[test]
+fn a_role_changed_during_the_session_reaches_the_view() {
+    let (mut state, ui_rx, _sync) = harness();
+    let doc_id = live_trame(&mut state, Role::Editor);
+    ui_rx.try_iter().for_each(drop);
+    for role in [Role::Viewer, Role::Editor] {
+        state.handle_logic_event(LogicEvent::DocumentRole {
+            document_id: doc_id,
+            role,
+        });
+        assert!(ui_rx.try_iter().any(|event| matches!(
+            event,
+            UiEvent::DocumentRole { document_id, role: told }
+                if document_id == doc_id && told == role
+        )));
+    }
 }
 
 /// A viewer sets no alignment of a picture and removes none. Each command is

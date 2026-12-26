@@ -194,6 +194,7 @@ impl ProseState {
         let mut fold = MarkFold::default();
         let sheet = document::sheet::read_sheet(&self.doc, &self.roots);
         let defaults = document::read_defaults(&self.doc, &self.roots);
+        let bands = document::read_bands(&self.doc, &self.roots);
         let tree = document::blocks(&self.doc);
         for (block, span) in self.block_spans(anchor, focus) {
             // The paragraph's own setting, else its named style's
@@ -206,8 +207,12 @@ impl ProseState {
             )
             .lone_lines;
             fold.take_drop_cap(self.drop_cap_of(&block));
+            let mut paragraph = self.paragraph_style_of(&block);
+            if let Some(band) = bands.band_of(&tree_id(block)) {
+                paragraph.align = Some(band.align);
+            }
             fold.take_block(
-                &self.paragraph_style_of(&block),
+                &paragraph,
                 lone_lines,
                 self.paragraph_kind_of(&block),
                 self.style_of(&block)

@@ -156,6 +156,33 @@ pub(crate) fn strip_inherited(
     Ok(())
 }
 
+/// The links and the threads on `span` of `body`, each with its value.
+///
+/// They do not grow over a text written at their end, so a replacement writes
+/// them again (`PROSE-FEAT-486`). A note, a reference and a field stay out:
+/// each belongs to its one carrier character.
+pub(crate) fn anchors(
+    body: &LoroText,
+    span: Span<DocChar>,
+) -> Result<Vec<(String, loro::LoroValue)>, document::WriteError> {
+    let (start, end) = (span.start.to_usize(), span.end.to_usize());
+    let delta = body.slice_delta(start, end, loro::cursor::PosType::Unicode)?;
+    Ok(delta
+        .into_iter()
+        .filter_map(|run| match run {
+            loro::TextDelta::Insert { attributes, .. } => attributes,
+            _ => None,
+        })
+        .flatten()
+        .filter(|(key, _)| {
+            matches!(
+                MarkRoot::of(&MarkKey::new(key.clone())),
+                Some(MarkRoot::Link | MarkRoot::Comment)
+            )
+        })
+        .collect())
+}
+
 /// Every span of every suggestion in `blocks`, in the order given, adjacent
 /// runs of one suggestion joined.
 #[must_use]
