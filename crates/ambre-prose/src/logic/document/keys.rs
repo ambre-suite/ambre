@@ -332,6 +332,9 @@ ambre_core::crdt_names! {
         Author = "author",
         User = "user_id",
         Created = "created_at",
+        /// When its author last corrected it, absent until then
+        /// (`PROSE-FEAT-514`).
+        Edited = "edited_at",
         /// The reply's body, a text container.
         Text = "text",
     }

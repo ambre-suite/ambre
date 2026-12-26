@@ -224,6 +224,7 @@ fn an_authored_text_prints_its_length_alone() {
                 comment_id,
                 reply_id,
                 new_text: secret.clone(),
+                now,
             }
         ),
         format!(
@@ -231,7 +232,7 @@ fn an_authored_text_prints_its_length_alone() {
             ProseCommand::InsertCrossRef {
                 block_id,
                 pos,
-                target_block_id: block_id,
+                target: crate::message::CrossRefTarget::Block(block_id),
                 kind: CrossRefKind::CustomText(secret.clone()),
             }
         ),
@@ -260,6 +261,7 @@ fn an_authored_text_prints_its_length_alone() {
                 user_id: Id::<User>::mint(),
                 owner: crate::message::ReplyOwner::Me,
                 created_at: now,
+                edited_at: None,
                 text: secret.clone(),
             }
         ),
@@ -278,7 +280,7 @@ fn an_authored_text_prints_its_length_alone() {
             ResolvedCrossRef {
                 block_id,
                 offset: pos,
-                target: block_id,
+                target: crate::message::CrossRefTarget::Block(block_id),
                 shown: Some(secret.clone()),
             }
         ),

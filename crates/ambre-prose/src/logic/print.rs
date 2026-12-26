@@ -250,6 +250,19 @@ impl ProseState {
             crate::logic::document::xref::decode,
         ) {
             let (target, _) = anchor.value;
+            // A note is no block of the body: its reader goes to its call.
+            let target = match target {
+                crate::message::CrossRefTarget::Block(block) => {
+                    crate::logic::outcome::tree_id(block)
+                }
+                crate::message::CrossRefTarget::Note(_) => {
+                    let layout = self.paginator.as_ref().map(|paginator| paginator.layout());
+                    match layout.and_then(|l| crate::logic::document::xref::place(l, target)) {
+                        Some((block, _)) => block,
+                        None => continue,
+                    }
+                }
+            };
             let carrier = anchor.offset + Len::<DocChar>::new(1);
             sources.entry(anchor.block).or_default().push(LinkSource {
                 span: crate::ui::answered_span(anchor.offset, carrier),

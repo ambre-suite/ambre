@@ -56,8 +56,8 @@ mod toolbar;
 mod typeset;
 
 pub use annotation::{
-    AnchorState, CommentReply, CommentThread, CrossRefKind, FootnoteEntry, LinkSpan, ReplyOwner,
-    ResolvedCrossRef, Suggestion, SuggestionChange, SuggestionSpan,
+    AnchorState, CommentReply, CommentThread, CrossRefKind, CrossRefTarget, FootnoteEntry,
+    LinkSpan, ReplyOwner, ResolvedCrossRef, Suggestion, SuggestionChange, SuggestionSpan,
 };
 pub use axes::{DocChar, Page, TextAck, TextChangeSeq};
 pub use band::{BandSet, BandState, DateFieldFormat, EditMode, FirstPage, HeaderField, HfTarget};

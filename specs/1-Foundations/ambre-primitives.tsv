@@ -6462,6 +6462,7 @@ ambre-prose | src/logic/document/drop_cap.rs | crate::logic::document::drop_cap 
 ambre-prose | src/logic/document/drop_cap.rs | crate::logic::document::drop_cap | write_drop_cap() | ret | Result<bool,WriteError>	generic	whether the write changed a key, so the caller commits once
 ambre-prose | src/logic/document/schema.rs | crate::logic::document::schema | drop_cap_v6() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-prose | src/logic/document/schema.rs | crate::logic::document::schema | no_title_v9() | ret | Result<(),String>	free-text	what the store refused, as the migration chain reports it
+ambre-prose | src/logic/document/schema.rs | crate::logic::document::schema | references_v10() | ret | Result<(),String>	free-text	what the store refused, as the migration chain reports it
 ambre-prose | src/logic/layout/drop_cap.rs | crate::logic::layout::drop_cap | CAP_RATIO | const | f32	math	a cap height over a font size, a ratio of two lengths
 ambre-prose | src/logic/layout/drop_cap.rs | crate::logic::layout::drop_cap | CapRoom.lines | field | usize	local	how many lines of the shaper a letter spans, compared with the index of the line the breaker commits
 ambre-prose | src/logic/layout/drop_cap.rs | crate::logic::layout::drop_cap | CapRoom::inset_of(line) | param | usize	foreign-api	the index of a line the parley breaker commits

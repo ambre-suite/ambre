@@ -265,7 +265,7 @@ impl ProseState {
             }
             self.spelling.stale.remove(&block);
             // The words of a code block are no words of a language
-            // (`PROSE-FEAT-508`).
+            // (`PROSE-FEAT-511`).
             let text = self
                 .body_of(&block)
                 .filter(|_| {

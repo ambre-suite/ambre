@@ -685,6 +685,9 @@ fn annotation_reading(reader: &ProseState, stored: &Stored) -> Option<String> {
                     }
                     document::ReplyKey::User => format!("by user {}", reply.user_id),
                     document::ReplyKey::Created => format!("at {} ms", reply.created_at.get()),
+                    document::ReplyKey::Edited => {
+                        format!("corrected at {} ms", reply.edited_at?.get())
+                    }
                     document::ReplyKey::Text => format!("reads {:?}", reply.text),
                 };
                 format!("reply {} {what}", at + 1)
@@ -846,7 +849,12 @@ fn mark_reading(
         }) {
             Some(found) => format!(
                 "refers to {} showing {:?}",
-                block_name(reader, &crate::logic::outcome::tree_id(found.target)),
+                match found.target {
+                    crate::message::CrossRefTarget::Block(block) => {
+                        block_name(reader, &crate::logic::outcome::tree_id(block))
+                    }
+                    crate::message::CrossRefTarget::Note(_) => "a note".to_owned(),
+                },
                 found.shown
             ),
             None => "refers to nothing".to_owned(),

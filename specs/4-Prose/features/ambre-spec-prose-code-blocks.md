@@ -26,7 +26,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-656` | `INV` | The layout MUST keep the same room over a code block with a language and with none. | this spec section 3 | `ambre_prose::logic::layout::pass::tests::a_code_block_keeps_the_room_of_its_name` | none | verified |
 | `PROSE-UI-681` | `OBS` | A code block of the page MUST stand on a ground of its own, on screen and in a PDF, on each page that shows a part of it. | this spec section 3 | `ambre_prose::ui::paint_code::tests::a_code_block_stands_on_a_ground_of_its_own`; `ambre_prose::ui::paint_code::tests::a_code_cut_by_a_page_keeps_its_ground_on_both` | none | verified |
 | `PROSE-UI-683` | `OBS` | The style lists MUST name a code block Code, and the panel at a caret in one MUST offer no paragraph style and no list. | this spec section 4 | `ambre_prose::ui::panel::tests::the_style_lists_name_a_code_block_code`; `ambre_app::shell::prose_code::the_panel_of_a_code_block_opens_the_same_list` -- wasm tier | none | verified |
-| `PROSE-FEAT-508` | `INV` | The spelling check MUST NOT read the words of a code block. | this spec section 3; `PROSE-FEAT-333` | `ambre_prose::logic::spelling::check::tests::the_words_of_a_code_block_are_not_checked` | none | verified |
+| `PROSE-FEAT-511` | `INV` | The spelling check MUST NOT read the words of a code block. | this spec section 3; `PROSE-FEAT-333` | `ambre_prose::logic::spelling::check::tests::the_words_of_a_code_block_are_not_checked` | none | verified |
 | `PROSE-UI-677` | `OBS` | The list MUST offer Plain text first, then the languages in the order of the alphabet, and keep those a search finds. | this spec section 4 | `ambre_prose::message::code::tests::the_list_is_in_the_order_of_the_alphabet_and_reads_back`; `ambre_app::shell::prose_code::a_press_on_the_name_of_a_code_block_picks_its_language` -- wasm tier | none | verified |
 | `PROSE-IO-194` | `IO` | A Markdown file and an HTML file MUST carry the language of a code block. | this spec section 3 | `ambre_convert::engine::prose::md_write::tests::blocks_and_marks_write_as_markdown`; `ambre_convert::engine::prose::html_write::tests::a_written_form_reads_back_as_itself` | none | verified |
 | `PROSE-IO-195` | `IO` | The lines of a code block MUST come back as one block with the same lines from a Word, an OpenDocument, a Markdown and an HTML file. | this spec section 3 | `ambre_convert::engine::office_tests::the_lines_of_a_code_block_survive_every_text_format` | none | verified |
@@ -117,7 +117,7 @@ page the name stands in the margin.
 It keeps 6 pixels from what stands beside it. A code cut by the end of a page has its ground on both
 pages.
 
-**The check.** The spelling check skips a code block (`PROSE-FEAT-508`).
+**The check.** The spelling check skips a code block (`PROSE-FEAT-511`).
 
 **Steps, for Enter in a code block:**
 

@@ -56,6 +56,9 @@ pub struct CommentReply {
     /// Whether the reader of this page wrote it.
     pub owner: ReplyOwner,
     pub created_at: Instant<Authored>,
+    /// When its author last corrected it. `None` for a reply nobody
+    /// corrected (`PROSE-FEAT-514`).
+    pub edited_at: Option<Instant<Authored>>,
     pub text: String,
 }
 
@@ -68,6 +71,7 @@ impl fmt::Debug for CommentReply {
             .field("user_id", &self.user_id)
             .field("owner", &self.owner)
             .field("created_at", &self.created_at)
+            .field("edited_at", &self.edited_at)
             .field("text", &ambre_core::RedactedChars::of(&self.text))
             .finish()
     }
@@ -165,10 +169,24 @@ impl Suggestion {
 pub enum CrossRefKind {
     /// The page the target starts on.
     PageNumber,
-    /// The derived number of the target heading.
-    HeadingNumber,
+    /// The number the target is drawn with: the derived one of a heading, or
+    /// the one of a note.
+    Number,
     /// A label the author wrote, whatever characters it holds.
     CustomText(String),
+    /// The words of the target: the text of a heading, or the caption of a
+    /// picture (`PROSE-FEAT-512`).
+    Words,
+}
+
+/// What a cross reference names. Each target keeps its identity while its
+/// text, its number and its page move.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CrossRefTarget {
+    /// A block of the document: a heading, a picture or any other.
+    Block(BlockId),
+    /// A note, by the identity its call names (`PROSE-FEAT-513`).
+    Note(Id<Footnote>),
 }
 
 // The label is the author's: a log carries its length alone.
@@ -176,7 +194,8 @@ impl fmt::Debug for CrossRefKind {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::PageNumber => f.write_str("PageNumber"),
-            Self::HeadingNumber => f.write_str("HeadingNumber"),
+            Self::Number => f.write_str("Number"),
+            Self::Words => f.write_str("Words"),
             Self::CustomText(text) => f
                 .debug_tuple("CustomText")
                 .field(&ambre_core::RedactedChars::of(text))
@@ -192,7 +211,7 @@ pub struct ResolvedCrossRef {
     /// Where the reference sits: its block and its code-point offset.
     pub block_id: BlockId,
     pub offset: Pos<DocChar>,
-    pub target: BlockId,
+    pub target: CrossRefTarget,
     /// The value drawn. `None` is the broken mark (`PROSE-FEAT-014`).
     pub shown: Option<String>,
 }

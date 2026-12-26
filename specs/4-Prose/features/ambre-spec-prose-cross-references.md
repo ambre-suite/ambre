@@ -23,6 +23,8 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-129` | `INV` | The value a reference is drawn as MUST NOT be stored in the document. | this spec section 3; this spec section 5 | `ambre_prose::logic::xrefs::tests::a_page_reference_follows_its_target_to_a_later_page` | none | verified |
 | `PROSE-FEAT-130` | `OBS` | A reference to a page MUST show the page its target starts on in the layout being drawn. | this spec section 3 | `ambre_prose::logic::xrefs::tests::a_page_reference_follows_its_target_to_a_later_page`; `::a_reference_shows_the_heading_number_and_the_page_of_its_target` | none | verified |
 | `PROSE-FEAT-131` | `OBS` | A reference to a heading MUST show the heading number the headings feature derives for its target. | this spec section 3; `PROSE-FEAT-030` | `ambre_prose::logic::xrefs::tests::a_reference_shows_the_heading_number_and_the_page_of_its_target` | none | verified |
+| `PROSE-FEAT-512` | `OBS` | A reference to the words of its target MUST show the text of the heading or the caption of the picture, and its page when it has none. | this spec section 3 | `ambre_prose::logic::xrefs::tests::a_reference_shows_the_words_of_its_heading_and_follows_them`; `::the_words_of_a_reference_are_bounded`; `::a_reference_to_a_picture_shows_its_caption_or_its_page` | none | verified |
+| `PROSE-FEAT-513` | `OBS` | A reference to a note MUST name the note by its identity and show the number its call is drawn with. | this spec section 3; `PROSE-FEAT-013` | `ambre_prose::logic::document::xref::tests::a_note_is_named_apart_from_every_block`; `ambre_prose::logic::xrefs::tests::a_reference_to_a_note_shows_its_number` | none | verified |
 | `PROSE-FEAT-014` | `OBS` | A reference whose target is gone MUST be drawn as a broken mark. | this spec section 3 | `ambre_prose::logic::xrefs::tests::a_gone_target_breaks_the_reference_and_the_reference_stays` | none | verified |
 | `PROSE-FEAT-132` | `INV` | A reference MUST NOT resolve to any block but the one it names. | this spec section 5 | `ambre_prose::logic::xrefs::tests::a_gone_target_breaks_the_reference_and_the_reference_stays` | none | verified |
 | `PROSE-FEAT-074` | `INV` | A reference whose target is gone MUST stay in the document. | this spec section 3; this spec section 5 | `ambre_prose::logic::xrefs::tests::a_gone_target_breaks_the_reference_and_the_reference_stays` | none | verified |
@@ -51,7 +53,7 @@ status values are normative in `ambre-spec-template.md`.
   `ambre-spec-budgets.md section 1`, owned by pagination and by the headings.
 * **Boundary.** none of its own: a reference is a mark on the text, and `ZK-001` seals every
   payload before it leaves the client.
-* **Verification.** 17 `verified`, 1 `unimplemented`. The record's round trip is a unit test with no
+* **Verification.** 19 `verified`, 1 `unimplemented`. The record's round trip is a unit test with no
   document (`PROSE-FEAT-072`, `PROSE-FEAT-128`); the rest drive the engine. `PROSE-FEAT-133` runs
   two peers: one deletes the target and undoes it, and the other sees the reference resolve again.
 
@@ -98,8 +100,8 @@ struct Record {
 #[derive(Clone, PartialEq, Eq)]
 pub struct CrossRefMark(String);
 
-pub fn encode(target: TreeID, kind: &CrossRefKind) -> CrossRefMark;
-pub fn decode(value: &str) -> Option<(TreeID, CrossRefKind)>;
+pub fn encode(target: CrossRefTarget, kind: &CrossRefKind) -> CrossRefMark;
+pub fn decode(value: &str) -> Option<(CrossRefTarget, CrossRefKind)>;
 
 // ambre_prose::message. The variant's position is its stored code: a new kind is appended,
 // never inserted.
@@ -107,13 +109,29 @@ pub fn decode(value: &str) -> Option<(TreeID, CrossRefKind)>;
 pub enum CrossRefKind {
     /// The page the target starts on.
     PageNumber,
-    /// The derived number of the target heading.
-    HeadingNumber,
+    /// The number the target is drawn with: a heading's derived one, or a note's.
+    Number,
     /// A label the author wrote. It may hold any character, because the record
     /// carries its length rather than a separator.
     CustomText(String),
+    /// The words of the target: the text of a heading, or the caption of a picture.
+    Words,
+}
+
+/// What a reference names.
+pub enum CrossRefTarget {
+    Block(BlockId),
+    Note(Id<Footnote>),
 }
 ```
+
+**A note is named by its own identity**, the one its call names. Its value is `n`, then the hex of a
+record that holds the note and the kind. `n` is no hex digit, so no value of a block starts with it
+(`PROSE-FEAT-513`). The number is read from the calls in document order, as the call itself reads it
+(`features/ambre-spec-prose-footnotes.md`).
+
+**A target with no words shows its page.** A picture may have no caption, and a heading may be
+emptied. A long text is cut at 160 characters, because every read copies it (`PROSE-FEAT-512`).
 
 The earlier form joined the target and the kind with a colon, which a label containing a colon
 splits in the wrong place. Length-prefixing removes the class of defect rather than escaping it
@@ -136,7 +154,7 @@ showing that label, because the label is in the reference and needs no target to
 
 | Shape | Behaviour |
 |---|---|
-| `InsertCrossRef { block_id, pos, target_block_id, kind }` | a reference at a position, naming a target (`PROSE-FEAT-134`, `PROSE-FEAT-135`) |
+| `InsertCrossRef { block_id, pos, target, kind }` | a reference at a position, naming a block or a note (`PROSE-FEAT-134`, `PROSE-FEAT-135`) |
 
 There is no command that edits a reference. A reference is changed by removing it and inserting
 another, and it is deleted as one character with the text it sits in.
@@ -192,9 +210,8 @@ the caret and shows a chip whose Go action follows (`PROSE-UI-364`). The owner r
 
 ## 6. NOT BUILT, AND NOT YET RULED
 
-* **Nothing rules on what a reference may target.** The picker above offers the headings. The
-  stored value names any block, so a reference to a table, a picture or a paragraph is
-  representable and undecided.
+* **Nothing rules on a reference to a table or to a paragraph.** The stored value names any block,
+  so each is representable. Its words are the text of the block, and a table holds none.
 * **A reference to a numbered item shows no label of its own.** A page number and a heading number
   resolve to a bare figure. Nothing says whether "see" or "page" is drawn with it or typed by
   the author.

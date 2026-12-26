@@ -268,7 +268,7 @@ fn every_link_the_document_carries_reaches_the_file_live() {
     state.handle_command(ProseCommand::InsertCrossRef {
         block_id: source,
         pos: Pos::<DocChar>::new(21),
-        target_block_id: heading,
+        target: crate::message::CrossRefTarget::Block(heading),
         kind: CrossRefKind::PageNumber,
     });
     let target = page_of(&mut state, heading).to_usize();

@@ -154,7 +154,7 @@ the container, `--` where no feature does.
 | `annots` | Map | a `Uuid` | one annotation map | the entry | comments, track-changes, footnotes | built |
 | `annots/{id}` | Map | a field name, per the table below | per field | the field | comments, track-changes, footnotes | built |
 | `annots/{id}/replies` | List | position | one reply map | list order, no LWW | comments | built |
-| `annots/{id}/replies/{n}` | Map | `id`, `author`, `user_id`, `created_at` | String, String, String, `i64` | the key | comments | built |
+| `annots/{id}/replies/{n}` | Map | `id`, `author`, `user_id`, `created_at`, `edited_at` | String, String, String, `i64`, `i64` | the key | comments | built |
 | `annots/{id}/replies/{n}/text` | Text | -- | a reply's body | none: char-CRDT | comments | built |
 | `bibliography` | Map | `source_id` | one map of CSL fields | the source entry | -- (deferred; section 5) | design |
 
@@ -191,10 +191,11 @@ attribute carries no `a` map.
 | TableRow | 4 | `rh` (`f32`, the height the row keeps at least, in points), `rw` (`bool`, the row moves to the next page whole); only an import writes them (`PROSE-IO-171`, `PROSE-IO-172`) |
 | TableCell | 5 | `bg` (`"#rrggbb"`), `bt`, `bb`, `bl`, `br` (`f32`, the four border widths), `bc` (`"#rrggbb"`, the border colour), `pad` (`f32`), `va` (`u8`: 0 top, 1 middle, 2 bottom), `et`, `eb`, `el`, `er` (one string per edge: its width, its line and its colour, from version 7, `features/ambre-spec-prose-table-configuration.md section 3`) |
 | CodeBlock | 6 | `lang` (String) |
-| Image | 7 | `content_hash` (String, the media address), `alt` (String), `w`, `h` (`i64`, the display size in page pixels, never the native one), `align` (`i64`: 0 block, 1 left, 2 right, 3 centre), `caption` (String) |
+| Image | 7 | `content_hash` (String, the media address), `alt` (String), `w`, `h` (`i64`, the display size in page pixels, never the native one), `align` (`i64`: 0 block, 1 left, 2 right, 3 centre), `caption` (String). Held and unwritten: `wr`, the side on which text runs beside the picture (`Text wrapped around a picture`) |
 | PageBreak | 8 | -- |
 | HRule | 9 | -- |
 | Toc | 10 | `max_level` (`u8`, `1..=6`), `numbered` (`bool`) |
+| Section break, held and unwritten | 11 | the page format, the bands and the page numbers of the part it opens (`A document holds sections`) |
 
 **The inline mark registry.** A mark's key, the grammar of its String value, and the expansion an
 adjacent insertion gets. `ExpandType` is read from the key alone, and the last row is why the
@@ -213,7 +214,7 @@ function is total (`PROSE-007`).
 | `cm:{id}` | the thread's `Uuid` into `annots`, one key per thread so two threads over one character never share a value | `None` | comments |
 | `si:{id}`, `sd:{id}` | the suggestion's `Uuid` into `annots`, a suggested insertion and a suggested deletion, one key per suggestion so a span can carry both | `None` | track-changes |
 | `fn` | a `Uuid` into `annots`, laid on one U+FFFC the insert writes | `None` | footnotes |
-| `ref` | the hex of a postcard record: the target `TreeID` and the reference kind, laid on one U+FFFC the insert writes | `None` | cross-references |
+| `ref` | the hex of a postcard record: the target `TreeID` and the reference kind; or, from version 10, `n` then the hex of a record that holds the `Uuid` of a note in place of the `TreeID` (`PROSE-FEAT-513`). Laid on one U+FFFC the insert writes | `None` | cross-references |
 | `f:pn`, `f:pc`, `f:dt`, `f:ti` | the key is the field -- the page number, the page count, `meta.updated_at`, the name of the document, which the document does not hold (`PROSE-FEAT-487`); `f:dt` holds its format, `short`, `long` or `iso` | `None` | headers-footers |
 | any other key | -- | `After` | -- |
 
@@ -301,7 +302,8 @@ Only where a schema decision needs a reason. 40 words each.
 * **`annots`.** One map for comments, suggestions and footnotes, because all three are reached the
   same way: a mark carrying an id. The cost is the discriminant of `PROSE-031`.
 * **`annots/{id}/replies`.** A list, so order is the list's and no reply carries an index two peers
-  could race for. `created_at` is display only.
+  could race for. `created_at` is display only. `edited_at`
+  is absent until its author corrects the reply (`PROSE-FEAT-514`).
 * **`bibliography`, `meta/version_history`, `meta/line_numbers`.** Declared and unwritten: three
   deferred designs whose containers are named here so a later one cannot mint a rival shape.
 
@@ -337,7 +339,7 @@ Only where a schema decision needs a reason. 40 words each.
 |---|---|---|
 | Version | root `meta`, key `schema_version` (`u32`); absent means 0 | architecture section 2.D; `PROSE-028` |
 | Read | equal proceeds, older migrates, newer is refused whole (`SchemaTooNew`) | architecture section 2.D |
-| Migration | the chain lives in `ambre-prose`; the foundation owns the protocol, never the semantics. Version 1 is the first layout. The step from 1 to 2 rewrites the register alone, because an absent heading font is the version 1 rule (`PROSE-146`). The step from 2 to 3 rewrites the register alone, because an absent `tb` map lays each tab at the default stops (`PROSE-153`). The step from 3 to 4 rewrites the register alone, because a run with no `cs` mark takes the marks of its paragraph style alone (`PROSE-161`). The step from 5 to 6 rewrites the register alone, because a block with no `dc` key draws no drop cap (`PROSE-173`). The step from 6 to 7 rewrites the register alone, because a cell with no edge pen reads its older widths (`PROSE-FEAT-436`). The step from 7 to 8 rewrites the register alone, because a style with no `gn` is live, and one with no `nx`, `ls` or `lo` names no next style and no list (`PROSE-STYLE-080`). The step from 8 to 9 deletes `meta.title`, because the name of a document is no part of it (`PROSE-FEAT-487`) | architecture section 2.D |
+| Migration | the chain lives in `ambre-prose`; the foundation owns the protocol, never the semantics. Version 1 is the first layout. The step from 1 to 2 rewrites the register alone, because an absent heading font is the version 1 rule (`PROSE-146`). The step from 2 to 3 rewrites the register alone, because an absent `tb` map lays each tab at the default stops (`PROSE-153`). The step from 3 to 4 rewrites the register alone, because a run with no `cs` mark takes the marks of its paragraph style alone (`PROSE-161`). The step from 5 to 6 rewrites the register alone, because a block with no `dc` key draws no drop cap (`PROSE-173`). The step from 6 to 7 rewrites the register alone, because a cell with no edge pen reads its older widths (`PROSE-FEAT-436`). The step from 7 to 8 rewrites the register alone, because a style with no `gn` is live, and one with no `nx`, `ls` or `lo` names no next style and no list (`PROSE-STYLE-080`). The step from 8 to 9 deletes `meta.title`, because the name of a document is no part of it (`PROSE-FEAT-487`). The step from 9 to 10 rewrites the register alone: a version 9 reference reads as it did, and a reply with no `edited_at` was never corrected (`PROSE-FEAT-514`) | architecture section 2.D |
 | Bump | a key, a value type or the meaning of a value changes: `SCHEMA_VERSION` rises and one named fixture is frozen in the same commit | `SCHEMA-018`; `ambre-spec-schema-version.md` `SCHEMA-017`; `ambre-spec-fixtures.md section 2` |
 | Unknown field | a map key no build knows is ignored on read, so a forward-written key is dropped rather than refused; the `ref` mark is the exception, a postcard record that tolerates none, and `PROSE-028` is what stops a stale build reading it | architecture section 2.D |
 | Size, ids | a body key is the tag, a separator and a `TreeID`; a document of 300 blocks carries 300 root containers keyed that way | this spec section 2 |

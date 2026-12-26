@@ -1,7 +1,7 @@
 //! The commands of the content plane, from the UI thread to the Logic
 //! thread, and the import request one carries.
 
-use super::annotation::CrossRefKind;
+use super::annotation::{CrossRefKind, CrossRefTarget};
 use super::axes::{DocChar, Page, TextChangeSeq};
 use super::band::{BandState, EditMode, FirstPage, HeaderField, HfTarget};
 use super::block::{BlockId, BlockInit, ListStyle, StyleId, TypedMarker};
@@ -589,6 +589,7 @@ pub enum ProseCommand {
         comment_id: Id<Comment>,
         reply_id: Id<Reply>,
         new_text: String,
+        now: Instant<Authored>,
     },
 
     // -- Track changes (`features/ambre-spec-prose-track-changes.md`) --
@@ -601,12 +602,12 @@ pub enum ProseCommand {
     Suggestion(SuggestionVerdict),
 
     // -- Cross references (`features/ambre-spec-prose-cross-references.md`) --
-    /// A reference at `pos` in `block_id`, naming `target_block_id`
+    /// A reference at `pos` in `block_id`, naming `target`
     /// (`PROSE-FEAT-134`).
     InsertCrossRef {
         block_id: BlockId,
         pos: Pos<DocChar>,
-        target_block_id: BlockId,
+        target: CrossRefTarget,
         kind: CrossRefKind,
     },
     /// Bring the target of the reference at `pos` in `block_id` into view. It

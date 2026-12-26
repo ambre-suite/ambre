@@ -12,8 +12,8 @@ use crate::message::DocChar;
 
 use crate::logic::document;
 use crate::logic::document::xref;
-use crate::logic::outcome::{ProseOutcome, block_id};
-use crate::message::{CrossRefKind, ProseEvent, ProseRefusal};
+use crate::logic::outcome::{ProseOutcome, block_id, tree_id};
+use crate::message::{CrossRefKind, CrossRefTarget, ProseEvent, ProseRefusal};
 
 use super::ProseState;
 
@@ -23,11 +23,21 @@ impl ProseState {
         &mut self,
         block: &TreeID,
         pos: Pos<DocChar>,
-        target: &TreeID,
+        target: CrossRefTarget,
         kind: &CrossRefKind,
     ) -> ProseOutcome {
-        if document::node_of(&document::blocks(&self.doc), target).is_none() {
-            return Self::err_no_block(target);
+        match target {
+            CrossRefTarget::Block(block) => {
+                let id = tree_id(block);
+                if document::node_of(&document::blocks(&self.doc), &id).is_none() {
+                    return Self::err_no_block(&id);
+                }
+            }
+            CrossRefTarget::Note(note) => {
+                if document::note::entry(&self.doc, &self.roots, &note).is_none() {
+                    return ProseOutcome::refused(ProseRefusal::NoSuchFootnote(note));
+                }
+            }
         }
         let Some(body) = self.body_of(block) else {
             return Self::err_no_block(block);
@@ -36,7 +46,7 @@ impl ProseState {
         if at.to_usize() > body.len_unicode() {
             return Self::err_bad_range();
         }
-        let value = xref::encode(*target, kind);
+        let value = xref::encode(target, kind);
         // A label past the bound would read back as no reference (`PROSE-154`).
         if !value.fits() {
             return Self::err_bad_range();
@@ -65,19 +75,23 @@ impl ProseState {
         let Some((target, _)) = found else {
             return ProseOutcome::refused(ProseRefusal::NoCrossRef);
         };
-        if document::node_of(&document::blocks(&self.doc), &target).is_none() {
-            return Self::err_no_block(&target);
-        }
-        let page = self
-            .paginate(&[])
-            .blocks
-            .iter()
-            .find(|placed| placed.block_id == target)
-            .map_or(Pos::<crate::message::Page>::ZERO, |placed| {
-                placed.page_start
-            });
+        let placed = xref::place(self.paginate(&[]), target);
+        let (block, page) = match (target, placed) {
+            (_, Some(found)) => found,
+            // A block in a cell is on no page of its own.
+            (CrossRefTarget::Block(block), None) => {
+                let id = tree_id(block);
+                if document::node_of(&document::blocks(&self.doc), &id).is_none() {
+                    return Self::err_no_block(&id);
+                }
+                (id, Pos::<crate::message::Page>::ZERO)
+            }
+            (CrossRefTarget::Note(note), None) => {
+                return ProseOutcome::refused(ProseRefusal::NoSuchFootnote(note));
+            }
+        };
         ProseOutcome::display_only(vec![ProseEvent::RevealBlock {
-            block: block_id(target),
+            block: block_id(block),
             page,
         }])
     }

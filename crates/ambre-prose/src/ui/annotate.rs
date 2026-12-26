@@ -632,6 +632,7 @@ impl ProseUiState {
                 comment_id,
                 reply_id,
                 new_text: text,
+                now,
             },
             AnnotationIntent::DecideAll(verdict) => {
                 self.hovered = None;

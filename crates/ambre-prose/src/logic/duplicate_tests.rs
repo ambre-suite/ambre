@@ -1,6 +1,6 @@
 use super::*;
 use crate::logic::outcome::tree_id;
-use crate::message::{BlockInit, CrossRefKind, DocChar, EditMode, ProseCommand};
+use crate::message::{BlockInit, CrossRefKind, CrossRefTarget, DocChar, EditMode, ProseCommand};
 use ambre_core::index::{Pos, Span};
 use ambre_core::{Authored, DisplayName, FixedBytes, Instant, PeerId, Px, Size};
 
@@ -147,7 +147,7 @@ fn a_reference_follows_its_target() {
     alice.handle_command(ProseCommand::InsertCrossRef {
         block_id: first,
         pos: Pos::<DocChar>::ZERO,
-        target_block_id: target,
+        target: CrossRefTarget::Block(target),
         kind: CrossRefKind::PageNumber,
     });
     let named = |state: &ProseState| {
@@ -167,9 +167,9 @@ fn a_reference_follows_its_target() {
             .expect("a reference")
             .0
     };
-    assert_eq!(named(&alice), tree_id(target));
+    assert_eq!(named(&alice), CrossRefTarget::Block(target));
     let copy = copy_of(&alice, &Pictures::default());
-    assert_eq!(named(&copy), tree_id(copy.root_blocks()[1]));
+    assert_eq!(named(&copy), CrossRefTarget::Block(copy.root_blocks()[1]));
     assert_ne!(named(&copy), named(&alice));
 }
 

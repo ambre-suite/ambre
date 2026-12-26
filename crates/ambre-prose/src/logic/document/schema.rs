@@ -32,7 +32,7 @@ use ambre_core::{Payload, SnapshotBytes};
 /// Raising it is not a decision about this constant. It is a layout change to a
 /// persisted record, and that obliges a `MIGRATIONS` row which carries an
 /// existing document across it (`SCHEMA-018`, `SCHEMA-009`).
-pub const SCHEMA_VERSION: Version<Schema> = Version::new(9);
+pub const SCHEMA_VERSION: Version<Schema> = Version::new(10);
 
 /// Write the current version into a document's `meta` register.
 ///
@@ -125,6 +125,11 @@ pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[
         from: Version::new(8),
         to: Version::new(9),
         apply: no_title_v9,
+    },
+    SchemaMigration {
+        from: Version::new(9),
+        to: Version::new(10),
+        apply: references_v10,
     },
 ];
 
@@ -225,6 +230,19 @@ fn no_title_v9(doc: &LoroDoc) -> Result<(), String> {
     if meta.get("title").is_some() {
         meta.delete("title").map_err(|e| e.to_string())?;
     }
+    stamp(doc);
+    doc.commit();
+    Ok(())
+}
+
+/// Version 9 to 10: a reference may show the words of its target
+/// (`PROSE-FEAT-512`) or name a note (`PROSE-FEAT-513`). A corrected reply
+/// says when (`PROSE-FEAT-514`).
+///
+/// The step rewrites nothing but the register. A version 9 reference names a
+/// block, by a value this version reads alike. A version 9 reply holds no
+/// time of a correction, and an absent one reads as never corrected.
+fn references_v10(doc: &LoroDoc) -> Result<(), String> {
     stamp(doc);
     doc.commit();
     Ok(())

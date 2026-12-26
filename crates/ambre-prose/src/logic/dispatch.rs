@@ -533,13 +533,14 @@ impl ProseState {
                 comment_id,
                 reply_id,
                 new_text,
-            } => self.edit_reply(&comment_id, &reply_id, &new_text),
+                now,
+            } => self.edit_reply(&comment_id, &reply_id, &new_text, now),
             ProseCommand::InsertCrossRef {
                 block_id,
                 pos,
-                target_block_id,
+                target,
                 kind,
-            } => self.insert_cross_ref(&tree_id(block_id), pos, &tree_id(target_block_id), &kind),
+            } => self.insert_cross_ref(&tree_id(block_id), pos, target, &kind),
             ProseCommand::FollowCrossRef { block_id, pos } => {
                 self.follow_cross_ref(&tree_id(block_id), pos)
             }

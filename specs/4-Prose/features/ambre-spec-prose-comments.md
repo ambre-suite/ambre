@@ -78,6 +78,7 @@ Two of the four match. The two that do not are the anchor itself, which is why t
 |---|---|---|---|---|---|---|
 | `PROSE-FEAT-195` | `POST` | Editing a reply MUST replace that reply's text and leave its place in the list. | this spec section 3 | `ambre_prose::logic::comments::tests::a_reply_is_edited_in_place_by_its_author_alone` | none | verified |
 | `PROSE-FEAT-080` | `FAIL` | Editing a reply MUST be refused unless the caller wrote it. | this spec section 3 | `ambre_prose::logic::comments::tests::a_reply_is_edited_in_place_by_its_author_alone` | none | verified |
+| `PROSE-FEAT-514` | `POST` | Editing a reply MUST store when, and a text sent back unchanged MUST store nothing. | this spec section 3; `ambre-spec-prose-schema.md section 3` | `ambre_prose::logic::comments::tests::a_reply_is_edited_in_place_by_its_author_alone` | none | verified |
 | `PROSE-FEAT-196` | `FRAME` | Editing a reply MUST NOT change the thread's `resolved` flag, its mark, or the author stamped on the reply. | this spec section 3 | `ambre_prose::logic::comments::tests::a_reply_is_edited_in_place_by_its_author_alone` | none | verified |
 
 ### 1.6 Delete a reply
@@ -135,7 +136,7 @@ Two of the four match. The two that do not are the anchor itself, which is why t
 * **Boundary.** none of its own: a thread is content in the document, and `ZK-001` seals every
   payload before it leaves the client. The author field is stamped locally, a rule of this document
   rather than a boundary the relay sees.
-* **Verification.** 52 `verified`. The painted rows read a recording surface. The review is a state
+* **Verification.** 53 `verified`. The painted rows read a recording surface. The review is a state
   with no Leptos type, tested on the host, and each press on it runs in headless Chrome.
   `PROSE-FEAT-009`, `PROSE-FEAT-078` and `PROSE-FEAT-297` need two peers. Each frame condition reads
   the fields the operation may not touch, before and after.

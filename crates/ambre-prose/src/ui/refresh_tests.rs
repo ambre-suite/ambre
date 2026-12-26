@@ -259,7 +259,7 @@ fn document() -> (ProseState, Ids) {
         ProseCommand::InsertCrossRef {
             block_id: second,
             pos: at(0),
-            target_block_id: closing,
+            target: crate::message::CrossRefTarget::Block(closing),
             kind: CrossRefKind::PageNumber,
         },
         ProseCommand::EnableTrackChanges {
@@ -1075,7 +1075,7 @@ writes! { ids;
         comment_id: ids.thread, reply_id: ids.reply,
     },
     EditCommentReply => ProseCommand::EditCommentReply {
-        comment_id: ids.thread, reply_id: ids.reply, new_text: "why not".to_owned(),
+        comment_id: ids.thread, reply_id: ids.reply, new_text: "why not".to_owned(), now: NOW,
     },
     EnableTrackChanges => ProseCommand::EnableTrackChanges { mode: EditMode::Suggesting },
     AcceptSuggestion => ProseCommand::Suggestion(SuggestionVerdict::Accept { suggestion_id: ids.suggested }),
@@ -1085,8 +1085,8 @@ writes! { ids;
     InsertCrossRef => ProseCommand::InsertCrossRef {
         block_id: ids.first,
         pos: at(0),
-        target_block_id: ids.closing,
-        kind: CrossRefKind::HeadingNumber,
+        target: crate::message::CrossRefTarget::Block(ids.closing),
+        kind: CrossRefKind::Number,
     },
     Undo => ProseKey::Undo,
     Redo => ProseKey::Redo,
