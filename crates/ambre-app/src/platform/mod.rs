@@ -20,7 +20,7 @@ mod clipboard;
 /// The open of a native `.ambre` file.
 mod file_open;
 /// The files a user gives a message composer.
-mod message_files;
+pub(crate) mod message_files;
 pub(crate) use message_files::{files_of, hand_files, install_murmure_file_drop};
 
 #[cfg(test)]

@@ -394,6 +394,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
     if boot_is_murmure {
         crate::platform::install_murmure_file_drop(murmure_relay);
     }
+    crate::shell::file_drop::install_file_drop_guard();
 
     // Toile cursor feedback (toile-tools): reflect the active tool on the
     // canvas element as a CSS cursor. That is crosshair while a creation

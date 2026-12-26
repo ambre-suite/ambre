@@ -357,6 +357,7 @@ other six documents of the DOM side.
 | `CHROME-458` | `FRAME` | In Trame, a text field MUST keep `Alt+S` and `Alt+Shift+S`. | this spec section 2, the chords of the mockup; `CHROME-457` | `ambre_trame::tests::chrome_ui::the_chords_of_the_mockup_run_their_entries` -- wasm tier, both chords yield in a text field; `ambre_trame::ui::view::view_tests::a_key_is_typed_text_while_an_editor_is_open_alone` -- an open cell editor is one | none | verified |
 | `CHROME-174` | `FRAME` | A command that writes to the document MUST NOT change the zoom. | this spec section 2; `ambre-spec-zoom.md` | `ambre_toile::ui::view::driver::view_tests::each_command_keeps_the_rules_of_its_home` -- every writer of the board's table, from a zoom off one hundred per cent; `ambre_toile::ui::view::driver::view_tests::a_placed_embed_keeps_the_zoom_and_is_one_undo_item`; `::a_set_link_keeps_the_zoom_and_is_one_undo_item`; `::an_import_keeps_the_zoom`; `ambre_trame::ui::view::view_tests::each_command_keeps_the_rules_of_its_home` -- every writer of the Trame table; `ambre_trame::ui::view::view_tests::a_paste_keeps_the_zoom_and_is_one_undo_item`; `::a_resolved_dialog_keeps_the_zoom_and_is_one_undo_item`; `::an_import_keeps_the_zoom`; `ambre_prose::ui::input_tests::each_command_the_view_runs_keeps_the_zoom_and_is_one_undo_item`; `::an_import_keeps_the_zoom` | none | verified |
 | `CHROME-700` | `FAIL` | For a reader, the key of a command that writes MUST change nothing, with one notice that says why. | this spec section 2, the page of a reader; `BUS-050` | `ambre_app::shell::trame_reader::the_key_of_a_hidden_command_is_refused_aloud` -- wasm tier, two chords and one notice; `ambre_belt::reader::tests::a_reader_cannot_rename_from_the_key` -- browser tier, `F2` | none | verified |
+| `CHROME-706` | `FAIL` | A file dropped on a page where nothing takes it MUST change nothing, and the browser MUST NOT open it in place of the document. | this spec section 3 | `ambre_app::shell::file_drop::tests::a_file_nothing_takes_never_leaves_the_page` -- wasm tier, on a sheet: over the grid and over the controls, on the way and at the drop, with a text dragged that keeps its default | none | verified |
 
 ### 1.4 Collapse, open, dock and size the context panel
 
@@ -392,7 +393,7 @@ The user opens a list of the panel and picks a choice, with the pointer or the k
   chrome operation. A cover a surface publishes is read by a fit, which is a zoom cost.
 * **Boundary.** none: a region holds commands, and a command reaches the Logic thread as every
   command does. Nothing here opens a socket or holds a key.
-* **Verification.** 335 `verified`, 2 `human-review`, 3 `unimplemented`, and the type holds the home
+* **Verification.** 336 `verified`, 2 `human-review`, 3 `unimplemented`, and the type holds the home
   of each command. Host tests run each table through the one sink of every region, on a real Logic
   state. Wasm tests hold the palette and the sheet tabs. A scan of the shell stylesheet holds the
   hover reveals. The rest waits on the regions, which no application lays out.
@@ -912,6 +913,7 @@ file group or of the account group homed elsewhere is a defect of its table
 | an insert of the creation bar, in Prose | the object lands after the block the caret sits in (`CHROME-254`) |
 | the function of the creation bar, in Trame | the active cell opens its editor on the sign a formula starts with (`CHROME-255`) |
 | the role of the user changes to reader | the controls that write leave the page, and the panel says read only (`CHROME-698`, `CHROME-699`) |
+| a file dropped where nothing takes it | the page stays, and nothing changes (`CHROME-706`) |
 | the key of a command that writes, for a reader | nothing changes, and one notice says why (`CHROME-700`) |
 | a tap on a selection, on a phone | the system menu offers copy and paste, and the bar sits above the keyboard (`CHROME-474`, `CHROME-490`, `CHROME-168`) |
 

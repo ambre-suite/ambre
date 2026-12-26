@@ -24,6 +24,8 @@ mod composer_bar;
 mod deletion_dialog;
 /// The signed-in devices, a section of the settings dialog.
 mod devices_section;
+/// The files dropped on a page.
+pub(crate) mod file_drop;
 /// The browser-tier tests of the find panel of a sheet and of a board.
 #[cfg(test)]
 #[path = "find_panel_tests.rs"]
