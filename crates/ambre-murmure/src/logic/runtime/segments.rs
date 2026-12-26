@@ -222,12 +222,11 @@ impl<D> Runtime<D> {
     /// that left a delta out folds nothing: the fold would erase that delta
     /// (`AUTHOR-047`).
     pub(crate) fn drive_fold(&mut self, channel_id: Id<Channel>, now: Instant<Authored>) {
-        let lacking = self.channels.get(&channel_id).is_some_and(|channel| {
-            channel
-                .fold_candidate()
-                .is_some_and(|segment| !self.segment_whole(channel, segment))
-        });
-        if lacking {
+        let lacking = self
+            .channels
+            .get(&channel_id)
+            .and_then(|channel| self.segment_lacking(channel, channel.fold_candidate()?));
+        if lacking.is_some() {
             return;
         }
         let Some(channel) = self.channels.get_mut(&channel_id) else {

@@ -46,8 +46,8 @@ impl<D> Runtime<D> {
         let end = ledger.map_or(Seq::<Relay>::ZERO, SeqLedger::contiguous_end);
         let confirm = purpose == ambre_bus::SnapshotPurpose::Confirm;
         // A fold is checked against the amendments this copy folds in.
-        let whole = self.segment_whole(channel, Id::<Segment>::from_document(document_id));
-        let verdict = if covered < floor || (confirm && (end < covered || !whole)) {
+        let lacking = self.segment_lacking(channel, Id::<Segment>::from_document(document_id));
+        let verdict = if covered < floor || (confirm && (end < covered || lacking.is_some())) {
             SnapshotVerdict::Unchecked
         } else {
             channel
@@ -100,14 +100,21 @@ impl<D> Runtime<D> {
         }
     }
 
-    /// Whether this client left no delta of `segment` nor of its amendments
-    /// out for want of a named signer (`AUTHOR-047`).
-    pub(crate) fn segment_whole(&self, channel: &ChannelState, segment: Id<Segment>) -> bool {
+    /// The document, `segment` or its amendments, that this client holds
+    /// without a delta it left out for want of a named signer (`AUTHOR-047`).
+    pub(crate) fn segment_lacking(
+        &self,
+        channel: &ChannelState,
+        segment: Id<Segment>,
+    ) -> Option<Id<Document>> {
         [Some(segment.document_id()), channel.amendments_id(segment)]
             .into_iter()
             .flatten()
-            .filter_map(|id| self.channel_ledgers.get(&id))
-            .all(|ledger| !ledger.withholds())
+            .find(|id| {
+                self.channel_ledgers
+                    .get(id)
+                    .is_some_and(|ledger| ledger.first_withheld().is_some())
+            })
     }
 
     /// Note a snapshot the relay served for a channel or a space document.
