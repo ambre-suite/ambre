@@ -72,7 +72,8 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
   relay reads. Push notifications, later, put that list in front of the relay, which they rule.
 * **Verification.** 24 `verified`, 1 `unimplemented`: the card of a mention. The mention tests of
   `crates/ambre-murmure` hold the mark, the count, the summary and the screen. The Logic tests hold
-  the members that feed it. The view tests hold the `@` list and the draft given back, and browser tests hold the panel and the question.
+  the members that feed it. The view tests hold the `@` list and the draft given back, and browser
+  tests hold the panel and the question.
 
 ---
 
