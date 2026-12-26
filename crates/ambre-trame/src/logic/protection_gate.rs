@@ -160,6 +160,11 @@ impl TrameState {
             col: at.col,
             range: by.rect,
             left,
+            author: self
+                .members
+                .iter()
+                .find(|member| member.user_id == by.author)
+                .map(|member| member.name.clone()),
             description: by.terms.description.clone(),
         }
     }

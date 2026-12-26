@@ -35,8 +35,8 @@ pub(super) fn floating_v19(doc: &LoroDoc) -> Result<(), String> {
     Ok(())
 }
 
-/// Version 17 to 18: a defined name, a validation and a conditional format
-/// keep the lines of their cells, each sheet may hold protected ranges in
+/// Version 17 to 18: a defined name, a validation and a conditional format keep
+/// the lines of their cells. Each sheet may hold protected ranges in
 /// `protections_{sheet}`, and a rule may colour the lowest percent
 /// (`ambre-spec-trame-schema.md section 7`).
 ///
@@ -169,12 +169,12 @@ fn rules_v18(doc: &LoroDoc, sheet: &Id<Sheet>, index: &SheetIndex) -> Result<(),
     Ok(())
 }
 
-/// The register of a validation of version 17: the rows and the columns it
-/// spans from the cell of its key, then what version 18 holds.
+/// The register of a validation of version 17. It opens on the rows and the
+/// columns the rule spans from the cell of its key.
 type ValidationV17 = (Len<Row>, Len<Col>, StoredRule, StoredOnInvalid, String);
 
-/// The register of a conditional format of version 17: the key of its first
-/// cell and what it spans from there, then what version 18 holds.
+/// The register of a conditional format of version 17. It opens on the key of
+/// its first cell and what the rule spans from there.
 type CondFormatV17 = (String, Len<Row>, Len<Col>, i64, StoredCondRule, CondStyle);
 
 /// Version 16 to 17: a stored formula may anchor an axis of a reference with

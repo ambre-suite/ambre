@@ -203,6 +203,7 @@ impl std::fmt::Debug for TrameEvent {
                 col,
                 range,
                 left,
+                author,
                 description,
             } => f
                 .debug_struct("ProtectionDenied")
@@ -211,6 +212,7 @@ impl std::fmt::Debug for TrameEvent {
                 .field("col", col)
                 .field("range", range)
                 .field("left", left)
+                .field("author", &author.is_some())
                 .field("description", &RedactedChars::of(description))
                 .finish(),
             Self::Interop(event) => f.debug_tuple("Interop").field(event).finish(),

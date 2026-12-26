@@ -1,6 +1,6 @@
-//! A range that follows its cells (`trame-schema`, section 3): the one form a
-//! defined name, a protection, a validation, a conditional format and the
-//! source of a list store.
+//! A range that follows its cells (`trame-schema`, section 3). A defined name,
+//! a protection, a validation, a conditional format and the source of a list
+//! all store this form.
 //!
 //! The text is the reference a formula stores. Each corner names the row and
 //! the column it stands on, so a line inserted or deleted elsewhere moves the
@@ -152,7 +152,7 @@ impl FollowingRange {
     }
 
     /// A range of the edited sheet after `edit`, as a rule laid over cells
-    /// follows them: the move of a line takes the range along
+    /// follows them. The move of a line takes the range along
     /// ([`Self::line_moved`]).
     pub(in crate::logic) fn followed(
         &self,

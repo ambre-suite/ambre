@@ -65,8 +65,8 @@ fn turned(of: CellRect) -> CellRect {
 }
 
 /// `TRAME-407`: a validation and a conditional format follow their cells
-/// through each edit of a row and of a column, on both peers, and the undo
-/// puts them back. One with no line left goes.
+/// through each edit of a row and of a column, on both peers. The undo puts
+/// them back, and one with no line left goes.
 #[test]
 fn a_rule_follows_its_cells() {
     use TrameCommand as C;
@@ -211,7 +211,7 @@ fn bold(state: &mut TrameState) -> Vec<(u32, u32)> {
 }
 
 /// `TRAME-408`: the formula of a conditional format still reads each row from
-/// that row once the first row of the rule goes, and its anchored range shrinks
+/// that row once the first row of the rule goes. Its anchored range shrinks
 /// with its rows.
 #[test]
 fn a_format_formula_survives_the_delete_of_its_first_row() {
@@ -300,7 +300,7 @@ fn a_rule_over_a_whole_column_stays_whole() {
 }
 
 /// `TRAME-410`: two peers who each delete one end of a rule at once keep it on
-/// the rows left, and it follows the next edit from there.
+/// the rows left. It follows the next edit from there.
 #[test]
 fn two_ends_deleted_at_once_leave_the_rows_between() {
     let mut ana = grid(1);
@@ -326,4 +326,27 @@ fn two_ends_deleted_at_once_leave_the_rows_between() {
         let after = vec![rect(2, 1, 2, 1)];
         assert_eq!(ranges(state), [after.clone(), after]);
     }
+}
+
+/// `TRAME-411`: two users who each put a rule on one cell at once keep both.
+/// One delete takes both away, so no hidden rule comes back.
+#[test]
+fn a_delete_takes_every_validation_of_its_cells() {
+    let mut ana = grid(1);
+    let mut bob = TrameState::with_peer(ambre_core::PeerId::new(2));
+    bob.apply_remote_snapshot(&ana.export_snapshot());
+    let rule = || ValidationKind::List(vec!["a".to_owned()]);
+    list(&mut ana, rect(1, 1, 3, 1), rule());
+    list(&mut bob, rect(1, 1, 1, 1), rule());
+    let (by_ana, by_bob) = (ana.export_snapshot(), bob.export_snapshot());
+    ana.apply_remote_snapshot(&by_bob);
+    bob.apply_remote_snapshot(&by_ana);
+    assert_eq!(ana.validations().len(), 2);
+    let shown = ana.validations().remove(0);
+    ana.handle_command(TrameCommand::RemoveValidation {
+        sheet_id: ana.active_sheet.clone(),
+        range: shown.rect,
+    });
+    bob.apply_remote_snapshot(&ana.export_snapshot());
+    assert!(ana.validations().is_empty() && bob.validations().is_empty());
 }

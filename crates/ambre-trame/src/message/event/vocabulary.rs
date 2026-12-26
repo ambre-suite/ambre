@@ -436,6 +436,8 @@ pub enum TrameEvent {
         /// The cells of a batch the protections left as they were, where the
         /// batch wrote its others. Zero for a write refused whole.
         left: ambre_core::Count<Cells>,
+        /// Who protected the range, `None` while the relay lists no such member.
+        author: Option<ambre_core::Validated<ambre_core::DisplayName>>,
         description: String,
     },
 

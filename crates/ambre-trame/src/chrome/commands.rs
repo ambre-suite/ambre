@@ -224,9 +224,15 @@ pub fn notify_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
         TrameEvent::ProtectionDenied {
             range,
             left,
+            author,
             description,
             ..
-        } => toasts.warning(protections::refusal(*range, *left, description)),
+        } => toasts.warning(protections::refusal(
+            *range,
+            *left,
+            author.as_ref(),
+            description,
+        )),
         TrameEvent::ProtectionViolationWarning {
             range, description, ..
         } => toasts.warning(protections::breach(*range, description)),

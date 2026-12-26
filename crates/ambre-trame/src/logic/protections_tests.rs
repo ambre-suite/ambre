@@ -76,7 +76,8 @@ fn closed_to_bob() -> (TrameState, TrameState) {
     (ana, bob)
 }
 
-/// The refusals `outcome` tells: the range and the cells left.
+/// The refusals `outcome` tells: the range and the cells left. Each names
+/// Ana, who protected the range.
 fn refusals(outcome: &TrameOutcome) -> Vec<(CellRect, Count<ambre_core::Cells>)> {
     outcome
         .display
@@ -85,9 +86,12 @@ fn refusals(outcome: &TrameOutcome) -> Vec<(CellRect, Count<ambre_core::Cells>)>
             TrameEvent::ProtectionDenied {
                 range,
                 left,
+                author,
                 description,
                 ..
             } => {
+                let ana = author.as_ref().map(|name| name.as_str().to_owned());
+                assert_eq!(ana, Some(format!("user {ANA}")));
                 assert_eq!(description, "Agreed with the bank");
                 Some((*range, *left))
             }

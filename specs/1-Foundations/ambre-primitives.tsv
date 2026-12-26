@@ -7224,7 +7224,6 @@ ambre-prose | src/ui/review.rs | crate::ui::review | ReviewState::holds() | ret 
 ambre-prose | src/ui/review.rs | crate::ui::review | ReviewState::is_current() | ret | bool	generic	predicate result
 ambre-prose | src/ui/review.rs | crate::ui::review | ReviewState::is_decided() | ret | bool	generic	predicate result
 ambre-prose | src/ui/walk_run.rs | crate::ui::walk_run | draw_apart((layout,text)) | param | (&parley::Layout<ambre_draw::ParleyBrush>,&str)	free-text	a text shaped apart from its run, handed to the surface with its layout
-ambre-prose | src/chrome/bands.rs | crate::chrome::bands | hex() | ret | String	foreign-api	a CSS colour
 ambre-core | src/id.rs | crate::id | <Protection as Entity>::Repr | assoc | String	newtype-inner	the value an Id of this kind holds: the text a peer mints
 ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | protected_ranges_v18() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/logic/protection_gate.rs | crate::logic::protection_gate | crosses() | ret | bool	generic	predicate: whether two runs of lines share one

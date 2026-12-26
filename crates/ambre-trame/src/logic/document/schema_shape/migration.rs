@@ -334,9 +334,9 @@ fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
             doc.commit();
             doc
         }
-        // Version 17: a workbook of two rows and one column under a name, whose
-        // target held positions, and under two rules, which held a first cell
-        // and an extent. The step to 18 writes the lines there (`TRAME-404`,
+        // Version 17: a workbook of two rows and one column, under a name and
+        // two rules. The name held positions, and each rule a first cell and an
+        // extent. The step to 18 writes the lines there (`TRAME-404`,
         // `TRAME-409`).
         17 => {
             let doc = LoroDoc::new();

@@ -2345,12 +2345,20 @@ msgid "Edit"
 msgstr "Modifier"
 
 #: crates/ambre-trame/src/ui/protections.rs
-msgid "{range} is protected. Ask the owner to let you write here."
-msgstr "{range} est protégée. Demandez au propriétaire de vous laisser y écrire."
+msgid "{range} is protected."
+msgstr "{range} est protégée."
 
 #: crates/ambre-trame/src/ui/protections.rs
-msgid "{range} is protected: {reason}. Ask the owner to let you write here."
-msgstr "{range} est protégée : {reason}. Demandez au propriétaire de vous laisser y écrire."
+msgid "{range} is protected: {reason}."
+msgstr "{range} est protégée : {reason}."
+
+#: crates/ambre-trame/src/ui/protections.rs
+msgid "Ask the owner to let you write here."
+msgstr "Demandez au propriétaire de vous laisser y écrire."
+
+#: crates/ambre-trame/src/ui/protections.rs
+msgid "Ask {name} to let you write here."
+msgstr "Demandez à {name} de vous laisser y écrire."
 
 #: crates/ambre-trame/src/ui/protections.rs
 msgid "{count} protected cell kept its value."

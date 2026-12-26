@@ -257,8 +257,8 @@ Only where a schema decision needs a reason. 40 words each.
 * **`validations_{sheet}`.** Keyed by a minted id: a sort or a delete takes the first cell away from
   the rule. A key of version 17 is the key of a cell, and names nothing more.
 * **A range that follows its cells.** A name, a protection, a validation, a conditional format and
-  the source of a list store one form, `FollowingRange` (`logic/following.rs`): the reference of a
-  formula, each corner named by its lines (`TRAME-407`, `TRAME-410`).
+  the source of a list store one form. `FollowingRange` (`logic/following.rs`) holds the reference
+  of a formula, each corner named by its lines (`TRAME-407`, `TRAME-410`).
 * **`floating_{sheet}`.** Charts and pictures share a corner, a size and a stack. One key per setting, so
   two changed at once both land. The corner names its lines (`TRAME-413`), and a point for the line a
   peer deletes (`TRAME-415`).
