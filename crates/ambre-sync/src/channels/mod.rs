@@ -13,7 +13,7 @@ pub(crate) use gate::{Deferral, Hold, LogGate};
 use join::wrap_join_key;
 #[cfg(test)]
 pub(crate) use join::{InvitedKeys, check_pinned, direct_message_request, self_join_entry};
-use listing::digest_of;
+pub(crate) use listing::digest_of;
 #[cfg(test)]
 pub(crate) use listing::join_key;
 pub(crate) use listing::{

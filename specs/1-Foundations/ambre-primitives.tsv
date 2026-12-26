@@ -2440,6 +2440,7 @@ ambre-sync | src/membership_log/walk.rs | crate::membership_log::walk | Log::all
 ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::binds() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/walk.rs | crate::membership_log::walk | Log::creates() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/walk.rs | crate::membership_log::walk | Log::walk(self_join) | param | SelfJoinRule	generic	a predicate rule over one entry, whose bool answers a question
+ambre-sync | src/membership_log/walk.rs | crate::membership_log::walk | Log::walk_with(self_join) | param | SelfJoinRule	generic	a predicate rule over one entry, whose bool answers a question
 ambre-sync | src/membership_log/log.rs | crate::membership_log::log | LogRule.self_join | field | SelfJoinRule	generic	a predicate rule over one entry, whose bool answers a question
 ambre-sync | src/membership_log/log.rs | crate::membership_log::log | SelfJoinRule | alias | fn(&MembershipEntry)->bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | WriterSpan::covers() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
@@ -5747,6 +5748,7 @@ ambre-protocol | src/snapshot_confirm.rs | crate::snapshot_confirm | CONFIRM_HEA
 ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | Readmitted::under_every_cap() | ret | bool	generic	predicate result
 ambre-sync | src/membership_log/writers.rs | crate::membership_log::writers | Writers::folds_past_cap_under() | ret | bool	generic	predicate result
 ambre-sync | src/membership_log/walk.rs | crate::membership_log::walk | continues() | ret | bool	generic	predicate result
+ambre-sync | src/membership_log/walk.rs | crate::membership_log::walk | Log::unproven_return() | ret | bool	generic	predicate: whether only members gone from the space add this member back
 ambre-chrome | src/tip.rs | crate::tip | untipped_icons() | ret | Vec<String>	foreign-api	the accessible names the DOM holds for icon controls whose tooltip breaks the rule, which a test prints
 ambre-client-core | src/settings.rs | crate::settings | BOOT_HINT_VERSION | const | &str	generic	the version word that opens a boot hint text, which BootHint::decode matches back: part of the codec of the hint
 ambre-client-core | src/settings.rs | crate::settings | BootHintText.0 | field | String	newtype-inner	the stored text of the boot hint the newtype wraps
@@ -6184,6 +6186,7 @@ ambre-prose | src/logic/document/tree.rs | crate::logic::document::tree | Hidden
 ambre-prose | src/logic/document/tree.rs | crate::logic::document::tree | IndexState.peer | field | loro::PeerID	foreign-api	the peer id of a loro document
 ambre-prose | src/logic/document/tree.rs | crate::logic::document::tree | IndexState.pending | field | usize	foreign-api	LoroDoc::get_pending_txn_len, compared and never read as a count
 ambre-prose | src/logic/tables.rs | crate::logic::tables | Taken::meets() | ret | bool	generic	predicate result
+ambre-sync | src/key_vouch.rs | crate::key_vouch | Footing::misses() | ret | bool	generic	predicate: whether a served log lacks the head this footing walked
 ambre-sync | src/key_vouch.rs | crate::key_vouch | KeyVouch::committed() | ret | bool	generic	predicate: whether a signed entry or link commits to the copy
 ambre-prose | src/message/toolbar.rs | crate::message::toolbar | StyleChoice.name | field | ambre_core::Redacted<String>	free-text	the name of a style a file or a user typed, as the list shows it
 ambre-prose | src/logic/document/note.rs | crate::logic::document::note | holds_a_note() | ret | bool	generic	predicate result: whether annots holds the entry of any note

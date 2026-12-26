@@ -219,11 +219,7 @@ fn decline_removal(
     head: &http::JoinHeadResponse,
     elsewhere: ambre_protocol::Elsewhere,
 ) -> Result<http::LeaveRequest, SyncError> {
-    let previous = head
-        .last
-        .as_ref()
-        .and_then(digest_of)
-        .ok_or(SyncError::Malformed(Part::JoinHead))?;
+    let next = head.next()?;
     let draft = membership_log::Draft {
         document: head.meta_id.document_id(),
         member: author.user_id,
@@ -242,10 +238,7 @@ fn decline_removal(
             elsewhere,
             ..membership_log::Marks::default()
         },
-        membership_log::LogHead {
-            position: head.length,
-            previous: Some(previous),
-        },
+        next,
         author.user_id,
         &author.signing_key,
     )?;
@@ -257,6 +250,7 @@ fn decline_removal(
     Ok(http::LeaveRequest {
         entry: encoded.next(),
         continued: encoded.collect(),
+        channels: Vec::new(),
     })
 }
 

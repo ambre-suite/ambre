@@ -7899,6 +7899,10 @@ msgid "You are its owner, and its only member. Add a first channel, then invite 
 msgstr "Vous en êtes propriétaire, et seul membre. Ajoutez un premier canal, puis invitez les personnes qui y ont leur place."
 
 #: crates/ambre-commands/src/failure.rs
+msgid "you are in too many channels of this space to leave it at once: leave {count} of them first"
+msgstr "vous êtes dans trop de canaux de cet espace pour le quitter d'un coup : quittez-en d'abord {count}"
+
+#: crates/ambre-commands/src/failure.rs
 msgid "you are not signed in"
 msgstr "vous n'êtes pas connecté"
 

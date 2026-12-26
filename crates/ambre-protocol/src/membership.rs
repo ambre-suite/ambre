@@ -171,6 +171,11 @@ pub struct DocumentCap {
     pub cap: Seq<DeltaAuthor>,
 }
 
+/// The most channels of a space one removal from that space signs for
+/// (`SRV-491`). The bound holds the body of the request, and the rows its
+/// transaction locks.
+pub const SPACE_REMOVALS_MAX: Count<ambre_core::SpaceRemovals> = Count::new(256);
+
 /// The most snapshots one entry of a removal names (`SYNC-401`). A removal
 /// that names more takes continuations. The bound holds the bytes an update
 /// or a presence sample carries (`ambre-spec-budgets.md` section 1).
