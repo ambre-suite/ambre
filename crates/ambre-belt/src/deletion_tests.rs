@@ -16,7 +16,7 @@ async fn open_shared(reader: &Page, owner: &Page) {
     reader.wait_canvas().await;
 }
 
-/// `CHROME-675`, `CHROME-676`, `CHROME-677`, `SYNC-388`, `RESID-051`: a
+/// `CHROME-681`, `CHROME-682`, `CHROME-683`, `SYNC-388`, `RESID-051`: a
 /// person hands the document they share to another member, then deletes their
 /// account. Each of their devices says so and keeps no copy. The document
 /// they own stays with its new owner, and the one of the other person too.
@@ -95,7 +95,7 @@ async fn an_account_goes_once_its_shared_document_has_another_owner() {
         .await;
 }
 
-/// `CHROME-675`: from the dialog alone, a person hands one shared Murmure
+/// `CHROME-681`: from the dialog alone, a person hands one shared Murmure
 /// space to its other member and deletes another. The deletion then goes on.
 /// The device opened neither space since its last boot.
 #[tokio::test(flavor = "multi_thread")]

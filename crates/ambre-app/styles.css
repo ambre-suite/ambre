@@ -11537,7 +11537,7 @@ body {
 }
 
 /* The signed-in devices close Settings: one row per open session, its End
-   button at the end (CHROME-673). */
+   button at the end (CHROME-679). */
 .ambre-settings-sessions {
     display: flex;
     flex-direction: column;
@@ -11625,7 +11625,7 @@ body {
 }
 
 /* The deletion of the account: its lists scroll, its buttons stay in sight
-   (CHROME-675). */
+   (CHROME-681). */
 .ambre-dialog.ambre-delete-account {
     max-width: 520px;
 }

@@ -405,7 +405,7 @@ mod tests {
     use super::*;
     use wasm_bindgen_test::wasm_bindgen_test;
 
-    /// `CHROME-676`: a request that fails before the worker takes it leaves
+    /// `CHROME-682`: a request that fails before the worker takes it leaves
     /// no face waiting. The plan is read again, and a run asks again.
     #[wasm_bindgen_test]
     fn a_request_that_fails_leaves_no_face_waiting() {

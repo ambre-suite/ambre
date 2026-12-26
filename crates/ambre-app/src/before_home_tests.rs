@@ -396,7 +396,7 @@ async fn the_panel_says_why_a_sign_in_did_not_finish_or_ended() {
     );
     assert!(elsewhere.contains("stay sealed on this device"));
 
-    // `CHROME-677`.
+    // `CHROME-683`.
     arrival.set(Arrival::AccountDeleted);
     tick().await;
     let deleted = container

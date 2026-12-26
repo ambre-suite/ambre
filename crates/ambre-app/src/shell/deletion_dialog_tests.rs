@@ -163,7 +163,7 @@ fn at(left: usize, total: usize) -> DeletionStep {
     }
 }
 
-/// `CHROME-675`: a document the user owns and shares holds the deletion
+/// `CHROME-681`: a document the user owns and shares holds the deletion
 /// until it has another owner. The members offered leave out the user and
 /// whoever never answered.
 #[wasm_bindgen_test]
@@ -222,7 +222,7 @@ async fn a_shared_document_goes_to_another_owner_first() {
     assert_eq!(bench.deletion.stage.get_untracked(), Stage::Confirm);
 }
 
-/// `CHROME-675`: a document goes to the trash with one press. A space and a
+/// `CHROME-681`: a document goes to the trash with one press. A space and a
 /// private channel, which no trash keeps, ask first: a cancel sends nothing,
 /// and each goes by its own route.
 #[wasm_bindgen_test]
@@ -277,7 +277,7 @@ async fn a_delete_of_a_space_or_a_channel_asks_first() {
     }
 }
 
-/// `CHROME-675`: a transfer the device cannot sign says how to unblock it.
+/// `CHROME-681`: a transfer the device cannot sign says how to unblock it.
 #[wasm_bindgen_test]
 async fn a_refused_transfer_says_what_to_do() {
     ambre_chrome::set_language(ambre_chrome::commands::Locale::En);
@@ -299,7 +299,7 @@ async fn a_refused_transfer_says_what_to_do() {
     assert!(bench.text().contains("Open this document once"));
 }
 
-/// `CHROME-676`: a wrong passphrase leaves the question open. The first
+/// `CHROME-682`: a wrong passphrase leaves the question open. The first
 /// departure marks the account, so any device can finish the deletion.
 #[wasm_bindgen_test]
 async fn a_run_marks_the_account_at_its_first_departure() {
@@ -336,7 +336,7 @@ async fn a_run_marks_the_account_at_its_first_departure() {
     ));
 }
 
-/// `CHROME-676`: a page that reads the mark offers to finish the deletion,
+/// `CHROME-682`: a page that reads the mark offers to finish the deletion,
 /// or to keep the account.
 #[wasm_bindgen_test]
 async fn a_deletion_that_began_elsewhere_is_finished_or_given_up() {

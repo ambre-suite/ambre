@@ -469,7 +469,7 @@ fn sign_in_face(mode: SignInMode, arrived: Arrival, to_logic: ShellOutbox) -> im
             tr!("Sign in again to open your documents."),
         )),
         // What the person sent stays, and what they had not sent leaves this
-        // device at the next sign-in (`CHROME-672`).
+        // device at the next sign-in (`CHROME-678`).
         Arrival::EndedElsewhere => Some((
             "ambre-notice ambre-notice-off ambre-signin-ended",
             "status",

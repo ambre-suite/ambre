@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use crate::relay::Relay;
 
-/// `CHROME-672`, `CHROME-673`, `CHROME-674`: a device lists the other device
+/// `CHROME-678`, `CHROME-679`, `CHROME-680`: a device lists the other device
 /// of its account under a name a person knows, and ends it. The page of the
 /// ended device locks with no action there, and says why. The device that
 /// ended it stays signed in.
