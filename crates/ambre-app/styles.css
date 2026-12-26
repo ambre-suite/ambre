@@ -11686,7 +11686,7 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
 }
 
 .ambre-confirm-dialog .ambre-delete-refusal {
-    color: var(--danger);
+    color: var(--error);
 }
 
 .ambre-delete-passphrase label {

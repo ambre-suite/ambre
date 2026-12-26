@@ -5500,7 +5500,7 @@ ambre-sync | src/json.rs | crate::json | Fields.name | field | String	local	the 
 ambre-sync | src/json.rs | crate::json | Fields<A>::next_name() | ret | Result<bool,A::Error>	generic	a fact, selects no mode: whether the map held one more field
 ambre-sync | src/json.rs | crate::json | NameInto.0 | field | &'a mut String	local	the buffer of Fields that the visitor fills, read back by next_key_seed alone
 ambre-sync | src/document.rs | crate::document | SyncDocumentState::quarantine_overflows() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-sync | src/document.rs | crate::document | SyncDocumentState::applied_past_cap() | ret | bool	generic	predicate result
+ambre-sync | src/applied.rs | crate::applied | SyncDocumentState::applied_past_cap() | ret | bool	generic	predicate result
 ambre-sync | src/applied.rs | crate::applied | Applied::is_empty() | ret | bool	generic	predicate result
 ambre-sync | src/applied.rs | crate::applied | Applied::past_cap() | ret | bool	generic	predicate result
 ambre-sync | src/log.rs | crate::log::console | MARKS | static | AtomicU64	foreign-api	the std atomic, which takes the primitive it counts the performance marks of the worker with
@@ -6750,3 +6750,10 @@ ambre-murmure | src/logic/delta/vouching.rs | crate::logic::delta::vouching | af
 ambre-murmure | src/logic/delta/vouching.rs | crate::logic::delta::vouching | part(size) | param | usize	local	a count of operations of one change, inside one check
 ambre-murmure | src/logic/delta/vouching.rs | crate::logic::delta::vouching | entry_of(peer) | param | PeerID	foreign-api	the integer alias of Loro for a peer, a counter or a lamport clock, as the oplog hands it out
 ambre-server | src/compaction.rs | crate::compaction | Cadence::of(deltas) | param | Option<u64>	foreign-api	the number an environment variable holds, before the cadence takes it
+ambre-app | src/platform/browser.rs | crate::platform::browser | is_bare_character() | ret | bool	generic	predicate: whether a key event is a character with no modifier but Shift
+ambre-app | src/platform/browser.rs | crate::platform::browser | pipe_takes_text() | ret | bool	generic	predicate: whether the pipe of the page says that a key is typed text
+ambre-toile | src/ui/tool/machine.rs | crate::ui::tool::machine | ToolMachine::is_click() | ret | bool	generic	predicate: whether a release ends a click
+ambre-toile | src/ui/view/landing.rs | crate::ui::view::landing | ToileView::awaits_select_all() | ret | bool	generic	predicate: whether the answer to a select-all is on its way
+ambre-trame | src/logic/formula/render.rs | crate::logic::formula::render | PLAIN_DIGITS | const | Range<f64>	math	the magnitudes a literal writes in plain digits
+ambre-trame | src/logic/formula/render.rs | crate::logic::formula::render | render_number() | ret | String	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/formula/render.rs | crate::logic::formula::render | render_number(n) | param | f64	math	the number of a literal, as the formula text writes it
