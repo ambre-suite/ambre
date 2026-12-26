@@ -30,7 +30,7 @@ fn the_list_offers_each_behaviour_of_an_invalid_entry() {
     );
 }
 
-/// `TRAME-UI-305`: a stored rule that accepts an invalid entry shows as such,
+/// `TRAME-UI-306`: a stored rule that accepts an invalid entry shows as such,
 /// and a save keeps it.
 #[test]
 fn a_rule_that_accepts_an_invalid_entry_fills_the_form_and_saves_the_same() {
