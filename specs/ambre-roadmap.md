@@ -433,6 +433,8 @@ row reads `V1`.
 | `[ ]` A PDF holds the speaker notes | V1 | the notes of a deck reach PowerPoint and no page of the PDF. The export offers one page per slide with its notes under it. Done when a row binding each reads `verified` |
 | `[ ]` Charts on the board | V1 | a chart of a PowerPoint deck lands as a text of its values. The board draws the charts the `Charts in a sheet` Story (`ambre-roadmap.md` V1) builds, from values of its own or from a sheet. Done when a row binding each reads `verified` |
 | `[ ]` A user changes the depth of an arrow | V1 | the engine orders arrows among the elements, and only the command palette asks for it. The panel and the menu of an arrow offer the order. Done when a row binding each reads `verified` |
+| `[ ]` Select all takes the arrows | V1 | a marquee takes the arrows it covers, and `Ctrl+A` leaves every arrow out. A delete after `Ctrl+A` then leaves loose arrows on the board. Done when `Ctrl+A` selects the arrows too, and a row binding it reads `verified` |
+| `[ ]` A finger adds to the selection | V1 | Shift adds an element to the selection, and a touch screen has no Shift. A gesture or a button of the bar opens a mode where each touch adds or removes one element. Done when a row binding each reads `verified` |
 
 ### Prose
 
