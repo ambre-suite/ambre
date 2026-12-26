@@ -275,16 +275,18 @@ impl TrameState {
         }
     }
 
-    /// The reference a name's definition stores, written out as its text. It
-    /// is `None` when `reference` is not a cell or range reference on a live
-    /// sheet. The qualifier is always a
-    /// stable sheet id. An unqualified reference takes the sheet the user is on
-    /// when defining it, so every reader resolves one target (`TRAME-062`). A
-    /// display name becomes its id, so a rename leaves the name resolving
-    /// (`TRAME-067`). Each position is stored as the line now at it, so the
-    /// name follows its cells (`TRAME-403`). A name names its cells whatever
-    /// the formula that reads it, so its definition drops each `$`
-    /// (`TRAME-373`).
+    /// The reference a name's definition stores, written out as its text. It is
+    /// `None` when `reference` is not a cell or range reference on a live
+    /// sheet.
+    ///
+    /// The qualifier is always a stable sheet id. An unqualified reference
+    /// takes the sheet the user is on when defining it, so every reader
+    /// resolves one target (`TRAME-062`). A display name becomes its id, so a
+    /// rename leaves the name resolving (`TRAME-067`).
+    ///
+    /// Each position is stored as the line now at it, so the name follows its
+    /// cells (`TRAME-403`). A name names its cells whatever the formula that
+    /// reads it, so its definition drops each `$` (`TRAME-373`).
     fn canonical_name_reference(&self, reference: &str) -> Option<StoredNameTarget> {
         let body = reference.trim().trim_start_matches('=');
         let qualified = match without_anchors(parse_formula(body).ok()?) {
