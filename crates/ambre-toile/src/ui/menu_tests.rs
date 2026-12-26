@@ -28,6 +28,7 @@ fn elem(
         },
         link: None,
         group: None,
+        frame: None,
     }
 }
 
@@ -488,7 +489,7 @@ fn copy_cut_delete_resolve() {
             .as_slice(),
         [
             ToileCommand::CopyElements { .. },
-            ToileCommand::DeleteElements { .. }
+            ToileCommand::CutElements { .. }
         ]
     ));
     assert!(matches!(

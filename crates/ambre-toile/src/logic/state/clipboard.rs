@@ -7,7 +7,7 @@ use ambre_core::crdt::CrdtName;
 use ambre_core::hash::{HashMap, HashSet};
 use ambre_core::index::{IdxVec, Pos};
 
-use kurbo::{Point, Rect, Vec2};
+use kurbo::{Rect, Vec2};
 use loro::{LoroMap, LoroMovableList, LoroText, LoroValue};
 
 use crate::ToileError;
@@ -18,63 +18,63 @@ use crate::logic::command::{
 use crate::logic::interop::Limits;
 use ambre_core::id::{Connector, Element, Id};
 
-use crate::logic::document::values::NodeId;
+use crate::logic::document::values::{ElementKind, NodeId};
 
 use super::ToileState;
 use super::codec::{body_of, capture_scalars, kind_of, map_str, write_clip_fields};
 use super::names::{ConnectorKey, ElementKey, FieldValues, Fields, Root};
 
 impl ToileState {
-    /// Read the selection into a self-contained, id-free payload. Non-mutating:
-    /// the UI stashes the result and may mirror it to the OS clipboard.
-    pub(super) fn copy_elements(
-        &self,
-        ids: &[Id<Element>],
-        ticket: Option<ambre_bus::CopyTicket>,
-    ) -> ToileOutcome {
-        ToileOutcome::display_only(vec![ToileEvent::Clipboard(
-            ticket,
-            self.build_clipboard(ids),
-        )])
-    }
-
-    /// Insert a clipboard payload offset so `origin` lands at `at`. One undo item.
-    pub(super) fn paste_elements(&mut self, payload: &ClipboardPayload, at: Point) -> ToileOutcome {
-        let offset = Vec2::new(at.x - payload.origin.x0, at.y - payload.origin.y0);
-        self.insert_clipboard(payload, offset)
-    }
-
     /// Copy + paste fused into a single undo item, offset by `delta`.
     pub(super) fn duplicate_elements(&mut self, ids: &[Id<Element>], delta: Vec2) -> ToileOutcome {
         let payload = self.build_clipboard(ids);
         self.insert_clipboard(&payload, delta)
     }
 
-    /// Snapshot a selection (its full subtrees) into an id-free [`ClipboardPayload`].
+    /// The delete half of a cut: remove what the copy of `ids` took
+    /// (`TOILE-330`). A frame leaves with its members, where a delete keeps
+    /// them. A locked element stays, and so does a group that holds one, as
+    /// under a delete (`TOILE-033`). One undo item.
+    pub(super) fn cut_elements(&mut self, ids: &[Id<Element>]) -> ToileOutcome {
+        let mut taken = Vec::new();
+        let mut seen = HashSet::default();
+        // An id the board does not hold stays listed: the delete answers it.
+        let mut pending = ids.to_vec();
+        while let Some(id) = pending.pop() {
+            if !seen.insert(id.clone()) || self.holds_a_lock(&id) {
+                continue;
+            }
+            pending.extend(self.carried_members(&id));
+            taken.push(id);
+        }
+        self.delete_elements(&taken)
+    }
+
+    /// Snapshot a selection and its content into an id-free [`ClipboardPayload`].
     /// Elements are captured in z-order and referenced by slot; connectors survive
     /// only when both endpoints are captured; group / frame membership is remapped
     /// to slots.
-    fn build_clipboard(&self, ids: &[Id<Element>]) -> ClipboardPayload {
-        // A copied group carries its members: expand every id to its full subtree.
+    pub(super) fn build_clipboard(&self, ids: &[Id<Element>]) -> ClipboardPayload {
+        // A copied group and a copied frame carry their members, at any depth.
         let mut set: HashSet<Id<Element>> = HashSet::default();
         for id in ids {
-            self.collect_subtree(id, &mut set);
+            self.collect_content(id, &mut set);
         }
-        // Stable slot order = z-order, filtered to the captured set (a captured
-        // node absent from `layers` still gets a trailing slot, defensively).
-        let mut order: Vec<Id<Element>> = self
-            .layers
-            .iter()
-            .filter_map(|n| match n {
-                NodeId::Element(e) if set.contains(e) => Some(e.clone()),
-                _ => None,
-            })
-            .collect();
-        for id in &set {
-            if !order.contains(id) {
-                order.push(id.clone());
+        // Stable slot order = z-order. Each arrow of the board notes how many
+        // captured elements paint below it, so a paste keeps its place.
+        let mut order: Vec<Id<Element>> = Vec::with_capacity(set.len());
+        let mut arrows: Vec<(&Id<Connector>, Pos<ClipSlot>)> = Vec::new();
+        for node in &self.layers {
+            match node {
+                NodeId::Element(e) if set.remove(e) => order.push(e.clone()),
+                NodeId::Element(_) => {}
+                NodeId::Connector(c) => arrows.push((c, Pos::from_usize(order.len()))),
             }
         }
+        // A captured node the order omits paints last, by id (`TOILE-121`).
+        let mut omitted: Vec<Id<Element>> = set.into_iter().collect();
+        omitted.sort_unstable();
+        order.extend(omitted);
         let slot_of: HashMap<Id<Element>, Pos<ClipSlot>> = order
             .iter()
             .cloned()
@@ -131,30 +131,30 @@ impl ToileState {
             }
         }
 
-        // Connectors whose BOTH endpoints are captured: a half-copied
-        // connector would dangle, so it is dropped.
+        // Connectors whose BOTH endpoints are captured, back to front: a
+        // half-copied connector would dangle, so it is dropped.
+        let conns = self.doc.get_map(Root::Connectors.as_str());
         let mut connectors = Vec::new();
-        if let LoroValue::Map(m) = self.doc.get_map(Root::Connectors.as_str()).get_deep_value() {
-            for v in m.values() {
-                if let LoroValue::Map(f) = v {
-                    let f = FieldValues::<ConnectorKey>::new(f);
-                    let slot = |key| {
-                        map_str(f, key).and_then(|id| slot_of.get(&Id::<Element>::from_text(id)))
-                    };
-                    if let (Some(&from_slot), Some(&to_slot)) =
-                        (slot(ConnectorKey::From), slot(ConnectorKey::To))
-                    {
-                        connectors.push(ClipConnector {
-                            from_slot,
-                            to_slot,
-                            fields: capture_scalars(
-                                f,
-                                ConnectorKey::ALL,
-                                &[ConnectorKey::From, ConnectorKey::To],
-                            ),
-                        });
-                    }
-                }
+        for (id, under) in arrows {
+            let Some(LoroValue::Map(f)) = conns.get(id.as_str()).map(|v| v.get_deep_value()) else {
+                continue;
+            };
+            let f = FieldValues::<ConnectorKey>::new(&f);
+            let slot =
+                |key| map_str(f, key).and_then(|id| slot_of.get(&Id::<Element>::from_text(id)));
+            if let (Some(&from_slot), Some(&to_slot)) =
+                (slot(ConnectorKey::From), slot(ConnectorKey::To))
+            {
+                connectors.push(ClipConnector {
+                    under,
+                    from_slot,
+                    to_slot,
+                    fields: capture_scalars(
+                        f,
+                        ConnectorKey::ALL,
+                        &[ConnectorKey::From, ConnectorKey::To],
+                    ),
+                });
             }
         }
 
@@ -163,24 +163,35 @@ impl ToileState {
             connectors,
             membership,
             origin: origin.unwrap_or_default(),
+            // A duplicate stays on its board, and a copy adds them.
+            pictures: Vec::new(),
         }
     }
 
-    /// Materialize a clipboard payload with fresh ids, offset by `offset`, pushed
-    /// above the current top of the z-order. One `doc.commit()` -> one undo item.
-    fn insert_clipboard(&mut self, payload: &ClipboardPayload, offset: Vec2) -> ToileOutcome {
-        if payload.elements.is_empty() {
-            return ToileOutcome::display_only(Vec::new());
-        }
-        // Any page can write the private type. A paste is held to the count
-        // one import creates at most, and refused whole past it
-        // (`UI-THREAD-082`, audit `W412`).
+    /// Any page can write the private type. A paste is held to the count one
+    /// import creates at most, and refused whole past it (`UI-THREAD-082`,
+    /// audit `W412`).
+    pub(super) fn paste_too_large(payload: &ClipboardPayload) -> Option<ToileOutcome> {
         let items = payload
             .elements
             .len()
             .saturating_add(payload.connectors.len());
-        if ambre_core::Count::<ambre_core::Elements>::of(items) > Limits::default().max_elements {
-            return ToileOutcome::display_only(vec![ToileEvent::Error(ToileError::PasteTooLarge)]);
+        (ambre_core::Count::<ambre_core::Elements>::of(items) > Limits::default().max_elements)
+            .then(|| ToileOutcome::display_only(vec![ToileEvent::Error(ToileError::PasteTooLarge)]))
+    }
+
+    /// Materialize a clipboard payload with fresh ids, offset by `offset`, pushed
+    /// above the current top of the z-order. One `doc.commit()` -> one undo item.
+    pub(super) fn insert_clipboard(
+        &mut self,
+        payload: &ClipboardPayload,
+        offset: Vec2,
+    ) -> ToileOutcome {
+        if payload.elements.is_empty() {
+            return ToileOutcome::display_only(Vec::new());
+        }
+        if let Some(refused) = Self::paste_too_large(payload) {
+            return refused;
         }
         // Mint every fresh id up front so membership / connectors can remap slots
         // to new ids before anything is written. A session out of fresh ids
@@ -203,9 +214,15 @@ impl ToileState {
         let elems = self.doc.get_map(Root::Elements.as_str());
         let layers = self.doc.get_movable_list(Root::Layers.as_str());
         let mut created = Vec::with_capacity(new_ids.len().to_usize());
+        let mut arrows = new_conns.iter().zip(&payload.connectors).peekable();
         // `new_ids` and `new_conns` are minted one per payload entry. A slot
         // the payload names past them is a malformed paste, and it is skipped.
-        for (id, clip) in new_ids.iter().zip(&payload.elements) {
+        for ((slot, id), clip) in new_ids.iter_enumerated().zip(&payload.elements) {
+            // An arrow enters the order right below the element it was under
+            // (`TOILE-331`).
+            while let Some((arrow, clip)) = arrows.next_if(|(_, clip)| clip.under <= slot) {
+                self.insert_clip_connector(arrow, clip, &new_ids);
+            }
             let Ok(em) = elems
                 .insert_container(id.as_str(), LoroMap::new())
                 .map(Fields::<ElementKey>::new)
@@ -246,29 +263,30 @@ impl ToileState {
                 for child in m.child_slots.iter().filter_map(|&cs| new_ids.get(cs)) {
                     let _ = children.push(child.as_str());
                 }
+                // A copy lists each member above its frame. A crafted payload
+                // may not (`TOILE-014`).
+                if m.child_slots.iter().any(|slot| *slot < m.parent_slot)
+                    && kind_of(&em) == ElementKind::Frame
+                {
+                    self.enforce_frame_zorder(parent);
+                }
             }
         }
-        // Connectors: remap endpoints, keep anchors / path / arrows.
-        let conns = self.doc.get_map(Root::Connectors.as_str());
-        for (conn_id, c) in new_conns.iter().zip(&payload.connectors) {
-            let (Some(from), Some(to)) = (new_ids.get(c.from_slot), new_ids.get(c.to_slot)) else {
-                continue;
-            };
-            let Ok(cm) = conns
-                .insert_container(conn_id.as_str(), LoroMap::new())
-                .map(Fields::<ConnectorKey>::new)
-            else {
-                continue;
-            };
-            let fields = c.fields.iter().map(|(key, value)| (*key, value));
-            write_clip_fields(&cm, fields, Vec2::ZERO);
-            let _ = cm.insert(ConnectorKey::From, from.as_str());
-            let _ = cm.insert(ConnectorKey::To, to.as_str());
-            let _ = layers.push(NodeId::Connector(conn_id.clone()).encode().as_str());
+        for (arrow, clip) in arrows {
+            self.insert_clip_connector(arrow, clip, &new_ids);
         }
+        self.seed_clip_pictures(&payload.pictures);
+        self.rebuild_caches();
+        // What the paste brought joins the frame it lands in, like a drop.
+        // A pasted member keeps the container it came with.
+        let roots: Vec<Id<Element>> = created
+            .iter()
+            .filter(|id| self.holder_of(id).is_none())
+            .cloned()
+            .collect();
+        self.settle_in_frames(&roots, &created.iter().cloned().collect());
         self.doc.commit();
 
-        self.rebuild_caches();
         let mut display: Vec<ToileEvent> = created
             .into_iter()
             .map(|id| ToileEvent::ElementCreated {
@@ -279,6 +297,33 @@ impl ToileState {
         display.push(self.viewport_event());
         display.push(self.undo_state_event());
         self.emit_with_update(display)
+    }
+
+    /// Write the copy of an arrow on top of the order, between the copies of
+    /// its two ends. Anchors, path and caps are kept.
+    fn insert_clip_connector(
+        &self,
+        id: &Id<Connector>,
+        clip: &ClipConnector,
+        new_ids: &IdxVec<ClipSlot, Id<Element>>,
+    ) {
+        let (Some(from), Some(to)) = (new_ids.get(clip.from_slot), new_ids.get(clip.to_slot))
+        else {
+            return;
+        };
+        let conns = self.doc.get_map(Root::Connectors.as_str());
+        let Ok(cm) = conns
+            .insert_container(id.as_str(), LoroMap::new())
+            .map(Fields::<ConnectorKey>::new)
+        else {
+            return;
+        };
+        let fields = clip.fields.iter().map(|(key, value)| (*key, value));
+        write_clip_fields(&cm, fields, Vec2::ZERO);
+        let _ = cm.insert(ConnectorKey::From, from.as_str());
+        let _ = cm.insert(ConnectorKey::To, to.as_str());
+        let layers = self.doc.get_movable_list(Root::Layers.as_str());
+        let _ = layers.push(NodeId::Connector(id.clone()).encode().as_str());
     }
 }
 

@@ -367,7 +367,7 @@ impl ToileView {
                 find_hits: &self.find_hits,
                 find_focus: self.find_focus.as_ref(),
                 gesture: &self.gesture_overrides,
-                arrow: self.arrow.as_ref(),
+                arrows: &self.arrows,
             },
             self.present,
         );

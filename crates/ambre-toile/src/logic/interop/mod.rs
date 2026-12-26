@@ -72,7 +72,7 @@ pub use png_export::{PNG_ZOOM, PngExportError, PngPage, PngRequest};
 #[cfg(feature = "pdf")]
 pub(crate) use png_export::{board_region, png_page};
 pub use pptx_export::{PptxConnector, PptxElement, PptxExport, PptxSlideSource, export_pptx};
-pub(crate) use raster::decode_thumbnail;
+pub(crate) use raster::{clean_thumbnail, decode_thumbnail, pasted_picture};
 pub use raster::{import_raster, jpeg_blob, png_of, raster_batch};
 pub use showcase::showcase_page;
 pub use svg_export::{SvgExport, export_svg};

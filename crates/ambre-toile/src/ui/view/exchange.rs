@@ -144,7 +144,7 @@ impl ToileView {
     /// [`CopyOutcome::Deferred`]; Logic builds the id-free payload from the whole
     /// board and replies with `ToileEvent::Clipboard`. The payload is mirrored to
     /// the OS clipboard next frame by [`poll_clipboard`](Self::poll_clipboard). A
-    /// cut appends [`ToileCommand::DeleteElements`] on the same selection
+    /// cut appends [`ToileCommand::CutElements`] on the same selection
     /// immediately after -- queue order guarantees Logic captured the payload
     /// before the delete. An empty selection returns [`CopyOutcome::Nothing`].
     ///
@@ -186,7 +186,7 @@ impl ToileView {
             return ambre_bus::CopyOutcome::Nothing;
         }
         if write == ClipboardWrite::Cut {
-            self.send_edit(ToileCommand::DeleteElements { ids });
+            self.send_edit(ToileCommand::CutElements { ids });
             self.selection.clear();
             self.needs_full = true;
         }

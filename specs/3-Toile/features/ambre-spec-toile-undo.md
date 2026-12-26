@@ -75,7 +75,7 @@ A record a peer deleted takes no write (`ambre-spec-undo.md`, `UNDO-012`).
 | a restyle over a whole selection | one |
 | a delete over a whole selection | one |
 | a freehand stroke, however many samples | one |
-| a group, an ungroup, a paste, a duplicate | one each (`TOILE-070`) |
+| a group, an ungroup, a paste, a cut, a duplicate | one each (`TOILE-070`, `TOILE-330`) |
 | a whole file import, however many elements | one (`features/ambre-spec-toile-import-export.md`) |
 | a body edit, however many keystrokes | one, sealed when the editor closes |
 | a membership change that reorders a child | one, the clamp included (`TOILE-048`) |

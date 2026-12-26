@@ -97,6 +97,7 @@ fn a_typed_text_prints_its_length_alone() {
         connectors: Vec::new(),
         membership: Vec::new(),
         origin: Rect::ZERO,
+        pictures: Vec::new(),
     };
     let commands = [
         ToileCommand::SetText {

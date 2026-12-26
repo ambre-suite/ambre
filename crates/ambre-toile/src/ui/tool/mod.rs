@@ -21,7 +21,9 @@ pub use geometry::{
 pub(crate) use geometry::{element_bounds, is_group, nearest_anchor, resolve_group_target};
 use geometry::{resize_rect_rotated, selection_handle_at, unrotate_point};
 use select::{EDGE_GRAB, HANDLE_PICK};
-pub use select::{GestureCursor, HANDLE_SIZE, Handle, ROTATE_OFFSET, SelectOutcome, SelectTool};
+pub use select::{
+    GestureCursor, HANDLE_SIZE, Handle, PressMode, ROTATE_OFFSET, SelectOutcome, SelectTool,
+};
 
 /// The geometry the tools share: bounds, handles, resize and rotation.
 mod geometry;

@@ -38,6 +38,7 @@ fn drawn(body: Body, style: ElementStyle) -> Vec<DrawOp> {
             style,
             geom: DisplayGeom::Rect(body),
             link: None,
+            frame: None,
             group: None,
         })],
     };

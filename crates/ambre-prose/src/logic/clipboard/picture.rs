@@ -17,16 +17,12 @@ use crate::message::{
     ProseRefusal, RefusedAction,
 };
 use ambre_bus::rest::{Request, RestEvent};
+use ambre_client_core::{OwedFiles, TakenFile};
 use ambre_core::index::{IdxVec, Len, Pos};
 use ambre_core::{ContentHash, Count, Doc, Image, MediaBytes, Payload, Px, Seq, Size, Validated};
 use ambre_prose_form::clip::{ClipBlock, ClipCell, ClipFile, ClipItem, ClipKind, ClipPicture};
 use loro::cursor::Cursor;
 use loro::{TreeID, TreeParentId};
-
-/// The most bytes of stored files one copy carries
-/// (`ambre-spec-budgets.md section 6`). The page encodes the copy in base64 on
-/// its own thread, and another tab reads no private bytes past twice this.
-const COPIED_FILES_MAX: Len<ambre_core::Byte> = Len::<ambre_core::Byte>::new(16 * 1024 * 1024);
 
 /// The most distinct pictures one paste stores
 /// (`ambre-spec-budgets.md section 6`). Each one is a request to the relay,
@@ -38,38 +34,30 @@ const PASTED_PICTURES_MAX: Len<Distinct> = Len::<Distinct>::new(256);
 pub struct PictureCopy {
     ticket: ambre_bus::CopyTicket,
     blocks: Vec<ClipBlock>,
-    /// The files still to fetch, the next one last.
-    owed: Vec<Validated<ContentHash>>,
-    /// The bytes of the files that came.
-    held: Len<ambre_core::Byte>,
+    owed: OwedFiles,
 }
 
 impl PictureCopy {
-    /// The address of the next file to fetch, `None` once each was. One file
-    /// is on its way at a time, so a copy never holds more than its bound.
+    /// The address of the next file to fetch, `None` once each was.
     #[must_use]
     pub fn next_file(&self) -> Option<&Validated<ContentHash>> {
-        self.owed.last()
+        self.owed.next_file()
     }
 
     /// Take the file [`Self::next_file`] names, `None` when it did not come.
     /// The first picture that shows it carries it for the others. A file that
-    /// passes `COPIED_FILES_MAX` stays out, and so does each one after it
+    /// passes the bound of a copy stays out, and so does each one after it
     /// (`PROSE-UI-526`).
     pub fn take_file(&mut self, file: Option<Payload<MediaBytes>>) {
-        let (Some(address), Some(file)) = (self.owed.pop(), file) else {
-            return;
-        };
-        let held = self.held + Len::<ambre_core::Byte>::of(file.as_bytes().len());
-        if held > COPIED_FILES_MAX {
-            self.set_file(&address, ClipFile::TooLarge);
-            for address in std::mem::take(&mut self.owed) {
-                self.set_file(&address, ClipFile::TooLarge);
+        match self.owed.take(file) {
+            TakenFile::Missing => {}
+            TakenFile::Whole(address, file) => self.set_file(&address, ClipFile::Whole(file)),
+            TakenFile::TooLarge(left) => {
+                for address in &left {
+                    self.set_file(address, ClipFile::TooLarge);
+                }
             }
-            return;
         }
-        self.held = held;
-        self.set_file(&address, ClipFile::Whole(file));
     }
 
     fn set_file(&mut self, address: &Validated<ContentHash>, file: ClipFile) {
@@ -294,18 +282,14 @@ impl ProseState {
         ticket: ambre_bus::CopyTicket,
         blocks: Vec<ClipBlock>,
     ) -> ProseOutcome {
-        let mut owed: Vec<_> = blocks
+        let named = blocks
             .iter()
-            .filter_map(|block| clip_picture(block)?.address.clone())
-            .collect();
-        owed.sort_unstable();
-        owed.dedup();
-        if !owed.is_empty() {
+            .filter_map(|block| clip_picture(block)?.address.clone());
+        if let Some(owed) = OwedFiles::of(named) {
             self.copied = Some(PictureCopy {
                 ticket,
                 blocks: blocks.clone(),
                 owed,
-                held: Len::<ambre_core::Byte>::ZERO,
             });
         }
         ProseOutcome::display_only(vec![copied(ticket, blocks)])

@@ -151,31 +151,30 @@ pub struct StyleModel {
     pub text: Option<TextShown>,
 }
 
-/// What a styled selection holds. An arrow is a selection of its own, never
-/// mixed with elements (`toile-connectors`).
+/// What the panel styles. In a selection of both kinds it styles the elements
+/// alone (`TOILE-UI-525`).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Styled {
     /// One or more elements.
     Elements,
-    /// One arrow.
+    /// One or more arrows, and no element.
     Arrow,
 }
 
-/// Derive the inspector model from the UI selection and the culled viewport, or
-/// `None` when nothing selectable is in the selection. Pure: reads only the
-/// `DisplayViewport` and the selection ids. Connectors are not addressed by the
-/// element inspector, so only `DisplayElement`s contribute.
-/// The inspector's model for a selected arrow: its own style, nothing mixed.
-/// An arrow is always a selection of one, so no field can diverge
-/// (`toile-connectors`).
-pub fn arrow_style_scope(id: &Id<Connector>, display: &DisplayViewport) -> Option<StyleModel> {
-    let base = display.nodes.iter().find_map(|n| match n {
-        DisplayNode::Connector(c) if &c.id == id => Some(c.style.clone()),
-        _ => None,
-    })?;
+/// The inspector's model for selected arrows: the style they share, read off
+/// the culled display (`toile-connectors`).
+pub fn arrow_style_scope(ids: &[Id<Connector>], display: &DisplayViewport) -> Option<StyleModel> {
+    let mut fold = StyleFold::default();
+    for node in &display.nodes {
+        if let DisplayNode::Connector(c) = node
+            && ids.contains(&c.id)
+        {
+            fold.add(std::borrow::Cow::Borrowed(&c.style));
+        }
+    }
     Some(StyleModel {
-        base,
-        mixed: MixedFlags::default(),
+        base: fold.base?,
+        mixed: fold.mixed,
         kind: Styled::Arrow,
         placement: None,
         lone: None,
@@ -185,6 +184,8 @@ pub fn arrow_style_scope(id: &Id<Connector>, display: &DisplayViewport) -> Optio
     })
 }
 
+/// Derive the inspector model from the UI selection, or `None` when nothing
+/// selectable is in the selection. Pure.
 pub fn style_scope_for(
     selection: &[Id<Element>],
     selected: &[DisplayElement],
