@@ -15,13 +15,13 @@ fn file(kind: &str, bytes: &[u8]) -> web_sys::File {
 async fn the_first_stored_picture_becomes_a_page() {
     let data = web_sys::DataTransfer::new().expect("a transfer");
     let items = data.items();
-    assert!(file_of(&data, "").is_none());
+    assert!(file_of(crate::platform::files_of(data.files())).is_none());
     for (kind, bytes) in [("image/gif", [1u8, 2, 3]), ("image/png", [4, 5, 6])] {
         items
             .add_with_file(&file(kind, &bytes))
             .expect("the file is added");
     }
-    let picture = file_of(&data, "").expect("a picture");
+    let picture = file_of(crate::platform::files_of(data.files())).expect("a picture");
     assert_eq!(
         page_of(&picture).await.as_deref(),
         Some("<img src=\"data:;base64,BAUG\">")

@@ -278,7 +278,7 @@ impl ToileState {
         if kind_of(&em) != ElementKind::Sticky {
             return refused(ToileError::ContentKindMismatch);
         }
-        let Some(text) = body_text_or_seed(&em).filter(|_| !self.is_held(id)) else {
+        let Some(text) = body_text_or_seed(&em).filter(|_| !self.lock_over(id).is_locked()) else {
             return ToileOutcome::display_only(Vec::new());
         };
         let stored = body_marks::read(&text);

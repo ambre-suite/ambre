@@ -30,7 +30,7 @@ impl ToileState {
         let Some(em) = self.element_map(id) else {
             return self.err_no_element(id);
         };
-        if self.is_held(id) {
+        if self.lock_over(id).is_locked() {
             return ToileOutcome::display_only(Vec::new());
         }
         // The `"text"` field exists only on the kinds that carry a body,

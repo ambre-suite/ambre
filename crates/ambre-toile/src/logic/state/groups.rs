@@ -14,7 +14,7 @@ use loro::{LoroMap, LoroMovableList, LoroValue};
 use crate::logic::command::{ToileError, ToileEvent, ToileOutcome};
 use crate::logic::document::values::{ElementKind, NodeId};
 use crate::logic::index::ElementBounds;
-use crate::message::Elements;
+use crate::message::{Elements, LockState};
 
 use super::ToileState;
 use super::codec::em_seed_group;
@@ -341,39 +341,36 @@ impl ToileState {
     /// around them, at any depth (`TOILE-367`). A command writes none of them.
     ///
     /// Each climb stops at a verdict an earlier one left, so a deep nesting is
-    /// read once. The first visit leaves `false`, which ends a cycle a peer
-    /// wrote.
+    /// read once. The first visit leaves an open one, which ends a cycle
+    /// a peer wrote.
     pub(super) fn under_lock(&self, ids: &[Id<Element>]) -> HashSet<Id<Element>> {
-        let mut verdicts: HashMap<Id<Element>, bool> = HashMap::default();
+        let mut verdicts: HashMap<Id<Element>, LockState> = HashMap::default();
         for id in ids {
             let mut climbed = Vec::new();
             let mut at = Some(id.clone());
-            let mut held = false;
+            let mut lock = LockState::Unlocked;
             while let Some(here) = at {
                 if let Some(&known) = verdicts.get(&here) {
-                    held = known;
+                    lock = known;
                     break;
                 }
-                held = self.element_map(&here).is_some_and(|em| locked(&em));
-                at = if held {
-                    None
-                } else {
-                    self.enclosing_group(&here)
+                lock = LockState::locked_if(self.element_map(&here).is_some_and(|em| locked(&em)));
+                at = match lock {
+                    LockState::Locked => None,
+                    LockState::Unlocked => self.enclosing_group(&here),
                 };
-                verdicts.insert(here.clone(), false);
+                verdicts.insert(here.clone(), LockState::Unlocked);
                 climbed.push(here);
             }
-            if held {
-                verdicts.extend(climbed.into_iter().map(|id| (id, true)));
-            }
+            verdicts.extend(climbed.into_iter().map(|id| (id, lock)));
         }
-        verdicts.retain(|_, held| *held);
+        verdicts.retain(|_, lock| lock.is_locked());
         verdicts.into_keys().collect()
     }
 
-    /// Whether a lock holds `id` ([`under_lock`](Self::under_lock)).
-    pub(super) fn is_held(&self, id: &Id<Element>) -> bool {
-        !self.under_lock(std::slice::from_ref(id)).is_empty()
+    /// The lock that holds `id` ([`under_lock`](Self::under_lock)).
+    pub(super) fn lock_over(&self, id: &Id<Element>) -> LockState {
+        LockState::locked_if(!self.under_lock(std::slice::from_ref(id)).is_empty())
     }
 
     /// Remove every entry of `child` from the `children` list of `parent`,

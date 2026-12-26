@@ -238,7 +238,7 @@ impl ToileState {
         let Some(em) = self.element_map(id) else {
             return self.err_no_element(id);
         };
-        if self.is_held(id) {
+        if self.lock_over(id).is_locked() {
             return ToileOutcome::display_only(Vec::new());
         }
         match link {
@@ -321,7 +321,7 @@ impl ToileState {
         };
         // A group's box is derived from its members, so a resize has nothing
         // to write (`TOILE-150`, `TOILE-155`).
-        if self.is_held(id) || has_type(&em, ElementKind::Group) {
+        if self.lock_over(id).is_locked() || has_type(&em, ElementKind::Group) {
             return ToileOutcome::display_only(Vec::new());
         }
         let r = new.abs();
@@ -350,7 +350,7 @@ impl ToileState {
         let Some(em) = self.element_map(id) else {
             return self.err_no_element(id);
         };
-        if self.is_held(id) {
+        if self.lock_over(id).is_locked() {
             return ToileOutcome::display_only(Vec::new());
         }
         let _ = em.insert(ElementKey::Rot, radians.get());
@@ -606,7 +606,7 @@ impl ToileState {
         };
         // A locked element keeps its place in the order (`TOILE-033`).
         if let NodeId::Element(id) = node
-            && (self.is_held(id) || self.holds_a_lock(id))
+            && (self.lock_over(id).is_locked() || self.holds_a_lock(id))
         {
             return false;
         }

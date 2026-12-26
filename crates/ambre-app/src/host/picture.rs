@@ -11,10 +11,9 @@ use wasm_bindgen::JsCast as _;
 
 use super::clipboard::{CLIPBOARD_MAX_BYTES, ClipboardFormat, base64_encode};
 
-/// The first picture file `data` pastes beside `text`, in a format the media
-/// flow stores. A text of the user leaves none (`UI-THREAD-092`).
-pub(super) fn file_of(data: &web_sys::DataTransfer, text: &str) -> Option<web_sys::Blob> {
-    super::paste::pasted_files(data, text)
+/// The first of `files` in a picture format the media flow stores.
+pub(super) fn file_of(files: Vec<web_sys::File>) -> Option<web_sys::Blob> {
+    files
         .into_iter()
         .find(|file| matches!(file.type_().as_str(), "image/png" | "image/jpeg"))
         .map(web_sys::Blob::from)

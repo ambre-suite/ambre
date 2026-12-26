@@ -31,19 +31,11 @@ pub struct PasteWiring {
 pub(crate) type FileSink = Rc<dyn Fn(ambre_murmure::Region, Vec<web_sys::File>)>;
 
 /// The files `data` pastes. A text of its own beside them leaves none: a sheet
-/// puts a picture of the range beside its cells (`UI-THREAD-092`).
+/// puts a picture of the range beside its cells. A file manager may write the
+/// names of the files as text, and those are no text of the user
+/// (`UI-THREAD-092`).
 pub(super) fn pasted_files(data: &web_sys::DataTransfer, text: &str) -> Vec<web_sys::File> {
     let files = crate::platform::files_of(data.files());
-    if names_alone(&files, text) {
-        files
-    } else {
-        Vec::new()
-    }
-}
-
-/// Whether `text` holds no text of the user: it is blank, or a file manager
-/// wrote the names of `files` in it.
-fn names_alone(files: &[web_sys::File], text: &str) -> bool {
     let names_a_file = |line: &str| {
         line.starts_with("file:")
             || files.iter().any(|file| {
@@ -53,9 +45,15 @@ fn names_alone(files: &[web_sys::File], text: &str) -> bool {
                     })
             })
     };
-    text.lines()
+    if text
+        .lines()
         .map(str::trim)
         .all(|line| line.is_empty() || names_a_file(line))
+    {
+        files
+    } else {
+        Vec::new()
+    }
 }
 
 /// Why a paste inserted nothing.

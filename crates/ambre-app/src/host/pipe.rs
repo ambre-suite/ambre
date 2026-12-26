@@ -407,7 +407,7 @@ pub(crate) fn wire_pipe<H: PipeHost + 'static>(
                     && !plain
                     && !own_copy
                     && intake == PasteIntake::Richest
-                    && let Some(file) = picture::file_of(&data, &text)
+                    && let Some(file) = picture::file_of(super::paste::pasted_files(&data, &text))
                 {
                     event.prevent_default();
                     let carried = Rc::new(ambre_bus::ClipboardBlob::default());

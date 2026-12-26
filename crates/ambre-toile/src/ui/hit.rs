@@ -38,16 +38,14 @@ pub fn pick_floor(cam: &ViewportTransform) -> Px<Board> {
     floored.to_board(PICK_REACH)
 }
 
-/// Exact hit-test of one element against a world-space point. `pick` is the
-/// floor of a stroke's reach, in world units (see [`pick_floor`]). `false`
-/// for a `Group` (it paints nothing; selection resolves through membership,),
-/// and for a locked element.
-pub fn exact_hit(elem: &DisplayElement, world_pt: Point, pick: Px<Board>) -> bool {
-    elem.locked == LockState::Unlocked && covers(elem, world_pt, pick)
-}
-
-/// Whether the geometry of `elem` holds the point, locked or not.
-fn covers(elem: &DisplayElement, world_pt: Point, pick: Px<Board>) -> bool {
+/// Exact hit-test of one element of the state `lock` against a world-space
+/// point. `pick` is the floor of a stroke's reach, in world units (see
+/// [`pick_floor`]). `false` for a `Group` (it paints nothing; selection
+/// resolves through membership,), and for an element of the other state.
+pub fn exact_hit(elem: &DisplayElement, world_pt: Point, pick: Px<Board>, lock: LockState) -> bool {
+    if elem.locked != lock {
+        return false;
+    }
     // Undo the element's rotation: geometry below is in the unrotated frame.
     let local = elem.transform.inverse() * world_pt;
     match &elem.geom {
@@ -185,7 +183,7 @@ pub(crate) fn topmost_of(
             DisplayNode::Element(e) => Some(e),
             DisplayNode::Connector(_) => None,
         })
-        .find(|e| e.locked == lock && covers(e, world_pt, pick))
+        .find(|e| exact_hit(e, world_pt, pick, lock))
         .map(|e| e.id.clone())
 }
 
@@ -239,7 +237,7 @@ pub fn marquee_hits(nodes: &[DisplayNode], rect: Rect) -> Vec<Id<Element>> {
                 // counts as a touch. So does the element center inside the rect.
                 let c = b.center();
                 // The box's own geometry decides, with no pointer reach.
-                rect.contains(c) || exact_hit(e, c, Px::<Board>::ZERO)
+                rect.contains(c) || exact_hit(e, c, Px::<Board>::ZERO, LockState::Unlocked)
             } else {
                 false
             }
