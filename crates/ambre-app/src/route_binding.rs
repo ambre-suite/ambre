@@ -182,7 +182,9 @@ impl RouteBinding {
         // A gate closed for a document the page still goes to stays closed:
         // the view shows the one that leaves.
         let shown = cur_doc.map(|(_, id)| id);
-        if shown.is_some() && (self.gate == Gate::Open || self.gate == Gate::Closed(shown)) {
+        if shown.is_some() && self.chrome_status.with_untracked(|s| s.gone.is_some()) {
+            self.shut(shown);
+        } else if shown.is_some() && (self.gate == Gate::Open || self.gate == Gate::Closed(shown)) {
             self.settle();
         }
         cur_doc
@@ -194,6 +196,18 @@ impl RouteBinding {
     pub(crate) fn expect_new(&mut self, doc_type: DocType, document_id: Id<Document>) {
         if creating::typed_into(doc_type, document_id) == Typed::Kept {
             self.close_gate(Some((doc_type, document_id)));
+        }
+    }
+
+    /// The document `shown` waits in the trash: its card covers the view,
+    /// which takes no key until a restore (`CHROME-685`).
+    fn shut(&mut self, shown: Option<Id<Document>>) {
+        let closed = Gate::Closed(shown);
+        if self.gate != closed
+            && let Some(sw) = self.switcher.borrow().as_ref()
+        {
+            sw.close_input(Typed::Dropped);
+            self.gate = closed;
         }
     }
 

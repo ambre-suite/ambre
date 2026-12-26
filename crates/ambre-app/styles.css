@@ -392,6 +392,15 @@ body {
     background: var(--bg);
 }
 
+/* Nothing on that page edits or shares the document (`CHROME-686`). Two
+   classes and `body` outrank the look of each control. */
+body:has(.ambre-doc-gone) .ambre-header-end > .ambre-primary-button,
+body:has(.ambre-doc-gone) .ambre-content > .ambre-creation-bar,
+body:has(.ambre-doc-gone) .ambre-content .ambre-icon-button.ambre-fab[data-look],
+body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
+    display: none;
+}
+
 .ambre-gone-card {
     display: grid;
     gap: var(--space-5);

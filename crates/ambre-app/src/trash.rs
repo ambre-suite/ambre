@@ -13,6 +13,8 @@ use ambre_bus::{
     DocType, DocumentSummary, DuplicateFailure, Request, RestCommand, RestEvent, TrashAct,
     TrashState,
 };
+#[cfg(target_arch = "wasm32")]
+use ambre_chrome::RaisedToast;
 use ambre_core::id::{Document, Id};
 use ambre_core::trash::TRASH_DELAY;
 use ambre_core::{Count, Instant, Name, Octets, Relayed, Seq, UnixMs, Validated};
@@ -103,9 +105,33 @@ pub(crate) enum Held {
 pub(crate) struct Trash {
     held: Held,
     awaited: Vec<(Seq<Request>, Ask)>,
+    /// The toasts that offer to undo a delete, with the document of each.
+    #[cfg(target_arch = "wasm32")]
+    undos: Vec<(Id<Document>, RaisedToast)>,
 }
 
 impl Trash {
+    /// `toast` offers to undo the delete of `document_id`.
+    #[cfg(target_arch = "wasm32")]
+    pub(crate) fn offers(&mut self, document_id: Id<Document>, toast: RaisedToast) {
+        self.undos.push((document_id, toast));
+    }
+
+    /// The toasts whose undo `ask` leaves with nothing to do: its document
+    /// goes out of the trash (`CHROME-684`).
+    #[cfg(target_arch = "wasm32")]
+    pub(crate) fn spent(&mut self, ask: &Ask) -> Vec<RaisedToast> {
+        let left = |id: &Id<Document>| match ask {
+            Ask::Trash(TrashAct::Restore(gone) | TrashAct::Erase(gone)) => id == gone,
+            Ask::Trash(TrashAct::Empty) => true,
+            Ask::Trash(TrashAct::List) | Ask::Delete { .. } | Ask::Copy { .. } => false,
+        };
+        self.undos
+            .extract_if(.., |(id, _)| left(id))
+            .map(|(_, toast)| toast)
+            .collect()
+    }
+
     /// The page sent `ask` under `id`. The rows follow it at once
     /// (`CHROME-658`): a refusal reads the trash again.
     pub(crate) fn asked(&mut self, id: Seq<Request>, ask: Ask) {
@@ -214,6 +240,14 @@ impl Trash {
             .try_fold(Count::ZERO, |sum: Count<Octets>, doc| {
                 Some(sum.plus(doc.trashed?.stored?))
             })
+    }
+
+    /// The words that refuse a command on the page of `document_id`: those of
+    /// its card (`CHROME-685`). Before the listing that picks the card, they
+    /// name the state alone.
+    pub(crate) fn refusal(&self, document_id: Id<Document>, state: TrashState) -> &'static str {
+        self.card(document_id, state)
+            .map_or(ambre_chrome::commands::tr!("In the trash"), Card::head)
     }
 
     /// What the page of `document_id` says once the relay named its `state`.

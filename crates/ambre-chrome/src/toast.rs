@@ -152,8 +152,13 @@ impl Toasts {
     }
 
     /// Raise a toast under `voice` and schedule its auto-dismiss.
-    pub fn raise(self, kind: ToastKind, voice: ToastVoice, message: impl Into<String>) {
-        self.add(kind, voice, message.into(), None);
+    pub fn raise(
+        self,
+        kind: ToastKind,
+        voice: ToastVoice,
+        message: impl Into<String>,
+    ) -> RaisedToast {
+        self.add(kind, voice, message.into(), None)
     }
 
     /// Raise an announced toast that offers `action`, and schedule its
@@ -164,11 +169,17 @@ impl Toasts {
         kind: ToastKind,
         message: impl Into<String>,
         action: ToastAction,
-    ) {
-        self.add(kind, ToastVoice::Announced, message.into(), Some(action));
+    ) -> RaisedToast {
+        self.add(kind, ToastVoice::Announced, message.into(), Some(action))
     }
 
-    fn add(self, kind: ToastKind, voice: ToastVoice, message: String, action: Option<ToastAction>) {
+    fn add(
+        self,
+        kind: ToastKind,
+        voice: ToastVoice,
+        message: String,
+        action: Option<ToastAction>,
+    ) -> RaisedToast {
         let id = self.next_id.get_untracked();
         self.next_id.set(id.next());
         let dwell = if action.is_some() {
@@ -186,6 +197,7 @@ impl Toasts {
             });
         });
         self.expire(id, dwell);
+        RaisedToast { toasts: self, id }
     }
 
     /// Dismiss toast `id` after `dwell`, unless it is held then: a held
@@ -221,6 +233,26 @@ impl Toasts {
         self.held.update(|h| {
             h.remove(&id);
         });
+    }
+}
+
+/// One toast on its way, which its raiser may end before its time.
+#[derive(Clone, Copy)]
+pub struct RaisedToast {
+    toasts: Toasts,
+    id: Seq<ToastId>,
+}
+
+impl RaisedToast {
+    /// Take the toast off the page. A toast already gone changes nothing.
+    pub fn dismiss(self) {
+        self.toasts.dismiss(self.id);
+    }
+}
+
+impl std::fmt::Debug for RaisedToast {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "RaisedToast({:?})", self.id)
     }
 }
 
