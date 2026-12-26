@@ -8,15 +8,22 @@
 //! as events, and the only write this module makes is the block and its two
 //! settings.
 
+use ambre_bus::app::grid::CellPos;
+use ambre_core::index::Pos;
 use loro::{LoroValue, TreeID};
 
 use crate::logic::document;
 use crate::logic::document::count;
 use crate::logic::document::toc;
-use crate::logic::outcome::{ProseOutcome, block_id};
-use crate::message::{BlockType, HeadingLevel, ProseEvent, TableOfContents, TocNumbering};
+use crate::logic::outcome::{ProseOutcome, block_id, tree_id};
+use crate::message::{
+    BlockId, BlockType, DocChar, HeadingLevel, ProseEvent, SelectionCount, TableOfContents,
+    TocNumbering, WordCount,
+};
 
 use super::ProseState;
+use super::table_selection::CellSelection;
+use super::tables::descendants;
 
 impl ProseState {
     /// A table of contents at a place in the tree, listing headings down to
@@ -210,6 +217,55 @@ impl ProseState {
     #[must_use]
     pub fn word_count(&self) -> crate::message::WordCount {
         self.word_count
+    }
+
+    /// The words and the characters between the two ends of a selection of
+    /// text, which arrive in either order (`PROSE-FEAT-508`).
+    ///
+    /// It reads the document and not the layout: the view holds the text of
+    /// the pages around the screen alone.
+    #[must_use]
+    pub fn count_text(
+        &self,
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+    ) -> SelectionCount {
+        let mut count = WordCount::default();
+        for (block, span) in self.selected_spans(anchor, focus) {
+            let Some(body) = self.body_of(&tree_id(block)) else {
+                continue;
+            };
+            let text = body.to_string();
+            let held: String = text
+                .chars()
+                .skip(span.start.to_usize())
+                .take(span.len().to_usize())
+                .collect();
+            count::add_block(&held, &mut count);
+        }
+        count.into()
+    }
+
+    /// The words and the characters of the cells of a rectangle, grown to
+    /// hold each merged region it touches (`PROSE-FEAT-509`).
+    ///
+    /// A region counts once, by the cell that holds its text. A table that
+    /// is gone, or a rectangle outside its grid, counts nothing.
+    #[must_use]
+    pub fn count_cells(&self, table: BlockId, start: CellPos, end: CellPos) -> SelectionCount {
+        let tree = document::blocks(&self.doc);
+        let mut count = WordCount::default();
+        let Some(Ok(cells)) = CellSelection::read(&tree, &tree_id(table), start, end) else {
+            return count.into();
+        };
+        for (cell, _) in &cells.units {
+            for block in descendants(&tree, cell) {
+                if let Some(body) = self.body_of(&block) {
+                    count::add_block(&body.to_string(), &mut count);
+                }
+            }
+        }
+        count.into()
     }
 }
 

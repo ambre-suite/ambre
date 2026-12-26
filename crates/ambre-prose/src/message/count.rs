@@ -60,3 +60,22 @@ impl Default for WordCount {
         }
     }
 }
+
+/// The words and the characters of a selection, in the units of
+/// [`WordCount`]. The characters hold the spaces, as the count the status
+/// bar shows (`PROSE-FEAT-120`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SelectionCount {
+    pub words: Count<Words>,
+    pub characters: Count<Graphemes>,
+}
+
+/// The part of a count of text that a selection shows.
+impl From<WordCount> for SelectionCount {
+    fn from(count: WordCount) -> Self {
+        Self {
+            words: count.words,
+            characters: count.characters_with_spaces,
+        }
+    }
+}
