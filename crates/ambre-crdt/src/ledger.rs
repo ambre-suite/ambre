@@ -6,7 +6,7 @@
 //! here, in the one shared crate that joins Loro and the core types
 //! (`SRV-083`, `RESID-010`).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use ambre_core::{Relay, Seq};
 use loro::{Counter, LoroDoc, PeerID, VersionVector};
@@ -26,6 +26,10 @@ pub struct SeqLedger {
     /// Each delta past `floor`: its PeerID and the counter it ends at, or
     /// `None` for a delta refused or unreadable, which carries nothing.
     ends: BTreeMap<Seq<Relay>, Option<(PeerID, Counter)>>,
+    /// The deltas past `floor` this client left out for a reason of its own,
+    /// which another client may not share. `ends` holds none of them, so each
+    /// one is a gap.
+    withheld: BTreeSet<Seq<Relay>>,
 }
 
 impl SeqLedger {
@@ -36,6 +40,7 @@ impl SeqLedger {
         self.floor = covered;
         self.base = base;
         self.ends = self.ends.split_off(&covered.next());
+        self.withheld = self.withheld.split_off(&covered.next());
     }
 
     /// Start again from a snapshot covering every delta up to `covered`, for
@@ -66,7 +71,24 @@ impl SeqLedger {
                     _ => None,
                 }
             });
+        self.withheld.remove(&seq);
         self.ends.insert(seq, end);
+    }
+
+    /// Note the delta the relay numbered `seq` as missing here, though it
+    /// arrived. A delta every client refuses is no gap: record it with no
+    /// payload instead.
+    pub fn withhold(&mut self, seq: Seq<Relay>) {
+        if seq > self.floor && !self.ends.contains_key(&seq) {
+            self.withheld.insert(seq);
+        }
+    }
+
+    /// Whether a delta past the floor is noted as missing by
+    /// [`SeqLedger::withhold`].
+    #[must_use]
+    pub fn withholds(&self) -> bool {
+        !self.withheld.is_empty()
     }
 
     /// The last seq a snapshot this client imported covers.
@@ -118,5 +140,49 @@ impl SeqLedger {
     /// up to `covered`. A refused or unreadable delta carries none.
     pub fn ends_through(&self, covered: Seq<Relay>) -> impl Iterator<Item = (PeerID, Counter)> {
         self.ends.range(..=covered).filter_map(|(_, end)| *end)
+    }
+}
+
+/// The unit tests of the ledger.
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn seq(n: u64) -> Seq<Relay> {
+        Seq::<Relay>::new(n)
+    }
+
+    /// `AUTHOR-047`: a withheld delta is a gap that later deltas do not
+    /// close. Its record closes it, and so does a snapshot that covers it. A
+    /// delta recorded first is never withheld.
+    #[test]
+    fn a_withheld_delta_is_a_gap_until_it_is_recorded_or_covered() {
+        let gapped = || {
+            let mut ledger = SeqLedger::default();
+            ledger.record(seq(1), None);
+            ledger.withhold(seq(1));
+            assert!(!ledger.withholds(), "recorded first");
+            ledger.withhold(seq(2));
+            ledger.record(seq(3), None);
+            assert_eq!(
+                (ledger.contiguous_end(), ledger.withholds()),
+                (seq(1), true)
+            );
+            ledger
+        };
+        let mut recorded = gapped();
+        recorded.record(seq(2), None);
+        assert_eq!(
+            (recorded.contiguous_end(), recorded.withholds()),
+            (seq(3), false)
+        );
+        let mut covered = gapped();
+        covered.raise_floor(seq(2));
+        assert_eq!(
+            (covered.contiguous_end(), covered.withholds()),
+            (seq(3), false)
+        );
+        covered.withhold(seq(2));
+        assert!(!covered.withholds(), "a delta at the floor is covered");
     }
 }

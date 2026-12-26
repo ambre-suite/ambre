@@ -107,7 +107,6 @@ impl ChannelState {
     }
 
     /// The amendments document the channel holds for `segment`.
-    #[cfg(test)]
     pub(crate) fn amendments_id(&self, segment: Id<Segment>) -> Option<Id<Document>> {
         self.amendments.get(&segment).map(|held| held.id)
     }

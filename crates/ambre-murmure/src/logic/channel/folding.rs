@@ -103,7 +103,7 @@ pub struct Settled {
 impl ChannelState {
     /// The final segment whose amendments this client folds: the first one,
     /// in list order, that it holds with the amendments the relay linked.
-    fn fold_candidate(&self) -> Option<Id<Segment>> {
+    pub(crate) fn fold_candidate(&self) -> Option<Id<Segment>> {
         self.final_segments().into_iter().find(|segment| {
             self.loaded.contains_key(segment)
                 && self

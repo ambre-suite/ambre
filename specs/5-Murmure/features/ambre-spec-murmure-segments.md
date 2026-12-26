@@ -141,6 +141,12 @@ change unseen. A fold names the amendments `meta` names for its segment, or it i
 (`MURMURE-882`). The check owes nothing to a delta this copy refused or holds pending, so one
 hostile delta vetoes no honest snapshot (`MURMURE-883`).
 
+**A delta this client alone refuses.** Every client refuses a delta for what it writes. A signer
+the directory does not name is another matter: another client may name it. Such a delta stays
+missing here (`ambre-spec-op-authorship.md`, `AUTHOR-047`). Counted as held, it would be lost.
+Two members who both refused it would build and confirm a snapshot without it, and the relay
+would then delete it.
+
 **The life of a segment.**
 
 | State | Accepts | Leaves it when |
