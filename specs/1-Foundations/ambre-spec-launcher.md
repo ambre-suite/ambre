@@ -285,7 +285,7 @@ The first listing of the session failed, and the person asks it again.
   is not: it arrives decrypted from the Sync thread (`CHROME-044`). The launcher opens one
   unauthenticated same-origin read of the sign-in configuration, keeps the sign-in's own state and
   owns the local store. Each is an exception `UI-THREAD-004` names.
-* **Verification.** 182 `verified`, 1 `human-review`, 1 `unimplemented`. What holds is what a pure
+* **Verification.** 185 `verified`, 1 `human-review`, 1 `unimplemented`. What holds is what a pure
   function or one mounted control carries, and what a scan of the source refuses. Creation is held
   by the gate that keeps the named command off the page. A composed name is held by its type, which
   converts to no `String` (`CHROME-080`).
