@@ -33,9 +33,8 @@ use ambre_core::{Authored, Instant, PrintLength, Pt, Validated};
 /// code points into the body of the block the command names (`PROSE-045`).
 #[derive(Clone, PartialEq)]
 pub enum ProseCommand {
-    /// The view has taken every text change up to `seen`, the number the
-    /// last one it applied carried. The Logic thread answers with
-    /// [`ProseEvent::Synced`](super::ProseEvent::Synced) once everything sent before has landed.
+    /// The view took every text change up to `seen`. The Logic thread answers
+    /// [`ProseEvent::Synced`](super::ProseEvent::Synced) once all sent before has landed.
     Sync {
         seen: ambre_core::Seq<TextChangeSeq>,
     },
@@ -81,14 +80,13 @@ pub enum ProseCommand {
     DeleteBlock {
         block_id: BlockId,
     },
+    /// After `after_id`, or first when none is named (`PROSE-178`).
     MoveBlock {
         block_id: BlockId,
         new_parent: Option<BlockId>,
         after_id: Option<BlockId>,
     },
-    /// `features/ambre-spec-prose-headings.md`. `None` takes the level away,
-    /// and the block becomes a paragraph (`PROSE-FEAT-092`). One command for the two directions of one control:
-    /// the style picker offers the six levels and the paragraph beside them.
+    /// Set the level, or make a paragraph with `None` (`PROSE-FEAT-092`).
     SetHeadingLevel {
         block_id: BlockId,
         level: Option<HeadingLevel>,
@@ -139,9 +137,8 @@ pub enum ProseCommand {
     },
 
     // -- Tables (`features/ambre-spec-prose-tables.md`) --
-    /// A table of `rows` by `cols`, each cell holding one empty paragraph,
-    /// every column at the document's default width. A table carries more
-    /// than `BlockInit` holds, so it keeps a command of its own.
+    /// A table of `rows` by `cols`, one empty paragraph in each cell, every
+    /// column at the document's default width.
     InsertTable {
         parent_id: Option<BlockId>,
         after_id: Option<BlockId>,
@@ -369,10 +366,8 @@ pub enum ProseCommand {
     CopyPicture(ambre_bus::CopyTicket, BlockId),
     /// Insert what the clipboard held at one place, in one commit. The
     /// Logic thread takes the richest half it can read (`PROSE-UI-042`).
-    /// This application's own bytes come first, marks and block structure
-    /// kept (`PROSE-UI-107`). The HTML another application wrote comes next,
-    /// then the plain text, one paragraph per line. The view only carries the halves
-    /// (`PROSE-UI-105`).
+    /// This application's own bytes come first (`PROSE-UI-107`), then HTML,
+    /// then plain text, one paragraph per line (`PROSE-UI-105`).
     ///
     /// A paste over a selection carries the selection's end in `over`, and
     /// `at` is its start. The Logic thread takes the selection out and

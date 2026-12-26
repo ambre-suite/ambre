@@ -690,9 +690,49 @@ impl ChannelState {
             .doc(document_id)
             .ok_or(MurmureError::NotHeld(document_id))?;
         let loro = Payload::<SnapshotBytes>::new(doc.export(ExportMode::Snapshot)?);
-        Ok(match self.sequences.get(&document_id) {
+        Ok(self.framed(document_id, loro))
+    }
+
+    /// [`snapshot`](Self::snapshot), for the relay to serve other members: it
+    /// leaves out what this session wrote and the relay has not numbered.
+    /// Another member would find an operation no delta carried, and report
+    /// this user (`MURMURE-952`).
+    ///
+    /// # Errors
+    /// As [`snapshot`](Self::snapshot).
+    pub(crate) fn numbered_snapshot(
+        &self,
+        document_id: Id<Document>,
+    ) -> Result<Payload<SnapshotBytes>, MurmureError> {
+        let (Some(doc), Some(sequence), Some(peer)) = (
+            self.doc(document_id),
+            self.sequences.get(&document_id),
+            self.peer(document_id),
+        ) else {
+            return self.snapshot(document_id);
+        };
+        let mut version = doc.oplog_vv();
+        let held = version.get(&peer.get()).copied().unwrap_or(0);
+        let numbered = sequence.relayed().get(&peer.get()).copied().unwrap_or(0);
+        if held <= numbered {
+            return self.snapshot(document_id);
+        }
+        version.set_end(loro::ID::new(peer.get(), numbered));
+        let frontiers = doc.vv_to_frontiers(&version);
+        let loro = Payload::<SnapshotBytes>::new(doc.export(ExportMode::snapshot_at(&frontiers))?);
+        Ok(self.framed(document_id, loro))
+    }
+
+    /// `loro`, the bytes of a snapshot of `document_id`, behind the numbers this
+    /// member knows of its messages.
+    fn framed(
+        &self,
+        document_id: Id<Document>,
+        loro: Payload<SnapshotBytes>,
+    ) -> Payload<SnapshotBytes> {
+        match self.sequences.get(&document_id) {
             Some(sequence) => sequence.frame(loro),
             None => loro,
-        })
+        }
     }
 }

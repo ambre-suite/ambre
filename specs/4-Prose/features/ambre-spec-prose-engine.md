@@ -46,7 +46,9 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-023` | `POST` | The confirmed-change event of a local command MUST carry the delta that command exported, never a re-export of the current state. | this spec section 3 | `ambre_prose::logic::convergence_tests::the_confirmed_change_carries_the_bytes_that_were_applied` | none | verified |
 | `PROSE-105` | `POST` | A refusal MUST name the command that drew it. | this spec section 3 | `ambre_prose::logic::tests::a_refusal_names_the_command_it_refused`; `ambre_prose::logic::tests::two_commands_refused_for_one_reason_name_themselves_apart` -- the second refuses two commands for one reason and requires the two names to differ, so a refusal that named the reason alone fails it; `ambre_prose::message::tests::each_refused_action_keeps_its_label` -- each refused action prints the words it printed as a string | none | verified |
 | `PROSE-106` | `POST` | A refusal MUST carry its reason as a value the view can tell from every other reason. | this spec section 3 | `ambre_prose::logic::tests::a_mark_value_the_grammar_refuses_is_not_a_range_failure` -- it requires the mark-value refusal, which used to travel as the range failure, so a reason folded into a neighbour fails it | none | verified |
+| `PROSE-178` | `POST` | A block moved without a sibling named MUST become the first block of the parent it lands under. | this spec section 3 | `ambre_prose::logic::blocks::tests::a_move_that_names_no_sibling_puts_the_block_first` | none | verified |
 | `PROSE-047` | `FRAME` | A command that does not mutate the document MUST NOT produce a delta. | this spec section 3 | `ambre_prose::logic::tests::a_command_that_changes_nothing_exports_no_delta`; `ambre_prose::logic::blocks::tests::a_paragraph_style_naming_no_property_writes_nothing` | none | verified |
+| `PROSE-179` | `FRAME` | A block moved after itself MUST NOT change its place. | this spec section 3; `PROSE-047` | `ambre_prose::logic::blocks::tests::a_move_after_itself_leaves_the_block_where_it_was` | none | verified |
 
 ### 1.3 Take in a change from a collaborator
 
@@ -124,7 +126,7 @@ status values are normative in `ambre-spec-template.md`.
   No benchmark runs.
 * **Boundary.** none of its own. `PROSE-025` bans a network call, and `PROSE-043` refuses this
   crate a dependency on `ambre-crypto` or `ambre-sync`. It holds no key and opens no socket.
-* **Verification.** 51 `verified`. Seven rows are compiler-held: the crate graph,
+* **Verification.** 53 `verified`. Seven rows are compiler-held: the crate graph,
   the lint wall, the closed command enum, the one return type. Two rows bind a shape no command
   builds yet: the image block, and the block under a table cell. Each is read through the format
   rather than through a gesture. The fan-out is driven across the real dispatcher.
@@ -375,6 +377,8 @@ pub enum ProseCommand {
     InsertBlock   { parent_id: Option<BlockId>, after_id: Option<BlockId>,
                     init: BlockInit, style_id: Option<StyleId> },
     DeleteBlock   { block_id: BlockId },
+    /// `after_id` is the sibling the block lands after. `None` puts it first (`PROSE-178`), and
+    /// the block itself leaves it in place (`PROSE-179`), as a drag dropped where it began does.
     MoveBlock     { block_id: BlockId, new_parent: Option<BlockId>, after_id: Option<BlockId> },
     /// `features/ambre-spec-prose-headings.md`; the level is clamped to 1..=6.
     SetHeadingLevel { block_id: BlockId, level: Option<HeadingLevel> },

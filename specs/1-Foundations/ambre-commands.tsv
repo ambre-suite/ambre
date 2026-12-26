@@ -65,6 +65,8 @@ prose TabLeader::Dashed	story	Every choice of a command has a control
 prose TabLeader::Dotted	story	Every choice of a command has a control
 prose TabLeader::Line	story	Every choice of a command has a control
 prose TocNumbering::Numbered	story	A user sets the depth of a table of contents
+prose DateFieldFormat::Iso	story	Every choice of a command has a control
+prose DateFieldFormat::Short	story	Every choice of a command has a control
 toile Anchor::Free	story	Every connector shape a user can make
 toile ClipFile::*	engine	the engine writes the clip a copy hands to the page, and the paste sends it back whole
 toile ClipValue::*	engine	the engine writes the clip a copy hands to the page, and the paste sends it back whole
@@ -99,7 +101,5 @@ trame CondFormatKind::TopNPercent	story	Data tools, second pass
 trame FontFamily::Other	story	A user adds a font to a document
 MurmureEvent::Interop	story	Chat import
 MurmureEvent::SnapshotDropped	story	Every choice of a command has a control
-ProseEvent::DocumentRefused	story	Every choice of a command has a control
-ProseEvent::MergeConflictDetected	story	Every choice of a command has a control
 TrameEvent::FilterViewSaved	engine	the list of the views leaves in the same answer, and the page draws that list
 UiEvent::Activity	story	Every choice of a command has a control

@@ -14,6 +14,7 @@ use super::{ProseSignals, icon_of};
 use crate::message::{Align, BandState, DateFieldFormat, FirstPage, HeaderField};
 use crate::ui::band::{BandPick, BandSide};
 use crate::ui::commands::{BAND_MENU, COMMANDS, INSERT_PICTURE, INSERT_SEPARATOR};
+use crate::ui::paint::{DARK_GROUND_SHEET, PAPER};
 use crate::ui::panel;
 use crate::ui::table_picker::NO_BLOCK_IN_A_BAND;
 
@@ -50,6 +51,13 @@ fn pick_button(signals: ProseSignals, label: &'static str, pick: BandPick) -> An
     .into_any()
 }
 
+/// A colour of the paper as the style sheet reads it. The painter declares
+/// the paper, so the veil over a body has the colour of the sheet under it.
+fn hex(colour: ambre_draw::Color) -> String {
+    let [r, g, b, _] = colour.to_rgba8().to_u8_array();
+    format!("#{r:02x}{g:02x}{b:02x}")
+}
+
 /// The frame around the band the user writes in, its label and the hint of
 /// an empty one (`PROSE-UI-605`, `PROSE-UI-606`). The canvas clips it, and
 /// the pointer passes through it.
@@ -79,6 +87,9 @@ pub fn ProseBandFrame(signals: ProseSignals) -> impl IntoView {
         Some(view! {
             <div
                 class="ambre-prose-band"
+                style=("--prose-sheet", hex(PAPER.sheet))
+                style=("--prose-sheet-dark", hex(DARK_GROUND_SHEET))
+                style=("--prose-ink", hex(PAPER.ink))
                 style:left=move || format!("{}px", origin().x.get())
                 style:top=move || format!("{}px", origin().y.get())
                 style:width=move || frame().map(|f| px(f.canvas.0))
