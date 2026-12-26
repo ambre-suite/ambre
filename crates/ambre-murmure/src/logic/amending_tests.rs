@@ -149,7 +149,13 @@ fn bob_holding(
         signer(alice, amendments, author),
     )
     .expect("the header waits");
+    // One more delta waits on one that never came.
+    let (late, stranger) = crate::logic::delta::waiting_on_a_lost_one();
+    bob.apply_signed(amendments, Seq::<Relay>::new(2), &late, stranger)
+        .expect("kept");
     bob.older_ready(amendments).expect("admitted");
+    assert_eq!(bob.take_cut(), [amendments]);
+    assert_eq!(bob.take_cut(), [], "told once");
     let peer = next_peer();
     bob.adopt_session(
         amendments,

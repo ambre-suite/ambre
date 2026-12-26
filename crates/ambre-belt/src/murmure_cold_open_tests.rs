@@ -454,7 +454,10 @@ async fn a_newcomer_opens_a_channel_whose_founder_left() {
 /// How many times a page of this test asked to close a segment.
 fn closes() -> usize {
     let asked = crate::serve::asked();
-    asked.iter().filter(|path| path.ends_with("/segments")).count()
+    asked
+        .iter()
+        .filter(|path| path.ends_with("/segments"))
+        .count()
 }
 
 /// `MURMURE-956`: a member leaves the space, so the segment owes a close. Ada

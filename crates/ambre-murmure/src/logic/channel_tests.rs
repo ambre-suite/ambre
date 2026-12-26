@@ -1393,9 +1393,21 @@ fn an_older_segment_asked_for_arrives_then_loads() {
         "nothing reads a segment still arriving"
     );
 
+    // One more delta waits on one that never came.
+    let (late, stranger) = crate::logic::delta::waiting_on_a_lost_one();
+    state
+        .apply_signed(
+            stored.final_id.document_id(),
+            Seq::<Relay>::new(9),
+            &late,
+            stranger,
+        )
+        .expect("kept");
     let event = state
         .older_ready(stored.final_id.document_id())
         .expect("load");
+    assert_eq!(state.take_cut(), [stored.final_id.document_id()]);
+    assert_eq!(state.take_cut(), [], "told once");
     assert_eq!(
         event,
         MurmureEvent::Messages {

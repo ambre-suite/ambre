@@ -860,7 +860,13 @@ fn a_reply_takes_no_thread_field_from_another_member() {
         signer(&alice, thread, alice_user),
     )
     .expect("waits");
+    // One more delta waits on one that never came.
+    let (late, stranger) = crate::logic::delta::waiting_on_a_lost_one();
+    bob.apply_signed(thread, Seq::<Relay>::new(3), &late, stranger)
+        .expect("kept");
     bob.older_ready(thread).expect("admitted");
+    assert_eq!(bob.take_cut(), [thread]);
+    assert_eq!(bob.take_cut(), [], "told once");
     let peer = next_peer();
     bob.adopt_session(
         thread,

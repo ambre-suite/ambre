@@ -405,11 +405,7 @@ fn amend_after_lock(state: &mut ChannelState, segment: Id<Segment>) {
     minted[..6].copy_from_slice(&1_700_000_000_006_u64.to_be_bytes()[2..]);
     let successor = Id::<Segment>::from_bytes(minted);
     state
-        .close_into(
-            segment,
-            successor,
-            crate::Successor::Created
-        )
+        .close_into(segment, successor, crate::Successor::Created)
         .expect("close");
     state
         .adopt_session(

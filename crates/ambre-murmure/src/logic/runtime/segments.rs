@@ -27,7 +27,7 @@ pub(super) type Refused = HashMap<Id<Document>, Vec<ambre_core::Payload<ambre_co
 impl<D> Runtime<D> {
     /// Ask the Sync worker to close the active segment of `channel_id` once
     /// a send filled it. The engine asks once, until an answer.
-    pub(crate) fn close_if_full(&mut self, channel_id: Id<Channel>, now: Instant<Authored>) {
+    pub(crate) fn close_if_full(&mut self, channel_id: Id<Channel>) {
         let Some(channel) = self.channels.get_mut(&channel_id) else {
             return;
         };
@@ -35,7 +35,7 @@ impl<D> Runtime<D> {
             return;
         };
         let meta = channel.meta_id();
-        self.closing_segments.insert(channel_id, now);
+        self.closing_segments.insert(channel_id);
         // A close that failed may still have registered its successor, so a
         // second ask names the same one (`SYNC-164`). The first ask mints a
         // fresh identifier.
@@ -74,9 +74,9 @@ impl<D> Runtime<D> {
         active: Id<Segment>,
         successor: crate::Successor,
     ) {
-        let Some(now) = self.closing_segments.remove(&channel_id) else {
+        if !self.closing_segments.remove(&channel_id) {
             return;
-        };
+        }
         self.close_successors.remove(&channel_id);
         let Some(channel) = self.channels.get_mut(&channel_id) else {
             return;

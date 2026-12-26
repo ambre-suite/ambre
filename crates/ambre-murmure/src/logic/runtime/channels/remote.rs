@@ -3,10 +3,10 @@
 use super::*;
 use crate::Order;
 use crate::logic::delta::{self, LeftOut};
-use crate::{ChannelState, MurmureError, Refusal, Signer};
+use crate::{ChannelState, MurmureError, OpeningChannel, Refusal, Signer};
 use ambre_bus::SnapshotVerdict;
 use ambre_bus::{Relay, Seq, SignedDelta};
-use ambre_core::id::{Document, Id, Segment, Space};
+use ambre_core::id::{Channel, Document, Id, Segment, Space};
 use ambre_crdt::ledger::SeqLedger;
 
 /// The verdict of a channel on a snapshot of a document it holds, against its

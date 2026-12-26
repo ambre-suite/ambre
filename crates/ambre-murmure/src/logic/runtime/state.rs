@@ -73,10 +73,9 @@ pub struct Runtime<D> {
     /// whose `meta` it cannot write keeps its listed hint. Dropped with the
     /// channel, and cleared on logout.
     pub(super) meta_roles: HashMap<Id<Document>, Role>,
-    /// The close each open channel asked of the Sync worker, with the time
-    /// of the send that filled its segment (the Murmure segments spec).
-    /// Removed on the answer, and with the channel.
-    pub(super) closing_segments: HashMap<Id<Channel>, ambre_bus::Instant<ambre_bus::Authored>>,
+    /// The open channels whose close the Sync worker was asked for (the
+    /// Murmure segments spec). Removed on the answer, and with the channel.
+    pub(super) closing_segments: HashSet<Id<Channel>>,
     /// The successor each channel's close names, kept across a failed close
     /// so the next ask registers the one already created. Removed once the
     /// relay answers, and with the channel.
@@ -211,7 +210,7 @@ impl<D> Runtime<D> {
             listed_channels: unopened::ListedChannels::default(),
             homes: HashMap::new(),
             meta_roles: HashMap::new(),
-            closing_segments: HashMap::new(),
+            closing_segments: HashSet::new(),
             close_successors: HashMap::new(),
             owed_replays: HashMap::new(),
             locked_deltas: HashMap::new(),

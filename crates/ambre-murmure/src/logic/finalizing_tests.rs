@@ -425,11 +425,7 @@ fn finalized_for(
     }
     let closing = alice.wants_close().expect("full");
     alice
-        .close_into(
-            closing,
-            Id::<Segment>::mint(),
-            crate::Successor::Created
-        )
+        .close_into(closing, Id::<Segment>::mint(), crate::Successor::Created)
         .expect("close");
     assert_eq!(alice.lease_to_ask(NOW), Some(closing));
     alice.lease_granted(

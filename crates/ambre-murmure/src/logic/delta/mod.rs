@@ -36,4 +36,4 @@ pub use update::{JSON_SCHEMA_VERSION, JsonUpdate, Refusal, Signer};
 pub(crate) use update::{encode, read};
 
 #[cfg(test)]
-pub(crate) use update::{TEST_NONCE, forged};
+pub(crate) use update::{TEST_NONCE, forged, waiting_on_a_lost_one};

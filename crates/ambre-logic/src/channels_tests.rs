@@ -5174,7 +5174,7 @@ fn messages_past_a_lost_one(alice: &mut ChannelState, author: Id<User>) -> Vec<L
         .collect()
 }
 
-/// `MURMURE-957`: two messages of Alice wait on one the relay never sent.
+/// Two messages of Alice wait on one the relay never sent.
 /// Bob cannot read them, and he is told once, whether they reach an open
 /// channel or one that opens.
 #[test]

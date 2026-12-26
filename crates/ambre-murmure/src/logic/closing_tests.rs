@@ -324,11 +324,7 @@ fn a_close_while_a_segment_is_closing_is_refused() {
         Err(MurmureError::NotActive(_))
     ));
     assert!(matches!(
-        alice.close_into(
-            successor,
-            Id::<Segment>::mint(),
-            crate::Successor::Created
-        ),
+        alice.close_into(successor, Id::<Segment>::mint(), crate::Successor::Created),
         Err(MurmureError::StillClosing(_))
     ));
 }
@@ -399,7 +395,18 @@ fn a_remote_close_is_followed_once_its_successor_arrives() {
         signer,
     )
     .expect("arrival");
+    // One more delta waits on one that never came.
+    let (late, stranger) = crate::logic::delta::waiting_on_a_lost_one();
+    bob.apply_signed(
+        successor.document_id(),
+        Seq::<Relay>::new(2),
+        &late,
+        stranger,
+    )
+    .expect("kept");
     let event = bob.older_ready(successor.document_id()).expect("ready");
+    assert_eq!(bob.take_cut(), [successor.document_id()]);
+    assert_eq!(bob.take_cut(), [], "told once");
     assert_eq!(
         event,
         MurmureEvent::Messages {
@@ -852,8 +859,10 @@ fn two_founders_of_one_successor_converge() {
     };
     let hello = b.send(&draft("hello"), bob, NOW).expect("send");
     let (one, two) = (Seq::<Relay>::new(1), Seq::<Relay>::new(2));
-    a.apply_signed(id, one, &first_b, signer(&b, bob)).expect("b");
-    b.apply_signed(id, one, &first_a, signer(&a, alice)).expect("a");
+    a.apply_signed(id, one, &first_b, signer(&b, bob))
+        .expect("b");
+    b.apply_signed(id, one, &first_a, signer(&a, alice))
+        .expect("a");
     a.apply_signed(id, two, &hello.delta, signer(&b, bob))
         .expect("the message");
     let read = |state: &ChannelState| state.doc(id).expect("held").get_deep_value();

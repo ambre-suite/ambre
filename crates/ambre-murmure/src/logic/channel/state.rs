@@ -544,7 +544,10 @@ impl ChannelState {
                 .remove(&id)
                 .ok_or(MurmureError::SegmentMissing(id))?;
             let doc = schema::admit_with(DocumentKind::Segment, channel_id, id, |doc| {
-                left.push((id, delta::import_arrivals(doc, arrivals, id, Rules::Segment)?));
+                left.push((
+                    id,
+                    delta::import_arrivals(doc, arrivals, id, Rules::Segment)?,
+                ));
                 Ok(())
             })?;
             Ok(Held::served(id, doc))
@@ -605,9 +608,11 @@ impl ChannelState {
     /// repeats no notice.
     pub(crate) fn take_cut(&mut self) -> Vec<Id<Document>> {
         let owed = self.cut.iter_mut();
-        owed.filter(|(_, notice)| std::mem::replace(*notice, CutNotice::Told) == CutNotice::Owed)
-            .map(|(document_id, _)| *document_id)
-            .collect()
+        owed.filter_map(|(document_id, notice)| {
+            let was = std::mem::replace(notice, CutNotice::Told);
+            (was == CutNotice::Owed).then_some(*document_id)
+        })
+        .collect()
     }
 
     /// Who may read the channel, as its `meta` document states it. `None`
