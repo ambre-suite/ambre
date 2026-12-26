@@ -464,6 +464,8 @@ struct ValueFold {
     line_height: Fold<Option<crate::message::LineHeight>>,
     indent_left: Fold<PrintLength<Pt>>,
     indent_first: Fold<PrintLength<Pt>>,
+    space_before: Fold<PrintLength<Pt>>,
+    space_after: Fold<PrintLength<Pt>>,
     lone_lines: Fold<crate::message::LoneLines>,
     kind: Fold<Option<crate::message::ParagraphKind>>,
     named: Fold<Option<crate::message::StyleId>>,
@@ -483,6 +485,8 @@ impl ValueFold {
             line_height: self.line_height.reading(None),
             indent_left: self.indent_left.reading(PrintLength::<Pt>::ZERO),
             indent_first: self.indent_first.reading(PrintLength::<Pt>::ZERO),
+            space_before: self.space_before.reading(PrintLength::<Pt>::ZERO),
+            space_after: self.space_after.reading(PrintLength::<Pt>::ZERO),
             lone_lines: self.lone_lines.reading(crate::message::LoneLines::Guarded),
             kind: match self.kind {
                 Fold::Unseen => empty.kind,
@@ -570,6 +574,10 @@ impl MarkFold {
             .with(paragraph.indent_left.unwrap_or(PrintLength::<Pt>::ZERO));
         v.indent_first = std::mem::take(&mut v.indent_first)
             .with(paragraph.indent_first.unwrap_or(PrintLength::<Pt>::ZERO));
+        v.space_before = std::mem::take(&mut v.space_before)
+            .with(paragraph.space_before.unwrap_or(PrintLength::<Pt>::ZERO));
+        v.space_after = std::mem::take(&mut v.space_after)
+            .with(paragraph.space_after.unwrap_or(PrintLength::<Pt>::ZERO));
         v.kind = std::mem::take(&mut v.kind).with(kind);
         v.list_marker = std::mem::take(&mut v.list_marker).with(paragraph.list_marker);
     }

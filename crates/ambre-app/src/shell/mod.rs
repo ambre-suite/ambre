@@ -92,6 +92,10 @@ mod prose_phone;
 #[cfg(test)]
 #[path = "prose_review_tests.rs"]
 mod prose_review;
+/// The browser-tier tests of the spaces and the column widths of a document.
+#[cfg(test)]
+#[path = "prose_space_tests.rs"]
+mod prose_space;
 /// The figures of a Prose document in the status band.
 pub(crate) mod prose_status;
 /// The settings dialog the avatar menu opens.

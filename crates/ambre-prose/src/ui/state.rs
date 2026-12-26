@@ -252,6 +252,8 @@ pub struct ProseUiState {
     /// A drag of a picture handle in flight. It writes nothing until the
     /// release (`PROSE-UI-244`).
     pub(crate) picture_resize: Option<crate::ui::picture_handles::PictureResize>,
+    /// A drag of a column edge in flight (`PROSE-UI-580`).
+    pub(crate) column_drag: Option<crate::ui::column_edge::ColumnDrag>,
     /// A drag in flight: its anchor is frozen while it lasts (`PROSE-UI-152`).
     pub(crate) dragging: Option<(BlockId, Pos<DocChar>)>,
     /// The selection an Escape dismissed the format bar over. The bar stays

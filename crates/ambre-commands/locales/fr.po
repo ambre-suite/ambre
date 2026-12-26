@@ -684,6 +684,10 @@ msgstr "Ajouter au diaporama"
 msgid "Advanced options"
 msgstr "Options avancées"
 
+#: crates/ambre-prose/src/chrome/panel.rs
+msgid "After"
+msgstr "Après"
+
 #: crates/ambre-chrome/src/context_menu.rs
 msgid "After the clipboard, each row is also in the context panel."
 msgstr "Après le presse-papiers, chaque ligne est aussi dans le panneau contextuel."
@@ -1050,6 +1054,10 @@ msgstr "visage rayonnant aux yeux rieurs"
 msgctxt "emoji"
 msgid "beer mug"
 msgstr "chope de bière"
+
+#: crates/ambre-prose/src/chrome/panel.rs
+msgid "Before"
+msgstr "Avant"
 
 #: crates/ambre-prose/src/chrome/panel_table.rs crates/ambre-trame/src/ui/panel.rs
 msgid "Below"
@@ -5707,6 +5715,14 @@ msgstr "Résoudre"
 msgid "Resolved"
 msgstr "Résolus"
 
+#: crates/ambre-prose/src/chrome/review.rs
+msgid "Resolved by you"
+msgstr "Résolu par vous"
+
+#: crates/ambre-prose/src/chrome/review.rs
+msgid "Resolved by {name}"
+msgstr "Résolu par {name}"
+
 #: crates/ambre-app/src/home/trash.rs
 msgid "Restore"
 msgstr "Restaurer"
@@ -6530,6 +6546,10 @@ msgstr "Source"
 #: crates/ambre-murmure/src/ui/read_aloud.rs
 msgid "space"
 msgstr "espace"
+
+#: crates/ambre-prose/src/chrome/panel.rs
+msgid "Space"
+msgstr "Espace"
 
 #: crates/ambre-prose/src/ui/format_source.rs
 msgid "Space after"

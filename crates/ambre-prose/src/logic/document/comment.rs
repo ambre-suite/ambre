@@ -23,7 +23,7 @@ use ambre_core::ThreadState;
 use crate::logic::document::mark::MarkRoot;
 use crate::logic::outcome::block_id;
 use crate::message::MarkKey;
-use crate::message::{AnchorState, CommentReply, CommentThread, ReplyOwner};
+use crate::message::{AnchorState, CommentReply, CommentThread, ReplyOwner, Resolver};
 use ambre_bus::{Authored, Instant};
 use ambre_core::Flag as _;
 
@@ -265,23 +265,51 @@ pub fn threads(document: &LoroDoc, roots: &Roots, binder: &Binder<'_>) -> Vec<Co
     let known: ambre_core::hash::HashSet<Id<Comment>> = ids.iter().copied().collect();
     let marked = order.iter().filter(|id| known.contains(id)).copied();
     let orphans = ids.iter().filter(|id| !spans.contains_key(id)).copied();
-    marked
+    let mut resolvers = Vec::new();
+    let mut threads: Vec<CommentThread> = marked
         .chain(orphans)
         .filter_map(|id| {
             let entry = entry(document, roots, &id)?;
             let live = spans.get(&id).copied();
             let anchor = live.or_else(|| cached(&entry));
+            let resolved = document::read_bool(&entry, AnnotKey::Resolved) == Some(true);
+            resolvers.push(
+                resolved
+                    .then(|| binder.writer(entry.map(), AnnotKey::Resolved.as_str()))
+                    .flatten(),
+            );
             Some(CommentThread {
                 comment_id: id,
                 anchor_block: anchor.map(|span| block_id(span.block)),
                 anchor_start: anchor.map_or(Pos::<DocChar>::ZERO, |span| span.start),
                 anchor_end: anchor.map_or(Pos::<DocChar>::ZERO, |span| span.end),
                 orphaned: AnchorState::from_bool(live.is_none()),
-                resolved: ThreadState::resolved_if(
-                    document::read_bool(&entry, AnnotKey::Resolved) == Some(true),
-                ),
+                resolved: ThreadState::resolved_if(resolved),
+                resolver: None,
                 replies: replies(&entry, binder),
             })
         })
-        .collect()
+        .collect();
+    // The entry holds no name of who resolved it. The verified writer of the
+    // key does, and a message of that member carries their name.
+    let named: Vec<Option<Resolver>> = resolvers
+        .into_iter()
+        .map(|user| resolver(user?, &threads, binder))
+        .collect();
+    for (thread, resolver) in threads.iter_mut().zip(named) {
+        thread.resolver = resolver;
+    }
+    threads
+}
+
+/// `user` as the one who resolved a thread, `None` for another member who
+/// wrote no message.
+fn resolver(user: Id<User>, threads: &[CommentThread], binder: &Binder<'_>) -> Option<Resolver> {
+    if binder.own() == Some(user) {
+        return Some(Resolver::Me);
+    }
+    let mut messages = threads.iter().flat_map(|thread| &thread.replies);
+    messages
+        .find_map(|message| message.author.clone().filter(|_| message.user_id == user))
+        .map(Resolver::Another)
 }

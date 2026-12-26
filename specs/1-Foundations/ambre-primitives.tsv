@@ -5824,6 +5824,11 @@ ambre-murmure | src/logic/runtime/segments.rs | crate::logic::runtime::segments 
 ambre-prose | src/chrome/panel.rs | crate::chrome::panel | label_of() | ret | String	free-text	the name of a control of the text section a person reads
 ambre-prose | src/chrome/panel_lengths.rs | crate::chrome::panel_lengths | <Inches as ambre_chrome::FieldLength>::to_field() | ret | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
 ambre-prose | src/chrome/panel_lengths.rs | crate::chrome::panel_lengths | <Inches as ambre_chrome::FieldLength>::of_field(value) | param | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
+ambre-prose | src/chrome/panel_lengths.rs | crate::chrome::panel_lengths | <Points as ambre_chrome::FieldLength>::to_field() | ret | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
+ambre-prose | src/chrome/panel_lengths.rs | crate::chrome::panel_lengths | <Points as ambre_chrome::FieldLength>::of_field(value) | param | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
+ambre-prose | src/chrome/panel_lengths.rs | crate::chrome::panel_lengths | length_text() | ret | String	free-text	a length as a field of the panel shows it, with its unit
+ambre-prose | src/ui/column_edge.rs | crate::ui::column_edge | Bounds.shown | field | f32	math	a scalar multiplier: the share of a change of width that the edge shows
+ambre-prose | src/ui/column_edge.rs | crate::ui::column_edge | ProseUiState::on_column_edge() | ret | bool	generic	predicate result
 ambre-prose | src/logic/document/tabs.rs | crate::logic::document::tabs | decode(code) | param | i64	foreign-api	the i64 a Loro map entry holds for a tab stop, read back into its alignment and its leader
 ambre-prose | src/logic/document/tabs.rs | crate::logic::document::tabs | encode() | ret | i64	foreign-api	the i64 a Loro map entry holds for a tab stop: its alignment plus four times its leader
 ambre-prose | src/logic/document/tabs.rs | crate::logic::document::tabs | within() | ret | bool	generic	predicate result: whether a stop sits inside the column

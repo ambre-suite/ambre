@@ -16,7 +16,7 @@
 | Feature | Scope | State | Rows | Loose |
 | :--- | :--- | :--- | ---: | ---: |
 | `prose-clipboard` | Copy, cut and paste. | implemented | 58 |  |
-| `prose-comments` | A discussion attached to a passage of the text. | implemented | 52 |  |
+| `prose-comments` | A discussion attached to a passage of the text. | implemented | 53 |  |
 | `prose-drop-caps` | A drop cap draws the first letter of a paragraph across its first lines, as a book opens a chapter. | implemented | 26 |  |
 | `prose-engine` | An author types a word and every collaborator reads it. | implemented | 53 |  |
 | `prose-find-replace` | Searching the document, walking the matches, and replacing one or all of them. | implemented | 24 |  |
@@ -34,6 +34,7 @@
 | `prose-spell-check` | Misspelled words underlined as the document is written, with suggestions, checked on the reader's own machine. | implemented | 30 |  |
 | `prose-style-management` | A user makes a style from the text in front of them, edits it, renames it and deletes it. | implemented | 84 |  |
 | `prose-table-configuration` | How a writer sets up a table: its size, its cells and borders, its rows and columns, its header and its place. | implemented | 83 |  |
+| `prose-tables` | A grid of cells inside the document. | implemented | 66 |  |
 | `prose-tabs` | A tab moves the text after it to the next stop of its line. | implemented | 27 |  |
 | `prose-text-editing` | Typing, deleting, splitting and joining paragraphs. | implemented | 56 |  |
 | `prose-typographic-punctuation` | A keyboard types straight quotes and plain spaces. | implemented | 14 |  |
@@ -45,9 +46,8 @@
 | `prose-page-rendering` | What a page looks like on the canvas. | partial | 53 |  |
 | `prose-slash-command` | Type a slash at the start of an empty line and a short list appears: a heading, a list, a table, a page break. | partial | 21 |  |
 | `prose-table-of-contents` | A list of the document's headings, with the page each one starts on. | partial | 17 |  |
-| `prose-tables` | A grid of cells inside the document. | partial | 58 |  |
-| `prose-toolbar` | Select a few words and a small bar appears above them. | partial | 107 |  |
+| `prose-toolbar` | Select a few words and a small bar appears above them. | partial | 108 |  |
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**34 features: 25 implemented, 8 partial, 1 design-only. 1544 contract rows, 0 loose.**
+**34 features: 26 implemented, 7 partial, 1 design-only. 1554 contract rows, 0 loose.**

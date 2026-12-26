@@ -1246,6 +1246,7 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | `[x]` A user writes a header, a footer and a page number | MVP | the engine lays out and exports the two bands, and only an import creates one. A user adds a header and a footer, aligns them, inserts the page number, the page count, the date and the title, and gives the first page its own. Done when a row binding each reads `verified` |
 | `[x]` A user adds a footnote | MVP | the engine numbers and lays out footnotes, and only an import creates one. A user adds and removes a footnote, and a press goes from the call to the note and back. Done when a row binding each reads `verified` |
 | `[x]` A reviewer finishes a review | MVP | no control deleted a comment or a reply, a resolved thread disappeared, and a user accepted suggestions one by one. A user deletes their messages, reads the resolved threads and reopens one, and accepts or rejects every suggestion at once, in the Review view of the panel. Done when a row binding each reads `verified` |
+| `[x]` The space of a paragraph and the width of a column | MVP | no field set the space before and after a paragraph, and no gesture set the width of a column. The panel holds both spaces, and a drag of a column edge sets its width. Done when a row binding each reads `verified` |
 
 ### Murmure
 

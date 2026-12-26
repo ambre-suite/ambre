@@ -267,6 +267,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
             let cursor = match prose_signals.cursor.get() {
                 PageCursor::Link => "pointer",
                 PageCursor::CopyFormat => "copy",
+                PageCursor::ColumnEdge => "col-resize",
                 PageCursor::Text => "text",
             };
             if let Some(doc) = web_sys::window().and_then(|w| w.document())
