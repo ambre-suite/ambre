@@ -238,7 +238,7 @@ impl ToileState {
         let Some(em) = self.element_map(id) else {
             return self.err_no_element(id);
         };
-        if locked(&em) {
+        if self.is_held(id) {
             return ToileOutcome::display_only(Vec::new());
         }
         match link {
@@ -321,7 +321,7 @@ impl ToileState {
         };
         // A group's box is derived from its members, so a resize has nothing
         // to write (`TOILE-150`, `TOILE-155`).
-        if locked(&em) || has_type(&em, ElementKind::Group) {
+        if self.is_held(id) || has_type(&em, ElementKind::Group) {
             return ToileOutcome::display_only(Vec::new());
         }
         let r = new.abs();
@@ -350,7 +350,7 @@ impl ToileState {
         let Some(em) = self.element_map(id) else {
             return self.err_no_element(id);
         };
-        if locked(&em) {
+        if self.is_held(id) {
             return ToileOutcome::display_only(Vec::new());
         }
         let _ = em.insert(ElementKey::Rot, radians.get());
@@ -395,11 +395,12 @@ impl ToileState {
         style: &ElementStyle,
     ) -> bool {
         let mut touched = false;
+        let held = self.under_lock(ids);
         for id in ids {
             let Some(em) = self.element_map(id) else {
                 continue;
             };
-            if locked(&em) {
+            if held.contains(id) {
                 continue;
             }
             let existing = self.style_read(bin_of(&em, ElementKey::Style).as_deref());
@@ -486,9 +487,10 @@ impl ToileState {
         // A locked element refuses the delete as it refuses every other write
         // (`TOILE-033`). A group with a locked member is kept whole, since its
         // cascade would remove that member.
+        let held = self.under_lock(ids);
         let ids: Vec<Id<Element>> = ids
             .iter()
-            .filter(|id| !self.holds_a_lock(id))
+            .filter(|id| !held.contains(*id) && !self.holds_a_lock(id))
             .cloned()
             .collect();
         let deck_before = self.slide_order();
@@ -604,7 +606,7 @@ impl ToileState {
         };
         // A locked element keeps its place in the order (`TOILE-033`).
         if let NodeId::Element(id) = node
-            && self.holds_a_lock(id)
+            && (self.is_held(id) || self.holds_a_lock(id))
         {
             return false;
         }

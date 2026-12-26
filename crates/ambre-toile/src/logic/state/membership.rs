@@ -6,7 +6,7 @@ use ambre_core::id::{Element, Id};
 use kurbo::Vec2;
 
 use super::ToileState;
-use super::codec::{has_type, kind_of, locked, rotation_of, store_corner, stored_rect};
+use super::codec::{has_type, kind_of, rotation_of, store_corner, stored_rect};
 use crate::logic::document::values::{ElementKind, NodeId};
 use crate::message::{Placed, Side};
 
@@ -44,10 +44,11 @@ impl ToileState {
     /// The elements of `ids` a gesture moves by themselves: each once, none
     /// locked, and none that another of them carries.
     pub(super) fn moving_roots(&self, ids: &[Id<Element>]) -> Vec<Id<Element>> {
+        let held = self.under_lock(ids);
         let mut free = HashSet::default();
         let mut roots = ids.to_vec();
         roots.retain(|id| {
-            self.element_map(id).is_some_and(|em| !locked(&em)) && free.insert(id.clone())
+            !held.contains(id) && self.element_map(id).is_some() && free.insert(id.clone())
         });
         roots.retain(|id| {
             // A peer can write a container into itself, so the climb stops at

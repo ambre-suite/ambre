@@ -18,7 +18,7 @@ use crate::message::Elements;
 
 use super::ToileState;
 use super::codec::em_seed_group;
-use super::codec::{has_type, value_has_type};
+use super::codec::{has_type, locked, value_has_type};
 use super::names::{ElementKey, FieldValues, Fields, Root};
 use ambre_core::crdt::CrdtName as _;
 
@@ -32,7 +32,15 @@ impl ToileState {
     pub(super) fn group_elements(&mut self, ids: &[Id<Element>]) -> ToileOutcome {
         // A refusal is loud, never silent (`TOILE-055`): fewer than two
         // distinct members, or no fresh id.
-        let id = match self.group_inner(ids) {
+        // A member of a locked group stays in it (`TOILE-367`).
+        let holders: Vec<Id<Element>> = ids
+            .iter()
+            .filter_map(|id| self.enclosing_group(id))
+            .collect();
+        let held = self.under_lock(&holders);
+        let mut free = ids.to_vec();
+        free.retain(|id| self.enclosing_group(id).is_none_or(|g| !held.contains(&g)));
+        let id = match self.group_inner(&free) {
             Ok(id) => id,
             Err(e) => return ToileOutcome::display_only(vec![ToileEvent::Error(e)]),
         };
@@ -187,8 +195,9 @@ impl ToileState {
         let mut not_a_group = None;
         let mut frames = Vec::new();
         let mut seen = HashSet::default();
+        let held = self.under_lock(groups);
         for group in groups {
-            if !seen.insert(group) {
+            if held.contains(group) || !seen.insert(group) {
                 continue;
             }
             match self.element_map(group) {
@@ -326,6 +335,45 @@ impl ToileState {
             }
         }
         held
+    }
+
+    /// The elements of `ids` a lock holds: their own, or the one of a group
+    /// around them, at any depth (`TOILE-367`). A command writes none of them.
+    ///
+    /// Each climb stops at a verdict an earlier one left, so a deep nesting is
+    /// read once. The first visit leaves `false`, which ends a cycle a peer
+    /// wrote.
+    pub(super) fn under_lock(&self, ids: &[Id<Element>]) -> HashSet<Id<Element>> {
+        let mut verdicts: HashMap<Id<Element>, bool> = HashMap::default();
+        for id in ids {
+            let mut climbed = Vec::new();
+            let mut at = Some(id.clone());
+            let mut held = false;
+            while let Some(here) = at {
+                if let Some(&known) = verdicts.get(&here) {
+                    held = known;
+                    break;
+                }
+                held = self.element_map(&here).is_some_and(|em| locked(&em));
+                at = if held {
+                    None
+                } else {
+                    self.enclosing_group(&here)
+                };
+                verdicts.insert(here.clone(), false);
+                climbed.push(here);
+            }
+            if held {
+                verdicts.extend(climbed.into_iter().map(|id| (id, true)));
+            }
+        }
+        verdicts.retain(|_, held| *held);
+        verdicts.into_keys().collect()
+    }
+
+    /// Whether a lock holds `id` ([`under_lock`](Self::under_lock)).
+    pub(super) fn is_held(&self, id: &Id<Element>) -> bool {
+        !self.under_lock(std::slice::from_ref(id)).is_empty()
     }
 
     /// Remove every entry of `child` from the `children` list of `parent`,

@@ -19,7 +19,7 @@ use ambre_core::{Board, Body, Char, Count, Elements, FontSize, Px, StopCause, ch
 use kurbo::{Point, Size};
 use loro::LoroValue;
 
-use super::codec::{bin_of, body_text_or_seed, kind_of, locked, store_size, stored_rect};
+use super::codec::{bin_of, body_text_or_seed, kind_of, store_size, stored_rect};
 use super::file_jobs::{ToileFileJob, stopped};
 use super::names::ElementKey;
 use super::{ToileState, write_edits};
@@ -278,7 +278,7 @@ impl ToileState {
         if kind_of(&em) != ElementKind::Sticky {
             return refused(ToileError::ContentKindMismatch);
         }
-        let Some(text) = body_text_or_seed(&em).filter(|_| !locked(&em)) else {
+        let Some(text) = body_text_or_seed(&em).filter(|_| !self.is_held(id)) else {
             return ToileOutcome::display_only(Vec::new());
         };
         let stored = body_marks::read(&text);
