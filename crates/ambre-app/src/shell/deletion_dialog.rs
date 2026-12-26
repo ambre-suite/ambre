@@ -5,7 +5,7 @@
 use ambre_bus::{Holding, MemberInfo, MemberStanding};
 use ambre_chrome::commands::{failure, tr, trf, trn};
 use ambre_chrome::{ComposedName, Openness};
-use ambre_core::id::{Document, Id, User};
+use ambre_core::id::{Id, User};
 use ambre_core::{
     ApiFailure, Confidential, DeletionStanding, DocType, LocalFailure, Passphrase, StaticKey,
 };
