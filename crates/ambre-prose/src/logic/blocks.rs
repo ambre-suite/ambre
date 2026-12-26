@@ -221,6 +221,7 @@ impl ProseState {
                 ))?;
                 Self::write_list_style(&map, *style)
             }
+            BlockInit::SectionBreak => document::section::open_section(&self.doc, &node),
             // The three remaining types carry no attribute, so they carry no
             // attribute map either (`PROSE-096`).
             BlockInit::Paragraph | BlockInit::HRule | BlockInit::PageBreak => Ok(()),

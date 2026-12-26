@@ -579,8 +579,8 @@ impl BandAlign {
     }
 }
 
-fn read_band(meta: &Fields<MetaKey>, key: MetaKey) -> Band {
-    let Some(map) = map_read(meta, key).map(Fields::<BandKey>::new) else {
+fn read_band<K: ambre_core::crdt::FieldKey>(holder: &Fields<K>, key: K) -> Band {
+    let Some(map) = map_read(holder, key).map(Fields::<BandKey>::new) else {
         return Band::default();
     };
     let block = read_string(&map, BandKey::Block).and_then(|s| TreeID::try_from(s.as_str()).ok());
@@ -598,30 +598,47 @@ pub fn read_bands(doc: &LoroDoc, roots: &Roots) -> Bands {
     let Some(meta) = meta_read(doc, roots) else {
         return Bands::default();
     };
-    let enabled = |key: MetaKey| {
+    bands_in(
+        &meta,
+        [
+            MetaKey::Header,
+            MetaKey::Footer,
+            MetaKey::HeaderFirst,
+            MetaKey::FooterFirst,
+        ],
+        MetaKey::DifferentFirstPage,
+        blocks_read(doc, roots).as_ref(),
+    )
+}
+
+/// The bands `holder` stores under four keys: the header, the footer, and the
+/// same two of the first page. `first_page` is the switch of the last two.
+pub(super) fn bands_in<K: ambre_core::crdt::FieldKey>(
+    holder: &Fields<K>,
+    [header, footer, header_first, footer_first]: [K; 4],
+    first_page: K,
+    tree: Option<&LoroTree>,
+) -> Bands {
+    let enabled = |key: K| {
         BandState::on_if(
-            map_read(&meta, key)
+            map_read(holder, key)
                 .is_some_and(|map| read_bool(&Fields::new(map), BandKey::Enabled) == Some(true)),
         )
     };
-    let tree = blocks_read(doc, roots);
     let live = |band: Band| Band {
         block: band.block.filter(|id| {
-            tree.as_ref()
-                .is_some_and(|tree| tree.contains(*id) && node_of(tree, id).is_some())
+            tree.is_some_and(|tree| tree.contains(*id) && node_of(tree, id).is_some())
         }),
         ..band
     };
     Bands {
-        header: live(read_band(&meta, MetaKey::Header)),
-        footer: live(read_band(&meta, MetaKey::Footer)),
-        header_first: live(read_band(&meta, MetaKey::HeaderFirst)),
-        footer_first: live(read_band(&meta, MetaKey::FooterFirst)),
-        header_enabled: enabled(MetaKey::Header),
-        footer_enabled: enabled(MetaKey::Footer),
-        different_first_page: FirstPage::own_if(
-            read_bool(&meta, MetaKey::DifferentFirstPage) == Some(true),
-        ),
+        header: live(read_band(holder, header)),
+        footer: live(read_band(holder, footer)),
+        header_first: live(read_band(holder, header_first)),
+        footer_first: live(read_band(holder, footer_first)),
+        header_enabled: enabled(header),
+        footer_enabled: enabled(footer),
+        different_first_page: FirstPage::own_if(read_bool(holder, first_page) == Some(true)),
     }
 }
 

@@ -38,6 +38,8 @@ pub mod picture;
 mod presence;
 /// The refusals and errors a command answers with.
 mod refusal;
+/// The part of a document a section break opens.
+mod section;
 /// The format source of the text at the caret.
 mod source;
 /// The commands on a misspelled word.
@@ -79,13 +81,14 @@ pub use paragraph::{
     TabAlignment, TabLeader, TabStop,
 };
 pub use picture::{
-    DecodedPicture, DisplaySize, DropPlace, ImageAlign, MediaFailure, MediaRequest, Orientation,
-    PictureShown, PrintedPicture,
+    DecodedPicture, DisplaySize, DropPlace, ImageAlign, ImageWrap, MediaFailure, MediaRequest,
+    Orientation, PictureShown, PrintedPicture,
 };
 pub use presence::{
     CaretAudience, CursorPosition, EncodedCursor, PresencePayload, RemoteCursor, SampledCaret,
 };
 pub use refusal::{LeftOut, ProseError, ProseRefusal, RefusedAction, TableValue};
+pub use section::{PageMargin, PageNumbering, PageStart, SectionBands, SectionEdit};
 pub use source::{SourceLevel, SourceProperty, SourceRow, SourceValue};
 pub use spelling::SpellingCommand;
 pub use style::{ParagraphField, StyleCommand, StyleEdit, StyleGone, StyleRefusal, StyleShown};

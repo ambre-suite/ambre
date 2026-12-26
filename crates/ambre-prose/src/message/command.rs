@@ -9,7 +9,7 @@ use super::find::FindCommand;
 use super::interop::ProseInterop;
 use super::mark::MarkValue;
 use super::paragraph::{Align, AspectLock, ParagraphStyle};
-use super::picture::{DisplaySize, DropPlace, ImageAlign};
+use super::picture::{DisplaySize, DropPlace, ImageAlign, ImageWrap};
 use super::presence::{CaretAudience, CursorPosition};
 use super::spelling::SpellingCommand;
 use super::style::StyleCommand;
@@ -294,6 +294,17 @@ pub enum ProseCommand {
         block_id: BlockId,
         align: ImageAlign,
     },
+    /// Store where the text runs around the picture (`PROSE-186`).
+    SetImageWrap {
+        block_id: BlockId,
+        wrap: ImageWrap,
+    },
+    /// Store the distance between the picture and the text beside it, 0 to 72
+    /// points (`PROSE-187`).
+    SetImageDistance {
+        block_id: BlockId,
+        distance: ambre_core::PrintLength<ambre_core::Pt>,
+    },
     /// The text a screen reader announces.
     SetImageAlt {
         block_id: BlockId,
@@ -444,6 +455,12 @@ pub enum ProseCommand {
     /// (`PROSE-UI-252`).
     SetPageFormat {
         format: crate::logic::document::PageFormat,
+    },
+    /// Write one setting of the part the section break `block_id` opens
+    /// (`PROSE-183`).
+    SetSection {
+        block_id: BlockId,
+        edit: super::section::SectionEdit,
     },
     /// Remove every formatting mark over every block a selection covers, in
     /// one commit, so one undo takes it back (`PROSE-UI-254`).

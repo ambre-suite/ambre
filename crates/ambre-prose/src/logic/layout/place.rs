@@ -142,8 +142,9 @@ impl MeasuredBlock {
     pub fn splittable(&self) -> bool {
         if matches!(
             self.block_type,
-            BlockType::Heading | BlockType::Image | BlockType::PageBreak | BlockType::HRule
-        ) {
+            BlockType::Heading | BlockType::Image | BlockType::HRule
+        ) || self.block_type.ends_page()
+        {
             return false;
         }
         self.metrics
@@ -409,7 +410,7 @@ pub(crate) fn place_tail_until(
         if index > from && stop(index, cursor) {
             return Some(index);
         }
-        if block.block_type == BlockType::PageBreak {
+        if block.block_type.ends_page() {
             // A manual break is never relaxed (`PROSE-012`). It emits a
             // zero-height entry so a reader can still find it on its page.
             placed.push(zero_height_at(block, cursor));
@@ -432,7 +433,7 @@ pub(crate) fn cursor_after(
     block: &MeasuredBlock,
     body_height: Px<Doc>,
 ) -> Cursor {
-    if entry.block_type == BlockType::PageBreak {
+    if entry.block_type.ends_page() {
         let mut cursor = Cursor::new(body_height);
         cursor.page = entry.page_start.next();
         return cursor;
@@ -521,7 +522,7 @@ fn moves_to_keep_with_successor(
     let Some(next) = successor else {
         return false;
     };
-    if next.block_type == BlockType::PageBreak {
+    if next.block_type.ends_page() {
         return false;
     }
     let after_block = room - block.height - next.space_before.max(block.space_after);

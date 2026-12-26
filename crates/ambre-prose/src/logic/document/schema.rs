@@ -237,9 +237,11 @@ fn no_title_v9(doc: &LoroDoc) -> Result<(), String> {
 
 /// Version 9 to 10: a reference may show the words of its target
 /// (`PROSE-FEAT-512`) or name a note (`PROSE-FEAT-513`). A corrected reply
-/// says when (`PROSE-FEAT-514`).
+/// says when (`PROSE-FEAT-514`). A picture may have text beside it
+/// (`PROSE-186`), and a section break opens a part (`PROSE-180`).
 ///
-/// The step rewrites nothing but the register. A version 9 reference names a
+/// The step rewrites nothing but the register. A version 9 document holds one
+/// part, and a picture with no `wr` stands alone, the version 9 rule. A version 9 reference names a
 /// block, by a value this version reads alike. A version 9 reply holds no
 /// time of a correction, and an absent one reads as never corrected.
 fn references_v10(doc: &LoroDoc) -> Result<(), String> {

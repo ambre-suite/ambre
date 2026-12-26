@@ -127,11 +127,11 @@ fn a_command_name_prints_the_words_it_was_given() {
 
 #[test]
 fn every_block_discriminant_round_trips() {
-    for code in 0u8..=10 {
+    for code in 0u8..=11 {
         let block_type = BlockType::from_code(code).expect("a declared discriminant");
         assert_eq!(block_type.code(), code);
     }
-    assert_eq!(BlockType::from_code(11), None);
+    assert_eq!(BlockType::from_code(12), None);
 }
 
 #[test]

@@ -15,6 +15,9 @@ ProseCommand::InsertCrossRef	story	A user inserts a cross reference
 ProseCommand::MoveBlock	story	A block moves by a handle
 ProseCommand::SeedNewDocument	engine	the Logic thread writes the defaults of a document this client creates
 ProseCommand::SetDocumentLocale	engine	the Logic thread sends it when the client creates a document, with the language of the user
+ProseCommand::SetImageDistance	story	Text wrapped around a picture
+ProseCommand::SetImageWrap	story	Text wrapped around a picture
+ProseCommand::SetSection	story	A document holds sections
 SpaceCommand::AddCategory	story	A channel has a topic and a category
 SpaceCommand::CreatePrivateChannel	story	A user creates a private channel
 SpaceCommand::DeleteChannel	story	A user leaves or deletes a space and a channel
@@ -25,6 +28,7 @@ TrameCommand::RenameFilterView	story	A reader filters for their eyes alone
 TrameCommand::SetDocumentLocale	engine	the Logic thread sends it when the client creates a document, with the language of the user
 TrameCommand::SetReaderLocale	engine	the Logic thread hands the locale of the device to a sheet as it opens
 prose BlockInit::Heading	engine	an import and a paste write a heading; the page turns a paragraph into one	ProseCommand::SetHeadingLevel
+prose BlockInit::SectionBreak	story	A document holds sections
 prose FontFamily::Other	story	A user adds a font to a document
 prose ImageAlign::Left	engine	an import writes it; the page aligns a picture as it aligns a paragraph
 prose KeepTogether::*	story	Every choice of a command has a control

@@ -507,12 +507,17 @@ pub(super) fn walk(
     start: Live,
     out: &mut Vec<MeasuredBlock>,
 ) {
+    // A break in a cell or a list opens no part (`PROSE-181`).
+    let shows_nothing = |id: &TreeID, block_type: BlockType| {
+        block_type == BlockType::SectionBreak && !document::section::opens_part(scope.tree, id)
+    };
     let mut pending = vec![start];
     while let Some(block) = pending.pop() {
         let id = block.id();
         // A block measured before keeps its type, so only an edited one is
         // looked up in the tree.
         let block_type = match scope.cached.get(&id) {
+            Some(block) if shows_nothing(&id, block.block_type) => continue,
             Some(block) => {
                 out.push((*block).clone());
                 block.block_type
@@ -521,6 +526,9 @@ pub(super) fn walk(
                 let Some(block_type) = document::block_type_of(scope.tree, &block) else {
                     continue;
                 };
+                if shows_nothing(&id, block_type) {
+                    continue;
+                }
                 let mut measured = measure_one(measurer, scope, &block, block_type);
                 if let Some(keep) = scope.keep {
                     let consumed = scope.consumed.get();
@@ -578,7 +586,7 @@ fn measure_one(
     let mut picture = None;
     let (height, metrics) = match block_type {
         // A signal, not a sized block.
-        BlockType::PageBreak => (Px::<Doc>::ZERO, None),
+        BlockType::PageBreak | BlockType::SectionBreak => (Px::<Doc>::ZERO, None),
         BlockType::HRule => (RULE_HEIGHT, None),
         BlockType::Image => {
             let shape = picture_shape(measurer, tree, id, &style, text_width);

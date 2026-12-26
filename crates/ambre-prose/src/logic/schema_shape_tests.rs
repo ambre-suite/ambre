@@ -547,7 +547,68 @@ pub(super) fn document_of_every_key() -> ProseState {
     // keep the names and the counters version 1 froze them under.
     write_a_picture(&mut state);
     write_the_styles(&mut state, root);
+    write_a_section(&mut state);
     state
+}
+
+/// Version 10: a picture with text beside it, and a section break with every
+/// setting of its part. Written last, so no earlier line moves.
+fn write_a_section(state: &mut ProseState) {
+    use crate::message::{
+        BandState, FirstPage, ImageWrap, PageMargin, PageNumbering, PageStart, SectionBands,
+        SectionEdit,
+    };
+    use ambre_core::{Bounded, Mm};
+    let Some(picture) = last_child(state) else {
+        panic!("the scenario inserted a picture");
+    };
+    state.handle_command(ProseCommand::SetImageWrap {
+        block_id: picture,
+        wrap: ImageWrap::Side,
+    });
+    state.handle_command(ProseCommand::SetImageDistance {
+        block_id: picture,
+        distance: PrintLength::<Pt>::new(12.0),
+    });
+    state.handle_command(ProseCommand::InsertBlock {
+        parent_id: None,
+        after_id: Some(picture),
+        init: BlockInit::SectionBreak,
+        style_id: None,
+    });
+    let Some(opened) = state.root_blocks().last().copied() else {
+        panic!("the scenario inserted a section break");
+    };
+    let mm = PrintLength::<Mm>::new;
+    let margin = |margin, to| SectionEdit::Margin { margin, to: mm(to) };
+    for edit in [
+        SectionEdit::Sheet {
+            width: mm(297.0),
+            height: mm(210.0),
+        },
+        margin(PageMargin::Top, 11.0),
+        margin(PageMargin::Bottom, 12.0),
+        margin(PageMargin::Left, 13.0),
+        margin(PageMargin::Right, 14.0),
+        SectionEdit::Bands(SectionBands::Own),
+        SectionEdit::Header(BandState::On),
+        SectionEdit::Footer(BandState::On),
+        SectionEdit::FirstPage(FirstPage::OwnBands),
+        SectionEdit::Numbers(PageNumbering::From(Bounded::<PageStart>::of_u16::<5>())),
+    ] {
+        state.handle_command(ProseCommand::SetSection {
+            block_id: opened,
+            edit,
+        });
+    }
+    let bands = state.sections().last().map(|part| part.bands);
+    let Some(footer) = bands.and_then(|bands| bands.footer.block) else {
+        panic!("the bands come with the break");
+    };
+    state.handle_command(ProseCommand::SetBandAlign {
+        block_id: crate::logic::outcome::block_id(footer),
+        align: Align::Right,
+    });
 }
 
 /// An edited built-in with every field a style holds, and a character style

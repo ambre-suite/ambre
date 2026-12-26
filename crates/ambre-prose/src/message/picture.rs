@@ -33,6 +33,16 @@ pub enum ImageAlign {
     Center = 3,
 }
 
+/// Where the text runs around a picture (`PROSE-186`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum ImageWrap {
+    /// The picture stands alone on its lines.
+    #[default]
+    Alone,
+    /// The text runs beside it, on the side its alignment leaves.
+    Side,
+}
+
 impl ImageAlign {
     /// The stored byte (`ambre-spec-prose-schema.md section 3`).
     #[must_use]

@@ -114,6 +114,9 @@ impl Sent {
             | ProseCommand::UpdateTocConfig { .. }
             | ProseCommand::ResizeImage { .. }
             | ProseCommand::SetImageAlign { .. }
+            | ProseCommand::SetImageWrap { .. }
+            | ProseCommand::SetImageDistance { .. }
+            | ProseCommand::SetSection { .. }
             | ProseCommand::SetImageAlt { .. }
             | ProseCommand::SetImageCaption { .. }
             // They move a block, which keeps its id, its text and the caret.

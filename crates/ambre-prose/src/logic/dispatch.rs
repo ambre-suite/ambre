@@ -302,6 +302,15 @@ impl ProseState {
             ProseCommand::SetImageAlign { block_id, align } => {
                 self.set_image_align(&tree_id(block_id), align)
             }
+            ProseCommand::SetImageWrap { block_id, wrap } => {
+                self.set_image_wrap(&tree_id(block_id), wrap)
+            }
+            ProseCommand::SetImageDistance { block_id, distance } => {
+                self.set_image_distance(&tree_id(block_id), distance)
+            }
+            ProseCommand::SetSection { block_id, edit } => {
+                self.set_section(&tree_id(block_id), edit)
+            }
             ProseCommand::SetImageAlt { block_id, alt } => {
                 self.set_image_alt(&tree_id(block_id), &alt)
             }

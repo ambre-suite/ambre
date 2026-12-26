@@ -290,6 +290,9 @@ impl ProseState {
             | ProseCommand::InsertPictures { .. }
             | ProseCommand::ResizeImage { .. }
             | ProseCommand::SetImageAlign { .. }
+            | ProseCommand::SetImageWrap { .. }
+            | ProseCommand::SetImageDistance { .. }
+            | ProseCommand::SetSection { .. }
             | ProseCommand::SetImageAlt { .. }
             | ProseCommand::SetImageCaption { .. }
             | ProseCommand::RetryImageLoad { .. }

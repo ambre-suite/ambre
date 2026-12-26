@@ -68,6 +68,8 @@ pub(crate) enum RefusalCause {
     TabStopRefused,
     /// A drop cap outside its range (`PROSE-FEAT-381`).
     DropCapRefused,
+    /// A page that leaves no room for text (`PROSE-160`).
+    PageWithoutContent,
     /// A named style under one of the nine built-in names, or under none
     /// (`PROSE-093`).
     BuiltInStyleName,
@@ -103,6 +105,7 @@ impl RefusalCause {
                 "a tab stop outside the column or past the most a paragraph holds"
             }
             Self::DropCapRefused => "a drop cap outside 2 to 5 lines or 0 to 72 points",
+            Self::PageWithoutContent => "a page that leaves no room for text",
             Self::BuiltInStyleName => "a named style takes a built-in name or no name",
         }
     }
@@ -150,6 +153,7 @@ impl From<WriteError> for crate::message::ProseRefusal {
             WriteError::Refused(RefusalCause::NonFiniteLength) => Self::NonFiniteLength,
             WriteError::Refused(RefusalCause::TabStopRefused) => Self::TabStopRefused,
             WriteError::Refused(RefusalCause::DropCapRefused) => Self::DropCapRefused,
+            WriteError::Refused(RefusalCause::PageWithoutContent) => Self::PageWithoutContent,
             WriteError::Engine(_) | WriteError::TextUpdate(_) | WriteError::Refused(_) => {
                 tracing::warn!("Prose: the engine refused a write: {error}");
                 Self::WriteFailed

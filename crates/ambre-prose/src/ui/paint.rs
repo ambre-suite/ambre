@@ -586,7 +586,7 @@ impl ProseUiState {
             }
             // A page break holds no text: its mark is a line across the
             // column where it stands (`PROSE-UI-434`).
-            if block.block_type == crate::message::BlockType::PageBreak {
+            if block.block_type.ends_page() {
                 frame.breaks.push(BreakLine {
                     top,
                     x0: left,

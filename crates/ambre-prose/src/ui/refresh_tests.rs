@@ -127,6 +127,8 @@ struct Ids {
     next_item: BlockId,
     code: BlockId,
     picture: BlockId,
+    /// The section break at the end of the text.
+    opened: BlockId,
     table: BlockId,
     /// The paragraph of the cell in the middle of the table.
     in_cell: BlockId,
@@ -302,7 +304,9 @@ fn document() -> (ProseState, Ids) {
         edit: look,
     }));
     let thread = st.comments().remove(0);
+    let opened = append(&mut st, BlockInit::SectionBreak, "");
     let ids = Ids {
+        opened,
         toc,
         title,
         first,
@@ -971,6 +975,16 @@ writes! { ids;
     SetImageAlign => ProseCommand::SetImageAlign {
         block_id: ids.picture, align: ImageAlign::Right,
     },
+    SetImageWrap => ProseCommand::SetImageWrap {
+        block_id: ids.picture, wrap: crate::message::ImageWrap::Side,
+    },
+    SetImageDistance => ProseCommand::SetImageDistance {
+        block_id: ids.picture, distance: points(12.0),
+    },
+    SetSection => ProseCommand::SetSection {
+        block_id: ids.opened,
+        edit: crate::message::SectionEdit::Bands(crate::message::SectionBands::Own),
+    },
     SetImageAlt => ProseCommand::SetImageAlt {
         block_id: ids.picture, alt: Validated::new("A lighthouse at dusk."),
     },
@@ -1188,6 +1202,9 @@ fn kind_of(command: &ProseCommand) -> Kind {
         C::UpdateTocConfig { .. } => Case::UpdateTocConfig,
         C::ResizeImage { .. } => Case::ResizeImage,
         C::SetImageAlign { .. } => Case::SetImageAlign,
+        C::SetImageWrap { .. } => Case::SetImageWrap,
+        C::SetImageDistance { .. } => Case::SetImageDistance,
+        C::SetSection { .. } => Case::SetSection,
         C::SetImageAlt { .. } => Case::SetImageAlt,
         C::SetImageCaption { .. } => Case::SetImageCaption,
         C::Paste { .. } => Case::Paste,
@@ -1363,6 +1380,10 @@ fn unseen(write: Case) -> Option<&'static str> {
         Case::EnableTrackChanges => Some("the mode belongs to the session, so no peer sees it"),
         Case::RepeatHeaderRows => Some("the table fits on one page, so no row repeats"),
         Case::StampModified => Some("no surface shows the stamp"),
+        Case::SetImageWrap | Case::SetImageDistance => {
+            Some("`Text wrapped around a picture` lays the text beside it")
+        }
+        Case::SetSection => Some("`A document holds sections` lays the parts out"),
         _ => None,
     }
 }

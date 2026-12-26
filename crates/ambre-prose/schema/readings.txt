@@ -1950,7 +1950,15 @@ blocks/*/a/eb = "0.5 dashed #1f4e79" => block 3.2.1 Bottom edge 0.5 pt Dashed #1
 blocks/*/a/el = "0.5 dashed #1f4e79" => block 3.2.1 Left edge 0.5 pt Dashed #1f4e79ff
 blocks/*/a/er = "0.5 dashed #1f4e79" => block 3.2.1 Right edge 0.5 pt Dashed #1f4e79ff
 blocks/*/a/et = "0.5 dashed #1f4e79" => block 3.2.1 Top edge 0.5 pt Dashed #1f4e79ff
+blocks/*/a/footer/align = "right" => block 17 footer aligned Right
+blocks/*/a/footer/block_id = "378@1" => block 17 footer drawn from block 19
+blocks/*/a/footer/enabled = true => block 17 footer shown true
+blocks/*/a/footer_first/block_id = "388@1" => block 17 footer_first drawn from block 21
+blocks/*/a/fp = true => block 17 first page OwnBands
 blocks/*/a/h = 240 => block 16 240 px high
+blocks/*/a/header/block_id = "373@1" => block 17 header drawn from block 18
+blocks/*/a/header/enabled = true => block 17 header shown true
+blocks/*/a/header_first/block_id = "383@1" => block 17 header_first drawn from block 20
 blocks/*/a/hr = 1 => block 3 repeats 1 header rows
 blocks/*/a/lang = "rust" => block 6 in "rust"
 blocks/*/a/level = 2 => block 10 at level 2
@@ -1959,15 +1967,24 @@ blocks/*/a/ls = 0 => block 9 marked Bullet
 blocks/*/a/ls = 1 => block 8 marked Ordered(LowerRoman)
 blocks/*/a/ls = 2 => block 7 marked Todo(true)
 blocks/*/a/max_level = 3 => block 2 lists headings to level 3, numbered true
+blocks/*/a/mb = 12 => block 17 12 mm below
 blocks/*/a/merged/*/e = "98@1" => block 3 merges block 3.1.1 through block 3.1.2
 blocks/*/a/merged/*/n = 129 => block 3 merge stamped 129
+blocks/*/a/ml = 13 => block 17 13 mm on the left
+blocks/*/a/mr = 14 => block 17 14 mm on the right
+blocks/*/a/mt = 11 => block 17 11 mm above
+blocks/*/a/ns = 5 => block 17 numbered From(PageStart(5))
 blocks/*/a/numbered = true => block 2 lists headings to level 3, numbered true
+blocks/*/a/ob = true => block 17 bands Own
 blocks/*/a/pad = 4 => block 3.2.2 padded 5.3333335 px
 blocks/*/a/rh = 24 => block 3.2 at least 24 pt high
+blocks/*/a/sheet = "297x210" => block 17 a part on a sheet of 297 by 210 mm
 blocks/*/a/ta = 1 => block 3 placed Centre
 blocks/*/a/tc = true => block 7 marked Todo(true)
 blocks/*/a/va = 1 => block 3.2.2 set Middle
 blocks/*/a/w = 320 => block 16 320 px wide
+blocks/*/a/wd = 12 => block 16 12 pt from its text
+blocks/*/a/wr = "side" => block 16 wrapped Some(Side)
 blocks/*/align = 1 => block 1 aligned Center
 blocks/*/dc = 2 => block 1 its drop cap is Some(DropCap { position: InMargin, lines: DropCapLines(4), font: Some(Serif), distance: PrintLength<Pt>(3.0) })
 blocks/*/dcd = 3 => block 1 its drop cap is Some(DropCap { position: InMargin, lines: DropCapLines(4), font: Some(Serif), distance: PrintLength<Pt>(3.0) })
@@ -1978,6 +1995,10 @@ blocks/*/hb = true => block 11 is a band true
 blocks/*/hb = true => block 12 is a band true
 blocks/*/hb = true => block 13 is a band true
 blocks/*/hb = true => block 14 is a band true
+blocks/*/hb = true => block 18 is a band true
+blocks/*/hb = true => block 19 is a band true
+blocks/*/hb = true => block 20 is a band true
+blocks/*/hb = true => block 21 is a band true
 blocks/*/indent_first = 1 => block 1 first line indented 1.3333334 px
 blocks/*/indent_left = 2 => block 1 indented 2.6666667 px on the left
 blocks/*/indent_right = 3 => block 1 indented 4 px on the right
@@ -1999,12 +2020,17 @@ blocks/*/t = 0 => block 12 is a Paragraph
 blocks/*/t = 0 => block 13 is a Paragraph
 blocks/*/t = 0 => block 14 is a Paragraph
 blocks/*/t = 0 => block 15 is a Paragraph
+blocks/*/t = 0 => block 18 is a Paragraph
+blocks/*/t = 0 => block 19 is a Paragraph
+blocks/*/t = 0 => block 20 is a Paragraph
+blocks/*/t = 0 => block 21 is a Paragraph
 blocks/*/t = 0 => block 3.1.1.1 is a Paragraph
 blocks/*/t = 0 => block 3.1.2.1 is a Paragraph
 blocks/*/t = 0 => block 3.2.1.1 is a Paragraph
 blocks/*/t = 0 => block 3.2.2.1 is a Paragraph
 blocks/*/t = 1 => block 10 is a Heading
 blocks/*/t = 10 => block 2 is a Toc
+blocks/*/t = 11 => block 17 is a SectionBreak
 blocks/*/t = 2 => block 7 is a ListItem
 blocks/*/t = 2 => block 8 is a ListItem
 blocks/*/t = 2 => block 9 is a ListItem
@@ -2069,7 +2095,11 @@ t:* = "" => block 10 reads ""
 t:* = "" => block 11 reads ""
 t:* = "" => block 13 reads ""
 t:* = "" => block 14 reads ""
+t:* = "" => block 18 reads ""
+t:* = "" => block 19 reads ""
 t:* = "" => block 2 is a Toc, whose body no reader opens
+t:* = "" => block 20 reads ""
+t:* = "" => block 21 reads ""
 t:* = "" => block 3 is a Table, whose body no reader opens
 t:* = "" => block 3.1 is a TableRow, whose body no reader opens
 t:* = "" => block 3.1.1 is a TableCell, whose body no reader opens
