@@ -177,3 +177,104 @@ async fn the_words_of_a_removed_member_outlive_a_reload_of_the_remover() {
     let words = format!("Hello Bob{}", "a".repeat(COMPACT_AFTER as usize));
     assert_eq!(text.trim(), words, "{text}");
 }
+
+/// Loads the page again, then waits until the share dialog shows `role` on the
+/// row of the member `name`: the relay holds it then.
+async fn wait_role(page: &Page, name: &str, role: &str) {
+    let (name, role) = (json!(name), json!(role));
+    let deadline = std::time::Instant::now() + STEP;
+    loop {
+        page.reopen().await;
+        click_shown(page, ".ambre-header-end .ambre-primary-button").await;
+        let shown = page
+            .browser
+            .wait_for(
+                "the row of the member",
+                &format!(
+                    "const row = [...document.querySelectorAll('.ambre-share-members li')] \
+                       .find(e => e.textContent.includes({name})); \
+                     return row ? row.querySelector('select').value : null;"
+                ),
+                STEP,
+            )
+            .await;
+        if shown == role {
+            return;
+        }
+        assert!(std::time::Instant::now() < deadline, "the row says {shown}");
+    }
+}
+
+/// `AUTHOR-041`: Alice invites Bob, Carol and Dan, and goes away. Bob writes
+/// alone until the relay trims under a snapshot he sealed and Carol
+/// confirmed. Alice comes back and names Dan an owner, who makes her an
+/// editor. Dan then opens the document on a new device, while nobody else is
+/// there, and reads every word.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_document_opens_on_a_new_device_once_a_successor_took_over() {
+    let relay = Arc::new(Relay::compacting(COMPACT_AFTER).await);
+    let alice = Page::home(Arc::clone(&relay)).await;
+    let first = format!("belt-{}", uuid::Uuid::new_v4());
+    alice.sign_in(&first).await;
+    alice.open_new("prose").await;
+    write(&alice, "Hello").await;
+    wait_counted(&alice, "5 characters").await;
+    let bob = invite_second(&alice).await;
+    let carol = invite_second(&alice).await;
+    let successor = format!("belt-{}", uuid::Uuid::new_v4());
+    let dan = Page::home(Arc::clone(&relay)).await;
+    dan.sign_in(&successor).await;
+    alice.share_with(&successor).await;
+    let link = alice.invite_link().await;
+    for page in [&bob, &carol] {
+        open_document_of(page, &alice).await;
+        wait_counted(page, "5 characters").await;
+    }
+    dan.browser.goto("about:blank").await;
+    alice.browser.goto("about:blank").await;
+
+    let before = relay.trims();
+    click_page(&bob).await;
+    press(&bob, &[END]).await;
+    for at in 0..COMPACT_AFTER {
+        type_text(&bob, "b").await;
+        wait_counted(&carol, &format!("{} characters", 6 + at)).await;
+    }
+    let deadline = std::time::Instant::now() + STEP;
+    while relay.trims() == before {
+        assert!(std::time::Instant::now() < deadline, "no trim");
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    }
+    bob.browser.goto("about:blank").await;
+    carol.browser.goto("about:blank").await;
+
+    let whole = format!("{} characters", 5 + COMPACT_AFTER);
+    alice.browser.goto(&format!("{}{link}", alice.origin)).await;
+    alice.wait_canvas().await;
+    wait_counted(&alice, &whole).await;
+    alice.give_role(&successor, "owner").await;
+    dan.browser.goto(&format!("{}{link}", dan.origin)).await;
+    dan.wait_canvas().await;
+    wait_counted(&dan, &whole).await;
+    dan.give_role(&first, "editor").await;
+    // A page that opens the dialog again reads the list from the relay.
+    wait_role(&dan, &first, "editor").await;
+    dan.browser.goto("about:blank").await;
+    alice.browser.goto("about:blank").await;
+
+    let device = Page::home(relay).await;
+    device.sign_in(&successor).await;
+    device
+        .browser
+        .goto(&format!("{}{link}", device.origin))
+        .await;
+    device.wait_canvas().await;
+    wait_counted(&device, &whole).await;
+    let text = wait_markdown(&device, &["Hello"]).await;
+    let words = format!("Hello{}", "b".repeat(COMPACT_AFTER as usize));
+    assert_eq!(text.trim(), words, "{text}");
+}
