@@ -173,6 +173,7 @@ The other stories of this area have shipped; `ambre-roadmap-journal.md` holds th
 | `[ ]` The space of a paragraph and the width of a column | MVP | no field sets the space before and after a paragraph. A field sets the width of a column, and no gesture does. The panel holds both spaces, and a drag of a column edge sets its width. Done when a row binding each reads `verified` |
 | `[ ]` A user corrects a comment of a document | MVP | the engine rewrites a reply of its author (`EditCommentReply`), and no control sends it: the thread view of the three applications offers none. The author corrects their comment or their reply from the thread, and it says that it was edited. Done when a row binding each reads `verified` |
 | `[ ]` Picture menu | MVP | the alternative-text and caption commands reach the Prose engine, and nothing on the page sends them. A picture menu with the alternative text and the caption. Done when each gesture has a row that reads `verified` |
+| `[ ]` A file dropped on a document is imported | MVP | a dropped file is left to the browser, and only the Ambre menu imports it. A picture lands where the pointer lets it go. A document asks the same questions as the menu. The owner ruled it on 2026-12-26. Done when a row binding each reads `verified` |
 | `[ ]` A user sets the depth of a table of contents | MVP | the inserted table always holds three levels with no number. Its menu sets the depth and the numbers. Done when a row binding each reads `verified` |
 | `[ ]` A user inserts a cross reference | MVP | the engine follows and exports cross references, and no surface inserts one. A picker offers the headings, the figures and the notes, and what the reference shows. Done when a row binding each reads `verified` |
 | `[ ]` A code block names its language | MVP | the engine stores the language of a code block (`SetCodeLang`), and no control sets it. A user picks it on the block, and an export carries it. Done when a row binding each reads `verified` |
@@ -492,7 +493,6 @@ row reads `V1`.
 | `[ ]` The word count of a selection | V1 | the count covers the whole document, and a writer held to a length wants the count of a passage. Done when the count follows the selection and a row reads `verified` |
 | `[ ]` The case of a text changes | V1 | a text typed in capitals is typed again. A command turns the selection into lower case, upper case, or a capital per word or per sentence, by the rules of the language, in one undo. Done when a row binding each reads `verified` |
 | `[ ]` A writer inserts a special character | V1 | a sign the keyboard lacks is copied from elsewhere. A list opens from the palette and from the creation bar, searched by name, with the last signs used. Done when a row binding each reads `verified` |
-| `[ ]` A file dropped on a document is imported | MVP | a dropped file is left to the browser, and only the Ambre menu imports it. A picture lands where the pointer lets it go. A document asks the same questions as the menu. The owner ruled it on 2026-12-26. Done when a row binding each reads `verified` |
 
 ### Murmure
 
