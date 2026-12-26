@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**7287 rows: 6909 shipped, of which 18 loose. 378 unbuilt.**
+**7288 rows: 6910 shipped, of which 18 loose. 378 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2644 | 828 | 1183 | 1455 | 781 | 6891 |
+| `verified` | 2644 | 828 | 1183 | 1456 | 781 | 6892 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 18 |  |  |  |  | 18 |
 | `unimplemented` | 134 | 47 | 32 | 16 | 149 | 378 |
@@ -154,7 +154,7 @@
 | `ambre-spec-prose-cross-references.md` | 17 | 17 | 17 |  |  |
 | `ambre-spec-prose-drop-caps.md` | 26 | 26 | 26 |  |  |
 | `ambre-spec-prose-engine.md` | 46 | 45 | 45 |  | 1 |
-| `ambre-spec-prose-find-replace.md` | 17 | 17 | 17 |  |  |
+| `ambre-spec-prose-find-replace.md` | 18 | 18 | 18 |  |  |
 | `ambre-spec-prose-footnotes.md` | 16 | 16 | 16 |  |  |
 | `ambre-spec-prose-formatting-marks.md` | 15 | 15 | 15 |  |  |
 | `ambre-spec-prose-headers-footers.md` | 27 | 27 | 27 |  |  |
@@ -287,7 +287,7 @@
 | `ambre-spec-prose-cross-references.md` | PROSE-FEAT-014,072..074,128..135; PROSE-UI-048,084..086,364 |
 | `ambre-spec-prose-drop-caps.md` | PROSE-FEAT-380..391; PROSE-IO-173..178; PROSE-UI-445..452 |
 | `ambre-spec-prose-engine.md` | PROSE-001,003..004,023..026,043..048,050..063,098,104..106,126,129..132; PROSE-FEAT-005..006; PROSE-IO-042; PROSE-UI-001..002,010,015,149..150,490 |
-| `ambre-spec-prose-find-replace.md` | PROSE-FEAT-033..036,148,150..153,155..159,289,448,469 |
+| `ambre-spec-prose-find-replace.md` | PROSE-FEAT-033..036,148,150..153,155..159,289,448,469,486 |
 | `ambre-spec-prose-footnotes.md` | PROSE-FEAT-013,069..071,095..101,280,305..308 |
 | `ambre-spec-prose-formatting-marks.md` | PROSE-UI-430..444 |
 | `ambre-spec-prose-headers-footers.md` | PROSE-006; PROSE-FEAT-063..068,160..172,281..285; PROSE-UI-047,133 |

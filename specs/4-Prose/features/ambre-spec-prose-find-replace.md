@@ -49,6 +49,7 @@ walk may not disturb is Prose's.
 |---|---|---|---|---|---|---|
 | `PROSE-FEAT-153` | `POST` | Replacing the current match MUST replace exactly the range the search reported for it, with the text the gesture carries. | this spec section 4 | `ambre_prose::logic::find::tests::replace_one_replaces_exactly_the_current_range` | none | verified |
 | `PROSE-FEAT-155` | `FRAME` | Replacing one match MUST NOT change the text of any other match, and MUST NOT change the query or its case and whole-word switches. | derived | `ambre_prose::logic::find::tests::replace_one_replaces_exactly_the_current_range` | none | verified |
+| `PROSE-FEAT-486` | `POST` | A replacement, of one match or of all, MUST take the formatting of the first character it replaces, and the link and the thread that go past that character. | this spec section 3 | `ambre_prose::logic::find::tests::a_replacement_keeps_the_marks_of_the_words_it_replaces` -- a bold, linked and commented word, replaced alone and with all | none | verified |
 
 ### 1.5 Replace every match
 
@@ -70,7 +71,7 @@ walk may not disturb is Prose's.
   `ambre-spec-budgets.md section 1`.
 * **Boundary.** none of its own. A search reads the document in the Logic thread and writes
   nothing. A replacement is an ordinary document write sealed by `ZK-001`.
-* **Verification.** 17 `verified`: host tests in `crates/ambre-prose`. The shared rules and their
+* **Verification.** 18 `verified`: host tests in `crates/ambre-prose`. The shared rules and their
   coverage are `ambre-spec-find.md`. Counted here is what a Prose match is and what each gesture may
   not disturb. Matching is a pure function of one string and one query, which gives `PROSE-FEAT-035`
   and `PROSE-FEAT-156` an oracle. A replace-all is checked against every reported range, and nothing
@@ -149,6 +150,11 @@ fn match_offsets(hay: &str, query: &FindQuery<FindOptions>) -> Vec<Span<DocChar>
 * **Where the walk goes after a replacement** -- to the first match past the text just written
   (`FIND-011`). When none is left, it wraps to the first of the document. The new text may hold the
   query: it is replaced again only once the walk comes round to it.
+* **What a replacement looks like** -- the words it replaces. It is written inside them before they
+  are deleted, so it takes the marks around it (`PROSE-FEAT-486`). A link or a thread on one
+  character alone goes with that character, since nothing can be written inside it. It takes no
+  suggestion, as typed text takes none (`PROSE-FEAT-266`). A spelling correction is written the
+  same way.
 * **When the search runs again** -- at the pause that recounts the words, never on a keystroke
   (`PROSE-FEAT-448`). The engine answers a list only when a match moved. The walk stays on the match
   of the same rank in the same block. When that block holds none, the index is kept as far as the

@@ -354,6 +354,71 @@ fn replace_one_walks_past_the_text_it_wrote() {
     assert_eq!(texts(&state, &ids), vec!["cat, cat cat, cat", "cat, cat"]);
 }
 
+/// `PROSE-FEAT-486`: the new words take the bold, the link and the thread of
+/// the words they replace.
+#[test]
+fn a_replacement_keeps_the_marks_of_the_words_it_replaces() {
+    for all in [false, true] {
+        let (mut state, ids) = document(&["a cat."]);
+        // A thread needs an author.
+        state.set_user_id(ambre_core::id::Id::from_bytes([1; 16]));
+        let range = Span::<DocChar>::from_usize_range(2..5);
+        for (key, value) in [("b", None), ("a", Some("https://example.org"))] {
+            state.handle_command(ProseCommand::ApplyMark {
+                block_id: ids[0],
+                range,
+                key: key.into(),
+                value: value.map(|link| {
+                    crate::message::mark::validate_value(&key.into(), Some(link)).expect("a link")
+                }),
+            });
+        }
+        state.handle_command(ProseCommand::AddComment {
+            block_id: ids[0],
+            range,
+            text: "which one?".to_owned(),
+            now: ambre_core::Instant::<ambre_core::Authored>::new(10),
+        });
+        state.handle_command(ProseCommand::FindStart {
+            query: query("cat"),
+        });
+        let replacement = "tiger".to_owned();
+        state.handle_command(if all {
+            ProseCommand::ReplaceAll { replacement }
+        } else {
+            ProseCommand::ReplaceOne { replacement }
+        });
+        assert_eq!(texts(&state, &ids), vec!["a tiger."]);
+        let body = state.body_of(&tree_id(ids[0])).expect("a body");
+        let marked: Vec<(String, Vec<String>)> = body
+            .to_delta()
+            .into_iter()
+            .filter_map(|run| match run {
+                loro::TextDelta::Insert { insert, attributes } => {
+                    let mut keys: Vec<String> = attributes
+                        .unwrap_or_default()
+                        .into_keys()
+                        .map(|key| key.split(':').next().unwrap_or_default().to_owned())
+                        .collect();
+                    keys.sort_unstable();
+                    Some((insert, keys))
+                }
+                _ => None,
+            })
+            .collect();
+        let keys = ["a", "b", "cm"].map(str::to_owned).to_vec();
+        assert_eq!(
+            marked,
+            vec![
+                ("a ".to_owned(), Vec::new()),
+                ("tiger".to_owned(), keys),
+                (".".to_owned(), Vec::new())
+            ],
+            "replace all: {all}"
+        );
+    }
+}
+
 #[test]
 fn replace_all_replaces_every_match_and_nothing_else() {
     let (mut state, ids) = document(&["a-cat-b-cat", "cat!", "none"]);

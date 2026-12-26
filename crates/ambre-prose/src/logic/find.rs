@@ -13,7 +13,7 @@ use ambre_core::index::Delta;
 use ambre_core::index::{Len, Pos, Span};
 use loro::TreeID;
 
-use crate::logic::document;
+use crate::logic::document::{self, suggest};
 use crate::logic::outcome::{ProseOutcome, block_id, tree_id};
 use crate::message::{FindMatch, FindOptions, ProseEvent, ProseRefusal};
 
@@ -237,8 +237,12 @@ impl ProseState {
         outcome
     }
 
-    /// Delete one range of one block and insert the replacement in its place,
+    /// Put the replacement in the place of one range of one block,
     /// uncommitted.
+    ///
+    /// It goes in after the first character of the range, before anything is
+    /// deleted, so it takes the marks of that character (`PROSE-FEAT-486`).
+    /// It takes no suggestion, as typed text takes none (`PROSE-FEAT-266`).
     pub(super) fn replace_range(
         &mut self,
         id: &TreeID,
@@ -252,11 +256,18 @@ impl ProseState {
         if end > body.len_unicode() || start > end {
             return Err(Self::err_bad_range());
         }
-        if start < end {
-            body.delete(start, end - start).map_err(Self::err_write)?;
+        let len = ambre_core::char_len(replacement).as_axis::<DocChar>();
+        let written = Span::<DocChar>::from_len(Pos::from_usize((start + 1).min(end)), len);
+        let (at, after) = (written.start.to_usize(), written.end.to_usize());
+        if !written.is_empty() {
+            body.insert(at, replacement).map_err(Self::err_write)?;
+            suggest::strip_inherited(&body, written).map_err(Self::err_write)?;
         }
-        if !replacement.is_empty() {
-            body.insert(start, replacement).map_err(Self::err_write)?;
+        // The end first, so the start of the range does not move.
+        for (from, count) in [(after, end - at), (start, at - start)] {
+            if count > 0 {
+                body.delete(from, count).map_err(Self::err_write)?;
+            }
         }
         Ok(())
     }
