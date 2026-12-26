@@ -6,7 +6,7 @@ use super::annotation::{CommentThread, FootnoteEntry, LinkSpan, ResolvedCrossRef
 use super::axes::{DocChar, Page, TextAck, TextChangeSeq};
 use super::band::{BandSet, EditMode};
 use super::block::BlockId;
-use super::count::WordCount;
+use super::count::{SelectionCount, WordCount};
 use super::find::FindMatch;
 use super::interop::ProseConstruct;
 use super::picture::PictureShown;
@@ -117,6 +117,15 @@ pub enum ProseEvent {
     HeadingsUpdated { headings: Vec<super::HeadingEntry> },
     /// The five figures, after a recount or a new layout.
     WordCountUpdated { count: WordCount },
+    /// The count a [`ProseCommand::CountSelection`] asked for, with that
+    /// selection as it was sent (`PROSE-FEAT-512`).
+    ///
+    /// [`ProseCommand::CountSelection`]: super::ProseCommand::CountSelection
+    SelectionCounted {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+        count: SelectionCount,
+    },
     /// The marks of the selection a [`ProseCommand::ReadMarks`] named, with
     /// that selection as it was sent (`PROSE-UI-057`).
     ///
@@ -279,6 +288,11 @@ impl fmt::Debug for ProseEvent {
             Self::TocUpdated { block_id, toc } => fields!("TocUpdated", block_id, toc),
             Self::HeadingsUpdated { headings } => fields!("HeadingsUpdated", headings),
             Self::WordCountUpdated { count } => fields!("WordCountUpdated", count),
+            Self::SelectionCounted {
+                anchor,
+                focus,
+                count,
+            } => fields!("SelectionCounted", anchor, focus, count),
             Self::SelectionMarks {
                 anchor,
                 focus,

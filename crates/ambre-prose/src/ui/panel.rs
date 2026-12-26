@@ -188,10 +188,10 @@ impl PanelKind {
                 || ambre_commands::tr!("no selection").to_owned(),
                 |at| ambre_commands::trf!("no selection \u{b7} paragraph {}", at.to_usize() + 1),
             ),
-            Self::Text => words.map_or_else(String::new, |n| {
-                let n = n.get();
-                format!("{n} {}", if n == 1 { "word" } else { "words" })
-            }),
+            // While the count is on its way, the line keeps its place.
+            Self::Text => {
+                words.map_or_else(|| "\u{2026}".to_owned(), crate::ui::status::words_label)
+            }
         }
     }
 

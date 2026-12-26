@@ -25,6 +25,9 @@ use super::ProseState;
 use super::table_selection::CellSelection;
 use super::tables::descendants;
 
+/// The two ends of a selection of text, in either order.
+type TextEnds = ((BlockId, Pos<DocChar>), (BlockId, Pos<DocChar>));
+
 impl ProseState {
     /// A table of contents at a place in the tree, listing headings down to
     /// `max_level`, numbered or not (`PROSE-FEAT-115`).
@@ -217,6 +220,17 @@ impl ProseState {
     #[must_use]
     pub fn word_count(&self) -> crate::message::WordCount {
         self.word_count
+    }
+
+    /// Answer the count of the text at `held`. The answer names the selection
+    /// as the view sent it, so the view can tell it from a later one
+    /// (`PROSE-FEAT-512`).
+    pub(super) fn selection_counted(&self, held: TextEnds, sent: TextEnds) -> ProseOutcome {
+        ProseOutcome::display_only(vec![ProseEvent::SelectionCounted {
+            anchor: sent.0,
+            focus: sent.1,
+            count: self.count_text(held.0, held.1),
+        }])
     }
 
     /// The words and the characters between the two ends of a selection of

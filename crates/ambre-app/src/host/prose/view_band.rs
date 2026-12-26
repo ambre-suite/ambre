@@ -78,10 +78,16 @@ impl ProseView {
     }
 
     /// Ask for the recount the state owes, and stamp the document with it.
+    /// Then ask for the count of a selection that rests (`PROSE-FEAT-511`).
     pub(super) fn settle_text(&mut self) {
         if let Some(command) = self.state.tick(self.now) {
             send_request(&self.outbox, self.document_id, command);
             self.stamp();
+        }
+        if let Some(command) = self.state.selection_query(self.now)
+            && send_request(&self.outbox, self.document_id, command).accepted()
+        {
+            self.state.selection_asked();
         }
     }
 

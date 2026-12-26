@@ -378,6 +378,27 @@ async fn the_status_bar_counts_the_document_opened_then_what_is_typed() {
     assert_eq!(recounts.count(), 1);
 }
 
+/// `CHROME-241`, `PROSE-FEAT-508`, `PROSE-FEAT-511`: the head of the panel
+/// counts every word Ctrl with A selects, past the pages the view holds. One
+/// question leaves for it.
+#[wasm_bindgen_test]
+async fn the_panel_counts_a_selection_past_the_pages_in_view() {
+    let mut page = Page::with(&["three small words"; 600]).await;
+    let head = |page: &Page| page.texts(".ambre-ctx-subtitle").join(" ");
+    page.press_key("Home", PRIMARY).await;
+    page.sent.clear();
+    page.press_key("a", PRIMARY).await;
+    assert_eq!(head(&page), "\u{2026}", "the count is on its way");
+    wait(300).await;
+    page.settle().await;
+    assert_eq!(head(&page), "1,800 words");
+    let asked = page
+        .sent
+        .iter()
+        .filter(|c| matches!(c, ProseCommand::CountSelection { .. }));
+    assert_eq!(asked.count(), 1);
+}
+
 /// `PROSE-082`: a new orientation picked in the panel lays the whole document
 /// out again on the new page.
 #[wasm_bindgen_test]
