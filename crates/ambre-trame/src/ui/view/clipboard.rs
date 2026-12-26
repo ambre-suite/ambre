@@ -38,7 +38,7 @@ impl TrameView {
     pub fn paste_intake(&self) -> ambre_bus::PasteIntake {
         match self.editor {
             Some(_) => ambre_bus::PasteIntake::TextAlone,
-            None => ambre_bus::PasteIntake::Richest,
+            None => ambre_bus::PasteIntake::NoPicture,
         }
     }
 

@@ -64,8 +64,8 @@ async fn a_page_and_a_range_of_a_sheet_each_land_as_one_note() {
     select_all_until(&second, "2 elements selected").await;
 }
 
-/// `TOILE-356`: a screenshot pasted on a board lands as a picture, and one
-/// undo takes it back.
+/// `TOILE-356`: a screenshot, or a picture file with its name, pasted on a
+/// board lands as a picture, and one undo takes it back.
 #[tokio::test(flavor = "multi_thread")]
 #[cfg_attr(
     not(feature = "browser"),
@@ -73,10 +73,13 @@ async fn a_page_and_a_range_of_a_sheet_each_land_as_one_note() {
 )]
 async fn a_screenshot_lands_as_a_picture() {
     let page = Page::new_document("toile").await;
-    paste(&page, "", "", &square_png([255, 0, 255])).await;
-    select_all_until(&page, "Image").await;
-    page.command("Undo").await;
-    select_all_until(&page, "Nothing selected").await;
+    // A file manager may write the name of the file beside it.
+    for name in ["", "image.png"] {
+        paste(&page, name, "", &square_png([255, 0, 255])).await;
+        select_all_until(&page, "Image").await;
+        page.command("Undo").await;
+        select_all_until(&page, "Nothing selected").await;
+    }
 }
 
 /// `TOILE-UI-532`, `TOILE-360`: right after the paste of two lines, the
@@ -90,14 +93,7 @@ async fn a_screenshot_lands_as_a_picture() {
 async fn the_bar_after_a_paste_splits_the_note() {
     let page = Page::new_document("toile").await;
     paste(&page, "one\ntwo", "", &[]).await;
-    let lead = "const b = document.querySelector('.ambre-selbar > .ambre-kit-command'); \
-                if (!b || !b.checkVisibility()) return null; \
-                b.click(); return b.textContent.trim();";
-    let pressed = page
-        .browser
-        .wait_for("the split in the context bar", lead, STEP)
-        .await;
-    assert_eq!(pressed, json!("One note per line"));
+    press_entry(&page, ".ambre-selbar", "One note per line").await;
     page.wait_announced("2 elements selected").await;
     let left = "return !document.querySelector('.ambre-selbar > .ambre-kit-command') || null;";
     page.browser

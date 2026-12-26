@@ -381,7 +381,7 @@ pub(crate) fn wire_pipe<H: PipeHost + 'static>(
                 // lands it before the caret moves (`UI-THREAD-083`).
                 if marked.is_some()
                     && !own_copy
-                    && intake == PasteIntake::Richest
+                    && matches!(intake, PasteIntake::Richest | PasteIntake::NoPicture)
                     && let Some(clipboard) = crate::platform::async_clipboard()
                 {
                     event.prevent_default();
@@ -400,15 +400,14 @@ pub(crate) fn wire_pipe<H: PipeHost + 'static>(
                     });
                     return;
                 }
-                // A picture with no text beside it, a screenshot for example,
+                // A picture with no text beside it but its own name
                 // pastes as a page that holds it (`UI-THREAD-090`). Its read
                 // is asynchronous, so the paste is held as the one above.
                 if ambre.is_none()
                     && !plain
                     && !own_copy
-                    && text.trim().is_empty()
                     && intake == PasteIntake::Richest
-                    && let Some(file) = picture::file_of(&data)
+                    && let Some(file) = picture::file_of(&data, &text)
                 {
                     event.prevent_default();
                     let carried = Rc::new(ambre_bus::ClipboardBlob::default());
