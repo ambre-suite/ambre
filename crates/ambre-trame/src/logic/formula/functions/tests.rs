@@ -4,6 +4,7 @@
 use super::super::types::RangeValue;
 use super::*;
 use crate::logic::formula::test_index::function;
+use ambre_client_core::Dropped;
 use ambre_core::index::{Len, Pos};
 
 #[test]
@@ -302,15 +303,15 @@ fn extra_math_functions() {
         CellValue::Error(FormulaError::DivisionByZero)
     ));
     assert_eq!(
-        round_dir(&[num(2.001), num(2.0)], Rounding::Up).to_display(),
+        round_to(&[num(2.001), num(2.0)], Dropped::Away).to_display(),
         "2.01"
     );
     assert_eq!(
-        round_dir(&[num(2.009), num(2.0)], Rounding::Down).to_display(),
+        round_to(&[num(2.009), num(2.0)], Dropped::Toward).to_display(),
         "2"
     );
     assert_eq!(
-        round_dir(&[num(-2.001), num(2.0)], Rounding::Up).to_display(),
+        round_to(&[num(-2.001), num(2.0)], Dropped::Away).to_display(),
         "-2.01"
     );
     assert_eq!(
@@ -394,9 +395,12 @@ fn approx(v: CellValue, expected: f64) {
 
 #[test]
 fn more_math_functions() {
-    assert_eq!(trunc(&[num(8.9)]).to_display(), "8");
-    assert_eq!(trunc(&[num(-8.9)]).to_display(), "-8");
-    assert_eq!(trunc(&[num(1.14159), num(2.0)]).to_display(), "1.14");
+    assert_eq!(round_to(&[num(8.9)], Dropped::Toward).to_display(), "8");
+    assert_eq!(round_to(&[num(-8.9)], Dropped::Toward).to_display(), "-8");
+    assert_eq!(
+        round_to(&[num(1.14159), num(2.0)], Dropped::Toward).to_display(),
+        "1.14"
+    );
     assert_eq!(sign(&[num(-3.0)]).to_display(), "-1");
     assert_eq!(sign(&[num(0.0)]).to_display(), "0");
     assert_eq!(sumsq(&[num(3.0), num(4.0)]).to_display(), "25");

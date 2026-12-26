@@ -323,6 +323,9 @@ impl MurmureView {
         {
             (self.reads.join_call)(call, target.channel);
         }
+        if let Some(i) = painted.thread {
+            self.press_thread(i);
+        }
         // A selection moves no read cursor: only what the paint shows does
         // (`MURMURE-427`).
         self.selecting = Selecting {

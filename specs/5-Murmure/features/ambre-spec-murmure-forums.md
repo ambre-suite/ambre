@@ -83,9 +83,9 @@ race for a slot.
 
 | Trigger | Behaviour |
 |---|---|
-| new post, in a forum | a title, the tags of the forum, and the body |
-| a tag, in the filter bar | the posts with that tag |
-| a post | its thread opens |
+| new post, in a forum | a title, the tags of the forum, and the body (`MURMURE-356`, `MURMURE-360`, `MURMURE-361`) |
+| a tag, in the filter bar | the posts with that tag (`MURMURE-363`) |
+| a post | its thread opens (`MURMURE-359`) |
 
 ---
 

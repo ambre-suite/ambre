@@ -22,7 +22,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-068` | `POST` | A source with no numeric pattern MUST be repeated verbatim. | this spec section 3 | `ambre_trame::logic::tests::group10::a_text_source_repeats_verbatim`; `ambre_trame::logic::tests::group6::fill_merged_source_tiles_and_remerges_blocks` -- the merged path | none | verified |
 | `TRAME-UI-069` | `POST` | A filled formula MUST have its relative references shifted by its own offset from the source. | this spec section 3 | `ambre_trame::logic::tests::group5::fill_auto_copies_text_and_reindexes_formula` | none | verified |
 | `TRAME-UI-070` | `POST` | A source tiled by equal merged blocks MUST fill block by block, not cell by cell. | this spec section 3 | `ambre_trame::logic::tests::group6::fill_merged_source_tiles_and_remerges_blocks`; `::fill_merged_series_increments_per_block`; `::fill_multi_merged_source_continues_pattern` | none | verified |
-| `TRAME-UI-134` | `POST` | A fill MUST write every cell between the source and the edge of the drag. | this spec section 3 | `ambre_trame::logic::tests::group10::a_merged_fill_writes_up_to_the_drag_edge`; `::the_merged_tiles_cover_the_destination_outside_the_source` -- a tail shorter than the block is written, cut at the edge | none | verified |
+| `TRAME-UI-134` | `POST` | A fill MUST write every cell between the source and the edge of the drag. | this spec section 3 | `ambre_trame::logic::tests::group10::a_merged_fill_writes_up_to_the_drag_edge`; `::the_merged_tiles_cover_the_destination_outside_the_source` -- a tail shorter than the block is written, cut at the edge; `ambre_trame::ui::view::view_tests::entries::a_drag_of_the_handle_fills_to_its_edge` | none | verified |
 | `TRAME-UI-257` | `POST` | A fill from one date MUST write one day more in each cell it goes on to, and one day less upwards or leftwards. | this spec section 3 | `ambre_trame::logic::tests::group26::one_date_fills_by_the_day` -- down and to the right, over the end of a year; `ambre_trame::logic::tests::group26::a_date_fills_backwards`; `ambre_trame::logic::tests::group26::a_date_past_any_calendar_overflows_nothing` | none | verified |
 | `TRAME-UI-258` | `POST` | Several dates a constant number of days, of months or of years apart MUST go on by that step. | this spec section 3 | `ambre_trame::logic::tests::group26::dates_fill_by_their_step` -- eleven sources, two of them on no step; `ambre_trame::logic::tests::group26::a_date_fills_backwards` | none | verified |
 | `TRAME-UI-259` | `POST` | Each date of a monthly series MUST fall on the latest day of the sources, or on the last day of a month too short for it. | this spec section 5 | `ambre_trame::logic::tests::group26::a_monthly_series_keeps_its_day_past_a_short_month` -- 31 January, 28 February, then 31 March | none | verified |
@@ -105,10 +105,10 @@ and the mode; `ui/grid/geometry.rs` for the handle hit-test.
 
 | Gesture | Effect |
 |---|---|
-| hover the handle | the cursor becomes a crosshair |
-| drag the handle | a preview rectangle grows along one axis |
-| release | the fill is sent, and the selection covers the result |
-| hold the modifier at release | inverts the mode the engine would have chosen |
+| hover the handle | the cursor becomes a crosshair (`TRAME-UI-296`) |
+| drag the handle | a preview rectangle grows along one axis (`TRAME-UI-116`) |
+| release | the fill is sent, and the selection covers the result (`TRAME-UI-134`, `TRAME-UI-133`) |
+| hold the modifier at release | inverts the mode the engine would have chosen (`TRAME-UI-260`) |
 
 The handle is a small square at the bottom-right corner of the selection. On a merged block it
 sits at the corner of the whole block (`features/ambre-spec-trame-cell-merges.md section 4`). The
@@ -118,9 +118,9 @@ modifier is read at release, not at press, so changing your mind mid-drag counts
 
 | What | Drawn as |
 |---|---|
-| the handle | a filled square at the selection corner |
-| the drag | an outline over the destination, source included |
-| the result | the ordinary selection outline over the filled rectangle |
+| the handle | a filled square at the selection corner (`TRAME-UI-112`) |
+| the preview | an outline over the destination, source included (`TRAME-UI-116`) |
+| the result | the ordinary selection outline over the filled rectangle (`TRAME-UI-133`) |
 
 ---
 

@@ -158,7 +158,7 @@ Word reader.
 | Tab in a paragraph, a heading or a code block, outside a table | a tab at the caret, the selection replaced (`PROSE-UI-367`) |
 | Tab in a list item | the item is indented, refused on the first item of a run (`PROSE-UI-368`) |
 | Shift with Tab in a list item | the item is outdented (`PROSE-UI-369`) |
-| Tab or Shift with Tab in a cell, outside a list item | the next or the previous cell (`features/ambre-spec-prose-tables.md section 4`) |
+| Tab or Shift with Tab in a cell, outside a list item | the next or the previous cell (`features/ambre-spec-prose-tables.md section 4`, `PROSE-UI-567`, `PROSE-UI-568`) |
 | Shift with Tab elsewhere | nothing (`PROSE-UI-371`) |
 | Escape, then Tab or Shift with Tab | the focus leaves the page, forward or back (`PROSE-UI-370`) |
 | `Ctrl+Tab` | the browser's own key, but a tab in a cell (`ambre-spec-prose-table-configuration.md`, `PROSE-FEAT-430`) |

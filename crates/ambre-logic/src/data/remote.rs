@@ -18,7 +18,7 @@ impl LogicState {
         }
         let own = authored_by(&delta.payload, delta.peer);
         let unclaimed = own && self.peer_unclaimed(document_id, delta, None);
-        self.record_seq(document_id, delta.seq, unclaimed.then_some(&delta.payload));
+        self.record_seq(document_id, delta, unclaimed.then_some(&delta.payload));
         if !own {
             tracing::warn!(
                 "Logic: refused a delta on doc {document_id}: an operation is not its signer's \
@@ -128,20 +128,24 @@ impl LogicState {
 
     /// Note the relay's number of a delta, and what it carries when it was
     /// accepted. A snapshot check reads which deltas a horizon covers from
-    /// it (`AUTHOR-016`).
+    /// it (`AUTHOR-016`). A space refuses a delta whose signer the directory
+    /// does not name, so that delta is noted as missing (`AUTHOR-047`). The
+    /// other documents this thread holds accept it.
     fn record_seq(
         &mut self,
         document_id: Id<Document>,
-        seq: Seq<Relay>,
+        delta: &SignedDelta,
         payload: Option<&ambre_core::Payload<ambre_core::DeltaBytes>>,
     ) {
         if let Some(doc) = self.docs.get_mut(&document_id) {
-            doc.ledger.record(seq, payload);
+            doc.ledger.record(delta.seq, payload);
             if let Some(payload) = payload {
                 doc.relay_saw(LoroPayloadRef::Delta(payload));
             }
+        } else if delta.user.is_none() {
+            self.murmure_withheld(document_id, delta.seq);
         } else {
-            self.murmure_seq(document_id, seq, payload);
+            self.murmure_seq(document_id, delta.seq, payload);
         }
     }
 
@@ -165,7 +169,7 @@ impl LogicState {
                 let own = authored_by(&delta.payload, delta.peer);
                 let unclaimed =
                     own && self.peer_unclaimed(document_id, &delta, batch_nonces.get(&delta.peer));
-                self.record_seq(document_id, delta.seq, unclaimed.then_some(&delta.payload));
+                self.record_seq(document_id, &delta, unclaimed.then_some(&delta.payload));
                 if unclaimed {
                     batch_nonces
                         .entry(delta.peer)

@@ -715,6 +715,26 @@ fn a_number_too_wide_for_its_column_prints_marks() {
     );
 }
 
+/// `TRAME-395`: the PDF prints the rounding the cell shows.
+#[test]
+fn a_printed_number_rounds_as_the_cell_does() {
+    let mut state = sheet(1, 1, |_, _| "1234.5".to_owned());
+    state.handle_command(TrameCommand::SetCellStyle {
+        patch: crate::message::StylePatch {
+            format: Some(crate::message::CellFormat::Number),
+            decimals: Some(ambre_core::Bounded::new(0)),
+            ..Default::default()
+        },
+    });
+    let (_, file) = export(
+        &mut state,
+        &mut shipped_font_context(),
+        options(PrintFit::ActualSize, TitleRow::Off),
+    );
+    let words = &page_words(&file)[0];
+    assert!(words.contains(&"1235".to_owned()), "{words:?}");
+}
+
 // -- The stored page setup (`TRAME-IO-022`, `TRAME-IO-031`,
 // `TRAME-IO-084` to `TRAME-IO-087`).
 

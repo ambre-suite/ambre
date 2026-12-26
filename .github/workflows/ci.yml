@@ -185,6 +185,10 @@ jobs:
       # A frozen artifact is checked at the commit that froze it, which the
       # whole history carries. Only the artifacts `main` lacks are rebuilt.
       - run: just freeze-provenance
+      # Each surface row a change adds or edits cites a rule, and a test of
+      # that rule starts from a real event (`ARCH-149`). It reads the merge
+      # base with `main`, which the whole history carries.
+      - run: just entry-proof
       # The boundaries neither rustc nor cargo reads: a stylesheet, a page, a
       # string, and the code rules still to move to the driver. It also holds
       # each patched crate of `vendor/` to the published crate plus its patch.
@@ -336,14 +340,28 @@ jobs:
           persist-credentials: false
       - name: System deps
         run: sudo apt-get update -qq && sudo apt-get install -y ocaml ocaml-findlib
+      # The site of the authors is the only source, and it answers a 504 at times.
+      # The checksum below holds a restored copy as it holds a download.
+      - name: Restore the ProVerif tarball
+        id: tarball
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/proverif2.05.tar.gz
+          key: proverif-2.05
       - name: Build ProVerif 2.05
         working-directory: ${{ runner.temp }}
         run: |
-          curl -sSfLO https://bblanche.gitlabpages.inria.fr/proverif/proverif2.05.tar.gz
+          [ -f proverif2.05.tar.gz ] || curl -sSfLO --retry 5 --retry-delay 20 --retry-all-errors https://bblanche.gitlabpages.inria.fr/proverif/proverif2.05.tar.gz
           echo "4871f53c32ab4a04669a060c4886ba5d9080496963fb980a9a62d2c429ceabc4  proverif2.05.tar.gz" | sha256sum -c -
           tar xzf proverif2.05.tar.gz
           (cd proverif2.05 && ./build -nointeract)
           echo "$RUNNER_TEMP/proverif2.05" >> "$GITHUB_PATH"
+      - name: Save the ProVerif tarball
+        if: env.CACHE_WRITE == 'true' && steps.tarball.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/proverif2.05.tar.gz
+          key: proverif-2.05
       - name: Install just
         uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
         with:

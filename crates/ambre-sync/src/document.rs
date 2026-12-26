@@ -570,6 +570,20 @@ impl SyncDocumentState {
         self.signing_keys.get(author_pk).copied()
     }
 
+    /// The member who signed a delta or a registry entry under `signer`. The
+    /// relay lists the present members alone. A past member keeps the name the
+    /// signed log bound to their key (`AUTHOR-048`). Without it, their words
+    /// would be refused at the next open.
+    ///
+    /// The name grants nothing: the caps of the log decide first which deltas
+    /// of a past member count (`SYNC-300`, `SYNC-306`).
+    pub(super) fn resolve_author(&self, signer: &FixedBytes<PublicKey>) -> Option<Id<User>> {
+        self.signing_keys
+            .get(signer)
+            .copied()
+            .or_else(|| self.writers.member_of(signer))
+    }
+
     /// Opens the snapshot an open adopts whole, under the one key it names. A
     /// snapshot sealed before a rotation opens with a key the chain recovers
     /// (`SYNC-119`). A blob another key signed than the author its trust
@@ -751,7 +765,7 @@ impl SyncDocumentState {
             seq,
             peer: ambre_crypto::peer::derive_peer_id(signer, &body.nonce),
             nonce: body.nonce,
-            user: self.signing_keys.get(signer).copied(),
+            user: self.resolve_author(signer),
             summary: body.summary.map(Into::into),
             payload: body.delta,
         })

@@ -58,6 +58,7 @@ pub fn page_reads(relay: MurmureRelay, pipe: TextInput, warn: Rc<dyn Fn(&str)>) 
         act_on: Rc::new(move |target| relay.target.set(target)),
         take_edit: Rc::new(move |region| relay.take_edit(region)),
         back: Rc::new(move || relay.pane.update(|pane| *pane = pane.back())),
+        open: Rc::new(move |pane| relay.pane.set(pane)),
         me: Rc::new(move || relay.me()),
         pipe,
         members_of: Rc::new(move |channel| relay.members_of(channel)),

@@ -2592,6 +2592,78 @@ fn a_refused_clear_leaves_the_cell() {
     );
 }
 
+/// `BUS-051`: a value typed just before the user lost the right to write is
+/// drawn already. The gate takes the command, and the cell, empty or not,
+/// reads again as the document holds it.
+#[test]
+fn a_write_the_gate_took_leaves_the_cell_as_it_was() {
+    let mut rig = Rig::new();
+    let mut logic = crate::TrameState::new();
+    logic.handle_command(TrameCommand::SetCellText {
+        row: Pos::<Row>::new(0),
+        col: Pos::<Col>::new(0),
+        text: "kept".to_owned(),
+    });
+    rig.frame();
+    let at = |row| CellPos::new(Pos::<Row>::new(row), Pos::<Col>::new(0));
+    for command in rig.sent() {
+        for event in logic.handle_command(command).display {
+            rig.answer(event);
+        }
+    }
+    assert_eq!(rig.view.cell_seed(at(0)), "kept");
+    for _ in 0..2 {
+        rig.type_text("x");
+        rig.frame();
+        rig.key(Key::Enter);
+        rig.frame();
+    }
+    assert_eq!(rig.view.cell_seed(at(0)), "x", "the view draws ahead");
+    assert_eq!(rig.view.cell_seed(at(1)), "x", "the view draws ahead");
+    // The gate drops what writes, and serves what the view asks after.
+    rig.sent();
+    for event in logic.whole_state() {
+        rig.answer(event);
+    }
+    rig.frame();
+    for command in rig.sent() {
+        assert!(!command.is_mutating(), "the repair writes");
+        for event in logic.handle_command(command).display {
+            rig.answer(event);
+        }
+    }
+    assert_eq!(rig.view.cell_seed(at(0)), "kept");
+    assert_eq!(rig.view.cell_seed(at(1)), "");
+}
+
+/// `BUS-050`: a reader types on a cell and presses Enter. No editor opens,
+/// the cell keeps its value, and nothing leaves. Delete leaves it too, and
+/// the arrows still move.
+#[test]
+fn a_reader_types_nothing_into_a_cell() {
+    let mut rig = Rig::new();
+    let (tx, rx) = ambre_bus::conduit::local(
+        ambre_core::Bounded::<ambre_bus::conduit::ChannelSlots>::of::<64>(),
+    );
+    let lane = ambre_bus::Lane::new(tx);
+    lane.set_role(rig.view.document_id, ambre_core::Role::Viewer);
+    rig.view.outbox = ambre_bus::Outbox::new(lane.port());
+    rig.to_logic = rx;
+    rig.store((0, 0), "a", "a");
+    rig.frame();
+    rig.type_text("x");
+    rig.frame();
+    assert!(rig.view.editor.is_none(), "an editor opened");
+    rig.key(Key::Delete);
+    rig.key(Key::Enter);
+    rig.frame();
+    let first = CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0));
+    assert_eq!(rig.view.cell_seed(first), "a");
+    assert!(lane.take_read_only_attempt());
+    rig.key(Key::ArrowDown);
+    assert_ne!(rig.active(), (0, 0), "a reader still moves");
+}
+
 /// `TRAME-UI-142`: every lossless send the outbox refuses is logged. The
 /// resize, the paste, the clear and the commit each leave an error.
 #[test]
@@ -3605,6 +3677,11 @@ fn the_arrow_of_a_list_cell_opens_its_values() {
         "the arrow goes"
     );
 }
+
+/// What each key and each press of the grid does.
+#[cfg(test)]
+#[path = "entry_tests.rs"]
+mod entries;
 
 /// Every write of the workbook against a full refresh of the view.
 #[cfg(test)]

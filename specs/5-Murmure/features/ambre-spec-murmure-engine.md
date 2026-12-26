@@ -174,11 +174,11 @@ does nothing (`MURMURE-640`).
 
 The engine has no control of its own. It answers the commands the views send.
 
-| Trigger | Behaviour |
+| Event | Behaviour |
 |---|---|
-| a channel is selected | the channel opens, and its documents are pinned |
-| the view scrolls past the oldest loaded message | the previous segment loads |
-| the view closes a channel | its documents lose their pin, and residency may evict them |
+| a channel is selected | the channel opens, and its documents are pinned (`MURMURE-022`, `MURMURE-166`) |
+| the view scrolls past the oldest loaded message | the previous segment loads (`MURMURE-023`, `MURMURE-191`) |
+| the view closes a channel | its documents lose their pin, and residency may evict them (`RESID-001`) |
 
 ---
 

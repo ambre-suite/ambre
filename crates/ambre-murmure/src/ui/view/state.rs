@@ -69,6 +69,9 @@ pub struct PageReads {
     /// Go to the pane before this one, as the back control of the header
     /// does: Escape in a thread's list closes it (`MURMURE-528`).
     pub back: Rc<dyn Fn()>,
+    /// Go to a pane, as the reply action of a message does: a press on a
+    /// reply count opens its thread (`MURMURE-941`).
+    pub open: Rc<dyn Fn(MurmurePane)>,
     /// The signed-in member, whose last message the up arrow edits
     /// (`MURMURE-178`).
     pub me: Rc<dyn Fn() -> Option<Id<User>>>,

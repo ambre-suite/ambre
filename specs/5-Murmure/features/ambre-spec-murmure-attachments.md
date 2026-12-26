@@ -88,6 +88,8 @@ key.
 | `MURMURE-928` | `POST` | A file MUST join the draft its composer showed when the user gave the file, even when another channel shows once the file is read or uploaded. | this spec section 3, a pasted file | `ambre_app::platform::message_files::tests::a_dropped_file_joins_the_draft_of_the_region_under_it` -- wasm tier: the pane changes while the page reads; `ambre_murmure::ui::view::state::tests::a_file_joins_the_draft_it_was_given_to_after_a_change_of_channel` -- the file lands in the first channel, and the second holds none | none | verified |
 | `MURMURE-929` | `FRAME` | A file given while a sent message is edited MUST NOT be uploaded, and the user MUST read its name and the cause. | this spec section 3, a pasted file; `MURMURE-203` | `ambre_murmure::ui::view::state::tests::a_file_no_draft_takes_is_named_with_its_cause` -- one warning per file, and no upload leaves | none | verified |
 | `MURMURE-930` | `POST` | A send asked while a file of the draft uploads MUST leave once the last file landed, with every file. It MUST NOT leave when the draft changed since, or when an upload failed. | this spec section 3, a send during an upload; `MURMURE-132`; `MURMURE-133` | `ambre_murmure::ui::view::state::tests::a_send_during_an_upload_leaves_once_its_files_landed` -- one message with both files, said when asked, and none after a change or a failure | none | verified |
+| `MURMURE-944` | `POST` | A click on a file of a message MUST fetch it. A picture the browser shows MUST open in a new tab, and any other file MUST be saved. | this spec section 4; `MURMURE-128` | `ambre_murmure::ui::view::state::tests::a_file_clicked_is_fetched_and_handed_to_the_page` -- a click on the chip asks the relay, and the answer reaches the page; `ambre_murmure::ui::uploads::tests::only_a_raster_image_opens_in_a_tab` -- the types that open, and those that save | none | verified |
+| `MURMURE-945` | `POST` | A press on a file of the draft MUST take it off, and the message sent MUST NOT carry it. | this spec section 4; `MURMURE-132` | `ambre_murmure::ui::view::state::tests::a_press_on_a_file_of_the_draft_takes_it_off` -- the message leaves with its text alone | none | verified |
 | `MURMURE-932` | `POST` | A JPEG, a PNG or a WebP MUST be uploaded without the place, the device and the dates its file holds. | this spec section 3, a pasted file; `PROSE-FEAT-326` | `ambre_logic::channels::tests::a_picture_uploads_without_its_metadata` -- the text of a PNG is gone and its pixels stay, and a file of another kind uploads whole; `ambre_prose::logic::document::webp::tests::a_webp_leaves_without_its_place`; `ambre_prose::logic::document::webp::tests::a_turned_webp_keeps_its_turn_alone` | none | verified |
 | `MURMURE-933` | `FAIL` | Given a file past the attached file bound, the client MUST refuse it before it reads a byte, and MUST name the file and the cause. | this spec section 3, a pasted file; `ambre-spec-budgets.md section 6` | `ambre_app::platform::message_files::tests::a_file_over_the_bound_is_not_read` -- wasm tier: a file one byte past is handed over unread; `ambre_murmure::ui::view::state::tests::a_file_no_draft_takes_is_named_with_its_cause` -- the user reads the name and the bound | none | verified |
 
@@ -96,7 +98,7 @@ key.
 * **Boundary.** every attachment is sealed (`ZK-001`), a reply's under the key of its channel as
   a message's is. Its address is keyed by the document key, as every media address is
   (`SYNC-050`).
-* **Verification.** 31 `verified`, 1 `unimplemented`: the image of a link preview.
+* **Verification.** 33 `verified`, 1 `unimplemented`: the image of a link preview.
 
 ---
 
@@ -202,12 +204,12 @@ carries stays until that copy goes too.
 
 | Trigger | Behaviour |
 |---|---|
-| drop a file on a channel or on a thread | an attachment of its draft, uploaded before the message leaves |
-| paste a picture or files, with no text beside them | the same, for the composer that holds the keyboard |
-| Enter during an upload | the message, sent once its files landed |
-| a click on a file chip of the composer | the file, taken off the draft |
-| a click on an image, its chip or its preview | the image, full size, in a new tab |
-| a click on a file | the file, saved |
+| drop a file on a channel or on a thread | an attachment of its draft, uploaded before the message leaves (`MURMURE-927`) |
+| paste a picture or files, with no text beside them | the same, for the composer that holds the keyboard (`MURMURE-926`) |
+| Enter during an upload | the message, sent once its files landed (`MURMURE-930`) |
+| a click on a file chip of the composer | the file, taken off the draft (`MURMURE-945`) |
+| a click on an image, its chip or its preview | the image, full size, in a new tab (`MURMURE-944`) |
+| a click on a file | the file, saved (`MURMURE-944`) |
 
 ---
 

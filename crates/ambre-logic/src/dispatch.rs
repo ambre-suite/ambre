@@ -219,6 +219,12 @@ impl LogicState {
         self.route(|m| m.record_channel_seq(document_id, seq, payload));
     }
 
+    /// Note a delta for a channel or a space document as missing here, since
+    /// the directory does not name its signer (`AUTHOR-047`).
+    pub(crate) fn murmure_withheld(&mut self, document_id: Id<Document>, seq: Seq<Relay>) {
+        self.route(|m| m.withhold_delta(document_id, seq));
+    }
+
     // -- Inbound: UI Thread -> Logic --------------------------------------------
 
     pub(crate) fn handle_logic_command(&mut self, command: LogicCommand) {
@@ -322,6 +328,7 @@ impl LogicState {
                         self.settings_signed_out();
                         self.docs.clear();
                         self.evicted.clear();
+                        self.refused.clear();
                         self.store_full.clear();
                         self.route(|m| m.logout());
                         self.locale_seeds.clear();
@@ -394,6 +401,7 @@ impl LogicState {
                     self.handle_logic_command(LogicCommand::ResendState { document_id });
                 }
                 self.send_to_persist(document_id, PersistWrite::Shown);
+                self.opened_afresh(document_id);
                 // A document that left memory reads its local copy back first
                 // (`RESID-010`).
                 if self.reopen_evicted(document_id, doc_type) {
@@ -831,9 +839,7 @@ impl LogicState {
             // A walk of the log during the session gave this client another
             // role: the gate reads it from the next command (`SYNC-377`).
             LogicEvent::DocumentRole { document_id, role } => {
-                if let Some(doc) = self.docs.get_mut(&document_id) {
-                    doc.role = role;
-                }
+                self.role_changed(document_id, role);
             }
 
             LogicEvent::DocumentReady { document_id, role } => {
@@ -872,6 +878,9 @@ impl LogicState {
             LogicEvent::SyncWarning { document_id, code } => {
                 if self.duplicate_warned(document_id, code) {
                     return;
+                }
+                if code == ambre_bus::sync_warning::SyncWarningCode::EditRefused {
+                    self.edit_refused(document_id);
                 }
                 self.send_to_ui(UiEvent::SyncWarning { document_id, code });
             }

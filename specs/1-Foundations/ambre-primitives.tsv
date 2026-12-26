@@ -5419,6 +5419,12 @@ ambre-sfu | src/turn.rs | crate::turn | TurnServers::is_due() | ret | bool	gener
 ambre-sfu | src/forward/sfu.rs | crate::forward::sfu | Sfu::keyframe_due() | ret | bool	generic	predicate result: whether a keyframe of a layer may be asked now
 ambre-sfu | src/forward/sfu.rs | crate::forward::sfu | screen_carries() | ret | bool	generic	predicate result: whether a screen track has carried a packet
 ambre-sfu | src/serve/limits.rs | crate::serve::limits | SIGNAL_QUEUE | const | usize	foreign-api	the capacity tokio's bounded channel takes
+ambre-client-core | src/decimal.rs | crate::decimal | Decimal.0 | field | f64	newtype-inner	the binary number a cell or a formula holds, which this type reads as a decimal
+ambre-client-core | src/decimal.rs | crate::decimal | Decimal::fixed() | ret | String	free-text	the digits of a number a reader reads, before the forms place their marks
+ambre-client-core | src/decimal.rs | crate::decimal | Decimal::new(value) | param | f64	newtype-inner	the binary number a cell or a formula holds
+ambre-client-core | src/decimal.rs | crate::decimal | Decimal::rounded() | ret | f64	newtype-inner	the binary number nearest to the decimal after its cut
+ambre-client-core | src/decimal.rs | crate::decimal | Decimal::scientific() | ret | String	free-text	the digits and the exponent of a number a reader reads
+ambre-client-core | src/decimal.rs | crate::decimal | Scaled.coefficient | field | i64	math	the integer a power of ten multiplies, with the sign of the number
 ambre-client-core | src/dictionary.rs | crate::dictionary | <SpellWord as Rule>::admit() | ret | Result<String,NotAWord>	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
 ambre-client-core | src/dictionary.rs | crate::dictionary | <SpellWord as Rule>::admit(text) | param | String	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
 ambre-prose | src/logic/spelling/check.rs | crate::logic::spelling::check | words(text) | param | &str	free-text	one block's text, cut into the words a spell check carries
@@ -6614,7 +6620,6 @@ ambre-trame | src/logic/shown_lines/runs.rs | crate::logic::shown_lines::runs | 
 ambre-trame | src/message/event/moves.rs | crate::message::event::moves | LineMoves<L>::takes_in() | ret | bool	generic	predicate result: whether a line from outside a block now stands inside it
 ambre-trame | src/message/event/vocabulary.rs | crate::message::event::vocabulary | TrameEvent::EditTargetGone.text | field | Option<String>	free-text	the texts no cell took, which their author reads again in the editor
 ambre-trame | src/ui/grid/viewport.rs | crate::ui::grid::viewport | TrameUiState::adopt_height() | ret | bool	generic	predicate or did-it-change return
-ambre-trame | src/ui/grid/viewport.rs | crate::ui::grid::viewport | TrameUiState::show_whole() | ret | bool	generic	predicate or did-it-change return
 ambre-app | src/deletion.rs | crate::deletion | Deletion::hear() | ret | bool	generic	predicate result: whether the dialog took the event
 ambre-app | src/deletion.rs | crate::deletion | Flow::hear() | ret | bool	generic	predicate result: whether the dialog took the event
 ambre-app | src/deletion.rs | crate::deletion | Flow::is_settled() | ret | bool	generic	predicate result
@@ -6691,3 +6696,10 @@ ambre-primitives | src/commands.rs | crate::commands | parse(text) | param | &st
 ambre-primitives | src/commands.rs | crate::commands | senders() | ret | BTreeMap<&str,Side>	generic	Rust source text the driver recorded: the path of a command variant
 ambre-primitives | src/commands.rs | crate::commands | shipped() | ret | bool	generic	predicate result: whether the gate runs a lint line
 ambre-primitives | src/run.rs | crate::run | compile(keep) | param | fn(&Compile)->bool	generic	the predicate that picks the lint lines a run compiles
+ambre-murmure | src/ui/message_link.rs | crate::ui::message_link | PAGE | const | &str	generic	the codec of a message link: the path of the page, which address writes before the fragment
+ambre-murmure | src/ui/message_link.rs | crate::ui::message_link | CHANNEL_FIELD | const | &str	generic	the field name of the link fragment that carries the channel, which address writes and read parses back
+ambre-murmure | src/ui/message_link.rs | crate::ui::message_link | SEGMENT_FIELD | const | &str	generic	the field name of the link fragment that carries the segment, which address writes and read parses back
+ambre-murmure | src/ui/message_link.rs | crate::ui::message_link | MESSAGE_FIELD | const | &str	generic	the field name of the link fragment that carries the message, which address writes and read parses back
+ambre-murmure | src/ui/message_link.rs | crate::ui::message_link | MessageLink::address() | ret | String	generic	the codec of a message link: the text of a typed MessageLink, whose fragment read parses back
+ambre-murmure | src/ui/message_link.rs | crate::ui::message_link | MessageLink::read(fragment) | param | &str	generic	the codec of a message link: the raw text of a fragment, parsed into a MessageLink at once
+ambre-murmure | src/ui/paint/cards.rs | crate::ui::paint::cards | SummaryParts.last_words | field | Option<String>	free-text	the last reply line of a thread summary, a display label

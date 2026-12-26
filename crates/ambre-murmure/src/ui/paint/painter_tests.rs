@@ -958,6 +958,7 @@ fn an_empty_list_paints_only_its_backdrop() {
             chip: None,
             file: None,
             join: None,
+            thread: None,
             pictures: Vec::new(),
             next_frame: None,
         }

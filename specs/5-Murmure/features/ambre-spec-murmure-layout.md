@@ -52,7 +52,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MURMURE-166` | `POST` | Selecting a channel MUST show it in the message list and mark it current in the sidebar. | this spec section 3 | `ambre_murmure::ui::view::state::tests::the_selected_channel_shows_its_list_and_is_marked_read_once` -- the channel the pane shows paints its own list, and no other, on a recording surface | none | verified |
+| `MURMURE-166` | `POST` | Selecting a channel MUST show it in the message list and mark it current in the sidebar. | this spec section 3 | `ambre_murmure::ui::view::state::tests::the_selected_channel_shows_its_list_and_is_marked_read_once` -- the channel the pane shows paints its own list, and no other, on a recording surface; `ambre_app::shell::murmure_regions::selecting_a_channel_sends_nothing_for_the_one_left_behind` -- wasm tier, a click shows the channel and marks its entry | none | verified |
 | `MURMURE-167` | `FRAME` | Selecting a channel MUST NOT move the read cursor of the channel left behind. | this spec section 3; `MURMURE-116` | `ambre_app::shell::murmure_regions::selecting_a_channel_sends_nothing_for_the_one_left_behind` -- switching channels sends one open per new channel and no other command | none | verified |
 | `MURMURE-549` | `FAIL` | Given a channel that could not open, the client MUST tell the user, show the channel list, keep the channel in the sidebar, and open it anew when selected again. | this spec section 3; `MURMURE-166` | `ambre_logic::channels::tests::a_refused_listing_tells_the_view_and_holds_nothing` -- a refused listing tells the view; `::a_document_that_fails_to_open_ends_the_opening` -- so does a document that fails; `ambre_murmure::tests::chrome_relay::a_channel_that_cannot_open_is_told_and_opens_anew` -- one toast without the cause, the pane back to the list, and a new open on the next selection | none | verified |
 | `MURMURE-550` | `FAIL` | Given a space that could not open, the client MUST tell the user, keep its joined channels drawn, and open it anew on the next listing that names it. | this spec section 3; `MURMURE-486` | `ambre_logic::spaces::tests::a_space_with_nothing_readable_fails_to_open` -- the view is told; `ambre_murmure::ui::sidebar::entries::tests::a_space_that_failed_opens_anew_on_the_next_listing` -- its channels stay drawn, and the next listing opens it once; `ambre_murmure::tests::chrome_relay::a_space_that_cannot_open_is_told_and_opens_anew` -- one toast without the cause, then one new open | none | verified |
@@ -122,7 +122,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MURMURE-780` | `POST` | A press on the join of the channel header MUST bring the member into the call of the channel. | this spec section 3, the channel header; `MURMURE-594` | `ambre_murmure::ui::call_controls::tests::a_live_call_offers_a_join_that_counts_its_members`; structural -- the join runs the start of its channel, the verb of the call button; `ambre_sync::call_link::tests::a_start_seated_in_the_live_call_of_its_channel_joins_it` -- the relay seats that start in the live call | none | verified |
+| `MURMURE-780` | `POST` | A press on the join of the channel header MUST bring the member into the call of the channel. | this spec section 3, the channel header; `MURMURE-594` | `ambre_murmure::ui::call_controls::tests::a_live_call_offers_a_join_that_counts_its_members`; structural -- the join runs the start of its channel, the verb of the call button; `ambre_sync::call_link::tests::a_start_seated_in_the_live_call_of_its_channel_joins_it` -- the relay seats that start in the live call; `ambre_belt::murmure::tests::a_member_changes_its_microphone_during_a_call_with_no_gap` -- browser tier, a press on the join opens the microphone for the call | none | verified |
 | `MURMURE-783` | `POST` | A press on the search control MUST open the search box of the command bar, and a second press MUST close it. | this spec section 3, the channel header; `MURMURE-213` | `ambre_app::shell::murmure_regions::the_search_control_opens_the_box_and_closes_it` -- wasm tier: two presses open the box and close it, and the control reads its expanded state | none | verified |
 | `MURMURE-794` | `FRAME` | A press on the join or the search control of the channel header MUST NOT move a read cursor. | this spec section 3, the channel header; `MURMURE-413` | `ambre_app::shell::murmure_regions::the_search_control_opens_the_box_and_closes_it` -- wasm tier: the search sends nothing; structural -- the join opens the call client of the page, as the call button does, and that client moves no read cursor | none | verified |
 | `MURMURE-943` | `POST` | Each act of the pairs of section 4 MUST come off by its control, after the page is loaded again. | this spec section 4, the pairs | `ambre_murmure::ui::view::state::tests::opposites::a_message_sent_is_deleted_after_the_channel_is_opened_again`; `ambre_murmure::ui::view::state::tests::opposites::a_reaction_comes_off_after_the_channel_is_opened_again` -- each acts through the keys and the menu of the message, opens the channel from its two documents, and takes the act back; `ambre_belt::murmure::tests::a_public_channel_opens_for_everyone_after_a_member_left_it`; `ambre_belt::murmure::tests::opposites::a_mute_and_an_unread_mark_are_taken_back_after_a_reload` -- in the browser tier, each act holds over a reload, then ends | none | verified |
@@ -383,13 +383,13 @@ from (`ambre-spec-murmure-members.md`). Back from it shows that channel.
 
 | Trigger | Behaviour |
 |---|---|
-| a channel in the sidebar | the channel opens in the message list |
+| a channel in the sidebar | the channel opens in the message list (`MURMURE-166`) |
 | a reply count under a root | the thread opens, in the region its width gives it |
-| the members button of a channel header | the member list of the space opens in the panel, and a second press closes it |
-| the join of a channel header | the member joins the call of the channel |
-| the search button of a channel header | the search box opens, and a second press closes it |
-| the back control on a phone or a tablet | the previous view |
-| the fold control of the sidebar over the phone width | the sidebar folds to a strip, and stays reachable; the account keeps the fold |
+| the members button of a channel header | the member list of the space opens in the panel, and a second press closes it (`MURMURE-441`) |
+| the join of a channel header | the member joins the call of the channel (`MURMURE-780`) |
+| the search button of a channel header | the search box opens, and a second press closes it (`MURMURE-783`) |
+| the back control on a phone or a tablet | the previous view (`MURMURE-168`) |
+| the fold control of the sidebar over the phone width | the sidebar folds to a strip, and stays reachable; the account keeps the fold (`MURMURE-161`, `MURMURE-844`) |
 
 The sidebar and the header of each pane are DOM chrome. Every list of messages is canvas content,
 in a cell of its own (`MURMURE-421`).
@@ -398,11 +398,11 @@ in a cell of its own (`MURMURE-421`).
 
 | Act | What takes it back |
 |---|---|
-| send a message | delete it from its menu |
-| react to a message | a press on the chip |
-| mute a channel | the same control |
-| mark a message unread | open the channel |
-| leave a public channel | join it again from the sidebar |
+| send a message | delete it from its menu (`MURMURE-943`) |
+| react to a message | a press on the chip (`MURMURE-943`, `MURMURE-096`) |
+| mute a channel | the same control (`MURMURE-943`) |
+| mark a message unread | open the channel (`MURMURE-943`, `MURMURE-117`) |
+| leave a public channel | join it again from the sidebar (`MURMURE-943`) |
 
 
 ---

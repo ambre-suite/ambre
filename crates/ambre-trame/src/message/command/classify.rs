@@ -177,6 +177,8 @@ impl TrameCommand {
                 | Self::CopyRange(_)
                 | Self::CutRange(_)
                 | Self::FindNext { .. }
+                // It releases the pin of a session, and writes nothing.
+                | Self::EndCellEdit { .. }
         ) && match self {
             // An import writes and an export reads (`INTEROP-005`,
             // `INTEROP-006`).

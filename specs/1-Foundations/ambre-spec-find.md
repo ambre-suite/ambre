@@ -27,23 +27,34 @@ and backward share a table rather than repeating one.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `FIND-002` | `POST` | A search MUST cover the whole scope, never only what the viewport holds. | this spec section 3 | Trame `ambre_trame::logic::tests::group6::find_next_matches_and_wraps`; Toile `ambre_toile::logic::convergence_tests::find_matches_in_z_order_and_is_case_insensitive_by_default`; Prose `ambre_prose::logic::find::tests::every_match_is_reported_in_document_order` -- Prose's Logic thread holds no viewport, so the walk has no window to stop at; Trame `ambre_trame::logic::tests::group6::a_search_reads_past_the_requested_window` -- a match far outside the scrolled window is found; Toile `ambre_toile::logic::convergence_tests::a_search_finds_a_hit_far_outside_the_camera` -- a hit the camera's frame does not hold is found and focused | none | verified |
-| `FIND-003` | `POST` | Stepping MUST elect the hit adjacent to the resume point in the direction asked, wrapping at either end. | this spec section 3 | Toile `ambre_toile::logic::convergence_tests::find_focus_wraps_after_from` -- it steps off the first hit and reads the second back, then steps off the last and reads the first, so an engine that re-elected the current one fails it; `::find_backward_steps_to_previous_hit_wrapping` -- the other direction; Trame `ambre_trame::logic::tests::group6::find_next_matches_and_wraps` -- the forward case; Prose `ambre_prose::logic::find::tests::opening_walking_and_closing_write_nothing` -- a step forward, a step back and a wrap past the first | none | verified |
+| `FIND-003` | `POST` | Stepping MUST elect the hit adjacent to the resume point in the direction asked, wrapping at either end. | this spec section 3 | Toile `ambre_toile::logic::convergence_tests::find_focus_wraps_after_from` -- it steps off the first hit and reads the second back, then steps off the last and reads the first, so an engine that re-elected the current one fails it; `::find_backward_steps_to_previous_hit_wrapping` -- the other direction; Trame `ambre_trame::logic::tests::group6::find_next_matches_and_wraps` -- the forward case; `::find_steps_back_and_wraps_past_the_first_match` -- the other direction; `ambre_app::shell::find_panel::the_find_keys_open_step_both_ways_and_close` -- both, from the keys; Prose `ambre_prose::logic::find::tests::opening_walking_and_closing_write_nothing` -- a step forward, a step back and a wrap past the first | none | verified |
 | `FIND-015` | `POST` | In Prose and Toile, a step with no usable resume point -- none given, or one that is no longer a match -- MUST elect the first hit. | this spec section 3 | Toile `ambre_toile::logic::convergence_tests::find_matches_in_z_order_and_is_case_insensitive_by_default` -- a search with no resume point focuses the first hit; `::a_resume_point_edited_away_restarts_at_the_first_hit` -- a resume point whose text no longer matches restarts at the first hit, in both directions; Prose `ambre_prose::logic::find::tests::a_resume_point_edited_away_restarts_at_the_first_hit` -- a fresh search starts at the first hit, and a current match an edit removed restarts there | none | verified |
 | `FIND-010` | `POST` | In Trame, a step with no usable resume point -- none given, or one that is no longer a match -- MUST elect the first hit. | this spec section 3 | not built | unbuilt -- lands with the `One find and replace` Story (`ambre-roadmap.md` E8). Trame resumes from the active cell, a position and not a hit: it is always given and no edit makes it unusable, so a fresh search starts after the cursor | unimplemented |
 | `FIND-004` | `POST` | The current match MUST be brought into view. | this spec section 4; `3-Toile/features/ambre-spec-toile-viewport.md`, the camera reach a recentre uses | Trame `ambre_trame::ui::view::view_tests::the_current_match_is_brought_into_view` -- an answer naming a cell off screen scrolls the grid to it; Toile `ambre_toile::ui::view::driver::view_tests::the_current_match_is_brought_into_view` -- the focus's bounds recentre the camera on a hit far outside it; Prose `ambre_prose::ui::tests::each_step_of_a_search_brings_its_match_into_view` -- each step, the wrap included, scrolls the page to its match | none | verified |
 | `FIND-005` | `FAIL` | An emptied field MUST close the search: the highlight clears, and a later step finds no open search. | this spec section 3 | Toile `ambre_toile::logic::convergence_tests::find_ignores_non_text_elements_and_empty_query` -- the empty query answers with nothing; Trame `ambre_trame::ui::view::view_tests::an_empty_answer_clears_the_highlight` -- an answer with no match clears the highlight and leaves the cursor; Prose `ambre_prose::logic::find::tests::an_empty_query_clears_the_highlight` -- the empty query answers with no match and no current one; `::an_emptied_field_closes_the_search` -- a step or a replace after it is refused, as no search is open | none | verified |
-| `FIND-001` | `FRAME` | A search MUST NOT change the document. | this spec section 2 | Toile `ambre_toile::logic::convergence_tests::find_matches_in_z_order_and_is_case_insensitive_by_default`; `::find_focus_wraps_after_from`; `::find_backward_steps_to_previous_hit_wrapping`; `::find_honors_match_case_and_whole_word`; `::find_ignores_non_text_elements_and_empty_query` -- each asserting no delta; Prose `ambre_prose::logic::find::tests::opening_walking_and_closing_write_nothing` -- the version vector reads back unchanged; Trame `ambre_trame::logic::tests::group6::find_next_matches_and_wraps` -- asserting no delta, and type-level: `find_next` takes `&self`, so it reaches no handle that writes the document's state | none | verified |
+| `FIND-001` | `FRAME` | A search MUST NOT change the document. | this spec section 2 | Toile `ambre_toile::logic::convergence_tests::find_matches_in_z_order_and_is_case_insensitive_by_default`; `::find_focus_wraps_after_from`; `::find_backward_steps_to_previous_hit_wrapping`; `::find_honors_match_case_and_whole_word`; `::find_ignores_non_text_elements_and_empty_query` -- each asserting no delta; Prose `ambre_prose::logic::find::tests::opening_walking_and_closing_write_nothing` -- the version vector reads back unchanged; Trame `ambre_trame::logic::tests::group6::find_next_matches_and_wraps` -- asserting no delta, and type-level: `find_step` takes `&self`, so it reaches no handle that writes the document's state | none | verified |
 
-### 1.2 Replace the active match
+### 1.2 The panel
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `FIND-011` | `POST` | In Prose and Trame, a replace MUST rewrite the active match and then advance to the next. | this spec section 4 | Trame `ambre_trame::logic::tests::group6::replace_one_replaces_active_and_advances` -- over a matching active cell and a non-matching one; Prose `ambre_prose::logic::find::tests::replace_one_replaces_exactly_the_current_range` -- the second match rewritten and the next one current | none | verified |
+| `FIND-016` | `OBS` | In Trame and Toile, `Ctrl+F` MUST open the find panel on its query field, with no replacement field. | this spec section 4 | Trame `ambre_app::shell::find_panel::the_find_keys_open_step_both_ways_and_close` -- wasm tier, on a whole page, the field holding the focus; Toile `ambre_app::shell::find_panel::the_find_keys_of_the_board_open_step_both_ways_and_close` -- the chord read by the keymap of the page | none | verified |
+| `FIND-017` | `OBS` | In Trame, `Ctrl+H` MUST open the find panel with its replacement field. | this spec section 4 | `ambre_app::shell::find_panel::the_replace_chord_opens_the_row_whose_buttons_rewrite` | none | verified |
+| `FIND-018` | `OBS` | In Trame and Toile, Enter in the query field MUST step forward, and `Shift+Enter` MUST step backward. | this spec section 4 | Trame `ambre_app::shell::find_panel::the_find_keys_open_step_both_ways_and_close` -- the cells reached, a wrap at each end included; Toile `ambre_app::shell::find_panel::the_find_keys_of_the_board_open_step_both_ways_and_close` -- the direction and the hit each step resumes from | none | verified |
+| `FIND-019` | `OBS` | In Trame and Toile, Escape in the query field and the close button MUST close the panel and the search. | this spec section 4; `FIND-005` | Trame `ambre_app::shell::find_panel::the_find_keys_open_step_both_ways_and_close` -- by each way; Toile `ambre_app::shell::find_panel::the_find_keys_of_the_board_open_step_both_ways_and_close` -- the last search sent holds no query | none | verified |
+| `FIND-021` | `OBS` | In Trame, Replace MUST rewrite the match of the active cell, and Replace all MUST rewrite each match in scope. | this spec section 4; `FIND-011` | `ambre_app::shell::find_panel::the_replace_chord_opens_the_row_whose_buttons_rewrite` -- each button pressed, the cells read back | none | verified |
+| `FIND-020` | `OBS` | In Prose, `Ctrl+F` MUST open the find panel, and `Ctrl+H` MUST open it with its replacement field. | this spec section 4 | not built | unbuilt -- lands with the `A user finds and replaces in a document` Story (`ambre-roadmap.md` MVP). The engine finds and replaces, and the page has no panel | unimplemented |
+
+### 1.3 Replace the active match
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `FIND-011` | `POST` | In Prose and Trame, a replace MUST rewrite the active match and then advance to the next. | this spec section 4 | Trame `ambre_trame::logic::tests::group6::replace_one_replaces_active_and_advances` -- over a matching active cell and a non-matching one; Prose `ambre_prose::logic::find::tests::replace_one_replaces_exactly_the_current_range` -- the second match rewritten and the next one current; `::replace_one_walks_past_the_text_it_wrote` -- a replacement that holds the query is walked past, and the walk wraps; Trame `ambre_app::shell::find_panel::the_replace_chord_opens_the_row_whose_buttons_rewrite` -- from the button | none | verified |
 | `FIND-007` | `POST` | In Toile, a replace MUST rewrite the active match and then advance to the next. | this spec section 4 | not built | unbuilt -- lands with the `One find and replace` Story (`ambre-roadmap.md` E8). Toile has no replace at all | unimplemented |
 | `FIND-012` | `FRAME` | In Prose and Trame, a replace MUST NOT change any text outside the active match. | this spec section 4 | Trame `ambre_trame::logic::tests::group6::replace_one_replaces_active_and_advances` -- on the assertion that reads the next match back as its old text after the rewrite; Prose `ambre_prose::logic::find::tests::replace_one_replaces_exactly_the_current_range` -- the two other matches read back unchanged | none | verified |
 | `FIND-008` | `FRAME` | In Toile, a replace MUST NOT change any text outside the active match. | this spec section 4 | not built | unbuilt -- lands with the `One find and replace` Story (`ambre-roadmap.md` E8). Toile has no replace at all | unimplemented |
 
-### 1.3 Replace every match in scope
+### 1.4 Replace every match in scope
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
@@ -58,10 +69,10 @@ and backward share a table rather than repeating one.
 * **Boundary.** none of its own: a search reads the document in the Logic thread and the query
   never leaves the client. A replace is a document write, and `ZK-001` seals every payload before
   it leaves.
-* **Verification.** 10 `verified`, 5 `unimplemented`. The reach, the step, the reveal, the empty
+* **Verification.** 15 `verified`, 6 `unimplemented`. The reach, the step, the reveal, the empty
   query and the read-only search hold in all three applications. The replace rows hold in Trame and
-  Prose, and Toile has no replace to hold them. What is unbuilt besides is Trame's resume point, a
-  cell position that no fresh search sets aside.
+  Prose, and Toile has no replace to hold them. Trame and Toile have the panel, and Prose has none.
+  What is unbuilt besides is Trame's resume point, a cell position that no fresh search sets aside.
 
 ---
 
@@ -139,12 +150,12 @@ cited from its own find document.
 
 | Trigger | Sends |
 |---|---|
-| `Ctrl+F` | opens the panel in find mode: the query field alone |
-| `Ctrl+H` | opens it in replace mode, where the application replaces: query, replacement, options |
-| `Enter` | resumes the search from the current match, forward, and reveals the elected one (`FIND-004`) |
-| `Shift+Enter` | the same, backward (`FIND-003`) |
-| Replace, Replace all | rewrites the active match then advances, or every match in scope (`FIND-006`, `FIND-007`) |
-| `Escape`, or the close button | dismisses the panel and clears the highlight |
+| `Ctrl+F` | opens the panel in find mode: the query field alone (`FIND-016`, `FIND-020`) |
+| `Ctrl+H` | opens it in replace mode, where the application replaces: query, replacement, options (`FIND-017`, `FIND-020`) |
+| `Enter` | resumes the search from the current match, forward, and reveals the elected one (`FIND-018`, `FIND-004`) |
+| `Shift+Enter` | the same, backward (`FIND-018`, `FIND-003`) |
+| Replace, Replace all | rewrites the active match then advances, or every match in scope (`FIND-021`, `FIND-011`, `FIND-013`); not in Toile (`FIND-006`, `FIND-007`) |
+| `Escape`, or the close button | dismisses the panel and clears the highlight (`FIND-019`) |
 
 **The panel is chrome** (`ambre-spec-chrome.md`), pinned to a corner of the surface, never painted on
 the canvas. It is a text field with a few toggles, which the shared toolkit already builds. It

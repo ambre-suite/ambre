@@ -50,8 +50,8 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MURMURE-452` | `POST` | The palette MUST list, after the channels, the members of the current space whose display name matches what the user types. | this spec section 4; `MURMURE-172` | `ambre_murmure::tests::chrome_relay::the_palette_lists_the_other_members_of_the_space_after_the_channels` -- the members of the shown channel's space after its channels, this user left out, and a query that keeps one | none | verified |
-| `MURMURE-453` | `POST` | The filter of the member list MUST keep only the members whose display name matches what the user types. | this spec section 4 | `ambre_murmure::logic::members::tests::the_filter_keeps_the_members_whose_name_matches` -- a substring in any case, in the order of the list | none | verified |
+| `MURMURE-452` | `POST` | The palette MUST list, after the channels, the members of the current space whose display name matches what the user types. | this spec section 4; `MURMURE-172` | `ambre_murmure::tests::chrome_relay::the_palette_lists_the_other_members_of_the_space_after_the_channels` -- the members of the shown channel's space after its channels, this user left out, and a query that keeps one; `ambre_murmure::tests::chrome_relay::typing_in_the_palette_finds_a_member` -- wasm tier, the words typed keep one row, and a click hands back its key | none | verified |
+| `MURMURE-453` | `POST` | The filter of the member list MUST keep only the members whose display name matches what the user types. | this spec section 4 | `ambre_murmure::logic::members::tests::the_filter_keeps_the_members_whose_name_matches` -- a substring in any case, in the order of the list; `ambre_app::shell::murmure_regions::the_member_list_shows_each_member_by_name_initials_and_presence` -- wasm tier, the words typed keep one member | none | verified |
 | `MURMURE-454` | `FRAME` | Finding a member MUST NOT send what the user types outside the client. | this spec section 3; `MURMURE-174` | type-level -- the filter takes the list the client holds and the query, and returns a borrow of that list: it holds no channel to the Sync worker | none | verified |
 
 ### 1.5 Write to a member
@@ -156,11 +156,11 @@ the member reads it (`ambre-spec-user-settings.md`). A connection copies it into
 
 | Trigger | Behaviour |
 |---|---|
-| the members button of the header of a channel in a space | the member list of the space opens in the right column, and closes on a second press (`ambre-spec-murmure-layout.md`) |
-| typing in the filter of the member list | the list keeps the members whose display name matches |
-| typing in the palette | the matching members follow the channels and the direct messages |
-| choosing a member, in the list or in the palette | the direct message with that member opens, created on first use |
-| the status menu of the user | online, or busy |
+| the members button of the header of a channel in a space | the member list of the space opens in the right column, and closes on a second press (`ambre-spec-murmure-layout.md`) (`MURMURE-441`) |
+| typing in the filter of the member list | the list keeps the members whose display name matches (`MURMURE-453`) |
+| typing in the palette | the matching members follow the channels and the direct messages (`MURMURE-452`) |
+| choosing a member, in the list or in the palette | the direct message with that member opens, created on first use (`MURMURE-455`) |
+| the status menu of the user | online, or busy (`MURMURE-456`) |
 
 ---
 

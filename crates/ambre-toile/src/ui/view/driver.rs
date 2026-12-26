@@ -90,6 +90,8 @@ pub(super) fn send_session(
             // The registry records nothing, so a later frame offers it again.
             tracing::warn!("Toile: the outbox is full, embed session command deferred");
         }
+        // An embed session writes no document.
+        SendOutcome::ReadOnly => {}
         SendOutcome::Disconnected => {
             tracing::error!("Toile: UI->Logic channel disconnected");
         }
@@ -287,8 +289,7 @@ impl ToileView {
         // pointerdown fires first, so the scope signal is fresh when the entry
         // `Memo` recomputes.
         if button == PointerButton::Secondary {
-            self.select_all_pending = false;
-            self.handle_right_click(screen);
+            self.handle_right_click(screen, None);
             return Consumed::Yes;
         }
         // Follow a link (`toile-links`), before any gesture. A click on the

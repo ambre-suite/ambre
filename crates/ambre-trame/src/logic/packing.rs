@@ -6,7 +6,8 @@
 // `styles.rs`), so `CellStyle` is stored serde-encoded verbatim.
 
 use super::*;
-use ambre_client_core::{Grouping, NumberForms};
+use ambre_client_core::{Decimal, DecimalPlace, Grouping, NumberForms};
+use ambre_core::index::{Delta, Len};
 use ambre_core::{Instant, SheetDateTime};
 
 /// Merge a [`StylePatch`] into a [`CellStyle`] in place: each `Some` field of the
@@ -110,19 +111,23 @@ pub(crate) fn format_number(
     let places = style
         .decimals
         .or_else(|| fmt.default_decimals())
-        .map_or(0, |count| usize::from(count.get()));
+        .map_or(Len::ZERO, |count| {
+            Len::<DecimalPlace>::new(u32::from(count.get()))
+        });
+    let number = Decimal::new(value);
     // Each family writes the canonical digits, and the forms place the marks
     // (`TRAME-110`). The neutral forms leave them as written.
     let marked = |text: String, grouping| forms.localize(&text, grouping);
     match fmt {
-        CellFormat::Number => marked(format!("{value:.places$}"), grouping),
+        CellFormat::Number => marked(number.fixed(Delta::ZERO, places), grouping),
         // The workbook's locale names the currency, and the reader's forms
         // place it: two readers of one cell read one currency (`TRAME-337`).
-        CellFormat::Currency => {
-            forms.currency(&marked(format!("{value:.places$}"), grouping), currency)
-        }
-        CellFormat::Percent => marked(format!("{:.places$}", value * 100.0), grouping) + "%",
-        CellFormat::Scientific => marked(format!("{value:.places$e}"), Grouping::Ungrouped),
+        CellFormat::Currency => forms.currency(
+            &marked(number.fixed(Delta::ZERO, places), grouping),
+            currency,
+        ),
+        CellFormat::Percent => marked(number.fixed(Delta::new(2), places), grouping) + "%",
+        CellFormat::Scientific => marked(number.scientific(places), Grouping::Ungrouped),
         CellFormat::Fraction => {
             // Simple proper-fraction rendering over a /16 denominator (MVP).
             // Round the whole value to sixteenths in one step. A fraction that

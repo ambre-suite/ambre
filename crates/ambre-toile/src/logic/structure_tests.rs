@@ -17,6 +17,7 @@ use crate::logic::document::values::{
 };
 use crate::logic::index::Viewport;
 use crate::logic::state::{Root, ToileState};
+use crate::message::{AlignOp, LockState};
 use ambre_core::crdt::CrdtName as _;
 use ambre_core::id::{Connector, Element, Id};
 
@@ -353,6 +354,106 @@ fn a_locked_element_refuses_every_command_but_the_lock() {
         ambre_core::Count::<ambre_core::Elements>::ZERO,
         "the unlock frees the delete"
     );
+}
+
+/// `TOILE-367`: a locked group holds each member against a command that names
+/// the member, on both peers: it was selected before the lock came. A free
+/// element named beside it still takes the command. The unlock of the group
+/// frees the member.
+#[test]
+fn a_locked_group_holds_each_member_it_has() {
+    let mut ada = ToileState::new();
+    let side = Size::new(80.0, 80.0);
+    let note = created(&create(&mut ada, ElementKind::Sticky, Point::ZERO, side));
+    let mate = rect(&mut ada, 200.0, 0.0);
+    let last = rect(&mut ada, 300.0, 0.0);
+    let inner = group(&mut ada, &[&note, &mate]);
+    let outer = group(&mut ada, &[&inner, &last]);
+    let free = rect(&mut ada, 400.0, 40.0);
+    let far = rect(&mut ada, 900.0, 90.0);
+    let lock = |st: &mut ToileState, lock| {
+        st.handle_command(ToileCommand::LockElements {
+            ids: vec![outer.clone()],
+            lock,
+        })
+    };
+    lock(&mut ada, LockState::Locked);
+    let mut bob = ToileState::new();
+    bob.apply_remote_snapshot(&ada.export_snapshot());
+
+    let red = ElementStyle {
+        fill: Some(Rgba::from_bits(0xff00_00ff)),
+        ..ElementStyle::default()
+    };
+    let named = |ids: &[&Id<Element>]| ids.iter().map(|id| (*id).clone()).collect::<Vec<_>>();
+    let aimed = [
+        ToileCommand::MoveElements {
+            ids: named(&[&note]),
+            delta: Vec2::new(5.0, 0.0),
+        },
+        ToileCommand::AlignElements {
+            ids: named(&[&note, &last]),
+            op: AlignOp::Right,
+        },
+        ToileCommand::ResizeElement {
+            id: note.clone(),
+            new: Rect::new(0.0, 0.0, 300.0, 300.0),
+        },
+        ToileCommand::RotateElement {
+            id: note.clone(),
+            radians: ambre_core::Radians::new(1.0),
+        },
+        ToileCommand::RestyleElements {
+            ids: named(&[&note]),
+            style: red,
+        },
+        ToileCommand::SetText {
+            id: note.clone(),
+            base: String::new().into(),
+            text: "one\ntwo".into(),
+        },
+        ToileCommand::DeleteElements {
+            ids: named(&[&note]),
+        },
+        ToileCommand::CutElements {
+            ids: named(&[&inner]),
+        },
+        ToileCommand::Reorder {
+            node: NodeId::Element(note.clone()),
+            to: ZTarget::Front,
+        },
+        ToileCommand::UngroupElements {
+            groups: named(&[&inner, &outer]),
+        },
+        ToileCommand::GroupElements {
+            ids: named(&[&note, &free]),
+        },
+    ];
+    for st in [&mut ada, &mut bob] {
+        for cmd in &aimed {
+            let out = st.handle_command(cmd.clone());
+            assert!(out.update.is_none(), "{cmd:?} wrote a change");
+        }
+        let (held, before) = (st.bounds_of(&note), st.bounds_of(&free));
+        st.handle_command(ToileCommand::MoveElements {
+            ids: named(&[&note, &free]),
+            delta: Vec2::new(5.0, 0.0),
+        });
+        assert_eq!(st.bounds_of(&note), held);
+        assert_ne!(st.bounds_of(&free), before, "the free one moves alone");
+        // Nor does it set the edge the free ones meet (`TOILE-234`).
+        st.handle_command(ToileCommand::AlignElements {
+            ids: named(&[&note, &free, &far]),
+            op: AlignOp::Top,
+        });
+        let top = |id| st.bounds_of(id).map(|r| r.y0);
+        assert_eq!((top(&note), top(&far)), (Some(0.0), Some(40.0)));
+
+        lock(st, LockState::Unlocked);
+        for cmd in &aimed[..2] {
+            assert!(st.handle_command(cmd.clone()).update.is_some(), "{cmd:?}");
+        }
+    }
 }
 
 // -----------------------------------------------------------------------------

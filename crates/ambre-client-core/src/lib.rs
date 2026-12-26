@@ -13,6 +13,8 @@ pub mod channel_settings;
 pub mod copied_files;
 /// What the floating surfaces of the shell cover of the canvas, which a fit keeps clear of.
 pub mod cover;
+/// The decimal a reader sees in a binary number, and the one way to round it.
+pub mod decimal;
 /// The word a spell check reads, and the personal dictionary of a reader.
 pub mod dictionary;
 /// The `.ambre` container in its plaintext and passphrase-sealed lineages.
@@ -35,6 +37,7 @@ pub use channel_settings::{
     NotifyLevel,
 };
 pub use copied_files::{COPIED_FILES_MAX, OwedFiles, TakenFile};
+pub use decimal::{Decimal, DecimalPlace, Dropped};
 pub use dictionary::{
     DictionaryEntry, DictionaryRefusal, MAX_DICTIONARY_WORDS, MAX_WORD_CHARS, NotAWord,
     PersonalDictionary, SpellWord, WordChars,

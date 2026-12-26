@@ -459,6 +459,8 @@ pub fn send_edit(
             tracing::error!("Prose: the outbox is full, the edit is refused");
             SendResult::Dropped
         }
+        // The shell tells the user (`BUS-050`).
+        SendOutcome::ReadOnly => SendResult::Dropped,
         SendOutcome::Disconnected => SendResult::Disconnected,
     }
 }

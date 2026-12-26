@@ -17,6 +17,7 @@ impl LogicState {
         // with it (`RESID-018`). Reading, selecting and scrolling still pass.
         if command.is_mutating() && self.edits_paused() {
             tracing::warn!("Logic: dropping an edit on doc {document_id}: the local store is full");
+            self.refuse_write(document_id, command);
             return;
         }
         // A running sheet export lets a scroll and a selection through. Any
@@ -45,11 +46,14 @@ impl LogicState {
         // would reject. UX only -- the server re-checks every write and stays the
         // sole authority. Read-only and ephemeral commands still pass, so a
         // viewer keeps scrolling, selecting, copying and showing a cursor.
+        // The page refuses such a command itself (`BUS-050`): what arrives here
+        // left before the page heard of the role.
         if command.is_mutating() && !doc.role.can_write_document() {
             tracing::warn!(
                 "Logic: dropping mutating command on doc {document_id}: role {:?} is not writable",
                 doc.role,
             );
+            self.refuse_write(document_id, command);
             return;
         }
         // No edit before the session identity (`AUTHOR-002`): it would be
@@ -188,5 +192,23 @@ impl LogicState {
                 std::mem::discriminant(&command),
             ),
         }
+    }
+
+    /// Answer a write the gate dropped, so its view takes back what it drew
+    /// ahead (`BUS-051`). A sheet and a board are drawn whole again.
+    fn refuse_write(&mut self, document_id: Id<Document>, command: AppCommand) {
+        let Some(doc) = self.docs.get_mut(&document_id) else {
+            return;
+        };
+        let events = match (&mut doc.state, command) {
+            (DocState::Prose(state), AppCommand::Prose(command)) => state
+                .refuse_view_command(command)
+                .display
+                .into_iter()
+                .map(AppEvent::Prose)
+                .collect(),
+            (state, _) => state.whole_state(),
+        };
+        self.dispatch_outcome(document_id, events, None, None, Vec::new());
     }
 }

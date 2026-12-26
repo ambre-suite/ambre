@@ -24,6 +24,10 @@ mod composer_bar;
 mod deletion_dialog;
 /// The signed-in devices, a section of the settings dialog.
 mod devices_section;
+/// The browser-tier tests of the find panel of a sheet and of a board.
+#[cfg(test)]
+#[path = "find_panel_tests.rs"]
+mod find_panel;
 /// The rows the two header menus take from the command tables.
 mod header;
 /// The mount of the shell and the wiring it takes.
@@ -73,6 +77,14 @@ pub(crate) mod toile_snap;
 #[cfg(test)]
 #[path = "toile_text_bar_tests.rs"]
 mod toile_text_bar;
+/// The browser-tier tests of each entry of a sheet, from its press.
+#[cfg(test)]
+#[path = "trame_entries_tests.rs"]
+mod trame_entries;
+/// A sheet as its page mounts it, for the tests of its entries.
+#[cfg(test)]
+#[path = "trame_page_tests.rs"]
+mod trame_page;
 
 use app_root::AppRoot;
 pub(crate) use app_root::{AccountMenu, AccountWiring};

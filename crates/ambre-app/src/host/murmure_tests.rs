@@ -63,6 +63,8 @@ fn the_page_reads_follow_the_relay() {
         channel: Id::<Channel>::mint(),
     });
     assert!(matches!((reads.pane)(), MurmurePane::Members { .. }));
+    (reads.open)(MurmurePane::ChannelList);
+    assert_eq!(relay.pane.get_untracked(), MurmurePane::ChannelList);
     let ts = Instant::<Authored>::new(1_700_000_000_000);
     assert_eq!((reads.time_of)(ts), LocalTime::new().format(ts));
 }

@@ -22,6 +22,7 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `TRAME-050` | `INV` | A function MUST receive values, never references. | this spec section 2 | type-level -- `call_builtin(name, args: &[CellValue], ctx)` takes evaluated values, and the machine pops every argument off the stack before the call | none | verified |
 | `TRAME-053` | `INV` | Every clock reading inside one recomputation MUST be the same instant. | this spec section 2 | type-level -- `EvalContext` holds one `now_serial` for the whole pass, and every `FnCtx` the machine builds copies that field | none | verified |
+| `TRAME-394` | `INV` | A date MUST be held as the count of days since 1899-12-30, with the time of day as its fraction. | this spec section 3 | `ambre_trame::message::calendar::tests::the_epoch_and_a_known_day_read_their_serials`; `::a_serial_reads_back_the_date_it_came_from` | none | verified |
 | `TRAME-194` | `INV` | A function MUST NOT read the clock for itself. | this spec section 2 | type-level -- the clock reader `now_serial` is private to the engine module, so a function reads the clock of its context alone | none | verified |
 | `TRAME-195` | `INV` | Every name a formula can call MUST appear in the catalogue. | this spec section 3 | `ambre_trame::logic::formula::functions::tests::catalogue_lists_every_dispatched_name` -- reads the `match` arms of `call_builtin` and the table of section 3 | none | verified |
 | `TRAME-196` | `INV` | A name MUST be recognised whatever its case. | this spec section 3 | `ambre_trame::logic::tests::group12::a_function_name_is_read_whatever_its_case` | none | verified |
@@ -37,6 +38,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-199` | `POST` | A total MUST NOT depend on the order of the cells. | this spec section 2 | `ambre_trame::logic::formula::prop_tests::a_total_of_decimals_is_the_same_in_any_order` -- decimals of mixed magnitudes, three orders compared bit for bit; `ambre_trame::logic::formula::functions::tests::two_orders_of_one_decimal_total_agree`; `::a_total_of_the_largest_numbers_is_exact_in_any_order` -- terms near the largest number that cancel, in two orders; `::a_tiny_term_beside_the_largest_numbers_sums_the_same_in_any_order` -- a tiny term beside them, in three orders compared bit for bit | none | verified |
 | `TRAME-051` | `POST` | A range given where a value is expected MUST be read cell by cell. | this spec section 2 | `ambre_trame::logic::formula::prop_tests::sum_flattens_range_like_scalars`; `::engine_sum_matches_naive_sum`; `ambre_trame::logic::formula::functions::tests::sum_basic` | none | verified |
 | `TRAME-200` | `POST` | A value stored as text MUST count in a total when it reads as a finite number. | this spec section 4 | `ambre_trame::logic::formula::functions::tests::text_that_reads_as_a_number_counts_in_a_total`; `::text_that_spells_no_finite_number_counts_in_no_total` | none | verified |
+| `TRAME-392` | `POST` | A criterion MUST compare by the operator its text opens with, and by equality when it opens with none. A cell that is no number MUST fail each ordering against a number. | this spec section 3 | `ambre_trame::logic::formula::functions::tests::countif_numeric_criterion_over_non_numeric_cells`; `::countif_text` | none | verified |
 | `TRAME-056` | `POST` | A total MUST NOT silently drop a cell it cannot read. | this spec section 2 | `ambre_trame::logic::formula::functions::tests::total_propagates_an_error_it_cannot_read` | none | verified |
 | `TRAME-052` | `POST` | A call MUST NOT lose an argument, whatever their number. | this spec section 4 | `ambre_trame::logic::formula::vm::tests::call_with_more_than_255_arguments_keeps_them_all` | none | verified |
 | `TRAME-054` | `POST` | A function that asks where it sits MUST answer the cell being computed. | this spec section 3 | `ambre_trame::logic::formula::functions::tests::lookup_reference_functions` | none | verified |
@@ -47,6 +49,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-247` | `POST` | An annuity function MUST read a type argument other than zero as a payment at the start of each period. | this spec section 3 | `ambre_trame::logic::formula::functions::tests::an_annuity_type_other_than_zero_reads_as_the_start` -- `PMT`, `FV`, `PV`, `NPER` and `RATE` given a type of 2 and of -1 | none | verified |
 | `TRAME-253` | `POST` | `LEFT` and `RIGHT` MUST read a blank count as 0, a numeric text as its number. | this spec section 3 | `ambre_trame::logic::formula::functions::tests::left_and_right_read_their_count_as_mid_does` -- a blank and a numeric text count | none | verified |
 | `TRAME-250` | `POST` | `MID` MUST read a blank count as 0, a numeric text as its number. | this spec section 3 | `ambre_trame::logic::formula::functions::tests::mid_reads_a_blank_count_as_zero` -- a blank length and start, a numeric and a non-numeric text start | none | verified |
+| `TRAME-396` | `POST` | `ROUND`, `ROUNDUP`, `ROUNDDOWN`, `TRUNC` and `TEXT` MUST cut the decimal that the display of a number rounds. | `features/ambre-spec-trame-number-formats.md section 2` (`TRAME-395`) | `ambre_trame::logic::tests::group28::the_functions_round_as_the_display_does`; `::a_directed_rounding_reads_the_same_decimal`; `ambre_client_core::decimal::tests::an_exponent_form_carries` | none | verified |
 | `TRAME-057` | `POST` | A function given a range MUST be able to answer a reference into it, not only a value. | this spec section 5 | not built | unbuilt -- lands with the `Functions that answer a reference` Story (`ambre-roadmap.md` E6) | unimplemented |
 | `TRAME-058` | `POST` | A lookup MUST be expressible without counting columns from the key. | this spec section 5 | not built | unbuilt -- lands with the `Functions that answer a reference` Story (`ambre-roadmap.md` E6) | unimplemented |
 | `TRAME-059` | `POST` | A user MUST be able to name a formula of their own and call it. | this spec section 5 | not built | unbuilt -- lands with the `User-defined functions` Story (`ambre-roadmap.md` E6) | unimplemented |
@@ -77,7 +80,7 @@ status values are normative in `ambre-spec-template.md`.
   `features/ambre-spec-trame-formula-engine.md` owns.
 * **Boundary.** none: a function reads cells and returns a value in the Logic thread. It opens no
   path, and `ZK-001` seals what the document sends.
-* **Verification.** 35 `verified`, 6 `unimplemented`. What holds is the arithmetic core and the
+* **Verification.** 38 `verified`, 6 `unimplemented`. What holds is the arithmetic core and the
   edges of the library. A total is rounded once from an exact sum, so its order cannot change it
   (`TRAME-199`), and one past the largest number reads `#NUM!` (`TRAME-244`). A lookup refuses keys
   out of order, and no function can read the clock for itself. The seven unimplemented rows are
@@ -133,32 +136,32 @@ pub fn call_builtin(name: &Validated<FunctionName>, args: &[CellValue], ctx: FnC
 
 | Family | Count | Names |
 |---|---|---|
-| Math | 36 | `SUM` `AVERAGE` `MIN` `MAX` `COUNT` `COUNTA` `ABS` `ROUND` `SQRT` `POWER` `SUMIF` `COUNTIF` `INT` `MOD` `ROUNDUP` `ROUNDDOWN` `CEILING` `FLOOR` `PRODUCT` `SUMPRODUCT` `MEDIAN` `COUNTBLANK` `TRUNC` `SIGN` `SUMSQ` `EXP` `LN` `LOG10` `LOG` `PI` `SIN` `COS` `TAN` `RADIANS` `DEGREES` `SUBTOTAL` |
-| Statistics | 10 | `AVERAGEIF` `AVERAGEIFS` `SUMIFS` `COUNTIFS` `STDEV` `VAR` `LARGE` `SMALL` `RANK` `MODE` |
-| Financial | 7 | `PMT` `FV` `PV` `RATE` `NPER` `NPV` `IRR` |
-| Logic | 18 | `IF` `IFERROR` `AND` `OR` `NOT` `XOR` `ISBLANK` `ISNUMBER` `ISTEXT` `ISERROR` `ISNA` `ISEVEN` `ISODD` `IFNA` `IFS` `SWITCH` `TRUE` `FALSE` |
-| Lookup | 9 | `VLOOKUP` `HLOOKUP` `INDEX` `MATCH` `CHOOSE` `ROWS` `COLUMNS` `ROW` `COLUMN` |
-| Text | 21 | `CONCAT` `CONCATENATE` `TEXT` `LEFT` `RIGHT` `MID` `UPPER` `LOWER` `TRIM` `LEN` `PROPER` `SUBSTITUTE` `REPT` `FIND` `SEARCH` `REPLACE` `EXACT` `TEXTJOIN` `CHAR` `CODE` `VALUE` |
-| Date and time | 13 | `TODAY` `NOW` `DATE` `YEAR` `MONTH` `DAY` `TIME` `HOUR` `MINUTE` `SECOND` `WEEKDAY` `EDATE` `EOMONTH` |
+| Math | 36 | `SUM` `AVERAGE` `MIN` `MAX` `COUNT` `COUNTA` `ABS` `ROUND` `SQRT` `POWER` `SUMIF` `COUNTIF` `INT` `MOD` `ROUNDUP` `ROUNDDOWN` `CEILING` `FLOOR` `PRODUCT` `SUMPRODUCT` `MEDIAN` `COUNTBLANK` `TRUNC` `SIGN` `SUMSQ` `EXP` `LN` `LOG10` `LOG` `PI` `SIN` `COS` `TAN` `RADIANS` `DEGREES` `SUBTOTAL` (`TRAME-195`) |
+| Statistics | 10 | `AVERAGEIF` `AVERAGEIFS` `SUMIFS` `COUNTIFS` `STDEV` `VAR` `LARGE` `SMALL` `RANK` `MODE` (`TRAME-195`) |
+| Financial | 7 | `PMT` `FV` `PV` `RATE` `NPER` `NPV` `IRR` (`TRAME-195`) |
+| Logic | 18 | `IF` `IFERROR` `AND` `OR` `NOT` `XOR` `ISBLANK` `ISNUMBER` `ISTEXT` `ISERROR` `ISNA` `ISEVEN` `ISODD` `IFNA` `IFS` `SWITCH` `TRUE` `FALSE` (`TRAME-195`) |
+| Lookup | 9 | `VLOOKUP` `HLOOKUP` `INDEX` `MATCH` `CHOOSE` `ROWS` `COLUMNS` `ROW` `COLUMN` (`TRAME-195`) |
+| Text | 21 | `CONCAT` `CONCATENATE` `TEXT` `LEFT` `RIGHT` `MID` `UPPER` `LOWER` `TRIM` `LEN` `PROPER` `SUBSTITUTE` `REPT` `FIND` `SEARCH` `REPLACE` `EXACT` `TEXTJOIN` `CHAR` `CODE` `VALUE` (`TRAME-195`) |
+| Date and time | 13 | `TODAY` `NOW` `DATE` `YEAR` `MONTH` `DAY` `TIME` `HOUR` `MINUTE` `SECOND` `WEEKDAY` `EDATE` `EOMONTH` (`TRAME-195`) |
 
 **How a call behaves:**
 
 | Question | Answer |
 |---|---|
-| Is the function name case-sensitive | no. It is matched upper-cased, so `sum(a1:a3)` and `SUM(A1:A3)` are one call |
+| Is the function name case-sensitive | no. It is matched upper-cased, so `sum(a1:a3)` and `SUM(A1:A3)` are one call (`TRAME-196`) |
 | An unknown name | reads `#N/A` (`TRAME-049`) |
-| How arguments are separated | by commas. A range is one argument holding many values |
-| A criterion, for `SUMIF` and its kin | text carrying an operator and an operand: `">5"`, `"<>done"`, or a bare value meaning equality |
-| A criterion against a non-number | `>` and `>=` refuse it; `<>` is the one operator it satisfies |
+| How arguments are separated | by commas. A range is one argument holding many values (`TRAME-052`) |
+| A criterion, for `SUMIF` and its kin | text carrying an operator and an operand: `">5"`, `"<>done"`, or a bare value meaning equality (`TRAME-392`) |
+| A criterion against a non-number | `>` and `>=` refuse it; `<>` is the one operator it satisfies (`TRAME-392`) |
 | A lookup with no match flag | approximate, not exact (`TRAME-201`). `=VLOOKUP(4,A1:B3,2)` answers the row of key 3 |
 | A lookup key that is text | matched without regard to case, Unicode letters included (`TRAME-202`) |
 | An approximate lookup over keys out of order | reads `#N/A`, never a neighbouring row (`TRAME-197`). Blank keys are skipped |
 | A total of decimals | summed exactly, then rounded once, so its order cannot change it (`TRAME-199`) |
 | A total past the largest number | reads `#NUM!`, as does any result that is not a finite number (`TRAME-244`). Terms near the largest number that cancel leave the rest, in any order. The terms are then summed at a scale of 2^-64, so a rest below about 4.1e-289 loses bits, the same in any order |
-| How a date is held | a date serial (`Instant<SheetDateTime>`) on the 1899-12-30 epoch: integer part the day, fraction the time of day |
-| How a calendar day is named | its date parts (`DateParts`): a proleptic-Gregorian year, month and day, counted to and from its serial. The day may run past its month |
+| How a date is held | a date serial (`Instant<SheetDateTime>`) on the 1899-12-30 epoch: integer part the day, fraction the time of day (`TRAME-394`) |
+| How a calendar day is named | its date parts (`DateParts`): a proleptic-Gregorian year, month and day, counted to and from its serial. The day may run past its month (`TRAME-394`) |
 | Where `TODAY` and `NOW` read | the recomputation clock, never the system clock (`TRAME-053`) |
-| What `SUBTOTAL` folds | the aggregate its first argument names, over its range arguments: 1 `AVERAGE`, 2 `COUNT`, 3 `COUNTA`, 4 `MAX`, 5 `MIN`, 6 `PRODUCT`, 7 `STDEV`, 8 the population deviation, 9 `SUM`, 10 `VAR`, 11 the population variance. 101 to 111 name the same eleven: Trame hides no row by hand, so only the filter hides one |
+| What `SUBTOTAL` folds | the aggregate its first argument names, over its range arguments: 1 `AVERAGE`, 2 `COUNT`, 3 `COUNTA`, 4 `MAX`, 5 `MIN`, 6 `PRODUCT`, 7 `STDEV`, 8 the population deviation, 9 `SUM`, 10 `VAR`, 11 the population variance. 101 to 111 name the same eleven: Trame hides no row by hand, so only the filter hides one (`TRAME-061`, `TRAME-361`) |
 | Which rows `SUBTOTAL` skips | the rows the shared filter hides, and each cell that holds a `SUBTOTAL` itself (`TRAME-061`, `TRAME-359`). The machine blanks them before the call, so the function still receives values alone (`TRAME-203`) |
 | Which filter `SUBTOTAL` reads | the shared filter alone, never the filter view a user has open. Its marks are in the document, so every peer reads one total (`TRAME-360`) |
 

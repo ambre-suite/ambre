@@ -21,9 +21,7 @@ use crate::logic::document::values::{ElementKind, ElementStyle, NodeId, ShapeKin
 
 use super::ToileState;
 use super::codec::has_type;
-use super::codec::{
-    bin_of, locked, path_of, rotation_of, shape_of, store_corner, store_size, stored_rect,
-};
+use super::codec::{bin_of, path_of, rotation_of, shape_of, store_corner, store_size, stored_rect};
 use super::names::{ElementKey, Fields, Root};
 use ambre_core::crdt::CrdtName as _;
 
@@ -49,11 +47,12 @@ impl ToileState {
         let mut sources = Vec::new();
         // Each source's style and its rank in paint order, bottom first.
         let mut styles: Vec<(Option<usize>, Option<Vec<u8>>)> = Vec::new();
+        let held = self.under_lock(ids);
         for id in ids {
             let Some(em) = self.element_map(id) else {
                 continue;
             };
-            if locked(&em) {
+            if held.contains(id) {
                 continue;
             }
             let Some(path) = element_world_path(&em) else {

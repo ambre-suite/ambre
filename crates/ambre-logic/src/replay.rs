@@ -126,6 +126,7 @@ impl LogicState {
             return;
         };
         self.show_document(document_id);
+        self.tell_regained(document_id, role);
         self.send_to_ui(UiEvent::DocumentReady { document_id, role });
     }
 

@@ -13,7 +13,8 @@
 
 use crate::logic::formula::text::LiteralText;
 use crate::message::{CellFormat, DateParts};
-use ambre_client_core::{Grouping, MonthDay, NumberForms};
+use ambre_client_core::{Decimal, DecimalPlace, Grouping, MonthDay, NumberForms};
+use ambre_core::index::{Delta, Len};
 use ambre_core::{Bounded, Bounds, Instant, Refusal, SheetDateTime};
 
 /// Month names, for `mmm` (the first three letters) and `mmmm`.
@@ -360,7 +361,6 @@ fn lex(section: &str) -> Vec<Token> {
 /// stay where they are.
 fn render_number(tokens: &[Token], value: f64, marks: Marks) -> String {
     let percents = tokens.iter().filter(|t| **t == Token::Percent).count();
-    let value = value * 100f64.powi(percents as i32);
     let point = tokens.iter().position(|t| *t == Token::Point);
     let (int_tokens, frac_tokens) = match point {
         Some(p) => (
@@ -377,7 +377,10 @@ fn render_number(tokens: &[Token], value: f64, marks: Marks) -> String {
         Thousands::Plain
     };
     // One rounding, at the precision the pattern shows.
-    let fixed = format!("{:.*}", frac_places, value.abs());
+    let fixed = Decimal::new(value.abs()).fixed(
+        Delta::new(2 * percents as i64),
+        Len::<DecimalPlace>::of(frac_places),
+    );
     let (int_digits, frac_digits) = fixed.split_once('.').unwrap_or((fixed.as_str(), ""));
     let int_digits = int_digits.trim_start_matches('0');
 
