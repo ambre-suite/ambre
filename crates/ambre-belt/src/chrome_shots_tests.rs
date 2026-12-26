@@ -496,6 +496,16 @@ async fn tabs(page: &Page) -> Vec<String> {
         .collect()
 }
 
+/// The text of each toast on `page`, for the message of a failed seed.
+async fn toasts(page: &Page) -> Value {
+    page.browser
+        .script(
+            "return [...document.querySelectorAll('.ambre-toast')].map(t => t.textContent);",
+            json!([]),
+        )
+        .await
+}
+
 /// Starts the relay and signs the three members in, each in a browser of
 /// their own. `database` names the database of the relay, when the run
 /// has one of its own.
@@ -715,7 +725,7 @@ async fn seed_trame(page: &Page) {
     )
     .await;
     let keep = json!(SHEETS);
-    until(
+    let landed = until(
         page,
         &format!(
             "const keep = {keep}; \
@@ -734,7 +744,14 @@ async fn seed_trame(page: &Page) {
         STEP,
     )
     .await;
-    until(
+    if !landed {
+        panic!(
+            "the Trame seed holds the tabs {:?}, and the page says {}",
+            tabs(page).await,
+            toasts(page).await
+        );
+    }
+    let shown = until(
         page,
         "const t = [...document.querySelectorAll('.statusbar-tabs .tab')] \
            .find(t => t.textContent === 'Expenses'); \
@@ -742,6 +759,7 @@ async fn seed_trame(page: &Page) {
         STEP,
     )
     .await;
+    assert!(shown, "the Trame seed shows its first sheet");
 }
 
 /// A shape of the mockup's board that the user draws by hand. It names its
