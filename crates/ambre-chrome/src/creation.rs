@@ -53,10 +53,6 @@ pub fn CreationBar(
     #[prop(optional_no_strip)] armed: Option<Signal<Option<StaticKey<Commands>>>>,
     #[prop(optional)] slots: Vec<CreationSlot>,
     #[prop(optional)] rule_before: Option<StaticKey<Commands>>,
-    /// Why a command has no place where the caret is, `None` for one that
-    /// runs. Its button is off, and its name says why (`CHROME-709`).
-    #[prop(optional_no_strip)]
-    off: Option<Callback<StaticKey<Commands>, Option<&'static str>>>,
 ) -> impl IntoView {
     let entries = creation_entries(table);
     let access = crate::PageAccess::here();
@@ -79,13 +75,15 @@ pub fn CreationBar(
                 let pressed = armed.map(|armed| {
                     Signal::derive(move || crate::Pressed::from_bool(armed.get() == Some(id)))
                 });
-                let reason = off.and_then(|off| off.run(id));
+                // A command with no place where the caret is stays off,
+                // under a name that says why (`CHROME-709`).
+                let reason = access.why_off(id);
                 let button = match slot {
                     Some(view) => view.run(),
                     None if reason.is_some() => view! {
                         <crate::IconButton
                             icon=resolve(command).unwrap_or(icondata::LuBan)
-                            label=reason.unwrap_or_default().to_owned()
+                            label=reason.map(|why| ambre_commands::shown(&why).to_owned()).unwrap_or_default()
                             reach=Some(ambre_commands::Reach::Command(id))
                             availability=Signal::stored(crate::Availability::Disabled)
                             size=crate::ControlSize::Large

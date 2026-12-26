@@ -782,12 +782,12 @@ holds the kinds, their monograms, their generic labels and the creatable list. T
 | a row's leave is chosen | a modal names the document and asks; confirming sends the signed departure, and the row leaves once it is written (`CHROME-540`) |
 | a document is open and renamed from its header | the same path as the row's rename (`CHROME-263`) |
 | the home on a phone | a tab bar on the bottom edge, a creation button over it, rows of two lines (`CHROME-525`, `CHROME-526`, `CHROME-527`) |
-| an account deleted here or on another device | the page locks, and the sign-in panel says that the account is deleted (`CHROME-683`) |
 
 These rows start from an answer, a peer or the browser, and from no act of the user.
 
 | Event | Behaviour |
 |---|---|
+| the relay says that the account is deleted, here or from another device | the page locks, and the sign-in panel says that the account is deleted (`CHROME-683`) |
 | the browser loads the site at its root | the overlay covers a frozen content surface, and the sign-in panel or the list appears (`CHROME-042`) |
 | the server has not answered yet | a neutral placeholder, and no sign-in control that might be the wrong one (`CHROME-045`, `CHROME-563`) |
 | a return this tab did not start | it is dropped, its address cleared, and the sign-in panel shows again (`CHROME-101`) |

@@ -355,10 +355,21 @@ pub const fn creation_mode() -> ambre_core::StaticKey<ambre_core::Commands> {
     crate::ui::commands::INSERT_TEXT
 }
 
-/// What a page of this application offers its user (`CHROME-696`).
+/// What a page of this application offers its user (`CHROME-696`), and why a
+/// command is off where the view last published the caret (`CHROME-727`).
 #[must_use]
-pub fn page_access() -> ambre_chrome::PageAccess {
-    ambre_chrome::PageAccess::new(crate::ui::commands::READS)
+pub fn page_access(signals: ProseSignals) -> ambre_chrome::PageAccess {
+    use crate::ui::commands::{READS, REDO, UNDO};
+    ambre_chrome::PageAccess::new(READS).with_off(Callback::new(move |id| {
+        let spent = |step| step == ambre_core::Availability::Disabled;
+        match id {
+            UNDO => spent(signals.history.get().undo)
+                .then_some(ambre_commands::words!("There is nothing to undo")),
+            REDO => spent(signals.history.get().redo)
+                .then_some(ambre_commands::words!("There is nothing to redo")),
+            _ => signals.place.get().why_off(id),
+        }
+    }))
 }
 
 /// The glyph a command of the page declares, resolved to its asset.

@@ -90,7 +90,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-604` | `POST` | Escape in a band MUST put the caret back where it was in the body, and a press in the body MUST put it at the press. | this spec section 4 | `ambre_prose::ui::input_tests::bands::escape_goes_back_and_a_press_goes_where_it_lands`; `ambre_app::shell::prose_band::a_double_press_in_the_margin_writes_a_header` -- wasm tier | none | verified |
 | `PROSE-UI-614` | `POST` | A band that its page draws no more MUST give the caret back to the band in its place, or to the body. | this spec section 4; `PROSE-FEAT-169` | `ambre_prose::ui::input_tests::bands::a_band_that_leaves_its_page_lets_the_caret_go` | none | verified |
 | `PROSE-UI-609` | `FRAME` | Enter in a band MUST change nothing. | this spec section 3 | `ambre_prose::ui::input_tests::bands::enter_in_a_band_does_nothing` | none | verified |
-| `PROSE-UI-610` | `FAIL` | While the caret is in a band, a picture, a table, a separator and a footnote MUST be off, each under a name that says why. | this spec section 4; `CHROME-709` | `ambre_prose::ui::input_tests::bands::a_band_takes_no_block`; `ambre_app::shell::prose_band::the_entries_of_a_block_are_off_in_a_header` -- wasm tier | none | verified |
+| `PROSE-UI-610` | `FAIL` | While the caret is in a band, a text, a picture, a table, a separator and a footnote MUST be off, each under a name that says why. | this spec section 4; `CHROME-709` | `ambre_prose::ui::input_tests::bands::a_band_takes_no_block`; `ambre_app::shell::prose_band::the_entries_of_a_block_are_off_in_a_header` -- wasm tier; `ambre_prose::ui::why_off::tests::a_band_and_a_note_hold_one_line_of_text` | none | verified |
 
 ### 1.7 Date the document
 
@@ -248,7 +248,7 @@ page height. Both are `features/ambre-spec-prose-pagination.md`, `PROSE-016`.
 | the three switches of the Page section | the header, the footer, and a different first page (`PROSE-UI-616`) |
 | Escape in a band, or a click in the body | returns the caret to the document (`PROSE-UI-604`) |
 | Enter in a band | nothing: a band is one paragraph (`PROSE-UI-609`) |
-| a picture, a table, a separator or a footnote, from a band | its button is off, and its name says why (`PROSE-UI-610`) |
+| a text, a picture, a table, a separator or a footnote, from a band | its button is off, and its name says why (`PROSE-UI-610`) |
 
 **On screen.** The page the caret is in shows the frame and the label, and a veil lies over the body
 of each page in view (`PROSE-UI-605`). The canvas draws every fill under the glyphs, so the veil and

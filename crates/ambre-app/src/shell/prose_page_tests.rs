@@ -56,6 +56,9 @@ pub(super) struct Page {
     _listeners: Listeners,
     /// The commands the document took, in order, the syncs left out.
     pub(super) sent: Vec<ProseCommand>,
+    notices: ambre_canvas::NoticePublisher,
+    /// What the view told the user in a notice, in order.
+    pub(super) told: Vec<String>,
     /// How many commands left the page for another reader than the document.
     pub(super) others: usize,
     /// The names the page asked for its document, in order.
@@ -154,6 +157,7 @@ impl Page {
                 notices: notices.clone(),
             },
         );
+        let raised = notices.clone();
         let host = Rc::new(RefCell::new(FrameHost::new(
             AppView::Prose(view),
             web_sys::window().unwrap().performance().unwrap(),
@@ -183,6 +187,8 @@ impl Page {
             address,
             _listeners: listeners,
             sent: Vec::new(),
+            notices: raised,
+            told: Vec::new(),
             others: 0,
             names: Vec::new(),
             prose,
@@ -229,6 +235,10 @@ impl Page {
         if self.outbox.take_read_only_attempt() {
             self.others += 1;
         }
+        // So it does for what the view could not do.
+        let told = self.notices.take();
+        self.others += told.len();
+        self.told.extend(told);
         let mut took = false;
         while let Ok(command) = self.to_logic.try_recv() {
             let command = match command {

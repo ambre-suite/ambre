@@ -80,6 +80,10 @@ mod prose_headings;
 #[cfg(test)]
 #[path = "prose_note_tests.rs"]
 mod prose_note;
+/// The commands of a text document that cannot run where the caret is.
+#[cfg(test)]
+#[path = "prose_off_tests.rs"]
+mod prose_off;
 /// A text document as its page mounts it, for the tests of its entries.
 #[cfg(test)]
 #[path = "prose_page_tests.rs"]

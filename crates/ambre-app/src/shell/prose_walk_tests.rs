@@ -152,27 +152,10 @@ async fn shift_right(page: &mut Page, times: usize) {
 
 type Known = Gap<(State, Kind)>;
 
-const PALETTE: &str = "the palette lists a command out of its context, and shows it as one that \
-                       runs. The owner ruled on 2026-12-26 that the row goes off, with its reason.";
 const MARKS: &str = "no code keeps a mark for the text typed next at a caret. The owner ruled on \
                      2026-12-26 that the next letters take it.";
-const NO_TEXT: &str = "the link, the comment and the clearing act on selected text, and show \
-                       enabled at a caret. They go off, with the reason.";
-const FORMAT_OF_CELLS: &str = "cells give and take no format (`PROSE-UI-538`), and the two \
-                               commands do not say so.";
-
 /// The controls that do nothing and must not. The list only shrinks.
 const GAPS: &[Known] = &[
-    Known {
-        cause: "the page takes the chord of the formatting marks, and runs nothing.",
-        at: |_| true,
-        controls: &["chord Ctrl+Shift+8"],
-    },
-    Known {
-        cause: "the palette lists itself. The row goes.",
-        at: |_| true,
-        controls: &["ambre-palette-row \"Command palette\""],
-    },
     Known {
         cause: MARKS,
         at: |(state, kind)| state != State::Reader && !matches!(kind, Kind::Text | Kind::Cells),
@@ -215,124 +198,6 @@ const GAPS: &[Known] = &[
         cause: MARKS,
         at: |(state, kind)| state == State::Phone && on_text_bar(kind) && kind != Kind::Note,
         controls: &["ambre-action-icon \"Underline\""],
-    },
-    Known {
-        cause: NO_TEXT,
-        at: |(state, kind)| state == State::Phone && on_text_bar(kind),
-        controls: &["ambre-action-icon \"Link\""],
-    },
-    Known {
-        cause: NO_TEXT,
-        at: |(state, kind)| {
-            state != State::Reader && matches!(kind, Kind::Caret | Kind::CaretInCell)
-        },
-        controls: &[
-            "ambre-action-text \"Link\"",
-            "ambre-action-text \"Comment\"",
-            "ambre-action-text \"Clear formatting\"",
-        ],
-    },
-    Known {
-        cause: NO_TEXT,
-        at: |(state, kind)| state == State::Editor && kind != Kind::Text,
-        controls: &["ambre-icon-button \"Add a comment\""],
-    },
-    Known {
-        cause: "a cell that merges nothing offers to part it.",
-        at: |(state, kind)| state != State::Reader && in_table(kind),
-        controls: &["ambre-ctx-item \"Unmerge\""],
-    },
-    Known {
-        cause: FORMAT_OF_CELLS,
-        at: |(state, kind)| state != State::Reader && matches!(kind, Kind::Cells | Kind::Table),
-        controls: &[
-            "chord Ctrl+Alt+C",
-            "chord Ctrl+Alt+V",
-            "ambre-palette-row \"Copy formatting\"",
-            "ambre-palette-row \"Paste formatting\"",
-        ],
-    },
-    Known {
-        cause: "a header and a note hold no paragraph more, and Write text does not say so.",
-        at: |(state, kind)| state == State::Editor && in_band(kind),
-        controls: &["ambre-icon-button \"Write text\""],
-    },
-    Known {
-        cause: PALETTE,
-        at: |(_, kind)| kind != Kind::Note,
-        controls: &["ambre-palette-row \"Go to its number\""],
-    },
-    Known {
-        cause: PALETTE,
-        at: |(_, kind)| !matches!(kind, Kind::Text | Kind::Cells),
-        controls: &["ambre-palette-row \"Zoom to selection\""],
-    },
-    Known {
-        cause: PALETTE,
-        at: |(state, _)| state != State::Reader,
-        controls: &[
-            "ambre-palette-row \"Accept the suggestion\"",
-            "ambre-palette-row \"Reject the suggestion\"",
-            "ambre-palette-row \"Unmerge\"",
-        ],
-    },
-    Known {
-        cause: PALETTE,
-        at: |(state, kind)| state != State::Reader && kind != Kind::Text,
-        controls: &[
-            "ambre-palette-row \"Link\"",
-            "ambre-palette-row \"Add a comment\"",
-            "ambre-palette-row \"Comment\"",
-        ],
-    },
-    Known {
-        cause: PALETTE,
-        at: |(state, kind)| state != State::Reader && !matches!(kind, Kind::Text | Kind::Cells),
-        controls: &["ambre-palette-row \"Clear formatting\""],
-    },
-    Known {
-        cause: PALETTE,
-        at: |(state, kind)| state != State::Reader && kind != Kind::Note,
-        controls: &["ambre-palette-row \"Delete footnote\""],
-    },
-    Known {
-        cause: PALETTE,
-        at: |(state, kind)| state != State::Reader && (in_table(kind) || in_band(kind)),
-        controls: &["ambre-palette-row \"Insert a table\""],
-    },
-    Known {
-        cause: PALETTE,
-        at: |(state, kind)| state != State::Reader && in_band(kind),
-        controls: &[
-            "ambre-palette-row \"Write text\"",
-            "ambre-palette-row \"Insert a separator\"",
-        ],
-    },
-    Known {
-        cause: PALETTE,
-        at: |(state, kind)| state != State::Reader && !in_table(kind),
-        controls: &[
-            "ambre-palette-row \"Insert a row above\"",
-            "ambre-palette-row \"Insert a row below\"",
-            "ambre-palette-row \"Insert a column to the left\"",
-            "ambre-palette-row \"Insert a column to the right\"",
-            "ambre-palette-row \"Delete row\"",
-            "ambre-palette-row \"Delete column\"",
-            "ambre-palette-row \"Delete table\"",
-            "ambre-palette-row \"Merge cells\"",
-            "ambre-palette-row \"Merge horizontally\"",
-            "ambre-palette-row \"Merge vertically\"",
-            "ambre-palette-row \"Distribute columns\"",
-            "ambre-palette-row \"Repeat header rows\"",
-            "ambre-palette-row \"Select row\"",
-            "ambre-palette-row \"Select column\"",
-            "ambre-palette-row \"Select table\"",
-        ],
-    },
-    Known {
-        cause: PALETTE,
-        at: |(state, kind)| state != State::Reader && kind == Kind::Page,
-        controls: &["ambre-palette-row \"Show the format source\""],
     },
 ];
 
@@ -384,14 +249,6 @@ const STANDS: &[Known] = &[
         ],
     },
 ];
-
-fn in_table(kind: Kind) -> bool {
-    matches!(kind, Kind::CaretInCell | Kind::Cells | Kind::Table)
-}
-
-fn in_band(kind: Kind) -> bool {
-    matches!(kind, Kind::Band | Kind::Note)
-}
 
 /// Whether the text bar of a phone shows with nothing selected.
 fn on_text_bar(kind: Kind) -> bool {

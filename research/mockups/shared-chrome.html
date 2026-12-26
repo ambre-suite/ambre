@@ -327,6 +327,8 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
 .palette ul{list-style:none;margin:0;padding:6px;max-height:330px;overflow:auto}
 .palette li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;font-size:14px}
 .palette li.hl{background:var(--sunken)}
+.palette li.off{color:var(--faint)}
+.palette li .why{margin-left:auto;font-size:12px}
 .palette li .tag{font-size:11px;text-transform:uppercase;letter-spacing:.06em;padding:2px 6px;border-radius:6px;border:1px solid currentColor;margin-left:auto;white-space:nowrap}
 .palette .foot{display:flex;gap:14px;padding:8px 14px;border-top:1px solid var(--line);font-size:12px;color:var(--faint)}
 
@@ -1402,7 +1404,10 @@ const CMDS_SHELL=["panelopen","home","theme","settings","logout"];
 const CMDS_FIRST={prose:["bold","italic","underline","link","import","export","pagesetup","pimage","ptable","comment","cut","copy","paste","newstyle","updstyle","editstyle","renstyle","delstyle","fmtsource"],
  trame:["bold","italic","merge","sort","sortd","filter","validate","condfmt","fvsave","fvtemp","fvleave","copy","cut","paste","import","export","pageformat","margins","zsel","fx"],
  toile:["cut","copy","paste","dup","group","lock","zin","zout","z100","zsel","gridv","import","link","export","rect","comment","present"]};
-const cmdsOf=app=>[...CMDS_FIRST[app],...CMDS_SHELL].map(id=>CMD[id]);
+/* a command that cannot run now stays in the list, off, with its reason in place of its chord;
+   Enter on it runs nothing and says the reason under the list */
+const palOff=id=>S.app==="prose"&&!S.sel&&["link","comment"].includes(id)?"Select some text first":"";
+const cmdsOf=app=>[...CMDS_FIRST[app],...CMDS_SHELL].map(id=>({...CMD[id],off:palOff(id)}));
 
 /* ---------- Prose tables (features/ambre-spec-prose-table-configuration.md) ----------
    The Cell and the Rows and columns sections are the shared cell controls of Trame
@@ -1846,7 +1851,7 @@ function paletteHTML(){
   const list=paletteList();
   return `<div class="scrim" data-act="closepal"><div class="palette" role="dialog" aria-label="Command palette">
     <input id="palq" placeholder="Search for a command or a setting…" value="${S.q.replace(/"/g,"&quot;")}" autocomplete="off">
-    <ul>${list.length?list.map((c,k)=>`<li class="${k===S.hl?"hl":""}" style="--rc:var(--role-${c.role})">${ic(c.icon)}${c.name}${c.chord?`<span class="kbd" style="margin-left:auto">${c.chord}</span>`:""}<span class="tag" style="color:var(--role-${c.role});${c.chord?"margin-left:8px":""}">${c.home}</span></li>`).join(""):`${q?"":`<li style="color:var(--faint)">No command matches “${S.q}”.</li>`}`}${q&&!q.startsWith(">")?`<li class="${list.length?"":"hl"}">${ic("search")}Find “${S.q.trim().replace(/[<&]/g,"")}” in the document</li>`:""}</ul>
+    <ul>${list.length?list.map((c,k)=>`<li class="${k===S.hl?"hl":""} ${c.off?"off":""}" ${c.off?'aria-disabled="true"':""} style="--rc:var(--role-${c.role})">${ic(c.icon)}${c.name}${c.off?`<span class="why">${c.off}</span>`:c.chord?`<span class="kbd" style="margin-left:auto">${c.chord}</span>`:""}<span class="tag" style="color:var(--role-${c.role});${c.off||c.chord?"margin-left:8px":""}">${c.home}</span></li>`).join(""):`${q?"":`<li style="color:var(--faint)">No command matches “${S.q}”.</li>`}`}${q&&!q.startsWith(">")?`<li class="${list.length?"":"hl"}">${ic("search")}Find “${S.q.trim().replace(/[<&]/g,"")}” in the document</li>`:""}</ul>
     <div class="foot"><span><span class="kbd">↑</span> <span class="kbd">↓</span> navigate</span><span><span class="kbd">Enter</span> run</span><span><span class="kbd">Esc</span> close</span><span style="margin-left:auto">The tag says where the command lives outside the palette.</span></div>
   </div></div>`;
 }

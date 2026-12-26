@@ -1,0 +1,126 @@
+//! Why a command of the page cannot run where the caret is
+//! (`ambre-spec-shell.md` section 2, a command that is off).
+//!
+//! One function answers for every surface: the bars, the panel, the menus,
+//! the palette and the chords. The view asks it with the state it holds, and
+//! the chrome with the [`Place`] the view last published.
+
+use ambre_commands::{TitleWords, words};
+use ambre_core::{Commands, Flag as _, StaticKey};
+
+use super::commands as c;
+use super::panel::{CaretSuggestion, TableFocus, TextSelected};
+use super::state::ProseUiState;
+use super::table_picker::{NO_BLOCK_IN_A_BAND, NO_TABLE_IN_A_CELL};
+use super::toolbar::BarPrompt;
+use crate::message::EditMode;
+
+const NO_TEXT: TitleWords = words!("Select some text first");
+const NO_TABLE: TitleWords = words!("Put the caret in a table first");
+const NO_MERGE: TitleWords = words!("Put the caret in a merged cell first");
+const NO_NOTE: TitleWords = words!("Put the caret in a footnote first");
+const NO_SUGGESTION: TitleWords = words!("Put the caret in a suggestion first");
+const NO_FORMAT_OF_CELLS: TitleWords = words!("A format is copied from text, not from cells");
+const NO_FOOTNOTE_SUGGESTED: TitleWords = words!("Footnote: off while you suggest changes");
+const NO_DELETION_SUGGESTED: TitleWords = words!("Delete footnote: off while you suggest changes");
+
+ambre_core::define_flag! {
+    /// Whether the cells a control writes over are one merged cell.
+    pub enum Merged {
+        /// No cell, a cell on its own, or several.
+        Apart,
+        /// One merged cell.
+        Whole,
+    }
+}
+
+/// The one-line text that holds the caret, beside the page.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Aside {
+    /// The caret is in the page, or nowhere.
+    #[default]
+    None,
+    /// A header or a footer.
+    Band,
+    /// A footnote.
+    Note,
+}
+
+/// What the commands of the page depend on.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Place {
+    /// Whether a range is selected, of text or of cells.
+    pub selected: TextSelected,
+    pub table: TableFocus,
+    pub merged: Merged,
+    pub aside: Aside,
+    pub suggestion: CaretSuggestion,
+    pub mode: EditMode,
+}
+
+impl Place {
+    /// Why `id` cannot run here, and `None` for a command that runs.
+    #[must_use]
+    pub fn why_off(self, id: StaticKey<Commands>) -> Option<TitleWords> {
+        let in_cells = matches!(
+            self.table,
+            TableFocus::Cells { .. } | TableFocus::Table { .. }
+        );
+        let in_table = self.table != TableFocus::Outside;
+        let no_range = self.selected == TextSelected::Empty;
+        let suggesting = self.mode == EditMode::Suggesting;
+        match id {
+            _ if BarPrompt::of(id).is_some() => (no_range || in_cells).then_some(NO_TEXT),
+            c::CLEAR_FORMATTING | c::ZOOM_TO_SELECTION => no_range.then_some(NO_TEXT),
+            c::COPY_FORMAT | c::PASTE_FORMAT => in_cells.then_some(NO_FORMAT_OF_CELLS),
+            c::ACCEPT_SUGGESTION | c::REJECT_SUGGESTION => {
+                (self.suggestion == CaretSuggestion::Outside).then_some(NO_SUGGESTION)
+            }
+            c::DELETE_FOOTNOTE if self.aside == Aside::Note && suggesting => {
+                Some(NO_DELETION_SUGGESTED)
+            }
+            _ if c::NOTE_MENU.contains(&id) => (self.aside != Aside::Note).then_some(NO_NOTE),
+            c::INSERT_TEXT
+            | c::INSERT_PICTURE
+            | c::INSERT_TABLE
+            | c::INSERT_SEPARATOR
+            | c::FOOTNOTE
+                if self.aside != Aside::None =>
+            {
+                Some(NO_BLOCK_IN_A_BAND)
+            }
+            c::INSERT_TABLE => in_table.then_some(NO_TABLE_IN_A_CELL),
+            c::FOOTNOTE => suggesting.then_some(NO_FOOTNOTE_SUGGESTED),
+            _ if super::table_write::table_command(id).is_some() && !in_table => Some(NO_TABLE),
+            c::TABLE_UNMERGE => (self.merged == Merged::Apart).then_some(NO_MERGE),
+            _ => None,
+        }
+    }
+}
+
+impl ProseUiState {
+    /// Where the caret and the selection are now.
+    #[must_use]
+    pub fn place(&self) -> Place {
+        let aside = if self.note_focus().is_some() {
+            Aside::Note
+        } else if self.band_focus().is_some() {
+            Aside::Band
+        } else {
+            Aside::None
+        };
+        Place {
+            selected: TextSelected::from_bool(self.selection().is_some()),
+            table: self.table_focus(),
+            merged: Merged::from_bool(self.cell_scope().is_some_and(|s| s.region.is_some())),
+            aside,
+            suggestion: CaretSuggestion::from_bool(self.suggestion_at_caret().is_some()),
+            mode: self.edit_mode,
+        }
+    }
+}
+
+/// The unit tests of this module.
+#[cfg(test)]
+#[path = "why_off_tests.rs"]
+mod tests;

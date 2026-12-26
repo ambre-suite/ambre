@@ -61,8 +61,10 @@ pub(super) fn run_style_command(
             signals.style_panel.set(StylePanel::Rename(style));
         }
     } else if id == SHOW_FORMAT_SOURCE {
-        // The style panel closes, so the section shows the selection.
+        // The style panel closes, and Page setup with it, so the section
+        // shows the selection.
         signals.style_panel.set(StylePanel::Closed);
+        signals.page_setup.set(panel::PageSetup::Closed);
         ambre_chrome::show_section(crate::ui::format_source::FORMAT_SOURCE);
     } else if id == DELETE_STYLE
         && let Some(style) = style

@@ -80,6 +80,8 @@ pub struct MenuItem {
     icon: Option<icondata::Icon>,
     shortcut: Option<Chip>,
     disabled: bool,
+    /// Why the row is off, which its tooltip says.
+    why: Option<&'static str>,
     weight: RowWeight,
 }
 
@@ -147,6 +149,7 @@ impl MenuEntry {
             icon: None,
             shortcut: None,
             disabled: false,
+            why: None,
             weight: RowWeight::Regular,
         })
     }
@@ -166,6 +169,7 @@ impl MenuEntry {
             icon: None,
             shortcut: None,
             disabled: false,
+            why: None,
             weight: RowWeight::Strong,
         })
     }
@@ -384,7 +388,15 @@ pub fn ContextMenu(
         // Only `Item` rows are focusable. Build the parallel command + typeahead
         // vectors over them, skipping separators, so keyboard nav and the roving
         // `data-idx` index the items, not the raw rows.
-        let rows = readable(entries.get(), access);
+        let mut rows = readable(entries.get(), access);
+        for row in &mut rows {
+            if let MenuEntry::Item(item) = row
+                && let Some(why) = access.why_off(item.command)
+            {
+                item.disabled = true;
+                item.why = Some(ambre_commands::shown(&why));
+            }
+        }
         if rows.is_empty() {
             return None;
         }
@@ -459,6 +471,7 @@ pub fn ContextMenu(
                     icon,
                     shortcut,
                     disabled: is_disabled,
+                    why,
                     weight,
                 }) => {
                     let i = focus_idx;
@@ -470,6 +483,7 @@ pub fn ContextMenu(
                             class:ambre-ctx-strong=weight == RowWeight::Strong
                             role="menuitem"
                             aria-disabled=is_disabled.then_some("true")
+                            title=why
                             tabindex="-1"
                             data-idx=i.to_string()
                             on:click=move |_| {

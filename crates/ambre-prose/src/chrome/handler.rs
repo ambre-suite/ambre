@@ -317,7 +317,8 @@ impl CommandHandler for ProseHandler {
         }
         // The chord of Fit to window holds Ctrl, so no text field types it
         // (`CHROME-387`).
-        if id == FIT_WINDOW {
+        // So does the chord of the formatting marks (`PROSE-UI-440`).
+        if id == FIT_WINDOW || id == crate::ui::commands::FORMATTING_MARKS {
             self.format.set(Some(id));
             return KeyRoute::Run(Vec::new());
         }
