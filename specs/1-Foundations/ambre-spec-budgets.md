@@ -650,6 +650,23 @@
 | the trash and the copy of a document, before their screens | +50 000 | -1 600 |
 | the sessions of a user, before their screen | not measured alone | +14 000 |
 
+* **Four copies leave Main, 2026-12-26.** The open branches, merged for the measure, read 13 189 966
+  raw bytes, 139 966 over the ceiling. Each cut below keeps the behaviour, and each figure is a
+  `wasm-release` build through wasm-bindgen on top of the row before. Brotli lost 39 704 in all,
+  since repeated code compresses well.
+
+| Cut | Main raw |
+|---|---|
+| the error of a refused send prints its reason alone (`BUS-049`) | -132 728 |
+| the wake loop of `Effect` compiled once, not 105 times (`vendor/reactive_graph/PATCH.md`) | -67 612 |
+| the wake loop of `RenderEffect` compiled once, not 119 times (the same file) | -56 768 |
+| the CFF evaluator compiled once, not 8 times (`vendor/read-fonts/PATCH.md`) | -91 006 |
+
+* **`just size` with the four cuts** read Main at 12 589 320 raw bytes and Sync at 1 577 502.
+  The first download read 3 987 891 brotli bytes. That build holds the board and grid stories of the day,
+  and not the trash.
+* **A lead left for its own bench.** A `hashbrown` whose table growth is not inlined takes 49 574
+  bytes more off Main. Each growth of a table then hashes through an indirect call.
 * **The cuts of the Main back under its first ceiling Story (`ambre-roadmap.md`), 2026-12-23.**
   `twiggy` read a build that keeps the name section. It found no dead code and no duplicated
   table. The views of leptos weigh about 2.7 MB of code, and `.rodata` 1.28 MB. Loro and the

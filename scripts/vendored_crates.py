@@ -85,6 +85,18 @@ CRATES = (
         sha256="618f667225063219ddfc61251087db8a9aec3c3f0950c916b614e403486f1135",
         pristine="d6e1da30044b1047bc33ab04559adf7e2cce5255649fa4c5a798f4dd21a2ac56",
     ),
+    Crate(
+        name="reactive_graph",
+        version="0.2.16",
+        sha256="3bcec36a2d1b9a53a4129b3270b19e3df6f6b88c2e7c97ed9404dc9307f137d7",
+        pristine="0557aa50a37198b78184593e11f13236f1755ca610fc2babaa130efc83930da0",
+    ),
+    Crate(
+        name="read-fonts",
+        version="0.39.2",
+        sha256="c4ed38b89c2c77ff968c524145ad65fb010f38af5c7a224b53b81d47ac2daa81",
+        pristine="8edceaff907cf4fc27b73caf0276ade4c9e1b66a365502260d98fda5ac098e8d",
+    ),
 )
 
 
@@ -198,11 +210,16 @@ def write_patch(vendor: Path, tarball: Path) -> str:
             ["diff", "-ruN", "a", "b"], cwd=work, capture_output=True, text=True, check=False
         )
     # A label line carries the time of the file after a tab: drop it, so two
-    # runs write one patch.
-    lines = [
-        line.split("\t", 1)[0] if line.startswith(("--- ", "+++ ")) else line
-        for line in run.stdout.splitlines(keepends=True)
-    ]
+    # runs write one patch. A file the copy adds is a creation, so its reverse
+    # removes the file and leaves no empty one.
+    published = {f"--- a/{name}" for name in crate_files(tarball.read_bytes())}
+    lines: list[str] = []
+    for line in run.stdout.splitlines(keepends=True):
+        if line.startswith(("--- a/", "+++ b/")) and "\t" in line:
+            label = line.split("\t", 1)[0]
+            created = label.startswith("---") and label not in published
+            line = "--- /dev/null" if created else label
+        lines.append(line)
     return "".join(line if line.endswith("\n") else line + "\n" for line in lines)
 
 
