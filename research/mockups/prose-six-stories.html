@@ -280,8 +280,8 @@ case:{t:"Case of a text",states:[["menu","Menu"],["upper","Upper case"],["lower"
  how:["<b>Way in.</b> The Aa button of the Text section, the menu of the selection, or the command palette.","<b>Keys.</b> <kbd>Shift+F3</kbd> goes from one case to the next, as in Word.","<b>The text changes,</b> and not its look alone: a search and an export read the new letters.","<b>What stays.</b> Bold, links and comments keep their place. The selection stays, to press again.","<b>Language.</b> Turkish has its dotted I, German its sharp s, Dutch its IJ. The language of the text decides.","<b>Suggesting.</b> Each changed text becomes a suggestion.","<b>Phone.</b> The same button, in the sheet."],
  back:["<kbd>Ctrl+Z</kbd> once, for the whole selection."],view:"Nothing. The button and the keys are absent."},
 sign:{t:"Special characters",states:[["open","List"],["find","Search"],["code","By its code"],["none","Nothing found"],["done","Inserted"]],
- cap:{open:"The last signs used come first. The list stays open, to insert several.",find:"A few letters of the name, in the language of the user.",code:"The code of a sign finds any sign, in the list or not.",none:"No sign has this name: one line, and the way by the code.",done:"The sign is in the text, in the format of the text around it."},
- how:["<b>Way in.</b> The creation bar, <kbd>/</kbd> then sign, or the command palette.","<b>Search.</b> By name. The arrows move, <kbd>Enter</kbd> inserts, <kbd>Esc</kbd> closes.","<b>Groups.</b> Punctuation, Money, Maths, Arrows, Letters, Marks.","<b>Spaces.</b> The no-break space and the thin space are in Punctuation, with their names written out.","<b>Last used.</b> The last 16, on every device of the user.","<b>Phone.</b> The list is a sheet."],
+ cap:{open:"The last signs used come first. Press a sign: it goes into the text at once.",find:"A few letters of the name, in the language of the user.",code:"The code of a sign finds any sign, in the list or not.",none:"No sign has this name: one line, and the way by the code.",done:"The sign is in the text, in the format of the text around it. The list stays open for the next one."},
+ how:["<b>Way in.</b> The creation bar, <kbd>/</kbd> then sign, or the command palette.","<b>Insert.</b> One press on a sign. The list stays open for the next one, and <kbd>Esc</kbd> or a press outside closes it.","<b>Keyboard.</b> The arrows move, <kbd>Enter</kbd> inserts.","<b>Name.</b> It shows under the list for the sign under the pointer or reached by the arrows. On a phone it shows for the sign just inserted.","<b>Groups.</b> Punctuation, Money, Maths, Arrows, Letters, Marks.","<b>Spaces.</b> The no-break space and the thin space are in Punctuation, with their names written out.","<b>Last used.</b> The last 16, on every device of the user.","<b>Phone.</b> The list is a sheet."],
  back:["<kbd>Ctrl+Z</kbd> or <kbd>Backspace</kbd>."],view:"Nothing. The entry is absent."}};
 const CMP=[["Sections","Four breaks. Link to Previous joins the headers (from use). Word for the web cannot insert one","Two breaks. File, Page setup, Apply to this section","One break, on a new page. The panel says which section it changes"],
  ["Text beside a picture","Square, tight, through, behind, in front (from use)","Wrap text, break text, behind, in front. None in pageless mode","Text beside it, or not"],
@@ -334,11 +334,11 @@ function page(){
   return sheet(H+A+`<p>The oven stays under 180${e?ins+(t==="done"||!p?car:""):"&deg;"}${t==="done"||!e?" C":""}</p>`+Z);
 }
 const card=(who,what,tx)=>`<div class="th cur"><div class="rp"><b>${who} <small>today</small></b><span></span><p class="hot">${what}</p><p>${tx}</p></div><div class="acts">${btn("Accept","p")}${btn("Reject")}</div></div>`;
-const SIGNS={open:["&deg;","&euro;","&rarr;","&times;","&laquo;","&raquo;","&hellip;","&copy;","&ndash;","&mdash;","&bull;","&sect;","&para;","&dagger;","&lsquo;","&rsquo;","&ldquo;","&rdquo;","&iexcl;","&iquest;","&middot;","&permil;","&prime;","&Prime;"],find:["&rarr;","&larr;","&uarr;","&darr;","&harr;","&rArr;","&lArr;","&crarr;"],code:["&#9836;"],none:[],done:[]};
+const FIRST=["&deg;","&euro;","&rarr;","&times;","&laquo;","&raquo;","&hellip;","&copy;","&ndash;","&mdash;","&bull;","&sect;","&para;","&dagger;","&lsquo;","&rsquo;","&ldquo;","&rdquo;","&iexcl;","&iquest;","&middot;","&permil;","&prime;","&Prime;"],SIGNS={open:FIRST,done:FIRST,find:["&rarr;","&larr;","&uarr;","&darr;","&harr;","&rArr;","&lArr;","&crarr;"],code:["&#9836;"],none:[]};
 function signs(){
-  const t=S.st,q={open:"",find:"arrow",code:"266C",none:"walrus"}[t],L=SIGNS[t]||[];
-  const nm={open:"Degree sign",find:"Arrow to the right",code:"Beamed sixteenth notes, U+266C"}[t];
-  return `<div class="pick"><span class="in foc">${q?q+car:car+'<span style="color:var(--faint)">Name or code of a sign</span>'}</span>${t==="open"?`<div class="tabs">${["Last used","Punctuation","Money","Maths","Arrows","Letters","Marks"].map((x,i)=>btn(x,i?"":"on")).join("")}</div>`:""}${L.length?go("done",`<div class="signs">${(t==="open"?L.slice(0,16):L).map((x,i)=>`<span class="${i?"":"on"}">${x}</span>`).join("")}</div>`):'<span class="say">No sign has this name. Its code works as well, such as 00B0.</span>'}${nm?`<div class="rw"><span>${nm}</span>${go("done",btn("Insert","p"))}</div>`:""}</div>`;
+  const t=S.st,q={open:"",done:"",find:"arrow",code:"266C",none:"walrus"}[t],L=SIGNS[t]||[];
+  const nm={open:"Degree sign",done:"Degree sign, inserted",find:"Arrow to the right",code:"Beamed sixteenth notes, U+266C"}[t];
+  return `<div class="pick"><span class="in foc">${q?q+car:car+'<span style="color:var(--faint)">Name or code of a sign</span>'}</span>${t==="open"||t==="done"?`<div class="tabs">${["Last used","Punctuation","Money","Maths","Arrows","Letters","Marks"].map((x,i)=>btn(x,i?"":"on")).join("")}</div>`:""}${L.length?go("done",`<div class="signs">${(t==="open"||t==="done"?L.slice(0,16):L).map((x,i)=>`<span class="${i?"":"on"}">${x}</span>`).join("")}</div>`):'<span class="say">No sign has this name. Its code works as well, such as 00B0.</span>'}${nm?`<span class="say">${nm}</span>`:""}</div>`;
 }
 const CASES=[["sent","Sentence case"],["lower","lower case"],["upper","UPPER CASE"],["word","Capital Per Word"]];
 const cases=()=>`<div class="mn">${CASES.map(([v,x])=>go(v,`<span style="${S.st===v?"background:var(--accent-soft);border-radius:7px":""}">${x}</span>`)).join("")}</div>`;
@@ -366,10 +366,10 @@ function over(){
   if(s==="sugg"&&t==="no")return '<div class="toast">A row of a table cannot be suggested. Turn suggesting off to add it.</div>';
   if(ph())return s==="count"&&t==="sel"?'<div class="menu" style="left:70px;top:300px"><div class="mn"><span style="color:var(--muted);min-height:32px">8 words, 41 characters</span><hr><span>Copy</span><span>Comment</span></div></div>':"";
   if(s==="sect"&&t==="add")return `<div class="pop" style="margin-left:24px;width:236px"><span style="background:none">${ic("sep")}Page break<small>Ctrl+Enter</small></span>${go("panel",`<span style="background:var(--accent-soft)">${ic("brk")}Section break</span>`)}</div>`;
-  if(s==="sign"&&t!=="done")return `<div style="position:absolute;left:480px;top:236px;z-index:5">${signs()}</div>`;
+  if(s==="sign")return `<div style="position:absolute;left:480px;top:236px;z-index:5">${signs()}</div>`;
   return "";
 }
-function tools(){return ed()?`<div class="tools">${[["type","Text"],["image","Picture"],["grid","Table"],["brk","Break"],["msg","Comment"],["omega","Special character"]].map(([i,n],k)=>`<span class="${k?S.story==="sign"&&i==="omega"&&S.st!=="done"||S.story==="sect"&&i==="brk"&&S.st==="add"?"act":"":"on"}" title="${n}">${ic(i)}</span>`).join("")}</div>`:"";}
+function tools(){return ed()?`<div class="tools">${[["type","Text"],["image","Picture"],["grid","Table"],["brk","Break"],["msg","Comment"],["omega","Special character"]].map(([i,n],k)=>`<span class="${k?S.story==="sign"&&i==="omega"||S.story==="sect"&&i==="brk"&&S.st==="add"?"act":"":"on"}" title="${n}">${ic(i)}</span>`).join("")}</div>`:"";}
 const mode=()=>!ed()?"Viewing":S.story==="sugg"?"Suggesting":"Editing";
 function desktop(){
   const [h,sub,b]=panel(),c=counts(),hot=S.story==="count"&&S.st!=="none"?"hot":"";
@@ -382,7 +382,7 @@ function phone(){
   const s=S.story,t=S.st,e=ed(),[h,sub,b]=panel();
   const hd=`<div class="rw" style="padding:6px 14px 0"><span class="hot" style="color:var(--ink)">${h}<small style="display:block;color:var(--muted);font-weight:500">${sub}</small></span>${ico("x","Close")}</div>`;
   const brk=`<div class="mn" style="border:0;box-shadow:none;padding:6px 10px 18px"><span class="li">Page break</span>${go("panel",'<span class="li on">Section break</span>')}</div>`;
-  const bs=!e?"":s==="sign"?(t==="done"?"":signs()):s==="sect"?(t==="add"?brk:t==="del"?"":hd+b):s==="count"?(t==="cell"?hd+b:""):s==="sugg"&&t==="no"?"":hd+b;
+  const bs=!e?"":s==="sign"?signs():s==="sect"?(t==="add"?brk:t==="del"?"":hd+b):s==="count"?(t==="cell"?hd+b:""):s==="sugg"&&t==="no"?"":hd+b;
   return `<div class="phone"><div class="os"><span>9:41</span><i></i><span>5G</span></div><div class="ptop"><span class="logo"><span class="mark"></span>${ic("chev")}</span><span class="docname">Workshop handbook</span>${ico("sliders","Panel")}<span class="av">AM</span></div>
   <div class="pc"><div class="canvas" id="pcv">${page()}</div>${over()}
   ${bs?`<div class="scrim" style="background:none"></div><div class="sheet" style="max-height:${s==="sect"?"46":"62"}%;box-shadow:0 -4px 20px #0003"><div class="grab"></div>${bs}</div>`:`<div class="pill" style="padding-left:12px"><span class="mode">${ic("pen")}${mode()}</span>100%</div>${e?`<span class="fab">${ic("plus")}</span>`:""}`}</div></div>`;

@@ -2033,9 +2033,7 @@ button.ambre-code-name:focus-visible {
         padding: var(--space-3);
         border-top: 1px solid var(--border);
         background: var(--surface);
-        /* Chrome without a GPU skips the part of a WebGL canvas that an opaque
-           box hides, and it takes that part from the wrong end. The top of the
-           page then stays blank. A box that is not opaque hides no part. */
+        /* Never 1: Chrome without a GPU then blanks the top of the canvas (CHROME-721). */
         opacity: 0.999;
     }
 

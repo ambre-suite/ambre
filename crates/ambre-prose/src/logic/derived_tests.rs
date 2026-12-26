@@ -573,3 +573,93 @@ fn a_pause_with_no_table_of_contents_settles_nothing() {
             .any(|event| matches!(event, ProseEvent::TocUpdated { .. }))
     );
 }
+
+fn at(block: BlockId, offset: u32) -> (BlockId, Pos<DocChar>) {
+    (block, Pos::<DocChar>::new(offset))
+}
+
+fn figures(count: crate::message::SelectionCount) -> (u32, u32) {
+    (count.words.get(), count.characters.get())
+}
+
+/// `PROSE-FEAT-508`: the count holds the text between the two ends, in
+/// either order, and the break between two paragraphs.
+#[test]
+fn a_selection_of_text_counts_what_stands_between_its_ends() {
+    let mut state = fresh();
+    let first = append(&mut state, BlockInit::Paragraph, "hello big world");
+    let last = append(&mut state, BlockInit::Paragraph, "and more");
+    let count = |a, b| figures(state.count_text(a, b));
+    assert_eq!(count(at(first, 6), at(first, 15)), (2, 9), "big world");
+    let across = (2, 9);
+    assert_eq!(count(at(first, 10), at(last, 3)), across, "world, and");
+    assert_eq!(count(at(last, 3), at(first, 10)), across, "drawn upward");
+    assert_eq!(count(at(first, 4), at(first, 4)), (0, 0), "a caret");
+}
+
+/// `PROSE-FEAT-510`: a selection that holds the whole document counts what
+/// the document counts, table included, however long the text is.
+#[test]
+fn a_selection_of_the_whole_document_counts_the_document() {
+    use crate::logic::tables::tests::{cell_at, document_with_table, type_in};
+    let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 2, 2);
+    let cell = cell_at(&state, table, 1, 0);
+    type_in(&mut state, cell, "in a cell");
+    for line in 0..400 {
+        append(
+            &mut state,
+            BlockInit::Paragraph,
+            &format!("line {line}, more"),
+        );
+    }
+    let first = state.root_blocks()[0];
+    let last = *state.root_blocks().last().expect("a last line");
+    let whole = compute_word_count(state.document(), state.roots());
+    assert_eq!(whole.words.get(), 3 + 400 * 3);
+    assert_eq!(
+        state.count_text(at(first, 0), at(last, 14)),
+        crate::message::SelectionCount::from(whole)
+    );
+}
+
+/// `PROSE-FEAT-509`: a selection of cells counts the text of its rectangle.
+/// A merged region counts once, and the cells around count nothing.
+#[test]
+fn a_selection_of_cells_counts_the_rectangle_and_no_other_cell() {
+    use crate::logic::outcome::block_id;
+    use crate::logic::tables::tests::{cell_at, document_with_table, pos, type_in};
+    let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 3, 3);
+    for (row, col, text) in [
+        (0, 0, "one two"),
+        (0, 1, "three"),
+        (0, 2, "out"),
+        (1, 0, "four"),
+    ] {
+        let cell = cell_at(&state, table, row, col);
+        type_in(&mut state, cell, text);
+    }
+    let id = block_id(table);
+    // One break between two cells that hold text, as between two paragraphs.
+    let left = state.count_cells(id, pos((0, 0)), pos((1, 0)));
+    assert_eq!(figures(left), (3, 12), "a column, and not the cell beside");
+    state.handle_command(ProseCommand::MergeTableCells {
+        table_id: id,
+        start: pos((0, 0)),
+        end: pos((0, 1)),
+        mode: crate::message::MergeMode::All,
+    });
+    let grown = state.count_cells(id, pos((0, 1)), pos((1, 1)));
+    assert_eq!(figures(grown), (4, 18), "the merged region, whole and once");
+    let outside = state.count_cells(id, pos((0, 0)), pos((9, 9)));
+    assert_eq!(figures(outside), (0, 0));
+}
+
+/// `PROSE-FEAT-018`, `PROSE-FEAT-125`: counting a selection writes nothing.
+#[test]
+fn counting_a_selection_writes_nothing() {
+    let mut state = fresh();
+    let block = append(&mut state, BlockInit::Paragraph, "hello");
+    let before = state.document().oplog_vv();
+    let _ = state.count_text(at(block, 0), at(block, 5));
+    assert_eq!(state.document().oplog_vv(), before);
+}
