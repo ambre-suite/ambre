@@ -38,6 +38,8 @@ use crate::ui::toolbar::state_of;
 pub(super) enum Pick {
     Paper(Paper),
     Orientation(Orientation),
+    /// How many levels a table of contents lists.
+    Depth(crate::message::HeadingLevel),
     Align(Align),
     Spacing(Option<crate::message::LineHeight>),
     Lone(crate::message::LoneLines),
@@ -81,6 +83,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
             signals.table_focus.get(),
         )
         .in_band(signals.page_setup.get(), band.get())
+        .in_contents(signals.toolbar.with(|bar| bar.contents))
     });
     // Page setup... moves the keyboard focus to the first control of the
     // page section, once the panel draws it (`PROSE-UI-324`).
@@ -612,6 +615,12 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                             super::bands::band_section(signals)
                         })
                     }
+                    k if k == panel::CONTENTS => PanelSection::new(
+                        k,
+                        ambre_commands::tr!("Table of contents"),
+                        icondata::LuTableOfContents,
+                        move || super::panel_contents::contents_section(signals),
+                    ),
                     k if k == panel::TEXT => PanelSection::new(
                         k,
                         ambre_commands::tr!("Text"),

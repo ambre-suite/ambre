@@ -308,10 +308,11 @@ pub enum ProseCommand {
         max_level: HeadingLevel,
         numbered: TocNumbering,
     },
+    /// Each `None` leaves that setting alone (`PROSE-FEAT-501`).
     UpdateTocConfig {
         block_id: BlockId,
-        max_level: HeadingLevel,
-        numbered: TocNumbering,
+        max_level: Option<HeadingLevel>,
+        numbered: Option<TocNumbering>,
     },
 
     // -- Pictures (`features/ambre-spec-prose-images.md`) --

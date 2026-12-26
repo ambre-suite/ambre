@@ -400,6 +400,8 @@ pub fn icon_of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
         "table-select" => icondata::LuTable2,
         "table-distribute" => icondata::LuMoveHorizontal,
         "table-header" => icondata::LuHeading,
+        "contents" => icondata::LuTableOfContents,
+        "contents-numbers" => icondata::LuListOrdered,
         "table-remove" => icondata::LuTrash2,
         "separator-horizontal" => icondata::LuSeparatorHorizontal,
         "page-header" => icondata::LuPanelTop,

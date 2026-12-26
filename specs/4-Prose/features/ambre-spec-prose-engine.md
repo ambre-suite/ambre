@@ -417,7 +417,7 @@ pub enum ProseCommand {
     // -- Table of contents (`features/ambre-spec-prose-table-of-contents.md`) --
     InsertToc       { parent_id: Option<BlockId>, after_id: Option<BlockId>,
                       max_level: HeadingLevel, numbered: TocNumbering },
-    UpdateTocConfig { block_id: BlockId, max_level: HeadingLevel, numbered: TocNumbering },
+    UpdateTocConfig { block_id: BlockId, max_level: Option<HeadingLevel>, numbered: Option<TocNumbering> },
 
     // -- The pages the view holds (`features/ambre-spec-prose-viewport.md`). Neither writes. --
     ShowPages { first: Pos<Page>, last: Pos<Page> },

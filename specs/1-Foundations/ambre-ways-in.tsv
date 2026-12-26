@@ -37,6 +37,7 @@ crates/ambre-prose/src/chrome/table_picker.rs	button	Creation bar
 crates/ambre-prose/src/chrome/text_bar.rs	button	Text bar on a phone
 crates/ambre-prose/src/chrome/text_bar.rs#pressed_of	nothing	the state of a button
 crates/ambre-prose/src/ui/annotate.rs	nothing	the code that runs a command
+crates/ambre-prose/src/ui/commands/blocks.rs#CONTENTS_MENU	menu	Context menu
 crates/ambre-prose/src/ui/commands/cells.rs#TABLE_CONTEXT_MENU	menu	Context menu
 crates/ambre-prose/src/ui/commands/cells.rs#TABLE_MENU	nothing	the list of every table command
 crates/ambre-prose/src/ui/commands/headings.rs	nothing	the chords of the levels

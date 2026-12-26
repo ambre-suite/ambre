@@ -34,7 +34,6 @@ ProseCommand::SetCodeLang	story	A code block names its language
 ProseCommand::SetDocumentLocale	engine	the Logic thread sends it when the client creates a document, with the language of the user
 ProseCommand::SetImageAlt	story	Picture menu
 ProseCommand::SetImageCaption	story	Picture menu
-ProseCommand::UpdateTocConfig	story	A user sets the depth of a table of contents
 SpaceCommand::AddCategory	story	A channel has a topic and a category
 SpaceCommand::CreatePrivateChannel	story	A user creates a private channel
 SpaceCommand::DeleteChannel	story	A user leaves or deletes a space and a channel
@@ -88,7 +87,6 @@ prose SuggestionVerdict::RejectAll	story	A reviewer finishes a review
 prose TabLeader::Dashed	story	Every choice of a command has a control
 prose TabLeader::Dotted	story	Every choice of a command has a control
 prose TabLeader::Line	story	Every choice of a command has a control
-prose TocNumbering::Numbered	story	A user sets the depth of a table of contents
 prose DateFieldFormat::Iso	story	Every choice of a command has a control
 prose DateFieldFormat::Short	story	Every choice of a command has a control
 toile Anchor::Free	story	Every connector shape a user can make

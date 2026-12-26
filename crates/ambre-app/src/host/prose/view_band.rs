@@ -108,8 +108,8 @@ impl ProseView {
         }
     }
 
-    /// Publish the band that holds the caret, its frame, and the settings of
-    /// the bands (`PROSE-UI-605`, `PROSE-UI-608`, `PROSE-UI-616`).
+    /// Publish the band that holds the caret, its frame, the settings of the
+    /// bands, and the empty tables of contents (`PROSE-UI-641`) (`PROSE-UI-605`, `PROSE-UI-608`, `PROSE-UI-616`).
     pub(super) fn publish_bands(&self) {
         let shown = &self.annotations;
         let focus = self.state.band_focus();
@@ -119,6 +119,10 @@ impl ProseView {
         let frame = self.state.band_frame();
         if shown.band_frame.get_untracked() != frame {
             shown.band_frame.set(frame);
+        }
+        let empty = self.state.empty_contents();
+        if shown.empty_contents.with_untracked(|told| *told != empty) {
+            shown.empty_contents.set(empty);
         }
         let bands = &self.state.shaped.layout.bands;
         if shown.bands.with_untracked(|told| told != bands) {

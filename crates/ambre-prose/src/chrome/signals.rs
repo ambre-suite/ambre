@@ -162,6 +162,8 @@ pub struct ProseSignals {
     pub band: RwSignal<Option<crate::ui::band::BandFocus>>,
     /// The frame around that band on the canvas (`PROSE-UI-605`).
     pub band_frame: RwSignal<Option<crate::ui::band::BandFrame>>,
+    /// The tables of contents in view that list nothing (`PROSE-UI-641`).
+    pub empty_contents: RwSignal<crate::ui::panel::EmptyContents>,
     /// The bands of the document, whose settings the Page section shows
     /// (`PROSE-UI-616`).
     pub bands: RwSignal<crate::logic::document::Bands>,
@@ -280,6 +282,7 @@ impl ProseSignals {
             cell_reading: RwSignal::new(None),
             band: RwSignal::new(None),
             band_frame: RwSignal::new(None),
+            empty_contents: RwSignal::new(crate::ui::panel::EmptyContents::default()),
             bands: RwSignal::new(crate::logic::document::Bands::default()),
             band_pick: RwSignal::new(None),
             name: RwSignal::new(None),

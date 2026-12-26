@@ -20,10 +20,11 @@ use leptos::prelude::*;
 
 use crate::ui::annotate::{AnnotationIntent, HoveredSuggestion, review_intent};
 use crate::ui::commands::{
-    COPY, CUT, EXPORT_HTML, EXPORT_HTML_REVIEWED, EXPORT_MARKDOWN, EXPORT_ODT, EXPORT_ODT_REVIEWED,
-    EXPORT_PDF, EXPORT_WORD, EXPORT_WORD_REVIEWED, FIT_WINDOW, IMPORT, IMPORT_HTML,
-    IMPORT_MARKDOWN, IMPORT_ODT, IMPORT_WORD, INSERT_PICTURE, PALETTE, PASTE, PASTE_PLAIN, REDO,
-    SAVE_FILE, UNDO, format_step, formats_selection, heading_level, mark_key, paragraph_align,
+    CONTENTS_DELETE, CONTENTS_LEVELS, CONTENTS_NUMBERS, COPY, CUT, EXPORT_HTML,
+    EXPORT_HTML_REVIEWED, EXPORT_MARKDOWN, EXPORT_ODT, EXPORT_ODT_REVIEWED, EXPORT_PDF,
+    EXPORT_WORD, EXPORT_WORD_REVIEWED, FIT_WINDOW, IMPORT, IMPORT_HTML, IMPORT_MARKDOWN,
+    IMPORT_ODT, IMPORT_WORD, INSERT_PICTURE, PALETTE, PASTE, PASTE_PLAIN, REDO, SAVE_FILE, UNDO,
+    format_step, formats_selection, heading_level, mark_key, paragraph_align,
 };
 
 /// The rows the find panel opens with under the command `id`.
@@ -140,6 +141,7 @@ impl CommandHandler for ProseHandler {
             || id == crate::ui::commands::ZOOM_TO_SELECTION
             || crate::ui::slash::inserted(id).is_some()
             || crate::ui::commands::BAND_MENU.contains(&id)
+            || matches!(id, CONTENTS_NUMBERS | CONTENTS_DELETE)
             || crate::ui::toolbar::BarPrompt::of(id).is_some()
             || matches!(id, UNDO | REDO)
         {
@@ -160,6 +162,15 @@ impl CommandHandler for ProseHandler {
         if crate::ui::commands::STYLE_COMMANDS.contains(&id) {
             self.style_ask.set(Some(id));
             ambre_chrome::show_panel();
+            return Vec::new();
+        }
+        // The entry of a block menu goes to its control in the panel
+        // (`PROSE-UI-640`).
+        if id == CONTENTS_LEVELS {
+            super::panel_focus::show_control(
+                crate::ui::panel::CONTENTS,
+                crate::ui::panel::CONTENTS_DEPTH,
+            );
             return Vec::new();
         }
         if let Some(mode) = find_mode(id) {

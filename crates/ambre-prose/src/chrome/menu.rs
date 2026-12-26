@@ -6,11 +6,13 @@
 
 use ambre_chrome::{MenuEntry, MenuNote};
 use ambre_core::{Commands, StaticKey};
+use leptos::prelude::*;
 
+use super::ProseSignals;
 use crate::ui::annotate::SpellingMenu;
 use crate::ui::commands::{
-    COMMANDS, CONTEXT_MENU, COPY, CUT, MENU_CLIPBOARD, MENU_GROUP_ENDS, SPELLING_COMMANDS,
-    SpellingRow, TABLE_CONTEXT_MENU, spelling_rows,
+    COMMANDS, CONTENTS_MENU, CONTEXT_MENU, COPY, CUT, MENU_CLIPBOARD, MENU_GROUP_ENDS,
+    SPELLING_COMMANDS, SpellingRow, TABLE_CONTEXT_MENU, spelling_rows,
 };
 use crate::ui::panel::TableFocus;
 
@@ -97,6 +99,43 @@ pub fn context_entries(
         MenuSelection::Caret => MenuNote::ClipboardOnly,
     }));
     entries
+}
+
+/// The entries of the context menu over a table of contents: the clipboard,
+/// its two settings, then its delete (`PROSE-UI-640`).
+fn contents_entries() -> Vec<MenuEntry> {
+    let mut entries = command_entries(&MENU_CLIPBOARD, MenuSelection::Caret);
+    entries.push(MenuEntry::separator());
+    entries.extend(command_entries(&CONTENTS_MENU, MenuSelection::Caret));
+    entries.insert(entries.len() - 1, MenuEntry::separator());
+    entries.push(MenuEntry::note(MenuNote::AfterClipboard));
+    entries
+}
+
+/// The entries of the page's context menu, by what holds the focus
+/// (`CHROME-214`, `CHROME-355`).
+///
+/// A misspelled word under the pointer or the caret heads the menu with its
+/// spelling group (`CHROME-634`). In a cell, the commands of the table end the
+/// menu.
+#[must_use]
+pub fn page_entries(signals: ProseSignals) -> Vec<MenuEntry> {
+    let (selection, contents) = signals.toolbar.with(|bar| {
+        let selection = if bar.visible() {
+            MenuSelection::Text
+        } else {
+            MenuSelection::Caret
+        };
+        (selection, bar.contents)
+    });
+    if contents.is_some() {
+        return contents_entries();
+    }
+    let focus = signals.table_focus.get();
+    signals.spelling.with(|spelling| match focus {
+        TableFocus::Outside => context_entries(selection, spelling.as_ref()),
+        _ => cell_entries(selection, focus, spelling.as_ref()),
+    })
 }
 
 /// The spelling group of the misspelled word the menu names, as

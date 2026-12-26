@@ -1824,6 +1824,10 @@ msgstr "Supprimer le style"
 msgid "Delete table"
 msgstr "Supprimer le tableau"
 
+#: crates/ambre-prose/src/ui/commands/blocks.rs
+msgid "Delete table of contents"
+msgstr "Supprimer la table des matières"
+
 #: crates/ambre-trame/src/chrome/data_panel.rs crates/ambre-trame/src/chrome/view_bar.rs
 msgid "Delete the view"
 msgstr "Supprimer la vue"
@@ -3633,6 +3637,14 @@ msgstr "Lettre US"
 msgid "Letter · 21.59 × 27.94 cm"
 msgstr "Lettre US · 21,59 × 27,94 cm"
 
+#: crates/ambre-prose/src/chrome/panel_contents.rs crates/ambre-prose/src/ui/panel_properties.rs
+msgid "Levels"
+msgstr "Niveaux"
+
+#: crates/ambre-prose/src/ui/commands/blocks.rs
+msgid "Levels of the table of contents"
+msgstr "Niveaux de la table des matières"
+
 #: crates/ambre-prose/src/chrome/panel_markers.rs
 msgid "Library"
 msgstr "Bibliothèque"
@@ -4264,6 +4276,10 @@ msgstr "Aucun cadre"
 #: crates/ambre-toile/src/chrome/style/slides.rs
 msgid "No frames to show yet"
 msgstr "Aucun cadre à montrer"
+
+#: crates/ambre-prose/src/chrome/panel_contents.rs
+msgid "No heading yet. Give a title a heading style, and it shows here."
+msgstr "Aucun titre pour l'instant. Donnez un style de titre à un paragraphe, et il s'affiche ici."
 
 #: crates/ambre-prose/src/chrome/headings.rs
 msgid "No headings yet"
@@ -5901,6 +5917,14 @@ msgstr "Afficher les en-têtes"
 #: crates/ambre-murmure/src/chrome/quiet.rs
 msgid "Show in the sidebar"
 msgstr "Afficher dans la barre latérale"
+
+#: crates/ambre-prose/src/ui/panel_properties.rs
+msgid "Show numbers"
+msgstr "Afficher les numéros"
+
+#: crates/ambre-prose/src/ui/commands/blocks.rs
+msgid "Show or hide the numbers"
+msgstr "Afficher ou masquer les numéros"
 
 #: crates/ambre-trame/src/chrome/find_replace.rs
 msgid "Show replace"

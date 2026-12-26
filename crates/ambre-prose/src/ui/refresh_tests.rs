@@ -973,7 +973,7 @@ writes! { ids;
         numbered: TocNumbering::Plain,
     },
     UpdateTocConfig => ProseCommand::UpdateTocConfig {
-        block_id: ids.toc, max_level: HeadingLevel::H1, numbered: TocNumbering::Plain,
+        block_id: ids.toc, max_level: Some(HeadingLevel::H1), numbered: Some(TocNumbering::Plain),
     },
     InsertImage => ProseCommand::InsertImage {
         parent_id: None,

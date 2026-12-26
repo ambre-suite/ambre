@@ -60,6 +60,8 @@ pub mod paint;
 mod paint_band;
 /// What the context panel of the page shows, and what its controls write.
 pub mod panel;
+/// The table of contents that holds the caret, and the writes of its section.
+mod panel_contents;
 /// The choices of the drop cap control, and the write each one makes.
 mod panel_drop_cap;
 /// The properties the context panel of the page edits, each with its title.

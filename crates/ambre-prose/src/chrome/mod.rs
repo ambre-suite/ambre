@@ -21,6 +21,8 @@ mod notify;
 mod panel;
 /// The alignment field of the context panel.
 mod panel_align;
+/// The section of a table of contents in the context panel.
+mod panel_contents;
 /// The choices of the drop cap field of the context panel.
 mod panel_drop_cap;
 /// The focus the context panel takes when it opens.
@@ -44,9 +46,10 @@ mod text_bar;
 pub use cell_bar::{quick_entries, quick_focus};
 pub use file_drop::{DroppedFiles, dragged_picture, drop_command};
 pub use handler::ProseHandler;
-pub use menu::{MenuSelection, cell_entries, context_entries};
+pub use menu::{MenuSelection, cell_entries, context_entries, page_entries};
 pub use notify::{notify_event, offer_undo};
 pub use panel::prose_panel;
+pub use panel_contents::{ProseContentsHint, ProseContentsHintProps};
 pub use text_bar::ProseTextBar;
 /// The signals the chrome and the shell share with the view.
 mod signals;

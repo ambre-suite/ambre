@@ -566,23 +566,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         if boot_is_toile {
             toile_chrome::context_entries_for(&toile_ctx_scope.get())
         } else if boot_is_prose {
-            // The rows and the note follow whether text is selected
-            // (`CHROME-214`, `CHROME-355`).
-            // A misspelled word under the pointer or the caret heads the
-            // menu with its spelling group (`CHROME-634`).
-            let selection = if prose_signals.toolbar.with(|t| t.visible()) {
-                ambre_prose::chrome::MenuSelection::Text
-            } else {
-                ambre_prose::chrome::MenuSelection::Caret
-            };
-            // In a cell, the commands of the table end the menu.
-            let focus = prose_signals.table_focus.get();
-            prose_signals.spelling.with(|spelling| match focus {
-                ambre_prose::ui::panel::TableFocus::Outside => {
-                    ambre_prose::chrome::context_entries(selection, spelling.as_ref())
-                }
-                _ => ambre_prose::chrome::cell_entries(selection, focus, spelling.as_ref()),
-            })
+            ambre_prose::chrome::page_entries(prose_signals)
         } else if boot_is_murmure {
             murmure_relay.menu_entries().get()
         } else {
@@ -1355,6 +1339,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                 <ambre_prose::chrome::ProseFormatBar signals=prose_signals cover=shell_cover />
                 <ambre_prose::chrome::ProseTablePicker signals=prose_signals />
                 <ambre_prose::chrome::ProseBandFrame signals=prose_signals />
+                <ambre_prose::chrome::ProseContentsHint signals=prose_signals />
                 <ambre_prose::chrome::ProseSlashMenu signals=prose_signals />
                 <ambre_prose::chrome::ProseTextBar signals=prose_signals />
             </WriterOnly>

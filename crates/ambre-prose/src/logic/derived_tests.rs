@@ -205,8 +205,8 @@ fn a_heading_number_shows_only_while_numbered() {
     );
     state.handle_command(ProseCommand::UpdateTocConfig {
         block_id: toc,
-        max_level: HeadingLevel::H6,
-        numbered: TocNumbering::Numbered,
+        max_level: Some(HeadingLevel::H6),
+        numbered: Some(TocNumbering::Numbered),
     });
     let numbered = settled(&mut state, toc);
     let numbers: Vec<Option<Vec<u32>>> = numbered
@@ -231,8 +231,8 @@ fn two_converged_peers_list_the_same_entries() {
     let from_bob = bob
         .handle_command(ProseCommand::UpdateTocConfig {
             block_id: toc,
-            max_level: HeadingLevel::H2,
-            numbered: TocNumbering::Numbered,
+            max_level: Some(HeadingLevel::H2),
+            numbered: Some(TocNumbering::Numbered),
         })
         .update
         .expect("a delta");
@@ -273,13 +273,35 @@ fn a_settings_change_lands_on_the_block() {
     let toc = insert_toc(&mut state, 6, TocNumbering::Plain);
     state.handle_command(ProseCommand::UpdateTocConfig {
         block_id: toc,
-        max_level: HeadingLevel::H4,
-        numbered: TocNumbering::Numbered,
+        max_level: Some(HeadingLevel::H4),
+        numbered: Some(TocNumbering::Numbered),
     });
     let tree = document::blocks(state.document());
     assert_eq!(
         document::toc_settings(&tree, &tree_id(toc)),
         Some(settings(HeadingLevel::H4, TocNumbering::Numbered))
+    );
+}
+
+/// `PROSE-FEAT-501`: two presses in a row name one setting each, and keep both.
+#[test]
+fn a_command_that_names_one_setting_keeps_the_other() {
+    let mut state = fresh();
+    let toc = insert_toc(&mut state, 6, TocNumbering::Plain);
+    for (max_level, numbered) in [
+        (Some(HeadingLevel::H2), None),
+        (None, Some(TocNumbering::Numbered)),
+    ] {
+        state.handle_command(ProseCommand::UpdateTocConfig {
+            block_id: toc,
+            max_level,
+            numbered,
+        });
+    }
+    let tree = document::blocks(state.document());
+    assert_eq!(
+        document::toc_settings(&tree, &tree_id(toc)),
+        Some(settings(HeadingLevel::H2, TocNumbering::Numbered))
     );
 }
 
@@ -291,8 +313,8 @@ fn the_next_layout_lists_by_the_settings_just_written() {
     heading(&mut state, 2, "Two");
     let outcome = state.handle_command(ProseCommand::UpdateTocConfig {
         block_id: toc,
-        max_level: HeadingLevel::H1,
-        numbered: TocNumbering::Numbered,
+        max_level: Some(HeadingLevel::H1),
+        numbered: Some(TocNumbering::Numbered),
     });
     let listed = outcome.display.into_iter().find_map(|event| match event {
         ProseEvent::TocUpdated { toc: built, .. } => Some(built),
@@ -322,8 +344,8 @@ fn changing_one_block_leaves_another_and_the_headings_alone() {
     let (heading_before, other_before) = (meta_of(&state, kept), meta_of(&state, other));
     state.handle_command(ProseCommand::UpdateTocConfig {
         block_id: first,
-        max_level: HeadingLevel::H3,
-        numbered: TocNumbering::Numbered,
+        max_level: Some(HeadingLevel::H3),
+        numbered: Some(TocNumbering::Numbered),
     });
     assert_eq!(meta_of(&state, kept), heading_before);
     assert_eq!(meta_of(&state, other), other_before);
