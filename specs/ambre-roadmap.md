@@ -238,11 +238,11 @@ The other stories of this area have shipped; `ambre-roadmap-journal.md` holds th
 
 The other stories of this area have shipped; `ambre-roadmap-journal.md` holds them.
 
----
-
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
 | `[ ]` A ring reaches every page of the suite | MVP | the ring alert sits in the Murmure shell, so a Prose, Trame or Toile page rings nothing. Done when any open page of the user rings for a call of a direct message, and rows read `verified` |
+
+---
 
 ## 4. V1 -- THE RELEASE THAT KEEPS THAT TEAM  `[ ]`
 
