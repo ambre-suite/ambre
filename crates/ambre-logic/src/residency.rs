@@ -131,6 +131,8 @@ impl LogicState {
         };
         let regained = role.can_write_document() && !doc.role.can_write_document();
         doc.role = role;
+        let events = doc.state.set_own_role(role);
+        self.tell_app(document_id, events);
         if regained && let Some(held) = self.refused.get_mut(&document_id) {
             *held = Refused::Reopening;
             self.reopen_from_copy(document_id);

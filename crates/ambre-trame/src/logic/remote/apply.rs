@@ -267,9 +267,9 @@ fn note(change: &ContainerDiff<'_>, imported: &mut Imported) {
                 keys.extend(map.updated.keys().filter_map(|key| CellKey::read(key)));
             }
         }
-        // Nor the validations: a write reads them when it reaches the gate.
+        // Nor the validations and the protections: a write reads them when it reaches the gate.
         // The panel lists them again.
-        SheetRoot::Validations => {
+        SheetRoot::Validations | SheetRoot::Protections => {
             imported.rules.insert(sheet);
         }
         // No cache holds a saved view: the tail lists them again.
@@ -775,6 +775,7 @@ impl TrameState {
             self.unplaced.entry(sheet).or_default().insert(key);
         }
         self.unplaced.retain(|_, keys| !keys.is_empty());
+        self.place_names();
         let mut indices = step.others;
         indices.insert(ACTIVE_SHEET, std::mem::take(&mut self.index));
         let ctx = TrameCtx {

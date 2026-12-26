@@ -423,9 +423,10 @@ impl TrameState {
                 .push(sheet_id.as_str());
             self.reseed_active_sheet();
         }
+        let gate = self.gate();
         for (r, record) in records.iter().enumerate() {
             for (c, value) in record.fields().enumerate() {
-                if !value.is_empty() {
+                if !value.is_empty() && self.opens(&gate, CellRect::cell(land(r, c))) {
                     // A field that opens with `=` is a text the file holds,
                     // never a formula to run: it lands behind the quote prefix
                     // (`TRAME-IO-110`). One that opens with the prefix keeps it.

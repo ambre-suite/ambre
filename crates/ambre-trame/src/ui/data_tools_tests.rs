@@ -27,6 +27,23 @@ fn format() -> CondFormatEntry {
     }
 }
 
+/// One protection, over the cell of [`rect`].
+fn protected() -> SheetProtections {
+    SheetProtections {
+        entries: vec![crate::message::ProtectionEntry {
+            id: ambre_core::Id::from_text("p1".to_owned()),
+            range: rect(),
+            author: crate::ui::protection_form_state::tests::LEA,
+            terms: crate::message::ProtectionTerms {
+                allowed: vec![],
+                description: String::new(),
+            },
+            hold: crate::message::ProtectionHold::Edits,
+        }],
+        ..SheetProtections::default()
+    }
+}
+
 /// `TRAME-UI-233`: a data section shows only over a rule, or once the "+"
 /// row opened it, between Sort and filter and Sheet. The conditional
 /// section stays while it lists the whole sheet.
@@ -79,21 +96,29 @@ fn a_data_section_shows_over_a_rule_or_once_opened() {
 }
 
 /// `TRAME-UI-234`: the "+" row offers each data section the panel hides,
-/// and each of its entries opens that section. The cell menu reaches both.
+/// and each of its entries opens that section. The cell menu reaches each.
 #[test]
 fn the_plus_row_offers_the_hidden_data_sections() {
     let plain = sections(&SelectionRules::default(), ThreadHere::Absent, &[]);
     assert_eq!(
         add_offers(&plain),
-        [cmd::DATA_VALIDATION, cmd::COND_FORMAT, cmd::COMMENT]
+        [
+            cmd::DATA_VALIDATION,
+            cmd::COND_FORMAT,
+            cmd::PROTECT,
+            cmd::COMMENT
+        ]
     );
     let opened = sections(
         &SelectionRules::default(),
         ThreadHere::Absent,
         &[VALIDATION],
     );
-    assert_eq!(add_offers(&opened), [cmd::COND_FORMAT, cmd::COMMENT]);
-    for offer in [cmd::DATA_VALIDATION, cmd::COND_FORMAT] {
+    assert_eq!(
+        add_offers(&opened),
+        [cmd::COND_FORMAT, cmd::PROTECT, cmd::COMMENT]
+    );
+    for offer in [cmd::DATA_VALIDATION, cmd::COND_FORMAT, cmd::PROTECT] {
         let section = section_of(offer).expect("each offer opens a section");
         assert!(
             sections(&SelectionRules::default(), ThreadHere::Absent, &[section]).contains(&section)
@@ -105,9 +130,31 @@ fn the_plus_row_offers_the_hidden_data_sections() {
         crate::ui::grid::MenuLink::None,
         crate::message::Merge::Single,
     );
-    for id in [cmd::DATA_VALIDATION, cmd::COND_FORMAT, cmd::COMMENT] {
+    for id in [
+        cmd::DATA_VALIDATION,
+        cmd::COND_FORMAT,
+        cmd::PROTECT,
+        cmd::COMMENT,
+    ] {
         assert!(menu.contains(&cmd::MenuRow::Command(id)));
     }
+}
+
+/// `TRAME-UI-233`: the protections show over a protected cell, and over no
+/// other cell of the sheet.
+#[test]
+fn the_protections_show_over_a_protected_cell() {
+    let over = |selection| {
+        let rules = SelectionRules {
+            selection: Some(selection),
+            protections: protected(),
+            ..SelectionRules::default()
+        };
+        sections(&rules, ThreadHere::Absent, &[]).contains(&PROTECTIONS)
+    };
+    let cell = |col| CellRect::cell(CellPos::new(Pos::new(1), Pos::new(col)));
+    assert!(over(cell(2)));
+    assert!(!over(cell(3)));
 }
 
 /// `CHROME-436`: the comments show over a thread, or once the "+" row or
@@ -127,6 +174,8 @@ fn the_comments_show_over_a_thread_or_once_opened() {
     let ruled = SelectionRules {
         validation: Some(validation()),
         cond_formats: vec![format()],
+        protections: protected(),
+        selection: Some(rect()),
         ..SelectionRules::default()
     };
     assert_eq!(

@@ -42,11 +42,12 @@ pub use ambre_bus::app::grid::{CellPos, CellRect, Col, MergeSpan, Row};
 pub use calendar::{DateParts, DayOfMonth, Month, Year};
 pub use clipboard::{ClipboardCell, ClipboardPayload};
 pub use command::{
-    CsvDelimiter, CsvImport, DefinedName, DelimiterByte, EditSession, FreezeIntent, FrozenPane,
-    InvalidDefinedName, LineSize, MergeLines, PageMargins, PageOrientation, PageSetup,
-    PageSetupPatch, PaperSize, PdfExport, PrintFit, PrintRange, ProtectionWrite, SelectionKind,
-    SheetName, SheetNameKey, SheetNameRefusal, SizeRefusal, TitleRow, TrameCommand, TrameExport,
-    TrameImport, TrameInterop, WorkbookImport, inserted_lines,
+    CsvDelimiter, CsvImport, DefinedName, DelimiterByte, DocumentMember, EditSession, FreezeIntent,
+    FrozenPane, InvalidDefinedName, LineSize, MergeLines, PageMargins, PageOrientation, PageSetup,
+    PageSetupPatch, PaperSize, PdfExport, PrintFit, PrintRange, ProtectionEntry, ProtectionHold,
+    ProtectionTerms, ProtectionWrite, SelectionKind, SheetName, SheetNameKey, SheetNameRefusal,
+    SheetProtections, SizeRefusal, TitleRow, TrameCommand, TrameExport, TrameImport, TrameInterop,
+    WorkbookImport, inserted_lines,
 };
 pub use comments::{CellReply, CellThread};
 pub use event::{

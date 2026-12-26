@@ -20,7 +20,7 @@ use ambre_chrome::commands::Keymap;
 use ambre_chrome::{CommandStates, MenuEntry, Toasts};
 
 use super::icons;
-use crate::ui::commands as registry;
+use crate::ui::{commands as registry, protections};
 
 pub use crate::ui::commands::{
     ADD_SHEET, BOLD, CLEAR_FILTER, COMMANDS, COMMENT, COPY, CUT, DELETE_COLS, DELETE_ROWS,
@@ -218,21 +218,23 @@ pub fn notify_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
                 toasts.info(ambre_commands::trf!("Validation: {message}", message = message));
             }
         },
-        // Range protection (`trame-cell-editing`, Post-MVP): a local edit was
-        // blocked, or a remote delta violated a protection. Both inform the user;
-        // neither rolls back.
-        TrameEvent::ProtectionDenied { description, .. } => {
-            toasts.warning(ambre_commands::trf!(
-                "Edit blocked: {description}",
-                description = description
-            ));
-        }
-        TrameEvent::ProtectionViolationWarning { description, .. } => {
-            toasts.warning(ambre_commands::trf!(
-                "Protection violated by a collaborator: {description}",
-                description = description
-            ));
-        }
+        // A write of this user a protection refused, or one of a peer that
+        // landed under it. Neither rolls back.
+        TrameEvent::ProtectionDenied {
+            range,
+            left,
+            author,
+            description,
+            ..
+        } => toasts.warning(protections::refusal(
+            *range,
+            *left,
+            author.as_ref(),
+            description,
+        )),
+        TrameEvent::ProtectionViolationWarning {
+            range, description, ..
+        } => toasts.warning(protections::breach(*range, description)),
         // No toast for state-only events: cell data, toolbar style, sheet list,
         // undo-redo, find matches, filter values. Wholesale refreshes whose user
         // feedback rides elsewhere are silent too. Listed explicitly so a future

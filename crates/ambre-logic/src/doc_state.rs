@@ -35,6 +35,11 @@ impl std::fmt::Debug for DocState {
     }
 }
 
+/// The events of a workbook, as its view takes them.
+fn app_events(events: Vec<ambre_trame::TrameEvent>) -> Vec<AppEvent> {
+    events.into_iter().map(AppEvent::Trame).collect()
+}
+
 impl DocState {
     /// The users with a session open on the document, sorted by id, as its
     /// presence knows them (`CHROME-264`).
@@ -418,6 +423,36 @@ impl DocState {
                 .into_iter()
                 .map(AppEvent::Prose)
                 .collect(),
+        }
+    }
+
+    /// Tell the document the role of this user. Only Trame reads it, for its
+    /// protected ranges.
+    pub(super) fn set_own_role(&mut self, role: ambre_core::Role) -> Vec<AppEvent> {
+        match self {
+            DocState::Trame(state) => app_events(state.set_own_role(role)),
+            DocState::Toile(_) | DocState::Prose(_) => Vec::new(),
+        }
+    }
+
+    /// Tell the document its members, as the relay lists them. A row the
+    /// membership log does not verify names no owner (`SYNC-108`).
+    pub(super) fn set_members(&mut self, members: &[ambre_bus::MemberInfo]) -> Vec<AppEvent> {
+        match self {
+            DocState::Trame(state) => app_events(
+                state.set_members(
+                    members
+                        .iter()
+                        .filter(|m| m.standing == ambre_bus::MemberStanding::Verified)
+                        .map(|m| ambre_trame::message::DocumentMember {
+                            user_id: m.user_id,
+                            name: m.display_name.clone(),
+                            role: m.role,
+                        })
+                        .collect(),
+                ),
+            ),
+            DocState::Toile(_) | DocState::Prose(_) => Vec::new(),
         }
     }
 

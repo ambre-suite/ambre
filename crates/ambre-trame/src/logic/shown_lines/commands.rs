@@ -130,10 +130,12 @@ impl Then<'_> {
             }
             | C::RemoveValidation { sheet_id, range }
             | C::Protection(
-                ProtectionWrite::Set {
+                ProtectionWrite::Add {
                     sheet_id, range, ..
                 }
-                | ProtectionWrite::Remove { sheet_id, range },
+                | ProtectionWrite::Update {
+                    sheet_id, range, ..
+                },
             ) if self.here(sheet_id) => self.rect(range),
             C::SaveFilterView {
                 sheet_id,

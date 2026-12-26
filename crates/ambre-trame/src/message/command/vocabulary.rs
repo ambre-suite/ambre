@@ -623,8 +623,8 @@ pub enum TrameCommand {
         range: CellRect,
     },
 
-    /// Set or remove the protection of a range (`trame-cell-editing`,
-    /// Post-MVP). No build stores one yet.
+    /// Add, change or remove the protection of a range
+    /// (`trame-cell-editing`).
     Protection(ProtectionWrite),
 
     /// Open a thread on the active cell, seeded with a first reply holding
