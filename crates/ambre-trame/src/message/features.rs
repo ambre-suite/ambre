@@ -384,7 +384,7 @@ pub enum ValidationOnInvalid {
     Reject,
     /// Allow the mutation but warn -> [`TrameEvent::ValidationWarning`](super::TrameEvent::ValidationWarning).
     Warn,
-    /// Visual indicator only.
+    /// Allow the mutation and say nothing to the author.
     Info,
 }
 

@@ -403,6 +403,10 @@ msgstr "Au-dessus"
 msgid "Accept"
 msgstr "Accepter"
 
+#: crates/ambre-trame/src/ui/validation_form_state.rs
+msgid "Accept it"
+msgstr "L'accepter"
+
 #: crates/ambre-murmure/src/ui/commands/call.rs
 msgid "Accept the call"
 msgstr "Accepter l'appel"
@@ -5239,7 +5243,7 @@ msgstr "Texte rouge"
 msgid "Redo"
 msgstr "Rétablir"
 
-#: crates/ambre-trame/src/chrome/data_panel.rs
+#: crates/ambre-trame/src/ui/validation_form_state.rs
 msgid "Refuse it"
 msgstr "La refuser"
 
@@ -5818,7 +5822,7 @@ msgctxt "emoji"
 msgid "shortcake"
 msgstr "gâteau aux fraises"
 
-#: crates/ambre-trame/src/chrome/data_panel.rs
+#: crates/ambre-trame/src/ui/validation_form_state.rs
 msgid "Show a warning"
 msgstr "Afficher un avertissement"
 

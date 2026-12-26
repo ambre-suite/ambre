@@ -19,15 +19,13 @@ use leptos::prelude::*;
 
 use super::color::{theme_bg_default, theme_fg_default};
 use super::panel::{label, reach};
-use crate::message::{
-    CondStyle, RuleKind, RuleScope, TrameCommand, ValidationForm, ValidationOnInvalid, Weight,
-};
-use crate::ui::data_forms::{ViewList, a1, form_texts, format_line};
+use crate::message::{CondStyle, RuleKind, RuleScope, TrameCommand, ValidationForm, Weight};
+use crate::ui::data_forms::{ViewList, a1, format_line};
 use crate::ui::data_tools::{
-    CONDITIONS, Condition, RULE_KINDS, SelectionRules, StyleChoice, add_offers, rule_kind,
-    section_of,
+    CONDITIONS, Condition, RULE_KINDS, SelectionRules, StyleChoice, add_offers, section_of,
 };
 use crate::ui::panel;
+use crate::ui::validation_form_state::{Ask, Msg, ON_INVALID, State};
 
 /// What the data sections read, which the relay fills and the handler
 /// opens. Each field is a signal, so the struct is `Copy`.
@@ -90,6 +88,25 @@ fn text_field(name: String, value: RwSignal<String>) -> impl IntoView {
     }
 }
 
+/// A text field of the validation form: the text it shows of the form, and
+/// where a typed text goes.
+fn typed_field(
+    name: String,
+    form: RwSignal<State>,
+    shown: fn(&ValidationForm) -> String,
+    on_typed: impl Fn(String) + 'static,
+) -> impl IntoView {
+    view! {
+        <input
+            class="ambre-kit-text"
+            type="text"
+            aria-label=name
+            prop:value=move || form.with(|s| shown(s.form()))
+            on:input=move |ev| on_typed(event_target_value(&ev))
+        />
+    }
+}
+
 /// The labels of the two fields a kind of rule reads.
 fn field_names(kind: RuleKind) -> [&'static str; 2] {
     match kind {
@@ -107,45 +124,25 @@ fn field_names(kind: RuleKind) -> [&'static str; 2] {
     }
 }
 
-/// What an invalid entry may meet, in the order of its list.
-const ON_INVALID: [ValidationOnInvalid; 2] =
-    [ValidationOnInvalid::Reject, ValidationOnInvalid::Warn];
-
 /// The body of the validation section: the range, the kind, its values,
 /// the behaviour under Advanced options, then save and remove
 /// (`TRAME-UI-233`, `TRAME-UI-239`).
 pub fn validation_section(data: DataSignals, on_data: Callback<TrameCommand>) -> AnyView {
-    let kind = RwSignal::new(RuleKind::List);
-    let first = RwSignal::new(String::new());
-    let second = RwSignal::new(String::new());
-    let on_invalid = RwSignal::new(ValidationOnInvalid::Reject);
-    let message = RwSignal::new(String::new());
-    // The relay writes the rules at every event of the workbook. The memo lets
-    // through a new selection or a new rule alone. So a change elsewhere
-    // leaves a form the user is filling as it stands.
+    let form = RwSignal::new(State::default());
+    let send = move |msg: Msg| {
+        if let Some(Some(Ask::Save(form))) = form.try_update(|form| form.update(msg)) {
+            on_data.run(TrameCommand::WriteValidation { form });
+        }
+    };
+    // The relay writes the rules at every event of the workbook, so the memo
+    // lets through a new selection or a new rule alone.
     let listed = Memo::new(move |_| data.rules.with(|r| (r.selection, r.validation.clone())));
-    // A rule the Logic thread lists fills the form; none clears it.
     Effect::new(move |_| {
-        let (_, stored) = listed.get();
-        let [a, b] = stored
-            .as_ref()
-            .map(|v| form_texts(&v.kind))
-            .unwrap_or_default();
-        kind.set(
-            stored
-                .as_ref()
-                .and_then(|v| rule_kind(&v.kind))
-                .unwrap_or(RuleKind::List),
-        );
-        first.set(a);
-        second.set(b);
-        on_invalid.set(
-            stored
-                .as_ref()
-                .map_or(ValidationOnInvalid::Reject, |v| v.on_invalid),
-        );
-        message.set(stored.map(|v| v.message).unwrap_or_default());
+        let (selection, stored) = listed.get();
+        send(Msg::Listed(selection, stored));
     });
+    // The two fields are built again on a new kind, never on a letter.
+    let kind = Memo::new(move |_| form.with(|s| s.form().kind));
     let applies = move || {
         data.rules.with(|r| {
             r.validation
@@ -169,37 +166,31 @@ pub fn validation_section(data: DataSignals, on_data: Callback<TrameCommand>) ->
     });
     let pick_kind = Callback::new(move |p: Pos<ChoiceRow>| {
         if let Some((k, _)) = p.to_index().and_then(|i| RULE_KINDS.get(i)) {
-            kind.set(*k);
+            send(Msg::KindPicked(*k));
         }
     });
     let invalid_at = Signal::derive(move || {
-        let o = on_invalid.get();
+        let o = form.with(|s| s.form().on_invalid);
         ON_INVALID
             .iter()
-            .position(|v| *v == o)
+            .position(|(v, _)| *v == o)
             .map(Pos::<ChoiceRow>::from_usize)
     });
     let pick_invalid = Callback::new(move |p: Pos<ChoiceRow>| {
-        if let Some(v) = p.to_index().and_then(|i| ON_INVALID.get(i)) {
-            on_invalid.set(*v);
+        if let Some((v, _)) = p.to_index().and_then(|i| ON_INVALID.get(i)) {
+            send(Msg::OnInvalidPicked(*v));
         }
     });
-    let save = Callback::new(move |()| {
-        on_data.run(TrameCommand::WriteValidation {
-            form: ValidationForm {
-                kind: kind.get_untracked(),
-                first: first.get_untracked(),
-                second: second.get_untracked(),
-                on_invalid: on_invalid.get_untracked(),
-                message: message.get_untracked(),
-            },
-        });
-    });
+    let save = Callback::new(move |()| send(Msg::SavePressed));
     let remove = Callback::new(move |()| {
         if let Some(command) = data.rules.with_untracked(SelectionRules::remove_validation) {
             on_data.run(command);
         }
     });
+    let behaviours = ON_INVALID
+        .iter()
+        .map(|(_, words)| ChoiceView::text(ambre_commands::shown(words)))
+        .collect::<Vec<_>>();
     let has_rule = move || data.rules.with(|r| r.validation.is_some());
     view! {
         <Field label=ambre_commands::tr!("Applies to")>
@@ -218,9 +209,9 @@ pub fn validation_section(data: DataSignals, on_data: Callback<TrameCommand>) ->
             let [a, b] = field_names(kind.get());
             view! {
                 <span class="ambre-kit-control" data-reach=reach(panel::VALIDATION_RULE)>
-                    <Field label=a>{text_field(a.to_owned(), first)}</Field>
+                    <Field label=a>{typed_field(a.to_owned(), form, |f| f.first.clone(), move |v| send(Msg::FirstTyped(v)))}</Field>
                     {(!b.is_empty()).then(|| view! {
-                        <Field label=b>{text_field(b.to_owned(), second)}</Field>
+                        <Field label=b>{typed_field(b.to_owned(), form, |f| f.second.clone(), move |v| send(Msg::SecondTyped(v)))}</Field>
                     })}
                 </span>
             }
@@ -230,17 +221,19 @@ pub fn validation_section(data: DataSignals, on_data: Callback<TrameCommand>) ->
             <Field label=ambre_commands::tr!("Invalid entry")>
                 <Select
                     label=label(panel::VALIDATION_ON_INVALID)
-                    choices=vec![
-                        ChoiceView::text(ambre_commands::tr!("Refuse it")),
-                        ChoiceView::text(ambre_commands::tr!("Show a warning")),
-                    ]
+                    choices=behaviours
                     selected=invalid_at
                     on_pick=pick_invalid
                     reach=Reach::Property(panel::VALIDATION_ON_INVALID)
                 />
             </Field>
             <Field label=ambre_commands::tr!(ctxt = "data_panel", "Message")>
-                {text_field(ambre_commands::tr!(ctxt = "data_panel", "Message").to_owned(), message)}
+                {typed_field(
+                    ambre_commands::tr!(ctxt = "data_panel", "Message").to_owned(),
+                    form,
+                    |f| f.message.clone(),
+                    move |v| send(Msg::MessageTyped(v)),
+                )}
             </Field>
         </details>
         <div class="ambre-trame-rule-actions" data-reach=reach(panel::VALIDATION_RULE)>

@@ -6777,3 +6777,9 @@ ambre-toile | src/ui/view/landing.rs | crate::ui::view::landing | ToileView::awa
 ambre-trame | src/logic/formula/render.rs | crate::logic::formula::render | PLAIN_DIGITS | const | std::ops::Range<f64>	math	the magnitudes a literal writes in plain digits
 ambre-trame | src/logic/formula/render.rs | crate::logic::formula::render | render_number() | ret | String	generic	parser, renderer, lexer or freeze tooling over text or bytes
 ambre-trame | src/logic/formula/render.rs | crate::logic::formula::render | render_number(n) | param | f64	math	the number of a literal, as the formula text writes it
+ambre-trame | src/chrome/data_panel.rs | crate::chrome::data_panel | typed_field(name) | param | String	free-text	the accessible name of a text field
+ambre-trame | src/chrome/data_panel.rs | crate::chrome::data_panel | typed_field(on_typed) | param | impl Fn(String)+'static	free-text	the text a person types into the field, as ValidationForm holds it
+ambre-trame | src/chrome/data_panel.rs | crate::chrome::data_panel | typed_field(shown) | param | fn(&ValidationForm)->String	free-text	the text a person types into the field, as ValidationForm holds it
+ambre-trame | src/ui/validation_form_state.rs | crate::ui::validation_form_state | Msg::FirstTyped.0 | field | String	free-text	the text a person types into the field, as ValidationForm holds it
+ambre-trame | src/ui/validation_form_state.rs | crate::ui::validation_form_state | Msg::SecondTyped.0 | field | String	free-text	the text a person types into the field, as ValidationForm holds it
+ambre-trame | src/ui/validation_form_state.rs | crate::ui::validation_form_state | Msg::MessageTyped.0 | field | String	free-text	the text a person types into the field, as ValidationForm holds it

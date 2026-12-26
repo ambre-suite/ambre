@@ -147,7 +147,8 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-233` | `OBS` | The context panel MUST show the validation section and the conditional formatting section only over a selection that holds such a rule, or once the "+" row opened it, between Sort and filter and Sheet. | this spec section 3; `CHROME-436` | `ambre_trame::ui::data_tools::tests::a_data_section_shows_over_a_rule_or_once_opened`; `ambre_trame::tests::chrome_ui::the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest` -- wasm tier, a rule, its form, then the "+" row | none | verified |
 | `TRAME-UI-234` | `OBS` | The "+" row MUST offer each data section and the comments the panel hides. The context menu of a cell MUST reach the two data sections after the merge, and Comment last. | this spec section 3; `CHROME-209`; `CHROME-436` | `ambre_trame::ui::data_tools::tests::the_plus_row_offers_the_hidden_data_sections`; `ambre_trame::ui::data_tools::tests::the_comments_show_over_a_thread_or_once_opened`; `ambre_trame::tests::chrome_ui::the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest` -- wasm tier, a rule, its form, then the "+" row | none | verified |
 | `TRAME-UI-235` | `OBS` | The list of kinds of validation MUST offer each kind the store keeps, and show the kind of the stored rule. | this spec section 3 | `ambre_trame::ui::data_tools::tests::the_list_of_kinds_covers_every_stored_rule` | none | verified |
-| `TRAME-UI-239` | `OBS` | Each control of a data section MUST send one command over the selection the Logic thread last answered, and none before its first answer. A stored rule MUST fill the form with texts that read back as the same rule. | this spec section 3 | `ambre_trame::ui::data_forms::tests::each_control_becomes_one_command_over_the_selection`; `ambre_trame::ui::data_forms::tests::a_stored_rule_fills_the_form`; `ambre_trame::tests::chrome_ui::the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest` -- wasm tier, a rule, its form, then the "+" row | none | verified |
+| `TRAME-UI-239` | `OBS` | Each control of a data section MUST send one command over the selection the Logic thread last answered, and none before its first answer. A stored rule MUST fill the form with texts that read back as the same rule. | this spec section 3 | `ambre_trame::ui::data_forms::tests::each_control_becomes_one_command_over_the_selection`; `ambre_trame::ui::data_forms::tests::a_stored_rule_fills_the_form`; `ambre_trame::ui::validation_form_state::tests::a_save_asks_for_each_value_the_user_gave`; `ambre_trame::ui::validation_form_state::tests::a_repeated_answer_keeps_the_typed_values_and_a_new_selection_drops_them`; `ambre_trame::tests::chrome_ui::the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest` -- wasm tier, a rule, its form, then the "+" row | none | verified |
+| `TRAME-UI-305` | `OBS` | The list of an invalid entry MUST offer to refuse it, to show a warning and to accept it, and MUST show the one the stored rule holds. | this spec section 3; `TRAME-FEAT-020`; `TRAME-FEAT-021` | `ambre_trame::ui::validation_form_state::tests::the_list_offers_each_behaviour_of_an_invalid_entry`; `ambre_trame::ui::validation_form_state::tests::a_rule_that_accepts_an_invalid_entry_fills_the_form_and_saves_the_same` | none | verified |
 
 ### 1.12 Show the values of a list cell
 
@@ -178,7 +179,7 @@ status values are normative in `ambre-spec-template.md`.
   them reads **none exists**.
 * **Boundary.** none: the draft lives on the UI thread, where `UI-THREAD-004` bans a network,
   crypto or persistence path. The committed text reaches the relay sealed (`ZK-001`).
-* **Verification.** 75 `verified`, 8 `unimplemented`. What holds is the commit path into the
+* **Verification.** 76 `verified`, 8 `unimplemented`. What holds is the commit path into the
   document, and where it lands once a peer moves or deletes the lines under it. A native test drives
   `TrameView` key by key, through the commit, the cancel, the fill and the formula bar. The
   validation gate holds through a write, a commit and a merged delta. Three unbuilt rows are the
@@ -343,7 +344,7 @@ pub enum RangeBounds { Exclusive, Inclusive }            // `Exclusive` by defau
 pub enum ValidationOnInvalid {
     Reject,   // block the write (`TRAME-FEAT-020`)
     Warn,     // write, and warn (`TRAME-FEAT-021`)
-    Info,     // mark the cell, and nothing else
+    Info,     // write, and say nothing to the author
 }
 ```
 
