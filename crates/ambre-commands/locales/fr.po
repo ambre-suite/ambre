@@ -55,8 +55,45 @@ msgid "A page takes PNG or JPEG pictures, and one document at a time: Word, Open
 msgstr "Une page accepte des images PNG ou JPEG, et un document à la fois : Word, OpenDocument, HTML ou Markdown."
 
 #: crates/ambre-toile/src/ui/commands.rs
+msgid "A decision of a flow chart"
+msgstr "Une décision d'un organigramme"
+
+#: crates/ambre-toile/src/ui/commands.rs
+msgid "A preparation of a flow chart"
+msgstr "Une préparation d'un organigramme"
+
+#: crates/ambre-toile/src/ui/commands.rs
+msgid "A store of data"
+msgstr "Un stockage de données"
+
+#: crates/ambre-toile/src/chrome/style/slides.rs
+msgid "A4 page"
+msgstr "Page A4"
+
+#: crates/ambre-toile/src/ui/commands.rs
+msgid "Adds a slide after the current one"
+msgstr "Ajoute une diapositive après celle en cours"
+
+#: crates/ambre-toile/src/ui/commands.rs
+msgid "An input or an output of a flow chart"
+msgstr "Une entrée ou une sortie d'un organigramme"
+
+#: crates/ambre-toile/src/chrome/style/slides.rs
+msgid "As the current slide"
+msgstr "Comme la diapositive en cours"
+
+#: crates/ambre-toile/src/ui/commands.rs
+msgid "Draw a slide of the presentation"
+msgstr "Dessiner une diapositive de la présentation"
+
+#: crates/ambre-toile/src/ui/commands.rs
 msgid "Makes one note of each line"
 msgstr "Fait une note de chaque ligne"
+
+#: crates/ambre-toile/src/chrome/style/slides.rs
+#: crates/ambre-toile/src/ui/commands.rs
+msgid "New slide"
+msgstr "Nouvelle diapositive"
 
 #: crates/ambre-toile/src/ui/paste.rs
 msgid "Nothing to paste: no text and no picture was found."
@@ -66,13 +103,137 @@ msgstr "Rien à coller : aucun texte et aucune image trouvés."
 msgid "Nothing to review"
 msgstr "Rien à réviser"
 
+#: crates/ambre-toile/src/ui/panel.rs
+msgid "Layout"
+msgstr "Disposition"
+
+#: crates/ambre-toile/src/ui/panel.rs
+msgid "Along"
+msgstr "Dans la longueur"
+
+#: crates/ambre-toile/src/ui/panel.rs
+msgid "Across"
+msgstr "Dans la largeur"
+
+#: crates/ambre-toile/src/ui/panel.rs
+msgid "Gap"
+msgstr "Espacement"
+
+#: crates/ambre-toile/src/chrome/layout.rs
+msgid "Down"
+msgstr "Dans la hauteur"
+
+#: crates/ambre-toile/src/chrome/layout.rs
+msgid "Free places"
+msgstr "Places libres"
+
+#: crates/ambre-toile/src/chrome/layout.rs
+msgid "In a row"
+msgstr "En ligne"
+
+#: crates/ambre-toile/src/chrome/layout.rs
+msgid "In a column"
+msgstr "En colonne"
+
+#: crates/ambre-toile/src/chrome/layout.rs
+msgid "In rows that wrap"
+msgstr "En lignes qui se suivent"
+
+#: crates/ambre-toile/src/chrome/layout.rs
+msgid "Each element stays where it is put."
+msgstr "Chaque élément reste où il est posé."
+
+#: crates/ambre-toile/src/chrome/layout.rs
+msgid "Fixed"
+msgstr "Fixe"
+
+#: crates/ambre-toile/src/chrome/layout.rs
+msgid "Fit"
+msgstr "Ajustée"
+
+#: crates/ambre-toile/src/chrome/layout.rs
+msgid "At the start"
+msgstr "Au début"
+
+#: crates/ambre-toile/src/chrome/layout.rs
+msgid "In the middle"
+msgstr "Au milieu"
+
+#: crates/ambre-toile/src/chrome/layout.rs
+msgid "At the end"
+msgstr "À la fin"
+
+#: crates/ambre-toile/src/chrome/layout.rs
+msgid "Spread out"
+msgstr "Répartis"
+
+#: crates/ambre-toile/src/chrome/style/sections.rs
+msgid "The frame gives this element its place. Drag it to change the order."
+msgstr "Le cadre donne sa place à cet élément. Faites-le glisser pour changer l’ordre."
+
+#: crates/ambre-toile/src/ui/combine.rs
+msgid "Unite"
+msgstr "Réunir"
+
+#: crates/ambre-toile/src/ui/combine.rs
+msgid "Makes one shape of the selected shapes"
+msgstr "Fait une seule forme des formes sélectionnées"
+
+#: crates/ambre-toile/src/ui/combine.rs
+msgid "Intersect"
+msgstr "Garder l’intersection"
+
+#: crates/ambre-toile/src/ui/combine.rs
+msgid "Keeps the part that all the selected shapes cover"
+msgstr "Garde la partie que couvrent toutes les formes sélectionnées"
+
+#: crates/ambre-toile/src/ui/combine.rs
+msgid "Subtract the top shapes"
+msgstr "Soustraire les formes du dessus"
+
+#: crates/ambre-toile/src/ui/combine.rs
+msgid "Cuts the bottom shape by the shapes above it"
+msgstr "Découpe la forme du dessous avec les formes au-dessus"
+
+#: crates/ambre-toile/src/ui/combine.rs
+msgid "Combine the shapes"
+msgstr "Combiner les formes"
+
+#: crates/ambre-toile/src/ui/combine.rs
+msgid "Combine"
+msgstr "Combiner"
+
+#: crates/ambre-toile/src/ui/combine.rs
+msgid "Combine needs two closed shapes."
+msgstr "Combiner demande deux formes fermées."
+
+#: crates/ambre-toile/src/ui/combine.rs
+msgid "Select two closed and unlocked shapes or more first."
+msgstr "Sélectionnez d’abord au moins deux formes fermées et déverrouillées."
+
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "One note per line"
 msgstr "Une note par ligne"
 
+#: crates/ambre-toile/src/ui/commands.rs
+msgid "Rounded rectangle"
+msgstr "Rectangle arrondi"
+
 #: crates/ambre-toile/src/ui/view/driver.rs
 msgid "Select one unlocked note of two lines or more first."
 msgstr "Sélectionnez d'abord une note déverrouillée d'au moins deux lignes."
+
+#: crates/ambre-toile/src/chrome/style/slides.rs
+msgid "Shape of the new slide"
+msgstr "Format de la nouvelle diapositive"
+
+#: crates/ambre-toile/src/ui/palette.rs
+msgid "Shapes"
+msgstr "Formes"
+
+#: crates/ambre-toile/src/chrome/style/slides.rs
+msgid "Standard, 4:3"
+msgstr "Standard, 4:3"
 
 #: crates/ambre-toile/src/ui/paste.rs
 msgid "This copy holds more items than a board takes at once."
@@ -89,6 +250,10 @@ msgstr "Cette image est trop grande pour être collée."
 #: crates/ambre-toile/src/ui/paste.rs
 msgid "This text is too long for one note. The limit is 20,000 characters."
 msgstr "Ce texte est trop long pour une note. La limite est de 20 000 caractères."
+
+#: crates/ambre-toile/src/chrome/style/slides.rs
+msgid "Wide, 16:9"
+msgstr "Large, 16:9"
 
 #: crates/ambre-app/src/home/row.rs
 msgid "\" for ever?"
@@ -1297,10 +1462,6 @@ msgstr "Effacer le filtre"
 #: crates/ambre-prose/src/ui/commands/titles.rs
 msgid "Clear formatting"
 msgstr "Effacer la mise en forme"
-
-#: crates/ambre-toile/src/ui/commands.rs
-msgid "Clear my reaction"
-msgstr "Retirer ma réaction"
 
 #: crates/ambre-app/src/home/screen.rs
 msgid "Clear the search"
@@ -4547,6 +4708,10 @@ msgstr "Format de nombre"
 msgid "number format"
 msgstr "format de nombre"
 
+#: crates/ambre-toile/src/ui/panel.rs
+msgid "Kinds of number"
+msgstr "Types de numérotation"
+
 #: crates/ambre-prose/src/ui/panel.rs crates/ambre-prose/src/ui/slash.rs
 msgid "Numbered list"
 msgstr "Liste numérotée"
@@ -5298,6 +5463,10 @@ msgstr "Réépingler et écrire"
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "React: celebrate"
 msgstr "Réagir : bravo"
+
+#: crates/ambre-toile/src/ui/commands.rs
+msgid "Vote"
+msgstr "Voter"
 
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "React: check"
@@ -8396,6 +8565,22 @@ msgstr "Connecté aujourd’hui"
 msgid "Signed in {}"
 msgstr "Connecté le {}"
 
+#: crates/ambre-toile/src/ui/a11y.rs crates/ambre-toile/src/ui/panel.rs
+msgid "Diamond"
+msgstr "Losange"
+
+#: crates/ambre-toile/src/ui/a11y.rs crates/ambre-toile/src/ui/panel.rs
+msgid "Parallelogram"
+msgstr "Parallélogramme"
+
+#: crates/ambre-toile/src/ui/a11y.rs crates/ambre-toile/src/ui/panel.rs
+msgid "Cylinder"
+msgstr "Cylindre"
+
+#: crates/ambre-toile/src/ui/a11y.rs crates/ambre-toile/src/ui/panel.rs
+msgid "Hexagon"
+msgstr "Hexagone"
+
 #: crates/ambre-app/src/shell/devices_section.rs
 msgid "{}, used today"
 msgstr "{}, utilisé aujourd’hui"
@@ -8638,6 +8823,86 @@ msgstr "Le canal disparaît pour tous ses membres, avec ses messages et ses fich
 #: crates/ambre-app/src/shell/deletion_dialog.rs
 msgid "The space goes for every member, with its channels, its messages and its files. Nobody can restore it."
 msgstr "L’espace disparaît pour tous ses membres, avec ses canaux, ses messages et ses fichiers. Personne ne peut le rétablir."
+
+#: crates/ambre-toile/src/ui/commands.rs
+msgid "Straight line"
+msgstr "Ligne droite"
+
+#: crates/ambre-toile/src/ui/commands.rs
+msgid "Elbow line"
+msgstr "Ligne coudée"
+
+#: crates/ambre-toile/src/ui/commands.rs
+msgid "Curved line"
+msgstr "Ligne courbe"
+
+#: crates/ambre-toile/src/ui/commands.rs
+msgid "Arrowhead at the start"
+msgstr "Pointe au début"
+
+#: crates/ambre-toile/src/ui/commands.rs
+msgid "Arrowhead at the end"
+msgstr "Pointe à la fin"
+
+#: crates/ambre-toile/src/ui/commands.rs
+msgid "Straight arrow"
+msgstr "Flèche droite"
+
+#: crates/ambre-toile/src/ui/commands.rs
+msgid "Elbow arrow"
+msgstr "Flèche coudée"
+
+#: crates/ambre-toile/src/ui/commands.rs
+msgid "Curved arrow"
+msgstr "Flèche courbe"
+
+#: crates/ambre-toile/src/ui/commands.rs
+msgid "An arrow with square bends"
+msgstr "Une flèche aux angles droits"
+
+#: crates/ambre-toile/src/ui/palette.rs
+msgid "Kinds of arrow"
+msgstr "Types de flèche"
+
+#: crates/ambre-toile/src/chrome/style/sections.rs
+msgid "Arrowheads"
+msgstr "Pointes"
+
+#: crates/ambre-toile/src/ui/view/driver.rs
+msgid "Select an arrow first."
+msgstr "Sélectionnez d’abord une flèche."
+
+#: crates/ambre-toile/src/ui/a11y.rs
+msgid "{} arrows selected"
+msgstr "{} flèches sélectionnées"
+
+#: crates/ambre-toile/src/ui/panel.rs
+msgid "React"
+msgstr "Réagir"
+
+#: crates/ambre-toile/src/ui/panel.rs
+msgid "Reactions"
+msgstr "Réactions"
+
+#: crates/ambre-toile/src/ui/panel.rs
+msgid "Edit link..."
+msgstr "Modifier le lien..."
+
+#: crates/ambre-toile/src/ui/panel.rs
+msgid "A frame on this board"
+msgstr "Un cadre de ce tableau"
+
+#: crates/ambre-toile/src/ui/panel.rs
+msgid "Another document"
+msgstr "Un autre document"
+
+#: crates/ambre-toile/src/ui/panel.rs
+msgid "Edit your comment"
+msgstr "Modifier votre commentaire"
+
+#: crates/ambre-toile/src/ui/panel.rs
+msgid "edited"
+msgstr "modifié"
 
 #: crates/ambre-trame/src/message/event/refusal.rs
 msgid "another range already has that name"

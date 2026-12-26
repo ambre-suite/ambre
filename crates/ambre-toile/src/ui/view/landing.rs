@@ -86,14 +86,9 @@ impl Landing {
 /// click had no drag to preview.
 fn draft_of(cmd: &ToileCommand) -> Option<Preview> {
     match cmd {
-        ToileCommand::CreateElement {
-            kind: ElementKind::Shape(kind),
-            at,
-            size,
-            ..
-        } => Some(Preview::Shape {
-            kind: *kind,
-            rect: Rect::from_origin_size(*at, *size),
+        ToileCommand::DrawShape { shape, area, .. } => Some(Preview::Shape {
+            shape: *shape,
+            area: *area,
         }),
         _ => None,
     }
@@ -119,7 +114,10 @@ impl ToileView {
         cmd: &mut ToileCommand,
         shown: Option<Preview>,
     ) -> Option<(ambre_bus::Token<ElementCreation>, Option<Preview>)> {
-        let ToileCommand::CreateElement { correlate, .. } = cmd else {
+        let (ToileCommand::CreateElement { correlate, .. }
+        | ToileCommand::DrawFrame { correlate, .. }
+        | ToileCommand::DrawShape { correlate, .. }) = cmd
+        else {
             return None;
         };
         let token = self.next_create_token;
@@ -287,6 +285,7 @@ impl ToileView {
         // A refused note or text opens no editor, early or late.
         if matches!(ev, ToileEvent::Error(_)) {
             self.edit_open_on_create = None;
+            self.select_on_create = None;
         }
         let Some(landing) = self.landing.as_mut() else {
             return;

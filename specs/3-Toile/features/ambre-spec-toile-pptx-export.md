@@ -84,7 +84,9 @@ feature holds the writer, so the Main instance links the model alone (`ARCH-078`
 pub struct Deck { pub size: SlideSize, pub slides: Vec<Slide> }
 pub struct Slide { pub name: String, pub items: Vec<Item>, pub notes: String }
 pub enum Item { Shape(Shape), Picture(Picture), Connector(Connector) }
-pub enum Geometry { Rect, RoundRect { radius: PrintLength<Pt> }, Ellipse, Triangle, Line, Freeform(Vec<PathSegment>) }
+pub enum Geometry { Rect, RoundRect { radius: PrintLength<Pt> }, Ellipse, Triangle, Diamond, Line,
+    Parallelogram { lean: PrintLength<Pt> }, Hexagon { lean: PrintLength<Pt> },
+    Cylinder { lid: PrintLength<Pt> }, Freeform(Vec<PathSegment>) }
 
 // ambre_pptx, behind the `codec` feature
 pub fn write(deck: &Deck) -> Result<Payload<FileBytes>, PptxError>;
@@ -95,7 +97,9 @@ pub fn write(deck: &Deck) -> Result<Payload<FileBytes>, PptxError>;
 | On the board | In the file | Outcome in the report |
 |---|---|---|
 | a rectangle, an ellipse, a triangle, a line | the preset of the same name, with its fill, line and rotation | carried |
-| the label of a rectangle, an ellipse or a triangle | the text of the shape, wrapped, in the ink, size and weight the board draws | carried |
+| a diamond, a parallelogram, a cylinder, a hexagon | the preset of the same outline, its adjust value set to the slant or the lid the board draws, with its fill, line and rotation (`TOILE-IO-222`) | carried |
+| an arrow on the top or the bottom of a hexagon | a connection shape bound to the right corner of that side, since the preset has no site at its middle | carried |
+| the label of a closed shape | the text of the shape, wrapped, in the ink, size and weight the board draws | carried |
 | a vector path | a custom geometry of the same path | carried |
 | a text | a text box: its face, size, ink and emphasis, left editable | carried |
 | a picture with its pixels | an embedded PNG, one part per distinct picture | carried |

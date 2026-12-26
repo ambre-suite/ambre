@@ -1963,7 +1963,7 @@ fn the_page_menu_lists_the_rows_of_the_mockup_and_ends_on_its_note() {
         .filter_map(|e| match e {
             MenuEntry::Item(item) => Some(Some(item.command())),
             MenuEntry::Separator => Some(None),
-            MenuEntry::Note(_) => None,
+            MenuEntry::Note(_) | MenuEntry::Row(_) => None,
         })
         .collect();
     assert_eq!(

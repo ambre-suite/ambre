@@ -40,6 +40,8 @@ fn drawn(body: Body, style: ElementStyle) -> Vec<DrawOp> {
             link: None,
             frame: None,
             group: None,
+            laid: None,
+            placed_by: Default::default(),
         })],
     };
     let view = BoardView {

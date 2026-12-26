@@ -266,8 +266,13 @@ impl ToileState {
     /// blob the decoder refuses is a record this build cannot read.
     pub(crate) fn note_undecodable(&self, bytes: &[u8]) {
         if !bytes.is_empty() {
-            self.undecodable.set(true);
+            self.note_unread();
         }
+    }
+
+    /// Note a stored value this build cannot read.
+    pub(crate) fn note_unread(&self) {
+        self.undecodable.set(true);
     }
 
     /// Drain the flag into the one event that carries it to the user, or nothing

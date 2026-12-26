@@ -10,7 +10,7 @@ use ambre_chrome::{CommandHandler, KeyRoute, KeyTarget, Toasts};
 use ambre_core::PasteForm;
 use ambre_toile::chrome::{BoardFind, ToileDialogs, ToileHandler};
 use ambre_toile::ui::Tool;
-use ambre_toile::ui::menu_bar::{ZOOM_FIT, ZOOM_TO_SELECTION};
+use ambre_toile::ui::menu_bar::{NEW_SLIDE, ZOOM_FIT, ZOOM_TO_SELECTION};
 use leptos::prelude::*;
 use wasm_bindgen_test::*;
 
@@ -62,6 +62,36 @@ fn the_zoom_to_selection_chord_runs_on_the_board_and_yields_to_a_text_field() {
         KeyRoute::Yield
     ));
     assert_eq!(h.menu_cmd.get_untracked(), None);
+}
+
+/// `TOILE-UI-551`, `UI-THREAD-093`: `Ctrl+M` runs New slide, on the board and
+/// from a text field. The command key and M stay the system's, and a bare M
+/// arms the comment tool.
+#[wasm_bindgen_test]
+fn ctrl_and_m_add_a_slide_and_the_command_key_does_not() {
+    let press = |ctrl: bool, meta: bool| {
+        let init = web_sys::KeyboardEventInit::new();
+        init.set_key("m");
+        init.set_code("KeyM");
+        init.set_ctrl_key(ctrl);
+        init.set_meta_key(meta);
+        let ev = web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init).ok();
+        let chord = ev.and_then(|ev| ambre_chrome::keybinding_from_event(&ev));
+        let mut keymap = ambre_chrome::commands::Keymap::new();
+        ambre_toile::chrome::bind_keys(&mut keymap);
+        chord.and_then(|chord| keymap.resolve(chord))
+    };
+    assert_eq!(press(false, true), None, "the system minimises the window");
+    assert_eq!(
+        press(false, false),
+        Some(ambre_toile::ui::palette::TOOL_COMMENT)
+    );
+    assert_eq!(press(true, false), Some(NEW_SLIDE));
+    for target in [KeyTarget::Canvas, KeyTarget::TextField] {
+        let h = handler();
+        assert!(matches!(h.on_key(NEW_SLIDE, target), KeyRoute::Run(_)));
+        assert_eq!(h.menu_cmd.get_untracked(), Some(NEW_SLIDE));
+    }
 }
 
 /// `CHROME-303`: each row of Export whose label ends on an ellipsis asks its
@@ -143,7 +173,7 @@ fn each_tool_row_of_the_palette_arms_its_tool() {
         assert_eq!(command_for_tool(h.tool.get_untracked()), Some(command.id));
         assert_eq!(h.menu_cmd.get_untracked(), None, "the view runs no tool");
     }
-    assert_eq!(tools, 11, "the tools the registry declares");
+    assert_eq!(tools, 22, "the tools the registry declares");
 }
 
 /// `TOILE-UI-544`: Copy, Cut and Paste of a menu or of the palette take the

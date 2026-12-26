@@ -48,7 +48,8 @@ fn a_press_that_trembles_is_a_click() {
         let mut rig = Rig::with_stickies(&[]);
         rig.view.cam.zoom =
             ambre_core::Scale::<ambre_core::Board, ambre_core::View>::positive(zoom);
-        rig.view.set_tool(Tool::Shape(ShapeKind::Rect));
+        rig.view
+            .set_tool(Tool::Shape(crate::message::DrawnShape::Rectangle));
         drag_by(&mut rig, (300.0, 200.0), (2.0, 2.0), ModifierKeys::NONE);
         assert_eq!(
             created(&mut rig),
@@ -76,7 +77,8 @@ fn a_drag_past_the_tremble_follows_the_pointer_from_the_press() {
         let mut rig = Rig::with_stickies(&[]);
         rig.view.cam.zoom =
             ambre_core::Scale::<ambre_core::Board, ambre_core::View>::positive(zoom);
-        rig.view.set_tool(Tool::Shape(ShapeKind::Rect));
+        rig.view
+            .set_tool(Tool::Shape(crate::message::DrawnShape::Rectangle));
         drag_by(&mut rig, (300.0, 200.0), (20.0, 16.0), ModifierKeys::NONE);
         let size = created(&mut rig);
         assert!(
@@ -119,7 +121,7 @@ fn created(rig: &mut Rig) -> kurbo::Size {
     let sizes: Vec<_> = sent
         .iter()
         .filter_map(|c| match c {
-            ToileCommand::CreateElement { size, .. } => Some(*size),
+            ToileCommand::DrawShape { area, .. } => Some(area.rect.size()),
             _ => None,
         })
         .collect();

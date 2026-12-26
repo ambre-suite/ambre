@@ -299,12 +299,13 @@ impl ToileView {
         self.find_hits.clear();
         self.find_focus = None;
         self.pending_find_focus = None;
-        self.pending_comment_focus = None;
+        self.pending_recentre = None;
         self.clear_comments();
         self.clear_deck();
         self.editor = None;
         self.edit_pending_open = None;
         self.edit_open_on_create = None;
+        self.select_on_create = None;
         self.edit_typed.clear();
         self.edit_closing = false;
         self.edit_dirty = false;

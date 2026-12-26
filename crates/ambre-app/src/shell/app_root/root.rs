@@ -120,11 +120,9 @@ pub(crate) fn AppRoot() -> impl IntoView {
         toile_active_tool,
         toile_cursor,
         toile_style_model,
-        toile_restyle,
-        toile_place,
+        toile_panel_edits,
         toile_board,
         toile_float_bar,
-        toile_quick_style,
         shell_cover,
         toile_comments,
         toile_deck,
@@ -701,11 +699,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
             model: toile_style_model,
             scope: toile_ctx_scope,
             on_command,
-            restyle: toile_restyle,
-            on_text: Callback::new(move |edit| {
-                toile_quick_style.set(Some(toile_chrome::StyleEdit::Text(edit)));
-            }),
-            place: toile_place,
+            edits: toile_panel_edits,
             board: toile_board,
             deck: toile_deck,
             stats: sel_stats_toile,
@@ -1286,9 +1280,8 @@ pub(crate) fn AppRoot() -> impl IntoView {
         // client anchor into `toile_float_bar` each frame). Its command buttons
         // reuse the shared `on_command` path, a strict subset of the context menu.
         // The style controls (fill, text colour, font, size, bold, italic) seed from
-        // the inspector `toile_style_model`. They write single-field `StyleEdit`
-        // edits the view turns into a live-based `RestyleElements` over the
-        // selection.
+        // the inspector `toile_style_model`. Each writes the one field it
+        // changed, as the panel does.
         {boot_is_toile.then(|| view! {
             <toile_chrome::EditingSurfaces present=present_toile>
                 <WriterOnly>
@@ -1298,9 +1291,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                         sheet=phone_sheet
                         model=toile_style_model
                         on_command=on_command
-                        on_style=Callback::new(move |s: toile_chrome::StyleEdit| {
-                            toile_quick_style.set(Some(s))
-                        })
+                        edits=toile_panel_edits
                     />
                 </WriterOnly>
             </toile_chrome::EditingSurfaces>

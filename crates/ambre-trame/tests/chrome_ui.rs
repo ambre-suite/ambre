@@ -646,7 +646,9 @@ fn item_commands(
         .iter()
         .filter_map(|e| match e {
             ambre_chrome::MenuEntry::Item(item) => Some(item.command()),
-            ambre_chrome::MenuEntry::Separator | ambre_chrome::MenuEntry::Note(_) => None,
+            ambre_chrome::MenuEntry::Separator
+            | ambre_chrome::MenuEntry::Note(_)
+            | ambre_chrome::MenuEntry::Row(_) => None,
         })
         .collect()
 }

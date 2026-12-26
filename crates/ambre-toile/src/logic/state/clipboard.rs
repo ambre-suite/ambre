@@ -3,6 +3,7 @@
 //! id-free [`ClipboardPayload`] (subtrees, slot-referenced connectors and
 //! membership) and rematerialized with fresh ids.
 
+use ambre_core::Payload;
 use ambre_core::crdt::CrdtName;
 use ambre_core::hash::{HashMap, HashSet};
 use ambre_core::index::{IdxVec, Pos};
@@ -12,23 +13,44 @@ use loro::{LoroMap, LoroMovableList, LoroText, LoroValue};
 
 use crate::ToileError;
 use crate::logic::command::{
-    ClipConnector, ClipElement, ClipMembership, ClipSlot, ClipValue, ClipboardPayload, ToileEvent,
-    ToileOutcome,
+    ClipBytes, ClipConnector, ClipElement, ClipMembership, ClipSlot, ClipValue, ClipboardPayload,
+    ToileEvent, ToileOutcome,
 };
 use crate::logic::interop::Limits;
 use ambre_core::id::{Connector, Element, Id};
 
+use crate::logic::document::layout_keys;
 use crate::logic::document::values::{ElementKind, NodeId};
 
 use super::ToileState;
-use super::codec::{body_of, capture_scalars, kind_of, map_str, write_clip_fields};
-use super::names::{ConnectorKey, ElementKey, FieldValues, Fields, Root};
+use super::codec::{body_of, capture_scalars, clip_style, kind_of, map_str, write_clip_fields};
+use super::names::{ConnectorKey, ElementKey, FieldValues, Fields, Root, entry_in};
+
+/// The layout rule of a frame, whole under one word (`TOILE-FEAT-131`).
+fn clip_layout(em: &Fields<ElementKey>) -> Option<(ElementKey, ClipValue)> {
+    let rule = postcard::to_allocvec(&layout_keys::read(em)?).ok()?;
+    let rule = ClipValue::Bin(Payload::<ClipBytes>::new(rule));
+    Some((ElementKey::Autolayout, rule))
+}
+
+/// Give a pasted frame the layout rule it was copied with (`TOILE-FEAT-131`).
+fn write_clip_layout(em: &Fields<ElementKey>, clip: &ClipElement) {
+    let rule = clip.fields.iter().find_map(|(key, value)| match value {
+        ClipValue::Bin(bytes) if *key == ElementKey::Autolayout => {
+            postcard::from_bytes(bytes.as_bytes()).ok()
+        }
+        _ => None,
+    });
+    if rule.is_some() && kind_of(em) == ElementKind::Frame {
+        let _ = layout_keys::write(em, rule.as_ref());
+    }
+}
 
 impl ToileState {
     /// Copy + paste fused into a single undo item, offset by `delta`.
     pub(super) fn duplicate_elements(&mut self, ids: &[Id<Element>], delta: Vec2) -> ToileOutcome {
-        let payload = self.build_clipboard(ids);
-        self.insert_clipboard(&payload, delta)
+        let (payload, originals) = self.build_clipboard(ids);
+        self.insert_clipboard(&payload, delta, &originals)
     }
 
     /// The delete half of a cut: remove what the copy of `ids` took
@@ -53,8 +75,12 @@ impl ToileState {
     /// Snapshot a selection and its content into an id-free [`ClipboardPayload`].
     /// Elements are captured in z-order and referenced by slot; connectors survive
     /// only when both endpoints are captured; group / frame membership is remapped
-    /// to slots.
-    pub(super) fn build_clipboard(&self, ids: &[Id<Element>]) -> ClipboardPayload {
+    /// to slots. The second half names the element each slot copies: the
+    /// payload crosses boards, so it holds no id.
+    pub(super) fn build_clipboard(
+        &self,
+        ids: &[Id<Element>],
+    ) -> (ClipboardPayload, Vec<Id<Element>>) {
         // A copied group and a copied frame carry their members, at any depth.
         let mut set: HashSet<Id<Element>> = HashSet::default();
         for id in ids {
@@ -95,10 +121,22 @@ impl ToileState {
             let mut fields = match em.as_ref().map(|em| em.map().get_deep_value()) {
                 Some(LoroValue::Map(f)) => {
                     let f = FieldValues::<ElementKey>::new(&f);
-                    capture_scalars(f, ElementKey::ALL, &[ElementKey::Notes])
+                    capture_scalars(f, ElementKey::ALL, &[ElementKey::Notes, ElementKey::Style])
                 }
                 _ => Vec::new(),
             };
+            // A member of a laid-out frame travels from where it is drawn.
+            if let Some(drawn) = self.solved.get(id) {
+                for (key, value) in &mut fields {
+                    match key {
+                        ElementKey::X => *value = ClipValue::F64(drawn.x0),
+                        ElementKey::Y => *value = ClipValue::F64(drawn.y0),
+                        _ => {}
+                    }
+                }
+            }
+            fields.extend(em.as_ref().map(clip_style));
+            fields.extend(em.as_ref().and_then(clip_layout));
             // The deep value of a body is its letters alone. One that sets
             // looks travels whole (`TOILE-UI-505`).
             if let Some(body) = em.as_ref().and_then(body_of).filter(|b| !b.is_plain())
@@ -136,7 +174,10 @@ impl ToileState {
         let conns = self.doc.get_map(Root::Connectors.as_str());
         let mut connectors = Vec::new();
         for (id, under) in arrows {
-            let Some(LoroValue::Map(f)) = conns.get(id.as_str()).map(|v| v.get_deep_value()) else {
+            let Some(cm) = entry_in::<ConnectorKey>(&conns, id) else {
+                continue;
+            };
+            let LoroValue::Map(f) = cm.map().get_deep_value() else {
                 continue;
             };
             let f = FieldValues::<ConnectorKey>::new(&f);
@@ -145,27 +186,30 @@ impl ToileState {
             if let (Some(&from_slot), Some(&to_slot)) =
                 (slot(ConnectorKey::From), slot(ConnectorKey::To))
             {
+                let mut fields = capture_scalars(
+                    f,
+                    ConnectorKey::ALL,
+                    &[ConnectorKey::From, ConnectorKey::To, ConnectorKey::Style],
+                );
+                fields.push(clip_style(&cm));
                 connectors.push(ClipConnector {
                     under,
                     from_slot,
                     to_slot,
-                    fields: capture_scalars(
-                        f,
-                        ConnectorKey::ALL,
-                        &[ConnectorKey::From, ConnectorKey::To],
-                    ),
+                    fields,
                 });
             }
         }
 
-        ClipboardPayload {
+        let payload = ClipboardPayload {
             elements,
             connectors,
             membership,
             origin: origin.unwrap_or_default(),
             // A duplicate stays on its board, and a copy adds them.
             pictures: Vec::new(),
-        }
+        };
+        (payload, order)
     }
 
     /// Any page can write the private type. A paste is held to the count one
@@ -182,10 +226,12 @@ impl ToileState {
 
     /// Materialize a clipboard payload with fresh ids, offset by `offset`, pushed
     /// above the current top of the z-order. One `doc.commit()` -> one undo item.
+    /// `originals` names what each slot copies, for a duplicate alone.
     pub(super) fn insert_clipboard(
         &mut self,
         payload: &ClipboardPayload,
         offset: Vec2,
+        originals: &[Id<Element>],
     ) -> ToileOutcome {
         if payload.elements.is_empty() {
             return ToileOutcome::display_only(Vec::new());
@@ -231,8 +277,13 @@ impl ToileState {
             };
             // A key the schema does not name was skipped when the payload was
             // read, like a dangling slot.
-            let fields = clip.fields.iter().map(|(key, value)| (*key, value));
+            let fields = clip
+                .fields
+                .iter()
+                .filter(|(key, _)| *key != ElementKey::Autolayout)
+                .map(|(key, value)| (*key, value));
             write_clip_fields(&em, fields, offset);
+            write_clip_layout(&em, clip);
             // A copy is a birth: a kind that carries a body is born with one,
             // even when the copied map held none (`TOILE-313`).
             if kind_of(&em).carries_body() && em.get(ElementKey::Body).is_none() {
@@ -285,6 +336,8 @@ impl ToileState {
             .cloned()
             .collect();
         self.settle_in_frames(&roots, &created.iter().cloned().collect());
+        let before = self.slide_order();
+        self.order_copies(originals, new_ids.as_slice());
         self.doc.commit();
 
         let mut display: Vec<ToileEvent> = created
@@ -297,6 +350,7 @@ impl ToileState {
         display.push(ToileEvent::Copied(roots));
         display.push(self.viewport_event());
         display.push(self.undo_state_event());
+        display.extend(self.deck_change(&before));
         self.emit_with_update(display)
     }
 

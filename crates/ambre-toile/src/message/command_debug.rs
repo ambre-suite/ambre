@@ -31,11 +31,12 @@ impl fmt::Debug for ToileCommand {
             Self::MoveElements { ids, delta } => fields!("MoveElements", ids, delta),
             Self::AlignElements { ids, op } => fields!("AlignElements", ids, op),
             Self::ResizeElement { id, new } => fields!("ResizeElement", id, new),
+            Self::PlaceElement { id, field } => fields!("PlaceElement", id, field),
             Self::RotateElement { id, radians } => fields!("RotateElement", id, radians),
             Self::RequestMedia { hashes, resolution } => {
                 fields!("RequestMedia", hashes, resolution)
             }
-            Self::RestyleElements { ids, style } => fields!("RestyleElements", ids, style),
+            Self::RestyleElements { ids, edits } => fields!("RestyleElements", ids, edits),
             Self::DeleteElements { ids } => fields!("DeleteElements", ids),
             Self::CutElements { ids } => fields!("CutElements", ids),
             Self::SetText { id, base, text } => fields!("SetText", id, base, text),
@@ -54,6 +55,13 @@ impl fmt::Debug for ToileCommand {
                 .field("name", &ambre_core::RedactedChars::of(name))
                 .finish(),
             Self::SetSlideOrder { order } => fields!("SetSlideOrder", order),
+            Self::AddSlide { near, at, format } => fields!("AddSlide", near, at, format),
+            Self::DrawShape {
+                shape,
+                area,
+                correlate,
+            } => fields!("DrawShape", shape, area, correlate),
+            Self::DrawFrame { area, correlate } => fields!("DrawFrame", area, correlate),
             Self::SetDocumentLocale { locale } => fields!("SetDocumentLocale", locale),
             Self::SeedNewDocument => f.write_str("SeedNewDocument"),
             Self::EditBoard(edit) => tuple!("EditBoard", edit),
@@ -72,8 +80,9 @@ impl fmt::Debug for ToileCommand {
                 .field("base", &ambre_core::RedactedChars::of(base))
                 .field("delta", delta)
                 .finish(),
-            Self::SetAutoLayout { frame, layout } => fields!("SetAutoLayout", frame, layout),
-            Self::ReactAll { targets, reaction } => fields!("ReactAll", targets, reaction),
+            Self::EditLayout { frame, edit } => fields!("EditLayout", frame, edit),
+            Self::StepInLayout { id, step } => fields!("StepInLayout", id, step),
+            Self::ToggleReaction { targets, kind } => fields!("ToggleReaction", targets, kind),
             Self::CreateComment { anchor, body, ts } => f
                 .debug_struct("CreateComment")
                 .field("anchor", anchor)
@@ -90,7 +99,8 @@ impl fmt::Debug for ToileCommand {
                 thread,
                 message,
                 delta,
-            } => fields!("EditComment", thread, message, delta),
+                ts,
+            } => fields!("EditComment", thread, message, delta, ts),
             Self::ResolveThread { thread, state } => fields!("ResolveThread", thread, state),
             Self::ReadComments { thread } => fields!("ReadComments", thread),
             Self::ReadDeck => f.write_str("ReadDeck"),
@@ -100,7 +110,12 @@ impl fmt::Debug for ToileCommand {
                 size,
                 theme,
             } => fields!("PictureSlides", frames, size, theme),
-            Self::BooleanOp { op, ids, sources } => fields!("BooleanOp", op, ids, sources),
+            Self::BooleanOp {
+                op,
+                ids,
+                sources,
+                correlate,
+            } => fields!("BooleanOp", op, ids, sources, correlate),
             Self::Undo => f.write_str("Undo"),
             Self::Redo => f.write_str("Redo"),
             Self::CreateConnector {
@@ -127,7 +142,8 @@ impl fmt::Debug for ToileCommand {
             } => fields!("RetargetConnector", id, endpoint, to, anch),
             Self::DeleteNodes { nodes } => fields!("DeleteNodes", nodes),
             Self::SetLink { id, link } => fields!("SetLink", id, link),
-            Self::RestyleConnectors { ids, style } => fields!("RestyleConnectors", ids, style),
+            Self::RestyleConnectors { ids, edits } => fields!("RestyleConnectors", ids, edits),
+            Self::EditWires { ids, edit } => fields!("EditWires", ids, edit),
             Self::SetConnectorLabel { id, base, text } => f
                 .debug_struct("SetConnectorLabel")
                 .field("id", id)

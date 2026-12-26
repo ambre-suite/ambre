@@ -6,6 +6,7 @@ use ambre_core::{Bounded, FontWeight, OrderedStyle};
 
 fn model() -> StyleModel {
     StyleModel {
+        wire: None,
         text: Some(TextShown {
             align: Reading::Uniform(TextAlign::Center),
             place: Reading::Mixed,
@@ -14,11 +15,15 @@ fn model() -> StyleModel {
         }),
         base: ElementStyle::default(),
         mixed: Default::default(),
-        kind: Styled::Elements,
+        on: Styled::Elements(Vec::new()),
         placement: None,
         lone: None,
         kinds: Vec::new(),
         drawn_size: None,
+        marks: Default::default(),
+        layout: None,
+        combines: Default::default(),
+        locks: Default::default(),
     }
 }
 
@@ -70,6 +75,32 @@ fn a_list_of_any_number_style_holds_the_button_of_the_numbers() {
         Reading::Uniform(Some(ListKind::Ordered(OrderedStyle::LowerAlpha)));
     assert_eq!(held(&model, &changes(panel::NUMBERS)[0]), Held::All);
     assert_eq!(held(&model, &changes(panel::BULLETS)[0]), Held::Nowhere);
+}
+
+/// `TOILE-UI-580`: each style of number has its seat, which holds that style
+/// alone. A press on Numbers takes any of them off.
+#[test]
+fn each_style_of_number_has_its_seat() {
+    let seats = changes(panel::NUMBERING);
+    assert_eq!(seats.len(), 5);
+    for (at, seat) in seats.iter().enumerate() {
+        let TextEdit::List(kind) = seat else {
+            panic!("a seat of the numbers writes a list: {seat:?}")
+        };
+        let mut model = model();
+        model.text.as_mut().expect("a text").list = Reading::Uniform(*kind);
+        let held: Vec<_> = seats.iter().map(|seat| seated(&model, seat)).collect();
+        for (other, held) in held.into_iter().enumerate() {
+            let wanted = if other == at {
+                Held::All
+            } else {
+                Held::Nowhere
+            };
+            assert_eq!(held, wanted, "seat {other} over the style {at}");
+        }
+        let numbers = &changes(panel::NUMBERS)[0];
+        assert_eq!(press(&model, numbers), TextEdit::List(None));
+    }
 }
 
 /// `TOILE-UI-515`: each alignment has its seat, and a level waits for a list.

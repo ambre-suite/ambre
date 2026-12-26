@@ -47,9 +47,10 @@ status values are normative in `ambre-spec-template.md`. The prefix is `TOILE-IO
 | `TOILE-IO-168` | `FAIL` | Given a picture the board cannot decode, the import MUST land nothing in its place and name it in the report. | this spec section 3; `INTEROP-003` | `ambre_pptx::read::tests::a_picture_of_another_encoding_is_named_as_dropped`; `ambre_toile::logic::interop::deck_import::tests::a_jpeg_without_its_thumbnail_is_named_as_dropped` | none | verified |
 | `TOILE-IO-169` | `POST` | A connector with a free end MUST land as a line between its two ends, named as approximated. | this spec section 3 | `ambre_toile::logic::interop::deck_import::tests::a_connector_with_a_free_end_lands_as_a_line` | none | verified |
 | `TOILE-IO-170` | `POST` | A text that lands as a text element MUST keep its alignment and its place in height. | this spec section 3; `TOILE-IO-215` | `ambre_toile::logic::interop::deck_import::tests::a_text_keeps_its_side_and_its_place_wherever_it_lands` -- a centred text box and the text of a line at the bottom | none | verified |
-| `TOILE-IO-203` | `POST` | The text of a rectangle, an ellipse or a triangle that a fill or a line paints MUST land as its label, with its size, its ink, its emphasis, its alignment and its place in height. | this spec section 3; `features/ambre-spec-toile-elements.md`, `TOILE-309`, `TOILE-310` | `ambre_toile::logic::interop::deck_import::tests::a_painted_shape_takes_its_text_as_its_label` -- the label, its size, its ink and its weight, no text element, and no report entry; `::a_text_keeps_its_side_and_its_place_wherever_it_lands` -- a label at the top left; `ambre_toile::logic::state::import::pptx_tests::a_shape_label_leaves_in_its_shape_and_comes_back_as_its_label` -- through the reader, from a file the writer wrote | none | verified |
+| `TOILE-IO-203` | `POST` | The text of a closed shape that a fill or a line paints MUST land as its label, with its size, its ink, its emphasis, its alignment and its place in height. | this spec section 3; `features/ambre-spec-toile-elements.md`, `TOILE-309`, `TOILE-310` | `ambre_toile::logic::interop::deck_import::tests::a_painted_shape_takes_its_text_as_its_label` -- the label, its size, its ink and its weight, no text element, and no report entry; `::a_text_keeps_its_side_and_its_place_wherever_it_lands` -- a label at the top left; `ambre_toile::logic::state::import::pptx_tests::a_shape_label_leaves_in_its_shape_and_comes_back_as_its_label` -- through the reader, from a file the writer wrote | none | verified |
 | `TOILE-IO-204` | `POST` | The text of a shape with no area to hold a label, and of a box no paint draws, MUST land as a text element, in the box its file gives it. | this spec section 3; `TOILE-IO-203` | `ambre_toile::logic::interop::deck_import::tests::a_text_keeps_its_side_and_its_place_wherever_it_lands` -- the text of a line and a centred text box | none | verified |
 | `TOILE-IO-220` | `POST` | Each run and each paragraph of a file MUST land in the look its chain gives it: its own, then the list style of its level, up to the master. | this spec section 3 | `ambre_pptx::read::text::tests::a_paragraph_takes_its_marker_and_its_look_from_the_chain`; `ambre_pptx::fixtures::a_body_placeholder_keeps_its_bold_line_and_its_bullets` -- two real writers; `ambre_pptx::read::odp::tests::the_looks_of_a_text_read_run_by_run_and_paragraph_by_paragraph` -- the OpenDocument reader | none | verified |
+| `TOILE-IO-224` | `POST` | The text colour a shape style names MUST come before the default of the document and of the master. | this spec section 3; `TOILE-IO-220` | `ambre_pptx::read::text::tests::the_colour_of_the_shape_style_comes_before_the_default_of_the_document` -- a list style of the shape and a run come before both, and a style of no colour leaves the default | none | verified |
 | `TOILE-IO-221` | `POST` | A link, a highlight, a superscript and a list that starts past one MUST be named as approximated, once a text. | this spec section 3; `INTEROP-003` | `ambre_pptx::read::text::tests::a_link_and_a_list_that_starts_past_one_are_named`; `ambre_pptx::read::odp::tests::what_the_deck_cannot_hold_is_named_as_the_powerpoint_reader_names_it` | none | verified |
 | `TOILE-IO-164` | `POST` | The whole deck MUST be one undo step. | this spec section 3; `TOILE-IO-001` | `ambre_toile::logic::state::import::pptx_tests::one_undo_takes_the_whole_deck_back` | none | verified |
 | `TOILE-IO-165` | `POST` | The deck MUST land where the user dropped the file. | this spec section 4; `TOILE-IO-023` | `ambre_toile::logic::state::import::pptx_tests::the_deck_lands_on_the_drop_point`; `ambre_app::shell::toile_files::a_presentation_dropped_is_sent_with_the_point_of_the_drop` -- wasm tier, on a whole page, two drops leave with the format and the point of each | none | verified |
@@ -70,7 +71,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `TOILE-IO
   joins the Office module, held to its row of `ambre-spec-budgets.md section 5`.
 * **Boundary.** none of its own. The reader runs in the Office module, which imports no
   capability (`ARCH-079`), and each picture leaves as ciphertext (`TOILE-IO-068`).
-* **Verification.** 41 `verified`. Two real writers hold the PowerPoint reader, and the board holds
+* **Verification.** 42 `verified`. Two real writers hold the PowerPoint reader, and the board holds
   the deck through the Office engine the host links in place. The OpenDocument reader is held to its
   PowerPoint twin by packages a test writes in the markup of LibreOffice Impress. No file Impress
   saved holds it yet.
@@ -119,8 +120,9 @@ pub fn import_deck(read: &ImportedDeck, thumbs: &[Option<Pixels>], format: FileF
 | a placeholder | its text, in the box and the style of its layout and master | carried |
 | a shape of the master or the layout | the same shape on each slide that shows it | carried |
 | a rectangle, an ellipse, a triangle, a line, a rounded rectangle | the shape of the same name | carried |
+| a diamond, a parallelogram, a hexagon, a can, and the decision, the data, the preparation and the magnetic disk of a flow chart | a diamond, a parallelogram, a hexagon or a cylinder (`TOILE-IO-223`) | carried; approximated when its slant or its lid is over half a point from the one the board draws |
 | a custom geometry | a vector path | carried |
-| the text of a painted rectangle, ellipse or triangle | the label of the shape | carried |
+| the text of a painted closed shape | the label of the shape | carried |
 | the text of any other shape | a text element above the shape | carried |
 | a picture, PNG or JPEG | a picture, one blob per distinct picture | carried |
 | a connector bound to two shapes | a connector between them | carried |
@@ -151,7 +153,7 @@ pub fn import_deck(read: &ImportedDeck, thumbs: &[Option<Pixels>], format: FileF
    The flattened deck holds its items, its pictures and its text under three bounds
    (`TOILE-IO-162`, `TOILE-IO-194`);
 4. it reads the notes page, and records each construct the deck cannot hold. It decodes the
-   thumbnail of each JPEG picture, since the Main instance links no JPEG decoder (`ARCH-078`);
+   thumbnail of each picture, since the Main instance links no picture decoder (`ARCH-078`);
 5. an OpenDocument presentation takes the same steps over its own index: the master page of each
    page, then the parent chain of each style. Each length lands on the grid of English Metric Units.
    Each turn lands on the grid of a 60 000th of a degree. A file thus reads as its PowerPoint twin;
@@ -192,7 +194,7 @@ pub fn import_deck(read: &ImportedDeck, thumbs: &[Option<Pixels>], format: FileF
 | The reader flattens the master onto each slide | a master of the board, shared by its frames | the board has no master. A frame holds its own elements, so an inherited shape must exist on each frame to be seen there |
 | The reader answers the deck model the writer reads | a reader model of its own | the OpenDocument reader would need a third model, and the map onto the board could not be shared |
 | A background becomes the fill of the frame | a rectangle under every item | a rectangle that fills the frame takes every click on the slide, and the frame already paints a fill |
-| The Office module decodes the JPEG thumbnails | a decode on the converter thread per picture | each picture would cost a round trip of its own, and the import would hold until every answer came back |
+| The Office module decodes the thumbnails | a decode on the converter thread per picture | each picture would cost a round trip of its own, and the import would hold until every answer came back |
 | The OpenDocument reader lands each length and each turn on the grid of a PowerPoint part | the exact value of the file | the same presentation saved twice would land as two decks a few millionths of a point apart, and no rule could hold one to the other |
 | One point is one world unit | the slide fitted to a fixed frame width | the export writes a frame at one point per world unit (`TOILE-IO-173`), so the round trip keeps its geometry |
 | Each input fixture is imported, exported and imported again, and the two decks are compared as stored data (`TOILE-IO-172`) | comparing the bytes of the file read with the bytes of the file written | the zip order, the part names, the ids and the namespace prefixes differ with no defect. A byte comparison fails on each of them and holds nothing a user reads |
@@ -213,6 +215,8 @@ pub fn import_deck(read: &ImportedDeck, thumbs: &[Option<Pixels>], format: FileF
 * **The reader owns a third XML tree.** The Word and OpenDocument codecs each own one.
 * **An OpenDocument custom shape whose path holds a formula or an arc lands as its box.** A path of
   plain points reads, as does each preset the model holds. Each such box is named.
+* **An OpenDocument shape of a flow chart lands as a vector path**, its text above it. The reader maps
+  the presets of PowerPoint alone (`TOILE-IO-223`).
 * **An OpenDocument picture held inline as base64 is not read.** It is named as a picture in an
   unread format.
 * **An OpenDocument opacity, a size in percent and a text that shrinks to fit are not read.** The

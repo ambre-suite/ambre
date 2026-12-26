@@ -101,7 +101,26 @@ impl ToileView {
                 if correlate.is_some_and(|token| self.edit_open_on_create == Some(token)) {
                     self.edit_open_on_create = None;
                     self.edit_pending_open = Some(id);
+                } else if correlate.is_some() && correlate == self.select_on_create {
+                    self.select_on_create = None;
+                    self.arrows.clear();
+                    self.selection = vec![id];
+                    self.overlay_dirty = true;
                 }
+            }
+            ToileEvent::ConnectorCreated(id) => {
+                if std::mem::take(&mut self.select_new_arrow) {
+                    self.selection.clear();
+                    self.arrows = vec![id];
+                    self.overlay_dirty = true;
+                }
+            }
+            // The user works on the new slide next. So it is selected, and it
+            // comes to the middle of the view at the zoom it has.
+            ToileEvent::SlideAdded(id) => {
+                self.selection = vec![id.clone()];
+                self.arrows.clear();
+                self.recentre_on(id);
             }
             // Find results (`toile-find`): stash the highlight set, and request
             // the focus element's geometry so the camera can recenter on it.
@@ -152,10 +171,10 @@ impl ToileView {
                         self.queue_viewport();
                     }
                 }
-                // A thread the panel opened recenters on its anchor element
-                // (`TOILE-UI-309`).
-                StatsRequestKind::CommentFocus => {
-                    if self.pending_comment_focus.take().is_some()
+                // A thread the panel opened (`TOILE-UI-309`), and a slide just
+                // added, come to the middle of the view.
+                StatsRequestKind::Recentre => {
+                    if self.pending_recentre.take().is_some()
                         && let Some(bounds) = stats.bounds
                     {
                         self.cam.center = bounds.center();
@@ -174,6 +193,7 @@ impl ToileView {
                 mut elements,
                 framed,
                 missing,
+                own,
             } => {
                 // An element a peer deleted leaves the selection, so no later
                 // command names it (`TOILE-UI-385`).
@@ -198,6 +218,7 @@ impl ToileView {
                 );
                 self.selection_data = elements;
                 self.selection_framed = framed;
+                self.selection_own = own;
                 self.needs_full = true;
                 if std::mem::take(&mut self.announce_next_data) || relocked {
                     self.announce_selection();

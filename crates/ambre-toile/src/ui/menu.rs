@@ -22,15 +22,17 @@
 
 use crate::message::{
     AlignOp, DisplayElement, DisplayNode, DisplayViewport, ElementKind, Elements, LockState,
-    NodeId, Reaction, ReactionKind, ToileCommand, ZTarget,
+    NodeId, ReactionKind, ToileCommand, ZTarget,
 };
-use ambre_bus::{Authored, Instant};
 use ambre_core::Count;
 use ambre_core::Flag as _;
 use ambre_core::id::{Element, Id};
 use ambre_core::{Board, Px};
 use ambre_core::{Commands, StaticKey};
 use kurbo::{Rect, Vec2};
+
+use super::combine::Combinable;
+use super::marks::Votable;
 
 /// Diagonal offset, on each axis, of a duplicate so the copy is visibly
 /// distinct from its source (`toile-clipboard`). The menu Duplicate and the
@@ -122,15 +124,15 @@ pub const EXPORT_FRAME_PNG: StaticKey<Commands> =
 
 // -- Reactions ----------------------------------------------------------
 // A minimal, fixed emoji set for the reaction affordance: each id sets the local
-// user's reaction on every selected element (one `ReactAll` for the selection, LWW on the
-// user's own key). `REACT_CLEAR` removes it. The picker is intentionally small
-// and hardcoded for the MVP; a full emoji browser is a later concern.
+// user's reaction on every selected element, and a second press takes it back.
+// The picker is intentionally small and hardcoded for the MVP; a full emoji
+// browser is a later concern.
 pub const REACT_THUMBSUP: StaticKey<Commands> = StaticKey::<Commands>::new("toile.react.thumbsup");
 pub const REACT_HEART: StaticKey<Commands> = StaticKey::<Commands>::new("toile.react.heart");
 pub const REACT_CHECK: StaticKey<Commands> = StaticKey::<Commands>::new("toile.react.check");
 pub const REACT_PARTY: StaticKey<Commands> = StaticKey::<Commands>::new("toile.react.party");
-/// Remove the local user's own reaction from the selection.
-pub const REACT_CLEAR: StaticKey<Commands> = StaticKey::<Commands>::new("toile.react.clear");
+/// The vote of the user for the selected note, which a second press takes back.
+pub const VOTE: StaticKey<Commands> = StaticKey::<Commands>::new("toile.vote");
 
 /// The fixed emoji entries of the reaction picker, id + glyph, in display order.
 pub const REACTION_EMOJI: &[(StaticKey<Commands>, ambre_bus::Emoji)] = &[
@@ -172,11 +174,14 @@ pub const COMMANDS: &[StaticKey<Commands>] = &[
     SPLIT_LINES,
     SELECT_ALL,
     EDIT_TEXT,
+    super::combine::UNITE,
+    super::combine::INTERSECT,
+    super::combine::SUBTRACT,
     REACT_THUMBSUP,
     REACT_HEART,
     REACT_CHECK,
     REACT_PARTY,
-    REACT_CLEAR,
+    VOTE,
 ];
 
 /// Pure descriptor of the current selection, published by the canvas view on a
@@ -211,6 +216,14 @@ pub struct CtxScope {
     /// The selection is one note of two lines or more -> One note per line
     /// applies.
     pub lines: NoteLines,
+    /// The lines of the selected arrows, when they are the whole selection
+    /// (`TOILE-UI-560`).
+    pub wire: Option<super::arrow::WireLook>,
+    /// The link and the reactions of the selected elements, which their rows
+    /// show (`TOILE-UI-563`).
+    pub marks: super::marks::Marks,
+    /// The selection holds two shapes to combine (`TOILE-UI-573`).
+    pub combines: Combinable,
 }
 
 impl CtxScope {
@@ -375,6 +388,9 @@ pub fn ctx_scope_for(
         keyed: None,
         frame,
         lines: NoteLines::from_bool(splittable(selection, selected).is_some()),
+        wire: None,
+        marks: super::marks::Marks::default(),
+        combines: Combinable::of(selection, selected),
     }
 }
 
@@ -406,6 +422,17 @@ fn containing_frame(
 pub fn context_menu_ids(scope: &CtxScope) -> Vec<Option<StaticKey<Commands>>> {
     let mut ids: Vec<Option<StaticKey<Commands>>> = Vec::new();
 
+    // An arrow has no box, so its menu is its line, its caption, the paint
+    // order and the deletion (`TOILE-UI-560`).
+    if scope.wire.is_some() {
+        ids.extend(super::arrow::LINES.map(Some));
+        ids.push(None);
+        ids.extend(super::arrow::HEADS.map(Some));
+        ids.push(None);
+        ids.extend([Some(EDIT_TEXT), Some(BRING_FRONT), Some(SEND_BACK)]);
+        ids.extend([None, Some(DELETE)]);
+        return ids;
+    }
     if scope.site == ClickSite::Canvas {
         // Empty canvas: the clipboard alone, as the mockup draws it with
         // nothing selected. The entry builder shows cut and copy disabled
@@ -427,6 +454,17 @@ pub fn context_menu_ids(scope: &CtxScope) -> Vec<Option<StaticKey<Commands>>> {
         // Duplicate and delete, the first group of the mockup.
         ids.push(None);
         ids.extend([Some(DUPLICATE), Some(DELETE)]);
+    }
+
+    // The link of one unlocked element, then the reactions (`TOILE-UI-563`). A
+    // reaction is no change of the element, so a locked one takes it.
+    ids.push(None);
+    if !multi && !any_locked {
+        ids.push(Some(super::menu_bar::LINK_SET));
+    }
+    ids.extend(REACTION_EMOJI.iter().map(|(id, _)| Some(*id)));
+    if scope.marks.votable == Votable::Yes {
+        ids.push(Some(VOTE));
     }
 
     // The arrangement, in the order of the mockup: the order, the grouping
@@ -468,6 +506,13 @@ pub fn context_menu_ids(scope: &CtxScope) -> Vec<Option<StaticKey<Commands>>> {
         if scope.count >= Count::<Elements>::new(3) {
             ids.extend([Some(DISTRIBUTE_H), Some(DISTRIBUTE_V)]);
         }
+    }
+
+    // The three combinations, which the entry builder disables below two shapes
+    // (`TOILE-UI-573`).
+    if multi {
+        ids.push(None);
+        ids.extend(super::combine::ALL.map(Some));
     }
 
     // Frame membership. Adding needs a frame whose box holds the selection;
@@ -523,6 +568,9 @@ pub fn resolve_menu_command(
     selected: &[DisplayElement],
     display: &DisplayViewport,
 ) -> Option<Vec<ToileCommand>> {
+    if let Some(sent) = super::combine::command_for(id, selection, selected) {
+        return Some(sent);
+    }
     let ids = || selection.to_vec();
 
     Some(match id {
@@ -612,41 +660,33 @@ pub fn resolve_menu_command(
             .map(|id| ToileCommand::SplitNote { id: id.clone() })
             .into_iter()
             .collect(),
-        // Reactions: set / clear the local user's reaction on each
-        // selected target. One `ReactAll` for them; the emoji glyph is looked up
+        // One toggle for the whole selection; the emoji glyph is looked up
         // from the fixed picker set.
-        REACT_CLEAR => react_each(selection, None),
         REACT_THUMBSUP | REACT_HEART | REACT_CHECK | REACT_PARTY => {
             let (_, emoji) = REACTION_EMOJI.iter().find(|(cid, _)| *cid == id)?;
-            let emoji = emoji.clone();
-            react_each(
-                selection,
-                Some(Reaction {
-                    kind: ReactionKind::Emoji(emoji),
-                    ts: Instant::<Authored>::new(0),
-                }),
-            )
+            if selection.is_empty() {
+                return Some(Vec::new());
+            }
+            vec![ToileCommand::ToggleReaction {
+                targets: selection.to_vec(),
+                kind: ReactionKind::Emoji(emoji.clone()),
+            }]
         }
+        // One note alone takes a vote (`TOILE-UI-581`).
+        VOTE => match selection {
+            [id] if find_element(selected, id).is_some_and(|e| e.kind == ElementKind::Sticky) => {
+                vec![ToileCommand::ToggleReaction {
+                    targets: vec![id.clone()],
+                    kind: ReactionKind::Vote(crate::message::VoteWeight::ONE),
+                }]
+            }
+            _ => Vec::new(),
+        },
         // UI-only intents handled in the view.
         PASTE | SELECT_ALL | EDIT_TEXT => Vec::new(),
         // An id the resolver does not know is refused (`TOILE-UI-152`).
         _ => return None,
     })
-}
-
-/// One `ReactAll` command for the whole selection. It sets (`Some`) or
-/// clears (`None`) the local user's reaction on each element, and no undo
-/// retracts it (`TOILE-FEAT-023`). `ts` is left at 0 for the MVP, and the
-/// derived count ignores it. Ordering by time is a later concern, once a UI
-/// time source feeds the picker.
-fn react_each(selection: &[Id<Element>], reaction: Option<Reaction>) -> Vec<ToileCommand> {
-    if selection.is_empty() {
-        return Vec::new();
-    }
-    vec![ToileCommand::ReactAll {
-        targets: selection.to_vec(),
-        reaction,
-    }]
 }
 
 /// The one align / distribute batch for the whole selection.

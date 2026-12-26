@@ -2,7 +2,7 @@
 //! with its frame, its geometry, its fill, its line and its text.
 
 use ambre_core::index::Pos;
-use ambre_core::{Payload, Radians, Rgba};
+use ambre_core::{Payload, PrintLength, Pt, Radians, Rgba};
 
 use crate::PptxError;
 use crate::model::{
@@ -181,29 +181,39 @@ fn write_geometry(x: &mut Xml, geometry: &Geometry, at: &Placement) {
         x.leaf("a:avLst", &[]);
         x.close("a:prstGeom");
     };
+    // The adjust value of a preset is a length as a share of the shorter
+    // edge, in 100 000ths.
+    let shorter = at.width.abs().min(at.height.abs());
+    let adjusted = |x: &mut Xml, name: &str, length: PrintLength<Pt>, most: PrintLength<Pt>| {
+        let share = if shorter.get() > 0.0 {
+            let held = length.get().clamp(0.0, most.get().max(0.0));
+            f64::from(held) / f64::from(shorter.get()) * 100_000.0
+        } else {
+            0.0
+        };
+        x.open("a:prstGeom", &[("prst", name)]);
+        x.open("a:avLst", &[]);
+        x.leaf(
+            "a:gd",
+            &[("name", "adj"), ("fmla", &format!("val {}", share.round()))],
+        );
+        x.close("a:avLst");
+        x.close("a:prstGeom");
+    };
     match geometry {
         Geometry::Rect => preset(x, "rect"),
         Geometry::Ellipse => preset(x, "ellipse"),
         Geometry::Triangle => preset(x, "triangle"),
         Geometry::Line => preset(x, "line"),
+        Geometry::Diamond => preset(x, "diamond"),
+        // A radius past half the shorter edge rounds no more.
         Geometry::RoundRect { radius } => {
-            let shorter = at.width.abs().min(at.height.abs()).get();
-            // The adjust value is the radius as a share of the shorter edge,
-            // in 100 000ths. A radius past half that edge rounds no more.
-            let share = if shorter > 0.0 {
-                (f64::from(radius.get()) / f64::from(shorter) * 100_000.0).clamp(0.0, 50_000.0)
-            } else {
-                0.0
-            };
-            x.open("a:prstGeom", &[("prst", "roundRect")]);
-            x.open("a:avLst", &[]);
-            x.leaf(
-                "a:gd",
-                &[("name", "adj"), ("fmla", &format!("val {}", share.round()))],
-            );
-            x.close("a:avLst");
-            x.close("a:prstGeom");
+            adjusted(x, "roundRect", *radius, shorter * 0.5);
         }
+        Geometry::Parallelogram { lean } => adjusted(x, "parallelogram", *lean, at.width.abs()),
+        Geometry::Hexagon { lean } => adjusted(x, "hexagon", *lean, at.width.abs() * 0.5),
+        // The value of this preset is the whole height of the lid.
+        Geometry::Cylinder { lid } => adjusted(x, "can", *lid * 2.0, at.height.abs() * 0.5),
         Geometry::Freeform(path) => write_custom(x, path, at),
     }
 }
@@ -413,7 +423,7 @@ fn write_connection(x: &mut Xml, which: ConnectionEnd, end: &ConnectorEnd, items
     // The site order of each preset, ECMA-376 Part 1, the preset shape
     // definitions.
     let site = match (&shape.geometry, attachment.site) {
-        (Geometry::Rect | Geometry::RoundRect { .. }, site) => match site {
+        (Geometry::Rect | Geometry::RoundRect { .. } | Geometry::Diamond, site) => match site {
             Site::Top => 0,
             Site::Left => 1,
             Site::Bottom => 2,
@@ -430,6 +440,27 @@ fn write_connection(x: &mut Xml, which: ConnectionEnd, end: &ConnectorEnd, items
             Site::Left => 1,
             Site::Bottom => 3,
             Site::Right => 5,
+        },
+        (Geometry::Parallelogram { .. }, site) => match site {
+            Site::Top => 0,
+            Site::Right => 2,
+            Site::Bottom => 4,
+            Site::Left => 5,
+        },
+        // This preset has no site at the middle of its top nor of its
+        // bottom. The end holds on to the right corner of that side.
+        (Geometry::Hexagon { .. }, site) => match site {
+            Site::Right => 0,
+            Site::Bottom => 1,
+            Site::Left => 3,
+            Site::Top => 5,
+        },
+        // Site 0 is the front edge of the lid.
+        (Geometry::Cylinder { .. }, site) => match site {
+            Site::Top => 1,
+            Site::Left => 2,
+            Site::Bottom => 3,
+            Site::Right => 4,
         },
         (Geometry::Line | Geometry::Freeform(_), _) => return,
     };

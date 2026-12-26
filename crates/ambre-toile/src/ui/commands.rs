@@ -29,6 +29,8 @@ use ambre_commands::{
 };
 use ambre_core::{Categories, Commands, Icons, StaticKey};
 
+use crate::ui::arrow;
+use crate::ui::combine;
 use crate::ui::find::FIND;
 use crate::ui::menu;
 use crate::ui::menu_bar;
@@ -107,8 +109,6 @@ pub const UNTAGGED: &[StaticKey<Commands>] = &[
     menu_bar::REDO,
     menu_bar::SAVE_FILE,
     menu_bar::SAVE_SEALED_FILE,
-    menu_bar::LINK_SET,
-    menu_bar::LINK_CLEAR,
     menu_bar::DECK,
     menu_bar::PRESENT_FROM,
     menu_bar::PRESENT_VIEW,
@@ -119,7 +119,6 @@ pub const UNTAGGED: &[StaticKey<Commands>] = &[
     menu_bar::ZOOM_IN,
     menu_bar::ZOOM_OUT,
     menu::REACT_CHECK,
-    menu::REACT_CLEAR,
     menu::REACT_HEART,
     menu::REACT_PARTY,
     menu::REACT_THUMBSUP,
@@ -168,13 +167,21 @@ describe! {
     REMOVE_FROM_FRAME: menu::REMOVE_FROM_FRAME, words!("Remove from frame"), Some(StaticKey::<Icons>::new("selection-drag")), &[], OBJECT, ContextPanel;
     EXPORT_FRAME_PNG: menu::EXPORT_FRAME_PNG, words!("Export frame as PNG"), Some(StaticKey::<Icons>::new("file-image-outline")), &[], OBJECT, ContextPanel;
     EDIT_TEXT: menu::EDIT_TEXT, words!("Text"), Some(StaticKey::<Icons>::new("format-text")), &[KeyBinding::new(ModifierKeys::NONE, Key::Enter)], OBJECT, ContextPanel => words!("Edits the text of the shape");
+    LINE_STRAIGHT: arrow::LINE_STRAIGHT, words!("Straight line"), Some(StaticKey::<Icons>::new("arrow-straight")), &[], OBJECT, ContextPanel;
+    LINE_ELBOW: arrow::LINE_ELBOW, words!("Elbow line"), Some(StaticKey::<Icons>::new("arrow-elbow")), &[], OBJECT, ContextPanel;
+    LINE_CURVED: arrow::LINE_CURVED, words!("Curved line"), Some(StaticKey::<Icons>::new("arrow-curved")), &[], OBJECT, ContextPanel;
+    HEAD_START: arrow::HEAD_START, words!("Arrowhead at the start"), Some(StaticKey::<Icons>::new("arrow-head-start")), &[], OBJECT, ContextPanel;
+    HEAD_END: arrow::HEAD_END, words!("Arrowhead at the end"), Some(StaticKey::<Icons>::new("arrow-head-end")), &[], OBJECT, ContextPanel;
+    UNITE: combine::UNITE, words!("Unite"), Some(StaticKey::<Icons>::new("vector-union")), &[], OBJECT, ContextPanel => words!("Makes one shape of the selected shapes");
+    INTERSECT: combine::INTERSECT, words!("Intersect"), Some(StaticKey::<Icons>::new("vector-intersection")), &[], OBJECT, ContextPanel => words!("Keeps the part that all the selected shapes cover");
+    SUBTRACT: combine::SUBTRACT, words!("Subtract the top shapes"), Some(StaticKey::<Icons>::new("vector-difference")), &[], OBJECT, ContextPanel => words!("Cuts the bottom shape by the shapes above it");
     SPLIT_LINES: menu::SPLIT_LINES, words!("One note per line"), Some(StaticKey::<Icons>::new("note-split")), &[], OBJECT, ContextPanel => words!("Makes one note of each line");
     SELECT_ALL: menu::SELECT_ALL, words!("Select all"), Some(StaticKey::<Icons>::new("select-all")), &[KeyBinding::primary(KeyChar::A)], SELECTION, ContextPanel;
     REACT_THUMBSUP: menu::REACT_THUMBSUP, words!("React: thumbs up"), Some(StaticKey::<Icons>::new("thumb-up")), &[], REACTION, ContextPanel;
     REACT_HEART: menu::REACT_HEART, words!("React: heart"), Some(StaticKey::<Icons>::new("heart")), &[], REACTION, ContextPanel;
     REACT_CHECK: menu::REACT_CHECK, words!("React: check"), Some(StaticKey::<Icons>::new("check")), &[], REACTION, ContextPanel;
     REACT_PARTY: menu::REACT_PARTY, words!("React: celebrate"), Some(StaticKey::<Icons>::new("party-popper")), &[], REACTION, ContextPanel;
-    REACT_CLEAR: menu::REACT_CLEAR, words!("Clear my reaction"), Some(StaticKey::<Icons>::new("close")), &[], REACTION, ContextPanel;
+    VOTE: menu::VOTE, words!("Vote"), Some(StaticKey::<Icons>::new("arrow-up-bold")), &[], REACTION, ContextPanel;
     UNDO: menu_bar::UNDO, words!("Undo"), None, shared::UNDO_CHORDS, HISTORY, AmbreMenu;
     REDO: menu_bar::REDO, words!("Redo"), None, shared::REDO_CHORDS, HISTORY, AmbreMenu;
     ZOOM_FIT: menu_bar::ZOOM_FIT, words!("Fit to window"), Some(StaticKey::<Icons>::new("fit-to-screen-outline")), FIT_CHORDS, VIEW, StatusBar;
@@ -198,11 +205,23 @@ describe! {
     TOOL_SELECT: palette::TOOL_SELECT, words!("Select"), Some(StaticKey::<Icons>::new("cursor-default-outline")), &[letter(KeyChar::V)], TOOL, CreationBar;
     TOOL_HAND: palette::TOOL_HAND, words!("Hand"), Some(StaticKey::<Icons>::new("hand-back-right-outline")), &[letter(KeyChar::H)], TOOL, CreationBar => words!("Drag to move the view of the board");
     TOOL_SHAPE: palette::TOOL_SHAPE, words!("Rectangle"), Some(StaticKey::<Icons>::new("square-outline")), &[letter(KeyChar::R)], TOOL, CreationBar;
+    TOOL_ROUNDED: palette::TOOL_ROUNDED, words!("Rounded rectangle"), Some(StaticKey::<Icons>::new("square-rounded-outline")), &[], TOOL, CreationBar;
     TOOL_ELLIPSE: palette::TOOL_ELLIPSE, words!("Ellipse"), Some(StaticKey::<Icons>::new("circle-outline")), &[letter(KeyChar::O)], TOOL, CreationBar;
+    TOOL_TRIANGLE: palette::TOOL_TRIANGLE, words!("Triangle"), Some(StaticKey::<Icons>::new("triangle-outline")), &[], TOOL, CreationBar;
+    TOOL_DIAMOND: palette::TOOL_DIAMOND, words!("Diamond"), Some(StaticKey::<Icons>::new("rhombus-outline")), &[], TOOL, CreationBar => words!("A decision of a flow chart");
+    TOOL_PARALLELOGRAM: palette::TOOL_PARALLELOGRAM, words!("Parallelogram"), Some(StaticKey::<Icons>::new("parallelogram-outline")), &[], TOOL, CreationBar => words!("An input or an output of a flow chart");
+    TOOL_CYLINDER: palette::TOOL_CYLINDER, words!("Cylinder"), Some(StaticKey::<Icons>::new("cylinder-outline")), &[], TOOL, CreationBar => words!("A store of data");
+    TOOL_HEXAGON: palette::TOOL_HEXAGON, words!("Hexagon"), Some(StaticKey::<Icons>::new("hexagon-outline")), &[], TOOL, CreationBar => words!("A preparation of a flow chart");
+    TOOL_LINE: palette::TOOL_LINE, words!("Line"), Some(StaticKey::<Icons>::new("line-outline")), &[], TOOL, CreationBar;
+    TOOL_FRAME: palette::TOOL_FRAME, words!("Frame"), Some(StaticKey::<Icons>::new("image-frame")), &[letter(KeyChar::F)], TOOL, CreationBar => words!("Draw a slide of the presentation");
     TOOL_CONNECTOR: palette::TOOL_CONNECTOR, words!("Arrow"), Some(StaticKey::<Icons>::new("arrow-top-right")), &[letter(KeyChar::A)], TOOL, CreationBar => words!("Draw a line that links two elements");
+    TOOL_ARROW_STRAIGHT: palette::TOOL_ARROW_STRAIGHT, words!("Straight arrow"), Some(StaticKey::<Icons>::new("arrow-straight")), &[], TOOL, CreationBar;
+    TOOL_ARROW_ELBOW: palette::TOOL_ARROW_ELBOW, words!("Elbow arrow"), Some(StaticKey::<Icons>::new("arrow-elbow")), &[], TOOL, CreationBar => words!("An arrow with square bends");
+    TOOL_ARROW_CURVED: palette::TOOL_ARROW_CURVED, words!("Curved arrow"), Some(StaticKey::<Icons>::new("arrow-curved")), &[], TOOL, CreationBar;
     TOOL_DRAW: palette::TOOL_DRAW, words!("Pencil"), Some(StaticKey::<Icons>::new("pencil-outline")), &[letter(KeyChar::P)], TOOL, CreationBar => words!("Draw by hand");
     TOOL_TEXT: palette::TOOL_TEXT, words!("Text"), Some(StaticKey::<Icons>::new("format-text")), &[letter(KeyChar::T)], TOOL, CreationBar;
     TOOL_STICKY: palette::TOOL_STICKY, words!("Note"), Some(StaticKey::<Icons>::new("note-outline")), &[letter(KeyChar::N)], TOOL, CreationBar => words!("A sticky note on the board");
+    NEW_SLIDE: menu_bar::NEW_SLIDE, words!("New slide"), Some(StaticKey::<Icons>::new("slide-plus")), &[KeyBinding::primary(KeyChar::M)], INSERT, CreationBar => words!("Adds a slide after the current one");
     INSERT_PICTURE: menu_bar::INSERT_PICTURE, words!("Insert a picture"), Some(StaticKey::<Icons>::new("image-outline")), &[], INSERT, CreationBar;
     EMBED_WEB: menu_bar::EMBED_WEB, words!("Embed a web page..."), Some(StaticKey::<Icons>::new("web")), &[], INSERT, CreationBar;
     EMBED_DOC: menu_bar::EMBED_DOC, words!("Embed a document..."), Some(StaticKey::<Icons>::new("file-document-outline")), &[], INSERT, CreationBar;
@@ -241,6 +260,10 @@ pub fn chord(id: StaticKey<Commands>) -> Option<KeyBinding> {
 /// alone (`CHROME-696`, `CHROME-701`).
 pub const READS: &[StaticKey<Commands>] = &[
     menu::COPY,
+    menu::REACT_CHECK,
+    menu::REACT_HEART,
+    menu::REACT_PARTY,
+    menu::REACT_THUMBSUP,
     menu::SELECT_ALL,
     menu::EXPORT_FRAME_PNG,
     menu_bar::COMMENTS,
@@ -273,7 +296,7 @@ pub const READS: &[StaticKey<Commands>] = &[
 ];
 
 /// The commands outside the tools whose chords the launcher keymap routes:
-/// Find, the palette and Start presentation (`TOILE-UI-437`). The board
+/// Find, the palette, the shows (`TOILE-UI-437`) and New slide. The board
 /// decodes its other chords on the canvas, so binding them here would decode
 /// them twice (`ambre-spec-commands.md` section 5).
 pub const KEYMAP_ROUTED: &[StaticKey<Commands>] = &[
@@ -282,6 +305,7 @@ pub const KEYMAP_ROUTED: &[StaticKey<Commands>] = &[
     menu_bar::PRESENT,
     menu_bar::PRESENT_FROM,
     menu_bar::PRESENT_VIEW,
+    menu_bar::NEW_SLIDE,
 ];
 
 /// Bind the chords of [`KEYMAP_ROUTED`] into the launcher keymap, each from

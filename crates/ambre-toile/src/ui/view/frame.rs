@@ -42,15 +42,10 @@ impl ToileView {
         // (`toile-menus`).
         self.drain_menu_cmd();
 
-        // Apply any style edit the inspector emitted this frame
+        // Apply the writes of the panel and of the selection bar
         // (`toile-styles`).
-        self.drain_restyle();
-        self.drain_place();
+        self.drain_panel_edits();
         self.trade_board();
-
-        // Apply any quick-colour pick the floating bar emitted
-        // (`toile-styles`).
-        self.drain_quick_style();
 
         // Apply the comment panel's / composer's intent this frame
         // (`toile-comments`).
@@ -82,8 +77,12 @@ impl ToileView {
         {
             self.edit_pending_open = None;
             self.open_editor(id);
+            // What follows an `Escape` typed early is for the board
+            // (`TOILE-UI-533`).
             for ev in std::mem::take(&mut self.edit_typed) {
-                let _ = self.edit_input(&ev);
+                if self.behind_close(&ev).is_none() {
+                    let _ = self.edit_input(&ev);
+                }
             }
         }
 
@@ -185,6 +184,10 @@ impl ToileView {
         // is mirrored into the band's signal by the shell; this view ignores it
         // unless a Fit / find-focus is pending. Cheap -- fires only when the
         // selection differs.
+        let arrows_changed = self.arrows != self.announced_arrows;
+        if arrows_changed {
+            self.announced_arrows.clone_from(&self.arrows);
+        }
         if self.selection != self.last_stats_sel {
             self.last_stats_sel = self.selection.clone();
             self.watch_notes();
@@ -200,6 +203,7 @@ impl ToileView {
                 self.board_count_stale = false;
                 self.selection_data.clear();
                 self.selection_framed.clear();
+                self.selection_own = Default::default();
                 self.announce_selection();
                 self.reread_frames();
             } else {
@@ -216,6 +220,8 @@ impl ToileView {
                 self.announce_next_data = true;
             }
             self.selection_stale = false;
+        } else if arrows_changed && self.selection.is_empty() {
+            self.announce_selection();
         } else if std::mem::take(&mut self.board_count_stale) && self.selection.is_empty() {
             // The board changed while nothing is selected: its count may have
             // moved (`TOILE-UI-435`).
@@ -382,6 +388,20 @@ impl ToileView {
             },
             self.present,
         );
+
+        // The size of the frame under the pointer (`TOILE-UI-549`).
+        if let Some(Preview::Frame(rect)) = self.preview.as_ref() {
+            crate::ui::slide_badge::paint_frame_size(
+                surface,
+                *rect,
+                &self.cam,
+                self.theme.palette(),
+                BoardWalk {
+                    font_cx: &mut *font_cx,
+                    text_cache: &mut *text_cache,
+                },
+            );
+        }
 
         // Remote presence overlay (`toile-presence`): cursors, selection
         // ghosts, live strokes and laser trails, above content, in each peer's

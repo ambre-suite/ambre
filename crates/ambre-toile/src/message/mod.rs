@@ -23,12 +23,16 @@ mod command_debug;
 mod comments;
 /// The culled display structures the UI thread paints.
 mod display;
+/// The shapes the shape tool draws.
+mod drawn_shape;
 /// The element kinds and the boolean operations.
 mod element;
 /// The errors of the engine, `ToileError`.
 mod error;
 /// The events of the engine, `ToileEvent`.
 mod event;
+/// The outline of each shape of a flow chart.
+mod flow_shape;
 /// What another application copied, as a paste carries it.
 mod foreign;
 /// The stroke sample, the connector anchoring and the camera.
@@ -43,6 +47,10 @@ mod layout;
 mod link;
 /// The marker of each item of the lists of a body.
 mod markers;
+/// Where an arrow meets the outline of an element.
+mod outline;
+/// The one field a control of the panel changes.
+mod panel_edit;
 /// The frame that takes a dropped element.
 mod placement;
 /// The ephemeral presence of a user.
@@ -53,7 +61,9 @@ mod present;
 mod reactions;
 /// The look of a run as CSS.
 mod run_css;
-/// The style register of an element.
+/// Where a new slide lies, and how large it is.
+mod slide;
+/// The style of an element.
 mod style;
 /// One change of the look of a text.
 mod text_edit;
@@ -70,27 +80,35 @@ pub use clipboard::{
     ClipValue, ClipboardPayload, ConnectorKey, ElementKey, ThreadMessage,
 };
 pub use command::{ElementCreation, LockState, TextPaste, ToileCommand};
-pub use comments::{CommentAnchor, CommentMessage, CommentPin, CommentSummary, CommentThread};
+pub use comments::{
+    CommentAnchor, CommentMessage, CommentPin, CommentSummary, CommentThread, WrittenBy,
+};
 pub use display::{
     BoardEdit, BoardGround, DisplayConnector, DisplayElement, DisplayGeom, DisplayNode,
     DisplayViewport,
 };
-pub use element::{BoolOp, ElementKind, ShapeKind, Sources};
+pub use drawn_shape::{DrawnArea, DrawnShape, ROUNDED_CORNER};
+pub use element::{BoolOp, ElementKind, FlowShape, ShapeKind, Sources};
 pub use error::ToileError;
 pub use event::{MediaResolution, SelectionStats, StatsRequestKind, ToileEvent};
 pub use foreign::ForeignPaste;
 pub use geometry::{
     Anchor, Cap, EndCaps, InputFocus, MAX_ZOOM, MIN_ZOOM, PathType, StrokePoint, Viewport,
-    ZOOM_RANGE,
+    WireEdit, ZOOM_RANGE,
 };
 pub use identity::NodeId;
 pub use interop::{
     PngScope, ToileConstruct, ToileExport, ToileImport, ToileImportFormat, ToileInterop,
     ToileReport,
 };
-pub use layout::{Align, AlignOp, AutoLayout, Direction, Padding, Sizing};
+pub use layout::{
+    Align, AlignOp, AutoLayout, CrossAlign, Direction, LaidFrame, LayoutEdit, Padding, PlacedBy,
+    RankStep, Sizing,
+};
 pub use link::{AddressError, LinkTarget, WebAddress, link_url};
 pub use markers::list_markers;
+pub use outline::Outline;
+pub use panel_edit::{LookEdit, PlaceField};
 pub use placement::{Placed, Side};
 pub use presence::{PresencePayload, PresenceUpdate};
 pub use present::{
@@ -98,9 +116,11 @@ pub use present::{
     SlideChange, SlidePictureSize, SlidePosition, SnapElement,
 };
 pub use reactions::{
-    Reaction, ReactionCounts, ReactionKind, Reactions, VoteTotal, VoteWeight, Votes,
+    OwnReactions, Reaction, ReactionCounts, ReactionKind, Reactions, VoteTotal, VoteWeight, Voted,
+    Votes,
 };
 pub(crate) use run_css::{InkProperty, escape, run_css};
+pub use slide::{FIRST_SLIDE, FrameArea, SlideFormat, slide_beside};
 pub use style::{
     ElementStyle, FRAME_NAME_MAX, FontSizeChoice, FontSpec, SHAPE_CORNER, STICKY_CORNER,
     STICKY_DEFAULT_FILL, STYLE_MAX_LENGTH, Shadow, StyleLayout, TEXT_FONT_SIZE_MAX,

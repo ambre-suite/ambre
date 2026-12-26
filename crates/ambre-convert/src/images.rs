@@ -14,7 +14,7 @@
 
 use ambre_client_core::FileBytes;
 use ambre_core::index::{Axis, IdxVec, Pos};
-use ambre_core::{Image, Ms, Payload, Px, Rgb, RgbaPixels, Size, TimeSpan};
+use ambre_core::{Count, Image, Ms, Payload, Px, Rgb, RgbaPixels, Size, TimeSpan};
 use serde::{Deserialize, Serialize};
 
 /// The places of a drawing: a [`Pos<SvgNode>`] names a node. Only the images
@@ -160,19 +160,19 @@ pub struct SvgImage {
     pub bounds: SvgRect,
 }
 
-/// The picture an `<image>` embeds. Toile decodes PNG itself. The module
-/// decodes a WebP picture into its pixels; `Webp` is one it could not decode.
-/// It decodes the thumbnail of a JPEG picture, since Main links no JPEG
-/// decoder. The other kinds carry no bytes, since nothing reads them.
+/// The picture an `<image>` embeds. The module decodes each, since Main links
+/// no picture decoder. The kinds Toile does not store carry no bytes, since
+/// nothing reads them.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum SvgPicture {
-    Png(Payload<FileBytes>),
-    /// A JPEG picture, its thumbnail decoded by the module.
-    Jpeg(SvgJpeg),
+    /// A PNG or a JPEG picture, stored as it came.
+    Stored(SvgStored),
     /// A JPEG picture the decoder refused, and why.
     JpegRefused(crate::jpeg::JpegRefusal),
+    /// A PNG picture the decoder refused, and why.
+    PngRefused(crate::raster::RasterRefusal),
     /// A WebP picture, decoded by the module.
-    WebpPixels(Pixels),
+    WebpPixels(SvgWebp),
     Gif,
     /// A WebP picture the decoder refused.
     Webp,
@@ -180,13 +180,46 @@ pub enum SvgPicture {
     Svg,
 }
 
-/// A JPEG picture an SVG file embeds: the file Toile stores, the size its
-/// header declares, and its thumbnail at [`thumb_size`].
+/// A PNG or a JPEG picture an SVG file embeds: the file Toile stores, the size
+/// its header declares, and its thumbnail at [`thumb_size`].
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct SvgJpeg {
+pub struct SvgStored {
     pub data: Payload<FileBytes>,
     pub size: Size<Px<Image>>,
     pub thumb: Pixels,
+}
+
+/// A WebP picture an SVG file embeds: its pixels, which Toile stores as PNG,
+/// and its thumbnail at [`thumb_size`].
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SvgWebp {
+    pub pixels: Pixels,
+    pub thumb: Pixels,
+}
+
+/// The most pixels the pictures of one file decode to: four pictures at the
+/// edge bound. A file names any count of pictures, and each decode inflates
+/// one whole (`ambre-spec-budgets.md section 6`).
+pub const IMPORT_MAX_DECODED_PIXELS: Count<DecodedPixels> =
+    Count::<DecodedPixels>::new(4 * 8_192 * 8_192);
+
+/// The pixels the pictures of one file decode to.
+pub enum DecodedPixels {}
+
+impl ambre_core::NarrowCount for DecodedPixels {
+    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
+        ambre_core::StaticKey::new("DecodedPixels");
+}
+
+/// Whether one more picture may decode once `spent` pixels did
+/// (audit `W468`). It charges the picture of `size` when it may.
+pub fn may_decode(spent: &mut Count<DecodedPixels>, size: Size<Px<Image>>) -> bool {
+    if *spent >= IMPORT_MAX_DECODED_PIXELS {
+        return false;
+    }
+    let pixels = size.width.get().saturating_mul(size.height.get());
+    *spent = spent.plus(Count::new(pixels));
+    true
 }
 
 /// The longer edge of the thumbnail Toile stores beside a picture, inline in

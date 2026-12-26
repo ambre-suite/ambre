@@ -37,15 +37,35 @@ async fn a_csv_import_and_a_pdf_export_run_through_the_fetched_module() {
     ignore = "needs a build, chromedriver and the services; run just test-browser"
 )]
 async fn a_jpeg_drop_lands_through_the_converter_thread() {
-    const MAGENTA: [u8; 3] = [255, 0, 255];
-    let square = image::RgbImage::from_pixel(120, 120, image::Rgb(MAGENTA));
     let mut jpeg = Vec::new();
     image::codecs::jpeg::JpegEncoder::new_with_quality(&mut jpeg, 95)
-        .encode_image(&square)
+        .encode_image(&image::RgbImage::from_pixel(120, 120, image::Rgb(MAGENTA)))
         .expect("a JPEG");
+    the_drop_shows_its_picture("one.jpg", "image/jpeg", &jpeg).await;
+}
+
+/// `ARCH-116`: the same for a PNG. Main links no PNG decoder for a file
+/// either (`ARCH-078`).
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_png_drop_lands_through_the_converter_thread() {
+    let mut png = Vec::new();
+    image::RgbImage::from_pixel(120, 120, image::Rgb(MAGENTA))
+        .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+        .expect("a PNG");
+    the_drop_shows_its_picture("one.png", "image/png", &png).await;
+}
+
+/// The colour of the pictures these tests drop.
+const MAGENTA: [u8; 3] = [255, 0, 255];
+
+/// Drop `file`, a magenta square, on a new board and wait for its colour.
+async fn the_drop_shows_its_picture(name: &str, mime: &str, file: &[u8]) {
     let page = Page::new_document("toile").await;
-    page.drop_file((300.0, 200.0), "one.jpg", "image/jpeg", &jpeg)
-        .await;
+    page.drop_file((300.0, 200.0), name, mime, file).await;
     select_all_until(&page, "Image").await;
     // The selection tints the picture: read its colour with none.
     deselect(&page).await;

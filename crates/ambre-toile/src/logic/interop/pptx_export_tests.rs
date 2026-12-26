@@ -365,3 +365,43 @@ fn the_notes_of_a_slide_reach_its_notes_page() {
         1
     );
 }
+
+/// `TOILE-IO-222`: a flow shape leaves as the preset of its outline, set to
+/// the slant and the lid the board draws. Its label leaves as the text of
+/// that shape.
+#[test]
+fn a_flow_shape_leaves_as_its_preset_with_its_label() {
+    let frame = Rect::new(0.0, 0.0, 960.0, 540.0);
+    let rect = Rect::new(100.0, 100.0, 300.0, 250.0);
+    // The slide draws one board unit a point.
+    for (shape, name, geometry) in [
+        (FlowShape::Diamond, "Diamond", Geometry::Diamond),
+        (
+            FlowShape::Parallelogram,
+            "Parallelogram",
+            Geometry::Parallelogram { lean: pt(36.0) },
+        ),
+        (
+            FlowShape::Cylinder,
+            "Cylinder",
+            Geometry::Cylinder { lid: pt(12.0) },
+        ),
+        (
+            FlowShape::Hexagon,
+            "Hexagon",
+            Geometry::Hexagon { lean: pt(36.0) },
+        ),
+    ] {
+        let mut el = element(ElementKind::Shape(ShapeKind::Flow(shape)), rect);
+        el.element.text = Some("Approved?".into());
+        let export = export_pptx(&[source(frame, vec![el])]);
+        let Some(Item::Shape(written)) = export.deck.slides.first().and_then(|s| s.items.first())
+        else {
+            panic!("one shape");
+        };
+        assert_eq!(written.name, name);
+        let text = written.text.as_ref().expect("the label");
+        assert_eq!(text.text.text(), "Approved?");
+        assert_eq!(written.geometry, geometry);
+    }
+}

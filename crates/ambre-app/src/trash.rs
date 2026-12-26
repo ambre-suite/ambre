@@ -41,6 +41,14 @@ pub(crate) enum Ask {
 }
 
 impl Ask {
+    /// Whether the press takes a row off the trash.
+    fn changes_rows(&self) -> bool {
+        matches!(
+            self,
+            Self::Trash(TrashAct::Restore(_) | TrashAct::Erase(_) | TrashAct::Empty)
+        )
+    }
+
     /// The command that asks it under `id`.
     pub(crate) fn command(&self, id: Seq<Request>) -> LogicCommand {
         let cmd = match self {
@@ -105,6 +113,9 @@ pub(crate) enum Held {
 pub(crate) struct Trash {
     held: Held,
     awaited: Vec<(Seq<Request>, Ask)>,
+    /// The last request the rows follow: a press on a row, or the listing
+    /// that gave them. A listing sent earlier decides nothing.
+    follows: Seq<Request>,
     /// The toasts that offer to undo a delete, with the document of each.
     #[cfg(target_arch = "wasm32")]
     undos: Vec<(Id<Document>, RaisedToast)>,
@@ -146,7 +157,18 @@ impl Trash {
         } else if ask == Ask::Trash(TrashAct::List) {
             self.held = Held::Unread;
         }
+        if ask.changes_rows() {
+            self.follows = id;
+        }
         self.awaited.push((id, ask));
+    }
+
+    /// Whether the listing `id` may miss a press on a row. The relay may have
+    /// read its rows before that press reached it, so they decide nothing
+    /// (`CHROME-710`). The answer of the press reads the trash again.
+    fn overtaken(&self, id: Option<Seq<Request>>) -> bool {
+        id.is_some_and(|id| id < self.follows)
+            || self.awaited.iter().any(|(_, ask)| ask.changes_rows())
     }
 
     /// Whether `ev` answers a request of this page.
@@ -179,12 +201,15 @@ impl Trash {
             UiEvent::Rest { id, evt } => match evt {
                 RestEvent::TrashList { documents } => {
                     self.settle(*id);
-                    self.held = Held::Listed(documents.clone());
+                    if !self.overtaken(*id) {
+                        self.held = Held::Listed(documents.clone());
+                        self.follows = id.unwrap_or(self.follows);
+                    }
                     Vec::new()
                 }
                 RestEvent::TrashChanged => {
                     self.settle(*id);
-                    vec![Follow::ListDocuments]
+                    vec![Follow::ListDocuments, Follow::ListTrash]
                 }
                 RestEvent::DocumentDeleted { document_id } => match self.settle(*id) {
                     Some(Ask::Delete { name, .. }) => vec![Follow::Deleted {
