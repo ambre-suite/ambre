@@ -3,6 +3,7 @@
 // logic-module items are reached with `super::super::` paths.
 
 use super::*;
+use crate::logic::gestures;
 use crate::message::SheetTab;
 use ambre_core::crdt::CrdtName as _;
 use ambre_core::id::Sheet;
@@ -15,18 +16,14 @@ use ambre_core::index::{Len, Pos};
 fn unmerge_active_splits_every_merge_in_selection() {
     let mut state = TrameState::new();
     // Build two separate merges: A1:B1 and A3:B3.
-    state.handle_command(TrameCommand::MergeCells {
-        rect: crate::CellRect::spanning(
-            crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
-            crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(1)),
-        ),
-    });
-    state.handle_command(TrameCommand::MergeCells {
-        rect: crate::CellRect::spanning(
-            crate::CellPos::new(Pos::<Row>::new(2), Pos::<Col>::new(0)),
-            crate::CellPos::new(Pos::<Row>::new(2), Pos::<Col>::new(1)),
-        ),
-    });
+    state.merge_rect(crate::CellRect::spanning(
+        crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
+        crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(1)),
+    ));
+    state.merge_rect(crate::CellRect::spanning(
+        crate::CellPos::new(Pos::<Row>::new(2), Pos::<Col>::new(0)),
+        crate::CellPos::new(Pos::<Row>::new(2), Pos::<Col>::new(1)),
+    ));
     assert_eq!(read_display(&mut state, 0, 0).merge_span, Some(span(1, 2)));
     assert_eq!(read_display(&mut state, 2, 0).merge_span, Some(span(1, 2)));
 
@@ -72,12 +69,10 @@ fn unmerge_active_splits_every_merge_in_selection() {
 fn unmerge_selection_grows_to_cover_straddling_merge() {
     let mut state = TrameState::new();
     // A merge B2:C3 (rows 1..2, cols 1..2).
-    state.handle_command(TrameCommand::MergeCells {
-        rect: crate::CellRect::spanning(
-            crate::CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(1)),
-            crate::CellPos::new(Pos::<Row>::new(2), Pos::<Col>::new(2)),
-        ),
-    });
+    state.merge_rect(crate::CellRect::spanning(
+        crate::CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(1)),
+        crate::CellPos::new(Pos::<Row>::new(2), Pos::<Col>::new(2)),
+    ));
     // Select only A1:B2 -- it clips the merge's top-left corner.
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(0),
@@ -109,19 +104,15 @@ fn unmerge_selection_grows_to_cover_straddling_merge() {
 fn unmerge_two_vertical_merges_selected_by_masters() {
     let mut state = TrameState::new();
     // A1:A2 (rows 0..1, col 0).
-    state.handle_command(TrameCommand::MergeCells {
-        rect: crate::CellRect::spanning(
-            crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
-            crate::CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(0)),
-        ),
-    });
+    state.merge_rect(crate::CellRect::spanning(
+        crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
+        crate::CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(0)),
+    ));
     // B1:B2 (rows 0..1, col 1).
-    state.handle_command(TrameCommand::MergeCells {
-        rect: crate::CellRect::spanning(
-            crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(1)),
-            crate::CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(1)),
-        ),
-    });
+    state.merge_rect(crate::CellRect::spanning(
+        crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(1)),
+        crate::CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(1)),
+    ));
     // Selection spans the two masters only: A1:B1 (row 0).
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(0),
@@ -168,16 +159,8 @@ fn concurrent_value_under_merge_is_masked_then_restored() {
     // Seeding then clearing A2 materializes rows 0 and 1 without leaving a
     // value behind.
     let mut base = TrameState::new();
-    base.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(1),
-        col: Pos::<Col>::new(0),
-        text: "seed".to_owned(),
-    });
-    base.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(1),
-        col: Pos::<Col>::new(0),
-        text: String::new(),
-    });
+    base.enter_text(Pos::<Row>::new(1), Pos::<Col>::new(0), "seed".to_owned());
+    base.enter_text(Pos::<Row>::new(1), Pos::<Col>::new(0), String::new());
     let base_snap = base.export_snapshot();
 
     let mut a = TrameState::new();
@@ -188,20 +171,18 @@ fn concurrent_value_under_merge_is_masked_then_restored() {
         .expect("a snapshot this build wrote reads back at the current schema");
 
     // Peer A merges A1:A2 (both empty on its side).
-    a.handle_command(TrameCommand::MergeCells {
-        rect: crate::CellRect::spanning(
-            crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
-            crate::CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(0)),
-        ),
-    });
+    a.merge_rect(crate::CellRect::spanning(
+        crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
+        crate::CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(0)),
+    ));
     let merge_delta = a.export_snapshot();
 
     // Peer B concurrently writes A2, then receives A's merge.
-    b.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(1),
-        col: Pos::<Col>::new(0),
-        text: "concurrent".to_owned(),
-    });
+    b.enter_text(
+        Pos::<Row>::new(1),
+        Pos::<Col>::new(0),
+        "concurrent".to_owned(),
+    );
     let conflicts = b
         .import_snapshot(&merge_delta)
         .expect("the snapshot imports");
@@ -215,10 +196,7 @@ fn concurrent_value_under_merge_is_masked_then_restored() {
     assert_eq!(read_display(&mut b, 1, 0).text, "");
 
     // Unmerge restores the masked value.
-    b.handle_command(TrameCommand::UnmergeCells {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-    });
+    b.unmerge_at(Pos::<Row>::new(0), Pos::<Col>::new(0));
     assert_eq!(
         read_display(&mut b, 1, 0).text,
         "concurrent",
@@ -236,16 +214,8 @@ fn overlapping_merges_resolve_to_the_lowest_master_key() {
     // stable ids. Seeding then clearing C3 materializes them without leaving a
     // value behind.
     let mut base = TrameState::new();
-    base.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(2),
-        col: Pos::<Col>::new(2),
-        text: "seed".to_owned(),
-    });
-    base.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(2),
-        col: Pos::<Col>::new(2),
-        text: String::new(),
-    });
+    base.enter_text(Pos::<Row>::new(2), Pos::<Col>::new(2), "seed".to_owned());
+    base.enter_text(Pos::<Row>::new(2), Pos::<Col>::new(2), String::new());
     let base_snap = base.export_snapshot();
 
     let mut a = TrameState::new();
@@ -256,18 +226,14 @@ fn overlapping_merges_resolve_to_the_lowest_master_key() {
         .expect("a snapshot this build wrote reads back at the current schema");
 
     // A merges A1:B2, B merges B2:C3 concurrently: they overlap at B2.
-    a.handle_command(TrameCommand::MergeCells {
-        rect: crate::CellRect::spanning(
-            crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
-            crate::CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(1)),
-        ),
-    });
-    b.handle_command(TrameCommand::MergeCells {
-        rect: crate::CellRect::spanning(
-            crate::CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(1)),
-            crate::CellPos::new(Pos::<Row>::new(2), Pos::<Col>::new(2)),
-        ),
-    });
+    a.merge_rect(crate::CellRect::spanning(
+        crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
+        crate::CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(1)),
+    ));
+    b.merge_rect(crate::CellRect::spanning(
+        crate::CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(1)),
+        crate::CellPos::new(Pos::<Row>::new(2), Pos::<Col>::new(2)),
+    ));
     let (delta_a, delta_b) = (a.export_snapshot(), b.export_snapshot());
     a.import_snapshot(&delta_b).expect("the snapshot imports");
     b.import_snapshot(&delta_a).expect("the snapshot imports");
@@ -306,23 +272,15 @@ fn overlapping_merges_resolve_to_the_lowest_master_key() {
 #[test]
 fn merge_follows_structural_insert() {
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(1),
-        col: Pos::<Col>::new(0),
-        text: "x".to_owned(),
-    });
-    state.handle_command(TrameCommand::MergeCells {
-        rect: crate::CellRect::spanning(
-            crate::CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(0)),
-            crate::CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(1)),
-        ),
-    });
+    state.enter_text(Pos::<Row>::new(1), Pos::<Col>::new(0), "x".to_owned());
+    state.merge_rect(crate::CellRect::spanning(
+        crate::CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(0)),
+        crate::CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(1)),
+    ));
     assert_eq!(read_display(&mut state, 1, 0).merge_span, Some(span(1, 2)));
 
     // Insert a row at the top: the merge shifts from row 1 to row 2.
-    state.handle_command(TrameCommand::InsertRow {
-        at: Pos::<Row>::new(0),
-    });
+    state.insert_line(Pos::<Row>::new(0));
     assert_eq!(
         read_display(&mut state, 1, 0).merge_span,
         None,
@@ -348,11 +306,7 @@ fn edit_emits_send_update_through_sink() {
     let sync = MockSyncHandle::new();
     let doc = Id::<Document>::mint();
 
-    let outcome = state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "hi".to_owned(),
-    });
+    let outcome = state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "hi".to_owned());
     sync.absorb(doc, &outcome);
 
     let sent = sync.drain();
@@ -379,11 +333,7 @@ fn two_peers_converge_via_mock_sync() {
     let sync = MockSyncHandle::new();
 
     // A writes A1; the mock absorbs the emitted delta.
-    let outcome = a.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "shared".to_owned(),
-    });
+    let outcome = a.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "shared".to_owned());
     sync.absorb(doc, &outcome);
 
     // B has not seen the edit yet.
@@ -410,11 +360,7 @@ fn two_peers_converge_via_mock_sync() {
 fn a_remote_change_is_never_re_broadcast() {
     let mut a = TrameState::new();
     let mut b = TrameState::new();
-    let set = |text: &str| TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: text.to_owned(),
-    };
+    let set = |text: &str| gestures::write(Pos::<Row>::new(0), Pos::<Col>::new(0), text);
     // B's own genesis goes out with its first edit, before any import.
     b.handle_command(set("b"));
     let from_a = a.handle_command(set("a")).update.expect("a delta");
@@ -424,11 +370,7 @@ fn a_remote_change_is_never_re_broadcast() {
     assert!(b.flush_delta().is_none(), "the import owes nothing");
 
     let from_b = b
-        .handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(1),
-            col: Pos::<Col>::new(0),
-            text: "next".to_owned(),
-        })
+        .enter_text(Pos::<Row>::new(1), Pos::<Col>::new(0), "next".to_owned())
         .update
         .expect("a delta");
     let meta = loro::LoroDoc::decode_import_blob_meta(from_b.as_bytes(), false).expect("a delta");
@@ -456,19 +398,15 @@ fn cross_sheet_reference_converges_across_peers_on_rename() {
     a.handle_command(TrameCommand::ActivateSheet {
         sheet_id: s2.clone(),
     });
-    a.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "5".to_owned(),
-    });
+    a.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "5".to_owned());
     a.handle_command(TrameCommand::ActivateSheet {
         sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
     });
-    a.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(1),
-        text: "=Sheet2!A1*2".to_owned(),
-    });
+    a.enter_text(
+        Pos::<Row>::new(0),
+        Pos::<Col>::new(1),
+        "=Sheet2!A1*2".to_owned(),
+    );
 
     // B joins by loading A's snapshot (the real "open shared doc" path, so
     // both peers share the same op history) and converges on the value.
@@ -576,21 +514,13 @@ fn create_sheet_lists_and_isolates() {
 
     let s1 = sheets[1].id.as_str().to_owned();
     // Write on the default sheet, switch to the new one: it is blank.
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "on_s0".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "on_s0".to_owned());
     state.handle_command(TrameCommand::ActivateSheet {
         sheet_id: Id::<Sheet>::from_text(s1.clone()),
     });
     assert_eq!(read_cell(&mut state, 0, 0), "", "new sheet starts empty");
     // Write here, switch back: each sheet keeps its own value.
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "on_s1".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "on_s1".to_owned());
     assert_eq!(read_cell(&mut state, 0, 0), "on_s1");
     state.handle_command(TrameCommand::ActivateSheet {
         sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
@@ -656,21 +586,17 @@ fn cross_sheet_formula_evaluates_end_to_end() {
 
     // Put 5 into Sheet2!A1.
     state.handle_command(TrameCommand::ActivateSheet { sheet_id: s2 });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "5".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "5".to_owned());
 
     // Back on Sheet1, B1 references it.
     state.handle_command(TrameCommand::ActivateSheet {
         sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
     });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(1),
-        text: "=Sheet2!A1*2".to_owned(),
-    });
+    state.enter_text(
+        Pos::<Row>::new(0),
+        Pos::<Col>::new(1),
+        "=Sheet2!A1*2".to_owned(),
+    );
     assert_eq!(read_cell(&mut state, 0, 1), "10", "B1 = Sheet2!A1 * 2");
 }
 
@@ -694,32 +620,20 @@ fn masked_cell_excluded_across_sheets_regardless_of_active_tab() {
     base.handle_command(TrameCommand::ActivateSheet {
         sheet_id: s2.clone(),
     });
-    base.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(1),
-        col: Pos::<Col>::new(0),
-        text: "seed".to_owned(),
-    });
-    base.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(1),
-        col: Pos::<Col>::new(0),
-        text: String::new(),
-    });
+    base.enter_text(Pos::<Row>::new(1), Pos::<Col>::new(0), "seed".to_owned());
+    base.enter_text(Pos::<Row>::new(1), Pos::<Col>::new(0), String::new());
     // Same-sheet reader on Sheet2 (read while Sheet2 is the active tab).
-    base.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(2),
-        text: "=A2".to_owned(),
-    });
+    base.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(2), "=A2".to_owned());
     // Cross-sheet reader on Sheet1 (read while Sheet1 is the active tab, so the
     // masked cell lives on a *non-active* sheet).
     base.handle_command(TrameCommand::ActivateSheet {
         sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
     });
-    base.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(1),
-        text: "=Sheet2!A2".to_owned(),
-    });
+    base.enter_text(
+        Pos::<Row>::new(0),
+        Pos::<Col>::new(1),
+        "=Sheet2!A2".to_owned(),
+    );
     let base_snap = base.export_snapshot();
 
     let mut a = TrameState::new();
@@ -733,12 +647,10 @@ fn masked_cell_excluded_across_sheets_regardless_of_active_tab() {
     a.handle_command(TrameCommand::ActivateSheet {
         sheet_id: s2.clone(),
     });
-    a.handle_command(TrameCommand::MergeCells {
-        rect: crate::CellRect::spanning(
-            crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
-            crate::CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(0)),
-        ),
-    });
+    a.merge_rect(crate::CellRect::spanning(
+        crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
+        crate::CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(0)),
+    ));
     let merge_delta = a.export_snapshot();
 
     // Peer B concurrently writes Sheet2!A2, then receives A's merge -> A2 is
@@ -746,11 +658,7 @@ fn masked_cell_excluded_across_sheets_regardless_of_active_tab() {
     b.handle_command(TrameCommand::ActivateSheet {
         sheet_id: s2.clone(),
     });
-    b.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(1),
-        col: Pos::<Col>::new(0),
-        text: "77".to_owned(),
-    });
+    b.enter_text(Pos::<Row>::new(1), Pos::<Col>::new(0), "77".to_owned());
     let conflicts = b
         .import_snapshot(&merge_delta)
         .expect("the snapshot imports");
@@ -792,11 +700,7 @@ fn rename_sheet_keeps_id_and_cells() {
     state.handle_command(TrameCommand::ActivateSheet {
         sheet_id: s1.clone(),
     });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "v".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "v".to_owned());
 
     let evts = state.handle_command(TrameCommand::RenameSheet {
         sheet_id: s1.clone(),
@@ -884,27 +788,18 @@ fn sort_range_ascending_moves_whole_rows() {
     let mut state = TrameState::new();
     // A: 3,1,2  B: "c","a","b" (paired with A so we can check rows move whole)
     for (r, (a, b)) in [("3", "c"), ("1", "a"), ("2", "b")].iter().enumerate() {
-        state.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(r as u32),
-            col: Pos::<Col>::new(0),
-            text: a.to_string(),
-        });
-        state.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(r as u32),
-            col: Pos::<Col>::new(1),
-            text: b.to_string(),
-        });
+        state.enter_text(Pos::<Row>::new(r as u32), Pos::<Col>::new(0), a.to_string());
+        state.enter_text(Pos::<Row>::new(r as u32), Pos::<Col>::new(1), b.to_string());
     }
-    let evts = state.handle_command(TrameCommand::SortRange {
-        sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
-        rect: crate::CellRect::spanning(
+    let evts = state.sort_rect(
+        crate::CellRect::spanning(
             crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
             crate::CellPos::new(Pos::<Row>::new(2), Pos::<Col>::new(1)),
         ),
-        sort_col: Len::<Col>::new(0),
-        order: SortOrder::Ascending,
-        header: HeaderRow::Absent,
-    });
+        Len::<Col>::new(0),
+        SortOrder::Ascending,
+        HeaderRow::Absent,
+    );
     assert!(
         evts.display
             .iter()
@@ -924,22 +819,17 @@ fn sort_range_ascending_moves_whole_rows() {
 fn sort_range_descending_keeps_header() {
     let mut state = TrameState::new();
     for (r, a) in ["Header", "1", "3", "2"].iter().enumerate() {
-        state.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(r as u32),
-            col: Pos::<Col>::new(0),
-            text: a.to_string(),
-        });
+        state.enter_text(Pos::<Row>::new(r as u32), Pos::<Col>::new(0), a.to_string());
     }
-    state.handle_command(TrameCommand::SortRange {
-        sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
-        rect: crate::CellRect::spanning(
+    state.sort_rect(
+        crate::CellRect::spanning(
             crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
             crate::CellPos::new(Pos::<Row>::new(3), Pos::<Col>::new(0)),
         ),
-        sort_col: Len::<Col>::new(0),
-        order: SortOrder::Descending,
-        header: HeaderRow::Present,
-    });
+        Len::<Col>::new(0),
+        SortOrder::Descending,
+        HeaderRow::Present,
+    );
     assert_eq!(read_col(&mut state, 0, 3, 1), vec!["Header", "3", "2", "1"]);
 }
 
@@ -1134,11 +1024,11 @@ fn a_stored_name_the_rule_refuses_reads_as_its_fallback() {
         "the read leaves the document as it was"
     );
 
-    let evts = state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(1),
-        col: Pos::<Col>::new(0),
-        text: "=Sheet2!A1*2".to_owned(),
-    });
+    let evts = state.enter_text(
+        Pos::<Row>::new(1),
+        Pos::<Col>::new(0),
+        "=Sheet2!A1*2".to_owned(),
+    );
     assert!(
         !evts
             .display
@@ -1174,11 +1064,11 @@ fn a_qualifier_resolves_whatever_its_case() {
     state.handle_command(TrameCommand::CreateSheet {
         name: crate::logic::test_support::sheet("Data"),
     });
-    let evts = state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "=data!A1*2".to_owned(),
-    });
+    let evts = state.enter_text(
+        Pos::<Row>::new(0),
+        Pos::<Col>::new(0),
+        "=data!A1*2".to_owned(),
+    );
     assert!(
         !evts
             .display
@@ -1203,11 +1093,11 @@ fn deleted_sheet_leaves_no_data() {
         sheet_id: gone.clone(),
     });
     for (row, text) in ["a", "b"].iter().enumerate() {
-        state.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(row as u32),
-            col: Pos::<Col>::new(0),
-            text: text.to_string(),
-        });
+        state.enter_text(
+            Pos::<Row>::new(row as u32),
+            Pos::<Col>::new(0),
+            text.to_string(),
+        );
     }
     state.handle_command(TrameCommand::ResizeCol {
         version: ambre_core::Seq::nth(1),
@@ -1221,11 +1111,10 @@ fn deleted_sheet_leaves_no_data() {
         row: Pos::<Row>::new(0),
         height: ambre_core::Px::<ambre_core::Doc>::new(40.0),
     });
-    state.handle_command(TrameCommand::ApplyFilter {
-        sheet_id: gone.clone(),
-        col: Pos::<Col>::new(0),
-        kind: crate::message::FilterKind::Values(vec!["a".to_owned()]),
-    });
+    state.filter_column(
+        Pos::<Col>::new(0),
+        crate::message::FilterKind::Values(vec!["a".to_owned()]),
+    );
     let filled = |state: &TrameState, name: &SheetContainer| !matches!(state.doc.get_map(name.as_str()).get_value(), LoroValue::Map(m) if m.is_empty());
     for name in [
         SheetContainer::of(SheetRoot::ColWidths, &gone),
@@ -1275,11 +1164,11 @@ fn deleted_sheet_leaves_no_data() {
 #[test]
 fn formula_naming_a_missing_sheet_is_refused() {
     let mut state = TrameState::new();
-    let evts = state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "=Nowhere!A1*2".to_owned(),
-    });
+    let evts = state.enter_text(
+        Pos::<Row>::new(0),
+        Pos::<Col>::new(0),
+        "=Nowhere!A1*2".to_owned(),
+    );
     assert!(
         evts.display
             .iter()
@@ -1291,11 +1180,11 @@ fn formula_naming_a_missing_sheet_is_refused() {
     state.handle_command(TrameCommand::CreateSheet {
         name: crate::logic::test_support::sheet("Nowhere"),
     });
-    let evts = state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "=Nowhere!A1*2".to_owned(),
-    });
+    let evts = state.enter_text(
+        Pos::<Row>::new(0),
+        Pos::<Col>::new(0),
+        "=Nowhere!A1*2".to_owned(),
+    );
     assert!(
         !evts
             .display
@@ -1311,11 +1200,7 @@ fn formula_naming_a_missing_sheet_is_refused() {
 fn write_beyond_the_cap_is_refused_and_said() {
     let mut state = TrameState::new();
     let row = crate::logic::document::schema::MATERIALIZE_ROWS.get() + 5;
-    let evts = state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(row),
-        col: Pos::<Col>::new(0),
-        text: "far".to_owned(),
-    });
+    let evts = state.enter_text(Pos::<Row>::new(row), Pos::<Col>::new(0), "far".to_owned());
     assert!(
         evts.display
             .iter()
@@ -1332,38 +1217,26 @@ fn write_beyond_the_cap_is_refused_and_said() {
 #[test]
 fn a_new_sheet_leaves_a_cross_sheet_formula_on_its_sheet() {
     let mut a = TrameState::new();
-    a.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "5".to_owned(),
-    });
+    a.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "5".to_owned());
     a.handle_command(TrameCommand::CreateSheet {
         name: crate::logic::test_support::sheet("Sheet2"),
     });
     let s2 = second_sheet_id(&a);
     a.handle_command(TrameCommand::ActivateSheet { sheet_id: s2 });
     // B1 exists before the formula reads it, so the formula depends on it.
-    a.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(1),
-        text: "0".to_owned(),
-    });
-    a.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "=Sheet1!A1+B1".to_owned(),
-    });
+    a.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(1), "0".to_owned());
+    a.enter_text(
+        Pos::<Row>::new(0),
+        Pos::<Col>::new(0),
+        "=Sheet1!A1+B1".to_owned(),
+    );
     assert_eq!(read_cell(&mut a, 0, 0), "5");
 
     a.handle_command(TrameCommand::CreateSheet {
         name: crate::logic::test_support::sheet("Sheet3"),
     });
     // A recompute of A1 reads Sheet1!A1 again, through the compiled index.
-    a.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(1),
-        text: "1".to_owned(),
-    });
+    a.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(1), "1".to_owned());
     assert_eq!(
         read_cell(&mut a, 0, 0),
         "6",
@@ -1437,11 +1310,7 @@ fn merge_down_joins_each_column() {
 fn merge_lines_refuse_a_full_covered_cell_and_a_single_line() {
     use crate::message::MergeLines;
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(1),
-        col: Pos::<Col>::new(1),
-        text: "busy".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(1), Pos::<Col>::new(1), "busy".to_owned());
     select(&mut state, (0, 0), (1, 1));
     let out = state.handle_command(TrameCommand::MergeSelectionLines {
         lines: MergeLines::Rows,
@@ -1467,16 +1336,8 @@ fn merge_lines_refuse_a_full_covered_cell_and_a_single_line() {
 fn a_merge_down_beside_a_concurrent_edit_masks_the_edit() {
     use crate::message::MergeLines;
     let mut base = TrameState::new();
-    base.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(1),
-        col: Pos::<Col>::new(1),
-        text: "seed".to_owned(),
-    });
-    base.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(1),
-        col: Pos::<Col>::new(1),
-        text: String::new(),
-    });
+    base.enter_text(Pos::<Row>::new(1), Pos::<Col>::new(1), "seed".to_owned());
+    base.enter_text(Pos::<Row>::new(1), Pos::<Col>::new(1), String::new());
     let snap = base.export_snapshot();
     let mut a = TrameState::new();
     a.import_snapshot(&snap).expect("the snapshot imports");
@@ -1486,11 +1347,11 @@ fn a_merge_down_beside_a_concurrent_edit_masks_the_edit() {
     a.handle_command(TrameCommand::MergeSelectionLines {
         lines: MergeLines::Cols,
     });
-    b.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(1),
-        col: Pos::<Col>::new(1),
-        text: "concurrent".to_owned(),
-    });
+    b.enter_text(
+        Pos::<Row>::new(1),
+        Pos::<Col>::new(1),
+        "concurrent".to_owned(),
+    );
     let sa = a.export_snapshot();
     let sb = b.export_snapshot();
     a.import_snapshot(&sb).expect("the snapshot imports");
@@ -1499,10 +1360,7 @@ fn a_merge_down_beside_a_concurrent_edit_masks_the_edit() {
         assert_eq!(read_display(peer, 0, 1).merge_span, Some(span(2, 1)));
         assert_eq!(read_display(peer, 1, 1).text, "", "masked under the block");
     }
-    b.handle_command(TrameCommand::UnmergeCells {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(1),
-    });
+    b.unmerge_at(Pos::<Row>::new(0), Pos::<Col>::new(1));
     assert_eq!(read_display(&mut b, 1, 1).text, "concurrent");
 }
 
@@ -1514,11 +1372,7 @@ fn merge_lines_keep_every_text() {
     let mut state = TrameState::new();
     let cells = [(0, 1, "m1"), (0, 2, "m2"), (0, 0, "left"), (3, 1, "below")];
     for (row, col, text) in cells {
-        state.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(row),
-            col: Pos::<Col>::new(col),
-            text: text.to_owned(),
-        });
+        state.enter_text(Pos::<Row>::new(row), Pos::<Col>::new(col), text.to_owned());
     }
     select(&mut state, (0, 1), (2, 2));
     state.handle_command(TrameCommand::MergeSelectionLines {

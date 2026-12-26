@@ -25,11 +25,7 @@ fn select(state: &mut TrameState, row: u32, col: u32) {
 
 /// Type `text` in cell `(row, col)`.
 fn type_in(state: &mut TrameState, row: u32, col: u32, text: &str) {
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(row),
-        col: Pos::<Col>::new(col),
-        text: text.to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(row), Pos::<Col>::new(col), text.to_owned());
 }
 
 /// Set the link of cell `(row, col)` to `link`.
@@ -135,16 +131,18 @@ fn a_link_follows_its_cell_and_goes_with_its_row() {
     let mut state = TrameState::new();
     type_in(&mut state, 3, 0, "kept");
     link(&mut state, 3, 0, Some(ADDRESS));
-    state.handle_command(TrameCommand::InsertRow {
-        at: Pos::<Row>::new(0),
-    });
+    state.insert_line(Pos::<Row>::new(0));
     assert_eq!(stored(&mut state, 3, 0), None);
     assert_eq!(stored(&mut state, 4, 0).as_deref(), Some(ADDRESS));
-    state.handle_command(TrameCommand::DeleteRow {
-        at: Pos::<Row>::new(4),
-    });
-    let map = state.links_map(&state.active_sheet.clone());
-    assert!(map.is_empty(), "the delete purges the link of its row");
+    state.delete_line(Pos::<Row>::new(4));
+    assert_eq!(stored(&mut state, 4, 0), None);
+    let mut later = TrameState::new();
+    later
+        .import_snapshot(&state.export_snapshot())
+        .expect("a snapshot this build wrote reads back");
+    crate::logic::test_support::sweep(&mut later);
+    let map = later.links_map(&later.active_sheet.clone());
+    assert!(map.is_empty(), "the sweep purges the link of the row");
 }
 
 /// `TRAME-FEAT-073`: a merged block's link sits on its master, whichever of
@@ -157,9 +155,7 @@ fn a_merged_block_keeps_its_link_on_its_master() {
         CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
         CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(1)),
     );
-    state.handle_command(TrameCommand::MergeCells {
-        rect: CellRect::spanning(top, end),
-    });
+    state.merge_rect(CellRect::spanning(top, end));
     link(&mut state, 1, 1, Some(ADDRESS));
     assert_eq!(stored(&mut state, 0, 0).as_deref(), Some(ADDRESS));
     assert_eq!(stored(&mut state, 1, 1), None, "a covered cell shows none");

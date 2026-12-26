@@ -58,7 +58,7 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `TRAME-UI-051` | `PRE` | A commit started from the grid MUST read the buffer only after the paint flush applied the queued edits. | this spec section 3 | `ambre_trame::ui::view::view_tests::a_grid_commit_reads_the_buffer_after_the_flush` -- at key time nothing is committed, and the commit after the paint carries both queued insertions | none | verified |
 | `TRAME-UI-160` | `POST` | A commit MUST send the buffer's raw text to the cell the session opened on. | this spec section 2; section 3 | `ambre_trame::logic::tests::group9::a_commit_lands_on_its_cell_after_a_peer_inserts_a_row_above`; `::a_commit_past_the_used_range_follows_an_insert_above`; `ambre_trame::ui::grid::tests::session::a_commit_names_the_session_and_no_position`; `ambre_trame::ui::view::view_tests::moved_lines::the_screen_follows_its_lines_before_an_answer` -- the editor shows the cell it writes; `ambre_belt::trame_grid::tests::a_typed_value_commits_with_enter_and_with_tab` -- in the browser, the value typed reads back in its cell; `ambre_belt::trame_grid::tests::a_text_follows_its_row_when_a_peer_moves_or_deletes_it` -- in two browsers, a peer inserts a row above the open editor | none | verified |
-| `TRAME-UI-054` | `POST` | A commit of empty text MUST clear the cell. | this spec section 3 | `ambre_trame::logic::tests::group1::edited_text_overrides_generated_label` -- it writes a value, then commits an empty `SetCellText`, and reads the cell back blank | none | verified |
+| `TRAME-UI-054` | `POST` | A commit of empty text MUST clear the cell. | this spec section 3 | `ambre_trame::logic::tests::group1::edited_text_overrides_generated_label` -- it writes a value, then commits an empty text, and reads the cell back blank | none | verified |
 | `TRAME-UI-052` | `POST` | A commit MUST close the undo group, so one edit is one undo item. | this spec section 3 | `ambre_trame::logic::tests::group1::undo_then_redo_round_trips_a_cell_edit`; `group2::filtered_column_edit_is_one_undo_item`; `ambre_belt::trame_grid::tests::undo_takes_back_one_edit_and_redo_brings_it_back` -- in the browser, `Ctrl+Z` takes back the second commit alone | none | verified |
 | `TRAME-UI-161` | `POST` | A commit by `Enter` MUST move the selection down. | this spec section 4 | `ambre_trame::ui::view::view_tests::enter_moves_down_and_tab_moves_right`; `ambre_belt::trame_grid::tests::a_typed_value_commits_with_enter_and_with_tab` -- in the browser, the live region names the cell below; `ambre_app::shell::trame_entries::the_formula_bar_edits_from_its_own_keys` | none | verified |
 | `TRAME-UI-171` | `POST` | A commit by `Tab` MUST move the selection right. | this spec section 4 | `ambre_trame::ui::view::view_tests::enter_moves_down_and_tab_moves_right`; `ambre_belt::trame_grid::tests::a_typed_value_commits_with_enter_and_with_tab` -- in the browser, the live region names the cell to the right; `ambre_app::shell::trame_entries::the_formula_bar_edits_from_its_own_keys` | none | verified |
@@ -174,7 +174,7 @@ status values are normative in `ambre-spec-template.md`.
 
 
 * **Budget.** four rows of `ambre-spec-budgets.md section 1` -- the keystroke to a draft, the
-  keystroke to CRDT confirmation, `SetCellText` to the viewport, the autocompletion. Every one of
+  keystroke to CRDT confirmation, a cell write to the viewport, the autocompletion. Every one of
   them reads **none exists**.
 * **Boundary.** none: the draft lives on the UI thread, where `UI-THREAD-004` bans a network,
   crypto or persistence path. The committed text reaches the relay sealed (`ZK-001`).
@@ -221,7 +221,6 @@ never enter it (`TRAME-010`).
 | `TrameEvent::LinesMoved { from, to, rows, cols }` | Logic to UI | where the lines of the sheet went, as runs, and the two layouts the change stands between. It comes before every other event of the change |
 | `TrameCommand::Shows { layout }` | UI to Logic | the layout the view shows from here on. `None` at its first frame |
 | `TrameEvent::EditSeedStale { session, text }` | Logic to UI | the text the cell holds, when the editor opened on another one |
-| `TrameCommand::SetCellText { row, col, text }` | UI to Logic | the raw text for a position, resolved on arrival. The clear path and the file paths send it |
 | `TrameCommand::SetCellsBatch { cells }` | UI to Logic | one text per cell, written as a single undo item |
 | `TrameCommand::CommitEdit` | UI to Logic | nothing. It closes the undo group the edit opened |
 
@@ -532,7 +531,7 @@ mockup (`TRAME-UI-203`). The owner ruled the four on 2026-12-10.
 | A remote delta is applied even when it violates a local rule | refusing the remote delta | it breaks convergence, leaving two peers on two documents, which costs more than a value out of range. So a rule is an input aid, never an integrity barrier, and the configuration surface must say so |
 | Protection is enforced by the client, not by the server | a server-side check | it would need the plaintext. The relay is blind and holds ciphertext, so it cannot read a range, let alone judge a write against one. A modified client can therefore bypass a protection, and the invitation surface must say so |
 | A protection names its owner by user, not by device key | storing the public key, which is what the earlier design carried | a device key rotates when a member is revoked, and every protection naming one would then refuse its own owner |
-| A filled selection is one batch command | `SetCellText` in a loop | a stream of one command per cell would be one undo item per cell, and an undo of "type this everywhere" must be one step |
+| A filled selection is one batch command | one command per cell, in a loop | a stream of one command per cell would be one undo item per cell, and an undo of "type this everywhere" must be one step |
 | Both completions are answered on the UI thread | asking the Logic thread for the candidate list on each keystroke | a completion appears between two keystrokes, and a round trip cannot promise that. The function catalogue is fixed at compile time and the neighbouring values are already in the current window |
 
 ---

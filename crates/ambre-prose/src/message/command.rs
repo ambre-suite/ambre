@@ -12,10 +12,7 @@ use super::paragraph::{Align, AspectLock, ParagraphStyle};
 use super::picture::{DisplaySize, ImageAlign};
 use super::presence::CursorPosition;
 use super::suggestion::SuggestionVerdict;
-use super::table::{
-    CellBorder, CellFormat, ColSize, LineAxis, LineSide, MergeMode, TableBorders, TablePlace,
-    VAlign,
-};
+use super::table::{CellFormat, ColSize, LineAxis, LineSide, MergeMode, TableBorders, TablePlace};
 use super::toc::TocNumbering;
 use super::toolbar::{DefaultFont, IndentStep, MarkAction, ParagraphKind};
 use super::typeset::Typeset;
@@ -23,7 +20,7 @@ use super::{CodeLang, HeadingLevel, MarkKey};
 use ambre_bus::app::grid::{CellPos, Col, Row};
 use ambre_core::id::{Comment, Footnote, Id, Reply};
 use ambre_core::index::{Len, Pos, Span};
-use ambre_core::{Authored, Instant, PrintLength, Pt, Rgb, Validated};
+use ambre_core::{Authored, Instant, PrintLength, Pt, Validated};
 
 // =============================================================================
 // Commands -- the content plane, UI thread -> Logic thread
@@ -72,23 +69,6 @@ pub enum ProseCommand {
     Typeset(Typeset),
 
     // -- Inline marks (`features/ambre-spec-prose-inline-styles.md`) --
-    /// `value` is the mark's payload, checked by the grammar of the
-    /// registry of `ambre-spec-prose-schema.md section 3` (`PROSE-008`).
-    /// `None` is the value of a key whose presence alone is meaningful. The
-    /// Logic thread checks the value again under `key`, since a sender may
-    /// have checked it under another key.
-    ApplyMark {
-        block_id: BlockId,
-        range: Span<DocChar>,
-        key: MarkKey,
-        value: Option<MarkValue>,
-    },
-    RemoveMark {
-        block_id: BlockId,
-        range: Span<DocChar>,
-        key: MarkKey,
-    },
-
     // -- Block structure --
     /// `init` carries the attributes the block type needs at creation, so no
     /// handler invents a default a follow-up command must correct.
@@ -168,25 +148,6 @@ pub enum ProseCommand {
         rows: Len<Row>,
         cols: Len<Col>,
     },
-    /// A row of one cell per column. `None` puts it first.
-    InsertTableRow {
-        table_id: BlockId,
-        after_row: Option<BlockId>,
-    },
-    DeleteTableRow {
-        row_id: BlockId,
-    },
-    /// `at_col` is the index the new column takes, from zero to the column
-    /// count. `None` takes the document's default width (`PROSE-FEAT-232`).
-    InsertTableCol {
-        table_id: BlockId,
-        at_col: Pos<Col>,
-        width: Option<PrintLength<Pt>>,
-    },
-    DeleteTableCol {
-        table_id: BlockId,
-        col_index: Pos<Col>,
-    },
     ResizeTableCol {
         table_id: BlockId,
         col_index: Pos<Col>,
@@ -204,14 +165,6 @@ pub enum ProseCommand {
     },
     UnmergeTableCell {
         cell_id: BlockId,
-    },
-    /// Each `None` leaves that property alone.
-    SetCellStyle {
-        cell_id: BlockId,
-        bg: Option<Rgb>,
-        valign: Option<VAlign>,
-        border: Option<CellBorder>,
-        padding: Option<PrintLength<Pt>>,
     },
     /// A border preset over the rectangle between two cells, drawn with
     /// `pen` on each edge the shared resolver names (`PROSE-FEAT-399`).
@@ -316,15 +269,6 @@ pub enum ProseCommand {
     },
 
     // -- Pictures (`features/ambre-spec-prose-images.md`) --
-    /// A picture block holding an address the media flow already gave. The
-    /// parent is the document root alone (`PROSE-FEAT-211`).
-    InsertImage {
-        parent_id: Option<BlockId>,
-        after_id: Option<BlockId>,
-        content_hash: ambre_core::Validated<ambre_core::ContentHash>,
-        alt: ambre_core::Validated<ambre_core::AltText>,
-        size: DisplaySize,
-    },
     /// A picture from a file the reader chose. The Logic thread checks and
     /// decodes it, then stores it through the media flow. The block is
     /// written once the address comes back (`PROSE-FEAT-316`).

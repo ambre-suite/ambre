@@ -9,11 +9,7 @@ use crate::{Col, Row};
 
 /// Write `text` in a cell of the active sheet.
 fn set(state: &mut TrameState, row: u32, col: u32, text: &str) {
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(row),
-        col: Pos::<Col>::new(col),
-        text: text.to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(row), Pos::<Col>::new(col), text.to_owned());
     state.handle_command(TrameCommand::CommitEdit);
 }
 

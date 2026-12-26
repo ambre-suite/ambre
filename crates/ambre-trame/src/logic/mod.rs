@@ -80,6 +80,9 @@ pub mod formula;
 mod formula_ctx;
 /// The frozen pane a sheet stores.
 mod frozen;
+/// What the page sends for each edit a test, a bench or a fixture makes.
+#[cfg(any(test, feature = "testing"))]
+pub mod gestures;
 /// The hash tables of the crate, under a key drawn once per process (`TRAME-292`).
 pub mod hash;
 /// The free helpers the `impl` slices share.

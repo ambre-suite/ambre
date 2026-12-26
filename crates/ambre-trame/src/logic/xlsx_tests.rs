@@ -148,11 +148,7 @@ fn stored(state: &TrameState, at: &str) -> String {
 }
 
 fn set(state: &mut TrameState, row: u32, col: u32, text: &str) {
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(row),
-        col: Pos::<Col>::new(col),
-        text: text.to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(row), Pos::<Col>::new(col), text.to_owned());
 }
 
 fn select(state: &mut TrameState, row: u32, col: u32) {
@@ -601,25 +597,23 @@ fn date_and_list_range_validations_survive_an_import_and_an_export() {
 #[test]
 fn an_exclusive_closed_range_is_reported_approximated() {
     let mut state = TrameState::new();
-    let sheet_id = state.active_sheet.clone();
     let limits = crate::message::NumberBounds::new(
         ambre_core::Bounded::new(1.0).unwrap(),
         ambre_core::Bounded::new(5.0).unwrap(),
     )
     .unwrap();
-    state.handle_command(TrameCommand::AddValidation {
-        sheet_id,
-        range: CellRect::spanning(
+    state.validate(
+        CellRect::spanning(
             CellPos::new(Pos::new(0), Pos::new(0)),
             CellPos::new(Pos::new(4), Pos::new(0)),
         ),
-        kind: crate::message::ValidationKind::NumberRange {
+        crate::message::ValidationKind::NumberRange {
             limits,
             bounds: crate::message::RangeBounds::Exclusive,
         },
-        on_invalid: crate::message::ValidationOnInvalid::Reject,
-        message: String::new(),
-    });
+        crate::message::ValidationOnInvalid::Reject,
+        String::new(),
+    );
     set(&mut state, 0, 1, "x");
     let (back, out) = export(&mut state);
     let report = report_of(&out).expect("an export reports");
@@ -1683,9 +1677,7 @@ fn a_thread_without_a_cell_leaves_no_note() {
         text: "orphan".to_owned(),
         now: ambre_core::Instant::<ambre_core::Authored>::new(1),
     });
-    state.handle_command(TrameCommand::DeleteRow {
-        at: Pos::<Row>::new(2),
-    });
+    state.delete_line(Pos::<Row>::new(2));
     assert_eq!(
         state.threads_of(&state.active_sheet.clone(), &state.index)[0].at,
         None
@@ -1721,9 +1713,7 @@ fn a_link_imports_onto_its_cell_and_leaves_from_it() {
         state.cell_link(at(3, 3)).map(|l| l.as_str().to_owned()),
         Some("mailto:a@b.c".to_owned())
     );
-    state.handle_command(TrameCommand::InsertRow {
-        at: Pos::<Row>::new(0),
-    });
+    state.insert_line(Pos::<Row>::new(0));
     let (back, _) = export(&mut state);
     assert_eq!(
         back.sheets[0].links,

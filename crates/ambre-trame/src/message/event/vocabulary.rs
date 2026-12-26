@@ -120,7 +120,7 @@ pub enum TrameEvent {
     /// The active cell collapses onto the top-left corner.
     SelectRange { rect: CellRect },
 
-    /// A local [`MergeCells`](super::super::TrameCommand::MergeCells) was refused
+    /// A local [`MergeSelection`](super::super::TrameCommand::MergeSelection) was refused
     /// because the covered cell `at` is non-empty (`trame-cell-merges`). The
     /// chrome words the refusal; no CRDT mutation was produced.
     MergeRejected { at: CellPos },
@@ -232,7 +232,7 @@ pub enum TrameEvent {
     /// often the grid was rebuilt.
     UndecodableRecords,
 
-    /// A local [`SortRange`](super::super::TrameCommand::SortRange) finished
+    /// A local sort finished
     /// reordering the rows (`trame-sort`). The accompanying
     /// [`DataReset`](Self::DataReset) prompts the UI to re-fetch the viewport with
     /// the new ordering. This event is the explicit completion signal, which
@@ -262,7 +262,8 @@ pub enum TrameEvent {
         cells: Vec<DisplayCell>,
     },
 
-    /// A local [`ApplyFilter`](super::super::TrameCommand::ApplyFilter) finished
+    /// A local
+    /// [`ApplyFilterToActiveColumn`](super::super::TrameCommand::ApplyFilterToActiveColumn) finished
     /// recomputing the hidden rows (`trame-shared-filter`).
     /// `hidden_row_count` is how many rows the filter hides. The accompanying
     /// [`DataReset`](Self::DataReset) prompts the UI to re-fetch the viewport,
@@ -292,7 +293,7 @@ pub enum TrameEvent {
         numbers: Option<NumericStats>,
     },
 
-    /// A local [`ClearFilter`](super::super::TrameCommand::ClearFilter) removed the
+    /// A local [`ClearActiveFilter`](super::super::TrameCommand::ClearActiveFilter) removed the
     /// active shared filter (`trame-shared-filter`). The accompanying
     /// [`DataReset`](Self::DataReset) prompts a viewport re-fetch with every row
     /// visible again. A no-op clear (no active filter) emits nothing.

@@ -1,7 +1,6 @@
 //! The delete and the purge of a line, and the structural reseed.
 
 use super::super::cells::text_at;
-use super::super::line_cells;
 use super::super::*;
 use crate::logic::document::{Axes, CellKey, Removed};
 use crate::logic::formula::ACTIVE_SHEET;
@@ -113,8 +112,8 @@ impl TrameState {
     /// The layout of the active sheet after `edit`, whose lists already hold
     /// it. An insert of the line `inserted` derives it from the layout before,
     /// with no read of the lists. A reorder, or a view the derivation cannot
-    /// follow, reads the lists. A delete derives its layout as it removes each
-    /// line ([`Axes::delete`]).
+    /// follow, reads the lists. A delete derives its layout as it hides
+    /// its lines ([`Axes::hide_lines`]).
     pub(in crate::logic) fn next_index(&self, edit: AxisEdit, inserted: Option<Uid>) -> SheetIndex {
         let derived = match (edit, inserted) {
             (AxisEdit::Rows(LineEdit::Insert { at, .. }), Some(uid)) => {
@@ -316,28 +315,6 @@ impl TrameState {
         }
     }
 
-    /// Delete the row/column at grid position `at`, shifting later elements
-    /// up/left and purging the removed element's cells and formatting. A
-    /// reference names its line, so one to a deleted line reads `#REF!`
-    /// (`TRAME-008`). One below it follows its cell up, and a range shrinks
-    /// ([`reanchor_formulas`](Self::reanchor_formulas)). A no-op in virtual
-    /// space.
-    pub(in crate::logic) fn delete_axis<L: SheetLine>(&mut self, at: Pos<L>) -> TrameOutcome {
-        // The delete reads the layout it already holds, not the lists.
-        let mut layout = Some(self.index.clone());
-        let Some(removal) = self.remove_line(&mut layout, at) else {
-            return TrameOutcome::display_only(vec![]);
-        };
-        let new = self.layout_after(layout);
-        let walk = self.reanchor_formulas(
-            L::edit(LineEdit::Delete { at, n: Len::ONE }),
-            &[removal.uid],
-            new,
-        );
-        self.doc.commit();
-        self.after_line_removal(walk, removal.filter_dropped)
-    }
-
     /// The outcome of a committed removal: the structural refresh, and the
     /// notice that the filter went with its column when it did.
     fn after_line_removal(&mut self, walk: Walk, filter_dropped: bool) -> TrameOutcome {
@@ -357,27 +334,6 @@ impl TrameState {
     /// the lists when they could not derive it.
     fn layout_after(&self, layout: Option<SheetIndex>) -> SheetIndex {
         layout.unwrap_or_else(|| self.build_sheet_index(&self.active_sheet))
-    }
-
-    /// Remove the row/column at grid position `at` and purge what it carried,
-    /// with no commit, so several removals land as one. `layout` is the layout
-    /// before the removal, and the line leaves it ([`Axes::delete`]). `None`
-    /// when the line is virtual and nothing was removed.
-    fn remove_line<L: SheetLine>(
-        &mut self,
-        layout: &mut Option<SheetIndex>,
-        at: Pos<L>,
-    ) -> Option<Removal> {
-        // A virtual line has nothing materialized to remove. Every element of
-        // the line goes, the hidden ones too (`TRAME-269`).
-        let removed = self.axes().delete(layout, at)?;
-        let filter_dropped = self.purge_axis(std::slice::from_ref(&removed), L::AXIS);
-        // The generations recorded after the line go with it.
-        self.axes().purge_record(&[removed.uid]);
-        Some(Removal {
-            uid: removed.uid,
-            filter_dropped,
-        })
     }
 
     /// Move the row/column at grid position `from` to grid position `to`
@@ -513,69 +469,6 @@ impl TrameState {
         self.sort_range_multi(&sheet, rect, sort_keys, header)
     }
 
-    /// Drop every cell and formatting entry whose key references a removed
-    /// row/column, so a deleted line leaves no orphan entries behind. `true`
-    /// when a removed column carried the active filter, which went with it.
-    ///
-    /// The keys come from the index by line, not from a walk of the maps
-    /// (`TRAME-081`). Each test checks them against that walk. Every line of
-    /// one delete goes in one pass: each map is reached once for the block,
-    /// not once per line.
-    pub(in crate::logic) fn purge_axis(&mut self, removed: &[Removed], axis: Axis) -> bool {
-        for root in line_cells::PURGED {
-            let mut stale: Vec<CellKey> = line_cells::read(&self.lines).keys_on(
-                root,
-                &self.active_sheet,
-                axis,
-                removed.iter().flat_map(|line| &line.elements),
-            );
-            stale.sort_unstable();
-            #[cfg(test)]
-            assert_eq!(
-                stale,
-                self.walked_stale(root, removed, axis),
-                "the index by line holds the keys a walk finds"
-            );
-            if stale.is_empty() {
-                continue;
-            }
-            let map = self.sheet_map(root, &self.active_sheet);
-            // A formula under a gone line of the other axis goes too, and
-            // the walk no longer reads it (`TRAME-280`).
-            let mut unplaced = match root {
-                SheetRoot::Cells => self.unplaced.get_mut(&self.active_sheet),
-                _ => None,
-            };
-            for key in stale {
-                let _ = map.delete(key.as_str());
-                if let Some(keys) = unplaced.as_mut() {
-                    keys.remove(&key);
-                }
-            }
-        }
-        let filter_dropped = self.drop_filter_of(removed, axis);
-        // The line's own formatting is keyed by its uid alone: its size, and
-        // for a row its filter mark (`TRAME-082`).
-        let line_maps = match axis {
-            Axis::Row => vec![SheetRoot::RowHeights, SheetRoot::FilterHidden],
-            Axis::Col => vec![SheetRoot::ColWidths],
-        };
-        for root in line_maps {
-            let map = self.sheet_map(root, &self.active_sheet);
-            // A map with no entry holds none of the lines: no lookup per line.
-            if map.is_empty() {
-                continue;
-            }
-            for line in removed {
-                let key = line.uid.to_key_part();
-                if map.get(&key).is_some() {
-                    let _ = map.delete(&key);
-                }
-            }
-        }
-        filter_dropped
-    }
-
     /// Drop the active filter when a removed or hidden column carried it
     /// (`TRAME-FEAT-030`). `true` when it went.
     fn drop_filter_of(&mut self, removed: &[Removed], axis: Axis) -> bool {
@@ -587,31 +480,6 @@ impl TrameState {
             self.drop_filter();
         }
         filter_dropped
-    }
-
-    /// The keys a walk of the whole map `root` finds under the elements
-    /// `removed` of `axis`, sorted. It is the reference model of the index
-    /// by line.
-    #[cfg(test)]
-    fn walked_stale(&self, root: SheetRoot, removed: &[Removed], axis: Axis) -> Vec<CellKey> {
-        let map = self.sheet_map(root, &self.active_sheet);
-        let LoroValue::Map(entries) = map.get_value() else {
-            return Vec::new();
-        };
-        let mut keys: Vec<CellKey> = entries
-            .keys()
-            .filter_map(|k| parse_cell_key(k))
-            .filter(|(row, col)| {
-                let element = match axis {
-                    Axis::Row => row,
-                    Axis::Col => col,
-                };
-                removed.iter().any(|line| line.elements.contains(element))
-            })
-            .map(|(row, col)| CellKey::of(row, col))
-            .collect();
-        keys.sort_unstable();
-        keys
     }
 
     /// Shared tail of every structural op. It rebuilds the position <-> id
@@ -693,13 +561,6 @@ pub(in crate::logic) enum StructuralPath {
     Carry,
     /// The reference model: the walk over every formula, then a full reseed.
     Reseed,
-}
-
-/// One line removed, before the commit.
-struct Removal {
-    uid: Uid,
-    /// Whether the active filter went with the line.
-    filter_dropped: bool,
 }
 
 /// Whether a stored formula body may name another sheet. Every qualifier ends

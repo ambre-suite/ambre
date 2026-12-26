@@ -157,8 +157,8 @@ fn board() -> (ToileState, Ids) {
             base: String::new(),
             delta: insert("speak"),
         },
-        ToileCommand::React {
-            target: note.clone(),
+        ToileCommand::ReactAll {
+            targets: vec![note.clone()],
             reaction: Some(vote()),
         },
         // Last, so that the case of the undo takes back something on screen.
@@ -567,10 +567,6 @@ writes! { ids;
         ids: vec![ids.left.clone()],
         lock: LockState::Locked,
     },
-    Reorder => ToileCommand::Reorder {
-        node: NodeId::Element(ids.left.clone()),
-        to: ZTarget::Front,
-    },
     ReorderAll => ToileCommand::ReorderAll {
         nodes: vec![NodeId::Element(ids.left.clone()), NodeId::Element(ids.note.clone())],
         to: ZTarget::Front,
@@ -617,10 +613,6 @@ writes! { ids;
             align: Align::End,
             sizing: Sizing::Hug,
         }),
-    },
-    React => ToileCommand::React {
-        target: ids.left.clone(),
-        reaction: Some(vote()),
     },
     ReactAll => ToileCommand::ReactAll {
         targets: vec![ids.left.clone(), ids.right.clone()],
@@ -750,7 +742,6 @@ fn kind_of(cmd: &ToileCommand) -> Kind {
         C::CutElements { .. } => Write::CutElements,
         C::SetText { .. } => Write::SetText,
         C::LockElements { .. } => Write::LockElements,
-        C::Reorder { .. } => Write::Reorder,
         C::ReorderAll { .. } => Write::ReorderAll,
         C::GroupElements { .. } => Write::GroupElements,
         C::UngroupElements { .. } => Write::UngroupElements,
@@ -765,7 +756,6 @@ fn kind_of(cmd: &ToileCommand) -> Kind {
         C::SetSlideOrder { .. } => Write::SetSlideOrder,
         C::EditNotes { .. } => Write::EditNotes,
         C::SetAutoLayout { .. } => Write::SetAutoLayout,
-        C::React { .. } => Write::React,
         C::ReactAll { .. } => Write::ReactAll,
         C::CreateComment { .. } => Write::CreateComment,
         C::ReplyComment { .. } => Write::ReplyComment,

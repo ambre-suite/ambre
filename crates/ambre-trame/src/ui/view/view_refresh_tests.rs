@@ -18,6 +18,7 @@
 //! * The notices: a toast tells an event, so a refresh owes none.
 
 use super::*;
+use crate::logic::gestures;
 use crate::logic::test_support::name;
 use crate::message::{
     BorderEdit, CellThread, CondFormatKind, CondFormatPriority, CondStyle, CsvImport, FillMode,
@@ -202,26 +203,16 @@ fn workbook() -> (TrameState, Ids) {
         ],
     });
     activate(&mut st, &data);
-    st.handle_command(TrameCommand::SetActiveCell {
-        row: ROW_1,
-        col: COL_1,
-        corner_row: ROW_1,
-        corner_col: COL_1,
-        extra: vec![],
-        kind: crate::SelectionKind::Cells,
-    });
+    st.merge_rect(rect(0, 5, 1, 6));
+    st.validate(
+        rect(0, 0, 2, 1),
+        ValidationKind::List(vec!["1".to_owned(), "2".to_owned()]),
+        ValidationOnInvalid::Warn,
+        "pick".to_owned(),
+    );
+    st.handle_command(gestures::select(rect(1, 1, 1, 1)));
     let mut out = Vec::new();
     for cmd in [
-        TrameCommand::MergeCells {
-            rect: rect(0, 5, 1, 6),
-        },
-        TrameCommand::AddValidation {
-            sheet_id: data.clone(),
-            range: rect(0, 0, 2, 1),
-            kind: ValidationKind::List(vec!["1".to_owned(), "2".to_owned()]),
-            on_invalid: ValidationOnInvalid::Warn,
-            message: "pick".to_owned(),
-        },
         TrameCommand::AddCondFormat {
             sheet_id: data.clone(),
             range: rect(0, 0, 4, 2),
@@ -245,20 +236,15 @@ fn workbook() -> (TrameState, Ids) {
             scope: Default::default(),
         },
         // It hides the row 4, below what a focus selects.
-        TrameCommand::ApplyFilter {
-            sheet_id: data.clone(),
-            col: COL_2,
+        gestures::select(rect(0, 2, 0, 2)),
+        TrameCommand::ApplyFilterToActiveColumn {
             kind: FilterKind::Condition {
                 op: FilterOp::Ne,
                 value: "109".to_owned(),
             },
         },
         // The first undo of a case that writes no history takes this back.
-        TrameCommand::SetCellText {
-            row: ROW_1,
-            col: COL_0,
-            text: "33".to_owned(),
-        },
+        gestures::write(ROW_1, COL_0, "33"),
     ] {
         out.extend(st.handle_command(cmd).display);
     }
@@ -734,7 +720,6 @@ fn excel_file() -> Payload<ambre_client_core::FileBytes> {
 }
 
 writes! { ids;
-    SetCellText => TrameCommand::SetCellText { row: ROW_1, col: COL_1, text: "seven".to_owned() },
     CommitCellEdit => Act::Type("72"),
     FillCellEdit => Act::Fill("74"),
     SetCellsBatch => TrameCommand::SetCellsBatch {
@@ -753,17 +738,8 @@ writes! { ids;
     SetCellLink => TrameCommand::SetCellLink {
         link: Some(ambre_core::LinkUrl::new("https://example.com".to_owned())),
     },
-    InsertRow => TrameCommand::InsertRow { at: ROW_1 },
-    DeleteRow => TrameCommand::DeleteRow { at: ROW_1 },
-    InsertColumn => TrameCommand::InsertColumn { at: COL_1 },
-    DeleteColumn => TrameCommand::DeleteColumn { at: COL_1 },
     MoveRow => TrameCommand::MoveRow { from: ROW_1, to: ROW_4 },
     MoveColumn => TrameCommand::MoveColumn { from: COL_1, to: COL_0 },
-    MergeCells => TrameCommand::MergeCells { rect: rect(1, 1, 2, 2) },
-    UnmergeCells => TrameCommand::UnmergeCells {
-        row: ROW_0,
-        col: Pos::<Col>::new(5),
-    },
     ResizeCol => TrameCommand::ResizeCol {
         version: ambre_core::Seq::ZERO,
         sheet_id: ids.data.clone(),
@@ -811,7 +787,6 @@ writes! { ids;
         target: CellPos::new(ROW_1, COL_1),
         payload: copied(),
     },
-    PasteText => TrameCommand::PasteText { text: "81\t82\n83\t84".to_owned() },
     FillRange => TrameCommand::FillRange {
         sheet_id: ids.data.clone(),
         src: rect(0, 0, 0, 1),
@@ -855,24 +830,11 @@ writes! { ids;
         sheet_id: ids.data.clone(),
         to_index: Pos::<TabStrip>::new(1),
     },
-    SortRange => TrameCommand::SortRange {
-        sheet_id: ids.data.clone(),
-        rect: rect(0, 0, 2, 2),
-        sort_col: Len::<Col>::ZERO,
-        order: SortOrder::Ascending,
-        header: HeaderRow::Absent,
-    },
     DeleteSheet => TrameCommand::DeleteSheet { sheet_id: ids.data.clone() },
     SetSheetVisibility => TrameCommand::SetSheetVisibility {
         sheet_id: ids.other.clone(),
         visibility: SheetVisibility::Hidden,
     },
-    ApplyFilter => TrameCommand::ApplyFilter {
-        sheet_id: ids.data.clone(),
-        col: COL_0,
-        kind: values(&["120", "33"]),
-    },
-    ClearFilter => TrameCommand::ClearFilter { sheet_id: ids.data.clone() },
     ImportCsv => TrameCommand::import_csv(CsvImport {
         data: b"91,92\n93,94\n".to_vec().into(),
         delimiter: None,
@@ -894,12 +856,6 @@ writes! { ids;
         name: "Yours".to_owned(),
     },
     DeleteFilterView => TrameCommand::DeleteFilterView { view_id: ids.view.clone() },
-    SortRangeMulti => TrameCommand::SortRangeMulti {
-        sheet_id: ids.data.clone(),
-        rect: rect(0, 0, 2, 2),
-        sort_keys: vec![key(1)],
-        header: HeaderRow::Absent,
-    },
     AddCondFormat => TrameCommand::AddCondFormat {
         sheet_id: ids.data.clone(),
         range: rect(0, 1, 4, 1),
@@ -918,13 +874,6 @@ writes! { ids;
     RemoveCondFormat => TrameCommand::RemoveCondFormat {
         sheet_id: ids.data.clone(),
         id: ids.format.clone(),
-    },
-    AddValidation => TrameCommand::AddValidation {
-        sheet_id: ids.data.clone(),
-        range: rect(0, 0, 2, 1),
-        kind: ValidationKind::List(vec!["5".to_owned()]),
-        on_invalid: ValidationOnInvalid::Reject,
-        message: "no".to_owned(),
     },
     WriteValidation => TrameCommand::WriteValidation {
         form: ValidationForm {
@@ -962,13 +911,10 @@ fn ground(write: Case) -> Vec<TrameCommand> {
             .collect(),
     };
     match write {
-        Case::MergeCells | Case::MergeSelection | Case::MergeSelectionLines => vec![room],
-        Case::UnmergeActive => vec![
-            room,
-            TrameCommand::MergeCells {
-                rect: rect(0, 0, 2, 2),
-            },
-        ],
+        Case::MergeSelection | Case::MergeSelectionLines => vec![room],
+        Case::UnmergeActive => std::iter::once(room)
+            .chain(gestures::merge(rect(0, 0, 2, 2)))
+            .collect(),
         Case::DeleteName => vec![TrameCommand::DefineName {
             name: name("Total"),
             reference: "Data!A1:A5".to_owned(),
@@ -983,20 +929,13 @@ fn kind_of(cmd: &TrameCommand) -> Kind {
     use TrameCommand as C;
     use ambre_bus::interop::InteropRequest::{Export, Import};
     Kind::Writes(match cmd {
-        C::SetCellText { .. } => Case::SetCellText,
         C::CommitCellEdit { .. } => Case::CommitCellEdit,
         C::FillCellEdit { .. } => Case::FillCellEdit,
         C::SetCellsBatch { .. } => Case::SetCellsBatch,
         C::SetCellStyle { .. } => Case::SetCellStyle,
         C::SetCellLink { .. } => Case::SetCellLink,
-        C::InsertRow { .. } => Case::InsertRow,
-        C::DeleteRow { .. } => Case::DeleteRow,
-        C::InsertColumn { .. } => Case::InsertColumn,
-        C::DeleteColumn { .. } => Case::DeleteColumn,
         C::MoveRow { .. } => Case::MoveRow,
         C::MoveColumn { .. } => Case::MoveColumn,
-        C::MergeCells { .. } => Case::MergeCells,
-        C::UnmergeCells { .. } => Case::UnmergeCells,
         C::ResizeCol { .. } => Case::ResizeCol,
         C::ResizeRow { .. } => Case::ResizeRow,
         C::FitRow { .. } => Case::FitRow,
@@ -1019,7 +958,6 @@ fn kind_of(cmd: &TrameCommand) -> Kind {
         C::ClearActiveFilter => Case::ClearActiveFilter,
         C::PasteRange { .. } => Case::PasteRange,
         C::PasteCut { .. } => Case::PasteCut,
-        C::PasteText { .. } => Case::PasteText,
         C::FillRange { .. } => Case::FillRange,
         C::ReplaceAll { .. } => Case::ReplaceAll,
         C::ReplaceOne { .. } => Case::ReplaceOne,
@@ -1033,22 +971,17 @@ fn kind_of(cmd: &TrameCommand) -> Kind {
         C::SetPageSetup { .. } => Case::SetPageSetup,
         C::Freeze(_) => Case::Freeze,
         C::MoveSheet { .. } => Case::MoveSheet,
-        C::SortRange { .. } => Case::SortRange,
         C::DeleteSheet { .. } => Case::DeleteSheet,
         C::SetSheetVisibility { .. } => Case::SetSheetVisibility,
-        C::ApplyFilter { .. } => Case::ApplyFilter,
-        C::ClearFilter { .. } => Case::ClearFilter,
         C::Interop(Import(TrameImport::Csv(_))) => Case::ImportCsv,
         // An OpenDocument file lands as the same workbook would.
         C::Interop(Import(TrameImport::Xlsx(_) | TrameImport::Ods(_))) => Case::ImportWorkbook,
         C::SaveFilterView { .. } => Case::SaveFilterView,
         C::RenameFilterView { .. } => Case::RenameFilterView,
         C::DeleteFilterView { .. } => Case::DeleteFilterView,
-        C::SortRangeMulti { .. } => Case::SortRangeMulti,
         C::AddCondFormat { .. } => Case::AddCondFormat,
         C::UpdateCondFormat { .. } => Case::UpdateCondFormat,
         C::RemoveCondFormat { .. } => Case::RemoveCondFormat,
-        C::AddValidation { .. } => Case::AddValidation,
         C::WriteValidation { .. } => Case::WriteValidation,
         C::RemoveValidation { .. } => Case::RemoveValidation,
         C::AddComment { .. } => Case::AddComment,

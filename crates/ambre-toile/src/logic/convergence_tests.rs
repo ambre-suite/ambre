@@ -865,8 +865,8 @@ fn reorder_to_back_moves_node() {
     let a = create_rect(&mut st, Point::ZERO, Size::new(10.0, 10.0));
     let b = create_rect(&mut st, Point::new(20.0, 0.0), Size::new(10.0, 10.0));
     // b starts on top; send it to the back.
-    st.handle_command(ToileCommand::Reorder {
-        node: NodeId::Element(b.clone()),
+    st.handle_command(ToileCommand::ReorderAll {
+        nodes: vec![NodeId::Element(b.clone())],
         to: ZTarget::Back,
     });
     assert_eq!(st.layer_order(), &[NodeId::Element(b), NodeId::Element(a)]);
@@ -4999,8 +4999,8 @@ fn react_add_change_remove_updates_counts() {
     let (mut st, t) = state_with_user(Id::<User>::mint());
 
     // Add an emoji reaction.
-    st.handle_command(ToileCommand::React {
-        target: t.clone(),
+    st.handle_command(ToileCommand::ReactAll {
+        targets: vec![t.clone()],
         reaction: Some(emoji("thumbsup")),
     });
     let counts = st.reaction_counts(&t);
@@ -5015,8 +5015,8 @@ fn react_add_change_remove_updates_counts() {
 
     // Change the same user's reaction: one entry per user, so it replaces (LWW on
     // the own key), never accumulates.
-    st.handle_command(ToileCommand::React {
-        target: t.clone(),
+    st.handle_command(ToileCommand::ReactAll {
+        targets: vec![t.clone()],
         reaction: Some(vote(1)),
     });
     let counts = st.reaction_counts(&t);
@@ -5028,8 +5028,8 @@ fn react_add_change_remove_updates_counts() {
     assert_eq!(st.my_reaction(&t), Some(vote(1)));
 
     // Remove the user's own entry.
-    st.handle_command(ToileCommand::React {
-        target: t.clone(),
+    st.handle_command(ToileCommand::ReactAll {
+        targets: vec![t.clone()],
         reaction: None,
     });
     assert_eq!(st.reaction_counts(&t), Default::default());
@@ -5039,8 +5039,8 @@ fn react_add_change_remove_updates_counts() {
 #[test]
 fn derive_viewport_carries_counts_and_skips_deleted_target() {
     let (mut st, t) = state_with_user(Id::<User>::mint());
-    st.handle_command(ToileCommand::React {
-        target: t.clone(),
+    st.handle_command(ToileCommand::ReactAll {
+        targets: vec![t.clone()],
         reaction: Some(emoji("thumbsup")),
     });
 
@@ -5350,8 +5350,8 @@ fn a_copied_embed_is_a_second_reference_to_the_same_document() {
 fn react_broadcasts_delta_and_leaves_no_undo_item() {
     let (mut st, t) = state_with_user(Id::<User>::mint());
 
-    let out = st.handle_command(ToileCommand::React {
-        target: t.clone(),
+    let out = st.handle_command(ToileCommand::ReactAll {
+        targets: vec![t.clone()],
         reaction: Some(emoji("heart")),
     });
     assert!(
@@ -5373,16 +5373,16 @@ fn react_broadcasts_delta_and_leaves_no_undo_item() {
     assert!(st.bounds_of(&t).is_none(), "the undo skipped the reaction");
     st.handle_command(ToileCommand::Redo);
     assert_eq!(st.reaction_counts(&t), placed, "the reaction stands");
-    let out = st.handle_command(ToileCommand::React {
-        target: t.clone(),
+    let out = st.handle_command(ToileCommand::ReactAll {
+        targets: vec![t.clone()],
         reaction: None,
     });
     assert!(out.update.is_some(), "the user withdraws it by a clear");
     assert_eq!(st.reaction_counts(&t), Default::default());
 
     // A no-op remove (nothing to remove) emits no delta and no commit.
-    let out = st.handle_command(ToileCommand::React {
-        target: t.clone(),
+    let out = st.handle_command(ToileCommand::ReactAll {
+        targets: vec![t.clone()],
         reaction: None,
     });
     assert!(out.update.is_none(), "a no-op remove broadcasts nothing");
@@ -5395,8 +5395,8 @@ fn react_before_session_ready_is_a_noop() {
     let t = create_sticky(&mut st, Point::ZERO, "target");
     assert!(st.user_id().is_none());
 
-    let out = st.handle_command(ToileCommand::React {
-        target: t.clone(),
+    let out = st.handle_command(ToileCommand::ReactAll {
+        targets: vec![t.clone()],
         reaction: Some(emoji("thumbsup")),
     });
     assert!(out.update.is_none(), "no identity means nothing is written");
@@ -5406,8 +5406,8 @@ fn react_before_session_ready_is_a_noop() {
 #[test]
 fn counting_skips_a_deleted_target() {
     let (mut st, t) = state_with_user(Id::<User>::mint());
-    st.handle_command(ToileCommand::React {
-        target: t.clone(),
+    st.handle_command(ToileCommand::ReactAll {
+        targets: vec![t.clone()],
         reaction: Some(emoji("thumbsup")),
     });
     assert_eq!(st.reaction_counts(&t).emoji.len(), 1);
@@ -5440,15 +5440,15 @@ fn concurrent_reactions_distinct_users_converge() {
     introduce(&mut b, &mut a);
 
     let da = a
-        .handle_command(ToileCommand::React {
-            target: t.clone(),
+        .handle_command(ToileCommand::ReactAll {
+            targets: vec![t.clone()],
             reaction: Some(emoji("thumbsup")),
         })
         .update
         .expect("A's reaction broadcasts a delta");
     let db = b
-        .handle_command(ToileCommand::React {
-            target: t.clone(),
+        .handle_command(ToileCommand::ReactAll {
+            targets: vec![t.clone()],
             reaction: Some(emoji("thumbsup")),
         })
         .update
@@ -5485,15 +5485,15 @@ fn same_user_two_devices_is_one_entry() {
     introduce(&mut b, &mut a);
 
     let da = a
-        .handle_command(ToileCommand::React {
-            target: t.clone(),
+        .handle_command(ToileCommand::ReactAll {
+            targets: vec![t.clone()],
             reaction: Some(vote(1)),
         })
         .update
         .expect("device A's reaction broadcasts a delta");
     let db = b
-        .handle_command(ToileCommand::React {
-            target: t.clone(),
+        .handle_command(ToileCommand::ReactAll {
+            targets: vec![t.clone()],
             reaction: Some(vote(1)),
         })
         .update
@@ -5525,8 +5525,8 @@ fn reacted_by(reactions: &[Reaction]) -> (ToileState, Id<Element>) {
         peer.apply_remote_snapshot(&board.export_snapshot());
         introduce(&mut peer, &mut board);
         let delta = peer
-            .handle_command(ToileCommand::React {
-                target: t.clone(),
+            .handle_command(ToileCommand::ReactAll {
+                targets: vec![t.clone()],
                 reaction: Some(reaction.clone()),
             })
             .update
@@ -5544,8 +5544,8 @@ fn a_reacted_target_out_of_view_is_left_out_of_the_frame() {
     let (mut st, near) = state_with_user(Id::<User>::mint());
     let far = create_sticky(&mut st, Point::new(1.0e6, 1.0e6), "far");
     for t in [&near, &far] {
-        st.handle_command(ToileCommand::React {
-            target: t.clone(),
+        st.handle_command(ToileCommand::ReactAll {
+            targets: vec![t.clone()],
             reaction: Some(emoji("heart")),
         });
     }
@@ -5638,13 +5638,13 @@ fn votes_fold_into_one_signed_total_and_one_count() {
 #[test]
 fn placing_the_same_reaction_again_does_nothing() {
     let (mut st, t) = state_with_user(Id::<User>::mint());
-    st.handle_command(ToileCommand::React {
-        target: t.clone(),
+    st.handle_command(ToileCommand::ReactAll {
+        targets: vec![t.clone()],
         reaction: Some(emoji("heart")),
     });
 
-    let again = st.handle_command(ToileCommand::React {
-        target: t.clone(),
+    let again = st.handle_command(ToileCommand::ReactAll {
+        targets: vec![t.clone()],
         reaction: Some(emoji("heart")),
     });
     assert!(again.update.is_none(), "no delta");
@@ -6637,8 +6637,8 @@ fn apply_local(
         }
         PeerOp::ReorderNthToBack { nth: n } => {
             let id = nth(*n)?;
-            st.handle_command(ToileCommand::Reorder {
-                node: NodeId::Element(id),
+            st.handle_command(ToileCommand::ReorderAll {
+                nodes: vec![NodeId::Element(id)],
                 to: ZTarget::Back,
             })
         }
@@ -6750,8 +6750,8 @@ fn apply_local(
             } else {
                 vote(*weight)
             };
-            st.handle_command(ToileCommand::React {
-                target: id,
+            st.handle_command(ToileCommand::ReactAll {
+                targets: vec![id],
                 reaction: Some(reaction),
             })
         }
@@ -7545,8 +7545,8 @@ fn an_ungroup_of_a_non_group_answers_an_error() {
 fn a_reaction_on_a_missing_target_answers_an_error() {
     let mut st = ToileState::new();
     st.set_user_id(Id::<User>::mint());
-    let out = st.handle_command(ToileCommand::React {
-        target: Id::<Element>::from_text("ghost".to_owned()),
+    let out = st.handle_command(ToileCommand::ReactAll {
+        targets: vec![Id::<Element>::from_text("ghost".to_owned())],
         reaction: Some(emoji("thumbsup")),
     });
     assert!(matches!(
@@ -7642,8 +7642,8 @@ fn an_arrow_goes_behind_an_element() {
     let a = create_rect(&mut st, Point::ZERO, Size::new(10.0, 10.0));
     let b = create_rect(&mut st, Point::new(100.0, 0.0), Size::new(10.0, 10.0));
     let conn = connect(&mut st, a.clone(), b.clone());
-    st.handle_command(ToileCommand::Reorder {
-        node: NodeId::Connector(conn.clone()),
+    st.handle_command(ToileCommand::ReorderAll {
+        nodes: vec![NodeId::Connector(conn.clone())],
         to: ZTarget::Back,
     });
     assert_eq!(

@@ -9,12 +9,11 @@ use super::cells::SheetLines;
 use super::find::Replacement;
 use super::structural::InsertSide;
 use super::*;
-use crate::logic::formula::text::CellText;
 use crate::message::{FrozenView, TrameExport, TrameImport};
 use ambre_bus::interop::{Direction, InteropAnswer, InteropError, InteropRequest};
 use ambre_core::Flag as _;
 use ambre_core::HistoryStep;
-use ambre_core::index::{Len, Pos};
+use ambre_core::index::Pos;
 
 impl TrameState {
     /// Handle a UI command and return a typed outcome.
@@ -158,18 +157,6 @@ impl TrameState {
                 // undo item. No CRDT delta of its own (`trame-cell-editing`).
                 TrameOutcome::display_only(vec![])
             }
-            TrameCommand::SetCellText { row, col, text } => {
-                // The text is document content: the log holds its length alone.
-                tracing::info!(
-                    "[Logic] SetCellText row={:?} col={:?} text of {} chars",
-                    row,
-                    col,
-                    text.chars().count(),
-                );
-                let at = CellPos::new(row, col);
-                let typed = self.typed_source(CellText::<SourceForm>::new(text));
-                self.write_typed(at, &typed)
-            }
             TrameCommand::BeginCellEdit {
                 session,
                 row,
@@ -271,14 +258,8 @@ impl TrameState {
                 display.extend(self.sheet_comments_if_moved());
                 TrameOutcome::display_only(display)
             }
-            TrameCommand::InsertRow { at } => self.insert_lines(at, Len::ONE),
-            TrameCommand::DeleteRow { at } => self.delete_axis(at),
-            TrameCommand::InsertColumn { at } => self.insert_lines(at, Len::ONE),
-            TrameCommand::DeleteColumn { at } => self.delete_axis(at),
             TrameCommand::MoveRow { from, to } => self.move_axis(from, to),
             TrameCommand::MoveColumn { from, to } => self.move_axis(from, to),
-            TrameCommand::MergeCells { rect } => self.merge_cells(rect),
-            TrameCommand::UnmergeCells { row, col } => self.unmerge_cells(CellPos::new(row, col)),
             TrameCommand::ResizeCol {
                 version: _,
                 sheet_id,
@@ -352,25 +333,6 @@ impl TrameState {
                 sheet_id,
                 visibility,
             } => self.set_sheet_visibility(&sheet_id, visibility),
-            TrameCommand::SortRange {
-                sheet_id,
-                rect,
-                sort_col,
-                order,
-                header,
-            } => self.sort_range(&sheet_id, rect, sort_col, order, header),
-            TrameCommand::SortRangeMulti {
-                sheet_id,
-                rect,
-                sort_keys,
-                header,
-            } => self.sort_range_multi(&sheet_id, rect, &sort_keys, header),
-            TrameCommand::ApplyFilter {
-                sheet_id,
-                col,
-                kind,
-            } => self.apply_filter(&sheet_id, col, kind),
-            TrameCommand::ClearFilter { sheet_id } => self.clear_filter(&sheet_id),
             // Parameterless siblings: geometry resolved against the tracked active
             // cell / active sheet (`trame-shared-filter`), like the sorts above.
             TrameCommand::RequestActiveColumnValues => self.active_column_values(),
@@ -400,7 +362,6 @@ impl TrameState {
                 target,
                 payload,
             } => self.paste_cut(ticket, target, payload),
-            TrameCommand::PasteText { text } => self.paste_text(&text),
             TrameCommand::FillRange {
                 sheet_id,
                 src,
@@ -456,19 +417,6 @@ impl TrameState {
                 None => Self::replace_nothing(),
             },
 
-            // Deferred feature surface (`trame-engine`): the command vocabulary
-            // is complete and typed. These handlers land in later phases
-            // (personal views / multi-sort -> Phase 2, conditional formatting &
-            // validation -> Phase 2/3, protection -> Post-MVP). Until then each
-            // is an explicit no-op: no CRDT delta, no display event, so an early
-            // UI build can issue them harmlessly.
-            TrameCommand::AddValidation {
-                sheet_id,
-                range,
-                kind,
-                on_invalid,
-                message,
-            } => self.add_validation(&sheet_id, range, kind, on_invalid, message),
             TrameCommand::WriteValidation { form } => self.write_validation(form),
             TrameCommand::RemoveValidation { sheet_id, range } => {
                 self.remove_validation(&sheet_id, range)
@@ -511,6 +459,7 @@ impl TrameState {
             TrameCommand::RequestFilterViews { sheet_id } => {
                 TrameOutcome::display_only(vec![self.filter_view_list(&sheet_id)])
             }
+            // No engine holds a protected range yet.
             TrameCommand::Protection(_) => TrameOutcome::display_only(vec![]),
         }
     }

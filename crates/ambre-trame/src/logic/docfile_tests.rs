@@ -14,16 +14,8 @@ fn populated() -> TrameState {
     // A fixed peer. The snapshot bytes depend on how the two peers compare,
     // and a random one made the byte round trip flaky.
     let mut state = TrameState::with_peer(ambre_core::PeerId::new(0x1eab_c93e_75d6_40c6));
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "21".to_owned(),
-    });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(1),
-        col: Pos::<Col>::new(0),
-        text: "=A1*2".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "21".to_owned());
+    state.enter_text(Pos::<Row>::new(1), Pos::<Col>::new(0), "=A1*2".to_owned());
     state
 }
 

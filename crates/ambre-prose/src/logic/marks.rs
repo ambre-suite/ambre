@@ -12,8 +12,6 @@ use ambre_core::Opaque;
 use ambre_core::index::{Len, Pos, Span};
 use std::collections::BTreeMap;
 
-use loro::TreeID;
-
 use loro::LoroValue;
 
 use crate::logic::document;
@@ -29,43 +27,6 @@ use super::ProseState;
 use ambre_core::crdt::CrdtName as _;
 
 impl ProseState {
-    /// Mark a range under one registered key.
-    ///
-    /// The value reaches the document in its canonical spelling. Two peers writing
-    /// the same size therefore produce the same bytes. The merge then holds one
-    /// value rather than a choice between two spellings (`PROSE-008`,
-    /// `PROSE-091`). A key whose presence alone is the value is stored as the
-    /// empty string, which is the one spelling of "present".
-    pub(super) fn apply_mark(
-        &mut self,
-        id: &TreeID,
-        range: Span<DocChar>,
-        key: &MarkKey,
-        value: Option<&str>,
-    ) -> ProseOutcome {
-        let Some(body) = self.body_of(id) else {
-            return Self::err_no_block(id);
-        };
-        if mark::is_owned_anchor(key) {
-            return ProseOutcome::refused(ProseRefusal::AnchorKey(key.clone()));
-        }
-        let span = ordered(range);
-        let (start, end) = (span.start.to_usize(), span.end.to_usize());
-        if end > body.len_unicode() || start == end {
-            return Self::err_bad_range();
-        }
-        // The grammar of the key is checked before the document is touched, so
-        // no unparseable value ever reaches the format (`PROSE-FEAT-022`).
-        let stored = match mark::validate_value(key, value) {
-            Ok(canonical) => canonical,
-            Err(refusal) => return ProseOutcome::refused(refused_as(key, value, &refusal)),
-        };
-        if let Err(e) = body.mark(start..end, key.as_str(), stored.as_str()) {
-            return Self::err_write(e);
-        }
-        self.commit_with(self.links_touched(Some(key)))
-    }
-
     /// The link list, when the command touched links: a mark under the link
     /// key, or a clear, which takes links along. Nothing otherwise.
     fn links_touched(&self, key: Option<&MarkKey>) -> Vec<ProseEvent> {
@@ -75,33 +36,6 @@ impl ProseState {
         vec![ProseEvent::LinksUpdated {
             links: crate::logic::document::link::links(&self.doc, &self.roots),
         }]
-    }
-
-    /// Remove one mark from a range.
-    pub(super) fn remove_mark(
-        &mut self,
-        id: &TreeID,
-        range: Span<DocChar>,
-        key: &MarkKey,
-    ) -> ProseOutcome {
-        let Some(body) = self.body_of(id) else {
-            return Self::err_no_block(id);
-        };
-        if !mark::is_registered(key) {
-            return ProseOutcome::refused(ProseRefusal::UnknownMark(key.clone()));
-        }
-        if mark::is_owned_anchor(key) {
-            return ProseOutcome::refused(ProseRefusal::AnchorKey(key.clone()));
-        }
-        let span = ordered(range);
-        let (start, end) = (span.start.to_usize(), span.end.to_usize());
-        if end > body.len_unicode() || start == end {
-            return Self::err_bad_range();
-        }
-        if let Err(e) = body.unmark(start..end, key.as_str()) {
-            return Self::err_write(e);
-        }
-        self.commit_with(self.links_touched(Some(key)))
     }
 
     /// One block's text, run by run, each with the style the cascade resolves
@@ -481,7 +415,7 @@ impl ProseState {
 
 /// The seven on-or-off keys of the format bar and the context panel, in the
 /// order of [`ActiveMarks`].
-const BAR_KEYS: [MarkRoot; 7] = [
+pub(super) const BAR_KEYS: [MarkRoot; 7] = [
     MarkRoot::Bold,
     MarkRoot::Italic,
     MarkRoot::Underline,
@@ -705,20 +639,6 @@ const RUN_MARKS: &str = "attributes";
 
 /// The field Loro carries a run's characters under.
 const RUN_TEXT: &str = "insert";
-
-/// The refusal a value error is reported as.
-///
-/// The engine's refusal set is what the view reads, and the value error is the
-/// reason behind one of its variants.
-fn refused_as(key: &MarkKey, value: Option<&str>, error: &mark::MarkValueError) -> ProseRefusal {
-    match error {
-        mark::MarkValueError::UnknownKey(key) => ProseRefusal::UnknownMark(key.clone()),
-        _ => ProseRefusal::BadMarkValue {
-            key: key.clone(),
-            value: value.unwrap_or_default().to_owned(),
-        },
-    }
-}
 
 /// One run's marks, as the cascade reads them.
 ///

@@ -4,6 +4,7 @@
 
 use super::*;
 use crate::CellRect;
+use crate::logic::gestures;
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::{Len, Pos};
 
@@ -21,11 +22,11 @@ fn csv_export_typed_6x10_has_no_trailing_columns() {
     let mut state = TrameState::new();
     for row in 0..10u32 {
         for col in 0..6u32 {
-            state.handle_command(TrameCommand::SetCellText {
-                row: Pos::<Row>::new(row),
-                col: Pos::<Col>::new(col),
-                text: (14 + col).to_string(),
-            });
+            state.enter_text(
+                Pos::<Row>::new(row),
+                Pos::<Col>::new(col),
+                (14 + col).to_string(),
+            );
         }
     }
     let out = state.convert(TrameCommand::export(crate::message::TrameExport::Csv {
@@ -46,16 +47,8 @@ fn csv_export_typed_6x10_has_no_trailing_columns() {
 #[test]
 fn csv_export_evaluates_formulas() {
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "2".to_owned(),
-    });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(1),
-        text: "=A1*3".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "2".to_owned());
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(1), "=A1*3".to_owned());
     let out = state.convert(TrameCommand::export(crate::message::TrameExport::Csv {
         sheet_id: Some(Id::<Sheet>::from_text("s0".to_owned())),
         delimiter: None,
@@ -78,11 +71,7 @@ fn autofill_series_survives_incremental_delta_replay() {
 
     // A1 = 1 (the seed).
     let u1 = author
-        .handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(0),
-            col: Pos::<Col>::new(0),
-            text: "1".to_owned(),
-        })
+        .enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "1".to_owned())
         .update
         .expect("seed write produces a delta");
 
@@ -176,11 +165,7 @@ fn batched_formatting_broadcasts_complete_delta() {
 #[test]
 fn a_reader_that_sent_nothing_holds_no_history_of_its_own() {
     let mut author = TrameState::new();
-    author.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "1".to_owned(),
-    });
+    author.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "1".to_owned());
     let mut reader = TrameState::new();
     reader
         .import_snapshot(&author.export_snapshot())
@@ -191,11 +176,7 @@ fn a_reader_that_sent_nothing_holds_no_history_of_its_own() {
         "the scaffolding is shared"
     );
     let delta = author
-        .handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(1),
-            col: Pos::<Col>::new(0),
-            text: "2".to_owned(),
-        })
+        .enter_text(Pos::<Row>::new(1), Pos::<Col>::new(0), "2".to_owned())
         .update
         .expect("a write produces a delta");
     reader.apply_remote(&delta);
@@ -208,11 +189,7 @@ fn edit_after_reopen_broadcasts_causally_complete_delta() {
     // Original author creates the doc and writes A1.
     let mut author = TrameState::new();
     let u_a1 = author
-        .handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(0),
-            col: Pos::<Col>::new(0),
-            text: "1".to_owned(),
-        })
+        .enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "1".to_owned())
         .update
         .expect("A1 write produces a delta");
 
@@ -220,11 +197,7 @@ fn edit_after_reopen_broadcasts_causally_complete_delta() {
     let mut reopened = TrameState::new();
     reopened.apply_remote(&u_a1);
     let u_a2 = reopened
-        .handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(1),
-            col: Pos::<Col>::new(0),
-            text: "1".to_owned(),
-        })
+        .enter_text(Pos::<Row>::new(1), Pos::<Col>::new(0), "1".to_owned())
         .update
         .expect("A2 write produces a delta");
 
@@ -254,19 +227,11 @@ fn edit_after_reopen_broadcasts_causally_complete_delta() {
 fn apply_remote_batch_repaints_once_over_the_cells_it_changed() {
     let mut author = TrameState::new();
     let u1 = author
-        .handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(0),
-            col: Pos::<Col>::new(0),
-            text: "1".to_owned(),
-        })
+        .enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "1".to_owned())
         .update
         .expect("A1 delta");
     let u2 = author
-        .handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(1),
-            col: Pos::<Col>::new(0),
-            text: "2".to_owned(),
-        })
+        .enter_text(Pos::<Row>::new(1), Pos::<Col>::new(0), "2".to_owned())
         .update
         .expect("A2 delta");
 
@@ -302,11 +267,7 @@ fn apply_remote_batch_repaints_once_over_the_cells_it_changed() {
 #[test]
 fn a_remote_batch_that_reseeds_repaints_the_whole_window_once() {
     let mut author = TrameState::new();
-    author.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "1".to_owned(),
-    });
+    author.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "1".to_owned());
     let mut reader = TrameState::new();
     reader
         .import_snapshot(&author.export_snapshot())
@@ -334,21 +295,9 @@ fn a_remote_batch_that_reseeds_repaints_the_whole_window_once() {
 #[test]
 fn a_cell_write_names_the_cells_it_changed() {
     let mut st = TrameState::new();
-    st.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(4),
-        col: Pos::<Col>::new(3),
-        text: "=B2*2".to_owned(),
-    });
-    st.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "9".to_owned(),
-    });
-    let out = st.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(1),
-        col: Pos::<Col>::new(1),
-        text: "5".to_owned(),
-    });
+    st.enter_text(Pos::<Row>::new(4), Pos::<Col>::new(3), "=B2*2".to_owned());
+    st.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "9".to_owned());
+    let out = st.enter_text(Pos::<Row>::new(1), Pos::<Col>::new(1), "5".to_owned());
     assert!(
         !out.display
             .iter()
@@ -379,11 +328,7 @@ fn a_cell_write_names_the_cells_it_changed() {
 #[test]
 fn a_write_of_the_same_text_still_names_its_cell() {
     let mut st = TrameState::new();
-    let write = || TrameCommand::SetCellText {
-        row: Pos::<Row>::new(2),
-        col: Pos::<Col>::new(2),
-        text: "7".to_owned(),
-    };
+    let write = || gestures::write(Pos::<Row>::new(2), Pos::<Col>::new(2), "7");
     st.handle_command(write());
     let out = st.handle_command(write());
     assert!(
@@ -402,22 +347,14 @@ fn a_write_of_the_same_text_still_names_its_cell() {
 fn a_remote_batch_names_the_cells_it_changed() {
     let mut author = TrameState::new();
     for (row, col, text) in [(0, 0, "3"), (5, 2, "=A1*2"), (3, 4, "8")] {
-        author.handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(row),
-            col: Pos::<Col>::new(col),
-            text: text.to_owned(),
-        });
+        author.enter_text(Pos::<Row>::new(row), Pos::<Col>::new(col), text.to_owned());
     }
     let mut reader = TrameState::new();
     reader
         .import_snapshot(&author.export_snapshot())
         .expect("a snapshot this build wrote reads back");
     let delta = author
-        .handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(0),
-            col: Pos::<Col>::new(0),
-            text: "4".to_owned(),
-        })
+        .enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "4".to_owned())
         .update
         .expect("a write sends a delta");
     let events = reader.apply_remote_batch(&[delta]);
@@ -540,16 +477,12 @@ fn concurrent_resize_of_same_col_converges_lww() {
 fn copy_range_covers_the_full_selection_not_a_viewport() {
     let mut state = TrameState::new();
     // Two literals far apart: A1 (0,0) and a cell hundreds of rows down.
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "top".to_owned(),
-    });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(500),
-        col: Pos::<Col>::new(3),
-        text: "bottom".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "top".to_owned());
+    state.enter_text(
+        Pos::<Row>::new(500),
+        Pos::<Col>::new(3),
+        "bottom".to_owned(),
+    );
     // Select the whole rectangle spanning both (top-left A1 -> row 500, col 3).
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(0),
@@ -590,11 +523,7 @@ fn copy_range_covers_the_full_selection_not_a_viewport() {
 /// A1 holds 0.5 shown as a percentage with one decimal.
 fn percent_sheet() -> TrameState {
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "0.5".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "0.5".to_owned());
     state.handle_command(TrameCommand::SetCellStyle {
         patch: crate::message::StylePatch {
             format: Some(crate::message::CellFormat::Percent),
@@ -855,16 +784,12 @@ fn export_with_nothing_to_write_says_so() {
 #[test]
 fn column_content_reaches_every_row() {
     let mut state = TrameState::new();
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(1),
-        text: "top".to_owned(),
-    });
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(900),
-        col: Pos::<Col>::new(1),
-        text: "a long label far below the loaded window".to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(1), "top".to_owned());
+    state.enter_text(
+        Pos::<Row>::new(900),
+        Pos::<Col>::new(1),
+        "a long label far below the loaded window".to_owned(),
+    );
     let out = state.handle_command(TrameCommand::RequestColumnContent {
         col: Pos::<Col>::new(1),
     });

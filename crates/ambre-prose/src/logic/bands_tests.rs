@@ -1,4 +1,5 @@
 use super::*;
+use crate::logic::gestures;
 
 /// A page of `width` by `height`, margins of `margin`, in millimetres.
 fn page(width: f32, height: f32, margin: f32) -> document::PageFormat {
@@ -104,12 +105,12 @@ fn a_band_is_an_ordinary_block_edited_by_the_text_commands() {
     });
     assert!(outcome.update.is_some());
     assert_eq!(state.text_of(&header).as_deref(), Some("Report"));
-    state.handle_command(ProseCommand::ApplyMark {
-        block_id: header,
-        range: Span::<DocChar>::from_usize_range(0..6),
-        key: "b".into(),
-        value: None,
-    });
+    state.handle_command(gestures::mark(
+        header,
+        Span::<DocChar>::from_usize_range(0..6),
+        "b".into(),
+        None,
+    ));
     assert_eq!(marks_of(&state, &header).len(), 1);
 }
 

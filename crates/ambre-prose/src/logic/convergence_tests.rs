@@ -7,6 +7,7 @@
 //! this shape reachable at all (`PROSE-024`).
 
 use crate::logic::ProseState;
+use crate::logic::gestures;
 use crate::logic::tables::tests::{cell_at, document_with_table, texts, type_in};
 use crate::message::DocChar;
 use crate::message::HeadingLevel;
@@ -128,21 +129,21 @@ fn two_peers_writing_one_size_merge_to_one_value() {
     // canonical form makes both write the same bytes (`PROSE-008`,
     // `PROSE-091`).
     let from_alice = alice
-        .handle_command(ProseCommand::ApplyMark {
-            block_id: block,
-            range: Span::<DocChar>::from_usize_range(0..5),
-            key: "fs".into(),
-            value: Some(crate::logic::document::mark::test_value("11.0")),
-        })
+        .handle_command(gestures::mark(
+            block,
+            Span::<DocChar>::from_usize_range(0..5),
+            "fs".into(),
+            Some(crate::logic::document::mark::test_value("11.0")),
+        ))
         .update
         .expect("a delta");
     let from_bob = bob
-        .handle_command(ProseCommand::ApplyMark {
-            block_id: block,
-            range: Span::<DocChar>::from_usize_range(0..5),
-            key: "fs".into(),
-            value: Some(crate::logic::document::mark::test_value("11")),
-        })
+        .handle_command(gestures::mark(
+            block,
+            Span::<DocChar>::from_usize_range(0..5),
+            "fs".into(),
+            Some(crate::logic::document::mark::test_value("11")),
+        ))
         .update
         .expect("a delta");
     exchange(&mut alice, &mut bob, &from_alice, &from_bob);
@@ -670,12 +671,12 @@ fn mark(
     value: Option<&str>,
 ) -> ambre_core::Payload<ambre_core::DeltaBytes> {
     state
-        .handle_command(ProseCommand::ApplyMark {
-            block_id: block,
-            range: Span::<DocChar>::new(Pos::<DocChar>::new(range.0), Pos::<DocChar>::new(range.1)),
-            key: key.into(),
-            value: value.map(crate::logic::document::mark::test_value),
-        })
+        .handle_command(gestures::mark(
+            block,
+            Span::<DocChar>::new(Pos::<DocChar>::new(range.0), Pos::<DocChar>::new(range.1)),
+            key.into(),
+            value.map(crate::logic::document::mark::test_value),
+        ))
         .update
         .expect("a delta")
 }
@@ -744,10 +745,10 @@ fn a_row_insert_and_a_concurrent_edit_in_the_table_converge() {
     let (mut alice, mut bob, table) = two_peers_with_table(2, 2);
     let first_row = alice.grid_of(&table).expect("a table").rows[0];
     let from_alice = alice
-        .handle_command(ProseCommand::InsertTableRow {
-            table_id: crate::logic::outcome::block_id(table),
-            after_row: Some(crate::logic::outcome::block_id(first_row)),
-        })
+        .add_table_row(
+            crate::logic::outcome::block_id(table),
+            Some(crate::logic::outcome::block_id(first_row)),
+        )
         .update
         .expect("a delta");
     let cell = cell_at(&bob, table, 1, 1);
@@ -763,11 +764,10 @@ fn a_row_insert_and_a_concurrent_edit_in_the_table_converge() {
 fn a_column_insert_and_a_concurrent_edit_in_the_table_converge() {
     let (mut alice, mut bob, table) = two_peers_with_table(2, 2);
     let from_alice = alice
-        .handle_command(ProseCommand::InsertTableCol {
-            table_id: crate::logic::outcome::block_id(table),
-            at_col: Pos::<ambre_bus::app::grid::Col>::new(1),
-            width: None,
-        })
+        .add_table_col(
+            crate::logic::outcome::block_id(table),
+            Pos::<ambre_bus::app::grid::Col>::new(1),
+        )
         .update
         .expect("a delta");
     let cell = cell_at(&bob, table, 0, 1);
@@ -786,10 +786,10 @@ fn a_row_inserted_between_the_corners_widens_the_region_on_both_peers() {
     bob.apply_remote(&merged);
     let first_row = alice.grid_of(&table).expect("a table").rows[0];
     let from_alice = alice
-        .handle_command(ProseCommand::InsertTableRow {
-            table_id: crate::logic::outcome::block_id(table),
-            after_row: Some(crate::logic::outcome::block_id(first_row)),
-        })
+        .add_table_row(
+            crate::logic::outcome::block_id(table),
+            Some(crate::logic::outcome::block_id(first_row)),
+        )
         .update
         .expect("a delta");
     let anchor = cell_at(&bob, table, 0, 0);
@@ -804,15 +804,15 @@ fn a_row_inserted_between_the_corners_widens_the_region_on_both_peers() {
 
 #[test]
 fn a_column_inserted_between_the_corners_widens_the_region_on_both_peers() {
-    let (mut alice, mut bob, table) = two_peers_with_table(2, 3);
+    // The region leaves the last row free, so a selection of one column fits.
+    let (mut alice, mut bob, table) = two_peers_with_table(3, 3);
     let merged = merge_cells(&mut alice, table, (0, 0), (1, 1));
     bob.apply_remote(&merged);
     let from_alice = alice
-        .handle_command(ProseCommand::InsertTableCol {
-            table_id: crate::logic::outcome::block_id(table),
-            at_col: Pos::<ambre_bus::app::grid::Col>::new(1),
-            width: None,
-        })
+        .add_table_col(
+            crate::logic::outcome::block_id(table),
+            Pos::<ambre_bus::app::grid::Col>::new(1),
+        )
         .update
         .expect("a delta");
     let anchor = cell_at(&bob, table, 0, 0);
@@ -820,7 +820,7 @@ fn a_column_inserted_between_the_corners_widens_the_region_on_both_peers() {
     exchange(&mut alice, &mut bob, &from_alice, &from_bob);
     let seen = grid_and_regions(&alice, table);
     assert_eq!(seen, grid_and_regions(&bob, table));
-    assert_eq!(seen, (2, vec![(0, 0, 1, 2)]));
+    assert_eq!(seen, (3, vec![(0, 0, 1, 2)]));
 }
 
 #[test]

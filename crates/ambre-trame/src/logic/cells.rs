@@ -393,7 +393,7 @@ impl TrameState {
 
     /// Apply a single cell write to the CRDT and the formula engine, without
     /// committing, recomputing, or touching the undo group. Shared by the
-    /// single-cell [`SetCellText`](TrameCommand::SetCellText) path and the
+    /// single-cell [`CommitCellEdit`](TrameCommand::CommitCellEdit) path and the
     /// multi-cell [`SetCellsBatch`](TrameCommand::SetCellsBatch) path so a batch
     /// can wrap many writes in one undo group. An empty `text` clears the cell; a
     /// write beyond the materialization cap is silently dropped.

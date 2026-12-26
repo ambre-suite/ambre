@@ -101,7 +101,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-220` | `FAIL` | A formula the parser refuses MUST be pasted verbatim, never mangled. | this spec section 4 | `ambre_trame::logic::formula::shift::tests::unparseable_left_verbatim` | none | verified |
 
 * **Budget.** three rows of `ambre-spec-budgets.md section 1`: the 10k-cell DAG recompute, the
-  `range_index` scan and `SetCellText` to the viewport, plus the DAG and cache holder of section 6.
+  `range_index` scan and a cell write to the viewport, plus the DAG and cache holder of section 6.
   **None of the four has a mechanism**: no recipe runs a Trame benchmark.
 * **Boundary.** none of its own. `TRAME-010` keeps computed values out of the document, so only
   the raw source travels, and `ZK-001` seals it before it leaves the client.

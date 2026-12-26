@@ -19,7 +19,6 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::RequestDataRules { .. } => ambre_bus::Traffic::Lossy,
             Self::SetActiveCell { .. }
             | Self::Shows { .. }
-            | Self::SetCellText { .. }
             | Self::BeginCellEdit { .. }
             | Self::CommitCellEdit { .. }
             | Self::FillCellEdit { .. }
@@ -28,14 +27,8 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::CommitEdit
             | Self::SetCellStyle { .. }
             | Self::SetCellLink { .. }
-            | Self::InsertRow { .. }
-            | Self::DeleteRow { .. }
-            | Self::InsertColumn { .. }
-            | Self::DeleteColumn { .. }
             | Self::MoveRow { .. }
             | Self::MoveColumn { .. }
-            | Self::MergeCells { .. }
-            | Self::UnmergeCells { .. }
             | Self::ResizeCol { .. }
             | Self::ResizeRow { .. }
             | Self::FitRow { .. }
@@ -64,7 +57,6 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::ClearActiveFilter
             | Self::PasteRange { .. }
             | Self::PasteCut { .. }
-            | Self::PasteText { .. }
             | Self::FillRange { .. }
             | Self::FindNext { .. }
             | Self::ReplaceAll { .. }
@@ -81,11 +73,8 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::Freeze(_)
             | Self::SetReaderLocale { .. }
             | Self::MoveSheet { .. }
-            | Self::SortRange { .. }
             | Self::DeleteSheet { .. }
             | Self::SetSheetVisibility { .. }
-            | Self::ApplyFilter { .. }
-            | Self::ClearFilter { .. }
             | Self::Interop(_)
             | Self::SaveFilterView { .. }
             | Self::ActivateFilterView { .. }
@@ -95,11 +84,9 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::DeleteFilterView { .. }
             | Self::RequestFilterViews { .. }
             | Self::RequestCellList
-            | Self::SortRangeMulti { .. }
             | Self::AddCondFormat { .. }
             | Self::UpdateCondFormat { .. }
             | Self::RemoveCondFormat { .. }
-            | Self::AddValidation { .. }
             | Self::WriteValidation { .. }
             | Self::RemoveValidation { .. }
             | Self::Protection(_)

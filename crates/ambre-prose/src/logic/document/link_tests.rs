@@ -1,6 +1,7 @@
 use crate::logic::ProseState;
+use crate::logic::gestures;
 use crate::message::DocChar;
-use crate::message::{BlockInit, LinkSpan, ProseCommand, ProseEvent};
+use crate::message::{BlockInit, LinkSpan, ProseEvent};
 use crate::ui::tests::append;
 use ambre_core::index::{Pos, Span};
 
@@ -12,12 +13,12 @@ fn mark(
     value: &str,
 ) -> Vec<ProseEvent> {
     state
-        .handle_command(ProseCommand::ApplyMark {
-            block_id: block,
-            range: Span::<DocChar>::new(Pos::<DocChar>::new(range.0), Pos::<DocChar>::new(range.1)),
-            key: key.into(),
-            value: Some(crate::logic::document::mark::test_value(value)),
-        })
+        .handle_command(gestures::mark(
+            block,
+            Span::<DocChar>::new(Pos::<DocChar>::new(range.0), Pos::<DocChar>::new(range.1)),
+            key.into(),
+            Some(crate::logic::document::mark::test_value(value)),
+        ))
         .display
 }
 

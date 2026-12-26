@@ -33,7 +33,7 @@ pub enum FillMode {
 }
 
 /// One key of a multi-column sort
-/// ([`TrameCommand::SortRangeMulti`](super::TrameCommand::SortRangeMulti),
+/// ([`TrameCommand::SortSelectionMulti`](super::TrameCommand::SortSelectionMulti),
 /// `trame-sort`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SortKey {

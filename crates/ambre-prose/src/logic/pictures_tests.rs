@@ -13,13 +13,13 @@ fn with_picture(peer: u64, address: &Validated<ContentHash>) -> (ProseState, Blo
     let mut state =
         ProseState::with_peer(ambre_core::PeerId::new(peer)).expect("a document is built");
     let first = state.root_blocks()[0];
-    let outcome = state.handle_command(ProseCommand::InsertImage {
-        parent_id: None,
-        after_id: Some(first),
-        content_hash: address.clone(),
-        alt: ambre_core::Validated::new("a red square"),
-        size: size(200.0, 100.0),
-    });
+    let outcome = state.insert_picture(
+        None,
+        Some(first),
+        address,
+        &ambre_core::Validated::new("a red square"),
+        size(200.0, 100.0),
+    );
     assert!(
         outcome.update.is_some(),
         "the insert writes: {:?}",
@@ -80,13 +80,13 @@ fn an_insertion_under_a_cell_or_a_list_item_is_refused_and_named() {
     let (mut state, table) =
         crate::logic::tables::tests::document_with_table(ambre_core::PeerId::new(1), 1, 1);
     let cell = crate::logic::tables::tests::cell_at(&state, table, 0, 0);
-    let outcome = state.handle_command(ProseCommand::InsertImage {
-        parent_id: Some(crate::logic::outcome::block_id(cell)),
-        after_id: None,
-        content_hash: hash_of('a'),
-        alt: ambre_core::Validated::default(),
-        size: size(10.0, 10.0),
-    });
+    let outcome = state.insert_picture(
+        Some(crate::logic::outcome::block_id(cell)),
+        None,
+        &hash_of('a'),
+        &ambre_core::Validated::default(),
+        size(10.0, 10.0),
+    );
     assert!(outcome.update.is_none());
     assert_eq!(refusal(&outcome), ProseRefusal::NestingRefused);
     let first = state.root_blocks()[0];
@@ -103,13 +103,13 @@ fn an_insertion_under_a_cell_or_a_list_item_is_refused_and_named() {
         .into_iter()
         .find(|id| state.block_type_of(id) == Some(BlockType::ListItem))
         .expect("a list item");
-    let outcome = state.handle_command(ProseCommand::InsertImage {
-        parent_id: Some(item),
-        after_id: None,
-        content_hash: hash_of('a'),
-        alt: ambre_core::Validated::default(),
-        size: size(10.0, 10.0),
-    });
+    let outcome = state.insert_picture(
+        Some(item),
+        None,
+        &hash_of('a'),
+        &ambre_core::Validated::default(),
+        size(10.0, 10.0),
+    );
     assert_eq!(refusal(&outcome), ProseRefusal::NestingRefused);
     assert!(
         !state
@@ -137,13 +137,13 @@ fn inserting_a_picture_changes_no_text_and_no_order() {
     let before: Vec<_> = state.root_blocks();
     let texts: Vec<_> = before.iter().map(|id| state.text_of(id)).collect();
     let held = state.pictures.held();
-    state.handle_command(ProseCommand::InsertImage {
-        parent_id: None,
-        after_id: Some(first),
-        content_hash: hash_of('b'),
-        alt: ambre_core::Validated::default(),
-        size: size(10.0, 10.0),
-    });
+    state.insert_picture(
+        None,
+        Some(first),
+        &hash_of('b'),
+        &ambre_core::Validated::default(),
+        size(10.0, 10.0),
+    );
     let after: Vec<_> = state
         .root_blocks()
         .into_iter()
@@ -233,13 +233,13 @@ fn aligning_stores_the_alignment_and_nothing_else() {
 fn a_text_lands_on_its_field_alone() {
     let (mut state, image) = with_picture(1, &hash_of('a'));
     let first = state.root_blocks()[0];
-    let other = state.handle_command(ProseCommand::InsertImage {
-        parent_id: None,
-        after_id: Some(first),
-        content_hash: hash_of('b'),
-        alt: ambre_core::Validated::new("other"),
-        size: size(5.0, 5.0),
-    });
+    let other = state.insert_picture(
+        None,
+        Some(first),
+        &hash_of('b'),
+        &ambre_core::Validated::new("other"),
+        size(5.0, 5.0),
+    );
     assert!(other.update.is_some());
     state.handle_command(ProseCommand::SetImageAlt {
         block_id: image,

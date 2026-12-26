@@ -10,7 +10,10 @@ description = "Word processing application for Ambre — rich text, layout, impo
 # Non-default and host-only. It forwards `ambre-core/fixtures` explicitly: a
 # Cargo feature never enables its dependency's feature implicitly, and the gated
 # code names `ambre_core::FixtureShape`.
-fixtures = ["ambre-core/fixtures"]
+fixtures = ["ambre-core/fixtures", "testing"]
+# The commands of one edit of the page, for the tests of the crates above.
+# Test builds and fixtures alone.
+testing = []
 # The import of an arbitrary form, reachable from the fuzz target in `fuzz/`
 # (`PROSE-IO-112`). Non-default: no product build links it.
 fuzz = []

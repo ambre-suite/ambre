@@ -65,13 +65,13 @@ impl Bench {
                 text: "Hello".to_owned(),
             });
             for content_hash in pictures {
-                prose.handle_command(ProseCommand::InsertImage {
-                    parent_id: None,
-                    after_id: Some(block_id),
-                    content_hash: content_hash.clone(),
-                    alt: Validated::new("a square"),
-                    size: ambre_core::Size::new(ambre_core::Px::new(9.0), ambre_core::Px::new(9.0)),
-                });
+                prose.insert_picture(
+                    None,
+                    Some(block_id),
+                    &content_hash,
+                    &Validated::new("a square"),
+                    ambre_core::Size::new(ambre_core::Px::new(9.0), ambre_core::Px::new(9.0)),
+                );
             }
         }
         bench.forget();

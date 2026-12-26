@@ -125,6 +125,9 @@ mod remote;
 /// The fixture half of the shape and dump reads, behind the `fixtures` feature.
 #[cfg(feature = "fixtures")]
 pub mod fixtures;
+/// The edits of one block, one line or one cell, as the page sends them.
+#[cfg(any(test, feature = "testing"))]
+pub mod gestures;
 
 /// The convergence belt: two peers, one document.
 #[cfg(test)]

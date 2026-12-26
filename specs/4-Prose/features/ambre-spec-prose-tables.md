@@ -174,14 +174,13 @@ describe is **covered**: it is not painted, it is not measured, and it keeps its
 | Shape | Behaviour |
 |---|---|
 | `InsertTable { parent_id, after_id, rows, cols }` | a table of that size, one empty paragraph per cell, every column at the default width |
-| `InsertTableRow { table_id, after_row }` | a row of one cell per column, at a place in the table |
-| `DeleteTableRow { row_id }` | removes the row, after the merge pass below |
-| `InsertTableCol { table_id, at_col, width }` | a cell in every row, and one width entry beside them |
-| `DeleteTableCol { table_id, col_index }` | removes the cell in every row and the width entry |
+| `InsertTableLines { table_id, start, end, side }` | above or below, one row of one cell per column for each row the selection spans. Left or right, one cell in every row and one width entry beside them for each column it spans |
+| `DeleteTableLines { table_id, start, end, axis }` | removes each row the selection spans, after the merge pass below. Or the cells of each column it spans in every row, and the width entries |
 | `ResizeTableCol { table_id, col_index, width }` | rewrites one width entry, and never the count |
 | `MergeTableCells { table_id, start, end }` | the two selection corners, resolved to two block ids |
 | `UnmergeTableCell { cell_id }` | removes the region that cell anchors, or the one covering it |
-| `SetCellStyle { cell_id, bg, valign, border, padding }` | the background, the alignment, the four borders and the padding |
+| `FormatTableCells { table_id, start, end, format }` | one format on each cell of the selection: the background, the vertical alignment, the padding or the alignment of its paragraphs |
+| `DrawTableBorders { table_id, start, end, preset, pen }` | the edges the preset names, each with the whole pen |
 | `StepTableCell { cell_id, backwards }` | Tab and Shift-Tab: the next or previous stop, and a new row past the last one |
 
 `MergeTableCells` carries grid positions, because that is what a selection is. The dispatcher
