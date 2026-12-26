@@ -36,7 +36,9 @@ mod color;
 mod commands;
 /// The comments section of the context panel.
 mod comments;
-/// The data sections of the panel: validation, conditional formats, the "+" row and the filter views.
+/// The conditional formats section of the panel.
+mod cond_format_panel;
+/// The data sections of the panel: validation, the "+" row and the filter views.
 mod data_panel;
 /// The find and replace panel.
 mod find;
@@ -88,6 +90,7 @@ pub use commands::{
     command_to_app, context_entries, context_entries_for, init_command_states, mirror_event,
     new_doc_label, notify_event, status_label,
 };
+pub use cond_format_panel::cond_formats_section;
 pub use data_panel::DataSignals;
 pub use find::find_port;
 pub use formula_bar::FormulaBar;

@@ -146,6 +146,7 @@ impl TrameState {
             | C::DeleteFilterView { .. }
             | C::AddCondFormat { .. }
             | C::UpdateCondFormat { .. }
+            | C::MoveCondFormat { .. }
             | C::RemoveCondFormat { .. }
             | C::WriteValidation { .. }
             | C::RemoveValidation { .. } => Together::EachAlone,

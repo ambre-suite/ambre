@@ -3,7 +3,6 @@ use crate::logic::test_support::{at, rect, sheet};
 use crate::message::{
     CondFormatKind, CondStyle, TrameCommand, ValidationKind, ValidationOnInvalid, Weight,
 };
-use ambre_core::Rank;
 
 fn select(state: &mut TrameState, range: CellRect) {
     state.handle_command(TrameCommand::SetActiveCell {
@@ -46,7 +45,6 @@ fn format(state: &mut TrameState, range: CellRect, rule: CondFormatKind) {
             bg: None,
             bold: Weight::Bold,
         },
-        priority: Rank::new(0),
     });
 }
 

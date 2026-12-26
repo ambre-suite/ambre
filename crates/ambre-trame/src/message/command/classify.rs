@@ -89,6 +89,7 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::RequestCellList
             | Self::AddCondFormat { .. }
             | Self::UpdateCondFormat { .. }
+            | Self::MoveCondFormat { .. }
             | Self::RemoveCondFormat { .. }
             | Self::WriteValidation { .. }
             | Self::RemoveValidation { .. }

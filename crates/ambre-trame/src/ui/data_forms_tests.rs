@@ -35,32 +35,9 @@ fn answered() -> SelectionRules {
 #[test]
 fn each_control_becomes_one_command_over_the_selection() {
     let none = SelectionRules::default();
-    let red = STYLE_PRESETS[0].style;
-    assert!(none.add_format(Condition::IsEmpty, &[], red).is_none());
     assert!(none.remove_validation().is_none());
 
     let rules = answered();
-    match rules.add_format(Condition::GreaterThan, &["100".to_owned()], red) {
-        Some(TrameCommand::AddCondFormat {
-            sheet_id,
-            range,
-            rule,
-            style,
-            ..
-        }) => {
-            assert_eq!(sheet_id, sheet());
-            assert_eq!(range, CellRect::spanning(at(1, 2), at(5, 4)));
-            assert!(matches!(rule, CondFormatKind::GreaterThan(v) if v == "100"));
-            assert_eq!(style, red);
-        }
-        other => panic!("an added format, got {other:?}"),
-    }
-    assert!(
-        rules
-            .add_format(Condition::Between, &["1".to_owned()], red)
-            .is_none(),
-        "a blank value sends nothing"
-    );
     assert!(matches!(
         rules.remove_validation(),
         Some(TrameCommand::RemoveValidation { range, .. })

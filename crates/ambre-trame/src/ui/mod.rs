@@ -18,6 +18,7 @@ pub mod cell_list;
 pub mod commands;
 /// What the comments section of the context panel shows and asks.
 pub mod comments;
+pub mod cond_format_form_state;
 /// What the context panel shows of the data rules and the filter views.
 pub mod data_forms;
 /// What the context panel shows of the data rules, pure for the host tier.

@@ -645,7 +645,9 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                         k,
                         ambre_commands::tr!("Conditional formatting"),
                         icondata::LuPaintbrush,
-                        move || super::data_panel::cond_formats_section(data, theme, on_data),
+                        move || {
+                            super::cond_format_panel::cond_formats_section(data, theme, on_data)
+                        },
                     ),
                     k if k == panel::PROTECTIONS => PanelSection::new(
                         k,

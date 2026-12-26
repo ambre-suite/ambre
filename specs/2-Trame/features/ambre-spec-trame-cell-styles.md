@@ -66,6 +66,9 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-357` | `POST` | A value write MUST repaint every cell a rule that reads another cell colours. | this spec section 3; `TRAME-FEAT-019` | `ambre_trame::logic::tests::group18::a_formula_rule_reads_from_the_cell_tested` -- the write to column A repaints the cell of column B its rule colours | none | verified |
 | `TRAME-358` | `FAIL` | Given a scale, a bar or a ranking, adding a conditional format MUST be refused with `RuleNotSupported`. | this spec section 3; section 6 | `ambre_trame::logic::tests::group18::a_rule_reaches_a_peer_and_a_gradient_is_refused` -- no delta, and the refusal named | none | verified |
 | `TRAME-FEAT-028` | `FRAME` | A conditional format MUST NOT change the cell's stored style. | this spec section 3; section 5 | `ambre_trame::logic::tests::group18::a_matching_rule_overrides_the_drawn_style_and_stores_none` -- the cell draws the rule's fill while the sheet holds no style register | none | verified |
+| `TRAME-421` | `POST` | A new conditional format MUST draw after every other one of its sheet. | this spec section 3; `TRAME-FEAT-018` | `ambre_trame::logic::cond_formats::tests::a_new_format_draws_last` -- two older ones removed first | none | verified |
+| `TRAME-422` | `FAIL` | A save of a conditional format a peer removed meanwhile MUST write it again, last. | this spec section 3; `CHROME-695` | `ambre_trame::logic::cond_formats::tests::a_save_brings_back_a_format_a_peer_removed` -- and one still there keeps its place | none | verified |
+| `TRAME-423` | `POST` | A move of a conditional format MUST put it just before or just after the one named, in one undo item. | this spec section 3; `TRAME-FEAT-018` | `ambre_trame::logic::cond_formats::tests::a_format_moves_beside_another_one`; `::a_move_settles_on_ranks_that_keep_the_order` -- any ranks, the two ends of the scale included | none | verified |
 
 ### 1.4 Write a rule from the panel
 
@@ -75,19 +78,22 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-237` | `OBS` | The panel MUST offer Excel's five style presets with Excel's colours, then Custom, and show a stored style as the preset it matches. A preset label MUST name its colours and no shade: "Red fill, red text", "Yellow fill, yellow text", "Green fill, green text", "Red text", "Bold". | this spec section 3 | `ambre_trame::ui::data_tools::tests::a_preset_is_found_again_from_its_style` | none | verified |
 | `TRAME-UI-242` | `OBS` | The style list MUST end with Custom, which shows a fill, a text colour and a bold control and writes the style they hold. | this spec section 3; `TRAME-UI-237` | `ambre_trame::ui::data_tools::tests::custom_writes_the_style_its_controls_hold` | none | verified |
 | `TRAME-UI-240` | `OBS` | Each conditional format MUST show on one line its condition, its values and its range, after a swatch of its fill. | this spec section 3 | `ambre_trame::ui::data_forms::tests::a_format_reads_on_one_line` | none | verified |
+| `TRAME-UI-316` | `OBS` | A press on a conditional format MUST open it in its place, in the form that adds one. | this spec section 3; `TRAME-UI-240` | `ambre_trame::ui::cond_format_form_state::tests::a_press_opens_a_format_in_its_place`; `::a_new_format_starts_from_the_selection`; `::a_peer_takes_nothing_the_user_typed` | none | verified |
+| `TRAME-UI-318` | `OBS` | Two arrows MUST move a conditional format past its neighbour of the list. | this spec section 3; `TRAME-423` | `ambre_trame::ui::cond_format_form_state::tests::an_arrow_moves_a_format_past_its_neighbour` -- an end of the list goes no further | none | verified |
 
-### 1.5 Refuse a style that sets nothing
+### 1.5 Refuse a form that does not read
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TRAME-UI-243` | `FAIL` | A Custom style with no fill, no text colour and no bold MUST write no rule. | this spec section 3 | `ambre_trame::ui::data_tools::tests::an_empty_custom_style_writes_no_rule` | none | verified |
+| `TRAME-UI-317` | `FAIL` | A save of a form that does not read MUST keep it open and say which part is wrong. | this spec section 3; `TRAME-UI-316` | `ambre_trame::ui::cond_format_form_state::tests::a_form_that_does_not_read_says_why` -- the cells, a value, the style | none | verified |
 
 * **Budget.** none: a restyle is one LWW register write, and `ambre-spec-budgets.md`
   budgets no style operation. What the styles add to memory sits inside the `LoroDoc` holder of
   `ambre-spec-budgets.md section 6`.
 * **Boundary.** none of its own: a style is a document write, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 40 `verified`, 1 `unimplemented`. What holds is the single-register model: where
+* **Verification.** 46 `verified`, 1 `unimplemented`. What holds is the single-register model: where
   a style lives, how it undoes, how it broadcasts, how it reloads and what the toolbar reads. The
   gesture around it is held too. Each preset reaches its own edges over a 3x3 range, a covered cell
   takes no style, and a run keeps every value and the selection. A top-N percentage is held to its
@@ -234,13 +240,24 @@ rule whose result can move with another cell: a `Formula`, or an operand that is
 added, updated or removed rule answers `CondFormatsUpdated`, a peer's rule re-fetches the window, and
 the UI holds no rule (`TRAME-UI-001`).
 
+**The order.** The engine ranks a rule, and no command carries a rank. A new rule comes last
+(`TRAME-421`), and a change keeps the place its rule holds (`TRAME-422`). A move takes a rank between
+its two neighbours, so it writes one register. Without room there, it pushes the rules after it, up to
+the first gap (`TRAME-423`). A register holds a rule whole, so a move races with a change of that rule.
+
+**The section of the panel.** It lists the rules in the order they draw in, and the first says that it
+wins. A press opens a rule in its place (`TRAME-UI-316`). Two arrows move it past its neighbour of the
+list, which the scope may narrow (`TRAME-UI-318`). The form offers no scale, bar or ranking yet, so
+such a rule moves and leaves, and does not open. A reader sees the list alone.
+
 **The style a new rule takes.** The panel lists Excel's five presets, then Custom (`TRAME-UI-237`).
 A label names no shade, because a dark theme draws the text of a preset light.
 
 Custom shows the fill and the text colour pickers of the cell section, then a bold toggle
 (`TRAME-UI-242`). A picker reset leaves the field absent, so the cell keeps its own value. A Custom
 style that sets no field draws every cell as it is, so the form writes no rule (`TRAME-UI-243`).
-`ui/data_tools.rs` holds `StyleChoice`; `chrome/data_panel.rs` draws the controls.
+`ui/data_tools.rs` holds `StyleChoice`; `ui/cond_format_form_state.rs` decides, and
+`chrome/cond_format_panel.rs` draws.
 
 **Code.** `logic/cond_formats.rs` -- the store, `cond_tests` and `style_at`;
 `logic/formula/engine.rs` -- `evaluate_detached`; `logic/commands.rs` -- `pack_cells`.

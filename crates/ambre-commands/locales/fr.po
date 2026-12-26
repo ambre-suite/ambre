@@ -660,10 +660,6 @@ msgstr "Ajouter une feuille"
 msgid "Add sort level"
 msgstr "Ajouter un niveau de tri"
 
-#: crates/ambre-trame/src/chrome/data_panel.rs
-msgid "Add the format"
-msgstr "Ajouter la mise en forme"
-
 #: crates/ambre-toile/src/chrome/deck.rs
 msgid "Add to deck"
 msgstr "Ajouter à la présentation"
@@ -9043,3 +9039,31 @@ msgid "{count} formula uses {name}, and will show an error."
 msgid_plural "{count} formulas use {name}, and will show an error."
 msgstr[0] "{count} formule utilise {name} et affichera une erreur."
 msgstr[1] "{count} formules utilisent {name} et afficheront une erreur."
+
+#: crates/ambre-trame/src/chrome/cond_format_panel.rs
+msgid "Add a format"
+msgstr "Ajouter une mise en forme"
+
+#: crates/ambre-trame/src/chrome/cond_format_panel.rs
+msgid "Wins over the ones below"
+msgstr "L’emporte sur les suivantes"
+
+#: crates/ambre-trame/src/chrome/cond_format_panel.rs
+msgid "Move the format up"
+msgstr "Monter la mise en forme"
+
+#: crates/ambre-trame/src/chrome/cond_format_panel.rs
+msgid "Move the format down"
+msgstr "Descendre la mise en forme"
+
+#: crates/ambre-trame/src/chrome/cond_format_panel.rs
+msgid "Fill in each value."
+msgstr "Remplissez chaque valeur."
+
+#: crates/ambre-trame/src/chrome/cond_format_panel.rs
+msgid "Pick a fill, a text colour or bold."
+msgstr "Choisissez un remplissage, une couleur de texte ou le gras."
+
+#: crates/ambre-trame/src/chrome/cond_format_panel.rs
+msgid "Save the format"
+msgstr "Enregistrer la mise en forme"

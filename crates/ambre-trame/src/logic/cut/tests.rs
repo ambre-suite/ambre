@@ -511,7 +511,6 @@ fn a_conditional_format_follows_its_cells() {
                 bg: None,
                 bold: Weight::Bold,
             },
-            priority: ambre_core::Rank::new(0),
         });
     }
     // The operand's cell moves: both rules still compare with it.

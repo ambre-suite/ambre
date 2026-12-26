@@ -1148,6 +1148,7 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | `[x]` A moved formula keeps its references | MVP | a cut and a paste write the formula as a copy does, so its references shift and the formulas that read the moved cells read the cells left empty. The numbers go wrong with no warning. A cut and a paste move the cells as Excel does: a moved formula keeps what it reads outside the block, and every formula that reads a moved cell follows it. A formula that reads a cell the block overwrites shows `#REF!`. One undo puts all back. Done when a row binding each reads `verified` |
 | `[x]` A user names a range | MVP | the engine defines, resolves and imports a name, and no surface sends the commands. A user names the selection, lists the names, edits and deletes one, and goes to it. Done when a row binding each reads `verified` |
 | `[x]` Range protection | MVP | the engine holds the protections, and no surface makes one, so anybody writes anywhere. An owner of a range names who else may edit it, and the others see a refusal with its reason. A protection guards against a mistake and is no access right: the relay reads no cell, so a modified client can still write, and the warning of `TRAME-FEAT-050` tells the peers. Done when each row bound to this story reads `verified` |
+| `[x]` A user edits a conditional format | MVP | a rule is added and removed, and a change means another rule at the end of the list. A user edits a rule and moves it. Done when a row binding each reads `verified` |
 
 ### Toile
 
