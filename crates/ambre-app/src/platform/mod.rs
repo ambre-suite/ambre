@@ -23,8 +23,6 @@ mod file_open;
 mod message_files;
 pub(crate) use message_files::{files_of, hand_files, install_murmure_file_drop};
 
-#[cfg(test)]
-pub(crate) use browser::apply_theme_attr;
 pub(super) use browser::{
     SyncInbox, boot_hint, boot_theme, browser_language, device_choice, fetch_dev_mode,
     forget_boot_hint, forget_volumes, forget_word, inject_theme, install_board_file_drop,
@@ -34,5 +32,7 @@ pub(super) use browser::{
     spawn_call_worker, spawn_sync_worker, stored_audio_only, stored_gain, stored_volumes,
     stored_word, switch_theme, system_scheme,
 };
+#[cfg(test)]
+pub(crate) use browser::{apply_theme_attr, listen_chords};
 #[cfg(feature = "dev-login")]
 pub(crate) use browser::{forget_dev_user, remember_dev_user, stored_dev_user};

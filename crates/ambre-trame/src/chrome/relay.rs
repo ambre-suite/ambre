@@ -19,13 +19,11 @@ use ambre_bus::{Embed, UiEvent};
 use ambre_core::id::{Id, Sheet};
 use leptos::prelude::*;
 
-use super::find_replace::ReplaceRequest;
+use super::find_replace::{FindRequest, ReplaceRequest};
 use super::popovers::FilterPopoverState;
 use super::sheet_tabs::ReorderSheet;
 use super::sort_dialog::{SortApply, SortDialogState};
 use super::status::SelStats;
-use crate::message::FindOptions;
-use ambre_bus::app::find::FindQuery;
 
 /// What one of Trame's panels asks of the sheet.
 pub enum TrameIntent {
@@ -39,7 +37,7 @@ pub enum TrameIntent {
     /// Sort the selection on the dialog's levels (`trame-sort`).
     Sort(SortApply),
     /// Step to the next match (`trame-find-replace`); `None` clears the highlight.
-    Find(Option<FindQuery<FindOptions>>),
+    Find(FindRequest),
     /// Replace the focused match.
     Replace(ReplaceRequest),
     /// Replace every match.
@@ -104,7 +102,9 @@ impl TrameRelay {
                 sort_keys: req.sort_keys,
                 header: req.header,
             },
-            TrameIntent::Find(query) => TrameCommand::FindNext { query },
+            TrameIntent::Find(FindRequest { query, direction }) => {
+                TrameCommand::FindNext { query, direction }
+            }
             TrameIntent::Replace(r) => TrameCommand::ReplaceOne {
                 query: Some(r.query),
                 replacement: r.replacement,

@@ -21,14 +21,14 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**7332 rows: 6952 shipped, of which 18 loose. 380 unbuilt.**
+**7338 rows: 6957 shipped, of which 18 loose. 381 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2661 | 850 | 1183 | 1455 | 785 | 6934 |
+| `verified` | 2666 | 850 | 1183 | 1455 | 785 | 6939 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 18 |  |  |  |  | 18 |
-| `unimplemented` | 135 | 47 | 32 | 16 | 150 | 380 |
+| `unimplemented` | 136 | 47 | 32 | 16 | 150 | 381 |
 
 ## THE SHIPPED SIDE, PER DOCUMENT
 
@@ -51,7 +51,7 @@
 | `ambre-spec-docfile.md` | 24 | 24 | 24 |  |  |
 | `ambre-spec-drawing-surface.md` | 19 | 13 | 13 |  | 6 |
 | `ambre-spec-duplicate.md` | 12 | 12 | 12 |  |  |
-| `ambre-spec-find.md` | 15 | 10 | 10 |  | 5 |
+| `ambre-spec-find.md` | 21 | 15 | 15 |  | 6 |
 | `ambre-spec-fixtures.md` | 37 | 37 | 37 |  |  |
 | `ambre-spec-frame.md` | 25 | 24 | 22 | 2 | 1 |
 | `ambre-spec-high-density.md` | 12 | 12 | 12 |  |  |
@@ -229,7 +229,7 @@
 | `ambre-spec-docfile.md` | DOCFILE-001..024 |
 | `ambre-spec-drawing-surface.md` | CANVAS-002,025..030,055..056,061..066,074,091..092,114 |
 | `ambre-spec-duplicate.md` | DUP-001..012 |
-| `ambre-spec-find.md` | FIND-001..015 |
+| `ambre-spec-find.md` | FIND-001..021 |
 | `ambre-spec-fixtures.md` | FIXTURE-001..037 |
 | `ambre-spec-frame.md` | CANVAS-001,003..005,008..016,057..060,070,072,075..076,093..096 |
 | `ambre-spec-high-density.md` | CANVAS-031..035,043..046,071,098..099 |
