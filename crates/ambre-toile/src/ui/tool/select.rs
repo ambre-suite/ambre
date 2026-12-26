@@ -253,7 +253,8 @@ impl SelectTool {
         // cannot see it. A press on one selects that frame: it is how a user
         // grabs a frame without clicking through what is inside it
         // (`TOILE-254`).
-        let title_hit = super::hit::frame_title_at(display, screen, cam);
+        let title_hit =
+            super::hit::frame_title_at(display, screen, cam, crate::message::LockState::Unlocked);
 
         // No handle: hit-test the board, then resolve the raw hit up its group
         // chain to the selection target. That is the top-most enclosing group,

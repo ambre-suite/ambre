@@ -69,6 +69,36 @@ pub(crate) fn resolve_group_target(
     display: &DisplayViewport,
     scope: Option<&Id<Element>>,
 ) -> Id<Element> {
+    let chain = group_chain(&hit, display);
+    // `chain` starts with `hit`, so every lookup below finds an entry. The
+    // fallback is never taken.
+    let picked = match scope.and_then(|s| chain.iter().position(|c| c == s)) {
+        Some(pos) => chain.get(pos.saturating_sub(1)),
+        // Clicked outside the entered scope: select the whole top-most group.
+        None => chain.last(),
+    };
+    picked.cloned().unwrap_or(hit)
+}
+
+/// What a right-click on the locked element `hit` selects: the outermost
+/// locked element that holds it (`TOILE-UI-535`). An unlocked group around it
+/// is left out, as its menu would offer no Unlock.
+pub(crate) fn locked_target(hit: Id<Element>, display: &DisplayViewport) -> Id<Element> {
+    let locked: ambre_core::hash::HashSet<&Id<Element>> = display
+        .nodes
+        .iter()
+        .filter_map(|n| match n {
+            DisplayNode::Element(e) if e.locked.is_locked() => Some(&e.id),
+            _ => None,
+        })
+        .collect();
+    let mut chain = group_chain(&hit, display);
+    chain.retain(|id| locked.contains(id));
+    chain.pop().unwrap_or(hit)
+}
+
+/// `hit`, then each group around it, the innermost first.
+fn group_chain(hit: &Id<Element>, display: &DisplayViewport) -> Vec<Id<Element>> {
     // The group of each element, read once. A peer writes the nesting, and
     // nothing bounds its depth. So each step of the walk costs one lookup,
     // never a scan of the display or of the chain (`TOILE-306`).
@@ -83,7 +113,7 @@ pub(crate) fn resolve_group_target(
     let mut chain = vec![hit.clone()];
     let mut seen: ambre_core::hash::HashSet<Id<Element>> = ambre_core::hash::HashSet::default();
     seen.insert(hit.clone());
-    let mut cur = hit;
+    let mut cur = hit.clone();
     // A peer can write a group into its own subtree. The walk stops at the
     // first group already in the chain, so a cycle ends it (`TOILE-UI-398`).
     while let Some(g) = group_of.get(&cur).map(|g| (*g).clone()) {
@@ -93,14 +123,7 @@ pub(crate) fn resolve_group_target(
         chain.push(g.clone());
         cur = g;
     }
-    // `chain` starts with `hit`, so every lookup below finds an entry. The
-    // fallback, the top-most group the walk ended on, is never taken.
-    let picked = match scope.and_then(|s| chain.iter().position(|c| c == s)) {
-        Some(pos) => chain.get(pos.saturating_sub(1)),
-        // Clicked outside the entered scope: select the whole top-most group.
-        None => chain.last(),
-    };
-    picked.cloned().unwrap_or(cur)
+    chain
 }
 
 /// The world point of an anchor on an element's AABB.
@@ -457,7 +480,9 @@ pub fn double_click_edit(
     cam: &ViewportTransform,
     editable: impl Fn(&Id<Element>) -> bool,
 ) -> Option<DoubleClickEdit> {
-    if let Some(frame) = super::hit::frame_title_at(vp, screen, cam) {
+    if let Some(frame) =
+        super::hit::frame_title_at(vp, screen, cam, crate::message::LockState::Unlocked)
+    {
         return Some(DoubleClickEdit::FrameTitle(frame));
     }
     let world = cam.screen_to_world() * screen;

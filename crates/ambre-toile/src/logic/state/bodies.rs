@@ -9,7 +9,7 @@ use crate::logic::command::{ToileError, ToileEvent, ToileOutcome};
 use crate::logic::document::body_marks;
 use crate::message::{Body, TextEdit};
 
-use super::codec::{bin_of, body_text_or_seed, kind_of, locked};
+use super::codec::{bin_of, body_text_or_seed, kind_of};
 use super::names::ElementKey;
 use super::{ToileState, write_edits};
 
@@ -30,7 +30,7 @@ impl ToileState {
         let Some(em) = self.element_map(id) else {
             return self.err_no_element(id);
         };
-        if locked(&em) {
+        if self.lock_over(id).is_locked() {
             return ToileOutcome::display_only(Vec::new());
         }
         // The `"text"` field exists only on the kinds that carry a body,
@@ -67,8 +67,12 @@ impl ToileState {
             }
         }
         let mut touched = false;
-        for em in ids.iter().filter_map(|id| self.element_map(id)) {
-            if locked(&em) || !kind_of(&em).carries_body() {
+        let held = self.under_lock(ids);
+        for (id, em) in ids
+            .iter()
+            .filter_map(|id| Some((id, self.element_map(id)?)))
+        {
+            if held.contains(id) || !kind_of(&em).carries_body() {
                 continue;
             }
             let held = self.style_read(bin_of(&em, ElementKey::Style).as_deref());

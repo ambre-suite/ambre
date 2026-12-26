@@ -765,30 +765,36 @@ fn an_align_id_resolves_to_one_batch_over_the_selection() {
 /// paste and unlock stay.
 #[test]
 fn a_locked_selection_omits_move_and_remove_entries() {
-    let dv = viewport(vec![elem(
-        "a",
-        ElementKind::Sticky,
-        r(0.0, 0.0, 10.0, 10.0),
-        crate::message::LockState::Locked,
-    )]);
-    let scope = ctx_scope_for(&[eid("a")], None, &els(&dv), &[], &dv);
-    let ids: Vec<StaticKey<Commands>> = context_menu_ids(&scope).into_iter().flatten().collect();
-    for omitted in [
-        CUT,
-        DELETE,
-        DUPLICATE,
-        BRING_FRONT,
-        FORWARD,
-        BACKWARD,
-        SEND_BACK,
-    ] {
-        assert!(
-            !ids.contains(&omitted),
-            "{omitted:?} must be omitted when locked"
-        );
-    }
-    for kept in [COPY, PASTE, UNLOCK] {
-        assert!(ids.contains(&kept), "{kept:?} must stay when locked");
+    use crate::message::LockState::{Locked, Unlocked};
+    let at = r(0.0, 0.0, 10.0, 10.0);
+    let dv = viewport(vec![
+        elem("held", ElementKind::Group, at, Locked),
+        elem("free", ElementKind::Sticky, at, Unlocked),
+    ]);
+    // The locked one alone, then beside a free one.
+    for selection in [vec![eid("held")], vec![eid("held"), eid("free")]] {
+        let scope = ctx_scope_for(&selection, None, &els(&dv), &[], &dv);
+        let ids: Vec<StaticKey<Commands>> =
+            context_menu_ids(&scope).into_iter().flatten().collect();
+        for omitted in [
+            CUT,
+            DELETE,
+            DUPLICATE,
+            BRING_FRONT,
+            FORWARD,
+            BACKWARD,
+            SEND_BACK,
+            UNGROUP,
+        ] {
+            assert!(
+                !ids.contains(&omitted),
+                "{omitted:?} must be omitted when locked"
+            );
+        }
+        for kept in [COPY, PASTE, UNLOCK] {
+            assert!(ids.contains(&kept), "{kept:?} must stay when locked");
+        }
+        assert_eq!(ids.contains(&LOCK), selection.len() == 2);
     }
 }
 
