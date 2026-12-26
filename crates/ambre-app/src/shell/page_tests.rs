@@ -16,6 +16,48 @@ use leptos::wasm_bindgen::JsCast;
 
 use crate::slot::Slot;
 
+/// The listeners a page puts on the document, the window and the body. The
+/// shell keeps them for the life of the browser page. A test that mounts a
+/// shell takes them back, or the next test hears its keys.
+pub(super) struct Listeners;
+
+impl Listeners {
+    /// Record each listener added from now on. A panicked test drops nothing,
+    /// so what it recorded is taken back first.
+    pub(super) fn record() -> Self {
+        Self::take_back();
+        let record = js_sys::Function::new_no_args(
+            "const real = EventTarget.prototype.addEventListener;
+             const kept = [];
+             window.ambreListeners = { real, kept };
+             EventTarget.prototype.addEventListener = function (...given) {
+               const shared = [document, window, document.body].includes(this);
+               if (shared) kept.push([this, given]);
+               return real.apply(this, given);
+             };",
+        );
+        record.call0(&wasm_bindgen::JsValue::NULL).unwrap();
+        Self
+    }
+
+    fn take_back() {
+        let take_back = js_sys::Function::new_no_args(
+            "const held = window.ambreListeners;
+             if (!held) return;
+             EventTarget.prototype.addEventListener = held.real;
+             for (const [on, given] of held.kept) on.removeEventListener(...given);
+             delete window.ambreListeners;",
+        );
+        let _ = take_back.call0(&wasm_bindgen::JsValue::NULL);
+    }
+}
+
+impl Drop for Listeners {
+    fn drop(&mut self) {
+        Self::take_back();
+    }
+}
+
 pub(super) fn document() -> web_sys::Document {
     web_sys::window().and_then(|w| w.document()).unwrap()
 }
@@ -128,6 +170,8 @@ pub(super) struct Shown {
     pub(super) sheets: RwSignal<Vec<SheetTab>>,
     pub(super) trame: ambre_trame::ui::TrameSignals,
     pub(super) prose: crate::host::ProseSignals,
+    pub(super) figures: RwSignal<Option<ambre_prose::ui::state::StatusFigures>>,
+    pub(super) zoom: RwSignal<Scale<ambre_core::Doc, ambre_core::View>>,
     pub(super) cover: RwSignal<ambre_client_core::cover::Cover>,
 }
 
@@ -198,8 +242,8 @@ pub(super) fn mount(
         boot_doc: Some(shown.id),
         booted: shown.booted,
         slots,
-        prose_figures: RwSignal::new(None),
-        prose_zoom: RwSignal::new(Scale::ONE),
+        prose_figures: shown.figures,
+        prose_zoom: shown.zoom,
         prose_signals: shown.prose,
         tofu_prompt: RwSignal::new(None),
         tofu_confirm: RwSignal::new(None),

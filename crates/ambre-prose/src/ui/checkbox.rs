@@ -36,7 +36,8 @@ impl ProseUiState {
     }
 
     /// A press on the box of a checklist item ticks it or clears it, and
-    /// moves no caret (`PROSE-UI-570`). The Logic thread drops the command of
+    /// moves no caret (`PROSE-UI-570`). The input after it waits for the
+    /// answer, so a second press reads the state this one left. The Logic thread drops the command of
     /// a reader, as it drops every edit of theirs.
     pub(crate) fn press_box(
         &mut self,

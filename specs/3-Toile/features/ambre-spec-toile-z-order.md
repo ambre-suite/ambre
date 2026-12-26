@@ -121,6 +121,7 @@ than over its own contents. The rule and its cost are
 | Trigger | Sends |
 |---|---|
 | Bring to Front, Bring Forward, Send Backward, Send to Back, in the object menu | `ReorderAll` with the matching target, over the whole selection (`features/ambre-spec-toile-menus.md`) |
+| `Ctrl+]` and `Ctrl+[`, one step, and with `Shift` to the end | the same commands (`TOILE-UI-545`) |
 | the same four in the context menu | the same commands |
 | the same four in the style panel | the same commands (`features/ambre-spec-toile-styles.md`) |
 

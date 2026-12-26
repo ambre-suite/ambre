@@ -147,3 +147,40 @@ fn a_finger_held_on_a_locked_element_opens_its_menu() {
     assert_eq!(menu_opened_at(), None);
     assert!(rig.view.selection.is_empty());
 }
+
+/// `TOILE-UI-542`: a locked element selected by its menu opens no editor. A
+/// letter over it stays a tool key, and neither `Enter` nor the Text entry
+/// takes letters the board would refuse.
+#[test]
+fn a_locked_element_opens_no_editor() {
+    let mut rig = board(vec![locked("a", A)]);
+    right_click(&mut rig, 50.0, 50.0);
+    assert_eq!(rig.view.selection, [eid("a")]);
+    assert!(!rig.view.pipe_typing(), "a letter is a tool key");
+    rig.key(Key::Char(KeyChar::X), ModifierKeys::NONE);
+    rig.key(Key::Enter, ModifierKeys::NONE);
+    rig.view.apply_menu_command(crate::ui::menu::EDIT_TEXT);
+    assert!(rig.view.editor.is_none());
+    assert!(writes(rig.sent()).is_empty());
+}
+
+/// `TOILE-033`: an arrow held on a locked element writes
+/// nothing at each repeat, and says nothing.
+#[test]
+fn an_arrow_held_on_a_locked_element_does_nothing() {
+    let mut wired = Wired::selecting(1);
+    wired.rig.view.apply_menu_command(crate::ui::menu::LOCK);
+    assert!(wired.pump(), "the lock is a write");
+    wired.rig.frame();
+    wired.pump();
+    wired.rig.notices.take();
+    let boxes = |wired: &Wired| -> Vec<_> { wired.elements().iter().map(|e| e.bounds).collect() };
+    let before = boxes(&wired);
+    for _ in 0..5 {
+        wired.rig.key(Key::ArrowRight, ModifierKeys::NONE);
+        assert!(!wired.pump(), "a repeat wrote");
+        wired.rig.frame();
+    }
+    assert_eq!(boxes(&wired), before);
+    assert!(wired.rig.notices.take().is_empty());
+}

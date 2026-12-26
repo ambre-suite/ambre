@@ -123,6 +123,7 @@ class CrateBoundaries(unittest.TestCase):
             cb.check_widths(errors)
             cb.check_accessibility(errors)
             cb.check_composed_names(errors)
+            cb.check_forms(errors)
             cb.check_instances(errors)
             cb.check_service_worker(errors)
             return errors
@@ -232,6 +233,47 @@ class CrateBoundaries(unittest.TestCase):
     def test_a_composed_name_file_spelling_no_placeholder_is_an_error_not_a_pass(self):
         errors = self.breach(cb.COMPOSED_NAME, "pub struct ComposedName(String);\n")
         self.assertTrue(any("holds nothing" in e for e in errors), errors)
+
+    FORM = (
+        "pub struct State;\npub enum Msg { Typed(String) }\n"
+        "impl State {\n    pub fn update(&mut self, msg: Msg) -> Vec<Ask> { match msg {} }\n}\n"
+    )
+
+    def test_a_form_of_plain_rust_is_free(self):
+        text = "// Its view holds it in an `RwSignal` of leptos.\n" + self.FORM
+        self.assertEqual(self.breach("crates/ambre-trame/src/ui/filter_form_state.rs", text), [])
+
+    def test_a_form_that_names_the_toolkit_or_the_browser_is_refused(self):
+        for line in (
+            "use leptos::prelude::*;\n",
+            "use super::*;\nfn f(s: RwSignal<State>) {}\n",
+            "fn f(s: Signal<State>) {}\n",
+            "fn f(on: Callback<Msg>) {}\n",
+            "fn f(e: web_sys::Event) {}\n",
+        ):
+            errors = self.breach("crates/ambre-trame/src/ui/filter_form_state.rs", line + self.FORM)
+            self.assertEqual(len([e for e in errors if "decisions name" in e]), 1, (line, errors))
+
+    def test_a_form_without_one_of_its_items_is_refused(self):
+        for gone, item in (("struct State", "struct State"), ("enum Msg", "enum Msg"), ("fn update", "fn update")):
+            text = self.FORM.replace(gone, gone + "d")
+            errors = self.breach("crates/ambre-trame/src/ui/filter_form_state.rs", text)
+            self.assertTrue(any(f"no `{item}`" in e for e in errors), (item, errors))
+
+    def test_a_message_outside_a_form_file_is_refused(self):
+        errors = self.breach("crates/ambre-trame/src/chrome/filter.rs", self.FORM)
+        self.assertTrue(any("outside a `*_form_state.rs`" in e for e in errors), errors)
+
+    def test_a_form_declared_for_the_browser_alone_is_refused(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = scratch(tmp)
+            write(root, "crates/ambre-trame/src/lib.rs", '#[cfg(target_arch = "wasm32")]\npub mod chrome;\n')
+            write(root, "crates/ambre-trame/src/chrome/mod.rs", "mod filter_form_state;\n")
+            write(root, "crates/ambre-trame/src/chrome/filter_form_state.rs", self.FORM)
+            errors = self.run_checks(root)
+        self.assertTrue(any("browser alone" in e for e in errors), errors)
 
     def test_a_test_attribute_on_a_statement_does_not_end_the_read(self):
         text = 'fn f() {\n    #[cfg(test)]\n    let x = 1;\n}\nfn g() -> &str { "Untitled" }\n'

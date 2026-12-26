@@ -76,7 +76,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-IO-027` | `POST` | A user MUST be able to bring a file into the document. | this spec section 4 | `ambre_prose::logic::interop::apply::tests::a_markdown_file_lands_as_blocks`; `ambre_prose::logic::interop::apply::tests::html::an_html_file_lands_as_blocks`; `ambre_prose::ui::commands::tests::the_save_entry_is_declared_once` -- the palette lists the import | none | verified |
+| `PROSE-IO-027` | `POST` | A user MUST be able to bring a file into the document. | this spec section 4 | `ambre_prose::logic::interop::apply::tests::a_markdown_file_lands_as_blocks`; `ambre_prose::logic::interop::apply::tests::html::an_html_file_lands_as_blocks`; `ambre_prose::ui::commands::tests::the_save_entry_is_declared_once` -- the palette lists the import; `ambre_app::shell::prose_entries::the_import_entry_sends_the_file_picked` | none | verified |
 | `PROSE-IO-002` | `POST` | An import MUST write through a typed operation list the engine applies as one change. | this spec section 3 | `ambre_prose::logic::interop::apply::tests::a_markdown_file_lands_as_blocks` -- the builder emits typed `ImportOp`s | none | verified |
 | `PROSE-IO-050` | `POST` | The commands MUST be built in tree order, parent before child. | this spec section 3 | `ambre_prose::logic::interop::apply::tests::a_markdown_file_lands_as_blocks` -- a nested item and the cells land under their parent; structural -- `build` pushes a parent before it recurses | none | verified |
 | `PROSE-IO-051` | `POST` | The whole file MUST apply as one batch: one undo MUST take the import back. | this spec section 3 | `ambre_prose::logic::interop::apply::tests::one_undo_takes_the_import_back`; `ambre_prose::logic::sliced::jobs::tests::an_edit_lands_the_import_first_and_undo_removes_it_whole` -- an import of many slices; `ambre_prose::logic::interop::apply::tests::word::one_undo_takes_back_a_word_import_with_a_reply` -- a Word file whose comment carries a reply, its thread and replies taken back by the same undo (`UNDO-017`) | none | verified |
@@ -100,13 +100,13 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-IO-028` | `POST` | A user MUST be able to take the document out as a file. | this spec section 4 | `ambre_logic::dispatch::tests::a_prose_document_saves_to_a_native_file_and_reopens` -- the save command goes through the real dispatcher; `ambre_prose::ui::commands::tests::the_save_entry_is_declared_once` -- the palette lists the entry | none | verified |
+| `PROSE-IO-028` | `POST` | A user MUST be able to take the document out as a file. | this spec section 4 | `ambre_logic::dispatch::tests::a_prose_document_saves_to_a_native_file_and_reopens` -- the save command goes through the real dispatcher; `ambre_prose::ui::commands::tests::the_save_entry_is_declared_once` -- the palette lists the entry; `ambre_app::shell::prose_entries::the_save_and_the_export_entries_ask_for_their_file` | none | verified |
 | `PROSE-IO-056` | `POST` | The exported bytes MUST reach the browser download path. | this spec section 4 | `ambre_prose::ui::state::tests::a_written_file_is_handed_to_the_host_once` -- the view holds the bytes for the host once; `ambre_belt::prose::tests::a_markdown_export_reaches_the_download_directory` -- browser tier: the typed paragraph lands in the download directory as Markdown | none | verified |
 | `PROSE-IO-003` | `POST` | An export MUST be idempotent: the same document exported twice MUST yield the same bytes, up to the stamp the format writes. | this spec section 3 | `ambre_prose::logic::interop::apply::tests::an_export_is_idempotent_and_writes_nothing` | none | verified |
 | `PROSE-IO-020` | `POST` | An export MUST carry the media type of its bytes, so one download path serves every format. | this spec section 3 | `ambre_logic::dispatch::tests::a_prose_document_saves_to_a_native_file_and_reopens`; structural -- `ProseEvent::ExportReady` carries `media_type`, set from `ExportFormat::media_type` | none | verified |
 | `PROSE-IO-022` | `POST` | An export MUST omit the comments and the suggestions the user did not ask for. | this spec section 4; `ZK-001` | `ambre_prose::logic::interop::apply::tests::html::an_html_export_carries_the_review_only_when_asked` -- no thread, no suggestion and the text before the review, then both on the second entry; `ambre_prose::logic::interop::apply::tests::word::a_word_export_without_the_review_carries_none_of_it` | none | verified |
 | `PROSE-IO-057` | `POST` | An export walked in slices MUST report its progress after every slice but the last, against one total. | this spec section 3; `ambre-spec-budgets.md section 1`; `INTEROP-009` | `ambre_prose::logic::sliced::jobs::tests::a_large_export_walks_one_slice_at_a_time` -- each slice short of the end reports further on against one total, and the last one answers the file the whole walk writes | none | verified |
-| `PROSE-IO-017` | `FRAME` | An export to any format but PDF MUST NOT change the document: it MUST emit no CRDT delta. | this spec section 3 | `ambre_prose::logic::docfile::tests::an_export_changes_nothing` -- the version vector is the same after the export; `ambre_prose::logic::interop::apply::tests::an_export_is_idempotent_and_writes_nothing` | none | verified |
+| `PROSE-IO-017` | `FRAME` | An export to any format but PDF MUST NOT change the document: it MUST emit no CRDT delta. | this spec section 3 | `ambre_prose::logic::docfile::tests::an_export_changes_nothing` -- the version vector is the same after the export; `ambre_prose::logic::interop::apply::tests::an_export_is_idempotent_and_writes_nothing`; `ambre_app::shell::prose_entries::the_save_and_the_export_entries_ask_for_their_file` | none | verified |
 
 ### 1.4 Save a native file
 
@@ -1100,11 +1100,14 @@ Toile file (`PROSE-IO-065`). The palette imports and exports Markdown, Word, Ope
 text and HTML. It exports Word, OpenDocument and HTML with the review from an entry of their own
 (`PROSE-IO-027`, `PROSE-IO-081`, `PROSE-IO-022`).
 
-| Trigger, once it exists | What must happen |
+| Trigger | Behaviour |
 |---|---|
-| the open entry, or a file dropped on the page | the file is read and applied as one batch (`PROSE-IO-051`) |
-| the save entry | the Logic thread serializes and answers with the bytes and their media type |
-| the export entry, per format | a dialog collects the options, then the same path runs |
+| an import entry of the palette, or `Import a file...` | a file chooser, then the file is applied as one batch (`PROSE-IO-027`, `PROSE-IO-051`) |
+| the save entry | the Logic thread serializes and answers with the bytes and their media type (`PROSE-IO-028`, `PROSE-IO-020`) |
+| the export entry, per format | the same path runs; the PDF export asks its options first (`PROSE-IO-028`, `PROSE-IO-130`) |
+
+| Event | What must happen |
+|---|---|
 | the answer | the view hands the bytes to the browser; the document does not change (`PROSE-IO-017`) |
 | the report | what the conversion lost, named construct by construct (`PROSE-IO-004`) |
 

@@ -173,6 +173,12 @@ impl ToileView {
             }
             return outcome;
         }
+        // The whole board is what the user copies, and its ids are on their
+        // way (`TOILE-UI-541`).
+        if self.awaits_select_all() {
+            self.hold(super::landing::Held::Clipboard(write));
+            return ambre_bus::CopyOutcome::Deferred;
+        }
         if self.selection.is_empty() {
             return ambre_bus::CopyOutcome::Nothing;
         }

@@ -68,22 +68,22 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `PROSE-UI-247` | `OBS` | A misspelled word MUST be drawn with a wavy line in the error colour along its bottom, across its width alone, and with no tint over its text. | this spec section 3 | `ambre_prose::ui::paint::tests::a_misspelled_word_is_drawn_with_a_wave_and_no_tint` -- the recording surface | none | verified |
-| `PROSE-UI-248` | `OBS` | A primary press on a misspelled word MUST NOT open anything, its suggestions included: it places the caret as on any word. | this spec section 3, the press that opens the suggestions | `ambre_prose::ui::annotate::tests::a_primary_press_on_a_misspelled_word_opens_nothing` | none | verified |
+| `PROSE-UI-248` | `OBS` | A primary press on a misspelled word MUST NOT open anything, its suggestions included: it places the caret as on any word. | this spec section 3, the press that opens the suggestions | `ambre_prose::ui::annotate::tests::a_primary_press_on_a_misspelled_word_opens_nothing`; `ambre_app::shell::prose_entries::the_spelling_menu_shows_its_suggestions_and_sends_the_row_pressed` | none | verified |
 | `PROSE-UI-469` | `OBS` | When the caret enters a misspelled word, a screen reader MUST hear the word, then that it is misspelled, in the interface language. | this spec section 3; `CHROME-023` | `ambre_prose::ui::a11y::tests::a_caret_in_a_misspelled_word_announces_it_as_misspelled` | none | verified |
 
 ### 1.7 The spelling menu
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-464` | `OBS` | A secondary press on a misspelled word MUST open the page menu with the spelling group of that word first: its suggestions in bold, then Ignore all and Add to dictionary, then a separator before the clipboard. | this spec section 3, the spelling menu; `CHROME-634` | `ambre_prose::ui::annotate::tests::a_secondary_press_on_a_misspelled_word_names_it_and_asks_for_its_suggestions`; `ambre_prose::ui::commands::spelling::tests::the_spelling_group_heads_the_menu_over_a_misspelled_word`; `ambre_prose::tests::chrome_ui::the_spelling_group_heads_the_page_menu_in_bold` -- wasm tier, the rows the menu renders | none | verified |
-| `PROSE-UI-465` | `OBS` | Until the suggestions answer, the group MUST show one disabled row that says they load, in the place of the first suggestion. With no suggestion, it MUST show one disabled row No suggestions. | this spec section 3, the spelling menu | `ambre_prose::ui::commands::spelling::tests::the_spelling_group_shows_its_wait_then_its_answer_in_place`; `ambre_prose::tests::chrome_ui::the_spelling_group_heads_the_page_menu_in_bold` -- wasm tier | none | verified |
+| `PROSE-UI-464` | `OBS` | A secondary press on a misspelled word MUST open the page menu with the spelling group of that word first: its suggestions in bold, then Ignore all and Add to dictionary, then a separator before the clipboard. | this spec section 3, the spelling menu; `CHROME-634` | `ambre_prose::ui::annotate::tests::a_secondary_press_on_a_misspelled_word_names_it_and_asks_for_its_suggestions`; `ambre_prose::ui::commands::spelling::tests::the_spelling_group_heads_the_menu_over_a_misspelled_word`; `ambre_prose::tests::chrome_ui::the_spelling_group_heads_the_page_menu_in_bold` -- wasm tier, the rows the menu renders; `ambre_app::shell::prose_entries::the_spelling_menu_shows_its_suggestions_and_sends_the_row_pressed` | none | verified |
+| `PROSE-UI-465` | `OBS` | Until the suggestions answer, the group MUST show one disabled row that says they load, in the place of the first suggestion. With no suggestion, it MUST show one disabled row No suggestions. | this spec section 3, the spelling menu | `ambre_prose::ui::commands::spelling::tests::the_spelling_group_shows_its_wait_then_its_answer_in_place`; `ambre_prose::tests::chrome_ui::the_spelling_group_heads_the_page_menu_in_bold` -- wasm tier; `ambre_app::shell::prose_entries::the_spelling_menu_shows_its_suggestions_and_sends_the_row_pressed` | none | verified |
 | `PROSE-UI-470` | `OBS` | On a phone, a long press on a misspelled word MUST open the same menu, as a sheet. | this spec section 3, the spelling menu; `CHROME-359` | `ambre_prose::ui::annotate::tests::a_long_press_on_a_misspelled_word_opens_its_spelling_menu` -- the host raises the page menu of `menu_at` as a sheet on a phone, as for a cell (`PROSE-UI-481`) | none | verified |
 
 ### 1.8 Reaching the spelling menu and picking in it
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-466` | `POST` | A pick in the spelling group MUST send the command of its row for the word the menu names: the correction, the ignore or the add. | this spec section 3, the spelling menu; `PROSE-FEAT-109` | `ambre_prose::ui::annotate::tests::each_row_of_the_spelling_group_sends_its_command`; `ambre_prose::tests::chrome_keys::a_spelling_row_hands_its_pick_to_the_view` -- wasm tier; `ambre_prose::ui::commands::spelling::tests::each_row_names_its_pick` -- each id names its row | none | verified |
+| `PROSE-UI-466` | `POST` | A pick in the spelling group MUST send the command of its row for the word the menu names: the correction, the ignore or the add. | this spec section 3, the spelling menu; `PROSE-FEAT-109` | `ambre_prose::ui::annotate::tests::each_row_of_the_spelling_group_sends_its_command`; `ambre_prose::tests::chrome_keys::a_spelling_row_hands_its_pick_to_the_view` -- wasm tier; `ambre_prose::ui::commands::spelling::tests::each_row_names_its_pick` -- each id names its row; `ambre_app::shell::prose_entries::the_spelling_menu_shows_its_suggestions_and_sends_the_row_pressed` | none | verified |
 | `PROSE-UI-467` | `POST` | The menu key and `Shift+F10`, with the caret in a misspelled word, MUST open the same menu at the caret. | this spec section 3, the spelling menu; `PROSE-UI-237` | `ambre_prose::ui::input_tests::the_menu_key_in_a_misspelled_word_opens_its_spelling_menu` | none | verified |
 | `PROSE-UI-468` | `POST` | `F7` MUST select the next misspelled word after the caret and open its menu, and `Shift+F7` the previous one. With none in that direction, nothing MUST move. | this spec section 3, the spelling menu | `ambre_prose::ui::input_tests::f7_selects_the_next_misspelled_word_and_opens_its_menu` | none | verified |
 | `PROSE-UI-471` | `FRAME` | Opening the spelling menu, from a press or a key, MUST NOT write anything to the document. | derived; `PROSE-FEAT-108` | `ambre_prose::ui::input_tests::the_menu_key_in_a_misspelled_word_opens_its_spelling_menu` -- the one command sent asks the suggestions; `ambre_prose::logic::spelling::check::tests::a_suggestion_comes_back_at_most_five` -- that request writes no update | none | verified |
@@ -160,16 +160,18 @@ it names cites the reason the table gives.
 
 | Trigger | Behaviour |
 |---|---|
-| a change to a block's text | checks that block again, on the converter thread |
-| the document's or the reader's locale changes | drops every underline and checks the document again |
 | a primary press on an underlined word | places the caret, and opens nothing (`PROSE-UI-248`) |
 | a secondary press on an underlined word | opens the page menu, its spelling group first (`PROSE-UI-464`) |
 | the menu key or `Shift+F10`, the caret in an underlined word | opens the same menu at the caret (`PROSE-UI-467`) |
 | `F7`, `Shift+F7` | selects the next or the previous underlined word, and opens its menu (`PROSE-UI-468`) |
 | a long press on an underlined word, on a phone | opens the same menu, as a sheet (`PROSE-UI-470`) |
-| choosing a suggestion | replaces the word, as an ordinary edit that peers receive, and one undo takes it back |
-| Ignore all | stops underlining the word in this document, for this reader and this session |
-| Add to dictionary | stops underlining the word in every document, for this reader, on each device |
+| choosing a suggestion | replaces the word, as an ordinary edit that peers receive, and one undo takes it back (`PROSE-UI-466`, `PROSE-FEAT-109`) |
+| Ignore all | stops underlining the word in this document, for this reader and this session (`PROSE-UI-466`, `PROSE-FEAT-334`) |
+| Add to dictionary | stops underlining the word in every document, for this reader, on each device (`PROSE-UI-466`, `PROSE-FEAT-043`, `PROSE-FEAT-107`) |
+
+**When the check runs.** A change to the text of a block checks that block again, on the converter
+thread (`PROSE-FEAT-041`, `PROSE-FEAT-333`). A change of the locale of the document, or of the
+reader, checks the whole document again (`PROSE-FEAT-111`).
 
 **The press that opens the suggestions.** The owner ruled on 2026-12-22 that a popover on a plain
 press reads badly: it covers the text the reader clicked to edit. Word and Google Docs place the
@@ -182,9 +184,9 @@ all and Add to dictionary follow, then a separator and the rows the menu holds a
 
 | State | What the group shows |
 |---|---|
-| the suggestions load | one disabled row, Looking for suggestions, in the place of the first suggestion |
-| the module answers suggestions | the suggestions in bold, in the place of that row |
-| the module answers none | one disabled row, No suggestions |
+| the suggestions load | one disabled row, Looking for suggestions, in the place of the first suggestion (`PROSE-UI-465`) |
+| the module answers suggestions | the suggestions in bold, in the place of that row (`PROSE-UI-464`) |
+| the module answers none | one disabled row, No suggestions (`PROSE-UI-465`) |
 
 The menu opens at once, and the wait row stands where the first suggestion lands. The row under
 the pointer at the open is always the first row of the group. So the pointer never sits on a row

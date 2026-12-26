@@ -263,6 +263,29 @@ pub fn leave_channel(space: &str, channel: &str) {
     });
 }
 
+/// Leaves the space `space`, when the id parses. The members who stay owe the rotation of its
+/// key (`SYNC-127`). No control of the page leaves a space yet, so a belt calls this from the
+/// page. A release build carries none of it, as it carries no development sign-in.
+#[cfg(feature = "dev-login")]
+#[wasm_bindgen]
+pub fn leave_space(space: &str) {
+    let Ok(space_id) = Id::<ambre_core::id::Space>::parse_str(space) else {
+        tracing::warn!("[Call] a leave names no space");
+        return;
+    };
+    let command = ambre_logic::app::LogicCommand::Rest {
+        id: ambre_bus::next_request(),
+        cmd: ambre_bus::RestCommand::LeaveDocument {
+            document_id: space_id.document_id(),
+        },
+    };
+    LOGIC.with(|slot| {
+        if let Some(logic) = slot.borrow().as_ref() {
+            let _ = logic.send(command);
+        }
+    });
+}
+
 /// Gives the two ends of one message channel to the call worker and the Sync worker, with
 /// the join. The keys then cross between the two workers alone (`CALL-064`).
 fn hand_ports(worker: &web_sys::Worker, call: Id<Call>, channel: Id<Channel>, opening: Opening) {

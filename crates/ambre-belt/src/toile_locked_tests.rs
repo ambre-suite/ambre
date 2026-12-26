@@ -45,8 +45,8 @@ async fn lock_then_unlock(page: &Page, name: &str) {
     page.wait_announced(name).await;
 }
 
-/// `TOILE-UI-535`: a rectangle, a group and a frame are each locked from their
-/// menu. The selection is lost and the board opens again. A right-click then
+/// `TOILE-UI-535`, `TOILE-UI-538`: a rectangle, a group and a frame are each
+/// locked from their menu. The selection is lost and the board opens again. A right-click then
 /// unlocks each one, and a click takes it again.
 #[tokio::test(flavor = "multi_thread")]
 #[cfg_attr(

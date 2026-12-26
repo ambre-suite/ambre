@@ -490,7 +490,7 @@ pub(crate) fn FileRows(
     }
 }
 
-/// The row that opens the find panel, on a phone alone (`CHROME-702`).
+/// The row that opens the find panel, on a phone alone (`CHROME-703`).
 fn find_row(
     menu: &'static FileMenu,
     booted: DocType,

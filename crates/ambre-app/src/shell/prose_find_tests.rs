@@ -16,7 +16,7 @@ const REPLACEMENT: &str = ".ambre-find-indent .ambre-find-input";
 /// back to the text with the match selected (`PROSE-UI-584`).
 #[wasm_bindgen_test]
 async fn the_find_keys_search_step_and_leave_the_match_selected() {
-    let mut page = Page::with("One plan\nTwo plans\nNo more").await;
+    let mut page = Page::with(&["One plan", "Two plans", "No more"]).await;
     page.press_key("f", PRIMARY).await;
     assert_eq!(page.count(FIELD), 1, "the query field alone");
     page.type_in(FIELD, "plan").await;
@@ -42,7 +42,7 @@ async fn the_find_keys_search_step_and_leave_the_match_selected() {
 /// (`PROSE-UI-587`).
 #[wasm_bindgen_test]
 async fn the_replacement_rewrites_and_its_toast_undoes() {
-    let mut page = Page::with("plan, plan, plan").await;
+    let mut page = Page::with(&["plan, plan, plan"]).await;
     page.press_key("h", PRIMARY).await;
     page.type_in(FIELD, "plan").await;
     page.type_in(REPLACEMENT, "map").await;
@@ -60,7 +60,8 @@ async fn the_replacement_rewrites_and_its_toast_undoes() {
 /// Text selected across two paragraphs seeds nothing.
 #[wasm_bindgen_test]
 async fn the_panel_opens_on_the_text_selected_in_one_paragraph() {
-    let mut page = Page::with("One plan\nTwo").await;
+    let mut page = Page::with(&["One plan", "Two"]).await;
+    page.press_key("End", PRIMARY).await;
     for _ in 0..2 {
         page.press_key("ArrowLeft", SHIFT).await;
     }
@@ -79,7 +80,7 @@ async fn the_panel_opens_on_the_text_selected_in_one_paragraph() {
 /// `FIND-022`: a reader finds, and no key or control offers a replacement.
 #[wasm_bindgen_test]
 async fn a_reader_finds_and_replaces_nothing() {
-    let mut page = Page::with("One plan").await;
+    let mut page = Page::with(&["One plan"]).await;
     page.press_key("h", PRIMARY).await;
     page.type_in(FIELD, "plan").await;
     assert_eq!(page.count(REPLACEMENT), 1);

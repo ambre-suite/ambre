@@ -8,7 +8,7 @@
 //! its object store requests with the keys of the local store, never with the
 //! shell's AWS keys: `BELT_S3_ACCESS_KEY` and `BELT_S3_SECRET_KEY` name others.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
@@ -18,6 +18,9 @@ pub struct Relay {
     /// Who answers the exchange of a provider return for a page of this relay.
     pub exchange: Exchange,
     process: Child,
+    /// What the relay logs, kept for a relay whose cadence a test shrinks
+    /// ([`Relay::compacting`]).
+    log: Option<PathBuf>,
 }
 
 /// Who answers the exchange of a provider return.
@@ -54,9 +57,41 @@ impl Relay {
         Self::start_with(&[]).await
     }
 
+    /// As [`Relay::start`], with a snapshot asked each `deltas` deltas of a
+    /// document, and a trim a second (`SRV-277`). A deployment waits for
+    /// hundreds of deltas, so no test would reach a trim.
+    pub async fn compacting(deltas: u64) -> Self {
+        let env = [
+            ("DEV_COMPACT_AFTER", deltas.to_string()),
+            ("RUST_LOG", "ambre_server=info".to_owned()),
+        ];
+        Self::start_logged(
+            &env,
+            Some(std::env::temp_dir().join(format!("ambre-relay-{}.log", uuid::Uuid::new_v4()))),
+        )
+        .await
+    }
+
+    /// How many passes of this relay dropped deltas so far.
+    pub fn trims(&self) -> usize {
+        self.log.as_ref().map_or(0, |log| {
+            std::fs::read_to_string(log)
+                .expect("the log of the relay")
+                .matches("trimmed superseded updates")
+                .count()
+        })
+    }
+
     /// As [`Relay::start`], with the variables `env` set: the admission key of a call and the
     /// address of its SFU, for a call test.
     pub async fn start_with(env: &[(&str, String)]) -> Self {
+        Self::start_logged(env, None).await
+    }
+
+    async fn start_logged(env: &[(&str, String)], log: Option<PathBuf>) -> Self {
+        let written = log.as_ref().map_or_else(Stdio::null, |log| {
+            Stdio::from(std::fs::File::create(log).expect("the log of the relay"))
+        });
         let port = std::net::TcpListener::bind("127.0.0.1:0")
             .and_then(|l| l.local_addr())
             .map(|a| a.port())
@@ -89,7 +124,7 @@ impl Relay {
                 ),
             )
             .envs(env.iter().map(|(k, v)| (*k, v.as_str())))
-            .stdout(Stdio::null())
+            .stdout(written)
             .stderr(if std::env::var_os("BELT_VERBOSE").is_some() {
                 Stdio::inherit()
             } else {
@@ -128,6 +163,7 @@ impl Relay {
             base,
             exchange,
             process,
+            log,
         }
     }
 }
@@ -157,5 +193,8 @@ impl Drop for Relay {
     fn drop(&mut self) {
         let _ = self.process.kill();
         let _ = self.process.wait();
+        if let Some(log) = &self.log {
+            let _ = std::fs::remove_file(log);
+        }
     }
 }

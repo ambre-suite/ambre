@@ -128,11 +128,10 @@ pub struct ToileView {
     /// Whether a pointer is down inside the editor (text selection drag).
     pub(super) edit_pointer_down: bool,
     /// Click-to-edit arming (Miro-style, `toile-text-editing`): set on a left press
-    /// that lands on an already-selected Sticky / Text element (id + press
-    /// position). A release near that position with the selection unchanged enters
-    /// edit; a drag past the slop (a move gesture) clears it. `None` when the press
-    /// did not qualify.
-    pub(super) click_edit_candidate: Option<(Id<Element>, Point)>,
+    /// that lands on an already-selected Sticky / Text element. A click with the
+    /// selection unchanged enters edit, and a drag does not (`TOILE-UI-547`).
+    /// `None` when the press did not qualify.
+    pub(super) click_edit_candidate: Option<Id<Element>>,
 
     /// Last pointer position in screen (logical) pixels -- the zoom anchor.
     pub(super) last_pointer: Point,
@@ -432,9 +431,10 @@ pub struct ToileView {
     /// The creation sent and not yet shown: its draft stays on screen and
     /// the board input waits behind it (`TOILE-UI-464`, `TOILE-UI-465`).
     pub(super) landing: Option<super::landing::Landing>,
-    /// The input a landed creation released, handed to the board in order
-    /// once the frame's drain ends (`TOILE-UI-465`).
-    pub(super) replay: std::collections::VecDeque<InputEvent>,
+    /// The input a landed creation released (`TOILE-UI-465`), or that waits
+    /// for the answer to a select-all (`TOILE-UI-541`). The board takes it in
+    /// order once the drain of the frame ends.
+    pub(super) replay: std::collections::VecDeque<super::landing::Held>,
 
     /// Decoded image pixels keyed by media hash, passed to the content walk so
     /// `Image` elements paint real pixels (`toile-media`). Each holds the

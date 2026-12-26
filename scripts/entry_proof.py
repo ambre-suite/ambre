@@ -7,9 +7,10 @@ this gate joins each row of a SURFACE section to the tests of the rules it
 cites, and reads where those tests start.
 
 **The rows.** The gate reads each table row of a SURFACE section of the four
-applications. It holds a row the merge base with `origin/main` does not hold,
-and every row of an application of `CAUGHT_UP`. Each held row cites a rule that
-the corpus declares.
+applications and of the shared surface: the documents of the foundations that
+`SHARED` names. It holds a row the merge base with `origin/main` does not hold.
+It also holds every row of the shared surface and of an application of
+`CAUGHT_UP`. Each held row cites a rule that the corpus declares.
 
 **The two kinds of table.** The first header cell of a table names its kind.
 A header of `REFERENCE` opens a table that states no act of the user: a
@@ -29,12 +30,14 @@ whose rules are all short of `verified` claims no proof, and passes.
 
 **What fails closed.** A rule or a test that does not resolve, a test the
 runner ignores, a name two tests share unless both reach a root, and a test of
-another application: a Prose test proves no Trame row through a shared rule.
+another application: a Prose test proves no Trame row through a shared rule. A
+row of the shared surface takes the test of any application.
 
 **What it warns of.** A held row that one rule proves can cite another `verified`
 rule that no test proves from an event. The gate names that rule and passes.
 
-What this still cannot see: a test that sends one event and then builds the
+What this still cannot see: a shared row that one application proves and another
+breaks, a test that sends one event and then builds the
 command by hand, an event after the last assertion, and a key that is not the
 one the row names.
 
@@ -72,6 +75,14 @@ APPLICATIONS = {
 }
 # The applications whose every row is held, and not the changed rows alone.
 CAUGHT_UP: tuple[str, ...] = ("2-Trame",)
+
+# The documents of the foundations whose every row is held: the shared surface a
+# user meets. The other documents state the relay, the workers and the renderer.
+SHARED = frozenset({
+    f"1-Foundations/ambre-spec-{name}.md"
+    for name in ("call-media", "call-proofs", "find", "key-verification", "launcher",
+                 "membership", "shell", "user-settings")
+})
 
 # The rows edited between the last landing and this gate, by the digest of their
 # text. Each belongs to an application another change was writing that day. An
@@ -309,7 +320,7 @@ class Row:
 def surface_rows(relative: str, text: str) -> Iterator[Row]:
     """The rows of each SURFACE section of one document under `specs/`."""
     layer = relative.split("/", 1)[0]
-    if layer not in APPLICATIONS or "SURFACE" not in text:
+    if (layer not in APPLICATIONS and relative not in SHARED) or "SURFACE" not in text:
         return
     document = corpus.parse(text)
     spans = []
@@ -359,6 +370,8 @@ def rules_of(texts: Iterable[str]) -> dict[str, Rule]:
 
 def foreign(cited: str, layer: str) -> bool:
     """Whether a test belongs to another application than the one of the row."""
+    if layer not in APPLICATIONS:
+        return False
     words = {word for part in cited.split("::")[:-1] for word in part.split("_")}
     return bool(words & (set(APPLICATIONS.values()) - {APPLICATIONS[layer]}))
 
@@ -432,7 +445,8 @@ def held_rows(rows: Iterable[Row], base: set[tuple[str, str]]) -> list[Row]:
     """The rows the gate holds: each row the base lacks, and each caught-up application."""
     return [
         row for row in rows
-        if row.layer in CAUGHT_UP or (row.key not in base and digest(row) not in AWAITED)
+        if row.layer in CAUGHT_UP or row.layer not in APPLICATIONS
+        or (row.key not in base and digest(row) not in AWAITED)
     ]
 
 

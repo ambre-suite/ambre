@@ -836,7 +836,8 @@ async fn an_invite_on_a_fresh_document_lands() {
 /// `SYNC-245`: the share dialog shows the link of the invite that landed,
 /// and its button puts the link on the clipboard on a click. Firefox
 /// refuses a write outside the click, which is why the button exists.
-/// The link copied opens the document for the invitee.
+/// The link copied opens the document for the invitee. A second invitation
+/// of the same person asks for no confirmation (`CHROME-694`).
 #[tokio::test(flavor = "multi_thread")]
 #[cfg_attr(
     not(feature = "browser"),
@@ -844,7 +845,10 @@ async fn an_invite_on_a_fresh_document_lands() {
 )]
 async fn the_share_dialog_copies_the_invite_link_on_a_click() {
     let alice = Page::new_document("prose").await;
-    let bob = invite_second(&alice).await;
+    let name = format!("belt-{}", uuid::Uuid::new_v4());
+    let bob = Page::home(alice.relay()).await;
+    bob.sign_in(&name).await;
+    alice.share_with(&name).await;
     let copied = alice.copy_invite_link().await;
     let path = alice.invite_link().await;
     assert!(
@@ -855,6 +859,31 @@ async fn the_share_dialog_copies_the_invite_link_on_a_click() {
     // Each page has a host of its own, so Bob opens the path the link
     // names on his host.
     open_document_of(&bob, &alice).await;
+
+    // Alice invites Bob to a second document. She confirmed his key, so the
+    // invitation goes out and no prompt holds it.
+    alice.open_new("prose").await;
+    alice
+        .press_on(".ambre-header-end .ambre-primary-button")
+        .await;
+    alice.press_on(".ambre-share-input").await;
+    alice.type_keys(&name).await;
+    alice
+        .browser
+        .perform(json!([crate::page::key("\u{E007}")]))
+        .await;
+    alice
+        .browser
+        .wait_for(
+            "the invitee among the members, with no confirmation",
+            &format!(
+                "return [...document.querySelectorAll('.ambre-share-member-name')] \
+                   .some(e => e.textContent.includes({}));",
+                json!(name)
+            ),
+            STEP,
+        )
+        .await;
 }
 
 /// `PROSE-131`: a paragraph one user types reaches a second user who holds
@@ -882,8 +911,9 @@ async fn a_paragraph_one_peer_types_reaches_the_other() {
 
 /// `SYNC-238`: an invitee opens the document from its link, then reloads
 /// the page. The invitee opens it again from the document list, with no
-/// link, and the open passes on the pin the first open kept. The same
-/// user in a second browser kept no pin, and is refused (`SYNC-210`).
+/// link, and the open passes on the pin the first open kept (`SYNC-092`).
+/// The same user in a second browser kept no pin, and is refused
+/// (`SYNC-210`).
 #[tokio::test(flavor = "multi_thread")]
 #[cfg_attr(
     not(feature = "browser"),
@@ -904,13 +934,7 @@ async fn an_invitee_reopens_from_the_list_on_the_pin_its_link_proved() {
 
     // The reload starts a new Sync worker, which holds no pin of its own.
     bob.browser.goto(&format!("{}/", bob.origin)).await;
-    bob.browser
-        .wait_for(
-            "the document in the list",
-            "const d = document.querySelector('.ambre-home-list .ambre-home-name');                  if (!d) return false; d.click(); return true;",
-            BOOT,
-        )
-        .await;
+    bob.press_on(".ambre-home-list .ambre-home-name").await;
     bob.wait_canvas().await;
     wait_counted(&bob, "5 characters").await;
     let route = bob
@@ -1249,27 +1273,6 @@ async fn a_reopened_table_of_contents_prints_its_page_numbers() {
     wait_glyphs(&page, 4).await;
 }
 
-/// Presses the middle of the element `selector` names, once it shows.
-async fn press_element(page: &Page, selector: &str) {
-    let at = page
-        .browser
-        .wait_for(
-            selector,
-            &format!(
-                "const el = document.querySelector({selector:?}); if (!el) return null;\
-                 const box = el.getBoundingClientRect(); if (!box.width) return null;\
-                 return [box.x + box.width / 2, box.y + box.height / 2];"
-            ),
-            STEP,
-        )
-        .await;
-    let p = (
-        at[0].as_f64().expect("a place across"),
-        at[1].as_f64().expect("a place down"),
-    );
-    page.browser.perform(json!([drag(p, p, 0)])).await;
-}
-
 /// `PROSE-UI-552`, `PROSE-UI-557`: the toggle of the status bar opens the
 /// headings the page holds. A press on one puts the caret at its start, and
 /// the next key types there.
@@ -1286,13 +1289,14 @@ async fn a_heading_pressed_in_the_list_takes_the_next_key() {
     press(&page, &[ENTER]).await;
     pick_from_menu(&page, "Heading 2").await;
     type_text(&page, "Two").await;
-    press_element(&page, ".statusbar-toggle[aria-label='Headings']").await;
+    page.press_on(".statusbar-toggle[aria-label='Headings']")
+        .await;
     let step = "const left = [...document.querySelectorAll('nav li span')]\
                 .map(el => el.getBoundingClientRect().left); return left[1] - left[0] === 14;";
     page.browser
         .wait_for("one step in under One", step, STEP)
         .await;
-    press_element(&page, "nav button[aria-label='Two, level 2']").await;
+    page.press_on("nav button[aria-label='Two, level 2']").await;
     let focus = "return document.activeElement.matches('.ambre-input');";
     page.browser.wait_for("the page focus", focus, STEP).await;
     type_text(&page, "x").await;

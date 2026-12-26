@@ -282,7 +282,7 @@ impl ProseView {
             return Consumed::No;
         }
         match phase {
-            super::super::TouchPhase::Down => self.state.touch_start(at, now),
+            super::super::TouchPhase::Down => self.state.touch_down(at, now),
             super::super::TouchPhase::Move => {
                 if self.state.touch_move(at, now) {
                     self.state.hovered = None;
@@ -296,7 +296,7 @@ impl ProseView {
                 // The finger is the view's, so the click a tap replays
                 // answers nothing of its own. A tap on a reference or an
                 // entry shows the Go chip (`PROSE-UI-364`, `PROSE-UI-365`).
-                if let Some(at) = self.state.touch_end(now) {
+                if let Some(at) = self.state.touch_up(now) {
                     let _ = self.feed(&ProseInput::Tap { at, now });
                     let _ = self.feed(&ProseInput::Release);
                     // A long press on a cell opens the page menu where it

@@ -175,6 +175,9 @@ pub(super) struct PendingSeal {
 pub(super) struct Owed {
     /// The view's layout, handed over when it changed.
     layout: bool,
+    /// What the view is told since the pass first changed the text of a Prose
+    /// document. It leaves with the layout (`ARCH-151`).
+    held: Vec<UiEvent>,
     /// A full snapshot for local persistence, in place of any delta.
     snapshot: bool,
     /// The changes the pass made, each logged as it came.
@@ -272,6 +275,53 @@ impl LogicState {
     pub(super) fn send_to_ui(&self, event: UiEvent) {
         if let Err(error) = self.to_ui.send(event) {
             tracing::warn!("[Logic->UI] not delivered: {error:?}");
+        }
+    }
+
+    /// Tell the view of a document one thing.
+    ///
+    /// A change of a Prose text waits for the end of the pass, and so does all
+    /// that follows it. The view would otherwise act on a key between the
+    /// change and the layout made with it (`ARCH-151`).
+    pub(super) fn tell_view(&mut self, document_id: Id<Document>, event: UiEvent) {
+        use ambre_prose::message::ProseEvent::{Synced, TextChanged};
+        let held = self
+            .owed
+            .get(&document_id)
+            .is_some_and(|owed| !owed.held.is_empty());
+        let changes = matches!(
+            event,
+            UiEvent::Viewport {
+                event: AppEvent::Prose(TextChanged { .. } | Synced { .. }),
+                ..
+            }
+        );
+        if held || changes {
+            self.owed.entry(document_id).or_default().held.push(event);
+        } else {
+            self.send_to_ui(event);
+        }
+    }
+
+    /// Lay a document out, then hand the view what was held and the new layout
+    /// together.
+    pub(super) fn show_document(&mut self, document_id: Id<Document>) {
+        let layout = self
+            .docs
+            .get_mut(&document_id)
+            .and_then(|doc| doc.state.layout_event());
+        self.release_held(document_id);
+        if let Some(event) = layout {
+            self.send_to_ui(UiEvent::Viewport { document_id, event });
+        }
+    }
+
+    /// Hand the view what the pass held for it.
+    fn release_held(&mut self, document_id: Id<Document>) {
+        let owed = self.owed.get_mut(&document_id);
+        let held = owed.map_or_else(Vec::new, |owed| std::mem::take(&mut owed.held));
+        for event in held {
+            self.send_to_ui(event);
         }
     }
 
@@ -412,14 +462,15 @@ impl LogicState {
     /// was asked for, once the log is long enough, or when a close finds the
     /// log holding anything. A document already closed is owed nothing.
     pub(super) fn answer_document(&mut self, document_id: Id<Document>, moment: AnswerFor) {
+        if self.owed.get(&document_id).is_some_and(|owed| owed.layout) {
+            self.show_document(document_id);
+        } else {
+            // A slice of an import owes no layout before its last one.
+            self.release_held(document_id);
+        }
         let owed = self.owed.remove(&document_id).unwrap_or_default();
-        let Some(doc) = self.docs.get_mut(&document_id) else {
+        if !self.docs.contains_key(&document_id) {
             return;
-        };
-        if owed.layout
-            && let Some(event) = doc.state.layout_event()
-        {
-            self.send_to_ui(UiEvent::Viewport { document_id, event });
         }
         // The changes leave for the relay after the view, through the window.
         // A document that closes sends its whole window first (`SYNC-195`).

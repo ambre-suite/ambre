@@ -212,7 +212,7 @@ chrome (`ambre-spec-chrome.md`). One match session with a live cursor, in every 
 `One find and replace` Story (`ambre-roadmap.md` E8).
 
 `Ctrl+F` and `Ctrl+H` open the panel, and the command palette lists both. On a phone, the Ambre menu
-holds the entry (`CHROME-702`). The panel offers Match case and Whole word. It offers no pattern, for
+holds the entry (`CHROME-703`). The panel offers Match case and Whole word. It offers no pattern, for
 the engine refuses one. The tint of a match lies over its letters, and a stronger one would hide
 them. The current match takes an outline instead (`PROSE-UI-585`).
 

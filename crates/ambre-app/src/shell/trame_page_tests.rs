@@ -23,8 +23,8 @@ use ambre_trame::{CellPos, TrameState};
 use leptos::prelude::*;
 
 use super::page::{
-    Shown, all, clear_body, document, el, fill, labelled, mount, pipe, send_key, set_address,
-    slots, texts, trame_signals, wait,
+    Listeners, Shown, all, clear_body, document, el, fill, labelled, mount, pipe, send_key,
+    set_address, slots, texts, trame_signals, wait,
 };
 use crate::host::{AppView, FrameHost};
 
@@ -51,8 +51,12 @@ pub(super) struct Page {
     id: Id<Document>,
     /// The address the test page had before.
     address: String,
+    /// Dropped with the page.
+    _listeners: Listeners,
     /// The commands the document took, in order.
     pub(super) sent: Vec<TrameCommand>,
+    /// What the page asked of the relay, in order. Nothing answers.
+    pub(super) asked: Vec<ambre_bus::RestCommand>,
     pub(super) trame: ambre_trame::ui::TrameSignals,
 }
 
@@ -72,6 +76,7 @@ impl Page {
     /// The page of a sheet that holds `cells`, each a row, a column and a text.
     pub(super) async fn with(cells: &[(u32, u32, &str)]) -> Self {
         clear_body();
+        let listeners = Listeners::record();
         let mut state = TrameState::new();
         state.set_user_id(Id::<User>::mint());
         state.set_display_name(Validated::<DisplayName>::parse("Ada").unwrap());
@@ -105,6 +110,8 @@ impl Page {
                 sheets,
                 trame,
                 prose,
+                figures: RwSignal::new(None),
+                zoom: RwSignal::new(ambre_core::Scale::ONE),
                 cover,
             },
             &outbox,
@@ -162,7 +169,9 @@ impl Page {
             cache: ambre_canvas::TextCache::new(),
             id,
             address,
+            _listeners: listeners,
             sent: Vec::new(),
+            asked: Vec::new(),
             trame,
         };
         let whole = page.state.whole_state();
@@ -220,8 +229,13 @@ impl Page {
         self.outbox.flush();
         let mut took = false;
         while let Ok(command) = self.to_logic.try_recv() {
-            let LogicCommand::App { command, .. } = command else {
-                continue;
+            let command = match command {
+                LogicCommand::App { command, .. } => command,
+                LogicCommand::Rest { cmd, .. } => {
+                    self.asked.push(cmd);
+                    continue;
+                }
+                _ => continue,
             };
             let Ok(command) = Embed::<TrameCommand>::project(command) else {
                 panic!("a command of a sheet");
@@ -433,7 +447,8 @@ impl Page {
 
     // -- What a user sees ----------------------------------------------------
 
-    /// Every element of the page `selector` names.
+    /// Every element of the page `selector` names. The search starts after the
+    /// mark of the page, so what an earlier test left in the body is no match.
     pub(super) fn all(&self, selector: &str) -> Vec<web_sys::HtmlElement> {
         all(selector)
     }
@@ -499,6 +514,11 @@ impl Page {
                 )
             })
             .collect()
+    }
+
+    /// The document the page shows.
+    pub(super) fn document_id(&self) -> Id<Document> {
+        self.id
     }
 
     /// The range the name box names.

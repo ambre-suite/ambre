@@ -96,3 +96,24 @@ fn the_inverse_takes_the_edits_back_last_first() {
     let back = apply(&apply("abcdef", &edits, 'X'), &inverse(&edits), 'Y');
     assert_eq!(back.len(), 6);
 }
+
+/// The acknowledgements count the commands, so one a concurrent deletion
+/// emptied keeps its place.
+#[test]
+fn an_edit_with_nothing_left_keeps_its_place_in_the_list() {
+    let (c_after, o_after) = transform_all(&[del(0, 3), ins(0, 1)], &[del(0, 5)]);
+    assert_eq!(c_after, vec![ins(0, 0), ins(0, 1)]);
+    assert_eq!(o_after, vec![del(1, 2)]);
+    // It moves nothing the next time either.
+    let (c_after, o_after) = transform_all(&c_after, &[ins(0, 2)]);
+    assert_eq!(c_after, vec![ins(0, 0), ins(2, 1)]);
+    assert_eq!(o_after, vec![ins(0, 2)]);
+}
+
+#[test]
+fn the_runs_of_one_deletion_or_one_insertion_are_joined() {
+    assert_eq!(joined(vec![del(2, 1), del(2, 3)]), vec![del(2, 4)]);
+    assert_eq!(joined(vec![ins(2, 1), ins(3, 3)]), vec![ins(2, 4)]);
+    let apart = vec![del(2, 1), del(5, 1), ins(5, 1), del(5, 1)];
+    assert_eq!(joined(apart.clone()), apart);
+}

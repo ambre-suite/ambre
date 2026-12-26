@@ -1554,10 +1554,10 @@ ambre-logic | src/pictures.rs | crate::pictures | LogicState::picture_failed() |
 ambre-logic | src/replay.rs | crate::replay | LogicState::replaying() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-logic | src/residency.rs | crate::residency | LogicState::edits_paused() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-logic | src/residency.rs | crate::residency | LogicState::reopen_evicted() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
-ambre-logic | src/snapshot_check.rs | crate::snapshot_check | Piece.container | field | String	generic	generic byte/text API or codec
-ambre-logic | src/snapshot_check.rs | crate::snapshot_check | Piece.deps | field | Vec<String>	generic	generic byte/text API or codec
+ambre-crdt | src/operations.rs | crate::operations | Piece.container | field | String	generic	generic byte/text API or codec
+ambre-crdt | src/operations.rs | crate::operations | Piece.deps | field | Vec<String>	generic	generic byte/text API or codec
 ambre-logic | src/snapshot_check.rs | crate::snapshot_check | registry_entry() | ret | Option<Vec<u8>>	generic	generic byte/text API or codec
-ambre-logic | src/snapshot_check.rs | crate::snapshot_check | same_operations() | ret | Option<bool>	generic	generic byte/text API or codec
+ambre-crdt | src/operations.rs | crate::operations | same_operations() | ret | Option<bool>	generic	generic byte/text API or codec
 ambre-murmure | src/logic/runtime/spaces/lifecycle.rs | crate::logic::runtime::spaces::lifecycle | Runtime<D>::apply_space_remote() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-murmure | src/logic/runtime/spaces/members.rs | crate::logic::runtime::spaces::members | Runtime<D>::hand_off_before_leave() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-murmure | src/logic/runtime/spaces/members.rs | crate::logic::runtime::spaces::members | Runtime<D>::handed_off() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
@@ -2242,7 +2242,7 @@ ambre-protocol | src/ws.rs | crate::ws | WireDecodeError::UnsupportedVersion.0 |
 ambre-protocol | src/ws.rs | crate::ws | WireDecodeError::is_from_newer_peer() | ret | bool	generic	raw unparsed wire version byte, may lie outside Version's range
 ambre-server | src/compaction.rs | crate::compaction | past_threshold() | ret | bool	generic	predicate result
 ambre-server | src/compaction.rs | crate::compaction | should_ask() | ret | bool	generic	predicate result
-ambre-server | src/compaction.rs | crate::compaction | is_checked() | ret | bool	generic	predicate result
+ambre-server | src/compaction.rs | crate::compaction | Cadence::is_checked() | ret | bool	generic	predicate result
 ambre-server | src/db/channel_membership.rs | crate::db::channel_membership | add_channel_member_if_absent() | ret | Result<bool,AppError>	generic	predicate result
 ambre-server | src/db/channels.rs | crate::db::channels | decode_kind(word) | param | &str	generic	generic codec/parser/bytes API
 ambre-server | src/db/segment_leases.rs | crate::db::segment_leases | finalizable() | ret | bool	generic	predicate result
@@ -3922,16 +3922,16 @@ ambre-core | src/status.rs | crate::status | RefusalCode::as_str() | ret | &'sta
 ambre-crypto | src/aead.rs | crate::aead | RowLayout::byte() | ret | u8	newtype-inner	the layout byte of the version enum, its own wire form, which define_layout_version! writes
 ambre-crypto | src/aead.rs | crate::aead | RowLayout::from_byte(byte) | param | u8	newtype-inner	the layout byte of the version enum, its own wire form, which define_layout_version! writes
 ambre-logic | src/persistence/store.rs | crate::persistence::store | IdbKey::fresh_delta::NEXT | static | AtomicU64	foreign-api	the std atomic, which takes the primitive it shares between threads without a lock
-ambre-logic | src/snapshot_check.rs | crate::snapshot_check | Piece.lamport | field | Lamport	foreign-api	the integer alias of Loro for a peer, a counter or a lamport clock, as the oplog hands it out
-ambre-logic | src/snapshot_check.rs | crate::snapshot_check | Piece.start | field | Counter	foreign-api	the integer alias of Loro for a peer, a counter or a lamport clock, as the oplog hands it out
+ambre-crdt | src/operations.rs | crate::operations | Piece.lamport | field | Lamport	foreign-api	the integer alias of Loro for a peer, a counter or a lamport clock, as the oplog hands it out
+ambre-crdt | src/operations.rs | crate::operations | Piece.start | field | Counter	foreign-api	the integer alias of Loro for a peer, a counter or a lamport clock, as the oplog hands it out
 ambre-crdt | src/ledger.rs | crate::ledger | SeqLedger.ends | field | BTreeMap<Seq<Relay>,Option<(PeerID,Counter)>>	foreign-api	the integer alias of Loro for a peer, a counter or a lamport clock, as the oplog hands it out
 ambre-crdt | src/ledger.rs | crate::ledger | SeqLedger::ends_through() | ret | impl Iterator<Item=(PeerID,Counter)>	foreign-api	the integer alias of Loro for a peer and a counter, which the snapshot check compares against the version vector of Loro
-ambre-logic | src/snapshot_check.rs | crate::snapshot_check | piece(start) | param | Counter	foreign-api	the integer alias of Loro for a peer, a counter or a lamport clock, as the oplog hands it out
-ambre-logic | src/snapshot_check.rs | crate::snapshot_check | pieces(cuts) | param | &BTreeSet<Counter>	foreign-api	the integer alias of Loro for a peer, a counter or a lamport clock, as the oplog hands it out
-ambre-logic | src/snapshot_check.rs | crate::snapshot_check | pieces(peer) | param | PeerID	foreign-api	the integer alias of Loro for a peer, a counter or a lamport clock, as the oplog hands it out
+ambre-crdt | src/operations.rs | crate::operations | piece(start) | param | Counter	foreign-api	the integer alias of Loro for a peer, a counter or a lamport clock, as the oplog hands it out
+ambre-crdt | src/operations.rs | crate::operations | pieces(cuts) | param | &BTreeSet<Counter>	foreign-api	the integer alias of Loro for a peer, a counter or a lamport clock, as the oplog hands it out
+ambre-crdt | src/operations.rs | crate::operations | pieces(peer) | param | PeerID	foreign-api	the integer alias of Loro for a peer, a counter or a lamport clock, as the oplog hands it out
 ambre-logic | src/snapshot_check.rs | crate::snapshot_check | registry_entry(peer) | param | PeerID	foreign-api	the integer alias of Loro for a peer, a counter or a lamport clock, as the oplog hands it out
-ambre-logic | src/snapshot_check.rs | crate::snapshot_check | same_operations(end) | param | Counter	foreign-api	the integer alias of Loro for a peer, a counter or a lamport clock, as the oplog hands it out
-ambre-logic | src/snapshot_check.rs | crate::snapshot_check | same_operations(peer) | param | PeerID	foreign-api	the integer alias of Loro for a peer, a counter or a lamport clock, as the oplog hands it out
+ambre-crdt | src/operations.rs | crate::operations | same_operations(end) | param | Counter	foreign-api	the integer alias of Loro for a peer, a counter or a lamport clock, as the oplog hands it out
+ambre-crdt | src/operations.rs | crate::operations | same_operations(peer) | param | PeerID	foreign-api	the integer alias of Loro for a peer, a counter or a lamport clock, as the oplog hands it out
 ambre-murmure | src/ui/list/messages.rs | crate::ui::list::messages | MessageList::show_call() | ret | bool	generic	state flag/predicate: whether a message of the list changed
 ambre-murmure | src/ui/list/row.rs | crate::ui::list::row | call_words() | ret | String	free-text	text, label or user content
 ambre-murmure | src/ui/list/row.rs | crate::ui::list::row | call_words(name) | param | &impl Fn(Id<User>)->String	free-text	text, label or user content: the display name of a member
@@ -6740,3 +6740,17 @@ ambre-prose | src/logic/find.rs | crate::logic::find | ProseState::is_settled() 
 ambre-prose | src/logic/find.rs | crate::logic::find | ProseState::rewrite(replacement) | param | &str	free-text	the text that takes the place of a match
 ambre-prose | src/logic/suggestions.rs | crate::logic::suggestions | ProseState::propose_replace(text) | param | &str	free-text	the text a suggestion proposes in the place of another
 ambre-prose | src/ui/toolbar.rs | crate::ui::toolbar | ProseUiState::selected_text() | ret | Option<String>	free-text	the selected text of the document
+ambre-app | src/call/seat.rs | crate::call::seat | leave_space(space) | param | &str	foreign-api	the text a belt passes through wasm-bindgen; the id parses it
+ambre-murmure | src/logic/delta/import.rs | crate::logic::delta::import | end_of() | ret | Option<i32>	foreign-api	the integer alias of Loro for a peer, a counter or a lamport clock, as the oplog hands it out
+ambre-murmure | src/logic/delta/import.rs | crate::logic::delta::import | snapshots_first(snapshot) | param | impl Fn(&T)->bool	generic	a predicate the caller passes: whether an arrival is a snapshot
+ambre-murmure | src/logic/delta/vouching.rs | crate::logic::delta::vouching | Check.tries | field | usize	local	the tries one check has left, counted down inside it
+ambre-murmure | src/logic/delta/vouching.rs | crate::logic::delta::vouching | Check<'_>::end_of() | ret | Counter	foreign-api	the integer alias of Loro for a peer, a counter or a lamport clock, as the oplog hands it out
+ambre-murmure | src/logic/delta/vouching.rs | crate::logic::delta::vouching | Check<'_>::end_of(peer) | param | PeerID	foreign-api	the integer alias of Loro for a peer, a counter or a lamport clock, as the oplog hands it out
+ambre-murmure | src/logic/delta/vouching.rs | crate::logic::delta::vouching | Delta.end | field | Counter	foreign-api	the integer alias of Loro for a peer, a counter or a lamport clock, as the oplog hands it out
+ambre-murmure | src/logic/delta/vouching.rs | crate::logic::delta::vouching | Delta.start | field | Counter	foreign-api	the integer alias of Loro for a peer, a counter or a lamport clock, as the oplog hands it out
+ambre-murmure | src/logic/delta/vouching.rs | crate::logic::delta::vouching | MAX_TRIES | const | usize	local	the bound of the tries of one check, a row of the budgets
+ambre-murmure | src/logic/delta/vouching.rs | crate::logic::delta::vouching | Step::Kept.0 | field | usize	local	an index into the deltas of the same check
+ambre-murmure | src/logic/delta/vouching.rs | crate::logic::delta::vouching | after(size) | param | usize	local	a count of operations of one change, inside one check
+ambre-murmure | src/logic/delta/vouching.rs | crate::logic::delta::vouching | part(size) | param | usize	local	a count of operations of one change, inside one check
+ambre-murmure | src/logic/delta/vouching.rs | crate::logic::delta::vouching | entry_of(peer) | param | PeerID	foreign-api	the integer alias of Loro for a peer, a counter or a lamport clock, as the oplog hands it out
+ambre-server | src/compaction.rs | crate::compaction | Cadence::of(deltas) | param | Option<u64>	foreign-api	the number an environment variable holds, before the cadence takes it

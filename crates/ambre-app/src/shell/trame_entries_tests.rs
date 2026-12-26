@@ -597,6 +597,16 @@ async fn the_line_entries_insert_and_delete_beside_the_cell() {
     }
 }
 
+/// `TRAME-374`: over two rows, the entry of an insert names two lines and adds
+/// two.
+#[wasm_bindgen_test]
+async fn an_insert_over_two_rows_adds_two() {
+    let mut page = Page::with(&[(0, 0, "a"), (1, 0, "b"), (2, 0, "c")]).await;
+    page.select_range((1, 0), (2, 0)).await;
+    page.choose_at(cell(1, 0), "Insert 2 rows above").await;
+    assert_eq!(page.column(0, 5), ["a", "", "", "b", "c"]);
+}
+
 /// `TRAME-083`: a drag of a selected header moves its line with its values.
 #[wasm_bindgen_test]
 async fn a_drag_of_a_header_moves_its_line() {

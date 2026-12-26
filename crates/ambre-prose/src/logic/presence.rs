@@ -148,7 +148,7 @@ impl ProseState {
     /// cursor (`PROSE-058`). A frame naming a block this peer has not received,
     /// or one already tombstoned, draws no caret and raises nothing
     /// (`PROSE-057`). The caret shows once the delta lands
-    /// ([`Self::follow_peers`]).
+    /// (`follow_peers`).
     pub fn apply_ephemeral(
         &mut self,
         from_user_id: Id<User>,

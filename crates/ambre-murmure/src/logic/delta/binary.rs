@@ -12,8 +12,9 @@ use super::placing::appended;
 use super::{Refusal, Signer, binary_by, peer_unclaimed};
 use crate::logic::document::schema::{self, ChannelKey, Root, SegmentKey, SegmentState, SpaceKey};
 use ambre_core::crdt::{CrdtName as _, FoundationRoot};
+use ambre_core::id::{Id, User};
 use ambre_core::{DeltaBytes, Payload};
-use loro::json::{JsonOp, JsonOpContent, ListOp, MapOp};
+use loro::json::{JsonOp, JsonOpContent, JsonSchema, ListOp, MapOp};
 use loro::{
     ContainerID, ContainerTrait as _, ContainerType, ID, LoroDoc, LoroValue, VersionVector,
 };
@@ -58,21 +59,38 @@ pub(crate) fn check_binary(
         return Err(Refusal::Malformed);
     }
     let update = copy.export_json_updates_without_peer_compression(&before, &copy.oplog_vv());
+    operations_allowed(doc, kind, &update, signer.peer, user, || Some(copy))
+}
+
+/// Check the operations of `update`, which lands whole on `doc`, against what
+/// `user` may write in it under `peer`. `after` is `doc` once the update
+/// landed, asked for only when a rule reads it.
+///
+/// # Errors
+/// The first [`Refusal`] an operation earns.
+pub(super) fn operations_allowed(
+    doc: &LoroDoc,
+    kind: Binary,
+    update: &JsonSchema,
+    peer: ambre_core::PeerId,
+    user: Id<User>,
+    after: impl FnOnce() -> Option<LoroDoc>,
+) -> Result<(), Refusal> {
     let held = Context {
         founding: Founding::of(doc),
         version: doc.oplog_vv(),
-        peer: signer.peer,
+        peer,
     };
     let mut fresh: Vec<ContainerID> = Vec::new();
     for op in update.changes.iter().flat_map(|c| &c.ops) {
         match &op.container {
             root if is_root(root, FoundationRoot::Peers, ContainerType::Map) => {
-                entry_allowed(&op.content, signer.peer, user)?;
+                entry_allowed(&op.content, peer, user)?;
             }
             root if is_root(root, Root::Header, ContainerType::Map)
                 || is_root(root, FoundationRoot::Meta, ContainerType::Map) =>
             {
-                founding_allowed(root, op, signer.peer, held.founding, &held.version)?;
+                founding_allowed(root, op, peer, held.founding, &held.version)?;
             }
             container => match kind {
                 Binary::Meta => meta_allowed(doc, container, op, &held, &mut fresh)?,
@@ -93,12 +111,12 @@ pub(crate) fn check_binary(
                     .count()
             })
         };
-        if !appended(&update, Root::Segments, &at, &placed) {
+        if !appended(update, Root::Segments, &at, &placed) {
             return Err(Refusal::ForeignRoot);
         }
         // A close marks the active segment closing in the delta that lists
         // its successor, so a channel that had an active segment keeps one.
-        if has_active(doc) && !has_active(&copy) {
+        if has_active(doc) && !after().is_some_and(|after| has_active(&after)) {
             return Err(Refusal::ForeignRoot);
         }
     }

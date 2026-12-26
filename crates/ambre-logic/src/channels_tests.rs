@@ -885,6 +885,13 @@ fn threaded_channel() -> (Id<Channel>, ChannelState, Id<Segment>, Id<Document>) 
         .expect("export")
         .expect("in");
     stored.mark_final(old).expect("mark");
+    // A message of the live segment: an open that shows none loads `old`.
+    let draft = MessageDraft {
+        text: "after".to_owned(),
+        mentions: Vec::new(),
+        styles: Vec::new(),
+    };
+    stored.send(&draft, Id::<User>::mint(), NOW).expect("send");
     (channel_id, stored, old, thread)
 }
 
@@ -3653,6 +3660,40 @@ fn unloaded_final(
     );
     assert_eq!(sent(sync), [Sent::Open(closed.document_id())]);
     (channel_id, closed, active)
+}
+
+/// A rotation leaves the channel on a new segment with no message. A client
+/// that opens it cold has no row to reach, so the segment before opens by
+/// itself, once. A channel with a message opens it for no one.
+#[test]
+fn a_channel_that_opens_on_no_message_opens_the_segment_before() {
+    for speaks in [false, true] {
+        let (mut first, _first_ui, first_sync) = harness();
+        let (channel_id, last, _) = unloaded_final(&mut first, &first_sync);
+        if speaks {
+            command(&mut first, channel_id, send("hi", Vec::new()));
+        }
+        let stored = first
+            .rt_mut()
+            .channels_mut()
+            .remove(&channel_id)
+            .expect("channel");
+        let (mut state, _ui, sync) = harness();
+        state.handle_logic_command(LogicCommand::OpenChannel { channel_id });
+        state.handle_logic_event(LogicEvent::ChannelDocuments {
+            channel_id,
+            documents: listing(&stored),
+        });
+        serve(&mut state, &stored, stored.meta_id().document_id());
+        drain(&sync);
+        serve(&mut state, &stored, stored.active_id().document_id());
+        assert!(state.rt().channels().contains_key(&channel_id));
+        let opened = sent(&sync)
+            .into_iter()
+            .filter(|s| *s == Sent::Open(last.document_id()))
+            .count();
+        assert_eq!(opened, usize::from(!speaks), "a message: {speaks}");
+    }
 }
 
 /// A channel whose closing segment is listed, opening in a second
@@ -6818,4 +6859,135 @@ fn a_root_shows_its_thread_only_once_a_receipt_vouched_for_it() {
         thread,
     });
     assert_eq!(heads(&channel_events(&ui)), [true]);
+}
+
+/// `AUTHOR-047`, end to end over the trim of the relay. Bob wrote, then left.
+/// Alice and Carol reloaded under a directory that no longer names him, so
+/// each lacks his words, and Dora's message that builds on them. Alice's
+/// snapshot, confirmed by Carol, must trim nothing they lack: a member whose
+/// directory names Bob still reads both messages.
+#[test]
+fn the_words_two_members_lack_outlive_the_trim_of_the_relay() {
+    let channel_id = Id::<Channel>::mint();
+    let created = ChannelState::create(channel_id, ChannelType::Public, None, NOW).expect("create");
+    let (meta_id, active) = (created.meta_id(), created.active_id());
+    let document_id = active.document_id();
+    let meta = created.snapshot(meta_id.document_id()).expect("meta");
+    let base = created.snapshot(document_id).expect("active");
+    let copy = |segment: &ambre_core::Payload<ambre_core::SnapshotBytes>| {
+        let segments = std::collections::HashMap::from([(active, segment.clone())]);
+        ChannelState::open(channel_id, meta_id, &meta, &segments).expect("open")
+    };
+    let write = |channel: &mut ChannelState, text: &str| {
+        let draft = MessageDraft {
+            text: text.to_owned(),
+            mentions: Vec::new(),
+            styles: Vec::new(),
+        };
+        let peer = channel.peer(document_id).expect("a session");
+        let author = crate::test_entry(peer).user;
+        channel.send(&draft, author, NOW).expect("send").delta
+    };
+    let mut relay = crate::KeptDeltas::default();
+    let mut bob = crate::identified(copy(&base));
+    let gone = bob.peer(document_id).expect("a session");
+    let words = write(&mut bob, "Words of Bob");
+    relay.push(gone, words);
+    let mut dora = crate::identified(copy(&base));
+    for delta in relay.past(Seq::<Relay>::ZERO, None) {
+        let signer = ambre_murmure::Signer {
+            nonce: delta.nonce,
+            peer: delta.peer,
+            user: delta.user,
+        };
+        dora.apply_signed(document_id, delta.seq, &delta.payload, signer)
+            .expect("import");
+    }
+    let answer = write(&mut dora, "Answer of Dora");
+    relay.push(dora.peer(document_id).expect("a session"), answer);
+
+    let reader = |start: &ambre_core::Payload<ambre_core::SnapshotBytes>, deltas| {
+        let (mut state, _ui, sync) = harness();
+        state.hold_channel(copy(start));
+        state.handle_logic_event(LogicEvent::RemoteUpdateBatch {
+            document_id,
+            deltas,
+        });
+        (state, sync)
+    };
+    let from_start = Seq::<Relay>::ZERO;
+    let (mut alice, alice_sync) = reader(&base, relay.past(from_start, Some(gone)));
+    let (mut carol, carol_sync) = reader(&base, relay.past(from_start, Some(gone)));
+    // The relay asks the member who wrote last for the snapshot.
+    let peer = alice.rt().channels()[&channel_id]
+        .peer(document_id)
+        .expect("a session");
+    signed_in(&mut alice, crate::test_entry(peer).user);
+    drain(&alice_sync);
+    command(&mut alice, channel_id, send("Words of Alice", Vec::new()));
+    let written = drain(&alice_sync).into_iter().find_map(|sent| match sent {
+        SyncCommand::SendUpdate { payload, .. } => Some(payload),
+        _ => None,
+    });
+    relay.push(peer, written.expect("a message leaves"));
+    let last = relay.past(Seq::<Relay>::new(2), None);
+    for state in [&mut alice, &mut carol] {
+        state.handle_logic_event(LogicEvent::RemoteUpdateBatch {
+            document_id,
+            deltas: last.clone(),
+        });
+    }
+    let (snapshot, covered) = alice
+        .route(|r| r.channel_snapshot(document_id))
+        .expect("held");
+    let verdict = channel_verdict(
+        &mut carol,
+        &carol_sync,
+        document_id,
+        covered,
+        snapshot.clone().into_bytes(),
+    );
+    let mut start = (base, from_start);
+    if matches!(verdict, SnapshotVerdict::Match { .. }) {
+        relay.trim_confirmed(covered);
+        start = (snapshot, covered);
+    }
+
+    let (state, _) = reader(&start.0, relay.past(start.1, None));
+    let mut read: Vec<String> = state.rt().channels()[&channel_id]
+        .messages(active)
+        .expect("messages")
+        .iter()
+        .map(|message| message.text.clone())
+        .collect();
+    read.sort_unstable();
+    assert_eq!(read, ["Answer of Dora", "Words of Alice", "Words of Bob"]);
+}
+
+/// `AUTHOR-050`: the open of a channel document holds back the snapshot its
+/// author confirmed alone. It is ready once this thread answers. A `meta` with no verdict never opens its channel.
+#[test]
+fn a_held_snapshot_of_an_opening_channel_is_answered() {
+    let (mut state, _ui, sync) = harness();
+    let (channel_id, stored) = stored_channel();
+    state.handle_logic_command(LogicCommand::OpenChannel { channel_id });
+    state.handle_logic_event(LogicEvent::ChannelDocuments {
+        channel_id,
+        documents: listing(&stored),
+    });
+    drain(&sync);
+    let document_id = stored.meta_id().document_id();
+    state.handle_logic_event(LogicEvent::PendingSnapshot {
+        document_id,
+        snapshot_id: Id::<Snapshot>::mint(),
+        covered_seq: Seq::<Relay>::new(1),
+        payload: stored.snapshot(document_id).expect("snapshot"),
+        purpose: ambre_bus::SnapshotPurpose::Open,
+    });
+    let sent = drain(&sync);
+    assert!(
+        matches!(sent.as_slice(), [SyncCommand::SnapshotVerdict { document_id: d, .. }]
+            if *d == document_id),
+        "{sent:?}"
+    );
 }

@@ -32,7 +32,7 @@ pub struct FileMenu {
     /// reads (`CHROME-298`).
     pub import: StaticKey<Commands>,
     /// The command that opens the find panel, which the menu lists on a phone
-    /// alone: a phone has no chord (`CHROME-702`).
+    /// alone: a phone has no chord (`CHROME-703`).
     pub find: StaticKey<Commands>,
     /// The rows of the Export submenu, in order (`CHROME-300`, `CHROME-301`).
     pub exports: &'static [ExportRow],

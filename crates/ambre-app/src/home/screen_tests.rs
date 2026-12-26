@@ -540,6 +540,67 @@ async fn a_row_is_a_link_that_reads_its_whole_row() {
     home.root.remove();
 }
 
+/// A click on `link` with `init`, stopped at the window before the browser
+/// follows it. Answers whether the page had already taken it.
+fn click_taken(link: &web_sys::Element, init: &web_sys::MouseEventInit) -> bool {
+    let window = web_sys::window().unwrap();
+    let taken = std::rc::Rc::new(std::cell::Cell::new(None));
+    let seen = std::rc::Rc::clone(&taken);
+    let stop = wasm_bindgen::prelude::Closure::<dyn FnMut(web_sys::Event)>::new(
+        move |ev: web_sys::Event| {
+            seen.set(Some(ev.default_prevented()));
+            ev.prevent_default();
+        },
+    );
+    let hear = stop.as_ref().unchecked_ref();
+    window
+        .add_event_listener_with_callback("click", hear)
+        .unwrap();
+    init.set_bubbles(true);
+    init.set_cancelable(true);
+    let click = web_sys::MouseEvent::new_with_mouse_event_init_dict("click", init).unwrap();
+    link.dispatch_event(&click).unwrap();
+    window
+        .remove_event_listener_with_callback("click", hear)
+        .unwrap();
+    taken.get().expect("the click reaches the window")
+}
+
+/// `CHROME-690`, `CHROME-514`: a click on the name of a row opens its
+/// document in place. With `Ctrl` the page leaves the click to the browser,
+/// which opens a tab. So it does for a click on a space (`CHROME-524`).
+#[wasm_bindgen_test]
+async fn a_click_opens_the_document_and_the_browser_keeps_a_modified_one() {
+    let owner = Owner::new();
+    owner.set();
+    let window = web_sys::window().unwrap();
+    let path = || window.location().pathname().unwrap();
+    let before = path();
+    let home = mount(three(), Listing::Arrived);
+    let (_, _, listing) = one_space();
+    let _ = home.wiring.murmure.absorb(&listing);
+    tick().await;
+    let link = one(&home.row("Old budget"), "a.ambre-home-name");
+
+    let modified = web_sys::MouseEventInit::new();
+    modified.set_ctrl_key(true);
+    assert!(!click_taken(&link, &modified), "the page takes the click");
+    let space = one(&home.root, ".ambre-home-side .ambre-home-space");
+    let plain = web_sys::MouseEventInit::new();
+    assert!(!click_taken(&space, &plain), "the page takes the space");
+    tick().await;
+    assert_eq!(path(), before, "a click left to the browser moved the page");
+
+    assert!(click_taken(&link, &plain), "the browser follows the link");
+    tick().await;
+    assert_eq!(Some(path()), link.get_attribute("href"));
+    home.root.remove();
+    let history = window.history().unwrap();
+    history
+        .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(&before))
+        .unwrap();
+}
+
 /// `CHROME-516`, `CHROME-517`: the menu of a row opens from its More
 /// control, a right click, a long press and Shift+F10 on the focused
 /// row. The row takes one stop of the Tab key: More takes none.

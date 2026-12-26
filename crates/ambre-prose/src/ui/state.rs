@@ -682,30 +682,23 @@ impl ProseUiState {
     }
 
     /// Drop the text commands the Logic thread took. A command it took
-    /// as this view drew it confirms the draft; one it did not ends the
-    /// draft, whose text the change takes back.
+    /// as this view drew it confirms its draft entry; one it did not
+    /// drops it.
     fn take_acked(
         &mut self,
         acked: ambre_core::Seq<crate::message::TextAck>,
         origin: ChangeOrigin,
     ) {
-        let mut ends_draft = false;
         while self.popped < acked {
             self.popped = self.popped.next();
-            let Some(edit) = self.inflight.pop_front() else {
-                continue;
-            };
+            self.inflight.pop_front();
             if origin == ChangeOrigin::Local {
                 self.draft.confirm(self.popped);
             } else {
-                // The document did not do what the view drew: the catch-up
-                // redraws it, and the entries after it counted on it.
-                let _ = edit;
-                ends_draft = true;
+                // The document did not do what the view drew, and the change
+                // that says so moves the entries after it.
+                self.draft.refuse(self.popped);
             }
-        }
-        if ends_draft {
-            self.draft.clear();
         }
     }
 
@@ -722,7 +715,10 @@ impl ProseUiState {
         if origin == ChangeOrigin::Remote {
             let (inflight, edits) = rebase::transform_all(self.inflight.make_contiguous(), edits);
             self.inflight = inflight.into();
-            self.draft.shift(&edits);
+            let first = self.popped.next();
+            let numbers = std::iter::successors(Some(first), |seq| Some(seq.next()));
+            self.draft
+                .follow(numbers.zip(self.inflight.iter().copied()));
             self.carry_told(&edits);
             // The slash moves with the text around it.
             if let Some(menu) = &mut self.slash {

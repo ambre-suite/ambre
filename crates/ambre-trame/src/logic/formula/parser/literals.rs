@@ -3,7 +3,7 @@
 use nom::Parser;
 use nom::branch::alt;
 use nom::bytes::complete::tag;
-use nom::character::complete::{char, digit1, multispace0};
+use nom::character::complete::{char, digit1, multispace0, one_of};
 use nom::combinator::{map_opt, opt, recognize, value};
 
 pub(super) fn ws<'a, P, O>(
@@ -20,10 +20,17 @@ where
     }
 }
 
-/// A number literal. One past the largest number is refused (`TRAME-245`).
+/// A number literal, with an exponent or none (`TRAME-397`). One past the
+/// largest number is refused (`TRAME-245`).
 pub(super) fn number(input: &str) -> nom::IResult<&str, f64> {
+    let exponent = (one_of("eE"), opt(one_of("+-")), digit1);
     map_opt(
-        recognize((opt(char('-')), digit1, opt((char('.'), digit1)))),
+        recognize((
+            opt(char('-')),
+            digit1,
+            opt((char('.'), digit1)),
+            opt(exponent),
+        )),
         crate::logic::formula::types::finite_number,
     )
     .parse(input)
