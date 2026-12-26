@@ -809,7 +809,7 @@ async fn the_format_bar_follows_the_mockup_and_opens_its_fields() {
         .find(|o| o.text_content().unwrap_or_default() == label)
         .expect("the option")
     };
-    option("Heading 1").click();
+    option("Heading 1Ctrl+Alt+1").click();
     assert_eq!(
         signals.text_write.get_untracked().map(|w| w.value),
         Some(TextValue::Kind(
