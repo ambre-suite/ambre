@@ -319,6 +319,15 @@ impl AppView {
         }
     }
 
+    /// Put the caret where a document just created takes its first letter
+    /// (`CHROME-676`). A sheet starts with its first cell selected.
+    pub(super) fn start_caret(&mut self) {
+        match self {
+            AppView::Prose(v) => v.start_caret(),
+            AppView::Trame(_) | AppView::Toile(_) | AppView::Murmure(_) => {}
+        }
+    }
+
     /// Swap the active document in place, keeping the GPU surface.
     pub(super) fn set_document(&mut self, document_id: Id<Document>) {
         match self {

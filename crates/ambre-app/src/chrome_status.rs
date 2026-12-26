@@ -121,7 +121,7 @@ impl ChromeStatus {
 
     /// Whether the loading screen covers the page (`CHROME-672`). The address
     /// names `routed` before the engine is `bound` to it, so the screen reads
-    /// both: no frame shows the document that leaves under the new address.
+    /// both. No frame shows the document that leaves under the new address.
     pub(super) fn loads(
         self,
         routed: Option<ambre_core::id::Id<ambre_core::id::Document>>,

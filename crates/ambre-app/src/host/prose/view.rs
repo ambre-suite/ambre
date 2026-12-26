@@ -777,11 +777,6 @@ impl ProseView {
         self.dirty = true;
     }
 
-    /// Whether a layout of the document stands on the page (`CHROME-673`).
-    pub fn shows_content(&self) -> bool {
-        self.state.layout_version > ambre_core::Seq::ZERO
-    }
-
     /// Another document of the same type: the state starts over, and the
     /// first layout of the new one arrives from the Logic thread.
     pub fn set_document(&mut self, document_id: Id<Document>) {

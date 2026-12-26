@@ -108,7 +108,6 @@ impl ToileView {
                     && let Some((token, draft)) = landing
                 {
                     self.await_landing(token, draft);
-                    self.sync_pipe_typing();
                 }
             }
             // The comment tool dropped a thread (`TOILE-UI-042`): open the

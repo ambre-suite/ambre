@@ -457,6 +457,15 @@ impl ToileView {
     }
 
     pub fn handle_input(&mut self, ev: &InputEvent) -> Consumed {
+        let consumed = self.take_input(ev);
+        // An event that opened or closed an editor changes what the next key
+        // is, and that key may come before the next frame (`TOILE-UI-528`).
+        self.sync_pipe_typing();
+        consumed
+    }
+
+    /// Hand `ev` to the part of the board that takes it.
+    fn take_input(&mut self, ev: &InputEvent) -> Consumed {
         // Clear the child route first, so a stale value never survives an event
         // the board consumes early, such as an open inline editor below.
         // `FrameHost` reads `child_route()` after every `handle_input`.

@@ -68,12 +68,12 @@ impl InputGate {
         Some(consumed)
     }
 
-    /// The view shows its document: it takes each input from now on, and
-    /// first the ones answered here.
-    pub(crate) fn open(&mut self) -> Vec<InputEvent> {
+    /// The view shows its document: it takes each input from now on. A
+    /// document just created here answers what it takes first.
+    pub(crate) fn open(&mut self) -> Option<Vec<InputEvent>> {
         match std::mem::take(self) {
-            Self::Holding(held) => held,
-            Self::Open | Self::Closed => Vec::new(),
+            Self::Holding(held) => Some(held),
+            Self::Open | Self::Closed => None,
         }
     }
 
