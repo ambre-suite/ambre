@@ -5636,3 +5636,7 @@ mod keys;
 /// A locked element under the pointer.
 #[path = "driver_locked_tests.rs"]
 mod locked;
+
+/// A press that trembles.
+#[path = "driver_tremble_tests.rs"]
+mod tremble;

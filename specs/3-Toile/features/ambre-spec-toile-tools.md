@@ -51,6 +51,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-UI-249` | `POST` | A press that does not drag MUST fall back to the tool's default size. | this spec section 2 | `ambre_toile::ui::tool::machine::tests::shape_click_uses_default_size` -- the shape; `ambre_toile::ui::tool::machine::tests::sticky_click_creates_sticky_with_empty_text_and_picked_fill` -- the note, and the picked colour riding the tool with it | none | verified |
 | `TOILE-UI-250` | `FRAME` | A gesture MUST NOT write while the pointer is down: no command, no history entry, no round trip. | this spec section 2; section 4 | `ambre_toile::ui::tool::machine::tests::resize_preview_then_release_emits_exactly_one_command` -- it reads the intermediate move producing nothing while the live override is already there | none | verified |
 | `TOILE-UI-251` | `FAIL` | A press on an element that moves nothing MUST emit no command. | this spec section 2 | `ambre_toile::ui::tool::machine::tests::click_without_movement_emits_no_command` | none | verified |
+| `TOILE-UI-547` | `POST` | A press that travels at most 4 pixels on screen, or 8 under a finger, MUST do what a still press does, at every zoom. | this spec section 2; `KINETIC-003` | `ambre_toile::ui::view::driver::view_tests::tremble::a_press_that_trembles_is_a_click` -- an element, a handle and a shape at three zooms; `ambre_toile::ui::view::driver::view_tests::tremble::a_drag_past_the_tremble_follows_the_pointer_from_the_press`; `ambre_toile::ui::view::driver::view_tests::tremble::a_trembling_shift_click_takes_the_element_out`; `ambre_toile::ui::view::driver::view_tests::tremble::a_trembling_finger_moves_nothing` | none | verified |
 | `TOILE-UI-252` | `FAIL` | A press on a transform handle that moves nothing MUST emit no command. | this spec section 2 | `ambre_toile::ui::tool::machine::tests::press_on_a_resize_handle_without_movement_emits_no_command` -- the resize; `ambre_toile::ui::tool::machine::tests::press_on_the_rotate_handle_without_movement_emits_no_command` -- the rotate | none | verified |
 | `TOILE-UI-253` | `FAIL` | A connector released anywhere but on a second element MUST emit nothing. | this spec section 2 | `ambre_toile::ui::tool::machine::tests::connector_release_on_empty_emits_nothing` | none | verified |
 | `TOILE-UI-254` | `FAIL` | A pen path of fewer than two nodes MUST emit nothing. | this spec section 2 | `ambre_toile::ui::tool::machine::tests::a_pen_finish_on_one_node_emits_nothing` -- the finishing double-click lands a duplicate node, and the count is taken after it is dropped | none | verified |
@@ -99,7 +100,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** none: the machine is view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path. What it emits is a command; what it streams mid-gesture is
   presence, sealed by the Sync worker like any other frame (`ZK-005`).
-* **Verification.** 41 `verified`. What holds is the machine: the modes, the transitions and the
+* **Verification.** 42 `verified`. What holds is the machine: the modes, the transitions and the
   command each gesture ends in. A `Space` drag pans on the host view, and a placed note or text
   reverts the tool. The browser tier holds the release of `Space` and a press right after a tool
   key.
