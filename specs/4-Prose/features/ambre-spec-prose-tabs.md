@@ -40,10 +40,10 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-367` | `POST` | Tab in a block outside a list MUST type one tab character at the caret. | this spec section 4 | `ambre_prose::ui::input_tests::tab_in_a_paragraph_types_a_tab`; `::the_page_reads_tab_and_leaves_ctrl_tab` | none | verified |
-| `PROSE-UI-368` | `POST` | Tab in a list item MUST indent the item, wherever the caret sits in it. | this spec section 4; `features/ambre-spec-prose-lists.md` section 4 | `ambre_prose::ui::input_tests::tab_in_a_list_item_indents_it` | none | verified |
+| `PROSE-UI-367` | `POST` | Tab in a block outside a list and a table MUST type one tab character at the caret. | this spec section 4 | `ambre_prose::ui::input_tests::tab_in_a_paragraph_types_a_tab`; `::the_page_reads_tab_and_leaves_ctrl_tab` | none | verified |
+| `PROSE-UI-368` | `POST` | Tab in a list item MUST indent the item, wherever the caret sits in it. | this spec section 4; `features/ambre-spec-prose-lists.md` section 4 | `ambre_prose::ui::input_tests::tab_in_a_list_item_indents_it`; `ambre_prose::ui::caret_table_tests::tab_in_a_list_item_of_a_cell_indents_it` | none | verified |
 | `PROSE-UI-369` | `POST` | Shift with Tab in a list item MUST outdent the item. | this spec section 4; `features/ambre-spec-prose-lists.md` section 4 | `ambre_prose::ui::input_tests::shift_tab_in_a_list_item_outdents_it` | none | verified |
-| `PROSE-UI-371` | `FRAME` | Shift with Tab outside a list item MUST NOT write into the document. | this spec section 4 | `ambre_prose::ui::input_tests::shift_tab_in_a_paragraph_writes_nothing` | none | verified |
+| `PROSE-UI-371` | `FRAME` | Shift with Tab outside a list item and a table MUST NOT write into the document. | this spec section 4 | `ambre_prose::ui::input_tests::shift_tab_in_a_paragraph_writes_nothing` | none | verified |
 | `PROSE-UI-503` | `FRAME` | Tab and Shift with Tab MUST act on the kind the block has once every command sent before them landed, never on the kind an older layout shows. | this spec section 4; `PROSE-UI-502` | `ambre_prose::ui::input_tests::tab_right_after_enter_nests_the_new_item`; `ambre_prose::ui::input_tests::tab_right_after_a_paragraph_becomes_an_item_nests_it`; `ambre_prose::ui::input_tests::tab_right_after_an_item_leaves_its_list_types_a_tab`; `ambre_prose::ui::input_tests::tab_asks_nothing_once_the_layout_holds_the_block`; `ambre_prose::ui::input_tests::refresh::every_command_that_changes_a_kind_makes_the_layout_late` -- each command of the shared fixture | none | verified |
 
 ### 1.3 Leave the page by the keyboard
@@ -155,9 +155,10 @@ Word reader.
 
 | Trigger | What happens |
 |---|---|
-| Tab in a paragraph, a heading, a cell or a code block | a tab at the caret, the selection replaced (`PROSE-UI-367`) |
+| Tab in a paragraph, a heading or a code block, outside a table | a tab at the caret, the selection replaced (`PROSE-UI-367`) |
 | Tab in a list item | the item is indented, refused on the first item of a run (`PROSE-UI-368`) |
 | Shift with Tab in a list item | the item is outdented (`PROSE-UI-369`) |
+| Tab or Shift with Tab in a cell, outside a list item | the next or the previous cell (`features/ambre-spec-prose-tables.md section 4`) |
 | Shift with Tab elsewhere | nothing (`PROSE-UI-371`) |
 | Escape, then Tab or Shift with Tab | the focus leaves the page, forward or back (`PROSE-UI-370`) |
 | `Ctrl+Tab` | the browser's own key, but a tab in a cell (`ambre-spec-prose-table-configuration.md`, `PROSE-FEAT-430`) |
@@ -167,6 +168,9 @@ command that changed it, so a Tab typed at once could read the old one. From a c
 change a kind until a layout made after it, Tab asks the Logic thread with `ReadBlockKind`. The
 input waits for `BlockKind`, then Tab acts on it (`PROSE-UI-503`). At any other time Tab reads the
 layout and asks nothing.
+
+The layout names no kind for a block in a cell, so Tab asks there each time. The answer names the
+cell too, which the step needs.
 
 **No keyboard trap.** Escape releases Tab for the next key alone, so a keyboard user always has a
 way out (WCAG 2.1, success criterion 2.1.2).

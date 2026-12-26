@@ -65,7 +65,6 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::PasteRange { .. }
             | Self::PasteCut { .. }
             | Self::PasteText { .. }
-            | Self::PasteClipboardAtActive { .. }
             | Self::FillRange { .. }
             | Self::FindNext { .. }
             | Self::ReplaceAll { .. }

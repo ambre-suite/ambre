@@ -1112,6 +1112,7 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | `[x]` The last callers of the leptos `For` and `Show` take the shared ones | MVP | eleven views of Trame, Prose, Toile, Murmure and the launcher home still compiled the keyed list or the conditional view of leptos once per call site, about 105 KB that `twiggy` read in Main. They take the `For` and `Show` of `ambre-chrome`, with the same props. Done when `just size` reads Main smaller with no change of behaviour; it read 41 271 raw bytes less, as `ambre-spec-budgets.md` section 5 records |
 | `[x]` The browser lanes of main never queue behind a branch run | MVP | on the push of `main` at `af519a8f` the Chrome media lane ran 35 min 59 s and the documents lane 37 min 07 s, over the 30 min of the CI full lane row of `ambre-spec-budgets.md`, while the push and pull request runs of the branch built the same sha; its browser lanes also queued 15 to 26 min. On `2230338d`, with no run beside it, every browser lane ended within 14 and 19 min. Done when the browser lanes of a branch or pull request run cannot hold the runners `main` needs (a concurrency group, or the same sha built once), the budget row states that it counts from the start of the job, and two consecutive pushes of `main` end each browser lane under 30 min |
 | `[x]` The Rust caches of CI fit the free budget of GitHub | MVP | each Rust job of `ci.yml` saves its whole `target/`, `std` included, under a key of its own. The free cache of a repository holds 10 GB and drops an entry unread for seven days, so a job that misses its entry compiles cold: 21 min 40 s on `af519a8f`. The fix stays within the free GitHub plan, with no service or account outside GitHub. Done when the jobs that compile the same crates for the same target share one entry, and no CI profile writes debug info. The entries `main` saves must measure under 10 GB in all, a scheduled run must read each of them within seven days, and two consecutive pushes of `main` must restore every Rust cache |
+| `[x]` A command nobody can send is refused | MVP | a feature reads `verified` while no key, menu or panel sends its command, because its tests build the command by hand. A gate reads the command types of the four applications and refuses a variant no production code of a view or a panel builds. A variant only the engine sends stands in a list with its reason. Done when a row binding each reads `verified` |
 
 ### Trame
 
@@ -1235,6 +1236,8 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | `[x]` A copied passage keeps its pictures | MVP | the copy of a range walks its text, so a picture inside the selection is not copied, and a cut leaves it in the document. The copy takes the picture with its size, its alignment and its two texts, the cut removes it, and the paste lands it at its place, in the same document and in another. Done when a row binding each reads `verified` |
 | `[x]` Typed punctuation takes its typographic form | MVP | a straight quote stays straight, and a French text needs its no-break spaces typed by hand. The quotes, the apostrophe and the spaces before `:`, `;`, `!` and `?` take the form of the language of the document, as the text is typed. One undo gives the typed character back, and a code text is left alone. Done when a row binding each reads `verified` |
 | `[x]` The headings of a document open a navigation list | MVP | a reader of a long document has the scroll and the search alone. A list shows the headings by level, marks the one the reader is in, follows each edit of the team, and a press goes to its heading, on a desktop and on a phone. The owner reviews a mockup first. Done when a row binding each reads `verified` |
+| `[x]` A picture lands at the caret and a peer sees it move | MVP | the page never tells the engine where the caret is. An inserted picture lands after the first paragraph, and a peer sees every caret at the start of the document. The page sends the caret as it moves. Done when a row binding each reads `verified` |
+| `[x]` A checklist box and a table cell answer the user | MVP | a press on a checklist box ticks nothing, and `Tab` in a cell types a tab. A press ticks and clears the box. `Tab` goes to the next cell and adds a row after the last one, and `Shift+Tab` goes back. Done when a row binding each reads `verified` |
 
 ### Murmure
 
@@ -1404,6 +1407,12 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
 | `[x]` Snap to the board grid | V1 | a drag, a resize and a nudge quantize to the grid step the board asks for, which is drawn today and magnetic nowhere. The board section of the panel then shows the snap and the board background, once the background the board stores is drawn and written (`TOILE-UI-025`) |
+
+### Prose
+
+| Story | Milestone | Touches |
+| :--- | :--- | :--- |
+| `[x]` An announced session draws no caret it did not place | V1 | a Prose session announces itself once its document is ready, and a session that never placed its caret is drawn at the start of the first block on every peer's screen. Done when `PROSE-130` reads `verified` |
 
 ### Murmure
 

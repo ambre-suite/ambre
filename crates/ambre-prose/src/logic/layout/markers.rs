@@ -125,7 +125,7 @@ pub(crate) fn step_before(depth: Count<ListDepth>) -> Px<Doc> {
 pub(crate) fn markers(
     measured: &[MeasuredBlock],
     shown: Span<Flow>,
-) -> HashMap<TreeID, (String, Px<Doc>)> {
+) -> HashMap<TreeID, (String, ListMark)> {
     let mut runs: Vec<Option<(ListStyle, Ordinal<ListItem>)>> = Vec::new();
     let mut out = HashMap::new();
     for (index, block) in measured.iter().enumerate().take(shown.end.to_usize()) {
@@ -151,7 +151,7 @@ pub(crate) fn markers(
             *slot = Some((mark.style, number));
         }
         if shown.contains(Pos::<Flow>::from_usize(index)) {
-            out.insert(block.block_id, (marker_text(mark, number), mark.at));
+            out.insert(block.block_id, (marker_text(mark, number), mark));
         }
     }
     out

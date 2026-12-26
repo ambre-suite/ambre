@@ -86,9 +86,12 @@ fn at_places(block: BlockId, start: u32, end: u32) -> Vec<ProseCommand> {
             range,
             key: bold(),
         },
-        ProseCommand::ClearInlineMarks {
-            block_id: block,
-            range,
+        ProseCommand::UpdateCursor {
+            pos: m::CursorPosition {
+                block_id: block,
+                offset: pos,
+                anchor: Some(focus),
+            },
         },
         ProseCommand::CopyRange {
             ticket: ambre_bus::CopyTicket::FIRST,

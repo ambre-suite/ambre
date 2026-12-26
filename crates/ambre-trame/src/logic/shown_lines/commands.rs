@@ -184,7 +184,6 @@ impl Then<'_> {
             | C::SortSelectionMulti { .. }
             | C::ApplyFilterToActiveColumn { .. }
             | C::PasteText { .. }
-            | C::PasteClipboardAtActive { .. }
             | C::ReplaceOne { .. }
             | C::Freeze(_)
             | C::WriteValidation { .. }
@@ -336,6 +335,5 @@ pub(super) const fn others_count_on(cmd: &TrameCommand) -> bool {
             | C::PasteRange { .. }
             | C::PasteCut { .. }
             | C::PasteText { .. }
-            | C::PasteClipboardAtActive { .. }
     )
 }

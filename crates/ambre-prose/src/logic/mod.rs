@@ -145,7 +145,7 @@ mod schema_reading;
 mod schema_shape;
 /// The engine tests: commands in, outcomes and document state out.
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 /// An undo that puts a deleted block back, against a page rebuilt by hand.
 #[cfg(test)]
 mod undo_identity_tests;

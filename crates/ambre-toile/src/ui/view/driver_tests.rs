@@ -5461,6 +5461,10 @@ mod refresh;
 #[path = "driver_text_tests.rs"]
 mod text;
 
+/// Each act of a user beside the control that takes it back.
+#[path = "driver_opposites_tests.rs"]
+mod opposites;
+
 /// The paste on the bare board.
 #[path = "driver_paste_tests.rs"]
 mod paste;

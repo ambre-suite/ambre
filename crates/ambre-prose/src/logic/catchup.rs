@@ -197,7 +197,6 @@ impl ProseState {
             | ProseCommand::RemoveMark {
                 block_id, range, ..
             }
-            | ProseCommand::ClearInlineMarks { block_id, range }
             | ProseCommand::AddComment {
                 block_id, range, ..
             }
@@ -254,6 +253,12 @@ impl ProseState {
             ProseCommand::Paste { at, over: None, .. } => {
                 at.1 = sync.position(at.1, at.0);
             }
+            ProseCommand::UpdateCursor { pos } => {
+                pos.offset = sync.position(pos.offset, pos.block_id);
+                if let Some((block, offset)) = &mut pos.anchor {
+                    *offset = sync.position(*offset, *block);
+                }
+            }
             // `catch_up` answers for the place these name.
             ProseCommand::Sync { .. }
             | ProseCommand::InsertText { .. }
@@ -262,14 +267,11 @@ impl ProseState {
             | ProseCommand::SplitBlock { .. }
             | ProseCommand::Typeset(..)
             | ProseCommand::ReadMarks { .. }
-            | ProseCommand::SuggestSpelling { .. }
-            | ProseCommand::UpdateCursor { .. } => {}
+            | ProseCommand::SuggestSpelling { .. } => {}
             // These name no place in a text.
-            ProseCommand::Noop
-            | ProseCommand::InsertBlock { .. }
+            ProseCommand::InsertBlock { .. }
             | ProseCommand::DeleteBlock { .. }
             | ProseCommand::MoveBlock { .. }
-            | ProseCommand::SetBlockStyle { .. }
             | ProseCommand::SetHeadingLevel { .. }
             | ProseCommand::SetCodeLang { .. }
             | ProseCommand::SetListStyle { .. }

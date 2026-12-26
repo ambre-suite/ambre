@@ -90,6 +90,11 @@ impl ProseUiState {
         if self.press_table_handle(at).is_yes() {
             return Consumed::Yes;
         }
+        // A press on the box of a checklist item ticks it, and moves no
+        // caret (`PROSE-UI-570`).
+        if mode == SelectionMode::Move && self.press_box(at, send).is_yes() {
+            return Consumed::Yes;
+        }
         // A press on a picture that failed for good asks for it again, and
         // moves no caret (`PROSE-UI-145`). It selects that picture too, so a
         // key can remove it. One on any other picture selects it, and places

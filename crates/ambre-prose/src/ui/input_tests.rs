@@ -5702,3 +5702,7 @@ mod typeset;
 /// The copy of a format from one text to another.
 #[path = "format_copy_tests.rs"]
 mod format_copy;
+
+/// The caret as the view tells it to the Logic thread and to the peers.
+#[path = "caret_told_tests.rs"]
+mod caret_told;

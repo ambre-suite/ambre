@@ -725,6 +725,15 @@ primitives-driver:
     cargo -Z unstable-options -C / clippy --release --all-targets --manifest-path "{{justfile_directory()}}/crates/ambre-primitives/driver/Cargo.toml" -- -D warnings
     cargo -Z unstable-options -C / test --release --manifest-path "{{justfile_directory()}}/crates/ambre-primitives/driver/Cargo.toml"
 
+# The command gate (`ARCH-148`): each variant of a command type of Prose, Trame,
+# Toile and Murmure is built by a view, a chrome or the launcher, or excused by
+# one line of `specs/1-Foundations/ambre-commands.tsv`. It runs the driver of
+# the primitive gate over the shipped Wasm build of six crates.
+
+# each application command has a control that sends it, or a line that says why.
+commands:
+    cargo run -q -p ambre-primitives -- commands
+
 # Remove the lines that name no site, after a value was typed. No recipe adds
 # a line: a new one is a hand edit a reviewer reads (`ARCH-035`).
 primitives-prune:

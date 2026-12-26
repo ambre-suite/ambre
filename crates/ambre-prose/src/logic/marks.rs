@@ -104,29 +104,6 @@ impl ProseState {
         self.commit_with(self.links_touched(Some(key)))
     }
 
-    /// Remove every formatting mark from a range.
-    ///
-    /// The formatting keys alone (`ambre-spec-prose-schema.md section 3`). A
-    /// comment, a suggestion, a footnote and a cross reference are anchors
-    /// rather than formatting, and each has a feature that owns its removal.
-    pub(super) fn clear_inline_marks(&mut self, id: &TreeID, range: Span<DocChar>) -> ProseOutcome {
-        let Some(body) = self.body_of(id) else {
-            return Self::err_no_block(id);
-        };
-        let span = ordered(range);
-        let (start, end) = (span.start.to_usize(), span.end.to_usize());
-        if end > body.len_unicode() || start == end {
-            return Self::err_bad_range();
-        }
-        for root in mark::FORMATTING_KEYS {
-            let key = root.as_str();
-            if let Err(e) = body.unmark(start..end, key) {
-                tracing::warn!("Prose: the text refused to clear the mark {key}: {e:?}");
-            }
-        }
-        self.commit_with(self.links_touched(None))
-    }
-
     /// One block's text, run by run, each with the style the cascade resolves
     /// for it (`PROSE-FEAT-311`).
     ///

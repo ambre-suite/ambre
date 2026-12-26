@@ -9,6 +9,10 @@ use crate::relay::Relay;
 #[path = "murmure_audio_only_tests.rs"]
 mod audio_only;
 
+/// The pairs of opposite actions of the sidebar and the header, each taken back.
+#[path = "murmure_opposites_tests.rs"]
+mod opposites;
+
 /// A pasted picture and a dropped one, in the browser.
 #[path = "murmure_pasted_files_tests.rs"]
 mod pasted_files;

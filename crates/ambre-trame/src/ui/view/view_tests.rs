@@ -3693,6 +3693,11 @@ mod refresh;
 #[path = "moved_lines_tests.rs"]
 mod moved_lines;
 
+/// Each act of a user beside the control that takes it back.
+#[cfg(test)]
+#[path = "opposites_tests.rs"]
+mod opposites;
+
 /// An editor that opens on a text the cell no longer holds.
 #[cfg(test)]
 #[path = "stale_seed_tests.rs"]
