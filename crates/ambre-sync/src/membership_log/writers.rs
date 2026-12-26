@@ -31,11 +31,11 @@ pub(crate) enum Writers {
     Granted {
         keys: HashSet<FixedBytes<PublicKey>>,
         caps: HashMap<FixedBytes<PublicKey>, Seq<DeltaAuthor>>,
-        readmitted: Box<Readmitted>,
+        readmitted: Readmitted,
         /// The member each key was bound to by a valid entry, a past member
         /// included (`AUTHOR-048`). It names who signed a delta the caps
-        /// admit, and grants nothing.
-        members: HashMap<FixedBytes<PublicKey>, Id<User>>,
+        /// admit, and grants nothing. Shared, so a clone copies none of it.
+        members: std::sync::Arc<HashMap<FixedBytes<PublicKey>, Id<User>>>,
     },
 }
 
@@ -153,15 +153,15 @@ impl Writers {
             Self::Granted {
                 keys: keys.clone(),
                 caps,
-                readmitted: Box::new(Readmitted {
+                readmitted: Readmitted {
                     heads: if by_key.is_empty() {
                         Vec::new()
                     } else {
                         log.history.heads.clone()
                     },
                     by_key,
-                }),
-                members: log.bound.clone(),
+                },
+                members: std::sync::Arc::new(log.bound.clone()),
             }
         })
     }
@@ -210,8 +210,8 @@ impl Writers {
         Self::Granted {
             keys,
             caps,
-            readmitted: Box::default(),
-            members: HashMap::new(),
+            readmitted: Readmitted::default(),
+            members: std::sync::Arc::default(),
         }
     }
 
