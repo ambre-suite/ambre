@@ -22,7 +22,7 @@
 | `murmure-notifications` | A member learns that someone mentioned them or wrote to them directly. | implemented | 10 |  |
 | `murmure-phone-measures` | The pages that time the Murmure budgets in the browser of a phone, where no CI job runs. | implemented | 9 |  |
 | `murmure-reactions` | A member answers a message with an emoji. | implemented | 8 |  |
-| `murmure-segments` | A channel grows for years and still opens fast. | implemented | 35 |  |
+| `murmure-segments` | A channel grows for years and still opens fast. | implemented | 36 |  |
 | `murmure-unread` | The sidebar shows where something new is, and how much. | implemented | 19 |  |
 | `murmure-attachments` | A member drops a file or an image into a message. | partial | 34 |  |
 | `murmure-calls` | A member starts an audio and video call from a channel in one click. | partial | 147 |  |
@@ -45,4 +45,4 @@
 | `murmure-link-previews` | A link in a message shows a preview: the title and image of a web page, or the name of an Ambre document. | design-only | 8 |  |
 | `murmure-moderation` | A moderator removes the message of another member. | design-only | 10 |  |
 
-**29 features: 9 implemented, 15 partial, 5 design-only. 918 contract rows, 0 loose.**
+**29 features: 9 implemented, 15 partial, 5 design-only. 919 contract rows, 0 loose.**
