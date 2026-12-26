@@ -1607,12 +1607,13 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     position: absolute;
     display: inline-flex;
     align-items: center;
-    gap: 0.3em;
+    gap: var(--space-2);
     padding: 0;
     border: 0;
     background: none;
-    color: #6f675c;
-    font-family: var(--font-family-ui, inherit);
+    color: var(--prose-ink);
+    opacity: 0.7;
+    font-family: var(--font-sans);
     font-weight: 600;
     white-space: nowrap;
 }
@@ -1624,7 +1625,7 @@ button.ambre-code-name {
 
 button.ambre-code-name:hover,
 button.ambre-code-name:focus-visible {
-    color: #1c1813;
+    opacity: 1;
 }
 
 .ambre-code-name svg {
