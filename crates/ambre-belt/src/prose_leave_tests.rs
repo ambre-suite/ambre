@@ -178,10 +178,10 @@ async fn the_words_of_a_removed_member_outlive_a_reload_of_the_remover() {
     assert_eq!(text.trim(), words, "{text}");
 }
 
-/// `AUTHOR-051`, `SRV-496`: Alice removes Bob, invites him back and goes away.
-/// Bob writes alone past the threshold, so the relay asks him for a snapshot.
-/// No open believes one he signs, so the relay must keep his words. Carol then
-/// opens the document for the first time, and reads the words of both.
+/// `SYNC-083`, `SRV-496`: Alice removes Bob, invites him back and goes away.
+/// Bob writes alone past the threshold, on top of a snapshot no open is served.
+/// Carol then opens the document for the first time, and reads the words of
+/// both.
 #[tokio::test(flavor = "multi_thread")]
 #[cfg_attr(
     not(feature = "browser"),

@@ -3263,7 +3263,6 @@ async fn an_uploaded_snapshot_is_confirmed_by_its_author_once_stored() {
                 sk.clone(),
             )
             .unwrap(),
-            own_word: OwnWord::Given,
         }
     };
     let given = Id::<Snapshot>::mint();
@@ -3378,7 +3377,6 @@ async fn a_snapshot_recorded_under_another_identifier_is_not_confirmed() {
             sk.clone(),
         )
         .unwrap(),
-        own_word: OwnWord::Given,
     };
     let (minted, other) = (Id::<Snapshot>::mint(), Id::<Snapshot>::mint());
     let transport = Scripted::new([
@@ -6506,70 +6504,6 @@ fn a_confirmation_signs_the_head_of_a_walk_that_readmits() {
         .is_ok()
     );
     assert_eq!(check(true).2, None, "a state past a cap confirms nothing");
-}
-
-/// Holds `AUTHOR-051`. Bob is removed and invited back, so an open refuses
-/// each snapshot he signs. He uploads his own with no confirmation, and the
-/// relay keeps his deltas. Alice confirms hers, unless her state holds a write
-/// of Bob's exclusion.
-#[tokio::test]
-async fn an_author_no_open_believes_leaves_its_snapshot_pending() {
-    use crate::membership_log::Writers;
-    use crate::membership_log::tests::{Person, append, created, revoke_capped, walk as walk_log};
-    use ambre_protocol::MembershipAct;
-    let (alice, bob) = (Person::new(0x5c), Person::new(0x5d));
-    let mut log = created(&alice, &bob);
-    let before = Writers::of(&walk_log(&log));
-    revoke_capped(&mut log, &alice, &bob, 1);
-    let excluded = walk_log(&log).walked_head();
-    append(&mut log, &alice, &bob, MembershipAct::Invite, Role::Editor);
-    let readmitted = Writers::of(&walk_log(&log));
-    for (author, writers, past_cap, confirms) in [
-        (&bob, &before, false, true),
-        (&bob, &readmitted, false, false),
-        (&alice, &readmitted, false, true),
-        (&alice, &readmitted, true, false),
-    ] {
-        let (mut state, _rx, doc, _key, _sk, _snap) = setup();
-        state.signing_key = Some(author.key.clone());
-        let doc_state = state.documents.get_mut(&doc).unwrap();
-        doc_state.writers = writers.clone();
-        if past_cap {
-            doc_state.applied.borrow_mut().note_signed(
-                &bob.public(),
-                excluded,
-                Seq::<DeltaAuthor>::new(2),
-            );
-        }
-        let payload = ambre_core::Payload::new(b"state".to_vec());
-        let upload = state
-            .snapshot_upload(doc, &payload, Seq::<Relay>::new(3))
-            .expect("an upload");
-        let given = Id::<Snapshot>::mint().to_string();
-        let transport = Scripted::new([
-            Ok((200, serde_json::json!({ "snapshot_id": given }))),
-            Ok((
-                200,
-                serde_json::json!({
-                    "upload_url": "https://store.test/o?sig=x",
-                    "s3_key": "k",
-                    "snapshot_id": given,
-                }),
-            )),
-            Ok((200, serde_json::Value::Null)),
-            Ok((200, serde_json::json!({ "snapshot_id": given }))),
-            Ok((200, serde_json::json!({ "folded": null }))),
-        ]);
-        let auth = session("access-1", "refresh-1");
-        let uploaded = upload_snapshot(&transport, &auth, &root(), upload).await;
-        assert_eq!(uploaded.expect("stored").to_string(), given);
-        let calls = transport.calls();
-        assert_eq!(
-            calls.iter().any(|(_, url)| url.ends_with("/confirm")),
-            confirms,
-            "{calls:?}"
-        );
-    }
 }
 
 /// Holds `SYNC-309`. A fresh open with no snapshot replays the whole log
