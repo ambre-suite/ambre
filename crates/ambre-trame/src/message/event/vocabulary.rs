@@ -1,6 +1,9 @@
 //! The event vocabulary of Trame and its display types.
 
-use super::super::{CellPos, CellRect, CellThread, Col, EditSession, MergeSpan, Row, SheetName};
+use super::super::{
+    CellPos, CellRect, CellThread, Col, DefinedName, EditSession, Formulas, MergeSpan, NameEntry,
+    Row, SheetName,
+};
 use super::construct::TrameConstruct;
 use super::refusal::TrameRefusal;
 use super::stats::NumericStats;
@@ -8,7 +11,7 @@ use ambre_bus::token::Token;
 use ambre_core::Cells;
 use ambre_core::id::{FilterView, Id, Sheet, User};
 use ambre_core::index::{Axis, Len, Pos};
-use ambre_core::{Count, Doc, Px, RankKind, Rgb};
+use ambre_core::{Count, Doc, Px, RankKind, Rgb, Validated};
 
 // -----------------------------------------------------------------------------
 // Trame (spreadsheet) -- events (Logic -> UI)
@@ -116,9 +119,23 @@ pub enum TrameEvent {
     /// rectangle `rect`. Emitted when a
     /// command changes the area the user should see selected and the canvas
     /// cannot derive it locally. An unmerge is the case: the freed cells must
-    /// stay selected, though the merge that defined the span is gone.
+    /// stay selected, though the merge that defined the span is gone. A
+    /// [`GoTo`](super::super::TrameCommand::GoTo) is the other. The view
+    /// scrolls to the rectangle.
     /// The active cell collapses onto the top-left corner.
     SelectRange { rect: CellRect },
+
+    /// Every defined name of the workbook, in alphabetical order
+    /// (`trame-named-ranges`). Sent whole when a name or its cells may have
+    /// moved.
+    Names(std::sync::Arc<[NameEntry]>),
+
+    /// How many formulas use a name, the answer to
+    /// [`CountNameUses`](super::super::TrameCommand::CountNameUses).
+    NameUses {
+        name: Validated<DefinedName>,
+        formulas: Count<Formulas>,
+    },
 
     /// A local [`MergeSelection`](super::super::TrameCommand::MergeSelection) was refused
     /// because the covered cell `at` is non-empty (`trame-cell-merges`). The

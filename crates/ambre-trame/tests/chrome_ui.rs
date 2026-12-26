@@ -1482,6 +1482,7 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
     // hidden behind the "+" row (`TRAME-UI-233`).
     let sections = ambre_trame::ui::data_tools::sections(
         &ambre_trame::ui::data_tools::SelectionRules::default(),
+        &ambre_trame::ui::names::NameList::default(),
         ambre_trame::ui::data_tools::ThreadHere::Absent,
         &[],
     )
@@ -2570,8 +2571,14 @@ async fn the_formula_bar_takes_the_row_of_the_mockup() {
                 <Header slot>"Ambre"</Header>
                 <Toolbar slot>""</Toolbar>
                 <FormulaBar slot>
-                    <chrome::FormulaBar
+                    <chrome::NameBox
                         cell_ref=RwSignal::new("B2".to_owned())
+                        names=RwSignal::new(ambre_trame::ui::names::NameList::default())
+                        sheet=RwSignal::new(Id::<Sheet>::from_text("s0".to_owned()))
+                        on_command=Callback::new(|_| {})
+                        on_leave=Callback::new(|()| {})
+                    />
+                    <chrome::FormulaBar
                         content=RwSignal::new("2400".to_owned())
                         on_action=Callback::new(|_| {})
                         locale=RwSignal::new(None)
@@ -2838,7 +2845,6 @@ async fn a_phone_shows_no_formula_bar() {
                     <Toolbar slot>""</Toolbar>
                     <FormulaBar slot>
                         <chrome::FormulaBar
-                            cell_ref=RwSignal::new("B2".to_owned())
                             content=RwSignal::new("2400".to_owned())
                             on_action=Callback::new(|_| {})
                             locale=RwSignal::new(None)
@@ -4071,8 +4077,8 @@ async fn the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest() {
             .query_selector_all(".ambre-ctx-bare button")
             .unwrap()
             .length(),
-        2,
-        "conditional formatting and the protection are left to open"
+        3,
+        "conditional formatting, the protection and the names are left to open"
     );
     assert!(ambre_chrome::unreached_controls(&container).is_empty());
     assert!(ambre_chrome::native_controls(&container).is_empty());
@@ -4454,7 +4460,6 @@ async fn a_composition_in_the_bar_keeps_its_keys() {
     let container = mount_in_container(move || {
         view! {
             <chrome::FormulaBar
-                cell_ref=RwSignal::new(String::new())
                 content=RwSignal::new(String::new())
                 on_action=Callback::new(move |a| action.set(Some(a)))
                 locale=RwSignal::new(None)
@@ -4496,7 +4501,6 @@ async fn insert_function_in_the_bar_keeps_its_caret() {
         let container = mount_in_container(move || {
             view! {
                 <chrome::FormulaBar
-                    cell_ref=RwSignal::new(String::new())
                     content=content
                     on_action=Callback::new(move |a| action.set(Some(a)))
                     locale=RwSignal::new(None)

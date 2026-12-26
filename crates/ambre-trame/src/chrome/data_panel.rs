@@ -35,6 +35,8 @@ pub struct DataSignals {
     pub rules: RwSignal<SelectionRules>,
     /// The filter views of the active sheet.
     pub views: RwSignal<ViewList>,
+    /// The defined names of the workbook, which the name box reads too.
+    pub names: RwSignal<crate::ui::names::NameList>,
     /// The sections the "+" row or the cell menu opened since the selection
     /// last changed (`TRAME-UI-233`).
     pub opened: RwSignal<Vec<StaticKey<PanelSections>>>,
@@ -48,6 +50,7 @@ impl DataSignals {
         Self {
             rules: RwSignal::new(SelectionRules::default()),
             views: RwSignal::new(ViewList::default()),
+            names: RwSignal::new(crate::ui::names::NameList::default()),
             opened: RwSignal::new(Vec::new()),
             list: RwSignal::new(crate::ui::cell_list::CellList::Closed),
         }

@@ -97,6 +97,8 @@ pub const COND_FORMAT_RULES: StaticKey<Properties> = StaticKey::new("trame.data.
 pub const COND_FORMAT_NEW: StaticKey<Properties> = StaticKey::new("trame.data.cond_format_new");
 /// The protections of the sheet, one line each (`TRAME-UI-308`).
 pub const PROTECTIONS_LISTED: StaticKey<Properties> = StaticKey::new("trame.data.protections");
+/// The names of the workbook, one line each (`TRAME-UI-313`).
+pub const NAMES_LISTED: StaticKey<Properties> = StaticKey::new("trame.data.names");
 /// The filter views of the sheet, one line each (`TRAME-UI-241`).
 pub const FILTER_VIEWS: StaticKey<Properties> = StaticKey::new("trame.data.filter_views");
 
@@ -139,6 +141,7 @@ properties! {
     COND_FORMAT_RULES: COND_FORMAT_RULES, words!("Conditional formats");
     COND_FORMAT_NEW: COND_FORMAT_NEW, words!("New conditional format");
     PROTECTIONS_LISTED: PROTECTIONS_LISTED, words!("Protected cells");
+    NAMES_LISTED: NAMES_LISTED, words!("Names");
     FILTER_VIEWS: FILTER_VIEWS, words!("Filter views");
 }
 
@@ -150,6 +153,9 @@ pub const COND_FORMATS: StaticKey<PanelSections> = StaticKey::new("trame.cond_fo
 /// The protected ranges of the sheet (`TRAME-UI-308`).
 pub const PROTECTIONS: StaticKey<PanelSections> = StaticKey::new("trame.protections");
 
+/// The defined names of the workbook (`TRAME-UI-313`).
+pub const NAMES: StaticKey<PanelSections> = StaticKey::new("trame.names");
+
 /// The row before the sheet that opens the data sections and the comments
 /// the selection does not show (`TRAME-UI-234`). It has no head
 /// (`CHROME-654`).
@@ -158,10 +164,10 @@ pub const ADD_ROW: StaticKey<PanelSections> = StaticKey::new("trame.add");
 /// Every section the panel may show over a lone cell and over a range, in
 /// order (`CHROME-436`). The panel has no actions section: the merge is the
 /// last row of the cell section (`CHROME-413`). The validation, the
-/// conditional formats, the protections and the comments show only over what
+/// conditional formats, the protections, the names and the comments show only over what
 /// they edit, or once opened (`crate::ui::data_tools::sections`). The "+" row that opens
 /// them sits before the sheet.
-pub const SECTIONS: [StaticKey<PanelSections>; 10] = [
+pub const SECTIONS: [StaticKey<PanelSections>; 11] = [
     NUMBER,
     CELL,
     ROWS_COLS,
@@ -169,6 +175,7 @@ pub const SECTIONS: [StaticKey<PanelSections>; 10] = [
     VALIDATION,
     COND_FORMATS,
     PROTECTIONS,
+    NAMES,
     COMMENTS,
     SHEET,
     PRINT,

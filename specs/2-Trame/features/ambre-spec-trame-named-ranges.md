@@ -32,6 +32,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-399` | `CONC` | Two users renaming one name at once MUST converge, on the names as on the formulas. | this spec section 2, row 5 | `ambre_trame::logic::convergence_tests::two_peers_converge_under_interleaved_ops` -- proptest: concurrent defines, renames and removals, the names and the cells compared on both peers | none | verified |
 | `TRAME-401` | `CONC` | A formula written with the old name while another user renames it MUST keep its text and show an error. | this spec section 2, row 6; `TRAME-065` | `ambre_trame::logic::rename_name_tests::a_formula_written_with_the_old_name_meanwhile_shows_an_error` | none | verified |
 | `TRAME-406` | `CONC` | A line inserted while another user renames the name MUST leave the name on its cells for both. | this spec section 2, row 7; `TRAME-399` | `ambre_trame::logic::named::tests::an_insert_and_a_rename_at_once_keep_the_total` | none | verified |
+| `TRAME-412` | `OBS` | The list of names MUST follow each change of any user, with every name of the workbook, its cells, and an alphabetical order. | this spec section 4 | `ambre_trame::logic::name_list::tests::the_list_follows_each_change_of_a_name`; `::the_list_follows_a_peer` | none | verified |
 
 ### 1.2 Give a range a name
 
@@ -39,6 +40,8 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `TRAME-069` | `FAIL` | A definition that is not a reference MUST be refused when it is made. | this spec section 5 | `ambre_trame::logic::tests::group1::definition_that_is_not_a_reference_is_refused` | none | verified |
 | `TRAME-155` | `FAIL` | A definition whose name no formula can read MUST be refused when it is made. | this spec section 4 | `ambre_trame::logic::tests::group1::name_a_formula_cannot_read_is_refused` | none | verified |
+| `TRAME-UI-313` | `POST` | The names section MUST name the selection, change a name or its cells, and send only what changed. | this spec section 4 | `ambre_trame::ui::name_form_state::tests::a_new_name_starts_from_the_selection`; `::a_change_sends_what_changed_alone`; `ambre_trame::tests::chrome_forms::a_name_is_made_from_the_selection` -- wasm tier | none | verified |
+| `TRAME-UI-314` | `FAIL` | A name no formula reads, a name another range has, or a text that names no cells MUST write nothing, keep the form open and say which. | this spec section 4; `TRAME-155` | `ambre_trame::ui::name_form_state::tests::an_unreadable_form_stays_open_and_says_why`; `ambre_trame::tests::chrome_forms::a_name_is_made_from_the_selection` -- wasm tier, the words of the refusal | none | verified |
 
 ### 1.3 Rename a name
 
@@ -53,12 +56,22 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TRAME-156` | `FRAME` | Removing a name that was never defined MUST change nothing. | this spec section 3 | `ambre_trame::logic::tests::group12::removing_an_unknown_name_changes_nothing` | none | verified |
+| `TRAME-414` | `OBS` | The count of the formulas that use a name MUST leave out a text that quotes it, a longer name and a removed row. | this spec section 3 | `ambre_trame::logic::name_list::tests::the_count_holds_the_formulas_that_use_the_name` | none | verified |
+| `TRAME-UI-315` | `PRE` | A delete of a name that formulas use MUST first say how many, and wait for the user. A name nothing uses MUST leave at once. | this spec section 4; `TRAME-414` | `ambre_trame::ui::name_form_state::tests::a_delete_says_how_many_formulas_use_the_name`; `::a_name_nothing_uses_leaves_at_once` | none | verified |
+
+### 1.5 Go to a name
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `TRAME-413` | `POST` | Going to a name MUST select its cells, on the sheet that holds them. A name with no cell left MUST say so. | this spec section 4 | `ambre_trame::logic::name_list::tests::going_to_a_name_selects_its_cells_on_their_sheet`; `::going_to_a_broken_name_says_so` | none | verified |
+| `TRAME-UI-311` | `OBS` | The name box MUST show the name of the selection when it covers exactly the cells of a name on the sheet, and its reference otherwise. | this spec section 4; `TRAME-UI-091` | `ambre_trame::ui::names::tests::the_box_reads_the_name_of_the_selection` | none | verified |
+| `TRAME-UI-312` | `POST` | Enter in the name box MUST go to the cells or the name typed, and name the selection with a new name. A text that is neither MUST stay, marked, and send nothing. | this spec section 4; `CHROME-696` | `ambre_trame::ui::name_box_form_state::tests::a_reference_and_a_known_name_go_to_their_cells`; `::a_new_name_names_the_selection`; `::a_text_that_leads_nowhere_stays_marked`; `ambre_trame::ui::names::tests::a_reference_and_a_boolean_are_no_names`; `ambre_trame::tests::chrome_forms::the_name_box_goes_to_cells_and_marks_a_text_it_cannot_read` -- wasm tier | none | verified |
 
 * **Budget.** none: a name resolves through one map lookup while a formula compiles, and
   `ambre-spec-budgets.md` budgets no name resolution.
 * **Boundary.** none of its own: a name is a document write, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 18 `verified`. What holds is the definition. It is refused when it could not
+* **Verification.** 26 `verified`. What holds is the definition. It is refused when it could not
   resolve. It is stored by sheet id, so every reader resolves one target whatever tab it looks at
   (`TRAME-021`). The convergence property drives concurrent definitions and removals of one name.
 
@@ -92,6 +105,10 @@ writers race for.
 | `TrameCommand::DefineName { name, reference }` | UI to Logic | the name and its reference text. Redefining is the same command |
 | `TrameCommand::RenameName { from, to }` | UI to Logic | the name and its new spelling. An unknown name is a no-op (`TRAME-400`) |
 | `TrameCommand::DeleteName { name }` | UI to Logic | the name alone. An unknown name is a no-op that emits nothing (`TRAME-156`) |
+| `TrameCommand::GoTo` | UI to Logic | the cells or the name to select (`TRAME-413`) |
+| `TrameCommand::CountNameUses { name }` | UI to Logic | the name a user asks to delete |
+| `TrameEvent::Names` | Logic to UI | each name, its cells as a user writes them, and where they stand. Sent when the list changed (`TRAME-412`) |
+| `TrameEvent::NameUses { name, formulas }` | Logic to UI | the count of the formulas that use it (`TRAME-414`) |
 
 **Resolving, in steps.** The in-memory table is derived, never stored:
 
@@ -126,9 +143,9 @@ writers race for.
    of the rules. The cells of a removed line are among them.
 4. Commit once, reseed the engine, and send the delta.
 
-**Code.** `logic/rename_name.rs` -- `rename_name`; `logic/named.rs` -- `rebuild_named`,
-`define_name`, `delete_name`;
-`formula/parser/resolve.rs` -- `resolve_refs`, which performs the expansion.
+**Code.** `logic/name_list.rs` -- the list and the jump; `logic/rename_name.rs` -- `rename_name`;
+`logic/named.rs` -- `rebuild_named`, `define_name`, `delete_name`; `formula/parser/resolve.rs` --
+`resolve_refs`, which performs the expansion.
 
 ---
 
@@ -143,7 +160,16 @@ writers race for.
 | Where a name may be used | any formula in the workbook. There is no per-sheet scope (`TRAME-062`) |
 | What the formula bar shows | the name, never the coordinates: the expansion happens after the text is stored (`TRAME-032`) |
 
-A user has no way to define a name: no name manager, dialog or menu entry sends a command.
+**The name box**, on the left of the formula bar, is a field. It shows the name of the selection, or
+its reference (`TRAME-UI-311`). `Enter` goes to the cells or the name typed, or names the selection
+(`TRAME-UI-312`), and gives the focus back to the grid. `Escape` takes the text back. A reader goes
+to a name and gives none.
+
+**The names section** of the context panel lists every name of the workbook. It shows over a selection
+that meets a name (`TRAME-UI-233`). "Name the cells..." opens it from the cell menu, the "+" row or
+the palette. A press on a line goes to its cells. A pencil changes the name or its
+cells, and a bin deletes it (`TRAME-UI-313`, `TRAME-UI-315`). A name whose cells are gone stays
+listed, and says so.
 
 ---
 
@@ -163,6 +189,7 @@ A user has no way to define a name: no name manager, dialog or menu entry sends 
 
 ## 6. NOT BUILT, AND NOT YET RULED
 
-* **No user can define a name.** The commands exist and the resolution works; the surface does not.
-  The `A user names a range` Story (`ambre-roadmap.md`) builds it, and decides what a name manager
-  shows for the four rules above.
+* **The box does not open a list.** Excel and Google Sheets show the names under an arrow of the box.
+  Here the panel lists them, and the box only reads what a user types.
+* **A phone has no name box.** It shows no formula bar (`TRAME-UI-208`), so the panel alone reaches
+  the names there.

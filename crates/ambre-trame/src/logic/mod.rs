@@ -107,6 +107,8 @@ mod locale;
 mod merges;
 /// The column widths and the row heights.
 mod metrics;
+/// The defined names as the panel lists them, and the way to their cells.
+mod name_list;
 /// The engine reseed and the named ranges.
 mod named;
 /// The date, time and custom number formats.

@@ -46,6 +46,10 @@ mod formula_bar;
 mod handler;
 /// The icon asset of each icon handle a command declares.
 mod icons;
+/// The box on the left of the formula bar.
+mod name_box;
+/// The names section of the panel.
+mod names_panel;
 /// The sections of the context panel of the sheet.
 mod panel;
 /// The groups of the rows and columns section of the panel, each a caption over its buttons.
@@ -89,6 +93,8 @@ pub use find::find_port;
 pub use formula_bar::FormulaBar;
 pub use handler::TrameHandler;
 pub use icons::{icon_of, page_access};
+pub use name_box::NameBox;
+pub use names_panel::names_section;
 pub use panel::{CellAction, TramePanelSignals, cell_action, trame_panel};
 pub use popovers::{FilterPopover, FilterPopoverState, SheetFilter};
 pub use protection_panel::protection_section;

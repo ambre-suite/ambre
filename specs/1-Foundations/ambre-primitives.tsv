@@ -2827,7 +2827,6 @@ ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | roundrect_into(rad
 ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | roundrect_path(radius) | param | f64	generic	the corner radius, in the space of the kurbo rect it rounds: the board walk passes board units and the link badge passes screen pixels
 ambre-trame | src/chrome/commands.rs | crate::chrome::commands | new_doc_label() | ret | &'static str	free-text	free text: user content, label, message or display string
 ambre-trame | src/chrome/commands.rs | crate::chrome::commands | status_label() | ret | &'static str	free-text	free text: user content, label, message or display string
-ambre-trame | src/chrome/formula_bar.rs | crate::chrome::formula_bar | FormulaBar(cell_ref) | param | RwSignal<String>	free-text	free text: user content, label, message or display string
 ambre-trame | src/chrome/formula_bar.rs | crate::chrome::formula_bar | FormulaBar(content) | param | RwSignal<String>	free-text	free text: user content, label, message or display string
 ambre-trame | src/chrome/handler.rs | crate::chrome::handler | TrameHandler.filter_values | field | RwSignal<Vec<String>>	free-text	free text: user content, label, message or display string
 ambre-trame | src/chrome/popovers/filter.rs | crate::chrome::popovers::filter | FILTER_OPS | const | &[(FilterOp,&str)]	free-text	free text: user content, label, message or display string
@@ -7266,3 +7265,23 @@ ambre-trame | src/logic/validations.rs | crate::logic::validations | TrameState:
 ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | SourcePlace | alias | &'a dyn Fn(&str)->Option<(Id<Sheet>,CellRect)>	generic	a closure that places a list reference
 ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | kind_of(place) | param | SourcePlace<'_>	generic	a closure that places a list reference
 ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | sheet_validations(place) | param | SourcePlace<'_>	generic	a closure that places a list reference
+ambre-trame | src/chrome/name_box.rs | crate::chrome::name_box | NameBox(cell_ref) | param | RwSignal<String>	free-text	the cells as a user reads or types them, such as C2:C8
+ambre-trame | src/chrome/names_panel.rs | crate::chrome::names_panel | refusal() | ret | Option<&'static str>	free-text	a sentence of the interface, translated
+ambre-trame | src/logic/name_list.rs | crate::logic::name_list | TrameState::shown_reference() | ret | String	free-text	the cells as a user reads or types them, such as C2:C8
+ambre-trame | src/message/command/names.rs | crate::message::command::names | NameEntry.reference | field | String	free-text	the cells as a user reads or types them, such as C2:C8
+ambre-trame | src/ui/name_box_form_state.rs | crate::ui::name_box_form_state | Around.selection | field | String	free-text	the cells as a user reads or types them, such as C2:C8
+ambre-trame | src/ui/name_box_form_state.rs | crate::ui::name_box_form_state | Msg::Typed.0 | field | String	free-text	the text a user types in the name box, a cell, a name or neither
+ambre-trame | src/ui/name_box_form_state.rs | crate::ui::name_box_form_state | State::text() | ret | String	free-text	the text a user types in the name box, a cell, a name or neither
+ambre-trame | src/ui/name_box_form_state.rs | crate::ui::name_box_form_state | State::text(label) | param | String	free-text	the cells as a user reads or types them, such as C2:C8
+ambre-trame | src/ui/name_box_form_state.rs | crate::ui::name_box_form_state | Typed.text | field | String	free-text	the text a user types in the name box, a cell, a name or neither
+ambre-trame | src/ui/name_box_form_state.rs | crate::ui::name_box_form_state | command(text) | param | &str	free-text	the text a user types in the name box, a cell, a name or neither
+ambre-trame | src/ui/name_form_state.rs | crate::ui::name_form_state | Draft.cells | field | String	free-text	the cells as a user reads or types them, such as C2:C8
+ambre-trame | src/ui/name_form_state.rs | crate::ui::name_form_state | Draft.name | field | String	free-text	the name as the user types it, before it reads as one
+ambre-trame | src/ui/name_form_state.rs | crate::ui::name_form_state | Msg::AddPressed.0 | field | String	free-text	the cells as a user reads or types them, such as C2:C8
+ambre-trame | src/ui/name_form_state.rs | crate::ui::name_form_state | Msg::CellsTyped.0 | field | String	free-text	the cells as a user reads or types them, such as C2:C8
+ambre-trame | src/ui/name_form_state.rs | crate::ui::name_form_state | Msg::NameTyped.0 | field | String	free-text	the name as the user types it, before it reads as one
+ambre-trame | src/ui/names.rs | crate::ui::names | NameList::absorb() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/ui/names.rs | crate::ui::names | NameList::label() | ret | String	free-text	the cells as a user reads or types them, such as C2:C8
+ambre-trame | src/ui/names.rs | crate::ui::names | NameList::label(shown) | param | &str	free-text	the cells as a user reads or types them, such as C2:C8
+ambre-trame | src/ui/names.rs | crate::ui::names | NameList::meets() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/ui/names.rs | crate::ui::names | typed_name(text) | param | &str	free-text	the text a user types in the name box, a cell, a name or neither

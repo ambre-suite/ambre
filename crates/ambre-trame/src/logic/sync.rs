@@ -282,6 +282,7 @@ impl TrameState {
         events.push(self.locale_state_event());
         self.report_selection(&mut events);
         self.tell_floating(&mut events);
+        self.tell_names(&mut events);
         self.tell_lines_moved(&mut events);
         events
     }
@@ -383,6 +384,7 @@ impl TrameState {
         }
         self.report_selection(&mut events);
         self.tell_floating(&mut events);
+        self.tell_names(&mut events);
         self.tell_lines_moved(&mut events);
         events
     }

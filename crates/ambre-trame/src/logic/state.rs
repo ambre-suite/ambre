@@ -188,6 +188,8 @@ pub struct TrameState {
     /// Resolved named ranges: defined name -> target cell/range. Rebuilt from the
     /// `named_ranges` CRDT map by [`Self::rebuild_named`] on every reseed.
     pub(super) named: HashMap<Validated<DefinedName>, NameTarget>,
+    /// Whether the view holds the names as they stand.
+    pub(super) names_told: super::name_list::NamesTold,
     /// The cell writes refused since the last [`finish_cell_writes`], which
     /// reports them to the user (`TRAME-211`, `TRAME-UI-164`). Every write path
     /// ends there, so none of them can refuse in silence.
@@ -466,6 +468,7 @@ impl TrameState {
             engine_sheet_by_id: HashMap::default(),
             sheet_id_to_name: HashMap::default(),
             named: HashMap::default(),
+            names_told: super::name_list::NamesTold::Current,
             write_refusals: Vec::new(),
             write_warning: None,
             xlsx_job: None,

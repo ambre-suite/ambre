@@ -166,6 +166,8 @@ impl std::fmt::Debug for TrameCommand {
                 .finish(),
             Self::RenameName { from, to } => fields!("RenameName", from, to),
             Self::DeleteName { name } => fields!("DeleteName", name),
+            Self::CountNameUses { name } => fields!("CountNameUses", name),
+            Self::GoTo(to) => f.debug_tuple("GoTo").field(to).finish(),
             Self::ActivateSheet { sheet_id } => fields!("ActivateSheet", sheet_id),
             Self::CreateSheet { name } => fields!("CreateSheet", name),
             Self::RenameSheet { sheet_id, name } => fields!("RenameSheet", sheet_id, name),

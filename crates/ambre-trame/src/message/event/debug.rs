@@ -66,6 +66,8 @@ impl std::fmt::Debug for TrameEvent {
             Self::DataReset => f.write_str("DataReset"),
             Self::CellsChanged { version, range } => fields!("CellsChanged", version, range),
             Self::SelectRange { rect } => fields!("SelectRange", rect),
+            Self::Names(names) => f.debug_tuple("Names").field(names).finish(),
+            Self::NameUses { name, formulas } => fields!("NameUses", name, formulas),
             Self::MergeRejected { at } => fields!("MergeRejected", at),
             Self::SheetComments(threads) => f.debug_tuple("SheetComments").field(threads).finish(),
             Self::MergeConflictDetected {
