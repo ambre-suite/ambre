@@ -103,7 +103,7 @@ pub fn heading_size(level: HeadingLevel, defaults: &DocDefaults) -> FontSize {
         .map_or(defaults.font_size, |size| size.at_most(mark::FONT_SIZE_MAX))
 }
 
-/// The family a code block is drawn in (`PROSE-UI-660`).
+/// The family a code block is drawn in (`PROSE-UI-679`).
 pub const MONOSPACE: ambre_core::FontFamily = ambre_core::FontFamily::Mono;
 
 /// The bold a heading is drawn in, and the monospace of a code block, live here

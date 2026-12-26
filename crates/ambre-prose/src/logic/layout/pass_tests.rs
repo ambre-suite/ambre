@@ -300,7 +300,7 @@ fn a_code_block_keeps_the_room_of_its_name() {
     assert!(text.space_before < NAME_ROOM);
 }
 
-/// `PROSE-UI-660`: a code block is laid out in the monospace face, where a
+/// `PROSE-UI-679`: a code block is laid out in the monospace face, where a
 /// narrow letter takes the room of a wide one. A paragraph keeps the face of
 /// the document.
 #[test]

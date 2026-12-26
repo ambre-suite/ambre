@@ -177,7 +177,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
         // document's, as the mockup names the face it sees (`PROSE-UI-300`).
         let defaults = move || signals.fonts.get().unwrap_or_default();
         // The code names its own face, which is not the document's
-        // (`PROSE-UI-660`).
+        // (`PROSE-UI-679`).
         let face = move || match signals.code_names.with(|names| names.focus.is_some()) {
             true => crate::logic::document::style::MONOSPACE,
             false => defaults().body,

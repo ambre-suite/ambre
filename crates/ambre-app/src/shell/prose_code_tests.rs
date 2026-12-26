@@ -50,7 +50,7 @@ fn marks(page: &Page) -> usize {
     page.sent.iter().filter(marks).count()
 }
 
-/// `PROSE-UI-657`, `PROSE-UI-658`, `PROSE-UI-659`: a press on the name opens
+/// `PROSE-UI-676`, `PROSE-UI-677`, `PROSE-UI-678`: a press on the name opens
 /// the list, a few letters narrow it, and Enter marks the block. The keys then
 /// go to the page, where one undo takes the language back.
 #[wasm_bindgen_test]
@@ -74,7 +74,7 @@ async fn a_press_on_the_name_of_a_code_block_picks_its_language() {
     assert_eq!(shown(&page, NAME), "Plain text");
 }
 
-/// `PROSE-UI-657`: the section of the panel opens the same list. Escape closes
+/// `PROSE-UI-676`: the section of the panel opens the same list. Escape closes
 /// it and marks nothing.
 #[wasm_bindgen_test]
 async fn the_panel_of_a_code_block_opens_the_same_list() {

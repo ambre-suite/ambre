@@ -6,7 +6,7 @@ fn tag(text: &str) -> Validated<CodeLang> {
     Validated::<CodeLang>::parse(text).expect("a tag")
 }
 
-/// `PROSE-UI-658`: the list has no language first, then the languages in the
+/// `PROSE-UI-677`: the list has no language first, then the languages in the
 /// order of the alphabet, and each tag it writes reads back as itself.
 #[test]
 fn the_list_is_in_the_order_of_the_alphabet_and_reads_back() {

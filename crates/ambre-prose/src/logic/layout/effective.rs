@@ -86,7 +86,7 @@ impl EffectiveStyle {
                 || document::block_type_of(tree, id) == Some(crate::message::BlockType::CodeBlock),
         );
         // A code block is laid out in the face the cascade names, which its
-        // style and its marks still replace (`PROSE-UI-660`).
+        // style and its marks still replace (`PROSE-UI-679`).
         if style.text_kind == TextKind::Code {
             style.font_family = document::style::MONOSPACE;
         }

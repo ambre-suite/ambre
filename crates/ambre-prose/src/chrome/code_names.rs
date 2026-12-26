@@ -39,7 +39,7 @@ fn toggle(signals: ProseSignals, block: BlockId, name: CodeName, ev: &web_sys::M
 }
 
 /// The section of the code block that holds the caret: its language
-/// (`PROSE-UI-657`).
+/// (`PROSE-UI-676`).
 pub(super) fn code_section(signals: ProseSignals) -> AnyView {
     let focus = Memo::new(move |_| signals.code_names.with(|names| names.focus.clone()));
     let property = super::panel::prop(CODE_LANGUAGE);
@@ -72,7 +72,7 @@ pub(super) fn code_section(signals: ProseSignals) -> AnyView {
     .into_any()
 }
 
-/// The names over the code blocks in view (`PROSE-UI-659`). A press on one
+/// The names over the code blocks in view (`PROSE-UI-678`). A press on one
 /// opens the list. A reader reads the languages set, and presses none
 /// (`PROSE-UI-652`).
 #[component]
@@ -129,7 +129,7 @@ pub fn ProseCodeNames(signals: ProseSignals) -> impl IntoView {
     }
 }
 
-/// The list of languages, with its search (`PROSE-UI-658`). The arrows move
+/// The list of languages, with its search (`PROSE-UI-677`). The arrows move
 /// in it while the field keeps the focus, Enter picks and Escape closes.
 #[component]
 pub fn ProseCodeList(signals: ProseSignals) -> impl IntoView {

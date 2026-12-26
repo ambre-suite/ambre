@@ -82,7 +82,7 @@ pub enum PanelKind {
     Contents,
     /// A picture (`PROSE-UI-644`).
     Picture,
-    /// A caret in a code block (`PROSE-UI-657`).
+    /// A caret in a code block (`PROSE-UI-676`).
     Code,
 }
 
