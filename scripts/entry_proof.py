@@ -22,12 +22,17 @@ user cannot hide there.
 rule it cites. The gate walks the body of that test, and each helper it calls
 in the test code of its crate. The walk must reach an event root: an input
 handed to a view, an event dispatched in the page, or an action of WebDriver.
+In the browser tier only WebDriver counts: a click by script also presses an
+element that is hidden or covered.
 It never enters production code, where every handler reaches the view. A row
 whose rules are all short of `verified` claims no proof, and passes.
 
 **What fails closed.** A rule or a test that does not resolve, a test the
 runner ignores, a name two tests share unless both reach a root, and a test of
 another application: a Prose test proves no Trame row through a shared rule.
+
+**What it warns of.** A held row that one rule proves can cite another `verified`
+rule that no test proves from an event. The gate names that rule and passes.
 
 What this still cannot see: a test that sends one event and then builds the
 command by hand, an event after the last assertion, and a key that is not the
@@ -143,7 +148,7 @@ def blanked(source: str) -> str:
 
 
 def uncommented(source: str) -> str:
-    """The source with its comments dropped. A belt test clicks from a string."""
+    """The source with its comments dropped."""
     return COMMENT.sub(lambda m: m[1] or " ", source)
 
 
@@ -182,8 +187,9 @@ def functions_of(path: str, source: str, belt: bool) -> Iterator[Function]:
         head = max(code.rfind("}", 0, found.start()), code.rfind(";", 0, found.start())) + 1
         body = uncommented(source[opened:at])
         roots = {name for name, root in ROOTS if root.search(body)}
-        if belt and DRIVER.search(body):
-            roots.add(DRIVER_EVENT)
+        if belt:
+            # A click by script presses an element that is hidden or covered.
+            roots = {DRIVER_EVENT} if DRIVER.search(body) else set()
         yield Function(
             path, found[1], uncommented(source[head:found.start()]),
             frozenset(CALL.findall(code[opened:at])) - {found[1]}, frozenset(roots),
@@ -367,17 +373,38 @@ def answer(row: Row, rules: dict[str, Rule], code: TestCode) -> tuple[str, str]:
         return NOT_CLAIMED, ""
     reasons = []
     for rule in verified:
-        if not rules[rule].tests:
-            reasons.append(f"{rule} names no test")
-        for cited in rules[rule].tests:
-            if foreign(cited, row.layer):
-                reasons.append(f"{rule}: `{cited}` proves another application")
-                continue
-            defect = code.defect(cited)
-            if defect is None:
-                return PROVED, f"{rule}: {cited}"
-            reasons.append(f"{rule}: `{cited}` {defect}")
+        cited, defects = proof(rule, row.layer, rules, code)
+        if cited:
+            return PROVED, f"{rule}: {cited}"
+        reasons += defects
     return COMMAND_ONLY, "; ".join(reasons)
+
+
+def proof(
+    rule: str, layer: str, rules: dict[str, Rule], code: TestCode
+) -> tuple[str | None, list[str]]:
+    """The first test that proves a rule from an event, or why each one does not."""
+    if not rules[rule].tests:
+        return None, [f"{rule} names no test"]
+    defects = []
+    for cited in rules[rule].tests:
+        if foreign(cited, layer):
+            defects.append(f"{rule}: `{cited}` proves another application")
+        elif (defect := code.defect(cited)) is None:
+            return cited, []
+        else:
+            defects.append(f"{rule}: `{cited}` {defect}")
+    return None, defects
+
+
+def unproved(row: Row, rules: dict[str, Rule], code: TestCode) -> list[str]:
+    """The `verified` rules of a proved row that no test proves from an event."""
+    if answer(row, rules, code)[0] != PROVED:
+        return []
+    return [
+        rule for rule in row.rules
+        if rules[rule].status == "verified" and proof(rule, row.layer, rules, code)[0] is None
+    ]
 
 
 def digest(row: Row) -> str:
@@ -458,6 +485,9 @@ def main() -> int:
     failed = 0
     for row in held:
         read, reason = answer(row, rules, code)
+        if short := unproved(row, rules, code):
+            print(f"warning: specs/{row.where}: {row.trigger} -- proved by another rule,"
+                  f" no entry proves {', '.join(short)}")
         if read not in PASSES:
             failed += 1
             print(f"specs/{row.where}: {row.trigger} -- {read}: {reason}", file=sys.stderr)

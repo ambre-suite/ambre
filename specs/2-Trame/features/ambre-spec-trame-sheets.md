@@ -90,7 +90,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-347` | `POST` | Showing a hidden sheet MUST put its tab back at its place in the order, and open it for the reader who showed it. | this spec section 4 | `ambre_trame::logic::sheets::tests::showing_a_sheet_puts_its_tab_back_and_opens_it` | none | verified |
+| `TRAME-347` | `POST` | Showing a hidden sheet MUST put its tab back at its place in the order, and open it for the reader who showed it. | this spec section 4 | `ambre_trame::logic::sheets::tests::showing_a_sheet_puts_its_tab_back_and_opens_it`; `ambre_app::shell::trame_entries::the_tabs_open_move_hide_and_go` | none | verified |
 | `TRAME-350` | `FRAME` | Showing a sheet MUST NOT change a cell, a style, a formula or the tab order. | this spec section 4 | `ambre_trame::logic::sheets::tests::a_hide_or_a_show_changes_no_content_nor_order` | none | verified |
 
 * **Budget.** none of its own: what opening a sheet costs is the `SheetIndex` rebuild of
