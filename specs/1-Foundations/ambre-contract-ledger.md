@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**7265 rows: 6887 shipped, of which 18 loose. 378 unbuilt.**
+**7267 rows: 6889 shipped, of which 18 loose. 378 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2644 | 823 | 1165 | 1455 | 782 | 6869 |
+| `verified` | 2645 | 823 | 1165 | 1455 | 783 | 6871 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 18 |  |  |  |  | 18 |
 | `unimplemented` | 134 | 47 | 32 | 16 | 149 | 378 |
@@ -86,7 +86,7 @@
 | `ambre-spec-ui.md` | 24 | 20 | 20 |  | 4 |
 | `ambre-spec-undo.md` | 30 | 30 | 30 |  |  |
 | `ambre-spec-user-settings.md` | 82 | 82 | 82 |  |  |
-| `ambre-spec-zero-knowledge.md` | 73 | 73 | 72 | 1 |  |
+| `ambre-spec-zero-knowledge.md` | 74 | 74 | 73 | 1 |  |
 | `ambre-spec-zoom.md` | 13 | 13 | 13 |  |  |
 | `ambre-spec-trame-schema.md` | 36 | 36 | 36 |  |  |
 | `ambre-spec-trame-autofill.md` | 17 | 17 | 17 |  |  |
@@ -193,6 +193,7 @@
 | `ambre-spec-murmure-layout.md` | 81 | 73 | 73 |  | 8 |
 | `ambre-spec-murmure-members.md` | 26 | 21 | 21 |  | 5 |
 | `ambre-spec-murmure-mentions.md` | 24 | 24 | 24 |  |  |
+| `ambre-spec-murmure-message-links.md` | 9 | 1 | 1 |  | 8 |
 | `ambre-spec-murmure-message-list.md` | 56 | 55 | 55 |  | 1 |
 | `ambre-spec-murmure-messages.md` | 37 | 37 | 37 |  |  |
 | `ambre-spec-murmure-notifications.md` | 10 | 10 | 10 |  |  |
@@ -258,7 +259,7 @@
 | `ambre-spec-murmure-link-previews.md` | MURMURE-399..406 |
 | `ambre-spec-murmure-members.md` | MURMURE-440..459,472,519..520,888,896..897 |
 | `ambre-spec-murmure-mentions.md` | MURMURE-098..104,152,229..233,551..560,900 |
-| `ambre-spec-murmure-message-links.md` | MURMURE-348..354,414 |
+| `ambre-spec-murmure-message-links.md` | MURMURE-348..354,414,942 |
 | `ambre-spec-murmure-message-list.md` | MURMURE-182..192,205..209,218..221,417..427,504..506,509..513,590,742..744,747..751,889,934..940 |
 | `ambre-spec-murmure-messages.md` | MURMURE-078..090,223..228,253,255..256,565,567..568,586,678..681,683,885,890,894..895,898..899 |
 | `ambre-spec-murmure-moderation.md` | MURMURE-299..300,305..312 |
@@ -391,5 +392,5 @@
 | `ambre-spec-ui.md` | UI-THREAD-001..005,012..013,015..017,020..021,048..052,058..060,062..064,067 |
 | `ambre-spec-undo.md` | UNDO-001..030 |
 | `ambre-spec-user-settings.md` | SETTINGS-001..082 |
-| `ambre-spec-zero-knowledge.md` | ZK-001..073 |
+| `ambre-spec-zero-knowledge.md` | ZK-001..074 |
 | `ambre-spec-zoom.md` | ZOOM-001..013 |

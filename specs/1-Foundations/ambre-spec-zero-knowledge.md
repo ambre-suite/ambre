@@ -89,6 +89,7 @@ that component's prefix instead.
 | `ZK-054` | `INV` | No setting of a user MUST leave the client outside the sealed settings document. | this spec section 2, the settings of a user; `ambre-spec-user-settings.md section 3` (`SETTINGS-001`) | `ambre_sync::settings::tests::an_account_with_none_claims_one_and_opens_the_relay_answer` -- the claim carries the id, the wrap and the entry, and no setting; structural -- a setting leaves the Logic thread only as a delta of the settings document, which the seal of `ZK-001` covers | none | verified |
 | `ZK-061` | `INV` | What the relay tells a client of the limits of its instance MUST be limited to `{the cap, the bytes the cap counts for the caller, the retention, the expiry time of each document listed to the caller, the refusal of a write by the cap}`. | this spec section 2, the limits of an instance; `ambre-spec-server.md`, `SRV-377`, `SRV-379`, `SRV-380` | `ambre_server::routes::tests::handler_tests::the_limits_answer_names_the_cap_the_count_and_the_retention` -- database tier: the answer equals the cap, the count and the retention, with no other field; `ambre_server::routes::tests::handler_tests::a_listing_dates_the_expiry_of_each_document_that_expires` -- a listed row gains the expiry alone; `ambre_server::routes::tests::handler_tests::a_snapshot_past_the_cap_of_the_owner_is_refused_to_an_editor` -- a refusal names the code and no figure | none | verified |
 | `ZK-071` | `INV` | What the relay learns of a document in the trash MUST be limited to `{that it waits there, the instant of its delete}`, beyond what `ZK-007` admits for any document. | this spec section 2, the trash; `ambre-spec-server.md`, `SRV-453`; `ZK-007` | `ambre_server::trash::db_tests::the_trash_adds_one_date_to_a_document` -- database tier: a delete changes the date of the row and no other column or table | none | verified |
+| `ZK-074` | `INV` | What a request for the page of a message link carries MUST be the same for every link: no identifier of its channel, its segment or its message. | this spec section 2, a link to a message; `5-Murmure/features/ambre-spec-murmure-message-links.md`, `MURMURE-348` | `ambre_murmure::ui::message_link::tests::the_page_of_a_link_names_no_identifier` -- two links to two channels ask for one page | none | verified |
 | `ZK-055` | `INV` | What the relay learns of the settings of a user MUST be limited to `{which document holds them}`, beyond what `ZK-007` admits for any document. | this spec section 2, the settings of a user; `ambre-spec-user-settings.md section 3`; `ZK-007` | `ambre_server::db::users::tests::the_account_table_holds_only_what_the_relay_may_learn` -- the account row adds the pointer to the settings document and nothing else of them; structural -- the settings document itself rides the pipeline of any document, whose relay view `ZK-007` bounds | none | verified |
 | `ZK-060` | `INV` | What the relay learns of the fonts of a document MUST be limited to `{the face a client fetched, the instant of the fetch, the address of the client}`: no font request MUST name the document. | this spec section 2, the boundary table and its accepted leak; `ambre-spec-render-assets.md section 2`, `CANVAS-105` | `ambre_draw::text::fallback_tests::every_lazy_face_is_a_path_on_the_own_origin` -- each path names a face under `/fonts/`, no query and no document; `ambre_app::shell::no_referrer::an_asset_fetch_sends_no_referrer` -- wasm tier: every asset fetch carries no referrer; `ambre_app::shell::no_referrer::the_page_sets_no_referrer_for_every_request` -- the page sets the same policy for every other request | none | verified |
 
@@ -97,7 +98,7 @@ that component's prefix instead.
   `ambre-crypto/benches`, which no CI job runs.
 * **Boundary.** this document **is** the boundary. Every other document either refines one of these
   rows on its own side, or answers `none` and says why.
-* **Verification.** 72 `verified`, 1 `human-review`. Every row is an `INV`. This document owns no
+* **Verification.** 73 `verified`, 1 `human-review`. Every row is an `INV`. This document owns no
   gesture, so it declares no operation table, and each rule binds the boundary at every instant.
 
   The structural rows hold because the crate graph, `deny.toml` and the type system refuse what
@@ -149,6 +150,7 @@ that component's prefix instead.
 | `ambre-server` | `document_id`, `pub_key` (Ed25519), `clock`, `seq`, `snapshot_id`, `key_id`, `nonce` | CRDT content, Document Key, Master Seed, User Key, passphrase |
 | `ambre-server`, per update and per ephemeral | the head of the membership log the author of the frame read (`SYNC-207`, `SYNC-263`), and the entry that head names (`SYNC-218`, `SYNC-262`) | anything else about that author's view of the log |
 | `ambre-server`, per document | its kind, one word of five (`ZK-068`) | its name, its content |
+| `ambre-server`, per message link | a request for the page of Murmure, the same for every link (`ZK-074`) | the link, its channel, its segment, its message |
 | `ambre-server`, per key link | the head of the membership log the rotator read (`SYNC-204`) | the key the link seals |
 | `ambre-server`, per confirmation | the head of the membership log the confirmer read, when its walk readmits a writer (`AUTHOR-038`) | the snapshot it checked against |
 | `ambre-sfu` | the set of `ZK-021`, each participant under the pseudonyms of `ZK-023`, who shares a screen and when (`ZK-033`), and whose video each receiver chose (`ZK-044`) | the audio and video of a call, every sender key, the channel, the user and the key of a participant |
@@ -164,6 +166,10 @@ identifier existed (`ambre-spec-server.md`, `SRV-381`).
 **The trash.** The relay stores the instant a document was deleted, and nothing about who deleted it
 (`ZK-071`). It needs the instant to end the delay. It already saw the request, as it sees each one.
 The name in the trash is the sealed name of the document, which the client opens.
+
+**A link to a message.** Its three identifiers sit in the fragment of the address, which a browser
+keeps out of every request (`ZK-074`). The relay sees one page asked for, the same for every link,
+and learns nothing of the link itself. The channel then opens as any channel does, within `ZK-015`.
 
 **The kind of a document.** The relay stores the kind of each document in the clear (`ZK-068`).
 It needs it: the retention of a document depends on its kind. The relay keeps one settings document
