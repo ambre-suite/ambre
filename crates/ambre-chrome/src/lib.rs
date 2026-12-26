@@ -47,6 +47,8 @@ mod creation;
 mod debounce;
 /// The native `<dialog>` modal, which suspends the frame loop.
 mod dialog;
+/// The find panel of the three applications.
+mod find;
 /// The font-family picker.
 mod font;
 /// The keyed list of the suite, in place of the `For` of leptos.
@@ -126,6 +128,10 @@ pub use controls::{
 pub use creation::{CreationBar, CreationSlot, creation_entries};
 pub use debounce::{DRAG_DEBOUNCE, Debouncer};
 pub use dialog::{Dialog, Dismissal, ModalHold};
+pub use find::{
+    FindAsk, FindMode, FindMsg, FindPanel, FindPort, FindPosition, FindRules, FindState, FindTerms,
+    FindToggle, FindWalk, ReplaceReach, SearchOn,
+};
 pub use font::{FONT_FAMILIES, FamilyChoice, FontPicker};
 pub use for_each::For;
 pub use format::{

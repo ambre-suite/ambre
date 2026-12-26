@@ -117,7 +117,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-254` | `POST` | Two regions covering one cell MUST resolve to the later of the two, and the other MUST be dropped. | this spec section 3 | `ambre_prose::logic::tables::tests::of_two_regions_over_one_cell_the_later_stands`; `::region_resolution_orders_by_the_lamport_stamp` -- the later is the greater Lamport stamp, in either order | none | verified |
 | `PROSE-FEAT-255` | `POST` | A cell found covered while it still holds text MUST be reported to the view. | this spec section 3 | `ambre_prose::logic::convergence_tests::a_merge_over_text_typed_at_once_masks_it_and_reports_it` | none | verified |
 | `PROSE-FEAT-256` | `FRAME` | The pass MUST NOT change the text of a cell, and MUST NOT hold a change back on what it reports. | this spec section 3 | `ambre_prose::logic::convergence_tests::a_merge_over_text_typed_at_once_masks_it_and_reports_it` | none | verified |
-| `PROSE-FEAT-491` | `FRAME` | A covered cell MUST NOT be reported again while its text stays hidden. | this spec section 3; `PROSE-FEAT-255` | `ambre_prose::logic::convergence_tests::a_masked_cell_is_reported_once_until_it_shows_again` -- one report over three letters of a peer, and a new one once an unmerge showed the text | none | verified |
+| `PROSE-FEAT-493` | `FRAME` | A covered cell MUST NOT be reported again while its text stays hidden. | this spec section 3; `PROSE-FEAT-255` | `ambre_prose::logic::convergence_tests::a_masked_cell_is_reported_once_until_it_shows_again` -- one report over three letters of a peer, and a new one once an unmerge showed the text | none | verified |
 | `PROSE-UI-597` | `POST` | A text reported hidden under a merged cell MUST be told to the user, with the entry that shows it. | this spec section 3; `PROSE-FEAT-245` | `ambre_app::shell::prose_entries::a_text_hidden_under_a_merge_is_told_and_the_split_entry_shows_it` -- wasm tier, from the merge entry to the unmerge entry; `ambre_prose::tests::chrome_panel::a_refused_document_and_a_hidden_text_reach_the_user` -- one notice for two cells | none | verified |
 
 ### 1.11 Insert or move a block
@@ -233,7 +233,7 @@ text is reported to the view, and it blocks nothing.
 
 **The notice of a hidden text.** The user reads one notice, which names Unmerge
 (`PROSE-UI-597`). Without it a sentence of a peer leaves the page and nobody knows. The notice comes
-once, and again at the next opening, since the text is still hidden (`PROSE-FEAT-491`).
+once, and again at the next opening, since the text is still hidden (`PROSE-FEAT-493`).
 
 **What refuses a shape.** The nesting rules of `ambre-spec-prose-schema.md section 4` are the shape;
 this feature is the guard. A command whose result would put a table inside a cell is refused

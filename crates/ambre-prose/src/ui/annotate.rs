@@ -15,7 +15,7 @@ use crate::logic::layout::run::RunChar;
 use crate::logic::outcome::tree_id;
 use crate::message::DocChar;
 use crate::message::{
-    BlockId, CommentThread, LinkSpan, Page, ProseCommand, SuggestionKind, SuggestionVerdict,
+    BlockId, CommentThread, LinkSpan, Page, ProseCommand, SuggestionChange, SuggestionVerdict,
 };
 use crate::ui::answered_span;
 use crate::ui::column::DocPos;
@@ -43,7 +43,7 @@ impl ScreenRect {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct HoveredSuggestion {
     pub suggestion_id: Id<Suggestion>,
-    pub kind: SuggestionKind,
+    pub change: SuggestionChange,
     pub rect: ScreenRect,
 }
 
@@ -153,6 +153,9 @@ pub enum AnnotationIntent {
     /// Turn suggestion mode on when it is off, and off when it is on
     /// (`PROSE-UI-274`). The view knows the mode, so the chrome names none.
     ToggleSuggesting,
+    /// Close the search, and leave its current match selected
+    /// (`PROSE-UI-592`).
+    CloseFind,
     /// Open a thread over the selection, its first reply `text`.
     Comment {
         text: String,
@@ -185,6 +188,7 @@ impl std::fmt::Debug for AnnotationIntent {
                 .finish(),
             Self::Spelling(pick) => f.debug_tuple("Spelling").field(pick).finish(),
             Self::Go => f.write_str("Go"),
+            Self::CloseFind => f.write_str("CloseFind"),
             Self::ToggleSuggesting => f.write_str("ToggleSuggesting"),
             Self::Comment { text } => f
                 .debug_struct("Comment")
@@ -382,7 +386,7 @@ impl ProseUiState {
                         self.fragment_at(caret.block_id, Px::<Doc>::new(part.y0 as f32))?;
                     Some(HoveredSuggestion {
                         suggestion_id: suggestion.suggestion_id,
-                        kind: suggestion.kind,
+                        change: suggestion.change(),
                         rect: self.part_rect(caret.block_id, page, piece, part),
                     })
                 })
@@ -415,7 +419,7 @@ impl ProseUiState {
                     self.span_under(span.block_id, answered_span(span.start, span.end), page, at)?;
                 Some(HoveredSuggestion {
                     suggestion_id: suggestion.suggestion_id,
-                    kind: suggestion.kind,
+                    change: suggestion.change(),
                     rect,
                 })
             })
@@ -656,6 +660,10 @@ impl ProseUiState {
             AnnotationIntent::Reject { suggestion_id } => {
                 self.hovered = None;
                 ProseCommand::Suggestion(SuggestionVerdict::Reject { suggestion_id })
+            }
+            AnnotationIntent::CloseFind => {
+                self.select_match();
+                ProseCommand::FindClose
             }
             AnnotationIntent::Spelling(pick) => {
                 let SpellingMenu {

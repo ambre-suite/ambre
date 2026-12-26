@@ -208,6 +208,7 @@ impl ProseView {
                         Answer::Other
                     };
                     self.state.apply_event(&event);
+                    self.annotations.show_find(&self.state, &event);
                     let answered =
                         self.probe
                             .answered(super::super::probe::now(), &self.state.draft, answer);
@@ -324,6 +325,10 @@ impl ProseView {
             return;
         };
         self.annotations.intent.set(None);
+        // The find panel closed: the keys come back to the page.
+        if intent == ambre_prose::ui::annotate::AnnotationIntent::CloseFind {
+            self.text_input.focus();
+        }
         let now = Instant::<Authored>::new(js_sys::Date::now() as u64);
         if let Some(command) = self.state.take_intent(intent, now) {
             self.ask(&ProseInput::Command(Box::new(command)));
@@ -543,6 +548,9 @@ impl ProseView {
         // (`PROSE-UI-281`).
         let selection = self.state.picked_selection();
         if self.annotations.selection.get_untracked() != selection {
+            self.annotations
+                .selected_text
+                .set(self.state.selected_text());
             self.annotations.selection.set(selection);
         }
         // The block of a caret with no selection, which the head of the

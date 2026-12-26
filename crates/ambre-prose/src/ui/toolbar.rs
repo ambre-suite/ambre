@@ -410,6 +410,20 @@ impl ProseUiState {
         })
     }
 
+    /// The selected text, when the selection lies in one paragraph. A match
+    /// never crosses a paragraph, so a longer selection seeds no search
+    /// (`PROSE-UI-594`, `PROSE-FEAT-034`).
+    #[must_use]
+    pub fn selected_text(&self) -> Option<String> {
+        let ((block, start), (last, end)) = self.selection()?;
+        if block != last {
+            return None;
+        }
+        let text = self.shown_text(block)?;
+        let count = end.len_from(start).to_usize();
+        Some(text.chars().skip(start.to_usize()).take(count).collect())
+    }
+
     /// The selection the context panel shows, which a pick copies into its
     /// write (`PROSE-UI-281`).
     ///

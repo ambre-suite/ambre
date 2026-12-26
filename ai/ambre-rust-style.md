@@ -380,6 +380,8 @@ has no line, so the gate fails until the change types it.
   press and the update.
 * **An event from outside compares before it overwrites.** A field the user may be filling changes
   only when the outside value differs from the last one the state heard.
+* **The state keeps the part it compares, never a copy of a shell signal** (`UI-THREAD-059`). A sort
+  dialog keeps the offered columns, and its view reads the range from the signal.
 * **The view holds the state in one signal**, a plain `RwSignal<State>`. One closure sends a message:
   it calls `update`, then runs each ask.
 * **A value that builds a part of the page goes through a memo.** Without it, each message builds

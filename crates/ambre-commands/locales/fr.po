@@ -415,6 +415,10 @@ msgstr "Accepter la suppression"
 msgid "Accept the insertion"
 msgstr "Accepter l'insertion"
 
+#: crates/ambre-prose/src/chrome/annotations.rs
+msgid "Accept the replacement"
+msgstr "Accepter le remplacement"
+
 #: crates/ambre-prose/src/ui/commands/titles.rs
 msgid "Accept the suggestion"
 msgstr "Accepter la suggestion"
@@ -2500,10 +2504,6 @@ msgstr "Vues filtrées"
 msgid "Find"
 msgstr "Rechercher"
 
-#: crates/ambre-trame/src/chrome/find_replace.rs
-msgid "Find & Replace"
-msgstr "Rechercher et remplacer"
-
 #: crates/ambre-murmure/src/chrome/header.rs
 msgid "Find a member"
 msgstr "Trouver un membre"
@@ -2515,14 +2515,6 @@ msgstr "Trouver un membre à inviter"
 #: crates/ambre-trame/src/ui/commands.rs
 msgid "Find and replace"
 msgstr "Rechercher et remplacer"
-
-#: crates/ambre-trame/src/chrome/find_replace.rs
-msgid "Find next"
-msgstr "Suivant"
-
-#: crates/ambre-toile/src/chrome/find.rs
-msgid "Find on board"
-msgstr "Rechercher sur le tableau"
 
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
@@ -4139,10 +4131,6 @@ msgstr "Nouveau : {}"
 msgid "Newer messages below. Press End to jump to latest."
 msgstr "Messages plus récents en dessous. Appuyez sur Fin pour aller au plus récent."
 
-#: crates/ambre-toile/src/chrome/find.rs crates/ambre-toile/src/chrome/presenter.rs crates/ambre-toile/src/ui/presenter.rs
-msgid "Next"
-msgstr "Suivant"
-
 #: crates/ambre-toile/src/ui/presenter.rs
 msgctxt "presenter"
 msgid "Next"
@@ -4240,6 +4228,10 @@ msgstr "Aucun surlignage"
 #: crates/ambre-trame/src/ui/locale.rs
 msgid "no language"
 msgstr "aucune langue"
+
+#: crates/ambre-chrome/src/find/state.rs
+msgid "No match"
+msgstr "Aucun résultat"
 
 #: crates/ambre-commands/src/failure.rs
 msgid "no member of the space created this channel"
@@ -5263,6 +5255,10 @@ msgstr "Rejeter la suppression"
 msgid "Reject the insertion"
 msgstr "Rejeter l'insertion"
 
+#: crates/ambre-prose/src/chrome/annotations.rs
+msgid "Reject the replacement"
+msgstr "Rejeter le remplacement"
+
 #: crates/ambre-prose/src/ui/commands/titles.rs
 msgid "Reject the suggestion"
 msgstr "Rejeter la suggestion"
@@ -5343,6 +5339,12 @@ msgstr "Tout remplacer"
 #: crates/ambre-trame/src/chrome/find_replace.rs
 msgid "Replace with"
 msgstr "Remplacer par"
+
+#: crates/ambre-prose/src/chrome/notify.rs
+msgid "Replaced {count} match"
+msgid_plural "Replaced {count} matches"
+msgstr[0] "{count} résultat remplacé"
+msgstr[1] "{count} résultats remplacés"
 
 #: crates/ambre-murmure/src/ui/list/messages.rs
 msgid "Replied in a thread"
@@ -6364,6 +6366,12 @@ msgstr "Suggérer des modifications"
 #: crates/ambre-app/src/account.rs
 msgid "Suggest six words"
 msgstr "Proposer six mots"
+
+#: crates/ambre-prose/src/chrome/notify.rs
+msgid "Suggested {count} replacement"
+msgid_plural "Suggested {count} replacements"
+msgstr[0] "{count} remplacement suggéré"
+msgstr[1] "{count} remplacements suggérés"
 
 #: crates/ambre-prose/src/chrome/format_bar.rs
 msgid "Suggesting"
@@ -7957,6 +7965,10 @@ msgid "{count} selected"
 msgid_plural "{count} selected"
 msgstr[0] "{count} sélectionné"
 msgstr[1] "{count} sélectionnés"
+
+#: crates/ambre-chrome/src/find/state.rs
+msgid "{focus} of {total}"
+msgstr "{focus} sur {total}"
 
 #: crates/ambre-commands/src/interop.rs
 msgid "{head} and {last}"

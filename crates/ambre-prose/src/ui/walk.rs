@@ -132,7 +132,7 @@ impl PagePalette {
             HighlightKind::Comment => self.warning.multiply_alpha(0.4),
             HighlightKind::Insertion => self.success.multiply_alpha(0.3),
             HighlightKind::Deletion => self.error.multiply_alpha(0.3),
-            HighlightKind::Find => self.accent.multiply_alpha(0.3),
+            HighlightKind::Find | HighlightKind::FindCurrent => self.accent.multiply_alpha(0.3),
             HighlightKind::Misspelled => self.error,
         }
     }
@@ -478,6 +478,24 @@ impl PageWalk<'_> {
                             palette.success,
                             ambre_core::Px::<ambre_core::Surface>::new(1.0),
                         );
+                    }
+                    // The fill lies over the letters, so the current match
+                    // stands out by its outline (`PROSE-UI-593`). The clip ends
+                    // at the last line, so the outline stays inside it.
+                    HighlightKind::FindCurrent => {
+                        let (top, bottom) = (rect.y0 + 1.0, rect.y1 - 1.0);
+                        for (from, to) in [
+                            ((rect.x0, top), (rect.x1, top)),
+                            ((rect.x1, top), (rect.x1, bottom)),
+                            ((rect.x1, bottom), (rect.x0, bottom)),
+                            ((rect.x0, bottom), (rect.x0, top)),
+                        ] {
+                            surface.stroke_line(
+                                ambre_draw::Line::new(from, to),
+                                palette.accent,
+                                ambre_core::Px::<ambre_core::Surface>::new(2.0),
+                            );
+                        }
                     }
                     HighlightKind::Comment | HighlightKind::Find | HighlightKind::Misspelled => {}
                 }

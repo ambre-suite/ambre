@@ -219,8 +219,8 @@ tells the view a move instead, so a place in that text goes to the other block (
 letter the document took before it heard of the part stays in the first paragraph.
 
 **A letter a peer did not see.** A join hides a letter written while it travels. The session that
-wrote it, and no other, moves it into the joined text and sends it at once (`PROSE-UI-598`). A session that ended before the join arrived loses it, and so does a deleted
-table, row or column.
+wrote it, and no other, moves it into the joined text and sends it at once (`PROSE-UI-598`). A
+session that ended before the join arrived loses it, and so does a deleted table, row or column.
 
 A deletion grows by what a peer typed inside it. One a peer emptied is still answered, since the
 view counts the answers. The answers of a pass leave with its layout (`ARCH-151`).

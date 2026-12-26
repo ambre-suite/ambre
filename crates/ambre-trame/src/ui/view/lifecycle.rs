@@ -44,7 +44,7 @@ impl TrameView {
             look: look_sig,
             active_sheet,
             filter_active,
-            find_result,
+            find,
             view_cmd,
             cover,
             followed,
@@ -106,7 +106,7 @@ impl TrameView {
             #[cfg(target_arch = "wasm32")]
             filter_active,
             #[cfg(target_arch = "wasm32")]
-            find_result,
+            find,
             #[cfg(target_arch = "wasm32")]
             followed,
             editor: None,

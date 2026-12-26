@@ -151,3 +151,73 @@ fn a_group_and_an_ungroup_select_what_they_leave() {
     assert_eq!(shown(&wired), "a+b+c");
     assert_eq!(wired.rig.view.selection, [other]);
 }
+
+/// One way to copy the selection of a board.
+type Copying<'a> = &'a dyn Fn(&mut Wired);
+
+/// `TOILE-UI-548`: each way to copy elements selects the copies, so a second
+/// copy starts from the first, and one undo takes one copy back.
+#[test]
+fn each_way_to_copy_selects_the_copies() {
+    let key = |wired: &mut Wired, name: &str| {
+        let (key, mods) = stroke(name);
+        wired.rig.input(InputEvent::Key { key, mods });
+    };
+    let ways: [(&str, Copying<'_>); 3] = [
+        ("the chord", &|wired| key(wired, "Ctrl+d")),
+        ("the entry", &|wired| {
+            wired
+                .rig
+                .view
+                .apply_menu_command(crate::ui::menu::DUPLICATE);
+        }),
+        ("the paste", &|wired| {
+            let copied = wired.rig.view.poll_clipboard().or_else(|| {
+                wired.rig.view.apply_menu_command(crate::ui::menu::COPY);
+                wired.settle();
+                wired.rig.view.poll_clipboard()
+            });
+            let copied = copied.expect("the copy");
+            wired.rig.view.paste_clipboard(copied, PasteSource::Own);
+        }),
+    ];
+    for (way, copy) in ways {
+        let mut wired = board(2);
+        let originals = wired.rig.view.selection.clone();
+        copy(&mut wired);
+        wired.settle();
+        let first = wired.rig.view.selection.clone();
+        assert_eq!(first.len(), 2, "{way} selects {first:?}");
+        assert!(first.iter().all(|id| !originals.contains(id)), "{way}");
+        copy(&mut wired);
+        wired.settle();
+        let second = wired.rig.view.selection.clone();
+        assert_eq!(second.len(), 2, "{way} selects {second:?}");
+        assert!(second.iter().all(|id| !first.contains(id)), "{way}");
+        assert_eq!(wired.elements().len(), 7, "{way} copied the copies");
+        key(&mut wired, "Ctrl+z");
+        wired.settle();
+        assert_eq!(wired.elements().len(), 5, "one undo of {way}");
+    }
+}
+
+/// `TOILE-UI-548`: the copy of a group is one selected group, and a selection
+/// made before the answer stands.
+#[test]
+fn a_copied_group_is_selected_as_one_and_a_later_selection_stands() {
+    let mut wired = board(2);
+    for name in ["Ctrl+g", "Ctrl+d"] {
+        let (key, mods) = stroke(name);
+        wired.rig.input(InputEvent::Key { key, mods });
+        wired.settle();
+    }
+    assert_eq!(shown(&wired), "a+b+cA+B+");
+    let [_] = wired.rig.view.selection.as_slice() else {
+        panic!("not one group: {:?}", wired.rig.view.selection);
+    };
+    let (key, mods) = stroke("Ctrl+d");
+    wired.rig.input(InputEvent::Key { key, mods });
+    wired.rig.view.selection = Vec::new();
+    wired.settle();
+    assert!(wired.rig.view.selection.is_empty());
+}

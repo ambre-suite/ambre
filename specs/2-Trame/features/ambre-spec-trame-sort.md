@@ -49,7 +49,7 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TRAME-UI-101` | `OBS` | The dialog MUST offer exactly the columns the sort will order. | this spec section 4 | `ambre_trame::tests::chrome_ui::the_sort_reply_opens_the_dialog_over_its_columns`; `ambre_trame::logic::tests::group4::sort_range_query_spans_the_used_width_of_a_row_band`; `ambre_app::shell::trame_entries::the_sort_dialog_offers_the_columns_the_sort_orders` | none | verified |
-| `TRAME-UI-150` | `INV` | The dialog MUST always hold at least one level, and never more levels than the range has columns. | this spec section 4 | `ambre_trame::tests::chrome_ui::the_dialog_holds_one_level_to_one_per_column`; `ambre_app::shell::trame_entries::the_sort_dialog_orders_by_each_level_under_the_header` | none | verified |
+| `TRAME-UI-150` | `INV` | The dialog MUST always hold at least one level, and never more levels than the range has columns. | this spec section 4 | `ambre_trame::ui::sort_form_state::tests::the_levels_stay_between_one_and_one_per_column`; `ambre_trame::tests::chrome_ui::the_dialog_holds_one_level_to_one_per_column`; `ambre_app::shell::trame_entries::the_sort_dialog_orders_by_each_level_under_the_header` | none | verified |
 
 ### 1.4 Apply the levels, or give up
 
@@ -158,7 +158,7 @@ preserving it and recomputing resolves every reference to its new position (`TRA
   `after_reorder`;
 * `logic/helpers.rs` -- `compare_cell_values`, the comparator;
 * `logic/structural.rs` -- `sort_selection`, `sort_sheet`, `sort_selection_multi`;
-* `chrome/sort_dialog.rs` -- the dialog;
+* `ui/sort_form_state.rs` -- the form state of the dialog, and `chrome/sort_dialog.rs` its view;
 * `chrome/commands.rs` -- the context-menu entries.
 
 ---

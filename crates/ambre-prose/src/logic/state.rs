@@ -227,7 +227,7 @@ pub struct ProseState {
     /// The blocks written to since the last layout, whoever wrote them.
     pub(super) touched: touched::Touched,
     /// The cells last reported as hiding a text under a merge
-    /// (`PROSE-FEAT-491`).
+    /// (`PROSE-FEAT-493`).
     pub(super) masked: Vec<TreeID>,
     /// The paragraphs that took back a letter a peer hid, in a write the
     /// relay has not received yet (`PROSE-UI-598`).

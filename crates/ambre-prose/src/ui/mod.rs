@@ -46,6 +46,8 @@ mod highlight;
 pub mod hit;
 /// The key, press and typed-text handlers of the view.
 pub mod input;
+/// The shaped marker of a list item.
+pub(crate) mod marker_shape;
 /// The page in view, and the label at the bottom right of the canvas.
 pub mod page_label;
 /// The paint of the pages.

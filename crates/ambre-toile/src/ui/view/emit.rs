@@ -110,6 +110,12 @@ impl ToileView {
         } else {
             None
         };
+        if matches!(
+            cmd,
+            ToileCommand::DuplicateElements { .. } | ToileCommand::PasteElements { .. }
+        ) {
+            self.copied_over = Some(self.selection.clone());
+        }
         if cmd.is_mutating() {
             self.paste_step(crate::ui::paste::PasteStep::Edited);
         }

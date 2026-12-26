@@ -325,7 +325,7 @@ impl ProseState {
     /// regions covering one cell the later stands (`PROSE-FEAT-253`,
     /// `PROSE-FEAT-254`). A covered cell that still holds text is reported and
     /// kept (`PROSE-FEAT-255`), once and not on each change after it
-    /// (`PROSE-FEAT-491`). The pass writes region records alone, and the
+    /// (`PROSE-FEAT-493`). The pass writes region records alone, and the
     /// change that arrived is applied whatever it finds (`PROSE-FEAT-256`).
     pub(super) fn validate_tables(&mut self) -> Vec<ProseEvent> {
         let tree = document::blocks(&self.doc);

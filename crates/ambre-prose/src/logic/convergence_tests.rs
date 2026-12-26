@@ -874,7 +874,7 @@ fn a_merge_over_text_typed_at_once_masks_it_and_reports_it() {
     assert_eq!(texts(&alice, table), texts(&bob, table));
 }
 
-/// `PROSE-FEAT-491`: a masked cell is reported once. Each letter its author
+/// `PROSE-FEAT-493`: a masked cell is reported once. Each letter its author
 /// adds under the merge reports nothing. Once an unmerge showed the text, a
 /// merge that masks it again reports it again.
 #[test]

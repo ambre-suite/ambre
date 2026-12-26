@@ -152,7 +152,7 @@ pub(in crate::logic) struct WalkMaps {
     >,
     notes: HashMap<Id<Footnote>, Ordinal<FootnoteCall>>,
     threads: HashMap<Id<Comment>, Pos<IrThread>>,
-    suggestions: HashMap<Id<Suggestion>, Pos<IrChange>>,
+    suggestions: HashMap<(SuggestionKind, Id<Suggestion>), Pos<IrChange>>,
     /// The named styles the document holds, which a run's character style
     /// and a block's style name (`PROSE-FEAT-020`).
     sheet: document::sheet::StyleSheet,
@@ -273,7 +273,7 @@ pub(super) fn ir_run(run: MarkedRun, maps: &WalkMaps) -> IrRun {
     }
     for (key, value) in marks {
         if let Some((kind, id)) = suggest::of_key(key.as_str()) {
-            let at = maps.suggestions.get(&id).copied();
+            let at = maps.suggestions.get(&(kind, id)).copied();
             match kind {
                 SuggestionKind::Insertion => out.insertion = out.insertion.or(at),
                 SuggestionKind::Deletion => out.deletion = out.deletion.or(at),
@@ -470,19 +470,24 @@ impl ProseState {
                 }
             })
             .collect();
-        let suggestions = suggest::pending(&self.doc, &self.roots, &self.binder())
-            .into_iter()
-            .enumerate()
-            .map(|(at, suggestion)| {
+        // A file holds one change per kind, so a replacement writes two
+        // (`PROSE-IO-192`).
+        let mut suggestions: Vec<IrSuggestion> = Vec::new();
+        for suggestion in suggest::pending(&self.doc, &self.roots, &self.binder()) {
+            for span in &suggestion.spans {
                 maps.suggestions
-                    .insert(suggestion.suggestion_id, Pos::<IrChange>::from_usize(at));
-                IrSuggestion {
-                    kind: suggestion.kind,
-                    author: suggestion.author,
-                    date: None,
-                }
-            })
-            .collect();
+                    .entry((span.kind, suggestion.suggestion_id))
+                    .or_insert_with(|| {
+                        let at = Pos::<IrChange>::from_usize(suggestions.len());
+                        suggestions.push(IrSuggestion {
+                            kind: span.kind,
+                            author: suggestion.author.clone(),
+                            date: None,
+                        });
+                        at
+                    });
+            }
+        }
         (comments, suggestions, maps)
     }
 

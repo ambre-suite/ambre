@@ -22,7 +22,7 @@ use ambre_core::id::{Id, Suggestion};
 use ambre_core::index::Pos;
 use ambre_core::{Css, Point, PrintLength, Pt, Px, View};
 use ambre_prose::chrome::{self, ProseSignals};
-use ambre_prose::message::SuggestionKind;
+use ambre_prose::message::SuggestionChange;
 use ambre_prose::message::{ActiveMarks, TriState};
 use ambre_prose::ui::annotate::{AnnotationIntent, HoveredSuggestion, ScreenRect};
 use ambre_prose::ui::ruler::{RulerDrag, RulerHandle, RulerHandles, RulerState};
@@ -108,7 +108,7 @@ async fn the_popover_sits_over_the_hovered_suggestion_alone() {
     };
     signals.hovered.set(Some(HoveredSuggestion {
         suggestion_id: Id::<Suggestion>::mint(),
-        kind: SuggestionKind::Insertion,
+        change: SuggestionChange::Insertion,
         rect: rect(100.0, 200.0),
     }));
     leptos::task::tick().await;
@@ -122,7 +122,7 @@ async fn the_popover_sits_over_the_hovered_suggestion_alone() {
 
     signals.hovered.set(Some(HoveredSuggestion {
         suggestion_id: Id::<Suggestion>::mint(),
-        kind: SuggestionKind::Deletion,
+        change: SuggestionChange::Deletion,
         rect: rect(300.0, 400.0),
     }));
     leptos::task::tick().await;
@@ -150,7 +150,7 @@ async fn each_popover_button_hands_its_intent_to_the_view() {
     let suggestion_id = Id::<Suggestion>::mint();
     signals.hovered.set(Some(HoveredSuggestion {
         suggestion_id,
-        kind: SuggestionKind::Insertion,
+        change: SuggestionChange::Insertion,
         rect: ScreenRect {
             x0: Px::<View>::new(100.0),
             y0: Px::<View>::new(200.0),
