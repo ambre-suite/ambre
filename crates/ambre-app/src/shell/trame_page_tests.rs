@@ -24,8 +24,8 @@ use leptos::prelude::*;
 use wasm_bindgen::JsCast;
 
 use super::page::{
-    Listeners, Shown, all, clear_body, document, el, fill, labelled, mount, pipe, send_key,
-    set_address, slots, texts, trame_signals, wait,
+    Listeners, Shown, all, clear_body, document, el, fill, labelled, mount, pipe, raise_clip,
+    send_key, set_address, slots, texts, trame_signals, wait,
 };
 use crate::host::{AppView, FrameHost};
 
@@ -326,14 +326,9 @@ impl Page {
     /// Raise the clipboard event `kind` on the grid, as the browser does after
     /// the chord. Answers whether the grid served it.
     pub(super) async fn raise_clip(&mut self, kind: &str, data: &web_sys::DataTransfer) -> bool {
-        let init = web_sys::ClipboardEventInit::new();
-        init.set_clipboard_data(Some(data));
-        init.set_bubbles(true);
-        init.set_cancelable(true);
-        let event = web_sys::ClipboardEvent::new_with_event_init_dict(kind, &init).unwrap();
-        self.el(".ambre-input").dispatch_event(&event).unwrap();
+        let took = raise_clip(kind, data);
         self.settle().await;
-        event.default_prevented()
+        took
     }
 
     /// Open the menu of the page at `at`, with the right button.

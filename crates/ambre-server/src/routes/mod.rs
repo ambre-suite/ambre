@@ -10,7 +10,9 @@ mod avatar;
 mod calls;
 /// The routes of a space, its channels, their segments and their threads.
 mod channels;
-/// The routes of the account, a document row and its members.
+/// The routes of the members of a document, and of the role of one.
+mod document_members;
+/// The routes of the account, a document row and the search of a user.
 mod documents;
 /// The chain of key links of a document and a rotation with no removal.
 mod key_links;
@@ -60,11 +62,12 @@ pub use channels::{
     list_member_channels, list_space_channels, list_thread_erasures, register_amendments,
     register_thread, take_finalize_lease, take_fold_lease, thread_receipt,
 };
+pub use document_members::{list_document_members, update_document_member_role};
 #[cfg(test)]
 pub use documents::{CreateDocumentRequest, RenameDocumentRequest};
 pub use documents::{
-    create_document, delete_document, get_document, get_pubkeys, list_document_members,
-    list_documents, logout, me, rename_document, search_users, update_document_member_role,
+    create_document, delete_document, get_document, get_pubkeys, list_documents, logout, me,
+    rename_document, search_users,
 };
 pub use keys::{get_master_keys, rotate_master_keys, store_master_keys, store_post_quantum_keys};
 pub use limits::get_limits;

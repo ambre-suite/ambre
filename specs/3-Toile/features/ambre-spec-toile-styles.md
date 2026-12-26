@@ -193,9 +193,9 @@ current entry (`TOILE-UI-397`).
 
 | Surface | Holds |
 |---|---|
-| the side panel, shown on a non-empty selection | fill, border, thickness, opacity; a text block with colour, family, size, the four decorations, the alignment, the place and the lists; the four stacking actions and lock (`features/ambre-spec-toile-z-order.md`) |
+| the side panel, shown on a non-empty selection (`CHROME-164`) | fill, border, thickness, opacity; a text block with colour, family, size, the four decorations, the alignment, the place and the lists; the four stacking actions and lock (`features/ambre-spec-toile-z-order.md`) |
 | the floating bar, above the selection | fill and border, the entry of the text, the combinations over several elements (`TOILE-FEAT-018`), then duplicate, the stacking, lock and delete (`CHROME-338`), after the split of a note right after its paste (`TOILE-UI-532`); over a text under edit, the controls of the text (`TOILE-UI-516`) |
-| the colour chooser, used by both | a swatch grid on the application palette, plus a custom hue and alpha picker |
+| the colour chooser, used by both (`CHROME-252`) | a swatch grid on the application palette, plus a custom hue and alpha picker |
 
 **Where the bar sits.** Anchored to the midpoint of the selection's top edge, in screen space, and recomputed
 from the camera every frame. So it tracks a pan and a zoom without lag. A multi-selection anchors to the union

@@ -202,10 +202,10 @@ picture looks like before its pixels arrive.
 
 | State | What the board shows |
 |---|---|
-| the pixels are resident | the picture, scaled to its box and rotated with it |
+| the pixels are resident | the picture, scaled to its box and rotated with it (`TOILE-IO-050`) |
 | the download is in flight | its thumbnail, at the same box (`TOILE-IO-035`) |
 | there is no thumbnail either | a placeholder box in the element's own style (`TOILE-UI-013`) |
-| the download failed | the same box, and no further request |
+| the download failed | the same box, and no further request (`TOILE-IO-065`) |
 
 **The view chooses which pictures to sharpen.** At each viewport reply it measures the box of each picture on
 screen. A box larger than half the thumbnail wants the stored file. The view lays out in logical pixels, and

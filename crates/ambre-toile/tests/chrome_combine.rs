@@ -208,6 +208,7 @@ async fn the_quick_sheet_combines_the_shapes() {
                     title: Signal::stored(String::new()),
                     subtitle: Signal::stored(String::new()),
                     sections: Signal::stored(Vec::new()),
+                    aside: None,
                 }
                 entries=quick_entries(bar(), model)
                 on_command=Callback::new(move |id| fired.set(Some(id)))
