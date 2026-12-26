@@ -163,39 +163,38 @@ fn a_control_that_names_no_command_has_a_line_of_its_own() {
 }
 
 /// The palette sends the user to the home of a command. So a home that does not
-/// show it is refused, unless a line says why, and that line goes once the home
-/// shows it. A menu of the region counts as the region.
+/// show it is refused, unless `UNTAGGED` holds the command, and a command its
+/// home shows leaves that list. A menu of the region counts as the region.
 #[test]
 fn a_home_that_does_not_show_its_command_is_refused() {
-    let menu = format!("{MENU}\tmenu\tContext menu");
-    let undo = "toile.undo\tgap\tthe owner keeps it out";
-    let mouse = "toile.mouse\tgap\tthe owner keeps it out";
-    let told = |lines: &str| board(FACTS, lines).problems;
-    assert_eq!(
-        told(&format!("{menu}\n{undo}\n{mouse}")),
-        Vec::<String>::new()
-    );
-    let one = told(&format!("{menu}\n{undo}"));
-    assert_eq!(
-        one,
-        [
-            "the palette of toile says \"Mouse\" (toile.mouse) is in the Avatar menu, \
-          which does not show it"
-        ]
-    );
-    let stale = told(&format!(
-        "{menu}\n{undo}\n{mouse}\ntoile.cut\tgap\tno control"
-    ));
+    let list = |id: &'static str| ("way-shown", id);
+    let undo = list("toile.undo | crates/ambre-toile/src/ui/commands.rs#UNTAGGED");
+    let mouse = list("toile.mouse | crates/ambre-toile/src/ui/commands.rs#UNTAGGED");
+    let cut = list("toile.cut | crates/ambre-toile/src/ui/commands.rs#UNTAGGED");
+    let lines = |menu: &str| {
+        format!(
+            "{MENU}\tmenu\t{menu}\ncrates/ambre-toile/src/ui/commands.rs#UNTAGGED\tgap\tno home"
+        )
+    };
+    let told = |more: &[(&'static str, &'static str)], lines: &str| {
+        board(&[FACTS, more].concat(), lines).problems
+    };
+    let context = lines("Context menu");
+    assert_eq!(told(&[undo, mouse], &context), Vec::<String>::new());
+    let one = told(&[undo], &context);
     assert!(
-        stale.len() == 1 && stale[0].contains("the home of toile.cut shows it"),
+        one.len() == 1 && one[0].contains("(toile.mouse) is in the Avatar menu, which does not"),
+        "{one:?}"
+    );
+    let stale = told(&[undo, mouse, cut], &context);
+    assert!(
+        stale.len() == 1 && stale[0].contains("Take it out of UNTAGGED"),
         "{stale:?}"
     );
-    let cell = format!("{MENU}\tmenu\tCell menu\n{undo}\n{mouse}");
-    assert_eq!(told(&cell).len(), 1, "a menu of no region");
-    assert_eq!(
-        told(&format!("{cell}\nin ContextMenu\tmenu\tCell menu")),
-        Vec::<String>::new()
-    );
+    let cell = lines("Cell menu");
+    assert_eq!(told(&[undo, mouse], &cell).len(), 1, "a menu of no region");
+    let part = format!("{cell}\nin ContextMenu\tmenu\tCell menu");
+    assert_eq!(told(&[undo, mouse], &part), Vec::<String>::new());
 }
 
 #[test]

@@ -1,4 +1,5 @@
 use crate::logic::ProseState;
+use crate::logic::gestures;
 use crate::message::DocChar;
 use crate::message::HeadingLevel;
 use crate::message::{BlockInit, ProseCommand};
@@ -304,12 +305,12 @@ fn a_deletion_crossing_a_table_leaves_the_table_standing() {
 #[test]
 fn a_split_carries_the_marks_of_the_text_it_moves() {
     let (mut state, ids) = document_of(&["hello world"]);
-    state.handle_command(ProseCommand::ApplyMark {
-        block_id: ids[0],
-        range: Span::<DocChar>::from_usize_range(0..11),
-        key: "b".into(),
-        value: None,
-    });
+    state.handle_command(gestures::mark(
+        ids[0],
+        Span::<DocChar>::from_usize_range(0..11),
+        "b".into(),
+        None,
+    ));
     let outcome = state.handle_command(ProseCommand::SplitBlock {
         block_id: ids[0],
         pos: Pos::<DocChar>::new(5),
@@ -335,12 +336,12 @@ fn a_split_carries_the_marks_of_the_text_it_moves() {
 #[test]
 fn a_mark_across_the_cut_reaches_both_halves() {
     let (mut state, ids) = document_of(&["hello world"]);
-    state.handle_command(ProseCommand::ApplyMark {
-        block_id: ids[0],
-        range: Span::<DocChar>::from_usize_range(0..11),
-        key: "b".into(),
-        value: None,
-    });
+    state.handle_command(gestures::mark(
+        ids[0],
+        Span::<DocChar>::from_usize_range(0..11),
+        "b".into(),
+        None,
+    ));
     crate::logic::marks::tests::anchor(&mut state, &ids[0], 0..11);
     let outcome = state.handle_command(ProseCommand::SplitBlock {
         block_id: ids[0],
@@ -367,12 +368,12 @@ fn a_mark_across_the_cut_reaches_both_halves() {
 #[test]
 fn a_join_carries_the_marks_of_the_surviving_tail() {
     let (mut state, ids) = document_of(&["hello", "world"]);
-    state.handle_command(ProseCommand::ApplyMark {
-        block_id: ids[1],
-        range: Span::<DocChar>::from_usize_range(0..5),
-        key: "i".into(),
-        value: None,
-    });
+    state.handle_command(gestures::mark(
+        ids[1],
+        Span::<DocChar>::from_usize_range(0..5),
+        "i".into(),
+        None,
+    ));
     state.handle_command(ProseCommand::DeleteRange {
         anchor: (ids[0], Pos::<DocChar>::new(5)),
         focus: (ids[1], Pos::<DocChar>::ZERO),
@@ -423,7 +424,7 @@ fn a_split_code_block_carries_its_language() {
     );
 }
 
-/// `PROSE-FEAT-502`, `PROSE-FEAT-504`: a split on the empty last line of the code ends it. A
+/// `PROSE-FEAT-505`, `PROSE-FEAT-504`: a split on the empty last line of the code ends it. A
 /// paragraph follows, the empty line goes, and one undo brings both back.
 #[test]
 fn a_split_on_the_empty_last_line_of_code_gives_a_paragraph() {

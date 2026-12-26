@@ -61,13 +61,14 @@ impl HttpError {
         code: Option<RefusalCode>,
     ) -> Self {
         use RefusalCode::{
-            AccountDeleted, Forbidden, InTrash, KeyChanged, LogMoved, MembersChanged, SessionEnded,
-            SetupRequired, StorageFull,
+            AccountDeleted, Forbidden, InTrash, KeyChanged, LogMoved, MembersChanged,
+            PayloadTooLarge, SessionEnded, SetupRequired, StorageFull,
         };
         let code = match (status.get(), code) {
             (401, Some(code @ (SessionEnded | AccountDeleted)))
             | (403, Some(code @ (SetupRequired | Forbidden)))
             | (409, Some(code @ (MembersChanged | KeyChanged | LogMoved)))
+            | (413, Some(code @ PayloadTooLarge))
             | (423, Some(code @ InTrash))
             | (507, Some(code @ StorageFull)) => Some(code),
             _ => None,

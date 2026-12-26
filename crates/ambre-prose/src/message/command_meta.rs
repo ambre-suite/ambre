@@ -40,17 +40,6 @@ impl fmt::Debug for ProseCommand {
             Self::Style(command) => command.fmt(f),
             Self::DeleteRange { anchor, focus } => fields!("DeleteRange", anchor, focus),
             Self::SplitBlock { block_id, pos } => fields!("SplitBlock", block_id, pos),
-            Self::ApplyMark {
-                block_id,
-                range,
-                key,
-                value,
-            } => fields!("ApplyMark", block_id, range, key, value),
-            Self::RemoveMark {
-                block_id,
-                range,
-                key,
-            } => fields!("RemoveMark", block_id, range, key),
             Self::InsertBlock {
                 parent_id,
                 after_id,
@@ -85,20 +74,6 @@ impl fmt::Debug for ProseCommand {
                 rows,
                 cols,
             } => fields!("InsertTable", parent_id, after_id, rows, cols),
-            Self::InsertTableRow {
-                table_id,
-                after_row,
-            } => fields!("InsertTableRow", table_id, after_row),
-            Self::DeleteTableRow { row_id } => fields!("DeleteTableRow", row_id),
-            Self::InsertTableCol {
-                table_id,
-                at_col,
-                width,
-            } => fields!("InsertTableCol", table_id, at_col, width),
-            Self::DeleteTableCol {
-                table_id,
-                col_index,
-            } => fields!("DeleteTableCol", table_id, col_index),
             Self::ResizeTableCol {
                 table_id,
                 col_index,
@@ -111,13 +86,6 @@ impl fmt::Debug for ProseCommand {
                 mode,
             } => fields!("MergeTableCells", table_id, start, end, mode),
             Self::UnmergeTableCell { cell_id } => fields!("UnmergeTableCell", cell_id),
-            Self::SetCellStyle {
-                cell_id,
-                bg,
-                valign,
-                border,
-                padding,
-            } => fields!("SetCellStyle", cell_id, bg, valign, border, padding),
             Self::DrawTableBorders(borders) => {
                 f.debug_tuple("DrawTableBorders").field(borders).finish()
             }
@@ -176,13 +144,6 @@ impl fmt::Debug for ProseCommand {
                 max_level,
                 numbered,
             } => fields!("InsertToc", parent_id, after_id, max_level, numbered),
-            Self::InsertImage {
-                parent_id,
-                after_id,
-                content_hash,
-                alt,
-                size,
-            } => fields!("InsertImage", parent_id, after_id, content_hash, alt, size),
             Self::InsertImageFile {
                 parent_id,
                 after_id,
@@ -316,10 +277,6 @@ impl fmt::Debug for ProseCommand {
                 pos,
                 note_text,
             } => texts!("InsertFootnote", block_id, pos; note_text),
-            Self::EditFootnote {
-                footnote_id,
-                new_text,
-            } => texts!("EditFootnote", footnote_id; new_text),
             Self::DeleteFootnote { footnote_id } => fields!("DeleteFootnote", footnote_id),
             Self::AddComment {
                 block_id,
@@ -384,8 +341,6 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::Typeset(_)
             | Self::DeleteRange { .. }
             | Self::SplitBlock { .. }
-            | Self::ApplyMark { .. }
-            | Self::RemoveMark { .. }
             | Self::InsertBlock { .. }
             | Self::DeleteBlock { .. }
             | Self::MoveBlock { .. }
@@ -398,14 +353,9 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::SetParagraphStyle { .. }
             | Self::SetTabStop { .. }
             | Self::InsertTable { .. }
-            | Self::InsertTableRow { .. }
-            | Self::DeleteTableRow { .. }
-            | Self::InsertTableCol { .. }
-            | Self::DeleteTableCol { .. }
             | Self::ResizeTableCol { .. }
             | Self::MergeTableCells { .. }
             | Self::UnmergeTableCell { .. }
-            | Self::SetCellStyle { .. }
             | Self::DrawTableBorders(_)
             | Self::FormatTableCells { .. }
             | Self::InsertTableLines { .. }
@@ -421,7 +371,6 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::StepTableCell { .. }
             | Self::InsertToc { .. }
             | Self::UpdateTocConfig { .. }
-            | Self::InsertImage { .. }
             | Self::InsertImageFile { .. }
             | Self::InsertPictures { .. }
             | Self::ResizeImage { .. }
@@ -460,7 +409,6 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::SetDefaultFont { .. }
             | Self::SeedNewDocument
             | Self::InsertFootnote { .. }
-            | Self::EditFootnote { .. }
             | Self::DeleteFootnote { .. }
             | Self::AddComment { .. }
             | Self::ReplyToComment { .. }
@@ -545,9 +493,9 @@ impl ProseCommand {
 
     /// What a refusal calls this command when it tells the author
     /// (`PROSE-105`). The match is exhaustive, so a command added to the enum
-    /// does not compile until it has a name a reader understands. This
-    /// method, the `name` of each family of commands and the constants above
-    /// alone build one. So a refusal names only a command that exists.
+    /// does not compile until it has a name a reader understands. A command
+    /// name is built here, in the `name` of each family of commands and in the
+    /// constants above. So a refusal names only a command that exists.
     #[must_use]
     pub fn name(&self) -> StaticKey<CommandNames> {
         StaticKey::new(match self {
@@ -558,8 +506,6 @@ impl ProseCommand {
             Self::DeleteText { .. } => "deleting text",
             Self::DeleteRange { .. } => "deleting the selection",
             Self::SplitBlock { .. } => "splitting the block",
-            Self::ApplyMark { .. } => "applying the style",
-            Self::RemoveMark { .. } => "removing the style",
             Self::InsertBlock { .. } => "inserting a block",
             Self::DeleteBlock { .. } => "deleting the block",
             Self::MoveBlock { .. } => "moving the block",
@@ -572,14 +518,9 @@ impl ProseCommand {
             Self::SetParagraphStyle { .. } => "setting the paragraph style",
             Self::SetTabStop { .. } => "setting a tab stop",
             Self::InsertTable { .. } => "inserting a table",
-            Self::InsertTableRow { .. } => "inserting a row",
-            Self::DeleteTableRow { .. } => "deleting the row",
-            Self::InsertTableCol { .. } => "inserting a column",
-            Self::DeleteTableCol { .. } => "deleting the column",
             Self::ResizeTableCol { .. } => "resizing the column",
             Self::MergeTableCells { .. } => "merging the cells",
             Self::UnmergeTableCell { .. } => "unmerging the cells",
-            Self::SetCellStyle { .. } => "styling the cell",
             Self::DrawTableBorders(_) => "drawing the borders",
             Self::FormatTableCells { .. } => "formatting the cells",
             Self::InsertTableLines { .. } => "inserting the lines",
@@ -595,9 +536,7 @@ impl ProseCommand {
             Self::StepTableCell { .. } => "moving to another cell",
             Self::InsertToc { .. } => "inserting a table of contents",
             Self::UpdateTocConfig { .. } => "changing the table of contents",
-            Self::InsertImage { .. }
-            | Self::InsertImageFile { .. }
-            | Self::InsertPictures { .. } => {
+            Self::InsertImageFile { .. } | Self::InsertPictures { .. } => {
                 return Self::INSERT_IMAGE_NAME;
             }
             Self::ResizeImage { .. } => "resizing the picture",
@@ -637,7 +576,6 @@ impl ProseCommand {
             Self::SetDefaultFont { .. } => "setting the default font",
             Self::SeedNewDocument => "setting the defaults of a new document",
             Self::InsertFootnote { .. } => "inserting a footnote",
-            Self::EditFootnote { .. } => "editing the footnote",
             Self::DeleteFootnote { .. } => "deleting the footnote",
             Self::AddComment { .. } => "adding a comment",
             Self::ReplyToComment { .. } => return Self::REPLY_TO_COMMENT_NAME,

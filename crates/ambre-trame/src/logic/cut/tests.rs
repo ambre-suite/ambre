@@ -19,11 +19,7 @@ fn book(cells: &[(CellPos, &str)]) -> TrameState {
 }
 
 fn write(st: &mut TrameState, at: CellPos, text: &str) -> TrameOutcome {
-    st.handle_command(TrameCommand::SetCellText {
-        row: at.row,
-        col: at.col,
-        text: text.to_owned(),
-    })
+    st.enter_text(at.row, at.col, text.to_owned())
 }
 
 fn select(st: &mut TrameState, rect: CellRect, kind: SelectionKind) {
@@ -284,15 +280,12 @@ fn a_formula_under_a_merge_follows_the_block() {
         }
         let rows = rect(6, 0, 7, 0);
         select(&mut st, rows, SelectionKind::Cells);
-        st.handle_command(TrameCommand::MergeCells { rect: rows });
+        st.merge_rect(rows);
         write(&mut st, at(7, 0), "=Sheet1!A2*10");
         st.handle_command(TrameCommand::ActivateSheet { sheet_id: first });
         shift(&mut st, rect(1, 0, 1, 0), at(4, 4));
         st.handle_command(TrameCommand::ActivateSheet { sheet_id: second });
-        st.handle_command(TrameCommand::UnmergeCells {
-            row: Pos::new(6),
-            col: Pos::ZERO,
-        });
+        st.unmerge_at(Pos::new(6), Pos::ZERO);
         let (value, text) = shows(&mut st, at(7, 0));
         assert_eq!(value, "30", "{text}, elsewhere: {elsewhere}");
     }
@@ -334,16 +327,12 @@ fn a_cut_that_can_no_longer_move_pastes_a_copy() {
 fn a_cut_follows_its_lines_until_the_paste() {
     let mut st = book(&[(at(0, 0), "2"), (at(1, 0), "=A1"), (at(1, 1), "=A2")]);
     let held = cut(&mut st, rect(1, 0, 1, 0));
-    st.handle_command(TrameCommand::InsertRow {
-        at: Pos::<Row>::ZERO,
-    });
+    st.insert_line(Pos::<Row>::ZERO);
     paste(&mut st, at(5, 5), held);
     assert_eq!(shows(&mut st, at(5, 5)), shown("2", "=A2"));
     assert_eq!(shows(&mut st, at(2, 1)), shown("2", "=F6"));
     // The references bind to lines: an insert after the move moves them.
-    st.handle_command(TrameCommand::InsertRow {
-        at: Pos::<Row>::ZERO,
-    });
+    st.insert_line(Pos::<Row>::ZERO);
     assert_eq!(shows(&mut st, at(6, 5)), shown("2", "=A3"));
     assert_eq!(shows(&mut st, at(3, 1)), shown("2", "=F7"));
 }
@@ -365,9 +354,7 @@ fn whole_columns_move_with_their_references() {
 fn a_merge_moves_whole_or_refuses_the_move() {
     let mut st = book(&[(at(0, 0), "1"), (at(6, 0), "7")]);
     for master in [at(0, 0), at(6, 0)] {
-        st.handle_command(TrameCommand::MergeCells {
-            rect: span(1, 2).block_at(master),
-        });
+        st.merge_rect(span(1, 2).block_at(master));
     }
     let before = content(&st);
     for (from, to, why) in [
@@ -405,14 +392,12 @@ fn upto(max: f64) -> ValidationKind {
 #[test]
 fn a_data_rule_judges_the_move_and_moves_with_its_block() {
     let mut st = book(&[(at(0, 0), "1"), (at(1, 0), "50")]);
-    let sheet_id = st.active_sheet.clone();
-    st.handle_command(TrameCommand::AddValidation {
-        sheet_id: sheet_id.clone(),
-        range: rect(4, 0, 6, 0),
-        kind: upto(9.0),
-        on_invalid: ValidationOnInvalid::Reject,
-        message: String::new(),
-    });
+    st.validate(
+        rect(4, 0, 6, 0),
+        upto(9.0),
+        ValidationOnInvalid::Reject,
+        String::new(),
+    );
     let before = content(&st);
     let out = shift(&mut st, rect(0, 0, 1, 0), at(4, 0));
     assert!(
@@ -424,13 +409,12 @@ fn a_data_rule_judges_the_move_and_moves_with_its_block() {
     );
     assert_eq!(content(&st), before, "nothing is written");
 
-    st.handle_command(TrameCommand::AddValidation {
-        sheet_id: sheet_id.clone(),
-        range: rect(0, 0, 1, 0),
-        kind: upto(99.0),
-        on_invalid: ValidationOnInvalid::Reject,
-        message: String::new(),
-    });
+    st.validate(
+        rect(0, 0, 1, 0),
+        upto(99.0),
+        ValidationOnInvalid::Reject,
+        String::new(),
+    );
     shift(&mut st, rect(0, 0, 1, 0), at(0, 3));
     let rules: Vec<CellRect> = st.validations().iter().map(|r| r.rect).collect();
     assert!(rules.contains(&rect(0, 3, 1, 3)), "{rules:?}");
@@ -442,14 +426,12 @@ fn a_data_rule_judges_the_move_and_moves_with_its_block() {
 #[test]
 fn the_rule_of_a_block_does_not_judge_its_own_move() {
     let mut st = book(&[(at(0, 0), "100"), (at(1, 0), "50")]);
-    let sheet_id = st.active_sheet.clone();
-    st.handle_command(TrameCommand::AddValidation {
-        sheet_id,
-        range: rect(0, 0, 1, 0),
-        kind: upto(60.0),
-        on_invalid: ValidationOnInvalid::Reject,
-        message: String::new(),
-    });
+    st.validate(
+        rect(0, 0, 1, 0),
+        upto(60.0),
+        ValidationOnInvalid::Reject,
+        String::new(),
+    );
     shift(&mut st, rect(0, 0, 1, 0), at(1, 0));
     assert_eq!(shows(&mut st, at(1, 0)).0, "100");
     assert_eq!(shows(&mut st, at(2, 0)).0, "50");
@@ -465,14 +447,12 @@ fn a_landing_rule_replaces_the_rules_it_covers() {
     let ruled = |target: CellRect, own: Option<CellRect>| {
         let mut st = book(&[(at(0, 0), "1"), (at(1, 0), "2")]);
         for range in own.into_iter().chain([target]) {
-            let sheet_id = st.active_sheet.clone();
-            st.handle_command(TrameCommand::AddValidation {
-                sheet_id,
+            st.validate(
                 range,
-                kind: upto(60.0),
-                on_invalid: ValidationOnInvalid::Reject,
-                message: String::new(),
-            });
+                upto(60.0),
+                ValidationOnInvalid::Reject,
+                String::new(),
+            );
         }
         shift(&mut st, rect(0, 0, 1, 0), at(4, 0));
         let mut rules: Vec<CellRect> = st.validations().iter().map(|r| r.rect).collect();
@@ -682,13 +662,13 @@ fn two_peers_that_cut_one_block_leave_it_at_both_places() {
 fn a_row_deleted_during_a_move_takes_its_own_cells_alone() {
     let (mut ada, mut bob) = two(&grid());
     shift(&mut ada, rect(1, 0, 1, 0), at(5, 4));
-    bob.handle_command(TrameCommand::DeleteRow { at: Pos::new(1) });
+    bob.delete_line(Pos::<Row>::new(1));
     meet(&mut ada, &mut bob);
     assert_eq!(shows(&mut ada, at(4, 4)).0, "3", "the value left the row");
 
     let (mut ada, mut bob) = two(&grid());
     shift(&mut ada, rect(1, 0, 1, 0), at(5, 4));
-    bob.handle_command(TrameCommand::DeleteRow { at: Pos::new(5) });
+    bob.delete_line(Pos::<Row>::new(5));
     meet(&mut ada, &mut bob);
     let reader = shows(&mut ada, at(0, 1)).0;
     assert_eq!(reader, "#REF!", "the reader names a gone row");
@@ -742,16 +722,15 @@ fn a_move_past_the_grid_writes_nothing() {
 fn a_list_rule_follows_the_range_it_reads() {
     let mut st = book(&[(at(0, 0), "red"), (at(1, 0), "blue")]);
     let sheet_id = st.active_sheet.clone();
-    st.handle_command(TrameCommand::AddValidation {
-        sheet_id: sheet_id.clone(),
-        range: rect(4, 4, 4, 4),
-        kind: ValidationKind::ListRange {
+    st.validate(
+        rect(4, 4, 4, 4),
+        ValidationKind::ListRange {
             sheet: sheet_id.clone(),
             range: rect(0, 0, 1, 0),
         },
-        on_invalid: ValidationOnInvalid::Reject,
-        message: String::new(),
-    });
+        ValidationOnInvalid::Reject,
+        String::new(),
+    );
     shift(&mut st, rect(0, 0, 1, 0), at(2, 2));
     write(&mut st, at(4, 4), "blue");
     assert_eq!(shows(&mut st, at(4, 4)).0, "blue", "the list holds it");

@@ -26,6 +26,7 @@ fn handler() -> ToileHandler {
         toasts: Toasts::new(),
         dialogs: ToileDialogs::new(),
         scope: RwSignal::new(Default::default()),
+        live_start: RwSignal::new(ambre_toile::message::Broadcast::Broadcasting),
     }
 }
 

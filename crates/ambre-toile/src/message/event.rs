@@ -160,7 +160,7 @@ pub enum ToileEvent {
     /// state.
     FollowingChanged(Option<Id<User>>),
     /// A target's reaction set changed (`toile-reactions`): the UI
-    /// re-reads the derived count for this target. Emitted on a local `React`; the
+    /// re-reads the derived count for this target. Emitted on a local `ReactAll`; the
     /// derived count is never carried in the CRDT, only recomputed on read.
     ReactionsUpdated(Id<Element>),
     /// A thread changed (`toile-comments`): created, replied to, edited or

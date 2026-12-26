@@ -40,7 +40,7 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `PROSE-UI-654` | `POST` | Enter in a code block MUST start a new line of the same block. | this spec section 3 | `ambre_app::shell::prose_code::enter_keeps_the_code_in_one_block_until_an_empty_line` -- wasm tier | none | verified |
 | `PROSE-UI-655` | `POST` | Enter on the empty last line of a code block MUST move the caret to a paragraph after it. | this spec section 3 | `ambre_app::shell::prose_code::enter_keeps_the_code_in_one_block_until_an_empty_line` -- wasm tier | none | verified |
-| `PROSE-FEAT-502` | `POST` | A split on the empty last line of a code block MUST take that line off and give a paragraph, as one undo step. | this spec section 3 | `ambre_prose::logic::text::tests::a_split_on_the_empty_last_line_of_code_gives_a_paragraph` | none | verified |
+| `PROSE-FEAT-505` | `POST` | A split on the empty last line of a code block MUST take that line off and give a paragraph, as one undo step. | this spec section 3 | `ambre_prose::logic::text::tests::a_split_on_the_empty_last_line_of_code_gives_a_paragraph` | none | verified |
 | `PROSE-FEAT-504` | `FRAME` | Leaving a code block MUST NOT change its language or another block. | this spec section 3 | `ambre_prose::logic::text::tests::a_split_on_the_empty_last_line_of_code_gives_a_paragraph` | none | verified |
 
 * **Budget.** none of its own. A frame reads the names of the pages in view alone, inside the frame
@@ -111,7 +111,7 @@ page the name stands in the margin.
 **Steps, for Enter in a code block:**
 
 1. with the caret on an empty last line, the block is split at its end. The empty line goes, and a
-   paragraph follows (`PROSE-FEAT-502`);
+   paragraph follows (`PROSE-FEAT-505`);
 2. anywhere else, a line end is written at the caret, and the listing stays one block
    (`PROSE-UI-654`).
 

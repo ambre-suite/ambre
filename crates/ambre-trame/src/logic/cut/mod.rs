@@ -22,6 +22,8 @@ mod marks;
 mod writes;
 
 pub(super) use held::HeldCut;
+pub(super) use marks::Mark;
+pub(super) use writes::{Step, Writes};
 
 /// The unit tests of the move of a block.
 #[cfg(test)]

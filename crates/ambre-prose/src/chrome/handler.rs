@@ -28,6 +28,7 @@ use crate::ui::commands::{
     heading_level, mark_key, paragraph_align,
 };
 use crate::ui::panel;
+use crate::ui::review::{ReviewMsg, ReviewState};
 
 /// The rows the find panel opens with under the command `id`.
 fn find_mode(id: StaticKey<Commands>) -> Option<ambre_chrome::FindMode> {
@@ -60,6 +61,9 @@ pub struct ProseHandler {
     pub style_ask: RwSignal<Option<StaticKey<Commands>>>,
     /// Whether the headings list shows (`PROSE-UI-561`).
     pub headings_list: RwSignal<crate::ui::headings::HeadingsList>,
+    /// The Review view, which the panel shows in place of its sections
+    /// (`PROSE-UI-663`).
+    pub review: RwSignal<ReviewState>,
     /// The page's clock: an import dates a reply the file leaves undated at
     /// the moment the user chose the file.
     pub now: fn() -> ambre_core::Instant<ambre_core::Authored>,
@@ -87,9 +91,20 @@ impl ProseHandler {
             page_setup: signals.page_setup,
             style_ask: signals.style_ask,
             headings_list: signals.headings_list,
+            review: signals.review,
             now,
             zone,
         }
+    }
+}
+
+impl ProseHandler {
+    /// Show the review, or close it for a command whose answer is in the
+    /// sections the review covers. Neither sends anything.
+    fn show_review(&self, msg: ReviewMsg) {
+        self.review.update(|state| {
+            state.update(msg);
+        });
     }
 }
 
@@ -144,6 +159,8 @@ impl CommandHandler for ProseHandler {
             || crate::ui::slash::inserted(id).is_some()
             || crate::ui::commands::BAND_MENU.contains(&id)
             || matches!(id, CONTENTS_NUMBERS | CONTENTS_DELETE | PICTURE_DELETE)
+            || crate::ui::commands::NOTE_MENU.contains(&id)
+            || id == crate::ui::commands::FOOTNOTE
             || crate::ui::toolbar::BarPrompt::of(id).is_some()
             || matches!(id, UNDO | REDO)
         {
@@ -163,6 +180,7 @@ impl CommandHandler for ProseHandler {
         // selection and the style it shows (`PROSE-STYLE-023`).
         if crate::ui::commands::STYLE_COMMANDS.contains(&id) {
             self.style_ask.set(Some(id));
+            self.show_review(ReviewMsg::Close);
             ambre_chrome::show_panel();
             return Vec::new();
         }
@@ -191,6 +209,12 @@ impl CommandHandler for ProseHandler {
         }
         if id == crate::ui::commands::PAGE_SETUP {
             self.page_setup.set(crate::ui::panel::PageSetup::Shown);
+            self.show_review(ReviewMsg::Close);
+            ambre_chrome::show_panel();
+            return Vec::new();
+        }
+        if id == crate::ui::commands::SHOW_REVIEW {
+            self.show_review(ReviewMsg::Show);
             ambre_chrome::show_panel();
             return Vec::new();
         }
@@ -324,9 +348,12 @@ impl CommandHandler for ProseHandler {
         // reloads the page on `Ctrl+Shift+R` and opens a console on
         // `Ctrl+Shift+J`. A chrome field has no paragraph, so it aligns
         // nothing (`CHROME-455`, `CHROME-456`).
-        // The chords of the format copy and of a heading level take the key
-        // the same way.
-        if paragraph_align(id).is_some() || format_step(id).is_some() || heading_level(id).is_some()
+        // The chords of the format copy, of a heading level and of a footnote
+        // take the key the same way.
+        if paragraph_align(id).is_some()
+            || format_step(id).is_some()
+            || heading_level(id).is_some()
+            || id == crate::ui::commands::FOOTNOTE
         {
             if target == ambre_chrome::KeyTarget::Canvas {
                 self.format.set(Some(id));

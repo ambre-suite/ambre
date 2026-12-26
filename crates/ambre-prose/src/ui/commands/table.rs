@@ -6,6 +6,8 @@ use super::blocks::*;
 use super::cells::*;
 use super::headings::*;
 use super::ids::*;
+use super::notes::*;
+use super::review::*;
 use super::titles::*;
 use ambre_commands::{Command, ExportGlyph, Home, KeyBinding, KeyChar, Keymap};
 use ambre_core::{Commands, Icons, StaticKey};
@@ -83,6 +85,28 @@ const fn export_row(
         glyph,
     }
 }
+
+/// The commands whose home region does not show them. The palette names the
+/// home of a command as the place to find it, so it tags none of these
+/// (`CHROME-157`). `just commands` holds the list against the controls
+/// (`ARCH-155`).
+pub const UNTAGGED: &[StaticKey<Commands>] = &[
+    PALETTE,
+    REPLACE,
+    UNDO,
+    REDO,
+    SAVE_FILE,
+    IMPORT_HTML,
+    IMPORT_MARKDOWN,
+    IMPORT_ODT,
+    IMPORT_WORD,
+    PASTE_PLAIN,
+    FORMATTING_MARKS,
+    StaticKey::<Commands>::new("prose.paragraph.heading_3"),
+    StaticKey::<Commands>::new("prose.paragraph.heading_4"),
+    StaticKey::<Commands>::new("prose.paragraph.heading_5"),
+    StaticKey::<Commands>::new("prose.paragraph.heading_6"),
+];
 
 /// Every command Prose contributes, described once.
 pub const COMMANDS: &[Command] = &[
@@ -196,6 +220,7 @@ pub const COMMANDS: &[Command] = &[
         home: Home::CreationBar,
         description: None,
     },
+    FOOTNOTE_ENTRY,
     Command {
         id: COMMENT,
         title: COMMENT_TITLE,
@@ -563,38 +588,12 @@ pub const COMMANDS: &[Command] = &[
         home: Home::ContextMenu,
         description: None,
     },
-    Command {
-        id: ACCEPT_SUGGESTION,
-        title: ACCEPT_SUGGESTION_TITLE,
-        icon: Some(StaticKey::<Icons>::new("suggestion-accept")),
-        trigger: ambre_commands::Trigger::Chords,
-        keybindings: &[],
-        category: REVIEW,
-        home: Home::ContextPanel,
-        description: None,
-    },
-    Command {
-        id: REJECT_SUGGESTION,
-        title: REJECT_SUGGESTION_TITLE,
-        icon: Some(StaticKey::<Icons>::new("suggestion-reject")),
-        trigger: ambre_commands::Trigger::Chords,
-        keybindings: &[],
-        category: REVIEW,
-        home: Home::ContextPanel,
-        description: None,
-    },
-    Command {
-        id: SUGGEST_CHANGES,
-        title: SUGGEST_CHANGES_TITLE,
-        icon: Some(StaticKey::<Icons>::new("file-document-edit-outline")),
-        // `Ctrl+Shift+E` centres a paragraph, as in Google Docs, so the
-        // mode takes the chord Docs gives it.
-        trigger: ambre_commands::Trigger::Chords,
-        keybindings: &[SUGGEST_CHANGES_CHORD],
-        category: REVIEW,
-        home: Home::StatusBar,
-        description: None,
-    },
+    FOOTNOTE_CALL_ENTRY,
+    DELETE_FOOTNOTE_ENTRY,
+    SHOW_REVIEW_ENTRY,
+    ACCEPT_SUGGESTION_ENTRY,
+    REJECT_SUGGESTION_ENTRY,
+    SUGGEST_CHANGES_ENTRY,
     Command {
         id: FIND,
         title: FIND_TITLE,
@@ -787,6 +786,7 @@ pub fn bind_keys(keymap: &mut Keymap) {
             FORMATTING_MARKS,
             COPY_FORMAT,
             PASTE_FORMAT,
+            FOOTNOTE,
         ])
     {
         if let Some(chord) = ambre_commands::find(COMMANDS, id).and_then(Command::chord) {

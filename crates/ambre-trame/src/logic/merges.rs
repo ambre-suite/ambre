@@ -119,16 +119,6 @@ impl TrameState {
         Ok(())
     }
 
-    /// Split the merge whose rectangle contains `at`, restoring covered
-    /// cells (and any masked value). A no-op when the cell is not in a merge.
-    pub(super) fn unmerge_cells(&mut self, at: CellPos) -> TrameOutcome {
-        if !self.delete_merge_at(at) {
-            return TrameOutcome::display_only(vec![]);
-        }
-        self.doc.commit();
-        self.after_merge_change()
-    }
-
     /// Split every merge intersecting the tracked selection rectangle. The
     /// context-menu intent resolves against the whole selection, not just the
     /// active cell, so one step splits every merge the selection touches.

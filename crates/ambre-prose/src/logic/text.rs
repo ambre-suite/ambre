@@ -319,7 +319,7 @@ impl ProseState {
             .flatten();
         let body_after_heading = block_type == BlockType::Heading && pos == len;
         // A split on the empty last line of the code ends it. A paragraph
-        // follows, and the empty line goes (`PROSE-FEAT-502`).
+        // follows, and the empty line goes (`PROSE-FEAT-505`).
         let leaves_code = block_type == BlockType::CodeBlock
             && pos == len
             && body

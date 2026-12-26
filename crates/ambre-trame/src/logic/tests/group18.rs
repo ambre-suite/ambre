@@ -3,15 +3,11 @@
 // the data validations, the conditional formats and the personal filter views.
 
 use super::*;
-use crate::message::{ValidationKind, ValidationOnInvalid};
+use crate::message::{ValidationKind, ValidationOnInvalid, ValidationTone};
 use ambre_bus::CellRect;
 
 fn set(state: &mut TrameState, row: u32, col: u32, text: &str) {
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(row),
-        col: Pos::<Col>::new(col),
-        text: text.to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(row), Pos::<Col>::new(col), text.to_owned());
 }
 
 fn default_sheet() -> Id<Sheet> {
@@ -20,20 +16,17 @@ fn default_sheet() -> Id<Sheet> {
 
 /// Filter column `col` of the active sheet to the values above `value`.
 fn keep_above(state: &mut TrameState, col: u32, value: &str) -> TrameOutcome {
-    state.handle_command(TrameCommand::ApplyFilter {
-        sheet_id: default_sheet(),
-        col: Pos::<Col>::new(col),
-        kind: FilterKind::Condition {
+    state.filter_column(
+        Pos::<Col>::new(col),
+        FilterKind::Condition {
             op: FilterOp::Gt,
             value: value.to_owned(),
         },
-    })
+    )
 }
 
 fn clear(state: &mut TrameState) -> TrameOutcome {
-    state.handle_command(TrameCommand::ClearFilter {
-        sheet_id: default_sheet(),
-    })
+    state.unfilter()
 }
 
 /// Two peers on one workbook, each with its own peer id.
@@ -82,14 +75,13 @@ fn each_subtotal_number_folds_the_shown_rows() {
         set(&mut state, row, 3, &format!("=SUBTOTAL({code},A1:A4)"));
     }
     // Hide the row of 100; keep 2, 4 and the text, which `Gt` keeps as text.
-    state.handle_command(TrameCommand::ApplyFilter {
-        sheet_id: default_sheet(),
-        col: Pos::<Col>::new(0),
-        kind: FilterKind::Condition {
+    state.filter_column(
+        Pos::<Col>::new(0),
+        FilterKind::Condition {
             op: FilterOp::Ne,
             value: "100".to_owned(),
         },
-    });
+    );
     let read: Vec<String> = (0..11).map(|row| read_cell(&mut state, row, 3)).collect();
     let want = [
         "3",
@@ -194,16 +186,15 @@ fn validate(
     on_invalid: ValidationOnInvalid,
 ) -> TrameOutcome {
     let (r1, c1, r2, c2) = range;
-    state.handle_command(TrameCommand::AddValidation {
-        sheet_id: default_sheet(),
-        range: CellRect::spanning(
+    state.validate(
+        CellRect::spanning(
             CellPos::new(Pos::<Row>::new(r1), Pos::<Col>::new(c1)),
             CellPos::new(Pos::<Row>::new(r2), Pos::<Col>::new(c2)),
         ),
         kind,
         on_invalid,
-        message: String::new(),
-    })
+        String::new(),
+    )
 }
 
 /// A list of the words `a` and `b`.
@@ -239,11 +230,7 @@ fn a_reject_rule_blocks_the_write_and_names_the_rule() {
         a_or_b(),
         ValidationOnInvalid::Reject,
     );
-    let out = state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "c".to_owned(),
-    });
+    let out = state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "c".to_owned());
     assert!(out.update.is_none(), "no delta");
     assert_eq!(validation_message(&out), Some((true, "a, b".to_owned())));
     assert_eq!(read_raw(&mut state, 0, 0), "a", "the cell keeps its text");
@@ -262,19 +249,14 @@ fn a_reject_rule_blocks_the_write_and_names_the_rule() {
     });
     assert!(out.update.is_none() && validation_message(&out).is_some());
     assert_eq!(read_raw(&mut state, 3, 0), "");
-    let out = state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(3),
-        col: Pos::<Col>::new(0),
-        text: "B".to_owned(),
-    });
+    let out = state.enter_text(Pos::<Row>::new(3), Pos::<Col>::new(0), "B".to_owned());
     assert!(out.update.is_some() && validation_message(&out).is_none());
     // A cell outside the range takes anything.
     set(&mut state, 10, 0, "c");
     assert_eq!(read_raw(&mut state, 10, 0), "c");
 }
 
-/// A `Warn` rule writes the value and warns beside it; an `Info` rule writes
-/// it and says nothing (`TRAME-FEAT-021`).
+/// A `Warn` rule writes the value and warns beside it (`TRAME-FEAT-021`).
 #[test]
 fn a_warn_rule_writes_and_warns() {
     let mut state = TrameState::new();
@@ -287,29 +269,69 @@ fn a_warn_rule_writes_and_warns() {
         },
         ValidationOnInvalid::Warn,
     );
-    validate(
-        &mut state,
-        (0, 1, 0, 1),
-        a_or_b(),
-        ValidationOnInvalid::Info,
-    );
-    let out = state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(0),
-        text: "11".to_owned(),
-    });
+    let out = state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "11".to_owned());
     assert!(out.update.is_some(), "the write lands");
     assert_eq!(
         validation_message(&out),
         Some((false, "1 <= x <= 10".to_owned()))
     );
     assert_eq!(read_cell(&mut state, 0, 0), "11");
-    let out = state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(0),
-        col: Pos::<Col>::new(1),
-        text: "c".to_owned(),
-    });
-    assert!(out.update.is_some() && validation_message(&out).is_none());
+}
+
+/// The tone and the message of each notice of `out`.
+fn notices(out: &TrameOutcome) -> Vec<(ValidationTone, String)> {
+    out.display
+        .iter()
+        .filter_map(|e| match e {
+            TrameEvent::ValidationWarning { tone, message, .. } => Some((*tone, message.clone())),
+            _ => None,
+        })
+        .collect()
+}
+
+/// An `Info` rule writes the value and shows its message as a plain notice,
+/// or the rule itself when the author wrote none (`TRAME-FEAT-101`).
+#[test]
+fn an_info_rule_writes_and_shows_its_message() {
+    let mut state = TrameState::new();
+    validate(
+        &mut state,
+        (0, 0, 9, 0),
+        a_or_b(),
+        ValidationOnInvalid::Info,
+    );
+    let out = state.enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "c".to_owned());
+    assert!(out.update.is_some(), "the write lands");
+    assert_eq!(read_cell(&mut state, 0, 0), "c");
+    assert_eq!(
+        notices(&out),
+        [(ValidationTone::Information, "a, b".to_owned())]
+    );
+    let out = state.enter_text(Pos::<Row>::new(1), Pos::<Col>::new(0), "a".to_owned());
+    assert_eq!(notices(&out), [], "a value the rule admits shows nothing");
+}
+
+/// A paste over an `Info` rule, then a `Warn` rule, shows the warning alone
+/// (`TRAME-FEAT-082`).
+#[test]
+fn a_warning_comes_before_a_message_of_the_same_paste() {
+    let mut state = TrameState::new();
+    validate(
+        &mut state,
+        (0, 0, 0, 0),
+        a_or_b(),
+        ValidationOnInvalid::Info,
+    );
+    validate(
+        &mut state,
+        (1, 0, 1, 0),
+        ValidationKind::List(vec!["x".to_owned()]),
+        ValidationOnInvalid::Warn,
+    );
+    let out = state.paste_plain("no\nno");
+    assert_eq!(read_cell(&mut state, 0, 0), "no");
+    assert_eq!(read_cell(&mut state, 1, 0), "no");
+    assert_eq!(notices(&out), [(ValidationTone::Warning, "x".to_owned())]);
 }
 
 /// Each stored kind admits what it names and refuses the rest; a clear and
@@ -345,19 +367,16 @@ fn each_validation_kind_admits_what_it_names() {
             ValidationOnInvalid::Reject,
         );
         for (row, text) in (0..).zip(good.iter().chain(["=1/0", ""].iter())) {
-            let out = state.handle_command(TrameCommand::SetCellText {
-                row: Pos::<Row>::new(row),
-                col: Pos::<Col>::new(col),
-                text: (*text).to_owned(),
-            });
+            let out = state.enter_text(
+                Pos::<Row>::new(row),
+                Pos::<Col>::new(col),
+                (*text).to_owned(),
+            );
             assert!(validation_message(&out).is_none(), "{text} passes");
         }
         for text in bad.iter() {
-            let out = state.handle_command(TrameCommand::SetCellText {
-                row: Pos::<Row>::new(5),
-                col: Pos::<Col>::new(col),
-                text: (*text).to_owned(),
-            });
+            let out =
+                state.enter_text(Pos::<Row>::new(5), Pos::<Col>::new(col), (*text).to_owned());
             assert!(out.update.is_none(), "{text} is refused");
         }
     }
@@ -417,11 +436,7 @@ fn a_rule_is_stored_whole_and_replaced_by_an_overlap() {
     reloaded
         .import_snapshot(&state.export_snapshot())
         .expect("the snapshot reads");
-    let out = reloaded.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(99_999),
-        col: Pos::<Col>::new(2),
-        text: "c".to_owned(),
-    });
+    let out = reloaded.enter_text(Pos::<Row>::new(99_999), Pos::<Col>::new(2), "c".to_owned());
     assert!(
         validation_message(&out).is_some(),
         "the rule reaches the last row"
@@ -441,9 +456,9 @@ fn a_rule_is_stored_whole_and_replaced_by_an_overlap() {
     assert!(reloaded.validations().is_empty());
 }
 
-/// A kind this build does not store, and a sheet off screen, are refused.
+/// A kind this build does not store is refused.
 #[test]
-fn an_unstored_kind_or_an_off_screen_sheet_is_refused() {
+fn an_unstored_kind_is_refused() {
     let mut state = TrameState::new();
     let out = validate(
         &mut state,
@@ -458,14 +473,6 @@ fn an_unstored_kind_or_an_off_screen_sheet_is_refused() {
             refusal: crate::message::TrameRefusal::RuleNotSupported
         }
     )));
-    let out = state.handle_command(TrameCommand::AddValidation {
-        sheet_id: Id::<Sheet>::from_text("nope".to_owned()),
-        range: CellRect::cell(CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0))),
-        kind: a_or_b(),
-        on_invalid: ValidationOnInvalid::Reject,
-        message: String::new(),
-    });
-    assert!(out.update.is_none());
 }
 
 /// A red fill on a bold face, the style a test rule applies.
@@ -619,15 +626,9 @@ fn a_formula_rule_reads_from_the_cell_tested() {
         0,
     );
     assert_eq!(fills(&state, 1, 3), vec![RED, None, RED]);
-    state.handle_command(TrameCommand::InsertRow {
-        at: Pos::<Row>::new(0),
-    });
+    state.insert_line(Pos::<Row>::new(0));
     assert_eq!(fills(&state, 1, 4), vec![None, RED, None, RED]);
-    let out = state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(2),
-        col: Pos::<Col>::new(0),
-        text: "9".to_owned(),
-    });
+    let out = state.enter_text(Pos::<Row>::new(2), Pos::<Col>::new(0), "9".to_owned());
     let repainted = out.display.iter().find_map(|e| match e {
         TrameEvent::CellsChanged { range, .. } => Some(*range),
         _ => None,

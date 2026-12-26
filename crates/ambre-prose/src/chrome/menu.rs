@@ -11,8 +11,9 @@ use leptos::prelude::*;
 use super::ProseSignals;
 use crate::ui::annotate::SpellingMenu;
 use crate::ui::commands::{
-    COMMANDS, CONTENTS_MENU, CONTEXT_MENU, COPY, CUT, MENU_CLIPBOARD, MENU_GROUP_ENDS,
-    PICTURE_MENU, SPELLING_COMMANDS, SpellingRow, TABLE_CONTEXT_MENU, spelling_rows,
+    COMMANDS, CONTENTS_MENU, CONTEXT_MENU, COPY, CUT, DELETE_FOOTNOTE, MENU_CLIPBOARD,
+    MENU_GROUP_ENDS, NOTE_MENU, PICTURE_MENU, SPELLING_COMMANDS, SpellingRow, TABLE_CONTEXT_MENU,
+    spelling_rows,
 };
 use crate::ui::panel::TableFocus;
 
@@ -136,11 +137,32 @@ pub fn page_entries(signals: ProseSignals) -> Vec<MenuEntry> {
     if contents.is_some() {
         return block_entries(&CONTENTS_MENU, MenuSelection::Caret);
     }
-    let focus = signals.table_focus.get();
-    signals.spelling.with(|spelling| match focus {
-        TableFocus::Outside => context_entries(selection, spelling.as_ref()),
-        _ => cell_entries(selection, focus, spelling.as_ref()),
-    })
+    signals.menu_entries(selection)
+}
+
+/// The entries of the context menu in a note: those of the page, then the
+/// way back to its number and its deletion (`PROSE-UI-631`,
+/// `PROSE-UI-632`). While the user suggests changes, the deletion shows
+/// disabled: no suggestion can hold it.
+#[must_use]
+pub fn note_entries(
+    selection: MenuSelection,
+    spelling: Option<&SpellingMenu>,
+    mode: crate::message::EditMode,
+) -> Vec<MenuEntry> {
+    let mut entries = context_entries(selection, spelling);
+    entries.push(MenuEntry::separator());
+    let language = ambre_chrome::language();
+    entries.extend(NOTE_MENU.iter().filter_map(|&id| {
+        let command = ambre_commands::find(COMMANDS, id)?;
+        let mut entry = MenuEntry::command(command, &language);
+        if let Some(icon) = super::icon_of(command) {
+            entry = entry.icon(icon);
+        }
+        let off = id == DELETE_FOOTNOTE && mode == crate::message::EditMode::Suggesting;
+        Some(if off { entry.disabled() } else { entry })
+    }));
+    entries
 }
 
 /// The spelling group of the misspelled word the menu names, as

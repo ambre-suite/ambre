@@ -62,6 +62,10 @@ msgstr "Fait une note de chaque ligne"
 msgid "Nothing to paste: no text and no picture was found."
 msgstr "Rien à coller : aucun texte et aucune image trouvés."
 
+#: crates/ambre-prose/src/chrome/review.rs
+msgid "Nothing to review"
+msgstr "Rien à réviser"
+
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "One note per line"
 msgstr "Une note par ligne"
@@ -410,6 +414,14 @@ msgstr "Au-dessus"
 #: crates/ambre-murmure/src/chrome/channel_list.rs crates/ambre-prose/src/chrome/annotations.rs
 msgid "Accept"
 msgstr "Accepter"
+
+#: crates/ambre-prose/src/chrome/review.rs
+msgid "Accept all"
+msgstr "Tout accepter"
+
+#: crates/ambre-trame/src/ui/validation_form_state.rs
+msgid "Show a message"
+msgstr "Afficher un message"
 
 #: crates/ambre-murmure/src/ui/commands/call.rs
 msgid "Accept the call"
@@ -836,6 +848,10 @@ msgstr "Revenir au canal de l'appel"
 msgid "Back to the documents"
 msgstr "Retour aux documents"
 
+#: crates/ambre-prose/src/chrome/notes.rs
+msgid "Back to the text"
+msgstr "Retour au texte"
+
 #: crates/ambre-app/src/account.rs
 msgid "Back to the words"
 msgstr "Retour aux mots"
@@ -1049,8 +1065,8 @@ msgid "By values"
 msgstr "Par valeurs"
 
 #: crates/ambre-app/src/home/screen.rs
-msgid "Calculate in a sheet, with formulas, filters and charts."
-msgstr "Calculer dans une feuille, avec formules, filtres et graphiques."
+msgid "Calculate in a sheet, with formulas and filters."
+msgstr "Calculer dans une feuille, avec formules et filtres."
 
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
@@ -1816,6 +1832,10 @@ msgstr "Supprimez un document dont vous êtes propriétaire, puis videz la corbe
 msgid "Delete column"
 msgstr "Supprimer la colonne"
 
+#: crates/ambre-prose/src/ui/commands/titles.rs
+msgid "Delete footnote"
+msgstr "Supprimer la note"
+
 #: crates/ambre-app/src/home/row.rs
 msgid "Delete for ever"
 msgstr "Supprimer définitivement"
@@ -1848,13 +1868,29 @@ msgstr "Supprimer le tableau"
 msgid "Delete table of contents"
 msgstr "Supprimer la table des matières"
 
+#: crates/ambre-prose/src/chrome/review.rs
+msgid "Delete the thread"
+msgstr "Supprimer le fil"
+
 #: crates/ambre-trame/src/chrome/data_panel.rs crates/ambre-trame/src/chrome/view_bar.rs
 msgid "Delete the view"
 msgstr "Supprimer la vue"
 
+#: crates/ambre-prose/src/chrome/review.rs
+msgid "Delete this message"
+msgstr "Supprimer ce message"
+
 #: crates/ambre-murmure/src/chrome/dialogs.rs
 msgid "Delete this message?"
 msgstr "Supprimer ce message ?"
+
+#: crates/ambre-prose/src/chrome/review.rs
+msgid "Delete this message? It does not come back."
+msgstr "Supprimer ce message ? Il ne reviendra pas."
+
+#: crates/ambre-prose/src/chrome/review.rs
+msgid "Delete this thread? It does not come back."
+msgstr "Supprimer ce fil ? Il ne reviendra pas."
 
 #: crates/ambre-app/src/home/trash.rs
 msgid "Deleted"
@@ -1916,6 +1952,10 @@ msgstr "Messages directs"
 #: crates/ambre-toile/src/ui/comments.rs
 msgid "Discard"
 msgstr "Abandonner"
+
+#: crates/ambre-prose/src/chrome/review.rs
+msgid "Dismiss"
+msgstr "Fermer"
 
 #: crates/ambre-toile/src/chrome/style/sections.rs
 msgid "Distribute"
@@ -2063,6 +2103,10 @@ msgstr "Dupliquer"
 msgid "Each member of the channel is notified of this message."
 msgstr "Chaque membre du canal est notifié de ce message."
 
+#: crates/ambre-prose/src/chrome/review.rs
+msgid "Edit"
+msgstr "Modifier"
+
 #: crates/ambre-trame/src/chrome/commands.rs
 msgid "Edit blocked: {description}"
 msgstr "Modification bloquée : {description}"
@@ -2074,6 +2118,10 @@ msgstr "Modifier le message"
 #: crates/ambre-prose/src/ui/commands/table.rs
 msgid "Edit style"
 msgstr "Modifier le style"
+
+#: crates/ambre-prose/src/chrome/review.rs
+msgid "Edit the message"
+msgstr "Modifier le message"
 
 #: crates/ambre-toile/src/chrome/style/sections.rs
 msgid "Edit the text"
@@ -2273,6 +2321,10 @@ msgstr "valeur d'erreur"
 #: crates/ambre-chrome/src/palette.rs
 msgid "Esc"
 msgstr "Échap"
+
+#: crates/ambre-prose/src/chrome/review.rs
+msgid "Every change is decided, and no thread is open."
+msgstr "Chaque modification est traitée, et aucun fil n’est ouvert."
 
 #: crates/ambre-app/src/home/screen.rs
 msgid "Every document you create or someone shares with you shows here, the most recent first."
@@ -2540,7 +2592,7 @@ msgstr "Vue filtrée"
 msgid "Filter views"
 msgstr "Vues filtrées"
 
-#: crates/ambre-toile/src/chrome/find.rs crates/ambre-toile/src/ui/commands.rs crates/ambre-trame/src/chrome/find_replace.rs
+#: crates/ambre-chrome/src/find/panel.rs
 msgid "Find"
 msgstr "Rechercher"
 
@@ -2552,9 +2604,17 @@ msgstr "Trouver un membre"
 msgid "Find a member to invite"
 msgstr "Trouver un membre à inviter"
 
-#: crates/ambre-trame/src/ui/commands.rs
-msgid "Find and replace"
-msgstr "Rechercher et remplacer"
+#: crates/ambre-prose/src/ui/commands/titles.rs crates/ambre-trame/src/ui/commands.rs
+msgid "Find and replace..."
+msgstr "Rechercher et remplacer..."
+
+#: crates/ambre-toile/src/ui/commands.rs
+msgid "Find..."
+msgstr "Rechercher..."
+
+#: crates/ambre-chrome/src/palette.rs
+msgid "Find “{text}” in the document"
+msgstr "Rechercher « {text} » dans le document"
 
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
@@ -2663,6 +2723,18 @@ msgstr "Pied de page, première page"
 #: crates/ambre-commands/src/interop.rs crates/ambre-prose/src/message/interop.rs
 msgid "footnote"
 msgstr "note de bas de page"
+
+#: crates/ambre-prose/src/ui/commands/titles.rs
+msgid "Footnote"
+msgstr "Note de bas de page"
+
+#: crates/ambre-prose/src/ui/panel.rs
+msgid "Footnote {}"
+msgstr "Note {}"
+
+#: crates/ambre-prose/src/chrome/bands.rs
+msgid "Footnote: off while you suggest changes"
+msgstr "Note de bas de page : indisponible pendant que vous suggérez des modifications"
 
 #: crates/ambre-prose/src/message/interop.rs
 msgid "footnotes"
@@ -2824,6 +2896,10 @@ msgstr "étoile brillante"
 #: crates/ambre-prose/src/chrome/format_bar.rs
 msgid "Go"
 msgstr "Aller"
+
+#: crates/ambre-prose/src/ui/commands/titles.rs
+msgid "Go to its number"
+msgstr "Aller à son numéro"
 
 #: crates/ambre-toile/src/chrome/deck.rs crates/ambre-toile/src/chrome/style/slides.rs
 msgid "Go to slide"
@@ -4046,6 +4122,10 @@ msgstr "téléphone portable"
 msgid "Monospace"
 msgstr "Chasse fixe"
 
+#: crates/ambre-prose/src/chrome/review.rs
+msgid "More"
+msgstr "Plus d’actions"
+
 #: crates/ambre-app/src/home/row.rs
 msgid "more actions"
 msgstr "plus d'actions"
@@ -4455,6 +4535,10 @@ msgstr "Note"
 #: crates/ambre-toile/src/chrome/presenter.rs
 msgid "Notes"
 msgstr "Notes"
+
+#: crates/ambre-prose/src/chrome/panel.rs
+msgid "Notes with no number"
+msgstr "Notes sans numéro"
 
 #: crates/ambre-commands/src/failure.rs
 msgid "Nothing changed: the account keys changed on another device while this ran. Try again."
@@ -5139,6 +5223,18 @@ msgid "Present from the selected frame"
 msgstr "Présenter depuis le cadre sélectionné"
 
 #: crates/ambre-toile/src/ui/commands.rs
+msgid "Present live"
+msgstr "Présenter en direct"
+
+#: crates/ambre-toile/src/chrome/presenter.rs
+msgid "Present live: off"
+msgstr "Présenter en direct : non"
+
+#: crates/ambre-toile/src/chrome/presenter.rs
+msgid "Present live: on"
+msgstr "Présenter en direct : oui"
+
+#: crates/ambre-toile/src/ui/commands.rs
 msgid "Present with the presenter view"
 msgstr "Présenter avec la vue présentateur"
 
@@ -5348,13 +5444,17 @@ msgstr "Texte rouge"
 msgid "Redo"
 msgstr "Rétablir"
 
-#: crates/ambre-trame/src/chrome/data_panel.rs
+#: crates/ambre-trame/src/ui/validation_form_state.rs
 msgid "Refuse it"
 msgstr "La refuser"
 
 #: crates/ambre-prose/src/chrome/annotations.rs
 msgid "Reject"
 msgstr "Rejeter"
+
+#: crates/ambre-prose/src/chrome/review.rs
+msgid "Reject all"
+msgstr "Tout rejeter"
 
 #: crates/ambre-prose/src/chrome/annotations.rs
 msgid "Reject the deletion"
@@ -5506,6 +5606,16 @@ msgstr "Reprendre"
 #: crates/ambre-app/src/home/failure.rs crates/ambre-app/src/shell/composer_bar.rs
 msgid "Retry"
 msgstr "Réessayer"
+
+#: crates/ambre-prose/src/chrome/review.rs
+msgid "Review"
+msgstr "Révision"
+
+#: crates/ambre-prose/src/chrome/review.rs
+msgid "Review: {count} open thread"
+msgid_plural "Review: {count} open threads"
+msgstr[0] "Révision : {count} fil ouvert"
+msgstr[1] "Révision : {count} fils ouverts"
 
 #: crates/ambre-app/src/shell/share.rs
 msgid "Revoke"
@@ -5935,7 +6045,7 @@ msgctxt "emoji"
 msgid "shortcake"
 msgstr "gâteau aux fraises"
 
-#: crates/ambre-trame/src/chrome/data_panel.rs
+#: crates/ambre-trame/src/ui/validation_form_state.rs
 msgid "Show a warning"
 msgstr "Afficher un avertissement"
 
@@ -6038,6 +6148,10 @@ msgstr "Afficher le panneau"
 #: crates/ambre-app/src/before_home.rs
 msgid "Show the passphrase"
 msgstr "Afficher la phrase de passe"
+
+#: crates/ambre-prose/src/ui/commands/titles.rs
+msgid "Show the review"
+msgstr "Afficher la révision"
 
 #: crates/ambre-app/src/shell/prose_status.rs
 msgid "Show the ruler"
@@ -6492,6 +6606,10 @@ msgstr "Suggérer des modifications"
 msgid "Suggest six words"
 msgstr "Proposer six mots"
 
+#: crates/ambre-prose/src/chrome/review.rs
+msgid "Suggested changes"
+msgstr "Modifications suggérées"
+
 #: crates/ambre-prose/src/chrome/notify.rs
 msgid "Suggested {count} replacement"
 msgid_plural "Suggested {count} replacements"
@@ -6619,6 +6737,10 @@ msgstr "Couleur du texte"
 msgid "Text contains"
 msgstr "Le texte contient"
 
+#: crates/ambre-prose/src/chrome/review.rs
+msgid "Text deleted"
+msgstr "Texte supprimé"
+
 #: crates/ambre-toile/src/message/interop.rs
 msgid "text formatting"
 msgstr "mise en forme du texte"
@@ -6706,6 +6828,10 @@ msgstr "le canal n'est pas ouvert"
 #: crates/ambre-commands/src/failure.rs
 msgid "the channel names no meta document"
 msgstr "le canal ne désigne aucun document méta"
+
+#: crates/ambre-prose/src/chrome/review.rs
+msgid "The commented text was deleted"
+msgstr "Le texte commenté a été supprimé"
 
 #: crates/ambre-murmure/src/ui/commands/registry.rs
 msgid "The composer"
@@ -7324,6 +7450,10 @@ msgstr "La clé de cette personne diffère de celle à laquelle vous faisiez con
 msgid "Thread"
 msgstr "Fil"
 
+#: crates/ambre-prose/src/chrome/review.rs
+msgid "Threads"
+msgstr "Fils"
+
 #: crates/ambre-murmure/src/chrome/dialogs.rs
 msgid "Threads with no proof"
 msgstr "Fils sans preuve"
@@ -7377,6 +7507,10 @@ msgstr "tâche"
 #: crates/ambre-murmure/src/ui/paint/place.rs
 msgid "Today"
 msgstr "Aujourd'hui"
+
+#: crates/ambre-prose/src/chrome/review.rs
+msgid "today"
+msgstr "aujourd’hui"
 
 #: crates/ambre-chrome/src/status.rs
 msgid "Toggle render diagnostics"
@@ -7636,6 +7770,10 @@ msgid "Validation rule"
 msgstr "Règle de validation"
 
 #: crates/ambre-trame/src/chrome/commands.rs
+msgid "Validation: {message}"
+msgstr "Validation : {message}"
+
+#: crates/ambre-trame/src/chrome/commands.rs
 msgid "Validation warning: {message}"
 msgstr "Avertissement de validation : {message}"
 
@@ -7874,6 +8012,10 @@ msgstr "Notez vos mots de récupération"
 msgid "Write text"
 msgstr "Écrire du texte"
 
+#: crates/ambre-prose/src/chrome/notes.rs
+msgid "Write the note"
+msgstr "Écrivez la note"
+
 #: crates/ambre-toile/src/ui/panel.rs
 msgid "X"
 msgstr "X"
@@ -7906,6 +8048,10 @@ msgstr "Vous suivez "
 #: crates/ambre-murmure/src/chrome/spaces.rs
 msgid "You are its owner, and its only member. Add a first channel, then invite the people who belong here."
 msgstr "Vous en êtes propriétaire, et seul membre. Ajoutez un premier canal, puis invitez les personnes qui y ont leur place."
+
+#: crates/ambre-commands/src/failure.rs
+msgid "you are in too many channels of this space to leave it at once: leave {count} of them first"
+msgstr "vous êtes dans trop de canaux de cet espace pour le quitter d'un coup : quittez-en d'abord {count}"
 
 #: crates/ambre-commands/src/failure.rs
 msgid "you are not signed in"
@@ -8071,6 +8217,12 @@ msgid_plural "{count} open channels"
 msgstr[0] "{count} canal ouvert"
 msgstr[1] "{count} canaux ouverts"
 
+#: crates/ambre-prose/src/chrome/review.rs
+msgid "{count} person"
+msgid_plural "{count} people"
+msgstr[0] "{count} personne"
+msgstr[1] "{count} personnes"
+
 #: crates/ambre-prose/src/chrome/notify.rs
 msgid "{count} picture was left out of the paste. Insert it from its file."
 msgid_plural "{count} pictures were left out of the paste. Insert them from their files."
@@ -8152,6 +8304,10 @@ msgstr "{name} n’a pas pu être joint : {reason}"
 #: crates/ambre-murmure/src/ui/view/files.rs
 msgid "an edit takes no file"
 msgstr "une modification ne prend pas de fichier"
+
+#: crates/ambre-prose/src/chrome/review.rs
+msgid "An editor accepts or rejects them."
+msgstr "Un éditeur les accepte ou les rejette."
 
 #: crates/ambre-murmure/src/ui/view/files.rs
 msgid "it is larger than 100 MB"
@@ -8551,3 +8707,7 @@ msgstr "Le canal disparaît pour tous ses membres, avec ses messages et ses fich
 #: crates/ambre-app/src/shell/deletion_dialog.rs
 msgid "The space goes for every member, with its channels, its messages and its files. Nobody can restore it."
 msgstr "L’espace disparaît pour tous ses membres, avec ses canaux, ses messages et ses fichiers. Personne ne peut le rétablir."
+
+#: crates/ambre-trame/src/message/event/refusal.rs
+msgid "another range already has that name"
+msgstr "une autre plage porte déjà ce nom"

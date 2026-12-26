@@ -68,6 +68,10 @@ pub const PRESENT_FROM: StaticKey<Commands> = StaticKey::<Commands>::new("toile.
 /// Start the show with the presenter view in a window of its own
 /// (`TOILE-UI-487`). The view resolves it.
 pub const PRESENT_VIEW: StaticKey<Commands> = StaticKey::<Commands>::new("toile.present.view");
+/// Turn whether the next show starts live, as the switch in the menu of
+/// Present does (`TOILE-UI-583`). A phone draws no such menu. The page
+/// resolves it, since it alone holds the choice.
+pub const PRESENT_LIVE: StaticKey<Commands> = StaticKey::<Commands>::new("toile.present.live");
 /// Open the deck panel: the surface that adds a frame to the presentation,
 /// reorders it and removes it (`TOILE-FEAT-026`). A UI-only intent, like
 /// [`COMMENTS`]: the panel is chrome, and the board keeps no open flag.

@@ -1,4 +1,5 @@
 use super::*;
+use crate::logic::document::PageFormat;
 
 /// The subtitle counts the words of a text selection (`CHROME-241`).
 #[test]
@@ -153,17 +154,21 @@ fn each_bar_reaches_the_panel_and_holds_no_clipboard() {
 /// which homes in the status bar.
 #[test]
 fn the_suggestion_comes_first_and_no_section_holds_the_mode() {
-    let shown = sections(PanelKind::Caret, CaretSuggestion::Held);
+    let shown = sections(PanelKind::Caret, CaretSuggestion::Held, LostNotes::Absent);
     assert_eq!(shown.first(), Some(&SUGGESTION));
     assert_eq!(shown[1..], *PanelKind::Caret.sections());
     assert_eq!(
-        sections(PanelKind::Caret, CaretSuggestion::Outside),
+        sections(
+            PanelKind::Caret,
+            CaretSuggestion::Outside,
+            LostNotes::Absent
+        ),
         PanelKind::Caret.sections()
     );
     for kind in PanelKind::ALL {
         for at_caret in [CaretSuggestion::Outside, CaretSuggestion::Held] {
             assert!(
-                sections(kind, at_caret)
+                sections(kind, at_caret, LostNotes::Absent)
                     .iter()
                     .all(|key| key.as_str() != "prose.review"),
                 "{kind:?} {at_caret:?}"

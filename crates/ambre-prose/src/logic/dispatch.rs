@@ -4,7 +4,6 @@
 
 use super::state::ProseState;
 use super::{bands, catchup, conversion, suggestions};
-use crate::logic::document::mark;
 use crate::logic::outcome::{ProseOutcome, tree_id};
 use crate::message::ProseImport;
 use crate::message::{
@@ -151,22 +150,6 @@ impl ProseState {
             }
             ProseCommand::Typeset(typeset) => self.typeset(&typeset),
             ProseCommand::SplitBlock { block_id, pos } => self.split_block(&tree_id(block_id), pos),
-            ProseCommand::ApplyMark {
-                block_id,
-                range,
-                key,
-                value,
-            } => self.apply_mark(
-                &tree_id(block_id),
-                range,
-                &key,
-                value.as_ref().map(mark::MarkValue::as_str),
-            ),
-            ProseCommand::RemoveMark {
-                block_id,
-                range,
-                key,
-            } => self.remove_mark(&tree_id(block_id), range, &key),
             ProseCommand::InsertBlock {
                 parent_id,
                 after_id,
@@ -214,20 +197,6 @@ impl ProseState {
                 rows,
                 cols,
             } => self.insert_table(parent_id.map(tree_id), after_id.map(tree_id), rows, cols),
-            ProseCommand::InsertTableRow {
-                table_id,
-                after_row,
-            } => self.insert_table_row(&tree_id(table_id), after_row.map(tree_id)),
-            ProseCommand::DeleteTableRow { row_id } => self.delete_table_row(&tree_id(row_id)),
-            ProseCommand::InsertTableCol {
-                table_id,
-                at_col,
-                width,
-            } => self.insert_table_col(&tree_id(table_id), at_col, width),
-            ProseCommand::DeleteTableCol {
-                table_id,
-                col_index,
-            } => self.delete_table_col(&tree_id(table_id), col_index),
             ProseCommand::ResizeTableCol {
                 table_id,
                 col_index,
@@ -299,13 +268,6 @@ impl ProseState {
                 preset,
                 pen,
             }) => self.draw_table_borders(&tree_id(table_id), start, end, preset, pen),
-            ProseCommand::SetCellStyle {
-                cell_id,
-                bg,
-                valign,
-                border,
-                padding,
-            } => self.set_cell_style(&tree_id(cell_id), bg, valign, border, padding),
             ProseCommand::StepTableCell { cell_id, direction } => {
                 self.step_table_cell(&tree_id(cell_id), direction)
             }
@@ -325,19 +287,6 @@ impl ProseState {
                 max_level,
                 numbered,
             } => self.update_toc_config(&tree_id(block_id), max_level, numbered),
-            ProseCommand::InsertImage {
-                parent_id,
-                after_id,
-                content_hash,
-                alt,
-                size,
-            } => self.insert_image(
-                parent_id.map(tree_id),
-                after_id.map(tree_id),
-                &content_hash,
-                &alt,
-                size,
-            ),
             ProseCommand::InsertImageFile {
                 parent_id,
                 after_id,
@@ -557,10 +506,6 @@ impl ProseState {
                 pos,
                 note_text,
             } => self.insert_footnote(&tree_id(block_id), pos, &note_text),
-            ProseCommand::EditFootnote {
-                footnote_id,
-                new_text,
-            } => self.edit_footnote(&footnote_id, &new_text),
             ProseCommand::DeleteFootnote { footnote_id } => self.delete_footnote(&footnote_id),
             ProseCommand::AddComment {
                 block_id,

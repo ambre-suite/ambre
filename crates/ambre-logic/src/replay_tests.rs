@@ -1,18 +1,13 @@
 use super::*;
 use ambre_bus::{Col, Row};
 use ambre_core::index::Pos;
-use ambre_trame::message::TrameCommand;
 
 /// A delta a session of `peer` wrote, carrying `bytes` of cell text.
 fn written_by(peer: ambre_core::PeerId, bytes: usize) -> SignedDelta {
     let mut author = TrameState::new();
     assert!(author.adopt_session(peer, crate::test_entry(peer)));
     let payload = author
-        .handle_command(TrameCommand::SetCellText {
-            row: Pos::<Row>::new(0),
-            col: Pos::<Col>::new(0),
-            text: "x".repeat(bytes),
-        })
+        .enter_text(Pos::<Row>::new(0), Pos::<Col>::new(0), "x".repeat(bytes))
         .update
         .expect("an edit writes a delta");
     SignedDelta {

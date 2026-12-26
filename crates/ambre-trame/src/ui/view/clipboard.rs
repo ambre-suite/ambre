@@ -2,7 +2,6 @@
 
 use super::*;
 use crate::{LAST_COL, LAST_ROW};
-use ambre_core::index::Len;
 
 impl TrameView {
     /// The selected text inside the open editor (copy / Ctrl+Insert), or `None`
@@ -188,37 +187,10 @@ impl TrameView {
     /// shift). Used when the clipboard carries no Ambre payload.
     pub fn grid_paste_text(&mut self, text: &str) {
         let at = self.state.active_cell();
-        let normalized = text.replace('\r', "");
-        let mut cells = Vec::new();
-        let mut rows = Len::<Row>::ZERO;
-        let mut cols = Len::<Col>::ZERO;
-        for (dr, line) in normalized.trim_end_matches('\n').split('\n').enumerate() {
-            let dr = Len::<Row>::of(dr);
-            rows = rows.max(dr + Len::<Row>::ONE);
-            for (dc, field) in line.split('\t').enumerate() {
-                let dc = Len::<Col>::of(dc);
-                cols = cols.max(dc + Len::<Col>::ONE);
-                if field.is_empty() {
-                    continue;
-                }
-                cells.push(crate::message::ClipboardCell {
-                    dr,
-                    dc,
-                    raw: field.to_owned(),
-                    ..Default::default()
-                });
-            }
-        }
-        if cells.is_empty() {
+        let Some(payload) = crate::message::ClipboardPayload::of_text(at, text) else {
             return;
-        }
-        let payload = crate::message::ClipboardPayload {
-            src_row: at.row,
-            src_col: at.col,
-            rows,
-            cols,
-            cells,
         };
+        let extent = MergeSpan::new(payload.rows, payload.cols);
         let sent = self.send_command_lossless(TrameCommand::PasteRange {
             target_row: at.row,
             target_col: at.col,
@@ -230,7 +202,7 @@ impl TrameView {
             return;
         }
         // Select the whole destination rectangle (see `grid_paste_payload`).
-        self.select_pasted_region(at, MergeSpan::new(rows, cols));
+        self.select_pasted_region(at, extent);
         self.needs_full = true;
     }
 

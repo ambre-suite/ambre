@@ -17,11 +17,11 @@
 | :--- | :--- | :--- | ---: | ---: |
 | `prose-clipboard` | Copy, cut and paste. | implemented | 58 |  |
 | `prose-code-blocks` | A code block names its language at its top left. | implemented | 13 |  |
-| `prose-comments` | A discussion attached to a passage of the text. | implemented | 40 |  |
+| `prose-comments` | A discussion attached to a passage of the text. | implemented | 52 |  |
 | `prose-drop-caps` | A drop cap draws the first letter of a paragraph across its first lines, as a book opens a chapter. | implemented | 26 |  |
 | `prose-engine` | An author types a word and every collaborator reads it. | implemented | 53 |  |
 | `prose-find-replace` | Searching the document, walking the matches, and replacing one or all of them. | implemented | 24 |  |
-| `prose-footnotes` | A note at the foot of the page, called from a mark in the text. | implemented | 16 |  |
+| `prose-footnotes` | A note at the foot of the page, called from a mark in the text. | implemented | 38 |  |
 | `prose-formatting-marks` | A mark drawn over each character the text holds and shows nothing of. | implemented | 15 |  |
 | `prose-headers-footers` | A band at the top of every page and a band at the bottom, each holding ordinary text. | implemented | 51 |  |
 | `prose-headings` | Six levels of section title. | implemented | 15 |  |
@@ -51,4 +51,4 @@
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**35 features: 28 implemented, 6 partial, 1 design-only. 1535 contract rows, 0 loose.**
+**35 features: 28 implemented, 6 partial, 1 design-only. 1569 contract rows, 0 loose.**

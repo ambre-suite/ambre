@@ -28,6 +28,8 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-063` | `IO` | A name MUST survive closing and reopening the document. | this spec section 3 | `ambre_trame::logic::tests::group1::named_range_defines_resolves_and_deletes` -- it runs over a snapshot export and import | none | verified |
 | `TRAME-065` | `OBS` | A formula reading a name that no longer exists MUST show an error. | this spec section 5 | `ambre_trame::logic::tests::group1::named_range_defines_resolves_and_deletes`; `ambre_trame::logic::formula::parser::tests::undefined_name_is_error` | none | verified |
 | `TRAME-068` | `CONC` | Two users defining the same name at once MUST converge on one definition. | this spec section 2, row 1 | `ambre_trame::logic::convergence_tests::two_peers_converge_under_interleaved_ops` -- proptest: concurrent defines and removals of one name, the named-range map compared on both peers | none | verified |
+| `TRAME-399` | `CONC` | Two users renaming one name at once MUST converge, on the names as on the formulas. | this spec section 2, row 5 | `ambre_trame::logic::convergence_tests::two_peers_converge_under_interleaved_ops` -- proptest: concurrent defines, renames and removals, the names and the cells compared on both peers | none | verified |
+| `TRAME-401` | `CONC` | A formula written with the old name while another user renames it MUST keep its text and show an error. | this spec section 2, row 6; `TRAME-065` | `ambre_trame::logic::rename_name_tests::a_formula_written_with_the_old_name_meanwhile_shows_an_error` | none | verified |
 
 ### 1.2 Give a range a name
 
@@ -36,7 +38,15 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-069` | `FAIL` | A definition that is not a reference MUST be refused when it is made. | this spec section 5 | `ambre_trame::logic::tests::group1::definition_that_is_not_a_reference_is_refused` | none | verified |
 | `TRAME-155` | `FAIL` | A definition whose name no formula can read MUST be refused when it is made. | this spec section 4 | `ambre_trame::logic::tests::group1::name_a_formula_cannot_read_is_refused` | none | verified |
 
-### 1.3 Remove a name
+### 1.3 Rename a name
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `TRAME-398` | `POST` | A rename MUST rewrite every formula that uses the name, those of the conditional formats among them, in the one undo item of the rename. | this spec section 3 | `ambre_trame::logic::rename_name_tests::a_rename_rewrites_each_formula_that_uses_the_name`; `::one_undo_takes_a_rename_back`; `::a_formula_on_a_removed_line_takes_the_new_name`; `::a_rename_rewrites_the_formula_of_a_conditional_format` | none | verified |
+| `TRAME-402` | `FRAME` | A rename MUST NOT change a text, a longer name that starts the same, or the cells the name covers. | this spec section 3 | `ambre_trame::logic::rename_name_tests::a_rename_rewrites_each_formula_that_uses_the_name` -- a typed text, a quoted one, `TOTAL_2`, and the same totals | none | verified |
+| `TRAME-400` | `FAIL` | A rename to a name that exists, or that no formula can read, MUST be refused and change nothing. | this spec section 3; `TRAME-155` | `ambre_trame::logic::rename_name_tests::a_rename_to_a_taken_or_unreadable_name_is_refused` -- an unknown name and an unchanged one change nothing either | none | verified |
+
+### 1.4 Remove a name
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
@@ -46,7 +56,7 @@ status values are normative in `ambre-spec-template.md`.
   `ambre-spec-budgets.md` budgets no name resolution.
 * **Boundary.** none of its own: a name is a document write, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 11 `verified`. What holds is the definition. It is refused when it could not
+* **Verification.** 16 `verified`. What holds is the definition. It is refused when it could not
   resolve. It is stored by sheet id, so every reader resolves one target whatever tab it looks at
   (`TRAME-021`). The convergence property drives concurrent definitions and removals of one name.
 
@@ -59,6 +69,8 @@ status values are normative in `ambre-spec-template.md`.
 | defines `TOTAL` as `A1:A3` | defines `TOTAL` as `B1:B9` | one definition, elected by last write | one range on both screens, and the other user's definition is gone with no notice | none (`TRAME-068`) |
 | writes `=SUM(TOTAL)` | deletes `TOTAL` | the formula, and no name to reach | both read `=SUM(TOTAL)` as text where the total stood (`TRAME-065`) | `ambre_trame::logic::tests::group1::named_range_defines_resolves_and_deletes`, one peer |
 | defines `TOTAL` as `A1:A3` while on `Sheet1` | reads `=SUM(TOTAL)` while on `Sheet2` | one definition, one text | different numbers, from the same document (`TRAME-062`) | none |
+| renames `TOTAL` to `Sales` | renames `TOTAL` to `Rate` | both names, over the same range | each formula reads one of the two, and the same total (`TRAME-399`) | the convergence property |
+| renames `TOTAL` to `Sales` | writes `=SUM(TOTAL)` in the same second | the formula, and no name to reach | both read `#NAME?` in that cell (`TRAME-401`) | `ambre_trame::logic::rename_name_tests::a_formula_written_with_the_old_name_meanwhile_shows_an_error` |
 | edits `A2`, inside `TOTAL` | reads `=SUM(TOTAL)` | the edit | the same new total (`TRAME-064`) | the same test |
 
 ---
@@ -74,6 +86,7 @@ and the name is the unit two concurrent writers race for.
 | Shape | Direction | Carries |
 |---|---|---|
 | `TrameCommand::DefineName { name, reference }` | UI to Logic | the name and its reference text. Redefining is the same command |
+| `TrameCommand::RenameName { from, to }` | UI to Logic | the name and its new spelling. An unknown name is a no-op (`TRAME-400`) |
 | `TrameCommand::DeleteName { name }` | UI to Logic | the name alone. An unknown name is a no-op that emits nothing (`TRAME-156`) |
 
 **Resolving, in steps.** The in-memory table is derived, never stored:
@@ -101,7 +114,16 @@ and the name is the unit two concurrent writers race for.
 4. Reseed the engine, so every formula using the name recomputes.
 5. Send the delta to Sync, and a full data reset to the UI.
 
-**Code.** `logic/named.rs` -- `rebuild_named`, `define_name`, `delete_name`;
+**Renaming, in steps.** A formula stores the name it reads, so a rename touches each one:
+
+1. Refuse a new name that exists, or that the grammar would not read (`TRAME-400`).
+2. Move the definition to the new key as it is stored.
+3. Rewrite each formula that uses the name (`TRAME-398`): the cells of every sheet and the operands
+   of the rules. The cells of a removed line are among them.
+4. Commit once, reseed the engine, and send the delta.
+
+**Code.** `logic/rename_name.rs` -- `rename_name`; `logic/named.rs` -- `rebuild_named`,
+`define_name`, `delete_name`;
 `formula/parser/resolve.rs` -- `resolve_refs`, which performs the expansion.
 
 ---
@@ -117,7 +139,7 @@ and the name is the unit two concurrent writers race for.
 | Where a name may be used | any formula in the workbook. There is no per-sheet scope (`TRAME-062`) |
 | What the formula bar shows | the name, never the coordinates: the expansion happens after the text is stored (`TRAME-032`) |
 
-A user has no way to define a name: no name manager, dialog or menu entry sends either command.
+A user has no way to define a name: no name manager, dialog or menu entry sends a command.
 
 ---
 
@@ -130,6 +152,7 @@ A user has no way to define a name: no name manager, dialog or menu entry sends 
 | A name cannot be defined in terms of another | resolving names transitively, with a depth limit | names would then form a graph of their own, needing a second cycle detector before the first one runs (`TRAME-066`). |
 | The namespace is the workbook | sheet-scoped names, as the file formats carry | a name is a vocabulary a document agrees on; scoping it per sheet means two definitions of `TOTAL` that look identical in the formula bar. |
 | Redefining is the same command as defining | a separate `RedefineName` | a name manager that distinguishes defining from redefining needs a "does it exist" round trip that races another writer. |
+| A rename rewrites the formulas | storing an id in each formula, and the name once | it changes what every formula stores, for a gesture that is rare; the text of a formula stays readable in an export. |
 | Redefining is the same command as defining | a refusal when the name is taken | it turns an ordinary edit into an error the user has to clear before retyping what they meant. |
 
 ---

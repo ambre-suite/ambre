@@ -333,7 +333,6 @@ picture scrolled back into view is asked for again. The cap is a row of
 
 | Shape | Behaviour |
 |---|---|
-| `InsertImage { parent_id, after_id, content_hash, alt, size }` | a picture block holding an address the media flow already gave |
 | `InsertImageFile { parent_id, after_id, data, alt }` | checks and decodes the file, stores it through the media flow, and writes the block once the address comes back. A command that names no place takes the block of the caret (`PROSE-FEAT-485`) |
 | `ResizeImage { block_id, size, lock_aspect }` | validates, then writes the display size |
 | `SetImageAlign { block_id, align }` | one of the four alignments |

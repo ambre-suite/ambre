@@ -354,8 +354,8 @@ fn build_shapes_and_frame(state: &mut ToileState) {
         InitContent::Text("quarterly plan\nship it".into()),
     );
     dress(state, &caption);
-    state.handle_command(ToileCommand::Reorder {
-        node: NodeId::Element(caption),
+    state.handle_command(ToileCommand::ReorderAll {
+        nodes: vec![NodeId::Element(caption)],
         to: ZTarget::Back,
     });
     state.handle_command(ToileCommand::LockElements {

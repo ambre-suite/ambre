@@ -9,7 +9,7 @@
 // super::*`.
 
 use super::validation_gate::Gate;
-use super::validations::Verdict;
+use super::validations::{Verdict, hold_notice};
 use super::*;
 use crate::logic::formula::text::CellText;
 use crate::logic::formula::text::fold_char;
@@ -338,9 +338,7 @@ impl TrameState {
                     refusals.push(WriteRefusal::Invalid { at, message });
                     continue;
                 }
-                Verdict::Warn(message) => {
-                    warning = warning.or_else(|| Some(self.warn_write(at, message)));
-                }
+                Verdict::Warn(notice) => hold_notice(&mut warning, at, notice),
                 Verdict::Pass => {}
             }
             if new_raw != raw {
@@ -360,8 +358,8 @@ impl TrameState {
         }
         drop(lines);
         self.write_refusals.extend(refusals);
-        if self.write_warning.is_none() {
-            self.write_warning = warning;
+        if let Some((at, notice)) = warning {
+            hold_notice(&mut self.write_warning, at, notice);
         }
         let count = Len::<Match>::of(edits.len());
         for (at, stored) in edits {

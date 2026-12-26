@@ -175,11 +175,19 @@ impl std::fmt::Debug for TrameEvent {
                 message,
             } => at_cell!("ValidationError", version, row, col, "message", message),
             Self::ValidationWarning {
+                tone,
                 version,
                 row,
                 col,
                 message,
-            } => at_cell!("ValidationWarning", version, row, col, "message", message),
+            } => f
+                .debug_struct("ValidationWarning")
+                .field("tone", tone)
+                .field("version", version)
+                .field("row", row)
+                .field("col", col)
+                .field("message", &RedactedChars::of(message))
+                .finish(),
             Self::ProtectionDenied {
                 version,
                 row,

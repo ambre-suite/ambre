@@ -35,7 +35,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-164` | `CONC` | Two peers editing one band's block concurrently MUST converge on the text a body paragraph would carry for the same two edits. | this spec section 3 | `ambre_prose::logic::bands::tests::two_peers_typing_in_one_band_converge_as_a_paragraph_would` | none | verified |
 | `PROSE-UI-618` | `OBS` | An arrow key MUST pass a field in one step, and Backspace beside a field MUST delete it whole. | this spec section 4; `PROSE-FEAT-163`; `PROSE-FEAT-283` | `ambre_prose::ui::input_tests::bands::a_field_is_one_step_and_one_backspace` | none | verified |
 | `PROSE-UI-619` | `OBS` | While the caret is in a band, the keys of the document ends and the selection of everything MUST stay in that band. | this spec section 4 | `ambre_prose::ui::input_tests::bands::select_all_and_the_ends_stay_in_the_band` | none | verified |
-| `PROSE-UI-605` | `OBS` | While the caret is in a band, the page MUST show a dashed frame around it, a label that names it, a paler body and a grey ground behind each field. | this spec section 4 | `ambre_prose::ui::input_tests::bands::the_band_is_framed_and_the_body_is_veiled`; `ambre_prose::ui::input_tests::bands::entering_a_band_shows_it_whole_with_its_label`; `ambre_app::shell::prose_band::a_double_press_in_the_margin_writes_a_header` -- wasm tier | none | verified |
+| `PROSE-UI-605` | `OBS` | While the caret is in a band, the page MUST show a dashed frame around it, a label that names it, a paler body and a grey ground behind each field. | this spec section 4 | `ambre_prose::ui::input_tests::bands::the_band_is_framed_and_the_body_is_veiled`; `ambre_prose::ui::input_tests::bands::entering_a_band_shows_it_whole_with_its_label`; `ambre_app::shell::prose_band::a_double_press_in_the_margin_writes_a_header` -- wasm tier; `ambre_app::shell::prose_band::the_veil_has_the_colour_of_the_sheet_in_both_themes` -- wasm tier | none | verified |
 | `PROSE-UI-606` | `OBS` | An empty band that holds the caret MUST show its name as a hint, until the first character. | this spec section 4 | `ambre_prose::ui::input_tests::bands::the_band_is_framed_and_the_body_is_veiled` | none | verified |
 | `PROSE-UI-607` | `OBS` | A canvas that shows the document as a flow MUST show its pages while the caret is in a band, and the flow again after. | this spec section 4; `PROSE-UI-354` | `ambre_prose::ui::input_tests::bands::a_narrow_canvas_shows_its_pages_while_a_band_is_written` | none | verified |
 | `PROSE-UI-608` | `OBS` | While the caret is in a band, the panel MUST name the band and the pages that draw it. | this spec section 4 | `ambre_app::shell::prose_band::the_panel_of_a_header_inserts_a_field_and_aligns_it` -- wasm tier | none | verified |
@@ -90,7 +90,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-604` | `POST` | Escape in a band MUST put the caret back where it was in the body, and a press in the body MUST put it at the press. | this spec section 4 | `ambre_prose::ui::input_tests::bands::escape_goes_back_and_a_press_goes_where_it_lands`; `ambre_app::shell::prose_band::a_double_press_in_the_margin_writes_a_header` -- wasm tier | none | verified |
 | `PROSE-UI-614` | `POST` | A band that its page draws no more MUST give the caret back to the band in its place, or to the body. | this spec section 4; `PROSE-FEAT-169` | `ambre_prose::ui::input_tests::bands::a_band_that_leaves_its_page_lets_the_caret_go` | none | verified |
 | `PROSE-UI-609` | `FRAME` | Enter in a band MUST change nothing. | this spec section 3 | `ambre_prose::ui::input_tests::bands::enter_in_a_band_does_nothing` | none | verified |
-| `PROSE-UI-610` | `FAIL` | While the caret is in a band, a picture, a table and a separator MUST be off, each under a name that says why. | this spec section 4; `CHROME-709` | `ambre_prose::ui::input_tests::bands::a_band_takes_no_block`; `ambre_app::shell::prose_band::the_entries_of_a_block_are_off_in_a_header` -- wasm tier | none | verified |
+| `PROSE-UI-610` | `FAIL` | While the caret is in a band, a picture, a table, a separator and a footnote MUST be off, each under a name that says why. | this spec section 4; `CHROME-709` | `ambre_prose::ui::input_tests::bands::a_band_takes_no_block`; `ambre_app::shell::prose_band::the_entries_of_a_block_are_off_in_a_header` -- wasm tier | none | verified |
 
 ### 1.7 Date the document
 
@@ -248,7 +248,7 @@ page height. Both are `features/ambre-spec-prose-pagination.md`, `PROSE-016`.
 | the three switches of the Page section | the header, the footer, and a different first page (`PROSE-UI-616`) |
 | Escape in a band, or a click in the body | returns the caret to the document (`PROSE-UI-604`) |
 | Enter in a band | nothing: a band is one paragraph (`PROSE-UI-609`) |
-| a picture, a table or a separator, from a band | its button is off, and its name says why (`PROSE-UI-610`) |
+| a picture, a table, a separator or a footnote, from a band | its button is off, and its name says why (`PROSE-UI-610`) |
 
 **On screen.** The page the caret is in shows the frame and the label, and a veil lies over the body
 of each page in view (`PROSE-UI-605`). The canvas draws every fill under the glyphs, so the veil and

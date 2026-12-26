@@ -10,7 +10,10 @@ description = "Trame (spreadsheet) application -- IPC types, logic controller, a
 # host-only. Explicitly forwards `ambre-core/fixtures`: a Cargo feature never
 # enables its dependency's feature implicitly, and the gated code names
 # `ambre_core::FixtureShape`.
-fixtures = ["ambre-core/fixtures"]
+fixtures = ["ambre-core/fixtures", "testing"]
+# The commands of one edit of the page, for the tests of the crates above.
+# Test builds and fixtures alone.
+testing = []
 
 [dependencies]
 tracing  = { workspace = true }

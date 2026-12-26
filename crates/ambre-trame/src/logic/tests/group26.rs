@@ -10,11 +10,7 @@ fn line(axis: Axis, values: &[&str], format: &CellFormat) -> TrameState {
     let mut state = TrameState::new();
     for (i, value) in (0..).zip(values) {
         let cell = axis.cell(i);
-        state.handle_command(TrameCommand::SetCellText {
-            row: cell.row,
-            col: cell.col,
-            text: (*value).to_owned(),
-        });
+        state.enter_text(cell.row, cell.col, (*value).to_owned());
     }
     let last = axis.cell(values.len() as u32 - 1);
     state.handle_command(TrameCommand::SetActiveCell {

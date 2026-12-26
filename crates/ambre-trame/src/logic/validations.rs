@@ -9,6 +9,7 @@ use super::*;
 use crate::logic::document::CellKey;
 use crate::message::{
     CellFloat, NumberBounds, RangeBounds, TrameRefusal, ValidationKind, ValidationOnInvalid,
+    ValidationTone,
 };
 use ambre_core::index::Len;
 use ambre_core::{Char, Instant, SheetDateTime};
@@ -90,10 +91,28 @@ pub(super) struct Validation {
 pub(super) enum Verdict {
     /// No rule covers the cell, or the value meets the rule.
     Pass,
-    /// A `Warn` rule refuses the value: write it, and say so.
-    Warn(String),
+    /// A `Warn` or an `Info` rule refuses the value: write it, and say so.
+    Warn(Notice),
     /// A `Reject` rule refuses the value: write nothing, and say so.
     Reject(String),
+}
+
+/// What a rule says of a value it lets in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Notice {
+    pub(super) tone: ValidationTone,
+    pub(super) message: String,
+}
+
+/// Keep in `held` the one notice a batch of writes shows (`TRAME-FEAT-082`):
+/// the first one, unless a louder one comes.
+pub(super) fn hold_notice(held: &mut Option<(CellPos, Notice)>, at: CellPos, notice: Notice) {
+    if held
+        .as_ref()
+        .is_none_or(|(_, kept)| kept.tone < notice.tone)
+    {
+        *held = Some((at, notice));
+    }
 }
 
 /// The most entries a sheet's validation map is read for. A peer writes
@@ -246,7 +265,7 @@ impl TrameState {
     ) -> TrameOutcome {
         let warning = match self.validate_write(at, typed.text.as_str()) {
             Verdict::Reject(message) => return self.refuse_write(at, message),
-            Verdict::Warn(message) => Some(self.warn_write(at, message)),
+            Verdict::Warn(notice) => Some(self.warn_write(at, notice)),
             Verdict::Pass => None,
         };
         if typed.kind == super::locale::TypedKind::Date {
@@ -275,10 +294,12 @@ impl TrameState {
         TrameOutcome::display_only(display)
     }
 
-    /// The warning a local write that broke a `Warn` rule adds to its reply
-    /// (`TRAME-FEAT-021`).
-    pub(super) fn warn_write(&self, at: CellPos, message: String) -> TrameEvent {
+    /// What a local write that broke a `Warn` or an `Info` rule adds to its
+    /// reply (`TRAME-FEAT-021`, `TRAME-FEAT-101`).
+    pub(super) fn warn_write(&self, at: CellPos, notice: Notice) -> TrameEvent {
+        let Notice { tone, message } = notice;
         TrameEvent::ValidationWarning {
+            tone,
             version: self.served_version,
             row: at.row,
             col: at.col,
@@ -286,10 +307,16 @@ impl TrameState {
         }
     }
 
+    /// Take the notice the last batch of writes held.
+    pub(super) fn take_notice(&mut self) -> Option<TrameEvent> {
+        let (at, notice) = self.write_warning.take()?;
+        Some(self.warn_write(at, notice))
+    }
+
     /// The warning for the first cell of `keys` whose value a peer wrote
     /// against a local rule (`TRAME-FEAT-050`). The write stays applied
-    /// (`TRAME-FEAT-022`). An `Info` rule warns too: the peer's value is
-    /// out of the rule, and the reader is told once.
+    /// (`TRAME-FEAT-022`). The reader is told once, in the tone of the
+    /// rule. A `Reject` rule warns: the value is there already.
     pub(super) fn remote_validation_warning<'a>(
         &self,
         keys: impl IntoIterator<Item = &'a CellKey>,
@@ -306,7 +333,7 @@ impl TrameState {
                     return None;
                 }
                 let rule = self.broken_rule(&gate, at, raw.literal())?;
-                Some(self.warn_write(at, rule.message_or_rule()))
+                Some(self.warn_write(at, rule.notice()))
             })
     }
 
@@ -361,6 +388,19 @@ impl Validation {
             // The gate reads the values of a range; a kind the store cannot
             // hold never reaches here. Admit both.
             _ => true,
+        }
+    }
+
+    /// What this rule says of a value it lets in, in its own tone. A `Reject`
+    /// rule warns: a peer wrote the value already.
+    pub(super) fn notice(&self) -> Notice {
+        let tone = match self.on_invalid {
+            ValidationOnInvalid::Info => ValidationTone::Information,
+            ValidationOnInvalid::Warn | ValidationOnInvalid::Reject => ValidationTone::Warning,
+        };
+        Notice {
+            tone,
+            message: self.message_or_rule(),
         }
     }
 

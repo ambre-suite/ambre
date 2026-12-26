@@ -149,8 +149,6 @@ persisted -- no covered-cell list, no hidden flag.
 
 | Shape | Direction | Carries |
 |---|---|---|
-| `TrameCommand::MergeCells { rect }` | UI to Logic | the selection bounds |
-| `TrameCommand::UnmergeCells { row, col }` | UI to Logic | one cell inside the block |
 | `TrameCommand::MergeSelectionLines { lines }` | UI to Logic | `MergeLines::Rows` or `MergeLines::Cols`; the Logic thread resolves the selection it tracks |
 | `StaticKey<Commands>::MergeSelection` / `UnmergeActive` | chrome to Logic | no geometry: the Logic thread resolves it against the selection it tracks |
 | `TrameEvent::MergeRejected` | Logic to UI | the local refusal, surfaced as a toast |

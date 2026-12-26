@@ -1068,6 +1068,7 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | `[x]` Avatars | MVP | a picture per user, drawn in every application, held in the clear by the relay and served only to the users who share a document with its owner. Done when `PROFILE-001` and `PROFILE-003` to `PROFILE-009` read `verified` |
 | `[x]` A deleted document waits in a trash | MVP | a delete erases the document for every member, with its name typed as the only guard. A deleted document leaves the list, waits in the trash of its owner for a delay of the budget register, and comes back whole on a restore. The relay erases it once the delay ends or the owner empties the trash. Done when a row binding each reads `verified` |
 | `[x]` A document is duplicated | MVP | a user who starts from an existing document rebuilds it by hand. The menu of a row makes a copy under a new document key, with its pictures sealed again, no member but its author, and no history of the first one. It covers Prose, Trame and Toile. Done when a row binding each reads `verified` |
+| `[x]` The commands no page sends leave the engine | MVP | an audit of 2026-12-26 found commands of one line, one mark or one cell that no page sends: a sibling over the selection serves the page. Their arms ship in Main and serve tests alone. The tests of each move to the sibling `ambre-commands.tsv` names, and the variant goes. Done when no line of that file names this story |
 
 ### Build, CI and verification
 
@@ -1246,6 +1247,8 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | `[x]` A user sets the depth of a table of contents | MVP | the inserted table always holds three levels with no number. Its menu sets the depth and the numbers. Done when a row binding each reads `verified` |
 | `[x]` Picture menu | MVP | the alternative-text and caption commands reach the Prose engine, and nothing on the page sends them. A picture menu with the alternative text and the caption. Done when each gesture has a row that reads `verified` |
 | `[x]` A code block names its language | MVP | the engine stores the language of a code block (`SetCodeLang`), and no control sets it. A user picks it on the block, and an export carries it. Done when a row binding each reads `verified` |
+| `[x]` A user adds a footnote | MVP | the engine numbers and lays out footnotes, and only an import creates one. A user adds and removes a footnote, and a press goes from the call to the note and back. Done when a row binding each reads `verified` |
+| `[x]` A reviewer finishes a review | MVP | no control deleted a comment or a reply, a resolved thread disappeared, and a user accepted suggestions one by one. A user deletes their messages, reads the resolved threads and reopens one, and accepts or rejects every suggestion at once, in the Review view of the panel. Done when a row binding each reads `verified` |
 
 ### Murmure
 

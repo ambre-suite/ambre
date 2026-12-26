@@ -974,6 +974,28 @@ pub(crate) struct JoinHeadResponse {
     pub last: Option<ambre_core::Encoded<ambre_core::EncodedLogEntry>>,
 }
 
+impl JoinHeadResponse {
+    /// The place after the last entry, where the next one is signed.
+    ///
+    /// # Errors
+    ///
+    /// [`SyncError::Malformed`] when the answer names no last entry, or one
+    /// that does not read.
+    pub(crate) fn next(&self) -> Result<ambre_protocol::LogHead, crate::error::SyncError> {
+        let previous = self
+            .last
+            .as_ref()
+            .and_then(crate::channels::digest_of)
+            .ok_or(crate::error::SyncError::Malformed(
+                crate::error::Part::JoinHead,
+            ))?;
+        Ok(ambre_protocol::LogHead {
+            position: self.length,
+            previous: Some(previous),
+        })
+    }
+}
+
 #[derive(Deserialize)]
 pub(crate) struct CreateDocumentResponse {
     #[serde(with = "ambre_core::serde_id::text")]
@@ -1214,6 +1236,19 @@ pub(crate) struct LeaveRequest {
     /// (`SYNC-319`).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub continued: Vec<ambre_core::Encoded<ambre_core::EncodedLogEntry>>,
+    /// The entries of the channels of a space (`SYNC-403`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub channels: Vec<ChannelRemovalRequest>,
+}
+
+/// The entries of one channel, in a removal from its space (`SYNC-403`).
+#[derive(Serialize)]
+pub(crate) struct ChannelRemovalRequest {
+    #[serde(with = "ambre_core::serde_id::text")]
+    pub meta_id: Id<Meta>,
+    pub entry: ambre_core::Encoded<ambre_core::EncodedLogEntry>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub continued: Vec<ambre_core::Encoded<ambre_core::EncodedLogEntry>>,
 }
 
 /// The body of a role change: the role and the entry the owner signs for it
@@ -1263,6 +1298,9 @@ pub(crate) struct RevokeRequest {
     /// (`SYNC-319`).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub continued: Vec<ambre_core::Encoded<ambre_core::EncodedLogEntry>>,
+    /// The entries of the channels of a space (`SYNC-403`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub channels: Vec<ChannelRemovalRequest>,
 }
 
 /// The links of one document's chain, oldest first (`SYNC-117`).
@@ -1318,6 +1356,29 @@ pub(crate) struct DocumentMembersResponse {
     /// The snapshots of one member that stand, when the request asks for
     /// them (`SRV-490`). Each row is read on its own: one that does not read
     /// costs its own name, never the removal that asked (`SYNC-402`).
+    #[serde(default)]
+    pub standing: Vec<Box<serde_json::value::RawValue>>,
+    /// The channels of the space the reader may sign the removal of that
+    /// member from (`SRV-492`). Absent for a document that is no space.
+    #[serde(default)]
+    pub channels: Option<DepartureChannels>,
+}
+
+/// The channels a removal from a space signs for (`SRV-492`).
+#[derive(Deserialize)]
+pub(crate) struct DepartureChannels {
+    /// At most [`ambre_protocol::SPACE_REMOVALS_MAX`] of them.
+    pub listed: Vec<DepartureChannel>,
+    /// How many there are.
+    pub total: ambre_core::Count<ambre_core::SpaceRemovals>,
+}
+
+/// One channel a removal from its space signs for.
+#[derive(Deserialize)]
+pub(crate) struct DepartureChannel {
+    /// The end of its log, and the role of the member in it.
+    pub head: JoinHeadResponse,
+    /// The snapshots of the member that stand in it, each read on its own.
     #[serde(default)]
     pub standing: Vec<Box<serde_json::value::RawValue>>,
 }

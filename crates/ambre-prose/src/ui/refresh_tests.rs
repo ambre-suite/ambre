@@ -23,6 +23,7 @@
 use super::*;
 use crate::logic::document::mark::{MarkRoot, validate_value};
 use crate::logic::document::sheet::StyleKind;
+use crate::logic::gestures;
 use crate::logic::tables::tests::{cell_at, pos};
 use crate::message::{
     Align, AspectLock, BandState, CellFormat, ColSize, CrossRefKind, DefaultFont, DisplaySize,
@@ -127,10 +128,7 @@ struct Ids {
     code: BlockId,
     picture: BlockId,
     table: BlockId,
-    /// The rows of the table, first to last.
-    rows: Vec<BlockId>,
-    /// The cell in the middle of the table, and its paragraph.
-    cell: BlockId,
+    /// The paragraph of the cell in the middle of the table.
     in_cell: BlockId,
     /// The last cell of the table.
     corner: BlockId,
@@ -197,13 +195,13 @@ fn document() -> (ProseState, Ids) {
     append(&mut st, item(ListStyle::Todo(TodoMark::Open)), "to do");
     let lang = Validated::<crate::message::CodeLang>::parse("rust").ok();
     let code = append(&mut st, BlockInit::CodeBlock { lang }, "let word = 1;");
-    st.handle_command(ProseCommand::InsertImage {
-        parent_id: None,
-        after_id: Some(code),
-        content_hash: hash_of("a"),
-        alt: Validated::new("A lighthouse."),
-        size: DisplaySize::new(Px::<Doc>::new(160.0), Px::<Doc>::new(120.0)),
-    });
+    st.insert_picture(
+        None,
+        Some(code),
+        &hash_of("a"),
+        &Validated::new("A lighthouse."),
+        DisplaySize::new(Px::<Doc>::new(160.0), Px::<Doc>::new(120.0)),
+    );
     let picture = *st.root_blocks().last().expect("the picture");
     st.handle_command(ProseCommand::InsertTable {
         parent_id: None,
@@ -217,7 +215,6 @@ fn document() -> (ProseState, Ids) {
         |st: &ProseState, row, col| crate::logic::outcome::block_id(cell_at(st, grid, row, col));
     let (merged, cell, corner) = (cell_of(&st, 0, 0), cell_of(&st, 1, 1), cell_of(&st, 2, 2));
     let in_cell = children(&st, cell)[0];
-    let rows = children(&st, table);
     st.handle_command(ProseCommand::InsertText {
         block_id: in_cell,
         pos: at(0),
@@ -242,12 +239,12 @@ fn document() -> (ProseState, Ids) {
             target: HfTarget::Regular,
             pos: at(0),
         },
-        ProseCommand::ApplyMark {
-            block_id: first,
-            range: span(22, 25),
-            key: MarkRoot::Link.key(),
-            value: validate_value(&MarkRoot::Link.key(), Some("https://example.org/")).ok(),
-        },
+        gestures::mark(
+            first,
+            span(22, 25),
+            MarkRoot::Link.key(),
+            validate_value(&MarkRoot::Link.key(), Some("https://example.org/")).ok(),
+        ),
         ProseCommand::AddComment {
             block_id: first,
             range: span(4, 8),
@@ -315,8 +312,6 @@ fn document() -> (ProseState, Ids) {
         code,
         picture,
         table,
-        rows,
-        cell,
         in_cell,
         corner,
         merged,
@@ -621,10 +616,10 @@ impl Member {
                 (id, ui.shown_text(id))
             })
             .collect();
-        let threads = ui.panel_threads();
+        let threads = ui.review_threads();
         let replies: Vec<_> = threads
             .iter()
-            .flat_map(|t| t.thread.replies.iter().map(|r| &r.text))
+            .flat_map(|t| t.replies.iter().map(|r| &r.text))
             .collect();
         let links: Vec<_> = ui.links.iter().map(|l| l.url.as_str()).collect();
         let refs: Vec<_> = ui.cross_refs.iter().map(|r| &r.shown).collect();
@@ -846,12 +841,6 @@ writes! { ids;
     DeleteText => ProseKey::Backspace,
     DeleteRange => ProseKey::Backspace,
     SplitBlock => ProseKey::Enter,
-    ApplyMark => ProseCommand::ApplyMark {
-        block_id: ids.first, range: span(0, 8), key: MarkRoot::Bold.key(), value: None,
-    },
-    RemoveMark => ProseCommand::RemoveMark {
-        block_id: ids.first, range: span(22, 25), key: MarkRoot::Link.key(),
-    },
     InsertBlock => ProseCommand::InsertBlock {
         parent_id: None,
         after_id: Some(ids.title),
@@ -903,16 +892,6 @@ writes! { ids;
         rows: Len::<Row>::new(2),
         cols: Len::<Col>::new(2),
     },
-    InsertTableRow => ProseCommand::InsertTableRow {
-        table_id: ids.table, after_row: Some(ids.rows[0]),
-    },
-    DeleteTableRow => ProseCommand::DeleteTableRow { row_id: ids.rows[2] },
-    InsertTableCol => ProseCommand::InsertTableCol {
-        table_id: ids.table, at_col: Pos::<Col>::new(1), width: None,
-    },
-    DeleteTableCol => ProseCommand::DeleteTableCol {
-        table_id: ids.table, col_index: Pos::<Col>::new(2),
-    },
     ResizeTableCol => ProseCommand::ResizeTableCol {
         table_id: ids.table, col_index: Pos::<Col>::new(1), width: points(90.0),
     },
@@ -920,13 +899,6 @@ writes! { ids;
         table_id: ids.table, start: pos((1, 1)), end: pos((1, 2)), mode: MergeMode::All,
     },
     UnmergeTableCell => ProseCommand::UnmergeTableCell { cell_id: ids.merged },
-    SetCellStyle => ProseCommand::SetCellStyle {
-        cell_id: ids.cell,
-        bg: Some(ambre_core::Rgb::from_bits(0x00ff_8800)),
-        valign: None,
-        border: None,
-        padding: Some(points(6.0)),
-    },
     DrawTableBorders => ProseCommand::DrawTableBorders(crate::message::TableBorders {
         table_id: ids.table,
         start: pos((1, 1)),
@@ -990,13 +962,6 @@ writes! { ids;
     },
     UpdateTocConfig => ProseCommand::UpdateTocConfig {
         block_id: ids.toc, max_level: Some(HeadingLevel::H1), numbered: Some(TocNumbering::Plain),
-    },
-    InsertImage => ProseCommand::InsertImage {
-        parent_id: None,
-        after_id: Some(ids.title),
-        content_hash: hash_of("b"),
-        alt: Validated::new("A pier."),
-        size: DisplaySize::new(Px::<Doc>::new(200.0), Px::<Doc>::new(300.0)),
     },
     ResizeImage => ProseCommand::ResizeImage {
         block_id: ids.picture,
@@ -1096,9 +1061,6 @@ writes! { ids;
     InsertFootnote => ProseCommand::InsertFootnote {
         block_id: ids.first, pos: at(3), note_text: "another".to_owned(),
     },
-    EditFootnote => ProseCommand::EditFootnote {
-        footnote_id: ids.note, new_text: "a longer note".to_owned(),
-    },
     DeleteFootnote => ProseCommand::DeleteFootnote { footnote_id: ids.note },
     AddComment => ProseCommand::AddComment {
         block_id: ids.second, range: span(1, 7), text: "how".to_owned(), now: NOW,
@@ -1193,8 +1155,6 @@ fn kind_of(command: &ProseCommand) -> Kind {
         C::DeleteText { .. } => Case::DeleteText,
         C::DeleteRange { .. } => Case::DeleteRange,
         C::SplitBlock { .. } => Case::SplitBlock,
-        C::ApplyMark { .. } => Case::ApplyMark,
-        C::RemoveMark { .. } => Case::RemoveMark,
         C::InsertBlock { .. } => Case::InsertBlock,
         C::DeleteBlock { .. } => Case::DeleteBlock,
         C::MoveBlock { .. } => Case::MoveBlock,
@@ -1208,14 +1168,9 @@ fn kind_of(command: &ProseCommand) -> Kind {
         C::SetParagraphStyle { .. } => Case::SetParagraphStyle,
         C::SetTabStop { .. } => Case::SetTabStop,
         C::InsertTable { .. } => Case::InsertTable,
-        C::InsertTableRow { .. } => Case::InsertTableRow,
-        C::DeleteTableRow { .. } => Case::DeleteTableRow,
-        C::InsertTableCol { .. } => Case::InsertTableCol,
-        C::DeleteTableCol { .. } => Case::DeleteTableCol,
         C::ResizeTableCol { .. } => Case::ResizeTableCol,
         C::MergeTableCells { .. } => Case::MergeTableCells,
         C::UnmergeTableCell { .. } => Case::UnmergeTableCell,
-        C::SetCellStyle { .. } => Case::SetCellStyle,
         C::DrawTableBorders(_) => Case::DrawTableBorders,
         C::FormatTableCells { .. } => Case::FormatTableCells,
         C::InsertTableLines { .. } => Case::InsertTableLines,
@@ -1231,7 +1186,6 @@ fn kind_of(command: &ProseCommand) -> Kind {
         C::StepTableCell { .. } => Case::StepTableCell,
         C::InsertToc { .. } => Case::InsertToc,
         C::UpdateTocConfig { .. } => Case::UpdateTocConfig,
-        C::InsertImage { .. } => Case::InsertImage,
         C::ResizeImage { .. } => Case::ResizeImage,
         C::SetImageAlign { .. } => Case::SetImageAlign,
         C::SetImageAlt { .. } => Case::SetImageAlt,
@@ -1270,7 +1224,6 @@ fn kind_of(command: &ProseCommand) -> Kind {
         C::Find(FindCommand::ReplaceAll { .. }) => Case::ReplaceAll,
         C::Spelling(SpellingCommand::CorrectSpelling { .. }) => Case::CorrectSpelling,
         C::InsertFootnote { .. } => Case::InsertFootnote,
-        C::EditFootnote { .. } => Case::EditFootnote,
         C::DeleteFootnote { .. } => Case::DeleteFootnote,
         C::AddComment { .. } => Case::AddComment,
         C::ReplyToComment { .. } => Case::ReplyToComment,
@@ -1290,7 +1243,7 @@ fn kind_of(command: &ProseCommand) -> Kind {
         // The four formats land through one path, from one intermediate form.
         C::Interop(InteropRequest::Import(_)) => Case::Import,
         // The command waits for the Sync worker to store the bytes, then
-        // lands as the block `InsertImage` writes.
+        // writes the picture block.
         C::InsertImageFile { .. }
         | C::InsertPictures { .. }
         // The create path runs it before any page opens the document.

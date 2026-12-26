@@ -97,6 +97,35 @@ const fn letter(c: KeyChar) -> KeyBinding {
     KeyBinding::new(ModifierKeys::NONE, Key::Char(c))
 }
 
+/// The commands whose home region does not show them. The palette names the
+/// home of a command as the place to find it, so it tags none of these
+/// (`CHROME-157`). `just commands` holds the list against the controls
+/// (`ARCH-155`).
+pub const UNTAGGED: &[StaticKey<Commands>] = &[
+    PALETTE,
+    menu_bar::UNDO,
+    menu_bar::REDO,
+    menu_bar::SAVE_FILE,
+    menu_bar::SAVE_SEALED_FILE,
+    menu_bar::LINK_SET,
+    menu_bar::LINK_CLEAR,
+    menu_bar::DECK,
+    menu_bar::PRESENT_FROM,
+    menu_bar::PRESENT_VIEW,
+    menu_bar::PRESENT_LIVE,
+    menu_bar::POINTER_AUTO,
+    menu_bar::POINTER_MOUSE,
+    menu_bar::POINTER_TRACKPAD,
+    menu_bar::ZOOM_IN,
+    menu_bar::ZOOM_OUT,
+    menu::REACT_CHECK,
+    menu::REACT_CLEAR,
+    menu::REACT_HEART,
+    menu::REACT_PARTY,
+    menu::REACT_THUMBSUP,
+    menu::SELECT_ALL,
+];
+
 /// Open the command palette. A UI-only intent the launcher intercepts, and the
 /// one command that belongs to no surface: it is the surface
 /// (`ambre-spec-chrome.md`, `CHROME-008`).
@@ -156,6 +185,7 @@ describe! {
     PRESENT_START: menu_bar::PRESENT, words!("Start presentation"), Some(StaticKey::<Icons>::new("presentation")), &[F5], PRESENT, AmbreMenu;
     PRESENT_FROM: menu_bar::PRESENT_FROM, words!("Present from the selected frame"), Some(StaticKey::<Icons>::new("presentation")), &[SHIFT_F5], PRESENT, AmbreMenu;
     PRESENT_VIEW: menu_bar::PRESENT_VIEW, words!("Present with the presenter view"), Some(StaticKey::<Icons>::new("presentation")), &[ALT_F5], PRESENT, AmbreMenu;
+    PRESENT_LIVE: menu_bar::PRESENT_LIVE, words!("Present live"), Some(StaticKey::<Icons>::new("presentation")), &[], PRESENT, AmbreMenu;
     LINK_CLEAR: menu_bar::LINK_CLEAR, words!("Remove link"), Some(StaticKey::<Icons>::new("link-variant-off")), &[], OBJECT, ContextPanel;
     SAVE_FILE: menu_bar::SAVE_FILE, words!("Save to a file (.ambre, not encrypted)"), Some(StaticKey::<Icons>::new("content-save")), &[], FILE, AmbreMenu;
     SAVE_SEALED_FILE: menu_bar::SAVE_SEALED_FILE, words!("Save to an encrypted file (.ambre)..."), Some(StaticKey::<Icons>::new("lock-outline")), &[], FILE, AmbreMenu;
@@ -179,7 +209,7 @@ describe! {
     TOOL_PEN: palette::TOOL_PEN, words!("Pen"), Some(StaticKey::<Icons>::new("vector-polyline")), &[letter(KeyChar::B)], TOOL, CreationBar;
     TOOL_LASER: palette::TOOL_LASER, words!("Highlighter"), Some(StaticKey::<Icons>::new("cursor-pointer")), &[letter(KeyChar::L)], TOOL, CreationBar => words!("Point at the board for the other members; the trail fades");
     TOOL_COMMENT: palette::TOOL_COMMENT, words!("Comment"), Some(StaticKey::<Icons>::new("comment-outline")), &[letter(KeyChar::M)], TOOL, CreationBar;
-    FIND_OPEN: FIND, words!("Find"), None, &[KeyBinding::primary(KeyChar::F)], FIND_REPLACE, AmbreMenu;
+    FIND_OPEN: FIND, words!("Find..."), None, &[KeyBinding::primary(KeyChar::F)], FIND_REPLACE, AmbreMenu;
     COMMENTS_OPEN: menu_bar::COMMENTS, words!("Comments"), Some(StaticKey::<Icons>::new("comment-multiple-outline")), &[], VIEW, ContextPanel;
     PALETTE_OPEN: PALETTE, words!("Command palette"), None, &[KeyBinding::primary(KeyChar::K)], GENERAL, AmbreMenu;
 }
@@ -227,6 +257,7 @@ pub const READS: &[StaticKey<Commands>] = &[
     menu_bar::PRESENT,
     menu_bar::PRESENT_FROM,
     menu_bar::PRESENT_VIEW,
+    menu_bar::PRESENT_LIVE,
     menu_bar::SAVE_FILE,
     menu_bar::SAVE_SEALED_FILE,
     menu_bar::EXPORT_SVG,

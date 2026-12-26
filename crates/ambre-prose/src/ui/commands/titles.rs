@@ -62,11 +62,14 @@ pub(super) const ACCEPT_SUGGESTION_TITLE: ambre_commands::TitleWords =
 pub(super) const REJECT_SUGGESTION_TITLE: ambre_commands::TitleWords =
     ambre_commands::words!("Reject the suggestion");
 
+pub(super) const SHOW_REVIEW_TITLE: ambre_commands::TitleWords =
+    ambre_commands::words!("Show the review");
+
 pub(super) const SUGGEST_CHANGES_TITLE: ambre_commands::TitleWords =
     ambre_commands::words!("Suggest changes");
 
 pub(super) const FIND_TITLE: ambre_commands::TitleWords =
-    ambre_commands::words!("Find and replace");
+    ambre_commands::words!("Find and replace...");
 
 pub(super) const REPLACE_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Replace");
 
@@ -135,6 +138,14 @@ pub(super) const INSERT_FOOTER_TITLE: ambre_commands::TitleWords = ambre_command
 
 pub(super) const INSERT_PAGE_NUMBER_TITLE: ambre_commands::TitleWords =
     ambre_commands::words!("Page number");
+
+pub(super) const FOOTNOTE_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Footnote");
+
+pub(super) const FOOTNOTE_CALL_TITLE: ambre_commands::TitleWords =
+    ambre_commands::words!("Go to its number");
+
+pub(super) const DELETE_FOOTNOTE_TITLE: ambre_commands::TitleWords =
+    ambre_commands::words!("Delete footnote");
 
 /// The label of the Table item of the slash menu. It is the slash word of
 /// Insert a table too, so the chip reads the word that picks the item

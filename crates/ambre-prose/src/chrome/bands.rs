@@ -7,13 +7,14 @@
 
 use ambre_chrome::{ActionFlow, Choice, CreationSlot, Field, Segmented, Switch};
 use ambre_commands::{Reach, Reading};
-use ambre_core::{Commands, Px, StaticKey, View};
+use ambre_core::{Commands, StaticKey};
 use leptos::prelude::*;
 
+use super::overlay::{Shape, hint_box, overlay, overlay_box};
 use super::{ProseSignals, icon_of};
-use crate::message::{Align, BandState, DateFieldFormat, FirstPage, HeaderField};
+use crate::message::{Align, BandState, DateFieldFormat, EditMode, FirstPage, HeaderField};
 use crate::ui::band::{BandPick, BandSide};
-use crate::ui::commands::{BAND_MENU, COMMANDS, INSERT_PICTURE, INSERT_SEPARATOR};
+use crate::ui::commands::{BAND_MENU, COMMANDS, FOOTNOTE, INSERT_PICTURE, INSERT_SEPARATOR};
 use crate::ui::panel;
 use crate::ui::table_picker::NO_BLOCK_IN_A_BAND;
 
@@ -55,74 +56,38 @@ fn pick_button(signals: ProseSignals, label: &'static str, pick: BandPick) -> An
 /// the pointer passes through it.
 #[component]
 pub fn ProseBandFrame(signals: ProseSignals) -> impl IntoView {
-    let label = Memo::new(move |_| signals.band.get().map(|focus| focus.label()));
-    let px = |length: Px<View>| format!("{}px", length.get());
-    let frame = move || signals.band_frame.get();
     move || {
-        let label = label.get()?;
-        let origin = move || signals.canvas_origin.get();
-        let hint = move || {
-            let frame = frame()?;
-            let (at, tall) = frame.hint?;
-            Some(view! {
-                <span
-                    class="ambre-prose-band-hint"
-                    style:left=px(at.x)
-                    style:top=px(at.y)
-                    style:line-height=px(tall)
-                    style:font-size=px(tall * 0.75)
-                >
-                    {frame.focus.hint()}
-                </span>
-            })
+        let frame = signals.band_frame.get()?;
+        let veils = frame.bodies.into_iter().map(|(at, size)| {
+            let shape = Shape::Box(size);
+            overlay_box("ambre-prose-band-veil", at, shape, ().into_any())
+        });
+        let hint = frame.hint.map(|hint| {
+            let words = frame.focus.hint().into_any();
+            hint_box(hint, words)
+        });
+        let label = view! {
+            <span class="ambre-prose-band-label" role="status">{frame.focus.label()}</span>
         };
-        Some(view! {
-            <div
-                class="ambre-prose-band"
-                style:left=move || format!("{}px", origin().x.get())
-                style:top=move || format!("{}px", origin().y.get())
-                style:width=move || frame().map(|f| px(f.canvas.0))
-                style:height=move || frame().map(|f| px(f.canvas.1))
-            >
-                {move || {
-                    let bodies = frame().map(|f| f.bodies).unwrap_or_default();
-                    bodies
-                        .into_iter()
-                        .map(|(at, (width, height))| {
-                            view! {
-                                <i
-                                    class="ambre-prose-band-veil"
-                                    style:left=px(at.x)
-                                    style:top=px(at.y)
-                                    style:width=px(width)
-                                    style:height=px(height)
-                                ></i>
-                            }
-                        })
-                        .collect_view()
-                }}
-                <div
-                    class="ambre-prose-band-frame"
-                    style:left=move || frame().map(|f| px(f.at.x))
-                    style:top=move || frame().map(|f| px(f.at.y))
-                    style:width=move || frame().map(|f| px(f.size.0))
-                    style:height=move || frame().map(|f| px(f.size.1))
-                >
-                    <span class="ambre-prose-band-label" role="status">{label}</span>
-                </div>
-                {hint}
-            </div>
-        })
+        let shape = Shape::Box(frame.size);
+        let framed = overlay_box("ambre-prose-band-frame", frame.at, shape, label.into_any());
+        let shown = veils.chain([framed]).chain(hint).collect();
+        Some(overlay(signals, frame.canvas, shown))
     }
 }
 
-/// Why an entry of the creation bar is off while a band holds the caret
-/// (`PROSE-UI-610`). `None` for one that runs.
+/// Why an entry of the creation bar is off, and `None` for one that runs. A
+/// band and a note hold text only (`PROSE-UI-610`). No suggestion can hold a
+/// footnote (`PROSE-UI-622`).
 pub fn creation_off(signals: ProseSignals) -> Callback<StaticKey<Commands>, Option<&'static str>> {
     Callback::new(move |id| {
-        let blocks = [INSERT_PICTURE, INSERT_SEPARATOR].contains(&id);
-        (blocks && signals.band.with(Option::is_some))
-            .then(|| ambre_commands::shown(&NO_BLOCK_IN_A_BAND))
+        let held =
+            || signals.band.with(Option::is_some) || signals.notes.with(|n| n.focus.is_some());
+        if [INSERT_PICTURE, INSERT_SEPARATOR, FOOTNOTE].contains(&id) && held() {
+            return Some(ambre_commands::shown(&NO_BLOCK_IN_A_BAND));
+        }
+        (id == FOOTNOTE && signals.mode.get() == EditMode::Suggesting)
+            .then(|| ambre_commands::tr!("Footnote: off while you suggest changes"))
     })
 }
 

@@ -234,12 +234,7 @@ impl TrameState {
         name: &Validated<DefinedName>,
         reference: &str,
     ) -> Result<StoredNameTarget, TrameOutcome> {
-        // The grammar tries a bareword as a name last, after a function call, a
-        // reference and a boolean. `A1` or `TRUE` have a name's shape and parse
-        // as something else. The parse is the one rule that decides.
-        let readable =
-            matches!(parse_formula(name.as_str()), Ok(Expr::Name(parsed)) if parsed == *name);
-        if !readable {
+        if !Self::is_readable(name) {
             return Err(TrameOutcome::display_only(vec![TrameEvent::Error {
                 refusal: crate::message::TrameRefusal::NameUnreadable,
             }]));
@@ -249,6 +244,15 @@ impl TrameState {
                 refusal: crate::message::TrameRefusal::NotAReference,
             }])
         })
+    }
+
+    /// Whether a formula reads `name` as a name (`TRAME-155`).
+    ///
+    /// The grammar tries a bareword as a name last, after a function call, a
+    /// reference and a boolean. `A1` or `TRUE` have a name's shape and parse as
+    /// something else. The parse is the one rule that decides.
+    pub(super) fn is_readable(name: &Validated<DefinedName>) -> bool {
+        matches!(parse_formula(name.as_str()), Ok(Expr::Name(parsed)) if parsed == *name)
     }
 
     /// Define or redefine a named range, persist it to the CRDT, and reseed so

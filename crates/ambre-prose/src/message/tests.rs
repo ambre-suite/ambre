@@ -203,13 +203,6 @@ fn an_authored_text_prints_its_length_alone() {
         ),
         format!(
             "{:?}",
-            ProseCommand::EditFootnote {
-                footnote_id,
-                new_text: secret.clone(),
-            }
-        ),
-        format!(
-            "{:?}",
             ProseCommand::AddComment {
                 block_id,
                 range: Span::<DocChar>::new(pos, pos),
@@ -265,6 +258,7 @@ fn an_authored_text_prints_its_length_alone() {
                 reply_id,
                 author: None,
                 user_id: Id::<User>::mint(),
+                owner: crate::message::ReplyOwner::Me,
                 created_at: now,
                 text: secret.clone(),
             }

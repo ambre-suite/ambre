@@ -56,7 +56,7 @@ mod toolbar;
 mod typeset;
 
 pub use annotation::{
-    AnchorState, CommentReply, CommentThread, CrossRefKind, FootnoteEntry, LinkSpan,
+    AnchorState, CommentReply, CommentThread, CrossRefKind, FootnoteEntry, LinkSpan, ReplyOwner,
     ResolvedCrossRef, Suggestion, SuggestionChange, SuggestionSpan,
 };
 pub use axes::{DocChar, Page, TextAck, TextChangeSeq};
@@ -91,8 +91,8 @@ pub use spelling::SpellingCommand;
 pub use style::{ParagraphField, StyleCommand, StyleEdit, StyleGone, StyleRefusal, StyleShown};
 pub use suggestion::SuggestionVerdict;
 pub use table::{
-    CellBorder, CellEdge, CellEdges, CellFormat, ColSize, LineAxis, LineSide, MOST_TABLE_COLS,
-    MOST_TABLE_ROWS, MergeMode, TableBorders, TablePlace, VAlign,
+    CellEdge, CellEdges, CellFormat, ColSize, LineAxis, LineSide, MOST_TABLE_COLS, MOST_TABLE_ROWS,
+    MergeMode, TableBorders, TablePlace, VAlign,
 };
 pub use toc::{HeadingEntry, HeadingNumber, TableOfContents, TocEntry, TocNumbering};
 pub use toolbar::{

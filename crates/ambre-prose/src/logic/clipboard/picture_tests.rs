@@ -20,13 +20,13 @@ fn document(peer: u64, id: Id<Document>) -> (ProseState, BlockId, BlockId) {
         pos: Pos::<DocChar>::ZERO,
         text: "above".into(),
     });
-    state.handle_command(ProseCommand::InsertImage {
-        parent_id: None,
-        after_id: Some(text),
-        content_hash: hash_of('a'),
-        alt: Validated::new("a red square"),
-        size: size(120.0, 90.0),
-    });
+    state.insert_picture(
+        None,
+        Some(text),
+        &hash_of('a'),
+        &Validated::new("a red square"),
+        size(120.0, 90.0),
+    );
     let block_id = state.root_blocks()[1];
     state.handle_command(ProseCommand::SetImageAlign {
         block_id,
@@ -425,13 +425,13 @@ fn passage(peer: u64) -> (ProseState, BlockId, BlockId) {
     let middle = paragraph(&mut state, "middle");
     let mut after = middle;
     for (digit, width) in [('b', 40.0), ('a', 60.0)] {
-        state.handle_command(ProseCommand::InsertImage {
-            parent_id: None,
-            after_id: Some(after),
-            content_hash: hash_of(digit),
-            alt: Validated::new("a blue square"),
-            size: size(width, 30.0),
-        });
+        state.insert_picture(
+            None,
+            Some(after),
+            &hash_of(digit),
+            &Validated::new("a blue square"),
+            size(width, 30.0),
+        );
         let at = state.root_blocks().iter().position(|id| *id == after);
         after = state.root_blocks()[at.expect("a place") + 1];
     }

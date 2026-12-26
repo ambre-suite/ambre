@@ -43,14 +43,14 @@ Two of the four match. The two that do not are the anchor itself, which is why t
 | `PROSE-FEAT-297` | `CONC` | A reply that races the deletion of its thread MUST be lost on every peer alike. | this spec section 3 | `ambre_prose::logic::comments::tests::a_reply_racing_the_deletion_of_its_thread_is_lost` | none | verified |
 | `PROSE-UI-049` | `OBS` | A comment highlight MUST be canvas content, painted over the characters of its range and no other. | this spec section 4 | `ambre_prose::ui::paint::tests::a_thread_the_logic_thread_sends_is_painted_over_its_range_and_no_other` -- a thread received from the Logic thread is tinted over its five characters alone; `::selections_go_under_the_glyphs_and_highlights_over_them` | none | verified |
 | `PROSE-UI-144` | `OBS` | Two threads whose spans share characters MUST both be painted, one highlight over the other. | this spec section 3 | `ambre_prose::ui::paint::tests::two_overlapping_threads_are_both_painted` | none | verified |
-| `PROSE-UI-050` | `INV` | The comment panel MUST be DOM chrome, not a canvas overlay. | this spec section 4; `ambre-spec-ui.md section 2` | structural -- `crates/ambre-prose/src/chrome/annotations.rs` renders the panel as Leptos elements, and the Prose painter holds no panel to draw; `ambre_prose::ui::annotate::tests::each_open_thread_is_lined_up_with_its_anchor` -- the heights it reads; `::the_panel_lists_open_threads_top_to_bottom`; `::two_anchors_on_one_line_are_stacked_and_the_first_stays`; `::each_intent_becomes_its_command_and_a_focus_scrolls` | none | verified |
-| `PROSE-UI-412` | `OBS` | Each button of a thread's card, of the suggestion popover and of the spelling group of the page menu MUST show its label in the language of the interface. | this spec section 4; `features/ambre-spec-prose-track-changes.md section 4` | `ambre_prose::tests::chrome_panel::each_button_of_a_card_shows_its_label`; `ambre_prose::tests::chrome_ui::each_popover_button_hands_its_intent_to_the_view`; `ambre_prose::tests::chrome_ui::the_spelling_group_heads_the_page_menu_in_bold` -- wasm tier: the text of each button and row | none | verified |
+| `PROSE-UI-050` | `INV` | The threads MUST be DOM chrome, not a canvas overlay. | this spec section 4; `ambre-spec-ui.md section 2` | structural -- `crates/ambre-prose/src/chrome/review.rs` renders the threads as Leptos elements, and the Prose painter holds no panel to draw | none | verified |
+| `PROSE-UI-412` | `OBS` | Each button of the suggestion popover and of the spelling group of the page menu MUST show its label in the language of the interface. | this spec section 4; `features/ambre-spec-prose-track-changes.md section 4` | `ambre_prose::tests::chrome_ui::each_popover_button_hands_its_intent_to_the_view`; `ambre_prose::tests::chrome_ui::the_spelling_group_heads_the_page_menu_in_bold` -- wasm tier: the text of each button and row | none | verified |
 
 ### 1.2 Open a thread on a range
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-188` | `POST` | Opening a thread MUST write one annotation entry and one mark reaching the requested range and no character outside it. | this spec section 3 | `ambre_prose::logic::comments::tests::a_thread_marks_its_range_and_no_character_outside_it` | none | verified |
+| `PROSE-FEAT-188` | `POST` | Opening a thread MUST write one annotation entry and one mark reaching the requested range and no character outside it. | this spec section 3 | `ambre_prose::logic::comments::tests::a_thread_marks_its_range_and_no_character_outside_it`; `ambre_app::shell::prose_review::a_comment_from_the_format_bar_opens_a_thread` -- wasm tier | none | verified |
 | `PROSE-FEAT-189` | `FRAME` | Opening a thread MUST NOT change the text of the block, or the entry or the span of any other thread. | this spec section 3 | `ambre_prose::logic::comments::tests::opening_a_thread_touches_neither_the_text_nor_another_thread` | none | verified |
 | `PROSE-FEAT-295` | `FAIL` | Opening a thread MUST be refused in a header or a footer, on an empty range, on a range the block does not hold, and in a session with no user. | this spec section 3 | `ambre_prose::logic::comments::tests::a_thread_is_refused_in_a_band_on_an_empty_range_or_with_no_user` | none | verified |
 
@@ -61,8 +61,8 @@ Two of the four match. The two that do not are the anchor itself, which is why t
 | `PROSE-FEAT-190` | `POST` | A reply MUST be appended at the end of the thread's reply list. | this spec section 3 | `ambre_prose::logic::comments::tests::a_reply_lands_last_whatever_its_stamp`; `ambre_belt::prose::tests::a_reply_posted_from_the_panel_lands_last_in_its_thread` -- browser tier: a reply sent from the panel field shows last in its thread | none | verified |
 | `PROSE-FEAT-079` | `POST` | A reply to a resolved thread MUST reopen it. | this spec section 3 | `ambre_prose::logic::comments::tests::a_reply_reopens_a_resolved_thread` | none | verified |
 | `PROSE-FEAT-191` | `FRAME` | Replying MUST NOT move the thread's mark, rewrite an earlier reply, or touch another thread. | this spec section 3 | `ambre_prose::logic::comments::tests::a_reply_touches_nothing_but_its_own_list` | none | verified |
-| `PROSE-UI-231` | `FRAME` | A reply being typed MUST NOT be emptied when its thread moves in the panel. | this spec section 2; section 4 | `ambre_prose::ui::annotate::tests::a_draft_outlives_a_move_and_its_thread_leaving_is_told`; `ambre_prose::tests::chrome_panel::a_reply_being_typed_survives_its_thread_moving` | none | verified |
-| `PROSE-UI-232` | `FAIL` | Given a thread a peer deletes or resolves while its reply field holds text, the user MUST be told the reply was not posted. | this spec section 2; section 4 | `ambre_prose::ui::annotate::tests::a_draft_outlives_a_move_and_its_thread_leaving_is_told`; `ambre_prose::tests::chrome_panel::a_thread_deleted_under_a_draft_is_told`; `ambre_prose::tests::chrome_panel::a_reply_refused_for_its_thread_reaches_the_user` | none | verified |
+| `PROSE-UI-231` | `FRAME` | A reply being typed MUST NOT be emptied when its thread moves in the panel. | this spec section 2; section 4 | `ambre_prose::ui::review::tests::a_draft_outlives_its_thread_moving_and_the_view_closing`; `ambre_app::shell::prose_review::a_reply_being_typed_survives_its_thread_moving` -- wasm tier | none | verified |
+| `PROSE-UI-232` | `FAIL` | Given a thread a peer deletes or resolves while its reply field holds text, the user MUST be told the reply was not posted. | this spec section 2; section 4 | `ambre_prose::ui::review::tests::a_text_that_was_not_posted_is_kept_and_told`; `ambre_app::shell::prose_review::a_reply_that_was_not_posted_is_kept` -- wasm tier; `ambre_prose::tests::chrome_panel::a_reply_refused_for_its_thread_reaches_the_user` | none | verified |
 
 ### 1.4 Resolve or reopen a thread
 
@@ -106,6 +106,28 @@ Two of the four match. The two that do not are the anchor itself, which is why t
 | `PROSE-FEAT-203` | `POST` | An edit that takes the mark away MUST leave the stored anchor on the last position the mark held. | this spec section 3 | `ambre_prose::logic::comments::tests::deleting_the_range_orphans_the_thread_where_it_last_was` | none | verified |
 | `PROSE-FEAT-204` | `FRAME` | An edit over an annotated range MUST NOT change the thread's `resolved` flag, its replies, or the entry of another thread. | this spec section 3 | `ambre_prose::logic::comments::tests::deleting_the_range_orphans_the_thread_where_it_last_was` | none | verified |
 
+### 1.9 Read the review
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-UI-663` | `OBS` | While its review button reads pressed, the context panel MUST show the review in place of its sections. | this spec section 4; `CHROME-242` | `ambre_app::shell::prose_review::the_button_shows_the_review_and_hides_it` -- wasm tier: the press, the palette, and a command whose answer is a section | none | verified |
+| `PROSE-UI-660` | `OBS` | The review MUST list the threads in the order of the text. | this spec section 4 | `ambre_prose::ui::annotate::tests::the_review_lists_every_thread_in_the_order_of_the_text`; `ambre_app::shell::prose_review::the_button_shows_the_review_and_hides_it` | none | verified |
+| `PROSE-FEAT-502` | `INV` | Each comment command MUST answer the threads as the document holds them once it ran. | this spec section 3 | `ambre_prose::logic::comments::tests::each_command_answers_the_threads_it_leaves` | none | verified |
+| `PROSE-UI-665` | `OBS` | Each thread MUST show in one of three lists: the open ones, the resolved ones, and those whose text is gone. | this spec section 4; `PROSE-FEAT-202` | `ambre_prose::ui::review::tests::each_thread_is_in_one_list`; `ambre_app::shell::prose_review::a_thread_is_resolved_and_reopened_from_its_list`; `ambre_app::shell::prose_review::a_thread_with_no_text_has_its_list` | none | verified |
+| `PROSE-UI-658` | `OBS` | With no suggested change and no open thread, the review MUST say that nothing is left. | this spec section 4 | `ambre_prose::ui::review::tests::a_review_ends_with_no_change_and_no_open_thread`; `ambre_app::shell::prose_review::a_thread_is_resolved_and_reopened_from_its_list` | none | verified |
+| `PROSE-UI-662` | `OBS` | A reader MUST get the review with no control that writes. | this spec section 4; `CHROME-696` | `ambre_app::shell::prose_review::a_reader_reads_the_review` -- wasm tier | none | verified |
+
+### 1.10 Act from the review
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-UI-659` | `POST` | A press on a thread MUST bring its words into the window. | this spec section 4 | `ambre_app::shell::prose_review::a_press_on_a_thread_goes_to_its_words`; `ambre_prose::ui::annotate::tests::each_intent_becomes_its_command_and_a_focus_scrolls`; `ambre_prose::ui::caret_table::tests::a_press_on_a_thread_shows_its_cell` | none | verified |
+| `PROSE-UI-664` | `POST` | One press MUST accept, or reject, every suggested change. | this spec section 4; `features/ambre-spec-prose-track-changes.md section 3` | `ambre_app::shell::prose_review::one_press_decides_every_change`; `ambre_prose::ui::review::tests::each_act_leaves_as_one_intent` | none | verified |
+| `PROSE-UI-657` | `POST` | A resolved thread MUST go back to the open ones from its list. | this spec section 4; `PROSE-FEAT-193` | `ambre_app::shell::prose_review::a_thread_is_resolved_and_reopened_from_its_list`; `ambre_prose::ui::review::tests::each_act_leaves_as_one_intent`; `ambre_prose::ui::opposites_tests::a_comment_is_reopened_and_deleted_after_the_document_is_opened_again` | none | verified |
+| `PROSE-UI-667` | `POST` | A user MUST be able to rewrite a message of theirs in its place. | this spec section 4; `PROSE-FEAT-195` | `ambre_app::shell::prose_review::the_author_edits_their_reply`; `ambre_prose::ui::review::tests::the_author_edits_their_message_alone` | none | verified |
+| `PROSE-UI-666` | `POST` | A deletion of a message or of a thread MUST leave after one confirmation. | this spec section 4; `PROSE-FEAT-296` | `ambre_app::shell::prose_review::a_message_and_a_thread_are_deleted_after_one_question`; `ambre_prose::ui::review::tests::a_deletion_is_asked_once` | none | verified |
+| `PROSE-UI-661` | `FRAME` | A question or an edit that the user cancels MUST NOT change the document. | this spec section 4 | `ambre_app::shell::prose_review::a_message_and_a_thread_are_deleted_after_one_question` -- Keep and Escape send no command; `ambre_prose::ui::review::tests::a_deletion_is_asked_once` | none | verified |
+
 * **Budget.** none of its own. A comment is an annotation entry and a mark, both written on the
   ordinary command path. An edit refreshes the anchor cache from the annotated blocks alone, never
   the whole text. The highlight is painted in the page pass
@@ -113,10 +135,10 @@ Two of the four match. The two that do not are the anchor itself, which is why t
 * **Boundary.** none of its own: a thread is content in the document, and `ZK-001` seals every
   payload before it leaves the client. The author field is stamped locally, a rule of this document
   rather than a boundary the relay sees.
-* **Verification.** 40 `verified`. The painted rows read a recording surface, and the panel's
-  heights are read off the view on the host. `PROSE-FEAT-009`, `PROSE-FEAT-078` and `PROSE-FEAT-297`
-  need two peers. Each frame condition reads the fields the operation may not touch, before and
-  after. The reply field is mounted in headless Chrome (`PROSE-UI-231`).
+* **Verification.** 52 `verified`. The painted rows read a recording surface. The review is a state
+  with no Leptos type, tested on the host, and each press on it runs in headless Chrome.
+  `PROSE-FEAT-009`, `PROSE-FEAT-078` and `PROSE-FEAT-297` need two peers. Each frame condition reads
+  the fields the operation may not touch, before and after.
 
 ---
 
@@ -228,24 +250,45 @@ computed from the layout, which is why the panel can align to the text without h
 
 | Trigger | Behaviour |
 |---|---|
-| the comment gesture over a selection | a thread on that range, and the caret in the new reply |
-| a click on a highlight | opens the thread in the panel |
-| a click on a thread in the panel | moves the view to the anchor |
-| the reply field of an open thread | a reply, and a reopen when the thread was closed |
-| the resolve control of a thread | closes it, and takes it out of the open list |
-| the delete control of a reply | removes that reply, or the thread when it is the head |
-| the orphaned list | the threads whose text is gone, for review or deletion |
+| Comment in the format bar, over a selection | a field, then a thread on that range (`PROSE-FEAT-188`) |
+| the review button of the panel, or Show the review in the palette | the review, in place of the sections (`PROSE-UI-663`) |
+| a press on a message | its words in the window (`PROSE-UI-659`) |
+| Enter in the reply field, or Send | a reply at the end of the thread (`PROSE-UI-231`) |
+| Resolve, Reopen | the thread in the other list (`PROSE-UI-657`) |
+| the menu of a message of the user | Edit, Delete this message, Delete the thread (`PROSE-UI-667`) |
+| the menu of any other message | Delete the thread (`PROSE-UI-666`) |
+| Accept all, Reject all | every suggested change, decided at once (`PROSE-UI-664`) |
 
 The feature is painted in two places, and the split is the canvas and DOM boundary
 `ambre-spec-ui.md section 2` draws. The **highlight** is canvas content: a tinted rectangle over
-the annotated range, painted in the page pass (`PROSE-UI-049`). The **panel** is a DOM Leptos
-element to the right of the page, scrolled by the browser. Each thread is aligned to the vertical
-position the view publishes for its anchor (`PROSE-UI-050`). Two anchors on one line stack, the
-first in place. A click on a thread brings its anchor into view.
+the annotated range, painted in the page pass (`PROSE-UI-049`). The **review** is a view of the
+context panel (`PROSE-UI-663`), as the owner chose on 2026-12-26. The count on its button is the
+number of open threads. On a phone the same button stands in the top bar.
 
-A card is keyed by its thread, and its draft lives in the panel's signals (`PROSE-UI-231`). A
-draft whose thread leaves the panel is dropped, and the shell says the reply was not posted
-(`PROSE-UI-232`).
+```
+ Review                 [msg 2] [collapse]
+ 3 people
+ SUGGESTED CHANGES . 5
+   [Accept all] [Reject all]
+ THREADS
+   | Open 2 | Resolved 1 | Text deleted 1 |
+   Sam  12 December                    [...]
+   Say where the cards are kept.
+   [ Reply                     ] [Resolve]
+```
+
+**What the review holds is one state** (`crates/ambre-prose/src/ui/review.rs`): the threads, the
+drafts, the text of an edit and the open question. Each press is a message to it, and what leaves
+for the Logic thread is one intent. A card is keyed by its thread, so a change of the list keeps a
+field and its keyboard (`PROSE-UI-231`).
+
+A text whose thread takes no reply any more stays in the review, with a Copy button
+(`PROSE-UI-232`). A closed review tells the loss in a toast. A reply the engine refuses for the same
+reason is told by a toast too.
+
+The deletion of the first message deletes the thread (`PROSE-FEAT-081`), so its menu names that act
+alone. No undo brings a comment back (`PROSE-FEAT-296`): the card asks before it deletes
+(`PROSE-UI-666`).
 
 ---
 
@@ -263,25 +306,18 @@ draft whose thread leaves the panel is dropped, and the shell says the reply was
 | The author is stamped locally | trusting an author field on the command | it lets any member post under any other member's name. The name on a comment is what every reader judges it by, so it must not be a field the sender chooses. The stamp holds the honest writer; the reader binds the field to its writer against the others (`PROSE-FEAT-077`, `PROSE-FEAT-358`) |
 | A reply reopens a resolved thread | keeping the thread closed | it hides the reply from everyone but the reader who went looking in the resolved list. Someone replying to a closed discussion is reopening it, whatever the control they used; requiring a separate reopen first means a reply that lands in a list nobody reads (`PROSE-FEAT-079`) |
 | A reply is its author's, a thread is everyone's | one permission for both | it either lets a member rewrite another's reply or stops a reviewer resolving a thread they did not open. Rewriting someone else's words is the one operation with no honest use; closing a discussion is what a reviewer is there to do (`PROSE-FEAT-080`) |
-| A draft lives in the panel's signals, keyed by thread | a signal owned by each card | the panel maps the list to fresh cards on each change, so every scroll emptied every field. A draft keyed by thread outlives its card, and the view can tell when its thread leaves (`PROSE-UI-231`, `PROSE-UI-232`) |
+| A draft lives in the state of the review, keyed by thread | a signal owned by each card | the panel maps the list to fresh cards on each change, so every scroll emptied every field. A draft keyed by thread outlives its card, and the view can tell when its thread leaves (`PROSE-UI-231`, `PROSE-UI-232`) |
+| The review is a view of the context panel | a card beside each passage | a card needs room at the right of the page, and the context panel takes that room. Two cards of one line must be stacked, and a phone has room for none. A list in the panel reads from top to bottom, and it shows the resolved threads too (`PROSE-UI-663`) |
 | The highlight is canvas and the panel is DOM | drawing the panel on the canvas | it reimplements scrolling, focus and accessibility for a list of text boxes. The highlight sits on the text, at a position only the layout knows, so it belongs to the page pass; the panel is a scrollable list of text fields, which the browser lays out, focuses and reads to a screen reader for free (`PROSE-UI-049`, `PROSE-UI-050`) |
 
 ---
 
 ## 6. NOT BUILT, AND NOT YET RULED
 
-* **No gesture opens a thread.** `AddComment` is declared, and no surface sends it: the two
-  surfaces a selection reaches name no comment
-  (`features/ambre-spec-prose-toolbar.md section 4`,
-  `features/ambre-spec-prose-slash-command.md section 4`). Section 4 states the gesture the feature
-  needs; nothing in the corpus states where it is.
-* **A refusal travels, and nothing shows it.** `PROSE-FEAT-080` requires the refusal to be
-  reported. The engine names the command and the reason
-  (`features/ambre-spec-prose-engine.md section 3`), and no view shows one yet.
-* **The panel's own state is named and never declared.**
-  `features/ambre-spec-prose-engine.md section 3` gives the view a `CommentPanelState` field, and no
-  document says what it holds. The open thread, the panel's scroll position and the orphaned
-  list's visibility are all undeclared.
+* **A press on a highlight opens no thread.** The review goes from a thread to its words, and nothing
+  goes the other way.
+* **An edited message does not say so.** The story "A user corrects a comment of a document" holds
+  that mark (`ambre-roadmap.md`).
 * **Nothing rules on a comment's page.** A thread whose panel entry names a page number rests on
   two peers breaking pages at the same place, which no rule states
   (`features/ambre-spec-prose-pagination.md section 5`). The `Two peers read the same page number`

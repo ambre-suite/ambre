@@ -5,6 +5,8 @@
 
 use super::*;
 use crate::logic::document::{CellKey, Element};
+#[cfg(not(target_arch = "wasm32"))]
+use crate::logic::gestures;
 use crate::logic::{SheetContainer, SheetRoot};
 use ambre_core::crdt::CrdtName as _;
 use ambre_core::index::Len;
@@ -12,11 +14,7 @@ use loro::LoroValue;
 
 /// Write `text` at grid `(row, col)`.
 fn put(state: &mut TrameState, row: u32, col: u32, text: &str) {
-    state.handle_command(TrameCommand::SetCellText {
-        row: Pos::<Row>::new(row),
-        col: Pos::<Col>::new(col),
-        text: text.to_owned(),
-    });
+    state.enter_text(Pos::<Row>::new(row), Pos::<Col>::new(col), text.to_owned());
 }
 
 /// A peer that starts from the history of `from`.
@@ -114,9 +112,7 @@ fn two_first_writes_on_two_new_rows_land_on_the_rows_written() {
 #[test]
 fn an_insert_above_the_last_line_keeps_two_first_writes_on_one_line() {
     let (mut a, mut b) = two_peers();
-    a.handle_command(TrameCommand::InsertRow {
-        at: Pos::<Row>::new(0),
-    });
+    a.insert_line(Pos::<Row>::new(0));
     put(&mut a, 2, 0, "x");
     put(&mut b, 1, 1, "y");
     exchange(&mut [&mut a, &mut b]);
@@ -160,9 +156,7 @@ fn a_delete_keeps_the_value_a_peer_that_never_had_the_line_wrote_into_it() {
     let mut c = peer_of(&a);
     put(&mut a, 1, 0, "x");
     receive(&mut c, &a);
-    c.handle_command(TrameCommand::DeleteRow {
-        at: Pos::<Row>::new(1),
-    });
+    c.delete_line(Pos::<Row>::new(1));
     put(&mut d, 1, 2, "z");
     exchange(&mut [&mut a, &mut c, &mut d]);
     for peer in [&mut a, &mut c, &mut d] {
@@ -184,9 +178,7 @@ fn a_delete_keeps_the_value_a_peer_that_never_had_the_line_wrote_into_it() {
 fn a_delete_keeps_the_value_written_into_its_own_cell_by_a_peer_without_the_line() {
     let (mut a, mut b) = two_peers();
     put(&mut a, 1, 0, "7");
-    a.handle_command(TrameCommand::DeleteRow {
-        at: Pos::<Row>::new(1),
-    });
+    a.delete_line(Pos::<Row>::new(1));
     put(&mut b, 1, 0, "9");
     exchange(&mut [&mut a, &mut b]);
     for peer in [&mut a, &mut b] {
@@ -267,9 +259,7 @@ fn a_write_past_the_used_range_turns_no_ref_back_into_a_value() {
     let gone = state.index.row_id(Pos::<Row>::new(1)).expect("row 2");
     put(&mut state, 0, 2, "=A2");
     assert_eq!(read_cell(&mut state, 0, 2), "7");
-    state.handle_command(TrameCommand::DeleteRow {
-        at: Pos::<Row>::new(1),
-    });
+    state.delete_line(Pos::<Row>::new(1));
     assert_eq!(read_cell(&mut state, 0, 2), "#REF!");
     put(&mut state, 1, 0, "8");
     let again = state.index.row_id(Pos::<Row>::new(1)).expect("row 2");
@@ -313,20 +303,23 @@ fn a_delete_of_a_line_two_peers_added_leaves_no_copy() {
     put(&mut a, 1, 0, "x");
     put(&mut b, 1, 1, "y");
     exchange(&mut [&mut a, &mut b]);
-    b.handle_command(TrameCommand::DeleteRow {
-        at: Pos::<Row>::new(1),
-    });
+    b.delete_line(Pos::<Row>::new(1));
     exchange(&mut [&mut a, &mut b]);
     for peer in [&mut a, &mut b] {
         assert_eq!(rows(peer), 1, "no copy of the line is left");
-        assert_eq!(
-            peer.index.rows().hidden(),
-            Len::ZERO,
-            "no hidden element either"
-        );
         assert_eq!(read_cell(peer, 1, 0), "");
         assert_eq!(read_cell(peer, 1, 1), "");
     }
+    let mut later = TrameState::new();
+    later
+        .import_snapshot(&a.export_snapshot())
+        .expect("a snapshot this build wrote reads back");
+    crate::logic::test_support::sweep(&mut later);
+    assert_eq!(
+        later.index.rows().hidden(),
+        Len::ZERO,
+        "no hidden element outlives the sweep"
+    );
 }
 
 /// `TRAME-270`: two pushes of one uid read as one line, at the position of the
@@ -402,7 +395,7 @@ mod no_uid_comes_back {
                         prop_assert!(seen.insert(derived), "the uid {derived:?} came back");
                     }
                     Step::Delete(at) if n > 0 => {
-                        state.handle_command(TrameCommand::DeleteRow { at: Pos::<Row>::new(at % n) });
+                        state.delete_line(Pos::<Row>::new(at % n));
                     }
                     Step::Move(from, to) if n > 0 => {
                         state.handle_command(TrameCommand::MoveRow {
@@ -446,9 +439,7 @@ fn dropping_a_lower_generation_lets_no_later_write_repeat_a_uid() {
     for _ in 0..2 {
         put(&mut a, 1, 0, "x");
         derived.extend(a.index.row_id(Pos::<Row>::new(1)));
-        a.handle_command(TrameCommand::DeleteRow {
-            at: Pos::<Row>::new(1),
-        });
+        a.delete_line(Pos::<Row>::new(1));
     }
     let after_line: Vec<String> = record_keys(&a)
         .into_iter()
@@ -463,9 +454,7 @@ fn dropping_a_lower_generation_lets_no_later_write_repeat_a_uid() {
     put(&mut b, 1, 1, "y");
     derived.extend(b.index.row_id(Pos::<Row>::new(1)));
     exchange(&mut [&mut a, &mut b]);
-    a.handle_command(TrameCommand::DeleteRow {
-        at: Pos::<Row>::new(1),
-    });
+    a.delete_line(Pos::<Row>::new(1));
     put(&mut a, 1, 0, "z");
     let next = a.index.row_id(Pos::<Row>::new(1)).expect("row 2");
     assert!(
@@ -488,9 +477,7 @@ fn a_delete_freezes_each_reference_to_its_line_in_one_undo_step() {
     put(&mut state, 0, 2, "=A2+SUM(A2)");
     let before = stored(&state, 0, 2).expect("the formula");
     assert!(before.contains('{'), "the formula names the line: {before}");
-    state.handle_command(TrameCommand::DeleteRow {
-        at: Pos::<Row>::new(1),
-    });
+    state.delete_line(Pos::<Row>::new(1));
     let frozen = stored(&state, 0, 2).expect("the formula");
     assert_eq!(
         frozen, "=#REF!+SUM(#REF!)",
@@ -513,9 +500,7 @@ fn a_ref_a_delete_produced_reads_no_value_when_its_uid_comes_back() {
     put(&mut a, 1, 0, "7");
     let gone = a.index.row_id(Pos::<Row>::new(1)).expect("row 2");
     put(&mut a, 0, 2, "=A2");
-    a.handle_command(TrameCommand::DeleteRow {
-        at: Pos::<Row>::new(1),
-    });
+    a.delete_line(Pos::<Row>::new(1));
     put(&mut b, 1, 3, "9");
     assert_eq!(
         b.index.row_id(Pos::<Row>::new(1)),
@@ -540,9 +525,7 @@ fn a_formula_citing_a_line_deleted_at_once_reads_ref() {
     receive(&mut p2, &p1);
     put(&mut p2, 0, 2, "=A2");
     assert_eq!(read_cell(&mut p2, 0, 2), "7");
-    p1.handle_command(TrameCommand::DeleteRow {
-        at: Pos::<Row>::new(1),
-    });
+    p1.delete_line(Pos::<Row>::new(1));
     put(&mut p4, 1, 3, "9");
     let mut p3 = peer_of(&p4);
     exchange(&mut [&mut p1, &mut p2, &mut p3, &mut p4]);
@@ -633,52 +616,38 @@ mod races {
     /// Apply `edit` to `state`, read against the rows it shows now.
     fn apply(state: &mut TrameState, edit: &Edit) {
         let n = rows(state);
-        let below_last = |k: u32| (n > 1).then(|| k % (n - 1));
-        let command = match *edit {
-            Edit::Insert(at) => below_last(at).map(|at| TrameCommand::InsertRow {
-                at: Pos::<Row>::new(at),
-            }),
-            Edit::Delete(at) => below_last(at).map(|at| TrameCommand::DeleteRow {
-                at: Pos::<Row>::new(at),
-            }),
-            Edit::Move(from, to) => {
-                below_last(from)
-                    .zip(below_last(to))
-                    .map(|(from, to)| TrameCommand::MoveRow {
-                        from: Pos::<Row>::new(from),
-                        to: Pos::<Row>::new(to),
-                    })
-            }
-            Edit::Write(row) => below_last(row).map(|row| TrameCommand::SetCellText {
-                row: Pos::<Row>::new(row),
-                col: Pos::<Col>::new(2),
-                text: "c".to_owned(),
-            }),
-            Edit::DeleteLast => (n > 1).then(|| TrameCommand::DeleteRow {
-                at: Pos::<Row>::new(n - 1),
-            }),
-            Edit::MoveLastUp(to) => below_last(to).map(|to| TrameCommand::MoveRow {
-                from: Pos::<Row>::new(n - 1),
+        let move_row = |from, to| {
+            gestures::Gesture::from(TrameCommand::MoveRow {
+                from: Pos::<Row>::new(from),
                 to: Pos::<Row>::new(to),
-            }),
-            Edit::Sort => Some(TrameCommand::SortRange {
-                sheet_id: default_sheet(),
-                rect: crate::CellRect::spanning(
+            })
+        };
+        let below_last = |k: u32| (n > 1).then(|| k % (n - 1));
+        let gesture: Option<gestures::Gesture> = match *edit {
+            Edit::Insert(at) => below_last(at).map(|at| gestures::insert(Pos::<Row>::new(at))),
+            Edit::Delete(at) => below_last(at).map(|at| gestures::delete(Pos::<Row>::new(at))),
+            Edit::Move(from, to) => below_last(from)
+                .zip(below_last(to))
+                .map(|(from, to)| move_row(from, to)),
+            Edit::Write(row) => below_last(row)
+                .map(|row| gestures::write(Pos::<Row>::new(row), Pos::<Col>::new(2), "c").into()),
+            Edit::DeleteLast => (n > 1).then(|| gestures::delete(Pos::<Row>::new(n - 1))),
+            Edit::MoveLastUp(to) => below_last(to).map(|to| move_row(n - 1, to)),
+            Edit::Sort => Some(gestures::sort(
+                crate::CellRect::spanning(
                     CellPos::new(Pos::<Row>::ZERO, Pos::<Col>::ZERO),
                     CellPos::new(Pos::<Row>::new(n.saturating_sub(1)), Pos::<Col>::ZERO),
                 ),
-                sort_col: Len::<Col>::ZERO,
-                order: SortOrder::Descending,
-                header: HeaderRow::Absent,
-            }),
-            Edit::Append => Some(TrameCommand::SetCellText {
-                row: Pos::<Row>::new(n),
-                col: Pos::<Col>::new(3),
-                text: "c".to_owned(),
-            }),
+                Len::<Col>::ZERO,
+                SortOrder::Descending,
+                HeaderRow::Absent,
+            )),
+            Edit::Append => {
+                Some(gestures::write(Pos::<Row>::new(n), Pos::<Col>::new(3), "c").into())
+            }
         };
-        if let Some(command) = command {
-            state.handle_command(command);
+        if let Some(gesture) = gesture {
+            state.act(gesture);
         }
     }
 
@@ -842,9 +811,7 @@ mod four_peers {
                 let peer = &mut peers[p as usize];
                 let n = rows(peer);
                 if n > 0 {
-                    peer.handle_command(TrameCommand::DeleteRow {
-                        at: Pos::<Row>::new(at % n),
-                    });
+                    peer.delete_line(Pos::<Row>::new(at % n));
                 }
             }
             Act::Move(p, from, to) => {

@@ -550,8 +550,7 @@ fn measure_one(
         }
         BlockType::Table if scope.place == Place::Cell => (Px::<Doc>::ZERO, None),
         BlockType::Table => {
-            let (rows, shape) =
-                table_metrics(measurer, document, tree, defaults, id, content_width);
+            let (rows, shape) = table_metrics(measurer, scope, id, content_width);
             // A call sits on the first line of its row, counted among the
             // cuts the table may take inside a row (`PROSE-FEAT-369`).
             notes = table_calls(scope, id);
@@ -585,10 +584,11 @@ fn measure_one(
             }
         }
         _ => {
-            let (text, marks) = crate::logic::layout::measure::marked_text(
+            let (text, mut marks) = crate::logic::layout::measure::marked_text(
                 &document::get_block_text(document, id),
                 &defaults.styles,
             );
+            super::calls::number(&mut marks, &text, scope.notes.numbers_of(id));
             let calls = scope.notes.calls_of(id);
             let offsets: Vec<Pos<DocChar>> = calls.iter().map(|(offset, _)| *offset).collect();
             let previous = scope.previous.get(id).and_then(|block| block.run.as_ref());
@@ -603,7 +603,7 @@ fn measure_one(
             notes = calls
                 .iter()
                 .zip(lines)
-                .filter_map(|((_, note), line)| scope.notes.call(note, line))
+                .filter_map(|((at, note), line)| scope.notes.call(note, (*id, *at), line))
                 .collect();
             (metrics.text_height, Some(metrics))
         }

@@ -69,10 +69,6 @@ impl Sent {
             | ProseCommand::InsertTable { .. }
             | ProseCommand::PickTable { .. }
             | ProseCommand::DeleteTable { .. }
-            | ProseCommand::InsertTableRow { .. }
-            | ProseCommand::DeleteTableRow { .. }
-            | ProseCommand::InsertTableCol { .. }
-            | ProseCommand::DeleteTableCol { .. }
             | ProseCommand::InsertTableLines { .. }
             | ProseCommand::DeleteTableLines { .. }
             | ProseCommand::MergeTableCells { .. }
@@ -80,7 +76,6 @@ impl Sent {
             | ProseCommand::ClearTableCells { .. }
             | ProseCommand::StepTableCell { .. }
             | ProseCommand::InsertToc { .. }
-            | ProseCommand::InsertImage { .. }
             | ProseCommand::Paste { .. }
             | ProseCommand::InsertFootnote { .. }
             | ProseCommand::DeleteFootnote { .. }
@@ -106,9 +101,7 @@ impl Sent {
             // (`PROSE-UI-570`).
             ProseCommand::SetListStyle { .. } => Self::Question,
             // They write marks, styles or attributes over blocks that stay.
-            ProseCommand::ApplyMark { .. }
-            | ProseCommand::RemoveMark { .. }
-            | ProseCommand::FormatSelection { .. }
+            ProseCommand::FormatSelection { .. }
             | ProseCommand::ClearSelectionMarks { .. }
             | ProseCommand::MarkSelection { .. }
             | ProseCommand::Style(StyleCommand::ClearSourceProperty { .. })
@@ -128,7 +121,6 @@ impl Sent {
             | ProseCommand::IndentList { .. }
             // They size or draw a table, and keep each cell.
             | ProseCommand::ResizeTableCol { .. }
-            | ProseCommand::SetCellStyle { .. }
             | ProseCommand::DrawTableBorders(_)
             | ProseCommand::FormatTableCells { .. }
             | ProseCommand::SizeTableCols { .. }
@@ -149,7 +141,6 @@ impl Sent {
             // sent meanwhile through that change (`PROSE-UI-182`).
             | ProseCommand::Find(FindCommand::ReplaceOne { .. } | FindCommand::ReplaceAll { .. })
             | ProseCommand::Spelling(SpellingCommand::CorrectSpelling { .. })
-            | ProseCommand::EditFootnote { .. }
             | ProseCommand::InsertCrossRef { .. }
             | ProseCommand::Suggestion(_)
             // They write a thread beside the text.

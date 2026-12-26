@@ -491,7 +491,8 @@ impl ProseUiState {
     /// Scroll the least that brings the caret back into the window
     /// (`PROSE-UI-158`). A caret already in it moves nothing.
     pub(crate) fn reveal_caret(&mut self) {
-        if let Some(span) = self.band_reveal_span().or_else(|| self.caret_span()) {
+        let aside = self.band_reveal_span().or_else(|| self.note_reveal_span());
+        if let Some(span) = aside.or_else(|| self.caret_span()) {
             self.reveal_span(span);
         }
         self.reveal_band_across();
@@ -527,9 +528,15 @@ impl ProseUiState {
         let Some(hit) = self.current_match() else {
             return;
         };
-        match self.flow_span(hit.block_id, hit.range.start, Affinity::Downstream) {
+        self.reveal_text(hit.block_id, hit.range.start);
+    }
+
+    /// Bring a place of the text into the window. A place already in it
+    /// moves nothing.
+    pub(crate) fn reveal_text(&mut self, block: BlockId, offset: Pos<DocChar>) {
+        match self.flow_span(block, offset, Affinity::Downstream) {
             Some(span) => self.reveal_span(span),
-            None => self.reveal_block(hit.block_id),
+            None => self.reveal_block(block),
         }
     }
 

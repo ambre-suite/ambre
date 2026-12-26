@@ -49,6 +49,7 @@ pub fn local(failure: &LocalFailure) -> String {
         LocalFailure::UnexpectedAnswer => tr!("the relay answered something unexpected").to_owned(),
         LocalFailure::LogDiverged => tr!("the relay served members that do not extend the ones you checked").to_owned(),
         LocalFailure::TooManyChannelDocuments => tr!("the channel holds more documents than one removal can cap").to_owned(),
+        LocalFailure::TooManySpaceChannels(over) => trf!("you are in too many channels of this space to leave it at once: leave {count} of them first", count = over.get()),
         LocalFailure::ChannelDocumentHidden => tr!("the relay hid a document of the channel").to_owned(),
         LocalFailure::PinMismatch(user) => trf!("the key of {user} is not the one you verified", user = user),
         LocalFailure::KeyReplaced(user) => trf!("the relay served another key for {user} than the members signed", user = user),

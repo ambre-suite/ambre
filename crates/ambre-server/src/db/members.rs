@@ -101,6 +101,34 @@ pub struct RemovalEntries {
     pub entry: Option<LogEntry>,
     /// The continuations, in log order. Empty without an entry.
     pub continued: Vec<LogEntry>,
+    /// The entries of the channels of a space, for a removal from it
+    /// (`SRV-491`). Empty for any other document.
+    pub channels: Vec<ChannelRemoval>,
+    /// Which channels of the space must have entries.
+    pub signed: SignedChannels,
+}
+
+/// The entries a removal from a space appends to the log of one channel of
+/// that space (`SRV-491`). The route checked each one.
+#[derive(Debug)]
+pub struct ChannelRemoval {
+    /// The document whose log takes them.
+    pub meta: Id<Meta>,
+    pub entry: LogEntry,
+    /// The continuations, in log order.
+    pub continued: Vec<LogEntry>,
+}
+
+/// Which channels a removal from a space must sign for (`SRV-491`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum SignedChannels {
+    /// Those the request names. An owner who removes a member signs for the
+    /// channels they own, and is told of no other one.
+    #[default]
+    Named,
+    /// Every channel the member leaves that keeps a log: they sign their own
+    /// departure of each.
+    Every,
 }
 
 /// The document whose member rows decide access to `$1` (`SRV-103`).
@@ -575,6 +603,7 @@ pub async fn remove_document_member(
         &mut tx,
         Id::<Space>::from_document(*document_id),
         *user_id,
+        entries,
         sweep_due,
     )
     .await?;

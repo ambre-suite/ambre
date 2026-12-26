@@ -61,13 +61,13 @@ async fn picture_page() -> Page {
     Page::of(|state| {
         let _ = append(state, BlockInit::Paragraph, "Before");
         let first = state.root_blocks()[1];
-        let _ = state.handle_command(ProseCommand::InsertImage {
-            parent_id: None,
-            after_id: Some(first),
-            content_hash: Validated::parse("a".repeat(64)).unwrap(),
-            alt: Validated::default(),
-            size: Size::new(Px::new(400.0), Px::new(200.0)),
-        });
+        let _ = state.insert_picture(
+            None,
+            Some(first),
+            &Validated::parse("a".repeat(64)).unwrap(),
+            &Validated::default(),
+            Size::new(Px::new(400.0), Px::new(200.0)),
+        );
         let _ = append(state, BlockInit::Paragraph, "After");
     })
     .await

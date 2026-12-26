@@ -289,6 +289,7 @@ impl ProseUiState {
         }
         // The Go chip lasts until the next input that is not the end of its
         // own tap (`PROSE-UI-364`, `PROSE-UI-365`).
+        let mut tip = None;
         if !matches!(
             input,
             ProseInput::Release
@@ -298,6 +299,8 @@ impl ProseUiState {
                 | ProseInput::Command(_)
         ) {
             self.go_to = None;
+            // So does the text of a note a tap showed (`PROSE-UI-627`).
+            tip = self.note.tip.take().map(|tip| tip.footnote_id);
         }
         // Delete, Backspace and Escape act on a selected picture first
         // (`PROSE-UI-510`, `PROSE-UI-506`).
@@ -348,6 +351,10 @@ impl ProseUiState {
                     if let Some(picture) = self.selected_picture() {
                         self.remove_picture(picture, send);
                     }
+                } else if *id == crate::ui::commands::FOOTNOTE {
+                    self.add_note(send);
+                } else if crate::ui::commands::NOTE_MENU.contains(id) {
+                    self.note_command(*id, send);
                 } else if let Some(command) = self.format(*id) {
                     send(command);
                 }
@@ -419,6 +426,9 @@ impl ProseUiState {
                             None => {
                                 // A press on the canvas is outside the menu.
                                 self.slash = None;
+                                if mods.is_empty() && self.press_note(*at).went() {
+                                    return Consumed::Yes;
+                                }
                                 self.press(*at, SelectionMode::from_mods(*mods), *now, send)
                             }
                         }
@@ -427,6 +437,9 @@ impl ProseUiState {
             }
             ProseInput::Tap { at, now } => {
                 self.slash = None;
+                if self.tap_note(*at, tip).went() {
+                    return Consumed::Yes;
+                }
                 let consumed = self.press(
                     *at,
                     SelectionMode::from_mods(ModifierKeys::NONE),
@@ -571,7 +584,7 @@ impl ProseUiState {
             ProseKey::Delete => return self.delete(StepDirection::Forward, send),
             ProseKey::Enter => return self.split(send),
             ProseKey::Escape => {
-                if !self.escape_band() {
+                if !self.escape_band() && !self.escape_note() {
                     self.escape();
                 }
                 return Consumed::Yes;

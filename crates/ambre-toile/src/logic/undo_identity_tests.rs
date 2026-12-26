@@ -95,8 +95,8 @@ fn an_undone_delete_after_a_reorder_and_a_move_restores_both() {
     let (a, _) = create(&mut st, 0.0);
     let (b, _) = create(&mut st, 20.0);
     let (c, _) = create(&mut st, 40.0);
-    st.handle_command(ToileCommand::Reorder {
-        node: NodeId::Element(a.clone()),
+    st.handle_command(ToileCommand::ReorderAll {
+        nodes: vec![NodeId::Element(a.clone())],
         to: ZTarget::Front,
     });
     st.handle_command(ToileCommand::MoveElements {
@@ -249,8 +249,8 @@ fn command(op: &Op, board: &Board) -> Option<ToileCommand> {
             ids.dedup();
             ToileCommand::DeleteElements { ids }
         }
-        Op::Reorder(i, t) if !board.is_empty() => ToileCommand::Reorder {
-            node: NodeId::Element(pick(i)),
+        Op::Reorder(i, t) if !board.is_empty() => ToileCommand::ReorderAll {
+            nodes: vec![NodeId::Element(pick(i))],
             to: match t {
                 Target::Front => ZTarget::Front,
                 Target::Back => ZTarget::Back,

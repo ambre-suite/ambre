@@ -60,7 +60,12 @@ impl ProseUiState {
             // A misspelled word opens its spelling menu, the same one a
             // secondary press opens (`PROSE-UI-470`).
             self.spelling_ask = self.long_press_spelling(at);
-            if self.spelling_ask.is_none() && (on_cell || self.menu_block_at(at).is_some()) {
+            // So does the text of a note (`PROSE-UI-630`).
+            let on_note = self
+                .place_at(at)
+                .is_some_and(|(block, _)| self.note_page(block).is_some());
+            let owned = on_cell || on_note || self.menu_block_at(at).is_some();
+            if self.spelling_ask.is_none() && owned {
                 self.menu_at = Some(at);
             }
         }

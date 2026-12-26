@@ -56,6 +56,8 @@ pub mod hit;
 pub mod input;
 /// The shaped marker of a list item.
 pub(crate) mod marker_shape;
+/// The caret in a footnote, and the ways between a note and its call.
+pub mod note;
 /// The page in view, and the label at the bottom right of the canvas.
 pub mod page_label;
 /// The paint of the pages.
@@ -68,6 +70,8 @@ pub mod panel;
 mod panel_contents;
 /// The choices of the drop cap control, and the write each one makes.
 mod panel_drop_cap;
+/// The papers and the orientations of the page section.
+mod panel_paper;
 /// The selected picture, and the writes of its section.
 mod panel_picture;
 /// The properties the context panel of the page edits, each with its title.
@@ -84,6 +88,8 @@ pub mod print;
 pub mod probe;
 /// The paragraphs the view draws before the document answers.
 pub mod provisional;
+/// What the Review view of the context panel holds, and what each act does.
+pub mod review;
 /// The state of the ruler, published to the chrome.
 pub mod ruler;
 /// The scroll bar of the canvas, published to the chrome.

@@ -3,6 +3,7 @@
 //! the width. A justified paragraph is broken as Word breaks it
 //! (`PROSE-FEAT-371`).
 
+use crate::logic::layout::calls::{self, CallRoom};
 use crate::logic::layout::drop_cap::CapRoom;
 use crate::logic::layout::measure::{EffectiveStyle, MarkedSpan, drawn_text};
 use crate::logic::layout::tabs;
@@ -34,11 +35,12 @@ pub(super) fn build(
         Px::<Doc>::ZERO
     };
     let stops = tabs::LaidStop::of(&style.tab_stops, style.indent_left);
+    let rooms = calls::rooms(font_cx, layout_cx, (text, marks), style);
     let mut layout = tabs::shape(text, first_box, &stops, &mut |text, tabbed| {
         build_once(
             font_cx,
             layout_cx,
-            (text, marks),
+            (text, marks, &rooms),
             style,
             family,
             line_height,
@@ -63,7 +65,7 @@ pub(super) fn build(
 fn build_once(
     font_cx: &mut FontContext,
     layout_cx: &mut LayoutContext<ParleyBrush>,
-    (text, marks): (&str, &[MarkedSpan]),
+    (text, marks, rooms): (&str, &[MarkedSpan], &[CallRoom]),
     style: &EffectiveStyle,
     family: BundledFamily,
     line_height: LineHeight,
@@ -73,7 +75,7 @@ fn build_once(
     let natural = build_pass(
         font_cx,
         layout_cx,
-        (text, marks),
+        (text, marks, rooms),
         style,
         family,
         line_height,
@@ -96,7 +98,7 @@ fn build_once(
     build_pass(
         font_cx,
         layout_cx,
-        (text, marks),
+        (text, marks, rooms),
         style,
         family,
         line_height,
@@ -288,7 +290,7 @@ fn word_lines(
 fn build_pass(
     font_cx: &mut FontContext,
     layout_cx: &mut LayoutContext<ParleyBrush>,
-    (text, marks): (&str, &[MarkedSpan]),
+    (text, marks, rooms): (&str, &[MarkedSpan], &[CallRoom]),
     style: &EffectiveStyle,
     family: BundledFamily,
     line_height: LineHeight,
@@ -308,7 +310,7 @@ fn build_pass(
         build_once(
             font_cx,
             layout_cx,
-            (text, marks),
+            (text, marks, rooms),
             &bare,
             family,
             line_height,
@@ -320,7 +322,7 @@ fn build_pass(
         0.0
     };
     // Capitals are drawn over the text as typed (`PROSE-IO-164`).
-    let drawn = drawn_text(text, marks, style.casing);
+    let drawn = calls::joined(drawn_text(text, marks, style.casing), rooms);
     let mut builder = ambre_draw::text_builder(layout_cx, font_cx, &drawn, family);
     builder.push_default(StyleProperty::FontSize(style.font_size.get()));
     // No pair of letters is kerned, as Word sets a run that asks for no
@@ -389,6 +391,9 @@ fn build_pass(
                 range,
             );
         }
+    }
+    for room in rooms {
+        builder.push(StyleProperty::LetterSpacing(room.width.get()), room.at);
     }
     for line in tight {
         builder.push(StyleProperty::WordSpacing(-line.by.get()), line.range);
