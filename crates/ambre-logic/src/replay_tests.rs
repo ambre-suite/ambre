@@ -27,7 +27,8 @@ fn written_by(peer: ambre_core::PeerId, bytes: usize) -> SignedDelta {
 
 /// `SYNC-131`: a replay larger than a slice lands over several passes,
 /// each importing at most a slice. The loop comes back unasked, and what
-/// reads the whole replay waits for its last slice.
+/// reads the whole replay waits for its last slice. `CHROME-673`: so does
+/// the word that the document is ready.
 #[test]
 fn a_long_replay_lands_in_slices_and_yields_between_them() {
     let (to_ui, ui) = test_link();
@@ -65,8 +66,13 @@ fn a_long_replay_lands_in_slices_and_yields_between_them() {
         HeldReady::Held,
         "the end waits"
     );
+    let told = || {
+        ui.try_iter()
+            .any(|event| matches!(event, UiEvent::DocumentReady { .. }))
+    };
     let mut passes = 1;
     while state.has_pending_work() {
+        assert!(!told(), "a page half replayed never reads as ready");
         let left = state.docs[&document_id].replay.len();
         state.drain_pass(&from_ui, &from_sync);
         let took = left - state.docs[&document_id].replay.len();
@@ -79,10 +85,7 @@ fn a_long_replay_lands_in_slices_and_yields_between_them() {
         HeldReady::Absent,
         "the end ran"
     );
-    let ready = ui
-        .try_iter()
-        .any(|event| matches!(event, UiEvent::DocumentReady { .. }));
-    assert!(ready, "the view learns the role at once");
+    assert!(told(), "the view learns the end with the last slice");
 }
 
 /// A slice always takes one delta, even one past the slice size.

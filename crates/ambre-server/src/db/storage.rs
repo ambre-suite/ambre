@@ -3,13 +3,26 @@
 use super::*;
 use ambre_core::StoredAsI64 as _;
 
-/// The sum the cap counts over `owned`, a set of document ids: the snapshots,
+/// The sum the cap counts over the ids `$documents` selects: the snapshots,
 /// the deltas and the media of each. A Murmure document is a document like
-/// any other, so the attachments of a channel count for its owner.
-const STORED_BYTES: &str = "\
-    COALESCE((SELECT SUM(size_bytes) FROM snapshots WHERE document_id IN (SELECT id FROM owned)), 0) \
-  + COALESCE((SELECT SUM(size_bytes) FROM updates WHERE document_id IN (SELECT id FROM owned)), 0) \
-  + COALESCE((SELECT SUM(size_bytes) FROM media WHERE document_id IN (SELECT id FROM owned)), 0)";
+/// any other, so the attachments of a channel count for its owner. A
+/// document in the trash still holds its blobs, so it counts (`SRV-460`).
+///
+/// A macro rather than a `const`, so `concat!` keeps each query `&'static`.
+macro_rules! stored_bytes {
+    ($documents:literal) => {
+        concat!(
+            "COALESCE((SELECT SUM(size_bytes) FROM snapshots WHERE document_id IN (",
+            $documents,
+            ")), 0) + COALESCE((SELECT SUM(size_bytes) FROM updates WHERE document_id IN (",
+            $documents,
+            ")), 0) + COALESCE((SELECT SUM(size_bytes) FROM media WHERE document_id IN (",
+            $documents,
+            ")), 0)"
+        )
+    };
+}
+pub(super) use stored_bytes;
 
 /// The bytes the cap counts for `user`: every blob of every document that
 /// `user` owns (`SRV-377`, `SRV-383`).
@@ -21,14 +34,14 @@ pub async fn stored_bytes_of_user(
     pool: &PgPool,
     user: &Id<User>,
 ) -> Result<ambre_core::Count<ambre_core::Octets>, AppError> {
-    let sql = format!(
-        "WITH owned AS (SELECT id FROM documents WHERE owner_id = $1) \
-         SELECT ({STORED_BYTES})::BIGINT"
-    );
-    let bytes: i64 = sqlx::query_scalar(&sql)
-        .bind(id_to_uuid(*user))
-        .fetch_one(pool)
-        .await?;
+    let bytes: i64 = sqlx::query_scalar(concat!(
+        "WITH owned AS (SELECT id FROM documents WHERE owner_id = $1) SELECT (",
+        stored_bytes!("SELECT id FROM owned"),
+        ")::BIGINT"
+    ))
+    .bind(id_to_uuid(*user))
+    .fetch_one(pool)
+    .await?;
     Ok(ambre_core::Count::<ambre_core::Octets>::from_i64(bytes))
 }
 
@@ -43,15 +56,15 @@ pub async fn stored_bytes_of_owner(
     pool: &PgPool,
     document: &Id<Document>,
 ) -> Result<ambre_core::Count<ambre_core::Octets>, AppError> {
-    let sql = format!(
+    let bytes: i64 = sqlx::query_scalar(concat!(
         "WITH owned AS (SELECT d.id FROM documents d \
-             JOIN documents o ON o.owner_id = d.owner_id WHERE o.id = $1) \
-         SELECT ({STORED_BYTES})::BIGINT"
-    );
-    let bytes: i64 = sqlx::query_scalar(&sql)
-        .bind(id_to_uuid(*document))
-        .fetch_one(pool)
-        .await?;
+             JOIN documents o ON o.owner_id = d.owner_id WHERE o.id = $1) SELECT (",
+        stored_bytes!("SELECT id FROM owned"),
+        ")::BIGINT"
+    ))
+    .bind(id_to_uuid(*document))
+    .fetch_one(pool)
+    .await?;
     Ok(ambre_core::Count::<ambre_core::Octets>::from_i64(bytes))
 }
 

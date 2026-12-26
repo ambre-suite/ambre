@@ -468,10 +468,20 @@ fn sign_in_face(mode: SignInMode, arrived: Arrival, to_logic: ShellOutbox) -> im
             tr!("Your session on this device ended.").to_owned(),
             tr!("Sign in again to open your documents."),
         )),
+        // What the person sent stays, and what they had not sent leaves this
+        // device at the next sign-in (`CHROME-678`).
+        Arrival::EndedElsewhere => Some((
+            "ambre-notice ambre-notice-off ambre-signin-ended",
+            "status",
+            tr!("This session was ended from another of your devices.").to_owned(),
+            tr!(
+                "This page dropped your keys. Edits not sent yet stay sealed on this device, and are sent once you sign in again here."
+            ),
+        )),
         Arrival::Waiting | Arrival::Returning | Arrival::SignedOut | Arrival::Unreachable => None,
     }
     .map(|(class, role, head, line)| {
-        let icon = if matches!(arrived, Arrival::Ended) {
+        let icon = if matches!(arrived, Arrival::Ended | Arrival::EndedElsewhere) {
             icondata::LuClock
         } else {
             icondata::LuCircleAlert

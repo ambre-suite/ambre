@@ -51,8 +51,16 @@ msgid " · presenting"
 msgstr " · présente"
 
 #: crates/ambre-app/src/home/row.rs
-msgid "\" will be permanently deleted. This cannot be undone."
-msgstr "\" sera supprimé définitivement. Cette action est irréversible."
+msgid "\" for ever?"
+msgstr " » définitivement ?"
+
+#: crates/ambre-app/src/trash.rs
+msgid "\"{}\" is in the trash."
+msgstr "« {} » est dans la corbeille."
+
+#: crates/ambre-app/src/trash.rs
+msgid "\"{}\" is ready."
+msgstr "« {} » est prêt."
 
 #: crates/ambre-murmure/src/ui/list/messages.rs
 msgid "(edited)"
@@ -136,8 +144,8 @@ msgid ": "
 msgstr " : "
 
 #: crates/ambre-app/src/home/rail.rs
-msgid ": delete a document you own"
-msgstr " : supprimez un document dont vous êtes propriétaire"
+msgid ": delete a document you own, then empty the trash"
+msgstr " : supprimez un document dont vous êtes propriétaire, puis videz la corbeille"
 
 #: crates/ambre-app/src/shell/sync_badge.rs
 msgid ": storage full"
@@ -187,6 +195,14 @@ msgstr "Un collaborateur a résolu le fil auquel vous répondiez. Votre réponse
 msgid "a column is 24 to 4096 pixels wide"
 msgstr "une colonne fait de 24 à 4096 pixels de large"
 
+#: crates/ambre-app/src/trash.rs
+msgid "A deleted document waits {} days, then the server erases it."
+msgstr "Un document supprimé attend {} jours, puis le serveur l'efface."
+
+#: crates/ambre-app/src/trash.rs
+msgid "A deleted document waits {} days, then the server erases it. Until then it counts in your storage: {}."
+msgstr "Un document supprimé attend {} jours, puis le serveur l'efface. D'ici là, il compte dans votre stockage : {}."
+
 #: crates/ambre-commands/src/failure.rs
 msgid "a direct message holds too many members"
 msgstr "un message direct compte trop de membres"
@@ -195,9 +211,17 @@ msgstr "un message direct compte trop de membres"
 msgid "A document was shared with you"
 msgstr "Un document a été partagé avec vous"
 
+#: crates/ambre-app/src/home/trash.rs
+msgid "A document you delete waits here for {} days. You can restore it whole until then."
+msgstr "Un document que vous supprimez attend ici {} jours. D'ici là, vous pouvez le restaurer en entier."
+
 #: crates/ambre-trame/src/message/event/refusal.rs
 msgid "a field of the rule cannot be read: check its values"
 msgstr "un champ de la règle est illisible : vérifiez ses valeurs"
+
+#: crates/ambre-prose/src/chrome/notify.rs
+msgid "A header, a footer or a note takes one line of text, and no picture."
+msgstr "Un en-tête, un pied de page ou une note accepte une seule ligne de texte, sans image."
 
 #: crates/ambre-commands/src/failure.rs
 msgid "a key operation failed"
@@ -206,6 +230,10 @@ msgstr "une opération de clé a échoué"
 #: crates/ambre-murmure/src/ui/notices.rs
 msgid "A limit on channels or requests is reached, so this direct message could not open."
 msgstr "Une limite de canaux ou de demandes est atteinte : ce message direct n'a pas pu s'ouvrir."
+
+#: crates/ambre-prose/src/chrome/headings.rs
+msgid "A line in the style Heading 1 shows here."
+msgstr "Une ligne au style Titre 1 s'affiche ici."
 
 #: crates/ambre-commands/src/failure.rs
 msgid "a media upload failed: {}"
@@ -605,6 +633,10 @@ msgstr "une modification attend encore le relais"
 msgid "an entry of the log does not encode"
 msgstr "une entrée du journal ne s'encode pas"
 
+#: crates/ambre-app/src/trash.rs
+msgid "An owner can restore it for {} days. A change you made offline waits on this device, and is sent if the document comes back."
+msgstr "Un propriétaire peut le restaurer pendant {} jours. Une modification faite hors ligne attend sur cet appareil, et part si le document revient."
+
 #: crates/ambre-trame/src/chrome/data_panel.rs
 msgid "And"
 msgstr "Et"
@@ -747,6 +779,10 @@ msgstr "Revenir à l'appel de {}"
 #: crates/ambre-murmure/src/ui/commands/call.rs
 msgid "Back to the channel of the call"
 msgstr "Revenir au canal de l'appel"
+
+#: crates/ambre-app/src/home/screen.rs
+msgid "Back to the documents"
+msgstr "Retour aux documents"
 
 #: crates/ambre-app/src/account.rs
 msgid "Back to the words"
@@ -1455,6 +1491,11 @@ msgstr "Copié"
 msgid "Copy"
 msgstr "Copier"
 
+#: crates/ambre-app/src/trash.rs
+msgctxt "a copied document"
+msgid "Copy"
+msgstr "Copie"
+
 #: crates/ambre-app/src/tofu.rs
 msgid "Copy fingerprint"
 msgstr "Copier l'empreinte"
@@ -1466,6 +1507,10 @@ msgstr "Copier la mise en forme"
 #: crates/ambre-app/src/shell/share.rs
 msgid "Copy link"
 msgstr "Copier le lien"
+
+#: crates/ambre-app/src/trash.rs
+msgid "Copy of {}"
+msgstr "Copie de {}"
 
 #: crates/ambre-murmure/src/ui/commands/registry.rs
 msgid "Copy text"
@@ -1699,17 +1744,25 @@ msgstr "nom défini"
 msgid "Delete"
 msgstr "Supprimer"
 
+#: crates/ambre-app/src/home/row.rs
+msgid "Delete \""
+msgstr "Supprimer « "
+
 #: crates/ambre-app/src/limits.rs
-msgid "Delete a document you own to free space."
-msgstr "Supprimez un document dont vous êtes propriétaire pour libérer de l'espace."
+msgid "Delete a document you own, then empty the trash."
+msgstr "Supprimez un document dont vous êtes propriétaire, puis videz la corbeille."
 
 #: crates/ambre-prose/src/ui/commands/cells.rs crates/ambre-trame/src/ui/commands.rs
 msgid "Delete column"
 msgstr "Supprimer la colonne"
 
 #: crates/ambre-app/src/home/row.rs
-msgid "Delete document?"
-msgstr "Supprimer le document ?"
+msgid "Delete for ever"
+msgstr "Supprimer définitivement"
+
+#: crates/ambre-app/src/home/trash.rs
+msgid "Delete for ever..."
+msgstr "Supprimer définitivement..."
 
 #: crates/ambre-murmure/src/ui/commands/registry.rs
 msgid "Delete message"
@@ -1735,9 +1788,9 @@ msgstr "Supprimer la vue"
 msgid "Delete this message?"
 msgstr "Supprimer ce message ?"
 
-#: crates/ambre-app/src/home/row.rs
-msgid "Delete..."
-msgstr "Supprimer..."
+#: crates/ambre-app/src/home/trash.rs
+msgid "Deleted"
+msgstr "Supprimé"
 
 #: crates/ambre-prose/src/ui/style_list.rs
 msgid "deleted"
@@ -2058,6 +2111,18 @@ msgstr "Tableau blanc intégré"
 msgid "Emoji"
 msgstr "Emoji"
 
+#: crates/ambre-app/src/home/row.rs
+msgid "Empty the trash"
+msgstr "Vider la corbeille"
+
+#: crates/ambre-app/src/home/trash.rs
+msgid "Empty the trash..."
+msgstr "Vider la corbeille..."
+
+#: crates/ambre-app/src/home/row.rs
+msgid "Empty the trash?"
+msgstr "Vider la corbeille ?"
+
 #: crates/ambre-toile/src/chrome/presenter_view.rs
 msgid "End of the show"
 msgstr "Fin de la présentation"
@@ -2124,6 +2189,10 @@ msgstr "Effacer perd leur historique. Garder laisse le membre dans le canal."
 #: crates/ambre-murmure/src/chrome/dialogs.rs
 msgid "Erase these threads to finish the removal?"
 msgstr "Effacer ces fils pour terminer le retrait ?"
+
+#: crates/ambre-app/src/limits.rs
+msgid "Erased in "
+msgstr "Effacé dans "
 
 #: crates/ambre-trame/src/message/event/construct.rs
 msgid "error value"
@@ -2828,22 +2897,6 @@ msgstr "Titre"
 msgid "heading"
 msgstr "titre"
 
-#: crates/ambre-prose/src/chrome/headings.rs
-msgid "Show the headings"
-msgstr "Afficher les titres"
-
-#: crates/ambre-prose/src/chrome/headings.rs
-msgid "No headings yet"
-msgstr "Aucun titre pour l'instant"
-
-#: crates/ambre-prose/src/chrome/headings.rs
-msgid "A line in the style Heading 1 shows here."
-msgstr "Une ligne au style Titre 1 s'affiche ici."
-
-#: crates/ambre-prose/src/chrome/headings.rs
-msgid "{}, level {}"
-msgstr "{}, niveau {}"
-
 #: crates/ambre-prose/src/ui/panel.rs crates/ambre-prose/src/ui/slash.rs
 msgid "Heading 1"
 msgstr "Titre 1"
@@ -3080,6 +3133,10 @@ msgstr "Dans les formules"
 msgid "In margin"
 msgstr "Dans la marge"
 
+#: crates/ambre-app/src/chrome_status.rs
+msgid "In the trash"
+msgstr "Dans la corbeille"
+
 #: crates/ambre-murmure/src/chrome/header.rs
 msgid "In this channel"
 msgstr "Dans ce canal"
@@ -3175,6 +3232,30 @@ msgstr "Insérer un tableau"
 #: crates/ambre-app/src/shell/composer_bar.rs
 msgid "Insert an emoji"
 msgstr "Insérer un emoji"
+
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Insert {count} column to the left"
+msgid_plural "Insert {count} columns to the left"
+msgstr[0] "Insérer {count} colonne à gauche"
+msgstr[1] "Insérer {count} colonnes à gauche"
+
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Insert {count} column to the right"
+msgid_plural "Insert {count} columns to the right"
+msgstr[0] "Insérer {count} colonne à droite"
+msgstr[1] "Insérer {count} colonnes à droite"
+
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Insert {count} row above"
+msgid_plural "Insert {count} rows above"
+msgstr[0] "Insérer {count} ligne au-dessus"
+msgstr[1] "Insérer {count} lignes au-dessus"
+
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Insert {count} row below"
+msgid_plural "Insert {count} rows below"
+msgstr[0] "Insérer {count} ligne en dessous"
+msgstr[1] "Insérer {count} lignes en dessous"
 
 #: crates/ambre-trame/src/chrome/data_panel.rs
 msgid "Invalid entry"
@@ -3332,6 +3413,10 @@ msgstr "clé"
 #: crates/ambre-app/src/home/rail.rs crates/ambre-app/src/shell/header.rs crates/ambre-murmure/src/ui/commands/registry.rs
 msgid "Keyboard shortcuts"
 msgstr "Raccourcis clavier"
+
+#: crates/ambre-app/src/home/trash.rs
+msgid "Kind"
+msgstr "Type"
 
 #: crates/ambre-prose/src/chrome/panel.rs crates/ambre-trame/src/ui/commands.rs
 msgid "Landscape"
@@ -4096,6 +4181,10 @@ msgstr "Aucun cadre"
 msgid "No frames to show yet"
 msgstr "Aucun cadre à montrer"
 
+#: crates/ambre-prose/src/chrome/headings.rs
+msgid "No headings yet"
+msgstr "Aucun titre pour l'instant"
+
 #: crates/ambre-prose/src/chrome/panel.rs
 msgid "No highlight"
 msgstr "Aucun surlignage"
@@ -4215,8 +4304,8 @@ msgid "Not sent: the storage of the owner of this channel is full. Ask them to f
 msgstr "Non envoyé : le stockage du propriétaire de ce canal est plein. Demandez-lui de libérer de l'espace."
 
 #: crates/ambre-app/src/shell/composer_bar.rs
-msgid "Not sent: your storage is full. Delete a document you own to free space."
-msgstr "Non envoyé : votre stockage est plein. Supprimez un document dont vous êtes propriétaire pour libérer de l'espace."
+msgid "Not sent: your storage is full. Delete a document you own, then empty the trash."
+msgstr "Non envoyé : votre stockage est plein. Supprimez un document dont vous êtes propriétaire, puis videz la corbeille."
 
 #: crates/ambre-app/src/keys_gate/view.rs
 msgid "Not you? Sign out"
@@ -4319,8 +4408,8 @@ msgid "Offline."
 msgstr "Hors ligne."
 
 #: crates/ambre-app/src/home/row.rs
-msgid "Offline: a rename, a delete and a leave wait for the network."
-msgstr "Hors ligne : un renommage, une suppression et un départ attendent le réseau."
+msgid "Offline: a rename, a copy, a delete and a leave wait for the network."
+msgstr "Hors ligne : un renommage, une copie, une suppression et un départ attendent le réseau."
 
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
@@ -4371,6 +4460,10 @@ msgstr "Seul un propriétaire peut vous inviter à nouveau."
 #: crates/ambre-toile/src/message/link.rs
 msgid "Only https addresses can be embedded"
 msgstr "Seules les adresses https peuvent être intégrées"
+
+#: crates/ambre-prose/src/chrome/notify.rs
+msgid "Only the address of this picture was copied. Copy the picture alone."
+msgstr "Seule l’adresse de cette image a été copiée. Copiez l’image seule."
 
 #: crates/ambre-app/src/home/row.rs
 msgid "Only you"
@@ -5231,6 +5324,10 @@ msgstr "Résoudre"
 msgid "Resolved"
 msgstr "Résolus"
 
+#: crates/ambre-app/src/home/trash.rs
+msgid "Restore"
+msgstr "Restaurer"
+
 #: crates/ambre-app/src/home/screen.rs
 msgid "Results for \"{}\""
 msgstr "Résultats pour « {} »"
@@ -5742,6 +5839,10 @@ msgstr "Afficher la source du format"
 #: crates/ambre-app/src/shell/prose_status.rs
 msgid "Show the formatting marks"
 msgstr "Afficher les marques de mise en forme"
+
+#: crates/ambre-prose/src/chrome/headings.rs
+msgid "Show the headings"
+msgstr "Afficher les titres"
 
 #: crates/ambre-app/src/shell/prose_status.rs
 msgid "Show the page breaks"
@@ -6365,6 +6466,10 @@ msgstr "ce nom ne peut pas servir : une formule ne le lirait pas"
 msgid "The browser blocked the presenter view. Allow pop-ups for this site, then press S."
 msgstr "Le navigateur a bloqué la vue présentateur. Autorisez les fenêtres surgissantes pour ce site, puis appuyez sur S."
 
+#: crates/ambre-app/src/host/frame.rs
+msgid "What you typed while the document opened was not kept."
+msgstr "Ce que vous avez tapé pendant l'ouverture du document n'a pas été gardé."
+
 #: crates/ambre-app/src/host/paste.rs
 msgid "The browser gave no access to the clipboard, so nothing was pasted."
 msgstr "Le navigateur n'a pas donné accès au presse-papiers, rien n'a été collé."
@@ -6417,10 +6522,6 @@ msgstr "La zone de saisie"
 msgid "The composer of a thread"
 msgstr "La zone de saisie d'un fil"
 
-#: crates/ambre-app/src/host/paste.rs
-msgid "The copy is not ready yet. Wait a moment and paste again, or copy again."
-msgstr "La copie n'est pas encore prête. Patientez un instant et collez de nouveau, ou refaites la copie."
-
 #: crates/ambre-commands/src/interop.rs
 msgid "the conversion stopped: {}"
 msgstr "la conversion s'est arrêtée : {}"
@@ -6453,6 +6554,14 @@ msgstr "le convertisseur a refusé le fichier : {refusal}"
 msgid "the converter stopped"
 msgstr "le convertisseur s'est arrêté"
 
+#: crates/ambre-prose/src/chrome/notify.rs
+msgid "The copied picture was not loaded yet. Copy it again."
+msgstr "L’image copiée n’était pas encore chargée. Copiez-la de nouveau."
+
+#: crates/ambre-app/src/host/paste.rs
+msgid "The copy is not ready yet. Wait a moment and paste again, or copy again."
+msgstr "La copie n'est pas encore prête. Patientez un instant et collez de nouveau, ou refaites la copie."
+
 #: crates/ambre-trame/src/message/event/refusal.rs
 msgid "the definition is not a cell or range reference"
 msgstr "la définition n'est pas une référence de cellule ou de plage"
@@ -6481,6 +6590,10 @@ msgstr "Le document est occupé, et une action n'a pas abouti. Réessayez."
 msgid "The document is catching up. Your edit is queued."
 msgstr "Le document rattrape son retard. Votre modification est en attente."
 
+#: crates/ambre-app/src/trash.rs
+msgid "The document is in the trash."
+msgstr "Le document est dans la corbeille."
+
 #: crates/ambre-commands/src/failure.rs
 msgid "the document is not on the relay yet"
 msgstr "le document n'est pas encore sur le relais"
@@ -6496,6 +6609,18 @@ msgstr "Le document est à jour."
 #: crates/ambre-commands/src/failure.rs
 msgid "the document refused the import, and nothing of it was kept"
 msgstr "le document a refusé l'import, et rien n'en a été gardé"
+
+#: crates/ambre-app/src/trash.rs
+msgid "The document was not copied: this device could not read it whole."
+msgstr "Le document n'a pas été copié : cet appareil n'a pas pu le lire en entier."
+
+#: crates/ambre-app/src/trash.rs
+msgid "The document was not copied: your storage is full."
+msgstr "Le document n'a pas été copié : votre stockage est plein."
+
+#: crates/ambre-app/src/trash.rs
+msgid "The document was not copied: {}."
+msgstr "Le document n'a pas été copié : {}."
 
 #: crates/ambre-commands/src/failure.rs
 msgid "the file could not be encrypted"
@@ -6625,6 +6750,10 @@ msgstr "La nouvelle clé n'a pas pu être partagée avec {} : sa clé est illis
 msgid "the notice of the new member did not write"
 msgstr "l'avis du nouveau membre ne s'est pas écrit"
 
+#: crates/ambre-app/src/trash.rs
+msgid "The owner deleted this document"
+msgstr "Le propriétaire a supprimé ce document"
+
 #: crates/ambre-murmure/src/chrome/spaces.rs
 msgid "The owner of a space invites your address, then sends you the link."
 msgstr "Le propriétaire d'un espace invite votre adresse, puis vous envoie le lien."
@@ -6632,6 +6761,14 @@ msgstr "Le propriétaire d'un espace invite votre adresse, puis vous envoie le l
 #: crates/ambre-murmure/src/chrome/spaces.rs
 msgid "The owner withdrew it, or sent it to another address than the one you signed in with. Ask the owner to invite you again."
 msgstr "Le propriétaire l'a retirée, ou l'a envoyée à une autre adresse que celle de votre connexion. Demandez-lui de vous inviter de nouveau."
+
+#: crates/ambre-prose/src/chrome/notify.rs
+msgid "The paragraph you pasted into was deleted. Paste again."
+msgstr "Le paragraphe où vous colliez a été supprimé. Collez de nouveau."
+
+#: crates/ambre-prose/src/chrome/notify.rs
+msgid "The picture could not be saved. Paste it again."
+msgstr "L’image n’a pas pu être enregistrée. Collez-la de nouveau."
 
 #: crates/ambre-commands/src/failure.rs
 msgid "the picture stays too large once reduced"
@@ -6757,6 +6894,18 @@ msgstr "La sélection n'est dans aucun cadre : rien n'a été retiré."
 msgid "the series runs past the largest number; the fill stops there"
 msgstr "la série dépasse le plus grand nombre ; le remplissage s'arrête là"
 
+#: crates/ambre-app/src/trash.rs
+msgid "The server erased it. Nobody can restore it."
+msgstr "Le serveur l'a effacé. Personne ne peut le restaurer."
+
+#: crates/ambre-app/src/home/row.rs
+msgid "The server erases its content, its pictures and its history. Nobody can restore it."
+msgstr "Le serveur efface son contenu, ses images et son historique. Personne ne peut le restaurer."
+
+#: crates/ambre-app/src/trash.rs
+msgid "The server erases {}, with the pictures and the history. Nobody can restore them."
+msgstr "Le serveur efface {}, avec les images et l'historique. Personne ne peut les restaurer."
+
 #: crates/ambre-app/src/switchboard.rs
 msgid "The server may be hiding a change of members from this device. Your new changes stay on this device until the member list shows that change."
 msgstr "Le serveur cache peut-être un changement de membres à cet appareil. Vos nouvelles modifications restent sur cet appareil jusqu'à ce que la liste des membres montre ce changement."
@@ -6800,6 +6949,14 @@ msgstr "L'étiquette dit où vit la commande hors de la palette."
 #: crates/ambre-app/src/switchboard.rs
 msgid "the toolbar"
 msgstr "la barre d'outils"
+
+#: crates/ambre-app/src/home/trash.rs
+msgid "The trash did not load."
+msgstr "La corbeille ne s'est pas chargée."
+
+#: crates/ambre-app/src/home/trash.rs
+msgid "The trash is empty."
+msgstr "La corbeille est vide."
 
 #: crates/ambre-app/src/account.rs crates/ambre-chrome/src/passphrase.rs
 msgid "The two passphrases do not match."
@@ -6874,6 +7031,10 @@ msgstr "Cet appareil n'a plus d'espace de stockage. La modification est suspendu
 msgid "This document cannot be opened"
 msgstr "Ce document ne peut pas s'ouvrir"
 
+#: crates/ambre-app/src/trash.rs
+msgid "This document is in your trash"
+msgstr "Ce document est dans votre corbeille"
+
 #: crates/ambre-app/src/shell/app_root/shell_header.rs
 msgid "This document was deleted"
 msgstr "Ce document a été supprimé"
@@ -6934,6 +7095,10 @@ msgstr "Cette phrase de passe est le seul moyen d'ouvrir le fichier. Ambre ne pe
 msgid "this person cannot be added until they open Ambre again, which sets up their encryption keys"
 msgstr "cette personne ne peut pas être ajoutée avant d'avoir rouvert Ambre, ce qui installe ses clés de chiffrement"
 
+#: crates/ambre-prose/src/chrome/notify.rs
+msgid "This picture cannot be pasted. Insert it from its file."
+msgstr "Cette image ne peut pas être collée. Insérez-la depuis son fichier."
+
 #: crates/ambre-trame/src/message/event/refusal.rs
 msgid "this session has no fresh row or column id; reopen the sheet to add more"
 msgstr "cette session n'a plus d'identifiant de ligne ou de colonne libre ; rouvrez la feuille pour en ajouter"
@@ -6983,6 +7148,10 @@ msgstr "pouce vers le haut"
 #: crates/ambre-trame/src/chrome/popovers/style.rs
 msgid "Time"
 msgstr "Heure"
+
+#: crates/ambre-app/src/home/trash.rs
+msgid "Time left"
+msgstr "Temps restant"
 
 #: crates/ambre-trame/src/chrome/data_panel.rs
 msgid "To"
@@ -7059,6 +7228,10 @@ msgstr "marque de paragraphe suivie"
 #: crates/ambre-prose/src/message/interop.rs
 msgid "tracked paragraph marks"
 msgstr "marques de paragraphe suivies"
+
+#: crates/ambre-app/src/home/screen.rs
+msgid "Trash"
+msgstr "Corbeille"
 
 #: crates/ambre-toile/src/ui/a11y.rs crates/ambre-toile/src/ui/panel.rs
 msgid "Triangle"
@@ -7541,9 +7714,17 @@ msgstr "vous n'êtes pas connecté"
 msgid "You become its owner. No one else joins until you invite them."
 msgstr "Vous en devenez propriétaire. Personne d'autre n'y entre avant votre invitation."
 
+#: crates/ambre-app/src/trash.rs
+msgid "You can restore it whole until {}. Then the server erases it."
+msgstr "Vous pouvez le restaurer en entier jusqu'au {}. Ensuite, le serveur l'efface."
+
 #: crates/ambre-app/src/home/row.rs
 msgid "You can view this document: an editor renames it."
 msgstr "Vous pouvez lire ce document : un éditeur le renomme."
+
+#: crates/ambre-app/src/switchboard.rs
+msgid "You no longer have access to this document. It takes no more changes."
+msgstr "Vous n’avez plus accès à ce document. Il n’accepte plus de modifications."
 
 #: crates/ambre-murmure/src/ui/notices.rs
 msgid "You opened as many direct messages as a day allows. Try again later."
@@ -7668,6 +7849,12 @@ msgid "{count} open channel"
 msgid_plural "{count} open channels"
 msgstr[0] "{count} canal ouvert"
 msgstr[1] "{count} canaux ouverts"
+
+#: crates/ambre-prose/src/chrome/notify.rs
+msgid "{count} picture was left out of the paste. Insert it from its file."
+msgid_plural "{count} pictures were left out of the paste. Insert them from their files."
+msgstr[0] "{count} image n’a pas été collée. Insérez-la depuis son fichier."
+msgstr[1] "{count} images n’ont pas été collées. Insérez-les depuis leurs fichiers."
 
 #: crates/ambre-murmure/src/ui/list/row.rs
 msgid "{count} reply"
@@ -7829,6 +8016,10 @@ msgstr "{} % · pincer pour zoomer"
 msgid "{}'s screen"
 msgstr "Écran de {}"
 
+#: crates/ambre-prose/src/chrome/headings.rs
+msgid "{}, level {}"
+msgstr "{}, niveau {}"
+
 #: crates/ambre-app/src/home/rail.rs
 msgid "{}, new messages"
 msgstr "{}, nouveaux messages"
@@ -7849,56 +8040,123 @@ msgstr " Ko"
 msgid " MB"
 msgstr " Mo"
 
-#: crates/ambre-trame/src/ui/panel.rs
-msgid "Insert {count} row above"
-msgid_plural "Insert {count} rows above"
-msgstr[0] "Insérer {count} ligne au-dessus"
-msgstr[1] "Insérer {count} lignes au-dessus"
+#: crates/ambre-app/src/before_home.rs
+msgid "This session was ended from another of your devices."
+msgstr "Cette session a été fermée depuis un autre de vos appareils."
 
-#: crates/ambre-trame/src/ui/panel.rs
-msgid "Insert {count} row below"
-msgid_plural "Insert {count} rows below"
-msgstr[0] "Insérer {count} ligne en dessous"
-msgstr[1] "Insérer {count} lignes en dessous"
+#: crates/ambre-app/src/before_home.rs
+msgid "This page dropped your keys. Edits not sent yet stay sealed on this device, and are sent once you sign in again here."
+msgstr "Cette page a effacé vos clés. Les modifications pas encore envoyées restent chiffrées sur cet appareil, et partent dès que vous vous y reconnectez."
 
-#: crates/ambre-trame/src/ui/panel.rs
-msgid "Insert {count} column to the left"
-msgid_plural "Insert {count} columns to the left"
-msgstr[0] "Insérer {count} colonne à gauche"
-msgstr[1] "Insérer {count} colonnes à gauche"
+#: crates/ambre-app/src/launcher.rs
+msgid "The other sessions ended"
+msgstr "Les autres sessions sont fermées"
 
-#: crates/ambre-trame/src/ui/panel.rs
-msgid "Insert {count} column to the right"
-msgid_plural "Insert {count} columns to the right"
-msgstr[0] "Insérer {count} colonne à droite"
-msgstr[1] "Insérer {count} colonnes à droite"
+#: crates/ambre-app/src/launcher.rs
+msgid "The session ended"
+msgstr "La session est fermée"
 
-#: crates/ambre-prose/src/chrome/notify.rs
-msgid "The copied picture was not loaded yet. Copy it again."
-msgstr "L’image copiée n’était pas encore chargée. Copiez-la de nouveau."
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "A device with no name"
+msgstr "Un appareil sans nom"
 
-#: crates/ambre-prose/src/chrome/notify.rs
-msgid "Only the address of this picture was copied. Copy the picture alone."
-msgstr "Seule l’adresse de cette image a été copiée. Copiez l’image seule."
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "Another browser"
+msgstr "Autre navigateur"
 
-#: crates/ambre-prose/src/chrome/notify.rs
-msgid "This picture cannot be pasted. Insert it from its file."
-msgstr "Cette image ne peut pas être collée. Insérez-la depuis son fichier."
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "another system"
+msgstr "un autre système"
 
-#: crates/ambre-prose/src/chrome/notify.rs
-msgid "The picture could not be saved. Paste it again."
-msgstr "L’image n’a pas pu être enregistrée. Collez-la de nouveau."
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "{browser} on {system}"
+msgstr "{browser} sur {system}"
 
-#: crates/ambre-prose/src/chrome/notify.rs
-msgid "The paragraph you pasted into was deleted. Paste again."
-msgstr "Le paragraphe où vous colliez a été supprimé. Collez de nouveau."
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "Signed in today"
+msgstr "Connecté aujourd’hui"
 
-#: crates/ambre-prose/src/chrome/notify.rs
-msgid "A header, a footer or a note takes one line of text, and no picture."
-msgstr "Un en-tête, un pied de page ou une note accepte une seule ligne de texte, sans image."
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "Signed in {}"
+msgstr "Connecté le {}"
 
-#: crates/ambre-prose/src/chrome/notify.rs
-msgid "{count} picture was left out of the paste. Insert it from its file."
-msgid_plural "{count} pictures were left out of the paste. Insert them from their files."
-msgstr[0] "{count} image n’a pas été collée. Insérez-la depuis son fichier."
-msgstr[1] "{count} images n’ont pas été collées. Insérez-les depuis leurs fichiers."
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "{}, used today"
+msgstr "{}, utilisé aujourd’hui"
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "{signed_in}, used {used}"
+msgstr "{signed_in}, utilisé le {used}"
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "Used today"
+msgstr "Utilisé aujourd’hui"
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "Used {}"
+msgstr "Utilisé le {}"
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "This device"
+msgstr "Cet appareil"
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "End the session of {device}"
+msgstr "Fermer la session de {device}"
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgctxt "session"
+msgid "End"
+msgstr "Fermer"
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "Reading the list of devices..."
+msgstr "Lecture de la liste des appareils..."
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "The list of devices could not be read. Check the connection."
+msgstr "La liste des appareils n’a pas pu être lue. Vérifiez la connexion."
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "Try again"
+msgstr "Réessayer"
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "No other device is in the list."
+msgstr "Aucun autre appareil n’est dans la liste."
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "End all other sessions"
+msgstr "Fermer toutes les autres sessions"
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "Signed-in devices"
+msgstr "Appareils connectés"
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "End this session?"
+msgstr "Fermer cette session ?"
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "The device is signed out within seconds and gets no more notifications."
+msgstr "L’appareil est déconnecté en quelques secondes et ne reçoit plus de notifications."
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "End the session"
+msgstr "Fermer la session"
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "End all other sessions?"
+msgstr "Fermer toutes les autres sessions ?"
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "Every other device is signed out within seconds, and this one stays signed in. A device signed in long ago that is not in the list is signed out too."
+msgstr "Tous les autres appareils sont déconnectés en quelques secondes, et celui-ci reste connecté. Un appareil connecté depuis longtemps et absent de la liste est déconnecté aussi."
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "End all others"
+msgstr "Fermer les autres"
+
+#: crates/ambre-app/src/shell/devices_section.rs
+msgid "A device that is offline is signed out at its next connection. A request it was already allowed to make can still work for up to 15 minutes. Its copies of your documents stay on its disk, sealed. If it was stolen, also end its session with Google or your organization."
+msgstr "Un appareil hors ligne est déconnecté à sa prochaine connexion. Une requête qu’il avait déjà le droit de faire peut encore aboutir pendant 15 minutes au plus. Ses copies de vos documents restent sur son disque, chiffrées. S’il a été volé, fermez aussi sa session chez Google ou dans votre organisation."

@@ -314,6 +314,14 @@ impl ToileState {
             * Affine::rotate(rot.get())
             * Affine::translate(-center.to_vec2());
         let geom = self.geom_for(&em, kind, bounds);
+        // The immediate enclosing group (if any): the UI resolves group-scope
+        // selection by walking this edge upward.
+        let group = self.enclosing_group(id);
+        let frame = if group.is_none() {
+            self.frame_of(id)
+        } else {
+            None
+        };
         Some(DisplayElement {
             id: id.clone(),
             kind,
@@ -325,9 +333,8 @@ impl ToileState {
             // The link register, absent on an element that carries none
             // (`toile-links`).
             link: self.link_read(bin_of(&em, ElementKey::Link).as_deref()),
-            // The immediate enclosing group (if any): the UI resolves group-scope
-            // selection by walking this edge upward.
-            group: self.enclosing_group(id),
+            group,
+            frame,
         })
     }
 

@@ -56,7 +56,7 @@ impl LogicState {
             Ok(conversion) => self.offload(crate::converter_thread::Job {
                 ticket: ambre_bus::next_request(),
                 owner: crate::converter_thread::JobOwner::ToilePng(document_id),
-                conversion,
+                work: crate::converter_thread::Work::Convert(conversion),
             }),
             Err(cause) => {
                 let answer = png_file_answer(Err(cause));
@@ -134,7 +134,7 @@ impl LogicState {
                         size,
                         theme,
                     },
-                    conversion,
+                    work: crate::converter_thread::Work::Convert(conversion),
                 }),
                 Err(cause) => tracing::debug!("Logic: no picture of a slide: {cause:?}"),
             }

@@ -70,6 +70,8 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-116` | `POST` | A mark covering the point the paragraph parts MUST cover, on each half, exactly the characters it covered before. | this spec section 3 | `ambre_prose::logic::text::tests::a_mark_across_the_cut_reaches_both_halves` | none | verified |
 | `PROSE-042` | `FRAME` | The split MUST NOT change the text the two paragraphs carry between them, marks included, or the identity of the source paragraph. | this spec section 3 | `ambre_prose::logic::text::tests::a_split_leaves_the_text_the_two_paragraphs_carry_between_them`; `::a_split_carries_the_marks_of_the_text_it_moves`; `ambre_prose::logic::convergence_tests::a_split_and_a_concurrent_insertion_both_survive` | none | verified |
 | `PROSE-UI-214` | `POST` | A press in the paragraph a split opens MUST land in it once the document has named it, before a layout carries it. | this spec section 3 | `ambre_prose::ui::paint::tests::a_press_in_the_paragraph_a_split_opens_lands_in_it` | none | verified |
+| `PROSE-UI-565` | `POST` | A press before the first layout MUST leave the keyboard focus in the text field, though it hits nothing. | this spec section 3; `CHROME-102` | `ambre_app::host::prose::view::tests::a_press_in_the_page_focuses_the_pipe` -- wasm tier, the press is consumed, so the browser never moves the focus to the canvas | none | verified |
+| `PROSE-UI-566` | `POST` | The page of a document just created here MUST show with the caret at the start of its text, so the first letter needs no press. | this spec section 3; `CHROME-676` | `ambre_prose::ui::input_tests::a_new_document_takes_its_first_letter_with_no_press`; `ambre_belt::opening::tests::a_new_document_keeps_the_letters_typed_while_it_opens` -- in the browser, no press comes before the letters | none | verified |
 | `PROSE-UI-216` | `POST` | A press in a table cell MUST land in that cell's text, at the offset under the pointer, whether the run drawn there is laid or provisional. | this spec section 3 | `ambre_prose::ui::paint::tests::a_press_in_a_cell_lands_in_its_text`; `::a_press_in_a_stale_cell_draft_lands_where_it_was_drawn` -- a draft replayed since the frame | none | verified |
 
 ### 1.6 Compose with an input method
@@ -101,7 +103,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** none: the draft is view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path. Every mutation leaves as a command (`PROSE-UI-002`,
   `features/ambre-spec-prose-engine.md section 1`).
-* **Verification.** 48 `verified`. `PROSE-101` reads two tests, because the paragraph the caret
+* **Verification.** 50 `verified`. `PROSE-101` reads two tests, because the paragraph the caret
   started in is the one a deletion does not remove.
 
 ---
@@ -171,6 +173,10 @@ the answer, and never shrinks before it. A press in a cell lands in the text dra
 
 The draft holds what was typed during one round trip, so it needs no cap. A Logic thread that
 never answers has failed, and the fatal path takes the view down with it (`ARCH-009`).
+
+**Where a new document starts.** A page shows no caret until a press places one, and a letter with no
+caret goes nowhere. A document just created is empty, and its user means to write. So its page
+shows with the caret at the start (`PROSE-UI-566`).
 
 **The composition.** The input method's text in progress is not the draft: it was never sent.
 The view keeps it apart, as one string, and shapes it apart. It draws it underlined at the

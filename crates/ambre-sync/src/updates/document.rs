@@ -287,6 +287,7 @@ impl SyncState {
                 entry: Some(entry),
                 seal: Some(seal),
                 space,
+                draft: ambre_core::Draft::Whole,
             };
             match http::post_json_auth::<_, http::CreateDocumentResponse>(&url, &body, auth).await {
                 Ok(_) => {

@@ -152,6 +152,7 @@ impl LogicState {
             }
             (DocState::Toile(state), AppCommand::Toile(cmd)) => {
                 let outcome = state.handle_command(cmd);
+                let copied = state.take_copied_pictures();
                 self.dispatch_outcome(
                     document_id,
                     outcome.display.into_iter().map(AppEvent::Toile).collect(),
@@ -159,6 +160,11 @@ impl LogicState {
                     outcome.ephemeral,
                     outcome.requests,
                 );
+                // The first answer left above: it serves this board, and the
+                // files the others need come after it (`toile-clipboard`).
+                if let Some(copy) = copied {
+                    self.fetch_copied(document_id, media::Copying::Toile(Box::new(copy)));
+                }
             }
             (DocState::Prose(state), AppCommand::Prose(cmd)) => {
                 let outcome = state.handle_view_command(cmd);

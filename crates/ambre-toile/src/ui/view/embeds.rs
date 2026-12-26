@@ -85,8 +85,11 @@ impl ToileView {
     /// A press landed at `world` / `screen`: arm a possible focus grant if it is
     /// over an unfocused `doc_embed`. Consumes nothing -- the board's own
     /// gesture proceeds regardless, and the release settles the grant.
-    pub(super) fn arm_embed_press(&mut self, world: Point, screen: Point) {
-        let hit = embed::embed_at(&self.display, world).map(|e| &e.id);
+    pub(super) fn arm_embed_press(&mut self, world: Point, screen: Point, mode: PressMode) {
+        // Under `Shift` the click selects the embed and enters nothing.
+        let hit = embed::embed_at(&self.display, world)
+            .filter(|_| mode == PressMode::Replace)
+            .map(|e| &e.id);
         self.embed_focus.on_press(hit, screen);
     }
 

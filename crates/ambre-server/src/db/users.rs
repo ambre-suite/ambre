@@ -98,7 +98,7 @@ pub(crate) fn map_email_conflict(e: sqlx::Error) -> AppError {
                 detail: "signing key already registered".into(),
             }
         }
-        _ => AppError::Database(e),
+        _ => e.into(),
     }
 }
 
@@ -541,6 +541,8 @@ mod tests {
                 // What the rule allows in the clear: the id of the avatar
                 // picture names the one object held in the clear.
                 "avatar",
+                // When the user deleted the account (`ZK-073`).
+                "deleted_at",
                 "display_name",
                 "email",
                 "email_verified",

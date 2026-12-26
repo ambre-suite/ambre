@@ -50,10 +50,10 @@ pub struct ToileView {
     /// list is asked for at each select-all: one read at the open would miss
     /// every element created since.
     pub(super) select_all_pending: bool,
-    /// The selected arrow (`toile-connectors`). Exclusive with
-    /// [`selection`](Self::selection): an arrow has no box, so it never joins a
-    /// marquee, a group or a transform, and selecting one clears the other.
-    pub(super) arrow: Option<Id<Connector>>,
+    /// The selected arrows (`toile-connectors`), beside
+    /// [`selection`](Self::selection). An arrow has no box, so it takes part in
+    /// a delete, a style and the paint order, never in a group or a transform.
+    pub(super) arrows: Vec<Id<Connector>>,
     /// An endpoint drag in flight: the arrow, the dragged end, and where the
     /// pointer is. The write happens on release (`toile-connectors`).
     pub(super) arrow_drag: Option<(Id<Connector>, End)>,
@@ -107,6 +107,9 @@ pub struct ToileView {
     /// so the deferred open claims that element and no other (`TOILE-UI-194`).
     /// `None` when no placement awaits its reply.
     pub(super) edit_open_on_create: Option<ambre_bus::Token<ElementCreation>>,
+    /// What was typed for a new note or text before its editor opened, in
+    /// order (`TOILE-UI-528`).
+    pub(super) edit_typed: Vec<InputEvent>,
     /// The token the next placement's `CreateElement.correlate` carries.
     pub(super) next_create_token: ambre_bus::Token<ElementCreation>,
     /// The token of the next text pasted with HTML (`TOILE-UI-510`).

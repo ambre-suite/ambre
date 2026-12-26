@@ -191,6 +191,16 @@ pub async fn mark_document_gone(
     Ok(())
 }
 
+/// Lifts the fence of a document that left the trash (`SRV-457`). The caller
+/// read that no delete marks the document, so the fence is the trash's own.
+pub async fn lift_fence(redis: &Client, document_id: &Id<Document>) -> Result<(), AppError> {
+    let _: usize = redis
+        .del(DocKey::<Gone>::of(document_id).as_str())
+        .await
+        .map_err(|e| AppError::Redis(crate::error::FaultText::of("lift fence", e)))?;
+    Ok(())
+}
+
 /// Removes every key the relay holds for a deleted document (`SRV-017`):
 ///
 /// * the sequence counter and the per-author clock hash;

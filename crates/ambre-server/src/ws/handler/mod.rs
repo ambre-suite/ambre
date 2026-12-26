@@ -39,6 +39,10 @@ use access::{membership_still_valid, verify_document_access};
 mod call;
 pub use call::call_upgrade;
 
+/// The end of the session of an open socket.
+mod ended;
+use ended::SessionWatch;
+
 /// The handlers of each message a document socket receives.
 mod message;
 use message::{

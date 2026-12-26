@@ -320,10 +320,13 @@ impl TrameState {
         let live = CellRect::spanning(reported.active, reported.corner);
         let (cell, rect): (Box<Place<CellPos>>, Box<Place<CellRect>>) = match shown.named() {
             Named::Now => (Box::new(Some), Box::new(Some)),
-            Named::Then(order) => (
-                Box::new(|at| order.cell(&self.index, at)),
-                Box::new(|r| order.rect(&self.index, r)),
-            ),
+            Named::Then(order) => {
+                let now = order.on(&self.index);
+                (
+                    Box::new(move |at| now.cell(at)),
+                    Box::new(move |r| now.rect(r)),
+                )
+            }
             Named::Lost => (Box::new(|_| None), Box::new(|_| None)),
         };
         // A band covers the whole of the other axis, whatever lines it holds.

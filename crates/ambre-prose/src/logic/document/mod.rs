@@ -88,10 +88,11 @@ pub(crate) use error::{RefusalCause, WriteError};
 #[cfg(test)]
 pub(crate) use keys::UNWRITTEN_ATTRS;
 pub(crate) use keys::{
-    AnnotKey, AnnotKind, AttrKey, BandKey, MetaKey, NodeKey, RegionKey, ReplyKey, Root, kind_of,
+    AnnotKey, AnnotKind, AttrKey, BandKey, MetaKey, NodeKey, RegionKey, ReplyKey, Root, StyleKey,
+    kind_of,
 };
 #[cfg(test)]
-pub(crate) use keys::{DefaultsKey, LineHeightKey, PageKey, StyleKey};
+pub(crate) use keys::{DefaultsKey, LineHeightKey, PageKey};
 pub use page::{DocDefaults, DocFonts, Orientation, PageFormat, read_defaults, read_page_format};
 pub(crate) use page::{
     HeldDefaults, hold_defaults, read_orientation, restore_defaults, write_default_font,

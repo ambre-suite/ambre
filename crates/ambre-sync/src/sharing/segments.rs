@@ -48,6 +48,7 @@ pub(crate) async fn close_segment_task<H: ShareHttp>(
         entry: Some(entry),
         seal: Some(seal),
         space: ambre_core::DocumentScope::Personal,
+        draft: ambre_core::Draft::Whole,
     };
     http.post_json::<_, http::CreateDocumentResponse>(&base.route("/documents"), &body)
         .await?;
@@ -108,6 +109,7 @@ pub(crate) async fn amendments_task<H: ShareHttp>(
         entry: Some(entry),
         seal: Some(seal),
         space: ambre_core::DocumentScope::Personal,
+        draft: ambre_core::Draft::Whole,
     };
     http.post_json::<_, http::CreateDocumentResponse>(&base.route("/documents"), &body)
         .await?;
@@ -213,6 +215,7 @@ pub(crate) async fn thread_task<H: ShareHttp>(
                 entry: Some(entry),
                 seal: Some(seal),
                 space: ambre_core::DocumentScope::Personal,
+                draft: ambre_core::Draft::Whole,
             };
             http.post_json::<_, http::CreateDocumentResponse>(&base.route("/documents"), &body)
                 .await?;

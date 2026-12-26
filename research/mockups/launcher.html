@@ -249,6 +249,34 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
 .mlist .it:disabled{color:var(--faint)}
 .mlist hr{border:0;border-top:1px solid var(--line);margin:4px 6px}
 .mlist .note{font-size:12.5px;color:var(--muted);padding:4px 10px 0}
+/* the trash: the columns of the list, with the way back on each row */
+.trow,.tcols{grid-template-columns:28px minmax(0,1fr) 110px 100px 128px 72px 92px 32px}
+.trow{cursor:default}
+.trow .num,.tcols .num{justify-content:flex-end;text-align:right;font-variant-numeric:tabular-nums}
+.btn.small{padding:4px 10px;font-size:13px;height:30px;justify-content:center}
+.mhead .push{margin-left:auto}
+.lead{margin:-6px 0 14px;color:var(--muted);font-size:13.5px;max-width:72ch}
+.trow .meta.last{color:var(--ink);font-weight:500}
+.prow.tp{grid-template-columns:32px minmax(0,1fr) auto 44px}
+.prow.tp .btn{height:44px}
+/* the toast of the shell: a quiet accent button at the end of its line */
+.toast{position:absolute;right:16px;bottom:16px;z-index:35;display:flex;align-items:center;gap:10px;min-width:200px;max-width:380px;padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--role-file);border-radius:8px;box-shadow:var(--shadow);font-size:13.5px}
+.toast.ok{border-left-color:var(--ok)}
+.toast span{flex:1;min-width:0}
+.toast button{color:var(--accent);font-weight:600;padding:4px 8px;border-radius:6px}
+.toast button:hover{background:var(--sunken)}
+.phone-frame .toast{left:12px;right:12px;bottom:72px;max-width:none}
+.phone-frame .toast button{min-height:44px}
+/* the page of a document whose owner moved it to the trash: the card the shell shows for an expired one */
+.appbar{display:flex;align-items:center;gap:10px;padding:0 12px 0 8px;border-bottom:1px solid var(--line);background:var(--surface)}
+.appbar .nm{font-weight:600}
+.sheet{position:relative;background:var(--sunken);overflow:hidden;min-height:0;flex:1}
+.paper{width:min(620px,calc(100% - 32px));margin:22px auto;background:var(--surface);border:1px solid var(--line);border-radius:4px;min-height:620px;padding:46px 52px;display:grid;align-content:start;gap:12px;opacity:.45}
+.paper i{display:block;height:9px;border-radius:5px;background:var(--line-strong)}
+.gone{position:absolute;left:50%;top:92px;transform:translateX(-50%);width:440px;max-width:calc(100% - 32px);background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:20px 22px;display:grid;gap:8px}
+.gone h2{margin:0;font-size:16px;display:flex;gap:10px;align-items:center}
+.gone p{margin:0;color:var(--muted)}
+.gone .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 /* the shared modal, as signin.html draws it over the launcher: the leave asks here */
 .scrim{position:absolute;inset:0;z-index:40;background:#1f1b1640}
 .dialog{position:absolute;z-index:41;left:50%;top:50%;transform:translate(-50%,-50%);width:420px;max-width:calc(100% - 32px);background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:20px 22px}
@@ -299,6 +327,16 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
         <button data-v="murmure">Murmure</button>
         <button data-v="offline">Offline</button>
         <button data-v="loading">Loading</button>
+        <button data-v="deleted">Deleted, with Undo</button>
+        <button data-v="trash">Trash</button>
+        <button data-v="trashmenu">Trash row menu</button>
+        <button data-v="erase">Delete for ever</button>
+        <button data-v="empty">Empty the trash</button>
+        <button data-v="trashnone">Trash, empty</button>
+        <button data-v="gonemember">Open page, member</button>
+        <button data-v="goneowner">Open page, owner</button>
+        <button data-v="duplicated">Duplicated</button>
+        <button data-v="dupmenu">Duplicate, open document</button>
       </div></div>
     <div class="ctl"><span class="ctl-label">Screen</span>
       <div class="seg" id="seg-dev"><button data-v="desktop">Desktop</button><button data-v="phone">Phone</button></div></div>
@@ -320,10 +358,10 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
           <tr><td>Header</td><td>the Ambre menu, the search field, the avatar menu; the offline state while the link is down</td><td>the header of every application, in the same order: the home is one more page of the shell, not a page of its own style</td></tr>
           <tr><td>Ambre menu</td><td>Ambre home, New document, Open a file..., Keyboard shortcuts, Help</td><td>the file menu, with the entries that need no open document</td></tr>
           <tr><td>Avatar menu</td><td>the account, the space used, Settings, the theme, Change passphrase..., Sign out</td><td>who I am: the passphrase and the sign-out leave the header, where they were labelled buttons</td></tr>
-          <tr><td>Navigation</td><td>Documents, Shared with me, the spaces of Murmure; at its foot, the limits of the instance</td><td>the places a user goes, in order of frequency; the limits sit where a user frees space</td></tr>
+          <tr><td>Navigation</td><td>Documents, Shared with me, Trash, the spaces of Murmure; at its foot, the limits of the instance</td><td>the places a user goes, in order of frequency; the limits sit where a user frees space</td></tr>
           <tr><td>Creation row</td><td>one button per kind, then Open a file...</td><td>creating is the second task of the home: one click, no dialog, no name prompt</td></tr>
           <tr><td>List</td><td>one row per document: kind, name, members or owner, last write, expiry; the bands of age</td><td>reopening is the first task: the most recent first, dense enough for a team, readable at a glance</td></tr>
-          <tr><td>Row menu</td><td>Open, Open in a new tab, Rename, Delete... or Leave...</td><td>a row is a link; what changes the document asks a menu, never a hover</td></tr>
+          <tr><td>Row menu</td><td>Open, Open in a new tab, Rename, Duplicate, Delete or Leave...</td><td>a row is a link; what changes the document asks a menu, never a hover</td></tr>
         </tbody>
       </table></div>
     </div>
@@ -331,6 +369,7 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
       <h2>What the relay learns from this page</h2>
       <ul>
         <li>The identifier, the kind, the owner, the role, the member count, the time of the last write and the expiry of each document: routing metadata it already holds.</li>
+        <li>That a document is in the trash, and since when. It reads neither why nor who asked, beside the session that sent the request.</li>
         <li>Never a name: the Sync worker decrypts each one on the device, and the page receives it in the clear.</li>
         <li>Nothing new from the owner of a shared row: the page asks once per owner for the display name the relay already holds, about a member the user already shares the document with.</li>
         <li>Never a query: the search filters the names the page holds, on the device.</li>
@@ -353,7 +392,7 @@ const P={
   users:"M9 11a3 3 0 1 0 .01 0 M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5 M16 6a3 3 0 0 1 0 6 M18 14.5c1.6.6 2.6 2 3 4",
   cloudoff:"M3 3l18 18 M7.5 8.6A5 5 0 0 0 7 18h10.5 M11 6.2A5.5 5.5 0 0 1 17.6 11 3.5 3.5 0 0 1 20 16.6",
   lock:"M6 11h12v9H6z M9 11V8a3 3 0 0 1 6 0v3", clock:"M12 4a8 8 0 1 0 .01 0 M12 8v4l3 2", help:"M12 4a8 8 0 1 0 .01 0 M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6 M12 17h.01",
-  kbdi:"M3 7h18v10H3z M7 11h.01 M11 11h.01 M15 11h.01 M8 14h8", back:"M15 6l-6 6 6 6", link:"M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1 M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"
+  kbdi:"M3 7h18v10H3z M7 11h.01 M11 11h.01 M15 11h.01 M8 14h8", back:"M15 6l-6 6 6 6", copy:"M9 9h11v11H9z M5 15H4V4h11v1", restore:"M4 10h10a5 5 0 0 1 0 10h-3 M8 6l-4 4 4 4", link:"M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1 M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"
 };
 const ic=(k,cls="i")=>`<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[k]}"/></svg>`;
 
@@ -379,17 +418,30 @@ const DOCS=[
   {n:"Office floor plan",k:"toile",t:"5 mo ago",b:3,m:2,role:"viewer",by:"Chloe Petit",local:false}
 ];
 /* u: a segment of one of its channels, or a thread the user follows, is past the read cursor (the activity answer of the relay) */
+/* the trash of the user: when it went there, the days it still waits, its size on the relay */
+const KEEP_DAYS=30;
+const TRASH=[
+  {n:"Draft of the 2026 bylaws",k:"prose",on:"Today",left:30,size:"1.2 MB",m:3},
+  {n:"Supplier comparison",k:"trame",on:"14 Dec",left:19,size:"340 KB",m:1},
+  {n:"Autumn fair poster ideas",k:"toile",on:"2 Dec",left:7,size:"9.6 MB",m:5},
+  {n:null,k:"prose",on:"26 Nov",left:1,size:"12 KB",m:1}
+];
+const TRASH_SIZE="11.2 MB";
+const inTrash=()=>["trash","trashmenu","erase","empty","trashnone"].includes(S.state);
+const onPage=()=>["gonemember","goneowner","dupmenu"].includes(S.state);
+const trashRows=()=>S.state==="trashnone"?[]:TRASH;
+const leftWords=x=>x.left===1?"Erased in 1 day":`Erased in ${x.left} days`;
 const SPACES=[{n:"North Studio",c:"#2f6fd6",i:"NS",u:true},{n:"Board of members",c:"#8a4fd1",i:"BM"},{n:"Book club",c:"#138a86",i:"BC",u:true}];
 const LIM={cap:"200 MB",used:{cap:"38 MB",room:"38 MB",soon:"38 MB",full:"200 MB"},left:{cap:"162 MB",room:"162 MB",soon:"162 MB",full:"0 MB"},pct:{cap:19,room:19,soon:19,full:100},days:30};
 
 /* ---------- state, from the address first ---------- */
 const S={state:"list",dev:"desktop",theme:"auto",lim:"none",menu:null,q:"",rowMenu:null,leave:null};
-const ALLOWED={state:["first","list","rowmenu","leave","search","nores","shared","create","murmure","offline","loading"],dev:["desktop","phone"],theme:["auto","light","dark"],lim:["none","cap","keep","room","soon","full"]};
+const ALLOWED={state:["first","list","rowmenu","leave","search","nores","shared","create","murmure","offline","loading","deleted","trash","trashmenu","erase","empty","trashnone","gonemember","goneowner","duplicated","dupmenu"],dev:["desktop","phone"],theme:["auto","light","dark"],lim:["none","cap","keep","room","soon","full"]};
 try{const u=new URLSearchParams(location.search);for(const k of Object.keys(ALLOWED)){const v=u.get(k);if(v&&ALLOWED[k].includes(v))S[k]=v;}}catch(e){}
 function enter(){
   S.menu=S.state==="create"&&S.dev==="desktop"?"ambre-new":null;
   S.q=S.state==="search"?"bud":S.state==="nores"?"roadmap":"";
-  S.rowMenu=S.state==="rowmenu"?0:null;
+  S.rowMenu=S.state==="rowmenu"?0:S.state==="trashmenu"?1:null;
   /* the leave state opens the confirmation of the first row the user does not own */
   S.leave=S.state==="leave"?-1:null;
 }
@@ -402,6 +454,9 @@ const cap=()=>S.lim!=="none"&&S.lim!=="keep";
 function rows(){
   if(S.state==="first"||S.state==="loading")return [];
   let d=DOCS.slice();
+  /* the document the toast of the state Deleted offers back left the list; the copy of the state Duplicated heads it */
+  if(S.state==="deleted")d=d.slice(1);
+  if(S.state==="duplicated")d.unshift({n:"Copy of Budget 2027",k:"trame",t:"just now",b:0,m:1,role:"owner",local:true,keep:"24 Jan"});
   /* a retention of 30 days deletes a document 30 days after its creation, and no write precedes the creation: the Older band never shows */
   if(retention())d=d.filter(x=>x.b<3);
   const q=S.q.trim().toLowerCase();
@@ -446,6 +501,7 @@ function ambreMenu(phone){
     <button class="it cur" role="menuitem" aria-current="page">${ic("home")}Ambre home</button>
     <span class="anchor" style="display:block"><button class="it${S.menu==="ambre-new"?" hl":""}" role="menuitem" aria-haspopup="menu" aria-expanded="${S.menu==="ambre-new"}" data-act="newsub">${ic("plus")}New document<span class="sub">${phone?"":ic("chevr")}</span></button>${sub}</span>
     <button class="it" role="menuitem">${ic("file")}Open a file...</button>
+    ${phone?`<button class="it" role="menuitem" data-go="trash">${ic("trash")}Trash</button>`:""}
     <hr>
     <button class="it" role="menuitem">${ic("kbdi")}Keyboard shortcuts<span class="kbd">Ctrl+/</span></button>
     <button class="it" role="menuitem">${ic("help")}Help</button></div>`;
@@ -453,7 +509,7 @@ function ambreMenu(phone){
 function spaceLine(){
   if(!cap())return "";
   const full=S.lim==="full";
-  return `<div class="space${full?" bad":""}">Storage: <b>${LIM.used[S.lim]} of ${LIM.cap}</b> used${full?"<br>Delete a document you own to free space.":`, ${LIM.left[S.lim]} left`}</div><hr>`;
+  return `<div class="space${full?" bad":""}">Storage: <b>${LIM.used[S.lim]} of ${LIM.cap}</b> used${full?"<br>Delete a document you own, then empty the trash.":`, ${LIM.left[S.lim]} left`}</div><hr>`;
 }
 function accountMenu(){
   const th=document.documentElement.dataset.theme||"system";
@@ -469,9 +525,10 @@ function rowMenuItems(x,phone){
   const it=(icon,label,extra="",cls="")=>phone?`<button class="it ${cls}"${extra}>${ic(icon)}${label}</button>`:`<button class="it ${cls}" role="menuitem"${extra}>${ic(icon)}${label}</button>`;
   return it("open","Open",away?" disabled":"")+(phone?"":it("link","Open in a new tab",away?" disabled":""))+
     (canRename?it("pencil","Rename",off?" disabled":""):"")+
-    (canDelete?`<hr>`+it("trash","Delete...",off?" disabled":"","danger"):"")+
+    it("copy","Duplicate",away||off?" disabled":' data-go="duplicated"')+
+    (canDelete?`<hr>`+it("trash","Delete",off?" disabled":' data-go="deleted"',"danger"):"")+
     (canLeave?`<hr>`+it("logout","Leave...",off?" disabled":' data-act="leave"',"danger"):"")+
-    (off?`<div class="note">Offline: a rename, a delete and a leave wait for the network.</div>`:"")+
+    (off?`<div class="note">Offline: a rename, a copy, a delete and a leave wait for the network.</div>`:"")+
     (x.role==="viewer"?`<div class="note">You can view this document: an editor renames it.</div>`:"");
 }
 
@@ -482,6 +539,7 @@ function header(phone){
     if(S.q||S.state==="search"||S.state==="nores")return `<div class="ptop">
       <button class="icobtn" aria-label="Close the search" data-act="clearq">${ic("back")}</button>
       <label class="search" role="search">${ic("search")}<input id="q" aria-label="Search documents" placeholder="Search documents" value="${esc(S.q)}" autocomplete="off"></label></div>`;
+    if(inTrash())return `<div class="ptop"><button class="icobtn" aria-label="Back to the documents" data-go="list">${ic("back")}</button><span class="ttl">Trash</span></div>`;
     const ttl=S.state==="shared"?"Shared with me":S.state==="murmure"?"Murmure":"Documents";
     return `<div class="ptop">
       <span class="anchor"><button class="logo" data-menu="ambre" aria-haspopup="menu" aria-expanded="${S.menu==="ambre"}" aria-label="Ambre menu"><span class="mark"></span>${ic("chev")}</button>${S.menu==="ambre"?ambreMenu(true):""}</span>
@@ -503,19 +561,20 @@ function limitsFoot(){
   const full=S.lim==="full";
   const space=cap()?`<div>Storage: <b>${LIM.used[S.lim]} of ${LIM.cap}</b> used</div>
     <div class="meter" role="meter" aria-valuemin="0" aria-valuemax="200" aria-valuenow="${full?200:38}" aria-label="Storage used"><i style="width:${LIM.pct[S.lim]}%"></i></div>
-    <div>${full?"Delete a document you own to free space.":`${LIM.left[S.lim]} left.`}</div>`:"";
+    <div>${full?"Delete a document you own, then empty the trash.":`${LIM.left[S.lim]} left.`}</div>`:"";
   const keep=retention()?`<div>This instance deletes a document ${LIM.days} days after its creation.</div>`:"";
   return `<div class="foot${full?" bad":""}" aria-label="Limits of this instance">
     ${space}${keep}</div>`;
 }
 function sidebar(){
-  const cur=S.state==="shared"?"shared":S.state==="search"||S.state==="nores"?"":"docs";
+  const cur=inTrash()?"trash":S.state==="shared"?"shared":S.state==="search"||S.state==="nores"?"":"docs";
   const all=S.state==="first"?0:DOCS.filter(x=>!retention()||x.b<3).length;
   const sh=S.state==="first"?0:DOCS.filter(x=>x.role!=="owner"&&(!retention()||x.b<3)).length;
   const sp=S.state==="first"?`<div class="empty">No space yet.</div>`:SPACES.map((s,j)=>`<a class="nav${s.u&&S.state!=="loading"?" unread":""}" href="#" aria-label="${s.n}${s.u&&S.state!=="loading"?", new messages":""}" ${S.state==="murmure"&&j===0?'style="outline:2px solid var(--accent);outline-offset:-2px"':""}><span class="sp" style="background:${s.c}">${s.i}</span>${s.n}${s.u&&S.state!=="loading"?'<span class="udot" aria-hidden="true"></span>':""}</a>`).join("");
   return `<nav class="side" aria-label="Places">
     <a class="nav" href="#" ${cur==="docs"?'aria-current="page"':""} data-go="list">${ic("docs")}Documents<span class="n">${S.state==="loading"?"":all}</span></a>
     <a class="nav" href="#" ${cur==="shared"?'aria-current="page"':""} data-go="shared">${ic("shared")}Shared with me<span class="n">${S.state==="loading"?"":sh}</span></a>
+    <a class="nav" href="#" ${cur==="trash"?'aria-current="page"':""} data-go="trash">${ic("trash")}Trash</a>
     <h2>Murmure <a href="#">Open</a></h2>
     ${sp}
     <a class="nav" href="#" style="color:var(--muted)">${ic("plus")}Create or join a space</a>
@@ -587,12 +646,60 @@ function welcome(phone){
 }
 function mainHTML(){
   if(S.state==="first")return welcome(false);
+  if(inTrash())return trashMain(false);
   const ttl=S.q?`Results for "${esc(S.q)}"`:S.state==="shared"?"Shared with me":"Documents";
   const n=rows().length;
   return `<div class="mhead"><h1>${ttl}</h1>${S.state==="loading"?"":`<span class="count">${n} document${n===1?"":"s"}</span>`}</div>
     ${S.q||S.state==="shared"?"":createRow()}
     ${notices(false)}
     ${listHTML(false)}`;
+}
+/* ---------- the trash ---------- */
+function trashMenuItems(x,phone){
+  const role=phone?"":' role="menuitem"';
+  return `<button class="it"${role}>${ic("restore")}Restore</button><hr><button class="it danger"${role} data-go="erase">${ic("trash")}Delete for ever...</button>`;
+}
+function trashMain(phone){
+  const d=trashRows();
+  if(!d.length)return `${phone?"":`<div class="mhead"><h1>Trash</h1></div>`}<div class="nores" role="status">${ic("trash")}<h2>The trash is empty.</h2>
+    <p>A document you delete waits here for ${KEEP_DAYS} days. You can restore it whole until then.</p></div>`;
+  const lead=`<p class="lead"${phone?' style="margin:8px 4px 6px"':""}>A deleted document waits ${KEEP_DAYS} days, then the server erases it. Until then it counts in your storage: ${TRASH_SIZE}.</p>`;
+  if(phone)return `${lead}<div style="padding:0 4px 6px"><button class="btn" style="height:44px" data-go="empty">Empty the trash...</button></div><ul class="list">${d.map((x,j)=>`<li class="prow tp"><span class="tile k-${x.k}" aria-hidden="true">${KIND[x.k].mono}</span>
+    <span style="min-width:0"><span class="nm${x.n?"":" ph"}" style="display:block">${esc(x.n||"Untitled")}</span><span class="ml">${leftWords(x)} &middot; ${x.size}</span></span>
+    <button class="btn">Restore</button><button class="more" aria-label="More for ${esc(x.n||"Untitled")}" aria-haspopup="dialog" data-row="${j}">${ic("more")}</button></li>`).join("")}</ul>`;
+  return `<div class="mhead"><h1>Trash</h1><span class="count">${d.length} documents</span><button class="btn small push" data-go="empty">Empty the trash...</button></div>${lead}
+    <div class="cols tcols" aria-hidden="true"><span></span><span>Name</span><span>Kind</span><span>Deleted</span><span>Time left</span><span class="num">Size</span><span></span><span></span></div>
+    <ul class="list" style="padding-top:6px">${d.map((x,j)=>{const o=S.rowMenu===j;return `<li class="row trow${o?" hl":""}"><span class="tile k-${x.k}" aria-hidden="true">${KIND[x.k].mono}</span>
+      <span class="nm${x.n?"":" ph"}">${esc(x.n||"Untitled")}</span><span class="meta">${KIND[x.k].label}</span><span class="meta">${x.on}</span>
+      <span class="meta${x.left<=7?" last":""}">${leftWords(x)}</span><span class="meta num">${x.size}</span>
+      <button class="btn small" aria-label="Restore ${esc(x.n||"Untitled")}">Restore</button>
+      <button class="more" aria-label="More for ${esc(x.n||"Untitled")}" aria-haspopup="menu" aria-expanded="${o}" data-row="${j}">${ic("more")}</button>
+      ${o?`<div class="pop" role="menu" aria-label="${esc(x.n||"Untitled")}" style="top:calc(100% - 4px);right:4px">${trashMenuItems(x,false)}</div>`:""}</li>`;}).join("")}</ul>`;
+}
+function trashModal(){
+  if(S.state!=="erase"&&S.state!=="empty")return "";
+  const one=S.state==="erase",x=TRASH[1];
+  return `<div class="scrim" data-go="trash"></div><div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="tr-t" aria-describedby="tr-d">
+    <h2 id="tr-t">${one?`Delete "${esc(x.n)}" for ever?`:`Empty the trash?`}</h2>
+    <p id="tr-d">${one?"The server erases its content, its pictures and its history. Nobody can restore it.":`The server erases ${TRASH.length} documents, with their pictures and their history: ${TRASH_SIZE}. Nobody can restore them.`}</p>
+    <div class="actions"><button class="btn" data-go="trash">Cancel</button><button class="btn danger" data-go="${one?"trash":"trashnone"}">${one?"Delete for ever":"Empty the trash"}</button></div></div>`;
+}
+function toast(){
+  if(S.state==="deleted")return `<div class="toast" role="status"><span>"Budget 2027" is in the trash.</span><button data-go="list">Undo</button></div>`;
+  if(S.state==="duplicated")return `<div class="toast ok" role="status"><span>"Copy of Budget 2027" is ready.</span><button>Open</button></div>`;
+  return "";
+}
+/* the page of an open document: the shell of its application, drawn in outline */
+function docPage(ph){
+  const own=S.state==="goneowner",dup=S.state==="dupmenu",lines=[62,96,92,97,88,0,95,90,97,70,0,94,97,89,60];
+  const it=(i,l,k="",c="")=>`<button class="it ${c}" role="menuitem">${ic(i)}${l}${k?`<span class="kbd">${k}</span>`:""}</button>`;
+  const menu=dup?`<div class="pop" role="menu" aria-label="Ambre menu" style="top:calc(100% + 6px);left:0">${it("home","Ambre home")+it("plus","New document")+"<hr>"+it("file","Import...","Ctrl+O")+it("open","Export")+it("docs","Print","Ctrl+P")+it("clock","Version history")+it("pencil","Rename","F2")+it("copy","Duplicate","","hl")+"<hr>"+it("kbdi","Keyboard shortcuts","Ctrl+/")+it("help","Help")}</div>`:"";
+  const card=dup?"":`<div class="gone" role="alertdialog" aria-labelledby="gn-t"><h2 id="gn-t"><span class="tile k-prose" aria-hidden="true">Pr</span>${own?"This document is in your trash":"The owner deleted this document"}</h2>
+    <p>${own?"You can restore it whole until 24 January. Then the server erases it.":"An owner can restore it until 24 January. Then the server erases it."}</p>
+    <p>${own?"Editing stopped on every page that shows it.":"Editing stopped. A change you made offline waits on this device, and is sent if the document comes back."}</p>
+    <div class="actions">${own?`<button class="btn primary">Restore</button>`:""}<button class="btn" data-go="list">Ambre home</button></div></div>`;
+  const bar=`<div class="appbar"${ph?' style="height:48px;flex:none"':""}><span class="anchor"><button class="logo" aria-label="Ambre menu" aria-haspopup="menu" aria-expanded="${dup}"><span class="mark"></span>${ph?"":"Ambre "}${ic("chev")}</button>${menu}</span><span class="nm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Letter to members</span><span class="sync${dup?"":" off"}">${dup?"Saved":"In the trash"}</span></div>`;
+  return bar+`<div class="sheet"><div class="paper"${dup?' style="opacity:1"':""}>${lines.map(w=>`<i style="width:${w}%${w===62?";height:16px":""}"></i>`).join("")}</div>${card}</div>`;
 }
 /* the leave asks first, in the words of the share dialog: only an owner can invite the member back */
 function leaveModal(){
@@ -603,11 +710,13 @@ function leaveModal(){
     <div class="actions"><button class="btn" data-act="closeleave">Cancel</button><button class="btn danger" data-act="closeleave">Leave document</button></div></div>`;
 }
 function desktop(){
-  return `<div class="mock" id="mock">${header(false)}<div class="body">${sidebar()}<main class="main" id="main" aria-label="${S.state==="shared"?"Shared with me":"Documents"}">${mainHTML()}</main></div>${leaveModal()}</div>`;
+  if(onPage())return `<div class="mock" id="mock">${docPage(false)}</div>`;
+  return `<div class="mock" id="mock">${header(false)}<div class="body">${sidebar()}<main class="main" id="main" aria-label="${S.state==="shared"?"Shared with me":"Documents"}">${mainHTML()}</main></div>${leaveModal()}${trashModal()}${toast()}</div>`;
 }
 
 /* ---------- phone ---------- */
 function phoneBody(){
+  if(inTrash())return trashMain(true);
   if(S.state==="first")return welcome(true);
   if(S.state==="murmure")return `<div class="mlist" style="padding:6px 0">${SPACES.map(s=>`<button class="it"><span style="background:${s.c};width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:#fff;font:700 11px/1 var(--font-ui)">${s.i}</span><span style="flex:1;${s.u?"font-weight:650":""}">${s.n}</span>${s.u?'<span class="udot" aria-hidden="true" style="margin-left:0"></span>':""}${ic("chevr")}</button>`).join("")}<hr><button class="it" style="color:var(--muted)">${ic("plus")}Create or join a space</button></div>`;
   return notices(true)+listHTML(true);
@@ -617,15 +726,16 @@ function phoneSheet(){
     <div class="sh-head"><b>New</b><button class="icobtn" aria-label="Close" data-act="closesheet">${ic("x")}</button></div>
     <div class="mlist">${KINDS.map(k=>`<button class="it"><span class="tile k-${k}" style="width:36px;height:36px" aria-hidden="true">${KIND[k].mono}</span><span>New ${KIND[k].label.toLowerCase()}<small>${KIND[k].app}</small></span></button>`).join("")}
       <hr><button class="it">${ic("file")}Open a file...</button></div></div>`;
-  if(S.rowMenu!==null){const x=rows()[S.rowMenu];if(!x)return "";
+  if(S.rowMenu!==null){const x=(inTrash()?trashRows():rows())[S.rowMenu];if(!x)return "";
     return `<div class="pscrim" data-act="closesheet"></div><div class="sheetp" role="dialog" aria-label="${esc(x.n||"Untitled")}"><div class="grab"></div>
     <div class="sh-head"><span class="tile k-${x.k}" aria-hidden="true">${KIND[x.k].mono}</span><b>${esc(x.n||"Untitled")}</b><button class="icobtn" aria-label="Close" data-act="closesheet">${ic("x")}</button></div>
-    <div class="mlist">${rowMenuItems(x,true)}</div></div>`;}
+    <div class="mlist">${inTrash()?trashMenuItems(x,true):rowMenuItems(x,true)}</div></div>`;}
   return "";
 }
 function phone(){
-  const tab=S.state==="shared"?"shared":S.state==="murmure"?"murmure":"docs";
-  const showFab=S.state!=="murmure"&&S.state!=="create"&&S.rowMenu===null&&!S.q;
+  if(onPage())return `<div class="phone-frame" id="mock"><div class="os"><span>9:41</span><span class="notch"></span><span>5G</span></div>${docPage(true)}</div>`;
+  const tab=inTrash()?"":S.state==="shared"?"shared":S.state==="murmure"?"murmure":"docs";
+  const showFab=!inTrash()&&!toast()&&S.state!=="murmure"&&S.state!=="create"&&S.rowMenu===null&&!S.q;
   return `<div class="phone-frame" id="mock">
     <div class="os"><span>9:41</span><span class="notch"></span><span>5G</span></div>
     ${header(true)}
@@ -635,7 +745,7 @@ function phone(){
       <button ${tab==="docs"?'aria-current="page"':""} data-go="list">${ic("docs")}Documents</button>
       <button ${tab==="shared"?'aria-current="page"':""} data-go="shared">${ic("shared")}Shared</button>
       <button ${tab==="murmure"?'aria-current="page"':""} data-go="murmure">${ic("chat")}Murmure</button></nav>
-    ${phoneSheet()}${leaveModal()}
+    ${phoneSheet()}${leaveModal()}${trashModal()}${toast()}
   </div>`;
 }
 
@@ -643,7 +753,7 @@ function phone(){
 const NOTES={
   first:"<b>First launch.</b> No document yet, so the list gives way to the three kinds, each with one line that says what it makes. A press creates the document and opens it, unnamed, with no name prompt. The two other ways in follow: a file of this device and an invite link to a space. One line says what the server can read, because a user meets the guarantee of Ambre here first. No illustration and no tour: the page shows the actions themselves.",
   list:"<b>Recent.</b> Reopening a document is the first task, so the list fills the page, most recent first, in bands of age. Creating is the second: one button per kind sits above the list, one click from a new document. A row is 44 px: the kind tile, the name, the sharing, the last write, and on a retention the expiry. The sharing gives the member count of a document I own, and <i>Shared by</i> and the owner's name otherwise. The page asks the relay for that name once per distinct owner and keeps it for the session; the relay learns nothing new, since the member already shares the document with that owner. A row is a link, so Ctrl+click and a middle click open it in a new tab, as the browser does for any link. The column heads only name the columns: the list keeps one order. The kind takes text and a hue, never the accent, which stays for the primary action and the warnings.",
-  rowmenu:"<b>Row menu.</b> A rename and a delete change the document, so they sit in a menu: the More button of the row, a right click, a long press on a phone, or Shift+F10 on the focused row open it. The More button shows without a hover, at a low contrast, so a touch screen and a keyboard reach it (<code>CHROME-183</code>). A row takes one Tab stop: the More button takes none. Delete shows to the owner alone, and Rename to the owner and an editor. Leave shows to a member who does not own the document, in place of Delete. Delete still asks a confirmation that names the document (<code>CHROME-041</code>).",
+  rowmenu:"<b>Row menu.</b> A rename and a delete change the document, so they sit in a menu: the More button of the row, a right click, a long press on a phone, or Shift+F10 on the focused row open it. The More button shows without a hover, at a low contrast, so a touch screen and a keyboard reach it (<code>CHROME-183</code>). A row takes one Tab stop: the More button takes none. Delete shows to the owner alone, and Rename to the owner and an editor. Leave shows to a member who does not own the document, in place of Delete. Delete asks nothing: the document goes to the trash of its owner, and a toast offers Undo. Duplicate shows to every member, because a member who reads a document can rebuild it by hand.",
   leave:"<b>Leave.</b> A member who does not own a document leaves it from the row menu. Leave asks first, in the words of the share dialog: only an owner can invite the member back. Leaving writes the departure, signed by the member, to the membership log, and the row leaves the list. Offline, Leave waits for the network, as Rename and Delete do.",
   search:"<b>Search.</b> The search field of the header filters the list in place as the user types, over every document, and keeps the order and the bands. The part of each name that matches is marked. A status line, read to a screen reader, gives the count. The query never leaves the page: the relay holds no name, so it could match nothing. Ctrl+K moves the focus to the field, the chord of the palette in an application, and Esc empties it.",
   nores:"<b>No result.</b> The message names the query and says why a word of the content finds nothing: the search reads the names alone, because the contents stay encrypted on each device. It differs from the invitation of an empty list (<code>CHROME-124</code>). One button empties the query.",
@@ -651,6 +761,16 @@ const NOTES={
   create:"<b>New document.</b> Three ways in, one rule: the creation row of the list, New document in the Ambre menu, and on a phone the + button, which opens a sheet. A pick opens the document at once, unnamed: the Logic thread mints it, and the button says it opens until the page changes. No dialog and no template gallery: a prompt on every creation costs more than a rename once the document has content.",
   murmure:"<b>Murmure.</b> The spaces of the user head the second part of the navigation, under Murmure. A press opens Murmure on that space; Open opens the last space. A team switches between its documents and its channels many times a day, so Murmure is one press from the home, not a link in a menu. A space where something new waits shows its name in bold and one dot, with no count (<code>MURMURE-495</code>, <code>SRV-110</code>). Once the home loads, it reads the activity answer of the relay once and opens no document; a thread lights the dot only when the user follows it. The relay learns nothing new: it already holds the cursors and the space of each channel (<code>ZK-015</code>). The space names are decrypted on the device, as the document names are. On a phone, Murmure is the third tab.",
   offline:"<b>Offline.</b> The link is down while the home is open. The header shows the offline state, as an application does. The list stays: it is the one this device last received. A row whose document this device holds opens as usual; the others say they need the network and open nothing, and their menu holds Open unavailable. A new document opens at once, because the Logic thread mints it and the relay learns of it at the first send. A rename, a delete and a leave wait for the network, and the row menu says so.",
+  deleted:"<b>Deleted, with Undo.</b> Delete is one press. The document leaves the list of every member at once, and the toast stays 10 seconds with Undo, which restores it. The confirmation moves to the one act nobody can undo, the final erasure.",
+  trash:"<b>Trash.</b> The third place of the navigation; on a phone, an entry of the Ambre menu, because a user seldom goes there and the tab bar keeps its three places. A row gives the name, the kind, the day of the delete, the days left and the size on the server. Restore shows on the row, since it is what a user comes for. A document of the last 7 days reads its time left in the full ink. The trash counts in the storage, and the lead line says so, or a user would delete to free space and see none freed. Each owner of a document sees it here; no other member does.",
+  trashmenu:"<b>Trash row menu.</b> Restore, then Delete for ever, which asks first.",
+  erase:"<b>Delete for ever.</b> The one act of the page that nobody can undo, so it asks, and names the document. The words say what goes: the content, the pictures and the history.",
+  empty:"<b>Empty the trash.</b> One question for the whole trash, with the count and the space it frees.",
+  trashnone:"<b>Trash, empty.</b> One sentence says what the place is for, and how long a document waits.",
+  gonemember:"<b>Open page, member.</b> A page open on the document stops writing at once. The card names the date the document goes for good and who can bring it back. A change made offline is not lost: it stays on this device and leaves once the document is restored.",
+  goneowner:"<b>Open page, owner.</b> The same card on a page of the owner, with Restore. After a restore, the page writes again with no reload.",
+  duplicated:"<b>Duplicated.</b> The copy heads the list under the name <i>Copy of Budget 2027</i>, in the language of the user. The toast offers Open, and the user stays where the press was. The copy belongs to its author alone: no other member, no history, a key of its own.",
+  dupmenu:"<b>Duplicate, open document.</b> The entry follows Rename in the Ambre menu of Prose, Trame and Toile. The toast of the state before shows over the document.",
   loading:"<b>Loading.</b> The session holds and the listing has not arrived. The header, the navigation and the creation row are already usable: a user who came to create waits for nothing. Seven placeholder rows keep the layout still, so the list does not jump when it arrives. The placeholders do not pulse when the system asks for reduced motion, and a screen reader hears one status line."
 };
 const LIM_NOTES={
@@ -685,7 +805,7 @@ stage.addEventListener("click",e=>{
     if(act==="newsub")S.menu=S.menu==="ambre-new"?"ambre":"ambre-new";
     else if(act==="theme"){const r=document.documentElement;const cur=r.dataset.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");S.theme=cur==="dark"?"light":"dark";S.menu=null;}
     else if(act==="clearq"){S.q="";if(S.state==="search"||S.state==="nores")S.state="list";}
-    else if(act==="closesheet"){S.rowMenu=null;if(S.state==="create"||S.state==="rowmenu")S.state="list";}
+    else if(act==="closesheet"){S.rowMenu=null;if(S.state==="create"||S.state==="rowmenu")S.state="list";if(S.state==="trashmenu")S.state="trash";}
     else if(act==="leave"){S.leave=S.rowMenu;S.rowMenu=null;}
     else if(act==="closeleave"){S.leave=null;if(S.state==="leave")S.state="list";}
     else if(act==="phonesearch"){S.state="search";S.q="";render();document.getElementById("q")?.focus();return;}

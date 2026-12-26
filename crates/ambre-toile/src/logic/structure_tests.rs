@@ -366,9 +366,9 @@ fn a_locked_element_refuses_every_command_but_the_lock() {
 fn an_element_sits_in_one_group_or_frame_at_most() {
     let mut st = ToileState::new();
     let f = frame(&mut st, 0.0, 0.0);
-    let a = rect(&mut st, 10.0, 10.0);
-    let b = rect(&mut st, 30.0, 10.0);
-    let c = rect(&mut st, 50.0, 10.0);
+    let a = rect(&mut st, 910.0, 10.0);
+    let b = rect(&mut st, 930.0, 10.0);
+    let c = rect(&mut st, 950.0, 10.0);
     let g = group(&mut st, &[&a, &b, &c]);
     set_frame(&mut st, &f, &[&a], &[]);
     assert_eq!(st.membership_of(&f), std::slice::from_ref(&a));
@@ -529,8 +529,8 @@ fn deleting_a_group_spares_a_bystander() {
 fn a_member_removed_and_added_in_one_gesture_ends_last() {
     let mut st = ToileState::new();
     let f = frame(&mut st, 0.0, 0.0);
-    let a = rect(&mut st, 10.0, 10.0);
-    let b = rect(&mut st, 30.0, 10.0);
+    let a = rect(&mut st, 910.0, 10.0);
+    let b = rect(&mut st, 930.0, 10.0);
     set_frame(&mut st, &f, &[&a, &b], &[]);
     set_frame(&mut st, &f, &[&a], &[&a]);
     assert_eq!(st.membership_of(&f), [b, a]);
@@ -543,7 +543,7 @@ fn an_ineligible_id_does_not_stop_the_rest() {
     let mut st = ToileState::new();
     let f = frame(&mut st, 0.0, 0.0);
     let a = rect(&mut st, 10.0, 10.0);
-    let b = rect(&mut st, 30.0, 10.0);
+    let b = rect(&mut st, 930.0, 10.0);
     let ghost = Id::<Element>::from_text("0000000000000009_00000099".to_owned());
     set_frame(&mut st, &f, &[&a], &[]);
     let out = set_frame(&mut st, &f, &[&f, &ghost, &a, &b], &[]);
@@ -557,7 +557,7 @@ fn a_membership_change_with_no_effect_writes_nothing() {
     let mut st = ToileState::new();
     let f = frame(&mut st, 0.0, 0.0);
     let a = rect(&mut st, 10.0, 10.0);
-    let b = rect(&mut st, 30.0, 10.0);
+    let b = rect(&mut st, 930.0, 10.0);
     set_frame(&mut st, &f, &[&a], &[]);
     let out = set_frame(&mut st, &f, &[&a], &[&b]);
     assert!(out.update.is_none());

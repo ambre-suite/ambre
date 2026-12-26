@@ -167,7 +167,7 @@ pub(crate) fn install(sync: &web_sys::Worker, logic: &crate::outbox::ShellOutbox
 /// Posts `cmd` to the Sync worker, with `port` in the transfer list when one is given.
 pub(super) fn to_sync(cmd: &SyncCommand, port: Option<&web_sys::MessagePort>) {
     let Ok(bytes) = postcard::to_allocvec(cmd) else {
-        tracing::error!("[Call] failed to encode {cmd:?}");
+        tracing::error!("[Call] failed to encode a command to the Sync worker");
         return;
     };
     SYNC.with(|slot| {

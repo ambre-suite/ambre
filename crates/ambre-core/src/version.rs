@@ -212,7 +212,7 @@ impl VersionKind for Protocol {
 }
 
 impl Current for Protocol {
-    const CURRENT: Version<Self> = Version::V10;
+    const CURRENT: Version<Self> = Version::V12;
 }
 
 impl Version<Protocol> {
@@ -266,6 +266,14 @@ impl Version<Protocol> {
     /// push route, and names the device its socket wakes (`PUSH-012`,
     /// `PUSH-008`).
     pub const V10: Self = Self::at(10);
+
+    /// Version 11 - a refusal may name the trash (`SRV-454`), and the relay
+    /// tells a member that a document left it (`SRV-455`).
+    pub const V11: Self = Self::at(11);
+
+    /// Version 12 - a refusal may name an ended session (`SRV-466`) or a
+    /// deleted account (`SRV-479`).
+    pub const V12: Self = Self::at(12);
 
     /// Creates a version from a `u8`, returning an error if the value exceeds
     /// 127.

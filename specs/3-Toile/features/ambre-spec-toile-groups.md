@@ -136,10 +136,10 @@ Beside a group it answers nothing, and a list with no group answers one error (`
 chord sends the whole selection rather than filter it: the selection payload may lag a click, and
 the Logic thread reads the document itself.
 
-**How a transform reaches the members.** A move expands each selected id to the leaves of its subtree
-and writes each leaf's coordinates, then recomputes the group boxes bottom-up (`TOILE-154`,
-`TOILE-053`). A group is never resized: its box is derived, so there is nothing to write
-(`TOILE-155`).
+**How a transform reaches the members.** A move expands each selected id to all it holds, locked
+members included (`TOILE-033`), and writes the coordinates of each. It then recomputes the group
+boxes bottom-up (`TOILE-154`, `TOILE-053`). A group is never resized: its box is derived, so there
+is nothing to write (`TOILE-155`).
 
 **How the UI resolves a click.** Each painted element carries the id of its immediate enclosing group
 (`TOILE-UI-119`), and the UI walks that edge upward (`features/ambre-spec-toile-selection.md`).

@@ -125,6 +125,9 @@ mod creating;
 /// The development sign-in, behind the `dev-login` feature (`ZK-045`).
 #[cfg(target_arch = "wasm32")]
 mod dev_login;
+/// The signed-in devices the settings list.
+#[cfg(target_arch = "wasm32")]
+mod devices;
 /// The order, the groups and the search of the launcher's list.
 #[cfg(any(target_arch = "wasm32", test))]
 mod doc_list;
@@ -137,6 +140,9 @@ mod home;
 /// The frame driver: the closed registry of views and the host that runs one.
 #[cfg(target_arch = "wasm32")]
 mod host;
+/// What the page takes of the keyboard while a document opens.
+#[cfg(any(target_arch = "wasm32", test))]
+mod input_gate;
 /// The inviters earlier opens proved, which the route sends ahead of an open.
 #[cfg(any(target_arch = "wasm32", test))]
 mod kept;
@@ -191,6 +197,9 @@ mod tab_title;
 /// The recipient's key, compared and confirmed before a share.
 #[cfg(any(target_arch = "wasm32", test))]
 mod tofu;
+/// The trash and the copies as this page follows them.
+#[cfg(any(target_arch = "wasm32", test))]
+mod trash;
 /// The seal of the local store's rows, asked of the Sync worker.
 #[cfg(target_arch = "wasm32")]
 mod vault;

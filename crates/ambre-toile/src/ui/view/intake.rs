@@ -200,8 +200,9 @@ impl ToileView {
             // a caption editor on one closes; an arrow merely culled from the
             // frame keeps both (`TOILE-UI-386`, `TOILE-UI-388`).
             ToileEvent::ArrowsGone(gone) => {
-                if self.arrow.as_ref().is_some_and(|c| gone.contains(c)) {
-                    self.arrow = None;
+                let held = self.arrows.len();
+                self.arrows.retain(|c| !gone.contains(c));
+                if self.arrows.len() < held {
                     self.arrow_drag = None;
                     self.needs_full = true;
                 }
@@ -210,7 +211,7 @@ impl ToileView {
             // Every element id on the board, for select-all (`TOILE-UI-033`).
             ToileEvent::BoardIds(ids) => {
                 if std::mem::take(&mut self.select_all_pending) {
-                    self.arrow = None;
+                    self.arrows.clear();
                     self.selection = ids;
                     self.overlay_dirty = true;
                 }
@@ -245,9 +246,18 @@ impl ToileView {
                 self.presence.adopt(peers, self.frame_now);
                 self.data_dirty = true;
             }
-            ToileEvent::Error(ToileError::NoFrameToPresent) => {
-                self.notices
-                    .publish(ambre_commands::shown(&super::driver::NO_FRAME_TO_PRESENT));
+            ToileEvent::Error(
+                e @ (ToileError::NoFrameToPresent
+                | ToileError::PictureNotCopied
+                | ToileError::PictureTooLarge
+                | ToileError::PictureNotStored),
+            ) => {
+                self.notices.publish(ambre_commands::shown(match e {
+                    ToileError::PictureNotCopied => &super::driver::PICTURE_NOT_COPIED,
+                    ToileError::PictureTooLarge => &super::driver::PICTURE_TOO_LARGE,
+                    ToileError::PictureNotStored => &super::driver::PICTURE_NOT_STORED,
+                    _ => &super::driver::NO_FRAME_TO_PRESENT,
+                }));
             }
             ToileEvent::Error(e) => {
                 tracing::warn!("Toile rejected: {e}");

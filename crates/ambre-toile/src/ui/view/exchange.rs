@@ -144,7 +144,7 @@ impl ToileView {
     /// [`CopyOutcome::Deferred`]; Logic builds the id-free payload from the whole
     /// board and replies with `ToileEvent::Clipboard`. The payload is mirrored to
     /// the OS clipboard next frame by [`poll_clipboard`](Self::poll_clipboard). A
-    /// cut appends [`ToileCommand::DeleteElements`] on the same selection
+    /// cut appends [`ToileCommand::CutElements`] on the same selection
     /// immediately after -- queue order guarantees Logic captured the payload
     /// before the delete. An empty selection returns [`CopyOutcome::Nothing`].
     ///
@@ -186,7 +186,7 @@ impl ToileView {
             return ambre_bus::CopyOutcome::Nothing;
         }
         if write == ClipboardWrite::Cut {
-            self.send_edit(ToileCommand::DeleteElements { ids });
+            self.send_edit(ToileCommand::CutElements { ids });
             self.selection.clear();
             self.needs_full = true;
         }
@@ -264,6 +264,12 @@ impl ToileView {
         }
     }
 
+    /// Whether the board shows the answer to its first viewport
+    /// (`CHROME-673`).
+    pub fn shows_content(&self) -> bool {
+        self.accepted_version > ambre_core::Seq::ZERO
+    }
+
     /// Swap the active document in place (SPA route change): reset document-scoped
     /// state, keep the plumbing and canvas size, and re-fetch the viewport.
     pub fn set_document(&mut self, document_id: Id<Document>) {
@@ -298,6 +304,7 @@ impl ToileView {
         self.editor = None;
         self.edit_pending_open = None;
         self.edit_open_on_create = None;
+        self.edit_typed.clear();
         self.edit_closing = false;
         self.edit_dirty = false;
         self.edit_pointer_down = false;

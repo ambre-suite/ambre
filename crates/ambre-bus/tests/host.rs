@@ -23,9 +23,7 @@ use ambre_bus::{
     SyncCommand,
 };
 use ambre_core::Seq;
-use ambre_core::id::{
-    Channel, Document, Id, Lease, Meeting, Message, Meta, Segment, Snapshot, Space, User,
-};
+use ambre_core::id::{Channel, Document, Id, Lease, Message, Meta, Segment, Snapshot, Space, User};
 use ambre_core::{Ms, TimeSpan};
 
 // -- Service plane: request id issuer -----------------------------------------
@@ -81,6 +79,7 @@ fn sync_command_roundtrips_through_postcard() {
         cmd: RestCommand::CreateDocument {
             doc_type: DocType::Trame,
             name: ambre_core::Validated::<ambre_core::Name>::parse("Budget").unwrap(),
+            draft: ambre_core::Draft::InTheMaking,
         },
     });
     roundtrip_sync(&SyncCommand::OpenDocument {
@@ -266,6 +265,7 @@ fn event_variant(evt: &LogicEvent) -> &'static str {
         LogicEvent::SnapshotNeeded { .. } => "SnapshotNeeded",
         LogicEvent::MemberRevoked { .. } => "MemberRevoked",
         LogicEvent::DocumentGone { .. } => "DocumentGone",
+        LogicEvent::DocumentTrash { .. } => "DocumentTrash",
         LogicEvent::KeyRotated { .. } => "KeyRotated",
         LogicEvent::DocumentShared { .. } => "DocumentShared",
         LogicEvent::ChannelDocuments { .. } => "ChannelDocuments",
@@ -299,8 +299,6 @@ fn event_variant(evt: &LogicEvent) -> &'static str {
         LogicEvent::ChannelRequestFailed { .. } => "ChannelRequestFailed",
         LogicEvent::SpaceChannels { .. } => "SpaceChannels",
         LogicEvent::MemberChannels { .. } => "MemberChannels",
-        LogicEvent::MeetingParticipantJoined { .. } => "MeetingParticipantJoined",
-        LogicEvent::MeetingParticipantLeft { .. } => "MeetingParticipantLeft",
         LogicEvent::DocumentOpenFailed { .. } => "DocumentOpenFailed",
         LogicEvent::AuthError { .. } => "AuthError",
         LogicEvent::KeyNotShared { .. } => "KeyNotShared",
@@ -314,7 +312,7 @@ fn event_variant(evt: &LogicEvent) -> &'static str {
 
 /// The number of arms of `sync_variant` and of `event_variant`.
 const SYNC_VARIANTS: usize = 58;
-const EVENT_VARIANTS: usize = 73;
+const EVENT_VARIANTS: usize = 72;
 
 /// `BUS-003`: every variant of both envelopes survives the hop, field for
 /// field. Each arm of the two name functions needs a sample here, and the
@@ -350,6 +348,7 @@ fn every_envelope_variant_roundtrips_through_postcard() {
             cmd: RestCommand::CreateDocument {
                 doc_type: DocType::Toile,
                 name: ambre_core::Validated::<ambre_core::Name>::parse("Plan").unwrap(),
+                draft: ambre_core::Draft::InTheMaking,
             },
         },
         SyncCommand::OpenDocument {
@@ -724,6 +723,10 @@ fn every_envelope_variant_roundtrips_through_postcard() {
             revoked_user_id: user,
         },
         LogicEvent::DocumentGone { document_id: doc },
+        LogicEvent::DocumentTrash {
+            document_id: doc,
+            state: ambre_bus::TrashState::Restored,
+        },
         LogicEvent::KeyRotated { document_id: doc },
         LogicEvent::DocumentShared {
             document_id: doc,
@@ -911,14 +914,6 @@ fn every_envelope_variant_roundtrips_through_postcard() {
                 last: Some(Seq::<Relay>::new(5)),
                 call: Some(Id::<ambre_core::id::Call>::mint()),
             }],
-        },
-        LogicEvent::MeetingParticipantJoined {
-            meeting_id: Id::<Meeting>::mint(),
-            user_id: user,
-        },
-        LogicEvent::MeetingParticipantLeft {
-            meeting_id: Id::<Meeting>::mint(),
-            user_id: user,
         },
         LogicEvent::DocumentOpenFailed {
             document_id: doc,

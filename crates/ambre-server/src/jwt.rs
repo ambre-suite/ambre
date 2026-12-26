@@ -41,6 +41,14 @@ pub struct Claims {
     pub sub: Id<User>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub spk: Option<ambre_core::FixedBytes<ambre_core::PublicKey>>,
+    /// The session the token belongs to. Absent on a token minted before the
+    /// relay kept sessions, which expires within its fifteen minutes.
+    #[serde(
+        default,
+        with = "ambre_core::serde_id::text::option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub sid: Option<Id<ambre_core::id::Session>>,
     pub iat: Instant<UnixSec>,
     pub exp: Instant<UnixSec>,
 }
@@ -458,6 +466,7 @@ mod tests {
         let claims = Claims {
             sub: Id::<User>::parse_str("11111111-1111-7111-8111-111111111111").unwrap(),
             spk: Some(FixedBytes::from_array([0xab; 32])),
+            sid: None,
             iat,
             exp: iat.plus(TimeSpan::<Sec>::new(900)),
         };
@@ -530,6 +539,7 @@ mod tests {
         let claims = Claims {
             sub: Id::<User>::mint(),
             spk: Some(FixedBytes::from_array([0x79; 32])),
+            sid: None,
             iat,
             exp: iat.plus(TimeSpan::<Sec>::new(1)), // long past
         };
@@ -546,6 +556,7 @@ mod tests {
             .mint(&Claims {
                 sub: Id::<User>::mint(),
                 spk: Some(FixedBytes::from_array([0x70; 32])),
+                sid: None,
                 iat,
                 exp: iat.plus(TimeSpan::<Sec>::new(900)),
             })

@@ -24,6 +24,7 @@ fn rect(id: &str, b: Rect) -> DisplayNode {
         geom: DisplayGeom::Rect(String::new().into()),
         link: None,
         group: None,
+        frame: None,
     })
 }
 
@@ -122,8 +123,8 @@ fn an_arrow_answers_delete_and_the_z_order() {
     use super::super::menu::{BACKWARD, BRING_FRONT, COPY, DELETE, FORWARD, GROUP, SEND_BACK};
     let c = Id::<Connector>::from_text("c".into());
     assert!(matches!(
-        arrow_command_for(DELETE, &c).as_slice(),
-        [ToileCommand::DeleteConnector { .. }]
+        arrow_command_for(DELETE, std::slice::from_ref(&c)).as_slice(),
+        [ToileCommand::DeleteNodes { .. }]
     ));
     for (cmd, want) in [
         (BRING_FRONT, ZTarget::Front),
@@ -131,9 +132,9 @@ fn an_arrow_answers_delete_and_the_z_order() {
         (FORWARD, ZTarget::Forward),
         (BACKWARD, ZTarget::Backward),
     ] {
-        match arrow_command_for(cmd, &c).as_slice() {
-            [ToileCommand::Reorder { node, to }] => {
-                assert_eq!(node, &NodeId::Connector(c.clone()));
+        match arrow_command_for(cmd, std::slice::from_ref(&c)).as_slice() {
+            [ToileCommand::ReorderAll { nodes, to }] => {
+                assert_eq!(nodes, &[NodeId::Connector(c.clone())]);
                 assert_eq!(
                     std::mem::discriminant(to),
                     std::mem::discriminant(&want),
@@ -145,8 +146,8 @@ fn an_arrow_answers_delete_and_the_z_order() {
     }
     // Grouping and copying an arrow are not offered: an arrow alone carries
     // neither geometry nor its endpoints.
-    assert!(arrow_command_for(GROUP, &c).is_empty());
-    assert!(arrow_command_for(COPY, &c).is_empty());
+    assert!(arrow_command_for(GROUP, std::slice::from_ref(&c)).is_empty());
+    assert!(arrow_command_for(COPY, std::slice::from_ref(&c)).is_empty());
 }
 
 /// `TOILE-UI-372`: a re-aim released over empty board sends nothing: an

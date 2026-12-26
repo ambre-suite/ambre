@@ -109,7 +109,7 @@ impl TrameState {
     }
 
     /// The comment map of `sheet`.
-    fn comments_root(&self, sheet: &Id<Sheet>) -> LoroMap {
+    pub(super) fn comments_root(&self, sheet: &Id<Sheet>) -> LoroMap {
         self.sheet_map(SheetRoot::Comments, sheet)
     }
 
@@ -484,11 +484,26 @@ fn claim_reply(
 }
 
 /// The reply list of a thread map.
-fn replies_of(entry: &Fields<ThreadKey>) -> Option<LoroList> {
+pub(super) fn replies_of(entry: &Fields<ThreadKey>) -> Option<LoroList> {
     match entry.get(ThreadKey::Replies)? {
         ValueOrContainer::Container(Container::List(list)) => Some(list),
         _ => None,
     }
+}
+
+/// The user `reply` names, when every write to it resolves to that user
+/// (`TRAME-FEAT-054`).
+pub(super) fn bound_user(
+    reply: &Fields<ReplyKey>,
+    binder: &ambre_crdt::authored::Binder<'_>,
+) -> Option<Id<User>> {
+    let named = match reply.value(ReplyKey::User)? {
+        LoroValue::String(user) => Id::<User>::parse_str(&user).ok()?,
+        _ => return None,
+    };
+    binder
+        .author(reply, ReplyKey::ALL)
+        .filter(|user| *user == named)
 }
 
 /// The replies of `list` a reader may show, in list order. Each binds to the
@@ -500,14 +515,7 @@ fn read_replies(list: &LoroList, binder: &ambre_crdt::authored::Binder<'_>) -> V
             _ => None,
         })
         .filter_map(|reply| {
-            let named = match reply.value(ReplyKey::User)? {
-                LoroValue::String(user) => Id::<User>::parse_str(&user).ok()?,
-                _ => return None,
-            };
-            let bound = binder.author(&reply, ReplyKey::ALL)?;
-            if bound != named {
-                return None;
-            }
+            let named = bound_user(&reply, binder)?;
             let author = match reply.value(ReplyKey::Author) {
                 Some(LoroValue::String(name)) => {
                     Validated::<DisplayName>::try_from(name.to_string()).ok()

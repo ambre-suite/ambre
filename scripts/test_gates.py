@@ -23,6 +23,7 @@ import sys
 import tempfile
 import unittest
 from contextlib import ExitStack, redirect_stderr, redirect_stdout
+from dataclasses import replace
 from pathlib import Path
 from unittest import mock
 
@@ -58,7 +59,7 @@ import service_pins  # noqa: E402
 import spec_answers  # noqa: E402
 import spec_code  # noqa: E402
 import spec_refs  # noqa: E402
-import vendor_naga  # noqa: E402
+import vendored_crates  # noqa: E402
 import spec_shape  # noqa: E402
 import toolchain_pin  # noqa: E402
 import wasm_size  # noqa: E402
@@ -123,7 +124,7 @@ SCRIPTS = {
     "term_drift": TOOL,
     "toolchain_pin": GATE,
     "trunk_post_build": TOOL,
-    "vendor_naga": GATE,
+    "vendored_crates": GATE,
     "wasm_driver": TOOL,
     "wasm_size": GATE,
     "wasm_stdio": GATE,
@@ -383,12 +384,13 @@ class GatesFailWithNoFlag(unittest.TestCase):
             mock.patch.object(store_origin, "CADDYFILE", caddyfile),
         ], run=lambda: store_origin.main(["lint"]))
 
-    def test_vendor_naga(self) -> None:
+    def test_vendored_crates(self) -> None:
         # A pin the vendored tree does not hash to is a copy that drifted.
-        self.fails("vendor_naga", [
-            mock.patch.object(vendor_naga, "PRISTINE_DIGEST", "00" * 32),
-            mock.patch.object(vendor_naga, "cached_crate", lambda: None),
-        ], run=lambda: vendor_naga.main(["vendor_naga.py"]))
+        forged = tuple(replace(crate, pristine="00" * 32) for crate in vendored_crates.CRATES)
+        self.fails("vendored_crates", [
+            mock.patch.object(vendored_crates, "CRATES", forged),
+            mock.patch.object(vendored_crates, "cached_crate", lambda crate: None),
+        ], run=lambda: vendored_crates.main(["vendored_crates.py"]))
 
     def test_mutant_exclusions(self) -> None:
         self.fails("mutant_exclusions", [

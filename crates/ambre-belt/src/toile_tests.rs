@@ -1,6 +1,7 @@
 use serde_json::json;
 
 use crate::page::{Page, STEP, drag, drag_still, key, palette_row_js};
+use crate::prose::tests::{RECORD_CLIPBOARD, chord};
 
 /// Draws a rectangle with the shape tool from `a` to `b`, in canvas pixels.
 /// Then selects it with the select tool and waits until the board
@@ -332,6 +333,9 @@ pub(crate) async fn open_board_of(second: &Page, first: &Page) {
     second.wait_canvas().await;
 }
 
+/// A colour no part of the interface wears.
+const MAGENTA: [u8; 3] = [255, 0, 255];
+
 /// A square of one colour, as a PNG file a user brings onto a board.
 fn square_png(rgb: [u8; 3]) -> Vec<u8> {
     let square = image::RgbImage::from_pixel(120, 120, image::Rgb(rgb));
@@ -352,7 +356,6 @@ fn square_png(rgb: [u8; 3]) -> Vec<u8> {
     ignore = "needs a build, chromedriver and the services; run just test-browser"
 )]
 async fn an_image_crosses_the_object_store_whole() {
-    const MAGENTA: [u8; 3] = [255, 0, 255];
     let first = Page::new_document("toile").await;
     // The board is empty: the upload also waits for its creation (`SYNC-145`).
     first
@@ -373,6 +376,222 @@ async fn an_image_crosses_the_object_store_whole() {
             "the second screen shows {seen:?} where the image is"
         );
         tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    }
+}
+
+/// `TOILE-336`, `TOILE-353`: a picture copied on a board pastes on another one
+/// of the same page, whole and with no notice. It then pastes on a board that
+/// a new load of the page opens, which keeps nothing but the clipboard, as
+/// another tab does. Firefox takes no private type, so its other tab reads
+/// none.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_copied_picture_pastes_on_another_board() {
+    let page = Page::new_document("toile").await;
+    page.browser.permit("clipboard-read").await;
+    page.drop_file((300.0, 200.0), "one.png", "image/png", &square_png(MAGENTA))
+        .await;
+    select_all_until(&page, "Image").await;
+    page.browser.script(RECORD_CLIPBOARD, json!([])).await;
+    // A click, as `Page::focus_canvas` leaves the focus where no copy is heard.
+    click(&page, (300.0, 200.0)).await;
+    chord(&page, &["\u{e009}"], "c").await;
+    // The copy is written once with its thumbnail. Chrome writes it again with
+    // its file, and Firefox keeps the file in the page alone (`UI-THREAD-089`).
+    let writes = if cfg!(feature = "firefox") { 1 } else { 2 };
+    page.browser
+        .wait_for(
+            "the writes of the copy",
+            &format!(
+                "return beltClip.writes.filter(w => w.ended === 'landed').length >= {writes};"
+            ),
+            STEP,
+        )
+        .await;
+    page.browser
+        .script(
+            "history.pushState(null, '', arguments[0]); \
+             window.dispatchEvent(new PopStateEvent('popstate'));",
+            json!([format!("/toile/{}", uuid::Uuid::now_v7())]),
+        )
+        .await;
+    paste_picture(&page).await;
+    if cfg!(feature = "firefox") {
+        return;
+    }
+    page.open_new("toile").await;
+    paste_picture(&page).await;
+}
+
+/// `TOILE-UI-521`, `TOILE-339`, `TOILE-330`: `Shift` adds a rectangle to the
+/// selected one, and the two drop into a frame. The frame then holds them, so
+/// a cut of the frame alone empties the board. One undo brings all back. The
+/// way back of each: a second `Shift` press, and a drop outside.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn two_elements_dropped_in_a_frame_leave_with_it() {
+    const SHIFT: &str = "\u{e008}";
+    /// Where the frame lands, 300 screen pixels wide at the zoom of a new board.
+    const FRAME: (f64, f64) = (100.0, 110.0);
+    let page = Page::new_document("toile").await;
+    draw_rect(&page, (520.0, 120.0), (580.0, 160.0)).await;
+    // Far enough below that its floating bar leaves the first one clear.
+    draw_rect(&page, (520.0, 340.0), (580.0, 380.0)).await;
+    let shift = |way: &str| {
+        json!([{ "type": "key", "id": "keyboard",
+                 "actions": [{ "type": way, "value": SHIFT }] }])
+    };
+    // The same press takes the rectangle out, then adds it again.
+    for selected in ["2 elements selected", "Rectangle", "2 elements selected"] {
+        page.browser.perform(shift("keyDown")).await;
+        click(&page, (550.0, 140.0)).await;
+        page.browser.perform(shift("keyUp")).await;
+        page.wait_announced(selected).await;
+    }
+
+    // No control of the page makes a frame, so a Miro export brings one.
+    let frame = br##"{"type":"cursor-list","limit":50,"size":1,"total":1,"data":[
+        {"id":"1","type":"frame","data":{"title":"Slide","format":"custom"},
+         "style":{"fillColor":"#ffffff"},
+         "position":{"x":0,"y":0,"origin":"center","relativeTo":"canvas_center"},
+         "geometry":{"width":400,"height":400}}]}"##;
+    page.drop_file(FRAME, "one.json", "application/json", frame)
+        .await;
+    let (ox, oy) = page.canvas_origin().await;
+    let at = |x: f64, y: f64| (ox + x, oy + y);
+    select_all_until(&page, "3 elements selected").await;
+    deselect(&page).await;
+
+    click(&page, (550.0, 360.0)).await;
+    page.wait_announced("Rectangle").await;
+    page.browser.perform(shift("keyDown")).await;
+    click(&page, (550.0, 140.0)).await;
+    page.browser.perform(shift("keyUp")).await;
+    page.wait_announced("2 elements selected").await;
+    page.browser
+        .perform(json!([drag(at(550.0, 140.0), at(250.0, 140.0), 8)]))
+        .await;
+    deselect(&page).await;
+
+    // The frame alone is selected, by a press on its empty part.
+    click(&page, (130.0, 390.0)).await;
+    page.wait_announced("Frame, Slide").await;
+    chord(&page, &["\u{e009}"], "x").await;
+    select_all_until(&page, "Nothing selected").await;
+    chord(&page, &["\u{e009}"], "z").await;
+    select_all_until(&page, "3 elements selected").await;
+
+    // A duplicate and a copy of the frame alone each bring the two along.
+    for key in ["d", "c"] {
+        deselect(&page).await;
+        click(&page, (130.0, 390.0)).await;
+        page.wait_announced("Frame, Slide").await;
+        chord(&page, &["\u{e009}"], key).await;
+        if key == "c" {
+            paste_until(&page, "6 elements selected").await;
+        }
+        select_all_until(&page, "6 elements selected").await;
+        chord(&page, &["\u{e009}"], "z").await;
+        select_all_until(&page, "3 elements selected").await;
+    }
+
+    // Dropped outside, the two leave the frame, and its cut leaves them.
+    deselect(&page).await;
+    click(&page, (250.0, 360.0)).await;
+    page.wait_announced("Rectangle").await;
+    page.browser.perform(shift("keyDown")).await;
+    click(&page, (250.0, 140.0)).await;
+    page.browser.perform(shift("keyUp")).await;
+    page.wait_announced("2 elements selected").await;
+    page.browser
+        .perform(json!([drag(at(250.0, 140.0), at(550.0, 140.0), 8)]))
+        .await;
+    deselect(&page).await;
+    click(&page, (130.0, 390.0)).await;
+    page.wait_announced("Frame, Slide").await;
+    chord(&page, &["\u{e009}"], "x").await;
+    select_all_until(&page, "2 elements selected").await;
+}
+
+/// Pastes until the board says `text` once all is selected. The page writes
+/// the clipboard after the copy, and a paste before that lands nothing.
+async fn paste_until(page: &Page, text: &str) {
+    let deadline = std::time::Instant::now() + STEP;
+    loop {
+        deselect(page).await;
+        chord(page, &["\u{e009}"], "v").await;
+        page.command("Select all").await;
+        tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+        if page.announced().await == text {
+            return;
+        }
+        assert!(std::time::Instant::now() < deadline, "no paste landed");
+    }
+}
+
+/// Whether the screen shows the picture of the test.
+async fn shows_magenta(page: &Page) -> bool {
+    let near = |p: &image::Rgb<u8>| p.0.iter().zip(MAGENTA).all(|(s, m)| s.abs_diff(m) <= 8);
+    page.canvas_shot()
+        .await
+        .pixels()
+        .filter(|p| near(p))
+        .count()
+        > 1000
+}
+
+/// Pastes on the empty board of the page until the picture lands with its
+/// file. Nothing on a Firefox page tells when the file of the copy came. A
+/// paste before it lands a thumbnail with a notice, so Firefox takes it back
+/// and pastes again.
+async fn paste_picture(page: &Page) {
+    page.wait_canvas().await;
+    let deadline = std::time::Instant::now() + STEP;
+    while shows_magenta(page).await {
+        assert!(std::time::Instant::now() < deadline, "the old board stays");
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    }
+    let deadline = std::time::Instant::now() + 3 * STEP;
+    loop {
+        click(page, (60.0, 300.0)).await;
+        chord(page, &["\u{e009}"], "v").await;
+        while !shows_magenta(page).await {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "no picture was pasted"
+            );
+            tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+        }
+        let told = page
+            .browser
+            .script(
+                "return [...document.querySelectorAll('[role=status]')] \
+                   .map(e => e.textContent).filter(t => t.includes('it again'));",
+                json!([]),
+            )
+            .await;
+        if told == json!([]) {
+            return;
+        }
+        assert!(
+            cfg!(feature = "firefox") && std::time::Instant::now() < deadline,
+            "the picture kept its thumbnail: {told}"
+        );
+        chord(page, &["\u{e009}"], "z").await;
+        page.browser
+            .wait_for(
+                "the notice to leave",
+                "return ![...document.querySelectorAll('[role=status]')] \
+                   .some(e => e.textContent.includes('it again'));",
+                STEP,
+            )
+            .await;
     }
 }
 
@@ -544,4 +763,26 @@ async fn the_menu_key_opens_the_board_menu_and_runs_an_entry() {
         );
         tokio::time::sleep(std::time::Duration::from_millis(50)).await;
     }
+}
+
+/// `TOILE-UI-528`: a press with the text tool and the letters right behind
+/// it write one text, though its editor opens a few frames later.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn the_letters_behind_a_new_text_of_a_board_all_land() {
+    let page = Page::new_document("toile").await;
+    page.focus_canvas().await;
+    page.browser.perform(json!([key("t")])).await;
+    // `r` and `a` arm a tool when no text waits for them.
+    page.press_and_type((400.0, 300.0), "rapid art").await;
+    tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+    page.browser.perform(json!([key("\u{E00C}")])).await;
+    tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+    page.command("Export as SVG").await;
+    let (_, bytes) = page.download().await;
+    let svg = String::from_utf8(bytes).expect("an SVG is text");
+    assert!(svg.contains(">rapid art</text>"), "{svg}");
 }

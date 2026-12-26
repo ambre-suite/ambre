@@ -62,6 +62,8 @@ pub mod rest;
 mod rest_rows;
 /// The values of the service plane with rules of their own.
 mod rest_values;
+/// The open sessions of an account, as the settings list them.
+mod sessions;
 /// The Logic thread's outbound handle to the Sync worker.
 pub mod sink;
 /// The Main side of a worker's start.
@@ -111,11 +113,12 @@ pub use rest::{
     AvatarFace, Confidential, DocumentRow, DocumentSummary, DraftKey, FetchedAvatar,
     InstanceLimits, KeySetup, MemberInfo, MemberStanding, Plaintext, PushOutcome, RecipientKeys,
     RecordRow, RecoveryWords, Request, RestCommand, RestEvent, RowLabel, RowPlace, SealedRow,
-    StorageUse, UserInfo, next_request,
+    StorageUse, TrashAct, TrashState, TrashStay, next_request,
 };
+pub use sessions::{Browser, DeviceName, OpenSession, SessionAsk, SessionPlace, System};
 pub use sink::CommandSink;
 pub use token::{Token, TokenKind};
-pub use ui::{FatalCause, MentionState, UiEvent};
+pub use ui::{DuplicateFailure, FatalCause, MentionState, UiEvent};
 pub use viewport_version::ViewportVersion;
 
 // Re-export core types so that users don't need to depend on ambre-core directly.

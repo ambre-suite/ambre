@@ -889,10 +889,16 @@ fn create_document_preserves_fields() {
     state.handle_logic_command(rest(RestCommand::CreateDocument {
         doc_type: DocType::Trame,
         name: ambre_core::Validated::<ambre_core::Name>::parse("Budget").unwrap(),
+        draft: ambre_core::Draft::Whole,
     }));
     match sync_rx.try_recv() {
         Ok(SyncCommand::Rest {
-            cmd: RestCommand::CreateDocument { doc_type, name },
+            cmd:
+                RestCommand::CreateDocument {
+                    doc_type,
+                    name,
+                    draft: ambre_core::Draft::Whole,
+                },
             ..
         }) => {
             assert_eq!(doc_type, DocType::Trame);
@@ -1970,6 +1976,99 @@ fn a_copied_picture_takes_its_file_after_its_document_closed() {
     assert!(whole >= first[0] + 500, "{whole} holds no file");
 }
 
+/// `toile-clipboard`: a board answers the copy of a picture at once, then again
+/// with its file, even once the board closed. A file that does not come
+/// answers nothing more.
+#[test]
+fn a_picture_copied_on_a_board_takes_its_file_after_the_board_closed() {
+    use ambre_toile::message::{ToileCommand, ToileEvent};
+    let (mut state, ui, sync) = harness();
+    let address =
+        ambre_core::Validated::<ambre_core::ContentHash>::parse("c".repeat(64)).expect("a hash");
+    let mut png = Vec::new();
+    image::RgbaImage::new(4, 3)
+        .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+        .expect("a png");
+    let mut board = ambre_toile::ToileState::new();
+    let import = board.handle_command(ToileCommand::import(
+        ambre_toile::message::ToileImportFormat::Image("image/png".into()),
+        ambre_core::Payload::new(png.clone()),
+        kurbo::Point::ZERO,
+    ));
+    let [ambre_toile::ToileRequest::UploadMedia { id, .. }] = import.requests[..] else {
+        panic!("the import stores its picture first");
+    };
+    let document_id = Id::<Document>::mint();
+    board.handle_service_event(
+        id,
+        RestEvent::MediaUploaded {
+            document_id,
+            content_hash: address.clone(),
+        },
+    );
+    let ids: Vec<_> = board
+        .layer_order()
+        .iter()
+        .filter_map(|node| match node {
+            ambre_toile::message::NodeId::Element(id) => Some(id.clone()),
+            ambre_toile::message::NodeId::Connector(_) => None,
+        })
+        .collect();
+    state
+        .docs
+        .insert(document_id, LiveDoc::new(DocState::Toile(Box::new(board))));
+    state.grant_identity(document_id);
+    let copies = |ui: &Receiver<UiEvent>| -> Vec<Option<Vec<u8>>> {
+        ui.try_iter()
+            .filter_map(|event| match event {
+                UiEvent::Viewport {
+                    event: AppEvent::Toile(ToileEvent::Clipboard(_, payload)),
+                    ..
+                } => Some(match &payload.pictures[0].file {
+                    ambre_toile::message::ClipFile::Whole(file) => Some(file.as_bytes().to_vec()),
+                    _ => None,
+                }),
+                _ => None,
+            })
+            .collect()
+    };
+    let mut asked = Vec::new();
+    for _ in 0..2 {
+        state.handle_logic_command(LogicCommand::App {
+            document_id,
+            command: AppCommand::Toile(ToileCommand::CopyElements {
+                ids: ids.clone(),
+                ticket: Some(ambre_bus::CopyTicket::FIRST),
+            }),
+        });
+        asked.extend(sync.try_iter().filter_map(|command| match command {
+            SyncCommand::Rest {
+                id,
+                cmd: RestCommand::DownloadMedia { content_hash, .. },
+            } if content_hash == address => Some(id),
+            _ => None,
+        }));
+    }
+    assert_eq!(copies(&ui), [None, None], "the first answers");
+    assert_eq!(asked.len(), 2);
+    state.handle_logic_command(LogicCommand::CloseDocument { document_id });
+    state.handle_logic_event(LogicEvent::ApiError {
+        id: Some(asked[0]),
+        request: ambre_bus::ApiRequest::DownloadMedia,
+        failure: ambre_bus::ApiFailure::Local(ambre_core::LocalFailure::DocumentNotOpen),
+    });
+    assert!(copies(&ui).is_empty(), "the first answer stands");
+    state.handle_logic_event(LogicEvent::Rest {
+        id: Some(asked[1]),
+        evt: RestEvent::MediaDownloaded {
+            document_id,
+            content_hash: address,
+            data: ambre_core::Payload::new(png.clone()),
+        },
+    });
+    assert_eq!(copies(&ui), [Some(png)]);
+}
+
 /// A copied passage asks for one file at a time. One that does
 /// not come holds nothing back, and the clipboard then takes the others.
 #[test]
@@ -2419,6 +2518,48 @@ fn routed_media_uploaded_lands_in_engine_not_the_ui() {
     );
 }
 
+/// `RESID-049`: the trash ends a picture upload in flight and says so. The
+/// answer that lands after it writes nothing into the document.
+#[test]
+fn the_trash_ends_a_picture_upload_in_flight() {
+    use ambre_client_core::interop::InteropAnswer;
+    use ambre_toile::message::ToileEvent;
+    let (mut state, ui_rx, _sync) = harness();
+    let doc_id = live_toile(&mut state, Role::Owner);
+    let id = import_one_image(&mut state, doc_id);
+    ui_rx.try_iter().for_each(drop);
+    let before = state.docs[&doc_id].state.export_snapshot();
+
+    state.handle_logic_event(LogicEvent::DocumentTrash {
+        document_id: doc_id,
+        state: ambre_bus::TrashState::InTrash,
+    });
+    assert!(
+        ui_rx.try_iter().any(|e| matches!(
+            e,
+            UiEvent::Viewport {
+                event: AppEvent::Toile(ToileEvent::Interop(InteropAnswer::Failed(_))),
+                ..
+            }
+        )),
+        "the import ended without a word"
+    );
+
+    state.handle_logic_event(LogicEvent::Rest {
+        id: Some(id),
+        evt: RestEvent::MediaUploaded {
+            document_id: doc_id,
+            content_hash: ambre_core::Validated::<ambre_core::ContentHash>::parse("b2".repeat(32))
+                .expect("a hash"),
+        },
+    });
+    assert_eq!(
+        state.docs[&doc_id].state.export_snapshot().as_bytes(),
+        before.as_bytes(),
+        "a late upload wrote into a document in the trash"
+    );
+}
+
 #[test]
 fn an_unrouted_rest_event_still_forwards_to_the_ui() {
     // Regression guard: a UI-issued request's response is absent from
@@ -2530,10 +2671,9 @@ fn logout_clears_docs_and_forwards() {
 fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
     use ambre_bus::Role;
     use ambre_bus::rest::{Confidential, Plaintext, RecoveryWords};
-    use ambre_core::id::Meeting;
     let secret = || Confidential::<Plaintext>::new(b"pass".to_vec());
     let typed = || ambre_core::Confidential::<ambre_core::Passphrase>::new("pass".to_owned());
-    let (user, meeting) = (Id::<User>::mint(), Id::<Meeting>::mint());
+    let user = Id::<User>::mint();
     let all = vec![
         RestCommand::Unlock {
             passphrase: typed(),
@@ -2556,6 +2696,7 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
         RestCommand::CreateDocument {
             doc_type: DocType::Trame,
             name: ambre_core::Validated::<ambre_core::Name>::parse("n").unwrap(),
+            draft: ambre_core::Draft::Whole,
         },
         RestCommand::RenameDocument {
             document_id: doc,
@@ -2584,10 +2725,6 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
             document_id: doc,
             user_id: user,
             role: Role::Viewer,
-        },
-        RestCommand::SearchUsers {
-            query: ambre_core::Validated::<ambre_core::UserSearch>::parse("ab")
-                .expect("two characters"),
         },
         RestCommand::UploadMedia {
             document_id: doc,
@@ -2624,18 +2761,6 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
         RestCommand::TagLocalRows {
             labels: vec![ambre_bus::RowLabel::User],
         },
-        RestCommand::CreateMeeting {
-            name: ambre_core::Validated::<ambre_core::Name>::parse("m").unwrap(),
-        },
-        RestCommand::JoinMeeting {
-            meeting_id: meeting,
-        },
-        RestCommand::LeaveMeeting {
-            meeting_id: meeting,
-        },
-        RestCommand::EndMeeting {
-            meeting_id: meeting,
-        },
         RestCommand::ProviderSignIn {
             provider: ambre_core::OidcProvider::Google,
         },
@@ -2661,6 +2786,10 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
             channel_id: Id::<ambre_core::id::Channel>::mint(),
             level: ambre_core::NotifyLevel::Mentions,
         },
+        RestCommand::Sessions {
+            ask: ambre_bus::SessionAsk::EndOthers,
+        },
+        RestCommand::Trash(ambre_bus::TrashAct::List),
     ];
     for cmd in &all {
         let removes = match cmd {
@@ -2683,7 +2812,6 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
             | RestCommand::SetAvatar { .. }
             | RestCommand::RemoveAvatar
             | RestCommand::FetchAvatar { .. }
-            | RestCommand::SearchUsers { .. }
             | RestCommand::UploadMedia { .. }
             | RestCommand::DownloadMedia { .. }
             | RestCommand::EraseMedia { .. }
@@ -2694,17 +2822,15 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
             | RestCommand::SealLocalRow { .. }
             | RestCommand::OpenLocalRows { .. }
             | RestCommand::TagLocalRows { .. }
-            | RestCommand::CreateMeeting { .. }
-            | RestCommand::JoinMeeting { .. }
-            | RestCommand::LeaveMeeting { .. }
-            | RestCommand::EndMeeting { .. }
             | RestCommand::ProviderSignIn { .. }
             | RestCommand::ProviderReturn { .. }
             | RestCommand::ResumeSession
             | RestCommand::OfferPassphrase
             | RestCommand::PushKey
             | RestCommand::SubscribePush { .. }
-            | RestCommand::SetPushLevel { .. } => false,
+            | RestCommand::SetPushLevel { .. }
+            | RestCommand::Sessions { .. }
+            | RestCommand::Trash(_) => false,
         };
         assert!(
             !removes,

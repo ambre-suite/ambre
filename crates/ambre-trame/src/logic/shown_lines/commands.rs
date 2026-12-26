@@ -3,8 +3,8 @@
 //! does not build until it says which lines it names.
 
 use super::layouts::{Held, Named};
-use super::order::line;
-use crate::logic::{SheetIndex, TrameOutcome, TrameState};
+use super::order::OrderNow;
+use crate::logic::{TrameOutcome, TrameState};
 use crate::message::{ProtectionWrite, TrameCommand, TrameEvent, ViewCriterion};
 use ambre_bus::{CellPos, CellRect, Col, Row};
 use ambre_core::id::{Id, Sheet};
@@ -12,26 +12,20 @@ use ambre_core::index::{Len, Pos};
 
 /// The lines of an earlier order, read on the document of now.
 struct Then<'a> {
-    named: Named<'a>,
-    index: &'a SheetIndex,
+    /// `None` when nobody can tell the lines any more.
+    order: Option<OrderNow<'a>>,
     sheet: &'a Id<Sheet>,
     held: Held,
 }
 
 impl Then<'_> {
     fn row(&self, row: &mut Pos<Row>) -> Option<()> {
-        let Named::Then(order) = self.named else {
-            return None;
-        };
-        *row = line(&order.rows, self.index, *row)?;
+        *row = self.order.as_ref()?.rows.line(*row)?;
         Some(())
     }
 
     fn col(&self, col: &mut Pos<Col>) -> Option<()> {
-        let Named::Then(order) = self.named else {
-            return None;
-        };
-        *col = line(&order.cols, self.index, *col)?;
+        *col = self.order.as_ref()?.cols.line(*col)?;
         Some(())
     }
 
@@ -41,10 +35,7 @@ impl Then<'_> {
     }
 
     fn rect(&self, rect: &mut CellRect) -> Option<()> {
-        let Named::Then(order) = self.named else {
-            return None;
-        };
-        *rect = order.rect(self.index, *rect)?;
+        *rect = self.order.as_ref()?.rect(*rect)?;
         Some(())
     }
 
@@ -275,8 +266,10 @@ impl TrameState {
             return Ok(cmd);
         };
         let then = Then {
-            named: shown.named(),
-            index: &self.index,
+            order: match shown.named() {
+                Named::Then(order) => Some(order.on(&self.index)),
+                Named::Now | Named::Lost => None,
+            },
             sheet: &self.active_sheet,
             held: shown.held,
         };

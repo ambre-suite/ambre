@@ -112,7 +112,7 @@ pub async fn store_master_keys(
     // access token (and any refresh) are now stale. Issue a fresh pair bound to
     // the new key and return it; the client swaps its in-memory tokens.
     let new_signing_pubkey = spk;
-    let tokens = auth::issue_session(&state, s.user_id, Some(new_signing_pubkey)).await?;
+    let tokens = crate::sessions::reissue(&state, &s, new_signing_pubkey).await?;
     tracing::debug!(user_id = %s.user_id, "master key stored");
 
     Ok(axum::Json(KeysStoredResponse {

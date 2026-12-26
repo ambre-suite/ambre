@@ -1,0 +1,47 @@
+diff -ruN a/src/lib.rs b/src/lib.rs
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -58,6 +58,8 @@
+ 
+ #![cfg_attr(docsrs, feature(doc_cfg))]
+ #![forbid(unsafe_code)]
++// Ambre patch: a path dependency gets no lint cap from cargo.
++#![allow(warnings)]
+ #![deny(rustdoc::broken_intra_doc_links)]
+ #![cfg_attr(not(feature = "std"), no_std)]
+ 
+diff -ruN a/src/ps/cs.rs b/src/ps/cs.rs
+--- a/src/ps/cs.rs
++++ b/src/ps/cs.rs
+@@ -143,10 +143,11 @@
+     charstring_data: &[u8],
+     sink: &'a mut impl CommandSink,
+ ) -> Result<Option<Fixed>, Error> {
+-    let mut evaluator = Evaluator::new(context, blend_state, sink);
++    // Ambre patch: one copy of the evaluator for every sink type.
++    let mut evaluator = Evaluator::<dyn CommandSink>::new(context, blend_state, sink);
+     evaluator.evaluate(charstring_data)?;
+     let width = evaluator.have_read_width.then_some(evaluator.wx);
+-    sink.finish();
++    evaluator.sink.finish();
+     Ok(width)
+ }
+ 
+@@ -162,7 +163,7 @@
+ 
+ /// Transient state for evaluating a charstring and handling recursive
+ /// subroutine calls.
+-struct Evaluator<'a, S> {
++struct Evaluator<'a, S: ?Sized> {
+     context: &'a dyn CharstringContext,
+     is_type1: bool,
+     blend_state: Option<BlendState<'a>>,
+@@ -190,7 +191,7 @@
+ 
+ impl<'a, S> Evaluator<'a, S>
+ where
+-    S: CommandSink,
++    S: CommandSink + ?Sized,
+ {
+     fn new(
+         context: &'a dyn CharstringContext,

@@ -301,11 +301,13 @@ body {
 }
 
 /* An entry whose command is still to build (`CHROME-305`). */
+.ambre-menu-item:disabled,
 .ambre-menu-item[aria-disabled="true"] {
     color: var(--text-faint);
     cursor: default;
 }
 
+.ambre-menu-item:disabled:hover,
 .ambre-menu-item[aria-disabled="true"]:hover {
     background: transparent;
 }
@@ -415,6 +417,12 @@ body {
 
 .ambre-gone-card b {
     color: var(--text);
+}
+
+.ambre-gone-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
 }
 
 .ambre-gone-home {
@@ -7623,6 +7631,7 @@ body {
 .ambre-home-search-clear,
 .ambre-home-search-back,
 .ambre-home-search-open,
+.ambre-home-back,
 .ambre-home-more {
     display: grid;
     place-items: center;
@@ -7645,6 +7654,12 @@ body {
 }
 
 .ambre-home-search-open {
+    display: none;
+    width: 44px;
+    height: 44px;
+}
+
+.ambre-home-back {
     display: none;
     width: 44px;
     height: 44px;
@@ -8053,7 +8068,7 @@ body {
     color: var(--text);
 }
 
-.ambre-home-row:not(.ambre-home-hl) {
+.ambre-home-row:not(.ambre-home-hl, .ambre-trash-row) {
     content-visibility: auto;
     contain-intrinsic-size: auto 60px;
 }
@@ -8455,6 +8470,64 @@ body {
     cursor: pointer;
 }
 
+.ambre-home-btn:disabled {
+    color: var(--text-faint);
+    cursor: default;
+}
+
+/* The trash (`CHROME-659`): the row of the list, with the way back on it. A
+   phone keeps the time left and the size on its second line. */
+.ambre-trash-top {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-4);
+    padding: var(--space-4) var(--space-2);
+}
+
+.ambre-trash-top p {
+    margin: 0;
+    max-width: 72ch;
+    font-size: var(--font-ui);
+    color: var(--text-dim);
+}
+
+.ambre-trash-top .ambre-home-btn,
+.ambre-trash-restore {
+    min-height: 44px;
+}
+
+.ambre-home-row.ambre-trash-row {
+    grid-template-columns: 32px minmax(0, 1fr) auto 44px;
+    grid-template-areas: "tile . restore more" "tile name restore more" "tile line2 restore more" "tile . restore more";
+}
+
+.ambre-trash-row .ambre-home-name::after {
+    content: none;
+}
+
+.ambre-trash-restore {
+    grid-area: restore;
+}
+
+/* On a phone the way back takes the place of the Ambre menu in the trash,
+   and the row drops its kind and its day (`CHROME-656`). */
+.ambre-home[data-place="trash"] .ambre-brand,
+.ambre-home-top .ambre-menu-trash,
+.ambre-trash-row .ambre-home-kindlabel,
+.ambre-trash-on,
+.ambre-trash-left::before {
+    display: none;
+}
+
+.ambre-trash-soon {
+    font-weight: 500;
+    color: var(--text);
+}
+
+.ambre-trash-size {
+    font-variant-numeric: tabular-nums;
+}
+
 /* The first launch (`CHROME-519`). */
 .ambre-home-welcome {
     display: grid;
@@ -8648,6 +8721,14 @@ body {
     .ambre-home-kindlabel {
         display: inline;
     }
+
+    .ambre-home-back {
+        display: grid;
+    }
+
+    .ambre-home-top .ambre-menu-trash {
+        display: flex;
+    }
 }
 
 /* From the tablet up: the navigation beside the list, the search in the
@@ -8720,6 +8801,49 @@ body {
         color: var(--text-dim);
     }
 
+    .ambre-home[data-place="trash"] .ambre-brand {
+        display: block;
+    }
+
+    .ambre-trash-on {
+        display: inline;
+    }
+
+    .ambre-trash-top {
+        grid-template-columns: minmax(0, 1fr) auto;
+        padding: 0 0 var(--space-6);
+    }
+
+    .ambre-trash-top .ambre-home-mhead {
+        margin: 0;
+    }
+
+    .ambre-trash-top p {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+
+    .ambre-trash-top .ambre-home-btn,
+    .ambre-trash-restore {
+        min-height: 30px;
+    }
+
+    /* The heads and each row are grids of their own, so no column takes the
+       size of its content: the heads would leave their values. */
+    .ambre-home-cols.ambre-trash-row,
+    .ambre-home-row.ambre-trash-row {
+        grid-template-columns: 28px minmax(0, 1fr) 104px 80px 124px 64px 104px 32px;
+        grid-template-areas: "tile name kind on left size restore more";
+    }
+
+    .ambre-trash-row .ambre-home-kindlabel {
+        display: inline;
+    }
+
+    .ambre-trash-size {
+        text-align: right;
+    }
+
     .ambre-home-band {
         margin: var(--space-8) var(--space-4) var(--space-2);
     }
@@ -8734,7 +8858,8 @@ body {
     }
 
     .ambre-home-row:hover,
-    .ambre-home-hl {
+    .ambre-home-hl,
+    .ambre-trash-row:has(.ambre-home-rowmenu) {
         background: var(--surface-2);
     }
 
@@ -11409,6 +11534,94 @@ body {
     margin: 0;
     color: var(--text-dim);
     font-size: var(--font-small);
+}
+
+/* The signed-in devices close Settings: one row per open session, its End
+   button at the end (CHROME-679). */
+.ambre-settings-sessions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+}
+
+.ambre-settings-sessions h3,
+.ambre-settings-sessions p {
+    margin: 0;
+    font-size: var(--font-small);
+}
+
+.ambre-settings-sessions h3 {
+    font-weight: 600;
+}
+
+.ambre-settings-sessions p {
+    color: var(--text-dim);
+}
+
+.ambre-settings-sessions ul {
+    align-self: stretch;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    list-style: none;
+}
+
+.ambre-settings-session {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-3) var(--space-4);
+}
+
+.ambre-settings-session + .ambre-settings-session {
+    border-top: 1px solid var(--border);
+}
+
+.ambre-settings-session svg {
+    flex: none;
+    width: var(--icon);
+    height: var(--icon);
+    color: var(--text-dim);
+}
+
+.ambre-settings-session-text {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+}
+
+.ambre-settings-session-text b {
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.ambre-settings-session-text small {
+    color: var(--text-dim);
+    font-size: var(--font-small);
+}
+
+.ambre-settings-session-here {
+    color: var(--success);
+    font-size: var(--font-small);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.ambre-settings-sessions .ambre-btn-secondary {
+    padding: var(--space-2) var(--space-5);
+    font-size: var(--font-small);
+}
+
+.ambre-settings-sessions .ambre-btn-secondary[disabled] {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.ambre-end-session .ambre-settings-session-named {
+    color: var(--text);
 }
 
 /* The pill of a phone tints hang up darker on its green ground, as the

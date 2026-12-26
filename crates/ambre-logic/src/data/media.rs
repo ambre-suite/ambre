@@ -2,6 +2,37 @@
 //! Sync worker.
 
 use super::*;
+use ambre_prose::logic::clipboard::PictureCopy;
+use ambre_toile::logic::state::BoardCopy;
+
+/// A copy answered with no file yet, whichever engine made it.
+pub(crate) enum Copying {
+    Prose(PictureCopy),
+    Toile(Box<BoardCopy>),
+}
+
+impl Copying {
+    fn next_file(&self) -> Option<&ambre_core::Validated<ambre_core::ContentHash>> {
+        match self {
+            Self::Prose(copy) => copy.next_file(),
+            Self::Toile(copy) => copy.next_file(),
+        }
+    }
+
+    fn take_file(&mut self, file: Option<ambre_core::Payload<ambre_core::MediaBytes>>) {
+        match self {
+            Self::Prose(copy) => copy.take_file(file),
+            Self::Toile(copy) => copy.take_file(file),
+        }
+    }
+
+    fn completed(self) -> Option<AppEvent> {
+        match self {
+            Self::Prose(copy) => copy.completed().map(AppEvent::Prose),
+            Self::Toile(copy) => copy.completed().map(AppEvent::Toile),
+        }
+    }
+}
 
 impl LogicState {
     /// Fan out what a Prose document answered to its media flow. A picture
@@ -48,7 +79,7 @@ impl LogicState {
             self.send_to_sync(SyncCommand::Rest { id, cmd });
         }
         if let Some(copy) = copied {
-            self.fetch_copied(document_id, copy);
+            self.fetch_copied(document_id, Copying::Prose(copy));
         }
         // The picture decodes leave for the converter thread, and the Logic
         // thread never waits for them (`ARCH-098`).
@@ -65,7 +96,7 @@ impl LogicState {
             self.offload(crate::converter_thread::Job {
                 ticket,
                 owner: crate::converter_thread::JobOwner::Prose(document_id),
-                conversion,
+                work: crate::converter_thread::Work::Convert(conversion),
             });
         }
         if !spelled.display.is_empty() {
@@ -82,11 +113,7 @@ impl LogicState {
 
     /// Ask for the next file of `copy`. Once each was asked for, the clipboard
     /// takes the copy again, with the files that came.
-    fn fetch_copied(
-        &mut self,
-        document_id: Id<Document>,
-        copy: ambre_prose::logic::clipboard::PictureCopy,
-    ) {
+    pub(crate) fn fetch_copied(&mut self, document_id: Id<Document>, copy: Copying) {
         if let Some(content_hash) = copy.next_file().cloned() {
             let id = ambre_bus::next_request();
             self.copying.insert(id, (document_id, copy));
@@ -98,10 +125,7 @@ impl LogicState {
                 },
             });
         } else if let Some(event) = copy.completed() {
-            self.send_to_ui(UiEvent::Viewport {
-                document_id,
-                event: AppEvent::Prose(event),
-            });
+            self.send_to_ui(UiEvent::Viewport { document_id, event });
         }
     }
 
@@ -140,7 +164,7 @@ impl LogicState {
             self.offload(crate::converter_thread::Job {
                 ticket,
                 owner: crate::converter_thread::JobOwner::TrameFile(document_id),
-                conversion,
+                work: crate::converter_thread::Work::Convert(conversion),
             });
         }
     }
@@ -156,7 +180,7 @@ impl LogicState {
             self.offload(crate::converter_thread::Job {
                 ticket,
                 owner: crate::converter_thread::JobOwner::ToileFile(document_id),
-                conversion,
+                work: crate::converter_thread::Work::Convert(conversion),
             });
         }
     }
@@ -172,7 +196,7 @@ impl LogicState {
             self.offload(crate::converter_thread::Job {
                 ticket,
                 owner: crate::converter_thread::JobOwner::ProseFile(document_id),
-                conversion,
+                work: crate::converter_thread::Work::Convert(conversion),
             });
         }
     }
