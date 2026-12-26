@@ -1180,6 +1180,7 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | `[x]` An element dragged into a frame belongs to it | MVP | an element dropped on a frame looks inside and is no member, so it stays behind when the frame moves and is missing from its slide. A drop inside a frame joins it, a drop outside leaves it, and the frame shows it will take the element. Done when a row binding each reads `verified` |
 | `[x]` A copied frame brings its content | MVP | a copy of a frame alone lands an empty region (`TOILE-132`). The copy, the cut and the duplicate of a frame take its members, their arrows and their order, on the same board and on another. Done when a row binding each reads `verified` |
 | `[x]` A paste from another application lands on the board | MVP | a text or a picture copied elsewhere is ignored by the board. A text lands as one note, or as one note per line when the user picks that, a picture lands as a dropped one does, and a range of a sheet lands as its text. Done when a row binding each reads `verified` |
+| `[x]` A locked element can be unlocked | MVP | a click, a marquee and a right-click skip a locked element, so nobody unlocks it once its selection is gone. A user reaches a locked element to unlock it, and moves it by no accident. Done when a row binding each reads `verified` |
 
 ### Prose
 

@@ -284,5 +284,3 @@ This one restates none of them.
   opens the board-wide list, and no context-menu entry drops a thread on the element under the
   cursor. The tool and the pin are the only ways
   in (`features/ambre-spec-toile-comments.md section 4`).
-* **No press reaches a locked element, so nothing unlocks it in a later session.** It lands with the
-  `A locked element can be unlocked` Story (`ambre-roadmap.md`).
