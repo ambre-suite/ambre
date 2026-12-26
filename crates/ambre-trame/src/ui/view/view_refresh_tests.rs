@@ -1060,7 +1060,7 @@ fn kind_of(cmd: &TrameCommand) -> Kind {
         | C::Protection(_) => return Kind::Idle,
         C::Interop(Export(_))
         | C::ScrollViewport { .. }
-        | C::SetActiveCell { .. }
+        | C::Shows { .. } | C::SetActiveCell { .. }
         | C::RequestActiveColumnValues
         | C::RequestSelectionStats
         | C::RequestSortRange

@@ -72,7 +72,7 @@ pub fn mirror_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
             | TrameEvent::SheetList { .. }
             | TrameEvent::LocaleState { .. }
             | TrameEvent::Error { .. }
-            | TrameEvent::EditTargetMoved { .. }
+            | TrameEvent::LinesMoved { .. }
             | TrameEvent::EditTargetGone { .. }
             | TrameEvent::EditSeedStale { .. }
             | TrameEvent::DocumentRefused { .. }
@@ -144,7 +144,7 @@ pub fn notify_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
         // A peer deleted the cell an open session was writing to, and the
         // session closed with nothing written (`TRAME-UI-176`).
         TrameEvent::EditTargetGone { .. } => toasts.warning(ambre_commands::tr!(
-            "A collaborator deleted the cell you were editing. Your edit was not written."
+            "A collaborator deleted the cell you were editing. Your text is still in the editor: copy it, or press Escape."
         )),
         // The workbook was written by a newer client (`SCHEMA-008`). An error,
         // not a warning: nothing opened, and the remedy is not in this workbook.
@@ -243,7 +243,7 @@ pub fn notify_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
         | TrameEvent::SheetComments(_)
         | TrameEvent::SheetList { .. }
         | TrameEvent::LocaleState { .. }
-        | TrameEvent::EditTargetMoved { .. }
+        | TrameEvent::LinesMoved { .. }
         | TrameEvent::EditSeedStale { .. }
         | TrameEvent::ColumnValues { .. }
         | TrameEvent::SortRange { .. }

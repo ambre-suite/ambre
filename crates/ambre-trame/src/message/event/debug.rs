@@ -90,10 +90,17 @@ impl std::fmt::Debug for TrameEvent {
             } => fields!("SheetList", sheets, hidden, active, page, frozen),
             Self::LocaleState { document, reader } => fields!("LocaleState", document, reader),
             Self::Error { refusal } => fields!("Error", refusal),
-            Self::EditTargetMoved { session, row, col } => {
-                fields!("EditTargetMoved", session, row, col)
-            }
-            Self::EditTargetGone { session } => fields!("EditTargetGone", session),
+            Self::LinesMoved {
+                from,
+                to,
+                rows,
+                cols,
+            } => fields!("LinesMoved", from, to, rows, cols),
+            Self::EditTargetGone { session, text } => f
+                .debug_struct("EditTargetGone")
+                .field("session", session)
+                .field("text", &text.as_deref().map(RedactedChars::of))
+                .finish(),
             Self::EditSeedStale { session, text } => f
                 .debug_struct("EditSeedStale")
                 .field("session", session)

@@ -8,9 +8,6 @@ use super::*;
 use crate::logic::test_support::session;
 use ambre_core::index::Pos;
 
-const COL_1: Pos<Col> = Pos::<Col>::new(1);
-const ROW_4: Pos<Row> = Pos::<Row>::new(4);
-
 /// Every non-empty cell of the active sheet in rows and columns `0..8`, as
 /// `(row, col, raw)`.
 fn cells(state: &mut TrameState) -> Vec<(u32, u32, String)> {
@@ -85,20 +82,12 @@ fn a_commit_lands_on_its_cell_after_a_peer_inserts_a_row_above() {
         seen: None,
     });
 
-    let events = relay(
+    relay(
         &mut b,
         &mut a,
         TrameCommand::InsertRow {
             at: Pos::<Row>::new(1),
         },
-    );
-    assert!(
-        events.iter().any(|e| matches!(
-            e,
-            TrameEvent::EditTargetMoved { session: s, row: ROW_4, col: COL_1 }
-                if *s == session(1)
-        )),
-        "the editor is told its cell moved down one row: {events:?}"
     );
     let before = cells(&mut a);
     commit(&mut a, session(1), "typed");
@@ -170,7 +159,7 @@ fn a_peer_delete_of_the_row_or_column_closes_the_session_with_no_write() {
         let events = relay(&mut b, &mut a, delete);
         assert!(
             events.iter().any(
-                |e| matches!(e, TrameEvent::EditTargetGone { session: s } if *s == session(3))
+                |e| matches!(e, TrameEvent::EditTargetGone { session: s, .. } if *s == session(3))
             ),
             "the session is told its cell is gone: {events:?}"
         );
@@ -273,9 +262,9 @@ fn a_peer_delete_of_the_sheet_being_read_leaves_the_reader_on_another() {
         "the reader lands on the tab before it"
     );
     assert!(
-        events
-            .iter()
-            .any(|e| matches!(e, TrameEvent::EditTargetGone { session: s } if *s == session(5))),
+        events.iter().any(
+            |e| matches!(e, TrameEvent::EditTargetGone { session: s, .. } if *s == session(5))
+        ),
         "the open session on the deleted sheet closes: {events:?}"
     );
     let out = commit(&mut a, session(5), "ghost");

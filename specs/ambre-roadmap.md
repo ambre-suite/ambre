@@ -132,13 +132,18 @@ Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 | :--- | :--- | :--- |
 | `[ ]` The first release of the relay images and chart | MVP | the images and the chart build on each push, but no tag has published them, and no cluster has installed the chart from the registry. Done when one release tag publishes the images and the chart, and the chart test installs that release on a cluster of its own. The `chart-test-release` job reaches `/api/auth/config` through the published web image, and finds the key of its Secret in the served client (`SRV-365`). The release notes, `deploy/RELEASE_NOTES.md`, name `networkPolicy.nodeCidrs`, a new value that an upgrade of an existing install must set (`SRV-362`). They also name the thread link seed of the relay, `thread-link-seed` in the Secret and `THREAD_LINK_SEED` in the compose `.env`, that an existing install must add before the relay starts (`SRV-363`). They name its public key as well, `thread-link-key` in the Secret and `THREAD_LINK_KEY` in the `.env`, which the relay checks against its seed (`SRV-364`). They also name the patch step: the web pod of the chart, or the `link-key` service of the compose file, writes that key into a copy of the client before the web server starts (`SRV-365`, `SRV-369`), and a reader zeroes it before a check against the manifest (`ZK-059`). Once the `chart-test` job of `release.yml` passes on that tag, `SRV-357` reads `verified` and a reader ticks the provenance story |
 | `[ ]` The relay images carry their provenance | MVP | an operator pulls the images of the relay and cannot prove which commit and which workflow built them. Done when each released image carries a signed provenance attestation that a check verifies before the chart test installs it |
+| `[ ]` A command nobody can send is refused | MVP | a feature reads `verified` while no key, menu or panel sends its command, because its tests build the command by hand. A gate reads the command types of the four applications and refuses a variant no production code of a view or a panel builds. A variant only the engine sends stands in a list with its reason. Done when a row binding each reads `verified` |
+| `[ ]` What a user does, they can undo by a control | MVP | a user locked an element, merged cells and hid a channel, and no control took it back. A list names each pair of opposite actions of the four applications: lock and unlock, merge and unmerge, hide and show, create and delete, invite and remove. A test does each one and takes it back through real events, after the selection is lost and the document is opened again. `Ctrl+Z` does not count. Done when a row binding each application reads `verified` |
+| `[ ]` An action of a user is proved from its key or its press | MVP | a rule reads `verified` on a test that builds the command by hand, and two thirds of the surface rows cite no rule. Each row of a SURFACE section cites a rule, and that rule names a test that starts from the real key, press or menu entry. A gate holds it for each row a change adds or edits, then for each application whose rows are all caught up. The tests run on the native rigs, and the browser keeps the whole journeys. Done when the gate reads the four applications whole |
+| `[ ]` Every control on the page does something | MVP | a key was swallowed with no effect, and no test pressed it. A test walks every button, menu entry and chord of each application, for each kind of selection, and fails on an enabled one that sends nothing and opens nothing. It waits for the missing screens. Done when a row binding each application reads `verified` |
+| `[ ]` A tester who reads no code tries the product | MVP | a check says an action exists, never that a person finds it. An agent holds a browser alone, with no access to the code or the specs, and receives missions in the words of a user. It reports where it stops, its detours and what it did not understand. It blocks no merge: each true defect becomes a test. A document holds the missions and how to run them. Done when one pass over the four applications is triaged, before the manual campaign |
 
 ### Trame
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` A write lands on the line its author saw | MVP | a command of the grid names a row and a column by position. When a peer inserts a row above before the command reaches the Logic thread, the text lands one row off, with no warning. Each send says which layout of the lines the view showed, and Logic translates the position, or refuses it aloud when the line is gone. Done when a row binding each reads `verified` |
 | `[ ]` A moved formula keeps its references | MVP | a cut and a paste write the formula as a copy does, so its references shift and the formulas that read the moved cells read the cells left empty. The numbers go wrong with no warning. A cut and a paste move the cells as Excel does: a moved formula keeps what it reads outside the block, and every formula that reads a moved cell follows it. A formula that reads a cell the block overwrites shows `#REF!`. One undo puts all back. Done when a row binding each reads `verified` |
+| `[ ]` Bold, italic and unmerge answer where a user asks | MVP | `Ctrl+B` and `Ctrl+I` do nothing in a sheet, although the page shows them. A press on a merged cell disables the control that takes the merge apart. The two keys toggle the style, and the menu and the panel offer the unmerge on the merged cell alone. Done when a row binding each reads `verified` |
 
 ### Toile
 
@@ -150,11 +155,21 @@ Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 | `[ ]` A copied frame brings its content | MVP | a copy of a frame alone lands an empty region (`TOILE-132`). The copy, the cut and the duplicate of a frame take its members, their arrows and their order, on the same board and on another. Done when a row binding each reads `verified` |
 | `[ ]` Every connector shape a user can make | MVP | the format stores path kinds and anchors the tool writes for none of them, so a document can hold an arrow no gesture produces. A user draws a straight, an elbow or a curved arrow and changes one into another. Done when `TOILE-167` and a row binding each read `verified` |
 | `[ ]` The shapes of a flow chart | MVP | a user draws a rectangle, an ellipse and a triangle, so a decision has no shape, and a diamond comes by an import alone. The shape tool offers the diamond, the rounded rectangle, the parallelogram, the cylinder and the hexagon, each with its text, its anchors for an arrow, and its way through each export. Done when a row binding each reads `verified` |
-| `[ ]` A new slide in one gesture | MVP | a slide is a frame drawn by hand, so two slides of a deck differ in size. A command adds a slide after the current one, at the size of the deck, 16:9 for a new deck, and 4:3 or another size by choice. Done when a row binding each reads `verified` |
+| `[ ]` A new slide in one gesture | MVP | no tool draws a frame, so a board holds one after an import alone, and nobody can start a deck. A frame tool draws one on the board, as the shape tool draws a shape. A command adds a slide after the current one, at the size of the deck, 16:9 for a new deck, and 4:3 or another size by choice. Done when a row binding the tool, the command and each size reads `verified` |
+| `[ ]` A locked element can be unlocked | MVP | a click, a marquee and a right-click skip a locked element, so nobody unlocks it once its selection is gone. A user reaches a locked element to unlock it, and moves it by no accident. Done when a row binding each reads `verified` |
+| `[ ]` The shapes, the comments and the links a board promises | MVP | the shape tool draws no triangle and no line, a user cannot correct their own comment, and a link or a reaction needs the command palette. Each gets its control on the board. Done when a row binding each reads `verified` |
 
 ### Prose
 
-Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
+| Story | Milestone | Touches |
+| :--- | :--- | :--- |
+| `[ ]` A picture lands at the caret and a peer sees it move | MVP | the page never tells the engine where the caret is. An inserted picture lands after the first paragraph, and a peer sees every caret at the start of the document. The page sends the caret as it moves. Done when a row binding each reads `verified` |
+| `[ ]` A checklist box and a table cell answer the user | MVP | a press on a checklist box ticks nothing, and `Tab` in a cell types a tab. A press ticks and clears the box. `Tab` goes to the next cell and adds a row after the last one, and `Shift+Tab` goes back. Done when a row binding each reads `verified` |
+| `[ ]` A user finds and replaces in a document | MVP | the engine finds and replaces, and the page has no panel and no key for it. `Ctrl+F` and `Ctrl+H` open the panel the other applications share, with next, previous, replace and replace all. Done when a row binding each reads `verified` |
+| `[ ]` A user writes a header, a footer and a page number | MVP | the engine lays out and exports the two bands, and only an import creates one. A user adds a header and a footer, aligns them, inserts the page number, the page count, the date and the title, and gives the first page its own. Done when a row binding each reads `verified` |
+| `[ ]` A user adds a footnote | MVP | the engine numbers and lays out footnotes, and only an import creates one. A user adds and removes a footnote, and a press goes from the call to the note and back. Done when a row binding each reads `verified` |
+| `[ ]` A reviewer finishes a review | MVP | no control deletes a comment or a reply, a resolved thread disappears, and a user accepts suggestions one by one. A user deletes their messages, reads the resolved threads and reopens one, and accepts or rejects every suggestion at once. Done when a row binding each reads `verified` |
+| `[ ]` The space of a paragraph and the width of a column | MVP | no field sets the space before and after a paragraph, and no gesture widens a column. The panel holds both spaces, and a drag of a column edge sets its width. Done when a row binding each reads `verified` |
 
 ### Murmure
 
@@ -163,6 +178,10 @@ Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 | `[ ]` The members of a channel | MVP | the member list shows the members of a space, so a private channel or a direct message offers none, and a member cannot tell who reads it. The list shows who holds the key of the channel, from the signed membership log and never from the word of the relay alone. Done when a row binding each reads `verified` |
 | `[ ]` A link to a message | MVP | a link that opens a channel at one message, for a member of the channel, from Murmure, from the other applications and from the address bar. Done when every row of `ambre-spec-murmure-message-links.md` reads `verified` |
 | `[ ]` Pinned messages | MVP | messages pinned to a channel for every member, in a `pinned` list of the channel `meta` document. Done when every row of `ambre-spec-murmure-pins.md` reads `verified` |
+| `[ ]` A user creates a private channel | MVP | the form creates a public channel alone, although the engine seals a private one. The form asks which of the two, and says who will read it. Done when a row binding each reads `verified` |
+| `[ ]` A user leaves or deletes a space and a channel | MVP | no control of the page leaves a space, or deletes a space or a channel. Each gets its entry, with the confirmation of a final act, and an owner names the next one before leaving. Done when a row binding each reads `verified` |
+| `[ ]` An owner manages the members of a space | MVP | every guest arrives as an editor, and nobody can remove one or change a role. An owner invites with a role, changes it, and removes a member, which rotates the keys. Done when a row binding each reads `verified` |
+| `[ ]` A hidden channel and a thread are one press away | MVP | a hidden channel cannot be shown again once another is open, and a press on the count of replies does nothing. The sidebar lists the hidden channels, and the count opens the thread. Done when a row binding each reads `verified` |
 
 ### Import and export
 
@@ -378,6 +397,10 @@ row reads `V1`.
 | `[ ]` Special paste | V1 | a paste brings the values, the formulas and the formats together. A user pastes the values alone, the formulas alone or the formats alone, or turns the rows into columns. Done when a row binding each reads `verified` |
 | `[ ]` Duplicate rows are removed | V1 | nothing finds two rows that hold the same values. A user picks the columns to compare, the sheet keeps the first row of each group and says how many it removed, in one undo. Done when a row binding each reads `verified` |
 | `[ ]` A text splits into columns | V1 | a column of names or of pasted lines stays in one cell each. A user splits it on a separator, sees the result first, and no filled cell is overwritten without a word. Done when a row binding each reads `verified` |
+| `[ ]` A reader filters for their eyes alone | V1 | the engine holds temporary filter views, and no surface opens one, so a reader without write access filters nothing. A user opens a temporary view, and renames a saved one. Done when a row binding each reads `verified` |
+| `[ ]` A user types a number format | V1 | the list of formats offers nine families, and a pattern comes by an import alone. A field takes the pattern and shows its result. Done when a row binding each reads `verified` |
+| `[ ]` A user edits a conditional format | V1 | a rule is added and removed, and a change means another rule at the end of the list. A user edits a rule and moves it. Done when a row binding each reads `verified` |
+| `[ ]` The comments of a deleted line stay in reach | V1 | a comment whose row or column is deleted is kept and shown nowhere. The panel lists it, and a user reads, resolves and deletes it. Done when a row binding each reads `verified` |
 
 ### Toile
 
@@ -412,6 +435,7 @@ row reads `V1`.
 | `[ ]` A slide is hidden from the show | V1 | a slide kept for questions leaves the deck and loses its place. Hidden, it keeps its place, the show skips it, and the speaker can still open it. Done when a row binding each reads `verified` |
 | `[ ]` A PDF holds the speaker notes | V1 | the notes of a deck reach PowerPoint and no page of the PDF. The export offers one page per slide with its notes under it. Done when a row binding each reads `verified` |
 | `[ ]` Charts on the board | V1 | a chart of a PowerPoint deck lands as a text of its values. The board draws the charts the `Charts in a sheet` Story (`ambre-roadmap.md` V1) builds, from values of its own or from a sheet. Done when a row binding each reads `verified` |
+| `[ ]` A user changes the depth of an arrow | V1 | the engine orders arrows among the elements, and only the command palette asks for it. The panel and the menu of an arrow offer the order. Done when a row binding each reads `verified` |
 
 ### Prose
 
@@ -458,6 +482,9 @@ row reads `V1`.
 | `[ ]` The word count of a selection | V1 | the count covers the whole document, and a writer held to a length wants the count of a passage. Done when the count follows the selection and a row reads `verified` |
 | `[ ]` The case of a text changes | V1 | a text typed in capitals is typed again. A command turns the selection into lower case, upper case, or a capital per word or per sentence, by the rules of the language, in one undo. Done when a row binding each reads `verified` |
 | `[ ]` A writer inserts a special character | V1 | a sign the keyboard lacks is copied from elsewhere. A list opens from the palette and from the creation bar, searched by name, with the last signs used. Done when a row binding each reads `verified` |
+| `[ ]` A user inserts a cross reference | V1 | the engine follows and exports cross references, and no surface inserts one. A picker offers the headings, the figures and the notes, and what the reference shows. Done when a row binding each reads `verified` |
+| `[ ]` A user sets the depth of a table of contents | V1 | the inserted table always holds three levels with no number. Its menu sets the depth and the numbers. Done when a row binding each reads `verified` |
+| `[ ]` A file dropped on a document is imported | V1 | a dropped file is left to the browser, and only the Ambre menu imports it. The drop asks the same questions as the menu. Done when a row binding each reads `verified` |
 
 ### Murmure
 
@@ -510,6 +537,10 @@ row reads `V1`.
 | `[ ]` A reminder on a message | V1 | a member asks to see a message again at an hour, on every device, and nobody else learns it. Done when a row binding each reads `verified` |
 | `[ ]` Groups of users in a space | V1 | a mention names one member or the whole channel. An admin names a group, such as `@design`, and a mention of it notifies its members alone. Done when a row binding each reads `verified` |
 | `[ ]` Slash commands and message buttons | V1 | a member types `/deploy staging` or presses a button of a message, and the program it names reads that request alone, never the channel. Its answer comes back through the inbox. Needs `Write-only inboxes` and `Addressed machines` first. Done when `MURMURE-389` to `MURMURE-395` read `verified` |
+| `[ ]` A channel has a topic and a category | V1 | the header shows a topic, and the sidebar groups by category, and no surface writes either. An owner sets both. Done when a row binding each reads `verified` |
+| `[ ]` A user names and leaves a direct message | V1 | the engine names and leaves a direct message, and the page only hides it. Done when a row binding each reads `verified` |
+| `[ ]` A channel notifies of nothing | V1 | the bell of a channel offers every message or the mentions alone. A third choice sends nothing. Done when a row binding each reads `verified` |
+| `[ ]` A press on a mention shows who it names | V1 | a mention answers no press. It opens a card with the picture, the name and a way to write to that member. Done when a row binding each reads `verified` |
 
 ### Import and export
 

@@ -61,6 +61,9 @@ pub enum TrameRefusal {
     /// The cell changed before the edit opened on it, so the edit was not
     /// written (`TRAME-UI-252`).
     CellChanged,
+    /// A peer moved or deleted a line the command names before it arrived, so
+    /// nothing was written (`TRAME-UI-283`).
+    LinesMoved,
 }
 
 impl std::fmt::Display for TrameRefusal {
@@ -79,6 +82,9 @@ impl std::fmt::Display for TrameRefusal {
             )),
             Self::CellChanged => f.write_str(ambre_commands::tr!(
                 "the cell changed while its editor opened: your edit was not written"
+            )),
+            Self::LinesMoved => f.write_str(ambre_commands::tr!(
+                "a collaborator changed those rows or columns first: nothing was written"
             )),
             Self::LastSheet => f.write_str(ambre_commands::tr!(
                 "a workbook must keep at least one sheet"

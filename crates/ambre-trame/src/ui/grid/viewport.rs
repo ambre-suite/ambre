@@ -226,15 +226,7 @@ impl TrameUiState {
             CellPos::new(row_start, col_start),
             CellPos::new(row_end, col_end),
         );
-        let evicted: Vec<CellPos> = self
-            .cell_cache
-            .keys()
-            .copied()
-            .filter(|&at| !window.contains(at) && !self.in_frozen_band(window, at))
-            .collect();
-        for at in evicted {
-            self.cell_cache.remove(&at);
-        }
+        self.evict_outside(window);
         if Len::<Row>::of(self.row_heights.len()) > KEPT_HEIGHTS {
             let frozen = self.frozen.rows.span();
             self.row_heights
@@ -253,6 +245,26 @@ impl TrameUiState {
             row_end,
             col_start,
             col_end,
+        }
+    }
+
+    /// Drop each cell past the last window asked for: no answer refreshes it.
+    pub(super) fn drop_unasked_cells(&mut self) {
+        if let Some((_, window)) = self.full_request {
+            self.evict_outside(window);
+        }
+    }
+
+    /// Drop each cell outside `window` and its frozen bands.
+    fn evict_outside(&mut self, window: CellRect) {
+        let evicted: Vec<CellPos> = self
+            .cell_cache
+            .keys()
+            .copied()
+            .filter(|&at| !window.contains(at) && !self.in_frozen_band(window, at))
+            .collect();
+        for at in evicted {
+            self.cell_cache.remove(&at);
         }
     }
 
@@ -428,7 +440,7 @@ impl TrameUiState {
     /// flag of the cached cells. Called whenever the cache changes (a viewport
     /// batch arrived, or rows were evicted on scroll). The flag is row-level, so
     /// any cached cell of a row is authoritative for it.
-    fn rebuild_hidden_rows(&mut self) {
+    pub(super) fn rebuild_hidden_rows(&mut self) {
         let mut rows: Vec<Pos<Row>> = self
             .cell_cache
             .iter()

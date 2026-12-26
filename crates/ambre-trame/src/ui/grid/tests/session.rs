@@ -1,7 +1,6 @@
 // The editor's half of the pin on its cell (`TRAME-UI-160`).
 //
-// A commit names the session, never a position. Only the session's own events
-// move the editor.
+// A commit names the session, never a position.
 
 use super::{CellEditor, at};
 
@@ -23,16 +22,4 @@ fn a_commit_names_the_session_and_no_position() {
         panic!("a commit is a session commit");
     };
     assert_eq!((named, text.as_str()), (session(7), "typed"));
-}
-
-#[test]
-fn only_its_own_session_moves_the_editor() {
-    let mut editor = editor(7);
-    assert!(
-        !editor.follow(session(6), at(9, 9)),
-        "a closed session's move is ignored"
-    );
-    assert_eq!(editor.at, at(3, 1));
-    assert!(editor.follow(session(7), at(4, 1)));
-    assert_eq!(editor.at, at(4, 1), "the editor shows the cell it writes");
 }

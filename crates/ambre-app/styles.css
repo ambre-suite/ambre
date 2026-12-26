@@ -1525,12 +1525,17 @@ body {
     display: none;
 }
 
-.toile-wide {
-    display: contents;
-}
-
+/* The narrow layout is the base, and a wider window shows the rest
+   (`CHROME-031`). */
+.toile-wide,
 .toile-narrow {
     display: none;
+}
+
+@media (min-width: 600px) {
+    .toile-wide {
+        display: contents;
+    }
 }
 
 @media (max-width: 599px) {
@@ -1544,11 +1549,6 @@ body {
         border-radius: 0;
         box-shadow: none;
         transform: none;
-    }
-
-    .ambre-selbar.toile-text-bar:not([data-sheet="closed"]),
-    .toile-wide {
-        display: none;
     }
 
     /* The two keys sit at the end of the bar, away from the marks. */

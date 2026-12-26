@@ -18,6 +18,7 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::RequestSelectionStats
             | Self::RequestDataRules { .. } => ambre_bus::Traffic::Lossy,
             Self::SetActiveCell { .. }
+            | Self::Shows { .. }
             | Self::SetCellText { .. }
             | Self::BeginCellEdit { .. }
             | Self::CommitCellEdit { .. }
@@ -137,7 +138,7 @@ impl TrameCommand {
     pub fn lets_print_run(&self) -> bool {
         matches!(
             self,
-            Self::ScrollViewport { .. } | Self::SetActiveCell { .. }
+            Self::ScrollViewport { .. } | Self::SetActiveCell { .. } | Self::Shows { .. }
         )
     }
 
@@ -156,6 +157,7 @@ impl TrameCommand {
             // a view write the workbook, so they are not listed.
             Self::ScrollViewport { .. }
                 | Self::SetActiveCell { .. }
+                | Self::Shows { .. }
                 | Self::ActivateSheet { .. }
                 | Self::ActivateFilterView { .. }
                 | Self::OpenTemporaryView { .. }
