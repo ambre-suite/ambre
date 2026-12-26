@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**7186 rows: 6808 shipped, of which 18 loose. 378 unbuilt.**
+**7188 rows: 6810 shipped, of which 18 loose. 378 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2557 | 823 | 1176 | 1453 | 781 | 6790 |
+| `verified` | 2557 | 823 | 1178 | 1453 | 781 | 6792 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 18 |  |  |  |  | 18 |
 | `unimplemented` | 134 | 47 | 32 | 16 | 149 | 378 |
@@ -125,7 +125,7 @@
 | `ambre-spec-toile-embeds.md` | 56 | 55 | 55 |  | 1 |
 | `ambre-spec-toile-engine.md` | 43 | 43 | 43 |  |  |
 | `ambre-spec-toile-find.md` | 16 | 15 | 15 |  | 1 |
-| `ambre-spec-toile-frames.md` | 40 | 40 | 40 |  |  |
+| `ambre-spec-toile-frames.md` | 41 | 41 | 41 |  |  |
 | `ambre-spec-toile-freehand.md` | 15 | 14 | 14 |  | 1 |
 | `ambre-spec-toile-groups.md` | 32 | 31 | 31 |  | 1 |
 | `ambre-spec-toile-import-export.md` | 91 | 90 | 90 |  | 1 |
@@ -134,7 +134,7 @@
 | `ambre-spec-toile-menus.md` | 62 | 61 | 61 |  | 1 |
 | `ambre-spec-toile-pdf-export.md` | 21 | 21 | 21 |  |  |
 | `ambre-spec-toile-pptx-export.md` | 29 | 29 | 29 |  |  |
-| `ambre-spec-toile-pptx-import.md` | 41 | 41 | 41 |  |  |
+| `ambre-spec-toile-pptx-import.md` | 42 | 42 | 42 |  |  |
 | `ambre-spec-toile-presence.md` | 31 | 31 | 31 |  |  |
 | `ambre-spec-toile-presentation.md` | 95 | 92 | 92 |  | 3 |
 | `ambre-spec-toile-reactions.md` | 36 | 29 | 29 |  | 7 |
@@ -335,7 +335,7 @@
 | `ambre-spec-toile-embeds.md` | TOILE-021,083..088,224..226,267,299..305,317..318; TOILE-UI-015..017,090..098,320..341,413..414 |
 | `ambre-spec-toile-engine.md` | TOILE-001..002,004..005,017,023,089..093,206..215,217..223,236,240,244..245,265,270,286,289,293; TOILE-UI-099..101,312..314 |
 | `ambre-spec-toile-find.md` | TOILE-079..080,082,142..145,314; TOILE-UI-111..118 |
-| `ambre-spec-toile-frames.md` | TOILE-011,048..051,099..102,237,247..256,261..262,272,298,339..350; TOILE-UI-390,518..520 |
+| `ambre-spec-toile-frames.md` | TOILE-011,048..051,099..102,237,247..256,261..262,272,298,339..350,369; TOILE-UI-390,518..520 |
 | `ambre-spec-toile-freehand.md` | TOILE-008,038..041,103..108,259,268,297; TOILE-UI-446 |
 | `ambre-spec-toile-groups.md` | TOILE-009..010,052..056,149..162,246,264,266,273,275..276,294,306; TOILE-UI-119..120,398 |
 | `ambre-spec-toile-import-export.md` | TOILE-321..325; TOILE-IO-001..004,010..012,014..028,068..098,104,137..145,181..192,197,199..201,205..206,217..219,222..223 |
@@ -344,7 +344,7 @@
 | `ambre-spec-toile-menus.md` | TOILE-UI-018,047..052,121..160,355,364..366,375,384,395,415..418,422..423,441,462 |
 | `ambre-spec-toile-pdf-export.md` | TOILE-IO-029..031,038..048,099..100,133..136,198 |
 | `ambre-spec-toile-pptx-export.md` | TOILE-IO-106..129,173,202,214..216 |
-| `ambre-spec-toile-pptx-import.md` | TOILE-IO-146..172,174..180,193..195,203..204,220..221 |
+| `ambre-spec-toile-pptx-import.md` | TOILE-IO-146..172,174..180,193..195,203..204,220..221,224 |
 | `ambre-spec-toile-presence.md` | TOILE-016,177..185,241,287,320; TOILE-UI-014,073..078,216..222,367,376..377,403 |
 | `ambre-spec-toile-presentation.md` | TOILE-FEAT-001..004,008,026..028,075..095,098,108..111,113..114,117..125; TOILE-UI-083..089,315..319,342..343,368,436..438,468..499 |
 | `ambre-spec-toile-reactions.md` | TOILE-FEAT-007,010,019..025,055..067,100..101,106,116; TOILE-UI-079..081,299..305 |

@@ -4,7 +4,7 @@ use kurbo::{Point, Rect, Size, Vec2};
 use crate::logic::command::{InitContent, ToileCommand, ToileEvent, ToileOutcome};
 use crate::logic::document::values::{Anchor, ElementKind, EndCaps, NodeId, PathType, ShapeKind};
 use crate::logic::state::ToileState;
-use crate::message::{AlignOp, BoolOp, Cap, LockState, Side, Sources, StrokePoint};
+use crate::message::{AlignOp, BoolOp, Cap, LockState, PlaceField, Side, Sources, StrokePoint};
 
 const RECT: ElementKind = ElementKind::Shape(ShapeKind::Rect);
 
@@ -302,6 +302,78 @@ fn a_container_carries_its_locked_members() {
     for held in [&f, &g] {
         lock(&mut st, held);
         assert!(drag(&mut st, &[held], (5.0, 0.0)).update.is_none());
+    }
+}
+
+/// `TOILE-369`: `X` or `Y` written for a frame carries its members as a drag
+/// does, a locked one included. The frame lands on the written value, the
+/// other axis stays, and one undo brings all back.
+#[test]
+fn a_written_place_carries_the_members() {
+    let v = ambre_core::Px::<ambre_core::Board>::new;
+    let mut st = ToileState::new();
+    let f = frame(&mut st, 0.0);
+    let framed = rect(&mut st, 10.0, 10.0);
+    let pinned = rect(&mut st, 40.0, 10.0);
+    let bystander = rect(&mut st, 0.0, 400.0);
+    lock(&mut st, &pinned);
+    let write = |st: &mut ToileState, id: &Id<Element>, field| {
+        st.handle_command(ToileCommand::PlaceElement {
+            id: id.clone(),
+            field,
+        })
+        .update
+        .is_some()
+    };
+    let read = |st: &ToileState| [&f, &framed, &pinned, &bystander].map(|id| at(st, id));
+    let before = read(&st);
+    assert!(write(&mut st, &f, PlaceField::X(v(0.3))));
+    let by = |p: Point, x: f64, y: f64| p + Vec2::new(x, y);
+    let [a, b, c, d] = before;
+    let moved = [by(a, 0.3, 0.0), by(b, 0.3, 0.0), by(c, 0.3, 0.0), d];
+    assert_eq!(read(&st), moved);
+    assert!(write(&mut st, &f, PlaceField::Y(v(-20.0))));
+    assert_eq!(at(&st, &f), Point::new(0.3, -20.0));
+    assert_eq!(at(&st, &pinned), by(c, 0.3, -20.0));
+    st.handle_command(ToileCommand::Undo);
+    assert_eq!(read(&st), moved, "one undo, one write");
+    st.handle_command(ToileCommand::Undo);
+    assert_eq!(read(&st), before);
+    // A size leaves the members where they are.
+    assert!(write(&mut st, &f, PlaceField::Width(v(150.0))));
+    assert_eq!(at(&st, &framed), b);
+
+    // A shape written into the frame joins it, and written out it leaves.
+    assert!(write(&mut st, &bystander, PlaceField::Y(v(60.0))));
+    assert_eq!(st.holder_of(&bystander), Some(f.clone()));
+    assert!(write(&mut st, &bystander, PlaceField::X(v(900.0))));
+    assert_eq!(st.holder_of(&bystander), None);
+    lock(&mut st, &f);
+    assert!(!write(&mut st, &f, PlaceField::X(v(3.0))));
+}
+
+/// `TOILE-369`: a peer moves a frame down while `X` is written for it. Both
+/// stand, for the frame and for its member.
+#[test]
+fn a_written_place_keeps_the_axis_a_peer_moved() {
+    let mut a = ToileState::new();
+    let f = frame(&mut a, 0.0);
+    let framed = rect(&mut a, 10.0, 10.0);
+    let mut b = peer_of(&mut a);
+    let field = PlaceField::X(ambre_core::Px::new(50.0));
+    let from_a = a
+        .handle_command(ToileCommand::PlaceElement {
+            id: f.clone(),
+            field,
+        })
+        .update
+        .expect("a delta");
+    let from_b = drag(&mut b, &[&f], (0.0, 30.0)).update.expect("a delta");
+    a.apply_remote(&from_b);
+    b.apply_remote(&from_a);
+    for st in [&a, &b] {
+        assert_eq!(at(st, &framed), Point::new(60.0, 40.0));
+        assert_eq!(at(st, &framed) - at(st, &f), Vec2::new(10.0, 10.0));
     }
 }
 

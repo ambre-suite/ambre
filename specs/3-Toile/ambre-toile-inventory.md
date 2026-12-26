@@ -18,11 +18,11 @@
 | `toile-board-rendering` | The board paints what the Logic thread says is visible, in the order it says, and nothing else. | implemented | 42 |  |
 | `toile-elements` | Everything on a board is an element: a note, a shape, a picture, a frame, a stroke. | implemented | 48 |  |
 | `toile-engine` | A user drags a note across an endless plane, and every collaborator sees it move. | implemented | 43 |  |
-| `toile-frames` | A frame is a titled region of the board. | implemented | 40 |  |
+| `toile-frames` | A frame is a titled region of the board. | implemented | 41 |  |
 | `toile-media` | A picture on the board is stored once, wherever it appears, and the server that keeps it never sees it. | implemented | 44 |  |
 | `toile-pdf-export` | Toile's half of the shared PDF export (`ambre-spec-pdf-export.md`): one page per slide, and the clip that keeps a page to its own frame. | implemented | 21 |  |
 | `toile-pptx-export` | A user hands the deck to someone who presents with PowerPoint, Keynote or Google Slides. | implemented | 29 |  |
-| `toile-pptx-import` | A user receives a PowerPoint deck, or an OpenDocument presentation, and opens it on the board. | implemented | 41 |  |
+| `toile-pptx-import` | A user receives a PowerPoint deck, or an OpenDocument presentation, and opens it on the board. | implemented | 42 |  |
 | `toile-presence` | A user sees where the others are: a pointer in their colour, and the elements they hold. | implemented | 31 |  |
 | `toile-status-bar` | A user selects a handful of elements and reads how many there are and what box they occupy, without drawing a rectangle to find out. | implemented | 14 |  |
 | `toile-tools` | A user picks a tool and the board obeys one rule: the gesture shows what it will make, and the release makes it once. | implemented | 39 |  |
@@ -47,4 +47,4 @@
 | `toile-vector-paths` | A user clicks a sequence of points and gets a shape of their own making, straight or curved. | partial | 14 |  |
 | `toile-viewport` | A user pans and zooms an endless plane. | partial | 51 |  |
 
-**31 features: 13 implemented, 18 partial, 0 design-only. 1191 contract rows, 0 loose.**
+**31 features: 13 implemented, 18 partial, 0 design-only. 1193 contract rows, 0 loose.**

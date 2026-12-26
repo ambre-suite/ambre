@@ -88,6 +88,7 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TOILE-344` | `POST` | A moved frame MUST carry its members, however deep the frames and the groups inside it go, a locked member included, and each of them once. | this spec section 3; `TOILE-033` | `ambre_toile::logic::state::membership::tests::a_container_carries_its_locked_members` -- a drag, a drag that names the members too, and an alignment; `ambre_toile::logic::state::membership::tests::a_frame_nests_only_whole` -- a frame in a frame; `ambre_toile::logic::state::membership::tests::a_drop_ends_on_two_frames_that_hold_each_other` -- a cycle two peers wrote | none | verified |
+| `TOILE-369` | `POST` | A write of `X` or `Y` in the position section MUST move the element as a drag to that place does. | this spec section 3; `TOILE-344`; `TOILE-339`; `CHROME-687` | `ambre_toile::logic::state::membership::tests::a_written_place_carries_the_members` -- a frame carries its members, a locked one included, each write is one undo step, and a shape written into a frame joins it; `ambre_toile::logic::state::membership::tests::a_written_place_keeps_the_axis_a_peer_moved` | none | verified |
 | `TOILE-349` | `FRAME` | A moved frame MUST NOT move an element it does not hold, though the element lies in its box. | this spec section 3; `TOILE-345` | `ambre_toile::logic::state::membership::tests::a_frame_that_covers_an_element_takes_nothing` -- a bystander in the box of a dragged frame; `ambre_toile::logic::state::membership::tests::two_drops_into_two_frames_read_as_one_holder` -- an element on the list of a frame that does not hold it | none | verified |
 
 * **Budget.** the membership change under 1 ms, the transform-command row of
@@ -95,7 +96,7 @@ status values are normative in `ambre-spec-template.md`.
   something, and no bench measures it.
 * **Boundary.** none of its own: a frame and its membership live in the Logic thread's document and
   leave as bytes the Sync worker seals (`ZK-001`).
-* **Verification.** 40 `verified`. What holds is membership as data and what a drop makes of it. So
+* **Verification.** 41 `verified`. What holds is membership as data and what a drop makes of it. So
   do the title, and what a press or a double-click on it does. An element joins one frame, detaches
   from its group and paints after it in one undo item, and the notes and the name converge. The
   membership gesture is driven through what it refuses and skips, and the title's glyphs are read

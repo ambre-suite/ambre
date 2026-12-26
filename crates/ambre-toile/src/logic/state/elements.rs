@@ -24,7 +24,7 @@ use ambre_core::id::{Connector, Element, Id};
 use super::ToileState;
 use super::codec::{
     FieldWrite, bin_of, content_matches, expanded_aabb, locked, seed_body, store_corner,
-    store_place, store_size, stroke_aabb,
+    store_place, store_size, stored_rect, stroke_aabb,
 };
 use super::codec::{has_type, kind_of};
 use super::names::{ElementKey, Fields, Root};
@@ -278,8 +278,14 @@ impl ToileState {
         if moved.is_empty() {
             return ToileOutcome::display_only(Vec::new());
         }
+        self.land(&roots, &moved)
+    }
+
+    /// End a move: bring the group boxes up to date, put each of `roots` in
+    /// the frame it now lies in, and commit.
+    fn land(&mut self, roots: &[Id<Element>], moved: &HashSet<Id<Element>>) -> ToileOutcome {
         self.recompute_groups();
-        self.settle_in_frames(&roots, &moved);
+        self.settle_in_frames(roots, moved);
         self.doc.commit();
         self.emit_with_update(vec![self.viewport_event()])
     }
@@ -314,11 +320,8 @@ impl ToileState {
         if moved.is_empty() {
             return ToileOutcome::display_only(Vec::new());
         }
-        self.recompute_groups();
         roots.retain(|id| moved.contains(id));
-        self.settle_in_frames(&roots, &moved);
-        self.doc.commit();
-        self.emit_with_update(vec![self.viewport_event()])
+        self.land(&roots, &moved)
     }
 
     pub(super) fn resize_element(&mut self, id: &Id<Element>, new: Rect) -> ToileOutcome {
@@ -338,8 +341,30 @@ impl ToileState {
             PlaceField::Rotation(radians) if radians.is_finite() => {
                 self.rotate_element(id, radians)
             }
+            PlaceField::X(_) | PlaceField::Y(_) => self.place_corner(id, field),
             _ => self.reshape(id, |em| store_place(em, field)),
         }
+    }
+
+    /// Put the corner of `id` where `field` says, and move all it holds with
+    /// it, as a drag does (`TOILE-369`). The element takes the written value
+    /// itself, never a sum that rounds.
+    fn place_corner(&mut self, id: &Id<Element>, field: PlaceField) -> ToileOutcome {
+        let Some(em) = self.element_map(id) else {
+            return self.err_no_element(id);
+        };
+        let from = stored_rect(&em).origin();
+        if locked(&em)
+            || has_type(&em, ElementKind::Group)
+            || store_place(&em, field) == FieldWrite::Refused
+        {
+            return ToileOutcome::display_only(Vec::new());
+        }
+        let delta = stored_rect(&em).origin() - from;
+        self.update_bounds(id, &em);
+        let mut moved = HashSet::from_iter([id.clone()]);
+        self.carry(id, delta, &mut moved);
+        self.land(std::slice::from_ref(id), &moved)
     }
 
     /// Change the stored box of the unlocked element `id` by `write`, as one
