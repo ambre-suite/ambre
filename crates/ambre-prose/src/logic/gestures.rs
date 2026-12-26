@@ -4,7 +4,7 @@
 //! The page acts on a selection, and a test names one block. Each function
 //! here turns the block into the selection that covers it.
 
-use ambre_bus::app::grid::{CellPos, CellRect, Col, Row};
+use ambre_bus::app::grid::{CellPos, Col, Row};
 use ambre_core::index::{Pos, Span};
 use ambre_core::{AltText, ContentHash, Validated};
 #[cfg(test)]
@@ -203,10 +203,8 @@ impl ProseState {
     fn cell_of_row(&self, table: BlockId, row: Pos<Row>) -> CellPos {
         let cols = document::col_widths(&document::blocks(&self.doc), &tree_id(table)).len();
         let cells = (0..cols).map(|col| CellPos::new(row, Pos::<Col>::from_usize(col)));
-        self.first_alone(table, cells, |rect| {
-            rect.top_left.row == rect.bottom_right.row
-        })
-        .unwrap_or(CellPos::new(row, Pos::ZERO))
+        self.first_alone(table, cells, LineAxis::Rows)
+            .unwrap_or(CellPos::new(row, Pos::ZERO))
     }
 
     /// A cell of `col` whose selection spans that column alone, or its first
@@ -215,26 +213,28 @@ impl ProseState {
         let rows = Grid::read(&document::blocks(&self.doc), &tree_id(table))
             .map_or(0, |grid| grid.rows.len());
         let cells = (0..rows).map(|row| CellPos::new(Pos::<Row>::from_usize(row), col));
-        self.first_alone(table, cells, |rect| {
-            rect.top_left.col == rect.bottom_right.col
-        })
-        .unwrap_or(CellPos::new(Pos::ZERO, col))
+        self.first_alone(table, cells, LineAxis::Cols)
+            .unwrap_or(CellPos::new(Pos::ZERO, col))
     }
 
-    /// The first of `cells` whose selection is `alone` on its line.
+    /// The first of `cells` whose selection spans one line of `axis`.
     fn first_alone(
         &self,
         table: BlockId,
         mut cells: impl Iterator<Item = CellPos>,
-        alone: impl Fn(&CellRect) -> bool,
+        axis: LineAxis,
     ) -> Option<CellPos> {
         let tree = document::blocks(&self.doc);
         let id = tree_id(table);
         cells.find(|cell| {
-            matches!(
-                CellSelection::read(&tree, &id, *cell, *cell),
-                Some(Ok(selection)) if alone(&selection.rect)
-            )
+            let Some(Ok(selection)) = CellSelection::read(&tree, &id, *cell, *cell) else {
+                return false;
+            };
+            let (first, last) = (selection.rect.top_left, selection.rect.bottom_right);
+            match axis {
+                LineAxis::Rows => first.row == last.row,
+                LineAxis::Cols => first.col == last.col,
+            }
         })
     }
 }
