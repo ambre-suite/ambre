@@ -53,7 +53,7 @@ async fn until(page: &Page, what: &str, body: &str) {
 }
 
 /// Waits until the document holds `text`, in this order. A text document
-/// reads its count, then the text a copy of the whole takes. The selection
+/// reads its count, then the text a copy of the whole writes. The selection
 /// that copy leaves goes with the next open. A sheet reads the text of its
 /// cell.
 async fn holds(page: &Page, what: &str, kind: &str, text: &str) {
@@ -70,11 +70,13 @@ async fn holds(page: &Page, what: &str, kind: &str, text: &str) {
     page.browser
         .script(
             "window.beltText = null; \
-             addEventListener('copy', e => { \
-               const data = e.clipboardData; const set = data.setData.bind(data); \
-               data.setData = (kind, value) => { \
-                 if (kind === 'text/plain') beltText = value; \
-                 return set(kind, value); }; }, { capture: true, once: true });",
+             if (!window.beltReads) { \
+               window.beltReads = true; \
+               const write = navigator.clipboard.write.bind(navigator.clipboard); \
+               navigator.clipboard.write = items => { \
+                 items[0].getType('text/plain').then(b => b.text()) \
+                   .then(text => window.beltText = text); \
+                 return write(items); }; }",
             json!([]),
         )
         .await;
