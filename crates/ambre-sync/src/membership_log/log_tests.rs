@@ -184,9 +184,9 @@ fn an_anchored_log_grants_confirmation_to_its_members_alone() {
     let granted = Confirmers::of(&walk(&entries));
     // The author is a member who bound no one.
     let author = Person::new(5).public();
-    assert!(granted.admits(&alice.public(), &author));
-    assert!(granted.admits(&bob.public(), &author));
-    assert!(!granted.admits(&stranger.public(), &author));
+    assert!(granted.admits(&alice.public(), &author, None));
+    assert!(granted.admits(&bob.public(), &author, None));
+    assert!(!granted.admits(&stranger.public(), &author, None));
     let unanchored = Confirmers::of(&Log::walk(DOC, None, &entries, no_self_join));
     assert_eq!(unanchored, Confirmers::Unchecked);
 }
@@ -265,9 +265,9 @@ fn a_confirmer_the_author_bound_does_not_count_for_that_author() {
         Role::Viewer,
     );
     let granted = Confirmers::of(&walk(&entries));
-    assert!(!granted.admits(&guest.public(), &mallory.public()));
-    assert!(granted.admits(&guest.public(), &alice.public()));
-    assert!(granted.admits(&bob.public(), &mallory.public()));
+    assert!(!granted.admits(&guest.public(), &mallory.public(), None));
+    assert!(granted.admits(&guest.public(), &alice.public(), None));
+    assert!(granted.admits(&bob.public(), &mallory.public(), None));
 }
 
 /// `AUTHOR-041`, audit `W607`: Mallory, an editor, invites a second account
@@ -308,14 +308,14 @@ fn no_pair_along_a_chain_of_bindings_confirms_for_the_other() {
         (&m3, &m2),
     ] {
         assert!(
-            !granted.admits(&confirmer.public(), &author.public()),
+            !granted.admits(&confirmer.public(), &author.public(), None),
             "a chain of bindings joins the pair"
         );
     }
     for author in [&mallory, &m2, &m3] {
-        assert!(granted.admits(&bob.public(), &author.public()));
+        assert!(granted.admits(&bob.public(), &author.public(), None));
     }
-    assert!(granted.admits(&m3.public(), &bob.public()));
+    assert!(granted.admits(&m3.public(), &bob.public(), None));
 }
 
 /// `AUTHOR-036`, the owner's ruling of 2026-11-19: Alice, the owner,
@@ -332,7 +332,7 @@ fn an_owner_counts_the_confirmers_the_owner_invited() {
         MembershipAct::Invite,
         Role::Owner,
     );
-    assert!(Confirmers::of(&walk(&entries)).admits(&bob.public(), &alice.public()));
+    assert!(Confirmers::of(&walk(&entries)).admits(&bob.public(), &alice.public(), None));
     append(
         &mut entries,
         &carol,
@@ -343,10 +343,10 @@ fn an_owner_counts_the_confirmers_the_owner_invited() {
     let demoted = Confirmers::of(&walk(&entries));
     assert_eq!(walk(&entries).walked_head().position, place_after(4));
     assert!(
-        !demoted.admits(&bob.public(), &alice.public()),
+        !demoted.admits(&bob.public(), &alice.public(), None),
         "Alice, an editor now, bound Bob"
     );
-    assert!(demoted.admits(&bob.public(), &carol.public()));
+    assert!(demoted.admits(&bob.public(), &carol.public(), None));
 }
 
 /// `AUTHOR-035`: a member the log removed confirms no snapshot, whoever
@@ -376,8 +376,8 @@ fn a_removed_member_confirms_nothing() {
         "the revoke walks"
     );
     let granted = Confirmers::of(&log);
-    assert!(!granted.admits(&bob.public(), &carol.public()));
-    assert!(granted.admits(&carol.public(), &alice.public()));
+    assert!(!granted.admits(&bob.public(), &carol.public(), None));
+    assert!(granted.admits(&carol.public(), &alice.public(), None));
 }
 
 /// A present space writer signs a key link of a channel at each head the
@@ -840,6 +840,137 @@ pub(crate) fn revoke_capped(
     log.push(sign_capped(draft, cap, next, by.id, &by.key).unwrap());
 }
 
+/// The entry by which `by` removes `member`, with `marks`, after `log`.
+pub(crate) fn revoke_marked(
+    log: &[MembershipEntry],
+    by: &Person,
+    member: &Person,
+    marks: Marks,
+) -> Vec<MembershipEntry> {
+    let next = LogHead {
+        position: place_after(log.len()),
+        previous: log.last().and_then(digest),
+    };
+    let draft = draft(member, MembershipAct::Revoke, Role::Editor);
+    sign_channel_capped(draft, marks, next, by.id, &by.key).unwrap()
+}
+
+/// Holds `SYNC-401` at the walk. The removal of Bob names one snapshot of a
+/// document as standing. His word counts for that digest in that document, as
+/// its author and as its confirmer, and for nothing else. A demoted owner who
+/// left keeps no owner's word, and one who left as owner does. A later invite
+/// takes no name away.
+#[test]
+fn a_removal_names_the_snapshots_of_its_member_that_stand() {
+    let (alice, bob, carol) = (Person::new(1), Person::new(2), Person::new(3));
+    let segment = Id::<Document>::from_bytes([0xd0; 16]);
+    let blob = |byte: u8| FixedBytes::<SnapshotDigest>::from_array([byte; 32]);
+    let name = |document, byte| ambre_protocol::StandingSnapshot {
+        document,
+        blob: blob(byte),
+    };
+    let marks = || Marks {
+        standing: vec![name(DOC, 7), name(segment, 8)],
+        ..Marks::default()
+    };
+    let mut log = created(&alice, &bob);
+    append(
+        &mut log,
+        &alice,
+        &carol,
+        MembershipAct::Invite,
+        Role::Editor,
+    );
+    let before = log.clone();
+    for by in [&alice, &bob] {
+        let mut log = before.clone();
+        log.extend(revoke_marked(&log, by, &bob, marks()));
+        let walked = walk(&log);
+        assert_eq!(walked.walked_head().position, place_after(log.len()));
+        for (document, named) in [(DOC, 7), (segment, 8)] {
+            let writers = Writers::of_in(&walked, document);
+            let confirmers = Confirmers::of_in(&walked, document);
+            for byte in [7, 8, 9] {
+                let stands = byte == named;
+                assert_eq!(writers.names_standing(&bob.public(), &blob(byte)), stands);
+                assert!(!writers.names_standing(&carol.public(), &blob(byte)));
+                let counts = |confirmer: &Person, author: &Person| {
+                    confirmers.admits(&confirmer.public(), &author.public(), Some(&blob(byte)))
+                };
+                assert_eq!(counts(&bob, &alice), stands);
+                assert_eq!(counts(&bob, &carol), stands);
+            }
+            assert!(
+                !confirmers.admits(&bob.public(), &alice.public(), None),
+                "no digest served"
+            );
+        }
+        append(&mut log, &alice, &bob, MembershipAct::Invite, Role::Editor);
+        let back = Writers::of(&walk(&log));
+        assert!(back.names_standing(&bob.public(), &blob(7)));
+    }
+
+    // Bob invited Dave. Dave's word counts for Bob's snapshot only while Bob
+    // is an owner (`AUTHOR-036`), and his departure keeps what he was.
+    let dave = Person::new(4);
+    for role in [Role::Owner, Role::Editor] {
+        let mut log = created(&alice, &bob);
+        append(&mut log, &alice, &bob, MembershipAct::ChangeRole, role);
+        append(&mut log, &bob, &dave, MembershipAct::Invite, Role::Editor);
+        let counts = |log: &[MembershipEntry]| {
+            Confirmers::of(&walk(log)).admits(&dave.public(), &bob.public(), Some(&blob(7)))
+        };
+        let owner = role == Role::Owner;
+        assert_eq!(counts(&log), owner, "{role:?} before");
+        let mut unnamed = log.clone();
+        unnamed.extend(revoke_marked(&log, &bob, &bob, Marks::default()));
+        assert!(!counts(&unnamed), "{role:?} with no name");
+        log.extend(revoke_marked(&log, &bob, &bob, marks()));
+        assert_eq!(counts(&log), owner, "{role:?} after");
+    }
+}
+
+/// Holds `SYNC-401` past one entry. Twenty names take three entries, and each
+/// one counts. A continuation that names a snapshot for another member stops
+/// the walk.
+#[test]
+fn a_run_of_continuations_names_every_standing_snapshot() {
+    let (alice, bob, carol) = (Person::new(1), Person::new(2), Person::new(3));
+    let blob = |byte: u8| FixedBytes::<SnapshotDigest>::from_array([byte; 32]);
+    let marks = |names: std::ops::Range<u8>| Marks {
+        standing: names
+            .rev()
+            .map(|byte| ambre_protocol::StandingSnapshot {
+                document: DOC,
+                blob: blob(byte),
+            })
+            .collect(),
+        ..Marks::default()
+    };
+    let mut log = created(&alice, &bob);
+    append(
+        &mut log,
+        &alice,
+        &carol,
+        MembershipAct::Invite,
+        Role::Editor,
+    );
+    let run = revoke_marked(&log, &alice, &bob, marks(0..20));
+    assert_eq!(run.len(), 3, "8, 8, then 4 names");
+    log.extend(run);
+    let walked = walk(&log);
+    assert_eq!(walked.walked_head().position, place_after(log.len()));
+    let writers = Writers::of(&walked);
+    assert!((0..20).all(|byte| writers.names_standing(&bob.public(), &blob(byte))));
+    let more = revoke_marked(&log, &alice, &bob, marks(30..31));
+    let mut forged = log.clone();
+    forged.extend(more.into_iter().map(|mut entry| {
+        entry.member = carol.id;
+        entry
+    }));
+    assert_eq!(walk(&forged).walked_head().position, place_after(log.len()));
+}
+
 /// Holds `SYNC-300` at the walk. A revoke another member signed caps the
 /// key it ends. A delta of it at the cap counts and one past it does not.
 /// A snapshot of it counts nowhere. A later invite lifts the cap.
@@ -1042,8 +1173,7 @@ fn a_channel_revoke_caps_each_document_at_its_own_clock() {
     log.push(
         sign_channel_capped(
             revoke,
-            (Some(at(4)), Uncapped),
-            caps,
+            Marks::caps(Some(at(4)), Uncapped, caps),
             head,
             alice.id,
             &alice.key,
@@ -1097,7 +1227,14 @@ fn a_channel_revoke_caps_each_document_at_its_own_clock() {
         };
         let caps = vec![named(document, 1)];
         bad.extend(
-            sign_channel_capped(draft, (None, Uncapped), caps, head, alice.id, &alice.key).unwrap(),
+            sign_channel_capped(
+                draft,
+                Marks::caps(None, Uncapped, caps),
+                head,
+                alice.id,
+                &alice.key,
+            )
+            .unwrap(),
         );
         assert_eq!(walk(&bad).walked_head().position, place_after(2), "{act:?}");
     }
@@ -1132,8 +1269,7 @@ fn a_floored_revoke_caps_every_unnamed_document_at_zero() {
         log.extend(
             sign_channel_capped(
                 revoke,
-                (Some(at(4)), elsewhere),
-                caps.clone(),
+                Marks::caps(Some(at(4)), elsewhere, caps.clone()),
                 head,
                 alice.id,
                 &alice.key,
@@ -1207,8 +1343,7 @@ fn a_run_of_continuations_caps_every_document_and_nothing_else_continues() {
     };
     let run = sign_channel_capped(
         revoke.clone(),
-        (Some(at(4)), Uncapped),
-        caps,
+        Marks::caps(Some(at(4)), Uncapped, caps),
         head(&base),
         alice.id,
         &alice.key,
@@ -1239,7 +1374,7 @@ fn a_run_of_continuations_caps_every_document_and_nothing_else_continues() {
         let mut log = log.to_vec();
         let entry = sign_one(
             &draft,
-            (cap, one_cap.clone(), Uncapped),
+            Marks::caps(cap, Uncapped, one_cap.clone()),
             head(&log),
             by.id,
             &by.key,
@@ -1284,16 +1419,7 @@ fn a_run_of_continuations_caps_every_document_and_nothing_else_continues() {
         "a cap of its own"
     );
     let mut empty = first.clone();
-    empty.push(
-        sign_one(
-            &plain,
-            (None, Vec::new(), Uncapped),
-            head(&first),
-            alice.id,
-            &alice.key,
-        )
-        .unwrap(),
-    );
+    empty.push(sign_one(&plain, Marks::default(), head(&first), alice.id, &alice.key).unwrap());
     assert_eq!(
         walk(&empty).walked_head().position,
         place_after(first.len()),

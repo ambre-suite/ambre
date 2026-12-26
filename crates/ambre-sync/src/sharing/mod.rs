@@ -20,7 +20,7 @@ use x25519_dalek::StaticSecret;
 use crate::error::{Part, SyncError};
 use crate::http;
 use crate::key_vouch::{AnchoredLog, Footing};
-use crate::membership_log::{self, Draft, Log, LogHead, LogRule};
+use crate::membership_log::{self, Draft, Log, LogHead, LogRule, Marks};
 use crate::{LogicSink, SyncEvent};
 
 pub(crate) use invite::{

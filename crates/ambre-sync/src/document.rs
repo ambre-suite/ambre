@@ -653,6 +653,12 @@ impl SyncDocumentState {
             .iter()
             .find(|(key, _)| *key == author)
             .map(|(_, clock)| *clock);
+        // Only its author vouches for the words the relay trimmed under it.
+        // A standing snapshot whose own clock passes the cap of its author
+        // holds words the log refuses (`SYNC-300`, `SYNC-401`).
+        if own_clock.is_some_and(|clock| self.writers.folds_past_cap_of(&author, clock)) {
+            return Err(pipeline::PipelineError::PastCap);
+        }
         Ok(OpenedCheck {
             payload,
             author,
@@ -680,7 +686,20 @@ impl SyncDocumentState {
         // whole (`SYNC-211`).
         // A capped writer's snapshot names no clock, so its deltas replay
         // under the cap instead (`SYNC-300`).
-        if !self.writers.admits_snapshot(&snapshot.public_data.pub_key) {
+        //
+        // The snapshot a removal of its author names as standing is the
+        // exception (`SYNC-401`). One that names no clock at all hides what
+        // it folds, so it stays refused.
+        let signer = &snapshot.public_data.pub_key;
+        if !self.writers.admits_snapshot(signer)
+            && (snapshot
+                .public_data
+                .parent_snapshot_update_clocks
+                .is_empty()
+                || !self
+                    .writers
+                    .names_standing(signer, &pipeline::blob_digest(blob)))
+        {
             return Err(pipeline::PipelineError::NotAWriter);
         }
         Ok(snapshot)

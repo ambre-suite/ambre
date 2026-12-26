@@ -56,8 +56,8 @@ pub use error::Error;
 pub use key_link::{KeyLink, WrapCommit};
 pub use membership::{
     DOCUMENT_CAPS_MAX, DocumentCap, DocumentCaps, Elsewhere, EntryDigest, LogHead, LogPlaces,
-    MEMBER_KEYS_DOMAIN, MembershipAct, MembershipEntry, member_keys_digest, ownerless_log,
-    place_after,
+    MEMBER_KEYS_DOMAIN, MembershipAct, MembershipEntry, STANDING_SNAPSHOTS_MAX, StandingSnapshot,
+    StandingSnapshots, member_keys_digest, ownerless_log, place_after,
 };
 pub use messages::{CommitmentTag, Ephemeral, Nonce, SeqUpdate, Signature, Snapshot, Update};
 pub use public_data::{EphemeralPublicData, SnapshotPublicData, UpdatePublicData};

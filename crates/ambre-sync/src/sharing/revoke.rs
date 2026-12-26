@@ -62,6 +62,70 @@ fn document_caps(
         .collect()
 }
 
+/// The snapshots of the member with the signing key `member` a removal names
+/// as standing, among the ones the relay lists in `resp` (`SYNC-401`). Every
+/// removal goes through here, a departure included.
+///
+/// Each one carries a signature over its document, its horizon and its
+/// digest (`SYNC-402`). The member signed it. Or a member `log` still holds
+/// signed it over a snapshot whose author is the member. A row that proves
+/// neither is left out, and so is one outside `documents`, the documents the
+/// removal caps.
+///
+/// The blob is not read, so the name says that the snapshot stood, and
+/// nothing of its content.
+pub(super) fn standing_of(
+    resp: &http::DocumentMembersResponse,
+    member: &FixedBytes<ambre_core::PublicKey>,
+    log: &Log,
+    documents: &[Id<Document>],
+) -> Vec<ambre_protocol::StandingSnapshot> {
+    use ambre_protocol::snapshot_confirm::{Confirmed, confirm_transcript};
+    resp.standing
+        .iter()
+        .filter_map(|row| {
+            let row = serde_json::Deserializer::from_slice(row.get().as_bytes());
+            let listed =
+                crate::json::read_whole::<ambre_protocol::snapshot_confirm::ListedSnapshot>(row)
+                    .ok()?;
+            let signed = &listed.confirmation;
+            let theirs = signed.confirmer == *member
+                || (listed.author == *member && log.holds_key(&signed.confirmer));
+            let blob = signed.blob?;
+            let transcript = confirm_transcript(Confirmed {
+                document_id: listed.document_id,
+                snapshot_id: listed.snapshot_id,
+                covered_seq: listed.covered_seq,
+                author: &listed.author,
+                blob: &blob,
+                head: signed.head,
+            });
+            let proved = theirs
+                && documents.contains(&listed.document_id)
+                && ambre_crypto::signature::verify_message(
+                    &signed.confirmer,
+                    &transcript,
+                    &signed.signature,
+                )
+                .is_ok();
+            proved.then_some(ambre_protocol::StandingSnapshot {
+                document: listed.document_id,
+                blob,
+            })
+        })
+        .collect()
+}
+
+/// The documents a removal on the log of `document` caps, beside `others`.
+fn capped_with(
+    document: Id<Document>,
+    others: &[ambre_protocol::DocumentCap],
+) -> Vec<Id<Document>> {
+    std::iter::once(document)
+        .chain(others.iter().map(|other| other.document))
+        .collect()
+}
+
 /// Revoke orchestration: fetch the members, generate a fresh `DocumentKey` and
 /// wrap it for everyone but the member removed. Then POST the removal with
 /// every copy in one request (`SYNC-126`). The relay applies both or neither,
@@ -75,7 +139,10 @@ pub(crate) async fn revoke_task<H: ShareHttp>(
     logic_tx: &LogicSink,
 ) {
     let members_url = crate::http::Url::<crate::http::ApiRoot>::of(p.url_scheme, &p.api_base)
-        .route(format!("/documents/{}/members", p.document_id));
+        .route(format!(
+            "/documents/{}/members?standing={}",
+            p.document_id, p.user_id
+        ));
     let revoke_url = crate::http::Url::<crate::http::ApiRoot>::of(p.url_scheme, &p.api_base)
         .route(format!("/documents/{}/revoke", p.document_id));
     let mut tries = ambre_core::Count::<RotationTries>::ZERO;
@@ -101,6 +168,13 @@ pub(crate) async fn revoke_task<H: ShareHttp>(
             Err(e) => return failed(logic_tx, ApiRequest::RevokeFromDocument, e),
         };
         // Compared parsed, so a spelling of the same id cannot keep the member in.
+        let others = document_caps(log.log().present_key(p.user_id), &p.channel_applied);
+        let standing = log
+            .log()
+            .present_key(p.user_id)
+            .map_or_else(Vec::new, |key| {
+                standing_of(&resp, &key, log.log(), &capped_with(p.document_id, &others))
+            });
         let (removed, staying): (Vec<_>, Vec<_>) = resp
             .members
             .into_iter()
@@ -133,14 +207,18 @@ pub(crate) async fn revoke_task<H: ShareHttp>(
             let cap = key
                 .and_then(|key| p.applied.get(&key).copied())
                 .unwrap_or(Seq::<DeltaAuthor>::new(0));
-            let others = document_caps(key, &p.channel_applied);
             // Every other document of the log takes zero, so a document the
             // census missed takes no write of the member (`SYNC-315`). A
             // log no other document walks loses nothing by it.
             entry_at_channel_capped(
                 log.log().next(),
                 draft,
-                (Some(cap), others, ambre_protocol::Elsewhere::Zero),
+                Marks {
+                    cap: Some(cap),
+                    document_caps: others,
+                    elsewhere: ambre_protocol::Elsewhere::Zero,
+                    standing,
+                },
                 &p.author,
             )
         }) {
@@ -296,7 +374,7 @@ async fn leave_document<H: ShareHttp>(
 ) -> Result<(), SyncError> {
     let me = author.user_id;
     let members_url = crate::http::Url::<crate::http::ApiRoot>::of(url_scheme, api_base)
-        .route(format!("/documents/{document_id}/members"));
+        .route(format!("/documents/{document_id}/members?standing={me}"));
     let url = crate::http::Url::<crate::http::ApiRoot>::of(url_scheme, api_base)
         .route(format!("/documents/{document_id}/share/{me}"));
     let mut tries = ambre_core::Count::<RotationTries>::ZERO;
@@ -306,9 +384,14 @@ async fn leave_document<H: ShareHttp>(
         let resp = http
             .get_json::<http::DocumentMembersResponse>(&members_url)
             .await?;
-        let next = match held {
-            Some((footing, rule)) => footing.walk(&resp.log, rule)?.log().next(),
-            None => served_log(document_id, own, &resp).0.next(),
+        let member_key = author.public();
+        let names = |log: &Log| {
+            let documents = capped_with(document_id, &others);
+            (log.next(), standing_of(&resp, &member_key, log, &documents))
+        };
+        let (next, standing) = match held {
+            Some((footing, rule)) => names(footing.walk(&resp.log, rule)?.log()),
+            None => names(&served_log(document_id, own, &resp).0),
         };
         let role = resp
             .members
@@ -318,7 +401,7 @@ async fn leave_document<H: ShareHttp>(
         let draft = Draft {
             document: document_id,
             member: me,
-            member_key: FixedBytes::from_array(author.signing_key.verifying_key().to_bytes()),
+            member_key,
             member_keys: author.member_keys,
             wrap: None,
             act: MembershipAct::Revoke,
@@ -334,7 +417,12 @@ async fn leave_document<H: ShareHttp>(
         let removal = entry_at_channel_capped(
             next,
             draft,
-            (cap, others.clone(), ambre_protocol::Elsewhere::Zero),
+            Marks {
+                cap,
+                document_caps: others.clone(),
+                elsewhere: ambre_protocol::Elsewhere::Zero,
+                standing,
+            },
             author,
         )?;
         let body = http::LeaveRequest {

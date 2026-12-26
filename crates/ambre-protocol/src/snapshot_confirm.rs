@@ -96,6 +96,31 @@ pub struct SignedConfirmation {
     /// version 2 (`AUTHOR-038`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub head: Option<LogHead>,
+    /// The digest of the blob the transcript names. A reader takes it for a
+    /// name to look up, and still hashes the blob it downloads. `None` on a
+    /// row older than the digest.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub blob: Option<FixedBytes<SnapshotDigest>>,
+}
+
+/// A snapshot of a member that stands in one document, as the relay lists it
+/// to the client that removes them (`SRV-490`).
+///
+/// An open would be served it now. The member sealed it or confirmed it, and
+/// `confirmation` proves that over the digest a removal names.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ListedSnapshot {
+    /// The document the snapshot folds.
+    #[serde(with = "ambre_core::serde_id::text")]
+    pub document_id: Id<Document>,
+    #[serde(with = "ambre_core::serde_id::text")]
+    pub snapshot_id: Id<Snapshot>,
+    /// The horizon of the snapshot.
+    pub covered_seq: Seq<Relay>,
+    /// The signing key of the snapshot's author.
+    pub author: FixedBytes<PublicKey>,
+    /// The author's own confirmation, or the one another member signed.
+    pub confirmation: SignedConfirmation,
 }
 
 #[cfg(test)]

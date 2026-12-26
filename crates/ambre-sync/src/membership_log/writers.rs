@@ -36,6 +36,9 @@ pub(crate) enum Writers {
         /// included (`AUTHOR-048`). It names who signed a delta the caps
         /// admit, and grants nothing. Shared, so a clone copies none of it.
         members: std::sync::Arc<HashMap<FixedBytes<PublicKey>, Id<User>>>,
+        /// The snapshots of this document a removal names as standing
+        /// (`SYNC-401`). Shared, as `members` is.
+        standing: std::sync::Arc<Vec<Standing>>,
     },
 }
 
@@ -75,6 +78,15 @@ impl CapsByDocument {
     fn get(&self, document: &Id<Document>) -> Option<&Seq<DeltaAuthor>> {
         self.named.get(document).or(self.elsewhere.as_ref())
     }
+}
+
+/// One snapshot a removal names as standing, with the key and the role of the
+/// member it ended (`SYNC-401`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Standing {
+    pub(super) key: FixedBytes<PublicKey>,
+    pub(super) snapshot: ambre_protocol::StandingSnapshot,
+    pub(super) role: Role,
 }
 
 /// One set of caps a later grant lifted, which [`Writers::of_in`] reads as
@@ -162,6 +174,7 @@ impl Writers {
                     by_key,
                 },
                 members: std::sync::Arc::new(log.bound.clone()),
+                standing: std::sync::Arc::new(log.standing_in(document)),
             }
         })
     }
@@ -212,6 +225,7 @@ impl Writers {
             caps,
             readmitted: Readmitted::default(),
             members: std::sync::Arc::default(),
+            standing: std::sync::Arc::default(),
         }
     }
 
@@ -352,13 +366,30 @@ impl Writers {
     /// snapshot names no clock, so it is refused whole, and its deltas
     /// replay under the cap instead (`SYNC-300`). A readmitted writer's
     /// snapshot names no head, so it could hold a write of the exclusion: it
-    /// is refused the same way (`SYNC-301`).
+    /// is refused the same way (`SYNC-301`). A snapshot a removal names as
+    /// standing is the exception, [`Self::names_standing`].
     pub(crate) fn admits_snapshot(&self, signer: &FixedBytes<PublicKey>) -> bool {
         let readmitted = match self {
             Self::Unchecked => false,
             Self::Granted { readmitted, .. } => readmitted.by_key.contains_key(signer),
         };
         self.admits(signer) && self.cap(signer).is_none() && !readmitted
+    }
+
+    /// Whether the removal of `signer` names the snapshot of digest `blob`
+    /// as standing in this document (`SYNC-401`). The name says that it stood
+    /// while its author was a member, and nothing of its content.
+    pub(crate) fn names_standing(
+        &self,
+        signer: &FixedBytes<PublicKey>,
+        blob: &FixedBytes<SnapshotDigest>,
+    ) -> bool {
+        match self {
+            Self::Unchecked => false,
+            Self::Granted { standing, .. } => standing
+                .iter()
+                .any(|named| named.key == *signer && named.snapshot.blob == *blob),
+        }
     }
 
     /// Whether the writers `later`, which a refresh of the members walked,
@@ -410,6 +441,9 @@ pub(crate) struct ConfirmerKeys {
     binders: HashMap<FixedBytes<PublicKey>, HashSet<FixedBytes<PublicKey>>>,
     /// The key of each present member whose role is owner.
     owners: HashSet<FixedBytes<PublicKey>>,
+    /// The snapshots of the document a removal names as standing
+    /// (`SYNC-401`).
+    standing: Vec<Standing>,
 }
 
 impl ConfirmerKeys {
@@ -450,8 +484,10 @@ impl Confirmers {
     /// What the walked `log` grants. The log is read at the head of its
     /// walk, which holds every removal up to the snapshot's horizon. A
     /// member removed after the horizon thus counts for no snapshot: the
-    /// open fails closed and checks it after the replay.
-    pub(crate) fn of(log: &Log) -> Self {
+    /// open fails closed and checks it after the replay. The exception is a
+    /// snapshot of `document` that the removal names as standing
+    /// (`SYNC-401`).
+    pub(crate) fn of_in(log: &Log, document: Id<Document>) -> Self {
         if !log.anchored {
             return Self::Unchecked;
         }
@@ -463,7 +499,14 @@ impl Confirmers {
                 .filter(|held| held.role == Role::Owner)
                 .map(|held| held.key)
                 .collect(),
+            standing: log.standing_in(document),
         })
+    }
+
+    /// [`Self::of_in`] in the document of the log itself.
+    #[cfg(test)]
+    pub(crate) fn of(log: &Log) -> Self {
+        Self::of_in(log, log.document)
     }
 
     /// The grant of a log whose present members hold `members`, each with
@@ -477,6 +520,7 @@ impl Confirmers {
             present: members.keys().copied().collect(),
             binders: members,
             owners,
+            standing: Vec::new(),
         })
     }
 
@@ -487,23 +531,37 @@ impl Confirmers {
     /// other along the whole chain of bindings (`AUTHOR-034`, `AUTHOR-041`).
     /// And the chain above the confirmer reaches a present owner without
     /// passing through the author (audit `W607`).
+    ///
+    /// A past member whose removal names `blob` as standing counts for that
+    /// blob as they did before it, on either side (`SYNC-401`).
     pub(crate) fn admits(
         &self,
         confirmer: &FixedBytes<PublicKey>,
         author: &FixedBytes<PublicKey>,
+        blob: Option<&FixedBytes<SnapshotDigest>>,
     ) -> bool {
         match self {
             Self::Unchecked => true,
             Self::Granted(keys) => {
-                if !keys.present.contains(confirmer) {
+                // The last removal that names it says the role.
+                let stood = |key: &FixedBytes<PublicKey>| {
+                    let mut named = keys.standing.iter().rev();
+                    named
+                        .find(|named| named.key == *key && Some(&named.snapshot.blob) == blob)
+                        .map(|named| named.role)
+                };
+                if !keys.present.contains(confirmer) && stood(confirmer).is_none() {
                     return false;
                 }
-                if keys.owners.contains(author) || keys.owners.contains(confirmer) {
+                let owner = |key: &FixedBytes<PublicKey>| {
+                    keys.owners.contains(key) || stood(key) == Some(Role::Owner)
+                };
+                if owner(author) || owner(confirmer) {
                     return true;
                 }
                 !keys.bound_by(confirmer, author)
                     && !keys.bound_by(author, confirmer)
-                    && keys.climbs(confirmer, |key| keys.owners.contains(key), Some(author))
+                    && keys.climbs(confirmer, owner, Some(author))
             }
         }
     }

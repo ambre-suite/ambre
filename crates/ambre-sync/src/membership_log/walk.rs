@@ -24,6 +24,7 @@ impl Log {
             departed: None,
             leaves: HashMap::new(),
             departed_outside: None,
+            standing_snapshots: Vec::new(),
             revoked: None,
             authors: HashSet::new(),
             bound: HashMap::new(),
@@ -273,6 +274,21 @@ impl Log {
         self.apply_act(entry);
         let after = self.writer_key(entry.member);
         if entry.act == MembershipAct::Revoke {
+            // The snapshots that stood while the member was in keep the
+            // trust the member's role gave them then (`SYNC-401`).
+            if let Some(held) = self
+                .held
+                .get(&entry.member)
+                .filter(|_| !entry.standing.is_empty())
+            {
+                let (key, role) = (held.key, held.role);
+                self.standing_snapshots
+                    .extend(entry.standing.iter().map(|&snapshot| Standing {
+                        key,
+                        snapshot,
+                        role,
+                    }));
+            }
             self.capped_documents
                 .extend(entry.document_caps.iter().map(|c| c.document));
         }
@@ -456,18 +472,21 @@ fn allowed(
 
 /// Whether `entry` continues `last`, the valid entry before it. A
 /// continuation revokes the same member again, by the same author, under the
-/// same role. It names no key and no cap of its own, and adds caps in other
-/// documents of the channel alone. One entry carries at most `DOCUMENT_CAPS_MAX` of them, so
-/// a removal from a larger channel spreads its caps over a run of entries
-/// (`SYNC-319`). The member is gone by then, so [`allowed`] refuses it.
+/// same role. It names no key and no cap of its own. It adds caps in other
+/// documents of the channel or standing snapshots alone. One entry carries at
+/// most `DOCUMENT_CAPS_MAX` caps and `STANDING_SNAPSHOTS_MAX` snapshots, so a
+/// larger removal spreads them over a run of entries (`SYNC-319`,
+/// `SYNC-401`). The member is gone by then, so [`allowed`] refuses it.
 fn continues(
     held: &HashMap<Id<User>, Held>,
     last: &MembershipEntry,
     entry: &MembershipEntry,
 ) -> bool {
+    let adds =
+        |entry: &MembershipEntry| !entry.document_caps.is_empty() || !entry.standing.is_empty();
     last.act == MembershipAct::Revoke
         && entry.elsewhere == ambre_protocol::Elsewhere::Uncapped
-        && !last.document_caps.is_empty()
+        && adds(last)
         && entry.act == MembershipAct::Revoke
         && entry.member == last.member
         && entry.author == last.author
@@ -475,7 +494,7 @@ fn continues(
         && entry.member_key == last.member_key
         && entry.key.is_none()
         && entry.cap.is_none()
-        && !entry.document_caps.is_empty()
+        && adds(entry)
         && held
             .get(&entry.member)
             .is_some_and(|member| !member.present)

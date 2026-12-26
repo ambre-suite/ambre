@@ -6135,6 +6135,77 @@ fn a_checked_snapshot_is_not_refused_on_the_clocks_of_others() {
     assert!(!doc_state.applied_past_cap(&doc_state.writers), "kept");
 }
 
+/// Holds `SYNC-401` at the open. Bob sealed a snapshot, and his removal caps
+/// him at clock 2. The snapshot opens when the removal names its digest, as a
+/// start and as a snapshot to check. Another digest opens nothing, nor does a
+/// snapshot that names no clock at all. One that folds a clock of Bob past
+/// his cap opens nothing either, though named. That word is lost to a cold
+/// reader, the limit section 3 states.
+#[test]
+fn a_standing_snapshot_of_a_past_member_opens_and_no_other() {
+    use crate::membership_log::tests::{Person, created, revoke_marked, walk as walk_log};
+    use crate::membership_log::{Marks, Writers};
+    let (alice, bob) = (Person::new(0x5d), Person::new(0x5e));
+    let at = Seq::<DeltaAuthor>::new;
+    let base = created(&alice, &bob);
+    let doc = base.first().expect("a creation").document;
+    let key = DocumentKey::generate();
+    let given = Id::<Snapshot>::mint();
+    let sealed = |clocks: &[(&Person, u64)]| {
+        snapshot_blob_folding(
+            doc,
+            served(given, 3),
+            b"snap",
+            (&key, &bob.key),
+            clocks
+                .iter()
+                .map(|(person, clock)| (person.public(), at(*clock)))
+                .collect(),
+        )
+    };
+    let opens = |blob: &Payload<pipeline::FetchedBlob>, named: Option<FixedBytes<_>>| {
+        let marks = Marks {
+            cap: Some(at(2)),
+            standing: named
+                .map(|blob| ambre_protocol::StandingSnapshot {
+                    document: doc,
+                    blob,
+                })
+                .into_iter()
+                .collect(),
+            ..Marks::default()
+        };
+        let mut log = base.clone();
+        log.extend(revoke_marked(&base, &bob, &bob, marks));
+        let walked = walk_log(&log);
+        assert_eq!(
+            walked.walked_head().position,
+            ambre_protocol::place_after(log.len())
+        );
+        let mut reader =
+            SyncDocumentState::new(doc, key.clone(), DocType::Trame, crate::Existence::OnRelay);
+        reader.writers = Writers::of(&walked);
+        let start = reader
+            .open_start_blob(&started(blob.clone(), &bob.key), served(given, 3))
+            .is_ok();
+        let checked = reader.open_signed_snapshot(blob, served(given, 3)).is_ok();
+        assert_eq!(start, checked, "both paths agree");
+        start
+    };
+    let kept = sealed(&[(&alice, 9), (&bob, 2)]);
+    let digest_of = |blob: &Payload<pipeline::FetchedBlob>| Some(pipeline::blob_digest(blob));
+    assert!(!opens(&kept, None), "no name");
+    assert!(opens(&kept, digest_of(&kept)), "its name");
+    assert!(
+        !opens(&kept, Some(FixedBytes::from_array([1; 32]))),
+        "another name"
+    );
+    let silent = sealed(&[]);
+    assert!(!opens(&silent, digest_of(&silent)), "no clock");
+    let past = sealed(&[(&alice, 9), (&bob, 3)]);
+    assert!(!opens(&past, digest_of(&past)), "past the cap");
+}
+
 /// Holds `SYNC-400` at the open. This user's own snapshot folds a clock past
 /// a cap a later grant lifted, and no confirmation proves it. The open does
 /// not adopt it, and keeps it to check after the replay. The same snapshot of
@@ -6296,11 +6367,11 @@ fn a_start_past_a_lifted_floor_opens_under_a_head_past_the_grant() {
     log.extend(
         sign_channel_capped(
             revoke,
-            (
+            membership_log::Marks::caps(
                 Some(Seq::<DeltaAuthor>::new(1)),
                 ambre_protocol::Elsewhere::Zero,
+                Vec::new(),
             ),
-            Vec::new(),
             head,
             alice.id,
             &alice.key,

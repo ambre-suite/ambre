@@ -200,8 +200,12 @@ pub(super) fn decline_removal(
     };
     let entries = membership_log::sign_channel_capped(
         draft,
-        (None, ambre_protocol::Elsewhere::Zero),
-        Vec::new(),
+        // The invited member read no document, so none of their snapshots
+        // stands.
+        membership_log::Marks {
+            elsewhere: ambre_protocol::Elsewhere::Zero,
+            ..membership_log::Marks::default()
+        },
         membership_log::LogHead {
             position: head.length,
             previous: Some(previous),

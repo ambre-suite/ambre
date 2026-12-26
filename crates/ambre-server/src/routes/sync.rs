@@ -155,6 +155,7 @@ pub async fn confirm_snapshot(
         confirmer: auth.signing_pubkey,
         signature: req.signature,
         head: req.head,
+        blob: Some(req.blob),
     };
     let status = db::confirm_snapshot(&state.db, &doc_id, &snap_id, &confirmation)
         .await?

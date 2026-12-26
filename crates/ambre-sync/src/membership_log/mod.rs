@@ -11,7 +11,9 @@ use std::collections::{HashMap, HashSet};
 
 use ambre_bus::MemberStanding;
 use ambre_core::id::{Document, Id, User};
-use ambre_core::{DocumentRank, FixedBytes, KeyId, MemberKeysDigest, PublicKey, Role, Seq};
+use ambre_core::{
+    DocumentRank, FixedBytes, KeyId, MemberKeysDigest, PublicKey, Role, Seq, SnapshotDigest,
+};
 /// The place and the previous digest the next entry of a log takes. An
 /// update carries it too (`SYNC-206`), so the type lives on the wire.
 pub(crate) use ambre_protocol::LogHead;
@@ -27,11 +29,11 @@ use ed25519_dalek::SigningKey;
 pub(crate) use sign::sign_capped;
 #[cfg(test)]
 use sign::sign_one;
-pub(crate) use sign::{Draft, decode, encode, sign, sign_channel_capped};
+pub(crate) use sign::{Draft, Marks, decode, encode, sign, sign_channel_capped};
 #[cfg(test)]
 use walk::signed_by;
 use walk::{key_held_elsewhere, proves};
-use writers::{CapsByDocument, Lifted, WriterSpan};
+use writers::{CapsByDocument, Lifted, Standing, WriterSpan};
 pub(crate) use writers::{Confirmers, Writers};
 
 /// The membership log: its rules, its walk state and what a valid walk proves.

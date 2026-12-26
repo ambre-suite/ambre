@@ -155,13 +155,13 @@ pub(crate) async fn checked_entry(
 
 /// Checks the entry of a removal and the continuations that follow it
 /// (`SRV-104`, `SRV-339`). One entry holds at most `DOCUMENT_CAPS_MAX`
-/// document caps. A removal from a larger channel carries the rest in
-/// continuations.
+/// document caps and `STANDING_SNAPSHOTS_MAX` standing snapshots. A larger
+/// removal carries the rest in continuations.
 ///
 /// Each continuation passes the checks of the entry. It is also a revoke of
 /// the same member at the same role. It installs no key, sets no own cap,
-/// and holds at least one document cap. It stands at the place after the
-/// entry before it.
+/// and holds at least one document cap or one standing snapshot. It stands
+/// at the place after the entry before it.
 ///
 /// # Errors
 ///
@@ -192,18 +192,24 @@ pub(crate) async fn checked_removal(
         role: Some(removal.role),
         key: Some(None),
     };
-    let mut capped: Vec<Id<Document>> = removal.document_caps.iter().map(|c| c.document).collect();
+    let documents = |entry: &ambre_protocol::MembershipEntry| -> Vec<Id<Document>> {
+        let caps = entry.document_caps.iter().map(|c| c.document);
+        caps.chain(entry.standing.iter().map(|s| s.document))
+            .collect()
+    };
+    let mut capped = documents(&removal);
     let mut place = removal.position;
     let mut entries = Vec::with_capacity(continued.len());
     for text in continued {
         place = place.next();
         let next = verified_entry(auth, doc_id, text, &follows, &registered)?;
-        if next.position != place || next.cap.is_some() || next.document_caps.is_empty() {
+        let empty = next.document_caps.is_empty() && next.standing.is_empty();
+        if next.position != place || next.cap.is_some() || empty {
             return Err(AppError::BadRequest(
                 "continued: not the cap continuation of this removal".into(),
             ));
         }
-        capped.extend(next.document_caps.iter().map(|c| c.document));
+        capped.extend(documents(&next));
         entries.push(db::LogEntry {
             position: next.position,
             bytes: text.clone(),
@@ -219,8 +225,8 @@ pub(crate) async fn checked_removal(
     })
 }
 
-/// Refuses a removal on the log of a channel's `meta` whose caps name a
-/// document that the channel does not group (`SRV-358`). A census reads such
+/// Refuses a removal on the log of a channel's `meta` whose caps or standing
+/// snapshots name a document that the channel does not group (`SRV-358`). A census reads such
 /// a cap as proof that the document stood in the channel, so no erasure
 /// covers it (`SYNC-329`). A cap the relay never checked would let one member
 /// block every later removal. The log of any other document keeps its caps

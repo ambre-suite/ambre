@@ -420,6 +420,9 @@ pub(crate) struct Log {
     /// leaver's own (`SYNC-306`). A revoke on the log of a channel's `meta`
     /// names one per document of the channel (`SYNC-311`).
     pub(super) caps: HashMap<FixedBytes<PublicKey>, CapsByDocument>,
+    /// The snapshots the removals name as standing, in the order of the log
+    /// (`SYNC-401`). A later grant takes none away.
+    pub(super) standing_snapshots: Vec<Standing>,
     /// Every document a valid revoke names a cap for. The relay checks each
     /// one against the channel at the post (`SRV-358`), so the set proves
     /// the document stood in the channel then (`SYNC-329`).
@@ -628,6 +631,22 @@ impl Log {
             .get(&member)
             .filter(|held| held.present)
             .map(|held| held.key)
+    }
+
+    /// The snapshots of `document` the removals name as standing.
+    pub(super) fn standing_in(&self, document: Id<Document>) -> Vec<Standing> {
+        self.standing_snapshots
+            .iter()
+            .filter(|standing| standing.snapshot.document == document)
+            .copied()
+            .collect()
+    }
+
+    /// Whether `key` is the signing key of a member the log keeps.
+    pub(crate) fn holds_key(&self, key: &FixedBytes<PublicKey>) -> bool {
+        self.held
+            .values()
+            .any(|held| held.present && held.key == *key)
     }
 
     /// The digest of the keys a valid entry named for `member` beside its signing key,
