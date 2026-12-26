@@ -146,6 +146,10 @@ state alone, without the history.
 * **The copy of a document stays where it is.** It opens the present state and runs no checkout. On the second
   document an open costs 16 MB, not 70. Moving it would save little.
 
+**Accepted in review (2026-12-26), with three conditions.** The second state is read-only by construction: a
+type with no path to a command that writes, no sync and no undo. It is dropped when the view closes, and a test
+holds that. The module takes its own ceiling in `scripts/wasm_size.py` and a row in the budget spec.
+
 The peak of the module still exists while it runs. A phone that refuses 269 MB must read a clear message, and
 the document must stay open.
 
