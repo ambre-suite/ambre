@@ -1,6 +1,7 @@
 use super::*;
 use crate::message::{
     DisplayElement, DisplayGeom, ElementKind, ElementStyle, Reactions, ShapeKind, Viewport,
+    VoteTotal,
 };
 use ambre_canvas::theme::LIGHT;
 use ambre_core::id::{Element, Id};
@@ -41,15 +42,19 @@ fn vp_with(
     }
 }
 
-/// Paint `vp` through `cam` and return the screen box of every pill, in
-/// paint order. A pill is the one path stroked in the header border.
-fn pills(vp: &DisplayViewport, cam: &ViewportTransform) -> Vec<Rect> {
+/// What the badges of `vp` draw through `cam`.
+fn drawn(vp: &DisplayViewport, cam: &ViewportTransform) -> Vec<DrawOp> {
     let mut font_cx = FontContext::new();
     let mut text_cache = TextCache::new();
     let mut surface = RecordingSurface::new();
     paint_reactions(&mut surface, vp, cam, &mut font_cx, &mut text_cache, &LIGHT);
-    surface
-        .ops()
+    surface.ops().to_vec()
+}
+
+/// Paint `vp` through `cam` and return the screen box of every pill, in
+/// paint order. A pill is the one path stroked in the header border.
+fn pills(vp: &DisplayViewport, cam: &ViewportTransform) -> Vec<Rect> {
+    drawn(vp, cam)
         .iter()
         .filter_map(|op| match op {
             DrawOp::StrokePath { color, bounds, .. } if *color == Some(LIGHT.header_border) => {
@@ -68,6 +73,7 @@ fn counts(emoji: &[(&str, u32)], vote_total: i64, vote_count: u32) -> ReactionCo
             .collect(),
         vote_total: VoteTotal::new(vote_total),
         vote_count: Count::<Votes>::new(vote_count),
+        own_vote: Voted::No,
     }
 }
 
@@ -127,7 +133,8 @@ fn a_badge_keeps_one_screen_size_through_the_zoom() {
 }
 
 /// `TOILE-UI-304`: votes collapse into one trailing chip after the emoji
-/// chips. Its label is the signed total, then the voter count.
+/// chips. It shows the number of voters, whatever weight an entry claims, and
+/// takes the accent when the vote of the user is in it.
 #[test]
 fn votes_collapse_into_one_trailing_chip() {
     let mut reactions = BTreeMap::new();
@@ -146,10 +153,28 @@ fn votes_collapse_into_one_trailing_chip() {
         pills.windows(2).all(|w| w[0].x1 < w[1].x0),
         "left to right, the vote chip last: {pills:?}"
     );
-    let label = |total, count| vote_label(VoteTotal::new(total), Count::<Votes>::new(count));
-    assert_eq!(label(-2, 3), "-2 (3)");
-    assert_eq!(label(4, 2), "+4 (2)");
-    assert_eq!(label(0, 2), "+0 (2)", "a zero total keeps its sign");
+    let edges = |voted| {
+        let mut votes = counts(&[], 900, 3);
+        votes.own_vote = voted;
+        let of = BTreeMap::from([(Id::<Element>::from_text("a".into()), votes)]);
+        let vp = vp_with(vec![elem("a", Rect::new(0.0, 0.0, 40.0, 40.0))], of);
+        let cam = ViewportTransform::new(ambre_draw::Size::new(400.0, 400.0));
+        let ops = drawn(&vp, &cam);
+        let edge = ops.iter().find_map(|op| match op {
+            DrawOp::StrokePath { color, .. } => *color,
+            _ => None,
+        });
+        assert_eq!(
+            ops.iter()
+                .filter(|op| matches!(op, DrawOp::FillPath { .. }))
+                .count(),
+            2,
+            "the pill and the arrow"
+        );
+        edge
+    };
+    assert_eq!(edges(Voted::No), Some(LIGHT.header_border));
+    assert_eq!(edges(Voted::Yes), Some(LIGHT.selection));
 }
 
 /// No reactions -> no draw ops at all (cheap early out).

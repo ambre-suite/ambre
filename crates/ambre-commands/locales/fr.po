@@ -5313,6 +5313,10 @@ msgid "React: celebrate"
 msgstr "Réagir : bravo"
 
 #: crates/ambre-toile/src/ui/commands.rs
+msgid "Vote"
+msgstr "Voter"
+
+#: crates/ambre-toile/src/ui/commands.rs
 msgid "React: check"
 msgstr "Réagir : coche"
 

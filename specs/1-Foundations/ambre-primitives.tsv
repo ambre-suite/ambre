@@ -2751,8 +2751,6 @@ ambre-toile | src/chrome/presenter_view.rs | crate::chrome::presenter_view | fil
 ambre-toile | src/chrome/presenter_view.rs | crate::chrome::presenter_view | wall_clock() | ret | String	free-text	label, message or user text
 ambre-toile | src/ui/presenter.rs | crate::ui::presenter | Elapsed::is_running() | ret | bool	generic	named flag, setter of a flag, or predicate
 ambre-toile | src/ui/presenter.rs | crate::ui::presenter | clock_label() | ret | String	free-text	label, message or user text
-ambre-toile | src/ui/reactions.rs | crate::ui::reactions | paint_chip(label) | param | &str	free-text	label, message or user text
-ambre-toile | src/ui/reactions.rs | crate::ui::reactions | vote_label() | ret | String	free-text	label, message or user text
 ambre-toile | src/ui/render.rs | crate::ui::render | FrameTitle::Named.0 | field | &'a str	free-text	the title a user typed on a frame, trimmed
 ambre-toile | src/ui/render.rs | crate::ui::render | FrameTitle<'a>::PLACEHOLDER | const | &'static str	free-text	the words the band of an unnamed frame reads
 ambre-toile | src/ui/render.rs | crate::ui::render | FrameTitle<'a>::label() | ret | &'a str	free-text	the text a frame's band draws: a user title or the placeholder
@@ -6837,7 +6835,9 @@ ambre-toile | src/ui/comment_edit_form_state.rs | crate::ui::comment_edit_form_s
 ambre-toile | src/ui/comment_edit_form_state.rs | crate::ui::comment_edit_form_state | Msg::Typed.0 | field | String	free-text	the comment a user corrects, free text with no rule
 ambre-toile | src/ui/comment_edit_form_state.rs | crate::ui::comment_edit_form_state | State::draft() | ret | &str	free-text	the comment a user corrects, free text with no rule
 ambre-toile | src/ui/comment_edit_form_state.rs | crate::ui::comment_edit_form_state | State::edits() | ret | bool	generic	predicate: whether a message is under correction
+ambre-toile | src/logic/state/reactions.rs | crate::logic::state::reactions | ToileState::mark_own(key) | param | &str	foreign-api	a reactions map key as Loro hands it back
 ambre-toile | src/ui/marks.rs | crate::ui::marks | Marks::holds() | ret | bool	generic	predicate: whether an entry of a mark reads pressed
+ambre-toile | src/ui/panel.rs | crate::ui::panel | BAR_SEVERAL_STYLE | const | usize	generic	how many entries of BAR_SEVERAL stand before its separator
 ambre-toile | src/ui/panel.rs | crate::ui::panel | BAR_ARROW_STYLE | const | usize	generic	how many entries of BAR_ARROW stand before its separator
 ambre-toile | src/ui/view/state.rs | crate::ui::view::state | ToileView.select_new_arrow | field | bool	generic	local state flag or value, not a mode selector
 ambre-primitives | src/choices.rs | crate::choices | Application::of_command(owner) | param | &str	generic	the name of a command type, matched against the records of the driver

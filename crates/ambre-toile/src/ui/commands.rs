@@ -155,6 +155,7 @@ describe! {
     REACT_HEART: menu::REACT_HEART, words!("React: heart"), Some(StaticKey::<Icons>::new("heart")), &[], REACTION, ContextPanel;
     REACT_CHECK: menu::REACT_CHECK, words!("React: check"), Some(StaticKey::<Icons>::new("check")), &[], REACTION, ContextPanel;
     REACT_PARTY: menu::REACT_PARTY, words!("React: celebrate"), Some(StaticKey::<Icons>::new("party-popper")), &[], REACTION, ContextPanel;
+    VOTE: menu::VOTE, words!("Vote"), Some(StaticKey::<Icons>::new("arrow-up-bold")), &[], REACTION, ContextPanel;
     UNDO: menu_bar::UNDO, words!("Undo"), None, shared::UNDO_CHORDS, HISTORY, AmbreMenu;
     REDO: menu_bar::REDO, words!("Redo"), None, shared::REDO_CHORDS, HISTORY, AmbreMenu;
     ZOOM_FIT: menu_bar::ZOOM_FIT, words!("Fit to window"), Some(StaticKey::<Icons>::new("fit-to-screen-outline")), FIT_CHORDS, VIEW, StatusBar;

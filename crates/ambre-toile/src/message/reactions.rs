@@ -17,12 +17,22 @@ pub struct Reaction {
     pub ts: Instant<Authored>,
 }
 
+ambre_core::define_flag! {
+    /// Whether the local user has a vote on a target.
+    pub enum Voted {
+        No,
+        Yes,
+    }
+}
+
 /// What the local user has on every element of a selection
 /// (`TOILE-UI-563`). An emoji on some of them alone counts as none.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct OwnReactions {
     /// The emoji they hold on each element.
     pub emoji: Option<ambre_bus::Emoji>,
+    /// Whether they voted for each element.
+    pub vote: Voted,
 }
 
 /// The two reaction flavours (`toile-reactions`): a free-form emoji or
@@ -42,6 +52,9 @@ pub enum ReactionKind {
 pub struct VoteWeight(i32);
 
 impl VoteWeight {
+    /// The one vote a member has on a note (`TOILE-FEAT-022`).
+    pub const ONE: Self = Self(1);
+
     /// A vote of weight `weight`.
     pub const fn new(weight: i32) -> Self {
         Self(weight)
@@ -112,4 +125,6 @@ pub struct ReactionCounts {
     pub emoji: Vec<(ambre_bus::Emoji, Count<Reactions>)>,
     pub vote_total: VoteTotal,
     pub vote_count: Count<Votes>,
+    /// Whether the local user is one of the voters.
+    pub own_vote: Voted,
 }

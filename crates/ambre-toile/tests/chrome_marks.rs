@@ -26,6 +26,7 @@ use ambre_toile::ui::floatbar::FloatBar;
 use ambre_toile::ui::marks::Marks;
 use ambre_toile::ui::menu::{
     ClickSite, CtxScope, GroupHeld, LockMix, REACT_CHECK, REACT_HEART, REACT_PARTY, REACT_THUMBSUP,
+    VOTE,
 };
 use ambre_toile::ui::menu_bar::{LINK_CLEAR, LINK_SET};
 use ambre_toile::ui::panel::{self, Lone};
@@ -72,7 +73,9 @@ fn marks() -> Marks {
         link: Some(LinkTarget::Url(url)),
         own: OwnReactions {
             emoji: Some(ambre_bus::Emoji::from_static("\u{2764}\u{FE0F}")),
+            vote: Default::default(),
         },
+        votable: Default::default(),
     }
 }
 
@@ -296,6 +299,63 @@ async fn the_quick_sheet_shows_the_emoji_above_its_entries() {
     leptos::task::tick().await;
     assert!(reached(&root, heart).is_none(), "an arrow takes no emoji");
     root.remove();
+}
+
+/// `TOILE-UI-581`: the bar, the panel and the quick sheet offer the vote over a
+/// note, pressed once the user has voted. A press runs its command, and a shape
+/// offers none.
+#[wasm_bindgen_test]
+async fn a_note_offers_the_vote_on_each_surface() {
+    use ambre_toile::message::{OwnReactions, ShapeKind, Voted};
+    use ambre_toile::ui::marks::Votable;
+    Owner::new().set();
+    let voted = |vote| Marks {
+        link: None,
+        own: OwnReactions { emoji: None, vote },
+        votable: Votable::Yes,
+    };
+    let model = RwSignal::new(Some(note(LockMix::Unlocked, voted(Voted::No))));
+    let fired = RwSignal::new(None::<StaticKey<Commands>>);
+    let on_command = Callback::new(move |id| fired.set(Some(id)));
+    let toolbar = mounted(move || {
+        view! {
+            <SelectionToolbar
+                bar=bar(LockMix::Unlocked)
+                model=model
+                on_command=on_command
+                edits=RwSignal::new(Vec::new())
+                cover=RwSignal::default()
+            />
+        }
+    });
+    let sheet = mounted(move || view! { {quick_reactions(model, on_command).run()} });
+    let surfaces = [toolbar, sheet, panel_of(model, fired)];
+    leptos::task::tick().await;
+    let vote = Reach::Command(VOTE);
+    for root in &surfaces {
+        assert_eq!(pressed(root, vote).as_deref(), Some("false"));
+        fired.set(None);
+        reached(root, vote).unwrap().click();
+        assert_eq!(fired.get_untracked(), Some(VOTE));
+    }
+    model.set(Some(note(LockMix::Unlocked, voted(Voted::Yes))));
+    leptos::task::tick().await;
+    for root in &surfaces {
+        assert_eq!(pressed(root, vote).as_deref(), Some("true"));
+    }
+    let shape = StyleModel {
+        lone: Some(Lone {
+            kind: ElementKind::Shape(ShapeKind::Rect),
+            text: String::new(),
+        }),
+        ..note(LockMix::Unlocked, Marks::default())
+    };
+    model.set(Some(shape));
+    leptos::task::tick().await;
+    for root in &surfaces {
+        assert!(reached(root, vote).is_none(), "a shape takes no vote");
+        root.remove();
+    }
 }
 
 /// The sections of the panel over `model`, mounted one after the other.

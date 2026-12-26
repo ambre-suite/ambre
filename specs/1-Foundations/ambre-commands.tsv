@@ -92,28 +92,25 @@ prose TabLeader::Dashed	story	Every choice of a command has a control
 prose TabLeader::Dotted	story	Every choice of a command has a control
 prose TabLeader::Line	story	Every choice of a command has a control
 prose TocNumbering::Numbered	story	A user sets the depth of a table of contents
-toile Anchor::Free	story	Every connector shape a user can make
+toile BoolOp::Exclude	story	The commands no page sends leave the engine
 toile ClipFile::*	engine	the engine writes the clip a copy hands to the page, and the paste sends it back whole
 toile ClipValue::*	engine	the engine writes the clip a copy hands to the page, and the paste sends it back whole
 toile ConnectorKey::*	engine	the engine writes the clip a copy hands to the page, and the paste sends it back whole
-toile ElementKey::*	engine	the engine writes the clip a copy hands to the page, and the paste sends it back whole
 toile DocType::Settings	engine	the account alone holds a settings document, and no board links to it
+toile ElementKey::*	engine	the engine writes the clip a copy hands to the page, and the paste sends it back whole
 toile ElementKind::Drawing	engine	a stroke has a command of its own	ToileCommand::CommitStroke
-toile ElementKind::Frame	story	A new slide in one gesture
+toile ElementKind::Frame	engine	a frame has a command of its own	ToileCommand::DrawFrame
 toile ElementKind::Group	engine	a group has a command of its own	ToileCommand::GroupElements
 toile ElementKind::Image	engine	the Logic thread places a picture once its file is stored
 toile FontFamily::Other	story	A user adds a font to a document
 toile InitContent::Image	engine	the Logic thread places a picture once its file is stored
+toile InitContent::None	engine	a shape and a frame have a command of their own, and no page draws another element empty	ToileCommand::DrawShape
 toile MediaRef::*	engine	the Logic thread knows where the file of a picture stands
-toile OrderedStyle::LowerAlpha	story	Every choice of a command has a control
-toile OrderedStyle::LowerRoman	story	Every choice of a command has a control
-toile OrderedStyle::UpperAlpha	story	Every choice of a command has a control
-toile OrderedStyle::UpperRoman	story	Every choice of a command has a control
-toile PathType::Curved	story	Every connector shape a user can make
-toile PathType::Elbow	story	Every connector shape a user can make
-toile ReactionKind::Vote	story	The facilitation layer
-toile ShapeKind::Line	story	The shapes, the comments and the links a board promises
-toile ShapeKind::Triangle	story	The shapes, the comments and the links a board promises
+toile ShapeKind::Ellipse	engine	a shape has a command of its own	ToileCommand::DrawShape
+toile ShapeKind::Flow	engine	a shape has a command of its own	ToileCommand::DrawShape
+toile ShapeKind::Line	engine	a shape has a command of its own	ToileCommand::DrawShape
+toile ShapeKind::Triangle	engine	a shape has a command of its own	ToileCommand::DrawShape
+toile Sources::Keep	story	The commands no page sends leave the engine
 toile ZTarget::Index	story	The commands no page sends leave the engine
 trame BorderPreset::InnerHorizontal	story	Every choice of a command has a control
 trame BorderPreset::InnerVertical	story	Every choice of a command has a control

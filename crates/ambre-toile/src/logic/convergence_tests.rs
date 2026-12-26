@@ -5382,7 +5382,8 @@ fn a_vote_and_an_emoji_cast_at_once_both_stand() {
         let [a, b, c] = boards;
         let counts = a.reaction_counts(&t);
         assert_eq!(counts, b.reaction_counts(&t), "two devices diverged");
-        assert_eq!(counts, c.reaction_counts(&t), "two members diverged");
+        let of_all = shared_counts(a, &t);
+        assert_eq!(of_all, shared_counts(c, &t), "two members diverged");
         (counts.emoji.len(), counts.vote_count.get())
     };
     assert_eq!(
@@ -5842,6 +5843,24 @@ fn same_user_two_devices_is_one_entry() {
         1,
         "two devices of one user is a single entry, not two votes"
     );
+}
+
+/// The counts of `id` that every member reads alike: without whose vote it is.
+fn shared_counts(st: &ToileState, id: &Id<Element>) -> crate::message::ReactionCounts {
+    crate::message::ReactionCounts {
+        own_vote: Default::default(),
+        ..st.reaction_counts(id)
+    }
+}
+
+/// What every member paints alike: without whose vote each count holds.
+#[cfg(not(target_arch = "wasm32"))]
+fn shared_viewport(st: &ToileState) -> crate::message::DisplayViewport {
+    let mut shown = st.debug_viewport();
+    for counts in shown.reactions.values_mut() {
+        counts.own_vote = Default::default();
+    }
+    shown
 }
 
 /// A board whose one target carries one reaction per entry. A distinct user
@@ -7948,7 +7967,7 @@ proptest! {
         // per-user reactions converge and no vote is double-counted.
         for id in &la {
             prop_assert_eq!(
-                a.reaction_counts(id), b.reaction_counts(id),
+                shared_counts(&a, id), shared_counts(&b, id),
                 "reaction counts diverged for {:?}", id
             );
         }
@@ -7959,8 +7978,8 @@ proptest! {
         a.handle_command(ToileCommand::SetViewport(wide_viewport()));
         b.handle_command(ToileCommand::SetViewport(wide_viewport()));
         prop_assert_eq!(
-            format!("{:?}", a.debug_viewport()),
-            format!("{:?}", b.debug_viewport()),
+            format!("{:?}", shared_viewport(&a)),
+            format!("{:?}", shared_viewport(&b)),
             "derived paint set diverged"
         );
     }
@@ -7997,11 +8016,14 @@ proptest! {
         let mut a = ToileState::new();
         // Seed an identity so `ReactNth` ops actually write (else a no-op), so the
         // rebuilt peer `b` exercises the reactions map on the snapshot path too.
-        a.set_user_id(Id::<User>::mint());
+        let user = Id::<User>::mint();
+        a.set_user_id(user);
         for op in &ops {
             let _ = apply_local(&mut a, op);
         }
+        // The rebuild is of the same member, so it knows their own vote.
         let mut b = ToileState::new();
+        b.set_user_id(user);
         b.apply_remote_snapshot(&a.export_snapshot());
         introduce(&mut b, &mut a);
 

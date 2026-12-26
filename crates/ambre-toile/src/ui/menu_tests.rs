@@ -142,7 +142,8 @@ fn a_lone_shape_menu_lists_the_rows_of_the_mockup() {
         r(0.0, 0.0, 10.0, 10.0),
         crate::message::LockState::Unlocked,
     )]);
-    let scope = ctx_scope_for(&[eid("a")], None, &els(&dv), &[], &dv);
+    let mut scope = ctx_scope_for(&[eid("a")], None, &els(&dv), &[], &dv);
+    scope.marks.votable = Votable::Yes;
     assert_eq!(
         context_menu_ids(&scope),
         [
@@ -158,6 +159,7 @@ fn a_lone_shape_menu_lists_the_rows_of_the_mockup() {
             Some(REACT_HEART),
             Some(REACT_CHECK),
             Some(REACT_PARTY),
+            Some(VOTE),
             None,
             Some(BRING_FRONT),
             Some(SEND_BACK),

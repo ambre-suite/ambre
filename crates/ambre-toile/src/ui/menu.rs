@@ -32,6 +32,7 @@ use ambre_core::{Commands, StaticKey};
 use kurbo::{Rect, Vec2};
 
 use super::combine::Combinable;
+use super::marks::Votable;
 
 /// Diagonal offset, on each axis, of a duplicate so the copy is visibly
 /// distinct from its source (`toile-clipboard`). The menu Duplicate and the
@@ -130,6 +131,8 @@ pub const REACT_THUMBSUP: StaticKey<Commands> = StaticKey::<Commands>::new("toil
 pub const REACT_HEART: StaticKey<Commands> = StaticKey::<Commands>::new("toile.react.heart");
 pub const REACT_CHECK: StaticKey<Commands> = StaticKey::<Commands>::new("toile.react.check");
 pub const REACT_PARTY: StaticKey<Commands> = StaticKey::<Commands>::new("toile.react.party");
+/// The vote of the user for the selected note, which a second press takes back.
+pub const VOTE: StaticKey<Commands> = StaticKey::<Commands>::new("toile.vote");
 
 /// The fixed emoji entries of the reaction picker, id + glyph, in display order.
 pub const REACTION_EMOJI: &[(StaticKey<Commands>, ambre_bus::Emoji)] = &[
@@ -178,6 +181,7 @@ pub const COMMANDS: &[StaticKey<Commands>] = &[
     REACT_HEART,
     REACT_CHECK,
     REACT_PARTY,
+    VOTE,
 ];
 
 /// Pure descriptor of the current selection, published by the canvas view on a
@@ -459,6 +463,9 @@ pub fn context_menu_ids(scope: &CtxScope) -> Vec<Option<StaticKey<Commands>>> {
         ids.push(Some(super::menu_bar::LINK_SET));
     }
     ids.extend(REACTION_EMOJI.iter().map(|(id, _)| Some(*id)));
+    if scope.marks.votable == Votable::Yes {
+        ids.push(Some(VOTE));
+    }
 
     // The arrangement, in the order of the mockup: the order, the grouping
     // and the lock. A locked selection omits the order (`TOILE-UI-126`), and
@@ -665,6 +672,16 @@ pub fn resolve_menu_command(
                 kind: ReactionKind::Emoji(emoji.clone()),
             }]
         }
+        // One note alone takes a vote (`TOILE-UI-581`).
+        VOTE => match selection {
+            [id] if find_element(selected, id).is_some_and(|e| e.kind == ElementKind::Sticky) => {
+                vec![ToileCommand::ToggleReaction {
+                    targets: vec![id.clone()],
+                    kind: ReactionKind::Vote(crate::message::VoteWeight::ONE),
+                }]
+            }
+            _ => Vec::new(),
+        },
         // UI-only intents handled in the view.
         PASTE | SELECT_ALL | EDIT_TEXT => Vec::new(),
         // An id the resolver does not know is refused (`TOILE-UI-152`).

@@ -3708,6 +3708,7 @@ fn a_shared_board(peer: Id<User>) -> Rig {
             )],
             vote_total: crate::message::VoteTotal::ZERO,
             vote_count: ambre_core::Count::<crate::message::Votes>::ZERO,
+            own_vote: Default::default(),
         },
     );
     rig.answer(ToileEvent::ViewportData(DisplayViewport {

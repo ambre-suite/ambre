@@ -76,14 +76,7 @@ impl Wired {
     fn run(&mut self, id: StaticKey<Commands>, reach: Reach) {
         let view = &self.rig.view;
         let offered = match reach {
-            Reach::Menu => menu::context_menu_ids(&menu::ctx_scope_for(
-                &view.selection,
-                view.group_scope.as_ref(),
-                &view.selection_data,
-                &view.selection_framed,
-                &view.display,
-            ))
-            .contains(&Some(id)),
+            Reach::Menu => menu::context_menu_ids(&view.menu_scope()).contains(&Some(id)),
             Reach::Palette => ambre_commands::find(crate::ui::commands::COMMANDS, id).is_some(),
         };
         assert!(offered, "{id:?} is not offered in the {reach:?}");
@@ -172,6 +165,85 @@ fn one_reaction_reaches_every_pressed_element() {
             "{id:?} took no reaction"
         );
     }
+}
+
+/// `TOILE-FEAT-022`, `TOILE-UI-581`: a member votes for the note they press.
+/// The entry reads pressed and the note counts them. Another member votes too,
+/// and both count. The entry pressed again takes back the vote of this member
+/// alone.
+#[test]
+fn a_member_votes_for_a_note_and_takes_the_vote_back() {
+    use crate::message::{ToileCommand, VoteWeight, Voted};
+    let mut wired = Wired::selecting_kind(0, ElementKind::Sticky);
+    wired.state.set_user_id(Id::<User>::mint());
+    wired.pick_shape();
+    let votes = |wired: &Wired| {
+        let view = &wired.rig.view;
+        let menu = view.menu_scope().marks.holds(menu::VOTE);
+        let panel = view.panel_model().expect("a selection").marks;
+        assert_eq!(panel.holds(menu::VOTE), menu, "the panel and the menu");
+        let counts = view.display.reactions.get(&view.selection[0]);
+        let counts = counts.cloned().unwrap_or_default();
+        assert_eq!(counts.own_vote == Voted::Yes, menu, "the chip and the menu");
+        (menu, counts.vote_count.get())
+    };
+    assert_eq!(votes(&wired), (false, 0));
+    wired.run(menu::VOTE, Reach::Menu);
+    assert_eq!(votes(&wired), (true, 1));
+
+    let mut other = crate::logic::ToileState::new();
+    other.set_user_id(Id::<User>::mint());
+    other
+        .import_snapshot(&wired.state.export_snapshot())
+        .expect("the board of the first member");
+    // Logic learns who writes from the first signed delta of a member.
+    wired.state.admit_signer(
+        ambre_core::PeerId::new(other.crdt().peer_id()),
+        other.user_id(),
+        ambre_core::FixedBytes::from_array([0; 16]),
+    );
+    let update = other
+        .handle_command(ToileCommand::ToggleReaction {
+            targets: wired.rig.view.selection.clone(),
+            kind: crate::message::ReactionKind::Vote(VoteWeight::ONE),
+        })
+        .update
+        .expect("the second member votes");
+    for event in wired.state.apply_remote(&update) {
+        wired.rig.answer(event);
+    }
+    wired.settle();
+    assert_eq!(votes(&wired), (true, 2), "each member counts");
+    wired.run(menu::VOTE, Reach::Menu);
+    assert_eq!(votes(&wired), (false, 1), "the other vote stands");
+}
+
+/// `TOILE-UI-581`: a shape and two notes offer no vote, and the command of the
+/// palette writes none.
+#[test]
+fn a_vote_is_for_one_note_alone() {
+    let offers = |wired: &Wired| {
+        let view = &wired.rig.view;
+        let marks = view.panel_model().expect("a selection").marks;
+        let shown = menu::context_menu_ids(&view.menu_scope()).contains(&Some(menu::VOTE));
+        assert_eq!(marks.votable == crate::ui::marks::Votable::Yes, shown);
+        shown
+    };
+    let mut shape = Wired::selecting(0);
+    shape.pick_shape();
+    assert!(!offers(&shape));
+    shape.run(menu::VOTE, Reach::Palette);
+    assert!(shape.rig.view.display.reactions.is_empty());
+
+    let mut notes = Wired::selecting_kind(0, ElementKind::Sticky);
+    notes.pick_shape();
+    assert!(offers(&notes));
+    notes.rig.shift_click(OTHER.0, OTHER.1);
+    notes.settle();
+    assert_eq!(notes.rig.view.selection.len(), 2);
+    assert!(!offers(&notes));
+    notes.run(menu::VOTE, Reach::Palette);
+    assert!(notes.rig.view.display.reactions.is_empty());
 }
 
 /// `TOILE-UI-571`: an emoji reads pressed in the menu and in the panel when

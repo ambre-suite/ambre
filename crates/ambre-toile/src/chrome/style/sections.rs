@@ -580,7 +580,7 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
                         k,
                         ambre_commands::tr!("Reactions"),
                         icondata::LuSmile,
-                        move || marks::emoji(model, on_command),
+                        move || marks::reactions(model, on_command),
                     ),
                     k if k == panel::TEXT => {
                         PanelSection::new(k, ambre_commands::tr!("Text"), icondata::LuType, text)

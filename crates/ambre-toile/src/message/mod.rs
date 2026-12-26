@@ -116,7 +116,8 @@ pub use present::{
     SlideChange, SlidePictureSize, SlidePosition, SnapElement,
 };
 pub use reactions::{
-    OwnReactions, Reaction, ReactionCounts, ReactionKind, Reactions, VoteTotal, VoteWeight, Votes,
+    OwnReactions, Reaction, ReactionCounts, ReactionKind, Reactions, VoteTotal, VoteWeight, Voted,
+    Votes,
 };
 pub(crate) use run_css::{InkProperty, escape, run_css};
 pub use slide::{FIRST_SLIDE, FrameArea, SlideFormat, slide_beside};

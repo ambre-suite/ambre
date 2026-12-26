@@ -53,6 +53,7 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
         "thumb-up" => icondata::LuThumbsUp,
         "heart" => icondata::LuHeart,
         "check" => icondata::LuCheck,
+        "arrow-up-bold" => icondata::LuArrowBigUp,
         "party-popper" => icondata::LuPartyPopper,
         "close" => icondata::LuX,
         "plus" => icondata::LuPlus,

@@ -200,7 +200,7 @@ fn the_arrange_and_align_rows_hold_the_commands_of_the_mockup() {
 }
 
 /// `CHROME-338`, `TOILE-UI-563`: the bar reads the fill, the stroke, the text,
-/// the link and the reactions. Duplicate, bring to front, the lock and delete
+/// the link, the reactions and the vote. Duplicate, bring to front, the lock and delete
 /// follow.
 #[test]
 fn the_bar_reads_the_entries_of_the_mockup() {
@@ -212,6 +212,7 @@ fn the_bar_reads_the_entries_of_the_mockup() {
             Reach::Command(menu::EDIT_TEXT),
             Reach::Command(super::super::menu_bar::LINK_SET),
             Reach::Property(REACT),
+            Reach::Command(menu::VOTE),
             Reach::Command(menu::DUPLICATE),
             Reach::Command(menu::BRING_FRONT),
             Reach::Command(menu::LOCK),
@@ -220,16 +221,22 @@ fn the_bar_reads_the_entries_of_the_mockup() {
         ]
     );
     assert_eq!(PanelKind::Shape.bar(), PanelKind::Placed.bar());
-    assert_eq!(BAR_STYLE, 5, "the separator follows the reactions");
+    assert_eq!(BAR_STYLE, 6, "the separator follows the reactions");
     assert_eq!(PanelKind::Placed.bar_style(), BAR_STYLE);
 }
 
 /// `CHROME-451`, `TOILE-FEAT-018`: the bar of two elements or more drops the
-/// text and the link, adds the combinations, and keeps the rest in order.
+/// text, the link and the vote. It adds the combinations, and keeps the rest in
+/// order.
 #[test]
 fn the_bar_of_several_drops_the_text() {
     let several = PanelKind::Several.bar();
-    let lone = [menu::EDIT_TEXT, super::super::menu_bar::LINK_SET].map(Reach::Command);
+    let lone = [
+        menu::EDIT_TEXT,
+        super::super::menu_bar::LINK_SET,
+        menu::VOTE,
+    ]
+    .map(Reach::Command);
     assert!(lone.iter().all(|entry| !several.contains(entry)));
     let rest: Vec<_> = BAR.iter().filter(|r| !lone.contains(r)).collect();
     let combine = Reach::Property(COMBINE);

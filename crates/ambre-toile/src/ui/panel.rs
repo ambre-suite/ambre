@@ -447,7 +447,7 @@ impl PanelKind {
     pub fn bar_style(self) -> usize {
         match self {
             Self::Shape | Self::Placed => BAR_STYLE,
-            Self::Several => BAR_STYLE - 1,
+            Self::Several => BAR_SEVERAL_STYLE,
             Self::Connector => BAR_ARROW_STYLE,
             Self::Board | Self::Text => 0,
         }
@@ -464,7 +464,7 @@ impl PanelKind {
 
     /// The entries of [`Self::bar`] that apply to the selection `model`
     /// describes. `locks` picks the lock or the unlock, and a locked element
-    /// drops its text and its link (`TOILE-UI-564`).
+    /// drops its text and its link (`TOILE-UI-564`). A note alone takes a vote.
     #[must_use]
     pub fn bar_of(model: Option<&StyleModel>, locks: menu::LockMix) -> Vec<Reach> {
         let opens = Self::opens(model);
@@ -477,6 +477,9 @@ impl PanelKind {
                 Reach::Command(menu::UNLOCK) => locks.any_locked(),
                 Reach::Command(menu::EDIT_TEXT) => opens || Self::of(model) == Self::Connector,
                 Reach::Command(super::menu_bar::LINK_SET) => opens,
+                Reach::Command(menu::VOTE) => {
+                    model.is_some_and(|m| m.marks.votable == super::marks::Votable::Yes)
+                }
                 _ => true,
             })
             .collect()
@@ -491,6 +494,7 @@ pub const BAR: &[Reach] = &[
     Reach::Command(menu::EDIT_TEXT),
     Reach::Command(super::menu_bar::LINK_SET),
     Reach::Property(REACT),
+    Reach::Command(menu::VOTE),
     Reach::Command(menu::DUPLICATE),
     Reach::Command(menu::BRING_FRONT),
     Reach::Command(menu::LOCK),
@@ -529,8 +533,12 @@ pub const BAR_ARROW: &[Reach] = &[
 /// How many entries of [`BAR_ARROW`] style the arrows, before its separator.
 pub const BAR_ARROW_STYLE: usize = 6;
 
+/// How many entries of [`BAR_SEVERAL`] style the elements, before its
+/// separator.
+pub const BAR_SEVERAL_STYLE: usize = 4;
+
 /// How many entries of [`BAR`] style the selection, before its separator.
-pub const BAR_STYLE: usize = 5;
+pub const BAR_STYLE: usize = 6;
 
 /// The bar of four stacking orders that opens the arrange section, as icons
 /// (`CHROME-438`).
@@ -569,6 +577,7 @@ pub fn shown_on_its_own(id: &StaticKey<ambre_core::Commands>) -> bool {
         || ALIGNED.iter().any(|bar| bar.contains(id))
         || super::combine::ALL.contains(id)
         || *id == super::menu_bar::LINK_SET
+        || *id == menu::VOTE
         || menu::REACTION_EMOJI.iter().any(|(emoji, _)| emoji == id)
 }
 

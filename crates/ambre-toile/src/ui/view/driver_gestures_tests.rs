@@ -18,7 +18,7 @@ fn a_gesture_sends_its_one_command_on_release() {
     type Is = fn(&ToileCommand) -> bool;
     let gestures: [(Tool, (f64, f64), Is); 3] = [
         (Tool::Shape(DrawnShape::Rectangle), (400.0, 300.0), |c| {
-            matches!(c, ToileCommand::CreateElement { .. })
+            matches!(c, ToileCommand::DrawShape { .. })
         }),
         (Tool::Select, (50.0, 50.0), |c| {
             matches!(c, ToileCommand::MoveElements { .. })
@@ -138,8 +138,10 @@ fn what_a_tool_places_lands_on_the_grid() {
             let step = rig.view.snap_step().map(|step| step.get());
             assert_eq!(step.is_some(), snap == SnapToGrid::On);
             let sent = writes(&mut rig);
-            let [ToileCommand::CreateElement { at, .. }] = &sent[..] else {
-                panic!("{tool:?}: {sent:?}");
+            let at = match &sent[..] {
+                [ToileCommand::CreateElement { at, .. }] => *at,
+                [ToileCommand::DrawShape { area, .. }] => area.rect.origin(),
+                _ => panic!("{tool:?}: {sent:?}"),
             };
             let corner = (at.x, at.y);
             match step {

@@ -80,6 +80,7 @@ pub fn context_entries_for(scope: &CtxScope) -> Vec<MenuEntry> {
             Some(id) if combine::ALL.contains(&id) && scope.combines == Combinable::No => {
                 entry(id).map(MenuEntry::disabled)
             }
+            Some(id) if id == menu::VOTE => entry(id).map(|e| e.checked(held(id))),
             // A row of the line of an arrow shows what the arrow holds.
             Some(id) if arrow::LINES.contains(&id) || arrow::HEADS.contains(&id) => {
                 let on = scope.wire.is_some_and(|w| w.holds(id));

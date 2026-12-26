@@ -31,7 +31,7 @@ is `features/ambre-spec-toile-menus.md` and is not restated here.
 | `TOILE-FEAT-059` | `OBS` | Votes on a target MUST fold into one signed total and one voter count. | this spec section 3; section 4, the vote chip | `ambre_toile::logic::convergence_tests::same_user_two_devices_is_one_entry` -- it reads the voter count for a single positive weight; `ambre_toile::logic::convergence_tests::votes_fold_into_one_signed_total_and_one_count` -- weights of opposite signs, and a zero total that still counts its voters | none | verified |
 | `TOILE-UI-080` | `OBS` | A badge MUST keep one screen size through the whole zoom range. | this spec section 4; `research/ambre-toile-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | `ambre_toile::ui::reactions::tests::a_badge_keeps_one_screen_size_through_the_zoom` -- the same pills at 1x and 4x | none | verified |
 | `TOILE-UI-299` | `OBS` | A badge row MUST stay legible over whatever it sits on, in edit mode and in presentation alike. | this spec section 4; `research/ambre-toile-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | `ambre_toile::ui::view::driver::view_tests::the_overlays_stack_peers_then_badges_then_pins` -- the row paints in the overlay, above the board and the peers; `ambre_toile::ui::view::driver::view_tests::a_presentation_keeps_the_badges` | none | verified |
-| `TOILE-FEAT-022` | `OBS` | A user MUST be able to cast a vote. | this spec section 3 | not built | unbuilt -- lands with the `The facilitation layer` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `TOILE-FEAT-022` | `CONC` | A member MUST have at most one vote on a note, and the votes of two members MUST both count. | this spec section 3, ruled by the owner on 2026-12-26 | `ambre_toile::ui::view::driver::view_tests::opposites::a_member_votes_for_a_note_and_takes_the_vote_back` -- a press, the vote of a second member, then a second press; `ambre_belt::toile::tests::marks::a_vote_stands_when_the_board_opens_again` | none | verified |
 | `TOILE-FEAT-100` | `CONC` | A vote MUST leave the voter's emoji on that target, cast at the same moment on two devices or not. | this spec section 3; section 5, ruled by the owner on 2026-12-26 | `ambre_toile::logic::convergence_tests::a_vote_and_an_emoji_cast_at_once_both_stand` -- one device votes while the other reacts, and a second member votes too: one emoji and two votes stand on the three boards | none | verified |
 | `TOILE-FEAT-024` | `CONC` | A shared timer MUST show every participant the same remaining time. | this spec section 3 | not built | unbuilt -- lands with the `The facilitation layer` Story (`ambre-roadmap.md` V1) | unimplemented |
 | `TOILE-FEAT-106` | `CONC` | A participant joining a running timer MUST see it running. | this spec section 3 | not built | unbuilt -- lands with the `The facilitation layer` Story (`ambre-roadmap.md` V1) | unimplemented |
@@ -69,6 +69,7 @@ is `features/ambre-spec-toile-menus.md` and is not restated here.
 | `TOILE-UI-301` | `FRAME` | The picker MUST NOT place an emoji it does not show: it has four entries. | this spec section 4; section 5 | structural -- the arm matches the four fixed command ids and looks their glyph up in the same table the menu renders from | none | verified |
 | `TOILE-UI-563` | `POST` | A selection of elements MUST offer the four emoji in its bar, its menu, its panel and the quick sheet of a phone. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_toile::ui::panel::tests::the_kind_of_the_selection_orders_the_sections`; `ambre_toile::ui::panel::tests::the_bar_reads_the_entries_of_the_mockup`; `ambre_toile::ui::view::driver::view_tests::opposites::one_reaction_reaches_every_pressed_element`; `ambre_toile::tests::chrome_marks::the_bar_opens_the_emoji_and_the_link`; `ambre_toile::tests::chrome_marks::the_menu_edits_the_link_and_lists_the_emoji_in_one_row` -- the keys reach each emoji of the row; `ambre_toile::tests::chrome_marks::the_panel_shows_the_link_and_the_emoji`; `ambre_toile::tests::chrome_marks::the_quick_sheet_shows_the_emoji_above_its_entries` -- none over an arrow; `ambre_belt::toile::tests::marks::the_bar_links_and_reacts_and_the_board_keeps_both` | none | verified |
 | `TOILE-UI-571` | `POST` | An emoji entry MUST read pressed exactly when the user has that emoji on each element of the selection. | this spec section 4, ruled by the owner on 2026-12-26 | `ambre_toile::ui::marks::tests::an_entry_reads_pressed_when_the_selection_holds_it`; `ambre_toile::ui::view::driver::view_tests::opposites::a_reaction_reads_pressed_when_every_pressed_element_holds_it` -- it presses two shapes, reacts on one, then on both; `ambre_toile::tests::chrome_marks::the_bar_opens_the_emoji_and_the_link`; `ambre_toile::tests::chrome_marks::the_menu_edits_the_link_and_lists_the_emoji_in_one_row`; `ambre_toile::tests::chrome_marks::the_panel_shows_the_link_and_the_emoji`; `ambre_toile::tests::chrome_marks::the_quick_sheet_shows_the_emoji_above_its_entries`; `ambre_belt::toile::tests::marks::the_bar_links_and_reacts_and_the_board_keeps_both` | none | verified |
+| `TOILE-UI-581` | `POST` | The vote MUST be offered over one selected note, and over no other selection. | this spec section 4, ruled by the owner on 2026-12-26; `CHROME-696` | `ambre_toile::ui::view::driver::view_tests::opposites::a_member_votes_for_a_note_and_takes_the_vote_back` -- the menu; `ambre_toile::ui::view::driver::view_tests::opposites::a_vote_is_for_one_note_alone` -- a shape, two notes, and the palette; `ambre_toile::ui::panel::tests::the_bar_reads_the_entries_of_the_mockup`; `ambre_toile::tests::chrome_marks::a_note_offers_the_vote_on_each_surface` -- the bar, the panel and the quick sheet, each pressed when the user voted; `ambre_belt::toile::tests::marks::a_vote_stands_when_the_board_opens_again` | none | verified |
 
 ### 1.5 Paint the badge row
 
@@ -77,7 +78,7 @@ is `features/ambre-spec-toile-menus.md` and is not restated here.
 | `TOILE-UI-079` | `POST` | Every visible target carrying a count MUST paint a badge row. | this spec section 4 | `ambre_toile::ui::reactions::tests::chip_row_paints_only_counted_elements` -- it paints a counted element and reads a filled chip pill | none | verified |
 | `TOILE-UI-302` | `POST` | A visible target with no count MUST paint nothing, so an untouched element stays untouched. | this spec section 4 | `ambre_toile::ui::reactions::tests::chip_row_paints_only_counted_elements` -- exactly one pill, under the counted element; `ambre_toile::ui::reactions::tests::empty_reactions_paint_nothing` | none | verified |
 | `TOILE-UI-303` | `POST` | A board nobody has reacted to MUST cost no drawing at all. | this spec section 4 | `ambre_toile::ui::reactions::tests::empty_reactions_paint_nothing` -- it reads a pass that records no operation whatsoever | none | verified |
-| `TOILE-UI-304` | `POST` | Votes on a target MUST collapse into one trailing chip: the signed total, then the number of voters. | this spec section 4, the vote chip | `ambre_toile::ui::reactions::tests::votes_collapse_into_one_trailing_chip` -- one chip after the emoji chips, and the label format | none | verified |
+| `TOILE-UI-304` | `POST` | Votes on a target MUST collapse into one trailing chip that shows how many members voted. | this spec section 4, the vote chip, ruled by the owner on 2026-12-26 | `ambre_toile::ui::reactions::tests::votes_collapse_into_one_trailing_chip` -- one chip after the emoji chips, on the accent when the vote of the user is in it | none | verified |
 | `TOILE-UI-305` | `FRAME` | Painting badges MUST NOT change the board. | this spec section 4 | type-level -- the pass takes the derived board by shared reference and a drawing surface, so it has nothing to write to | none | verified |
 
 * **Budget.** the whole-viewport count in one scan of the reactions map, the reaction-count row of
@@ -85,7 +86,7 @@ is `features/ambre-spec-toile-menus.md` and is not restated here.
   pass per element. It costs what the board has reacted to and not what it holds.
 * **Boundary.** none of its own: a reaction is written to the document, and `ZK-001` seals every
   payload before it leaves the client. The emoji is document data like any other.
-* **Verification.** 33 `verified`, 6 `unimplemented`. What holds is the convergence: two devices,
+* **Verification.** 35 `verified`, 5 `unimplemented`. What holds is the convergence: two devices,
   two users, a deleted target and a target out of view. Both refusals answer an error a test reads.
   The painting holds too: the chip count, its size through the zoom, the emoji order, the vote chip
   and the row's place above the peers. What stays open is the vote surface and the facilitation
@@ -191,16 +192,19 @@ caller outside its test (section 6).
 | one of the four emoji, in the bar, the menu, the panel or the quick sheet | places that emoji on every selected element (`TOILE-UI-081`, `TOILE-UI-563`) |
 | the same entry again | takes this user's own emoji back from every selected element (`TOILE-UI-300`) |
 | the emoji the user has on every selected element | reads pressed (`TOILE-UI-571`) |
+| Vote, over one note, in the same places | adds the vote of the user, or takes it back (`TOILE-UI-581`) |
 | any change to a count | repaints the badge row of that element (`TOILE-FEAT-067`) |
 
 **The badges.** One chip per emoji, the glyph then its count, laid left to right under the element's
-bottom edge. Votes collapse into one trailing chip: the signed total, then the number of voters. The
+bottom edge. Votes collapse into one trailing chip: an arrow up, then the number of voters. The
 row paints above the board and above the presence overlay
 (`features/ambre-spec-toile-presence.md section 4`), in edit mode and in presentation alike.
 
-**The vote chip.** Votes fold into one signed total and one voter count, shown as one chip. One
-chip keeps the row compact, and the voter count shows the turnout that a total of zero hides
-(`TOILE-FEAT-059`, `TOILE-UI-304`). The owner kept the chip on 2026-12-10.
+**The vote chip.** The chip shows how many members voted, and takes the accent when the user is one
+of them (`TOILE-UI-304`). Each vote counts once whatever weight its entry claims, so a modified
+client adds one vote at most. The signed total stays derived (`TOILE-FEAT-059`), and nothing shows
+it. A reader sees the chip and has no control that votes (`CHROME-696`). The owner asked for the
+vote on 2026-12-26.
 
 **The picker is four emoji.** They are fixed command ids in the registry, so they render,
 resolve and are tested like every other menu entry
@@ -225,10 +229,6 @@ resolve and are tested like every other menu entry
 
 ## 6. NOT BUILT, AND NOT YET RULED
 
-* **Nothing casts a vote** (`TOILE-FEAT-022`). The value kind, the signed total, the voter count and
-  the trailing badge all exist and are tested. No menu entry, button or chord produces one. The
-  emoji half of this document has a surface, the vote half has none, and no open Story carries the
-  difference.
 * **The facilitation layer is a design** (`TOILE-FEAT-024`, `TOILE-FEAT-025`). A shared timer and a
   facilitated vote session are shared intent, so they are CRDT and their containers are declared. The
   Story that would build them is the last one of its epic. A vote cap can only be advisory, like

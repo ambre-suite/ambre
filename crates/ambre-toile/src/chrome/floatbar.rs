@@ -36,6 +36,7 @@ use leptos::prelude::*;
 use super::text_controls::TextControls;
 use crate::message::{LookEdit, TextEdit};
 use crate::ui::floatbar::FloatBar;
+use crate::ui::marks::Votable;
 use crate::ui::menu;
 use crate::ui::menu_bar::LINK_SET;
 use crate::ui::panel::{self, PanelEdit};
@@ -84,6 +85,7 @@ pub fn SelectionToolbar(
     let kind = Memo::new(move |_| model.with(|m| panel::PanelKind::of(m.as_ref())));
     // A locked element opens no text and takes no link (`TOILE-UI-564`).
     let opens = Memo::new(move |_| model.with(|m| panel::PanelKind::opens(m.as_ref())));
+    let votes = super::marks::takes_vote(model);
     let controls = TextControls {
         model,
         write: super::text_controls::writes(model, edits),
@@ -230,6 +232,7 @@ pub fn SelectionToolbar(
                             opens.get().then(|| cmd_button(menu::EDIT_TEXT)).flatten(),
                             opens.get().then(|| linked_button(LINK_SET)).flatten(),
                             Some(super::marks::react_button(model, on_command)),
+                            (votes.get() == Votable::Yes).then(|| linked_button(menu::VOTE)).flatten(),
                             (kind.get() == panel::PanelKind::Several)
                                 .then(|| super::combine::combine_button(model, on_command)),
                             Some(separator()),
@@ -375,7 +378,7 @@ pub fn quick_focus(
 }
 
 /// The entries of the quick sheet of a phone: the context bar of the
-/// selection, in its order (`CHROME-474`). The emoji stand above them
+/// selection, in its order (`CHROME-474`). The emoji and the vote stand above them
 /// ([`quick_reactions`](super::quick_reactions)). The combinations show over
 /// two closed shapes alone (`TOILE-UI-573`).
 pub fn quick_entries(
@@ -397,7 +400,7 @@ pub fn quick_entries(
             entries
                 .into_iter()
                 .flat_map(|reach| match reach {
-                    Reach::Property(panel::REACT) => Vec::new(),
+                    Reach::Property(panel::REACT) | Reach::Command(menu::VOTE) => Vec::new(),
                     Reach::Property(panel::COMBINE) if combines => {
                         crate::ui::combine::ALL.map(Reach::Command).to_vec()
                     }

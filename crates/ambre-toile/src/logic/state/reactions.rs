@@ -38,7 +38,7 @@ use loro::LoroValue;
 
 use crate::ToileError;
 use crate::logic::command::{Reaction, ReactionCounts, ReactionKind, ToileEvent, ToileOutcome};
-use crate::message::{OwnReactions, Reactions};
+use crate::message::{OwnReactions, Reactions, VoteWeight, Voted};
 use ambre_core::id::{Element, Id};
 use ambre_core::{Authored, Instant};
 
@@ -184,6 +184,7 @@ impl ToileState {
                 if ReactionKey::names_target(k, target)
                     && let Some(kind) = counted(&binder, &map, k, value)
                 {
+                    self.mark_own(k, &kind, &mut counts);
                     accumulate(kind, &mut emoji, &mut counts);
                 }
             }
@@ -219,11 +220,10 @@ impl ToileState {
                 let Some(kind) = counted(&binder, &map, k, value) else {
                     continue;
                 };
-                accumulate(
-                    kind,
-                    emoji.entry(target.clone()).or_default(),
-                    by_target.entry(target).or_default(),
-                );
+                let emoji = emoji.entry(target.clone()).or_default();
+                let counts = by_target.entry(target).or_default();
+                self.mark_own(k, &kind, counts);
+                accumulate(kind, emoji, counts);
             }
         }
         // Flush the per-target sorted emoji maps into their count vectors.
@@ -235,6 +235,13 @@ impl ToileState {
         by_target
     }
 
+    /// Say in `counts` that the vote under `key` is the one of the local user.
+    fn mark_own(&self, key: &str, kind: &ReactionKind, counts: &mut ReactionCounts) {
+        if matches!(kind, ReactionKind::Vote(_)) && ReactionKey::user_of(key) == self.my_user_id {
+            counts.own_vote = Voted::Yes;
+        }
+    }
+
     /// What the local user has on every one of `targets` (`TOILE-UI-563`).
     pub(super) fn own_reactions(&self, targets: &[Id<Element>]) -> OwnReactions {
         let any = ReactionKind::Emoji(ambre_bus::Emoji::from_static(""));
@@ -243,7 +250,11 @@ impl ToileState {
             ReactionKind::Vote(_) => None,
         });
         let first = held.next().flatten();
+        let vote = ReactionKind::Vote(VoteWeight::ONE);
+        let mut votes = targets.iter().map(|t| self.my_entry(t, &vote));
+        let voted = !targets.is_empty() && votes.all(|held| held.as_ref() == Some(&vote));
         OwnReactions {
+            vote: <Voted as ambre_core::Flag>::from_bool(voted),
             emoji: first.filter(|first| held.all(|emoji| emoji.as_ref() == Some(first))),
         }
     }

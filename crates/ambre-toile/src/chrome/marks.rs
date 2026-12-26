@@ -13,7 +13,8 @@ use super::icon_of;
 use crate::message::LinkTarget;
 use crate::ui::commands::COMMANDS;
 use crate::ui::deck::DeckSignals;
-use crate::ui::menu::REACTION_EMOJI;
+use crate::ui::marks::Votable;
+use crate::ui::menu::{REACTION_EMOJI, VOTE};
 use crate::ui::menu_bar::{LINK_CLEAR, LINK_SET};
 use crate::ui::panel::{self, PanelKind};
 use crate::ui::style::StyleModel;
@@ -61,6 +62,43 @@ pub(super) fn emoji(
     .into_any()
 }
 
+/// Whether the bar and the panel offer the vote, over one note
+/// (`TOILE-UI-581`).
+pub(super) fn takes_vote(model: RwSignal<Option<StyleModel>>) -> Memo<Votable> {
+    Memo::new(move |_| model.with(|m| m.as_ref().map_or(Votable::No, |m| m.marks.votable)))
+}
+
+/// The emoji, then the vote for a note: the Reactions section of the panel, and
+/// the head of the quick sheet.
+pub(super) fn reactions(
+    model: RwSignal<Option<StyleModel>>,
+    on_command: Callback<StaticKey<Commands>>,
+) -> AnyView {
+    let votes = takes_vote(model);
+    let vote = move || {
+        find(COMMANDS, VOTE)
+            .filter(|_| votes.get() == Votable::Yes)
+            .map(|command| {
+                view! {
+                    <ActionFlow>
+                        <ambre_chrome::CommandButton
+                            command=command
+                            icon=icon_of(command)
+                            labelled=ambre_chrome::Labelled::Text
+                            pressed=Some(pressed(model, VOTE))
+                            on_command=on_command
+                        />
+                    </ActionFlow>
+                }
+            })
+    };
+    view! {
+        {emoji(model, on_command)}
+        {vote}
+    }
+    .into_any()
+}
+
 /// The word the emoji show under.
 fn react_title() -> &'static str {
     ambre_commands::shown(&panel::property(panel::REACT).title)
@@ -100,8 +138,8 @@ pub(super) fn react_button(
     .into_any()
 }
 
-/// The emoji at the head of the quick sheet of a phone. A selection of arrows
-/// and a text under edit show none.
+/// The emoji and the vote at the head of the quick sheet of a phone. A
+/// selection of arrows and a text under edit show none.
 pub fn quick_reactions(
     model: RwSignal<Option<StyleModel>>,
     on_command: Callback<StaticKey<Commands>>,
@@ -114,7 +152,7 @@ pub fn quick_reactions(
         })
     });
     // The inner closure follows the selection while the sheet stays open.
-    ViewFn::from(move || move || reacts.get().then(|| emoji(model, on_command)))
+    ViewFn::from(move || move || reacts.get().then(|| reactions(model, on_command)))
 }
 
 /// Where the link of the element leads, in words.

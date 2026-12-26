@@ -89,6 +89,37 @@ async fn the_bar_links_and_reacts_and_the_board_keeps_both() {
     wait_pressed(&page, BAR, "React", "false").await;
 }
 
+/// `TOILE-FEAT-022`, `TOILE-UI-581`: a member draws a note and votes for it in
+/// its bar. The board opens again: the entry reads pressed, and a second press
+/// takes the vote back.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_vote_stands_when_the_board_opens_again() {
+    const BAR: &str = ".ambre-selbar";
+    let page = Page::new_document("toile").await;
+    let centre = canvas_centre(&page).await;
+    page.focus_canvas().await;
+    page.browser.perform(json!([key("n")])).await;
+    click(&page, centre).await;
+    page.type_keys("Ship it").await;
+    // The first `Escape` closes the editor, the second one drops the note.
+    page.browser.perform(json!([key("\u{E00C}")])).await;
+    deselect(&page).await;
+    select_all_until(&page, "Sticky note, Ship it").await;
+    press_entry(&page, BAR, "Vote").await;
+    wait_pressed(&page, BAR, "Vote", "true").await;
+
+    deselect(&page).await;
+    page.reopen().await;
+    select_all_until(&page, "Sticky note, Ship it").await;
+    wait_pressed(&page, BAR, "Vote", "true").await;
+    press_entry(&page, BAR, "Vote").await;
+    wait_pressed(&page, BAR, "Vote", "false").await;
+}
+
 /// `TOILE-UI-565`, `TOILE-UI-566`, `TOILE-UI-569`, `TOILE-UI-579`: a user
 /// drops a comment, presses Edit, types and presses Enter. The board opened
 /// again shows the corrected words and the mark beside the time.

@@ -4182,8 +4182,11 @@ async fn each_entry_of_the_board_bar_is_a_control_of_the_panel() {
     use ambre_commands::Reach;
     use ambre_toile::ui::panel::{self, PanelKind};
     use ambre_toile::ui::style::Styled;
+    // A note takes a vote, so the bar shows each entry it declares.
+    let mut lone = styled_lone();
+    lone.marks.votable = ambre_toile::ui::marks::Votable::Yes;
     for (kind, model) in [
-        (PanelKind::Shape, styled_lone()),
+        (PanelKind::Shape, lone),
         (PanelKind::Several, styled(Styled::Elements(Vec::new()))),
     ] {
         let root = mount_toile_panel(Some(model.clone()));
