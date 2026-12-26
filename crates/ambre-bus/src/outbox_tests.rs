@@ -216,6 +216,9 @@ fn a_reader_writes_nothing_and_still_reads() {
     assert!(!lane.take_read_only_attempt(), "one burst is told once");
     assert_eq!(view.send(doing(read, Doing::Read)), SendOutcome::Sent);
     assert_eq!(view.send(doing(own, Doing::Write)), SendOutcome::Sent);
+    assert_eq!(view.right_to(read), WriteRight::Refused);
+    assert_eq!(view.right_to(own), WriteRight::Granted);
+    assert!(!lane.take_read_only_attempt(), "a page may ask in silence");
     assert!(!view.ask_write(read));
     lane.set_role(read, Role::Editor);
     assert!(view.ask_write(read));

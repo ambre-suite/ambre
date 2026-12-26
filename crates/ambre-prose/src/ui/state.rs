@@ -218,9 +218,8 @@ pub struct ProseUiState {
     /// (`PROSE-UI-148`).
     pub hovered: Option<crate::ui::annotate::HoveredSuggestion>,
     pub cursor: Option<CursorPosition>,
-    /// The caret the Logic thread and the peers hold, from the last sample
-    /// and the text since (`PROSE-174`).
-    pub(crate) caret_told: Option<CursorPosition>,
+    /// What the Logic thread and the peers know of the caret (`PROSE-174`).
+    pub(crate) caret_told: crate::ui::presence::Told,
     /// Whether the next selection made with the pointer takes the format
     /// copied (`PROSE-UI-533`).
     pub(crate) format_copy: crate::ui::format_copy::FormatCopy,
@@ -710,6 +709,7 @@ impl ProseUiState {
     /// A deleted block drops the draft anchored in it (`PROSE-UI-143`), and
     /// the caret collapses beside it (`PROSE-UI-178`).
     fn take_text_change(&mut self, origin: ChangeOrigin, edits: &[TextStep], removed: &[BlockId]) {
+        let start = self.at_start();
         if origin == ChangeOrigin::Remote {
             let (inflight, edits) = rebase::transform_all(self.inflight.make_contiguous(), edits);
             self.inflight = inflight.into();
@@ -762,6 +762,7 @@ impl ProseUiState {
                 self.dragging = None;
             }
         }
+        self.follow_start(start);
     }
 
     /// Advance the recount clock by one frame, and answer the recount when

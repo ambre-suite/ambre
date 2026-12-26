@@ -319,7 +319,7 @@ impl AppView {
         }
     }
 
-    /// Put the caret where a document just created takes its first letter
+    /// Put the caret where an opened document takes its first letter
     /// (`CHROME-676`). A sheet starts with its first cell selected.
     pub(super) fn start_caret(&mut self) {
         match self {

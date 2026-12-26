@@ -207,6 +207,34 @@ fn a_new_document_takes_its_first_letter_with_no_press() {
     assert_eq!(rig.caret().offset, Pos::<DocChar>::new(1));
 }
 
+/// `PROSE-UI-566`: a document that holds text opens with the caret at its
+/// start, where the first letter lands. The window stays at the top, and a
+/// caret already placed, by a link for one, keeps its place.
+#[test]
+fn an_opened_document_takes_its_first_letter_at_its_start() {
+    let mut rig = Rig::new(&["the end of a long page"; 90]);
+    let first = rig.logic.root_blocks()[0];
+    rig.logic.handle_command(ProseCommand::InsertText {
+        block_id: first,
+        pos: Pos::<DocChar>::ZERO,
+        text: "Title".to_owned(),
+    });
+    rig.lay();
+    let scroll = rig.ui.viewport.scroll_y;
+    assert!(!rig.type_text("a"), "no caret takes no letter");
+    rig.ui.start_caret();
+    rig.lay();
+    assert_eq!(rig.ui.viewport.scroll_y, scroll);
+    assert!(rig.type_text("a"));
+    rig.deliver();
+    assert_eq!(rig.logic.text_of(&first).as_deref(), Some("aTitle"));
+
+    let last = *rig.blocks().last().expect("ninety paragraphs");
+    rig.ui.set_caret((last, Pos::<DocChar>::new(3)));
+    rig.ui.start_caret();
+    assert_eq!(rig.caret().block_id, last);
+}
+
 /// `PROSE-UI-004`: a dropped command is not echoed.
 #[test]
 fn a_dropped_insertion_leaves_no_echo() {

@@ -2,6 +2,7 @@
 
 use crate::message::{DocChar, ProseCommand};
 use crate::ui::caret::{Direction, Spot};
+use crate::ui::presence::Told;
 use crate::ui::state::{KindsShown, ProseUiState, SendResult, SyncHold};
 use ambre_commands::{ClipboardWrite, ModifierKeys, SelectionMode};
 use ambre_core::Flags;
@@ -239,6 +240,9 @@ impl ProseUiState {
             self.hold(input);
             return Consumed::Yes;
         }
+        if matches!(input, ProseInput::Press { .. } | ProseInput::Tap { .. }) {
+            self.end_start();
+        }
         let (seen, mut sent_seen) = (self.seen, self.sent_seen);
         let mut synced = false;
         let mut sent: Vec<Sent> = Vec::new();
@@ -283,7 +287,7 @@ impl ProseUiState {
                     barrier = true;
                     // It moves text or the caret in a way the edits do not
                     // tell, so the caret is told again (`PROSE-174`).
-                    self.caret_told = None;
+                    self.caret_told = Told::Nothing;
                     self.kinds = KindsShown::Late;
                 }
                 Sent::Question => barrier = true,

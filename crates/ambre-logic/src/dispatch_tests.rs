@@ -117,6 +117,7 @@ fn the_local_users_own_sample_reaches_no_application() {
                     offset: Pos::<DocChar>::ZERO,
                     anchor: None,
                 },
+                told: ambre_prose::message::CaretAudience::Peers,
             })
             .ephemeral
             .expect("a placed caret broadcasts a sample")
@@ -557,6 +558,7 @@ fn the_view_draws_a_layout_the_logic_thread_computed() {
             offset: Pos::<DocChar>::new(1),
             anchor: None,
         },
+        told: ambre_prose::message::CaretAudience::Peers,
     }));
     assert!(
         !drain(&ui)
@@ -585,6 +587,7 @@ fn a_prose_caret_leaves_as_an_ephemeral_and_not_as_a_delta() {
                 offset: Pos::<DocChar>::ZERO,
                 anchor: None,
             },
+            told: ambre_prose::message::CaretAudience::Peers,
         }),
     });
     let sent: Vec<SyncCommand> = std::iter::from_fn(|| sync.try_recv().ok()).collect();

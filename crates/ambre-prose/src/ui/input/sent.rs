@@ -211,6 +211,7 @@ impl ProseUiState {
             }
         }
         self.inflight.push_back(edit);
+        self.end_start();
         self.carry_told(&[edit.into()]);
     }
 }

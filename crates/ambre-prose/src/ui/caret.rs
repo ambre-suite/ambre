@@ -17,6 +17,7 @@ use crate::message::{BlockId, CursorPosition};
 
 use crate::logic::layout::run::{Affinity, LineEdge, ParleyRunData, RunChar, RunLine};
 use crate::ui::hit::HitOffset;
+use crate::ui::presence::Told;
 use crate::ui::state::ProseUiState;
 use ambre_core::{Instant, PageLoad};
 
@@ -595,11 +596,14 @@ impl ProseUiState {
         self.viewport.scroll_y = self.column.clamp_scroll(&self.viewport, wanted);
     }
 
-    /// Put the caret at the start of a document just created, so the first
-    /// letter lands with no press before it (`PROSE-UI-566`).
+    /// Put the caret at the start of a document that opens, so the first
+    /// letter lands with no press before it (`PROSE-UI-566`). A caret already
+    /// placed stays, and the window does not move. No peer sees this caret
+    /// until the user moves it or types (`PROSE-UI-586`).
     pub fn start_caret(&mut self) {
         if let (None, Some((first, ..))) = (self.cursor, self.text_ends()) {
             self.place_caret(first, Pos::<DocChar>::ZERO);
+            self.caret_told = self.cursor.map_or(Told::Nothing, Told::Opening);
         }
     }
 

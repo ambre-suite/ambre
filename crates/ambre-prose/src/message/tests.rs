@@ -302,7 +302,13 @@ fn presence_is_not_a_mutation() {
         offset: Pos::<DocChar>::ZERO,
         anchor: None,
     };
-    assert!(!ProseCommand::UpdateCursor { pos }.is_mutating());
+    assert!(
+        !ProseCommand::UpdateCursor {
+            pos,
+            told: crate::message::CaretAudience::Peers
+        }
+        .is_mutating()
+    );
     assert!(
         !ProseCommand::Sync {
             seen: ambre_core::Seq::new(1),

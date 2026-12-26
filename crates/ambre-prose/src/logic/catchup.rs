@@ -245,7 +245,7 @@ impl ProseState {
             ProseCommand::Paste { at, over: None, .. } => {
                 *at = sync.position(*at);
             }
-            ProseCommand::UpdateCursor { pos } => {
+            ProseCommand::UpdateCursor { pos, .. } => {
                 (pos.block_id, pos.offset) = sync.position((pos.block_id, pos.offset));
                 pos.anchor = pos.anchor.map(|anchor| sync.position(anchor));
             }

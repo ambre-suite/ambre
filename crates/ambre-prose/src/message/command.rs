@@ -29,6 +29,16 @@ use ambre_core::{Authored, Instant, PrintLength, Pt, Rgb, Validated};
 // Commands -- the content plane, UI thread -> Logic thread
 // =============================================================================
 
+/// Who hears of the caret of the user.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum CaretAudience {
+    /// The peers, which draw it, and the Logic thread.
+    Peers,
+    /// The Logic thread alone: the opening placed this caret, and the user did
+    /// not take it up yet (`PROSE-UI-586`).
+    LogicAlone,
+}
+
 /// One thing to do to a Prose document.
 ///
 /// Values move on a `conduit` channel between the two threads, which share one linear
@@ -767,6 +777,7 @@ pub enum ProseCommand {
     /// ephemeral half. No user id is ever put on the wire.
     UpdateCursor {
         pos: CursorPosition,
+        told: CaretAudience,
     },
 
     // -- Local history (`features/ambre-spec-prose-undo.md`) --

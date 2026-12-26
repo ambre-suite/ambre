@@ -161,6 +161,16 @@ pub(crate) trait Queue<A, P: ChannelPlane> {
     fn flush(&self) -> SendOutcome;
     fn held(&self) -> Count<HeldCommands>;
     fn ask_write(&self, document_id: Id<Document>) -> bool;
+    fn right_to(&self, document_id: Id<Document>) -> WriteRight;
+}
+
+/// What the role of the user lets a page do to its document (`BUS-050`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WriteRight {
+    /// The user may change it, or no role is known yet.
+    Granted,
+    /// The user may only read it.
+    Refused,
 }
 
 /// The queue's sender and what the lane holds for it, oldest first.
@@ -177,11 +187,19 @@ impl<S, Q: ChannelPlane> Held<S, Q> {
     /// Whether the user may write `document_id`. A `false` is kept as an
     /// attempt for the shell to tell.
     fn may_write(&self, document_id: Id<Document>) -> bool {
-        let refused = self.read_only.borrow().contains(&document_id);
-        if refused {
+        let right = self.right(document_id);
+        if right == WriteRight::Refused {
             self.attempt.set(Attempt::Untold);
         }
-        !refused
+        right == WriteRight::Granted
+    }
+
+    fn right(&self, document_id: Id<Document>) -> WriteRight {
+        if self.read_only.borrow().contains(&document_id) {
+            WriteRight::Refused
+        } else {
+            WriteRight::Granted
+        }
     }
 
     /// Run `f` over the held commands. `f` sends on the queue and calls back
@@ -237,6 +255,10 @@ where
 
     fn ask_write(&self, document_id: Id<Document>) -> bool {
         self.may_write(document_id)
+    }
+
+    fn right_to(&self, document_id: Id<Document>) -> WriteRight {
+        self.right(document_id)
     }
 }
 
@@ -341,6 +363,12 @@ impl<A, P: ChannelPlane> Outbox<A, P> {
     /// letters typed there would otherwise be drawn, then refused.
     pub fn ask_write(&self, document_id: Id<Document>) -> bool {
         self.to_logic.ask_write(document_id)
+    }
+
+    /// The right of the user on `document_id`, with no attempt behind the
+    /// question: the shell tells nothing.
+    pub fn right_to(&self, document_id: Id<Document>) -> WriteRight {
+        self.to_logic.right_to(document_id)
     }
 
     /// Offer the held commands to the queue, oldest first, whichever sender

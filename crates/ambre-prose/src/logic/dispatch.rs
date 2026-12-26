@@ -578,7 +578,7 @@ impl ProseState {
             }
             ProseCommand::EnableTrackChanges { mode } => self.enable_track_changes(mode),
             ProseCommand::Suggestion(verdict) => self.decide_suggestions(verdict),
-            ProseCommand::UpdateCursor { pos } => self.update_cursor(&pos),
+            ProseCommand::UpdateCursor { pos, told } => self.update_cursor(&pos, told),
             ProseCommand::Undo => self.apply_history(HistoryStep::Undo),
             ProseCommand::Redo => self.apply_history(HistoryStep::Redo),
             // The native header needs the identity the registry holds. So the

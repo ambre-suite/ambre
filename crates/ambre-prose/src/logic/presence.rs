@@ -25,7 +25,7 @@ use ambre_core::Payload;
 use crate::logic::document;
 use crate::logic::outcome::{ProseOutcome, tree_id};
 use crate::message::{
-    BlockId, CursorPosition, PresencePayload, ProseEvent, RemoteCursor, SampledCaret,
+    BlockId, CaretAudience, CursorPosition, PresencePayload, ProseEvent, RemoteCursor, SampledCaret,
 };
 
 use super::ProseState;
@@ -68,7 +68,11 @@ impl ProseState {
     /// The local caret is drawn by the view itself, so nothing repaints here.
     /// The display name is stamped by this thread, which already holds it; it is
     /// cosmetic and decides nothing (`PRESENCE-004`).
-    pub(super) fn update_cursor(&mut self, pos: &CursorPosition) -> ProseOutcome {
+    pub(super) fn update_cursor(
+        &mut self,
+        pos: &CursorPosition,
+        told: CaretAudience,
+    ) -> ProseOutcome {
         let Some(cursor) = self.cursor_at(&tree_id(pos.block_id), pos.offset) else {
             // A caret in a block this document does not carry is no caret at
             // all, and a frame is best-effort: the next sample corrects it.
@@ -77,6 +81,9 @@ impl ProseState {
         // A picture chosen from a file lands after the block the caret sits
         // in (`PROSE-FEAT-485`).
         self.caret = Some(tree_id(pos.block_id));
+        if told == CaretAudience::LogicAlone {
+            return ProseOutcome::nothing();
+        }
         let anchor = pos.anchor.and_then(|(block_id, offset)| {
             self.cursor_at(&tree_id(block_id), offset)
                 .map(|cursor| (block_id, Payload::new(cursor.encode())))

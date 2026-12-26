@@ -111,6 +111,7 @@ fn at_places(block: BlockId, start: u32, end: u32) -> Vec<ProseCommand> {
                 offset: pos,
                 anchor: Some(focus),
             },
+            told: crate::message::CaretAudience::Peers,
         },
         ProseCommand::CopyRange {
             ticket: ambre_bus::CopyTicket::FIRST,

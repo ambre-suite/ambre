@@ -58,7 +58,7 @@ pub use annotation::{
 pub use axes::{DocChar, Page, TextAck, TextChangeSeq};
 pub use band::{BandSet, BandState, DateFieldFormat, EditMode, FirstPage, HeaderField, HfTarget};
 pub use block::{BlockId, BlockInit, BlockType, ListStyle, StyleId, TypedMarker, stored_code_lang};
-pub use command::ProseCommand;
+pub use command::{CaretAudience, ProseCommand};
 pub use count::{Graphemes, Paragraphs, WordCount, Words};
 pub use event::{BlockSeat, ChangeOrigin, ProseEvent, SharedLayout, TextEdit, TextMove, TextStep};
 pub use find::{FindMatch, FindOptions, FindRefusal, FindReveal, PatternKind};

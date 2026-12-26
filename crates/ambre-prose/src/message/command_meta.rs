@@ -378,7 +378,7 @@ impl fmt::Debug for ProseCommand {
                 kind,
             } => fields!("InsertCrossRef", block_id, pos, target_block_id, kind),
             Self::FollowCrossRef { block_id, pos } => fields!("FollowCrossRef", block_id, pos),
-            Self::UpdateCursor { pos } => fields!("UpdateCursor", pos),
+            Self::UpdateCursor { pos, told } => fields!("UpdateCursor", pos, told),
             Self::Undo => f.write_str("Undo"),
             Self::Redo => f.write_str("Redo"),
             Self::Interop(command) => f.debug_tuple("Interop").field(command).finish(),
