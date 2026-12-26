@@ -427,7 +427,7 @@ pub(crate) enum Confirmers {
     #[default]
     Unchecked,
     /// The keys of the present members, and the keys of the present owners.
-    Granted(ConfirmerKeys),
+    Granted(Box<ConfirmerKeys>),
 }
 
 /// What an anchored log grants a confirmer.
@@ -496,7 +496,7 @@ impl Confirmers {
             return Self::Unchecked;
         }
         let present = || log.held.values().filter(|held| held.present);
-        Self::Granted(ConfirmerKeys {
+        Self::Granted(Box::new(ConfirmerKeys {
             present: present().map(|held| held.key).collect(),
             binders: log.binders.clone(),
             owner_binders: log.owner_binders.clone(),
@@ -505,7 +505,7 @@ impl Confirmers {
                 .map(|held| held.key)
                 .collect(),
             standing: log.standing_in(document),
-        })
+        }))
     }
 
     /// [`Self::of_in`] in the document of the log itself.
@@ -521,13 +521,13 @@ impl Confirmers {
         members: HashMap<FixedBytes<PublicKey>, HashSet<FixedBytes<PublicKey>>>,
         owners: HashSet<FixedBytes<PublicKey>>,
     ) -> Self {
-        Self::Granted(ConfirmerKeys {
+        Self::Granted(Box::new(ConfirmerKeys {
             present: members.keys().copied().collect(),
             binders: members,
             owner_binders: HashMap::new(),
             owners,
             standing: Vec::new(),
-        })
+        }))
     }
 
     /// Whether a confirmation `confirmer` signed may stand for a member other
@@ -535,10 +535,11 @@ impl Confirmers {
     /// as a present member (`AUTHOR-030`, `AUTHOR-035`). A present owner on
     /// either side counts (`AUTHOR-036`). Otherwise neither one bound the
     /// other along the whole chain of bindings (`AUTHOR-034`, `AUTHOR-041`).
-    /// And the chain above the confirmer reaches a present owner, or a
-    /// binding a key signed while it was an owner, without passing through
-    /// the author (audit `W607`). So the members an owner invited still
-    /// confirm for each other once that owner left or lost the role.
+    ///
+    /// The chain above the confirmer also reaches an owner without passing
+    /// through the author (audit `W607`). A present owner counts, and so does
+    /// one that signed the binding while it held the role. So the members an
+    /// owner invited still confirm for each other once that owner is gone.
     ///
     /// A past member whose removal names `blob` as standing counts for that
     /// blob as they did before it, on either side (`SYNC-401`).
