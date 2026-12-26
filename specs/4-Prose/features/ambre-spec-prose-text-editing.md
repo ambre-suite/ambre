@@ -90,7 +90,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-028` | `POST` | A remote change MUST shift the pending draft by what it applied at or before the draft position. | this spec section 3 | `ambre_prose::ui::input_tests::a_remote_insertion_before_the_draft_shifts_it`; `ambre_prose::logic::convergence_tests::a_change_tells_the_view_what_it_did_to_the_text` -- the runs the view shifts by | none | verified |
 | `PROSE-UI-143` | `POST` | The draft MUST be dropped only when the block it is anchored in, or a block holding it, is deleted. | this spec section 3 | `ambre_prose::ui::input_tests::the_draft_is_dropped_only_with_its_block`; `::deleting_a_table_drops_the_draft_in_its_cell` | none | verified |
 | `PROSE-UI-178` | `POST` | When that block is deleted, the caret MUST collapse to the nearest confirmed position. | this spec section 3 | `ambre_prose::ui::input_tests::the_caret_of_a_deleted_block_collapses_beside_it`; `::deleting_a_table_drops_the_draft_in_its_cell`; `::a_caret_in_a_cell_deletes_and_never_goes_missing` -- cells emptied put it in the first one, and a row deleted puts it beside the table | none | verified |
-| `PROSE-UI-182` | `POST` | An edit sent before the view took a concurrent change MUST land where it was typed, and the view and the document MUST end on one text. | this spec section 3 | `ambre_prose::ui::input_tests::typing_in_flight_and_a_remote_deletion_land_on_one_text`; `::a_remote_insertion_before_the_draft_shifts_it`; `::a_word_typed_after_an_undone_deletion_stays_whole` -- an undo tells the view what it put back; `ambre_prose::logic::document::rebase::tests::both_orders_land_on_one_text` | none | verified |
+| `PROSE-UI-182` | `POST` | An edit sent before the view took a concurrent change MUST land where it was typed, and the view and the document MUST end on one text. | this spec section 3 | `ambre_prose::ui::input_tests::typing_in_flight_and_a_remote_deletion_land_on_one_text`; `::a_remote_insertion_before_the_draft_shifts_it`; `::a_word_typed_after_an_undone_deletion_stays_whole` -- an undo tells the view what it put back; `ambre_prose::ui::input_tests::race::the_view_the_document_and_the_peer_end_on_one_text`; `::every_letter_typed_over_a_selection_is_kept` -- a peer types, deletes and adds a note meanwhile; `::a_paste_crosses_a_deletion_of_a_peer_and_lands_whole`; `ambre_prose::logic::document::rebase::tests::both_orders_land_on_one_text` | none | verified |
 | `PROSE-UI-183` | `FRAME` | Input that follows a split or a deletion across blocks MUST wait until the document has taken it, and MUST then land in the text it left. | this spec section 3 | `ambre_prose::ui::input_tests::typing_right_after_enter_lands_in_the_new_paragraph`; `ambre_belt::prose::tests::enter_splits_a_paragraph_and_backspace_joins_it_back` -- browser tier: `Enter` and three keys sent in one action, then the Markdown export reads the keys at the start of the new paragraph | none | verified |
 | `PROSE-UI-502` | `FRAME` | Input that follows a command which adds or removes a block, an undo or a redo MUST wait for its answer, whichever control sent it. | this spec section 3; `PROSE-UI-183` | `ambre_prose::ui::input_tests::a_letter_typed_right_after_an_undo_lands_where_it_puts_the_caret`; `::a_letter_typed_right_after_a_table_is_deleted_is_kept`; `::a_letter_typed_right_after_a_cell_is_emptied_is_kept`; `::a_control_pressed_during_a_wait_keeps_its_turn`; `::a_command_that_moves_no_block_leaves_during_a_wait`; `ambre_prose::ui::input_tests::refresh::every_command_that_changes_the_blocks_holds_the_inputs_after_it`; `ambre_app::host::prose::view::tests::a_letter_after_a_command_of_a_control_waits_for_it` -- wasm tier: each command, then a letter before the next frame | none | verified |
 | `PROSE-UI-198` | `FAIL` | Input held past its bound MAY lose a key or a pointer input, and MUST NOT lose text: a run typed or committed MUST join the text held before it. | this spec section 3 | `ambre_prose::ui::input_tests::held_text_is_never_dropped` | none | verified |
@@ -147,8 +147,11 @@ impl DraftBuffer {
     pub fn confirm(&mut self, seq: Seq<TextAck>);
     /// A layout was taken: the confirmed entries leave.
     pub fn laid(&mut self);
-    /// Carry every entry over a collaborator's change (`PROSE-UI-028`).
-    pub fn shift(&mut self, edits: &[TextEdit]);
+    /// Take each entry from its command in flight, which a collaborator's change
+    /// moved (`PROSE-UI-028`).
+    pub fn follow(&mut self, inflight: impl Iterator<Item = (Seq<TextAck>, TextEdit)>);
+    /// The document did not do what the command `seq` drew.
+    pub fn refuse(&mut self, seq: Seq<TextAck>);
     /// The text a block shows: the entries laid over the text of the layout in force.
     pub fn text_of(&self, block: BlockId, laid: &str) -> String;
     pub fn clear(&mut self);
@@ -194,7 +197,7 @@ carries. Anything else erases keystrokes the user is still typing.
 | The change that arrived | The draft |
 |---|---|
 | carries no delta -- a media download, presence, any content-free event | untouched (`PROSE-UI-027`) |
-| confirms the local edit | each entry taken as drawn is kept until a layout carries it (`PROSE-UI-005`); one not taken as drawn empties the draft, and the Logic thread redraws |
+| confirms the local edit | each entry taken as drawn is kept until a layout carries it (`PROSE-UI-005`); one not taken as drawn leaves the draft, and the Logic thread redraws it |
 | touches other blocks, or this one from another peer | reanchored over the applied shift (`PROSE-UI-028`) |
 | deleted the anchored block | dropped, the caret collapses to the confirmed position (`PROSE-UI-143`) |
 
@@ -203,7 +206,8 @@ The Logic thread numbers each change the view did not draw and keeps it until th
 applied it. An insertion or a deletion is transformed through the changes its sender had not seen,
 and each of those through it. The view transforms what it receives through its own edits still in
 flight, so both sides end on one text (`PROSE-UI-182`). At one position, the Logic thread's
-insertion goes first.
+insertion goes first. A deletion grows by what a peer typed inside it, in the draft as in flight.
+One a peer's deletion emptied is answered all the same, since the view counts the answers.
 
 A split or a deletion across blocks moves its positions through the same changes and is not
 transformed. The view then holds its input until the Logic thread answers a sync, and replays it

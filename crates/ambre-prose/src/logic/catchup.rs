@@ -159,10 +159,13 @@ impl CatchUp {
             ChangeSource::Import => Prediction::None,
         };
         use crate::message::ChangeOrigin;
+        let edits = rebase::joined(edits);
         let (origin, edits) = match prediction {
             Prediction::None => (ChangeOrigin::Remote, edits),
             Prediction::Barrier => (ChangeOrigin::Local, edits),
-            Prediction::Text(drawn) if drawn == edits => (ChangeOrigin::Local, edits),
+            Prediction::Text(drawn) if rebase::joined(drawn.clone()) == edits => {
+                (ChangeOrigin::Local, edits)
+            }
             // The document did not do what the view drew: take the drawing
             // back, then show what it did.
             Prediction::Text(drawn) => {
@@ -210,7 +213,7 @@ impl ProseState {
                     delta: Delta::<DocChar>::from_len(n),
                 };
                 let Some(edit) = sync.rebase(drawn) else {
-                    return Err(ProseOutcome::nothing());
+                    return Err(self.nothing_left());
                 };
                 sync.predicting =
                     Prediction::Text(if n.is_zero() { Vec::new() } else { vec![edit] });
@@ -234,7 +237,7 @@ impl ProseState {
                 };
                 // Everything it was to delete is gone already.
                 let Some(edit) = sync.rebase(drawn) else {
-                    return Err(ProseOutcome::nothing());
+                    return Err(self.nothing_left());
                 };
                 sync.predicting = Prediction::Text(vec![edit]);
                 ProseCommand::DeleteText {
@@ -300,7 +303,6 @@ impl ProseState {
             }
             // A paste over a selection takes the place of the deletion the
             // view sent before it, so its range moves as that deletion did.
-            // A paste at a caret passes as it came.
             ProseCommand::Paste {
                 at,
                 over: Some(over),
@@ -321,6 +323,19 @@ impl ProseState {
                     payload,
                 }
             }
+            ProseCommand::Paste {
+                at,
+                over: None,
+                text,
+                html,
+                payload,
+            } => ProseCommand::Paste {
+                at: (at.0, sync.position(at.1, at.0)),
+                over: None,
+                text,
+                html,
+                payload,
+            },
             // A range the view does not draw: its ends move through what the
             // view had not seen. Text typed at its end stays outside it
             // (`PROSE-UI-185`).
@@ -508,13 +523,10 @@ impl ProseState {
     }
 
     /// What is left of a text command that wrote nothing: the view drew it,
-    /// so it takes the drawing back.
+    /// so it takes the drawing back. One it drew nothing for is
+    /// acknowledged all the same, since the view counts the answers.
     pub(super) fn settle(&mut self, outcome: &mut ProseOutcome) {
-        let prediction = std::mem::take(&mut self.catchup.predicting);
-        if let Prediction::Text(drawn) = prediction
-            && !drawn.is_empty()
-        {
-            self.catchup.predicting = Prediction::Text(drawn);
+        if matches!(self.catchup.predicting, Prediction::Text(_)) {
             let (origin, seq, acked, edits) = self.catchup.stamp(ChangeSource::Command, Vec::new());
             outcome.display.push(ProseEvent::TextChanged {
                 origin,
@@ -524,6 +536,14 @@ impl ProseState {
                 removed: Vec::new(),
             });
         }
+    }
+
+    /// The answer to a text command a concurrent change left nothing of.
+    fn nothing_left(&mut self) -> ProseOutcome {
+        self.catchup.predicting = Prediction::Text(Vec::new());
+        let mut outcome = ProseOutcome::nothing();
+        self.settle(&mut outcome);
+        outcome
     }
 }
 
