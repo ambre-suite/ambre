@@ -85,9 +85,10 @@ BUDGET = 4_080_000
 # held 12,750,000 by the owner's ruling of 2026-12-23. By the owner's ruling of
 # 2026-12-25, Main now holds 13,050,000 and Sync 1,600,000, once for every
 # story left in the MVP. A trim at the end of the MVP follows.
+# 2026-12-26: Sync holds 1,650,000, since a ceiling stops no story of the MVP.
 CEILINGS = {
     "Main": 13_050_000,
-    "Sync": 1_600_000,
+    "Sync": 1_650_000,
 }
 
 # The brotli budget of each lazy artefact, its row of `ambre-spec-budgets.md

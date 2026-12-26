@@ -651,6 +651,11 @@
 | the trash and the copy of a document, before their screens | +50 000 | -1 600 |
 | the sessions of a user, before their screen | not measured alone | +14 000 |
 
+* **The ceiling of Sync goes from 1 600 000 to 1 650 000, by a ruling of the owner of 2026-12-26.** A
+  ceiling stops no story of the release. Two stories took the room: the signed departure from a space, and
+  the channel log that stays open after it. Sync now reads 1 616 383 raw bytes under `just size`. It
+  read 1 598 185 the same day before them.
+
 * **Four copies leave Main, 2026-12-26.** The open branches, merged for the measure, read 13 189 966
   raw bytes, 139 966 over the ceiling. Each cut below keeps the behaviour, and each figure is a
   `wasm-release` build through wasm-bindgen on top of the row before. Brotli lost 39 704 in all,
@@ -1613,6 +1618,7 @@
 | Murmure segment, at its close | 5000 messages or 2 MB of snapshot, whichever comes first | Bounds the first display of a channel and every final snapshot. Measured with chat-length bodies: 5000 messages make a snapshot of 879 KB, 581 KB shallow, so the message count binds first |
 | Murmure members before an `@channel` asks for confirmation | 10 | Past it, one `@channel` notifies enough people to warrant a second thought. A first estimate, to measure against use (`MURMURE-231`) |
 | Murmure members past which a channel defaults to the mentions level | 30 | A busy room would otherwise wake every member for every line. `MENTIONS_DEFAULT_MEMBERS` in `ambre_core::push`. A first estimate (`PUSH-001`) |
+| Murmure channels one removal from a space signs for | 256 | `SPACE_REMOVALS_MAX` in `ambre-protocol` (`SRV-491`, `SYNC-404`). With 16 caps and 8 names in each entry, the request weighs 320 317 bytes, for the 2 MB the relay reads. The relay lands it in about 0.8 s, in a debug build on a local database, read on 2026-12-26 |
 | Push subscriptions of one account | 16 | `SUBSCRIPTIONS_PER_ACCOUNT` in `ambre_server::db::push`: one per browser of the user. A new one past it replaces the oldest, so a lost device ages out. A first estimate (`PUSH-004`) |
 | Sessions one list answers | 100 | `SESSIONS_LISTED` in `ambre_server::db::sessions`: the latest used first. The end of all the others ends each one, listed or not. A first estimate (`SRV-465`) |
 | Pushes the relay holds before it sends them | 1 024 | `QUEUE_CAPACITY` in `ambre_server::push::send`. A message past it wakes no device, and the store of the message never waits for room. A first estimate (`PUSH-016`) |
