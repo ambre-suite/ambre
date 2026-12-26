@@ -411,6 +411,9 @@ pub(crate) struct Log {
     /// The keys that signed a binding of each key, every binding kept
     /// (`AUTHOR-034`).
     pub(super) binders: HashMap<FixedBytes<PublicKey>, HashSet<FixedBytes<PublicKey>>>,
+    /// The keys of [`Self::binders`] that held the role of owner as they
+    /// signed the binding of another member (`AUTHOR-041`).
+    pub(super) owner_binders: HashMap<FixedBytes<PublicKey>, HashSet<FixedBytes<PublicKey>>>,
     /// The document whose log this is.
     #[cfg(test)]
     pub(super) document: Id<Document>,

@@ -439,6 +439,9 @@ pub(crate) struct ConfirmerKeys {
     /// binding kept. A key no longer present stays, since the chains of
     /// bindings run through it (`AUTHOR-041`).
     binders: HashMap<FixedBytes<PublicKey>, HashSet<FixedBytes<PublicKey>>>,
+    /// The keys of `binders` that were an owner as they signed, present or
+    /// not.
+    owner_binders: HashMap<FixedBytes<PublicKey>, HashSet<FixedBytes<PublicKey>>>,
     /// The key of each present member whose role is owner.
     owners: HashSet<FixedBytes<PublicKey>>,
     /// The snapshots of the document a removal names as standing
@@ -451,16 +454,17 @@ impl ConfirmerKeys {
     /// `from`, or bound a key that bound it, and so on. A key never reaches
     /// itself through its own binding.
     fn bound_by(&self, from: &FixedBytes<PublicKey>, to: &FixedBytes<PublicKey>) -> bool {
-        self.climbs(from, |key| key == to, None)
+        self.climbs(from, |_, binder| binder == to, None)
     }
 
-    /// Whether the chain of bindings above `from` meets a key `found` names,
-    /// passing through no key equal to `avoid`. Each key is visited once, so
+    /// Whether the chain of bindings above `from` meets a binding `found`
+    /// names, passing through no key equal to `avoid`. `found` reads the key
+    /// bound, then the key that bound it. Each key is visited once, so
     /// a cycle of bindings ends the climb.
     fn climbs(
         &self,
         from: &FixedBytes<PublicKey>,
-        found: impl Fn(&FixedBytes<PublicKey>) -> bool,
+        found: impl Fn(&FixedBytes<PublicKey>, &FixedBytes<PublicKey>) -> bool,
         avoid: Option<&FixedBytes<PublicKey>>,
     ) -> bool {
         let mut seen: HashSet<FixedBytes<PublicKey>> = HashSet::from([*from]);
@@ -470,7 +474,7 @@ impl ConfirmerKeys {
                 if Some(binder) == avoid || !seen.insert(*binder) {
                     continue;
                 }
-                if found(binder) {
+                if found(&key, binder) {
                     return true;
                 }
                 frontier.push(*binder);
@@ -495,6 +499,7 @@ impl Confirmers {
         Self::Granted(ConfirmerKeys {
             present: present().map(|held| held.key).collect(),
             binders: log.binders.clone(),
+            owner_binders: log.owner_binders.clone(),
             owners: present()
                 .filter(|held| held.role == Role::Owner)
                 .map(|held| held.key)
@@ -519,6 +524,7 @@ impl Confirmers {
         Self::Granted(ConfirmerKeys {
             present: members.keys().copied().collect(),
             binders: members,
+            owner_binders: HashMap::new(),
             owners,
             standing: Vec::new(),
         })
@@ -529,8 +535,10 @@ impl Confirmers {
     /// as a present member (`AUTHOR-030`, `AUTHOR-035`). A present owner on
     /// either side counts (`AUTHOR-036`). Otherwise neither one bound the
     /// other along the whole chain of bindings (`AUTHOR-034`, `AUTHOR-041`).
-    /// And the chain above the confirmer reaches a present owner without
-    /// passing through the author (audit `W607`).
+    /// And the chain above the confirmer reaches a present owner, or a
+    /// binding a key signed while it was an owner, without passing through
+    /// the author (audit `W607`). So the members an owner invited still
+    /// confirm for each other once that owner left or lost the role.
     ///
     /// A past member whose removal names `blob` as standing counts for that
     /// blob as they did before it, on either side (`SYNC-401`).
@@ -556,12 +564,19 @@ impl Confirmers {
                 let owner = |key: &FixedBytes<PublicKey>| {
                     keys.owners.contains(key) || stood(key) == Some(Role::Owner)
                 };
+                let rooted = |bound: &FixedBytes<PublicKey>, binder: &FixedBytes<PublicKey>| {
+                    owner(binder)
+                        || keys
+                            .owner_binders
+                            .get(bound)
+                            .is_some_and(|owners| owners.contains(binder))
+                };
                 if owner(author) || owner(confirmer) {
                     return true;
                 }
                 !keys.bound_by(confirmer, author)
                     && !keys.bound_by(author, confirmer)
-                    && keys.climbs(confirmer, owner, Some(author))
+                    && keys.climbs(confirmer, rooted, Some(author))
             }
         }
     }

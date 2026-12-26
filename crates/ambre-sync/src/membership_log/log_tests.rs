@@ -318,6 +318,69 @@ fn no_pair_along_a_chain_of_bindings_confirms_for_the_other() {
     assert!(granted.admits(&m3.public(), &bob.public(), None));
 }
 
+/// Holds `AUTHOR-041` once the first owner is gone. Alice invites Bob and
+/// Carol as editors and names Dan an owner. Then she leaves, or Dan demotes
+/// her. Bob still counts for Carol, and he did not before. Eve, whom Alice
+/// invites after her demotion, counts for nobody: that binding roots nothing.
+#[test]
+fn the_members_a_past_owner_invited_still_confirm_for_each_other() {
+    let [alice, bob, carol, dan, eve] = [1, 2, 3, 4, 5].map(Person::new);
+    let mut named = created(&alice, &bob);
+    append(
+        &mut named,
+        &alice,
+        &carol,
+        MembershipAct::Invite,
+        Role::Editor,
+    );
+    append(
+        &mut named,
+        &alice,
+        &dan,
+        MembershipAct::Invite,
+        Role::Editor,
+    );
+    append(
+        &mut named,
+        &alice,
+        &dan,
+        MembershipAct::ChangeRole,
+        Role::Owner,
+    );
+    let mut left = named.clone();
+    append(
+        &mut left,
+        &alice,
+        &alice,
+        MembershipAct::Revoke,
+        Role::Owner,
+    );
+    let mut demoted = named;
+    append(
+        &mut demoted,
+        &dan,
+        &alice,
+        MembershipAct::ChangeRole,
+        Role::Editor,
+    );
+    append(
+        &mut demoted,
+        &alice,
+        &eve,
+        MembershipAct::Invite,
+        Role::Editor,
+    );
+    for log in [&left, &demoted] {
+        let walked = walk(log);
+        assert_eq!(walked.walked_head().position, place_after(log.len()));
+        let granted = Confirmers::of(&walked);
+        assert!(granted.admits(&bob.public(), &carol.public(), None));
+        assert!(!granted.admits(&eve.public(), &carol.public(), None));
+        // She bound him herself, so the pair joins as before.
+        assert!(!granted.admits(&bob.public(), &alice.public(), None));
+    }
+}
+
 /// `AUTHOR-036`, the owner's ruling of 2026-11-19: Alice, the owner,
 /// invited Bob, and Bob's key confirms a snapshot Alice authored. An
 /// owner demoted to editor loses the exemption.

@@ -29,6 +29,7 @@ impl Log {
             authors: HashSet::new(),
             bound: HashMap::new(),
             binders: HashMap::new(),
+            owner_binders: HashMap::new(),
             #[cfg(test)]
             document,
             caps: HashMap::new(),
@@ -99,6 +100,18 @@ impl Log {
                     MembershipAct::Create | MembershipAct::Invite | MembershipAct::SelfJoin
                 ) {
                     log.binders.entry(entry.member_key).or_default().insert(key);
+                    // An owner who leaves or loses the role later still
+                    // stands behind this binding (`AUTHOR-041`).
+                    let by_owner = log
+                        .held
+                        .get(&entry.author)
+                        .is_some_and(|held| held.present && held.role == Role::Owner);
+                    if by_owner && key != entry.member_key {
+                        log.owner_binders
+                            .entry(entry.member_key)
+                            .or_default()
+                            .insert(key);
+                    }
                 }
             }
             // A revoke its member signed is a departure (`SYNC-127`). Its
