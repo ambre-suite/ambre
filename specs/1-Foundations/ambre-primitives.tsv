@@ -2033,8 +2033,8 @@ ambre-prose | src/logic/layout/run_shaping.rs | crate::logic::layout::run_shapin
 ambre-prose | src/logic/layout/run.rs | crate::logic::layout::run | ParleyRunData::text() | ret | &str	free-text	the text the glyphs were shaped from, whose graphemes the caret walks
 ambre-prose | src/logic/layout/run_shaping.rs | crate::logic::layout::run_shaping | ParleyRunData::with_window((text,marks)) | param | (&str,&[MarkedSpan])	free-text	a block's text after an edit with its marked spans, the window shaped from it
 ambre-prose | src/logic/layout/shaped.rs | crate::logic::layout::shaped | ShapedLayout::carries() | ret | bool	generic	whether the shaped window carries a block
-ambre-prose | src/logic/layout/shaped.rs | crate::logic::layout::shaped | ShapedLayout.markers | field | HashMap<TreeID,(String,Px<Doc>)>	free-text	the marker text each list item of the window draws, which a reader reads, and where it starts
-ambre-prose | src/logic/layout/shaped.rs | crate::logic::layout::shaped | ShapedLayout::with_markers(markers) | param | HashMap<TreeID,(String,Px<Doc>)>	free-text	the marker text each list item of the window draws, which a reader reads, and where it starts
+ambre-prose | src/logic/layout/shaped.rs | crate::logic::layout::shaped | ShapedLayout.markers | field | HashMap<TreeID,(String,super::markers::ListMark)>	free-text	the marker text each list item of the window draws, which a reader reads, and where it starts
+ambre-prose | src/logic/layout/shaped.rs | crate::logic::layout::shaped | ShapedLayout::with_markers(markers) | param | HashMap<TreeID,(String,super::markers::ListMark)>	free-text	the marker text each list item of the window draws, which a reader reads, and where it starts
 ambre-prose | src/logic/layout/run.rs | crate::logic::layout::run | ShapedRun::marked(text) | param | &str	free-text	the text a layout was shaped from, with its bold and italic spans
 ambre-prose | src/logic/layout/run.rs | crate::logic::layout::run | ShapedRun::new(text) | param | &str	free-text	the text a layout was shaped from
 ambre-prose | src/logic/layout/run.rs | crate::logic::layout::run | ShapedRun::styled(text) | param | &str	free-text	the text a layout was shaped from, in a recorded style
@@ -3277,7 +3277,7 @@ ambre-prose | src/logic/layout/tabs.rs | crate::logic::layout::tabs | cells_of(t
 ambre-prose | src/logic/layout/tabs.rs | crate::logic::layout::tabs | spacing_of(text) | param | &str	free-text	the text a paragraph's layout was shaped from, its tabs read as spaces
 ambre-prose | src/logic/layout/markers.rs | crate::logic::layout::markers | marker_plain() | ret | String	free-text	the plain marker text a list item draws, which a reader reads
 ambre-prose | src/logic/layout/markers.rs | crate::logic::layout::markers | marker_text() | ret | String	free-text	the marker text a list item draws, which a reader reads
-ambre-prose | src/logic/layout/markers.rs | crate::logic::layout::markers | markers() | ret | HashMap<TreeID,(String,Px<Doc>)>	free-text	the marker text each list item draws, which a reader reads, and where it starts
+ambre-prose | src/logic/layout/markers.rs | crate::logic::layout::markers | markers() | ret | HashMap<TreeID,(String,ListMark)>	free-text	the marker text each list item draws, which a reader reads, and where it starts
 ambre-prose | src/ui/slash.rs | crate::ui::slash | SlashMenuState.items | field | IdxVec<SlashChoice,&'static str>	free-text	the labels of the slash menu entries
 ambre-logic | src/data/export.rs | crate::data::export | PDF_STEM | const | &str	free-text	a stem the suite names itself
 ambre-toile | src/logic/state/export.rs | crate::logic::state::export | BOARD_STEM | const | &str	free-text	a stem the suite names itself
