@@ -226,6 +226,9 @@ pub struct ProseState {
     pub(super) stamped_counter: ambre_core::OpCounter,
     /// The blocks written to since the last layout, whoever wrote them.
     pub(super) touched: touched::Touched,
+    /// The cells last reported as hiding a text under a merge
+    /// (`PROSE-FEAT-491`).
+    pub(super) masked: Vec<TreeID>,
     /// The roots the document holds, so a read opens none it lacks
     /// (`PROSE-142`).
     pub(super) roots: Roots,
@@ -402,6 +405,7 @@ impl ProseState {
             find: None,
             stamped_counter,
             touched,
+            masked: Vec::new(),
             roots,
             catchup: catchup::CatchUp::default(),
             shown_style: None,
