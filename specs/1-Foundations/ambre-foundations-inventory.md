@@ -31,7 +31,7 @@
 | `kinetic-scroll` | A finger moves the view the same way in every editor. | implemented | 15 |  |
 | `locale` | A document carries one language tag, so two collaborators on differently configured machines read the same number, the same currency and the same date. | implemented | 23 |  |
 | `media` | A picture in a document travels apart from it. | implemented | 21 |  |
-| `op-authorship` | Who wrote each operation of a document. | implemented | 48 |  |
+| `op-authorship` | Who wrote each operation of a document. | implemented | 50 |  |
 | `pdf-export` | A user hands a document to someone who has no Ambre, and the file looks like the screen. | implemented | 21 |  |
 | `profile` | The avatar that stands for a user in every application: a picture the user chooses, or their initials on their identity colour. | implemented | 12 |  |
 | `push` | The relay wakes a device whose every tab is closed. | implemented | 30 |  |
@@ -69,4 +69,4 @@
 | `machine-access` | A program reads or writes a sheet, a board, a text or a conversation only as a sealed client. | design-only | 34 |  |
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 
-**53 features: 30 implemented, 21 partial, 2 design-only. 2798 contract rows, 18 loose.**
+**53 features: 30 implemented, 21 partial, 2 design-only. 2800 contract rows, 18 loose.**

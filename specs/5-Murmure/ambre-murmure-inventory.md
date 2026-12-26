@@ -16,7 +16,7 @@
 | Feature | Scope | State | Rows | Loose |
 | :--- | :--- | :--- | ---: | ---: |
 | `murmure-composer` | The field where a member writes. | implemented | 64 |  |
-| `murmure-engine` | A channel opens, shows its latest messages, and carries what the user writes to every member. | implemented | 21 |  |
+| `murmure-engine` | A channel opens, shows its latest messages, and carries what the user writes to every member. | implemented | 22 |  |
 | `murmure-keyboard` | No frequent action in Murmure needs the mouse. | implemented | 21 |  |
 | `murmure-mentions` | A member names another in a message with `@`. | implemented | 24 |  |
 | `murmure-messages` | A member writes a message, edits it, or deletes it. | implemented | 37 |  |
@@ -45,4 +45,4 @@
 | `murmure-link-previews` | A link in a message shows a preview: the title and image of a web page, or the name of an Ambre document. | design-only | 8 |  |
 | `murmure-moderation` | A moderator removes the message of another member. | design-only | 10 |  |
 
-**29 features: 10 implemented, 14 partial, 5 design-only. 907 contract rows, 0 loose.**
+**29 features: 10 implemented, 14 partial, 5 design-only. 908 contract rows, 0 loose.**
