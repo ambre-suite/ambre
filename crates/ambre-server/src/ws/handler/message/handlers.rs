@@ -1,58 +1,11 @@
 // ambre-server/src/ws/handler/message/handlers.rs
 use super::push_wake::{Posting, wake_devices};
+use super::refusals::{delta_refusal, refusal, refuse_delta, refuse_fenced};
 use super::*;
 
 // Per-message WebSocket handlers (subscribe/update/ephemeral) and their unit
 // tests. The replay answers in `replay.rs`, the membership checks in
 // `access.rs`.
-
-/// The answer to a refused wire message: its code and its document alone
-/// (`SRV-183`). The detail reaches the log at debug, never the wire.
-pub(crate) fn refusal(document_id: Option<Id<Document>>, code: RefusalCode) -> WsServerMsg {
-    WsServerMsg::Error { document_id, code }
-}
-
-/// Sends [`refusal`] and logs `detail`, which holds no content (`SRV-170`).
-pub(crate) async fn refuse(
-    outbound_tx: &mpsc::Sender<StoredPayload>,
-    document_id: Option<Id<Document>>,
-    code: RefusalCode,
-    detail: &str,
-) {
-    tracing::debug!(?document_id, %code, detail, "wire message refused");
-    let _ = outbound_tx
-        .send(StoredPayload::server_msg(&refusal(document_id, code)))
-        .await;
-}
-
-/// The answer to a delta refused before it took a sequence number: its
-/// document, its signature and its code (`SRV-185`). The author learns which
-/// edit the relay lacks.
-pub(crate) fn delta_refusal(update: &ambre_protocol::Update, code: RefusalCode) -> WsServerMsg {
-    WsServerMsg::DeltaRefused {
-        document_id: update.public_data.document_id,
-        signature: update.signature,
-        code,
-    }
-}
-
-/// Sends [`delta_refusal`] and logs `detail`, which holds no content
-/// (`SRV-170`).
-async fn refuse_delta(
-    outbound_tx: &mpsc::Sender<StoredPayload>,
-    update: &ambre_protocol::Update,
-    code: RefusalCode,
-    detail: &str,
-) {
-    let document_id = update.public_data.document_id;
-    tracing::debug!(%document_id, %code, detail, "delta refused");
-    crate::metrics::RELAY
-        .deltas
-        .inc(crate::metrics::Delta::Refused);
-    let _ = outbound_tx
-        .send(StoredPayload::server_msg(&delta_refusal(update, code)))
-        .await;
-}
 
 /// Orders a replay page and keeps the run of deltas before the first one that
 /// could not be read. Returns that run and the unreadable seq, if any, so the
@@ -384,6 +337,12 @@ pub(crate) async fn handle_routed_update(
     // writing accepted, sequenced updates until they disconnect. On failure the
     // helper drops the subscription so subsequent messages are rejected without a
     // DB hit; tell this client its access was revoked.
+    // A socket marked read-only reads its row now, whatever the age of the mark.
+    // A reader made an editor would lose their first edit otherwise, and the
+    // client then holds the document (`SRV-488`). The message bucket bounds these reads.
+    if conn.doc_write.get(&doc_id) != Some(&DocWrite::Allowed) {
+        conn.doc_access_verified_at.remove(&doc_id);
+    }
     if !membership_still_valid(state, conn, doc_id).await {
         let detail = "document access revoked";
         refuse_delta(outbound_tx, &update, RefusalCode::Forbidden, detail).await;
@@ -395,7 +354,7 @@ pub(crate) async fn handle_routed_update(
     // sequenced, persisted, broadcast deltas. A viewer is a legitimately invited
     // read-only member who holds the doc key and its own signing key. The
     // capability is cached at Subscribe and refreshed by `membership_still_valid`
-    // above, so this is a map lookup, not a DB hit.
+    // above, so for a writer this is a map lookup, not a DB hit.
     if conn.doc_write.get(&doc_id) != Some(&DocWrite::Allowed) {
         let detail = "read-only role cannot write to this document";
         refuse_delta(outbound_tx, &update, RefusalCode::Forbidden, detail).await;
@@ -599,19 +558,6 @@ async fn read_fence(state: &AppState, doc_id: &Id<Document>) -> redis_ops::Docum
             redis_ops::DocumentFence::Open
         }
     }
-}
-
-/// Answers the author of a delta whose document a delete fenced after its
-/// number was given: the refusal of a document being deleted (`SRV-017`).
-async fn refuse_fenced(update: &ambre_protocol::Update, outbound_tx: &mpsc::Sender<StoredPayload>) {
-    crate::metrics::RELAY
-        .deltas
-        .inc(crate::metrics::Delta::Refused);
-    let gone = AppError::NotFound {
-        resource: crate::error::Resource::Document,
-    };
-    let answer = update_refusal(update, &gone);
-    let _ = outbound_tx.send(StoredPayload::server_msg(&answer)).await;
 }
 
 /// What became of the index write of one delta.

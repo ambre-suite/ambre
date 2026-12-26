@@ -2360,8 +2360,8 @@ ambre-server | src/s3/flusher.rs | crate::s3::flusher | DrainSink::store() | ret
 ambre-server | src/supervise.rs | crate::supervise | contained(task) | param | &'static str	free-text	task label for logs
 ambre-server | src/ws/handler/message/handlers.rs | crate::ws::handler::message::handlers | ClockFences::holds() | ret | bool	generic	predicate result
 ambre-server | src/ws/handler/access.rs | crate::ws::handler::access | membership_still_valid() | ret | bool	generic	predicate result
-ambre-server | src/ws/handler/message/handlers.rs | crate::ws::handler::message::handlers | refuse(detail) | param | &str	free-text	refusal detail
-ambre-server | src/ws/handler/message/handlers.rs | crate::ws::handler::message::handlers | refuse_delta(detail) | param | &str	free-text	refusal detail
+ambre-server | src/ws/handler/message/refusals.rs | crate::ws::handler::message::refusals | refuse(detail) | param | &str	free-text	refusal detail
+ambre-server | src/ws/handler/message/refusals.rs | crate::ws::handler::message::refusals | refuse_delta(detail) | param | &str	free-text	refusal detail
 ambre-server | src/ws/handler/state.rs | crate::ws::handler::state | WsConnectionState::watches_channel() | ret | bool	generic	predicate result
 ambre-server | src/ws/handler/signature.rs | crate::ws::handler::signature | push_framed(field) | param | &[u8]	generic	generic codec/parser/bytes API
 ambre-server | src/ws/handler/signature.rs | crate::ws::handler::signature | push_framed(msg) | param | &mut Vec<u8>	generic	generic codec/parser/bytes API
@@ -6696,3 +6696,22 @@ ambre-primitives | src/commands.rs | crate::commands | parse(text) | param | &st
 ambre-primitives | src/commands.rs | crate::commands | senders() | ret | BTreeMap<&str,Side>	generic	Rust source text the driver recorded: the path of a command variant
 ambre-primitives | src/commands.rs | crate::commands | shipped() | ret | bool	generic	predicate result: whether the gate runs a lint line
 ambre-primitives | src/run.rs | crate::run | compile(keep) | param | fn(&Compile)->bool	generic	the predicate that picks the lint lines a run compiles
+ambre-murmure | src/ui/message_link.rs | crate::ui::message_link | PAGE | const | &str	generic	the codec of a message link: the path of the page, which address writes before the fragment
+ambre-murmure | src/ui/message_link.rs | crate::ui::message_link | CHANNEL_FIELD | const | &str	generic	the field name of the link fragment that carries the channel, which address writes and read parses back
+ambre-murmure | src/ui/message_link.rs | crate::ui::message_link | SEGMENT_FIELD | const | &str	generic	the field name of the link fragment that carries the segment, which address writes and read parses back
+ambre-murmure | src/ui/message_link.rs | crate::ui::message_link | MESSAGE_FIELD | const | &str	generic	the field name of the link fragment that carries the message, which address writes and read parses back
+ambre-murmure | src/ui/message_link.rs | crate::ui::message_link | MessageLink::address() | ret | String	generic	the codec of a message link: the text of a typed MessageLink, whose fragment read parses back
+ambre-murmure | src/ui/message_link.rs | crate::ui::message_link | MessageLink::read(fragment) | param | &str	generic	the codec of a message link: the raw text of a fragment, parsed into a MessageLink at once
+ambre-murmure | src/ui/paint/cards.rs | crate::ui::paint::cards | SummaryParts.last_words | field | Option<String>	free-text	the last reply line of a thread summary, a display label
+ambre-app | src/outbox.rs | crate::outbox | ShellOutbox::set_role() | ret | bool	generic	predicate: whether the role of the document changed
+ambre-app | src/outbox.rs | crate::outbox | ShellOutbox::take_read_only_attempt() | ret | bool	generic	predicate: whether a reader tried to write since the last call
+ambre-app | src/switchboard.rs | crate::switchboard | NamedRoles::stands() | ret | bool	generic	predicate
+ambre-bus | src/outbox.rs | crate::outbox | <Held<S,Q> as Queue<A,P>>::ask_write() | ret | bool	generic	predicate: whether the role lets the page write
+ambre-bus | src/outbox.rs | crate::outbox | Held<S,Q>::may_write() | ret | bool	generic	predicate: whether the role lets the page write
+ambre-bus | src/outbox.rs | crate::outbox | Lane<S,Q>::set_role() | ret | bool	generic	predicate: whether the role of the document changed
+ambre-bus | src/outbox.rs | crate::outbox | Lane<S,Q>::take_read_only_attempt() | ret | bool	generic	predicate: whether a reader tried to write since the last call
+ambre-bus | src/outbox.rs | crate::outbox | Outbox<A,P>::ask_write() | ret | bool	generic	predicate: whether the role lets the page write
+ambre-bus | src/outbox.rs | crate::outbox | Queue::ask_write() | ret | bool	generic	predicate: whether the role lets the page write
+ambre-bus | src/port.rs | crate::port | Port<A,P>::ask_write() | ret | bool	generic	predicate: whether the role lets the page write
+ambre-chrome | src/toast.rs | crate::toast | Toasts::raise_once(message) | param | impl Into<String>	free-text	text, label or user content
+ambre-prose | src/logic/document/suggest.rs | crate::logic::document::suggest | anchors() | ret | Result<Vec<(String,loro::LoroValue)>,document::WriteError>	foreign-api	the mark keys and values as the Loro attribute map yields them

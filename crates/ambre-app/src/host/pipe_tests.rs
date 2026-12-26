@@ -689,12 +689,18 @@ fn with_picture(entries: &[(&str, &str)]) -> web_sys::DataTransfer {
 }
 
 /// `UI-THREAD-090`: a picture with no text beside it pastes as a page that
-/// holds it, in place of the address the browser wrote. Beside a text, or into
-/// an open editor, it is not read.
+/// holds it. The address the browser wrote is left, and so is the name a file
+/// manager did. Beside a text, or into an open editor, it is not read. A view
+/// that holds no picture takes the name.
 #[wasm_bindgen_test]
 async fn a_picture_alone_on_the_clipboard_pastes_as_a_page() {
     let rig = Rig::new();
-    for entries in [vec![], vec![("text/html", "<img src=\"https://a/b.png\">")]] {
+    for entries in [
+        vec![],
+        vec![("text/html", "<img src=\"https://a/b.png\">")],
+        vec![("text/plain", "a.png")],
+        vec![("text/plain", "/home/me/a.png\n")],
+    ] {
         let ended = rig.next_paste();
         let ev = rig.clip("paste", &with_picture(&entries));
         assert!(ev.default_prevented());
@@ -711,6 +717,10 @@ async fn a_picture_alone_on_the_clipboard_pastes_as_a_page() {
     rig.clip("paste", &with_picture(&[("text/plain", "a cell")]));
     let pasted = rig.host.borrow_mut().pastes.pop();
     assert_eq!(pasted, Some((blob_of("a cell"), PasteSource::Foreign)));
+    rig.host.borrow_mut().intake = PasteIntake::NoPicture;
+    rig.clip("paste", &with_picture(&[("text/plain", "a.png")]));
+    let pasted = rig.host.borrow_mut().pastes.pop();
+    assert_eq!(pasted, Some((blob_of("a.png"), PasteSource::Foreign)));
     rig.host.borrow_mut().intake = PasteIntake::TextAlone;
     let ev = rig.clip("paste", &with_picture(&[]));
     assert!(!ev.default_prevented());

@@ -83,6 +83,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-202` | `POST` | Locking or unlocking MUST write the flag on every named element. | this spec section 3 | structural -- `lock_elements` walks the named ids and writes the flag on each element map it finds | none | verified |
 | `TOILE-239` | `POST` | Locking or unlocking MUST NOT be refused by the flag it is clearing. | this spec section 3 | structural -- it is the one command over an existing element that does not read the lock before writing, which is what makes an unlock reachable | none | verified |
 | `TOILE-203` | `FRAME` | Locking or unlocking MUST NOT change an element's geometry, its style or its place in the paint order. | this spec section 3 | structural -- the handler writes one boolean field per named element | none | verified |
+| `TOILE-367` | `FRAME` | A command aimed at a member of a locked group MUST NOT change it, at any depth, nor take it out of the group. | this spec section 3; `TOILE-033` | `ambre_toile::logic::structure_tests::a_locked_group_holds_each_member_it_has` -- the move, the alignment, the resize, the rotation, the restyle, the text, the delete, the cut, the reorder, the ungroup and the group, on two peers, beside a free element that still moves | none | verified |
 
 ### 1.7 Align or distribute a selection
 
@@ -105,7 +106,7 @@ status values are normative in `ambre-spec-template.md`.
   multiplier (`features/ambre-spec-toile-tools.md`).
 * **Boundary.** none of its own: an element lives in the Logic thread's document and leaves as bytes
   the Sync worker seals (`ZK-001`). No lifecycle command opens a socket or holds a key.
-* **Verification.** 48 `verified`. Align and distribute holds through nine tests over the pure
+* **Verification.** 49 `verified`. Align and distribute holds through nine tests over the pure
   geometry and five over the handler. A place in the 2-peer property strategy lets `TOILE-037` claim
   convergence rather than assert it. The lock is driven through every command it binds. A birth is
   held on its box, its seed and its style.
@@ -246,10 +247,16 @@ bound holds each field on its own, so the far edge of a box can reach twice the 
 | Lock and Unlock, in the object menu or the context menu | `LockElements` (`features/ambre-spec-toile-menus.md`) |
 | the eight align and distribute entries, in the object menu or the context menu | `AlignElements` (`features/ambre-spec-toile-menus.md`) |
 
-**What a lock looks like.** A locked element shows no handles and cannot be picked, so it stops
+**What a lock looks like.** A locked element shows no handles and no click picks it, so it stops
 absorbing clicks over a background someone drew on
-(`features/ambre-spec-toile-selection.md`). The flag binds every command but the lock itself
+(`features/ambre-spec-toile-selection.md`). A right-click still reaches it, to unlock it
+(`TOILE-UI-535`). A locked group holds its members out of reach with it. A locked frame holds itself
+alone, and its content stays free. The flag binds every command but the lock itself
 (`TOILE-033`).
+
+A peer can lock a group while a user holds one of its members selected. The command of that user names
+the member, whose own flag is clear. So each command reads the lock of the groups around it too
+(`TOILE-367`).
 
 **A lock inside a container.** The lock fixes an element where it lies in its container, so the
 container takes it along (`TOILE-033`):
@@ -303,9 +310,6 @@ selection toolbar carries style, not geometry.
 
 ## 6. NOT BUILT, AND NOT YET RULED
 
-* **Select-all takes locked elements** (`TOILE-UI-033`). It walks what is displayed rather than
-  what is pickable. The delete that follows spares them, but the selection still names elements no
-  command will change.
 * **A refusal says nothing to anyone** (`TOILE-033`). Every handler that honours the lock returns an
   empty change list, not an error. No notice, no cursor, no log, and the same silence for the user
   who attempted the write as for the peers who did not.

@@ -15,7 +15,7 @@
 
 | Feature | Scope | State | Rows | Loose |
 | :--- | :--- | :--- | ---: | ---: |
-| `broadcast` | One connection per person, carrying every document they have open. | implemented | 32 |  |
+| `broadcast` | One connection per person, carrying every document they have open. | implemented | 33 |  |
 | `call-proofs` | The harnesses that measure a call on hardware no CI job runs. | implemented | 20 |  |
 | `cell-controls` | One set of controls formats a cell of Trame and of a Prose table. | implemented | 17 |  |
 | `commands` | Everything the user can ask for has one name. | implemented | 20 |  |
@@ -30,7 +30,7 @@
 | `kinetic-scroll` | A finger moves the view the same way in every editor. | implemented | 15 |  |
 | `locale` | A document carries one language tag, so two collaborators on differently configured machines read the same number, the same currency and the same date. | implemented | 23 |  |
 | `media` | A picture in a document travels apart from it. | implemented | 21 |  |
-| `op-authorship` | Who wrote each operation of a document. | implemented | 46 |  |
+| `op-authorship` | Who wrote each operation of a document. | implemented | 48 |  |
 | `pdf-export` | A user hands a document to someone who has no Ambre, and the file looks like the screen. | implemented | 21 |  |
 | `profile` | The avatar that stands for a user in every application: a picture the user chooses, or their initials on their identity colour. | implemented | 12 |  |
 | `push` | The relay wakes a device whose every tab is closed. | implemented | 30 |  |
@@ -42,7 +42,7 @@
 | `text-input` | A text area that shows nothing, sits under the caret, and is the real keyboard focus of the canvas. | implemented | 15 |  |
 | `undo` | A user presses `Ctrl+Z` and their last action comes back. | implemented | 30 |  |
 | `user-settings` | The choices one user makes for themselves, kept in one sealed document that follows them from device to device. | implemented | 83 |  |
-| `zero-knowledge` | What the relay is allowed to learn, and what it must never be able to learn. | implemented | 73 | 1 |
+| `zero-knowledge` | What the relay is allowed to learn, and what it must never be able to learn. | implemented | 74 | 1 |
 | `zoom` | A user zooms with the same keys, the same wheel and the same pinch in every editor, and reads the factor from one chip. | implemented | 13 |  |
 | `accessibility` | What a screen reader and a keyboard reach. | partial | 17 |  |
 | `adaptive-layout` | How the interface changes with the width of the window. | partial | 9 |  |
@@ -56,7 +56,7 @@
 | `interop` | A user brings a file in, or takes a document out, and reads the conversion report: what the file kept and what it lost. | partial | 29 | 2 |
 | `launcher` | The home screen at the root of the site: sign in, then every document you can open, whatever kind it is. | partial | 193 | 1 |
 | `membership` | Sharing a document hands one person the key to it, sealed for that person alone. | partial | 159 |  |
-| `message-bus` | The contract the three threads talk over. | partial | 52 |  |
+| `message-bus` | The contract the three threads talk over. | partial | 53 |  |
 | `object-store` | Everything too large for a wire message lives in object storage, sealed. | partial | 28 |  |
 | `organizations` | A company that loses an employee must not lose that employee's documents. | partial | 16 |  |
 | `presence` | Where the other collaborators are, right now: a position in each peer's colour, their name beside it, and what they hold selected. | partial | 18 |  |
@@ -69,4 +69,4 @@
 | `machine-access` | A program reads or writes a sheet, a board, a text or a conversation only as a sealed client. | design-only | 34 |  |
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 
-**53 features: 29 implemented, 22 partial, 2 design-only. 2829 contract rows, 18 loose.**
+**53 features: 29 implemented, 22 partial, 2 design-only. 2834 contract rows, 18 loose.**

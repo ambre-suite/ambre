@@ -5468,3 +5468,7 @@ mod opposites;
 /// The paste on the bare board.
 #[path = "driver_paste_tests.rs"]
 mod paste;
+
+/// A locked element under the pointer.
+#[path = "driver_locked_tests.rs"]
+mod locked;

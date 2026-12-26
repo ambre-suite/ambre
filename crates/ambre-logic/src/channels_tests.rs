@@ -4700,6 +4700,126 @@ fn a_segment_snapshot_is_checked_against_the_held_state() {
     );
 }
 
+impl Members {
+    /// Alice sends `text`, and the relay hands Bob the delta as update `seq`.
+    /// Bob's directory does not name its signer.
+    fn deliver_unnamed(&mut self, text: &str, seq: u64) {
+        let draft = MessageDraft {
+            text: text.to_owned(),
+            mentions: Vec::new(),
+            styles: Vec::new(),
+        };
+        let sent = self.alice.send(&draft, self.author, NOW).expect("send");
+        let document_id = sent.segment.document_id();
+        self.bob.handle_logic_event(LogicEvent::RemoteUpdate {
+            document_id,
+            delta: ambre_bus::SignedDelta {
+                peer: self.alice.peer(document_id).expect("a session"),
+                user: None,
+                ..crate::remote_delta(seq, sent.delta)
+            },
+        });
+    }
+}
+
+/// `AUTHOR-047`: a delta whose signer the directory does not name reads as
+/// missing. Bob's snapshot stops below it, though a later delta is in. He
+/// answers no verdict on a snapshot past it, with or without its message:
+/// a confirmation would let the relay delete the delta for good.
+#[test]
+fn a_delta_of_an_unnamed_signer_stops_the_snapshot_and_the_confirmation() {
+    let mut m = members();
+    let document_id = m.active.document_id();
+    m.deliver("one", 1);
+    let (lacking, covered) = m
+        .bob
+        .route(|r| r.channel_snapshot(document_id))
+        .expect("held");
+    assert_eq!(covered, Seq::<Relay>::new(1));
+    m.deliver_unnamed("two", 2);
+    m.deliver("three", 3);
+    // Named or not, a delta that depends on the missing one waits.
+    assert_eq!(m.message_ids().len(), 1, "a later message waits on it");
+    let (_, covered) = m
+        .bob
+        .route(|r| r.channel_snapshot(document_id))
+        .expect("held");
+    assert_eq!(covered, Seq::<Relay>::new(1), "the snapshot stops below it");
+    let whole = m.alice.snapshot(document_id).expect("alice");
+    for theirs in [lacking, whole] {
+        assert_eq!(
+            channel_verdict(
+                &mut m.bob,
+                &m.bob_sync,
+                document_id,
+                Seq::<Relay>::new(3),
+                theirs.into_bytes()
+            ),
+            SnapshotVerdict::Unchecked
+        );
+    }
+}
+
+/// `AUTHOR-047`: a final segment needs every delta up to its horizon. A
+/// delta whose signer the directory does not name holds its snapshot back.
+#[test]
+fn a_delta_of_an_unnamed_signer_holds_the_final_snapshot_back() {
+    let (mut state, _ui, sync) = harness();
+    let (channel_id, closing) = closed_channel(&mut state, &sync);
+    command(&mut state, channel_id, MurmureCommand::Tick { now: NOW });
+    let document_id = closing.document_id();
+    let unnamed = ambre_bus::SignedDelta {
+        user: None,
+        ..crate::remote_delta(1, b"unread".to_vec().into())
+    };
+    state.handle_logic_event(LogicEvent::RemoteUpdate {
+        document_id,
+        delta: unnamed,
+    });
+    state.handle_logic_event(LogicEvent::FinalizeLeaseAnswered {
+        channel_id,
+        segment: closing,
+        answer: LeaseAnswer::Granted {
+            lease: Id::<Lease>::mint(),
+            horizon: Seq::<Relay>::new(1),
+            expires_in: TimeSpan::<Ms>::new(30_000),
+        },
+    });
+    drain(&sync);
+    command(&mut state, channel_id, MurmureCommand::Tick { now: at(1) });
+    assert!(finalizes(&sync).is_empty(), "no final snapshot leaves");
+}
+
+/// `AUTHOR-047`: a fold erases the amendments it folds. One amendment whose
+/// signer the directory does not name holds the fold back.
+#[test]
+fn an_amendment_of_an_unnamed_signer_holds_the_fold_back() {
+    let (mut state, _ui, sync) = harness();
+    let (channel_id, segment, _, amendments) = amended_channel(&mut state, &sync);
+    command(&mut state, channel_id, MurmureCommand::Tick { now: at(2) });
+    state.handle_logic_event(LogicEvent::RemoteUpdate {
+        document_id: amendments,
+        delta: ambre_bus::SignedDelta {
+            user: None,
+            ..crate::remote_delta(1, b"unread".to_vec().into())
+        },
+    });
+    state.handle_logic_event(LogicEvent::FoldLeaseAnswered {
+        channel_id,
+        segment,
+        answer: FoldAnswer::Granted {
+            lease: Id::<Lease>::mint(),
+            horizon: Seq::<Relay>::new(1),
+            amendments,
+            amendments_seq: Seq::<Relay>::new(1),
+            expires_in: TimeSpan::<Ms>::new(30_000),
+        },
+    });
+    drain(&sync);
+    command(&mut state, channel_id, MurmureCommand::Tick { now: at(3) });
+    assert!(folds(&sync).is_empty(), "no fold leaves");
+}
+
 /// A copy the Sync worker withdrew never asks again; a failed commit
 /// asks again past its delay.
 #[test]

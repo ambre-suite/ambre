@@ -5,7 +5,7 @@
 //! It paints them on any drawing surface: the page's canvas, or the
 //! recording surface of a host test.
 
-use cards::{card_parts, card_texts, draw_card, draw_day, draw_new, draw_thread};
+use cards::{card_parts, card_texts, draw_card, draw_day, draw_new, draw_thread, summary_parts};
 use hit::{byte_boxes, file_chips, pill_boxes, preview_boxes};
 use ink::{CARD_BORDER, CARD_GROUND, Inks, MENTION_GROUND, draw_face, mix};
 pub(crate) use ink::{fill_rounded, rounded};

@@ -14,11 +14,11 @@ use loro::{LoroMap, LoroMovableList, LoroValue};
 use crate::logic::command::{ToileError, ToileEvent, ToileOutcome};
 use crate::logic::document::values::{ElementKind, NodeId};
 use crate::logic::index::ElementBounds;
-use crate::message::Elements;
+use crate::message::{Elements, LockState};
 
 use super::ToileState;
 use super::codec::em_seed_group;
-use super::codec::{has_type, value_has_type};
+use super::codec::{has_type, locked, value_has_type};
 use super::names::{ElementKey, FieldValues, Fields, Root};
 use ambre_core::crdt::CrdtName as _;
 
@@ -32,7 +32,13 @@ impl ToileState {
     pub(super) fn group_elements(&mut self, ids: &[Id<Element>]) -> ToileOutcome {
         // A refusal is loud, never silent (`TOILE-055`): fewer than two
         // distinct members, or no fresh id.
-        let id = match self.group_inner(ids) {
+        // A member of a locked group stays in it (`TOILE-367`).
+        let mut free = ids.to_vec();
+        free.retain(|id| {
+            self.enclosing_group(id)
+                .is_none_or(|group| !self.lock_over(&group).is_locked())
+        });
+        let id = match self.group_inner(&free) {
             Ok(id) => id,
             Err(e) => return ToileOutcome::display_only(vec![ToileEvent::Error(e)]),
         };
@@ -187,8 +193,9 @@ impl ToileState {
         let mut not_a_group = None;
         let mut frames = Vec::new();
         let mut seen = HashSet::default();
+        let held = self.under_lock(groups);
         for group in groups {
-            if !seen.insert(group) {
+            if held.contains(group) || !seen.insert(group) {
                 continue;
             }
             match self.element_map(group) {
@@ -306,6 +313,39 @@ impl ToileState {
             .filter(|p| self.is_group(p))
             .min_by(|a, b| a.as_str().cmp(b.as_str()))
             .cloned()
+    }
+
+    /// The elements of `ids` a lock holds: their own, or the one of a group
+    /// around them, at any depth (`TOILE-367`). A command writes none of them, and
+    /// no pick takes one (`TOILE-UI-006`). A frame's lock holds the frame alone.
+    ///
+    /// Each climb stops where an earlier one passed, so a deep nesting is read
+    /// once, and a cycle a peer wrote ends.
+    pub(super) fn under_lock(&self, ids: &[Id<Element>]) -> HashSet<Id<Element>> {
+        let mut held = HashSet::default();
+        let mut met = HashSet::default();
+        for id in ids {
+            let mut climbed = Vec::new();
+            let mut at = Some(id.clone());
+            while let Some(here) = at {
+                if held.contains(&here) || self.element_map(&here).is_some_and(|em| locked(&em)) {
+                    climbed.push(here);
+                    held.extend(climbed);
+                    break;
+                }
+                if !met.insert(here.clone()) {
+                    break;
+                }
+                at = self.enclosing_group(&here);
+                climbed.push(here);
+            }
+        }
+        held
+    }
+
+    /// The lock that holds `id` ([`under_lock`](Self::under_lock)).
+    pub(super) fn lock_over(&self, id: &Id<Element>) -> LockState {
+        LockState::locked_if(!self.under_lock(std::slice::from_ref(id)).is_empty())
     }
 
     /// Remove every entry of `child` from the `children` list of `parent`,

@@ -5,7 +5,7 @@ use crate::Order;
 use crate::{ChannelState, MurmureError, Signer};
 use ambre_bus::{Relay, Seq, SignedDelta};
 use ambre_bus::{SnapshotVerdict, SyncCommand};
-use ambre_core::id::{Document, Id, Snapshot};
+use ambre_core::id::{Document, Id, Segment, Snapshot};
 use ambre_crdt::ledger::SeqLedger;
 
 impl<D> Runtime<D> {
@@ -45,7 +45,9 @@ impl<D> Runtime<D> {
         let floor = ledger.map_or(Seq::<Relay>::ZERO, SeqLedger::floor);
         let end = ledger.map_or(Seq::<Relay>::ZERO, SeqLedger::contiguous_end);
         let confirm = purpose == ambre_bus::SnapshotPurpose::Confirm;
-        let verdict = if covered < floor || (confirm && end < covered) {
+        // A fold is checked against the amendments this copy folds in.
+        let lacking = self.segment_lacking(channel, Id::<Segment>::from_document(document_id));
+        let verdict = if covered < floor || (confirm && (end < covered || lacking.is_some())) {
             SnapshotVerdict::Unchecked
         } else {
             channel
@@ -83,6 +85,36 @@ impl<D> Runtime<D> {
                 .or_default()
                 .record(seq, payload);
         }
+    }
+
+    /// Note a delta for a channel or a space document as missing here. The
+    /// directory of this client does not name its signer, and the directory
+    /// of another client may. No snapshot, fold or confirmation then passes
+    /// it, so the relay keeps it (`AUTHOR-047`).
+    pub fn withhold_delta(&mut self, document_id: Id<Document>, seq: Seq<Relay>) {
+        if self.holds_murmure(document_id) {
+            self.channel_ledgers
+                .entry(document_id)
+                .or_default()
+                .withhold(seq);
+        }
+    }
+
+    /// The document, `segment` or its amendments, that this client holds
+    /// without a delta it left out for want of a named signer (`AUTHOR-047`).
+    pub(crate) fn segment_lacking(
+        &self,
+        channel: &ChannelState,
+        segment: Id<Segment>,
+    ) -> Option<Id<Document>> {
+        [Some(segment.document_id()), channel.amendments_id(segment)]
+            .into_iter()
+            .flatten()
+            .find(|id| {
+                self.channel_ledgers
+                    .get(id)
+                    .is_some_and(|ledger| ledger.first_withheld().is_some())
+            })
     }
 
     /// Note a snapshot the relay served for a channel or a space document.
@@ -204,7 +236,11 @@ impl<D> Runtime<D> {
                 });
                 cues.extend(self.cue_of(delta));
             }
-            self.record_channel_seq(document_id, delta.seq, accepted.then_some(&delta.payload));
+            if delta.user.is_some() {
+                self.record_channel_seq(document_id, delta.seq, accepted.then_some(&delta.payload));
+            } else {
+                self.withhold_delta(document_id, delta.seq);
+            }
             match verdict {
                 Ok(produced) => events.extend(produced),
                 Err(error) => {

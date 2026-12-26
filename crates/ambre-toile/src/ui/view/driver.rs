@@ -289,8 +289,7 @@ impl ToileView {
         // pointerdown fires first, so the scope signal is fresh when the entry
         // `Memo` recomputes.
         if button == PointerButton::Secondary {
-            self.select_all_pending = false;
-            self.handle_right_click(screen);
+            self.handle_right_click(screen, None);
             return Consumed::Yes;
         }
         // Follow a link (`toile-links`), before any gesture. A click on the

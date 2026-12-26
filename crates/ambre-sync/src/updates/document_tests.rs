@@ -5370,6 +5370,83 @@ fn writers_of_a_shared_log() -> (
     (crate::membership_log::Writers::of(&walked), people)
 }
 
+/// Holds `AUTHOR-048`. Bob left, Dave was removed, and Erin left the space
+/// alone, which writes nothing in this log. The members answer names none of
+/// the three. Each delta the log still admits names the member who signed
+/// it, and one past the signed cap of its departure reaches no document. A
+/// cursor of a past member resolves to nobody.
+#[test]
+fn a_past_member_is_named_for_what_the_log_admits_of_them() {
+    use crate::membership_log::tests::{DOC, Person, append, created};
+    use crate::membership_log::{Draft, digest, sign_capped};
+    use ambre_protocol::MembershipAct;
+    let [alice, bob, dave, erin] = [1, 2, 3, 4].map(Person::new);
+    let mut entries = created(&alice, &bob);
+    for invited in [&dave, &erin] {
+        append(
+            &mut entries,
+            &alice,
+            invited,
+            MembershipAct::Invite,
+            Role::Editor,
+        );
+    }
+    let cap = Seq::<DeltaAuthor>::new(1);
+    for (gone, by) in [(&bob, &bob), (&dave, &alice)] {
+        let next = ambre_protocol::LogHead {
+            position: ambre_protocol::place_after(entries.len()),
+            previous: entries.last().and_then(digest),
+        };
+        let draft = Draft {
+            document: DOC,
+            member: gone.id,
+            member_key: gone.public(),
+            member_keys: crate::sharing::test_member_keys(&gone.exchange()),
+            wrap: None,
+            act: MembershipAct::Revoke,
+            role: Role::Editor,
+            key: None,
+        };
+        entries.push(sign_capped(draft, Some(cap), next, by.id, &by.key).unwrap());
+    }
+    let walked = crate::membership_log::Log::walk(
+        DOC,
+        entries.first().and_then(digest),
+        &entries,
+        crate::membership_log::no_self_join,
+    );
+    let (mut state, rx, doc, key, _sk, snapshot) = setup();
+    let doc_state = state.documents.get_mut(&doc).unwrap();
+    doc_state.set_signing_keys([(alice.public(), alice.id)]);
+    doc_state.set_writers(crate::membership_log::Writers::of(&walked));
+    let mut seq = Seq::<Relay>::ZERO;
+    for who in [&alice, &bob, &dave, &erin] {
+        for clock in [1, 2] {
+            seq = seq.next();
+            let clock = Seq::<DeltaAuthor>::new(clock);
+            let update = make_update(doc, snapshot, clock, b"words", &key, &who.key);
+            state.handle_ws_message(WsServerMsg::Update { seq, update });
+        }
+    }
+    let named: Vec<Option<Id<User>>> = drain(&rx)
+        .into_iter()
+        .filter_map(|event| match event {
+            LogicEvent::RemoteUpdate { delta, .. } => Some(delta.user),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        named,
+        [&alice, &alice, &bob, &dave, &erin, &erin].map(|who| Some(who.id))
+    );
+    for gone in [&bob, &dave, &erin] {
+        assert_eq!(
+            state.documents[&doc].resolve_ephemeral_author(&gone.public()),
+            None
+        );
+    }
+}
+
 /// The members answer to the listing `asked`, carrying `writers` alone.
 fn listing(doc: Id<Document>, asked: u64, writers: crate::membership_log::Writers) -> SyncEvent {
     rooted_listing(doc, asked, writers, crate::membership_log::Root::Free)
@@ -7330,7 +7407,7 @@ fn a_snapshot_fetched_while_the_log_walks_is_not_adopted() {
 /// them runs once the fetch ends.
 #[test]
 fn one_snapshot_fetch_runs_per_document() {
-    use crate::document::SnapshotFetch;
+    use crate::snapshot_fetch::SnapshotFetch;
     let mut fetch = SnapshotFetch::Idle;
     let (a, b, c) = (
         Id::<Snapshot>::mint(),

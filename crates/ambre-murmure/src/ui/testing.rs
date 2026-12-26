@@ -54,6 +54,7 @@ pub fn channel_of(
         act_on: Rc::new(|_| {}),
         take_edit: Rc::new(|_| None),
         back: Rc::new(|| {}),
+        open: Rc::new(|_| {}),
         me: Rc::new(|| None),
         pipe: TextInput::detached(),
         members_of: Rc::new(|_| Vec::new()),

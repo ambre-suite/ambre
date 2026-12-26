@@ -2,9 +2,9 @@
 //! preview, and the boxes each takes.
 
 use super::{
-    Above, LaidRow, LinkHit, PILL_GAP, PLACEHOLDER_ASPECT, PREVIEW_TALL, Pictured, Placed,
-    TEXT_LEFT, body, card_parts, place, previewed, shape, surface_px, text_column, text_height,
-    text_width, view_rect,
+    Above, Days, LaidRow, LinkHit, PILL_GAP, PLACEHOLDER_ASPECT, PREVIEW_TALL, Pictured, Placed,
+    TEXT_LEFT, THREAD_FACE, THREAD_PAD, body, card_parts, place, previewed, shape, summary_parts,
+    surface_px, text_column, text_height, text_width, view_rect,
 };
 use crate::message::{Attachment, TextStyle};
 use crate::ui::list::{ListRow, RowKey, RowWords, chip_label, file_label};
@@ -98,6 +98,30 @@ impl Hit<'_, '_> {
         let (x, y) = (surface_px(at.x).get(), surface_px(at.y).get());
         (button.x0 <= x && x < button.x1 && button.y0 <= y && y < button.y1)
             .then_some((i, card.call))
+    }
+
+    /// The row whose thread summary lies under `at`, or the line a copy
+    /// carries (`MURMURE-941`). `None` right of the words, and off both.
+    pub(super) fn thread(
+        &self,
+        font_cx: &mut FontContext,
+        cache: &mut TextCache,
+        at: ambre_core::Point<Px<View>>,
+        me: Option<Id<User>>,
+        days: Option<&Days<'_>>,
+    ) -> Option<Pos<ListRow>> {
+        let (i, row, placed) = self.row_at(font_cx, cache, at.y)?;
+        let text = text_column(self.width);
+        let (top, tall, end) = if let (Some(words), Some(top)) = (&row.thread, placed.thread) {
+            let parts = summary_parts(font_cx, cache, (row, words), text, me, days);
+            (top, THREAD_FACE + THREAD_PAD * 2.0, parts.end)
+        } else {
+            let (line, top) = (row.replies.as_ref()?, placed.replies?);
+            let regular = ambre_canvas::Weight::Regular;
+            let layout = shape(font_cx, cache, line, FONT_UI, text, regular);
+            (top, text_height(layout), TEXT_LEFT + text_width(layout))
+        };
+        (TEXT_LEFT <= at.x && at.x < end && top <= at.y && at.y < top + tall).then_some(i)
     }
 
     /// The preview or the file chip drawn under `at`: the file a click

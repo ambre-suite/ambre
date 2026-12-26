@@ -31,7 +31,11 @@ pub(crate) enum Writers {
     Granted {
         keys: HashSet<FixedBytes<PublicKey>>,
         caps: HashMap<FixedBytes<PublicKey>, Seq<DeltaAuthor>>,
-        readmitted: Readmitted,
+        readmitted: Box<Readmitted>,
+        /// The member each key was bound to by a valid entry, a past member
+        /// included (`AUTHOR-048`). It names who signed a delta the caps
+        /// admit, and grants nothing.
+        members: HashMap<FixedBytes<PublicKey>, Id<User>>,
     },
 }
 
@@ -149,16 +153,33 @@ impl Writers {
             Self::Granted {
                 keys: keys.clone(),
                 caps,
-                readmitted: Readmitted {
+                readmitted: Box::new(Readmitted {
                     heads: if by_key.is_empty() {
                         Vec::new()
                     } else {
                         log.history.heads.clone()
                     },
                     by_key,
-                },
+                }),
+                members: log.bound.clone(),
             }
         })
+    }
+
+    /// The member a valid entry of the walked log bound `signer` to, present
+    /// or past (`AUTHOR-048`). `None` for a log that verifies nobody.
+    pub(crate) fn member_of(&self, signer: &FixedBytes<PublicKey>) -> Option<Id<User>> {
+        self.members().get(signer).copied()
+    }
+
+    /// Each key a valid entry of the walked log bound, with its member.
+    pub(crate) fn members(&self) -> &HashMap<FixedBytes<PublicKey>, Id<User>> {
+        static NOBODY: std::sync::LazyLock<HashMap<FixedBytes<PublicKey>, Id<User>>> =
+            std::sync::LazyLock::new(HashMap::new);
+        match self {
+            Self::Unchecked => &NOBODY,
+            Self::Granted { members, .. } => members,
+        }
     }
 
     /// The writers `keys`, none of them capped.
@@ -189,7 +210,8 @@ impl Writers {
         Self::Granted {
             keys,
             caps,
-            readmitted: Readmitted::default(),
+            readmitted: Box::default(),
+            members: HashMap::new(),
         }
     }
 
