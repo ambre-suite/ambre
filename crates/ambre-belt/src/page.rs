@@ -616,6 +616,9 @@ impl Page {
     /// final name, then moves the `.part` onto that name. A file is taken
     /// once two looks in a row list the same files and sizes with no partial
     /// file. A file gone between the look and the read is not finished yet.
+    ///
+    /// The file leaves the directory with the answer. Left there, it would
+    /// answer the next download of the page too.
     pub async fn download(&self) -> (String, Vec<u8>) {
         let deadline = std::time::Instant::now() + STEP;
         let mut before = Vec::new();
@@ -656,14 +659,18 @@ fn settled<'a>(before: &[(PathBuf, u64)], now: &'a [(PathBuf, u64)]) -> Option<&
         .flatten()
 }
 
-/// The name and the bytes of `path`, or `None` when the file left after the
-/// look. The browser may still be moving its partial file onto the name.
+/// Takes `path` off the directory: its name and its bytes, or `None` when the
+/// file left after the look. The browser may still be moving its partial file
+/// onto the name.
 fn take(path: &PathBuf) -> Option<(String, Vec<u8>)> {
     let name = path
         .file_name()
         .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
     match std::fs::read(path) {
-        Ok(bytes) => Some((name, bytes)),
+        Ok(bytes) => {
+            std::fs::remove_file(path).expect("a finished download leaves the directory");
+            Some((name, bytes))
+        }
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
         Err(e) => panic!("the downloaded file {}: {e}", path.display()),
     }
