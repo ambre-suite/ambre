@@ -107,12 +107,14 @@ builds the command by hand stays green while the key of that command does nothin
   in the test code of their crate. One test must reach an event root.
   A root is `handle_input` with an input of the host, `touch_down` for a finger, `dispatch_event` or
   `click` on an element, or an action of WebDriver. In the browser tier only WebDriver counts: a
-  click by script also presses a hidden or covered element.
+  click by script also presses a hidden or covered element. A call of `window.wasmBindings` after
+  the last press breaks the proof: the end of the test follows from that call.
 * The gate warns of a cited rule that no entry proves when another rule proves the row.
 * An act no user starts, such as a remote edit or an answer of the engine, stands in a table whose
   first header is `Event`. A drawing or a value stands in a reference table that `REFERENCE` names.
   Such a row cites its rule and owes no event. The gate refuses it when its first cell names a key,
-  a press or a menu.
+  a press or a menu. Under `Event` it also refuses the verb of an act with nobody named: "a
+  channel is renamed" fails, and "a peer renames a channel" passes.
 * The gate reads text. It misses a test that sends an unrelated event, then builds the command by
   hand. It also misses a key other than the one the row names. A reviewer holds both.
 
