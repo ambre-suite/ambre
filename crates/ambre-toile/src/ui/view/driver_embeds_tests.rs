@@ -85,6 +85,24 @@ fn a_click_enters_the_topmost_embed_and_a_click_beside_leaves_it() {
     assert_eq!(entered(&rig), Some(eid("web")));
 }
 
+/// `TOILE-UI-015`: a press inside the entered embed reaches the child in its
+/// own pixels. The child starts at the corner of the embed, and one of its
+/// pixels is one of the screen, whatever the zoom.
+#[test]
+fn a_press_inside_reaches_the_child_in_its_own_pixels() {
+    let mut rig = board(vec![nested("b", B)]);
+    rig.view.cam.zoom = ambre_core::Scale::<ambre_core::Board, ambre_core::View>::positive(2.0);
+    let at = rig.screen(B.x0 + 30.0, B.y0 + 20.0);
+    rig.click(B.x0 + 30.0, B.y0 + 20.0);
+    rig.press(at);
+    assert_eq!(rig.view.child_route(), Some(eid("b")));
+    let child = rig.view.embed_to_child_space(at.into()).unwrap();
+    assert!(
+        (child - kurbo::Point::new(60.0, 40.0)).hypot() < 1e-6,
+        "{child}"
+    );
+}
+
 /// `TOILE-UI-324`, `TOILE-UI-325`: a drag moves the embed and enters nothing.
 /// A drag of another embed leaves the entered one as it is.
 #[test]

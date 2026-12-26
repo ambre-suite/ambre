@@ -91,8 +91,8 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TOILE-UI-296` | `POST` | A canvas resize MUST ask for the visible set of the new canvas, so an element the new edge uncovers arrives. | this spec section 3 | `ambre_toile::ui::view::driver::view_tests::a_resize_keeps_the_camera_and_asks_for_the_new_canvas` -- one request, at the new size | none | verified |
-| `TOILE-UI-297` | `FRAME` | A resize MUST NOT move the camera: the same world point stays under the screen centre, at the same scale. | this spec section 3 | `ambre_toile::ui::view::driver::view_tests::a_resize_keeps_the_camera_and_asks_for_the_new_canvas` -- the centre and the zoom read the same | none | verified |
+| `TOILE-UI-296` | `POST` | A canvas resize MUST ask for the visible set of the new canvas, so an element the new edge uncovers arrives. | this spec section 3 | `ambre_toile::ui::view::driver::view_tests::a_resize_keeps_the_camera_and_asks_for_the_new_canvas` -- one request, at the new size; `ambre_app::shell::toile_files::a_canvas_laid_out_anew_keeps_the_middle_and_the_zoom` -- wasm tier, from the layout of the browser | none | verified |
+| `TOILE-UI-297` | `FRAME` | A resize MUST NOT move the camera: the same world point stays under the screen centre, at the same scale. | this spec section 3 | `ambre_toile::ui::view::driver::view_tests::a_resize_keeps_the_camera_and_asks_for_the_new_canvas` -- the centre and the zoom read the same; `ambre_app::shell::toile_files::a_canvas_laid_out_anew_keeps_the_middle_and_the_zoom` -- wasm tier, from the layout of the browser | none | verified |
 | `TOILE-UI-298` | `FAIL` | A canvas that reports no extent MUST be treated as the smallest one, never as a camera that cannot be inverted. | this spec section 2; `TOILE-UI-002` | `ambre_toile::ui::view::driver::view_tests::a_resize_keeps_the_camera_and_asks_for_the_new_canvas` -- a zero resize and a negative size are the one-pixel canvas, and the camera inverts | none | verified |
 
 ### 1.8 Open a board
@@ -244,11 +244,14 @@ request carries a kind token the reply echoes, so a pending fit spends only its 
 | a finger on an element or a handle, or with a drawing tool | acts as the mouse: grabs, draws or places (`TOILE-UI-379`) |
 | a move, a resize, a marquee or a stroke held past the edge of the canvas | pans towards that edge, faster the deeper, and the gesture follows (`TOILE-UI-380`) |
 | the zoom menu of the status bar and the command palette | zoom in, zoom out, 100 %, fit the board, fit the selection (`TOILE-UI-157`, `TOILE-UI-158`, `features/ambre-spec-toile-menus.md`) |
-| a canvas resize | keeps the centre and the zoom, and re-culls (`TOILE-UI-296`, `TOILE-UI-297`) |
 | a drag, a resize or an arrow with the snap on | lands on the grid the board draws (`TOILE-UI-025`, `TOILE-UI-425`, `TOILE-UI-426`) |
 | a shape drawn, or a sticky or a text box placed, with the snap on | lands its corner and its edges on the grid the board draws (`TOILE-UI-466`) |
 | the grid toggle of the status bar | shows or hides the grid for this user alone (`TOILE-UI-428`) |
 | the snap toggle of the status bar | turns the snap on or off for this user alone, and the account keeps it (`TOILE-UI-434`) |
+
+| Event | Behaviour |
+|---|---|
+| the browser resizes the canvas | keeps the centre and the zoom, and re-culls (`TOILE-UI-296`, `TOILE-UI-297`) |
 
 **How a gesture lands.** The snap step is the step the grid draws at the current zoom. The dots a
 user sees are thus the points a gesture lands on. A drag lands the top-left corner of the moved box,
