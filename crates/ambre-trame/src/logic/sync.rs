@@ -162,10 +162,8 @@ impl TrameState {
     /// event takes them in place of what it missed (`ambre-spec-message-bus.md`, `BUS-042`).
     #[must_use]
     pub fn whole_state(&self) -> Vec<TrameEvent> {
-        let mut events: Vec<TrameEvent> = self
-            .repaint_event(super::repaint::Repaint::Whole)
-            .into_iter()
-            .collect();
+        let mut events: Vec<TrameEvent> = self.lines_now().into_iter().collect();
+        events.extend(self.repaint_event(super::repaint::Repaint::Whole));
         events.push(self.sheet_list_event());
         events.push(self.style_state_event());
         events.push(self.sheet_comments());
@@ -274,6 +272,7 @@ impl TrameState {
         origin: MergeOrigin,
     ) -> Vec<TrameEvent> {
         let order = self.sheet_order_ids();
+        self.before_merge();
         if !self.merge_payload(payload, origin) {
             return Vec::new();
         }
@@ -281,6 +280,7 @@ impl TrameState {
         // A load names the locale to the view (`LOCALE-021`).
         events.push(self.locale_state_event());
         self.report_selection(&mut events);
+        self.tell_lines_moved(&mut events);
         events
     }
 
@@ -333,7 +333,11 @@ impl TrameState {
         let lines = imported.lines_of(&self.active_sheet);
         let rules_moved = lines == remote::Lines::Moved || imported.rules_of(&self.active_sheet);
         let views_moved = imported.views_of(&self.active_sheet);
-        let mut events = if self.carries(&imported) {
+        let carries = self.carries(&imported);
+        if lines == remote::Lines::Moved || !carries {
+            self.before_merge();
+        }
+        let mut events = if carries {
             tracing::info!("[Logic] {origin} merged, carried");
             self.carry_after_merge(&imported)
         } else {
@@ -375,6 +379,7 @@ impl TrameState {
             events.push(TrameEvent::DataReset);
         }
         self.report_selection(&mut events);
+        self.tell_lines_moved(&mut events);
         events
     }
 
@@ -413,6 +418,7 @@ impl TrameState {
         // or columns this cache does not yet know about. Both the engine reseed
         // and the formatting reseed below resolve cell keys through it.
         self.rebuild_index();
+        self.after_merge();
         let cells_map = self.sheet_map(SheetRoot::Cells, &self.active_sheet);
         let cell_count = match cells_map.get_value() {
             LoroValue::Map(cells) => cells.len(),
@@ -484,8 +490,8 @@ impl TrameState {
         events.push(self.sheet_list_event());
         events.push(self.style_state_event());
         events.extend(conflicts);
-        // The open session's cell, moved or deleted by the merge (`TRAME-UI-176`).
-        events.extend(self.follow_edit_anchor());
+        // The open session's cell, deleted by the merge (`TRAME-UI-176`).
+        events.extend(self.drop_gone_edit());
         // A register the reseed could not decode is reported here rather than at
         // each import site. This is the one body every full-state read and every
         // remote delta passes through (`SCHEMA-003`).

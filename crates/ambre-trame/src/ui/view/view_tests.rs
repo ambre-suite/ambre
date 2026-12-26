@@ -63,6 +63,9 @@ struct Rig {
     theme: ThemeControl,
     /// The intent the arrow of a list cell raises, shared with the view.
     list_open: ambre_canvas::ListOpenPublisher,
+    /// The fonts and the shaped text, kept from frame to frame as the host does.
+    font_cx: FontContext,
+    cache: TextCache,
 }
 
 impl Rig {
@@ -106,6 +109,8 @@ impl Rig {
             clock,
             theme,
             list_open,
+            font_cx: FontContext::new(),
+            cache: TextCache::new(),
         }
     }
 
@@ -133,14 +138,12 @@ impl Rig {
         self.view
             .plan_repaint(self.clock.now(), ambre_canvas::HudTick::Idle);
         let mut surface = RecordingSurface::new();
-        let mut font_cx = FontContext::new();
-        let mut cache = TextCache::new();
         self.view
-            .paint_content(&mut surface, &mut font_cx, &mut cache, None);
+            .paint_content(&mut surface, &mut self.font_cx, &mut self.cache, None);
         self.view.paint_overlay(
             &mut surface,
-            &mut font_cx,
-            &mut cache,
+            &mut self.font_cx,
+            &mut self.cache,
             &FrameStats::default(),
         );
     }
@@ -2316,8 +2319,11 @@ fn a_refused_stats_request_fills_the_band_on_a_later_frame() {
             text: format!("{}", 10 * (row + 1)),
         });
     }
-    rig.frame();
-    rig.sent();
+    // The opening frame sends two commands, one frame each.
+    for _ in 0..2 {
+        rig.frame();
+        rig.sent();
+    }
     let (x, y) = rig.cell_mid(0, 0);
     rig.click(x, y);
     for cmd in rig.sent() {
@@ -3518,6 +3524,11 @@ fn the_arrow_of_a_list_cell_opens_its_values() {
 #[cfg(test)]
 #[path = "view_refresh_tests.rs"]
 mod refresh;
+
+/// The lines a peer moves while a command or an answer is on its way.
+#[cfg(test)]
+#[path = "moved_lines_tests.rs"]
+mod moved_lines;
 
 /// An editor that opens on a text the cell no longer holds.
 #[cfg(test)]

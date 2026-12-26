@@ -96,9 +96,7 @@ pub enum TrameCommand {
     },
 
     /// Commit session `session` with `text`, written to the cell it opened on.
-    /// A session the Logic thread no longer holds writes nothing: its cell is
-    /// gone, and [`EditTargetGone`](super::super::TrameEvent::EditTargetGone) said so.
-    /// Opens the undo group [`CommitEdit`](TrameCommand::CommitEdit) seals.
+    /// Without that cell, nothing is written and `EditTargetGone` answers.
     CommitCellEdit {
         session: ambre_bus::token::Token<EditSession>,
         text: String,
@@ -467,14 +465,16 @@ pub enum TrameCommand {
         replacement: String,
     },
 
-    /// Undo the last local edit (`trame-undo`). Backed by Loro's `UndoManager`. It replays
-    /// the inverse of this session's most recent commit as fresh CRDT ops (1 `TrameCommand`
-    /// == 1 commit == 1 undo item). The inverse ops broadcast to peers like any other edit,
-    /// so undo converges. A no-op when the undo stack is empty.
+    /// The view shows the lines of `layout` from here on (`TRAME-UI-282`).
+    /// `None` is a view with no cell yet.
+    Shows {
+        layout: Option<ambre_core::Seq<LineLayout>>,
+    },
+
+    /// Undo the last local edit (`trame-undo`), one commit of this session.
     Undo,
 
-    /// Redo the edit most recently undone by [`Undo`](TrameCommand::Undo). A no-op
-    /// when the redo stack is empty (it is cleared by any new local edit).
+    /// Redo the edit most recently undone. A new local edit empties the stack.
     Redo,
 
     /// Define (or redefine) a workbook named range.

@@ -1136,6 +1136,7 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | `[x]` A number too wide for its column shows marks | MVP | a number, a date or an amount wider than its column is spilled or cut like a label, so a reader can take a cut figure for a true one. The cell shows a row of `#` in its place, on screen and in the PDF, and the value stays readable in the formula bar. Done when a row binding each reads `verified` |
 | `[x]` A row takes the height of its text | MVP | a wrapped text or a text of several lines is cut until someone resizes the row by hand. A row nobody sized takes the height its tallest cell asks for, after an edit, a format, a column resize and an import, on the screen of each member and in the PDF. A height set by hand stays. Done when a row binding each reads `verified` |
 | `[x]` Several lines are inserted at once | MVP | an insert adds one row or one column, so ten rows take ten gestures and ten undos. With several rows or columns selected, the insert adds as many, in one commit and one undo, and the menu names the number. Done when a row binding each reads `verified` |
+| `[x]` A write lands on the line its author saw | MVP | a command of the grid names a row and a column by position. When a peer inserts a row above before the command reaches the Logic thread, the text lands one row off, with no warning. Each send says which layout of the lines the view showed, and Logic translates the position, or refuses it aloud when the line is gone. Done when a row binding each reads `verified` |
 
 ### Toile
 

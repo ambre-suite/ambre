@@ -206,6 +206,14 @@ pub struct TrameView {
     /// answer that the cell holds another one (`TRAME-UI-252`). `None` for a
     /// session that replaces its cell.
     pub(super) seed: Option<EditSeed>,
+    /// The texts no cell took, each with the session it was typed in. The
+    /// editor opens on them again, one after the other (`TRAME-UI-176`).
+    pub(super) lost_edits: Vec<(ambre_bus::Token<crate::EditSession>, String)>,
+    /// The session whose cell is gone, while its editor is open.
+    pub(super) gone_session: Option<ambre_bus::Token<crate::EditSession>>,
+    /// The layout of the lines the grid shows, once a peer moved them
+    /// (`TRAME-UI-282`).
+    pub(super) layout: Option<ambre_core::Seq<crate::message::LineLayout>>,
     /// A commit requested from a grid key / click, deferred to the next paint. The
     /// shared editor applies edits only at paint-time flush, since a `FontContext`
     /// is live only then. The buffer is not final when the key is handled, so the

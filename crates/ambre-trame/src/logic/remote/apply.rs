@@ -468,6 +468,7 @@ impl TrameState {
         } else {
             BatchLayout::Kept
         };
+        self.after_merge();
         if imported.keys == LineRead::Skipped {
             self.note_unreadable_key();
         }

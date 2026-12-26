@@ -29,7 +29,7 @@ enum Change {
     DeleteRow,
     Sort,
     SwitchSheet,
-    PeerInsertsRow,
+    PeerWritesCell,
 }
 
 const CHANGES: [Change; 5] = [
@@ -37,7 +37,7 @@ const CHANGES: [Change; 5] = [
     Change::DeleteRow,
     Change::Sort,
     Change::SwitchSheet,
-    Change::PeerInsertsRow,
+    Change::PeerWritesCell,
 ];
 
 const HERE: CellPos = CellPos::new(ROW_1, COL_0);
@@ -129,12 +129,14 @@ impl Desk {
             Change::SwitchSheet => TrameCommand::ActivateSheet {
                 sheet_id: self.sheets().remove(1),
             },
-            Change::PeerInsertsRow => {
+            Change::PeerWritesCell => {
                 let mut peer = TrameState::new();
                 peer.import_snapshot(&self.state.export_snapshot())
                     .expect("a fresh snapshot reads");
-                let out = peer.handle_command(TrameCommand::InsertRow { at: ROW_0 });
-                let delta = out.update.expect("the insert wrote a delta");
+                let out = peer.handle_command(TrameCommand::SetCellsBatch {
+                    cells: vec![(HERE, "theirs".to_owned())],
+                });
+                let delta = out.update.expect("the write made a delta");
                 self.late.extend(self.state.apply_remote(&delta));
                 return;
             }

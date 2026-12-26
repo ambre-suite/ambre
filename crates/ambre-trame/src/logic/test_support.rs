@@ -176,3 +176,11 @@ pub fn name(text: &str) -> ambre_core::Validated<crate::DefinedName> {
 pub fn sheet(text: &str) -> crate::message::SheetName {
     crate::message::SheetName::new(text).expect("a test sheet name obeys the rule")
 }
+
+#[cfg(not(target_arch = "wasm32"))]
+impl TrameState {
+    /// The active cell and the far corner of the tracked selection.
+    pub(crate) fn selection_corners(&self) -> (ambre_bus::CellPos, ambre_bus::CellPos) {
+        (self.active, self.selection.corner)
+    }
+}

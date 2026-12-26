@@ -220,6 +220,9 @@ pub struct TrameState {
     /// The open edit session's cell, held by identity so a peer's structural
     /// change cannot move its commit (`TRAME-UI-160`). `None` with no session.
     pub(super) edit_anchor: Option<edit_anchor::EditAnchor>,
+    /// The lines the view shows, once a view said it shows this workbook
+    /// (`TRAME-UI-282`).
+    pub(super) shown_lines: Option<shown_lines::ShownLines>,
     /// The reference model of the history test: the undo manager, holding
     /// every edit as one item per command (`TRAME-286`). No build but a test
     /// runs one.
@@ -460,6 +463,7 @@ impl TrameState {
             owe_greeting: sweep::Greeting::Given,
             cut: None,
             edit_anchor: None,
+            shown_lines: None,
             #[cfg(all(test, not(target_arch = "wasm32")))]
             oracle,
             history,

@@ -775,6 +775,93 @@ async fn two_peers_typing_at_once_converge_on_both_screens() {
     }
 }
 
+/// Runs the entry `label` of the grid menu on the active cell, with the
+/// keyboard alone.
+async fn run_menu_entry(page: &Page, label: &str) {
+    const F10: &str = "\u{E03A}";
+    page.browser
+        .perform(json!([{ "type": "pointer", "id": "mouse",
+            "parameters": { "pointerType": "mouse" }, "actions": [
+                { "type": "pointerMove", "x": 2, "y": 2 },
+            ] }]))
+        .await;
+    chord(page, SHIFT, F10).await;
+    page.browser
+        .wait_for(
+            "the focus in the grid menu",
+            "const a = document.activeElement; \
+             return !!a && !!a.closest('.ambre-ctx-menu');",
+            STEP,
+        )
+        .await;
+    for _ in 0..40 {
+        let focused = page
+            .browser
+            .script("return document.activeElement.textContent;", json!([]))
+            .await;
+        if focused.as_str().unwrap_or_default().contains(label) {
+            press(page, &[ENTER]).await;
+            return;
+        }
+        press(page, &[DOWN]).await;
+    }
+    panic!("the grid menu has no entry {label:?}");
+}
+
+/// `TRAME-UI-160`, `TRAME-UI-176`, `TRAME-UI-286`: Alice types in a cell while Bob, in
+/// another browser, inserts a row above it. Her text lands on the row she
+/// chose. She types again, and Bob deletes that row. Her text stays in the
+/// editor with a toast, and `Enter` writes it on no other row. Her selection
+/// then follows a last insert.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_text_follows_its_row_when_a_peer_moves_or_deletes_it() {
+    let alice = Page::new_document("trame").await;
+    for (row, text) in ["one", "two", "three", "four"].iter().enumerate() {
+        go_to(&alice, 1, row).await;
+        type_text(&alice, text).await;
+        press(&alice, &[ENTER]).await;
+    }
+    wait_cell(&alice, 1, 3, "B4, four").await;
+    let bob = invite_second(&alice).await;
+    open_board_of(&bob, &alice).await;
+    wait_cell(&bob, 1, 3, "B4, four").await;
+
+    go_to(&alice, 1, 2).await;
+    type_text(&alice, "new").await;
+    go_to(&bob, 0, 0).await;
+    run_menu_entry(&bob, "Insert a row above").await;
+    wait_cell(&bob, 1, 3, "B4, three").await;
+    wait_name_box(&alice, "B4").await;
+    press(&alice, &[ENTER]).await;
+    wait_cell(&bob, 1, 3, "B4, new").await;
+    wait_cell(&bob, 1, 2, "B3, two").await;
+
+    go_to(&alice, 1, 3).await;
+    type_text(&alice, "lost").await;
+    go_to(&bob, 1, 3).await;
+    run_menu_entry(&bob, "Delete row").await;
+    alice.wait_toast("still in the editor").await;
+    press(&alice, &[ENTER]).await;
+    press(&alice, &[ENTER]).await;
+    press(&alice, &[ESCAPE]).await;
+    for page in [&alice, &bob] {
+        wait_cell(page, 1, 2, "B3, two").await;
+        wait_cell(page, 1, 3, "B4, four").await;
+        wait_cell(page, 1, 4, "B5, empty").await;
+    }
+
+    // With no editor open, the selection follows its row too.
+    go_to(&alice, 1, 2).await;
+    wait_name_box(&alice, "B3").await;
+    go_to(&bob, 0, 0).await;
+    run_menu_entry(&bob, "Insert a row above").await;
+    wait_name_box(&alice, "B4").await;
+}
+
 /// The corner of the header of column A where a filter draws its funnel.
 async fn funnel_corner(page: &Page) -> image::RgbImage {
     let shot = page.canvas_shot().await;
