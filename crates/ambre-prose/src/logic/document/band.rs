@@ -400,14 +400,20 @@ impl Bands {
     /// Whether `block` is the text of one of the four bands.
     #[must_use]
     pub fn holds(&self, block: &TreeID) -> bool {
+        self.band_of(block).is_some()
+    }
+
+    /// The band whose text `block` is, if one names it.
+    #[must_use]
+    pub fn band_of(&self, block: &TreeID) -> Option<Band> {
         [
             self.header,
             self.footer,
             self.header_first,
             self.footer_first,
         ]
-        .iter()
-        .any(|band| band.block.as_ref() == Some(block))
+        .into_iter()
+        .find(|band| band.block.as_ref() == Some(block))
     }
 
     /// The header and the footer drawn on one zero-based page. The first

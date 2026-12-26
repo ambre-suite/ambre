@@ -32,13 +32,14 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-126` | `POST` | A column MUST NOT be sized below its minimum width, wherever the pointer goes. | this spec section 2, row 4; section 3, the size range | `ambre_trame::logic::tests::group11::a_column_is_never_narrower_than_its_minimum` | none | verified |
 | `TRAME-UI-040` | `POST` | A stored size MUST NOT depend on the zoom the user was viewing at. | this spec section 3 | `ambre_trame::ui::view::view_tests::a_resize_stores_an_unzoomed_width_and_reflows_at_once` -- one gesture at zoom 1 and at zoom 2 | none | verified |
 | `TRAME-UI-041` | `POST` | A resize MUST reflow the grid before its confirmation arrives. | this spec section 3 | `ambre_trame::ui::view::view_tests::a_resize_stores_an_unzoomed_width_and_reflows_at_once` -- the grid reflows with no answer from the Logic thread | none | verified |
+| `TRAME-UI-300` | `POST` | A drag of a boundary inside a whole-axis selection MUST size every line of the band. | this spec section 4 | `ambre_trame::ui::view::view_tests::entries::a_boundary_inside_a_band_sizes_each_line_of_it` | none | verified |
 | `TRAME-UI-127` | `FRAME` | A resize whose command did not reach the document MUST NOT stay in the grid. | `1-Foundations/ambre-spec-message-bus.md` (`BUS-018`) | `ambre_trame::ui::view::view_tests::a_refused_resize_leaves_the_width` | none | verified |
 
 ### 1.3 Fit a boundary to its content
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-UI-042` | `POST` | A double-click on a boundary MUST size the column to its content. | this spec section 4 | `ambre_trame::ui::view::view_tests::a_double_click_fits_the_column_to_its_whole_content` | none | verified |
+| `TRAME-UI-042` | `POST` | A double-click on a boundary MUST size the column to its content. | this spec section 4 | `ambre_trame::ui::view::view_tests::a_double_click_fits_the_column_to_its_whole_content`; `ambre_trame::ui::view::view_tests::entries::a_double_click_gives_an_empty_column_its_default_width` | none | verified |
 | `TRAME-UI-128` | `FRAME` | An auto-fit MUST NOT shrink a column whose content it could not measure. | this spec section 4; derived | `ambre_trame::logic::tests::group7::column_content_reaches_every_row`; `ambre_trame::ui::view::interact::tests::a_column_fit_sizes_from_content_or_defaults_when_empty`; `ambre_trame::ui::view::view_tests::a_double_click_fits_the_column_to_its_whole_content` -- the view sends no size before the whole column answers | none | verified |
 
 ### 1.4 The height of a row nobody sized
@@ -50,7 +51,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-263` | `POST` | A height set by hand MUST stay whatever the text of the row. A double-click on the row boundary MUST give the row back to the automatic height, in one undo step. | this spec section 3 | `ambre_trame::logic::auto_height::tests::a_height_set_by_hand_stays_until_the_row_is_fitted`; `ambre_trame::ui::view::view_tests::a_double_click_gives_the_row_back_to_its_text` | none | verified |
 | `TRAME-UI-264` | `FRAME` | A window MUST NOT measure a row it does not serve, and a pass of the Logic thread MUST NOT shape more texts than its bound and one row. | this spec section 3; `ambre-spec-budgets.md section 2`, the Logic pass that answers a keystroke | `ambre_trame::logic::auto_height::tests::a_window_measures_its_own_rows_alone`; `ambre_trame::logic::auto_height::tests::a_window_of_long_texts_is_measured_in_slices` -- the rows on screen first, then one re-fetch; `ambre_trame::ui::grid::tests::viewport::the_kept_heights_stay_bounded_over_a_long_scroll` | none | verified |
 | `TRAME-UI-265` | `POST` | A font face that lands late MUST measure the shown rows again, and repaint them only when one moved. | this spec section 3; `CANVAS-068` | `ambre_trame::logic::auto_height::tests::a_face_that_lands_measures_the_shown_rows_again` | none | verified |
-| `TRAME-UI-274` | `POST` | A step, a jump and a page MUST leave the active cell whole on screen under rows of any height, and a page MUST NOT skip a row unseen. | this spec section 3; `ambre-spec-trame-selection.md` | `ambre_trame::ui::grid::tests::viewport::a_move_keeps_the_active_cell_on_screen_under_tall_rows` -- twelve steps and a page each way; `ambre_trame::ui::grid::tests::viewport::a_late_height_follows_a_jump_and_nothing_else` | none | verified |
+| `TRAME-UI-274` | `POST` | A step, a jump and a page MUST leave the active cell whole on screen under rows of any height and columns of any width, and a page MUST NOT skip a row unseen. | this spec section 3; `ambre-spec-trame-selection.md` | `ambre_trame::ui::grid::tests::viewport::a_move_keeps_the_active_cell_on_screen_under_tall_rows` -- twelve steps and a page each way; `ambre_trame::ui::grid::tests::viewport::a_late_height_follows_a_jump_and_nothing_else`; `ambre_trame::ui::view::view_tests::entries::a_key_brings_its_cell_whole_on_screen` -- rows of the default height and columns four times the default width, from the arrows and the page keys | none | verified |
 | `TRAME-UI-275` | `FRAME` | A height that settles late MUST NOT move the first row shown. | this spec section 3 | `ambre_trame::ui::grid::tests::viewport::a_late_height_follows_a_jump_and_nothing_else` -- the answer after a peer's edit above and on the screen | none | verified |
 
 ### 1.5 Type a size in the panel
@@ -67,10 +68,11 @@ status values are normative in `ambre-spec-template.md`.
   `ambre-spec-budgets.md section 2`.
 * **Boundary.** none of its own: a size is a document write, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 24 `verified`. The document plane holds: the write, the reload and the
-  concurrent race each have a test. A resize goes out lossless, and a native view reads that a refused
-  send leaves the local size map untouched (`TRAME-UI-127`). A column auto-fit asks the Logic thread for the
-  whole column and measures that answer, never the viewport cache (`TRAME-UI-128`).
+* **Verification.** 25 `verified`. The document plane holds: the write, the reload and the
+  concurrent race each have a test. A resize goes out lossless, and a native view reads that a
+  refused send leaves the local size map untouched (`TRAME-UI-127`). A column auto-fit asks the
+  Logic thread for the whole column and measures that answer, never the viewport cache
+  (`TRAME-UI-128`).
 
 ---
 
@@ -203,13 +205,13 @@ So is a column more than the materialization cap past the used range
 
 | Trigger | Behaviour |
 |---|---|
-| press inside the boundary band of a column header, then drag | a vertical guide follows the pointer; the release sets the width |
-| the same on a row header boundary | a horizontal guide; the release sets the height |
-| release anywhere else in the header strip | nothing is emitted |
-| drag a boundary of a column inside a whole-axis selection | every column of the band takes the dragged width |
+| press inside the boundary band of a column header, then drag | a vertical guide follows the pointer; the release sets the width (`TRAME-UI-044`, `TRAME-UI-181`) |
+| the same on a row header boundary | a horizontal guide; the release sets the height (`TRAME-UI-044`, `TRAME-UI-181`) |
+| release anywhere else in the header strip | nothing is emitted (`TRAME-UI-044`) |
+| drag a boundary of a column inside a whole-axis selection | every column of the band takes the dragged width (`TRAME-UI-300`) |
 | double-click on a column boundary | sizes that column to its widest content, floored at the minimum (`TRAME-UI-042`) |
 | double-click on a row boundary | gives the row back to the height its text asks for (`TRAME-UI-263`) |
-| double-click on a boundary of an empty column | the column returns to the default width |
+| double-click on a boundary of an empty column | the column returns to the default width (`TRAME-UI-042`) |
 
 The boundary band is four pixels each side of the edge, and its upper half hosts the inline insert
 affordance instead (`features/ambre-spec-trame-headers.md section 3`). While a resize is armed the

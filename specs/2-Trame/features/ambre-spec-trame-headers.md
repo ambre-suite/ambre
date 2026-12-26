@@ -22,7 +22,9 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-043` | `OBS` | A column MUST be labelled by the spreadsheet convention: A to Z, then AA. | this spec section 3 | `ambre_trame::render::tests::col_label_matches_spreadsheet_convention` -- it runs over the two carries and the three-letter case | none | verified |
 | `TRAME-UI-121` | `OBS` | A row MUST be labelled by its one-based number. | this spec section 3 | `ambre_trame::render::tests::row_label_is_the_one_based_number` -- the strip draws this label | none | verified |
 | `TRAME-UI-209` | `OBS` | A label MUST sit centred in its header, the row number across the strip and the column letter across its column, as the shared chrome mockup draws them. | this spec section 3 | `ambre_trame::render::tests::header_labels_sit_centred_in_their_headers` -- the centre of each glyph run against the centre of its strip or column, for rows 1 and 10 and columns A and D | none | verified |
-| `TRAME-UI-044` | `INV` | A point in a strip MUST resolve to exactly one gesture. | this spec section 3 | `ambre_trame::ui::grid::tests::group1::header_hit_resolves_zones`; `::header_boundary_splits_insert_and_resize`; `::axis_pointer_resolution_follows_variable_metrics` | none | verified |
+| `TRAME-UI-044` | `INV` | A point in a strip MUST resolve to exactly one gesture. | this spec section 3 | `ambre_trame::ui::grid::tests::group1::header_hit_resolves_zones`; `::header_boundary_splits_insert_and_resize`; `::axis_pointer_resolution_follows_variable_metrics`; `ambre_trame::ui::view::view_tests::entries::a_drag_sizes_a_line_from_its_boundary_alone` | none | verified |
+| `TRAME-UI-296` | `OBS` | A pointer over the fill handle or over a header boundary MUST show the cursor of the drag it would start. | this spec section 3; `ambre-spec-trame-autofill.md section 4` | `ambre_trame::ui::view::view_tests::entries::the_cursor_names_the_drag_a_press_would_start` -- a crosshair over the handle, a resize cursor over each boundary | none | verified |
+| `TRAME-UI-299` | `OBS` | A header of the selected band MUST be grabbed by a press, and a drag of it MUST mark the boundary where the band would land. A release on its own slot MUST send nothing. | this spec section 3; `ambre-spec-trame-rows-and-columns.md section 4` | `ambre_trame::ui::view::view_tests::entries::a_selected_header_is_grabbed_and_marks_where_it_would_land` | none | verified |
 | `TRAME-UI-045` | `OBS` | The header of the active column MUST be marked. | this spec section 3 | `ambre_trame::render::tests::col_headers_draw_bg_separator_and_active_tint` -- it asserts the active tint on the column strip | none | verified |
 | `TRAME-UI-187` | `OBS` | Every row and column header inside the selection bounds MUST be marked. | this spec section 5 | not built | unbuilt -- lands with the `Grid surface` Story (`ambre-roadmap.md` E6) | unimplemented |
 | `TRAME-UI-122` | `OBS` | The header of the active row MUST be marked. | this spec section 3 | `ambre_trame::render::tests::row_headers_draw_active_tint` -- one tint, over the active row alone | none | verified |
@@ -42,7 +44,7 @@ status values are normative in `ambre-spec-template.md`.
   the frame phases of `ambre-spec-budgets.md section 2`.
 * **Boundary.** none: the strips are view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path.
-* **Verification.** 12 `verified`, 1 `unimplemented`. What holds is both strips: their labels
+* **Verification.** 14 `verified`, 1 `unimplemented`. What holds is both strips: their labels
   centred, the tint that marks the active line, and the tint of a whole-axis selection. The insert
   gesture is driven from a click on each strip to the command it sends. What is open is the mark on
   every header the selection spans (`TRAME-UI-187`). The strips reach a band selection
@@ -101,10 +103,10 @@ insert_hint: Option<HeaderHit>,    // the boundary whose insert affordance is sh
 | the active column and the active row | a tinted header (`TRAME-UI-045`, `TRAME-UI-122`) |
 | a header under the pointer | a lighter tint, dropped when that header is the active one (`TRAME-UI-046`) |
 | a whole-axis selection | an opaque tint over the whole band, plus a fill over the grid body (`TRAME-UI-047`) |
-| a hovered boundary | a small plus, and a cursor naming the axis a drag would move |
-| a live resize | a guide line at the prospective edge (`features/ambre-spec-trame-resize.md section 4`) |
-| a live reorder | a guide line at the boundary the grabbed axis would land on |
-| the first row of a filtered range | a button per column (`features/ambre-spec-trame-shared-filter.md section 4`) |
+| a boundary under the pointer | a small plus, and a cursor naming the axis a drag would move (`TRAME-UI-048`, `TRAME-UI-296`) |
+| a live resize | a guide line at the prospective edge (`features/ambre-spec-trame-resize.md section 4`) (`TRAME-UI-181`) |
+| a live reorder | a guide line at the boundary the grabbed axis would land on (`TRAME-UI-299`) |
+| the first row of a filtered range | a button per column (`features/ambre-spec-trame-shared-filter.md section 4`) (`TRAME-FEAT-027`) |
 
 **The size of a strip.** At zoom 1 the row strip fits the number of the lowest row it shows. The
 number keeps 4 px of room on each side, and the strip takes 40 px at least (`TRAME-UI-198`). Five
@@ -120,14 +122,14 @@ says more. The owner kept the tint on 2026-12-10.
 
 | Press | Sends |
 |---|---|
-| a header body, outside the current band | takes that axis as a band and arms a sweep along the strip |
-| a header body inside the current band | grabs it for a reorder: the release moves the column or row (`features/ambre-spec-trame-rows-and-columns.md section 4`) |
-| a header body with `Shift`, on a band of the same axis | extends the band |
-| the corner | takes every column as one band |
-| a boundary band, lower half | arms a resize |
+| a header body, outside the current band | takes that axis as a band and arms a sweep along the strip (`TRAME-UI-033`) |
+| a header body inside the current band | grabs it for a reorder: the release moves the column or row (`features/ambre-spec-trame-rows-and-columns.md section 4`) (`TRAME-UI-299`) |
+| a header body with `Shift`, on a band of the same axis | extends the band (`TRAME-UI-030`) |
+| the corner | takes every column as one band (`TRAME-UI-033`) |
+| a boundary band, lower half | arms a resize (`TRAME-UI-044`) |
 | a boundary band, upper half | inserts a column left of it, or a row above it, through the intent the context menu already uses (`TRAME-UI-048`), and sizes nothing (`TRAME-UI-123`) |
 | a boundary band, double-click | sizes that column or row to its content (`TRAME-UI-042`) |
-| the right button, anywhere in a strip | the context menu, scoped to that axis: the structural and sort entries, without the cell entries (`features/ambre-spec-trame-context-menu.md section 3`) |
+| the right button, anywhere in a strip | the context menu, scoped to that axis: the structural and sort entries, without the cell entries (`features/ambre-spec-trame-context-menu.md section 3`) (`TRAME-UI-117`, `TRAME-UI-085`) |
 
 An insert from the strip carries no coordinates. The tracked active cell is moved onto the target
 axis first, and the intent the menu sends is fired unchanged. One path resolves the position. The

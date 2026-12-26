@@ -682,6 +682,7 @@ pub fn main() {
         pending: RwSignal::new(None),
     };
     let mut busy_notice = switchboard::BusyNotice::default();
+    let mut named_roles = switchboard::NamedRoles::default();
     let mut perf_cadence = switchboard::PerfCadence::default();
     // The relay's decisions, and the state they keep across frames.
     let mut decisions = switchboard::Switchboard::new(if boot_is_murmure {
@@ -856,6 +857,17 @@ pub fn main() {
             if !relayed {
                 relayed = true;
                 host::mark(ambre_prose::ui::probe::ProbeName::Relay);
+            }
+            // Every view writes through one lane, so it learns the role before
+            // any view hears of it (`BUS-050`).
+            for access in switchboard::access(&ev) {
+                let shown = current_doc.get_untracked();
+                if named_roles.stands(access, shown)
+                    && relay_tx.set_role(access.document_id, access.role)
+                    && let Some(notice) = access.notice(shown)
+                {
+                    toasts.raise_once(notice.kind, notice.text);
+                }
             }
             // Fan a nested child's stream out to its own view queues, and skip
             // every top-level chrome mirror below. A child's events must not
@@ -1173,6 +1185,15 @@ pub fn main() {
             toasts.error(ambre_chrome::commands::tr!(
                 "The document is busy, and an action did not go through. Try it again."
             ));
+        }
+
+        // A write of a reader did not leave, and nothing was drawn. One
+        // notice stands however many letters they type (`BUS-050`).
+        if relay_tx.take_read_only_attempt() {
+            toasts.raise_once(
+                ambre_chrome::ToastKind::Info,
+                ambre_chrome::commands::tr!("You can read this document, not change it."),
+            );
         }
 
         // Raise what the view could not show on the board.

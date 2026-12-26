@@ -22,9 +22,10 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TRAME-102` | `INV` | A format MUST NOT change what a cell holds. | this spec section 2 | type-level -- `format_display` takes `&self` and returns a `String`, and its one call site is the viewport packing loop, so no formatted text can reach `cells_{sheet}` | none | verified |
-| `TRAME-157` | `OBS` | A formatted cell MUST show the text its family renders for the value it holds. | this spec section 2 | `ambre_trame::logic::tests::group1::set_cell_style_round_trips_and_formats_numbers` -- it reads `314.2%` off the packed viewport for a cell holding `3.14159` under Percent with one decimal, one family of the nine and the only test that reaches `format_display` at all | none | verified |
+| `TRAME-157` | `OBS` | A formatted cell MUST show the text its family renders for the value it holds. | this spec section 2 | `ambre_trame::logic::tests::group1::set_cell_style_round_trips_and_formats_numbers` -- it reads `314.2%` off the packed viewport for a cell holding `3.14159` under Percent with one decimal, one family of the nine and the only test that reaches `format_display` at all; `ambre_app::shell::trame_entries::the_number_controls_change_what_the_cell_shows` | none | verified |
 | `TRAME-103` | `OBS` | A value that is not a number MUST be shown unchanged, whatever format the cell carries. | this spec section 2 | `ambre_trame::logic::tests::group13::a_word_ignores_its_number_format` | none | verified |
-| `TRAME-104` | `OBS` | A decimal count MUST be offered only for a family that renders decimal places, or for a number in General. | this spec section 3; `TRAME-332` | `ambre_trame::message::has_decimals_is_true_only_for_numeric_families` -- exhaustive over the ten families; `ambre_trame::ui::panel::tests::the_steps_and_the_grouping_take_a_number_in_general` -- every family against a word and a number, the predicate's one use being the `disabled` attribute of the two buttons, so it guards the control and never the write (section 5); `ambre_trame::tests::chrome_ui::the_grouping_toggle_takes_a_number_in_general` -- wasm tier, the step off on a word in General and on on a number | none | verified |
+| `TRAME-395` | `OBS` | A shown number MUST be rounded half away from zero, on the decimal a reader sees and not on its binary value. | this spec section 2 | `ambre_trame::logic::tests::group28::a_number_rounds_a_half_away_from_zero`; `::each_family_and_a_computed_value_round_the_same_way`; `::the_csv_export_rounds_as_the_cell_does`; `ambre_trame::logic::print::tests::a_printed_number_rounds_as_the_cell_does`; `ambre_client_core::decimal::tests::a_long_number_loses_no_digit` | none | verified |
+| `TRAME-104` | `OBS` | A decimal count MUST be offered only for a family that renders decimal places, or for a number in General. | this spec section 3; `TRAME-332` | `ambre_trame::message::has_decimals_is_true_only_for_numeric_families` -- exhaustive over the ten families; `ambre_trame::ui::panel::tests::the_steps_and_the_grouping_take_a_number_in_general` -- every family against a word and a number, the predicate's one use being the `disabled` attribute of the two buttons, so it guards the control and never the write (section 5); `ambre_trame::tests::chrome_ui::the_grouping_toggle_takes_a_number_in_general` -- wasm tier, the step off on a word in General and on on a number; `ambre_app::shell::trame_entries::the_number_controls_change_what_the_cell_shows` | none | verified |
 | `TRAME-106` | `OBS` | A fraction MUST keep the sign of a value below one. | this spec section 2 | `ambre_trame::logic::packing::tests::fraction_format_keeps_the_sign_and_carries` -- the sign half. It calls the renderer directly, not through a packed cell | none | verified |
 | `TRAME-223` | `OBS` | A fraction MUST NOT print a whole as sixteenths. | this spec section 2 | `ambre_trame::logic::packing::tests::fraction_format_keeps_the_sign_and_carries` -- the carry half, on the same direct call | none | verified |
 | `TRAME-107` | `OBS` | A date-formatted cell MUST show a calendar date, never the day serial behind it. | this spec section 5 | `ambre_trame::logic::tests::group1::date_and_time_cells_show_the_calendar`; `ambre_trame::logic::number_format::tests::date_and_time_render_the_calendar` | none | verified |
@@ -35,14 +36,14 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-337` | `OBS` | A currency MUST show the symbol of the currency the region of the workbook's locale tenders, and the euro when the locale names no region. | this spec section 4; `1-Foundations/ambre-spec-shell.md section 4` (`CHROME-381`) | `ambre_trame::logic::tests::group15::the_currency_follows_the_region_of_the_workbook_and_else_is_the_euro` -- the pound under `en-GB`, kept for a reader who sees French forms, the franc under `fr-CH`, the euro under `en`; `ambre_client_core::locale::tests::the_currency_follows_the_region_of_the_locale_and_else_is_the_euro` | none | verified |
 | `TRAME-338` | `INV` | A cell given the Currency format MUST keep its currency whatever locale the workbook takes later. | this spec section 2; `1-Foundations/ambre-spec-shell.md section 4` (`CHROME-381`) | `ambre_trame::logic::tests::group15::a_currency_cell_keeps_its_currency_whatever_locale_comes_later` -- the pound kept under a later `en-US` and `fr-CH`, the dollar on a cell given the format after, the code kept across a reload and dropped by another format; `ambre_client_core::locale::currency::tests::a_region_names_its_currency_code_and_the_code_its_symbol` | none | verified |
 | `TRAME-329` | `OBS` | A grouped number MUST show its whole part grouped by the group mark of the forms the reader sees it in. | this spec section 2; `1-Foundations/ambre-spec-locale.md` section 3, `LOCALE-015` | `ambre_trame::logic::tests::group17::a_grouped_number_takes_the_group_mark_of_the_readers_forms` -- a comma in English, a narrow no-break space in French, the reader's own mark under `AllMine`, and the stored text unchanged; `::each_grouping_family_honours_its_grouping`; `ambre_trame::message::has_grouping_is_true_only_for_the_grouping_families` | none | verified |
-| `TRAME-333` | `OBS` | The grouping toggle MUST be offered only for a family that groups, or for a number in General. | this spec section 3 | `ambre_trame::ui::panel::tests::the_steps_and_the_grouping_take_a_number_in_general` -- every family against a word and a number; `ambre_trame::tests::chrome_ui::the_grouping_toggle_takes_a_number_in_general` -- wasm tier, the toggle off on a word and on a date, and on on a number in General | none | verified |
-| `TRAME-336` | `OBS` | The grouping toggle MUST read pressed while the active cell groups. | this spec section 3 | `ambre_trame::tests::chrome_ui::the_grouping_toggle_takes_a_number_in_general` -- wasm tier, unpressed on a number in General, pressed on a grouped Number | none | verified |
+| `TRAME-333` | `OBS` | The grouping toggle MUST be offered only for a family that groups, or for a number in General. | this spec section 3 | `ambre_trame::ui::panel::tests::the_steps_and_the_grouping_take_a_number_in_general` -- every family against a word and a number; `ambre_trame::tests::chrome_ui::the_grouping_toggle_takes_a_number_in_general` -- wasm tier, the toggle off on a word and on a date, and on on a number in General; `ambre_app::shell::trame_entries::the_number_controls_change_what_the_cell_shows` | none | verified |
+| `TRAME-336` | `OBS` | The grouping toggle MUST read pressed while the active cell groups. | this spec section 3 | `ambre_trame::tests::chrome_ui::the_grouping_toggle_takes_a_number_in_general` -- wasm tier, unpressed on a number in General, pressed on a grouped Number; `ambre_app::shell::trame_entries::the_number_controls_change_what_the_cell_shows` | none | verified |
 
 ### 1.2 Change the decimal count
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-105` | `POST` | Increasing the decimals MUST add one place to the count the cell already carries. | this spec section 3 | `ambre_trame::logic::tests::group1::decimal_step_adds_one_place_to_the_count` | none | verified |
+| `TRAME-105` | `POST` | Increasing the decimals MUST add one place to the count the cell already carries. | this spec section 3 | `ambre_trame::logic::tests::group1::decimal_step_adds_one_place_to_the_count`; `ambre_app::shell::trame_entries::the_number_controls_change_what_the_cell_shows` | none | verified |
 | `TRAME-158` | `FRAME` | Changing the decimal count MUST NOT change a computed value. | this spec section 3 | `ambre_trame::logic::tests::group13::a_decimal_step_keeps_the_computed_value` -- the engine result and the cells map compared across the step | none | verified |
 
 ### 1.3 Type a number
@@ -62,14 +63,14 @@ mark of the forms the reader sees it in, and the cell keeps the same value.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TRAME-330` | `FRAME` | Grouping a number MUST NOT change what a cell holds, nor a computed value. | this spec section 2; `TRAME-102` | `ambre_trame::logic::tests::group17::grouping_keeps_the_computed_value` -- the engine result and the cells map compared across the toggle | none | verified |
-| `TRAME-331` | `POST` | The grouping toggle MUST set the grouping of each selected cell whose family groups, and leave every other cell alone. | this spec section 3 | `ambre_trame::logic::tests::group17::the_grouping_sets_each_cell_whose_family_groups` -- a number groups, a date, a text and a word keep their text, and a second press ungroups | none | verified |
-| `TRAME-332` | `POST` | A decimal step or the grouping toggle on a number in General MUST turn the cell to Number, with the decimal places its value shows. | this spec section 3 | `ambre_trame::logic::tests::group17::a_step_on_a_number_in_general_turns_it_to_number` -- `3.14159` steps to `3.141590` and to `3.1416`, and `1234.5` groups to `1,234.5`; `::a_step_on_no_number_in_general_leaves_it_alone` | none | verified |
+| `TRAME-331` | `POST` | The grouping toggle MUST set the grouping of each selected cell whose family groups, and leave every other cell alone. | this spec section 3 | `ambre_trame::logic::tests::group17::the_grouping_sets_each_cell_whose_family_groups` -- a number groups, a date, a text and a word keep their text, and a second press ungroups; `ambre_app::shell::trame_entries::the_number_controls_change_what_the_cell_shows` | none | verified |
+| `TRAME-332` | `POST` | A decimal step or the grouping toggle on a number in General MUST turn the cell to Number, with the decimal places its value shows. | this spec section 3 | `ambre_trame::logic::tests::group17::a_step_on_a_number_in_general_turns_it_to_number` -- `3.14159` steps to `3.141590` and to `3.1416`, and `1234.5` groups to `1,234.5`; `::a_step_on_no_number_in_general_leaves_it_alone`; `ambre_app::shell::trame_entries::the_number_controls_change_what_the_cell_shows` | none | verified |
 
 * **Budget.** none of its own. A format is a pure function of a value and a pattern, applied per
   displayed cell inside the frame phases of `ambre-spec-budgets.md section 2`.
 * **Boundary.** none of its own: a format is a document write, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 22 `verified`, 1 `unimplemented` on 2026-12-09, counted from the rows above.
+* **Verification.** 23 `verified`, 1 `unimplemented` on 2026-12-09, counted from the rows above.
   What holds is the pair at the root of the area. A type-level argument gives what a cell holds
   (`TRAME-102`), and one test that packs a formatted cell gives what it shows (`TRAME-157`). The
   decimal step, the grouping, the calendar, the custom pattern and the reach past the grid each have
@@ -111,6 +112,14 @@ pub enum CellFormat {
 | `Date`, `Time` | the calendar date `2026-09-29`, the time of day `14:05:09` (`TRAME-107`) | -- | -- |
 | `Text` | the text, verbatim | -- | -- |
 | `Custom` | the value through the pattern (`TRAME-109`), in the language below | -- | -- |
+
+**The rounding.** One function, `Decimal`, rounds each number a reader sees: a cell, a pattern, an
+aggregate, the CSV and the PDF (`TRAME-395`). `2.675` is stored a hair under itself, and two
+decimals still show `2.68`. A cut within fifteen digits reads fifteen digits, as Excel does. So
+`=1.1*1.15`, a hair under `1.265`, shows `1.27`.
+
+A cut past fifteen digits reads them all, so a long whole number loses none. A number that rounds
+to zero shows no sign.
 
 **The grouping.** A cell stores whether it groups, never a mark (`TRAME-330`). The mark comes
 from the forms the reader sees the cell in (`TRAME-329`, `LOCALE-015`). Those are the document's
@@ -169,7 +178,7 @@ Find, replace and CSV export read the same rendered text, never the computed one
 
 | Control | Effect |
 |---|---|
-| the format button | a popover listing the families, a check on the active one |
+| the format list | the families, a check on the active one (`TRAME-157`) |
 | decrease decimals | removes one place from each selected cell's count, down to zero (`TRAME-105`) |
 | increase decimals | adds one place to each selected cell's count, from its family default (`TRAME-105`) |
 | both decimal buttons | disabled unless the active cell's family renders decimals, or it holds a number in General (`TRAME-104`) |

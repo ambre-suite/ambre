@@ -202,11 +202,11 @@ which runs step 6 on each received amendments delta.
 
 | Trigger | Behaviour |
 |---|---|
-| Enter in the composer | the message is sent |
-| edit on one's own message | the message opens in the composer |
-| up arrow in an empty composer | the last own message opens for edit |
-| delete on one's own message | the message shows as deleted |
-| the same actions on another member's message | not offered |
+| Enter in the composer | the message is sent (`MURMURE-199`) |
+| edit on one's own message | the message opens in the composer (`MURMURE-203`) |
+| up arrow in an empty composer | the last own message opens for edit (`MURMURE-178`) |
+| delete on one's own message | the message shows as deleted (`MURMURE-512`, `MURMURE-185`) |
+| the same actions on another member's message | not offered (`MURMURE-179`, `MURMURE-512`) |
 
 ---
 

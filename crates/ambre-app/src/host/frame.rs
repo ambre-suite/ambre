@@ -223,6 +223,12 @@ impl FrameHost {
         self.shown = ambre_canvas::Shown::Current;
     }
 
+    /// The view, for a test that paints it with no GPU.
+    #[cfg(test)]
+    pub(crate) fn view_mut(&mut self) -> &mut AppView {
+        &mut self.view
+    }
+
     /// Hand the host its GPU resources once `bootstrap_gpu` has resolved.
     pub fn install_gpu(&mut self, gpu: GpuState) {
         self.gpu = Some(gpu);
@@ -362,6 +368,20 @@ impl FrameHost {
             self.copy_answer = super::pipe::CopyAnswer::Awaited;
         }
         outcome
+    }
+
+    /// Mirror a copy to the OS clipboard, once the Logic thread has answered it
+    /// and the view has drained the answer. That is about one frame (~16 ms)
+    /// after the keypress, still inside the transient user-activation window
+    /// `navigator.clipboard.write` requires. `text` is the cross-app
+    /// `text/plain` mirror. The private `web ` type carries the opaque Ambre
+    /// bytes for a full-fidelity internal round-trip.
+    pub(crate) fn publish_copy(&mut self) {
+        if let Some(blob) = self.view.poll_clipboard() {
+            self.copy_answer = super::pipe::CopyAnswer::Kept;
+            let turn = self.view.copy_turn();
+            self.claim.mirror(blob, turn, self.clip_token.clone());
+        }
     }
 
     /// Service a `paste` event with the shared clipboard transport blob.
@@ -550,17 +570,7 @@ impl FrameHost {
             super::pipe::button_paste(self, paste);
         }
 
-        // The Logic thread built the payload of a `Deferred` copy, and
-        // `update()` above drained it. Mirror it to the OS clipboard now, about
-        // one frame (~16 ms) after the keypress, still inside the transient
-        // user-activation window `navigator.clipboard.write` requires. `text` is
-        // the cross-app `text/plain` mirror; the private `web ` type carries the
-        // opaque Ambre bytes for a full-fidelity internal round-trip.
-        if let Some(blob) = self.view.poll_clipboard() {
-            self.copy_answer = super::pipe::CopyAnswer::Kept;
-            let turn = self.view.copy_turn();
-            self.claim.mirror(blob, turn, self.clip_token.clone());
-        }
+        self.publish_copy();
 
         // Deliver any lazily-fetched font faces (CJK/Arabic/Devanagari) that
         // arrived since the last frame. If coverage changed, the cached GPU

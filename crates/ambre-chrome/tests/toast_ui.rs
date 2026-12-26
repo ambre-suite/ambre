@@ -119,3 +119,25 @@ async fn a_toast_action_stays_while_it_holds_the_focus() {
     assert_eq!(pressed.get_untracked(), 0);
     root.remove();
 }
+
+/// `BUS-050`: a notice raised again while the same words stand adds no second
+/// toast. Other words do.
+#[wasm_bindgen_test]
+async fn a_notice_that_stands_is_not_raised_twice() {
+    let owner = Owner::new();
+    owner.set();
+    let toasts = Toasts::new();
+    let root = mount_in_container(move || view! { <ToastHost toasts=toasts/> });
+    for _ in 0..3 {
+        toasts.raise_once(
+            ToastKind::Info,
+            "You can read this document, not change it.",
+        );
+    }
+    leptos::task::tick().await;
+    let shown = || root.query_selector_all(".ambre-toast").unwrap().length();
+    assert_eq!(shown(), 1);
+    toasts.raise_once(ToastKind::Info, "Another notice");
+    leptos::task::tick().await;
+    assert_eq!(shown(), 2);
+}

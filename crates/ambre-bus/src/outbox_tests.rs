@@ -176,3 +176,49 @@ fn a_closed_port_reports_the_logic_thread_gone() {
     assert_eq!(outbox.send(cmd(1)), SendOutcome::Disconnected);
     assert!(!outbox.is_busy());
 }
+
+/// A command that writes, or one that reads.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Doing {
+    Write,
+    Read,
+}
+
+impl Mutation for Doing {
+    fn is_mutating(&self) -> bool {
+        *self == Self::Write
+    }
+
+    fn traffic(&self) -> crate::Traffic {
+        crate::Traffic::Lossless
+    }
+}
+
+/// `BUS-050`: a write of a document the user may only read is refused before
+/// the queue, and told once however many follow. A read passes, another
+/// document is not touched, and a role given back opens the lane again.
+#[test]
+fn a_reader_writes_nothing_and_still_reads() {
+    let (tx, rx) =
+        crate::conduit::local(ambre_core::Bounded::<crate::conduit::ChannelSlots>::of::<8>());
+    let lane = Lane::<Doing>::new(tx);
+    let mut view: Outbox<Doing> = Outbox::new(lane.port());
+    let [read, own] = [1, 2].map(|n| Id::<Document>::from_bytes([n; 16]));
+    let doing = |document_id, command| LogicCommand::App {
+        document_id,
+        command,
+    };
+    lane.set_role(read, Role::Viewer);
+    for _ in 0..3 {
+        assert_eq!(view.send(doing(read, Doing::Write)), SendOutcome::ReadOnly);
+    }
+    assert!(lane.take_read_only_attempt());
+    assert!(!lane.take_read_only_attempt(), "one burst is told once");
+    assert_eq!(view.send(doing(read, Doing::Read)), SendOutcome::Sent);
+    assert_eq!(view.send(doing(own, Doing::Write)), SendOutcome::Sent);
+    assert!(!view.ask_write(read));
+    lane.set_role(read, Role::Editor);
+    assert!(view.ask_write(read));
+    assert_eq!(view.send(doing(read, Doing::Write)), SendOutcome::Sent);
+    assert_eq!(rx.try_iter().count(), 3);
+}

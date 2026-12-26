@@ -109,7 +109,18 @@ fn the_local_users_own_sample_reaches_no_application() {
         other => panic!("the board opened as {other:?}"),
     };
     let prose_sample = match state.docs.get_mut(&prose).map(|d| &mut d.state) {
-        Some(DocState::Prose(text)) => text.announce().expect("a ready text announces itself"),
+        Some(DocState::Prose(text)) => {
+            let block_id = text.root_blocks()[0];
+            text.handle_command(ambre_prose::message::ProseCommand::UpdateCursor {
+                pos: ambre_prose::message::CursorPosition {
+                    block_id,
+                    offset: Pos::<DocChar>::ZERO,
+                    anchor: None,
+                },
+            })
+            .ephemeral
+            .expect("a placed caret broadcasts a sample")
+        }
         other => panic!("the text opened as {other:?}"),
     };
     ui.try_iter().for_each(drop);
@@ -1775,6 +1786,7 @@ fn the_readers_locale_reaches_each_document_and_writes_nothing() {
 
 #[test]
 fn viewer_edit_is_dropped_and_emits_no_update() {
+    use ambre_trame::message::TrameEvent;
     let (mut state, ui_rx, sync_rx) = harness();
     let doc_id = live_trame(&mut state, Role::Viewer);
 
@@ -1783,13 +1795,43 @@ fn viewer_edit_is_dropped_and_emits_no_update() {
         command: set_cell("nope"),
     });
 
-    // The engine is never reached: no display event, and above all no CRDT
-    // delta on its way to the server (architecture).
-    assert!(ui_rx.try_recv().is_err(), "viewer edit produced a UI event");
+    // The engine is never reached: above all, no CRDT delta is on its way to
+    // the server (architecture). The view hears the cells as they are, so it
+    // takes the text back (`BUS-051`).
+    let shown = ui_rx.try_iter().any(|event| {
+        matches!(
+            event,
+            UiEvent::Viewport {
+                event: AppEvent::Trame(TrameEvent::SheetList { .. }),
+                ..
+            }
+        )
+    });
+    assert!(shown, "the view keeps what it drew");
     assert!(
         sync_rx.try_recv().is_err(),
         "viewer edit produced an outbound update"
     );
+}
+
+/// `BUS-051`: the view hears of a role that changed while it shows the
+/// document, before any command it sends next.
+#[test]
+fn a_role_changed_during_the_session_reaches_the_view() {
+    let (mut state, ui_rx, _sync) = harness();
+    let doc_id = live_trame(&mut state, Role::Editor);
+    ui_rx.try_iter().for_each(drop);
+    for role in [Role::Viewer, Role::Editor] {
+        state.handle_logic_event(LogicEvent::DocumentRole {
+            document_id: doc_id,
+            role,
+        });
+        assert!(ui_rx.try_iter().any(|event| matches!(
+            event,
+            UiEvent::DocumentRole { document_id, role: told }
+                if document_id == doc_id && told == role
+        )));
+    }
 }
 
 /// A viewer sets no alignment of a picture and removes none. Each command is
@@ -1838,6 +1880,44 @@ fn a_viewer_neither_aligns_nor_removes_a_picture() {
             .try_iter()
             .any(|command| matches!(command, SyncCommand::SendUpdate { .. }));
         assert_eq!(sent, writes, "{role:?}, removes {removes}");
+    }
+}
+
+/// The box a viewer presses sends the command of an editor,
+/// which is dropped before the engine.
+#[test]
+fn a_viewer_ticks_no_box() {
+    use ambre_prose::message::{BlockInit, ListStyle, ProseCommand, TodoMark};
+    for (role, writes) in [(Role::Viewer, false), (Role::Editor, true)] {
+        let (mut state, _ui, sync) = harness();
+        let mut prose =
+            ambre_prose::ProseState::with_peer(ambre_core::PeerId::new(7)).expect("a document");
+        prose.handle_command(ProseCommand::InsertBlock {
+            parent_id: None,
+            after_id: Some(prose.root_blocks()[0]),
+            init: BlockInit::ListItem {
+                style: ListStyle::Todo(TodoMark::Open),
+            },
+            style_id: None,
+        });
+        let block_id = prose.root_blocks()[1];
+        let document_id = Id::<Document>::mint();
+        let mut doc = LiveDoc::new(DocState::Prose(Box::new(prose)));
+        doc.role = role;
+        state.docs.insert(document_id, doc);
+        state.grant_identity(document_id);
+        state.handle_logic_command(LogicCommand::App {
+            document_id,
+            command: AppCommand::Prose(ProseCommand::SetListStyle {
+                block_id,
+                style: ListStyle::Todo(TodoMark::Done),
+            }),
+        });
+        state.answer_pass();
+        let sent = sync
+            .try_iter()
+            .any(|command| matches!(command, SyncCommand::SendUpdate { .. }));
+        assert_eq!(sent, writes, "{role:?}");
     }
 }
 

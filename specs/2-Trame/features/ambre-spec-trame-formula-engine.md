@@ -24,6 +24,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-007` | `INV` | A reference to a deleted row or column MUST read `#REF!`. | this spec section 4 | `ambre_trame::logic::formula::vm::tests::push_cell_deleted_bound_yields_ref_error` | none | verified |
 | `TRAME-208` | `INV` | Every operator MUST propagate an operand error rather than coerce it. | this spec section 4 | `ambre_trame::logic::formula::vm::tests::every_operator_propagates_an_operand_error` -- it covers eleven operator shapes; `::unary_not_propagates_an_operand_error` -- the prefix form | none | verified |
 | `TRAME-013` | `INV` | No text typed into a cell MUST make the engine panic. | this spec section 3 | `ambre_trame::logic::formula::prop_tests::parser_never_panics_on_arbitrary_text`; `::parser_never_panics_on_formula_noise`; `::compile_emits_balanced_bytecode`; `::vm_is_total_and_deterministic` -- four proptests; `ambre_trame::logic::formula::parser::tests::a_formula_past_a_bound_is_refused_before_it_recurses`; `::the_worst_admitted_formula_fits_a_small_stack`; `::a_brace_or_a_quote_in_a_sheet_name_hides_no_nesting_from_the_bound` -- a brace or a double quote in a quoted name, and a brace that never closes, before a nesting past the bound; cargo-fuzz -- `fuzz/fuzz_targets/formula.rs`, run by the CI `fuzz` job | none | verified |
+| `TRAME-393` | `INV` | A bareword MUST read as a boolean only when the whole word is `TRUE` or `FALSE`. | this spec section 4; `ambre-spec-trame-named-ranges.md section 4` | `ambre_trame::logic::formula::parser::tests::bool_literal_matches_only_a_whole_word` | none | verified |
 | `TRAME-021` | `INV` | A formula result MUST NOT depend on what the reader is looking at. | this spec section 5 | `ambre_trame::logic::tests::group5::shared_filter_does_not_affect_sum`; `ambre_trame::logic::tests::group3::masked_cell_excluded_across_sheets_regardless_of_active_tab` | none | verified |
 | `TRAME-034` | `INV` | A reference to another sheet MUST survive that sheet being renamed. | this spec section 3 | `ambre_trame::logic::formula::render::tests::canonicalize_name_to_id`; `::display_id_to_name`; `ambre_trame::logic::formula::parser::tests::id_qualified_cell_resolves_index`; `::sheet_qualified_resolves_index` | none | verified |
 | `TRAME-228` | `INV` | A stored formula MUST name each reference by the row and column identities it was typed against, never by a position. | this spec section 5 | `ambre_trame::logic::formula::identity::tests::a_stored_formula_names_lines_and_reads_back_as_typed`; `::a_position_past_the_used_range_stays_a_position`; `::a_stored_reference_reparses_to_itself`; `ambre_trame::logic::tests::group8::a_stored_formula_names_its_lines` | none | verified |
@@ -103,7 +104,7 @@ status values are normative in `ambre-spec-template.md`.
   **None of the four has a mechanism**: no recipe runs a Trame benchmark.
 * **Boundary.** none of its own. `TRAME-010` keeps computed values out of the document, so only
   the raw source travels, and `ZK-001` seals it before it leaves the client.
-* **Verification.** 56 `verified`, 1 `unimplemented`. What holds is the graph and its recompute, the
+* **Verification.** 57 `verified`, 1 `unimplemented`. What holds is the graph and its recompute, the
   best-covered engine of the workspace, and the stored form a structural edit carries. A range
   buffer is sized by a grant that only the caps make, so a range over them allocates nothing.
 
@@ -310,19 +311,19 @@ cell's displayed text (`features/ambre-spec-trame-engine.md`, `TRAME-UI-014`).
 
 | Form | Example | Note |
 |---|---|---|
-| number, text, boolean | `12.5`, `"ok"`, `TRUE` | a bareword starting with `TRUE` stays a name |
-| cell, range | `A1`, `A1:B10` | row numbers are 1-based; `A0` is not a reference |
+| number, text, boolean | `12.5`, `"ok"`, `TRUE` | a bareword starting with `TRUE` stays a name (`TRAME-393`) |
+| cell, range | `A1`, `A1:B10` | row numbers are 1-based; `A0` is not a reference (`TRAME-005`, `TRAME-216`) |
 | whole columns, whole rows | `A:C`, `2:5` | the used part of the other axis (`TRAME-048`) |
 | anchored | `$A$1`, `$A1`, `A$1`, `$A$1:B2`, `$A:C`, `2:$5` | a `$` holds its axis under a paste and a fill (`TRAME-367`) |
 | another sheet | `Sheet2!A1`, `'My Sheet'!A1:B2` | stored by id, shown by name (`TRAME-034`) |
-| a defined name | `TOTAL` | `features/ambre-spec-trame-named-ranges.md` |
-| a function call | `SUM(A1:A3, 2)` | `features/ambre-spec-trame-function-library.md` |
-| an error | `#REF!`, `#DIV/0!` | the engine writes these back, so it must read them |
+| a defined name | `TOTAL` | `features/ambre-spec-trame-named-ranges.md` (`TRAME-064`) |
+| a function call | `SUM(A1:A3, 2)` | `features/ambre-spec-trame-function-library.md` (`TRAME-195`) |
+| an error | `#REF!`, `#DIV/0!` | the engine writes these back, so it must read them (`TRAME-032`) |
 
-**Operators**, tightest first: `^`, then `*` `/`, then `+` `-`, then `&`, then the comparisons
-`=` `<>` `<=` `>=` `<` `>`. Unary minus binds tighter than `^`. Only `^` groups to the right
-(`TRAME-036`, `TRAME-037`). A comparison reads two texts through one case fold, as Excel does, so
-`="abc"="ABC"` is `TRUE` (`TRAME-252`).
+**Operators**, tightest first: `^`, then `*` `/`, then `+` `-`, then `&`, then the comparisons `=`
+`<>` `<=` `>=` `<` `>`. Unary minus binds tighter than `^`, so `-2^2` is 4. Every binary operator
+groups to the left, `^` included (`TRAME-036`, `TRAME-037`). A comparison reads two texts through
+one case fold, as Excel does, so `="abc"="ABC"` is `TRUE` (`TRAME-252`).
 
 **Bounds.** The parser, the compiler and the drop of the tree all recurse. So a formula is refused
 before parsing past 8 192 characters, past 64 levels of parentheses or calls, or past 512
@@ -335,13 +336,13 @@ A wasm thread gets 1 MiB of stack. A native release build overflows it past abou
 
 | Value | Cause |
 |---|---|
-| `#REF!` | a deleted row, column or sheet, or a reference shifted off the grid |
-| `#DIV/0!` | a division whose divisor is zero |
-| `#CIRCULAR!` | a formula that reads itself, directly or through others |
-| `#VALUE!` | an operand of a type the operator refuses |
+| `#REF!` | a deleted row, column or sheet, or a reference shifted off the grid (`TRAME-007`, `TRAME-043`) |
+| `#DIV/0!` | a division whose divisor is zero (`TRAME-045`) |
+| `#CIRCULAR!` | a formula that reads itself, directly or through others (`TRAME-012`) |
+| `#VALUE!` | an operand of a type the operator refuses (`TRAME-208`) |
 | `#NUM!` | a numeric argument out of the function's domain, or an operator or a function whose result is not a finite number (`TRAME-244`) |
-| `#N/A` | a lookup that found nothing, or a name that is not a function |
-| `#PARSE!(msg)` | text that is not a formula. Evaluation produces it; no formula holds it |
+| `#N/A` | a lookup that found nothing, or a name that is not a function (`TRAME-049`, `TRAME-205`) |
+| `#PARSE!(msg)` | text that is not a formula. Evaluation produces it; no formula holds it (`TRAME-013`) |
 
 **Why these codes.** A type error reads `#VALUE!`, the code of the three suites, which users and files
 know. A loop reads `#CIRCULAR!`, which names its cause; the export writes `#VALUE!` for it and reports

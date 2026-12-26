@@ -151,6 +151,40 @@ fn a_suggestion_comes_back_at_most_five() {
     assert!(suggestions.iter().any(|word| word.as_str() == "receive"));
 }
 
+/// `PROSE-UI-185`: the suggestions asked before an insertion the view had not
+/// seen are those of its word. They come back under the range it sent, which
+/// is how it knows its question.
+#[test]
+fn suggestions_asked_before_an_unseen_insertion_are_those_of_the_word() {
+    let (mut state, ids) = document(Some("en"), &["I recieve it."]);
+    let mut peer = ProseState::with_peer(ambre_core::PeerId::new(2)).expect("a document");
+    peer.import_snapshot(&state.export_snapshot())
+        .expect("the snapshot imports");
+    let update = peer
+        .handle_command(ProseCommand::InsertText {
+            block_id: ids[0],
+            pos: ambre_core::index::Pos::<DocChar>::ZERO,
+            text: ">> ".to_owned(),
+        })
+        .update
+        .expect("a delta");
+    let _unseen = state.apply_remote(&update);
+    pass(&mut state);
+    let asked = span(2, 9);
+    let mut events = state
+        .handle_view_command(ProseCommand::SuggestSpelling {
+            block_id: ids[0],
+            range: asked,
+        })
+        .display;
+    events.extend(pass(&mut state));
+    assert!(events.iter().any(|event| matches!(
+        event,
+        ProseEvent::SpellingSuggestions { range, suggestions, .. }
+            if *range == asked && suggestions.iter().any(|word| word.as_str() == "receive")
+    )));
+}
+
 /// `PROSE-FEAT-109`, `PROSE-FEAT-110`: a correction replaces the word as an
 /// ordinary edit, and a range that names no error is refused untouched.
 #[test]

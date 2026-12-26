@@ -155,16 +155,13 @@ impl std::fmt::Debug for TrameCommand {
                 .debug_struct("PasteText")
                 .field("text", &RedactedChars::of(text))
                 .finish(),
-            Self::PasteClipboardAtActive { payload } => {
-                fields!("PasteClipboardAtActive", payload)
-            }
             Self::FillRange {
                 sheet_id,
                 src,
                 dest,
                 mode,
             } => fields!("FillRange", sheet_id, src, dest, mode),
-            Self::FindNext { query } => fields!("FindNext", query),
+            Self::FindNext { query, direction } => fields!("FindNext", query, direction),
             Self::ReplaceAll { query, replacement } => f
                 .debug_struct("ReplaceAll")
                 .field("query", query)

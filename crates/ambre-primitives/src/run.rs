@@ -248,18 +248,23 @@ fn cargo(root: &Path) -> Command {
     command
 }
 
-/// Builds the driver on the pinned nightly and runs every lint line through
-/// it, in `<target>/gate/build`, each narrowed to the crates of `scope`
-/// (`narrow.rs`). The records land under `target/gate/records`.
+/// Builds the driver on the pinned nightly and runs through it every lint line
+/// `keep` takes. The lines build in `<target>/gate/build`, each narrowed to the
+/// crates of `scope` (`narrow.rs`). The records land under `target/gate/records`.
 ///
 /// # Errors
 ///
 /// Each failure, in words: a driver that does not build, a line that does not
 /// parse or fails, a unit the driver did not read.
-pub fn compile(root: &Path, scope: &Scope) -> Result<Compiled, Vec<String>> {
+pub fn compile(
+    root: &Path,
+    scope: &Scope,
+    keep: fn(&Compile) -> bool,
+) -> Result<Compiled, Vec<String>> {
     let justfile = std::fs::read_to_string(root.join(JUSTFILE))
         .map_err(|e| vec![format!("{JUSTFILE}: {e}")])?;
-    let lines = compiles(&justfile)?;
+    let mut lines = compiles(&justfile)?;
+    lines.retain(keep);
     let lines = match scope {
         Scope::Workspace => lines,
         Scope::Crates { read, members } => {

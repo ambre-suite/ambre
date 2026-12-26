@@ -401,9 +401,6 @@ impl TrameState {
                 payload,
             } => self.paste_cut(ticket, target, payload),
             TrameCommand::PasteText { text } => self.paste_text(&text),
-            TrameCommand::PasteClipboardAtActive { payload } => {
-                self.paste_range(self.active, payload)
-            }
             TrameCommand::FillRange {
                 sheet_id,
                 src,
@@ -411,8 +408,8 @@ impl TrameState {
                 mode,
             } => self.fill_range(&sheet_id, src, dest, mode),
 
-            TrameCommand::FindNext { query } => match query {
-                Some(query) => self.find_next(&query.text, query.options),
+            TrameCommand::FindNext { query, direction } => match query {
+                Some(query) => self.find_step(&query.text, query.options, direction),
                 None => Self::find_nothing(),
             },
             TrameCommand::ReplaceAll { query, replacement } => match query {

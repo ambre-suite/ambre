@@ -218,8 +218,17 @@ impl<D> Runtime<D> {
 
     /// Drive the fold of the amendments of a final segment of `channel_id` at
     /// `now`: ask for its lease when due. The fold snapshot goes to the Sync
-    /// worker once this copy holds the amendments the lease names.
+    /// worker once this copy holds the amendments the lease names. A copy
+    /// that left a delta out folds nothing: the fold would erase that delta
+    /// (`AUTHOR-047`).
     pub(crate) fn drive_fold(&mut self, channel_id: Id<Channel>, now: Instant<Authored>) {
+        let lacking = self
+            .channels
+            .get(&channel_id)
+            .and_then(|channel| self.segment_lacking(channel, channel.fold_candidate()?));
+        if lacking.is_some() {
+            return;
+        }
         let Some(channel) = self.channels.get_mut(&channel_id) else {
             return;
         };

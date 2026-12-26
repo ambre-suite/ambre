@@ -406,10 +406,11 @@ pub(super) fn document_of_every_key() -> ProseState {
         pos: Pos::<DocChar>::ZERO,
         text: "The shape of a paragraph.".to_owned(),
     });
-    state.handle_command(ProseCommand::SetBlockStyle {
-        block_id: root,
-        style_id: crate::message::StyleId::new("Body".to_owned()),
-    });
+    document::node_of(&document::blocks(&state.doc), &tree_id(root))
+        .expect("the first paragraph")
+        .insert(document::NodeKey::Style, "Body")
+        .expect("a style is written");
+    state.doc.commit();
     state.handle_command(ProseCommand::SetParagraphStyle {
         block_id: root,
         style: ParagraphStyle {

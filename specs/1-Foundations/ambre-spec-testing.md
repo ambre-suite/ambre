@@ -95,6 +95,33 @@ threat (`ARCH-047`). Two examples:
 * a function that lends a bare secret out under another name;
 * a build outside the compiles of the lint (`ARCH-077`).
 
+**The entry gate proves an act of the user from its event** (`ARCH-149`, `ARCH-150`). A test that
+builds the command by hand stays green while the key of that command does nothing.
+
+* `just entry-proof` reads each table row of a SURFACE section of the four applications. It holds
+  the rows a change adds or edits, and every row of an application `CAUGHT_UP` names.
+* A held row cites a rule. The gate reads the tests of that rule, and follows the helpers they call
+  in the test code of their crate. One test must reach an event root.
+  A root is `handle_input` with an input of the host, `touch_down` for a finger, `dispatch_event` or
+  `click` on an element, or an action of WebDriver. In the browser tier only WebDriver counts: a
+  click by script also presses a hidden or covered element.
+* The gate warns of a cited rule that no entry proves when another rule proves the row.
+* An act no user starts, such as a remote edit or an answer of the engine, stands in a table whose
+  first header is `Event`. A drawing or a value stands in a reference table that `REFERENCE` names.
+  Such a row cites its rule and owes no event. The gate refuses it when its first cell names a key,
+  a press or a menu.
+* The gate reads text. It misses a test that sends an unrelated event, then builds the command by
+  hand. It also misses a key other than the one the row names. A reviewer holds both.
+
+**The command gate finds a feature nobody can reach** (`ARCH-148`):
+* `just commands` runs the driver over the shipped Wasm build of the six crates that hold a command;
+* it refuses a variant that no view, no chrome and no launcher code builds, each alias and macro
+  resolved;
+* a line of `ambre-commands.tsv` excuses a variant. Its cause is `engine`, sent by the Logic side
+  alone, or `story`, the name of the open story that builds its control.
+* a fourth field names the sibling a view sends in place of the variant, and the gate checks that a
+  view builds it.
+
 Test code is what a test build compiles: `cfg(test)`, a test macro, an integration test, a bench
 and an example. A module name and a feature such as `test-helpers` mark none: a release build
 can compile either. A site is a field, a parameter, a return, a constant, a static, an alias or an

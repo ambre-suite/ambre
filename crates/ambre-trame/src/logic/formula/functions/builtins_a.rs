@@ -4,8 +4,9 @@
 
 use super::*;
 use crate::logic::formula::types::Arg;
+use ambre_client_core::{Decimal, DecimalPlace, Dropped};
 use ambre_core::Char;
-use ambre_core::index::{Len, Pos};
+use ambre_core::index::{Delta, Len, Pos};
 
 /// The argument at `i`, or an empty cell when the call passed fewer. Every
 /// builtin checks its arity first, so the fallback only guards a slip there.
@@ -240,20 +241,7 @@ pub(crate) fn round(args: &[CellValue]) -> CellValue {
     if args.is_empty() {
         return CellValue::Error(FormulaError::NaError);
     }
-    let num = match flatten_numeric(one(args, Pos::<Arg>::new(0))).first() {
-        Some(n) => *n,
-        None => return CellValue::Error(FormulaError::TypeError),
-    };
-    let digits = if args.len() >= 2 {
-        flatten_numeric(one(args, Pos::<Arg>::new(1)))
-            .first()
-            .copied()
-            .unwrap_or(0.0) as i32
-    } else {
-        0
-    };
-    let factor = 10f64.powi(digits);
-    CellValue::Number((num * factor).round() / factor)
+    round_to(args, Dropped::Nearest)
 }
 
 pub(crate) fn sqrt(args: &[CellValue]) -> CellValue {
@@ -320,27 +308,15 @@ pub(crate) fn mod_fn(args: &[CellValue]) -> CellValue {
     CellValue::Number(a - b * (a / b).floor())
 }
 
-/// ROUNDUP / ROUNDDOWN(number, [digits]) -- round away from / toward zero.
-pub(crate) fn round_dir(args: &[CellValue], way: Rounding) -> CellValue {
-    let num = match first_num(args) {
-        Some(n) => n,
-        None => return CellValue::Error(FormulaError::TypeError),
+/// ROUND, ROUNDUP, ROUNDDOWN and TRUNC(number, [digits]) -- cut a number at
+/// `digits` decimals, on the decimal a reader sees (`TRAME-396`).
+pub(crate) fn round_to(args: &[CellValue], dropped: Dropped) -> CellValue {
+    let Some(num) = first_num(args) else {
+        return CellValue::Error(FormulaError::TypeError);
     };
-    let digits = if args.len() >= 2 {
-        flatten_numeric(one(args, Pos::<Arg>::new(1)))
-            .first()
-            .copied()
-            .unwrap_or(0.0) as i32
-    } else {
-        0
-    };
-    let factor = 10f64.powi(digits);
-    let scaled = num * factor;
-    let rounded = match way {
-        Rounding::Up => scaled.abs().ceil().copysign(scaled),
-        Rounding::Down => scaled.trunc(),
-    };
-    CellValue::Number(rounded / factor)
+    let digits = first_num(one(args, Pos::<Arg>::new(1))).unwrap_or(0.0);
+    let places = Delta::<DecimalPlace>::new(digits as i64);
+    CellValue::Number(Decimal::new(num).rounded(places, dropped))
 }
 
 /// CEILING / FLOOR(number, [significance]) -- round to a multiple of `significance`.

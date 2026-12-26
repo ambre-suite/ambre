@@ -35,7 +35,7 @@ pub enum Script {
 /// The formatting keys: the mark's value is the formatting itself, and an
 /// insertion at the edge of the range takes the formatting with it.
 ///
-/// `ClearInlineMarks` removes exactly these. A comment, a suggestion, a
+/// `ClearSelectionMarks` removes exactly these. A comment, a suggestion, a
 /// footnote and a cross reference are anchors rather than formatting, and each
 /// has a feature that owns its removal.
 pub const FORMATTING_KEYS: [MarkRoot; 15] = [

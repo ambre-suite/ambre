@@ -56,6 +56,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-554` | `POST` | While the list shows, Up and Down MUST move its choice, Enter and Tab MUST pick it, and Escape MUST close it until its query ends. | this spec section 4 | `ambre_murmure::ui::view::state::tests::the_list_takes_its_keys_and_escape_closes_it_until_the_query_ends` -- the choice wraps round, Escape keeps the draft, and a new `@` opens it again | none | verified |
 | `MURMURE-555` | `POST` | A press on an entry MUST pick it in the region whose list shows it, and leave the focus in the composer. | this spec section 4 | `ambre_murmure::ui::view::state::tests::a_click_on_an_entry_picks_it_in_its_region` -- a pick for the thread leaves the channel's draft; `ambre_murmure::tests::chrome_relay::the_mention_list_shows_its_entries_and_a_press_picks_one` -- the options show the choice, and a press is taken once by its region | none | verified |
 | `MURMURE-556` | `FRAME` | Moving through the `@` list or closing it MUST NOT change the draft, and MUST NOT send it. | this spec section 4 | `ambre_murmure::ui::view::state::tests::the_list_takes_its_keys_and_escape_closes_it_until_the_query_ends` -- the draft reads `@` after Down, Up and Escape, and nothing left | none | verified |
+| `MURMURE-947` | `POST` | A press on a mention MUST open a card with the picture and the name of the member named, and a way to write to them. | this spec section 4 | not built | unbuilt -- lands with the `A press on a mention shows who it names` Story (`ambre-roadmap.md` V1) | unimplemented |
 
 ### 1.6 Answer the `@channel` question
 
@@ -69,9 +70,10 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 * **Budget.** none of its own: a mention is a mark inside a message.
 * **Boundary.** the mentioned users ride in the sealed summary (`SYNC-113`), never in a field the
   relay reads. Push notifications, later, put that list in front of the relay, which they rule.
-* **Verification.** 24 `verified`. The mention tests of `crates/ambre-murmure` hold the mark, the
-  count, the summary and the screen. The Logic tests hold the members that feed it. The view tests
-  hold the `@` list and the draft given back, and browser tests hold the panel and the question.
+* **Verification.** 24 `verified`, 1 `unimplemented`: the card of a mention. The mention tests of
+  `crates/ambre-murmure` hold the mark, the count, the summary and the screen. The Logic tests hold
+  the members that feed it. The view tests hold the `@` list and the draft given back, and browser
+  tests hold the panel and the question.
 
 ---
 
@@ -135,14 +137,14 @@ The Logic thread folds the counts into the channel mark.
 
 | Trigger | Behaviour |
 |---|---|
-| `@` in the composer | a list of the members of the channel, filtered as the user types, with `@channel` first |
-| Up, Down in the list | the choice moves round the list, and a screen reader says it |
-| Enter, Tab in the list | the choice is written into the draft |
-| Escape in the list | the list closes until its query ends |
-| a press on an entry | that entry is written into the draft |
-| Enter on an `@channel`, past the threshold | a dialog: "Notify all N members of this channel?", Cancel first, then Send |
-| Cancel, Escape or the backdrop of that dialog | the draft is back in the composer, with its mentions |
-| a click on a mention | the profile of the member named |
+| `@` in the composer | a list of the members of the channel, filtered as the user types, with `@channel` first (`MURMURE-551`) |
+| Up, Down in the list | the choice moves round the list, and a screen reader says it (`MURMURE-554`) |
+| Enter, Tab in the list | the choice is written into the draft (`MURMURE-552`, `MURMURE-554`) |
+| Escape in the list | the list closes until its query ends (`MURMURE-554`) |
+| a press on an entry | that entry is written into the draft (`MURMURE-555`) |
+| Enter on an `@channel`, past the threshold | a dialog: "Notify all N members of this channel?", Cancel first, then Send (`MURMURE-231`, `MURMURE-557`) |
+| Cancel, Escape or the backdrop of that dialog | the draft is back in the composer, with its mentions (`MURMURE-558`) |
+| a click on a mention | a card with the picture and the name of the member named, and a way to write to them (`MURMURE-947`) |
 
 ---
 

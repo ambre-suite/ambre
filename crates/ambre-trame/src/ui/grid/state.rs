@@ -238,9 +238,8 @@ impl TrameUiState {
         let (row_h, col_w) = (self.scaled(ROW_HEIGHT), self.scaled(COL_WIDTH));
         // ceil() already accounts for the partially-visible row/col at the edge.
         // No +1 needed: viewport_rows is the count of rows that start within the
-        // grid area, whether fully or partially visible. scroll_to_include and
-        // cell_pixel_rect must agree on this count, or the active cell can
-        // appear "in viewport" to the scroll logic but off-canvas to the renderer.
+        // grid area, whether fully or partially visible. A window and a page
+        // read it; a scroll to a cell counts the real sizes instead.
         self.viewport_rows = Len::<Row>::new((grid_h / row_h).ceil() as u32);
         self.viewport_cols = Len::<Col>::new((grid_w / col_w).ceil() as u32);
     }

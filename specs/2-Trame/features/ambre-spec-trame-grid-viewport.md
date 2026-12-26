@@ -63,7 +63,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-UI-029` | `POST` | Freezing rows or columns MUST store the frozen pane in the document, so a collaborator who receives the change shows the same frozen lines. | this spec section 2; `ambre-spec-trame-schema.md section 3` | `ambre_trame::logic::frozen::tests::a_freeze_reaches_a_peer_and_one_undo_takes_it_back` -- the delta carries the pane to a second peer, its viewport answer carries it, and one undo takes it back on both | none | verified |
+| `TRAME-UI-029` | `POST` | Freezing rows or columns MUST store the frozen pane in the document, so a collaborator who receives the change shows the same frozen lines. | this spec section 2; `ambre-spec-trame-schema.md section 3` | `ambre_trame::logic::frozen::tests::a_freeze_reaches_a_peer_and_one_undo_takes_it_back` -- the delta carries the pane to a second peer, its viewport answer carries it, and one undo takes it back on both; `ambre_app::shell::trame_entries::the_freeze_entries_store_the_pane` | none | verified |
 | `TRAME-UI-194` | `FRAME` | Freezing rows or columns MUST NOT change a cell, a line, a size or the frozen pane of another sheet. | this spec section 2 | `ambre_trame::logic::frozen::tests::a_freeze_writes_the_frozen_pane_alone` -- the whole document but the pane map of the active sheet reads the same either side of a freeze | none | verified |
 
 * **Budget.** four rows of `ambre-spec-budgets.md section 1`. The scroll round trip is in < 2 ms
@@ -162,24 +162,25 @@ active filter hides, so the axis closes over it (`features/ambre-spec-trame-shar
 
 | Trigger | Behaviour |
 |---|---|
-| wheel, or two fingers on a touchpad | pixels accumulate; whole rows and columns are peeled off and the remainder is kept, so a slow glide advances one row at a time |
-| a flick on a touchpad | the glide's speed carries the axis on once it pauses, decaying each frame until it dies or hits an edge |
-| a finger dragged on the grid | the grid follows it by whole cells, and a flick keeps it moving; a finger that barely moves is a click |
+| wheel, or two fingers on a touchpad | pixels accumulate; whole rows and columns are peeled off and the remainder is kept, so a slow glide advances one row at a time (`TRAME-UI-147`) |
+| a flick on a touchpad | the glide's speed carries the axis on once it pauses, decaying each frame until it dies or hits an edge (`KINETIC-002`) |
+| a finger dragged on the grid | the grid follows it by whole cells, and a flick keeps it moving; a finger that barely moves is a click (`KINETIC-003`, `KINETIC-004`) |
 | a selection or a fill handle dragged past the edge of the cells | the grid scrolls towards that edge, faster the deeper, and the range follows to the edge cell (`TRAME-UI-175`) |
 | a wheel notch, a line delta or a page delta | applied once, with no coast (`TRAME-UI-026`) |
 | `Ctrl` with the wheel, a trackpad pinch | zooms the grid about the cell under the pointer (`TRAME-UI-146`); the browser does not zoom the page |
-| "Zoom to selection" in the cell or header menu | zooms so the selection shows whole, its first cell at the top-left, clamped to the grid's range; the selection stays (`1-Foundations/ambre-spec-zoom.md`, `ZOOM-007`) |
-| the zoom menu in the status bar | scales the cells, both header strips and the cell font together, and re-requests the window |
-| a navigation or a selection that leaves the screen | scrolls the target into view (`features/ambre-spec-trame-selection.md section 3`) |
-| the first frame after the sheet opens | one request, with a full repaint |
-| "Freeze up to this row" or "Freeze up to this column" in the cell or header menu | the rows down to the active cell's row, or the columns up to its column, stay on screen; a line marks the edge of each band |
-| "Unfreeze rows and columns" in the same menus | nothing stays frozen |
+| "Zoom to selection", in the zoom menu of the status bar or the palette | zooms so the selection shows whole, its first cell at the top-left, clamped to the grid's range; the selection stays (`1-Foundations/ambre-spec-zoom.md`, `ZOOM-007`) |
+| the zoom menu in the status bar | scales the cells, both header strips and the cell font together, and re-requests the window (`TRAME-UI-100`) |
+| a navigation or a selection that leaves the screen | scrolls the target into view (`features/ambre-spec-trame-selection.md section 3`) (`TRAME-UI-274`) |
+| "Freeze up to this row" in the menu of a row header, or "Freeze up to this column" in that of a column header | the rows down to the active cell's row, or the columns up to its column, stay on screen; a line marks the edge of each band (`TRAME-UI-029`) |
+| "Unfreeze rows and columns", in the same menus | nothing stays frozen (`TRAME-UI-029`) |
+
+The first frame after the sheet opens sends one request, with a full repaint (`TRAME-UI-025`).
 
 **What a cell looks like before its value arrives.**
 
 | State | Drawn as |
 |---|---|
-| never requested, on a full repaint | the pending fill over the whole grid region |
+| never requested, on a full repaint | the pending fill over the whole grid region (`TRAME-UI-028`) |
 | entering by a scroll | the blank content background, never the pending fill (`TRAME-UI-028`) |
 | edited locally, not yet confirmed | its optimistic value under a translucent veil (`TRAME-UI-027`) |
 | in error | its error text plus a corner marker (`features/ambre-spec-trame-engine.md`, `TRAME-UI-014`) |

@@ -22,6 +22,8 @@ struct Page {
     logic: ProseState,
     ui: ProseUiState,
     table: TreeID,
+    /// What the page sent and the Logic side did not take yet.
+    outbox: Vec<ProseCommand>,
 }
 
 impl Page {
@@ -47,7 +49,12 @@ impl Page {
         let table = the_table(&logic);
         let mut ui = ProseUiState::default();
         ui.resize(Px::<View>::new(1200.0), Px::<View>::new(900.0));
-        let mut page = Self { logic, ui, table };
+        let mut page = Self {
+            logic,
+            ui,
+            table,
+            outbox: Vec::new(),
+        };
         page.lay();
         page
     }
@@ -138,6 +145,60 @@ impl Page {
                 SendResult::Sent
             });
         (consumed.is_yes(), sent)
+    }
+}
+
+impl Page {
+    /// Press Tab or Shift with Tab, and let the Logic side answer until
+    /// nothing is held. The layout comes after the answers, as it may.
+    fn step(&mut self, mods: ambre_core::Flags<ModifierKeys>) {
+        self.press_tab(mods);
+        self.answer();
+        self.lay();
+    }
+
+    fn press_tab(&mut self, mods: ambre_core::Flags<ModifierKeys>) {
+        let read = ProseKey::from_key(Key::Tab, mods).expect("the page reads Tab");
+        self.input(&ProseInput::Key { key: read, mods });
+    }
+
+    fn input(&mut self, input: &ProseInput) {
+        let outbox = &mut self.outbox;
+        let _ = self.ui.handle_input(input, &mut |command| {
+            outbox.push(command);
+            SendResult::Sent
+        });
+    }
+
+    fn answer(&mut self) {
+        while !self.outbox.is_empty() {
+            for command in std::mem::take(&mut self.outbox) {
+                for event in &self.logic.handle_view_command(command).display {
+                    self.ui.apply_event(event);
+                }
+            }
+            let outbox = &mut self.outbox;
+            let _ = self.ui.replay(&mut |command| {
+                outbox.push(command);
+                SendResult::Sent
+            });
+        }
+    }
+
+    /// The selection the view holds, or the caret twice.
+    fn held(&self) -> ((BlockId, u32), (BlockId, u32)) {
+        let caret = self.ui.cursor.expect("a caret");
+        let focus = (caret.block_id, caret.offset);
+        let anchor = caret.anchor.unwrap_or(focus);
+        ((anchor.0, anchor.1.get()), (focus.0, focus.1.get()))
+    }
+
+    fn rows(&self) -> usize {
+        crate::logic::document::children_of(
+            &crate::logic::document::blocks(self.logic.document()),
+            Some(self.table),
+        )
+        .len()
     }
 }
 
@@ -593,4 +654,94 @@ fn ctrl_tab_in_a_cell_types_a_tab_and_stays_the_browsers_elsewhere() {
     let (consumed, sent) = page.tab(ModifierKeys::PRIMARY);
     assert!(!consumed, "the browser keeps Ctrl+Tab outside a cell");
     assert!(sent.is_empty());
+}
+
+/// `PROSE-UI-567`, `PROSE-UI-568`, `PROSE-UI-569`: Tab goes to the next cell
+/// and Shift with Tab to the previous one, across the rows. The text of the
+/// cell is selected, over every block it holds. Nothing is written.
+#[test]
+fn tab_steps_through_the_cells_and_selects_their_text() {
+    let mut page = Page::new(&["above"], 2, 2, &["below"]);
+    let (a, b, c) = (page.cell(0, 0), page.cell(0, 1), page.cell(1, 0));
+    page.write(a, "one");
+    page.write(b, "two");
+    let more = page.add_in_cell(0, 1, b, "more");
+    let before = page.logic.export_snapshot();
+    page.put(a, 1);
+    page.step(ModifierKeys::NONE);
+    assert_eq!(page.held(), ((b, 0), (more, 4)));
+    page.step(ModifierKeys::NONE);
+    assert_eq!(page.held(), ((c, 0), (c, 0)), "an empty cell takes a caret");
+    page.step(ModifierKeys::SHIFT);
+    assert_eq!(page.held(), ((b, 0), (more, 4)));
+    page.step(ModifierKeys::SHIFT);
+    page.step(ModifierKeys::SHIFT);
+    assert_eq!(page.held(), ((a, 0), (a, 3)), "the first cell keeps it");
+    assert_eq!(page.logic.export_snapshot(), before);
+}
+
+/// `PROSE-UI-572`: Tab in the last cell adds a row and enters it. The keys
+/// typed at once, before any layout, land in the new cells: a second Tab
+/// steps on and types no tab.
+#[test]
+fn tab_past_the_last_cell_adds_a_row_and_the_next_keys_land_in_it() {
+    let mut page = Page::new(&["above"], 1, 2, &["below"]);
+    page.put(page.cell(0, 1), 0);
+    page.press_tab(ModifierKeys::NONE);
+    page.input(&ProseInput::Text("x".to_owned()));
+    page.press_tab(ModifierKeys::NONE);
+    page.input(&ProseInput::Text("y".to_owned()));
+    page.answer();
+    page.lay();
+    assert_eq!(page.rows(), 2);
+    let text = |page: &Page, row, col| page.logic.text_of(&page.cell(row, col));
+    assert_eq!(text(&page, 1, 0).as_deref(), Some("x"));
+    assert_eq!(text(&page, 1, 1).as_deref(), Some("y"));
+    assert_eq!(text(&page, 0, 1).as_deref(), Some(""));
+}
+
+/// `PROSE-UI-368`: Tab in a list item inside a cell indents the item, and
+/// the caret stays in its cell.
+#[test]
+fn tab_in_a_list_item_of_a_cell_indents_it() {
+    let mut page = Page::new(&["above"], 1, 2, &[]);
+    let first = page.cell(0, 0);
+    page.write(first, "one");
+    let second = page.add_in_cell(0, 0, first, "two");
+    for block in [first, second] {
+        page.logic.handle_command(ProseCommand::SetSelectionList {
+            anchor: (block, Pos::<DocChar>::ZERO),
+            focus: (block, Pos::<DocChar>::ZERO),
+            style: crate::message::ListStyle::Bullet,
+            marker: ambre_prose_form::MarkerText::default(),
+        });
+    }
+    page.lay();
+    page.put(second, 1);
+    page.step(ModifierKeys::NONE);
+    assert_eq!(page.at().0, second);
+    let tree = crate::logic::document::blocks(page.logic.document());
+    assert_eq!(
+        tree.parent(tree_id(second)),
+        Some(loro::TreeParentId::Node(tree_id(first)))
+    );
+}
+
+/// `PROSE-FEAT-300`: while suggesting, Tab still steps between the cells, and
+/// past the last one it adds no row.
+#[test]
+fn tab_past_the_last_cell_adds_no_row_while_suggesting() {
+    let mut page = Page::new(&["above"], 1, 2, &[]);
+    page.logic
+        .set_user_id(ambre_core::id::Id::from_bytes([1; 16]));
+    page.logic.handle_command(ProseCommand::EnableTrackChanges {
+        mode: crate::message::EditMode::Suggesting,
+    });
+    let last = page.cell(0, 1);
+    page.put(page.cell(0, 0), 0);
+    page.step(ModifierKeys::NONE);
+    assert_eq!(page.at().0, last);
+    page.step(ModifierKeys::NONE);
+    assert_eq!(page.at().0, last);
+    assert_eq!(page.rows(), 1);
 }

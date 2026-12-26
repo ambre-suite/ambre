@@ -9,6 +9,10 @@ use crate::relay::Relay;
 #[path = "murmure_audio_only_tests.rs"]
 mod audio_only;
 
+/// The pairs of opposite actions of the sidebar and the header, each taken back.
+#[path = "murmure_opposites_tests.rs"]
+mod opposites;
+
 /// A pasted picture and a dropped one, in the browser.
 #[path = "murmure_pasted_files_tests.rs"]
 mod pasted_files;
@@ -510,6 +514,49 @@ async fn a_public_channel_opens_for_everyone_after_a_member_left_it() {
     reload(&ada_page).await;
     open(&ada_page, "general").await;
     read_latest(&ada_page, CHANNEL, "After the leave").await;
+}
+
+/// `AUTHOR-048`: Bob writes in a public channel, then leaves it. Ada reloads,
+/// and still reads his words under his name. She answers, reloads again, and
+/// reads her answer, which builds on what he wrote.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn the_words_of_a_member_who_left_stay_under_their_name() {
+    let relay = Arc::new(Relay::start().await);
+    let (ada, bob) = (user(), user());
+    let ada_page = murmure(Arc::clone(&relay), &ada).await;
+    let bob_page = murmure(Arc::clone(&relay), &bob).await;
+    space_with_channel(&ada_page, "Belt", "general", &bob, &bob_page).await;
+    send(&ada_page, CHANNEL, "First words").await;
+    open(&bob_page, "general").await;
+    send(&bob_page, CHANNEL, "Words of Bob").await;
+    read_latest(&ada_page, CHANNEL, "Words of Bob").await;
+
+    click_shown(&bob_page, ".murmure-hide-toggle").await;
+    click_shown(&bob_page, ".murmure-hide-leave").await;
+    bob_page
+        .browser
+        .wait_for(
+            "the channel left",
+            "return document.querySelector('.murmure-channel-name')?.textContent !== 'general';",
+            STEP,
+        )
+        .await;
+
+    reload(&ada_page).await;
+    open(&ada_page, "general").await;
+    let heard = read_latest(&ada_page, CHANNEL, "Words of Bob").await;
+    assert!(heard.contains(&bob), "{heard:?} names {bob}");
+    send(&ada_page, CHANNEL, "Answer of Ada").await;
+    // The page says nowhere that the relay took a write.
+    tokio::time::sleep(std::time::Duration::from_secs(3)).await;
+    reload(&ada_page).await;
+    open(&ada_page, "general").await;
+    let heard = read_latest(&ada_page, CHANNEL, "Answer of Ada").await;
+    assert!(heard.contains(&ada), "{heard:?} names {ada}");
 }
 
 /// `MURMURE-771`, `MURMURE-772`: Bob pastes the link Ada sent into the screen that creates

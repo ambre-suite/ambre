@@ -11,6 +11,7 @@
 // ============================================================================
 
 use ambre_chrome::Show;
+use ambre_core::StepDirection;
 use ambre_core::index::{Len, Pos};
 use leptos::html;
 use leptos::prelude::*;
@@ -44,6 +45,15 @@ impl FindMode {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FindReplaceState {
     pub mode: FindMode,
+}
+
+/// One step of a search: the query with its options, `None` for an emptied
+/// field, and the way it steps from the active cell. The launcher forwards it
+/// as [`crate::message::TrameCommand::FindNext`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FindRequest {
+    pub query: Option<FindQuery<FindOptions>>,
+    pub direction: StepDirection,
 }
 
 /// A `ReplaceOne` or `ReplaceAll` request. The panel sends none for an empty
@@ -95,10 +105,8 @@ impl FindPosition {
 pub fn FindReplace(
     state: RwSignal<Option<FindReplaceState>>,
     result: RwSignal<Option<FindPosition>>,
-    // A `FindNext` request: the find text plus the options, or `None` for an
-    // emptied field. A find reads only the case and the extent. The launcher
-    // forwards it as `TrameCommand::FindNext`.
-    on_find: Callback<Option<FindQuery<FindOptions>>>,
+    // Each step of the search. A find reads only the case and the extent.
+    on_find: Callback<FindRequest>,
     on_replace: Callback<ReplaceRequest>,
     on_replace_all: Callback<ReplaceRequest>,
 ) -> impl IntoView {
@@ -151,19 +159,20 @@ pub fn FindReplace(
         ambre_bus::app::find::FindText::new(query.get_untracked())
             .map(|text| FindQuery::new(text, options()))
     };
-    let emit_find = move || {
-        on_find.run(typed_query());
+    let emit_find = move |direction: StepDirection| {
+        on_find.run(FindRequest {
+            query: typed_query(),
+            direction,
+        });
     };
 
     let close = move || {
         // Clear the canvas highlight before tearing the panel down.
         query.set(String::new());
-        emit_find();
+        emit_find(StepDirection::Forward);
         state.set(None);
         result.set(None);
     };
-
-    let run_find = move || emit_find();
 
     // An empty query replaces nothing, so it sends no request.
     let replace_request = move || {
@@ -236,12 +245,19 @@ pub fn FindReplace(
                                 // an emptied field also clears the canvas highlight.
                                 result.set(None);
                                 if v.is_empty() {
-                                    emit_find();
+                                    emit_find(StepDirection::Forward);
                                 }
                             }
                             on:keydown=move |ev: web_sys::KeyboardEvent| {
                                 match ev.key().as_str() {
-                                    "Enter" => { ev.prevent_default(); run_find(); }
+                                    "Enter" => {
+                                        ev.prevent_default();
+                                        emit_find(if ev.shift_key() {
+                                            StepDirection::Backward
+                                        } else {
+                                            StepDirection::Forward
+                                        });
+                                    }
                                     "Escape" => { ev.prevent_default(); close(); }
                                     _ => {}
                                 }
@@ -250,7 +266,7 @@ pub fn FindReplace(
                         <span class="ambre-find-count">
                             {move || result.get().map(FindPosition::label).unwrap_or_default()}
                         </span>
-                        <button class="ambre-find-next" aria-label=ambre_commands::tr!("Find next") on:click=move |_| run_find()>
+                        <button class="ambre-find-next" aria-label=ambre_commands::tr!("Find next") on:click=move |_| emit_find(StepDirection::Forward)>
                             <Icon icon=icondata::LuArrowDown />
                         </button>
                     </div>

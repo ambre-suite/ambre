@@ -20,9 +20,10 @@ use crate::message::CellFloat;
 use crate::render::Gridlines;
 use crate::ui::grid::{GridLook, HeaderStrips};
 use ambre_chrome::{Pressed, ViewToggle, ZoomChip};
-use ambre_client_core::{Grouping, NumberForms};
+use ambre_client_core::{Decimal, DecimalPlace, Grouping, NumberForms};
 use ambre_core::Bounded;
 use ambre_core::Flag as _;
+use ambre_core::index::{Delta, Len};
 use ambre_core::{Doc, Scale, View};
 use leptos::prelude::*;
 
@@ -49,7 +50,7 @@ fn fmt_num(v: Option<Bounded<CellFloat>>, forms: &NumberForms) -> String {
     let canonical = if v.fract() == 0.0 && v.abs() < 1e15 {
         format!("{v:.0}")
     } else {
-        format!("{v:.2}")
+        Decimal::new(v).fixed(Delta::ZERO, Len::<DecimalPlace>::new(2))
     };
     forms.localize(&canonical, Grouping::Grouped)
 }

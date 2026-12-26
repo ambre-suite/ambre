@@ -146,6 +146,64 @@ fn a_check_vouches_for_a_registry_entry_only_under_its_users_key() {
     );
 }
 
+/// `AUTHOR-048`: a check vouches for the registry entry of a member who left,
+/// under the key the signed log bound to them. An entry that names them under
+/// another key is refused.
+#[test]
+fn a_check_vouches_for_the_entry_of_a_member_who_left() {
+    use crate::membership_log::tests::{DOC, Person, append, created};
+    use ambre_protocol::MembershipAct;
+    let (alice, bob) = (Person::new(1), Person::new(2));
+    let mut entries = created(&alice, &bob);
+    append(
+        &mut entries,
+        &bob,
+        &bob,
+        MembershipAct::Revoke,
+        ambre_core::Role::Editor,
+    );
+    let walked = crate::membership_log::Log::walk(
+        DOC,
+        entries.first().and_then(crate::membership_log::digest),
+        &entries,
+        crate::membership_log::no_self_join,
+    );
+    let (sink, rx) = crate::LogicSink::channel();
+    let mut state = SyncState::new(
+        sink,
+        crate::http::Url::<crate::RelayHost>::new(String::new()),
+    );
+    let document_id = Id::<Document>::mint();
+    let mut doc_state = crate::SyncDocumentState::new(
+        document_id,
+        ambre_crypto::DocumentKey::generate(),
+        ambre_core::DocType::Murmure,
+        crate::Existence::OnRelay,
+    );
+    doc_state.set_signing_keys([(alice.public(), alice.id)]);
+    doc_state.set_writers(crate::membership_log::Writers::of(&walked));
+    state.documents.insert(document_id, doc_state);
+    let identity = |key, fill| {
+        ambre_crypto::peer::session_identity(
+            key,
+            bob.id,
+            document_id,
+            FixedBytes::from_array([fill; 16]),
+        )
+    };
+    let (own, forged) = (identity(&bob.key, 1), identity(&alice.key, 2));
+    state.handle_command(SyncCommand::CheckPeers {
+        document_id,
+        entries: vec![forged, own.clone()],
+    });
+    let answered: Vec<LogicEvent> = rx.try_iter().collect();
+    assert!(
+        matches!(answered.as_slice(), [LogicEvent::PeersVouched { entries, .. }]
+            if *entries == vec![own]),
+        "{answered:?}"
+    );
+}
+
 /// `AUTHOR-044`: a document the relay does not hold has no directory, and its
 /// one member is the signed-in user. A check there vouches for the entries
 /// that user's own key signed, so what an earlier session wrote keeps its

@@ -401,23 +401,25 @@ impl ProseState {
 
     /// Ask the converter thread for the corrections of the misspelled word at
     /// `range` of `block` (`PROSE-FEAT-105`). A range that names no error now
-    /// answers no suggestion. It writes nothing.
+    /// answers no suggestion. The answer names `asked`, the range as the view
+    /// sent it. It writes nothing.
     pub(in crate::logic) fn suggest_spelling(
         &mut self,
         block: BlockId,
         range: Span<DocChar>,
+        asked: Span<DocChar>,
     ) -> ProseOutcome {
         let (Some(error), Some(dictionary)) =
             (self.error_at(block, range), self.spelling.dictionary)
         else {
             return ProseOutcome::display_only(vec![ProseEvent::SpellingSuggestions {
                 block_id: block,
-                range,
+                range: asked,
                 suggestions: Vec::new(),
             }]);
         };
         let ticket = ambre_bus::next_request();
-        self.spelling.suggesting.insert(ticket, (block, range));
+        self.spelling.suggesting.insert(ticket, (block, asked));
         self.spelling.outbox.push((
             ticket,
             Conversion::SuggestSpelling(SpellSuggest {

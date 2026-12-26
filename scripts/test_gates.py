@@ -40,6 +40,7 @@ import converter_boundary  # noqa: E402
 import crate_boundaries  # noqa: E402
 import chart  # noqa: E402
 import crate_table  # noqa: E402
+import entry_proof  # noqa: E402
 import feature_inventory  # noqa: E402
 import fixture_provenance  # noqa: E402
 import fuzz_lock  # noqa: E402
@@ -90,6 +91,7 @@ SCRIPTS = {
     "crate_table": GATE,
     "dev_stack": TOOL,
     "docker_up": TOOL,
+    "entry_proof": GATE,
     "feature_inventory": GENERATOR,
     "fixture_provenance": GATE,
     "freeze_provenance": GATE,
@@ -272,6 +274,14 @@ class GatesFailWithNoFlag(unittest.TestCase):
     def test_converter_boundary(self) -> None:
         self.fails("converter_boundary", [
             mock.patch.object(converter_boundary, "linked", lambda crate, features=None: [crate, "krilla"]),
+        ])
+
+    def test_entry_proof(self) -> None:
+        row = "## 4. SURFACE\n\n| Trigger | Effect |\n| :--- | :--- |\n| a press | acts |\n"
+        self.fails("entry_proof", [
+            mock.patch.object(entry_proof, "documents", lambda: {"2-Trame/a.md": row}),
+            mock.patch.object(entry_proof, "AWAITED", frozenset()),
+            mock.patch.object(entry_proof, "base_rows", lambda: set()),
         ])
 
     def test_schema_freeze(self) -> None:

@@ -223,6 +223,8 @@ impl TrameView {
                 tracing::error!("Trame: the outbox is full, a lossless command was refused");
                 Err(SendError::Refused)
             }
+            // The shell tells the user (`BUS-050`).
+            SendOutcome::ReadOnly => Err(SendError::Refused),
             SendOutcome::Disconnected => {
                 tracing::error!("Trame: UI->Logic channel disconnected, a command was lost");
                 Err(SendError::Disconnected)

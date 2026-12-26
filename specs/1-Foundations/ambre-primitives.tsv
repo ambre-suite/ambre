@@ -2036,8 +2036,8 @@ ambre-prose | src/logic/layout/run_shaping.rs | crate::logic::layout::run_shapin
 ambre-prose | src/logic/layout/run.rs | crate::logic::layout::run | ParleyRunData::text() | ret | &str	free-text	the text the glyphs were shaped from, whose graphemes the caret walks
 ambre-prose | src/logic/layout/run_shaping.rs | crate::logic::layout::run_shaping | ParleyRunData::with_window((text,marks)) | param | (&str,&[MarkedSpan])	free-text	a block's text after an edit with its marked spans, the window shaped from it
 ambre-prose | src/logic/layout/shaped.rs | crate::logic::layout::shaped | ShapedLayout::carries() | ret | bool	generic	whether the shaped window carries a block
-ambre-prose | src/logic/layout/shaped.rs | crate::logic::layout::shaped | ShapedLayout.markers | field | HashMap<TreeID,(String,Px<Doc>)>	free-text	the marker text each list item of the window draws, which a reader reads, and where it starts
-ambre-prose | src/logic/layout/shaped.rs | crate::logic::layout::shaped | ShapedLayout::with_markers(markers) | param | HashMap<TreeID,(String,Px<Doc>)>	free-text	the marker text each list item of the window draws, which a reader reads, and where it starts
+ambre-prose | src/logic/layout/shaped.rs | crate::logic::layout::shaped | ShapedLayout.markers | field | HashMap<TreeID,(String,super::markers::ListMark)>	free-text	the marker text each list item of the window draws, which a reader reads, and where it starts
+ambre-prose | src/logic/layout/shaped.rs | crate::logic::layout::shaped | ShapedLayout::with_markers(markers) | param | HashMap<TreeID,(String,super::markers::ListMark)>	free-text	the marker text each list item of the window draws, which a reader reads, and where it starts
 ambre-prose | src/logic/layout/run.rs | crate::logic::layout::run | ShapedRun::marked(text) | param | &str	free-text	the text a layout was shaped from, with its bold and italic spans
 ambre-prose | src/logic/layout/run.rs | crate::logic::layout::run | ShapedRun::new(text) | param | &str	free-text	the text a layout was shaped from
 ambre-prose | src/logic/layout/run.rs | crate::logic::layout::run | ShapedRun::styled(text) | param | &str	free-text	the text a layout was shaped from, in a recorded style
@@ -3280,7 +3280,7 @@ ambre-prose | src/logic/layout/tabs.rs | crate::logic::layout::tabs | cells_of(t
 ambre-prose | src/logic/layout/tabs.rs | crate::logic::layout::tabs | spacing_of(text) | param | &str	free-text	the text a paragraph's layout was shaped from, its tabs read as spaces
 ambre-prose | src/logic/layout/markers.rs | crate::logic::layout::markers | marker_plain() | ret | String	free-text	the plain marker text a list item draws, which a reader reads
 ambre-prose | src/logic/layout/markers.rs | crate::logic::layout::markers | marker_text() | ret | String	free-text	the marker text a list item draws, which a reader reads
-ambre-prose | src/logic/layout/markers.rs | crate::logic::layout::markers | markers() | ret | HashMap<TreeID,(String,Px<Doc>)>	free-text	the marker text each list item draws, which a reader reads, and where it starts
+ambre-prose | src/logic/layout/markers.rs | crate::logic::layout::markers | markers() | ret | HashMap<TreeID,(String,ListMark)>	free-text	the marker text each list item draws, which a reader reads, and where it starts
 ambre-prose | src/ui/slash.rs | crate::ui::slash | SlashMenuState.items | field | IdxVec<SlashChoice,&'static str>	free-text	the labels of the slash menu entries
 ambre-logic | src/data/export.rs | crate::data::export | PDF_STEM | const | &str	free-text	a stem the suite names itself
 ambre-toile | src/logic/state/export.rs | crate::logic::state::export | BOARD_STEM | const | &str	free-text	a stem the suite names itself
@@ -5419,6 +5419,12 @@ ambre-sfu | src/turn.rs | crate::turn | TurnServers::is_due() | ret | bool	gener
 ambre-sfu | src/forward/sfu.rs | crate::forward::sfu | Sfu::keyframe_due() | ret | bool	generic	predicate result: whether a keyframe of a layer may be asked now
 ambre-sfu | src/forward/sfu.rs | crate::forward::sfu | screen_carries() | ret | bool	generic	predicate result: whether a screen track has carried a packet
 ambre-sfu | src/serve/limits.rs | crate::serve::limits | SIGNAL_QUEUE | const | usize	foreign-api	the capacity tokio's bounded channel takes
+ambre-client-core | src/decimal.rs | crate::decimal | Decimal.0 | field | f64	newtype-inner	the binary number a cell or a formula holds, which this type reads as a decimal
+ambre-client-core | src/decimal.rs | crate::decimal | Decimal::fixed() | ret | String	free-text	the digits of a number a reader reads, before the forms place their marks
+ambre-client-core | src/decimal.rs | crate::decimal | Decimal::new(value) | param | f64	newtype-inner	the binary number a cell or a formula holds
+ambre-client-core | src/decimal.rs | crate::decimal | Decimal::rounded() | ret | f64	newtype-inner	the binary number nearest to the decimal after its cut
+ambre-client-core | src/decimal.rs | crate::decimal | Decimal::scientific() | ret | String	free-text	the digits and the exponent of a number a reader reads
+ambre-client-core | src/decimal.rs | crate::decimal | Scaled.coefficient | field | i64	math	the integer a power of ten multiplies, with the sign of the number
 ambre-client-core | src/dictionary.rs | crate::dictionary | <SpellWord as Rule>::admit() | ret | Result<String,NotAWord>	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
 ambre-client-core | src/dictionary.rs | crate::dictionary | <SpellWord as Rule>::admit(text) | param | String	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
 ambre-prose | src/logic/spelling/check.rs | crate::logic::spelling::check | words(text) | param | &str	free-text	one block's text, cut into the words a spell check carries
@@ -6614,7 +6620,6 @@ ambre-trame | src/logic/shown_lines/runs.rs | crate::logic::shown_lines::runs | 
 ambre-trame | src/message/event/moves.rs | crate::message::event::moves | LineMoves<L>::takes_in() | ret | bool	generic	predicate result: whether a line from outside a block now stands inside it
 ambre-trame | src/message/event/vocabulary.rs | crate::message::event::vocabulary | TrameEvent::EditTargetGone.text | field | Option<String>	free-text	the texts no cell took, which their author reads again in the editor
 ambre-trame | src/ui/grid/viewport.rs | crate::ui::grid::viewport | TrameUiState::adopt_height() | ret | bool	generic	predicate or did-it-change return
-ambre-trame | src/ui/grid/viewport.rs | crate::ui::grid::viewport | TrameUiState::show_whole() | ret | bool	generic	predicate or did-it-change return
 ambre-app | src/deletion.rs | crate::deletion | Deletion::hear() | ret | bool	generic	predicate result: whether the dialog took the event
 ambre-app | src/deletion.rs | crate::deletion | Flow::hear() | ret | bool	generic	predicate result: whether the dialog took the event
 ambre-app | src/deletion.rs | crate::deletion | Flow::is_settled() | ret | bool	generic	predicate result
@@ -6672,3 +6677,29 @@ ambre-trame | src/logic/cut/marks.rs | crate::logic::cut::marks | operands() | r
 ambre-trame | src/logic/formula/relocate.rs | crate::logic::formula::relocate | covers() | ret | bool	generic	predicate
 ambre-trame | src/logic/formula/relocate.rs | crate::logic::formula::relocate | holds() | ret | bool	generic	predicate
 ambre-trame | src/logic/history.rs | crate::logic::history | TrameState::history_carries() | ret | bool	generic	predicate: whether the engine may carry an undo, a redo or a move
+ambre-primitives | src/changes.rs | crate::changes | only() | ret | Result<Scope,String>	free-text	the error message printed to the terminal
+ambre-primitives | src/changes.rs | crate::changes | only(names) | param | &[&str]	generic	the names of the crates a run reads, matched against the cargo metadata
+ambre-primitives | src/commands.rs | crate::commands | COMMANDS | const | &str	generic	the path of the command exceptions file, below the root; the gate links no ambre-core, so no family holds it
+ambre-primitives | src/commands.rs | crate::commands | CRATES | const | &[&str]	generic	the names of the crates a run reads, matched against the cargo metadata
+ambre-primitives | src/commands.rs | crate::commands | Cause::Story.0 | field | String	generic	the name of a story, matched back against a row of the roadmap
+ambre-primitives | src/commands.rs | crate::commands | Excuse.sibling | field | Option<String>	generic	the path of a command variant, matched back against the records of the driver
+ambre-primitives | src/commands.rs | crate::commands | HEADER | const | &str	generic	the header line the parser matches back against the file: part of the codec of the exceptions file
+ambre-primitives | src/commands.rs | crate::commands | ROADMAP | const | &str	generic	the path of the roadmap, below the root; the gate links no ambre-core, so no family holds it
+ambre-primitives | src/commands.rs | crate::commands | TYPES | const | &[&str]	generic	the names of the command types, matched against the records of the driver
+ambre-primitives | src/commands.rs | crate::commands | judge() | ret | Vec<String>	free-text	error messages printed to the terminal
+ambre-primitives | src/commands.rs | crate::commands | judge(roadmap) | param | Option<&str>	generic	the text of the roadmap, parsed at once
+ambre-primitives | src/commands.rs | crate::commands | judge(text) | param | Option<&str>	generic	the text of the exceptions file, parsed at once
+ambre-primitives | src/commands.rs | crate::commands | open_stories() | ret | BTreeSet<&str>	generic	the names of the open stories, matched against the exceptions file
+ambre-primitives | src/commands.rs | crate::commands | open_stories(roadmap) | param | &str	generic	the text of the roadmap, parsed at once
+ambre-primitives | src/commands.rs | crate::commands | parse() | ret | (BTreeMap<String,Excuse>,Vec<String>)	generic	the parsed lines by the Rust path of their command, and error messages printed to the terminal
+ambre-primitives | src/commands.rs | crate::commands | parse(text) | param | &str	generic	the text of the exceptions file, parsed at once
+ambre-primitives | src/commands.rs | crate::commands | senders() | ret | BTreeMap<&str,Side>	generic	Rust source text the driver recorded: the path of a command variant
+ambre-primitives | src/commands.rs | crate::commands | shipped() | ret | bool	generic	predicate result: whether the gate runs a lint line
+ambre-primitives | src/run.rs | crate::run | compile(keep) | param | fn(&Compile)->bool	generic	the predicate that picks the lint lines a run compiles
+ambre-murmure | src/ui/message_link.rs | crate::ui::message_link | PAGE | const | &str	generic	the codec of a message link: the path of the page, which address writes before the fragment
+ambre-murmure | src/ui/message_link.rs | crate::ui::message_link | CHANNEL_FIELD | const | &str	generic	the field name of the link fragment that carries the channel, which address writes and read parses back
+ambre-murmure | src/ui/message_link.rs | crate::ui::message_link | SEGMENT_FIELD | const | &str	generic	the field name of the link fragment that carries the segment, which address writes and read parses back
+ambre-murmure | src/ui/message_link.rs | crate::ui::message_link | MESSAGE_FIELD | const | &str	generic	the field name of the link fragment that carries the message, which address writes and read parses back
+ambre-murmure | src/ui/message_link.rs | crate::ui::message_link | MessageLink::address() | ret | String	generic	the codec of a message link: the text of a typed MessageLink, whose fragment read parses back
+ambre-murmure | src/ui/message_link.rs | crate::ui::message_link | MessageLink::read(fragment) | param | &str	generic	the codec of a message link: the raw text of a fragment, parsed into a MessageLink at once
+ambre-murmure | src/ui/paint/cards.rs | crate::ui::paint::cards | SummaryParts.last_words | field | Option<String>	free-text	the last reply line of a thread summary, a display label

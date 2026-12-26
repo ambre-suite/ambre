@@ -83,7 +83,9 @@ pub use commands::{
     new_doc_label, notify_event, status_label,
 };
 pub use data_panel::DataSignals;
-pub use find_replace::{FindMode, FindPosition, FindReplace, FindReplaceState, ReplaceRequest};
+pub use find_replace::{
+    FindMode, FindPosition, FindReplace, FindReplaceState, FindRequest, ReplaceRequest,
+};
 pub use formula_bar::FormulaBar;
 pub use handler::TrameHandler;
 pub use icons::icon_of;

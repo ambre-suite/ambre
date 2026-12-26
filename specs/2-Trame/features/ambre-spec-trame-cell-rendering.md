@@ -32,7 +32,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-270` | `OBS` | A number that fits its column at one zoom MUST show whole at every zoom. | this spec section 3, zoom; `TRAME-UI-100` | `ambre_trame::render::tests::a_number_that_fits_its_column_draws_whole_at_each_zoom` | none | verified |
 | `TRAME-UI-098` | `OBS` | Text taller than its row MUST be cut, never painted over the row below. | this spec section 3 | `ambre_trame::render::tests::text_taller_than_its_row_is_cut_at_the_row` | none | verified |
 | `TRAME-UI-099` | `OBS` | A vertical alignment MUST NOT lift text above the top of its cell. | this spec section 3; `research/ambre-trame-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | `ambre_trame::render::tests::a_vertical_alignment_never_lifts_text_above_the_top` | none | verified |
-| `TRAME-UI-100` | `OBS` | Glyphs MUST scale with the zoom, like the row heights and column widths. | this spec section 3 | `ambre_trame::render::tests::glyphs_scale_with_the_zoom` | none | verified |
+| `TRAME-UI-100` | `OBS` | Glyphs MUST scale with the zoom, like the row heights and column widths. | this spec section 3 | `ambre_trame::render::tests::glyphs_scale_with_the_zoom`; `ambre_app::shell::trame_entries::the_zoom_entries_scale_the_grid` | none | verified |
 | `TRAME-UI-177` | `OBS` | A cell's size MUST be read in points, so one size draws at one height in Trame and in Prose. | this spec section 3 | `ambre_trame::render::tests::a_cell_size_in_points_lays_out_as_prose_lays_it_out` -- a sized cell and the body default, against `FontSize::to_px` | none | verified |
 | `TRAME-UI-216` | `OBS` | A cell whose shown text is a web address, or that stores one as its link, MUST draw its text underlined, whatever its style. | this spec section 3, a link; `UI-THREAD-017` | `ambre_trame::render::tests::a_cell_that_shows_or_stores_a_web_address_draws_underlined` -- a web address shown or stored draws an underline, and a bare host or another scheme draws none | none | verified |
 | `TRAME-UI-139` | `OBS` | A fill and a border MUST be cut at the cell's own edge, whatever its text does. | this spec section 3 | `ambre_trame::render::tests::a_fill_and_a_border_stop_at_the_cell_edge` | none | verified |
@@ -124,7 +124,7 @@ and `text.rs` the shared glyph runs.
 | Setting | Where the text sits |
 |---|---|
 | automatic | right for a value that parses as a number, left for anything else (`TRAME-UI-093`) |
-| left, centre, right | there, inside the cell's content box |
+| left, centre, right | there, inside the cell's content box (`TRAME-UI-094`) |
 | top, middle, bottom | there, inside the cell's height, never above its top (`TRAME-UI-099`) |
 
 **Overflow.** Only a single line that overflows may spill: a line that clips never does. The walk
@@ -132,7 +132,7 @@ stops at the first neighbour that holds text, at the grid edge, or once the over
 
 | The cell | What happens |
 |---|---|
-| fits its column | drawn in place, no clip |
+| fits its column | drawn in place, no clip (`TRAME-UI-095`) |
 | does not wrap, one line, too wide | spills over the empty neighbours in its alignment's direction (`TRAME-UI-095`, `TRAME-UI-096`) |
 | does not wrap, and the room past the spill is still too narrow | its longest head that fits, then an ellipsis at the edge of the room (`TRAME-UI-204`) |
 | wraps | broken into lines inside its own box, and cut there (`TRAME-UI-097`) |
