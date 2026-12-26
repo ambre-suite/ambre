@@ -294,11 +294,11 @@ it names cites the reason the table gives. The section below holds the values of
 
 | Trigger | What happens |
 |---|---|
-| a press on a handle | the handle follows the pointer, a guide drops into the page, and nothing is written |
-| the release | the paragraph's indent is set, in one operation |
-| a press on the scale over the column | a new stop of the picked alignment, placed on release |
-| a drag of a stop | the stop moves on release, or goes when dragged off the band |
-| a press on the selector | the next stop takes the next alignment: left, centred, right, decimal |
+| a press on a handle | the handle follows the pointer, a guide drops into the page, and nothing is written (`PROSE-UI-076`, `PROSE-UI-382`) |
+| the release | the paragraph's indent is set, in one operation (`PROSE-UI-063`) |
+| a press on the scale over the column | a new stop of the picked alignment, placed on release (`PROSE-UI-386`) |
+| a drag of a stop | the stop moves on release, or goes when dragged off the band (`PROSE-UI-387`, `PROSE-UI-388`) |
+| a press on the selector | the next stop takes the next alignment: left, centred, right, decimal (`PROSE-UI-389`) |
 | the ruler toggle of the status bar | the ruler hides or shows for this user on each of their devices, and nothing is written into the document (`PROSE-UI-284`, `PROSE-UI-307`) |
 | a caret move to another block | the keys and the stops jump to that block's values |
 | a zoom, or a horizontal scroll | the scale and the handles move with the page column |

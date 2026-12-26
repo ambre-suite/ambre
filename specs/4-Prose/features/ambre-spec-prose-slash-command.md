@@ -196,11 +196,11 @@ since no layout holds it yet (`PROSE-UI-499`).
 
 | Trigger | What happens |
 |---|---|
-| `/` at the start of a block | the menu opens under the caret |
-| a character after it | the list narrows on the query |
-| the arrow keys | move the selection in the list |
-| Enter | the slash and the query leave the block, then the item's command is sent |
-| Escape, a space, the Backspace over the slash, a press outside | the menu closes and the text stays |
+| `/` at the start of a block | the menu opens under the caret (`PROSE-UI-058`) |
+| a character after it | the list narrows on the query (`PROSE-UI-059`) |
+| the arrow keys | move the selection in the list (`PROSE-UI-089`) |
+| Enter | the slash and the query leave the block, then the item's command is sent (`PROSE-UI-060`, `PROSE-UI-093`) |
+| Escape, a space, the Backspace over the slash, a press outside | the menu closes and the text stays (`PROSE-UI-061`, `PROSE-UI-095`) |
 
 The element, its keyboard order and its flip at the edge of the window are the shared chrome
 toolkit's, and are not respecified here (`ambre-spec-chrome.md`).

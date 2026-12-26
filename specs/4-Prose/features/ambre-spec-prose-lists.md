@@ -29,6 +29,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
+| `PROSE-FEAT-488` | `POST` | A split of a list item MUST open an item of the same marker, and a checkbox item MUST open unticked. | this spec section 4; `PROSE-038` | `ambre_prose::ui::input_tests::entries::enter_on_an_item_opens_a_sibling_of_its_marker` -- a bullet, a number and a box of either state, split at the end and inside | none | verified |
 | `PROSE-FEAT-138` | `POST` | The new item MUST be a child of the given parent, placed after the given sibling, and carry the requested style. | this spec section 3 | `ambre_prose::logic::lists::tests::a_new_item_takes_its_place_and_its_style_and_writes_nothing_else` | none | verified |
 | `PROSE-FEAT-139` | `FRAME` | Adding an item MUST NOT write to any other block: no ordinal, no depth and no text is written on the items that follow it. | derived | `ambre_prose::logic::lists::tests::a_new_item_takes_its_place_and_its_style_and_writes_nothing_else` -- every other block is as it was; `ambre_prose::logic::document::numbering::tests::an_inserted_item_renumbers_the_ones_after_it` -- the numbers that follow move with no write | none | verified |
 
@@ -96,11 +97,11 @@ status values are normative in `ambre-spec-template.md`.
   pagination pays for them once per layout.
 * **Boundary.** none of its own: a list item is a block like any other, and `ZK-001` seals every
   payload before it leaves the client.
-* **Verification.** 39 `verified`, nothing else. A test reads the depth and the ordinal of the
-  two `INV` rows of the state from the tree, and the schema freeze names neither. Every other row
-  is one gesture, one drawing or one import of one document. `PROSE-FEAT-137` is the row the four
-  commands were designed to earn. Two peers appending at once hold it, and it fails the moment any
-  command writes a number.
+* **Verification.** 40 `verified`, nothing else. A test reads the depth and the ordinal of the two
+  `INV` rows of the state from the tree, and the schema freeze names neither. Every other row is one
+  gesture, one drawing or one import of one document. `PROSE-FEAT-137` is the row the four commands
+  were designed to earn. Two peers appending at once hold it, and it fails the moment any command
+  writes a number.
 
 ---
 
@@ -223,12 +224,12 @@ holds the marker text, the count the layout draws and the indent of each level.
 
 | Trigger | Behaviour |
 |---|---|
-| the list controls of the format bar | starts a list, or changes the style of the items in the selection |
-| the slash command | inserts an item of the chosen style |
-| `- `, `* ` or `1. ` typed at the start of a plain paragraph | makes it a bulleted or a numbered item; one undo gives the characters back |
+| the list controls of the format bar | starts a list, or changes the style of the items in the selection (`PROSE-UI-260`) |
+| the slash command | inserts an item of the chosen style (`PROSE-UI-093`, `PROSE-FEAT-140`) |
+| `- `, `* ` or `1. ` typed at the start of a plain paragraph | makes it a bulleted or a numbered item; one undo gives the characters back (`PROSE-FEAT-450`, `PROSE-FEAT-453`) |
 | Tab in an item | indents it, refused on the first item of a run (`PROSE-UI-368`) |
 | Shift with Tab in an item | outdents it, leaving the list at the top level (`PROSE-UI-369`) |
-| Enter on an item | a new sibling item of the same style, through the ordinary paragraph split |
+| Enter on an item | a new sibling item of the same style, through the ordinary paragraph split (`PROSE-FEAT-488`) |
 | a press on the box of a checklist item | ticks or clears that item, and moves no caret (`PROSE-UI-570`) |
 
 **The box.** Its area is what a finger needs in width, 44 pixels (`PROSE-UI-571`). Two items stack

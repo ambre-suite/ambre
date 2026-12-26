@@ -408,10 +408,10 @@ it names cites the reason the table gives.
 
 | Trigger | What happens |
 |---|---|
-| a pointer release leaving a non-empty selection | the bar appears above it |
-| a keyboard selection reaching a non-empty range | the same |
-| the selection is emptied, or a click lands outside it | the bar disappears |
-| a control | applies or removes the formatting on the whole selection |
+| a pointer release leaving a non-empty selection | the bar appears above it (`PROSE-UI-053`) |
+| a keyboard selection reaching a non-empty range | the same (`PROSE-UI-053`) |
+| the selection is emptied, or a click lands outside it | the bar disappears (`PROSE-UI-100`) |
+| a control | applies or removes the formatting on the whole selection (`PROSE-UI-098`, `PROSE-UI-102`) |
 | Copy formatting, then a selection | the selection takes the format, once, or until Escape after a second press (`PROSE-UI-533`, `PROSE-UI-534`) |
 | the overflow control | reveals the controls the bar has no room for |
 | a phone, a selection or a caret | the format bar shows no control, and the text bar rests on the keyboard (`PROSE-UI-334`, `PROSE-UI-339`) |

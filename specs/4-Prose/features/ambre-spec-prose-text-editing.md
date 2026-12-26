@@ -64,7 +64,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-038` | `POST` | Except at the end of a heading, the new paragraph MUST carry the source's type and paragraph style. | this spec section 3, the paragraph after a heading | `ambre_prose::logic::text::tests::the_new_paragraph_carries_the_sources_type_and_style` | none | verified |
+| `PROSE-038` | `POST` | Except at the end of a heading, the new paragraph MUST carry the source's type and paragraph style. | this spec section 3, the paragraph after a heading | `ambre_prose::logic::text::tests::the_new_paragraph_carries_the_sources_type_and_style`; `ambre_prose::ui::input_tests::entries::enter_on_an_item_opens_a_sibling_of_its_marker` | none | verified |
 | `PROSE-148` | `POST` | A split at the end of a heading MUST open a body paragraph with the body style of a new document. | this spec section 3, the paragraph after a heading; `PROSE-UI-285`; `PROSE-UI-352` | `ambre_prose::logic::text::tests::enter_at_the_end_of_a_heading_opens_a_body_paragraph` -- a paragraph with no level, no centring, no indent and 9 points after | none | verified |
 | `PROSE-UI-141` | `POST` | The caret MUST be left at the start of the new paragraph. | this spec section 3 | `ambre_prose::ui::state::tests::a_split_leaves_the_caret_at_the_start_of_the_new_paragraph` | none | verified |
 | `PROSE-116` | `POST` | A mark covering the point the paragraph parts MUST cover, on each half, exactly the characters it covered before. | this spec section 3 | `ambre_prose::logic::text::tests::a_mark_across_the_cut_reaches_both_halves` | none | verified |
@@ -300,11 +300,11 @@ path. `crates/ambre-prose/src/ui/input/dispatch.rs` turns a key or typed text in
 
 | Trigger | Behaviour |
 |---|---|
-| a printable key, a dictation, a drag of text into the page | inserts at the caret, drawn from the draft first |
-| Backspace | deletes the selection, else the grapheme before the caret, else joins with the previous paragraph |
-| Delete | deletes the selection, else the grapheme after the caret, else pulls the next paragraph up |
-| Enter | deletes the selection, then splits the paragraph at the caret |
-| an input method: start, update, end | a preview at the caret, apart from the draft; one insertion at the end |
+| a printable key, a dictation, a drag of text into the page | inserts at the caret, drawn from the draft first (`PROSE-UI-136`, `PROSE-UI-176`, `PROSE-UI-204`) |
+| Backspace | deletes the selection, else the grapheme before the caret, else joins with the previous paragraph (`PROSE-UI-137`, `PROSE-UI-491`, `PROSE-037`) |
+| Delete | deletes the selection, else the grapheme after the caret, else pulls the next paragraph up (`PROSE-UI-137`, `PROSE-UI-491`, `PROSE-037`) |
+| Enter | deletes the selection, then splits the paragraph at the caret (`PROSE-UI-030`, `PROSE-UI-141`) |
+| an input method: start, update, end | a preview at the caret, apart from the draft; one insertion at the end (`PROSE-UI-029`, `PROSE-UI-142`) |
 | a key the view does not consume | left to the host, which does not swallow it |
 
 The chords that apply a mark or open a menu are chrome, not text input, and live with the

@@ -442,3 +442,19 @@ proptest! {
         prop_assert_eq!(kept, word);
     }
 }
+
+/// `UNDO-007`: the undo key takes back what this user typed and leaves the
+/// letter a peer typed since.
+#[test]
+fn an_undo_key_leaves_the_letters_of_a_peer() {
+    let mut race = Race::new(&["Hello"], 0, 5);
+    let block = race.rig.blocks()[0];
+    race.rig.type_text("!");
+    race.settle();
+    race.bob_types(block, 0, "> ");
+    race.settle();
+    race.rig.key(ProseKey::Undo, false, true);
+    race.settle();
+    assert_eq!(race.texts(), ["> Hello"]);
+    assert_eq!(race.quarrel(), None);
+}

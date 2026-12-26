@@ -47,9 +47,9 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-445` | `OBS` | A press on the left half of the letter MUST set the caret before it, and a press on its right half MUST set it after it. | this spec section 4 | `ambre_prose::logic::layout::drop_cap::tests::a_press_on_the_letter_sets_the_caret_beside_it` | none | verified |
+| `PROSE-UI-445` | `OBS` | A press on the left half of the letter MUST set the caret before it, and a press on its right half MUST set it after it. | this spec section 4 | `ambre_prose::logic::layout::drop_cap::tests::a_press_on_the_letter_sets_the_caret_beside_it`; `ambre_prose::ui::input_tests::entries::the_drop_cap_command_then_a_press_and_home_set_the_caret_by_the_letter` | none | verified |
 | `PROSE-UI-446` | `OBS` | The caret before the letter MUST stand on its left edge, as tall as the letter, and a selection over the letter MUST cover its box. | this spec section 4 | `ambre_prose::logic::layout::drop_cap::tests::the_caret_and_the_selection_cover_the_letter` | none | verified |
-| `PROSE-UI-447` | `OBS` | Home on the first line MUST move the caret before the letter, and End there MUST move it to the end of that line. | this spec section 4 | `ambre_prose::logic::layout::drop_cap::tests::home_on_the_first_line_goes_before_the_letter` | none | verified |
+| `PROSE-UI-447` | `OBS` | Home on the first line MUST move the caret before the letter, and End there MUST move it to the end of that line. | this spec section 4 | `ambre_prose::logic::layout::drop_cap::tests::home_on_the_first_line_goes_before_the_letter`; `ambre_prose::ui::input_tests::entries::the_drop_cap_command_then_a_press_and_home_set_the_caret_by_the_letter` | none | verified |
 | `PROSE-UI-448` | `OBS` | A deletion of the letter MUST make the next grapheme cluster of the paragraph the letter, on the next layout. | this spec section 4 | `ambre_prose::logic::drop_caps::tests::deleting_the_letter_drops_the_next_one` | none | verified |
 | `PROSE-UI-450` | `OBS` | The context panel MUST read the drop cap of the selection, and read mixed over two paragraphs whose drop caps differ. | this spec section 4 | `ambre_prose::logic::drop_caps::tests::the_panel_reads_the_drop_cap_of_the_selection` | none | verified |
 
@@ -58,7 +58,7 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `PROSE-UI-449` | `POST` | The paragraph section of the context panel MUST offer None, Dropped and In margin, the lines from 2 to 5, and the font of the letter, and write each choice over the selection. | this spec section 4; `ambre-spec-shell.md` section 2 | `ambre_prose::ui::input_tests::a_drop_cap_choice_writes_over_the_selection` | none | verified |
-| `PROSE-UI-451` | `POST` | The palette command Drop cap MUST give every paragraph of the selection a dropped letter of three lines, and take it off when the first of them has one. | this spec section 4 | `ambre_prose::ui::input_tests::the_drop_cap_command_turns_the_letter_on_and_off` | none | verified |
+| `PROSE-UI-451` | `POST` | The palette command Drop cap MUST give every paragraph of the selection a dropped letter of three lines, and take it off when the first of them has one. | this spec section 4 | `ambre_prose::ui::input_tests::the_drop_cap_command_turns_the_letter_on_and_off`; `ambre_prose::ui::input_tests::entries::the_drop_cap_command_then_a_press_and_home_set_the_caret_by_the_letter` | none | verified |
 | `PROSE-UI-452` | `FRAME` | A choice of the drop cap control or the palette command MUST NOT write a paragraph outside the selection. | this spec section 4 | `ambre_prose::ui::input_tests::a_drop_cap_choice_writes_over_the_selection`; `::the_drop_cap_command_turns_the_letter_on_and_off` | none | verified |
 
 ### 1.6 Import and export

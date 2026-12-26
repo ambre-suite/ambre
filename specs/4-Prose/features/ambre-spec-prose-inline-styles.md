@@ -301,13 +301,13 @@ travels, since it is no formatting key of the registry.
 
 | Trigger | Behaviour |
 |---|---|
-| the format bar, over a selection | applies or removes one mark on the selected range |
-| a formatting chord | the same, from the keyboard |
+| the format bar, over a selection | applies or removes one mark on the selected range (`PROSE-UI-056`, `PROSE-UI-102`) |
+| a formatting chord | the same, from the keyboard (`PROSE-UI-056`) |
 | the colour and size controls | applies the mark whose value the control produced, refused if malformed |
-| the paragraph controls: alignment, spacing, line height | writes the properties that changed |
-| the ruler handles | writes the three indents, on release (`features/ambre-spec-prose-ruler.md`) |
+| the paragraph controls: alignment, spacing, line height | writes the properties that changed (`PROSE-UI-259`) |
+| the ruler handles | writes the three indents, on release (`features/ambre-spec-prose-ruler.md`) (`PROSE-UI-063`) |
 | copying a format, then a second selection | writes the format of the first text over the second (`PROSE-FEAT-461`) |
-| clearing formatting | strips presentation, keeps annotations |
+| clearing formatting | strips presentation, keeps annotations (`PROSE-UI-191`, `PROSE-UI-254`) |
 | typing at a span boundary | continues the span, or does not, per the registry |
 
 Which control sits where, and what the format bar shows for the current selection, is chrome

@@ -5710,3 +5710,7 @@ mod caret_told;
 /// The keys a user presses while a peer edits the same text.
 #[path = "race_tests.rs"]
 mod race;
+
+// Its own file, beside the race it shares its rig with.
+#[path = "entries_tests.rs"]
+mod entries;
