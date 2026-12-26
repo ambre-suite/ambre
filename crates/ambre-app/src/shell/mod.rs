@@ -87,6 +87,14 @@ mod sync_badge;
 /// A mount for the wasm tests of the shell that cleans all it mounted.
 #[cfg(test)]
 mod test_mount;
+/// The browser-tier tests of each entry of a board, from its press.
+#[cfg(test)]
+#[path = "toile_entries_tests.rs"]
+mod toile_entries;
+/// A board as its page mounts it, for the tests of its entries.
+#[cfg(test)]
+#[path = "toile_page_tests.rs"]
+mod toile_page;
 /// The snap of a Toile user, kept in the account.
 pub(crate) mod toile_snap;
 /// The browser-tier tests of the bar over a text of Toile under edit.

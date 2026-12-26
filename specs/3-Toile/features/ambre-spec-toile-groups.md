@@ -187,7 +187,7 @@ not converge (`TOILE-266`).
 |---|---|
 | `Ctrl+G` on a selection of two or more | `GroupElements` over the selection (`TOILE-UI-545`, `TOILE-UI-546`) |
 | `Ctrl+Shift+G` on a selection | one `UngroupElements` over the selection (`TOILE-UI-545`, `TOILE-UI-546`) |
-| Group and Ungroup, in the object menu and the context menu | the same two commands (`features/ambre-spec-toile-menus.md`) |
+| Group and Ungroup, in the context panel and the context menu | the same two commands (`TOILE-UI-572`, `features/ambre-spec-toile-menus.md`) |
 
 **What a group looks like.** Nothing of its own: no fill, no border, no title (`TOILE-UI-120`). What
 the user sees is one selection box around the union of the members, with the handles on it
