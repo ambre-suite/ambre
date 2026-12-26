@@ -23,6 +23,8 @@ mod command_debug;
 mod comments;
 /// The culled display structures the UI thread paints.
 mod display;
+/// The shapes the shape tool draws.
+mod drawn_shape;
 /// The element kinds and the boolean operations.
 mod element;
 /// The errors of the engine, `ToileError`.
@@ -83,6 +85,7 @@ pub use display::{
     BoardEdit, BoardGround, DisplayConnector, DisplayElement, DisplayGeom, DisplayNode,
     DisplayViewport,
 };
+pub use drawn_shape::{DrawnArea, DrawnShape, ROUNDED_CORNER};
 pub use element::{BoolOp, ElementKind, FlowShape, ShapeKind, Sources};
 pub use error::ToileError;
 pub use event::{MediaResolution, SelectionStats, StatsRequestKind, ToileEvent};

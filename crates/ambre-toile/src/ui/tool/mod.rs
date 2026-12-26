@@ -27,6 +27,8 @@ pub use select::{
     GestureCursor, HANDLE_SIZE, Handle, PressMode, ROTATE_OFFSET, SelectOutcome, SelectTool,
 };
 
+/// The box a drag of the shape or of the frame tool lands on.
+mod drawn;
 /// The geometry the tools share: bounds, handles, resize and rotation.
 mod geometry;
 /// The tool machine and the tools it dispatches a pointer event to.

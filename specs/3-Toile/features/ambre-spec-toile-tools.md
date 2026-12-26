@@ -60,6 +60,8 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-UI-465` | `POST` | Board input that comes before the frame of a creation MUST apply, in order, on a board that holds the created element. | this spec section 2; `ambre-spec-budgets.md` section 2 | `ambre_toile::ui::view::driver::view_tests::a_press_after_a_creation_waits_for_its_frame` -- a click sent before the answer selects the new shape once it lands; `ambre_toile::ui::view::driver::view_tests::an_unanswered_creation_gives_the_input_back` -- a refusal, and a wait past its bound, give the input back; `ambre_belt::toile::tests::a_tool_key_arms_the_press_that_follows_it` -- in the browser, a click in the task of the drag selects the rectangle | none | verified |
 | `TOILE-UI-528` | `POST` | Text typed right behind the press or the key that opens an editor MUST land in it, in order, before any frame shows it. | this spec section 2; `TOILE-UI-465` | `ambre_toile::ui::view::driver::view_tests::letters_typed_before_the_editor_opens_land_in_the_new_note`; `ambre_toile::ui::view::driver::view_tests::a_late_answer_loses_no_letter_of_a_new_note` -- the answer comes past the wait of the board; `ambre_toile::ui::view::driver::view_tests::the_key_behind_an_opened_editor_is_text_at_once` -- `Enter` and a double-click on a note that exists; `ambre_toile::ui::view::driver::view_tests::letters_behind_a_deferred_enter_land_in_the_editor_it_opens`; `ambre_toile::ui::view::driver::view_tests::a_refused_note_gives_its_keys_back` -- a refusal ends the wait; `ambre_belt::toile::tests::the_letters_behind_a_new_text_of_a_board_all_land` -- in the browser, no letter is lost right behind the press | none | verified |
 | `TOILE-UI-533` | `POST` | A key or a press that comes right behind the one that closes an editor MUST act on the board, as if the editor were gone. | this spec section 2; `TOILE-UI-528` | `ambre_toile::ui::view::driver::view_tests::a_key_behind_the_escape_of_an_editor_reaches_the_board` -- two `Escape` in one frame, then a click; `ambre_belt::chrome_shots::tests::the_seed_holds_the_content_of_the_chrome_mockup` -- the same in the browser; `ambre_toile::ui::view::driver::view_tests::a_letter_behind_the_escape_of_an_editor_replaces_the_body` | none | verified |
+| `TOILE-UI-554` | `POST` | The shape tool MUST draw each of the nine shapes in the box of the drag. A line MUST join the press to the release, whichever way it goes. | this spec section 2, ruled by the owner on 2026-12-26 | `ambre_toile::ui::view::driver::view_tests::shapes::a_drag_draws_each_shape_and_selects_it` -- the nine over a real board, a corner on the rounded rectangle alone, then the deletion; `ambre_toile::ui::view::driver::view_tests::shapes::a_line_lies_where_it_was_drawn_and_answers_a_click`; `ambre_toile::ui::tool::machine::tests::a_line_runs_from_the_press_to_the_release` -- along an axis, on a click and on the grid; `ambre_toile::message::drawn_shape::tests::a_line_joins_its_two_ends_in_each_direction`; `ambre_toile::message::drawn_shape::tests::a_rounded_rectangle_is_a_rectangle_with_a_corner` | none | verified |
+| `TOILE-UI-555` | `POST` | A drawn shape MUST be one undo step, and MUST end selected with Select armed. | this spec section 2, ruled by the owner on 2026-12-26 | `ambre_toile::ui::view::driver::view_tests::shapes::a_drawn_shape_is_one_undo_step` -- a corner, then a turn; `ambre_toile::ui::view::driver::view_tests::shapes::a_drag_draws_each_shape_and_selects_it`; `ambre_belt::toile::tests::shapes::a_diamond_is_picked_drawn_written_in_and_drawn_again` -- in the browser, with letters typed in the new shape | none | verified |
 | `TOILE-UI-549` | `POST` | A drag with the frame tool MUST draw one frame of that box, select it and arm Select. | this spec section 2, ruled by the owner on 2026-12-26 | `ambre_toile::ui::view::driver::view_tests::slides::a_drag_with_the_frame_tool_draws_one_frame` -- a press, a move and a release over a real board, then the deletion of the frame; `ambre_belt::toile::tests::slides::a_frame_is_drawn_and_a_slide_is_added_from_the_keys` -- browser tier, F and a drag | none | verified |
 | `TOILE-UI-550` | `POST` | A click with the frame tool MUST place a frame of the size of the last slide of the show, centred on the click. With no slide, it is 16:9. | this spec section 2, ruled by the owner on 2026-12-26 | `ambre_toile::ui::view::driver::view_tests::slides::a_click_with_the_frame_tool_centres_a_frame`; `ambre_toile::message::slide::tests::a_clicked_frame_takes_the_size_of_the_last_slide` -- with a last slide, with none, and on the grid | none | verified |
 
@@ -102,7 +104,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** none: the machine is view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path. What it emits is a command; what it streams mid-gesture is
   presence, sealed by the Sync worker like any other frame (`ZK-005`).
-* **Verification.** 44 `verified`. What holds is the machine: the modes, the transitions and the
+* **Verification.** 46 `verified`. What holds is the machine: the modes, the transitions and the
   command each gesture ends in. A `Space` drag pans on the host view, and a placed note or text
   reverts the tool. The browser tier holds the release of `Space` and a press right after a tool
   key.
@@ -121,7 +123,7 @@ pub enum Tool {
     Select,             // move, resize, rotate, marquee
     Pen,                // a Bezier path built across clicks
     Sticky(Rgba),       // click-drop a note in the armed colour
-    Shape(ShapeKind),   // drag a rectangle to size a rect, ellipse, triangle or line
+    Shape(DrawnShape),  // drag to size one of the nine shapes
     Frame,              // drag a frame, one slide of the show
     Connector,          // drag from one element anchor to another
     Draw,               // freehand: sample, stream, commit on release
@@ -144,7 +146,7 @@ create-then-restyle.
 | Select | drag empty board | none: a marquee, resolved locally (`features/ambre-spec-toile-selection.md`) |
 | Pen | click, then double-click to close | one `CreateElement` carrying the path |
 | Sticky, Text | click | `CreateElement`, then the inline editor opens on the new id |
-| Shape | drag a rectangle | `CreateElement` at the drag rectangle, or at the default size |
+| Shape | drag, or click | one `DrawShape`, then the board selects the new shape (`TOILE-UI-554`, `TOILE-UI-555`) |
 | Frame | drag a rectangle, or click | one `DrawFrame`, then the board selects the new frame (`TOILE-UI-549`, `TOILE-UI-550`) |
 | Connector | anchor to anchor | `CreateConnector`, an arrow cap at the end and a plain cap at the start (`TOILE-UI-456`); a release on empty board emits nothing |
 | Draw | press, move, release | one `CommitStroke` carrying the raw samples |
@@ -164,7 +166,12 @@ create-then-restyle.
 
 **The default sizes.** A click places a note of 120 by 120 px and a shape of 120 by 80 px. It places
 a text of 200 by 40 px (`TOILE-UI-249`). A clicked frame takes the size of the last slide, which the
-engine alone knows, so the command carries the click (`TOILE-UI-550`).
+engine alone knows, so the command carries the click (`TOILE-UI-550`). A clicked line is level.
+
+**The nine shapes.** They are the rectangle, the rounded rectangle, the ellipse, the triangle, the
+diamond, the parallelogram, the cylinder, the hexagon and the line. The rounded one is a rectangle with
+a corner of 16 px, and the plain one has none. A line is a box with no height, turned to join its two
+ends, so it needs no stored direction (`TOILE-UI-554`).
 
 **The live preview is local.** A move, resize or rotate feeds the in-flight geometry into the same
 per-element override a presentation transition uses, so the object itself follows the drag. Nothing
@@ -195,6 +202,7 @@ abandoned creation tool stops placing elements on the next click (`TOILE-UI-009`
 **Code:**
 
 * `crates/ambre-toile/src/ui/tool/machine.rs` -- the machine, the drafts and the previews;
+* `ui/tool/drawn.rs` -- the box a drag of a shape or of a frame lands on;
 * `ui/tool/select.rs` and `ui/tool/geometry.rs` -- the handles;
 * `ui/palette.rs` -- the command ids, the chords, the cursors and the typing guard;
 * `ui/view.rs` -- the pointer and key handlers, the space-drag and the tool signal.
@@ -206,8 +214,8 @@ abandoned creation tool stops placing elements on the next click (`TOILE-UI-009`
 **The palette.** One button per tool, each a registry command whose active state reflects the
 machine (`ambre-spec-chrome.md`). The sticky button opens a swatch popover that arms the tool in the
 picked colour and remembers it. A tool sub-option that is not a per-element style is a palette
-signal, folded into the command the tool emits. The shape kind and the connector routing are the
-two.
+signal, folded into the command the tool emits. The connector routing is one. The Shapes button arms
+the last shape used, and its arrow opens the nine (`CHROME-291`).
 
 **The chords.** One bare key per tool, bound in the launcher keymap and refused while the pointer
 is in a text field (`TOILE-UI-040`). Over one selected element that takes a text, the letter is text
@@ -236,8 +244,9 @@ rotated one a drawn cursor at the exact angle, because a native resize cursor ca
 | a printable character, on a single note or text element | enters the inline editor and replaces the body (`features/ambre-spec-toile-text-editing.md`) |
 
 **After a placement.** A note or a text element opens its editor as soon as its id comes back. The
-board returns to Select, ready to type into (`TOILE-UI-038`). A drawn frame is selected, and the
-board returns to Select (`TOILE-UI-549`). While the drag lasts, its size stands under the box.
+board returns to Select, ready to type into (`TOILE-UI-038`). A drawn shape or frame is selected, and
+the board returns to Select (`TOILE-UI-549`, `TOILE-UI-555`). While a frame is dragged, its size stands
+under the box.
 
 ---
 
@@ -253,6 +262,7 @@ board returns to Select (`TOILE-UI-549`). While the drag lasts, its size stands 
 | The colour rides the sticky tool | arming a colour separately from the tool | a create-then-restyle is two operations, two undo items and a visible flash of the wrong colour |
 | `Escape` re-arms Select | cancelling the gesture and keeping the tool | an armed creation tool is invisible once the popover closes, and a user who pressed `Escape` to abort does not expect the next click to place a note |
 | The active tool never reaches the Logic thread | a tool register on the document | two users would fight over it. The tool decides what a pointer event means, and the Logic thread sees only the command that results |
+| A line is a turned box with no height | a box whose diagonal the line follows | such a box draws two of the four directions, so the other two need a stored flip. A build that cannot read the flip draws the wrong line |
 
 ---
 

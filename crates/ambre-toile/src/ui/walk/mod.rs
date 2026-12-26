@@ -16,7 +16,7 @@
 // ============================================================================
 
 use ambre_draw::{BezPath, Point, Rect};
-pub(crate) use paths::{ellipse_path, polyline_path, rect_path, roundrect_path};
+pub(crate) use paths::{drawn_path, ellipse_path, polyline_path, rect_path, roundrect_path};
 
 /// The board walk, its pictures and its ink.
 mod board;

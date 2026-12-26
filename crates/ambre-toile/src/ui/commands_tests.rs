@@ -67,9 +67,9 @@ fn the_table_has_no_defect() {
     assert_eq!(ambre_commands::table_defects(COMMANDS), []);
 }
 
-/// `CHROME-288`, `CHROME-289`: the creation bar offers the eight modes
-/// of the mockup first, in its order and under its names. Then come the
-/// three Insert folds, and after the rule the two Draw folds and the
+/// `CHROME-288`, `CHROME-289`: the creation bar offers the modes of the
+/// mockup first, in its order and under its names. The nine shapes that
+/// Shapes folds stand among them. Then come the Insert folds, and after the rule the two Draw folds and the
 /// comment.
 #[test]
 fn the_creation_bar_offers_the_modes_of_the_mockup_first() {
@@ -84,7 +84,14 @@ fn the_creation_bar_offers_the_modes_of_the_mockup_first() {
             "Select",
             "Hand",
             "Rectangle",
+            "Rounded rectangle",
             "Ellipse",
+            "Triangle",
+            "Diamond",
+            "Parallelogram",
+            "Cylinder",
+            "Hexagon",
+            "Line",
             "Frame",
             "Arrow",
             "Pencil",

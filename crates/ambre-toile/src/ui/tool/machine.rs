@@ -3,12 +3,13 @@
 use super::super::embed::CLICK_SLOP;
 use super::super::hit::hit_topmost;
 use super::super::viewport::ViewportTransform;
+use super::drawn::{clicked_shape, dragged_shape, landing_box, pressed_shape};
 use super::geometry::{draw_style, element_outline, map_select, pen_bezpath, stroke_point};
 use super::geometry::{element_bounds, nearest_anchor};
 use super::select::{GestureCursor, Handle, SelectTool};
 use crate::message::{
-    Anchor, Body, CommentAnchor, DisplayViewport, ElementKind, EndCaps, FrameArea, InitContent,
-    PathType, ShapeKind, StrokePoint, ToileCommand,
+    Anchor, Body, CommentAnchor, DisplayViewport, DrawnArea, DrawnShape, ElementKind, EndCaps,
+    FrameArea, InitContent, PathType, ShapeKind, StrokePoint, ToileCommand,
 };
 use ambre_core::id::{Element, Id};
 use ambre_core::{Board, Px, Rgba, View};
@@ -28,7 +29,9 @@ pub enum Tool {
     /// `CreateElement.fill`, toile-tools). `aria-pressed` compares by
     /// discriminant, so any `Sticky(_)` reads active regardless of colour.
     Sticky(Rgba),
-    Shape(ShapeKind),
+    /// A shape. The next press draws it, and the tool goes back to Select
+    /// (`TOILE-UI-555`).
+    Shape(DrawnShape),
     /// A frame, which the show plays as a slide. The next press draws it, and
     /// the tool goes back to Select (`TOILE-UI-549`).
     Frame,
@@ -60,7 +63,6 @@ pub enum Tool {
 // A sticky note is square (Miro-style): same height as before, narrower width.
 const STICKY_SIZE: Size = Size::new(120.0, 120.0);
 const TEXT_SIZE: Size = Size::new(200.0, 40.0);
-const CLICK_SHAPE_SIZE: Size = Size::new(120.0, 80.0);
 
 /// What a pointer / keyboard event produced across all tools. Overlay previews
 /// (marquee, rubber-band, pen path, live stroke) are queried separately via
@@ -85,7 +87,7 @@ pub enum Preview {
     /// Select rubber-band on empty canvas (world space).
     Marquee(Rect),
     /// Shape drag-rect, previewed as the shape it will become.
-    Shape { kind: ShapeKind, rect: Rect },
+    Shape { shape: DrawnShape, area: DrawnArea },
     /// The box of the frame a drag draws, with its size beside it.
     Frame(Rect),
     /// Connector rubber-band from the source anchor to the cursor.
@@ -116,24 +118,6 @@ impl PenNode {
     }
 }
 
-/// The box a shape drag spans, or `None` while the drag is shorter than
-/// `tremble` on either axis: the release then places a default box.
-fn dragged_box(start: Point, current: Point, tremble: Px<Board>) -> Option<Rect> {
-    let rect = Rect::from_points(start, current).abs();
-    (rect.width() >= tremble.get() && rect.height() >= tremble.get()).then_some(rect)
-}
-
-/// The box a drag lands on: [`dragged_box`], on the grid when `step` says so.
-fn landing_box(
-    start: Point,
-    current: Point,
-    step: Option<Px<Board>>,
-    tremble: Px<Board>,
-) -> Option<Rect> {
-    let rect = dragged_box(start, current, tremble)?;
-    Some(step.map_or(rect, |step| super::super::grid::snap_rect(rect, step)))
-}
-
 /// In-flight gesture for the single-commit creation tools (Pen builds across
 /// clicks and lives outside this enum).
 #[derive(Clone, Debug)]
@@ -141,7 +125,7 @@ enum Draft {
     /// Shape drag-rect (rect / ellipse / triangle / line). `step` is the
     /// grid step the shape lands on, read at the press; `None` lands free.
     Shape {
-        kind: ShapeKind,
+        shape: DrawnShape,
         start: Point,
         current: Point,
         step: Option<Px<Board>>,
@@ -380,12 +364,12 @@ impl ToolMachine {
                     .pointer_down(world, screen, selection, display, cam, scope),
             ),
             Tool::Hand => ToolOutcome::None,
-            Tool::Shape(kind) => {
+            Tool::Shape(shape) => {
                 // A drawn shape lands on the grid as a resize does
                 // (`TOILE-UI-466`).
                 let step = self.snap_step(display, cam);
                 self.draft = Some(Draft::Shape {
-                    kind,
+                    shape,
                     start: world,
                     current: world,
                     step,
@@ -510,20 +494,16 @@ impl ToolMachine {
         if let Some(draft) = self.draft.take() {
             return match draft {
                 Draft::Shape {
-                    kind,
+                    shape,
                     start,
                     current,
                     step,
                 } => {
-                    let rect = dragged_box(start, current, self.tremble)
-                        .unwrap_or_else(|| Rect::from_origin_size(start, CLICK_SHAPE_SIZE));
-                    let rect = step.map_or(rect, |step| super::super::grid::snap_rect(rect, step));
-                    ToolOutcome::Command(ToileCommand::CreateElement {
-                        kind: ElementKind::Shape(kind),
-                        at: Point::new(rect.x0, rect.y0),
-                        size: rect.size(),
-                        content: InitContent::None,
-                        fill: None,
+                    let area = dragged_shape(shape, start, current, step, self.tremble)
+                        .unwrap_or_else(|| clicked_shape(shape, start, step));
+                    ToolOutcome::Command(ToileCommand::DrawShape {
+                        shape,
+                        area,
                         correlate: None,
                     })
                 }
@@ -657,19 +637,14 @@ impl ToolMachine {
         if let Some(d) = &self.draft {
             return match d {
                 Draft::Shape {
-                    kind,
+                    shape,
                     start,
                     current,
                     step,
                 } => Some(Preview::Shape {
-                    kind: *kind,
-                    // A press shows nothing yet; a drag shows where the
-                    // shape lands.
-                    rect: match (dragged_box(*start, *current, self.tremble), step) {
-                        (Some(rect), Some(step)) => super::super::grid::snap_rect(rect, *step),
-                        (Some(rect), None) => rect,
-                        (None, _) => Rect::from_points(*start, *current).abs(),
-                    },
+                    shape: *shape,
+                    area: dragged_shape(*shape, *start, *current, *step, self.tremble)
+                        .unwrap_or_else(|| pressed_shape(*shape, *start, *current)),
                 }),
                 // A press shows nothing: the size of a clicked frame is the
                 // engine's to say.

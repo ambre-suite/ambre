@@ -610,6 +610,11 @@ writes! { ids;
         at: Point::ZERO,
         format: crate::message::SlideFormat::Current,
     },
+    DrawShape => ToileCommand::DrawShape {
+        shape: crate::message::DrawnShape::Rounded,
+        area: crate::message::DrawnArea::upright(Rect::new(-100.0, 80.0, -10.0, 150.0)),
+        correlate: None,
+    },
     DrawFrame => ToileCommand::DrawFrame {
         area: crate::message::FrameArea::Drawn(Rect::new(-900.0, -900.0, -500.0, -600.0)),
         correlate: None,
@@ -781,6 +786,7 @@ fn kind_of(cmd: &ToileCommand) -> Kind {
         C::EditBoard(BoardEdit::Ground(_)) => Write::EditBoard,
         C::AddSlide { .. } => Write::AddSlide,
         C::DrawFrame { .. } => Write::DrawFrame,
+        C::DrawShape { .. } => Write::DrawShape,
         C::SetSlideOrder { .. } => Write::SetSlideOrder,
         C::EditNotes { .. } => Write::EditNotes,
         C::SetAutoLayout { .. } => Write::SetAutoLayout,

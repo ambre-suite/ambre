@@ -15,9 +15,7 @@
 
 use ambre_core::hash::HashMap;
 
-use crate::message::{
-    DisplayElement, DisplayGeom, DisplayNode, DisplayViewport, PresentMode, ShapeKind,
-};
+use crate::message::{DisplayElement, DisplayGeom, DisplayNode, DisplayViewport, PresentMode};
 use ambre_canvas::{Palette, TextCache};
 use ambre_core::id::{Connector, Element, Id};
 use ambre_draw::{
@@ -35,7 +33,7 @@ use super::tool::{
 use super::viewport::ViewportTransform;
 pub use super::walk::DecodedImage;
 use super::walk::{
-    BoardView, BoardWalk, ellipse_path, polyline_path, rect_path, roundrect_path, triangle_path,
+    BoardView, BoardWalk, drawn_path, ellipse_path, polyline_path, rect_path, roundrect_path,
 };
 pub(crate) use super::walk::{paint_label_plate, rotate_about};
 
@@ -446,21 +444,9 @@ fn paint_preview<S: DrawSurface>(
     match preview {
         // Handled above, and by the caller.
         Preview::Marquee(_) | Preview::Frames(_) => {}
-        Preview::Shape { kind, rect } => match kind {
-            ShapeKind::Rect => surface.stroke_path(&rect_path(*rect), &brush, &px(1.5)),
-            ShapeKind::Ellipse => surface.stroke_path(&ellipse_path(*rect), &brush, &px(1.5)),
-            ShapeKind::Triangle => surface.stroke_path(&triangle_path(*rect), &brush, &px(1.5)),
-            ShapeKind::Flow(shape) => {
-                surface.stroke_path(&shape.drawing(*rect), &brush, &px(1.5));
-            }
-            ShapeKind::Line => {
-                let mut p = BezPath::new();
-                p.move_to((rect.x0, rect.y0));
-                p.line_to((rect.x1, rect.y1));
-                surface.stroke_path(&p, &brush, &px(1.5));
-            }
-            ShapeKind::Path => {}
-        },
+        Preview::Shape { shape, area } => {
+            surface.stroke_path(&drawn_path(*shape, *area), &brush, &px(1.5));
+        }
         Preview::Frame(rect) => {
             let frame = rect_path(*rect);
             // A wash of the accent, light enough to read what the frame takes.

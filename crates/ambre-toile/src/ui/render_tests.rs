@@ -1,4 +1,5 @@
 use super::*;
+use crate::message::DrawnShape;
 
 /// The address that repeats the hex `digit` sixty-four times.
 fn hh(digit: char) -> ambre_core::Validated<ambre_core::ContentHash> {
@@ -2169,7 +2170,16 @@ fn every_preview_tracks_the_geometry_it_will_commit() {
         ] => {
             assert_eq!(*transform, world, "under the camera");
             assert_eq!(*color, Some(LIGHT_PALETTE.selection));
-            assert_eq!(*b, bounds);
+            let off = [
+                b.x0 - bounds.x0,
+                b.y0 - bounds.y0,
+                b.x1 - bounds.x1,
+                b.y1 - bounds.y1,
+            ];
+            assert!(
+                off.iter().all(|d| d.abs() < 1e-9),
+                "{b:?} is not {bounds:?}"
+            );
             assert_eq!(width.get() * cam.zoom.get(), px, "a screen-constant width");
         }
         other => panic!("one stroked path: {other:?}"),
@@ -2183,15 +2193,22 @@ fn every_preview_tracks_the_geometry_it_will_commit() {
             width: ambre_core::Px::<ambre_core::Surface>::new(1.0)
         }]
     );
-    for kind in [
-        ShapeKind::Rect,
-        ShapeKind::Ellipse,
-        ShapeKind::Triangle,
-        ShapeKind::Flow(crate::message::FlowShape::Cylinder),
-        ShapeKind::Line,
+    for shape in [
+        DrawnShape::Rectangle,
+        DrawnShape::Rounded,
+        DrawnShape::Ellipse,
+        DrawnShape::Triangle,
+        DrawnShape::Flow(crate::message::FlowShape::Cylinder),
     ] {
-        stroked(&paint(&Preview::Shape { kind, rect: r }), r, 1.5);
+        let area = crate::message::DrawnArea::upright(r);
+        stroked(&paint(&Preview::Shape { shape, area }), r, 1.5);
     }
+    let (a, b) = (Point::new(r.x1, r.y0), Point::new(r.x0, r.y1));
+    let line = Preview::Shape {
+        shape: DrawnShape::Line,
+        area: crate::message::DrawnArea::line(a, b),
+    };
+    stroked(&paint(&line), r, 1.5);
     let (from, to) = (Point::new(-30.0, 10.0), Point::new(90.0, 60.0));
     stroked(
         &paint(&Preview::Connector { from, to }),

@@ -165,7 +165,7 @@ fn a_drawn_shape_is_deleted_after_the_board_is_opened_again() {
     }
     let user = Id::<User>::mint();
     let mut wired = Wired::selecting(0);
-    let tool = Tool::Shape(crate::message::ShapeKind::Rect);
+    let tool = Tool::Shape(crate::message::DrawnShape::Rectangle);
     wired.rig.view.set_tool(tool);
     wired.rig.marquee((-120.0, 160.0), (-20.0, 220.0));
     wired.settle();

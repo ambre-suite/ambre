@@ -251,6 +251,13 @@ pub enum ToileCommand {
         at: Point,
         format: SlideFormat,
     },
+    /// Create the shape the user drew with the shape tool. One undo item, its
+    /// corner and its turn included. `correlate` is echoed on `ElementCreated`.
+    DrawShape {
+        shape: super::DrawnShape,
+        area: super::DrawnArea,
+        correlate: Option<ambre_bus::Token<ElementCreation>>,
+    },
     /// Create a frame where the user drew it, or where they clicked. It takes
     /// what lies wholly inside, and joins the end of a written order. One undo
     /// item. `correlate` is echoed on `ElementCreated`.
@@ -609,6 +616,7 @@ impl ambre_bus::Mutation for ToileCommand {
             | Self::SetSlideOrder { .. }
             | Self::AddSlide { .. }
             | Self::DrawFrame { .. }
+            | Self::DrawShape { .. }
             | Self::NextSlide
             | Self::PrevSlide
             | Self::GotoSlide(..)

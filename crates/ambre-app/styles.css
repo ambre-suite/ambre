@@ -930,6 +930,23 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     padding: 0 var(--space-4);
 }
 
+/* Shapes is split: the last shape used, then a narrow arrow that opens the
+   nine, three to a row (`CHROME-291`). */
+.ambre-creation-bar .ambre-creation-menu[data-split] .ambre-icon-button[data-size]:not([aria-expanded]) {
+    padding: 0;
+    justify-content: center;
+}
+
+.ambre-creation-bar .ambre-creation-menu[data-split] .ambre-icon-button[aria-expanded] {
+    min-width: 20px;
+    padding: 0 var(--space-1);
+}
+
+.ambre-creation-bar .ambre-creation-menu[data-split] .ambre-icon-button[aria-expanded] > svg {
+    width: 12px;
+    height: 12px;
+}
+
 .ambre-creation-arrow {
     display: inline-grid;
     margin-left: calc(-1 * var(--space-1));
@@ -981,6 +998,36 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     box-shadow: var(--shadow-mid);
     font-size: var(--font-ui);
     line-height: 1.45;
+}
+
+.ambre-creation-menu[data-split] .ambre-creation-menu-list {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-2);
+    min-width: 300px;
+}
+
+.ambre-creation-menu[data-split] .ambre-menu-item {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2);
+    padding: var(--space-4) var(--space-2);
+    text-align: center;
+    white-space: normal;
+}
+
+.ambre-creation-menu[data-split] .ambre-menu-item > .ambre-kbd {
+    display: none;
+}
+
+.ambre-creation-menu[data-split] .ambre-menu-item > svg {
+    width: 24px;
+    height: 24px;
+}
+
+.ambre-creation-menu[data-split] .ambre-menu-item[data-current] {
+    background: var(--accent-soft);
+    color: var(--accent);
 }
 
 .ambre-creation-menu-list[hidden] {

@@ -133,6 +133,11 @@ impl ToileState {
             ToileCommand::AddSlide { near, at, format } => {
                 self.add_slide(near.as_ref(), at, format)
             }
+            ToileCommand::DrawShape {
+                shape,
+                area,
+                correlate,
+            } => self.draw_shape(shape, area, correlate),
             ToileCommand::DrawFrame { area, correlate } => self.draw_frame(area, correlate),
             ToileCommand::NextSlide => self.next_slide(),
             ToileCommand::PrevSlide => self.prev_slide(),

@@ -1328,7 +1328,8 @@ async fn draw_and_insert_fold_their_members_into_a_menu() {
     let root = mount_in_container(move || {
         view! { <ToolPalette active=active cover=RwSignal::new(ambre_client_core::cover::Cover::default()) on_command=on_command /> }
     });
-    // The bar's own buttons: the nine modes, Insert, then Draw and Comment.
+    // The bar's own buttons: Select, Hand, the shape in hand and its arrow, the
+    // six other modes, Insert, then Draw and Comment.
     let bar = root.query_selector(".ambre-creation-bar").unwrap().unwrap();
     let names: Vec<String> = (0..bar
         .query_selector_all(".ambre-icon-button")
@@ -1366,7 +1367,7 @@ async fn draw_and_insert_fold_their_members_into_a_menu() {
         .filter(|k| !k.is_empty())
         .collect();
     assert_eq!(
-        kinds.get(9..),
+        kinds.get(8..),
         Some(&["Insert", "|", "Draw", "Comment"].map(String::from)[..]),
         "{kinds:?}"
     );
@@ -1479,14 +1480,14 @@ async fn draw_and_insert_fold_their_members_into_a_menu() {
 
 /// `CHROME-290`, `CHROME-291`: a press on the picture runs its command and
 /// arms no tool. The handler opens a picker of the pictures Prose offers, each
-/// one a type the board reads. A
-/// press on the ellipse arms the shape tool on an ellipse, and presses the
-/// ellipse alone.
+/// one a type the board reads. Shapes shows the last shape used and arms it,
+/// and its arrow opens the nine.
 #[wasm_bindgen_test]
-async fn the_board_bar_inserts_a_picture_and_arms_an_ellipse() {
+async fn the_board_bar_inserts_a_picture_and_arms_a_shape() {
     use ambre_chrome::CommandHandler;
     use ambre_toile::chrome::{INSERT_PICTURE, ToileDialogs, ToileHandler};
-    use ambre_toile::message::ShapeKind;
+    use ambre_toile::message::{DrawnShape, FlowShape};
+    use ambre_toile::ui::palette::TOOL_DIAMOND;
     let owner = Owner::new();
     owner.set();
     let active = RwSignal::new(Tool::Select);
@@ -1505,16 +1506,40 @@ async fn the_board_bar_inserts_a_picture_and_arms_an_ellipse() {
         "a picture arms no tool"
     );
 
-    assert!(click_by_aria(&root, "Ellipse"));
-    assert_eq!(active.get_untracked(), Tool::Shape(ShapeKind::Ellipse));
-    leptos::task::tick().await;
+    // The nine shapes sit behind the arrow of Shapes (`CHROME-291`).
+    let shapes = creation_menu_list(&root, "Shapes");
+    assert!(shapes.has_attribute("hidden"));
+    assert!(click_by_aria(&root, "Shapes"));
+    settle().await;
+    assert!(!shapes.has_attribute("hidden"), "the arrow opens the nine");
+    let rows = shapes.query_selector_all("[role=\"menuitem\"]").unwrap();
+    assert_eq!(rows.length(), 9);
+    assert!(click_by_reach(&root, TOOL_DIAMOND));
+    settle().await;
+    let diamond = Tool::Shape(DrawnShape::Flow(FlowShape::Diamond));
+    assert_eq!(active.get_untracked(), diamond);
+    assert!(shapes.has_attribute("hidden"), "a choice closes the list");
     let pressed = |label: &str| {
         root.query_selector(&format!("[aria-label=\"{label}\"]"))
             .unwrap()
             .and_then(|el| el.get_attribute("aria-pressed"))
     };
-    assert_eq!(pressed("Ellipse").as_deref(), Some("true"));
-    assert_eq!(pressed("Rectangle").as_deref(), Some("false"));
+    assert_eq!(pressed("Diamond").as_deref(), Some("true"));
+    assert_eq!(pressed("Rectangle"), None, "one button for the nine");
+
+    // Back to Select, the button keeps the diamond and arms it again.
+    active.set(Tool::Select);
+    settle().await;
+    assert_eq!(pressed("Diamond").as_deref(), Some("false"));
+    assert!(click_by_aria(&root, "Diamond"));
+    settle().await;
+    assert_eq!(active.get_untracked(), diamond);
+    // A key arms the ellipse, and the button follows it.
+    active.set(Tool::Shape(DrawnShape::Ellipse));
+    settle().await;
+    active.set(Tool::Hand);
+    settle().await;
+    assert_eq!(pressed("Ellipse").as_deref(), Some("false"));
     root.remove();
 
     // The picker never reaches the page: a stand-in for its `click` records

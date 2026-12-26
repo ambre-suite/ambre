@@ -88,6 +88,8 @@ mod schema_reading;
 #[cfg(test)]
 #[path = "schema_shape_tests.rs"]
 mod schema_shape;
+/// The shape the user draws.
+mod shapes;
 /// The stored file of a picture on screen, fetched and decoded at the sharp edge.
 mod sharp;
 /// Adding a slide to the show.

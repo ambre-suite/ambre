@@ -74,8 +74,8 @@ fn ctrl_and_m_add_a_slide_and_the_command_key_does_not() {
         init.set_code("KeyM");
         init.set_ctrl_key(ctrl);
         init.set_meta_key(meta);
-        let ev = web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init);
-        let chord = ambre_chrome::keybinding_from_event(&ev.unwrap());
+        let ev = web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init).ok();
+        let chord = ev.and_then(|ev| ambre_chrome::keybinding_from_event(&ev));
         let mut keymap = ambre_chrome::commands::Keymap::new();
         ambre_toile::chrome::bind_keys(&mut keymap);
         chord.and_then(|chord| keymap.resolve(chord))
@@ -172,7 +172,7 @@ fn each_tool_row_of_the_palette_arms_its_tool() {
         assert_eq!(command_for_tool(h.tool.get_untracked()), Some(command.id));
         assert_eq!(h.menu_cmd.get_untracked(), None, "the view runs no tool");
     }
-    assert_eq!(tools, 12, "the tools the registry declares");
+    assert_eq!(tools, 19, "the tools the registry declares");
 }
 
 /// `TOILE-UI-544`: Copy, Cut and Paste of a menu or of the palette take the

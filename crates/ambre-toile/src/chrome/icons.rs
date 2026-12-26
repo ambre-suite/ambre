@@ -60,6 +60,13 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
         "vector-polyline" => icondata::LuPenTool,
         "square-outline" => icondata::LuSquare,
         "circle-outline" => icondata::LuCircle,
+        "square-rounded-outline" => ROUNDED,
+        "triangle-outline" => icondata::LuTriangle,
+        "rhombus-outline" => icondata::LuDiamond,
+        "parallelogram-outline" => PARALLELOGRAM,
+        "cylinder-outline" => icondata::LuCylinder,
+        "hexagon-outline" => icondata::LuHexagon,
+        "line-outline" => icondata::LuSlash,
         "arrow-top-right" => icondata::LuArrowUpRight,
         "pencil-outline" => icondata::LuPenLine,
         "image-outline" => icondata::LuImage,
@@ -91,6 +98,18 @@ ambre_chrome::stroke_glyph!(
     /// folds over (`CHROME-294`).
     pub(crate) NOTE,
     r#"<path d="M15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h9l7-7V5a2 2 0 0 0-2-2z" /><path d="M14 21v-5a2 2 0 0 1 2-2h5" />"#
+);
+
+ambre_chrome::stroke_glyph!(
+    /// A rectangle with round corners.
+    pub(crate) ROUNDED,
+    r#"<path d="M8 5h8a5 5 0 0 1 5 5v4a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5v-4a5 5 0 0 1 5-5z" />"#
+);
+
+ambre_chrome::stroke_glyph!(
+    /// The parallelogram of a flow chart.
+    pub(crate) PARALLELOGRAM,
+    r#"<path d="M7 5h14l-4 14H3z" />"#
 );
 
 ambre_chrome::stroke_glyph!(

@@ -1975,9 +1975,7 @@ fn shift_opens_nothing_and_changes_no_other_gesture() {
             .into_iter()
             .filter_map(|c| match c {
                 ToileCommand::ResizeElement { new, .. } => Some(new),
-                ToileCommand::CreateElement { at, size, .. } => {
-                    Some(Rect::from_origin_size(at, size))
-                }
+                ToileCommand::DrawShape { area, .. } => Some(area.rect),
                 _ => None,
             })
             .collect();
@@ -1998,7 +1996,7 @@ fn shift_opens_nothing_and_changes_no_other_gesture() {
         }
         let resized = geometry(rig.sent());
         rig.view
-            .set_tool(Tool::Shape(crate::message::ShapeKind::Rect));
+            .set_tool(Tool::Shape(crate::message::DrawnShape::Rectangle));
         if shift {
             rig.shift_drag((400.0, 200.0), (460.0, 220.0));
         } else {
@@ -3534,7 +3532,7 @@ fn a_space_drag_pans_in_any_tool_and_starts_no_gesture() {
     for tool in [
         Tool::Select,
         Tool::Draw,
-        Tool::Shape(ShapeKind::Rect),
+        Tool::Shape(crate::message::DrawnShape::Rectangle),
         Tool::Connector,
     ] {
         let mut rig = Rig::with_stickies(&[("a", A)]);
@@ -4972,7 +4970,8 @@ fn the_show_paints_the_slide_clipped_to_its_frame() {
 /// The token of the creation the view sent since the last call.
 fn created_token(rig: &mut Rig) -> Option<ambre_bus::Token<crate::message::ElementCreation>> {
     rig.sent().iter().find_map(|c| match c {
-        ToileCommand::CreateElement { correlate, .. } => *correlate,
+        ToileCommand::CreateElement { correlate, .. }
+        | ToileCommand::DrawShape { correlate, .. } => *correlate,
         _ => None,
     })
 }
@@ -4984,7 +4983,8 @@ fn created_token(rig: &mut Rig) -> Option<ambre_bus::Token<crate::message::Eleme
 fn a_drawn_shape_stays_on_screen_until_its_frame_lands() {
     let mut rig = Rig::new();
     rig.sent();
-    rig.view.set_tool(Tool::Shape(ShapeKind::Rect));
+    rig.view
+        .set_tool(Tool::Shape(crate::message::DrawnShape::Rectangle));
     let from = rig.screen(100.0, 100.0);
     let to = rig.screen(220.0, 180.0);
     rig.press(from);
@@ -5009,6 +5009,7 @@ fn a_drawn_shape_stays_on_screen_until_its_frame_lands() {
     rig.show(vec![landed.clone()]);
     let mut alone = Rig::new();
     alone.show(vec![landed]);
+    alone.view.selection = vec![eid("s")];
     assert_eq!(
         rig.paint().ops(),
         alone.paint().ops(),
@@ -5024,7 +5025,8 @@ fn a_drawn_shape_stays_on_screen_until_its_frame_lands() {
 fn a_press_after_a_creation_waits_for_its_frame() {
     let mut rig = Rig::new();
     rig.sent();
-    rig.view.set_tool(Tool::Shape(ShapeKind::Rect));
+    rig.view
+        .set_tool(Tool::Shape(crate::message::DrawnShape::Rectangle));
     drag(&mut rig, (100.0, 100.0), (220.0, 180.0));
     let token = created_token(&mut rig).expect("the drag creates a shape");
     rig.view.set_tool(Tool::Select);
@@ -5178,7 +5180,8 @@ fn the_key_behind_an_opened_editor_is_text_at_once() {
 #[test]
 fn letters_behind_a_deferred_enter_land_in_the_editor_it_opens() {
     let mut rig = Rig::with_stickies(&[("a", A)]);
-    rig.view.set_tool(Tool::Shape(ShapeKind::Rect));
+    rig.view
+        .set_tool(Tool::Shape(crate::message::DrawnShape::Rectangle));
     drag(&mut rig, (400.0, 300.0), (500.0, 380.0));
     let token = created_token(&mut rig).expect("the drag creates a shape");
     rig.view.set_tool(Tool::Select);
@@ -5232,7 +5235,9 @@ fn a_refused_note_gives_its_keys_back() {
 #[test]
 fn an_unanswered_creation_gives_the_input_back() {
     let mut refused = Rig::with_stickies(&[("a", A)]);
-    refused.view.set_tool(Tool::Shape(ShapeKind::Rect));
+    refused
+        .view
+        .set_tool(Tool::Shape(crate::message::DrawnShape::Rectangle));
     drag(&mut refused, (400.0, 300.0), (500.0, 380.0));
     refused.view.set_tool(Tool::Select);
     refused.click(50.0, 50.0);
@@ -5241,7 +5246,9 @@ fn an_unanswered_creation_gives_the_input_back() {
     assert_eq!(refused.view.selection, vec![eid("a")], "a refusal");
 
     let mut silent = Rig::with_stickies(&[("a", A)]);
-    silent.view.set_tool(Tool::Shape(ShapeKind::Rect));
+    silent
+        .view
+        .set_tool(Tool::Shape(crate::message::DrawnShape::Rectangle));
     drag(&mut silent, (400.0, 300.0), (500.0, 380.0));
     silent.view.set_tool(Tool::Select);
     silent.click(50.0, 50.0);
@@ -5585,6 +5592,10 @@ mod opposites;
 /// The frame tool and the New slide entry.
 #[path = "driver_slides_tests.rs"]
 mod slides;
+
+/// The shape tool.
+#[path = "driver_shapes_tests.rs"]
+mod shapes;
 
 /// The paste on the bare board.
 #[path = "driver_paste_tests.rs"]

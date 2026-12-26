@@ -331,6 +331,8 @@ struct CreationButton {
     opener: bool,
     /// Whether the entry opens a menu of the bar, and draws its arrow.
     split: bool,
+    /// Whether the button is the arrow of Shapes, beside the shape in hand.
+    arrow: bool,
     ground: String,
 }
 
@@ -439,7 +441,10 @@ async fn creation_edges(kind: ambre_bus::DocType, side: ambre_chrome::DockSide) 
             height: rect.height(),
             pressed: el.get_attribute("aria-pressed"),
             opener: el.has_attribute("aria-expanded"),
-            split: el.closest(".ambre-creation-menu").ok().flatten().is_some(),
+            split: el.closest(".ambre-creation-menu").ok().flatten().is_some()
+                && el.closest("[data-split]").ok().flatten().is_none(),
+            arrow: el.has_attribute("aria-expanded")
+                && el.closest("[data-split]").ok().flatten().is_some(),
             ground: style(&el).get_property_value("background-color").unwrap(),
         });
     }
@@ -492,7 +497,10 @@ async fn the_creation_bar_takes_the_shape_of_the_mockup() {
         assert_eq!(edges.radius, "12px", "{kind:?}");
         // An entry that opens a menu is wider by its arrow (`CHROME-501`).
         for (i, b) in edges.buttons.iter().enumerate() {
-            let wide = if b.split {
+            // The arrow of Shapes is a narrow button of its own (`CHROME-291`).
+            let wide = if b.arrow {
+                b.width >= 20.0 && b.width < 30.0
+            } else if b.split {
                 b.width > 40.0 && b.width < 60.0
             } else {
                 (b.width - 36.0).abs() < 0.5

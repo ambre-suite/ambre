@@ -992,3 +992,7 @@ mod locked;
 /// A deck started from an empty board.
 #[path = "toile_slides_tests.rs"]
 mod slides;
+
+/// The shape tool.
+#[path = "toile_shapes_tests.rs"]
+mod shapes;

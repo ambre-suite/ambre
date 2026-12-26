@@ -1,6 +1,7 @@
 //! The paths the board strokes and fills for each shape.
 
 use super::*;
+use crate::message::{DrawnArea, DrawnShape, ROUNDED_CORNER};
 use ambre_core::{Board, Px};
 use kurbo::{PathSeg, Vec2};
 
@@ -22,6 +23,28 @@ pub(super) const KAPPA: f64 = 0.552_284_749_830_793_4;
 /// The widest radius four cubics draw within 0.1 of the true ellipse. Their
 /// error is 0.027 % of the radius.
 pub(super) const ELLIPSE_FOUR_CUBICS_MAX_R: f64 = 370.0;
+
+/// The outline of a shape the user draws, as the board will paint it.
+pub(crate) fn drawn_path(shape: DrawnShape, area: DrawnArea) -> BezPath {
+    let b = area.rect;
+    let mut path = match shape {
+        DrawnShape::Rectangle => rect_path(b),
+        DrawnShape::Rounded => roundrect_path(b, f64::from(ROUNDED_CORNER.get())),
+        DrawnShape::Ellipse => ellipse_path(b),
+        DrawnShape::Triangle => super::triangle_path(b),
+        DrawnShape::Flow(flow) => flow.drawing(b),
+        DrawnShape::Line => {
+            let mut p = BezPath::with_capacity(2);
+            p.move_to((b.x0, b.y0));
+            p.line_to((b.x1, b.y1));
+            p
+        }
+    };
+    if area.turn != ambre_core::Radians::ZERO {
+        path.apply_affine(kurbo::Affine::rotate_about(area.turn.get(), b.center()));
+    }
+    path
+}
 
 /// An axis-aligned ellipse inscribed in `b`, as a path.
 ///

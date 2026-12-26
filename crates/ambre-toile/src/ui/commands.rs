@@ -168,7 +168,14 @@ describe! {
     TOOL_SELECT: palette::TOOL_SELECT, words!("Select"), Some(StaticKey::<Icons>::new("cursor-default-outline")), &[letter(KeyChar::V)], TOOL, CreationBar;
     TOOL_HAND: palette::TOOL_HAND, words!("Hand"), Some(StaticKey::<Icons>::new("hand-back-right-outline")), &[letter(KeyChar::H)], TOOL, CreationBar => words!("Drag to move the view of the board");
     TOOL_SHAPE: palette::TOOL_SHAPE, words!("Rectangle"), Some(StaticKey::<Icons>::new("square-outline")), &[letter(KeyChar::R)], TOOL, CreationBar;
+    TOOL_ROUNDED: palette::TOOL_ROUNDED, words!("Rounded rectangle"), Some(StaticKey::<Icons>::new("square-rounded-outline")), &[], TOOL, CreationBar;
     TOOL_ELLIPSE: palette::TOOL_ELLIPSE, words!("Ellipse"), Some(StaticKey::<Icons>::new("circle-outline")), &[letter(KeyChar::O)], TOOL, CreationBar;
+    TOOL_TRIANGLE: palette::TOOL_TRIANGLE, words!("Triangle"), Some(StaticKey::<Icons>::new("triangle-outline")), &[], TOOL, CreationBar;
+    TOOL_DIAMOND: palette::TOOL_DIAMOND, words!("Diamond"), Some(StaticKey::<Icons>::new("rhombus-outline")), &[], TOOL, CreationBar => words!("A decision of a flow chart");
+    TOOL_PARALLELOGRAM: palette::TOOL_PARALLELOGRAM, words!("Parallelogram"), Some(StaticKey::<Icons>::new("parallelogram-outline")), &[], TOOL, CreationBar => words!("An input or an output of a flow chart");
+    TOOL_CYLINDER: palette::TOOL_CYLINDER, words!("Cylinder"), Some(StaticKey::<Icons>::new("cylinder-outline")), &[], TOOL, CreationBar => words!("A store of data");
+    TOOL_HEXAGON: palette::TOOL_HEXAGON, words!("Hexagon"), Some(StaticKey::<Icons>::new("hexagon-outline")), &[], TOOL, CreationBar => words!("A preparation of a flow chart");
+    TOOL_LINE: palette::TOOL_LINE, words!("Line"), Some(StaticKey::<Icons>::new("line-outline")), &[], TOOL, CreationBar;
     TOOL_FRAME: palette::TOOL_FRAME, words!("Frame"), Some(StaticKey::<Icons>::new("image-frame")), &[letter(KeyChar::F)], TOOL, CreationBar => words!("Draw a slide of the presentation");
     TOOL_CONNECTOR: palette::TOOL_CONNECTOR, words!("Arrow"), Some(StaticKey::<Icons>::new("arrow-top-right")), &[letter(KeyChar::A)], TOOL, CreationBar => words!("Draw a line that links two elements");
     TOOL_DRAW: palette::TOOL_DRAW, words!("Pencil"), Some(StaticKey::<Icons>::new("pencil-outline")), &[letter(KeyChar::P)], TOOL, CreationBar => words!("Draw by hand");

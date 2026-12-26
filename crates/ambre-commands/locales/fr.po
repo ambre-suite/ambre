@@ -50,6 +50,18 @@ msgstr " votre compte utilise "
 msgid " · presenting"
 msgstr " · présente"
 
+#: crates/ambre-toile/src/ui/commands.rs
+msgid "A decision of a flow chart"
+msgstr "Une décision d'un organigramme"
+
+#: crates/ambre-toile/src/ui/commands.rs
+msgid "A preparation of a flow chart"
+msgstr "Une préparation d'un organigramme"
+
+#: crates/ambre-toile/src/ui/commands.rs
+msgid "A store of data"
+msgstr "Un stockage de données"
+
 #: crates/ambre-toile/src/chrome/style/slides.rs
 msgid "A4 page"
 msgstr "Page A4"
@@ -57,6 +69,10 @@ msgstr "Page A4"
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "Adds a slide after the current one"
 msgstr "Ajoute une diapositive après celle en cours"
+
+#: crates/ambre-toile/src/ui/commands.rs
+msgid "An input or an output of a flow chart"
+msgstr "Une entrée ou une sortie d'un organigramme"
 
 #: crates/ambre-toile/src/chrome/style/slides.rs
 msgid "As the current slide"
@@ -83,6 +99,10 @@ msgstr "Rien à coller : aucun texte et aucune image trouvés."
 msgid "One note per line"
 msgstr "Une note par ligne"
 
+#: crates/ambre-toile/src/ui/commands.rs
+msgid "Rounded rectangle"
+msgstr "Rectangle arrondi"
+
 #: crates/ambre-toile/src/ui/view/driver.rs
 msgid "Select one unlocked note of two lines or more first."
 msgstr "Sélectionnez d'abord une note déverrouillée d'au moins deux lignes."
@@ -90,6 +110,10 @@ msgstr "Sélectionnez d'abord une note déverrouillée d'au moins deux lignes."
 #: crates/ambre-toile/src/chrome/style/slides.rs
 msgid "Shape of the new slide"
 msgstr "Format de la nouvelle diapositive"
+
+#: crates/ambre-toile/src/ui/palette.rs
+msgid "Shapes"
+msgstr "Formes"
 
 #: crates/ambre-toile/src/chrome/style/slides.rs
 msgid "Standard, 4:3"

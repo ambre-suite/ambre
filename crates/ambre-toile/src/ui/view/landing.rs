@@ -86,14 +86,9 @@ impl Landing {
 /// click had no drag to preview.
 fn draft_of(cmd: &ToileCommand) -> Option<Preview> {
     match cmd {
-        ToileCommand::CreateElement {
-            kind: ElementKind::Shape(kind),
-            at,
-            size,
-            ..
-        } => Some(Preview::Shape {
-            kind: *kind,
-            rect: Rect::from_origin_size(*at, *size),
+        ToileCommand::DrawShape { shape, area, .. } => Some(Preview::Shape {
+            shape: *shape,
+            area: *area,
         }),
         _ => None,
     }
@@ -120,7 +115,8 @@ impl ToileView {
         shown: Option<Preview>,
     ) -> Option<(ambre_bus::Token<ElementCreation>, Option<Preview>)> {
         let (ToileCommand::CreateElement { correlate, .. }
-        | ToileCommand::DrawFrame { correlate, .. }) = cmd
+        | ToileCommand::DrawFrame { correlate, .. }
+        | ToileCommand::DrawShape { correlate, .. }) = cmd
         else {
             return None;
         };
