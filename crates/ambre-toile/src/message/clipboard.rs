@@ -89,8 +89,8 @@ ambre_core::crdt_names! {
         /// The reference of a nested document.
         DocId = "doc_id",
         DocType = "doc_type",
-        /// The auto-layout register of a frame. An absent key means free
-        /// positioning.
+        /// The whole layout rule of a frame, which a copy alone carries. A board
+        /// holds a key per field (`TOILE-FEAT-009`).
         Autolayout = "autolayout",
         /// The member list of a group or a frame.
         Children = "children",

@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**7406 rows: 7024 shipped, of which 18 loose. 382 unbuilt.**
+**7411 rows: 7029 shipped, of which 18 loose. 382 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2679 | 851 | 1217 | 1471 | 788 | 7006 |
+| `verified` | 2679 | 851 | 1222 | 1471 | 788 | 7011 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 18 |  |  |  |  | 18 |
 | `unimplemented` | 136 | 47 | 32 | 17 | 150 | 382 |
@@ -117,7 +117,7 @@
 | `ambre-spec-trame-status-bar.md` | 17 | 16 | 16 |  | 1 |
 | `ambre-spec-trame-undo.md` | 16 | 12 | 12 |  | 4 |
 | `ambre-spec-toile-schema.md` | 19 | 19 | 19 |  |  |
-| `ambre-spec-toile-auto-layout.md` | 27 | 24 | 24 |  | 3 |
+| `ambre-spec-toile-auto-layout.md` | 32 | 29 | 29 |  | 3 |
 | `ambre-spec-toile-board-rendering.md` | 42 | 42 | 42 |  |  |
 | `ambre-spec-toile-clipboard.md` | 47 | 46 | 46 |  | 1 |
 | `ambre-spec-toile-comments.md` | 35 | 33 | 33 |  | 2 |
@@ -329,7 +329,7 @@
 | `ambre-spec-sync.md` | SYNC-002,011,013,056..071,095..100,133..134,136..137,149,152..160,162..167,169..171,177..189,191..196,248..256,261,269..271,275,277..278,281,292..296,305,318,337..344,360,362..363,370,379..380,382..389 |
 | `ambre-spec-text-editor.md` | CANVAS-036..042,047..050,077..080,082..083,085,111; UI-THREAD-014,018 |
 | `ambre-spec-text-input.md` | CHROME-007,016..021,059..064,102..103 |
-| `ambre-spec-toile-auto-layout.md` | TOILE-FEAT-005,009,029..032,038..054,099,102..104 |
+| `ambre-spec-toile-auto-layout.md` | TOILE-FEAT-005,009,029..032,038..054,099,102..104,128..132 |
 | `ambre-spec-toile-board-rendering.md` | TOILE-UI-001,011..013,020..021,043..046,262..277,356..358,362,420,445,447..448,451,454..455,457..460,539 |
 | `ambre-spec-toile-clipboard.md` | TOILE-013,067..071,130..140,260,281,330..338,353..361,363..366,374; TOILE-UI-529..532,534 |
 | `ambre-spec-toile-comments.md` | TOILE-024..026,205; TOILE-FEAT-011..017,068..074,096..097,105,107,115,126; TOILE-UI-022..024,082,306..310,411..412 |

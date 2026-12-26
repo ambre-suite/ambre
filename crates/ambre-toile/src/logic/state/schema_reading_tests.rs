@@ -49,6 +49,7 @@ use super::{
 use crate::logic::autolayout::AutoLayout;
 use crate::logic::command::{CommentAnchor, DisplayGeom};
 use crate::logic::document::body_marks::MarkKey;
+use crate::logic::document::layout_keys::LayoutKey;
 use crate::logic::document::schema::SCHEMA_VERSION;
 use crate::logic::document::style_keys::StyleKey;
 use crate::logic::document::values::{ElementStyle, FontSpec, LinkTarget, NodeId, Shadow};
@@ -344,21 +345,20 @@ fn link_reading(link: &LinkTarget) -> String {
     }
 }
 
-/// A frame's layout spec, field by field.
-fn layout_reading(layout: &AutoLayout) -> String {
-    let AutoLayout {
-        direction,
-        gap,
-        padding,
-        align,
-        sizing,
-    } = layout;
-    let sides = [padding.top, padding.right, padding.bottom, padding.left].map(|side| side.get());
-    let gap = gap.get();
-    format!(
-        "flows {direction:?}, gap {gap} px, padding {sides:?} px, aligned {align:?}, \
-         sized {sizing:?}"
-    )
+/// What one stored field of a layout rule sets, in its unit.
+fn layout_reading(rule: &AutoLayout, key: LayoutKey) -> String {
+    match key {
+        LayoutKey::Direction => format!("flows {:?}", rule.direction),
+        LayoutKey::Gap => format!("gap {} px", rule.gap.get()),
+        LayoutKey::Padding => {
+            let pad = rule.padding;
+            let sides = [pad.top, pad.right, pad.bottom, pad.left].map(|side| side.get());
+            format!("padding {sides:?} px")
+        }
+        LayoutKey::Align => format!("aligned {:?}", rule.align),
+        LayoutKey::Cross => format!("across at the {:?}", rule.cross),
+        LayoutKey::Sizing => format!("sized {:?}", rule.sizing),
+    }
 }
 
 /// One-based place of `item` in `list`.
@@ -454,6 +454,10 @@ fn element_reading(reader: &ToileState, stored: &Stored) -> Option<String> {
     if let Some(key) = StyleKey::parse(stored.key(1)?) {
         return field_reading(&shown.style, key);
     }
+    if let Some(key) = LayoutKey::parse(stored.key(1)?) {
+        let rule = reader.auto_layout(&reader.frame(&id)?)?;
+        return Some(layout_reading(&rule, key));
+    }
     let field = ElementKey::parse(stored.key(1)?)?;
     let bounds = shown.bounds;
     match (field, &shown.geom) {
@@ -544,9 +548,6 @@ fn element_reading(reader: &ToileState, stored: &Stored) -> Option<String> {
                 .and_then(|frame| reader.notes(&frame))
                 .unwrap_or_default()
         )),
-        (ElementKey::Autolayout, _) => {
-            Some(layout_reading(&reader.auto_layout(&reader.frame(&id)?)?))
-        }
         _ => None,
     }
 }

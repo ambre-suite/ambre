@@ -17,6 +17,7 @@ fn layout(direction: Direction, gap: f64, align: Align, sizing: Sizing) -> AutoL
         padding: Padding::ZERO,
         align,
         sizing,
+        cross: CrossAlign::Start,
     }
 }
 
@@ -60,6 +61,7 @@ fn padding_offsets_origin() {
         },
         align: Align::Start,
         sizing: Sizing::Fixed,
+        cross: CrossAlign::Start,
     };
     let children = [size(30.0, 40.0)];
     let out = solve_layout(frame, &l, &children);
@@ -248,5 +250,35 @@ fn a_filled_frame_shrinks_no_child() {
     assert_eq!(
         out,
         vec![rect(0.0, 0.0, 40.0, 60.0), rect(45.0, 0.0, 40.0, 60.0)]
+    );
+}
+
+/// `TOILE-FEAT-102`, `TOILE-FEAT-047`: the alignment across places each child
+/// in the box, and in its own row for a wrap. A child larger than the box
+/// starts at its near edge.
+#[test]
+fn a_child_sits_where_the_cross_alignment_says() {
+    let sizes = [
+        Size::new(30.0, 10.0),
+        Size::new(30.0, 40.0),
+        Size::new(30.0, 90.0),
+    ];
+    let tops = |direction, cross, box_width: f64| -> Vec<f64> {
+        let mut l = layout(direction, 0.0, Align::Start, Sizing::Fixed);
+        l.cross = cross;
+        let frame = Rect::new(0.0, 0.0, box_width, 60.0);
+        solve_layout(frame, &l, &sizes)
+            .iter()
+            .map(|r| r.y0)
+            .collect()
+    };
+    let row = Direction::Horizontal;
+    assert_eq!(tops(row, CrossAlign::Start, 200.0), [0.0, 0.0, 0.0]);
+    assert_eq!(tops(row, CrossAlign::Center, 200.0), [25.0, 10.0, 0.0]);
+    assert_eq!(tops(row, CrossAlign::End, 200.0), [50.0, 20.0, 0.0]);
+    // Two in the first row, 40 high, and one in the second.
+    assert_eq!(
+        tops(Direction::Wrap, CrossAlign::End, 70.0),
+        [30.0, 0.0, 40.0]
     );
 }

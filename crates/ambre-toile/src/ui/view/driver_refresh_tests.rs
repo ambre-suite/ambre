@@ -630,6 +630,7 @@ writes! { ids;
             padding: Padding::ZERO,
             align: Align::End,
             sizing: Sizing::Hug,
+            cross: crate::message::CrossAlign::Start,
         }),
     },
     React => ToileCommand::React {

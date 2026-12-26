@@ -382,7 +382,6 @@ connectors/*/underline = true => Underlined
 connectors/*/weight = 700 => weight 700
 elements/*/align = 1 => aligned Center
 elements/*/align = 3 => aligned Justify
-elements/*/autolayout = 00000000000000204000000000000010400000000000001040000000000000104000000000000010400000 => flows Horizontal, gap 8 px, padding [4.0, 4.0, 4.0, 4.0] px, aligned Start, sized Hug
 elements/*/children/* = "0000000000000001_00000002" => member 1 of 1
 elements/*/corner = 3.5 => corner 3.5 px
 elements/*/doc_id = "01010101-0101-0101-0101-010101010101" => embeds Toile document 01010101-0101-0101-0101-010101010101
@@ -394,6 +393,12 @@ elements/*/h = 10 => 10 px tall
 elements/*/hash = "0000000000000000000000000000000000000000000000000000000000000000" => draws media "0000000000000000000000000000000000000000000000000000000000000000"
 elements/*/ink = 235868173 => ink #0e0f100d
 elements/*/italic = true => Italic
+elements/*/layout_align = 2 => aligned End
+elements/*/layout_cross = 1 => across at the Center
+elements/*/layout_direction = 1 => flows Vertical
+elements/*/layout_gap = 8 => gap 8 px
+elements/*/layout_padding = 0000000000001040000000000000104000000000000010400000000000001040 => padding [4.0, 4.0, 4.0, 4.0] px
+elements/*/layout_sizing = 1 => sized Hug
 elements/*/link = 001768747470733a2f2f6578616d706c652e696e76616c6964 => links to "https://example.invalid"
 elements/*/locked = false => unlocked
 elements/*/locked = true => locked

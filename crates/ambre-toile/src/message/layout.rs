@@ -53,6 +53,15 @@ pub enum Align {
     SpaceBetween,
 }
 
+/// Where a child sits across the direction of the layout
+/// (`toile-auto-layout`). A wrapping layout places it in its own row.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum CrossAlign {
+    Start,
+    Center,
+    End,
+}
+
 /// How the solver sizes a child on the main axis (`toile-auto-layout`). `Hug`
 /// and `Fill` are the Figma resize modes. From the pure solver's view `Hug` ==
 /// `Fixed`, since the frame rect is an input and "hug content" changes nothing
@@ -64,9 +73,9 @@ pub enum Sizing {
     Fixed,
 }
 
-/// Auto-layout spec carried by a frame (`toile-auto-layout`). Serialized
-/// with `postcard` into the frame element's `autolayout` CRDT register (absent =
-/// free positioning). The spec carries shared design intent. The solver derives
+/// Auto-layout spec carried by a frame (`toile-auto-layout`). The document
+/// holds each field under a key of its own, and a frame with no direction has
+/// free positioning. The spec carries shared design intent. The solver derives
 /// the positions and never persists them (`toile-auto-layout`).
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct AutoLayout {
@@ -80,13 +89,15 @@ pub struct AutoLayout {
     pub align: Align,
     /// Main-axis child sizing.
     pub sizing: Sizing,
+    /// Where a child sits across the main axis. It stays last: a build without
+    /// it reads the rest of a copied rule.
+    pub cross: CrossAlign,
 }
 
 /// The inset of a frame's content box, one length a side, in board units.
 ///
 /// The sides are named, so none can be read as another. Postcard encodes them
-/// in the order `top`, `right`, `bottom`, `left`, the bytes of the
-/// `[f64; 4]` the register held before.
+/// in the order `top`, `right`, `bottom`, `left`, as `[f64; 4]`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Padding {
     pub top: Px<Board>,

@@ -16,7 +16,7 @@ use proptest::prelude::*;
 use ambre_core::id::{Connector, Document, Element, Frame, Id, Thread, User};
 
 use crate::logic::align::AlignOp;
-use crate::logic::autolayout::{Align, AutoLayout, Direction, Sizing};
+use crate::logic::autolayout::{Align, AutoLayout, CrossAlign, Direction, Sizing};
 use crate::logic::command::{
     BoolOp, Broadcast, CommentAnchor, DisplayGeom, DisplayNode, End, InitContent, PresencePayload,
     PresentFocus, PresentMode, Reaction, ReactionKind, Slide, Sources, StatsRequestKind, TextDelta,
@@ -4978,6 +4978,7 @@ fn a_layout(direction: Direction, gap: f64) -> AutoLayout {
         padding: crate::message::Padding::uniform(Px::<Board>::new(4.0)),
         align: Align::Start,
         sizing: Sizing::Hug,
+        cross: CrossAlign::Start,
     }
 }
 
@@ -5064,43 +5065,113 @@ fn set_auto_layout_rejects_non_frame() {
     assert!(out.update.is_none());
 }
 
-#[test]
-fn concurrent_auto_layout_edits_converge() {
-    // Two peers share a frame, then set different auto-layout specs concurrently.
-    // The LWW register must converge: both peers agree on one surviving spec.
+/// Two boards that share one frame, under the rule `held`.
+fn boards_of_a_ruled_frame(held: AutoLayout) -> (ToileState, ToileState, Id<Frame>) {
     let mut a = ToileState::new();
     let mut b = ToileState::new();
     let f = create_slide(&mut a, Point::ZERO, Size::new(200.0, 200.0));
+    set_rule(&mut a, &f, Some(held));
     b.apply_remote_snapshot(&a.export_snapshot());
+    (a, b, f)
+}
 
-    let da = a
-        .handle_command(ToileCommand::SetAutoLayout {
-            frame: f.clone(),
-            layout: Some(a_layout(Direction::Horizontal, 8.0)),
-        })
-        .update
-        .expect("A's layout edit broadcasts a delta");
-    let db = b
-        .handle_command(ToileCommand::SetAutoLayout {
-            frame: f.clone(),
-            layout: Some(a_layout(Direction::Wrap, 16.0)),
-        })
-        .update
-        .expect("B's layout edit broadcasts a delta");
+/// Gives `frame` a rule, or none.
+fn set_rule(st: &mut ToileState, frame: &Id<Frame>, layout: Option<AutoLayout>) {
+    let frame = frame.clone();
+    st.handle_command(ToileCommand::SetAutoLayout { frame, layout });
+}
 
-    b.apply_remote(&da);
-    a.apply_remote(&db);
+/// Brings each peer the writes of the other, and answers the one rule they read.
+fn exchange(a: &mut ToileState, b: &mut ToileState, frame: &Id<Frame>) -> Option<AutoLayout> {
+    let (sa, sb) = (a.export_snapshot(), b.export_snapshot());
+    a.apply_remote_snapshot(&sb);
+    b.apply_remote_snapshot(&sa);
+    assert_eq!(a.auto_layout(frame), b.auto_layout(frame));
+    a.auto_layout(frame)
+}
 
-    // LWW convergence: identical surviving spec on both peers.
-    assert_eq!(
-        a.auto_layout(&f),
-        b.auto_layout(&f),
-        "concurrent auto-layout specs diverged"
-    );
-    assert!(
-        a.auto_layout(&f).is_some(),
-        "one spec must survive the merge"
-    );
+/// `TOILE-FEAT-009`: two peers that change two fields of one rule at once keep
+/// both.
+#[test]
+fn concurrent_auto_layout_edits_converge() {
+    let held = a_layout(Direction::Horizontal, 8.0);
+    let (mut a, mut b, f) = boards_of_a_ruled_frame(held);
+    let turned = AutoLayout {
+        direction: Direction::Wrap,
+        ..held
+    };
+    let spaced = AutoLayout {
+        gap: Px::<Board>::new(16.0),
+        cross: CrossAlign::End,
+        ..held
+    };
+    set_rule(&mut a, &f, Some(turned));
+    set_rule(&mut b, &f, Some(spaced));
+    let both = AutoLayout {
+        direction: Direction::Wrap,
+        ..spaced
+    };
+    assert_eq!(exchange(&mut a, &mut b, &f), Some(both));
+}
+
+/// `TOILE-FEAT-128`, `TOILE-FEAT-130`: Alice clears the rule while Bob changes
+/// the gap. The rule stays cleared, and the next rule brings no old field back.
+#[test]
+fn a_cleared_rule_stays_cleared_under_an_edit_of_its_gap() {
+    let held = a_layout(Direction::Horizontal, 8.0);
+    let (mut a, mut b, f) = boards_of_a_ruled_frame(held);
+    set_rule(&mut a, &f, None);
+    set_rule(&mut b, &f, Some(a_layout(Direction::Horizontal, 40.0)));
+    assert_eq!(exchange(&mut a, &mut b, &f), None);
+
+    let fresh = AutoLayout {
+        direction: Direction::Vertical,
+        gap: Px::<Board>::ZERO,
+        padding: crate::message::Padding::ZERO,
+        align: Align::Start,
+        sizing: Sizing::Fixed,
+        cross: CrossAlign::Start,
+    };
+    set_rule(&mut a, &f, Some(fresh));
+    assert_eq!(exchange(&mut a, &mut b, &f), Some(fresh));
+}
+
+/// `TOILE-FEAT-129`: Alice clears the rule while Bob turns it. When Bob's
+/// write wins, the rule stands with the gap and the padding it had.
+#[test]
+fn a_turned_rule_that_beats_a_clear_keeps_its_fields() {
+    let held = a_layout(Direction::Horizontal, 8.0);
+    let turned = a_layout(Direction::Vertical, 8.0);
+    let mut read = Vec::new();
+    // The peer that wrote more before has the later clock, and its write wins.
+    for bob_wins in [false, true] {
+        let (mut a, mut b, f) = boards_of_a_ruled_frame(held);
+        let later = if bob_wins { &mut b } else { &mut a };
+        create_rect(later, Point::ZERO, Size::new(10.0, 10.0));
+        set_rule(&mut a, &f, None);
+        set_rule(&mut b, &f, Some(turned));
+        read.push(exchange(&mut a, &mut b, &f));
+    }
+    assert_eq!(read, [None, Some(turned)]);
+}
+
+/// `TOILE-FEAT-131`: a copied frame keeps its rule, and an unruled one gets
+/// none.
+#[test]
+fn a_copied_frame_keeps_its_layout_rule() {
+    let rule = a_layout(Direction::Wrap, 12.0);
+    let mut st = ToileState::new();
+    let f = create_frame(&mut st, Point::ZERO, Size::new(200.0, 200.0));
+    for held in [None, Some(rule)] {
+        let frame = st.frame(&f).expect("a frame");
+        set_rule(&mut st, &frame, held);
+        let copy = created_id(&st.handle_command(ToileCommand::DuplicateElements {
+            ids: vec![f.clone()],
+            delta: Vec2::new(300.0, 0.0),
+        }));
+        let copy = st.frame(&copy).expect("a copied frame");
+        assert_eq!(st.auto_layout(&copy), held);
+    }
 }
 
 // -----------------------------------------------------------------------------
@@ -6699,7 +6770,8 @@ enum PeerOp {
     UnframeNth {
         nth: usize,
     },
-    // Auto-layout spec -- concurrent LWW register edits on a shared frame.
+    // Auto-layout spec -- concurrent edits of its fields, and clears, on a
+    // shared frame. The direction past the last is a clear.
     SetAutoLayoutNth {
         nth: usize,
         dir: u8,
@@ -6799,7 +6871,7 @@ fn op_strategy() -> impl Strategy<Value = PeerOp> {
         (0usize..6).prop_map(|by| PeerOp::SetSlideOrderRot { by }),
         (0usize..6, 0usize..6).prop_map(|(frame, nth)| PeerOp::FrameNth { frame, nth }),
         (0usize..6).prop_map(|nth| PeerOp::UnframeNth { nth }),
-        (0usize..6, 0u8..3, 0.0f64..24.0).prop_map(|(nth, dir, gap)| PeerOp::SetAutoLayoutNth {
+        (0usize..6, 0u8..4, 0.0f64..24.0).prop_map(|(nth, dir, gap)| PeerOp::SetAutoLayoutNth {
             nth,
             dir,
             gap
@@ -7053,11 +7125,15 @@ fn apply_local(
         }
         PeerOp::SetAutoLayoutNth { nth: n, dir, gap } => {
             let id = nth(*n)?;
-            let direction =
-                [Direction::Horizontal, Direction::Vertical, Direction::Wrap][(*dir % 3) as usize];
+            let direction = match *dir {
+                0 => Some(Direction::Horizontal),
+                1 => Some(Direction::Vertical),
+                2 => Some(Direction::Wrap),
+                _ => None,
+            };
             st.handle_command(ToileCommand::SetAutoLayout {
                 frame: Id::<Frame>::from_text(id.as_str().to_owned()),
-                layout: Some(a_layout(direction, *gap)),
+                layout: direction.map(|direction| a_layout(direction, *gap)),
             })
         }
         PeerOp::ReactNth {
@@ -8176,10 +8252,9 @@ fn a_layout_rule_writes_no_solved_box() {
     assert_eq!(stored(&st, &a), sa);
     assert_eq!(stored(&st, &b), sb);
     let mut frame_after = stored(&st, &f).into_map().expect("a map").as_ref().clone();
-    assert!(
-        frame_after.remove("autolayout").is_some(),
-        "the rule is stored"
-    );
+    let count = frame_after.len();
+    frame_after.retain(|key, _| !key.starts_with("layout_"));
+    assert!(frame_after.len() < count, "the rule is stored");
     assert_eq!(
         &frame_after,
         frame_before.as_ref(),

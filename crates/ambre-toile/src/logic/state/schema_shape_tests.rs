@@ -48,12 +48,13 @@ use ambre_bus::DocType;
 use ambre_core::id::{Document, Element, Id, User};
 use ambre_core::schema::{migration_peer, step_fingerprint};
 
-use crate::logic::autolayout::{Align, AutoLayout, Direction, Sizing};
+use crate::logic::autolayout::{Align, AutoLayout, CrossAlign, Direction, Sizing};
 use crate::logic::command::{
     CommentAnchor, InitContent, Reaction, ReactionKind, TextDelta, ToileCommand, ToileEvent,
     ToileOutcome,
 };
 use crate::logic::document::body_marks::MarkKey;
+use crate::logic::document::layout_keys::LayoutKey;
 use crate::logic::document::schema::{MIGRATIONS, SCHEMA_VERSION};
 use crate::logic::document::style_keys::{self, StyleKey};
 use crate::logic::document::values::{
@@ -307,18 +308,6 @@ fn style_of_every_field() -> ElementStyle {
 /// records must fail to compile rather than encode silently.
 fn postcard_layouts() -> Vec<(String, String)> {
     let style = style_of_every_field();
-    let layout = AutoLayout {
-        direction: Direction::Vertical,
-        gap: Px::<Board>::new(1.5),
-        padding: crate::message::Padding {
-            top: Px::<Board>::new(2.5),
-            right: Px::<Board>::new(3.5),
-            bottom: Px::<Board>::new(4.5),
-            left: Px::<Board>::new(5.5),
-        },
-        align: Align::End,
-        sizing: Sizing::Fill,
-    };
     let points = vec![StrokePoint {
         x: Px::<StoredBoard>::new(1.5),
         y: Px::<StoredBoard>::new(2.5),
@@ -349,7 +338,15 @@ fn postcard_layouts() -> Vec<(String, String)> {
             }
             .to_bytes()),
         ),
-        (format!("elements/{ANY}/autolayout"), hex(&encode(&layout))),
+        (
+            format!("elements/{ANY}/{}", LayoutKey::Padding.as_str()),
+            hex(&encode(&crate::message::Padding {
+                top: Px::<Board>::new(2.5),
+                right: Px::<Board>::new(3.5),
+                bottom: Px::<Board>::new(4.5),
+                left: Px::<Board>::new(5.5),
+            })),
+        ),
         (format!("elements/{ANY}/points"), hex(&encode(&points))),
         (format!("connectors/{ANY}/style"), hex(&style.to_bytes())),
         (
@@ -475,9 +472,12 @@ pub(super) fn declared_keys(source: &str) -> Vec<String> {
 pub(super) fn schema_names() -> Vec<String> {
     let mut found: Vec<&str> = Root::ALL.iter().map(|n| n.as_str()).collect();
     found.extend(BoardKey::ALL.iter().map(|n| n.as_str()));
-    found.extend(ElementKey::ALL.iter().map(|n| n.as_str()));
+    // A copy alone carries the whole layout rule under one word.
+    let stored = |key: &&ElementKey| **key != ElementKey::Autolayout;
+    found.extend(ElementKey::ALL.iter().filter(stored).map(|n| n.as_str()));
     found.extend(ConnectorKey::ALL.iter().map(|n| n.as_str()));
     found.extend(StyleKey::ALL.iter().map(|n| n.as_str()));
+    found.extend(LayoutKey::ALL.iter().map(|n| n.as_str()));
     found.extend(MediaKey::ALL.iter().map(|n| n.as_str()));
     found.extend(ConfigKey::ALL.iter().map(|n| n.as_str()));
     found.extend(ThreadKey::ALL.iter().map(|n| n.as_str()));
@@ -660,11 +660,12 @@ pub(super) fn board_of_every_key() -> ToileState {
     st.handle_command(ToileCommand::SetAutoLayout {
         frame: slide.clone(),
         layout: Some(AutoLayout {
-            direction: Direction::Horizontal,
+            direction: Direction::Vertical,
             gap: Px::<Board>::new(8.0),
             padding: crate::message::Padding::uniform(Px::<Board>::new(4.0)),
-            align: Align::Start,
+            align: Align::End,
             sizing: Sizing::Hug,
+            cross: CrossAlign::Center,
         }),
     });
     st.handle_command(ToileCommand::SetSlideOrder {

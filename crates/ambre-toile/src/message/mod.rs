@@ -96,7 +96,7 @@ pub use interop::{
     PngScope, ToileConstruct, ToileExport, ToileImport, ToileImportFormat, ToileInterop,
     ToileReport,
 };
-pub use layout::{Align, AlignOp, AutoLayout, Direction, Padding, Sizing};
+pub use layout::{Align, AlignOp, AutoLayout, CrossAlign, Direction, Padding, Sizing};
 pub use link::{AddressError, LinkTarget, WebAddress, link_url};
 pub use markers::list_markers;
 pub use outline::Outline;

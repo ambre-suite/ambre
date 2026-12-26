@@ -149,7 +149,7 @@ lock and the style, and reads the box from the derived cache.
 | `hash` | String | a key into `media` | `image` | built |
 | `url` | String | the sandboxed web address | `embed` | built |
 | `doc_id`, `doc_type` | String | the nested document reference | `doc_embed` | built |
-| `autolayout` | Binary | `postcard(AutoLayout)`; absent means free positioning | `frame` | built |
+| `layout_direction` to `layout_sizing` | per field | the layout rule, one key per field, per its table below (`TOILE-FEAT-009`) | `frame` | built |
 | `title`, `tags`, `assignee`, `due` | -- | the deferred card fields | `card` | design |
 
 **The marks of a body.** Each field of a look is a mark key of its own on `text`, so two fields set at
@@ -198,6 +198,18 @@ has no break, so with no letter it holds no mark (`TOILE-328`).
 **The base.** On an older board, the `style` register takes the place of the default look, and the keys
 lie over it (`TOILE-UI-071`).
 
+**The layout rule, field by field.** No direction means free positioning, whatever the other keys hold.
+Another absent key reads as its default, frozen for version 5.
+
+| Key | Type | Holds | Default |
+|---|---|---|---|
+| `layout_direction` | `i64` | 0 a row, 1 a column, 2 rows that wrap | no rule |
+| `layout_gap` | `f64` | the space between two members, in board units | 0 |
+| `layout_padding` | Binary | `postcard(Padding)`: the top, the right, the bottom and the left | 0 on each side |
+| `layout_align` | `i64` | along the direction: 0 near, 1 centred, 2 far, 3 spread | 0 |
+| `layout_cross` | `i64` | across it: 0 near, 1 centred, 2 far | 0 |
+| `layout_sizing` | `i64` | 0 fixed, 1 hug, 2 fill | 0 |
+
 **The connector map, field by field.**
 
 | Field | Type | Holds | State |
@@ -210,7 +222,7 @@ lie over it (`TOILE-UI-071`).
 | `fill` to `place` | per field | the style, as for an element (`TOILE-018`) | built |
 | `style` | Binary | the whole style of a board older than version 5, as for an element | built |
 
-**Absence is a value** (`TOILE-230`). No `link` key means no hyperlink; no `autolayout` key means
+**Absence is a value** (`TOILE-230`). No `link` key means no hyperlink; no `layout_direction` key means
 free positioning. An empty `presentation_order` list means no deck; no `reactions` key under a target
 prefix means no reaction. No container carries a "cleared" marker.
 
@@ -223,7 +235,7 @@ prefix means no reaction. No container carries a "cleared" marker.
   * `board`
   * `elements`
     * per element, keyed by `element_id`: the geometry and payload fields, and for a frame or a
-      group `children`, `notes` and `autolayout`
+      group `children`, `notes` and the layout keys
   * `connectors`
     * per connector, keyed by `connector_id`: the endpoints, the anchors, the path kind, the end
       caps, and `label`
@@ -303,7 +315,7 @@ Only where a schema decision needs a reason. 40 words each.
 |---|---|---|
 | Version | root `meta`, key `schema_version` (`u32`); absent means 0 | architecture section 2.D; `TOILE-027` |
 | Read | equal proceeds, older migrates, newer is refused whole (`SchemaError::DocumentTooNew`), read in a scratch document so a refusal writes nothing | architecture section 2.D; `ambre-spec-schema-version.md section 2` |
-| Migration | the registry lives in `ambre-toile` (`logic/document/schema.rs`), one row per bump; the foundation owns the protocol, never the semantics. Version 1 is the first layout. The row from 1 to 2 adds `meta.locale`, the board's language: an absent key reads as no locale, so the step stamps the register and rewrites nothing. `shapes_and_frame@v1-s1` is frozen in the commit that bumps. The row from 2 to 3 seeds an empty `text` on each rectangle, ellipse and triangle, in key order, so a label exists before anyone types (`TOILE-309`, `TOILE-029`); it writes no words. `shapes_and_frame@v1-s2` is frozen in the commit that bumps. The row from 3 to 4 stamps the register and rewrites nothing: a body with no mark is one run in the style of its element, and a style of the older layout reads with no alignment and no place (`TOILE-329`). A client at version 3 refuses the board whole. `shapes_and_frame@v1-s3` is frozen in the commit that bumps. The row from 4 to 5 stamps the register and rewrites nothing: it gives each field of a style a key of its own, over the `style` register an older board holds (`TOILE-018`, `TOILE-UI-071`). It adds the tags `diamond`, `parallelogram`, `cylinder` and `hexagon`, and the `edited` time of a comment message, absent when never corrected (`TOILE-369`, `TOILE-FEAT-126`). `shapes_and_frame@v1-s4` is frozen in the commit that bumps | architecture section 2.D; `SCHEMA-010` |
+| Migration | the registry lives in `ambre-toile` (`logic/document/schema.rs`), one row per bump; the foundation owns the protocol, never the semantics. Version 1 is the first layout. The row from 1 to 2 adds `meta.locale`, the board's language: an absent key reads as no locale, so the step stamps the register and rewrites nothing. `shapes_and_frame@v1-s1` is frozen in the commit that bumps. The row from 2 to 3 seeds an empty `text` on each rectangle, ellipse and triangle, in key order, so a label exists before anyone types (`TOILE-309`, `TOILE-029`); it writes no words. `shapes_and_frame@v1-s2` is frozen in the commit that bumps. The row from 3 to 4 stamps the register and rewrites nothing: a body with no mark is one run in the style of its element, and a style of the older layout reads with no alignment and no place (`TOILE-329`). A client at version 3 refuses the board whole. `shapes_and_frame@v1-s3` is frozen in the commit that bumps. The row from 4 to 5 stamps the register and rewrites nothing: it gives each field of a style a key of its own, over the `style` register an older board holds (`TOILE-018`, `TOILE-UI-071`). It gives each field of a layout rule a key too, and reads no `autolayout` register: no build let a user write one. It adds the tags `diamond`, `parallelogram`, `cylinder` and `hexagon`, and the `edited` time of a comment message, absent when never corrected (`TOILE-369`, `TOILE-FEAT-126`). `shapes_and_frame@v1-s4` is frozen in the commit that bumps | architecture section 2.D; `SCHEMA-010` |
 | Bump | a key, a value type or the meaning of a value changes: `SCHEMA_VERSION` rises and one named fixture is frozen in the same commit | `SCHEMA-018`; `ambre-spec-schema-version.md` `SCHEMA-017`; `ambre-spec-fixtures.md section 2` |
 | Unknown field | a field of a style whose value this build cannot read shows as the default look, and the other fields stay. `postcard` decodes a blob whole, so a `style` register of an unknown layout falls back whole. Each raises one warning per import (`SCHEMA-003`) | architecture section 2.D |
 | Size, ids | an id is 25 bytes and a `layers` entry 27; a 50 000-element board is 1.3 MB of ids alone | this spec section 2; `TOILE-231` |

@@ -3,6 +3,7 @@
 //! id-free [`ClipboardPayload`] (subtrees, slot-referenced connectors and
 //! membership) and rematerialized with fresh ids.
 
+use ambre_core::Payload;
 use ambre_core::crdt::CrdtName;
 use ambre_core::hash::{HashMap, HashSet};
 use ambre_core::index::{IdxVec, Pos};
@@ -12,17 +13,38 @@ use loro::{LoroMap, LoroMovableList, LoroText, LoroValue};
 
 use crate::ToileError;
 use crate::logic::command::{
-    ClipConnector, ClipElement, ClipMembership, ClipSlot, ClipValue, ClipboardPayload, ToileEvent,
-    ToileOutcome,
+    ClipBytes, ClipConnector, ClipElement, ClipMembership, ClipSlot, ClipValue, ClipboardPayload,
+    ToileEvent, ToileOutcome,
 };
 use crate::logic::interop::Limits;
 use ambre_core::id::{Connector, Element, Id};
 
+use crate::logic::document::layout_keys;
 use crate::logic::document::values::{ElementKind, NodeId};
 
 use super::ToileState;
 use super::codec::{body_of, capture_scalars, clip_style, kind_of, map_str, write_clip_fields};
 use super::names::{ConnectorKey, ElementKey, FieldValues, Fields, Root, entry_in};
+
+/// The layout rule of a frame, whole under one word (`TOILE-FEAT-131`).
+fn clip_layout(em: &Fields<ElementKey>) -> Option<(ElementKey, ClipValue)> {
+    let rule = postcard::to_allocvec(&layout_keys::read(em)?).ok()?;
+    let rule = ClipValue::Bin(Payload::<ClipBytes>::new(rule));
+    Some((ElementKey::Autolayout, rule))
+}
+
+/// Give a pasted frame the layout rule it was copied with (`TOILE-FEAT-131`).
+fn write_clip_layout(em: &Fields<ElementKey>, clip: &ClipElement) {
+    let rule = clip.fields.iter().find_map(|(key, value)| match value {
+        ClipValue::Bin(bytes) if *key == ElementKey::Autolayout => {
+            postcard::from_bytes(bytes.as_bytes()).ok()
+        }
+        _ => None,
+    });
+    if rule.is_some() && kind_of(em) == ElementKind::Frame {
+        let _ = layout_keys::write(em, rule.as_ref());
+    }
+}
 
 impl ToileState {
     /// Copy + paste fused into a single undo item, offset by `delta`.
@@ -104,6 +126,7 @@ impl ToileState {
                 _ => Vec::new(),
             };
             fields.extend(em.as_ref().map(clip_style));
+            fields.extend(em.as_ref().and_then(clip_layout));
             // The deep value of a body is its letters alone. One that sets
             // looks travels whole (`TOILE-UI-505`).
             if let Some(body) = em.as_ref().and_then(body_of).filter(|b| !b.is_plain())
@@ -244,8 +267,13 @@ impl ToileState {
             };
             // A key the schema does not name was skipped when the payload was
             // read, like a dangling slot.
-            let fields = clip.fields.iter().map(|(key, value)| (*key, value));
+            let fields = clip
+                .fields
+                .iter()
+                .filter(|(key, _)| *key != ElementKey::Autolayout)
+                .map(|(key, value)| (*key, value));
             write_clip_fields(&em, fields, offset);
+            write_clip_layout(&em, clip);
             // A copy is a birth: a kind that carries a body is born with one,
             // even when the copied map held none (`TOILE-313`).
             if kind_of(&em).carries_body() && em.get(ElementKey::Body).is_none() {

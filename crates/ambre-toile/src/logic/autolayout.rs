@@ -2,8 +2,7 @@
 //!
 //! A **frame** can carry an [`AutoLayout`] spec so its children are positioned by
 //! this solver rather than by absolute coordinates (the Figma model). The **spec is
-//! CRDT**: a single LWW register under the frame element map's `autolayout` key,
-//! shared design intent (see `state::autolayout`). The **solved positions are
+//! CRDT**: one key per field in the frame element map, shared design intent (see `state::autolayout`). The **solved positions are
 //! derived, never persisted**, like connector geometry (`toile-connectors`).
 //! Persisting solved positions is the rejected alternative: redundant derived state
 //! that could desync from the spec.
@@ -34,9 +33,10 @@
 //!   them to the content-box extent on the cross axis. `Fill` supersedes
 //!   `SpaceBetween` when both are set (no leftover space remains to
 //!   distribute).
-//! - **Cross axis**: children keep their own cross size and are
-//!   **start-aligned**, the single [`Align`] knob being spent on the main axis.
-//!   `Fill` also stretches the cross size to the content box.
+//! - **Cross axis**: children keep their own cross size, and [`CrossAlign`]
+//!   places them in the content box, or in their row for `Wrap`. A child larger
+//!   than the box starts at its near edge. `Fill` also stretches the cross size
+//!   to the content box.
 //! - **Edge cases**: empty `children` -> empty `Vec`. When children overflow
 //!   the box, distribution never produces negative spacing (clamped to `>= 0`),
 //!   and the children simply extend past the box.
@@ -47,7 +47,7 @@ use kurbo::{Rect, Size};
 // `Sizing`) live in the message vocabulary (`crate::message`), so
 // `ToileCommand::SetAutoLayout` can carry them (mirrors `model.rs`).
 // This module owns the pure `solve_layout` solver over them.
-pub use crate::message::{Align, AutoLayout, Direction, Padding, Sizing};
+pub use crate::message::{Align, AutoLayout, CrossAlign, Direction, Padding, Sizing};
 
 /// Solve the auto-layout of `frame` for the given `children` sizes (in
 /// `children` order), returning one world-space [`Rect`] per child.
@@ -151,18 +151,20 @@ fn solve_axis(content: Rect, layout: &AutoLayout, children: &[Size], axis: Axis)
             } else {
                 cross_of(*size)
             };
+            let room = (content_cross - cross).max(0.0);
+            let across = match layout.cross {
+                CrossAlign::Start => 0.0,
+                CrossAlign::Center => room / 2.0,
+                CrossAlign::End => room,
+            };
             let rect = match axis {
-                Axis::X => Rect::new(
-                    content.x0 + cursor,
-                    content.y0,
-                    content.x0 + cursor + main,
-                    content.y0 + cross,
+                Axis::X => Rect::from_origin_size(
+                    (content.x0 + cursor, content.y0 + across),
+                    (main, cross),
                 ),
-                Axis::Y => Rect::new(
-                    content.x0,
-                    content.y0 + cursor,
-                    content.x0 + cross,
-                    content.y0 + cursor + main,
+                Axis::Y => Rect::from_origin_size(
+                    (content.x0 + across, content.y0 + cursor),
+                    (cross, main),
                 ),
             };
             cursor += main + spacing;

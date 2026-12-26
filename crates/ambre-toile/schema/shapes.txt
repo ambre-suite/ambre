@@ -383,7 +383,6 @@ connectors/*/weight: i64
 connectors/*: map
 connectors: map
 elements/*/align: i64
-elements/*/autolayout: binary
 elements/*/children/*: string
 elements/*/children: list
 elements/*/corner: f64
@@ -395,6 +394,12 @@ elements/*/h: f64
 elements/*/hash: string
 elements/*/ink: i64
 elements/*/italic: bool
+elements/*/layout_align: i64
+elements/*/layout_cross: i64
+elements/*/layout_direction: i64
+elements/*/layout_gap: f64
+elements/*/layout_padding: binary
+elements/*/layout_sizing: i64
 elements/*/link: binary
 elements/*/locked: bool
 elements/*/name: string
@@ -444,7 +449,7 @@ meta: map
 postcard/comments/*/anchor#element: 000165
 postcard/comments/*/anchor#point: 01000000000000f83f0000000000000440
 postcard/connectors/*/style: 020181888c100185909c300000c03f0000803e000060400101660000f040bc05010101018998ac50000038410000484100005841018da0bc7001030102
-postcard/elements/*/autolayout: 01000000000000f83f00000000000004400000000000000c40000000000000124000000000000016400201
+postcard/elements/*/layout_padding: 00000000000004400000000000000c4000000000000012400000000000001640
 postcard/elements/*/link#document: 020101010101010101010101010101010102
 postcard/elements/*/link#frame: 010165
 postcard/elements/*/link#url: 000175
