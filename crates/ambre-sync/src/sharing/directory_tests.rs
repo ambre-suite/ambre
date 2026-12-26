@@ -4405,8 +4405,6 @@ async fn too_many_channels_hold_back_a_leave_and_no_removal() {
 /// and names as much as one entry holds, and the relay reads the whole body.
 #[tokio::test]
 async fn a_departure_at_the_bound_fits_one_request() {
-    /// What the relay reads of one JSON body.
-    const BODY: usize = 2 * 1024 * 1024;
     let (owner, bob) = (Peer::new(1), Peer::new(2));
     let mut space = Logged::new(&owner);
     space.invite(&owner, &bob, Role::Editor);
@@ -4444,7 +4442,35 @@ async fn a_departure_at_the_bound_fits_one_request() {
         Some(listed.len())
     );
     let bytes = body.to_string().len();
-    assert!(bytes < BODY / 4, "{bytes} bytes");
+    let read = usize::try_from(ambre_protocol::REQUEST_BODY_MAX.get()).unwrap();
+    assert!(bytes < read / 4, "{bytes} bytes");
+}
+
+/// A leave the relay refuses for the size of its body reports that refusal, so
+/// the user reads it (`SYNC-404`).
+#[tokio::test]
+async fn a_departure_past_the_body_bound_says_so() {
+    let (owner, bob) = (Peer::new(1), Peer::new(2));
+    let mut space = Logged::new(&owner);
+    space.invite(&owner, &bob, Role::Editor);
+    let refused = ApiFailure::refused(ambre_core::RefusalCode::PayloadTooLarge);
+    let too_large = http::HttpError::refused(
+        http::Method::Delete,
+        &crate::http::Target::relay("https://api.test/share"),
+        ambre_core::HttpStatus::new(413),
+        Some(ambre_core::RefusalCode::PayloadTooLarge),
+    );
+    let http = FakeHttp::new(vec![Ok(space.answer()), Err(too_large)]);
+    let peers = (&owner, &bob);
+    let failed = exit_space(
+        SpaceExit::Leaves,
+        &http,
+        &space,
+        peers,
+        OpenCopies::default(),
+    )
+    .await;
+    assert_eq!(failed, Some(refused));
 }
 
 /// Holds `SYNC-132` at a leave: the member signs their own removal.

@@ -176,6 +176,11 @@ pub struct DocumentCap {
 /// transaction locks.
 pub const SPACE_REMOVALS_MAX: Count<ambre_core::SpaceRemovals> = Count::new(256);
 
+/// The most bytes of one request body the relay reads (`SRV-495`). Its largest
+/// body is a departure at [`SPACE_REMOVALS_MAX`], which stays under a quarter
+/// of it.
+pub const REQUEST_BODY_MAX: Count<ambre_core::Octets> = Count::new(2 * 1024 * 1024);
+
 /// The most snapshots one entry of a removal names (`SYNC-401`). A removal
 /// that names more takes continuations. The bound holds the bytes an update
 /// or a presence sample carries (`ambre-spec-budgets.md` section 1).
