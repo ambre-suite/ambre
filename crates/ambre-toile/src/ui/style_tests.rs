@@ -19,6 +19,7 @@ fn elem(id: &str, style: ElementStyle) -> DisplayNode {
         geom: DisplayGeom::Rect(String::new().into()),
         link: None,
         group: None,
+        frame: None,
     })
 }
 

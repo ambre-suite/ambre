@@ -3,7 +3,7 @@
 use super::super::arrow;
 use super::super::comments;
 use super::super::label;
-use super::super::tool::{Preview, Tool, ToolOutcome, is_group, resolve_group_target};
+use super::super::tool::{PressMode, Preview, Tool, ToolOutcome, is_group, resolve_group_target};
 use super::state::ToileView;
 use crate::message::{End, ToileCommand};
 use ambre_bus::{LogicCommand, Outbox, SendOutcome};
@@ -14,7 +14,7 @@ use ambre_core::id::{Element, Id};
 use ambre_core::{Board, Css, Px, Vector};
 use ambre_core::{FracMs, TimeSpan};
 use ambre_draw::kinetic::ScrollStep;
-use ambre_draw::{Consumed, Point};
+use ambre_draw::{Consumed, Point, Rect};
 
 /// What the user is told when an edit is lost with its target
 /// (`TOILE-UI-387`, `TOILE-UI-388`, `TOILE-UI-389`).
@@ -24,6 +24,16 @@ pub(super) const EDIT_LOST: ambre_commands::TitleWords =
 /// (`TOILE-FEAT-118`).
 pub(super) const NO_FRAME_TO_PRESENT: ambre_commands::TitleWords =
     ambre_commands::words!("Add a frame to present: each frame of the board is a slide.");
+/// What the user is told when the copy of a pasted picture held no file. The
+/// picture shows its thumbnail (`TOILE-353`).
+pub(super) const PICTURE_NOT_COPIED: ambre_commands::TitleWords =
+    ambre_commands::words!("The copied picture was not loaded yet. Copy it again.");
+/// The same, for a file past what one copy carries.
+pub(super) const PICTURE_TOO_LARGE: ambre_commands::TitleWords =
+    ambre_commands::words!("This picture cannot be pasted. Insert it from its file.");
+/// The same, when this board could not store the file.
+pub(super) const PICTURE_NOT_STORED: ambre_commands::TitleWords =
+    ambre_commands::words!("The picture could not be saved. Paste it again.");
 /// What the user is told when a frame entry finds no frame to act on
 /// (`TOILE-UI-153`).
 #[cfg(any(test, target_arch = "wasm32"))]
@@ -316,7 +326,14 @@ impl ToileView {
         // Arm a possible embed focus (`toile-embeds`). Consumes nothing: the
         // board's own gesture runs below either way, and the release settles
         // the grant. A drag from here moves the embed instead of entering it.
-        self.arm_embed_press(world, screen);
+        // `Shift` asks to select, never to enter (`TOILE-UI-526`).
+        let mode = if button == PointerButton::Primary && self.machine.tool() == Tool::Select {
+            PressMode::of(mods)
+        } else {
+            PressMode::Replace
+        };
+        self.machine.set_press_mode(mode);
+        self.arm_embed_press(world, screen, mode);
         // Capture the selection before the click settles it, to detect a press on
         // an already-selected element (the click-to-edit trigger,
         // `toile-text-editing`).
@@ -354,19 +371,24 @@ impl ToileView {
         // element always wins, because the user sees it on top. An arrow is
         // selected only where the press found nothing else. A prior element
         // selection does not stop it, and the arrow empties it
-        // (`TOILE-UI-350`, `TOILE-UI-354`).
-        if button == PointerButton::Primary && self.machine.tool() == Tool::Select {
-            self.arrow = if self.machine.pressed_empty_board() {
-                label::connector_at(&self.display.nodes, world, self.pick())
-            } else {
-                None
-            };
-            if self.arrow.is_some() {
-                self.selection.clear();
+        // (`TOILE-UI-350`, `TOILE-UI-354`). Under `Shift` the arrows wait for
+        // the release: a drag from here is a marquee (`TOILE-UI-523`).
+        let replaces = button == PointerButton::Primary
+            && self.machine.tool() == Tool::Select
+            && mode == PressMode::Replace;
+        if replaces {
+            if self.machine.pressed_empty_board() {
+                self.arrows = label::connector_at(&self.display.nodes, world, self.pick())
+                    .into_iter()
+                    .collect();
+                if !self.arrows.is_empty() {
+                    self.selection.clear();
+                }
+            } else if *prev_selection != *self.selection {
+                self.arrows.clear();
             }
         }
-        self.click_edit_candidate = (button == PointerButton::Primary
-            && self.machine.tool() == Tool::Select)
+        self.click_edit_candidate = (replaces && self.arrows.is_empty())
             .then(|| match self.selection.as_slice() {
                 [id] if *prev_selection == *self.selection && self.is_text_editable(id) => {
                     Some((id.clone(), screen))
@@ -381,11 +403,38 @@ impl ToileView {
 
     // -- The selected arrow (`toile-connectors`) ------------------------------
 
+    /// Settle the selected arrows as the marquee `swept` ends at `world`. A drag
+    /// takes the arrows it covers. A click has settled them on the press, but
+    /// for the one `Shift` adds or takes out (`TOILE-UI-523`, `TOILE-UI-524`).
+    fn settle_arrows(&mut self, swept: Rect, world: Point) {
+        let adds = self.machine.press_mode() == PressMode::Add;
+        let slop = f64::from(super::super::embed::CLICK_SLOP.get()) / self.cam.zoom.get();
+        if swept.size().to_vec2().hypot() > slop {
+            if !adds {
+                self.arrows.clear();
+            }
+            for id in label::connectors_in(&self.display.nodes, swept) {
+                if !self.arrows.contains(&id) {
+                    self.arrows.push(id);
+                }
+            }
+        } else if adds
+            && let Some(id) = label::connector_at(&self.display.nodes, world, self.pick())
+        {
+            match self.arrows.iter().position(|held| *held == id) {
+                Some(at) => {
+                    self.arrows.remove(at);
+                }
+                None => self.arrows.push(id),
+            }
+        }
+    }
+
     /// Start a re-aim when `world` presses an endpoint handle of the selected
     /// arrow. The handle radius is a screen distance, so it is taken back into
     /// world units by the zoom. A handle is equally easy to grab at any scale.
     fn grab_arrow_handle(&mut self, world: Point) -> bool {
-        let Some(id) = self.arrow.clone() else {
+        let Some(id) = arrow::lone(&self.selection, &self.arrows).cloned() else {
             return false;
         };
         let Some(path) = arrow::path_of(&self.display, &id) else {
@@ -498,8 +547,12 @@ impl ToileView {
         let mut consumed = Consumed::No;
         if self.machine.is_active() {
             let world = self.cam.screen_to_world() * screen;
+            let swept = self.machine.marquee();
             let out = self.machine.pointer_up(world, &self.display);
             self.apply_outcome(out);
+            if let Some(swept) = swept {
+                self.settle_arrows(swept, world);
+            }
             self.publish_cursor(screen);
             self.overlay_dirty = true;
             consumed = Consumed::Yes;

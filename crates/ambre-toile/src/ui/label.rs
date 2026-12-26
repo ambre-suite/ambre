@@ -96,6 +96,20 @@ pub fn connector_at(
         .map(|c| c.id.clone())
 }
 
+/// The arrows a marquee covers: those whose half-way point it holds, as it
+/// judges an element across its border by the centre (`TOILE-UI-524`).
+pub fn connectors_in(nodes: &[DisplayNode], rect: Rect) -> Vec<Id<Connector>> {
+    nodes
+        .iter()
+        .filter_map(|n| match n {
+            DisplayNode::Connector(c) => label_anchor(&c.path)
+                .is_some_and(|at| rect.contains(at))
+                .then(|| c.id.clone()),
+            DisplayNode::Element(_) => None,
+        })
+        .collect()
+}
+
 /// The unit tests of this module.
 #[cfg(test)]
 #[path = "label_tests.rs"]

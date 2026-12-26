@@ -314,6 +314,51 @@ pub(crate) fn decode_thumbnail(
     })
 }
 
+/// A stored thumbnail encoded again from the pixels it decodes to, or `None`
+/// when it decodes to none. No trailing byte and no metadata survives.
+pub(crate) fn clean_thumbnail(
+    thumb: &ambre_core::Payload<ambre_core::ThumbnailPng>,
+) -> Option<ambre_core::Payload<ambre_core::ThumbnailPng>> {
+    let decoded = decode_thumbnail(thumb)?;
+    let pixels = ambre_convert::images::Pixels {
+        size: decoded.size,
+        rgba: decoded.pixels,
+    };
+    png_of(&pixels).ok().map(ambre_core::Payload::into_role)
+}
+
+/// A picture file ready to be stored: what its own header says of it.
+pub(crate) struct PastedPicture {
+    pub(crate) file: ambre_core::Payload<ambre_core::MediaBytes>,
+    pub(crate) size: ambre_core::Size<Px<Image>>,
+    pub(crate) mime: ambre_core::MediaType,
+}
+
+/// Read a pasted picture file as an import reads one, its pixels aside. It is
+/// a PNG or a JPEG, within `limits` by its header. A JPEG loses its metadata
+/// (`TOILE-IO-206`). `None` for any other file.
+pub(crate) fn pasted_picture(
+    file: &ambre_core::Payload<ambre_client_core::FileBytes>,
+    limits: &Limits,
+) -> Option<PastedPicture> {
+    let (size, format, file) = if ambre_convert::jpeg::is_jpeg(file) {
+        let size = ambre_convert::jpeg::stored_size(file)?;
+        (size, ImageFormat::Jpeg, jpeg_without_metadata(file))
+    } else {
+        let bytes = Cursor::new(file.as_bytes());
+        let reader = image::ImageReader::with_format(bytes, ImageFormat::Png);
+        let (width, height) = reader.into_dimensions().ok()?;
+        let size = ambre_core::Size::new(Px::new(width), Px::new(height));
+        (size, ImageFormat::Png, file.clone())
+    };
+    limits.check_image_dims(size).ok()?;
+    Some(PastedPicture {
+        file: file.into_role(),
+        size,
+        mime: mime_of(format),
+    })
+}
+
 /// The unit tests of this module.
 #[cfg(test)]
 #[path = "raster_tests.rs"]

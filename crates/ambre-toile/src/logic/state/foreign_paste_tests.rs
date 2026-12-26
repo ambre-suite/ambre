@@ -94,7 +94,7 @@ fn refusal(out: &ToileOutcome) -> &ToileError {
     }
 }
 
-/// `TOILE-353`: a text lands as one note centred on the pointer, its line
+/// `TOILE-366`: a text lands as one note centred on the pointer, its line
 /// breaks read as one kind, and one undo takes it back.
 #[test]
 fn a_text_lands_as_one_note_and_one_undo_takes_it_back() {
@@ -109,7 +109,7 @@ fn a_text_lands_as_one_note_and_one_undo_takes_it_back() {
     assert_eq!(st.element_count(), Count::<Elements>::ZERO);
 }
 
-/// `TOILE-353`: a formatted page gives the runs and the lists its paste in
+/// `TOILE-366`: a formatted page gives the runs and the lists its paste in
 /// the editor gives.
 #[test]
 fn a_page_lands_the_body_the_editor_reads() {
@@ -366,6 +366,27 @@ fn a_split_makes_one_note_per_line_in_one_undo_step() {
     assert_eq!(body(&st, &id), whole);
 }
 
+/// `TOILE-341`: each note of a split joins the frame it lands in, and one
+/// undo takes the notes and their places in the frame back.
+#[test]
+fn the_notes_of_a_split_join_their_frame() {
+    let mut st = ToileState::new();
+    let frame = created(&st.handle_command(ToileCommand::CreateElement {
+        kind: ElementKind::Frame,
+        at: Point::new(-1000.0, -1000.0),
+        size: Size::new(2000.0, 2000.0),
+        content: InitContent::None,
+        fill: None,
+        correlate: Some(Token::FIRST),
+    }));
+    let note = created(&st.handle_command(typed("one\ntwo\nthree")));
+    assert_eq!(st.membership_of(&frame), [note.clone()]);
+    let out = split(&mut st, &note);
+    assert_eq!(st.membership_of(&frame), notes_of(&out));
+    st.handle_command(ToileCommand::Undo);
+    assert_eq!(st.membership_of(&frame), [note]);
+}
+
 /// `TOILE-361`: a split takes its bound and refuses one line more, 5,000
 /// lines included, with the note left whole.
 #[test]
@@ -428,7 +449,7 @@ fn board(st: &ToileState) -> Vec<(Id<Element>, String, Rect)> {
         .collect()
 }
 
-/// `TOILE-353`, `TOILE-360`: a second peer reads the pasted note and its
+/// `TOILE-366`, `TOILE-360`: a second peer reads the pasted note and its
 /// split. A letter it types in the first line meanwhile stays in that note.
 #[test]
 fn two_peers_read_one_paste_and_one_split() {

@@ -2,7 +2,7 @@
 
 use ambre_core::Count;
 use ambre_core::crdt::CrdtName as _;
-#[cfg(all(test, not(target_arch = "wasm32")))]
+#[cfg(test)]
 use ambre_core::hash::HashMap;
 use ambre_core::id::{Connector, Element, Id};
 use kurbo::Rect;
@@ -29,7 +29,7 @@ impl ToileState {
     /// Every derived cache, in an order that does not depend on how it was
     /// filled: bounds, leaves, both membership maps and the paint order. Two
     /// states whose caches agree print the same text. Test helper.
-    #[cfg(all(test, not(target_arch = "wasm32")))]
+    #[cfg(test)]
     pub(crate) fn debug_caches(&self) -> String {
         fn sorted<K: Ord + std::fmt::Debug, V: std::fmt::Debug>(
             it: impl Iterator<Item = (K, V)>,

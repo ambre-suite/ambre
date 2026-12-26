@@ -54,7 +54,7 @@ impl ToileView {
     }
 
     fn select_landed(&mut self, ids: Vec<Id<Element>>) {
-        self.arrow = None;
+        self.arrows.clear();
         self.selection = ids;
         self.overlay_dirty = true;
     }

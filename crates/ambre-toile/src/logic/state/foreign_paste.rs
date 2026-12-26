@@ -12,6 +12,7 @@
 use ambre_bus::Token;
 use ambre_bus::interop::{Direction, InteropError};
 use ambre_convert::{Conversion, ConvertError, Converted, PastedPicture};
+use ambre_core::hash::HashSet;
 use ambre_core::id::{Element, Id};
 use ambre_core::index::{Len, Pos, Span};
 use ambre_core::{Board, Body, Char, Count, Elements, FontSize, Px, StopCause, char_len};
@@ -247,7 +248,7 @@ impl ToileState {
     }
 
     /// Land `body` as one note centred on `spot`, in one undo step
-    /// (`TOILE-353`).
+    /// (`TOILE-366`).
     fn paste_note(&mut self, body: Body, spot: PasteSpot) -> ToileOutcome {
         if blank(body.text()) {
             return refused(ToileError::NothingToPaste);
@@ -339,6 +340,9 @@ impl ToileState {
             notes.push(note);
         }
         self.recompute_groups();
+        // Each new note joins the frame it lands in, like a drop
+        // (`TOILE-341`). The first note stays where it was.
+        self.settle_in_frames(notes.get(1..).unwrap_or_default(), &HashSet::default());
         self.doc.commit();
         self.emit_with_update(vec![ToileEvent::NoteSplit(notes), self.viewport_event()])
     }

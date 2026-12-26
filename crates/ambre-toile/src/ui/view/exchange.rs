@@ -144,7 +144,7 @@ impl ToileView {
     /// [`CopyOutcome::Deferred`]; Logic builds the id-free payload from the whole
     /// board and replies with `ToileEvent::Clipboard`. The payload is mirrored to
     /// the OS clipboard next frame by [`poll_clipboard`](Self::poll_clipboard). A
-    /// cut appends [`ToileCommand::DeleteElements`] on the same selection
+    /// cut appends [`ToileCommand::CutElements`] on the same selection
     /// immediately after -- queue order guarantees Logic captured the payload
     /// before the delete. An empty selection returns [`CopyOutcome::Nothing`].
     ///
@@ -186,7 +186,7 @@ impl ToileView {
             return ambre_bus::CopyOutcome::Nothing;
         }
         if write == ClipboardWrite::Cut {
-            self.send_edit(ToileCommand::DeleteElements { ids });
+            self.send_edit(ToileCommand::CutElements { ids });
             self.selection.clear();
             self.needs_full = true;
         }
@@ -216,7 +216,7 @@ impl ToileView {
     /// decodes the blob's Ambre bytes. Either way,
     /// `PasteElements` lands the id-free payload at the cursor's world position.
     /// What another application copied lands as a note or a picture
-    /// (`TOILE-353`, `TOILE-356`).
+    /// (`TOILE-366`, `TOILE-356`).
     pub fn paste_clipboard(&mut self, blob: ambre_bus::ClipboardBlob, from: PasteSource) {
         // An open inline edit consumes the paste as text at the caret
         // (`toile-clipboard`). An Ambre element payload is meaningless inside a

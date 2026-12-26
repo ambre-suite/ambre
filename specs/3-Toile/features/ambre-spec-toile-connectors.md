@@ -32,7 +32,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-047` | `CONC` | A caption on a connector MUST converge character by character, like a note body. | this spec section 3 | `ambre_toile::logic::convergence_tests::concurrent_captions_converge` -- it holds two peers editing opposite ends of one caption and reads both surviving the merge | none | verified |
 | `TOILE-263` | `CONC` | Leaving a caption editor MUST keep a peer's edit to the same caption that arrived while it was open. | this spec section 3; `TOILE-047` | `ambre_toile::logic::convergence_tests::an_open_caption_editor_keeps_a_peers_edit` -- a peer's edit lands between the open and the close, and both writers' words survive on both replicas; structural -- the close sends the caption the editor opened on as the base (`ambre_toile::ui::edit::InlineEditor::opened`) | none | verified |
 | `TOILE-UI-346` | `OBS` | A caption MUST be painted on the arrow it belongs to, over a plate, so it stays readable where it crosses the line. | this spec section 4 | `ambre_toile::ui::render::tests::a_caption_plate_is_painted_over_the_element_bodies` -- one plate in the board colour, after the card it crosses | none | verified |
-| `TOILE-UI-351` | `OBS` | A selected arrow MUST be shown by tracing the arrow itself and putting one handle on each end, rather than by a selection box: a rectangle around a diagonal says nothing about which end a drag would move. | this spec section 4 | `ambre_toile::ui::render::tests::a_selected_arrow_gets_two_handles_and_no_box` -- the two handles and the absent box; `ambre_toile::ui::render::tests::a_vanished_arrow_paints_nothing` -- the stale case; `ambre_toile::ui::arrow::tests::the_handles_sit_at_the_two_ends` -- the handles sit at the two ends of a bent routed path | none | verified |
+| `TOILE-UI-351` | `OBS` | A selected arrow MUST be shown by tracing the arrow itself, never by a box. Selected alone, it MUST wear one handle on each end: a rectangle around a diagonal says nothing about which end a drag would move. | this spec section 4 | `ambre_toile::ui::render::tests::a_selected_arrow_gets_two_handles_and_no_box` -- the two handles and the absent box; `ambre_toile::ui::render::tests::a_vanished_arrow_paints_nothing` -- the stale case; `ambre_toile::ui::render::tests::arrows_selected_together_wear_no_handle` -- two arrows, and one beside an element; `ambre_toile::ui::arrow::tests::the_handles_sit_at_the_two_ends` -- the handles sit at the two ends of a bent routed path | none | verified |
 | `TOILE-UI-452` | `OBS` | An arrow with no colour of its own MUST paint in the ink that contrasts with the ground it lies on, in each theme and on each ground. | this spec section 3; `features/ambre-spec-toile-freehand.md` (`TOILE-UI-446`) | `ambre_toile::logic::convergence_tests::a_new_arrow_carries_no_colour_of_its_own` -- a new arrow stores no colour; `ambre_toile::ui::render::tests::a_stroke_with_no_colour_reads_on_every_ground_in_both_themes` -- an arrow with no colour, on the theme ground, white and ink, in each theme, at 4.5 to 1 or more | none | verified |
 | `TOILE-232` | `INV` | A caption MUST store what it says and never where it sits: its place on the arrow is recomputed on read, like the arrow's own geometry (`TOILE-006`). | this spec section 3 | `ambre_toile::ui::label::tests::a_straight_arrow_anchors_at_its_midpoint` -- the straight case; `ambre_toile::ui::label::tests::an_elbow_anchors_half_way_along_the_run` -- the elbow; structural -- the format holds one text and no position (`ambre-spec-toile-schema.md section 3`) | none | verified |
 | `TOILE-282` | `INV` | A stored free anchor MUST read back as written, each fraction outside 0 to 1 or not a number reading as the middle. | this spec section 3 | `ambre_toile::logic::state::codec::tests::a_free_anchor_reads_back_and_a_fraction_off_the_side_reads_as_the_middle` -- the encoded word and its decode, then 1.5 and NaN decoding to the middle | none | verified |
@@ -81,14 +81,15 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TOILE-UI-350` | `POST` | A click on an arrow with nothing else under the pointer MUST select it. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::a_click_on_a_bare_arrow_selects_it`; `ambre_toile::ui::view::driver::view_tests::an_arrow_and_an_element_are_never_selected_together` -- a prior element selection does not stop it | none | verified |
+| `TOILE-UI-350` | `POST` | A click on an arrow with nothing else under the pointer MUST select it. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::a_click_on_a_bare_arrow_selects_it`; `ambre_toile::ui::view::driver::view_tests::a_click_takes_an_arrow_or_an_element_never_both` -- a prior element selection does not stop it | none | verified |
 | `TOILE-UI-359` | `POST` | A click that lands on an element MUST NOT take the arrow under it: what the user sees on top is what the click takes. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::a_click_on_an_element_over_an_arrow_takes_the_element` | none | verified |
 | `TOILE-UI-352` | `POST` | Dragging an endpoint handle onto a shape MUST re-aim that end at it, on the side the pointer aimed at. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::an_endpoint_dragged_onto_a_shape_re_aims_that_end`; `ambre_toile::ui::arrow::tests::a_press_grabs_the_nearer_end` | none | verified |
+| `TOILE-352` | `POST` | A restyle MUST write its style on every selected arrow, as one undo item. | this spec section 4 | `ambre_toile::logic::convergence_tests::a_restyle_of_many_arrows_is_one_undo_item`; `ambre_toile::ui::view::driver::view_tests::a_style_reaches_every_selected_arrow` | none | verified |
 | `TOILE-UI-372` | `POST` | Releasing an endpoint handle over empty board MUST leave the arrow as it was. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::an_endpoint_released_over_empty_board_leaves_the_arrow`; `ambre_toile::ui::arrow::tests::a_release_over_empty_board_re_aims_nothing` -- a release away from every element answers no re-aim | none | verified |
-| `TOILE-UI-353` | `POST` | With an arrow selected, delete MUST delete the arrow. | this spec section 4 | `ambre_toile::ui::arrow::tests::an_arrow_answers_delete_and_the_z_order` -- the delete entry the arrow answers | none | verified |
-| `TOILE-UI-373` | `POST` | With an arrow selected, each of the four z-order entries MUST reorder it. | this spec section 4 | `ambre_toile::ui::arrow::tests::an_arrow_answers_delete_and_the_z_order` -- the four entries it reads back | none | verified |
+| `TOILE-UI-353` | `POST` | With arrows selected, delete MUST delete them. | this spec section 4 | `ambre_toile::ui::arrow::tests::an_arrow_answers_delete_and_the_z_order` -- the delete entry the arrow answers | none | verified |
+| `TOILE-UI-373` | `POST` | With arrows selected, each of the four z-order entries MUST reorder them. | this spec section 4 | `ambre_toile::ui::arrow::tests::an_arrow_answers_delete_and_the_z_order` -- the four entries it reads back | none | verified |
 | `TOILE-UI-374` | `FRAME` | Every board entry other than delete and the four z-order entries MUST do nothing to a selected arrow. | this spec section 4 | `ambre_toile::ui::arrow::tests::an_arrow_answers_delete_and_the_z_order` -- the silence on grouping and copying | none | verified |
-| `TOILE-UI-354` | `FRAME` | Selecting an arrow MUST empty the element selection and MUST NOT put the arrow in one: an arrow has no box, so it never joins a marquee, a group, a transform or the clipboard. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::an_arrow_and_an_element_are_never_selected_together` -- a click each way and a marquee over both | none | verified |
+| `TOILE-UI-354` | `FRAME` | A plain click on an arrow MUST empty the element selection, and MUST NOT put the arrow in a group, a transform or the clipboard: an arrow has no box. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::a_click_takes_an_arrow_or_an_element_never_both` -- a click each way | none | verified |
 
 ### 1.6 Delete a shape an arrow touches
 
@@ -109,7 +110,7 @@ status values are normative in `ambre-spec-template.md`.
   routes only the arrows whose hull meets it (`TOILE-045`).
 * **Boundary.** none of its own: a connector lives in the Logic thread's document and leaves as bytes
   the Sync worker seals (`ZK-001`).
-* **Verification.** 53 `verified`, 1 `unimplemented`. The view tests drive the draw, the re-aim, the
+* **Verification.** 54 `verified`, 1 `unimplemented`. The view tests drive the draw, the re-aim, the
   caption editor and the arrow selection end to end. Two tests found defects, now fixed: a create
   took an endpoint the board lacks, and a click on an arrow kept the element selection. The browser
   tier reads the notice of a stranded arrow on both peers (`TOILE-044`). Four shapes have no sender
@@ -156,7 +157,8 @@ pub struct EndCaps { pub start: Cap, pub end: Cap }
 ```
 
 **Commands** (`ambre-bus`), one undo item each: `CreateConnector` with both endpoints, both anchors,
-the path kind and the end caps; `RetargetConnector` moving one endpoint; `DeleteConnector`.
+the path kind and the end caps; `RetargetConnector` moving one endpoint; `RestyleConnectors`. An
+arrow is deleted by `DeleteNodes`, which takes elements too (`TOILE-351`).
 
 **Steps, when the board paints a connector:**
 
@@ -229,11 +231,11 @@ moving an endpoint re-routes the arrow and carries the caption with it, at no wr
 | the connector tool, released over the element the drag started on | nothing: an arrow to itself is not a diagram (`TOILE-UI-214`) |
 | a double-click on an arrow's line or its caption, with no element under the pointer | nothing yet: the caption editor opens in place on the arrow (`TOILE-UI-344`) |
 | leaving that editor -- `Escape`, or a click away | `SetConnectorLabel`, and nothing at all when the caption comes back as it opened (`TOILE-UI-345`) |
-| a click on an arrow, with no element under the pointer | nothing: the arrow is selected, and the element selection is emptied (`TOILE-UI-350`, `TOILE-UI-354`) |
-| an endpoint handle of the selected arrow, dragged onto a shape | `RetargetConnector` at that shape's nearest side; nothing on a release over empty board (`TOILE-UI-352`) |
-| `Delete` with an arrow selected | `DeleteConnector` |
-| a z-order entry with an arrow selected | `Reorder` over the shared paint order (`TOILE-043`) |
-| a colour or a width from the style inspector, with an arrow selected | `RestyleConnector`, the register written whole (`TOILE-046`) |
+| a click on an arrow, with no element under the pointer | nothing: the arrow is selected, and the element selection is emptied (`TOILE-UI-350`, `TOILE-UI-354`). `Shift` keeps it (`TOILE-UI-523`) |
+| an endpoint handle of an arrow selected alone, dragged onto a shape | `RetargetConnector` at that shape's nearest side; nothing on a release over empty board (`TOILE-UI-352`) |
+| `Delete` with an arrow selected | `DeleteNodes`, with the selected elements (`TOILE-351`) |
+| a z-order entry with an arrow selected | `ReorderAll` over the shared paint order (`TOILE-043`) |
+| a colour or a width from the style inspector, with arrows alone selected | `RestyleConnectors`, the register of each written whole (`TOILE-046`, `TOILE-352`) |
 
 **What the drawer sees.** A preview line from the source anchor to the pointer while the drag is in
 flight, local and uncommitted (`features/ambre-spec-toile-tools.md`). The anchor picked at each end
@@ -245,14 +247,14 @@ nothing there and claims no space: the click target is the line alone (`TOILE-UI
 editor is open the selection is empty. A `Delete` typed mid-caption therefore deletes a character,
 rather than the shapes the user had selected before.
 
-**What the selector sees.** The arrow traced in the selection colour with a handle on each end, and
-no box (`TOILE-UI-351`). The view grabs the handle at a screen distance taken back into world units,
+**What the selector sees.** The arrow traced in the selection colour, with no box. Alone, it wears a handle
+on each end (`TOILE-UI-351`). The view grabs the handle at a screen distance taken back into world units,
 so it is equally easy to hit at any zoom. The drag paints the same rubber band the connector tool
 draws. An arrow loses its endpoint, leaves the frame, and takes the selection with it.
 
-**What no surface offers.** A context menu on an arrow. A right-click drops the arrow selection,
-rather than offering entries that would do nothing to it. An arrow's selection also never reaches
-the peers, because presence carries element ids -- section 6.
+**What no surface offers.** A context menu on an arrow. A right-click off the selected elements drops
+the arrows, rather than offering entries that would do nothing to them. An arrow's selection also
+never reaches the peers, because presence carries element ids -- section 6.
 
 ---
 
@@ -273,11 +275,8 @@ the peers, because presence carries element ids -- section 6.
 * **An arrow's selection is invisible to the others.** A presence sample carries element ids
   (`features/ambre-spec-toile-presence.md`), so a peer who selects an arrow shows a peer who
   selected nothing. The ghost the others paint is an element box, and an arrow has none.
-* **A user selects an arrow alone, and never with an element** (`TOILE-UI-354`). The two selections
-  are separate fields that exclude one another, rather than one list of nodes.
-  * That is a decision, not a shortcut. A marquee, a group, a move, a resize and the clipboard all
-    need a box, and an arrow has none. It does mean that one gesture cannot remove an arrow and the
-    shapes it joins, and that a select-all takes the shapes only.
+* **A mixed selection styles its elements alone** (`TOILE-UI-525`). A user who wants one colour on a
+  shape and its arrow makes two selections. A style written by field would lift that.
 * **No context menu addresses an arrow.** The menu takes its scope from the element selection. A
   right-click with an arrow selected would therefore offer group, lock, react and frame entries
   that do nothing to it. Rather than offer them, the right-click drops the arrow. Delete, the

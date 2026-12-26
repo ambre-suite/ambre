@@ -37,6 +37,7 @@ impl fmt::Debug for ToileCommand {
             }
             Self::RestyleElements { ids, style } => fields!("RestyleElements", ids, style),
             Self::DeleteElements { ids } => fields!("DeleteElements", ids),
+            Self::CutElements { ids } => fields!("CutElements", ids),
             Self::SetText { id, base, text } => fields!("SetText", id, base, text),
             Self::FormatText { ids, edit } => fields!("FormatText", ids, edit),
             Self::LockElements { ids, lock } => fields!("LockElements", ids, lock),
@@ -126,9 +127,9 @@ impl fmt::Debug for ToileCommand {
                 to,
                 anch,
             } => fields!("RetargetConnector", id, endpoint, to, anch),
-            Self::DeleteConnector { id } => fields!("DeleteConnector", id),
+            Self::DeleteNodes { nodes } => fields!("DeleteNodes", nodes),
             Self::SetLink { id, link } => fields!("SetLink", id, link),
-            Self::RestyleConnector { id, style } => fields!("RestyleConnector", id, style),
+            Self::RestyleConnectors { ids, style } => fields!("RestyleConnectors", ids, style),
             Self::SetConnectorLabel { id, base, text } => f
                 .debug_struct("SetConnectorLabel")
                 .field("id", id)

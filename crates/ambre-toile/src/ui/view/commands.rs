@@ -173,11 +173,10 @@ impl ToileView {
             self.notices.publish(ambre_commands::shown(&NO_FRAME_HOLDS));
             return;
         }
-        // With an arrow selected the element selection is empty, so the ordinary
-        // resolution would answer nothing. An arrow has a table of its own
-        // (`toile-connectors`).
-        let cmds = match self.arrow.as_ref() {
-            Some(c) if self.selection.is_empty() => arrow::arrow_command_for(id, c),
+        // With arrows alone selected the ordinary resolution would answer
+        // nothing. An arrow has a table of its own (`toile-connectors`).
+        let cmds = match self.selection.as_slice() {
+            [] if !self.arrows.is_empty() => arrow::arrow_command_for(id, &self.arrows),
             _ => match super::menu::resolve_menu_command(
                 id,
                 &self.selection,
@@ -206,16 +205,22 @@ impl ToileView {
         // A refused command ends the sequence: a cut whose copy went nowhere
         // deletes nothing (`UI-THREAD-045`).
         let mut sent_all = true;
+        let arrows = if self.selection.is_empty() {
+            Vec::new()
+        } else {
+            self.arrows.clone()
+        };
         for cmd in cmds {
-            if !self.send_edit(cmd) {
+            if !self.send_edit(arrow::with_arrows(cmd, &arrows)) {
                 sent_all = false;
                 break;
             }
         }
         // The entry does what its `Del` chord does, so the deleted ids leave
         // the selection here too (`TOILE-UI-052`).
-        if id == super::menu::DELETE && sent_all && self.arrow.is_none() {
+        if id == super::menu::DELETE && sent_all {
             self.selection.clear();
+            self.arrows.clear();
         }
         self.needs_full = true;
     }

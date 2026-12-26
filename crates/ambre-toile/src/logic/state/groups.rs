@@ -235,16 +235,9 @@ impl ToileState {
     fn unbind_group(&mut self, group: &Id<Element>) -> Option<Id<Element>> {
         let children = self.children_of(group);
         // The group's own parent takes the children (`TOILE-157`): its
-        // enclosing group, else the frame that holds it. Concurrent adds can
-        // put it in two frames, and the smallest id makes the pick
-        // deterministic. Peers that saw different frames can still pick two.
-        let parent = self.enclosing_group(group).or_else(|| {
-            self.parents_of(group)
-                .iter()
-                .filter(|p| self.is_frame(p))
-                .min_by(|a, b| a.as_str().cmp(b.as_str()))
-                .cloned()
-        });
+        // enclosing group, else the frame that holds it. Peers that saw
+        // different frames can still pick two.
+        let parent = self.holder_of(group);
 
         // Remove the group element; the caller strips its layers node.
         let _ = self
@@ -357,33 +350,6 @@ impl ToileState {
         gone
     }
 
-    /// Append `id`'s subtree leaves (non-group descendants) to `out`. A plain
-    /// element contributes itself; a group recurses into its children. A peer
-    /// can write a group into its own subtree, so each group is entered once
-    /// (`TOILE-276`).
-    pub(super) fn collect_leaves(&self, id: &Id<Element>, out: &mut HashSet<Id<Element>>) {
-        self.collect_leaves_once(id, out, &mut HashSet::default());
-    }
-
-    /// [`collect_leaves`](Self::collect_leaves), skipping a group already in
-    /// `entered`. A peer writes the nesting and nothing bounds its depth, so
-    /// the walk holds its own stack, never the call stack (`TOILE-306`).
-    fn collect_leaves_once(
-        &self,
-        id: &Id<Element>,
-        out: &mut HashSet<Id<Element>>,
-        entered: &mut HashSet<Id<Element>>,
-    ) {
-        let mut pending = vec![id.clone()];
-        while let Some(id) = pending.pop() {
-            if !self.is_group(&id) {
-                out.insert(id);
-            } else if entered.insert(id.clone()) {
-                pending.extend(self.children_of(&id));
-            }
-        }
-    }
-
     /// Append `id` and every descendant (groups included) to `out`, with a
     /// stack of its own (`TOILE-306`).
     pub(super) fn collect_subtree(&self, id: &Id<Element>, out: &mut HashSet<Id<Element>>) {
@@ -394,6 +360,20 @@ impl ToileState {
             }
             if self.is_group(&id) {
                 pending.extend(self.children_of(&id));
+            }
+        }
+    }
+
+    /// Append `id` and everything that travels with it to `out`: the members
+    /// of a group and of a frame, at any depth (`TOILE-131`, `TOILE-132`). A
+    /// list can name an element the board no longer holds, or one that another
+    /// frame holds, and the walk skips that entry (`TOILE-333`). It holds its own stack, as
+    /// [`collect_subtree`](Self::collect_subtree) does.
+    pub(super) fn collect_content(&self, id: &Id<Element>, out: &mut HashSet<Id<Element>>) {
+        let mut pending = vec![id.clone()];
+        while let Some(id) = pending.pop() {
+            if self.element_map(&id).is_some() && out.insert(id.clone()) {
+                pending.extend(self.carried_members(&id));
             }
         }
     }

@@ -54,6 +54,16 @@ pub enum ToileError {
     /// A pasted picture passes the bound of the clipboard (`TOILE-359`).
     #[error("the pasted picture is too large")]
     PastedPictureTooLarge,
+    /// A paste landed, and a picture of it shows its thumbnail for good: its
+    /// copy held no file (`TOILE-353`).
+    #[error("a pasted picture came without its file")]
+    PictureNotCopied,
+    /// The same, for a file past what one copy carries (`TOILE-353`).
+    #[error("a pasted picture is too large for a copy")]
+    PictureTooLarge,
+    /// The same, for a picture this board could not store (`TOILE-353`).
+    #[error("a pasted picture could not be stored")]
+    PictureNotStored,
     /// A show asked of a board that holds no frame (`TOILE-FEAT-118`).
     #[error("the board holds no frame to present")]
     NoFrameToPresent,
@@ -82,6 +92,9 @@ impl fmt::Debug for ToileError {
             Self::TooManyNotes => f.write_str("TooManyNotes"),
             Self::NothingToPaste => f.write_str("NothingToPaste"),
             Self::PastedPictureTooLarge => f.write_str("PastedPictureTooLarge"),
+            Self::PictureNotCopied => f.write_str("PictureNotCopied"),
+            Self::PictureTooLarge => f.write_str("PictureTooLarge"),
+            Self::PictureNotStored => f.write_str("PictureNotStored"),
             Self::NoFrameToPresent => f.write_str("NoFrameToPresent"),
         }
     }

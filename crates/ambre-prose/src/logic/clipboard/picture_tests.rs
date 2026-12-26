@@ -1,6 +1,7 @@
 use super::*;
 use crate::logic::tests::{hash_of, png, serve_decodes};
 use crate::message::{BlockType, ImageAlign, PictureShown};
+use ambre_client_core::COPIED_FILES_MAX;
 use ambre_core::ClipboardBytes;
 use ambre_core::id::{Document, Id};
 

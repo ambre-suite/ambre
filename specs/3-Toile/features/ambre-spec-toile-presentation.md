@@ -261,8 +261,9 @@ holds no order of its own (`TOILE-FEAT-098`, `TOILE-UI-343`).
 fades in over one transition length. The fade marks the change of mode, and the length of the deck
 transition bounds it (`TOILE-FEAT-111`). The owner kept the fade on 2026-12-10.
 
-**Membership is declared, never spatial.** A slide's elements are the frame's own children, not
-whatever overlaps its box. An element in no frame never animates.
+**Membership is a list, never read off the boxes.** A slide's elements are the frame's own children, not
+whatever overlaps its box. A drop writes that list (`TOILE-339`). An element in no frame never
+animates.
 
 **Code:**
 

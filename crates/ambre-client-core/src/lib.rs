@@ -9,6 +9,8 @@
 
 /// The settings of the user that each name one channel: its level and its visibility.
 pub mod channel_settings;
+/// The files a copy of pictures still owes, and the bound they share.
+pub mod copied_files;
 /// What the floating surfaces of the shell cover of the canvas, which a fit keeps clear of.
 pub mod cover;
 /// The word a spell check reads, and the personal dictionary of a reader.
@@ -32,6 +34,7 @@ pub use channel_settings::{
     ChannelPrefs, ChannelSetting, ChannelSettingKey, ChannelValue, ChannelVisibility, Muting,
     NotifyLevel,
 };
+pub use copied_files::{COPIED_FILES_MAX, OwedFiles, TakenFile};
 pub use dictionary::{
     DictionaryEntry, DictionaryRefusal, MAX_DICTIONARY_WORDS, MAX_WORD_CHARS, NotAWord,
     PersonalDictionary, SpellWord, WordChars,

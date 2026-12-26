@@ -126,6 +126,11 @@ pub enum ToileCommand {
     DeleteElements {
         ids: Vec<Id<Element>>,
     },
+    /// The delete half of a cut: the elements and what their copy took, the
+    /// members of a frame included (`TOILE-330`).
+    CutElements {
+        ids: Vec<Id<Element>>,
+    },
     /// Write the plaintext body of a sticky / text element
     /// (`toile-text-editing`). The inline editor commits its whole buffer as
     /// `text`, and `base` is the body it opened on. The handler merges the
@@ -400,8 +405,11 @@ pub enum ToileCommand {
         to: Id<Element>,
         anch: Anchor,
     },
-    DeleteConnector {
-        id: Id<Connector>,
+    /// Delete elements and arrows together, as one undo item. An element goes
+    /// by the rules of `DeleteElements`; a selection that holds an arrow sends
+    /// this (`toile-selection`).
+    DeleteNodes {
+        nodes: Vec<NodeId>,
     },
     /// Set or clear the link register of one element (`toile-links`). `None`
     /// clears it. One register write and one undo item; nothing else on the
@@ -410,10 +418,11 @@ pub enum ToileCommand {
         id: Id<Element>,
         link: Option<LinkTarget>,
     },
-    /// Overwrite an arrow's style register, whole, like `RestyleElements` does
-    /// for an element (`toile-connectors`).
-    RestyleConnector {
-        id: Id<Connector>,
+    /// Overwrite the style register of each arrow, whole, like
+    /// `RestyleElements` does for an element (`toile-connectors`). One undo
+    /// item.
+    RestyleConnectors {
+        ids: Vec<Id<Connector>>,
         style: ElementStyle,
     },
     /// Write an arrow's caption. The whole caption travels as `text`, with
@@ -436,7 +445,7 @@ pub enum ToileCommand {
     // -- Clipboard (`toile-clipboard`) --
     /// Read the selection into a self-contained, id-free [`ClipboardPayload`]
     /// (does not mutate the doc). `ToileEvent::Clipboard` answers and echoes the
-    /// ticket. Cut is the UI issuing this then `DeleteElements`.
+    /// ticket. Cut is the UI issuing this then `CutElements`.
     CopyElements {
         ids: Vec<Id<Element>>,
         ticket: Option<ambre_bus::CopyTicket>,
@@ -451,7 +460,7 @@ pub enum ToileCommand {
         html: String,
     },
     /// Land what another application copied as one note centred on `at`, or as
-    /// a picture (`TOILE-353`, `TOILE-356`). One undo item.
+    /// a picture (`TOILE-366`, `TOILE-356`). One undo item.
     PasteForeign {
         content: ForeignPaste,
         at: Point,
@@ -558,6 +567,7 @@ impl ambre_bus::Mutation for ToileCommand {
             | Self::RotateElement { .. }
             | Self::RestyleElements { .. }
             | Self::DeleteElements { .. }
+            | Self::CutElements { .. }
             | Self::SetText { .. }
             | Self::FormatText { .. }
             | Self::LockElements { .. }
@@ -598,9 +608,9 @@ impl ambre_bus::Mutation for ToileCommand {
             | Self::Redo
             | Self::CreateConnector { .. }
             | Self::RetargetConnector { .. }
-            | Self::DeleteConnector { .. }
+            | Self::DeleteNodes { .. }
             | Self::SetLink { .. }
-            | Self::RestyleConnector { .. }
+            | Self::RestyleConnectors { .. }
             | Self::SetConnectorLabel { .. }
             | Self::CommitStroke { .. }
             | Self::CopyElements { .. }

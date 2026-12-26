@@ -536,7 +536,7 @@ pub fn resolve_menu_command(
                 ids: ids(),
                 ticket: None,
             },
-            ToileCommand::DeleteElements { ids: ids() },
+            ToileCommand::CutElements { ids: ids() },
         ],
         DELETE => vec![ToileCommand::DeleteElements { ids: ids() }],
         DUPLICATE => vec![ToileCommand::DuplicateElements {

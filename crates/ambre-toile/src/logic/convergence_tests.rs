@@ -635,8 +635,8 @@ fn an_arrow_carries_its_own_style() {
         ..Default::default()
     };
 
-    let out = st.handle_command(ToileCommand::RestyleConnector {
-        id: one.clone(),
+    let out = st.handle_command(ToileCommand::RestyleConnectors {
+        ids: vec![one.clone()],
         style: red.clone(),
     });
     assert!(out.update.is_some(), "a restyle broadcasts a delta");
@@ -645,6 +645,65 @@ fn an_arrow_carries_its_own_style() {
     assert_eq!(got.stroke_w, red.stroke_w);
     // The second arrow keeps its own style: the register is per connector.
     assert_eq!(conn_style(&st, &two).stroke, None);
+}
+
+/// `TOILE-352`: one restyle writes every arrow it names, and one undo takes
+/// it back from all of them.
+#[test]
+fn a_restyle_of_many_arrows_is_one_undo_item() {
+    let mut st = ToileState::new();
+    let arrows = [create_connector(&mut st), create_connector(&mut st)];
+    let stroke = Some(Rgba::from_bits(0xCC22_22FF));
+    let red = ElementStyle {
+        stroke,
+        ..Default::default()
+    };
+    st.handle_command(ToileCommand::RestyleConnectors {
+        ids: arrows.to_vec(),
+        style: red,
+    });
+    assert!(arrows.iter().all(|c| conn_style(&st, c).stroke == stroke));
+    st.handle_command(ToileCommand::Undo);
+    assert!(arrows.iter().all(|c| conn_style(&st, c).stroke.is_none()));
+}
+
+/// `TOILE-351`: elements and arrows deleted together go and come back as one.
+/// A locked element stays, and the arrow between two others goes by its own id.
+#[test]
+fn elements_and_arrows_delete_as_one_undo_item() {
+    let mut st = ToileState::new();
+    let named = create_connector(&mut st);
+    let kept = create_connector(&mut st);
+    let lone = create_rect(&mut st, Point::new(0.0, 300.0), Size::new(10.0, 10.0));
+    let locked = create_rect(&mut st, Point::new(0.0, 400.0), Size::new(10.0, 10.0));
+    st.handle_command(ToileCommand::LockElements {
+        ids: vec![locked.clone()],
+        lock: crate::message::LockState::Locked,
+    });
+    let before = (live_ids(&st), st.layer_order().to_vec());
+    let nodes = vec![
+        NodeId::Element(lone.clone()),
+        NodeId::Element(locked.clone()),
+        NodeId::Connector(named.clone()),
+    ];
+    st.handle_command(ToileCommand::DeleteNodes { nodes });
+    assert_eq!(st.connector_ids(), std::slice::from_ref(&kept));
+    let live = live_ids(&st);
+    assert!(!live.contains(&lone) && live.contains(&locked));
+    assert_eq!(live.len(), before.0.len() - 1, "the ends of the arrow stay");
+    assert_eq!(st.layer_order().len(), before.1.len() - 2);
+    st.handle_command(ToileCommand::Undo);
+    assert_eq!((live_ids(&st), st.layer_order().to_vec()), before);
+
+    // An id the board lost refuses the whole delete.
+    let out = st.handle_command(ToileCommand::DeleteNodes {
+        nodes: vec![
+            NodeId::Element(lone),
+            NodeId::Connector(Id::<Connector>::from_text("nope".into())),
+        ],
+    });
+    assert!(out.update.is_none());
+    assert_eq!((live_ids(&st), st.layer_order().to_vec()), before);
 }
 
 /// `TOILE-UI-452`, the stored half: an arrow is born with no colour of its
@@ -663,8 +722,8 @@ fn a_new_arrow_carries_no_colour_of_its_own() {
 #[test]
 fn restyling_a_missing_arrow_is_refused() {
     let mut st = ToileState::new();
-    let out = st.handle_command(ToileCommand::RestyleConnector {
-        id: Id::<Connector>::from_text("nope".into()),
+    let out = st.handle_command(ToileCommand::RestyleConnectors {
+        ids: vec![Id::<Connector>::from_text("nope".into())],
         style: ElementStyle::default(),
     });
     assert!(out.update.is_none(), "a refused restyle writes nothing");
@@ -2468,8 +2527,8 @@ fn linking_a_missing_element_is_refused() {
 fn set_frame_children_adds_and_removes_membership() {
     let mut st = ToileState::new();
     let f = create_frame(&mut st, Point::ZERO, Size::new(200.0, 200.0));
-    let a = create_rect(&mut st, Point::new(10.0, 10.0), Size::new(10.0, 10.0));
-    let b = create_rect(&mut st, Point::new(30.0, 10.0), Size::new(10.0, 10.0));
+    let a = create_rect(&mut st, Point::new(310.0, 10.0), Size::new(10.0, 10.0));
+    let b = create_rect(&mut st, Point::new(330.0, 10.0), Size::new(10.0, 10.0));
 
     st.handle_command(ToileCommand::SetFrameChildren {
         frame: f.clone(),
@@ -2668,8 +2727,8 @@ fn frame_children_paint_after_their_frame() {
 fn set_frame_children_detaches_from_a_group() {
     let mut st = ToileState::new();
     let f = create_frame(&mut st, Point::ZERO, Size::new(200.0, 200.0));
-    let a = create_rect(&mut st, Point::new(10.0, 10.0), Size::new(10.0, 10.0));
-    let b = create_rect(&mut st, Point::new(30.0, 10.0), Size::new(10.0, 10.0));
+    let a = create_rect(&mut st, Point::new(310.0, 10.0), Size::new(10.0, 10.0));
+    let b = create_rect(&mut st, Point::new(330.0, 10.0), Size::new(10.0, 10.0));
     let g = created_id(&st.handle_command(ToileCommand::GroupElements {
         ids: vec![a.clone(), b.clone()],
     }));
@@ -2688,7 +2747,7 @@ fn set_frame_children_detaches_from_a_group() {
 fn set_frame_children_is_one_undo_item() {
     let mut st = ToileState::new();
     let f = create_frame(&mut st, Point::ZERO, Size::new(200.0, 200.0));
-    let a = create_rect(&mut st, Point::new(10.0, 10.0), Size::new(10.0, 10.0));
+    let a = create_rect(&mut st, Point::new(310.0, 10.0), Size::new(10.0, 10.0));
     st.handle_command(ToileCommand::SetFrameChildren {
         frame: f.clone(),
         add: vec![a.clone()],
@@ -2939,7 +2998,7 @@ fn a_pasted_frame_carries_its_notes_and_takes_an_element() {
     );
 
     // And the copy takes an element, as any frame can.
-    let rect = create_rect(&mut st, Point::new(510.0, 510.0), Size::new(10.0, 10.0));
+    let rect = create_rect(&mut st, Point::new(2510.0, 510.0), Size::new(10.0, 10.0));
     let out = st.handle_command(ToileCommand::SetFrameChildren {
         frame: pasted[0].clone(),
         add: vec![rect.clone()],
@@ -3075,10 +3134,10 @@ fn copy_paste(st: &mut ToileState, ids: Vec<Id<Element>>) -> Vec<Id<Element>> {
     }))
 }
 
-/// The rule the owner replaced. A frame copied alone lands empty, and its members stay with
-/// the source. A frame copied with a member binds the member's copy.
+/// `TOILE-132`: a copied frame carries its members, and one selected beside
+/// its frame is copied once.
 #[test]
-fn a_copied_frame_carries_no_member_it_was_not_copied_with() {
+fn a_copied_frame_carries_its_members_once() {
     let mut st = ToileState::new();
     let frame = create_frame(&mut st, Point::ZERO, Size::new(200.0, 200.0));
     let inside = create_rect(&mut st, Point::new(10.0, 10.0), Size::new(20.0, 20.0));
@@ -3087,19 +3146,17 @@ fn a_copied_frame_carries_no_member_it_was_not_copied_with() {
         add: vec![inside.clone()],
         remove: Vec::new(),
     });
-    let alone = copy_paste(&mut st, vec![frame.clone()]);
-    assert_eq!(alone.len(), 1, "no member travels with the frame");
-    assert!(st.membership_of(&alone[0]).is_empty());
-    assert_eq!(st.membership_of(&frame), std::slice::from_ref(&inside));
-
-    let both = copy_paste(&mut st, vec![frame, inside]);
-    let [new_frame, new_inside] = &both[..] else {
-        panic!("the frame and its member: {both:?}");
-    };
-    assert_eq!(
-        st.membership_of(new_frame),
-        std::slice::from_ref(new_inside)
-    );
+    for ids in [vec![frame.clone()], vec![frame.clone(), inside.clone()]] {
+        let copy = copy_paste(&mut st, ids);
+        let [new_frame, new_inside] = &copy[..] else {
+            panic!("the frame and its member: {copy:?}");
+        };
+        assert_eq!(
+            st.membership_of(new_frame),
+            std::slice::from_ref(new_inside)
+        );
+    }
+    assert_eq!(st.membership_of(&frame), [inside]);
 }
 
 /// `TOILE-071`: a pasted group binds its own copies, and the source group
@@ -6361,6 +6418,17 @@ enum PeerOp {
     DeleteNth {
         nth: usize,
     },
+    // The content of a frame and of a group, copied and removed as one.
+    DuplicateNth {
+        nth: usize,
+    },
+    CutNth {
+        nth: usize,
+    },
+    /// One element and one arrow deleted together (`TOILE-351`).
+    DeleteNodesNth {
+        nth: usize,
+    },
     ReorderNthToBack {
         nth: usize,
     },
@@ -6473,6 +6541,9 @@ fn op_strategy() -> impl Strategy<Value = PeerOp> {
             weight
         }),
         (0usize..6, any::<bool>()).prop_map(|(nth, locked)| PeerOp::LockNth { nth, locked }),
+        (0usize..6).prop_map(|nth| PeerOp::DuplicateNth { nth }),
+        (0usize..6).prop_map(|nth| PeerOp::CutNth { nth }),
+        (0usize..6).prop_map(|nth| PeerOp::DeleteNodesNth { nth }),
     ]
 }
 
@@ -6544,6 +6615,25 @@ fn apply_local(
         PeerOp::DeleteNth { nth: n } => {
             let id = nth(*n)?;
             st.handle_command(ToileCommand::DeleteElements { ids: vec![id] })
+        }
+        PeerOp::DuplicateNth { nth: n } => {
+            let id = nth(*n)?;
+            st.handle_command(ToileCommand::DuplicateElements {
+                ids: vec![id],
+                delta: Vec2::new(16.0, 16.0),
+            })
+        }
+        PeerOp::DeleteNodesNth { nth: n } => {
+            let arrows = st.connector_ids();
+            let arrow = arrows.get(n % arrows.len().max(1)).cloned();
+            let nodes = std::iter::once(NodeId::Element(nth(*n)?))
+                .chain(arrow.map(NodeId::Connector))
+                .collect();
+            st.handle_command(ToileCommand::DeleteNodes { nodes })
+        }
+        PeerOp::CutNth { nth: n } => {
+            let id = nth(*n)?;
+            st.handle_command(ToileCommand::CutElements { ids: vec![id] })
         }
         PeerOp::ReorderNthToBack { nth: n } => {
             let id = nth(*n)?;
@@ -6819,7 +6909,7 @@ fn a_delete_concurrent_with_a_reorder_leaves_no_frame_member_behind() {
 fn a_remove_takes_every_entry_a_concurrent_add_left() {
     let mut a = ToileState::new();
     let frame = create_frame(&mut a, Point::ZERO, Size::new(200.0, 200.0));
-    let rect = create_rect(&mut a, Point::new(10.0, 10.0), Size::new(20.0, 20.0));
+    let rect = create_rect(&mut a, Point::new(310.0, 10.0), Size::new(20.0, 20.0));
     let mut b = ToileState::new();
     b.apply_remote_snapshot(&a.export_snapshot());
     introduce(&mut b, &mut a);
@@ -7118,7 +7208,7 @@ fn an_ungroup_into_a_frame_lifts_the_children_above_it() {
 #[test]
 fn a_frame_entry_for_a_deleted_element_names_no_member() {
     let (mut a, mut b, frame, _) = a_framed_rect_on_two_peers();
-    let other = create_rect(&mut a, Point::new(50.0, 50.0), Size::new(20.0, 20.0));
+    let other = create_rect(&mut a, Point::new(350.0, 50.0), Size::new(20.0, 20.0));
     b.apply_remote_snapshot(&a.export_snapshot());
     introduce(&mut b, &mut a);
     let da = a

@@ -67,6 +67,29 @@ pub(super) struct ReadDeck {
 }
 use super::names::{Fields, MediaKey, Root};
 
+/// Write one entry of the `media` map, without committing. `None` when the
+/// board refuses it.
+pub(super) fn write_entry(
+    media: &LoroMap,
+    hash: &Validated<ContentHash>,
+    size: ambre_core::Size<ambre_core::Px<ambre_core::Image>>,
+    mime: &ambre_core::MediaType,
+    thumb: &ambre_core::Payload<ambre_core::ThumbnailPng>,
+) -> Option<()> {
+    let entry = media
+        .insert_container(hash.as_str(), LoroMap::new())
+        .map(Fields::<MediaKey>::new)
+        .ok()?;
+    let _ = entry.insert(MediaKey::W, i64::from(size.width.get()));
+    let _ = entry.insert(MediaKey::H, i64::from(size.height.get()));
+    let _ = entry.insert(MediaKey::Mime, mime.as_str());
+    let _ = entry.insert(
+        MediaKey::Thumb,
+        LoroValue::Binary(thumb.as_bytes().to_vec().into()),
+    );
+    Some(())
+}
+
 /// Rewrite the pending `slot` to the real blake2b `hash` in both the `media`
 /// blob at `slot` and every `image` element that referenced it
 /// (`toile-media`). Called as each upload confirmation lands, so by the time
@@ -589,6 +612,9 @@ impl ToileState {
         if self.owes_full_fetch(id) {
             return self.full_fetched(id, evt);
         }
+        if let Some(outcome) = self.paste_answered(id, Some(&evt)) {
+            return outcome;
+        }
         let RestEvent::MediaUploaded { content_hash, .. } = evt else {
             // Only upload confirmations concern an import; ignore anything else.
             return ToileOutcome::display_only(Vec::new());
@@ -629,6 +655,9 @@ impl ToileState {
         if self.owes_full_fetch(id) {
             return self.full_fetch_failed(id);
         }
+        if let Some(outcome) = self.paste_answered(id, None) {
+            return outcome;
+        }
         let Some(pos) = self
             .pending_imports
             .iter()
@@ -661,28 +690,17 @@ impl ToileState {
         let media = self.doc.get_map(Root::Media.as_str());
         let mut created = Count::<MediaEntries>::ZERO;
         for blob in blobs {
-            let Some(key) = blob.media.stored().map(Validated::as_str) else {
+            let Some(hash) = blob.media.stored() else {
                 // No address from Sync yet: a pending slot never becomes a key.
                 continue;
             };
-            if media.get(key).is_some() {
+            if media.get(hash.as_str()).is_some() {
                 // The entry already exists (dedup).
                 continue;
             }
-            let Ok(entry) = media
-                .insert_container(key, LoroMap::new())
-                .map(Fields::<MediaKey>::new)
-            else {
-                continue;
-            };
-            let _ = entry.insert(MediaKey::W, i64::from(blob.size.width.get()));
-            let _ = entry.insert(MediaKey::H, i64::from(blob.size.height.get()));
-            let _ = entry.insert(MediaKey::Mime, blob.mime.as_str());
-            let _ = entry.insert(
-                MediaKey::Thumb,
-                LoroValue::Binary(blob.thumb.as_bytes().to_vec().into()),
-            );
-            created = created.incremented();
+            if write_entry(&media, hash, blob.size, &blob.mime, &blob.thumb).is_some() {
+                created = created.incremented();
+            }
         }
         created
     }

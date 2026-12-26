@@ -1,8 +1,8 @@
 // ambre-toile/src/ui/arrow.rs
 // ============================================================================
 // Selecting an arrow (toile-connectors, toile-selection). An arrow is not an
-// element: it has no box, no rotation and no body. So it is not a member of the
-// element selection but a selection of its own, and the two are exclusive.
+// element: it has no box, no rotation and no body. So the selected arrows are a
+// list of their own, beside the selected elements.
 //
 // What lives here is the geometry a selected arrow needs. That is where its two
 // endpoint handles sit, which one a press grabs, and what a release over a shape
@@ -63,26 +63,62 @@ pub fn retarget_on_release(
     })
 }
 
-/// What a board command means when the selection is one arrow. An arrow is not
-/// an element, so most entries mean nothing on it. It cannot be grouped,
+/// What a board command means when the selection holds arrows alone. An arrow
+/// is not an element, so most entries mean nothing on it. It cannot be grouped,
 /// locked, reacted to, put in a frame, or copied (its two endpoints would not
 /// travel with it). What is left is the four the story names, minus the restyle
 /// the inspector drives through its own path.
-pub fn arrow_command_for(id: StaticKey<Commands>, arrow: &Id<Connector>) -> Vec<ToileCommand> {
+pub fn arrow_command_for(id: StaticKey<Commands>, arrows: &[Id<Connector>]) -> Vec<ToileCommand> {
     use super::menu::{BACKWARD, BRING_FRONT, DELETE, FORWARD, SEND_BACK};
-    let reorder = |to| {
-        vec![ToileCommand::Reorder {
-            node: NodeId::Connector(arrow.clone()),
-            to,
-        }]
-    };
+    let nodes = || nodes_of(&[], arrows);
+    let reorder = |to| vec![ToileCommand::ReorderAll { nodes: nodes(), to }];
     match id {
-        DELETE => vec![ToileCommand::DeleteConnector { id: arrow.clone() }],
+        DELETE => vec![ToileCommand::DeleteNodes { nodes: nodes() }],
         BRING_FRONT => reorder(ZTarget::Front),
         SEND_BACK => reorder(ZTarget::Back),
         FORWARD => reorder(ZTarget::Forward),
         BACKWARD => reorder(ZTarget::Backward),
         _ => Vec::new(),
+    }
+}
+
+/// The arrow a selection holds with nothing else: it alone wears its end
+/// handles and re-aims (`TOILE-UI-351`).
+pub fn lone<'a>(
+    selection: &[Id<Element>],
+    arrows: &'a [Id<Connector>],
+) -> Option<&'a Id<Connector>> {
+    match (selection, arrows) {
+        ([], [only]) => Some(only),
+        _ => None,
+    }
+}
+
+/// A selection as nodes, its elements before its arrows.
+pub fn nodes_of(elements: &[Id<Element>], arrows: &[Id<Connector>]) -> Vec<NodeId> {
+    let mut nodes = Vec::new();
+    for id in elements {
+        nodes.push(NodeId::Element(id.clone()));
+    }
+    for id in arrows {
+        nodes.push(NodeId::Connector(id.clone()));
+    }
+    nodes
+}
+
+/// Put the selected arrows in a delete or a paint-order move resolved for the
+/// selected elements, so the two go in one undo item. Any other command speaks
+/// of elements alone (`TOILE-UI-525`).
+pub fn with_arrows(cmd: ToileCommand, arrows: &[Id<Connector>]) -> ToileCommand {
+    match cmd {
+        ToileCommand::DeleteElements { ids } if !arrows.is_empty() => ToileCommand::DeleteNodes {
+            nodes: nodes_of(&ids, arrows),
+        },
+        ToileCommand::ReorderAll { mut nodes, to } => {
+            nodes.extend(nodes_of(&[], arrows));
+            ToileCommand::ReorderAll { nodes, to }
+        }
+        other => other,
     }
 }
 

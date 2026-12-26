@@ -35,7 +35,7 @@ use super::stage::{
     Glide, Stage, grid_cells, grid_hit, paint_grid, paint_laser_dot, paint_stage, stage_window,
 };
 use super::tool::{
-    GestureCursor, Preview, Tool, ToolMachine, ToolOutcome, resolve_group_target,
+    GestureCursor, PressMode, Preview, Tool, ToolMachine, ToolOutcome, resolve_group_target,
     world_rect_to_screen,
 };
 use super::viewport::ViewportTransform;

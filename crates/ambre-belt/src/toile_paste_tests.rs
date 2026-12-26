@@ -24,7 +24,7 @@ async fn paste(page: &Page, text: &str, html: &str, picture: &[u8]) {
         .await;
 }
 
-/// `TOILE-353`, `TOILE-355`, `TOILE-357`: a page lands as one selected note
+/// `TOILE-366`, `TOILE-355`, `TOILE-357`: a page lands as one selected note
 /// that holds its letters, and its remote picture asks for nothing. A range of
 /// a sheet lands its text, and not the picture beside it. A second user reads
 /// both.

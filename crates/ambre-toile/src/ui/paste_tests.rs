@@ -20,6 +20,7 @@ fn elements() -> ClipboardPayload {
         connectors: Vec::new(),
         membership: Vec::new(),
         origin: kurbo::Rect::ZERO,
+        pictures: Vec::new(),
     }
 }
 
@@ -41,13 +42,13 @@ fn the_private_bytes_of_a_board_win() {
 
 /// `TOILE-355`: the bytes of another application read as nothing here, and
 /// its page and its text land. The second bytes are what a sheet writes for
-/// the cell `A1`, which decode as a board with no element.
+/// the cells `A1` and `B1`, which decode as a board with no element.
 #[test]
 fn the_bytes_of_another_application_leave_the_page() {
     let origin = [0_u32, 0];
-    let extent = [1_u32, 1];
-    let sheet = postcard::to_allocvec(&(origin, extent, vec![(0_u32, "a long text ".repeat(8))]))
-        .expect("the cell encodes");
+    let extent = [1_u32, 2];
+    let cells = vec![(0_u32, "a text of 32 letters in one cell"), (0, "")];
+    let sheet = postcard::to_allocvec(&(origin, extent, cells)).expect("the cells encode");
     let decoded = postcard::from_bytes::<ClipboardPayload>(&sheet).expect("the trap");
     assert!(decoded.elements.is_empty());
     for bytes in [b"APR1 of a document".to_vec(), sheet] {

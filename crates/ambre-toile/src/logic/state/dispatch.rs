@@ -112,6 +112,7 @@ impl ToileState {
             ToileCommand::RotateElement { id, radians } => self.rotate_element(&id, radians),
             ToileCommand::RestyleElements { ids, style } => self.restyle_elements(&ids, style),
             ToileCommand::DeleteElements { ids } => self.delete_elements(&ids),
+            ToileCommand::CutElements { ids } => self.cut_elements(&ids),
             ToileCommand::SetText { id, base, text } => self.set_text(&id, &base, &text),
             ToileCommand::FormatText { ids, edit } => self.format_text(&ids, &edit),
             ToileCommand::LockElements { ids, lock } => self.lock_elements(&ids, lock),
@@ -207,9 +208,9 @@ impl ToileState {
                 to,
                 anch,
             } => self.retarget_connector(id, endpoint, to, anch),
-            ToileCommand::DeleteConnector { id } => self.delete_connector(id),
+            ToileCommand::DeleteNodes { nodes } => self.delete_nodes(nodes),
             ToileCommand::SetLink { id, link } => self.set_link(&id, link),
-            ToileCommand::RestyleConnector { id, style } => self.restyle_connector(id, style),
+            ToileCommand::RestyleConnectors { ids, style } => self.restyle_connectors(&ids, &style),
             ToileCommand::SetConnectorLabel { id, base, text } => {
                 self.set_connector_label(id, &base, &text)
             }
@@ -231,7 +232,7 @@ impl ToileState {
                 ambre_core::StopCause::ConverterUnavailable,
             ),
             ToileCommand::SplitNote { id } => self.split_note(&id),
-            ToileCommand::PasteElements { payload, at } => self.paste_elements(&payload, at),
+            ToileCommand::PasteElements { payload, at } => self.paste_elements(payload, at),
             ToileCommand::DuplicateElements { ids, delta } => self.duplicate_elements(&ids, delta),
             ToileCommand::Find {
                 query,

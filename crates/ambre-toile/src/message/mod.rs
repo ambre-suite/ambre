@@ -43,6 +43,8 @@ mod layout;
 mod link;
 /// The marker of each item of the lists of a body.
 mod markers;
+/// The frame that takes a dropped element.
+mod placement;
 /// The ephemeral presence of a user.
 mod presence;
 /// The deck, the playback and the Smart Animate snapshots.
@@ -64,8 +66,8 @@ pub use args::{
     End, FindOptions, FindResults, ImportSlot, InitContent, MediaRef, TextDelta, ZOrder, ZTarget,
 };
 pub use clipboard::{
-    ClipBytes, ClipConnector, ClipElement, ClipMembership, ClipSlot, ClipValue, ClipboardPayload,
-    ConnectorKey, ElementKey, ThreadMessage,
+    ClipBytes, ClipConnector, ClipElement, ClipFile, ClipMembership, ClipPicture, ClipSlot,
+    ClipValue, ClipboardPayload, ConnectorKey, ElementKey, ThreadMessage,
 };
 pub use command::{ElementCreation, LockState, TextPaste, ToileCommand};
 pub use comments::{CommentAnchor, CommentMessage, CommentPin, CommentSummary, CommentThread};
@@ -89,6 +91,7 @@ pub use interop::{
 pub use layout::{Align, AlignOp, AutoLayout, Direction, Padding, Sizing};
 pub use link::{AddressError, LinkTarget, WebAddress, link_url};
 pub use markers::list_markers;
+pub use placement::{Placed, Side};
 pub use presence::{PresencePayload, PresenceUpdate};
 pub use present::{
     Broadcast, DeckFrame, DeckView, FrameSnapshot, PageTheme, PlaybackState, PresentFocus,
