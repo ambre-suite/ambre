@@ -82,7 +82,15 @@ fn hiders(
     let tree = document::blocks(doc);
     let nodes: HashMap<_, _> = blocks
         .iter()
-        .filter_map(|block| Some((tree.get_meta(*block).ok()?.id(), *block)))
+        .filter_map(|block| {
+            let meta = tree.get_meta(*block).ok()?;
+            let node = meta.id();
+            // A note stands beside the body, so its letters never go in a
+            // paragraph (`PROSE-FEAT-070`).
+            let fields = document::Fields::<document::NodeKey>::new(meta);
+            let note = document::read_bool(&fields, document::NodeKey::Note) == Some(true);
+            (!note).then_some((node, *block))
+        })
         .collect();
     let mut out: BTreeMap<TreeID, VersionVector> = BTreeMap::new();
     for (peer, end) in doc.oplog_vv().iter() {

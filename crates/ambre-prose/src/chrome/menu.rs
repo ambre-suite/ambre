@@ -9,8 +9,8 @@ use ambre_core::{Commands, StaticKey};
 
 use crate::ui::annotate::SpellingMenu;
 use crate::ui::commands::{
-    COMMANDS, CONTEXT_MENU, COPY, CUT, MENU_CLIPBOARD, MENU_GROUP_ENDS, SPELLING_COMMANDS,
-    SpellingRow, TABLE_CONTEXT_MENU, spelling_rows,
+    COMMANDS, CONTEXT_MENU, COPY, CUT, DELETE_FOOTNOTE, MENU_CLIPBOARD, MENU_GROUP_ENDS, NOTE_MENU,
+    SPELLING_COMMANDS, SpellingRow, TABLE_CONTEXT_MENU, spelling_rows,
 };
 use crate::ui::panel::TableFocus;
 
@@ -95,6 +95,31 @@ pub fn context_entries(
     entries.push(MenuEntry::note(match selection {
         MenuSelection::Text => MenuNote::AfterClipboard,
         MenuSelection::Caret => MenuNote::ClipboardOnly,
+    }));
+    entries
+}
+
+/// The entries of the context menu in a note: those of the page, then the
+/// way back to its number and its deletion (`PROSE-UI-631`,
+/// `PROSE-UI-632`). While the user suggests changes, the deletion shows
+/// disabled: no suggestion can hold it.
+#[must_use]
+pub fn note_entries(
+    selection: MenuSelection,
+    spelling: Option<&SpellingMenu>,
+    mode: crate::message::EditMode,
+) -> Vec<MenuEntry> {
+    let mut entries = context_entries(selection, spelling);
+    entries.push(MenuEntry::separator());
+    let language = ambre_chrome::language();
+    entries.extend(NOTE_MENU.iter().filter_map(|&id| {
+        let command = ambre_commands::find(COMMANDS, id)?;
+        let mut entry = MenuEntry::command(command, &language);
+        if let Some(icon) = super::icon_of(command) {
+            entry = entry.icon(icon);
+        }
+        let off = id == DELETE_FOOTNOTE && mode == crate::message::EditMode::Suggesting;
+        Some(if off { entry.disabled() } else { entry })
     }));
     entries
 }

@@ -673,7 +673,7 @@ impl ProseView {
         // A drag held near an edge scrolls the page (`PROSE-UI-038`), and a
         // flick keeps it moving (`PROSE-UI-217`).
         if self.state.tick_autoscroll(now) | self.state.tick_fling(now) {
-            self.state.hovered = None;
+            self.state.leave_hover();
             self.publish_hover();
             self.publish_toolbar();
             self.dirty = true;

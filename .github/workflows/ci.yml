@@ -769,10 +769,14 @@ jobs:
           - engine: chrome
             part: murmure
             filter: 'murmure:: --skip murmure::tests::three_ --skip murmure::tests::a_member_ --skip murmure::tests::a_page_switch --skip murmure::tests::the_page_restarts --skip murmure::tests::a_participant'
-          # The document applications, about 14 min.
+          # The document applications, in two halves: together they passed the
+          # 40 min of the limit (run 51984626580).
           - engine: chrome
-            part: documents
-            filter: 'prose:: toile:: trame:: trame_grid:: settings:: store::'
+            part: prose
+            filter: 'prose::'
+          - engine: chrome
+            part: boards
+            filter: 'toile:: trame:: trame_grid:: settings:: store::'
           # Every other test, about 14 min.
           - engine: chrome
             part: rest

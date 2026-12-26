@@ -154,6 +154,10 @@ pub enum AnnotationIntent {
     /// Turn suggestion mode on when it is off, and off when it is on
     /// (`PROSE-UI-274`). The view knows the mode, so the chrome names none.
     ToggleSuggesting,
+    /// Delete a note no number reaches (`PROSE-UI-633`).
+    DeleteNote {
+        footnote_id: Id<ambre_core::id::Footnote>,
+    },
     /// Close the search, and leave its current match selected
     /// (`PROSE-UI-592`).
     CloseFind,
@@ -169,6 +173,10 @@ impl std::fmt::Debug for AnnotationIntent {
             Self::Focus { comment_id } => f
                 .debug_struct("Focus")
                 .field("comment_id", comment_id)
+                .finish(),
+            Self::DeleteNote { footnote_id } => f
+                .debug_struct("DeleteNote")
+                .field("footnote_id", footnote_id)
                 .finish(),
             Self::Reply { comment_id, text } => f
                 .debug_struct("Reply")
@@ -552,12 +560,15 @@ impl ProseUiState {
         }
     }
 
-    /// Track the pointer: the suggestion under it becomes the hovered one.
+    /// Track the pointer: the suggestion under it becomes the hovered one,
+    /// and a footnote call under it shows its note (`PROSE-UI-626`).
     /// Answers whether that changed.
     pub fn hover(&mut self, at: Point<Px<View>>) -> bool {
         let now = self.suggestion_at(at);
-        let changed = now != self.hovered;
+        let tip = self.hovered_note(at);
+        let changed = now != self.hovered || tip != self.note.tip;
         self.hovered = now;
+        self.note.tip = tip;
         changed
     }
 
@@ -661,6 +672,9 @@ impl ProseUiState {
             AnnotationIntent::Reject { suggestion_id } => {
                 self.hovered = None;
                 ProseCommand::Suggestion(SuggestionVerdict::Reject { suggestion_id })
+            }
+            AnnotationIntent::DeleteNote { footnote_id } => {
+                ProseCommand::DeleteFootnote { footnote_id }
             }
             AnnotationIntent::CloseFind => {
                 self.select_match();

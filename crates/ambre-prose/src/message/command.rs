@@ -545,11 +545,6 @@ pub enum ProseCommand {
         pos: Pos<DocChar>,
         note_text: String,
     },
-    /// Rewrite a note's body.
-    EditFootnote {
-        footnote_id: Id<Footnote>,
-        new_text: String,
-    },
     /// Remove a note and every call to it (`PROSE-FEAT-070`).
     DeleteFootnote {
         footnote_id: Id<Footnote>,

@@ -139,8 +139,8 @@ pub struct BandFrame {
     pub size: (Px<View>, Px<View>),
     /// The width and the height of the canvas, which clips the frame.
     pub canvas: (Px<View>, Px<View>),
-    /// Where the hint of an empty band starts, and how tall its line is.
-    pub hint: Option<(Point<Px<View>>, Px<View>)>,
+    /// The hint of an empty band.
+    pub hint: Option<crate::ui::note::LineHint>,
     /// The body of each page in view, which a veil makes paler.
     pub bodies: Vec<BodyBox>,
 }
@@ -658,8 +658,8 @@ impl ProseUiState {
         let hint = empty.then(|| self.run_of(block)).flatten().map(|run| {
             let caret = run.caret_box_at(Pos::<RunChar>::ZERO, self.caret_affinity);
             let x = left + run.indent() + Px::<Doc>::new(caret.x0 as f32);
-            let tall = Px::<View>::new((caret.y1 - caret.y0) as f32 * self.viewport.scale());
-            (point(x, slot.top + Px::<Doc>::new(caret.y0 as f32)), tall)
+            let at = point(x, slot.top + Px::<Doc>::new(caret.y0 as f32));
+            self.line_hint(run, at)
         });
         Some(BandFrame {
             focus,

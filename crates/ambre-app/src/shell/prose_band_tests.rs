@@ -130,7 +130,7 @@ async fn the_page_number_row_numbers_the_footer() {
 }
 
 /// `PROSE-UI-610`, `CHROME-709`: in a header the entries of the picture, the
-/// table and the separator are off, and each name says why.
+/// table, the separator and the footnote are off, and each name says why.
 #[wasm_bindgen_test]
 async fn the_entries_of_a_block_are_off_in_a_header() {
     let off = ".ambre-creation-bar button:disabled";
@@ -143,7 +143,7 @@ async fn the_entries_of_a_block_are_off_in_a_header() {
         .iter()
         .filter_map(|el| el.get_attribute("aria-label"))
         .collect();
-    assert_eq!(names, ["A header, a footer and a note hold text only"; 3]);
+    assert_eq!(names, ["A header, a footer and a note hold text only"; 4]);
     page.press_key("Escape", NONE).await;
     assert_eq!(page.count(off), 0);
 }
