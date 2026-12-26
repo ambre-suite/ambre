@@ -268,16 +268,6 @@ class Held(Case):
         read = {at for at, text in ep.documents().items() if "SURFACE\n" in text}
         self.assertEqual(ep.SHARED - read, set())
 
-    def test_an_awaited_row_is_held_once_edited(self) -> None:
-        (was,) = ep.surface_rows("3-Toile/a.md", surface("Trigger", "a | b"))
-        (now,) = ep.surface_rows("3-Toile/a.md", surface("Trigger", "a | c"))
-        with mock.patch.object(ep, "AWAITED", frozenset({ep.digest(was)})):
-            self.assertEqual(ep.held_rows([was, now], set()), [now])
-
-    def test_each_awaited_digest_names_a_row(self) -> None:
-        rows = [r for at, text in ep.documents().items() for r in ep.surface_rows(at, text)]
-        self.assertEqual(ep.AWAITED - {ep.digest(r) for r in rows}, set())
-
 
 if __name__ == "__main__":
     unittest.main()

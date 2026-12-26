@@ -249,7 +249,7 @@ is the format's (`TOILE-029`), and the frame is the place the code applies it (`
 
 | Trigger | Sends |
 |---|---|
-| the frame tool, dragged on the board | `CreateElement` with the frame kind (`features/ambre-spec-toile-tools.md`) |
+| the frame tool, dragged on the board | `CreateElement` with the frame kind (`TOILE-UI-549`, `features/ambre-spec-toile-tools.md`) |
 | a drag, a nudge or an alignment that ends over a frame | the command of that gesture, which also writes the membership (`TOILE-339`) |
 | a press on a frame's title | nothing: the selection is the view's own (`TOILE-254`, `TOILE-256`) |
 | a double-click on a frame's title | `RenameFrame`, once the edit closes (`TOILE-261`, `TOILE-262`) |
