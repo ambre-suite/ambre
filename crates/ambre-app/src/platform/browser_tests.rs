@@ -201,6 +201,7 @@ fn keydown_reads_editable(tag: &str, content_editable: Option<&str>) -> bool {
 /// not. The decision is read off the event target, not passed in.
 #[wasm_bindgen_test]
 fn a_key_typed_into_a_field_reads_as_typing() {
+    drop_left_pipes(&leptos::prelude::document());
     assert!(keydown_reads_editable("input", None));
     assert!(keydown_reads_editable("textarea", None));
     assert!(keydown_reads_editable("div", Some("true")));
@@ -514,6 +515,15 @@ fn a_pipe_that_is_not_typing_gives_its_keys_to_the_keymap() {
     pipe.element().remove();
 }
 
+/// Takes the pipes earlier tests left off the page. A character off the pipe
+/// reads the one pipe of the page (`CHROME-696`).
+fn drop_left_pipes(document: &web_sys::Document) {
+    let selector = format!("[{}]", ambre_canvas::TYPING_ATTR.as_str());
+    while let Some(pipe) = document.query_selector(&selector).expect("a selector") {
+        pipe.remove();
+    }
+}
+
 /// `CHROME-696`: after a press of a control, the pipe of the page still says
 /// whether a character is text. A chord is a command from there.
 #[wasm_bindgen_test]
@@ -522,6 +532,7 @@ fn a_character_off_the_pipe_is_text_when_the_pipe_takes_text() {
         .and_then(|w| w.document())
         .expect("a document");
     let body = document.body().expect("a body");
+    drop_left_pipes(&document);
     let button = document.create_element("button").expect("a button");
     body.append_child(&button).expect("attached");
     assert!(!reads_editable(&button, "n", false), "a page with no pipe");

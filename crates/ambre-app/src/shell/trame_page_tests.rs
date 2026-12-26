@@ -44,6 +44,12 @@ pub(super) struct Page {
     mirror: crate::chrome_mirror::ChromeMirror,
     anchor: crate::anchor::AnchorMirror,
     commands: super::CommandPath,
+    /// The chords of the page, off the document when the page drops.
+    _chords: Option<crate::platform::ChordListeners>,
+    /// The owner of the shell. Its cleanup takes the listeners of the shell
+    /// off the window, or each later test would hear them.
+    owner: Owner,
+    shell: Option<Box<dyn std::any::Any>>,
     filter_open: ambre_canvas::FilterOpenPublisher,
     list_open: ambre_canvas::ListOpenPublisher,
     fonts: ambre_draw::FontContext,
@@ -60,6 +66,8 @@ pub(super) struct Page {
 
 impl Drop for Page {
     fn drop(&mut self) {
+        self.shell.take();
+        self.owner.cleanup();
         clear_body();
         set_address(&self.address);
     }
@@ -223,7 +231,8 @@ impl Page {
         let mark = document().create_element("i").unwrap();
         mark.set_attribute("data-trame-page", "").unwrap();
         body.append_child(&mark).unwrap();
-        super::mount_shell(super::ShellWiring {
+        let owner = Owner::new();
+        let wiring = super::ShellWiring {
             to_logic: outbox.clone(),
             clipboard_paste: paste_tx,
             raf: ambre_canvas::RafControl::new(),
@@ -257,7 +266,8 @@ impl Page {
             sheets,
             trame,
             toile: toile_signals(cover),
-        });
+        };
+        let mounted = owner.with(|| super::mounted_shell(wiring)).unwrap();
         read(&status).update(|s| {
             s.hydrating = crate::Hydration::Idle;
             s.connected = ambre_core::LinkState::Connected;
@@ -300,7 +310,7 @@ impl Page {
         let commands = read(&commands);
         let mut keymap = Keymap::new();
         trame_chrome::bind_keys(&mut keymap);
-        crate::platform::install_command_keys(keymap, commands.clone());
+        let chords = crate::platform::command_keys(keymap, commands.clone());
         let (trame_panels, toile_panels, _) = read(&relays);
         let mut page = Self {
             state,
@@ -319,6 +329,9 @@ impl Page {
             },
             anchor: crate::anchor::AnchorMirror::new(anchor_pub, read(&anchor)),
             commands,
+            _chords: chords,
+            owner,
+            shell: Some(Box::new(mounted)),
             filter_open,
             list_open,
             fonts: ambre_draw::FontContext::new(),
@@ -703,6 +716,14 @@ impl Page {
                 )
             })
             .collect()
+    }
+
+    /// Closes the open dialog of the page, and lets its close be heard.
+    pub(super) async fn close_dialog(&mut self) {
+        let dialog: web_sys::HtmlDialogElement =
+            self.all("dialog[open]").remove(0).dyn_into().unwrap();
+        dialog.close();
+        self.settle().await;
     }
 
     /// The document the page shows.

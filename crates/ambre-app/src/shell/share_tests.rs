@@ -152,6 +152,9 @@ async fn the_share_dialog_asks_for_the_members_then_for_the_key_of_an_invitee() 
     };
     assert_eq!(*document_id, id);
     assert_eq!(*invitee_email, ambre_bus::Email::from("bob@example.org"));
+    // The hold of an open modal outlives the page, and the tests that follow
+    // would run under it.
+    page.close_dialog().await;
 }
 
 /// `SYNC-245`: the dialog shows the link of the last invite of the
