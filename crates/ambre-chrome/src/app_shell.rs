@@ -201,9 +201,15 @@ pub fn AppShell(
     let shown = |row: RowShown| row == RowShown::Shown;
     let sidebar_open = sidebar_open.unwrap_or_else(|| RwSignal::new(crate::Openness::Open));
     let folded = move || sidebar_open.get() == crate::Openness::Closed;
+    let header_node = NodeRef::new();
+    crate::keyboard::hold_in_sight(header_node);
     view! {
         <div class="ambre-shell">
-            <header class="ambre-header">{(header.children)()}</header>
+            // A phone may scroll the page under its keyboard. The header comes
+            // down with the part a person sees (`CHROME-716`).
+            <header class="ambre-header" node_ref=header_node>
+                {(header.children)()}
+            </header>
             {shown(rows.toolbar).then(|| view! { <div class="ambre-commandbar">{(toolbar.children)()}</div> })}
             {formula_bar
                 .filter(|_| shown(rows.formula_bar))

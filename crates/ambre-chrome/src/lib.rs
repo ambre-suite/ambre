@@ -145,8 +145,8 @@ pub use format::{
 pub use gallery::Gallery;
 pub use handler::{CommandHandler, FileAccept, FilePick, KeyRoute, KeyTarget, ShellAction};
 pub use header::{
-    CommandSearch, HeaderMenu, MenuRequest, PrimaryButton, SEARCH_LABEL, Selection, show_export,
-    take_export_request,
+    CommandSearch, HeaderMenu, HistoryButtons, HistoryReach, MenuRequest, PrimaryButton,
+    SEARCH_LABEL, Selection, show_export, take_export_request,
 };
 pub use kit::{
     Choice, ColourField, ColourLayout, CommandButton, Field, FieldLength, FontField, Labelled,

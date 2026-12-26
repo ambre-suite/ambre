@@ -66,7 +66,7 @@ pub(super) const SUGGEST_CHANGES_TITLE: ambre_commands::TitleWords =
     ambre_commands::words!("Suggest changes");
 
 pub(super) const FIND_TITLE: ambre_commands::TitleWords =
-    ambre_commands::words!("Find and replace");
+    ambre_commands::words!("Find and replace...");
 
 pub(super) const REPLACE_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Replace");
 

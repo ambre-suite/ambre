@@ -14,10 +14,11 @@
 // ============================================================================
 
 use crate::message::{Broadcast, PresentMode, SlidePosition};
+use ambre_commands::CommandTitle;
 use ambre_core::Utf16;
 use ambre_core::id::{Id, User};
 use ambre_core::index::Pos;
-use ambre_core::{Commands, StaticKey};
+use ambre_core::{Commands, StaticKey, Validated};
 use ambre_core::{Px, View};
 use leptos::html;
 use leptos::prelude::*;
@@ -347,12 +348,7 @@ pub fn PresenterPanel(
                             aria-label=ambre_commands::tr!("Let co-editors follow")
                             aria-pressed=move || if broadcasting.get().is_on() { "true" } else { "false" }
                             on:click=move |_| {
-                                let next = if broadcasting.get().is_on() {
-                                    Broadcast::Private
-                                } else {
-                                    Broadcast::Broadcasting
-                                };
-                                on_intent.run(PresenterIntent::ToggleBroadcast(next))
+                                on_intent.run(PresenterIntent::ToggleBroadcast(other(broadcasting.get())))
                             }
                         >
                             {move || if broadcasting.get().is_on() {
@@ -522,12 +518,7 @@ pub fn PresentSplit(
                     role="menuitemcheckbox"
                     aria-checked=move || if live_start.get().is_on() { "true" } else { "false" }
                     on:click=move |_| {
-                        let next = if live_start.get_untracked().is_on() {
-                            Broadcast::Private
-                        } else {
-                            Broadcast::Broadcasting
-                        };
-                        on_intent.run(PresenterIntent::LiveStart(next));
+                        on_intent.run(PresenterIntent::LiveStart(other(live_start.get_untracked())));
                     }
                 >
                     {ambre_commands::tr!("Live: co-editors can follow")}
@@ -535,6 +526,32 @@ pub fn PresentSplit(
             </ambre_chrome::HeaderMenu>
         </div>
     }
+}
+
+/// The other side of a Live switch.
+pub(super) const fn other(live: Broadcast) -> Broadcast {
+    match live {
+        Broadcast::Broadcasting => Broadcast::Private,
+        Broadcast::Private => Broadcast::Broadcasting,
+    }
+}
+
+/// The title of the palette row that turns the Live switch, `None` for the
+/// `id` of any other command. It says the choice the switch holds, which the
+/// palette draws no other way (`TOILE-UI-583`).
+#[must_use]
+pub fn live_title(
+    id: StaticKey<Commands>,
+    live_start: RwSignal<Broadcast>,
+) -> Option<Validated<CommandTitle>> {
+    if id != crate::ui::menu_bar::PRESENT_LIVE {
+        return None;
+    }
+    let title = match live_start.get() {
+        Broadcast::Broadcasting => ambre_commands::words!("Present live: on"),
+        Broadcast::Private => ambre_commands::words!("Present live: off"),
+    };
+    Some(title.pick(&ambre_chrome::language()))
 }
 
 /// The motion the browser reports for this page (`TOILE-UI-474`).

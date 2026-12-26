@@ -462,10 +462,9 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
     color: var(--error);
 }
 
-/* Two entries show on a phone alone. Search for a command stands in for the
-   field of the header (`CHROME-297`), and Find and replace for its chord
-   (`CHROME-704`). A width query only adds (`CHROME-031`), so they start
-   hidden and the phone query restores them. */
+/* Search for a command shows on a phone alone: it stands in for the field of
+   the header (`CHROME-297`). A width query only adds (`CHROME-031`), so it
+   starts hidden and the phone query restores it. */
 .ambre-menu-phone {
     display: none;
 }
@@ -756,6 +755,44 @@ body:has(.ambre-doc-gone) .ambre-content > .ambre-phone-sheet {
 @media (min-width: 600px) {
     .ambre-header .ambre-peers {
         display: flex;
+    }
+}
+
+/* Undo and Redo, on a phone alone (`CHROME-713`). Each target is 44 px wide
+   and tall round a small glyph, so the group takes back the gaps beside it. A
+   disabled button lets the press through to the group, which keeps the focus
+   and the keyboard. */
+.ambre-header-history {
+    display: none;
+}
+
+@media (max-width: 599px) {
+    .ambre-header-history {
+        display: inline-flex;
+        flex: none;
+        margin: 0 calc(-1 * var(--space-4));
+    }
+
+    .ambre-header-history > .ambre-icon-button {
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border-color: transparent;
+        background: transparent;
+    }
+
+    .ambre-header-history > .ambre-icon-button:disabled {
+        pointer-events: none;
+    }
+}
+
+/* A header the keyboard scrolled away comes down over the page
+   (`CHROME-716`). It sits under the bars that rest on the keyboard. A wider
+   window keeps its header: a pinch there scrolls the same viewport. */
+@media (max-width: 599px) {
+    .ambre-header-lowered {
+        position: relative;
+        z-index: 40;
     }
 }
 
@@ -12794,15 +12831,13 @@ body.ambre-show-laser canvas {
     cursor: pointer;
 }
 
-/* Present in the header of a board, a split button: the face starts the
-   show, the arrow opens its menu (`TOILE-UI-493`). Outlined, so Share stays
-   the one primary button of the header. */
+/* Present in the header of a board: the face starts the show
+   (`TOILE-UI-493`). The narrow layout is the base, and a phone shows the
+   glyph alone, as the mockup draws it (`TOILE-UI-582`). */
 .ambre-present-split {
     display: inline-flex;
     align-items: stretch;
-    height: var(--control-lg);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-md);
+    height: var(--control);
 }
 .ambre-present-go,
 .ambre-present-menu .ambre-header-menu-button {
@@ -12818,16 +12853,18 @@ body.ambre-show-laser canvas {
     cursor: pointer;
 }
 .ambre-present-go {
-    padding: 0 var(--space-5);
-    border-radius: var(--radius-md) 0 0 var(--radius-md);
+    justify-content: center;
+    width: var(--control);
+    padding: 0;
+    border-radius: var(--radius-md);
 }
 .ambre-present-play {
     color: var(--accent);
     font-size: var(--font-xs);
 }
+.ambre-present-go > span:last-child,
 .ambre-present-menu {
-    position: relative;
-    display: inline-flex;
+    display: none;
 }
 .ambre-present-menu .ambre-header-menu-button {
     height: 100%;
@@ -12842,6 +12879,31 @@ body.ambre-show-laser canvas {
 .ambre-present-menu .ambre-header-menu-list {
     left: auto;
     right: 0;
+}
+
+/* A wider window adds the word, and the arrow that opens the menu. The split
+   button is outlined, so Share stays the one primary button of the header. */
+@media (min-width: 600px) {
+    .ambre-present-split {
+        height: var(--control-lg);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-md);
+    }
+
+    .ambre-present-go {
+        width: auto;
+        padding: 0 var(--space-5);
+        border-radius: var(--radius-md) 0 0 var(--radius-md);
+    }
+
+    .ambre-present-go > span:last-child {
+        display: inline;
+    }
+
+    .ambre-present-menu {
+        position: relative;
+        display: inline-flex;
+    }
 }
 
 /* The offer to follow again floats over the show, at the top, on the dark

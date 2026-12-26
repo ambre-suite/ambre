@@ -241,7 +241,7 @@ bound holds each field on its own, so the far edge of a box can reach twice the 
 | a creation tool released on the board | `CreateElement` with the tool's kind (`TOILE-UI-008`, `features/ambre-spec-toile-tools.md`) |
 | a drag on a selection | `MoveElements` once, on release (`TOILE-UI-008`) |
 | a drag on a corner or an edge handle | `ResizeElement` once, on release (`TOILE-UI-008`) |
-| a drag on the rotate handle of a group, or the angle field of the context panel | `RotateElement` once, on release or on commit |
+| a drag on the rotate handle of a group, or the angle field of the context panel | `RotateElement` once, on release or on commit (`TOILE-UI-008`) |
 | `Delete` or `Backspace` | `DeleteElements` over the selection (`TOILE-UI-545`) |
 | an arrow key, alone or with `Shift` or `Ctrl` | `MoveElements` by one world unit, or ten, or along the grid while the user keeps the snap on (`TOILE-UI-426`) |
 | the style controls | `RestyleElements` (`features/ambre-spec-toile-styles.md`) |

@@ -17,9 +17,10 @@
 //! the user to wait, and the page leaves it out.
 //!
 //! The palette names the home of a command as the place to find it (`CHROME-008`).
-//! So a command its home does not show is refused, unless a `gap` line names the
-//! command and says why. A `gap` line whose command its home now shows is refused
-//! too. A line that starts with `in` and a region names a menu of that region.
+//! So a command its home does not show is refused, unless the application lists
+//! it in `UNTAGGED`: the palette then names no region. A listed command that its
+//! home shows is refused too. The map names each such list by a `gap` line. A
+//! line that starts with `in` and a region names a menu of that region.
 //!
 //! The pages are generated, so a page that differs is refused.
 
@@ -60,7 +61,7 @@ enum Kind {
     Button,
     /// The code runs a command, or lists some for another end.
     Nothing,
-    /// The home of the command does not show it, for the reason the line gives.
+    /// The list of the commands the palette tags with no home.
     Gap,
 }
 
@@ -80,7 +81,7 @@ impl Line<'_> {
     /// Whether the line starts with a place of the code, and not with the id of
     /// a command or with a region.
     fn names_a_place(&self) -> bool {
-        self.code.is_none() && self.kind != Kind::Gap && !self.start.starts_with(PART_OF)
+        self.code.is_none() && !self.start.starts_with(PART_OF)
     }
 }
 
@@ -182,11 +183,10 @@ pub fn judge(records: &Records, read: &dyn Fn(&str) -> Option<String>) -> Judgem
         ));
     }
     let mut said = BTreeSet::new();
-    let mut gaps = BTreeSet::new();
     let mut pages = BTreeMap::new();
     for app in Application::ALL {
         let features = features(records, app, &lines, &shown, &mut said);
-        problems.extend(home_defects(records, app, &lines, &shown, &mut gaps));
+        problems.extend(home_defects(records, app, &lines, &shown));
         if features.is_empty() {
             problems.push(format!(
                 "no compile gives a command table of {app}, so the gate fails closed"
@@ -203,17 +203,6 @@ pub fn judge(records: &Records, read: &dyn Fn(&str) -> Option<String>) -> Judgem
         pages.insert(page_path(app), page(app, &features, &values));
     }
     problems.extend(hand_defects(&lines, &said, read));
-    problems.extend(
-        lines
-            .iter()
-            .filter(|line| line.kind == Kind::Gap && !gaps.contains(&line.number))
-            .map(|line| {
-                format!(
-                    "{MAP}:{}: the home of {} shows it, or no palette lists it. Remove the line",
-                    line.number, line.start
-                )
-            }),
-    );
     for (path, page) in &pages {
         if read(path).as_ref() != Some(page) {
             problems.push(format!("{path} is stale. Run `just ways-in-write`"));
@@ -241,6 +230,7 @@ fn features<'a>(
                 said.insert(line.number);
             }
         }
+        seen.retain(|(kind, _)| *kind != Kind::Gap);
         if seen.iter().any(|(kind, _)| *kind == Kind::Nothing) {
             continue;
         }
@@ -257,17 +247,19 @@ fn features<'a>(
     features
 }
 
-/// The commands the palette sends to a home that does not show them. `gaps`
-/// takes the number of each line that says why one is so.
+/// The commands the palette sends to a home that does not show them, and the
+/// commands it tags with none though their home shows them.
 fn home_defects<'a>(
     records: &'a Records,
     app: Application,
     lines: &[Line<'a>],
     shown: &BTreeMap<(Application, &'a str), Shown<'a>>,
-    gaps: &mut BTreeSet<LineNo>,
 ) -> Vec<String> {
     let mut problems = Vec::new();
     for (table, id, title, rest) in entries(records, "way-command", app) {
+        if table != PALETTE_TABLE {
+            continue;
+        }
         let home = rest.first().copied().unwrap_or_default();
         let mut seen = shown.get(&(app, id)).cloned().unwrap_or_default();
         let bar = |line: &&Line<'_>| line.start.strip_prefix("home ") == Some(home);
@@ -276,17 +268,18 @@ fn home_defects<'a>(
             own.filter(|l| l.start == id || bar(l))
                 .map(|l| (l.kind, l.name)),
         );
-        if table != PALETTE_TABLE || home_shows(home, &seen, lines) {
-            continue;
-        }
-        match lines.iter().find(|l| l.kind == Kind::Gap && l.start == id) {
-            Some(line) => {
-                gaps.insert(line.number);
-            }
-            None => problems.push(format!(
-                "the palette of {app} says {title:?} ({id}) is in the {}, which does not show it",
-                region(home)
+        let untagged = seen.iter().any(|(kind, _)| *kind == Kind::Gap);
+        let region = region(home);
+        match (home_shows(home, &seen, lines), untagged) {
+            (false, false) => problems.push(format!(
+                "the palette of {app} says {title:?} ({id}) is in the {region}, which does not \
+                 show it. Show it there, or add it to UNTAGGED"
             )),
+            (true, true) => problems.push(format!(
+                "the {region} of {app} shows {title:?} ({id}). Take it out of UNTAGGED, so the \
+                 palette says so"
+            )),
+            _ => {}
         }
     }
     problems
@@ -472,7 +465,7 @@ fn parse<'a>(text: &'a str, problems: &mut Vec<String>) -> Vec<Line<'a>> {
             continue;
         }
         // Two bars may show one command, and a region may hold several menus,
-        // each by a line of its own. A place and a gap take one line.
+        // each by a line of its own. A place takes one line.
         let line = Line {
             number,
             start,
@@ -482,9 +475,7 @@ fn parse<'a>(text: &'a str, problems: &mut Vec<String>) -> Vec<Line<'a>> {
         };
         let same = |other: &Line<'_>| {
             other.start == start
-                && (other.name == name
-                    || other.names_a_place() && line.names_a_place()
-                    || other.kind == Kind::Gap && kind == Kind::Gap)
+                && (other.name == name || other.names_a_place() && line.names_a_place())
         };
         if found.iter().any(same) {
             problems.push(format!("{MAP}:{number}: a second line for {start}"));

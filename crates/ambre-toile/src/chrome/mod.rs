@@ -86,7 +86,7 @@ mod launcher;
 pub use launcher::{DOC_TYPE, bind_keys, icon_of, new_doc_label, page_access};
 
 pub use palette::{ToolPalette, creation_run};
-pub use presenter::{FollowAgain, FollowChip, PresentSplit, PresenterPanel};
+pub use presenter::{FollowAgain, FollowChip, PresentSplit, PresenterPanel, live_title};
 pub use presenter_view::{PresenterRemote, PresenterScreen, PresenterView};
 pub use status::StatusBar;
 

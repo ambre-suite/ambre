@@ -12,10 +12,11 @@ pub(super) struct Wiring {
     /// The settings of the account once the settings document answers. The
     /// header glyph and the context panel follow them.
     pub(super) account_settings: RwSignal<Option<ambre_client_core::UserSettings>>,
-    /// Toile's Undo/Redo availability signals, resolved from its own store so the
-    /// menu bar disables the two rows from the Logic thread's `UndoState` alone
-    /// (`UNDO-006`).
+    /// Whether the history of the board holds an undo and a redo, as the Logic
+    /// thread last said. The header of a phone reads it (`UNDO-006`).
     pub(super) toile_toggles: toile_chrome::Toggles,
+    /// The same for the workbook.
+    pub(super) trame_toggles: trame_chrome::Toggles,
     /// The active cell's rich formatting, driving the formatting toolbar's
     /// font/size selects, colour pickers, alignment, number format, borders, wrap
     /// and underline controls (`trame-cell-styles`). Fed by `TrameEvent::StyleApplied`.

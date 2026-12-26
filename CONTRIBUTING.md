@@ -150,6 +150,7 @@ constrains, and the table below lists them.
 | `SRV-069` | The page that loads the client MUST be served cross-origin isolated in every deployment. | `ambre-spec-server.md` |
 | `CHROME-168` | On a phone, the context bar MUST NOT cover the menu the system raises over a selection. | `ambre-spec-shell.md` |
 | `CHROME-212` | On a phone, the context panel MUST take the place of the keyboard while it is open. | `ambre-spec-shell.md` |
+| `CHROME-717` | On a phone, Undo and Redo of the header MUST stay in reach while the keyboard is up. | `ambre-spec-shell.md` |
 | `ZK-040` | The page a deployment serves MUST be the build whose client digest the release of its commit publishes. | `ambre-spec-zero-knowledge.md` |
 <!-- end of the human-review rows -->
 

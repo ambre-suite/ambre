@@ -166,7 +166,8 @@ impl std::fmt::Debug for FindAsk {
 /// An act of the user, or an answer to one.
 #[derive(Clone)]
 pub enum FindMsg {
-    /// The panel opens, or changes its rows. A text fills the field.
+    /// The panel opens, or changes its rows. A text fills the field and is
+    /// searched at once, in a sheet too.
     Open(FindMode, Option<String>),
     Close,
     /// The arrow shows the replacement, or hides it.
@@ -215,8 +216,9 @@ impl FindState {
         match msg {
             FindMsg::Open(mode, text) => {
                 self.mode = Some(mode);
-                let text = text.filter(|text| !text.is_empty())?;
-                self.update(FindMsg::Query(text))
+                self.query = text.filter(|text| !text.is_empty())?;
+                self.found = None;
+                Some(FindAsk::Search(self.terms(), FindWalk::Fresh))
             }
             FindMsg::Close => {
                 self.mode.take()?;

@@ -17,7 +17,8 @@ use super::shell_header::shell_rows;
 use super::shell_header::{ShellHeader, rename_document, sheet_lead};
 use super::shell_reach::{ShellReach, shell_row_sink, toggle_theme};
 use super::tables::{
-    creation_bar, creation_bar_with, palette_command, palette_icon, palette_shell, palette_table,
+    creation_bar, creation_bar_with, history_reach, palette_command, palette_icon, palette_shell,
+    palette_table, palette_untagged,
 };
 use ambre_bus::DocType;
 use ambre_chrome::commands::{ClipboardWrite, PasteForm};
@@ -69,6 +70,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         theme_ctl,
         account_settings,
         toile_toggles,
+        trame_toggles,
         style_state,
         toasts,
         username,
@@ -561,7 +563,11 @@ pub(crate) fn AppRoot() -> impl IntoView {
     // sheet from the cell/header scope (`trame-context-menu`). Both return
     // `ambre_chrome::MenuEntry` rows, so one `<ContextMenu>` renders either.
     // The inserts of a sheet count the lines selected (`UI-THREAD-036`).
-    let counted_title = Callback::new(move |id| selection_ref.with(|now| now.counted_title(id)));
+    // The Live switch of a board says its choice in its title.
+    let counted_title = Callback::new(move |id| {
+        toile_chrome::live_title(id, live_start_toile)
+            .or_else(|| selection_ref.with(|now| now.counted_title(id)))
+    });
     let ctx_entries = Memo::new(move |_| {
         if boot_is_toile {
             toile_chrome::context_entries_for(&toile_ctx_scope.get())
@@ -784,24 +790,24 @@ pub(crate) fn AppRoot() -> impl IntoView {
     let ctx_title = (!boot_is_murmure).then_some(panel_content.title);
     let ctx_count = (!boot_is_murmure).then_some(panel_content.subtitle);
 
-    // The rows of the Ambre menu the page holds unavailable: the undo and the
-    // redo of a board report what the Logic thread holds (`UNDO-006`).
-    let ambre_menu_disabled = Signal::derive(move || {
-        if !boot_is_toile {
-            return Vec::new();
-        }
-        let off = |a: RwSignal<ambre_chrome::Availability>| {
-            a.get() == ambre_chrome::Availability::Disabled
-        };
-        [
-            (toile_chrome::UNDO, toile_toggles.undo_enabled),
-            (toile_chrome::REDO, toile_toggles.redo_enabled),
-        ]
-        .into_iter()
-        .filter(|(_, a)| off(*a))
-        .map(|(id, _)| id)
-        .collect()
-    });
+    // Whether the header of a phone offers an undo and a redo: what the Logic
+    // thread holds for the document of the page (`UNDO-006`).
+    let held = move |step: fn(&ambre_prose::chrome::History) -> ambre_chrome::Availability| {
+        Signal::derive(move || {
+            step(&match booted {
+                DocType::Toile => ambre_prose::chrome::History {
+                    undo: toile_toggles.undo_enabled.get(),
+                    redo: toile_toggles.redo_enabled.get(),
+                },
+                DocType::Trame => ambre_prose::chrome::History {
+                    undo: trame_toggles.undo_enabled.get(),
+                    redo: trame_toggles.redo_enabled.get(),
+                },
+                _ => prose_signals.history.get(),
+            })
+        })
+    };
+    let history = history_reach(booted, held(|h| h.undo), held(|h| h.redo));
     // A board's header offers Present, and a co-editor who presents live
     // by the name the member list holds.
     let presenter_name = Signal::derive(move || {
@@ -859,9 +865,9 @@ pub(crate) fn AppRoot() -> impl IntoView {
                     palette=palette_command(booted)
                     table=palette_table(booted)
                     on_command=on_command
-                    disabled=ambre_menu_disabled
                     booted=booted
                     properties=properties
+                    history=history
                     app_actions=app_actions.clone()
                 />
             }
@@ -1216,6 +1222,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         <ambre_chrome::CommandPalette
             open=palette_open
             table=palette_table(booted)
+            untagged=palette_untagged(booted)
             counted=Some(counted_title)
             icon=palette_icon(booted)
             on_command=on_command
@@ -1223,6 +1230,9 @@ pub(crate) fn AppRoot() -> impl IntoView {
             on_entry=on_palette_entry
             shell=palette_shell(booted)
             on_shell=on_shell_row
+            on_find=find.map(|port| Callback::new(move |text: ambre_core::search::FindText| {
+                port.open(ambre_chrome::FindMode::Find, Some(text.as_str().to_owned()));
+            }))
         />
         // Toile presenter overlay panel (toile-presentation): speaker notes +
         // navigation, shown while presentation mode is active. Visibility is
