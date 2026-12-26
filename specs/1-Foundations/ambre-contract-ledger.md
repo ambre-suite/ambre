@@ -21,14 +21,14 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**7420 rows: 7033 shipped, of which 18 loose. 387 unbuilt.**
+**7422 rows: 7034 shipped, of which 18 loose. 388 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2701 | 852 | 1196 | 1477 | 789 | 7015 |
+| `verified` | 2702 | 852 | 1196 | 1477 | 789 | 7016 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 18 |  |  |  |  | 18 |
-| `unimplemented` | 136 | 47 | 32 | 21 | 151 | 387 |
+| `unimplemented` | 137 | 47 | 32 | 21 | 151 | 388 |
 
 ## THE SHIPPED SIDE, PER DOCUMENT
 
@@ -38,7 +38,7 @@
 | :--- | ---: | ---: | ---: | ---: | ---: |
 | `ambre-spec-accessibility.md` | 17 | 16 | 16 |  | 1 |
 | `ambre-spec-adaptive-layout.md` | 9 | 7 | 7 |  | 2 |
-| `ambre-spec-architecture.md` | 152 | 151 | 142 | 9 | 1 |
+| `ambre-spec-architecture.md` | 153 | 152 | 143 | 9 | 1 |
 | `ambre-spec-broadcast.md` | 33 | 33 | 33 |  |  |
 | `ambre-spec-call-media.md` | 188 | 187 | 187 |  | 1 |
 | `ambre-spec-call-proofs.md` | 20 | 20 | 20 |  |  |
@@ -71,7 +71,7 @@
 | `ambre-spec-pdf-export.md` | 21 | 21 | 21 |  |  |
 | `ambre-spec-presence.md` | 18 | 17 | 17 |  | 1 |
 | `ambre-spec-profile.md` | 12 | 12 | 12 |  |  |
-| `ambre-spec-push.md` | 30 | 30 | 30 |  |  |
+| `ambre-spec-push.md` | 31 | 30 | 30 |  | 1 |
 | `ambre-spec-render-assets.md` | 39 | 36 | 36 |  | 3 |
 | `ambre-spec-residency.md` | 51 | 51 | 51 |  |  |
 | `ambre-spec-schema-version.md` | 20 | 20 | 20 |  |  |
@@ -217,7 +217,7 @@
 | :--- | :--- |
 | `ambre-spec-accessibility.md` | CHROME-006,022..029,065..070,652..653 |
 | `ambre-spec-adaptive-layout.md` | CHROME-030..034,056..058,117 |
-| `ambre-spec-architecture.md` | ARCH-001..152 |
+| `ambre-spec-architecture.md` | ARCH-001..153 |
 | `ambre-spec-broadcast.md` | SRV-010,042..051,072..073,087..089,097..099,102,161..162,164,166,183,185..186,237,258,269,301,350,488 |
 | `ambre-spec-call-media.md` | CALL-001..188 |
 | `ambre-spec-call-proofs.md` | PROOF-001..020 |
@@ -317,7 +317,7 @@
 | `ambre-spec-prose-undo.md` | PROSE-133..135; PROSE-UI-045,073..074 |
 | `ambre-spec-prose-viewport.md` | PROSE-UI-007,021..026,123..132,211..212,217..218,250..251,256,297..299,399..405,427..429,548..564 |
 | `ambre-spec-prose-word-count.md` | PROSE-FEAT-018,038..040,119..127,312,336,339 |
-| `ambre-spec-push.md` | PUSH-001..030 |
+| `ambre-spec-push.md` | PUSH-001..031 |
 | `ambre-spec-render-assets.md` | CANVAS-006..007,017..024,051..054,067..069,073,081,084,086..090,097,100..110,112..113 |
 | `ambre-spec-residency.md` | RESID-001..051 |
 | `ambre-spec-schema-version.md` | SCHEMA-001..020 |

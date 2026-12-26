@@ -10,8 +10,9 @@ mod bounds;
 #[cfg(test)]
 mod checks;
 #[cfg(test)]
-mod chrome;
+mod choices;
 #[cfg(test)]
+mod chrome;
 mod commands;
 #[cfg(test)]
 mod literals;

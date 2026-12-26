@@ -47,7 +47,8 @@
 //!
 //!   * `commands` reads the shipped Wasm build of the crates that declare or
 //!     send an application command, and refuses a variant no view sends
-//!     (`ARCH-148`, `commands.rs`). It judges nothing else.
+//!     (`ARCH-148`, `commands.rs`). It refuses a value no view builds and an
+//!     event no view reads too (`ARCH-153`, `choices.rs`). It judges nothing else.
 //!
 //! `--records <dir>` judges the records of an earlier run and compiles
 //! nothing, for a run by hand.
@@ -59,6 +60,8 @@ mod boundaries;
 mod cache;
 /// The change a run reads, from git and cargo.
 mod changes;
+/// The control of each value a command carries, the reader of each event.
+mod choices;
 /// The senders of each application command.
 mod commands;
 mod features;

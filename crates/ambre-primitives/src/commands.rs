@@ -17,6 +17,9 @@
 //! variant, when one does. A view must build that sibling, so the line shows
 //! a dead command and not a feature the user lacks.
 //!
+//! The file excuses the values and the events of `choices.rs` too, which this
+//! judge hands over.
+//!
 //! A line whose variant a view builds is stale, and so is a line that names no
 //! variant. The file only shrinks on its own.
 //!
@@ -27,6 +30,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::allowlist::LineNo;
+use crate::choices;
 use crate::records::Records;
 use crate::run::Compile;
 
@@ -67,20 +71,22 @@ pub fn shipped(line: &Compile) -> bool {
 
 /// Why a variant that no view builds stays.
 #[derive(Clone, Debug, PartialEq, Eq)]
-enum Cause {
+pub enum Cause {
     /// The Logic side alone sends it, for the reason the line gives.
     Engine,
     /// The open story that builds its control.
     Story(String),
+    /// The value serves another application, for the reason the line gives.
+    Apart,
 }
 
 /// What one line of the file says of its variant.
 #[derive(Debug)]
-struct Excuse {
-    line: LineNo,
-    cause: Cause,
+pub struct Excuse {
+    pub line: LineNo,
+    pub cause: Cause,
     /// The variant a view sends in place of this one.
-    sibling: Option<String>,
+    pub sibling: Option<String>,
 }
 
 /// Which side of the code builds a variant. A view counts over the engine,
@@ -101,7 +107,9 @@ pub fn judge(records: &Records, text: Option<&str>, roadmap: Option<&str>) -> Ve
         return vec![format!("cannot read {ROADMAP}")];
     };
     let open = open_stories(roadmap);
-    let (listed, mut problems) = parse(text);
+    let (lines, mut problems) = parse(text);
+    let (listed, others): (BTreeMap<_, _>, BTreeMap<_, _>) =
+        lines.into_iter().partition(|(name, _)| of_command(name));
     let declared: BTreeMap<&str, &str> = records
         .facts
         .iter()
@@ -159,18 +167,33 @@ pub fn judge(records: &Records, text: Option<&str>, roadmap: Option<&str>) -> Ve
                      {ROADMAP} carries that name"
                 ));
             }
+            (
+                Some(Excuse {
+                    line,
+                    cause: Cause::Apart,
+                    ..
+                }),
+                _,
+            ) => problems.push(format!(
+                "{COMMANDS}:{line}: {command} is a command of one application, so its cause is \
+                 not `apart`"
+            )),
             (Some(_), _) => {}
         }
     }
-    for (command, Excuse { line, sibling, .. }) in &listed {
+    let excused = listed.keys().map(String::as_str).collect();
+    problems.extend(choices::judge(records, &others, &excused, &open));
+    for (name, Excuse { line, sibling, .. }) in listed.iter().chain(&others) {
         if let Some(sibling) = sibling
             && built.get(sibling.as_str()) != Some(&Side::View)
         {
             problems.push(format!(
                 "{COMMANDS}:{line}: no view builds {sibling}, so nothing serves the page in \
-                 place of {command}"
+                 place of {name}"
             ));
         }
+    }
+    for (command, Excuse { line, .. }) in &listed {
         if !declared.contains_key(command.as_str()) {
             problems.push(format!(
                 "{COMMANDS}:{line} names no variant: {command}. Remove it"
@@ -178,6 +201,12 @@ pub fn judge(records: &Records, text: Option<&str>, roadmap: Option<&str>) -> Ve
         }
     }
     problems
+}
+
+/// Whether a line names a variant of a command type.
+fn of_command(name: &str) -> bool {
+    name.split_once("::")
+        .is_some_and(|(owner, _)| TYPES.contains(&owner))
 }
 
 /// The side that builds each command: by an expression, or by the call of a
@@ -262,9 +291,11 @@ fn parse(text: &str) -> (BTreeMap<String, Excuse>, Vec<String>) {
         let cause = match *cause {
             "engine" => Cause::Engine,
             "story" => Cause::Story((*reason).to_owned()),
+            "apart" => Cause::Apart,
             other => {
                 problems.push(format!(
-                    "{COMMANDS}:{number}: the cause {other:?} is neither `engine` nor `story`"
+                    "{COMMANDS}:{number}: the cause {other:?} is none of `engine`, `story` and \
+                     `apart`"
                 ));
                 continue;
             }
@@ -288,4 +319,4 @@ fn parse(text: &str) -> (BTreeMap<String, Excuse>, Vec<String>) {
 
 #[cfg(test)]
 #[path = "commands_tests.rs"]
-mod tests;
+pub mod tests;

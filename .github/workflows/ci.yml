@@ -193,8 +193,10 @@ jobs:
       # string, and the code rules still to move to the driver. It also holds
       # each patched crate of `vendor/` to the published crate plus its patch.
       - run: just crate-boundaries
-      # Each application command has a control that sends it, or a line of
-      # `ambre-commands.tsv` that says why. The driver reads the types (`ARCH-148`).
+      # Each application command, and each value it carries, has a control that
+      # sends it, and each event has a view that reads it. Else a line of
+      # `ambre-commands.tsv` says why. The driver reads the types (`ARCH-148`,
+      # `ARCH-153`).
       - run: just commands
       # Each `lib.rs` and `mod.rs` a table of contents, and a line budget per
       # production file (`ARCH-135`).

@@ -125,6 +125,26 @@ builds the command by hand stays green while the key of that command does nothin
 * a fourth field names the sibling a view sends in place of the variant, and the gate checks that a
   view builds it.
 
+**It finds a choice nobody can make, and an answer nobody reads** (`ARCH-153`). The same pass reads
+the values a sent command carries, and the events the page receives:
+* each value of each enum a command reaches through its fields is built by a control. The control
+  stands in a view of that application, in the chrome or in the launcher;
+* a pattern, a comparison and a derived impl build nothing. An arm that turns one value into another
+  counts when a view builds the first one. So a value copied back from an event is no control;
+* each event of the four applications and each `UiEvent` is read in a view, the chrome or the
+  launcher. An arm that does nothing reads none;
+* a line names a value after its application, `toile ShapeKind::Line`, or every value of a type,
+  `toile ClipValue::*`. The cause `apart` says the type serves another application, whose view builds
+  the value.
+
+What this half does not see, and a reviewer holds:
+* **A value one field sends and another never does.** `Cap::Arrow` counts once a control sets it at
+  the end of a connector, and no control sets it at the start.
+* A value a view builds to draw, name or test it, and never sends.
+* A field of an event no view reads, in an event that one reads. A trial of the fields gave false
+  alarms alone.
+* The events between the Logic thread and the Sync worker.
+
 Test code is what a test build compiles: `cfg(test)`, a test macro, an integration test, a bench
 and an example. A module name and a feature such as `test-helpers` mark none: a release build
 can compile either. A site is a field, a parameter, a return, a constant, a static, an alias or an
