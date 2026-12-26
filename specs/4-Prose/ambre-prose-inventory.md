@@ -40,8 +40,8 @@
 | `prose-word-count` | How many words, characters, paragraphs and pages the document holds, refreshed as it is written. | implemented | 16 |  |
 | `prose-cross-references` | A pointer from one place in the document to another: "see page 4", "see section 2.1", or a label the author chose. | partial | 18 |  |
 | `prose-headers-footers` | A band at the top of every page and a band at the bottom, each holding ordinary text. | partial | 28 |  |
-| `prose-images` | A picture in the document. | partial | 93 |  |
-| `prose-import-export` | A user opens a document that came from Word, from a web page or from a Markdown file. | partial | 147 |  |
+| `prose-images` | A picture in the document. | partial | 97 |  |
+| `prose-import-export` | A user opens a document that came from Word, from a web page or from a Markdown file. | partial | 148 |  |
 | `prose-page-rendering` | What a page looks like on the canvas. | partial | 53 |  |
 | `prose-slash-command` | Type a slash at the start of an empty line and a short list appears: a heading, a list, a table, a page break. | partial | 21 |  |
 | `prose-table-of-contents` | A list of the document's headings, with the page each one starts on. | partial | 17 |  |
@@ -50,4 +50,4 @@
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**34 features: 23 implemented, 10 partial, 1 design-only. 1480 contract rows, 0 loose.**
+**34 features: 23 implemented, 10 partial, 1 design-only. 1485 contract rows, 0 loose.**

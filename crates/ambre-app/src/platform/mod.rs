@@ -9,7 +9,7 @@
 use super::*;
 use ambre_chrome::commands::PasteForm;
 pub(crate) use clipboard::{
-    async_clipboard, open_file_picker, paste_from_clipboard, read_clipboard_blob,
+    async_clipboard, file_bytes, open_file_picker, paste_from_clipboard, read_clipboard_blob,
 };
 pub(crate) use file_open::{OpenedFile, open_ambre_file_picker, open_plaintext_container};
 

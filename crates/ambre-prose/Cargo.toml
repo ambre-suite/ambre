@@ -87,7 +87,7 @@ ambre-chrome = { path = "../ambre-chrome" }
 # applications' chrome already ships.
 icondata = { workspace = true }
 leptos = { workspace = true }
-web-sys = { workspace = true }
+web-sys = { workspace = true, features = ["DataTransferItem", "DataTransferItemList"] }
 
 [dev-dependencies]
 # `Seq::nth` for a test that names a count. Test builds alone, held by

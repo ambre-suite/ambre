@@ -9,10 +9,9 @@ use wasm_bindgen::closure::Closure;
 pub(crate) fn install_file_drop_guard() {
     let document = leptos::prelude::document();
     let cb = Closure::<dyn FnMut(web_sys::DragEvent)>::new(|e: web_sys::DragEvent| {
-        let Some(data) = e.data_transfer().filter(carries_files) else {
-            return;
-        };
-        if !e.default_prevented() {
+        if let Some(data) = files_dragged(&e)
+            && !e.default_prevented()
+        {
             e.prevent_default();
             // The pointer says that nothing takes the file here.
             data.set_drop_effect("none");
@@ -24,10 +23,11 @@ pub(crate) fn install_file_drop_guard() {
     cb.forget();
 }
 
-/// Whether a drag carries files. A text dragged into a field of the page
-/// keeps its default.
-pub(crate) fn carries_files(data: &web_sys::DataTransfer) -> bool {
-    data.types().includes(&"Files".into(), 0)
+/// What a drag carries, when it carries files. A text dragged into a field of
+/// the page keeps its default.
+pub(crate) fn files_dragged(e: &web_sys::DragEvent) -> Option<web_sys::DataTransfer> {
+    let data = e.data_transfer()?;
+    data.types().includes(&"Files".into(), 0).then_some(data)
 }
 
 /// The unit tests of this module.

@@ -183,6 +183,7 @@ impl fmt::Debug for ProseCommand {
                 data,
                 alt,
             } => fields!("InsertImageFile", parent_id, after_id, data, alt),
+            Self::InsertPictures { place, files } => fields!("InsertPictures", place, files),
             Self::ResizeImage {
                 block_id,
                 size,
@@ -453,6 +454,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::UpdateTocConfig { .. }
             | Self::InsertImage { .. }
             | Self::InsertImageFile { .. }
+            | Self::InsertPictures { .. }
             | Self::ResizeImage { .. }
             | Self::SetImageAlign { .. }
             | Self::SetImageAlt { .. }
@@ -632,7 +634,9 @@ impl ProseCommand {
             Self::StepTableCell { .. } => "moving to another cell",
             Self::InsertToc { .. } => "inserting a table of contents",
             Self::UpdateTocConfig { .. } => "changing the table of contents",
-            Self::InsertImage { .. } | Self::InsertImageFile { .. } => {
+            Self::InsertImage { .. }
+            | Self::InsertImageFile { .. }
+            | Self::InsertPictures { .. } => {
                 return Self::INSERT_IMAGE_NAME;
             }
             Self::ResizeImage { .. } => "resizing the picture",

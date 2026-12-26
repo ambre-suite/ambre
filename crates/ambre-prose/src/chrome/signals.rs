@@ -144,6 +144,9 @@ pub struct ProseSignals {
     pub table_picker: RwSignal<Option<ambre_core::Point<ambre_core::Px<ambre_core::View>>>>,
     /// A press of the size picker, until the view drains it.
     pub table_pick: RwSignal<Option<crate::ui::table_picker::TablePick>>,
+    /// The steps of a drag of files over the page, in order, until the view
+    /// drains them (`PROSE-UI-599`).
+    pub file_drag: RwSignal<Vec<crate::ui::file_drag::FileDrag>>,
     /// The size the open picker shows, which Enter takes. `None` while no
     /// picker is drawn (`PROSE-UI-501`).
     pub picker_size: RwSignal<
@@ -252,6 +255,7 @@ impl ProseSignals {
             cell_bar: RwSignal::new(None),
             table_picker: RwSignal::new(None),
             table_pick: RwSignal::new(None),
+            file_drag: RwSignal::new(Vec::new()),
             picker_size: RwSignal::new(None),
             table_room: RwSignal::new(crate::ui::table_picker::TableRoom::Open),
             cell_reading: RwSignal::new(None),

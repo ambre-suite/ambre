@@ -9,7 +9,7 @@ use super::find::FindOptions;
 use super::interop::ProseInterop;
 use super::mark::MarkValue;
 use super::paragraph::{Align, AspectLock, ParagraphStyle};
-use super::picture::{DisplaySize, ImageAlign};
+use super::picture::{DisplaySize, DropPlace, ImageAlign};
 use super::presence::{CaretAudience, CursorPosition};
 use super::suggestion::SuggestionVerdict;
 use super::table::{
@@ -325,14 +325,19 @@ pub enum ProseCommand {
         alt: ambre_core::Validated<ambre_core::AltText>,
         size: DisplaySize,
     },
-    /// A picture from a file the reader chose. The Logic thread checks and
-    /// decodes it, then stores it through the media flow. The block is
-    /// written once the address comes back (`PROSE-FEAT-316`).
+    /// A picture from a file the reader chose, checked in the Logic thread.
+    /// The media flow stores it before the block is written (`PROSE-FEAT-316`).
     InsertImageFile {
         parent_id: Option<BlockId>,
         after_id: Option<BlockId>,
         data: ambre_core::Payload<ambre_client_core::FileBytes>,
         alt: ambre_core::Validated<ambre_core::AltText>,
+    },
+    /// The pictures of one drop, which land together in the order of the files
+    /// (`PROSE-FEAT-494`). No `place` stands for the block of the caret.
+    InsertPictures {
+        place: Option<DropPlace>,
+        files: Vec<ambre_core::Payload<ambre_client_core::FileBytes>>,
     },
     /// Validates, clamps, then writes the display size (`PROSE-FEAT-058`,
     /// `PROSE-FEAT-059`).

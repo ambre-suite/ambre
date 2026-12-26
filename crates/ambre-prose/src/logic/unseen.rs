@@ -143,23 +143,23 @@ fn into_the_join(
     };
     // The text the peer carried: the paragraphs without the letters it had
     // not seen, one after the other.
-    let mut carried = Vec::new();
+    let mut carried = Letters::default();
     let mut found = Vec::new();
     for block in &near.taken {
         let spans = unseen.remove(block).unwrap_or_default();
         let mut at = Pos::<DocChar>::ZERO;
-        for letter in Letters::of(doc, block).0 {
+        let text = Letters::of(doc, block);
+        while at < text.len().as_end() {
             match spans.iter().find(|span| span.start <= at && at < span.end) {
                 Some(span) if span.start == at => {
-                    found.push((*block, *span, Len::<DocChar>::of(carried.len())));
+                    found.push((*block, *span, carried.len()));
                 }
                 Some(_) => {}
-                None => carried.push(letter),
+                None => carried.push_from(&text, at),
             }
             at += Len::of(1);
         }
     }
-    let carried = Letters(carried);
     let come = now.from(last.at);
     let shared = Shared::between(&carried, &come);
     found

@@ -264,7 +264,7 @@ type RowsLeft = HashMap<TreeID, TreeID>;
 
 fn rows_left(tree: &LoroTree, table: TreeID) -> RowsLeft {
     let rows = tree.children(TreeParentId::Node(table)).unwrap_or_default();
-    let live = |row: &&TreeID| document::node_of(tree, *row).is_some();
+    let live = |row: &&TreeID| document::node_of(tree, row).is_some();
     let mut to = rows.iter().rev().find(live).copied();
     let mut out = RowsLeft::default();
     for row in rows.iter().rev() {
@@ -356,7 +356,8 @@ impl<'a> OldTexts<'a> {
 }
 
 /// A text as its characters, since the document counts them.
-pub(super) struct Letters(pub(super) Vec<char>);
+#[derive(Default)]
+pub(super) struct Letters(Vec<char>);
 
 impl Letters {
     pub(super) fn of(doc: &LoroDoc, block: &TreeID) -> Self {
@@ -366,6 +367,11 @@ impl Letters {
 
     pub(super) fn len(&self) -> Len<DocChar> {
         Len::<DocChar>::of(self.0.len())
+    }
+
+    /// Adds the letter of `text` at `at`, if there is one.
+    pub(super) fn push_from(&mut self, text: &Self, at: Pos<DocChar>) {
+        self.0.extend(text.0.get(at.to_usize()));
     }
 
     pub(super) fn from(&self, at: Pos<DocChar>) -> Self {

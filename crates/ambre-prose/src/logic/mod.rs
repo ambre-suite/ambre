@@ -30,6 +30,8 @@ mod docfile;
 pub mod document;
 /// The drop cap command over a selection.
 mod drop_caps;
+/// The pictures of a drop.
+mod dropped;
 /// The document as a copy of it carries it.
 mod duplicate;
 /// The search session and its two replacements.

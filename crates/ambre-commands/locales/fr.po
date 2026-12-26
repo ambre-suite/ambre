@@ -50,6 +50,10 @@ msgstr " votre compte utilise "
 msgid " · presenting"
 msgstr " · présente"
 
+#: crates/ambre-prose/src/chrome/file_drop.rs
+msgid "A page takes PNG or JPEG pictures, and one document at a time: Word, OpenDocument, HTML or Markdown."
+msgstr "Une page accepte des images PNG ou JPEG, et un document à la fois : Word, OpenDocument, HTML ou Markdown."
+
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "Makes one note of each line"
 msgstr "Fait une note de chaque ligne"

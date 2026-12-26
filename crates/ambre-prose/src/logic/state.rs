@@ -139,6 +139,8 @@ pub struct ProseState {
     pub(super) copied: Option<super::clipboard::PictureCopy>,
     /// The pastes whose pictures are being stored.
     pub(super) pasting: Vec<super::clipboard::PendingPaste>,
+    /// The drops of pictures whose uploads have not all answered.
+    pub(super) dropping: Vec<super::dropped::PendingDrop>,
     /// The signer of each PeerID whose delta the Logic thread accepted
     /// (`AUTHOR-040`). A reply
     /// and a suggestion bind to the user these resolve (`PROSE-FEAT-358`).
@@ -382,6 +384,7 @@ impl ProseState {
             document: None,
             copied: None,
             pasting: Vec::new(),
+            dropping: Vec::new(),
             signers: ambre_crdt::authored::Signers::default(),
             container_writers: ambre_crdt::authored::ContainerWriters::default(),
             my_name: None,

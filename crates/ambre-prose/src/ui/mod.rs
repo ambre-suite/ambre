@@ -30,6 +30,8 @@ pub mod column;
 pub mod commands;
 /// The draft the view draws before the document carries it.
 pub(crate) mod draft;
+/// A file dragged over the page, and where its picture lands.
+pub mod file_drag;
 /// The finger drag and the fling that scroll the column.
 pub mod fling;
 /// The flow a narrow canvas reads, its lines broken to its width.

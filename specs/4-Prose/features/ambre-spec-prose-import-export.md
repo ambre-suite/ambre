@@ -77,6 +77,7 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `PROSE-IO-027` | `POST` | A user MUST be able to bring a file into the document. | this spec section 4 | `ambre_prose::logic::interop::apply::tests::a_markdown_file_lands_as_blocks`; `ambre_prose::logic::interop::apply::tests::html::an_html_file_lands_as_blocks`; `ambre_prose::ui::commands::tests::the_save_entry_is_declared_once` -- the palette lists the import; `ambre_app::shell::prose_entries::the_import_entry_sends_the_file_picked` | none | verified |
+| `PROSE-IO-193` | `POST` | A document dropped on the page MUST be imported as the menu imports it, by the same command. | this spec section 4; `PROSE-IO-027`; `CHROME-299` | `ambre_app::shell::prose_file_drop::tests::a_document_dropped_on_the_page_is_imported_as_from_the_menu` -- wasm tier, a Markdown and an HTML file; `ambre_belt::prose::tests::a_picture_dropped_between_two_paragraphs_lands_there` -- browser tier, a Markdown file | none | verified |
 | `PROSE-IO-002` | `POST` | An import MUST write through a typed operation list the engine applies as one change. | this spec section 3 | `ambre_prose::logic::interop::apply::tests::a_markdown_file_lands_as_blocks` -- the builder emits typed `ImportOp`s | none | verified |
 | `PROSE-IO-050` | `POST` | The commands MUST be built in tree order, parent before child. | this spec section 3 | `ambre_prose::logic::interop::apply::tests::a_markdown_file_lands_as_blocks` -- a nested item and the cells land under their parent; structural -- `build` pushes a parent before it recurses | none | verified |
 | `PROSE-IO-051` | `POST` | The whole file MUST apply as one batch: one undo MUST take the import back. | this spec section 3 | `ambre_prose::logic::interop::apply::tests::one_undo_takes_the_import_back`; `ambre_prose::logic::sliced::jobs::tests::an_edit_lands_the_import_first_and_undo_removes_it_whole` -- an import of many slices; `ambre_prose::logic::interop::apply::tests::word::one_undo_takes_back_a_word_import_with_a_reply` -- a Word file whose comment carries a reply, its thread and replies taken back by the same undo (`UNDO-017`) | none | verified |
@@ -238,7 +239,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** a local file, in both directions, and nothing else. `PROSE-IO-001` keeps every
   conversion in the Main instance. `PROSE-IO-043` keeps the document off the relay. `PROSE-IO-016`,
   `PROSE-IO-062` and `PROSE-IO-023` stop an imported file executing or fetching.
-* **Verification.** 146 `verified`, 1 `unimplemented`. The native file, the Markdown pair, the Word
+* **Verification.** 147 `verified`, 1 `unimplemented`. The native file, the Markdown pair, the Word
   pair and the HTML pair are built, and each runs in slices. The browser tier holds the download and
   the open from the home screen.
 
@@ -1102,6 +1103,7 @@ text and HTML. It exports Word, OpenDocument and HTML with the review from an en
 
 | Trigger | Behaviour |
 |---|---|
+| one document dropped on the page | the import of `Import a file...`, with its report (`PROSE-IO-193`) |
 | an import entry of the palette, or `Import a file...` | a file chooser, then the file is applied as one batch (`PROSE-IO-027`, `PROSE-IO-051`) |
 | the save entry | the Logic thread serializes and answers with the bytes and their media type (`PROSE-IO-028`, `PROSE-IO-020`) |
 | the export entry, per format | the same path runs; the PDF export asks its options first (`PROSE-IO-028`, `PROSE-IO-130`) |
