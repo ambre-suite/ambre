@@ -4640,8 +4640,8 @@ async fn no_row_of_the_panel_leaves_it_sideways() {
     for (case, model, count) in [
         ("nothing", None, 0),
         ("a shape", Some(styled_lone()), 1),
-        ("shapes", Some(styled(Styled::Elements)), 2),
-        ("a connector", Some(styled(Styled::Arrow)), 1),
+        ("shapes", Some(styled(Styled::Elements(Vec::new()))), 2),
+        ("a connector", Some(styled(Styled::Arrows(Vec::new()))), 1),
     ] {
         let found = panel_edge::past_the_edge(case, move || {
             let deck = panel_deck();
