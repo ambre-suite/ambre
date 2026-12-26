@@ -498,9 +498,9 @@ impl ProseCommand {
 
     /// What a refusal calls this command when it tells the author
     /// (`PROSE-105`). The match is exhaustive, so a command added to the enum
-    /// does not compile until it has a name a reader understands. Only this
-    /// method, the `name` of each family of commands and the constants above
-    /// build a command name, so a refusal names only a command that exists.
+    /// does not compile until it has a name a reader understands. A command
+    /// name is built here, in the `name` of each family of commands and in the
+    /// constants above. So a refusal names only a command that exists.
     #[must_use]
     pub fn name(&self) -> StaticKey<CommandNames> {
         StaticKey::new(match self {

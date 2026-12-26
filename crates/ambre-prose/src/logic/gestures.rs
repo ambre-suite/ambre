@@ -1,5 +1,5 @@
-//! What the page sends for each edit a test, a bench or a fixture makes on one
-//! block, one line of a table or one cell.
+//! What the page sends for an edit on one block, one line of a table or one
+//! cell. Tests, benches and fixtures call it.
 //!
 //! The page acts on a selection, and a test names one block. Each function
 //! here turns the block into the selection that covers it.

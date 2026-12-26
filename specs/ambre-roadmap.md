@@ -148,7 +148,7 @@ The other stories of this area have shipped; `ambre-roadmap-journal.md` holds th
 | `[ ]` A user edits a conditional format | MVP | a rule is added and removed, and a change means another rule at the end of the list. A user edits a rule and moves it. Done when a row binding each reads `verified` |
 | `[ ]` A reader filters for their eyes alone | MVP | the engine holds temporary filter views, and no surface opens one, so a reader without write access filters nothing. A user opens a temporary view, and renames a saved one. Done when a row binding each reads `verified` |
 | `[ ]` Range protection | MVP | the command exists and its handler does nothing, so anybody writes anywhere. An owner of a range names who else may edit it, and the others see a refusal with its reason. A protection guards against a mistake and is no access right: the relay reads no cell, so a modified client can still write, and the warning of `TRAME-FEAT-050` tells the peers. Done when each row bound to this story reads `verified` |
-| `[ ]` Charts in a sheet | MVP | the sheet holds no chart. A user charts a range as columns, bars, lines, an area or a pie, with a title, axes and a legend; the chart follows its cells, stands in the PDF and goes through Excel and OpenDocument. The home then names charts again. Done when `TRAME-UI-021`, `TRAME-UI-140` and a row binding each read `verified` |
+| `[ ]` Charts in a sheet | MVP | the sheet holds no chart. A user charts a range as columns, bars, lines, an area, a pie, a doughnut or a scatter, stacked or combined with a second axis. The title, axes, legend, labels and series are set in the panel. The chart follows its cells, stands in the PDF, copies as a picture, and goes through Excel and OpenDocument. An imported 3D chart is drawn in two dimensions and reported. The home then names charts again. Done when `TRAME-UI-021`, `TRAME-UI-140` and a row binding each read `verified` |
 
 ### Toile
 
@@ -414,6 +414,7 @@ row reads `V1`.
 | `[ ]` A formula typed during a move follows it | V1 | a peer types a formula that reads a cell while another person moves that cell. The formula reads the emptied cell on every screen. A move leaves a record that a formula written before it arrived is read through. Done when a row binding it reads `verified` |
 | `[ ]` A comment follows its cell to another sheet | V1 | a cut moves a cell to another sheet and its thread stays on the first one. The thread moves with each message still proved by its author. Done when a row binding it reads `verified` |
 | `[ ]` A row leaves a sheet of range formulas at once | V1 | one row delete takes 1.4 s, and the undo of a move 1.7 s, on 10,000 formulas that each read a range, measured on 2026-12-26 in a cloud container. A profile names the cause first. Done when both hold the Logic budget of `ambre-spec-budgets.md` |
+| `[ ]` The second set of charts | V1 | the first release draws the common kinds. A user also draws bubbles, a radar, a histogram and a waterfall, sets a logarithmic scale, a trendline, error bars, drop lines and a data table, applies and saves a style, gives a chart a sheet of its own, and pastes one into Prose. Done when a row binding each reads `verified` |
 
 ### Toile
 
@@ -677,6 +678,7 @@ row reads `V1`.
 | `[ ]` Stable engine sheet indexes | switching a tab no longer resets the engine |
 | `[ ]` A recompute bounded by what changed | the cycle check and the topological walk cover the cells that changed, not the whole graph |
 | `[ ]` Workbook PDF export | only the active sheet prints. Done when several sheets, or a sheet that is not shown, print into one file under a row that reads `verified` |
+| `[ ]` The third set of charts | stock, box plot, Pareto, funnel, treemap, sunburst and map charts, pivot charts, and bars filled with a gradient, a texture or a picture |
 
 ### Toile
 

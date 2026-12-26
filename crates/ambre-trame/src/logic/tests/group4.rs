@@ -107,8 +107,8 @@ fn sort_range_noops() {
 }
 
 /// The parameterless `SortSelectionAsc` intent (DOM context menu, `trame-sort`)
-/// resolves against the tracked selection and active sheet: same outcome as an
-/// ascending sort of the same rectangle.
+/// resolves against the tracked selection and the active sheet. The outcome is
+/// that of an ascending sort of the same rectangle.
 #[test]
 fn sort_selection_resolves_against_tracked_selection() {
     let mut state = TrameState::new();

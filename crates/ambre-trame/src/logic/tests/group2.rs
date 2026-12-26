@@ -773,8 +773,8 @@ fn delete_selected_rows_reaches_peers_whole() {
 }
 
 /// A deleted row leaves none of its formatting behind once it is swept
-/// (`TRAME-082`): its
-/// height and its filter mark go with it, as a deleted column's width does.
+/// (`TRAME-082`). Its height and its filter mark go with it, as a deleted
+/// column's width does.
 #[test]
 fn deleted_line_leaves_no_formatting() {
     use crate::logic::document::schema::{SheetContainer, SheetRoot};
